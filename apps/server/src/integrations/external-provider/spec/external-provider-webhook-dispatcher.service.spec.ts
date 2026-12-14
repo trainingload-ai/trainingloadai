@@ -5,12 +5,15 @@ import type { ExternalProviderWebhookInboxEvent } from '../external-provider-web
 describe('ExternalProviderWebhookDispatcherService', () => {
   function createService() {
     const inbox = {
-      claim: jest.fn<(...args: unknown[]) => Promise<unknown[]>>(),
+      claim: jest
+        .fn<(...args: unknown[]) => Promise<unknown[]>>()
+        .mockResolvedValue([]),
       countOutstanding: jest.fn(async () => 0),
       defer: jest.fn(async () => 1),
       markDone: jest.fn(async () => ({})),
       markIgnored: jest.fn(async () => ({})),
       markFailed: jest.fn(async () => ({})),
+      releaseUnstarted: jest.fn(async (_jobs: unknown[]) => ({})),
     };
     const service = new ExternalProviderWebhookDispatcherService(
       {
@@ -26,24 +29,73 @@ describe('ExternalProviderWebhookDispatcherService', () => {
     return { inbox, service };
   }
 
-  it('owns DONE and IGNORED transitions for provider adapters', async () => {
+  it('never reserves subsequent attempts while persisting a failure', async () => {
     const { inbox, service } = createService();
-    inbox.claim.mockResolvedValue([
+    inbox.claim.mockResolvedValueOnce([
       {
-        id: 'event-1',
-        event_type: 'handled',
-        external_user_id: 'athlete-1',
-        attempts: 1,
-        payload: {},
-      },
-      {
-        id: 'event-2',
-        event_type: 'ignored',
-        external_user_id: 'athlete-1',
-        attempts: 1,
+        id: 'first',
+        attempts: 8,
+        locked_at: new Date(),
+        event_type: 'activity',
+        external_user_id: null,
         payload: {},
       },
     ]);
+    inbox.markFailed.mockRejectedValueOnce(new Error('db unavailable'));
+    const process = jest.fn(async () => {
+      throw new Error('provider unavailable');
+    });
+    service.register({ provider: 'garmin', label: 'fixture', process });
+    await expect(service.drainAll()).rejects.toThrow('db unavailable');
+    expect(process).toHaveBeenCalledTimes(1);
+    expect(inbox.claim).toHaveBeenCalledTimes(1);
+    expect(inbox.claim).toHaveBeenCalledWith(
+      'garmin',
+      expect.objectContaining({ batchSize: 1 }),
+    );
+    expect(inbox.releaseUnstarted).not.toHaveBeenCalled();
+  });
+
+  it('returns the unstarted claim if shutdown occurs while polling', async () => {
+    const { inbox, service } = createService();
+    const event = {
+      id: 'last',
+      attempts: 8,
+      locked_at: new Date(),
+      payload: {},
+    };
+    inbox.claim.mockImplementationOnce(async () => {
+      service.onModuleDestroy();
+      return [event];
+    });
+    const process = jest.fn(async () => 'DONE' as const);
+    service.register({ provider: 'garmin', label: 'fixture', process });
+    await service.drainAll();
+    expect(inbox.releaseUnstarted).toHaveBeenCalledWith([event]);
+    expect(process).not.toHaveBeenCalled();
+  });
+
+  it('owns DONE and IGNORED transitions for provider adapters', async () => {
+    const { inbox, service } = createService();
+    inbox.claim
+      .mockResolvedValueOnce([
+        {
+          id: 'event-1',
+          event_type: 'handled',
+          external_user_id: 'athlete-1',
+          attempts: 1,
+          payload: {},
+        },
+      ])
+      .mockResolvedValueOnce([
+        {
+          id: 'event-2',
+          event_type: 'ignored',
+          external_user_id: 'athlete-1',
+          attempts: 1,
+          payload: {},
+        },
+      ]);
     service.register<Record<string, never>>({
       provider: 'intervals_icu',
       label: 'Intervals.icu',
@@ -64,7 +116,7 @@ describe('ExternalProviderWebhookDispatcherService', () => {
     const { inbox, service } = createService();
     const lockedAt = new Date(),
       until = new Date(Date.now() + 60000);
-    inbox.claim.mockResolvedValue([
+    inbox.claim.mockResolvedValueOnce([
       {
         id: 'limited',
         event_type: 'file',
@@ -74,7 +126,7 @@ describe('ExternalProviderWebhookDispatcherService', () => {
       },
     ]);
     service.register({
-      provider: 'wahoo',
+      provider: 'garmin',
       label: 'test',
       process: async () => ({ deferUntil: until, scopeKey: 'app:opaque' }),
     });
@@ -92,7 +144,7 @@ describe('ExternalProviderWebhookDispatcherService', () => {
 
   it('owns retry transitions when a provider adapter throws', async () => {
     const { inbox, service } = createService();
-    inbox.claim.mockResolvedValue([
+    inbox.claim.mockResolvedValueOnce([
       {
         id: 'event-3',
         event_type: 'failed',
@@ -102,8 +154,8 @@ describe('ExternalProviderWebhookDispatcherService', () => {
       },
     ]);
     service.register<Record<string, never>>({
-      provider: 'wahoo',
-      label: 'Wahoo',
+      provider: 'garmin',
+      label: 'Garmin',
       process: jest.fn(async () => {
         throw new Error('provider failed');
       }),

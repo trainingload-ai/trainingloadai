@@ -1,7 +1,8 @@
 "use client";
 
 import React from "react";
-import { ChevronDown } from "lucide-react";
+import { ArrowDown01Icon } from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import { Button } from "@/components/ui/button";
 import {
   Tooltip,
@@ -17,7 +18,7 @@ import {
 import { cn } from "@/lib/utils";
 import { useTranslations } from "next-intl";
 import { useToolbar } from "./toolbar-provider";
-import { useMediaQuery } from "@/hooks/use-media-querry";
+import { useMediaQuery } from "@/hooks/use-mobile";
 import { MobileToolbarGroup, MobileToolbarItem } from "./mobile-toolbar-group";
 
 const levels = [1, 2, 3, 4] as const;
@@ -84,7 +85,7 @@ export const HeadingsToolbar = React.forwardRef<
               {activeLevel
                 ? t("headings.levelLabel", { level: activeLevel })
                 : t("headings.normal")}
-              <ChevronDown className="h-4 w-4" />
+              <HugeIcon icon={ArrowDown01Icon} className="h-4 w-4" />
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="start">

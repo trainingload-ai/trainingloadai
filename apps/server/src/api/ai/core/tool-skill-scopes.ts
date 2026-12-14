@@ -1,21 +1,16 @@
 export const PLAN_REVIEW_SKILLS = [
-  'plan-followup',
-  'plan-day-review',
+  'schedule-management',
   'plan-week-review',
-  'plan-cycle-review',
 ] as const;
 
 export const ACTIVITY_REVIEW_SKILLS = [
-  'plan-followup',
-  'plan-day-review',
+  'schedule-management',
   'plan-week-review',
-  'week-review',
   'performance-review',
 ] as const;
 
 export const METRIC_REVIEW_SKILLS = [
   'metric-explainer',
   'performance-review',
-  'plan-cycle-review',
-  'week-review',
+  'plan-week-review',
 ] as const;

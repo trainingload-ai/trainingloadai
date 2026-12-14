@@ -1,7 +1,13 @@
 "use client";
 
 import {parseISO} from "date-fns";
-import {Calendar, Clock, Text, User} from "lucide-react";
+import {
+  Calendar03Icon,
+  Clock01Icon,
+  TextIcon,
+  User02Icon,
+} from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import {useLocale, useTranslations} from "next-intl";
 
 import {
@@ -58,7 +64,7 @@ export function EventDetailsDialog({event, children}: IProps) {
                 <ScrollArea className="max-h-[80vh]">
                     <div className="space-y-4 p-4">
                         <div className="flex items-start gap-2">
-                            <User className="mt-1 size-4 shrink-0 text-muted-foreground"/>
+                            <HugeIcon icon={User02Icon} className="mt-1 size-4 shrink-0 text-muted-foreground"/>
                             <div>
                                 <p className="text-sm font-medium">{t("responsible")}</p>
                                 <p className="text-sm text-muted-foreground">
@@ -68,7 +74,7 @@ export function EventDetailsDialog({event, children}: IProps) {
                         </div>
 
                         <div className="flex items-start gap-2">
-                            <Calendar className="mt-1 size-4 shrink-0 text-muted-foreground"/>
+                            <HugeIcon icon={Calendar03Icon} className="mt-1 size-4 shrink-0 text-muted-foreground"/>
                             <div>
                                 <p className="text-sm font-medium">{t("startDate")}</p>
                                 <p className="text-sm text-muted-foreground">
@@ -82,7 +88,7 @@ export function EventDetailsDialog({event, children}: IProps) {
                         </div>
 
                         <div className="flex items-start gap-2">
-                            <Clock className="mt-1 size-4 shrink-0 text-muted-foreground"/>
+                            <HugeIcon icon={Clock01Icon} className="mt-1 size-4 shrink-0 text-muted-foreground"/>
                             <div>
                                 <p className="text-sm font-medium">{t("endDate")}</p>
                                 <p className="text-sm text-muted-foreground">
@@ -96,7 +102,7 @@ export function EventDetailsDialog({event, children}: IProps) {
                         </div>
 
                         <div className="flex items-start gap-2">
-                            <Text className="mt-1 size-4 shrink-0 text-muted-foreground"/>
+                            <HugeIcon icon={TextIcon} className="mt-1 size-4 shrink-0 text-muted-foreground"/>
                             <div>
                                 <p className="text-sm font-medium">{t("description")}</p>
                                 <p className="text-sm text-muted-foreground">

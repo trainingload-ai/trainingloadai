@@ -11,6 +11,7 @@ type Input = {
   date: string;
   sportType?: string;
   section?: CoachActivitySection;
+  presentCard?: boolean;
 };
 
 export type ActivityDayViewToolOutput = {
@@ -60,6 +61,11 @@ export const activityDayViewTool: AiToolDef<Input, ActivityDayViewToolOutput> =
           description: 'Optional sport filter (e.g. RUN, CYCLING).',
         },
         section: { type: 'string', enum: [...COACH_ACTIVITY_SECTIONS] },
+        presentCard: {
+          type: 'boolean',
+          description:
+            'Set true when the athlete explicitly asks to view/open activities on that day (automatically shown when section is set). Omit or set false for silent background lookups.',
+        },
       },
     },
     checkPermissions: async (ctx) => requireSignedInUser(ctx),

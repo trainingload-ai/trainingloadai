@@ -10,6 +10,14 @@ import {
 import { getServerApiBaseUrl } from "@/lib/server-api-base-url";
 import { buildBffServiceHeaders } from "@/lib/bff-upstream-headers";
 
+const SAFE_CASE_ID_PATTERN = /^[A-Za-z0-9:_-]{1,128}$/;
+
+function parseSafeCaseId(raw: unknown): string {
+  if (typeof raw !== "string") return "";
+  const trimmed = raw.trim();
+  return SAFE_CASE_ID_PATTERN.test(trimmed) ? trimmed : "";
+}
+
 function getRegion(hostname: string | null): "china" | "international" {
   return hostname === "trainingload.ai" ||
     hostname?.endsWith(".trainingload.ai")
@@ -46,6 +54,7 @@ export async function POST(request: Request) {
     branchId?: string;
     contextId?: string;
     planId?: string;
+    caseId?: string;
     openReason?: string;
     sourceNode?: unknown;
     protocolVersion?: number;
@@ -104,6 +113,9 @@ export async function POST(request: Request) {
     body.planId ||
     ""
   ).trim();
+  const caseId =
+    parseSafeCaseId(requestUrl.searchParams.get("caseId")) ||
+    parseSafeCaseId(body.caseId);
   const openReason = (
     requestUrl.searchParams.get("openReason") ||
     body.openReason ||
@@ -146,6 +158,7 @@ export async function POST(request: Request) {
       lang,
       ...(intent ? { intent } : {}),
       ...(branchId ? { branchId } : {}),
+      ...(caseId ? { caseId } : {}),
       ...(!branchId && contextId ? { contextId } : {}),
       ...(!branchId && planId ? { planId } : {}),
       ...(!branchId && openReason ? { openReason } : {}),

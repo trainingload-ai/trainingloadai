@@ -1,7 +1,8 @@
 "use client";
 
 import React from "react";
-import { GripHorizontal, X } from "lucide-react";
+import { Cancel01Icon, DragDropHorizontalIcon } from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import { useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import { cn } from "@/lib/utils";
@@ -36,7 +37,7 @@ export function SortableOverviewStat({
       <div className="absolute top-1 right-1 z-20 flex items-center gap-1">
         <button
           type="button"
-          className="flex items-center justify-center rounded-md border border-destructive/40 bg-destructive/10 p-1 backdrop-blur-sm hover:bg-destructive/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className="flex items-center justify-center rounded-control bg-destructive-soft p-1 shadow-popover hover:bg-destructive/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           onClick={(event) => {
             event.stopPropagation();
             onRemove();
@@ -45,16 +46,16 @@ export function SortableOverviewStat({
             event.stopPropagation();
           }}
         >
-          <X className="h-3.5 w-3.5 text-destructive" />
+          <HugeIcon icon={Cancel01Icon} className="h-3.5 w-3.5 text-destructive" />
         </button>
         <button
           type="button"
-          className="flex cursor-grab items-center justify-center rounded-md border border-border/60 bg-background/90 p-1 backdrop-blur-sm hover:bg-neutral-200 active:cursor-grabbing focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring dark:hover:bg-muted"
+          className="flex cursor-grab items-center justify-center rounded-control bg-popover p-1 shadow-popover hover:bg-muted active:cursor-grabbing focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           {...attributes}
           {...listeners}
           onClick={(event) => event.stopPropagation()}
         >
-          <GripHorizontal className="h-3.5 w-3.5 text-muted-foreground" />
+          <HugeIcon icon={DragDropHorizontalIcon} className="h-3.5 w-3.5 text-muted-foreground" />
         </button>
       </div>
       <div className={cn(isDragging && "opacity-60")}>{children}</div>

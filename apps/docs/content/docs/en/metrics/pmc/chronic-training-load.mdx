@@ -1,6 +1,8 @@
 ---
-title: "Chronic Training Load (CTL): How Fitness Is Modeled"
-description: "Chronic Training Load (CTL) is the slower PMC fitness trend from daily load. Learn the 42-day formula, how to read rising or falling CTL, and its limits."
+title: Fitness (CTL)
+description: "Chronic Training Load (CTL) tracks your longer-term load trend with a 42-day exponential average. Learn the formula, how to read rising or falling curves, and how to use it with ATL and TSB."
+seoTitle: "Chronic Training Load (CTL) Formula & Guide | Trainingload.ai"
+seoDescription: "Learn how Trainingload.ai models Chronic Training Load (CTL) with a 42-day time constant, how to read build, hold, and taper trends, and how to pair CTL with ATL and TSB."
 keywords:
   [
     "Chronic Training Load",
@@ -11,9 +13,9 @@ keywords:
   ]
 ---
 
-# Chronic Training Load (CTL): How Fitness Is Modeled
+# Fitness (CTL)
 
-**Chronic Training Load (CTL)** is the slower fitness line on a PMC. It is an exponential average of daily load—usually TSS—with a default 42-day time constant. Trainingload.ai also shows today’s CTL as a percentage of your historical maximum. CTL summarizes modeled load history; it does not directly measure fitness, adaptation, health, or race performance.
+**Fitness (CTL, Chronic Training Load)** is the slower line on your PMC. It takes an exponential average of daily training load—usually TSS—with a default 42-day time constant so you can see how your workload has built over recent weeks and months. Trainingload.ai also displays today's CTL as a percentage of your historical peak. CTL summarizes modeled load history; it does not directly measure fitness, adaptation, health, or race performance.
 
 <div className="my-6 max-w-sm w-full mx-auto">
   <CtlStatPreviewCard
@@ -21,61 +23,53 @@ keywords:
     percent={58}
     metricLabel="CTL"
     valuePopoverTitle="CTL value"
-    valuePopoverBody="A slow exponential average of the daily load selected by your load-source settings."
+    valuePopoverBody="A slow 42-day exponential average of the daily load selected by your load-source priority."
     percentPopoverTitle="CTL percentage"
-    percentPopoverBody="The current CTL expressed relative to your historical maximum CTL."
+    percentPopoverBody="Today's CTL shown as a share of your all-time highest CTL."
     helpTitle="Longer-term load"
-    details="Use CTL to review the direction and consistency of modeled load across several weeks."
+    details="Use CTL to follow the direction and consistency of your training volume across weeks."
   />
 </div>
 
 _Example values are for UI preview only._
 
-## Where the Fitness (CTL) value comes from
+## Where the value comes from
 
-Trainingload.ai first resolves each activity's load according to the available metrics and your configured load-source priority. Depending on the activity and settings, the source may be power, heart rate, pace, or Session RPE.
+Trainingload.ai first picks one available load value for each activity based on your load-source priority—power, heart rate, pace, or Session RPE—then sums all sessions on the same day into `daily_load`.
 
-This means:
+A few practical details shape the curve:
 
-- Missing or changed activity data can change Fitness (CTL).
-- Editing thresholds or load-source priority can change derived activity load and later PMC values.
-- Trainingload.ai selects one available load for each activity according to the configured source priority; mixing sources with inconsistent scales reduces comparability between periods.
-- On a day without recorded activity load, the daily input is zero and the previous CTL gradually decays.
+- **Missing or newly imported activities:** backfilling older workouts updates the CTL curve.
+- **Threshold or source changes:** editing FTP, heart-rate/pace thresholds, or load-source priority recalculates derived activity load and can shift the curve.
+- **Consistent inputs matter:** mixing load sources with different scales across blocks makes period-to-period comparisons less reliable.
+- **Rest days decay gradually:** on days with no recorded load, daily input is `0` and CTL drifts down smoothly rather than dropping sharply.
 
 ## Formula
 
-Trainingload.ai uses exponential time-constant decay with a default CTL time constant of 42 days:
+Trainingload.ai uses exponential time-constant decay with a default 42-day constant for CTL:
 
 ```text
 decay_CTL = exp(-1 / 42)
 CTL_today = CTL_yesterday × decay_CTL + daily_load × (1 − decay_CTL)
 ```
 
-Here `exp` is the natural exponential function. With the default time constant, `decay_CTL ≈ 0.976472`, so today's load receives a weight of about `0.023528`.
+Here `exp` is the natural exponential function. With the 42-day default, `decay_CTL ≈ 0.976472`, so today's load carries about `2.35%` weight and yesterday's CTL carries about `97.65%`. Because each single day carries a small weight, real gains in CTL come from steady training across weeks rather than one big workout.
 
-## How to understand the Fitness (CTL) trend
+## How to read the CTL trend
 
-- **CTL rising**: recent daily load is generally above the current CTL level.
-- **CTL stable**: recent load is roughly maintaining the modeled level.
-- **CTL falling**: recent load is generally below it, including during reduced training or tapering.
+- **Rising CTL:** recent daily loads are averaging above your current CTL—typical during a base build or race-specific block.
+- **Steady CTL:** recent training roughly matches your current baseline—typical during maintenance or racing stretches.
+- **Falling CTL:** recent loads sit below your current CTL—typical during recovery weeks, tapering, or time off. A slight dip during a taper is expected as you shed recent load before race day.
 
-## Useful questions
+## How to use CTL in training
 
-CTL can help answer:
+Use CTL as a multi-week volume compass:
 
-- Is the current Fitness (CTL) rising, holding, or falling?
-- Did missed sessions or a recovery period change the longer-term trend?
-- Is the current plan producing the intended load direction?
-- Did a threshold or source change reduce comparability?
+- **Check build consistency:** confirm whether your block is building steadily, holding, or dipping after missed days.
+- **Gauge a break:** after travel, illness, or a recovery week, see how much long-term load eased off before ramping back up.
+- **Spot settings shifts:** if the line jumps without extra training, check for recent threshold or load-source edits.
 
-CTL cannot answer by itself:
-
-- Has the user adapted successfully?
-- Is tomorrow's hard workout safe?
-- Is the user recovered, healthy, or race-ready?
-- Is one user fitter than another?
-
-Before making a decision, also consider performance trends, workout execution quality, subjective state, [Fatigue (ATL)](/docs/metrics/pmc/acute-training-load), and [Form (TSB)](/docs/metrics/pmc/training-stress-balance).
+When deciding whether to add load or hold steady, pair CTL with [Fatigue (ATL)](/docs/metrics/pmc/acute-training-load), [Form (TSB)](/docs/metrics/pmc/training-stress-balance), workout execution quality, pace/power trends, and how you feel day to day.
 
 ## References
 
@@ -85,21 +79,21 @@ Before making a decision, also consider performance trends, workout execution qu
 
 ## FAQ
 
-### What is Chronic Training Load?
+### What is Chronic Training Load (CTL)?
 
-Chronic Training Load (CTL) is the slower PMC fitness trend: an exponential average of daily load with a default 42-day time constant. It rises when recent days sit above the current CTL and falls when they sit below it.
+CTL is the slower PMC curve that tracks longer-term workload using a 42-day exponential average of daily training load. It climbs when recent days exceed your current CTL and eases down when they sit below it.
 
 ### How is CTL calculated?
 
-`CTL_today = CTL_yesterday × e^(−1/42) + daily_load × (1 − e^(−1/42))`. With the default constant, today weighs about 2.35% and yesterday’s CTL about 97.65%. Rest days still decay the line.
+Each day updates as `CTL_today = CTL_yesterday × e^(−1/42) + daily_load × (1 − e^(−1/42))`. At the default 42-day constant, today weighs about 2.35% and yesterday's CTL about 97.65%. Rest days contribute zero and gently decay the line.
 
-### Does a higher CTL mean I am fitter?
+### Does a higher CTL always mean faster race performance?
 
-Not by itself. A rising CTL means modeled load has been high enough to lift the long average. It does not prove adaptation, health, or race readiness. Read it with performance, how sessions felt, [ATL](/docs/metrics/pmc/acute-training-load), and [TSB](/docs/metrics/pmc/training-stress-balance).
+Not on its own. CTL tracks how much workload you have stacked, while performance also depends on workout quality, specificity, and recovery. Read CTL alongside pace or power progress, how key sessions felt, [ATL](/docs/metrics/pmc/acute-training-load), and [TSB](/docs/metrics/pmc/training-stress-balance).
 
 ### Why did my CTL jump after I changed FTP?
 
-CTL is built from daily load. Changing FTP, zones, or load-source priority rewrites past TSS/TRIMP inputs, so the fitness line can move without any new training.
+CTL is built from daily activity loads. Changing FTP, training zones, or load-source priority recalculates historical TSS or TRIMP values, which can shift the curve even without new workouts.
 
 ## Related pages
 

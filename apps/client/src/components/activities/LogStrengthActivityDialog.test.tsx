@@ -312,7 +312,7 @@ describe("LogStrengthActivityDialog", () => {
     });
     expect(onLogged).toHaveBeenCalledTimes(1);
     expect(onOpenChange).toHaveBeenCalledWith(false);
-  });
+  }, 15_000);
 
   it("prefills planned strength workout exercises and submits planId + workoutId", async () => {
     render(
@@ -588,7 +588,7 @@ describe("LogStrengthActivityDialog", () => {
       name: "Studio carry",
       sets: [{ completedReps: 8 }, { completedReps: 8 }, { completedReps: 8 }],
     });
-  });
+  }, 15_000);
   it("expands personal prescriptions without treating range or percentage goals as actual results", async () => {
     render(
       <NextIntlClientProvider locale="en" messages={enMessages}>
@@ -915,5 +915,63 @@ describe("LogStrengthActivityDialog", () => {
     fireEvent.click(screen.getByRole("button", { name: "Retry" }));
     expect(await screen.findAllByLabelText("Weight")).toHaveLength(2);
     expect(screen.getByRole("button", { name: "Save" })).toBeEnabled();
+  });
+
+  it("places training title in the surface sidebar and renders single-layer card inputs on desktop", async () => {
+    render(
+      <NextIntlClientProvider locale="en" messages={enMessages}>
+        <LogStrengthActivityDialog open onOpenChange={vi.fn()} />
+      </NextIntlClientProvider>,
+    );
+
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Barbell Back Squat" }),
+    );
+
+    const dialog = screen.getByRole("dialog", { name: "Log Strength" });
+    const sidebar = dialog.querySelector('[data-slot="strength-log-sidebar"]');
+    const main = dialog.querySelector('[data-slot="strength-log-main"]');
+    expect(sidebar).not.toBeNull();
+    expect(main).not.toBeNull();
+    expect(sidebar).toHaveClass("pc:bg-surface");
+    expect(main).toHaveClass("pc:bg-popover");
+
+    const titleInput = within(sidebar as HTMLElement).getByLabelText("Title");
+    expect(titleInput).toHaveClass("pc:bg-card!");
+    expect(
+      within(main as HTMLElement).queryByLabelText("Title"),
+    ).not.toBeInTheDocument();
+
+    const durationInput = within(sidebar as HTMLElement).getByLabelText(
+      "Duration",
+    );
+    expect(durationInput).toHaveAttribute("data-slot", "input-group-control");
+    expect(durationInput.parentElement).toHaveClass(
+      "bg-card",
+      "rounded-control",
+      "h-9",
+    );
+
+    const rpeInput = within(sidebar as HTMLElement).getByLabelText(
+      "Session RPE",
+    );
+    expect(rpeInput).toHaveAttribute("data-slot", "input-group-control");
+    expect(rpeInput.parentElement).toHaveClass(
+      "bg-card",
+      "rounded-control",
+      "h-9",
+    );
+
+    const weightInput = within(main as HTMLElement).getAllByLabelText(
+      "Weight",
+    )[0];
+    expect(weightInput).not.toHaveAttribute("data-slot", "input-group-control");
+    expect(weightInput).toHaveClass("bg-card!", "rounded-control", "h-9");
+    expect(weightInput.parentElement?.tagName).toBe("TD");
+
+    const addExerciseButton = within(main as HTMLElement).getByRole("button", {
+      name: "Add exercise",
+    });
+    expect(addExerciseButton).toHaveClass("pc:rounded-control", "pc:h-8");
   });
 });

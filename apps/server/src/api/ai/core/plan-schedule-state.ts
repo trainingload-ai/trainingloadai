@@ -44,7 +44,6 @@ export type PlanScheduleState = {
   evidenceRevision?: string;
   currentFacts?: unknown;
   initialEvidence?: Awaited<ReturnType<typeof import('./plan-schedule-evidence').readPlanScheduleEvidence>>['facts'];
-  prepareEvidence?: () => Promise<void>;
   needsReassessment?: boolean;
   generationFailedThisTurn?: boolean;
   resuming?: boolean;
@@ -69,7 +68,6 @@ export function planScheduleProgress(ctx: AiToolContext) {
   if (
     !ctx.planScheduling ||
     ctx.planWeekTask ||
-    ctx.planQuestionReview ||
     ctx.activeSkillName !== 'plan-builder' ||
     assessment?.status !== 'READY' ||
     assessment.skillName !== 'plan-builder'

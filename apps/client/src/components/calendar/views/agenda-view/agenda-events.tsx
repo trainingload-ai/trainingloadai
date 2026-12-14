@@ -55,21 +55,23 @@ export const AgendaEvents: FC = () => {
       <div className="mb-4 mx-4">
         <CommandInput placeholder={t("searchPlaceholder")} />
       </div>
-      <CommandList className="max-h-max px-3 border-t">
-        {groupedAndSortedEvents.map(([date, groupedEvents]) => (
-          <CommandGroup
-            key={date}
-            heading={
-              agendaModeGroupBy === "date"
-                ? fullDateFormatter.format(parseISO(date))
-                : toCapitalize(groupedEvents![0].color)
-            }
-          >
-            {groupedEvents!.map((event) => (
+      <CommandList className="max-h-max px-3">
+        {groupedAndSortedEvents.map(([date, groupedEvents]) => {
+          if (!groupedEvents?.length) return null;
+          return (
+            <CommandGroup
+              key={date}
+              heading={
+                agendaModeGroupBy === "date"
+                  ? fullDateFormatter.format(parseISO(date))
+                  : toCapitalize(groupedEvents[0].color)
+              }
+            >
+              {groupedEvents.map((event) => (
               <CommandItem
                 key={event.id}
                 className={cn(
-                  "mb-2 p-4 border rounded-md data-[selected=true]:bg-bg transition-all data-[selected=true]:text-none hover:cursor-pointer",
+                  "mb-2 p-4 rounded-card bg-card shadow-card data-[selected=true]:bg-muted transition-all data-[selected=true]:text-none hover:cursor-pointer",
                   {
                     [getColorClass(event.color)]: badgeVariant === "colored",
                     "hover:bg-zinc-200 dark:hover:bg-gray-900":
@@ -132,8 +134,9 @@ export const AgendaEvents: FC = () => {
                 </EventDetailsDialog>
               </CommandItem>
             ))}
-          </CommandGroup>
-        ))}
+            </CommandGroup>
+          );
+        })}
         <CommandEmpty>{t("noResults")}</CommandEmpty>
       </CommandList>
     </Command>

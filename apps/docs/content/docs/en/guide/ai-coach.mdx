@@ -1,172 +1,139 @@
 ---
 title: AI Coach
-description: Use AI Coach in Trainingload.ai to review activities, follow up on training plans, generate plan drafts, and turn workout data into practical training decisions.
+description: Use AI Coach to review training, draft upcoming workouts, and adjust your schedule safely—either beside your calendar or in full-screen view, with clear confirmation before anything changes.
+seoTitle: "AI Coach Guide: Training Reviews & Plan Adjustments"
+seoDescription: "Learn how to review workouts, inspect charts, draft your next two weeks of training, and review every proposed edit before applying it to your calendar."
 keywords:
-  ["AI coach", "AI workout review", "AI training plan", "Trainingload.ai coach"]
+  [
+    "AI coach",
+    "AI training review",
+    "AI workout planning",
+    "schedule adjustments",
+    "athlete memory",
+  ]
 ---
 
 # AI Coach
 
-Ask AI Coach to explain an activity, review plan completion, or discuss whether the next workout needs adjusting. It uses available training records to answer. Check the supporting records and proposed changes before applying a suggestion.
-
-Use it for:
-
-- Activity interpretation.
-- Daily, weekly, or monthly training review.
-- Plan follow-up.
-- AI-assisted plan creation.
-- Workout adjustment ideas.
-- Questions about load, recovery, pace, heart rate, and power.
+AI Coach brings your training plan, completed activities, daily health data, and personal preferences into one conversation so you can review workouts, draft new sessions, and adjust your schedule in plain language. Any suggestion that edits your calendar or settings waits in the **Pending changes** bar above the message box—nothing changes until you click **Confirm changes**.
 
 ## Before you begin
 
-- Let relevant activities finish processing.
-- Keep profile thresholds, zones, and current-state information up to date.
-- Link completed activities to planned workouts when you want plan-execution advice.
-- Decide on one real decision or question; do not ask for an unbounded review of everything.
+- Open **Settings → Privacy & AI** to make sure AI data sharing is turned on (or verify your self-hosted model settings).
+- Wait for recent workouts to finish syncing and processing, then link completed activities to their planned sessions on [Calendar](/docs/guide/calendar).
+- Add your usual training days and time limits in **Settings → Athlete Memory** so AI Coach starts with your real routine in mind.
 
-## Start a conversation
+## Where to open AI Coach
 
-Choose **Coach** in the web or Personal sidebar. You can also open the coach from the mobile app, an activity detail page, a plan page, or a review notification.
+Your conversations, history, and pending changes stay in sync across desktop web, iPhone, and iPad, so you can switch views without losing your place.
 
-Start a new chat or select an existing conversation in the sidebar to keep its messages and context.
-
-On the web **Coach** page, check your active plan, today's workout, weekly progress, recent activities, and conversations. Select the relevant item to open a conversation. Find daily, weekly, and monthly reviews in history, and open the referenced records before applying a recommendation.
+| Where you use it | Best for | How it works |
+| --- | --- | --- |
+| **Desktop side panel** | Quick schedule tweaks while looking at **Overview**, **Calendar**, or **Activities** | Opens beside your current page and can be dragged wider or narrower. Clicking a proposed workout scrolls Calendar straight to that day and highlights it; clicking other cards opens the relevant page while keeping your chat open on desktop. Click the expand button anytime to continue the same conversation in full screen. |
+| **Full-screen AI Coach** | Weekly or long-term reviews, comparing charts, and multi-week planning | Gives you a full conversation view on the left; when you click an activity, chart, or calendar card, details open in a split pane on the right so you can read the data without leaving your chat. |
+| **iPhone & iPad** | Quick check-ins and schedule adjustments on the go | On iPhone, open the **Coach** tab—previews and pending changes slide up cleanly from the bottom for easy one-handed review. On iPad in landscape, navigation and chat sit side by side. |
 
 <DocsScreenshot
   id="ai-coach-contextual-review"
-  title="Contextual AI Coach review"
-  description="The example shows a training review in the conversation, with saved chats in the sidebar."
+  title="Full-screen AI Coach with inline training cards"
+  description="Browse saved conversations on the left while viewing training load, zone distribution, and health summary cards right inside the chat."
+  imageAlt="Full-screen AI Coach view showing saved conversations on the left and inline training load and zone cards in the chat"
   route="AI Coach"
 />
 
-## What context AI Coach can use
+<DocsScreenshot
+  id="coach-side-panel-calendar-sync"
+  title="Adjust workouts in the side panel beside Calendar"
+  description="Keep Calendar visible on the left while chatting with AI Coach on the right; clicking a proposed session scrolls directly to that date and highlights it."
+  imageAlt="Calendar page with the AI Coach side panel open on the right and the target date highlighted"
+  route="Calendar → AI Coach side panel"
+/>
 
-Depending on the entry point and available data, AI Coach may use:
+<DocsScreenshot
+  id="coach-preview-panel-split"
+  title="Inspect activities and charts in a split view"
+  description="In full-screen AI Coach, clicking an activity, chart, or calendar card opens details on the right without interrupting the conversation."
+  imageAlt="Full-screen AI Coach split view with conversation on the left and a detail tab on the right"
+  route="AI Coach → Right preview"
+/>
 
-- Recent activities.
-- Activity detail and time-series analysis.
-- Current training plan.
-- Plan workouts and completion status.
-- Linked activities.
-- Training load metrics.
-- Profile, thresholds, and zones.
-- Daily, weekly, or monthly review summaries.
+## How changes get confirmed
 
-AI Coach works best when your data is current. If activities are still processing, or thresholds are missing, its suggestions may be more general.
+AI Coach separates major edits from quick notes so nothing important happens behind your back:
 
-## Activity review
+### Major edits wait in Pending changes
 
-For a single activity, ask questions such as:
+Six types of changes always pause in the **Pending changes** bar directly above the message box for you to review line by line:
 
-- "Did this workout match the planned target?"
-- "Was the late heart-rate drift a problem?"
-- "How should I interpret this climb-heavy ride?"
-- "What should I watch before the next hard session?"
+1. **Schedule changes**: adding, moving, editing, or deleting planned workouts.
+2. **Day markers**: adding, updating, or clearing rest, sick, injured, vacation, or note markers.
+3. **Fitness metrics**: updating power, pace, or heart rate thresholds, or adopting a new estimate from your training data.
+4. **Competitions**: adding, editing, canceling, or removing target races.
+5. **Athlete Memory**: saving or forgetting a long-term preference you asked Coach to update.
+6. **Activities**: linking or unlinking an activity from a planned workout, or deleting an activity.
 
-Good activity review combines the raw metrics with the purpose of the workout.
+If a turn only touches one category, you see a compact list; if a request combines multiple actions (such as marking a travel day **and** removing a threshold run), changes are grouped neatly in order. Click the `×` at the end of any row to drop that item, then click **Confirm changes** to apply the rest—or click **Discard** to cancel everything.
 
-## Plan follow-up
+- **Typing "confirm" in chat never applies edits**: replying *"looks good, go ahead"* will not change your calendar. AI Coach will simply point you to the **Confirm changes** button below so casual chat never overwrites your plan.
+- **Clear status at a glance**: the header shows how many edits are waiting, whether any dates have conflicts, or if an item needs a quick fix before saving.
+- **Extra check on rest days or races**: if a proposed workout lands on a rest, sick, injured, vacation, or race day, that row shows an amber warning. Clicking **Confirm changes** opens a second confirmation dialog listing every conflicting date so you can adjust the draft or confirm intentionally.
 
-From a plan detail page, use AI Coach to review plan progress with plan context.
+<DocsScreenshot
+  id="coach-pending-changes-grouped"
+  title="Pending changes list above the message box"
+  description="Schedule edits, day markers, memory updates, and conflict warnings gather above the input box so you can withdraw individual rows and confirm with one click."
+  imageAlt="AI Coach message composer showing the expanded Pending changes list with grouped workout, day marker, and memory proposals plus a conflict warning"
+  route="AI Coach → Pending changes"
+/>
 
-Useful questions:
+### Quick notes save right away with one-click Undo
 
-- "How is this plan going so far?"
-- "Which missed workouts matter most?"
-- "Should I move the next workout?"
-- "Is my actual load too far above the expected load?"
-- "How should the next week change after today's session?"
+Low-risk updates—logging body weight (include `kg` or `lb` in your message), updating an activity note, or recording how hard a session felt—apply immediately and show a confirmation card in chat with an **Undo** button in case you want to reverse them.
 
-When AI Coach proposes a schedule change, select **View workout calendar** to compare the original and proposed workouts in the same conversation. Review the dates and content before choosing **Confirm plan changes**. See [Calendar](/docs/guide/calendar#adjust-upcoming-workouts) for editing the schedule.
+## Remembers your routine and plans two weeks at a time
 
-## AI plan drafts
+- **No long setup forms**: before drafting workouts, AI Coach reads your [Athlete Memory](/docs/guide/athlete-memory-and-ai-privacy), live calendar, thresholds, and recent activities, asking only 1–2 quick follow-up questions if an essential detail is missing.
+- **Your latest message comes first**: if today's request conflicts with an older note, AI Coach always follows what you just said first, then your actual calendar and activity data, and finally your saved long-term preferences.
+- **Two-week default window**: unless you ask for a longer stretch, AI Coach drafts new sessions from today through the end of next week (about 8–14 days) and only fills open dates without overwriting workouts you already have scheduled. If you want a four-week block or want existing sessions reshuffled, just say so.
 
-When creating an AI-assisted plan, the plan brief is passed into AI Coach. AI Coach can ask follow-up questions when important information is missing, then present a plan draft.
+## What you can ask AI Coach to do
 
-Review the draft carefully:
+Treat AI Coach like a training partner who already knows your logbook:
 
-- Weekly structure.
-- Hard/easy rhythm.
-- Workout descriptions.
-- Sport types.
-- Recovery placement.
-- Total workload.
+- **Draft and adjust workouts**: fill open dates, shift sessions around travel, trim volume, or swap training days.
+- **Review any workout or training block**: compare planned vs. completed training alongside load trends, sleep, and HRV whenever you ask.
+- **Assess fitness and explain metrics**: estimate updated power, pace, or heart rate thresholds from recent efforts, or break down load charts and zones in plain English.
+- **Check today's readiness**: weigh recent fatigue, recovery signals, and day markers to decide whether to train as planned or ease off.
+- **Track long-term trends and sync issues**: review multi-month progress, compare workouts, or check why a session has not synced to your watch.
 
-Saving the draft creates a plan; it does not remove your responsibility to check whether the schedule fits your real life.
+When a visual helps make a point, AI Coach drops up to three clean chart cards into the chat—such as training load curves, sleep and HRV trends, zone distributions, or period comparisons. Those cards stay saved in your chat history for quick viewing later. For very long stretches (such as a full-year recap), Coach gives you a concise written summary instead of cramming unreadable charts into the thread.
 
-## Questions and confirmations
+## Tips for better prompts
 
-AI Coach may ask you to choose between options when a missing detail would materially change the recommendation.
+Include your **decision, timeframe, and real-life constraints** in one clear message:
 
-Examples:
+- *"Review my week against my plan plus recent sleep and HRV. Should I keep next week as is or tweak one workout?"*
+- *"I'm traveling Thursday and Friday. Mark both days as vacation and check if moving Thursday's tempo run to Saturday makes sense."*
+- *"I just tested a new 260 W cycling FTP—stage the threshold update and see if next week's intervals should change."*
+- *"Plan my next two weeks of half-marathon training around my usual schedule, keeping Sundays for long runs."*
 
-- Preferred long-workout day.
-- Race date or target distance.
-- Current injury concern.
-- Whether to prioritize recovery or maintain volume.
+## Verify a trustworthy response
 
-Answering these questions keeps the recommendation grounded in your constraints.
-
-## Changes and undo
-
-Some AI Coach actions can apply changes to your training data, such as a workout adjustment. Higher-risk changes are presented for confirmation before they are applied.
-
-When an applied action supports undo, use the undo button promptly. Undo availability may be time-limited.
-
-## Session history
-
-Use history to:
-
-- Continue a previous chat.
-- Reopen review sessions.
-- Rename or pin useful sessions.
-- Delete sessions you no longer need.
-
-When opening the all-sessions view from a review notification, confirm the selected day, week, or month filter before choosing a thread.
-
-If you edit an earlier user message, later context may be replaced so the conversation stays consistent with the edited request.
-
-## Better prompts
-
-Be specific about the decision you need to make.
-
-Helpful:
-
-- "I have a long run tomorrow, but today's workout was harder than planned. Should I adjust?"
-- "Compare this week's actual load with the plan and suggest one conservative change."
-- "I missed two easy sessions. Should I make them up or move on?"
-
-Less helpful:
-
-- "What do you think?"
-- "Analyze everything."
-- "Make me faster."
-
-AI Coach is most useful when the question is tied to a real training decision.
-
-## Verify a useful answer
-
-A useful response should:
-
-- Reference the correct activity, plan, date range, or metric context.
-- Separate observed data from interpretation and uncertainty.
-- Explain why the recommendation follows from the evidence.
-- Prefer one conservative next action over a large unexplained rewrite.
-- Ask for confirmation before a material data or schedule change.
-
-If the response appears to use the wrong context, do not confirm the action. Restate the target activity or plan and ask the coach to verify it first.
+- The dates, planned sessions, completed activities, and health window Coach mentions match your actual calendar.
+- Facts from your logbook are kept clearly separate from estimates or advice.
+- Every workout, day marker, threshold, or race edit waits in **Pending changes**, and clicking a calendar row highlights the right day.
+- Any overlap with rest, illness, injury, travel, or a target race is flagged before you confirm.
 
 ## Troubleshooting
 
-- **The answer is too generic:** wait for processing, update missing thresholds, and ask from the relevant activity or plan page.
-- **The wrong plan or activity is discussed:** start from the correct detail page or name the exact target and date.
-- **A tool-backed action fails:** refresh the source page, check that the record still exists, and retry the smallest action.
-- **A proposed plan looks unrealistic:** provide weekly availability, equipment, recent baseline, competition facts, and injury or pain constraints without asking the coach to diagnose them.
-- **A change was applied by mistake:** use Undo immediately when available; otherwise review and edit the affected plan or workout directly.
+- **I typed "OK, apply it" in chat and nothing changed:** by design, major edits only save when you click **Confirm changes** above the message box.
+- **Pending changes says "Needs attention":** check the reason shown at the top (for example, another device just edited the calendar or a workout step needs fixing), remove the blocked row with `×` or ask Coach to revise it, then confirm again.
+- **AI Coach keeps asking about habits I already explained:** add your recurring schedule in **Settings → Athlete Memory**, or tell Coach to remember it and confirm the memory update so it sticks across chats.
+- **No reply or AI features are unavailable:** confirm AI data sharing is turned on in **Settings → Privacy & AI**, and check your available credits or self-hosted model setup.
+- **A weight entry or activity note was logged by mistake:** click **Undo** on the confirmation card right away, or edit the entry directly on its page.
 
 ## Next steps
 
-- [Notifications and Review Automation](/docs/guide/notifications-and-reviews)
-- [Manage an Active Plan](/docs/guide/manage-active-plan)
-- [Create a Training Plan](/docs/guide/create-training-plan)
+- Learn how import and sync alerts work in [Notifications](/docs/guide/notifications-and-reviews).
+- See how to make calm, controlled race-week adjustments in [AI Marathon Plan Adjustments](/docs/guide/ai-marathon-plan-adjustments).
+- Explore all three ways to add workouts to your calendar in [Build Your Training Plan](/docs/guide/create-training-plan).

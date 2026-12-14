@@ -5,9 +5,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useSearchParams } from "next/navigation";
 import {
   aiCoachMessagesQueryKey,
-  deleteCoachSession,
   fetchCoachSessionMessages,
-  invalidateCoachSessionLists,
 } from "@/api/ai-coach";
 import { useViewerSession } from "@/public-demo/use-viewer-session";
 import { getLoginHrefWithCallback } from "@/lib/auth-callback";
@@ -28,7 +26,7 @@ function clearStoredSessionIntent() {
   }
 }
 
-export function useCoachPageState(enabled: boolean) {
+export function useCoachPageState(enabled: boolean, protectedSid?: string) {
   const queryClient = useQueryClient();
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -41,7 +39,9 @@ export function useCoachPageState(enabled: boolean) {
     queryKey: aiCoachMessagesQueryKey(sid || "__no_sid__"),
     queryFn: () => fetchCoachSessionMessages(sid),
     enabled: Boolean(enabled && session?.user?.id && sid),
-    staleTime: 5_000,
+    // Keep SSR-hydrated messages fresh across slow 4G hydration so the client
+    // does not issue a duplicate GET /messages or flash CoachThreadLoading.
+    staleTime: 60_000,
     refetchOnWindowFocus: true,
   });
 
@@ -71,17 +71,20 @@ export function useCoachPageState(enabled: boolean) {
   const releasedEmptySidRef = useRef<string>("");
   const guidanceEntrySidRef = useRef<string>("");
   useEffect(() => {
-    if (sid && searchParams.has("todaySuggestionId"))
+    if (sid && (searchParams.has("todaySuggestionId") || protectedSid === sid))
       guidanceEntrySidRef.current = sid;
-  }, [sid, searchParams]);
+  }, [sid, searchParams, protectedSid]);
   useEffect(() => {
     if (
       searchParams.has("todaySuggestionId") ||
+      (protectedSid && protectedSid === sid) ||
       guidanceEntrySidRef.current === sid ||
       !shouldReleaseEmptyCoachSid({
         sid,
         messagesStatus: messagesQuery.status,
         messageCount: messagesQuery.data?.length ?? 0,
+        isFetchedAfterMount: messagesQuery.isFetchedAfterMount,
+        isFetching: messagesQuery.isFetching,
       })
     ) {
       if ((messagesQuery.data?.length ?? 0) > 0) {
@@ -91,21 +94,16 @@ export function useCoachPageState(enabled: boolean) {
     }
     if (releasedEmptySidRef.current === sid) return;
     releasedEmptySidRef.current = sid;
-    const orphanSid = sid;
-    void deleteCoachSession(orphanSid)
-      .catch(() => false)
-      .finally(() => {
-        void queryClient.removeQueries({
-          queryKey: aiCoachMessagesQueryKey(orphanSid),
-        });
-        invalidateCoachSessionLists(queryClient);
-      });
+    // Only clear local URL selection after an authoritative empty fetch.
+    // Never issue an automatic DELETE from a history read effect.
     startNewConversation();
   }, [
     searchParams,
+    protectedSid,
     messagesQuery.data?.length,
+    messagesQuery.isFetchedAfterMount,
+    messagesQuery.isFetching,
     messagesQuery.status,
-    queryClient,
     sid,
     startNewConversation,
   ]);
@@ -141,6 +139,11 @@ export function useCoachPageState(enabled: boolean) {
     handleSessionDeleted,
     initialMessages,
     isLoading:
-      Boolean(enabled && session?.user?.id && sid) && messagesQuery.isPending,
+      Boolean(enabled && session?.user?.id && sid) &&
+      (messagesQuery.isPending ||
+        ((messagesQuery.data?.length ?? 0) === 0 &&
+          !messagesQuery.isFetchedAfterMount &&
+          messagesQuery.isStale &&
+          messagesQuery.isFetching)),
   };
 }

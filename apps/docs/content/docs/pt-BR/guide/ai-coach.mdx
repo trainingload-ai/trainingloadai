@@ -1,172 +1,139 @@
 ---
-title: Treinador de IA
-description: Use o Treinador de IA no Trainingload.ai para revisar atividades, acompanhar planos de treino, gerar rascunhos de plano e transformar dados de treino em decisões práticas.
+title: Treinador IA
+description: Use o Treinador IA para revisar treinos, montar próximas sessões e ajustar sua agenda com segurança — ao lado do calendário ou em tela cheia, com confirmação clara antes de qualquer mudança.
+seoTitle: "Guia Treinador IA: revisões e ajustes de plano"
+seoDescription: "Veja como revisar treinos, consultar gráficos, montar suas próximas duas semanas e revisar cada edição proposta antes de aplicá-la ao calendário."
 keywords:
-  ["Treinador de IA", "revisão de treino com IA", "plano de treino com IA", "treinador Trainingload.ai"]
+  [
+    "Treinador IA",
+    "revisão de treino com IA",
+    "planejamento de treinos com IA",
+    "ajustes de calendário",
+    "memória do atleta",
+  ]
 ---
 
-# Treinador de IA
+# Treinador IA
 
-Peça ao Treinador de IA para explicar uma atividade, revisar o cumprimento do plano ou avaliar se o próximo treino precisa de ajuste. Ele usa os registros de treino disponíveis para responder. Confira os registros citados e as mudanças propostas antes de aplicar qualquer sugestão.
-
-Use-o para:
-
-- Interpretação de atividades.
-- Revisão diária, semanal ou mensal de treino.
-- Acompanhamento de planos.
-- Criação de planos assistida por IA.
-- Ideias de ajuste para treinos.
-- Dúvidas sobre carga de treino, recuperação, ritmo, frequência cardíaca e potência.
+O Treinador IA reúne seu plano de treino, atividades concluídas, dados diários de saúde e preferências pessoais em uma única conversa, para que você revise sessões, monte novos treinos e ajuste a programação em linguagem simples. Toda sugestão que altera o calendário ou configurações aguarda na barra **Alterações pendentes** acima da caixa de mensagem — nada muda até você clicar em **Confirmar alterações**.
 
 ## Antes de começar
 
-- Aguarde o processamento das atividades relevantes terminar.
-- Mantenha limiares, zonas e informações de estado atual atualizados no perfil.
-- Vincule atividades concluídas aos treinos planejados quando quiser orientações sobre a execução do plano.
-- Escolha uma decisão ou pergunta concreta; evite pedir uma revisão genérica de tudo ao mesmo tempo.
+- Abra **Configurações → Privacidade e IA** para confirmar que o compartilhamento de dados de IA está ativado (ou confira a configuração do seu modelo self-hosted).
+- Aguarde treinos recentes terminarem de sincronizar e processar e vincule as atividades concluídas às sessões planejadas no [Calendário](/pt-BR/docs/guide/calendar).
+- Informe seus dias habituais de treino e limites de tempo em **Configurações → Memória do atleta** para que o Treinador IA já comece conhecendo sua rotina real.
 
-## Inicie uma conversa
+## Onde abrir o Treinador IA
 
-Escolha **Treinador** na barra lateral da web ou do Personal. Você também pode abrir o treinador pelo aplicativo móvel, pela página de detalhes de uma atividade, por uma página de plano ou por uma notificação de revisão.
+Suas conversas, histórico e alterações pendentes permanecem sincronizados entre Web desktop, iPhone e iPad, para que você troque de tela sem perder o contexto.
 
-Inicie um novo chat ou selecione uma conversa existente na barra lateral para manter as mensagens e o contexto.
-
-Na página **Treinador** na web, confira seu plano ativo, o treino de hoje, o progresso semanal, as atividades recentes e as conversas. Selecione o item relevante para abrir uma conversa. Encontre revisões diárias, semanais e mensais no histórico e abra os registros referenciados antes de aplicar uma recomendação.
+| Onde usar | Ideal para | Como funciona |
+| --- | --- | --- |
+| **Painel lateral no desktop** | Ajustes rápidos na agenda enquanto olha **Visão geral**, **Calendário** ou **Atividades** | Abre ao lado da página atual e pode ser arrastado para ficar mais largo ou mais estreito. Clicar em um treino proposto rola o Calendário direto para aquele dia e o destaca; clicar em outros cards abre a página correspondente mantendo o chat aberto no desktop. Clique no botão de expandir a qualquer momento para continuar a mesma conversa em tela cheia. |
+| **Treinador IA em tela cheia** | Revisões semanais ou de longo prazo, comparação de gráficos e planejamento de várias semanas | Exibe a conversa completa à esquerda; ao clicar em um card de atividade, gráfico ou calendário, os detalhes abrem em um painel dividido à direita para você ler os dados sem sair do chat. |
+| **iPhone e iPad** | Checagens rápidas e ajustes no calendário em movimento | No iPhone, abra a aba **Treinador** — prévias e alterações pendentes sobem de forma limpa pela parte inferior para revisão prática com uma mão. No iPad na horizontal, navegação e chat ficam lado a lado. |
 
 <DocsScreenshot
   id="ai-coach-contextual-review"
-  title="Revisão contextual do Treinador de IA"
-  description="O exemplo mostra uma revisão de treino na conversa, com chats salvos na barra lateral."
-  route="Treinador de IA"
+  title="Treinador IA em tela cheia com cards de treino integrados"
+  description="Navegue pelas conversas salvas à esquerda enquanto consulta cards de carga de treino, distribuição de zonas e resumo de saúde direto no chat."
+  imageAlt="Tela cheia do Treinador IA mostrando conversas salvas à esquerda e cards de carga de treino e zonas dentro do chat"
+  route="Treinador IA"
 />
 
-## Qual contexto o Treinador de IA pode usar
+<DocsScreenshot
+  id="coach-side-panel-calendar-sync"
+  title="Ajuste treinos no painel lateral ao lado do Calendário"
+  description="Mantenha o Calendário visível à esquerda enquanto conversa com o Treinador IA à direita; clicar em uma sessão proposta rola direto para aquela data e a destaca."
+  imageAlt="Página do Calendário com o painel lateral do Treinador IA aberto à direita e a data alvo destacada"
+  route="Calendário → Painel lateral do Treinador IA"
+/>
 
-Dependendo do ponto de entrada e dos dados disponíveis, o Treinador de IA pode utilizar:
+<DocsScreenshot
+  id="coach-preview-panel-split"
+  title="Inspecione atividades e gráficos em tela dividida"
+  description="No Treinador IA em tela cheia, clicar em um card de atividade, gráfico ou calendário abre os detalhes à direita sem interromper a conversa."
+  imageAlt="Tela dividida do Treinador IA em tela cheia com conversa à esquerda e aba de detalhes à direita"
+  route="Treinador IA → Prévia à direita"
+/>
 
-- Atividades recentes.
-- Detalhes da atividade e análises de séries temporais.
-- Plano de treino atual.
-- Treinos do plano e status de conclusão.
-- Atividades vinculadas.
-- Métricas de carga de treino.
-- Perfil, limiares e zonas.
-- Resumos de revisões diárias, semanais ou mensais.
+## Como as alterações são confirmadas
 
-O Treinador de IA funciona melhor quando seus dados estão atualizados. Se atividades ainda estiverem processando ou faltarem limiares, as sugestões podem ficar mais genéricas.
+O Treinador IA separa mudanças importantes de registros rápidos para que nada relevante aconteça sem você ver:
 
-## Revisão de atividade
+### Alterações importantes aguardam em Alterações pendentes
 
-Para uma única atividade, faça perguntas como:
+Seis tipos de alterações sempre param na barra **Alterações pendentes** logo acima da caixa de mensagem para você revisar linha por linha:
 
-- "Este treino correspondeu ao alvo planejado?"
-- "A deriva cardíaca no final foi um problema?"
-- "Como devo interpretar este pedal com muitas subidas?"
-- "O que devo observar antes da próxima sessão forte?"
+1. **Alterações na agenda**: adicionar, mover, editar ou excluir treinos planejados.
+2. **Marcadores de dia**: adicionar, atualizar ou remover marcadores de descanso, doente, lesionado, férias ou nota.
+3. **Métricas de condicionamento**: atualizar limiares de potência, ritmo ou frequência cardíaca, ou adotar uma nova estimativa a partir dos seus treinos.
+4. **Competições**: adicionar, editar, cancelar ou remover provas alvo.
+5. **Memória do atleta**: salvar ou esquecer uma preferência de longo prazo que você pediu ao Treinador para atualizar.
+6. **Atividades**: vincular ou desvincular uma atividade de um treino planejado, ou excluir uma atividade.
 
-Uma boa revisão de atividade combina métricas brutas com o objetivo do treino.
+Se uma resposta mexer em apenas uma categoria, você vê uma lista compacta; se o pedido combinar várias ações (como marcar um dia de viagem **e** remover um treino de limiar), as mudanças aparecem agrupadas em ordem. Clique no `×` no fim de qualquer linha para descartar aquele item e clique em **Confirmar alterações** para aplicar o restante — ou clique em **Descartar** para cancelar tudo.
 
-## Acompanhamento de plano
+- **Digitar "confirmar" no chat nunca aplica edições**: responder *"ficou ótimo, pode mandar"* não altera seu calendário. O Treinador IA apenas indicará o botão **Confirmar alterações** abaixo, garantindo que uma conversa casual nunca sobrescreva seu plano.
+- **Status claro de relance**: o cabeçalho mostra quantas edições estão pendentes, se alguma data tem conflito ou se algum item precisa de ajuste rápido antes de salvar.
+- **Checagem extra em dias de descanso ou provas**: se um treino proposto cair em um dia de descanso, doença, lesão, férias ou prova, essa linha exibe um alerta âmbar. Clicar em **Confirmar alterações** abre uma segunda janela de confirmação listando todas as datas conflitantes para você ajustar o rascunho ou confirmar conscientemente.
 
-A partir da página de detalhes de um plano, use o Treinador de IA para avaliar o andamento já com o contexto do plano.
+<DocsScreenshot
+  id="coach-pending-changes-grouped"
+  title="Lista de Alterações pendentes acima da caixa de mensagem"
+  description="Edições de agenda, marcadores de dia, atualizações de memória e avisos de conflito se reúnem acima da caixa de texto para você descartar linhas avulsas e confirmar com um clique."
+  imageAlt="Caixa de mensagem do Treinador IA mostrando a lista expandida de Alterações pendentes com propostas agrupadas de treinos, marcadores de dia e memória além de um aviso de conflito"
+  route="Treinador IA → Alterações pendentes"
+/>
 
-Perguntas úteis:
+### Registros rápidos salvam na hora com Desfazer em um clique
 
-- "Como está o andamento deste plano até agora?"
-- "Quais treinos perdidos fazem mais diferença?"
-- "Devo mover o próximo treino?"
-- "Minha carga real está muito acima da carga esperada?"
-- "Como a próxima semana deve mudar após a sessão de hoje?"
+Atualizações de baixo risco — registrar peso corporal (inclua `kg` ou `lb` na mensagem), atualizar uma nota de atividade ou registrar a sensação de esforço de uma sessão — são aplicadas imediatamente e mostram um card de confirmação no chat com botão **Desfazer** caso queira reverter.
 
-Quando o Treinador de IA propuser uma mudança no cronograma, selecione **Ver calendário de treinos** para comparar os treinos originais e os propostos dentro da mesma conversa. Revise datas e conteúdo antes de escolher **Confirmar alterações do plano**. Veja [Calendário](/pt-BR/docs/guide/calendar#adjust-upcoming-workouts) para editar o cronograma.
+## Lembra da sua rotina e planeja duas semanas por vez
 
-## Rascunhos de plano por IA
+- **Sem formulários longos**: antes de montar treinos, o Treinador IA lê sua [Memória do atleta](/pt-BR/docs/guide/athlete-memory-and-ai-privacy), calendário atual, limiares e atividades recentes, fazendo apenas 1 ou 2 perguntas rápidas se faltar algum detalhe essencial.
+- **Sua última mensagem vem primeiro**: se o pedido de hoje contradizer uma nota antiga, o Treinador IA sempre segue primeiro o que você acabou de dizer, depois seus dados reais de calendário e atividades e por fim suas preferências salvas de longo prazo.
+- **Janela padrão de duas semanas**: a menos que você peça um prazo maior, o Treinador IA monta novas sessões de hoje até o fim da próxima semana (cerca de 8 a 14 dias) e preenche apenas datas livres sem sobrescrever treinos que você já agendou. Se quiser um bloco de quatro semanas ou reorganizar sessões existentes, é só pedir.
 
-Ao criar um plano assistido por IA, o briefing do plano é enviado ao Treinador de IA. Ele pode fazer perguntas complementares quando faltar alguma informação importante e, em seguida, apresentar um rascunho de plano.
+## O que você pode pedir ao Treinador IA
 
-Revise o rascunho com atenção:
+Trate o Treinador IA como um parceiro de treino que já conhece seu diário:
 
-- Estrutura semanal.
-- Ritmo entre dias fortes e leves.
-- Descrições dos treinos.
-- Tipos de esporte.
-- Distribuição da recuperação.
-- Carga de trabalho total.
+- **Montar e ajustar treinos**: preencher datas livres, mover sessões em torno de viagens, reduzir volume ou trocar dias de treino.
+- **Revisar qualquer treino ou bloco**: comparar planejado vs. realizado junto com tendências de carga, sono e HRV sempre que pedir.
+- **Avaliar condicionamento e explicar métricas**: estimar limiares atualizados de potência, ritmo ou frequência cardíaca com base em esforços recentes, ou traduzir gráficos de carga e zonas em linguagem direta.
+- **Checar a prontidão de hoje**: ponderar fadiga recente, sinais de recuperação e marcadores de dia para decidir se vale treinar como planejado ou aliviar.
+- **Acompanhar tendências longas e problemas de sincronização**: revisar evolução de vários meses, comparar treinos ou verificar por que uma sessão não foi enviada ao relógio.
 
-Salvar o rascunho cria um plano, mas não substitui sua conferência para garantir que o cronograma cabe na sua rotina real.
+Quando um visual ajuda a explicar o ponto, o Treinador IA insere até três cards de gráfico limpos no chat — como curvas de carga de treino, tendências de sono e HRV, distribuições de zonas ou comparações entre períodos. Esses cards ficam salvos no histórico da conversa para consulta posterior. Em janelas muito longas (como um balanço anual), o Treinador entrega um resumo escrito objetivo em vez de espremer gráficos ilegíveis no chat.
 
-## Perguntas e confirmações
+## Dicas para pedidos melhores
 
-O Treinador de IA pode pedir que você escolha entre opções quando um detalhe ausente alteraria significativamente a recomendação.
+Inclua **decisão, período e restrições reais** em uma única mensagem clara:
 
-Exemplos:
+- *"Revise minha semana em comparação ao plano junto com sono e HRV recentes. Mantenho a semana que vem como está ou devo ajustar algum treino?"*
+- *"Vou viajar na quinta e na sexta. Marque ambos os dias como férias e veja se faz sentido mover o treino de ritmo de quinta para sábado."*
+- *"Acabei de testar um novo FTP de 260 W no ciclismo — prepare a atualização do limiar e veja se os tiros da próxima semana devem mudar."*
+- *"Planeje minhas próximas duas semanas para a meia maratona seguindo minha rotina habitual, mantendo os longões aos domingos."*
 
-- Dia preferido para o treino longo.
-- Data da prova ou distância-alvo.
-- Alguma queixa atual de lesão.
-- Se prefere priorizar recuperação ou manter volume.
+## Como validar uma resposta confiável
 
-Responder a essas perguntas mantém a recomendação alinhada às suas restrições reais.
-
-## Alterações e desfazer
-
-Algumas ações do Treinador de IA podem aplicar mudanças aos seus dados de treino, como um ajuste em uma sessão. Alterações de maior risco são apresentadas para confirmação antes de serem aplicadas.
-
-Quando uma ação aplicada oferecer a opção de desfazer, use o botão prontamente. A disponibilidade de desfazer pode ter limite de tempo.
-
-## Histórico de sessões
-
-Use o histórico para:
-
-- Continuar uma conversa anterior.
-- Reabrir sessões de revisão.
-- Renomear ou fixar sessões úteis.
-- Excluir sessões de que não precisa mais.
-
-Ao abrir a visualização de todas as sessões por uma notificação de revisão, confirme o filtro selecionado de dia, semana ou mês antes de escolher uma conversa.
-
-Se você editar uma mensagem anterior sua, o contexto posterior pode ser substituído para que a conversa continue coerente com o pedido editado.
-
-## Como escrever prompts melhores
-
-Seja específico sobre a decisão que precisa tomar.
-
-Mais útil:
-
-- "Tenho um longão amanhã, mas o treino de hoje foi mais duro do que o planejado. Devo ajustar?"
-- "Compare a carga real desta semana com o plano e sugira uma mudança conservadora."
-- "Perdi duas sessões leves. Devo compensá-las ou seguir em frente?"
-
-Menos útil:
-
-- "O que você acha?"
-- "Analise tudo."
-- "Me deixe mais rápido."
-
-O Treinador de IA entrega mais valor quando a pergunta está ligada a uma decisão concreta de treino.
-
-## Como validar uma boa resposta
-
-Uma resposta útil deve:
-
-- Referenciar a atividade, o plano, o período ou o contexto de métricas corretos.
-- Separar dados observados de interpretação e incerteza.
-- Explicar por que a recomendação decorre das evidências.
-- Preferir uma próxima ação conservadora em vez de uma reescrita ampla sem justificativa.
-- Pedir confirmação antes de uma alteração relevante nos dados ou no cronograma.
-
-Se a resposta parecer usar o contexto errado, não confirme a ação. Informe novamente a atividade ou o plano-alvo e peça que o treinador confirme antes.
+- Datas, sessões planejadas, atividades concluídas e janela de saúde citadas pelo Treinador coincidem com seu calendário real.
+- Fatos do diário ficam claramente separados de estimativas ou recomendações.
+- Toda edição em treinos, marcadores de dia, limiares ou provas aguarda em **Alterações pendentes**, e clicar em uma linha do calendário destaca o dia certo.
+- Qualquer sobreposição com descanso, doença, lesão, viagem ou prova alvo aparece sinalizada antes de você confirmar.
 
 ## Solução de problemas
 
-- **A resposta está genérica demais:** aguarde o processamento terminar, atualize limiares ausentes e pergunte a partir da página da atividade ou do plano relevante.
-- **O plano ou atividade errada está em discussão:** comece pela página de detalhes correta ou informe o nome exato e a data do item.
-- **Uma ação apoiada por ferramenta falhou:** atualize a página de origem, confirme que o registro ainda existe e tente novamente a menor ação possível.
-- **O plano proposto parece irreal:** informe disponibilidade semanal, equipamentos, base recente, dados da competição e restrições de lesão ou dor, sem pedir ao treinador para diagnosticá-las.
-- **Uma alteração foi aplicada por engano:** use Desfazer imediatamente se disponível; caso contrário, revise e edite diretamente o plano ou treino afetado.
+- **Digitei "OK, pode aplicar" no chat e nada mudou:** é proposital — alterações importantes só são salvas quando você clica em **Confirmar alterações** acima da caixa de mensagem.
+- **Alterações pendentes mostra "Precisa de atenção":** confira o motivo no topo (por exemplo, outro dispositivo acabou de editar o calendário ou um bloco do treino precisa de ajuste), remova a linha bloqueada com `×` ou peça ao Treinador para revisar e confirme novamente.
+- **O Treinador IA continua perguntando hábitos que já expliquei:** salve sua rotina recorrente em **Configurações → Memória do atleta**, ou peça ao Treinador para lembrar e confirme a atualização de memória para persistir entre conversas.
+- **Sem resposta ou recursos de IA indisponíveis:** confirme que o compartilhamento de dados de IA está ligado em **Configurações → Privacidade e IA** e verifique seus créditos disponíveis ou a configuração do modelo self-hosted.
+- **Um peso ou nota de atividade foi registrado por engano:** clique em **Desfazer** no card de confirmação na hora, ou edite o registro diretamente na página dele.
 
 ## Próximos passos
 
-- [Notificações e automação de revisões](/pt-BR/docs/guide/notifications-and-reviews)
-- [Gerencie um plano ativo](/pt-BR/docs/guide/manage-active-plan)
-- [Criar um plano de treino](/pt-BR/docs/guide/create-training-plan)
+- Entenda como funcionam alertas de importação e sincronização em [Notificações](/pt-BR/docs/guide/notifications-and-reviews).
+- Veja como fazer ajustes calmos e controlados na semana de prova em [Ajustes de IA no plano de maratona](/pt-BR/docs/guide/ai-marathon-plan-adjustments).
+- Conheça as três formas de preencher seu calendário em [Monte seu plano de treino](/pt-BR/docs/guide/create-training-plan).

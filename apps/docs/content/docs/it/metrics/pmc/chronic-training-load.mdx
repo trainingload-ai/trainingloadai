@@ -1,19 +1,21 @@
 ---
-title: "Chronic Training Load (CTL): come viene modellata la Fitness"
-description: "Il Chronic Training Load (CTL) è la curva lenta di fitness del PMC basata sul carico giornaliero. Scopri la formula a 42 giorni, come leggere CTL in salita o in discesa e i suoi limiti."
+title: Fitness (CTL)
+description: "Il Chronic Training Load (CTL) segue l’andamento del carico di lungo periodo con una media esponenziale a 42 giorni. Scopri la formula, come leggere salite e discese e come abbinarlo ad ATL e TSB."
+seoTitle: "Chronic Training Load (CTL): Formula e Guida | Trainingload.ai"
+seoDescription: "Scopri come Trainingload.ai calcola il Chronic Training Load (CTL) con costante di 42 giorni, come leggere costruzione, mantenimento e scarico e come abbinarlo ad ATL e TSB."
 keywords:
   [
     "Chronic Training Load",
     "CTL",
-    "fitness CTL",
+    "CTL fitness",
     "formula chronic training load",
-    "fitness PMC",
+    "PMC fitness",
   ]
 ---
 
-# Chronic Training Load (CTL): come viene modellata la Fitness
+# Fitness (CTL)
 
-Il **Chronic Training Load (CTL)** è la linea più lenta della fitness nel grafico PMC. È una media esponenziale del carico giornaliero — solitamente il TSS — con una costante di tempo predefinita di 42 giorni. Trainingload.ai mostra inoltre il CTL di oggi come percentuale del tuo massimo storico. Il CTL riassume lo storico del carico modellato; non misura direttamente fitness fisiologica, adattamento, salute o prestazione in gara.
+**Fitness (CTL, Chronic Training Load)** è la linea più lenta del tuo PMC. Calcola una media esponenziale del carico giornaliero—di solito TSS—con una costante temporale predefinita di 42 giorni, così puoi vedere come è cresciuto il tuo volume di lavoro nelle ultime settimane e mesi. Trainingload.ai mostra anche il CTL di oggi in percentuale rispetto al tuo picco storico. Il CTL riassume lo storico del carico modellato; non misura direttamente la forma fisica, l’adattamento, la salute o la prestazione in gara.
 
 <div className="my-6 max-w-sm w-full mx-auto">
   <CtlStatPreviewCard
@@ -21,94 +23,86 @@ Il **Chronic Training Load (CTL)** è la linea più lenta della fitness nel graf
     percent={58}
     metricLabel="CTL"
     valuePopoverTitle="Valore CTL"
-    valuePopoverBody="Media esponenziale lenta del carico giornaliero selezionato dalle impostazioni delle sorgenti di carico."
+    valuePopoverBody="Media esponenziale lenta a 42 giorni del carico giornaliero selezionato in base alla tua priorità della fonte di carico."
     percentPopoverTitle="Percentuale CTL"
-    percentPopoverBody="Il CTL attuale espresso in rapporto al tuo massimo CTL storico."
+    percentPopoverBody="Il CTL di oggi espresso come quota del tuo CTL massimo storico."
     helpTitle="Carico di lungo periodo"
-    details="Usa il CTL per valutare direzione e continuità del carico modellato nell'arco di diverse settimane."
+    details="Usa il CTL per seguire direzione e costanza del volume di allenamento lungo le settimane."
   />
 </div>
 
-_I valori di esempio servono solo come anteprima dell'interfaccia._
+_I valori di esempio servono solo come anteprima dell’interfaccia._
 
-## Da dove proviene il valore di Fitness (CTL)
+## Da dove arriva il valore
 
-Trainingload.ai determina prima il carico di ciascuna attività in base alle metriche disponibili e alla priorità delle sorgenti configurata. A seconda dell'attività e delle impostazioni, la sorgente può essere potenza, frequenza cardiaca, passo o RPE di sessione.
+Trainingload.ai seleziona prima un valore di carico disponibile per ciascuna attività in base alla priorità della fonte di carico—potenza, frequenza cardiaca, passo o RPE di sessione—poi somma tutte le sessioni dello stesso giorno in `daily_load`.
 
-Ciò implica che:
+Alcuni dettagli pratici influenzano la curva:
 
-- Dati di attività mancanti o modificati possono variare la Fitness (CTL).
-- Modificare soglie o priorità delle sorgenti può alterare il carico derivato e i successivi valori del PMC.
-- Trainingload.ai sceglie un solo carico disponibile per attività in base alla priorità configurata; mescolare sorgenti con scale incoerenti riduce la confrontabilità tra periodi diversi.
-- In un giorno senza carico registrato, l'input giornaliero è zero e il CTL precedente decade gradualmente.
+- **Attività mancanti o importate in ritardo:** recuperare vecchi allenamenti aggiorna retroattivamente la curva CTL.
+- **Modifiche a soglie o fonti:** cambiare FTP, soglie cardio/passo o priorità della fonte ricalcola il carico derivato delle attività e può spostare la curva.
+- **Contano input coerenti:** mescolare fonti di carico con scale diverse tra un blocco e l’altro rende meno affidabili i confronti tra periodi.
+- **I giorni di riposo scendono gradualmente:** nei giorni senza carico registrato, l’input giornaliero è `0` e il CTL cala dolcemente invece di crollare di colpo.
 
 ## Formula
 
-Trainingload.ai applica un decadimento esponenziale con costante di tempo CTL predefinita di 42 giorni:
+Trainingload.ai usa il decadimento esponenziale con costante temporale predefinita di 42 giorni per il CTL:
 
 ```text
 decay_CTL = exp(-1 / 42)
 CTL_today = CTL_yesterday × decay_CTL + daily_load × (1 − decay_CTL)
 ```
 
-Qui `exp` è la funzione esponenziale naturale. Con la costante predefinita, `decay_CTL ≈ 0.976472`, per cui il carico odierno riceve un peso di circa `0.023528`.
+Qui `exp` è la funzione esponenziale naturale. Con il valore predefinito di 42 giorni, `decay_CTL ≈ 0.976472`, quindi il carico di oggi pesa circa il `2,35%` e il CTL di ieri circa il `97,65%`. Poiché ogni singola giornata pesa poco, una vera crescita del CTL nasce dalla costanza lungo le settimane, non da un solo allenamento enorme.
 
-## Come interpretare il trend della Fitness (CTL)
+## Come leggere l’andamento del CTL
 
-- **CTL in salita**: il carico giornaliero recente è generalmente superiore al livello CTL attuale.
-- **CTL stabile**: il carico recente mantiene all'incirca il livello modellato.
-- **CTL in discesa**: il carico recente è generalmente inferiore, come accade nelle fasi di scarico o tapering.
+- **CTL in salita:** i carichi giornalieri recenti sono in media superiori al tuo CTL attuale—tipico di una fase di costruzione base o preparazione specifica.
+- **CTL stabile:** l’allenamento recente corrisponde grosso modo alla tua base attuale—tipico del mantenimento o dei periodi ricchi di gare.
+- **CTL in discesa:** i carichi recenti sono inferiori al CTL attuale—tipico delle settimane di scarico, del tapering o delle pause. Un leggero calo durante il taper è del tutto normale mentre smaltisci il carico recente prima della gara.
 
-## Domande utili
+## Come usare il CTL in allenamento
 
-Il CTL può aiutarti a rispondere a:
+Usa il CTL come bussola del volume su più settimane:
 
-- La Fitness (CTL) attuale sta crescendo, restando stabile o calando?
-- Allenamenti saltati o una fase di recupero hanno cambiato la tendenza di lungo periodo?
-- Il piano di allenamento attuale sta generando la direzione di carico prevista?
-- Un cambio di soglia o di sorgente ha ridotto la confrontabilità dello storico?
+- **Verifica la continuità della costruzione:** controlla se il tuo blocco sta salendo in modo regolare, tenendo o cedendo dopo giorni saltati.
+- **Misura una pausa:** dopo un viaggio, una malattia o una settimana di scarico, valuta di quanto è scesa la base prima di tornare a spingere.
+- **Individua cambi di impostazioni:** se la linea fa un salto senza allenamenti extra, controlla eventuali modifiche recenti a soglie o fonte di carico.
 
-Il CTL da solo non può rispondere a:
-
-- Ti sei adattato positivamente al carico?
-- L'allenamento intenso di domani è sicuro?
-- Sei recuperato, in salute o pronto per la gara?
-- Un atleta ha una fitness migliore di un altro?
-
-Prima di prendere una decisione, valuta sempre anche i trend prestazionali, la qualità di esecuzione delle sessioni, lo stato soggettivo, la [Fatica (ATL)](/it/docs/metrics/pmc/acute-training-load) e la [Forma (TSB)](/it/docs/metrics/pmc/training-stress-balance).
+Quando decidi se aumentare il carico o stabilizzarti, leggi il CTL insieme a [Fatica (ATL)](/it/docs/metrics/pmc/acute-training-load), [Forma (TSB)](/it/docs/metrics/pmc/training-stress-balance), qualità di esecuzione delle sessioni, andamenti di passo/potenza e sensazioni quotidiane.
 
 ## Riferimenti
 
-- [Intervals.icu developer explanation of the Fitness, Fatigue, and Form formulas](https://forum.intervals.icu/t/done-horisontal-line-in-trainingload/292/9)
-- [RUNALYZE glossary: Chronic Training Load (CTL)](https://runalyze.com/glossary/ctl)
+- [Spiegazione dello sviluppatore di Intervals.icu sulle formule di Fitness, Fatigue e Form](https://forum.intervals.icu/t/done-horisontal-line-in-trainingload/292/9)
+- [Glossario RUNALYZE: Chronic Training Load (CTL)](https://runalyze.com/glossary/ctl)
 - [Calvert et al. (1976): A Systems Model of the Effects of Training on Physical Performance](https://doi.org/10.1109/TSMC.1976.5409179)
 
 ## FAQ
 
-### Cos'è il Chronic Training Load?
+### Cos’è il Chronic Training Load (CTL)?
 
-Il Chronic Training Load (CTL) è il trend lento di fitness nel PMC: una media esponenziale del carico giornaliero con costante di tempo predefinita di 42 giorni. Sale quando i giorni recenti superano il CTL attuale e scende quando restano al di sotto.
+Il CTL è la curva più lenta del PMC che segue il carico di lavoro di lungo periodo tramite una media esponenziale a 42 giorni del carico giornaliero. Sale quando i giorni recenti superano il CTL attuale e scende quando restano sotto.
 
 ### Come si calcola il CTL?
 
-`CTL_today = CTL_yesterday × e^(−1/42) + daily_load × (1 − e^(−1/42))`. Con la costante predefinita, oggi pesa circa il 2,35% e il CTL di ieri circa il 97,65%. Nei giorni di riposo la curva decade gradualmente.
+Ogni giorno si aggiorna come `CTL_today = CTL_yesterday × e^(−1/42) + daily_load × (1 − e^(−1/42))`. Con la costante predefinita di 42 giorni, oggi pesa circa il 2,35% e il CTL di ieri circa il 97,65%. I giorni di riposo valgono zero e fanno scendere la curva dolcemente.
 
-### Un CTL più alto significa automaticamente avere più fitness?
+### Un CTL più alto significa sempre andare più forte in gara?
 
-Non da solo. Un CTL in salita significa che il carico modellato è stato abbastanza elevato da spingere in alto la media di lungo periodo, ma non dimostra adattamento, salute o prontezza di gara. Leggilo insieme a prestazioni, sensazioni nelle sessioni, [ATL](/it/docs/metrics/pmc/acute-training-load) e [TSB](/it/docs/metrics/pmc/training-stress-balance).
+Non da solo. Il CTL misura quanto lavoro hai accumulato, mentre la prestazione dipende anche da qualità delle sessioni, specificità e recupero. Leggi il CTL insieme ai progressi di passo o potenza, a come sono andate le sessioni chiave, ad [ATL](/it/docs/metrics/pmc/acute-training-load) e [TSB](/it/docs/metrics/pmc/training-stress-balance).
 
-### Perché il mio CTL è balzato dopo aver cambiato l'FTP?
+### Perché il mio CTL è saltato dopo aver cambiato FTP?
 
-Il CTL nasce dal carico giornaliero. Modificare FTP, zone o priorità delle sorgenti ricalcola gli input passati di TSS/TRIMP, spostando così la linea della fitness anche senza nuovi allenamenti.
+Il CTL nasce dai carichi giornalieri delle attività. Modificare FTP, zone di allenamento o priorità della fonte di carico ricalcola i valori storici di TSS o TRIMP, spostando la curva anche senza nuovi allenamenti.
 
 ## Pagine correlate
 
-- [Cos'è il carico di allenamento?](/it/docs/metrics/training-load)
+- [Cos’è il carico di allenamento?](/it/docs/metrics/training-load)
 - [Fatica (ATL)](/it/docs/metrics/pmc/acute-training-load)
 - [Forma (TSB)](/it/docs/metrics/pmc/training-stress-balance)
 - [Simula CTL, ATL e TSB dal TSS giornaliero](/it/training-load-calculator)
 - [Calcola il TSS da durata, NP e FTP](/it/tss-calculator)
 - [Gestisci il carico di allenamento con CTL, ATL e TSB nel tuo piano](/it/training-load)
-- [Usa la revisione del Coach AI per adattare il carico di allenamento in sicurezza](/it/ai-training-plan)
-- [Flusso di analisi dell'allenamento](/it/docs/guide/training-analysis-workflow)
-- [Usare il PMC per adattare la preparazione maratona](/it/docs/guide/pmc-marathon-adjustment)
+- [Usa la revisione del Coach AI per adattare il carico in sicurezza](/it/ai-training-plan)
+- [Flusso di analisi dell’allenamento](/it/docs/guide/training-analysis-workflow)
+- [Usare il PMC per gli adattamenti maratona](/it/docs/guide/pmc-marathon-adjustment)

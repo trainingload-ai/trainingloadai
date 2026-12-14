@@ -1,8 +1,13 @@
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useMutation, useQuery } from "@tanstack/react-query";
 import { apiFetch } from "@/lib/api";
 import { queryKeys } from "@/lib/query-keys";
 import { SportType } from "@/lib/store";
 import dayjs from "dayjs";
+
+const CHART_META_STALE_TIME_MS = 30 * 60_000;
+const CHART_META_GC_TIME_MS = 60 * 60_000;
+const CHART_SUMMARY_STALE_TIME_MS = 5 * 60_000;
+const CHART_SUMMARY_GC_TIME_MS = 15 * 60_000;
 
 export interface ChartConfig {
   id: string;
@@ -50,9 +55,26 @@ export type SummaryMetricKey =
   | "calories"
   | "hr";
 
+export function getLocalIanaTimezone(): string {
+  try {
+    const tz = Intl.DateTimeFormat().resolvedOptions().timeZone?.trim();
+    return tz || "UTC";
+  } catch {
+    return "UTC";
+  }
+}
+
 export interface SummaryMetricResponse {
-  rows: Array<{ time: string; value: number }>;
-  metadata: { avg?: string; max?: string; min?: string; sum?: string };
+  aggVersion?: 1 | 2;
+  agg?: "avg" | "min" | "max" | "sum";
+  rows: Array<{ time: string; value: number | null; samples?: number }>;
+  metadata: {
+    avg?: string | null;
+    max?: string | null;
+    min?: string | null;
+    sum?: string | null;
+    samples?: number;
+  };
 }
 
 export interface ChartSummaryMetaDataResponse {
@@ -64,7 +86,7 @@ export interface ChartSummaryMetaDataResponse {
 
 export interface ChartSummaryRowsResponse {
   time: string;
-  value: number;
+  value: number | null;
 }
 
 export type ActivityMetricSummaryParams = {
@@ -78,8 +100,12 @@ export type ActivityMetricSummaryParams = {
     | "past-minutes";
   start?: string;
   end?: string;
+  startDate?: string;
+  endDate?: string;
+  timezone?: string;
   sportType?: SportType;
-  agg?: "avg" | "max" | "min";
+  agg?: "avg" | "max" | "min" | "sum";
+  aggVersion?: "1" | "2";
 };
 
 export async function getActivityMetricSummary(
@@ -88,13 +114,18 @@ export async function getActivityMetricSummary(
 ) {
   const search = new URLSearchParams();
   search.set("key", key);
-  if (params?.start && params?.end) {
+  if (params?.startDate && params?.endDate) {
+    search.set("startDate", params.startDate);
+    search.set("endDate", params.endDate);
+  } else if (params?.start && params?.end) {
     search.set("start", params.start);
     search.set("end", params.end);
   }
+  if (params?.timezone) search.set("timezone", params.timezone);
   if (params?.mode) search.set("mode", params.mode);
   if (params?.sportType) search.set("sportType", params.sportType);
   if (params?.agg) search.set("agg", params.agg);
+  if (params?.aggVersion) search.set("aggVersion", params.aggVersion);
   const res = await apiFetch<SummaryMetricResponse>(
     `/charts/summary/metric?${search.toString()}`,
   );
@@ -128,6 +159,9 @@ export function useActivityMetricSummary(
     queryFn: () => getActivityMetricSummary(key, params),
     enabled: options?.enabled,
     initialData: options?.initialData,
+    staleTime: CHART_SUMMARY_STALE_TIME_MS,
+    gcTime: CHART_SUMMARY_GC_TIME_MS,
+    placeholderData: keepPreviousData,
   });
 }
 
@@ -142,6 +176,8 @@ export function useChartSummaryMetadata(
   params?: {
     mode?: "day" | "week" | "month" | "year";
     end?: string;
+    endDate?: string;
+    timezone?: string;
     sportType?: SportType;
   },
 ) {
@@ -150,9 +186,12 @@ export function useChartSummaryMetadata(
     queryFn: async () => {
       const search = new URLSearchParams();
       search.set("key", key);
-      if (params?.end) {
+      if (params?.endDate) {
+        search.set("endDate", params.endDate);
+      } else if (params?.end) {
         search.set("end", params.end);
       }
+      if (params?.timezone) search.set("timezone", params.timezone);
       if (params?.mode) search.set("mode", params.mode);
       if (params?.sportType) search.set("sportType", params.sportType);
       const res = await apiFetch(
@@ -160,6 +199,9 @@ export function useChartSummaryMetadata(
       );
       return res as ChartSummaryMetaDataResponse;
     },
+    staleTime: CHART_SUMMARY_STALE_TIME_MS,
+    gcTime: CHART_SUMMARY_GC_TIME_MS,
+    placeholderData: keepPreviousData,
   });
 }
 
@@ -174,19 +216,24 @@ export function useChartSummaryRows(
   params?: {
     mode?: "day" | "week" | "month" | "year";
     end?: string;
+    endDate?: string;
+    timezone?: string;
     days?: number;
     sportType?: SportType;
   },
 ) {
   return useQuery<ChartSummaryRowsResponse[] | undefined>({
     queryKey: queryKeys.charts.summaryRows(key, params),
-    enabled: !!params?.end,
+    enabled: !!(params?.endDate || params?.end),
     queryFn: async () => {
       const search = new URLSearchParams();
       search.set("key", key);
-      if (params?.end) {
+      if (params?.endDate) {
+        search.set("endDate", params.endDate);
+      } else if (params?.end) {
         search.set("end", params.end);
       }
+      if (params?.timezone) search.set("timezone", params.timezone);
       if (params?.mode) search.set("mode", params.mode);
       if (params?.days) search.set("days", String(params.days));
       if (params?.sportType) search.set("sportType", params.sportType);
@@ -195,6 +242,9 @@ export function useChartSummaryRows(
       );
       return res;
     },
+    staleTime: CHART_SUMMARY_STALE_TIME_MS,
+    gcTime: CHART_SUMMARY_GC_TIME_MS,
+    placeholderData: keepPreviousData,
   });
 }
 
@@ -210,43 +260,129 @@ export type WeeklySummaryKey =
   | "weekCalories";
 
 /**
- * Dashboard 周总结卡片：本周/上周对比数据
+ * Dashboard 周总结卡片：本周/上周或滚动近7天/前7天对比数据
  */
 export type WeeklySummaryPairResponse = Record<
   WeeklySummaryKey,
-  { current: number; previous: number }
+  { current: number | null; previous: number | null }
 >;
 
-/**
- * 获取 Dashboard 周总结对比数据（聚合接口）
- * end 建议传 ISO 字符串，通常是 ISO 周的周末（endOf("isoWeek")）
- */
-export function useWeeklySummaryPair(params?: {
+export type WeeklySummaryPairParams = {
   end?: string;
+  weekDate?: string;
+  endDate?: string;
+  timezone?: string;
+  window?: "week" | "rolling7d";
   sportType?: SportType;
-}) {
+};
+
+export function buildWeeklySummaryPairSearch(params: WeeklySummaryPairParams) {
+  const search = new URLSearchParams();
+  if (params.weekDate) search.set("weekDate", params.weekDate);
+  if (params.endDate) search.set("endDate", params.endDate);
+  if (params.end && !params.weekDate && !params.endDate) {
+    search.set("end", params.end);
+  }
+  if (params.timezone) search.set("timezone", params.timezone);
+  if (params.window) search.set("window", params.window);
+  if (params.sportType) search.set("sportType", params.sportType);
+  return search;
+}
+
+export function useWeeklySummaryPair(
+  params?: WeeklySummaryPairParams,
+  enabled = true,
+) {
+  const hasAnchor = Boolean(params?.weekDate || params?.endDate || params?.end);
   return useQuery<WeeklySummaryPairResponse | null>({
     queryKey: queryKeys.charts.weeklySummaryPair(params),
-    enabled: !!params?.end,
+    enabled: enabled && hasAnchor,
     queryFn: async () => {
-      if (!params?.end) return null;
-      const search = new URLSearchParams();
-      search.set("end", params.end);
-      if (params.sportType) search.set("sportType", params.sportType);
+      if (!params || !hasAnchor) return null;
+      const search = buildWeeklySummaryPairSearch(params);
       const res = await apiFetch<WeeklySummaryPairResponse>(
         `/charts/summary/week-pair?${search.toString()}`,
       );
       return res ?? null;
     },
+    staleTime: CHART_SUMMARY_STALE_TIME_MS,
+    gcTime: CHART_SUMMARY_GC_TIME_MS,
+    placeholderData: keepPreviousData,
   });
 }
 
 /**
- * FitnessStatus 专用：自动取 ISO 周末作为 end，并返回周总结对比数据
+ * FitnessStatus ISO week summary pair (passes calendar weekDate + IANA timezone so
+ * western-hemisphere Sunday nights never roll into next week).
  */
-export function useDashboardWeeklySummaryPair(sportType: SportType) {
-  const end = dayjs().endOf("isoWeek").toISOString();
-  return useWeeklySummaryPair({ end, sportType });
+export function useDashboardWeeklySummaryPair(
+  sportType: SportType,
+  enabled = true,
+) {
+  const weekDate = dayjs().format("YYYY-MM-DD");
+  const timezone = getLocalIanaTimezone();
+  return useWeeklySummaryPair(
+    { weekDate, timezone, window: "week", sportType },
+    enabled,
+  );
+}
+
+/**
+ * Home right-column activity stat cards (C52-C61): rolling 7 days vs prior 7 days
+ * so the summary tile matches the rolling 7-day detail chart (HOME-26 A).
+ */
+export function useDashboardRolling7dSummaryPair(
+  sportType: SportType,
+  enabled = true,
+) {
+  const endDate = dayjs().format("YYYY-MM-DD");
+  const timezone = getLocalIanaTimezone();
+  return useWeeklySummaryPair(
+    { endDate, timezone, window: "rolling7d", sportType },
+    enabled,
+  );
+}
+
+export interface StrengthSummaryBucket {
+  sessions: number;
+  totalSets: number;
+  warmupSets?: number;
+  workingSets?: number;
+  failureSets?: number;
+  totalReps: number;
+  totalVolumeKg: number;
+  durationSeconds: number;
+}
+
+export interface StrengthSummaryResponse {
+  days: 7 | 14 | 30;
+  range: { from: string; to: string };
+  current: StrengthSummaryBucket;
+  previous: StrengthSummaryBucket;
+  daily: Array<StrengthSummaryBucket & { date: string }>;
+}
+
+export function useStrengthSummary(days: 7 | 14 | 30 = 7, enabled = true) {
+  const endDate = dayjs().format("YYYY-MM-DD");
+  const timezone = getLocalIanaTimezone();
+  return useQuery<StrengthSummaryResponse | null>({
+    queryKey: ["charts", "strength-summary", days, endDate, timezone],
+    enabled,
+    queryFn: async () => {
+      const search = new URLSearchParams({
+        days: String(days),
+        endDate,
+        timezone,
+      });
+      const res = await apiFetch<StrengthSummaryResponse>(
+        `/charts/strength-summary?${search.toString()}`,
+      );
+      return res ?? null;
+    },
+    staleTime: CHART_SUMMARY_STALE_TIME_MS,
+    gcTime: CHART_SUMMARY_GC_TIME_MS,
+    placeholderData: keepPreviousData,
+  });
 }
 
 // Execute chart query - Use useMutation as this is a query operation (may involve complex calculation)
@@ -282,7 +418,8 @@ export function useGetMetrics() {
   return useQuery({
     queryKey: queryKeys.charts.metrics(),
     queryFn: () => apiFetch<unknown>("/charts/metrics"),
-    // Metrics data rarely changes, can cache longer
+    staleTime: CHART_META_STALE_TIME_MS,
+    gcTime: CHART_META_GC_TIME_MS,
   });
 }
 
@@ -291,7 +428,8 @@ export function useGetDimensions() {
   return useQuery({
     queryKey: queryKeys.charts.dimensions(),
     queryFn: () => apiFetch<unknown>("/charts/dimensions"),
-    // Dimensions data rarely changes, can cache longer
+    staleTime: CHART_META_STALE_TIME_MS,
+    gcTime: CHART_META_GC_TIME_MS,
   });
 }
 
@@ -300,5 +438,7 @@ export function useGetChartTemplates() {
   return useQuery({
     queryKey: queryKeys.charts.templates(),
     queryFn: () => apiFetch<unknown>("/charts/templates"),
+    staleTime: CHART_META_STALE_TIME_MS,
+    gcTime: CHART_META_GC_TIME_MS,
   });
 }

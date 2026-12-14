@@ -20,6 +20,7 @@ import { EpocInfo } from "./components/EpocInfo";
 import HeartRateDurationCurve from "./components/heart-rate-duration-curve";
 import { useGetActivity } from "@/hooks/useActivities";
 import { ActivityMetricGrid } from "../activity-metric-grid";
+import { EMPTY_METRIC_VALUE, formatSignedMetricValue } from "@/lib/metric-display";
 import {
   activityHasMetricData,
   getActivityDetailSportGroup,
@@ -51,36 +52,38 @@ const HeartRatePage = React.memo(() => {
           <ActivityMetricGrid desktopColumns={5}>
             <HeartRateStat
               title={t("baseStats.avg")}
-              value={heartRateBase?.avg ?? "--"}
-              unit="bpm"
+              value={heartRateBase?.avg ?? EMPTY_METRIC_VALUE}
+              unit={heartRateBase?.avg != null ? "bpm" : ""}
             />
             <HeartRateStat
               title={t("baseStats.avgPct")}
-              value={heartRateBase?.avgPctMax ?? "--"}
-              unit="%"
+              value={heartRateBase?.avgPctMax ?? EMPTY_METRIC_VALUE}
+              unit={heartRateBase?.avgPctMax != null ? "%" : ""}
             />
             <HeartRateStat
               title={t("baseStats.max")}
-              value={formatValue(
-                heartRateBase?.max || 0,
-                "heartRate",
-                systemUnit,
-              )}
-              unit="bpm"
+              value={
+                heartRateBase?.max != null && heartRateBase.max > 0
+                  ? formatValue(heartRateBase.max, "heartRate", systemUnit)
+                  : EMPTY_METRIC_VALUE
+              }
+              unit={
+                heartRateBase?.max != null && heartRateBase.max > 0 ? "bpm" : ""
+              }
             />
             <HeartRateStat
               title={t("baseStats.maxPct")}
-              value={heartRateBase?.maxPctMax ?? "--"}
-              unit="%"
+              value={heartRateBase?.maxPctMax ?? EMPTY_METRIC_VALUE}
+              unit={heartRateBase?.maxPctMax != null ? "%" : ""}
             />
             <HeartRateStat
               title={t("baseStats.energy")}
-              value={heartRateBase?.calories ?? "--"}
-              unit="kcal"
+              value={heartRateBase?.calories ?? EMPTY_METRIC_VALUE}
+              unit={heartRateBase?.calories != null ? "kcal" : ""}
             />
             <HeartRateStat
               title={t("baseStats.trimp")}
-              value={heartRateBase?.trimp ?? "--"}
+              value={heartRateBase?.trimp ?? EMPTY_METRIC_VALUE}
               unit=""
               extraRight={<TrimpInfo />}
               extraRightPlain
@@ -88,14 +91,8 @@ const HeartRatePage = React.memo(() => {
             {hasPower ? (
               <HeartRateStat
                 title={t("baseStats.powerDecoupling")}
-                value={
-                  heartRateBase?.pwHr
-                    ? heartRateBase.pwHr > 0
-                      ? `+${heartRateBase.pwHr}`
-                      : heartRateBase.pwHr
-                    : "--"
-                }
-                unit="%"
+                value={formatSignedMetricValue(heartRateBase?.pwHr, 1)}
+                unit={heartRateBase?.pwHr != null ? "%" : ""}
                 extraRight={
                   <div onClick={(e) => e.stopPropagation()}>
                     <DecouplingInfo />
@@ -107,14 +104,8 @@ const HeartRatePage = React.memo(() => {
             {hasRunPace ? (
               <HeartRateStat
                 title={t("baseStats.paceDecoupling")}
-                value={
-                  heartRateBase?.paHr
-                    ? heartRateBase.paHr > 0
-                      ? `+${heartRateBase.paHr}`
-                      : heartRateBase.paHr
-                    : "--"
-                }
-                unit="%"
+                value={formatSignedMetricValue(heartRateBase?.paHr, 1)}
+                unit={heartRateBase?.paHr != null ? "%" : ""}
                 extraRight={
                   <div onClick={(e) => e.stopPropagation()}>
                     <DecouplingInfo />
@@ -125,15 +116,15 @@ const HeartRatePage = React.memo(() => {
             ) : null}
             <HeartRateStat
               title={t("baseStats.peakEpoc")}
-              value={heartRateBase?.peakEpoc ?? "--"}
-              unit="ml/kg"
+              value={heartRateBase?.peakEpoc ?? EMPTY_METRIC_VALUE}
+              unit={heartRateBase?.peakEpoc != null ? "ml/kg" : ""}
               extraRight={<EpocInfo />}
               extraRightPlain
             />
             <HeartRateStat
               title={t("baseStats.maxHeartRateRecovery")}
-              value={heartRateBase?.maxHrDrop ?? "--"}
-              unit="bpm"
+              value={heartRateBase?.maxHrDrop ?? EMPTY_METRIC_VALUE}
+              unit={heartRateBase?.maxHrDrop != null ? "bpm" : ""}
             />
           </ActivityMetricGrid>
         </CardContent>

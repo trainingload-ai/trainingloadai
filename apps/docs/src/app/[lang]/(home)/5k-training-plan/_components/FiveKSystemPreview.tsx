@@ -70,8 +70,7 @@ export function FiveKSystemPreview({
             width={1440}
             height={960}
             sizes="(min-width: 900px) 620px, 92vw"
-            loading="eager"
-            unoptimized
+            loading="lazy"
             alt={`${label} · TrainingLoad.ai Web`}
           />
         </div>
@@ -80,9 +79,8 @@ export function FiveKSystemPreview({
             src={preview.mobile}
             width={1320}
             height={2868}
-            sizes="(min-width: 900px) 170px, 34vw"
-            loading="eager"
-            unoptimized
+            sizes="(min-width: 900px) 170px, 24vw"
+            loading="lazy"
             alt={`${label} · TrainingLoad.ai iOS`}
           />
         </div>

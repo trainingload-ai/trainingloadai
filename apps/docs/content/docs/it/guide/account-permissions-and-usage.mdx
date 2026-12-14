@@ -1,209 +1,177 @@
 ---
 title: Account, permessi, esportazioni e utilizzo AI
-description: Verifica la sicurezza dell'account, gestisci permessi e connessioni, esporta i dati dell'account, controlla abbonamento e utilizzo AI ed elimina un account in modo sicuro.
+description: Controlla la sicurezza dell’account, gestisci i permessi mobile, Memoria atleta e privacy AI, comprendi i crediti dell’abbonamento, esporta i tuoi dati o elimina l’account in sicurezza.
 keywords:
   [
     "account Trainingload.ai",
     "permessi mobile",
-    "utilizzo AI",
-    "cambiare password",
+    "crediti utilizzo AI",
+    "cambia password",
     "aggiornamento automatico soglie",
-    "esportare dati Trainingload",
-    "eliminare account Trainingload",
+    "esporta dati Trainingload",
+    "elimina account Trainingload",
   ]
 ---
 
 # Account, permessi, esportazioni e utilizzo AI
 
-Le impostazioni dell'account controllano identità e accesso; i permessi stabiliscono quali dati di dispositivi e provider possono entrare in Trainingload.ai; la sezione Utilizzo spiega abbonamento e consumo AI. Controllale insieme quando configuri un nuovo dispositivo o indaghi su una funzionalità mancante.
+Usa le impostazioni dell’account per gestire in un solo posto sicurezza di accesso, permessi dati mobile, privacy AI, vantaggi dell’abbonamento e crediti del Coach AI. Quando cambi telefono o ti chiedi perché una funzione non è disponibile, questa è la lista di controllo più rapida.
 
-Questa pagina riguarda gli account Cloud. Il self-hosting utilizza un account personale locale: consulta la [configurazione self-host](/it/docs/self-host/configuration) per le relative impostazioni.
+Questa guida riguarda gli account Cloud. Se usi Trainingload.ai in self-hosting, consulta [Configurazione self-host](/it/docs/self-host/configuration) per account locale e modelli AI.
 
 ## Prima di iniziare
 
 - Accedi allo stesso account Trainingload.ai su web e mobile.
-- Tieni accesso all'email dell'account per ricevere i codici di verifica.
-- Su mobile verifica se il sistema operativo ha già negato l'accesso a Salute o Posizione.
-- Decidi quali soglie possono aggiornarsi automaticamente prima di attivare qualsiasi interruttore.
-- Non condividere codici di verifica, password, credenziali di connessione o screenshot contenenti identificativi privati dell'account.
+- Assicurati di poter controllare l’email dell’account per i codici di verifica.
+- Su iPhone verifica se in precedenza avevi negato l’accesso a Salute, Bluetooth o Posizione nelle Impostazioni iOS.
+- Non condividere mai codici di verifica, password, credenziali di piattaforme o screenshot con dettagli privati dell’account.
 
-## 1. Verifica identità e stato della password
+## 1. Controlla i dettagli di accesso e la password
 
-Sul web apri **Account**. Su mobile apri **Profilo → Menu → Account**.
+Sul web apri **Account**. Su mobile apri **Io → Menu → Account**.
 
-Puoi verificare:
+Qui puoi controllare:
 
-- Nome visualizzato.
-- Email dell'account e stato di verifica.
-- Se è stata impostata una password.
+- Il tuo nome visualizzato;
+- L’email dell’account e se è verificata;
+- Se è impostata una password;
+- Gli **Account di accesso** collegati (Google, Apple o GitHub—servono solo per accedere e sono separati dalle piattaforme fitness dove vivono i tuoi allenamenti).
 
-Il campo email attuale è di sola lettura. Se l'account non è verificato, richiedi un codice di verifica a sei cifre e inseriscilo prima che scada. Sul web un codice inviato resta valido per cinque minuti e non può essere reinviato mentre il conto alla rovescia è attivo.
+L’email dell’account non è modificabile direttamente da questa pagina al momento. Se l’email non è ancora verificata, richiedi un codice a sei cifre e inseriscilo entro cinque minuti (attendi il conto alla rovescia prima di richiederne un altro). Scegli **Imposta password** se non ne hai ancora creata una, oppure **Cambia password** per aggiornare quella esistente.
 
-Usa **Imposta password** quando l'account non ha ancora una password, oppure **Cambia password** quando ne esiste già una. Un account creato via OAuth può mostrare correttamente che non è impostata alcuna password: usa l'azione mostrata invece di pensare che l'account abbia un problema.
+### Reimposta una password o autorizza un’altra app
 
-### Recuperare l'accesso e completare il login
-
-Dalla pagina di login usa **Password dimenticata** per richiedere un'email di ripristino. Apri sempre e solo il link più recente, controlla che riporti alla schermata di ripristino di Trainingload.ai e imposta lì la nuova password. Un token scaduto, malformato o già usato va sostituito con una nuova richiesta.
-
-Il login OAuth può passare da una schermata di completamento o di errore prima di tornare all'app. Se il completamento non reindirizza, torna al Login e riprova una volta; se compare una pagina di errore, annota il testo visibile senza condividere token o l'URL completo di callback.
-
-Quando un'altra applicazione chiede di accedere a Trainingload.ai, la pagina di consenso OAuth mostra applicazione richiedente, account connesso, ambiti (scope) richiesti e destinazione di ritorno. Approva solo quando tutti e quattro corrispondono a ciò che volevi. Negare il consenso restituisce il controllo senza concedere l'accesso richiesto.
+Usa **Password dimenticata** nella schermata di accesso e apri solo l’email di ripristino più recente. Se un’altra app chiede di collegarsi al tuo account Trainingload.ai, la schermata di approvazione mostra quale app fa la richiesta, con quale account hai effettuato l’accesso, quali permessi richiede e dove ti reindirizzerà—approva solo se tutti e quattro gli elementi ti convincono.
 
 <DocsScreenshot
   id="account-security-status"
-  title="Identità e stato di sicurezza dell'account"
-  description="Controlla email dell'account, badge di verifica e stato della password prima di modificare connessioni o abbonamento."
+  title="Identità account e stato di sicurezza"
+  description="Controlla verifica email, stato password, esportazione dati e collegamenti rapidi a Memoria atleta e Privacy e AI dentro Account."
+  imageAlt="Schermata Account web con verifica email, controlli password, esportazione dati e collegamenti a Privacy e AI e Memoria atleta"
   route="Account → Identità e sicurezza"
 />
 
-## 2. Controlla permessi mobile e fonti dati [#2-review-mobile-permissions-and-data-sources]
+## 2. Gestisci Memoria atleta e Privacy e AI
 
-Apri **Profilo → Menu → Autorizzazione dati** oppure la pagina **Permessi** su mobile. Le fonti sono separate in fonti locali del dispositivo e servizi di terze parti.
+Due impostazioni dentro **Account** restano sincronizzate tra web e mobile:
 
-Le fonti locali includono:
+- **Memoria atleta** (**Account → Memoria atleta** sul web, **Io → Menu → Account → Memoria atleta** su mobile): visualizza, modifica, metti in pausa, scarica o cancella le abitudini di allenamento a lungo termine che il Coach AI ricorda.
+- **Privacy e AI** (**Account → Privacy e AI** sul web, **Io → Menu → Account → Privacy e AI** su mobile): attiva o disattiva la condivisione dei dati AI, verifica il provider AI attivo e la data della tua ultima scelta oppure (su Self-host) inserisci le tue credenziali AI.
 
-- **Salute**: autorizza la lettura supportata di dati salute e allenamenti, verifica lo stato concesso o parziale, richiedi una sincronizzazione storica, gestisci i dispositivi collegati o apri le impostazioni di sistema di Salute.
-- **Posizione**: consenti la registrazione del percorso, oppure apri le impostazioni di sistema se il permesso era già stato negato.
+Leggi [Memoria atleta e privacy dati AI](/it/docs/guide/athlete-memory-and-ai-privacy) per la guida completa e cosa resta disponibile quando la condivisione AI è disattiva.
 
-Le fonti di terze parti possono includere Strava, Polar, COROS, Suunto, Wahoo e Intervals.icu. Ogni riga mostra lo stato attuale. Apri una fonte per collegarla, rivedere le impostazioni specifiche del provider o aprire la pagina connessioni.
+## 3. Controlla permessi mobile e piattaforme collegate
+
+Su mobile apri **Io → Menu → Autorizzazione dati** (o **Permessi**). I permessi locali dell’iPhone e i servizi di terze parti sono elencati separatamente:
+
+- **Salute**: consenti la lettura da Apple Salute, verifica se l’accesso è completo o parziale, sincronizza i dati passati o apri direttamente le impostazioni Salute di iOS.
+- **Posizione**: consenti il tracciamento GPS per le registrazioni all’aperto, oppure apri le Impostazioni iOS se l’accesso era stato negato in precedenza.
+- **Piattaforme di terze parti**: collega e gestisci Strava, Polar, COROS, Suunto, Wahoo, Intervals.icu e Garmin (inclusa l’importazione storico Garmin).
 
 <DocsScreenshot
   id="mobile-permission-sources"
-  title="Permessi mobile e fonti di connessione"
-  description="Permessi del dispositivo e connessioni ai provider sono gestiti separatamente. Questo esempio mostra Posizione e provider di allenamento: apri una fonte per vedere le azioni disponibili."
-  route="Profilo → Menu → Autorizzazione dati"
+  title="Permessi mobile e piattaforme collegate"
+  description="I permessi del telefono e le piattaforme fitness di terze parti sono gestiti separatamente—tocca qualsiasi riga per stato e azioni."
+  imageAlt="Schermata Autorizzazione dati su mobile con Apple Salute, Posizione e connessioni a piattaforme fitness di terze parti"
+  route="Io → Menu → Autorizzazione dati"
   platform="mobile"
 />
 
-Permesso sul dispositivo e connessione lato server sono due stati separati. Salute può risultare autorizzato nel sistema operativo mentre la connessione del dispositivo a Trainingload.ai deve ancora essere ricollegata. Riapri il dettaglio della fonte al rientro dalle impostazioni di sistema così che l'app aggiorni entrambi gli stati.
+I permessi del telefono e lo stato della sincronizzazione cloud sono tracciati separatamente. Dopo aver cambiato un permesso nelle Impostazioni iOS, torna in quella riga dentro Trainingload.ai così l’app aggiorna entrambi gli stati.
 
-## 3. Controlla gli aggiornamenti automatici delle metriche
+## 4. Scegli quali soglie si aggiornano automaticamente
 
-Apri **Account → Aggiornamento automatico** sul web o su mobile. Ogni interruttore autorizza l'aggiornamento di una singola metrica:
+Apri **Account → Aggiornamento automatico** su web o mobile per decidere quali soglie di forma Trainingload.ai può aggiornare automaticamente quando registri una prestazione qualificante solida:
 
-| Gruppo             | Metriche          |
-| ------------------ | ----------------- |
-| Potenza            | FTP, CP, W′, Pmax |
-| Passo              | TP, CS            |
-| Frequenza cardiaca | LTHR, FC max      |
+| Gruppo | Metriche |
+| --- | --- |
+| Potenza | FTP, CP, W′, Pmax |
+| Passo | Passo di soglia (TP), Velocità critica (CS) |
+| Frequenza cardiaca | LTHR, FC massima |
 
-Attiva solo le metriche che vuoi far aggiornare a Trainingload.ai sulla base di dati qualificanti. Attivare un interruttore non garantisce la comparsa immediata di un nuovo valore: il sistema ha comunque bisogno di dati di attività supportati sufficienti.
+Attivare un interruttore autorizza soltanto futuri aggiornamenti quando arrivano dati di allenamento affidabili—non modifica subito i tuoi valori attuali. Gli aggiornamenti mensili di frequenza cardiaca a riposo e peso dai dati salute giornalieri sono descritti in [Profilo, soglie e zone](/it/docs/guide/profile-thresholds-zones) e [Schede salute](/it/docs/guide/health-records).
 
-Gli aggiornamenti automatici possono cambiare le soglie usate da zone, grafici, allenamenti strutturati e interpretazione del carico di allenamento. Dopo un aggiornamento, controlla lo storico delle metriche e rivedi un'attività recente prima di confrontare periodi vecchi e nuovi.
+## 5. Comprendi abbonamento e crediti del Coach AI
 
-## 4. Controlla abbonamento e utilizzo AI
+La scheda abbonamento in **Account** mostra il piano attuale, la data di rinnovo o scadenza, il canale di fatturazione e se la disdetta è programmata a fine periodo. Gli abbonamenti fatturati tramite canali supportati includono un link diretto di gestione nell’app.
 
-La scheda abbonamento in Account mostra:
+Apri **Utilizzo** dalla scheda abbonamento sul web—oppure **Io → Utilizzo** su mobile—per controllare:
 
-- Piano attuale e stato attivo.
-- Periodo di abbonamento o contesto di scadenza.
-- Canale di fatturazione.
-- Se è programmata la disdetta a fine periodo.
+- Il piano attuale e il saldo crediti disponibile;
+- Quanti crediti mensili dell’abbonamento hai usato, quanti ne restano e quando scadono;
+- Eventuali pacchetti di crediti extra e la loro scadenza più vicina;
+- L’andamento dell’utilizzo su 1 giorno, 7 giorni, 30 giorni, questo mese o il mese scorso, insieme al dettaglio di ogni movimento crediti (chat Standard, chat Approfondite, accrediti mensili, pacchetti crediti, bonus, rimborsi e compensazioni automatiche).
 
-Solo un abbonamento attivo dal canale di fatturazione supportato mostra l'azione di gestione diretta in app. Altre fonti di accesso possono mostrare lo stato dell'abbonamento senza gli stessi controlli di gestione.
-
-Apri **Utilizzo** dalla scheda abbonamento o dall'area account mobile. La pagina mostra:
-
-- Piano corrente.
-- Crediti disponibili, incluso un saldo negativo se l'ultima operazione completata ha superato il saldo precedente.
-- Crediti mensili dell'abbonamento usati, residui e scadenza.
-- Saldo dei pacchetti crediti disponibili o vincolati all'abbonamento e relativa scadenza più vicina.
-- Debito residuo, andamento dei consumi, numero di operazioni e singole voci del registro.
-
-Puoi selezionare 1 giorno, 7 giorni, 30 giorni, mese in corso o mese scorso. Le voci del registro distinguono operazioni Standard (1×), Deep (3×), modalità mista, accrediti da abbonamento, pacchetti crediti, omaggi, rimborsi e compensazioni di debito. Un credito corrisponde a 1.000 token equivalenti dopo l'applicazione dei moltiplicatori di input in cache, input non in cache, output, modalità e globali; non rappresenta un numero fisso di messaggi.
+**Come funzionano i crediti**: i crediti dipendono dalla quantità di testo e dati di allenamento elaborati in ogni conversazione o analisi più la modalità scelta, non da un conteggio fisso di messaggi. Domande brevi consumano pochissimi crediti, mentre revisioni approfondite su più settimane ne richiedono di più—la **modalità Standard** pesa 1×, mentre la **modalità Approfondita** ragiona più a fondo a 3×. Se una risposta termina superando di poco il saldo residuo, Trainingload.ai completa comunque la risposta; il saldo apparirà temporaneamente negativo e si compenserà automaticamente al prossimo accredito.
 
 <DocsScreenshot
   id="ai-usage-ledger"
-  title="Riepilogo e registro utilizzo AI"
-  description="Confronta piano, accrediti residui, consumo del periodo, andamento nell'intervallo selezionato e registro eventi firmato."
+  title="Riepilogo utilizzo AI e storico crediti"
+  description="Controlla piano, crediti residui, andamento dell’utilizzo nel tempo e ogni accredito o addebito in un’unica vista."
+  imageAlt="Schermata Utilizzo web con crediti del piano, grafico andamento consumi e registro dettagliato crediti"
   route="Account → Utilizzo"
 />
 
-## 5. Imposta le preferenze dell'applicazione
+## 6. Imposta le preferenze di visualizzazione
 
-Apri **Impostazioni** sul web per scegliere:
+Sul web apri **Impostazioni** per personalizzare:
 
-- tema chiaro, scuro o di sistema;
+- aspetto chiaro, scuro o di sistema;
 - unità metriche o imperiali;
-- comportamento dell'asse X nei grafici;
-- formato orario a 12 o 24 ore;
-- lingua preferita dell'interfaccia.
+- visualizzazione dell’asse orizzontale nei grafici;
+- formato orario 12 ore o 24 ore;
+- lingua preferita dell’interfaccia.
 
-Questi controlli mantengono un valore temporaneo finché non premi **Salva**. Cambiare lingua sposta anche il percorso corrente sulla lingua selezionata e memorizza la preferenza per le visite successive. Unità e formato orario influiscono solo sulla visualizzazione e non riscrivono i record originali delle attività.
+Clicca **Salva** al termine. Cambiare unità o formato orario modifica solo il modo in cui i numeri vengono mostrati—non altera mai i file originali degli allenamenti.
 
-## 6. Esporta i dati del tuo account
+## 7. Esporta i dati del tuo account
 
-Sul web apri **Account → Esportazione dati**. Scegli il formato adatto a ciò che devi fare:
+Sul web apri **Account → Esportazione dati**; su mobile apri **Io → Esportazione dati**. Scegli il pacchetto adatto a ciò che ti serve:
 
-- **Analisi AI** crea un pacchetto compatto pensato per l'analisi e non include i file originali caricati.
-- **Backup completo** crea un archivio più ampio e può includere i file originali quando vengono mantenute le coordinate esatte.
+- **Analisi AI**: un pacchetto più leggero strutturato per l’analisi, senza i file originali caricati.
+- **Backup completo**: un archivio completo che può includere anche i file originali degli allenamenti quando mantieni le posizioni GPS esatte.
 
-Scegli come gestire le posizioni dei percorsi prima di avviare la richiesta:
+Prima di avviare l’esportazione, scegli come gestire le posizioni dei percorsi:
 
-- oscura le posizioni visitate di frequente;
-- rimuovi i dati GPS;
-- mantieni le posizioni esatte.
+- nascondere i luoghi frequentati spesso (come casa o lavoro);
+- rimuovere tutti i dati di posizione GPS;
+- mantenere le posizioni esatte (necessario se includi i file originali degli allenamenti).
 
-Includere i file originali impone il mantenimento delle posizioni esatte perché quei file possono contenere proprie coordinate. Tratta un'esportazione con posizioni esatte come dato sensibile e non caricarla su servizi AI né condividerla con altri se non sai esattamente cosa contiene l'archivio.
+La preparazione avviene in background, quindi non devi tenere aperta la pagina. Aggiorna l’elenco dopo qualche istante e scarica l’archivio quando risulta **Pronto**, prima che il link scada. Tratta ogni archivio con posizioni GPS esatte come dato personale riservato.
 
-La generazione dell'esportazione è asincrona. Tieni aperta la pagina o torna più tardi, aggiorna l'ultimo job e scarica l'archivio solo quando il suo stato è **Pronto (Ready)**. La pagina indica dimensione dell'archivio e scadenza. Un job pronto, non riuscito o scaduto può essere rimosso dall'elenco.
+## 8. Elimina un account in sicurezza
 
-## 7. Eliminare un account in modo sicuro
+L’eliminazione dell’account è permanente e irreversibile. Prima di avviarla su mobile:
 
-L'eliminazione dell'account è permanente e asincrona. Prima di avviarla su mobile:
+1. Esporta tutti i dati di allenamento o salute che desideri conservare.
+2. Controlla l’abbonamento attivo e annulla il rinnovo se necessario (gli abbonamenti Apple sono fatturati da Apple e vanno disdetti separatamente nelle impostazioni Abbonamenti Apple dell’iPhone—eliminare l’account Trainingload.ai non annulla la fatturazione Apple).
+3. Leggi e spunta ogni casella di conferma finale, poi invia e attendi la schermata di conferma prima di uscire.
 
-1. Esporta tutto ciò che desideri conservare.
-2. Controlla l'abbonamento e il provider di fatturazione mostrati.
-3. Disattiva il rinnovo quando il flusso lo richiede.
-4. Leggi e seleziona ogni conferma finale.
-5. Invia la richiesta di eliminazione e attendi la schermata di conferma prima di uscire dal flusso.
+Verrai disconnesso subito mentre la pulizia in background si completa (di norma entro 24 ore, e al massimo entro 7 giorni). Eliminare un account non genera automaticamente un rimborso e riabbonarsi in seguito non ripristina i dati eliminati.
 
-La richiesta disconnette l'account e rimuove subito l'accesso attivo mentre l'eliminazione prosegue in background. Il completamento richiede normalmente fino a 24 ore e può arrivare fino a 7 giorni. La schermata di accettazione riporta al Login e non implica che il vecchio account possa essere ripristinato.
+## Verifica la configurazione
 
-La gestione dell'abbonamento dipende dal canale di fatturazione attivo. Un rinnovo fatturato via web può dover essere annullato prima di poter procedere. Il rinnovo tramite Apple è gestito da Apple e può proseguire anche dopo l'eliminazione dell'account Trainingload.ai se non lo annulli separatamente. L'eliminazione non garantisce un rimborso e un successivo acquisto di abbonamento non ripristina i dati eliminati.
-
-## 8. Verifica le impostazioni tra dispositivi
-
-Dopo aver modificato impostazioni di account, connessioni, permessi o aggiornamento automatico:
-
-1. Salva o completa l'azione sul dispositivo corrente.
-2. Torna all'elenco delle fonti e controlla lo stato visualizzato.
-3. Aggiorna l'altro dispositivo.
-4. Verifica la stessa email dell'account e le impostazioni salvate lato server.
-5. Per i permessi locali, controlla lo stato nel sistema operativo del dispositivo su cui il permesso è stato concesso: i permessi locali non si trasferiscono su un altro telefono.
-
-## Verifica della configurazione
-
-- Web e mobile mostrano la stessa email dell'account.
-- Stato di verifica email e password corrispondono al metodo di accesso previsto.
-- Salute e Posizione mostrano lo stato atteso a livello di dispositivo.
-- I provider di terze parti mostrano lo stato atteso di connessione lato server.
-- Sono attivi solo gli interruttori desiderati di aggiornamento automatico delle metriche.
-- Stato dell'abbonamento e registro Utilizzo sono coerenti con accrediti e operazioni AI recenti.
-- Un'esportazione richiesta raggiunge lo stato Ready, si scarica correttamente prima della scadenza e rispecchia l'opzione scelta sulla privacy della posizione.
-- Tema, unità, grafici, formato orario e lingua persistono alla riapertura delle Impostazioni.
+- Web e mobile mostrano la stessa email account e lo stesso stato password.
+- Salute, Posizione e piattaforme di terze parti mostrano lo stato connesso atteso dopo l’aggiornamento.
+- **Memoria atleta** e **Privacy e AI** rispecchiano le tue preferenze.
+- Sono attivi solo gli aggiornamenti automatici delle soglie che desideri davvero.
+- Stato dell’abbonamento, crediti residui e utilizzo recente del Coach AI coincidono.
+- Una richiesta di esportazione dati raggiunge lo stato **Pronto** e si scarica correttamente con il livello di privacy GPS scelto.
 
 ## Risoluzione dei problemi
 
-- **Il codice di verifica non funziona:** inserisci tutte e sei le cifre, verifica l'email, controlla la scadenza e richiedi un nuovo codice solo quando si riattiva il pulsante di reinvio.
-- **L'email non è modificabile:** la modifica dell'email non è esposta nell'attuale interfaccia Account; il campo è volutamente di sola lettura.
-- **Salute è autorizzato ma non connesso:** riapri Salute, verifica lo stato della connessione app/server/dispositivo e usa Ricollega se disponibile.
-- **Posizione resta negata:** apri le impostazioni dell'app nel sistema operativo; un permesso già negato potrebbe non mostrare un secondo avviso di sistema.
-- **Un provider risulta scollegato dopo OAuth:** aggiorna lo stato della fonte, verifica che l'account Trainingload.ai sia lo stesso e controlla le impostazioni del provider.
-- **Una metrica automatica non è cambiata:** verifica che l'interruttore sia attivo e che le attività recenti qualificanti contengano dati supportati sufficienti.
-- **La sezione Utilizzo sembra vuota:** seleziona un intervallo più ampio e verifica che l'account abbia accrediti o consumi AI.
-- **L'abbonamento non si gestisce dall'app:** la gestione in app è disponibile solo per i canali di abbonamento supportati; verifica il canale di fatturazione indicato.
-- **Impossibile avviare una nuova esportazione:** attendi la conclusione del job di esportazione corrente, poi aggiorna la pagina e riprova.
-- **Un'esportazione è scaduta:** rimuovi il job scaduto e richiedi un nuovo archivio con le opzioni di privacy desiderate.
-- **L'eliminazione account è bloccata da un abbonamento:** segui il passaggio di rinnovo specifico del provider mostrato nel flusso, poi aggiorna lo stato. Per fatturazione Apple, annulla separatamente il rinnovo tramite Apple.
-- **Un link di ripristino password viene rifiutato:** richiedi una nuova email e usa solo il link più recente; non riutilizzare token già usati o scaduti.
-- **Una richiesta di consenso OAuth non sembra familiare:** nega la richiesta e verifica app richiedente, ambiti, account e destinazione di ritorno prima di riprovare.
-- **Una preferenza sembra non essere cambiata:** premi Salva e riapri Impostazioni; preferenze locali di visualizzazione e lingua salvata sul server possono aggiornarsi in momenti diversi.
+- **Il codice di verifica non funziona:** ricontrolla tutte e sei le cifre e l’indirizzo email, assicurati che non siano passati più di cinque minuti e attendi il conto alla rovescia prima di chiederne un altro.
+- **Non riesco a modificare il mio indirizzo email:** al momento cambiare l’email dell’account direttamente dalla pagina Account non è supportato.
+- **Apple Salute è attivo su iOS, ma l’app mostra ancora disconnesso:** riapri **Salute** in **Autorizzazione dati** e ricollega quando richiesto.
+- **Posizione risulta ancora negata:** apri le Impostazioni iOS per Trainingload.ai e attiva Posizione manualmente—iOS non mostra il popup una seconda volta dopo un rifiuto.
+- **Non riesco ad avviare una nuova esportazione o una vecchia è scaduta:** attendi il completamento di quella in corso, oppure rimuovi la voce scaduta e richiedine una nuova.
+- **Un abbonamento attivo blocca l’eliminazione dell’account:** segui le indicazioni di disdetta del tuo canale di fatturazione (annulla separatamente la fatturazione Apple in Abbonamenti Apple), poi aggiorna e riprova.
+- **Le preferenze di visualizzazione non sono rimaste salvate:** assicurati di aver cliccato **Salva**, poi riapri Impostazioni per verificare.
 
 ## Prossimi passi
 
-- [Collegare i dati di allenamento](/it/docs/guide/connect-data)
-- [Integrazioni](/it/docs/guide/integrations)
+- [Memoria atleta e privacy dati AI](/it/docs/guide/athlete-memory-and-ai-privacy)
 - [Profilo, soglie e zone](/it/docs/guide/profile-thresholds-zones)
-- [Registrazione mobile](/it/docs/guide/mobile-recording)
-- [Notifiche e revisioni automatiche](/it/docs/guide/notifications-and-reviews)
+- [Collega Strava, Garmin e COROS](/it/docs/guide/connect-third-party-platforms)
+- [Sincronizza allenamenti pianificati su orologi e ciclocomputer](/it/docs/guide/workout-sync-to-devices)
+- [Notifiche](/it/docs/guide/notifications-and-reviews)

@@ -24,6 +24,8 @@ export function PublicDemoProvider({
   children,
 }: {
   children: React.ReactNode;
+  initialPublicDemoMode?: boolean;
+  initialPublicDemoHasCookie?: boolean;
 }) {
   return children;
 }

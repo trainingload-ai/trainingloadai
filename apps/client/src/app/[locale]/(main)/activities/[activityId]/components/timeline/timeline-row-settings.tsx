@@ -2,7 +2,13 @@
 
 import { useId } from "react";
 import { useTranslations } from "next-intl";
-import { ArrowDown, ArrowUp, ChevronDown, Trash2 } from "lucide-react";
+import {
+  ArrowDown01Icon,
+  ArrowDown02Icon,
+  ArrowUp02Icon,
+  Delete02Icon,
+} from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import { Button } from "@/components/ui/button";
 import { ColorPicker } from "@/components/ui/colorPicker";
 import {
@@ -52,10 +58,10 @@ export function TimelineRowSettings({
         <Button
           variant="ghost"
           size="compact"
-          className="min-w-0 flex-1 justify-between gap-1 border border-transparent px-0 text-muted-foreground hover:text-foreground data-[state=open]:text-foreground has-[>svg]:px-0 [&_svg]:size-3"
+          className="min-w-0 flex-1 justify-between gap-1 px-0 text-muted-foreground hover:text-foreground data-[state=open]:text-foreground has-[>svg]:px-0 [&_svg]:size-3"
           aria-label={t("configureChart", { metric: label })}
         >
-          <span className="flex min-w-0 items-center gap-1.5">
+          <span className="flex min-w-0 items-center gap-2">
             <span
               className="size-1.5 shrink-0 rounded-full"
               style={{ background: color }}
@@ -63,7 +69,7 @@ export function TimelineRowSettings({
             />
             <span className="truncate">{label}</span>
           </span>
-          <ChevronDown className="text-muted-foreground/60" aria-hidden />
+          <HugeIcon icon={ArrowDown01Icon} className="text-muted-foreground/60" aria-hidden />
         </Button>
       </PopoverTrigger>
       <PopoverContent
@@ -73,7 +79,7 @@ export function TimelineRowSettings({
         className="w-80 p-0"
         aria-label={t("configureChart", { metric: label })}
       >
-        <div className="border-b border-border/60 px-4 py-3">
+        <div className="px-4 pt-4 pb-2">
           <h3 className="text-xs font-semibold">
             {t("configureChart", { metric: label })}
           </h3>
@@ -177,7 +183,7 @@ export function TimelineRowSettings({
             </SelectContent>
           </Select>
         </div>
-        <div className="flex items-center justify-between gap-2 border-t border-border/60 px-3 py-2">
+        <div className="flex items-center justify-between gap-2 bg-surface/60 px-3 py-2">
           <div className="flex gap-1">
             <Button
               variant="ghost"
@@ -186,7 +192,7 @@ export function TimelineRowSettings({
               disabled={!canMoveUp}
               onClick={() => onMove(-1)}
             >
-              <ArrowUp />
+              <HugeIcon icon={ArrowUp02Icon} />
             </Button>
             <Button
               variant="ghost"
@@ -195,7 +201,7 @@ export function TimelineRowSettings({
               disabled={!canMoveDown}
               onClick={() => onMove(1)}
             >
-              <ArrowDown />
+              <HugeIcon icon={ArrowDown02Icon} />
             </Button>
           </div>
           <Button
@@ -204,7 +210,7 @@ export function TimelineRowSettings({
             className="text-muted-foreground hover:bg-destructive/5 hover:text-destructive"
             onClick={onRemove}
           >
-            <Trash2 />
+            <HugeIcon icon={Delete02Icon} />
             {t("removeChart")}
           </Button>
         </div>

@@ -5,6 +5,7 @@ import {
   WorkoutPlanValueUnit,
 } from '@prisma/client';
 import { UserService } from '@/api/user/user.service';
+import { isPrismaSerializableConflict } from '@/prisma/prisma-transaction-errors';
 import {
   WorkoutPrescriptionError,
   WorkoutPrescriptionService,
@@ -41,7 +42,14 @@ export type PlanWorkoutWithSteps = {
   steps?: DynamicPlanWorkoutStep[];
 };
 
-type ZoneSettingCache = Map<string, Promise<PrescriptionZoneSetting | null>>;
+type SportZoneSettings = {
+  profile?: ReturnType<UserService['getComposedUserProfile']>;
+  dimensions: Map<
+    PrescriptionTargetDimension,
+    Promise<PrescriptionZoneSetting | null>
+  >;
+};
+type ZoneSettingCache = Map<SportType, SportZoneSettings>;
 
 const SUPPORTED_SPORTS = new Set<SportType>([
   SportType.RUN,
@@ -71,6 +79,13 @@ export class PlanWorkoutTargetResolver {
     tx?: PlanDb,
   ): Promise<T> {
     return this.resolveWorkoutWithCache(userId, workout, new Map(), tx);
+  }
+
+  /** Bound to one athlete and transaction, including across paged plan reads. */
+  createWorkoutResolver(userId: string, tx?: PlanDb) {
+    const cache: ZoneSettingCache = new Map();
+    return <T extends PlanWorkoutWithSteps>(workout: T) =>
+      this.resolveWorkoutWithCache(userId, workout, cache, tx);
   }
 
   private async resolveWorkoutWithCache<T extends PlanWorkoutWithSteps>(
@@ -105,12 +120,8 @@ export class PlanWorkoutTargetResolver {
     tx?: PlanDb,
   ): Promise<T[]> {
     // 同一批页面/导出通常包含很多同项目训练；每个 sport + dimension 只读一次区间。
-    const cache: ZoneSettingCache = new Map();
-    return Promise.all(
-      workouts.map((workout) =>
-        this.resolveWorkoutWithCache(userId, workout, cache, tx),
-      ),
-    );
+    const resolve = this.createWorkoutResolver(userId, tx);
+    return Promise.all(workouts.map((workout) => resolve(workout)));
   }
 
   async resolveSteps<T extends DynamicPlanWorkoutStep>(
@@ -160,15 +171,21 @@ export class PlanWorkoutTargetResolver {
     dimension: PrescriptionTargetDimension,
     tx?: PlanDb,
   ): Promise<PrescriptionZoneSetting | null> {
-    const key = `${sportType}:${dimension}`;
-    const cached = cache.get(key);
+    let sport = cache.get(sportType);
+    if (!sport) {
+      sport = { dimensions: new Map() };
+      cache.set(sportType, sport);
+    }
+    const cached = sport.dimensions.get(dimension);
     if (cached) return cached;
     const pending = this.readZoneSetting(
       userId,
       sportType,
       dimension,
+      sport,
       tx,
     ).catch((error) => {
+      if (tx && isPrismaSerializableConflict(error)) throw error;
       this.logger.warn(
         `Resolve current plan target failed userId=${userId} sport=${sportType} dimension=${dimension}: ${
           error instanceof Error ? error.message : String(error)
@@ -176,7 +193,7 @@ export class PlanWorkoutTargetResolver {
       );
       return null;
     });
-    cache.set(key, pending);
+    sport.dimensions.set(dimension, pending);
     return pending;
   }
 
@@ -332,14 +349,16 @@ export class PlanWorkoutTargetResolver {
     userId: string,
     sportType: SportType,
     dimension: PrescriptionTargetDimension,
+    sport: SportZoneSettings,
     tx?: PlanDb,
   ): Promise<PrescriptionZoneSetting> {
-    const profile = await this.users.getComposedUserProfile(
+    sport.profile ??= this.users.getComposedUserProfile(
       userId,
       sportType,
       undefined,
       tx,
     );
+    const profile = await sport.profile;
     if (dimension === 'PACE') {
       return this.users.getPaceZoneSettingResolved(
         userId,

@@ -1,16 +1,22 @@
 "use client";
 
-import { ChevronRight, ShieldCheck } from "lucide-react";
+import { ArrowRight01Icon, ShieldCheckIcon } from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import { useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 
 import { useAiDataConsent } from "@/api/ai-data-consent";
 import { track } from "@/lib/analytics";
+import { cn } from "@/lib/utils";
 import { usePublicDemo } from "@/public-demo/public-demo-provider";
 
 import { AiDataConsentDialog } from "./AiDataConsentDialog";
 
-export function AiDataConsentReminder() {
+export function AiDataConsentReminder({
+  className,
+}: {
+  className?: string;
+} = {}) {
   const t = useTranslations("AiDataConsent");
   const publicDemo = usePublicDemo();
   const consent = useAiDataConsent({ enabled: !publicDemo.active });
@@ -38,21 +44,24 @@ export function AiDataConsentReminder() {
     <>
       <button
         type="button"
-        className="flex min-h-9 w-full items-center gap-2 rounded-xl bg-visual-assessment-accent/10 px-3 py-2 text-left transition-colors hover:bg-visual-assessment-accent/16 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600 focus-visible:ring-offset-2 dark:bg-visual-assessment-accent-dark/12 dark:hover:bg-visual-assessment-accent-dark/18"
+        className={cn(
+          "flex min-h-9 w-full items-center gap-2 rounded-card bg-info-soft px-4 py-2 text-left transition-colors hover:bg-info-soft/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
+          className,
+        )}
         onClick={() => {
           track("ai_consent_reminder_opened", { state });
           setDialogOpen(true);
         }}
       >
-        <span className="grid size-6 shrink-0 place-items-center rounded-full bg-visual-assessment-accent/12 text-teal-700 dark:bg-visual-assessment-accent-dark/14 dark:text-teal-300">
-          <ShieldCheck className="size-3.5" aria-hidden="true" />
+        <span className="grid size-6 shrink-0 place-items-center rounded-full bg-card text-info">
+          <HugeIcon icon={ShieldCheckIcon} className="size-3.5" aria-hidden="true" />
         </span>
-        <span className="min-w-0 flex-1 truncate text-[13px] font-semibold leading-[18px] text-foreground">
+        <span className="min-w-0 flex-1 truncate text-body font-semibold text-foreground">
           {t("title")}
         </span>
-        <span className="flex shrink-0 items-center gap-1 text-xs font-medium text-teal-800 dark:text-teal-300">
+        <span className="flex shrink-0 items-center gap-1 text-caption font-medium text-info">
           <span className="hidden sm:inline">{t("reviewAction")}</span>
-          <ChevronRight className="size-3.5" aria-hidden="true" />
+          <HugeIcon icon={ArrowRight01Icon} className="size-3.5" aria-hidden="true" />
         </span>
       </button>
 

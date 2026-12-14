@@ -1,4 +1,5 @@
-import {useEffect, useState} from "react";
+import { useState } from "react";
+export { useMediaQuery } from "@/hooks/use-mobile";
 
 export function useDisclosure({defaultIsOpen = false}: { defaultIsOpen?: boolean } = {}) {
     const [isOpen, setIsOpen] = useState(defaultIsOpen);
@@ -41,21 +42,3 @@ export const useLocalStorage = <T>(key: string, initialValue: T): [T, (value: T)
 
     return [storedValue, setValue];
 };
-
-export function useMediaQuery(query: string): boolean {
-    const [matches, setMatches] = useState(false);
-
-    useEffect(() => {
-        const media = window.matchMedia(query);
-        if (media.matches !== matches) {
-            setMatches(media.matches);
-        }
-
-        const listener = () => setMatches(media.matches);
-        media.addEventListener("change", listener);
-
-        return () => media.removeEventListener("change", listener);
-    }, [matches, query]);
-
-    return matches;
-}

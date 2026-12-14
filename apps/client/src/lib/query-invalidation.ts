@@ -1,6 +1,7 @@
 import type { QueryClient } from "@tanstack/react-query";
+import { clearActivityFeedCaches } from "@/api/v2-activities";
 import { queryKeys } from "./query-keys";
-import { invalidateActivityAnalysisCaches } from "./activity-analysis-cache";
+import { invalidateActivityDetailAndAnalysisCaches } from "./activity-analysis-cache";
 
 /**
  * 活动入库 / PMC 依赖侧缓存（不含导入批次自身 query）。
@@ -9,20 +10,45 @@ import { invalidateActivityAnalysisCaches } from "./activity-analysis-cache";
  * 再出现 `/pmc/status`；服务端对应 mutation 已 `await recalculatePMC`，避免抢先 refetch 读到全 0。
  */
 export async function invalidateActivityDerivedCaches(qc: QueryClient) {
+  clearActivityFeedCaches();
   await Promise.all([
     qc.invalidateQueries({ queryKey: queryKeys.root.activities }),
     qc.invalidateQueries({ queryKey: queryKeys.root.activityStats }),
     qc.invalidateQueries({ queryKey: queryKeys.pmc.data() }),
     qc.invalidateQueries({ queryKey: queryKeys.pmc.fitnessStatus() }),
     qc.invalidateQueries({ queryKey: queryKeys.pmc.extremes() }),
+    qc.invalidateQueries({ queryKey: queryKeys.pmc.projections() }),
     qc.invalidateQueries({ queryKey: ["pmc", "vdot-forecast"] }),
-    // The metric dialog keeps separate caches for automatic history, activity
-    // observations and effective/manual history across ranges and sports.
-    qc.invalidateQueries({ queryKey: ["metric-history-vo2Max"] }),
-    qc.invalidateQueries({ queryKey: ["metric-history-vo2-activity"] }),
+    // Activity mutations affect homepage workout/threshold/analytics widgets
+    // that maintain independent 5-minute query caches across ranges and sports.
     qc.invalidateQueries({
-      queryKey: ["fitness-metric-manual-history", "vo2Max"],
+      predicate: (query) => {
+        const [root, kind] = query.queryKey;
+        if (typeof root !== "string") return false;
+        return (
+          root.startsWith("metric-history-") ||
+          root === "fitness-metric-manual-history" ||
+          root === "fitness-metric-auto-history" ||
+          root === "threshold-historical-max" ||
+          root === "weekly-summary-pair" ||
+          root === "charts-summary-rows" ||
+          root === "charts-summary-metadata" ||
+          root === "activity-metric-summary" ||
+          root === "power/duration-curve" ||
+          root === "power/duration-curve-points" ||
+          root === "power/mmp-history" ||
+          root === "power/zones-distribution" ||
+          root === "pace/distance-curve" ||
+          root === "pace/zones-distribution" ||
+          root === "heart-rate/duration-curve" ||
+          root === "heart-rate/zones-distribution" ||
+          (root === "charts" && kind === "strength-summary")
+        );
+      },
     }),
+    qc.invalidateQueries({ queryKey: queryKeys.root.userProfile }),
+    qc.invalidateQueries({ queryKey: queryKeys.root.userFitnessMetricPairs }),
+    qc.invalidateQueries({ queryKey: queryKeys.root.fitnessStatusMetricPair }),
     qc.invalidateQueries({ queryKey: queryKeys.home.v2() }),
     qc.invalidateQueries({ queryKey: ["v2-home-today-advice"] }),
     qc.invalidateQueries({ queryKey: queryKeys.home.recentActivities() }),
@@ -38,7 +64,7 @@ export async function invalidateActivityDerivedCaches(qc: QueryClient) {
  */
 export async function invalidateAfterActivityPipelineComplete(
   qc: QueryClient,
-  options?: { batchId?: string },
+  options?: { batchId?: string; activityIds?: readonly string[] },
 ) {
   const extra: Promise<unknown>[] = [];
   if (options?.batchId) {
@@ -54,7 +80,7 @@ export async function invalidateAfterActivityPipelineComplete(
   await Promise.all([
     ...extra,
     invalidateActivityDerivedCaches(qc),
-    invalidateActivityAnalysisCaches(qc),
+    invalidateActivityDetailAndAnalysisCaches(qc, options?.activityIds),
   ]);
 }
 
@@ -81,7 +107,6 @@ export async function invalidatePlanListsAndActive(qc: QueryClient) {
     qc.invalidateQueries({ queryKey: queryKeys.plans.list() }),
     qc.invalidateQueries({ queryKey: queryKeys.plans.active() }),
     qc.invalidateQueries({ queryKey: queryKeys.pmc.projections() }),
-    qc.invalidateQueries({ queryKey: queryKeys.plans.legacyPlans() }),
   ]);
 }
 
@@ -93,7 +118,10 @@ type PlanMutationBroadcastMessage = {
 };
 
 function broadcastPlanMutation(planId?: string) {
-  if (typeof window === "undefined" || typeof BroadcastChannel === "undefined") {
+  if (
+    typeof window === "undefined" ||
+    typeof BroadcastChannel === "undefined"
+  ) {
     return;
   }
   try {
@@ -110,7 +138,10 @@ function broadcastPlanMutation(planId?: string) {
 }
 
 export function subscribePlanMutationBroadcast(qc: QueryClient): () => void {
-  if (typeof window === "undefined" || typeof BroadcastChannel === "undefined") {
+  if (
+    typeof window === "undefined" ||
+    typeof BroadcastChannel === "undefined"
+  ) {
     return () => {};
   }
   try {
@@ -121,7 +152,11 @@ export function subscribePlanMutationBroadcast(qc: QueryClient): () => void {
         planId: event.data.planId,
         skipBroadcast: true,
       });
-      void qc.invalidateQueries({ queryKey: ["ai-coach", "messages"] });
+      // Mark coach conversation caches stale without immediately refetching inactive threads.
+      void qc.invalidateQueries({
+        queryKey: ["ai-coach-messages"],
+        refetchType: "none",
+      });
     };
     return () => {
       channel.close();
@@ -139,13 +174,16 @@ export async function invalidateAfterPlanMutation(
   options?: {
     planId?: string;
     workout?: { planId: string; workoutId: string };
-    /** 默认 true：失效 plan-detail、plan-workout-detail 整棵子树 */
+    /** Defaults to true only when no specific planId/workout target is passed. */
     includePlanDetailTrees?: boolean;
-    /** 内部用：避免跨标签广播回环 */
+    /** Internal: avoid cross-tab broadcast loops. */
     skipBroadcast?: boolean;
+    /** Internal: avoid double-invalidating home queries when caller already did. */
+    skipHomeInvalidation?: boolean;
   },
 ) {
-  const includeTrees = options?.includePlanDetailTrees !== false;
+  const hasSpecificTarget = Boolean(options?.planId || options?.workout);
+  const includeTrees = options?.includePlanDetailTrees ?? !hasSpecificTarget;
 
   const tasks: Promise<unknown>[] = [
     qc.invalidateQueries({ queryKey: ["scheduled-workouts"] }),
@@ -155,16 +193,21 @@ export async function invalidateAfterPlanMutation(
     qc.invalidateQueries({ queryKey: queryKeys.activity.planLink() }),
     qc.invalidateQueries({ queryKey: queryKeys.root.planAutomation }),
     qc.invalidateQueries({ queryKey: ["ai-plan-execution-advice"] }),
-    qc.invalidateQueries({ queryKey: queryKeys.account.intervalsIcu() }),
-    qc.invalidateQueries({ queryKey: ["personal-connection"] }),
-    qc.invalidateQueries({ queryKey: ["account-external-provider"] }),
     qc.invalidateQueries({ queryKey: queryKeys.ai.pendingDecisions() }),
-    qc.invalidateQueries({ queryKey: queryKeys.home.v2() }),
-    qc.invalidateQueries({ queryKey: ["v2-home-today-advice"] }),
+    qc.invalidateQueries({ queryKey: ["coach-pending-entity-proposals"] }),
+    ...(options?.skipHomeInvalidation
+      ? []
+      : [
+          qc.invalidateQueries({ queryKey: queryKeys.home.v2() }),
+          qc.invalidateQueries({ queryKey: ["v2-home-today-advice"] }),
+        ]),
     qc.invalidateQueries({ queryKey: queryKeys.plans.list() }),
     qc.invalidateQueries({ queryKey: queryKeys.plans.active() }),
     qc.invalidateQueries({ queryKey: queryKeys.pmc.projections() }),
-    qc.invalidateQueries({ queryKey: queryKeys.plans.legacyPlans() }),
+    // Refresh Garmin workout delivery candidates/status without refetching unrelated OAuth connection cards.
+    qc.invalidateQueries({
+      queryKey: queryKeys.account.externalProvider("garmin", "training"),
+    }),
   ];
 
   if (includeTrees) {
@@ -174,12 +217,20 @@ export async function invalidateAfterPlanMutation(
     );
   }
 
-  if (options?.planId) {
+  const targetPlanId = options?.planId ?? options?.workout?.planId;
+  if (targetPlanId) {
     tasks.push(
       qc.invalidateQueries({
-        queryKey: queryKeys.plans.detail(options.planId),
+        queryKey: queryKeys.plans.detail(targetPlanId),
       }),
     );
+    if (!includeTrees && !options?.workout) {
+      tasks.push(
+        qc.invalidateQueries({
+          queryKey: [...queryKeys.root.planWorkoutDetail, targetPlanId],
+        }),
+      );
+    }
   }
 
   if (options?.workout) {
@@ -195,4 +246,81 @@ export async function invalidateAfterPlanMutation(
   if (!options?.skipBroadcast) {
     broadcastPlanMutation(options?.planId);
   }
+}
+
+/**
+ * Invalidate domain caches after undoing a Coach mutation receipt (MutationAppliedCard).
+ */
+export async function invalidateAfterCoachActionUndo(
+  qc: QueryClient,
+  actionType: string,
+) {
+  const isActivityAction = [
+    "ACTIVITY_META_UPDATE",
+    "ACTIVITY_SESSION_RPE",
+    "ACTIVITY_DELETE",
+    "ACTIVITY_LINK",
+    "ACTIVITY_UNLINK",
+  ].includes(actionType);
+  const isActivityPlanLinkAction =
+    actionType === "ACTIVITY_LINK" || actionType === "ACTIVITY_UNLINK";
+  const isPlanAction = actionType.startsWith("PLAN_");
+  const delegatesHomeInvalidation = isActivityAction || isPlanAction;
+
+  const tasks: Promise<unknown>[] = [
+    qc.invalidateQueries({ queryKey: ["ai-coach", "actions"] }),
+    qc.invalidateQueries({ queryKey: ["athlete-memory", "document"] }),
+  ];
+
+  if (!delegatesHomeInvalidation) {
+    tasks.push(
+      qc.invalidateQueries({ queryKey: queryKeys.home.v2() }),
+      qc.invalidateQueries({ queryKey: ["v2-home-today-advice"] }),
+    );
+  }
+
+  if (isActivityAction) {
+    tasks.push(
+      invalidateActivityDerivedCaches(qc),
+      qc.invalidateQueries({ queryKey: queryKeys.root.activity }),
+    );
+    if (isActivityPlanLinkAction) {
+      // invalidateAfterPlanMutation already invalidates activity.cards() and activity.planLink().
+      tasks.push(invalidateAfterPlanMutation(qc, { skipHomeInvalidation: true }));
+    } else {
+      tasks.push(
+        qc.invalidateQueries({ queryKey: queryKeys.activity.cards() }),
+        qc.invalidateQueries({ queryKey: queryKeys.activity.planLink() }),
+      );
+    }
+  } else if (actionType === "USER_BODY_METRIC_UPDATE") {
+    tasks.push(
+      qc.invalidateQueries({ queryKey: queryKeys.root.userProfile }),
+      qc.invalidateQueries({ queryKey: ["userBodyMetrics"] }),
+      qc.invalidateQueries({ queryKey: ["health-data"] }),
+      qc.invalidateQueries({ queryKey: ["threshold-historical-max"] }),
+      qc.invalidateQueries({ queryKey: ["metric-history-weight"] }),
+      qc.invalidateQueries({ queryKey: queryKeys.user.settings() }),
+    );
+  } else if (actionType === "USER_THRESHOLD_UPDATE") {
+    tasks.push(
+      qc.invalidateQueries({ queryKey: queryKeys.root.userProfile }),
+      qc.invalidateQueries({ queryKey: queryKeys.root.userZones }),
+      qc.invalidateQueries({ queryKey: queryKeys.root.userFitnessMetricPairs }),
+      qc.invalidateQueries({
+        queryKey: queryKeys.root.fitnessStatusMetricPair,
+      }),
+      qc.invalidateQueries({ queryKey: queryKeys.pmc.data() }),
+      qc.invalidateQueries({ queryKey: queryKeys.pmc.fitnessStatus() }),
+    );
+  } else if (actionType === "COMPETITION_EVENT_MUTATION") {
+    tasks.push(
+      qc.invalidateQueries({ queryKey: queryKeys.root.competitionEvents }),
+      qc.invalidateQueries({ queryKey: queryKeys.competitionImpact.all() }),
+    );
+  } else if (isPlanAction) {
+    tasks.push(invalidateAfterPlanMutation(qc));
+  }
+
+  await Promise.all(tasks);
 }

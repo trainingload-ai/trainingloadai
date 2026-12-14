@@ -123,6 +123,7 @@ export function previewToolInputForLog(
   maxChars: number,
 ): string {
   return providerToolName === 'ask_user_question' ||
+    providerToolName === 'plan_pending_addition_undo' ||
     isAuditedPlanTool(providerToolName)
     ? '[omitted]'
     : safeJsonPreview(input, maxChars);
@@ -411,6 +412,23 @@ async function executeCoachTool(args: {
   }
 
   const recordTool = asRecordTool(tool);
+  const permission = await checkAiToolPermissions(recordTool, ctx, input);
+  if (permission.ok === false) {
+    if (shouldLogToolDebug()) {
+      logger.warn(
+        `[AI][coach][tool-debug] permission_failed name=${providerToolName} code=${permission.code ?? 'none'} message=${permission.message} argsPreview=${previewToolInputForLog(providerToolName, input, 1600)}`,
+      );
+    }
+    logger.warn(
+      `[AI][coach][tool] permission denied name=${providerToolName} ${permission.message}`,
+    );
+    return {
+      error: permission.message,
+      code: permission.code,
+      stage: 'check_permissions',
+    };
+  }
+
   const validation = await validateAiToolInput(recordTool, ctx, input);
   if (validation.ok === false) {
     await recordPlanToolValidationRejection({
@@ -456,23 +474,6 @@ async function executeCoachTool(args: {
       ...(validation.feedback && !validation.modelRepair
         ? { feedback: validation.feedback }
         : {}),
-    };
-  }
-
-  const permission = await checkAiToolPermissions(recordTool, ctx, input);
-  if (permission.ok === false) {
-    if (shouldLogToolDebug()) {
-      logger.warn(
-        `[AI][教练][tool-debug] permission_failed name=${providerToolName} code=${permission.code ?? 'none'} message=${permission.message} argsPreview=${safeJsonPreview(input, 1600)}`,
-      );
-    }
-    logger.warn(
-      `[AI][教练][工具] 无权限 name=${providerToolName} ${permission.message}`,
-    );
-    return {
-      error: permission.message,
-      code: permission.code,
-      stage: 'check_permissions',
     };
   }
 
@@ -558,7 +559,7 @@ async function executeCoachTool(args: {
     const msg = err instanceof Error ? err.message : String(err);
     if (shouldLogToolDebug()) {
       logger.warn(
-        `[AI][教练][tool-debug] execute_failed name=${providerToolName} message=${msg} argsPreview=${safeJsonPreview(input, 1600)}`,
+        `[AI][教练][tool-debug] execute_failed name=${providerToolName} message=${msg} argsPreview=${previewToolInputForLog(providerToolName, input, 1600)}`,
       );
     }
     logger.warn(`[AI][教练][工具] 失败 name=${providerToolName} ${msg}`);
@@ -594,7 +595,9 @@ export function createAiSdkCoachTools(args: {
           success: true as const,
           value: value as Record<string, unknown>,
         })
-      : toolSchemaValidator<Record<string, unknown>>(toolDef.parameters);
+      : toolSchemaValidator<Record<string, unknown>>(
+          toolDef.validationParameters ?? toolDef.parameters,
+        );
     // UI tools return actionable validation errors through the normal tool loop.
     const inputSchema = jsonSchema(toolDef.parameters, {
       validate: validateProviderInput,

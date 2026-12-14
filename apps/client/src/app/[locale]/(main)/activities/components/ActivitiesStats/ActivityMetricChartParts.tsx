@@ -1,19 +1,18 @@
 "use client";
 
+import * as React from "react";
+import { useTranslations } from "next-intl";
 import { sectionHeaderRowClassName } from "@/components/ui/section-header";
 
-import { Bar, BarChart, CartesianGrid, XAxis, YAxis } from "recharts";
-import {
-  ChartContainer,
-  ChartTooltip,
-  ChartTooltipContent,
-} from "@/components/ui/chart";
+import { ChartContainer, ChartTooltipFrame } from "@/components/ui/chart";
+import { SimpleUplotChart } from "@/components/charts/uplot/SimpleUplotChart";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
   activitiesStatsChartConfig,
   formatActivityTooltipValue,
   formatActivityYAxisTick,
+  getActivityMetricLabel,
   type SupportedMetricKey,
 } from "./activities-stats-model";
 
@@ -37,12 +36,14 @@ export function ActivityMetricChartLoading({
   return (
     <Card>
       <CardHeader className="pb-2">
-        <CardTitle className={`${sectionHeaderRowClassName} flex-wrap text-sm font-medium leading-5`}>
+        <CardTitle
+          className={`${sectionHeaderRowClassName} flex-wrap text-sm font-medium leading-5`}
+        >
           <Skeleton
-            className={`h-4 animate-none bg-neutral-100 dark:bg-muted/45 ${titleWidthClass}`}
+            className={`h-4 animate-none bg-muted ${titleWidthClass}`}
           />
           <Skeleton
-            className={`h-3 animate-none bg-neutral-100 dark:bg-muted/45 ${periodWidthClass}`}
+            className={`h-3 animate-none bg-muted ${periodWidthClass}`}
           />
         </CardTitle>
       </CardHeader>
@@ -54,7 +55,7 @@ export function ActivityMetricChartLoading({
             {barHeights.map((height, index) => (
               <Skeleton
                 key={index}
-                className={`${barWidthClass} rounded-sm animate-none bg-neutral-100 dark:bg-muted/45`}
+                className={`${barWidthClass} rounded-sm animate-none bg-muted`}
                 style={{ height }}
               />
             ))}
@@ -65,7 +66,7 @@ export function ActivityMetricChartLoading({
             {barHeights.map((_, index) => (
               <Skeleton
                 key={index}
-                className={`h-3 rounded-sm animate-none bg-neutral-100 dark:bg-muted/45 ${xLabelWidthClass}`}
+                className={`h-3 rounded-sm animate-none bg-muted ${xLabelWidthClass}`}
               />
             ))}
           </div>
@@ -88,48 +89,82 @@ export function ActivityMetricBarChartBody({
   systemUnit: "metric" | "imperial";
   xAxisKey: string;
 }) {
+  const tActivities = useTranslations("activities");
+  const tDashboard = useTranslations("dashboard");
+  const seriesColor = activitiesStatsChartConfig[metricKey].color;
+  const seriesLabel = getActivityMetricLabel(tActivities, tDashboard, metricKey);
+  const xValues = React.useMemo(
+    () => chartData.map((_, idx) => idx),
+    [chartData],
+  );
+  const xLabels = React.useMemo(
+    () => chartData.map((row) => String(row[xAxisKey] ?? "")),
+    [chartData, xAxisKey],
+  );
+  const series = React.useMemo(
+    () => [
+      {
+        key: metricKey,
+        label: seriesLabel,
+        values: chartData.map((row) => {
+          const val = Number(row[metricKey]);
+          return Number.isFinite(val) ? val : 0;
+        }),
+        type: "bars" as const,
+        color: seriesColor,
+        fillOpacity: 0.6,
+        barMaxWidth: maxBarSize,
+        barRadius: 4,
+      },
+    ],
+    [chartData, maxBarSize, metricKey, seriesColor, seriesLabel],
+  );
+
   return (
     <ChartContainer
       config={activitiesStatsChartConfig}
       className="h-[218px] w-full"
     >
-      <BarChart
-        data={chartData}
-        margin={{ top: 10, right: 10, left: -20, bottom: 20 }}
-      >
-        <CartesianGrid
-          vertical={false}
-          strokeDasharray="3 3"
-          className="stroke-muted"
-        />
-        <XAxis
-          dataKey={xAxisKey}
-          tickLine={false}
-          axisLine={false}
-          tickMargin={10}
-        />
-        <YAxis
-          tickLine={false}
-          axisLine={false}
-          tickFormatter={(value) => formatActivityYAxisTick(value, metricKey)}
-        />
-        <ChartTooltip
-          content={
-            <ChartTooltipContent
-              formatter={(value) =>
-                formatActivityTooltipValue(value, metricKey, systemUnit)
-              }
-            />
-          }
-        />
-        <Bar
-          dataKey={metricKey}
-          fill={`var(--color-${metricKey})`}
-          fillOpacity={0.6}
-          radius={[4, 4, 0, 0]}
-          maxBarSize={maxBarSize}
-        />
-      </BarChart>
+      <SimpleUplotChart
+        xValues={xValues}
+        xLabels={xLabels}
+        series={series}
+        yAxis={{
+          side: "left",
+          domain: [0, "auto"],
+          size: 40,
+          formatTick: (value) => formatActivityYAxisTick(value, metricKey),
+        }}
+        padding={[10, 10, 12, 4]}
+        renderTooltip={(idx) => {
+          const row = chartData[idx];
+          if (!row) return null;
+          return (
+            <ChartTooltipFrame>
+              <div className="font-medium text-foreground">
+                {String(row[xAxisKey] ?? "")}
+              </div>
+              <div className="flex items-center justify-between gap-4">
+                <span className="flex items-center gap-2 text-muted-foreground">
+                  <span
+                    aria-hidden="true"
+                    className="h-2 w-2 rounded-micro"
+                    style={{ backgroundColor: seriesColor }}
+                  />
+                  {seriesLabel}
+                </span>
+                <span className="font-mono font-medium tabular-nums text-foreground">
+                  {formatActivityTooltipValue(
+                    row[metricKey],
+                    metricKey,
+                    systemUnit,
+                  )}
+                </span>
+              </div>
+            </ChartTooltipFrame>
+          );
+        }}
+      />
     </ChartContainer>
   );
 }

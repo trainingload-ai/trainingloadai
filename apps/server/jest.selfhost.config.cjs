@@ -5,6 +5,7 @@ module.exports = {
   testMatch: [
     '<rootDir>/algorithm/spec/vdot-forecast.spec.ts',
     '<rootDir>/training-load/spec/vdot-forecast.service.spec.ts',
+    '<rootDir>/health-data/monthly-baseline/**/*.spec.ts',
     '<rootDir>/integrations/personal/**/*.spec.ts',
     '<rootDir>/sync/spec/activity-source-lifecycle.service.spec.ts',
     '<rootDir>/spec/self-host-app-module-di.spec.ts',
@@ -15,6 +16,7 @@ module.exports = {
     '<rootDir>/auth/self-host-mail-auth.spec.ts',
     '<rootDir>/auth/spec/signup-policy.spec.ts',
     '<rootDir>/bootstrap/spec/deployment-edition.spec.ts',
+    '<rootDir>/bootstrap/spec/http-compression.middleware.spec.ts',
     '<rootDir>/bootstrap/spec/managed-http-middleware.spec.ts',
     '<rootDir>/bootstrap/spec/self-host-network-security.spec.ts',
     '<rootDir>/api/intervals-icu/spec/intervals-icu-capability.spec.ts',

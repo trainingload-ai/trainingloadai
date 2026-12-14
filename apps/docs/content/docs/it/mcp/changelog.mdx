@@ -1,33 +1,33 @@
 ---
-title: Changelog di MCP
-description: Modifiche pubbliche di compatibilità e funzionalità per TrainingLoad MCP.
+title: Changelog MCP
+description: Aggiornamenti pubblici delle funzionalità e modifiche di compatibilità per Trainingload.ai MCP.
 ---
 
-# Changelog di MCP
+# Changelog MCP
 
-## 2026-10-15 — Superficie completa di allenamento in sola lettura
+## 2026-12 — Finestre temporali del piano principale continuo e anteprime isolate
 
-- Ampliato il catalogo da 17 a 24 strumenti.
-- Aggiunte statistiche aggregate delle attività e analisi della costanza di allenamento con semantica esplicita di copertura e troncamento.
-- Aggiunti dettagli delle attività ridotti per la privacy su zone e lap/split.
-- Aggiunti individuazione dei piani di allenamento, riepilogo a livello di piano su completamento/carico e dettaglio di una singola gara.
-- Aggiunte tre risorse MCP native e tre prompt riutilizzabili, con documentazione di riferimento bilingue generata automaticamente e validazione release-gate.
+- **Allineato al piano principale continuo:** aggiornati `list_training_plans`, `get_training_plan` e `get_plan_summary` per il piano di allenamento principale continuo di Trainingload.ai. I riepiloghi del piano ora calcolano i totali rigorosamente sulla finestra di date richiesta (invece dei totali cumulativi di sempre) e indicano chiaramente la data dell’ultimo allenamento pubblicato.
+- **Anteprime interattive del piano isolate:** nei client che supportano anteprime interattive del piano, le bozze restano separate dal calendario attivo finché non le confermi e salvi esplicitamente.
+- **25 strumenti in sola lettura:** il catalogo pubblico in sola lettura espone ora 25 strumenti, 3 risorse integrate e 3 prompt riutilizzabili. Consulta [Riferimento strumenti](/it/docs/mcp/tools) e [Risorse e prompt](/it/docs/mcp/resources-and-prompts).
 
-## 2026-10-15 — Analisi avanzata in sola lettura e onboarding completo (milestone precedente)
+## 2026-10-15 — Analisi completa in sola lettura, risorse integrate e guide ai client
 
-- Ampliato il catalogo da 9 a 17 strumenti.
-- Aggiunti confronto tra periodi, ripartizione del carico per sport e indicatori di readiness all'allenamento.
-- Aggiunti trend di forma fisica, zone di allenamento e record personali.
-- Aggiunti aderenza al piano basata sullo stato e stato di integrazione/sincronizzazione.
-- Aggiunte le guide «Come funziona», «Casi d'uso» e sette guide dedicate ai client.
-- Ampliata la pagina della funzionalità dalla connessione OAuth alle chiamate trasparenti fino alle risposte basate sui dati.
+- **Catalogo strumenti ampliato (da 9 a 24 strumenti):**
+  - Aggiunti confronto tra periodi di allenamento, ripartizione del carico per sport e indicatori di prontezza.
+  - Aggiunti andamenti delle metriche di forma, zone di allenamento attuali e record personali.
+  - Aggiunte statistiche aggregate delle attività e analisi della costanza di allenamento con indicazione esplicita di copertura e troncamento.
+  - Aggiunti distribuzioni per zona a privacy ridotta e riepiloghi giri/parziali delle attività.
+  - Aggiunti ricerca del piano, riepiloghi di completamento e carico a livello di piano, aderenza basata sullo stato, dettagli di singole gare e controlli sullo stato di sincronizzazione di terze parti.
+- **Risorse e prompt nativi:** aggiunte 3 risorse MCP integrate e 3 prompt di analisi riutilizzabili con documentazione di riferimento bilingue.
+- **Documentazione e onboarding client:** aggiunti come funziona, prompt per casi d’uso e 7 guide dedicate alla configurazione dei client AI.
 
-## 2026-10-14 — Prima superficie pubblica in sola lettura
+## 2026-10-14 — Prima release in sola lettura
 
-- Aggiunte nove funzionalità in sola lettura per allenamento, attività, piani, gare, profilo e salute.
-- Aggiunte istruzioni server aggregate-first e contratti di input/output validati con Zod.
-- Aggiunti filtraggio per scope OAuth, autorizzazione separata `health:read`, visibilità delle revoche, limiti, record di audit e strumentazione OpenTelemetry.
-- Aggiunto trasporto stateless MCP SDK v2 con compatibilità `2025-11-25` e `2026-07-28`.
-- Aggiunti riferimento generato agli strumenti e guide di connessione per i client.
+- Lanciati i primi 9 strumenti in sola lettura per istantanee di allenamento, attività, piani, gare, profilo atleta e riepiloghi salute giornalieri.
+- Aggiunte istruzioni server aggregate-first e validazione rigorosa degli schemi di input/output.
+- Aggiunti filtraggio OAuth per permesso, consenso incrementale separato `health:read`, revoca a livello di account, limiti di frequenza e log di diagnostica.
+- Rilasciato trasporto stateless Streamable HTTP su MCP SDK v2 con compatibilità per le versioni del protocollo `2025-11-25` e `2026-07-28`.
+- Pubblicata la documentazione di riferimento generata degli strumenti e le prime guide di collegamento dei client.
 
-In questa release non sono presenti strumenti di scrittura.
+Tutti gli strumenti MCP pubblici restano in sola lettura; questa release non include strumenti di scrittura.

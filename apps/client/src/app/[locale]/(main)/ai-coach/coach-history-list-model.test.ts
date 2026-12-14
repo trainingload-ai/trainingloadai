@@ -4,6 +4,7 @@ import {
   excludeEmptyCoachHistorySessions,
   getCoachHistoryLineText,
   getCoachHistoryReplyPreview,
+  isBackgroundCoachHistorySession,
   isEmptyCoachHistorySession,
 } from "./coach-history-list-model";
 
@@ -50,6 +51,30 @@ describe("excludeEmptyCoachHistorySessions", () => {
     expect(
       excludeEmptyCoachHistorySessions(items).map((item) => item.id),
     ).toEqual(["real"]);
+  });
+
+  it("drops server-owned background task sessions while keeping normal chats and reviews", () => {
+    const items = [
+      session({
+        id: "background:7f1234567890abcdef123456",
+        title: "Background: TODAY_SUGGESTION",
+      }),
+      session({
+        id: "background:abcdef1234567890abcdef12",
+        title: "Background: PLAN_EXECUTION_ADVICE",
+      }),
+      session({
+        id: "review-digest-1",
+        title: "第 50 周训练周报",
+        reviewScope: "weekly",
+      }),
+      session({ id: "chat-1", title: "Background: what is my FTP?" }),
+    ];
+    expect(isBackgroundCoachHistorySession(items[0]!)).toBe(true);
+    expect(isBackgroundCoachHistorySession(items[3]!)).toBe(false);
+    expect(
+      excludeEmptyCoachHistorySessions(items).map((item) => item.id),
+    ).toEqual(["review-digest-1", "chat-1"]);
   });
 });
 

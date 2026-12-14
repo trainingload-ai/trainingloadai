@@ -1,7 +1,6 @@
 import type { AiUsageKind } from '@prisma/client';
 import type { CoachActivityEvent } from '@shared/ai-coach-run-contract';
 import type { PlanCalendarCoachSession } from '@shared/plan-proposal';
-import type { PlanQuestionReview } from './coach-plan-question-review';
 import type { CoachUserMessageBody } from './coach-query-yield';
 import type { AiToolContext } from './tool.types';
 
@@ -26,10 +25,6 @@ export type CoachTurnInput = {
   runtimeAttemptId?: string;
   currentUserMessageId?: string;
   calendarEdit?: PlanCalendarCoachSession;
-  planQuestionRefresh?: {
-    review: PlanQuestionReview;
-    changedEvidence: readonly string[];
-  };
   platformFunded?: boolean;
   activeSkillName?: string;
   backgroundTask?: AiToolContext['backgroundTask'];

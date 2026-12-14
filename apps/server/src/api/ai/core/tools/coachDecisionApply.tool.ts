@@ -12,6 +12,7 @@ type Input = {
   selectedOptionKey?: string;
   userConfirmation: string;
   expectedBaseEventSeq?: number;
+  conflictAcknowledgement?: string;
 };
 
 type Output = {
@@ -31,12 +32,14 @@ export async function applyConfirmedCoachDecision(
   branching: CoachBranchingService,
   approval: Parameters<CoachBranchingService['approveDecision']>[0],
   expectedBaseEventSeq?: number,
+  conflictAcknowledgement?: string,
 ): Promise<Output> {
   await branching.approveDecision(approval);
   const result = await branching.applyDecision({
     userId: approval.userId,
     decisionId: approval.decisionId,
     expectedBaseEventSeq,
+    ...(conflictAcknowledgement ? { conflictAcknowledgement } : {}),
   });
   return {
     kind: 'coach_decision_apply',
@@ -82,6 +85,12 @@ export const coachDecisionApplyTool: AiToolDef<Input, Output> = buildAiTool({
         description:
           'Optional optimistic base event seq. Omit to use the decision base.',
       },
+      conflictAcknowledgement: {
+        type: 'string',
+        pattern: '^[a-f0-9]{64}$',
+        description:
+          'Current calendar conflict token; only after the athlete explicitly accepts the explained dated conflicts in a separate current message.',
+      },
     },
   },
   isEnabled: async (ctx) => {
@@ -95,6 +104,14 @@ export const coachDecisionApplyTool: AiToolDef<Input, Output> = buildAiTool({
   },
   checkPermissions: async (ctx) => requireSignedInUser(ctx),
   validateInput: (ctx, input) => {
+    if (
+      input.conflictAcknowledgement &&
+      ctx.confirmedDecisionId !== input.decisionId
+    )
+      return aiToolError(
+        'Dated calendar conflicts must be confirmed via the UI confirmation bar.',
+        'CALENDAR_DATE_CONFLICT_CONFIRMATION_REQUIRED',
+      );
     if (!String(input?.decisionId ?? '').trim()) {
       return aiToolError('decisionId is required', 'INVALID_INPUT');
     }
@@ -115,6 +132,13 @@ export const coachDecisionApplyTool: AiToolDef<Input, Output> = buildAiTool({
     return { ok: true };
   },
   execute: async (ctx, input) => {
+    if (
+      input.conflictAcknowledgement &&
+      ctx.confirmedDecisionId !== input.decisionId
+    )
+      throw new Error(
+        'Dated calendar conflicts must be confirmed via the UI confirmation bar.',
+      );
     const userId = ctx.session?.user?.id;
     if (
       !userId ||
@@ -148,6 +172,7 @@ export const coachDecisionApplyTool: AiToolDef<Input, Output> = buildAiTool({
             : undefined,
       },
       input.expectedBaseEventSeq,
+      input.conflictAcknowledgement,
     );
   },
 });

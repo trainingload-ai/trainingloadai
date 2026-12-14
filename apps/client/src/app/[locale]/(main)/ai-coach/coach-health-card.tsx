@@ -3,29 +3,43 @@
 import { sectionHeaderInsetClassName } from "@/components/ui/section-header";
 
 
-import { useContext, useId, useState } from "react";
-import { Activity } from "lucide-react";
+import { useState } from "react";
+import { Activity01Icon } from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import { useFormatter, useLocale, useTranslations } from "next-intl";
 import {
   isCoachHealthVisualization,
+  type CoachHealthMetric,
   type CoachHealthVisualization,
 } from "@shared/ai-coach-schema";
+
+export function resolveCoachHealthUnit(metric: CoachHealthMetric): string {
+  switch (metric) {
+    case "hrv":
+      return "ms";
+    case "sleep":
+      return "min";
+    case "restingHeartRate":
+    case "sleepHeartRate":
+      return "bpm";
+    case "spo2":
+      return "%";
+    case "steps":
+      return "steps";
+    case "stress":
+    case "bodyBattery":
+      return "";
+  }
+}
 import {
   formatHealthHrvLabel,
   formatHealthProviderLabel,
-  getComparableHealthIntraday,
 } from "@shared/health-overview";
-import { useHealthIntraday } from "@/api/health-data";
-import { LoadErrorState } from "@/components/ui/load-error-state";
 import { Button } from "@/components/ui/button";
 import { HealthMetricMiniChart } from "@/components/health/HealthMetricMiniChart";
 import { CoachCard } from "./cards/CoachCard";
 import { cn } from "@/lib/utils";
-import {
-  CoachChartPreviewContext,
-  CoachLocalPreviewContext,
-  type CoachChartView,
-} from "./coach-preview-panel";
+import type { CoachChartView } from "./coach-preview-panel";
 import { CoachPreviewCard } from "./cards/coach-preview-card";
 
 function HealthChart({
@@ -51,35 +65,8 @@ function HealthChart({
         ? result.date
         : null,
   );
-  const intradayKey =
-    chart.key === "sleep" ||
-    chart.key === "hrv" ||
-    chart.key === "restingHeartRate"
-      ? chart.key
-      : null;
-  const detailAvailable = Boolean(
-    intradayKey &&
-    result.scope.metric !== "sleepHeartRate" &&
-    (chart.key !== "sleep" || chart.sleepValueKind !== "timeInBed"),
-  );
-  const intraday = useHealthIntraday(
-    intradayKey ?? "sleep",
-    Boolean(day && detailAvailable),
-    day ?? chart.latestDate,
-    chart.hrvType,
-  );
-  const detailFailed = Boolean(day && detailAvailable && intraday.isError);
-  const comparison = day
-    ? getComparableHealthIntraday(chart, intraday.data, day)
-    : undefined;
-  const samples =
-    comparison?.current.filter(
-      (point) => point.provider === chart.provider && !point.summaryOnly,
-    ) ?? [];
-  const timeline =
-    comparison && samples.length > 0
-      ? { ...comparison, current: samples, previous: [] }
-      : undefined;
+  // Zero-live-fetch snapshot discipline: render persisted daily summary points
+  // without issuing live intraday requests when scrolling historical messages.
   return (
     <div className="space-y-2">
       {day && result.scope.from !== result.scope.to ? (
@@ -87,56 +74,43 @@ function HealthChart({
           {t("allDays")} · {result.scope.from} – {result.scope.to}
         </Button>
       ) : null}
-      {detailFailed ? (
-        <LoadErrorState
-          compact
-          retrying={intraday.isFetching}
-          onRetry={() => void intraday.refetch({ cancelRefetch: false })}
+      <div className="@container/sleep h-52 min-w-0">
+        <HealthMetricMiniChart
+          card={chart}
+          locale={locale}
+          rangeDays={day ? "latest" : "7"}
+          currentPoints={
+            day
+              ? chart.points.filter((point) => point.date === day)
+              : chart.points
+          }
+          previousPoints={
+            day
+              ? chart.points.filter(
+                  (point) => point.date === previousDate(day),
+                )
+              : (result.comparison?.points ?? [])
+          }
+          baseline={result.baseline}
+          sleepByDay
         />
-      ) : (
-        <div className="@container/sleep h-52 min-w-0">
-          <HealthMetricMiniChart
-            card={chart}
-            locale={locale}
-            rangeDays={day ? "latest" : "7"}
-            currentPoints={
-              day
-                ? chart.points.filter((point) => point.date === day)
-                : chart.points
-            }
-            previousPoints={
-              day
-                ? chart.points.filter(
-                    (point) => point.date === previousDate(day),
-                  )
-                : (result.comparison?.points ?? [])
-            }
-            baseline={result.baseline}
-            intraday={timeline}
-            sleepByDay
-          />
-        </div>
-      )}
-      {day && detailAvailable && intraday.isFetching && !detailFailed ? (
-        <p role="status" className="text-xs text-muted-foreground">
-          {t("loadingDetails")}
-        </p>
-      ) : day && detailAvailable && !detailFailed && !timeline ? (
+      </div>
+      {day ? (
         <p role="status" className="text-xs text-muted-foreground">
           {t("dailySummaryOnly")}
         </p>
       ) : null}
       <section
-        className="@container/health-records  border-t border-border/60 pt-4 pc:pt-3"
+        className="@container/health-records pt-6 pc:pt-4"
         aria-label={t("dailyRecords")}
       >
-        <div className={`${sectionHeaderInsetClassName} flex-wrap flex-wrap`}>
+        <div className={`${sectionHeaderInsetClassName} flex-wrap`}>
           <h3 className="text-sm font-semibold">{t("dailyRecords")}</h3>
           <span className="text-xs text-muted-foreground">
             {t("changePreviousDay")}
           </span>
         </div>
-        <ul className="divide-y divide-border/60">
+        <ul className="space-y-1">
           {[...chart.points]
             .sort((a, b) => b.date.localeCompare(a.date))
             .map((point) => {
@@ -192,15 +166,15 @@ function HealthChart({
                 "grid w-full grid-cols-[minmax(0,1fr)_auto_5.5rem] items-center gap-3 rounded-control px-2 py-3 text-start";
               return (
                 <li key={point.date}>
-                  {point.value != null && detailAvailable ? (
+                  {point.value != null ? (
                     <button
                       type="button"
                       aria-pressed={day === point.date}
                       onClick={() => setDay(point.date)}
                       className={cn(
                         rowClass,
-                        "transition-colors hover:bg-background/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                        day === point.date && "bg-background/80",
+                        "transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                        day === point.date && "bg-card shadow-card",
                       )}
                     >
                       {content}
@@ -226,13 +200,11 @@ export function CoachHealthCard({
   chartRef?: Pick<CoachChartView, "messageId" | "deliveryId">;
   summary?: boolean;
 }) {
+  void chartRef;
   const t = useTranslations("AiCoachPage.trainingVisualization");
   const format = useFormatter();
-  const openChart = useContext(CoachChartPreviewContext);
-  const openLocal = useContext(CoachLocalPreviewContext);
-  const id = useId();
   if (!isCoachHealthVisualization(payload)) return null;
-  const { scope, date, value, recent, chart } = payload;
+  const { scope, date, value, chart } = payload;
   const title =
     scope.metric === "hrv"
       ? "HRV"
@@ -245,38 +217,19 @@ export function CoachHealthCard({
         provider: scope.provider ?? null,
       })
     : formatHealthProviderLabel(scope.provider);
-  const unit =
-    scope.metric === "hrv" ? "ms" : scope.metric === "sleep" ? "min" : "bpm";
-  const formatValue = (input: number) =>
-    `${format.number(scope.metric === "sleep" ? input / 60 : input, { maximumFractionDigits: 1 })} ${unit}`;
-  const open = (selectedDate?: string) => {
-    if (chartRef && openChart)
-      openChart(
-        {
-          ...chartRef,
-          date: selectedDate,
-          fingerprint: payload.fingerprint,
-        },
-        title,
-      );
+  const unit = resolveCoachHealthUnit(scope.metric);
+  const formatValue = (input: number) => {
+    const formatted = format.number(
+      scope.metric === "sleep" ? input / 60 : input,
+      { maximumFractionDigits: scope.metric === "steps" ? 0 : 1 },
+    );
+    if (!unit) return formatted;
+    return unit === "%" ? `${formatted}%` : `${formatted} ${unit}`;
   };
   const days = (Date.parse(scope.to) - Date.parse(scope.from)) / 86_400_000 + 1;
   const range = days === 1 ? scope.from : `${scope.from} – ${scope.to}`;
   const subtitle = [range, source].filter(Boolean).join(" · ");
-  const compact = summary && Boolean(openLocal);
-  const hasAction =
-    value !== null && Boolean(chart ? openLocal : chartRef && openChart);
-  const recentAction =
-    recent && !chart && chartRef && openChart ? (
-      <Button
-        variant="ghost"
-        size="sm"
-        className="h-auto min-h-8 whitespace-normal text-start"
-        onClick={() => open(recent.date)}
-      >
-        {t("recentHealth", { date: recent.date })} · {formatValue(recent.value)}
-      </Button>
-    ) : null;
+  const compact = summary;
   const content = (
     <div className="space-y-2">
       {value !== null ? (
@@ -332,38 +285,38 @@ export function CoachHealthCard({
       {chart && !compact ? (
         <HealthChart result={{ ...payload, chart }} />
       ) : null}
-      {!compact && value !== null && !chart && chartRef && openChart ? (
-        <Button variant="secondary" size="sm" onClick={() => open()}>
-          {t("openChart")}
-        </Button>
-      ) : null}
-      {!compact ? recentAction : null}
     </div>
   );
+  const compactTrailing =
+    value !== null ? (
+      <>
+        <span className="text-xs font-semibold tabular-nums text-foreground">
+          {formatValue(value)}
+        </span>
+        <span className="text-caption tabular-nums text-muted-foreground">
+          {scope.mode === "AVERAGE" || scope.mode === "TREND"
+            ? `${payload.knownDays}/${days}`
+            : date}
+        </span>
+      </>
+    ) : (
+      <span className="text-caption text-muted-foreground">
+        {t("exploration.notes.NO_DATA")}
+      </span>
+    );
+
   return compact ? (
     <CoachPreviewCard
-      icon={Activity}
+      icon={Activity01Icon}
       title={title}
-      subtitle={subtitle}
-      actionLabel={t("openChart")}
-      onOpen={
-        hasAction
-          ? () => {
-              if (chart)
-                openLocal?.(id, title, <CoachHealthCard payload={payload} />);
-              else open();
-            }
-          : undefined
-      }
-      actions={recentAction}
-    >
-      {content}
-    </CoachPreviewCard>
+      subtitle={range}
+      trailingValue={compactTrailing}
+    />
   ) : (
     <CoachCard
       tone="neutral"
       dense
-      icon={<Activity className="size-4" />}
+      icon={<HugeIcon icon={Activity01Icon} className="size-4" />}
       title={title}
       subtitle={subtitle}
     >

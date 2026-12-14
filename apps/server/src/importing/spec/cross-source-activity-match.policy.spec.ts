@@ -1,6 +1,8 @@
 import { describe, expect, it } from '@jest/globals';
 import {
   evaluateCrossSourceActivityMatch,
+  getImportSourceKindPriority,
+  normalizeHealthKitWorkoutExternalId,
   rankUniqueCrossSourceMatch,
 } from '../cross-source-activity-match.policy';
 
@@ -54,5 +56,28 @@ describe('cross-source activity match policy', () => {
       confidenceMargin: expect.closeTo(0.03),
       ambiguous: true,
     });
+  });
+
+  it('normalizes HealthKit workout UUID keys and ranks hardware/direct sources above APPLE_HEALTH', () => {
+    expect(
+      normalizeHealthKitWorkoutExternalId('550E8400-E29B-41D4-A716-446655440000'),
+    ).toBe('hk:550e8400-e29b-41d4-a716-446655440000');
+    expect(
+      normalizeHealthKitWorkoutExternalId('HK:550E8400-E29B-41D4-A716-446655440000'),
+    ).toBe('hk:550e8400-e29b-41d4-a716-446655440000');
+    expect(normalizeHealthKitWorkoutExternalId('  ')).toBeNull();
+
+    const ahPriority = getImportSourceKindPriority('APPLE_HEALTH');
+    expect(ahPriority).not.toBeNull();
+    for (const higher of [
+      'GARMIN',
+      'GARMIN_PERSONAL_API',
+      'COROS',
+      'COROS_MCP',
+      'WAHOO',
+      'FILE',
+    ]) {
+      expect(getImportSourceKindPriority(higher)!).toBeGreaterThan(ahPriority!);
+    }
   });
 });

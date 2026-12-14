@@ -7,6 +7,8 @@ import type { CanonicalActivityPayload } from './canonical-activity.types';
 import {
   CROSS_SOURCE_ACTIVITY_MATCH_POLICY,
   evaluateCrossSourceActivityMatch,
+  isHealthKitWorkoutExternalId,
+  normalizeHealthKitWorkoutExternalId,
   rankUniqueCrossSourceMatch,
 } from './cross-source-activity-match.policy';
 import { providerFromSourceKind } from './external-provider-identity';
@@ -249,6 +251,37 @@ export class ActivityAssociationService {
       args.payload.source.provider ??
       providerFromSourceKind(args.payload.source.kind);
     const externalId = String(args.payload.source.externalId ?? '').trim();
+    if (isHealthKitWorkoutExternalId(externalId)) {
+      const normalizedHkExternalId = normalizeHealthKitWorkoutExternalId(externalId);
+      if (normalizedHkExternalId) {
+        const hkSource = await db.activitySource.findFirst({
+          where: {
+            userId: args.userId,
+            externalId: normalizedHkExternalId,
+            isActive: true,
+          },
+          include: { activity: true },
+          orderBy: { createdAt: 'asc' },
+        });
+        if (hkSource?.activity) {
+          if (hkSource.activity.userId !== args.userId) {
+            throw new ImportIdentityConflictError(
+              'HealthKit workout identity belongs to another user',
+            );
+          }
+          return {
+            activity: hkSource.activity,
+            reason: 'provider',
+            mappingType: 'EXACT',
+            confidence: 1,
+            matchingFields: {
+              healthKitWorkoutExternalId: normalizedHkExternalId,
+              matchedSourceKind: hkSource.sourceKind,
+            },
+          };
+        }
+      }
+    }
     if (provider && externalId) {
       const legacy = await db.activity.findUnique({
         where: {

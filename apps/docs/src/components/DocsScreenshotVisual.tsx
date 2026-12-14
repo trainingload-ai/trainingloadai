@@ -9,17 +9,45 @@ import type { DocsScreenshotMedia } from "@/lib/docs-screenshot";
 import { cn } from "@/lib/utils";
 import styles from "./DocsScreenshot.module.css";
 
+type FetchPriority = "high" | "low" | "auto";
+
 function ScreenshotImage({
   media,
   alt,
   preload = false,
+  fetchPriority,
   renderWidth,
 }: {
   media: DocsScreenshotMedia;
   alt: string;
   preload?: boolean;
+  fetchPriority?: FetchPriority;
   renderWidth: number;
 }) {
+  // Never combine fetchpriority="high" with lazy loading.
+  const isCritical = preload || fetchPriority === "high";
+  const resolvedFetchPriority =
+    fetchPriority === "high" || fetchPriority === "low"
+      ? fetchPriority
+      : preload
+        ? "high"
+        : undefined;
+
+  if (!media.darkImageSrc) {
+    return (
+      <img
+        src={media.imageSrc}
+        alt={alt}
+        width={media.width}
+        height={media.height}
+        loading={isCritical ? "eager" : "lazy"}
+        fetchPriority={resolvedFetchPriority}
+        decoding="async"
+        className="block h-auto w-full"
+      />
+    );
+  }
+
   const imageProps = (src: string) =>
     getImageProps({
       src,
@@ -28,27 +56,20 @@ function ScreenshotImage({
       height: Math.round((renderWidth * media.height) / media.width),
     }).props;
   const light = imageProps(media.imageSrc);
-  const dark = media.darkImageSrc ? imageProps(media.darkImageSrc) : undefined;
-  return dark ? (
+  const dark = imageProps(media.darkImageSrc);
+  return (
     <ThemedImage
       light={imageSetFromSrcSet(light.srcSet!)}
       dark={imageSetFromSrcSet(dark.srcSet!)}
       alt={alt}
       width={media.width}
       height={media.height}
-      eager={preload}
-      preload={{ light: light.srcSet!, dark: dark.srcSet! }}
+      eager={isCritical}
+      fetchPriority={resolvedFetchPriority}
+      preload={
+        isCritical ? { light: light.srcSet!, dark: dark.srcSet! } : undefined
+      }
       className="w-full"
-    />
-  ) : (
-    <img
-      src={media.imageSrc}
-      alt={alt}
-      width={media.width}
-      height={media.height}
-      loading={preload ? "eager" : "lazy"}
-      decoding="async"
-      className="block h-auto w-full"
     />
   );
 }
@@ -62,6 +83,7 @@ export function DocsScreenshotVisual({
   webLabel,
   mobileLabel,
   preload = false,
+  fetchPriority,
   imageWidth = 768,
 }: {
   desktop?: DocsScreenshotMedia;
@@ -71,6 +93,7 @@ export function DocsScreenshotVisual({
   webLabel: string;
   mobileLabel: string;
   preload?: boolean;
+  fetchPriority?: FetchPriority;
   imageWidth?: number;
 }) {
   const paired = Boolean(desktop && mobile);
@@ -90,6 +113,7 @@ export function DocsScreenshotVisual({
             media={desktop}
             alt={`${imageAlt} — ${webLabel}`}
             preload={preload}
+            fetchPriority={fetchPriority}
             renderWidth={imageWidth}
           />
         </ProductBrowserWindow>
@@ -99,6 +123,8 @@ export function DocsScreenshotVisual({
           <ScreenshotImage
             media={mobile}
             alt={`${imageAlt} — ${mobileLabel}`}
+            preload={!desktop ? preload : false}
+            fetchPriority={!desktop ? fetchPriority : undefined}
             renderWidth={384}
           />
         </div>

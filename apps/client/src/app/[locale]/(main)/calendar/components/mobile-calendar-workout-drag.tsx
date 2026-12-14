@@ -13,7 +13,8 @@ import {
   useSensor,
   useSensors,
 } from "@dnd-kit/core";
-import { GripVertical } from "lucide-react";
+import { DragDropVerticalIcon } from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import { useTranslations } from "next-intl";
 import type { PlanWorkout } from "@/api/plans";
 import { Button } from "@/components/ui/button";
@@ -51,7 +52,7 @@ export function MobileCalendarWorkoutDrag({
       {children}
       {workout ? createPortal(
         <DragOverlay dropAnimation={null}>
-          <div className="pointer-events-none w-fit max-w-48 truncate rounded-md bg-popover px-2 py-1.5 text-xs text-popover-foreground shadow-md">
+          <div className="pointer-events-none w-fit max-w-48 truncate rounded-popover bg-popover px-2 py-2 text-caption text-popover-foreground shadow-popover">
             {workout.name || t("plannedTraining")}
           </div>
         </DragOverlay>,
@@ -67,7 +68,7 @@ export function MobileCalendarDateGrid({ children }: { children: ReactNode }) {
     <div
       data-calendar-date-grid
       data-calendar-dragging={active ? "" : undefined}
-      className="relative grid grid-cols-7 gap-px border-t border-border/70 pt-2"
+      className="relative divide-y divide-divider"
     >
       {children}
     </div>
@@ -135,7 +136,7 @@ export function MobileCalendarDraggableWorkout({
         }}
         onClick={(event) => onRequestMove?.(workout, event.currentTarget)}
       >
-        <GripVertical aria-hidden />
+        <HugeIcon icon={DragDropVerticalIcon} aria-hidden />
       </Button>
     </div>
   );

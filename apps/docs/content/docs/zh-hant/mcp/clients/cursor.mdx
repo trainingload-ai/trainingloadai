@@ -1,11 +1,11 @@
 ---
-title: 連線 Cursor
-description: 在 Cursor 的 mcp.json 中設定 TrainingLoad 遠端 MCP 伺服器。
+title: 連接 Cursor
+description: 在 Cursor mcp.json 中設定 Trainingload.ai 遠端 MCP 服務。
 ---
 
-# 連線 Cursor
+# 連接 Cursor
 
-在 macOS／Linux 上將下列設定加入 `~/.cursor/mcp.json`，同時保留既有的其他伺服器設定：
+將以下設定加入 macOS/Linux 的 `~/.cursor/mcp.json`（保留檔案中已有的其他服務）：
 
 ```json
 {
@@ -17,8 +17,8 @@ description: 在 Cursor 的 mcp.json 中設定 TrainingLoad 遠端 MCP 伺服器
 }
 ```
 
-重新啟動 Cursor，或於 MCP 設定中重新整理伺服器清單，接著在系統提示時完成 TrainingLoad OAuth 授權。啟用工具後，可提問：「顯示我今年的跑步體能趨勢、目前的訓練區間，以及 5 公里個人最佳成績。」
+重新啟動 Cursor 或在 MCP 設定中重新整理服務，並在彈窗提示時完成 Trainingload.ai OAuth 授權。確認工具已啟用後，傳送提問：「顯示我今年的跑步體能趨勢、目前訓練區間與 5 km 最佳成績。」
 
-若仍無法連線，請檢查 JSON 格式與 URL 是否正確，再於 Cursor MCP 設定中重新驗證身分。切勿在 `headers` 中硬編碼權杖。
+如果狀態顯示未連接，先檢查 JSON 語法與 URL 是否正確，再從 Cursor MCP 設定重新認證。不要在 `headers` 中寫死存取權杖。
 
-[Cursor 官方 MCP 指南](https://docs.cursor.com/context/model-context-protocol)
+[Cursor MCP 官方說明](https://docs.cursor.com/context/model-context-protocol)

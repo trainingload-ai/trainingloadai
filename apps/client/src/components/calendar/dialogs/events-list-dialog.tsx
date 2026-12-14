@@ -43,7 +43,7 @@ export function EventListDialog({
   const defaultTrigger = (
     <span className="cursor-pointer">
       <span className="sm:hidden">+{hiddenEventsCount}</span>
-      <span className="hidden sm:inline py-0.5 px-2 my-1 rounded-md border">
+      <span className="hidden sm:inline py-1 px-2 my-1 rounded-badge bg-muted text-caption text-muted-foreground">
         {hiddenEventsCount}
         <span className="mx-1">{t("more")}</span>
       </span>
@@ -72,7 +72,7 @@ export function EventListDialog({
               <div
                 key={event.id}
                 className={cn(
-                  "flex items-center gap-2 p-2 border rounded-md hover:bg-muted",
+                  "flex items-center gap-2 p-3 rounded-card bg-surface transition-colors hover:bg-muted",
                   {
                     [dayCellVariants({ color: event.color })]:
                       badgeVariant === "colored",

@@ -30,7 +30,7 @@
     "workout": "Workout",
     "independentWorkout": "Independent workout",
     "linkActivity": "Training is recorded; check its workout association",
-    "linkActivityBody": "This activity may correspond to {workouts}. It has not been automatically associated or used to mark a workout complete. Check the activity details and manually select the workout you completed; do not repeat training just because a workout is not checked off.",
+    "linkActivityBody": "This activity may correspond to {workouts}. It has not been automatically associated or used to mark a workout complete. Open the planned workout on your calendar to review and link the workout you completed; do not repeat training just because a workout is not checked off.",
     "unapplied": "The current schedule stands; the adjustment is not applied",
     "unappliedBody": "The proposed adjustment is not applied to your schedule. Follow the confirmed schedule without combining it with the alternative; accepting the adjustment will update the advice.",
     "followSchedule": "Follow today's scheduled workout",
@@ -55,8 +55,25 @@
     "staleActivity": "No recent activities are recorded here; this does not imply you stopped training. Importing a recent activity can support advice based on your latest training.",
     "moreContext": "More context needed",
     "continueSchedule": "Continue with the existing schedule next.",
-    "unknownHistory": "The available records do not establish your long-term training level or a training break."
+    "unknownHistory": "The available records do not establish your long-term training level or a training break.",
+    "dayMarkerRest": "Honor today’s rest day",
+    "dayMarkerRestBody": "Today is marked as a rest day on your calendar. Focus on sleep, hydration, and recovery instead of adding training.",
+    "dayMarkerSick": "Rest and recover while sick",
+    "dayMarkerSickBody": "Today is marked as sick on your calendar. Skip training, prioritize rest and hydration, and discuss adjusting upcoming sessions with Trainingload AI once you feel better.",
+    "dayMarkerInjured": "Protect recovery while injured",
+    "dayMarkerInjuredBody": "Today is marked as injured on your calendar. Avoid training load that could aggravate the injury, and ask Trainingload AI if you want to adjust upcoming workouts.",
+    "dayMarkerVacation": "Enjoy your vacation day",
+    "dayMarkerVacationBody": "Today is marked as vacation on your calendar. Treat today as recovery without pressure to train, and adjust upcoming sessions with Trainingload AI whenever you are ready."
   },
   "reviewDemoVerdict": "Recover as planned",
-  "reviewDemoSummary": "Actual load {load}, included in the current training cycle."
+  "reviewDemoSummary": "Actual load {load}, included in the current training cycle.",
+  "monthlyBaseline": {
+    "title": "Monthly baseline updated",
+    "body": "Based on your last 30 days of health records, your baseline parameters have been updated: {changes} (you can adjust them anytime in Settings).",
+    "itemSeparator": ", ",
+    "restingHrChanged": "Resting HR {previous} → {next} bpm",
+    "restingHrInitial": "Resting HR {next} bpm",
+    "weightChanged": "Weight {previous} → {next} {unit}",
+    "weightInitial": "Weight {next} {unit}"
+  }
 }

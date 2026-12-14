@@ -8,7 +8,6 @@ import { CoachActionType, type Prisma } from '@prisma/client';
 import { round } from 'lodash';
 import { resolveAthleteClock } from '../athlete-relative-day';
 import { mutationToolFactory } from '../mutation-tool.factory';
-import { METRIC_REVIEW_SKILLS } from '../tool-skill-scopes';
 import {
   aiToolError,
   requireSignedInUser,
@@ -45,9 +44,11 @@ function promptNamesWeightUnit(
   const text = String(prompt ?? '').trim();
   if (!text) return false;
   if (unit === 'kg') {
-    return /(?:\bkg(?:s)?\b|\bkilograms?\b|公斤|千克)/i.test(text);
+    return /(?:(?<![a-zA-Z])(?:kgs?|kilograms?)(?![a-zA-Z])|公斤|千克)/i.test(
+      text,
+    );
   }
-  return /(?:\blbs?\b|\bpounds?\b|磅)/i.test(text);
+  return /(?:(?<![a-zA-Z])(?:lbs?|pounds?)(?![a-zA-Z])|磅)/i.test(text);
 }
 
 function strictDateKey(value: string): string | null {
@@ -107,7 +108,6 @@ export const userBodyWeightMutationBundle = mutationToolFactory<
   description:
     "Record or correct the signed-in athlete's body weight for one athlete-local calendar day. Use only when the athlete explicitly provides a weight and its unit in the current message; the server verifies that evidence, so never infer a missing unit from locale, profile, or prior messages. effectiveDate is YYYY-MM-DD in the athlete timezone; omit it only when the athlete clearly means today.",
   searchHint: 'weight body mass kg lb record profile',
-  applicableSkills: [...METRIC_REVIEW_SKILLS],
   parameters: {
     type: 'object',
     additionalProperties: false,

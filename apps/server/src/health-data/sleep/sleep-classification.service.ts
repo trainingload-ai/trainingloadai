@@ -10,6 +10,7 @@ import { Prisma } from '@prisma/client';
 import type { SleepRole } from '@shared/health-sleep';
 import type { PrismaTx } from '@/prisma/prisma-db';
 import { acquireHashtextAdvisoryXactLock } from '@/prisma/hashtext-advisory-lock';
+import { readyActivityWhere } from '@/utils/activity-ready-where';
 import { HealthDataRepository } from '../persistence/health-data.repository';
 import {
   healthDailyFactSource,
@@ -33,10 +34,28 @@ const ready = {
     { snapshot: { manifest: { path: ['status'], equals: 'READY' } } },
   ],
 } satisfies Prisma.ExternalHealthSessionWhereInput;
-const sourceInclude = {
-  segments: { orderBy: { position: 'asc' as const } },
+const sourceSelect = {
+  id: true,
+  provider: true,
+  connectionId: true,
+  sourceNamespace: true,
+  externalId: true,
+  sessionType: true,
+  startTime: true,
+  endTime: true,
+  timezone: true,
+  endOffsetSeconds: true,
+  sourceUpdatedAt: true,
+  snapshotId: true,
+  summary: true,
+  metadata: true,
+  score: true,
+  segments: {
+    select: { segmentType: true, startTime: true, endTime: true, status: true },
+    orderBy: { position: 'asc' },
+  },
   canonicalSession: { select: { selectedSourceId: true } },
-} satisfies Prisma.ExternalHealthSessionInclude;
+} satisfies Prisma.ExternalHealthSessionSelect;
 
 @Injectable()
 export class SleepClassificationService {
@@ -75,19 +94,22 @@ export class SleepClassificationService {
     const upper = new Date(
       Date.parse(`${shiftDate(to, 4)}T00:00:00Z`) + 14 * HOUR,
     );
-    const [sources, samples, activities] = await Promise.all([
-      this.health.providerSessions(tx).findMany({
-        where: {
-          userId,
-          deletedAt: null,
-          sessionType: { in: ['SLEEP', 'NAP'] },
-          endTime: { gte: lower, lt: upper },
-          ...healthSessionFactSource,
-          ...ready,
-        },
-        include: sourceInclude,
-        orderBy: [{ endTime: 'asc' }, { id: 'asc' }],
-      }),
+    // Wake evidence only classifies a sleep episode; if there is none,
+    // avoid loading the extended activity and step windows altogether.
+    const sources = await this.health.providerSessions(tx).findMany({
+      where: {
+        userId,
+        deletedAt: null,
+        sessionType: { in: ['SLEEP', 'NAP'] },
+        endTime: { gte: lower, lt: upper },
+        ...healthSessionFactSource,
+        ...ready,
+      },
+      select: sourceSelect,
+      orderBy: [{ endTime: 'asc' }, { id: 'asc' }],
+    });
+    if (!sources.length) return classifySleep({ sources, from, to, asOf });
+    const [samples, activities] = await Promise.all([
       this.health.samples(tx).findMany({
         where: {
           userId,
@@ -110,13 +132,13 @@ export class SleepClassificationService {
         },
       }),
       this.health.activities(tx).findMany({
-        where: {
+        where: readyActivityWhere({
           userId,
           startTime: { lt: upper },
           endTime: { gt: lower, lte: asOf },
           status: 'FINISHED',
           timerTime: { gt: 0 },
-        },
+        }),
         select: { startTime: true, endTime: true },
       }),
     ]);
@@ -209,7 +231,7 @@ export class SleepClassificationService {
           ...healthSessionFactSource,
           ...ready,
         },
-        include: sourceInclude,
+        select: sourceSelect,
       });
       if (!source) throw new NotFoundException('Sleep source not found');
       if (sleepSourceRevision(source as SleepSource) !== revision)

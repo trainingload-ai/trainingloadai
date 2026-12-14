@@ -44,6 +44,13 @@ describe("heart rate and power live previews", () => {
     );
     expect(screen.getByText("计算基准：最大心率")).toBeInTheDocument();
     expect(screen.getByText("100–120")).toBeInTheDocument();
+    const previewContainer = result.container.querySelector(
+      "[data-zone-preview-table]",
+    );
+    expect(previewContainer).toHaveClass("bg-card", "rounded-card");
+    const dots = result.container.querySelectorAll("[data-zone-preview-dot]");
+    expect(dots).toHaveLength(1);
+    expect((dots[0] as HTMLElement).style.backgroundColor).not.toBe("");
     result.rerender(
       view(
         <UserZonePreviewTable
@@ -55,6 +62,15 @@ describe("heart rate and power live previews", () => {
     );
     expect(screen.getByText("计算基准：最大心率")).toBeInTheDocument();
     expect(screen.queryByText("计算基准：储备心率")).not.toBeInTheDocument();
+  });
+
+  it("closes 1-bpm rounding gaps between adjacent zones and avoids pure black Z5c dot", () => {
+    expect(
+      formatNumericZoneRange({ min: 176, max: 180 }, { min: 165, max: 174 }),
+    ).toBe("175–180");
+    expect(
+      formatNumericZoneRange({ min: 175, max: 180 }, { min: 165, max: 174 }),
+    ).toBe("175–180");
   });
 
   it("switches heart rate model, range and basis immediately, preserving Z5a labels", () => {

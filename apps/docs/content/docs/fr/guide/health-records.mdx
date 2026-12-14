@@ -1,0 +1,105 @@
+---
+title: Données de santé et métriques de récupération 24/7
+description: Suivez chaque jour phases de sommeil, VFC, fréquence cardiaque au repos, stress, Body Battery, SpO2, pas et observations santé dans Trainingload.ai, avec priorité des sources et calibration mensuelle.
+seoTitle: "Données de santé 24/7, sommeil, VFC et repères"
+seoDescription: "Suivez phases de sommeil, VFC, fréquence cardiaque au repos, stress, Body Battery, SpO2, pas et observations santé dans Trainingload.ai avec calibration mensuelle automatique."
+keywords:
+  [
+    "données de santé 24/7",
+    "phases de sommeil et VFC",
+    "repère fréquence cardiaque repos",
+    "données santé Trainingload.ai",
+    "suivi métriques récupération",
+  ]
+---
+
+# Données de santé et métriques de récupération 24/7
+
+Trainingload.ai place vos tendances quotidiennes de sommeil, de variabilité de la fréquence cardiaque (VFC) et de fréquence cardiaque au repos face à votre charge d’entraînement sur la même journée du calendrier afin d’évaluer votre récupération avant d’ajuster vos séances. Ces métriques servent de contexte d’entraînement et d’auto-suivi, jamais de diagnostic médical.
+
+## Avant de commencer
+
+- Vérifiez le fuseau horaire de votre compte dans [Profil, seuils et zones](/fr/docs/guide/profile-thresholds-zones), car les synthèses quotidiennes suivent votre jour civil local.
+- Connectez au moins une source santé comme Apple Santé (via l’app iPhone), Garmin, COROS, Polar, Suunto ou Intervals.icu.
+- Accordez les autorisations santé dans **Profil → Menu → Autorisation de données** sur mobile, ou activez la synchronisation santé/bien-être dans la fenêtre du fournisseur sur le web.
+
+## 1. Ouvrir les Données de santé sur web et mobile
+
+- **Web** : consultez les cartes de récupération quotidienne directement dans **Aperçu** et au sein de vos conversations avec l’**AI Coach**.
+- **Mobile** : ouvrez **Profil → Données de santé** pour consulter les synthèses quotidiennes, les observations nutritionnelles et corporelles ainsi que la plateforme source de chaque mesure.
+
+Le résumé de récupération dans **Aperçu** compare les tendances sur 1, 3 ou 7 jours à la période équivalente précédente. Complétez-le avec les cartes de l’**AI Coach** ou **Données de santé** sur mobile pour parcourir les relevés sur 1, 7 et 30 jours, incluant nutrition et hydratation, écart de température cutanée, tension artérielle, variations respiratoires nocturnes et mention de la source.
+
+<DocsScreenshot
+  id="health-records-overview"
+  title="Vue d’ensemble des Données de santé 24/7"
+  description="Consultez tendances quotidiennes de récupération, phases de sommeil et observations de santé attribuées par source sur 1, 7 et 30 jours."
+  route="Aperçu"
+/>
+
+## 2. Métriques quotidiennes et observations prises en charge
+
+Trainingload.ai réunit les relevés quotidiens issus de différentes plateformes dans une vue homogène couvrant 8 métriques principales :
+
+| Métrique | Ce qui est affiché | Sources courantes |
+| --- | --- | --- |
+| **Sommeil (4 phases)** | Sommeil total plus barres empilées Éveil, Paradoxal (REM), Léger et Profond (affiche uniquement le total si la source ne fournit pas les phases) | Garmin, COROS, Polar, Suunto, Apple Santé, Intervals.icu |
+| **VFC** | Tendance nocturne ou quotidienne de variabilité de la fréquence cardiaque comparée à la période précédente | Garmin, COROS, Apple Santé, Intervals.icu |
+| **Fréquence cardiaque au repos** | Tendance quotidienne de fréquence cardiaque au repos (`bpm`) | Garmin, COROS, Apple Santé, Intervals.icu |
+| **FC pendant le sommeil** | Synthèse nocturne de fréquence cardiaque fournie par votre appareil | Garmin, COROS, Polar, Suunto |
+| **Stress** | Synthèse quotidienne de stress lorsque prise en charge | Garmin (et autres flux compatibles) |
+| **Body Battery** | Synthèse de réserve énergétique | Garmin |
+| **SpO2** | Saturation en oxygène sanguin lorsqu’elle est mesurée | Garmin, COROS, Apple Santé |
+| **Pas** | Total quotidien de pas | Garmin, COROS, Polar, Suunto, Apple Santé |
+
+Lorsque vos plateformes connectées transmettent des observations supplémentaires — calories et macronutriments quotidiens, hydratation, variation de température cutanée, tension artérielle ou variations respiratoires nocturnes — **Données de santé** les affiche également avec leur plateforme d’origine.
+
+Les jours sans mesure restent vides plutôt que d’être remplis par des zéros ou reliés par des traits inventés.
+
+## 3. Quelle source prime quand plusieurs plateformes remontent la même journée
+
+Si deux plateformes connectées envoient la même métrique pour une même date locale, Trainingload.ai retient la valeur principale la plus fiable tout en gardant visible l’attribution de source :
+
+- Les connexions directes de montre ou de plateforme santé (Garmin, COROS ou Apple Santé) priment sur les synthèses retransmises.
+- Les relevés alternatifs (par exemple tension artérielle ou mesures corporelles d’un second appareil) restent étiquetés pour vérifier l’origine de chaque chiffre.
+- Pour votre montre quotidienne, conservez une seule source santé principale sauf si vous souhaitez volontairement une source de secours.
+
+## 4. Calibration mensuelle de la FC au repos et du poids de référence
+
+Afin que des valeurs anciennes dans votre profil ne faussent pas vos zones par réserve cardiaque ou votre puissance relative (`W/kg`), Trainingload.ai peut calibrer automatiquement vos valeurs de référence de **fréquence cardiaque au repos** et de **poids corporel** une fois par mois à partir des relevés valides :
+
+- Analyse les mesures quotidiennes récentes valides, écarte les valeurs aberrantes et ignore les jours marqués **Malade** sur le Calendrier pour qu’une maladie passagère ne relève pas votre FC au repos de référence.
+- Respecte un délai de réserve après toute saisie manuelle afin de ne pas écraser aussitôt une valeur que vous venez de modifier.
+- Ignore les micro-variations quotidiennes, les semaines comportant trop peu d’échantillons ou les sauts physiologiquement irréalistes.
+- Conserve intactes vos mesures journalières à côté de la mise à jour mensuelle des repères.
+
+Vous pouvez vérifier vos repères actuels dans [Profil, seuils et zones](/fr/docs/guide/profile-thresholds-zones) et [Compte, autorisations, exports et utilisation IA](/fr/docs/guide/account-permissions-and-usage).
+
+## 5. Exploiter vos données de santé avec l’AI Coach
+
+Interrogez l’AI Coach sur votre récupération récente, votre dette de sommeil ou votre fraîcheur : il affiche des cartes de synthèse couvrant les 8 métriques principales (détail quotidien jusqu’à 30 jours avec barres de sommeil en 4 phases jusqu’à 14 jours, et moyennes hebdomadaires de 31 à 90 jours).
+
+- Dans le panneau latéral droit Coach sur le web, les cartes santé s’affichent dans la conversation avec un lien retour vers **Aperçu** pour élargir la vue.
+- Sur la page plein écran AI Coach, cliquer sur une carte santé ouvre un onglet de détail à droite sans couper la discussion, avec un lien direct vers **Aperçu**.
+- L’AI Coach met en perspective vos données de santé avec votre charge et vos marqueurs de calendrier, sans jamais remplacer un avis médical ni modifier votre plan sans confirmation.
+
+## Vérifier la configuration
+
+- Les cartes santé d’**Aperçu** sur le web (ou **Profil → Données de santé** sur mobile) affichent des dates récentes alignées sur votre fuseau horaire local.
+- Chaque métrique et observation porte bien le nom de sa plateforme source.
+- Le sommeil affiche ses phases empilées lorsque votre appareil les enregistre, et les jours sans données restent vides au lieu d’afficher zéro.
+- Interroger l’AI Coach sur votre sommeil ou votre VFC cite les mêmes dates et valeurs que celles affichées dans Aperçu et Données de santé sur mobile.
+
+## Dépannage
+
+- **Données de santé reste vide après connexion d’une plateforme :** vérifiez que la synchronisation santé/bien-être est activée dans **Compte → Connexions tierces** (ou **Profil → Menu → Autorisation de données** sur mobile). Si la plateforme sépare activités et santé (comme COROS), lancez une synchronisation santé manuelle.
+- **Le sommeil n’affiche que la durée totale sans phases :** la plateforme source n’a partagé qu’un total quotidien sans intervalles de phases. Vérifiez que votre montre a bien enregistré les phases dans l’application du fabricant.
+- **La FC au repos ou le poids ne se sont pas autocalibrés ce mois-ci :** vérifiez qu’un nombre suffisant de relevés valides a été synchronisé, que vous n’êtes pas dans la période de réserve après saisie manuelle et si des jours ont été écartés par un marqueur Malade ou le filtrage d’aberrations.
+- **Une mesure apparaît à la mauvaise date :** vérifiez votre fuseau horaire dans [Profil, seuils et zones](/fr/docs/guide/profile-thresholds-zones) et contrôlez les dates de sommeil nocturne.
+- **Deux appareils affichent des valeurs légèrement différentes :** vérifiez l’étiquette de source de chaque ligne et conservez une seule montre principale pour vos métriques quotidiennes.
+
+## Étapes suivantes
+
+- Vérifiez vos seuils et repères dans [Profil, seuils et zones](/fr/docs/guide/profile-thresholds-zones).
+- Contrôlez les options de synchro santé dans [Connecter Strava, Garmin et COROS](/fr/docs/guide/connect-third-party-platforms).
+- Combinez récupération et programme quotidien dans [Aujourd’hui et état actuel](/fr/docs/guide/today-and-current-state) et [AI Coach](/fr/docs/guide/ai-coach).

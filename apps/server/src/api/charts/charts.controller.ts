@@ -7,6 +7,7 @@ import {
   HttpException,
 } from '@nestjs/common';
 import { ChartsService } from './charts.service';
+import type { SummaryAggregation, SummaryKey } from './activity-summary';
 import { CurrentUserId } from '@/utils/decorators/current-user-id.decorator';
 import { I18n, I18nContext } from 'nestjs-i18n';
 import { BusinessException } from '@/filters/business-exception/business.exception';
@@ -73,44 +74,56 @@ export class ChartsController {
   }
 
   /**
-   * 单一指标的汇总（按时间范围/运动类型等过滤）
+   * Single-call metric availability check for an activity.
    *
-   * 示例：
-   * - GET `/charts/summary/metric?key=speed&start=...&end=...&sportType=Run&agg=avg`
-   *
-   * 入参：
-   * - key: 指标 key（固定枚举）
-   * - start/end: 可选时间范围
-   * - sportType: all/Cycling/Run
-   * - agg: avg/max/min
-   *
-   * 返回：
-   * - 汇总结果（具体结构由 ChartsService.getActivityMetricSummary 定义）
+   * Example:
+   * - GET `/charts/execute/activity/availability?activityId=<hashId>&metrics=speed,heartRate,cadence`
    */
+  @Get('execute/activity/availability')
+  @AllowPublicDemo(PUBLIC_DEMO_CAPABILITIES.TRAINING_READ)
+  async getActivityMetricAvailability(
+    @Query('activityId') hashId: string,
+    @Query('metrics') metricsParam?: string,
+    @CurrentUserId() userId?: string,
+    @I18n() i18n?: I18nContext,
+  ) {
+    if (!hashId) {
+      throw new BusinessException({
+        code: BUSINESS_ERROR_CODE.COMMON,
+        message: i18n?.t('common.error.activity_hash_id_cannot_be_empty'),
+      });
+    }
+    if (!userId) {
+      throw new BusinessException({
+        code: BUSINESS_ERROR_CODE.USER_NOT_FOUND,
+        message: i18n?.t('common.error.current_user_not_logged_in'),
+      });
+    }
+    const metrics = (metricsParam ?? '')
+      .split(',')
+      .map((item) => item.trim())
+      .filter(Boolean);
+    return await this.chartsService.getActivityMetricAvailability(
+      hashId,
+      metrics,
+      userId,
+    );
+  }
+
+  /** Only aggVersion=2 opts into selectable per-activity aggregation. */
   @Get('summary/metric')
   @AllowPublicDemo(PUBLIC_DEMO_CAPABILITIES.TRAINING_READ)
   async getActivityMetricSummary(
     @CurrentUserId() userId: string,
-    @Query('key')
-    key:
-      | 'count'
-      | 'distance'
-      | 'speed'
-      | 'duration'
-      | 'power'
-      | 'heartRate'
-      | 'cadence'
-      | 'time'
-      | 'climb'
-      | 'elevation'
-      | 'energy'
-      | 'calories'
-      | 'hr',
+    @Query('key') key: SummaryKey,
     @Query('start') start?: string,
     @Query('end') end?: string,
     @Query('sportType') sportType?: 'all' | 'Cycling' | 'Run',
-    @Query('agg') agg: 'avg' | 'max' | 'min' = 'avg',
-    @Query('mode') mode?: 'day' | 'week' | 'month' | 'year',
+    @Query('agg') agg?: SummaryAggregation,
+    @Query('aggVersion') aggVersion?: '1' | '2',
+    @Query('timezone') timezone?: string,
+    @Query('startDate') startDate?: string,
+    @Query('endDate') endDate?: string,
     @I18n() i18n?: I18nContext,
   ) {
     if (!key) {
@@ -125,13 +138,32 @@ export class ChartsController {
         message: i18n?.t('common.error.current_user_not_logged_in'),
       });
     }
+    if ((start !== undefined || end !== undefined) && (!start || !end)) {
+      throw new BusinessException({
+        code: BUSINESS_ERROR_CODE.COMMON,
+        message: i18n?.t('common.error.query_condition_error'),
+      });
+    }
+    if (
+      (startDate !== undefined || endDate !== undefined) &&
+      (!startDate || !endDate)
+    ) {
+      throw new BusinessException({
+        code: BUSINESS_ERROR_CODE.COMMON,
+        message: i18n?.t('common.error.query_condition_error'),
+      });
+    }
     const timeRange = start && end ? { start, end } : undefined;
-    const data = await this.chartsService.getActivityMetricSummary(
-      userId,
-      key,
-      { timeRange, sportType, agg },
-    );
-    return data;
+    const calendarRange =
+      startDate && endDate ? { startDate, endDate } : undefined;
+    return this.chartsService.getActivityMetricSummary(userId, key, {
+      timeRange,
+      calendarRange,
+      timezone,
+      sportType,
+      agg,
+      aggVersion,
+    });
   }
 
   @Get('summary/rows')
@@ -157,6 +189,8 @@ export class ChartsController {
     @Query('end') end: string,
     @Query('days') days?: string,
     @Query('sportType') sportType?: 'all' | 'Cycling' | 'Run',
+    @Query('timezone') timezone?: string,
+    @Query('endDate') endDate?: string,
     @I18n() i18n?: I18nContext,
   ) {
     try {
@@ -172,7 +206,7 @@ export class ChartsController {
           message: i18n?.t('common.error.current_user_not_logged_in'),
         });
       }
-      if (!mode || !end)
+      if (!mode || (!end && !endDate))
         throw new BusinessException({
           code: BUSINESS_ERROR_CODE.COMMON,
           message: i18n?.t('common.error.query_condition_error'),
@@ -180,12 +214,14 @@ export class ChartsController {
 
       return await this.chartsService.getChartRowsByMode(userId, key, {
         mode,
-        end,
+        end: end ?? endDate ?? '',
+        endDate,
+        timezone,
         days: days ? Number(days) : undefined,
         sportType,
       });
     } catch (error) {
-      this.logger.error('获取图表行数据失败', error);
+      this.logger.error('Failed to get chart summary rows', error);
       if (error instanceof HttpException) {
         throw error;
       }
@@ -225,6 +261,8 @@ export class ChartsController {
     @Query('mode') mode: 'day' | 'week' | 'month' | 'year',
     @Query('end') end: string,
     @Query('sportType') sportType?: 'all' | 'Cycling' | 'Run',
+    @Query('timezone') timezone?: string,
+    @Query('endDate') endDate?: string,
     @I18n() i18n?: I18nContext,
   ) {
     if (!key) {
@@ -239,7 +277,7 @@ export class ChartsController {
         message: i18n?.t('common.error.current_user_not_logged_in'),
       });
     }
-    if (!mode || !end) {
+    if (!mode || (!end && !endDate)) {
       throw new BusinessException({
         code: BUSINESS_ERROR_CODE.COMMON,
         message: i18n?.t('common.error.query_condition_error'),
@@ -248,7 +286,9 @@ export class ChartsController {
 
     return await this.chartsService.getChartMetadataByMode(userId, key, {
       mode,
-      end,
+      end: end ?? endDate ?? '',
+      endDate,
+      timezone,
       sportType,
     });
   }
@@ -256,14 +296,16 @@ export class ChartsController {
   @Get('summary/week-pair')
   @AllowPublicDemo(PUBLIC_DEMO_CAPABILITIES.TRAINING_READ)
   /**
-   * 获取周摘要对
-   * current: 本周（ISO week）汇总
-   * previous: 上一周（ISO week）汇总
+   * Weekly or rolling-7-day summary pair for home stat cards.
    */
   async getWeeklySummaryPair(
     @CurrentUserId() userId: string,
-    @Query('end') end: string,
+    @Query('end') end?: string,
     @Query('sportType') sportType?: string,
+    @Query('weekDate') weekDate?: string,
+    @Query('endDate') endDate?: string,
+    @Query('timezone') timezone?: string,
+    @Query('window') window?: 'week' | 'rolling7d',
     @I18n() i18n?: I18nContext,
   ) {
     if (!userId) {
@@ -272,7 +314,7 @@ export class ChartsController {
         message: i18n?.t('common.error.current_user_not_logged_in'),
       });
     }
-    if (!end) {
+    if (!end && !weekDate && !endDate) {
       throw new BusinessException({
         code: BUSINESS_ERROR_CODE.COMMON,
         message: i18n?.t('common.error.query_condition_error'),
@@ -280,7 +322,34 @@ export class ChartsController {
     }
     return await this.chartsService.getWeeklySummaryPair(userId, {
       end,
+      weekDate,
+      endDate,
+      timezone,
+      window,
       sportType,
+    });
+  }
+
+  @Get('strength-summary')
+  @AllowPublicDemo(PUBLIC_DEMO_CAPABILITIES.TRAINING_READ)
+  async getStrengthSummary(
+    @CurrentUserId() userId: string,
+    @Query('days') daysParam?: string,
+    @Query('timezone') timezone?: string,
+    @Query('endDate') endDate?: string,
+    @I18n() i18n?: I18nContext,
+  ) {
+    if (!userId) {
+      throw new BusinessException({
+        code: BUSINESS_ERROR_CODE.USER_NOT_FOUND,
+        message: i18n?.t('common.error.current_user_not_logged_in'),
+      });
+    }
+    const parsed = Number(daysParam);
+    const days = parsed === 14 || parsed === 30 ? parsed : 7;
+    return await this.chartsService.getStrengthSummary(userId, days, {
+      timezone,
+      endDate,
     });
   }
 

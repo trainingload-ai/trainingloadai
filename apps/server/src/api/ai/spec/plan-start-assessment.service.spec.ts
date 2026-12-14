@@ -1,4 +1,3 @@
-import { RollingPlanService } from '../../plan/application/rolling-plan.service';
 import { PlanStartAssessmentService } from '../plan-start-assessment.service';
 
 describe('PlanStartAssessmentService', () => {
@@ -143,49 +142,6 @@ describe('PlanStartAssessmentService', () => {
       originalCanStart: true,
       missingEvidence: ['近 8 周无跑步活动', '未设置心率或配速区间'],
     });
-  });
-
-  it('allows cross-year rolling starter workouts on Jan 4 and Jan 6 when starting on Dec 31', async () => {
-    const rolling = new RollingPlanService({} as never, {} as never);
-    jest.spyOn(rolling, 'areSportsAuthorized').mockResolvedValue(true);
-
-    const validated = await rolling.validateStart(
-      {
-        policy: {
-          goal: '稳定连续慢跑 35 分钟',
-          sportTypes: ['RUN'],
-          autoPlanMonths: true,
-          autoGenerateWeeks: true,
-          autoAdjustFuture: true,
-        },
-        monthStrategies: [
-          {
-            monthStart: '2026-12-01',
-            objective: 'Dec kickoff',
-            loadRange: null,
-            durationMinutesRange: { min: 20, max: 40 },
-            weekFocus: [{ weekStart: '2026-12-28', focus: 'Kickoff', loadRange: null, durationMinutesRange: { min: 20, max: 40 } }],
-          },
-          {
-            monthStart: '2027-01-01',
-            objective: 'Jan base',
-            loadRange: null,
-            durationMinutesRange: { min: 60, max: 120 },
-            weekFocus: [{ weekStart: '2026-12-28', focus: 'Kickoff', loadRange: null, durationMinutesRange: { min: 60, max: 120 } }],
-          },
-        ],
-      },
-      '2026-12-31',
-      [
-        { weekIndex: 1, dayIndex: 3, sportType: 'RUN', structureKind: 'ENDURANCE' }, // 2027-01-02
-        { weekIndex: 1, dayIndex: 5, sportType: 'RUN', structureKind: 'ENDURANCE' }, // 2027-01-04
-        { weekIndex: 1, dayIndex: 7, sportType: 'RUN', structureKind: 'ENDURANCE' }, // 2027-01-06
-      ],
-      {} as never,
-    );
-
-    expect(validated.generatedFrom).toBe('2026-12-31');
-    expect(validated.generatedThrough).toBe('2027-01-03');
   });
 
   it('returns CONFLICT with PLAN_EMPTY_WORKOUTS without invoking AI when draft has zero active workouts', async () => {

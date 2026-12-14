@@ -1,14 +1,14 @@
 "use client";
 import { fitnessNotificationTarget } from "@shared/fitness-assessment";
 
-import type { LucideIcon } from "lucide-react";
 import {
-  AlertTriangle,
-  Bell,
-  CheckCircle2,
-  ExternalLink,
-  Sparkles,
-} from "lucide-react";
+  AiChat02Icon,
+  Alert02Icon,
+  CheckmarkCircle02Icon,
+  LinkSquare02Icon,
+  Notification01Icon,
+} from "@hugeicons/core-free-icons";
+import { HugeIcon, type HugeIconData } from "@/components/ui/huge-icon";
 import { useLocale, useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
 import {
@@ -41,7 +41,7 @@ const toneStyles: Record<
     iconWrap: string;
     icon: string;
     chip: string;
-    Icon: LucideIcon;
+    iconData: HugeIconData;
   }
 > = {
   success: {
@@ -49,27 +49,27 @@ const toneStyles: Record<
       "bg-[hsl(var(--emerald-500)/0.1)] text-[hsl(var(--emerald-700))] dark:text-[hsl(var(--emerald-300))]",
     icon: "text-[hsl(var(--emerald-700))] dark:text-[hsl(var(--emerald-300))]",
     chip: "bg-[hsl(var(--emerald-500)/0.1)] text-[hsl(var(--emerald-700))] dark:bg-[hsl(var(--emerald-500)/0.15)] dark:text-[hsl(var(--emerald-300))]",
-    Icon: CheckCircle2,
+    iconData: CheckmarkCircle02Icon,
   },
   warning: {
     iconWrap:
       "bg-[hsl(var(--amber-500)/0.12)] text-[hsl(var(--amber-700))] dark:text-[hsl(var(--amber-300))]",
     icon: "text-[hsl(var(--amber-700))] dark:text-[hsl(var(--amber-300))]",
     chip: "bg-[hsl(var(--amber-500)/0.12)] text-[hsl(var(--amber-800))] dark:bg-[hsl(var(--amber-500)/0.15)] dark:text-[hsl(var(--amber-300))]",
-    Icon: AlertTriangle,
+    iconData: Alert02Icon,
   },
   insight: {
     iconWrap:
       "bg-[hsl(var(--sky-500)/0.1)] text-[hsl(var(--sky-700))] dark:text-[hsl(var(--sky-300))]",
     icon: "text-[hsl(var(--sky-700))] dark:text-[hsl(var(--sky-300))]",
     chip: "bg-[hsl(var(--sky-500)/0.1)] text-[hsl(var(--sky-700))] dark:bg-[hsl(var(--sky-500)/0.15)] dark:text-[hsl(var(--sky-300))]",
-    Icon: Sparkles,
+    iconData: AiChat02Icon,
   },
   neutral: {
     iconWrap: "bg-neutral-500/10 text-neutral-700 dark:text-neutral-300",
     icon: "text-neutral-700 dark:text-neutral-300",
     chip: "bg-neutral-500/10 text-neutral-700 dark:bg-white/10 dark:text-neutral-300",
-    Icon: Bell,
+    iconData: Notification01Icon,
   },
 };
 
@@ -101,7 +101,7 @@ export function NotificationDetailModal(props: {
   const router = useRouter();
   const t = useTranslations("notifications");
   const fitnessT = useTranslations("AiCoachPage.fitnessAssessment");
-  const { timeFormat } = useStore();
+  const timeFormat = useStore((state) => state.timeFormat);
   const item = props.item;
   const created = item
     ? formatNotificationTime(item.createdAt, locale, timeFormat)
@@ -110,7 +110,6 @@ export function NotificationDetailModal(props: {
   const body = resolved ? (resolved.bodyMarkdown ?? "").trim() : "";
   const titleText = resolved?.title ?? "";
   const tone = toneStyles[resolved?.tone ?? "neutral"];
-  const Icon = tone.Icon;
   const fitnessTarget = fitnessNotificationTarget(item);
   const isReview = isReviewReport(item);
   const reviewSid =
@@ -145,20 +144,20 @@ export function NotificationDetailModal(props: {
         {item && resolved ? (
           <>
             <ResponsiveModalHeader className={cn(
-              "shrink-0 border-b border-border/60 px-4 pb-3.5 pt-4 pr-12",
+              "shrink-0 px-4 pb-4 pt-4 pr-12",
               isReview && "pc:pl-8 pc:pt-6",
             )}>
-              <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-mobile-caption pc:text-[11px] leading-4 text-muted-foreground">
+              <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-caption text-muted-foreground">
                 <span
                   className={cn(
-                    "inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-mobile-caption pc:text-[11px] font-medium",
+                    "inline-flex items-center gap-1 rounded-badge px-2 py-1 text-caption font-medium",
                     tone.chip,
                   )}
                 >
-                  <Icon className={cn("h-3 w-3", tone.icon)} aria-hidden />
+                  <HugeIcon icon={tone.iconData} className={cn("h-3 w-3", tone.icon)} aria-hidden />
                   {resolved.eyebrow}
                 </span>
-                <span aria-hidden className="text-border">
+                <span aria-hidden className="text-muted-foreground/40">
                   ·
                 </span>
                 <time dateTime={item.createdAt}>
@@ -176,12 +175,12 @@ export function NotificationDetailModal(props: {
               </>
 
               {resolved.summary.length ? (
-                <div className="mt-2.5 flex flex-wrap gap-1.5">
+                <div className="mt-3 flex flex-wrap gap-2">
                   {resolved.summary.map((summary) => (
                     <span
                       key={`${summary.label}:${summary.value}`}
                       className={cn(
-                        "inline-flex h-6 max-w-full items-center gap-1 rounded-md px-2 text-mobile-caption pc:text-[11px] font-medium",
+                        "inline-flex h-6 max-w-full items-center gap-1 rounded-badge px-2 text-caption font-medium",
                         toneStyles[summary.tone ?? "neutral"].chip,
                       )}
                     >
@@ -208,7 +207,7 @@ export function NotificationDetailModal(props: {
 
             {reviewSid ? (
               <ResponsiveModalFooter className={cn(
-                "shrink-0 border-t border-border/60 px-4 py-3",
+                "shrink-0 px-4 py-3",
                 isReview && "pc:px-8",
               )}>
                 <Button
@@ -218,11 +217,11 @@ export function NotificationDetailModal(props: {
                   onClick={openReview}
                 >
                   {fitnessTarget ? fitnessT("openAssessment") : t("openReview")}
-                  <ExternalLink className="ml-2 h-4 w-4" />
+                  <HugeIcon icon={LinkSquare02Icon} className="ml-2 h-4 w-4" />
                 </Button>
               </ResponsiveModalFooter>
             ) : resolved.actionHref && resolved.actionLabel ? (
-              <ResponsiveModalFooter className="shrink-0 border-t border-border/60 px-4 py-3">
+              <ResponsiveModalFooter className="shrink-0 px-4 py-3">
                 <Button
                   type="button"
                   size="sm"
@@ -230,11 +229,11 @@ export function NotificationDetailModal(props: {
                   onClick={openAction}
                 >
                   {resolved.actionLabel}
-                  <ExternalLink className="ml-2 h-4 w-4" />
+                  <HugeIcon icon={LinkSquare02Icon} className="ml-2 h-4 w-4" />
                 </Button>
               </ResponsiveModalFooter>
             ) : item && isThirdPartyExportFailureNotification(item) ? (
-              <ResponsiveModalFooter className="shrink-0 border-t border-border/60 px-4 py-3">
+              <ResponsiveModalFooter className="shrink-0 px-4 py-3">
                 <ManagedExternalExportFailureActions
                   item={item}
                   onResolved={() => props.onOpenChange(false)}

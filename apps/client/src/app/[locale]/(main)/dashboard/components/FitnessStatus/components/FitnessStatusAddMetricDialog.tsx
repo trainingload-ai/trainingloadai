@@ -2,7 +2,8 @@
 
 import React from "react";
 import { useTranslations } from "next-intl";
-import { Plus } from "lucide-react";
+import { Add01Icon } from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   AdaptiveDialog,
@@ -69,7 +70,7 @@ export function FitnessStatusAddMetricDialog({
                 {stat.title}
               </CardTitle>
               <div className={cn("rounded-full", stat.bgColor)}>
-                <stat.icon className={cn("h-4 w-4", stat.color)} />
+                <HugeIcon icon={stat.icon} className={cn("h-4 w-4", stat.color)} />
               </div>
             </CardHeader>
             <CardContent className="lg:p-2">
@@ -109,9 +110,9 @@ export function FitnessStatusAddMetricDialog({
     <AdaptiveDialog open={open} onOpenChange={onOpenChange}>
       {showTrigger ? (
         <AdaptiveDialogTrigger asChild>
-          <Card className="tap-feedback relative overflow-hidden col-span-1 border-dashed border-2 bg-transparent hover:bg-neutral-200 dark:hover:bg-muted">
+          <Card className="tap-feedback relative overflow-hidden col-span-1 bg-surface shadow-none hover:bg-muted">
             <CardContent className="h-full flex flex-col items-center justify-center gap-2 py-6">
-              <Plus className="h-5 w-5 text-muted-foreground" />
+              <HugeIcon icon={Add01Icon} className="h-5 w-5 text-muted-foreground" />
               <div className="text-sm text-muted-foreground">
                 {t("addMetric")}
               </div>
@@ -124,7 +125,7 @@ export function FitnessStatusAddMetricDialog({
         desktopClassName="sm:max-w-[80vw] lg:max-w-[70vw] max-h-[85vh] overflow-hidden flex flex-col p-0"
         mobileClassName="max-h-[85vh] overflow-hidden"
       >
-        <div className="p-4 sm:p-6 border-b pc:border-0 pc:p-0">
+        <div className="p-4 sm:p-6 pc:p-0">
           <AdaptiveDialogHeader>
             <AdaptiveDialogTitle>{t("addMetric")}</AdaptiveDialogTitle>
           </AdaptiveDialogHeader>

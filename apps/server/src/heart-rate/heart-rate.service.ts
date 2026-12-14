@@ -35,6 +35,24 @@ import { detectSampleSec } from '@/algorithm/utils';
 import { readyActivityWhere } from '@/utils/activity-ready-where';
 import { replaceActivityZoneRows } from '@/prisma/activity-zone-write';
 
+const DATE_ONLY_RANGE_RE = /^\d{4}-\d{2}-\d{2}$/;
+
+function parseAnalyticsRangeBoundary(
+  raw: string | undefined,
+  edge: 'start' | 'end',
+): Date | undefined {
+  if (!raw) return undefined;
+  const trimmed = raw.trim();
+  if (!trimmed) return undefined;
+  if (DATE_ONLY_RANGE_RE.test(trimmed)) {
+    return new Date(
+      `${trimmed}T${edge === 'start' ? '00:00:00.000Z' : '23:59:59.999Z'}`,
+    );
+  }
+  const parsed = new Date(trimmed);
+  return Number.isNaN(parsed.getTime()) ? undefined : parsed;
+}
+
 @Injectable()
 export class HeartRateService {
   private readonly logger = new Logger(HeartRateService.name);
@@ -113,7 +131,7 @@ export class HeartRateService {
 
     return await this.userService.getHeartRateZoneSetting(
       userId,
-      params.sportType,
+      params.sportType ?? SportType.UNKNOWN,
     );
   }
 
@@ -376,12 +394,8 @@ export class HeartRateService {
     const results: HeartRateDurationCurveByTimeRange[] = [];
 
     for (const range of timeRanges) {
-      const startDate = range.start
-        ? dayjs(range.start).startOf('day').toDate()
-        : undefined;
-      const endDate = range.end
-        ? dayjs(range.end).endOf('day').toDate()
-        : undefined;
+      const startDate = parseAnalyticsRangeBoundary(range.start, 'start');
+      const endDate = parseAnalyticsRangeBoundary(range.end, 'end');
 
       const peaks = await this.prisma.activityPeakMetric.groupBy({
         by: ['scaleValue'],
@@ -451,6 +465,22 @@ export class HeartRateService {
   > {
     const querySportType =
       sportType && sportType !== 'all' ? (sportType as SportType) : undefined;
+    const effectiveSetting = await this.userService.getHeartRateZoneSetting(
+      userId,
+      querySportType ?? SportType.UNKNOWN,
+    );
+    const fallbackZeroZones: UserZoneValue[] = (
+      effectiveSetting?.zones ?? []
+    ).map((z, idx) => ({
+      order: typeof z.order === 'number' && z.order > 0 ? z.order : idx + 1,
+      name: z.name || `z${idx + 1}`,
+      color: z.color,
+      min: z.min,
+      max: z.max,
+      duration: 0,
+      percent: 0,
+      avg: undefined,
+    }));
 
     const results: {
       timeRange: { start?: string; end?: string };
@@ -458,12 +488,8 @@ export class HeartRateService {
       benchmark?: ZoneBase;
     }[] = [];
     for (const range of timeRanges) {
-      const startDate = range?.start
-        ? dayjs(range.start).startOf('day').toDate()
-        : undefined;
-      const endDate = range?.end
-        ? dayjs(range.end).endOf('day').toDate()
-        : undefined;
+      const startDate = parseAnalyticsRangeBoundary(range?.start, 'start');
+      const endDate = parseAnalyticsRangeBoundary(range?.end, 'end');
 
       const startTimeFilter =
         startDate || endDate
@@ -548,29 +574,33 @@ export class HeartRateService {
 
       const orders = Array.from(agg.keys()).sort((a, b) => a - b);
 
-      const zones: UserZoneValue[] = orders.map((order, idx) => {
-        const a = agg.get(order);
-        const duration = a?.duration ?? 0;
-        const percent =
-          totalDuration > 0 ? (duration / totalDuration) * 100 : 0;
-        const avg = a && a.avgWeight > 0 ? a.avgSum / a.avgWeight : undefined;
+      const zones: UserZoneValue[] =
+        orders.length > 0
+          ? orders.map((order, idx) => {
+              const a = agg.get(order);
+              const duration = a?.duration ?? 0;
+              const percent =
+                totalDuration > 0 ? (duration / totalDuration) * 100 : 0;
+              const avg =
+                a && a.avgWeight > 0 ? a.avgSum / a.avgWeight : undefined;
 
-        return {
-          order,
-          name: a?.name || `z${idx + 1}`,
-          color: a?.color,
-          min: a?.min,
-          max: a?.max,
-          duration,
-          percent,
-          avg,
-        };
-      });
+              return {
+                order,
+                name: a?.name || `z${idx + 1}`,
+                color: a?.color,
+                min: a?.min,
+                max: a?.max,
+                duration,
+                percent,
+                avg,
+              };
+            })
+          : fallbackZeroZones.map((zone) => ({ ...zone }));
 
       results.push({
         timeRange: { start: range?.start, end: range?.end },
         zones,
-        benchmark: undefined,
+        benchmark: effectiveSetting?.benchmark ?? undefined,
       });
     }
 

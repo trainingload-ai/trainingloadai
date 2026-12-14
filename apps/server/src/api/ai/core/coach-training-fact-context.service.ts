@@ -61,6 +61,12 @@ export class CoachTrainingFactContextService {
         tomorrow: execution.tomorrow,
         nextWorkouts: execution.nextWorkouts,
         load: execution.recentLoad,
+        ...(execution.pmcSnapshot ? { pmcSnapshot: execution.pmcSnapshot } : {}),
+        ...(execution.currentMonth ? { currentMonth: execution.currentMonth } : {}),
+        ...(execution.currentWeek ? { currentWeek: execution.currentWeek } : {}),
+        ...(execution.weeklyLoadsLast4w
+          ? { weeklyLoadsLast4w: execution.weeklyLoadsLast4w }
+          : {}),
         workoutMatching: execution.workoutMatching,
         activities: activities.slice(0, 12),
         independent,

@@ -1,5 +1,9 @@
-import { BadRequestException, Injectable, Logger } from '@nestjs/common';
-import { SensorDataService } from 'src/sensor/sensor-data.service';
+import { BadRequestException, Injectable } from '@nestjs/common';
+import {
+  hasPositiveSample,
+  type PositiveSampleGroup,
+  SensorDataService,
+} from 'src/sensor/sensor-data.service';
 import { ActivityService } from '../activity/activity.service';
 import { ActivityQueryService } from '../activity/activity-query.service';
 import { PrismaService } from 'src/prisma/prisma.service';
@@ -8,16 +12,36 @@ import { calculateTimedWPrimeBalance } from '@/algorithm/wprime';
 import { $Enums, Prisma } from '@prisma/client';
 import dayjs = require('dayjs');
 import isoWeek = require('dayjs/plugin/isoWeek');
-import { round, mean } from 'lodash';
+import utc = require('dayjs/plugin/utc');
+import timezonePlugin = require('dayjs/plugin/timezone');
+import { round } from 'lodash';
+import { SeriesStatistics } from '@/sensor/series-statistics';
 import { I18nService } from 'nestjs-i18n';
 import { PMCService } from '@/training-load/pmc.service';
 import { ActivityReadService } from '../activity/activity-read.service';
 import { BusinessException } from '@/filters/business-exception/business.exception';
 import { BUSINESS_ERROR_CODE } from '@/filters/business-exception/business-exception.error.codes';
+import { readyActivityWhere } from '@/utils/activity-ready-where';
 import {
-  READY_ACTIVITY_SQL_PREDICATE,
-  readyActivityWhere,
-} from '@/utils/activity-ready-where';
+  calendarDateInTimezone,
+  normalizeIanaTimezone,
+} from '@/timezone/athlete-timezone';
+import {
+  type ActivityStats,
+  type MetricSummaryRow,
+  type SummaryAggregation,
+  type SummaryKey,
+  type SummaryPeriod,
+  type SummaryRow,
+  activityAggregation,
+  activityMetadata,
+  activityPoints,
+  rangeMetadata,
+  summaryFilter,
+  summaryMetric,
+  summaryPoints,
+  summaryPointsNullable,
+} from './activity-summary';
 import {
   CALCULATED_POWER_MODEL_VERSION,
   CYCLING_CALCULATED_POWER_MODEL,
@@ -26,74 +50,102 @@ import {
 } from '@/algorithm/power';
 
 dayjs.extend(isoWeek['default'] || isoWeek);
+dayjs.extend(utc);
+dayjs.extend(timezonePlugin);
 
-type ChartSqlParam = string | Date | $Enums.SportType;
-type ActivitySummarySqlRow = {
-  period?: Date | string | null;
-  activities?: unknown;
-  duration?: unknown;
-  distance?: unknown;
-  totalAscent?: unknown;
-  totalCalories?: unknown;
-  averageSpeed?: unknown;
-  averageWatts?: unknown;
-  averageHeartrate?: unknown;
-  avgCadence?: unknown;
-  maxSpeed?: unknown;
-  maxPower?: unknown;
-  maxHeartRate?: unknown;
-  maxCadence?: unknown;
-  minSpeed?: unknown;
-  minPower?: unknown;
-  minHeartRate?: unknown;
-  minCadence?: unknown;
-  maxDuration?: unknown;
-  minDuration?: unknown;
-  maxDistance?: unknown;
-  minDistance?: unknown;
-  maxAscent?: unknown;
-  minAscent?: unknown;
-  maxCalories?: unknown;
-  minCalories?: unknown;
-};
-type ActivitySummaryRow = {
-  startTime: Date | string;
-  activities: number;
-  duration: number;
-  distance: number;
-  totalAscent: number;
-  totalCalories: number;
-  averageSpeed: number;
-  averageWatts: number;
-  averageHeartrate: number;
-  averageCadence: number;
-  maxSpeed?: number;
-  maxPower?: number;
-  maxHeartRate?: number;
-  maxCadence?: number;
-  minSpeed?: number;
-  minPower?: number;
-  minHeartRate?: number;
-  minCadence?: number;
-  maxDuration?: number;
-  minDuration?: number;
-  maxDistance?: number;
-  minDistance?: number;
-  maxAscent?: number;
-  minAscent?: number;
-  maxCalories?: number;
-  minCalories?: number;
-};
+const CALENDAR_DATE_PATTERN = /^(\d{4})-(\d{2})-(\d{2})$/;
+
+function isCalendarDateString(value: unknown): value is string {
+  return typeof value === 'string' && CALENDAR_DATE_PATTERN.test(value);
+}
+
+function parseCalendarDate(value: string): string {
+  const match = CALENDAR_DATE_PATTERN.exec(value);
+  if (!match) {
+    throw new BadRequestException('Invalid chart date');
+  }
+  const year = Number(match[1]);
+  const month = Number(match[2]);
+  const day = Number(match[3]);
+  const check = new Date(Date.UTC(year, month - 1, day));
+  if (
+    check.getUTCFullYear() !== year ||
+    check.getUTCMonth() !== month - 1 ||
+    check.getUTCDate() !== day
+  ) {
+    throw new BadRequestException('Invalid chart date');
+  }
+  return value;
+}
+
+function requireChartTimezone(timezone?: string): string {
+  if (!timezone) return 'UTC';
+  const normalized = normalizeIanaTimezone(timezone);
+  if (!normalized) {
+    throw new BadRequestException('Invalid chart timezone');
+  }
+  return normalized;
+}
+
+function addCalendarDays(dateKey: string, delta: number): string {
+  return dayjs.utc(dateKey).add(delta, 'day').format('YYYY-MM-DD');
+}
+
+function localDayStartUtc(dateKey: string, timezone: string): Date {
+  if (timezone === 'UTC') {
+    return new Date(`${dateKey}T00:00:00.000Z`);
+  }
+  return dayjs.tz(`${dateKey} 00:00:00`, timezone).utc().toDate();
+}
+
+function localDayEndExclusiveUtc(dateKey: string, timezone: string): Date {
+  return localDayStartUtc(addCalendarDays(dateKey, 1), timezone);
+}
+
+function resolveCalendarAnchorDate(
+  explicitDate: string | undefined,
+  fallbackInstantOrDate: string | undefined,
+  timezone: string,
+): string {
+  if (explicitDate) return parseCalendarDate(explicitDate);
+  if (!fallbackInstantOrDate) {
+    throw new BadRequestException('Invalid chart date');
+  }
+  if (isCalendarDateString(fallbackInstantOrDate)) {
+    return parseCalendarDate(fallbackInstantOrDate);
+  }
+  return calendarDateInTimezone(
+    chartDate(fallbackInstantOrDate).toDate(),
+    timezone,
+  );
+}
+
+function chartDate(end: string) {
+  // Activity timestamps are stored as UTC. Match PostgreSQL date_trunc even
+  // when the application server runs in a timezone west of UTC.
+  const date = dayjs.utc(end);
+  if (typeof end !== 'string' || !end || !date.isValid()) {
+    throw new BadRequestException('Invalid chart date');
+  }
+  return date;
+}
+
+function chartEnd(mode: SummaryPeriod, end: string) {
+  if (!['day', 'week', 'month', 'year'].includes(mode)) {
+    throw new BadRequestException('Invalid chart period');
+  }
+  return chartDate(end);
+}
 
 export interface MultiMetricChartResult {
   rows: Array<{ time?: string; distance?: string } & Record<string, number>>;
   metadata: {
-    avg?: number;
-    max?: number;
-    min?: number;
-    sum?: number;
+    avg?: number | null;
+    max?: number | null;
+    min?: number | null;
+    sum?: number | null;
     count?: string;
-    [key: string]: string | number | undefined;
+    [key: string]: string | number | null | undefined;
   };
 }
 
@@ -104,6 +156,16 @@ const RUNNING_DYNAMICS_DERIVED_METRICS = new Set([
   'flightRatio',
   'totalSteps',
 ]);
+
+const SAMPLE_INPUTS = {
+  aePower: ['heartRate', 'power'],
+  speedPower: ['speed', 'power'],
+  stepLength: ['speed', 'cadence'],
+  verticalRatio: ['verticalOscillation', 'stepLength'],
+  verticalRatioFromSpeed: ['verticalOscillation', 'speed', 'cadence'],
+  flightTime: ['cadence', 'stanceTime'],
+  flightPercent: ['cadence', 'stanceTimePercent'],
+} as const;
 
 type RunningDynamicsSourceRow = {
   time?: string;
@@ -131,26 +193,23 @@ function deriveStepLengthMm(row: RunningDynamicsSourceRow): number | null {
   return (speed * 60 * 1000) / (cadence * 2);
 }
 
+function roundedSummary(stats: SeriesStatistics, count = stats.count) {
+  return {
+    avg: round(stats.average, 2),
+    min: round(stats.min, 2),
+    max: round(stats.max, 2),
+    sum: round(stats.sum, 2),
+    count: count.toString(),
+  };
+}
+
 function summarizeDerivedRows(
   rows: MultiMetricChartResult['rows'],
   metric: string,
 ): MultiMetricChartResult {
-  const values = rows
-    .map((row) => positiveMetric(row[metric]))
-    .filter((value): value is number => value !== null);
-  const sum = values.reduce((total, value) => total + value, 0);
-
-  return {
-    rows,
-    metadata: {
-      avg: round(values.length > 0 ? sum / values.length : 0, 2),
-      min: round(values.length > 0 ? Math.min(...values) : 0, 2),
-      max: round(values.length > 0 ? Math.max(...values) : 0, 2),
-      sum: round(sum, 2),
-      count: values.length.toString(),
-      derived: 1,
-    },
-  };
+  const stats = new SeriesStatistics();
+  for (const row of rows) stats.add(positiveMetric(row[metric]));
+  return { rows, metadata: { ...roundedSummary(stats), derived: 1 } };
 }
 
 function parseChartTimestamp(value: string | undefined): number | null {
@@ -163,7 +222,6 @@ function parseChartTimestamp(value: string | undefined): number | null {
 
 @Injectable()
 export class ChartsService {
-  private readonly logger = new Logger(ChartsService.name);
   constructor(
     private sensorDataService: SensorDataService,
     private activityService: ActivityService,
@@ -175,6 +233,29 @@ export class ChartsService {
     private readonly activityRead: ActivityReadService,
   ) {}
 
+  private async getWPrimeParameters(
+    activity: NonNullable<
+      Awaited<ReturnType<ActivityQueryService['getActivityMetricContext']>>
+    >,
+  ) {
+    const snapshot =
+      await this.prisma.activityFitnessMetricsSnapshot.findUnique({
+        where: { activityId: activity.id },
+        select: { cpValue: true, cpValue2: true },
+      });
+    const profile =
+      snapshot?.cpValue == null || snapshot?.cpValue2 == null
+        ? await this.userService.getComposedUserProfile(
+            activity.userId,
+            activity.sportType,
+            activity.startTime ?? undefined,
+          )
+        : undefined;
+    const cp = positiveMetric(snapshot?.cpValue ?? profile?.cp);
+    const wPrime = positiveMetric(snapshot?.cpValue2 ?? profile?.wPrime);
+    return cp && wPrime ? { cp, wPrime } : null;
+  }
+
   /**
    * 活动执行图表查询 (单指标，返回详细序列与统计元数据)
    */
@@ -184,7 +265,7 @@ export class ChartsService {
     userId?: string,
   ): Promise<MultiMetricChartResult> {
     // 单活动图表优先走传感器时序；少数派生指标在这里即时计算并返回同一 rows/metadata 形态。
-    const activity = await this.activityQuery.getActivityByHashId(
+    const activity = await this.activityQuery.getActivityMetricContext(
       hashId,
       userId,
     );
@@ -197,30 +278,8 @@ export class ChartsService {
 
     // Special handling for W' Balance
     if (metric === 'w_prime_balance') {
-      // W' Balance 优先复用分析时绑定的 CP/W'，旧活动无快照时回退到当前生效值。
-      // 1. Get Power Data
-      const powerRows = await this.sensorDataService.getRecordSeriesMulti(
-        activity.id,
-        ['power'],
-        activity.timezone,
-      );
-
-      const [userProfile, fitnessSnapshot] = await Promise.all([
-        this.userService.getComposedUserProfile(
-          activity.userId,
-          activity.sportType,
-          activity.startTime ?? undefined,
-        ),
-        this.prisma.activityFitnessMetricsSnapshot.findUnique({
-          where: { activityId: activity.id },
-          select: { cpValue: true, cpValue2: true },
-        }),
-      ]);
-      const cp = fitnessSnapshot?.cpValue ?? userProfile?.cp;
-      const wPrime = fitnessSnapshot?.cpValue2 ?? userProfile?.wPrime;
-
-      if (!cp || !wPrime) {
-        // Return empty if no settings
+      const parameters = await this.getWPrimeParameters(activity);
+      if (!parameters) {
         return {
           rows: [],
           metadata: {
@@ -233,7 +292,12 @@ export class ChartsService {
         };
       }
 
-      // 3. Calculate
+      const { cp, wPrime } = parameters;
+      const powerRows = await this.sensorDataService.getRecordSeriesMulti(
+        activity.id,
+        ['power'],
+        activity.timezone,
+      );
       const balanceResult = calculateTimedWPrimeBalance(
         powerRows.map((row) => ({
           tMs: new Date(row.time).getTime(),
@@ -245,29 +309,21 @@ export class ChartsService {
       );
       const balance = balanceResult.values;
 
-      // 4. Merge back to rows
       const rows = powerRows.map((r, i) => ({
         time: r.time,
         w_prime_balance:
           balance[i] == null ? null : Math.round(balance[i] as number),
-        // Optional: return power as well? Usually charts request one metric or multiple.
-        // But for visualization, usually we just need time + value.
       })) as unknown as MultiMetricChartResult['rows'];
 
-      // 5. Calculate stats
-      const knownBalance = balance.filter(
-        (value): value is number => value != null && Number.isFinite(value),
-      );
-      const min = knownBalance.length ? Math.min(...knownBalance) : 0;
-      const max = knownBalance.length ? Math.max(...knownBalance) : 0;
-      const avg = knownBalance.length ? mean(knownBalance) : 0;
+      const stats = new SeriesStatistics();
+      for (const value of balance) stats.add(value);
 
       return {
         rows,
         metadata: {
-          avg: round(avg, 0),
-          min: round(min, 0),
-          max: round(max, 0), // This should ideally be close to wPrime
+          avg: round(stats.average, 0),
+          min: round(stats.min, 0),
+          max: round(stats.max, 0),
           count: rows.length.toString(),
           cp,
           w_prime: wPrime,
@@ -279,28 +335,29 @@ export class ChartsService {
     }
 
     if (metric === 'power') {
-      const [rawRows, calculatedSummary] = await Promise.all([
-        this.sensorDataService.getRecordSeriesMulti(
-          activity.id,
-          ['power', 'calculatedPower'],
-          activity.timezone,
-        ),
-        this.prisma.activityCalculatedPower.findUnique({
-          where: { activityId: activity.id },
-        }),
-      ]);
-      const measuredValues = rawRows
-        .map((row) => row.power)
-        .filter(isMeasuredPowerSample);
-      const calculatedValues = rawRows
-        .map((row) => Number(row.calculatedPower))
-        .filter((value) => Number.isFinite(value) && value > 0);
-      const measuredCoverage =
-        rawRows.length > 0 ? measuredValues.length / rawRows.length : 0;
-      // 当前原始序列是实测来源的最终依据；摘要仅描述估算模型，不能压过实测功率。
-      const useCalculated =
-        calculatedValues.length > 0 && measuredCoverage < 0.5;
-      const values = useCalculated ? calculatedValues : measuredValues;
+      const rawRows = await this.sensorDataService.getRecordSeriesMulti(
+        activity.id,
+        ['power', 'calculatedPower'],
+        activity.timezone,
+      );
+      const measured = new SeriesStatistics();
+      const calculated = new SeriesStatistics();
+      for (const row of rawRows) {
+        if (isMeasuredPowerSample(row.power)) measured.add(row.power);
+        calculated.add(positiveMetric(row.calculatedPower));
+      }
+      const measuredCoverage = rawRows.length
+        ? measured.count / rawRows.length
+        : 0;
+      // Measured coverage decides the source. Only estimated series need model metadata.
+      const useCalculated = calculated.count > 0 && measuredCoverage < 0.5;
+      const stats = useCalculated ? calculated : measured;
+      const calculatedSummary = useCalculated
+        ? await this.prisma.activityCalculatedPower.findUnique({
+            where: { activityId: activity.id },
+            select: { model: true, modelVersion: true },
+          })
+        : null;
       const source = useCalculated ? 'CALCULATED' : 'MEASURED';
       const model = useCalculated
         ? (calculatedSummary?.model ??
@@ -308,22 +365,10 @@ export class ChartsService {
             ? RUNNING_CALCULATED_POWER_MODEL
             : CYCLING_CALCULATED_POWER_MODEL))
         : undefined;
-      const avg =
-        values.length > 0
-          ? values.reduce((sum, value) => sum + value, 0) / values.length
-          : 0;
-
       return {
         rows: rawRows,
         metadata: {
-          avg: round(avg, 2),
-          min: round(values.length > 0 ? Math.min(...values) : 0, 2),
-          max: round(values.length > 0 ? Math.max(...values) : 0, 2),
-          sum: round(
-            values.reduce((sum, value) => sum + value, 0),
-            2,
-          ),
-          count: values.length.toString(),
+          ...roundedSummary(stats),
           powerSource: source,
           measuredCoverage: round(measuredCoverage, 4),
           ...(model
@@ -359,51 +404,23 @@ export class ChartsService {
         };
       }) as unknown as MultiMetricChartResult['rows'];
 
-      const values = rows
-        .map((r) => Number(r.aePower))
-        .filter((v) => Number.isFinite(v) && v > 0);
-
-      let avg = 0;
-      let max = 0;
-      let min = 0;
-      let sum = 0;
-
-      if (values.length > 0) {
-        sum = values.reduce((acc, v) => acc + v, 0);
-        avg = sum / values.length;
-        max = Math.max(...values);
-        min = Math.min(...values);
-      }
-
-      const metadata: MultiMetricChartResult['metadata'] = {
-        avg: round(avg, 2),
-        max: round(max, 2),
-        min: round(min, 2),
-        sum: round(sum, 2),
-        count: rows.length.toString(),
-      };
-
-      return { rows, metadata };
+      const stats = new SeriesStatistics();
+      for (const row of rows) stats.add(positiveMetric(row.aePower));
+      return { rows, metadata: { ...roundedSummary(stats, rows.length) } };
     }
 
     if (metric === 're') {
-      const rawRows = await this.sensorDataService.getRecordSeriesMulti(
-        activity.id,
-        ['speed', 'power'],
-        activity.timezone,
-      );
-
-      // Fetch user weight (kg) for this activity date
-      const profile =
-        activity.userId && activity.sportType
-          ? await this.userService.getComposedUserProfile(
-              activity.userId,
-              activity.sportType,
-              activity.startTime ?? undefined,
-            )
-          : undefined;
-      const userWeight =
-        profile?.weight && profile.weight > 0 ? profile.weight : undefined;
+      const [rawRows, userWeight] = await Promise.all([
+        this.sensorDataService.getRecordSeriesMulti(
+          activity.id,
+          ['speed', 'power'],
+          activity.timezone,
+        ),
+        this.userService.getBodyWeightAt(
+          activity.userId,
+          activity.startTime ?? undefined,
+        ),
+      ]);
 
       const rows = rawRows.map((r) => {
         const speed = Number(r.speed ?? 0);
@@ -426,32 +443,15 @@ export class ChartsService {
         };
       }) as unknown as MultiMetricChartResult['rows'];
 
-      const values = rows
-        .map((r) => Number(r.re))
-        .filter((v) => Number.isFinite(v) && v > 0);
-
-      let avg = 0;
-      let max = 0;
-      let min = 0;
-      let sum = 0;
-
-      if (values.length > 0) {
-        sum = values.reduce((acc, v) => acc + v, 0);
-        avg = sum / values.length;
-        max = Math.max(...values);
-        min = Math.min(...values);
-      }
-
-      const metadata: MultiMetricChartResult['metadata'] = {
-        avg: round(avg, 2),
-        max: round(max, 2),
-        min: round(min, 2),
-        sum: round(sum, 2),
-        count: rows.length.toString(),
-        weightKg: userWeight,
+      const stats = new SeriesStatistics();
+      for (const row of rows) stats.add(positiveMetric(row.re));
+      return {
+        rows,
+        metadata: {
+          ...roundedSummary(stats, rows.length),
+          weightKg: userWeight,
+        },
       };
-
-      return { rows, metadata };
     }
 
     if (metric === 'ei') {
@@ -479,31 +479,9 @@ export class ChartsService {
         };
       }) as unknown as MultiMetricChartResult['rows'];
 
-      const values = rows
-        .map((r) => Number(r.ei))
-        .filter((v) => Number.isFinite(v) && v > 0);
-
-      let avg = 0;
-      let max = 0;
-      let min = 0;
-      let sum = 0;
-
-      if (values.length > 0) {
-        sum = values.reduce((acc, v) => acc + v, 0);
-        avg = sum / values.length;
-        max = Math.max(...values);
-        min = Math.min(...values);
-      }
-
-      const metadata: MultiMetricChartResult['metadata'] = {
-        avg: round(avg, 2),
-        max: round(max, 2),
-        min: round(min, 2),
-        sum: round(sum, 2),
-        count: rows.length.toString(),
-      };
-
-      return { rows, metadata };
+      const stats = new SeriesStatistics();
+      for (const row of rows) stats.add(positiveMetric(row.ei));
+      return { rows, metadata: { ...roundedSummary(stats, rows.length) } };
     }
 
     if (RUNNING_DYNAMICS_DERIVED_METRICS.has(metric)) {
@@ -569,10 +547,11 @@ export class ChartsService {
       }
 
       if (metric === 'totalSteps') {
-        const recordedCycles = sourceRows
-          .map((row) => positiveMetric(row.totalCycles))
-          .filter((value): value is number => value !== null);
-        if (recordedCycles.length > 0) {
+        let maxCycles = 0;
+        for (const row of sourceRows) {
+          maxCycles = Math.max(maxCycles, positiveMetric(row.totalCycles) ?? 0);
+        }
+        if (maxCycles > 0) {
           const rows = sourceRows.flatMap((row) => {
             const cycles = positiveMetric(row.totalCycles);
             return cycles === null
@@ -585,7 +564,7 @@ export class ChartsService {
                   },
                 ];
           }) as unknown as MultiMetricChartResult['rows'];
-          const totalSteps = Math.max(...recordedCycles) * 2;
+          const totalSteps = maxCycles * 2;
           return {
             rows,
             metadata: {
@@ -667,374 +646,372 @@ export class ChartsService {
       return summarizeDerivedRows(rows, metric);
     }
 
-    const rows = await this.sensorDataService.getRecordSeriesMulti(
-      activity.id,
-      [metric],
-      activity.timezone,
-    );
-
-    // 2. 获取统计数据 (avg, max, min, sum)
-    const stats = await this.sensorDataService.getRecordSeriesStats(
-      activity.id,
-      metric,
-    );
-    const metadata: MultiMetricChartResult['metadata'] = {
-      avg: round(stats.avgValue, 2),
-      max: round(stats.maxValue, 2),
-      min: round(stats.minValue, 2),
-      sum: round(stats.sumValue, 2),
-      count: rows.length.toString(),
-    };
-
+    const { rows, stats } =
+      await this.sensorDataService.getRecordSeriesWithStats(
+        activity.id,
+        metric,
+        activity.timezone,
+      );
+    const metadata = stats.count
+      ? roundedSummary(stats, rows.length)
+      : {
+          avg: null,
+          max: null,
+          min: null,
+          sum: null,
+          count: rows.length.toString(),
+        };
     return { rows, metadata };
   }
 
   /**
-   * 按单一 key（字段）返回 Activity 列表 + 元信息（avg/max/min/sum）
-   * 支持时间范围与活动类型筛选
+   * Lightweight single-call availability check for multiple activity metrics.
+   * Mirrors `executeChartForActivity` availability semantics without transferring
+   * full time-series rows for every candidate metric.
    */
+  async getActivityMetricAvailability(
+    hashId: string,
+    metrics: string[],
+    userId?: string,
+  ): Promise<{ availableMetrics: string[] }> {
+    const uniqueMetrics = Array.from(
+      new Set(metrics.map((item) => item.trim()).filter(Boolean)),
+    ).slice(0, 50);
+    if (uniqueMetrics.length === 0) {
+      return { availableMetrics: [] };
+    }
+
+    const activity = await this.activityQuery.getActivityMetricContext(
+      hashId,
+      userId,
+    );
+    if (!activity) {
+      throw new BusinessException({
+        code: BUSINESS_ERROR_CODE.ACTIVITY_NOT_FOUND,
+        message: this.i18n?.t('common.error.activity_not_found'),
+      });
+    }
+
+    const sourceMetrics = new Set<string>();
+    const positiveGroups = new Set<PositiveSampleGroup>();
+    const includeGroup = (group: PositiveSampleGroup) => {
+      positiveGroups.add(group);
+      for (const key of group) sourceMetrics.add(key);
+    };
+    for (const metric of uniqueMetrics) {
+      switch (metric) {
+        case 'power':
+          sourceMetrics.add('power');
+          sourceMetrics.add('calculatedPower');
+          break;
+        case 'aePower':
+          includeGroup(SAMPLE_INPUTS.aePower);
+          break;
+        case 're':
+        case 'ei':
+          includeGroup(SAMPLE_INPUTS.speedPower);
+          break;
+        case 'w_prime_balance':
+          sourceMetrics.add('power');
+          break;
+        case 'stepLength':
+          sourceMetrics.add('stepLength');
+          includeGroup(SAMPLE_INPUTS.stepLength);
+          break;
+        case 'verticalRatio':
+          sourceMetrics.add('verticalRatio');
+          includeGroup(SAMPLE_INPUTS.verticalRatio);
+          includeGroup(SAMPLE_INPUTS.verticalRatioFromSpeed);
+          break;
+        case 'totalSteps':
+          sourceMetrics.add('totalCycles');
+          sourceMetrics.add('cadence');
+          break;
+        case 'flightTime':
+        case 'flightRatio':
+          includeGroup(SAMPLE_INPUTS.flightTime);
+          includeGroup(SAMPLE_INPUTS.flightPercent);
+          break;
+        default:
+          sourceMetrics.add(metric);
+          break;
+      }
+    }
+
+    const presence = await this.sensorDataService.getRecordMetricPresence(
+      activity.id,
+      [...sourceMetrics],
+      [...positiveGroups],
+    );
+    const hasNonNull = (key: string) => (presence[key]?.nonNullCount ?? 0) > 0;
+    const hasPositive = (key: string) =>
+      (presence[key]?.positiveCount ?? 0) > 0;
+
+    const availableMetrics: string[] = [];
+    for (const metric of uniqueMetrics) {
+      let available = false;
+      switch (metric) {
+        case 'power':
+          available = hasNonNull('power') || hasNonNull('calculatedPower');
+          break;
+        case 'aePower':
+          available = hasPositiveSample(presence, SAMPLE_INPUTS.aePower);
+          break;
+        case 're':
+          available =
+            hasPositiveSample(presence, SAMPLE_INPUTS.speedPower) &&
+            (await this.userService.getBodyWeightAt(
+              activity.userId,
+              activity.startTime ?? undefined,
+            )) != null;
+          break;
+        case 'ei':
+          available = hasPositiveSample(presence, SAMPLE_INPUTS.speedPower);
+          break;
+        case 'w_prime_balance':
+          available =
+            hasNonNull('power') &&
+            Boolean(await this.getWPrimeParameters(activity));
+          break;
+        case 'stepLength':
+          available =
+            hasPositive('stepLength') ||
+            hasPositiveSample(presence, SAMPLE_INPUTS.stepLength);
+          break;
+        case 'verticalRatio':
+          available =
+            hasPositive('verticalRatio') ||
+            hasPositiveSample(presence, SAMPLE_INPUTS.verticalRatio) ||
+            hasPositiveSample(presence, SAMPLE_INPUTS.verticalRatioFromSpeed);
+          break;
+        case 'totalSteps':
+          available =
+            hasPositive('totalCycles') ||
+            (presence.cadence?.positiveCount ?? 0) >= 2;
+          break;
+        case 'flightTime':
+        case 'flightRatio':
+          available =
+            hasPositiveSample(presence, SAMPLE_INPUTS.flightTime) ||
+            hasPositiveSample(presence, SAMPLE_INPUTS.flightPercent);
+          break;
+        default:
+          available = hasNonNull(metric);
+          break;
+      }
+      if (available) availableMetrics.push(metric);
+    }
+
+    return { availableMetrics };
+  }
+
   async getActivityMetricSummary(
     userId: string,
-    key:
-      | 'count'
-      | 'distance'
-      | 'speed'
-      | 'duration'
-      | 'power'
-      | 'heartRate'
-      | 'cadence'
-      | 'time'
-      | 'climb'
-      | 'elevation'
-      | 'energy'
-      | 'calories'
-      | 'hr',
+    key: SummaryKey,
     opts?: {
       timeRange?: { start: string; end: string };
+      calendarRange?: { startDate: string; endDate: string };
+      timezone?: string;
       sportType?: 'all' | 'Cycling' | 'Run';
-      agg?: 'avg' | 'max' | 'min';
+      agg?: SummaryAggregation;
+      aggVersion?: '1' | '2';
     },
-  ): Promise<{
-    rows: Array<{ time: string; value: number }>;
-    metadata: { avg?: string; max?: string; min?: string; sum?: string };
-  }> {
-    // 首页/统计页的 summary 图表用 activity 表聚合，不读取传感器明细，避免大范围时序扫描。
-    const normalizedKey = (key || '').toLowerCase();
-
-    const where: Prisma.ActivityWhereInput = {
-      ...readyActivityWhere({ userId }),
-    };
-    const mappedSport = this.mapSportType(opts?.sportType);
-    if (mappedSport) {
-      where.sportType = mappedSport;
+  ) {
+    const metric = summaryMetric(key);
+    const version = opts?.aggVersion;
+    if (version !== undefined && version !== '1' && version !== '2') {
+      throw new BadRequestException('Unsupported chart aggregation version');
     }
-    if (opts?.timeRange?.start && opts?.timeRange?.end) {
-      where.startTime = {
-        gte: new Date(opts.timeRange.start),
-        lte: new Date(opts.timeRange.end),
+    const useLocalCalendar = Boolean(opts?.timezone || opts?.calendarRange);
+    const tz = opts?.timezone ? requireChartTimezone(opts.timezone) : 'UTC';
+    const range = opts?.timeRange;
+    const calendarRange = opts?.calendarRange;
+
+    let filterRange:
+      | { start: Date; end: Date; exclusiveEnd?: boolean }
+      | undefined;
+    let fillCalendar: { startDate: string; endDate: string } | undefined;
+
+    if (calendarRange) {
+      const startDate = parseCalendarDate(calendarRange.startDate);
+      const endDate = parseCalendarDate(calendarRange.endDate);
+      if (startDate > endDate) {
+        throw new BadRequestException('Invalid chart range');
+      }
+      filterRange = {
+        start: localDayStartUtc(startDate, tz),
+        end: localDayEndExclusiveUtc(endDate, tz),
+        exclusiveEnd: true,
+      };
+      fillCalendar = { startDate, endDate };
+    } else if (range) {
+      const startUtc = chartDate(range.start).toDate();
+      const endUtc = chartDate(range.end).toDate();
+      filterRange = { start: startUtc, end: endUtc };
+      if (useLocalCalendar) {
+        fillCalendar = {
+          startDate: calendarDateInTimezone(startUtc, tz),
+          endDate: calendarDateInTimezone(endUtc, tz),
+        };
+      }
+    }
+
+    const where = summaryFilter(
+      userId,
+      this.mapSportType(opts?.sportType),
+      filterRange,
+    );
+    const periodExpr = useLocalCalendar
+      ? Prisma.sql`to_char(date_trunc('day', ("start_time" AT TIME ZONE 'UTC') AT TIME ZONE ${tz}), 'YYYY-MM-DD')`
+      : Prisma.sql`date_trunc('day', "start_time")`;
+
+    // One scan and one snapshot for the daily series and full-range metadata.
+    // Computing `period` once in a subquery lets PostgreSQL match GROUPING(period)
+    // against GROUPING SETS ((period), ()) even when `period` uses a bound timezone parameter.
+    const read = <T>(columns: Prisma.Sql) =>
+      this.prisma.$queryRaw<T[]>(Prisma.sql`
+        SELECT period,
+               GROUPING(period) AS "isTotal",
+               ${columns}
+        FROM (
+          SELECT "t_activity".*,
+                 ${periodExpr} AS period
+          FROM "t_activity"
+          WHERE ${where}
+          ${version === '2' && !filterRange ? Prisma.sql`AND "start_time" IS NOT NULL` : Prisma.empty}
+        ) AS bucketed
+        GROUP BY GROUPING SETS ((period), ())
+        ORDER BY 1 ASC
+      `);
+    if (version === '2') {
+      const { agg, columns } = activityAggregation(metric, opts?.agg);
+      const rows = await read<ActivityStats>(columns);
+      const points = activityPoints(rows, agg);
+      const filled = fillCalendar
+        ? this.fillMissingCalendarDays(points, fillCalendar, (time) => ({
+            time,
+            value: metric.kind === 'count' ? 0 : null,
+            samples: 0,
+          }))
+        : this.fillMissingTimePoints(points, range, 'day', (time) => ({
+            time,
+            value: metric.kind === 'count' ? 0 : null,
+            samples: 0,
+          }));
+      return {
+        aggVersion: 2 as const,
+        agg,
+        rows: filled,
+        metadata: activityMetadata(
+          metric,
+          rows.find((row) => row.isTotal),
+        ),
       };
     }
-
-    let baseRows: ActivitySummaryRow[] = [];
-    // 统一使用 SQL 聚合，按天聚合
-    const gran = 'day';
-    const conds: string[] = ['"user_id" = $1', READY_ACTIVITY_SQL_PREDICATE];
-    const params: ChartSqlParam[] = [userId];
-    let p = 2;
-    if (where.sportType) {
-      conds.push('"sport_type" = $' + p++ + '::"enum_sport_type"');
-      params.push(where.sportType as $Enums.SportType);
-    }
-    const startTimeFilter = where.startTime as
-      | { gte?: Date; lte?: Date }
-      | undefined;
-    if (startTimeFilter?.gte && startTimeFilter?.lte) {
-      conds.push('"start_time" BETWEEN $' + p + ' AND $' + (p + 1));
-      params.push(startTimeFilter.gte, startTimeFilter.lte);
-      p += 2;
-    }
-
-    const sql = `
-        SELECT
-          date_trunc('${gran}', "start_time") AS period,
-          COUNT(*) AS activities,
-          SUM("elapsed_time") AS duration,
-          SUM("distance") AS distance,
-          SUM("ascent") AS "totalAscent",
-          SUM("calories") AS "totalCalories",
-          AVG("avg_speed") AS "averageSpeed",
-          AVG("avg_power") AS "averageWatts",
-          AVG("avg_heart_rate") AS "averageHeartrate",
-          AVG("avg_cadence") AS "avgCadence",
-          MAX("max_speed") AS "maxSpeed",
-          MAX("max_power") AS "maxPower",
-          MAX("max_heart_rate") AS "maxHeartRate",
-          MAX("max_cadence") AS "maxCadence",
-          MIN("avg_speed") AS "minSpeed",
-          MIN("avg_power") AS "minPower",
-          MIN("avg_heart_rate") AS "minHeartRate",
-          MIN("avg_cadence") AS "minCadence",
-          MAX("elapsed_time") AS "maxDuration",
-          MIN("elapsed_time") AS "minDuration",
-          MAX("distance") AS "maxDistance",
-          MIN("distance") AS "minDistance",
-          MAX("ascent") AS "maxAscent",
-          MIN("ascent") AS "minAscent",
-          MAX("calories") AS "maxCalories",
-          MIN("calories") AS "minCalories"
-        FROM "t_activity"
-        WHERE ${conds.join(' AND ')}
-        GROUP BY 1
-        ORDER BY 1 ASC
-      `;
-    // gran 和字段名来自受控枚举/常量；动态部分不要直接接收用户输入。
-    // 打印 SQL 语句用于调试
-    this.logger.debug(`执行 SQL 查询：${sql}，参数：${params}`);
-    const sqlRows = (await this.prisma.$queryRawUnsafe(
-      sql,
-      ...params,
-    )) as ActivitySummarySqlRow[];
-    baseRows = sqlRows.map((r) => ({
-      startTime: r.period ?? new Date(0),
-      activities: Number(r.activities || 0),
-      duration: Number(r.duration || 0),
-      distance: Number(r.distance || 0),
-      totalAscent: Number(r.totalAscent || 0),
-      totalCalories: Number(r.totalCalories || 0),
-      averageSpeed: Number(r.averageSpeed || 0),
-      averageWatts: Number(r.averageWatts || 0),
-      averageHeartrate: Number(r.averageHeartrate || 0),
-      averageCadence: Number(r.avgCadence || 0),
-      maxSpeed: Number(r.maxSpeed || 0),
-      maxPower: Number(r.maxPower || 0),
-      maxHeartRate: Number(r.maxHeartRate || 0),
-      maxCadence: Number(r.maxCadence || 0),
-      minSpeed: Number(r.minSpeed || 0),
-      minPower: Number(r.minPower || 0),
-      minHeartRate: Number(r.minHeartRate || 0),
-      minCadence: Number(r.minCadence || 0),
-      maxDuration: Number(r.maxDuration || 0),
-      minDuration: Number(r.minDuration || 0),
-      maxDistance: Number(r.maxDistance || 0),
-      minDistance: Number(r.minDistance || 0),
-      maxAscent: Number(r.maxAscent || 0),
-      minAscent: Number(r.minAscent || 0),
-      maxCalories: Number(r.maxCalories || 0),
-      minCalories: Number(r.minCalories || 0),
-    }));
-
-    // 组装 { time, value }
-    let rows = this.buildSummaryPoints(baseRows, normalizedKey);
-
-    // 填充缺失的日期，为没有活动的日期生成值为0的数据点
-    if (opts?.timeRange?.start && opts?.timeRange?.end) {
-      rows = this.fillMissingDates(
-        rows,
-        opts.timeRange.start,
-        opts.timeRange.end,
-      );
-    }
-
-    // 取聚合（一次性拉齐所需字段）
-    const agg = await this.activityRead.aggregate({
-      _count: { _all: true },
-      _sum: {
-        elapsedTime: true,
-        distance: true,
-        ascent: true,
-        calories: true,
-        avgSpeed: true,
-        avgPower: true,
-        avgHeartRate: true,
-        avgCadence: true,
-      },
-      _max: {
-        maxSpeed: true,
-        maxPower: true,
-        maxHeartRate: true,
-        maxCadence: true,
-        elapsedTime: true,
-        distance: true,
-        ascent: true,
-        calories: true,
-      },
-      _min: {
-        maxSpeed: true,
-        maxPower: true,
-        maxHeartRate: true,
-        maxCadence: true,
-        elapsedTime: true,
-        distance: true,
-        ascent: true,
-        calories: true,
-      },
-      where,
-    });
-
-    const count = Number(agg._count?._all || 0);
-    const sumDuration = Number(agg._sum?.elapsedTime || 0);
-    const sumDistance = Number(agg._sum?.distance || 0);
-    const sumAscent = Number(agg._sum?.ascent || 0);
-    const sumCalories = Number(agg._sum?.calories || 0);
-    const sumAvgSpeed = Number(agg._sum?.avgSpeed || 0);
-    const sumAvgPower = Number(agg._sum?.avgPower || 0);
-    const sumAvgHR = Number(agg._sum?.avgHeartRate || 0);
-    const sumAvgCadence = Number(agg._sum?.avgCadence || 0);
-
-    const maxSpeed = Number(agg._max?.maxSpeed || 0);
-    const minSpeed = Number(agg._min?.maxSpeed || 0);
-    const maxPower = Number(agg._max?.maxPower || 0);
-    const minPower = Number(agg._min?.maxPower || 0);
-    const maxHR = Number(agg._max?.maxHeartRate || 0);
-    const minHR = Number(agg._min?.maxHeartRate || 0);
-    const maxCadence = Number(agg._max?.maxCadence || 0);
-    const minCadence = Number(agg._min?.maxCadence || 0);
-    const maxDuration = Number(agg._max?.elapsedTime || 0);
-    const minDuration = Number(agg._min?.elapsedTime || 0);
-    const maxDistance = Number(agg._max?.distance || 0);
-    const minDistance = Number(agg._min?.distance || 0);
-    const maxAscent = Number(agg._max?.ascent || 0);
-    const minAscent = Number(agg._min?.ascent || 0);
-    const maxCalories = Number(agg._max?.calories || 0);
-    const minCalories = Number(agg._min?.calories || 0);
-
-    const fmt3 = (v: unknown) =>
-      v == null || Number.isNaN(Number(v)) ? '' : Number(v).toFixed(2);
-
-    let metadata: { avg?: string; max?: string; min?: string; sum?: string } =
-      {};
-    switch (normalizedKey) {
-      case 'count': {
-        const c = count;
-        metadata = { avg: fmt3(c), max: fmt3(c), min: fmt3(c), sum: fmt3(c) };
-        break;
-      }
-      case 'duration':
-      case 'time': {
-        const avg = count > 0 ? sumDuration / count : 0;
-        metadata = {
-          avg: fmt3(avg),
-          max: fmt3(maxDuration),
-          min: fmt3(minDuration),
-          sum: fmt3(sumDuration),
-        };
-        break;
-      }
-      case 'distance': {
-        const avg = count > 0 ? sumDistance / count : 0;
-        metadata = {
-          avg: fmt3(avg),
-          max: fmt3(maxDistance),
-          min: fmt3(minDistance),
-          sum: fmt3(sumDistance),
-        };
-        break;
-      }
-      case 'climb':
-      case 'elevation': {
-        const avg = count > 0 ? sumAscent / count : 0;
-        metadata = {
-          avg: fmt3(avg),
-          max: fmt3(maxAscent),
-          min: fmt3(minAscent),
-          sum: fmt3(sumAscent),
-        };
-        break;
-      }
-      case 'energy':
-      case 'calories': {
-        const avg = count > 0 ? sumCalories / count : 0;
-        metadata = {
-          avg: fmt3(avg),
-          max: fmt3(maxCalories),
-          min: fmt3(minCalories),
-          sum: fmt3(sumCalories),
-        };
-        break;
-      }
-      case 'speed': {
-        const avg = count > 0 ? sumAvgSpeed / count : 0;
-        metadata = {
-          avg: fmt3(avg),
-          max: fmt3(maxSpeed),
-          min: fmt3(minSpeed),
-          sum: fmt3(sumAvgSpeed),
-        };
-        break;
-      }
-      case 'power': {
-        const avg = count > 0 ? sumAvgPower / count : 0;
-        metadata = {
-          avg: fmt3(avg),
-          max: fmt3(maxPower),
-          min: fmt3(minPower),
-          sum: fmt3(sumAvgPower),
-        };
-        break;
-      }
-      case 'heartrate':
-      case 'hr': {
-        const avg = count > 0 ? sumAvgHR / count : 0;
-        metadata = {
-          avg: fmt3(avg),
-          max: fmt3(maxHR),
-          min: fmt3(minHR),
-          sum: fmt3(sumAvgHR),
-        };
-        break;
-      }
-      case 'cadence': {
-        const avg = count > 0 ? sumAvgCadence / count : 0;
-        metadata = {
-          avg: fmt3(avg),
-          max: fmt3(maxCadence),
-          min: fmt3(minCadence),
-          sum: fmt3(sumAvgCadence),
-        };
-        break;
-      }
-      default:
-        throw new BadRequestException(`Unsupported key: ${key}`);
-    }
-
-    return { rows, metadata };
+    const rows = await read<MetricSummaryRow>(
+      Prisma.sql`${metric.value} AS value${metric.details}`,
+    );
+    const points = summaryPoints(rows.filter((row) => !row.isTotal));
+    return {
+      rows: fillCalendar
+        ? this.fillMissingCalendarDays(points, fillCalendar, (time) => ({
+            time,
+            value: 0,
+          }))
+        : this.fillMissingTimePoints(points, range, 'day', (time) => ({
+            time,
+            value: 0,
+          })),
+      metadata: rangeMetadata(
+        metric,
+        rows.find((row) => row.isTotal),
+      ),
+    };
   }
 
-  /**
-   * 按模式（day/week/month/year）返回聚合数据行
-   */
   async getChartRowsByMode(
     userId: string,
-    key:
-      | 'count'
-      | 'distance'
-      | 'speed'
-      | 'duration'
-      | 'power'
-      | 'heartRate'
-      | 'cadence'
-      | 'time'
-      | 'climb'
-      | 'elevation'
-      | 'energy'
-      | 'calories'
-      | 'hr',
+    key: SummaryKey,
     opts: {
-      mode: 'day' | 'week' | 'month' | 'year';
+      mode: SummaryPeriod;
       end: string;
+      endDate?: string;
+      timezone?: string;
       days?: number;
       sportType?: 'all' | 'Cycling' | 'Run';
     },
-  ): Promise<Array<{ time: string; value: number }>> {
-    // 日粒度允许调用方选择窗口；其余粒度沿用固定窗口。
-    const normalizedKey = (key || '').toLowerCase();
+  ): Promise<Array<{ time: string; value: number | null }>> {
+    const metric = summaryMetric(key);
     const { mode, end } = opts;
-    const endDate = dayjs(end);
-    let startDate = endDate;
-    const gran = mode;
+    if (!['day', 'week', 'month', 'year'].includes(mode)) {
+      throw new BadRequestException('Invalid chart period');
+    }
 
+    const useLocalCalendar = Boolean(opts.timezone || opts.endDate);
+    if (useLocalCalendar) {
+      const tz = opts.timezone ? requireChartTimezone(opts.timezone) : 'UTC';
+      const endKey = resolveCalendarAnchorDate(opts.endDate, end, tz);
+      if (mode === 'day' && opts.days != null && !Number.isFinite(opts.days)) {
+        throw new BadRequestException('Invalid chart day count');
+      }
+      const endUtcDate = dayjs.utc(endKey);
+      let startKey = endKey;
+      switch (mode) {
+        case 'day': {
+          const dayCount = Math.min(90, Math.max(1, Math.round(opts.days ?? 30)));
+          startKey = addCalendarDays(endKey, -(dayCount - 1));
+          break;
+        }
+        case 'week':
+          startKey = endUtcDate
+            .subtract(7, 'week')
+            .startOf('isoWeek')
+            .format('YYYY-MM-DD');
+          break;
+        case 'month':
+          startKey = endUtcDate
+            .subtract(11, 'month')
+            .startOf('month')
+            .format('YYYY-MM-DD');
+          break;
+        case 'year':
+          startKey = endUtcDate
+            .subtract(4, 'year')
+            .startOf('year')
+            .format('YYYY-MM-DD');
+          break;
+      }
+
+      const where = summaryFilter(userId, this.mapSportType(opts.sportType), {
+        start: localDayStartUtc(startKey, tz),
+        end: localDayEndExclusiveUtc(endKey, tz),
+        exclusiveEnd: true,
+      });
+      const rows = await this.prisma.$queryRaw<SummaryRow[]>(Prisma.sql`
+        SELECT to_char(date_trunc(${mode}::text, ("start_time" AT TIME ZONE 'UTC') AT TIME ZONE ${tz}), 'YYYY-MM-DD') AS period,
+               ${metric.value} AS value
+        FROM "t_activity"
+        WHERE ${where}
+        GROUP BY 1
+        ORDER BY 1 ASC
+      `);
+      const nullableMissing = metric.kind === 'avg';
+      const points = summaryPointsNullable(rows, nullableMissing);
+      return this.fillMissingCalendarPeriods(
+        points,
+        { startDate: startKey, endDate: endKey },
+        mode,
+        (time) => ({ time, value: nullableMissing ? null : 0 }),
+      );
+    }
+
+    const endDate = chartEnd(mode, end);
+    let startDate = endDate;
     switch (mode) {
       case 'day':
+        if (opts.days != null && !Number.isFinite(opts.days)) {
+          throw new BadRequestException('Invalid chart day count');
+        }
         startDate = endDate
           .subtract(
             Math.min(90, Math.max(1, Math.round(opts.days ?? 30))) - 1,
@@ -1053,250 +1030,92 @@ export class ChartsService {
         break;
     }
 
-    const where: Prisma.ActivityWhereInput = { userId };
-    const mappedSport = this.mapSportType(opts?.sportType);
-    if (mappedSport) {
-      where.sportType = mappedSport;
-    }
-
-    where.startTime = {
-      gte: startDate.startOf('day').toDate(),
-      lte: endDate.endOf('day').toDate(),
-    };
-
-    const conds: string[] = ['"user_id" = $1', READY_ACTIVITY_SQL_PREDICATE];
-    const params: ChartSqlParam[] = [userId];
-    let p = 2;
-    if (where.sportType) {
-      conds.push('"sport_type" = $' + p++ + '::"enum_sport_type"');
-      params.push(where.sportType as $Enums.SportType);
-    }
-    const range = where.startTime as { gte: Date; lte: Date };
-    conds.push('"start_time" BETWEEN $' + p + ' AND $' + (p + 1));
-    params.push(range.gte, range.lte);
-    p += 2;
-
-    // 虽然 aggType 确定了，但 SQL 查询还是查出所有聚合字段，后续 map 时再取
-    const sql = `
-      SELECT
-        date_trunc('${gran}', "start_time") AS period,
-        COUNT(*) AS activities,
-        SUM("elapsed_time") AS duration,
-        SUM("distance") AS distance,
-        SUM("ascent") AS "totalAscent",
-        SUM("calories") AS "totalCalories",
-        AVG("avg_speed") AS "averageSpeed",
-        AVG("avg_power") AS "averageWatts",
-        AVG("avg_heart_rate") AS "averageHeartrate",
-        AVG("avg_cadence") AS "avgCadence"
+    const where = summaryFilter(userId, this.mapSportType(opts.sportType), {
+      start: startDate.toDate(),
+      end: endDate.endOf('day').toDate(),
+    });
+    const rows = await this.prisma.$queryRaw<SummaryRow[]>(Prisma.sql`
+      SELECT date_trunc(${mode}::text, "start_time") AS period, ${metric.value} AS value
       FROM "t_activity"
-      WHERE ${conds.join(' AND ')}
+      WHERE ${where}
       GROUP BY 1
       ORDER BY 1 ASC
-    `;
-
-    this.logger.debug(`执行图表行 SQL 查询：${sql}，参数：${params}`);
-    const sqlRows = (await this.prisma.$queryRawUnsafe(
-      sql,
-      ...params,
-    )) as ActivitySummarySqlRow[];
-
-    const baseRows: ActivitySummaryRow[] = sqlRows.map((r) => ({
-      startTime: r.period ?? new Date(0),
-      activities: Number(r.activities || 0),
-      duration: Number(r.duration || 0),
-      distance: Number(r.distance || 0),
-      totalAscent: Number(r.totalAscent || 0),
-      totalCalories: Number(r.totalCalories || 0),
-      averageSpeed: Number(r.averageSpeed || 0),
-      averageWatts: Number(r.averageWatts || 0),
-      averageHeartrate: Number(r.averageHeartrate || 0),
-      averageCadence: Number(r.avgCadence || 0),
-    }));
-
-    let rows = this.buildSummaryPoints(baseRows, normalizedKey);
-
-    rows = this.fillMissingTimePoints(
-      rows,
-      startDate.toISOString(),
-      endDate.toISOString(),
-      gran,
+    `);
+    return this.fillMissingTimePoints(
+      summaryPoints(rows),
+      { start: startDate.toISOString(), end: endDate.toISOString() },
+      mode,
+      (time) => ({ time, value: 0 }),
     );
-
-    return rows;
   }
 
-  /**
-   * 按模式（day/week/month/year）返回聚合元数据
-   */
+  /** Metadata covers only the latest period, unlike the multi-period series. */
   async getChartMetadataByMode(
     userId: string,
-    key:
-      | 'count'
-      | 'distance'
-      | 'speed'
-      | 'duration'
-      | 'power'
-      | 'heartRate'
-      | 'cadence'
-      | 'time'
-      | 'climb'
-      | 'elevation'
-      | 'energy'
-      | 'calories'
-      | 'hr',
+    key: SummaryKey,
     opts: {
-      mode: 'day' | 'week' | 'month' | 'year';
+      mode: SummaryPeriod;
       end: string;
+      endDate?: string;
+      timezone?: string;
       sportType?: 'all' | 'Cycling' | 'Run';
     },
-  ): Promise<{ avg?: string; max?: string; min?: string; sum?: string }> {
+  ): Promise<{ avg?: string; sum?: string }> {
+    const metric = summaryMetric(key);
     const { mode, end } = opts;
-    const endDate = dayjs(end);
-    let startDate = endDate;
-
-    // 根据模式确定统计的起始时间（只统计最新的一个周期）
-    switch (mode) {
-      case 'day':
-        startDate = endDate.startOf('day');
-        break;
-      case 'week':
-        startDate = endDate.startOf('isoWeek');
-        break;
-      case 'month':
-        startDate = endDate.startOf('month');
-        break;
-      case 'year':
-        startDate = endDate.startOf('year');
-        break;
+    if (!['day', 'week', 'month', 'year'].includes(mode)) {
+      throw new BadRequestException('Invalid chart period');
     }
-
-    const where: Prisma.ActivityWhereInput = {
-      ...readyActivityWhere({ userId }),
-    };
-    const mappedSport = this.mapSportType(opts?.sportType);
-    if (mappedSport) {
-      where.sportType = mappedSport;
+    const useLocalCalendar = Boolean(opts.timezone || opts.endDate);
+    let filterRange: { start: Date; end: Date; exclusiveEnd?: boolean };
+    if (useLocalCalendar) {
+      const tz = opts.timezone ? requireChartTimezone(opts.timezone) : 'UTC';
+      const endKey = resolveCalendarAnchorDate(opts.endDate, end, tz);
+      const startKey = dayjs
+        .utc(endKey)
+        .startOf(mode === 'week' ? 'isoWeek' : mode)
+        .format('YYYY-MM-DD');
+      filterRange = {
+        start: localDayStartUtc(startKey, tz),
+        end: localDayEndExclusiveUtc(endKey, tz),
+        exclusiveEnd: true,
+      };
+    } else {
+      const endDate = chartEnd(mode, end);
+      filterRange = {
+        start: endDate.startOf(mode === 'week' ? 'isoWeek' : mode).toDate(),
+        end: endDate.endOf('day').toDate(),
+      };
     }
-
-    where.startTime = {
-      gte: startDate.startOf('day').toDate(),
-      lte: endDate.endOf('day').toDate(),
-    };
-
-    const aggResult = await this.activityRead.aggregate({
-      _count: { _all: true },
-      _sum: {
-        elapsedTime: true,
-        distance: true,
-        ascent: true,
-        calories: true,
-      },
-      _avg: {
-        avgSpeed: true,
-        avgPower: true,
-        avgHeartRate: true,
-        avgCadence: true,
-      },
-      where,
-    });
-
-    const count = Number(aggResult._count?._all || 0);
-    const sumDuration = Number(aggResult._sum?.elapsedTime || 0);
-    const sumDistance = Number(aggResult._sum?.distance || 0);
-    const sumAscent = Number(aggResult._sum?.ascent || 0);
-    const sumCalories = Number(aggResult._sum?.calories || 0);
-
-    // 使用 _avg 获取平均值（Activity 级别的平均）
-    const avgSpeed = Number(aggResult._avg?.avgSpeed || 0);
-    const avgPower = Number(aggResult._avg?.avgPower || 0);
-    const avgHR = Number(aggResult._avg?.avgHeartRate || 0);
-    const avgCadence = Number(aggResult._avg?.avgCadence || 0);
-
-    const fmt3 = (v: unknown) =>
-      v == null || Number.isNaN(Number(v)) ? '' : Number(v).toFixed(2);
-
-    const normalizedKey = (key || '').toLowerCase();
-    let metadata: { avg?: string; max?: string; min?: string; sum?: string } =
-      {};
-
-    switch (normalizedKey) {
-      case 'count': {
-        metadata = {
-          sum: fmt3(count),
-        };
-        break;
-      }
-      case 'duration':
-      case 'time': {
-        metadata = {
-          sum: fmt3(sumDuration),
-        };
-        break;
-      }
-      case 'distance': {
-        metadata = {
-          sum: fmt3(sumDistance),
-        };
-        break;
-      }
-      case 'climb':
-      case 'elevation': {
-        metadata = {
-          sum: fmt3(sumAscent),
-        };
-        break;
-      }
-      case 'energy':
-      case 'calories': {
-        metadata = {
-          sum: fmt3(sumCalories),
-        };
-        break;
-      }
-      case 'speed': {
-        metadata = {
-          avg: fmt3(avgSpeed),
-        };
-        break;
-      }
-      case 'power': {
-        metadata = {
-          avg: fmt3(avgPower),
-        };
-        break;
-      }
-      case 'heartrate':
-      case 'hr': {
-        metadata = {
-          avg: fmt3(avgHR),
-        };
-        break;
-      }
-      case 'cadence': {
-        metadata = {
-          avg: fmt3(avgCadence),
-        };
-        break;
-      }
-      default:
-        throw new BusinessException({
-          code: BUSINESS_ERROR_CODE.COMMON,
-          message: this.i18n.t('common.error.unsupported_key'),
-        });
-    }
-
-    return metadata;
+    const where = summaryFilter(
+      userId,
+      this.mapSportType(opts.sportType),
+      filterRange,
+    );
+    const [row] = await this.prisma.$queryRaw<
+      Pick<SummaryRow, 'value'>[]
+    >(Prisma.sql`
+      SELECT ${metric.value} AS value
+      FROM "t_activity"
+      WHERE ${where}
+    `);
+    const value = Number(row?.value ?? 0).toFixed(2);
+    return metric.kind === 'avg' ? { avg: value } : { sum: value };
   }
+
   /**
-   * 获取周摘要对
-   * @param userId
-   * @param opts
-   * @returns
+   * Weekly or rolling-7-day summary pair for home stat cards.
    */
   async getWeeklySummaryPair(
     userId: string,
-    opts: { end: string; sportType?: string },
+    opts: {
+      end?: string;
+      weekDate?: string;
+      endDate?: string;
+      timezone?: string;
+      window?: 'week' | 'rolling7d';
+      sportType?: string;
+    },
   ): Promise<
     Record<
       | 'weekPressure'
@@ -1308,13 +1127,103 @@ export class ChartsService {
       | 'weekHeartRate'
       | 'weekClimb'
       | 'weekCalories',
-      { current: number; previous: number }
+      { current: number | null; previous: number | null }
     >
   > {
-    const end = dayjs(opts.end);
-    const safeEnd = end.isValid() ? end : dayjs();
-    const currentEnd = safeEnd.endOf('isoWeek');
-    const prevEnd = currentEnd.subtract(1, 'week').endOf('isoWeek');
+    if (
+      opts.window !== undefined &&
+      opts.window !== 'week' &&
+      opts.window !== 'rolling7d'
+    ) {
+      throw new BadRequestException('Invalid summary window');
+    }
+
+    type WindowSpec = {
+      activityStart: Date;
+      activityEnd: Date;
+      exclusiveEnd: boolean;
+      pmcStart: Date;
+      pmcEnd: Date;
+    };
+
+    const useCalendarWindow = Boolean(
+      opts.window === 'rolling7d' ||
+        opts.weekDate ||
+        opts.endDate ||
+        opts.timezone,
+    );
+
+    let currentWindow: WindowSpec;
+    let previousWindow: WindowSpec;
+
+    if (useCalendarWindow) {
+      const tz = opts.timezone ? requireChartTimezone(opts.timezone) : 'UTC';
+      const anchorKey = resolveCalendarAnchorDate(
+        opts.endDate ?? opts.weekDate,
+        opts.end,
+        tz,
+      );
+
+      if (opts.window === 'rolling7d') {
+        const curStartKey = addCalendarDays(anchorKey, -6);
+        const curEndKey = anchorKey;
+        const prevStartKey = addCalendarDays(anchorKey, -13);
+        const prevEndKey = addCalendarDays(anchorKey, -7);
+        currentWindow = {
+          activityStart: localDayStartUtc(curStartKey, tz),
+          activityEnd: localDayEndExclusiveUtc(curEndKey, tz),
+          exclusiveEnd: true,
+          pmcStart: dayjs.utc(curStartKey).startOf('day').toDate(),
+          pmcEnd: dayjs.utc(curEndKey).endOf('day').toDate(),
+        };
+        previousWindow = {
+          activityStart: localDayStartUtc(prevStartKey, tz),
+          activityEnd: localDayEndExclusiveUtc(prevEndKey, tz),
+          exclusiveEnd: true,
+          pmcStart: dayjs.utc(prevStartKey).startOf('day').toDate(),
+          pmcEnd: dayjs.utc(prevEndKey).endOf('day').toDate(),
+        };
+      } else {
+        const curMondayKey = dayjs
+          .utc(anchorKey)
+          .startOf('isoWeek')
+          .format('YYYY-MM-DD');
+        const curSundayKey = addCalendarDays(curMondayKey, 6);
+        const prevMondayKey = addCalendarDays(curMondayKey, -7);
+        const prevSundayKey = addCalendarDays(curMondayKey, -1);
+        currentWindow = {
+          activityStart: localDayStartUtc(curMondayKey, tz),
+          activityEnd: localDayEndExclusiveUtc(curSundayKey, tz),
+          exclusiveEnd: true,
+          pmcStart: dayjs.utc(curMondayKey).startOf('day').toDate(),
+          pmcEnd: dayjs.utc(curSundayKey).endOf('day').toDate(),
+        };
+        previousWindow = {
+          activityStart: localDayStartUtc(prevMondayKey, tz),
+          activityEnd: localDayEndExclusiveUtc(prevSundayKey, tz),
+          exclusiveEnd: true,
+          pmcStart: dayjs.utc(prevMondayKey).startOf('day').toDate(),
+          pmcEnd: dayjs.utc(prevSundayKey).endOf('day').toDate(),
+        };
+      }
+    } else {
+      const currentEnd = chartDate(opts.end ?? '').endOf('isoWeek');
+      const prevEnd = currentEnd.subtract(1, 'week').endOf('isoWeek');
+      currentWindow = {
+        activityStart: currentEnd.startOf('isoWeek').startOf('day').toDate(),
+        activityEnd: currentEnd.endOf('day').toDate(),
+        exclusiveEnd: false,
+        pmcStart: currentEnd.startOf('isoWeek').startOf('day').toDate(),
+        pmcEnd: currentEnd.endOf('day').toDate(),
+      };
+      previousWindow = {
+        activityStart: prevEnd.startOf('isoWeek').startOf('day').toDate(),
+        activityEnd: prevEnd.endOf('day').toDate(),
+        exclusiveEnd: false,
+        pmcStart: prevEnd.startOf('isoWeek').startOf('day').toDate(),
+        pmcEnd: prevEnd.endOf('day').toDate(),
+      };
+    }
 
     type WeeklyPairKey =
       | 'weekPressure'
@@ -1326,27 +1235,34 @@ export class ChartsService {
       | 'weekHeartRate'
       | 'weekClimb'
       | 'weekCalories';
-    const result: Record<WeeklyPairKey, { current: number; previous: number }> =
-      {
-        weekPressure: { current: 0, previous: 0 },
-        weekCount: { current: 0, previous: 0 },
-        weekDuration: { current: 0, previous: 0 },
-        weekDistance: { current: 0, previous: 0 },
-        weekSpeed: { current: 0, previous: 0 },
-        weekPower: { current: 0, previous: 0 },
-        weekHeartRate: { current: 0, previous: 0 },
-        weekClimb: { current: 0, previous: 0 },
-        weekCalories: { current: 0, previous: 0 },
-      };
+    const result: Record<
+      WeeklyPairKey,
+      { current: number | null; previous: number | null }
+    > = {
+      weekPressure: { current: 0, previous: 0 },
+      weekCount: { current: 0, previous: 0 },
+      weekDuration: { current: 0, previous: 0 },
+      weekDistance: { current: 0, previous: 0 },
+      weekSpeed: { current: null, previous: null },
+      weekPower: { current: null, previous: null },
+      weekHeartRate: { current: null, previous: null },
+      weekClimb: { current: 0, previous: 0 },
+      weekCalories: { current: 0, previous: 0 },
+    };
 
     const mappedSport = this.mapSportType(opts?.sportType);
-    const summarizeWeek = async (weekEnd: dayjs.Dayjs) => {
+    const nullableAverage = (raw: number | null | undefined) => {
+      if (raw == null) return null;
+      const numeric = Number(raw);
+      return Number.isFinite(numeric) ? numeric : null;
+    };
+
+    const summarizeWindow = async (spec: WindowSpec) => {
       const where: Prisma.ActivityWhereInput = {
         ...readyActivityWhere({ userId }),
-        startTime: {
-          gte: weekEnd.startOf('isoWeek').startOf('day').toDate(),
-          lte: weekEnd.endOf('day').toDate(),
-        },
+        startTime: spec.exclusiveEnd
+          ? { gte: spec.activityStart, lt: spec.activityEnd }
+          : { gte: spec.activityStart, lte: spec.activityEnd },
       };
       if (mappedSport) where.sportType = mappedSport;
 
@@ -1370,15 +1286,14 @@ export class ChartsService {
         weekCount: Number(aggregate._count?._all ?? 0),
         weekDuration: Number(aggregate._sum?.elapsedTime ?? 0),
         weekDistance: Number(aggregate._sum?.distance ?? 0),
-        weekSpeed: Number(aggregate._avg?.avgSpeed ?? 0),
-        weekPower: Number(aggregate._avg?.avgPower ?? 0),
-        weekHeartRate: Number(aggregate._avg?.avgHeartRate ?? 0),
+        weekSpeed: nullableAverage(aggregate._avg?.avgSpeed),
+        weekPower: nullableAverage(aggregate._avg?.avgPower),
+        weekHeartRate: nullableAverage(aggregate._avg?.avgHeartRate),
         weekClimb: Number(aggregate._sum?.ascent ?? 0),
         weekCalories: Number(aggregate._sum?.calories ?? 0),
       };
     };
 
-    // weekPressure 来自 PMC 的聚合字段（按运动类型选 running/cycling/swimming/daily）
     const pickPressureField = () => {
       if (mappedSport === $Enums.SportType.RUN) return 'runningValue' as const;
       if (mappedSport === $Enums.SportType.CYCLING)
@@ -1389,11 +1304,11 @@ export class ChartsService {
     };
     const field = pickPressureField();
 
-    const sumWeekPressure = async (start: dayjs.Dayjs, end: dayjs.Dayjs) => {
+    const sumWindowPressure = async (spec: WindowSpec) => {
       const sums = await this.pmc.sumLoadBySport(
         userId,
-        start.startOf('day').toDate(),
-        end.endOf('day').toDate(),
+        spec.pmcStart,
+        spec.pmcEnd,
       );
       const raw = sums[field];
       const v = Number(raw ?? 0);
@@ -1402,19 +1317,44 @@ export class ChartsService {
 
     const [current, previous, currentPressure, prevPressure] =
       await Promise.all([
-        summarizeWeek(currentEnd),
-        summarizeWeek(prevEnd),
-        sumWeekPressure(currentEnd.startOf('isoWeek'), currentEnd),
-        sumWeekPressure(prevEnd.startOf('isoWeek'), prevEnd),
+        summarizeWindow(currentWindow),
+        summarizeWindow(previousWindow),
+        sumWindowPressure(currentWindow),
+        sumWindowPressure(previousWindow),
       ]);
+
+    const averageKeys = new Set<keyof typeof current>([
+      'weekSpeed',
+      'weekPower',
+      'weekHeartRate',
+    ]);
 
     for (const key of Object.keys(current) as Array<keyof typeof current>) {
       const currentValue = current[key];
       const previousValue = previous[key];
-      result[key] = {
-        current: Number.isFinite(currentValue) ? currentValue : 0,
-        previous: Number.isFinite(previousValue) ? previousValue : 0,
-      };
+      if (averageKeys.has(key)) {
+        result[key] = {
+          current:
+            typeof currentValue === 'number' && Number.isFinite(currentValue)
+              ? currentValue
+              : null,
+          previous:
+            typeof previousValue === 'number' && Number.isFinite(previousValue)
+              ? previousValue
+              : null,
+        };
+      } else {
+        result[key] = {
+          current:
+            typeof currentValue === 'number' && Number.isFinite(currentValue)
+              ? currentValue
+              : 0,
+          previous:
+            typeof previousValue === 'number' && Number.isFinite(previousValue)
+              ? previousValue
+              : 0,
+        };
+      }
     }
 
     result.weekPressure = { current: currentPressure, previous: prevPressure };
@@ -1422,145 +1362,67 @@ export class ChartsService {
     return result;
   }
 
+  private fillMissingCalendarDays<T extends { time: string }>(
+    rows: T[],
+    range: { startDate: string; endDate: string },
+    missing: (time: string) => T,
+  ): T[] {
+    const existingDates = new Map(rows.map((row) => [row.time, row]));
+    const filledRows: T[] = [];
+    let current = dayjs.utc(range.startDate);
+    const endMs = dayjs.utc(range.endDate).valueOf();
+    while (current.valueOf() <= endMs) {
+      const time = current.format('YYYY-MM-DD');
+      filledRows.push(existingDates.get(time) ?? missing(time));
+      current = current.add(1, 'day');
+    }
+    return filledRows;
+  }
+
+  private fillMissingCalendarPeriods<T extends { time: string }>(
+    rows: T[],
+    range: { startDate: string; endDate: string },
+    granularity: SummaryPeriod,
+    missing: (time: string) => T,
+  ): T[] {
+    const existingDates = new Map(rows.map((row) => [row.time, row]));
+    const filledRows: T[] = [];
+    let current = dayjs
+      .utc(range.startDate)
+      .startOf(granularity === 'week' ? 'isoWeek' : granularity);
+    const endMs = dayjs.utc(range.endDate).valueOf();
+    while (current.valueOf() <= endMs) {
+      const time = current.format('YYYY-MM-DD');
+      filledRows.push(existingDates.get(time) ?? missing(time));
+      current = current.add(1, granularity);
+    }
+    return filledRows;
+  }
+
   /**
    * 填补缺失的时间点
    */
-  private fillMissingTimePoints(
-    rows: Array<{ time: string; value: number }>,
-    startDate: string,
-    endDate: string,
-    granularity: 'day' | 'week' | 'month' | 'year',
-  ): Array<{ time: string; value: number }> {
-    const start = dayjs(startDate);
-    const end = dayjs(endDate);
-
-    // Normalize existing rows to start of granularity
-    const existingDates = new Map<string, { time: string; value: number }>();
-    rows.forEach((row) => {
-      let t = dayjs(row.time);
-      if (granularity === 'week') t = t.startOf('isoWeek');
-      else t = t.startOf(granularity);
-      existingDates.set(t.toISOString(), row);
-    });
-
-    const filledRows: Array<{ time: string; value: number }> = [];
-    let current = start;
-    if (granularity === 'week') current = current.startOf('isoWeek');
-    else current = current.startOf(granularity);
-
-    while (current.isBefore(end) || current.isSame(end)) {
-      const key = current.toISOString();
-      const existingRow = existingDates.get(key);
-
-      if (existingRow) {
-        filledRows.push(existingRow);
-      } else {
-        filledRows.push({
-          time: key,
-          value: 0,
-        });
-      }
-
+  private fillMissingTimePoints<T extends { time: string }>(
+    rows: T[],
+    range: { start: string; end: string } | undefined,
+    granularity: SummaryPeriod,
+    missing: (time: string) => T,
+  ): T[] {
+    if (!range) return rows;
+    const start = dayjs.utc(range.start);
+    const end = dayjs.utc(range.end).valueOf();
+    // Both queries already truncate periods to UTC boundaries in PostgreSQL.
+    const existingDates = new Map(rows.map((row) => [row.time, row]));
+    const filledRows: T[] = [];
+    let current = start.startOf(
+      granularity === 'week' ? 'isoWeek' : granularity,
+    );
+    while (current.valueOf() <= end) {
+      const time = current.toISOString();
+      filledRows.push(existingDates.get(time) ?? missing(time));
       current = current.add(1, granularity);
     }
-
     return filledRows;
-  }
-
-  /**
-   * 填补缺失的日期
-   * @param rows
-   * @param startDate
-   * @param endDate
-   * @returns
-   */
-  private fillMissingDates(
-    rows: Array<{ time: string; value: number }>,
-    startDate: string,
-    endDate: string,
-  ): Array<{ time: string; value: number }> {
-    const start = new Date(startDate);
-    const end = new Date(endDate);
-    const existingDates = new Map(
-      rows.map((row) => [row.time.split('T')[0], row]),
-    );
-    const filledRows: Array<{ time: string; value: number }> = [];
-
-    // 生成完整的日期序列
-    const currentDate = new Date(start);
-    while (currentDate <= end) {
-      const dateStr = currentDate.toISOString().split('T')[0];
-      const existingRow = existingDates.get(dateStr);
-
-      if (existingRow) {
-        filledRows.push(existingRow);
-      } else {
-        // 为缺失的日期生成值为0的数据点
-        filledRows.push({
-          time: new Date(
-            currentDate.getFullYear(),
-            currentDate.getMonth(),
-            currentDate.getDate(),
-          ).toISOString(),
-          value: 0,
-        });
-      }
-
-      currentDate.setDate(currentDate.getDate() + 1);
-    }
-
-    return filledRows;
-  }
-
-  private buildSummaryPoints(
-    baseRows: ActivitySummaryRow[],
-    normalizedKey: string,
-  ): Array<{ time: string; value: number }> {
-    const mapValue = (row: ActivitySummaryRow): number | undefined => {
-      // 根据key和聚合类型选择对应的字段
-      switch (normalizedKey) {
-        case 'count': {
-          const c = Number(row?.activities ?? 1);
-          return Number.isFinite(c) ? c : 1;
-        }
-        case 'duration':
-          return Number(row?.duration);
-        case 'time':
-          return Number(row?.duration);
-        case 'distance':
-          return Number(row?.distance);
-        case 'climb':
-        case 'elevation':
-          return Number(row?.totalAscent);
-        case 'energy':
-        case 'calories':
-          return Number(row?.totalCalories);
-        case 'speed':
-          return Number(row?.averageSpeed);
-        case 'power':
-          return Number(row?.averageWatts);
-        case 'heartrate':
-        case 'hr':
-          return Number(row?.averageHeartrate);
-        case 'cadence':
-          return Number(row?.averageCadence);
-        default:
-          return undefined;
-      }
-    };
-
-    return (baseRows || [])
-      .map((r) => {
-        const iso =
-          r?.startTime instanceof Date
-            ? r.startTime.toISOString()
-            : new Date(r?.startTime).toISOString();
-        const val = mapValue(r);
-        if (val == null || Number.isNaN(Number(val))) return undefined;
-        const value = Number(Number(val).toFixed(2));
-        return { time: iso, value } as { time: string; value: number };
-      })
-      .filter(Boolean) as Array<{ time: string; value: number }>;
   }
 
   private mapSportType(
@@ -1593,5 +1455,208 @@ export class ChartsService {
     };
 
     return mappings[normalized] ?? $Enums.SportType.UNKNOWN;
+  }
+
+  async getStrengthSummary(
+    userId: string,
+    days: 7 | 14 | 30 = 7,
+    opts?: { timezone?: string; endDate?: string },
+  ) {
+    const useLocalCalendar = Boolean(opts?.timezone || opts?.endDate);
+    const tz = opts?.timezone ? requireChartTimezone(opts.timezone) : 'UTC';
+    const now = new Date();
+
+    let currentStartKey: string;
+    let currentEndKey: string;
+    let queryStart: Date;
+    let queryEnd: Date;
+    let exclusiveEnd = false;
+
+    if (useLocalCalendar) {
+      currentEndKey = opts?.endDate
+        ? parseCalendarDate(opts.endDate)
+        : calendarDateInTimezone(now, tz);
+      currentStartKey = addCalendarDays(currentEndKey, -(days - 1));
+      const previousStartKey = addCalendarDays(currentStartKey, -days);
+      queryStart = localDayStartUtc(previousStartKey, tz);
+      queryEnd = localDayEndExclusiveUtc(currentEndKey, tz);
+      exclusiveEnd = true;
+    } else {
+      const currentEnd = new Date(
+        Date.UTC(
+          now.getUTCFullYear(),
+          now.getUTCMonth(),
+          now.getUTCDate(),
+          23,
+          59,
+          59,
+          999,
+        ),
+      );
+      const currentStart = new Date(
+        currentEnd.getTime() - (days - 1) * 86_400_000,
+      );
+      currentStart.setUTCHours(0, 0, 0, 0);
+      const previousStart = new Date(
+        currentStart.getTime() - days * 86_400_000,
+      );
+      currentStartKey = currentStart.toISOString().slice(0, 10);
+      currentEndKey = currentEnd.toISOString().slice(0, 10);
+      queryStart = previousStart;
+      queryEnd = currentEnd;
+    }
+
+    const rows = await this.activityRead.findMany({
+      where: readyActivityWhere({
+        userId,
+        mergedIntoActivityId: null,
+        startTime: exclusiveEnd
+          ? { gte: queryStart, lt: queryEnd }
+          : { gte: queryStart, lte: queryEnd },
+        OR: [
+          { sportDefinitionCode: 'STRENGTH_TRAINING' },
+          { strengthExercises: { some: {} } },
+        ],
+      }),
+      select: {
+        startTime: true,
+        timerTime: true,
+        elapsedTime: true,
+        strengthExercises: {
+          select: {
+            sets: {
+              select: {
+                setType: true,
+                completedReps: true,
+                loadValue: true,
+                loadUnit: true,
+                actualRpe: true,
+                actualRir: true,
+              },
+            },
+          },
+        },
+      },
+      orderBy: { startTime: 'asc' },
+    });
+
+    type Bucket = {
+      sessions: number;
+      totalSets: number;
+      warmupSets: number;
+      workingSets: number;
+      failureSets: number;
+      totalReps: number;
+      totalVolumeKg: number;
+      durationSeconds: number;
+    };
+    const emptyBucket = (): Bucket => ({
+      sessions: 0,
+      totalSets: 0,
+      warmupSets: 0,
+      workingSets: 0,
+      failureSets: 0,
+      totalReps: 0,
+      totalVolumeKg: 0,
+      durationSeconds: 0,
+    });
+    const current = emptyBucket();
+    const previous = emptyBucket();
+    const dailyMap = new Map<string, Bucket>();
+    for (let i = 0; i < days; i += 1) {
+      dailyMap.set(addCalendarDays(currentStartKey, i), emptyBucket());
+    }
+
+    for (const row of rows) {
+      if (!row.startTime) continue;
+      const rowDayKey = useLocalCalendar
+        ? calendarDateInTimezone(row.startTime, tz)
+        : row.startTime.toISOString().slice(0, 10);
+      const inCurrent =
+        rowDayKey >= currentStartKey && rowDayKey <= currentEndKey;
+      const target = inCurrent ? current : previous;
+      const dayBucket = inCurrent ? dailyMap.get(rowDayKey) : undefined;
+
+      const duration = Math.round(
+        Number(row.timerTime ?? row.elapsedTime ?? 0) || 0,
+      );
+      let setsCount = 0;
+      let warmupCount = 0;
+      let workingCount = 0;
+      let failureCount = 0;
+      let repsCount = 0;
+      let volumeKg = 0;
+
+      for (const exercise of row.strengthExercises) {
+        for (const set of exercise.sets) {
+          setsCount += 1;
+          const isWarmup = set.setType === 'WARMUP';
+          const isFailure =
+            !isWarmup &&
+            ((set.actualRpe != null && set.actualRpe >= 9.5) ||
+              (set.actualRir != null && set.actualRir <= 0.5));
+          if (isWarmup) {
+            warmupCount += 1;
+          } else if (isFailure) {
+            failureCount += 1;
+          } else {
+            workingCount += 1;
+          }
+          const reps = Number(set.completedReps ?? 0) || 0;
+          repsCount += reps;
+          const rawWeight = Number(set.loadValue ?? 0) || 0;
+          if (rawWeight > 0 && reps > 0) {
+            const weightKg =
+              set.loadUnit === 'LB' ? rawWeight * 0.45359237 : rawWeight;
+            volumeKg += weightKg * reps;
+          }
+        }
+      }
+
+      target.sessions += 1;
+      target.totalSets += setsCount;
+      target.warmupSets += warmupCount;
+      target.workingSets += workingCount;
+      target.failureSets += failureCount;
+      target.totalReps += repsCount;
+      target.totalVolumeKg += volumeKg;
+      target.durationSeconds += duration;
+
+      if (dayBucket) {
+        dayBucket.sessions += 1;
+        dayBucket.totalSets += setsCount;
+        dayBucket.warmupSets += warmupCount;
+        dayBucket.workingSets += workingCount;
+        dayBucket.failureSets += failureCount;
+        dayBucket.totalReps += repsCount;
+        dayBucket.totalVolumeKg += volumeKg;
+        dayBucket.durationSeconds += duration;
+      }
+    }
+
+    const roundBucket = (b: Bucket): Bucket => ({
+      sessions: b.sessions,
+      totalSets: b.totalSets,
+      warmupSets: b.warmupSets,
+      workingSets: b.workingSets,
+      failureSets: b.failureSets,
+      totalReps: b.totalReps,
+      totalVolumeKg: Math.round(b.totalVolumeKg),
+      durationSeconds: b.durationSeconds,
+    });
+
+    return {
+      days,
+      range: {
+        from: currentStartKey,
+        to: currentEndKey,
+      },
+      current: roundBucket(current),
+      previous: roundBucket(previous),
+      daily: [...dailyMap.entries()].map(([date, bucket]) => ({
+        date,
+        ...roundBucket(bucket),
+      })),
+    };
   }
 }

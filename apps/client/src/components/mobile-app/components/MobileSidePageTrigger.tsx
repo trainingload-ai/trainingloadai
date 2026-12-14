@@ -11,11 +11,13 @@ export function MobileSidePageTrigger({
   openLabel,
   children,
   badge,
+  className,
 }: {
   onToggle: () => void;
   openLabel: string;
   children: ReactNode;
   badge?: ReactNode;
+  className?: string;
 }) {
   const t = useTranslations("SharedUI");
   const [open, setOpen] = useState(false);
@@ -28,13 +30,16 @@ export function MobileSidePageTrigger({
     return () => window.removeEventListener(MOBILE_SIDE_PAGE_EVENT, handle);
   }, []);
 
+  const label = open ? t("close") : openLabel;
+
   return (
     <MobileTopBarAction
       onClick={onToggle}
-      aria-label={open ? t("close") : openLabel}
+      aria-label={label}
+      title={label}
       aria-expanded={open}
       edge="leading"
-      className={cn(open && "opacity-0")}
+      className={cn(className, open && "opacity-0")}
     >
       {children}
       {open ? null : badge}

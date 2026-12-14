@@ -3,7 +3,8 @@
 import { useId, useRef, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import { Drawer as DrawerPrimitive } from "vaul";
-import { X } from "lucide-react";
+import { Cancel01Icon } from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import {
   MobileTopBar,
   MobileTopBarAction,
@@ -73,7 +74,7 @@ export function StrengthExercisePickerSheet({
               onPointerUp={(event) => event.stopPropagation()}
               onClick={() => onOpenChange(false)}
             >
-              <X aria-hidden="true" />
+              <HugeIcon icon={Cancel01Icon} aria-hidden="true" />
             </MobileTopBarAction>
           }
         />
@@ -117,7 +118,7 @@ export function StrengthExercisePickerSheet({
         {...focusHandlers}
         aria-labelledby={titleId}
         aria-describedby={undefined}
-        className="h-[70dvh] max-h-[85dvh] gap-0 overflow-hidden border-0 bg-background p-0"
+        className="h-[70dvh] max-h-[85dvh] gap-0 overflow-hidden bg-background p-0"
       >
         {body}
       </DrawerContent>

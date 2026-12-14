@@ -437,10 +437,6 @@ export class CoachContextService {
       );
     }
 
-    if (args.planStatus === 'COMPLETED') {
-      await this.contexts.enqueueCycleReview(context.id, args.tx);
-    }
-
     const afterCommit = () =>
       this.emitAfterFinalize({
         userId: args.userId,

@@ -1,7 +1,12 @@
 "use client";
 
 import { useCallback, useMemo, useRef, useState } from "react";
-import { Plus, Search, Trash2 } from "lucide-react";
+import {
+  Add01Icon,
+  Delete02Icon,
+  Search01Icon,
+} from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import { useLocale, useTranslations } from "next-intl";
 import { toast } from "sonner";
 import {
@@ -225,7 +230,7 @@ function StrengthLibraryWorkspace({
           disabled={!library.data || library.saving}
           onClick={openChooser}
         >
-          <Plus aria-hidden="true" />
+          <HugeIcon icon={Add01Icon} aria-hidden="true" />
           {t("add")}
         </Button>
       </header>
@@ -245,7 +250,7 @@ function StrengthLibraryWorkspace({
           </CardHeader>
           <CardContent>
             <Button type="button" variant="outline" onClick={openChooser}>
-              <Plus aria-hidden="true" />
+              <HugeIcon icon={Add01Icon} aria-hidden="true" />
               {t("add")}
             </Button>
           </CardContent>
@@ -272,7 +277,7 @@ function StrengthLibraryWorkspace({
                   maxLength={200}
                 />
                 <InputGroupAddon>
-                  <Search aria-hidden="true" />
+                  <HugeIcon icon={Search01Icon} aria-hidden="true" />
                 </InputGroupAddon>
               </InputGroup>
             </Field>
@@ -300,7 +305,7 @@ function StrengthLibraryWorkspace({
           ) : (
             <ul
               aria-label={t("title")}
-              className="divide-y divide-border overflow-hidden rounded-surface bg-muted"
+              className="space-y-1 overflow-hidden rounded-surface bg-surface p-1"
             >
               {filtered.map((entry) => (
                 <li
@@ -342,7 +347,7 @@ function StrengthLibraryWorkspace({
                       setRemoving({ ...entry.exercise, name: entry.label });
                     }}
                   >
-                    <Trash2 aria-hidden="true" />
+                    <HugeIcon icon={Delete02Icon} aria-hidden="true" />
                   </Button>
                 </li>
               ))}

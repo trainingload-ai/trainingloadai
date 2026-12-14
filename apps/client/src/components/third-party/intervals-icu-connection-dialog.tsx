@@ -4,7 +4,8 @@ import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useQueryClient } from "@tanstack/react-query";
-import { ExternalLink, KeyRound, ShieldCheck } from "lucide-react";
+import { Key01Icon, LinkSquare02Icon, ShieldCheckIcon } from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import { toast } from "sonner";
 import {
   type ConnectIntervalsIcuInput,
@@ -38,8 +39,8 @@ import {
   clearThirdPartyOAuthResult,
 } from "@/lib/third-party-oauth-result";
 import { thirdPartySettingsFromStatus } from "@/api/third-party-connection";
+import { ThirdPartyProviderLogo } from "@/components/icons/third-party-provider-logo";
 import { ThirdPartySyncOptions } from "./third-party-connection-dialog-ui";
-
 const intervalsIcuPlannedWorkoutSyncEnabled = true;
 const intervalsIcuSettingsUrl = "https://intervals.icu/settings";
 
@@ -101,9 +102,7 @@ export function IntervalsIcuConnectionDialog({
   const [apiKey, setApiKey] = useState("");
   const [immediateSync, setImmediateSync] = useState(true);
   const [syncScheduledActivities, setSyncScheduledActivities] = useState(true);
-  const [exportActivities, setExportActivities] = useState(false);
   const [syncWellness, setSyncWellness] = useState(false);
-  const [syncPlannedWorkouts, setSyncPlannedWorkouts] = useState(false);
   const [exportPlannedWorkouts, setExportPlannedWorkouts] = useState(false);
   const [syncSportSettings, setSyncSportSettings] = useState(false);
   const [pendingSave, setPendingSave] =
@@ -142,11 +141,7 @@ export function IntervalsIcuConnectionDialog({
     setImmediateSync(!connected);
     const settings = thirdPartySettingsFromStatus("intervals_icu", status);
     setSyncScheduledActivities(settings.importActivitiesAutomatically);
-    setExportActivities(settings.exportActivitiesAutomatically);
     setSyncWellness(settings.importWellness);
-    setSyncPlannedWorkouts(
-      intervalsIcuPlannedWorkoutSyncEnabled && settings.importPlannedWorkouts,
-    );
     setExportPlannedWorkouts(
       intervalsIcuPlannedWorkoutSyncEnabled && settings.exportPlannedWorkouts,
     );
@@ -157,9 +152,7 @@ export function IntervalsIcuConnectionDialog({
     open,
     status.settings,
     status.authType,
-    status.exportActivities,
     status.exportPlannedWorkouts,
-    status.syncPlannedWorkouts,
     status.syncScheduledActivities,
     status.syncSportSettings,
     status.syncWellness,
@@ -204,10 +197,9 @@ export function IntervalsIcuConnectionDialog({
 
   const buildSettingsPayload = () => ({
     syncScheduledActivities,
-    syncPlannedWorkouts:
-      intervalsIcuPlannedWorkoutSyncEnabled && syncPlannedWorkouts,
+    syncPlannedWorkouts: false,
     syncWellness,
-    exportActivities,
+    exportActivities: false,
     syncSportSettings,
     exportSportSettings: false,
     exportPlannedWorkouts:
@@ -365,7 +357,7 @@ export function IntervalsIcuConnectionDialog({
             title={t("intervalsIcu.openApiKeySettings")}
           >
             {t("intervalsIcu.getApiKey")}
-            <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+            <HugeIcon icon={LinkSquare02Icon} className="h-3.5 w-3.5" aria-hidden="true" />
           </a>
         </Button>
       </div>
@@ -393,8 +385,9 @@ export function IntervalsIcuConnectionDialog({
           mobileClassName="overflow-x-hidden"
         >
           <AdaptiveDialogHeader>
-            <AdaptiveDialogTitle>
-              {t("intervalsIcu.settingsTitle")}
+            <AdaptiveDialogTitle className="flex items-center gap-2">
+              <ThirdPartyProviderLogo provider="intervals_icu" size="md" />
+              <span>{t("intervalsIcu.settingsTitle")}</span>
             </AdaptiveDialogTitle>
             <AdaptiveDialogDescription>
               {t(
@@ -406,7 +399,7 @@ export function IntervalsIcuConnectionDialog({
           </AdaptiveDialogHeader>
           <div className="min-w-0 space-y-4">
             {connected ? (
-              <div className="min-w-0 overflow-hidden rounded-md border border-border/70 bg-muted/35 p-3 text-sm text-muted-foreground">
+              <div className="min-w-0 overflow-hidden rounded-surface bg-surface p-4 text-body text-muted-foreground">
                 <div className="grid min-w-0 grid-cols-1 gap-x-4 gap-y-2 sm:grid-cols-2">
                   <div className="flex min-w-0 items-center gap-2">
                     <span className="min-w-0 break-words">
@@ -414,7 +407,7 @@ export function IntervalsIcuConnectionDialog({
                     </span>
                     <Badge
                       variant="outline"
-                      className="shrink-0 px-2 py-0.5 text-mobile-unit pc:text-[10px]"
+                      className="shrink-0 px-2 py-1 text-caption"
                     >
                       {status.authType === "oauth"
                         ? t("intervalsIcu.oauthAuthMode")
@@ -479,19 +472,19 @@ export function IntervalsIcuConnectionDialog({
               >
                 <TabsList className="grid min-w-0 w-full grid-cols-2">
                   <TabsTrigger value="oauth" className="min-w-0 px-2 sm:px-3">
-                    <ShieldCheck className="mr-2 h-4 w-4" />
+                    <HugeIcon icon={ShieldCheckIcon} className="mr-2 h-4 w-4" />
                     {t("intervalsIcu.oauthTab")}
                   </TabsTrigger>
                   <TabsTrigger value="api_key" className="min-w-0 px-2 sm:px-3">
-                    <KeyRound className="mr-2 h-4 w-4" />
+                    <HugeIcon icon={Key01Icon} className="mr-2 h-4 w-4" />
                     {t("intervalsIcu.apiKeyTab")}
                   </TabsTrigger>
                 </TabsList>
                 <TabsContent value="oauth" className="space-y-2">
                   {!viewingCurrentAuthMode ? (
-                    <div className="rounded-md border border-border/70 bg-muted/25 p-3 text-sm">
+                    <div className="rounded-surface bg-surface p-4 text-body">
                       <div className="flex items-start gap-2">
-                        <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
+                        <HugeIcon icon={ShieldCheckIcon} className="mt-1 h-4 w-4 shrink-0 text-success" />
                         <div className="min-w-0 space-y-1">
                           <div className="break-words font-medium">
                             {t("intervalsIcu.oauthTitle")}
@@ -539,22 +532,6 @@ export function IntervalsIcuConnectionDialog({
                   disabled: busy,
                 },
                 {
-                  id: "export-activities",
-                  label: t("intervalsIcu.exportActivities"),
-                  description: t("intervalsIcu.exportActivitiesHelp"),
-                  checked: exportActivities,
-                  onCheckedChange: setExportActivities,
-                  disabled: busy,
-                },
-                {
-                  id: "import-planned-workouts",
-                  label: t("intervalsIcu.syncPlannedWorkouts"),
-                  description: t("intervalsIcu.syncPlannedWorkoutsHelp"),
-                  checked: syncPlannedWorkouts,
-                  onCheckedChange: setSyncPlannedWorkouts,
-                  disabled: !intervalsIcuPlannedWorkoutSyncEnabled || busy,
-                },
-                {
                   id: "export-planned-workouts",
                   label: t("intervalsIcu.exportPlannedWorkouts"),
                   description: t("intervalsIcu.exportPlannedWorkoutsHelp"),
@@ -584,6 +561,19 @@ export function IntervalsIcuConnectionDialog({
           <AdaptiveDialogFooter
             className={cn(adaptiveDialogFooterActionsClassName, "flex-wrap")}
           >
+            <Button
+              type="button"
+              variant="outline"
+              size="dialog-action"
+              className={cn(
+                adaptiveDialogFooterActionButtonClassName,
+                "whitespace-normal text-center leading-tight",
+              )}
+              onClick={closeDialog}
+              disabled={busy}
+            >
+              {t("disconnectConfirmCancel")}
+            </Button>
             {viewingCurrentAuthMode ? (
               <>
                 {showSettingsAction ? (

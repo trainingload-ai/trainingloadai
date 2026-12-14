@@ -1,119 +1,127 @@
 ---
 title: Trainingsdaten verbinden
-description: Wähle eine Datenquelle, importiere eine bekannte Einheit, verfolge die Verarbeitung, prüfe Duplikate sowie Sensorabdeckung und bestätige, dass die Aufzeichnung für die Auswertung bereit ist.
-seoTitle: "Trainingsdaten verbinden und prüfen | Trainingload.ai"
-seoDescription: "Wähle Plattformsynchronisierung, Aktivitätsdatei oder mobile Aufzeichnung. Prüfe Importstatus, Quelle, Duplikate sowie fehlende Sensoren und werte deine Einheit aus."
-keywords: ["Trainingsdaten verbinden", "Aktivitäten-Import", "FIT-Upload", "Einheiten-Synchronisierung", "Trainingload.ai Anleitung"]
+description: Importiere Einheiten über Plattform-Sync, Originaldatei-Upload oder mobile Aufzeichnung, verfolge den Importfortschritt, vermeide Duplikate und prüfe deine Aktivität vor der Auswertung.
+seoTitle: "Trainingsdaten verbinden & prüfen | Trainingload.ai"
+seoDescription: "Importiere Einheiten per Plattform-Sync, FIT-/TCX-/GPX-Upload oder mobiler Aufzeichnung, verfolge den Fortschritt, prüfe Duplikate sowie Sensordaten und starte die Analyse."
+keywords: ["Trainingsdaten verbinden", "Aktivitätsimport", "FIT Upload", "Workout Synchronisierung", "Trainingload.ai Anleitung"]
 ---
 
 # Trainingsdaten verbinden
 
-Importiere eine absolvierte Einheit in Trainingload.ai und prüfe anschließend Datum, Quelle und Details. Wähle je nachdem, wo die Originalaufzeichnung liegt, eine Plattformverbindung, den Datei-Upload oder die mobile Aufzeichnung.
+Importiere deine absolvierten Workouts über eine Drittanbieter-Verbindung, einen Originaldatei-Upload oder die mobile Aufzeichnung in Trainingload.ai. Lege einen Haupt-Importweg fest, prüfe Datum, Quelle und Sensorreihen bei deiner ersten Aktivität und starte direkt in die Belastungsanalyse.
 
-[Aktivitäten in der Demo ansehen](https://demo.trainingload.ai/en/activities). Für das Hochladen von Dateien oder das Autorisieren eines Anbieters brauchst du ein eigenes Konto. Der Upload-Screenshot stammt aus einem Beispielkonto in der echten App.
+[Aktivitäten in der Demo durchsuchen](https://demo.trainingload.ai/de/activities). Für Datei-Uploads oder Plattform-Verbindungen brauchst du dein eigenes Konto; der Screenshot unten stammt aus einem Beispielkonto in der Web-App.
 
-## 1. Datenquelle wählen
+## Bevor du startest
 
-| Weg | Wann sinnvoll | Danach prüfen |
+- Prüfe, wo deine Original-Workoutdatei liegt: auf einer Uhrenplattform, als Export deines Radcomputers oder in der mobilen Trainingload.ai-App.
+- Prüfe dein Einheitensystem und deine Schwellenwerte unter [Profil, Schwellenwerte und Zonen](/de/docs/guide/profile-thresholds-zones), damit importierte Belastung und Zonenverteilungen zu deinem Setup passen.
+- Leitet deine Uhr Einheiten an mehrere Dienste weiter (z. B. Garmin an Strava), wähle vor dem Historienimport genau eine Hauptquelle, um Duplikate zu vermeiden.
+
+## 1. Deinen Importweg wählen
+
+| Weg | Ideal, wenn | Was du danach prüfst |
 | --- | --- | --- |
-| Unterstützte Plattformverbindung | Eine Quellplattform speichert die Aktivitäten, die du importieren oder synchronisieren möchtest | Angebotene Datenrichtung, Zeitraum, Job-Ergebnis und die importierte Aktivität. |
-| Originale FIT-, TCX- oder GPX-Datei | Einzelne Einheiten, ein Archiv oder eine Quelle ohne direkte Verbindung | Prüfung pro Datei und Ergebnis des Import-Batches. |
-| Mobile Aufzeichnung | Du zeichnest eine Einheit direkt mit der Trainingload.ai-App auf | Synchronisierung der beendeten Aufzeichnung und die erzeugte Aktivität. |
+| Drittanbieter-Verbindung | Deine Workouts bereits bei Strava, Garmin, COROS, Polar, Suunto, Wahoo oder Intervals.icu liegen | Gewählte Sync-Richtungen, Startzeitraum und ob aktuelle Einheiten unter **Aktivitäten** erscheinen |
+| Original-FIT-, TCX- oder GPX-Datei | Du eine einzelne Einheit, ein Historienarchiv oder eine Datei eines nicht unterstützten Geräts hochladen willst | Formatprüfung und Dateistatus im Batch-Dialog |
+| Mobile Aufzeichnung | Du direkt in der Trainingload.ai-App aufzeichnest | Upload-Sync-Status und die erzeugte Aktivität |
 
-Informationen zu unterstützten Anbietern und Autorisierungen findest du unter [Plattform-Integrationen](/de/docs/guide/integrations) und [Drittanbieter-Plattformen verbinden](/de/docs/guide/connect-third-party-platforms). Nutze jeweils die Funktionen, die deine Instanz und dein Konto tatsächlich anbieten. Ein einmaliger Verlaufsimport und eine fortlaufende Synchronisierung sind unterschiedliche Funktionen.
+Für einen Vergleich der Plattformfunktionen und Autorisierungsschritte lies [Trainings-App-Integrationen](/de/docs/guide/integrations) und [Strava, Garmin und COROS verbinden](/de/docs/guide/connect-third-party-platforms). Einmalige Historienimporte und laufender automatischer Sync sind je nach Plattform getrennte Optionen.
 
-## 2. Einen Hauptweg für eine bekannte Einheit festlegen
+## 2. Mit einer bekannten Einheit beginnen
 
-Notiere dir Datum, Sportart und ungefähre Dauer einer bekannten Quelleinheit. Wenn dieselbe Einheit von einem Gerät an mehrere Dienste weitergeleitet wird, lege vorher fest, welcher Weg sie liefern soll, bevor du einen größeren Rückimport startest.
+Starte mit einer aktuellen Einheit, deren Datum, Sportart und Dauer du genau kennst. Leitet dein Gerät Einheiten an mehrere Plattformen weiter, deaktiviere zusätzliche Weiterleitungen oder verbinde zunächst nur eine Quelle, bevor du größere Historien importierst.
 
-Bewahre die Originalaufzeichnung auf. Eine konvertierte Datei oder eine reine Zusammenfassung kann andere Felder enthalten als der ursprüngliche FIT-Export. Für den Aktivitäten-Import ist eine Trainingsaufzeichnung erforderlich; ein reiner Ganztags-Gesundheitsexport ist ein anderer Datentyp.
+Verwende wann immer möglich die ursprüngliche FIT-Datei. Neu exportierte oder reine Zusammenfassungsdateien verlieren oft Herzfrequenz-, Leistungs- oder Sekundendaten. Beachte außerdem, dass der Aktivitätsimport nur Trainingseinheiten verarbeitet – ganztägiger Schlaf, Schritte und HRV laufen separat über den Gesundheitssync.
 
 ## 3. Über den gewählten Weg importieren
 
 ### Datei-Upload
 
-1. Öffne **Aktivitäten** und wähle den Upload-Einstieg.
-2. Wähle die Originaldatei aus und warte auf die Formatprüfung.
-3. Kontrolliere das erkannte Format und eventuelle Validierungsmeldungen. Die Dateiendung allein beweist noch nicht das tatsächliche Dateiformat.
-4. Fahre mit dem Upload fort und prüfe eventuelle Duplikat-Hinweise.
-5. Verfolge die Einzelergebnisse im Fortschrittsdialog des Batches. Falls du den Dialog schließt, kannst du den letzten Batch jederzeit wieder öffnen.
+1. Öffne links **Aktivitäten** und klicke auf **Hochladen**.
+2. Ziehe deine originale FIT-, TCX- oder GPX-Datei hinein oder wähle sie aus und warte auf die Formatprüfung.
+3. Prüfe das erkannte Format und eventuelle Hinweise (die Dateiendung allein garantiert keinen gültigen Inhalt).
+4. Bestätige den Upload und entscheide bei einer Duplikatmeldung, falls die Einheit schon vorhanden ist.
+5. Verfolge den Status jeder Datei im Fortschrittsdialog; wenn du ihn schließt, öffnest du ihn einfach über den letzten Batch-Eintrag erneut.
 
 <DocsScreenshot
   id="activity-import-entry"
-  title="Originale Aktivitätsdatei auswählen"
-  description="Synthetisches Web-Konto. Der Upload-Dialog akzeptiert Aktivitätsdateien und bietet eine separate Bestätigungsaktion. Dateiauswahl und Abschluss des Imports sind getrennte Schritte."
-  imageAlt="Upload-Dialog für Aktivitäten mit Dateiauswahlbereich und Hochladen-Schaltfläche"
+  title="Original-Aktivitätsdatei auswählen"
+  description="Web-Beispiel: Öffne den Upload-Dialog unter Aktivitäten, füge deine Original-Workoutdatei hinzu und starte den Import."
+  imageAlt="Aktivitäts-Upload-Dialog mit Dateiauswahlbereich und Hochladen-Schaltfläche"
   route="Aktivitäten → Hochladen"
   demoLabel="Bestehende Demo-Aktivitäten ansehen"
 />
 
-Den vollständigen Ablauf zu Prüfung, Duplikaten und Batch-Status findest du unter [Aktivitätsdateien hochladen](/de/docs/guide/upload-activity-files).
+Alle Details zu Formatprüfungen, Duplikatregeln und Batch-Status stehen unter [Aktivitätsdateien hochladen](/de/docs/guide/upload-activity-files).
 
-### Plattformsynchronisierung
+### Plattform-Sync
 
-Öffne die Verbindungseinstellungen der jeweiligen Plattform, lies die angebotene Datenrichtung, schließe die Autorisierung ab und starte – falls angeboten – den Erstimport oder die Synchronisierung. Warte auf das Ergebnis dieses Jobs und suche die bekannte Einheit anschließend unter Aktivitäten.
+Öffne im Web das Kontomenü unten links und gehe zu **Konto → Drittanbieter-Verbindungen** (mobil **Profil → Menü → Datenautorisierung**). Wähle deine Plattform, lege die Sync-Richtungen fest, schließe die Autorisierung ab und starte den Erstimport bzw. Sync, falls angeboten.
 
-Synchronisierungsanforderungen und Rückimport-Zeiträume unterscheiden sich je nach Anbieter. Ein als verbunden markiertes Konto beweist noch nicht, dass die erwartete ältere Einheit bereits angekommen ist. Gib Zugangsdaten ausschließlich im jeweiligen Verbindungsdialog der Plattform ein.
+Die anfänglichen Nachimport-Zeiträume unterscheiden sich je Plattform. Der Status **Verbunden** bestätigt nur die Autorisierung – warte das Ende des Sync-Auftrags ab und prüfe **Aktivitäten**. Gib Zugangsdaten oder API-Schlüssel ausschließlich im offiziellen Verbindungsdialog ein.
 
 ### Mobile Aufzeichnung
 
-Beende und speichere die Aufzeichnung und lass die App sie synchronisieren. Prüfe eventuelle Wiederherstellungs- oder ausstehende Upload-Hinweise, bevor du eine weitere Aufzeichnung derselben Einheit startest. Folge der Anleitung unter [Mobile Aufzeichnung](/de/docs/guide/mobile-recording).
+Beende und speichere deine Einheit in der mobilen App, damit sie in dein Konto synchronisiert wird. Hat dein Smartphone unterwegs die Verbindung verloren oder sich geschlossen, prüfe zuerst den Hinweis zur Wiederherstellung bzw. zu ausstehenden Uploads, bevor du neu startest; siehe [Mobile Aufzeichnung](/de/docs/guide/mobile-recording).
 
-## 4. Importfortschritt von der Aktivitätsanalyse unterscheiden
+## 4. Importfortschritt und Aktivitätsanalyse auseinanderhalten
 
-| Was du siehst | Was du prüfen solltest |
+| Angezeigter Status | Bedeutung und nächster Schritt |
 | --- | --- |
-| Ein Importeintrag steht in der Warteschlange oder wird verarbeitet | Warte auf das Endergebnis im Import-Batch. |
-| Fertig oder ein Link zur Aktivität | Öffne die Aktivität und prüfe ihren eigenen Analysestatus. |
-| Als Duplikat übersprungen | Prüfe, welche bestehende Aktivität übereinstimmte. |
-| Teilweise fehlgeschlagen | Stelle fest, welche Datei oder Analyse fehlgeschlagen ist, und nutze die verfügbaren Ergebnisse. |
-| Fehlgeschlagen | Lies die Fehlermeldung des Eintrags, bevor du die Originaldatei oder die Anbieteraktion erneut ausführst. |
+| In Warteschlange oder Verarbeitung | Die Datei wird eingelesen und aufbereitet; warte den Endstatus im Batch-Dialog ab. |
+| Fertig (mit Aktivitätslink) | Das Workout ist importiert. Öffne es, um zu prüfen, ob Diagramme und Kennzahlen fertig berechnet sind. |
+| Als Duplikat übersprungen | Eine identische Einheit existiert bereits in deinem Konto; prüfe den zugeordneten Eintrag. |
+| Teilweiser Fehler | Einige Dateien oder Diagrammbereiche schlugen fehl, andere waren erfolgreich; abgeschlossene Teile sind bereits sichtbar. |
+| Fehlgeschlagen | Lies die Fehlermeldung (z. B. beschädigte oder nicht unterstützte Datei) vor einem neuen Versuch. |
 
-Eine Aktivität kann bereits erscheinen, bevor jedes Diagramm und jede abgeleitete Kennzahl fertig berechnet ist. Fehlende Sensordaten, ein Fehler bei einer Verarbeitungsanfrage und eine nicht unterstützte Quelldatei erfordern jeweils ein anderes Vorgehen.
+Eine Aktivitätskarte erscheint oft kurz bevor alle Diagramme und abgeleiteten Kennzahlen fertig berechnet sind. Bleibt ein Diagramm leer, prüfe zuerst, ob dieser Sensor tatsächlich aufgezeichnet wurde, statt sofort einen Importfehler anzunehmen.
 
-## 5. Die aufgezeichnete Aktivität prüfen
+## 5. Importierte Aktivität überprüfen
 
-Prüfe Quelle, Sportart, lokales Datum, Dauer und Distanz. Bewerte anschließend nur die Messwerte, die die Aufzeichnung tatsächlich enthält.
+Öffne die importierte Aktivität und prüfe zuerst Quellen-Badge, Sportart, lokales Datum, Dauer und Distanz sowie danach die Sensorabdeckung:
 
-| Quelldaten | Was damit möglich ist |
+| In der Quelldatei aufgezeichnet | Was in Trainingload.ai erscheint |
 | --- | --- |
-| GPS-Datenpunkte | Eine aufgezeichnete Route und ortsbezogener Kontext. |
-| Herzfrequenzdaten | Herzfrequenzdiagramme und unterstützte abgeleitete Analysen. |
-| Leistungsdaten | Leistungsdiagramme und schwellenbasierte Analysen. Geschätzte Leistung wird separat gekennzeichnet. |
-| Nutzbare Zeitreihen | Detaillierte Diagramme, Zeitleisten-Analyse und Bereichsstatistiken, sofern unterstützt. |
+| GPS-Spur | Streckenkarte und Höhenprofil |
+| Herzfrequenz-Datenreihe | Herzfrequenzdiagramm, Zonen und herzfrequenzbasierte Belastung |
+| Leistungs-Datenreihe | Leistungsdiagramm und Schwellenanalyse (geschätzte Leistung ohne Leistungsmesser wird separat gekennzeichnet) |
+| Sekundengenaue Samples | Interaktive Zeitachse und Abschnittsstatistiken |
 
-Eine Plattformverbindung kann keine Messwerte liefern, die nie aufgezeichnet oder nicht freigegeben wurden. Wenn ein erwarteter Wert fehlt, vergleiche zuerst Quellplattform und Originaldatei, bevor du den Import wiederholst.
+Ein Sync kann keine Daten erfinden, die dein Gerät nie aufgezeichnet oder die Quellplattform nicht bereitgestellt hat. Fehlt eine erwartete Kennzahl, vergleiche die Einheit zuerst in der Original-Hersteller-App, bevor du sie erneut importierst.
 
-## 6. Die Aktivität in den Trainingsalltag einbinden
+## 6. Aktivität im Training nutzen
 
-Öffne [Aktivitätsdetails](/de/docs/guide/activity-detail), um die Einheit auszuwerten. Nutze den Trainingskalender, um das lokale Datum zu prüfen und die Aktivität mit der passenden geplanten Einheit zu verknüpfen. Betrachte danach das [PMC](/de/docs/guide/pmc-forecast) für die jeweilige Sportart und den verfügbaren Verlauf.
+Prüfe Splits und Zonen in den [Aktivitätsdetails](/de/docs/guide/activity-detail), vergewissere dich im **Kalender**, dass sie am richtigen Tag liegt und mit der geplanten Einheit verknüpft ist, und verfolge deinen Belastungstrend in der [PMC-Prognose](/de/docs/guide/pmc-forecast).
 
-Eine Aktivitätensynchronisierung bedeutet nicht automatisch, dass auch Schlaf, HRV oder sämtliche Ganztags-Gesundheitswerte importiert wurden. Prüfe jede Datenkategorie getrennt.
+Denke daran, dass der Workout-Sync nicht automatisch ganztägigen Schlaf, HRV oder Ruhepuls importiert – aktiviere den Gesundheits-/Wellness-Sync separat und prüfe ihn unter [Gesundheitsdaten](/de/docs/guide/health-records).
 
-## Ergebnis überprüfen
+## Import überprüfen
 
-Die bekannte Einheit sollte genau einmal über den vorgesehenen Weg erscheinen – mit klarem Import- und Analysestatus, korrekter Quelle und richtigem Datum sowie nachvollziehbarer Sensorabdeckung. Gehört sie zu einer geplanten Einheit, bestätige die Verknüpfung erst nach Prüfung ihrer Angaben.
+- Die Einheit erscheint einmalig unter **Aktivitäten** mit korrektem Quellen-Badge, Datum und Dauer.
+- Herzfrequenz-, Leistungs- oder GPS-Diagramme erscheinen für jeden Sensor, den dein Gerät aufgezeichnet hat.
+- Passt die Einheit zu einem geplanten Workout im Trainingsplan, erscheint die Verknüpfung sauber im **Kalender**.
 
-## Häufige Fragen
+## Fehlerbehebung
 
-### Ein Anbieter ist verbunden, aber die Aktivität fehlt
+### Eine Plattform ist verbunden, aber es erscheinen keine Aktivitäten
 
-Prüfe den unterstützten Zeitraum, das verknüpfte Quellkonto, das Ergebnis des Synchronisierungsjobs und die Filter der Aktivitätenliste. Nutze eine angebotene manuelle Synchronisierung einmalig und warte den Lauf ab, bevor du einen weiteren Import startest.
+Prüfe das Startfenster der Plattform (z. B. letzte 60 Tage bei Strava oder letzte 30 Tage bei Polar), vergewissere dich, dass du im richtigen Quellkonto angemeldet bist, und setze aktive Filter unter **Aktivitäten** zurück. Klicke einmal auf **Jetzt synchronisieren** (falls vorhanden) und warte das Ende des Laufs ab.
 
-### Dieselbe Einheit erscheint doppelt
+### Dieselbe Einheit erscheint zweimal
 
-Vergleiche Quelle, Startzeit, Dauer und enthaltene Sensordaten. Kläre doppelte Weiterleitungen, bevor du einen Eintrag löschst – insbesondere, wenn eine Kopie bereits mit einem Trainingsplan verknüpft ist.
+Vergleiche Quellen-Badge, Startzeit und Sensorreihen beider Einträge. Schalte unter **Konto → Drittanbieter-Verbindungen** zuerst den doppelten Weiterleitungsweg ab, bevor du den überzähligen Eintrag löschst, und prüfe, ob eine der Kopien schon mit einer geplanten Einheit verknüpft ist.
 
-### Das Diagramm ist nach dem Import leer
+### Diagramme sind nach dem Import leer
 
-Prüfe die Aktivitätsverarbeitung und ob die Quelle verwertbare Datenpunkte enthält. Reine Zusammenfassungswerte reichen nicht für alle Diagramme aus. Nutze die angezeigte Wiederholen-Aktion, wenn tatsächlich ein Anfragefehler vorliegt.
+Prüfe, ob die Aktivität noch analysiert wird. Ist sie bereit, kontrolliere, ob die Originaldatei sekundengenaue Samples statt reiner Summenwerte enthält. Meldet die Seite einen Ladefehler, nutze die Schaltfläche zum erneuten Laden.
 
-### Löscht das Trennen einer Verbindung meine importierte Historie?
+### Löscht das Trennen einer Plattform meine importierte Historie?
 
-Das Trennen eines Anbieters und das Löschen von Aktivitäten sind getrennte Vorgänge. Lies den Hinweis im Verbindungsdialog vor dem Bestätigen und prüfe bestehende Aktivitäten unabhängig davon.
+Nein. Das Trennen stoppt nur künftige Synchronisierungen und lässt bereits importierte Aktivitäten unberührt. Lies dennoch den Bestätigungsdialog vor dem Trennen.
 
-## Weiterlesen
+## Nächste Schritte
 
 - [Aktivitätsdateien hochladen](/de/docs/guide/upload-activity-files)
 - [Aktivitätsdetails](/de/docs/guide/activity-detail)
-- [Trainingskalender](/de/docs/guide/calendar)
+- [Kalender](/de/docs/guide/calendar)

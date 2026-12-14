@@ -1,19 +1,28 @@
 "use client";
 
-import { Link as LinkIcon, Waves, FlameKindling } from "lucide-react";
+import {
+  CampfireIcon,
+  Link01Icon,
+  SwimmingIcon,
+} from "@hugeicons/core-free-icons";
+import {
+  HugeIcon,
+  type HugeIconData,
+  type HugeIconProps,
+} from "@/components/ui/huge-icon";
 import type { SportType } from "@/api/activities";
 import type { PlanWorkout } from "@/api/plans";
 
 export function getCalendarSportSurfaceClass(type?: string) {
   switch ((type as SportType) || "UNKNOWN") {
     case "RUN":
-      return "bg-[hsl(var(--rose-50))] text-[hsl(var(--rose-800))] border border-[hsl(var(--rose-200))] dark:bg-[hsl(var(--rose-950))]/40 dark:text-[hsl(var(--rose-200))] dark:border-[hsl(var(--rose-900))]";
+      return "bg-[hsl(var(--rose-50))] text-[hsl(var(--rose-800))] dark:bg-[hsl(var(--rose-950))]/40 dark:text-[hsl(var(--rose-200))]";
     case "CYCLING":
-      return "bg-[hsl(var(--lime-50))] text-[hsl(var(--lime-800))] border border-[hsl(var(--lime-200))] dark:bg-[hsl(var(--lime-950))]/40 dark:text-[hsl(var(--lime-200))] dark:border-[hsl(var(--lime-900))]";
+      return "bg-[hsl(var(--lime-50))] text-[hsl(var(--lime-800))] dark:bg-[hsl(var(--lime-950))]/40 dark:text-[hsl(var(--lime-200))]";
     case "SWIM":
-      return "bg-[hsl(var(--indigo-50))] text-[hsl(var(--indigo-800))] border border-[hsl(var(--indigo-200))] dark:bg-[hsl(var(--indigo-950))]/40 dark:text-[hsl(var(--indigo-200))] dark:border-[hsl(var(--indigo-900))]";
+      return "bg-[hsl(var(--indigo-50))] text-[hsl(var(--indigo-800))] dark:bg-[hsl(var(--indigo-950))]/40 dark:text-[hsl(var(--indigo-200))]";
     default:
-      return "bg-[hsl(var(--slate-100))] text-[hsl(var(--slate-700))] border border-[hsl(var(--slate-200))] dark:bg-[hsl(var(--slate-900))] dark:text-[hsl(var(--slate-200))] dark:border-[hsl(var(--slate-800))]";
+      return "bg-[hsl(var(--slate-100))] text-[hsl(var(--slate-700))] dark:bg-[hsl(var(--slate-900))] dark:text-[hsl(var(--slate-200))]";
   }
 }
 
@@ -60,15 +69,25 @@ export function getCalendarItemTitle(item: PlanWorkout) {
   return item.notes?.trim() || item.name?.trim() || item.text?.trim() || "Plan";
 }
 
+function makeLeadingIcon(icon: HugeIconData) {
+  return function CalendarLeadingIcon(props: Omit<HugeIconProps, "icon">) {
+    return <HugeIcon icon={icon} {...props} />;
+  };
+}
+
+const RunLeadingIcon = makeLeadingIcon(CampfireIcon);
+const CyclingLeadingIcon = makeLeadingIcon(Link01Icon);
+const SwimLeadingIcon = makeLeadingIcon(SwimmingIcon);
+
 export function getCalendarItemLeadingIcon(type?: string) {
   switch ((type as SportType) || "UNKNOWN") {
     case "RUN":
-      return FlameKindling;
+      return RunLeadingIcon;
     case "CYCLING":
-      return LinkIcon;
+      return CyclingLeadingIcon;
     case "SWIM":
-      return Waves;
+      return SwimLeadingIcon;
     default:
-      return FlameKindling;
+      return RunLeadingIcon;
   }
 }

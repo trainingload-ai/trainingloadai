@@ -4,6 +4,7 @@ import path from "node:path";
 export default defineConfig({
   esbuild: { jsx: "automatic" },
   resolve: {
+    dedupe: ["next-intl"],
     alias: {
       "@/public-demo/public-demo-provider": path.resolve(
         __dirname,
@@ -23,9 +24,17 @@ export default defineConfig({
         __dirname,
         "../../packages/managed-commercial/src",
       ),
+      "@managed-shared": path.resolve(
+        __dirname,
+        "../../packages/managed-shared/src",
+      ),
       "@managed-client": path.resolve(
         __dirname,
         "../../packages/managed-client/src",
+      ),
+      "@deployment/client-bootstrap": path.resolve(
+        __dirname,
+        "../../packages/managed-client/src/client-bootstrap.ts",
       ),
       "@deployment/managed-ui": path.resolve(
         __dirname,
@@ -67,6 +76,7 @@ export default defineConfig({
         __dirname,
         "../../node_modules/next/navigation.js",
       ),
+      "server-only": path.resolve(__dirname, "vitest.server-only.ts"),
     },
   },
   ssr: { noExternal: ["next-intl"] },

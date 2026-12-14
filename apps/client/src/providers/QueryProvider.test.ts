@@ -1,9 +1,48 @@
+import { QueryObserver } from "@tanstack/react-query";
 import { describe, expect, it, vi } from "vitest";
 
 import { ApiFetchError } from "@/lib/api-error";
-import { createAppQueryClient } from "./QueryProvider";
+import {
+  createAppQueryClient,
+  DEFAULT_QUERY_GC_TIME_MS,
+  DEFAULT_QUERY_STALE_TIME_MS,
+} from "./QueryProvider";
 
 describe("createAppQueryClient", () => {
+  it("retains inactive cached queries across route switches instead of garbage-collecting immediately", async () => {
+    const queryClient = createAppQueryClient(vi.fn(() => true));
+    const defaults = queryClient.getDefaultOptions().queries;
+    expect(defaults?.gcTime).toBe(DEFAULT_QUERY_GC_TIME_MS);
+    expect(defaults?.gcTime).toBeGreaterThanOrEqual(5 * 60_000);
+    expect(defaults?.staleTime).toBe(DEFAULT_QUERY_STALE_TIME_MS);
+    expect(defaults?.refetchOnWindowFocus).toBe(false);
+
+    let fetches = 0;
+    const options = {
+      queryKey: ["route-cache-reuse"],
+      queryFn: async () => {
+        fetches += 1;
+        return { version: fetches };
+      },
+    };
+    const firstObserver = new QueryObserver(queryClient, options);
+    const unsubscribeFirst = firstObserver.subscribe(() => {});
+    await queryClient.fetchQuery(options);
+    unsubscribeFirst();
+
+    expect(queryClient.getQueryData(["route-cache-reuse"])).toEqual({
+      version: 1,
+    });
+
+    const secondObserver = new QueryObserver(queryClient, options);
+    const unsubscribeSecond = secondObserver.subscribe(() => {});
+    await Promise.resolve();
+    expect(fetches).toBe(1);
+    expect(secondObserver.getCurrentResult().data).toEqual({ version: 1 });
+    unsubscribeSecond();
+    queryClient.clear();
+  });
+
   it("does not report a transient failure when its retry succeeds", async () => {
     const reportError = vi.fn(() => true);
     const queryClient = createAppQueryClient(reportError);

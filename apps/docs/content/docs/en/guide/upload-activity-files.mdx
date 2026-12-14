@@ -15,7 +15,7 @@ keywords:
 
 Upload a recording exported from your watch, bike computer or training platform to see its details, charts and training load in Trainingload.ai. These steps use the web app.
 
-## Prepare your files [#before-uploading]
+## Before you upload [#before-uploading]
 
 Use FIT, TCX or GPX workout files. You can upload up to 100 files at once. Original files exported from your device or platform give you the best chance of retaining heart rate, power and route data.
 
@@ -33,16 +33,7 @@ Use FIT, TCX or GPX workout files. You can upload up to 100 files at once. Origi
 />
 
 3. Drag the files you want to import into the dialog, or click the file-selection area to choose them.
-4. Click **Upload** in the bottom-right corner of the dialog.
-
-<DocsScreenshot
-  id="activity-import-entry"
-  title="Select files and upload"
-  description="Drag files into the dialog or click to choose them, then click Upload in the bottom-right corner."
-  imageAlt="Activity upload dialog with file selection and a separate upload action"
-  route="Upload dialog: Choose files → Upload"
-  demoLabel="Browse existing Demo activities"
-/>
+4. Click **Upload** in the bottom-right corner of the dialog. (See [Connect Training Data](/docs/guide/connect-data) for an annotated view of the file-selection dialog and how file uploads compare with platform sync.)
 
 The import progress dialog opens after upload and shows the result for each file.
 
@@ -52,14 +43,14 @@ You can keep browsing while the files are imported. If you close the dialog, cli
 
 | Status shown | What to do |
 | --- | --- |
-| Queued, Normalizing, Materializing, Building analysis | Your files are still being processed. Wait for the import to finish. |
+| Queued, Parsing, Creating activity, Building analysis | Your files are still being processed. Wait for the import to finish. |
 | Done | Return to Activities to find the recording. |
 | Skipped | A matching recording usually already exists. Look for it in Activities. |
-| Failed, Dead | Read the message beside the file and try the troubleshooting steps below. |
+| Failed, Stopped | Read the message beside the file and try the troubleshooting steps below. |
 
-## Find your imported activities [#after-upload]
+## Verify your imported activities [#after-upload]
 
-Once the import is complete, click **Activities** in the left sidebar. Find your recording by its workout date and click it to view duration, distance, charts and training load.
+Once the import is complete, click **Activities** in the left sidebar. Find your recording by its workout date and click it to verify duration, distance, charts, sensor streams and training load.
 
 See [Activities Feed and Search](/docs/guide/activity-feed-search) and [Activity Details](/docs/guide/activity-detail) for a page tour.
 

@@ -15,7 +15,7 @@ function PanelSkeleton({
 
 function MetricBlockSkeleton() {
   return (
-    <div className="rounded-md bg-neutral-100 px-3 py-2.5 dark:bg-muted/45">
+    <div className="rounded-card bg-surface px-4 py-3">
       <Skeleton className="h-3 w-20 bg-background/75 dark:bg-background/35" />
       <Skeleton className="mt-2 h-6 w-16 bg-background/75 dark:bg-background/35" />
     </div>
@@ -107,8 +107,8 @@ export function MainPageSkeleton() {
 export function CalendarPageSkeleton() {
   return (
     <div className="flex h-full min-h-0 w-full flex-1 flex-col">
-      <section className="grid min-h-0 flex-1 grid-cols-[48px_minmax(0,1fr)] overflow-hidden border-y border-border/70 bg-background pc:hidden">
-        <div className="flex h-full w-12 flex-col items-center justify-center gap-2 border-r border-border/70 bg-muted/55">
+      <section className="grid min-h-0 flex-1 grid-cols-[48px_minmax(0,1fr)] gap-px overflow-hidden bg-background pc:hidden">
+        <div className="flex h-full w-12 flex-col items-center justify-center gap-2 bg-surface">
           {Array.from({ length: 5 }).map((_, index) => (
             <Skeleton key={index} className="h-3 w-3 rounded-sm" />
           ))}
@@ -119,14 +119,14 @@ export function CalendarPageSkeleton() {
               key={index}
               className="grid h-[90px] grid-cols-[86px_minmax(0,1fr)]"
             >
-              <div className="border-b border-r border-border/70 bg-muted/45 px-3 py-3">
+              <div className="bg-surface px-3 py-3">
                 <Skeleton className="h-3 w-9" />
                 <Skeleton className="mt-2 h-7 w-8" />
                 {index === 2 ? (
                   <Skeleton className="mt-2 h-0.5 w-5 rounded-none" />
                 ) : null}
               </div>
-              <div className="flex items-start gap-2 border-b border-border/70 px-3 py-3">
+              <div className="flex items-start gap-2 bg-card px-3 py-3">
                 {index % 3 === 0 ? (
                   <>
                     <Skeleton className="h-6 w-28 rounded-compact" />
@@ -151,27 +151,38 @@ export function CalendarPageSkeleton() {
             <Skeleton className="h-5 w-36" />
           </div>
           <div className="flex items-center gap-2">
-            <Skeleton className="h-8 w-20" />
-            <Skeleton className="h-8 w-24" />
+            <Skeleton className="h-8 w-16" />
           </div>
         </div>
 
-        <div className="grid min-h-0 flex-1 gap-5 pc:grid-cols-[minmax(0,1.24fr)_minmax(220px,260px)] xl:grid-cols-[minmax(0,1.3fr)_minmax(240px,280px)]">
-          <section className="min-h-[520px] rounded-md p-0">
+        <section className="flex min-h-0 flex-1 flex-col gap-2 rounded-surface bg-neutral-100 p-3 dark:bg-muted/70">
+          <div className="grid grid-cols-[minmax(0,1fr)_minmax(132px,152px)] gap-2 px-1 pb-1">
             <div className="grid grid-cols-7 gap-2">
-              {Array.from({ length: 35 }).map((_, index) => (
-                <Skeleton key={index} className="aspect-square min-h-16" />
+              {Array.from({ length: 7 }).map((_, index) => (
+                <Skeleton key={index} className="mx-auto h-3.5 w-8 bg-background/80 dark:bg-black/20" />
               ))}
             </div>
-          </section>
-
-          <section className="rounded-md p-0">
-            <Skeleton className="h-5 w-32" />
-            <Skeleton className="mt-3 h-20 w-full" />
-            <Skeleton className="mt-2 h-16 w-full" />
-            <Skeleton className="mt-2 h-16 w-5/6" />
-          </section>
-        </div>
+            <Skeleton className="mx-auto h-3.5 w-10 bg-background/80 dark:bg-black/20" />
+          </div>
+          <div className="flex min-h-0 flex-1 flex-col gap-2">
+            {Array.from({ length: 5 }).map((_, rowIndex) => (
+              <div
+                key={rowIndex}
+                className="grid flex-1 grid-cols-[minmax(0,1fr)_minmax(132px,152px)] gap-2"
+              >
+                <div className="grid grid-cols-7 gap-2">
+                  {Array.from({ length: 7 }).map((__, colIndex) => (
+                    <Skeleton
+                      key={colIndex}
+                      className="min-h-24 rounded-md bg-background/80 dark:bg-background/35"
+                    />
+                  ))}
+                </div>
+                <Skeleton className="min-h-24 rounded-md bg-background/70 dark:bg-background/30" />
+              </div>
+            ))}
+          </div>
+        </section>
       </div>
     </div>
   );

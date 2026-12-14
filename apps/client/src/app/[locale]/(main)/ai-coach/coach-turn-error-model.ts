@@ -1,4 +1,5 @@
 import { aiOperationErrorCode } from "@/lib/ai-operation-errors";
+import { isAiDataConsentRequiredCode } from "@/lib/ai-data-consent-events";
 import {
   canRetryCoachTurnError,
   COACH_TURN_ERROR_PART_NAME,
@@ -31,11 +32,17 @@ export function readCoachTurnError(
     ) {
       continue;
     }
+    const message =
+      typeof part.data.message === "string" ? part.data.message : undefined;
+    if (
+      isAiDataConsentRequiredCode(part.data.code) ||
+      isAiDataConsentRequiredCode(message)
+    ) {
+      return null;
+    }
     return {
       code: part.data.code,
-      ...(typeof part.data.message === "string"
-        ? { message: part.data.message }
-        : {}),
+      ...(message !== undefined ? { message } : {}),
     };
   }
   return null;

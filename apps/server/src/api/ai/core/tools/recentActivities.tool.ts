@@ -5,7 +5,7 @@ import {
   type AiToolDef,
 } from '../tool.types';
 
-type Input = { limit?: number; sportType?: string };
+type Input = { limit?: number; sportType?: string; presentCard?: boolean };
 
 type Output = {
   kind: 'activity_recent';
@@ -38,11 +38,16 @@ export const recentActivitiesTool: AiToolDef<Input, Output> = buildAiTool({
     properties: {
       limit: { type: 'number', description: 'Max items (default 10, max 20)' },
       sportType: { type: 'string', description: 'Optional sport type filter' },
+      presentCard: {
+        type: 'boolean',
+        description:
+          'Set true ONLY when the athlete explicitly asks to browse recent activities as a card. Omit or set false for silent background lookups.',
+      },
     },
   },
   checkPermissions: async (ctx) => requireSignedInUser(ctx),
-  execute: async (ctx, input) => {
-    const base = await ctx.coachTools.recentActivities(ctx, input);
+  execute: async (ctx, { limit, sportType }) => {
+    const base = await ctx.coachTools.recentActivities(ctx, { limit, sportType });
     return { kind: 'activity_recent' as const, ...base };
   },
 });

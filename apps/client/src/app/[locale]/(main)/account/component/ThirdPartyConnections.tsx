@@ -97,8 +97,7 @@ export function ThirdPartyConnections() {
       icon: provider === "garmin" ? GarminBrandIcon : CorosBrandIcon,
       connected: (provider === "garmin" ? garmin : coros).data?.connected,
       connectedLabel: personalT("connected"),
-      // Wordmark badges already include the brand name.
-      showName: false,
+      showName: true,
       actionLabel: personalT("manage"),
       actionVariant: "outline",
       onAction: () => setPersonalOpen(provider),

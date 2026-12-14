@@ -95,8 +95,8 @@ function MonthDirectionDetails({ direction, directions, label }: {
   const previousMonth = findComparablePreviousMonth(direction, directions);
 
   return (
-    <details className="rounded-surface bg-neutral-100 px-3 dark:bg-muted/45">
-      <summary className="cursor-pointer py-2.5 text-sm font-semibold">
+    <details className="rounded-surface bg-surface px-4">
+      <summary className="cursor-pointer py-3 text-body font-semibold">
         {label}
       </summary>
       <div className="space-y-3 pb-3 text-sm">

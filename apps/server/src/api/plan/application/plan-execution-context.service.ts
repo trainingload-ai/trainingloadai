@@ -1,19 +1,21 @@
+import { normalizeIanaTimezone } from '@/timezone/athlete-timezone';
+import { effectiveTimezoneQuery } from '@/api/user/effective-timezone-query';
 import { Optional } from '@nestjs/common';
 import { PlanLinkMatcherService } from './plan-link-matcher.service';
 import type { WorkoutMatchingReview } from '@shared/workout-matching';
 import { BadRequestException, Injectable } from '@nestjs/common';
-import {
-  $Enums,
-  BodyMetricType,
-  PlanWorkoutActivityLinkRole,
-  Prisma,
-} from '@prisma/client';
+import { $Enums, PlanWorkoutActivityLinkRole, Prisma } from '@prisma/client';
 import { createHash } from 'crypto';
 import { PrismaService } from '@/prisma/prisma.service';
 import { PlanRepository } from '../persistence/plan.repository';
 import { PlanWorkoutRepository } from '../persistence/plan-workout.repository';
 import { CoachContextRepository } from '../persistence/coach-context.repository';
 import { ActivityReadService } from '../../activity/activity-read.service';
+import {
+  LoadReadoutService,
+  type ActualLoadReadout,
+} from '../../activity/load-readout.service';
+import { computeNormalizedSessionRpeLoad } from '@/training-load/session-rpe-load';
 import { UserService } from '@/api/user/user.service';
 import { UserQueryService } from '@/api/user/user-query.service';
 import {
@@ -24,7 +26,12 @@ import {
 import { CompetitionImpactService } from '../../competition/competition-impact.service';
 import { PMCService } from '@/training-load/pmc.service';
 import { readyActivityWhere } from '@/utils/activity-ready-where';
-import { calendarWeekContext, calendarWeekRange, type CalendarWeekStart } from '@shared/calendar-week';
+import {
+  calendarMonthContext,
+  calendarWeekContext,
+  calendarWeekRange,
+  type CalendarWeekStart,
+} from '@shared/calendar-week';
 import type {
   CompetitionEventImpactAssessment,
   CompetitionImpactConstraint,
@@ -109,6 +116,89 @@ export type PlanExecutionWorkout = {
   linkedActivities: PlanExecutionActivity[];
 };
 
+export type PlanExecutionWeekDayState =
+  | 'DONE'
+  | 'PARTIAL'
+  | 'MISSED'
+  | 'EXTRA'
+  | 'REST_MARKER'
+  | 'TODAY_PLANNED'
+  | 'FUTURE_OPEN'
+  | 'FUTURE_PLANNED';
+
+export type PlanExecutionWeekDayLedger = {
+  date: string;
+  state: PlanExecutionWeekDayState;
+  marker?: string;
+  planned?: Array<{
+    workoutId: string;
+    name: string | null;
+    sport: string;
+    min: number | null;
+    estLoad: number | null;
+    matched: boolean;
+  }>;
+  actual?: Array<{
+    hashId: string;
+    sport: string | null;
+    min: number | null;
+    load: number | null;
+    linked: boolean;
+  }>;
+};
+
+export type PlanExecutionWeekLedger = {
+  from: string;
+  to: string;
+  actualLoad: number;
+  plannedTotalLoad: number;
+  previousWeekLoad: number;
+  unscoredDurationMinutes: number;
+  unscoredActivityCount: number;
+  days: PlanExecutionWeekDayLedger[];
+};
+
+export type PlanExecutionMonthSummary = {
+  month: string;
+  from: string;
+  to: string;
+  elapsedDays: number;
+  remainingDays: number;
+  completedLoad: number;
+  plannedRemainingLoad: number;
+  completedSessions: number;
+  plannedRemainingSessions: number;
+  missedSessions: number;
+  unscoredDurationMinutes: number;
+  unscoredActivityCount: number;
+  sportMixMinutes: Record<string, number>;
+  dayMarkers: Array<{
+    date: string;
+    type: string;
+    note?: string | null;
+  }>;
+  competitions: Array<{
+    date: string;
+    title: string;
+    importance: string;
+  }>;
+};
+
+export type PlanExecutionWeeklyLoadEntry = {
+  from: string;
+  to: string;
+  load: number;
+};
+
+export type PlanExecutionPmcSnapshot = {
+  ctl: number | null;
+  atl: number | null;
+  tsb: number | null;
+  acwr: number | null;
+  ctlRamp7d: number | null;
+  dataMaturity: 'ESTABLISHED' | 'SPARSE' | 'ZERO';
+};
+
 /**
  * 计划执行事实快照。只描述「这一天实际怎样」，不做要不要改计划的判断。
  * 首页、今日建议、教练工具、日/周 Runtime 读同一份，避免各算各的。
@@ -179,6 +269,14 @@ export type PlanExecutionContext = {
     dailyLoadLast7d: number[];
     restDaysLast14d: number | null;
   };
+  /** Compact current-month training overview (load, remaining sessions, unscored duration, day markers, competitions). */
+  currentMonth: PlanExecutionMonthSummary;
+  /** Compact current-week day-by-day execution ledger covering past, today, and remaining days of the week. */
+  currentWeek: PlanExecutionWeekLedger;
+  /** Weekly load totals for the previous 4 completed calendar weeks (oldest first) for progression/deload visibility. */
+  weeklyLoadsLast4w: PlanExecutionWeeklyLoadEntry[];
+  /** Compact PMC snapshot with ACWR, 7-day CTL ramp, and data maturity classification. */
+  pmcSnapshot: PlanExecutionPmcSnapshot;
   /** 最近 10 条教练事件，升序。给 Runtime 看「已经想过什么」。 */
   recentEvents: Array<{
     seq: number;
@@ -247,6 +345,9 @@ export type BuildPlanExecutionContextArgs = {
 };
 
 type ActivityLoadInput = {
+  sessionRpe?: number | null;
+  timerTime?: number | null;
+  elapsedTime?: number | null;
   coggan?: { bikeStress: number | null } | null;
   bikeScore?: { bikeScore: number | null } | null;
   govss?: { govss: number | null } | null;
@@ -315,7 +416,9 @@ type SnapshotRows = {
   plan: SnapshotPlanRow | null;
   coachContext: { id: string; headEventSeq: number } | null;
   workouts: ExecutionWorkoutRow[];
+  windowActivities: ExecutionActivityRow[];
   dayActivities: ExecutionActivityRow[];
+  dayMarkers: Array<{ date: Date; type: string; note: string | null }>;
   latestPmc: { CTL: number; ATL: number; TSB: number } | null;
   pmcRows: Array<{
     date: Date;
@@ -324,6 +427,7 @@ type SnapshotRows = {
     ATL?: number;
     TSB?: number;
   }>;
+  loadReadouts: Map<number, ActualLoadReadout> | null;
 };
 
 function isCompetitionImpactEvent(
@@ -349,8 +453,8 @@ function addDaysYmd(ymd: string, days: number): string {
   return scheduled.toISOString().slice(0, 10);
 }
 
-/** 附近课次一次最多捞多少节。今天 + 明天 + 后面几节，够切出 nextWorkouts。 */
-const NEARBY_WORKOUT_LIMIT = 16;
+/** Maximum workouts loaded for the month + nearby planning window. */
+const WINDOW_WORKOUT_LIMIT = 250;
 /** 快照里「下一练」最多展示几节。 */
 const NEXT_WORKOUT_LIMIT = 3;
 
@@ -419,14 +523,22 @@ function sha256Hex(value: string): string {
   return createHash('sha256').update(value).digest('hex');
 }
 
-/** 活动负荷：TSS / BikeScore / GOVSS / SwimScore / TRIMP，取第一个有值的。 */
-function resolveActivityLoad(value: ActivityLoadInput): number | null {
+/**
+ * Fallback load readout used only when LoadReadoutService is omitted (e.g. minimal unit tests).
+ * Runtime always delegates to LoadReadoutService.batchGetActualLoad() so PMC and Coach share one source of truth.
+ */
+function resolveFallbackActivityLoad(value: ActivityLoadInput): number | null {
   const candidates = [
     value.coggan?.bikeStress,
     value.bikeScore?.bikeScore,
     value.govss?.govss,
     value.swimScore?.swimScore,
     value.trimp?.trimp100,
+    computeNormalizedSessionRpeLoad({
+      rating: value.sessionRpe,
+      timerTimeSeconds: value.timerTime,
+      elapsedTimeSeconds: value.elapsedTime,
+    }),
   ];
   for (const candidate of candidates) {
     if (typeof candidate === 'number' && Number.isFinite(candidate)) {
@@ -435,6 +547,13 @@ function resolveActivityLoad(value: ActivityLoadInput): number | null {
   }
   return null;
 }
+
+const BLOCKING_DAY_MARKER_TYPES = new Set([
+  'REST',
+  'SICK',
+  'INJURED',
+  'VACATION',
+]);
 
 /**
  * 把「某用户在某个日历日」的计划执行事实收成一份只读快照。
@@ -455,6 +574,7 @@ export class PlanExecutionContextService {
     private readonly activityRead: ActivityReadService,
     private readonly users: UserQueryService,
     @Optional() private readonly workoutMatcher?: PlanLinkMatcherService,
+    @Optional() private readonly loadReadout?: LoadReadoutService,
   ) {}
 
   /**
@@ -468,8 +588,8 @@ export class PlanExecutionContextService {
     args: BuildPlanExecutionContextArgs,
   ): Promise<PlanExecutionContext> {
     const timezone =
-      (await this.loadUserTimezone(args.userId)) ??
-      this.normalizeOptionalTimezone(args.timezone);
+      (await this.preferredTimezone(args.userId)) ??
+      normalizeIanaTimezone(args.timezone);
     const resolved = await this.resolveAnchor(args, timezone);
     const calendarWeekStart = await this.users.getPreferredCalendarWeekStart(args.userId);
     const anchorDate =
@@ -483,6 +603,8 @@ export class PlanExecutionContextService {
       planWorkoutId: resolved.planWorkoutId,
       anchorDate,
       timezone,
+      calendarWeekStart,
+      anchorActivity: resolved.anchorActivity,
     });
     const [recentEvents, competitionContext, workoutMatching] =
       await Promise.all([
@@ -512,7 +634,7 @@ export class PlanExecutionContextService {
 
   /**
    * 互不依赖的原始行，一次并行打出。
-   * 课次只捞「附近窗口」，不在这里区分今天/明天/下一练。
+   * 课次与活动覆盖当前自然月 + 当前自然周 + 锚点后未来两周，避免滤掉本周一至昨天。
    */
   private async loadSnapshotRows(args: {
     userId: string;
@@ -520,35 +642,120 @@ export class PlanExecutionContextService {
     planWorkoutId: string | null;
     anchorDate: string;
     timezone: string | null;
+    calendarWeekStart: CalendarWeekStart;
+    anchorActivity: ExecutionActivityRow | null;
   }): Promise<SnapshotRows> {
-    const [plan, coachContext, workouts, dayActivities, pmc] =
+    const monthCtx = calendarMonthContext(args.anchorDate);
+    const weekCtx = calendarWeekContext(args.anchorDate, args.calendarWeekStart);
+    const week4Ago = calendarWeekRange(args.anchorDate, args.calendarWeekStart, -4);
+    const windowStart =
+      monthCtx.currentMonth.from < weekCtx.currentWeek.from
+        ? monthCtx.currentMonth.from
+        : weekCtx.currentWeek.from;
+    const monthOrWeekEnd =
+      monthCtx.currentMonth.to > weekCtx.currentWeek.to
+        ? monthCtx.currentMonth.to
+        : weekCtx.currentWeek.to;
+    const futureHorizon = addDaysYmd(args.anchorDate, 14);
+    const workoutWindowEnd =
+      monthOrWeekEnd > futureHorizon ? monthOrWeekEnd : futureHorizon;
+    const pmcFrom =
+      week4Ago.from < monthCtx.currentMonth.from
+        ? week4Ago.from
+        : monthCtx.currentMonth.from;
+
+    const [plan, coachContext, workouts, windowActivities, dayMarkers, pmc] =
       await Promise.all([
         this.loadPlanSummary(args.userId, args.planId),
         this.loadCoachContextPointer(args.planId),
-        this.loadNearbyWorkouts({
+        this.loadWindowWorkouts({
           planId: args.planId,
           planWorkoutId: args.planWorkoutId,
-          anchorDate: args.anchorDate,
+          fromDate: windowStart,
+          toDate: workoutWindowEnd,
         }),
-        this.loadActivitiesForLocalDate(
+        this.loadActivitiesForLocalWindow(
           args.userId,
+          windowStart,
           args.anchorDate,
           args.timezone,
+        ),
+        this.loadCalendarDayMarkers(
+          args.userId,
+          windowStart,
+          monthOrWeekEnd,
         ),
         this.pmcService.getStoredSliceAsOf({
           userId: args.userId,
           asOfDate: scheduledDateFromCalendar(args.anchorDate),
-          fromDate: scheduledDateFromCalendar(addDaysYmd(args.anchorDate, -20)),
+          fromDate: scheduledDateFromCalendar(pmcFrom),
         }),
       ]);
+
+    const dayActivities = windowActivities.filter((row) => {
+      const activityTimezone =
+        normalizeIanaTimezone(row.timezone) ?? args.timezone;
+      return (
+        this.localDateYmd(row.startTime, activityTimezone) === args.anchorDate
+      );
+    });
+
+    const activityIds = new Set<number>();
+    for (const row of windowActivities) activityIds.add(row.id);
+    for (const workout of workouts) {
+      for (const link of workout.links ?? []) {
+        if (link.activity?.id != null) activityIds.add(link.activity.id);
+      }
+    }
+    if (args.anchorActivity?.id != null) {
+      activityIds.add(args.anchorActivity.id);
+    }
+
+    const loadReadouts =
+      this.loadReadout && activityIds.size > 0
+        ? await this.loadReadout.batchGetActualLoad([...activityIds])
+        : null;
+
     return {
       plan,
       coachContext,
       workouts,
+      windowActivities,
       dayActivities,
+      dayMarkers,
       latestPmc: pmc.latest,
       pmcRows: pmc.daily,
+      loadReadouts,
     };
+  }
+
+  private async loadCalendarDayMarkers(
+    userId: string,
+    fromYmd: string,
+    toYmd: string,
+  ): Promise<Array<{ date: Date; type: string; note: string | null }>> {
+    const repo = (
+      this.prisma as {
+        calendarDayMarker?: {
+          findMany: (args: unknown) => Promise<
+            Array<{ date: Date; type: string; note: string | null }>
+          >;
+        };
+      }
+    )?.calendarDayMarker;
+    if (!repo?.findMany) return [];
+    const rows = await repo.findMany({
+      where: {
+        userId,
+        date: {
+          gte: scheduledDateFromCalendar(fromYmd),
+          lte: scheduledDateFromCalendar(toYmd),
+        },
+      },
+      orderBy: { date: 'asc' },
+      select: { date: true, type: true, note: true },
+    });
+    return Array.isArray(rows) ? rows : [];
   }
 
   private async loadPlanSummary(
@@ -568,10 +775,6 @@ export class PlanExecutionContextService {
         periodWeeks: true,
         planningMode: true,
         generatedThrough: true,
-        weekGenerations: {
-          where: { appliedAt: { not: null }, supersededAt: null },
-          select: { generatedFrom: true, generatedThrough: true },
-        },
         updatedAt: true,
       },
     });
@@ -586,26 +789,23 @@ export class PlanExecutionContextService {
   }
 
   /**
-   * 附近课次窗口：当天、明天、明天之后，上限 NEARBY_WORKOUT_LIMIT。
-   * 指定了某节课则并进窗口（可能不在日期范围内）。切分在 assemble 里做。
+   * Loads workouts covering the full current calendar month, current calendar week,
+   * and upcoming planning horizon (without filtering out earlier days of the week).
    */
-  private async loadNearbyWorkouts(args: {
+  private async loadWindowWorkouts(args: {
     planId: string | null;
     planWorkoutId: string | null;
-    anchorDate: string;
+    fromDate: string;
+    toDate: string;
   }) {
     if (!args.planId) return [];
-    const scheduledDate = scheduledDateFromCalendar(args.anchorDate);
-    const tomorrowScheduledDate = scheduledDateFromCalendar(
-      addDaysYmd(args.anchorDate, 1),
-    );
+    const gte = scheduledDateFromCalendar(args.fromDate);
+    const lte = scheduledDateFromCalendar(args.toDate);
     return this.workouts.findMany({
       where: {
         planId: args.planId,
         OR: [
-          { scheduledDate },
-          { scheduledDate: tomorrowScheduledDate },
-          { scheduledDate: { gt: tomorrowScheduledDate } },
+          { scheduledDate: { gte, lte }, status: { not: 'MOVED' } },
           ...(args.planWorkoutId ? [{ id: args.planWorkoutId }] : []),
         ],
       },
@@ -614,7 +814,7 @@ export class PlanExecutionContextService {
         { dayOffset: 'asc' },
         { sessionIndex: 'asc' },
       ],
-      take: NEARBY_WORKOUT_LIMIT,
+      take: WINDOW_WORKOUT_LIMIT,
       include: this.workoutInclude(),
     });
   }
@@ -669,14 +869,21 @@ export class PlanExecutionContextService {
           rows.plan.periodWeeks > 0 &&
           planDayOffset < rows.plan.periodWeeks * 7));
     const mappedWorkouts = rows.workouts.map((workout) =>
-      this.mapWorkout(workout, timezone),
+      this.mapWorkout(workout, timezone, rows.loadReadouts),
+    );
+    // Exclude MOVED source placeholders from active execution schedules, totals, and missed counts (MA09).
+    const executableWorkouts = mappedWorkouts.filter(
+      (workout) => workout.status !== 'MOVED',
     );
     const { today, tomorrow, next } = sliceWorkoutsAroundAnchor(
-      mappedWorkouts,
+      executableWorkouts,
       anchorDate,
     );
+    const windowActivities = rows.windowActivities.map((activity) =>
+      this.mapActivity(activity, timezone, rows.loadReadouts),
+    );
     const activities = rows.dayActivities.map((activity) =>
-      this.mapActivity(activity, timezone),
+      this.mapActivity(activity, timezone, rows.loadReadouts),
     );
     const { linked: linkedActivities, unlinked: unlinkedActivities } =
       partitionDayActivities(activities, resolved.planId);
@@ -687,8 +894,45 @@ export class PlanExecutionContextService {
       : (today[0] ?? null);
     const linkedActivity = resolved.activityId
       ? (activities.find((activity) => activity.id === resolved.activityId) ??
-        this.mapNullableActivity(resolved.anchorActivity, timezone))
+        this.mapNullableActivity(
+          resolved.anchorActivity,
+          timezone,
+          rows.loadReadouts,
+        ))
       : (currentWorkout?.linkedActivities[0] ?? null);
+
+    const recentLoad = this.buildRecentLoad(
+      anchorDate,
+      rows.latestPmc,
+      rows.pmcRows,
+      args.calendarWeekStart,
+    );
+    const currentMonth = this.buildCurrentMonthSummary({
+      anchorDate,
+      mappedWorkouts: executableWorkouts,
+      windowActivities,
+      dayMarkers: rows.dayMarkers,
+      pmcRows: rows.pmcRows,
+      competitionContext: args.competitionContext,
+    });
+    const currentWeek = this.buildCurrentWeekLedger({
+      anchorDate,
+      calendarWeekStart: args.calendarWeekStart,
+      mappedWorkouts: executableWorkouts,
+      windowActivities,
+      dayMarkers: rows.dayMarkers,
+      recentLoad,
+    });
+    const weeklyLoadsLast4w = this.buildWeeklyLoadsLast4w(
+      anchorDate,
+      rows.pmcRows,
+      args.calendarWeekStart,
+    );
+    const pmcSnapshot = this.buildPmcSnapshot(
+      anchorDate,
+      rows.latestPmc,
+      rows.pmcRows,
+    );
 
     const base: Omit<PlanExecutionContext, 'factHash'> = {
       contextId: rows.coachContext?.id ?? null,
@@ -730,13 +974,6 @@ export class PlanExecutionContextService {
         unlinkedActivities,
         completionState: this.resolveCompletionState({
           hasPlan: Boolean(rows.plan),
-          notGenerated:
-            rows.plan?.planningMode === 'ROLLING' &&
-            !(rows.plan.weekGenerations ?? []).some(
-              (g) =>
-                anchorDate >= ymdFromDate(g.generatedFrom)! &&
-                anchorDate <= ymdFromDate(g.generatedThrough)!,
-            ),
           workouts: today,
           linkedActivities,
           unlinkedActivities,
@@ -749,12 +986,11 @@ export class PlanExecutionContextService {
       currentWorkout,
       linkedActivity,
       nextWorkouts: next,
-      recentLoad: this.buildRecentLoad(
-        anchorDate,
-        rows.latestPmc,
-        rows.pmcRows,
-        args.calendarWeekStart,
-      ),
+      recentLoad,
+      currentMonth,
+      currentWeek,
+      weeklyLoadsLast4w,
+      pmcSnapshot,
       recentEvents: args.recentEvents,
       competitionContext: args.competitionContext,
       workoutMatching: args.workoutMatching,
@@ -912,34 +1148,16 @@ export class PlanExecutionContextService {
   }
 
   /** 用户档案里最新的时区。无效 IANA 名当没有。 */
-  private async loadUserTimezone(userId: string): Promise<string | null> {
+  async preferredTimezone(userId: string): Promise<string | null> {
     if (this.userService) {
-      return this.normalizeOptionalTimezone(
+      return normalizeIanaTimezone(
         await this.userService.getPreferredTimezone(userId),
       );
     }
-    const timezoneMetric = await this.users.bodyMetrics().findFirst({
-      where: { userId, type: BodyMetricType.TIMEZONE },
-      orderBy: [{ effectiveDate: 'desc' }, { createdAt: 'desc' }],
-      select: { value: true },
-    });
-    const value =
-      typeof timezoneMetric?.value === 'string'
-        ? timezoneMetric.value.trim()
-        : '';
-    return this.normalizeOptionalTimezone(value);
-  }
-
-  /** 校验 IANA 时区名。空串或非法值返回 null，让调用方继续往下找。 */
-  private normalizeOptionalTimezone(value?: string | null): string | null {
-    const candidate = typeof value === 'string' ? value.trim() : '';
-    if (!candidate) return null;
-    try {
-      new Intl.DateTimeFormat('en-US', { timeZone: candidate }).format();
-      return candidate;
-    } catch {
-      return null;
-    }
+    const metric = await this.users
+      .bodyMetrics()
+      .findFirst(effectiveTimezoneQuery(userId));
+    return normalizeIanaTimezone(metric?.value);
   }
 
   /**
@@ -1071,18 +1289,20 @@ export class PlanExecutionContextService {
   }
 
   /**
-   * 拉「用户本地某一天」的活动。
-   * 先按 UTC 扩 ±1 天取窗口（跨时区活动可能落在相邻 UTC 日），再按活动时区滤成真正的本地日。
+   * Loads ready activities whose athlete-local date falls within [fromLocalDate, toLocalDate].
+   * Queries UTC [from - 1d, to + 2d) to handle cross-timezone offsets, then filters by activity local date.
    */
-  private async loadActivitiesForLocalDate(
+  private async loadActivitiesForLocalWindow(
     userId: string,
-    localDate: string,
+    fromLocalDate: string,
+    toLocalDate: string,
     timezone: string | null,
   ) {
-    const center = scheduledDateFromCalendar(localDate);
-    const from = new Date(center.getTime());
+    const start = scheduledDateFromCalendar(fromLocalDate);
+    const from = new Date(start.getTime());
     from.setUTCDate(from.getUTCDate() - 1);
-    const to = new Date(center.getTime());
+    const end = scheduledDateFromCalendar(toLocalDate);
+    const to = new Date(end.getTime());
     to.setUTCDate(to.getUTCDate() + 2);
     const rows = await this.activityRead.findMany({
       where: readyActivityWhere({
@@ -1093,10 +1313,9 @@ export class PlanExecutionContextService {
       include: EXECUTION_ACTIVITY_INCLUDE,
     });
     return rows.filter((row) => {
-      const activityTimezone =
-        this.normalizeOptionalTimezone(row.timezone) ?? timezone;
+      const activityTimezone = normalizeIanaTimezone(row.timezone) ?? timezone;
       const ymd = this.localDateYmd(row.startTime, activityTimezone);
-      return ymd === localDate;
+      return Boolean(ymd && ymd >= fromLocalDate && ymd <= toLocalDate);
     });
   }
 
@@ -1104,9 +1323,12 @@ export class PlanExecutionContextService {
   private mapWorkout(
     row: ExecutionWorkoutRow,
     timezone: string | null,
+    loadReadouts: Map<number, ActualLoadReadout> | null,
   ): PlanExecutionWorkout {
     const linkedActivities = (row.links ?? []).flatMap((link) =>
-      link.activity ? [this.mapActivity(link.activity, timezone)] : [],
+      link.activity
+        ? [this.mapActivity(link.activity, timezone, loadReadouts)]
+        : [],
     );
     return {
       id: row.id,
@@ -1137,17 +1359,19 @@ export class PlanExecutionContextService {
   private mapNullableActivity(
     row: ExecutionActivityRow | null,
     timezone: string | null,
+    loadReadouts: Map<number, ActualLoadReadout> | null,
   ): PlanExecutionActivity | null {
-    return row ? this.mapActivity(row, timezone) : null;
+    return row ? this.mapActivity(row, timezone, loadReadouts) : null;
   }
 
   /**
-   * DB 活动 → 快照活动。时间折到活动时区（没有则用用户时区），负荷走 resolveActivityLoad。
-   * linkedPlanWorkout 只取 PRIMARY 且未解除的那条。
+   * Maps a DB activity to a snapshot activity using LoadReadoutService when available
+   * so PMC and Coach share the exact same load-source priority (including sessionRpe).
    */
   private mapActivity(
     row: ExecutionActivityRow,
     timezone: string | null,
+    loadReadouts: Map<number, ActualLoadReadout> | null,
   ): PlanExecutionActivity {
     const durationSeconds =
       typeof row.timerTime === 'number'
@@ -1159,11 +1383,15 @@ export class PlanExecutionContextService {
       (link) =>
         link.role === PlanWorkoutActivityLinkRole.PRIMARY && !link.unlinkedAt,
     );
-    const activityTimezone =
-      this.normalizeOptionalTimezone(row.timezone) ?? timezone;
+    const activityTimezone = normalizeIanaTimezone(row.timezone) ?? timezone;
     const localTiming = row.startTime
       ? activityLocalTimingInZone(row.startTime, activityTimezone || 'UTC')
       : null;
+    const canonicalLoad = loadReadouts?.has(row.id)
+      ? roundNumber(loadReadouts.get(row.id)!.actualLoad)
+      : loadReadouts
+        ? null
+        : resolveFallbackActivityLoad(row);
     return {
       id: row.id,
       hashId: row.hashId,
@@ -1183,7 +1411,7 @@ export class PlanExecutionContextService {
         typeof row.distance === 'number'
           ? Number((row.distance / 1000).toFixed(1))
           : null,
-      load: resolveActivityLoad(row),
+      load: canonicalLoad,
       avgHeartRate: roundNumber(row.avgHeartRate),
       avgPower: roundNumber(row.avgPower),
       sessionRpe: roundNumber(row.sessionRpe),
@@ -1196,6 +1424,335 @@ export class PlanExecutionContextService {
             role: String(primaryLink.role),
           }
         : null,
+    };
+  }
+
+  private buildCurrentMonthSummary(args: {
+    anchorDate: string;
+    mappedWorkouts: PlanExecutionWorkout[];
+    windowActivities: PlanExecutionActivity[];
+    dayMarkers: Array<{ date: Date; type: string; note: string | null }>;
+    pmcRows: Array<{ date: Date; dailyValue: number }>;
+    competitionContext: PlanExecutionContext['competitionContext'];
+  }): PlanExecutionMonthSummary {
+    const month = calendarMonthContext(args.anchorDate).currentMonth;
+    const monthActivities = args.windowActivities.filter(
+      (activity) =>
+        activity.localDate != null &&
+        activity.localDate >= month.from &&
+        activity.localDate <= args.anchorDate,
+    );
+    const hasActivityLoad = monthActivities.some((a) => a.load != null);
+    const pmcMonthLoad = args.pmcRows.reduce((sum, row) => {
+      const ymd = ymdFromDate(row.date);
+      if (!ymd || ymd < month.from || ymd > args.anchorDate) return sum;
+      return sum + (Number.isFinite(row.dailyValue) ? row.dailyValue : 0);
+    }, 0);
+    const completedLoad = Math.round(
+      hasActivityLoad
+        ? monthActivities.reduce((sum, a) => sum + (a.load ?? 0), 0)
+        : pmcMonthLoad,
+    );
+
+    let unscoredDurationMinutes = 0;
+    let unscoredActivityCount = 0;
+    const sportMixMinutes: Record<string, number> = {};
+    for (const activity of monthActivities) {
+      const minutes = activity.durationMinutes ?? 0;
+      if (minutes > 0 && activity.sportType) {
+        sportMixMinutes[activity.sportType] =
+          (sportMixMinutes[activity.sportType] ?? 0) + minutes;
+      }
+      if (activity.load == null && minutes > 0) {
+        unscoredDurationMinutes += minutes;
+        unscoredActivityCount += 1;
+      }
+    }
+
+    const monthWorkouts = args.mappedWorkouts.filter(
+      (w) =>
+        w.scheduledDate != null &&
+        w.scheduledDate >= month.from &&
+        w.scheduledDate <= month.to,
+    );
+    const remainingWorkouts = monthWorkouts.filter(
+      (w) => w.scheduledDate! >= args.anchorDate && w.status !== 'DONE',
+    );
+    const missedSessions = monthWorkouts.filter(
+      (w) =>
+        w.scheduledDate! < args.anchorDate &&
+        w.status !== 'DONE' &&
+        w.linkedActivities.length === 0,
+    ).length;
+
+    const dayMarkers = args.dayMarkers
+      .map((m) => ({
+        date: ymdFromDate(m.date) ?? '',
+        type: String(m.type),
+        ...(m.note ? { note: m.note } : {}),
+      }))
+      .filter((m) => m.date >= month.from && m.date <= month.to);
+
+    const allCompetitions = [
+      ...(args.competitionContext?.recentEvents ?? []),
+      ...(args.competitionContext?.upcomingEvents ?? []),
+    ];
+    const seenCompetitionIds = new Set<string>();
+    const competitions: PlanExecutionMonthSummary['competitions'] = [];
+    for (const event of allCompetitions) {
+      if (seenCompetitionIds.has(event.id)) continue;
+      const endDate = event.endDate ?? event.startDate;
+      if (endDate >= month.from && event.startDate <= month.to) {
+        seenCompetitionIds.add(event.id);
+        competitions.push({
+          date: event.startDate,
+          title: event.title,
+          importance: event.importance,
+        });
+      }
+    }
+    competitions.sort((a, b) => a.date.localeCompare(b.date));
+
+    return {
+      month: month.month,
+      from: month.from,
+      to: month.to,
+      elapsedDays: month.dayOfMonth,
+      remainingDays: month.remainingDays,
+      completedLoad,
+      plannedRemainingLoad: Math.round(
+        remainingWorkouts.reduce((sum, w) => sum + (w.expectedLoad ?? 0), 0),
+      ),
+      completedSessions: monthActivities.length,
+      plannedRemainingSessions: remainingWorkouts.length,
+      missedSessions,
+      unscoredDurationMinutes,
+      unscoredActivityCount,
+      sportMixMinutes,
+      dayMarkers,
+      competitions,
+    };
+  }
+
+  private buildCurrentWeekLedger(args: {
+    anchorDate: string;
+    calendarWeekStart: CalendarWeekStart;
+    mappedWorkouts: PlanExecutionWorkout[];
+    windowActivities: PlanExecutionActivity[];
+    dayMarkers: Array<{ date: Date; type: string; note: string | null }>;
+    recentLoad: PlanExecutionContext['recentLoad'];
+  }): PlanExecutionWeekLedger {
+    const week = calendarWeekRange(args.anchorDate, args.calendarWeekStart);
+    const weekActivities = args.windowActivities.filter(
+      (activity) =>
+        activity.localDate != null &&
+        activity.localDate >= week.from &&
+        activity.localDate <= args.anchorDate,
+    );
+    const weekWorkouts = args.mappedWorkouts.filter(
+      (w) =>
+        w.scheduledDate != null &&
+        w.scheduledDate >= week.from &&
+        w.scheduledDate <= week.to,
+    );
+    const hasActivityLoad = weekActivities.some((a) => a.load != null);
+    const actualLoad = Math.round(
+      hasActivityLoad
+        ? weekActivities.reduce((sum, a) => sum + (a.load ?? 0), 0)
+        : (args.recentLoad.currentWeekLoad ?? 0),
+    );
+    const plannedTotalLoad = Math.round(
+      weekWorkouts.reduce((sum, w) => sum + (w.expectedLoad ?? 0), 0),
+    );
+
+    let unscoredDurationMinutes = 0;
+    let unscoredActivityCount = 0;
+    for (const activity of weekActivities) {
+      const minutes = activity.durationMinutes ?? 0;
+      if (activity.load == null && minutes > 0) {
+        unscoredDurationMinutes += minutes;
+        unscoredActivityCount += 1;
+      }
+    }
+
+    const markerByDate = new Map<string, string>();
+    for (const marker of args.dayMarkers) {
+      const ymd = ymdFromDate(marker.date);
+      if (!ymd || ymd < week.from || ymd > week.to) continue;
+      const existing = markerByDate.get(ymd);
+      if (
+        !existing ||
+        (!BLOCKING_DAY_MARKER_TYPES.has(existing) &&
+          BLOCKING_DAY_MARKER_TYPES.has(String(marker.type)))
+      ) {
+        markerByDate.set(ymd, String(marker.type));
+      }
+    }
+
+    const days: PlanExecutionWeekDayLedger[] = [];
+    for (let offset = 0; offset < 7; offset += 1) {
+      const date = addDaysYmd(week.from, offset);
+      const planned = weekWorkouts
+        .filter((w) => w.scheduledDate === date)
+        .map((w) => ({
+          workoutId: w.id,
+          name: w.name,
+          sport: w.sportType,
+          min:
+            w.plannedDurationSeconds != null
+              ? Math.round(w.plannedDurationSeconds / 60)
+              : null,
+          estLoad: w.expectedLoad,
+          matched: w.status === 'DONE' || w.linkedActivities.length > 0,
+        }));
+      const actual = weekActivities
+        .filter((a) => a.localDate === date)
+        .map((a) => ({
+          hashId: a.hashId,
+          sport: a.sportType,
+          min: a.durationMinutes,
+          load: a.load,
+          linked: Boolean(a.linkedPlanWorkout),
+        }));
+      const marker = markerByDate.get(date);
+      const isBlockingMarker = Boolean(
+        marker && BLOCKING_DAY_MARKER_TYPES.has(marker),
+      );
+
+      let state: PlanExecutionWeekDayState;
+      if (date < args.anchorDate) {
+        if (planned.length > 0) {
+          const matchedCount = planned.filter((p) => p.matched).length;
+          state =
+            matchedCount >= planned.length
+              ? 'DONE'
+              : matchedCount > 0
+                ? 'PARTIAL'
+                : 'MISSED';
+        } else if (actual.length > 0) {
+          state = 'EXTRA';
+        } else {
+          state = 'REST_MARKER';
+        }
+      } else if (date === args.anchorDate) {
+        if (planned.length > 0) {
+          const matchedCount = planned.filter((p) => p.matched).length;
+          state =
+            matchedCount >= planned.length
+              ? 'DONE'
+              : matchedCount > 0
+                ? 'PARTIAL'
+                : 'TODAY_PLANNED';
+        } else if (actual.length > 0) {
+          state = 'EXTRA';
+        } else if (isBlockingMarker) {
+          state = 'REST_MARKER';
+        } else {
+          state = 'FUTURE_OPEN';
+        }
+      } else if (planned.length > 0) {
+        state = 'FUTURE_PLANNED';
+      } else if (isBlockingMarker) {
+        state = 'REST_MARKER';
+      } else {
+        state = 'FUTURE_OPEN';
+      }
+
+      days.push({
+        date,
+        state,
+        ...(marker ? { marker } : {}),
+        ...(planned.length > 0 ? { planned } : {}),
+        ...(actual.length > 0 ? { actual } : {}),
+      });
+    }
+
+    return {
+      from: week.from,
+      to: week.to,
+      actualLoad,
+      plannedTotalLoad,
+      previousWeekLoad: args.recentLoad.previousWeekLoad ?? 0,
+      unscoredDurationMinutes,
+      unscoredActivityCount,
+      days,
+    };
+  }
+
+  private buildWeeklyLoadsLast4w(
+    anchorDate: string,
+    rows: Array<{ date: Date; dailyValue: number }>,
+    calendarWeekStart: CalendarWeekStart,
+  ): PlanExecutionWeeklyLoadEntry[] {
+    return [-4, -3, -2, -1].map((weekOffset) => {
+      const range = calendarWeekRange(anchorDate, calendarWeekStart, weekOffset);
+      const load = rows.reduce((sum, row) => {
+        const ymd = ymdFromDate(row.date);
+        if (!ymd || ymd < range.from || ymd > range.to) return sum;
+        return sum + (Number.isFinite(row.dailyValue) ? row.dailyValue : 0);
+      }, 0);
+      return {
+        from: range.from,
+        to: range.to,
+        load: Math.round(load),
+      };
+    });
+  }
+
+  private buildPmcSnapshot(
+    anchorDate: string,
+    latestPmc: { CTL: number; ATL: number; TSB: number } | null,
+    rows: Array<{
+      date: Date;
+      dailyValue: number;
+      CTL?: number;
+      ATL?: number;
+      TSB?: number;
+    }>,
+  ): PlanExecutionPmcSnapshot {
+    const ctl = roundNumber(latestPmc?.CTL, 1);
+    const atl = roundNumber(latestPmc?.ATL, 1);
+    const tsb = roundNumber(latestPmc?.TSB, 1);
+    const acwr =
+      ctl != null && atl != null && ctl > 0 ? roundNumber(atl / ctl, 2) : null;
+
+    const target7dAgo = addDaysYmd(anchorDate, -7);
+    const min7dWindow = addDaysYmd(anchorDate, -9);
+    const ctl7dRow = rows
+      .filter((row) => {
+        const ymd = ymdFromDate(row.date);
+        return (
+          Boolean(ymd && ymd <= target7dAgo && ymd >= min7dWindow) &&
+          typeof row.CTL === 'number' &&
+          Number.isFinite(row.CTL)
+        );
+      })
+      .sort((a, b) => a.date.getTime() - b.date.getTime())
+      .at(-1);
+    const ctlRamp7d =
+      latestPmc?.CTL != null &&
+      Number.isFinite(latestPmc.CTL) &&
+      typeof ctl7dRow?.CTL === 'number'
+        ? roundNumber(latestPmc.CTL - ctl7dRow.CTL, 1)
+        : null;
+
+    const scoredDays = rows.filter(
+      (row) => Number.isFinite(row.dailyValue) && row.dailyValue > 0,
+    ).length;
+    const dataMaturity: PlanExecutionPmcSnapshot['dataMaturity'] =
+      (ctl ?? 0) >= 15 || scoredDays >= 10
+        ? 'ESTABLISHED'
+        : (ctl ?? 0) > 0 || scoredDays > 0
+          ? 'SPARSE'
+          : 'ZERO';
+
+    return {
+      ctl,
+      atl,
+      tsb,
+      acwr,
+      ctlRamp7d,
+      dataMaturity,
     };
   }
 
@@ -1350,6 +1907,10 @@ export class PlanExecutionContextService {
       linkedActivity: context.linkedActivity,
       nextWorkouts: context.nextWorkouts,
       recentLoad: context.recentLoad,
+      currentMonth: context.currentMonth,
+      currentWeek: context.currentWeek,
+      weeklyLoadsLast4w: context.weeklyLoadsLast4w,
+      pmcSnapshot: context.pmcSnapshot,
       recentEvents: context.recentEvents.map((event) => ({
         seq: event.seq,
         type: event.type,

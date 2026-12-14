@@ -55,8 +55,25 @@
     "staleActivity": "여기에 최근 활동 기록이 없습니다. 최근 활동을 가져오면 최신 훈련을 추천에 반영할 수 있습니다.",
     "moreContext": "추가 정보가 필요합니다",
     "continueSchedule": "다음 운동은 기존 일정에 따라 진행하세요.",
-    "unknownHistory": "현재 기록으로는 장기적인 훈련 상태를 판단하기 어렵습니다."
+    "unknownHistory": "현재 기록으로는 장기적인 훈련 상태를 판단하기 어렵습니다.",
+    "dayMarkerRest": "오늘 휴식일에 맞춰 충분히 회복하세요",
+    "dayMarkerRestBody": "캘린더에 오늘이 휴식일로 표시되어 있습니다. 추가 훈련 대신 수면과 수분 섭취, 회복에 집중하세요.",
+    "dayMarkerSick": "컨디션 회복과 휴식을 우선하세요",
+    "dayMarkerSickBody": "캘린더에 오늘이 컨디션 저하/질병으로 표시되어 있습니다. 훈련을 쉬고 휴식에 집중한 뒤 회복되면 Trainingload AI와 향후 일정을 조정하세요.",
+    "dayMarkerInjured": "부상 부위 보호와 회복이 우선입니다",
+    "dayMarkerInjuredBody": "캘린더에 오늘이 부상으로 표시되어 있습니다. 부상을 악화시킬 수 있는 훈련은 피하고, 향후 일정 조정은 Trainingload AI에 문의하세요.",
+    "dayMarkerVacation": "휴가 중에는 편하게 쉬세요",
+    "dayMarkerVacationBody": "캘린더에 오늘이 휴가로 표시되어 있습니다. 부담 없이 휴식을 취하고 복귀 시 Trainingload AI와 일정을 이어가세요."
   },
   "reviewDemoVerdict": "계획대로 회복하세요",
-  "reviewDemoSummary": "실제 부하 {load}가 현재 훈련 주기에 반영되었습니다."
+  "reviewDemoSummary": "실제 부하 {load}가 현재 훈련 주기에 반영되었습니다.",
+  "monthlyBaseline": {
+    "title": "월간 기준치가 자동 업데이트되었습니다",
+    "body": "최근 30일간의 건강 기록을 바탕으로 기준 파라미터를 업데이트했습니다: {changes} (설정에서 언제든 조정할 수 있습니다).",
+    "itemSeparator": ", ",
+    "restingHrChanged": "안정시 심박수 {previous} → {next} bpm",
+    "restingHrInitial": "안정시 심박수 {next} bpm",
+    "weightChanged": "체중 {previous} → {next} {unit}",
+    "weightInitial": "체중 {next} {unit}"
+  }
 }

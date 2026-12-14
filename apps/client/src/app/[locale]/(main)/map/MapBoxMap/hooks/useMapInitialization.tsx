@@ -59,7 +59,16 @@ export const useMapInitialization = ({
     useRuntimeMapConfiguration();
   const mapProvider = useMemo(
     () => (mapConfig ? createMapProvider(mapConfig) : null),
-    [mapConfig],
+    // Depend on primitive config fields so equivalent config snapshots do not
+    // tear down and recreate the map instance mid-flight.
+    [
+      mapConfig?.provider,
+      mapConfig?.styleUrl,
+      mapConfig?.tileUrl,
+      mapConfig?.attribution,
+      mapConfig?.maxZoom,
+      mapConfig?.publicToken,
+    ],
   );
   const activitiesLayerRef = useRef<ActivitiesLayer | undefined>(
     activitiesLayer,
@@ -384,6 +393,7 @@ export const useMapInitialization = ({
     // configured basemap.
     const renderRouteOnly = mapProvider.routeOnly;
     routeOnlyFallbackRef.current = renderRouteOnly;
+    let disposed = false;
     let resizeObserver: ResizeObserver | undefined;
     let styleFallbackTimer: ReturnType<typeof setTimeout> | undefined;
     const nextStyle = renderRouteOnly
@@ -442,6 +452,10 @@ export const useMapInitialization = ({
     }
 
     const currentMap = mapRef.current;
+    const handleStyleData = () => {
+      if (disposed || mapRef.current !== currentMap) return;
+      hideTextLabels();
+    };
     const clearStyleFallback = () => {
       if (!styleFallbackTimer) return;
       clearTimeout(styleFallbackTimer);
@@ -454,6 +468,7 @@ export const useMapInitialization = ({
       // basemap. `style.load` is the correct boundary for style readiness.
       currentMap.once("style.load", clearStyleFallback);
       styleFallbackTimer = setTimeout(() => {
+        if (disposed || mapRef.current !== currentMap) return;
         if (!currentMap.isStyleLoaded()) {
           routeOnlyFallbackRef.current = true;
           currentMap.setStyle(routeOnlyStyle(mapTheme));
@@ -461,47 +476,38 @@ export const useMapInitialization = ({
       }, 8_000);
     }
 
-    // 添加自动旋转
-    currentMap.on("load", () => {
+    const handleLoad = () => {
+      if (disposed || mapRef.current !== currentMap) return;
       clearStyleFallback();
       addActivitiesLayer();
-      // 隐藏底图标签
       hideTextLabels();
-      // 如果样式更新，重新隐藏标签
-      mapRef.current?.on("styledata", hideTextLabels);
-      // 添加 resize 监听器
+      currentMap.on("styledata", handleStyleData);
       const mapContainer = document.getElementById(containerId);
       if (mapContainer) {
+        resizeObserver?.disconnect();
         resizeObserver = new ResizeObserver(() => {
-          if (mapRef.current) {
-            mapRef.current.resize();
+          if (!disposed && mapRef.current === currentMap) {
+            currentMap.resize();
           }
         });
         resizeObserver.observe(mapContainer);
       }
-
-      // 输出初始缩放级别
-    });
-
-    // 添加缩放事件监听器
-    // mapRef.current.on("zoom", () => {
-    //   const currentZoom = mapRef.current?.getZoom();
-    // });
-
-    // // 添加缩放结束事件监听器
-    // mapRef.current.on("zoomend", () => {
-    //   const currentZoom = mapRef.current?.getZoom();
-    //   console.log("缩放结束，最终级别:", currentZoom?.toFixed(2));
-    // });
+    };
+    currentMap.on("load", handleLoad);
 
     return () => {
+      disposed = true;
       clearStyleFallback();
       currentMap.off("style.load", clearStyleFallback);
+      currentMap.off("load", handleLoad);
+      currentMap.off("styledata", handleStyleData);
       resizeObserver?.disconnect();
       listenersBoundRef.current = false;
       lastFittedBoundsKeyRef.current = null;
-      mapRef.current?.remove();
-      mapRef.current = null;
+      if (mapRef.current === currentMap) {
+        mapRef.current = null;
+      }
+      currentMap.remove();
     };
   }, [
     theme,
@@ -523,8 +529,12 @@ export const useMapInitialization = ({
       return;
     }
 
-    // style 还没 ready（比如刚 setStyle 或首次初始化），等 load 再画一次
+    // Wait for `load` when the style is not ready yet, and clean up the
+    // listener if data changes or the component unmounts first.
     map.once("load", addActivitiesLayer);
+    return () => {
+      map.off("load", addActivitiesLayer);
+    };
   }, [activitiesLayer, addActivitiesLayer]);
 
   const posterModal =

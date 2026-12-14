@@ -40,7 +40,15 @@
     "planScheduleConflictFallback": "Foram planejadas {completedWeeks} semanas. A semana {week} ainda tem um conflito nos treinos, e o rascunho completo não está pronto. Seu progresso foi preservado; tente novamente para continuar. Não há nenhuma pergunta aguardando sua confirmação.",
     "calendarEditAppliedFallback": "Confirmed and applied {count} course changes. Your calendar is updated.",
     "calendarEditReadyFallback": "{count} course changes are retained in the working draft and have been reviewed. The published schedule is unchanged. You can confirm in this conversation or with the calendar confirm button.",
-    "calendarEditAttentionFallback": "{count} draft changes are retained. The published schedule is unchanged. Some courses or weekly arrangements need attention; check the calendar notes and continue editing."
+    "calendarEditAttentionFallback": "{count} draft changes are retained. The published schedule is unchanged. Some courses or weekly arrangements need attention; check the calendar notes and continue editing.",
+    "calendarEditInProgressFallback": "{count} alterações estão preservadas no rascunho. A avaliação ainda não foi concluída e o calendário publicado não foi alterado. É possível continuar essas alterações.",
+    "calendarEditUndoFallback": "As alterações pendentes selecionadas foram desfeitas. Restam {count} alterações no rascunho. O calendário publicado não foi alterado.",
+    "pendingCourseAdditionUndoneFallback": "Esta sessão pendente de inclusão foi cancelada. O calendário publicado e as outras alterações pendentes permanecem inalterados.",
+    "calendarConfirmationApplied": "As alterações de treinos que você confirmou foram aplicadas. O calendário está atualizado.",
+    "calendarConfirmationNotApplied": "Esta confirmação não aplicou novas alterações de treinos. O calendário não foi modificado nesta tentativa. Confira as alterações pendentes mais recentes.",
+    "factGuidanceSessionChanged": "O contexto da recomendação de hoje mudou. Reabra a recomendação mais recente ou envie uma nova mensagem para continuar.",
+    "factsChangedCancelled": "Os dados de treino foram atualizados. Você pode gerar novamente com o contexto mais recente.",
+    "dsmlLeakFallback": "O modelo encontrou um erro de formato ao gerar a resposta, que foi bloqueada automaticamente. Tente novamente ou clique em Gerar novamente."
   },
   "planReplacementRules": {
     "restDays": "Dias de descanso",
@@ -259,7 +267,14 @@
     "polar_webhook_raw_body_missing": "Unable to read raw request body for webhook signature verification",
     "import_activity_start_in_future": "A atividade começa em mais de 24 horas. Confira o horário de início e importe novamente.",
     "import_identity_conflict": "Conflito de propriedade da atividade. Entre em contato com o suporte para resolver a importação.",
-    "intervals_icu_athlete_identity_missing": "Não foi possível verificar a identidade da conta Intervals.icu. Autorize novamente."
+    "intervals_icu_athlete_identity_missing": "Não foi possível verificar a identidade da conta Intervals.icu. Autorize novamente.",
+    "calendar_draft_changed": "O rascunho foi alterado em outro lugar. Carregue a versão mais recente antes de continuar.",
+    "calendar_draft_review_required": "Revise este rascunho antes de confirmar.",
+    "calendar_date_conflict_confirmation_required": "Algumas datas propostas coincidem com registros de descanso, saúde, férias ou competições. Revise os conflitos antes de aplicar.",
+    "calendar_coach_review_incomplete": "Aguarde a conclusão da avaliação do treinador antes de confirmar.",
+    "calendar_plan_changed": "O calendário publicado mudou após a revisão deste rascunho. Descarte-o ou peça ao treinador para reajustar com base no calendário atual.",
+    "calendar_course_changed": "Um treino no calendário foi alterado. Atualize o calendário antes de editar.",
+    "calendar_draft_operation_in_progress": "Outra operação de calendário ainda está em andamento. Aguarde a conclusão e tente novamente."
   },
   "mail": {
     "brand": {

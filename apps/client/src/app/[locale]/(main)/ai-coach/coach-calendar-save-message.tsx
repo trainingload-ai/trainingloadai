@@ -1,6 +1,7 @@
 "use client";
 
-import { Check, Loader2 } from "lucide-react";
+import { Loading03Icon, Tick02Icon } from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import { useTranslations } from "next-intl";
 import {
   readCalendarDraftSaved,
@@ -47,25 +48,20 @@ export function calendarSaveAssessment(
       : latest
         ? [latest]
         : [];
-  const review = currentReplies
-    .flatMap((message) => message.ui.parts)
-    .findLast((part) => {
-      if (
-        part.type !== "data-coach-tool" ||
-        part.data.name !== "PlanCalendarEdit"
-      )
-        return false;
-      const draft = part.data.input as {
-        id?: string;
-        revision?: number;
-        stage?: string;
-      } | null;
-      return (
-        draft?.id === saved.draftId &&
-        (draft.revision ?? 0) >= saved.revision &&
-        ["READY", "NEEDS_ATTENTION", "APPLIED"].includes(draft.stage ?? "")
-      );
-    });
+  const hasCalendarActivity = currentReplies.some((message) =>
+    message.ui.parts.some(
+      (part) =>
+        part.type === "data-coach-activity" &&
+        part.data.status === "completed" &&
+        (part.data.calendarEdit?.planId === saved.planId ||
+          part.data.toolName === "plan.calendar_edit"),
+    ),
+  );
+  const hasAnswerText = currentReplies.some((message) =>
+    message.ui.parts.some(
+      (part) => part.type === "text" && part.text.trim().length > 0,
+    ),
+  );
   if (running) return "evaluating";
   if (currentReplies.some((message) => readCoachTurnError(message.content)))
     return "reviewIncomplete";
@@ -74,7 +70,13 @@ export function calendarSaveAssessment(
     latestRun.data.status !== "completed"
   )
     return "reviewIncomplete";
-  if (review) return "evaluated";
+  if (
+    hasCalendarActivity ||
+    (latestRun?.type === "data-coach-run" &&
+      latestRun.data.status === "completed") ||
+    hasAnswerText
+  )
+    return "evaluated";
   if (currentReplies.length) return "reviewIncomplete";
   return "waitingForCoach";
 }
@@ -106,12 +108,13 @@ export function CoachCalendarSaveMessage({
       data-calendar-save-receipt
     >
       {state === "evaluating" ? (
-        <Loader2
+        <HugeIcon
+          icon={Loading03Icon}
           aria-hidden
-          className="mt-0.5 size-4 shrink-0 motion-safe:animate-spin"
+          className="mt-1 size-4 shrink-0 motion-safe:animate-spin"
         />
       ) : (
-        <Check aria-hidden className="mt-0.5 size-4 shrink-0" />
+        <HugeIcon icon={Tick02Icon} aria-hidden className="mt-1 size-4 shrink-0" />
       )}
       <div className="min-w-0">
         <p className="truncate font-medium">{saved.title}</p>

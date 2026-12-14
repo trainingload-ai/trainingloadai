@@ -29,12 +29,24 @@ import { PlanLifecycleService } from '@/api/plan/application/plan-lifecycle.serv
 import type { CreatePlanDto } from '@/api/plan/dto/create-plan.dto';
 import type { WorkoutDefinitionInput } from '@shared/workout-structure';
 import { PrismaService } from '@/prisma/prisma.service';
+import { acquireHashtextAdvisoryXactLock } from '@/prisma/hashtext-advisory-lock';
+import { lockFitnessUser } from '@/prisma/fitness-write-lock';
 import type { CreatePlanTemplatePreviewDto } from './dto/create-plan-template-preview.dto';
 import { RunningPlanCapabilityService } from './running-plan-capability.service';
 import { PlanTemplatePreviewRepository } from './persistence/plan-template-preview.repository';
 
 const PREVIEW_TTL_MS = 24 * 60 * 60 * 1000;
 const TOKEN_PATTERN = /^[A-Za-z0-9_-]{40,100}$/;
+const PREVIEW_RECEIPT_SELECT = {
+  templateKey: true,
+  templateVersion: true,
+  templateContentHash: true,
+  createdPlanId: true,
+} satisfies Prisma.PlanTemplatePreviewSelect;
+type PreviewReceipt = Pick<
+  PlanTemplatePreview,
+  keyof typeof PREVIEW_RECEIPT_SELECT
+>;
 
 function tokenHash(token: string) {
   return createHash('sha256').update(token).digest('hex');
@@ -325,15 +337,8 @@ export class PlanTemplateService {
       });
       eligibility = evaluated.eligibility;
       targetRace = evaluated.targetRace;
-      if (
-        eligibility.status === 'INPUT_REQUIRED' ||
-        eligibility.status === 'NOT_ELIGIBLE'
-      ) {
-        throw new BadRequestException({
-          code: eligibility.reasonCodes[0] ?? 'RUNNING_PLAN_INPUT_REQUIRED',
-          ...eligibility,
-        });
-      }
+      // Under G11 single-primary-plan lightweight template import, eligibility stays
+      // advisory only and never blocks direct template import into the primary plan.
       if (targetRace) {
         effectiveStartDate = this.alignTargetStartDate(
           targetRace.raceDate,
@@ -367,6 +372,40 @@ export class PlanTemplateService {
           : 'Invalid template preview input',
       );
     }
+    const calendar = draft.workouts.map((workout, workoutIndex) => {
+      const date = new Date(`${effectiveStartDate}T00:00:00.000Z`);
+      date.setUTCDate(
+        date.getUTCDate() + (workout.weekIndex - 1) * 7 + workout.dayIndex - 1,
+      );
+      return {
+        workoutIndex,
+        weekIndex: workout.weekIndex,
+        dayIndex: workout.dayIndex,
+        date: date.toISOString().slice(0, 10),
+        name: workout.name,
+      };
+    });
+    const earliestAllowedYmd =
+      typeof this.plans.getPrimaryPlanSchedulableStartDate === 'function'
+        ? await this.plans.getPrimaryPlanSchedulableStartDate(userId)
+        : null;
+    if (earliestAllowedYmd) {
+      const earliestWorkoutDate = calendar.reduce<string | null>(
+        (min, item) => (!min || item.date < min ? item.date : min),
+        null,
+      );
+      if (
+        (earliestWorkoutDate && earliestWorkoutDate < earliestAllowedYmd) ||
+        effectiveStartDate < earliestAllowedYmd
+      ) {
+        throw new BadRequestException({
+          code: 'PLAN_START_DATE_TOO_EARLY',
+          message: `Template workouts cannot start before ${earliestAllowedYmd}`,
+          earliestAvailableDate: earliestAllowedYmd,
+          firstWorkoutDate: earliestWorkoutDate ?? effectiveStartDate,
+        });
+      }
+    }
     const token = randomBytes(32).toString('base64url');
     const expiresAt = new Date(Date.now() + PREVIEW_TTL_MS);
     const draftHash = createHash('sha256')
@@ -384,6 +423,7 @@ export class PlanTemplateService {
       draftHash,
     };
     await this.previews.create({
+      select: { id: true },
       data: {
         userId,
         tokenHash: tokenHash(token),
@@ -396,19 +436,6 @@ export class PlanTemplateService {
         payload: draft as unknown as Prisma.InputJsonValue,
         expiresAt,
       },
-    });
-    const calendar = draft.workouts.map((workout, workoutIndex) => {
-      const date = new Date(`${effectiveStartDate}T00:00:00.000Z`);
-      date.setUTCDate(
-        date.getUTCDate() + (workout.weekIndex - 1) * 7 + workout.dayIndex - 1,
-      );
-      return {
-        workoutIndex,
-        weekIndex: workout.weekIndex,
-        dayIndex: workout.dayIndex,
-        date: date.toISOString().slice(0, 10),
-        name: workout.name,
-      };
     });
     return {
       previewToken: token,
@@ -440,6 +467,7 @@ export class PlanTemplateService {
     const hash = tokenHash(previewToken);
     const existing = await this.previews.findFirst({
       where: { tokenHash: hash, userId },
+      select: PREVIEW_RECEIPT_SELECT,
     });
     if (existing?.createdPlanId) {
       this.assertPreviewMatches(existing, template);
@@ -448,60 +476,112 @@ export class PlanTemplateService {
         reused: true,
       };
     }
-    return this.prisma.$transaction(async (tx) => {
-      const row = await this.previews.findFirst({
-        where: { tokenHash: hash, userId },
-      }, tx);
-      this.assertPreviewMatches(row, template);
-      if (row.createdPlanId) {
-        return {
-          ...(await this.plans.getPlanDetail(userId, row.createdPlanId, tx)),
-          reused: true,
-        };
-      }
-      if (row.expiresAt.getTime() <= Date.now())
-        throw new GoneException('Plan template preview has expired');
-
-      const claimedAt = new Date();
-      const claimed = await this.previews.updateMany({
-        where: {
-          id: row.id,
-          consumedAt: null,
-          createdPlanId: null,
-          expiresAt: { gt: claimedAt },
-        },
-        data: { consumedAt: claimedAt },
-      }, tx);
-      if (claimed.count !== 1) {
-        const current = await this.previews.findUnique({
-          where: { id: row.id },
-        }, tx);
-        if (current?.createdPlanId) {
+    const result = await this.prisma.$transaction(
+      async (tx) => {
+        await acquireHashtextAdvisoryXactLock(tx, userId);
+        await lockFitnessUser(tx, userId);
+        const row = await this.previews.findFirst(
+          {
+            where: { tokenHash: hash, userId },
+            select: {
+              ...PREVIEW_RECEIPT_SELECT,
+              id: true,
+              expiresAt: true,
+              payload: true,
+              normalizedInput: true,
+            },
+          },
+          tx,
+        );
+        this.assertPreviewMatches(row, template);
+        if (row.createdPlanId) {
           return {
-            ...(await this.plans.getPlanDetail(
-              userId,
-              current.createdPlanId,
-              tx,
-            )),
-            reused: true,
+            ...(await this.plans.getPlanDetail(userId, row.createdPlanId, tx)),
+            reused: true as const,
           };
         }
-        throw new GoneException('Plan template preview is no longer available');
-      }
+        if (row.expiresAt.getTime() <= Date.now())
+          throw new GoneException('Plan template preview has expired');
 
-      const payload = row.payload as unknown as PlanTemplatePlanDraft;
-      const created = await this.plans.createPlan(
+        const claimedAt = new Date();
+        const claimed = await this.previews.updateMany(
+          {
+            where: {
+              id: row.id,
+              consumedAt: null,
+              createdPlanId: null,
+              expiresAt: { gt: claimedAt },
+            },
+            data: { consumedAt: claimedAt },
+          },
+          tx,
+        );
+        if (claimed.count !== 1) {
+          const current = await this.previews.findUnique(
+            {
+              where: { id: row.id, userId },
+              select: { createdPlanId: true },
+            },
+            tx,
+          );
+          if (current?.createdPlanId) {
+            return {
+              ...(await this.plans.getPlanDetail(
+                userId,
+                current.createdPlanId,
+                tx,
+              )),
+              reused: true as const,
+            };
+          }
+          throw new GoneException(
+            'Plan template preview is no longer available',
+          );
+        }
+
+        const payload = row.payload as unknown as PlanTemplatePlanDraft;
+        const normalizedInput = row.normalizedInput as { startDate?: string };
+        const appended = await this.plans.appendWorkoutsToPrimaryPlan(
+          userId,
+          {
+            startDate: normalizedInput?.startDate,
+            workouts: payload.workouts as unknown as CreatePlanDto['workouts'],
+            source: 'template',
+            title: payload.title,
+            goal: payload.goal,
+            meta: {
+              source: 'manual',
+              action: 'plan_template_import',
+            },
+          },
+          { tx },
+        );
+        const planId = appended.plan.id;
+        await this.previews.update(
+          {
+            where: { id: row.id },
+            data: { createdPlanId: planId },
+            select: { id: true },
+          },
+          tx,
+        );
+        return { ...appended, reused: false as const };
+      },
+      { timeout: 60_000 },
+    );
+    if (
+      !result.reused &&
+      'workoutIds' in result &&
+      result.workoutIds.length > 0
+    ) {
+      await this.plans.notifyWorkoutsChanged?.(
         userId,
-        payload as unknown as CreatePlanDto,
-        { tx },
+        'plan_append_template',
+        result.workoutIds,
+        result.plan.id,
       );
-      const planId = created.plan.id;
-      await this.previews.update({
-        where: { id: row.id },
-        data: { createdPlanId: planId },
-      }, tx);
-      return { ...created, reused: false };
-    });
+    }
+    return result;
   }
 
   private requiredTemplate(slug: string) {
@@ -627,6 +707,7 @@ export class PlanTemplateService {
         ? 'PACE_RANGE_WITH_RPE_FALLBACK'
         : 'RPE_WITH_OPTIONAL_PERSONAL_PACE',
       contentHash: template.contentHash,
+      scheduleVersion: template.scheduleVersion ?? null,
       variantId: variant.id,
       periodWeeks: variant.periodWeeks,
       trainingDaysPerWeek: variant.trainingDaysPerWeek,
@@ -666,15 +747,18 @@ export class PlanTemplateService {
     };
   }
 
-  private assertPreviewMatches(
-    row: PlanTemplatePreview | null,
+  private assertPreviewMatches<T extends PreviewReceipt>(
+    row: T | null,
     template: PlanTemplateDefinition,
-  ): asserts row is PlanTemplatePreview {
+  ): asserts row is T {
     if (!row) throw new NotFoundException('Plan template preview not found');
+    // A consumed token is a receipt. Publishing a new version must not
+    // turn a successful import with a lost response into another append.
     if (
       row.templateKey !== template.key ||
-      row.templateVersion !== template.version ||
-      row.templateContentHash !== template.contentHash
+      (!row.createdPlanId &&
+        (row.templateVersion !== template.version ||
+          row.templateContentHash !== template.contentHash))
     ) {
       throw new GoneException(
         'Plan template preview is stale; create a new preview',

@@ -1,4 +1,3 @@
-import { RollingPlanRuntimeModule } from './rolling-plan/rolling-plan-runtime.module';
 import { Module, NestModule, MiddlewareConsumer, Logger } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import configuration from './config/config';
@@ -36,7 +35,6 @@ import { ApiThrottlerGuard } from './guard/api-throttler.guard';
 import { EventEmitterModule } from '@nestjs/event-emitter';
 import { ReviewModule } from './review/review.module';
 import { NotificationModule } from './api/notification/notification.module';
-import { ReviewApiModule } from './api/review/review.module';
 import { ImportingModule } from './importing';
 import { IntervalsIcuModule } from './api/intervals-icu/intervals-icu.module';
 import { SportCatalogModule } from './sports/sport-catalog.module';
@@ -44,6 +42,7 @@ import { OAuthModule } from './oauth/oauth.module';
 import { OAuthHybridAuthGuard } from './oauth/oauth-hybrid-auth.guard';
 import { CompetitionModule } from './api/competition/competition.module';
 import { HealthDataModule } from './health-data/health-data.module';
+import { MonthlyHealthBaselineModule } from './health-data/monthly-baseline/monthly-health-baseline.module';
 import { UserDataExportModule } from './user-data-export/user-data-export.module';
 import { PlanTemplateModule } from './api/plan-template/plan-template.module';
 import { RuntimeCapabilityModule } from './runtime-capabilities/runtime-capability.module';
@@ -147,6 +146,7 @@ const envFilePath = [
     ]),
     PrismaModule,
     HealthDataModule,
+    MonthlyHealthBaselineModule,
     StorageModule,
     ActivityModule,
     UsersModule,
@@ -177,9 +177,7 @@ const envFilePath = [
     PublicModule,
     CompetitionModule,
     ReviewModule,
-    RollingPlanRuntimeModule,
     NotificationModule,
-    ReviewApiModule,
     ImportingModule,
     OAuthModule,
     UserDataExportModule,

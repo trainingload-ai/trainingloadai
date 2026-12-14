@@ -1,10 +1,8 @@
 "use client";
+
+import { groupCalendarDaySessions } from "./calendar-workout-session";
 import { sectionHeaderClassName } from "@/components/ui/section-header";
 import { isPlanDateNotGenerated, type PlanPlanning } from "@/lib/rolling-plan";
-import {
-  palette as tokenPalette,
-  visualColors as tokenVisual,
-} from "@trainingloadai/design-tokens/colors";
 
 import React from "react";
 import dayjs, { type Dayjs } from "dayjs";
@@ -13,7 +11,11 @@ import type { Activity } from "@/api/activities";
 import type { CompetitionEvent } from "@/api/competition-events";
 import type { PlanWorkout } from "@/api/plans";
 import { cn } from "@/lib/utils";
-import { resolveWorkoutSportLabelKind } from "@/lib/workout-sport-label";
+import { getPlanWorkoutDisplayKind } from "@/components/plan/detail/plan-detail-utils";
+import {
+  calendarIndicatorColors,
+  calendarWorkoutIndicatorColor,
+} from "./calendar-colors";
 import {
   getPlannedWorkoutLoad,
   MobileCalendarDayLoad,
@@ -34,14 +36,6 @@ import {
   CalendarDateContextMenu,
   type CalendarCreateKind,
 } from "./calendar-context-actions";
-import { CalendarPlanRangeBands } from "./calendar-plan-range-bands";
-
-const MONTH_MARKER_COLORS = {
-  activity: tokenPalette["sky-500"],
-  competition: tokenPalette["blue-300"],
-  workout: tokenVisual.assessment.accent,
-  strength: tokenPalette["violet-500"],
-} as const;
 
 export function MobileCalendarMonthPanel({
   activePlan,
@@ -54,14 +48,12 @@ export function MobileCalendarMonthPanel({
   onRequestMoveWorkout,
   getMoveWorkout,
   onCreateOnDate,
-  onAdjustSchedule,
   createWorkoutOnly,
   onNavigateMonth,
   onSelectActivity,
   onSelectCompetition,
   onSelectDate,
   onSelectWorkout,
-  range,
   selectedDate,
   showMonthHeading = true,
   tssByDate,
@@ -80,7 +72,6 @@ export function MobileCalendarMonthPanel({
   onRequestMoveWorkout?: (workout: PlanWorkout, trigger: HTMLElement) => void;
   getMoveWorkout?: (workout: PlanWorkout) => PlanWorkout | undefined;
   onCreateOnDate?: (kind: CalendarCreateKind, date: Dayjs) => void;
-  onAdjustSchedule?: (date: Dayjs) => void;
   createWorkoutOnly?: boolean;
   onNavigateMonth: (direction: 1 | -1) => void;
   onSelectActivity: (activity: Activity) => void;
@@ -98,7 +89,6 @@ export function MobileCalendarMonthPanel({
 }) {
   const locale = useLocale();
   const t = useTranslations("MobileCalendarTimeline");
-  const tStart = useTranslations("PlanStartConversation");
   const monthSwipeStartRef = React.useRef<{ x: number; y: number } | null>(
     null,
   );
@@ -143,6 +133,13 @@ export function MobileCalendarMonthPanel({
     const first = visible[0] ?? currentMonth.startOf("month").startOf("week");
     return Array.from({ length: 42 }, (_, index) => first.add(index, "day"));
   }, [currentMonth, weeks]);
+  const gridWeeks = React.useMemo(
+    () =>
+      Array.from({ length: 6 }, (_, index) =>
+        gridDays.slice(index * 7, index * 7 + 7),
+      ),
+    [gridDays],
+  );
   const weekdays = gridDays.slice(0, 7);
   const openWorkout = (workout: PlanWorkout) =>
     onSelectWorkout(workout, selectedDate);
@@ -181,11 +178,16 @@ export function MobileCalendarMonthPanel({
             </h2>
           ) : null}
 
-          <div className={cn("grid grid-cols-7", showMonthHeading && "mt-4")}>
+          <div
+            className={cn(
+              "grid grid-cols-7 border-b border-divider",
+              showMonthHeading && "mt-4",
+            )}
+          >
             {weekdays.map((date) => (
               <div
                 key={date.format("d")}
-                className="pb-2 text-center text-mobile-unit pc:text-[10px] font-semibold uppercase text-muted-foreground"
+                className="pb-2 text-center text-caption font-medium uppercase text-muted-foreground"
               >
                 {weekdayFormatter.format(date.toDate())}
               </div>
@@ -193,128 +195,129 @@ export function MobileCalendarMonthPanel({
           </div>
 
           <MobileCalendarDateGrid>
-            <CalendarPlanRangeBands days={gridDays} range={range}
-              isDateIncluded={(date) => !(activePlan && isPlanDateNotGenerated(activePlan, date.format("YYYY-MM-DD")))}
-              className="top-2 auto-rows-[3rem] gap-px"
-              bandClassName="border-t-0 bg-success/10 bg-[repeating-linear-gradient(-45deg,transparent_0_11px,color-mix(in_srgb,var(--success)_18%,transparent)_11px_12px)] dark:bg-success/10" />
-            {gridDays.map((date) => {
-              const key = date.format("YYYY-MM-DD");
-              const activities = activitiesByDate[key] ?? [];
-              const workouts = workoutsByDate[key] ?? [];
-              const events = competitionEventsByDate[key] ?? [];
-              const selected = key === selectedKey;
-              const today = date.isSame(dayjs(), "day");
-              const inMonth = date.month() === currentMonth.month();
-              const isPlanStart = Boolean(
-                range && date.isSame(range.startOfWeek, "day"),
-              );
-              const dayButton = (
-                <button
-                  key={key}
-                  data-calendar-date={key}
-                  data-tap-feedback="false"
-                  type="button"
-                  onClick={() => onSelectDate(date)}
-                  aria-current={today ? "date" : undefined}
-                  aria-description={
-                    isPlanStart ? tStart("dateLabel") : undefined
-                  }
-                  aria-pressed={selected}
-                  style={{ WebkitTapHighlightColor: "transparent" }}
-                  className={cn(
-                    "relative flex h-12 min-w-0 touch-manipulation flex-col items-center justify-center rounded-compact px-0.5 text-sm font-semibold tabular-nums transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                    !inMonth &&
-                      !today &&
-                      !selected &&
-                      !isPlanStart &&
-                      "opacity-30",
-                  )}
-                >
-                  <span
-                    className={cn(
-                      "grid size-7 place-items-center rounded-full",
-                      selected && "bg-palette-sky-500 text-palette-white",
-                      today && !selected && "border border-ring text-ring",
-                    )}
-                  >
-                    {date.date()}
-                  </span>
-                  <span className="mt-1.5 flex h-2.5 w-9 flex-wrap content-center items-center justify-center gap-0.5">
-                    {events.length > 0 ? (
+            {gridWeeks.map((week) => (
+              <div
+                key={week[0].format("YYYY-MM-DD")}
+                className="grid grid-cols-7 gap-x-px"
+              >
+                {week.map((date) => {
+                  const key = date.format("YYYY-MM-DD");
+                  const activities = activitiesByDate[key] ?? [];
+                  const workouts = workoutsByDate[key] ?? [];
+                  const { standaloneActivities } = groupCalendarDaySessions(
+                    workouts,
+                    activities,
+                  );
+                  const events = competitionEventsByDate[key] ?? [];
+                  const selected = key === selectedKey;
+                  const today = date.isSame(dayjs(), "day");
+                  const inMonth = date.month() === currentMonth.month();
+                  const dayButton = (
+                    <button
+                      key={key}
+                      data-calendar-date={key}
+                      data-tap-feedback="false"
+                      type="button"
+                      onClick={() => onSelectDate(date)}
+                      aria-current={today ? "date" : undefined}
+                      aria-pressed={selected}
+                      style={{ WebkitTapHighlightColor: "transparent" }}
+                      className={cn(
+                        "relative flex h-[52px] min-w-0 touch-manipulation flex-col items-center justify-start rounded-control px-1 pb-1 pt-1 text-body font-medium tabular-nums transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                        (selected || today) && "font-semibold",
+                        !inMonth &&
+                          !today &&
+                          !selected &&
+                          "text-muted-foreground/50",
+                      )}
+                    >
                       <span
-                        data-calendar-marker="competition"
-                        className="size-1.5 rounded-full"
-                        style={{
-                          backgroundColor: MONTH_MARKER_COLORS.competition,
-                        }}
-                      />
-                    ) : null}
-                    {workouts.slice(0, 4).map((workout) => {
-                      const mark = workoutChangeMarks?.get(workout.id);
-                      return (
-                        <span
-                          key={workout.id}
-                          data-calendar-marker="workout"
-                          data-calendar-marker-change={mark?.side}
-                          data-calendar-action={mark?.action}
-                          className="size-1.5 rounded-full"
-                          style={
-                            calendarProposalStyle(mark, "marker") ?? {
+                        className={cn(
+                          "grid size-7 place-items-center rounded-full",
+                          selected && "bg-palette-sky-500 text-palette-white",
+                          today &&
+                            !selected &&
+                            "bg-brand-soft text-brand-text",
+                        )}
+                      >
+                        {date.date()}
+                      </span>
+                      <span className="mt-1 flex h-3 w-9 flex-wrap content-start items-center justify-center gap-1">
+                        {events.length > 0 ? (
+                          <span
+                            data-calendar-marker="competition"
+                            className="size-1.5 rounded-full"
+                            style={{
                               backgroundColor:
-                                resolveWorkoutSportLabelKind({ ...workout, structureKind: workout.structureKind ?? workout.structure?.kind }) === "strength"
-                                  ? MONTH_MARKER_COLORS.strength
-                                  : MONTH_MARKER_COLORS.workout,
-                            }
-                          }
-                        />
-                      );
-                    })}
-                    {Array.from({ length: Math.min(activities.length, 4) }).map(
-                      (_, index) => (
-                        <span
-                          key={`activity-${index}`}
-                          data-calendar-marker="activity"
-                          className="size-1.5 rounded-full"
-                          style={{
-                            backgroundColor: MONTH_MARKER_COLORS.activity,
-                          }}
-                        />
-                      ),
-                    )}
-                  </span>
-                </button>
-              );
-              const cell = onCreateOnDate ? (
-                <CalendarDateContextMenu
-                  key={key}
-                  trigger={dayButton}
-                  onCreate={(kind) => onCreateOnDate(kind, date)}
-                  onAdjustSchedule={
-                    onAdjustSchedule ? () => onAdjustSchedule(date) : undefined
-                  }
-                  workoutOnly={createWorkoutOnly}
-                />
-              ) : (
-                dayButton
-              );
-              return onMoveWorkout ? (
-                <MobileCalendarDateDropTarget key={key} date={key}>
-                  {cell}
-                </MobileCalendarDateDropTarget>
-              ) : (
-                cell
-              );
-            })}
+                                calendarIndicatorColors.competition,
+                            }}
+                          />
+                        ) : null}
+                        {workouts.slice(0, 4).map((workout) => {
+                          const mark = workoutChangeMarks?.get(workout.id);
+                          return (
+                            <span
+                              key={workout.id}
+                              data-calendar-marker="workout"
+                              data-calendar-marker-change={mark?.side}
+                              data-calendar-action={mark?.action}
+                              className="size-1.5 rounded-full"
+                              style={
+                                calendarProposalStyle(mark, "marker") ?? {
+                                  backgroundColor:
+                                    calendarWorkoutIndicatorColor(
+                                      getPlanWorkoutDisplayKind(workout),
+                                    ),
+                                }
+                              }
+                            />
+                          );
+                        })}
+                        {Array.from({
+                          length: Math.min(standaloneActivities.length, 4),
+                        }).map((_, index) => (
+                          <span
+                            key={`activity-${index}`}
+                            data-calendar-marker="activity"
+                            className="size-1.5 rounded-full"
+                            style={{
+                              backgroundColor: calendarIndicatorColors.activity,
+                            }}
+                          />
+                        ))}
+                      </span>
+                    </button>
+                  );
+                  const cell = onCreateOnDate ? (
+                    <CalendarDateContextMenu
+                      key={key}
+                      trigger={dayButton}
+                      onCreate={(kind) => onCreateOnDate(kind, date)}
+                      workoutOnly={createWorkoutOnly}
+                    />
+                  ) : (
+                    dayButton
+                  );
+                  return onMoveWorkout ? (
+                    <MobileCalendarDateDropTarget key={key} date={key}>
+                      {cell}
+                    </MobileCalendarDateDropTarget>
+                  ) : (
+                    cell
+                  );
+                })}
+              </div>
+            ))}
           </MobileCalendarDateGrid>
         </div>
 
-        <div className="flex min-h-0 flex-1 flex-col border-t border-border/70">
+        <div className="flex min-h-0 flex-1 flex-col border-t border-divider">
           <div className={`${sectionHeaderClassName} shrink-0`}>
             <div className="min-w-0 flex-1">
               <div className="truncate text-mobile-caption pc:text-xs font-medium text-muted-foreground">
                 {selectedDateLine}
               </div>
-              <h2 className="mt-0.5 text-sm font-semibold text-foreground">
+              <h2 className="mt-1 text-body font-semibold text-foreground">
                 {hasSelectedContent ? t("dayContent") : t("noSchedule")}
               </h2>
             </div>
@@ -337,6 +340,7 @@ export function MobileCalendarMonthPanel({
                   <MobileCalendarWorkoutList
                     selectedDate={selectedKey}
                     workoutsByDate={workoutsByDate}
+                    activities={selectedActivities}
                     marks={workoutChangeMarks}
                     actions={workoutActions}
                     onSelect={openWorkout}

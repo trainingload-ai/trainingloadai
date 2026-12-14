@@ -1,4 +1,6 @@
+import { describe, expect, it, jest } from '@jest/globals';
 import { ConflictException, NotFoundException } from '@nestjs/common';
+import { readyActivityWhere } from '@/utils/activity-ready-where';
 import { HealthDataRepository } from '../persistence/health-data.repository';
 import { SleepClassificationService } from '../sleep/sleep-classification.service';
 import { sleepSourceRevision, type SleepSource } from '../sleep/sleep-sources';
@@ -19,14 +21,14 @@ function setup() {
   };
   const tx = {
     externalHealthSession: {
-      findMany: jest.fn().mockResolvedValue([source]),
-      findFirst: jest.fn().mockResolvedValue(source),
-      update: jest.fn().mockResolvedValue(source),
+      findMany: jest.fn(async () => [source]),
+      findFirst: jest.fn(async () => source),
+      update: jest.fn(async () => source),
     },
-    externalHealthSample: { findMany: jest.fn().mockResolvedValue([]) },
-    activity: { findMany: jest.fn().mockResolvedValue([]) },
-    $executeRaw: jest.fn().mockResolvedValue(1),
-    $queryRaw: jest.fn().mockResolvedValue([]),
+    externalHealthSample: { findMany: jest.fn(async () => []) },
+    activity: { findMany: jest.fn(async () => []) },
+    $executeRaw: jest.fn(async () => 1),
+    $queryRaw: jest.fn(async () => []),
   };
   const prisma = {
     ...tx,
@@ -45,6 +47,18 @@ function setup() {
 }
 
 describe('SleepClassificationService', () => {
+  it('returns an empty classification without reading wake evidence when there are no sessions', async () => {
+    const { service, tx } = setup();
+    tx.externalHealthSession.findMany.mockResolvedValueOnce([]);
+
+    const window = await service.getWindow('owner', '2026-12-01', '2026-12-03');
+
+    expect(window.sessions).toEqual([]);
+    expect(window.days).toEqual([]);
+    expect(tx.externalHealthSample.findMany).not.toHaveBeenCalled();
+    expect(tx.activity.findMany).not.toHaveBeenCalled();
+  });
+
   it('reads both sleep kinds under ownership, provider eligibility and ready-snapshot gates', async () => {
     const { service, tx, prisma } = setup();
     const result = await service.getWindow(
@@ -65,6 +79,34 @@ describe('SleepClassificationService', () => {
         }),
       }),
     );
+    expect(tx.externalHealthSession.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        select: expect.objectContaining({
+          segments: {
+            select: {
+              segmentType: true,
+              startTime: true,
+              endTime: true,
+              status: true,
+            },
+            orderBy: { position: 'asc' },
+          },
+        }),
+      }),
+    );
+    expect(tx.activity.findMany).toHaveBeenCalledWith({
+      where: readyActivityWhere({
+        userId: 'athlete',
+        status: 'FINISHED',
+        startTime: { lt: new Date('2026-12-07T14:00Z') },
+        endTime: {
+          gt: new Date('2026-11-15T10:00Z'),
+          lte: new Date('2026-12-04'),
+        },
+        timerTime: { gt: 0 },
+      }),
+      select: { startTime: true, endTime: true },
+    });
     expect(prisma.$transaction).toHaveBeenCalledWith(expect.any(Function), {
       isolationLevel: 'RepeatableRead',
     });

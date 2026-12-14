@@ -222,7 +222,11 @@ const config = {
           DEFAULT: "hsl(var(--gray-200))", // 浅灰色（近似 gray-200）
         },
         border: "var(--border)",
+        divider: "var(--divider)",
+        "chart-grid": "var(--chart-grid)",
+        track: "var(--track)",
         input: "var(--input)",
+        "input-surface": "var(--input-surface)",
         ring: "var(--ring)",
         background: "var(--background)",
         foreground: "var(--foreground)",
@@ -237,6 +241,33 @@ const config = {
         destructive: {
           DEFAULT: "var(--destructive)",
           foreground: "var(--destructive-foreground)",
+          soft: "var(--destructive-soft)",
+        },
+        success: {
+          DEFAULT: "var(--success)",
+          soft: "var(--success-soft)",
+        },
+        warning: {
+          DEFAULT: "var(--warning)",
+          soft: "var(--warning-soft)",
+        },
+        info: {
+          DEFAULT: "var(--info)",
+          soft: "var(--info-soft)",
+        },
+        load: {
+          DEFAULT: "var(--load)",
+          soft: "var(--load-soft)",
+        },
+        brand: {
+          DEFAULT: "var(--brand)",
+          foreground: "var(--brand-foreground)",
+          soft: "var(--brand-soft)",
+          text: "var(--brand-text)",
+        },
+        "nav-active": {
+          DEFAULT: "var(--nav-active)",
+          foreground: "var(--nav-active-foreground)",
         },
         muted: {
           DEFAULT: "var(--muted)",
@@ -269,6 +300,58 @@ const config = {
           DEFAULT: "var(--card)",
           foreground: "var(--card-foreground)",
         },
+      },
+      boxShadow: {
+        card: "var(--tl-shadow-card)",
+        popover: "var(--tl-shadow-popover)",
+      },
+      fontSize: {
+        caption: [
+          "0.75rem",
+          { lineHeight: "1rem", letterSpacing: "0.01em", fontWeight: "500" },
+        ],
+        body: [
+          "0.875rem",
+          { lineHeight: "1.25rem", letterSpacing: "0em", fontWeight: "400" },
+        ],
+        subheading: [
+          "1rem",
+          { lineHeight: "1.5rem", letterSpacing: "-0.01em", fontWeight: "600" },
+        ],
+        title: [
+          "1.25rem",
+          { lineHeight: "1.75rem", letterSpacing: "-0.015em", fontWeight: "600" },
+        ],
+        display: [
+          "1.5rem",
+          { lineHeight: "2rem", letterSpacing: "-0.02em", fontWeight: "600" },
+        ],
+        metric: [
+          "2rem",
+          { lineHeight: "2.25rem", letterSpacing: "-0.03em", fontWeight: "600" },
+        ],
+      },
+      spacing: {
+        page: "var(--tl-space-page)",
+        section: "var(--tl-space-section)",
+        surface: "var(--tl-space-surface)",
+        card: "var(--tl-space-card)",
+        grid: "var(--tl-space-grid)",
+        "row-y": "var(--tl-space-row-y)",
+        "row-x": "var(--tl-space-row-x)",
+        "row-gap": "var(--tl-space-row-gap)",
+        "row-min": "var(--tl-space-row-min-height)",
+        "control-h": "var(--tl-space-control-height)",
+        "control-x": "var(--tl-space-control-pad-x)",
+        "input-x": "var(--tl-space-input-pad-x)",
+        "icon-gap": "var(--tl-space-icon-gap)",
+      },
+      borderRadius: {
+        control: "var(--tl-radius-control)",
+        card: "var(--tl-radius-card)",
+        popover: "var(--tl-radius-popover)",
+        surface: "var(--tl-radius-surface)",
+        badge: "var(--tl-radius-badge)",
       },
       keyframes: {
         "accordion-down": {

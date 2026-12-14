@@ -7,12 +7,6 @@ import zhMessages from "../../../../../packages/messages/client-core/zh.json";
 import itMessages from "../../../../../packages/messages/client-core/it.json";
 import { PlanCycleProgressChart } from "./plan-cycle-progress-chart";
 
-// SVG layout is verified in the browser; these tests exercise the surrounding UI.
-vi.mock("@/components/ui/chart", () => ({
-  ChartContainer: () => null,
-  ChartTooltip: () => null,
-}));
-
 type ChartProps = ComponentProps<typeof PlanCycleProgressChart>;
 type Locale = "zh" | "it";
 

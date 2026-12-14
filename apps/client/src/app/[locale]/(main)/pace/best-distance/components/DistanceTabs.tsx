@@ -59,7 +59,7 @@ export function DistanceTabs({
         className="no-scrollbar -mx-1 flex w-full overflow-x-auto px-1 scroll-smooth"
         style={{ scrollbarWidth: "none", msOverflowStyle: "none" }}
       >
-        <div className="flex min-w-full w-max items-center gap-1.5">
+        <div className="flex min-w-full w-max items-center gap-2">
           {options.map((option) => {
             const isActive = activeDistance === option.value;
             const label = option.translationKey
@@ -72,7 +72,7 @@ export function DistanceTabs({
                 data-value={option.value}
                 onClick={() => onDistanceChange(option.value)}
                 className={cn(
-                  "min-h-9 cursor-pointer select-none whitespace-nowrap rounded-md px-3 text-mobile-caption pc:text-xs font-medium transition-colors outline-none sm:min-h-8 sm:px-2.5",
+                  "h-8 cursor-pointer select-none whitespace-nowrap rounded-control px-3 text-caption font-medium transition-colors outline-none",
                   isActive
                     ? "bg-foreground text-background"
                     : "bg-neutral-200/70 text-muted-foreground hover:bg-neutral-300 dark:bg-muted dark:hover:bg-muted/80",

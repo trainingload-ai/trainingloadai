@@ -131,7 +131,12 @@
       "RECENT_ACTIVITY": "直近の活動",
       "PLAN_CONTEXT": "現在のトレーニングプラン",
       "COMPETITION_CONTEXT": "今後の大会予定",
-      "LOAD_ZERO_28D": "過去28日間の計算上のトレーニング負荷は0です"
+      "LOAD_ZERO_28D": "過去28日間の計算上のトレーニング負荷は0です",
+      "TODAY_DAY_MARKER_REST": "今日は休養日に設定されています",
+      "TODAY_DAY_MARKER_SICK": "今日は体調不良に設定されています",
+      "TODAY_DAY_MARKER_INJURED": "今日は怪我に設定されています",
+      "TODAY_DAY_MARKER_VACATION": "今日は休暇に設定されています",
+      "PENDING_CALENDAR_DRAFT": "未確認の予定変更があります"
     },
     "intents": {
       "OPEN_TODAY_WORKOUT": "今日のトレーニングを開く",
@@ -142,7 +147,7 @@
       "OPEN_ACTIVITY_REVIEW": "活動を振り返る",
       "CHECK_ACTIVITY_ASSOCIATION": "活動の関連付けを確認する",
       "OPEN_DECISION": "コーチの判断を見る",
-      "ASK_COACH": "コーチに聞く",
+      "ASK_COACH": "Trainingload AI に聞く",
       "VIEW_TOMORROW": "明日の予定を見る",
       "CREATE_TODAY_WORKOUT": "今日のトレーニングに追加する",
       "SCHEDULE_REMINDER": "後で通知する"

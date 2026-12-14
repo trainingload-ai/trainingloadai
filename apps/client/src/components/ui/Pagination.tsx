@@ -2,7 +2,8 @@
 
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { ArrowLeft01Icon, ArrowRight01Icon } from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import { useFormatter, useTranslations } from "next-intl";
 
 interface PaginationProps {
@@ -58,7 +59,7 @@ export function Pagination({
         aria-disabled={compact ? !hasPrevious || disabled : undefined}
         disabled={!compact && (!hasPrevious || disabled)}
       >
-        <ChevronLeft aria-hidden className={cn("size-4 rtl:rotate-180", !compact && "lg:hidden")} />
+        <HugeIcon icon={ArrowLeft01Icon} aria-hidden className={cn("size-4 rtl:rotate-180", !compact && "lg:hidden")} />
         {!compact && <span className="hidden lg:block">{t("prevPage")}</span>}
       </Button>
       {compact && (
@@ -77,7 +78,7 @@ export function Pagination({
         aria-disabled={compact ? !hasNext || disabled : undefined}
         disabled={!compact && (!hasNext || disabled)}
       >
-        <ChevronRight aria-hidden className={cn("size-4 rtl:rotate-180", !compact && "lg:hidden")} />
+        <HugeIcon icon={ArrowRight01Icon} aria-hidden className={cn("size-4 rtl:rotate-180", !compact && "lg:hidden")} />
         {!compact && <span className="hidden lg:block">{t("nextPage")}</span>}
       </Button>
     </div>

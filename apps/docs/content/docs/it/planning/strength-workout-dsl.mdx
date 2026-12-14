@@ -1,6 +1,6 @@
 ---
-title: DSL per allenamenti di forza
-description: Scrivi e valida un allenamento di forza completo su Trainingload.ai in modalità Regole con esercizi, gruppi di serie, carico, RPE o RIR e recupero.
+title: DSL allenamenti di forza
+description: Crea e valida un allenamento di forza completo su Trainingload.ai in modalità Regole con esercizi, gruppi di serie, carico, RPE o RIR e recupero.
 keywords:
   [
     "DSL forza Trainingload.ai",
@@ -9,20 +9,20 @@ keywords:
   ]
 ---
 
-# DSL per allenamenti di forza
+# DSL allenamenti di forza
 
-Lo Strength DSL è la forma testuale del builder per gli allenamenti di forza. Usalo quando copi una sessione da un allenatore, modifichi rapidamente più gruppi di serie o controlli l'esatta struttura che Trainingload.ai salverà. Descrive una singola sessione statica; ogni esercizio contiene uno o più gruppi di serie di riscaldamento o allenanti.
+Il DSL di forza è la forma testuale del costruttore di allenamenti di forza. Usalo quando incolli una scheda ricevuta da un allenatore, modifichi rapidamente più gruppi di serie o verifichi l’esatta struttura salvata da Trainingload.ai. Un documento DSL descrive una singola sessione statica, con uno o più gruppi di serie di riscaldamento o di lavoro dentro ciascun esercizio.
 
 ## Prima di iniziare
 
-- Apri un allenamento modificabile e scegli **Allenamento di forza** come sport.
-- Seleziona la scheda **Regole**. La scheda **Manuale** modifica visivamente la stessa struttura.
-- Stabilisci quali carichi sono noti. Usa `open` invece di inventare pesi o percentuali.
-- Mantieni le spiegazioni tecniche nelle note dell'allenamento. Il DSL contiene la prescrizione, non testo libero.
+- Apri il **Calendario**, clicca **+ Aggiungi allenamento** nella data desiderata (oppure apri un allenamento di forza esistente) e scegli **Allenamento di forza** come sport.
+- Passa alla scheda **Regole**. La scheda **Manuale** modifica lo stesso allenamento visivamente e permette di scegliere i movimenti dalla Libreria esercizi.
+- Verifica quali carichi conosci davvero. Usa `open` ogni volta che non hai un peso o un 1RM affidabile invece di tirare a indovinare.
+- Tieni le indicazioni discorsive nelle **Note** dell’allenamento—il DSL contiene serie e ripetizioni, non paragrafi liberi.
 
-## Parti dall'allenamento valido minimo
+## Parti dall’allenamento minimo valido
 
-Incolla questo codice in **Regole**:
+Incolla questo in **Regole**:
 
 ```text
 exercise "Goblet Squat" equipment dumbbell {
@@ -30,32 +30,25 @@ exercise "Goblet Squat" equipment dumbbell {
 }
 ```
 
-Poi seleziona **Valida input**. Questo esempio indica:
+Poi seleziona **Valida input**. Questo esempio significa:
 
-- un esercizio chiamato «Goblet Squat»;
-- attrezzatura manubrio (`dumbbell`);
-- tre serie allenanti da otto ripetizioni;
+- un esercizio chiamato “Goblet Squat”;
+- attrezzo manubrio (`dumbbell`);
+- tre serie di lavoro da otto ripetizioni;
 - nessun carico fisso;
-- tre ripetizioni in riserva;
+- tre ripetizioni in riserva (RIR);
 - 90 secondi di recupero dopo ogni serie.
 
-Ogni allenamento valido richiede almeno un esercizio. Ogni esercizio richiede un nome non vuoto tra virgolette e almeno una riga `work`.
-
-<DocsScreenshot
-  id="manual-plan-location"
-  title="Apri l'editor dal programma del piano"
-  description="Nel Manual Plan Builder prosegui fino alla selezione delle date, poi seleziona + Sessione nel giorno desiderato."
-  route="Piani → Manual Plan Builder → Selezione date → + Sessione"
-/>
+Ogni allenamento valido richiede almeno un esercizio, e ogni esercizio richiede un nome non vuoto tra virgolette più almeno una riga `work`.
 
 <DocsScreenshot
   id="strength-dsl-rules-input"
-  title="Strength DSL in modalità Regole"
-  description="Una sessione valida con due esercizi dopo la validazione, con la struttura salvata visibile nell'anteprima di forza."
-  route="Piani → Allenamento manuale → Allenamento di forza → Regole"
+  title="DSL di forza in modalità Regole"
+  description="Una sessione valida con due esercizi aperta dal Calendario dopo la validazione, con la struttura salvata visibile nell’anteprima di forza."
+  route="Calendario → + Aggiungi allenamento → Allenamento di forza → Regole"
 />
 
-## Capire la struttura del documento
+## Comprendi la struttura del documento
 
 Una sessione completa ha tre livelli:
 
@@ -69,60 +62,60 @@ exercise "Back Squat" equipment barbell {
 }
 ```
 
-1. `duration` e `session rpe` descrivono l'intera sessione. Entrambi sono facoltativi e possono comparire una sola volta.
-2. `exercise "…" {` apre un blocco esercizio. La parentesi graffa chiusa `}` lo chiude.
-3. Le righe `warmup` e `work` descrivono i gruppi di serie all'interno di quell'esercizio.
+1. `duration` e `session rpe` descrivono l’intera sessione. Entrambi sono opzionali e possono comparire al massimo una volta.
+2. `exercise "…" {` apre un blocco esercizio e `}` lo chiude.
+3. Le righe `warmup` e `work` dentro il blocco descrivono i tuoi gruppi di serie.
 
-Le righe vuote sono consentite. Commenti e testo discorsivo non fanno parte della grammatica.
+Le righe vuote sono ammesse; commenti e testo libero non fanno parte della grammatica.
 
-## Aggiungere le impostazioni di sessione
+## Aggiungi le impostazioni della sessione
 
-Inserisci queste righe prima del primo esercizio:
+Inserisci le righe opzionali a livello di sessione prima del primo esercizio:
 
 ```text
 duration 50m
 session rpe 6
 ```
 
-`duration` accetta secondi, minuti o ore, ad esempio `45s`, `50m` o `1.5h`. Rappresenta la durata pianificata dell'intero allenamento, non di una singola serie.
+`duration` accetta secondi, minuti o ore, come `45s`, `50m` o `1.5h`. Riguarda l’intero allenamento, non una singola serie.
 
-`session rpe` accetta un numero da 1 a 10. Indica la difficoltà complessiva pianificata della sessione. È distinto da `rpe` su una riga di gruppo di serie, che descrive il target di sforzo per quelle serie specifiche.
+`session rpe` accetta un numero da 1 a 10 per la difficoltà complessiva della seduta, separato da `rpe` sul singolo gruppo di serie.
 
-## Aggiungere un esercizio
+## Aggiungi un esercizio
 
 La forma base è:
 
 ```text
-exercise "Romanian Deadlift" {
+exercise "Stacco rumeno" {
   work 3x8 open rir 2 rest 2m
 }
 ```
 
-Il nome dell'esercizio deve essere racchiuso tra virgolette doppie e non può essere vuoto. I nomi possono essere nella lingua dell'atleta. Usa `\"` per inserire una virgoletta doppia all'interno del nome e `\\` per una barra rovesciata letterale.
+Il nome dell’esercizio deve stare tra virgolette doppie e non può essere vuoto. Puoi scrivere i nomi nella tua lingua. Fai l’escape di eventuali virgolette doppie interne con `\"` e di un backslash letterale con `\\`.
 
-L'attrezzatura è facoltativa:
+L’attrezzo è opzionale:
 
 ```text
-exercise "Romanian Deadlift" equipment barbell {
+exercise "Stacco rumeno" equipment barbell {
 ```
 
-Un codice attrezzatura può contenere lettere minuscole o maiuscole, cifre, trattini e underscore. Il DSL salvato normalizza il codice in minuscolo. Preferisci codici stabili come `barbell`, `dumbbell`, `bodyweight`, `cable` o `machine`.
+Un codice attrezzo accetta lettere, cifre, trattini e underscore e viene normalizzato in minuscolo al salvataggio. Preferisci codici chiari e coerenti come `barbell`, `dumbbell`, `bodyweight`, `cable` o `machine`.
 
-## Scrivere un gruppo di serie
+## Scrivi un gruppo di serie
 
-Usa questo ordine per ottenere un DSL leggibile e canonico:
+Scrivi le righe dei gruppi di serie in questo ordine così restano facili da leggere:
 
 ```text
 work PRESCRIPTION LOAD EFFORT rest DURATION
 ```
 
-Solo `warmup` o `work` e la prescrizione sono obbligatori. Se il carico viene omesso, assume valore predefinito libero, ma scrivere `open` rende chiaro l'intento. Sforzo e recupero sono facoltativi.
+Solo `warmup` o `work` insieme alla prescrizione sono obbligatori. Se ometti il carico vale `open` per impostazione predefinita, ma scrivere `open` rende chiaro l’intento. Sforzo e recupero sono opzionali.
 
 | Parte | Forma accettata | Esempio |
 | --- | --- | --- |
-| Tipo di serie | `warmup` o `work` | `work` |
+| Tipo serie | `warmup` o `work` | `work` |
 | Prescrizione | ripetizioni fisse, intervallo, AMRAP o tempo | `3x5`, `3x8-12`, `1x5+`, `3x45s` |
-| Carico | libero, peso, percentuale 1RM o corpo libero | `open`, `weight 80kg`, `weight 75%1rm`, `bodyweight` |
+| Carico | aperto, peso, percentuale 1RM o corpo libero | `open`, `weight 80kg`, `weight 75%1rm`, `bodyweight` |
 | Sforzo | RPE o RIR | `rpe 7`, `rir 2` |
 | Recupero | tempo dopo `rest` | `rest 90s`, `rest 3m` |
 
@@ -136,29 +129,29 @@ exercise "Back Squat" equipment barbell {
 }
 ```
 
-I gruppi di riscaldamento sono facoltativi. Almeno un gruppo allenante è obbligatorio, quindi un esercizio contenente solo righe `warmup` non supera la validazione.
+I gruppi di riscaldamento sono opzionali, mentre almeno un gruppo `work` è obbligatorio—un esercizio con sole righe `warmup` non supera la validazione.
 
-## Scegliere una prescrizione a ripetizioni o a tempo
+## Scegli una prescrizione per ripetizioni o tempo
 
 | Obiettivo | Sintassi | Significato |
 | --- | --- | --- |
-| Ripetizioni fisse | `3x5` | 3 serie da 5 ripetizioni |
-| Intervallo di ripetizioni | `3x8-12` | 3 serie da 8 a 12 ripetizioni ciascuna |
-| AMRAP | `1x5+` | 1 serie con flag AMRAP e base di 5 ripetizioni |
+| Ripetizioni fisse | `3x5` | 3 serie da 5 |
+| Intervallo di ripetizioni | `3x8-12` | 3 serie, da 8 a 12 ripetizioni ciascuna |
+| AMRAP | `1x5+` | 1 serie con base 5 ripetizioni, quante più possibili |
 | Serie a tempo | `3x45s` | 3 serie da 45 secondi |
 | Serie a tempo in minuti | `2x1.5m` | 2 serie da 90 secondi |
 
-Il numero di serie e i valori delle ripetizioni devono essere positivi. In un intervallo, scrivi prima il valore più piccolo.
+Numero di serie e ripetizioni devono essere numeri interi positivi, e negli intervalli il numero minore va sempre per primo.
 
-## Scegliere un carico
+## Scegli un carico
 
-### Carico libero
+### Carico aperto
 
 ```text
 work 3x10 open rir 3 rest 90s
 ```
 
-Usa `open` quando l'atleta deve scegliere il carico in giornata oppure quando non è disponibile uno storico affidabile dei carichi.
+Usa `open` quando vuoi scegliere il peso a sensazione quel giorno o non hai ancora uno storico affidabile dei carichi.
 
 ### Peso fisso
 
@@ -167,7 +160,7 @@ work 3x5 weight 80kg rpe 7 rest 3m
 work 3x5 weight 175lb rpe 7 rest 3m
 ```
 
-Scrivi il numero e `kg` o `lb` senza spazi in mezzo.
+Scrivi numero e `kg` o `lb` senza spazio in mezzo.
 
 ### Percentuale di 1RM
 
@@ -175,9 +168,9 @@ Scrivi il numero e `kg` o `lb` senza spazi in mezzo.
 work 4x4 weight 80%1rm rest 3m
 ```
 
-Usala solo quando l'esercizio ha un 1RM noto e aggiornato. La percentuale accettata è maggiore di 0 e non superiore a 100.
+Usa `%1rm` solo quando hai un 1RM recente e testato per quel movimento. I valori ammessi sono maggiori di 0 e fino a 100.
 
-### Corpo libero e sovraccarico o assistenza
+### Corpo libero e zavorra/assistenza
 
 ```text
 work 3x8 bodyweight rir 2 rest 90s
@@ -185,11 +178,11 @@ work 3x6 bodyweight +10kg rpe 8 rest 2m
 work 3x8 bodyweight -20kg rir 2 rest 2m
 ```
 
-`+10kg` indica peso aggiunto. `-20kg` indica un'assistenza che riduce il carico effettivo a corpo libero.
+`+10kg` aggiunge carico esterno; `-20kg` rappresenta un’assistenza che riduce il carico corporeo effettivo.
 
-## Scegliere RPE o RIR
+## Scegli RPE o RIR
 
-Usa un solo modello di sforzo per ogni riga di gruppo di serie:
+Usa un solo indicatore di sforzo per riga di gruppo di serie:
 
 ```text
 work 3x5 weight 80kg rpe 7 rest 3m
@@ -198,13 +191,13 @@ work 3x8 open rir 2 rest 2m
 
 - `rpe` accetta valori da 1 a 10.
 - `rir` accetta valori da 0 a 10.
-- Non inserirli entrambi sulla stessa riga.
+- Non metterli entrambi sulla stessa riga.
 
-RPE e RIR sono indicazioni di sforzo, non calcoli automatici del peso. `rpe 7` non induce Trainingload.ai a inventare o modificare un carico.
+RPE e RIR sono indicazioni di sforzo, non calcoli automatici del carico. Scrivere `rpe 7` non fa inventare o adattare un peso a Trainingload.ai.
 
-## Costruire una sessione completa localizzata
+## Costruisci una sessione completa in italiano
 
-I nomi degli esercizi sono contenuti dell'utente, quindi possono essere in italiano. Le parole chiave del DSL restano in inglese perché costituiscono la grammatica.
+I nomi degli esercizi sono tuoi contenuti, quindi possono essere scritti in qualsiasi lingua. Le parole chiave del DSL restano in inglese perché costituiscono la grammatica.
 
 ```text
 duration 45m
@@ -225,59 +218,55 @@ exercise "Plank" equipment bodyweight {
 }
 ```
 
-Questo esempio produce tre esercizi: un esercizio a ripetizioni con sovraccarico, un intervallo di ripetizioni a corpo libero e una tenuta isometrica a tempo.
+Questo esempio combina una spinta con bilanciere, un intervallo di ripetizioni a corpo libero e una tenuta isometrica a tempo.
 
-## Validare, confrontare e salvare
+## Valida, confronta e salva
 
 1. Seleziona **Valida input**.
-2. Leggi il primo errore di riga segnalato prima di modificare altre righe.
-3. Confronta l'anteprima della sessione di forza con il numero di esercizi e di serie allenanti previsto.
-4. Passa a **Manuale** se vuoi controllare visivamente i campi interpretati.
-5. Torna a **Regole** e conferma che il DSL normalizzato conservi lo stesso significato.
-6. Seleziona **Salva bozza**, riapri l'allenamento e verificalo di nuovo.
+2. Se compare un errore, correggi la prima riga segnalata e rivalida prima di riscrivere il resto.
+3. Controlla l’anteprima per verificare numero di esercizi e numero di serie di lavoro.
+4. Passa a **Manuale** quando vuoi per ispezionare visivamente i campi interpretati.
+5. Torna a **Regole**, conferma che il significato coincida, poi salva sul Calendario e riapri una volta per ricontrollare.
 
-La normalizzazione può convertire in minuscolo parole chiave, codici attrezzatura e unità oppure inserire esplicitamente `open`. Queste modifiche non alterano l'allenamento; un cambiamento in esercizi, numero di serie, prescrizione, carico, sforzo o recupero invece sì.
+Al salvataggio, parole chiave, codici attrezzo e unità possono normalizzarsi in minuscolo e un carico omesso può espandersi in `open`. Questa pulizia è normale e non cambia l’allenamento.
 
 ## Cosa non supporta il DSL
 
-Lo Strength DSL è una prescrizione statica della sessione. Non inserire nel testo:
+Il DSL di forza è una prescrizione statica di una singola sessione. Tieni fuori dal testo:
 
-- `if/else` o logica eseguibile;
-- regole di progressione settimanale o scarico;
-- blocchi `exercise` annidati;
-- attributi separati da virgola;
-- script di progressione eseguibili;
-- note o paragrafi di coaching.
+- `if/else` o logica condizionale;
+- regole di progressione o scarico settimanale;
+- blocchi esercizio annidati;
+- attributi separati da virgole;
+- script eseguibili di progressione;
+- note o paragrafi discorsivi.
 
-Inserisci le indicazioni umane nelle note dell'allenamento. Mantieni eventuali script esterni non supportati nel loro sistema originale invece di trasformarli in una prescrizione diversa.
+Inserisci le indicazioni per l’atleta nelle **Note** dell’allenamento e gestisci eventuali progressioni dinamiche nel tuo foglio o strumento esterno—inserisci qui solo la sessione concreta che intendi svolgere oggi.
 
-## Verifica l'allenamento
+## Verifica l’allenamento
 
-- L'allenamento utilizza **Allenamento di forza**, non uno sport di endurance.
-- Ogni esercizio ha un nome non vuoto tra virgolette.
-- Ogni esercizio contiene almeno un gruppo `work`.
-- Gli intervalli di ripetizioni sono ordinati dal valore minimo al massimo.
-- Ogni gruppo di serie usa al massimo un modello di carico e un modello di sforzo.
-- L'anteprima mostra gli esercizi e le serie allenanti previsti.
-- Riaprendo l'allenamento salvato il significato resta identico.
+- Lo sport è **Allenamento di forza**, non uno sport di endurance.
+- Ogni esercizio ha un nome non vuoto tra virgolette e almeno un gruppo `work`.
+- Gli intervalli di ripetizioni vanno dal basso verso l’alto, con al massimo un carico e un indicatore di sforzo per riga.
+- L’anteprima coincide con gli esercizi e le serie di lavoro previste, e riaprendo la sessione salvata l’allenamento resta identico.
 
 ## Risoluzione dei problemi
 
 | Errore o sintomo | Soluzione |
 | --- | --- |
-| Il nome dell'esercizio non può essere vuoto | Inserisci un nome non vuoto tra virgolette doppie, ad esempio `exercise "Back Squat" {`. |
-| L'allenamento di forza richiede almeno un esercizio | Aggiungi almeno un blocco `exercise` completo. |
-| L'esercizio richiede almeno una serie allenante | Aggiungi una riga `work`; i soli gruppi di riscaldamento non formano un esercizio valido. |
-| Prescrizione di serie non valida | Usa `3x5`, `3x8-12`, `1x5+` o una forma a tempo come `3x45s`. |
-| Le ripetizioni massime devono essere maggiori o uguali a quelle minime | Cambia `3x12-8` in `3x8-12`. |
-| Usa RPE oppure RIR, non entrambi | Rimuovi uno dei due target di sforzo dalla riga del gruppo di serie. |
-| Peso non valido | Scrivi `weight 80kg`, `weight 175lb` o `weight 80%1rm` senza spazi dentro il valore. |
-| Attributo di serie non supportato | Rimuovi testo libero, virgole, parole chiave sconosciute o logica dinamica dalla riga. |
-| Manca la parentesi graffa di chiusura dell'esercizio | Aggiungi `}` dopo l'ultimo gruppo di serie di quell'esercizio. |
-| Cambiare sport svuota o sostituisce l'editor | Copia o salva il DSL prima di cambiare sport, perché endurance e forza usano strutture diverse. |
+| Il nome dell’esercizio non può essere vuoto | Inserisci un nome non vuoto tra virgolette doppie, ad esempio `exercise "Back Squat" {`. |
+| L’allenamento di forza richiede almeno un esercizio | Aggiungi almeno un blocco `exercise` completo. |
+| L’esercizio richiede almeno una serie di lavoro | Aggiungi una riga `work`; i soli gruppi di riscaldamento non formano un esercizio valido. |
+| Prescrizione serie non valida | Usa `3x5`, `3x8-12`, `1x5+` oppure una forma a tempo come `3x45s`. |
+| Le ripetizioni massime devono essere maggiori o uguali alle minime | Cambia `3x12-8` in `3x8-12`. |
+| Usa RPE oppure RIR, non entrambi | Mantieni solo `rpe` oppure solo `rir` su quella riga. |
+| Peso non valido | Scrivi `weight 80kg`, `weight 175lb` o `weight 80%1rm` senza spazio prima dell’unità. |
+| Attributo serie non supportato | Rimuovi testo discorsivo, virgole, parole chiave sconosciute o logica dinamica dalla riga. |
+| Manca la parentesi graffa di chiusura dell’esercizio | Aggiungi una `}` dopo l’ultimo gruppo di serie dell’esercizio. |
+| Cambiare sport svuota o sostituisce l’editor | Copia o salva il DSL prima di cambiare sport perché endurance e forza usano strutture diverse. |
 
 ## Prossimi passi
 
-- Usa [Allenamenti di forza](/it/docs/planning/strength-workouts) per il builder visuale e le scelte di programmazione.
-- Leggi [Editor manuale degli allenamenti](/it/docs/planning/manual-workout-editor) per confrontare modalità Regole e Manuale.
-- Aggiungi l'allenamento a un piano con [Creare un piano di allenamento](/it/docs/guide/create-training-plan).
+- Usa [Allenamenti di forza](/it/docs/planning/strength-workouts) per il costruttore visuale e consigli di programmazione in palestra.
+- Leggi [Editor manuale allenamenti](/it/docs/planning/manual-workout-editor) per confrontare modalità Regole e Manuale.
+- Aggiungi l’allenamento al calendario in [Costruisci il tuo piano di allenamento](/it/docs/guide/create-training-plan).

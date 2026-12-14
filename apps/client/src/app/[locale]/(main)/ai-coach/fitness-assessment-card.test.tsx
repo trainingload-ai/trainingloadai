@@ -76,31 +76,25 @@ const fixture = (): FitnessAssessmentResult => ({
   noMetricWrite: true,
 });
 describe("fitness assessment user actions", () => {
-  it("submits only the displayed option and digest, then prevents duplicate clicks", async () => {
+  it("renders a read-only summary card without an in-card confirm button since adoption lives in the bottom pending bar", () => {
     const action = vi.fn(async () => {});
     render(<FitnessAssessmentCard input={fixture()} onAction={action} />);
-    fireEvent.click(screen.getByRole("button", { name: "确认采用" }));
-    await waitFor(() =>
-      expect(action).toHaveBeenCalledWith("确认采用", {
-        kind: "fitness_apply_confirmation",
-        calculationId: "calc",
-        applyOptionId: "target",
-        proposalDigest: "digest",
-      }),
-    );
-    expect(screen.getByRole("button", { name: "确认采用" })).toBeDisabled();
+    expect(screen.getByText("LTHR 177 → 176 bpm")).toBeVisible();
+    expect(
+      screen.queryByRole("button", { name: "确认采用" }),
+    ).not.toBeInTheDocument();
   });
-  it("disables expired adoption while keeping reassessment available", () => {
+  it("keeps reassessment available when an assessment expires without rendering an inline confirm button", () => {
     const r = fixture();
     r.preparationStatus = "READY";
     r.applyOptions[0].expiresAt = "2020-01-01T00:00:00Z";
     render(<FitnessAssessmentCard input={r} onAction={() => {}} />);
-    const applyButton = screen.getByRole("button", { name: "确认采用" });
+    expect(
+      screen.queryByRole("button", { name: "确认采用" }),
+    ).not.toBeInTheDocument();
     const recomputeButton = screen.getByRole("button", { name: "重新评估" });
-    expect(applyButton).toBeDisabled();
     expect(recomputeButton).not.toBeDisabled();
-    expect(applyButton.parentElement).toBe(recomputeButton.parentElement);
-    expect(applyButton.parentElement).toHaveClass("flex", "flex-wrap");
+    expect(recomputeButton.parentElement).toHaveClass("flex", "flex-wrap");
   });
   it("does not expose incomplete evidence as an assessment form", () => {
     const r = fixture();
@@ -155,7 +149,7 @@ describe("generic fitness result presentation", () => {
       render(<FitnessAssessmentCard input={r} onAction={() => {}} />);
       expect(
         screen.getByText(
-          `${metric === "VO2_MAX" ? "最大摄氧量" : metric}: — → ${value} ${unit}`,
+          `${metric === "VO2_MAX" ? "最大摄氧量" : metric} — → ${value} ${unit}`,
         ),
       ).toBeInTheDocument();
       expect(
@@ -163,6 +157,34 @@ describe("generic fitness result presentation", () => {
       ).not.toBeInTheDocument();
     },
   );
+  it("renders a single compact change card without noisy outer assessment headers or method details", () => {
+    const r = fixture();
+    r.observations = [
+      { metric: "last20MinutesMeanHeartRate", value: 176.2, unit: "bpm" },
+      { metric: "observedMaxHr", value: 184.0, unit: "bpm" },
+    ];
+    r.evidence.segment = {
+      activityHashId: "activity",
+      startSeconds: 600,
+      endSeconds: 2400,
+    };
+    const { container } = render(
+      <FitnessAssessmentCard input={r} onAction={() => {}} />,
+    );
+    const card = container.querySelector("[data-fitness-assessment-card]");
+    expect(card).not.toBeNull();
+    expect(card?.className).toContain("bg-card");
+    expect(card?.className).toContain("shadow-card");
+    expect(screen.getByText("LTHR 177 → 176 bpm")).toBeVisible();
+    expect(
+      screen.queryByRole("button", { name: "确认采用" }),
+    ).not.toBeInTheDocument();
+    expect(screen.queryByText("体能评估")).toBeNull();
+    expect(screen.queryByText("本次估计")).toBeNull();
+    expect(screen.queryByText(/分析片段/)).toBeNull();
+    expect(screen.queryByText(/后 20 分钟平均心率/)).toBeNull();
+    expect(screen.queryByText("方法与证据")).toBeNull();
+  });
   it("shows observed HR in the main result and never labels it final-twenty-minute HR", () => {
     const r = fixture();
     r.status = "OBSERVATION_ONLY";
@@ -189,7 +211,7 @@ describe("generic fitness result presentation", () => {
 });
 
 describe("user-selected observed MaxHR", () => {
-  it("shows reference-setting uncertainty and allows explicit adoption with the bound digest", async () => {
+  it("shows reference-setting uncertainty in the read-only summary card without an inline confirm button", () => {
     const r = fixture();
     r.status = "OBSERVATION_ONLY";
     r.method.id = "observed-max-hr";
@@ -208,50 +230,27 @@ describe("user-selected observed MaxHR", () => {
     render(<FitnessAssessmentCard input={r} onAction={action} />);
     expect(screen.getByText(/可能低于真实最大心率/)).toBeVisible();
     expect(screen.getByText(/MAX_HR 185 → 190 bpm/)).toBeVisible();
-    fireEvent.click(screen.getByRole("button", { name: "确认采用" }));
-    await waitFor(() =>
-      expect(action).toHaveBeenCalledWith("确认采用", {
-        kind: "fitness_apply_confirmation",
-        calculationId: "calc",
-        applyOptionId: "target",
-        proposalDigest: "digest",
-      }),
-    );
+    expect(
+      screen.queryByRole("button", { name: "确认采用" }),
+    ).not.toBeInTheDocument();
   });
 });
 
 describe("fitness translations and legacy VDOT", () => {
   it.each(["zh", "en"])(
-    "loads reasons, checks, limitations and evidence from %s messages",
+    "loads localized reason text when no apply option is offered in %s messages",
     (locale) => {
       const r = fixture();
       r.status = "ESTIMATED";
       r.reasonCode = "QUALITY_REJECTED";
       r.applyOptions = [];
-      r.limitations = [
-        "DERIVED_ACTIVITY_ESTIMATES",
-        "unknown-future-limitation",
-      ];
-      r.evidence.checks = [
-        { code: "FULL_COVERAGE", passed: false, observed: 0.9 },
-      ];
       render(<FitnessAssessmentCard input={r} />, locale);
       const messages = (locale === "zh" ? zhMessages : enMessages).AiCoachPage
         .fitnessAssessment;
       expect(
         screen.getByText(messages.reasons.QUALITY_REJECTED),
       ).toBeInTheDocument();
-      expect(
-        screen.getByText(messages.limitations.DERIVED_ACTIVITY_ESTIMATES),
-      ).toBeInTheDocument();
-      expect(
-        screen.getByText(messages.limitations.unknown),
-      ).toBeInTheDocument();
-      expect(
-        screen.getByText(
-          `${messages.checks.FULL_COVERAGE} 90.0% · ${messages.notMet}`,
-        ),
-      ).toBeInTheDocument();
+      expect(screen.queryByText(messages.details)).toBeNull();
     },
   );
   it("renders a legacy VDOT result but requires reassessment before adoption", () => {
@@ -263,8 +262,10 @@ describe("fitness translations and legacy VDOT", () => {
     ];
     r.applyOptions[0].changes = r.candidates;
     render(<FitnessAssessmentCard input={r} onAction={() => {}} />);
-    expect(screen.getByText("最大摄氧量: 48 → 50 index")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "确认采用" })).toBeDisabled();
+    expect(screen.getByText("最大摄氧量 48 → 50 index")).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "确认采用" }),
+    ).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "重新评估" })).toBeEnabled();
   });
 });

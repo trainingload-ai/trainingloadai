@@ -1,9 +1,10 @@
 import { palette as tokenPalette } from '@trainingloadai/design-tokens/colors';
 import uPlot from "uplot";
+import "uplot/dist/uPlot.min.css";
 import { formatBySettings, formatter } from "@/lib/utils";
 
 export const DEFAULT_AXIS_FONT =
-  '12px system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif';
+  '10px system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif';
 
 export const DEFAULT_PADDING: [number, number, number, number] = [
   12, 6, 25, 12,
@@ -16,21 +17,42 @@ export const DEFAULT_CURSOR: uPlot.Cursor = {
 
 export const DEFAULT_LEGEND: uPlot.Legend = { show: false };
 
+function withAlpha(color: string, alpha: number, fallback: string): string {
+  const trimmed = color.trim();
+  const hexMatch = trimmed.match(/^#([0-9a-f]{3}|[0-9a-f]{6})$/i);
+  if (hexMatch) {
+    let hex = hexMatch[1];
+    if (hex.length === 3) {
+      hex = hex
+        .split("")
+        .map((c) => c + c)
+        .join("");
+    }
+    const r = Number.parseInt(hex.slice(0, 2), 16);
+    const g = Number.parseInt(hex.slice(2, 4), 16);
+    const b = Number.parseInt(hex.slice(4, 6), 16);
+    return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+  }
+  const rgbMatch = trimmed.match(/^rgba?\((\d+)\s*,\s*(\d+)\s*,\s*(\d+)/i);
+  if (rgbMatch) {
+    return `rgba(${rgbMatch[1]}, ${rgbMatch[2]}, ${rgbMatch[3]}, ${alpha})`;
+  }
+  return fallback;
+}
+
 export const resolveAxisColors = (
   cssVar: (value: string) => string,
 ): { axisStroke: string; gridStroke: string } => {
-  const axisStrokeRaw = cssVar("var(--muted-foreground)") || "";
-  const gridStrokeRaw = cssVar("var(--border)") || "";
+  const foregroundRaw = cssVar("var(--foreground)") || "";
+  const hasForeground = foregroundRaw && !foregroundRaw.startsWith("var(");
 
-  const axisStroke =
-    axisStrokeRaw && !axisStrokeRaw.startsWith("var(")
-      ? axisStrokeRaw
-      : tokenPalette["gray-500"];
+  const axisStroke = hasForeground
+    ? withAlpha(foregroundRaw, 0.45, tokenPalette["gray-500"])
+    : tokenPalette["gray-500"];
 
-  const gridStroke =
-    gridStrokeRaw && !gridStrokeRaw.startsWith("var(")
-      ? gridStrokeRaw
-      : tokenPalette["gray-200"];
+  const gridStroke = hasForeground
+    ? withAlpha(foregroundRaw, 0.06, tokenPalette["gray-200"])
+    : tokenPalette["gray-200"];
 
   return { axisStroke, gridStroke };
 };
@@ -108,7 +130,6 @@ export const createAxes = ({
       show: true,
       stroke: gridStroke,
       width: 1,
-      dash: [3, 3],
     },
     ticks: { show: false },
     font: DEFAULT_AXIS_FONT,

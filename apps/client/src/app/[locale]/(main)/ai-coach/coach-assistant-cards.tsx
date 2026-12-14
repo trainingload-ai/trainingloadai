@@ -1,37 +1,27 @@
 "use client";
 
-import { memo, useCallback, useContext, useMemo, useState } from "react";
-import { CalendarDays } from "lucide-react";
-import {
-  coachPlanSaveErrorKind,
-  type CoachPlanSaveErrorKind,
-} from "@shared/coach-plan-save-error";
+import dynamic from "next/dynamic";
+import { memo, useCallback, useContext, useMemo } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { Calendar03Icon } from "@hugeicons/core-free-icons";
+import { fetchCoachActions } from "@/api/ai-coach";
+import { invalidateAfterCoachActionUndo } from "@/lib/query-invalidation";
 import {
   useCoachMessage,
   useCoachThread,
   useCoachActions,
 } from "./coach-chat-provider";
 import { CoachQuestionAnsweredView } from "./coach-question-answered-view";
-import { useTranslations, useLocale } from "next-intl";
-import { payloadTooLargeMessage } from "@/lib/api-error";
+import { useTranslations } from "next-intl";
 import { toast } from "sonner";
-import { useRouter } from "@/i18n/navigation";
-import { useIsMobile } from "@/hooks/use-mobile";
-import { Button } from "@/components/ui/button";
-import { Plan, PlanContent, PlanFooter } from "@/components/ai-elements/plan";
-import { useCreateCoachPlanFromDraft } from "@/api/usePlanMutations";
-import { getPlanLibraryHref } from "@/lib/plan-navigation";
+import { Plan, PlanContent } from "@/components/ai-elements/plan";
 import {
-  COACH_PLAN_DRAFT_SAVED_KIND,
   coachPlanDraftOpeningWeek,
   COACH_QUESTION_REPLY_KIND,
   COACH_QUESTION_SKIP_KIND,
-  PLAN_WORKOUT_ADJUSTMENT_APPLIED_KIND,
   safeParseAskUserQuestionData,
-  type CoachPlanDraftSavedToolResultPayload,
   type CoachQuestionReplyToolResultPayload,
   type CoachQuestionSkipToolResultPayload,
-  type PlanWorkoutAdjustmentAppliedToolResultPayload,
 } from "@shared/ai-coach-schema";
 import {
   type CoachAssistantToolData,
@@ -40,20 +30,13 @@ import {
 } from "@/lib/ai-coach-ui-parts";
 import {
   safeParseCoachPlanDraftToolUseInput,
-  type CoachPlanDraft,
 } from "@/lib/coach-plan-draft";
 import {
   safeParsePlanWorkoutAdjustmentDraftToolUseInput,
   type PlanWorkoutAdjustmentDraft,
 } from "@/lib/plan-workout-adjustment-draft";
-import { MutationAppliedCard } from "./cards/MutationAppliedCard";
 import { CoachPreviewCard } from "./cards/coach-preview-card";
 import { COACH_READ_TOOL_CARD_NAMES } from "./coach-conversation-items";
-import { CoachPlanDraftCalendarPreview } from "./coach-plan-draft-calendar-preview";
-import {
-  CoachPlanSavedDialog,
-  type SavedCoachPlan,
-} from "./coach-plan-saved-dialog";
 import { CoachPlanDraftPreviewContext } from "./coach-preview-panel";
 import { CoachQuestionCard } from "./coach-question-card";
 import {
@@ -61,9 +44,6 @@ import {
   coachQuestionIdentity,
 } from "./coach-question-flow";
 import { CoachReadToolCard } from "./coach-read-tool-cards";
-import { CoachVolatileDecisionCards } from "./coach-decision-cards";
-import { CoachIndependentWorkoutDraftCard } from "./coach-independent-workout-draft";
-import { PlanWorkoutAdjustmentDraftCard } from "./plan-workout-adjustment-draft-card";
 import { CoachInvalidStructuredCard } from "./coach-invalid-structured-card";
 import { useCoachThreadReceipts } from "./coach-thread-receipts";
 import { getSportDisplayName } from "@/api/sports";
@@ -75,6 +55,38 @@ import {
   isMutationAppliedPayload,
   isValidDecisionPayload,
 } from "./coach-assistant-card-model";
+
+const MutationAppliedCard = dynamic(
+  () =>
+    import("./cards/MutationAppliedCard").then(
+      (module) => module.MutationAppliedCard,
+    ),
+  { ssr: false },
+);
+
+const CoachVolatileDecisionCards = dynamic(
+  () =>
+    import("./coach-decision-cards").then(
+      (module) => module.CoachVolatileDecisionCards,
+    ),
+  { ssr: false },
+);
+
+const PlanWorkoutAdjustmentDraftCard = dynamic(
+  () =>
+    import("./plan-workout-adjustment-draft-card").then(
+      (module) => module.PlanWorkoutAdjustmentDraftCard,
+    ),
+  { ssr: false },
+);
+
+const CoachPlanDraftCalendarPreview = dynamic(
+  () =>
+    import("./coach-plan-draft-calendar-preview").then(
+      (module) => module.CoachPlanDraftCalendarPreview,
+    ),
+  { ssr: false },
+);
 
 function useCurrentCoachUiMessage(): CoachUiMessage | null {
   const serializedMessage = useCoachMessage((message) =>
@@ -132,20 +144,9 @@ function CoachV2AssistantCardsInner({
   const thread = useCoachActions()!;
   const isRunning = useCoachThread((state) => state.isRunning);
   const receipts = useCoachThreadReceipts();
-  const router = useRouter();
-  const isMobile = useIsMobile();
-  const createCoachPlan = useCreateCoachPlanFromDraft();
-  const [planSaveError, setPlanSaveError] = useState<
-    CoachPlanSaveErrorKind | "receipt" | null
-  >(null);
-  const [createdPlanId, setCreatedPlanId] = useState<string | null>(null);
-  const [savedPlan, setSavedPlan] = useState<SavedCoachPlan | null>(null);
-  const [savedDialogOpen, setSavedDialogOpen] = useState(false);
+  const queryClient = useQueryClient();
   const tq = useTranslations("AiCoachPage.questions");
   const tpd = useTranslations("AiCoachPage.planDraft");
-  const locale = useLocale();
-  const twa = useTranslations("AiCoachPage.workoutAdjustment");
-  const td = useTranslations("AiCoachPage.decision");
   const tPreview = useTranslations("AiCoachPage.workspace");
   const sports = useTranslations("SportCatalog");
   const openDraftPreview = useContext(CoachPlanDraftPreviewContext);
@@ -173,9 +174,6 @@ function CoachV2AssistantCardsInner({
       : (receipts.questionReplies.get(question?.tool.toolCallId ?? "") ??
         receipts.questionReplies.get(assistantMessageId) ??
         null));
-  const planDraftAlreadySaved =
-    receipts.savedPlanDrafts.has(assistantMessageId) || createdPlanId !== null;
-
   const planDraftTool = useMemo(
     () => tools.find((item) => item.name === "PresentCoachPlanDraft") ?? null,
     [tools],
@@ -198,9 +196,6 @@ function CoachV2AssistantCardsInner({
       ? safeParsePlanWorkoutAdjustmentDraftToolUseInput(tool.input)
       : null;
   }, [tools]);
-  const independentWorkoutDraft = tools.find(
-    (tool) => tool.name === "PresentIndependentWorkoutDraft",
-  )?.input as { draftId?: unknown } | undefined;
 
   const invalidStructuredCardCount = useMemo(
     () =>
@@ -242,6 +237,33 @@ function CoachV2AssistantCardsInner({
         .map((item) => item.input)
         .filter(isMutationAppliedPayload),
     [tools],
+  );
+  const hasActiveUndoWindow = useMemo(
+    () =>
+      mutationCards.some(
+        (card) =>
+          card.riskTier !== "HIGH" &&
+          !card.undoneAt &&
+          typeof card.undoUntil === "string" &&
+          Date.parse(card.undoUntil) > Date.now(),
+      ),
+    [mutationCards],
+  );
+  const recentActionsQuery = useQuery({
+    queryKey: ["ai-coach", "actions", "undo-state"],
+    queryFn: () => fetchCoachActions({ take: 20 }),
+    enabled: hasActiveUndoWindow,
+    staleTime: 5_000,
+    retry: false,
+  });
+  const undoneActionIds = useMemo(
+    () =>
+      new Set(
+        (recentActionsQuery.data ?? [])
+          .filter((action) => Boolean(action.undoneAt))
+          .map((action) => action.id),
+      ),
+    [recentActionsQuery.data],
   );
 
   const decisionCards = useMemo(
@@ -307,136 +329,41 @@ function CoachV2AssistantCardsInner({
     });
   }, [assistantMessageId, isRunning, question, thread, tq]);
 
-  const notifyPlanDraftSaved = useCallback(
-    (planId: string) => {
-      if (!assistantMessageId) return;
-      const toolResult: CoachPlanDraftSavedToolResultPayload = {
-        kind: COACH_PLAN_DRAFT_SAVED_KIND,
-        repliesToAssistantMessageId: assistantMessageId,
-        planId,
-      };
-      return appendCoachToolResult(thread, tpd("savedMetaPrompt"), {
-        toolUseId: assistantMessageId,
-        content: toolResult,
-      });
-    },
-    [assistantMessageId, thread, tpd],
-  );
-
-  const createPlanFromDraft = useCallback(
-    (draft: CoachPlanDraft) => {
-      if (isRunning || createCoachPlan.isPending || createdPlanId) return;
-      setPlanSaveError(null);
-      createCoachPlan.mutate(draft, {
-        onSuccess: async (result) => {
-          setCreatedPlanId(String(result.id));
-          setSavedPlan({
-            id: String(result.id),
-            title: draft.title,
-            weeks: draft.periodWeeks,
-            sessions: draft.workouts.filter((workout) => workout.text.trim())
-              .length,
-            startDate: draft.qualityContract?.startDate,
-          });
-          setSavedDialogOpen(true);
-          try {
-            await notifyPlanDraftSaved(String(result.id));
-          } catch {
-            setPlanSaveError("receipt");
-          }
-        },
-        onError: (err) => {
-          setPlanSaveError(coachPlanSaveErrorKind(err));
-        },
-      });
-    },
-    [createCoachPlan, createdPlanId, isRunning, notifyPlanDraftSaved],
-  );
-
-  const notifyWorkoutAdjustmentApplied = useCallback(
-    async (payload: { planId: string; workoutId: string }) => {
-      if (!assistantMessageId) return;
-      const toolResult: PlanWorkoutAdjustmentAppliedToolResultPayload = {
-        kind: PLAN_WORKOUT_ADJUSTMENT_APPLIED_KIND,
-        repliesToAssistantMessageId: assistantMessageId,
-        planId: payload.planId,
-        workoutId: payload.workoutId,
-      };
-      appendCoachToolResult(thread, twa("appliedMetaPrompt"), {
-        toolUseId: assistantMessageId,
-        content: toolResult,
-      });
-    },
-    [assistantMessageId, thread, twa],
-  );
-
-  const confirmCoachDecision = useCallback(
-    (decisionId: string) => {
-      if (!assistantMessageId || isRunning) return;
-      appendCoachToolResult(thread, td("confirmPrompt"), {
-        toolUseId: assistantMessageId,
-        content: {
-          kind: "coach_decision_confirmation",
-          repliesToAssistantMessageId: assistantMessageId,
-          decisionId,
-        },
-      });
-    },
-    [assistantMessageId, isRunning, td, thread],
-  );
-
-  const reanalyzeCoachDecision = useCallback(
-    (decisionId: string) => {
-      if (!assistantMessageId || isRunning) return;
-      appendCoachToolResult(thread, td("rebasePrompt"), {
-        toolUseId: assistantMessageId,
-        content: {
-          kind: "coach_decision_reanalyze",
-          repliesToAssistantMessageId: assistantMessageId,
-          decisionId,
-        },
-      });
-    },
-    [assistantMessageId, isRunning, td, thread],
-  );
 
   if (!tools.length) return null;
 
   return (
-    <div className="space-y-2">
-      {savedPlan ? (
-        <CoachPlanSavedDialog
-          plan={savedPlan}
-          open={savedDialogOpen}
-          onOpenChange={setSavedDialogOpen}
-        />
-      ) : null}
+    <div className="contents">
       {question && questionReply ? (
-        <CoachQuestionAnsweredView
-          prompt={question.prompt}
-          reply={questionReply}
-        />
+        <div className="col-span-full">
+          <CoachQuestionAnsweredView
+            prompt={question.prompt}
+            reply={questionReply}
+          />
+        </div>
       ) : question ? (
-        <CoachQuestionSurface
-          id={coachQuestionIdentity(
-            assistantMessageId,
-            question.tool.toolCallId,
-          )}
-        >
-          {(dismiss, inactive) => (
-            <CoachQuestionCard
-              onDismiss={dismiss}
-              prompt={question.prompt}
-              disabled={isRunning || questionDisabled || inactive}
-              onSubmit={submitQuestionAnswers}
-              onSkip={skipQuestion}
-            />
-          )}
-        </CoachQuestionSurface>
+        <div className="col-span-full">
+          <CoachQuestionSurface
+            id={coachQuestionIdentity(
+              assistantMessageId,
+              question.tool.toolCallId,
+            )}
+          >
+            {(dismiss, inactive) => (
+              <CoachQuestionCard
+                onDismiss={dismiss}
+                prompt={question.prompt}
+                disabled={isRunning || questionDisabled || inactive}
+                onSubmit={submitQuestionAnswers}
+                onSkip={skipQuestion}
+              />
+            )}
+          </CoachQuestionSurface>
+        </div>
       ) : null}
 
       {readCards.length > 0 ? (
-        <div className="space-y-2">
+        <div className="contents">
           {readCards.map((tool, index) => (
             <CoachReadToolCard
               key={getCoachToolRenderKey(
@@ -464,27 +391,38 @@ function CoachV2AssistantCardsInner({
       ) : null}
 
       {mutationCards.length > 0 ? (
-        <div className="space-y-2">
+        <div className="col-span-full space-y-2">
           {mutationCards.map((result, index) => (
             <MutationAppliedCard
               key={`${assistantMessageId || "assistant-message"}:mutation:${result.actionId}:${index}`}
               result={result}
+              undone={Boolean(result.undoneAt) || undoneActionIds.has(result.actionId)}
+              onUndone={() => {
+                void invalidateAfterCoachActionUndo(queryClient, result.type);
+                void queryClient.invalidateQueries({
+                  queryKey: ["ai-coach", "messages"],
+                });
+                void queryClient.invalidateQueries({
+                  queryKey: ["ai-coach", "actions"],
+                });
+              }}
               dense
             />
           ))}
         </div>
       ) : null}
 
-      <CoachVolatileDecisionCards
-        cards={decisionCards}
-        appliedDecisionIds={receipts.appliedDecisions}
-        confirmDisabled={isRunning}
-        onConfirmDecision={confirmCoachDecision}
-        onReanalyzeDecision={reanalyzeCoachDecision}
-      />
+      {decisionCards.length > 0 ? (
+        <div className="col-span-full space-y-2">
+          <CoachVolatileDecisionCards
+            cards={decisionCards}
+            appliedDecisionIds={receipts.appliedDecisions}
+          />
+        </div>
+      ) : null}
 
       {planDraft ? (
-        <Plan open>
+        <Plan open className="col-span-full">
           <PlanContent className="p-0">
             {openDraftPreview && planDraftTool ? (
               <CoachPreviewCard
@@ -493,7 +431,7 @@ function CoachV2AssistantCardsInner({
                   weeks: planDraft.periodWeeks,
                   sessions: planDraft.workouts.length,
                 })}
-                icon={CalendarDays}
+                icon={Calendar03Icon}
                 actionLabel={tPreview("openCalendar")}
                 onOpen={() =>
                   openDraftPreview(
@@ -507,15 +445,15 @@ function CoachV2AssistantCardsInner({
                   </p>
                 ) : null}
                 {openingWeek?.workouts.length ? (
-                  <div className="space-y-1.5 border-t border-border/70 pt-2">
+                  <div className="space-y-2 pt-2">
                     <p className="text-xs text-muted-foreground">
                       {tpd("weekLabel", { week: openingWeek.week })}
                     </p>
-                    <ul className="flex flex-wrap gap-1.5">
+                    <ul className="flex flex-wrap gap-2">
                       {openingWeek.workouts.map((workout, index) => (
                         <li
                           key={index}
-                          className="max-w-full rounded-control bg-background/70 px-2 py-1 text-xs [overflow-wrap:anywhere]"
+                          className="max-w-full rounded-control bg-surface px-2 py-1 text-xs [overflow-wrap:anywhere]"
                         >
                           {workout.name?.trim() ||
                             getSportDisplayName(
@@ -545,88 +483,36 @@ function CoachV2AssistantCardsInner({
               />
             )}
           </PlanContent>
-          <PlanFooter className="flex-col items-stretch gap-2 sm:items-end">
-            {planSaveError ? (
-              <p
-                id={`plan-save-error-${assistantMessageId}`}
-                role="status"
-                className="text-sm text-destructive"
-              >
-                {planSaveError === "tooLarge"
-                  ? payloadTooLargeMessage(locale)
-                  : tpd(`saveErrors.${planSaveError}`)}
-              </p>
-            ) : null}
-            {createdPlanId || planSaveError === "network" ? (
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                id={
-                  createdPlanId ? `view-saved-plan-${createdPlanId}` : undefined
-                }
-                onClick={() =>
-                  router.push(
-                    createdPlanId
-                      ? `/plans/${createdPlanId}`
-                      : getPlanLibraryHref(isMobile),
-                  )
-                }
-              >
-                {createdPlanId
-                  ? tpd("savedDialog.view")
-                  : tpd("saveErrors.checkLibrary")}
-              </Button>
-            ) : null}
-            <Button
-              type="button"
-              size="sm"
-              className="w-full shrink-0 sm:w-auto"
-              disabled={
-                createCoachPlan.isPending || isRunning || planDraftAlreadySaved
-              }
-              title={isRunning ? tpd("waitStreamEnd") : undefined}
-              aria-describedby={
-                planSaveError
-                  ? `plan-save-error-${assistantMessageId}`
-                  : undefined
-              }
-              onClick={() => createPlanFromDraft(planDraft)}
-            >
-              {createCoachPlan.isPending
-                ? tpd("creating")
-                : planDraftAlreadySaved
-                  ? tpd("planAlreadySavedShort")
-                  : tpd("createPlan")}
-            </Button>
-          </PlanFooter>
+          {receipts.savedPlanDrafts.has(assistantMessageId) ? (
+            <p className="text-caption text-muted-foreground">{tpd("planAlreadySavedShort")}</p>
+          ) : null}
         </Plan>
       ) : null}
 
-      {typeof independentWorkoutDraft?.draftId === "string" && (
-        <CoachIndependentWorkoutDraftCard
-          id={independentWorkoutDraft.draftId}
-        />
-      )}
-      {workoutAdjustmentDraft ? (
-        <PlanWorkoutAdjustmentDraftCard
-          draft={workoutAdjustmentDraft as PlanWorkoutAdjustmentDraft}
-          alreadyApplied={
-            receipts.appliedWorkoutAdjustments.has(assistantMessageId) ||
-            Boolean(
-              workoutAdjustmentDraft.decisionId &&
-              receipts.appliedDecisions.has(workoutAdjustmentDraft.decisionId),
-            )
-          }
-          disabled={isRunning}
-          onApplied={notifyWorkoutAdjustmentApplied}
-        />
+      {workoutAdjustmentDraft &&
+      (!workoutAdjustmentDraft.decisionId ||
+        receipts.appliedDecisions.has(workoutAdjustmentDraft.decisionId)) ? (
+        <div className="col-span-full">
+          <PlanWorkoutAdjustmentDraftCard
+            draft={workoutAdjustmentDraft as PlanWorkoutAdjustmentDraft}
+            alreadyApplied={
+              receipts.appliedWorkoutAdjustments.has(assistantMessageId) ||
+              Boolean(
+                workoutAdjustmentDraft.decisionId &&
+                receipts.appliedDecisions.has(workoutAdjustmentDraft.decisionId),
+              )
+            }
+          />
+        </div>
       ) : null}
 
       {Array.from({ length: invalidStructuredCardCount }, (_, index) => (
-        <CoachInvalidStructuredCard
+        <div
           key={`${assistantMessageId}:invalid-structured-card:${index}`}
-        />
+          className="col-span-full"
+        >
+          <CoachInvalidStructuredCard />
+        </div>
       ))}
     </div>
   );

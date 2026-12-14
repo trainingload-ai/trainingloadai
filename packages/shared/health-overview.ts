@@ -512,7 +512,7 @@ export function buildHealthOverviewCards(days: DailyHealthData[]) {
       valueTypes: ["BODY_BATTERY_LATEST", "BODY_BATTERY_MAX"],
       minType: "BODY_BATTERY_MIN",
       maxType: "BODY_BATTERY_MAX",
-      unit: "",
+      unit: "%",
     }),
     buildRangeCard(days, {
       key: "spo2",
@@ -939,6 +939,96 @@ export function buildSleepTrendPoints(
   });
 }
 
+export type AlignedIntradayPoint = {
+  minuteOfDay: number;
+  date: string;
+  time: string;
+  value?: number;
+  comparisonValue?: number;
+};
+
+function extractMinuteOfDay(isoTime: string, timeZone?: string | null): number | null {
+  const parsed = new Date(isoTime);
+  if (Number.isNaN(parsed.getTime())) return null;
+  if (timeZone) {
+    try {
+      const parts = new Intl.DateTimeFormat("en-US", {
+        timeZone,
+        hour: "2-digit",
+        minute: "2-digit",
+        hourCycle: "h23",
+      }).formatToParts(parsed);
+      const hour = Number(parts.find((p) => p.type === "hour")?.value);
+      const minute = Number(parts.find((p) => p.type === "minute")?.value);
+      if (Number.isFinite(hour) && Number.isFinite(minute)) {
+        return (hour % 24) * 60 + minute;
+      }
+    } catch {
+      // Fall back to local/UTC extraction below.
+    }
+  }
+  const offsetMatch = /T(\d{2}):(\d{2})/.exec(isoTime);
+  if (offsetMatch && !isoTime.endsWith("Z")) {
+    return (Number(offsetMatch[1]) % 24) * 60 + Number(offsetMatch[2]);
+  }
+  return parsed.getHours() * 60 + parsed.getMinutes();
+}
+
+/**
+ * HOME-16: Align intraday current vs previous observations by real time-of-day
+ * minute axis rather than stretching by sample index.
+ * - Observations with `summaryOnly: true` are never stretched onto intraday curves.
+ * - Missing times remain undefined (gapped) instead of duplicating neighboring values.
+ */
+export function alignIntradaySeriesByTimeOfDay(
+  intraday: HealthIntradayResponse,
+  timeZone?: string | null,
+): AlignedIntradayPoint[] {
+  const currentSamples = (intraday.current ?? []).filter(
+    (point) => !point.summaryOnly && Number.isFinite(point.value),
+  );
+  const previousSamples = (intraday.previous ?? []).filter(
+    (point) => !point.summaryOnly && Number.isFinite(point.value),
+  );
+
+  const byMinute = new Map<
+    number,
+    { time: string; value?: number; comparisonValue?: number }
+  >();
+
+  for (const point of currentSamples) {
+    const minute = extractMinuteOfDay(point.time, timeZone);
+    if (minute == null) continue;
+    const existing = byMinute.get(minute);
+    byMinute.set(minute, {
+      time: point.time,
+      value: point.value,
+      comparisonValue: existing?.comparisonValue,
+    });
+  }
+
+  for (const point of previousSamples) {
+    const minute = extractMinuteOfDay(point.time, timeZone);
+    if (minute == null) continue;
+    const existing = byMinute.get(minute);
+    byMinute.set(minute, {
+      time: existing?.time ?? point.time,
+      value: existing?.value,
+      comparisonValue: point.value,
+    });
+  }
+
+  return Array.from(byMinute.entries())
+    .sort(([a], [b]) => a - b)
+    .map(([minuteOfDay, entry]) => ({
+      minuteOfDay,
+      date: intraday.currentDate,
+      time: entry.time,
+      value: entry.value,
+      comparisonValue: entry.comparisonValue,
+    }));
+}
+
 export function buildHealthPeriod(
   card: HealthOverviewCard,
   rangeDays: "latest" | "3" | "7",
@@ -969,9 +1059,10 @@ export function buildHealthPeriod(
         previous?.provider === current?.provider)
         ? previous
         : undefined;
-    // Daily sleep and HRV summaries have their own measurement windows.
-    // The intraday view provides detail within a source, not a replacement aggregate.
-    const useIntraday = card.key !== "sleep" && card.key !== "hrv";
+    // Daily sleep, HRV, and Body Battery summaries have their own canonical readout
+    // (e.g. BODY_BATTERY_LATEST). Intraday provides detail, not a replacement mean.
+    const useIntraday =
+      card.key !== "sleep" && card.key !== "hrv" && card.key !== "bodyBattery";
     return {
       currentPoints: current ? [current] : [],
       previousPoints: comparablePrevious ? [comparablePrevious] : [],

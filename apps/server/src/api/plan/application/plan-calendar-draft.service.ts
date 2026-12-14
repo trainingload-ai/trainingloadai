@@ -1,12 +1,24 @@
 import {
   ConflictException,
   Injectable,
+  Logger,
   NotFoundException,
+  Optional,
   UnprocessableEntityException,
 } from '@nestjs/common';
-import { Prisma } from '@prisma/client';
+import { CoachDecisionState, CompetitionStatus, Prisma } from '@prisma/client';
+import {
+  COACH_ENTITY_PROPOSAL_DECISION_TYPES,
+  overlayBatchCalendarConflicts,
+  type CoachPendingEntityProposal,
+  type CoachPendingEntityProposalPayload,
+  type CompetitionProposalPayload,
+  type DayMarkerProposalPayload,
+} from '@shared/coach-pending-proposal';
 import { createHash, randomUUID } from 'node:crypto';
 import { PrismaService } from '@/prisma/prisma.service';
+import { BusinessException } from '@/filters/business-exception/business.exception';
+import { BUSINESS_ERROR_CODE } from '@/filters/business-exception/business-exception.error.codes';
 import { acquireHashtextAdvisoryXactLock } from '@/prisma/hashtext-advisory-lock';
 import { withSerializableRetry } from '@/prisma/prisma-transaction-errors';
 import { WorkoutService } from '@/api/workout/workout.service';
@@ -25,14 +37,38 @@ import {
   parseScheduleConstraints,
   createScheduleRuleResolver,
   transitionScheduleMetadata,
+  addCalendarDays,
 } from '@shared/plan-calendar';
 import type {
+  CalendarDraftLoadGuardrailWarning,
+  CalendarDraftLoadPreview,
   CalendarDraftOperation,
+  CalendarDraftProjectedPmcPoint,
+  CalendarDraftProjectedPmcSummary,
+  CalendarDraftWarning,
+  CalendarDraftWeeklyLoadSummary,
   CalendarWorkingDraft,
   CalendarWorkingEdit,
+  CalendarDateContext,
 } from '@shared/plan-calendar-draft';
+import {
+  calendarWeekContext,
+  calendarWeekRange,
+  type CalendarWeekStart,
+} from '@shared/calendar-week';
+import { PlanLoadEstimatorService } from './plan-load-estimator.service';
+import {
+  PmcProjectionService,
+  type PmcProjectionDraftOverlayEdit,
+} from '@/training-load/pmc-projection.service';
+import { PMCService } from '@/training-load/pmc.service';
+import { UserQueryService } from '@/api/user/user-query.service';
 import type { PlanCalendarEdit } from '@shared/plan-proposal';
 import { readPlanScheduleIssues } from './plan-schedule-error';
+import { calendarProposalDates } from './calendar-proposal-dates';
+import { calendarWorkoutPreview } from './calendar-workout-preview';
+import type { WorkoutDefinitionInput } from '@shared/workout-structure';
+import type { CreateScheduledWorkoutDto } from '../dto/create-scheduled-workout.dto';
 
 const json = (value: unknown) =>
   JSON.parse(JSON.stringify(value)) as Prisma.InputJsonValue;
@@ -40,6 +76,7 @@ const fingerprint = (value: unknown) =>
   createHash('sha256').update(JSON.stringify(value)).digest('hex');
 @Injectable()
 export class PlanCalendarDraftService {
+  private readonly logger = new Logger(PlanCalendarDraftService.name);
   constructor(
     private readonly prisma: PrismaService,
     private readonly storage: PlanStartRepository,
@@ -47,6 +84,10 @@ export class PlanCalendarDraftService {
     private readonly workoutService: WorkoutService,
     private readonly workoutDefinitionService: WorkoutDefinitionService,
     private readonly workoutPersistence: WorkoutPersistenceService,
+    @Optional() private readonly loadEstimator?: PlanLoadEstimatorService,
+    @Optional() private readonly pmcProjection?: PmcProjectionService,
+    @Optional() private readonly pmcService?: PMCService,
+    @Optional() private readonly users?: UserQueryService,
   ) {}
   private get mapper() {
     return {
@@ -84,14 +125,137 @@ export class PlanCalendarDraftService {
       updatedAt: row.updatedAt.toISOString(),
     };
   }
-  async list(userId: string) {
-    const rows = await this.prisma.planCalendarDraft.findMany({
-      where: { userId, current: true },
+  private expiredKeys(
+    draft: CalendarWorkingDraft,
+    todayYmd: string,
+  ): Set<string> {
+    const pending = [
+      ...draft.edits,
+      ...(draft.operation?.edits.slice(draft.operation.completed) ?? []),
+    ];
+    const expired = new Set<string>();
+    for (const edit of pending) {
+      const key = edit.kind === 'ADD' ? edit.candidateKey : edit.workoutId;
+      const source = (
+        draft.workouts[key] as { scheduledDate?: string } | undefined
+      )?.scheduledDate?.slice(0, 10);
+      const target =
+        edit.kind === 'ADD' || edit.kind === 'UPDATE'
+          ? edit.targetDate
+          : undefined;
+      if (
+        (source && source < todayYmd) ||
+        (target && target < todayYmd)
+      )
+        expired.add(key);
+    }
+    return expired;
+  }
+
+  private async reconcile(userId: string, planId?: string) {
+    // Fast read-only path (READ COMMITTED, no exclusive user lock): only
+    // escalate to a Serializable write transaction when expired edits need rollover.
+    const initialRows = await this.prisma.planCalendarDraft.findMany({
+      where: { userId, ...(planId ? { planId } : {}), current: true },
       orderBy: { updatedAt: 'desc' },
-      take: 20,
     });
-    return rows.map((row) => {
-      const d = this.view(row);
+    if (initialRows.length === 0) return [];
+    const preview: CalendarWorkingDraft[] = [];
+    let needsRollover = false;
+    for (const row of initialRows) {
+      const draft = this.view(row);
+      const timeContext = await this.starts.workingDraftTimeContext(
+        userId,
+        row.planId,
+        this.prisma,
+      );
+      if (this.expiredKeys(draft, timeContext.date).size > 0) {
+        needsRollover = true;
+        break;
+      }
+      preview.push({ ...draft, timeContext });
+    }
+    if (!needsRollover) return preview;
+
+    const rolledOver = await this.transaction(userId, async (tx) => {
+      const rows = await tx.planCalendarDraft.findMany({
+        where: { userId, ...(planId ? { planId } : {}), current: true },
+        orderBy: { updatedAt: 'desc' },
+      });
+      const result: Array<{
+        draft: CalendarWorkingDraft;
+        needsAutoReview: boolean;
+      }> = [];
+      for (const row of rows) {
+        let draft = this.view(row);
+        const timeContext = await this.starts.workingDraftTimeContext(
+          userId,
+          row.planId,
+          tx,
+        );
+        const expired = this.expiredKeys(draft, timeContext.date);
+        let needsAutoReview = false;
+        if (expired.size) {
+          await this.invalidateReview(draft, tx);
+          draft.edits = mergeCalendarDraftEdits(
+            draft.edits,
+            draft.operation?.edits.slice(draft.operation.completed) ?? [],
+          ).filter(
+            (edit) =>
+              !expired.has(
+                edit.kind === 'ADD' ? edit.candidateKey : edit.workoutId,
+              ),
+          );
+          for (const key of expired) {
+            delete draft.workouts[key];
+            delete draft.afterWorkouts?.[key];
+          }
+          draft.operation = undefined;
+          draft.stage = 'EDITING';
+          draft.issues = undefined;
+          draft.warnings = undefined;
+          draft.loadPreview = undefined;
+          draft.calendarContext = undefined;
+          draft.progress = {
+            completed: draft.edits.length,
+            total: draft.edits.length,
+          };
+          draft.rollover = {
+            date: timeContext.date,
+            removedChanges: expired.size,
+            previousRevision: draft.revision,
+          };
+          draft = await this.save(draft, tx);
+          needsAutoReview = draft.edits.length > 0;
+        }
+        result.push({ draft: { ...draft, timeContext }, needsAutoReview });
+      }
+      return result;
+    });
+
+    const settled: CalendarWorkingDraft[] = [];
+    for (const item of rolledOver) {
+      if (!item.needsAutoReview) {
+        settled.push(item.draft);
+        continue;
+      }
+      try {
+        const reviewed = await this.review(
+          userId,
+          item.draft.planId,
+          item.draft.id,
+          item.draft.revision,
+        );
+        settled.push({ ...reviewed, timeContext: item.draft.timeContext });
+      } catch {
+        // Concurrent update or review already progressed this draft; keep latest view.
+        settled.push(item.draft);
+      }
+    }
+    return settled;
+  }
+  async list(userId: string) {
+    return (await this.reconcile(userId)).map((d) => {
       return {
         id: d.id,
         planId: d.planId,
@@ -99,15 +263,13 @@ export class PlanCalendarDraftService {
         stage: d.stage,
         revision: d.revision,
         updatedAt: d.updatedAt,
+        timeContext: d.timeContext,
       };
     });
   }
   async current(userId: string, planId: string) {
-    const row = await this.prisma.planCalendarDraft.findFirst({
-      where: { userId, planId, current: true },
-    });
-    if (!row) return null;
-    const draft = this.view(row);
+    const [draft] = await this.reconcile(userId, planId);
+    if (!draft) return null;
     if (draft.review?.coaching) {
       draft.review.coachAssessmentComplete = await this.coachingCompleted(
         userId,
@@ -115,7 +277,446 @@ export class PlanCalendarDraftService {
         this.prisma,
       );
     }
+    draft.calendarContext = await this.contextForDraft(
+      userId,
+      draft,
+      this.prisma,
+    );
     return draft;
+  }
+
+  async dateContext(
+    userId: string,
+    dates: string[],
+    tx: PlanDb = this.prisma,
+  ): Promise<CalendarDateContext> {
+    const sorted = [...new Set(dates)].sort();
+    if (!sorted.length) return { markers: [], competitions: [], conflicts: [] };
+    const context = await this.storage.calendarDateContext(
+      userId,
+      new Date(`${addCalendarDays(sorted[0], -7)}T00:00:00Z`),
+      new Date(`${addCalendarDays(sorted.at(-1)!, 7)}T00:00:00Z`),
+      tx,
+    );
+    const markers = context.markers.map((marker) => ({
+      ...marker,
+      date: marker.date.toISOString().slice(0, 10),
+      updatedAt: marker.updatedAt.toISOString(),
+    }));
+    const competitions = context.competitions.map((event) => ({
+      ...event,
+      startDate: event.startDate.toISOString().slice(0, 10),
+      endDate: (event.endDate ?? event.startDate).toISOString().slice(0, 10),
+    }));
+    const conflicts: CalendarDateContext['conflicts'] = [];
+    for (const date of sorted) {
+      for (const marker of markers) {
+        if (
+          marker.date === date &&
+          ['REST', 'SICK', 'INJURED', 'VACATION'].includes(marker.type)
+        )
+          conflicts.push({
+            date,
+            kind: marker.type as CalendarDateContext['conflicts'][number]['kind'],
+            ...(marker.note ? { title: marker.note } : {}),
+          });
+      }
+      for (const event of competitions)
+        if (event.startDate <= date && event.endDate >= date)
+          conflicts.push({ date, kind: 'COMPETITION', title: event.title });
+    }
+    return { markers, competitions, conflicts };
+  }
+
+  private async loadPendingConflictProposals(
+    userId: string,
+    tx: PlanDb,
+    pendingProposalIds?: string[],
+  ): Promise<Array<Pick<CoachPendingEntityProposal, 'id' | 'payload'>>> {
+    const client = tx as PrismaService;
+    if (typeof client?.coachDecision?.findMany !== 'function') return [];
+    if (!Array.isArray(pendingProposalIds) || pendingProposalIds.length === 0) {
+      return [];
+    }
+    const normalizedIds = Array.from(
+      new Set(
+        pendingProposalIds
+          .filter((v): v is string => typeof v === 'string')
+          .map((v) => v.trim())
+          .filter(Boolean),
+      ),
+    );
+    if (normalizedIds.length === 0) {
+      return [];
+    }
+    const rows = await client.coachDecision.findMany({
+      where: {
+        state: CoachDecisionState.PROPOSED,
+        decisionType: {
+          in: [
+            COACH_ENTITY_PROPOSAL_DECISION_TYPES.dayMarkers,
+            COACH_ENTITY_PROPOSAL_DECISION_TYPES.competitions,
+          ],
+        },
+        context: { userId },
+        id: { in: normalizedIds },
+      },
+      orderBy: { createdAt: 'asc' },
+      select: { id: true, payload: true },
+    });
+    const parsed: Array<Pick<CoachPendingEntityProposal, 'id' | 'payload'>> = [];
+    for (const row of rows) {
+      const raw = row.payload as { payload?: unknown } | null;
+      const inner = raw?.payload as CoachPendingEntityProposalPayload | undefined;
+      if (
+        inner &&
+        (inner.kind === 'day_marker_update' ||
+          inner.kind === 'competition_event_mutation')
+      ) {
+        parsed.push({ id: row.id, payload: inner });
+      }
+    }
+    return parsed;
+  }
+
+  private async validateAndEnrichPendingConflictProposals(
+    userId: string,
+    proposals: Array<Pick<CoachPendingEntityProposal, 'id' | 'payload'>>,
+    base: CalendarDateContext,
+    tx: PlanDb,
+  ): Promise<Array<Pick<CoachPendingEntityProposal, 'id' | 'payload'>>> {
+    if (proposals.length === 0) return proposals;
+    const client = tx as PrismaService;
+
+    const markerProposals = proposals.filter(
+      (
+        item,
+      ): item is { id: string; payload: DayMarkerProposalPayload } =>
+        item.payload.kind === 'day_marker_update',
+    );
+    if (markerProposals.length > 0) {
+      const allMarkerDates = Array.from(
+        new Set(markerProposals.flatMap((item) => item.payload.dates)),
+      ).sort();
+      const currentByDate = new Map<
+        string,
+        { type: string; note: string | null; updatedAt: string | null }
+      >();
+      if (
+        allMarkerDates.length > 0 &&
+        typeof client?.calendarDayMarker?.findMany === 'function'
+      ) {
+        const rows = await client.calendarDayMarker.findMany({
+          where: {
+            userId,
+            date: {
+              in: allMarkerDates.map((d) => new Date(`${d}T00:00:00.000Z`)),
+            },
+          },
+          orderBy: { date: 'asc' },
+        });
+        for (const row of rows) {
+          currentByDate.set(row.date.toISOString().slice(0, 10), {
+            type: String(row.type),
+            note: row.note ?? null,
+            updatedAt:
+              row.updatedAt instanceof Date
+                ? row.updatedAt.toISOString()
+                : typeof row.updatedAt === 'string'
+                  ? row.updatedAt
+                  : null,
+          });
+        }
+      } else {
+        for (const marker of base.markers) {
+          currentByDate.set(marker.date, {
+            type: String(marker.type),
+            note: marker.note ?? null,
+            updatedAt: marker.updatedAt ?? null,
+          });
+        }
+      }
+
+      for (const proposal of markerProposals) {
+        const uniqueDates = Array.from(new Set(proposal.payload.dates)).sort();
+        if (uniqueDates.length === 0) continue;
+        if (!Array.isArray(proposal.payload.existingMarkers)) {
+          if (proposal.payload.type === null) {
+            const conflictingDate = uniqueDates.find((dateStr) =>
+              currentByDate.has(dateStr),
+            );
+            if (conflictingDate) {
+              throw new ConflictException({
+                code: 'VERSION_CONFLICT',
+                message: `Calendar day marker on ${conflictingDate} changed since proposal preview; refresh and review before confirming`,
+              });
+            }
+          }
+          continue;
+        }
+        const expectedByDate = new Map(
+          proposal.payload.existingMarkers.map((item) => [
+            item.date,
+            {
+              type: String(item.type),
+              note: item.note ?? null,
+              updatedAt: item.updatedAt ?? undefined,
+            },
+          ]),
+        );
+        for (const dateStr of uniqueDates) {
+          const current = currentByDate.get(dateStr) ?? null;
+          const expected = expectedByDate.get(dateStr) ?? null;
+          if (!current && !expected) continue;
+          if (
+            !current ||
+            !expected ||
+            current.type !== expected.type ||
+            current.note !== expected.note ||
+            (expected.updatedAt !== undefined &&
+              current.updatedAt !== null &&
+              current.updatedAt !== expected.updatedAt)
+          ) {
+            throw new ConflictException({
+              code: 'VERSION_CONFLICT',
+              message: `Calendar day marker on ${dateStr} changed since proposal preview; refresh and review before confirming`,
+            });
+          }
+        }
+      }
+    }
+
+    const competitionMutationProposals = proposals.filter(
+      (
+        item,
+      ): item is { id: string; payload: CompetitionProposalPayload } =>
+        item.payload.kind === 'competition_event_mutation' &&
+        item.payload.action !== 'CREATE',
+    );
+    const enrichedCompetitionPayloadByProposalId = new Map<
+      string,
+      CompetitionProposalPayload
+    >();
+    if (competitionMutationProposals.length > 0) {
+      const eventIds: string[] = [];
+      for (const proposal of competitionMutationProposals) {
+        if (!proposal.payload.eventId || !proposal.payload.expectedVersion) {
+          throw new ConflictException({
+            code: 'VERSION_CONFLICT',
+            message:
+              'Competition event proposal is missing eventId or expectedVersion; refresh and review before confirming',
+          });
+        }
+        eventIds.push(proposal.payload.eventId);
+      }
+
+      const uniqueEventIds = Array.from(new Set(eventIds));
+      if (typeof client?.competitionEvent?.findMany === 'function') {
+        const rows = await client.competitionEvent.findMany({
+          where: {
+            userId,
+            id: { in: uniqueEventIds },
+          },
+          select: {
+            id: true,
+            title: true,
+            startDate: true,
+            endDate: true,
+            status: true,
+            version: true,
+            deletedAt: true,
+          },
+        });
+        const byId = new Map(rows.map((row) => [row.id, row]));
+        for (const proposal of competitionMutationProposals) {
+          const eventId = proposal.payload.eventId!;
+          const row = byId.get(eventId);
+          if (
+            !row ||
+            row.deletedAt !== null ||
+            row.version !== proposal.payload.expectedVersion ||
+            (proposal.payload.action === 'CANCEL' &&
+              row.status !== CompetitionStatus.PLANNED) ||
+            (proposal.payload.action === 'RESTORE' &&
+              row.status !== CompetitionStatus.CANCELLED)
+          ) {
+            throw new ConflictException({
+              code: 'VERSION_CONFLICT',
+              message: `Competition event ${eventId} changed since proposal preview; refresh and review before confirming`,
+            });
+          }
+          if (
+            proposal.payload.action === 'RESTORE' ||
+            proposal.payload.action === 'UPDATE'
+          ) {
+            const rowStartDate = row.startDate.toISOString().slice(0, 10);
+            const rowEndDate = row.endDate
+              ? row.endDate.toISOString().slice(0, 10)
+              : null;
+            enrichedCompetitionPayloadByProposalId.set(proposal.id, {
+              ...proposal.payload,
+              title: proposal.payload.title ?? row.title,
+              startDate: proposal.payload.startDate ?? rowStartDate,
+              endDate:
+                proposal.payload.endDate !== undefined
+                  ? proposal.payload.endDate
+                  : rowEndDate,
+            });
+          }
+        }
+      } else {
+        const baseById = new Map(base.competitions.map((e) => [e.id, e]));
+        for (const proposal of competitionMutationProposals) {
+          const eventId = proposal.payload.eventId!;
+          const existing = baseById.get(eventId);
+          if (
+            existing &&
+            existing.version !== proposal.payload.expectedVersion
+          ) {
+            throw new ConflictException({
+              code: 'VERSION_CONFLICT',
+              message: `Competition event ${eventId} changed since proposal preview; refresh and review before confirming`,
+            });
+          }
+        }
+      }
+    }
+
+    if (enrichedCompetitionPayloadByProposalId.size === 0) {
+      return proposals;
+    }
+    return proposals.map((proposal) => {
+      const enriched = enrichedCompetitionPayloadByProposalId.get(proposal.id);
+      return enriched ? { id: proposal.id, payload: enriched } : proposal;
+    });
+  }
+
+  private async contextForDraft(
+    userId: string,
+    draft: CalendarWorkingDraft,
+    tx: PlanDb,
+    pendingProposalIds?: string[],
+    options?: { validateProposalSnapshots?: boolean },
+  ) {
+    const dates = draft.edits.flatMap((edit) =>
+      edit.kind === 'ADD' || edit.kind === 'UPDATE' ? [edit.targetDate] : [],
+    );
+    const base = await this.dateContext(userId, dates, tx);
+    const loadedPendingProposals = await this.loadPendingConflictProposals(
+      userId,
+      tx,
+      pendingProposalIds,
+    );
+    const pendingProposals = options?.validateProposalSnapshots
+      ? await this.validateAndEnrichPendingConflictProposals(
+          userId,
+          loadedPendingProposals,
+          base,
+          tx,
+        )
+      : loadedPendingProposals;
+    const conflicts = pendingProposals.length
+      ? overlayBatchCalendarConflicts({
+          targetDates: dates,
+          baseMarkers: base.markers,
+          baseCompetitions: base.competitions,
+          proposals: pendingProposals,
+        })
+      : base.conflicts;
+    const context: CalendarDateContext = {
+      ...base,
+      conflicts,
+    };
+    const overlayProposalIds = pendingProposals.map((p) => p.id).sort();
+    return {
+      ...context,
+      ...(context.conflicts.length
+        ? {
+            confirmationToken: fingerprint({
+              id: draft.id,
+              revision: draft.revision,
+              context,
+              ...(overlayProposalIds.length ? { overlayProposalIds } : {}),
+            }),
+          }
+        : {}),
+    };
+  }
+
+  private loadDraftPlanSource(
+    planId: string,
+    tx: PlanDb,
+    options?: {
+      fullWorkoutIds?: string[];
+      window?: { from: string; to: string };
+      includeLinks?: boolean;
+    },
+  ) {
+    if (typeof this.storage.sourceWorkoutsForDraft === 'function') {
+      return this.storage.sourceWorkoutsForDraft(planId, tx, options);
+    }
+    return this.storage.source(planId, tx);
+  }
+
+  private async loadFullDraftWorkouts(
+    planId: string,
+    workoutIds: string[],
+    fallbackWorkouts: Array<{ id: string }>,
+    tx: PlanDb,
+  ) {
+    if (typeof this.storage.loadFullWorkoutsByIds === 'function') {
+      return this.storage.loadFullWorkoutsByIds(planId, workoutIds, tx);
+    }
+    const idSet = new Set(workoutIds);
+    return fallbackWorkouts.filter((w) => idSet.has(w.id));
+  }
+
+  async proposalContext(
+    userId: string,
+    planId: string,
+    referenceId: string,
+    payload: Record<string, unknown>,
+    tx: PlanDb = this.prisma,
+    canonicalProposal = false,
+  ) {
+    const plan = await this.loadDraftPlanSource(planId, tx);
+    if (!plan || plan.userId !== userId)
+      throw new NotFoundException('Plan not found');
+    const context = await this.dateContext(
+      userId,
+      calendarProposalDates(payload, plan, canonicalProposal),
+      tx,
+    );
+    const { startConfirmation: _confirmation, ...content } = payload;
+    return {
+      ...context,
+      ...(context.conflicts.length
+        ? {
+            confirmationToken: fingerprint({
+              referenceId,
+              payload: content,
+              context,
+            }),
+          }
+        : {}),
+    };
+  }
+  async independentDraftContext(
+    userId: string,
+    draft: { id: string; revision: number; workout: { scheduledDate: string } },
+    tx: PlanDb = this.prisma,
+  ) {
+    const context = await this.dateContext(
+      userId,
+      [draft.workout.scheduledDate],
+      tx,
+    );
+    return {
+      ...context,
+      ...(context.conflicts.length
+        ? { confirmationToken: fingerprint({ draft, context }) }
+        : {}),
+    };
   }
   private async coachingCompleted(
     userId: string,
@@ -165,6 +766,8 @@ export class PlanCalendarDraftService {
     );
   }
   async begin(userId: string, planId: string) {
+    const [current] = await this.reconcile(userId, planId);
+    if (current) return current;
     return this.transaction(userId, async (tx) => {
       const prior = await tx.planCalendarDraft.findFirst({
         where: { userId, planId, current: true },
@@ -217,30 +820,86 @@ export class PlanCalendarDraftService {
     id: string,
     revision: number,
     edits: CalendarWorkingEdit[],
+    options?: { skipLoadPreview?: boolean; cancelWorkoutIds?: string[] },
   ) {
+    await this.reconcile(userId, planId);
     return this.transaction(userId, async (tx) => {
       const draft = await this.require(userId, planId, id, revision, tx);
-      if (draft.stage === 'ARRANGING')
-        throw new ConflictException('A calendar operation is still running');
-      const plan = await this.storage.source(planId, tx);
+      if (
+        draft.stage === 'ARRANGING' ||
+        (options?.cancelWorkoutIds?.length && draft.stage === 'CHECKING')
+      )
+        throw new ConflictException({
+          code: 'CALENDAR_DRAFT_OPERATION_IN_PROGRESS',
+          message: 'A calendar operation is still running',
+        });
+      if (options?.cancelWorkoutIds?.length) {
+        const cancelIds = new Set(options.cancelWorkoutIds);
+        for (const workoutId of cancelIds) {
+          delete draft.afterWorkouts?.[workoutId];
+          delete draft.workouts[workoutId];
+        }
+        draft.edits = draft.edits.filter(
+          (e) =>
+            !cancelIds.has(e.kind === 'ADD' ? e.candidateKey : e.workoutId),
+        );
+        if (draft.warnings?.length) {
+          const remaining = draft.warnings.filter(
+            (w) =>
+              !cancelIds.has(w.draftItemId) &&
+              !cancelIds.has(w.existingDraftItemId),
+          );
+          draft.warnings = remaining.length ? remaining : undefined;
+        }
+      }
+      const touchedWorkoutIds = [
+        ...new Set(
+          edits
+            .flatMap((e) => (e.kind === 'ADD' ? [] : [e.workoutId]))
+            .filter((wid) => wid && !(wid in draft.workouts)),
+        ),
+      ];
+      const plan = await this.loadDraftPlanSource(planId, tx, {
+        fullWorkoutIds: touchedWorkoutIds,
+      });
       if (!plan || plan.userId !== userId)
         throw new NotFoundException('Plan not found');
+      const normalizeName = (name?: string | null) =>
+        (name ?? '').trim().toLowerCase().replace(/\s+/g, ' ');
+      const existingAddKeys = new Set(
+        draft.edits.flatMap((e) => (e.kind === 'ADD' ? [e.candidateKey] : [])),
+      );
+      const warnings: CalendarDraftWarning[] = [];
       const incoming: CalendarWorkingEdit[] = [];
       for (const edit of edits) {
         const id = edit.kind === 'ADD' ? edit.candidateKey : edit.workoutId;
-        const added = draft.edits.find(
-          (e) => e.kind === 'ADD' && e.candidateKey === id,
-        );
+        let inBatchAddedIndex = -1;
+        for (let idx = incoming.length - 1; idx >= 0; idx -= 1) {
+          const item = incoming[idx];
+          if (item?.kind === 'ADD' && item.candidateKey === id) {
+            inBatchAddedIndex = idx;
+            break;
+          }
+        }
+        const added =
+          (inBatchAddedIndex >= 0 ? incoming[inBatchAddedIndex] : undefined) ??
+          draft.edits.find((e) => e.kind === 'ADD' && e.candidateKey === id);
         if (added?.kind === 'ADD' && edit.kind === 'DELETE') {
-          draft.edits = draft.edits.filter((e) => e !== added);
+          if (inBatchAddedIndex >= 0) {
+            incoming.splice(inBatchAddedIndex, 1);
+          }
+          draft.edits = draft.edits.filter(
+            (e) => !(e.kind === 'ADD' && e.candidateKey === id),
+          );
           delete draft.afterWorkouts?.[id];
+          existingAddKeys.delete(id);
           continue;
         }
-        const normalized: CalendarWorkingEdit =
+        let normalized: CalendarWorkingEdit =
           added?.kind === 'ADD' && edit.kind === 'UPDATE'
             ? {
                 ...added,
-                targetDate: edit.targetDate,
+                targetDate: edit.targetDate || added.targetDate,
                 workout: edit.workout ?? added.workout,
               }
             : edit;
@@ -248,11 +907,85 @@ export class PlanCalendarDraftService {
           const course = plan.workouts.find((w) => w.id === id);
           if (!course)
             throw new UnprocessableEntityException('Calendar course not found');
-          if (course.revision !== normalized.expectedRevision)
-            throw new ConflictException(
-              'The course changed; refresh the calendar',
+          const existingSnapshot = draft.workouts[id] as
+            | { revision?: number }
+            | undefined;
+          const pinnedRevision =
+            typeof existingSnapshot?.revision === 'number'
+              ? existingSnapshot.revision
+              : undefined;
+          const effectiveExpectedRevision =
+            typeof normalized.expectedRevision === 'number'
+              ? normalized.expectedRevision
+              : pinnedRevision;
+          if (
+            typeof effectiveExpectedRevision === 'number' &&
+            course.revision !== effectiveExpectedRevision
+          )
+            throw new ConflictException({
+              code: 'CALENDAR_COURSE_CHANGED',
+              message: 'The course changed; refresh the calendar',
+            });
+          const resolvedRevision =
+            typeof effectiveExpectedRevision === 'number'
+              ? effectiveExpectedRevision
+              : course.revision;
+          const priorEdit =
+            [...incoming]
+              .reverse()
+              .find((e) => e.kind === 'UPDATE' && e.workoutId === id) ??
+            draft.edits.find((e) => e.kind === 'UPDATE' && e.workoutId === id);
+          const fallbackDate =
+            (priorEdit?.kind === 'UPDATE' ? priorEdit.targetDate : undefined) ??
+            course.scheduledDate?.toISOString().slice(0, 10);
+          normalized =
+            normalized.kind === 'UPDATE'
+              ? {
+                  ...normalized,
+                  expectedRevision: resolvedRevision,
+                  targetDate: normalized.targetDate || fallbackDate || '',
+                  workout:
+                    normalized.workout ??
+                    (priorEdit?.kind === 'UPDATE'
+                      ? priorEdit.workout
+                      : undefined),
+                }
+              : {
+                  ...normalized,
+                  expectedRevision: resolvedRevision,
+                };
+          draft.workouts[id] ??= normalizePlanWorkoutRow(
+            course as never,
+            this.mapper,
+          );
+        }
+        if (
+          normalized.kind === 'ADD' &&
+          !existingAddKeys.has(normalized.candidateKey)
+        ) {
+          const incomingName = normalizeName(normalized.workout.name);
+          if (incomingName) {
+            const candidatePool = [...draft.edits, ...incoming];
+            const duplicate = candidatePool.find(
+              (existing) =>
+                existing.kind === 'ADD' &&
+                existing.candidateKey !== normalized.candidateKey &&
+                existing.workout.sportType === normalized.workout.sportType &&
+                normalizeName(existing.workout.name) === incomingName,
             );
-          draft.workouts[id] ??= normalizePlanWorkoutRow(course, this.mapper);
+            if (duplicate?.kind === 'ADD') {
+              warnings.push({
+                code: 'SIMILAR_PENDING_ADD_EXISTS',
+                draftItemId: normalized.candidateKey,
+                existingDraftItemId: duplicate.candidateKey,
+                existingDate: duplicate.targetDate,
+                targetDate: normalized.targetDate,
+                name: normalized.workout.name ?? '',
+                sportType: normalized.workout.sportType,
+                message: `A similar pending ADD "${duplicate.workout.name}" (${duplicate.workout.sportType}) already exists on ${duplicate.targetDate} with draftItemId "${duplicate.candidateKey}". If you intended to reschedule it, cancel the duplicate and use MOVE with draftItemId "${duplicate.candidateKey}".`,
+              });
+            }
+          }
         }
         if (
           normalized.kind !== 'DELETE' &&
@@ -261,10 +994,23 @@ export class PlanCalendarDraftService {
         ) {
           const resolved = this.workoutDefinitionService.resolve(
             normalized.workout.definition,
+            { sportType: normalized.workout.sportType },
           );
           const before = draft.workouts[id] as
             | Record<string, unknown>
             | undefined;
+          const preservedPoolLength =
+            normalized.workout.poolLength !== undefined
+              ? normalized.workout.poolLength
+              : normalized.workout.sportType === 'SWIM'
+                ? ((before?.poolLength as number | null | undefined) ?? null)
+                : null;
+          const preservedPoolLengthUnit =
+            normalized.workout.poolLengthUnit !== undefined
+              ? normalized.workout.poolLengthUnit
+              : normalized.workout.sportType === 'SWIM'
+                ? ((before?.poolLengthUnit as string | null | undefined) ?? null)
+                : null;
           (draft.afterWorkouts ??= {})[id] = {
             ...before,
             id,
@@ -283,12 +1029,21 @@ export class PlanCalendarDraftService {
             sportDefinitionCode: normalized.workout.sportDefinitionCode,
             name: normalized.workout.name,
             notes: normalized.workout.notes,
+            poolLength: preservedPoolLength ?? null,
+            poolLengthUnit: preservedPoolLengthUnit ?? null,
             text: resolved.text,
             structureKind: resolved.kind,
             dslVersion: resolved.version,
             structure: resolved.structure,
             summary: resolved.summary,
           };
+        } else if (
+          normalized.kind === 'UPDATE' &&
+          draft.afterWorkouts?.[id] &&
+          normalized.targetDate
+        ) {
+          (draft.afterWorkouts[id] as { scheduledDate: string }).scheduledDate =
+            normalized.targetDate;
         }
         incoming.push(normalized);
       }
@@ -303,6 +1058,18 @@ export class PlanCalendarDraftService {
       draft.stage = 'EDITING';
       draft.review = undefined;
       draft.issues = undefined;
+      draft.warnings = warnings.length ? warnings : undefined;
+      if (options?.skipLoadPreview) {
+        draft.loadPreview = undefined;
+      } else {
+        draft.loadPreview = await this.computeLoadPreview(
+          userId,
+          planId,
+          draft,
+          plan.workouts,
+          tx,
+        );
+      }
       draft.progress = {
         completed: draft.edits.length,
         total: draft.edits.length,
@@ -321,6 +1088,7 @@ export class PlanCalendarDraftService {
     progress?: (draft: CalendarWorkingDraft) => Promise<void>,
     signal?: AbortSignal,
   ) {
+    await this.reconcile(userId, planId);
     const hash = fingerprint(operation);
     let draft = await this.transaction(userId, async (tx) => {
       const current = await this.require(userId, planId, id, revision, tx);
@@ -343,7 +1111,9 @@ export class PlanCalendarDraftService {
           throw new ConflictException('Operation key was already used');
         return current;
       }
-      const plan = await this.storage.source(planId, tx);
+      const plan = await this.loadDraftPlanSource(planId, tx, {
+        includeLinks: true,
+      });
       if (!plan?.startDate || plan.userId !== userId)
         throw new NotFoundException('Scheduled plan not found');
       const metadata = plan.generationMetadata as Record<
@@ -353,16 +1123,13 @@ export class PlanCalendarDraftService {
       const constraints = parseScheduleConstraints(
         metadata?.scheduleConstraints,
       );
-      const zone =
-        constraints?.calendarTimeZone ?? plan.activationTimezone ?? 'UTC';
-      const parts = new Intl.DateTimeFormat('en-CA', {
-        timeZone: zone,
-        year: 'numeric',
-        month: '2-digit',
-        day: '2-digit',
-      }).formatToParts(new Date());
-      const part = (name: string) => parts.find((p) => p.type === name)!.value;
-      const today = `${part('year')}-${part('month')}-${part('day')}`;
+      const timeContext = await this.starts.workingDraftTimeContext(
+        userId,
+        planId,
+        tx,
+      );
+      const zone = timeContext.timeZone;
+      const today = timeContext.date;
       const start = plan.startDate.toISOString().slice(0, 10);
       const nextConstraints = operation.fixedRestWeekdays
         ? {
@@ -391,34 +1158,31 @@ export class PlanCalendarDraftService {
           : effectiveRules,
       );
       const result = prepareCalendarDraftOperation(
-        plan.workouts.flatMap((w) =>
-          w.scheduledDate
-            ? [
-                {
-                  id: w.id,
-                  revision: w.revision,
-                  date: w.scheduledDate.toISOString().slice(0, 10),
-                  sportType: w.sportType,
-                  mutable: !workoutImmutabilityReason({
-                    planStatus: plan.status,
-                    workoutStatus: w.status,
-                    scheduledDateYmd: w.scheduledDate
-                      .toISOString()
-                      .slice(0, 10),
-                    athleteTodayYmd: today,
-                    activeActivityLinkCount: w.links.length,
-                    pendingSupersessionYmd:
-                      plan.supersededBy &&
-                      ['SCHEDULED', 'ACTIVE'].includes(plan.supersededBy.status)
-                        ? plan.supersededBy.startDate
-                            ?.toISOString()
-                            .slice(0, 10)
-                        : null,
-                  }),
-                },
-              ]
-            : [],
-        ),
+        plan.workouts.flatMap((w) => {
+          if (!w.scheduledDate) return [];
+          const immutabilityReason = workoutImmutabilityReason({
+            planStatus: plan.status,
+            workoutStatus: w.status,
+            scheduledDateYmd: w.scheduledDate.toISOString().slice(0, 10),
+            athleteTodayYmd: today,
+            activeActivityLinkCount: w.links.length,
+            pendingSupersessionYmd:
+              plan.supersededBy &&
+              ['SCHEDULED', 'ACTIVE'].includes(plan.supersededBy.status)
+                ? plan.supersededBy.startDate?.toISOString().slice(0, 10)
+                : null,
+          });
+          return [
+            {
+              id: w.id,
+              revision: w.revision,
+              date: w.scheduledDate.toISOString().slice(0, 10),
+              sportType: w.sportType,
+              mutable: !immutabilityReason,
+              immutabilityReason,
+            },
+          ];
+        }),
         current.edits,
         operation,
         {
@@ -435,13 +1199,46 @@ export class PlanCalendarDraftService {
           message: 'No eligible courses require this change',
           selected: result.selected,
           protected: result.protected,
+          protectedCourses: result.protectedCourses,
         });
       const selected = new Set(
         result.edits.flatMap((e) => (e.kind === 'ADD' ? [] : [e.workoutId])),
       );
-      for (const w of plan.workouts)
-        if (selected.has(w.id))
-          current.workouts[w.id] ??= normalizePlanWorkoutRow(w, this.mapper);
+      for (const w of plan.workouts) {
+        if (!selected.has(w.id)) continue;
+        const existingSnapshot = current.workouts[w.id] as
+          | { revision?: number }
+          | undefined;
+        if (
+          typeof existingSnapshot?.revision === 'number' &&
+          existingSnapshot.revision !== w.revision
+        ) {
+          throw new ConflictException({
+            code: 'CALENDAR_COURSE_CHANGED',
+            message: 'The course changed; refresh the calendar',
+          });
+        }
+      }
+      const missingSelectedIds = [...selected].filter(
+        (wid) => !(wid in current.workouts),
+      );
+      if (missingSelectedIds.length) {
+        const fullSelected = await this.loadFullDraftWorkouts(
+          planId,
+          missingSelectedIds,
+          plan.workouts,
+          tx,
+        );
+        for (const w of fullSelected) {
+          current.workouts[w.id] ??= normalizePlanWorkoutRow(
+            w as never,
+            this.mapper,
+          );
+        }
+      }
+      current.protectedWorkouts = result.protectedCourses.length
+        ? result.protectedCourses
+        : undefined;
       if (operation.fixedRestWeekdays)
         current.rules = {
           scheduleConstraints: nextConstraints!,
@@ -473,6 +1270,7 @@ export class PlanCalendarDraftService {
     signal?: AbortSignal,
     coaching?: { runId: string; attemptId: string },
   ) {
+    await this.reconcile(userId, planId);
     const draft = await this.transaction(userId, (tx) =>
       this.require(userId, planId, id, revision, tx),
     );
@@ -505,7 +1303,14 @@ export class PlanCalendarDraftService {
         );
         const op = current.operation!;
         const next = op.edits.slice(op.completed, op.completed + 4);
+        const previousAdditions = current.edits.filter((edit) => edit.kind === 'ADD');
         current.edits = mergeCalendarDraftEdits(current.edits, next);
+        for (const before of previousAdditions) {
+          const after = current.edits.find((edit) => edit.kind === 'ADD' && edit.candidateKey === before.candidateKey);
+          if (!after) delete current.afterWorkouts?.[before.candidateKey];
+          else if (after.kind === 'ADD' && current.afterWorkouts?.[before.candidateKey])
+            (current.afterWorkouts[before.candidateKey] as { scheduledDate: string }).scheduledDate = after.targetDate;
+        }
         op.completed += next.length;
         current.progress.completed = op.completed;
         if (op.completed === op.edits.length) {
@@ -529,11 +1334,15 @@ export class PlanCalendarDraftService {
     revision: number,
     coaching?: { runId: string; attemptId: string },
   ) {
+    await this.reconcile(userId, planId);
     // The visible checking state is committed before validation starts.
     const checking = await this.transaction(userId, async (tx) => {
       const draft = await this.require(userId, planId, id, revision, tx);
       if (draft.stage === 'ARRANGING' || !draft.edits.length)
-        throw new ConflictException('Finish arranging courses before review');
+        throw new ConflictException({
+          code: 'CALENDAR_DRAFT_OPERATION_IN_PROGRESS',
+          message: 'Finish arranging courses before review',
+        });
       const checkingCoach =
         coaching ?? draft.checkingCoach ?? draft.review?.coaching;
       await this.invalidateReview(draft, tx);
@@ -575,6 +1384,36 @@ export class PlanCalendarDraftService {
             : {}),
         };
         draft.checkingCoach = undefined;
+        draft.calendarContext = await this.contextForDraft(
+          userId,
+          { ...draft, revision: draft.revision + 1 },
+          tx,
+        );
+        const reviewDates = [
+          draft.timeContext?.date ?? new Date().toISOString().slice(0, 10),
+          ...draft.edits.flatMap((e) =>
+            e.kind === 'ADD' || e.kind === 'UPDATE' ? [e.targetDate] : [],
+          ),
+          ...Object.values(draft.workouts ?? {}).flatMap((w) => {
+            const d = (w as { scheduledDate?: string | null })?.scheduledDate;
+            return typeof d === 'string' && /^\d{4}-\d{2}-\d{2}/.test(d)
+              ? [d.slice(0, 10)]
+              : [];
+          }),
+        ].sort();
+        const plan = await this.loadDraftPlanSource(planId, tx, {
+          window: {
+            from: addCalendarDays(reviewDates[0], -14),
+            to: addCalendarDays(reviewDates[reviewDates.length - 1], 28),
+          },
+        });
+        draft.loadPreview = await this.computeLoadPreview(
+          userId,
+          planId,
+          draft,
+          plan?.workouts ?? [],
+          tx,
+        );
         return this.save(draft, tx);
       });
     } catch (error) {
@@ -636,12 +1475,14 @@ export class PlanCalendarDraftService {
     revision: number,
     workoutIds: string[],
   ) {
+    await this.reconcile(userId, planId);
     return this.transaction(userId, async (tx) => {
       const draft = await this.require(userId, planId, id, revision, tx);
       if (['ARRANGING', 'CHECKING'].includes(draft.stage))
-        throw new ConflictException(
-          'Wait for the current operation before undoing changes',
-        );
+        throw new ConflictException({
+          code: 'CALENDAR_DRAFT_OPERATION_IN_PROGRESS',
+          message: 'Wait for the current operation before undoing changes',
+        });
       const ids = new Set(workoutIds);
       for (const workoutId of ids) {
         delete draft.afterWorkouts?.[workoutId];
@@ -650,9 +1491,18 @@ export class PlanCalendarDraftService {
       draft.edits = draft.edits.filter(
         (e) => !ids.has(e.kind === 'ADD' ? e.candidateKey : e.workoutId),
       );
+      if (draft.warnings?.length) {
+        const remaining = draft.warnings.filter(
+          (w) => !ids.has(w.draftItemId) && !ids.has(w.existingDraftItemId),
+        );
+        draft.warnings = remaining.length ? remaining : undefined;
+      }
       await this.invalidateReview(draft, tx);
       draft.stage = 'EDITING';
       draft.issues = undefined;
+      if (!draft.edits.length) {
+        draft.loadPreview = undefined;
+      }
       draft.progress = {
         completed: draft.edits.length,
         total: draft.edits.length,
@@ -660,7 +1510,553 @@ export class PlanCalendarDraftService {
       return this.save(draft, tx);
     });
   }
+
+  private async computeLoadPreview(
+    userId: string,
+    planId: string,
+    draft: CalendarWorkingDraft,
+    publishedWorkouts: Array<{
+      id: string;
+      scheduledDate: Date | null;
+      status: string;
+      sportType: string;
+      estimatedLoad?: number | null;
+    }>,
+    tx?: PlanDb,
+  ): Promise<CalendarDraftLoadPreview | undefined> {
+    if (!draft.edits.length) return undefined;
+    try {
+      const round1 = (value: number) => Math.round(value * 10) / 10;
+      const isExecutableStatus = (status?: string | null) =>
+        status === 'PLANNED' || status === 'IN_PROGRESS';
+      const todayYmd =
+        draft.timeContext?.date ?? new Date().toISOString().slice(0, 10);
+      const weekStartPref: CalendarWeekStart =
+        (await this.users?.getPreferredCalendarWeekStart?.(userId)) ?? 'monday';
+
+      // 1. Estimate load for ADD and updated workouts via PlanLoadEstimatorService
+      const estimateTargets: Array<{
+        key: string;
+        sportType: string;
+        structureKind?: string | null;
+        text?: string | null;
+        structure?: import('@shared/workout-structure').WorkoutStructure | null;
+        durationSeconds?: number | null;
+        plannedSessionRpe?: number | null;
+      }> = [];
+      for (const edit of draft.edits) {
+        if (edit.kind === 'DELETE' || edit.kind === 'SKIP') continue;
+        const key = edit.kind === 'ADD' ? edit.candidateKey : edit.workoutId;
+        const after = draft.afterWorkouts?.[key] as
+          | {
+              sportType?: string;
+              structureKind?: string | null;
+              text?: string | null;
+              structure?:
+                | import('@shared/workout-structure').WorkoutStructure
+                | null;
+              plannedDurationSeconds?: number | null;
+              summary?: { durationSeconds?: number | null } | null;
+              plannedSessionRpe?: number | null;
+              estimatedLoad?: number | null;
+            }
+          | undefined;
+        if (!after) continue;
+        if (edit.kind === 'ADD' || Boolean(edit.workout)) {
+          estimateTargets.push({
+            key,
+            sportType: after.sportType || edit.workout?.sportType || 'UNKNOWN',
+            structureKind:
+              after.structureKind ?? edit.workout?.definition?.kind ?? 'ENDURANCE',
+            text: after.text ?? null,
+            structure: after.structure ?? null,
+            durationSeconds:
+              after.plannedDurationSeconds ??
+              after.summary?.durationSeconds ??
+              null,
+            plannedSessionRpe: after.plannedSessionRpe ?? null,
+          });
+        }
+      }
+
+      const estimatedByKey = new Map<string, number | null>();
+      if (this.loadEstimator && estimateTargets.length > 0) {
+        const estimates = await this.loadEstimator.estimateForViewerWorkouts(
+          userId,
+          estimateTargets,
+          { tx },
+        );
+        for (let i = 0; i < estimateTargets.length; i += 1) {
+          const raw = estimates[i]?.estimatedLoad;
+          const load =
+            typeof raw === 'number' && Number.isFinite(raw)
+              ? round1(raw)
+              : null;
+          estimatedByKey.set(estimateTargets[i].key, load);
+          const after = draft.afterWorkouts?.[estimateTargets[i].key] as
+            | Record<string, unknown>
+            | undefined;
+          if (after) {
+            after.estimatedLoad = load;
+          }
+        }
+      }
+
+      const publishedById = new Map(
+        publishedWorkouts.map((w) => [w.id, w] as const),
+      );
+      const existingLoadOf = (workoutId: string): number => {
+        const published = publishedById.get(workoutId);
+        if (
+          typeof published?.estimatedLoad === 'number' &&
+          Number.isFinite(published.estimatedLoad)
+        ) {
+          return published.estimatedLoad;
+        }
+        const before = draft.workouts?.[workoutId] as
+          | { estimatedLoad?: number | null }
+          | undefined;
+        if (
+          typeof before?.estimatedLoad === 'number' &&
+          Number.isFinite(before.estimatedLoad)
+        ) {
+          return before.estimatedLoad;
+        }
+        return 0;
+      };
+      const afterLoadOf = (edit: CalendarWorkingEdit): number | null => {
+        if (edit.kind === 'DELETE' || edit.kind === 'SKIP') return 0;
+        const key = edit.kind === 'ADD' ? edit.candidateKey : edit.workoutId;
+        if (estimatedByKey.has(key)) return estimatedByKey.get(key) ?? null;
+        const after = draft.afterWorkouts?.[key] as
+          | { estimatedLoad?: number | null }
+          | undefined;
+        if (
+          typeof after?.estimatedLoad === 'number' &&
+          Number.isFinite(after.estimatedLoad)
+        ) {
+          return after.estimatedLoad;
+        }
+        if (edit.kind === 'UPDATE' && !edit.workout) {
+          return existingLoadOf(edit.workoutId);
+        }
+        return null;
+      };
+
+      // 2. Collect affected calendar weeks & compute weekly load delta + rampPct
+      const weekMap = new Map<string, { weekStart: string; weekEnd: string }>();
+      const registerDateWeek = (ymd?: string | null) => {
+        if (!ymd || !/^\d{4}-\d{2}-\d{2}$/.test(ymd)) return;
+        const range = calendarWeekRange(ymd, weekStartPref);
+        weekMap.set(range.from, { weekStart: range.from, weekEnd: range.to });
+      };
+      const calendarCtx = calendarWeekContext(todayYmd, weekStartPref);
+      const editTargetDates = new Set<string>();
+      for (const edit of draft.edits) {
+        if (edit.kind === 'ADD') {
+          registerDateWeek(edit.targetDate);
+          editTargetDates.add(edit.targetDate);
+        } else if (edit.kind === 'UPDATE') {
+          const orig = publishedById
+            .get(edit.workoutId)
+            ?.scheduledDate?.toISOString()
+            .slice(0, 10);
+          registerDateWeek(orig);
+          registerDateWeek(edit.targetDate);
+          editTargetDates.add(edit.targetDate);
+        } else {
+          const orig = publishedById
+            .get(edit.workoutId)
+            ?.scheduledDate?.toISOString()
+            .slice(0, 10);
+          registerDateWeek(orig);
+        }
+      }
+      const sortedWeeks = [...weekMap.values()].sort((a, b) =>
+        a.weekStart.localeCompare(b.weekStart),
+      );
+      if (!sortedWeeks.length) {
+        sortedWeeks.push({
+          weekStart: calendarCtx.currentWeek.from,
+          weekEnd: calendarCtx.currentWeek.to,
+        });
+      }
+
+      const earliestWeekStart = sortedWeeks[0].weekStart;
+      const pmcFrom = addCalendarDays(earliestWeekStart, -7);
+      const pmcSlice = this.pmcService
+        ? await this.pmcService.getStoredSliceAsOf({
+            userId,
+            asOfDate: new Date(`${todayYmd}T00:00:00Z`),
+            fromDate: new Date(`${pmcFrom}T00:00:00Z`),
+          })
+        : null;
+      const pmcDailyRows = pmcSlice?.daily ?? [];
+      const sumPmcRange = (from: string, to: string) =>
+        pmcDailyRows.reduce((sum, row) => {
+          const ymd = row.date.toISOString().slice(0, 10);
+          if (ymd < from || ymd > to) return sum;
+          return sum + (Number.isFinite(row.dailyValue) ? row.dailyValue : 0);
+        }, 0);
+
+      const deltaByWeek = new Map<string, number>();
+      const unestimatedByWeek = new Map<string, number>();
+      let totalUnestimatedCount = 0;
+      let estimatedLoadDelta = 0;
+      const overlayEdits: PmcProjectionDraftOverlayEdit[] = [];
+
+      for (const edit of draft.edits) {
+        if (edit.kind === 'ADD') {
+          const load = afterLoadOf(edit);
+          const weekStart = calendarWeekRange(edit.targetDate, weekStartPref).from;
+          if (load == null) {
+            unestimatedByWeek.set(
+              weekStart,
+              (unestimatedByWeek.get(weekStart) ?? 0) + 1,
+            );
+            totalUnestimatedCount += 1;
+          } else {
+            deltaByWeek.set(
+              weekStart,
+              (deltaByWeek.get(weekStart) ?? 0) + load,
+            );
+            estimatedLoadDelta += load;
+          }
+          overlayEdits.push({
+            kind: 'ADD',
+            targetDate: edit.targetDate,
+            sportType: edit.workout.sportType,
+            estimatedLoad: load,
+            approximate: true,
+          });
+        } else if (edit.kind === 'DELETE' || edit.kind === 'SKIP') {
+          const published = publishedById.get(edit.workoutId);
+          const origDate = published?.scheduledDate?.toISOString().slice(0, 10);
+          const oldLoad = existingLoadOf(edit.workoutId);
+          if (
+            origDate &&
+            origDate >= todayYmd &&
+            isExecutableStatus(published?.status)
+          ) {
+            const weekStart = calendarWeekRange(origDate, weekStartPref).from;
+            deltaByWeek.set(weekStart, (deltaByWeek.get(weekStart) ?? 0) - oldLoad);
+            estimatedLoadDelta -= oldLoad;
+          }
+          overlayEdits.push({
+            kind: 'DELETE',
+            workoutId: edit.workoutId,
+          });
+        } else if (edit.kind === 'UPDATE') {
+          const published = publishedById.get(edit.workoutId);
+          const origDate = published?.scheduledDate?.toISOString().slice(0, 10);
+          const oldLoad = existingLoadOf(edit.workoutId);
+          const wasExecutable = isExecutableStatus(published?.status);
+          const nextLoad = afterLoadOf(edit);
+          const hasContentUpdate = Boolean(edit.workout);
+          if (origDate && origDate >= todayYmd && wasExecutable) {
+            const origWeek = calendarWeekRange(origDate, weekStartPref).from;
+            deltaByWeek.set(origWeek, (deltaByWeek.get(origWeek) ?? 0) - oldLoad);
+            estimatedLoadDelta -= oldLoad;
+          }
+          const targetWeek = calendarWeekRange(edit.targetDate, weekStartPref).from;
+          if (wasExecutable || hasContentUpdate) {
+            if (nextLoad == null) {
+              if (hasContentUpdate) {
+                unestimatedByWeek.set(
+                  targetWeek,
+                  (unestimatedByWeek.get(targetWeek) ?? 0) + 1,
+                );
+                totalUnestimatedCount += 1;
+              } else {
+                deltaByWeek.set(
+                  targetWeek,
+                  (deltaByWeek.get(targetWeek) ?? 0) + oldLoad,
+                );
+                estimatedLoadDelta += oldLoad;
+              }
+            } else {
+              deltaByWeek.set(
+                targetWeek,
+                (deltaByWeek.get(targetWeek) ?? 0) + nextLoad,
+              );
+              estimatedLoadDelta += nextLoad;
+            }
+          }
+          overlayEdits.push({
+            kind: 'UPDATE',
+            workoutId: edit.workoutId,
+            targetDate: edit.targetDate,
+            sportType: edit.workout?.sportType ?? published?.sportType ?? null,
+            estimatedLoad: hasContentUpdate ? nextLoad : (nextLoad ?? oldLoad),
+            approximate: hasContentUpdate,
+          });
+        }
+      }
+
+      const weekPlannedBaseline = (from: string, to: string) =>
+        publishedWorkouts.reduce((sum, w) => {
+          const ymd = w.scheduledDate?.toISOString().slice(0, 10);
+          if (!ymd || ymd < from || ymd > to) return sum;
+          if (ymd < todayYmd || !isExecutableStatus(w.status)) return sum;
+          return (
+            sum +
+            (typeof w.estimatedLoad === 'number' && Number.isFinite(w.estimatedLoad)
+              ? w.estimatedLoad
+              : 0)
+          );
+        }, 0);
+
+      const weeklyLoads: CalendarDraftWeeklyLoadSummary[] = [];
+      const draftTotalByWeekStart = new Map<string, number>();
+
+      for (const week of sortedWeeks) {
+        const actualEnd = week.weekEnd < todayYmd ? week.weekEnd : todayYmd;
+        const actualLoad =
+          week.weekStart <= todayYmd
+            ? Math.round(sumPmcRange(week.weekStart, actualEnd))
+            : 0;
+        const plannedLoad = Math.round(
+          weekPlannedBaseline(week.weekStart, week.weekEnd),
+        );
+        const deltaLoad = Math.round(deltaByWeek.get(week.weekStart) ?? 0);
+        const draftTotalLoad = Math.max(0, actualLoad + plannedLoad + deltaLoad);
+        draftTotalByWeekStart.set(week.weekStart, draftTotalLoad);
+
+        const prevWeek = calendarWeekRange(week.weekStart, weekStartPref, -1);
+        const prevBaseline = draftTotalByWeekStart.has(prevWeek.from)
+          ? draftTotalByWeekStart.get(prevWeek.from)!
+          : Math.round(
+              sumPmcRange(
+                prevWeek.from,
+                prevWeek.to < todayYmd ? prevWeek.to : todayYmd,
+              ) + weekPlannedBaseline(prevWeek.from, prevWeek.to),
+            );
+        const rampPct =
+          prevBaseline >= 20
+            ? Math.round(((draftTotalLoad - prevBaseline) / prevBaseline) * 100)
+            : null;
+
+        const weekUnestimated = unestimatedByWeek.get(week.weekStart) ?? 0;
+        weeklyLoads.push({
+          weekStart: week.weekStart,
+          weekEnd: week.weekEnd,
+          actualLoad,
+          plannedLoad,
+          draftTotalLoad,
+          deltaLoad,
+          rampPct,
+          ...(weekUnestimated > 0
+            ? { unestimatedWorkoutCount: weekUnestimated }
+            : {}),
+        });
+      }
+
+      // 3. Read-only PMC sandbox projection with draftOverlay
+      let projectedPmc: CalendarDraftProjectedPmcSummary | null = null;
+      if (this.pmcProjection) {
+        const projection = await this.pmcProjection.get(userId, {
+          scope: 'ALL',
+          scenario: 'AUTO',
+          forecastDays: 28,
+          draftOverlay: {
+            edits: overlayEdits,
+            sandboxMode: true,
+          },
+        });
+        const currentPoint =
+          projection.current?.ctl != null &&
+          projection.current?.atl != null &&
+          projection.current?.tsb != null
+            ? {
+                ctl: round1(projection.current.ctl),
+                atl: round1(projection.current.atl),
+                tsb: round1(projection.current.tsb),
+              }
+            : pmcSlice?.latest
+              ? {
+                  ctl: round1(pmcSlice.latest.CTL),
+                  atl: round1(pmcSlice.latest.ATL),
+                  tsb: round1(pmcSlice.latest.TSB),
+                }
+              : null;
+
+        const allPoints = [
+          ...(projection.todayProjection ? [projection.todayProjection] : []),
+          ...projection.forecast,
+        ];
+        const pickPoint = (date: string): CalendarDraftProjectedPmcPoint | null => {
+          const p = allPoints.find((item) => item.date === date);
+          if (!p || p.ctl == null || p.atl == null || p.tsb == null) return null;
+          const ctl = round1(p.ctl);
+          const atl = round1(p.atl);
+          const tsb = round1(p.tsb);
+          return {
+            date: p.date,
+            ctl,
+            atl,
+            tsb,
+            ctlDelta: currentPoint ? round1(ctl - currentPoint.ctl) : null,
+            tsbDelta: currentPoint ? round1(tsb - currentPoint.tsb) : null,
+          };
+        };
+
+        const day14Date = addCalendarDays(todayYmd, 14);
+        const horizonPoints = allPoints.filter(
+          (p) => p.date >= todayYmd && p.date <= day14Date && p.tsb != null && p.atl != null,
+        );
+        let minTsb: { date: string; tsb: number } | null = null;
+        let peakAtl: { date: string; atl: number } | null = null;
+        for (const p of horizonPoints) {
+          const tsb = round1(p.tsb!);
+          const atl = round1(p.atl!);
+          if (!minTsb || tsb < minTsb.tsb) minTsb = { date: p.date, tsb };
+          if (!peakAtl || atl > peakAtl.atl) peakAtl = { date: p.date, atl };
+        }
+
+        projectedPmc = {
+          current: currentPoint,
+          endOfThisWeek: pickPoint(calendarCtx.currentWeek.to),
+          endOfNextWeek: pickPoint(calendarCtx.nextWeek.to),
+          day14: pickPoint(day14Date),
+          minTsb,
+          peakAtl,
+        };
+      }
+
+      // 4. Soft guardrail warnings (never block confirmation)
+      const loadGuardrailWarnings: CalendarDraftLoadGuardrailWarning[] = [];
+      const currentCtl =
+        projectedPmc?.current?.ctl ??
+        (pmcSlice?.latest ? round1(pmcSlice.latest.CTL) : null);
+      const rampThreshold = (currentCtl ?? 0) < 20 ? 15 : 20;
+
+      for (const week of weeklyLoads) {
+        if (
+          week.rampPct != null &&
+          week.rampPct > rampThreshold &&
+          week.deltaLoad > 0
+        ) {
+          loadGuardrailWarnings.push({
+            code: 'WEEKLY_RAMP_HIGH',
+            severity: 'warning',
+            weekStart: week.weekStart,
+            rampPct: week.rampPct,
+            message: `Week of ${week.weekStart} increases projected load by +${week.rampPct}% (above ${rampThreshold}% soft guideline).`,
+          });
+        }
+      }
+
+      if (projectedPmc?.minTsb && projectedPmc.minTsb.tsb < -25) {
+        loadGuardrailWarnings.push({
+          code: 'PROJECTED_TSB_DEEP_FATIGUE',
+          severity: 'warning',
+          date: projectedPmc.minTsb.date,
+          projectedTsb: projectedPmc.minTsb.tsb,
+          message: `Projected TSB drops to ${projectedPmc.minTsb.tsb} on ${projectedPmc.minTsb.date} (below -25 fatigue guardrail).`,
+        });
+      }
+
+      // Consecutive high-load days check across published + draft edits
+      const deletedSet = new Set(
+        draft.edits.flatMap((e) =>
+          e.kind === 'DELETE' || e.kind === 'SKIP' ? [e.workoutId] : [],
+        ),
+      );
+      const updatedMap = new Map(
+        draft.edits.flatMap((e) =>
+          e.kind === 'UPDATE' ? [[e.workoutId, e] as const] : [],
+        ),
+      );
+      const dailyDraftLoad = new Map<string, number>();
+      const addDayLoad = (date: string | undefined, load: number) => {
+        if (!date || date < todayYmd || load <= 0) return;
+        dailyDraftLoad.set(date, (dailyDraftLoad.get(date) ?? 0) + load);
+      };
+      for (const w of publishedWorkouts) {
+        if (deletedSet.has(w.id) || !isExecutableStatus(w.status)) continue;
+        const upd = updatedMap.get(w.id);
+        if (upd) {
+          const nextLoad = afterLoadOf(upd);
+          addDayLoad(
+            upd.targetDate,
+            upd.workout ? (nextLoad ?? 0) : (nextLoad ?? existingLoadOf(w.id)),
+          );
+        } else {
+          addDayLoad(
+            w.scheduledDate?.toISOString().slice(0, 10),
+            typeof w.estimatedLoad === 'number' ? w.estimatedLoad : 0,
+          );
+        }
+      }
+      for (const edit of draft.edits) {
+        if (edit.kind === 'ADD') {
+          addDayLoad(edit.targetDate, afterLoadOf(edit) ?? 0);
+        }
+      }
+      const hardDayThreshold = Math.max(
+        65,
+        Math.round((currentCtl ?? 40) * 1.35),
+      );
+      const sortedDraftDates = [...dailyDraftLoad.keys()].sort();
+      if (sortedDraftDates.length >= 3) {
+        let streak = 0;
+        let streakTouchesEdit = false;
+        let prevDate: string | null = null;
+        let warnedStreakEnd: string | null = null;
+        const flushStreak = () => {
+          if (warnedStreakEnd && streak >= 3) {
+            loadGuardrailWarnings.push({
+              code: 'CONSECUTIVE_HARD_DAYS',
+              severity: 'warning',
+              date: warnedStreakEnd,
+              consecutiveDays: streak,
+              message: `${streak} consecutive high-load days ending ${warnedStreakEnd} (>= ${hardDayThreshold} TSS/day). Consider inserting an easy/recovery day.`,
+            });
+          }
+          warnedStreakEnd = null;
+          streak = 0;
+          streakTouchesEdit = false;
+        };
+        for (const date of sortedDraftDates) {
+          const load = dailyDraftLoad.get(date) ?? 0;
+          const isConsecutive =
+            prevDate != null && addCalendarDays(prevDate, 1) === date;
+          // An empty day breaks any active high-load streak just like a low-load day.
+          if (prevDate != null && !isConsecutive) {
+            flushStreak();
+          }
+          if (load >= hardDayThreshold) {
+            streak = streak > 0 ? streak + 1 : 1;
+            streakTouchesEdit =
+              streak > 1
+                ? streakTouchesEdit || editTargetDates.has(date)
+                : editTargetDates.has(date);
+            if (streak >= 3 && streakTouchesEdit) {
+              warnedStreakEnd = date;
+            }
+          } else {
+            flushStreak();
+          }
+          prevDate = date;
+        }
+        flushStreak();
+      }
+
+      return {
+        estimatedLoadDelta: Math.round(estimatedLoadDelta),
+        weeklyLoads,
+        projectedPmc,
+        loadGuardrailWarnings,
+        ...(totalUnestimatedCount > 0
+          ? { unestimatedWorkoutCount: totalUnestimatedCount }
+          : {}),
+      };
+    } catch {
+      return undefined;
+    }
+  }
   async discard(userId: string, planId: string, id: string, revision: number) {
+    await this.reconcile(userId, planId);
     return this.transaction(userId, async (tx) => {
       const draft = await this.require(userId, planId, id, revision, tx);
       await this.invalidateReview(draft, tx);
@@ -668,7 +2064,16 @@ export class PlanCalendarDraftService {
       return this.save(draft, tx, true);
     });
   }
-  async confirm(userId: string, planId: string, id: string, revision: number) {
+  async confirm(
+    userId: string,
+    planId: string,
+    id: string,
+    revision: number,
+    conflictAcknowledgement?: string,
+    pendingProposalIds?: string[],
+  ) {
+    // Persist date rollover before a stale command can reject its own transaction.
+    await this.reconcile(userId, planId);
     const draft = await this.transaction(userId, async (tx) => {
       const old = await tx.planCalendarDraft.findFirst({
         where: { id, userId, planId },
@@ -676,7 +2081,28 @@ export class PlanCalendarDraftService {
       if (old && this.view(old).stage === 'APPLIED') return this.view(old);
       const draft = await this.require(userId, planId, id, revision, tx);
       if (draft.stage !== 'READY' || draft.review?.revision !== revision)
-        throw new ConflictException('Review this draft before confirming');
+        throw new ConflictException({
+          code: 'CALENDAR_DRAFT_REVIEW_REQUIRED',
+          message: 'Review this draft before confirming',
+        });
+      const context = await this.contextForDraft(
+        userId,
+        draft,
+        tx,
+        pendingProposalIds,
+        { validateProposalSnapshots: true },
+      );
+      if (
+        context.conflicts.length &&
+        conflictAcknowledgement !== context.confirmationToken
+      )
+        throw new ConflictException({
+          code: 'CALENDAR_DATE_CONFLICT_CONFIRMATION_REQUIRED',
+          message:
+            'The proposed dates overlap current rest, health, vacation or competition records. Explain the exact conflicts and obtain separate explicit approval before applying.',
+          calendarContext: context,
+          data: { calendarContext: context },
+        });
       if (
         draft.review.coaching &&
         !(await this.coachingCompleted(userId, draft.review.coaching, tx))
@@ -686,13 +2112,42 @@ export class PlanCalendarDraftService {
           message:
             'Wait for the coach assessment to complete in the conversation before confirming.',
         });
-      draft.receipt = await this.starts.confirmCalendarAdjustment(
-        userId,
-        planId,
-        draft.review.adjustmentId,
-        draft.review.versionId,
-        tx,
-      );
+      try {
+        draft.receipt = await this.starts.confirmCalendarAdjustment(
+          userId,
+          planId,
+          draft.review.adjustmentId,
+          draft.review.versionId,
+          tx,
+        );
+      } catch (error) {
+        if (
+          error instanceof BusinessException &&
+          (error.getResponse() as { code?: number })?.code ===
+            BUSINESS_ERROR_CODE.PLAN_PROPOSAL_CONFLICT
+        ) {
+          const response = error.getResponse() as { message?: unknown };
+          const detail =
+            typeof response?.message === 'string'
+              ? response.message
+              : error.message;
+          this.logger.warn(
+            `Calendar draft confirm conflict mapped to CALENDAR_PLAN_CHANGED (planId=${planId}, draftId=${id}, versionId=${draft.review.versionId}): ${detail}`,
+          );
+          throw new ConflictException({
+            code: 'CALENDAR_PLAN_CHANGED',
+            message:
+              'The published calendar changed after this draft was reviewed. Discard or refresh the draft before applying.',
+          });
+        }
+        if (error instanceof NotFoundException) {
+          throw new ConflictException({
+            code: 'CALENDAR_DRAFT_REVIEW_REQUIRED',
+            message: 'Review this draft before confirming',
+          });
+        }
+        throw error;
+      }
       draft.stage = 'APPLIED';
       return this.save(draft, tx, true);
     });

@@ -1,6 +1,7 @@
 "use client";
 
-import { ArrowRight } from "lucide-react";
+import { ArrowRight02Icon } from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import type { V2ExternalActivityMirror } from "@/api/v2-activities";
 import { Link } from "@/i18n/navigation";
 import {
@@ -8,6 +9,11 @@ import {
   isThirdPartyProviderBrand,
   thirdPartyProviderName,
 } from "@/components/third-party/provider-favicon";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
 import { ActivitySummaryCard } from "@/components/activities/activity-summary-card";
 import { apiFetch } from "@/lib/api";
 import { useLocale } from "next-intl";
@@ -55,21 +61,51 @@ function connectionActionKey(mirror: V2ExternalActivityMirror) {
   return "mirror.checkSourceConnection";
 }
 
-function ProviderMark({ provider }: { provider: string }) {
+function formatUnknownProviderLabel(provider: string, fallback: string) {
+  const trimmed = provider.trim();
+  if (!trimmed || trimmed === "unknown" || /[_-]/.test(trimmed)) {
+    return fallback;
+  }
+  return trimmed;
+}
+
+function ProviderMark({
+  provider,
+  unknownFallback,
+}: {
+  provider: string;
+  unknownFallback: string;
+}) {
   const knownProvider = isThirdPartyProviderBrand(provider);
-  const label = knownProvider ? thirdPartyProviderName(provider) : provider;
+  const label = knownProvider
+    ? thirdPartyProviderName(provider)
+    : formatUnknownProviderLabel(provider, unknownFallback);
+  if (knownProvider) {
+    return (
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <span
+            role="img"
+            tabIndex={0}
+            aria-label={label}
+            title={label}
+            className="inline-flex size-5 shrink-0 cursor-default items-center justify-center rounded-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            <ProviderFavicon provider={provider} size="md" />
+          </span>
+        </TooltipTrigger>
+        <TooltipContent side="top" sideOffset={6}>
+          <span translate="no">{label}</span>
+        </TooltipContent>
+      </Tooltip>
+    );
+  }
   return (
     <span
       aria-label={label}
-      className="inline-flex size-7 items-center justify-center rounded-md border border-border bg-background/65 text-[10px] font-semibold uppercase text-muted-foreground"
+      className="inline-flex h-5 max-w-full items-center rounded-xs bg-surface px-2 text-caption font-medium text-foreground"
     >
-      {knownProvider ? (
-        <span className="inline-flex size-4 items-center justify-center overflow-hidden rounded-xs bg-white">
-          <ProviderFavicon provider={provider} className="size-4" />
-        </span>
-      ) : (
-        provider.slice(0, 2)
-      )}
+      <span className="truncate">{label}</span>
     </span>
   );
 }
@@ -93,18 +129,26 @@ export function ExternalActivityMirrorCard({
           timeStyle: "short",
         }).format(time)
       : t("common.unknownTime");
+  const unknownSourceFallback = t("mirror.thirdPartySource");
   const sourceFlow = (
-    <div className="flex items-center gap-1.5">
+    <div className="flex items-center gap-2">
       {mirror.discoveredVia !== mirror.originProvider && (
         <>
-          <ProviderMark provider={mirror.discoveredVia} />
-          <ArrowRight
+          <ProviderMark
+            provider={mirror.discoveredVia}
+            unknownFallback={unknownSourceFallback}
+          />
+          <HugeIcon
+            icon={ArrowRight02Icon}
             className="size-3 text-muted-foreground/70"
             aria-hidden="true"
           />
         </>
       )}
-      <ProviderMark provider={mirror.originProvider} />
+      <ProviderMark
+        provider={mirror.originProvider}
+        unknownFallback={unknownSourceFallback}
+      />
     </div>
   );
   return (
@@ -114,7 +158,10 @@ export function ExternalActivityMirrorCard({
       sportLabel={t("mirror.discoveredVia", {
         provider: isThirdPartyProviderBrand(mirror.discoveredVia)
           ? thirdPartyProviderName(mirror.discoveredVia)
-          : mirror.discoveredVia,
+          : formatUnknownProviderLabel(
+              mirror.discoveredVia,
+              unknownSourceFallback,
+            ),
       })}
       startLabel={timeLabel}
       note={t(reasonKey(mirror))}
@@ -126,7 +173,7 @@ export function ExternalActivityMirrorCard({
               href={`https://www.trainingload.ai/${locale.startsWith("zh") ? "zh" : "en"}/docs/guide/shadow-activities`}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex h-8 shrink-0 items-center rounded-md px-2.5 text-xs font-medium text-muted-foreground hover:bg-background hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              className="inline-flex h-8 shrink-0 items-center rounded-control px-3 text-caption font-medium text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
               {t("mirror.why")}
             </a>
@@ -146,7 +193,7 @@ export function ExternalActivityMirrorCard({
                     setRetrying(false);
                   }
                 }}
-                className="inline-flex h-8 shrink-0 items-center gap-1 rounded-md border border-border bg-background/65 px-2.5 text-xs font-medium text-foreground hover:bg-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"
+                className="inline-flex h-8 shrink-0 items-center gap-1 rounded-control bg-secondary px-3 text-caption font-medium text-secondary-foreground hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"
               >
                 <span aria-live="polite">
                   {retrying ? t("mirror.retrying") : t("mirror.retry")}
@@ -155,13 +202,13 @@ export function ExternalActivityMirrorCard({
             ) : mirror.action === "MANAGE_CONNECTION" ? (
               <Link
                 href={`/account?repairExternalMirror=${encodeURIComponent(mirror.id)}#connections`}
-                className="inline-flex h-8 shrink-0 items-center gap-1 rounded-md border border-border bg-background/65 px-2.5 text-xs font-medium text-foreground hover:bg-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                className="inline-flex h-8 shrink-0 items-center gap-1 rounded-control bg-secondary px-3 text-caption font-medium text-secondary-foreground hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
                 {t(connectionActionKey(mirror))}
-                <ArrowRight className="size-3.5" aria-hidden />
+                <HugeIcon icon={ArrowRight02Icon} className="size-3.5" aria-hidden />
               </Link>
             ) : (
-              <span className="inline-flex h-8 shrink-0 items-center rounded-md bg-background/65 px-2.5 text-xs text-muted-foreground">
+              <span className="inline-flex h-8 shrink-0 items-center rounded-control bg-muted px-3 text-caption text-muted-foreground">
                 {t("mirror.pending")}
               </span>
             )}

@@ -1,6 +1,6 @@
 ---
 title: Risoluzione dei problemi
-description: Diagnostica i problemi più comuni di Trainingload.ai su accesso, sincronizzazione, elaborazione delle attività, piani, registrazione mobile, Coach AI e metriche mancanti.
+description: Risolvi i problemi comuni di Trainingload.ai legati ad accesso, sincronizzazione piattaforme, grafici incompleti, salvataggio allenamenti, sincronizzazione orologi, registrazione mobile e Coach AI.
 keywords:
   [
     "risoluzione problemi Trainingload.ai",
@@ -11,85 +11,103 @@ keywords:
 
 # Risoluzione dei problemi
 
-Parti sempre dal sintomo osservabile. Evita di ricollegare provider, eliminare attività o ricreare piani prima di capire quale fase si è interrotta.
+Parti da ciò che vedi sullo schermo. Evita di scollegare ripetutamente piattaforme, eliminare allenamenti o ricostruire il piano finché non sai quale passaggio ha fallito.
 
-## Accesso o cicli di autorizzazione
+## Problemi di accesso o loop di autorizzazione
 
-1. Verifica che il browser o l'app mobile riesca a raggiungere il servizio.
-2. Completa il flusso OAuth nella stessa sessione del browser che lo ha avviato.
-3. Controlla che l'account disponga di un altro metodo di accesso attivo prima di scollegarne uno.
-4. Riprova una volta dopo aver aggiornato la pagina di accesso.
+1. Verifica che il browser o l'app mobile riesca a raggiungere Trainingload.ai.
+2. Completa il flusso di accesso o OAuth nella stessa sessione del browser in cui lo hai avviato.
+3. Assicurati che il tuo account abbia una password o un altro metodo di accesso prima di scollegarne uno esistente.
+4. Aggiorna la pagina di accesso e riprova una volta.
 
-Se l'autorizzazione di un provider riesce ma Trainingload.ai lo mostra ancora scollegato, riapri la finestra del provider e controlla eventuali errori di callback o di permessi.
+Se una piattaforma indica che l'autorizzazione è riuscita ma Trainingload.ai continua a mostrarla scollegata, riapri la finestra della piattaforma e verifica se compare un avviso sui permessi o sul callback.
 
 ## Manca un'attività sincronizzata
 
-1. Verifica che l'allenamento esista sul provider di origine.
-2. Controlla lo stato di connessione del provider.
-3. Esegui una volta la sincronizzazione manuale o l'azione di riconciliazione se disponibile.
-4. Attendi il completamento del batch di importazione.
-5. Cerca in Attività per data e sport.
+1. Conferma che l'allenamento esista davvero nella piattaforma di origine (Garmin, Strava, COROS e così via).
+2. Verifica che la piattaforma risulti ancora **Connessa** in **Account → Connessioni di terze parti** (o **Io → Menu → Autorizzazione dati** su mobile).
+3. Esegui una volta **Sincronizza ora** se la piattaforma offre la sincronizzazione manuale.
+4. Attendi il completamento del lotto di importazione in corso.
+5. Cerca in **Attività** per data e sport nel caso un filtro attivo la stia nascondendo.
 
-Non scollegare e ricollegare ripetutamente: può creare importazioni sovrapposte senza risolvere un problema di permessi alla fonte.
+Evita di scollegare e ricollegare ripetutamente: rischi di accodare lavori duplicati senza risolvere un permesso mancante.
 
-## L'attività è visibile ma l'analisi è incompleta
+## L'attività compare, ma grafici o metriche sono incompleti
 
-Un'attività può comparire prima che tutti i grafici derivati siano pronti. Aggiorna al termine dell'elaborazione. Se manca solo una famiglia di metriche, controlla i flussi di origine:
+Le attività compaiono spesso qualche secondo prima che grafici e carico di allenamento completino il calcolo. Attendi un istante e aggiorna. Se manca solo una famiglia di metriche, verifica che il file originale abbia registrato quel sensore:
 
-- L'analisi della frequenza cardiaca richiede campioni cardio.
-- L'analisi di potenza richiede campioni di potenza e un contesto sport/profilo adeguato.
-- Le viste percorso e altimetria richiedono dati GPS/dislivello.
-- L'analisi di passo e distanza richiede dati affidabili di distanza e tempo.
+- I grafici della frequenza cardiaca richiedono campioni cardio.
+- I grafici di potenza richiedono dati da misuratore di potenza (e uno sport/profilo compatibile).
+- Mappe e altimetria richiedono dati GPS.
+- I grafici di passo e distanza richiedono campioni validi di tempo e distanza.
 
 ## Una metrica sembra sbagliata
 
-Controlla, in quest'ordine:
+Controlla questi punti in ordine prima di cambiare qualsiasi impostazione:
 
-1. Tipo di sport e definizione dello sport.
-2. Unità di misura e fuso orario.
-3. Valore di soglia e data di decorrenza.
-4. Modello di zone e limiti personalizzati.
-5. Priorità selezionata delle fonti di carico.
-6. Flussi grezzi dell'attività.
+1. Tipo di sport assegnato all'attività.
+2. Unità di misura dell'account (metrico/imperiale) e fuso orario.
+3. Valori delle soglie e data da cui sono attivi.
+4. Modello delle zone ed eventuali confini personalizzati.
+5. Ordine di priorità della fonte di carico.
+6. Serie grezze dei sensori per eventuali picchi o cadute di segnale.
 
-Modificare una soglia può incidere sull'interpretazione dei calcoli successivi. Annota il motivo della variazione anziché ritoccarla finché un singolo allenamento appare ideale.
+Evita di modificare le soglie solo per far sembrare più gradevole il punteggio di una singola seduta.
 
 ## Impossibile salvare un allenamento
 
-Per gli allenamenti di endurance verifica che ogni blocco strutturato abbia una durata o distanza valida e un obiettivo supportato. Per gli allenamenti di forza verifica che:
+Per gli allenamenti di resistenza, verifica che ogni step abbia durata o distanza valida e un obiettivo supportato (il ciclismo supporta potenza primaria più cadenza secondaria), mantieni gli step espansi entro il limite (fino a 60 consigliati, 100 massimo, nessuna ripetizione annidata) e assicurati che gli step di nuoto in vasca siano multipli interi della lunghezza vasca predefinita. Per gli allenamenti di forza verifica che:
 
-- Esista almeno un esercizio.
-- Ogni esercizio abbia un nome.
-- Ogni esercizio abbia almeno un gruppo di serie.
-- Ogni esercizio includa almeno una serie allenante.
+- sia presente almeno un esercizio;
+- ogni esercizio abbia un nome;
+- ogni esercizio abbia almeno un gruppo di serie;
+- ogni esercizio includa almeno una serie allenante.
 
-L'editor mostra un messaggio di validazione localizzato e mantiene aperta la bozza non valida per la correzione.
+L'editor lascia aperta la bozza non salvata ed evidenzia cosa va corretto.
 
-## Il piano è stato modificato altrove
+## Calendario o bozza modificati su un altro dispositivo
 
-Se l'app segnala un conflitto di versione o di stato, un'altra richiesta ha modificato il piano dopo il caricamento della schermata. Aggiorna il piano, verifica lo stato più recente e riapplica la modifica. Non riprovare alla cieca un'azione distruttiva basata su una versione vecchia.
+Poiché Web e app mobile condividono lo stesso Calendario in tempo reale, modificare il programma in un'altra scheda, su mobile o in una chat separata del Coach AI può rendere obsoleta una schermata aperta prima:
+
+1. Aggiorna il **Calendario** (o ricarica la barra Modifiche in sospeso nel Coach AI) per scaricare l'ultima versione.
+2. Controlla quali allenamenti sono già stati salvati.
+3. Riapplica soltanto le modifiche rimaste invece di sovrascrivere aggiornamenti più recenti.
+
+## Gli allenamenti si sovrappongono a un marcatore o a una gara
+
+Quando una bozza di allenamento cade su un giorno segnato come **Riposo, Malato, Infortunato, Vacanza** o su una **Gara**:
+
+- La barra Modifiche in sospeso evidenzia quella riga con un avviso di conflitto ambra.
+- Fare clic su **Conferma modifiche** apre un popup di conferma con l'elenco di ogni data in conflitto e il motivo.
+- Sposta o rimuovi l'allenamento in conflitto (fai clic su `×` su quella riga), oppure scegli **Applica comunque** se vuoi davvero mantenerli entrambi quel giorno.
+
+## Allenamento pianificato sincronizzato con note o saltato sull'orologio
+
+Quando **Esporta allenamenti pianificati** è attivo per Garmin, Intervals.icu, Wahoo, COROS, Suunto o tramite l'app iPhone per Apple Watch, i prossimi 7 giorni di allenamenti pubblicati si sincronizzano automaticamente.
+
+- **Sincronizzato con note dello step**: l'allenamento è sull'orologio con gli step principali e gli obiettivi essenziali intatti, mentre i dettagli non supportati nativamente dal dispositivo (come indicazioni RPE, intervalli di ripetizioni o esercizi di forza personalizzati non mappati) sono stati inseriti nelle note dello step. Apri le note dello step sull'orologio o nell'app del produttore per leggerle.
+- **Saltato perché non supportato**: la piattaforma non può rappresentare quello sport o quella struttura — tra le cause comuni figurano l'invio di nuoto o forza a Wahoo, step di nuoto non multipli interi della vasca su Garmin o il superamento dei limiti di step del dispositivo. Modifica e salva l'allenamento sul **Calendario** per avviare una nuova sincronizzazione in pochi secondi.
+- **Non è stato sincronizzato nulla**: verifica che la piattaforma sia connessa, che **Esporta allenamenti pianificati** sia attivo in **Account → Connessioni di terze parti**, che l'allenamento sia pubblicato nei prossimi 7 giorni e che l'orologio si sia sincronizzato con l'app del produttore.
 
 ## La registrazione mobile non ha terminato la sincronizzazione
 
-Mantieni installata l'app ed evita di cancellare l'archiviazione locale finché il recupero è possibile. Riapri la schermata di registrazione, lascia che l'app ripristini la sessione e riconnettiti alla rete. Consulta [Registrazione mobile](/it/docs/guide/mobile-recording).
+**Non** disinstallare l'app né cancellare i suoi dati locali finché il recupero è ancora possibile. Riapri la schermata di registrazione, lascia che l'app ripristini la seduta salvata e collegati a Internet affinché completi l'upload. Vedi [Registrazione mobile](/it/docs/guide/mobile-recording).
 
-## Il Coach AI non riesce a completare una richiesta
+## Il Coach AI non è disponibile
 
-- Accorcia richieste molto lunghe o dividile in passaggi.
-- Controlla che piano o attività esistano ancora e siano accessibili.
-- Verifica i limiti di utilizzo.
-- Se un'azione strutturata non supera la validazione, descrivi in linguaggio semplice la modifica desiderata e riprova.
-- Non applicare mai un adattamento che non riesci a verificare nell'anteprima prima/dopo.
+- **Consenso dati AI disattivo**: il Coach AI richiede la tua autorizzazione alla condivisione dei dati AI. Attivala in **Account → Privacy e AI** e riprova.
+- **Richiesta troppo grande o bloccata dai controlli**: suddividi richieste di pianificazione molto lunghe in finestre più brevi (il Coach AI propone per impostazione predefinita 8–14 giorni). Se la barra Modifiche in sospeso mostra un banner rosso **Richiede attenzione**, leggi il motivo in cima e chiedi al Coach AI di correggerlo.
+- **Elemento mancante o crediti esauriti**: verifica che l'attività o l'allenamento esista ancora e controlla i crediti residui in **Account → Utilizzo AI**.
+- **Conferma tramite pulsante obbligatoria**: scrivere "sì" in chat non modifica mai Calendario, soglie, gare, memoria o attività — controlla sempre la barra Modifiche in sospeso e fai clic su **Conferma modifiche**.
 
-## Raccogliere informazioni utili
+## Dettagli utili quando contatti il supporto
 
-Quando segnali un problema includi:
+Se hai bisogno di segnalare un problema, includi:
 
 - Orario approssimativo e fuso orario.
-- Web o mobile, sistema operativo e versione di app/browser.
-- La pagina o il flusso interessato (mai le credenziali).
-- ID hash dell'attività, ID del piano o nome del provider quando sicuro.
-- Il testo esatto del messaggio di errore localizzato.
-- Uno screenshot con i dati personali oscurati.
+- Web o mobile, sistema operativo e versione dell'app o del browser.
+- La pagina e il passaggio in cui è accaduto.
+- Il nome della piattaforma o il riferimento dell'attività (senza credenziali private).
+- Il messaggio di errore esatto mostrato sullo schermo e uno screenshot con i dati personali oscurati.
 
-Non includere mai password, token OAuth, chiavi API o coordinate precise di casa.
+Non condividere mai password, token OAuth, chiavi API o il tuo indirizzo esatto di casa.

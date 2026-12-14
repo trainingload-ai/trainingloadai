@@ -4,9 +4,8 @@ import {
   Locale,
   localeNativeLabel,
   routing,
-  usePathname,
-  useRouter,
 } from "@/i18n/routing";
+import { usePathname, useRouter } from "@/i18n/navigation";
 import LocaleSwitcherSelect from "./locale-switcher-select";
 import { DropdownMenuItem } from "@/components/ui/dropdown-menu";
 import { useTransition } from "react";

@@ -57,7 +57,7 @@ export function CalendarMonthView({ singleDayEvents, multiDayEvents }: IProps) {
         ))}
       </div>
 
-      <div className="grid grid-cols-7 overflow-hidden">
+      <div className="grid grid-cols-7 gap-px overflow-hidden rounded-card bg-surface dark:bg-background">
         {cells.map((cell, index) => (
           <DayCell
             key={index}

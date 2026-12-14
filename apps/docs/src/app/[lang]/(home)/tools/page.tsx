@@ -1,6 +1,7 @@
 import Link from "next/link";
+import { i18n } from "@/lib/i18n";
 import type { Metadata } from "next";
-import { getTranslations } from "next-intl/server";
+import { getTranslations, setRequestLocale } from "next-intl/server";
 import { optimizeSeoText } from "@/lib/seo-metadata";
 import { getLactateCopy } from "@/lib/lactate-curve-copy";
 import { JsonLd } from "@/components/JsonLd";
@@ -65,6 +66,10 @@ const toolTones = {
   routes: "var(--success)",
 } as const;
 
+export function generateStaticParams() {
+  return i18n.languages.map((lang) => ({ lang }));
+}
+
 export async function generateMetadata({
   params,
 }: {
@@ -116,6 +121,7 @@ export default async function ToolsPage({
   params: Promise<{ lang: string }>;
 }) {
   const { lang } = await params;
+  setRequestLocale(lang);
   const lactateCopy = await getLactateCopy(lang);
   const t = await getTranslations({ locale: lang, namespace: "tools.page" });
   const tCommon = await getTranslations({

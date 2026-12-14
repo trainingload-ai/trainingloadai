@@ -53,7 +53,20 @@ function harness(draftOverrides: Partial<TodaySuggestionDraft> = {}) {
       ),
     },
     todaySuggestionEngagementState: stateTable,
+    calendarDayMarker: {
+      findMany: jest.fn(async () => dayMarkers),
+    },
     $transaction: jest.fn(async (fn) => fn(prisma)),
+  };
+  const dayMarkers: Array<{
+    date: Date;
+    type: string;
+    note: string | null;
+    updatedAt: Date;
+  }> = [];
+  let pendingDraft: any = null;
+  const calendarDrafts = {
+    current: jest.fn(async () => pendingDraft),
   };
   const engagement = new TodaySuggestionEngagementService(
     prisma as never,
@@ -134,6 +147,9 @@ function harness(draftOverrides: Partial<TodaySuggestionDraft> = {}) {
     } as never,
     engagement,
     { findMany: jest.fn(async () => independent) } as never,
+    undefined,
+    prisma as never,
+    calendarDrafts as never,
   );
   const agent = {
     run: jest.fn(
@@ -143,30 +159,51 @@ function harness(draftOverrides: Partial<TodaySuggestionDraft> = {}) {
         projection: TodaySuggestionConstraintProjection;
       }) => {
         const scheduled = todaySuggestionScheduledWorkout(projection, {});
+        const blockedByMarker = (projection.constraints ?? []).some((code) =>
+          [
+            'TODAY_DAY_MARKER_REST',
+            'TODAY_DAY_MARKER_SICK',
+            'TODAY_DAY_MARKER_INJURED',
+            'TODAY_DAY_MARKER_VACATION',
+          ].includes(code),
+        );
         return {
           draft: validateTodaySuggestionDraftForProjection(
-            {
-              headline: 'Keep today easy',
-              summary: scheduled
-                ? 'A short easy session fits the recorded training load.'
-                : 'Recent sessions have been easy and an optional extra run fits the time available.',
-              recommendation: { kind: 'TRAIN', intensity: 'EASY' },
-              confidence: 'MEDIUM',
-              evidenceCodes: ['RECENT_ACTIVITY'],
-              preferredIntent: scheduled
-                ? 'OPEN_TODAY_WORKOUT'
-                : 'CREATE_TODAY_WORKOUT',
-              secondaryIntents: [],
-              tags: [],
-              trainingBasis: scheduled
-                ? { kind: 'SCHEDULED', workoutId: scheduled.id }
-                : {
-                    kind: 'ADDITIONAL',
-                    reason:
-                      'Recent sessions have been easy and an optional extra run fits the time available.',
-                  },
-              ...draftOverrides,
-            } satisfies TodaySuggestionDraft,
+            blockedByMarker
+              ? {
+                  headline: 'Rest and recover today',
+                  summary:
+                    'Today is marked for recovery on your calendar. Rest and talk with Trainingload AI if you want to adjust upcoming sessions.',
+                  recommendation: { kind: 'REST' },
+                  confidence: 'HIGH',
+                  evidenceCodes: projection.constraints.filter((code) =>
+                    code.startsWith('TODAY_DAY_MARKER_'),
+                  ),
+                  preferredIntent: 'ASK_COACH',
+                  secondaryIntents: [],
+                  tags: ['Rest'],
+                  ...draftOverrides,
+                }
+              : ({
+                  headline: 'Keep today easy',
+                  summary: scheduled
+                    ? 'A short easy session fits the recorded training load.'
+                    : 'Recent sessions have been easy and an optional extra run fits the time available.',
+                  recommendation: { kind: 'TRAIN', intensity: 'EASY' },
+                  confidence: 'MEDIUM',
+                  evidenceCodes: ['RECENT_ACTIVITY'],
+                  preferredIntent: 'ASK_COACH',
+                  secondaryIntents: [],
+                  tags: [],
+                  trainingBasis: scheduled
+                    ? { kind: 'SCHEDULED', workoutId: scheduled.id }
+                    : {
+                        kind: 'ADDITIONAL',
+                        reason:
+                          'Recent sessions have been easy and an optional extra run fits the time available.',
+                      },
+                  ...draftOverrides,
+                } satisfies TodaySuggestionDraft),
             projection,
           ),
           runId: 'run',
@@ -176,31 +213,10 @@ function harness(draftOverrides: Partial<TodaySuggestionDraft> = {}) {
       },
     ),
   };
-  const workoutGenerator = {
-    generate: jest.fn(async () => ({
-      runId: 'workout-run',
-      workout: {
-        sportType: 'RUN',
-        name: 'Short easy run',
-        notes: 'Keep an easy, conversational effort.',
-        structureKind: 'ENDURANCE',
-        dslVersion: 1,
-        text: 'warmup 5m\nwork 20m\ncooldown 5m',
-        structure: { kind: 'ENDURANCE', version: 1, blocks: [] },
-        summary: {
-          kind: 'ENDURANCE',
-          durationSeconds: 1800,
-          stepCount: 3,
-          hardSession: false,
-        },
-      },
-    })),
-  };
   const service = new TodaySuggestionOrchestratorService(
     prisma as never,
     projector,
     agent as never,
-    workoutGenerator as never,
     new TodaySuggestionDeliveryPolicy(createAiFallbackI18n()),
     engagement,
     uncontendedGeneration(prisma),
@@ -209,11 +225,14 @@ function harness(draftOverrides: Partial<TodaySuggestionDraft> = {}) {
     service,
     projector,
     agent,
-    workoutGenerator,
     engagement,
     execution,
     coverage,
     independent,
+    dayMarkers,
+    setPendingDraft: (next: any) => {
+      pendingDraft = next;
+    },
     coachState,
     runtimeAi,
     access,
@@ -325,8 +344,7 @@ describe('activity-first today suggestion regressions', () => {
           AI_COACH_STEP_TIMEOUT_MS:
             fault === 'step timeout' ? '10000' : '300000',
         });
-        const { service, agent, workoutGenerator, prisma, execution } =
-          harness();
+        const { service, agent, prisma, execution } = harness();
         execution.day.unlinkedActivities.push({
           hashId: 'morning-run',
           startTime: '2026-11-11T01:07:00Z',
@@ -448,7 +466,6 @@ describe('activity-first today suggestion regressions', () => {
 
         expect(fetchModel).toHaveBeenCalledTimes(attempts);
         expect(prisma.aiTodaySuggestion.upsert).toHaveBeenCalledTimes(1);
-        expect(workoutGenerator.generate).not.toHaveBeenCalled();
         expect(result.recommendation.kind).toBe('RECOVER');
         if (fault === 'transient DNS') {
           expect(result.delivery).toMatchObject({
@@ -667,14 +684,15 @@ describe('activity-first today suggestion regressions', () => {
         },
       },
       {
-        code: 'TRAINING_BASIS_OPEN_WORKOUT_CONFLICT',
-        correction: 'Remove OPEN_TODAY_WORKOUT',
+        code: 'WORKOUT_CREATION_DISABLED',
+        correction: 'Use ASK_COACH',
         input: {
           ...draft,
           trainingBasis: { kind: 'ADDITIONAL', reason: draft.summary },
           preferredIntent: 'CREATE_TODAY_WORKOUT',
-          secondaryIntents: ['OPEN_TODAY_WORKOUT'],
+          secondaryIntents: [],
         },
+        category: 'TODAY_SUGGESTION_OUTPUT_REJECTED_WORKOUT_CREATION_DISABLED',
       },
     ];
 
@@ -709,7 +727,9 @@ describe('activity-first today suggestion regressions', () => {
           repaired,
           attempts: repaired ? 2 : 1,
           maxSteps: repaired ? 3 : 1,
-          category: 'TODAY_SUGGESTION_OUTPUT_REJECTED_TRAINING_BASIS',
+          category:
+            ('category' in scenario && scenario.category) ||
+            'TODAY_SUGGESTION_OUTPUT_REJECTED_TRAINING_BASIS',
         })),
       ),
       ...[true, false].map((repaired) => ({
@@ -765,7 +785,6 @@ describe('activity-first today suggestion regressions', () => {
           service,
           execution,
           agent,
-          workoutGenerator,
           prisma,
           coachState,
         } = harness();
@@ -860,7 +879,6 @@ describe('activity-first today suggestion regressions', () => {
           : { state: 'FACT_FALLBACK', reasonCode: 'OUTPUT_REJECTED' };
         expect(result.delivery).toMatchObject(delivery);
         expect(result.recommendation.kind).toBe('RECOVER');
-        expect(workoutGenerator.generate).not.toHaveBeenCalled();
         expect(projector.consume).toHaveBeenCalledWith(
           expect.objectContaining({
             type: 'activity',
@@ -910,7 +928,7 @@ describe('activity-first today suggestion regressions', () => {
     recentActivities.length = 0;
     const denied = await service.get(args);
     expect(denied.delivery.reasonCode).toBe('ACCESS_DENIED');
-    expect(denied.primaryIntent?.type).toBe('OPEN_IMPORT');
+    expect(denied.primaryIntent).toBeNull();
     expect(denied.secondaryIntents).toEqual([]);
     expect(denied.summary).not.toContain('告诉教练');
     expect(agent.run).not.toHaveBeenCalled();
@@ -918,12 +936,14 @@ describe('activity-first today suggestion regressions', () => {
     access.allowed = true;
     const restored = await service.get(args);
     expect(restored.delivery.reasonCode).toBe('GENERATED');
+    expect(restored.primaryIntent?.type).toBe('ASK_COACH');
+    expect(restored.secondaryIntents).toEqual([]);
     expect(restored.suggestionId).not.toBe(denied.suggestionId);
     expect(agent.run).toHaveBeenCalledTimes(1);
   });
 
   it('falls back and reuses the safe result when recovery carries an additional-training basis', async () => {
-    const { service, agent, workoutGenerator, prisma } = harness();
+    const { service, agent, prisma } = harness();
     agent.run.mockImplementationOnce(async ({ projection }) => ({
       draft: validateTodaySuggestionDraftForProjection(
         {
@@ -950,20 +970,63 @@ describe('activity-first today suggestion regressions', () => {
     expect(second.suggestionId).toBe(first.suggestionId);
     expect(second.delivery.cached).toBe(true);
     expect(agent.run).toHaveBeenCalledTimes(1);
-    expect(workoutGenerator.generate).not.toHaveBeenCalled();
     expect(prisma.aiTodaySuggestion.upsert).toHaveBeenCalledTimes(1);
   });
 
-  it('falls back as a whole when an additional-training preview cannot be generated', async () => {
-    const { service, workoutGenerator } = harness();
-    workoutGenerator.generate.mockRejectedValueOnce(
-      new Error('generator unavailable'),
+  it('invalidates cache and refreshes when a day marker or pending calendar draft changes', async () => {
+    const { service, agent, dayMarkers, execution, setPendingDraft } =
+      harness();
+    execution.plan = {
+      id: 'primary-plan-1',
+      status: 'ACTIVE',
+      title: 'Primary Plan',
+      goal: '10K',
+      currentWeekIndex: 1,
+      updatedAt: '2026-11-11T00:00:00Z',
+    } as never;
+
+    const first = await service.get(args);
+    expect(first.delivery.state).toBe('GENERATED');
+    expect(first.recommendation.kind).toBe('TRAIN');
+    expect(first.primaryIntent?.type).toBe('ASK_COACH');
+    expect(first.secondaryIntents).toEqual([]);
+    expect(agent.run).toHaveBeenCalledTimes(1);
+
+    dayMarkers.push({
+      date: new Date('2026-11-11T00:00:00Z'),
+      type: 'INJURED',
+      note: 'Achilles tightness',
+      updatedAt: new Date('2026-11-11T08:00:00Z'),
+    });
+    const afterMarker = await service.get(args);
+    expect(afterMarker.suggestionId).not.toBe(first.suggestionId);
+    expect(afterMarker.recommendation.kind).toBe('REST');
+    expect(afterMarker.evidence.map((item) => item.code)).toContain(
+      'TODAY_DAY_MARKER_INJURED',
     );
-    const result = await service.get(args);
-    expect(result.delivery.reasonCode).toBe('OUTPUT_REJECTED');
-    expect(result.recommendation.kind).toBe('RECOVER');
-    expect(result.primaryIntent?.type).not.toBe('CREATE_TODAY_WORKOUT');
-    expect(result.summary).not.toContain('keep the extra run easy');
+    expect(agent.run).toHaveBeenCalledTimes(2);
+
+    setPendingDraft({
+      id: 'draft-1',
+      planId: 'primary-plan-1',
+      title: 'Primary Plan',
+      revision: 1,
+      stage: 'READY',
+      edits: [
+        {
+          kind: 'ADD',
+          candidateKey: 'c1',
+          targetDate: '2026-11-12',
+          workout: { sportType: 'STRETCHING', name: 'Mobility recovery' },
+        },
+      ],
+      workouts: {},
+      afterWorkouts: {},
+      progress: { completed: 1, total: 1 },
+    });
+    const afterDraft = await service.get(args);
+    expect(afterDraft.suggestionId).not.toBe(afterMarker.suggestionId);
+    expect(agent.run).toHaveBeenCalledTimes(3);
   });
 
   it('keeps fallback grounded in the actual morning session without inventing a plan', async () => {
@@ -1051,7 +1114,8 @@ describe('activity-first today suggestion regressions', () => {
     const result = await service.get(args);
     expect(result.delivery.state).toBe('GENERATED');
     expect(result.recommendation.kind).toBe('TRAIN');
-    expect(result.primaryIntent?.type).toBe('CREATE_TODAY_WORKOUT');
+    expect(result.primaryIntent?.type).toBe('ASK_COACH');
+    expect(result.secondaryIntents).toEqual([]);
     const projection = agent.run.mock.calls[0][0].projection;
     expect(projection.activePlan).toBeNull();
     expect(projection.coverageDiagnosis).toBeNull();
@@ -1106,7 +1170,8 @@ describe('activity-first today suggestion regressions', () => {
     independent.push(independentWorkout('done', 'DONE'));
     const result = await service.get(args);
     expect(result.recommendation.kind).toBe('RECOVER');
-    expect(result.primaryIntent).toBeNull();
+    expect(result.primaryIntent?.type).toBe('ASK_COACH');
+    expect(result.secondaryIntents).toEqual([]);
   });
 
   it('permits evening training and uses actual remaining time near midnight', async () => {
@@ -1116,7 +1181,8 @@ describe('activity-first today suggestion regressions', () => {
     jest.setSystemTime(new Date('2026-11-11T23:50:00Z'));
     const late = await service.get(args);
     expect(late.recommendation.kind).toBe('RECOVER');
-    expect(late.primaryIntent).toBeNull();
+    expect(late.primaryIntent?.type).toBe('ASK_COACH');
+    expect(late.secondaryIntents).toEqual([]);
   });
 
   it('waits for pending activity processing without assigning setup tasks', async () => {
@@ -1131,7 +1197,8 @@ describe('activity-first today suggestion regressions', () => {
     agent.run.mockRejectedValueOnce(new Error('upstream unavailable'));
     const result = await service.get({ ...args, locale: 'zh' });
     expect(result.summary).toContain('无需额外反馈');
-    expect(result.primaryIntent).toBeNull();
+    expect(result.primaryIntent?.type).toBe('ASK_COACH');
+    expect(result.secondaryIntents).toEqual([]);
     expect(Date.parse(result.validUntil) - Date.now()).toBe(30_000);
   });
 
@@ -1369,7 +1436,7 @@ describe('Report case 08: tomorrow workout duration and weekly load claims', () 
           },
           confidence: 'MEDIUM',
           evidenceCodes: ['RECENT_ACTIVITY'],
-          preferredIntent: 'VIEW_TOMORROW',
+          preferredIntent: 'ASK_COACH',
           secondaryIntents: [],
         }),
         runId: 'synthetic-run',
@@ -1393,9 +1460,9 @@ describe('Report case 08: tomorrow workout duration and weekly load claims', () 
     expect(delivered.delivery.state).toBe('GENERATED');
     expect(delivered.summary).toContain('10% higher');
     expect(delivered.primaryIntent).toMatchObject({
-      type: 'VIEW_TOMORROW',
-      date: '2026-11-16',
+      type: 'ASK_COACH',
     });
+    expect(delivered.secondaryIntents).toEqual([]);
     expect(delivered.recommendation.details).toContain(
       `Tomorrow: ${planName}, 66 minutes.`,
     );
@@ -1404,7 +1471,7 @@ describe('Report case 08: tomorrow workout duration and weekly load claims', () 
   it('omits or corrects a tomorrow workout duration that disagrees with the projection', async () => {
     const delivered = await deliver(71, 10);
     expect(delivered.recommendation.kind).toBe('RECOVER');
-    expect(delivered.primaryIntent?.type).toBe('VIEW_TOMORROW');
+    expect(delivered.primaryIntent?.type).toBe('ASK_COACH');
     const narrative = [
       delivered.summary,
       ...(delivered.recommendation.details ?? []),
@@ -1415,7 +1482,7 @@ describe('Report case 08: tomorrow workout duration and weekly load claims', () 
   it('omits or corrects a weekly load comparison that disagrees with the projection', async () => {
     const delivered = await deliver(66, 24);
     expect(delivered.recommendation.kind).toBe('RECOVER');
-    expect(delivered.primaryIntent?.type).toBe('VIEW_TOMORROW');
+    expect(delivered.primaryIntent?.type).toBe('ASK_COACH');
     const narrative = [
       delivered.summary,
       ...(delivered.recommendation.details ?? []),
@@ -1434,7 +1501,7 @@ describe('Report case 08: tomorrow workout duration and weekly load claims', () 
     const delivered = await deliver(71, 24.5, { locale: 'de' });
     expect(delivered.summary).toBe('Nutze den Abend zur Erholung.');
     expect(delivered.recommendation.details ?? []).toHaveLength(0);
-    expect(delivered.primaryIntent?.type).toBe('VIEW_TOMORROW');
+    expect(delivered.primaryIntent?.type).toBe('ASK_COACH');
   });
 
   it.each([{ comparable: false }, { direction: 'lower' }])(
@@ -1442,7 +1509,7 @@ describe('Report case 08: tomorrow workout duration and weekly load claims', () 
     async (options) => {
       const delivered = await deliver(66, 10, options);
       expect(delivered.summary).toBe('Use today for recovery.');
-      expect(delivered.primaryIntent?.type).toBe('VIEW_TOMORROW');
+      expect(delivered.primaryIntent?.type).toBe('ASK_COACH');
     },
   );
   it.each([
@@ -1478,7 +1545,7 @@ describe('Report case 08: tomorrow workout duration and weekly load claims', () 
         summary: `Use today for recovery. ${comparison}`,
       });
       expect(delivered.summary).toBe('Use today for recovery.');
-      expect(delivered.primaryIntent?.type).toBe('VIEW_TOMORROW');
+      expect(delivered.primaryIntent?.type).toBe('ASK_COACH');
     },
   );
   it('keeps an actionable summary when its numeric rationale is unsupported', async () => {
@@ -1487,6 +1554,6 @@ describe('Report case 08: tomorrow workout duration and weekly load claims', () 
         "Use today for recovery because this week's recorded load is 25% higher than on the same days last week.",
     });
     expect(delivered.summary).toBe('Use today for recovery.');
-    expect(delivered.primaryIntent?.type).toBe('VIEW_TOMORROW');
+    expect(delivered.primaryIntent?.type).toBe('ASK_COACH');
   });
 });

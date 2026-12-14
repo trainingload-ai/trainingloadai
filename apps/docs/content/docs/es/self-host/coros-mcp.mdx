@@ -1,18 +1,38 @@
 ---
-title: COROS MCP
-description: COROS MCP no está habilitado en el autohospedaje.
-seoTitle: "COROS MCP no está disponible en autohospedaje"
-seoDescription: "El autohospedaje de Trainingload.ai no habilita COROS MCP. Utiliza Intervals.icu, Garmin Personal API o sube archivos de actividad FIT, TCX o GPX en su lugar."
-keywords: ["COROS MCP", "autohospedaje"]
+title: Importar datos de COROS en autohospedaje
+description: El autohospedaje no admite conexión directa COROS OAuth ni COROS MCP, pero puedes importar entrenamientos de COROS mediante subidas FIT o a través de Intervals.icu.
+seoTitle: "Importar sesiones COROS en autohospedaje: FIT o Intervals"
+seoDescription: El autohospedaje de Trainingload.ai no admite COROS OAuth ni COROS MCP. Aprende a importar sesiones de COROS mediante archivos FIT o Intervals.icu.
+keywords: ["COROS autohospedado", "importar FIT COROS", "COROS Trainingload.ai", "sincronización Intervals.icu"]
 ---
 
-# Conexión con COROS
+# Importar datos de COROS en autohospedaje
 
-El autohospedaje no admite actualmente una conexión directa con COROS. Exporta un archivo de actividad compatible en formato FIT, TCX o GPX desde la plataforma de origen y luego [súbelo a Trainingload.ai](/es/docs/guide/upload-activity-files).
+Trainingload.ai autohospedado no admite actualmente conexiones directas por COROS OAuth ni COROS MCP. Si entrenas con un reloj COROS, puedes llevar tus sesiones a tu instancia local de dos formas muy sencillas.
 
-Las conexiones personales admitidas en autohospedaje son:
+## Opción 1: Exportar archivos FIT y subirlos manualmente
 
-- [Intervals.icu](/es/docs/self-host/configuration)
-- [Garmin Personal API](/es/docs/self-host/garmin-personal-api)
+Ideal para subidas puntuales o importación masiva de historial:
 
-Para Cloud, consulta la [guía de conexión de plataformas](/es/docs/guide/connect-third-party-platforms).
+1. Abre COROS Training Hub (web) o la app de COROS y exporta tu actividad como archivo **FIT** (también se admiten TCX y GPX).
+2. Abre tu instancia autohospedada de Trainingload.ai y sigue [Subir archivos de actividad](/es/docs/guide/upload-activity-files) para importarla.
+
+Los archivos FIT conservan frecuencia cardíaca, ritmo, potencia, cadencia, parciales y GPS completos, por lo que gráficas y métricas de carga coinciden con una sincronización directa.
+
+## Opción 2: Sincronizar automáticamente vía Intervals.icu (recomendado para uso diario)
+
+Si quieres que tus nuevos entrenamientos de COROS aparezcan automáticamente sin exportar archivos a mano:
+
+1. Conecta tu cuenta de COROS en los ajustes de [Intervals.icu](https://intervals.icu) para que tus actividades completadas se sincronicen allí automáticamente.
+2. Conecta tu instancia autohospedada de Trainingload.ai a Intervals.icu con tu clave API personal siguiendo [Conectar Intervals.icu](/es/docs/self-host/configuration#connect-intervalsicu).
+
+Así las nuevas actividades de COROS llegan solas a tu instancia autohospedada y además obtienes sincronización de sesiones planificadas con Intervals.icu.
+
+## Conexiones directas admitidas en autohospedaje
+
+- [Intervals.icu](/es/docs/self-host/configuration#connect-intervalsicu) (clave API personal: actividades, bienestar y sincronización de sesiones planificadas)
+- [Garmin Personal API](/es/docs/self-host/garmin-personal-api) (clave API personal: actividades y datos de sueño/HRV en solo lectura)
+
+## ¿Necesitas COROS OAuth directo y envío de sesiones al reloj?
+
+Si buscas sincronización directa por COROS OAuth más envío automático a 7 días de sesiones planificadas directamente a tu reloj COROS, usa Trainingload.ai Cloud. Consulta [Conectar plataformas de terceros](/es/docs/guide/connect-third-party-platforms#conectar-coros) para los pasos de configuración.

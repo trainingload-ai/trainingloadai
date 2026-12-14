@@ -37,6 +37,43 @@ export default [
       import: importPlugin,
       "react-hooks": reactHooksPlugin,
     },
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          paths: [
+            {
+              name: "lucide-react",
+              message:
+                "lucide-react is retired. Use HugeIcon from @/components/ui/huge-icon with named icons from @hugeicons/core-free-icons.",
+            },
+            {
+              name: "@radix-ui/react-icons",
+              message:
+                "@radix-ui/react-icons is retired. Use HugeIcon from @/components/ui/huge-icon with named icons from @hugeicons/core-free-icons.",
+            },
+            {
+              name: "@hugeicons/core-free-icons",
+              importNames: [
+                "SparklesIcon",
+                "MagicWand01Icon",
+                "MagicWand02Icon",
+                "StarsIcon",
+              ],
+              message:
+                "Sparkle/magic-wand/stars icons are permanently forbidden. Use semantic icons such as BubbleChatIcon, AiChat02Icon, CrownIcon, or PuzzleIcon instead.",
+            },
+          ],
+          patterns: [
+            {
+              group: ["lucide-react/*"],
+              message:
+                "lucide-react is retired. Use HugeIcon from @/components/ui/huge-icon with named icons from @hugeicons/core-free-icons.",
+            },
+          ],
+        },
+      ],
+    },
   },
   nextCoreWebVitals,
 ];

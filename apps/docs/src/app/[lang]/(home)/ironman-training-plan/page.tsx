@@ -48,6 +48,10 @@ const SITE_URL = (
 const PAGE_URL = `${SITE_URL}${IRONMAN_PLAN_PATH}`;
 const TOOL_ID = "ironman_training_plan_scheduler";
 
+export function generateStaticParams() {
+  return [{ lang: "en" }];
+}
+
 export async function generateMetadata({
   params,
 }: {

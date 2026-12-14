@@ -5,9 +5,10 @@ import { SectionHeader } from "@/components/ui/section-header";
 import { useEffect, useMemo, useState } from "react";
 import dayjs from "dayjs";
 import dynamic from "next/dynamic";
-import { Plus } from "lucide-react";
+import { Add01Icon } from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import { useLocale, useTranslations } from "next-intl";
-import { useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useSearchParams } from "next/navigation";
 import { useRouter } from "@/i18n/navigation";
 import type { Activity, SportType } from "@/api/activities";
@@ -32,7 +33,6 @@ import {
   CalendarEditingDialogs,
   useCalendarEditing,
 } from "../../calendar/components/calendar-editing";
-import { canMoveCalendarWorkout } from "../../calendar/components/calendar-move-model";
 
 const ViewWorkoutDialog = dynamic(
   () =>
@@ -64,20 +64,20 @@ export function MobileDayPage({ dateKey }: { dateKey: string }) {
   );
   const activities = useMonthlyActivities(key, key);
   const events = useQuery({
-    queryKey: queryKeys.competitionEvents.range(key, key),
-    queryFn: () => getCompetitionEvents(key, key),
+    queryKey: queryKeys.competitionEvents.range(
+      key,
+      key,
+      "ALL_WITH_CANCELLED",
+    ),
+    queryFn: () =>
+      getCompetitionEvents(key, key, undefined, { includeCancelled: true }),
     meta: { errorSurface: "inline" },
-  });
-  const cancelledEvents = useQuery({
-    queryKey: queryKeys.competitionEvents.range(key, key, "CANCELLED"),
-    queryFn: () => getCompetitionEvents(key, key, "CANCELLED"),
-    meta: { errorSurface: "inline" },
+    staleTime: 5 * 60_000,
+    gcTime: 15 * 60_000,
+    placeholderData: keepPreviousData,
   });
   const workouts = workoutsByDate[key] ?? [];
-  const competitionEvents = [
-    ...(events.data ?? []),
-    ...(cancelledEvents.data ?? []),
-  ];
+  const competitionEvents = events.data ?? [];
   const editing = useCalendarEditing();
   const [workoutId, setWorkoutId] = useState<string | null>(openedWorkoutId);
   useEffect(() => setWorkoutId(openedWorkoutId), [openedWorkoutId]);
@@ -96,7 +96,7 @@ export function MobileDayPage({ dateKey }: { dateKey: string }) {
   useMobileNavigation({
     title: (
       <span className="flex flex-col items-center">
-        <span className="text-[11px] font-normal text-muted-foreground">
+        <span className="text-caption font-normal text-muted-foreground">
           {weekday}
         </span>
         <span className="text-lg font-semibold">{dateLabel}</span>
@@ -109,20 +109,18 @@ export function MobileDayPage({ dateKey }: { dateKey: string }) {
         disabled={publicDemo.active}
         onClick={() => editing.createOnDate("workout", date)}
       >
-        <Plus aria-hidden="true" />
+        <HugeIcon icon={Add01Icon} aria-hidden="true" />
       </MobileTopBarAction>
     ),
   });
   const loading =
     scheduleQuery.isPending ||
     activities.isPending ||
-    events.isPending ||
-    cancelledEvents.isPending;
+    events.isPending;
   const failed =
     scheduleQuery.isError ||
     activities.isError ||
-    events.isError ||
-    cancelledEvents.isError;
+    events.isError;
   const empty =
     !workouts.length &&
     !activities.data?.activities.length &&
@@ -139,7 +137,6 @@ export function MobileDayPage({ dateKey }: { dateKey: string }) {
               void scheduleQuery.refetch();
               void activities.refetch();
               void events.refetch();
-              void cancelledEvents.refetch();
             }}
           />
         ) : null}
@@ -218,11 +215,7 @@ export function MobileDayPage({ dateKey }: { dateKey: string }) {
           text={workout?.text}
           sportType={workout?.sportType as SportType}
           workout={workout}
-          onMoveWorkout={
-            workout && canMoveCalendarWorkout(workout)
-              ? (item) => editing.requestMove?.(item)
-              : undefined
-          }
+          onMoveWorkout={editing.requestMove}
         />
       ) : null}
       <MobileSheet

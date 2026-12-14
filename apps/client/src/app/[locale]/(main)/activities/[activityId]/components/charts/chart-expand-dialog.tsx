@@ -1,7 +1,8 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { Maximize2 } from "lucide-react";
+import { Maximize02Icon } from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -59,16 +60,16 @@ const ChartExpandDialog: React.FC<ChartExpandDialogProps> = ({
         aria-label={effectiveTriggerLabel}
         title={effectiveTriggerLabel}
         className={cn(
-          "touch-manipulation border-0 bg-muted/70 hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring pc:bg-transparent pc:hover:bg-muted [&_svg]:size-3.5",
+          "touch-manipulation bg-muted/70 hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring pc:bg-transparent pc:hover:bg-muted [&_svg]:size-3.5",
           triggerClassName,
         )}
         onClick={() => setOpen(true)}
       >
-        <Maximize2 />
+        <HugeIcon icon={Maximize02Icon} />
       </Button>
       <DialogContent
         className={cn(
-          "flex h-[100dvh] w-screen max-w-none flex-col gap-3 rounded-none border-0 p-3 sm:h-[min(92vh,900px)] sm:w-[min(96vw,1200px)] sm:max-w-none sm:rounded-xl sm:border sm:p-6",
+          "flex h-[100dvh] w-screen max-w-none flex-col gap-3 rounded-none p-3 sm:h-[min(92vh,900px)] sm:w-[min(96vw,1200px)] sm:max-w-none sm:rounded-popover sm:p-6",
           contentClassName,
         )}
       >

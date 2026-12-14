@@ -1,6 +1,6 @@
 {
   "name": "@trainingloadai/shared",
-  "version": "1.3.4",
+  "version": "1.4.0",
   "private": true,
   "type": "module",
   "license": "AGPL-3.0-only",
@@ -26,12 +26,14 @@
     "./coach-decision-preview": "./coach-decision-preview.ts",
     "./coach-home-card-stack": "./coach-home-card-stack.ts",
     "./coach-plan-save-error": "./coach-plan-save-error.ts",
+    "./coach-dsml-leak": "./coach-dsml-leak.ts",
     "./coach-reply-language": "./coach-reply-language.ts",
     "./coach-training-evidence": "./coach-training-evidence.ts",
     "./coach-turn-error": "./coach-turn-error.ts",
     "./desktop-runtime-security": "./desktop-runtime-security.ts",
     "./endurance-workout-ir": "./endurance-workout-ir.ts",
     "./fitness-assessment": "./fitness-assessment.ts",
+    "./fitness-thresholds": "./fitness-thresholds.ts",
     "./instantaneous-speed": "./instantaneous-speed.ts",
     "./locale-display-names": "./locale-display-names.ts",
     "./lthr": "./lthr.ts",
@@ -76,6 +78,11 @@
     "./rolling-plan": "./rolling-plan.ts",
     "./coach-plan-generation": "./coach-plan-generation.ts",
     "./plan-calendar-draft": "./plan-calendar-draft.ts",
-    "./strength-exercise-library-view": "./strength-exercise-library-view.ts"
+    "./strength-exercise-library-view": "./strength-exercise-library-view.ts",
+    "./home-workbench": "./home-workbench.ts",
+    "./coach-pending-proposal": "./coach-pending-proposal.ts",
+    "./coach-metric-card": "./coach-metric-card.ts",
+    "./swim-pool": "./swim-pool.ts",
+    "./zone-validation": "./zone-validation.ts"
   }
 }

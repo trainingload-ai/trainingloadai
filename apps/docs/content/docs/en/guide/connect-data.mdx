@@ -1,118 +1,126 @@
 ---
 title: Connect Training Data
-description: Choose a source, import a known workout, follow processing, check duplicates and sensor coverage, and verify that the recorded result is ready for review.
+description: Import workouts via platform sync, original file upload, or mobile recording, follow import progress, avoid duplicates, and verify your activity is ready to review.
 seoTitle: "Connect and Verify Training Data | Trainingload.ai"
-seoDescription: "Choose platform sync, an activity file or mobile recording. Follow the import result, check source, duplicates and missing sensors, then review the recorded workout."
+seoDescription: "Import workouts through platform sync, FIT/TCX/GPX file upload, or mobile recording. Follow progress, check duplicates and sensor data, and start reviewing."
 keywords: ["connect training data", "activity import", "FIT upload", "workout synchronization", "Trainingload.ai guide"]
 ---
 
 # Connect Training Data
 
-Import a completed workout into Trainingload.ai, then check its date, source, and details. Choose a platform connection, file upload, or phone recording according to where the original record is saved.
+Bring your completed workouts into Trainingload.ai using a third-party platform connection, an original activity file upload, or mobile recording. Pick one primary import path, verify the date, source, and sensor streams on your first activity, and you are ready to review your training load.
 
-[Browse activities in Demo](https://demo.trainingload.ai/en/activities). Importing files or authorizing a provider requires your own account. The upload screenshot uses a sample account in the real app.
+[Browse activities in Demo](https://demo.trainingload.ai/en/activities). Importing files or connecting a platform requires your own account; the screenshot below uses a sample account in the web app.
 
-## 1. Choose a source
+## Before you begin
 
-| Route | When to use it | Verify afterwards |
+- Check where your original workout file lives: a watch platform, a bike computer export, or the Trainingload.ai mobile app.
+- Verify your unit system and thresholds in [Profile, Thresholds, and Zones](/docs/guide/profile-thresholds-zones) so imported load and zone breakdowns match your setup.
+- If your watch forwards workouts to multiple services (such as Garmin syncing to Strava), pick one primary source before importing your history so you do not create duplicates.
+
+## 1. Choose your import path
+
+| Path | Best when | What to check afterward |
 | --- | --- | --- |
-| Supported platform connection | A source platform stores the activities you want to import or synchronize | Its offered direction, date range and job result, then the imported activity. |
-| Original FIT, TCX or GPX file | A specific workout, an archive, or a source without a usable connection | Per-file inspection and import-batch result. |
-| Mobile recording | You record a workout with the Trainingload.ai app | The finished recording's synchronization and resulting activity. |
+| Third-party platform connection | Your workouts already live in Strava, Garmin, COROS, Polar, Suunto, Wahoo, or Intervals.icu | Selected sync directions, initial date window, and whether recent workouts appear in **Activities** |
+| Original FIT, TCX, or GPX file | You want to upload a single session, historical archive, or file from an unsupported device | Format check and per-file batch status |
+| Mobile recording | You record directly in the Trainingload.ai app | Upload sync status and the resulting activity |
 
-For provider capabilities and authorization, use [Platform Connection Options](/docs/guide/integrations) and [Connect Third-Party Platforms](/docs/guide/connect-third-party-platforms). Use the operations actually offered by your deployment and account. A one-time history import and ongoing synchronization are different capabilities.
+To compare platform capabilities and authorization steps, see [Training App Integrations](/docs/guide/integrations) and [Connect Strava, Garmin, and COROS](/docs/guide/connect-third-party-platforms). One-time history imports and ongoing automatic sync are separate options depending on the platform.
 
-## 2. Set one primary route for a known workout
+## 2. Pick one known workout first
 
-Identify the date, sport and approximate duration of one source workout. If the same session passes from a device into several services, choose which route should supply it before starting a bulk backfill.
+Start with one recent session whose date, sport, and duration you already know. If your device forwards sessions to several platforms, disable extra forwarding or connect just one source before running a larger backfill.
 
-Keep the original recording available. A converted or summary-only file can contain different fields from the original FIT export. Activity import requires an activity recording; an all-day health-only export is a different data type.
+Keep the original FIT file whenever possible. Re-exported or summary-only files often drop heart-rate, power, or second-by-second track data. Also note that activity import only handles workout sessions—all-day sleep, steps, and HRV come through health sync separately.
 
-## 3. Import through the chosen route
+## 3. Import using your chosen path
 
 ### File upload
 
-1. Open **Activities** and choose its upload entry.
-2. Select the original file and wait for the format inspection.
-3. Check the detected format and any validation error. An extension alone does not establish the actual file format.
-4. Continue with upload and inspect any duplicate prompt.
-5. Follow the per-file results in the batch-progress dialog. Reopen the recent batch if you closed the dialog.
+1. Open **Activities** from the left sidebar and click **Upload**.
+2. Drag in or choose your original FIT, TCX, or GPX file and wait for the format check.
+3. Review the detected format and any validation message (a file extension alone does not guarantee valid contents).
+4. Confirm the upload and handle any duplicate prompt if the session already exists.
+5. Watch the per-file status in the batch progress dialog; if you close it, reopen it from the recent batch entry.
 
 <DocsScreenshot
   id="activity-import-entry"
   title="Choose the original activity file"
-  description="Synthetic Web account. The upload dialog accepts activity files and provides a separate confirmation action. Selecting a file and completing its import are separate steps."
+  description="Web example: open the upload dialog from Activities, add your original workout file, and confirm to start importing."
   imageAlt="Activity upload dialog with the file selection area and upload action"
   route="Activities → Upload"
   demoLabel="Browse existing Demo activities"
 />
 
-Use [Upload Activity Files](/docs/guide/upload-activity-files) for the complete inspection, duplicate and batch-state workflow.
+For full format checks, duplicate rules, and batch statuses, see [Upload Activity Files](/docs/guide/upload-activity-files).
 
-### Platform synchronization
+### Platform sync
 
-Open the platform's connection settings, read the offered data direction, complete authorization and run its initial import or synchronization when provided. Wait for that job's result, then locate the known workout in Activities.
+On the web, open your account menu in the bottom-left corner and go to **Account → Third Party Connections** (on mobile, **Me → Menu → Data authorization**). Choose your platform, pick your sync directions, complete authorization, and run the initial import or sync if offered.
 
-Synchronization requirements and backfill ranges differ by provider. An account marked connected does not prove that the expected historical workout has already arrived. Enter credentials only in the platform's connection flow.
+Initial backfill windows vary by platform. Seeing a card marked **Connected** only confirms authorization—wait for the sync job to finish and check **Activities** for your workout. Always enter credentials or API keys only inside the official connection dialog.
 
 ### Mobile recording
 
-Finish and save the recording, then let the app synchronize it. Check recovery or pending-upload state before starting another recording of the same workout. Follow [Mobile Recording](/docs/guide/mobile-recording).
+Finish and save your workout in the mobile app so it syncs to your account. If your phone lost signal or closed mid-session, check the app's recovery or pending-upload notice before recording again; see [Mobile Recording](/docs/guide/mobile-recording).
 
-## 4. Distinguish import progress from activity analysis
+## 4. Follow import progress vs. activity analysis
 
-| What you see | What to check |
+| Status shown | What it means and what to do |
 | --- | --- |
-| An import item is queued or being processed | Wait for its terminal result in the import batch. |
-| Done or an activity link | Open the activity and inspect its own analysis state. |
-| Skipped as a duplicate | Confirm which existing activity matched. |
-| Partial failure | Identify which file or analysis failed and use the available results. |
-| Failed | Read the item's error before retrying the original file or provider operation. |
+| Queued or processing | The file is being read and organized; wait for a final status in the batch dialog. |
+| Done (with activity link) | The workout is imported. Open it to make sure its charts and metrics have finished computing. |
+| Skipped as duplicate | An identical workout already exists in your account; check the matched record to confirm. |
+| Partial failure | Some files or chart sections failed while others succeeded; you can already view the completed parts. |
+| Failed | Read the error message (such as a damaged or unsupported file) before retrying. |
 
-An activity can appear before every chart or derived metric finishes. Missing sensor data, a processing request failure and an unsupported source file need different responses.
+An activity card often appears slightly before all charts and derived metrics finish calculating. If a chart is blank, check whether that sensor was actually recorded before assuming an import error.
 
 ## 5. Verify the recorded activity
 
-Check source, sport, local date, duration and distance. Then inspect only the measurements the recording actually contains.
+Open the imported activity and check its source badge, sport, local date, duration, and distance first, then review its sensor coverage:
 
-| Source evidence | What it can support |
+| Recorded in source file | What appears in Trainingload.ai |
 | --- | --- |
-| GPS samples | A recorded route and location-based context. |
-| Heart-rate samples | Heart-rate charts and supported derived analysis. |
-| Power samples | Power charts and threshold-based analysis. Estimated power is labelled separately. |
-| Usable time-series records | Detailed charts, timeline inspection and range statistics where supported. |
+| GPS track | Route map and elevation profile |
+| Heart-rate stream | Heart-rate chart, zones, and heart-rate-based load |
+| Power stream | Power chart and threshold analysis (estimated power is labeled separately when no power meter is present) |
+| Second-by-second samples | Interactive timeline and range statistics |
 
-A source connection cannot supply measurements that were never recorded or shared. If an expected field is missing, compare the source platform and original file before repeating the import.
+Sync cannot invent data your device never recorded or the source platform did not share. If an expected metric is missing, compare the workout in the original vendor app before re-importing.
 
-## 6. Connect the activity to daily use
+## 6. Put the activity to work
 
-Open [Activity Detail](/docs/guide/activity-detail) to review it. Use the calendar to check its local date and associate it with the intended planned workout. Then inspect [PMC](/docs/guide/pmc-forecast) using the relevant sport and available history.
+Review splits and zones in [Activity Detail](/docs/guide/activity-detail), verify that it sits on the right day and links to its scheduled workout on **Calendar**, and track your broader load trend in [PMC Forecast](/docs/guide/pmc-forecast).
 
-Activity synchronization does not by itself mean that sleep, HRV or every all-day health measurement was imported. Check each available data category separately.
+Remember that syncing workouts does not automatically import all-day sleep, HRV, or resting heart rate—enable wellness/health sync separately and review them in [Health Records](/docs/guide/health-records).
 
-## Check the result
+## Verify the import
 
-The known workout should appear once through the intended route, with a clear import and analysis result, the correct source and date, and sensor coverage you can explain. If it belongs to a planned session, confirm the link after checking its identity.
+- The workout appears once in **Activities** with the right source badge, date, and duration.
+- Heart-rate, power, or GPS charts display for every sensor your device actually recorded.
+- If it matches a scheduled workout in your training plan, the link appears cleanly on **Calendar**.
 
-## Common questions
+## Troubleshooting
 
-### A provider is connected but the activity is missing
+### A platform is connected, but no activities appear
 
-Check its supported range, source account, operation result and activity-list filters. Use an offered manual synchronization once, then wait for the job before starting another import.
+Check the platform's initial sync window (for example, the latest 60 days on Strava or latest 30 days on Polar), confirm you signed into the right source account, and clear any active filters in **Activities**. Run **Sync now** once if available and wait for the job to finish before trying again.
 
 ### The same workout appears twice
 
-Compare source, start time, duration and recording coverage. Investigate duplicate forwarding before deleting a record, especially if one copy is linked to a plan.
+Compare the source badge, start time, and sensor streams on both copies. Disable the extra forwarding path under **Account → Third Party Connections** before deleting the extra record, and check whether one copy is already linked to a planned workout.
 
-### The chart is empty after import
+### Charts are empty after import
 
-Check activity processing and whether the source contains usable samples. Summary values alone do not provide every chart. Use the displayed retry action for an actual request failure.
+Check whether the activity is still analyzing. Once ready, verify that the original file contains second-by-second samples rather than summary totals only. If the page reports a loading error, use the retry button.
 
-### Will disconnecting remove my imported history?
+### Will disconnecting a platform delete my imported history?
 
-Provider disconnection and activity deletion are separate operations. Read the connection dialog's effect before confirming, then check existing activities independently.
+No. Disconnecting stops future syncs and leaves previously imported activities intact. Still review the confirmation dialog before disconnecting.
 
-## Continue
+## Next steps
 
 - [Upload Activity Files](/docs/guide/upload-activity-files)
 - [Activity Detail](/docs/guide/activity-detail)

@@ -4,8 +4,8 @@ import { getActiveMobileTab, isMobileTabRoot } from "./mobile-route-model";
 describe("mobile route model", () => {
   it.each([
     ["/", "today"],
-    ["/plan", "plan"],
-    ["/plans", "plan"],
+    ["/plan", "today"],
+    ["/plans", "calendar"],
     ["/ai-coach", "coach"],
     ["/calendar", "calendar"],
     ["/metrics/power", "today"],
@@ -20,8 +20,9 @@ describe("mobile route model", () => {
     expect(getActiveMobileTab("/day/2026-12-05")).toBeNull();
   });
 
-  it("only marks the five primary destinations as roots", () => {
+  it("only marks the four primary destinations as roots", () => {
     expect(isMobileTabRoot("/me")).toBe(true);
+    expect(isMobileTabRoot("/plan")).toBe(false);
     expect(isMobileTabRoot("/notifications")).toBe(false);
   });
 });

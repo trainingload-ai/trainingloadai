@@ -78,7 +78,7 @@
     "hex": "Hex"
   },
   "sidebar": {
-    "home": "首页",
+    "home": "概览",
     "plan": "计划",
     "dashboard": "概览",
     "pmc": "体能管理",
@@ -98,8 +98,6 @@
     "calendarShort": "日历",
     "coach": "教练",
     "trainingSpace": "训练",
-    "focusChats": "聚焦置顶和当前对话",
-    "focusChatsEmpty": "暂无置顶或当前对话",
     "searchChats": "搜索对话",
     "searchChatsPlaceholder": "输入对话标题或关键词",
     "loadingChats": "正在加载对话…",
@@ -115,7 +113,7 @@
   "MobileApp": {
     "tabs": {
       "navigationLabel": "应用导航",
-      "today": "今日",
+      "today": "概览",
       "plan": "计划",
       "coach": "教练",
       "calendar": "日历",
@@ -252,7 +250,8 @@
       "openCalendar": "查看课表",
       "viewCalendar": "查看日历",
       "closePreview": "关闭预览",
-      "resizePreview": "调整对话和预览宽度"
+      "resizePreview": "调整对话和预览宽度",
+      "openFullPage": "在完整页面打开"
     },
     "timeline": {
       "publicSummary": "思路摘要",
@@ -393,7 +392,10 @@
         "adjusting": "调整计划参数",
         "weekProgress": "第 {current}/{total} 周"
       },
-      "calendarEditing": "调整课程安排"
+      "calendarEditing": "调整课程安排",
+      "regenerate": "重新生成",
+      "questionCancelledByUser": "已停止，可重新生成。",
+      "questionCancelledFactsChanged": "训练数据已更新，可重新生成。"
     },
     "emptyChatHint": "直接提问，或从下面的建议开始。",
     "recentActions": "近期操作",
@@ -410,7 +412,8 @@
       "thinking": "思考",
       "standardMode": "标准模式",
       "deepMode": "深度推理",
-      "modelPurposeHint": "为本次请求选择默认模型或服务商提供的推理模型。"
+      "modelPurposeHint": "为本次请求选择默认模型或服务商提供的推理模型。",
+      "deepThinking": "深度思考"
     },
     "chatPlaceholder": "继续追问训练负荷、恢复状态或进步情况...",
     "examplesTitle": "可以直接这样问",
@@ -741,7 +744,8 @@
         "USER_THRESHOLD_UPDATE": "已更新阈值",
         "USER_BODY_METRIC_UPDATE": "已记录体重",
         "COMPETITION_EVENT_MUTATION": "已更新赛事"
-      }
+      },
+      "viewEntity": "查看详情"
     },
     "decision": {
       "rejectedTitle": "未采用",
@@ -894,7 +898,8 @@
       "deleteAria": "删除",
       "goSignIn": "去登录",
       "backToCoach": "返回对话",
-      "openAiReview": "AI复盘"
+      "openAiReview": "AI复盘",
+      "clearSearch": "清空搜索"
     },
     "reviews": {
       "title": "AI复盘",
@@ -1251,6 +1256,56 @@
       "pauseMotion": "暂停动画",
       "resumeMotion": "播放动画",
       "latest": "回到最新排课"
+    },
+    "metricCard": {
+      "expandDetails": "展开详情",
+      "openFullAnalysis": "完整分析",
+      "showSnapshotData": "查看快照数据明细",
+      "granularity": {
+        "DAY": "按日",
+        "WEEK": "按周聚合",
+        "MONTH": "按月聚合",
+        "QUARTER": "按季聚合",
+        "YEAR": "按年聚合"
+      },
+      "pmc": {
+        "ctl": "体能 CTL",
+        "atl": "疲劳 ATL",
+        "tsb": "状态 TSB",
+        "load": "负荷",
+        "tsbPanelTitle": "状态 TSB",
+        "optimalBand": "-30 ~ -10 最佳训练"
+      },
+      "zones": {
+        "zone": "区间",
+        "distribution": "占比分布",
+        "time": "时长",
+        "range": "范围"
+      },
+      "curve": {
+        "profile": "维度",
+        "level": "水平",
+        "value": "数值"
+      },
+      "comparison": {
+        "effective": "生效中"
+      },
+      "table": {
+        "period": "周期"
+      }
+    },
+    "sidePanel": {
+      "loading": "加载中",
+      "errorTitle": "Trainingload AI 暂时出现异常",
+      "errorDescription": "当前页面不受影响，你可以重试打开侧栏或先关闭。",
+      "retry": "重试",
+      "close": "关闭",
+      "resizeLabel": "调整 Trainingload AI 侧栏宽度",
+      "backToChat": "返回对话",
+      "historyTitle": "历史会话",
+      "historyButton": "历史对话",
+      "newChat": "新对话",
+      "openFullPage": "放大到完整页面"
     }
   },
   "AuthError": {
@@ -1263,7 +1318,7 @@
   "login": {
     "platformTitle": "Trainingload.ai - 训练分析管理平台",
     "authShell": {
-      "sideTitle": "从训练记录，到下一次更好的表现"
+      "sideTitle": "从训练记录，\n到下一次更好的表现"
     },
     "selfHost": {
       "instanceLabel": "本地版本",
@@ -1489,48 +1544,6 @@
       },
       "account": {
         "title": "账户"
-      }
-    }
-  },
-  "AnalysisHubPage": {
-    "eyebrow": "工具",
-    "title": "训练工具",
-    "description": "把常用训练分析能力收在一起，从累计进度、负荷趋势到表现复盘，按问题进入对应工具。",
-    "soon": "即将推出",
-    "searchPlaceholder": "搜索工具",
-    "noResults": "没有匹配的工具",
-    "groups": {
-      "training": "训练量与负荷",
-      "performance": "表现与指标"
-    },
-    "tools": {
-      "progression": {
-        "title": "累计进度",
-        "description": "按月或按年对比距离、时长、活动数和训练负荷的累计曲线。"
-      },
-      "activityStats": {
-        "title": "活动统计",
-        "description": "查看训练量、频率和长期活动分布。"
-      },
-      "pmc": {
-        "title": "PMC 负荷",
-        "description": "查看体能、疲劳、状态和每日训练负荷趋势。"
-      },
-      "bestDistance": {
-        "title": "最佳距离",
-        "description": "回顾不同距离上的最佳表现和近期变化。"
-      },
-      "heartRate": {
-        "title": "心率",
-        "description": "心率趋势、区间与负荷相关指标"
-      },
-      "power": {
-        "title": "功率",
-        "description": "功率曲线、区间与关键功率指标"
-      },
-      "pace": {
-        "title": "配速",
-        "description": "配速趋势、分段与区间分布"
       }
     }
   },
@@ -1911,8 +1924,8 @@
         "label": "心率区间",
         "placeholder": "选择区间",
         "options": {
-          "friel": "Joe Friel(阈值心率)",
-          "karvonen": "Karvonen (储备心率)",
+          "friel": "Joe Friel（阈值心率）",
+          "karvonen": "Karvonen（储备心率）",
           "mhr": "最大心率（5 区间）"
         },
         "help": {
@@ -2027,9 +2040,9 @@
       },
       "loadSources": {
         "label": "负荷计算优先级",
-        "placeholder": "功率 < 心率 < 配速",
+        "placeholder": "心率 › 功率 › 配速 › 主观强度 (RPE)",
         "search": "搜索负荷来源",
-        "description": "用于训练负荷取值顺序；留空则默认 功率 < 心率 < 配速。",
+        "description": "用于训练负荷取值顺序；留空则默认 心率 › 功率 › 配速 › 主观强度 (RPE)。",
         "options": {
           "POWER": "功率",
           "HEART_RATE": "心率",
@@ -2060,6 +2073,16 @@
           "advanced": "进阶",
           "elite": "精英"
         }
+      },
+      "swimPoolLength": {
+        "label": "常用泳池长度",
+        "description": "AI 教练排游泳课、新建游泳课默认泳池及手表自动同步均会优先使用此配置。",
+        "customLabel": "自定义泳池长度",
+        "unitLabel": "泳池长度单位",
+        "defaultTag": "默认",
+        "invalid": "请输入 10 到 1000 之间的数字",
+        "saved": "常用泳池长度已保存",
+        "saveFailed": "保存泳池长度失败"
       }
     },
     "calibrateButton": "从活动校准",
@@ -2195,8 +2218,6 @@
       "selectSport": "选择运动类型",
       "selectBenchmark": "选择基准",
       "referenceValue": "参考值",
-      "current": "(当前应用)",
-      "currentUsed": "当前实际应用：{benchmark}",
       "columns": {
         "order": "排序",
         "name": "名称",
@@ -2216,8 +2237,19 @@
       "sports": {
         "run": "跑步",
         "cycling": "骑行",
-        "swim": "游泳"
-      }
+        "swim": "游泳",
+        "general": "通用"
+      },
+      "applyDefaultTemplate": "应用默认模板",
+      "benchmarkConvertedNotice": "已按当前基准阈值自动换算区间。",
+      "benchmarkTemplateNotice": "已重置为当前基准的默认百分比模板。",
+      "validation": {
+        "percentRange": "百分比区间须在 {min}%–{max}% 之间，请勿直接填入秒数。",
+        "customPaceRange": "自定义配速须在合理生理范围内（{range}）。",
+        "monotonicity": "区间下限须小于上限，且各区间需单调有序、不重叠。",
+        "invalidBounds": "请输入有效的数字区间边界。"
+      },
+      "inheritedFromGeneralHrNotice": "当前未单独设置专项心率区间，已自动继承通用心率区间。保存后将为该运动创建独立配置。"
     }
   },
   "ActivityTimeline": {
@@ -2457,9 +2489,10 @@
     }
   },
   "SwimOverview": {
-    "speed": "速度",
+    "speed": "平均配速",
     "strokes": "划水次数",
-    "swolf": "SWOLF"
+    "swolf": "SWOLF",
+    "noLengthData": "暂无可展示的逐趟数据，可以查看上方的活动汇总。"
   },
   "ActivityNotFound": {
     "title": "活动未找到",
@@ -2550,7 +2583,7 @@
       "maxPct": "最大心率 %",
       "energy": "能量",
       "trimp": "TRIMP",
-      "tss": "TSS(hr)",
+      "tss": "心率负荷",
       "powerDecoupling": "Pw:Hr",
       "paceDecoupling": "Pa:Hr",
       "peakEpoc": "峰值 EPOC",
@@ -2850,7 +2883,7 @@
       "avgPower": "平均功率",
       "maxPower": "最大功率",
       "normalizedPower": "标准化功率(NP)",
-      "trainingStressScore": "训练负荷(TSS)",
+      "trainingStressScore": "训练负荷",
       "intensityFactor": "强度因子(IF)",
       "variabilityIndex": "变异性(VI)",
       "relativeIntensity": "相对强度(RI)",
@@ -2874,8 +2907,8 @@
       "sourceLink": "Skiba / PhysFarm"
     },
     "tssInfo": {
-      "title": "TSS (训练压力分数)",
-      "description": "TSS (Training Stress Score) 是衡量一次训练对身体产生的总压力的指标，它综合考虑了持续时间和强度。",
+      "title": "训练负荷（等效 TSS）",
+      "description": "训练负荷用于衡量一次训练对身体产生的总压力，等效 TSS（Training Stress Score，训练压力分数），综合考虑了持续时间和强度。",
       "details": "TSS 让你能量化不同持续时间和强度的训练负荷。<br></br><br></br><b>核心算法：</b><br></br>TSS = (秒数 × NP × IF) / (FTP × 3600) × 100<br></br>简化公式：<b>TSS = 小时数 × IF² × 100</b><br></br><br></br><b>意义：</b><br></br>100 分大约相当于 1 小时全力以赴（即 FTP 强度）的压力。通过累积 TSS，你可以计算长期训练负荷 (CTL) 和疲劳度 (ATL)。",
       "source": "来源",
       "sourceLink": "TrainingPeaks",
@@ -3310,7 +3343,7 @@
         }
       },
       "atl": {
-        "title": "疲劳（ATL）",
+        "title": "疲劳 ATL",
         "description": "疲劳度",
         "details": "短期训练负荷（Fatigue），反映过去 7 天的平均训练压力。",
         "guide": {
@@ -3324,7 +3357,7 @@
         }
       },
       "ctl": {
-        "title": "体能（CTL）",
+        "title": "体能 CTL",
         "description": "体能",
         "details": "长期训练负荷（Fitness），反映过去 42 天的平均训练压力。",
         "guide": {
@@ -3338,7 +3371,7 @@
         }
       },
       "tsb": {
-        "title": "状态（TSB）",
+        "title": "状态 TSB",
         "description": "状态",
         "details": "训练压力平衡（Form），状态 = 体能 - 疲劳。指示身体的新鲜度或疲劳度。",
         "status": {
@@ -3360,7 +3393,7 @@
         }
       },
       "acRatio": {
-        "title": "A:C 比率",
+        "title": "急慢性负荷比 ACWR",
         "description": "最佳",
         "details": "短期与长期负荷比率。衡量训练负荷激增的风险。最佳范围：0.8 - 1.3。",
         "status": {
@@ -3380,9 +3413,9 @@
         }
       },
       "monotony": {
-        "title": "单调性",
+        "title": "训练单调性",
         "description": "低风险",
-        "details": "训练变异性的衡量标准（范围 0.29-1.0）。低单调性（< 0.6）表示训练变化丰富，高单调性（> 0.8）可能增加过度训练风险。",
+        "details": "归一化训练单调指数（范围 0–1）= 近 7 日平均负荷 / (负荷标准差 + 平均负荷)。低单调指数（< 0.6）表示训练有张有弛，高单调指数（> 0.8）会增加过度训练风险。",
         "status": {
           "low": "健康 (<0.6)",
           "moderate": "中等 (0.6-0.8)",
@@ -3390,7 +3423,7 @@
         },
         "guide": {
           "what": "什么是单调性？",
-          "whatContent": "单调性 (Monotony) = 平均每日负荷 / 负荷标准差。它衡量训练的单一程度。如果每天训练强度都一样，单调性就高。",
+          "whatContent": "归一化单调指数 (Monotony, 0–1) = 近 7 日平均每日负荷 / (负荷标准差 + 平均每日负荷)。它衡量训练的单一程度：每天负荷越接近，指数越趋近 1。",
           "use": "如何使用？",
           "useContent": "低单调性 (< 0.6) 说明训练有张有弛（轻松日与强度日交替），有利于恢复。高单调性 (> 0.8) 容易导致过度训练和倦怠。",
           "reference": "参考范围",
@@ -3399,9 +3432,9 @@
         }
       },
       "intensity": {
-        "title": "训练压力",
+        "title": "综合压力 Strain",
         "description": "Training Strain",
-        "details": "训练压力 (Training Strain) = 总训练负荷 × 单调性 / 0.5。反映近期训练负荷对身体造成的综合压力。",
+        "details": "训练压力 (Training Strain) = 近 7 日总训练负荷 × 归一化单调指数 / 0.5。反映高负荷且缺乏变化对身体造成的综合压力。",
         "status": {
           "low": "低负荷",
           "optimal": "适中负荷",
@@ -3409,7 +3442,7 @@
         },
         "guide": {
           "what": "什么是训练压力？",
-          "whatContent": "训练压力 (Training Strain) = 总训练负荷 × 单调性。它反映了高负荷且缺乏变化对身体造成的综合压力。",
+          "whatContent": "训练压力 (Training Strain) = 近 7 日总训练负荷 × 归一化单调指数 / 0.5。它反映了高负荷且缺乏变化对身体造成的综合压力。",
           "use": "如何使用？",
           "useContent": "即使总负荷很高，如果单调性低（有休息日），压力也会受控。反之，持续中等强度的训练（垃圾跑量）会导致高压力。",
           "reference": "参考范围",
@@ -3471,8 +3504,8 @@
       "weekPressure": {
         "title": "周压力",
         "description": "训练压力",
-        "details": "本周累计训练压力（通常为 TSS/TRIMP 等综合负荷）。",
-        "unit": "TSS"
+        "details": "本周累计训练负荷（等效 TSS，训练压力分数，综合功率、心率、配速或 RPE 计算）。",
+        "unit": "负荷"
       },
       "weekCount": {
         "title": "周次数",
@@ -3520,6 +3553,31 @@
         "details": "配速区间依据当前训练档案计算。",
         "noData": "还没有可用的阈值配速；完成包含有效距离和时间的跑步后再试。",
         "dependency": "当前阈值配速（TP）为 {pace} {unit}。TP 更新后，依赖 TP 的配速区间也会重新计算。"
+      },
+      "editInSettings": "前往设置修改 →",
+      "rangeYear": "1年",
+      "singlePointTrendHint": "记录更多数据后将展示变化趋势",
+      "wPrime": {
+        "title": "W'",
+        "description": "无氧做功储备",
+        "details": "W' 表示在超过临界功率 (CP) 强度下可持续输出的无氧做功储备，反映冲刺、爬坡与高强度间歇的耐受能力。"
+      },
+      "dPrime": {
+        "title": "D'",
+        "description": "无氧距离储备",
+        "details": "D' 表示在超过临界速度 (CS) 配速下可持续完成的无氧距离储备，反映高强度加速与冲刺能力。"
+      },
+      "aetPace": {
+        "title": "有氧阈值配速 (AeT)",
+        "description": "有氧阈值配速",
+        "details": "有氧阈值配速 (AeT) 反映轻松有氧耐力区间的上限配速，超过该强度后血乳酸开始高于基线水平。",
+        "unit": "/km"
+      },
+      "weight": {
+        "title": "体重",
+        "description": "体重趋势",
+        "details": "体重直接影响推重比 (W/kg)、爬坡效率与跑步经济性。持续记录体重变化有助于平衡训练负荷与恢复。",
+        "unit": "kg"
       }
     },
     "currentCadence": "当前步频",
@@ -3630,7 +3688,9 @@
     "bestDistance": "最佳距离",
     "notifications": "通知",
     "tools": "训练工具",
-    "signOut": "退出登录"
+    "signOut": "退出登录",
+    "askCoach": "问 Trainingload AI",
+    "closeCoach": "关闭 Trainingload AI"
   },
   "notifications": {
     "title": "通知",
@@ -3690,7 +3750,10 @@
         "preview": "{sourceLabel} → {provider} ·「{activityName}」",
         "body": "我们尝试将此活动从 **{sourceLabel}** 同步到 **{provider}**，但未成功。\n\n活动：“{activityName}”\n\n请检查外部连接后重试。"
       }
-    }
+    },
+    "markAllRead": "全部标为已读",
+    "markingAllRead": "标记中…",
+    "viewAll": "查看全部通知"
   },
   "settings": {
     "settings": "设置",
@@ -3888,7 +3951,8 @@
     "calendarSubscriptionReset": "重置订阅链接",
     "calendarSubscriptionResetDone": "订阅链接已重置",
     "aiSubmitted": "生成请求已提交",
-    "aiSubmitFailed": "生成请求提交失败"
+    "aiSubmitFailed": "生成请求提交失败",
+    "templates": "模板库"
   },
   "CalendarSettings": {
     "title": "日历设置",
@@ -4038,6 +4102,39 @@
       "success": "训练已创建",
       "failed": "创建训练失败",
       "missingActivePlan": "当前没有进行中的计划，无法创建计划内训练"
+    },
+    "cardDensity": {
+      "expanded": {
+        "label": "展开",
+        "description": "标题、描述、图表和训练指标"
+      },
+      "medium": {
+        "label": "中",
+        "description": "标题、图表和训练指标，不含描述"
+      },
+      "compact": {
+        "label": "紧凑",
+        "description": "仅标题和训练指标"
+      }
+    },
+    "workoutDetails": "查看详情",
+    "dragDialogHandle": "拖动训练课窗口，可使用方向键移动",
+    "dragDialogMoved": "训练课窗口已移动",
+    "writeComment": "写评论",
+    "sendComment": "发送评论",
+    "interactions": {
+      "markersCleared": "已清除 {count} 天标记",
+      "markersUpdated": "已标记 {count} 天日程状态",
+      "coachRangePrompt": "请结合我当前体能和日历标记，帮我规划或调整 {range} 的训练课表。",
+      "activityFallback": "这次训练",
+      "coachActivityPrompt": "请帮我复盘分析这次活动「{name}」，给出恢复和后续训练建议。",
+      "activityDeleted": "活动已删除",
+      "activityDeleteFailed": "删除活动失败",
+      "noWeekActivity": "本周暂无记录",
+      "selectedDays": "已选 {count} 天（{from} – {to}）",
+      "askCoach": "问 AI 调整",
+      "cancelSelection": "取消选择",
+      "dayMenuTrigger": "添加到 {date}"
     }
   },
   "NewUserDialog": {
@@ -4145,75 +4242,44 @@
     "relatedDescription": "AI 数据授权与跨对话记忆相互独立管理；记忆功能需要先获得此授权。",
     "memoryAction": "管理跨对话记忆",
     "memoryDescription": "查看、纠正或删除 AI 教练跨对话使用的事实。",
-    "error": "无法保存你的选择，请检查网络后重试。"
+    "error": "无法保存你的选择，请检查网络后重试。",
+    "acceptShort": "同意"
   },
   "AthleteMemory": {
     "title": "运动员记忆",
-    "description": "管理 AI 教练可跨对话使用的事实。设置变更只对新消息生效，不会回溯处理旧对话。",
-    "back": "返回账户",
+    "description": "教练会在每轮对话开始时读取这份文档。你可以查看并直接编辑。",
     "toggleTitle": "跨对话记忆",
-    "toggleDescription": "开启后，AI 教练可以保存近期睡眠、疼痛、时间安排、目标和偏好等有用事实及其发生时间；之后只会使用相关且未过期的事实。",
-    "unavailable": "服务端功能尚未开放，暂时不能启用记忆。",
     "consentRequired": "请先在“隐私与 AI”中开启 AI 数据共享，再启用记忆。",
+    "unavailable": "服务端功能尚未开放，暂时不能启用记忆。",
     "updatedAt": "最近变更：{date}",
-    "savedTitle": "已保存的记忆",
-    "savedDescription": "你可以核对具体事实和发生时间；修改后的内容会标记为用户确认。",
-    "export": "导出 JSON",
+    "edit": "修改记忆",
+    "save": "保存修改",
+    "cancel": "取消",
     "loading": "加载中…",
+    "retry": "重试",
     "loadErrorTitle": "暂时无法读取记忆",
     "loadErrorDescription": "请检查网络后重试。现有记忆不会因此被修改。",
-    "retry": "重试",
-    "unknownTime": "时间未知",
-    "emptyTitle": "还没有保存的记忆",
-    "emptyDescription": "启用后，新对话可能产生记忆；启用前的历史对话不会被自动处理。",
-    "loadMore": "加载更多",
-    "edit": "修改记忆",
-    "delete": "删除记忆",
-    "deleteDescription": "确定删除这条记忆吗？此操作无法撤销，并可能触发一次新的状态评估。",
+    "saveError": "无法保存记忆变更。",
     "updated": "记忆已更新",
-    "deleted": "记忆已删除",
     "preferenceEnabled": "跨对话记忆已开启",
     "preferenceDisabled": "跨对话记忆已关闭",
     "memoriesCleared": "已清除全部跨对话记忆",
-    "saveError": "无法保存记忆变更。",
-    "exportError": "无法导出记忆。",
-    "clearTitle": "删除全部记忆",
-    "clearDescriptionEnabled": "永久删除全部事实及其证据，并停止后续记忆读写。不会删除 AI 教练对话。",
-    "clearDescriptionDisabled": "永久删除全部事实及其证据。不会删除 AI 教练对话。",
     "clearAction": "删除全部记忆",
     "clearConfirmTitle": "清空全部记忆？",
-    "clearConfirmDescription": "此操作无法撤销。再次启用前，AI 教练不会读取或写入记忆。",
-    "disableTitle": "是否同时清除已保存的记忆？",
-    "disableDescription": "跨对话记忆已关闭，现有 {count} 条记忆仍被保留。清除后无法恢复，但不会删除 AI 教练对话。",
-    "disableKeep": "保留已有记忆",
-    "disableClear": "清除全部记忆",
-    "cancel": "取消",
-    "save": "保存修改",
-    "editTitle": "修正记忆",
-    "editDescription": "请保持事实准确、简洁；修改会被记录为用户确认。",
-    "claimLabel": "记忆内容",
-    "categoryLabel": "记忆分类",
-    "categories": {
-      "sleep_quality": "睡眠质量",
-      "sleep_duration": "睡眠时长",
-      "fatigue": "疲劳",
-      "recovery": "恢复",
-      "pain": "疼痛",
-      "illness": "疾病",
-      "stress": "压力",
-      "mood": "情绪",
-      "schedule_constraint": "时间安排",
-      "travel": "出行",
-      "equipment_constraint": "装备限制",
-      "training_preference": "训练偏好",
-      "communication_preference": "沟通偏好",
-      "goal": "目标",
-      "race_goal": "比赛目标",
-      "nutrition": "营养",
-      "hydration": "补水",
-      "subjective_effort": "主观用力感",
-      "general_context": "其他情况"
-    }
+    "exportError": "无法导出记忆。",
+    "documentDescription": "教练会在每轮对话开始时读取这份文档。你可以查看并直接编辑。",
+    "documentLabel": "记忆正文",
+    "documentHelp": "支持 Markdown，最多 {count} 字符。保存空白文档可清空正文。",
+    "documentConflict": "文档已更新，你的编辑已保留。请对照最新内容后再保存。",
+    "latestDocument": "最新文档",
+    "reviewedLatest": "基于此版本继续编辑",
+    "saving": "正在保存…",
+    "clearDescription": "清空文档并关闭跨对话记忆。",
+    "export": "下载 Markdown",
+    "toggleDescription": "持续维护你的训练背景、长期偏好、当前目标和近期情况。",
+    "emptyDescription": "还没有保存记忆。你可以直接补充，也可以让教练从后续对话中整理。",
+    "clearConfirmDescription": "这会清空 athlete.md 并关闭记忆，操作无法撤销。",
+    "back": "返回"
   },
   "OnboardingPage": {
     "hero": {
@@ -4328,7 +4394,8 @@
       },
       "platforms": {
         "title": "连接平台",
-        "description": "连接你常用的训练平台，后续活动可以自动同步。"
+        "description": "连接你常用的训练平台，后续活动可以自动同步。",
+        "empty": "当前暂无可连接的平台，可以稍后在设置中配置。"
       },
       "upload": {
         "title": "上传活动文件",
@@ -4401,7 +4468,8 @@
       "toAiConsent": "继续设置 AI",
       "uploadLater": "稍后上传",
       "applyEstimate": "使用估算值",
-      "finish": "开始使用"
+      "finish": "开始使用",
+      "retry": "重试"
     },
     "done": {
       "toast": "设置完成"
@@ -4409,7 +4477,19 @@
     "errors": {
       "birthMonth": "请输入有效的出生年月。",
       "height": "请输入有效的身高。",
-      "save": "保存失败，请稍后再试"
+      "save": "保存失败，请稍后再试",
+      "weight": "请输入有效的体重。",
+      "maxHR": "请输入有效的最大心率。",
+      "restHR": "请输入有效的静息心率。",
+      "heartRateGap": "最大心率需至少高于静息心率 40 bpm。",
+      "ftp": "请输入 50 到 600 之间的 FTP。"
+    },
+    "picker": {
+      "confirm": "确定",
+      "clear": "清空",
+      "notSet": "未填写",
+      "year": "年",
+      "month": "月"
     }
   },
   "WelcomeDialog": {
@@ -4444,9 +4524,9 @@
       "MARATHON": "全马"
     },
     "backToGoal": "全部{goal}计划",
-    "createDraft": "创建草稿计划",
-    "creatingDraft": "正在创建草稿…",
-    "createDraftFailed": "草稿计划创建失败，请检查日期和训练日后重试。",
+    "createDraft": "追加到当前训练计划",
+    "creatingDraft": "正在追加到训练计划…",
+    "createDraftFailed": "无法追加模板课程，请检查日期和训练日后重试。",
     "checkingAccess": "正在确认功能是否可用…",
     "memberCoachSummary": "计划开始后，AI 教练会结合训练完成情况、训练负荷、恢复状态和日程变化，及时提出调整建议。",
     "officialTraining": "官方训练",
@@ -4832,7 +4912,8 @@
       "HEART_RATE": "心率",
       "POWER": "功率",
       "PACE": "配速",
-      "UNSUPPORTED": "暂不支持"
+      "UNSUPPORTED": "暂不支持",
+      "CADENCE": "步频 / 踏频"
     },
     "targetSources": {
       "BASE": "基础值",
@@ -4864,7 +4945,11 @@
         "PADDLES": "手璞",
         "PULL_BUOY": "夹水器",
         "SNORKEL": "呼吸管"
-      }
+      },
+      "poolLengthLabel": "泳池长度",
+      "poolLengthCustom": "自定义泳池长度",
+      "poolLengthUnit": "泳池长度单位",
+      "poolMultipleWarning": "同步至 Garmin 时，游泳距离须为泳池长度（{poolLength}{unit}）的整数倍。"
     },
     "states": {
       "emptyStructure": "还没有训练步骤，先新增步骤或重复模块。",
@@ -4872,7 +4957,9 @@
       "noTargetInput": "当前目标类型不需要额外输入",
       "noZones": "暂无可用分区",
       "unsupportedTarget": "旧目标类型暂不支持在这里编辑",
-      "invalidRange": "起始值不能大于结束值"
+      "invalidRange": "起始值不能大于结束值",
+      "expandedStepCount": "已展开 {count} / {max} 步",
+      "stepLimitWarning": "展开总步数（{count} 步）超过 Garmin 上限（{max} 步），请精简重复次数或步骤。"
     }
   },
   "SportCatalog": {
@@ -5009,11 +5096,13 @@
       },
       "notes": {
         "label": "备注",
-        "placeholder": "补充说明、注意事项或训练备注..."
+        "placeholder": "补充说明、注意事项或训练备注...",
+        "truncationHint": "已输入 {count} / {limit} 字（同步 Garmin 超过 {limit} 字将被截断）"
       },
       "name": {
         "label": "名称",
-        "placeholder": "训练名称（可选）"
+        "placeholder": "训练名称（可选）",
+        "truncationHint": "已输入 {count} / {limit} 字（同步 Garmin 超过 {limit} 字将被截断）"
       },
       "rules": {
         "label": "规则",
@@ -5073,6 +5162,7 @@
     },
     "buttons": {
       "close": "关闭",
+      "backToDetails": "返回详情",
       "delete": "删除",
       "uploadFit": "上传 FIT",
       "validate": "校验输入",
@@ -5303,7 +5393,9 @@
       "activityCount": "{count} 项活动",
       "noPlanTarget": "暂无计划目标",
       "chartAria": "本周实际负荷与计划负荷",
-      "noData": "本周暂无负荷数据"
+      "noData": "本周暂无负荷数据",
+      "loadUnitHintLabel": "关于训练负荷",
+      "loadUnitHint": "训练负荷综合时长与强度量化单次及周累计压力，数值等效 TSS（训练压力分数）。"
     },
     "summary": {
       "title": "摘要",
@@ -5441,7 +5533,9 @@
       "actionFailed": "无法更新今日建议",
       "coachPrompt": "请基于今天的教练建议，和我一起判断接下来怎么做。",
       "trainingWindowClosed": "今天已不再适合安排新的训练",
-      "workoutAlreadyExists": "今天已有计划课次，无需重复添加"
+      "workoutAlreadyExists": "今天已有计划课次，无需重复添加",
+      "askTrainingloadAi": "问 Trainingload AI",
+      "viewFullAdvice": "查看完整建议"
     },
     "workoutMatching": {
       "title": "确认训练关联",
@@ -5450,6 +5544,113 @@
       "manual": "手动关联",
       "manualLabel": "手动关联：{activity}",
       "workout": "训练课程"
+    },
+    "workbenchSections": {
+      "runningAbility": "跑步能力",
+      "powerAbility": "功率能力",
+      "swimmingAbility": "游泳能力",
+      "zoneDistribution": "区间分布",
+      "runningVolume": "跑量趋势",
+      "cyclingVolume": "骑行量",
+      "swimmingVolume": "游泳量",
+      "triathlonVolume": "三项训练量",
+      "fitnessCurve": "体能曲线（PMC）",
+      "strengthMetrics": "力量指标",
+      "recoveryAndHealth": "恢复与健康",
+      "currentState": "当前状态",
+      "runningThresholds": "跑步阈值",
+      "cyclingThresholds": "骑行阈值",
+      "swimmingThresholds": "游泳阈值",
+      "triathlonThresholds": "三项阈值",
+      "thisWeek": "本周",
+      "strengthStats": "力量周频次"
+    },
+    "workbenchConfigurator": {
+      "editDashboard": "编辑仪表盘",
+      "done": "完成",
+      "cancel": "取消",
+      "presets": "预设",
+      "customized": "已自定义",
+      "resetCurrentPreset": "恢复当前预设默认布局",
+      "editShort": "编辑",
+      "switchPresetAria": "切换首页预设",
+      "editDashboardAria": "编辑首页布局",
+      "presetSheetTitle": "首页预设",
+      "presetResetToast": "已恢复当前预设默认布局",
+      "mainChartsTab": "主图表",
+      "statusMetricsTab": "状态与指标",
+      "columnTabsAria": "仪表盘分区",
+      "addMetricShort": "指标",
+      "addMetricAria": "添加指标 {title}",
+      "addSection": "新建区块",
+      "newSectionPlaceholder": "输入新建区块标题...",
+      "sectionTitlePlaceholder": "区块标题",
+      "emptySectionHint": "点击右上角「+」添加指标卡",
+      "lockedSectionBadge": "固定",
+      "dragSectionAria": "拖动排序区块 {title}",
+      "dragWidgetAria": "拖动排序指标 {title}",
+      "deleteSectionAria": "删除区块 {title}",
+      "removeWidgetAria": "移除指标 {title}",
+      "presetNames": {
+        "running": "跑步",
+        "cycling": "骑行",
+        "swimming": "游泳",
+        "triathlon": "铁三",
+        "strength": "力量"
+      }
+    },
+    "workbenchWidgets": {
+      "paceZonesRun": "跑步配速区间",
+      "paceZonesCycling": "骑行配速区间",
+      "paceZonesSwim": "游泳配速区间",
+      "powerZonesCycling": "骑行功率区间",
+      "hrZones": "心率区间",
+      "hrZonesRun": "跑步心率区间",
+      "hrZonesCycling": "骑行心率区间",
+      "hrZonesSwim": "游泳心率区间",
+      "totalVolumeKg": "力量总容量",
+      "sessions": "力量次数",
+      "totalSets": "力量总组数",
+      "speedRun": "跑步配速",
+      "speedCycling": "骑行速度",
+      "speedSwim": "游泳配速",
+      "weekSpeedRun": "跑步本周配速",
+      "weekSpeedCycling": "骑行本周速度",
+      "weekSpeedSwim": "游泳本周配速"
+    },
+    "workbenchUnits": {
+      "sessions": "次",
+      "sets": "组",
+      "steps": "步"
+    },
+    "deepAnalytics": {
+      "range30d": "30天",
+      "range90d": "90天",
+      "rangeYtd": "今年",
+      "closeFocusedView": "关闭筛选视图",
+      "noDataInRange": "所选时间范围内暂无数据",
+      "dailyTss": "日负荷",
+      "dailyLoad": "当日负荷",
+      "tsbPanelTitle": "状态 TSB",
+      "optimalBandLabel": "-30 ~ -10 最佳训练",
+      "profile": "维度",
+      "level": "能力",
+      "power": "功率",
+      "peakPower": "峰值功率",
+      "weekly5m": "周峰值 5m",
+      "best5m": "5分钟最高",
+      "neuromuscular": "神经肌肉",
+      "anaerobic": "无氧能力",
+      "vo2Max": "最大摄氧",
+      "threshold": "阈值能力",
+      "distance": "距离",
+      "pace": "配速",
+      "bestPace": "最佳配速",
+      "duration": "时长",
+      "hr": "心率",
+      "peakHr": "峰值心率",
+      "wkg": "推重比",
+      "levelDistribution": "能力分布"
     }
   },
   "PlanActivationDialog": {
@@ -5771,7 +5972,8 @@
       "enableSourceImport": "开启来源导入",
       "checkSourceConnection": "检查来源连接",
       "dataUnavailable": "目前只有活动摘要，暂未取得详细记录。",
-      "why": "为什么"
+      "why": "为什么",
+      "thirdPartySource": "第三方来源"
     },
     "common": {
       "unknownTime": "未知时间",
@@ -5794,6 +5996,8 @@
       "openMenu": "打开菜单",
       "export": "导出",
       "delete": "删除",
+      "deleteSuccess": "活动已删除",
+      "deleteFailed": "删除活动失败",
       "exportFailed": "导出失败，请稍后重试",
       "confirmDeleteTitle": "删除此活动？",
       "confirmDeleteDescription": "删除后不可恢复。",
@@ -5944,6 +6148,48 @@
     "start": {
       "iconAria": "开始计划",
       "disabledHasActivePlan": "已有进行中的计划，需先结束或暂停当前计划"
+    },
+    "templateLibraryDialog": {
+      "title": "训练计划模板库",
+      "description": "在弹窗内完成浏览、预览周课表并一键追加导入到你的唯一主计划。",
+      "loadingTemplate": "加载模板中...",
+      "backToTemplates": "返回模板列表",
+      "detailSubtitle": "{weeks} 周 · 每周 {days} 练 · 追加导入不会覆盖已有课次",
+      "goal5k": "5K",
+      "goal10k": "10K",
+      "goalHalfMarathon": "半马 21.1K",
+      "goalMarathon": "全马 42.2K",
+      "emptyForDistance": "该距离下暂无可用模板",
+      "failedToLoad": "未能加载该模板，请稍后重试",
+      "failedToPreview": "无法生成模板预览，请稍后重试",
+      "importSuccess": "已将「{title}」追加导入到你的训练计划",
+      "defaultTemplateName": "模板",
+      "importFailed": "导入失败，请稍后重试",
+      "weeksShort": "{weeks} 周",
+      "daysPerWeekShort": "每周 {days} 练",
+      "bestForPrefix": "适合：",
+      "startDate": "开始日期",
+      "trainingDays": "每周训练日",
+      "selectDays": "选择训练日",
+      "weekdaySeparator": "、",
+      "weekdayMon": "周一",
+      "weekdayTue": "周二",
+      "weekdayWed": "周三",
+      "weekdayThu": "周四",
+      "weekdayFri": "周五",
+      "weekdaySat": "周六",
+      "weekdaySun": "周日",
+      "cycleDuration": "周期长度",
+      "weeksOption": "{weeks} 周",
+      "weeklyPreviewHeading": "完整周课表预览（共 {weeks} 周）",
+      "updatingPreview": "正在更新预览...",
+      "sessionsCount": "{count} 节训练",
+      "keySession": "重点课",
+      "customizeWithAi": "交由 Trainingload AI 定制",
+      "customizePrompt": "我想参考官方模板「{title}」（{weeks} 周，每周 {days} 练），计划从 {startDate} 开始。请结合我最近的体能与负荷状态，帮我评估是否合适并制定本周余下与下周的定制课表。",
+      "importing": "正在导入...",
+      "importAction": "直接导入到我的计划",
+      "weekLabel": "第 {week} 周"
     }
   },
   "V2DayPage": {
@@ -6803,73 +7049,6 @@
       }
     }
   },
-  "V2MetricsPage": {
-    "metricCards": {
-      "trainingLoad": {
-        "title": "训练负荷",
-        "body": "查看 CTL、ATL 与疲劳变化。"
-      },
-      "power": {
-        "title": "功率",
-        "body": "管理 FTP 与功率区间。"
-      },
-      "heartRate": {
-        "title": "心率",
-        "body": "检查阈值心率与心率漂移。"
-      },
-      "pace": {
-        "title": "配速",
-        "body": "查看跑步阈值与配速趋势。"
-      }
-    },
-    "toast": {
-      "inProgress": "功能开发中"
-    },
-    "header": {
-      "badge": "指标",
-      "title": "训练指标",
-      "description": "把负荷、功率、心率和配速放到同一个视图里。",
-      "coreMetric": "核心指标"
-    },
-    "loadTrend": {
-      "title": "负荷趋势",
-      "viewLoad": "查看负荷",
-      "currentDone": "当前疲劳",
-      "emptyTitle": "暂无负荷趋势",
-      "emptyDescription": "上传或同步活动后，系统会计算训练负荷并展示趋势。"
-    },
-    "entry": {
-      "title": "指标入口"
-    },
-    "recentTrends": {
-      "title": "近期变化",
-      "fitnessUp": {
-        "title": "体能趋势"
-      },
-      "fatigueHigh": {
-        "title": "疲劳状态"
-      },
-      "efficiencyStable": {
-        "title": "效率观察"
-      }
-    },
-    "explanation": {
-      "title": "说明",
-      "body": "这些指标基于活动数据和个人阈值计算，用来辅助判断训练负荷与恢复节奏。"
-    },
-    "weeklyFocus": {
-      "title": "本周关注",
-      "loadProgress": {
-        "label": "急慢性负荷比"
-      },
-      "hrDrift": {
-        "label": "恢复压力"
-      },
-      "intensityDistribution": {
-        "label": "单调性"
-      }
-    }
-  },
   "TimeFilters": {
     "granularity": {
       "placeholder": "选择时间粒度",
@@ -6921,7 +7100,11 @@
       "relativeIntensity": "相对强度",
       "estimatedIf": "估算强度（IF）",
       "schematic": "训练结构示意",
-      "time": "时间"
+      "time": "时间",
+      "duration": "时长",
+      "cadence": "踏频",
+      "target": "目标",
+      "targetNotSet": "未设置数值目标"
     },
     "empty": "暂无可视化数据"
   },
@@ -7511,7 +7694,7 @@
   },
   "HealthRecords": {
     "title": "健康记录",
-    "description": "保留每条记录的来源、本地日期和单位，缺失值不补零。",
+    "description": "集中查看从健康设备与关联平台同步的营养、血压与呼吸变化记录。",
     "range": "日期范围",
     "days": "{count} 天",
     "quantities": "营养、补水与皮温变化",
@@ -7523,14 +7706,14 @@
     "pulse": "同次脉搏",
     "alternateSource": "其他来源",
     "breathing": "呼吸变化",
-    "breathingHint": "分类沿用来源定义，不转换为数值评分。",
+    "breathingHint": "按设备同步记录展示睡眠与静息呼吸变化趋势。",
     "noOverallCategory": "未提供整晚分类",
     "periods": "{count} 个原始时段",
     "dateOnly": "来源仅提供日期与分类。",
     "sourceReports": "来源报告的量值",
     "reportHint": "来源尚未明确这些量值是单条摄入还是累计值，未计入每日补水合计。",
     "truncated": "记录达到显示上限，请缩短时段查看完整详情。",
-    "connections": "连接设置",
+    "connections": "连接健康数据源",
     "more": "显示更多",
     "less": "收起",
     "failed": "暂时无法加载观察记录。",
@@ -7559,7 +7742,21 @@
     "back": "后退",
     "forward": "前进",
     "navigation": "窗口导航",
-    "appName": "Trainingload.ai 个人版"
+    "appName": "Trainingload.ai 个人版",
+    "breadcrumbLabel": "面包屑导航",
+    "breadcrumbs": {
+      "health": "健康",
+      "notifications": "通知",
+      "stats": "统计",
+      "search": "搜索",
+      "activityDetail": "活动详情",
+      "fitnessMetric": "体能指标",
+      "templates": "计划模板",
+      "planDetail": "训练计划",
+      "createPlan": "创建计划",
+      "exerciseLibrary": "动作库",
+      "day": "当日训练"
+    }
   },
   "VdotForecast": {
     "expected": "四周后预计最大摄氧量 {value}",
@@ -7858,6 +8055,7 @@
       "legendDelete": "删除：原位标记待删除",
       "legendSkip": "跳过：保留课程与日期",
       "undo": "撤销这项变更",
+      "undoShort": "撤销",
       "courseDay": "第 {week} 周 · 第 {day} 天",
       "block": "第 {from}–{to} 周",
       "save": "保存",
@@ -7866,7 +8064,87 @@
       "waitingForCoach": "已保存，等待教练评估",
       "evaluating": "已保存，教练评估中",
       "evaluated": "已保存，教练评估完成",
-      "reviewIncomplete": "已保存，评估未完成"
+      "reviewIncomplete": "已保存，评估未完成",
+      "pendingSummary": "您有 {count} 项变更，请确认",
+      "confirmChanges": "确认变更",
+      "conflictTitle": "目标日期已有日程，仍要调课？",
+      "conflictDescription": "以下日期已标记为休息、疾病、受伤、假期或赛事。请确认是否仍要在这些日期安排训练；原有标记会保留。",
+      "confirmDespiteConflicts": "接受冲突并确认",
+      "partiallyApplied": "已应用 {count} 项变更，其余变更未应用，请重新查看。",
+      "partiallyCancelled": "已取消 {count} 项变更，其余待确认内容仍保留。",
+      "needsReassessment": "课表已更新，请重新评估此项变更。",
+      "reassess": "重新评估",
+      "reassessPrompt": "请根据最新课表重新评估这项课程变更，保留原请求的完整范围，读取相关日期的日历标记和赛事。生成新的变更草稿供我确认，先不要应用。",
+      "pendingAdd": "待新增",
+      "badgeAdd": "新增",
+      "badgeDelete": "删除",
+      "badgeMove": "改期",
+      "badgeUpdate": "调整",
+      "summaryReady": "待确认变更 ({count})",
+      "summaryConflictCount": "含 {count} 项冲突",
+      "summaryChecking": "正在核对变更 ({count})...",
+      "summaryWaitingCoach": "等待教练说明完成 ({count})...",
+      "summaryBlocked": "变更需调整",
+      "discardShort": "放弃",
+      "groupSchedule": "课表变更",
+      "groupDayMarkers": "日历状态",
+      "groupMetrics": "体能指标",
+      "groupCompetitions": "赛事",
+      "groupMemory": "记忆",
+      "groupActivities": "活动",
+      "inlineConflict": "{date} 标记为{kind}",
+      "badgeClear": "清除",
+      "badgeCancel": "取消",
+      "badgeRestore": "恢复",
+      "badgeForget": "遗忘",
+      "proposalBefore": "变更前",
+      "proposalAfter": "变更后",
+      "proposalZoneImpact": "区间与负荷影响",
+      "proposalMemoryDiff": "athlete.md 变更对比",
+      "proposalMemoryVersion": "版本 v{version}",
+      "proposalDeleteWarning": "确认后将永久删除该条活动记录并重算训练负荷。",
+      "proposalDates": "涉及日期",
+      "proposalNote": "备注",
+      "proposalAction": "操作",
+      "proposalLocation": "地点",
+      "proposalImportance": "重要程度",
+      "loadPreviewSummary": "预计负荷变化 {delta}",
+      "loadPreviewNextWeekTsb": "下周末预计 TSB {tsb}",
+      "loadGuardrailWeeklyRamp": "周负荷增幅 +{pct}%（{weekStart} 起）",
+      "loadGuardrailDeepFatigue": "预计 TSB 降至 {tsb}（{date}），注意恢复",
+      "loadGuardrailConsecutiveHard": "连续 {days} 天高负荷训练（至 {date}）",
+      "badgeLink": "关联",
+      "badgeUnlink": "解绑",
+      "proposalActivity": "活动",
+      "proposalLinkedWorkout": "关联课表",
+      "proposalPreviousWorkout": "原关联课表",
+      "proposalViewActivity": "查看活动详情",
+      "reviewRequired": "当前草稿尚未完成核对，请重新核对或放弃后重试。",
+      "coachReviewIncomplete": "教练评估尚未完成，请等待回复结束后再确认。",
+      "planChanged": "正式课表在草稿生成后已发生变化，请放弃当前草稿或让教练基于最新课表重新调整。",
+      "operationInProgress": "当前仍有正在处理的课表操作，请稍候完成后再试。",
+      "conflictRefreshNeeded": "部分日期与休息日或赛事存在冲突，已加载最新冲突信息，请核对后再确认。",
+      "zoneImpactPower": "将重算功率区间",
+      "zoneImpactHr": "将重算心率区间",
+      "zoneImpactPace": "将重算配速区间",
+      "zoneImpactVo2max": "将更新 VO2max 参考值",
+      "destructiveReviewTitle": "确认永久删除活动",
+      "destructiveReviewDescription": "确认前请核对即将永久删除的活动记录，此操作不可恢复。",
+      "confirmDestructive": "确认永久删除",
+      "pendingChangedNotice": "待确认变更已更新，请先核对最新明细后再确认。",
+      "proposalCleared": "已清空",
+      "proposalDistance": "距离",
+      "proposalTargetTime": "目标时间",
+      "proposalStartTime": "出发时间",
+      "proposalTimezone": "时区",
+      "proposalTitle": "名称",
+      "proposalSport": "运动",
+      "proposalGoalType": "目标类型",
+      "proposalDate": "日期",
+      "proposalEndDate": "结束日期",
+      "proposalTargetDayManual": "目标日原手动值",
+      "proposalTargetDayEffective": "目标日生效值",
+      "proposalChanges": "变更字段"
     }
   },
   "RollingPlan": {
@@ -8033,5 +8311,140 @@
     "chooseCourse": "选择课程",
     "skipCourse": "不关联课程",
     "noCourses": "当天没有可关联的力量课程。"
+  },
+  "CalendarSchedule": {
+    "types": {
+      "COMPETITION": "赛事",
+      "SICK": "疾病",
+      "INJURED": "受伤",
+      "REST": "休息日",
+      "VACATION": "假期",
+      "NOTE": "备注"
+    },
+    "dialog": {
+      "create": "添加{type}",
+      "edit": "编辑{type}",
+      "view": "{type}",
+      "description": "管理日历中的赛事与日程安排。",
+      "competitionDescription": "设置比赛日期、重要程度与备注信息。"
+    },
+    "fields": {
+      "type": "类型",
+      "title": "标题",
+      "startDate": "开始日期",
+      "endDate": "结束日期",
+      "description": "描述（可选）",
+      "titlePlaceholder": "输入日程标题",
+      "competitionNamePlaceholder": "例如：秋季半程马拉松",
+      "descriptionPlaceholder": "填写目标成绩、备赛备注或提醒（可选）"
+    },
+    "validation": {
+      "rangeTooLong": "日程标记最多支持 60 天。"
+    },
+    "feedback": {
+      "saved": "已保存日程",
+      "removed": "已删除日程"
+    },
+    "actions": {
+      "delete": "删除",
+      "cancel": "取消",
+      "save": "保存"
+    },
+    "importance": {
+      "CRITICAL": "极其重要",
+      "HIGH": "重要",
+      "MEDIUM": "一般",
+      "LOW": "较低"
+    }
+  },
+  "TrainingCompletion": {
+    "title": "训练完成情况",
+    "weeklySessions": "本周完成课次",
+    "completedScheduled": "已完成 / 已安排",
+    "weeklyDaily": "本周每日课次",
+    "date": "日期",
+    "completed": "已完成",
+    "scheduled": "已安排",
+    "throughToday": "截至今日完成率",
+    "completionProgress": "截至今日已安排课次的完成比例",
+    "dueSummary": "本周截至今日 {completed} / {total} 节 · 未来课次不计入",
+    "noDue": "本周截至今日暂无安排",
+    "recent": "近 4 周完成记录",
+    "sessionsUnit": "节",
+    "trainingDays": "{count} 个训练日",
+    "recentDaily": "近 28 天每日完成课次",
+    "rangeByDate": "{from} – {to} · 按课表日期统计",
+    "weekNavigation": "查看训练周",
+    "weekLabel": "训练周",
+    "weekNumber": "第 {week} 周",
+    "intensityLegend": "浅 → 深：完成课次由少到多",
+    "earlier": "加载更早的训练周"
+  },
+  "CalendarWorkoutSession": {
+    "overview": "概览",
+    "workout": "课表",
+    "activity": "活动",
+    "comments": "评论",
+    "comparison": "训练对照",
+    "actual": "实际",
+    "planned": "计划",
+    "duration": "时长",
+    "distance": "距离",
+    "load": "负荷",
+    "recorded": "已记录活动",
+    "doneWithoutRecord": "训练已完成，待补充活动记录",
+    "noActivity": "尚无活动记录",
+    "strengthSummary": "已记录 {exercises} 个动作，完成 {sets} 组",
+    "noStrengthDetails": "活动已关联，尚无动作和组数明细。",
+    "loading": "正在读取活动…",
+    "loadFailed": "无法读取活动，请重试。",
+    "retry": "重试",
+    "linkedActivity": "关联活动",
+    "activityFallback": "活动",
+    "manual": "手动记录",
+    "manageLink": "管理关联",
+    "strengthEmptyHint": "可以补录实际完成的动作和组数，或关联已有的力量活动。",
+    "emptyHint": "关联已有活动后，可以在这里查看实际训练数据。",
+    "logStrength": "补录力量活动",
+    "linkExisting": "关联已有活动",
+    "processing": "活动已保存，正在处理训练数据…",
+    "externalSync": {
+      "groupLabel": "第三方平台同步状态",
+      "lastSyncedAt": "上次同步：{time}",
+      "toastSynced": "已同步到 {provider}",
+      "toastQueued": "已加入 {provider} 同步队列",
+      "toastUnsupported": "{provider} 暂不支持同步该课表",
+      "toastFailed": "同步到 {provider} 失败",
+      "statuses": {
+        "synced": "已同步",
+        "degraded": "已同步（降级适配）",
+        "notSynced": "未同步",
+        "pending": "同步中",
+        "failed": "同步失败",
+        "conflict": "同步冲突",
+        "unsupported": "不支持",
+        "outOfWindow": "未进入 7 天窗口",
+        "pastDate": "历史日期"
+      },
+      "reasons": {
+        "outOfWindow": "仅同步未来 7 天内的计划课表，进入窗口后将自动同步。",
+        "pastDate": "历史日期不支持同步。",
+        "notPlanned": "仅计划中且未关联活动的课表支持同步。",
+        "unsupportedSport": "该平台暂不支持此运动类型。",
+        "unsupported": "该平台暂不支持此课表结构。",
+        "degraded": "部分训练目标已降级适配以确保同步成功。",
+        "connectionInvalid": "连接授权已失效或缺少权限，请在设置中重新授权。",
+        "rateLimited": "平台接口限流，请稍后再试。",
+        "conflict": "课表同步存在冲突，可点击重新同步。",
+        "failed": "同步失败，可点击重试。",
+        "targetRangeInvalid": "目标区间配置异常，请检查账户中的配速/心率/功率区间设置后重试。",
+        "swimPoolRequired": "缺少泳池长度配置，请补充泳池长度后重试。",
+        "stepLimitExceeded": "训练步骤超出平台上限。"
+      },
+      "actions": {
+        "clickSync": "点击立即同步",
+        "clickResync": "点击重新同步"
+      }
+    }
   }
 }

@@ -55,7 +55,7 @@
     "hex": "Hex"
   },
   "sidebar": {
-    "home": "Início",
+    "home": "Visão geral",
     "plan": "Plano",
     "dashboard": "Visão geral",
     "pmc": "PMC",
@@ -75,8 +75,6 @@
     "calendarShort": "Calendário",
     "coach": "Coach",
     "trainingSpace": "Treino",
-    "focusChats": "Mostrar conversas fixadas e a conversa atual",
-    "focusChatsEmpty": "Nenhuma conversa fixada ou atual",
     "searchChats": "Buscar conversas",
     "searchChatsPlaceholder": "Digite um título ou uma palavra-chave",
     "loadingChats": "Carregando conversas…",
@@ -88,6 +86,11 @@
     "expand": "Expandir barra lateral",
     "collapse": "Recolher barra lateral",
     "resize": "Redimensionar barra lateral"
+  },
+  "MobileApp": {
+    "tabs": {
+      "today": "Visão geral"
+    }
   },
   "MobileCalendarTimeline": {
     "durationMinutes": "{minutes} min",
@@ -171,7 +174,10 @@
         "preview": "{sourceLabel} → {provider} · “{activityName}”",
         "body": "Não foi possível sincronizar esta atividade de **{sourceLabel}** com **{provider}**.\n\nAtividade: “{activityName}”\n\nVerifique a conexão externa e tente novamente."
       }
-    }
+    },
+    "markAllRead": "Marcar tudo como lido",
+    "markingAllRead": "Marcando…",
+    "viewAll": "Ver todas as notificações"
   },
   "AiCoachPage": {
     "workspace": {
@@ -181,7 +187,8 @@
       "openCalendar": "Ver calendário de treinos",
       "viewCalendar": "Ver calendário",
       "closePreview": "Fechar prévia",
-      "resizePreview": "Redimensionar conversa e prévia"
+      "resizePreview": "Redimensionar conversa e prévia",
+      "openFullPage": "Abrir em página inteira"
     },
     "timeline": {
       "publicSummary": "Resumo da análise",
@@ -327,7 +334,10 @@
         "adjusting": "Ajustando os parâmetros do plano",
         "weekProgress": "Semana {current}/{total}"
       },
-      "calendarEditing": "Arranging calendar changes"
+      "calendarEditing": "Arranging calendar changes",
+      "regenerate": "Gerar novamente",
+      "questionCancelledByUser": "Interrompido. Você pode gerar esta resposta novamente.",
+      "questionCancelledFactsChanged": "Os dados de treino foram atualizados. Você pode gerar esta resposta novamente."
     },
     "emptyChatHint": "Pergunte diretamente ou comece com as sugestões abaixo.",
     "recentActions": "Ações recentes",
@@ -344,7 +354,8 @@
       "thinking": "Pensamento",
       "standardMode": "Modo padrão · 1×",
       "deepMode": "Modo profundo · 3×",
-      "modelPurposeHint": "Escolha o modelo padrão ou o modelo de raciocínio do provedor para esta solicitação."
+      "modelPurposeHint": "Escolha o modelo padrão ou o modelo de raciocínio do provedor para esta solicitação.",
+      "deepThinking": "Pensamento profundo"
     },
     "chatPlaceholder": "Peça um acompanhamento sobre carga, recuperação ou progresso...",
     "examplesTitle": "Tente perguntar",
@@ -667,7 +678,8 @@
         "USER_THRESHOLD_UPDATE": "Limite atualizado",
         "USER_BODY_METRIC_UPDATE": "Peso registrado",
         "COMPETITION_EVENT_MUTATION": "Competição atualizada"
-      }
+      },
+      "viewEntity": "Ver detalhes"
     },
     "decision": {
       "rejectedTitle": "Não adotado",
@@ -820,7 +832,8 @@
       "openAiReview": "Revisão de IA",
       "last7Days": "Últimos 7 dias",
       "last30Days": "Últimos 30 dias",
-      "mobileSubtitle": "Deslize para a direita para abrir"
+      "mobileSubtitle": "Deslize para a direita para abrir",
+      "clearSearch": "Limpar busca"
     },
     "reviews": {
       "title": "Avaliações de IA",
@@ -1177,6 +1190,56 @@
       "pauseMotion": "Pausar animações",
       "resumeMotion": "Reproduzir animações",
       "latest": "Voltar à semana mais recente"
+    },
+    "metricCard": {
+      "expandDetails": "Expandir",
+      "openFullAnalysis": "Análise completa",
+      "showSnapshotData": "Mostrar dados do snapshot",
+      "granularity": {
+        "DAY": "Diário",
+        "WEEK": "Semanal",
+        "MONTH": "Mensal",
+        "QUARTER": "Trimestral",
+        "YEAR": "Anual"
+      },
+      "pmc": {
+        "ctl": "Condicionamento CTL",
+        "atl": "Fadiga ATL",
+        "tsb": "Forma TSB",
+        "load": "Carga",
+        "tsbPanelTitle": "Forma TSB",
+        "optimalBand": "-30 a -10 ideal"
+      },
+      "zones": {
+        "zone": "Zona",
+        "distribution": "Distribuição",
+        "time": "Tempo",
+        "range": "Faixa"
+      },
+      "curve": {
+        "profile": "Perfil",
+        "level": "Nível",
+        "value": "Valor"
+      },
+      "comparison": {
+        "effective": "Ativo"
+      },
+      "table": {
+        "period": "Período"
+      }
+    },
+    "sidePanel": {
+      "loading": "Carregando",
+      "errorTitle": "O Trainingload AI encontrou um problema",
+      "errorDescription": "Sua página atual não foi afetada. Você pode tentar carregar novamente ou fechar o painel.",
+      "retry": "Tentar novamente",
+      "close": "Fechar",
+      "resizeLabel": "Redimensionar painel do Trainingload AI",
+      "backToChat": "Voltar ao chat",
+      "historyTitle": "Histórico de conversas",
+      "historyButton": "Histórico de conversas",
+      "newChat": "Nova conversa",
+      "openFullPage": "Abrir em página inteira"
     }
   },
   "login": {
@@ -1270,48 +1333,6 @@
       },
       "account": {
         "title": "Conta"
-      }
-    }
-  },
-  "AnalysisHubPage": {
-    "eyebrow": "Ferramentas",
-    "title": "Ferramentas de treinamento",
-    "description": "Um espaço de trabalho focado em ferramentas de análise de treinamento, desde progresso cumulativo e tendências de carga até análise de desempenho.",
-    "soon": "Breve",
-    "searchPlaceholder": "Ferramentas de pesquisa",
-    "noResults": "Nenhuma ferramenta encontrada",
-    "groups": {
-      "training": "Volume e carga de treinamento",
-      "performance": "Desempenho e métricas"
-    },
-    "tools": {
-      "progression": {
-        "title": "Progressão",
-        "description": "Compare distância acumulada, duração, atividades e carga por mês ou ano."
-      },
-      "activityStats": {
-        "title": "Estatísticas de atividades",
-        "description": "Revise o volume de treinamento, a frequência e a distribuição das atividades de longo prazo."
-      },
-      "pmc": {
-        "title": "Carga PMC",
-        "description": "Acompanhe as tendências de condicionamento físico, fadiga, forma e carga de treinamento diário."
-      },
-      "bestDistance": {
-        "title": "Melhor Distância",
-        "description": "Revise os melhores esforços em distâncias e mudanças recentes."
-      },
-      "heartRate": {
-        "title": "Frequência cardíaca",
-        "description": "Tendências, zonas e métricas relacionadas à carga"
-      },
-      "power": {
-        "title": "Poder",
-        "description": "Curva de potência, zonas e principais métricas de potência"
-      },
-      "pace": {
-        "title": "Ritmo",
-        "description": "Tendências, divisões e distribuição de zonas"
       }
     }
   },
@@ -1819,9 +1840,9 @@
       },
       "loadSources": {
         "label": "Prioridade de carregamento",
-        "placeholder": "Potência <Frequência cardíaca <Ritmo",
+        "placeholder": "Frequência cardíaca › Potência › Ritmo › RPE",
         "search": "Fontes de pesquisa",
-        "description": "Usado para escolher a carga de treino diária em ordem de prioridade; vazio o padrão é Potência <Frequência cardíaca <Ritmo.",
+        "description": "Usado para escolher a carga de treino diária em ordem de prioridade; se vazio, o padrão é Frequência cardíaca › Potência › Ritmo › RPE.",
         "options": {
           "POWER": "Poder",
           "HEART_RATE": "Frequência cardíaca",
@@ -1842,6 +1863,16 @@
         "label": "Limite de altitude (m)",
         "placeholder": "por exemplo 100",
         "default": "Padrão 3m"
+      },
+      "swimPoolLength": {
+        "label": "Comprimento padrão da piscina",
+        "description": "Usado com prioridade pelo Treinador IA nos treinos de natação, em novas sessões e na sincronização automática com o relógio.",
+        "customLabel": "Comprimento personalizado da piscina",
+        "unitLabel": "Unidade do comprimento da piscina",
+        "defaultTag": "Padrão",
+        "invalid": "Digite um número entre 10 e 1000",
+        "saved": "Comprimento padrão da piscina salvo",
+        "saveFailed": "Falha ao salvar o comprimento da piscina"
       }
     },
     "calibrateButton": "Calibrar da atividade",
@@ -1958,8 +1989,6 @@
       "selectSport": "Selecione Esporte",
       "selectBenchmark": "Selecione referência",
       "referenceValue": "Valor de referência",
-      "current": "(Atual)",
-      "currentUsed": "Aplicado atualmente: {benchmark}",
       "columns": {
         "order": "Ordem",
         "name": "Nome",
@@ -1979,8 +2008,19 @@
       "sports": {
         "run": "Correr",
         "cycling": "Ciclismo",
-        "swim": "Nadar"
-      }
+        "swim": "Nadar",
+        "general": "Geral"
+      },
+      "applyDefaultTemplate": "Aplicar modelo padrão",
+      "benchmarkConvertedNotice": "As zonas foram convertidas para corresponder à referência selecionada.",
+      "benchmarkTemplateNotice": "As zonas foram redefinidas para o modelo padrão desta referência.",
+      "validation": {
+        "percentRange": "Os percentuais devem estar entre {min}% e {max}%.",
+        "customPaceRange": "Os ritmos personalizados devem estar dentro dos limites fisiológicos ({range}).",
+        "monotonicity": "O mínimo deve ser menor que o máximo e as zonas devem ser ordenadas sem sobreposição.",
+        "invalidBounds": "Informe limites numéricos válidos."
+      },
+      "inheritedFromGeneralHrNotice": "Ainda não há zonas de frequência cardíaca específicas para este esporte — herdando automaticamente as zonas gerais. Salvar criará uma configuração independente."
     }
   },
   "ActivityTimeline": {
@@ -2220,9 +2260,10 @@
     }
   },
   "SwimOverview": {
-    "speed": "velocidade",
+    "speed": "Ritmo médio",
     "strokes": "braçadas de natação",
-    "swolf": "SWOLFE"
+    "swolf": "SWOLFE",
+    "noLengthData": "Não há dados de piscinas disponíveis. O resumo da atividade aparece acima."
   },
   "ActivityNotFound": {
     "title": "Atividade não encontrada",
@@ -3278,6 +3319,31 @@
         "details": "Pace zones are calculated from your current training profile.",
         "noData": "No threshold pace is available yet. Complete a run with valid distance and time data.",
         "dependency": "Current threshold pace (TP) is {pace} {unit}. Pace zones that depend on TP are recalculated when TP changes."
+      },
+      "editInSettings": "Editar nas configurações →",
+      "rangeYear": "1 ano",
+      "singlePointTrendHint": "A tendência aparecerá conforme mais registros forem salvos.",
+      "wPrime": {
+        "title": "W'",
+        "description": "Capacidade de trabalho anaeróbico",
+        "details": "W' representa a quantidade finita de trabalho acima da potência crítica (CP) antes da exaustão, refletindo sua reserva anaeróbica."
+      },
+      "dPrime": {
+        "title": "D'",
+        "description": "Reserva anaeróbica de distância",
+        "details": "D' indica a distância finita acima da velocidade crítica (CS) antes da fadiga."
+      },
+      "aetPace": {
+        "title": "Limiar aeróbico (AeT)",
+        "description": "Ritmo de limiar aeróbico",
+        "details": "O ritmo de limiar aeróbico (AeT) marca o limite superior do esforço aeróbico leve, quando o lactato começa a subir acima da linha de base.",
+        "unit": "/km"
+      },
+      "weight": {
+        "title": "Peso",
+        "description": "Peso corporal",
+        "details": "O peso corporal impacta diretamente a relação potência/peso (W/kg), a eficiência em subidas e a economia de corrida.",
+        "unit": "kg"
       }
     }
   },
@@ -3386,7 +3452,9 @@
     "bestDistance": "Melhor Distância",
     "notifications": "Notificações",
     "tools": "Ferramentas de treinamento",
-    "signOut": "sair"
+    "signOut": "sair",
+    "askCoach": "Perguntar ao Trainingload AI",
+    "closeCoach": "Fechar Trainingload AI"
   },
   "settings": {
     "settings": "Configurações",
@@ -3562,7 +3630,8 @@
     "calendarSubscriptionReset": "Redefinir link de assinatura",
     "calendarSubscriptionResetDone": "Redefinição do link de assinatura",
     "aiSubmitted": "Solicitação de geração enviada",
-    "aiSubmitFailed": "Falha ao enviar solicitação de geração"
+    "aiSubmitFailed": "Falha ao enviar solicitação de geração",
+    "templates": "Modelos"
   },
   "CalendarSettings": {
     "title": "Configurações do calendário",
@@ -3690,7 +3759,40 @@
       "strength": "Força",
       "other": "Outro"
     },
-    "sportTrainingName": "Treino de {sport}"
+    "sportTrainingName": "Treino de {sport}",
+    "cardDensity": {
+      "expanded": {
+        "label": "Expandido",
+        "description": "Título, descrição, gráfico e métricas"
+      },
+      "medium": {
+        "label": "Médio",
+        "description": "Título, gráfico e métricas, sem descrição"
+      },
+      "compact": {
+        "label": "Compacto",
+        "description": "Apenas título e métricas"
+      }
+    },
+    "workoutDetails": "Ver detalhes",
+    "dragDialogHandle": "Arrastar janela do treino. Use as setas do teclado para mover.",
+    "dragDialogMoved": "Janela do treino movida",
+    "writeComment": "Escrever um comentário",
+    "sendComment": "Enviar comentário",
+    "interactions": {
+      "markersCleared": "Marcações de {count} dias removidas",
+      "markersUpdated": "Marcações de {count} dias atualizadas",
+      "coachRangePrompt": "Planeje ou ajuste meu treino para {range} com base na minha condição física e nas marcações do calendário.",
+      "activityFallback": "esta atividade",
+      "coachActivityPrompt": "Analise minha atividade \"{name}\" e sugira recuperação e os próximos treinos.",
+      "activityDeleted": "Atividade excluída",
+      "activityDeleteFailed": "Não foi possível excluir a atividade",
+      "noWeekActivity": "Nenhuma atividade nesta semana",
+      "selectedDays": "{count} dias selecionados ({from} – {to})",
+      "askCoach": "Perguntar à IA",
+      "cancelSelection": "Cancelar seleção",
+      "dayMenuTrigger": "Adicionar em {date}"
+    }
   },
   "NewUserDialog": {
     "title": "Introdução à configuração",
@@ -3790,7 +3892,8 @@
     "disabled": "Desativado — nenhum dado novo é enviado ao provedor de IA",
     "privacyPolicy": "Ler Política de Privacidade",
     "reviewAction": "Revisar compartilhamento",
-    "error": "Não foi possível salvar sua escolha. Verifique a conexão e tente novamente."
+    "error": "Não foi possível salvar sua escolha. Verifique a conexão e tente novamente.",
+    "acceptShort": "Concordo"
   },
   "OnboardingPage": {
     "hero": {
@@ -3905,7 +4008,8 @@
       },
       "platforms": {
         "title": "Conecte uma plataforma",
-        "description": "Conecte a plataforma de treinamento que você mais usa. Novas atividades podem ser sincronizadas automaticamente."
+        "description": "Conecte a plataforma de treinamento que você mais usa. Novas atividades podem ser sincronizadas automaticamente.",
+        "empty": "Nenhuma plataforma disponível no momento. Você pode conectar uma depois nas configurações."
       },
       "upload": {
         "title": "Carregar arquivos de atividades",
@@ -3977,7 +4081,8 @@
       "toAiConsent": "Continuar para opções de IA",
       "uploadLater": "Carregar mais tarde",
       "applyEstimate": "Usar estimativa",
-      "finish": "Começar"
+      "finish": "Começar",
+      "retry": "Tentar novamente"
     },
     "done": {
       "toast": "Configuração concluída"
@@ -3985,7 +4090,19 @@
     "errors": {
       "birthMonth": "Insira um mês de nascimento válido.",
       "height": "Insira uma altura válida.",
-      "save": "Não foi possível salvar. Por favor, tente novamente."
+      "save": "Não foi possível salvar. Por favor, tente novamente.",
+      "weight": "Informe um peso válido.",
+      "maxHR": "Informe uma frequência cardíaca máxima válida.",
+      "restHR": "Informe uma frequência cardíaca em repouso válida.",
+      "heartRateGap": "A frequência cardíaca máxima deve ser pelo menos 40 bpm maior que a de repouso.",
+      "ftp": "Informe um FTP entre 50 e 600."
+    },
+    "picker": {
+      "confirm": "Confirmar",
+      "clear": "Limpar",
+      "notSet": "Não definido",
+      "year": "Ano",
+      "month": "Mês"
     }
   },
   "WelcomeDialog": {
@@ -4020,9 +4137,9 @@
       "MARATHON": "Maratona"
     },
     "backToGoal": "Todos os planos de {goal}",
-    "createDraft": "Criar plano de rascunho",
-    "creatingDraft": "Criando rascunho…",
-    "createDraftFailed": "Não foi possível criar o plano de rascunho. Verifique o calendário e tente novamente.",
+    "createDraft": "Adicionar ao plano de treino",
+    "creatingDraft": "Adicionando ao plano de treino…",
+    "createDraftFailed": "Não foi possível adicionar este modelo ao seu plano de treino. Verifique o calendário e tente novamente.",
     "checkingAccess": "Verificando a disponibilidade do recurso…",
     "memberCoachSummary": "Após o início do plano, o treinador de IA considera os treinos concluídos, a carga, a recuperação e as mudanças de agenda para sugerir ajustes no momento certo.",
     "officialTraining": "Treino oficial",
@@ -4408,7 +4525,8 @@
       "HEART_RATE": "Heart rate",
       "POWER": "Power",
       "PACE": "Pace",
-      "UNSUPPORTED": "Unsupported"
+      "UNSUPPORTED": "Unsupported",
+      "CADENCE": "Cadência"
     },
     "targetSources": {
       "BASE": "Base value",
@@ -4440,7 +4558,11 @@
         "PADDLES": "Remos",
         "PULL_BUOY": "Puxar Bóia",
         "SNORKEL": "Snorkel"
-      }
+      },
+      "poolLengthLabel": "Tamanho da piscina",
+      "poolLengthCustom": "Tamanho personalizado",
+      "poolLengthUnit": "Unidade da piscina",
+      "poolMultipleWarning": "Para o Garmin, a distância deve ser múltipla do tamanho da piscina ({poolLength}{unit})."
     },
     "states": {
       "emptyStructure": "Nenhuma etapa de treino ainda. Comece adicionando uma etapa ou um módulo de repetição.",
@@ -4448,7 +4570,9 @@
       "noTargetInput": "Este tipo de destino não requer uma entrada extra",
       "noZones": "Nenhuma zona disponível",
       "unsupportedTarget": "This legacy target type is not editable here yet",
-      "invalidRange": "O valor inicial não pode ser maior que o valor final"
+      "invalidRange": "O valor inicial não pode ser maior que o valor final",
+      "expandedStepCount": "{count} / {max} etapas",
+      "stepLimitWarning": "O total de etapas ({count}) excede o limite do Garmin ({max})."
     }
   },
   "SportCatalog": {
@@ -4585,11 +4709,15 @@
       },
       "notes": {
         "label": "Notas",
-        "placeholder": "Notas adicionais, precauções ou lembretes..."
+        "placeholder": "Notas adicionais, precauções ou lembretes...",
+        "truncationHint": "{count} / {limit} caracteres (Garmin trunca notas > {limit})"
       },
       "rules": {
         "label": "Regras",
         "placeholder": "Colar texto de treino ou conteúdo estruturado..."
+      },
+      "name": {
+        "truncationHint": "{count} / {limit} caracteres (Garmin trunca títulos > {limit})"
       }
     },
     "manual": {
@@ -4645,6 +4773,7 @@
     },
     "buttons": {
       "close": "Fechar",
+      "backToDetails": "Voltar aos detalhes",
       "delete": "Excluir",
       "uploadFit": "Carregar FIT",
       "validate": "Validar entrada",
@@ -4869,7 +4998,9 @@
       "activityCount": "{count} atividades",
       "noPlanTarget": "Sem meta de plano",
       "chartAria": "Carga real e planejada da semana atual",
-      "noData": "Sem dados de carga para esta semana"
+      "noData": "Sem dados de carga para esta semana",
+      "loadUnitHintLabel": "Sobre a carga de treino",
+      "loadUnitHint": "A carga de treino quantifica o estresse por duração e intensidade (equivalente ao TSS, Training Stress Score)."
     },
     "summary": {
       "title": "Resumo",
@@ -5007,7 +5138,9 @@
       "actionFailed": "Could not update the suggestion",
       "coachPrompt": "Vamos revisar o conselho do treinador de hoje e decidir juntos o que fazer a seguir.",
       "trainingWindowClosed": "Já é tarde para adicionar um novo treino hoje",
-      "workoutAlreadyExists": "Já existe um treino para hoje"
+      "workoutAlreadyExists": "Já existe um treino para hoje",
+      "askTrainingloadAi": "Perguntar ao Trainingload AI",
+      "viewFullAdvice": "Ver recomendação completa"
     },
     "workoutMatching": {
       "title": "Confirmar associação",
@@ -5016,6 +5149,113 @@
       "manual": "Associar manualmente",
       "manualLabel": "Associar {activity} manualmente",
       "workout": "Treino"
+    },
+    "workbenchSections": {
+      "runningAbility": "Capacidade de corrida",
+      "powerAbility": "Capacidade de potência",
+      "swimmingAbility": "Capacidade de natação",
+      "zoneDistribution": "Distribuição de zonas",
+      "runningVolume": "Volume de corrida",
+      "cyclingVolume": "Volume de ciclismo",
+      "swimmingVolume": "Volume de natação",
+      "triathlonVolume": "Volume multiesporte",
+      "fitnessCurve": "Curva de forma (PMC)",
+      "strengthMetrics": "Métricas de força",
+      "recoveryAndHealth": "Recuperação e saúde",
+      "currentState": "Estado atual",
+      "runningThresholds": "Limiares de corrida",
+      "cyclingThresholds": "Limiares de ciclismo",
+      "swimmingThresholds": "Limiares de natação",
+      "triathlonThresholds": "Limiares multiesporte",
+      "thisWeek": "Esta semana",
+      "strengthStats": "Estatísticas de força"
+    },
+    "workbenchConfigurator": {
+      "editDashboard": "Editar painel",
+      "done": "Concluir",
+      "cancel": "Cancelar",
+      "presets": "Predefinições",
+      "customized": "Personalizado",
+      "resetCurrentPreset": "Restaurar padrão da predefinição atual",
+      "editShort": "Editar",
+      "switchPresetAria": "Alternar predefinição do painel",
+      "editDashboardAria": "Editar layout do painel",
+      "presetSheetTitle": "Predefinições do painel",
+      "presetResetToast": "Layout padrão restaurado",
+      "mainChartsTab": "Gráficos principais",
+      "statusMetricsTab": "Estado e métricas",
+      "columnTabsAria": "Seções do painel",
+      "addMetricShort": "Métrica",
+      "addMetricAria": "Adicionar métrica a {title}",
+      "addSection": "Nova seção",
+      "newSectionPlaceholder": "Título da nova seção...",
+      "sectionTitlePlaceholder": "Título da seção",
+      "emptySectionHint": "Toque em + para adicionar cartões aqui",
+      "lockedSectionBadge": "Fixo",
+      "dragSectionAria": "Arraste para reordenar a seção {title}",
+      "dragWidgetAria": "Arraste para reordenar a métrica {title}",
+      "deleteSectionAria": "Excluir seção {title}",
+      "removeWidgetAria": "Remover métrica {title}",
+      "presetNames": {
+        "running": "Corrida",
+        "cycling": "Ciclismo",
+        "swimming": "Natação",
+        "triathlon": "Triatlo",
+        "strength": "Força"
+      }
+    },
+    "workbenchWidgets": {
+      "paceZonesRun": "Zonas de ritmo (Corrida)",
+      "paceZonesCycling": "Zonas de velocidade (Ciclismo)",
+      "paceZonesSwim": "Zonas de ritmo (Natação)",
+      "powerZonesCycling": "Zonas de potência (Ciclismo)",
+      "hrZones": "Zonas de frequência cardíaca",
+      "hrZonesRun": "Zonas de FC (Corrida)",
+      "hrZonesCycling": "Zonas de FC (Ciclismo)",
+      "hrZonesSwim": "Zonas de FC (Natação)",
+      "totalVolumeKg": "Volume de força",
+      "sessions": "Sessões de força",
+      "totalSets": "Séries de força",
+      "speedRun": "Ritmo (Corrida)",
+      "speedCycling": "Velocidade (Ciclismo)",
+      "speedSwim": "Ritmo (Natação)",
+      "weekSpeedRun": "Ritmo semanal (Corrida)",
+      "weekSpeedCycling": "Velocidade semanal (Ciclismo)",
+      "weekSpeedSwim": "Ritmo semanal (Natação)"
+    },
+    "workbenchUnits": {
+      "sessions": "sessões",
+      "sets": "séries",
+      "steps": "passos"
+    },
+    "deepAnalytics": {
+      "range30d": "30d",
+      "range90d": "90d",
+      "rangeYtd": "Ano",
+      "closeFocusedView": "Fechar visualização focada",
+      "noDataInRange": "Sem dados no período selecionado",
+      "dailyTss": "TSS diário",
+      "dailyLoad": "Carga diária",
+      "tsbPanelTitle": "Forma TSB",
+      "optimalBandLabel": "-30 a -10 ideal",
+      "profile": "Perfil",
+      "level": "Nível",
+      "power": "Potência",
+      "peakPower": "Potência pico",
+      "weekly5m": "Semanal 5m",
+      "best5m": "Melhor 5m",
+      "neuromuscular": "Neuromuscular",
+      "anaerobic": "Anaeróbico",
+      "vo2Max": "VO2Max",
+      "threshold": "Limiar",
+      "distance": "Distância",
+      "pace": "Ritmo",
+      "bestPace": "Melhor ritmo",
+      "duration": "Duração",
+      "hr": "FC",
+      "peakHr": "FC pico",
+      "wkg": "W/kg",
+      "levelDistribution": "Nível"
     }
   },
   "PlanActivationDialog": {
@@ -5340,6 +5580,8 @@
       "openMenu": "Abrir menu",
       "export": "Exportar",
       "delete": "Excluir",
+      "deleteSuccess": "Atividade excluída",
+      "deleteFailed": "Não foi possível excluir a atividade",
       "exportFailed": "Falha na exportação. Tente novamente mais tarde",
       "confirmDeleteTitle": "Excluir esta atividade?",
       "confirmDeleteDescription": "Esta ação não pode ser desfeita.",
@@ -5388,7 +5630,8 @@
       "enableSourceImport": "Ativar importação da origem",
       "checkSourceConnection": "Verificar conexão de origem",
       "dataUnavailable": "Apenas o resumo da atividade está disponível; não foi possível obter os registros detalhados.",
-      "why": "Por quê?"
+      "why": "Por quê?",
+      "thirdPartySource": "Fonte de terceiros"
     },
     "logStrength": {
       "cardTitle": "Registrar força",
@@ -5510,6 +5753,48 @@
     "start": {
       "iconAria": "Iniciar plano",
       "disabledHasActivePlan": "Já existe um plano ativo. Pause ou encerre-o antes de iniciar este."
+    },
+    "templateLibraryDialog": {
+      "title": "Modelos de plano",
+      "description": "Explore, visualize as semanas e adicione diretamente ao seu plano principal.",
+      "loadingTemplate": "Carregando modelo...",
+      "backToTemplates": "Voltar aos modelos",
+      "detailSubtitle": "{weeks} semanas · {days} dias/semana · Adiciona sem sobrescrever treinos",
+      "goal5k": "5K",
+      "goal10k": "10K",
+      "goalHalfMarathon": "Meia maratona",
+      "goalMarathon": "Maratona",
+      "emptyForDistance": "Nenhum modelo disponível para esta distância",
+      "failedToLoad": "Falha ao carregar o modelo",
+      "failedToPreview": "Falha ao gerar a prévia do modelo",
+      "importSuccess": "“{title}” adicionado ao seu plano de treino",
+      "defaultTemplateName": "modelo",
+      "importFailed": "Falha na importação, tente novamente",
+      "weeksShort": "{weeks} sem.",
+      "daysPerWeekShort": "{days} d/sem.",
+      "bestForPrefix": "Indicado para: ",
+      "startDate": "Data de início",
+      "trainingDays": "Dias de treino",
+      "selectDays": "Selecionar dias",
+      "weekdaySeparator": ", ",
+      "weekdayMon": "Seg",
+      "weekdayTue": "Ter",
+      "weekdayWed": "Qua",
+      "weekdayThu": "Qui",
+      "weekdayFri": "Sex",
+      "weekdaySat": "Sáb",
+      "weekdaySun": "Dom",
+      "cycleDuration": "Duração do ciclo",
+      "weeksOption": "{weeks} semanas",
+      "weeklyPreviewHeading": "Prévia semanal completa ({weeks} semanas)",
+      "updatingPreview": "Atualizando prévia...",
+      "sessionsCount": "{count} treinos",
+      "keySession": "Chave",
+      "customizeWithAi": "Personalizar com Trainingload AI",
+      "customizePrompt": "Quero usar o modelo “{title}” ({weeks} semanas, {days} dias/semana) começando em {startDate}. Avalie-o com base no meu condicionamento e carga atuais e adapte as próximas duas semanas.",
+      "importing": "Importando...",
+      "importAction": "Importar para meu plano",
+      "weekLabel": "Semana {week}"
     }
   },
   "V2DayPage": {
@@ -6325,73 +6610,6 @@
       }
     }
   },
-  "V2MetricsPage": {
-    "metricCards": {
-      "trainingLoad": {
-        "title": "Carga de treinamento",
-        "body": "Revise as alterações de CTL, ATL e fadiga."
-      },
-      "power": {
-        "title": "Poder",
-        "body": "Gerencie FTP e zonas de energia."
-      },
-      "heartRate": {
-        "title": "Frequência cardíaca",
-        "body": "Verifique o limiar de FC e desvio."
-      },
-      "pace": {
-        "title": "Ritmo",
-        "body": "Revise o limite de corrida e as tendências de ritmo."
-      }
-    },
-    "toast": {
-      "inProgress": "Em breve"
-    },
-    "header": {
-      "badge": "Métricas",
-      "title": "Métricas de treinamento",
-      "description": "Carga, potência, frequência cardíaca e ritmo em uma única visualização.",
-      "coreMetric": "Métrica principal"
-    },
-    "loadTrend": {
-      "title": "Tendência de carga",
-      "viewLoad": "Ver carga",
-      "currentDone": "Fadiga atual",
-      "emptyTitle": "Nenhuma tendência de carga ainda",
-      "emptyDescription": "Carregue ou sincronize atividades para calcular a carga de treinamento e mostrar a tendência."
-    },
-    "entry": {
-      "title": "Pontos de entrada métricos"
-    },
-    "recentTrends": {
-      "title": "Tendências recentes",
-      "fitnessUp": {
-        "title": "Tendência de condicionamento físico"
-      },
-      "fatigueHigh": {
-        "title": "Estado de fadiga"
-      },
-      "efficiencyStable": {
-        "title": "Relógio de eficiência"
-      }
-    },
-    "explanation": {
-      "title": "Sobre",
-      "body": "Essas métricas são calculadas a partir de dados de atividade e limites pessoais para ajudar a avaliar a carga e a recuperação."
-    },
-    "weeklyFocus": {
-      "title": "Essa semana",
-      "loadProgress": {
-        "label": "ACWR"
-      },
-      "hrDrift": {
-        "label": "Pressão de recuperação"
-      },
-      "intensityDistribution": {
-        "label": "Monotonia"
-      }
-    }
-  },
   "TimeFilters": {
     "granularity": {
       "placeholder": "Selecione granularidade",
@@ -6443,7 +6661,11 @@
       "relativeIntensity": "Intensidade relativa",
       "estimatedIf": "Intensidade estimada (IF)",
       "schematic": "Estrutura esquemática",
-      "time": "Tempo"
+      "time": "Tempo",
+      "duration": "Duração",
+      "cadence": "Cadência",
+      "target": "Meta",
+      "targetNotSet": "Nenhuma meta numérica definida"
     },
     "empty": "Sem dados de visualização"
   },
@@ -6903,7 +7125,21 @@
     "back": "Voltar",
     "forward": "Avançar",
     "navigation": "Navegação da janela",
-    "appName": "Trainingload.ai Personal"
+    "appName": "Trainingload.ai Personal",
+    "breadcrumbLabel": "Trilha de navegação",
+    "breadcrumbs": {
+      "health": "Saúde",
+      "notifications": "Notificações",
+      "stats": "Estatísticas",
+      "search": "Pesquisar",
+      "activityDetail": "Atividade",
+      "fitnessMetric": "Métricas de condicionamento",
+      "templates": "Modelos",
+      "planDetail": "Plano de treino",
+      "createPlan": "Novo plano",
+      "exerciseLibrary": "Biblioteca de exercícios",
+      "day": "Dia"
+    }
   },
   "VdotForecast": {
     "expected": "VO2max estimado em quatro semanas: {value}",
@@ -7148,7 +7384,7 @@
       "confirm": "Confirm",
       "review": "Review course and weekly impact",
       "needsCorrection": "These changes need attention before confirmation. Continue editing this draft.",
-      "issueFallback": "Course availability or training compatibility needs another check.",
+      "issueFallback": "A disponibilidade ou compatibilidade dos treinos precisa de outra verificação.",
       "stages": {
         "EDITING": "{count} changes in draft",
         "ARRANGING": "Arranging courses · {completed}/{total}",
@@ -7159,37 +7395,37 @@
         "DISCARDED": "Draft discarded"
       },
       "issues": {
-        "FIXED_REST_DAY": "A course is still on a fixed rest day.",
-        "UNAVAILABLE_DATE": "A course falls on an unavailable date.",
-        "DAILY_TIME_BUDGET": "The combined courses exceed the available time.",
-        "DAILY_TIME_UNVERIFIED": "The total duration could not be verified.",
-        "CALENDAR_REVIEW_FAILED": "The plan may have changed. Check the affected courses and review again.",
-        "DUPLICATE_POSITION": "Courses share the same calendar slot. Adjust their date or order.",
-        "EMPTY_PLAN": "No executable training courses remain. Retain at least one course.",
-        "EMPTY_TRAINING_WEEK": "No training remains this week. Check whether a full rest week is intended.",
-        "INVALID_PERIOD": "Check the plan duration.",
-        "INVALID_SCHEDULE": "A course has an invalid week or day.",
-        "LONG_SESSION_NOT_REDUCED": "Check the long session reduction in the recovery week.",
-        "MISSING_DISCIPLINE": "Courses for a required sport are missing.",
-        "PHASE_COVERAGE": "Training phases do not cover the whole plan.",
-        "PHASE_TARGET_DURATION": "Phase duration is outside the agreed target range.",
-        "PHASE_TARGET_MISMATCH": "Course phases differ from the agreed overall plan.",
-        "POST_RECOVERY_LOAD_JUMP_REVIEW": "Check the load increase after the recovery week.",
-        "RECOVERY_LOAD_UNVERIFIED": "Recovery week load could not be verified.",
-        "RECOVERY_NOT_REDUCED": "Recovery week volume has not been reduced. Adjust the affected courses.",
-        "REPEATED_WEEKS_REVIEW": "Repeated weekly structure needs a progression review.",
-        "UNAVAILABLE_DAY": "A course falls on an unavailable weekday.",
-        "UNBOUNDED_DISTANCE_SESSION": "A distance-based course needs a duration range.",
-        "UNKNOWN_DURATION": "Unknown course durations prevent a complete weekly total.",
-        "VOLUME_JUMP_REVIEW": "Check the increase in weekly training volume.",
-        "WEEKDAY_BUDGET_START_DATE_REQUIRED": "Confirm the plan start date to check daily time limits.",
-        "WEEKLY_DAY_BUDGET": "Training days exceed weekly availability.",
-        "WEEK_TARGET_COVERAGE": "Some weeks are missing training targets.",
-        "WEEK_TARGET_DURATION": "Weekly course duration is outside the plan target range.",
-        "WEEK_TARGET_LOAD": "Weekly load is outside the plan target range.",
-        "WEEK_TARGET_LOAD_UNVERIFIED": "Weekly load could not be fully verified.",
-        "WEEK_TARGET_TRAINING_DAYS": "Training days differ from the weekly target range.",
-        "DAILY_TIME_BUDGET_REVIEW": "The combined daily duration needs a review."
+        "FIXED_REST_DAY": "Um treino ainda está em um dia fixo de descanso.",
+        "UNAVAILABLE_DATE": "Um treino cai em uma data indisponível.",
+        "DAILY_TIME_BUDGET": "Os treinos combinados excedem o tempo disponível.",
+        "DAILY_TIME_UNVERIFIED": "Não foi possível verificar a duração total.",
+        "CALENDAR_REVIEW_FAILED": "O plano pode ter mudado. Verifique os treinos afetados e revise novamente.",
+        "DUPLICATE_POSITION": "Os treinos compartilham o mesmo espaço no calendário. Ajuste a data ou a ordem.",
+        "EMPTY_PLAN": "Não restam treinos executáveis. Mantenha pelo menos um treino.",
+        "EMPTY_TRAINING_WEEK": "Não restam treinos nesta semana. Verifique se uma semana de descanso total é intencional.",
+        "INVALID_PERIOD": "Verifique a duração do plano.",
+        "INVALID_SCHEDULE": "Um treino tem semana ou dia inválidos.",
+        "LONG_SESSION_NOT_REDUCED": "Verifique a redução do treino longo na semana de recuperação.",
+        "MISSING_DISCIPLINE": "Faltam treinos de uma modalidade obrigatória.",
+        "PHASE_COVERAGE": "As fases de treino não cobrem todo o plano.",
+        "PHASE_TARGET_DURATION": "A duração da fase está fora da faixa-alvo acordada.",
+        "PHASE_TARGET_MISMATCH": "As fases dos treinos diferem do plano geral acordado.",
+        "POST_RECOVERY_LOAD_JUMP_REVIEW": "Verifique o aumento de carga após a semana de recuperação.",
+        "RECOVERY_LOAD_UNVERIFIED": "Não foi possível verificar a carga da semana de recuperação.",
+        "RECOVERY_NOT_REDUCED": "O volume da semana de recuperação não foi reduzido. Ajuste os treinos afetados.",
+        "REPEATED_WEEKS_REVIEW": "A estrutura semanal repetida precisa de revisão de progressão.",
+        "UNAVAILABLE_DAY": "Um treino cai em um dia da semana indisponível.",
+        "UNBOUNDED_DISTANCE_SESSION": "Um treino por distância precisa de uma faixa de duração.",
+        "UNKNOWN_DURATION": "Durações desconhecidas impedem o cálculo completo do total semanal.",
+        "VOLUME_JUMP_REVIEW": "Verifique o aumento no volume semanal de treino.",
+        "WEEKDAY_BUDGET_START_DATE_REQUIRED": "Confirme a data de início do plano para verificar os limites diários de tempo.",
+        "WEEKLY_DAY_BUDGET": "Os dias de treino excedem a disponibilidade semanal.",
+        "WEEK_TARGET_COVERAGE": "Algumas semanas não têm metas de treino.",
+        "WEEK_TARGET_DURATION": "A duração semanal dos treinos está fora da faixa-alvo do plano.",
+        "WEEK_TARGET_LOAD": "A carga semanal está fora da faixa-alvo do plano.",
+        "WEEK_TARGET_LOAD_UNVERIFIED": "A carga semanal não pôde ser totalmente verificada.",
+        "WEEK_TARGET_TRAINING_DAYS": "Os dias de treino diferem da faixa semanal desejada.",
+        "DAILY_TIME_BUDGET_REVIEW": "A duração diária combinada precisa de revisão."
       },
       "week": "Week {week}",
       "pendingDelete": "Pending deletion",
@@ -7201,7 +7437,8 @@
       "legendMove": "Move / postpone: paired dates",
       "legendDelete": "Delete: marked at original date",
       "legendSkip": "Skip: retain course and date",
-      "undo": "Undo this change",
+      "undo": "Desfazer esta alteração",
+      "undoShort": "Desfazer",
       "courseDay": "Week {week} · day {day}",
       "block": "Weeks {from}–{to}",
       "save": "Save",
@@ -7210,7 +7447,87 @@
       "waitingForCoach": "Saved · Waiting for coach assessment",
       "evaluating": "Saved · Coach is assessing",
       "evaluated": "Saved · Coach assessment completed",
-      "reviewIncomplete": "Saved · Assessment incomplete"
+      "reviewIncomplete": "Saved · Assessment incomplete",
+      "pendingSummary": "{count} alterações para confirmar",
+      "confirmChanges": "Confirmar alterações",
+      "conflictTitle": "Confirmar conflitos de datas",
+      "conflictDescription": "Estas datas incluem descanso, doença, lesão, férias ou competição. Agendar mesmo assim? Os registros serão mantidos.",
+      "confirmDespiteConflicts": "Aceitar conflitos e confirmar",
+      "partiallyApplied": "{count} alterações aplicadas. Revise as alterações restantes.",
+      "partiallyCancelled": "{count} alterações canceladas. As demais continuam pendentes.",
+      "needsReassessment": "O calendário mudou. Reavalie esta alteração antes de confirmar.",
+      "reassess": "Reavaliar",
+      "reassessPrompt": "Reavalie esta alteração com base no calendário atualizado. Preserve todo o escopo da solicitação original e consulte os marcadores e as competições das datas afetadas. Prepare um novo rascunho para minha confirmação sem aplicá-lo.",
+      "pendingAdd": "A adicionar",
+      "badgeAdd": "Adicionar",
+      "badgeDelete": "Excluir",
+      "badgeMove": "Mover",
+      "badgeUpdate": "Ajustar",
+      "summaryReady": "Alterações pendentes ({count})",
+      "summaryConflictCount": "{count} conflitos",
+      "summaryChecking": "Verificando alterações ({count})...",
+      "summaryWaitingCoach": "Aguardando o treinador ({count})...",
+      "summaryBlocked": "Alterações precisam de ajuste",
+      "discardShort": "Descartar",
+      "groupSchedule": "Alterações na agenda",
+      "groupDayMarkers": "Status do calendário",
+      "groupMetrics": "Métricas físicas",
+      "groupCompetitions": "Competições",
+      "groupMemory": "Memória",
+      "groupActivities": "Atividades",
+      "inlineConflict": "{date} marcado como {kind}",
+      "badgeClear": "Limpar",
+      "badgeCancel": "Cancelar",
+      "badgeRestore": "Restaurar",
+      "badgeForget": "Esquecer",
+      "proposalBefore": "Antes",
+      "proposalAfter": "Depois",
+      "proposalZoneImpact": "Impacto nas zonas e carga",
+      "proposalMemoryDiff": "Diff athlete.md",
+      "proposalMemoryVersion": "v{version}",
+      "proposalDeleteWarning": "Confirmar excluirá permanentemente esta atividade e recalculará a carga de treino.",
+      "proposalDates": "Datas",
+      "proposalNote": "Nota",
+      "proposalAction": "Ação",
+      "proposalLocation": "Local",
+      "proposalImportance": "Prioridade",
+      "loadPreviewSummary": "Variação de carga est. {delta}",
+      "loadPreviewNextWeekTsb": "TSB fim próx. semana {tsb}",
+      "loadGuardrailWeeklyRamp": "Carga semanal sobe +{pct}% (semana de {weekStart})",
+      "loadGuardrailDeepFatigue": "TSB projetado cai para {tsb} ({date})",
+      "loadGuardrailConsecutiveHard": "{days} dias seguidos de carga alta (até {date})",
+      "badgeLink": "Vincular",
+      "badgeUnlink": "Desvincular",
+      "proposalActivity": "Atividade",
+      "proposalLinkedWorkout": "Treino planejado",
+      "proposalPreviousWorkout": "Vínculo anterior",
+      "proposalViewActivity": "Ver atividade",
+      "reviewRequired": "Este rascunho ainda não foi revisado. Revise novamente ou descarte-o antes de confirmar.",
+      "coachReviewIncomplete": "Aguarde a conclusão da avaliação do treinador antes de confirmar.",
+      "planChanged": "O calendário publicado mudou após a criação deste rascunho. Descarte-o ou peça ao treinador para reajustar.",
+      "operationInProgress": "Outra operação de calendário ainda está em andamento. Aguarde um momento e tente novamente.",
+      "conflictRefreshNeeded": "Algumas datas coincidem com dias de descanso ou competições. Os conflitos atuais foram carregados; revise antes de confirmar.",
+      "zoneImpactPower": "Recalcula as zonas de potência",
+      "zoneImpactHr": "Recalcula as zonas de frequência cardíaca",
+      "zoneImpactPace": "Recalcula as zonas de ritmo",
+      "zoneImpactVo2max": "Atualiza a referência de VO2max",
+      "destructiveReviewTitle": "Confirmar exclusão permanente",
+      "destructiveReviewDescription": "Revise as atividades que serão excluídas permanentemente antes de confirmar. Essa ação não pode ser desfeita.",
+      "confirmDestructive": "Excluir e confirmar",
+      "pendingChangedNotice": "As alterações pendentes foram atualizadas. Revise os itens mais recentes antes de confirmar.",
+      "proposalCleared": "Limpo",
+      "proposalDistance": "Distância",
+      "proposalTargetTime": "Tempo-alvo",
+      "proposalStartTime": "Horário de largada",
+      "proposalTimezone": "Fuso horário",
+      "proposalTitle": "Título",
+      "proposalSport": "Esporte",
+      "proposalGoalType": "Objetivo",
+      "proposalDate": "Data",
+      "proposalEndDate": "Data de término",
+      "proposalTargetDayManual": "Valor manual no dia alvo",
+      "proposalTargetDayEffective": "Valor vigente no dia alvo",
+      "proposalChanges": "Campos alterados"
     }
   },
   "RollingPlan": {
@@ -7377,5 +7694,176 @@
     "chooseCourse": "Escolher treino",
     "skipCourse": "Registrar sem treino",
     "noCourses": "Não há sessões de força disponíveis para vincular nesta data."
+  },
+  "CalendarSchedule": {
+    "types": {
+      "COMPETITION": "Prova",
+      "SICK": "Doença",
+      "INJURED": "Lesão",
+      "REST": "Descanso",
+      "VACATION": "Férias",
+      "NOTE": "Nota"
+    },
+    "dialog": {
+      "create": "Adicionar {type}",
+      "edit": "Editar {type}",
+      "view": "{type}",
+      "description": "Gerencie provas e eventos do calendário.",
+      "competitionDescription": "Defina datas, prioridade e notas da sua prova."
+    },
+    "fields": {
+      "type": "Tipo",
+      "title": "Título",
+      "startDate": "Data de início",
+      "endDate": "Data de término",
+      "description": "Descrição (opcional)",
+      "titlePlaceholder": "Digite um título",
+      "competitionNamePlaceholder": "ex. Meia Maratona de Outono",
+      "descriptionPlaceholder": "Adicione meta, observações ou lembretes (opcional)"
+    },
+    "validation": {
+      "rangeTooLong": "Os marcadores podem abranger até 60 dias."
+    },
+    "feedback": {
+      "saved": "Evento salvo",
+      "removed": "Evento removido"
+    },
+    "actions": {
+      "delete": "Excluir",
+      "cancel": "Cancelar",
+      "save": "Salvar"
+    },
+    "importance": {
+      "CRITICAL": "Extremamente importante",
+      "HIGH": "Importante",
+      "MEDIUM": "Moderado",
+      "LOW": "Baixa prioridade"
+    }
+  },
+  "TrainingCompletion": {
+    "title": "Treinos concluídos",
+    "weeklySessions": "Sessões desta semana",
+    "completedScheduled": "Concluídas / programadas",
+    "weeklyDaily": "Sessões diárias desta semana",
+    "date": "Data",
+    "completed": "Concluídas",
+    "scheduled": "Programadas",
+    "throughToday": "Conclusão até hoje",
+    "completionProgress": "Conclusão das sessões programadas até hoje",
+    "dueSummary": "{completed} / {total} até hoje · exclui sessões futuras",
+    "noDue": "Nenhuma sessão prevista até hoje",
+    "recent": "Últimas 4 semanas",
+    "sessionsUnit": "sessões",
+    "trainingDays": "{count} dias de treino",
+    "recentDaily": "Conclusões diárias nos últimos 28 dias",
+    "rangeByDate": "{from} – {to} · Pela data programada",
+    "weekNavigation": "Semanas de treino",
+    "weekLabel": "Semana",
+    "weekNumber": "Semana {week}",
+    "intensityLegend": "Claro → escuro: menos a mais sessões concluídas",
+    "earlier": "Carregar semanas anteriores"
+  },
+  "CalendarWorkoutSession": {
+    "overview": "Visão geral",
+    "workout": "Treino",
+    "activity": "Atividade",
+    "comments": "Comentários",
+    "comparison": "Comparação do treino",
+    "actual": "Realizado",
+    "planned": "Planejado",
+    "duration": "Duração",
+    "distance": "Distância",
+    "load": "Carga",
+    "recorded": "Atividade registrada",
+    "doneWithoutRecord": "Treino concluído; falta o registro da atividade",
+    "noActivity": "Nenhuma atividade registrada",
+    "strengthSummary": "{exercises} exercícios registrados · {sets} séries concluídas",
+    "noStrengthDetails": "Atividade vinculada; detalhes de exercícios e séries indisponíveis.",
+    "loading": "Carregando atividade…",
+    "loadFailed": "Não foi possível carregar a atividade. Tente novamente.",
+    "retry": "Tentar novamente",
+    "linkedActivity": "Atividade vinculada",
+    "activityFallback": "Atividade",
+    "manual": "Registro manual",
+    "manageLink": "Gerenciar vínculo",
+    "strengthEmptyHint": "Registre os exercícios e séries realizados ou vincule uma atividade de força existente.",
+    "emptyHint": "Vincule uma atividade existente para ver os dados reais do treino.",
+    "logStrength": "Registrar atividade de força",
+    "linkExisting": "Vincular atividade existente",
+    "processing": "Atividade salva. Processando os dados do treino…",
+    "externalSync": {
+      "groupLabel": "Status de sincronização com plataformas externas",
+      "lastSyncedAt": "Última sincronização: {time}",
+      "toastSynced": "Sincronizado com {provider}",
+      "toastQueued": "Sincronização com {provider} na fila",
+      "toastUnsupported": "{provider} não oferece suporte a este treino",
+      "toastFailed": "Falha ao sincronizar com {provider}",
+      "statuses": {
+        "synced": "Sincronizado",
+        "degraded": "Sincronizado (adaptado)",
+        "notSynced": "Não sincronizado",
+        "pending": "Sincronizando",
+        "failed": "Falha na sincronização",
+        "conflict": "Conflito de sincronização",
+        "unsupported": "Não suportado",
+        "outOfWindow": "Fora da janela de 7 dias",
+        "pastDate": "Data passada"
+      },
+      "reasons": {
+        "outOfWindow": "Apenas treinos planejados nos próximos 7 dias são sincronizados; será sincronizado automaticamente ao entrar na janela.",
+        "pastDate": "Datas passadas não podem ser sincronizadas.",
+        "notPlanned": "Apenas treinos planejados sem atividade vinculada podem ser sincronizados.",
+        "unsupportedSport": "Esta modalidade não é suportada por esta plataforma.",
+        "unsupported": "Esta estrutura de treino não é suportada por esta plataforma.",
+        "degraded": "Algumas metas foram adaptadas para compatibilidade.",
+        "connectionInvalid": "Conexão expirada ou permissão ausente. Reconecte nas configurações.",
+        "rateLimited": "Limite de requisições atingido. Tente novamente em breve.",
+        "conflict": "Ocorreu um conflito de sincronização. Clique para ressincronizar.",
+        "failed": "Falha na sincronização. Clique para tentar novamente.",
+        "targetRangeInvalid": "Configuração de zonas-alvo inválida. Verifique suas zonas de ritmo, frequência cardíaca ou potência nas Configurações da conta e tente novamente.",
+        "swimPoolRequired": "Comprimento da piscina obrigatório para treinos de natação. Configure e tente novamente.",
+        "stepLimitExceeded": "As etapas do treino excedem o limite da plataforma."
+      },
+      "actions": {
+        "clickSync": "Clique para sincronizar agora",
+        "clickResync": "Clique para ressincronizar"
+      }
+    }
+  },
+  "AthleteMemory": {
+    "title": "Memória do atleta",
+    "description": "Seu treinador lê este documento no início de cada turno. Você pode consultar e editar o conteúdo.",
+    "toggleTitle": "Memória entre conversas",
+    "consentRequired": "Ative o compartilhamento de dados de IA em Privacidade e IA antes de ativar a memória.",
+    "unavailable": "A memória não está disponível enquanto o recurso do servidor estiver desativado.",
+    "updatedAt": "Última alteração: {date}",
+    "edit": "Editar memória",
+    "save": "Salvar alterações",
+    "cancel": "Cancelar",
+    "loading": "Carregando…",
+    "retry": "Tentar novamente",
+    "loadErrorTitle": "A memória está temporariamente indisponível",
+    "loadErrorDescription": "Verifique sua conexão e tente novamente. As memórias existentes não foram alteradas.",
+    "saveError": "Não foi possível salvar a alteração na memória.",
+    "updated": "Memória atualizada",
+    "preferenceEnabled": "A memória entre conversas está ativada",
+    "preferenceDisabled": "A memória entre conversas está desativada",
+    "memoriesCleared": "Todas as memórias entre conversas foram excluídas",
+    "clearAction": "Excluir todas as memórias",
+    "clearConfirmTitle": "Limpar toda a memória salva?",
+    "exportError": "Não foi possível exportar suas memórias.",
+    "documentDescription": "Seu treinador lê este documento no início de cada turno. Você pode consultar e editar o conteúdo.",
+    "documentLabel": "Documento de memória",
+    "documentHelp": "Use Markdown, até {count} caracteres. Salve um documento vazio para apagar o conteúdo.",
+    "documentConflict": "O documento mudou. Suas edições foram mantidas. Confira o conteúdo mais recente antes de salvar.",
+    "latestDocument": "Documento mais recente",
+    "reviewedLatest": "Continuar com esta versão",
+    "saving": "Salvando…",
+    "clearDescription": "Limpar o documento e desativar a memória entre conversas.",
+    "export": "Baixar Markdown",
+    "toggleDescription": "Mantenha um documento atualizado com seu histórico de treino, preferências, objetivos e contexto recente.",
+    "emptyDescription": "Nenhuma memória salva. Adicione informações ou deixe seu treinador organizá-las em conversas futuras.",
+    "clearConfirmDescription": "Isso limpa athlete.md e desativa a memória. Esta ação não pode ser desfeita.",
+    "back": "Voltar"
   }
 }

@@ -7,7 +7,7 @@ function Card({ className, ...props }: React.ComponentProps<"div">) {
     <div
       data-slot="card"
       className={cn(
-        "relative overflow-hidden rounded-surface bg-card text-card-foreground transition-colors duration-180",
+        "relative overflow-hidden rounded-card bg-card text-card-foreground shadow-card transition-colors duration-180",
         className,
       )}
       {...props}
@@ -19,7 +19,7 @@ function CardHeader({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
       data-slot="card-header"
-      className={cn("flex flex-col space-y-1.5 p-2 pc:py-3", className)}
+      className={cn("flex flex-col space-y-2 p-4", className)}
       {...props}
     />
   );
@@ -62,7 +62,7 @@ function CardContent({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
       data-slot="card-content"
-      className={cn("relative p-2 transition-all duration-180 pc:[[data-slot=card-header]+&]:pt-0", className)}
+      className={cn("relative p-4 transition-all duration-180 [[data-slot=card-header]+&]:pt-0", className)}
       {...props}
     />
   );
@@ -72,7 +72,7 @@ function CardFooter({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
       data-slot="card-footer"
-      className={cn("flex items-center p-2 pt-0", className)}
+      className={cn("flex items-center p-4 pt-0", className)}
       {...props}
     />
   );

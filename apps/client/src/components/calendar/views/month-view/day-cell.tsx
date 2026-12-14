@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo } from "react";
-import { isSunday, isToday, startOfDay } from "date-fns";
+import { isToday, startOfDay } from "date-fns";
 import { motion } from "framer-motion";
 
 import { EventBullet } from "@/components/calendar/views/month-view/event-bullet";
@@ -15,8 +15,7 @@ import { cn } from "@/lib/utils";
 import { cva } from "class-variance-authority";
 import { DroppableArea } from "@/components/calendar/dnd/droppable-area";
 import { EventListDialog } from "@/components/calendar/dialogs/events-list-dialog";
-import { useMediaQuery } from "@/components/calendar/hooks";
-import { MOBILE_BREAKPOINT } from "@/hooks/use-mobile";
+import { MOBILE_BREAKPOINT, useMediaQuery } from "@/hooks/use-mobile";
 
 interface IProps {
   cell: ICalendarCell;
@@ -58,8 +57,10 @@ export function DayCell({ cell, events, eventPositions }: IProps) {
   const cellContent = (
     <motion.div
       className={cn(
-        "flex flex-col gap-1 border-l border-t md:min-h-[180px]",
-        isSunday(date) && "border-l-0"
+        "flex flex-col gap-1 md:min-h-[180px]",
+        currentMonth
+          ? "bg-card dark:bg-surface-strong/85"
+          : "bg-background dark:bg-surface",
       )}
       initial={{ opacity: 0, y: 10 }}
       animate={{ opacity: 1, y: 0 }}
@@ -68,9 +69,9 @@ export function DayCell({ cell, events, eventPositions }: IProps) {
       <DroppableArea date={date} className="w-full h-full py-2">
         <motion.span
           className={cn(
-            "h-6 w-6 px-1 flex translate-x-1 items-center justify-center rounded-full text-mobile-caption pc:text-xs font-semibold md:px-2 mb-1",
-            !currentMonth && "text-muted-foreground",
-            isToday(date) && "bg-primary text-primary-foreground"
+            "h-6 w-6 px-1 flex translate-x-1 items-center justify-center rounded-full text-mobile-caption pc:text-caption font-medium md:px-2 mb-1",
+            !currentMonth && "text-muted-foreground/55",
+            isToday(date) && "bg-primary font-semibold text-primary-foreground"
           )}
           whileHover={{ scale: 1.1 }}
           transition={{ type: "spring", stiffness: 100, damping: 10 }}
@@ -122,7 +123,7 @@ export function DayCell({ cell, events, eventPositions }: IProps) {
         {!isMobile && cellEvents.length > MAX_VISIBLE_EVENTS && (
           <motion.div
             className={cn(
-              "h-4.5 px-1.5 my-2 text-end text-mobile-caption pc:text-xs font-semibold text-muted-foreground",
+              "h-4.5 px-2 my-2 text-end text-caption font-semibold text-muted-foreground",
               !currentMonth && "opacity-50"
             )}
             initial={{ opacity: 0, y: 5 }}

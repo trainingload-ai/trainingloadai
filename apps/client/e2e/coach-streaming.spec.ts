@@ -328,7 +328,7 @@ test("opens an activity in the conversation sidebar after history reload", async
     await expect(card.getByLabel("Intervals.icu", { exact: true })).toBeVisible();
     const workout = card.getByRole("button", { name: afterReload ? "关联训练" : "轻松跑课次", exact: true });
     await expect(workout).toBeVisible();
-    const arrow = open.locator(".lucide-chevron-right");
+    const arrow = open.locator("svg");
     await expect(arrow).toBeVisible();
     if (afterReload) {
       await open.press("Enter");
@@ -1720,11 +1720,11 @@ test("metric history charts render from SSE with units, tooltips and body measur
     await page.getByRole("button", { name: `${history.title} · 查看图表`, exact: true }).click();
     const chart = page.getByRole("tabpanel", { name: history.title }).locator("[data-chart]");
     await chart.scrollIntoViewIfNeeded();
-    await expect(chart.locator(".recharts-line-curve")).toHaveCount(1);
-    // Wait for real chart animation to settle before capturing the visual.
-    await page.waitForTimeout(1100);
+    await expect(chart.locator("[data-chart-series-line]")).toHaveCount(1);
+    // Wait for real chart transition to settle before capturing the visual.
+    await page.waitForTimeout(500);
     await chart.hover({ position: { x: 100, y: 75 }, force: true });
-    await expect(chart.locator(".recharts-tooltip-wrapper")).toContainText(
+    await expect(chart.locator("[data-chart-tooltip]")).toContainText(
       history.unit,
     );
     await page.screenshot({

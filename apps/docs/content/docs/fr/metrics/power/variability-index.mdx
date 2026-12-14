@@ -1,65 +1,65 @@
 ---
 title: Indice de variabilité (VI)
-description: L’indice de variabilité (VI) compare la Normalized Power à la puissance moyenne pour mesurer la régularité ou le caractère haché d’une sortie vélo ou course à pied.
-keywords: ["Indice de variabilité", "Variability Index", "VI", "indice de variabilité cyclisme", "Normalized Power", "NP", "gestion d'allure", "efficience"]
+description: L'Indice de variabilité compare Puissance normalisée et puissance moyenne pour mesurer la régularité ou les à-coups d'une sortie vélo ou d'une course avec puissance.
+keywords: ["Indice de variabilité", "VI", "indice de variabilité cyclisme", "Puissance normalisée", "NP", "Gestion d'allure", "Efficacité"]
 ---
 
 # Indice de variabilité (VI)
 
-L’**indice de variabilité (VI — Variability Index)** mesure la régularité de votre puissance au cours d’une sortie vélo (et souvent aussi en course à pied avec capteur de puissance). Concrètement, il indique si l’effort a été régulier ou ponctué de relances répétées.
+L'**Indice de variabilité (VI)** indique la régularité de votre puissance sur une sortie vélo (et de plus en plus sur les sorties course avec capteur de puissance). En clair, il dit si l'effort était lissé ou ponctué de relances répétées.
 
 ## Formule
 
-Le VI est le rapport entre la [Normalized Power (NP)](/fr/docs/metrics/power/normalized-power) et la puissance moyenne :
+Le VI est le ratio entre la [Puissance normalisée (NP)](/fr/docs/metrics/power/normalized-power) et la puissance moyenne :
 
 ```text
 VI = NP / AvgPower
 ```
 
--   La **NP** reflète le coût physiologique (y compris le surcoût de la variabilité).
--   La **puissance moyenne** reflète le travail mécanique total produit.
+- **NP** reflète le coût physiologique (y compris le coût des variations).
+- **Puissance moyenne** reflète le travail mécanique moyen.
 
 ## Pourquoi le VI compte
 
-Bien que le VI ait été conçu à l’origine pour l’analyse de la puissance en cyclisme, il est également pertinent avec la puissance en course à pied (Stryd, Garmin, COROS, etc.) et constitue aujourd’hui une métrique multidisciplinaire.
+Conçu à l'origine pour l'analyse de puissance en cyclisme, le VI sert aussi en course à pied avec capteur de puissance (Stryd, Garmin, COROS, etc.) et s'est imposé comme indicateur multisport.
 
-### 1. Efficacité de gestion d’allure
-- **Cyclisme** : en triathlon et contre-la-montre, le VI mesure votre capacité à lisser l’effort. Plus il est proche de 1,0, moins vous gaspillez d’énergie dans des à-coups coûteux.
-- **Course à pied** : sur marathon, le VI reflète l’économie avec laquelle vous répartissez l’effort face au relief et aux conditions. La course à pied affiche généralement un VI plus bas que le vélo (pas de roue libre). Un VI élevé signale souvent des montées trop appuyées ou une allure irrégulière.
+### 1. Efficacité de gestion d'effort
+- **Cyclisme :** en triathlon et contre-la-montre, le VI mesure votre capacité à lisser l'effort. Plus il est proche de 1.0, moins vous gaspillez d'énergie en à-coups.
+- **Course à pied :** sur marathon, il traduit l'économie avec laquelle vous répartissez l'effort face au relief et aux conditions. Le VI est généralement plus bas qu'à vélo (pas de roue libre). Un VI élevé trahit souvent des côtes attaquées trop fort ou une allure irrégulière.
 
-### 2. Exigences de la discipline
-- **Cyclisme sur route** : les critériums présentent souvent un VI très élevé (> 1,2) en raison des alternances constantes entre 0 W (roue libre) et forts sprints en sortie de virage.
-- **Trail** : le VI est souvent supérieur à celui de la course sur route à cause des variations de terrain ; c’est souvent une caractéristique naturelle du parcours plutôt qu’une erreur de gestion.
+### 2. Exigences de course
+- **Cyclisme sur route :** les critériums affichent souvent un VI élevé (> 1.2) entre phases de roue libre à 0 W et relances à bloc en sortie de virage.
+- **Trail :** le VI est naturellement plus élevé que sur route en raison du terrain ; c'est souvent une caractéristique du parcours plutôt qu'une erreur d'allure.
 
-## Valeurs de référence typiques
+## Ordres de grandeur usuels
 
-Comme la gestuelle diffère, **le VI en course à pied est généralement bien inférieur au VI en cyclisme**.
+En raison de la gestuelle propre à chaque discipline, le **VI en course à pied est généralement bien plus bas qu'à vélo**.
 
 ### Cyclisme (repères indicatifs)
 
 | Plage de VI | Type de sortie | Description |
 | :--- | :--- | :--- |
-| **1,00 - 1,05** | Triathlon / CLM | Très régulier. Plage cible classique sur longue distance. |
-| **1,05 - 1,10** | Ascension / entraînement régulier | Régulier. Beaucoup de sorties Zone 2 se situent ici. |
-| **1,10 - 1,20** | Parcours vallonné / sortie de groupe | Modérément variable en raison du relief et de l’aspiration. |
-| **> 1,20** | Critérium / VTT | Très variable, avec beaucoup de roue libre et de relances anaérobies. |
+| **1.00 - 1.05** | Triathlon / CLM | Très régulier. Cible habituelle sur longue distance. |
+| **1.05 - 1.10** | Ascension / entraînement régulier | Régulier. Beaucoup de sorties Zone 2 se situent ici. |
+| **1.10 - 1.20** | Vallonné / sortie groupe | Modérément variable selon le relief et les relais. |
+| **> 1.20** | Critérium / VTT | Très variable avec beaucoup de roue libre et de relances anaérobies. |
 
 ### Course à pied (repères indicatifs)
 
-| Plage de VI | Type de sortie | Description |
+| Plage de VI | Type de course | Description |
 | :--- | :--- | :--- |
-| **1,00 - 1,02** | Piste / marathon plat | Très régulier. Typique d’un marathon bien géré. |
-| **1,02 - 1,05** | Route vallonnée / ville | Variabilité normale liée aux arrêts, ponts et petites côtes. |
-| **1,05 - 1,15** | Trail / fartlek | Forte variabilité liée aux côtes, descentes techniques ou intervalles. |
+| **1.00 - 1.02** | Piste / marathon plat | Très régulier. Typique d'un marathon bien géré. |
+| **1.02 - 1.05** | Route vallonnée / ville | Variabilité normale liée aux virages, ponts et faux plats. |
+| **1.05 - 1.15** | Trail / fartlek | Variabilité élevée avec côtes, descentes techniques ou fractionné. |
 
 ## Comment Trainingload.ai utilise le VI
 
-- **Course à pied / marathon** : sur marathon plat, un VI faible traduit généralement une allure mieux lissée. Sur parcours vallonné, appuyez-vous sur la puissance ou l’effort plutôt que de forcer une allure plate fixe.
-- **Triathlon / contre-la-montre** : un VI bas limite souvent les relances énergivores, tout en tenant compte du relief et du vent.
-- **Route / VTT** : un VI élevé peut simplement refléter les exigences de la discipline. Trainingload.ai l’interprète comme un contexte de course, pas automatiquement comme une erreur de gestion.
-- **Analyse de séance** : le VI s’interprète avec la NP, la puissance moyenne, l’IF, le terrain et l’objectif de la séance.
+- **Course / marathon :** sur marathon plat, un VI bas reflète généralement une meilleure gestion d'effort. Sur parcours vallonné, appuyez-vous sur la puissance ou le ressenti plutôt que de forcer une allure plate.
+- **Triathlon / CLM :** un VI bas limite les surcoûts liés aux relances, tout en tenant compte du relief et du vent.
+- **Route / VTT :** un VI élevé fait partie de la discipline ; Trainingload.ai l'interprète comme contexte de course, pas automatiquement comme une erreur.
+- **Revue de séance :** le VI se lit avec NP, puissance moyenne, IF, relief et objectif de la séance.
 
-## Documentation associée
+## Liens associés
 
-- [Normalized Power (NP)](./normalized-power)
-- [Puissance moyenne vs NP](./normalized-power#linéaire-vs-exponentiel)
+- [Puissance normalisée (NP)](/fr/docs/metrics/power/normalized-power)
+- [Puissance moyenne vs NP](/fr/docs/metrics/power/normalized-power#linear-vs-exponential)

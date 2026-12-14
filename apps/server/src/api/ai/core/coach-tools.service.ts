@@ -26,6 +26,11 @@ import { round } from 'lodash';
 import { isCalendarDate } from '@shared/plan-calendar';
 import { calendarWeekContext, calendarWeekRange } from '@shared/calendar-week';
 import { formatPaceSeconds } from '@shared/vdot';
+import { isResolvedPaceZonesPhysiologicallyValid } from '@shared/zone-validation';
+import {
+  resolveUserDefaultSwimPool,
+  type SwimPoolLengthUnit,
+} from '@shared/swim-pool';
 import { ActivityService } from '@/api/activity/activity.service';
 import { ActivityQueryService } from '@/api/activity/activity-query.service';
 import { ActivityReadService } from '@/api/activity/activity-read.service';
@@ -52,11 +57,17 @@ import type { TrainingAnalysisQuery } from '@shared/training-visualization';
 import { readTrainingMetricHistory } from './training-metric-history';
 import {
   MAX_TRAINING_ANALYSIS_ACTIVITIES,
-  MAX_TRAINING_ANALYSIS_DAYS,
+  MAX_TRAINING_ANALYSIS_QUERY_DAYS,
   assertTrainingAnalysisQuery,
   buildActivityTrainingDataset,
   buildPmcTrainingDataset,
 } from './training-analytics';
+import {
+  MAX_SERVER_QUERY_DAYS,
+  aggregatePmcRecords,
+  resolveMetricHorizon,
+} from './metric-card-policy';
+import type { StrengthSummaryData } from './coach-metric-card-projector';
 import { TrainingInsightQueryService } from '@/training-insights/training-insight-query.service';
 
 dayjs.extend(utc);
@@ -197,6 +208,17 @@ type WorkoutIntensityStrategyOutput = {
   kind: 'workout_intensity_strategy';
   sportType: string;
   workoutGoal: WorkoutIntensityGoal;
+  unitSystem: 'METRIC' | 'IMPERIAL';
+  preferredPaceUnit:
+    | 'sec/km'
+    | 'sec/mi'
+    | 'sec/100m'
+    | 'sec/100yd'
+    | 'km/h'
+    | 'mph';
+  defaultSwimPoolLength: number;
+  defaultSwimPoolLengthUnit: SwimPoolLengthUnit;
+  swimPoolConfigured: boolean;
   anchorDate: string;
   range: {
     from: string;
@@ -278,6 +300,57 @@ export class CoachToolsService {
 
   private users(ctx: AiToolContext) {
     return ctx.users ?? this.userQuery;
+  }
+
+  async competitionEventPreview(
+    ctx: AiToolContext,
+    eventId: string,
+  ): Promise<{
+    title: string;
+    startDate: string;
+    endDate: string | null;
+    sportType: string;
+    sportDefinitionCode: string | null;
+    distanceMeters: number | null;
+    startTimeMinute: number | null;
+    timezone: string | null;
+    importance: string;
+    goalType: string;
+    targetTimeSeconds: number | null;
+    location: string | null;
+    notes: string | null;
+  } | null> {
+    const userId = ctx.session?.user?.id;
+    if (!userId || !eventId) return null;
+    try {
+      const event = await this.competitionEventService.getById(userId, eventId);
+      return {
+        title: event.title,
+        startDate: event.startDate,
+        endDate: event.endDate ?? null,
+        sportType: String(event.sportType),
+        sportDefinitionCode: event.sportDefinitionCode ?? null,
+        distanceMeters:
+          typeof event.distanceMeters === 'number'
+            ? event.distanceMeters
+            : null,
+        startTimeMinute:
+          typeof event.startTimeMinute === 'number'
+            ? event.startTimeMinute
+            : null,
+        timezone: event.timezone ?? null,
+        importance: String(event.importance),
+        goalType: String(event.goalType),
+        targetTimeSeconds:
+          typeof event.targetTimeSeconds === 'number'
+            ? event.targetTimeSeconds
+            : null,
+        location: event.location ?? null,
+        notes: event.notes ?? null,
+      };
+    } catch {
+      return null;
+    }
   }
 
   async competitionEventsList(
@@ -761,7 +834,9 @@ export class CoachToolsService {
           )?.value;
     return {
       hashId: a.hashId,
+      title: a.activityName ?? undefined,
       sportType: String(a.sportType),
+      timezone: a.timezone ?? undefined,
       mapThumbnailUrl: extras?.mapThumbnailUrl,
       startTime: a.startTime ? dayjs(a.startTime).toISOString() : undefined,
       ...calendar,
@@ -1102,9 +1177,15 @@ export class CoachToolsService {
 
     return {
       unixMs: instant.getTime(),
-      ...calendarWeekContext(athleteLocalToday, ctx.calendarWeekStart ?? (userId
-        ? await ctx.userService.getPreferredCalendarWeekStart?.(userId) ?? 'monday'
-        : 'monday')),
+      ...calendarWeekContext(
+        athleteLocalToday,
+        ctx.calendarWeekStart ??
+          (userId
+            ? ((await ctx.userService.getPreferredCalendarWeekStart?.(
+                userId,
+              )) ?? 'monday')
+            : 'monday'),
+      ),
       athleteTimezone,
       athleteLocalToday,
       serverTimezone,
@@ -1141,10 +1222,16 @@ export class CoachToolsService {
 
     const sportType =
       this.normalizeSportType(input?.sportType) ?? SportType.RUN;
-    const profile = await ctx.userService.getComposedUserProfile(
-      userId,
-      sportType,
-    );
+    const [profile, defaultSwimPool] = await Promise.all([
+      ctx.userService.getComposedUserProfile(userId, sportType),
+      typeof ctx.userService?.getDefaultSwimPool === 'function'
+        ? ctx.userService.getDefaultSwimPool(userId)
+        : typeof ctx.userService?.getUnitSystem === 'function'
+          ? ctx.userService
+              .getUnitSystem(userId)
+              .then((unitSystem) => resolveUserDefaultSwimPool({ unitSystem }))
+          : Promise.resolve(resolveUserDefaultSwimPool({})),
+    ]);
     const zoneStatus = await this.getResolvedZoneStatus(
       ctx,
       userId,
@@ -1204,6 +1291,7 @@ export class CoachToolsService {
                   : null,
             }
           : null,
+      defaultSwimPool,
     };
   }
 
@@ -1230,7 +1318,11 @@ export class CoachToolsService {
       this.normalizeSportType(input?.sportType) ?? SportType.RUN;
     const [profile, pairs, autoUpdateConfigs] = await Promise.all([
       ctx.userService.getComposedUserProfile(userId, sportType),
-      ctx.userService.getFitnessMetricPairs({ userId, sportType, paceRepresentation: 'speed' }),
+      ctx.userService.getFitnessMetricPairs({
+        userId,
+        sportType,
+        paceRepresentation: 'speed',
+      }),
       ctx.userService.listAutoUpdateConfigs(userId),
     ]);
     const autoUpdateEnabled = new Map(
@@ -1293,10 +1385,16 @@ export class CoachToolsService {
             ? selected.source
             : null;
 
-        const isSpeed = type === UserFitnessMetricType.TP || type === UserFitnessMetricType.CS;
+        const isSpeed =
+          type === UserFitnessMetricType.TP ||
+          type === UserFitnessMetricType.CS;
         const readValue = (value: number | null) => {
           if (typeof value !== 'number' || !Number.isFinite(value)) return null;
-          if (isSpeed && !validateFitnessMetricCandidate({ type, value, sport: sportType }).valid)
+          if (
+            isSpeed &&
+            !validateFitnessMetricCandidate({ type, value, sport: sportType })
+              .valid
+          )
             return null;
           return round(value, spec.decimals);
         };
@@ -1812,38 +1910,75 @@ export class CoachToolsService {
     const rangeStart = anchor.subtract(weeks, 'week').startOf('day');
     const rangeEnd = anchor.endOf('day');
 
-    const [profile, zoneRanges, activities] = await Promise.all([
-      ctx.userService.getComposedUserProfile(userId, sportType),
-      this.zoneRangesProfile(ctx, { sportType }),
-      this.activities(ctx).findMany({
-        where: readyActivityWhere({
-          userId,
-          sportType,
-          startTime: {
-            gte: rangeStart.toDate(),
-            lte: rangeEnd.toDate(),
+    const [profile, zoneRanges, activities, unitSystem, rawDefaultSwimPool] =
+      await Promise.all([
+        ctx.userService.getComposedUserProfile(userId, sportType),
+        this.zoneRangesProfile(ctx, { sportType }),
+        this.activities(ctx).findMany({
+          where: readyActivityWhere({
+            userId,
+            sportType,
+            startTime: {
+              gte: rangeStart.toDate(),
+              lte: rangeEnd.toDate(),
+            },
+          }),
+          orderBy: { startTime: 'desc' },
+          select: {
+            startTime: true,
+            timerTime: true,
+            elapsedTime: true,
+            distance: true,
+            avgSpeed: true,
+            avgHeartRate: true,
+            maxHeartRate: true,
+            minHeartRate: true,
+            avgPower: true,
+            maxPower: true,
+            minPower: true,
+            work: true,
+            NGP: true,
+            xPace: true,
+            xGap: true,
           },
         }),
-        orderBy: { startTime: 'desc' },
-        select: {
-          startTime: true,
-          timerTime: true,
-          elapsedTime: true,
-          distance: true,
-          avgSpeed: true,
-          avgHeartRate: true,
-          maxHeartRate: true,
-          minHeartRate: true,
-          avgPower: true,
-          maxPower: true,
-          minPower: true,
-          work: true,
-          NGP: true,
-          xPace: true,
-          xGap: true,
-        },
-      }),
-    ]);
+        typeof ctx.userService?.getUnitSystem === 'function'
+          ? ctx.userService.getUnitSystem(userId)
+          : Promise.resolve<'METRIC' | 'IMPERIAL'>('METRIC'),
+        typeof ctx.userService?.getDefaultSwimPool === 'function'
+          ? ctx.userService.getDefaultSwimPool(userId)
+          : Promise.resolve(null),
+      ]);
+
+    const defaultSwimPool =
+      rawDefaultSwimPool ?? resolveUserDefaultSwimPool({ unitSystem });
+
+    const preferredPaceUnit: WorkoutIntensityStrategyOutput['preferredPaceUnit'] =
+      sportType === SportType.SWIM
+        ? defaultSwimPool.poolLengthUnit === 'YARD'
+          ? 'sec/100yd'
+          : 'sec/100m'
+        : sportType === SportType.CYCLING
+          ? unitSystem === 'IMPERIAL'
+            ? 'mph'
+            : 'km/h'
+          : unitSystem === 'IMPERIAL'
+            ? 'sec/mi'
+            : 'sec/km';
+
+    const dirtyPaceZones =
+      zoneRanges.pace.configured &&
+      !isResolvedPaceZonesPhysiologicallyValid(
+        zoneRanges.pace.zones,
+        sportType,
+      );
+    if (dirtyPaceZones) {
+      zoneRanges.pace = {
+        ...zoneRanges.pace,
+        configured: false,
+        zones: [],
+      };
+    }
 
     const coverage = {
       pace: this.getWorkoutIntensityCoverage(activities, 'pace'),
@@ -1939,6 +2074,11 @@ export class CoachToolsService {
           reasons.push(`fixed anchor available: ${fixedAnchorSource}`);
 
         const cautions: string[] = [];
+        if (metric === 'pace' && dirtyPaceZones) {
+          cautions.push(
+            `DIRTY_ZONE_CONFIG: Configured pace zones failed physiological sanity checks and were excluded. Prescribe concrete fixed pace in ${preferredPaceUnit} and gently suggest the athlete review their pace zone settings.`,
+          );
+        }
         if (
           hasZones &&
           activities.length > 0 &&
@@ -2059,6 +2199,11 @@ export class CoachToolsService {
       kind: 'workout_intensity_strategy',
       sportType,
       workoutGoal,
+      unitSystem,
+      preferredPaceUnit,
+      defaultSwimPoolLength: defaultSwimPool.poolLength,
+      defaultSwimPoolLengthUnit: defaultSwimPool.poolLengthUnit,
+      swimPoolConfigured: defaultSwimPool.isCustomConfigured,
       anchorDate: anchor.format('YYYY-MM-DD'),
       range: {
         from: rangeStart.format('YYYY-MM-DD'),
@@ -2079,8 +2224,13 @@ export class CoachToolsService {
         fallbackOrder: rankedCandidates.map((item) => item.metric),
         dslExamples,
         reasons: recommendationReasons,
-        notesGuidance:
-          expression === 'duration_only'
+        notesGuidance: [
+          ...(dirtyPaceZones
+            ? [
+                `DIRTY_ZONE_CONFIG: Gently suggest the athlete verify their pace zone settings; use realistic fixed pace (${preferredPaceUnit}) instead of pace zones.`,
+              ]
+            : []),
+          ...(expression === 'duration_only'
             ? [
                 'Use RPE, talk-test, breathing, or relaxed/controlled effort cues in notes.',
                 'Tell the athlete personalization improves after syncing data or setting zones.',
@@ -2088,7 +2238,8 @@ export class CoachToolsService {
             : [
                 'Keep human execution cues in notes; keep workouts[].text parseable DSL only.',
                 'For easy/recovery work, prefer the low zone hints; for quality intervals, use the hard zone hints only for work reps.',
-              ],
+              ]),
+        ],
       },
       decisionRubric: [
         'Choose the metric the athlete can execute, not only the sport default.',
@@ -2250,7 +2401,8 @@ export class CoachToolsService {
       limit,
       sportType: input?.sportType,
       search: input?.text,
-      calendar: from || to ? { from, to, timezone: athleteTimezone } : undefined,
+      calendar:
+        from || to ? { from, to, timezone: athleteTimezone } : undefined,
       sortBy: input?.sortBy,
       order: input?.order,
     });
@@ -2505,15 +2657,25 @@ export class CoachToolsService {
     }
 
     if (this.trainingInsights) {
-      return this.trainingInsights.getSnapshot({ userId, ...input,
+      return this.trainingInsights.getSnapshot({
+        userId,
+        ...input,
         asOf: input?.asOf ?? ctx.currentTurnCalendar?.date,
-        calendarWeekStart: ctx.calendarWeekStart });
+        calendarWeekStart: ctx.calendarWeekStart,
+      });
     }
 
-    const athleteTimezone = ctx.currentTurnCalendar?.timezone ??
-      await ctx.userService?.getPreferredTimezone?.(userId) ?? 'UTC';
-    const asOf = dayjs.utc(input?.asOf ?? ctx.currentTurnCalendar?.date ??
-      dayjs(ctx.currentTurnStartedAt).tz(athleteTimezone).format('YYYY-MM-DD'));
+    const athleteTimezone =
+      ctx.currentTurnCalendar?.timezone ??
+      (await ctx.userService?.getPreferredTimezone?.(userId)) ??
+      'UTC';
+    const asOf = dayjs.utc(
+      input?.asOf ??
+        ctx.currentTurnCalendar?.date ??
+        dayjs(ctx.currentTurnStartedAt)
+          .tz(athleteTimezone)
+          .format('YYYY-MM-DD'),
+    );
     if (!asOf.isValid()) {
       throw new BusinessException({
         code: BUSINESS_ERROR_CODE.COMMON,
@@ -2560,7 +2722,9 @@ export class CoachToolsService {
     };
 
     const lastRecord = records.at(-1);
-    const currentWeekStart = dayjs.utc(calendarWeekRange(asOf.format('YYYY-MM-DD'), ctx.calendarWeekStart).from);
+    const currentWeekStart = dayjs.utc(
+      calendarWeekRange(asOf.format('YYYY-MM-DD'), ctx.calendarWeekStart).from,
+    );
     const previousWeekStart = currentWeekStart.subtract(1, 'week');
     const previousWeekEnd = currentWeekStart.subtract(1, 'day').endOf('day');
     const currentWeekLoad = round(
@@ -2588,6 +2752,10 @@ export class CoachToolsService {
       userId,
       limit: 3,
       sportType,
+      to: dayjs
+        .tz(asOf.format('YYYY-MM-DD'), athleteTimezone)
+        .endOf('day')
+        .toDate(),
     });
 
     return {
@@ -2666,12 +2834,7 @@ export class CoachToolsService {
             : undefined,
         avgPower:
           typeof a.avgPower === 'number' ? round(a.avgPower) : undefined,
-        load:
-          typeof a.coggan?.bikeStress === 'number'
-            ? round(a.coggan.bikeStress)
-            : typeof a.trimp?.trimp100 === 'number'
-              ? round(a.trimp.trimp100)
-              : undefined,
+        load: typeof a.aiLoad === 'number' ? round(a.aiLoad, 1) : undefined,
       })),
     };
   }
@@ -2697,10 +2860,15 @@ export class CoachToolsService {
       });
     }
 
-    const athleteTimezone = ctx.currentTurnCalendar?.timezone ??
-      await ctx.userService.getPreferredTimezone(userId) ?? 'UTC';
-    const anchor = dayjs.utc(input?.asOf ?? ctx.currentTurnCalendar?.date ??
-      dayjs().tz(athleteTimezone).format('YYYY-MM-DD'));
+    const athleteTimezone =
+      ctx.currentTurnCalendar?.timezone ??
+      (await ctx.userService.getPreferredTimezone(userId)) ??
+      'UTC';
+    const anchor = dayjs.utc(
+      input?.asOf ??
+        ctx.currentTurnCalendar?.date ??
+        dayjs().tz(athleteTimezone).format('YYYY-MM-DD'),
+    );
     if (!anchor.isValid()) {
       throw new BusinessException({
         code: BUSINESS_ERROR_CODE.COMMON,
@@ -2716,8 +2884,13 @@ export class CoachToolsService {
     const excludedCurrentWeek = input?.excludeCurrentWeek !== false;
     const sportType = this.normalizeSportType(input?.sportType);
     const loadField = this.getPmcLoadField(sportType);
-    const lastWeekStart = dayjs.utc(calendarWeekRange(anchor.format('YYYY-MM-DD'),
-      ctx.calendarWeekStart, excludedCurrentWeek ? -1 : 0).from);
+    const lastWeekStart = dayjs.utc(
+      calendarWeekRange(
+        anchor.format('YYYY-MM-DD'),
+        ctx.calendarWeekStart,
+        excludedCurrentWeek ? -1 : 0,
+      ).from,
+    );
     const rangeStart = lastWeekStart.subtract(weeks - 1, 'week');
     const rangeEnd = lastWeekStart.add(6, 'day').endOf('day');
     const weekRanges = Array.from({ length: weeks }, (_, index) => {
@@ -2736,8 +2909,13 @@ export class CoachToolsService {
         where: readyActivityWhere({
           userId,
           startTime: {
-            gte: dayjs.tz(rangeStart.format('YYYY-MM-DD'), athleteTimezone).toDate(),
-            lte: dayjs.tz(rangeEnd.format('YYYY-MM-DD'), athleteTimezone).endOf('day').toDate(),
+            gte: dayjs
+              .tz(rangeStart.format('YYYY-MM-DD'), athleteTimezone)
+              .toDate(),
+            lte: dayjs
+              .tz(rangeEnd.format('YYYY-MM-DD'), athleteTimezone)
+              .endOf('day')
+              .toDate(),
           },
           ...(sportType ? { sportType } : {}),
         }),
@@ -2766,8 +2944,13 @@ export class CoachToolsService {
         return time >= startMs && time <= endMs;
       });
       const weekActivities = activities.filter((row) => {
-        const date = dayjs(row?.startTime).tz(athleteTimezone).format('YYYY-MM-DD');
-        return date >= range.start.format('YYYY-MM-DD') && date <= range.end.format('YYYY-MM-DD');
+        const date = dayjs(row?.startTime)
+          .tz(athleteTimezone)
+          .format('YYYY-MM-DD');
+        return (
+          date >= range.start.format('YYYY-MM-DD') &&
+          date <= range.end.format('YYYY-MM-DD')
+        );
       });
       const totalLoad = weekPmcRows.reduce(
         (sum, row) => sum + Number(row[loadField] ?? row.dailyValue ?? 0),
@@ -2956,7 +3139,9 @@ export class CoachToolsService {
       (await ctx.userService.getPreferredTimezone(userId)) ??
       'UTC';
     const anchorDate =
-      input?.asOf ?? ctx.currentTurnCalendar?.date ?? dayjs().tz(athleteTimezone).format('YYYY-MM-DD');
+      input?.asOf ??
+      ctx.currentTurnCalendar?.date ??
+      dayjs().tz(athleteTimezone).format('YYYY-MM-DD');
     if (!isCalendarDate(anchorDate)) {
       throw new BusinessException({
         code: BUSINESS_ERROR_CODE.COMMON,
@@ -2970,13 +3155,18 @@ export class CoachToolsService {
     );
     const sportType = this.normalizeSportType(input?.sportType);
     const loadField = this.getPmcLoadField(sportType);
-    const weekStart = dayjs.utc(calendarWeekRange(anchorDate, ctx.calendarWeekStart, -weekOffset).from);
+    const weekStart = dayjs.utc(
+      calendarWeekRange(anchorDate, ctx.calendarWeekStart, -weekOffset).from,
+    );
     const weekEnd = weekStart.add(6, 'day').endOf('day');
     const previousWeekStart = weekStart.subtract(1, 'week');
     const previousWeekEnd = weekStart.subtract(1, 'day').endOf('day');
     const activityWeekBounds = (from: dayjs.Dayjs, to: dayjs.Dayjs) => ({
       gte: dayjs.tz(from.format('YYYY-MM-DD'), athleteTimezone).toDate(),
-      lte: dayjs.tz(to.format('YYYY-MM-DD'), athleteTimezone).endOf('day').toDate(),
+      lte: dayjs
+        .tz(to.format('YYYY-MM-DD'), athleteTimezone)
+        .endOf('day')
+        .toDate(),
     });
 
     const [pmcRows, activities, previousPmcRows, previousActivities] =
@@ -3125,8 +3315,7 @@ export class CoachToolsService {
         loadSamples,
         missingLoadCount,
         loadComplete: missingLoadCount === 0,
-        avgDailyLoad:
-          recordedLoad !== null ? round(recordedLoad / 7, 1) : null,
+        avgDailyLoad: recordedLoad !== null ? round(recordedLoad / 7, 1) : null,
         totalDurationMin: round(totalDurationMin, 1),
         totalDistanceKm: round(totalDistanceKm, 2),
         avgSessionDurationMin:
@@ -3366,21 +3555,30 @@ export class CoachToolsService {
     }
 
     const days = to.diff(from, 'day') + 1;
-    const maxDays = 365;
-    if (days > maxDays) {
+    if (days > MAX_SERVER_QUERY_DAYS) {
       throw new BusinessException({
         code: BUSINESS_ERROR_CODE.COMMON,
         message:
           ctx.i18n.t('common.error.date_range_too_large') ??
-          `Date range too large (max ${maxDays} days)`,
+          `Date range too large (max ${MAX_SERVER_QUERY_DAYS} days)`,
       });
     }
 
-    const granularity: 'day' | 'week' = (() => {
-      if (input?.granularity === 'week') return 'week';
-      if (days > 42) return 'week';
-      return 'day';
-    })();
+    const fromStr = from.format('YYYY-MM-DD');
+    const toStr = to.format('YYYY-MM-DD');
+    const horizon = resolveMetricHorizon({
+      archetype: 'dual_panel_pmc',
+      metricKey: 'pmcCombined',
+      from: fromStr,
+      to: toStr,
+      lang: ctx.lang,
+      requestedGranularity:
+        input?.granularity === 'week'
+          ? 'WEEK'
+          : input?.granularity === 'day'
+            ? 'DAY'
+            : undefined,
+    });
 
     const records = await ctx.pmc.listRange(
       userId,
@@ -3389,60 +3587,56 @@ export class CoachToolsService {
       { orderBy: 'asc' },
     );
 
-    if (granularity === 'day') {
-      const points = records.map((r) => ({
-        date: dayjs(r.date).format('YYYY-MM-DD'),
-        dailyValue: r.dailyValue ?? undefined,
-        ATL: r.ATL ?? undefined,
-        CTL: r.CTL ?? undefined,
-        TSB: r.TSB ?? undefined,
-      }));
-      const activeDays = points.filter((p) => (p.dailyValue ?? 0) >= 10).length;
-      const totalLoad = points.reduce((s, p) => s + (p.dailyValue ?? 0), 0);
-      return {
-        from: from.format('YYYY-MM-DD'),
-        to: to.format('YYYY-MM-DD'),
-        granularity,
-        points,
-        summary: {
-          activeDays,
-          restDays: days - activeDays,
-          totalLoad: Number(totalLoad.toFixed(1)),
-          avgDailyLoad: Number((totalLoad / Math.max(days, 1)).toFixed(1)),
-        },
-      };
-    }
+    const aggregated = aggregatePmcRecords({
+      records,
+      from: fromStr,
+      to: toStr,
+      granularity: horizon.suppressed
+        ? 'YEAR'
+        : horizon.granularity === 'WEEK'
+          ? 'WEEK'
+          : 'DAY',
+      calendarWeekStart: ctx.calendarWeekStart,
+    });
 
-    const buckets = new Map<
-      string,
-      { dailyValueSum: number; last?: PMCData }
-    >();
-    for (const r of records) {
-      const key = calendarWeekRange(dayjs.utc(r.date).format('YYYY-MM-DD'), ctx.calendarWeekStart).from;
-      const prev = buckets.get(key) ?? { dailyValueSum: 0, last: undefined };
-      prev.dailyValueSum += r.dailyValue ?? 0;
-      prev.last = r;
-      buckets.set(key, prev);
-    }
-    const points = [...buckets.entries()].map(([date, v]) => ({
-      date,
-      dailyValue: Number(v.dailyValueSum.toFixed(1)),
-      ATL: v.last?.ATL ?? undefined,
-      CTL: v.last?.CTL ?? undefined,
-      TSB: v.last?.TSB ?? undefined,
-    }));
-    const totalLoad = points.reduce((s, p) => s + (p.dailyValue ?? 0), 0);
-    const activeDays = records.filter((r) => (r.dailyValue ?? 0) >= 10).length;
+    const legacyGranularity: 'day' | 'week' =
+      horizon.granularity === 'DAY' ? 'day' : 'week';
+
+    const points = horizon.suppressed
+      ? []
+      : aggregated.points.map((p) => ({
+          date: p.key,
+          ...(p.load !== null ? { dailyValue: p.load } : {}),
+          ...(p.atl !== null ? { ATL: p.atl } : {}),
+          ...(p.ctl !== null ? { CTL: p.ctl } : {}),
+          ...(p.tsb !== null ? { TSB: p.tsb } : {}),
+        }));
+
     return {
-      from: from.format('YYYY-MM-DD'),
-      to: to.format('YYYY-MM-DD'),
-      granularity,
+      from: fromStr,
+      to: toStr,
+      granularity: legacyGranularity,
+      resolvedGranularity: horizon.granularity,
+      aggregationMethod: horizon.aggregationMethod,
+      downsampled: horizon.downsampled,
+      ...(horizon.truncationNote
+        ? { truncationNote: horizon.truncationNote }
+        : {}),
+      ...(horizon.suppressionReason
+        ? { cardSuppressedReason: horizon.suppressionReason }
+        : {}),
       points,
+      yearlySummary: aggregated.yearlySummary,
+      horizon,
+      aggregated,
       summary: {
-        activeDays,
-        restDays: days - activeDays,
-        totalLoad: Number(totalLoad.toFixed(1)),
-        avgDailyLoad: Number((totalLoad / Math.max(days, 1)).toFixed(1)),
+        activeDays: aggregated.activeDays,
+        restDays: aggregated.restDays,
+        totalLoad: aggregated.totalLoad,
+        avgDailyLoad: aggregated.avgDailyLoad,
+        ...(aggregated.latest ? { latest: aggregated.latest } : {}),
+        ...(aggregated.earliest ? { earliest: aggregated.earliest } : {}),
+        ...(aggregated.peakCtl ? { peakCtl: aggregated.peakCtl } : {}),
       },
     };
   }
@@ -3453,7 +3647,11 @@ export class CoachToolsService {
    * 通用训练统计读取端口。模型只提交语义查询；聚合、单位、时区、覆盖率和
    * 完整性均由服务端确定。可视化工具也复用这里，避免模型自行拼数字。
    */
-  async trainingAggregate(ctx: AiToolContext, input: TrainingAnalysisQuery, resolvedTimezone?: string) {
+  async trainingAggregate(
+    ctx: AiToolContext,
+    input: TrainingAnalysisQuery,
+    resolvedTimezone?: string,
+  ) {
     const userId = ctx.session?.user?.id;
     if (!userId) {
       throw new BusinessException({
@@ -3474,7 +3672,8 @@ export class CoachToolsService {
       });
     }
 
-    const userTimezone = resolvedTimezone ??
+    const userTimezone =
+      resolvedTimezone ??
       (await ctx.userService.getPreferredTimezone(userId)) ??
       ctx.currentTurnCalendar?.timezone ??
       'UTC';
@@ -3490,17 +3689,21 @@ export class CoachToolsService {
       });
     }
     const rangeDays = to.startOf('day').diff(from.startOf('day'), 'day') + 1;
-    if (rangeDays > MAX_TRAINING_ANALYSIS_DAYS) {
+    if (rangeDays > MAX_TRAINING_ANALYSIS_QUERY_DAYS) {
       throw new BusinessException({
         code: BUSINESS_ERROR_CODE.COMMON,
         message:
           ctx.i18n.t('common.error.date_range_too_large') ??
-          `Date range too large (max ${MAX_TRAINING_ANALYSIS_DAYS} days)`,
+          `Date range too large (max ${MAX_TRAINING_ANALYSIS_QUERY_DAYS} days)`,
       });
     }
 
+    const effectiveGroupBy =
+      rangeDays > 365 && input.groupBy === 'DAY' ? 'MONTH' : input.groupBy;
+
     const query: TrainingAnalysisQuery = {
       ...input,
+      groupBy: effectiveGroupBy,
       from: from.format('YYYY-MM-DD'),
       to: to.format('YYYY-MM-DD'),
       sportTypes: Array.from(
@@ -3745,6 +3948,186 @@ export class CoachToolsService {
         ),
       },
       zones: { periodA: zonesA, periodB: zonesB },
+    };
+  }
+
+  /**
+   * strength.summary
+   * Query strength training volume, sessions, and warmup/working/failure set breakdown.
+   */
+  async strengthSummary(
+    ctx: AiToolContext,
+    input: {
+      from?: string;
+      to?: string;
+      days?: number;
+      metric?: 'totalVolumeKg' | 'sessions' | 'totalSets';
+    },
+  ): Promise<StrengthSummaryData> {
+    const userId = ctx.session?.user?.id;
+    if (!userId) {
+      throw new BusinessException({
+        code: BUSINESS_ERROR_CODE.UNAUTHORIZED,
+        message: ctx.i18n.t('common.error.missing_user_id'),
+      });
+    }
+    const today =
+      ctx.currentTurnCalendar?.date ??
+      (await this.currentTime(ctx)).athleteLocalToday;
+    const toStr = input.to ?? today;
+    const fromStr =
+      input.from ??
+      dayjs
+        .utc(toStr)
+        .subtract(Math.max(1, (input.days ?? 30) - 1), 'day')
+        .format('YYYY-MM-DD');
+
+    const from = dayjs.utc(fromStr).startOf('day');
+    const to = dayjs.utc(toStr).endOf('day');
+    if (!from.isValid() || !to.isValid() || to.isBefore(from)) {
+      throw new BusinessException({
+        code: BUSINESS_ERROR_CODE.COMMON,
+        message:
+          ctx.i18n.t('common.error.invalid_date_range') ?? 'Invalid date range',
+      });
+    }
+    const days = to.startOf('day').diff(from, 'day') + 1;
+    if (days > MAX_SERVER_QUERY_DAYS) {
+      throw new BusinessException({
+        code: BUSINESS_ERROR_CODE.COMMON,
+        message: `Date range too large (max ${MAX_SERVER_QUERY_DAYS} days)`,
+      });
+    }
+
+    const prevStart = from.subtract(days, 'day');
+
+    const rows = await this.activities(ctx).findMany({
+      where: readyActivityWhere({
+        userId,
+        mergedIntoActivityId: null,
+        startTime: { gte: prevStart.toDate(), lte: to.toDate() },
+        OR: [
+          { sportDefinitionCode: 'STRENGTH_TRAINING' },
+          { strengthExercises: { some: {} } },
+        ],
+      }),
+      select: {
+        id: true,
+        startTime: true,
+        timerTime: true,
+        elapsedTime: true,
+        strengthExercises: {
+          select: {
+            sets: {
+              select: {
+                setType: true,
+                completedReps: true,
+                loadValue: true,
+                loadUnit: true,
+                actualRpe: true,
+                actualRir: true,
+              },
+            },
+          },
+        },
+      },
+      orderBy: { startTime: 'asc' },
+    });
+
+    type Bucket = StrengthSummaryData['current'];
+    const emptyBucket = (): Bucket => ({
+      sessions: 0,
+      totalSets: 0,
+      warmupSets: 0,
+      workingSets: 0,
+      failureSets: 0,
+      totalReps: 0,
+      totalVolumeKg: 0,
+      durationSeconds: 0,
+    });
+
+    const current = emptyBucket();
+    const previous = emptyBucket();
+    const dailyMap = new Map<string, Bucket>();
+    if (days <= 365) {
+      for (let i = 0; i < days; i += 1) {
+        const key = from.add(i, 'day').format('YYYY-MM-DD');
+        dailyMap.set(key, emptyBucket());
+      }
+    }
+
+    const currentStartMs = from.valueOf();
+    for (const row of rows) {
+      const ts = row.startTime?.getTime();
+      if (!ts) continue;
+      const inCurrent = ts >= currentStartMs;
+      const target = inCurrent ? current : previous;
+      const dayKey = inCurrent
+        ? dayjs.utc(row.startTime!).format('YYYY-MM-DD')
+        : null;
+      const dayBucket = dayKey ? dailyMap.get(dayKey) : undefined;
+      const duration = Math.round(
+        Number(row.timerTime ?? row.elapsedTime ?? 0) || 0,
+      );
+      let setsCount = 0;
+      let warmupCount = 0;
+      let workingCount = 0;
+      let failureCount = 0;
+      let repsCount = 0;
+      let volumeKg = 0;
+
+      for (const exercise of row.strengthExercises) {
+        for (const set of exercise.sets) {
+          setsCount += 1;
+          const isWarmup = set.setType === 'WARMUP';
+          const isFailure =
+            !isWarmup &&
+            ((set.actualRpe != null && set.actualRpe >= 9.5) ||
+              (set.actualRir != null && set.actualRir <= 0.5));
+          if (isWarmup) warmupCount += 1;
+          else if (isFailure) failureCount += 1;
+          else workingCount += 1;
+          const reps = Number(set.completedReps ?? 0) || 0;
+          repsCount += reps;
+          const rawWeight = Number(set.loadValue ?? 0) || 0;
+          if (rawWeight > 0 && reps > 0) {
+            const weightKg =
+              set.loadUnit === 'LB' ? rawWeight * 0.45359237 : rawWeight;
+            volumeKg += weightKg * reps;
+          }
+        }
+      }
+
+      const addTo = (b: Bucket) => {
+        b.sessions += 1;
+        b.totalSets += setsCount;
+        b.warmupSets += warmupCount;
+        b.workingSets += workingCount;
+        b.failureSets += failureCount;
+        b.totalReps += repsCount;
+        b.totalVolumeKg += volumeKg;
+        b.durationSeconds += duration;
+      };
+      addTo(target);
+      if (dayBucket) addTo(dayBucket);
+    }
+
+    const roundBucket = (b: Bucket): Bucket => ({
+      ...b,
+      totalVolumeKg: Math.round(b.totalVolumeKg),
+    });
+
+    return {
+      metric: input.metric ?? 'totalVolumeKg',
+      from: fromStr,
+      to: toStr,
+      days,
+      current: roundBucket(current),
+      previous: roundBucket(previous),
+      daily: [...dailyMap.entries()].map(([date, b]) => ({
+        date,
+        ...roundBucket(b),
+      })),
     };
   }
 }

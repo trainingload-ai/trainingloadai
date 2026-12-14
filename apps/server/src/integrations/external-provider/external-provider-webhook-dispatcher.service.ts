@@ -7,7 +7,10 @@ import {
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import type { ThirdPartyProvider } from '@prisma/client';
-import { WorkerDrainProgress } from '@/workers/worker-drain-progress';
+import {
+  startWorkerPolling,
+  WorkerDrainProgress,
+} from '@/workers/worker-drain-progress';
 import {
   ExternalProviderWebhookInboxService,
   type ExternalProviderWebhookInboxEvent,
@@ -31,7 +34,7 @@ export type ExternalProviderWebhookHandler<Payload = Record<string, unknown>> =
 
 const positiveInt = (value: unknown, fallback: number) => {
   const parsed = Number(value);
-  return Number.isFinite(parsed) && parsed > 0 ? Math.floor(parsed) : fallback;
+  return Number.isFinite(parsed) && parsed >= 1 ? Math.floor(parsed) : fallback;
 };
 
 /**
@@ -53,6 +56,7 @@ export class ExternalProviderWebhookDispatcherService
   >();
   private readonly draining = new Set<ThirdPartyProvider>();
   private timer: NodeJS.Timeout | null = null;
+  private stopping = false;
   private unsubscribeSignal: (() => boolean) | null = null;
 
   constructor(
@@ -70,11 +74,14 @@ export class ExternalProviderWebhookDispatcherService
     this.unsubscribeSignal = this.signal.subscribe((provider) =>
       this.scheduleDrain(provider),
     );
-    this.timer = setInterval(() => void this.drainAll(), this.pollMs());
-    void this.drainAll();
+    this.stopping = false;
+    this.timer = startWorkerPolling(this.logger, this.pollMs(), () =>
+      this.drainAll(),
+    );
   }
 
   onModuleDestroy() {
+    this.stopping = true;
     if (this.timer) clearInterval(this.timer);
     this.unsubscribeSignal?.();
   }
@@ -141,27 +148,45 @@ export class ExternalProviderWebhookDispatcherService
 
   private async drain(provider: ThirdPartyProvider) {
     const handler = this.handlers.get(provider);
-    if (!handler || this.draining.has(provider)) return;
+    if (this.stopping || !handler || this.draining.has(provider)) return;
     this.draining.add(provider);
-    const options = this.claimOptions();
+    const { batchSize, ...options } = this.claimOptions();
+    const limit = Math.min(100, batchSize);
     try {
-      const events = await this.inbox.claim<unknown>(provider, options);
       const progress = new WorkerDrainProgress(
         this.logger,
-        `${handler.label} Webhook 队列`,
+        `${handler.label} Webhook`,
         async () => ({
           remaining: await this.inbox.countOutstanding(provider),
         }),
       );
-      for (const [index, event] of events.entries()) {
-        await progress.run({
-          batchPosition: index + 1,
-          batchTotal: events.length,
-          details: `事件ID=${event.id} 事件类型=${event.event_type}`,
-          task: () => this.process(handler, event, options.maxAttempts),
+      // Handlers run serially per provider. Only lease an event once it can
+      // start, so a slow predecessor cannot consume its final attempt.
+      for (let index = 0; index < limit; index++) {
+        if (this.stopping || this.handlers.get(provider) !== handler) return;
+        const [event] = await this.inbox.claim<unknown>(provider, {
+          ...options,
+          batchSize: 1,
         });
+        if (!event) return;
+        let started = false;
+        try {
+          await progress.run({
+            batchPosition: index + 1,
+            batchTotal: limit,
+            details: `eventId=${event.id} eventType=${event.event_type}`,
+            task: async () => {
+              if (this.stopping || this.handlers.get(provider) !== handler)
+                return;
+              started = true;
+              await this.process(handler, event, options.maxAttempts);
+            },
+          });
+        } finally {
+          if (!started) await this.inbox.releaseUnstarted([event]);
+        }
       }
-      if (events.length === options.batchSize) this.scheduleDrain(provider);
+      if (!this.stopping) this.scheduleDrain(provider);
     } finally {
       this.draining.delete(provider);
     }

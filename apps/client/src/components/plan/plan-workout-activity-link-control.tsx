@@ -4,15 +4,21 @@ import { useGuestAccessText } from "@deployment/managed-ui";
 
 import * as React from "react";
 import {
-  Activity,
-  Check,
-  ChevronLeft,
-  Link2,
-  Link2Off,
-  Loader2,
-  X,
-} from "lucide-react";
-import { useTranslations } from "next-intl";
+  Activity01Icon,
+  ArrowLeft01Icon,
+  Cancel01Icon,
+  Link02Icon,
+  Loading03Icon,
+  Tick02Icon,
+  Unlink02Icon,
+} from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
+import { useLocale, useTranslations } from "next-intl";
+import { getSportDisplayName, useSportCatalog } from "@/api/sports";
+import { useUserProfile } from "@/hooks/useUserProfile";
+import { formatValue, getUnit } from "@/hooks/useFormatterBySettings";
+import { useStore } from "@/lib/store";
+import { resolveActivityDisplayTimezone } from "@/lib/user-timezone";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import type { PlanSportType, PlanWorkoutLink } from "@/api/plans";
@@ -42,12 +48,32 @@ import { usePublicDemo } from "@/public-demo/public-demo-provider";
 
 function feedSportFilter(
   sportType: PlanSportType | string | undefined,
-): "RUN" | "CYCLING" | "SWIM" | "ALL" {
+): "RUN" | "CYCLING" | "SWIM" | "FITNESS" | "ALL" {
   const s = String(sportType ?? "").toUpperCase();
+  if (s === "STRENGTH" || s === "STRETCHING") return "FITNESS";
   if (s === "RUN" || s === "CYCLING" || s === "SWIM") {
     return s as "RUN" | "CYCLING" | "SWIM";
   }
   return "ALL";
+}
+
+export function isWorkoutActivityCandidate(
+  activity: V2ActivityListItem,
+  sportType: string,
+) {
+  if (activity.linkedPlanWorkout) return false;
+  const sport = String(sportType ?? "").trim().toUpperCase();
+  if (!sport || sport === "UNKNOWN") return true;
+  if (sport === "STRENGTH") {
+    return (
+      activity.subSportType === "STRENGTH_TRAINING" ||
+      String(activity.sportType) === "STRENGTH"
+    );
+  }
+  if (sport === "STRETCHING") {
+    return activity.subSportType === "STRETCHING";
+  }
+  return activity.sportType === sport || activity.sportType === "UNKNOWN";
 }
 
 function primaryLink(workoutLinks: PlanWorkoutLink[] | undefined) {
@@ -58,6 +84,8 @@ export type WorkoutActivityLinkSource = {
   workoutId: string;
   sportType: PlanSportType | string;
   scheduledDateKey: string | null;
+  status?: string | null;
+  revision?: number | null;
   links?: PlanWorkoutLink[];
 };
 
@@ -65,6 +93,8 @@ export function PlanWorkoutActivityLinkControl({
   workoutId,
   sportType,
   scheduledDateKey,
+  status,
+  revision,
   links,
   compact,
   buttonSize,
@@ -80,11 +110,17 @@ export function PlanWorkoutActivityLinkControl({
   /** 移动端训练详情底部的整行操作 */
   mobileAction?: boolean;
   capsule?: boolean;
-  presentation?: "menu" | "page";
+  presentation?: "menu" | "page" | "panel";
   onPageBack?: () => void;
   onPageClose?: () => void;
 }) {
   const t = useTranslations("PlanWorkoutActivityLink");
+  const tSports = useTranslations("SportCatalog");
+  const tCalendar = useTranslations("CalendarExperience");
+  const locale = useLocale();
+  const { data: sportCatalog = [] } = useSportCatalog();
+  const { data: profile } = useUserProfile();
+  const { systemUnit } = useStore();
   const mobileT = useTranslations("ViewWorkoutDialog.mobile");
   const navigationT = useTranslations("LogStrengthActivityDialog");
   const sharedT = useTranslations("SharedUI");
@@ -95,7 +131,7 @@ export function PlanWorkoutActivityLinkControl({
   const [menuOpen, setMenuOpen] = React.useState(false);
   const [items, setItems] = React.useState<V2ActivityListItem[] | null>(null);
   const [loading, setLoading] = React.useState(
-    presentation === "page" && Boolean(scheduledDateKey),
+    presentation !== "menu" && Boolean(scheduledDateKey),
   );
   const [pending, setPending] = React.useState(false);
   const [confirmOpen, setConfirmOpen] = React.useState(false);
@@ -106,7 +142,7 @@ export function PlanWorkoutActivityLinkControl({
   const [loadVersion, setLoadVersion] = React.useState(0);
   const headingRef = React.useRef<HTMLHeadingElement>(null);
   const useMobilePage =
-    (mobileAction || capsule) && sheetNavigation && presentation !== "page";
+    (mobileAction || capsule) && sheetNavigation && presentation === "menu";
 
   React.useEffect(() => {
     if (presentation === "page")
@@ -115,9 +151,10 @@ export function PlanWorkoutActivityLinkControl({
 
   const primary = primaryLink(links);
   const linkedActivity = primary?.activity ?? null;
+  const isRecordedLocked = primary?.source === "AUTO";
 
   React.useEffect(() => {
-    if ((!menuOpen && presentation !== "page") || !scheduledDateKey) return;
+    if ((!menuOpen && presentation === "menu") || !scheduledDateKey) return;
     let cancelled = false;
     setLoading(true);
     setLoadError(false);
@@ -135,7 +172,7 @@ export function PlanWorkoutActivityLinkControl({
     )
       .then((res) => {
         if (cancelled) return;
-        setItems(res?.items ?? []);
+        setItems((res?.items ?? []).filter((activity) => isWorkoutActivityCandidate(activity, String(sportType)) && activity.hashId !== linkedActivity?.hashId));
       })
       .catch(() => {
         if (!cancelled) setLoadError(true);
@@ -146,7 +183,7 @@ export function PlanWorkoutActivityLinkControl({
     return () => {
       cancelled = true;
     };
-  }, [menuOpen, presentation, scheduledDateKey, sportType, loadVersion]);
+  }, [menuOpen, presentation, scheduledDateKey, sportType, loadVersion, linkedActivity?.hashId]);
 
   const invalidatePlans = React.useCallback(async () => {
     await invalidateAfterPlanMutation(queryClient);
@@ -156,7 +193,12 @@ export function PlanWorkoutActivityLinkControl({
     activity: V2ActivityListItem,
     skipOccupiedConfirm?: boolean,
   ) => {
+    if (isRecordedLocked) return;
     const other = activity.linkedPlanWorkout;
+    if (other?.source === "AUTO" && other.workoutId !== workoutId) {
+      toast.error(t("toast.linkFailed"));
+      return;
+    }
     if (other && other.workoutId !== workoutId && !skipOccupiedConfirm) {
       setPendingActivity(activity);
       setConfirmOpen(true);
@@ -164,12 +206,20 @@ export function PlanWorkoutActivityLinkControl({
     }
     try {
       setPending(true);
-      await replaceActivityPlanLink(activity.hashId, workoutId);
+      await replaceActivityPlanLink(activity.hashId, workoutId, {
+        ...(scheduledDateKey ? { expectedScheduledDate: scheduledDateKey } : {}),
+        ...(status ? { expectedWorkoutStatus: status } : {}),
+        ...(typeof revision === "number" ? { expectedWorkoutRevision: revision } : {}),
+        expectedCurrentWorkoutId: other?.workoutId ?? null,
+        expectedTargetActivityHashId: linkedActivity?.hashId ?? null,
+      });
       await invalidatePlans();
       toast.success(t("toast.linkSuccess"));
       setMenuOpen(false);
       onPageBack?.();
     } catch {
+      await invalidatePlans().catch(() => undefined);
+      setLoadVersion((value) => value + 1);
       toast.error(t("toast.linkFailed"));
     } finally {
       setPending(false);
@@ -183,7 +233,7 @@ export function PlanWorkoutActivityLinkControl({
   };
 
   const handleRemove = async () => {
-    if (!linkedActivity?.hashId) return;
+    if (!linkedActivity?.hashId || isRecordedLocked) return;
     try {
       setPending(true);
       await removeActivityPlanLink(linkedActivity.hashId);
@@ -204,6 +254,26 @@ export function PlanWorkoutActivityLinkControl({
       tActivityTitle,
       t("dropdown.activityFallback"),
     );
+
+  const candidateDetails = (activity: V2ActivityListItem) => {
+    const startedAt = activity.startTime ? new Date(activity.startTime) : null;
+    const date = startedAt && Number.isFinite(startedAt.getTime())
+      ? new Intl.DateTimeFormat(locale, {
+          month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit",
+          timeZone: resolveActivityDisplayTimezone(activity, profile),
+        }).format(startedAt)
+      : "—";
+    const metrics = [
+      activity.distance != null && activity.distance > 0
+        ? activity.sportType === "SWIM" ? `${Math.round(activity.distance)} m` : `${formatValue(activity.distance, "distance", systemUnit)} ${getUnit("distance", systemUnit)}` : null,
+      activity.duration != null ? formatValue(activity.duration, "duration", systemUnit) : null,
+      activity.load != null ? `${tCalendar("loadLabel")} ${Math.round(activity.load)}` : null,
+    ].filter(Boolean);
+    return <span className="mt-1 flex flex-col gap-1 text-xs leading-4 text-muted-foreground">
+      <span>{getSportDisplayName(sportCatalog, activity, tSports)} · {date}</span>
+      {metrics.length ? <span className="tabular-nums">{metrics.join(" · ")}</span> : null}
+    </span>;
+  };
 
   const triggerButton = (
     <Button
@@ -240,13 +310,13 @@ export function PlanWorkoutActivityLinkControl({
       }
       className={cn(
         capsule
-          ? "min-h-9 h-auto rounded-full bg-transparent px-2 text-xs font-medium text-muted-foreground shadow-none hover:bg-muted"
+          ? "min-h-9 h-auto rounded-full bg-transparent px-2 text-caption font-medium text-muted-foreground shadow-none hover:bg-muted"
           : mobileAction
-            ? "h-11 w-full max-w-none rounded-control-lg bg-neutral-100 px-4 font-semibold text-foreground shadow-none hover:bg-neutral-200 dark:bg-zinc-900 dark:hover:bg-zinc-800"
+            ? "h-11 w-full max-w-none rounded-control bg-surface px-4 font-semibold text-foreground shadow-none hover:bg-muted"
             : buttonSize === "sm"
               ? "min-w-0 max-w-full font-medium shadow-none"
               : compact
-                ? "min-w-0 max-w-full font-normal shadow-none pc:text-[11px]"
+                ? "min-w-0 max-w-full font-normal shadow-none pc:text-caption"
                 : "min-w-0 max-w-[min(100%,14rem)] font-normal shadow-none",
         "[&_svg]:size-3.5 data-[state=open]:bg-muted/80",
         !capsule && linkedActivity
@@ -265,16 +335,16 @@ export function PlanWorkoutActivityLinkControl({
     >
       <span
         className={cn(
-          "flex min-w-0 items-center gap-1.5",
+          "flex min-w-0 items-center gap-2",
           mobileAction ? "justify-center" : "flex-1",
         )}
       >
         {pending ? (
-          <Loader2 className="shrink-0 animate-spin text-muted-foreground" />
+          <HugeIcon icon={Loading03Icon} className="shrink-0 animate-spin text-muted-foreground" />
         ) : linkedActivity || capsule ? (
-          <Link2 className="shrink-0 text-primary" />
+          <HugeIcon icon={Link02Icon} className="shrink-0 text-primary" />
         ) : (
-          <Link2Off className="shrink-0 opacity-80" />
+          <HugeIcon icon={Unlink02Icon} className="shrink-0 opacity-80" />
         )}
         <span
           className={cn(
@@ -302,42 +372,57 @@ export function PlanWorkoutActivityLinkControl({
 
   return (
     <>
-      {presentation === "page" ? (
+      {presentation !== "menu" ? (
         <div className="flex min-h-0 flex-1 flex-col">
-          <div className="relative flex h-14 shrink-0 items-center justify-center px-14">
-            <button
-              type="button"
-              aria-label={navigationT("back")}
-              disabled={pending}
-              onClick={onPageBack}
-              className="absolute left-2 top-1 grid size-11 place-items-center rounded-full focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring"
-            >
-              <ChevronLeft className="size-5" />
-            </button>
-            <h2
-              ref={headingRef}
-              tabIndex={-1}
-              className="text-center text-base font-semibold"
-            >
-              {t("page.title")}
-            </h2>
-            <button
-              type="button"
-              aria-label={sharedT("close")}
-              disabled={pending}
-              onClick={onPageClose}
-              className="absolute right-2 top-1 grid size-11 place-items-center rounded-full focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring"
-            >
-              <X className="size-[18px]" />
-            </button>
-          </div>
+          {presentation === "panel" ? (
+            <div className="flex h-10 shrink-0 items-center justify-end px-2">
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon-sm"
+                aria-label={sharedT("close")}
+                disabled={pending}
+                onClick={onPageClose}
+              >
+                <HugeIcon icon={Cancel01Icon} className="size-4" aria-hidden="true" />
+              </Button>
+            </div>
+          ) : (
+            <div className="relative flex h-14 shrink-0 items-center justify-center px-14">
+              <button
+                type="button"
+                aria-label={navigationT("back")}
+                disabled={pending}
+                onClick={onPageBack}
+                className="absolute left-2 top-1 grid size-11 place-items-center rounded-full focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring"
+              >
+                <HugeIcon icon={ArrowLeft01Icon} className="size-5" />
+              </button>
+              <h2
+                ref={headingRef}
+                tabIndex={-1}
+                className="text-center text-base font-semibold"
+              >
+                {t("page.title")}
+              </h2>
+              <button
+                type="button"
+                aria-label={sharedT("close")}
+                disabled={pending}
+                onClick={onPageClose}
+                className="absolute right-2 top-1 grid size-11 place-items-center rounded-full focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring"
+              >
+                <HugeIcon icon={Cancel01Icon} className="size-[18px]" />
+              </button>
+            </div>
+          )}
           <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 pb-safe-or-4 pt-2">
             {loading ? (
               <div
                 role="status"
                 className="flex justify-center gap-2 py-10 text-sm text-muted-foreground"
               >
-                <Loader2 className="size-4 animate-spin" />
+                <HugeIcon icon={Loading03Icon} className="size-4 animate-spin" />
                 {t("dropdown.loading")}
               </div>
             ) : loadError ? (
@@ -356,11 +441,20 @@ export function PlanWorkoutActivityLinkControl({
                 </Button>
               </div>
             ) : !items?.length ? (
-              <div className="flex min-h-36 flex-col items-center justify-center gap-2 rounded-surface bg-secondary px-6 py-8 text-center">
-                <Activity
-                  className="mb-1 size-7 text-muted-foreground"
-                  aria-hidden="true"
-                />
+              <div
+                className={cn(
+                  "flex flex-col gap-2",
+                  presentation === "panel"
+                    ? "px-2 py-4 text-left"
+                    : "min-h-36 items-center justify-center rounded-surface bg-secondary px-6 py-8 text-center",
+                )}
+              >
+                {presentation !== "panel" ? (
+                  <HugeIcon icon={Activity01Icon}
+                    className="mb-1 size-7 text-muted-foreground"
+                    aria-hidden="true"
+                  />
+                ) : null}
                 <p className="text-sm font-medium">
                   {scheduledDateKey
                     ? t("page.emptyTitle")
@@ -378,37 +472,22 @@ export function PlanWorkoutActivityLinkControl({
                   const current =
                     linkedActivity?.hashId === activity.hashId ||
                     activity.linkedPlanWorkout?.workoutId === workoutId;
-                  const elsewhere =
-                    activity.linkedPlanWorkout &&
-                    activity.linkedPlanWorkout.workoutId !== workoutId;
                   return (
                     <button
                       key={activity.hashId}
                       type="button"
-                      disabled={pending || current}
+                      disabled={pending || current || isRecordedLocked}
                       onClick={() => void runReplace(activity)}
                       className="flex min-h-14 w-full items-center gap-3 rounded-surface bg-secondary px-3 py-3 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring disabled:opacity-60"
                     >
                       <span className="min-w-0 flex-1">
-                        <span className="block text-sm font-medium">
+                        <span className="block line-clamp-2 break-words text-sm font-medium">
                           {displayActivityTitle(activity)}
                         </span>
-                        <span className="mt-1 block text-xs text-muted-foreground">
-                          {activity.duration != null
-                            ? t("dropdown.durationMinutes", {
-                                minutes: Math.max(
-                                  1,
-                                  Math.round(activity.duration / 60),
-                                ),
-                              })
-                            : "—"}
-                          {elsewhere
-                            ? ` · ${t("dropdown.linkedOtherPlanWorkout", { name: activity.linkedPlanWorkout?.name?.trim() || t("dropdown.sessionFallback") })}`
-                            : ""}
-                        </span>
+                        {candidateDetails(activity)}
                       </span>
                       {current ? (
-                        <Check className="size-4 shrink-0" aria-hidden="true" />
+                        <HugeIcon icon={Tick02Icon} className="size-4 shrink-0" aria-hidden="true" />
                       ) : null}
                     </button>
                   );
@@ -416,16 +495,25 @@ export function PlanWorkoutActivityLinkControl({
               </div>
             )}
             {linkedActivity ? (
-              <Button
-                type="button"
-                variant="outline"
-                size="touch-sm"
-                className="mt-4 w-full"
-                disabled={pending}
-                onClick={() => void handleRemove()}
-              >
-                {t("dropdown.removeLink")}
-              </Button>
+              <div className="mt-4 space-y-2">
+                {isRecordedLocked ? (
+                  <p className="text-xs text-muted-foreground">
+                    {t.has("dropdown.recordedLocked")
+                      ? t("dropdown.recordedLocked")
+                      : t("dropdown.removeLink")}
+                  </p>
+                ) : null}
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="touch-sm"
+                  className="w-full"
+                  disabled={pending || isRecordedLocked}
+                  onClick={() => void handleRemove()}
+                >
+                  {t("dropdown.removeLink")}
+                </Button>
+              </div>
             ) : null}
           </div>
         </div>
@@ -450,7 +538,7 @@ export function PlanWorkoutActivityLinkControl({
                   </div>
                 ) : loading ? (
                   <div className="flex items-center gap-2 px-2 py-3 text-mobile-caption pc:text-xs text-muted-foreground">
-                    <Loader2 className="h-4 w-4 animate-spin" />
+                    <HugeIcon icon={Loading03Icon} className="h-4 w-4 animate-spin" />
                     {t("dropdown.loading")}
                   </div>
                 ) : loadError ? (
@@ -471,14 +559,14 @@ export function PlanWorkoutActivityLinkControl({
                       a.hashId === linkedActivity.hashId;
                     const lp = a.linkedPlanWorkout;
                     const linkedHere = lp && lp.workoutId === workoutId;
-                    const linkedElsewhere = lp && lp.workoutId !== workoutId;
                     return (
                       <DropdownMenuItem
                         key={a.hashId}
-                        className="flex cursor-pointer flex-col items-start gap-0.5 py-2"
+                        disabled={Boolean(isCurrent || pending || linkedHere || isRecordedLocked)}
+                        className="flex cursor-pointer flex-col items-start gap-1 py-2"
                         onSelect={(e) => {
                           e.preventDefault();
-                          if (isCurrent || pending || linkedHere) return;
+                          if (isCurrent || pending || linkedHere || isRecordedLocked) return;
                           void runReplace(a);
                         }}
                       >
@@ -487,26 +575,10 @@ export function PlanWorkoutActivityLinkControl({
                             {displayActivityTitle(a)}
                           </span>
                           {linkedHere || isCurrent ? (
-                            <Check className="h-4 w-4 shrink-0 text-primary" />
+                            <HugeIcon icon={Tick02Icon} className="h-4 w-4 shrink-0 text-primary" />
                           ) : null}
                         </div>
-                        <span className="text-mobile-caption pc:text-[11px] text-muted-foreground">
-                          {a.duration != null
-                            ? t("dropdown.durationMinutes", {
-                                minutes: Math.max(
-                                  1,
-                                  Math.round(a.duration / 60),
-                                ),
-                              })
-                            : "—"}
-                          {linkedElsewhere
-                            ? ` · ${t("dropdown.linkedOtherPlanWorkout", {
-                                name:
-                                  lp?.name?.trim() ||
-                                  t("dropdown.sessionFallback"),
-                              })}`
-                            : ""}
-                        </span>
+                        {candidateDetails(a)}
                       </DropdownMenuItem>
                     );
                   })
@@ -517,9 +589,11 @@ export function PlanWorkoutActivityLinkControl({
                   <DropdownMenuSeparator className="shrink-0" />
                   <div className="shrink-0 p-1 pt-0">
                     <DropdownMenuItem
-                      className="cursor-pointer text-destructive focus:text-destructive"
+                      disabled={pending || isRecordedLocked}
+                      className="cursor-pointer text-destructive focus:text-destructive data-[disabled]:pointer-events-none data-[disabled]:opacity-50"
                       onSelect={(e) => {
                         e.preventDefault();
+                        if (isRecordedLocked) return;
                         void handleRemove();
                       }}
                     >

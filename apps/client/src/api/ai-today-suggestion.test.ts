@@ -7,6 +7,7 @@ vi.mock("@/lib/api", () => ({ apiFetch }));
 import {
   getAiTodaySuggestion,
   readAuthorizedWeatherLocation,
+  recordTodaySuggestionInteraction,
 } from "./ai-today-suggestion";
 
 describe("getAiTodaySuggestion", () => {
@@ -83,5 +84,18 @@ describe("getAiTodaySuggestion", () => {
       capturedAt: "2026-08-15T06:10:00.000Z",
     });
     expect(query).toHaveBeenCalledWith({ name: "geolocation" });
+  });
+
+  it("posts today suggestion interactions with error toast suppressed", async () => {
+    await recordTodaySuggestionInteraction("token-1", { kind: "PRESENTED" });
+
+    expect(apiFetch).toHaveBeenCalledWith(
+      "/ai/today-suggestion/token-1/interactions",
+      {
+        method: "POST",
+        body: JSON.stringify({ kind: "PRESENTED" }),
+        suppressErrorToast: true,
+      },
+    );
   });
 });

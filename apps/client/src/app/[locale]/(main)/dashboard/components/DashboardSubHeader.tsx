@@ -21,7 +21,7 @@ export function DashboardSubHeader({
 }: DashboardSubHeaderProps) {
   return (
     <div >
-      <div className="flex flex-wrap items-center justify-between gap-2 py-0.5">
+      <div className="flex flex-wrap items-center justify-between gap-2 py-1">
         <div className="flex min-w-0 items-center gap-2">
           {setSportType && selectedSportType ? (
             <SportTypeFilter

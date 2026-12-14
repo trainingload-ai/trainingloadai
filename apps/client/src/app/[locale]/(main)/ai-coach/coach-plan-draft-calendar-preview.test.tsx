@@ -509,7 +509,7 @@ describe("CoachPlanDraftCalendarPreview workout selection", () => {
     expect(strength).toHaveClass(
       "touch-manipulation",
       "active:scale-[0.985]",
-      "active:bg-neutral-200",
+      "active:bg-muted",
     );
     expect(strength).toHaveTextContent("exerciseCount 5 · workingSetCount 15");
     expect(strength).not.toHaveTextContent("title ·");

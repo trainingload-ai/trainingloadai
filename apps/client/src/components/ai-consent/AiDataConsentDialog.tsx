@@ -87,11 +87,12 @@ export function AiDataConsentDialog({
         </div>
 
         <AdaptiveDialogFooter
-          className={`${adaptiveDialogFooterActionsClassName} border-t border-border p-4 pc:px-6`}
+          className={`${adaptiveDialogFooterActionsClassName} p-4 pc:px-6`}
         >
           <Button
             type="button"
             variant="outline"
+            size="dialog-action"
             className={adaptiveDialogFooterActionButtonClassName}
             disabled={updateConsent.isPending}
             onClick={() => void decide(false)}
@@ -100,6 +101,7 @@ export function AiDataConsentDialog({
           </Button>
           <Button
             type="button"
+            size="dialog-action"
             className={adaptiveDialogFooterActionButtonClassName}
             disabled={
               updateConsent.isPending ||

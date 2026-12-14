@@ -15,6 +15,7 @@ jest.mock('better-auth/node', () => ({
 
 import { FeatureAccessController } from '@/access/feature-access.controller';
 import { AthleteMemoryController } from '@/athlete-memory/presentation/athlete-memory.controller';
+import { NotificationController } from '@/api/notification/notification.controller';
 import { UsersController } from '@/api/user/user.controller';
 import { PUBLIC_DEMO_ACCESS_METADATA } from '@/public-demo/allow-public-demo.decorator';
 import { PUBLIC_DEMO_CAPABILITIES } from '@shared/public-demo-policy';
@@ -38,8 +39,7 @@ describe('Public Demo account reads', () => {
   });
 
   it.each([
-    [AthleteMemoryController, 'list'],
-    [AthleteMemoryController, 'export'],
+    [AthleteMemoryController, 'document'],
     [AthleteMemoryController, 'preference'],
   ])('allows the AI history capability for %p.%s', (controller, handler) => {
     expect(capability(controller, handler)).toBe(
@@ -47,12 +47,19 @@ describe('Public Demo account reads', () => {
     );
   });
 
+  it('allows the notifications read capability for NotificationController.list', () => {
+    expect(capability(NotificationController, 'list')).toBe(
+      PUBLIC_DEMO_CAPABILITIES.NOTIFICATIONS_READ,
+    );
+  });
+
   it.each([
     [UsersController, 'updateUserSetting'],
     [UsersController, 'revokeOAuthAuthorization'],
+    [AthleteMemoryController, 'save'],
     [AthleteMemoryController, 'setPreference'],
-    [AthleteMemoryController, 'correct'],
-    [AthleteMemoryController, 'remove'],
+    [NotificationController, 'read'],
+    [NotificationController, 'readAll'],
   ])('keeps the mutation %p.%s denied by default', (controller, handler) => {
     expect(capability(controller, handler)).toBeUndefined();
   });

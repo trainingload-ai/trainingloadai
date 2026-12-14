@@ -1,84 +1,102 @@
 ---
-title: 急性：慢性負荷比（ACWR）
-description: 了解 Trainingload.ai 如何以同日疲勞（ATL）與體能（CTL）計算 ACWR，以及為何此比值應作為負荷回顧工具而非受傷預測。
-keywords: ["ACWR", "急性慢性負荷比", "A:C 比", "ATL 除以 CTL", "耦合式 ACWR", "訓練負荷變化"]
+title: 急慢性負荷比（ACWR）
+description: 急慢性負荷比（ACWR）用當日 ATL 除以 CTL，衡量近期負荷相對長期基線的增幅。看懂耦合指數公式、四檔介面提示含義，以及排查負荷驟升的實用步驟。
+keywords:
+  - "急慢性負荷比"
+  - "ACWR"
+  - "A:C Ratio"
+  - "ATL 除以 CTL"
+  - "訓練負荷變化"
+  - "耦合 ACWR"
 ---
 
 import { DocsToolCtaCard } from "@/components/DocsToolCtaCard";
 
-# 什麼是急性：慢性負荷比（ACWR）？
+# 急慢性負荷比（ACWR）
 
-**ACWR（Acute:Chronic Workload Ratio）**用來比較模型推算的近期負荷與長期負荷。在 Trainingload.ai 中，A:C 比值等於同日的[疲勞（ATL）](/zh-hant/docs/metrics/pmc/acute-training-load)除以同日的[體能（CTL）](/zh-hant/docs/metrics/pmc/chronic-training-load)。
-
-這個比值能標示出近期負荷結構的變化，但 ACWR 並不是受傷或準備度預測指標。它不會直接量測身體適應、生理疲勞、恢復狀態或醫療風險。
+**急慢性負荷比（ACWR）**衡量最近幾天的訓練壓力相對長期基線放大了多少。在 Trainingload.ai 中，頁面顯示的 A:C 值等於當日[疲勞（ATL）](/zh-hant/docs/metrics/pmc/acute-training-load)除以當日[體能（CTL）](/zh-hant/docs/metrics/pmc/chronic-training-load)。它適合幫你快速留意訓練量有沒有突然拉得太猛，但不能預測傷病或準備度。
 
 <div className="my-6 max-w-sm w-full mx-auto">
   <AcRatioStatPreviewCard
     value="1.12"
     metricLabel="A:C"
-    valuePopoverTitle="A:C 數值"
-    valuePopoverBody="Trainingload.ai 以同日疲勞（ATL）除以同日體能（CTL）計算。"
-    rangePopoverTitle="介面區段"
-    rangePopoverBody="介面使用 <0.8、0.8–1.3、1.3–1.5 與 ≥1.5 作為回顧提示，而非安全上限或受傷機率。"
+    valuePopoverTitle="A:C 值"
+    valuePopoverBody="當日疲勞（ATL）除以當日體能（CTL），用來衡量近期加量相對長期基線的幅度。"
+    rangePopoverTitle="介面參考檔位"
+    rangePopoverBody="介面用 <0.8、0.8–1.3、1.3–1.5 與 ≥1.5 四檔提示你關注近期加量幅度。"
     helpTitle="相對負荷"
-    details="解讀比值前，請先檢視 ATL、CTL 與來源活動。"
+    details="先看清 ATL 與 CTL 的絕對值，再回頭核對那幾天的課表、睡眠與身體體感。"
   />
 </div>
 
-_範例數值僅供介面預覽參考。_
+_範例數值僅用於介面預覽。_
 
-## 公式與資料來源
+## 計算公式與演算法口徑
 
-ATL 與 CTL 使用同一組每日訓練負荷序列：
+Trainingload.ai 先按指數時間常數模型算出當日的 ATL（預設 7 天常數）與 CTL（預設 42 天常數）：
 
 ```text
 decay_ATL = exp(-1 / 7)
 decay_CTL = exp(-1 / 42)
+
 ATL_today = ATL_yesterday × decay_ATL + daily_load × (1 − decay_ATL)
 CTL_today = CTL_yesterday × decay_CTL + daily_load × (1 − decay_CTL)
 
 ACWR_today = ATL_today / CTL_today
 ```
 
-若今日 ATL 為 60、CTL 為 50，則 ACWR 為 `1.20`。當 CTL 為 0 時，系統會回傳 `0` 以避免除以零。
+例如，今天 ATL 為 60、CTL 為 50 時，ACWR 就是 `60 / 50 = 1.20`。當 CTL 為零時，產品回傳 `0`，避免出現除以零的情況。
 
-活動紀錄、閾值設定與負荷來源優先順序的變動，都可能同時影響分子與分母。ACWR 為無單位比值，會隱藏原本的絕對負荷規模。
+**注意與其他平台的口徑差異**：ACWR 並沒有全行業唯一的公式。Trainingload.ai 採用的是**耦合 PMC 指數比值**（當天負荷同時進入 ATL 與 CTL，且兩端都用指數衰減），不同於「最近 7 天總和 ÷ 28 天週均」的固定視窗寫法，也不同於剔除最近 7 天的解耦演算法。因此看到其他文章或平台的參考閾值時，不要直接拿數字硬套。
 
-## 這是哪一種 ACWR？
+## 怎麼看懂比值與四檔提示
 
-ACWR 並沒有單一標準演算法。Trainingload.ai 採用的是**耦合式 PMC 指數比值**：今日負荷同時進入 ATL 與 CTL，且兩條曲線均使用指數衰減時間常數。
+- **大於 1**：近期負荷高於長期基線，說明這幾天在加量或上了大課。
+- **接近 1**：近期負荷與長期基線步調大致一致。
+- **小於 1**：近期負荷低於長期基線，常見於恢復週、賽前減量或停訓。
 
-它並非簡單的「最近 7 天 ÷ 最近 28 天週平均」，也不是將近期視窗從長期視窗中剔除的解耦式（uncoupled）變體。因此，來自其他演算法、運動項目、族群或負荷來源的門檻不可直接套用。
+**一定要連著分子與分母一起看**：`ATL 12 / CTL 10` 與 `ATL 120 / CTL 100` 算出來都是 `1.20`，但絕對訓練量差了十倍。新帳號剛匯入不久、或停訓復出初期 CTL 很低時，哪怕一堂普通的輕鬆跑也可能把比值拉得很高。
 
-## 如何解讀比值
+介面目前將 A:C 分為四個參考檔位，方便你一眼掃出近期負荷變化幅度：
 
-- **大於 1**：ATL 高於 CTL。
-- **接近 1**：ATL 與 CTL 相近，但這不代表訓練狀態最佳。
-- **小於 1**：ATL 低於 CTL。
+| 介面檔位 | 數值範圍 | 代表的負荷關係 |
+| --- | ---: | --- |
+| 較低 | `< 0.8` | 近期負荷明顯低於長期基線，常見於減量或恢復期。 |
+| 接近基線 | `0.8–<1.3` | 近期負荷與長期基線基本銜接。 |
+| 升高 | `1.3–<1.5` | 近期負荷相對長期基線明顯抬升，適合回頭核對本週安排。 |
+| 大幅升高 | `≥ 1.5` | 近期負荷相對長期基線拉開較大差距，建議重點複查來源活動與體感。 |
 
-請務必同時查看分子與分母。`ATL 12 / CTL 10` 與 `ATL 120 / CTL 100` 的結果都是 1.20，但兩者的絕對負荷規模天差地遠。新帳號或 CTL 極低的初期階段，只要完成一次訓練也可能出現偏高的比值。
+這些檔位是幫你及時回頭複查訓練安排的提醒，而不是醫學或安全判定線。
 
-介面目前呈現四個區段：`<0.8`、`0.8–<1.3`、`1.3–<1.5` 與 `≥1.5`。這些僅是協助回顧相對負荷變化的顯示規則，並不能證明處於「最佳」、「安全」、「危險」、「訓練不足」或「過度訓練」狀態。
+## 看到 A:C 突然升高時怎麼查
 
-## 實務回顧方式
-
-先確認 ACWR、ATL 與 CTL 對應的是同一日期，接著檢視兩者的絕對數值，回頭追溯造成變動的具體活動，並確認閾值與負荷來源優先順序是否曾被修改。最後再結合課表執行品質、睡眠、疼痛、生病訊號、主觀疲勞與過往傷病史，才決定是否調整訓練計畫。
+1. **先看 ATL 與 CTL 的絕對值**：確認是不是因為基線太低導致的比值放大。
+2. **定位拐點日期**：在 PMC 圖表上找到比值開始跳升的那一天，點開附近的具體活動，看是不是剛跑完比賽、背靠背長距離，或混進了重複紀錄／感測器異常。
+3. **檢查近期設定變動**：修改過 FTP、閾值心率、配速閾值或負荷來源優先順序後，分子分母都會同步重算。
+4. **結合身體回饋做決定**：對照這幾天的關鍵課完成品質、睡眠、肌肉痠痛與主觀體感，決定下週是照常推進，還是把其中一堂強度課換成輕鬆有氧。
 
 <DocsToolCtaCard
-  title="在 Trainingload.ai 中追溯 A:C 變化"
-  description="從比值回到疲勞（ATL）、體能（CTL）以及背後的實際訓練活動。"
-  primary={{ href: "/zh-hant/features", label: "探索訓練負荷分析 →" }}
-  secondary={{ href: "/zh-hant/docs/metrics/pmc/chronic-training-load", label: "了解體能（CTL）" }}
+  title="在 Trainingload.ai 中追溯 A:C 的變化"
+  description={
+    <>
+      從比值回到疲勞、體能與具體活動，再結合你的主觀體感與恢復紀錄安排下一步訓練。
+    </>
+  }
+  primary={{ href: "/zh-hant/features", label: "查看訓練負荷分析 →" }}
+  secondary={{
+    href: "/zh-hant/docs/metrics/pmc/chronic-training-load",
+    label: "繼續了解體能（CTL）",
+  }}
 />
 
 ## 參考資料
 
-- [Intervals.icu developer explanation of the Fitness and Fatigue formulas](https://forum.intervals.icu/t/done-horisontal-line-in-trainingload/292/9)
-- [Gabbett (2016): The training—injury prevention paradox](https://doi.org/10.1136/bjsports-2015-095788)
-- [Windt and Gabbett (2019): Mathematical coupling in ACWR](https://doi.org/10.1136/bjsports-2017-098925)
-- [Maupin et al. (2020): Systematic review of ACWR and injury risk](https://doi.org/10.2147/OAJSM.S231405)
-- [Impellizzeri et al. (2020): Conceptual issues and fundamental pitfalls](https://doi.org/10.1123/ijspp.2019-0864)
-- [Wang et al. (2020): Lessons learned from ACWR](https://doi.org/10.1007/s40279-020-01280-1)
+- [Intervals.icu 開發者對體能與疲勞指數公式的說明](https://forum.intervals.icu/t/done-horisontal-line-in-trainingload/292/9)
+- [Gabbett（2016）：訓練—傷病預防悖論](https://doi.org/10.1136/bjsports-2015-095788)
+- [Windt 與 Gabbett（2019）：ACWR 的數學耦合問題](https://doi.org/10.1136/bjsports-2017-098925)
+- [Maupin 等（2020）：ACWR 與運動傷病關係的系統綜述](https://doi.org/10.2147/OAJSM.S231405)
+- [Impellizzeri 等（2020）：ACWR 的概念問題與根本缺陷](https://doi.org/10.1123/ijspp.2019-0864)
+- [Wang 等（2020）：從 ACWR 得到的活動與傷病分析教訓](https://doi.org/10.1007/s40279-020-01280-1)
 
 ## 相關頁面
 

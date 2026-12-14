@@ -88,11 +88,23 @@ export function getImportBatchActivityProgress(
   const analysisReady = Math.max(0, ready);
   const analysisProcessing = Math.max(0, processing);
   const analysisFailed = Math.max(0, failed);
-  const totalFailed = batch.failedCount + analysisFailed;
-  const settled = analysisReady + totalFailed + Math.max(0, batch.skippedCount);
+  // Backwards-compatibility with older servers that only counted newly created
+  // activities: associated-no-rebuild items finished as DONE without creating
+  // a new activity row.
+  const inferredAssociatedReady =
+    batch.counts?.createdActivities === 0 &&
+    analysisReady === 0 &&
+    analysisProcessing === 0 &&
+    analysisFailed === 0 &&
+    batch.successCount > 0
+      ? batch.successCount
+      : analysisReady;
+  const totalFailed = Math.min(batch.totalCount, batch.failedCount + analysisFailed);
+  const settled =
+    inferredAssociatedReady + totalFailed + Math.max(0, batch.skippedCount);
 
   return {
-    ready: analysisReady,
+    ready: inferredAssociatedReady,
     processing: analysisProcessing,
     failed: totalFailed,
     settled: Math.min(batch.totalCount, settled),
@@ -107,14 +119,32 @@ export function isImportPipelineSettled(batch: ImportBatchSummary | undefined) {
   const needsPostProcess = batch.successCount > 0;
   if (
     needsPostProcess &&
-    (!batch.postProcessJob ||
-      !isTerminalPostProcessStatus(batch.postProcessJob.status))
+    (!batch.postProcessJob || !isTerminalPostProcessStatus(batch.postProcessJob))
   ) {
     return false;
   }
 
   const progress = getImportBatchActivityProgress(batch);
   return !progress.hasActivityBreakdown || progress.processing === 0;
+}
+
+export function getImportPipelinePollIntervalMs(
+  batch: ImportBatchSummary | undefined,
+): number | false {
+  if (!batch) return 2000;
+  if (isImportPipelineSettled(batch)) return false;
+  const postProcess = batch.postProcessJob;
+  if (postProcess && (postProcess.retrying || postProcess.status === "FAILED")) {
+    const nextAttemptRaw = postProcess.nextAttemptAt ?? postProcess.availableAt;
+    if (nextAttemptRaw) {
+      const delayMs = Date.parse(nextAttemptRaw) - Date.now();
+      if (Number.isFinite(delayMs) && delayMs > 0) {
+        return Math.min(15_000, Math.max(3_000, Math.ceil(delayMs)));
+      }
+    }
+    return 5_000;
+  }
+  return 2000;
 }
 
 export function isImportPipelineSuccessful(

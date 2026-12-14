@@ -60,6 +60,7 @@ export default async function Layout({
         nav={{ ...options.nav, enabled: false }}
         themeSwitch={{ enabled: false }}
         sidebar={{
+          prefetch: false,
           components: docsSidebarComponents,
           footer: <DocsSidebarFooter />,
         }}

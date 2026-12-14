@@ -1,9 +1,10 @@
 import { ScrollableRegion } from "@/components/ScrollableRegion";
+import { i18n } from "@/lib/i18n";
 import { ToolFaqList, ToolFaqItem } from "@/components/ToolPageLayout";
 import type { Metadata } from "next";
 import Image from "next/image";
 import { Fragment, type ReactNode } from "react";
-import { getTranslations } from "next-intl/server";
+import { getTranslations, setRequestLocale } from "next-intl/server";
 import { optimizeSeoText } from "@/lib/seo-metadata";
 import { CriticalPowerCalculatorClient } from "./client";
 import { CpAppPromo, CpFooterCta } from "./promo";
@@ -124,6 +125,10 @@ function Section({
   );
 }
 
+export function generateStaticParams() {
+  return i18n.languages.map((lang) => ({ lang }));
+}
+
 export async function generateMetadata({
   params,
 }: {
@@ -183,6 +188,7 @@ export default async function CriticalPowerCalculatorPage({
   params: Promise<{ lang: string }>;
 }) {
   const { lang } = await params;
+  setRequestLocale(lang);
   const rawSiteUrl =
     process.env.NEXT_PUBLIC_BASE_URL ?? "https://www.trainingload.ai";
   const siteUrl = rawSiteUrl.replace(/\/+$/, "");

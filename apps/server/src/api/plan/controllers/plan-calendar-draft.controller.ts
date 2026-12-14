@@ -25,10 +25,24 @@ import {
 import { Type } from 'class-transformer';
 import { CurrentUserId } from '@/utils/decorators/current-user-id.decorator';
 import { OAuthHybridAuthGuard } from '@/oauth/oauth-hybrid-auth.guard';
+import { AllowPublicDemo } from '@/public-demo/allow-public-demo.decorator';
+import { PUBLIC_DEMO_CAPABILITIES } from '@shared/public-demo-policy';
 import { PlanCalendarDraftService } from '../application/plan-calendar-draft.service';
 import { CalendarEditDto } from '../dto/apply-calendar-edits.dto';
 class DraftRevisionDto {
   @IsInt() @Min(1) revision!: number;
+}
+class DraftConfirmDto extends DraftRevisionDto {
+  @IsOptional()
+  @IsString()
+  @Matches(/^[a-f0-9]{64}$/)
+  conflictAcknowledgement?: string;
+
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(100)
+  @IsString({ each: true })
+  pendingProposalIds?: string[];
 }
 class WorkingCalendarEditDto extends OmitType(CalendarEditDto, [
   'kind',
@@ -62,7 +76,9 @@ class DraftPatchDto extends DraftRevisionDto {
 @UseGuards(OAuthHybridAuthGuard)
 export class PlanCalendarDraftController {
   constructor(private readonly drafts: PlanCalendarDraftService) {}
-  @Get() current(
+  @Get()
+  @AllowPublicDemo(PUBLIC_DEMO_CAPABILITIES.PLANS_READ)
+  current(
     @CurrentUserId() userId: string,
     @Param('planId') planId: string,
   ) {
@@ -74,41 +90,69 @@ export class PlanCalendarDraftController {
   ) {
     return this.drafts.begin(userId, planId);
   }
-  @Put(':id') patch(
+  private async autoReviewIfEditing(
+    userId: string,
+    planId: string,
+    draft: Awaited<ReturnType<PlanCalendarDraftService['patch']>>,
+  ) {
+    if (draft.stage === 'EDITING' && draft.edits.length > 0) {
+      const reviewed = await this.drafts.review(
+        userId,
+        planId,
+        draft.id,
+        draft.revision,
+      );
+      return draft.warnings?.length && !reviewed.warnings?.length
+        ? { ...reviewed, warnings: draft.warnings }
+        : reviewed;
+    }
+    return draft;
+  }
+  @Put(':id') async patch(
     @CurrentUserId() userId: string,
     @Param('planId') planId: string,
     @Param('id') id: string,
     @Body() input: DraftPatchDto,
   ) {
-    return this.drafts.patch(
+    // Skip intermediate loadPreview when auto-review immediately computes a fresh one.
+    const patched = await this.drafts.patch(
       userId,
       planId,
       id,
       input.revision,
       input.edits as Parameters<PlanCalendarDraftService['patch']>[4],
+      { skipLoadPreview: true },
     );
+    return this.autoReviewIfEditing(userId, planId, patched);
   }
-  @Post(':id/undo') undo(
+  @Post(':id/undo') async undo(
     @CurrentUserId() userId: string,
     @Param('planId') planId: string,
     @Param('id') id: string,
     @Body() input: DraftUndoDto,
   ) {
-    return this.drafts.undo(
+    const undone = await this.drafts.undo(
       userId,
       planId,
       id,
       input.revision,
       input.workoutIds,
     );
+    return this.autoReviewIfEditing(userId, planId, undone);
   }
-  @Post(':id/resume') resume(
+  @Post(':id/resume') async resume(
     @CurrentUserId() userId: string,
     @Param('planId') planId: string,
     @Param('id') id: string,
     @Body() input: DraftRevisionDto,
   ) {
-    return this.drafts.resume(userId, planId, id, input.revision);
+    const resumed = await this.drafts.resume(
+      userId,
+      planId,
+      id,
+      input.revision,
+    );
+    return this.autoReviewIfEditing(userId, planId, resumed);
   }
   @Post(':id/review') review(
     @CurrentUserId() userId: string,
@@ -122,9 +166,16 @@ export class PlanCalendarDraftController {
     @CurrentUserId() userId: string,
     @Param('planId') planId: string,
     @Param('id') id: string,
-    @Body() input: DraftRevisionDto,
+    @Body() input: DraftConfirmDto,
   ) {
-    return this.drafts.confirm(userId, planId, id, input.revision);
+    return this.drafts.confirm(
+      userId,
+      planId,
+      id,
+      input.revision,
+      input.conflictAcknowledgement,
+      input.pendingProposalIds,
+    );
   }
   @Delete(':id') discard(
     @CurrentUserId() userId: string,
@@ -140,7 +191,9 @@ export class PlanCalendarDraftController {
 @UseGuards(OAuthHybridAuthGuard)
 export class CalendarWorkingDraftListController {
   constructor(private readonly drafts: PlanCalendarDraftService) {}
-  @Get() list(@CurrentUserId() userId: string) {
+  @Get()
+  @AllowPublicDemo(PUBLIC_DEMO_CAPABILITIES.PLANS_READ)
+  list(@CurrentUserId() userId: string) {
     return this.drafts.list(userId);
   }
 }

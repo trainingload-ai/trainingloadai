@@ -1,35 +1,37 @@
 ---
 title: Diagnose Activity, Load, and Recovery Data Problems
-description: Work from the visible symptom to the missing input or processing state before changing thresholds, load sources, or training decisions.
+description: Trace missing workouts, blank training load, empty sleep or HRV metrics, and watch sync issues from what you see on screen to the root cause before changing settings.
 seoTitle: "Missing Activity or Training Load? Troubleshooting Guide"
-seoDescription: Diagnose missing activities, training load, recovery metrics, and processing errors by tracing each visible symptom to its source data and status.
+seoDescription: Diagnose missing activities, blank training load, empty recovery metrics, and watch workout sync issues step by step before changing thresholds or reconnecting platforms.
 keywords: ["missing activity data", "training load missing", "activity sync troubleshooting", "recovery data"]
 ---
 
 # Diagnose Activity, Load, and Recovery Data Problems
 
-## Start with the symptom
+When a workout never shows up, training load stays blank, sleep or HRV is empty, or a planned session fails to reach your watch, hold off on changing thresholds or disconnecting everything. Start from the symptom below to pinpoint the real cause in a few minutes.
 
-| Symptom | Check first | Likely next guide |
+## Start with what you see
+
+| What you see | Check this first | Detailed guide |
 | --- | --- | --- |
-| Activity is missing | Provider connection, import time range, and file status | [Connect data](/docs/guide/connect-data) |
-| Activity is duplicated | Multiple import paths and source identifiers | [Integrations](/docs/guide/integrations) |
-| Activity exists but has no load | Processing state, duration, heart rate, power, pace, and profile thresholds | [Activity detail](/docs/guide/activity-detail) |
-| Charts or laps fail | Whether the source file supplied records and laps | [Upload activity files](/docs/guide/upload-activity-files) |
-| Sleep, HRV, or resting heart rate is empty | Health permission, provider coverage, date, and time zone | [Account, permissions, and usage](/docs/guide/account-permissions-and-usage) |
-| PMC looks unexpectedly low or high | Duplicates, missing days, selected sport, load source, and threshold changes | [Training analysis workflow](/docs/guide/training-analysis-workflow) |
+| Workout is missing | Whether the platform is still connected, the sync date range, and whether the file is still processing | [Connect data](/docs/guide/connect-data) |
+| Same workout appears twice | Whether multiple platforms synced the same session, or you also uploaded a file manually | [Integrations](/docs/guide/integrations) |
+| Workout exists, but training load is blank | Whether processing finished, and whether the recording includes duration plus heart rate, power, or pace along with matching thresholds | [Activity detail](/docs/guide/activity-detail) |
+| Charts or laps are missing | Whether the original file actually recorded streams and lap markers | [Upload activity files](/docs/guide/upload-activity-files) |
+| Sleep, HRV, or resting heart rate is empty | Health permissions for that platform, whether the platform supplies that metric, and your account time zone (check Overview health cards or mobile **Me → Health Records**) | [Account, permissions, and usage](/docs/guide/account-permissions-and-usage) |
+| Planned workout did not reach your watch or bike computer, or shows simplified / skipped | Whether **Sync planned workouts** is enabled in **Settings**, whether the session falls within the next 7 days, swim distance pool-length multiples, or device step limits | [Troubleshooting](/docs/guide/troubleshooting) |
+| PMC curve jumped unexpectedly high or low | Duplicate workouts, missing days, the active sport filter, load-source priority, or a recent threshold change | [Training analysis workflow](/docs/guide/training-analysis-workflow) |
 
-## Diagnose in order
+## Five steps to narrow it down
 
-1. Confirm the expected source and time range.
-2. Confirm whether the source supplied the required sensor stream.
-3. Check import and processing status.
-4. Check profile thresholds and load-source priority.
-5. Compare one affected activity with one known-good activity.
-6. Only then change configuration or contact support.
+1. **Check the source and time zone first**: confirm which platform or watch recorded the workout and verify your account time zone so a late-night or early-morning session did not land on an adjacent day.
+2. **Make sure processing finished**: check whether the activity shows as **Ready** in Activities. If it is still processing, wait a moment and refresh; if it failed, read the on-screen error first.
+3. **Inspect sensor coverage in Activity Detail**: verify whether heart rate, power, pace, or GPS streams were actually recorded. Metrics that depend on a missing sensor stay blank.
+4. **Check your thresholds and load-source priority**: open [Profile, thresholds, and zones](/docs/guide/profile-thresholds-zones) to make sure you have realistic thresholds for that sport (such as threshold pace, LTHR, or FTP) and that your preferred load source matches the sensors you actually wear.
+5. **Compare against one known-good workout**: open a recent similar workout that displayed normally and compare its source platform, sensors worn, and recording method. Change settings or contact support only after you know what differs.
 
-## Gather safe support evidence
+## What to include if you contact support
 
-Include the activity date, sport, source, visible status, expected versus actual result, and whether the problem is reproducible. Remove email addresses, OAuth tokens, API keys, precise home locations, and private provider identifiers.
+Share the activity date, sport, data source, visible status, what you expected versus what happened, and whether the issue repeats. Before sending screenshots or files, remove email addresses, login credentials, access tokens, API keys, home GPS locations, and private third-party account IDs.
 
-Do not edit thresholds merely to force a preferred load value. A configuration change affects later interpretation and may change derived history.
+> Tip: Keep your thresholds aligned with your real current fitness rather than adjusting them to get a nicer load score—threshold edits affect your zones and how future trends compare with your history.

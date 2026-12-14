@@ -1,0 +1,113 @@
+---
+title: Geplante Einheiten mit Uhren und Radcomputern synchronisieren
+description: Sende strukturierte Einheiten aus deinem Kalender automatisch an Garmin, Intervals.icu, Wahoo, COROS, Suunto und Apple Watch, damit vor dem Start jeder Schritt bereitsteht.
+seoTitle: "Geplante Einheiten an Garmin, COROS & Uhr syncen | Trainingload.ai"
+seoDescription: "Sende strukturierte Einheiten aus dem Kalender automatisch an Garmin, Intervals.icu, Wahoo, COROS, Suunto und Apple Watch – mit klaren Update- und Geräteregeln."
+keywords:
+  [
+    "Workouts an Garmin synchronisieren",
+    "geplante Einheiten auf Uhr pushen",
+    "Apple Watch Workout Sync",
+    "COROS Wahoo Suunto Workout Sync",
+    "7-Tage Workout Sync",
+  ]
+---
+
+# Geplante Einheiten mit Uhren und Radcomputern synchronisieren
+
+Sobald deine Einheiten im **Kalender** stehen, kann Trainingload.ai die nächsten 7 Tage strukturierter Ausdauer- und Krafteinheiten automatisch an deine Uhr, deinen Radcomputer oder deine Trainingsplattform übertragen. Aktiviere **Geplante Einheiten exportieren** bei deiner verbundenen Plattform – oder öffne für die Apple Watch die iPhone-App –, damit deine Vorgaben vor dem Start am Handgelenk bereitliegen.
+
+## Bevor du startest
+
+- Prüfe Konto-Zeitzone und Einheitensystem (metrisch oder imperial) unter [Profil, Schwellenwerte und Zonen](/de/docs/guide/profile-thresholds-zones), da das 7-Tage-Fenster sowie Pace-, Becken- und Gewichtseinheiten diesen Einstellungen folgen.
+- Lege eine **Standard-Beckenlänge** (`25m`, `50m` oder `25yd`) fest, wenn du Beckenschwimm-Einheiten senden möchtest.
+- Verbinde mindestens eine unterstützte Plattform unter [Strava, Garmin und COROS verbinden](/de/docs/guide/connect-third-party-platforms) oder melde dich für den Apple-Watch-Sync in der iPhone-App an.
+
+## 1. Unterstützte Plattformen im Überblick
+
+| Plattform | Sync-Art | Unterstützte Sportarten | Gut zu wissen |
+| --- | --- | --- | --- |
+| **Garmin Connect (International)** | Automatischer 7-Tage-Sync + manueller Einzel-Push | Laufen, Radfahren, Beckenschwimmen, Kraft (55+ Standardübungen zugeordnet), Dehnen/Erholung | Erfordert **Garmin Connect International** (`connect.garmin.com`) mit aktivierter Workout-Berechtigung. Konten der China-Region (`connect.garmin.cn`) unterstützen keinen Cloud-Workout-Sync. |
+| **Intervals.icu** | Automatischer 7-Tage-Sync (plus optionaler Zwei-Wege-Plan-Sync) | Laufen, Radfahren, Schwimmen, Kraft, Freitext-Workouts | Verfügbar in Cloud und Self-Hosting, per OAuth oder API-Schlüssel. |
+| **Wahoo** | Automatischer 7-Tage-Sync + manueller Einzel-Push | Laufen und Radfahren (Indoor & Outdoor) | Schwimmen, Kraft und reine Text-Workouts werden automatisch übersprungen. |
+| **COROS** | Automatischer 7-Tage-Sync + manueller Einzel-Push | Laufen, Trailrunning, Radfahren, Schwimmen, Kraft | Wird direkt an deinen COROS-Trainingskalender gesendet. |
+| **Suunto** | Automatischer 7-Tage-Sync + manueller Einzel-Push | Strukturierte Ausdauereinheiten über SuuntoPlus Guides | Kraft und reine Text-Workouts werden nicht unterstützt. |
+| **Apple Watch** | Lokaler Sync über die iPhone-App | Strukturierte Ausdauereinheiten gemäß Apple WorkoutKit | Apple bietet keinen Cloud-Workout-Push; das Öffnen der Trainingload.ai-iPhone-App plant kommende Einheiten direkt auf der Uhr ein. |
+
+Strava und Polar bieten keine öffentlichen APIs zum Senden geplanter Einheiten an; nutze sie stattdessen für den Import absolvierter Aktivitäten und Gesundheitsdaten. Liftosaur unterstützt bei aktiver Verbindung den manuellen Einzel-Push für Krafteinheiten.
+
+## 2. Automatischen Workout-Sync einschalten
+
+Alle unterstützten Cloud-Plattformen nutzen denselben Schalter **Geplante Einheiten exportieren**:
+
+1. Öffne im Web **Konto → Drittanbieter-Verbindungen** (oder mobil **Profil → Menü → Datenautorisierung**).
+2. Öffne deine verbundene Plattform (Garmin, Intervals.icu, Wahoo, COROS oder Suunto).
+3. Aktiviere **Geplante Einheiten exportieren** und speichere.
+
+Mit diesem Schalter hält Trainingload.ai die nächsten 7 Tage automatisch aktuell und entfernt Einheiten, die du löschst oder aus dem 7-Tage-Fenster heraus verschiebst. Schaltest du ihn aus, pausieren automatische Updates, während manuelle Einzel-Pushes dort, wo unterstützt, weiter funktionieren.
+
+<DocsScreenshot
+  id="third-party-workout-sync-settings"
+  title="Einstellungen für den Sync geplanter Einheiten"
+  description="Aktiviere Geplante Einheiten exportieren für unterstützte Plattformen, um die kommenden 7 Tage automatisch synchron zu halten."
+  route="Konto → Drittanbieter-Verbindungen"
+/>
+
+Für die **Apple Watch** öffne die Trainingload.ai-iPhone-App mit Internetverbindung und prüfe den Watch-Sync-Status in deiner geplanten Einheit oder im Aufzeichnungsbildschirm. Die App plant kommende Einheiten direkt auf deine gekoppelte Apple Watch ein.
+
+## 3. Wie der automatische 7-Tage-Sync aktuell bleibt
+
+Einmal aktiviert, hält Trainingload.ai alle veröffentlichten Einheiten **von heute bis in 7 Tagen** synchron:
+
+- **Updates innerhalb von Sekunden**: Immer wenn du innerhalb der nächsten 7 Tage eine veröffentlichte Einheit hinzufügst, änderst, verschiebst oder löschst – oder einen KI-Coach-Entwurf bestätigst bzw. eine offizielle Vorlage anwendest –, wird die Änderung binnen weniger Augenblicke gesendet. Löschst du eine Einheit oder verschiebst sie über das 7-Tage-Fenster hinaus, wird die alte Kopie aus dem Plattformkalender entfernt, damit keine veralteten Einheiten auf deiner Uhr bleiben.
+- **Tägliche nächtliche Ergänzung**: Einmal täglich gegen 2:00 Uhr in deiner Konto-Zeitzone sendet Trainingload.ai automatisch neue Einheiten, die ins 7-Tage-Fenster aufrücken. Bereits synchronisierte, unveränderte Einheiten werden nicht doppelt gesendet.
+- **Mehrere Einheiten am selben Tag**: Zwei Einheiten an einem Tag (z. B. Morgenlauf und abendliches Krafttraining) werden geordnet als separate Workouts übertragen, ohne sich gegenseitig zu überschreiben.
+- **Kalender-Einheiten steuern den Sync**: Eine Tagesmarkierung (wie Ruhe oder Notiz) löscht niemals stillschweigend eine geplante Einheit – nur das Verschieben oder Löschen der Einheit selbst ändert, was auf der Uhr steht.
+
+## 4. Welche Seite gewinnt, wenn du eine Einheit bearbeitest
+
+Bei Uhr-Plattformen (Garmin, Wahoo, COROS, Suunto) dient Trainingload.ai als dein führender Kalender:
+
+- **In Trainingload.ai unverändert**: Hast du eine Einheit seit dem Sync in Trainingload.ai nicht verändert, überschreibt der automatische Sync keine kleinen Anpassungen in der Hersteller-App.
+- **In Trainingload.ai bearbeitet**: Änderungen an Titel, Schritten, Zielen oder Datum in Trainingload.ai aktualisieren Kopie und Datum auf der Uhr-Plattform automatisch.
+- **In der Hersteller-App gelöscht**: Löschst du eine synchronisierte Einheit manuell in Garmin Connect oder einer anderen Hersteller-App, respektiert der automatische Sync diese Entscheidung und legt sie nicht ungefragt neu an. Um sie später erneut zu senden, nimm eine kleine Änderung in Trainingload.ai vor oder nutze den manuellen Push in den Einheitsdetails.
+
+Für **Intervals.icu** kannst du Einweg-Export oder Zwei-Wege-Sync geplanter Einheiten wählen; siehe [Trainings-App-Integrationen](/de/docs/guide/integrations), um Zwei-Wege-Konflikte zu vermeiden.
+
+## 5. Was passiert, wenn ein Gerät nicht jedes Detail unterstützt
+
+Uhren unterscheiden sich darin, welche Ziele und Kraftübungen sie verstehen; daher führt jede Einheit zu einem von drei Ergebnissen:
+
+- **Vollständiger Sync**: Jeder Schritt, jedes Ziel und jeder Sportparameter wird nativ übertragen.
+- **Mit Schrittnotizen synchronisiert**: Das Kern-Workout – Schritte, Dauern bzw. Distanzen sowie Hauptziele für Pace, Leistung oder Herzfrequenz – kommt vollständig auf deiner Uhr an, während zusätzliche Details, die das Gerät nicht nativ kennt, in den Schrittnotizen landen. Bei Garmin gilt:
+  - **55+ Standard-Kraftübungen** werden nativ zugeordnet; nicht zugeordnete eigene Übungen nutzen eine allgemeine Ganzkörper-Kraftübung mit deinem vollen Übungsnamen in den Schrittnotizen.
+  - **Wiederholungsbereiche** (wie `8-12`) verwenden die Mindestzahl als Uhr-Ziel und schreiben den vollständigen Bereich (z. B. `8-12 reps`) in die Schrittnotizen.
+  - **RPE- / Anstrengungshinweise** erscheinen in den Schrittnotizen, und **Dehn- oder Erholungseinheiten** landen als allgemeine Workouts mit erhaltenen Schrittdauern und Hinweisen.
+- **Nicht unterstützt (übersprungen)**: Kann eine Plattform Sportart oder Format gar nicht abbilden (z. B. Schwimmen oder Kraft bei Wahoo oder reine Text-Workouts bei Garmin), überspringt Trainingload.ai diese Einheit sauber mit Begründung, ohne andere Einheiten derselben Woche zu blockieren.
+
+## 6. Garmin International vs. China-Region
+
+- **Garmin Connect International (`connect.garmin.com`)**: Unterstützt automatisches Erstellen, Aktualisieren, Verschieben und Entfernen geplanter Einheiten, sobald du bei OAuth die Workout-Import-Berechtigung erteilst.
+- **Garmin Connect China (`connect.garmin.cn`)**: Garmin öffnet seine Cloud-Training-API nicht für Konten der China-Region, sodass automatischer Cloud-Push dort nicht verfügbar ist. Exportiere stattdessen eine FIT-Datei aus den Einheitsdetails oder dem [Workout-Editor](/de/workout-editor) und importiere sie manuell.
+
+## Einrichtung überprüfen
+
+- Öffne deine verbundene Plattform unter **Konto → Drittanbieter-Verbindungen** erneut und prüfe, ob **Geplante Einheiten exportieren** aktiviert bleibt.
+- Lege im **Kalender** für morgen eine veröffentlichte Einheit an (oder bearbeite eine), warte einige Sekunden, bis sie im Kalender der Hersteller-App erscheint, und synchronisiere deine Uhr mit der Hersteller-App.
+- Lösche eine synchronisierte Einheit oder verschiebe sie mehr als 7 Tage in die Zukunft und prüfe, ob sie aus dem Hersteller-Kalender verschwindet.
+- Kontrolliere, ob Pace-, Beckenlängen- und Gewichtseinheiten auf deiner Uhr zu deinem metrischen oder imperialen Profil passen.
+
+## Fehlerbehebung
+
+- **Eine Einheit der nächsten 7 Tage ist nicht auf meiner Uhr:** Prüfe, ob die Einheit im Kalender **veröffentlicht** ist (unbestätigte KI-Coach-Entwürfe werden nicht gesendet), ob **Geplante Einheiten exportieren** aktiv ist, und synchronisiere deine Uhr mit der Hersteller-App (Garmin Connect, COROS, Suunto, Wahoo oder iPhone-Watch-App).
+- **Garmin meldet, Workout-Sync sei für mein Konto nicht verfügbar:** Prüfe, ob du Garmin Connect International (`connect.garmin.com`) statt der China-Region (`connect.garmin.cn`) nutzt, und verbinde neu, falls die Workout-Import-Berechtigung bei OAuth nicht angehakt war.
+- **Eine Einheit wurde mit Schrittnotizen synchronisiert:** Das Kern-Workout samt Schritten und Hauptzielen ist auf deiner Uhr. Öffne die Schrittnotizen auf der Uhr oder in der Hersteller-App für RPE-Hinweise, Wiederholungsbereiche oder eigene Übungsnamen.
+- **Eine Einheit wurde als nicht unterstützt übersprungen:** Prüfe die Plattformtabelle oben (z. B. unterstützt Wahoo nur Laufen und Radfahren), wechsle zu einer unterstützten Sportart oder exportiere manuell eine FIT-Datei.
+- **Ich habe eine Einheit in Garmin Connect gelöscht und möchte sie zurück:** Nimm eine kleine Änderung an der Einheit in Trainingload.ai vor oder nutze den manuellen Push in den Einheitsdetails.
+- **Apple Watch zeigt das heutige Workout nicht an:** Öffne die Trainingload.ai-iPhone-App mit Internetverbindung, damit sie kommende Einheiten aktualisieren und auf deine gekoppelte Apple Watch übertragen kann.
+
+## Nächste Schritte
+
+- Prüfe Plattform-Autorisierung und Sync-Richtungen unter [Strava, Garmin und COROS verbinden](/de/docs/guide/connect-third-party-platforms).
+- Vereinheitliche Kraftübungsnamen für noch besseres Garmin-Mapping in der [Kraft-Übungsbibliothek](/de/docs/guide/exercise-library).
+- Zeichne Einheiten mit Bluetooth-Sensoren und Apple Watch auf unter [Mobile Aufzeichnung](/de/docs/guide/mobile-recording).

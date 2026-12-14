@@ -44,8 +44,8 @@ export interface UserProfileResponse {
   equipmentWeight?: number;
   // 自行车重量
   bikeWeight?: number;
-  // 负荷计算优先级（POWER、HEART_RATE、PACE, SESSIONRPE）
-  loadSources?: ('POWER' | 'HEART_RATE' | 'PACE' | 'SESSIONRPE')[];
+  // Training load priority order (HEART_RATE, POWER, PACE, SESSIONRPE)
+  loadSources?: ('HEART_RATE' | 'POWER' | 'PACE' | 'SESSIONRPE')[];
   // 海拔优化模型
   altitudeOptimizationModel?: string;
   // 海拔阈值
@@ -79,8 +79,8 @@ export interface UpdateUserProfileRequest {
   state?: string;
   bio?: string;
   website?: string;
-  // 负荷计算优先级（POWER、HEART_RATE、PACE, SESSIONRPE）
-  loadSources?: ('POWER' | 'HEART_RATE' | 'PACE' | 'SESSIONRPE')[];
+  // Training load priority order (HEART_RATE, POWER, PACE, SESSIONRPE)
+  loadSources?: ('HEART_RATE' | 'POWER' | 'PACE' | 'SESSIONRPE')[];
   // 用户偏好的运动类型（RUN、CYCLING、SWIM）
   preferredSports?: ('RUN' | 'CYCLING' | 'SWIM' | 'STRENGTH')[];
   defaultVdotSource?: string;

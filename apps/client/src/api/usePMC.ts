@@ -3,7 +3,22 @@ import { apiFetch } from "@/lib/api";
 import { queryKeys } from "@/lib/query-keys";
 import dayjs from "dayjs";
 import { useMemo } from "react";
-import { calcClampedPercent, clamp } from "@/lib/utils";
+import { calcClampedPercent } from "@/lib/utils";
+import {
+  AC_RATIO_DOMAIN,
+  MONOTONY_DOMAIN,
+  TSB_DOMAIN,
+  classifyAcRatioZone,
+  classifyIntensityZone,
+  classifyMonotonyZone,
+  classifyTsbZone,
+  extractRecentPmcTrend,
+  toTrackPercent,
+  type ACRatioZone,
+  type IntensityZone,
+  type MonotonyZone,
+  type TsbZone,
+} from "@/app/[locale]/(main)/dashboard/components/FitnessStatus/fitness-thresholds";
 
 // PMC Data Type Definition
 export interface PMCData {
@@ -76,15 +91,43 @@ export interface PMCExtremes {
   atlRecordedAt?: string | null;
 }
 
-type TsbZone =
-  | "danger"
-  | "optimal"
-  | "neutral"
-  | "fresh"
-  | "peak"
-  | "transition";
-type ACRatioZone = "low" | "optimal" | "high" | "danger";
-type MonotonyZone = "none" | "low" | "moderate" | "high";
+export type { TsbZone, ACRatioZone, MonotonyZone, IntensityZone };
+
+const PMC_STALE_TIME_MS = 5 * 60_000;
+const PMC_GC_TIME_MS = 15 * 60_000;
+const DATE_ONLY_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
+
+export function normalizePmcDateOnly(raw?: string): string | undefined {
+  if (!raw) return undefined;
+  const trimmed = raw.trim();
+  if (!trimmed) return undefined;
+  if (DATE_ONLY_PATTERN.test(trimmed)) return trimmed;
+  const parsed = dayjs(trimmed);
+  return parsed.isValid() ? parsed.format("YYYY-MM-DD") : trimmed;
+}
+
+export function slicePmcSeries(
+  rows: PMCData[] | undefined,
+  startDate?: string,
+  endDate?: string,
+): PMCData[] | undefined {
+  if (!rows) return rows;
+  if (!startDate && !endDate) return rows;
+  return rows.filter((row) => {
+    const key = String(row.date).slice(0, 10);
+    if (startDate && key < startDate) return false;
+    if (endDate && key > endDate) return false;
+    return true;
+  });
+}
+
+function getSharedRecentPmcWindow() {
+  const today = dayjs();
+  return {
+    startDate: today.subtract(30, "day").format("YYYY-MM-DD"),
+    endDate: today.add(6, "day").format("YYYY-MM-DD"),
+  };
+}
 
 /**
  * FitnessStatus 专用：获取 PMC 概览数据 + 相关派生状态
@@ -94,60 +137,60 @@ export function useDashboardPMC() {
   const fitnessQuery = useQuery({
     queryKey: queryKeys.pmc.fitnessStatus(),
     queryFn: () => apiFetch<FitnessStatusData>("/pmc/status"),
+    staleTime: PMC_STALE_TIME_MS,
+    gcTime: PMC_GC_TIME_MS,
     placeholderData: keepPreviousData,
   });
 
   const extremesQuery = useQuery({
     queryKey: queryKeys.pmc.extremes(),
     queryFn: () => apiFetch<PMCExtremes>("/pmc/extremes"),
+    staleTime: PMC_STALE_TIME_MS,
+    gcTime: PMC_GC_TIME_MS,
     placeholderData: keepPreviousData,
   });
 
+  const trendRange = useMemo(
+    () => ({
+      startDate: dayjs().subtract(14, "day").format("YYYY-MM-DD"),
+      endDate: dayjs().format("YYYY-MM-DD"),
+    }),
+    [],
+  );
+
+  const recentPmcQuery = usePMCData(trendRange);
+
   const fitnessData = fitnessQuery.data;
   const pmcExtremes = extremesQuery.data;
+  const recentPmcSeries = recentPmcQuery.data;
   const isPending = fitnessQuery.isPending || extremesQuery.isPending;
 
   return useMemo(() => {
     const atlPercent = calcClampedPercent(fitnessData?.atl, pmcExtremes?.atl);
     const ctlPercent = calcClampedPercent(fitnessData?.ctl, pmcExtremes?.ctl);
 
+    const atlTrend = extractRecentPmcTrend(recentPmcSeries, "fatigue");
+    const ctlTrend = extractRecentPmcTrend(recentPmcSeries, "fitness");
+
     const tsbValue =
       fitnessData?.tsb !== undefined && Number.isFinite(fitnessData.tsb)
         ? fitnessData.tsb
         : 0;
-    const tsbDomainMin = -40;
-    const tsbDomainMax = 40;
-    const tsbFillPercent = clamp(
-      ((tsbValue - tsbDomainMin) / (tsbDomainMax - tsbDomainMin)) * 100,
-      0,
-      100,
-    );
-    const tsbZone: TsbZone =
-      tsbValue < -30
-        ? "danger"
-        : tsbValue < -10
-          ? "optimal"
-          : tsbValue < 5
-            ? "neutral"
-            : tsbValue < 15
-              ? "fresh"
-              : tsbValue < 25
-                ? "peak"
-                : "transition";
+    const tsbDomainMin = TSB_DOMAIN.min;
+    const tsbDomainMax = TSB_DOMAIN.max;
+    const tsbFillPercent = toTrackPercent(tsbValue, tsbDomainMin, tsbDomainMax);
+    const tsbZone: TsbZone = classifyTsbZone(fitnessData?.tsb);
 
     const acRatioValue =
       fitnessData?.acRatio !== undefined && Number.isFinite(fitnessData.acRatio)
         ? fitnessData.acRatio
         : 0;
-    const acRatioFillPercent = calcClampedPercent(acRatioValue, 2);
-    const acRatioZone: ACRatioZone =
-      acRatioValue < 0.8
-        ? "low"
-        : acRatioValue < 1.3
-          ? "optimal"
-          : acRatioValue < 1.5
-            ? "high"
-            : "danger";
+    const acRatioFillPercent = toTrackPercent(
+      acRatioValue,
+      AC_RATIO_DOMAIN.min,
+      AC_RATIO_DOMAIN.max,
+    );
+    const acRatioZone: ACRatioZone = classifyAcRatioZone(fitnessData?.acRatio);
 
     const monotonyValue =
       fitnessData?.monotony !== undefined &&
@@ -156,19 +199,16 @@ export function useDashboardPMC() {
         : undefined;
     const monotonyFillPercent =
       monotonyValue !== undefined
-        ? Math.max(
-            0,
-            Math.min(100, ((monotonyValue - 0.29) / (1.0 - 0.29)) * 100),
+        ? toTrackPercent(
+            monotonyValue,
+            MONOTONY_DOMAIN.min,
+            MONOTONY_DOMAIN.max,
           )
         : 0;
-    const monotonyZone: MonotonyZone =
-      monotonyValue === undefined
-        ? "none"
-        : monotonyValue < 0.6
-          ? "low"
-          : monotonyValue <= 0.8
-            ? "moderate"
-            : "high";
+    const monotonyZone: MonotonyZone = classifyMonotonyZone(monotonyValue);
+    const intensityZone: IntensityZone = classifyIntensityZone(
+      fitnessData?.intensity,
+    );
 
     return {
       fitnessData,
@@ -176,6 +216,10 @@ export function useDashboardPMC() {
       isPending,
       atlPercent,
       ctlPercent,
+      atlSeries14d: atlTrend.points,
+      atlDelta7d: atlTrend.delta7d,
+      ctlSeries14d: ctlTrend.points,
+      ctlDelta7d: ctlTrend.delta7d,
       tsbValue,
       tsbDomainMin,
       tsbDomainMax,
@@ -187,8 +231,9 @@ export function useDashboardPMC() {
       monotonyValue,
       monotonyFillPercent,
       monotonyZone,
+      intensityZone,
     };
-  }, [fitnessData, isPending, pmcExtremes]);
+  }, [fitnessData, isPending, pmcExtremes, recentPmcSeries]);
 }
 
 /**
@@ -212,26 +257,61 @@ export function useSmartCalculatePMC() {
  * Query PMC data by date range, aggregated by day
  * @param params Query parameters
  */
-export function usePMCData(params?: PMCDataParams) {
+export function usePMCData(
+  params?: PMCDataParams,
+  options?: { enabled?: boolean },
+) {
+  const normalizedStart = normalizePmcDateOnly(params?.startDate);
+  const normalizedEnd = normalizePmcDateOnly(params?.endDate);
+  const normalizedSport =
+    params?.sportType && params.sportType !== "all"
+      ? params.sportType
+      : undefined;
+
+  const sharedWindow = useMemo(() => getSharedRecentPmcWindow(), []);
+  const canShareRecentWindow =
+    !normalizedSport &&
+    Boolean(normalizedStart && normalizedEnd) &&
+    normalizedStart! >= sharedWindow.startDate &&
+    normalizedEnd! <= sharedWindow.endDate;
+
+  const fetchParams: PMCDataParams | undefined = canShareRecentWindow
+    ? sharedWindow
+    : params
+      ? {
+          ...(normalizedStart ? { startDate: normalizedStart } : {}),
+          ...(normalizedEnd ? { endDate: normalizedEnd } : {}),
+          ...(normalizedSport ? { sportType: normalizedSport } : {}),
+        }
+      : undefined;
+
   return useQuery<PMCData[] | undefined>({
-    queryKey: queryKeys.pmc.series(params),
+    queryKey: queryKeys.pmc.series(fetchParams),
     queryFn: async () => {
       const searchParams = new URLSearchParams();
 
-      if (params?.startDate) {
-        searchParams.append("startDate", params.startDate);
+      if (fetchParams?.startDate) {
+        searchParams.append("startDate", fetchParams.startDate);
       }
-      if (params?.endDate) {
-        searchParams.append("endDate", params.endDate);
+      if (fetchParams?.endDate) {
+        searchParams.append("endDate", fetchParams.endDate);
       }
-      if (params?.sportType && params.sportType !== "all") {
-        searchParams.append("sportType", params.sportType);
+      if (fetchParams?.sportType && fetchParams.sportType !== "all") {
+        searchParams.append("sportType", fetchParams.sportType);
       }
 
-      const url = `/pmc/data${searchParams.toString() ? `?${searchParams.toString()}` : ""}`;
+      const qs = searchParams.toString();
+      const url = qs ? `/pmc/data?${qs}` : "/pmc/data";
       const data = await apiFetch<PMCData[]>(url);
       return data;
     },
+    select: canShareRecentWindow
+      ? (rows) => slicePmcSeries(rows, normalizedStart, normalizedEnd)
+      : undefined,
+    enabled: options?.enabled ?? true,
+    staleTime: PMC_STALE_TIME_MS,
+    gcTime: PMC_GC_TIME_MS,
+    placeholderData: keepPreviousData,
     refetchOnWindowFocus: false,
   });
 }

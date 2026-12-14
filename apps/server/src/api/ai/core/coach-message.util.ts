@@ -25,6 +25,7 @@ const COACH_UI_SURFACE_TOOL_NAMES = new Set([
   'PmcRange',
   'TrainingVisualization',
   'CoachHealthVisualization',
+  'CoachMetricCard',
   'CoachDetailView',
   'ProfileZones',
   'ProfileZoneRanges',
@@ -134,7 +135,10 @@ export function coachSsePayloadForModelUnavailable(args: {
 }
 
 /** 客户端断开 / 主动停止时的 SSE 载荷（总超时属于模型失败，走 coachSsePayloadForModelUnavailable）。 */
-export function coachSsePayloadForAbort(i18n: I18nService, lang = 'en'): {
+export function coachSsePayloadForAbort(
+  i18n: I18nService,
+  lang = 'en',
+): {
   code: 'aborted';
   message: string;
 } {

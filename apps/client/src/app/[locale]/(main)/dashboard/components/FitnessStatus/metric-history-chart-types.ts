@@ -11,12 +11,16 @@ export type MetricKey =
   | "intensity"
   | "ftp"
   | "cp"
+  | "wPrime"
   | "pMax"
   | "tp"
   | "cs"
+  | "dPrime"
+  | "aetPace"
   | "maxHr"
   | "restingHr"
   | "lthr"
+  | "weight"
   | "weekPressure"
   | "weekCount"
   | "weekDuration"
@@ -27,7 +31,7 @@ export type MetricKey =
   | "weekClimb"
   | "weekCalories";
 
-export type RangeDays = "7" | "14" | "30" | "60";
+export type RangeDays = "7" | "14" | "30" | "60" | "90" | "180" | "365";
 
 export interface HistoryItem {
   date: string;

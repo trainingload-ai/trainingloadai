@@ -48,7 +48,7 @@ export const PaceInput = ({
   );
   const triggerClassName = cn(
     size === "sm" ? "w-16" : "w-[74px]",
-    "bg-background",
+    "shadow-[inset_0_0_0_1px_hsl(var(--foreground)/0.08)] dark:shadow-[inset_0_0_0_1px_hsl(var(--foreground)/0.14)]",
   );
 
   const emit = React.useCallback(

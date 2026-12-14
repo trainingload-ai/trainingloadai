@@ -9,17 +9,25 @@ import {
 } from "@/lib/map-thumbnail";
 import { cn } from "@/lib/utils";
 
+const LOCAL_HTTP_IMAGE_URL = /^http:\/\/(?:localhost|127\.0\.0\.1)(?::\d+)?\//i;
+
+function isLocalHttpImageUrl(url: string): boolean {
+  return LOCAL_HTTP_IMAGE_URL.test(url);
+}
+
 export function MapThumbnail({
   className,
   darkUrl,
   fallback,
   lightUrl,
+  priority = false,
   sizes,
 }: {
   className?: string;
   darkUrl?: string | null;
   fallback: ReactNode;
   lightUrl?: string | null;
+  priority?: boolean;
   sizes: string;
 }) {
   const resolvedLightUrl = resolveMapThumbnailUrl(lightUrl);
@@ -61,7 +69,9 @@ export function MapThumbnail({
           src={sharedCandidate}
           alt=""
           fill
+          priority={priority}
           sizes={sizes}
+          unoptimized={isLocalHttpImageUrl(sharedCandidate)}
           onError={() => markFailed(sharedCandidate)}
           className="object-cover"
         />
@@ -73,7 +83,9 @@ export function MapThumbnail({
               src={candidates.light}
               alt=""
               fill
+              priority={priority}
               sizes={sizes}
+              unoptimized={isLocalHttpImageUrl(candidates.light)}
               onError={() => markFailed(candidates.light!)}
               className="object-cover dark:hidden"
             />
@@ -84,7 +96,9 @@ export function MapThumbnail({
               src={candidates.dark}
               alt=""
               fill
+              priority={priority}
               sizes={sizes}
+              unoptimized={isLocalHttpImageUrl(candidates.dark)}
               onError={() => markFailed(candidates.dark!)}
               className="hidden object-cover dark:block"
             />

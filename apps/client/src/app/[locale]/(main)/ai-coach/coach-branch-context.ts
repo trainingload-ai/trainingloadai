@@ -19,15 +19,13 @@ export function getBranchContextFromSearchParams(
   const workoutId = searchParams.get("workoutId")?.trim() || "";
 
   if (branchId) return { branchId, ...(caseId ? { caseId } : {}) };
-  // An Athlete State Case without an active plan has neither contextId nor
-  // planId. caseId is still authoritative request context and must survive
-  // through the first structured answer.
-  if (!contextId && !args.planId && !caseId) return null;
+  // Under the single-primary-plan model, ordinary chat entries no longer open
+  // implicit CoachBranches from planId/contextId. Only explicit caseId (e.g.
+  // Athlete State Case HIGH_CONCERN safety mode) is preserved as request context.
+  if (!caseId) return null;
 
   return {
-    ...(caseId ? { caseId } : {}),
-    ...(contextId ? { contextId } : {}),
-    ...(args.planId ? { planId: args.planId } : {}),
+    caseId,
     openReason:
       searchParams.get("openReason")?.trim() || args.intent || "coach_seed",
     sourceNode: {

@@ -73,10 +73,11 @@ export function UserProfileNumberTileField({
           <div className="text-sm text-muted-foreground">{description}</div>
         </AdaptiveDialogHeader>
         <div className="space-y-2">
-          <div className="flex items-center gap-2 rounded-md border bg-muted/25 p-3">
+          <div className="flex items-center gap-2 rounded-surface bg-surface p-3">
             <Input
               aria-invalid={!valid}
               autoFocus
+              className="bg-card"
               inputMode="decimal"
               max={max}
               min={min}

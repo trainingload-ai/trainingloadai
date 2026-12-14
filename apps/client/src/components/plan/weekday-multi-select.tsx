@@ -1,6 +1,7 @@
 "use client";
 
-import { Check, ChevronDown } from "lucide-react";
+import { ArrowDown01Icon, Tick02Icon } from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import {
@@ -61,6 +62,7 @@ export function WeekdayMultiSelect({
         <Button
           type="button"
           variant="outline"
+          size="control"
           role="combobox"
           aria-expanded={open}
           aria-label={ariaLabel}
@@ -76,7 +78,7 @@ export function WeekdayMultiSelect({
               ? selectedLabels.join(separator)
               : placeholder}
           </span>
-          <ChevronDown
+          <HugeIcon icon={ArrowDown01Icon}
             aria-hidden="true"
             className={cn(
               "size-4 shrink-0 text-muted-foreground transition-transform",
@@ -104,16 +106,16 @@ export function WeekdayMultiSelect({
                   >
                     <span
                       className={cn(
-                        "flex size-4 items-center justify-center rounded-sm border",
+                        "flex size-4 items-center justify-center rounded-sm",
                         isSelected
-                          ? "border-emerald-600 bg-emerald-600 text-white"
-                          : "border-input",
+                          ? "bg-brand text-brand-foreground"
+                          : "bg-input-surface",
                       )}
                     >
                       {isSelected ? (
-                        <Check
+                        <HugeIcon icon={Tick02Icon}
                           aria-hidden="true"
-                          className="size-3 text-white dark:text-zinc-950"
+                          className="size-3"
                         />
                       ) : null}
                     </span>
@@ -123,7 +125,7 @@ export function WeekdayMultiSelect({
               })}
             </CommandGroup>
           </CommandList>
-          <div className="border-t px-3 py-2 text-xs text-muted-foreground">
+          <div className="bg-surface px-3 py-2 text-caption text-muted-foreground">
             {selectionLabel(value.length, maxSelected)}
           </div>
         </Command>

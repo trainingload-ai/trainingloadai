@@ -1,6 +1,7 @@
 "use client";
 
-import { ShieldCheck } from "lucide-react";
+import { ShieldCheckIcon } from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 
@@ -27,11 +28,11 @@ export function AiDataConsentPrompt({
     <>
       {compact ? (
         <section
-          className={cn("rounded-md bg-muted/45 p-3", className)}
+          className={cn("rounded-card bg-surface p-4", className)}
         >
           <div className="flex min-w-0 items-start gap-3">
-            <span className="mt-0.5 grid size-8 shrink-0 place-items-center rounded-md bg-background text-muted-foreground">
-              <ShieldCheck className="size-4" aria-hidden="true" />
+            <span className="mt-1 grid size-8 shrink-0 place-items-center rounded-control bg-card text-muted-foreground">
+              <HugeIcon icon={ShieldCheckIcon} className="size-4" aria-hidden="true" />
             </span>
             <div className="min-w-0 flex-1">
               <h2 className="text-sm font-semibold text-foreground">
@@ -57,7 +58,7 @@ export function AiDataConsentPrompt({
           className={cn("px-4 py-6 text-center", className)}
         >
           <span className="mx-auto grid size-10 place-items-center rounded-md bg-muted text-muted-foreground">
-            <ShieldCheck className="size-[18px]" aria-hidden="true" />
+            <HugeIcon icon={ShieldCheckIcon} className="size-[18px]" aria-hidden="true" />
           </span>
           <h2 className="mt-4 text-xl font-semibold tracking-normal text-foreground sm:text-2xl">
             {t("title")}

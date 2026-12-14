@@ -60,8 +60,8 @@ describe('Athlete State Skill result persistence', () => {
       { recentActivities: ['normal'] },
     );
     f.turn.recordRead(
-      'memory.search',
-      { query: 'recovery' },
+      'health.summary',
+      { date: '2026-12-09' },
       { claim: 'private athlete feedback' },
     );
     f.turn.recordRead(
@@ -83,7 +83,7 @@ describe('Athlete State Skill result persistence', () => {
     expect(evidence.snapshot.reads.map((read: any) => read.tool)).toEqual([
       'training.data_coverage',
       'training.readiness',
-      'memory.search',
+      'health.summary',
       'plan.execution_context',
     ]);
     expect(JSON.stringify(evidence)).not.toContain('private athlete feedback');
@@ -169,5 +169,99 @@ describe('Athlete State Skill result persistence', () => {
     expect(f.saveAssessment.mock.calls[0][0].evidence.snapshot.timezone).toBe(
       'Asia/Shanghai',
     );
+  });
+
+  it('AS03: rejects stale assessment when memory.semanticRevision changes before submit or inside commit verification', async () => {
+    const f = fixture();
+    let currentMemoryRevision = 'mem-v1';
+    const facts = {
+      build: jest.fn(async () => ({
+        revision: 'shared-r1',
+        memorySemanticRevision: currentMemoryRevision,
+        memory: { semanticRevision: currentMemoryRevision },
+        status: 'AVAILABLE',
+      })),
+      memoryRevision: jest.fn(async () => currentMemoryRevision),
+    };
+    const service = new AthleteStateAgentService(
+      {
+        saveAssessment: jest.fn(async (args: any) => {
+          await args.verifyBeforeCommit?.({});
+          return { assessment: { id: 'assessment', ...args.result } };
+        }),
+      } as never,
+      f.updates as never,
+      facts as never,
+    );
+
+    // Case 1: memory changes before pre-submit check (shared revision stays identical)
+    const turn1 = service.openTurn({
+      ...f.input,
+      factContext: {
+        date: '2026-12-13',
+        timezone: 'Asia/Shanghai',
+        revision: 'shared-r1',
+        memorySemanticRevision: 'mem-v1',
+        memory: { semanticRevision: 'mem-v1' },
+        status: 'AVAILABLE',
+      } as never,
+    });
+    turn1.recordRead('training.data_coverage', {}, { complete: true });
+    turn1.recordRead('training.readiness', {}, { ok: true });
+    currentMemoryRevision = 'mem-v2';
+    await expect(turn1.submit(result)).rejects.toThrow(
+      'ATHLETE_STATE_FACTS_CHANGED',
+    );
+
+    // Case 2: memory changes between pre-submit build() and transaction commit verifyBeforeCommit()
+    currentMemoryRevision = 'mem-v2';
+    facts.memoryRevision.mockResolvedValueOnce('mem-v3');
+    const turn2 = service.openTurn({
+      ...f.input,
+      factContext: {
+        date: '2026-12-13',
+        timezone: 'Asia/Shanghai',
+        revision: 'shared-r1',
+        memorySemanticRevision: 'mem-v2',
+        memory: { semanticRevision: 'mem-v2' },
+        status: 'AVAILABLE',
+      } as never,
+    });
+    turn2.recordRead('training.data_coverage', {}, { complete: true });
+    turn2.recordRead('training.readiness', {}, { ok: true });
+    await expect(turn2.submit(result)).rejects.toThrow(
+      'ATHLETE_STATE_FACTS_CHANGED',
+    );
+
+    // Case 3: unchanged memory commits with persisted memorySemanticRevision
+    currentMemoryRevision = 'mem-v2';
+    const saveSpy = jest.fn(async (args: any) => {
+      await args.verifyBeforeCommit?.({});
+      return { assessment: { id: 'assessment-ok', ...args.result } };
+    });
+    const serviceOk = new AthleteStateAgentService(
+      { saveAssessment: saveSpy } as never,
+      f.updates as never,
+      facts as never,
+    );
+    const turn3 = serviceOk.openTurn({
+      ...f.input,
+      factContext: {
+        date: '2026-12-13',
+        timezone: 'Asia/Shanghai',
+        revision: 'shared-r1',
+        memorySemanticRevision: 'mem-v2',
+        memory: { semanticRevision: 'mem-v2' },
+        status: 'AVAILABLE',
+      } as never,
+    });
+    turn3.recordRead('training.data_coverage', {}, { complete: true });
+    turn3.recordRead('training.readiness', {}, { ok: true });
+    await expect(turn3.submit(result)).resolves.toMatchObject({
+      assessmentId: 'assessment-ok',
+    });
+    expect(
+      saveSpy.mock.calls[0][0].evidence.snapshot.memorySemanticRevision,
+    ).toBe('mem-v2');
   });
 });

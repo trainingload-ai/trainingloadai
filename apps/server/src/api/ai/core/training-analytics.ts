@@ -23,11 +23,18 @@ import {
   type TrainingVisualizationView,
 } from '@shared/training-visualization';
 
+import {
+  calendarWeekRange,
+  type CalendarWeekStart,
+} from '@shared/calendar-week';
+import { MAX_SERVER_QUERY_DAYS } from './metric-card-policy';
+
 dayjs.extend(utc);
 dayjs.extend(timezonePlugin);
 dayjs.extend(isoWeek['default'] || isoWeek);
 
 export const MAX_TRAINING_ANALYSIS_DAYS = 365;
+export const MAX_TRAINING_ANALYSIS_QUERY_DAYS = MAX_SERVER_QUERY_DAYS;
 export const MAX_TRAINING_ANALYSIS_ACTIVITIES = 5_000;
 
 const ACTIVITY_MEASURES = new Set<TrainingAnalysisMeasure>(
@@ -79,10 +86,10 @@ export function assertTrainingAnalysisQuery(query: TrainingAnalysisQuery) {
   }
   if (
     dayjs.utc(query.to).diff(dayjs.utc(query.from), 'day') + 1 >
-    MAX_TRAINING_ANALYSIS_DAYS
+    MAX_TRAINING_ANALYSIS_QUERY_DAYS
   ) {
     throw new Error(
-      `Date range too large (max ${MAX_TRAINING_ANALYSIS_DAYS} days)`,
+      `Date range too large (max ${MAX_TRAINING_ANALYSIS_QUERY_DAYS} days)`,
     );
   }
   if (
@@ -170,7 +177,10 @@ export function bucketForDate(
 ) {
   const local = dayjs(date).tz(timezone);
   if (groupBy === 'WEEK') {
-    const range = calendarWeekRange(local.format('YYYY-MM-DD'), calendarWeekStart);
+    const range = calendarWeekRange(
+      local.format('YYYY-MM-DD'),
+      calendarWeekStart,
+    );
     return {
       key: range.from,
       label: range.from,
@@ -254,14 +264,19 @@ function summarizeActivities(
 
   const allValues: Partial<Record<TrainingAnalysisMeasure, number | null>> = {
     ACTIVITY_COUNT: rows.length,
-    DURATION_MIN: durationActivityCount ? rounded(totalDurationSec / 60, 1) : null,
-    DISTANCE_KM: distanceActivityCount ? rounded(totalDistanceM / 1_000, 2) : null,
+    DURATION_MIN: durationActivityCount
+      ? rounded(totalDurationSec / 60, 1)
+      : null,
+    DISTANCE_KM: distanceActivityCount
+      ? rounded(totalDistanceM / 1_000, 2)
+      : null,
     AVG_SPEED_KMH:
       distanceDurationSec > 0
         ? rounded((pairedDistanceM / distanceDurationSec) * 3.6, 2)
         : null,
     AVG_PACE_SEC_PER_KM:
-      pairedDistanceM > 0 && new Set(rows.map((row) => row.sportType)).size === 1
+      pairedDistanceM > 0 &&
+      new Set(rows.map((row) => row.sportType)).size === 1
         ? rounded((distanceDurationSec * 1_000) / pairedDistanceM, 1)
         : null,
     AVG_DURATION_MIN: durationActivityCount
@@ -287,28 +302,41 @@ function summarizeActivities(
   ) as Partial<Record<TrainingAnalysisMeasure, number | null>>;
   const coverage: Partial<Record<TrainingAnalysisMeasure, number>> = {};
   const coverageDetails: NonNullable<TrainingDatasetV1['coverageDetails']> = {};
-  const byActivity = (known: number) => ({ known, total: rows.length, unit: 'count' as const });
-  const byDuration = (seconds: number) => ({
-    known: rounded(seconds / 60, 1), total: rounded(totalDurationSec / 60, 1), unit: 'min' as const,
+  const byActivity = (known: number) => ({
+    known,
+    total: rows.length,
+    unit: 'count' as const,
   });
-  const allCoverageDetails: NonNullable<TrainingDatasetV1['coverageDetails']> = {
-    AVG_HEART_RATE: byDuration(heartRate.knownSeconds),
-    AVG_POWER: byDuration(power.knownSeconds),
-    AVG_SPEED_KMH: byActivity(pairedActivityCount),
-    AVG_PACE_SEC_PER_KM: byActivity(pairedActivityCount),
-    DISTANCE_KM: byActivity(distanceActivityCount),
-    AVG_DISTANCE_KM: byActivity(distanceActivityCount),
-    DURATION_MIN: byActivity(durationActivityCount),
-    AVG_DURATION_MIN: byActivity(durationActivityCount),
-  };
+  const byDuration = (seconds: number) => ({
+    known: rounded(seconds / 60, 1),
+    total: rounded(totalDurationSec / 60, 1),
+    unit: 'min' as const,
+  });
+  const allCoverageDetails: NonNullable<TrainingDatasetV1['coverageDetails']> =
+    {
+      AVG_HEART_RATE: byDuration(heartRate.knownSeconds),
+      AVG_POWER: byDuration(power.knownSeconds),
+      AVG_SPEED_KMH: byActivity(pairedActivityCount),
+      AVG_PACE_SEC_PER_KM: byActivity(pairedActivityCount),
+      DISTANCE_KM: byActivity(distanceActivityCount),
+      AVG_DISTANCE_KM: byActivity(distanceActivityCount),
+      DURATION_MIN: byActivity(durationActivityCount),
+      AVG_DURATION_MIN: byActivity(durationActivityCount),
+    };
   for (const measure of measures) {
     const detail = allCoverageDetails[measure];
     if (detail) coverageDetails[measure] = detail;
     if (measure === 'AVG_HEART_RATE' || measure === 'AVG_POWER') {
-      const knownSeconds = measure === 'AVG_HEART_RATE' ? heartRate.knownSeconds : power.knownSeconds;
-      coverage[measure] = totalDurationSec > 0 ? rounded(knownSeconds / totalDurationSec, 3) : 0;
+      const knownSeconds =
+        measure === 'AVG_HEART_RATE'
+          ? heartRate.knownSeconds
+          : power.knownSeconds;
+      coverage[measure] =
+        totalDurationSec > 0 ? rounded(knownSeconds / totalDurationSec, 3) : 0;
     } else {
-      coverage[measure] = detail?.total ? rounded(detail.known / detail.total, 3) : Number(measure === 'ACTIVITY_COUNT');
+      coverage[measure] = detail?.total
+        ? rounded(detail.known / detail.total, 3)
+        : Number(measure === 'ACTIVITY_COUNT');
     }
   }
   return { values, coverage, coverageDetails };
@@ -399,7 +427,10 @@ type PmcAccumulator = {
   rows: PMCData[];
 };
 
-function pmcValue(row: PMCData, measure: TrainingAnalysisMeasure): number | null {
+function pmcValue(
+  row: PMCData,
+  measure: TrainingAnalysisMeasure,
+): number | null {
   switch (measure) {
     case 'DAILY_LOAD':
       return row.dailyValue ?? null;
@@ -428,10 +459,15 @@ function summarizePmcBucket(
 ) {
   return Object.fromEntries(
     measures.map((measure) => {
-      const values = rows.map((row) => pmcValue(row, measure)).filter((value) => value !== null);
-      const value = measure === 'ATL' || measure === 'CTL' || measure === 'TSB'
-        ? values.at(-1) ?? null
-        : values.length ? values.reduce((sum, item) => sum + item, 0) : null;
+      const values = rows
+        .map((row) => pmcValue(row, measure))
+        .filter((value) => value !== null);
+      const value =
+        measure === 'ATL' || measure === 'CTL' || measure === 'TSB'
+          ? (values.at(-1) ?? null)
+          : values.length
+            ? values.reduce((sum, item) => sum + item, 0)
+            : null;
       return [measure, value == null ? null : rounded(value, 1)];
     }),
   ) as Partial<Record<TrainingAnalysisMeasure, number | null>>;
@@ -486,9 +522,14 @@ export function buildPmcTrainingDataset(args: {
       buckets.set(bucket.key, existing);
     }
     if (args.query.groupBy === 'DAY' && args.records.length > 0) {
-      for (let cursor = dayjs.utc(args.query.from); cursor.format('YYYY-MM-DD') <= args.query.to; cursor = cursor.add(1, 'day')) {
+      for (
+        let cursor = dayjs.utc(args.query.from);
+        cursor.format('YYYY-MM-DD') <= args.query.to;
+        cursor = cursor.add(1, 'day')
+      ) {
         const bucket = bucketForDate(cursor.toDate(), 'DAY', 'UTC');
-        if (!buckets.has(bucket.key)) buckets.set(bucket.key, { ...bucket, rows: [] });
+        if (!buckets.has(bucket.key))
+          buckets.set(bucket.key, { ...bucket, rows: [] });
       }
     }
     rows = [...buckets.values()]
@@ -510,11 +551,15 @@ export function buildPmcTrainingDataset(args: {
     timezone: args.timezone,
     rows,
     summary,
-    coverage: Object.fromEntries(args.query.measures.map((item) => [
-      item,
-      args.records.filter((record) => pmcValue(record, item) !== null).length /
-        (dayjs.utc(args.query.to).diff(dayjs.utc(args.query.from), 'day') + 1),
-    ])),
+    coverage: Object.fromEntries(
+      args.query.measures.map((item) => [
+        item,
+        args.records.filter((record) => pmcValue(record, item) !== null)
+          .length /
+          (dayjs.utc(args.query.to).diff(dayjs.utc(args.query.from), 'day') +
+            1),
+      ]),
+    ),
     complete: true,
     truncated: false,
     fingerprint,
@@ -648,4 +693,3 @@ export function isTrainingVisualizationView(
     value as TrainingVisualizationView,
   );
 }
-import { calendarWeekRange, type CalendarWeekStart } from '@shared/calendar-week';

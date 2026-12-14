@@ -1,31 +1,15 @@
-import { clsx, type ClassValue } from "clsx";
-import { extendTailwindMerge } from "tailwind-merge";
 import dayjs from "dayjs";
-import duration from "dayjs/plugin/duration";
-import { round } from "lodash";
-import { formatValue, getUnit } from "@/hooks/useFormatterBySettings";
+export { cn } from "./cn";
 
-dayjs.extend(duration);
-
-const mergeTailwindClasses = extendTailwindMerge({
-  extend: {
-    theme: {
-      text: [
-        "mobile-micro",
-        "mobile-unit",
-        "mobile-caption",
-        "mobile-control",
-        "mobile-body",
-        "mobile-subtitle",
-        "mobile-headline",
-        "mobile-title",
-      ],
-    },
-  },
-});
-
-export function cn(...inputs: ClassValue[]) {
-  return mergeTailwindClasses(clsx(inputs));
+export function roundNumber(value: number, precision = 0): number {
+  if (!Number.isFinite(value)) return value;
+  const decimals = Math.trunc(precision);
+  if (decimals === 0) return Math.round(value);
+  const shift = (n: number, exp: number) => {
+    const [coeff, existingExp = "0"] = String(n).split("e");
+    return Number(`${coeff}e${Number(existingExp) + exp}`);
+  };
+  return shift(Math.round(shift(value, decimals)), -decimals);
 }
 
 export function clamp(n: number, min: number, max: number) {
@@ -57,7 +41,10 @@ export function calcClampedPercent(
   return clamp(rounded, min, max);
 }
 
-export function calcTsbSignedPercent(tsb: number | undefined, atl: number | undefined) {
+export function calcTsbSignedPercent(
+  tsb: number | undefined,
+  atl: number | undefined,
+) {
   if (
     tsb === undefined ||
     atl === undefined ||
@@ -68,6 +55,22 @@ export function calcTsbSignedPercent(tsb: number | undefined, atl: number | unde
     return 0;
   }
   return clamp(Math.round((tsb / atl) * 100), -100, 100);
+}
+
+export function formatElapsedSeconds(
+  value: number | string | undefined | null,
+): string {
+  const numeric = typeof value === "number" ? value : Number(value);
+  if (!Number.isFinite(numeric) || numeric <= 0) {
+    return "00:00";
+  }
+  const totalSeconds = Math.round(numeric);
+  const hours = Math.floor(totalSeconds / 3600);
+  const minutes = Math.floor((totalSeconds % 3600) / 60);
+  const seconds = totalSeconds % 60;
+  const mm = String(minutes).padStart(2, "0");
+  const ss = String(seconds).padStart(2, "0");
+  return hours > 0 ? `${hours}:${mm}:${ss}` : `${mm}:${ss}`;
 }
 
 export const formatter = (
@@ -81,10 +84,12 @@ export const formatter = (
       return dayjs(value).format("YYYY-MM-DD");
     // Milliseconds
     case "elTime":
-      return dayjs.duration((value as number) / 1000, "s").format("mm:ss");
+      return formatElapsedSeconds(
+        typeof value === "number" ? value / 1000 : Number(value) / 1000,
+      );
     // Seconds
     case "elTimeS":
-      return dayjs.duration(value as number, "s").format("mm:ss");
+      return formatElapsedSeconds(value);
     case "pace": {
       const seconds = value as number;
       if (
@@ -98,9 +103,22 @@ export const formatter = (
       return `${m}:${s.toString().padStart(2, "0")}`;
     }
     default:
-      return `${round(Number(value) / 1000, 2)} km`;
+      return `${roundNumber(Number(value) / 1000, 2)} km`;
   }
 };
+
+function formatMetricDuration(seconds: number): string {
+  const hours = Math.floor(seconds / 3600);
+  const minutes = Math.floor((seconds % 3600) / 60);
+  const secs = Math.floor(seconds % 60);
+  if (hours > 0) {
+    return `${hours}:${minutes.toString().padStart(2, "0")}:${secs.toString().padStart(2, "0")}`;
+  }
+  if (minutes > 0) {
+    return `${minutes}:${secs.toString().padStart(2, "0")}`;
+  }
+  return secs.toString();
+}
 
 export function formatBySettings(
   value: number,
@@ -118,11 +136,34 @@ export function formatBySettings(
   },
 ): string {
   const { systemUnit = "metric" } = options || {};
+  const valueNum = Number.isFinite(Number(value)) ? Number(value) : 0;
 
-  const formattedValue = formatValue(value, metricType, systemUnit);
-  const unit = getUnit(metricType, systemUnit);
-
-  return `${formattedValue} ${unit}`.trim();
+  switch (metricType) {
+    case "count":
+      return valueNum.toFixed(0);
+    case "duration":
+      return formatMetricDuration(valueNum);
+    case "speed":
+      return systemUnit === "imperial"
+        ? `${(valueNum * 2.236936).toFixed(1)} mi/h`
+        : `${(valueNum * 3.6).toFixed(1)} km/h`;
+    case "distance":
+      return systemUnit === "imperial"
+        ? `${(valueNum / 1609.34).toFixed(2)} mi`
+        : `${(valueNum / 1000).toFixed(2)} km`;
+    case "heartRate":
+      return `${Math.round(valueNum)} bpm`;
+    case "power":
+      return `${Math.round(valueNum)} W`;
+    case "cadence":
+      return `${Math.round(valueNum)} rpm`;
+    case "elevation":
+      return systemUnit === "imperial"
+        ? `${(valueNum * 3.28084).toFixed(0)} ft`
+        : `${valueNum.toFixed(0)} m`;
+    default:
+      return valueNum.toString();
+  }
 }
 
 export const parsePace = (str: string): number | undefined => {

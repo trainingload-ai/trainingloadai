@@ -5,46 +5,46 @@ description: 选择 ChatGPT、Codex、Claude Code、Claude Desktop、Cursor、VS
 
 # 连接 AI 客户端
 
-所有客户端都使用同一个远程 Streamable HTTP 端点：
+所有客户端都连接到同一个远程 Streamable HTTP 端点：
 
 ```text
 https://api.trainingload.ai/mcp
 ```
 
-TrainingLoad 使用 OAuth 2.1 discovery、PKCE S256、refresh token 轮换和 resource-bound access token。不要把 API Key 或 access token 写入配置文件。
+Trainingload.ai 采用 OAuth 2.1 自动发现、PKCE S256、刷新令牌轮换和绑定资源的访问令牌。请勿在配置文件中手写 API Key 或访问令牌。
 
 ## 选择你的客户端
 
 | 客户端 | 最短连接方式 | 完整指南 |
 | --- | --- | --- |
-| ChatGPT | Plugins 中添加 custom MCP server | [ChatGPT](/zh/docs/mcp/clients/chatgpt) |
+| ChatGPT | 在 Plugins 中添加自定义 MCP 服务 | [ChatGPT](/zh/docs/mcp/clients/chatgpt) |
 | Codex | `codex mcp add trainingload --url https://api.trainingload.ai/mcp` | [Codex](/zh/docs/mcp/clients/codex) |
 | Claude Code | `claude mcp add --transport http --scope user trainingload https://api.trainingload.ai/mcp` | [Claude Code](/zh/docs/mcp/clients/claude-code) |
 | Claude Desktop | Customize → Connectors → Add custom connector | [Claude Desktop](/zh/docs/mcp/clients/claude-desktop) |
-| Cursor | 在 `~/.cursor/mcp.json` 添加远程服务 | [Cursor](/zh/docs/mcp/clients/cursor) |
-| VS Code | MCP: Add Server → HTTP | [VS Code](/zh/docs/mcp/clients/vscode) |
+| Cursor | 在 `~/.cursor/mcp.json` 中添加远程服务 | [Cursor](/zh/docs/mcp/clients/cursor) |
+| VS Code | 命令面板执行 `MCP: Add Server` → HTTP | [VS Code](/zh/docs/mcp/clients/vscode) |
 | opencode | 在 `opencode.json` 中添加 `remote` 配置 | [opencode](/zh/docs/mcp/clients/opencode) |
 
-## 默认权限
+## 默认授权范围
 
-建议首次授权：
+首次连接建议授予以下只读权限：
 
 ```text
 openid profile email offline_access profile:read activity:read training:read plan:read competition:read
 ```
 
-`health:read` 被刻意留在默认授权之外。只有希望客户端读取精简每日健康摘要时才增加它。
+`health:read` 默认不包含在内。只有当你希望客户端读取精简的每日健康摘要时，才需要额外批准该权限。
 
-## 所有客户端通用的验收步骤
+## 连接后的通用验证步骤
 
-1. 能力目录中应出现 24 个 tools、3 个 resources 和 3 个 prompts；未授权 `health:read` 时，健康工具仍可显示为可发起增量授权的入口。
-2. 发送：“使用 TrainingLoad 总结我当前的训练状态，并说明使用的日期和时区。”
-3. 客户端应调用 `get_training_snapshot`，不能要求你粘贴 token。
-4. 结果应区分空值和 0，并显示 TrainingLoad 工具调用。
-5. 再问一个周期比较问题，确认客户端能调用 `compare_training_periods`。
+1. 能力目录中应列出 **25 个只读工具**、**3 个资源**和 **3 个提示词模板**；即使尚未授予 `health:read`，健康摘要工具仍会显示为可触发增量授权的入口。
+2. 发送提问：“使用 Trainingload.ai 总结我当前的训练状态，并说明使用的日期和时区。”
+3. 客户端应自动调用 `get_training_snapshot`，整个过程不会要求你粘贴令牌。
+4. 回答应清楚区分“无数据”和“0”，并能看到调用了 Trainingload.ai 工具。
+5. 再试一个周期对比问题，确认客户端能正常调用 `compare_training_periods`。
 
 ## 撤销或重新连接
 
-在 TrainingLoad 账号授权页面找到对应客户端，可查看 scopes、最近使用时间并撤销。撤销后，如果客户端仍显示旧状态，请在客户端断开或清除该 MCP 的 OAuth 会话，再重新连接。
+在 Trainingload.ai 账号的已授权应用页面中，可以查看每个客户端的授权范围与最近使用时间，并随时撤销访问。撤销后，如果客户端界面仍残留旧连接状态，请在客户端内断开或清除该 MCP 服务的 OAuth 会话，再重新连接。
 
-遇到问题请查看[故障排查](/zh/docs/mcp/troubleshooting)。
+连接或授权遇到问题时，请查看[MCP 故障排查](/zh/docs/mcp/troubleshooting)。

@@ -1,4 +1,6 @@
 import { HttpException, Inject, Injectable, Logger } from '@nestjs/common';
+import { acquireHashtextAdvisoryXactLock } from '@/prisma/hashtext-advisory-lock';
+import { lockFitnessUser } from '@/prisma/fitness-write-lock';
 import { BusinessException } from '@/filters/business-exception/business.exception';
 import { BUSINESS_ERROR_CODE } from '@/filters/business-exception/business-exception.error.codes';
 import { PrismaService } from '@/prisma/prisma.service';
@@ -69,6 +71,10 @@ import { UserService } from '../user/user.service';
 import { UserTimezoneInitializerService } from '@/timezone/user-timezone-initializer.service';
 import { resolveEffectiveActivityVo2Max } from '@/analyze/vo2max/vo2max-source';
 import { LoadReadoutService } from './load-readout.service';
+import {
+  computePolylineBoundsAndCenter,
+  MAX_OVERVIEW_POLYLINE_POINTS,
+} from '@/utils/activity-polyline.util';
 import { readyActivityWhere } from '@/utils/activity-ready-where';
 import { createActivityInputReplayJob } from '@/analyze/activity-recompute-job.writer';
 import { StorageObjectGarbageCollectorService } from '@/sensor/parquet-garbage-collector.service';
@@ -113,13 +119,13 @@ import { ActivityAnalyzeMode } from './metrics/activity-analyze-mode';
 import { ActivityMetricsPipelineService } from './metrics/activity-metrics-pipeline.service';
 import { ActivityMapDerivationService } from './activity-map-derivation.service';
 import { ActivityQueryService } from './activity-query.service';
-import { ActivityAiReviewService } from './activity-ai-review.service';
 import { ActivityMapThumbJobService } from './activity-map-thumb-job.service';
 import { PlanLinkMatcherService } from '@/api/plan/plan-link-matcher.service';
 import { PlanActivityLinkService } from '@/api/plan/application/plan-activity-link.service';
 import { TimezoneInferenceService } from '@/timezone/timezone-inference.service';
 import { ActivityWeatherService } from '@/weather/activity-weather.service';
 import { UserAnalysisConfigService } from '@/api/user/user-analysis-config.service';
+import { ImportingJobService } from '@/importing/importing-job.service';
 
 /** preprocessComputedFields 入参（避免位置参数混用体重与海拔阈值） */
 interface PreprocessComputedFieldsOptions {
@@ -150,7 +156,6 @@ export class ActivityService {
     private readonly metricsPipeline: ActivityMetricsPipelineService,
     private readonly activityQuery: ActivityQueryService,
     private readonly mapDerivation: ActivityMapDerivationService,
-    private readonly activityAiReviewService: ActivityAiReviewService,
     private readonly activityMapThumbJobService: ActivityMapThumbJobService,
     private readonly loadReadout: LoadReadoutService,
     private readonly planLinkMatcher: PlanLinkMatcherService,
@@ -161,6 +166,7 @@ export class ActivityService {
     private readonly users: UserQueryService,
     private readonly activityWeather: ActivityWeatherService,
     private readonly analysisConfigs: UserAnalysisConfigService,
+    private readonly importJobs: ImportingJobService,
   ) {}
 
   /** Activity.timezone 为空且有起点坐标时，用 geo-tz 补写 IANA；已有来源时区不覆盖。 */
@@ -842,6 +848,10 @@ export class ActivityService {
     hashId: string,
     tx: Prisma.TransactionClient,
   ): Promise<{ afterCommit: () => Promise<void> }> {
+    if (userId) {
+      await acquireHashtextAdvisoryXactLock(tx, userId);
+      await lockFitnessUser(tx, userId);
+    }
     const where: Prisma.ActivityWhereInput = readyActivityWhere({ hashId });
     if (userId) where.userId = userId;
     const activity = await tx.activity.findFirst({ where });
@@ -853,20 +863,27 @@ export class ActivityService {
         ),
       });
     }
+    if (!userId && activity.userId) {
+      await acquireHashtextAdvisoryXactLock(tx, activity.userId);
+      await lockFitnessUser(tx, activity.userId);
+    }
 
     // 删除活动会级联删除 link；先记住由该 link 自动完成的课程，删除后再恢复孤儿课程。
-    const autoCompletedWorkoutIds =
+    const autoCompletedWorkoutIds = (
       await this.planActivityLinks.findAutoCompletedWorkoutIdsForActivity(
         activity.id,
         tx,
-      );
+      )
+    ).sort();
 
     // 查找与该活动有关联的第三方活动
     const mappings = await tx.activityThirdPartyMapping.findMany({
       where: { activityId: activity.id },
       select: { thirdPartyActivityId: true },
     });
-    const thirdPartyActivityIds = mappings.map((m) => m.thirdPartyActivityId);
+    const thirdPartyActivityIds = Array.from(
+      new Set(mappings.map((m) => m.thirdPartyActivityId)),
+    ).sort((a, b) => a - b);
 
     // 在事务中删除活动及其关联的第三方活动和派生对象
     const [parquetFiles, mapThumb] = await Promise.all([
@@ -899,6 +916,11 @@ export class ActivityService {
       tx,
     );
 
+    // IMP09: Record minimal deletion tombstones per (userId, sourceKind, sourceUid)
+    // inside the same delete transaction so automatic background sync retries
+    // cannot resurrect explicitly deleted activities.
+    await this.recordActivityDeletionTombstones(tx, userId, activity.id);
+
     // 先删除第三方活动（会级联删除映射）
     if (thirdPartyActivityIds.length > 0) {
       await tx.thirdPartyActivity.deleteMany({
@@ -920,6 +942,98 @@ export class ActivityService {
     return {
       afterCommit: async () => undefined,
     };
+  }
+
+  private async recordActivityDeletionTombstones(
+    tx: Prisma.TransactionClient,
+    userId: string,
+    activityId: number,
+  ): Promise<void> {
+    const sourceObjectsRepo =
+      typeof this.importJobs?.sourceObjects === 'function'
+        ? this.importJobs.sourceObjects(tx)
+        : null;
+    if (
+      typeof tx.activitySource?.findMany !== 'function' ||
+      typeof sourceObjectsRepo?.upsert !== 'function'
+    ) {
+      return;
+    }
+
+    const sources = await tx.activitySource.findMany({
+      where: { activityId, userId },
+      select: {
+        sourceKind: true,
+        provider: true,
+        sourceUid: true,
+        externalId: true,
+        sourceObjectId: true,
+      },
+    });
+    if (!sources.length) return;
+
+    const deletedAtIso = new Date().toISOString();
+    const tombstoneKeys = new Map<
+      string,
+      {
+        sourceKind: $Enums.ImportSourceKind;
+        provider: $Enums.ThirdPartyProvider | null;
+        sourceUid: string;
+        externalId: string | null;
+      }
+    >();
+
+    for (const source of sources) {
+      const normalizedExternalId = source.externalId?.trim() || null;
+      tombstoneKeys.set(`${source.sourceKind}:${source.sourceUid}`, {
+        sourceKind: source.sourceKind,
+        provider: source.provider,
+        sourceUid: source.sourceUid,
+        externalId: normalizedExternalId,
+      });
+    }
+
+    for (const entry of tombstoneKeys.values()) {
+      const identity = {
+        userId,
+        sourceKind: entry.sourceKind,
+        sourceUid: entry.sourceUid,
+      };
+      const existing =
+        typeof sourceObjectsRepo.findUnique === 'function'
+          ? await sourceObjectsRepo.findUnique({
+              where: { import_source_object_identity_unique: identity },
+              select: { metadata: true, externalId: true },
+            })
+          : null;
+      const existingMeta =
+        existing?.metadata &&
+        typeof existing.metadata === 'object' &&
+        !Array.isArray(existing.metadata)
+          ? (existing.metadata as Record<string, unknown>)
+          : {};
+      const nextMeta: Prisma.InputJsonValue = {
+        ...existingMeta,
+        userDeletedAt: deletedAtIso,
+        userDeletedActivityId: activityId,
+      };
+      await sourceObjectsRepo.upsert({
+        where: { import_source_object_identity_unique: identity },
+        create: {
+          ...identity,
+          provider: entry.provider ?? undefined,
+          externalId: entry.externalId ?? undefined,
+          objectType: 'activity_deleted_tombstone',
+          metadata: nextMeta,
+        },
+        update: {
+          ...(entry.externalId && !existing?.externalId
+            ? { externalId: entry.externalId }
+            : {}),
+          metadata: nextMeta,
+        },
+      });
+    }
   }
 
   /**
@@ -960,6 +1074,8 @@ export class ActivityService {
     }
 
     await this.prisma.$transaction(async (tx) => {
+      await acquireHashtextAdvisoryXactLock(tx, userId);
+      await lockFitnessUser(tx, userId);
       await tx.activity.update({
         where: { id: activityWithLoadContext.id },
         data: {
@@ -1007,44 +1123,43 @@ export class ActivityService {
     activityIds: number[],
   ): Promise<{ deleted: number }> {
     try {
+      const sortedActivityIds = Array.from(new Set(activityIds)).sort(
+        (a, b) => a - b,
+      );
       const activities = await this.prisma.activity.findMany({
-        where: readyActivityWhere({ id: { in: activityIds }, userId }),
+        where: readyActivityWhere({ id: { in: sortedActivityIds }, userId }),
       });
-      if (activities.length !== activityIds.length) {
+      if (activities.length !== sortedActivityIds.length) {
         throw new BusinessException({
           code: BUSINESS_ERROR_CODE.COMMON,
           message: '部分活动不存在或无权限删除',
         });
       }
       const result = await this.prisma.$transaction(async (tx) => {
-        const autoCompletedWorkoutIds = Array.from(
-          new Set(
-            (
-              await Promise.all(
-                activityIds.map((activityId) =>
-                  this.planActivityLinks.findAutoCompletedWorkoutIdsForActivity(
-                    activityId,
-                    tx,
-                  ),
-                ),
-              )
-            ).flat(),
-          ),
-        );
-        const [mappings, parquetFiles, mapThumbs] = await Promise.all([
-          tx.activityThirdPartyMapping.findMany({
-            where: { activityId: { in: activityIds } },
-            select: { thirdPartyActivityId: true },
-          }),
-          this.sensorFiles.parquetFiles(tx).findMany({
-            where: { activityId: { in: activityIds } },
-            select: { activityId: true, parquetPath: true },
-          }) as Promise<Array<{ activityId: number; parquetPath: string }>>,
-          tx.activityMapThumbJob.findMany({
-            where: { activityId: { in: activityIds } },
-            select: { activityId: true, r2Key: true, r2DarkKey: true },
-          }),
-        ]);
+        await acquireHashtextAdvisoryXactLock(tx, userId);
+        await lockFitnessUser(tx, userId);
+        const autoCompletedSet = new Set<string>();
+        for (const activityId of sortedActivityIds) {
+          const linked =
+            await this.planActivityLinks.findAutoCompletedWorkoutIdsForActivity(
+              activityId,
+              tx,
+            );
+          for (const wid of linked) autoCompletedSet.add(wid);
+        }
+        const autoCompletedWorkoutIds = Array.from(autoCompletedSet).sort();
+        const mappings = await tx.activityThirdPartyMapping.findMany({
+          where: { activityId: { in: sortedActivityIds } },
+          select: { thirdPartyActivityId: true },
+        });
+        const parquetFiles = (await this.sensorFiles.parquetFiles(tx).findMany({
+          where: { activityId: { in: sortedActivityIds } },
+          select: { activityId: true, parquetPath: true },
+        })) as Array<{ activityId: number; parquetPath: string }>;
+        const mapThumbs = await tx.activityMapThumbJob.findMany({
+          where: { activityId: { in: sortedActivityIds } },
+          select: { activityId: true, r2Key: true, r2DarkKey: true },
+        });
 
         await this.storageGarbageCollector.enqueueObjects(
           [
@@ -1070,14 +1185,14 @@ export class ActivityService {
 
         const thirdPartyActivityIds = Array.from(
           new Set(mappings.map((mapping) => mapping.thirdPartyActivityId)),
-        );
+        ).sort((a, b) => a - b);
         if (thirdPartyActivityIds.length > 0) {
           await tx.thirdPartyActivity.deleteMany({
             where: { id: { in: thirdPartyActivityIds }, userId },
           });
         }
         const deleted = await tx.activity.deleteMany({
-          where: { id: { in: activityIds }, userId },
+          where: { id: { in: sortedActivityIds }, userId },
         });
         const effectiveFrom = activities
           .map((activity) => activity.startTime)
@@ -1134,8 +1249,28 @@ export class ActivityService {
     center?: [number, number];
   }> {
     try {
-      // 构建查询条件
-      const where: Prisma.ActivityWhereInput = readyActivityWhere({ userId });
+      // Only select activities that can actually produce a GPS route so indoor
+      // or strength workouts never consume `take` slots or trigger cold Parquet
+      // scans on every request.
+      const baseWhere = readyActivityWhere({ userId });
+      const existingAnd = Array.isArray(baseWhere.AND)
+        ? baseWhere.AND
+        : baseWhere.AND
+          ? [baseWhere.AND]
+          : [];
+      const where: Prisma.ActivityWhereInput = {
+        ...baseWhere,
+        AND: [
+          ...existingAnd,
+          {
+            OR: [
+              { startLat: { not: null }, startLng: { not: null } },
+              { polylineSegments: { some: {} } },
+              { polyline: { isNot: null } },
+            ],
+          },
+        ],
+      };
 
       if (filters?.sportType && isSportType(filters.sportType)) {
         where.sportType = filters.sportType;
@@ -1153,12 +1288,13 @@ export class ActivityService {
         }
       }
 
-      // 查询活动数据
+      // Project only the minimal columns needed for batched polyline lookup.
       const activities = await this.prisma.activity.findMany({
         where,
         orderBy: { startTime: 'desc' },
         ...(filters?.take ? { take: filters.take } : {}),
         select: {
+          id: true,
           hashId: true,
           elapsedTime: true,
           startTime: true,
@@ -1168,29 +1304,42 @@ export class ActivityService {
       if (activities.length === 0) {
         return { maps: [] };
       }
-      // 依赖单活动层生成逻辑，聚合所有活动的图层
-      const results = await Promise.all(
-        activities.map((a) => {
-          const sampling = this.computeSamplingPercentage(a.elapsedTime ?? 0);
-          return this.mapDerivation.getActivityLayerByHash(a.hashId, sampling, {
-            userId,
-            readOnly: filters?.readOnly,
-          });
-        }),
+
+      const batchMaps = await this.mapDerivation.getActivitiesLayersBatch(
+        activities.map((activity) => ({
+          id: activity.id,
+          hashId: activity.hashId,
+          userId,
+          elapsedTime: activity.elapsedTime,
+        })),
+        {
+          readOnly: filters?.readOnly,
+          maxPointsPerPolyline: MAX_OVERVIEW_POLYLINE_POINTS,
+          // Keep persisted polylines full-resolution; only pass a downsampling
+          // hint for read-only requests that never write back to the cache.
+          ...(filters?.readOnly
+            ? {
+                samplingPercentage: this.computeSamplingPercentage(
+                  activities.reduce(
+                    (max, activity) => Math.max(max, activity.elapsedTime ?? 0),
+                    0,
+                  ),
+                ),
+              }
+            : {}),
+        },
       );
-      // 取出
+
       const startTimeByHashId = new Map<string, string | undefined>(
         activities.map((a) => [
           a.hashId,
           a.startTime ? a.startTime.toISOString() : undefined,
         ]),
       );
-      const maps = results
-        .flatMap((r) => r.maps)
-        .map((m) => ({
-          ...m,
-          startTime: startTimeByHashId.get(m.hashId),
-        }));
+      const maps = batchMaps.map((m) => ({
+        ...m,
+        startTime: startTimeByHashId.get(m.hashId),
+      }));
       const { bounds, center } = await this.computeBoundsAndCenter(maps);
 
       return { maps, bounds, center };
@@ -1217,37 +1366,8 @@ export class ActivityService {
     bounds?: [[number, number], [number, number]];
     center?: [number, number];
   }> {
-    // Mapbox polyline 解码为 [lat,lng]，但前端地图 center 需要 [lng,lat]。
     try {
-      if (!maps || maps.length === 0) {
-        return {};
-      }
-
-      const polyline = await import('@mapbox/polyline');
-      const { getBounds } = await import('geolib');
-
-      const coordsAll: Array<{ latitude: number; longitude: number }> = [];
-      for (const m of maps) {
-        const coords = polyline.decode(m.polyline); // [lat, lng][]
-        for (const c of coords) {
-          coordsAll.push({ latitude: c[0], longitude: c[1] });
-        }
-      }
-
-      const b = getBounds(coordsAll);
-      if (!b) {
-        return {};
-      }
-
-      const bounds: [[number, number], [number, number]] = [
-        [b.minLat, b.minLng],
-        [b.maxLat, b.maxLng],
-      ];
-      const centerLng = (b.minLng + b.maxLng) / 2;
-      const centerLat = (b.minLat + b.maxLat) / 2;
-      const center: [number, number] = [centerLng, centerLat]; // [lng, lat]
-
-      return { bounds, center };
+      return computePolylineBoundsAndCenter(maps);
     } catch (e) {
       this.logger.error(
         `[计算边界与中心点] 失败：${
@@ -1278,83 +1398,43 @@ export class ActivityService {
     return Math.max(1, Math.min(percentage, 100));
   }
 
-  /**
-   * 获取活动的每分钟心率功率比数据
-   * @param hashId 活动hashId
-   * @param userId 用户ID
-   * @returns 每分钟心率功率比数据
-   */
-  async getHeartRatePowerRatio(
-    hashId: string,
-    userId?: string,
-  ): Promise<
-    {
-      time: string;
-      heartRate: number;
-      power: number;
-      ratio: number;
-      distance: number;
-    }[]
-  > {
+  async getHeartRatePowerRatio(hashId: string, userId?: string) {
     try {
-      if (!hashId) {
-        throw new BusinessException({
-          code: BUSINESS_ERROR_CODE.COMMON,
-          message: this.i18n.t('common.error.activity_hash_id_cannot_be_empty'),
-        });
-      }
-      const where: Prisma.ActivityWhereInput = readyActivityWhere({ hashId });
-      if (userId) where.userId = userId;
-      const activity = await this.prisma.activity.findFirst({ where });
-      if (!activity) {
-        throw new BusinessException({
-          code: BUSINESS_ERROR_CODE.COMMON,
-          message: this.i18n.t(
-            'common.error.activity_not_found_or_no_permission',
-          ),
-        });
-      }
-
-      // 直接使用 SQL 层面的分钟级聚合
+      const activity = await this.activityQuery.getActivityMetricContext(
+        hashId,
+        userId,
+      );
       const aggregatedData = await this.sensorDataService.aggregateByTimeMulti(
         [activity.id],
         ['heartRate', 'power', 'distance'],
         'second',
       );
 
-      const normalizedData = aggregatedData.filter((data) => {
-        const hr = data.heartRate;
-        const power = data.power;
-        return (
-          hr != null &&
-          !isNaN(hr) &&
-          hr >= 0 &&
-          power != null &&
-          !isNaN(power) &&
-          power >= 0
-        );
-      });
-
-      if (!normalizedData || normalizedData.length === 0) {
-        return [];
-      }
-
-      // 计算功率效率因子并过滤无效数据
-      const result = normalizedData.map((data) => {
+      const result: Array<{
+        time: string;
+        heartRate: number;
+        power: number;
+        ratio: number;
+        distance: number;
+      }> = [];
+      for (const data of aggregatedData) {
+        if (
+          !Number.isFinite(data.heartRate) ||
+          !Number.isFinite(data.power) ||
+          data.power < 0
+        )
+          continue;
         const heartRate = Math.round(data.heartRate);
+        if (heartRate <= 0) continue;
         const power = Math.round(data.power);
-        const ratio = Number((power / heartRate).toFixed(2));
-        const distance = data.distance || 0;
-
-        return {
+        result.push({
           time: data.time_period,
           heartRate,
           power,
-          ratio,
-          distance,
-        };
-      });
-
+          ratio: Number((power / heartRate).toFixed(2)),
+          distance: Number.isFinite(data.distance) ? data.distance : 0,
+        });
+      }
       return result;
     } catch (e) {
       this.logger.error(
@@ -1382,17 +1462,10 @@ export class ActivityService {
     activityHashId: string,
     userId?: string,
   ): Promise<HeartRateBaseResultDto> {
-    if (!activityHashId) {
-      throw new BusinessException({
-        code: BUSINESS_ERROR_CODE.COMMON,
-        message: this.i18n.t('common.error.activity_hash_id_cannot_be_empty'),
-      });
-    }
-    const activity = await this.activityQuery.getActivityByHashId(
+    const activity = await this.activityQuery.getActivityHeartRateContext(
       activityHashId,
       userId,
     );
-
     const hrThreshold = await this.userService.getUserHeartRateThreshold(
       userId,
       activity.sportType,
@@ -1401,12 +1474,7 @@ export class ActivityService {
     );
     const maxHr = hrThreshold?.maxHeartRate ?? undefined;
     const restHr = hrThreshold?.restingHeartRate ?? undefined;
-    const trainingEffect = await this.prisma.activityTrainingEffect.findFirst({
-      where: { activityId: activity.id },
-    });
-    const activityTrimp = await this.prisma.activityTrimp.findFirst({
-      where: { activityId: activity.id },
-    });
+    const { epoc: trainingEffect, trimp: activityTrimp } = activity;
     const reserve = maxHr && restHr ? round(maxHr - restHr, 0) : undefined;
     // 心率强度百分比 储备心率算法
     const intensity =
@@ -1458,35 +1526,17 @@ export class ActivityService {
     hashId: string,
     userId?: string,
   ): Promise<PowerBasicResponse | undefined> {
-    const activity = await this.activityQuery.getActivityByHashId(
+    const activity = await this.activityQuery.getActivityPowerContext(
       hashId,
       userId,
     );
-    if (!activity) {
-      return undefined;
-    }
-
-    // Fetch related power analysis data
-    const activityWithPowerStats = await this.prisma.activity.findUnique({
-      where: { id: activity.id },
-      include: {
-        coggan: true,
-        bikeScore: true,
-        fitnessMetricsSnapshot: true,
-      },
-    });
-
-    if (!activityWithPowerStats) {
-      return undefined;
-    }
-
     const profile = await this.userService.getComposedUserProfile(
       userId,
       activity.sportType,
       activity.startTime ?? undefined,
     );
 
-    const { coggan, bikeScore, avgPower, maxPower } = activityWithPowerStats;
+    const { coggan, bikeScore, avgPower, maxPower } = activity;
     // WKG
     const WKG =
       avgPower && profile?.weight
@@ -1494,24 +1544,20 @@ export class ActivityService {
         : undefined;
 
     const aePower =
-      activityWithPowerStats.aePower ??
-      (avgPower &&
-      activityWithPowerStats.avgHeartRate &&
-      activityWithPowerStats.avgHeartRate > 0
-        ? round(avgPower / activityWithPowerStats.avgHeartRate, 2)
+      activity.aePower ??
+      (avgPower && activity.avgHeartRate && activity.avgHeartRate > 0
+        ? round(avgPower / activity.avgHeartRate, 2)
         : undefined);
-    const re = activityWithPowerStats.re ?? undefined;
-    const ei = activityWithPowerStats.ei ?? undefined;
+    const re = activity.re ?? undefined;
+    const ei = activity.ei ?? undefined;
 
-    const ftpValue =
-      activityWithPowerStats.fitnessMetricsSnapshot?.ftpValue ?? profile?.ftp;
-    const cpValue =
-      activityWithPowerStats.fitnessMetricsSnapshot?.cpValue ?? profile?.cp;
+    const ftpValue = activity.fitnessMetricsSnapshot?.ftpValue ?? profile?.ftp;
+    const cpValue = activity.fitnessMetricsSnapshot?.cpValue ?? profile?.cp;
     const ftp = ftpValue ? round(ftpValue, 0) : undefined;
     const cp = cpValue ? round(cpValue, 0) : undefined;
 
-    const eftp = round(activityWithPowerStats.eftp, 0) || undefined;
-    const ecp = round(activityWithPowerStats.ecp, 0) || undefined;
+    const eftp = round(activity.eftp, 0) || undefined;
+    const ecp = round(activity.ecp, 0) || undefined;
 
     const result: PowerBasicResponse = {
       avg: avgPower ?? undefined,
@@ -1555,37 +1601,10 @@ export class ActivityService {
     avgAerobicEfficiency?: number;
     vo2max?: number;
   }> {
-    if (!hashId) {
-      throw new BusinessException({
-        code: BUSINESS_ERROR_CODE.COMMON,
-        message: this.i18n.t('common.error.activity_hash_id_cannot_be_empty'),
-      });
-    }
-
-    const where: Prisma.ActivityWhereInput = readyActivityWhere({ hashId });
-    if (userId) where.userId = userId;
-
-    const activity = await this.prisma.activity.findFirst({
-      where,
-      include: {
-        vo2max: true,
-        fitnessMetricsSnapshot: {
-          select: {
-            resolutionVersion: true,
-            resolvedVo2maxValue: true,
-          },
-        },
-      },
-    });
-
-    if (!activity) {
-      throw new BusinessException({
-        code: BUSINESS_ERROR_CODE.ACTIVITY_NOT_FOUND,
-        message: this.i18n.t(
-          'common.error.activity_not_found_or_no_permission',
-        ),
-      });
-    }
+    const activity = await this.activityQuery.getActivityPaceContext(
+      hashId,
+      userId,
+    );
 
     // Calculations
     const avgSpeed =
@@ -1636,7 +1655,7 @@ export class ActivityService {
       });
     }
 
-    const activity = await this.activityQuery.getActivityByHashId(
+    const activity = await this.activityQuery.getActivityMetricContext(
       hashId,
       userId,
     );
@@ -1679,7 +1698,7 @@ export class ActivityService {
     activityHashId: string,
     userId?: string,
   ): Promise<DurationCurve | null> {
-    const activity = await this.activityQuery.getActivityByHashId(
+    const activity = await this.activityQuery.getActivityMetricContext(
       activityHashId,
       userId,
     );
@@ -1773,7 +1792,7 @@ export class ActivityService {
    * @returns
    */
   async isActivityAnalyzed(hashId: string, userId: string) {
-    const activity = await this.activityQuery.getActivityByHashId(
+    const activity = await this.activityQuery.getActivityMetricContext(
       hashId,
       userId,
     );
@@ -1926,7 +1945,7 @@ export class ActivityService {
     activityHashId: string,
     userId: string,
   ): Promise<SwimReviewResult> {
-    const activity = await this.activityQuery.getActivityByHashId(
+    const activity = await this.activityQuery.getActivityMetricContext(
       activityHashId,
       userId,
     );
@@ -1941,11 +1960,23 @@ export class ActivityService {
       });
     }
 
-    // 计算每条 length 的持续时间（使用累计 elapsedTime 的差值）和距离（使用泳池长度）
-    const poolLengthValue = activity.poolLength ?? 0;
+    // Compute each length's cumulative elapsed time, preserving unknown pool
+    // length and unavailable stroke counts instead of fabricating zeros.
+    const poolLengthValue =
+      typeof activity.poolLength === 'number' &&
+      Number.isFinite(activity.poolLength) &&
+      activity.poolLength > 0
+        ? activity.poolLength
+        : null;
     let totalElapsedTime = 0;
     const lengths = sensorLength.map((row, idx) => {
       totalElapsedTime += row.totalElapsedTime ?? 0;
+      const resolvedTotalStrokes =
+        typeof row.totalStrokes === 'number' && Number.isFinite(row.totalStrokes)
+          ? row.totalStrokes
+          : typeof row.strokeCount === 'number' && Number.isFinite(row.strokeCount)
+            ? row.strokeCount
+            : null;
       return {
         timestamp: dayjs(row.timestamp).toDate(),
         messageIndex: row.messageIndex ?? null,
@@ -1954,7 +1985,7 @@ export class ActivityService {
         duration: row.totalElapsedTime,
         elapsedTime: totalElapsedTime,
         distance: poolLengthValue,
-        totalStrokes: row.totalStrokes ?? 0,
+        totalStrokes: resolvedTotalStrokes,
         speed: row.avgSpeed ?? 0,
         swimStroke: row.swimStroke ?? '',
         avgSwimmingCadence: row.avgSwimmingCadence ?? 0,
@@ -2298,21 +2329,6 @@ export class ActivityService {
     });
     if (!activity || !userId) return [];
     return this.metricsPipeline.runHeavy(activity, userId);
-  }
-
-  async enqueueActivityAiReviewForImport(
-    activityId: number,
-    userId: string,
-    source: string = 'import-post-process-heavy',
-  ): Promise<void> {
-    const language = await this.userService.getPreferredLocale(userId);
-    await this.activityAiReviewService.enqueueForActivity({
-      activityId,
-      userId,
-      trigger: $Enums.ActivityAiReviewTrigger.IMPORT,
-      language,
-      metadata: { source },
-    });
   }
 
   /**  分析 activity 分析步骤 */
@@ -3710,7 +3726,7 @@ export class ActivityService {
     hashId: string,
     userId?: string,
   ): Promise<HeartRateDurationCurvePoint[]> {
-    const activity = await this.activityQuery.getActivityByHashId(
+    const activity = await this.activityQuery.getActivityMetricContext(
       hashId,
       userId,
     );

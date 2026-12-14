@@ -28,6 +28,7 @@ import { ExternalProviderCredentialVault } from './external-provider-credential-
     ExternalProviderCredentialVault,
     ExternalProviderConnectionService,
     ExternalProviderOAuthStateService,
+    ExternalProviderWebhookSignalService,
     ExternalProviderWebhookInboxService,
     ExternalProviderWebhookDispatcherService,
     ExternalProviderStatusQueryService,

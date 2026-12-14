@@ -1,23 +1,22 @@
 "use client";
 
 import * as React from "react";
-import { useLocale } from "next-intl";
-import { CartesianGrid, Line, LineChart, XAxis, YAxis } from "recharts";
-import { useActivityMetricSummary } from "@/api/charts";
+import { useLocale, useTranslations } from "next-intl";
+import { getLocalIanaTimezone, useActivityMetricSummary } from "@/api/charts";
 import { Card, CardContent } from "@/components/ui/card";
-import {
-  ChartContainer,
-  ChartTooltip,
-  ChartTooltipContent,
-} from "@/components/ui/chart";
+import { ChartContainer, ChartTooltipFrame } from "@/components/ui/chart";
+import { SimpleUplotChart } from "@/components/charts/uplot/SimpleUplotChart";
 import { Skeleton } from "@/components/ui/skeleton";
+import { getUnit } from "@/hooks/useFormatterBySettings";
 import { dayjs } from "@/lib/dayjs-tz";
 import { useStore } from "@/lib/store";
 import {
   activitiesStatsChartConfig,
+  aggregateActivityMetricBucket,
   formatActivityTooltipValue,
   formatActivityYAxisTick,
-  isAverageMetric,
+  getActivityMetricLabel,
+  parseActivityCalendarDateKey,
   toActivityChartValue,
   type SupportedMetricKey,
 } from "../components/ActivitiesStats/activities-stats-model";
@@ -52,7 +51,7 @@ export function buildActivityMetricChartRows({
   systemUnit,
   locale,
 }: {
-  rows: Array<{ time: string; value: number }> | undefined;
+  rows: Array<{ time: string; value: number | null; samples?: number }> | undefined;
   granularity: ChartGranularity;
   metricKey: SupportedMetricKey;
   systemUnit: "metric" | "imperial";
@@ -60,32 +59,38 @@ export function buildActivityMetricChartRows({
 }) {
   const byPeriod = new Map<
     string,
-    { date: dayjs.Dayjs; sum: number; count: number }
+    {
+      date: dayjs.Dayjs;
+      rows: Array<{ time: string; value: number | null; samples?: number }>;
+    }
   >();
 
   for (const row of rows ?? []) {
-    const date = dayjs(row.time);
+    const dateKey = parseActivityCalendarDateKey(row.time);
+    const date = dateKey ? dayjs(dateKey) : dayjs(row.time);
     if (!date.isValid()) continue;
     const bucketStart = getChartBucketStart(date, granularity);
     const key = bucketStart.format("YYYY-MM-DD");
     const current = byPeriod.get(key) ?? {
       date: bucketStart,
-      sum: 0,
-      count: 0,
+      rows: [],
     };
-    current.sum += row.value;
-    if (row.value > 0) current.count += 1;
+    current.rows.push({
+      time: row.time,
+      value: row.value,
+      samples: row.samples,
+    });
     byPeriod.set(key, current);
   }
 
   return Array.from(byPeriod.values())
     .sort((a, b) => a.date.valueOf() - b.date.valueOf())
     .map((aggregate) => {
-      const raw = isAverageMetric(metricKey)
-        ? aggregate.count > 0
-          ? aggregate.sum / aggregate.count
-          : 0
-        : aggregate.sum;
+      const aggregated = aggregateActivityMetricBucket(
+        aggregate.rows,
+        metricKey,
+      );
+      const raw = aggregated.value ?? 0;
 
       return {
         period: formatChartPeriodLabel({
@@ -108,6 +113,8 @@ export function ActivitiesMetricLineChart({
   year: number;
 }) {
   const locale = useLocale();
+  const tActivities = useTranslations("activities");
+  const tDashboard = useTranslations("dashboard");
   const { activitiesFilters, systemUnit } = useStore();
   const selectedSportType = activitiesFilters.selectedSportType;
   const start = React.useMemo(
@@ -119,11 +126,14 @@ export function ActivitiesMetricLineChart({
     const today = dayjs().endOf("day");
     return yearEnd.isAfter(today) ? today : yearEnd;
   }, [year]);
+  const timezone = React.useMemo(() => getLocalIanaTimezone(), []);
   const { data, isLoading } = useActivityMetricSummary(metricKey, {
-    start: start.toISOString(),
-    end: end.toISOString(),
+    startDate: start.format("YYYY-MM-DD"),
+    endDate: end.format("YYYY-MM-DD"),
+    timezone,
     sportType: selectedSportType,
     mode: "range",
+    aggVersion: "2",
   });
   const chartRows = React.useMemo(
     () =>
@@ -137,57 +147,93 @@ export function ActivitiesMetricLineChart({
     [data?.rows, granularity, locale, metricKey, systemUnit],
   );
 
+  const metricUnit =
+    metricKey === "duration" ? "" : getUnit(metricKey, systemUnit);
+  const seriesColor = activitiesStatsChartConfig[metricKey].color;
+  const seriesLabel = getActivityMetricLabel(tActivities, tDashboard, metricKey);
+  const xValues = React.useMemo(
+    () => chartRows.map((_, index) => index),
+    [chartRows],
+  );
+  const xLabels = React.useMemo(
+    () => chartRows.map((row) => String(row.period)),
+    [chartRows],
+  );
+  const series = React.useMemo(
+    () => [
+      {
+        key: metricKey,
+        label: seriesLabel,
+        values: chartRows.map((row) => {
+          const val = Number(row[metricKey]);
+          return Number.isFinite(val) ? val : null;
+        }),
+        type: "line" as const,
+        color: seriesColor,
+        width: 2,
+        showPoints: chartRows.length <= 45,
+        pointSize: 5,
+        spline: true,
+      },
+    ],
+    [chartRows, metricKey, seriesColor, seriesLabel],
+  );
+
   return (
-    <Card className="rounded-surface border-0 bg-muted pc:border pc:border-border/70 pc:bg-card">
+    <Card>
       <CardContent>
+        {metricUnit ? (
+          <div className="mb-1 flex items-center justify-end text-caption font-medium text-muted-foreground">
+            <span>{metricUnit}</span>
+          </div>
+        ) : null}
         {isLoading ? (
-          <Skeleton className="h-[260px] w-full animate-none rounded-md bg-neutral-100 dark:bg-muted/45" />
+          <Skeleton className="h-[260px] w-full animate-none rounded-control bg-muted" />
         ) : (
           <ChartContainer
             config={activitiesStatsChartConfig}
             className="h-[260px] w-full"
           >
-            <LineChart
-              data={chartRows}
-              margin={{ top: 14, right: 16, left: -16, bottom: 16 }}
-            >
-              <CartesianGrid
-                vertical={false}
-                strokeDasharray="3 3"
-                className="stroke-muted"
-              />
-              <XAxis
-                dataKey="period"
-                tickLine={false}
-                axisLine={false}
-                tickMargin={10}
-                minTickGap={24}
-              />
-              <YAxis
-                tickLine={false}
-                axisLine={false}
-                tickFormatter={(value) =>
-                  formatActivityYAxisTick(value, metricKey)
-                }
-              />
-              <ChartTooltip
-                content={
-                  <ChartTooltipContent
-                    formatter={(value) =>
-                      formatActivityTooltipValue(value, metricKey, systemUnit)
-                    }
-                  />
-                }
-              />
-              <Line
-                type="monotone"
-                dataKey={metricKey}
-                stroke={`var(--color-${metricKey})`}
-                strokeWidth={2}
-                dot={{ r: 3 }}
-                activeDot={{ r: 4 }}
-              />
-            </LineChart>
+            <SimpleUplotChart
+              xValues={xValues}
+              xLabels={xLabels}
+              series={series}
+              yAxis={{
+                side: "left",
+                size: 44,
+                formatTick: (value) =>
+                  formatActivityYAxisTick(value, metricKey),
+              }}
+              padding={[14, 16, 12, 4]}
+              renderTooltip={(idx) => {
+                const row = chartRows[idx];
+                if (!row) return null;
+                return (
+                  <ChartTooltipFrame>
+                    <div className="font-medium text-foreground">
+                      {String(row.period)}
+                    </div>
+                    <div className="flex items-center justify-between gap-4">
+                      <span className="flex items-center gap-2 text-muted-foreground">
+                        <span
+                          aria-hidden="true"
+                          className="h-2 w-2 rounded-full"
+                          style={{ backgroundColor: seriesColor }}
+                        />
+                        {seriesLabel}
+                      </span>
+                      <span className="font-mono font-medium tabular-nums text-foreground">
+                        {formatActivityTooltipValue(
+                          row[metricKey],
+                          metricKey,
+                          systemUnit,
+                        )}
+                      </span>
+                    </div>
+                  </ChartTooltipFrame>
+                );
+              }}
+            />
           </ChartContainer>
         )}
       </CardContent>

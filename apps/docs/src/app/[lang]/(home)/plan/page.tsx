@@ -1,6 +1,7 @@
 import { ScrollableRegion } from "@/components/ScrollableRegion";
+import { i18n } from "@/lib/i18n";
 import type { Metadata } from "next";
-import { getTranslations } from "next-intl/server";
+import { getTranslations, setRequestLocale } from "next-intl/server";
 import { optimizeSeoText } from "@/lib/seo-metadata";
 import { JsonLd } from "@/components/JsonLd";
 import {
@@ -127,6 +128,10 @@ function getSiteUrl() {
   return raw.replace(/\/+$/, "");
 }
 
+export function generateStaticParams() {
+  return i18n.languages.map((lang) => ({ lang }));
+}
+
 export async function generateMetadata({
   params,
 }: {
@@ -175,6 +180,7 @@ export default async function PlanCollectionPage({
   params: Promise<{ lang: string }>;
 }) {
   const { lang } = await params;
+  setRequestLocale(lang);
   const prefix = localePrefix(lang);
   const siteUrl = getSiteUrl();
   const appUrl = `https://app.trainingload.ai/${lang}`;
@@ -777,13 +783,8 @@ export default async function PlanCollectionPage({
                       className="size-4 text-muted-foreground transition-transform group-hover:translate-x-1 group-hover:text-foreground"
                     />
                   </div>
-                  <div className="mt-6 flex flex-wrap items-center gap-2 text-xs font-semibold">
-                    <span className="rounded-control bg-brand-soft px-2.5 py-1 text-brand-strong">
-                      {hubCollection.cardBadge}
-                    </span>
-                    <span className="text-muted-foreground">
-                      {hub.cardMeta}
-                    </span>
+                  <div className="mt-6 text-xs font-semibold text-muted-foreground">
+                    {hub.cardMeta}
                   </div>
                   <h3 className="mt-4 text-xl font-bold tracking-[-0.015em]">
                     {hub.cardTitle}

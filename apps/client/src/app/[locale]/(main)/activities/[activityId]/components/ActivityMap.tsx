@@ -5,7 +5,11 @@ import { encode } from "@mapbox/polyline";
 import { useTranslations } from "next-intl";
 import MapBoxMap from "@/components/MapBoxMap/MapBoxMap";
 import { Button } from "@/components/ui/button";
-import { Lock, Unlock } from "lucide-react";
+import {
+  SquareLock02Icon,
+  SquareUnlock02Icon,
+} from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import ThemeLogo from "@/components/ui/ThemeLogo";
 import { useActivityId } from "@/hooks/useActivityId";
 import { useActivityLayer } from "@/api/useActivityLayer";
@@ -76,7 +80,7 @@ const ActivityMap = React.memo(({ showEmpty = false }: { showEmpty?: boolean }) 
   }
 
   return (
-    <section className="relative overflow-hidden rounded-md bg-zinc-900 ring-1 ring-border/60">
+    <section className="relative overflow-hidden rounded-card bg-surface shadow-card">
       <MapBoxMap
         activityLayer={layer}
         containerId={`activity-detail-${mapContainerId}`}
@@ -94,7 +98,7 @@ const ActivityMap = React.memo(({ showEmpty = false }: { showEmpty?: boolean }) 
         className="h-[clamp(220px,22vw,310px)] min-h-0 aspect-auto lg:min-h-0"
       />
 
-      <div className="pointer-events-none absolute left-2 top-2 rounded-control bg-background/85 px-1.5 py-1">
+      <div className="pointer-events-none absolute left-2 top-2 rounded-control bg-background/85 px-2 py-1">
         <ThemeLogo width={96} />
       </div>
 
@@ -102,14 +106,14 @@ const ActivityMap = React.memo(({ showEmpty = false }: { showEmpty?: boolean }) 
         variant="secondary"
         size="icon"
         onClick={toggleMapLock}
-        className="absolute bottom-4 right-4 z-10 rounded-full border border-white/25 bg-background/88 text-foreground shadow-lg backdrop-blur-md transition-transform duration-200 hover:scale-105 hover:bg-background active:scale-95"
+        className="absolute bottom-4 right-4 z-10 rounded-full bg-popover/90 text-popover-foreground shadow-popover backdrop-blur-md transition-transform duration-200 hover:scale-105 hover:bg-popover active:scale-95"
         title={isMapLocked ? t("locked") : t("unlocked")}
         aria-label={isMapLocked ? t("locked") : t("unlocked")}
       >
         {isMapLocked ? (
-          <Lock className="h-4 w-4" />
+          <HugeIcon icon={SquareLock02Icon} className="h-4 w-4" />
         ) : (
-          <Unlock className="h-4 w-4" />
+          <HugeIcon icon={SquareUnlock02Icon} className="h-4 w-4" />
         )}
       </Button>
     </section>

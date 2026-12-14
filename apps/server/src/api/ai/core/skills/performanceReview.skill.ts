@@ -11,6 +11,7 @@ export const performanceReviewSkill: CoachSkillDef = {
     'fitness.methods',
     'skill.activate',
     'bests.summary',
+    'pmc.range',
     'profile.current',
     'metric.current',
     'metric.compare',
@@ -22,7 +23,8 @@ export const performanceReviewSkill: CoachSkillDef = {
     'activity.series',
   ],
   prompt: [
-    `Assess the performance question from comparable results and the smallest set of supporting fitness evidence. Bests, current and historical metrics, profile context, and detailed activity data answer different questions; select them according to the claim you need to make.`,
+    `Assess the performance question from comparable results and the smallest set of supporting fitness evidence. Bests, current and historical metrics, long-range PMC trajectory, profile context, and detailed activity data answer different questions; select them according to the claim you need to make.`,
+    `- Multi-month & multi-year progress: for cross-season or multi-year progress reviews, actively pair \`pmc.range\` (including >365d yearly macro summaries when spanning a year or more) with \`bests.summary\`, efficiency/pace evolution, and long-term goals in \`athlete.md\` (\`## Current goals\`) to show durable growth over months and years.`,
     `- Separate observed result changes from fitness inference. Account for course, terrain, duration, conditions, sensor coverage, and protocol differences before calling a change improvement or regression.`,
     `- Use activity.series for segment, climbing, cadence, moving-only or zero-power comparisons. State the returned filters and coverage; absent signals cannot support a causal claim. Whole-activity averages do not describe a climbing segment.`,
     `- Ramp-test FTP needs the test protocol and its required sustained/terminal interval power. Whole-session average or instantaneous maximum cannot validate or replace FTP.`,

@@ -1,43 +1,71 @@
 ---
-title: Quando o Treino Não Segue o Plano
-description: Lide com treinos pulados, encurtados, substituídos, adiados e não planejados sem mascarar a diferença entre o plano e o que realmente aconteceu.
-seoTitle: "Treino Pulado ou Alterado: Como Atualizar seu Plano"
-seoDescription: Saiba como registrar treinos pulados, encurtados, substituídos, adiados e não planejados mantendo o histórico planejado versus realizado preciso.
-keywords: ["treino pulado", "treino encurtado", "treino não planejado", "ajustar plano de treino"]
+title: Quando o treino muda
+description: Lide com doença, lesão, viagem, dias de descanso e treinos interrompidos usando Marcadores de dia no calendário, histórico fiel e ajustes limpos nas sessões futuras.
+seoTitle: "Quando o Treino Muda: Marcadores de Dia e Ajustes"
+seoDescription: Adapte sessões perdidas, encurtadas ou trocadas usando Marcadores de dia no calendário, o painel lateral do Treinador IA, alertas de conflito e edições mínimas na agenda.
+keywords:
+  [
+    "treino perdido",
+    "marcadores de dia calendário",
+    "reagendar plano de treino",
+    "ajuste de treino doença",
+    "confirmação de conflitos Treinador IA",
+  ]
 ---
 
-# Quando o Treino Não Segue o Plano
+# Quando o treino muda
 
-## Resultado esperado
+Doença, viagem, incômodos musculares e semanas corridas de trabalho acontecem com todo atleta. A forma mais limpa de lidar com isso é registrar com sinceridade o que realmente aconteceu, marcar os dias com restrição no **Calendário** usando **Marcadores de dia** e fazer o menor ajuste sensato nos treinos futuros.
 
-Manter um histórico fiel de planejado versus realizado e aplicar apenas o menor ajuste justificado aos treinos futuros.
+## Registre a realidade sem reescrever o histórico
 
-## Escolha o caso correspondente
-
-| O que aconteceu | Como registrar | O que não fazer |
+| Situação real | Como lidar | O que evitar |
 | --- | --- | --- |
-| Treino pulado | Manter o treino planejado como pulado ou incompleto | Enviar uma atividade fictícia com duração zero |
-| Treino encurtado | Vincular a atividade real mais curta ao treino planejado | Editar os dados concluídos para bater com a meta |
-| Treino substituído | Manter visíveis os tipos da sessão planejada e da concluída | Renomear uma atividade sem relação para esconder a troca |
-| Treino não planejado | Manter a atividade sem vínculo, salvo se substituiu uma sessão específica | Forçar o vínculo com o treino mais próximo pela data |
-| Treino movido | Mover a sessão planejada apenas se isso refletir a decisão real | Alterar a data/hora da atividade concluída |
+| Doença, lesão, viagem ou folga planejada | Adicione um **Marcador de dia** (**Doente**, **Lesionado**, **Férias**, **Descanso** ou **Nota**) nessas datas | Descartar e refazer o plano inteiro |
+| Sessão perdida | Deixe o treino passado sem conclusão e adicione um Marcador de dia ou nota se quiser guardar o contexto | Enviar uma atividade falsa de zero minuto |
+| Sessão encurtada | Vincule o treino real mais curto à sessão planejada para manter visíveis tanto a carga prevista quanto a realizada | Alterar os números gravados para bater com a meta |
+| Modalidade trocada | Mantenha a sessão planejada e o tipo de atividade efetivamente gravado como estão | Renomear um treino diferente para esconder a troca |
+| Treino extra fora do plano | Deixe sem vínculo, a menos que realmente tenha substituído uma sessão planejada específica | Forçar um treino extra no espaço planejado mais próximo |
+| Sessão futura adiada | Mova ou edite o treino futuro no Calendário ou em um rascunho do Treinador IA | Alterar data e hora de atividades já concluídas |
 
-## Revise antes de ajustar
+## 1. Marque primeiro as datas com restrição no Calendário
 
-1. Abra o dia correspondente no [Calendário](/pt-BR/docs/guide/calendar).
-2. Confirme a fonte da atividade e o status de processamento em [Atividades](/pt-BR/docs/guide/activity-feed-search).
-3. Revise a carga de treino e a cobertura de sensores em [Detalhes da atividade](/pt-BR/docs/guide/activity-detail).
-4. Compare a mudança com a carga recente, o contexto de sono ou recuperação e a próxima sessão-chave.
-5. Se o ajuste se justificar, altere primeiro uma variável principal: data/horário, duração ou intensidade.
+Abra o [Calendário](/pt-BR/docs/guide/calendar) e adicione um **Marcador de dia** em cada data afetada:
 
-## Aplique a alteração no calendário
+- **Descanso**: um dia planejado de recuperação ou um dia em que você não pode treinar.
+- **Doente**: um dia de doença—a Sugestão de hoje na Visão geral reduz automaticamente recomendações de treinos intensos.
+- **Lesionado**: uma restrição ativa de lesão que o Treinador IA respeita e nunca remove sem sua autorização.
+- **Férias**: viagem ou período fora da sua rotina normal.
+- **Nota**: contexto adicional, como viagem cansativa a trabalho ou noite mal dormida.
 
-Na web ou no Personal, clique com o botão direito em uma data e escolha **Ajustar cronograma**. Mova o próximo treino ou edite a prescrição no rascunho. Compare as datas e o conteúdo originais com os revisados e confirme. Siga o passo a passo de [ajuste no calendário](/pt-BR/docs/guide/calendar#adjust-upcoming-workouts) para salvar um rascunho e continuar depois.
+Como os Marcadores de dia ficam no mesmo calendário do seu plano de treino, tanto a **Visão geral** quanto o **Treinador IA** os leem automaticamente. Você também pode pedir ao Treinador IA em uma única mensagem para adicionar um marcador e ajustar os treinos próximos: ambos aparecem agrupados na mesma barra **Alterações pendentes** antes que qualquer coisa mude.
 
-## Use o Treinador de IA com precisão
+## 2. Confira os dados recentes antes de mexer na próxima semana
 
-Faça uma pergunta focada na decisão, por exemplo: “A corrida leve de ontem foi encurtada de 45 para 25 minutos porque dormi mal. O longão de sábado deve mudar?” Evite pedidos que solicitem à IA reescrever o plano inteiro sem restrições.
+1. Confirme que os treinos recentes terminaram de processar em [Atividades](/pt-BR/docs/guide/activity-feed-search).
+2. Abra [Detalhes da atividade](/pt-BR/docs/guide/activity-detail) para conferir duração real, intensidade, gráficos dos sensores e carga de treino.
+3. Confira a carga recente e as tendências de recuperação 24/7 na **Visão geral** (ou no celular em **Eu → Registros de saúde**) junto do seu próximo treino-chave ou prova-alvo.
+4. Ajuste uma variável por vez: mude uma data, encurte a duração ou alivie a intensidade antes de refazer a semana inteira.
+
+## 3. Reagende no Calendário ou junto ao painel lateral do Treinador IA
+
+Atualizar treinos futuros nunca altera o histórico concluído nem atividades já vinculadas. Escolha o caminho mais rápido:
+
+- **Edite direto no Calendário**: siga [ajustar treinos futuros](/pt-BR/docs/guide/calendar#adjust-upcoming-workouts) para arrastar uma sessão futura para outra data, ou abra o menu de uma data ou treino para editar, remover ou deslocar sessões em um único rascunho e confirmar.
+- **Trabalhe com o painel lateral direito do Treinador IA**: mantenha o **Calendário** aberto à esquerda e abra o **Trainingload AI** à direita. Explique a restrição e o que deve permanecer fixo:
+  > "Meu joelho esquerdo está incomodando, então marquei quinta e sexta como Lesionado. Remova o treino de limiar de quinta, veja se o longo de sábado deve ir para a próxima semana e mantenha domingo como Descanso."
+
+O Treinador IA reúne as atualizações de Marcadores de dia e as edições da agenda na barra **Alterações pendentes** acima da caixa de mensagem. Clicar em qualquer linha pendente rola o Calendário direto para aquela data e a destaca para você conferir a semana inteira lado a lado.
+
+## 4. Verifique os alertas de conflito e confirme
+
+O Treinador IA nunca apaga silenciosamente seus Marcadores de dia nem sobrescreve treinos concluídos ou vinculados. Se um treino proposto cair em uma data marcada como **Descanso**, **Doente**, **Lesionado**, **Férias** ou prova-alvo, essa linha exibe um alerta âmbar de conflito. Clicar em **Confirmar alterações** abre uma segunda caixa de confirmação listando cada data em conflito e o motivo, para você ajustar o rascunho ou aprová-lo de forma explícita.
+
+A qualquer momento antes de confirmar, clique em `×` em uma linha específica para removê-la, ou descarte todo o rascunho sem alterar o calendário publicado.
 
 ## Verifique o resultado
 
-O calendário deve continuar mostrando o que foi planejado, o que foi concluído, por que há diferença e qual treino futuro mudou. A evidência original da atividade deve permanecer inalterada.
+- As datas de descanso, doença, lesão ou viagem estão com os Marcadores de dia corretos.
+- As sessões passadas concluídas e vinculadas a atividades permanecem intactas.
+- Apenas os treinos futuros pretendidos foram movidos ou editados no seu plano de treino.
+- Após atualizar a Visão geral, a Sugestão de hoje reflete o calendário e os Marcadores de dia atualizados.

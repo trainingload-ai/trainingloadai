@@ -1,94 +1,85 @@
 ---
 title: Importer des fichiers d’activité
-description: Téléversez des fichiers FIT, TCX ou GPX depuis la page Web Activités, suivez la progression de l’importation, retrouvez vos enregistrements et résolvez les doublons ou échecs.
+description: Importez des fichiers FIT, TCX ou GPX depuis la page web Activités, suivez la progression de l’import, retrouvez vos séances et résolvez les doublons ou échecs.
 keywords:
   [
-    "téléverser fichier FIT",
+    "importer fichier FIT",
     "importer GPX",
     "importer TCX",
-    "importation fichier d’activité",
-    "téléversement Trainingload.ai",
+    "import fichier activité",
+    "import Trainingload.ai",
   ]
 ---
 
 # Importer des fichiers d’activité
 
-Téléversez un enregistrement exporté depuis votre montre, compteur vélo ou plateforme d’entraînement pour afficher ses détails, graphiques et sa charge d’entraînement dans Trainingload.ai. Ces étapes s’appliquent à l’application Web.
+Importez un enregistrement exporté de votre montre, compteur vélo ou plateforme d’entraînement pour consulter ses détails, ses graphiques et sa charge d’entraînement dans Trainingload.ai. Ces étapes s’effectuent dans l’application web.
 
-## Préparer vos fichiers [#before-uploading]
+## Avant d’importer [#before-uploading]
 
-Utilisez des fichiers de séance FIT, TCX ou GPX. Vous pouvez téléverser jusqu’à 100 fichiers à la fois. Les fichiers originaux exportés depuis votre appareil ou plateforme offrent les meilleures chances de conserver la fréquence cardiaque, la puissance et le tracé.
+Utilisez des fichiers de séance FIT, TCX ou GPX. Vous pouvez importer jusqu’à 100 fichiers à la fois. Les fichiers d’origine exportés depuis votre appareil ou plateforme offrent les meilleures chances de conserver fréquence cardiaque, puissance et trace GPS.
 
-## Téléverser depuis Activités
+## Importer depuis Activités
 
 1. Cliquez sur **Activités** dans la barre latérale gauche pour ouvrir la page Activités.
 2. Dans la carte **Importer des fichiers d’activité** tout à droite, cliquez sur **Choisir des fichiers d’activité**.
 
 <DocsScreenshot
   id="activity-upload-location"
-  title="Trouver l’action de téléversement dans Activités"
-  description="Cliquez sur Activités dans la barre latérale gauche, puis sur Choisir des fichiers d’activité dans la carte tout à droite."
-  imageAlt="Page Activités complète avec la navigation de l’application et le bouton Choisir des fichiers d’activité"
-  route="Barre latérale gauche : Activités → Carte de droite : Choisir des fichiers d’activité"
+  title="Trouver le bouton d’import dans Activités"
+  description="Cliquez sur Activités dans la barre latérale gauche, puis sur Choisir des fichiers d’activité dans la carte de droite."
+  imageAlt="Page Activités complète avec navigation et bouton Choisir des fichiers d’activité"
+  route="Barre latérale gauche : Activités → Carte droite : Choisir des fichiers d’activité"
 />
 
-3. Glissez les fichiers à importer dans la fenêtre, ou cliquez sur la zone de sélection pour les choisir.
-4. Cliquez sur **Téléverser** dans le coin inférieur droit de la fenêtre.
+3. Glissez les fichiers à importer dans la fenêtre ou cliquez dans la zone de dépôt pour les sélectionner.
+4. Cliquez sur **Importer** en bas à droite de la fenêtre. (Voir [Connecter vos données d’entraînement](/fr/docs/guide/connect-data) pour une vue annotée de la fenêtre et une comparaison avec la synchronisation de plateformes.)
 
-<DocsScreenshot
-  id="activity-import-entry"
-  title="Sélectionner des fichiers et téléverser"
-  description="Glissez vos fichiers dans la fenêtre ou cliquez pour les sélectionner, puis cliquez sur Téléverser en bas à droite."
-  imageAlt="Fenêtre de téléversement d’activité avec sélection de fichiers et bouton de téléversement distinct"
-  route="Fenêtre de téléversement : Choisir des fichiers → Téléverser"
-  demoLabel="Parcourir les activités existantes dans la Démo"
-/>
+La fenêtre d’avancement s’ouvre ensuite et affiche le résultat pour chaque fichier.
 
-La fenêtre de progression de l’importation s’ouvre après le téléversement et affiche le résultat pour chaque fichier.
+## Suivre l’avancement de l’import [#import-statuses]
 
-## Suivre la progression de l’importation [#import-statuses]
-
-Vous pouvez continuer à naviguer pendant l’importation des fichiers. Si vous fermez la fenêtre, cliquez sur **Progression de l’importation** sur la page Activités pour la rouvrir.
+Vous pouvez continuer à naviguer pendant l’import. Si vous fermez la fenêtre, cliquez sur **Avancement de l’import** sur la page Activités pour la rouvrir.
 
 | Statut affiché | Que faire |
 | --- | --- |
-| En file d’attente, Normalisation, Matérialisation, Construction de l’analyse | Vos fichiers sont encore en cours de traitement. Attendez la fin de l’importation. |
-| Terminé | Revenez dans Activités pour retrouver l’enregistrement. |
-| Ignoré | Un enregistrement correspondant existe généralement déjà. Recherchez-le dans Activités. |
-| Échec, Arrêté | Lisez le message affiché à côté du fichier et suivez les étapes de dépannage ci-dessous. |
+| En file, Analyse, Création d’activité, Génération des analyses | Vos fichiers sont encore en cours de traitement. Patientez jusqu’à la fin. |
+| Terminé | Revenez dans Activités pour ouvrir l’enregistrement. |
+| Ignoré | Une séance identique existe généralement déjà. Cherchez-la dans Activités. |
+| Échec, Arrêté | Lisez le message à côté du fichier et suivez le dépannage ci-dessous. |
 
-## Retrouver vos activités importées [#after-upload]
+## Vérifier vos activités importées [#after-upload]
 
-Une fois l’importation terminée, cliquez sur **Activités** dans la barre latérale gauche. Retrouvez votre enregistrement par sa date de séance et cliquez dessus pour consulter la durée, la distance, les graphiques et la charge d’entraînement.
+Une fois l’import terminé, cliquez sur **Activités** dans la barre latérale gauche. Repérez votre séance par date et ouvrez-la pour contrôler durée, distance, graphiques, flux de capteurs et charge d’entraînement.
 
-Consultez [Fil d’activités et recherche](/fr/docs/guide/activity-feed-search) et [Détail de l’activité](/fr/docs/guide/activity-detail) pour un tour complet de ces pages.
+Consultez [Flux et recherche d’activités](/fr/docs/guide/activity-feed-search) et [Détail d’activité](/fr/docs/guide/activity-detail) pour découvrir chaque vue.
 
 ## Dépannage
 
-### Le bouton Téléverser est désactivé
+### Le bouton Importer est grisé
 
-Commencez par choisir vos fichiers. S’ils sont encore en cours de vérification, patientez quelques instants. Si un fichier affiche une erreur, suivez le message indiqué ou retirez ce fichier avant de réessayer.
+Sélectionnez d’abord vos fichiers. S’ils sont encore en cours de vérification, patientez un instant. Si un fichier affiche une erreur, suivez l’indication ou retirez ce fichier avant de réessayer.
 
-### Un avertissement de doublon s’affiche
+### Un avertissement de doublon apparaît
 
-Si la séance figure déjà dans Activités, vous pouvez conserver l’enregistrement existant ou annuler le téléversement. Ne forcez une nouvelle importation que si vous souhaitez conserver une copie distincte.
+Si la séance figure déjà dans Activités, vous pouvez conserver l’enregistrement existant ou annuler l’import. Ne forcez un nouvel import que si vous souhaitez garder une copie distincte.
 
-### Un fichier ne parvient pas à être téléversé ou importé
+### Un fichier échoue à l’envoi ou à l’import
 
-Lisez le message affiché à côté du fichier. Essayez d’exporter à nouveau le fichier FIT, TCX ou GPX d’origine depuis votre appareil ou plateforme, puis téléversez-le individuellement. Renommer l’extension d’un fichier ne le convertit pas.
+Lisez le message à côté du fichier. Essayez de réexporter le fichier FIT, TCX ou GPX d’origine depuis votre appareil ou plateforme, puis importez-le seul. Renommer l’extension d’un fichier ne le convertit pas.
 
-Les captures d’écran, les tableaux CSV ordinaires et les fichiers FIT ne contenant que des données de santé quotidienne ne peuvent pas être utilisés ici pour importer une séance.
+Captures d’écran, tableaux CSV ordinaires et fichiers FIT ne contenant que des données santé quotidiennes ne permettent pas d’importer une séance sportive ici.
 
-### Mon enregistrement n’a ni fréquence cardiaque, ni puissance, ni tracé
+### Mon enregistrement n’a pas de fréquence cardiaque, de puissance ni de carte
 
-Attendez d’abord la fin du traitement de l’activité. Les graphiques nécessitent les données correspondantes dans l’enregistrement d’origine. Une séance en intérieur sans GPS, par exemple, n’affichera pas d’itinéraire. Vérifiez la plateforme source et essayez d’exporter à nouveau le fichier d’origine.
+Attendez d’abord la fin du traitement de l’activité. Les graphiques exigent que les données correspondantes figurent dans l’enregistrement d’origine : une séance en intérieur sans GPS, par exemple, n’affichera aucune carte. Vérifiez sur la plateforme source et réexportez si besoin le fichier d’origine.
 
 ## Besoin d’un autre format de fichier ? [#convert-between-formats]
 
-Le téléversement prend en charge FIT, TCX et GPX : une conversion est donc rarement nécessaire. Si vous avez également besoin du fichier pour une autre plateforme, utilisez le [convertisseur FIT, GPX et TCX](/fr/converter).
+L’import accepte FIT, TCX et GPX : une conversion est donc rarement nécessaire. Si vous avez besoin du fichier pour une autre plateforme, utilisez le [convertisseur FIT, GPX et TCX](/fr/converter).
 
 ## Étapes suivantes
 
-- [Fil d’activités et recherche](/fr/docs/guide/activity-feed-search)
-- [Détail de l’activité](/fr/docs/guide/activity-detail)
+- [Flux et recherche d’activités](/fr/docs/guide/activity-feed-search)
+- [Détail d’activité](/fr/docs/guide/activity-detail)
 - [Dépannage](/fr/docs/guide/troubleshooting)

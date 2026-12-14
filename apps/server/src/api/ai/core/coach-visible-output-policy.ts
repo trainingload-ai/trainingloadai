@@ -1,4 +1,5 @@
 import { sanitizeCoachAssistantTextForLocale } from '@shared/coach-reply-language';
+import { containsCoachDsmlLeak } from './coach-dsml-leak-guard';
 
 export const COACH_INTERNAL_CONTEXT_LEAK_ERROR_CODE =
   'unsafe_ai_output_blocked' as const;
@@ -91,6 +92,9 @@ export function inspectCoachVisibleText(
   const ruleIds = VISIBLE_OUTPUT_RULES.filter((rule) =>
     rule.patterns.some((pattern) => pattern.test(text)),
   ).map((rule) => rule.id);
+  if (containsCoachDsmlLeak(text)) {
+    ruleIds.push('raw_tool_call_markup');
+  }
 
   if (ruleIds.length === 0) return { safe: true };
   return {

@@ -1,6 +1,13 @@
 "use client";
 
-import { Bike, Dumbbell, Footprints, Route, Waves } from "lucide-react";
+import {
+  Bicycle01Icon,
+  Dumbbell01Icon,
+  Route02Icon,
+  RunningShoesIcon,
+  SwimmingIcon,
+} from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import { useLocale, useTranslations } from "next-intl";
 import {
   useEffect,
@@ -20,19 +27,50 @@ import {
 import { MOBILE_ME_FITNESS_DEFINITIONS } from "../models/mobile-me-dashboard-model";
 import { useMobileMeActivityController } from "../hooks/use-mobile-me-activity-controller";
 import { getLocalizedActivityTitle } from "@/lib/activity-title";
+import {
+  getThirdPartyProviderDisplayName,
+  isThirdPartyProviderLogo,
+  ThirdPartyProviderLogo,
+} from "@/components/icons/third-party-provider-logo";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
+
+function ActivityProviderIcon({ provider }: { provider: string }) {
+  const label = getThirdPartyProviderDisplayName(provider) ?? provider;
+  return (
+    <Tooltip>
+      <TooltipTrigger asChild>
+        <span
+          role="img"
+          aria-label={label}
+          title={label}
+          className="inline-flex shrink-0 items-center justify-center rounded-xs"
+        >
+          <ThirdPartyProviderLogo provider={provider} size="sm" />
+        </span>
+      </TooltipTrigger>
+      <TooltipContent side="top" sideOffset={6}>
+        <span translate="no">{label}</span>
+      </TooltipContent>
+    </Tooltip>
+  );
+}
 
 function activityIcon(activity: V2ActivityListItem) {
   const definition = String(activity.subSportType ?? "").toUpperCase();
   return activity.sportType === "CYCLING"
-    ? Bike
+    ? Bicycle01Icon
     : activity.sportType === "RUN"
-      ? Footprints
+      ? RunningShoesIcon
       : activity.sportType === "SWIM"
-        ? Waves
+        ? SwimmingIcon
         : activity.sportType === "FITNESS" ||
             MOBILE_ME_FITNESS_DEFINITIONS.has(definition)
-          ? Dumbbell
-          : Route;
+          ? Dumbbell01Icon
+          : Route02Icon;
 }
 
 function ActivityThumbnail({
@@ -44,7 +82,7 @@ function ActivityThumbnail({
   masonry?: boolean;
   tall?: boolean;
 }) {
-  const Icon = activityIcon(activity);
+  const icon = activityIcon(activity);
   const lightUrl = activity.mapThumbnailUrl;
   const darkUrl = activity.mapThumbnailDarkUrl ?? lightUrl;
   return (
@@ -67,10 +105,10 @@ function ActivityThumbnail({
         </>
       ) : (
         <>
-          <span className="absolute -right-5 -top-5 size-16 rounded-full border border-zinc-300/35 dark:border-white/[0.04]" />
-          <span className="absolute -bottom-7 -left-7 size-16 rounded-full border border-zinc-300/30 dark:border-white/[0.04]" />
-          <span className="relative grid size-10 place-items-center rounded-full border border-zinc-200/70 bg-white/60 text-emerald-700/55 dark:border-white/[0.08] dark:bg-zinc-900/60 dark:text-emerald-200/70">
-            <Icon className="size-5" aria-hidden="true" />
+          <span className="absolute -right-5 -top-5 size-16 rounded-full bg-muted/50" />
+          <span className="absolute -bottom-7 -left-7 size-16 rounded-full bg-muted/40" />
+          <span className="relative grid size-10 place-items-center rounded-full bg-card text-brand-text shadow-card">
+            <HugeIcon icon={icon} className="size-5" aria-hidden="true" />
           </span>
         </>
       )}
@@ -222,6 +260,11 @@ function ActivityMasonryTile({
       <span className="mt-1 line-clamp-2 block text-mobile-caption text-muted-foreground">
         <ActivityMeta activity={activity} date={date} sportLabel={sportLabel} />
       </span>
+      {isThirdPartyProviderLogo(activity.primaryProvider) ? (
+        <span className="mt-1 flex min-w-0 items-center">
+          <ActivityProviderIcon provider={activity.primaryProvider} />
+        </span>
+      ) : null}
     </Link>
   );
 }
@@ -333,7 +376,7 @@ function ActivityListRow({
           }
           swipe.current = null;
         }}
-        className="relative flex min-h-[82px] touch-pan-y items-center gap-3 bg-white px-3 py-2.5 transition-transform duration-200 active:bg-zinc-100 dark:bg-zinc-900 dark:active:bg-zinc-800"
+        className="relative flex min-h-[82px] touch-pan-y items-center gap-3 bg-white px-3 py-3 transition-transform duration-200 active:bg-zinc-100 dark:bg-zinc-900 dark:active:bg-zinc-800"
         style={{ transform: `translate3d(${offset}px, 0, 0)` }}
       >
         <ActivityThumbnail activity={activity} />
@@ -352,9 +395,17 @@ function ActivityListRow({
               sportLabel={sportLabel}
             />
           </span>
-          {activity.distance != null ? (
-            <span className="mt-1 block truncate text-mobile-caption text-muted-foreground/75">
-              {number.format(activity.distance / 1000)} km
+          {activity.distance != null ||
+          isThirdPartyProviderLogo(activity.primaryProvider) ? (
+            <span className="mt-1 flex min-w-0 items-center gap-2 text-mobile-caption text-muted-foreground/75">
+              {activity.distance != null ? (
+                <span className="shrink-0 truncate">
+                  {number.format(activity.distance / 1000)} km
+                </span>
+              ) : null}
+              {isThirdPartyProviderLogo(activity.primaryProvider) ? (
+                <ActivityProviderIcon provider={activity.primaryProvider} />
+              ) : null}
             </span>
           ) : null}
         </span>

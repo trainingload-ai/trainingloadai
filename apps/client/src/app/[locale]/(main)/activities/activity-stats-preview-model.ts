@@ -35,8 +35,11 @@ export function getActivityStatsPreviewRange(
 export function buildActivityStatsPreviewDays(
   rows: SummaryMetricResponse["rows"] | undefined,
 ): ActivityStatsPreviewDay[] {
-  return (rows ?? []).map((row) => ({
-    date: dayjs(row.time).format("YYYY-MM-DD"),
-    count: Math.max(0, Math.round(row.value)),
-  }));
+  return (rows ?? []).map((row) => {
+    const match = /^(\d{4}-\d{2}-\d{2})(?:T|$)/.exec(row.time);
+    return {
+      date: match ? match[1] : dayjs(row.time).format("YYYY-MM-DD"),
+      count: Math.max(0, Math.round(row.value ?? 0)),
+    };
+  });
 }

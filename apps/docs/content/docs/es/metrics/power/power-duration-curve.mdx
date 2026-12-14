@@ -1,73 +1,73 @@
 ---
-title: "PDC (Curva de potencia-duración)"
-description: "Una curva de potencia-duración representa tu potencia media máxima en cada duración y respalda el análisis de CP, W', FTP y perfil de ciclista."
-keywords: ["Curva de potencia-duración", "Power Duration Curve", "PDC", "MMP", "Potencia media máxima", "modelo CP", "Potencia crítica", "W Prime", "Perfil de ciclista"]
+title: Curva de potencia-duración (PDC)
+description: La curva de potencia-duración traza tu potencia media máxima en distintas duraciones y respalda el análisis de CP, W', FTP y perfil de ciclista.
+keywords: ["Curva de potencia-duración", "PDC", "MMP", "Max Mean Power", "modelo CP", "Potencia crítica", "W Prime", "Perfil ciclista"]
 ---
 
-# PDC (Curva de potencia-duración)
+# Curva de potencia-duración (PDC)
 
-La **Curva de potencia-duración (PDC)** traza tu mejor potencia media, o potencia media máxima (MMP), en distintas duraciones. Es una forma clara de entender tu capacidad en esfuerzos cortos, tu potencia sostenida de umbral y los datos en los que se apoyan las estimaciones de CP y W'.
+La Curva de potencia-duración (PDC) representa tu mejor potencia media —o potencia media máxima (MMP)— a lo largo de distintas duraciones. Es una herramienta muy clara para ver tu potencia explosiva, tu resistencia al umbral y los datos que sustentan tus estimaciones de CP y W'.
 
-## ¿Qué es una Curva de potencia-duración?
+## ¿Qué es una curva de potencia-duración?
 
 En términos sencillos, dibuja tus mejores esfuerzos sobre una misma curva:
-- **Eje X**: duración (desde 1 segundo hasta varias horas).
-- **Eje Y**: potencia media (vatios).
+- **Eje X:** duración (desde 1 segundo hasta varias horas).
+- **Eje Y:** potencia media (vatios).
 
-Normalmente la curva tiene forma hiperbólica:
-- **Lado izquierdo (corta duración)**: potencia muy alta, reflejo de tu explosividad neuromuscular y capacidad anaeróbica.
-- **Lado derecho (larga duración)**: la potencia desciende y tiende a aplanarse, reflejando tu capacidad metabólica aeróbica (a menudo resumida por la CP).
+Suele tener forma hiperbólica:
+- **Lado izquierdo (duraciones cortas):** potencia muy alta, reflejo de explosividad neuromuscular y capacidad anaeróbica.
+- **Lado derecho (duraciones largas):** la potencia desciende y se aplana, reflejando capacidad metabólica aeróbica (a menudo resumida por CP).
 
 <PDCChart />
 
 ## Componentes clave de la curva
 
-En Trainingload.ai y en los modelos habituales de ciencias del deporte, la PDC suele describirse con estos parámetros clave:
+En Trainingload.ai y los modelos habituales de ciencia del deporte, la PDC suele describirse con estos parámetros:
 
 ### 1. Potencia instantánea máxima (Pmax)
-El extremo izquierdo (a menudo ~1 segundo o menos) representa la potencia máxima absoluta que puede generar tu sistema neuromuscular. Depende sobre todo de la fuerza y del reclutamiento neural.
+El extremo izquierdo (~1 segundo o menos) representa la potencia máxima absoluta de tu sistema neuromuscular. Depende en gran medida de la fuerza y el reclutamiento nervioso.
 
-### 2. Capacidad de trabajo anaeróbico / capacidad de reserva funcional (W')
-W′ («W prima») representa la cantidad total de «trabajo extra» que puedes realizar por encima de la Potencia crítica (CP).
-- Cuando tu potencia supera la CP, W' empieza a agotarse.
-- Cuando W' se agota, por lo general tienes que bajar la potencia hasta la CP o por debajo.
-- Consulta: [W′](/es/docs/metrics/power/anaerobic-work-capacity)
+### 2. Capacidad de trabajo anaeróbico / reserva funcional (W')
+W′ («W prima») representa la cantidad total de «trabajo extra» que puedes hacer por encima de tu Potencia crítica (CP).
+- Cuando tu potencia supera CP, W' empieza a gastarse.
+- Cuando W' se agota, necesitas reducir la potencia hacia CP o por debajo.
+- Ver: [W′](/es/docs/metrics/power/anaerobic-work-capacity)
 
 ### 3. Potencia crítica (CP)
-La CP es el umbral del modelo que describe la vertiente alta y sostenible de la curva. En la práctica está limitada por mecanismos de fatiga y suele coincidir con esfuerzos duros y constantes de algo menos de una hora o alrededor de ella, según el deportista y el ajuste del modelo.
-- Es la asíntota en el extremo derecho de la PDC.
-- Consulta: [CP](/es/docs/metrics/power/critical-power)
+CP es el umbral del modelo que describe el lado alto sostenible de la curva. En la práctica queda limitado por mecanismos de fatiga y suele coincidir con esfuerzos duros constantes de menos o alrededor de una hora según atleta y ajuste.
+- Es la asíntota en el lado derecho de la PDC.
+- Ver: [CP](/es/docs/metrics/power/critical-power)
 
 ## Cómo interpretar la forma de tu PDC
 
-La forma de la curva revela tu perfil como deportista:
+La forma de la curva revela tu perfil:
 
 ### 1. Perfil esprínter
-- **Rasgos**: lado izquierdo muy elevado (Pmax enorme), pero la curva cae con rapidez.
-- **Estrategia**: evita escapadas largas; ahorra energía en el pelotón y lánzate en los últimos 200 metros.
+- **Rasgos:** lado izquierdo muy alto (gran Pmax), pero la curva cae rápido.
+- **Estrategia:** evita fugas largas; guarda fuerzas en el grupo y lanza el sprint en los últimos 200 metros.
 
 ### 2. Perfil contrarrelojista
-- **Rasgos**: esprint discreto, pero una curva más plana y con caída lenta en el lado derecho.
-- **Estrategia**: gran potencia sostenida. Busca escapadas largas o impón ritmos altos y constantes para vaciar las reservas anaeróbicas de tus rivales.
+- **Rasgos:** sprint discreto, pero curva más plana y caída lenta hacia la derecha.
+- **Estrategia:** gran potencia sostenida. Apuesta por esfuerzos largos constantes o ritmos duros que vacíen la reserva anaeróbica de los rivales.
 
 ### 3. Perfil todoterreno
-- **Rasgos**: curva equilibrada sin puntos extremos sobresalientes ni debilidades marcadas.
-- **Estrategia**: gran versatilidad táctica, aunque en escenarios extremos (esprint puro en llano o puertos muy duros) puede ceder ante especialistas.
+- **Rasgos:** curva equilibrada sin picos extremos ni debilidades marcadas.
+- **Estrategia:** gran versatilidad táctica, aunque en extremos (sprint puro en llano o rampas muy largas) puede ceder frente a especialistas.
 
 ## Cómo usa Trainingload.ai la PDC
 
-Trainingload.ai utiliza la PDC como base de evidencia para las estimaciones de CP, W', FTP y el análisis del perfil del deportista. La curva ayuda a separar distintas preguntas de rendimiento:
+Trainingload.ai emplea la PDC como base de evidencia para CP, W', estimaciones de FTP y revisión de tu perfil atlético. La curva ayuda a separar distintas preguntas:
 
-1. **Corta duración**: de 5 segundos a 1 minuto refleja capacidad de esprint y anaeróbica.
-2. **Duración media**: de 3 a 8 minutos suele reflejar potencia orientada a VO₂max.
-3. **Larga duración**: 20 minutos o más es más relevante para el umbral y la durabilidad aeróbica.
+1. **Duraciones cortas:** de 5 segundos a 1 minuto muestran sprint y capacidad anaeróbica.
+2. **Duraciones medias:** de 3 a 8 minutos reflejan sobre todo potencia orientada a VO2max.
+3. **Duraciones largas:** a partir de 20 minutos apuntan a umbral y durabilidad aeróbica.
 
-La calidad de la PDC depende de los datos que la alimentan. Si solo tienes salidas suaves o un único test de 20 minutos, algunas zonas de la curva pueden estar poco exploradas más que ser realmente débiles.
+La calidad de la PDC depende de los datos que contiene. Si solo tienes rodajes suaves o un único test de 20 minutos, algunas zonas de la curva estarán poco probadas, no necesariamente débiles.
 
-Para un ajuste directo del modelo, usa [ajusta tu Potencia crítica para modelar tu carga](/es/critical-power-calculator). Para estimar tu FTP desde un archivo, usa [estima tu FTP y carga desde un archivo de actividad](/es/ftp-calculator).
+Para un ajuste directo del modelo usa la [calculadora de Potencia crítica](/es/critical-power-calculator). Para estimar tu FTP desde un test de 20 minutos, rampa o archivo, usa la [calculadora de FTP](/es/ftp-calculator).
 
 ---
-*Relacionado*:
-- [CP (Potencia crítica)](/es/docs/metrics/power/critical-power)
-- [FTP (Functional Threshold Power)](/es/docs/metrics/power/functional-threshold-power)
+*Relacionado:*
+- [Potencia crítica (CP)](/es/docs/metrics/power/critical-power)
+- [Potencia umbral funcional (FTP)](/es/docs/metrics/power/functional-threshold-power)
 - [W' (Capacidad de trabajo anaeróbico)](/es/docs/metrics/power/anaerobic-work-capacity)

@@ -447,8 +447,11 @@ describe('ToolLoopAgent runtime compatibility helpers', () => {
 
   it('suppresses same-step prose only for self-contained proposal surfaces', () => {
     expect(
-      suppressTextForSelfContainedUiSurface([{ name: 'coach_decision_draft' }]),
+      suppressTextForSelfContainedUiSurface([{ name: 'ask_user_question' }]),
     ).toBe(true);
+    expect(
+      suppressTextForSelfContainedUiSurface([{ name: 'coach_decision_draft' }]),
+    ).toBe(false);
     expect(
       suppressTextForSelfContainedUiSurface([{ name: 'plan.day_view' }]),
     ).toBe(false);

@@ -15,7 +15,8 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area";
-import { CalendarIcon } from "lucide-react";
+import { Calendar03Icon } from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import type { TEventFormData } from "@/components/calendar/schemas";
 import { useCalendar } from "@/components/calendar/contexts/calendar-context";
 import { useTranslations } from "next-intl";
@@ -65,6 +66,7 @@ export function DateTimePicker({ form, field }: DatePickerProps) {
           <FormControl>
             <Button
               variant={"outline"}
+              size="control"
               className={cn(
                 "w-full pl-3 text-left font-normal",
                 !field.value && "text-muted-foreground"
@@ -78,7 +80,7 @@ export function DateTimePicker({ form, field }: DatePickerProps) {
               ) : (
                 <span>{t("placeholder")}</span>
               )}
-              <CalendarIcon className="ml-auto h-4 w-4 opacity-50" />
+              <HugeIcon icon={Calendar03Icon} className="ml-auto h-4 w-4 opacity-50" />
             </Button>
           </FormControl>
         </PopoverTrigger>
@@ -90,7 +92,7 @@ export function DateTimePicker({ form, field }: DatePickerProps) {
               onSelect={handleDateSelect}
               initialFocus
             />
-            <div className="flex flex-col sm:flex-row sm:h-[220px] divide-y sm:divide-y-0 sm:divide-x">
+            <div className="flex flex-col sm:flex-row sm:h-[220px] gap-1">
               <ScrollArea className="w-64 sm:w-auto">
                 <div className="flex sm:flex-col p-2">
                   {Array.from(
@@ -99,7 +101,7 @@ export function DateTimePicker({ form, field }: DatePickerProps) {
                   ).map((hour) => (
                     <Button
                       key={hour}
-                      size="icon"
+                      size="icon-sm"
                       variant={
                         field.value &&
                         field.value.getHours() % (use24HourFormat ? 24 : 12) ===
@@ -121,7 +123,7 @@ export function DateTimePicker({ form, field }: DatePickerProps) {
                   {Array.from({ length: 12 }, (_, i) => i * 5).map((minute) => (
                     <Button
                       key={minute}
-                      size="icon"
+                      size="icon-sm"
                       variant={
                         field.value && field.value.getMinutes() === minute
                           ? "default"

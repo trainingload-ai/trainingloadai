@@ -1,9 +1,11 @@
 "use client";
 
 import dynamic from "next/dynamic";
+import Image from "next/image";
 import React from "react";
 import { Resizable } from "re-resizable";
-import { Settings as SettingsIcon } from "lucide-react";
+import { BubbleChatIcon, Settings01Icon } from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import { useTranslations } from "next-intl";
 import { useSearchParams } from "next/navigation";
 import { Link, usePathname, useRouter } from "@/i18n/navigation";
@@ -19,10 +21,7 @@ import { useRuntimeEnvironment } from "@/hooks/use-runtime-environment";
 import { useWorkspaceSidebarCollapsed } from "@/hooks/use-workspace-sidebar-collapsed";
 import { TopBar } from "@/components/TopBar";
 import { NotificationDrawer } from "@/components/notifications/NotificationDrawer";
-import {
-  AccessOptionsDialog,
-  useAccessNavigationGuard,
-} from "@deployment/managed-ui";
+import { useAccessNavigationGuard } from "@deployment/managed-ui";
 import {
   COACH_SPACE_HREF,
   clearLastCoachSession,
@@ -42,6 +41,7 @@ import {
   useRuntimeCapability,
 } from "@/api/runtime-capabilities";
 import { getTrainingSection, TRAINING_LINKS } from "./training-navigation";
+import { CollapsedCoachFlyout } from "./CollapsedCoachFlyout";
 
 const CoachSidebarHistoryList = dynamic(
   () =>
@@ -54,11 +54,19 @@ const CoachSidebarHistoryList = dynamic(
   },
 );
 
+const AccessOptionsDialog = dynamic(
+  () =>
+    import("@deployment/managed-ui").then(
+      (module) => module.AccessOptionsDialog,
+    ),
+  { ssr: false },
+);
+
 const COMPACT_LAYOUT_WIDTH = 128;
 
 function CoachHistoryListSkeleton() {
   return (
-    <div className="min-h-0 flex-1 space-y-1 px-2 py-2" aria-hidden="true">
+    <div className="min-h-0 flex-1 space-y-1 px-2 pb-2" aria-hidden="true">
       <div className="h-7 animate-pulse rounded-md bg-muted/55" />
       <div className="h-3 w-14 animate-pulse rounded-xs bg-muted/55" />
       {Array.from({ length: 4 }, (_, index) => (
@@ -75,7 +83,7 @@ function DesktopSidebar() {
   const searchParams = useSearchParams();
   const { sid, applySid, openNewCoachChat } = useCoachSid();
   const route = pathname.split("/")[1] ?? "";
-  const trainingSection = getTrainingSection(route);
+  const trainingSection = getTrainingSection(pathname);
   const isCoachSpace = route === "ai-coach";
   const activeSid = isCoachSpace
     ? resolveActiveCoachSid({
@@ -127,35 +135,77 @@ function DesktopSidebar() {
     }
   };
 
-  const coachNav = (
+  const handleCoachLinkClick = (
+    event: React.MouseEvent<HTMLAnchorElement>,
+    onAfterNavigate?: () => void,
+  ) => {
+    vipGate.guardNavigation(event, COACH_SPACE_HREF);
+    if (
+      event.defaultPrevented ||
+      event.button !== 0 ||
+      event.metaKey ||
+      event.ctrlKey ||
+      event.shiftKey ||
+      event.altKey
+    )
+      return;
+    if (isCoachSpace) {
+      event.preventDefault();
+    } else {
+      clearLastCoachSession();
+    }
+    onAfterNavigate?.();
+  };
+
+  const renderCoachHeading = (onAfterNavigate?: () => void) => (
     <Link
       href={COACH_SPACE_HREF}
       aria-current={isCoachSpace ? "page" : undefined}
       className={cn(
-        "flex h-7 min-w-0 items-center rounded-control px-2 text-[13px] font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring",
-        compactLayout && "justify-center px-0 text-xs",
+        "flex h-8 min-w-0 items-center rounded-control px-2 text-body font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring",
+        isCoachSpace && "font-semibold",
       )}
       title={t("coach")}
-      onClick={(event) => {
-        vipGate.guardNavigation(event, COACH_SPACE_HREF);
-        if (
-          event.defaultPrevented ||
-          event.button !== 0 ||
-          event.metaKey ||
-          event.ctrlKey ||
-          event.shiftKey ||
-          event.altKey
-        )
-          return;
-        if (isCoachSpace) {
-          event.preventDefault();
-        } else {
-          clearLastCoachSession();
-        }
-      }}
+      onClick={(event) => handleCoachLinkClick(event, onAfterNavigate)}
     >
       <span className="truncate">{t("coach")}</span>
     </Link>
+  );
+
+  const renderCoachHistory = (options?: {
+    onAfterNavigate?: () => void;
+    onNestedOverlayOpenChange?: (open: boolean) => void;
+  }) => (
+    <CoachSidebarHistoryList
+      activeSid={activeSid}
+      heading={renderCoachHeading(options?.onAfterNavigate)}
+      onNestedOverlayOpenChange={options?.onNestedOverlayOpenChange}
+      onNewChat={() => {
+        startNewCoachConversation();
+        options?.onAfterNavigate?.();
+      }}
+      onSelectSession={(nextSid) => {
+        if (isCoachSpace) {
+          applySid(nextSid);
+        } else {
+          router.push(
+            `${COACH_SPACE_HREF}?${new URLSearchParams({ sid: nextSid })}`,
+          );
+        }
+        options?.onAfterNavigate?.();
+      }}
+      onSessionDeleted={(deletedSid) => {
+        if (deletedSid === activeSid) startNewCoachConversation();
+      }}
+      onViewAll={() => {
+        const next = new URLSearchParams({ view: "history" });
+        if (activeSid) next.set("sid", activeSid);
+        router.push(`${COACH_SPACE_HREF}?${next}`, {
+          scroll: false,
+        });
+        options?.onAfterNavigate?.();
+      }}
+    />
   );
 
   return (
@@ -205,7 +255,7 @@ function DesktopSidebar() {
         );
       }}
       className={cn(
-        "relative hidden shrink-0 flex-col py-1.5 text-sidebar-foreground tablet:flex",
+        "relative hidden shrink-0 flex-col py-2 text-sidebar-foreground tablet:flex",
         isResizing
           ? "transition-none"
           : "transition-[width] duration-350 ease-in-out motion-reduce:transition-none",
@@ -217,39 +267,81 @@ function DesktopSidebar() {
         className="group/workspace flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden"
       >
         <TooltipProvider delayDuration={180}>
-          <div className="flex h-9 shrink-0 items-center px-2 pb-0.5">
-            <div
-              aria-hidden={collapsed || undefined}
-              className={cn(
-                "min-w-0 flex-1 overflow-hidden transition-opacity duration-250 motion-reduce:transition-none",
-                collapsed ? "opacity-0" : "delay-75",
-              )}
-            >
-              <div className="ms-1.5 w-[106px]">
-                <ThemeLogo width={106} height={20} />
-              </div>
+          {collapsed ? (
+            <div className="flex shrink-0 flex-col items-center gap-1 px-2 pb-1">
+              <Link
+                href="/"
+                aria-label="Trainingload.ai"
+                className="grid size-8 place-items-center rounded-control focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring"
+              >
+                <Image
+                  src="/LOGO.png"
+                  alt="Trainingload.ai"
+                  width={24}
+                  height={24}
+                  className="size-6 rounded-[6px] object-contain dark:ring-1 dark:ring-foreground/15"
+                  priority
+                />
+              </Link>
+              <NotificationDrawer placement="sidebar" />
             </div>
-            <NotificationDrawer />
-          </div>
+          ) : (
+            <div className="flex h-9 shrink-0 items-center px-2 pb-1">
+              <div className="min-w-0 flex-1 overflow-hidden">
+                <div className="ms-2 w-[106px]">
+                  <ThemeLogo width={106} height={20} />
+                </div>
+              </div>
+              <NotificationDrawer placement="sidebar" />
+            </div>
+          )}
           <nav
             aria-label={t("navigationLabel")}
-            className="grid shrink-0 gap-0.5 px-1.5 pb-3"
+            className="grid shrink-0 gap-1 px-2 pb-1"
           >
-            {TRAINING_LINKS.map(({ key, href, Icon }) => (
+            {TRAINING_LINKS.map(({ key, href, icon }) => (
               <SidebarLink
                 key={key}
                 href={href}
                 label={t(key)}
-                icon={<Icon />}
+                icon={<HugeIcon icon={icon} />}
                 active={key === trainingSection}
                 collapsed={collapsed}
               />
             ))}
           </nav>
           {aiAvailable || isDesktopSelfHost ? (
-            <div className="flex min-h-0 flex-1 flex-col border-t border-border pt-1">
-              {compactLayout || !aiAvailable || !vipGate.canAccess ? (
-                <div className={cn("px-1.5", compactLayout && "w-12")}>{coachNav}</div>
+            <div className="flex min-h-0 flex-1 flex-col pt-2">
+              {compactLayout ? (
+                <div className="w-12 px-2">
+                  {aiAvailable && vipGate.canAccess ? (
+                    <CollapsedCoachFlyout
+                      active={isCoachSpace}
+                      collapsed={collapsed}
+                      label={t("coach")}
+                      renderContent={({
+                        closeFlyout,
+                        onNestedOverlayOpenChange,
+                      }) =>
+                        renderCoachHistory({
+                          onAfterNavigate: closeFlyout,
+                          onNestedOverlayOpenChange,
+                        })
+                      }
+                    />
+                  ) : (
+                    <SidebarLink
+                      href={COACH_SPACE_HREF}
+                      label={t("coach")}
+                      icon={<HugeIcon icon={BubbleChatIcon} />}
+                      active={isCoachSpace}
+                      collapsed={collapsed}
+                      onClick={(event) => handleCoachLinkClick(event)}
+                    />
+                  )}
+                </div>
+              ) : !aiAvailable || !vipGate.canAccess ? (
+                <div className="px-2">{renderCoachHeading()}</div>
               ) : (
                 <div
                   inert={collapsed}
@@ -258,63 +350,46 @@ function DesktopSidebar() {
                     collapsed && "opacity-0",
                   )}
                 >
-                  <CoachSidebarHistoryList
-                    activeSid={activeSid}
-                    heading={coachNav}
-                    onNewChat={startNewCoachConversation}
-                    onSelectSession={(nextSid) => {
-                      if (isCoachSpace) {
-                        applySid(nextSid);
-                      } else {
-                        router.push(
-                          `${COACH_SPACE_HREF}?${new URLSearchParams({ sid: nextSid })}`,
-                        );
-                      }
-                    }}
-                    onSessionDeleted={(deletedSid) => {
-                      if (deletedSid === activeSid) startNewCoachConversation();
-                    }}
-                    onViewAll={() => {
-                      const next = new URLSearchParams({ view: "history" });
-                      if (activeSid) next.set("sid", activeSid);
-                      router.push(`${COACH_SPACE_HREF}?${next}`, {
-                        scroll: false,
-                      });
-                    }}
-                  />
+                  {renderCoachHistory()}
                 </div>
               )}
             </div>
           ) : null}
-          <div className={cn(
-            "mt-auto shrink-0 border-t border-sidebar-border/60 px-1.5 pt-1",
-            compactLayout && "w-12",
-          )}>
-            <TopBar
-              placement="workspace"
-              collapsed={compactLayout}
-              settingsControl={
-                <nav
-                  aria-label={t("secondaryNavigationLabel")}
-                  className={compactLayout ? "w-8" : "min-w-0 flex-1"}
-                >
-                  <SidebarLink
-                    href="/settings"
-                    label={t("settings")}
-                    icon={<SettingsIcon />}
-                    active={route === "settings" || route === "account"}
-                    collapsed={collapsed}
-                  />
-                </nav>
-              }
-            />
+          <div
+            className={cn(
+              "mt-auto shrink-0 px-2 pt-2",
+              compactLayout && "w-12 px-1",
+            )}
+          >
+            <div className="rounded-control bg-muted/50 p-1">
+              <TopBar
+                placement="workspace"
+                collapsed={compactLayout}
+                settingsControl={
+                  <nav
+                    aria-label={t("secondaryNavigationLabel")}
+                    className={compactLayout ? "w-8" : "min-w-0 flex-1"}
+                  >
+                    <SidebarLink
+                      href="/settings"
+                      label={t("settings")}
+                      icon={<HugeIcon icon={Settings01Icon} />}
+                      active={route === "settings" || route === "account"}
+                      collapsed={collapsed}
+                    />
+                  </nav>
+                }
+              />
+            </div>
           </div>
         </TooltipProvider>
       </div>
-      <AccessOptionsDialog
-        open={vipGate.pricingOpen}
-        onOpenChange={vipGate.setPricingOpen}
-      />
+      {vipGate.pricingOpen ? (
+        <AccessOptionsDialog
+          open
+          onOpenChange={vipGate.setPricingOpen}
+        />
+      ) : null}
     </Resizable>
   );
 }
@@ -409,13 +484,13 @@ function SidebarLink({
       aria-label={label}
       onClick={onClick}
       className={cn(
-        "flex h-8 min-w-0 touch-manipulation items-center overflow-hidden rounded-control text-[13px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring",
+        "relative flex h-8 min-w-0 touch-manipulation items-center overflow-hidden rounded-control text-body font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring",
         active
-          ? "bg-background font-semibold text-sidebar-foreground"
-          : "text-muted-foreground hover:bg-background/70 hover:text-sidebar-foreground",
+          ? "bg-nav-active font-semibold text-nav-active-foreground before:absolute before:inset-y-2 before:left-0 before:w-[3px] before:rounded-full before:bg-brand"
+          : "text-muted-foreground hover:bg-muted hover:text-sidebar-foreground",
       )}
     >
-      <span className="grid w-9 max-w-full shrink-0 place-items-center">
+      <span className="grid w-8 max-w-full shrink-0 place-items-center">
         {React.cloneElement(icon, {
           className: "size-4 shrink-0",
           "aria-hidden": true,

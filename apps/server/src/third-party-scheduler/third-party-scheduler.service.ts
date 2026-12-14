@@ -14,7 +14,7 @@ import type { ThirdPartyScheduleContext } from './third-party-scheduled-task';
 import { RuntimeCapabilityService } from '@/runtime-capabilities/runtime-capability.service';
 
 const JOB_NAME = 'third-party-scheduler';
-const DEFAULT_CRON = '*/15 * * * *';
+const DEFAULT_CRON = '*/5 * * * *';
 
 /**
  * The only cron owner for third-party integrations.
@@ -73,10 +73,15 @@ export class ThirdPartySchedulerService
     return {
       startHourLocal:
         this.config.get<number>('thirdPartyScheduler.startHourLocal') ?? 2,
+      windowStartMinuteLocal:
+        this.config.get<number>('thirdPartyScheduler.windowStartMinuteLocal') ??
+        60,
+      windowSpanMinutes:
+        this.config.get<number>('thirdPartyScheduler.windowSpanMinutes') ?? 180,
       staleStartedMinutes:
         this.config.get<number>('thirdPartyScheduler.staleStartedMinutes') ??
         60,
-      batchSize: this.config.get<number>('thirdPartyScheduler.batchSize') ?? 20,
+      batchSize: this.config.get<number>('thirdPartyScheduler.batchSize') ?? 50,
     };
   }
 

@@ -1,8 +1,8 @@
 ---
 title: Intervals.icu 训练负荷替代方案
-description: 连接自己的 Intervals.icu 数据，对照计划与实际训练，并比较活动分析和计划复盘的使用方式。
+description: 直连你的 Intervals.icu 账号，在同一周训练记录上对比活动分析、课表关联与智能教练复盘流程。
 seoTitle: "Intervals.icu 替代方案（2026）｜直连同步、PMC 与 AI 教练"
-seoDescription: "对比 Intervals.icu 与 Trainingload.ai：同日 PMC 负荷曲线、计划与完成度日历、可确认的 AI 课表调整与原生直连同步，支持云端或自托管部署。"
+seoDescription: "对比 Intervals.icu 与 Trainingload.ai：同日 PMC 负荷曲线、计划与完成度日历、确认后生效的智能教练调课与原生直连同步，支持云端或自托管。"
 keywords:
   [
     "intervals.icu 替代",
@@ -14,27 +14,59 @@ keywords:
 
 # Intervals.icu 训练负荷替代方案
 
-如果你已在 Intervals.icu 分析训练，可以先决定是更换工具，还是继续保留分析习惯，同时尝试 Trainingload.ai 的计划与复盘流程。
+如果你已经在用 **Intervals.icu** 分析训练，不用盲选——你可以直接连接 Intervals.icu 账号，把同一批活动和同一周课表同步过来，并排对比两套工作流。
 
-Intervals.icu 提供活动时间线、功率和心率图表、区间分析及自定义图表。可查看它的[活动分析介绍](https://www.intervals.icu/features/analyze/)了解当前功能。
+Intervals.icu 以高密度的活动时间线、功率和心率图表、间歇自动识别以及高度自由的自定义图表闻名，最新功能见它的[活动分析介绍](https://www.intervals.icu/features/analyze/)。**Trainingload.ai** 的重心不同：它把 PMC 训练负荷趋势和已完成活动直接串进下周排课，用更清爽的计划与实测对照日历和智能教练，帮你把复盘落成一条条可核对、确认后生效的课表调整。
 
-## 在 Trainingload.ai 中可以尝试什么
+> 想同时对比多款训练负荷工具？可查看[训练负荷应用替代方案总览](/zh/alternatives)（涵盖 TrainingPeaks、Intervals.icu、Runalyze 与 FormBeat），或免注册直接[打开交互式 Demo](https://demo.trainingload.ai/zh) 体验界面。
 
-- 把已完成活动关联到计划课程，对照原本安排与实际完成。
-- 查看活动时间线、PMC 和表现趋势，再结合计划讨论下一步。
-- 从活动或计划进入智能教练，检查复盘与课程调整建议。
+## Intervals.icu 与 Trainingload.ai 核心对比
 
-先阅读[活动详情](/zh/docs/guide/activity-detail)、[时间线](/zh/docs/guide/activity-timeline)和[计划状态管理](/zh/docs/planning/plan-lifecycle)，按自己常用的训练任务比较。
+| 核心能力 | Intervals.icu | Trainingload.ai |
+| --- | --- | --- |
+| **PMC（CTL / ATL / TSB）** | 支持（同日 CTL / ATL / TSB 口径） | 支持（同日 CTL / ATL / TSB 口径） |
+| **自定义图表与高阶字段** | 非常丰富（自定义脚本图表、健康字段） | 聚焦核心分析视图（[活动详情](/zh/docs/guide/activity-detail)、[时间线](/zh/docs/guide/activity-timeline)、PMC） |
+| **计划与完成度日历** | 完整训练日历与课表库 | 同一份持续更新的训练日历，支持休息、生病、受伤、休假等日历标记，以及计划与实测活动关联对比 |
+| **智能教练调课与复盘** | 无内置（需借助外部提示词或 API） | 边看日历边聊的智能教练侧栏（或独立完整对话页）、长期训练档案记忆，改课前一眼看清所有变动与冲突提示，确认后才生效 |
+| **课表推送到手表与码表** | 原生同步到 Garmin、Wahoo 等设备 | 开启后自动将未来 7 天课表推送至 6 个平台（Garmin、Intervals.icu、Wahoo、COROS、Suunto、Apple Watch） |
+| **24×7 日常健康与力量训练** | 健康数据字段与手动备注 | 网页端概览与手机端内置 24×7 健康卡片（睡眠分期、HRV、静息心率、压力、身体电量、血氧、步数），以及力量动作库 |
+| **结构化训练编辑器** | 纯文本课表语法 | 应用内日历可视化与文本编辑（耐力、力量、拉伸），外加免费公开的[在线训练编辑器](/zh/workout-editor)（支持导出 Garmin FIT 与 Intervals.icu JSON） |
+| **Intervals.icu 直连同步** | 源平台 | 云端版与自托管版均原生支持直连 Intervals.icu |
+| **部署方式与数据掌控** | 云端服务 | 支持云端服务或开源自托管部署（[查看定价](/zh/pricing)） |
 
-## 连接自己的 Intervals.icu 记录
+## 什么情况适合选 Trainingload.ai
 
-1. 云服务用户按[平台连接指南](/zh/docs/guide/connect-third-party-platforms#连接-intervalsicu)操作；自托管用户按[API Key 设置](/zh/docs/self-host/configuration#连接-intervalsicu)操作。
-2. 选择需要的同步方向。先确定在哪个平台维护区间和计划，避免两边自动覆盖同一份安排。
-3. 同步一条已知活动，核对日期、时长、来源和传感器数据。
-4. 在[日历](/zh/docs/guide/calendar)中关联课程，再比较计划与实际负荷。
+- 你认可 Intervals.icu 的数据严谨度，但不想每周自己从几十张自定义图表里找线索，更想要一条**清晰顺手的每周复盘与调课流程**。
+- 你希望**智能教练直接读懂你的日历和已完成训练**，问一句“今天这堂课完成得怎么样？周四的间歇要不要调整？”，看完具体变动预览后点一下就能落地。
+- 你看重开源与数据掌控，希望可以按需选择云端版，或者**自托管**到自己的服务器上。
 
-## 比较结果时注意什么
+## 什么情况留在 Intervals.icu 更合适
 
-相同活动在不同平台上的负荷或区间分布可能不同。先比较原始记录、阈值和负荷来源设置，再解释差异。连接活动也不代表自动复制所有自定义图表、字段或计划。
+如果你的日常工作流重度依赖社区脚本自定义图表、大量自定义健康字段，或者你是一名教练、需要在 Intervals.icu 的教练视图里同时管理很多名运动员，建议继续把 Intervals.icu 作为核心分析平台——同时也可以按需直连 Trainingload.ai，体验它的智能教练计划复盘。
 
-可以先保留两个平台，完成一次“导入活动 → 关联课程 → 复盘”的流程，再决定长期使用方式。需要先看界面时，[打开 Demo](https://demo.trainingload.ai/zh)。
+## 并排连接自己的 Intervals.icu 记录
+
+1. 云端用户按[平台连接指南](/zh/docs/guide/connect-third-party-platforms#连接-intervalsicu)授权；自托管用户按[配置指南的 Intervals.icu 章节](/zh/docs/self-host/configuration#连接-intervalsicu)填入 API Key。
+2. 按需勾选同步方向。开始双向同步前，先确定由哪一边主维护区间和课表，避免两边互相覆盖。
+3. 同步一条自己熟悉的活动，在[活动详情](/zh/docs/guide/activity-detail)核对日期、时长、来源与心率/功率曲线。
+4. 在[日历](/zh/docs/guide/calendar)里把它关联到对应计划课程，对照[计划生命周期](/zh/docs/planning/plan-lifecycle)看执行差异，再请[智能教练](/zh/docs/guide/ai-coach)评估完成情况并给出下周微调建议。
+
+## 比较两平台结果时注意什么
+
+Trainingload.ai 与 Intervals.icu 都采用同日 TSB 口径（`TSB = CTL − ATL`），但如果两边设置的 FTP、乳酸阈值心率、阈值配速或负荷来源优先级不一致，同一场训练算出来的负荷或区间分布仍会有差别。对比曲线前，先核对两边的阈值设置（也可以用 [FTP 计算器](/zh/ftp-calculator) 核对骑行基准，或用 [VDOT 计算器](/zh/vdot-calculator) 核对跑步配速）。
+
+## 常见问题
+
+### 试用 Trainingload.ai 期间可以继续用 Intervals.icu 吗？
+
+可以。因为 Trainingload.ai 原生支持直连 Intervals.icu，不需要取消原账号或手工导文件，你可以保留原平台，先完整走通一次“同步活动 → 关联课表 → 智能教练复盘”的周期再做决定。
+
+### 我在 Intervals.icu 做的自定义图表和字段会自动迁过来吗？
+
+不会。同步会导入活动记录和核心训练数据，但不会迁移 Intervals.icu 的自定义脚本图表、自定义字段或全部历史备注。
+
+### 在 Trainingload.ai 里编好的课表能导回 Intervals.icu 吗？
+
+可以。除了开启原生双向课表同步，免费公开的[在线训练编辑器](/zh/workout-editor)也同时支持导出 Garmin `.fit` 和 `intervals.icu` JSON 格式，方便在两个工具间自由流转结构化课程。
+
+想在连接账号前先逛逛界面？可以[打开交互式 Demo](https://demo.trainingload.ai/zh) 或查看 [Trainingload.ai 定价](/zh/pricing)。

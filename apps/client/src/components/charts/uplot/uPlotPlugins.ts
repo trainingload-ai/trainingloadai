@@ -50,6 +50,7 @@ export const createInnerYAxisLabelsPlugin = ({
 
       const xPos =
         align === "left" ? bbox.left + inset : bbox.left + bbox.width - inset;
+      const seenLabels = new Set<string>();
 
       for (let i = 0; i < tickCount; i++) {
         const v = yMin + i * step;
@@ -57,6 +58,8 @@ export const createInnerYAxisLabelsPlugin = ({
         if (py < bbox.top || py > bbox.top + bbox.height) continue;
 
         const label = formatValue(v);
+        if (!label || seenLabels.has(label)) continue;
+        seenLabels.add(label);
 
         const atTop = py - bbox.top < finalSize + 4;
         const textY = atTop ? py + 4 : py - 4;

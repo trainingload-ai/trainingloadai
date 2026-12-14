@@ -197,7 +197,7 @@ export function MobileMeTrendChart({
                 x2={PADDING.left + geometry.plotWidth}
                 y1={tick.y}
                 y2={tick.y}
-                className="stroke-border/70 dark:stroke-border/60"
+                className="stroke-chart-grid"
                 strokeWidth="1"
               />
               <text

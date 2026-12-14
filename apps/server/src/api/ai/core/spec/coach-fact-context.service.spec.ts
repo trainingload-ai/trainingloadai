@@ -7,15 +7,17 @@ function fixture() {
   let enabled = true;
   let consent = true;
   let extraction: any[] = [];
-  const store: any = {
-    findFacts: jest.fn(async () => facts),
-    contextInputStatus: jest.fn(async () => extraction),
+  const documents: any = {
+    read: jest.fn(async () => ({
+      markdown: facts.map((fact) => fact.claim).join('\n'),
+      version: 1,
+    })),
+    pending: jest.fn(async () => extraction),
   };
   const preferences: any = { isEnabled: async () => enabled };
   const memory = new AthleteMemoryQueryService(
-    store,
-    new AmbientMemoryContextService(store, preferences),
-    preferences,
+    new AmbientMemoryContextService(documents, preferences),
+    documents,
   );
   const reported: any = {
     observations: [
@@ -54,7 +56,7 @@ function fixture() {
     });
   return {
     read,
-    store,
+    store: documents,
     health,
     reported,
     training,
@@ -90,7 +92,7 @@ describe('Shared current coaching facts', () => {
     f.training.independent.push({ id: 'new-course', revision: 1 });
     expect((await f.read()).revision).not.toBe(loadChanged.revision);
   });
-  it('includes user injury, correction and withdrawal with stable semantic versions', async () => {
+  it('returns latest user injury, correction and withdrawal memory without churning fact-scope revision', async () => {
     const f = fixture();
     const empty = await f.read();
     const fact = {
@@ -110,13 +112,17 @@ describe('Shared current coaching facts', () => {
     };
     f.setFacts([fact]);
     const injured = await f.read();
-    expect(injured.revision).not.toBe(empty.revision);
-    expect((await f.read()).revision).toBe(injured.revision);
+    expect(injured.memory?.markdown).toContain('今天脚踝扭伤');
+    expect(injured.memory?.semanticRevision).not.toBe(empty.memory?.semanticRevision);
+    expect(injured.revision).toBe(empty.revision);
     fact.version = 2;
     fact.claim = '医生确认已经恢复';
-    expect((await f.read()).revision).not.toBe(injured.revision);
+    const recovered = await f.read();
+    expect(recovered.memory?.markdown).toContain('医生确认已经恢复');
+    expect(recovered.memory?.semanticRevision).not.toBe(injured.memory?.semanticRevision);
+    expect(recovered.revision).toBe(empty.revision);
     f.setFacts([]);
-    expect((await f.read()).memory?.items).toEqual([]);
+    expect((await f.read()).memory?.markdown).toBe('');
   });
   it('invalidates on memory preference and refuses stale memory after the switch is disabled', async () => {
     const f = fixture();
@@ -131,7 +137,7 @@ describe('Shared current coaching facts', () => {
     f.setConsent(false);
     expect((await f.read()).status).toBe('DISABLED');
     expect(f.health.getCoachingFacts).not.toHaveBeenCalled();
-    expect(f.store.findFacts).not.toHaveBeenCalled();
+    expect(f.store.read).not.toHaveBeenCalled();
   });
   it('distinguishes unavailable reads from an empty history', async () => {
     const f = fixture();
@@ -140,7 +146,7 @@ describe('Shared current coaching facts', () => {
     expect(result.status).toBe('LIMITED');
     expect(result.limitations).toContain('HEALTH_READ_UNAVAILABLE');
   });
-  it('reports delayed extraction without turning worker heartbeats into new facts', async () => {
+  it('reports delayed extraction in limitations without changing fact-scope revision when jobs settle', async () => {
     const f = fixture();
     f.setExtraction([{ id: 'job', status: 'PENDING' }]);
     const pending = await f.read();
@@ -150,7 +156,11 @@ describe('Shared current coaching facts', () => {
     f.setExtraction([{ id: 'job', status: 'RUNNING' }]);
     expect((await f.read()).revision).toBe(pending.revision);
     f.setExtraction([]);
-    expect((await f.read()).revision).not.toBe(pending.revision);
+    const settled = await f.read();
+    expect(settled.limitations).not.toContain(
+      'USER_REPORT_EXTRACTION_PENDING_OR_FAILED',
+    );
+    expect(settled.revision).toBe(pending.revision);
   });
   it.each([1, 13])(
     'preserves current constraints or declares limited coverage with %s constraints',
@@ -187,15 +197,9 @@ describe('Shared current coaching facts', () => {
       );
       f.setFacts(facts);
       const result = await f.read();
-      if (count === 1) {
-        expect(
-          result.memory?.items.some((item) => item.id === 'constraint-0'),
-        ).toBe(true);
-        expect(result.status).toBe('AVAILABLE');
-      } else {
-        expect(result.status).toBe('LIMITED');
-        expect(result.memory?.omittedSafetyConstraints).toBe(true);
-      }
+      expect(result.memory?.markdown).toContain('Bike unavailable');
+      expect(result.status).toBe('AVAILABLE');
+      expect(result.memory?.truncated).toBe(false);
     },
   );
 });
@@ -232,5 +236,5 @@ it('does not let preferences hide a current user-reported sleep constraint', asy
     },
   ]);
   const result = await f.read();
-  expect(result.memory?.items.some((item) => item.id === 'sleep')).toBe(true);
+  expect(result.memory?.markdown.includes('昨晚只睡了三小时')).toBe(true);
 });

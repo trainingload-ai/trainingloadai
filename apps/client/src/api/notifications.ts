@@ -2,6 +2,9 @@
 
 import { apiFetch } from "@/lib/api";
 
+export const NOTIFICATION_SUMMARY_REFETCH_INTERVAL_MS = 3 * 60_000;
+export const NOTIFICATION_SUMMARY_STALE_TIME_MS = 60_000;
+
 export type NotificationItem = {
   id: string;
   /** 服务端枚举；用于客户端按类型选择 i18n 文案 */

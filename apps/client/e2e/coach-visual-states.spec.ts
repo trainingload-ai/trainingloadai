@@ -255,7 +255,7 @@ test("coach sidebar persists each group across reloads", async ({ page }) => {
       },
     ],
   });
-  await page.goto("/zh/plan", { waitUntil: "domcontentloaded" });
+  await page.goto("/zh/calendar", { waitUntil: "domcontentloaded" });
   const history = page.locator("[data-coach-recent-history]");
   const group = (name: string) =>
     history.getByRole("button", { name, exact: true }).filter({ hasText: name });

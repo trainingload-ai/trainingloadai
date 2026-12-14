@@ -1,12 +1,13 @@
 ---
-title: "훈련 단조로움 (Monotony): Foster 공식 vs 범위 제한 점수"
-description: "훈련 단조로움(Monotony)은 최근 7일간 일일 훈련 부하가 얼마나 비슷한지 측정합니다. 고전 Foster 공식과 Trainingload.ai의 범위 제한 점수 및 Training Strain을 비교해 보세요."
+title: "훈련 단조로움 (Training Monotony)"
+description: "훈련 단조로움은 최근 7일간의 일일 부하가 얼마나 비슷한지 측정합니다. Trainingload.ai의 유계 점수와 기존 Foster 공식의 차이, 주간 부하 다양성 해석법을 알아보세요."
+seoTitle: "훈련 단조로움(Monotony) 공식 및 Strain | Trainingload.ai"
+seoDescription: "Trainingload.ai의 유계 훈련 단조로움(Monotony)과 Training Strain 계산 방식, Foster 원공식과의 차이, 주간 부하 다양성 점검법을 알아보세요."
 keywords:
   [
     "훈련 단조로움",
-    "훈련 단조도",
     "Foster monotony",
-    "훈련 스트레인",
+    "Training Strain",
     "일일 부하 변동성",
     "단조로움 공식",
   ]
@@ -14,30 +15,28 @@ keywords:
 
 import { DocsToolCtaCard } from "@/components/DocsToolCtaCard";
 
-# 훈련 단조로움 (Monotony): Foster 공식 vs 범위 제한 점수
+# 훈련 단조로움 (Training Monotony)
 
-**훈련 단조로움(Training Monotony)**은 오늘을 포함한 최근 7일(달력 기준) 동안 일일 훈련 부하가 서로 얼마나 비슷한지를 나타냅니다. 매일 비슷한 부하를 반복하면 값이 높아지고, 고부하·저부하·휴식일(부하 0)이 뚜렷하게 섞여 있으면 대체로 값이 낮아집니다.
-
-Trainingload.ai는 고전 Foster 수치가 아니라 **0과 1 사이로 정규화된 범위 제한 버전**을 표시합니다. 이 지표는 부하 숫자의 분포 특성을 설명할 뿐, 피로·회복·오버트레이닝·부상 확률·훈련 품질을 직접 측정하지 않습니다.
+**훈련 단조로움(Training Monotony)**은 최근 7개 달력일 동안 일일 훈련 부하가 얼마나 비슷했는지를 측정합니다. 매일 비슷한 강도·부하를 반복하면 점수가 올라가고, 강한 날·가벼운 날·휴식일을 번갈아 배치하면 점수가 내려갑니다. Trainingload.ai는 한 주가 지나치게 평탄해졌는지 한눈에 보도록 0~1 범위의 유계 점수를 사용합니다.
 
 <div className="my-6 max-w-sm w-full mx-auto">
   <MonotonyStatPreviewCard
     value="0.72"
     metricLabel="Monotony"
-    valuePopoverTitle="단조로움 값"
-    valuePopoverBody="최근 7일간 일일 부하의 평균과 모표준편차로 계산하며, 활동이 없는 날은 0으로 집계합니다."
+    valuePopoverTitle="단조로움 수치"
+    valuePopoverBody="최근 7개 달력일 일일 부하의 평균과 모표준편차로 계산하며 휴식일은 0으로 집계합니다."
     rangePopoverTitle="화면 구간"
-    rangePopoverBody="UI의 <0.6, 0.6–0.8, >0.8 구간은 검토용 신호이며 건강이나 부상 위험 경계가 아닙니다."
-    helpTitle="부하 변동"
-    details="수치를 해석할 때는 7일 개별 일일 부하와 주간 총부하를 모두 함께 확인하세요."
+    rangePopoverBody="이번 주 일일 부하 변화 폭을 쉽게 파악하도록 <0.6, 0.6–0.8, >0.8 구간을 표시합니다."
+    helpTitle="부하 변동성"
+    details="7일간의 일일 부하와 주간 총량을 함께 보고 현재 패턴이 계획과 맞는지 확인하세요."
   />
 </div>
 
-_예시 값은 화면 미리보기용입니다._
+_예시 수치는 화면 미리보기용입니다._
 
-## 데이터와 공식
+## 공식 및 Training Strain
 
-Trainingload.ai는 오늘과 직전 6일을 포함한 7일을 계산 창으로 사용합니다. 같은 날 여러 활동이 있으면 합산하며, 기록된 부하가 없는 날은 0으로 들어갑니다.
+Trainingload.ai는 오늘과 직전 6개 달력일을 사용합니다. 같은 날 여러 세션은 합산하고, 기록된 부하가 없는 날은 `0`으로 계산합니다.
 
 ```text
 mean_load = sum(loads) / 7
@@ -45,55 +44,62 @@ sd_load = sqrt(sum((load − mean_load)²) / 7)
 monotony = mean_load / (sd_load + mean_load)
 ```
 
-만약 `sd_load + mean_load = 0`이면 7일 모두 부하가 0이라는 뜻이며, 이때는 `monotony = 0`을 반환합니다.
-
-훈련 스트레인(Training Strain)도 동일한 7일 구간을 사용합니다.
+7일 모두 0이면 `monotony = 0`을 반환합니다. 같은 7일 창으로 **Training Strain(훈련 부담)**도 함께 계산합니다.
 
 ```text
 total_load = sum(loads)
 training_strain = total_load × monotony / 0.5
 ```
 
-## 고전 Foster 지표와의 차이점
+주간 총부하가 큰 상태에서 매일 거의 똑같은 부하가 이어지면 Training Strain이 높아지고, 같은 총부하라도 강한 날·가벼운 날·휴식일로 리듬을 나누면 더 낮게 유지됩니다.
+
+## 기존 Foster 공식과의 차이
+
+고전적인 Foster 단조로움 공식은 다음과 같습니다.
 
 ```text
 foster_monotony = mean_load / sd_load
 foster_strain = total_load × foster_monotony
 ```
 
-고전 Foster 공식에는 상한이 없어서 7일 부하가 모두 동일하면 값이 무한대로 발산합니다. 반면 Trainingload.ai는 `mean_load / (sd_load + mean_load)` 공식을 사용하여, 부하가 존재하는 주의 값을 항상 0과 1 사이로 유지합니다.
-
-평균과 표준편차가 모두 양수일 때 두 지표는 다음 관계를 가집니다.
+이 공식에는 상한이 없어 7일 동안 부하가 똑같으면 무한대로 발산합니다. Trainingload.ai는 대신 `mean_load / (sd_load + mean_load)`를 사용해 부하가 있는 모든 주간을 `0`과 `1` 사이로 안정적으로 묶습니다. 평균과 표준편차가 모두 양수일 때 두 식의 관계는 다음과 같습니다.
 
 ```text
 trainingload_monotony = foster_monotony / (1 + foster_monotony)
 ```
 
-따라서 Trainingload.ai의 `0.8`은 고전 Foster 값 `2.0`과 직접 비교할 수 없으며, 두 시스템의 Training Strain 공식 역시 서로 다릅니다.
+따라서 Trainingload.ai의 `0.8`은 기존 Foster 공식의 `2.0`과 **같지 않으며**, 두 Training Strain 공식 역시 척도가 다릅니다.
 
-## 수치 해석 방법
+## 점수와 화면 구간 읽는 법
 
-- 7일 모두 부하가 0이면 `0`이 됩니다.
-- 하루만 부하가 있고 나머지 6일이 0이면 약 `0.29`가 됩니다.
-- 7일 모두 동일한 양수 부하이면 `1`이 됩니다.
-- 그 사이에서는 값이 높을수록 매일의 훈련 부하가 더 비슷하다는 뜻입니다.
+참고 기준점은 다음과 같습니다.
 
-낮은 값이 무조건 더 좋은 것은 아닙니다. 하루에 극단적으로 큰 부하가 몰리고 나머지 6일을 쉰 경우에도 단조로움은 낮게 나옵니다. 반대로 높은 값이 곧바로 부상이나 오버트레이닝을 진단하는 것도 아니며, 단지 7일간의 부하 수치가 서로 비슷하다는 사실만 알려 줍니다.
+- **7일 모두 부하 0:** `0`을 반환합니다(기간 내 기록된 부하 없음).
+- **부하 있는 날 1일 + 휴식 6일:** 약 `0.29`(하루에 부하가 집중됨).
+- **7일 모두 동일한 양의 부하:** `1.00`(일일 변동 전혀 없음).
 
-화면 구간인 `<0.6`, `0.6–0.8`, `>0.8`은 검증된 안전 임계치가 아니라 화면 표시 규칙입니다. 7일 내내 휴식했을 때 나오는 `0` 역시 “완벽한 훈련 구조”를 의미하지 않습니다.
+화면에서는 단조로움을 세 구간으로 표시합니다.
 
-## 실전 점검 방법
+| 구간 | 범위 | 7일 부하 패턴 |
+| --- | ---: | --- |
+| 낮음 | `< 0.6` | 날짜별 강약 대비가 뚜렷하거나 소수 날짜에 부하가 집중되었습니다. |
+| 보통 | `0.6–0.8` | 한 주 동안 적당한 일일 변화가 있습니다. |
+| 높음 | `> 0.8` | 한 주 동안 일일 부하가 서로 꽤 비슷합니다. |
 
-7일 개별 일일 부하와 7일 총부하를 나란히 확인하세요. 현재 패턴이 계획된 훈련 구조 때문인지, 실제 휴식일 때문인지, 하루의 급격한 스파이크 때문인지, 활동 누락 때문인지, 아니면 역치·부하 소스 변경 때문인지 먼저 구분해야 합니다. 그 위에 종목, 훈련 내용, 경기력, 수면, 통증, 질병, 주관적 피로도를 더해 판단하세요.
+## 주간 리뷰에서 활용하기
+
+- **낮은 점수 자체를 목표로 삼지 마세요:** 하루에 무리하게 몰아 하고 나머지 6일을 쉬어도 점수는 낮게 나오지만 균형 잡힌 훈련은 아닙니다.
+- **7일 총부하와 함께 보세요:** 가벼운 회복 주간에 비슷한 강도의 조깅을 이어 가며 `0.8`을 넘는 것은 문제없지만, 고볼륨 주간에 `0.8`을 넘는다면 가벼운 날이 애매한 중강도(그레이 존)로 올라가지 않았는지 점검할 신호입니다.
+- **원본 7일 기록부터 확인하세요:** 누락된 업로드, 중복 활동, 역치 수정은 7일 수치에 바로 영향을 줍니다. 실제 세션을 먼저 확인한 뒤 수면, 근육통, 운동 체감을 함께 보고 다음 주 리듬을 조정하세요.
 
 <DocsToolCtaCard
-  title="일일 훈련 부하 분포 점검하기"
-  description="7일 총부하, 일별 변동, 그리고 원본 활동을 한 번에 비교해 보세요."
-  primary={{ href: "/ko/training-load", label: "훈련 플랜에서 CTL, ATL, TSB로 훈련 부하 관리하기" }}
-  secondary={{ href: "/ko/docs/metrics/training-load/training-stress-score", label: "TSS가 일일 부하로 집계되는 원리 보기" }}
+  title="일일 부하 분포 점검하기"
+  description="7일 총부하, 일일 변동성, 원본 활동을 함께 살펴보세요."
+  primary={{ href: "/ko/training-load", label: "계획에서 CTL, ATL, TSB로 훈련 부하 관리하기" }}
+  secondary={{ href: "/ko/docs/metrics/training-load/training-stress-score", label: "TSS가 일일 부하가 되는 과정 보기" }}
 />
 
-## 참고 자료
+## 참고 문헌
 
 - [Foster (1998): Monitoring training with reference to overtraining syndrome](https://doi.org/10.1097/00005768-199807000-00023)
 - [Haddad et al. (2017): Review of the session-RPE method](https://pmc.ncbi.nlm.nih.gov/articles/PMC5673663/)
@@ -104,24 +110,24 @@ trainingload_monotony = foster_monotony / (1 + foster_monotony)
 
 ### 훈련 단조로움이란 무엇인가요?
 
-훈련 단조로움은 최근 7일간 일일 훈련 부하가 얼마나 비슷한지를 나타내는 유사도 점수입니다. 매일 비슷한 부하를 반복하면 올라가고, 고강도·저강도·휴식일이 섞이면 보통 내려갑니다. 부상 위험 자체가 아니라 숫자의 분포를 설명하는 지표입니다.
+최근 7개 달력일 동안 일일 훈련 부하가 얼마나 비슷했는지를 측정하는 지표입니다. 비슷한 부하가 반복되면 점수가 높아지고, 강한 날·가벼운 날·휴식일을 번갈아 배치하면 낮아집니다.
 
-### Foster 단조로움 공식과 어떻게 다른가요?
+### Foster 단조로움 공식과 무엇이 다른가요?
 
-고전 Foster 단조로움은 `평균 부하 ÷ 표준편차`로 계산하며 상한이 없어 매일 부하가 같으면 무한대로 커집니다. Trainingload.ai는 `mean / (sd + mean)`을 사용해 부하가 있는 주가 항상 0~1 범위에 머물도록 합니다. 따라서 제품 내 `0.8`은 Foster `2.0`과 같은 값이 아닙니다.
+기존 Foster 단조로움은 평균 ÷ 표준편차로 상한이 없어 매일 같으면 무한대로 커집니다. Trainingload.ai는 `mean / (sd + mean)`을 써서 부하가 있는 주간을 `0`~`1` 사이에 유지하므로 여기의 `0.8`은 Foster `2.0`과 다릅니다.
 
-### 훈련 스트레인(Training Strain)이란 무엇인가요?
+### Training Strain이란 무엇인가요?
 
-훈련 스트레인은 7일 총부하에 단조로움을 곱한 값입니다(본 제품에서는 0.5로 나누어 스케일링). 총부하가 크면서 매일 부하까지 비슷하면 스트레인이 높아집니다. 단독 경고등으로 보기보다 7일 개별 수치와 함께 읽으세요.
+`Training Strain = 7일 총부하 × 단조로움 ÷ 0.5`입니다. 높은 주간 볼륨과 매우 비슷한 일일 부하가 겹치면 값이 커지므로 항상 7일간의 실제 세션 및 체감 컨디션과 함께 읽으세요.
 
-### 단조로움이 낮을수록 항상 좋은가요?
+### 단조로움이 낮을수록 무조건 좋은가요?
 
-아닙니다. 하루에 초대형 부하 스파이크가 생기고 6일간 부하가 0이어도 단조로움은 낮게 계산됩니다. 이 점수는 한 주가 지나치게 평탄한지 눈치채는 용도로 활용하시고, 실제 판단은 훈련 플랜, 누락된 파일 여부, 세션 체감과 함께 내리세요.
+아니요. 하루만 폭주하고 6일을 0으로 쉬어도 단조로움은 낮게 나옵니다. 한 주가 지나치게 평탄하지 않은지 살피는 신호로 쓰고 실제 일정, 누락 업로드, 주관적 컨디션을 함께 확인하세요.
 
 ## 관련 페이지
 
 - [훈련 부하란 무엇인가요?](/ko/docs/metrics/training-load)
-- [만성 훈련 부하 (CTL)](/ko/docs/metrics/pmc/chronic-training-load)
-- [피로 (ATL)](/ko/docs/metrics/pmc/acute-training-load)
+- [체력 지수 (CTL)](/ko/docs/metrics/pmc/chronic-training-load)
+- [피로 지수 (ATL)](/ko/docs/metrics/pmc/acute-training-load)
 - [ACWR](/ko/docs/metrics/pmc/acute-to-chronic-workload-ratio)
-- [AI 코치 리뷰로 안전하게 훈련 부하 조정하기](/ko/ai-training-plan)
+- [AI 코치 리뷰로 훈련 부하 안전하게 조정하기](/ko/ai-training-plan)

@@ -1,11 +1,11 @@
 ---
-title: Cursorを接続する
-description: Cursorのmcp.jsonにTrainingLoadのリモートMCPサーバーを設定する手順です。
+title: Cursor を接続する
+description: Cursor の mcp.json に Trainingload.ai リモート MCP サーバーを設定する手順です。
 ---
 
-# Cursorを接続する
+# Cursor を接続する
 
-macOS / Linux では、既存のサーバー設定を保持したまま `~/.cursor/mcp.json` に以下を追加します。
+macOS / Linux の `~/.cursor/mcp.json` に以下を追加します（既存のサーバー設定は残してください）。
 
 ```json
 {
@@ -17,8 +17,8 @@ macOS / Linux では、既存のサーバー設定を保持したまま `~/.curs
 }
 ```
 
-Cursor を再起動するか、MCP 設定画面からサーバーを更新し、プロンプトが表示されたら TrainingLoad の OAuth 認可を完了します。ツールを有効にしたあと、「今年のランニングのフィットネス推移、現在のトレーニングゾーン、5 km の自己ベストを表示して」と質問してください。
+Cursor を再起動するか MCP 設定からサーバーを更新し、案内に従って Trainingload.ai の OAuth 認可を完了します。ツールが有効になったら「今年のランニングフィットネストレンド、現在のトレーニングゾーン、5 km 自己ベストを表示して」と質問してください。
 
-接続されない場合は、JSON 構文と URL を確認し、Cursor の MCP 設定から再認証を行ってください。`headers` 配下にトークンをハードコードしないでください。
+未接続のままの場合は JSON の構文と URL を確認し、Cursor の MCP 設定から再認証します。`headers` にトークンを直接書かないでください。
 
-[Cursor 公式 MCP ガイド](https://docs.cursor.com/context/model-context-protocol)
+[Cursor MCP 公式ガイド](https://docs.cursor.com/context/model-context-protocol)

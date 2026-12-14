@@ -1,11 +1,10 @@
 import { publicRuntimeText } from '@/utils/public-runtime-copy';
 import { LoadReadoutService } from './load-readout.service';
-import { Inject, Injectable, Logger } from '@nestjs/common';
-import { $Enums, Prisma } from '@prisma/client';
+import { ConflictException, Inject, Injectable, Logger } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
+import { $Enums, type ActivityAiReview, Prisma } from '@prisma/client';
 import { PrismaService } from '@/prisma/prisma.service';
-import { UserQueryService } from '@/api/user/user-query.service';
 import { AiUsageService, type ParsedAiUsage } from '@/api/ai/ai-usage.service';
-import { parseAiReviewModeFeatures } from '@/api/ai/review-mode-features.util';
 import { UserService } from '@/api/user/user.service';
 import { PMCService } from '@/training-load/pmc.service';
 import { SensorDataService } from '@/sensor/sensor-data.service';
@@ -46,6 +45,7 @@ export type PreparedActivityAiReview = {
   outcome: 'READY';
   review: {
     id: string;
+    lockedAt: Date;
     activityId: number;
     userId: string;
     trigger: $Enums.ActivityAiReviewTrigger;
@@ -66,6 +66,150 @@ export type SkippedActivityAiReview = {
   code: string;
 };
 
+function runningClaim(id: string, lockedAt: Date) {
+  return { id, status: $Enums.ActivityAiReviewStatus.RUNNING, lockedAt };
+}
+
+function lostClaim(activityId: number): SkippedActivityAiReview {
+  return { outcome: 'SKIPPED', activityId, code: 'ACTIVITY_REVIEW_LEASE_LOST' };
+}
+
+function usesCurrentContract(review: ActivityAiReview) {
+  return (
+    review.promptVersion === ACTIVITY_AI_REVIEW_PROMPT_VERSION &&
+    review.evidenceVersion === ACTIVITY_COACH_EVIDENCE_VERSION
+  );
+}
+
+const PRIOR_SUCCEEDED_META_KEY = '_priorSucceeded';
+
+type PersistedPriorSucceeded = {
+  trigger: $Enums.ActivityAiReviewTrigger;
+  promptVersion: string;
+  evidenceVersion: string;
+  evidenceHash: string;
+  attempts: number;
+  availableAt: string | null;
+  startedAt: string | null;
+  finishedAt: string | null;
+  originalMetadata: Prisma.JsonValue | null;
+};
+
+function metadataAsObject(value: Prisma.JsonValue | null | undefined): Record<string, unknown> {
+  if (value && typeof value === 'object' && !Array.isArray(value)) {
+    return value as Record<string, unknown>;
+  }
+  return {};
+}
+
+function stripPriorSucceededMeta(
+  value: Prisma.JsonValue | null | undefined,
+): Prisma.InputJsonValue | typeof Prisma.DbNull {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) {
+    return (value as Prisma.InputJsonValue | null) ?? Prisma.DbNull;
+  }
+  const copy = { ...(value as Record<string, unknown>) };
+  delete copy[PRIOR_SUCCEEDED_META_KEY];
+  return copy as Prisma.InputJsonValue;
+}
+
+function serializePriorSucceeded(
+  prior: PriorSucceeded,
+): PersistedPriorSucceeded {
+  const cleanMeta = stripPriorSucceededMeta(prior.metadata);
+  return {
+    trigger: prior.trigger,
+    promptVersion: prior.promptVersion,
+    evidenceVersion: prior.evidenceVersion,
+    evidenceHash: prior.evidenceHash,
+    attempts: prior.attempts,
+    availableAt: prior.availableAt ? prior.availableAt.toISOString() : null,
+    startedAt: prior.startedAt ? prior.startedAt.toISOString() : null,
+    finishedAt: prior.finishedAt ? prior.finishedAt.toISOString() : null,
+    originalMetadata:
+      cleanMeta === Prisma.DbNull ? null : (cleanMeta as Prisma.JsonValue),
+  };
+}
+
+function readPersistedPriorSucceeded(
+  review: ActivityAiReview | null,
+): PriorSucceeded | null {
+  if (!review || review.status === $Enums.ActivityAiReviewStatus.SUCCEEDED) {
+    return null;
+  }
+  const meta = metadataAsObject(review.metadata);
+  const raw = meta[PRIOR_SUCCEEDED_META_KEY];
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+  const rec = raw as Record<string, unknown>;
+  if (
+    typeof rec.promptVersion !== 'string' ||
+    typeof rec.evidenceVersion !== 'string' ||
+    typeof rec.evidenceHash !== 'string' ||
+    typeof rec.trigger !== 'string'
+  ) {
+    return null;
+  }
+  const parseDate = (v: unknown) =>
+    typeof v === 'string' && !Number.isNaN(Date.parse(v)) ? new Date(v) : null;
+  return {
+    trigger: rec.trigger as $Enums.ActivityAiReviewTrigger,
+    promptVersion: rec.promptVersion,
+    evidenceVersion: rec.evidenceVersion,
+    evidenceHash: rec.evidenceHash,
+    evidence: review.evidence,
+    metadata: (rec.originalMetadata as Prisma.JsonValue | null) ?? null,
+    attempts: typeof rec.attempts === 'number' ? rec.attempts : 0,
+    availableAt: parseDate(rec.availableAt) ?? new Date(0),
+    startedAt: parseDate(rec.startedAt),
+    finishedAt: parseDate(rec.finishedAt),
+  };
+}
+
+function usesCurrentContractVersions(versions: {
+  promptVersion: string;
+  evidenceVersion: string;
+}) {
+  return (
+    versions.promptVersion === ACTIVITY_AI_REVIEW_PROMPT_VERSION &&
+    versions.evidenceVersion === ACTIVITY_COACH_EVIDENCE_VERSION
+  );
+}
+
+// A refresh replaces these fields before generation but retains the previous
+// markdown. Restore its matching evidence and timing if that refresh fails.
+function successfulReviewState(review: ActivityAiReview) {
+  const cleanMeta = stripPriorSucceededMeta(review.metadata);
+  return {
+    trigger: review.trigger,
+    promptVersion: review.promptVersion,
+    evidenceVersion: review.evidenceVersion,
+    evidenceHash: review.evidenceHash,
+    evidence: review.evidence,
+    metadata:
+      cleanMeta === Prisma.DbNull ? null : (cleanMeta as Prisma.JsonValue),
+    attempts: review.attempts,
+    availableAt: review.availableAt,
+    startedAt: review.startedAt,
+    finishedAt: review.finishedAt,
+  };
+}
+
+type PriorSucceeded = ReturnType<typeof successfulReviewState>;
+type LanguageRepair = { reviewId: string; evidenceHash: string };
+
+function restoreSuccess(prior: PriorSucceeded) {
+  return {
+    ...prior,
+    status: $Enums.ActivityAiReviewStatus.SUCCEEDED,
+    evidence: prior.evidence ?? Prisma.DbNull,
+    metadata: prior.metadata ?? Prisma.DbNull,
+    lockedAt: null,
+    failedAt: null,
+    errorCode: null,
+    errorMessage: null,
+  };
+}
+
 @Injectable()
 export class ActivityAiReviewService {
   private readonly logger = new Logger(ActivityAiReviewService.name);
@@ -75,28 +219,14 @@ export class ActivityAiReviewService {
     private readonly aiUsage: AiUsageService,
     private readonly userService: UserService,
     private readonly pmcService: PMCService,
-    private readonly users: UserQueryService,
     private readonly aiDataConsent: AiDataConsentService,
     private readonly loadReadout: LoadReadoutService,
     @Inject(FEATURE_ACCESS_POLICY)
     private readonly featureAccess: FeatureAccessPolicy,
     private readonly sensors: SensorDataService,
+    private readonly config: ConfigService,
     private readonly capabilities?: RuntimeCapabilityService,
   ) {}
-
-  /** Check whether the athlete has Activity AI Review enabled in settings. */
-  async isActivityReviewEnabled(userId: string): Promise<boolean> {
-    const reviewSetting = await this.users.settings().findUnique({
-      where: {
-        userId_category: {
-          userId,
-          category: $Enums.SettingCategory.AI_REVIEW_MODE,
-        },
-      },
-      select: { value: true },
-    });
-    return parseAiReviewModeFeatures(reviewSetting?.value).activityReview;
-  }
 
   /** Resolve the deployment-neutral activity review access gate. */
   private async getGenerationGate(args: {
@@ -104,6 +234,14 @@ export class ActivityAiReviewService {
     trigger: $Enums.ActivityAiReviewTrigger;
     allowWithoutConsent?: boolean;
   }): Promise<GenerationGate> {
+    // A historical lock cannot authorize model execution after upgrade.
+    if (args.trigger !== $Enums.ActivityAiReviewTrigger.MANUAL) {
+      return {
+        ok: false,
+        code: 'ACTIVITY_REVIEW_DISABLED',
+        message: 'Automatic activity reviews are retired',
+      };
+    }
     if (
       !args.allowWithoutConsent &&
       !(await this.aiDataConsent.isGranted(args.userId))
@@ -124,55 +262,7 @@ export class ActivityAiReviewService {
         message: 'Activity AI review is not enabled for this account',
       };
     }
-    // Explicit requests use the access checks above. This setting governs automatic reviews.
-    if (args.trigger === $Enums.ActivityAiReviewTrigger.MANUAL) {
-      return { ok: true };
-    }
-
-    if (!(await this.isAutomaticReviewEnabled(args.userId))) {
-      return {
-        ok: false,
-        code: 'ACTIVITY_REVIEW_DISABLED',
-        message: 'Activity AI review is disabled',
-      };
-    }
-
     return { ok: true };
-  }
-
-  private async isAutomaticReviewEnabled(userId: string): Promise<boolean> {
-    const reviewSetting = await this.users.settings().findUnique({
-      where: {
-        userId_category: {
-          userId,
-          category: $Enums.SettingCategory.AI_REVIEW_MODE,
-        },
-      },
-      select: { value: true },
-    });
-    return parseAiReviewModeFeatures(reviewSetting?.value).activityReview;
-  }
-  /**
-   * 标记活动 AI 分析复盘为跳过。
-   * @param args
-   */
-  private async markSkipped(args: {
-    reviewId: string;
-    code: string;
-    message: string;
-  }) {
-    const now = new Date();
-    await this.prisma.activityAiReview.update({
-      where: { id: args.reviewId },
-      data: {
-        status: $Enums.ActivityAiReviewStatus.SKIPPED,
-        finishedAt: now,
-        failedAt: null,
-        lockedAt: null,
-        errorCode: args.code,
-        errorMessage: args.message,
-      },
-    });
   }
 
   /**
@@ -312,122 +402,182 @@ export class ActivityAiReviewService {
     return excerpts;
   }
 
-  async enqueueForActivity(args: {
+  private hasLiveManualLease(
+    review: ActivityAiReview | null,
+  ): review is ActivityAiReview & { lockedAt: Date; status: 'RUNNING' } {
+    return (
+      review?.trigger === 'MANUAL' &&
+      review.status === 'RUNNING' &&
+      review.lockedAt !== null &&
+      Date.now() - review.lockedAt.getTime() <
+        (this.config?.get<number>('activityAiReview.lockTimeoutMs') ??
+          15 * 60_000)
+    );
+  }
+
+  async beginManualReview(args: {
     activityId: number;
     userId: string;
-    trigger: $Enums.ActivityAiReviewTrigger;
     language?: string;
     metadata?: Record<string, unknown>;
-    /** Inline execution already owns admission; do not expose it to the worker. */
-    runInline?: boolean;
+    languageRepair?: LanguageRepair;
   }) {
     this.capabilities?.require('ai');
     const language = resolveSupportedLocale(args.language ?? 'zh');
-    const existing = await this.findLatestAiReviewForActivity({
+    const identity = {
       activityId: args.activityId,
       userId: args.userId,
       language,
-    });
-
+    };
+    const existing = await this.findLatestAiReviewForActivity(identity);
+    const persistedPrior =
+      existing && !this.hasLiveManualLease(existing)
+        ? readPersistedPriorSucceeded(existing)
+        : null;
+    // A platform-funded repair may replace only the mismatched snapshot that
+    // was approved during the cache probe (including an expired repair lease
+    // whose prior delivered record is preserved in metadata), never join a new
+    // paid request.
+    const repair = args.languageRepair;
+    const repairEligibleSucceeded = Boolean(
+      existing &&
+        repair &&
+        existing.id === repair.reviewId &&
+        existing.status === 'SUCCEEDED' &&
+        usesCurrentContract(existing) &&
+        existing.evidenceHash === repair.evidenceHash &&
+        !readStoredCoachMarkdown(existing.content, language),
+    );
+    const repairEligibleExpiredLease = Boolean(
+      existing &&
+        repair &&
+        persistedPrior &&
+        existing.id === repair.reviewId &&
+        !this.hasLiveManualLease(existing) &&
+        usesCurrentContractVersions(persistedPrior) &&
+        persistedPrior.evidenceHash === repair.evidenceHash &&
+        Boolean(readStoredCoachMarkdown(existing.content)) &&
+        !readStoredCoachMarkdown(existing.content, language),
+    );
+    if (repair && !repairEligibleSucceeded && !repairEligibleExpiredLease) {
+      throw new ConflictException('ACTIVITY_REVIEW_CHANGED');
+    }
     const { evidenceSnapshot, evidenceHash } =
       await this.buildCoachEvidenceBundle({
         activityId: args.activityId,
         userId: args.userId,
         lang: language,
       });
+    if (repair && evidenceHash !== repair.evidenceHash) {
+      throw new ConflictException('ACTIVITY_REVIEW_CHANGED');
+    }
 
+    // Automatic jobs left by older versions have no consumer. Only another
+    // live manual request for the same evidence may be joined.
     if (
-      existing?.evidenceHash === evidenceHash &&
-      existing.promptVersion === ACTIVITY_AI_REVIEW_PROMPT_VERSION &&
-      existing.evidenceVersion === ACTIVITY_COACH_EVIDENCE_VERSION &&
-      (existing.status === $Enums.ActivityAiReviewStatus.RUNNING ||
-        (args.trigger !== $Enums.ActivityAiReviewTrigger.MANUAL &&
-          existing.status !== $Enums.ActivityAiReviewStatus.SKIPPED &&
-          (existing.status !== $Enums.ActivityAiReviewStatus.SUCCEEDED ||
-            readStoredCoachMarkdown(existing.content, language))))
+      this.hasLiveManualLease(existing) &&
+      existing.evidenceHash === evidenceHash &&
+      usesCurrentContract(existing)
     ) {
       return {
         id: existing.id,
         status: existing.status,
+        lockedAt: existing.lockedAt,
+        joinOnly: true,
         priorSucceeded: undefined,
       };
     }
 
-    const resetPending = {
-      status: args.runInline
-        ? $Enums.ActivityAiReviewStatus.RUNNING
-        : $Enums.ActivityAiReviewStatus.PENDING,
+    // Keep successive lease identities distinct even within one millisecond.
+    const now = new Date(
+      Math.max(
+        Date.now(),
+        (existing?.lockedAt?.getTime() ?? 0) + 1,
+        (existing?.updatedAt?.getTime() ?? 0) + 1,
+      ),
+    );
+    const started = {
+      status: $Enums.ActivityAiReviewStatus.RUNNING,
       attempts: 0,
-      lockedAt: args.runInline ? new Date() : null,
-      startedAt: args.runInline ? new Date() : null,
+      lockedAt: now,
+      startedAt: now,
+      updatedAt: now,
       finishedAt: null,
       failedAt: null,
     };
 
     const priorSucceeded =
-      args.runInline &&
-      existing &&
-      existing.status === $Enums.ActivityAiReviewStatus.SUCCEEDED &&
-      readStoredCoachMarkdown(existing.content, language)
+      existing?.status === $Enums.ActivityAiReviewStatus.SUCCEEDED
+        ? successfulReviewState(existing)
+        : (persistedPrior ?? undefined);
+
+    const metadataWithLease: Record<string, unknown> = {
+      ...(args.metadata ?? {}),
+      ...(priorSucceeded
         ? {
-            trigger: existing.trigger,
-            finishedAt: existing.finishedAt,
+            [PRIOR_SUCCEEDED_META_KEY]: serializePriorSucceeded(priorSucceeded),
           }
-        : undefined;
+        : {}),
+    };
 
-    if (existing) {
-      const updated = await this.prisma.activityAiReview.update({
-        where: { id: existing.id },
-        data: {
-          trigger: args.trigger,
-          language,
-          promptVersion: ACTIVITY_AI_REVIEW_PROMPT_VERSION,
-          evidenceVersion: ACTIVITY_COACH_EVIDENCE_VERSION,
-          evidenceHash,
-          evidence: evidenceSnapshot as unknown as Prisma.InputJsonValue,
-          metadata: args.metadata as unknown as Prisma.InputJsonValue,
-          availableAt: new Date(),
-          errorCode: null,
-          errorMessage: null,
-          ...resetPending,
+    const data = {
+      ...started,
+      trigger: $Enums.ActivityAiReviewTrigger.MANUAL,
+      language,
+      promptVersion: ACTIVITY_AI_REVIEW_PROMPT_VERSION,
+      evidenceVersion: ACTIVITY_COACH_EVIDENCE_VERSION,
+      evidenceHash,
+      evidence: evidenceSnapshot as unknown as Prisma.InputJsonValue,
+      metadata: metadataWithLease as unknown as Prisma.InputJsonValue,
+      availableAt: new Date(),
+      errorCode: null,
+      errorMessage: null,
+    };
+    const select = { id: true, status: true, lockedAt: true };
+    const replace = (row: ActivityAiReview) =>
+      this.prisma.activityAiReview.update({
+        where: {
+          id: row.id,
+          updatedAt: row.updatedAt,
+          status: row.status,
+          lockedAt: row.lockedAt,
+          trigger: row.trigger,
+          evidenceHash: row.evidenceHash,
+          promptVersion: row.promptVersion,
+          evidenceVersion: row.evidenceVersion,
         },
-        select: { id: true, status: true },
+        data: {
+          ...data,
+          updatedAt:
+            row.updatedAt >= now ? new Date(row.updatedAt.getTime() + 1) : now,
+        },
+        select,
       });
-      return { ...updated, priorSucceeded };
-    }
-
     try {
-      const created = await this.prisma.activityAiReview.create({
-        data: {
-          activityId: args.activityId,
-          userId: args.userId,
-          ...resetPending,
-          trigger: args.trigger,
-          availableAt: new Date(),
-          language,
-          promptVersion: ACTIVITY_AI_REVIEW_PROMPT_VERSION,
-          evidenceVersion: ACTIVITY_COACH_EVIDENCE_VERSION,
-          evidenceHash,
-          evidence: evidenceSnapshot as unknown as Prisma.InputJsonValue,
-          metadata: args.metadata as unknown as Prisma.InputJsonValue,
-        },
-        select: { id: true, status: true },
-      });
-      return { ...created, priorSucceeded: undefined };
+      const queued = existing
+        ? await replace(existing)
+        : await this.prisma.activityAiReview.create({
+            data: { ...data, activityId: args.activityId, userId: args.userId },
+            select,
+          });
+      return { ...queued, priorSucceeded, joinOnly: false };
     } catch (error) {
       if (
         error instanceof Prisma.PrismaClientKnownRequestError &&
-        error.code === 'P2002'
+        (error.code === 'P2002' || error.code === 'P2025')
       ) {
-        const raced = await this.findLatestAiReviewForActivity({
-          activityId: args.activityId,
-          userId: args.userId,
-          language,
-        });
-        if (raced) {
+        if (repair) throw new ConflictException('ACTIVITY_REVIEW_CHANGED');
+        const raced = await this.findLatestAiReviewForActivity(identity);
+        if (
+          this.hasLiveManualLease(raced) &&
+          raced.evidenceHash === evidenceHash &&
+          usesCurrentContract(raced)
+        ) {
           return {
             id: raced.id,
             status: raced.status,
+            lockedAt: raced.lockedAt,
+            joinOnly: true,
             priorSucceeded: undefined,
           };
         }
@@ -436,34 +586,17 @@ export class ActivityAiReviewService {
     }
   }
 
-  /**
-   * Recover an inline manual review row after generation fails so we neither
-   * erase a previously succeeded review nor leave a stale RUNNING row for the
-   * background worker to claim later.
-   */
+  /** Restore the last valid result or release an interrupted manual request. */
   async recoverInlineRunFailure(args: {
     reviewId: string;
-    priorSucceeded?: {
-      trigger: $Enums.ActivityAiReviewTrigger;
-      finishedAt: Date | null;
-    };
+    lockedAt: Date;
+    priorSucceeded?: PriorSucceeded;
     error: unknown;
   }): Promise<void> {
     if (args.priorSucceeded) {
       await this.prisma.activityAiReview.updateMany({
-        where: {
-          id: args.reviewId,
-          status: $Enums.ActivityAiReviewStatus.RUNNING,
-        },
-        data: {
-          status: $Enums.ActivityAiReviewStatus.SUCCEEDED,
-          trigger: args.priorSucceeded.trigger,
-          finishedAt: args.priorSucceeded.finishedAt,
-          lockedAt: null,
-          failedAt: null,
-          errorCode: null,
-          errorMessage: null,
-        },
+        where: runningClaim(args.reviewId, args.lockedAt),
+        data: restoreSuccess(args.priorSucceeded),
       });
       return;
     }
@@ -472,10 +605,7 @@ export class ActivityAiReviewService {
         ? args.error.message
         : String(args.error ?? 'Unknown error');
     await this.prisma.activityAiReview.updateMany({
-      where: {
-        id: args.reviewId,
-        status: $Enums.ActivityAiReviewStatus.RUNNING,
-      },
+      where: runningClaim(args.reviewId, args.lockedAt),
       data: {
         status: $Enums.ActivityAiReviewStatus.DEAD,
         lockedAt: null,
@@ -487,13 +617,18 @@ export class ActivityAiReviewService {
   }
 
   /**
-   * Resolve access and build the authoritative evidence for a queued review.
+   * Check the manual claim and rebuild the evidence before generation.
    * Model execution deliberately lives in AiService so Activity remains the
    * owner of activity facts without depending on the AI orchestration module.
    */
   async prepareGeneration(
     reviewId: string,
-    options?: { allowWithoutConsent?: boolean },
+    options: {
+      lockedAt: Date;
+      allowWithoutConsent?: boolean;
+      priorSucceeded?: PriorSucceeded;
+      languageRepair?: LanguageRepair;
+    },
   ): Promise<PreparedActivityAiReview | SkippedActivityAiReview> {
     this.capabilities?.require('ai');
     const review = await this.prisma.activityAiReview.findUnique({
@@ -504,21 +639,37 @@ export class ActivityAiReviewService {
         userId: true,
         trigger: true,
         language: true,
+        status: true,
+        lockedAt: true,
       },
     });
     if (!review) throw new Error(`Activity AI review not found: ${reviewId}`);
+    if (
+      review.status !== 'RUNNING' ||
+      review.lockedAt?.getTime() !== options.lockedAt.getTime()
+    )
+      return lostClaim(review.activityId);
     const gate = await this.getGenerationGate({
       userId: review.userId,
       trigger: review.trigger,
-      allowWithoutConsent: options?.allowWithoutConsent,
+      allowWithoutConsent: options.allowWithoutConsent,
     });
 
     if (gate.ok === false) {
-      await this.markSkipped({
-        reviewId: review.id,
-        code: gate.code,
-        message: gate.message,
+      const skipped = await this.prisma.activityAiReview.updateMany({
+        where: runningClaim(review.id, options.lockedAt),
+        data: options.priorSucceeded
+          ? restoreSuccess(options.priorSucceeded)
+          : {
+              status: $Enums.ActivityAiReviewStatus.SKIPPED,
+              finishedAt: new Date(),
+              failedAt: null,
+              lockedAt: null,
+              errorCode: gate.code,
+              errorMessage: gate.message,
+            },
       });
+      if (!skipped.count) return lostClaim(review.activityId);
       return {
         outcome: 'SKIPPED' as const,
         activityId: review.activityId,
@@ -534,10 +685,27 @@ export class ActivityAiReviewService {
         lang,
       });
 
+    // Evidence collection can outlive the lease. Avoid starting a stale model run.
+    const current = await this.prisma.activityAiReview.findUnique({
+      where: runningClaim(review.id, options.lockedAt),
+      select: { id: true, evidenceHash: true },
+    });
+    if (!current) return lostClaim(review.activityId);
+    const repair = options.languageRepair;
+    if (
+      repair &&
+      (current.id !== repair.reviewId ||
+        current.evidenceHash !== repair.evidenceHash ||
+        evidenceHash !== repair.evidenceHash)
+    ) {
+      throw new ConflictException('ACTIVITY_REVIEW_CHANGED');
+    }
+
     return {
       outcome: 'READY',
       review: {
         id: review.id,
+        lockedAt: options.lockedAt,
         activityId: review.activityId,
         userId: review.userId,
         trigger: review.trigger,
@@ -549,7 +717,7 @@ export class ActivityAiReviewService {
     };
   }
 
-  /** Persist an Agent-produced queued review and its aggregate usage atomically. */
+  /** Persist a manually requested review and its aggregate usage atomically. */
   async persistGeneratedReview(args: {
     prepared: PreparedActivityAiReview;
     markdown: string;
@@ -577,38 +745,44 @@ export class ActivityAiReviewService {
     const evidence = args.prepared
       .evidenceSnapshot as unknown as Prisma.InputJsonValue;
 
-    await this.prisma.$transaction(async (tx) => {
-      await tx.activityAiReview.update({
-        where: { id: args.prepared.review.id },
-        data: {
-          status: $Enums.ActivityAiReviewStatus.SUCCEEDED,
-          evidence,
-          evidenceHash: args.prepared.evidenceHash,
-          content: markdown,
-          verdict,
-          summary,
-          provider: args.provider,
-          model: args.model,
-          inputTokens,
-          outputTokens,
-          cachedInputTokens,
-          billableInputTokens,
-          weightedTokens,
-          costMicroYuan,
-          finishedAt: now,
-          generatedAt: now,
-          failedAt: null,
-          lockedAt: null,
-          errorCode: null,
-          errorMessage: null,
-        },
-      });
+    const { id, lockedAt, activityId } = args.prepared.review;
+    const currentRow = await this.prisma.activityAiReview.findUnique({
+      where: { id },
+      select: { metadata: true },
     });
+    const cleanedMetadata = stripPriorSucceededMeta(currentRow?.metadata);
+    const saved = await this.prisma.activityAiReview.updateMany({
+      where: runningClaim(id, lockedAt),
+      data: {
+        status: $Enums.ActivityAiReviewStatus.SUCCEEDED,
+        evidence,
+        evidenceHash: args.prepared.evidenceHash,
+        content: markdown,
+        verdict,
+        summary,
+        metadata: cleanedMetadata,
+        provider: args.provider,
+        model: args.model,
+        inputTokens,
+        outputTokens,
+        cachedInputTokens,
+        billableInputTokens,
+        weightedTokens,
+        costMicroYuan,
+        finishedAt: now,
+        generatedAt: now,
+        failedAt: null,
+        lockedAt: null,
+        errorCode: null,
+        errorMessage: null,
+      },
+    });
+    if (!saved.count) return lostClaim(activityId);
 
     return {
       outcome: 'SUCCEEDED' as const,
-      activityId: args.prepared.review.activityId,
-      reviewId: args.prepared.review.id,
+      activityId,
+      reviewId: id,
       markdown,
       weightedTokens,
     };
@@ -745,21 +919,41 @@ export class ActivityAiReviewService {
       language,
     });
 
-    const currentContract =
-      row?.promptVersion === ACTIVITY_AI_REVIEW_PROMPT_VERSION &&
-      row.evidenceVersion === ACTIVITY_COACH_EVIDENCE_VERSION;
+    const currentContract = row !== null && usesCurrentContract(row);
     const succeeded = row?.status === $Enums.ActivityAiReviewStatus.SUCCEEDED;
+    const liveLease = this.hasLiveManualLease(row);
+    const expiredPrior =
+      !succeeded && !liveLease ? readPersistedPriorSucceeded(row) : null;
+    const expiredPriorCurrent =
+      expiredPrior !== null && usesCurrentContractVersions(expiredPrior);
+    const storedContent = row?.content ?? null;
     const markdown =
       currentContract && succeeded
-        ? readStoredCoachMarkdown(row.content, language)
-        : null;
-    const usable = currentContract && (!succeeded || Boolean(markdown));
-    const needsLanguageRepair = currentContract && succeeded && !markdown;
+        ? readStoredCoachMarkdown(storedContent, language)
+        : expiredPriorCurrent
+          ? readStoredCoachMarkdown(storedContent, language)
+          : null;
+    // Older clients auto-start on DEAD and poll unfinished states indefinitely.
+    // Only a live manual request has a producer now that the worker is gone.
+    const usable =
+      (currentContract && (Boolean(markdown) || liveLease)) ||
+      (expiredPriorCurrent && Boolean(markdown));
+    const needsLanguageRepair =
+      (currentContract && succeeded && !markdown) ||
+      (expiredPriorCurrent &&
+        Boolean(readStoredCoachMarkdown(storedContent)) &&
+        !markdown);
     const status = usable
-      ? row.status
-      : (await this.isAutomaticReviewEnabled(args.userId))
-        ? null
-        : $Enums.ActivityAiReviewStatus.SKIPPED;
+      ? liveLease
+        ? row.status
+        : $Enums.ActivityAiReviewStatus.SUCCEEDED
+      : $Enums.ActivityAiReviewStatus.SKIPPED;
+    const effectiveEvidenceHash =
+      currentContract && (succeeded || liveLease)
+        ? row.evidenceHash
+        : expiredPriorCurrent
+          ? expiredPrior.evidenceHash
+          : null;
 
     return {
       found: true as const,
@@ -768,10 +962,10 @@ export class ActivityAiReviewService {
       status,
       needsLanguageRepair,
       markdown,
-      summary: usable ? row.summary : null,
-      verdict: usable ? row.verdict : null,
-      evidenceHash: usable || needsLanguageRepair ? row.evidenceHash : null,
-      updatedAt: usable ? row.updatedAt.toISOString() : null,
+      summary: usable ? row?.summary ?? null : null,
+      verdict: usable ? row?.verdict ?? null : null,
+      evidenceHash: usable || needsLanguageRepair ? effectiveEvidenceHash : null,
+      updatedAt: usable && row?.updatedAt ? row.updatedAt.toISOString() : null,
     };
   }
 
@@ -807,9 +1001,7 @@ export class ActivityAiReviewService {
       STRENGTH: { zh: '力量训练', en: 'strength session' },
       UNKNOWN: { zh: '训练', en: 'workout' },
     };
-    // Keep the newest activity uncached so the Demo proves the real passive
-    // analysis path on first visit. Once generated, the normal review cache
-    // persists it and subsequent visitors do not repeat the same model work.
+    // Keep the newest activity uncached for an explicit Demo analysis request.
     const liveAnalysisActivity = activities.at(-1) ?? null;
     const rows = activities.slice(0, -1).flatMap((activity) => {
       const load = loadByActivity.get(activity.id);

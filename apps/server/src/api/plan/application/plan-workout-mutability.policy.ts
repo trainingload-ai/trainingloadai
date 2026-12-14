@@ -53,9 +53,10 @@ export function workoutImmutabilityReason(
 @Injectable()
 export class PlanWorkoutMutabilityPolicy {
   reason(input: WorkoutMutabilityInput, kind: WorkoutMutationKind) {
-    return kind === 'STATUS'
-      ? this.statusTransitionImmutabilityReason(input)
-      : workoutImmutabilityReason(input);
+    if (kind === 'STATUS')
+      return this.statusTransitionImmutabilityReason(input);
+    const reason = workoutImmutabilityReason(input);
+    return reason;
   }
 
   assertMutable(input: WorkoutMutabilityInput, kind: WorkoutMutationKind) {

@@ -1,14 +1,15 @@
 "use client";
 
 import {
-  CalendarRange,
-  Columns,
-  Grid2X2,
-  Grid3X3,
-  LayoutList,
-  List,
-  Plus,
-} from "lucide-react";
+  Add01Icon,
+  CalendarRangeIcon,
+  GridIcon,
+  GridViewIcon,
+  Layout2ColumnIcon,
+  LeftToRightListBulletIcon,
+  MenuSquareIcon,
+} from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import { motion } from "framer-motion";
 import { useTranslations } from "next-intl";
 
@@ -37,7 +38,7 @@ export function CalendarHeader() {
   const { view, setView, events } = useCalendar();
 
   return (
-    <div className="flex flex-col gap-4 border-b p-4 md:flex-row md:items-center md:justify-between">
+    <div className="flex flex-col gap-4 p-4 md:flex-row md:items-center md:justify-between">
       <motion.div
         className="flex items-center gap-3"
         variants={slideFromLeft}
@@ -50,7 +51,7 @@ export function CalendarHeader() {
       </motion.div>
 
       <motion.div
-        className="flex flex-col gap-4 md:flex-row md:items-center md:gap-1.5"
+        className="flex flex-col gap-4 md:flex-row md:items-center md:gap-2"
         variants={slideFromRight}
         initial="initial"
         animate="animate"
@@ -60,6 +61,7 @@ export function CalendarHeader() {
           <FilterEvents />
           <MotionButton
             variant="outline"
+            size="sm"
             onClick={() => setView("agenda")}
             asChild
             variants={buttonHover}
@@ -69,16 +71,17 @@ export function CalendarHeader() {
             <Toggle className="relative">
               {view === "agenda" ? (
                 <>
-                  <CalendarRange />
+                  <HugeIcon icon={CalendarRangeIcon} />
                   <span className="absolute -right-1 -top-1 size-3 rounded-full bg-brand"></span>
                 </>
               ) : (
-                <LayoutList />
+                <HugeIcon icon={MenuSquareIcon} />
               )}
             </Toggle>
           </MotionButton>
           <ButtonGroup className="flex">
             <MotionButton
+              size="sm"
               aria-label={t("viewByDay")}
               onClick={() => {
                 setView("day");
@@ -87,50 +90,54 @@ export function CalendarHeader() {
               whileHover="hover"
               whileTap="tap"
             >
-              <List className="h-4 w-4" />
+              <HugeIcon icon={LeftToRightListBulletIcon} className="h-4 w-4" />
             </MotionButton>
 
             <MotionButton
+              size="sm"
               aria-label={t("viewByWeek")}
               onClick={() => setView("week")}
               variants={buttonHover}
               whileHover="hover"
               whileTap="tap"
             >
-              <Columns className="h-4 w-4" />
+              <HugeIcon icon={Layout2ColumnIcon} className="h-4 w-4" />
             </MotionButton>
 
             <MotionButton
+              size="sm"
               aria-label={t("viewByMonth")}
               onClick={() => setView("month")}
               variants={buttonHover}
               whileHover="hover"
               whileTap="tap"
             >
-              <Grid3X3 className="h-4 w-4" />
+              <HugeIcon icon={GridIcon} className="h-4 w-4" />
             </MotionButton>
             <MotionButton
+              size="sm"
               aria-label={t("viewByYear")}
               onClick={() => setView("year")}
               variants={buttonHover}
               whileHover="hover"
               whileTap="tap"
             >
-              <Grid2X2 className="h-4 w-4" />
+              <HugeIcon icon={GridViewIcon} className="h-4 w-4" />
             </MotionButton>
           </ButtonGroup>
         </div>
 
-        <div className="flex flex-col gap-4 md:flex-row md:items-center md:gap-1.5">
+        <div className="flex flex-col gap-4 md:flex-row md:items-center md:gap-2">
           <UserSelect />
 
           <AddEditEventDialog>
             <MotionButton
+              size="sm"
               variants={buttonHover}
               whileHover="hover"
               whileTap="tap"
             >
-              <Plus className="h-4 w-4" />
+              <HugeIcon icon={Add01Icon} className="h-4 w-4" />
               Add Event
             </MotionButton>
           </AddEditEventDialog>

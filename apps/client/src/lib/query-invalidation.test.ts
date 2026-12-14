@@ -69,7 +69,7 @@ describe("maximum oxygen uptake after activity processing", () => {
   });
 });
 
-it("refreshes every execution-advice variant after a committed plan mutation", async () => {
+it("refreshes execution-advice and Garmin training delivery caches after a committed plan mutation without wiping unrelated plans or third-party connection status caches", async () => {
   const client = new QueryClient();
   const keys = [
     ["ai-plan-execution-advice", { planId: "a", surface: "HOME_TODAY" }],
@@ -77,18 +77,33 @@ it("refreshes every execution-advice variant after a committed plan mutation", a
     ["ai-plan-execution-advice", { planId: "b" }],
     ["activities", "cards", ["activity-a", "activity-b"]],
     ["activity-plan-link", "activity-a"],
+    ["plan-detail", "a"],
+    ["plan-workout-detail", "a", "w-1"],
+    ["account-external-provider", "garmin", "training", "candidates"],
+    ["account-external-provider", "garmin", "training", "deliveries"],
+  ];
+  const preservedKeys = [
+    ["unrelated"],
     ["account-intervals-icu"],
     ["personal-connection", "garmin"],
-    ["account-external-provider", "garmin", "training"],
+    ["account-external-provider", "garmin", "status"],
+    ["account-external-provider", "garmin", "history"],
     ["account-external-provider", "intervals_icu", "status"],
+    ["account-external-provider", "strava", "status"],
+    ["plan-detail", "b"],
+    ["plan-workout-detail", "b", "w-2"],
+    ["plans", "calendar-markers", "2026-12-01", "2026-12-31"],
+    ["coach-pending-course-changes"],
+    ["independent-workout-drafts"],
   ];
   try {
     for (const key of keys) client.setQueryData(key, { summary: "old" });
-    client.setQueryData(["unrelated"], { value: 1 });
+    for (const key of preservedKeys) client.setQueryData(key, { value: 1 });
     await invalidateAfterPlanMutation(client, { planId: "a" });
     for (const key of keys)
       expect(client.getQueryState(key)?.isInvalidated).toBe(true);
-    expect(client.getQueryState(["unrelated"])?.isInvalidated).toBe(false);
+    for (const key of preservedKeys)
+      expect(client.getQueryState(key)?.isInvalidated).toBe(false);
   } finally {
     client.clear();
   }

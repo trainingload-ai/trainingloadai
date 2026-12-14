@@ -1,5 +1,13 @@
 import { importingJobRepository } from '@/importing/spec/importing-job.fixture';
-import { describe, expect, it, jest } from '@jest/globals';
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  jest,
+} from '@jest/globals';
+import { Logger } from '@nestjs/common';
 import { ImportItemWorkerService } from '../import-item.worker';
 import { ImportingJobService } from '../importing-job.service';
 
@@ -17,13 +25,11 @@ function createService(prisma: unknown, config: unknown = {}) {
     {} as never,
     {} as never,
     {} as never,
+    { refreshBatchProgress: async () => undefined } as never,
     {} as never,
     {} as never,
     {} as never,
-    {} as never,
-    new ImportingJobService(
-      importingJobRepository(prisma as never),
-    ) as never,
+    new ImportingJobService(importingJobRepository(prisma as never)) as never,
     {} as never,
     {} as never,
   );
@@ -144,5 +150,415 @@ describe('ImportItemWorkerService leases', () => {
         lastError: 'Spawned 2 canonical item jobs',
       }),
     });
+  });
+});
+
+describe('import worker polling', () => {
+  beforeEach(() => {
+    jest.useFakeTimers();
+    jest.spyOn(Logger.prototype, 'log').mockImplementation(() => undefined);
+    jest.spyOn(Logger.prototype, 'error').mockImplementation(() => undefined);
+  });
+  afterEach(() => {
+    jest.clearAllTimers();
+    jest.useRealTimers();
+    jest.restoreAllMocks();
+  });
+
+  function polling() {
+    function row(id: string) {
+      return {
+        id,
+        user_id: 'user',
+        batch_job_id: id,
+        source_object_id: id,
+        source_kind: 'FILE',
+        lock_token: 'token-' + id,
+        source_revision: null,
+      };
+    }
+    const claim = jest
+      .fn<(...args: unknown[]) => Promise<ReturnType<typeof row>[]>>()
+      .mockResolvedValue([]);
+    const updateMany = jest.fn(async (_args: unknown) => ({ count: 1 }));
+    const service = createService(
+      {
+        $queryRawUnsafe: claim,
+        importItemJob: { count: async () => 0, updateMany },
+      },
+      {
+        get: (key: string) =>
+          (
+            ({
+              'importItemWorker.pollMs': 1000,
+              'importItemWorker.batchSize': 10,
+              'importItemWorker.concurrency': 2,
+              'importItemWorker.leaseMs': 60_000,
+            }) as Record<string, number>
+          )[key],
+      },
+    );
+    const preprocess = jest.fn(async (_job: { id: string }) => ({
+      finished: true,
+    }));
+    Object.assign(service, {
+      extension: { supportsPreprocess: () => true, preprocess },
+    });
+    return { service, claim, updateMany, preprocess, row };
+  }
+
+  it('catches a failed first claim and resumes on one poll timer', async () => {
+    const { service, claim } = polling();
+    claim.mockRejectedValueOnce(new Error('temporarily unavailable'));
+    service.onModuleInit();
+    service.onModuleInit();
+    await jest.advanceTimersByTimeAsync(1001);
+    expect(claim).toHaveBeenCalledTimes(2);
+    expect(Logger.prototype.error).toHaveBeenCalledTimes(1);
+    await service.onModuleDestroy();
+    expect(jest.getTimerCount()).toBe(0);
+  });
+
+  it('keeps heartbeats and the drain guard alive until all started items settle', async () => {
+    const { service, claim, row, preprocess, updateMany } = polling();
+    claim.mockResolvedValueOnce([]).mockResolvedValueOnce([row('a'), row('b')]);
+    let finish!: () => void;
+    preprocess.mockImplementation(async ({ id }) => {
+      if (id === 'b')
+        await new Promise<void>((resolve) => {
+          finish = resolve;
+        });
+      return { finished: true };
+    });
+    Object.assign(service, {
+      importBatchService: {
+        refreshBatchProgress: async (batch: string) => {
+          if (batch === 'a') throw new Error('failed to refresh progress');
+        },
+      },
+    });
+    service.onModuleInit();
+    await jest.advanceTimersByTimeAsync(32_000);
+    expect(claim.mock.calls.map((call) => call[2])).toEqual([2, 2]);
+    expect(updateMany).toHaveBeenCalledWith({
+      where: { id: 'b', lockToken: 'token-b' },
+      data: { leaseExpiresAt: expect.any(Date) },
+    });
+    let stopped = false;
+    const shutdown = Promise.resolve(service.onModuleDestroy()).then(() => {
+      stopped = true;
+    });
+    await jest.advanceTimersByTimeAsync(1);
+    expect(stopped).toBe(false);
+    finish();
+    await shutdown;
+    await jest.advanceTimersByTimeAsync(60_000);
+    expect(claim).toHaveBeenCalledTimes(2);
+    expect(Logger.prototype.error).toHaveBeenCalledTimes(1);
+    expect(jest.getTimerCount()).toBe(0);
+  });
+
+  it('releases an unstarted item using its exact claim if shutdown races the claim', async () => {
+    const { service, claim, row, preprocess, updateMany } = polling();
+    let claimed!: () => void;
+    claim.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          claimed = () => resolve([row('a')]);
+        }),
+    );
+    service.onModuleInit();
+    const stopping = service.onModuleDestroy();
+    claimed();
+    await stopping;
+    expect(preprocess).not.toHaveBeenCalled();
+    expect(updateMany).toHaveBeenCalledWith({
+      where: {
+        id: 'a',
+        userId: 'user',
+        status: 'NORMALIZING',
+        lockToken: 'token-a',
+      },
+      data: expect.objectContaining({
+        status: 'QUEUED',
+        lockToken: null,
+        leaseExpiresAt: null,
+      }),
+    });
+  });
+});
+
+describe('completed canonical import payloads', () => {
+  function setup() {
+    const payload = {
+      identity: {
+        datasetChecksum: 'checksum',
+        dedupeKey: 'dedupe',
+        sourceUid: 'uid',
+      },
+      source: { kind: 'FILE', sourceUid: 'uid' },
+      records: [{ heartRate: 145 }],
+    };
+    const snapshot = {
+      id: 'snapshot',
+      userId: 'user',
+      itemJobId: 'item',
+      sourceObjectId: 'source',
+      batchJobId: 'batch',
+      schemaVersion: 'v1',
+      dedupeKey: 'dedupe',
+      payload,
+    };
+    const job = {
+      id: 'item',
+      userId: 'user',
+      sourceObjectId: 'source',
+      batchJobId: 'batch',
+      sourceKind: 'FILE',
+      sourceUid: 'uid',
+      sourceRevision: 'r1',
+      lockToken: 'lease',
+      dedupeKey: 'dedupe',
+      sourceObject: {
+        id: 'source',
+        userId: 'user',
+        sourceKind: 'FILE',
+        sourceUid: 'uid',
+        importRevision: 'r1',
+      },
+      sourceRef: {
+        kind: 'canonical_payload',
+        compactOnCompletion: true,
+        payload,
+        authorization: { accountRef: 'account' },
+      } as Record<string, unknown>,
+    };
+    const prisma = {
+      $transaction: async (work: (tx: unknown) => Promise<unknown>) =>
+        work(prisma),
+      $executeRaw: async () => 1,
+      $queryRaw: async () => [],
+      t_user: {
+        findUnique: async () => ({ accountDeletionRequestedAt: null }),
+      },
+      importSourceObject: { update: async () => ({}) },
+      activity: {
+        updateMany: jest.fn(async (_args: unknown) => ({ count: 1 })),
+        findFirstOrThrow: jest.fn(async () => ({
+          sessionRpe: null as number | null,
+        })),
+      },
+      importItemJob: {
+        findUnique: async () => job,
+        findFirst: async () => job,
+        updateMany: async ({ data }: { data: object }) => {
+          Object.assign(job, data);
+          return { count: 1 };
+        },
+      },
+      canonicalActivitySnapshot: {
+        findUnique: async ({ where }: { where: Record<string, unknown> }) =>
+          Object.entries(where).every(([key, value]) =>
+            key === 'payload'
+              ? payload.identity.datasetChecksum ===
+                (value as { equals: string }).equals
+              : snapshot[key as keyof typeof snapshot] === value,
+          )
+            ? snapshot
+            : null,
+      },
+    };
+    const worker = createService(prisma) as unknown as {
+      activeLeaseTokens: Map<string, string>;
+      completeActivityItem(...args: unknown[]): Promise<void>;
+      processCanonicalPayload(args: unknown): Promise<void>;
+      buildNormalizeInput(jobId: string): Promise<unknown>;
+    };
+    worker.activeLeaseTokens.set(job.id, 'lease');
+    const complete = () =>
+      worker.completeActivityItem(job.id, job.batchJobId, prisma, job);
+    const replay = () => {
+      job.lockToken = 'new-lease';
+      worker.activeLeaseTokens.set(job.id, job.lockToken);
+      return worker.buildNormalizeInput(job.id);
+    };
+    const ingestActivity = {
+      id: 111,
+      userId: 'user',
+      sessionRpe: null as number | null,
+      processingStatus: 'MATERIALIZED',
+      readyAt: null,
+      updatedAt: new Date('2026-12-10T10:00:00Z'),
+    };
+    const stage = jest.fn(async () => {
+      throw new Error('reached staging');
+    });
+    Object.assign(worker, {
+      logImportPipelineEvent: () => undefined,
+      extension: undefined,
+      thirdPartyProjector: { project: async () => null },
+      externalActivityMirrors: { resolveForImportedActivity: async () => null },
+      materializer: {
+        materialize: async () => ({
+          activity: ingestActivity,
+          pendingCommit: {},
+          shouldRebuild: true,
+        }),
+      },
+      activityService: { stageParquetFilesByCanonicalPayload: stage },
+    });
+    const process = () =>
+      worker.processCanonicalPayload({
+        jobId: job.id,
+        userId: 'user',
+        sourceObjectId: 'source',
+        batchJobId: 'batch',
+        payload,
+        directInput: job,
+      });
+    return {
+      job,
+      snapshot,
+      complete,
+      replay,
+      payload,
+      process,
+      stage,
+      ingestActivity,
+      write: prisma.activity.updateMany,
+      read: prisma.activity.findFirstOrThrow,
+    };
+  }
+
+  it('fills a validated missing RPE before staging after an interrupted direct import', async () => {
+    const { job, process, stage, write, ingestActivity, complete } = setup();
+    job.sourceRef.fallbackSessionRpe = 7;
+    await expect(process()).rejects.toThrow('reached staging');
+    expect(write).toHaveBeenCalledWith({
+      where: expect.objectContaining({
+        id: 111,
+        userId: 'user',
+        sessionRpe: null,
+      }),
+      data: { sessionRpe: 7 },
+    });
+    expect(write.mock.invocationCallOrder[0]).toBeLessThan(
+      stage.mock.invocationCallOrder[0],
+    );
+    expect(ingestActivity.sessionRpe).toBe(7);
+    await complete();
+    expect(job.sourceRef).not.toHaveProperty('fallbackSessionRpe');
+  });
+
+  it('keeps cleared ratings after release, readiness or concurrent edits', async () => {
+    for (const kind of ['ready', 'released', 'cleared', 'edited']) {
+      const { job, process, write, read, ingestActivity } = setup();
+      job.sourceRef.fallbackSessionRpe = 7;
+      if (kind === 'ready') ingestActivity.processingStatus = 'READY';
+      if (kind === 'released') Object.assign(job, { activityId: 111 });
+      write.mockResolvedValueOnce({ count: 0 });
+      if (kind === 'edited') read.mockResolvedValueOnce({ sessionRpe: 3 });
+      await expect(process()).rejects.toThrow('reached staging');
+      if (kind === 'ready' || kind === 'released') {
+        expect(write).not.toHaveBeenCalled();
+      } else {
+        expect(write).toHaveBeenCalledWith(
+          expect.objectContaining({
+            where: expect.objectContaining({
+              processingStatus: 'MATERIALIZED',
+              readyAt: null,
+              updatedAt: ingestActivity.updatedAt,
+              activitySources: {
+                some: expect.objectContaining({
+                  isPrimary: true,
+                  isActive: true,
+                  userId: 'user',
+                  sourceUid: 'uid',
+                  sourceObjectId: 'source',
+                }),
+              },
+            }),
+          }),
+        );
+      }
+      expect(ingestActivity.sessionRpe).toBe(kind === 'edited' ? 3 : null);
+    }
+  });
+
+  it('does not overwrite a rating, use invalid input, or change legacy jobs', async () => {
+    for (const value of [undefined, null, 0, 11, '7', NaN, 5]) {
+      const { job, process, write, ingestActivity } = setup();
+      if (value !== undefined) job.sourceRef.fallbackSessionRpe = value;
+      if (value === 5) ingestActivity.sessionRpe = 3;
+      await expect(process()).rejects.toThrow('reached staging');
+      expect(write).not.toHaveBeenCalled();
+    }
+  });
+
+  it('cannot apply another owner’s, stale, or revoked rating and fails before staging if persistence fails', async () => {
+    for (const kind of ['owner', 'source', 'revoked', 'write']) {
+      const { job, process, stage, write } = setup();
+      job.sourceRef.fallbackSessionRpe = 6;
+      if (kind === 'owner') job.sourceObject.userId = 'other';
+      if (kind === 'source') job.sourceObject.sourceUid = 'other';
+      if (kind === 'revoked')
+        Object.assign(job.sourceObject, { importRevokedAt: new Date() });
+      if (kind === 'write')
+        write.mockRejectedValueOnce(new Error('write failed'));
+      await expect(process()).rejects.toThrow();
+      expect(stage).not.toHaveBeenCalled();
+      expect(write).toHaveBeenCalledTimes(kind === 'write' ? 1 : 0);
+    }
+  });
+
+  it('keeps the original input until completion, then replays its authorized snapshot', async () => {
+    const { job, payload, complete, replay } = setup();
+    await complete();
+    expect(job.sourceRef).toMatchObject({
+      kind: 'canonical_snapshot',
+      authorization: { accountRef: 'account' },
+    });
+    expect(job.sourceRef).not.toHaveProperty('payload');
+    await expect(replay()).resolves.toMatchObject({ directPayload: payload });
+  });
+
+  it('preserves legacy references and inputs changed by normalization', async () => {
+    for (const changed of [true, false]) {
+      const { job, snapshot, complete, payload } = setup();
+      if (changed) snapshot.dedupeKey = 'recalculated';
+      else delete job.sourceRef.compactOnCompletion;
+      await complete();
+      expect(job.sourceRef).toMatchObject({
+        kind: 'canonical_payload',
+        payload,
+      });
+    }
+  });
+
+  it.each([
+    ['id', 'moved'],
+    ['itemJobId', 'another-item'],
+    ['sourceObjectId', 'another-source'],
+    ['userId', 'another-owner'],
+    ['batchJobId', 'another-batch'],
+    ['schemaVersion', 'v2'],
+    ['dedupeKey', 'different'],
+  ])('refuses a snapshot with a different %s', async (key, value) => {
+    const { complete, snapshot, replay } = setup();
+    await complete();
+    Object.assign(snapshot, { [key]: value });
+    await expect(replay()).rejects.toThrow('IMPORT_SNAPSHOT_MISMATCH');
+  });
+
+  it('rejects substituted datasets and does not bypass source revocation', async () => {
+    const { complete, job, snapshot, replay } = setup();
+    await complete();
+    snapshot.payload.identity.datasetChecksum = 'substituted';
+    await expect(replay()).rejects.toThrow('IMPORT_SNAPSHOT_MISMATCH');
+    snapshot.payload.identity.datasetChecksum = 'checksum';
+    job.sourceObject.importRevision = 'r2';
+    await expect(replay()).rejects.toThrow('IMPORT_SOURCE_REVISION_CHANGED');
+    Object.assign(job.sourceObject, { importRevokedAt: new Date() });
+    await expect(replay()).rejects.toThrow('IMPORT_SOURCE_REVOKED');
   });
 });

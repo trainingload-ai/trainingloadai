@@ -14,35 +14,35 @@ import { formatTime } from "@/components/calendar/helpers";
 import { ResizableEvent } from "@/components/calendar/dnd/resizable-event";
 
 const calendarWeekEventCardVariants = cva(
-  "flex select-none flex-col gap-0.5 truncate whitespace-nowrap rounded-md border px-2 py-1.5 text-mobile-caption pc:text-xs focus-visible:outline-offset-2",
+  "flex select-none flex-col gap-1 truncate whitespace-nowrap rounded-control px-2 py-2 text-caption focus-visible:outline-offset-2",
   {
     variants: {
       color: {
         // Colored variants
-        blue: "border-blue-200 bg-blue-100/50 text-blue-700 hover:bg-blue-100 dark:border-blue-800 dark:bg-blue-950/50 dark:text-blue-300 dark:hover:bg-blue-950",
+        blue: "bg-blue-100/50 text-blue-700 hover:bg-blue-100 dark:bg-blue-950/50 dark:text-blue-300 dark:hover:bg-blue-950",
         green:
-          "border-emerald-200 bg-emerald-100/50 text-emerald-700 hover:bg-emerald-100 dark:border-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-300 dark:hover:bg-emerald-950",
-        red: "border-red-200 bg-red-100/50 text-red-700 hover:bg-red-100 dark:border-red-800 dark:bg-red-950/50 dark:text-red-300 dark:hover:bg-red-950",
+          "bg-emerald-100/50 text-emerald-700 hover:bg-emerald-100 dark:bg-emerald-950/50 dark:text-emerald-300 dark:hover:bg-emerald-950",
+        red: "bg-red-100/50 text-red-700 hover:bg-red-100 dark:bg-red-950/50 dark:text-red-300 dark:hover:bg-red-950",
         yellow:
-          "border-yellow-200 bg-yellow-100/50 text-yellow-700 hover:bg-yellow-100 dark:border-yellow-800 dark:bg-yellow-950/50 dark:text-yellow-300 dark:hover:bg-yellow-950",
+          "bg-yellow-100/50 text-yellow-700 hover:bg-yellow-100 dark:bg-yellow-950/50 dark:text-yellow-300 dark:hover:bg-yellow-950",
         purple:
-          "border-purple-200 bg-purple-100/50 text-purple-700 hover:bg-purple-100 dark:border-purple-800 dark:bg-purple-950/50 dark:text-purple-300 dark:hover:bg-purple-950",
+          "bg-purple-100/50 text-purple-700 hover:bg-purple-100 dark:bg-purple-950/50 dark:text-purple-300 dark:hover:bg-purple-950",
         orange:
-          "border-orange-200 bg-orange-100/50 text-orange-700 hover:bg-orange-100 dark:border-orange-800 dark:bg-orange-950/50 dark:text-orange-300 dark:hover:bg-orange-950",
+          "bg-orange-100/50 text-orange-700 hover:bg-orange-100 dark:bg-orange-950/50 dark:text-orange-300 dark:hover:bg-orange-950",
 
         // Dot variants
         "blue-dot":
-          "border-border bg-card text-foreground hover:bg-neutral-200 dark:hover:bg-muted [&_svg]:fill-blue-600 dark:[&_svg]:fill-blue-500",
+          "bg-card text-foreground shadow-card hover:bg-muted [&_svg]:fill-blue-600 dark:[&_svg]:fill-blue-500",
         "green-dot":
-          "border-border bg-card text-foreground hover:bg-neutral-200 dark:hover:bg-muted [&_svg]:fill-emerald-600 dark:[&_svg]:fill-emerald-500",
+          "bg-card text-foreground shadow-card hover:bg-muted [&_svg]:fill-emerald-600 dark:[&_svg]:fill-emerald-500",
         "red-dot":
-          "border-border bg-card text-foreground hover:bg-neutral-200 dark:hover:bg-muted [&_svg]:fill-red-600 dark:[&_svg]:fill-red-500",
+          "bg-card text-foreground shadow-card hover:bg-muted [&_svg]:fill-red-600 dark:[&_svg]:fill-red-500",
         "orange-dot":
-          "border-border bg-card text-foreground hover:bg-neutral-200 dark:hover:bg-muted [&_svg]:fill-orange-600 dark:[&_svg]:fill-orange-500",
+          "bg-card text-foreground shadow-card hover:bg-muted [&_svg]:fill-orange-600 dark:[&_svg]:fill-orange-500",
         "purple-dot":
-          "border-border bg-card text-foreground hover:bg-neutral-200 dark:hover:bg-muted [&_svg]:fill-purple-600 dark:[&_svg]:fill-purple-500",
+          "bg-card text-foreground shadow-card hover:bg-muted [&_svg]:fill-purple-600 dark:[&_svg]:fill-purple-500",
         "yellow-dot":
-          "border-border bg-card text-foreground hover:bg-neutral-200 dark:hover:bg-muted [&_svg]:fill-yellow-600 dark:[&_svg]:fill-yellow-500",
+          "bg-card text-foreground shadow-card hover:bg-muted [&_svg]:fill-yellow-600 dark:[&_svg]:fill-yellow-500",
       },
     },
     defaultVariants: {
@@ -84,7 +84,7 @@ export function EventBlock({ event, className }: IProps) {
             className={calendarWeekEventCardClasses}
             style={{ height: `${heightInPixels}px` }}
           >
-            <div className="flex items-center gap-1.5 truncate">
+            <div className="flex items-center gap-2 truncate">
               {badgeVariant === "dot" && (
                 <svg
                   width="8"

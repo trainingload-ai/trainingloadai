@@ -131,7 +131,7 @@ export const fitnessCalculateTool = buildAiTool({
   ...common,
   name: 'fitness.calculate',
   description:
-    'Calculate from READY frozen evidence. A previously displayed calculation returns fitness_assessment_reference with its assessment for explanation, without another result card. For follow-up questions about accuracy or method, explain that result using its evidence and limitations; a new assessment requires fresh fitness.evidence. Never writes fitness settings.',
+    'Calculate from READY frozen evidence. When the calculation produces an adoptable estimate, automatically stages it as a pending proposal in the "Fitness metrics" group of the bottom confirmation bar (preserving proposalDigest for strong verification). A previously displayed calculation returns fitness_assessment_reference with its assessment for explanation, without another result card. For follow-up questions about accuracy or method, explain that result using its evidence and limitations; a new assessment requires fresh fitness.evidence. Never writes fitness settings directly.',
   parameters: {
     type: 'object',
     additionalProperties: false,
@@ -148,6 +148,74 @@ export const fitnessCalculateTool = buildAiTool({
       context,
       input.calculationId,
     );
+    if (
+      !calculation.presentedAt &&
+      ctx.pendingProposals &&
+      (assessment.status === 'ESTIMATED' ||
+        assessment.status === 'OBSERVATION_ONLY') &&
+      Array.isArray(assessment.applyOptions) &&
+      assessment.applyOptions.length > 0
+    ) {
+      for (const option of assessment.applyOptions) {
+        if (
+          !option.changes?.length ||
+          option.changes.some((change) => change.metric === 'VDOT')
+        ) {
+          continue;
+        }
+        const primary = option.changes[0];
+        const metricKeys = option.changes
+          .map((change) => change.metric)
+          .sort()
+          .join(',');
+        const changeSummary = option.changes
+          .map(
+            (change) =>
+              `${change.metric}: ${
+                change.currentValue != null
+                  ? `${change.currentValue} ${change.unit} → `
+                  : ''
+              }${change.value} ${change.unit}`,
+          )
+          .join(', ');
+        await ctx.pendingProposals.createProposal({
+          userId: context.userId,
+          category: 'metrics',
+          summary: `${option.sport} ${changeSummary} (${option.effectiveDate})`,
+          dedupeKey: `fitness-assessment:${option.sport}:${metricKeys}`,
+          payload: {
+            kind: 'fitness_metric_mutation',
+            action: 'UPSERT',
+            metricType: primary.metric,
+            sportType: option.sport,
+            effectiveDate: option.effectiveDate,
+            value: primary.value,
+            previousValue: primary.currentValue ?? null,
+            unit: primary.unit,
+            zoneImpact:
+              'Configured zones using the adopted metric may change; custom zones are unchanged.',
+            assessment: {
+              calculationId: assessment.calculationId,
+              applyOptionId: option.id,
+              proposalDigest: option.proposalDigest,
+              methodId: assessment.method?.id ?? null,
+              methodVersion: assessment.method?.version ?? null,
+              policyVersion: assessment.method?.policyVersion ?? null,
+              expiresAt: option.expiresAt ?? null,
+              sessionId: context.sessionId,
+              branchId: context.branchId,
+              changes: option.changes.map((change) => ({
+                metric: change.metric,
+                value: change.value,
+                unit: change.unit,
+                currentValue: change.currentValue ?? null,
+                delta: change.delta ?? null,
+              })),
+            },
+          },
+        });
+      }
+    }
     // Reading an already delivered artifact is reasoning context, not a new
     // UI delivery. Returning a result again would render its card and stop the
     // model loop before it can answer the athlete's follow-up question.

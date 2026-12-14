@@ -1,63 +1,63 @@
 ---
 title: Self-hosting
-description: Usa Trainingload.ai sul tuo computer o server, salva i tuoi dati di allenamento, importa attività e configura facoltativamente il Coach AI.
-seoTitle: "Self-hosting Trainingload.ai: installazione e gestione locale"
-seoDescription: "Installa una release firmata di Trainingload.ai in self-host, salva i file sul tuo storage, configura un provider AI BYOK e gestisci backup e aggiornamenti."
+description: Esegui Trainingload.ai sul tuo computer o server, mantieni i dati di allenamento in locale, importa le attività e configura facoltativamente il tuo provider AI.
+seoTitle: "Self-Hosting Trainingload.ai: Installazione e Gestione"
+seoDescription: Installa una release firmata di Trainingload.ai in self-host, conserva i file sul tuo disco, configura un provider AI BYOK e gestisci backup e aggiornamenti in sicurezza.
 keywords:
   [
-    "self-hosting Trainingload.ai",
+    "Trainingload.ai self-hosting",
     "app allenamento self-host",
-    "dati di allenamento locali",
-    "installazione Docker Compose",
+    "dati allenamento locali",
+    "deploy Docker Compose",
   ]
 ---
 
 # Self-hosting
 
-Il self-hosting ti consente di usare Trainingload.ai sul tuo computer o server. Attività, piani di allenamento e file caricati restano sul tuo dispositivo e gestisci gli allenamenti direttamente dal browser.
+Il self-hosting ti permette di eseguire Trainingload.ai sul tuo computer o server. Le tue attività, i piani di allenamento e i file caricati restano sul tuo dispositivo e gestisci tutto dal browser.
 
-Un'istanza in self-host è pensata per una sola persona. Ti occupi tu del dispositivo, degli aggiornamenti software e dei backup. Se preferisci aprire l'app e iniziare subito, leggi prima [Self-host vs Cloud](/it/docs/self-host/self-host-vs-cloud).
+Ogni istanza self-hosted è pensata per una sola persona. Sei tu a gestire la macchina host, gli aggiornamenti del software e i backup. Se preferisci aprire l’app e iniziare subito, leggi prima [Self-hosted vs Cloud](/it/docs/self-host/self-host-vs-cloud).
 
 ## Cosa puoi fare
 
-- Importare attività e consultarne dettagli, cronologia e carico di allenamento.
-- Organizzare gli allenamenti nel calendario e confrontare sessioni pianificate e completate.
-- Caricare file FIT, GPX o TCX, oppure collegare Intervals.icu e Garmin Personal API con chiavi personali.
-- Configurare il tuo servizio AI per usare il Coach AI, oppure lasciare l'AI disattivata.
+- Importare attività e consultare dettagli, grafici temporali e andamenti del carico di allenamento.
+- Programmare allenamenti sul calendario e confrontare le sessioni pianificate con quelle completate.
+- Caricare file FIT, GPX o TCX, oppure collegare Intervals.icu e Garmin Personal API con chiavi API personali.
+- Collegare il tuo provider AI per il Coach AI, oppure tenere l’AI completamente disattivata.
 
 ## Scegli da dove iniziare
 
 <Cards>
   <Card
-    title="Self-host vs Cloud"
+    title="Self-hosted vs Cloud"
     href="/it/docs/self-host/self-host-vs-cloud"
-    description="Confronta configurazione, archiviazione dati, importazione attività e costi AI."
+    description="Confronta impegno di configurazione, archiviazione dati, importazione attività e costi AI."
   />
   <Card
-    title="Guida rapida"
+    title="Avvio rapido"
     href="/it/docs/self-host/installation"
-    description="Scarica la release, installa l'app, crea il tuo account locale e salva il primo backup."
+    description="Verifica una release firmata, installa in locale, crea il tuo account e salva il primo backup."
   />
   <Card
     title="Configurazione"
     href="/it/docs/self-host/configuration"
-    description="Scegli il percorso dati locale e configura OpenAI, DeepSeek o un altro provider AI compatibile."
+    description="Imposta il percorso locale dei dati, controlla l’accesso locale e collega OpenAI, DeepSeek o un altro provider AI compatibile."
   />
   <Card
-    title="Gestione dell'istanza"
+    title="Gestione dell’istanza"
     href="/it/docs/self-host/operations"
-    description="Controlla lo stato di salute, consulta i log, esegui backup, ripristino, aggiornamento e arresto in sicurezza."
+    description="Controlla lo stato, consulta i log, esegui backup, ripristino, aggiornamento e arresto in sicurezza."
   />
   <Card
     title="Risoluzione dei problemi"
     href="/it/docs/self-host/troubleshooting"
-    description="Risolvi i problemi più comuni di avvio, connessione e sincronizzazione."
+    description="Risolvi i problemi comuni di avvio, connessione, sincronizzazione, ripristino e aggiornamento."
   />
 </Cards>
 
-## Collegare Garmin
+## Collega Garmin e COROS
 
-Se disponi di una chiave Garmin Personal API, puoi collegare Garmin per importare le attività completate e leggere i dati di recupero disponibili. La guida seguente illustra i passaggi e i dati supportati.
+Se disponi di una chiave Garmin Personal API, puoi collegare Garmin direttamente su self-host per importare attività completate e dati di recupero disponibili. Se ti alleni con COROS, puoi importare gli allenamenti tramite esportazione di file FIT oppure passando da Intervals.icu.
 
 <Cards>
   <Card
@@ -65,22 +65,27 @@ Se disponi di una chiave Garmin Personal API, puoi collegare Garmin per importar
     href="/it/docs/self-host/garmin-personal-api"
     description="Collega la tua chiave Garmin Personal API, sincronizza le attività e leggi i dati di recupero disponibili."
   />
+  <Card
+    title="Importa dati COROS su self-host"
+    href="/it/docs/self-host/coros-mcp"
+    description="Scopri i modi supportati per portare gli allenamenti COROS in un’istanza self-hosted."
+  />
 </Cards>
 
 ## Cosa preparare prima di installare
 
-- Un dispositivo che soddisfi i [requisiti di installazione](/it/docs/self-host/installation), con Docker Compose installato.
-- Spazio su disco sufficiente per i tuoi dati di allenamento e i file caricati.
-- Una posizione separata per conservare i backup così da poter ripristinare i dati in caso di guasto del dispositivo.
+- Un host che soddisfa i [requisiti di installazione](/it/docs/self-host/installation), con Docker Compose v2 installato.
+- Spazio su disco sufficiente per il database di allenamento e i file di attività caricati.
+- Una posizione separata per i backup, così da poter recuperare i dati se il disco dell’host si guasta.
 
-Usa un pacchetto di release ufficiale, versionato e firmato e segui la guida per verificarlo prima dell'installazione. Non devi compilare il codice sorgente né assemblare i container manualmente. Docker Compose è attualmente il metodo di installazione supportato.
+Scarica sempre un pacchetto release ufficiale, versionato e firmato e verificalo prima dell’installazione. Non serve compilare dai sorgenti né scrivere un proprio stack Compose. Docker Compose è il metodo di installazione ufficialmente supportato.
 
 ## Dove vanno i tuoi dati
 
-Attività, piani e file caricati vengono salvati sul tuo dispositivo. Collegare una piattaforma di allenamento invia o riceve dati in base alle opzioni di sincronizzazione che selezioni. Usare un servizio AI esterno invia al provider scelto le informazioni di allenamento necessarie per quella richiesta.
+Attività, piani e file caricati rimangono sul tuo dispositivo. Quando colleghi una piattaforma di allenamento, l’istanza scambia dati solo nelle direzioni di sincronizzazione che abiliti. Quando attivi un provider AI esterno, viene inviato a quel provider solo il contesto di allenamento necessario alla tua richiesta.
 
-L'AI è disattivata per impostazione predefinita. Per abilitarla, segui la [guida alla configurazione](/it/docs/self-host/configuration) e inserisci la chiave API del tuo provider. I costi di utilizzo API sono addebitati da quel provider.
+L’AI è disattivata per impostazione predefinita. Per attivarla, segui la [guida alla configurazione](/it/docs/self-host/configuration) e inserisci la tua chiave API del provider. Il provider scelto ti fattura direttamente l’utilizzo API.
 
-## Prossimo passo
+## Passo successivo
 
-Pronto a installare? Segui la [guida all'installazione](/it/docs/self-host/installation). Se stai ancora valutando come usare Trainingload.ai, inizia da [Self-host vs Cloud](/it/docs/self-host/self-host-vs-cloud).
+Pronto a installare? Segui la [guida all’installazione](/it/docs/self-host/installation). Stai ancora confrontando le opzioni? Parti da [Self-hosted vs Cloud](/it/docs/self-host/self-host-vs-cloud).

@@ -81,6 +81,8 @@ beforeAll(async () => {
 function localizedSection(
   locale: TestLocale = "zh",
   currentActivity: Activity = activity,
+  showPlanned = true,
+  presentation: "page" | "embedded" = "page",
 ) {
   return (
     <NextIntlClientProvider
@@ -88,7 +90,11 @@ function localizedSection(
       messages={catalogs[locale]}
       timeZone="UTC"
     >
-      <ActivityStrengthSection activity={currentActivity} />
+      <ActivityStrengthSection
+        activity={currentActivity}
+        showPlanned={showPlanned}
+        presentation={presentation}
+      />
     </NextIntlClientProvider>
   );
 }
@@ -96,6 +102,17 @@ function localizedSection(
 afterEach(cleanup);
 
 describe("ActivityStrengthSection", () => {
+  it("embeds recorded sets without the record header or technical source labels", () => {
+    render(localizedSection("zh", activity, false, "embedded"));
+    expect(screen.getByText("10 次 · 46s")).toBeVisible();
+    expect(screen.getByText("40kg")).toBeVisible();
+    expect(screen.getByText("休息 269s")).toBeVisible();
+    expect(screen.queryByText("力量训练记录")).not.toBeInTheDocument();
+    expect(screen.queryByText("只读")).not.toBeInTheDocument();
+    expect(screen.queryByText("FIT")).not.toBeInTheDocument();
+    expect(screen.queryByText("已完成 1/1 组 · 10 次")).not.toBeInTheDocument();
+  });
+
   it("does not show zero sets when the source did not provide set details", () => {
     vi.mocked(useQuery).mockReturnValueOnce({
       isLoading: false,
@@ -230,5 +247,81 @@ describe("ActivityStrengthSection", () => {
     expect(screen.getByText("Assistance 10kg")).toBeVisible();
     expect(screen.getAllByText("Réalisé : Non enregistré")).toHaveLength(3);
     expect(screen.getAllByLabelText("Non terminé")).toHaveLength(3);
+  });
+  it("shows only recorded facts when embedded in a workout Activity tab", () => {
+    vi.mocked(useQuery).mockReturnValueOnce({
+      isLoading: false,
+      data: {
+        exercises: [
+          {
+            name: "Recorded deadlift",
+            sets: [
+              {
+                setIndex: 0,
+                plannedSetGroupId: "planned-heavy",
+                setType: "WORK",
+                completedReps: 8,
+                completedAt: "2026-12-08T01:00:00Z",
+                load: { kind: "ABSOLUTE", value: 40, unit: "KG" },
+                source: "APP",
+              },
+            ],
+          },
+        ],
+        summary: {
+          completedSetCount: 1,
+          setCount: 1,
+          completedReps: 8,
+          volumeLoadKg: 320,
+          volumeLoadLb: 0,
+        },
+        planned: {
+          summary: { workingSetCount: 4, plannedSessionRpe: 7 },
+          structure: {
+            exercises: [
+              {
+                name: "Planned deadlift",
+                setGroups: [
+                  {
+                    id: "planned-heavy",
+                    setCount: 4,
+                    setType: "WORK",
+                    prescription: { kind: "REPS", repsMin: 10, repsMax: 12 },
+                    load: { kind: "ABSOLUTE", value: 60, unit: "KG" },
+                  },
+                ],
+              },
+            ],
+          },
+        },
+      },
+    } as ReturnType<typeof useQuery>);
+    render(localizedSection("zh", activity, false));
+    expect(screen.getByText("8 次")).toBeVisible();
+    expect(screen.getByText("40kg")).toBeVisible();
+    expect(screen.queryByText("60kg")).not.toBeInTheDocument();
+    expect(screen.queryByText("10-12")).not.toBeInTheDocument();
+    expect(screen.queryByText(/计划:|训练 RPE/)).not.toBeInTheDocument();
+  });
+  it("does not fill in unrecorded exercises from a linked prescription in actual-only mode", () => {
+    vi.mocked(useQuery).mockReturnValueOnce({
+      isLoading: false,
+      data: {
+        exercises: [],
+        summary: {
+          completedSetCount: 0,
+          setCount: 0,
+          completedReps: 0,
+          volumeLoadKg: 0,
+          volumeLoadLb: 0,
+        },
+        planned: {
+          summary: { workingSetCount: 1 },
+          structure: { exercises: [{ name: "Planned only", setGroups: [] }] },
+        },
+      },
+    } as ReturnType<typeof useQuery>);
+    render(localizedSection("zh", activity, false));
+    expect(screen.queryByText("Planned only")).not.toBeInTheDocument();
   });
 });

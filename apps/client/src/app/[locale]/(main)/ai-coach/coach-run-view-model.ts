@@ -40,17 +40,11 @@ export function shouldPinFailedActivity(input: {
   );
 }
 
-// Evidence belongs to its execution. Deliverables and confirmation actions stay
-// outside the collapsed process, even when they also originated in a tool.
-const TIMELINE_EVIDENCE = new Set([
-  "PlanDayView",
-  "ActivityRecent",
-  "ActivityDayView",
-  "PmcRange",
-  "ProfileZones",
-  "ProfileZoneRanges",
-  "CompetitionEvents",
-]);
+// Background read calls stay silent on the server via OPT_IN_READ_CARD_TOOLS.
+// When the server explicitly emits a read card (presentCard: true or explicit
+// section), render it in the main conversation stream instead of hiding it inside
+// the collapsed chain-of-thought activity rows.
+const TIMELINE_EVIDENCE = new Set<string>();
 
 export function coachActivityResults(message: CoachUiMessage) {
   const results = new Map<string, CoachAssistantToolData>();
@@ -179,4 +173,58 @@ export function groupCoachTranscript(
     }
   }
   return groups;
+}
+
+/**
+ * Selects which assistant messages in a run group should render their delivery
+ * content:
+ * - Always preserve awaiting_input / AskUserQuestion rows.
+ * - Always include the latest attempt row (so streaming, completed, or
+ *   failure/cancelled banners render).
+ * - When the latest attempt failed, was interrupted, or was cancelled, preserve
+ *   the latest preceding completed delivery row so the user continues to see
+ *   the effective answer that remains in model history.
+ */
+export function selectCoachRunDeliveryMessageIndexes(
+  messages: readonly CoachUiMessage[],
+): ReadonlySet<number> {
+  const selected = new Set<number>();
+  if (messages.length === 0) return selected;
+  const lastIndex = messages.length - 1;
+  selected.add(lastIndex);
+
+  const isQuestionRow = (message: CoachUiMessage) => {
+    const snapshot = runSnapshot(message);
+    if (snapshot?.status === "awaiting_input") return true;
+    return message.parts.some(
+      (part) =>
+        part.type === "data-coach-tool" &&
+        part.data.name === "AskUserQuestion",
+    );
+  };
+
+  for (let i = 0; i < lastIndex; i += 1) {
+    if (isQuestionRow(messages[i]!)) {
+      selected.add(i);
+    }
+  }
+
+  const lastRun = runSnapshot(messages[lastIndex]!);
+  if (
+    lastRun &&
+    (lastRun.status === "failed" ||
+      lastRun.status === "interrupted" ||
+      lastRun.status === "cancelled")
+  ) {
+    for (let i = lastIndex - 1; i >= 0; i -= 1) {
+      const candidate = messages[i]!;
+      if (isQuestionRow(candidate)) continue;
+      if (runSnapshot(candidate)?.status === "completed") {
+        selected.add(i);
+        break;
+      }
+    }
+  }
+
+  return selected;
 }

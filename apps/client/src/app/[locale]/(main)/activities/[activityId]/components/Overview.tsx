@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { useStore } from "@/lib/store";
 import { useActivityId } from "@/hooks/useActivityId";
 import { useGetActivity } from "@/hooks/useActivities";
@@ -10,18 +10,24 @@ import { getActivityDetailPolicy } from "@/lib/activity-detail-policy";
 import { ActivitySummaryMetrics, type SummaryMetric } from "./activity-summary-metrics";
 import { useSportCatalog } from "@/api/sports";
 import { getOtherActivitySummaryCapabilities } from "@/lib/activity-presentation";
+import {
+  EMPTY_METRIC_VALUE,
+  getMetricDisplayUnit,
+} from "@/lib/metric-display";
 
 function valueOrDash(
   value: number | null | undefined,
   metric: string,
   unitSystem: "metric" | "imperial",
 ) {
-  if (typeof value !== "number" || !Number.isFinite(value)) return "—";
+  if (typeof value !== "number" || !Number.isFinite(value))
+    return EMPTY_METRIC_VALUE;
   return formatValue(value, metric, unitSystem);
 }
 
 /** 与 Mobile 活动详情保持同一组固定摘要指标，不参与图表切换。 */
 const Overview = React.memo(function Overview() {
+  const locale = useLocale();
   const t = useTranslations();
   const tOverview = useTranslations("Overview.stats");
   const activityId = useActivityId();
@@ -38,13 +44,20 @@ const Overview = React.memo(function Overview() {
   );
   const isCycling = activity.sportType === "CYCLING";
   const paceOrSpeedMetric = isCycling ? "speed" : "pace";
+  const primaryDuration =
+    activity.movingTime ?? activity.elapsedTime ?? activity.duration;
+  const elapsedDuration =
+    typeof activity.elapsedTime === "number" &&
+    Number.isFinite(activity.elapsedTime) &&
+    typeof activity.movingTime === "number" &&
+    Number.isFinite(activity.movingTime) &&
+    Math.abs(Math.round(activity.elapsedTime) - Math.round(activity.movingTime)) >= 1
+      ? formatValue(activity.elapsedTime, "duration", systemUnit)
+      : undefined;
   const durationMetric: SummaryMetric = {
     label: t("activities.duration"),
-    value: valueOrDash(
-      activity.movingTime ?? activity.elapsedTime ?? activity.duration,
-      "duration",
-      systemUnit,
-    ),
+    value: valueOrDash(primaryDuration, "duration", systemUnit),
+    unit: elapsedDuration ? `/ ${elapsedDuration}` : undefined,
   };
   const heartRateMetrics: SummaryMetric[] = [
     {
@@ -93,6 +106,10 @@ const Overview = React.memo(function Overview() {
         {
           label: t("V2ActivitiesPage.common.load"),
           value: valueOrDash(activity.load, "count", systemUnit),
+          unit:
+            typeof activity.load === "number" && Number.isFinite(activity.load)
+              ? getMetricDisplayUnit("load", locale)
+              : undefined,
         },
       ]
     : [
@@ -125,9 +142,13 @@ const Overview = React.memo(function Overview() {
         },
       ];
 
+  const normalizedMetrics = metrics.map((metric) =>
+    metric.value === EMPTY_METRIC_VALUE ? { ...metric, unit: undefined } : metric,
+  );
+
   return (
     <section>
-      <ActivitySummaryMetrics metrics={metrics} />
+      <ActivitySummaryMetrics metrics={normalizedMetrics} />
     </section>
   );
 });

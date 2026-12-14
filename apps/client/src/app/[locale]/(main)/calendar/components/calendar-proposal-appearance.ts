@@ -16,15 +16,21 @@ export function calendarProposalStyle(
 ): (CSSProperties & { "--proposal-color": string }) | undefined {
   if (!mark) return undefined;
   const token = colors[(mark.number - 1) % colors.length];
-  const color = `hsl(var(${token}))`;
+  const color = `hsl(var(${mark.action === "add" ? "--violet-500" : token}))`;
   const before = mark.side === "before";
   if (element === "marker") {
     return {
       "--proposal-color": color,
-      border: "1px solid var(--proposal-color)",
+      boxShadow: "inset 0 0 0 1px var(--proposal-color)",
       backgroundColor: before ? "transparent" : "var(--proposal-color)",
     };
   }
+  if (mark.action === "add")
+    return {
+      "--proposal-color": color,
+      backgroundColor: "var(--muted)",
+      boxShadow: "inset 0 2px 0 0 var(--proposal-color)",
+    };
   return {
     "--proposal-color": color,
     backgroundColor: `color-mix(in oklab, var(--proposal-color) ${before ? 8 : 25}%, var(--background))`,

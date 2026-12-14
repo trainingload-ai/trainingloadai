@@ -1,6 +1,5 @@
 import type {
-  AthleteMemoryFact,
-  AthleteMemoryPage,
+  AthleteMemoryDocument,
   AthleteMemoryPreference,
 } from "@shared/athlete-memory";
 import { apiFetch } from "@/lib/api";
@@ -11,46 +10,25 @@ export function fetchAthleteMemoryPreference() {
 
 export function updateAthleteMemoryPreference(input: {
   enabled: boolean;
-  clearHistory?: boolean;
+  clear?: boolean;
 }) {
-  return apiFetch<AthleteMemoryPreference & { deleted?: number }>(
-    "/athlete-memory/preference",
-    { method: "PUT", body: JSON.stringify(input) },
-  );
+  return apiFetch<AthleteMemoryPreference>("/athlete-memory/preference", {
+    method: "PUT",
+    body: JSON.stringify(input),
+  });
 }
 
-export function fetchAthleteMemoryPage(cursor?: string | null) {
-  const params = new URLSearchParams({ limit: "20" });
-  if (cursor) params.set("cursor", cursor);
-  return apiFetch<AthleteMemoryPage>(`/athlete-memory?${params.toString()}`);
+export function fetchAthleteMemoryDocument() {
+  return apiFetch<AthleteMemoryDocument>("/athlete-memory/document");
 }
 
-export function correctAthleteMemoryFact(input: {
-  factId: string;
+export function saveAthleteMemoryDocument(input: {
+  markdown: string;
   expectedVersion: number;
-  claim: string;
-  category?: string;
 }) {
-  return apiFetch<AthleteMemoryFact>(
-    `/athlete-memory/${encodeURIComponent(input.factId)}`,
-    {
-      method: "PATCH",
-      body: JSON.stringify({
-        expectedVersion: input.expectedVersion,
-        claim: input.claim,
-        ...(input.category ? { category: input.category } : {}),
-      }),
-    },
-  );
-}
-
-export function deleteAthleteMemoryFact(factId: string) {
-  return apiFetch<{ ok: true }>(
-    `/athlete-memory/${encodeURIComponent(factId)}`,
-    { method: "DELETE" },
-  );
-}
-
-export function exportAthleteMemory() {
-  return apiFetch<unknown>("/athlete-memory/export");
+  return apiFetch<AthleteMemoryDocument>("/athlete-memory/document", {
+    method: "PUT",
+    body: JSON.stringify(input),
+    suppressErrorToast: true,
+  });
 }

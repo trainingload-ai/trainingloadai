@@ -1,0 +1,690 @@
+import { Injectable } from '@nestjs/common';
+import { CoachDecisionState, Prisma } from '@prisma/client';
+import {
+  COACH_ENTITY_PROPOSAL_DECISION_TYPES,
+  type AthleteMemoryProposalPayload,
+} from '@shared/coach-pending-proposal';
+import { PrismaService } from '@/prisma/prisma.service';
+import { acquireHashtextAdvisoryXactLock } from '@/prisma/hashtext-advisory-lock';
+import { AthleteStateUpdates } from '@/athlete-state/updates/athlete-state-updates.service';
+import { AthleteMemoryPreferenceService } from '../../application/athlete-memory-preference.service';
+import type {
+  AthleteMemoryDocumentStore,
+  ClearMemoryDocumentResult,
+  MemoryBackgroundUpdateSnapshot,
+  MemoryDocumentRecord,
+} from '../../application/ports/athlete-memory-document-store';
+import {
+  applyMemoryLinePatch,
+  computeMemoryLineDiff,
+  MemoryDocumentConflictError,
+  refreshMemoryDocument,
+  validateMemoryDocument,
+  validateMemoryDocumentUpdate,
+} from '../../domain/memory-document';
+import type { MemoryDocumentContent } from '../../domain/memory-document';
+import {
+  MemoryIsolationError,
+  MemoryValidationError,
+} from '../../domain/memory-time';
+
+type Tx = Prisma.TransactionClient;
+type Row = Prisma.AthleteMemoryDocumentGetPayload<Record<string, never>>;
+const json = (value: unknown): Prisma.InputJsonValue =>
+  JSON.parse(JSON.stringify(value));
+const record = (row: Row): MemoryDocumentRecord => ({
+  ...row,
+  timing: row.timing as unknown as MemoryDocumentContent['timing'],
+  provenance: row.provenance as unknown as MemoryDocumentRecord['provenance'],
+});
+
+async function lock(tx: Tx, userId: string) {
+  await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext('athlete-memory-document'), hashtext(${userId}))`;
+}
+
+function asObject(value: unknown): Record<string, unknown> | null {
+  return value && typeof value === 'object' && !Array.isArray(value)
+    ? (value as Record<string, unknown>)
+    : null;
+}
+
+function extractMemoryProposalSourceMessageId(raw: unknown): string | null {
+  const envelope = asObject(raw);
+  const payload = asObject(envelope?.payload);
+  if (typeof payload?.sourceMessageId === 'string' && payload.sourceMessageId.trim()) {
+    return payload.sourceMessageId.trim();
+  }
+  return null;
+}
+
+function scrubMemoryProposalEnvelope(raw: unknown): Record<string, unknown> {
+  const envelope = asObject(raw) ?? {};
+  const payload = asObject(envelope.payload) ?? {};
+  return {
+    ...envelope,
+    summary: '',
+    payload: {
+      ...payload,
+      kind: 'athlete_memory_update',
+      summary: '',
+      beforeMarkdown: '',
+      afterMarkdown: '',
+      addedLines: [],
+      removedLines: [],
+      ...(payload.baseTiming !== undefined ? { baseTiming: [] } : {}),
+    },
+  };
+}
+
+export async function hasExplicitMemoryProposalForSourceMessage(
+  client: Pick<Tx, 'coachDecision'>,
+  userId: string,
+  sourceMessageId: string,
+): Promise<boolean> {
+  if (!sourceMessageId.trim() || !client?.coachDecision?.findMany) return false;
+  const rows = await client.coachDecision.findMany({
+    where: {
+      decisionType: COACH_ENTITY_PROPOSAL_DECISION_TYPES.memory,
+      context: { userId },
+    },
+    select: { payload: true },
+  });
+  return rows.some(
+    (row) => extractMemoryProposalSourceMessageId(row.payload) === sourceMessageId,
+  );
+}
+
+/** Clear current content and invalidate old in-flight extraction inputs. */
+export async function clearMemoryDocument(tx: Tx, userId: string) {
+  await lock(tx, userId);
+  return tx.athleteMemoryDocument.upsert({
+    where: { userId },
+    create: {
+      userId,
+      markdown: '',
+      timing: [],
+      provenance: [],
+      userEditedAt: new Date(),
+      // Start at version 2 so any proposal staged against virtual version 1
+      // before the first row existed fails optimistic concurrency checks.
+      version: 2,
+    },
+    update: {
+      markdown: '',
+      timing: [],
+      provenance: [],
+      userEditedAt: new Date(),
+      version: { increment: 1 },
+    },
+  });
+}
+
+/** Remove current lines derived from withdrawn chat sources. No history is kept. */
+export async function retractMemoryDocumentSources(
+  tx: Tx,
+  userId: string,
+  sourceMessageIds: string[],
+) {
+  await lock(tx, userId);
+  const row = await tx.athleteMemoryDocument.findUnique({ where: { userId } });
+  if (!row) return 0;
+  const current = record(row);
+  const removed = new Set(
+    current.provenance
+      .filter((line) =>
+        line.sourceMessageIds.some((id) => sourceMessageIds.includes(id)),
+      )
+      .map((line) => line.text.trim()),
+  );
+  if (!removed.size) return 0;
+  await tx.athleteMemoryDocument.update({
+    where: { userId },
+    data: {
+      markdown: row.markdown
+        .split('\n')
+        .filter((line) => !removed.has(line.trim()))
+        .join('\n'),
+      timing: json(
+        current.timing.filter((rule) => !removed.has(rule.text.trim())),
+      ),
+      provenance: json(
+        current.provenance.filter((line) => !removed.has(line.text.trim())),
+      ),
+      version: { increment: 1 },
+    },
+  });
+  return removed.size;
+}
+
+function refreshedProvenance(
+  current: MemoryDocumentRecord,
+  markdown: string,
+): MemoryDocumentRecord['provenance'] {
+  return markdown
+    .split('\n')
+    .filter((line) => line.trim())
+    .map((text) => ({
+      text,
+      sourceMessageIds:
+        current.provenance.find(
+          (line) =>
+            line.text === text ||
+            text.startsWith(line.text + ' _(status needs confirmation'),
+        )?.sourceMessageIds ?? [],
+    }));
+}
+
+function applyReadRefresh(
+  current: MemoryDocumentRecord,
+  now = new Date(),
+): MemoryDocumentRecord {
+  const refreshed = refreshMemoryDocument(current, now);
+  if (refreshed.markdown === current.markdown) return current;
+  return {
+    ...current,
+    markdown: refreshed.markdown,
+    timing: refreshed.timing,
+    provenance: refreshedProvenance(current, refreshed.markdown),
+  };
+}
+
+@Injectable()
+export class PrismaAthleteMemoryDocumentStore implements AthleteMemoryDocumentStore {
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly preferences: AthleteMemoryPreferenceService,
+    private readonly updates: AthleteStateUpdates,
+  ) {}
+
+  private async ensureRow(tx: Tx, userId: string) {
+    let row = await tx.athleteMemoryDocument.findUnique({ where: { userId } });
+    if (!row)
+      row = await tx.athleteMemoryDocument.create({
+        data: { userId, markdown: '' },
+      });
+    return row;
+  }
+
+  async read(userId: string, transaction?: Tx): Promise<MemoryDocumentRecord> {
+    const client = transaction ?? this.prisma;
+    const row = await client.athleteMemoryDocument.findUnique({
+      where: { userId },
+    });
+    if (!row) {
+      return {
+        userId,
+        markdown: '',
+        timing: [],
+        provenance: [],
+        version: 1,
+        updatedAt: new Date(0),
+        userEditedAt: null,
+      };
+    }
+    return applyReadRefresh(record(row));
+  }
+
+  isEnabled(userId: string, transaction?: Tx): Promise<boolean> {
+    return this.preferences.isEnabled(userId, transaction);
+  }
+
+  async clear(
+    userId: string,
+    options?: { enabled?: boolean },
+  ): Promise<ClearMemoryDocumentResult> {
+    return this.prisma.$transaction(async (tx) => {
+      // Acquire locks in the same order as CoachPendingProposalService
+      // (userId -> athlete-memory-document) to prevent cross-transaction deadlocks.
+      await acquireHashtextAdvisoryXactLock(tx, userId);
+      const preference =
+        typeof options?.enabled === 'boolean'
+          ? await this.preferences.set(userId, options.enabled, tx)
+          : undefined;
+      const clearedRow = await clearMemoryDocument(tx, userId);
+      await tx.aiCoachMemoryExtractionJob.deleteMany({ where: { userId } });
+      if (tx.coachDecision?.findMany && tx.coachDecision?.update) {
+        const memoryDecisions = await tx.coachDecision.findMany({
+          where: {
+            decisionType: COACH_ENTITY_PROPOSAL_DECISION_TYPES.memory,
+            context: { userId },
+          },
+          select: { id: true, state: true, payload: true },
+        });
+        for (const decision of memoryDecisions) {
+          await tx.coachDecision.update({
+            where: { id: decision.id },
+            data: {
+              ...(decision.state === CoachDecisionState.PROPOSED
+                ? { state: CoachDecisionState.REJECTED }
+                : {}),
+              payload: json(scrubMemoryProposalEnvelope(decision.payload)),
+            },
+          });
+        }
+      }
+      await this.updates.requestUpdate(
+        { userId, triggerType: 'MEMORY_CHANGED' },
+        tx,
+      );
+      return {
+        version: clearedRow.version,
+        updatedAt: clearedRow.updatedAt,
+        ...(preference ? { preference } : {}),
+      };
+    });
+  }
+
+  retractSources(userId: string, sourceMessageIds: string[], transaction?: Tx) {
+    const retract = async (tx: Tx) => {
+      const count = await retractMemoryDocumentSources(
+        tx,
+        userId,
+        sourceMessageIds,
+      );
+      await tx.aiCoachMemoryExtractionJob.deleteMany({
+        where: { userId, sourceMessageId: { in: sourceMessageIds } },
+      });
+      if (count)
+        await this.updates.requestUpdate(
+          { userId, triggerType: 'MEMORY_CHANGED' },
+          tx,
+        );
+      return count;
+    };
+    return transaction
+      ? retract(transaction)
+      : this.prisma.$transaction(retract);
+  }
+
+  pending(userId: string, excludeSourceMessageId?: string) {
+    return this.prisma.aiCoachMemoryExtractionJob.findMany({
+      where: {
+        userId,
+        OR: [
+          { status: { in: ['PENDING', 'RUNNING', 'FAILED'] } },
+          {
+            status: 'DEAD',
+            createdAt: { gte: new Date(Date.now() - 7 * 86_400_000) },
+          },
+        ],
+        ...(excludeSourceMessageId
+          ? { sourceMessageId: { not: excludeSourceMessageId } }
+          : {}),
+      },
+      select: { id: true, status: true },
+      take: 100,
+    });
+  }
+
+  save(
+    input: MemoryDocumentContent & {
+      userId: string;
+      expectedVersion: number;
+      preserveProvenance?: boolean;
+    },
+    transaction?: Tx,
+  ) {
+    const run = async (tx: Tx) => {
+      await lock(tx, input.userId);
+      const currentRow = await this.ensureRow(tx, input.userId);
+      if (currentRow.version !== input.expectedVersion)
+        throw new MemoryValidationError('Memory document version conflict');
+      const current = applyReadRefresh(record(currentRow));
+      if (input.preserveProvenance) {
+        const currentProvenance = current.provenance;
+        const retainedLines = new Set(
+          input.markdown
+            .split('\n')
+            .map((line) => line.trim())
+            .filter(Boolean),
+        );
+        const nextProvenance = currentProvenance.filter((entry) =>
+          retainedLines.has(entry.text.trim()),
+        );
+        const row = await tx.athleteMemoryDocument.update({
+          where: { userId: input.userId },
+          data: {
+            markdown: input.markdown,
+            timing: json(input.timing),
+            provenance: json(nextProvenance),
+            version: { increment: 1 },
+          },
+        });
+        await this.updates.requestUpdate(
+          { userId: input.userId, triggerType: 'MEMORY_CHANGED' },
+          tx,
+        );
+        return record(row);
+      }
+      const row = await tx.athleteMemoryDocument.update({
+        where: { userId: input.userId },
+        data: {
+          markdown: input.markdown,
+          timing: json(input.timing),
+          provenance: [],
+          userEditedAt: new Date(),
+          version: { increment: 1 },
+        },
+      });
+      await tx.aiCoachMemoryExtractionJob.deleteMany({
+        where: {
+          userId: input.userId,
+          sourceMessage: { createdAt: { lte: row.userEditedAt! } },
+        },
+      });
+      // An explicit save independently confirms the document. Older queued
+      // messages cannot recreate text the user just removed.
+      await this.updates.requestUpdate(
+        { userId: input.userId, triggerType: 'MEMORY_CHANGED' },
+        tx,
+      );
+      return record(row);
+    };
+    return transaction ? run(transaction) : this.prisma.$transaction(run);
+  }
+
+  applyExplicitProposal(
+    input: {
+      userId: string;
+      payload: AthleteMemoryProposalPayload;
+      now?: Date;
+    },
+    transaction?: Tx,
+  ): Promise<MemoryDocumentRecord> {
+    const run = async (tx: Tx) => {
+      await lock(tx, input.userId);
+      if (!(await this.preferences.isEnabled(input.userId, tx))) {
+        throw new MemoryIsolationError('Athlete memory is disabled');
+      }
+      const currentRow = await this.ensureRow(tx, input.userId);
+      const current = applyReadRefresh(
+        record(currentRow),
+        input.now ?? new Date(),
+      );
+      const recomputeConflictDiff = () => {
+        const recomputedAfter = applyMemoryLinePatch({
+          beforeMarkdown: current.markdown,
+          section: input.payload.section,
+          addedLines: input.payload.addedLines ?? [],
+          removedLines: input.payload.removedLines ?? [],
+        });
+        const diff = computeMemoryLineDiff(current.markdown, recomputedAfter);
+        return {
+          currentVersion: current.version,
+          beforeMarkdown: current.markdown,
+          afterMarkdown: recomputedAfter,
+          addedLines: diff.addedLines,
+          removedLines: diff.removedLines,
+        };
+      };
+
+      if (currentRow.version !== input.payload.expectedDocumentVersion) {
+        throw new MemoryDocumentConflictError(
+          'Memory document version conflict',
+          recomputeConflictDiff(),
+        );
+      }
+
+      const baselineChanged = current.markdown !== input.payload.beforeMarkdown;
+      const timingChanged =
+        Array.isArray(input.payload.baseTiming) &&
+        JSON.stringify(current.timing) !==
+          JSON.stringify(input.payload.baseTiming);
+      if (baselineChanged || timingChanged) {
+        const refreshedDiff = recomputeConflictDiff();
+        throw new MemoryDocumentConflictError(
+          `Memory document baseline or timing conflict; review refreshed diff (+${refreshedDiff.addedLines.length}/-${refreshedDiff.removedLines.length})`,
+          refreshedDiff,
+        );
+      }
+
+      const retainedLines = new Set(
+        input.payload.afterMarkdown
+          .split('\n')
+          .map((line) => line.trim())
+          .filter(Boolean),
+      );
+      const validated = validateMemoryDocument(
+        {
+          markdown: input.payload.afterMarkdown,
+          timing: current.timing.filter((rule) =>
+            retainedLines.has(rule.text.trim()),
+          ),
+        },
+        current.markdown.length,
+      );
+      const nextProvenance = current.provenance.filter((entry) =>
+        retainedLines.has(entry.text.trim()),
+      );
+      const row = await tx.athleteMemoryDocument.update({
+        where: { userId: input.userId },
+        data: {
+          markdown: validated.markdown,
+          timing: json(validated.timing),
+          provenance: json(nextProvenance),
+          version: { increment: 1 },
+        },
+      });
+      await this.updates.requestUpdate(
+        { userId: input.userId, triggerType: 'MEMORY_CHANGED' },
+        tx,
+      );
+      return record(row);
+    };
+    return transaction ? run(transaction) : this.prisma.$transaction(run);
+  }
+
+  apply(input: Parameters<AthleteMemoryDocumentStore['apply']>[0]) {
+    return this.prisma.$transaction(async (tx) => {
+      await lock(tx, input.userId);
+      const job = await tx.aiCoachMemoryExtractionJob.findFirst({
+        where: {
+          id: input.jobId,
+          userId: input.userId,
+          sourceMessageId: input.sourceMessageId,
+          status: 'RUNNING',
+          leaseOwner: input.leaseOwner,
+          leaseExpiresAt: { gt: new Date() },
+        },
+      });
+      if (!job)
+        throw new MemoryIsolationError('Memory job lease is no longer valid');
+      if (!(await this.preferences.isEnabled(input.userId, tx)))
+        throw new MemoryIsolationError('Memory is disabled');
+      const source = await tx.aiCoachMessage.findFirst({
+        where: {
+          id: input.sourceMessageId,
+          userId: input.userId,
+          sessionId: job.sessionId,
+          role: 'USER',
+        },
+      });
+      if (!source) throw new MemoryIsolationError('Memory source is missing');
+      if (
+        await hasExplicitMemoryProposalForSourceMessage(
+          tx,
+          input.userId,
+          input.sourceMessageId,
+        )
+      ) {
+        const skipped = await tx.aiCoachMemoryExtractionJob.updateMany({
+          where: {
+            id: job.id,
+            status: 'RUNNING',
+            leaseOwner: input.leaseOwner,
+          },
+          data: {
+            status: 'SUCCEEDED',
+            model: input.model,
+            finishedAt: new Date(),
+            leaseOwner: null,
+            leaseExpiresAt: null,
+            lastError: null,
+            nextRetryAt: null,
+            decisionJson: {
+              operation: 'SKIPPED_EXPLICIT_PROPOSAL',
+              sourceMessageId: input.sourceMessageId,
+            },
+          },
+        });
+        if (skipped.count !== 1)
+          throw new MemoryIsolationError('Memory job lease was lost');
+        return { applied: false };
+      }
+      const currentRow = await this.ensureRow(tx, input.userId);
+      if (currentRow.version !== input.expectedVersion)
+        throw new MemoryValidationError('Memory document version conflict');
+      const current = applyReadRefresh(record(currentRow));
+      const content = validateMemoryDocumentUpdate(input, current);
+      const obsolete =
+        current.userEditedAt && source.createdAt <= current.userEditedAt;
+      const changed =
+        !obsolete &&
+        (current.markdown !== input.markdown ||
+          JSON.stringify(current.timing) !== JSON.stringify(content.timing));
+      const snapshot: MemoryBackgroundUpdateSnapshot | undefined = changed
+        ? {
+            beforeVersion: current.version,
+            afterVersion: current.version + 1,
+            beforeMarkdown: current.markdown,
+            afterMarkdown: input.markdown,
+            beforeTiming: current.timing,
+            beforeProvenance: current.provenance,
+            ...computeMemoryLineDiff(current.markdown, input.markdown),
+            sourceMessageId: source.id,
+          }
+        : undefined;
+      const completed = await tx.aiCoachMemoryExtractionJob.updateMany({
+        where: {
+          id: job.id,
+          status: 'RUNNING',
+          leaseOwner: input.leaseOwner,
+        },
+        data: {
+          status: 'SUCCEEDED',
+          model: input.model,
+          finishedAt: new Date(),
+          leaseOwner: null,
+          leaseExpiresAt: null,
+          lastError: null,
+          nextRetryAt: null,
+          decisionJson: json({
+            operation: obsolete
+              ? 'OBSOLETE_SOURCE'
+              : changed
+                ? 'DOCUMENT_UPDATE'
+                : 'IGNORE',
+            ...(snapshot ? { reversibleSnapshot: snapshot } : {}),
+          }),
+        },
+      });
+      if (completed.count !== 1)
+        throw new MemoryIsolationError('Memory job lease was lost');
+      if (!changed) return { applied: false };
+      await tx.athleteMemoryDocument.update({
+        where: { userId: input.userId },
+        data: {
+          markdown: input.markdown,
+          timing: json(content.timing),
+          version: { increment: 1 },
+          provenance: json(
+            input.markdown
+              .split('\n')
+              .filter((line) => line.trim())
+              .map((text) => ({
+                text,
+                sourceMessageIds: current.markdown.split('\n').includes(text)
+                  ? (current.provenance.find(
+                      (line) => line.text === text,
+                    )?.sourceMessageIds ?? [])
+                  : [
+                      ...new Set([
+                        ...(
+                          content.lineage.find((item) => item.text === text)
+                            ?.previousLines ?? []
+                        ).flatMap(
+                          (previousLine) =>
+                            current.provenance.find(
+                              (line) => line.text === previousLine,
+                            )?.sourceMessageIds ?? [],
+                        ),
+                        ...(content.lineage.find((item) => item.text === text)
+                          ?.usesSourceMessage
+                          ? [source.id]
+                          : []),
+                      ]),
+                    ],
+              })),
+          ),
+        },
+      });
+      await this.updates.requestUpdate(
+        { userId: input.userId, triggerType: 'MEMORY_CHANGED' },
+        tx,
+      );
+      return { applied: true, jobId: job.id, snapshot };
+    });
+  }
+
+  undoBackgroundUpdate(input: {
+    userId: string;
+    jobId: string;
+  }): Promise<MemoryDocumentRecord> {
+    return this.prisma.$transaction(async (tx) => {
+      await lock(tx, input.userId);
+      const job = await tx.aiCoachMemoryExtractionJob.findFirst({
+        where: {
+          id: input.jobId,
+          userId: input.userId,
+          status: 'SUCCEEDED',
+        },
+      });
+      const decision = asObject(job?.decisionJson);
+      const snapshot = asObject(
+        decision?.reversibleSnapshot,
+      ) as MemoryBackgroundUpdateSnapshot | null;
+      if (!job || !decision || !snapshot) {
+        throw new MemoryValidationError(
+          'Reversible memory background update not found',
+        );
+      }
+      if (decision.undoneAt) {
+        throw new MemoryValidationError(
+          'Memory background update was already undone',
+        );
+      }
+      const currentRow = await tx.athleteMemoryDocument.findUnique({
+        where: { userId: input.userId },
+      });
+      if (!currentRow || currentRow.version !== snapshot.afterVersion) {
+        throw new MemoryDocumentConflictError(
+          'Memory document version conflict; subsequent edits prevent automatic undo',
+        );
+      }
+      const restored = await tx.athleteMemoryDocument.update({
+        where: { userId: input.userId },
+        data: {
+          markdown: snapshot.beforeMarkdown,
+          timing: json(snapshot.beforeTiming ?? []),
+          provenance: json(snapshot.beforeProvenance ?? []),
+          version: { increment: 1 },
+        },
+      });
+      await tx.aiCoachMemoryExtractionJob.update({
+        where: { id: job.id },
+        data: {
+          decisionJson: json({
+            ...decision,
+            operation: 'DOCUMENT_UPDATE_UNDONE',
+            undoneAt: new Date().toISOString(),
+          }),
+        },
+      });
+      await this.updates.requestUpdate(
+        { userId: input.userId, triggerType: 'MEMORY_CHANGED' },
+        tx,
+      );
+      return record(restored);
+    });
+  }
+}

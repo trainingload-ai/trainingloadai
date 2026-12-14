@@ -1,142 +1,139 @@
 ---
-title: Comparer entraînement prévu et réalisé dans le calendrier
-description: Choisissez une date, inspectez ses séances planifiées et ses activités terminées, associez le bon enregistrement et vérifiez la date et le périmètre des résumés de charge.
-seoTitle: "Calendrier d’entraînement et prévu vs réalisé | Trainingload.ai"
-seoDescription: "Utilisez le calendrier d’entraînement pour comparer séances prévues et activités réalisées, associer un enregistrement et vérifier dates, statuts et charge."
-keywords: ["calendrier d’entraînement", "prévu vs réalisé", "associer activité séance", "bilan d’entraînement quotidien", "guide Trainingload.ai"]
+title: "Calendrier : Planifier, marquer et suivre votre entraînement"
+description: "Pilotez votre programme dans Calendrier : ajoutez des Marqueurs de journée repos ou voyage, créez ou déplacez des séances sur place, associez les activités réalisées et examinez les propositions de l’AI Coach côte à côte."
+seoTitle: "Guide Calendrier : Séances, marqueurs et AI Coach"
+seoDescription: Utilisez le Calendrier Trainingload.ai pour parcourir semaines passées et futures, marquer repos ou maladie, associer vos activités et contrôler en direct les retouches de l’AI Coach.
+keywords:
+  [
+    "calendrier d'entraînement",
+    "planning séances calendrier",
+    "marqueurs de journée calendrier",
+    "associer activité séance",
+    "synchronisation calendrier AI Coach",
+  ]
 ---
 
-# Comparer entraînement prévu et réalisé dans le calendrier
+# Calendrier : Planifier, marquer et suivre votre entraînement
 
-Le calendrier réunit vos intentions futures et vos entraînements enregistrés dans un même repère temporel. Une séance planifiée et une activité sur la même date restent deux enregistrements distincts : appuyez-vous sur leurs détails et leur association pour établir si l’enregistrement correspond bien à la séance prévue.
+**Calendrier** réunit toute votre chronologie d’entraînement. Séances planifiées, activités terminées, **Marqueurs de journée** et courses objectifs partagent la même grille afin de planifier, reprogrammer et comparer prévu et réalisé sans sauter d’un écran à l’autre.
 
-[Ouvrir le calendrier dans la Démo](https://demo.trainingload.ai/en/calendar). Les captures d’écran reposent sur des données d’exemple de plan et d’activité dans la véritable application Web. Naviguez jusqu’à une date pertinente dans la Démo ; l’enregistrement d’associations ou de modifications du programme nécessite votre propre compte.
+Envie d’essayer d’abord avec des données d’exemple ? [Ouvrir le Calendrier dans la Démo](https://demo.trainingload.ai/fr/calendar). Enregistrer des modifications, Marqueurs de journée ou liens nécessite votre propre compte.
 
 ## Avant de commencer
 
-Vérifiez le fuseau horaire du compte et l’heure de début des activités. Pour l’entraînement planifié, contrôlez la date de début du plan actif et le calendrier des séances. Laissez les activités importées terminer leur traitement avant de conclure qu’une charge ou une analyse manque.
+- Vérifiez le fuseau horaire de votre compte dans [Profil, seuils et zones](/fr/docs/guide/profile-thresholds-zones) afin que séances planifiées et sorties synchronisées tombent sur les bonnes dates locales.
+- Laissez les activités récemment synchronisées ou importées terminer leur traitement (**Prête**) avant de les associer ou de lire les totaux hebdomadaires de charge.
+- Ouvrez **Calendrier** depuis la navigation principale sur web, macOS Personal et iPad ; sur iPhone, utilisez l’onglet **Plan** ou **Semaine**.
 
-Sur le Web et dans Trainingload.ai Personal pour macOS, ouvrez **Calendrier** depuis la barre latérale. Sur un écran Web étroit, utilisez le bouton calendrier pour ouvrir le sélecteur de mois. Dans l’application mobile, ouvrez l’onglet **Calendrier**.
+## 1. Parcourir les semaines passées et à venir
 
-## 1. Trouver et sélectionner la journée
+Sur web et iPad, Calendrier s’ouvre centré sur **cette semaine** et défile de façon fluide vers le haut dans votre historique et vers le bas vers vos prochaines semaines de course :
 
-Sur grand écran, faites défiler le calendrier ou utilisez le sélecteur de mois et les flèches. Sélectionnez une date pour afficher son panneau journalier, ou cliquez sur **Aujourd’hui** pour revenir à la date en cours.
-
-La date choisie détermine le contenu du panneau du jour. Une journée peut contenir des séances de plan, des séances indépendantes programmées, des activités enregistrées ou une combinaison des trois. Vérifiez les libellés des éléments avant d’en ouvrir un.
+- **Passé, aujourd’hui et futur en un coup d’œil** : une teinte discrète distingue jours passés, aujourd’hui et jours à venir, avec des repères clairs à chaque changement de mois.
+- **Revenir à aujourd’hui** : cliquez sur **Aujourd’hui** à tout moment pour recentrer la vue sur la semaine en cours.
+- **Panneau de détail du jour** : cliquez sur une case de date pour ouvrir le panneau droit et basculer entre **Entraînement** (séances prévues et Marqueurs de journée) et **Activités** (séances enregistrées), ou ouvrir la vue complète du jour.
 
 <DocsScreenshot
   id="calendar-plan-actual"
-  title="Repérer les séances prévues et l’activité réelle à la même date"
-  description="Exemple Web synthétique. Le calendrier affiche les séances planifiées à côté de l’activité enregistrée et de la charge quotidienne, tandis que la vue du jour sélectionné présente leurs détails séparément."
-  imageAlt="Exemple de calendrier affichant des séances planifiées, une activité enregistrée et le contexte d’entraînement de la date sélectionnée"
+  title="Voir séances planifiées, activités terminées et contexte hebdomadaire ensemble"
+  description="Calendrier s’ouvre sur la semaine en cours en distinguant passé, aujourd’hui et futur, à côté du panneau Entraînement du jour sélectionné."
+  imageAlt="Grille du Calendrier distinguant passé, aujourd’hui et futur avec séances prévues, activités réalisées et panneau Entraînement"
   route="Calendrier → Sélectionner un jour"
-  demoLabel="Ouvrir le calendrier dans la Démo"
+  demoLabel="Ouvrir le Calendrier dans la Démo"
 />
 
-## 2. Lire le panneau du jour
+## 2. Inspecter et associer les activités terminées
 
-Utilisez **Entraînement** pour examiner la séance programmée et **Activités** pour consulter l’enregistrement. Vérifiez la date sélectionnée, la charge affichée et le nombre d’éléments. Choisissez **Afficher la journée** lorsque vous avez besoin de la vue journalière complète.
+Une séance planifiée et une activité enregistrée le même jour restent distinctes tant que vous ne les associez pas. Passez le panneau du jour sélectionné sur **Activités** pour vérifier durée, distance, sport et charge, puis ouvrez la séance planifiée et cliquez sur **Associer une activité** :
 
-| Enregistrement | Points à vérifier avant de comparer |
-| --- | --- |
-| Séance planifiée | Objectif, date programmée, sport, structure, notes et statut d’exécution. |
-| Activité terminée | Heure de début, source, sport, durée/distance enregistrées, traitement et couverture des capteurs. |
-| Association | Vérification que la bonne activité est effectivement associée à la séance prévue. |
-
-Un simple libellé d’achèvement ne suffit pas à identifier l’enregistrement. Ouvrez [Détail de l’activité](/fr/docs/guide/activity-detail) pour examiner l’effort réellement fourni.
+1. Si vous avez enregistré plusieurs séances ce jour-là, vérifiez d’abord heure de début, sport et durée dans [Détail d’activité](/fr/docs/guide/activity-detail).
+2. Sélectionnez l’enregistrement correspondant et attendez confirmation. S’il est déjà lié à une autre séance, lisez l’invite **Remplacer le lien ?** avant de poursuivre.
+3. Laissez les sorties supplémentaires non planifiées dissociées pour distinguer clairement respect du plan et volume bonus.
+4. Pour annuler un lien erroné, cliquez sur **Supprimer le lien** : votre activité enregistrée reste intacte.
 
 <DocsScreenshot
   id="calendar-activity-details"
-  title="Basculer vers l’enregistrement du jour sélectionné"
-  description="La même date synthétique du calendrier avec l’onglet Activités sélectionné. Ouvrez l’activité enregistrée pour vérifier sa durée réelle, sa distance et son analyse avant de l’associer."
-  imageAlt="Journée sélectionnée du calendrier affichant l’onglet Activités et sa séance enregistrée"
+  title="Basculer sur Activités pour vérifier la séance enregistrée avant association"
+  description="Le panneau du jour sélectionné dans l’onglet Activités affiche métriques et charge réelles pour confirmer la bonne sortie avant de l’associer."
+  imageAlt="Panneau du jour sélectionné dans Calendrier sur l’onglet Activités montrant le résumé d’une séance terminée"
   route="Calendrier → Jour sélectionné → Activités"
-  demoLabel="Ouvrir le calendrier dans la Démo"
+  demoLabel="Ouvrir le Calendrier dans la Démo"
 />
 
-## 3. Associer la bonne activité à une séance
+## 3. Signaler repos, maladie ou voyage avec les Marqueurs de journée
 
-Dans votre compte, ouvrez le détail de la séance programmée puis son entrée **Associer une activité**.
+Lorsqu’une maladie, une blessure, un déplacement ou un jour de repos bouleverse votre semaine, inutile de stopper votre plan : signalez ces dates avec des **Marqueurs de journée** :
 
-1. Confirmez que la séance possède bien une date programmée et le bon sport.
-2. Vérifiez d’abord l’heure de début de l’enregistrement dans le détail de l’activité. Dans la liste proposée pour ce jour, comparez le titre et la durée pour identifier cet enregistrement.
-3. Sélectionnez l’enregistrement correspondant et attendez le message de confirmation.
-4. S’il est déjà rattaché à une autre séance planifiée, lisez attentivement la confirmation **Remplacer le lien ?** avant de le remplacer.
-5. Rouvrez la séance et l’activité pour confirmer l’association.
+- Ouvrez le menu d’une date (ou le sélecteur de Marqueur de journée dans le panneau du jour) et choisissez **Repos**, **Malade**, **Blessé**, **Vacances** ou **Note**, avec un court commentaire facultatif.
+- Les marqueurs apparaissent directement sur la grille et se synchronisent automatiquement avec **Aperçu** (suggestion du jour) et l’**AI Coach**.
+- L’AI Coach évite par défaut de planifier sur des dates marquées et affiche une alerte de conflit claire si un déplacement proposé tombe sur l’une d’elles.
 
-Si aucun candidat n’apparaît, vérifiez la synchronisation, la date locale de l’activité, la programmation de la séance et le sport. Réglez ces écarts avant d’associer une activité sans rapport.
+<DocsScreenshot
+  id="calendar-day-markers"
+  title="Ajouter et consulter les Marqueurs de journée directement sur le calendrier"
+  description="Calendrier affiche les marqueurs Repos, Malade, Blessé, Vacances et Note sur la grille avec un sélecteur sur place pour les ajouter, modifier ou retirer."
+  imageAlt="Grille du Calendrier affichant des Marqueurs de journée Repos et Vacances avec le sélecteur ouvert"
+  route="Calendrier → Marqueurs de journée"
+  demoLabel="Ouvrir le Calendrier dans la Démo"
+/>
 
-Pour corriger une mauvaise association, utilisez **Retirer le lien** sur l’association existante ou sélectionnez l’activité voulue. Retirer une association et supprimer une activité produisent deux effets différents. La Démo désactive ces actions d’écriture.
+## 4. Ajouter, éditer et reprogrammer les séances à venir [#adjust-upcoming-workouts]
 
-## 4. Comparer le travail prévu et le travail enregistré
+Toute retouche de programme se fait directement dans Calendrier :
 
-Comparez d’abord l’objectif et la structure, puis la durée, la distance, l’intensité et la charge disponible. Notez la raison pour laquelle une séance a été raccourcie, remplacée ou ignorée. Une activité supplémentaire reste un vrai entraînement même lorsqu’elle ne figurait pas dans le plan initial.
-
-Une charge prévue ou réelle manquante constitue un état de données à vérifier : contrôlez vos seuils, le sport et l’état de traitement avant de la considérer comme nulle. Suivez [Gérer un plan actif](/fr/docs/guide/manage-active-plan) pour marquer une séance comme terminée, ignorée, reportée ou pour utiliser les autres actions d’exécution offertes par son statut actuel.
-
-## 5. Vérifier le périmètre du résumé
-
-Le calendrier peut proposer les résumés **Plan** et **Mois**. Lisez le périmètre actif et les bornes de dates affichées avant de comparer des compteurs, des distances, des durées ou des charges d’entraînement.
-
-La progression du plan suit le cycle actif, tandis qu’un aperçu mensuel couvre le mois calendaire affiché. Leurs fenêtres de comparaison diffèrent : appuyez-vous donc sur le contexte indiqué plutôt que de supposer que tous les résumés couvrent la même période.
-
-Utilisez le [Bilan hebdomadaire](/fr/docs/workflow/weekly-review) pour une analyse plus large et le [PMC](/fr/docs/guide/pmc-forecast) lorsque votre question porte sur la charge accumulée et sur une projection conditionnelle.
-
-## Vérifier le résultat
-
-La journée sélectionnée, le panneau du jour et les enregistrements ouverts doivent concorder sur la date. La séance planifiée et l’activité doivent disposer de l’association attendue, et toute comparaison de charge doit préciser son périmètre ainsi que les éventuelles données manquantes.
-
-## Ajuster les séances à venir [#adjust-upcoming-workouts]
-
-1. Avec un plan actif, faites un clic droit sur une date sur le Web ou dans Personal, puis choisissez **Ajuster le programme**.
-2. Glissez une séance à venir vers une autre date, ou faites un clic droit dessus et choisissez **Déplacer la séance** pour sélectionner une date. Utilisez **Modifier la séance** dans le menu de la séance pour changer sa prescription. Utilisez le menu de la date pour ajouter une séance, ou le menu de la séance pour en retirer une. L’éditeur regroupe ces modifications au sein d’un même brouillon.
-3. Vérifiez les couleurs appariées ainsi que les libellés **Avant** et **Après**. Sélectionnez **Examiner les modifications**, puis **Confirmer les modifications du plan** pour appliquer le lot. Pour terminer plus tard, fermez l’éditeur, choisissez **Enregistrer le brouillon**, puis rouvrez l’ajustement en attente depuis **Ajuster le programme**.
-4. Rouvrez le calendrier et vérifiez les nouvelles dates ainsi que le contenu des séances. Si le programme change entre-temps avant confirmation, utilisez **Charger le dernier programme** et vérifiez les modifications encore applicables.
+- **Ajouter une séance sur place** : cliquez sur **+ Ajouter une séance** dans n’importe quelle case (ou ouvrez le menu de la date) pour lancer l’éditeur d’endurance ou de musculation (voir [Éditeur manuel de séance](/fr/docs/planning/manual-workout-editor) et [Séances de musculation](/fr/docs/planning/strength-workouts)).
+- **Ajouter un modèle officiel** : ouvrez **Calendrier → Modèles officiels** pour prévisualiser et ajouter un modèle complet de course à pied sans crédit IA et sans écraser les séances existantes.
+- **Déplacer ou éditer une séance** : faites glisser une séance future vers une autre date, ou ouvrez son menu pour **Déplacer la séance**, **Modifier la séance** ou la supprimer. Les séances passées terminées ou associées restent protégées contre les modifications en masse accidentelles.
+- **Grouper plusieurs retouches dans un brouillon** : choisissez **Ajuster le planning** dans le menu d’une date pour réunir plusieurs déplacements, éditions, ajouts ou suppressions dans un seul brouillon vérifiable. Comparez dates initiales et nouvelles côte à côte, enregistrez pour reprendre plus tard si besoin et cliquez sur **Confirmer les changements du plan** quand tout est prêt.
 
 <DocsScreenshot
   id="calendar-adjustment-entry"
-  title="Ouvrir l’éditeur de programme depuis une date"
-  description="Faites un clic droit sur la date dans le calendrier mensuel puis choisissez Ajuster le programme."
-  route="Calendrier → Clic droit sur une date → Ajuster le programme"
+  title="Ouvrir création de séance, Marqueurs de journée et ajustements depuis n’importe quelle date"
+  description="Faites un clic droit ou ouvrez le menu d’une date du calendrier pour ajouter une séance, poser un Marqueur de journée ou ajuster plusieurs séances futures en lot."
+  imageAlt="Menu d’une date dans Calendrier affichant les options ajouter une séance, Marqueur de journée et ajuster le planning"
+  route="Calendrier → Menu de date"
+  demoLabel="Ouvrir le Calendrier dans la Démo"
 />
 
 <DocsScreenshot
   id="calendar-adjustment-draft"
-  title="Comparer les dates d’entraînement d’origine et les nouvelles dates"
-  description="Les couleurs appariées et les libellés Avant et Après montrent une séance déplacée du 30 au 31 octobre. Vérifiez le brouillon avant de l’appliquer."
-  route="Ajuster le programme → Déplacer la séance → Examiner les modifications"
+  title="Vérifier les modifications de planning en attente avant confirmation"
+  description="Les déplacements et retouches en attente mettent en regard les dates initiales et proposées afin de contrôler rythme et charge hebdomadaire avant application."
+  imageAlt="Calendrier affichant un brouillon d’ajustement en attente avec dates initiales et proposées mises en surbrillance"
+  route="Calendrier → Brouillon d’ajustement en attente"
+  demoLabel="Ouvrir le Calendrier dans la Démo"
 />
 
-Sur un écran étroit, utilisez le menu de la séance ou sa poignée de glissement pour la déplacer via la grille mensuelle. Une séance passée, terminée ou associée peut être protégée contre la reprogrammation.
+### Examiner les propositions de l’AI Coach côte à côte dans Calendrier
 
-Pour déplacer une seule séance directement depuis le calendrier principal, glissez-la vers la nouvelle date ou choisissez **Déplacer la séance** dans son menu. Vérifiez la date dans l’aperçu puis sélectionnez **Confirmer l’ajustement**.
+Sur ordinateur, ouvrez le panneau latéral droit **Trainingload AI** tout en consultant Calendrier pour discuter d’ajustements sans quitter la grille :
 
-Lorsque la conversation avec le coach propose **Afficher le calendrier des séances**, ouvrez l’aperçu à cet endroit. Vous pouvez examiner ou modifier les changements pris en charge dans la même conversation et vérifier le brouillon enregistré avant confirmation.
+- Demandez à l’AI Coach d’ajouter, déplacer, raccourcir ou reporter des séances : les propositions se rassemblent dans la barre **Modifications en attente** en bas du panneau.
+- Cliquez sur n’importe quelle séance suggérée ou carte calendrier du panneau : Calendrier défile automatiquement jusqu’à cette date et **met en surbrillance** le jour et la séance visés pour vérifier la charge alentour avant de cliquer sur **Confirmer les modifications**.
 
-## Questions fréquentes
+Sur iPad, utilisez **Ajuster le planning** dans la barre d’outils du calendrier pour les brouillons en lot, ou touchez **Déplacer la séance** sur une carte individuelle pour la déplacer directement ou solliciter l’AI Coach.
 
-### Pourquoi l’activité apparaît-elle à une autre date ?
+## 5. Consulter les synthèses de charge hebdomadaires et mensuelles
 
-Comparez l’heure de début et le fuseau horaire de l’activité avec le fuseau horaire d’affichage du compte, puis vérifiez la date de début du plan et la date programmée. Confirmez la date avant de déplacer une séance.
+Avant d’ajouter ou d’alléger vos prochaines séances, consultez le récapitulatif hebdomadaire ou mensuel dans Calendrier pour comparer durée, distance et charge prévues face au réalisé. Si la charge estimée ou réelle reste vide, vérifiez vos seuils enregistrés ou l’état de traitement de l’activité plutôt que d’interpréter un manque de données comme une charge nulle.
 
-### Pourquoi la séance du plan est-elle absente ?
+## Vérifier l’état de votre calendrier
 
-Vérifiez le plan actif, sa plage de dates ainsi que la programmation et le statut de la séance concernée. Une séance déplacée ou ignorée peut ne plus figurer à son emplacement initial.
+- Calendrier s’ouvre sur cette semaine et affiche exactement les mêmes séances à venir que **Aperçu** web, **Calendrier** iPad et l’onglet **Plan** iPhone.
+- Les jours de repos, maladie, blessure ou voyage en cours portent les bons **Marqueurs de journée**.
+- Les activités réalisées ne sont associées qu’aux séances planifiées qu’elles ont réellement accomplies.
+- Les séances ajoutées, déplacées ou confirmées via l’AI Coach apparaissent aux bonnes dates locales tandis que les séances passées terminées restent intactes.
 
-### Pourquoi deux enregistrements apparaissent-ils pour une même séance d’entraînement ?
+## Dépannage
 
-La séance planifiée et l’activité réalisée sont deux enregistrements séparés : vérifiez leur association. Si deux activités réalisées existent également, vérifiez les transferts entre sources et les importations en double avant de supprimer quoi que ce soit.
+- **Une activité apparaît à la mauvaise date :** comparez l’horodatage d’origine de l’activité au fuseau horaire de votre compte avant de déplacer une séance planifiée.
+- **Une séance ne peut pas être déplacée ou supprimée en lot :** les séances terminées, passées ou associées sont protégées des éditions en masse pour préserver l’historique ; consultez ou dissociez cette séance individuellement si elle nécessite une correction.
+- **La confirmation indique que votre planning a changé ailleurs :** un autre onglet, appareil ou chat AI Coach a mis à jour le calendrier en premier. Actualisez pour charger la dernière version, vérifiez les retouches restantes et confirmez à nouveau.
+- **La charge estimée ou réelle est vide :** vérifiez vos seuils par sport dans [Profil, seuils et zones](/fr/docs/guide/profile-thresholds-zones) et confirmez que l’activité est terminée (**Prête**).
+- **L’édition est désactivée dans la Démo :** la Démo est en lecture seule ; connectez-vous à votre propre compte pour enregistrer séances, Marqueurs de journée ou liens.
 
-### Pourquoi ne puis-je pas associer l’activité dans la Démo ?
+## Étapes suivantes
 
-La Démo permet de consulter les exemples. Les associations et modifications de programme exigent les autorisations appropriées sur votre propre compte.
-
-### Que faire si une modification est refusée ?
-
-Lisez le message d’erreur et actualisez le dernier état du plan ou de l’activité avant de réessayer. Vérifiez que l’association ou le programme visé a bien été mis à jour.
-
-## Continuer
-
-- [Utiliser le conseil du jour et l’état actuel](/fr/docs/guide/today-and-current-state)
-- [Gérer un plan actif](/fr/docs/guide/manage-active-plan)
-- [Détail de l’activité](/fr/docs/guide/activity-detail)
+- Apprenez à collaborer avec le panneau latéral dans [AI Coach](/fr/docs/guide/ai-coach).
+- Construisez des séances structurées d’endurance ou de musculation avec [Éditeur manuel de séance](/fr/docs/planning/manual-workout-editor).
+- Suivez l’exécution quotidienne et la charge hebdomadaire dans [Gérer votre plan principal](/fr/docs/guide/manage-active-plan).

@@ -13,6 +13,66 @@ export const CROSS_SOURCE_ACTIVITY_MATCH_POLICY = {
   matcherVersion: 'cross-source-v2',
 } as const;
 
+export const HEALTHKIT_WORKOUT_EXTERNAL_ID_PREFIX = 'hk:' as const;
+
+/**
+ * Normalize a HealthKit HKWorkout UUID into the canonical ActivitySource externalId
+ * shared by direct Watch uploads and Apple Health background ingress.
+ */
+export function normalizeHealthKitWorkoutExternalId(
+  rawUuid: string | null | undefined,
+): string | null {
+  const trimmed = typeof rawUuid === 'string' ? rawUuid.trim().toLowerCase() : '';
+  if (!trimmed) return null;
+  if (trimmed.startsWith(HEALTHKIT_WORKOUT_EXTERNAL_ID_PREFIX)) {
+    const body = trimmed.slice(HEALTHKIT_WORKOUT_EXTERNAL_ID_PREFIX.length).trim();
+    return body ? `${HEALTHKIT_WORKOUT_EXTERNAL_ID_PREFIX}${body}` : null;
+  }
+  return `${HEALTHKIT_WORKOUT_EXTERNAL_ID_PREFIX}${trimmed}`;
+}
+
+export function isHealthKitWorkoutExternalId(
+  externalId: string | null | undefined,
+): boolean {
+  return (
+    typeof externalId === 'string' &&
+    externalId.trim().toLowerCase().startsWith(HEALTHKIT_WORKOUT_EXTERNAL_ID_PREFIX) &&
+    externalId.trim().length > HEALTHKIT_WORKOUT_EXTERNAL_ID_PREFIX.length
+  );
+}
+
+const HIGH_FIDELITY_HARDWARE_OR_DIRECT_SOURCES = new Set<string>([
+  'GARMIN',
+  'GARMIN_PERSONAL_API',
+  'COROS',
+  'COROS_MCP',
+  'WAHOO',
+  'POLAR',
+  'SUUNTO',
+  'FILE',
+]);
+
+const AGGREGATOR_THIRD_PARTY_SOURCES = new Set<string>([
+  'INTERVALS_ICU',
+  'STRAVA',
+]);
+
+/**
+ * Canonical source precedence tier used when deciding whether an incoming
+ * cross-source dataset may replace the current primary dataset.
+ * Hardware FIT devices and direct Watch uploads always outrank APPLE_HEALTH.
+ */
+export function getImportSourceKindPriority(
+  sourceKind: string | null | undefined,
+): number | null {
+  const normalized = typeof sourceKind === 'string' ? sourceKind.trim().toUpperCase() : '';
+  if (!normalized || normalized === 'UNKNOWN') return null;
+  if (HIGH_FIDELITY_HARDWARE_OR_DIRECT_SOURCES.has(normalized)) return 30;
+  if (AGGREGATOR_THIRD_PARTY_SOURCES.has(normalized)) return 20;
+  if (normalized === 'APPLE_HEALTH') return 10;
+  return null;
+}
+
 export type CrossSourceActivityMatchEvidence = {
   matcherVersion: typeof CROSS_SOURCE_ACTIVITY_MATCH_POLICY.matcherVersion;
   startDiffSeconds: number;

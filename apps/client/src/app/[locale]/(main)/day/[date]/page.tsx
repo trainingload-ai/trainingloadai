@@ -9,17 +9,18 @@ import { useGuestAccessText } from "@deployment/managed-ui";
 import dayjs from "dayjs";
 import dynamic from "next/dynamic";
 import {
-  ArrowLeft,
-  CalendarDays,
-  ChevronLeft,
-  ChevronRight,
-  FileUp,
-  Link2,
-  MoreHorizontal,
-} from "lucide-react";
+  ArrowLeft01Icon,
+  ArrowLeft02Icon,
+  ArrowRight01Icon,
+  Calendar03Icon,
+  FileUploadIcon,
+  Link02Icon,
+  MoreHorizontalIcon,
+} from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import type { ReactNode } from "react";
 import { useMemo, useState } from "react";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { Link, useRouter } from "@/i18n/navigation";
 import { useLocale, useTranslations } from "next-intl";
@@ -219,7 +220,7 @@ function SectionTitle({ title, action, t }: { title: string; action?: string; t:
             className={sectionActionClassName}
           >
             {action}
-            <MoreHorizontal className="size-3.5" aria-hidden="true" />
+            <HugeIcon icon={MoreHorizontalIcon} className="size-3.5" aria-hidden="true" />
           </button>
         ) : undefined
       }
@@ -248,10 +249,10 @@ function DayHeader({
           replace
           className="inline-flex shrink-0 items-center gap-1 tablet:hidden text-mobile-caption pc:text-xs font-medium text-muted-foreground transition-colors hover:text-foreground"
         >
-          <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+          <HugeIcon icon={ArrowLeft02Icon} className="h-3.5 w-3.5" aria-hidden="true" />
           {t("header.backHome")}
         </Link>
-        <div className="ml-auto flex min-w-0 items-center gap-1.5">
+        <div className="ml-auto flex min-w-0 items-center gap-2">
           <Button
             asChild
             variant="ghost"
@@ -259,7 +260,7 @@ function DayHeader({
             className="shrink-0 bg-neutral-100 text-muted-foreground dark:bg-muted/45"
           >
             <Link href={previousDateHref} replace aria-label={t("header.previousDay")}>
-              <ChevronLeft className="h-4 w-4" aria-hidden="true" />
+              <HugeIcon icon={ArrowLeft01Icon} className="h-4 w-4" aria-hidden="true" />
             </Link>
           </Button>
           <CalendarSelect
@@ -270,7 +271,7 @@ function DayHeader({
             placeholder={t("header.selectDate")}
             fromYear={safeDate.year() - 50}
             toYear={safeDate.year() + 50}
-            className="w-[128px] max-w-none border-0 bg-neutral-100 px-2 hover:bg-neutral-200 dark:bg-muted/45 dark:hover:bg-muted"
+            className="w-[128px] max-w-none bg-input-surface px-2 hover:bg-muted"
             onSelect={(date) => {
               if (!date) return;
               router.replace(`/day/${dayjs(date).format("YYYY-MM-DD")}`);
@@ -283,14 +284,14 @@ function DayHeader({
             className="shrink-0 bg-neutral-100 text-muted-foreground dark:bg-muted/45"
           >
             <Link href={nextDateHref} replace aria-label={t("header.nextDay")}>
-              <ChevronRight className="h-4 w-4" aria-hidden="true" />
+              <HugeIcon icon={ArrowRight01Icon} className="h-4 w-4" aria-hidden="true" />
             </Link>
           </Button>
         </div>
       </div>
-      <section className="rounded-md bg-neutral-100 p-2.5 dark:bg-muted/45">
+      <section className="rounded-card bg-card p-3 shadow-card">
         <div className="flex items-center gap-2 text-mobile-caption pc:text-xs text-muted-foreground">
-          <CalendarDays className="h-3.5 w-3.5" />
+          <HugeIcon icon={Calendar03Icon} className="h-3.5 w-3.5" />
           <span className="truncate">
             {t("header.todayPlanMeta", {
               cycle: dayPlanData.cycle,
@@ -309,7 +310,7 @@ function DayHeader({
           </p>
         ) : null}
         <div className="mt-1 flex items-center gap-2 text-mobile-caption pc:text-xs text-muted-foreground">
-          <span className="whitespace-nowrap rounded-xs bg-white/88 px-1.5 py-0.5 dark:bg-black/28">
+          <span className="whitespace-nowrap rounded-badge bg-muted px-2 py-1">
             {dayPlanData.weekLabel}
           </span>
           {dayPlanData.intent ? (
@@ -335,7 +336,7 @@ function DayOverview({
       <SectionTitle title={t("overview.title")} t={t} />
       <div className="space-y-3">
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-        <div className="rounded-md bg-neutral-100 px-3 py-2.5 dark:bg-muted/45">
+        <div className="rounded-card bg-card px-3 py-3 shadow-card">
           <div className="text-mobile-caption pc:text-xs text-muted-foreground">
             {t("overview.plannedLoad")}
           </div>
@@ -343,7 +344,7 @@ function DayOverview({
             {dayPlanData.summary.plannedLoad}
           </div>
         </div>
-        <div className="rounded-md bg-neutral-100 px-3 py-2.5 dark:bg-muted/45">
+        <div className="rounded-card bg-card px-3 py-3 shadow-card">
           <div className="text-mobile-caption pc:text-xs text-muted-foreground">
             {t("overview.completed")}
           </div>
@@ -351,7 +352,7 @@ function DayOverview({
             {dayPlanData.summary.completedLoad}
           </div>
         </div>
-        <div className="rounded-md bg-neutral-100 px-3 py-2.5 dark:bg-muted/45">
+        <div className="rounded-card bg-card px-3 py-3 shadow-card">
           <div className="text-mobile-caption pc:text-xs text-muted-foreground">
             {t("overview.plannedDuration")}
           </div>
@@ -359,7 +360,7 @@ function DayOverview({
             {dayPlanData.summary.plannedDuration}
           </div>
         </div>
-        <div className="rounded-md bg-neutral-100 px-3 py-2.5 dark:bg-muted/45">
+        <div className="rounded-card bg-card px-3 py-3 shadow-card">
           <div className="text-mobile-caption pc:text-xs text-muted-foreground">
             {t("overview.progress")}
           </div>
@@ -450,7 +451,7 @@ function WorkoutTimeline({
       <div className="space-y-3">
       <div className="space-y-2">
         {dayPlanData.workouts.length === 0 ? (
-          <div className="rounded-md border border-dashed border-border/70 bg-neutral-100 px-4 py-6 dark:bg-muted/45">
+          <div className="rounded-card bg-surface px-4 py-6">
             <div className="text-sm font-semibold text-foreground">
               {dayPlanData.notGenerated ? rollingT("notGenerated") : t("timeline.empty.title")}
             </div>
@@ -491,14 +492,14 @@ function WorkoutTimeline({
                 },
               ]}
               footerLeading={
-                <div className="pointer-events-auto flex min-w-0 flex-wrap gap-1.5">
+                <div className="pointer-events-auto flex min-w-0 flex-wrap gap-2">
                   {hasLinkedActivity ? (
                     workout.actualHashId ? (
                       <Link
                         href={`/activities/${workout.actualHashId}`}
-                        className="inline-flex h-6 max-w-full items-center gap-1.5 rounded-md bg-background px-2 text-mobile-caption pc:text-[11px] font-normal text-muted-foreground transition-colors hover:bg-neutral-200 hover:text-foreground dark:bg-black/20 dark:hover:bg-muted"
+                        className="inline-flex h-6 max-w-full items-center gap-2 rounded-control bg-muted px-2 text-caption font-normal text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
                       >
-                        <Link2 className="h-3.5 w-3.5 shrink-0" />
+                        <HugeIcon icon={Link02Icon} className="h-3.5 w-3.5 shrink-0" />
                         <span className="truncate">
                           {t("timeline.linkedActivity", {
                             activity: workout.actual ?? "",
@@ -506,8 +507,8 @@ function WorkoutTimeline({
                         </span>
                       </Link>
                     ) : (
-                      <div className="inline-flex h-6 max-w-full items-center gap-1.5 rounded-md bg-background px-2 text-mobile-caption pc:text-[11px] text-muted-foreground dark:bg-black/20">
-                        <Link2 className="h-3.5 w-3.5 shrink-0" />
+                      <div className="inline-flex h-6 max-w-full items-center gap-2 rounded-control bg-muted px-2 text-caption text-muted-foreground">
+                        <HugeIcon icon={Link02Icon} className="h-3.5 w-3.5 shrink-0" />
                         <span className="truncate">
                           {t("timeline.linkedActivity", {
                             activity: workout.actual ?? "",
@@ -663,7 +664,7 @@ function WeekContextCard({
       <SectionTitle title={t("weekContext.title")} t={t} />
       <div className="space-y-3">
         {!hasWeekContext ? (
-          <div className="rounded-md border border-dashed border-border/70 bg-neutral-100 p-4 dark:bg-muted/45">
+          <div className="rounded-card bg-surface p-4">
             <div className="text-sm font-semibold">{t("weekContext.empty.title")}</div>
             <p className="mt-1 text-mobile-caption pc:text-xs leading-5 text-muted-foreground">
               {t("weekContext.empty.description")}
@@ -676,7 +677,7 @@ function WeekContextCard({
 
               return (
                 <div key={item.day} className="text-center">
-                  <div className="flex h-20 items-end justify-center rounded-md bg-neutral-100 px-1.5 py-1.5 dark:bg-muted/45">
+                  <div className="flex h-20 items-end justify-center rounded-control bg-surface px-2 py-2">
                     {height > 0 ? (
                       <div
                         className={`w-full rounded-sm ${
@@ -686,7 +687,7 @@ function WeekContextCard({
                       />
                     ) : null}
                   </div>
-                  <div className="mt-1 text-mobile-unit pc:text-[10px] text-muted-foreground">
+                  <div className="mt-1 text-caption text-muted-foreground">
                     {item.day}
                   </div>
                 </div>
@@ -721,12 +722,12 @@ function UploadWorkoutFileMobile({ t }: { t: TranslateFn }) {
         trigger={
           <Button
             type="button"
-            size="xl"
+            size="touch-sm"
             disabled={publicDemo.active}
             title={publicDemo.active ? demoText("readOnlyAction") : undefined}
             className="w-full gap-2 bg-foreground text-background hover:bg-foreground/90"
           >
-            <FileUp className="h-4 w-4 shrink-0" />
+            <HugeIcon icon={FileUploadIcon} className="h-4 w-4 shrink-0" />
             {t("upload.selectFile")}
           </Button>
         }
@@ -787,28 +788,21 @@ function DesktopDayPage() {
   const [competitionDialogOpen, setCompetitionDialogOpen] = useState(false);
   const [selectedCompetitionEvent, setSelectedCompetitionEvent] =
     useState<CompetitionEvent | null>(null);
-  const { data: activeCompetitionEvents = [] } = useQuery({
+  const { data: competitionEvents = [] } = useQuery({
     queryKey: queryKeys.competitionEvents.range(
       selectedDateKey,
       selectedDateKey,
-    ),
-    queryFn: () => getCompetitionEvents(selectedDateKey!, selectedDateKey!),
-    enabled: Boolean(selectedDateKey),
-  });
-  const { data: cancelledCompetitionEvents = [] } = useQuery({
-    queryKey: queryKeys.competitionEvents.range(
-      selectedDateKey,
-      selectedDateKey,
-      "CANCELLED",
+      "ALL_WITH_CANCELLED",
     ),
     queryFn: () =>
-      getCompetitionEvents(selectedDateKey!, selectedDateKey!, "CANCELLED"),
+      getCompetitionEvents(selectedDateKey!, selectedDateKey!, undefined, {
+        includeCancelled: true,
+      }),
     enabled: Boolean(selectedDateKey),
+    staleTime: 5 * 60_000,
+    gcTime: 15 * 60_000,
+    placeholderData: keepPreviousData,
   });
-  const competitionEvents = useMemo(
-    () => [...activeCompetitionEvents, ...cancelledCompetitionEvents],
-    [activeCompetitionEvents, cancelledCompetitionEvents],
-  );
   const dayPlanData = useMemo(() => {
     const emptyData = buildEmptyDayPlanData(t, selectedDateKey);
     if (!selectedDateKey || !activePlan || !startDate) return emptyData;
@@ -942,7 +936,7 @@ function DesktopDayPage() {
                     type="button"
                     disabled={publicDemo.active}
                     title={publicDemo.active ? demoText("readOnlyAction") : undefined}
-                    className="block w-full rounded-lg border border-[hsl(var(--blue-200))] bg-[hsl(var(--blue-50)/0.6)] p-3 text-left dark:border-[hsl(var(--blue-900)/0.6)] dark:bg-[hsl(var(--blue-950)/0.2)]"
+                    className="block w-full rounded-card bg-info-soft p-3 text-left"
                     onClick={() => {
                       setSelectedCompetitionEvent(event);
                       setCompetitionDialogOpen(true);
@@ -962,8 +956,8 @@ function DesktopDayPage() {
                   </button>
                 ))
               ) : (
-                <div className="flex min-h-16 items-center gap-3 rounded-surface border border-dashed border-border/70 bg-neutral-100 px-4 py-3 dark:bg-muted/45">
-                  <CalendarDays
+                <div className="flex min-h-16 items-center gap-3 rounded-surface bg-surface px-4 py-3">
+                  <HugeIcon icon={Calendar03Icon}
                     className="h-4 w-4 shrink-0 text-muted-foreground"
                     aria-hidden="true"
                   />

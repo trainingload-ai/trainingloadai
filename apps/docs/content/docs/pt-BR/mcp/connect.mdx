@@ -5,13 +5,13 @@ description: Escolha o guia de conexão para ChatGPT, Codex, Claude Code, Claude
 
 # Conectar um cliente de IA
 
-Todos os clientes usam o mesmo endpoint remoto Streamable HTTP:
+Todos os clientes se conectam ao mesmo endpoint remoto Streamable HTTP:
 
 ```text
 https://api.trainingload.ai/mcp
 ```
 
-O TrainingLoad usa descoberta OAuth 2.1, PKCE S256, rotação de refresh token e tokens de acesso vinculados ao recurso (resource-bound). Nunca coloque uma chave de API ou um token de acesso em um arquivo de configuração.
+O Trainingload.ai usa descoberta OAuth 2.1, PKCE S256, rotação de refresh token e tokens de acesso vinculados ao recurso. Nunca coloque uma chave de API ou token de acesso em um arquivo de configuração.
 
 ## Escolha seu cliente
 
@@ -22,29 +22,29 @@ O TrainingLoad usa descoberta OAuth 2.1, PKCE S256, rotação de refresh token e
 | Claude Code | `claude mcp add --transport http --scope user trainingload https://api.trainingload.ai/mcp` | [Claude Code](/pt-BR/docs/mcp/clients/claude-code) |
 | Claude Desktop | Customize → Connectors → Add custom connector | [Claude Desktop](/pt-BR/docs/mcp/clients/claude-desktop) |
 | Cursor | Adicione o servidor remoto em `~/.cursor/mcp.json` | [Cursor](/pt-BR/docs/mcp/clients/cursor) |
-| VS Code | MCP: Add Server → HTTP | [VS Code](/pt-BR/docs/mcp/clients/vscode) |
+| VS Code | Execute `MCP: Add Server` → HTTP | [VS Code](/pt-BR/docs/mcp/clients/vscode) |
 | opencode | Adicione uma entrada `remote` em `opencode.json` | [opencode](/pt-BR/docs/mcp/clients/opencode) |
 
 ## Permissões padrão
 
-Concessão inicial recomendada:
+Concessão inicial recomendada em somente leitura:
 
 ```text
 openid profile email offline_access profile:read activity:read training:read plan:read competition:read
 ```
 
-`health:read` é excluído deliberadamente. Adicione-o apenas quando quiser que o cliente leia o resumo diário reduzido de saúde.
+`health:read` fica excluído propositalmente. Aprove-o apenas quando quiser que o cliente leia seu resumo diário reduzido de saúde.
 
-## Checklist de aceite para cada cliente
+## Verificação de aceitação para qualquer cliente [#acceptance-check-for-every-client]
 
-1. O catálogo deve conter 24 ferramentas, 3 recursos e 3 prompts. Sem `health:read`, a ferramenta de saúde pode continuar visível como ponto de entrada para consentimento incremental.
-2. Pergunte: “Use o TrainingLoad para resumir meu estado atual de treino e informe a data e o fuso horário usados.”
-3. O cliente deve chamar `get_training_snapshot` e não deve pedir para você colar um token.
-4. O resultado deve diferenciar valores ausentes de zero e exibir a chamada de ferramenta do TrainingLoad.
+1. O catálogo de capacidades deve listar **25 ferramentas somente leitura**, **3 recursos** e **3 prompts**. Mesmo antes de `health:read` ser concedido, a ferramenta de saúde continua visível como ponto de entrada para o consentimento incremental.
+2. Pergunte: “Use o Trainingload.ai para resumir meu estado de treino atual e informe a data e o fuso horário usados.”
+3. O cliente deve chamar `get_training_snapshot` sem pedir que você cole um token.
+4. A resposta deve diferenciar valores ausentes de zero e exibir a chamada à ferramenta do Trainingload.ai.
 5. Faça uma pergunta de comparação entre períodos e confirme que o cliente consegue chamar `compare_training_periods`.
 
 ## Revogar ou reconectar
 
-Abra a página de autorizações da sua conta TrainingLoad para revisar escopos (scopes) e uso recente, ou para revogar o cliente. Se o cliente ainda mostrar estado desatualizado após a revogação, desconecte ou limpe a sessão OAuth desse servidor MCP no cliente e conecte novamente.
+Abra a página de autorizações da sua conta Trainingload.ai para revisar escopos concedidos, conferir o uso recente ou revogar um cliente. Se o cliente continuar exibindo status antigo após a revogação, desconecte ou limpe a sessão OAuth desse servidor MCP dentro do cliente e conecte novamente.
 
-Consulte a [Solução de problemas](/pt-BR/docs/mcp/troubleshooting) se a conexão ou a autorização falhar.
+Veja [Solução de problemas do MCP](/pt-BR/docs/mcp/troubleshooting) se a conexão ou a autorização falhar.

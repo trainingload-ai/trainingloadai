@@ -7,7 +7,8 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
-import { HelpCircle, ExternalLink } from "lucide-react";
+import { HelpCircleIcon, LinkSquare02Icon } from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 
@@ -23,7 +24,7 @@ export function PowerInfo() {
           onClick={(e) => e.stopPropagation()}
           className="ml-1 text-muted-foreground transition-colors hover:text-foreground"
         >
-          <HelpCircle className="h-3.5 w-3.5" />
+          <HugeIcon icon={HelpCircleIcon} className="h-3.5 w-3.5" />
           <span className="sr-only">{t("title")}</span>
         </Button>
       </DialogTrigger>
@@ -56,9 +57,9 @@ export function PowerInfo() {
           </div>
 
           {/* 参考来源 */}
-          <div className="bg-neutral-100 dark:bg-muted/45 p-3 rounded-md border border-border/40 flex items-start gap-3">
-            <div className="bg-background p-1.5 rounded-md border border-border/50 shrink-0">
-              <ExternalLink className="h-4 w-4 text-primary" />
+          <div className="flex items-start gap-3 rounded-card bg-surface p-4">
+            <div className="shrink-0 rounded-control bg-card p-2">
+              <HugeIcon icon={LinkSquare02Icon} className="h-4 w-4 text-primary" />
             </div>
             <div className="space-y-1">
               <p className="text-mobile-caption pc:text-xs font-medium text-foreground">
@@ -71,7 +72,7 @@ export function PowerInfo() {
                 className="text-mobile-caption pc:text-xs text-muted-foreground hover:text-primary transition-colors flex items-center gap-1"
               >
                 {t("sourceLink")}
-                <ExternalLink className="h-2.5 w-2.5" />
+                <HugeIcon icon={LinkSquare02Icon} className="h-2.5 w-2.5" />
               </a>
             </div>
           </div>

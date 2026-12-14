@@ -49,7 +49,6 @@ describe('Athlete State scheduling adapter', () => {
         dedupeKey: 'state-update:4',
         allowedToolNames: expect.arrayContaining([
           'plan.execution_context',
-          'memory.search',
           'ask_user_question',
         ]),
       }),

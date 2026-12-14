@@ -25,7 +25,7 @@
 
 ## What is Trainingload.ai?
 
-Trainingload.ai turns completed workouts into training context you can act on. Import FIT, TCX, or GPX files, connect an Intervals.icu account with a personal API key, inspect pace, heart-rate, power, route, and load data, then connect that evidence to a calendar and training plan.
+Trainingload.ai turns completed workouts into training context you can act on. Import FIT, TCX, or GPX files, connect Intervals.icu or Garmin Personal API with personal keys, inspect pace, heart-rate, power, route, 24×7 health, and load data, then connect that evidence to your single continuous primary plan on **Calendar**.
 
 This repository provides an **open-source, self-hosted training app**. Your structured data stays in your PostgreSQL instance, uploaded files stay on local storage, and official telemetry is disabled. The AI coach supports OpenAI, DeepSeek, OpenRouter, DashScope, and custom OpenAI-compatible services, with configurable API keys, base URLs, and models.
 
@@ -47,13 +47,13 @@ These screens are rendered from the current Self-host Client with deterministic 
 
 ## Key features
 
-- **Activity import and analysis** — upload FIT, TCX, and GPX files; review GPS routes, laps, pace, heart rate, power, elevation, and derived metrics.
-- **Training load and fitness trends** — follow TSS or TRIMP-based load, Intensity Factor, CTL, ATL, TSB, PMC-style trends, zones, thresholds, and effective VO2max context.
-- **Plans, workouts, and calendar** — build and follow running, cycling, multi-sport, endurance, and strength plans; compare planned work with completed activities.
-- **AI coach across supported providers** — connect OpenAI, DeepSeek, OpenRouter, DashScope, or a custom OpenAI-compatible endpoint for activity reviews, plan drafts, follow-up questions, and confirmable adjustments.
-- **Evidence-based workflow** — recommendations can use athlete profile, activity history, current load, plan progress, and prior reviews instead of treating one metric as the full story.
+- **Single continuous primary plan on Calendar** — manage running, cycling, swimming, strength, and stretching workouts on one continuous calendar; append official running templates without overwriting existing sessions, mark `REST`/`SICK`/`INJURED`/`VACATION`/`NOTE` Day Markers, and compare planned vs. completed load.
+- **Dual-container AI Coach (BYOK)** — use the companion right-hand side panel alongside Calendar or the full `/ai-coach` workspace with OpenAI, DeepSeek, OpenRouter, DashScope, or custom OpenAI-compatible providers. Stage schedule, Day Marker, metric, competition, `athlete.md` memory, and activity proposals in one unified confirmation bar with conflict warnings, and trigger on-demand Activity AI Reviews.
+- **24×7 health records and strength exercise library** — review sleep stages, HRV, resting heart rate, stress, Body Battery, SpO2, and steps on `/health` with monthly baseline calibration, and manage standard/custom strength exercises in `/exercise-library`.
+- **Activity import, workout editor, and device sync** — upload FIT, TCX, and GPX files, build structured workouts (visual builder or endurance/strength DSL, including cycling dual `power + cadence` targets and swimming pool-length checks), connect Intervals.icu (including 7-day planned-workout sync) and Garmin Personal API on Self-host (Cloud additionally provides OAuth and 6-platform automatic planned-workout push to Garmin, Intervals.icu, Wahoo, COROS, Suunto, and Apple Watch WorkoutKit).
+- **Training load and fitness trends** — follow TSS or TRIMP-based load, Intensity Factor, CTL, ATL, TSB, Home PMC/Power/Pace/Heart Rate deep analysis, zones, thresholds, and effective VO2max context.
 - **Local data ownership** — training data stays in your own PostgreSQL database and uploaded files stay on your own server. You can export or delete account data at any time, with documented backup and restore workflows.
-- **Open maps** — self-host includes activity route maps powered by MapLibre, with support for OpenFreeMap, OSM-compatible map services, and custom map configurations.
+- **Open maps** — self-host includes activity route maps (`/map`) powered by MapLibre, with support for OpenFreeMap, OSM-compatible map services, and custom map configurations.
 - **Internationalized product and docs** — the application and documentation include multiple locales, with English fallback where a translation is incomplete.
 
 AI output is training guidance, not medical diagnosis. Training metrics are models and should be interpreted together with context and how you feel.

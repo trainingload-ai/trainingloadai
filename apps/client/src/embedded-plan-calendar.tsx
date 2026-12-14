@@ -146,7 +146,21 @@ export function EmbeddedPlanCalendar({
   locale: string;
   messages: EmbeddedPlanCalendarMessages;
 }) {
-  const [queryClient] = useState(() => new QueryClient());
+  const [queryClient] = useState(
+    () =>
+      new QueryClient({
+        defaultOptions: {
+          queries: {
+            staleTime: 30_000,
+            gcTime: 5 * 60_000,
+            refetchOnWindowFocus: false,
+            refetchOnReconnect: true,
+            retry: false,
+            retryOnMount: false,
+          },
+        },
+      }),
+  );
 
   return (
     <NextIntlClientProvider

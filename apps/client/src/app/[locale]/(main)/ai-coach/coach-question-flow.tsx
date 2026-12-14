@@ -9,9 +9,16 @@ import {
 } from "react";
 import { createPortal } from "react-dom";
 import { useTranslations } from "next-intl";
-import { CircleHelp } from "lucide-react";
+import { HelpCircleIcon } from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import { Button } from "@/components/ui/button";
-import { safeParseAskUserQuestionData } from "@shared/ai-coach-schema";
+import { cn } from "@/lib/utils";
+import {
+  COACH_QUESTION_REPLY_KIND,
+  COACH_QUESTION_SKIP_KIND,
+  safeParseAskUserQuestionData,
+} from "@shared/ai-coach-schema";
+import { isRecord } from "@shared/ai-coach-run-contract";
 import { useCoachThread } from "./coach-chat-provider";
 import { coachInteractionIndex, runSnapshot } from "./coach-run-view-model";
 import { useCoachThreadReceipts } from "./coach-thread-receipts";
@@ -20,6 +27,7 @@ type QuestionFlow = {
   activeId?: string;
   eligibleIds: ReadonlySet<string>;
   dismissed: boolean;
+  submitting: boolean;
   target: HTMLDivElement | null;
   setTarget: (target: HTMLDivElement | null) => void;
   open: (id: string) => void;
@@ -39,11 +47,12 @@ export function CoachQuestionFlowProvider({
   children: ReactNode;
 }) {
   const views = useCoachThread((state) => state.messages);
+  const isRunning = useCoachThread((state) => Boolean(state.isRunning));
   const receipts = useCoachThreadReceipts();
   const [preferredId, setPreferredId] = useState<string>();
   const [dismissedId, setDismissedId] = useState<string>();
   const [target, setTarget] = useState<HTMLDivElement | null>(null);
-  const eligibleIds = useMemo(() => {
+  const { eligibleIds, submittingIds } = useMemo(() => {
     const messages = views.map((view) => view.ui);
     const interactions = coachInteractionIndex(messages);
     const latestRuns = new Map(
@@ -52,6 +61,30 @@ export function CoachQuestionFlowProvider({
         return run ? [[run.runId, run] as const] : [];
       }),
     );
+    const localSubmittedIds = new Set<string>();
+    if (isRunning) {
+      for (const message of messages) {
+        if (message.role !== "user") continue;
+        for (const part of message.parts) {
+          if (
+            part.type !== "data-coach-user-tool-result" ||
+            !isRecord(part.data.content)
+          )
+            continue;
+          const kind = part.data.content.kind;
+          if (
+            kind !== COACH_QUESTION_REPLY_KIND &&
+            kind !== COACH_QUESTION_SKIP_KIND
+          )
+            continue;
+          const repliesTo = part.data.content.repliesToAssistantMessageId;
+          const toolUseId = part.data.content.questionToolUseId;
+          if (typeof repliesTo === "string" && typeof toolUseId === "string") {
+            localSubmittedIds.add(coachQuestionIdentity(repliesTo, toolUseId));
+          }
+        }
+      }
+    }
     const ids = new Set<string>();
     for (const message of messages) {
       if (message.role !== "assistant") continue;
@@ -86,18 +119,20 @@ export function CoachQuestionFlowProvider({
         ids.add(id);
       }
     }
-    return ids;
-  }, [views, receipts.questionReplies]);
+    return { eligibleIds: ids, submittingIds: localSubmittedIds };
+  }, [isRunning, views, receipts.questionReplies]);
   const activeId =
     preferredId && eligibleIds.has(preferredId)
       ? preferredId
       : [...eligibleIds].at(-1);
+  const submitting = Boolean(activeId && submittingIds.has(activeId));
   return (
     <Context.Provider
       value={{
         activeId,
         eligibleIds,
         dismissed: activeId === dismissedId,
+        submitting,
         target,
         setTarget,
         open: (id) => {
@@ -127,33 +162,83 @@ export function CoachQuestionFlowProvider({
   );
 }
 
-/** The question overlays the composer; neither its height nor visibility changes
- * the footer's layout. Keep the covered composer mounted to preserve its draft.
+/** The question overlays the composer; keep the covered composer mounted to
+ * preserve its draft, while keeping any header slot (e.g. pending changes bar)
+ * mounted above both the composer and the open question dock so it stays visible
+ * and interactive.
  */
 export function CoachQuestionDock({
   children,
+  header,
   embedded,
+  containerSurface = "background",
 }: {
   children: ReactNode;
+  header?: ReactNode;
   embedded?: boolean;
+  containerSurface?: "background" | "sidebar";
 }) {
   const flow = useContext(Context);
-  const open = Boolean(flow?.activeId && !flow.dismissed);
+  const open = Boolean(flow?.activeId && !flow.dismissed && !flow.submitting);
+  const surfaceBgClass =
+    containerSurface === "sidebar"
+      ? "bg-background tablet:bg-sidebar"
+      : "bg-background";
   return (
     <div className="relative" data-coach-question-anchor>
       <div
-        hidden={!open}
-        data-coach-question-dock
-        className={
-          embedded
-            ? "pointer-events-none absolute inset-x-0 bottom-0 z-30 px-3 pb-3"
-            : "desktop-coach-question-dock pointer-events-none absolute inset-x-0 bottom-0 z-30 mx-auto w-full max-w-lg px-2 pb-safe-or-1 sm:max-w-[920px] sm:px-3"
-        }
+        data-coach-dock-stack=""
+        className={cn(
+          open
+            ? cn(
+                "absolute inset-x-0 bottom-0 z-30 pt-2",
+                surfaceBgClass,
+              )
+            : cn(
+                "mx-auto w-full",
+                embedded
+                  ? "max-w-none px-3"
+                  : "max-w-lg px-2 sm:max-w-[920px] sm:px-3",
+              ),
+        )}
       >
         <div
-          ref={flow?.setTarget}
-          className="pointer-events-auto max-h-[65dvh] overflow-y-auto overscroll-contain rounded-md bg-background shadow-sm"
-        />
+          className={cn(
+            open &&
+              cn(
+                "flex flex-col gap-2",
+                embedded
+                  ? "px-3 pb-3"
+                  : "desktop-coach-question-dock mx-auto w-full max-w-lg px-2 pb-safe-or-1 sm:max-w-[920px] sm:px-3",
+              ),
+          )}
+        >
+          {header ? (
+            <div
+              data-coach-pending-changes-slot=""
+              className={cn(
+                "empty:hidden",
+                open ? "pointer-events-auto" : embedded ? "pt-1" : "pt-2",
+              )}
+            >
+              {header}
+            </div>
+          ) : null}
+          <div
+            hidden={!open}
+            data-coach-question-dock=""
+            className={cn(!open && "hidden")}
+          >
+            <div
+              ref={flow?.setTarget}
+              data-coach-question-surface=""
+              className={cn(
+                "pointer-events-auto max-h-[55dvh] overflow-y-auto overscroll-contain rounded-md shadow-sm",
+                surfaceBgClass,
+              )}
+            />
+          </div>
+        </div>
       </div>
       <div
         data-coach-composer-layer
@@ -181,17 +266,17 @@ export function CoachQuestionSurface({
   const active = flow.activeId === id;
   return (
     <>
-      {active && flow.target
+      {active && !flow.submitting && flow.target
         ? createPortal(children(flow.dismiss), flow.target, id)
         : null}
-      {!active || flow.dismissed ? (
+      {(!active || flow.dismissed) && !flow.submitting ? (
         <Button
           type="button"
           variant="outline"
           size="sm"
           onClick={() => flow.open(id)}
         >
-          <CircleHelp aria-hidden className="size-4" />
+          <HugeIcon icon={HelpCircleIcon} aria-hidden className="size-4" />
           {t("resumeAnswering")}
         </Button>
       ) : null}

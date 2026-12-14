@@ -45,6 +45,13 @@ describe("homepage public Demo handoff", () => {
     expect(preview).toContain("tabIndex={ready ? 0 : -1}");
     expect(preview).not.toContain("{copy.label}");
     expect(preview).not.toContain("{copy.description}");
+    expect(preview).toContain(
+      '"(min-width: 1280px) 1152px, (min-width: 640px) 92vw, 390px"',
+    );
+    expect(preview).toContain("sizes:");
+    expect(preview).toContain('fetchPriority="high"');
+    expect(preview).toContain("densitySrcSetFromSrcSet");
+    expect(preview).toContain("const previewSlots = useMemo");
   });
 
   it("sandboxes the embedded app and waits for its authenticated ready signal", () => {

@@ -25,7 +25,7 @@ export function MetricHistoryRangeTabs({
             <TabsTrigger
               key={value}
               value={value}
-              className="px-2 py-0.5 text-mobile-caption pc:text-xs"
+              className="px-2 py-1 text-caption"
               disabled={disabled}
             >
               {rangeLabel(value)}

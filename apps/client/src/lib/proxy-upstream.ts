@@ -1,3 +1,9 @@
+import { promisify } from "node:util";
+import {
+  brotliCompress,
+  constants as zlibConstants,
+  gzip,
+} from "node:zlib";
 import { NextRequest, NextResponse } from "next/server";
 import { getServerApiBaseUrl } from "./server-api-base-url";
 import {
@@ -5,7 +11,151 @@ import {
   buildBffProxyResponseHeaders,
 } from "./bff-upstream-headers";
 
+const brotliCompressAsync = promisify(brotliCompress);
+const gzipAsync = promisify(gzip);
+
 const MAX_BUFFERED_REQUEST_BYTES = 2 * 1024 * 1024;
+const MIN_COMPRESS_RESPONSE_BYTES = 1024;
+const MAX_COMPRESS_RESPONSE_BYTES = 10 * 1024 * 1024;
+
+type SupportedCompressionEncoding = "br" | "gzip";
+
+function parseAcceptEncodingWeight(rawParams: string[]): number {
+  for (const param of rawParams) {
+    const [key, value] = param.split("=").map((part) => part.trim());
+    if (key?.toLowerCase() === "q") {
+      const parsed = Number(value);
+      return Number.isFinite(parsed) ? parsed : 0;
+    }
+  }
+  return 1;
+}
+
+export function negotiateProxyResponseEncoding(
+  acceptEncoding: string | null,
+): SupportedCompressionEncoding | null {
+  if (!acceptEncoding) return null;
+  let brWeight = 0;
+  let gzipWeight = 0;
+  let wildcardWeight = 0;
+  let brExplicit = false;
+  let gzipExplicit = false;
+
+  for (const entry of acceptEncoding.split(",")) {
+    const [rawName, ...params] = entry.split(";").map((part) => part.trim());
+    const name = rawName?.toLowerCase();
+    if (!name) continue;
+    const weight = parseAcceptEncodingWeight(params);
+    if (name === "br") {
+      brExplicit = true;
+      brWeight = weight;
+    } else if (name === "gzip") {
+      gzipExplicit = true;
+      gzipWeight = weight;
+    } else if (name === "*") {
+      wildcardWeight = weight;
+    }
+  }
+
+  const effectiveBr = brExplicit ? brWeight : wildcardWeight;
+  const effectiveGzip = gzipExplicit ? gzipWeight : wildcardWeight;
+
+  if (effectiveBr <= 0 && effectiveGzip <= 0) return null;
+  if (effectiveBr >= effectiveGzip && effectiveBr > 0) return "br";
+  return effectiveGzip > 0 ? "gzip" : null;
+}
+
+function isCompressibleContentType(contentType: string | null): boolean {
+  const mediaType = contentType?.split(";", 1)[0]?.trim().toLowerCase();
+  if (!mediaType) return false;
+  // Never buffer SSE streams.
+  if (mediaType === "text/event-stream") return false;
+  return (
+    mediaType === "application/json" ||
+    (mediaType.startsWith("application/") && mediaType.endsWith("+json")) ||
+    mediaType.startsWith("text/")
+  );
+}
+
+function appendVaryHeader(headers: Headers, token: string): void {
+  const existing = headers.get("vary")?.trim();
+  if (!existing) {
+    headers.set("vary", token);
+    return;
+  }
+  if (existing === "*") return;
+  const parts = existing
+    .split(",")
+    .map((part) => part.trim())
+    .filter(Boolean);
+  if (parts.some((part) => part.toLowerCase() === token.toLowerCase())) {
+    return;
+  }
+  headers.set("vary", [...parts, token].join(", "));
+}
+
+function resolveResponseCompressionEncoding(
+  request: NextRequest,
+  upstream: Response,
+): SupportedCompressionEncoding | null {
+  if (request.method.toUpperCase() === "HEAD") return null;
+  if (!upstream.body) return null;
+  if (
+    upstream.status < 200 ||
+    upstream.status === 204 ||
+    upstream.status === 205 ||
+    upstream.status === 304
+  ) {
+    return null;
+  }
+  const existingEncoding = upstream.headers
+    .get("content-encoding")
+    ?.trim()
+    .toLowerCase();
+  if (existingEncoding && existingEncoding !== "identity") return null;
+
+  const contentDisposition = upstream.headers.get("content-disposition");
+  if (contentDisposition && /\battachment\b/i.test(contentDisposition)) {
+    return null;
+  }
+  if (!isCompressibleContentType(upstream.headers.get("content-type"))) {
+    return null;
+  }
+  const declaredLength = upstream.headers.get("content-length");
+  if (declaredLength !== null && declaredLength.trim() !== "") {
+    const parsedLength = Number(declaredLength);
+    if (
+      Number.isFinite(parsedLength) &&
+      (parsedLength < MIN_COMPRESS_RESPONSE_BYTES ||
+        parsedLength > MAX_COMPRESS_RESPONSE_BYTES)
+    ) {
+      return null;
+    }
+  }
+
+  return negotiateProxyResponseEncoding(request.headers.get("accept-encoding"));
+}
+
+async function compressBuffer(
+  raw: Buffer,
+  encoding: SupportedCompressionEncoding,
+): Promise<Buffer> {
+  if (encoding === "br") {
+    return brotliCompressAsync(raw, {
+      params: {
+        [zlibConstants.BROTLI_PARAM_QUALITY]: 4,
+        [zlibConstants.BROTLI_PARAM_MODE]: zlibConstants.BROTLI_MODE_TEXT,
+      },
+    });
+  }
+  return gzipAsync(raw, { level: 6 });
+}
+
+function toBodyBytes(buffer: Buffer): Uint8Array<ArrayBuffer> {
+  const copy = new Uint8Array(buffer.byteLength);
+  copy.set(buffer);
+  return copy;
+}
 
 function shouldBufferRequestBody(contentType: string | null): boolean {
   const mediaType = contentType?.split(";", 1)[0]?.trim().toLowerCase();
@@ -74,10 +224,47 @@ export async function proxyUpstream(request: NextRequest, segments: string[]) {
   }
   try {
     const upstream = await fetch(url, options);
-    return new NextResponse(upstream.body, {
+    const responseHeaders = buildBffProxyResponseHeaders(upstream.headers);
+    const compressionEncoding = resolveResponseCompressionEncoding(
+      request,
+      upstream,
+    );
+    if (!compressionEncoding) {
+      return new NextResponse(upstream.body, {
+        status: upstream.status,
+        statusText: upstream.statusText,
+        headers: responseHeaders,
+      });
+    }
+
+    const rawBytes = Buffer.from(await upstream.arrayBuffer());
+    if (
+      rawBytes.byteLength < MIN_COMPRESS_RESPONSE_BYTES ||
+      rawBytes.byteLength > MAX_COMPRESS_RESPONSE_BYTES
+    ) {
+      return new NextResponse(toBodyBytes(rawBytes), {
+        status: upstream.status,
+        statusText: upstream.statusText,
+        headers: responseHeaders,
+      });
+    }
+
+    const compressed = await compressBuffer(rawBytes, compressionEncoding);
+    appendVaryHeader(responseHeaders, "Accept-Encoding");
+    if (compressed.byteLength < rawBytes.byteLength) {
+      responseHeaders.set("content-encoding", compressionEncoding);
+      responseHeaders.delete("content-length");
+      return new NextResponse(toBodyBytes(compressed), {
+        status: upstream.status,
+        statusText: upstream.statusText,
+        headers: responseHeaders,
+      });
+    }
+
+    return new NextResponse(toBodyBytes(rawBytes), {
       status: upstream.status,
       statusText: upstream.statusText,
-      headers: buildBffProxyResponseHeaders(upstream.headers),
+      headers: responseHeaders,
     });
   } catch (error) {
     if (request.signal.aborted) throw error;

@@ -11,13 +11,13 @@ import {
 } from "@tanstack/react-query";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import {
-  ChevronRight,
-  ListFilter,
-  Search,
-  History,
-  LoaderCircle,
-  Plus,
-} from "lucide-react";
+  Add01Icon,
+  ArrowRight01Icon,
+  HistoryIcon,
+  Loading03Icon,
+  Search01Icon,
+} from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import { useLocale, useTranslations } from "next-intl";
 import { toast } from "sonner";
 import {
@@ -46,6 +46,7 @@ import {
   setCoachSidebarGroupOpen,
   useCollapsedCoachSidebarGroups,
 } from "./coach-sidebar-group-preferences";
+import { syncDeletedCoachSession } from "./coach-session-deletion";
 
 const MOBILE_HISTORY_PAGE_TAKE = 30;
 
@@ -56,6 +57,7 @@ export function CoachSidebarHistoryList({
   onSessionDeleted,
   onViewAll,
   onNewChat,
+  onNestedOverlayOpenChange,
 }: {
   activeSid: string;
   heading: ReactNode;
@@ -63,6 +65,7 @@ export function CoachSidebarHistoryList({
   onSessionDeleted: (sid: string) => void;
   onViewAll: () => void;
   onNewChat: () => void;
+  onNestedOverlayOpenChange?: (open: boolean) => void;
 }) {
   const sidebarT = useTranslations("sidebar");
   const t = useTranslations("AiCoachPage.history");
@@ -97,11 +100,28 @@ export function CoachSidebarHistoryList({
     sidebarQuery.data?.items ?? [],
   );
 
-  const [focused, setFocused] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
+  const [openContextMenuSid, setOpenContextMenuSid] = useState<string | null>(
+    null,
+  );
   const historyViewport = useRef<HTMLDivElement>(null);
   const historyEnd = useRef<HTMLDivElement>(null);
   const [hasMoreBelow, setHasMoreBelow] = useState(false);
+  const hasOpenNestedOverlay =
+    searchOpen ||
+    Boolean(editSession) ||
+    Boolean(deleteTarget) ||
+    openContextMenuSid !== null;
+
+  useEffect(() => {
+    onNestedOverlayOpenChange?.(hasOpenNestedOverlay);
+  }, [hasOpenNestedOverlay, onNestedOverlayOpenChange]);
+
+  useEffect(() => {
+    return () => {
+      onNestedOverlayOpenChange?.(false);
+    };
+  }, [onNestedOverlayOpenChange]);
 
   useEffect(() => {
     const viewport = historyViewport.current;
@@ -115,9 +135,7 @@ export function CoachSidebarHistoryList({
   }, []);
 
   const pinned = sessions.filter((session) => session.pinnedAt);
-  const recent = sessions.filter(
-    (session) => !session.pinnedAt && (!focused || session.id === activeSid),
-  );
+  const recent = sessions.filter((session) => !session.pinnedAt);
   const groups = [
     ...(pinned.length > 0
       ? [{ key: "pinned" as const, label: t("pinnedSection"), items: pinned }]
@@ -152,7 +170,7 @@ export function CoachSidebarHistoryList({
         toast.error(t("toastFailed"));
         return;
       }
-      invalidateCoachSessionLists(queryClient);
+      syncDeletedCoachSession(queryClient, sid);
       toast.success(t("toastDeleted"));
       setDeleteTarget(null);
       onSessionDeleted?.(sid);
@@ -164,14 +182,8 @@ export function CoachSidebarHistoryList({
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <div className="flex shrink-0 items-center gap-0.5 px-1.5">
+      <div className="flex shrink-0 items-center gap-1 px-2">
         <div className="min-w-0 flex-1">{heading}</div>
-        <Button type="button" size="icon-compact" variant="ghost"
-          className={cn("size-7 text-muted-foreground", focused && "bg-accent text-foreground")}
-          aria-label={sidebarT("focusChats")} title={sidebarT("focusChats")}
-          aria-pressed={focused} onClick={() => setFocused(!focused)}>
-          <ListFilter aria-hidden="true" />
-        </Button>
         <CoachSearchDialog
           open={searchOpen}
           onOpenChange={setSearchOpen}
@@ -182,39 +194,42 @@ export function CoachSidebarHistoryList({
             <Button type="button" size="icon-compact" variant="ghost"
               className="size-7 text-muted-foreground" aria-label={sidebarT("searchChats")}
               title={sidebarT("searchChats")}>
-              <Search aria-hidden="true" />
+              <HugeIcon icon={Search01Icon} aria-hidden="true" />
             </Button>
           )}
         />
       </div>
-      <div className="shrink-0 px-1.5 pb-1">
+      <div className="shrink-0 px-2 pb-1">
         <Button
           type="button"
           variant="ghost"
           size="sm"
-          className="h-8 w-full justify-start gap-2 px-2 text-[13px] hover:bg-background/70"
+          className="h-8 w-full justify-start gap-2 px-2 text-body hover:bg-muted"
           onClick={onNewChat}
           disabled={publicDemo.active}
           title={publicDemo.active ? demoText("aiReadOnly") : undefined}
         >
-          <Plus aria-hidden="true" />
+          <HugeIcon icon={Add01Icon} aria-hidden="true" />
           {tCoach("actions.newChat")}
         </Button>
       </div>
       <div
         ref={historyViewport}
-        className={cn(
-          "min-h-0 flex-1 overflow-auto overscroll-y-contain scroll-pb-3.5 px-1.5",
-          hasMoreBelow && "[mask-image:linear-gradient(to_bottom,black_calc(100%_-_14px),hsl(var(--black)/0.35))]",
-        )}
+        data-scrollable-end={hasMoreBelow ? "true" : undefined}
+        className="tl-scroll-shadow-bottom min-h-0 flex-1 overflow-auto overscroll-y-contain scroll-pb-4 px-2"
       >
         {sidebarQuery.isPending ? (
           <div className="flex justify-center py-4 text-muted-foreground">
-            <LoaderCircle className="size-4 animate-spin" role="status" aria-label={sidebarT("loadingChats")} />
+            <HugeIcon
+              icon={Loading03Icon}
+              className="size-4 animate-spin"
+              role="status"
+              aria-label={sidebarT("loadingChats")}
+            />
           </div>
         ) : groups.length === 0 ? (
           <p className="px-2 py-2 text-xs text-muted-foreground">
-            {focused ? sidebarT("focusChatsEmpty") : t("empty")}
+            {t("empty")}
           </p>
         ) : (
           <div className="space-y-1 pb-1" data-coach-recent-history>
@@ -224,11 +239,16 @@ export function CoachSidebarHistoryList({
                 open={!collapsedGroups.includes(key)}
                 onOpenChange={(open) => setCoachSidebarGroupOpen(key, open)}
               >
-                <CollapsibleTrigger className="group flex h-7 w-full items-center gap-1.5 rounded-control px-2 text-start text-xs font-medium text-muted-foreground transition-colors hover:bg-background/70 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
-                  <ChevronRight className="size-3 shrink-0 group-data-[state=open]:rotate-90" aria-hidden="true" />
+                <CollapsibleTrigger className="group flex h-7 w-full items-center gap-2 rounded-control px-2 text-start text-xs font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                  <HugeIcon
+                    icon={ArrowRight01Icon}
+                    strokeWidth={1.85}
+                    className="size-3 shrink-0 group-data-[state=open]:rotate-90"
+                    aria-hidden="true"
+                  />
                   <span className="truncate">{label}</span>
                 </CollapsibleTrigger>
-                <CollapsibleContent className="space-y-0.5">
+                <CollapsibleContent className="space-y-1">
                   {items.map((session) => (
                     <CoachHistorySessionRow
                       key={session.id}
@@ -237,6 +257,15 @@ export function CoachSidebarHistoryList({
                       menuLabel={t("menuMore")}
                       onDelete={() => setDeleteTarget(session)}
                       onEdit={() => setEditSession(session)}
+                      onMenuOpenChange={(menuOpen) =>
+                        setOpenContextMenuSid((current) =>
+                          menuOpen
+                            ? session.id
+                            : current === session.id
+                              ? null
+                              : current,
+                        )
+                      }
                       onPinToggle={() => patchMutation.mutate({
                         sid: session.id,
                         body: { pinned: !session.pinnedAt },
@@ -255,15 +284,21 @@ export function CoachSidebarHistoryList({
         <div ref={historyEnd} className="h-px" aria-hidden="true" />
       </div>
       {sessions.length > 0 ? (
-        <div className="shrink-0 px-1.5 py-0.5">
+        <div
+          className={cn(
+            "relative z-10 shrink-0 px-2 py-1 transition-shadow duration-150",
+            hasMoreBelow &&
+              "shadow-[0_-6px_12px_-6px_hsl(var(--black)/0.14)] dark:shadow-[0_-6px_12px_-6px_hsl(var(--black)/0.4)]",
+          )}
+        >
           <Button
             type="button"
             variant="ghost"
             size="sm"
-            className="h-7 w-full justify-start gap-2 px-2 text-xs text-muted-foreground hover:bg-background/70"
+            className="h-7 w-full justify-start gap-2 px-2 text-xs text-muted-foreground hover:bg-muted"
             onClick={onViewAll}
           >
-            <History aria-hidden="true" />
+            <HugeIcon icon={HistoryIcon} aria-hidden="true" />
             {t("viewAll")}
           </Button>
         </div>
@@ -302,10 +337,12 @@ function CoachMobileHistoryPanel({
   activeSid,
   onSelectSession,
   showHeader = true,
+  enabled = true,
 }: {
   activeSid: string;
   onSelectSession: (sid: string) => void;
   showHeader?: boolean;
+  enabled?: boolean;
 }) {
   const t = useTranslations("AiCoachPage.history");
   const locale = useLocale();
@@ -320,6 +357,7 @@ function CoachMobileHistoryPanel({
       );
       return page ?? { items: [], nextOffset: null };
     },
+    enabled,
     initialPageParam: 0,
     getNextPageParam: (last) =>
       last.nextOffset != null ? last.nextOffset : undefined,
@@ -379,12 +417,12 @@ function CoachMobileHistoryPanel({
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       {showHeader ? (
-        <div className="flex h-14 shrink-0 items-center justify-between gap-2 border-b border-border/70 px-3">
+        <div className="flex h-14 shrink-0 items-center justify-between gap-2 px-4">
           <div className="flex min-w-0 items-center gap-2">
-            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-control bg-neutral-100 text-muted-foreground dark:bg-muted/45">
-              <History className="h-4 w-4" />
+            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-control bg-surface text-muted-foreground">
+              <HugeIcon icon={HistoryIcon} className="size-4" aria-hidden="true" />
             </span>
-            <div className="truncate text-[15px] font-semibold tracking-tight text-foreground">
+            <div className="truncate text-body font-semibold tracking-tight text-foreground">
               {t("title")}
             </div>
           </div>
@@ -397,7 +435,11 @@ function CoachMobileHistoryPanel({
       >
         {historyQuery.isPending ? (
           <div className="flex justify-center py-10 text-muted-foreground">
-            <LoaderCircle className="h-5 w-5 animate-spin" />
+            <HugeIcon
+              icon={Loading03Icon}
+              className="size-5 animate-spin"
+              aria-hidden="true"
+            />
           </div>
         ) : sessions.length === 0 ? (
           <p className="px-3 py-6 text-sm text-muted-foreground">
@@ -419,7 +461,7 @@ function CoachMobileHistoryPanel({
                     className="absolute left-0 top-0 w-full px-3 pb-1 pt-3"
                     style={{ transform: `translateY(${virtualRow.start}px)` }}
                   >
-                    <div className="text-mobile-caption pc:text-[11px] font-medium text-muted-foreground">
+                    <div className="text-mobile-caption pc:text-caption font-medium text-muted-foreground">
                       {row.label}
                     </div>
                   </div>
@@ -432,17 +474,17 @@ function CoachMobileHistoryPanel({
               return (
                 <div
                   key={row.key}
-                  className="absolute left-0 top-0 w-full py-0.5"
+                  className="absolute left-0 top-0 w-full py-1"
                   style={{ transform: `translateY(${virtualRow.start}px)` }}
                 >
                   <button
                     type="button"
                     className={cn(
-                      "relative flex h-12 w-full min-w-0 items-center rounded-surface px-3 text-left text-sm leading-5 text-foreground transition-colors",
-                      "before:absolute before:bottom-2 before:left-0 before:top-2 before:w-0.5 before:rounded-full before:bg-transparent",
-                      "hover:bg-neutral-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring dark:hover:bg-muted/45",
+                      "relative flex h-12 w-full min-w-0 items-center rounded-control px-4 text-left text-sm leading-5 text-foreground transition-colors",
+                      "before:absolute before:bottom-2 before:left-0 before:top-2 before:w-[3px] before:rounded-full before:bg-transparent",
+                      "hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
                       isActive &&
-                        "bg-neutral-100 font-medium before:bg-foreground dark:bg-muted/45",
+                        "bg-nav-active font-medium text-nav-active-foreground before:bg-brand",
                     )}
                     onClick={() => onSelectSession(row.session.id)}
                     title={title}
@@ -457,7 +499,11 @@ function CoachMobileHistoryPanel({
 
         {historyQuery.isFetchingNextPage ? (
           <div className="flex justify-center py-4 text-muted-foreground">
-            <LoaderCircle className="h-4 w-4 animate-spin" />
+            <HugeIcon
+              icon={Loading03Icon}
+              className="size-4 animate-spin"
+              aria-hidden="true"
+            />
           </div>
         ) : null}
       </div>
@@ -485,11 +531,14 @@ export function CoachHistoryMobileSheet({
 
   return (
     <MobileSidePage open={open} onOpenChange={onOpenChange} title={t("title")} contentClassName="p-0">
-      <CoachMobileHistoryPanel
-        activeSid={activeSid}
-        onSelectSession={handleSelect}
-        showHeader={false}
-      />
+      {open ? (
+        <CoachMobileHistoryPanel
+          activeSid={activeSid}
+          onSelectSession={handleSelect}
+          showHeader={false}
+          enabled={open}
+        />
+      ) : null}
     </MobileSidePage>
   );
 }

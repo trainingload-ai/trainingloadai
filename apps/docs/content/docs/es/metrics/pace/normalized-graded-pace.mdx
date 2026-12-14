@@ -1,82 +1,82 @@
 ---
-title: "NGP (Ritmo normalizado con pendiente)"
-description: "El Ritmo normalizado con pendiente convierte el ritmo variable y el desnivel en una intensidad equivalente en llano y constante para el rTSS y el análisis de carrera."
-keywords: ["NGP", "Ritmo normalizado con pendiente", "Normalized Graded Pace", "GAP", "Ritmo ajustado a pendiente", "rTSS", "TSS de carrera", "ritmo normalizado"]
+title: Ritmo normalizado con pendiente (NGP)
+description: El Ritmo normalizado con pendiente convierte carreras con ritmo y terreno variables en una intensidad equivalente constante en llano usada para rTSS y análisis.
+keywords: ["NGP", "Normalized Graded Pace", "GAP", "Ritmo ajustado a la pendiente", "rTSS", "running TSS", "ritmo normalizado"]
 ---
 
-# NGP (Ritmo normalizado con pendiente)
+# Ritmo normalizado con pendiente (NGP)
 
-El **NGP (Normalized Graded Pace / Ritmo normalizado con pendiente)** es una métrica de intensidad para la carrera a pie. Se construye sobre el **[GAP (Ritmo ajustado a pendiente)](/es/docs/metrics/pace/grade-adjusted-pace)** y sigue una lógica muy similar a la de la **[NP (Potencia normalizada)](/es/docs/metrics/power/normalized-power)** en ciclismo.
+El **Ritmo normalizado con pendiente (NGP, Normalized Graded Pace)** es una métrica de intensidad para carrera a pie. Se apoya en el **[GAP (Ritmo ajustado a la pendiente)](/es/docs/metrics/pace/grade-adjusted-pace)** y sigue una lógica parecida a la **[NP (Potencia normalizada)](/es/docs/metrics/power/normalized-power)** del ciclismo.
 
-En términos sencillos:
--   **GAP** responde a: «¿A qué ritmo en llano equivale este ritmo en subida o bajada?» (equivalencia instantánea o por tramo).
--   **NGP** responde a: «En esta carrera variable (con cambios de pendiente y velocidad), ¿qué ritmo constante en llano tendría un coste fisiológico similar?» (equivalencia de toda la sesión).
+En palabras sencillas:
+- **GAP** responde: «¿A qué ritmo en llano equivale esta subida o bajada?» (equivalencia por instante o tramo).
+- **NGP** responde: «Para esta carrera variable (con cambios de desnivel y velocidad), ¿qué ritmo constante en llano tendría un coste fisiológico parecido?» (equivalencia de toda la sesión).
 
-## Idea principal
+## Idea central
 
-El coste fisiológico (uso de glucógeno, acumulación de lactato, estrés metabólico global) no es **lineal** respecto a la intensidad.
+El coste fisiológico (consumo de glucógeno, acumulación de lactato y estrés metabólico global) no crece de forma **lineal** con la intensidad.
 
-> **Ejemplo**:
-> Correr de forma constante a 5:00/km suele generar menos estrés que correr «la mitad del tiempo a 4:00/km y la otra mitad a 6:00/km».
-> Aunque la media sea 5:00/km en ambos casos, el **NGP** de la segunda carrera puede ser sensiblemente más rápido, reflejando el mayor coste fisiológico de los cambios de ritmo.
+> **Ejemplo:**
+> Una carrera constante a 5:00/km suele generar menos estrés que correr «la mitad del tiempo a 4:00/km y la otra mitad a 6:00/km».
+> Aunque ambas promedien 5:00/km, el **NGP** de la segunda será claramente más rápido, reflejando el mayor coste fisiológico de los cambios de ritmo.
 
 ## Cálculo
 
-El NGP se calcula a partir de la serie de intensidad ajustada a pendiente y después se vuelve a mostrar como ritmo.
+El NGP se calcula a partir de la serie de intensidad ajustada por pendiente y luego se muestra nuevamente como ritmo.
 
 ### Normalización
 
-Como el ritmo es un valor de tiempo (cuanto menor, más rápido), Trainingload.ai convierte primero el GAP a una velocidad o intensidad equivalente antes de ponderarlo. Luego aplica una normalización similar a la NP:
+Como el ritmo es un valor de tiempo (menor número = más rápido), Trainingload.ai convierte primero el GAP a velocidad/intensidad antes de ponderarlo, y aplica una normalización similar a la NP:
 
-1.  **Convertir**: transformar el ritmo GAP en velocidad o intensidad.
-2.  **Suavizar**: calcular una media móvil de 30 segundos.
-3.  **Ponderar**: elevar a la 4.ª potencia para dar más peso a los tramos más exigentes.
-4.  **Promediar y extraer raíz**: calcular la media y luego la raíz cuarta.
-5.  **Mostrar**: convertir el resultado de nuevo a ritmo para facilitar la lectura.
+1. **Convertir:** transforma el ritmo GAP en velocidad o intensidad.
+2. **Suavizar:** calcula una media móvil de 30 segundos.
+3. **Ponderar:** eleva a la cuarta potencia para dar más peso a los tramos duros.
+4. **Promediar + raíz:** calcula la media y luego la raíz cuarta.
+5. **Mostrar:** convierte el resultado de vuelta a ritmo para facilitar su lectura.
 
-```text
-NGP_intensity = 4th_root( (1/N) * sum_{i=1..N} (GAP_intensity_rolling(i))^4 )
-```
+$$
+NGP_{intensity} = \sqrt[4]{\frac{1}{N} \sum_{i=1}^{N} (GAP_{intensity, rolling})^4}
+$$
 
 ## Aplicaciones habituales
 
-### 1. Dar contexto al esfuerzo en trail y montaña
-En recorridos con mucho desnivel, el ritmo medio puede parecer muy lento. El NGP ayuda a ver que tu esfuerzo real quizá no bajó.
--   **Ejemplo**: una salida de trail de montaña promedia 10:00/km.
--   **NGP**: puede ser mucho más rápido, reflejando mejor el estrés metabólico real que soportó tu cuerpo.
+### 1. Dar contexto a salidas de trail y montaña
+En terreno con mucho desnivel, el ritmo medio puede verse muy lento. El NGP muestra que tu esfuerzo real probablemente no bajó.
+- **Ejemplo:** una salida de trail montañosa promedia 10:00/km.
+- **NGP:** puede resultar mucho más rápido, reflejando mejor la exigencia metabólica real.
 
-### 2. Estimación de la carga de carrera por ritmo
+### 2. Estimación de carga por ritmo en carrera
 
-Trainingload.ai usa GOVSS cuando dispone del peso corporal. Si falta, estima la carga con un método similar a rTSS a partir del ritmo registrado y del umbral vigente al inicio de la actividad. Prioriza el ritmo umbral (TP) y usa la velocidad crítica (CS) como alternativa. No requiere potencia medida ni frecuencia cardíaca.
+Trainingload.ai usa GOVSS para la carga por ritmo cuando dispone de tu peso corporal. Sin peso registrado, utiliza una estimación estilo rTSS basada en el ritmo observado y el umbral de carrera vigente al inicio de la actividad. El ritmo umbral (TP) tiene prioridad, seguido de la velocidad crítica (CS). Esta estimación no requiere ni potenciómetro ni frecuencia cardíaca.
 
 ```text
 100 × observed hours × (normalized speed / threshold speed)²
 ```
 
-La pendiente se ajusta si hay datos durante al menos el 80 % del tiempo con ritmo válido. Los tramos sin pendiente registrada se tratan como llanos. Si falta una ventana completa de 30 segundos, se usa la velocidad media observada. Se excluye el tiempo sin datos de ritmo.
+El ajuste de pendiente se aplica cuando los datos de desnivel cubren al menos el 80% del tiempo con ritmo observado. Los tramos sin pendiente se tratan como llano. Si no existe ninguna ventana completa de 30 segundos, la estimación usa la velocidad media durante el tiempo observado. El tiempo sin registro de ritmo no suma carga.
 
 ## Comparativa de métricas
 
 | Métrica | Nombre completo | Significado | Cuándo usarla |
 | :--- | :--- | :--- | :--- |
-| **Ritmo medio** | Ritmo medio (Average Pace) | Ritmo promedio real | Carreras llanas y estables, estimación de tiempo en meta |
-| **GAP medio** | GAP medio (Average GAP) | Promedio del ritmo ajustado a pendiente | Rutas onduladas sin grandes cambios de ritmo |
-| **NGP** | Ritmo normalizado con pendiente | Ritmo ajustado a pendiente y normalizado | Trail, series, terreno complejo y rTSS |
+| **Ritmo medio** | Ritmo medio real | Ritmo promedio real | Carreras llanas constantes y estimar tiempos de llegada |
+| **GAP medio** | GAP promedio | Media del ritmo ajustado a la pendiente | Recorridos ondulados sin grandes cambios de ritmo |
+| **NGP** | Ritmo normalizado con pendiente | GAP normalizado | Trail, series, terreno complejo y rTSS |
 
 ## Cómo usa Trainingload.ai el NGP
 
--   **Referencia de intensidad sensible al terreno**: el NGP suele ser más informativo que el ritmo medio en sesiones con cuestas o cambios de ritmo.
--   **Uso junto con VI**: calcula el **VI (Índice de variabilidad) = NGP / GAP medio**.
-    -   Si el VI está cerca de 1.0, el esfuerzo fue constante.
-    -   Si el VI > 1.05, probablemente refleja series o un terreno muy irregular.
+- **Referencia de intensidad sensible al terreno:** el NGP suele aportar mucha más información que el ritmo medio en rutas con cuestas o cambios de ritmo.
+- **Combinado con VI:** calcula **VI (Índice de variabilidad) = NGP / GAP medio**.
+  - Si VI está cerca de 1.0, el esfuerzo fue uniforme.
+  - Si VI > 1.05, probablemente refleja series o un terreno muy irregular.
 
-## Documentación relacionada
+## Documentos relacionados
 
-- [GAP (Ritmo ajustado a pendiente)](/es/docs/metrics/pace/grade-adjusted-pace)
+- [Ritmo ajustado a la pendiente](/es/docs/metrics/pace/grade-adjusted-pace)
 - [Zonas de ritmo](/es/docs/metrics/pace/zones)
-- [TSS (Training Stress Score)](/es/docs/metrics/training-load/training-stress-score)
+- [Training Stress Score](/es/docs/metrics/training-load/training-stress-score)
 
 ## Referencias
 
--   [TrainingPeaks: What is Normalized Graded Pace?](https://help.trainingpeaks.com/hc/en-us/articles/204071804-Normalized-Graded-Pace-NGP-)
--   *Normalized Graded Pace (NGP) es una marca registrada de Peaksware, LLC.*
+- [TrainingPeaks: What is Normalized Graded Pace?](https://help.trainingpeaks.com/hc/en-us/articles/204071804-Normalized-Graded-Pace-NGP-)
+- *Normalized Graded Pace (NGP) es una marca registrada de Peaksware, LLC.*

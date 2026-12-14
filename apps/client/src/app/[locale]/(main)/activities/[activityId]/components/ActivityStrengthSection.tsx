@@ -1,7 +1,13 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { CheckCircle2, CircleDashed, Dumbbell, Loader2 } from "lucide-react";
+import {
+  CheckmarkCircle02Icon,
+  DashedLineCircleIcon,
+  Dumbbell01Icon,
+  Loading03Icon,
+} from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import { useTranslations } from "next-intl";
 import type { Activity } from "@/api/activities";
 import { fetchActivityStrength } from "@/api/activity";
@@ -19,7 +25,7 @@ import type {
   StrengthSetGroupIrV1,
 } from "../../../../../../../../../packages/shared/strength-workout-ir";
 
-type Props = { activity: Activity };
+type Props = { activity: Activity; showPlanned?: boolean; presentation?: "page" | "embedded" };
 
 type StrengthTranslator = (
   key: string,
@@ -85,12 +91,16 @@ function findPlannedGroup(
 function SetRow({
   response,
   set,
+  showPlanned,
+  embedded,
 }: {
+  showPlanned: boolean;
+  embedded: boolean;
   response: ActivityStrengthResponse;
   set: ActivityStrengthSetV1;
 }) {
   const t = useTranslations("ActivityDetail.strength");
-  const planned = findPlannedGroup(response, set);
+  const planned = showPlanned ? findPlannedGroup(response, set) : undefined;
   const hasActual =
     set.completedAt != null ||
     set.completedReps != null ||
@@ -104,26 +114,30 @@ function SetRow({
   ].filter((value): value is string => Boolean(value));
 
   return (
-    <div className="grid grid-cols-[2.5rem_minmax(0,1fr)_auto] items-center gap-3 border-t border-border/60 py-2.5 text-mobile-caption pc:text-xs first:border-t-0">
+    <div className="grid grid-cols-[1.5rem_minmax(0,1fr)_auto] items-center gap-2 rounded-control px-2 py-2 text-mobile-caption tabular-nums transition-colors hover:bg-muted/60 pc:text-caption">
       <span className="tabular-nums text-muted-foreground">
         #{set.setIndex + 1}
       </span>
       <div className="min-w-0 space-y-1">
         <div className="flex flex-wrap items-center gap-x-2 gap-y-1 font-medium">
-          {formatPrescription(planned) ?? t("openSet")}
+          {showPlanned
+            ? (formatPrescription(planned) ?? t("openSet"))
+            : actualAmounts.join(" · ") || t("notRecorded")}
           <span className="font-normal text-muted-foreground">
             {formatLoad(planned?.load ?? set.load, t)}
           </span>
         </div>
         <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-muted-foreground">
-          <span>
-            {t("actual", {
-              value:
-                actualAmounts.length > 0
-                  ? actualAmounts.join(" · ")
-                  : t("notRecorded"),
-            })}
-          </span>
+          {showPlanned ? (
+            <span>
+              {t("actual", {
+                value:
+                  actualAmounts.length > 0
+                    ? actualAmounts.join(" · ")
+                    : t("notRecorded"),
+              })}
+            </span>
+          ) : null}
           {hasActual && planned ? <span>{formatLoad(set.load, t)}</span> : null}
           {set.restAfterSeconds != null ? (
             <span>{t("restDuration", { seconds: set.restAfterSeconds })}</span>
@@ -131,16 +145,18 @@ function SetRow({
           {set.actualRpe != null ? (
             <span>{t("rpe", { value: set.actualRpe })}</span>
           ) : null}
-          {hasActual ? <span>{set.source}</span> : null}
+          {hasActual && !embedded ? <span>{set.source}</span> : null}
         </div>
       </div>
       {set.completedAt ? (
-        <CheckCircle2
-          className="h-4 w-4 text-emerald-600 dark:text-emerald-400"
+        <HugeIcon
+          icon={CheckmarkCircle02Icon}
+          className="h-4 w-4 text-success"
           aria-label={t("completed")}
         />
       ) : (
-        <CircleDashed
+        <HugeIcon
+          icon={DashedLineCircleIcon}
           className="h-4 w-4 text-muted-foreground"
           aria-label={t("notCompleted")}
         />
@@ -149,7 +165,12 @@ function SetRow({
   );
 }
 
-export function ActivityStrengthSection({ activity }: Props) {
+export function ActivityStrengthSection({
+  activity,
+  showPlanned = true,
+  presentation = "page",
+}: Props) {
+  const embedded = presentation === "embedded";
   const t = useTranslations("ActivityDetail.strength");
   const tCatalog = useTranslations("StrengthCatalog.exercise");
   const hashId = activity.hashId ?? "";
@@ -167,9 +188,9 @@ export function ActivityStrengthSection({ activity }: Props) {
   if (!isStrength || !hashId) return null;
   if (query.isLoading) {
     return (
-      <Card>
+      <Card className={embedded ? "rounded-none bg-transparent shadow-none" : undefined}>
         <CardContent className="flex items-center gap-2 p-4 text-sm text-muted-foreground">
-          <Loader2 className="h-4 w-4 animate-spin" />
+          <HugeIcon icon={Loading03Icon} className="h-4 w-4 animate-spin" />
           {t("loading")}
         </CardContent>
       </Card>
@@ -179,7 +200,9 @@ export function ActivityStrengthSection({ activity }: Props) {
   const displayExercises =
     response.exercises.length > 0
       ? response.exercises
-      : materializePlanned(response);
+      : showPlanned
+        ? materializePlanned(response)
+        : [];
   const displayedSetCount = displayExercises.reduce(
     (count, exercise) => count + exercise.sets.length,
     0,
@@ -204,14 +227,14 @@ export function ActivityStrengthSection({ activity }: Props) {
   );
 
   return (
-    <Card>
-      <CardHeader className="flex-row items-center justify-between p-3">
+    <Card className={embedded ? "rounded-none bg-transparent shadow-none" : undefined}>
+      {!embedded ? <CardHeader className="flex-row items-center justify-between p-4 pb-3">
         <div>
-          <CardTitle className="flex items-center gap-2 text-sm">
-            <Dumbbell className="h-4 w-4" />
+          <CardTitle className="flex items-center gap-2 text-subheading">
+            <HugeIcon icon={Dumbbell01Icon} className="h-4 w-4" />
             {t("title")}
           </CardTitle>
-          <p className="mt-1 text-mobile-caption pc:text-xs text-muted-foreground">
+          <p className="mt-1 text-mobile-caption tabular-nums pc:text-caption text-muted-foreground">
             {response.detailsAvailability === "UNKNOWN"
               ? "—"
               : t("summary", {
@@ -221,7 +244,7 @@ export function ActivityStrengthSection({ activity }: Props) {
                 })}
           </p>
           {recordedActiveSeconds > 0 || recordedRestSeconds > 0 ? (
-            <p className="mt-1 text-mobile-caption pc:text-[11px] text-muted-foreground">
+            <p className="mt-1 text-mobile-caption tabular-nums pc:text-caption text-muted-foreground">
               {t("activeDuration", { seconds: recordedActiveSeconds })}
               {recordedRestSeconds > 0
                 ? ` · ${t("restDuration", { seconds: recordedRestSeconds })}`
@@ -230,10 +253,10 @@ export function ActivityStrengthSection({ activity }: Props) {
           ) : null}
         </div>
         <Badge variant="secondary">{t("readOnly")}</Badge>
-      </CardHeader>
-      <CardContent className="space-y-3 px-3 pb-3 pt-0">
-        {response.planned ? (
-          <div className="flex flex-wrap gap-1.5 text-mobile-caption pc:text-xs">
+      </CardHeader> : null}
+      <CardContent className={embedded ? "flex flex-col gap-3 p-0" : "space-y-3 px-5 pb-5 pt-0"}>
+        {showPlanned && response.planned ? (
+          <div className="flex flex-wrap gap-2 text-mobile-caption pc:text-caption">
             <Badge variant="outline">
               {t("plan", { count: response.planned.summary.workingSetCount })}
             </Badge>
@@ -247,8 +270,8 @@ export function ActivityStrengthSection({ activity }: Props) {
           </div>
         ) : null}
         {displayExercises.length === 0 ? (
-          <p className="rounded-md border border-dashed p-4 text-center text-mobile-caption pc:text-xs text-muted-foreground">
-            {response.planned ? t("emptyPlanned") : t("empty")}
+          <p className="rounded-control bg-surface p-4 text-center text-mobile-caption pc:text-caption text-muted-foreground">
+            {showPlanned && response.planned ? t("emptyPlanned") : t("empty")}
           </p>
         ) : (
           displayExercises.map((exercise) => {
@@ -261,11 +284,11 @@ export function ActivityStrengthSection({ activity }: Props) {
             return (
               <div
                 key={exercise.id ?? exercise.name}
-                className="rounded-md border border-border/70 px-3"
+                className={embedded ? "rounded-control bg-surface px-3 py-1" : "rounded-control bg-surface px-4 py-2"}
               >
-                <div className="flex items-center justify-between py-2">
-                  <span className="text-sm font-semibold">{exerciseName}</span>
-                  <span className="text-mobile-caption pc:text-[11px] text-muted-foreground">
+                <div className="flex items-center justify-between px-2 py-2">
+                  <span className="text-body font-semibold">{exerciseName}</span>
+                  <span className="text-mobile-caption tabular-nums pc:text-caption text-muted-foreground">
                     {exercise.sets.filter((set) => set.completedAt).length}/
                     {exercise.sets.length}
                   </span>
@@ -275,15 +298,17 @@ export function ActivityStrengthSection({ activity }: Props) {
                     key={set.id ?? set.setIndex}
                     response={response}
                     set={set}
+                    showPlanned={showPlanned}
+                    embedded={embedded}
                   />
                 ))}
               </div>
             );
           })
         )}
-        {response.summary.volumeLoadKg > 0 ||
-        response.summary.volumeLoadLb > 0 ? (
-          <p className="text-right text-mobile-caption pc:text-xs text-muted-foreground">
+        {!embedded && (response.summary.volumeLoadKg > 0 ||
+        response.summary.volumeLoadLb > 0) ? (
+          <p className="text-right text-mobile-caption tabular-nums pc:text-caption text-muted-foreground">
             {t("completedVolume", {
               value: [
                 response.summary.volumeLoadKg > 0

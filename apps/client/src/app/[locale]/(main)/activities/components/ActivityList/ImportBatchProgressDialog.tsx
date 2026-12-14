@@ -6,12 +6,13 @@ import { sectionHeaderInsetClassName } from "@/components/ui/section-header";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
-  AlertCircle,
-  BellRing,
-  CheckCircle2,
-  Clock3,
-  Loader2,
-} from "lucide-react";
+  AlertCircleIcon,
+  CheckmarkCircle02Icon,
+  Clock01Icon,
+  Loading03Icon,
+  Notification02Icon,
+} from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import {
@@ -40,6 +41,7 @@ import { trackCompletedImportBatch } from "@deployment/managed-ui";
 import { getLocalizedActivityTitle } from "@/lib/activity-title";
 import {
   getImportBatchActivityProgress,
+  getImportPipelinePollIntervalMs,
   hasImportItemFailure,
   isImportPipelineSettled,
   isImportPipelineSuccessful,
@@ -159,7 +161,7 @@ export function ImportBatchProgressDialog({
       if (!batchId) return false;
       if (!batch) return 2000;
 
-      return isImportPipelineSettled(batch) ? false : 2000;
+      return getImportPipelinePollIntervalMs(batch);
     },
   });
 
@@ -188,9 +190,15 @@ export function ImportBatchProgressDialog({
 
     settledBatchIdRef.current = batchId;
 
-    void invalidateAfterActivityPipelineComplete(queryClient, { batchId });
+    const activityIds = itemsQuery.data?.items
+      ?.map((item) => item.activity?.hashId)
+      .filter((id): id is string => typeof id === "string" && id.length > 0);
+    void invalidateAfterActivityPipelineComplete(queryClient, {
+      batchId,
+      activityIds: activityIds && activityIds.length > 0 ? activityIds : undefined,
+    });
     onOverallDone?.(batchId);
-  }, [batchId, onOverallDone, pipelineSettled, queryClient]);
+  }, [batchId, itemsQuery.data?.items, onOverallDone, pipelineSettled, queryClient]);
 
   const visibleItems = useMemo(
     () => itemsQuery.data?.items ?? [],
@@ -253,15 +261,15 @@ export function ImportBatchProgressDialog({
       status === "PARTIAL_FAILED" ||
       status === "CANCELLED"
     ) {
-      return "bg-[hsl(var(--red-100))] text-[hsl(var(--red-700))] dark:bg-[hsl(var(--red-950)/0.4)] dark:text-[hsl(var(--red-300))]";
+      return "bg-destructive-soft text-destructive";
     }
     if (status === "DONE" || status === "COMPLETED" || status === "READY") {
-      return "bg-[hsl(var(--emerald-100))] text-[hsl(var(--emerald-700))] dark:bg-[hsl(var(--emerald-950)/0.4)] dark:text-[hsl(var(--emerald-300))]";
+      return "bg-success-soft text-success";
     }
     if (status === "SKIPPED") {
-      return "bg-[hsl(var(--yellow-100))] text-[hsl(var(--yellow-700))] dark:bg-[hsl(var(--yellow-950)/0.4)] dark:text-[hsl(var(--yellow-300))]";
+      return "bg-warning-soft text-warning";
     }
-    return "bg-[hsl(var(--blue-100))] text-[hsl(var(--blue-700))] dark:bg-[hsl(var(--blue-950)/0.4)] dark:text-[hsl(var(--blue-300))]";
+    return "bg-info-soft text-info";
   };
 
   return (
@@ -288,22 +296,25 @@ export function ImportBatchProgressDialog({
         </AdaptiveDialogHeader>
 
         <div className="min-h-0 flex-1 space-y-4 overflow-x-hidden overflow-y-auto overscroll-contain p-4">
-          <div role="status" className="rounded-md bg-muted p-3">
-            <div className="flex items-start gap-2.5">
+          <div role="status" className="rounded-control bg-surface p-3">
+            <div className="flex items-start gap-3">
               {pipelineSuccessful ? (
-                <CheckCircle2
+                <HugeIcon
+                  icon={CheckmarkCircle02Icon}
                   aria-hidden="true"
-                  className="mt-0.5 h-4 w-4 shrink-0 text-[hsl(var(--emerald-600))]"
+                  className="mt-1 h-4 w-4 shrink-0 text-success"
                 />
               ) : pipelineFailed ? (
-                <AlertCircle
+                <HugeIcon
+                  icon={AlertCircleIcon}
                   aria-hidden="true"
-                  className="mt-0.5 h-4 w-4 shrink-0 text-destructive"
+                  className="mt-1 h-4 w-4 shrink-0 text-destructive"
                 />
               ) : (
-                <BellRing
+                <HugeIcon
+                  icon={Notification02Icon}
                   aria-hidden="true"
-                  className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground"
+                  className="mt-1 h-4 w-4 shrink-0 text-muted-foreground"
                 />
               )}
               <div className="min-w-0 space-y-1">
@@ -326,62 +337,62 @@ export function ImportBatchProgressDialog({
               <span className="font-medium">
                 {t("importProgress.progressLabel")}
               </span>
-              <span className="text-muted-foreground">
+              <span className="tabular-nums text-muted-foreground">
                 {completedCount}/{batch?.totalCount ?? 0} ({progressPercent}%)
               </span>
             </div>
-            <div className="h-2 overflow-hidden rounded-full bg-muted">
+            <div className="h-2 overflow-hidden rounded-full bg-track">
               <div
-                className="h-full rounded-full bg-[hsl(var(--emerald-500))] transition-[width]"
+                className="h-full rounded-full bg-success transition-[width]"
                 style={{ width: `${progressPercent}%` }}
               />
             </div>
           </div>
 
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-            <div className="rounded-md border p-3">
-              <div className="text-mobile-caption pc:text-xs text-muted-foreground">
+            <div className="rounded-control bg-surface p-3">
+              <div className="text-mobile-caption pc:text-caption text-muted-foreground">
                 {t("importProgress.total")}
               </div>
-              <div className="mt-1 text-lg font-semibold">
+              <div className="mt-1 text-title font-semibold tabular-nums">
                 {batch?.totalCount ?? 0}
               </div>
             </div>
-            <div className="rounded-md border p-3">
-              <div className="text-mobile-caption pc:text-xs text-muted-foreground">
+            <div className="rounded-control bg-surface p-3">
+              <div className="text-mobile-caption pc:text-caption text-muted-foreground">
                 {t("importProgress.ready")}
               </div>
-              <div className="mt-1 text-lg font-semibold text-[hsl(var(--emerald-600))]">
+              <div className="mt-1 text-title font-semibold tabular-nums text-success">
                 {activityProgress.ready}
               </div>
             </div>
-            <div className="rounded-md border p-3">
-              <div className="text-mobile-caption pc:text-xs text-muted-foreground">
+            <div className="rounded-control bg-surface p-3">
+              <div className="text-mobile-caption pc:text-caption text-muted-foreground">
                 {t("importProgress.failed")}
               </div>
-              <div className="mt-1 text-lg font-semibold text-[hsl(var(--red-600))]">
+              <div className="mt-1 text-title font-semibold tabular-nums text-destructive">
                 {activityProgress.failed}
               </div>
             </div>
-            <div className="rounded-md border p-3">
-              <div className="text-mobile-caption pc:text-xs text-muted-foreground">
+            <div className="rounded-control bg-surface p-3">
+              <div className="text-mobile-caption pc:text-caption text-muted-foreground">
                 {t("importProgress.skipped")}
               </div>
-              <div className="mt-1 text-lg font-semibold text-[hsl(var(--yellow-600))]">
+              <div className="mt-1 text-title font-semibold tabular-nums text-warning">
                 {batch?.skippedCount ?? 0}
               </div>
             </div>
           </div>
 
           <div className="grid gap-3 sm:grid-cols-2">
-            <div className="rounded-md border p-3">
-              <div className="text-mobile-caption pc:text-xs text-muted-foreground">
+            <div className="rounded-control bg-surface p-3">
+              <div className="text-mobile-caption pc:text-caption text-muted-foreground">
                 {t("importProgress.batchStatus")}
               </div>
               <div className="mt-2">
                 <span
                   className={cn(
-                    "inline-flex rounded-full px-2 py-1 text-mobile-caption pc:text-xs font-medium",
+                    "inline-flex rounded-badge px-2 py-1 text-mobile-caption pc:text-caption font-medium",
                     getStatusTone(batch?.status),
                   )}
                 >
@@ -389,14 +400,14 @@ export function ImportBatchProgressDialog({
                 </span>
               </div>
             </div>
-            <div className="rounded-md border p-3">
-              <div className="text-mobile-caption pc:text-xs text-muted-foreground">
+            <div className="rounded-control bg-surface p-3">
+              <div className="text-mobile-caption pc:text-caption text-muted-foreground">
                 {t("importProgress.postProcessStatus")}
               </div>
               <div className="mt-2">
                 <span
                   className={cn(
-                    "inline-flex rounded-full px-2 py-1 text-mobile-caption pc:text-xs font-medium",
+                    "inline-flex rounded-badge px-2 py-1 text-mobile-caption pc:text-caption font-medium",
                     getStatusTone(batch?.postProcessJob?.status),
                   )}
                 >
@@ -412,19 +423,19 @@ export function ImportBatchProgressDialog({
                 {t("importProgress.itemListTitle")}
               </h4>
               {(batchQuery.isFetching || itemsQuery.isFetching) && (
-                <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />
+                <HugeIcon icon={Loading03Icon} className="h-4 w-4 animate-spin text-muted-foreground" />
               )}
             </div>
 
             <div className="flex flex-col space-y-2">
               {itemsQuery.isError ? (
-                <div className="rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-700 dark:border-red-950/50 dark:bg-red-950/20 dark:text-red-300">
+                <div className="rounded-control bg-destructive-soft p-3 text-body text-destructive">
                   {t("importProgress.itemsLoadFailed")}
                 </div>
               ) : visibleItems.length > 0 ? (
                 <div className="space-y-2">
                   {visibleItems.map((item) => (
-                    <div key={item.id} className="rounded-md border p-3 text-sm">
+                    <div key={item.id} className="rounded-control bg-surface px-4 py-3 text-body">
                       <div className="flex items-start justify-between gap-3">
                         <div className="min-w-0 flex-1">
                           <div
@@ -483,8 +494,8 @@ export function ImportBatchProgressDialog({
                         })()}
                       </div>
                       {hasImportItemFailure(item) && (
-                        <div className="mt-2 flex items-start gap-2 text-mobile-caption pc:text-xs text-red-600 dark:text-red-300">
-                          <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+                        <div className="mt-2 flex items-start gap-2 text-mobile-caption pc:text-caption text-destructive">
+                          <HugeIcon icon={AlertCircleIcon} className="mt-1 h-3.5 w-3.5 shrink-0" />
                           <span className="break-words">
                             {t(
                               item.lastErrorCode ===
@@ -499,7 +510,7 @@ export function ImportBatchProgressDialog({
                   ))}
                 </div>
               ) : (
-                <div className="rounded-md border p-3 text-sm text-muted-foreground">
+                <div className="rounded-control bg-surface p-3 text-body text-muted-foreground">
                   {t("importProgress.waitingForItems")}
                 </div>
               )}
@@ -516,7 +527,7 @@ export function ImportBatchProgressDialog({
             size="dialog-action"
             className={cn(
               adaptiveDialogFooterActionButtonClassName,
-              "w-full flex-none sm:w-full",
+              "w-full flex-none pc:w-auto",
             )}
             onClick={() => onOpenChange(false)}
           >
@@ -548,7 +559,7 @@ export function RecentImportBatchButton() {
   return (
     <>
       <Button variant="outline" size="sm" onClick={() => setOpen(true)}>
-        <Clock3 className="h-4 w-4 lg:mr-2" />
+        <HugeIcon icon={Clock01Icon} className="h-4 w-4 lg:mr-2" />
         <span className="hidden lg:block">{t("importProgress.openEntry")}</span>
       </Button>
       <ImportBatchProgressDialog

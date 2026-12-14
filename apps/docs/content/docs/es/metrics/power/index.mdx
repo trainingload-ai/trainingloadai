@@ -1,10 +1,10 @@
 ---
-title: "Potencia"
-description: "Qué es la potencia en el entrenamiento de resistencia, cómo se mide o estima en ciclismo y carrera a pie, y cómo usa Trainingload.ai la potencia para zonas, TSS, FTP, CP, NP y VI."
+title: Potencia
+description: Qué es la potencia en el entrenamiento de resistencia, cómo se mide o estima en ciclismo y carrera, y cómo la usa Trainingload.ai para zonas, TSS, FTP, CP, NP y VI.
 keywords:
   - "entrenamiento por potencia"
-  - "potencia en ciclismo"
-  - "potencia en carrera"
+  - "potencia ciclismo"
+  - "potencia carrera"
   - "potencia estimada"
   - "zonas de potencia"
   - "FTP"
@@ -26,78 +26,78 @@ Donde:
 - `F` es Fuerza (newtons).
 - `v` es Velocidad (m/s).
 
-En ciclismo, esto viene a significar que tu potencia sube cuando aplicas más fuerza sobre los pedales, cuando pedaleas más rápido o ambas cosas a la vez.
+En ciclismo esto significa, a grandes rasgos, que la potencia sube cuando aplicas más fuerza sobre los pedales o los giras más rápido.
 
-## Por qué es útil la potencia
+## Por qué resulta útil la potencia
 
-En comparación con la frecuencia cardíaca o el ritmo, la potencia ofrece varias ventajas prácticas:
+Frente a la frecuencia cardíaca o el ritmo, la potencia tiene varias ventajas prácticas:
 
-1.  **Respuesta rápida**: la frecuencia cardíaca tarda en reaccionar ante los cambios de intensidad, mientras que la potencia responde casi al instante.
-2.  **Rendimiento externo claro**: la frecuencia cardíaca se ve afectada por el estrés, la cafeína, el sueño, la temperatura y la deshidratación; la potencia describe directamente la tasa de trabajo producida.
-3.  **Base para modelos de carga**: la potencia es una entrada clave para FTP, CP, IF, TSS, NP y VI.
-4.  **Útil en cualquier terreno**: cuesta arriba o con viento en contra, el ritmo puede caer, pero la potencia ayuda a mantener un esfuerzo mucho más homogéneo.
+1. **Respuesta inmediata:** la frecuencia cardíaca reacciona con retardo ante cambios de intensidad, mientras que la potencia responde casi al instante.
+2. **Producción externa clara:** el pulso se ve afectado por estrés, cafeína, sueño, calor y deshidratación; la potencia describe directamente el trabajo que estás produciendo.
+3. **Base para modelos de carga:** es una entrada clave para FTP, CP, IF, TSS, NP y VI.
+4. **Estable en cualquier terreno:** cuesta arriba o con viento en contra el ritmo cae, pero la potencia te ayuda a mantener un esfuerzo uniforme.
 
-Aun así, la potencia no cuenta toda la historia. La calidad del sensor, la calibración, las pérdidas de transmisión, el viento, la superficie, la técnica de carrera, la fatiga y el calor influyen en su interpretación. Trainingload.ai lee la potencia junto con la frecuencia cardíaca, el ritmo, el RPE y la carga reciente.
+Aun así, la potencia no cuenta toda la historia. La calidad y calibración del sensor, las pérdidas de transmisión, el viento, la superficie, la técnica de carrera, la fatiga y el calor influyen en su lectura. Trainingload.ai interpreta la potencia junto con frecuencia cardíaca, ritmo, RPE y carga reciente.
 
 ## Potencia estimada
 
-No todo el mundo tiene un potenciómetro. Trainingload.ai puede estimar la potencia mediante un modelo físico. Las estimaciones se guardan en una serie separada `calculatedPower` y nunca se muestran como `power` medida por un dispositivo.
+No todo el mundo tiene potenciómetro. Trainingload.ai puede estimar la potencia mediante un modelo físico. Las estimaciones se mantienen separadas de las grabaciones con potenciómetro y nunca se muestran como potencia medida por dispositivo.
 
-La versión 1 es explícitamente un modelo en llano: utiliza velocidad, masa corporal y parámetros fijos versionados, ignorando la pendiente. Cuando al menos el 50 % de las muestras contiene potencia medida válida, la potencia medida siempre prevalece.
+El modelo actual supone terreno llano: utiliza velocidad, peso corporal y parámetros fijos estándar, sin tener en cuenta la pendiente. Cuando al menos el 50% de las muestras contiene potencia medida válida, siempre prevalece la potencia medida.
 
 ### Principios de estimación
 
 #### Estimación de potencia en ciclismo
 
-Cuando sales en bicicleta al aire libre, tu potencia se destina principalmente a vencer:
+Cuando pedaleas al aire libre, tu potencia se dedica principalmente a vencer:
 
 $$
 P_{calculated} = (P_{rolling} + P_{air}) / (1 - drivetrainLoss)
 $$
 
-La versión 1 emplea una estructura Gribble en estado estacionario en llano con resistencia a la rodadura, resistencia aerodinámica y pérdidas de transmisión. El peso de la bici, Crr, CdA, la densidad del aire y las pérdidas usan valores por defecto versionados. La pendiente, la aceleración y el viento en tiempo real se excluyen intencionadamente.
+El modelo actual usa una formulación de Gribble en llano y régimen estable con resistencia a la rodadura, resistencia aerodinámica y pérdidas de transmisión, con valores predeterminados estándar de masa de la bici, Crr, CdA, densidad del aire y pérdidas de transmisión. Pendiente, aceleración y viento en vivo se excluyen intencionadamente.
 
 ### Requisitos para estimaciones útiles
 
 La utilidad de la potencia estimada depende mucho de la calidad de los datos de entrada:
-- **Peso corporal y de la bicicleta**: conviene configurarlos con la mayor precisión posible.
-- **Precisión de la velocidad GPS**: las oscilaciones del GPS distorsionan directamente la estimación.
-- **Factores ambientales**: los modelos normalmente no detectan la dirección del viento (a favor o en contra) ni el estado del firme, por lo que el margen de error crece en días ventosos.
+- **Peso corporal y de la bicicleta:** deben configurarse con la mayor precisión posible.
+- **Precisión de la velocidad GPS:** los saltos de velocidad afectan directamente a la estimación.
+- **Factores ambientales:** los modelos no observan la dirección del viento (a favor/en contra) ni el estado del asfalto, por lo que el error aumenta en días ventosos.
 
 La potencia estimada sirve sobre todo para seguir tendencias dentro del mismo modelo, no como sustituto de un potenciómetro.
 
-#### Estimación de potencia en carrera a pie
+#### Estimación de potencia en carrera
 
-La estimación de potencia corriendo difiere del ciclismo. No existe una transmisión mecánica donde medir vatios reales; es una estimación modelada del gasto metabólico necesario para sostener una velocidad determinada.
+La potencia estimada en carrera difiere de la del ciclismo. No existe una transmisión mecánica donde medir vatios: es una estimación modelada del gasto metabólico necesario para sostener una velocidad dada.
 
-Cuando una carrera carece de potencia medida fiable, Trainingload.ai genera una estimación separada a partir de **velocidad, masa corporal y estatura**. La versión 1 usa el coste en llano y no lee la pendiente.
+Cuando una carrera carece de potencia medida fiable, Trainingload.ai genera una estimación separada a partir de **velocidad, peso corporal y estatura**. El modelo actual usa coste energético en llano y no lee la pendiente.
 
-Un enfoque habitual consiste en estimar un «coste energético por distancia» para una pendiente dada (`J/kg/m`) y multiplicarlo por velocidad y peso para obtener vatios:
+Un enfoque habitual estima un «coste energético por distancia» (`J/kg/m`) y lo multiplica por la velocidad y el peso para obtener vatios:
 
 $$
 Power(W) = Cost(J/kg/m) * Speed(m/s) * Weight(kg)
 $$
 
-La versión 1 emplea un coste en llano de `3.6 J/kg/m`, además de la eficiencia dependiente de la velocidad y el coste aerodinámico.
+Utiliza un coste energético en llano de `3.6 J/kg/m`, combinado con eficiencia dependiente de la velocidad y resistencia aerodinámica.
 
-**Requisitos para estimaciones útiles** (también aplicables a la carrera):
+**Requisitos para estimaciones útiles** (también aplican en carrera):
 
-- **Velocidad fiable**: el ruido en la velocidad GPS altera directamente la estimación.
-- **Peso corporal preciso**: los vatios escalan de forma lineal con el peso.
-- **Aproximación**: el viento, la elasticidad de la superficie, la técnica de carrera o las aceleraciones y cambios de ritmo son difíciles de capturar por completo. Úsala para tendencias y comparaciones, no como medición absoluta.
+- **Velocidad fiable:** los saltos de GPS distorsionan la estimación.
+- **Peso corporal preciso:** los vatios escalan linealmente con el peso.
+- **Aproximación:** viento, tipo de superficie, técnica y aceleraciones son difíciles de capturar por completo. Úsala para tendencias y comparaciones, no como medición absoluta.
 
 ## Cómo usa Trainingload.ai la potencia
 
-- **Definir zonas de intensidad**: la potencia medida ancla el FTP, la CP y las zonas de potencia.
-- **Calcular la carga**: la carga formal derivada de potencia y los récords usan únicamente potencia medida; las estimaciones no modifican las métricas de capacidad del deportista.
-- **Revisar la gestión del ritmo**: el VI y la NP ayudan a ver si un esfuerzo fue constante o lleno de aceleraciones.
-- **Completar el contexto cuando falta sensor**: la gráfica de potencia y la pantalla de registro en vivo pueden mostrar una estimación claramente etiquetada. El GOVSS en carrera utiliza la misma familia de modelos, pero aplica su propio cálculo de umbral y ventana temporal.
+- **Definir zonas de intensidad:** la potencia medida ancla FTP, CP y las zonas de potencia.
+- **Calcular carga:** la carga formal derivada de potencia y los récords usan únicamente potencia medida; las estimaciones no alteran tus métricas de capacidad.
+- **Revisar la dosificación:** VI y NP muestran si el esfuerzo fue constante o lleno de tirones.
+- **Completar contexto faltante:** el gráfico de potencia y la grabación en directo pueden mostrar una estimación claramente etiquetada. GOVSS en carrera usa la misma familia de modelo, pero aplica su propio cálculo de umbral y ventana temporal.
 
-## Herramientas y documentación relacionada
+## Herramientas y documentos relacionados
 
-- [Estima tu FTP y carga desde un archivo de actividad](/es/ftp-calculator)
-- [Ajusta tu Potencia crítica para planificar tu carga](/es/critical-power-calculator)
-- [Calcula tus zonas de potencia](/es/power-zones-calculator)
-- [FTP (Functional Threshold Power)](/es/docs/metrics/power/functional-threshold-power)
-- [CP (Potencia crítica)](/es/docs/metrics/power/critical-power)
-- [NP (Potencia normalizada)](/es/docs/metrics/power/normalized-power)
+- [Estimar el FTP desde un archivo de actividad](/es/ftp-calculator)
+- [Ajustar Potencia crítica para planificar tu carga](/es/critical-power-calculator)
+- [Calcular zonas de potencia de entrenamiento](/es/power-zones-calculator)
+- [Potencia umbral funcional (FTP)](/es/docs/metrics/power/functional-threshold-power)
+- [Potencia crítica (CP)](/es/docs/metrics/power/critical-power)
+- [Potencia normalizada (NP)](/es/docs/metrics/power/normalized-power)

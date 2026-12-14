@@ -1,35 +1,37 @@
 ---
-title: Diagnosticar Problemas em Dados de Atividade, Carga e Recuperação
-description: Parta do sintoma visível até o dado ausente ou o estado de processamento antes de alterar limiares, fontes de carga ou decisões de treino.
-seoTitle: "Atividade ou Carga de Treino Ausente? Guia de Diagnóstico"
-seoDescription: Diagnostique atividades ausentes, carga de treino, métricas de recuperação e erros de processamento rastreando cada sintoma até a origem e o status dos dados.
-keywords: ["dados de atividade ausentes", "carga de treino ausente", "solução de problemas sincronização", "dados de recuperação"]
+title: Diagnosticar problemas de atividade, carga e recuperação
+description: Identifique a causa real de treinos ausentes, carga em branco, sono ou HRV vazios e falhas de sincronização no relógio antes de alterar configurações.
+seoTitle: "Atividade ou Carga Ausente? Guia de Diagnóstico"
+seoDescription: Diagnostique passo a passo atividades ausentes, carga de treino em branco, métricas de recuperação vazias e falhas de envio ao relógio antes de alterar limiares ou reconectar plataformas.
+keywords: ["dados de atividade ausentes", "carga de treino em branco", "problemas sincronização atividade", "dados de recuperação"]
 ---
 
-# Diagnosticar Problemas em Dados de Atividade, Carga e Recuperação
+# Diagnosticar problemas de atividade, carga e recuperação
 
-## Comece pelo sintoma
+Quando um treino não aparece, a carga de treino fica em branco, o sono ou a HRV aparecem vazios ou uma sessão planejada não chega ao relógio, evite mexer nos limiares ou desconectar tudo de imediato. Comece pelo sintoma abaixo para localizar a causa real em poucos minutos.
 
-| Sintoma | O que verificar primeiro | Próximo guia indicado |
+## Comece pelo que aparece na tela
+
+| O que você vê | Confira isto primeiro | Guia detalhado |
 | --- | --- | --- |
-| Atividade ausente | Conexão com o provedor, período de importação e status do arquivo | [Conectar dados](/pt-BR/docs/guide/connect-data) |
-| Atividade duplicada | Múltiplos caminhos de importação e identificadores de origem | [Integrações](/pt-BR/docs/guide/integrations) |
-| Atividade existe, mas sem carga | Status de processamento, duração, frequência cardíaca, potência, ritmo e limiares do perfil | [Detalhes da atividade](/pt-BR/docs/guide/activity-detail) |
-| Gráficos ou voltas falham | Se o arquivo de origem forneceu registros e voltas | [Enviar arquivos de atividade](/pt-BR/docs/guide/upload-activity-files) |
-| Sono, VFC (HRV) ou FC de repouso vazios | Permissões de saúde, cobertura do provedor, data e fuso horário | [Conta, permissões e uso](/pt-BR/docs/guide/account-permissions-and-usage) |
-| PMC parece baixo ou alto demais | Duplicidades, dias ausentes, modalidade selecionada, fonte de carga e alterações de limiares | [Fluxo de análise de treino](/pt-BR/docs/guide/training-analysis-workflow) |
+| O treino não aparece | Se a plataforma continua conectada, o período de sincronização e se o arquivo ainda está processando | [Conectar dados](/pt-BR/docs/guide/connect-data) |
+| O mesmo treino aparece duas vezes | Se mais de uma plataforma sincronizou a mesma sessão, ou se você também enviou um arquivo manualmente | [Integrações](/pt-BR/docs/guide/integrations) |
+| O treino existe, mas a carga está em branco | Se o processamento terminou e se a gravação tem duração mais frequência cardíaca, potência ou ritmo junto dos limiares correspondentes | [Detalhes da atividade](/pt-BR/docs/guide/activity-detail) |
+| Faltam gráficos ou voltas | Se o arquivo original realmente gravou séries de sensores e marcadores de volta | [Enviar arquivos de atividade](/pt-BR/docs/guide/upload-activity-files) |
+| Sono, HRV ou FC de repouso estão vazios | Permissões de saúde dessa plataforma, se ela fornece essa métrica e o fuso horário da sua conta (confira os cartões de saúde na Visão geral ou no celular em **Eu → Registros de saúde**) | [Conta, permissões e uso](/pt-BR/docs/guide/account-permissions-and-usage) |
+| O treino planejado não chegou ao relógio ou ciclocomputador, ou aparece simplificado / ignorado | Se **Sincronizar treinos planejados** está ativado em **Configurações**, se a sessão está nos próximos 7 dias, múltiplos do comprimento da piscina na natação ou limites de etapas do dispositivo | [Solução de problemas](/pt-BR/docs/guide/troubleshooting) |
+| A curva PMC deu um salto inesperado para cima ou para baixo | Treinos duplicados, dias ausentes, filtro de modalidade ativo, prioridade de fonte de carga ou uma mudança recente de limiar | [Fluxo de análise de treino](/pt-BR/docs/guide/training-analysis-workflow) |
 
-## Diagnostique em ordem
+## Cinco passos para isolar o problema
 
-1. Confirme a fonte esperada e o período.
-2. Confirme se a fonte forneceu o fluxo de sensores necessário.
-3. Verifique o status de importação e processamento.
-4. Confira os limiares do perfil e a prioridade da fonte de carga.
-5. Compare uma atividade afetada com uma atividade sabidamente correta.
-6. Só então altere configurações ou entre em contato com o suporte.
+1. **Confira primeiro a origem e o fuso horário**: confirme qual plataforma ou relógio gravou o treino e verifique o fuso horário da sua conta para que uma sessão tarde da noite ou de madrugada não caia no dia vizinho.
+2. **Verifique se o processamento terminou**: confira se a atividade aparece como **Pronta** em Atividades. Se ainda estiver processando, aguarde um instante e atualize; se falhou, leia primeiro o erro exibido na tela.
+3. **Inspecione a cobertura de sensores em Detalhes da atividade**: veja se frequência cardíaca, potência, ritmo ou GPS foram realmente gravados. Métricas que dependem de um sensor ausente permanecem em branco.
+4. **Verifique seus limiares e a prioridade de fonte de carga**: abra [Perfil, limiares e zonas](/pt-BR/docs/guide/profile-thresholds-zones) para confirmar limiares realistas para aquela modalidade (como ritmo de limiar, LTHR ou FTP) e se a fonte de carga preferida corresponde aos sensores que você realmente usa.
+5. **Compare com um treino recente que funcionou bem**: abra um treino parecido recente que exibiu tudo normalmente e compare plataforma de origem, sensores usados e método de gravação. Altere configurações ou acione o suporte apenas depois de saber o que está diferente.
 
-## Reúna evidências seguras para o suporte
+## O que incluir se entrar em contato com o suporte
 
-Inclua a data da atividade, modalidade, fonte, status visível, resultado esperado versus obtido e se o problema é reproduzível. Remova endereços de e-mail, tokens OAuth, chaves de API, localização residencial precisa e identificadores privados do provedor.
+Informe a data da atividade, a modalidade, a fonte de dados, o status exibido, o que você esperava versus o que aconteceu e se o problema se repete. Antes de enviar capturas de tela ou arquivos, remova endereços de e-mail, credenciais de login, tokens de acesso, chaves de API, localização GPS de casa e IDs privados de contas de terceiros.
 
-Não edite limiares apenas para forçar um valor de carga preferido. Alterações de configuração afetam interpretações futuras e podem modificar o histórico derivado.
+> Dica: mantenha seus limiares alinhados ao seu condicionamento atual real em vez de ajustá-los para deixar a carga mais bonita—mudanças de limiar afetam suas zonas e a comparação entre as tendências futuras e o seu histórico.

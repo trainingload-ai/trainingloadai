@@ -280,6 +280,13 @@ describe('UserService.applyTimelineProjectionBatch', () => {
       { emitAsync: jest.fn(async () => []) } as never,
       users,
       analysisConfigs(prisma, users),
+      {
+        observe: async (
+          _userId: unknown,
+          _tx: unknown,
+          write: () => Promise<unknown>,
+        ) => write(),
+      } as never,
     );
     const activityEnd = new Date('2026-07-16T02:05:11.000Z');
     const endedAtMidnight = new Date('2026-07-17T00:00:00.000Z');
@@ -387,7 +394,9 @@ describe('UserService.applyTimelineProjectionBatch', () => {
         type: { in: expect.any(Array) },
         effectiveDate: { lte: asOf },
       },
-      orderBy: { effectiveDate: 'desc' },
+      orderBy: [{ effectiveDate: 'desc' }, { createdAt: 'desc' }],
+      distinct: ['type'],
+      select: { type: true, value: true },
     });
   });
 

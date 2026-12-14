@@ -13,6 +13,8 @@ const layerState = vi.hoisted(() => ({
 }));
 const useActivityLayerMock = vi.hoisted(() => vi.fn());
 
+vi.mock("@/lib/api", () => ({ apiFetch: vi.fn() }));
+
 vi.mock("next/dynamic", () => ({
   default: () =>
     function MockMap({ containerId }: { containerId: string }) {
@@ -49,7 +51,7 @@ describe("MobileActivityMapHero", () => {
       <MobileActivityMapHero
         activity={{ ...activity, mapThumbnailUrl: "https://example.test/map" }}
         activityId="other-one"
-        meta="Other · Jul 18"
+        metadata={{date:"Jul 18",source:"Source · Garmin"}} sportLabel="Other"
         showMap={false}
         title="Generic workout"
       />,
@@ -57,7 +59,7 @@ describe("MobileActivityMapHero", () => {
 
     expect(useActivityLayerMock).toHaveBeenCalledWith("other-one", false);
     expect(screen.getByTestId("mobile-activity-map-hero")).toHaveClass(
-      "h-[190px]",
+      "h-[180px]",
     );
     expect(screen.queryByTestId("map-thumbnail")).not.toBeInTheDocument();
   });
@@ -67,13 +69,13 @@ describe("MobileActivityMapHero", () => {
       <MobileActivityMapHero
         activity={activity}
         activityId="run-one"
-        meta="RUN · Jul 18"
+        metadata={{date:"Jul 18",source:"Source · Garmin"}} sportLabel="Run"
         title="Evening Run"
       />,
     );
 
     expect(screen.getByTestId("mobile-activity-map-hero")).toHaveClass(
-      "h-[190px]",
+      "h-[180px]",
     );
     expect(screen.queryByTestId("pc-route-map")).not.toBeInTheDocument();
   });
@@ -91,17 +93,36 @@ describe("MobileActivityMapHero", () => {
       <MobileActivityMapHero
         activity={activity}
         activityId="run-one"
-        meta="RUN · Jul 18"
+        metadata={{date:"Jul 18",source:"Source · Garmin"}} sportLabel="Run"
         title="Evening Run"
       />,
     );
 
     expect(screen.getByTestId("mobile-activity-map-hero")).toHaveClass(
-      "h-[max(480px,calc(100dvh-194px))]",
+      "h-[clamp(360px,44dvh,410px)]",
     );
+    expect(screen.getByText("Source · Garmin")).toBeVisible();
+    expect(screen.getByRole("heading", { name: "Evening Run" })).toBeVisible();
     expect(screen.getByTestId("pc-route-map")).toHaveAttribute(
       "data-container-id",
       expect.stringMatching(/^calendar-/),
     );
   });
+});
+
+it("keeps an embedded activity header concise when no route exists", () => {
+  layerState.value = { data: undefined, isLoading: false };
+  render(
+    <MobileActivityMapHero
+      activity={activity}
+      activityId="run-one"
+      metadata={{date:"Jul 18",source:"Source · Garmin"}} sportLabel="Run"
+      title="Evening Run"
+      compact
+    />,
+  );
+  expect(screen.getByRole("heading", { name: "Evening Run" })).toBeVisible();
+  expect(screen.getByTestId("mobile-activity-map-hero")).toHaveClass("h-[156px]", "bg-transparent");
+  expect(screen.getByText("Source · Garmin")).toBeVisible();
+  expect(screen.getByText("Jul 18")).toBeVisible();
 });

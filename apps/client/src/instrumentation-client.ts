@@ -1,4 +1,4 @@
-import { capturePendingAccessToken } from "@deployment/managed-ui";
+import { capturePendingAccessToken } from "@deployment/client-bootstrap";
 import { initializeDeploymentAnalytics } from "@deployment/analytics";
 
 // Deployment extensions may consume sensitive URL fragments before an

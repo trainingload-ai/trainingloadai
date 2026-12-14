@@ -2,7 +2,7 @@
 
 import { useQuery } from "@tanstack/react-query";
 import dayjs from "dayjs";
-import { CalendarDays } from "lucide-react";
+import { Calendar03Icon } from "@hugeicons/core-free-icons";
 import { useFormatter, useTranslations } from "next-intl";
 import { addCalendarDays } from "@shared/plan-calendar";
 import type { CoachPlanCalendar } from "@shared/ai-coach-schema";
@@ -17,22 +17,21 @@ import {
   calendarWorkoutStatusClassName,
 } from "../calendar/components/CalendarWorkoutPreview";
 import { startOfCalendarWeek } from "../calendar/components/utils";
-import { CoachCalendarWorkingDraftCard } from "./coach-calendar-working-draft-card";
 import { useCalendarWorkingDraftQuery } from "../calendar/components/use-calendar-working-draft";
 import { CoachPreviewCard } from "./cards/coach-preview-card";
 
 export function CoachPublishedCalendarCard({
   calendar,
   onOpen,
-  expired = false,
+  className,
 }: {
   calendar: CoachPlanCalendar;
-  onOpen: () => void;
-  expired?: boolean;
+  onOpen: (date?: string) => void;
+  className?: string;
 }) {
   const t = useTranslations();
   const format = useFormatter();
-  const workingQuery = useCalendarWorkingDraftQuery(calendar.planId, !expired);
+  const workingQuery = useCalendarWorkingDraftQuery(calendar.planId, true);
   const weekStartsOn = useCalendarWeekStartsOn();
   const weekStart = startOfCalendarWeek(
     dayjs(calendar.initialDate),
@@ -81,6 +80,7 @@ export function CoachPublishedCalendarCard({
       day: "numeric",
       timeZone: "UTC",
     });
+  const pendingEditCount = workingQuery.data?.edits?.length ?? 0;
   const subtitle = [
     `${shortDate(weekStart)} – ${shortDate(weekEnd)}`,
     workouts && t("CalendarExperience.planWorkoutCount", { count: weekCount }),
@@ -88,34 +88,27 @@ export function CoachPublishedCalendarCard({
     .filter(Boolean)
     .join(" · ");
 
-  if (
-    !expired &&
-    (workingQuery.data || workingQuery.isError || workingQuery.isPending)
-  )
-    return (
-      <CoachCalendarWorkingDraftCard
-        planId={calendar.planId}
-        title={calendar.title}
-        onOpen={onOpen}
-      />
-    );
   return (
-    <div
-      className={cn("@container w-full", expired && "opacity-60")}
-      data-calendar-card-expired={expired || undefined}
-    >
+    <div className={cn("@container w-full", className)}>
       <CoachPreviewCard
         title={calendar.title}
-        subtitle={
-          expired
-            ? `${t("CalendarMove.workingDraft.expired")} · ${subtitle}`
-            : subtitle
-        }
-        icon={CalendarDays}
+        subtitle={subtitle}
+        icon={Calendar03Icon}
         actionLabel={t("AiCoachPage.workspace.viewCalendar")}
-        onOpen={onOpen}
-        disabled={expired}
+        onOpen={() => onOpen(calendar.initialDate)}
       >
+        {pendingEditCount > 0 ? (
+          <div
+            data-calendar-working-status
+            className="mb-2 flex items-center gap-2 rounded-control bg-muted px-3 py-1 text-caption text-foreground"
+          >
+            <span>
+              {t("CalendarMove.workingDraft.summaryReady", {
+                count: pendingEditCount,
+              })}
+            </span>
+          </div>
+        ) : null}
         <ol className="grid grid-cols-7 gap-1 @min-[35rem]:gap-2">
           {Array.from({ length: 7 }, (_, index) => {
             const key = addCalendarDays(weekStart, index);
@@ -128,78 +121,91 @@ export function CoachPublishedCalendarCard({
             const title =
               primaryWorkout?.name?.trim() ||
               t("CalendarExperience.plannedTraining");
+            const dayLabel = format.dateTime(day, {
+              weekday: "short",
+              month: "numeric",
+              day: "numeric",
+              timeZone: "UTC",
+            });
             return (
-              <li
-                key={key}
-                className={cn(
-                  "flex min-w-0 flex-col items-center gap-1 rounded-control py-1.5",
-                  "@min-[35rem]:items-stretch @min-[35rem]:gap-2 @min-[35rem]:py-0",
-                  selected &&
-                    "bg-primary text-primary-foreground @min-[35rem]:bg-transparent @min-[35rem]:text-foreground",
-                )}
-              >
-                <span
+              <li key={key} className="flex min-w-0">
+                <button
+                  type="button"
+                  data-calendar-day={key}
+                  aria-label={dayLabel}
+                  aria-current={selected ? "date" : undefined}
+                  onClick={() => onOpen(key)}
                   className={cn(
-                    "text-center text-[10px] @min-[35rem]:text-xs @min-[35rem]:text-muted-foreground",
-                    !selected && "text-muted-foreground",
+                    "relative z-10 flex w-full min-w-0 flex-col items-center gap-1 rounded-control py-2 text-start transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                    "@min-[35rem]:items-stretch @min-[35rem]:gap-2 @min-[35rem]:py-0",
+                    selected
+                      ? "bg-primary text-primary-foreground @min-[35rem]:bg-transparent @min-[35rem]:text-foreground"
+                      : "hover:bg-muted/80 @min-[35rem]:hover:bg-transparent",
                   )}
                 >
-                  {format.dateTime(day, { weekday: "short", timeZone: "UTC" })}
-                </span>
-                <div
-                  className={cn(
-                    "flex flex-1 flex-col items-center gap-1 rounded-control",
-                    "@min-[35rem]:min-h-[100px] @min-[35rem]:items-stretch @min-[35rem]:gap-1.5 @min-[35rem]:bg-card @min-[35rem]:p-2",
-                    !inMonth &&
-                      "@min-[35rem]:bg-secondary @min-[35rem]:text-muted-foreground",
-                    selected &&
-                      "@min-[35rem]:ring-2 @min-[35rem]:ring-inset @min-[35rem]:ring-ring",
-                  )}
-                >
-                  <time
-                    dateTime={key}
-                    aria-current={selected ? "true" : undefined}
-                    className="text-sm font-semibold tabular-nums"
-                  >
-                    {day.getUTCDate()}
-                  </time>
                   <span
-                    aria-hidden
                     className={cn(
-                      "size-1 rounded-full @min-[35rem]:hidden",
-                      primaryWorkout
-                        ? selected
-                          ? "bg-current"
-                          : "bg-success"
-                        : "bg-transparent",
+                      "text-center text-caption @min-[35rem]:text-xs @min-[35rem]:text-muted-foreground",
+                      !selected && "text-muted-foreground",
                     )}
-                  />
-                  {primaryWorkout ? (
-                    <div className="hidden min-w-0 space-y-1 @min-[35rem]:block">
-                      <div
-                        className={cn(
-                          "flex min-w-0 flex-col gap-1 rounded-xs p-1",
-                          calendarWorkoutStatusClassName(
-                            getPlanWorkoutDisplayKind(primaryWorkout),
-                          ),
-                        )}
-                      >
-                        <CalendarWorkoutPreview
-                          workout={primaryWorkout}
-                          title={title}
-                        />
+                  >
+                    {format.dateTime(day, { weekday: "short", timeZone: "UTC" })}
+                  </span>
+                  <div
+                    className={cn(
+                      "flex flex-1 flex-col items-center gap-1 rounded-control",
+                      "@min-[35rem]:min-h-[100px] @min-[35rem]:items-stretch @min-[35rem]:gap-2 @min-[35rem]:bg-surface @min-[35rem]:p-2",
+                      !inMonth &&
+                        "@min-[35rem]:bg-secondary @min-[35rem]:text-muted-foreground",
+                      selected &&
+                        "@min-[35rem]:ring-2 @min-[35rem]:ring-inset @min-[35rem]:ring-ring",
+                    )}
+                  >
+                    <time
+                      dateTime={key}
+                      aria-current={selected ? "true" : undefined}
+                      className="text-sm font-semibold tabular-nums"
+                    >
+                      {day.getUTCDate()}
+                    </time>
+                    <span
+                      aria-hidden
+                      className={cn(
+                        "size-1 rounded-full @min-[35rem]:hidden",
+                        primaryWorkout
+                          ? selected
+                            ? "bg-current"
+                            : "bg-success"
+                          : "bg-transparent",
+                      )}
+                    />
+                    {primaryWorkout ? (
+                      <div className="hidden min-w-0 space-y-1 @min-[35rem]:block">
+                        <div
+                          className={cn(
+                            "flex min-w-0 flex-col gap-1 rounded-xs p-1",
+                            calendarWorkoutStatusClassName(
+                              getPlanWorkoutDisplayKind(primaryWorkout),
+                            ),
+                          )}
+                        >
+                          <CalendarWorkoutPreview
+                            workout={primaryWorkout}
+                            title={title}
+                          />
+                        </div>
+                        {dayWorkouts.length > 1 ? (
+                          <p className="text-caption text-muted-foreground">
+                            +
+                            {t("CalendarExperience.planWorkoutCount", {
+                              count: dayWorkouts.length - 1,
+                            })}
+                          </p>
+                        ) : null}
                       </div>
-                      {dayWorkouts.length > 1 ? (
-                        <p className="text-[10px] text-muted-foreground">
-                          +
-                          {t("CalendarExperience.planWorkoutCount", {
-                            count: dayWorkouts.length - 1,
-                          })}
-                        </p>
-                      ) : null}
-                    </div>
-                  ) : null}
-                </div>
+                    ) : null}
+                  </div>
+                </button>
               </li>
             );
           })}

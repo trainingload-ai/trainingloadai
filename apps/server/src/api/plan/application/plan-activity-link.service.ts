@@ -47,10 +47,11 @@ export class PlanActivityLinkService implements OnModuleInit {
     tx: PlanDb,
   ): Promise<void> {
     if (workoutIds.length === 0) return;
+    const sortedWorkoutIds = Array.from(new Set(workoutIds)).sort();
     const stillLinked = await this.links.findMany(
       {
         where: {
-          planWorkoutId: { in: workoutIds },
+          planWorkoutId: { in: sortedWorkoutIds },
           unlinkedAt: null,
           role: 'PRIMARY',
         },
@@ -61,10 +62,13 @@ export class PlanActivityLinkService implements OnModuleInit {
     const stillLinkedIds = new Set(
       stillLinked.map((link) => link.planWorkoutId),
     );
-    const orphanedIds = workoutIds.filter(
+    const orphanedIds = sortedWorkoutIds.filter(
       (workoutId) => !stillLinkedIds.has(workoutId),
     );
     if (orphanedIds.length === 0) return;
+    for (const workoutId of orphanedIds) {
+      await this.workouts.lockForUpdate?.(workoutId, tx);
+    }
     await this.workouts.updateMany(
       {
         where: { id: { in: orphanedIds }, status: 'DONE' },
@@ -85,21 +89,22 @@ export class PlanActivityLinkService implements OnModuleInit {
     unlinkedAt = new Date(),
   ): Promise<void> {
     if (activityIds.length === 0) return;
-    const autoCompletedWorkoutIds = Array.from(
-      new Set(
-        (
-          await Promise.all(
-            activityIds.map((activityId) =>
-              this.findAutoCompletedWorkoutIdsForActivity(activityId, tx),
-            ),
-          )
-        ).flat(),
-      ),
+    const sortedActivityIds = Array.from(new Set(activityIds)).sort(
+      (a, b) => a - b,
     );
+    const autoCompletedSet = new Set<string>();
+    for (const activityId of sortedActivityIds) {
+      const linked = await this.findAutoCompletedWorkoutIdsForActivity(
+        activityId,
+        tx,
+      );
+      for (const wid of linked) autoCompletedSet.add(wid);
+    }
+    const autoCompletedWorkoutIds = Array.from(autoCompletedSet).sort();
     await this.links.updateMany(
       {
         where: {
-          activityId: { in: activityIds },
+          activityId: { in: sortedActivityIds },
           unlinkedAt: null,
         },
         data: { unlinkedAt },
@@ -180,5 +185,21 @@ export class PlanActivityLinkService implements OnModuleInit {
     options?: Parameters<PlanWriteSupport['removeActivityPlanLinkByHash']>[2],
   ) {
     return this.write.removeActivityPlanLinkByHash(userId, hashId, options);
+  }
+
+  notifyActivityLinkChanged(
+    userId: string,
+    reason: 'activity_link' | 'activity_unlink',
+    workoutIds: string[] = [],
+    planId: string | null = null,
+    affectedDays?: string[],
+  ) {
+    return this.write.notifyActivityLinkChanged(
+      userId,
+      reason,
+      workoutIds,
+      planId,
+      affectedDays,
+    );
   }
 }

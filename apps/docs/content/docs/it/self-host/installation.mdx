@@ -1,22 +1,22 @@
 ---
-title: Guida rapida al self-host
-description: Verifica una release firmata di Trainingload.ai, installa l'istanza locale, configura l'account Owner e crea il primo backup verificato.
-seoTitle: "Installa Trainingload.ai in self-host con release firmata"
-seoDescription: "Segui la guida rapida self-host per Linux, macOS o Windows: verifica la release firmata, installa in sicurezza, configura l'Owner ed esegui il primo backup."
+title: Avvio rapido self-host
+description: Verifica una release firmata di Trainingload.ai, installa l’istanza locale, crea l’account Owner e salva il tuo primo backup verificato.
+seoTitle: "Installa Trainingload.ai Self-Hosted da Release Firmata"
+seoDescription: "Segui l’avvio rapido ufficiale di Trainingload.ai su Linux, macOS o Windows: verifica la release, installa in sicurezza, crea l’account Owner ed esegui il primo backup."
 keywords:
   [
-    "installare Trainingload.ai",
-    "guida rapida self-host",
+    "installa Trainingload.ai",
+    "avvio rapido self-host",
     "pacchetto release firmato",
-    "self-host Docker Compose",
+    "Docker Compose self-host",
   ]
 ---
 
-# Guida rapida al self-host
+# Avvio rapido self-host
 
-## Risultato atteso
+## Risultato
 
-Terminerai con un'istanza locale funzionante di Trainingload.ai, un account Owner configurato, un controllo di salute positivo e un primo backup verificato.
+Al termine avrai un’istanza locale di Trainingload.ai in esecuzione, il tuo account Owner personale pronto, un controllo di integrità superato e il tuo primo backup verificato.
 
 ## Prima di iniziare
 
@@ -26,22 +26,22 @@ Prepara uno di questi host supportati:
 - macOS su Apple Silicon con Docker Desktop;
 - Windows 11 su `amd64` con Docker Desktop tramite WSL2 e container Linux.
 
-L'host richiede inoltre:
+L’host richiede inoltre:
 
 - Node.js 22 o successivo;
 - Docker Engine e Docker Compose v2;
-- Cosign con supporto per `verify-blob --bundle`;
-- almeno 2 CPU, 2 GiB di memoria e 5 GiB di spazio libero su disco per Core Local.
+- Cosign con supporto `verify-blob --bundle`;
+- almeno 2 core CPU, 2 GiB di RAM e 5 GiB di spazio disco libero per Core Local.
 
-Scarica l'archivio della release nella versione esatta, il file checksum e il relativo bundle di firma dalla pagina ufficiale [GitHub Releases](https://github.com/trainingload-ai/trainingloadai/releases). Non usare un checkout del codice sorgente o un archivio senza versione come release di produzione.
+Scarica l’archivio della versione esatta, il suo file checksum `.sha256` e il pacchetto di firma `.sha256.bundle.json` dalla pagina ufficiale [GitHub Releases](https://github.com/trainingload-ai/trainingloadai/releases). Non usare un checkout dei sorgenti o un archivio senza versione per installazioni operative.
 
-La directory dati predefinita è `./data` all'interno della release estratta. Se hai bisogno di un disco dedicato o di un altro percorso, leggi [Scegli il percorso dati locale](/it/docs/self-host/configuration#choose-the-local-data-path) prima di eseguire l'installer.
+La cartella dati predefinita è `./data` dentro la cartella estratta della release. Se vuoi archiviare i dati su un disco dedicato o in un percorso personalizzato, leggi [Scegli il percorso locale dei dati](/it/docs/self-host/configuration#choose-the-local-data-path) prima di avviare l’installer.
 
-## Installazione su Linux, macOS o WSL2
+## Installa su Linux, macOS o WSL2
 
-### 1. Verifica l'archivio scaricato
+### 1. Verifica l’archivio scaricato
 
-Esegui questi comandi nella directory contenente i tre file scaricati:
+Esegui questi comandi nella cartella contenente tutti e tre i file scaricati:
 
 ```bash
 version='<exact-version>'
@@ -55,7 +55,7 @@ cosign verify-blob \
   "$archive.sha256"
 ```
 
-Poi verifica il checksum dell'archivio con il comando adatto al tuo sistema:
+Poi verifica il checksum dell’archivio con il comando per il tuo sistema operativo:
 
 ```bash
 # Linux o WSL2
@@ -65,7 +65,7 @@ sha256sum -c "$archive.sha256"
 shasum -a 256 -c "$archive.sha256"
 ```
 
-Continua solo quando sia la verifica della firma sia quella del checksum hanno esito positivo.
+Procedi solo quando sia la firma sia il checksum risultano validi.
 
 ### 2. Estrai e controlla il piano di installazione
 
@@ -75,19 +75,19 @@ cd "trainingload-selfhost-$version"
 ./install.sh --dry-run --json
 ```
 
-La simulazione (`--dry-run`) verifica la firma interna del pacchetto, i prerequisiti dell'host, la versione esatta della release, la configurazione, il percorso dati e il piano del ciclo di vita. Continua solo se il risultato JSON contiene `"ok": true`.
+La prova a vuoto (`--dry-run`) verifica la firma interna del pacchetto, i prerequisiti dell’host, la versione esatta della release, la configurazione, i permessi della cartella dati e il piano di avvio. Procedi solo quando l’output JSON include `"ok": true`.
 
-### 3. Installa l'istanza
+### 3. Installa l’istanza
 
 ```bash
 ./install.sh --json
 ```
 
-L'installer genera secret locali protetti, prepara la directory dati dichiarata, avvia immagini bloccate per digest, esegue le migrazioni del database e attende che i servizi richiesti siano pronti.
+L’installer genera segreti locali protetti, inizializza la cartella dati dichiarata, avvia le immagini ufficiali vincolate tramite digest, esegue le migrazioni del database e attende che tutti i servizi necessari siano pronti.
 
-## Installazione su Windows 11
+## Installa su Windows 11
 
-Usa PowerShell nella directory contenente i file scaricati:
+Apri PowerShell nella cartella che contiene i file scaricati:
 
 ```powershell
 $Version = '<exact-version>'
@@ -110,23 +110,23 @@ Set-Location "trainingload-selfhost-$Version"
 .\install.ps1 --json
 ```
 
-Prosegui da PowerShell solo se il risultato del dry-run contiene `"ok": true`.
+Esegui l’installazione effettiva solo dopo che `.\install.ps1 --dry-run --json` restituisce `"ok": true`.
 
 ## Crea un account locale
 
-L'installazione predefinita è in ascolto solo su `127.0.0.1`. Quando i servizi sono pronti, apri `http://localhost:43210` sullo stesso computer. La pagina di primo avvio chiede solo un nome utente; non sono richieste email né password. Inviando il modulo viene creato l'unico Owner, viene aperta una sessione locale e prosegui direttamente verso la configurazione iniziale. Se quella sessione scade in seguito, riaprendo l'applicazione viene ripristinata una sessione per lo stesso Owner.
+Per impostazione predefinita, l’istanza resta in ascolto solo su loopback (`127.0.0.1`). Quando i servizi sono pronti, apri `http://localhost:43210` sulla stessa macchina. La schermata di primo avvio chiede solo un nome utente—non servono email o password. Inviandolo crei l’unico account Owner, avvii una sessione locale ed entri nella configurazione iniziale. Se la sessione scade in seguito, riaprendo l’app viene ripristinata una sessione per lo stesso Owner.
 
-L'accesso senza password è abilitato solo quando l'origine del sito, il bind del Client e l'indirizzo client attendibile sono tutti su loopback e la richiesta arriva dallo stesso browser sulla stessa origine. Nel database non viene salvata alcuna password vuota.
+L’accesso locale senza password è attivo solo quando origine del sito, indirizzo di ascolto web e indirizzo del client sono tutti su loopback e la richiesta proviene dallo stesso browser. Nel database non viene salvata alcuna password vuota.
 
-Per accedere da un altro computer, mantieni l'istanza vincolata al loopback e usa un port-forward SSH verso `localhost:43210`. L'applicazione pubblica offre la configurazione del nome utente e il ripristino della sessione locale; non include le pagine Cloud di email, password, registrazione o OAuth. Non esporre mai direttamente su internet un'istanza senza password.
+Per accedere all’istanza da un altro computer, mantienila vincolata a loopback e inoltra la porta remota via SSH verso `localhost:43210`. L’app web self-hosted offre la creazione del nome utente e il ripristino della sessione locale, anziché le schermate di email, password, registrazione o OAuth del Cloud. Non esporre mai direttamente su internet pubblico un’istanza senza password.
 
 ## Cosa succede dopo
 
-Il sito predefinito si apre su `http://localhost:43210`. I dati PostgreSQL, i file caricati, le cache, i backup e i registri operativi restano nella directory dati dichiarata. Il Client è l'unico servizio pubblicato; la documentazione è distribuita separatamente. L'uso iniziale non richiede alcuna chiave AI o di piattaforme di allenamento. L'unico Owner potrà configurare in seguito AI BYOK, una chiave API personale di Intervals.icu e Garmin Personal API.
+L’app web si apre per impostazione predefinita su `http://localhost:43210`. I dati PostgreSQL, i file di attività caricati, le cache, i backup e i log operativi restano nella cartella dati configurata. Solo l’app web espone una porta; il sito della documentazione è distribuito separatamente. All’avvio iniziale non serve alcuna chiave API AI o di piattaforme esterne—puoi aggiungere AI BYOK, una chiave personale Intervals.icu o Garmin Personal API in qualsiasi momento successivo.
 
 ## Verifica
 
-Esegui i controlli in sola lettura, poi crea il primo backup verificato:
+Esegui i controlli di stato in sola lettura, poi crea il tuo primo backup verificato:
 
 ```bash
 ./self-host status --json
@@ -135,24 +135,24 @@ Esegui i controlli in sola lettura, poi crea il primo backup verificato:
 ./self-host backup --output first-verified-backup --json
 ```
 
-L'installazione è pronta quando:
+L’installazione è pronta quando:
 
-- `status` e `doctor` restituiscono `"ok": true`;
-- puoi accedere all'istanza all'indirizzo configurato;
-- il backup contiene un file `backup-result.json` con esito positivo e supera la fase di verifica.
+- sia `status` sia `doctor` restituiscono `"ok": true`;
+- riesci ad aprire l’app al tuo indirizzo locale configurato;
+- il backup contiene un `backup-result.json` con esito positivo e supera la verifica.
 
-Sposta il backup verificato su uno storage cifrato in un dominio di guasto separato. Un backup conservato solo sullo stesso disco non offre una protezione sufficiente per il ripristino.
+Copia il backup verificato su un archivio cifrato esterno alla macchina host. Tenere i backup solo sullo stesso disco ti espone alla perdita dei dati se quel disco si guasta.
 
 ## Risoluzione dei problemi
 
-- **L'installer rifiuta l'host:** non aggirare il controllo della piattaforma; usa una delle combinazioni host supportate.
-- **La verifica di firma o checksum fallisce:** fermati e scarica di nuovo tutti i file della release dalla stessa versione esatta.
-- **Docker non è disponibile:** conferma che Docker sia in esecuzione con Compose v2 e backend container Linux.
-- **La porta è già in uso:** configura un bind e una porta supportati diversi prima di avviare l'istanza.
-- **Il controllo di disponibilità fallisce:** esegui `./self-host doctor --json`; non sostituire i comandi del ciclo di vita con comandi `docker compose` scritti a mano.
+- **L’installer rifiuta l’host:** non aggirare i controlli della piattaforma; usa uno degli ambienti host supportati elencati sopra.
+- **Verifica firma o checksum non riuscita:** fermati subito e riscarica tutti e tre i file dalla stessa versione esatta.
+- **Docker non è disponibile:** verifica che Docker sia in esecuzione con Compose v2 e backend container Linux.
+- **La porta è già occupata:** configura una porta libera diversa e l’indirizzo corrispondente del sito prima di avviare.
+- **I controlli di avvio falliscono:** esegui `./self-host doctor --json` invece di sostituirlo con comandi `docker compose` scritti a mano.
 
-Per codici di errore stabili e passaggi di ripristino sicuri, consulta [Risoluzione dei problemi self-host](/it/docs/self-host/troubleshooting).
+Per i codici di errore e i passaggi di ripristino sicuri, consulta [Risoluzione dei problemi self-host](/it/docs/self-host/troubleshooting).
 
-## Prossimo passo
+## Passo successivo
 
-Prosegui con [Configurazione](/it/docs/self-host/configuration) per definire l'esposizione di rete e abilitare facoltativamente un provider AI BYOK. Poi consulta [Gestione dell'istanza](/it/docs/self-host/operations) prima di importare dati importanti.
+Prosegui con [Configurazione](/it/docs/self-host/configuration) per cambiare porta, collegare Intervals.icu o abilitare un provider AI BYOK. Consulta [Gestione dell’istanza](/it/docs/self-host/operations) prima di importare uno storico di allenamento importante.

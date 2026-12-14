@@ -1,14 +1,15 @@
+import { hasFrozenFitnessMetrics } from '@/analyze/resolved-fitness-context';
+import { effectiveTimezoneQuery } from '@/api/user/effective-timezone-query';
 import {
   BadRequestException,
   HttpException,
   Injectable,
   Logger,
 } from '@nestjs/common';
-import { $Enums, Activity, BodyMetricType, Prisma } from '@prisma/client';
+import { $Enums, Activity, Prisma } from '@prisma/client';
 import { I18nContext, I18nService } from 'nestjs-i18n';
 import { PlanQueryService } from '@/api/plan/application/plan-query.service';
 import {
-  normalizePlanLinkTimeZone,
   resolveActivityCalendarDayStr,
   scheduledDateFromCalendar,
 } from '@/api/plan/plan-link-calendar.util';
@@ -20,6 +21,9 @@ import { readyActivityWhere } from '@/utils/activity-ready-where';
 import { ActivityMapDerivationService } from './activity-map-derivation.service';
 import { ActivityMapThumbJobService } from './activity-map-thumb-job.service';
 import {
+  FROZEN_LOAD_SELECT,
+  frozenSnapshotLoad,
+  resolveActivityLoads,
   LoadReadoutService,
   type ActualLoadReadout,
 } from './load-readout.service';
@@ -44,6 +48,8 @@ export interface ActivityFilters {
   minDistance?: number;
   maxDistance?: number;
   calendarTimeZone?: string;
+  calendarStartDate?: string;
+  calendarEndDate?: string;
 }
 
 export interface ActivityOrderOptions {
@@ -71,13 +77,69 @@ export class ActivityLoadSortLimitError extends BadRequestException {
   }
 }
 
-const ACTIVITY_LIST_INCLUDE = {
-  vo2max: true,
+const ACTIVITY_LIST_SELECT = {
+  id: true,
+  startTime: true,
+  timezone: true,
+  activityName: true,
+  sportType: true,
+  sportDefinitionCode: true,
+  subSport: true,
+  endTime: true,
+  elapsedTime: true,
+  distance: true,
+  enhancedAscent: true,
+  ascent: true,
+  enhancedDescent: true,
+  descent: true,
+  effectiveDistance: true,
+  avgSpeed: true,
+  maxSpeed: true,
+  avgHeartRate: true,
+  maxHeartRate: true,
+  minHeartRate: true,
+  avgPower: true,
+  maxPower: true,
+  minPower: true,
+  avgCadence: true,
+  maxCadence: true,
+  calories: true,
+  fatCalories: true,
+  cycles: true,
+  work: true,
+  strokes: true,
+  sessionRpe: true,
+  avgAerobicEfficiency: true,
+  pwHr: true,
+  paHr: true,
+  avgGAP: true,
+  NGP: true,
+  eftp: true,
+  ecp: true,
+  ewPrime: true,
+  epmax: true,
+  description: true,
+  thirdPartyProvider: true,
+  hashId: true,
+  createdAt: true,
+  status: true,
+  processingStatus: true,
+  processingUpdatedAt: true,
+  readyAt: true,
+  fitnessMetricsSnapshot: { select: FROZEN_LOAD_SELECT },
+  vo2max: {
+    select: {
+      vo2maxVdotByRace: true,
+      vo2maxVdotByHr: true,
+      vo2maxVdotByFactor: true,
+    },
+  },
   planWorkoutLinks: {
     where: { unlinkedAt: null },
     take: 1,
     orderBy: { linkedAt: 'desc' as const },
-    include: {
+    select: {
+      source: true,
       planWorkout: {
         select: { id: true, name: true, sportType: true, planId: true },
       },
@@ -89,7 +151,11 @@ const ACTIVITY_LIST_INCLUDE = {
       { isPrimary: 'desc' as const },
       { lastSyncedAt: 'desc' as const },
     ],
-    include: {
+    select: {
+      id: true,
+      isPrimary: true,
+      syncDirection: true,
+      lastSyncedAt: true,
       thirdPartyActivity: {
         select: { provider: true, externalId: true },
       },
@@ -106,10 +172,10 @@ const ACTIVITY_LIST_INCLUDE = {
       isPrimary: true,
     },
   },
-} satisfies Prisma.ActivityInclude;
+} satisfies Prisma.ActivitySelect;
 
 type ActivityListDbRow = Prisma.ActivityGetPayload<{
-  include: typeof ACTIVITY_LIST_INCLUDE;
+  select: typeof ACTIVITY_LIST_SELECT;
 }>;
 
 type ActivityTimelineCursorPayload = {
@@ -207,6 +273,39 @@ const ACTIVITY_FOR_AI_INCLUDE = {
   fitnessMetricsSnapshot: true,
 } satisfies Prisma.ActivityInclude;
 
+const ACTIVITY_METRIC_BASE_SELECT = {
+  id: true,
+  userId: true,
+  sportType: true,
+  startTime: true,
+} satisfies Prisma.ActivitySelect;
+
+const ACTIVITY_AI_SUMMARY_SELECT = {
+  ...ACTIVITY_METRIC_BASE_SELECT,
+  hashId: true,
+  activityName: true,
+  timezone: true,
+  timerTime: true,
+  elapsedTime: true,
+  distance: true,
+  avgHeartRate: true,
+  avgPower: true,
+  trimp: { select: { trimp100: true } },
+  coggan: { select: { bikeStress: true } },
+  vo2max: ACTIVITY_LIST_SELECT.vo2max,
+  fitnessMetricsSnapshot: {
+    select: {
+      ...FROZEN_LOAD_SELECT,
+      resolvedVo2maxValue: true,
+      resolvedVo2maxSource: true,
+    },
+  },
+} satisfies Prisma.ActivitySelect;
+
+type ActivityAiSummaryRow = Prisma.ActivityGetPayload<{
+  select: typeof ACTIVITY_AI_SUMMARY_SELECT;
+}>;
+
 const ACTIVITY_DETAIL_INCLUDE = {
   laps: true,
   activityPeakMetrics: {
@@ -246,36 +345,24 @@ export class ActivityQueryService {
     private readonly analysisConfigs: UserAnalysisConfigService,
   ) {}
 
-  private async resolveAiVo2max<
-    T extends {
-      userId: string;
-      startTime: Date;
-      vo2max?: unknown;
-      fitnessMetricsSnapshot?: {
-        resolutionVersion: number;
-        resolvedVo2maxValue: unknown;
-        resolvedVo2maxSource: string | null;
-      } | null;
-    },
-  >(rows: T[]) {
-    if (!rows.length) return [];
-    const service = this.analysisConfigs;
-    const versionsByUser = new Map<
-      string,
-      Awaited<ReturnType<UserAnalysisConfigService['listVersions']>>
-    >();
-    for (const userId of new Set(rows.map((row) => row.userId))) {
-      const last = rows
-        .filter((row) => row.userId === userId)
-        .reduce(
-          (latest, row) => (row.startTime > latest ? row.startTime : latest),
-          new Date(0),
-        );
-      versionsByUser.set(userId, await service.listVersions(userId, last));
+  private async resolveAiVo2max<T extends ActivityAiSummaryRow>(
+    userId: string,
+    rows: T[],
+  ) {
+    let latest: Date | undefined;
+    for (const row of rows) {
+      if (!row.vo2max || hasFrozenFitnessMetrics(row.fitnessMetricsSnapshot)) {
+        continue;
+      }
+      const start = row.startTime ?? new Date(0);
+      if (!latest || start > latest) latest = start;
     }
+    const versions = latest
+      ? await this.analysisConfigs.listVersions(userId, latest)
+      : [];
     return rows.map((row) => {
       const snapshot = row.fitnessMetricsSnapshot;
-      if ((snapshot?.resolutionVersion ?? 0) >= 4) {
+      if (hasFrozenFitnessMetrics(snapshot)) {
         return {
           ...row,
           aiVo2max:
@@ -285,12 +372,13 @@ export class ActivityQueryService {
           aiVo2maxSource: snapshot?.resolvedVo2maxSource ?? null,
         };
       }
-      const config = service.resolveFromVersions(
-        versionsByUser.get(row.userId) ?? [],
+      if (!row.vo2max) return { ...row, aiVo2max: null, aiVo2maxSource: null };
+      const config = this.analysisConfigs.resolveFromVersions(
+        versions,
         row.startTime,
       );
       const resolved = resolveEffectiveActivityVo2Max(
-        row.vo2max as never,
+        row.vo2max,
         config?.defaultVdotSource,
         config?.vo2maxCorrectionFactor,
       );
@@ -302,39 +390,6 @@ export class ActivityQueryService {
     });
   }
 
-  private planLinkUiVisibleForActivity(
-    startTime: Date | null | undefined,
-    activityTimezone: string | null | undefined,
-    clientCalendarTimeZone: string | null | undefined,
-    userTimezone: string | null | undefined,
-    activePlan: { startDate: Date | null; endDate: Date | null } | null,
-  ): boolean {
-    if (!activePlan?.startDate || !activePlan?.endDate || !startTime) {
-      return false;
-    }
-    const instant = startTime instanceof Date ? startTime : new Date(startTime);
-    if (Number.isNaN(instant.getTime())) return false;
-
-    const activityYmd = resolveActivityCalendarDayStr(
-      instant,
-      activityTimezone,
-      clientCalendarTimeZone,
-      userTimezone,
-    );
-    if (!activityYmd) return false;
-
-    const timeZone = normalizePlanLinkTimeZone(
-      activityTimezone ?? clientCalendarTimeZone ?? userTimezone ?? undefined,
-    );
-    const startYmd = activePlan.startDate.toISOString().slice(0, 10);
-    const endYmd = activePlan.endDate.toISOString().slice(0, 10);
-    const visible = activityYmd >= startYmd && activityYmd <= endYmd;
-    this.logger.debug(
-      `[planLinkUi] startTime=${instant.toISOString()} activityTz=${activityTimezone ?? ''} clientTz=${clientCalendarTimeZone ?? ''} userTz=${userTimezone ?? ''} resolvedTz=${timeZone} activityYmd=${activityYmd} planRange=[${startYmd},${endYmd}] visible=${visible}`,
-    );
-    return visible;
-  }
-
   private toPlanDateYmd(value: Date | null | undefined): string | null {
     if (!value) return null;
     const date = value instanceof Date ? value : new Date(value);
@@ -344,19 +399,16 @@ export class ActivityQueryService {
   }
 
   private findActivityListTimezone(userId: string) {
-    return this.users.bodyMetrics().findFirst({
-      where: { userId, type: BodyMetricType.TIMEZONE },
-      orderBy: [{ effectiveDate: 'desc' }, { createdAt: 'desc' }],
-      select: { value: true },
-    });
+    return this.users.bodyMetrics().findFirst(effectiveTimezoneQuery(userId));
   }
 
   async getActivityCards(userId: string, hashIds: string[]) {
     this.assertUserId(userId);
+    if (!hashIds.length) return [];
     const [activities, activePlanRow, userTzMetric] = await Promise.all([
       this.prisma.activity.findMany({
         where: readyActivityWhere({ userId, hashId: { in: hashIds } }),
-        include: ACTIVITY_LIST_INCLUDE,
+        select: ACTIVITY_LIST_SELECT,
       }),
       this.planQuery.findActiveDateRange(userId),
       this.findActivityListTimezone(userId),
@@ -493,6 +545,7 @@ export class ActivityQueryService {
     limit: number;
     readOnly?: boolean;
   }) {
+    this.assertUserId(args.userId);
     const filters = args.filters ?? {};
     const cursor = decodeTimelineCursor(args.cursor);
     const where = this.buildActivityWhere(args.userId, filters);
@@ -515,7 +568,7 @@ export class ActivityQueryService {
           { startTime: { sort: 'desc', nulls: 'last' } },
           { id: 'desc' },
         ],
-        include: ACTIVITY_LIST_INCLUDE,
+        select: ACTIVITY_LIST_SELECT,
         take: args.limit + 1,
       }),
       this.planQuery.findActiveDateRange(args.userId),
@@ -600,38 +653,61 @@ export class ActivityQueryService {
     userTzFallback: string | null;
     readOnly?: boolean;
   }) {
-    const activityDays = new Map(
-      args.activities.map((activity) => [
-        activity.id,
-        activity.startTime
-          ? resolveActivityCalendarDayStr(
-              activity.startTime,
-              activity.timezone,
-              null,
-              args.userTzFallback,
-            )
-          : null,
-      ]),
-    );
-    const dates = [
-      ...new Set(
-        [...activityDays.values()].filter((date): date is string =>
-          Boolean(date),
-        ),
-      ),
-    ];
-    const independent = dates.length
-      ? await this.planQuery.findLinkCandidatesForDates(args.userId, dates)
-      : [];
-    const independentKeys = new Set(
-      independent.map(
-        (workout) =>
-          `${this.toPlanDateYmd(workout.scheduledDate)}:${workout.sportType}`,
-      ),
-    );
-    const independentDays = new Set(
-      independent.map((workout) => this.toPlanDateYmd(workout.scheduledDate)),
-    );
+    if (!args.activities.length) return [];
+    const activeStart = this.toPlanDateYmd(args.activePlanRow?.startDate);
+    const activeEnd = this.toPlanDateYmd(args.activePlanRow?.endDate);
+    const visibleIds = new Set<number>();
+    const pendingDays = new Map<number, string>();
+    const activityIds: number[] = [];
+    for (const activity of args.activities) {
+      activityIds.push(activity.id);
+      if (activity.planWorkoutLinks?.length) {
+        visibleIds.add(activity.id);
+        continue;
+      }
+      if (!activity.startTime) continue;
+      const day = resolveActivityCalendarDayStr(
+        activity.startTime,
+        activity.timezone,
+        null,
+        args.userTzFallback,
+      );
+      if (!day) continue;
+      if (activeStart && activeEnd && day >= activeStart && day <= activeEnd) {
+        visibleIds.add(activity.id);
+      } else {
+        pendingDays.set(activity.id, day);
+      }
+    }
+
+    const dates = [...new Set(pendingDays.values())];
+    const [independent, thumbUrlMap, loads] = await Promise.all([
+      dates.length
+        ? this.planQuery.findLinkCandidatesForDates(args.userId, dates)
+        : [],
+      this.thumbJobs.getSucceededThumbUrlVariantMap(activityIds),
+      resolveActivityLoads(args.activities, this.loadReadout),
+    ]);
+    const sportsByDay = new Map<string, Set<string>>();
+    for (const workout of independent) {
+      const day = this.toPlanDateYmd(workout.scheduledDate);
+      if (!day) continue;
+      const sports = sportsByDay.get(day) ?? new Set<string>();
+      sports.add(workout.sportType);
+      sportsByDay.set(day, sports);
+    }
+    const canLink = (activity: ActivityListDbRow) => {
+      if (visibleIds.has(activity.id)) return true;
+      const day = pendingDays.get(activity.id);
+      const sports = day ? sportsByDay.get(day) : undefined;
+      if (!sports) return false;
+      return (
+        !activity.sportType ||
+        activity.sportType === 'UNKNOWN' ||
+        sports.has(activity.sportType) ||
+        sports.has('UNKNOWN')
+      );
+    };
     const filteredActivities = args.activities.map((activity) => ({
       id: activity.id,
       activityName: activity.activityName,
@@ -674,7 +750,7 @@ export class ActivityQueryService {
       ecp: activity.ecp ?? null,
       ewPrime: activity.ewPrime ?? null,
       epmax: activity.epmax ?? null,
-      load: null as number | null,
+      load: loads.get(activity.id)?.actualLoad ?? null,
       description: activity.description,
       thirdPartyProvider: activity.thirdPartyProvider,
       activitySources: activity.activitySources ?? [],
@@ -696,8 +772,11 @@ export class ActivityQueryService {
       vo2maxVdotByRace: activity.vo2max?.vo2maxVdotByRace ?? null,
       vo2maxVdotByHr: activity.vo2max?.vo2maxVdotByHr ?? null,
       vo2maxVdotByFactor: activity.vo2max?.vo2maxVdotByFactor ?? null,
-      mapThumbnailUrl: null as string | null,
-      mapThumbnailDarkUrl: null as string | null,
+      mapThumbnailUrl: thumbUrlMap.get(activity.id)?.lightUrl ?? null,
+      mapThumbnailDarkUrl:
+        thumbUrlMap.get(activity.id)?.darkUrl ??
+        thumbUrlMap.get(activity.id)?.lightUrl ??
+        null,
       linkedPlanWorkout: (() => {
         const link = activity.planWorkoutLinks?.[0];
         const workout = link?.planWorkout;
@@ -711,48 +790,20 @@ export class ActivityQueryService {
             }
           : null;
       })(),
-      planLinkUiVisible:
-        Boolean(activity.planWorkoutLinks?.length) ||
-        (!activity.sportType || activity.sportType === 'UNKNOWN'
-          ? independentDays.has(activityDays.get(activity.id) ?? '')
-          : independentKeys.has(
-              `${activityDays.get(activity.id)}:${activity.sportType}`,
-            ) ||
-            independentKeys.has(`${activityDays.get(activity.id)}:UNKNOWN`)) ||
-        this.planLinkUiVisibleForActivity(
-          activity.startTime,
-          activity.timezone,
-          null,
-          args.userTzFallback,
-          args.activePlanRow,
-        ),
-      planLinkActiveStartDate: args.activePlanRow
-        ? this.toPlanDateYmd(args.activePlanRow.startDate)
-        : null,
-      planLinkActiveEndDate: args.activePlanRow
-        ? this.toPlanDateYmd(args.activePlanRow.endDate)
-        : null,
+      planLinkUiVisible: canLink(activity),
+      planLinkActiveStartDate: activeStart,
+      planLinkActiveEndDate: activeEnd,
     }));
 
-    const activityIds = filteredActivities.map((activity) => activity.id);
-    const [thumbUrlMap, actualLoadMap] = await Promise.all([
-      this.thumbJobs.getSucceededThumbUrlVariantMap(activityIds),
-      this.loadReadout.batchGetActualLoad(activityIds),
-    ]);
-    for (const row of filteredActivities) {
-      const urls = thumbUrlMap.get(row.id);
-      row.mapThumbnailUrl = urls?.lightUrl ?? null;
-      row.mapThumbnailDarkUrl = urls?.darkUrl ?? urls?.lightUrl ?? null;
-      row.load = actualLoadMap.get(row.id)?.actualLoad ?? null;
-    }
-
-    const missingThumbIds = filteredActivities
-      .filter((activity) => {
-        const urls = thumbUrlMap.get(activity.id);
-        return !urls?.lightUrl || !urls?.darkUrl;
-      })
-      .map((activity) => activity.id);
-    if (!args.readOnly && missingThumbIds.length > 0) {
+    const missingThumbIds = args.readOnly
+      ? []
+      : filteredActivities
+          .filter((activity) => {
+            const urls = thumbUrlMap.get(activity.id);
+            return !urls?.lightUrl || !urls?.darkUrl;
+          })
+          .map((activity) => activity.id);
+    if (missingThumbIds.length > 0) {
       void this.mapDerivation
         .ensureThumbsBestEffort(missingThumbIds, args.userId)
         .catch((error) => {
@@ -775,14 +826,22 @@ export class ActivityQueryService {
     perPage?: number,
     options: { readOnly?: boolean } = {},
   ) {
+    this.assertUserId(userId);
     try {
       const paginated =
         typeof page === 'number' &&
         typeof perPage === 'number' &&
         page > 0 &&
         perPage > 0;
-      const skip = paginated ? (page - 1) * perPage : undefined;
-      const take = paginated ? perPage : undefined;
+      const filterByActivityLocalDay = Boolean(
+        filters.calendarTimeZone &&
+          filters.calendarStartDate &&
+          filters.calendarEndDate,
+      );
+      const skip =
+        paginated && !filterByActivityLocalDay ? (page - 1) * perPage : undefined;
+      const take =
+        paginated && !filterByActivityLocalDay ? perPage : undefined;
       const where = this.buildActivityWhere(userId, filters);
 
       const { orderBy = 'startTime', orderDirection = 'desc' } = orderOptions;
@@ -795,17 +854,19 @@ export class ActivityQueryService {
       const includeMirrors = this.canIncludeMirrors(filters);
       const [
         total,
-        activities,
+        rawActivities,
         activePlanRow,
         userTzMetric,
         externalActivityMirrors,
       ] = await Promise.all([
         // 正式活动与影子分别查询：total 和 activities 永远只来自 t_activity。
-        this.prisma.activity.count({ where }),
+        paginated && !filterByActivityLocalDay
+          ? this.prisma.activity.count({ where })
+          : null,
         this.prisma.activity.findMany({
           where,
           orderBy: orderByArg,
-          include: ACTIVITY_LIST_INCLUDE,
+          select: ACTIVITY_LIST_SELECT,
           skip,
           take,
         }),
@@ -825,6 +886,35 @@ export class ActivityQueryService {
       ]);
 
       const userTzFallback = userTzMetric?.value ?? null;
+      const effectiveFallbackTz =
+        userTzFallback ?? filters.calendarTimeZone ?? null;
+      const localDayMatchedActivities = filterByActivityLocalDay
+        ? rawActivities.filter((row) => {
+            if (!row.startTime) return false;
+            const day = resolveActivityCalendarDayStr(
+              row.startTime,
+              row.timezone,
+              null,
+              effectiveFallbackTz,
+            );
+            return Boolean(
+              day &&
+                day >= filters.calendarStartDate! &&
+                day <= filters.calendarEndDate!,
+            );
+          })
+        : rawActivities;
+      const effectiveTotal = filterByActivityLocalDay
+        ? localDayMatchedActivities.length
+        : total;
+      const activities =
+        filterByActivityLocalDay && paginated
+          ? localDayMatchedActivities.slice(
+              (page - 1) * perPage,
+              (page - 1) * perPage + perPage,
+            )
+          : localDayMatchedActivities;
+
       const filteredActivities = await this.mapActivityListRows({
         activities,
         userId,
@@ -833,7 +923,11 @@ export class ActivityQueryService {
         readOnly: options.readOnly,
       });
 
-      return { activities: filteredActivities, total, externalActivityMirrors };
+      return {
+        activities: filteredActivities,
+        total: effectiveTotal ?? filteredActivities.length,
+        externalActivityMirrors,
+      };
     } catch (error) {
       this.logger.error(
         `[获取活动列表] 失败：${
@@ -919,6 +1013,100 @@ export class ActivityQueryService {
     }
   }
 
+  /** Metric endpoints use the same access and merge rules without loading laps or peaks. */
+  getActivityMetricContext(hashId: string, userId: string) {
+    return this.readOwnedActivity(hashId, userId, (where) =>
+      this.prisma.activity.findFirst({
+        where,
+        select: {
+          ...ACTIVITY_METRIC_BASE_SELECT,
+          timezone: true,
+          status: true,
+          poolLength: true,
+          poolLengthUnit: true,
+        },
+      }),
+    );
+  }
+
+  getActivityHeartRateContext(hashId: string, userId: string) {
+    return this.readOwnedActivity(hashId, userId, (where) =>
+      this.prisma.activity.findFirst({
+        where,
+        select: {
+          ...ACTIVITY_METRIC_BASE_SELECT,
+          avgHeartRate: true,
+          minHeartRate: true,
+          maxHeartRate: true,
+          calories: true,
+          paHr: true,
+          pwHr: true,
+          maxHrDrop: true,
+          epoc: { select: { epoc: true } },
+          trimp: { select: { trimp: true } },
+        },
+      }),
+    );
+  }
+
+  getActivityPowerContext(hashId: string, userId: string) {
+    return this.readOwnedActivity(hashId, userId, (where) =>
+      this.prisma.activity.findFirst({
+        where,
+        select: {
+          ...ACTIVITY_METRIC_BASE_SELECT,
+          avgPower: true,
+          maxPower: true,
+          avgHeartRate: true,
+          aePower: true,
+          re: true,
+          ei: true,
+          eftp: true,
+          ecp: true,
+          fitnessMetricsSnapshot: { select: { ftpValue: true, cpValue: true } },
+          coggan: {
+            select: {
+              isopower: true,
+              bikeStress: true,
+              intensityFactor: true,
+              variabilityIndex: true,
+              efficiencyFactor: true,
+              tssPerHour: true,
+            },
+          },
+          bikeScore: {
+            select: {
+              xPower: true,
+              bikeScore: true,
+              relativeIntensity: true,
+              variabilityIndex: true,
+              aerobicTISS: true,
+              anaerobicTISS: true,
+            },
+          },
+        },
+      }),
+    );
+  }
+
+  getActivityPaceContext(hashId: string, userId: string) {
+    return this.readOwnedActivity(hashId, userId, (where) =>
+      this.prisma.activity.findFirst({
+        where,
+        select: {
+          ...ACTIVITY_METRIC_BASE_SELECT,
+          avgSpeed: true,
+          avgGAP: true,
+          avgAerobicEfficiency: true,
+          vo2max: ACTIVITY_LIST_SELECT.vo2max,
+          fitnessMetricsSnapshot: {
+            select: { resolutionVersion: true, resolvedVo2maxValue: true },
+          },
+        },
+      }),
+    );
+  }
+
   async getActivityByHashId(
     hashId: string,
     userId?: string,
@@ -929,38 +1117,54 @@ export class ActivityQueryService {
       averageSpeed: number | null;
     }
   > {
+    const activity = await this.readOwnedActivity(hashId, userId, (where) =>
+      this.prisma.activity.findFirst({
+        where,
+        include: ACTIVITY_DETAIL_INCLUDE,
+      }),
+    );
+    return this.withAliases(activity);
+  }
+
+  private async readOwnedActivity<T extends { userId: string }>(
+    hashId: string,
+    userId: string,
+    read: (where: Prisma.ActivityWhereInput) => Promise<T | null>,
+    allowNumericId = false,
+  ): Promise<T> {
     if (!hashId) {
       throw new BusinessException({
         code: BUSINESS_ERROR_CODE.COMMON,
         message: this.i18n.t('common.error.activity_hash_id_cannot_be_empty'),
       });
     }
-    const where: Prisma.ActivityWhereInput = readyActivityWhere({ hashId });
-    if (userId) where.userId = userId;
-    let activity = await this.prisma.activity.findFirst({
-      where,
-      include: ACTIVITY_DETAIL_INCLUDE,
-    });
-    if (!activity && userId) {
-      const mergedAlias = await this.prisma.activity.findFirst({
+    this.assertUserId(userId);
+    const ready = (key: { id: number } | { hashId: string }) =>
+      read(readyActivityWhere({ ...key, userId }));
+    const merged = async (key: { id: number } | { hashId: string }) => {
+      const alias = await this.prisma.activity.findFirst({
         where: {
-          hashId,
+          ...key,
           userId,
           state: 0,
           mergedIntoActivityId: { not: null },
         },
         select: { mergedIntoActivityId: true },
       });
-      if (mergedAlias?.mergedIntoActivityId) {
-        activity = await this.prisma.activity.findFirst({
-          where: readyActivityWhere({
-            id: mergedAlias.mergedIntoActivityId,
-            userId,
-          }),
-          include: ACTIVITY_DETAIL_INCLUDE,
-        });
+      return alias?.mergedIntoActivityId
+        ? ready({ id: alias.mergedIntoActivityId })
+        : null;
+    };
+
+    // Keep hash precedence and the legacy numeric fallback of the detail route.
+    let activity = await ready({ hashId });
+    if (!activity && allowNumericId && /^\d+$/.test(hashId)) {
+      const id = Number(hashId);
+      if (Number.isSafeInteger(id) && id > 0 && id <= 2_147_483_647) {
+        activity = (await ready({ id })) ?? (await merged({ id }));
       }
     }
+    if (!activity) activity = await merged({ hashId });
     if (!activity) {
       throw new BusinessException({
         code: BUSINESS_ERROR_CODE.ACTIVITY_NOT_FOUND,
@@ -977,82 +1181,39 @@ export class ActivityQueryService {
         ),
       });
     }
-    return {
-      ...activity,
-      subSportType: activity.sportDefinitionCode ?? null,
-      fitSubSport: activity.subSport ?? null,
-      averageSpeed: activity.avgSpeed ?? null,
-    } as Activity & {
-      subSportType: string | null;
-      fitSubSport: number | null;
-      averageSpeed: number | null;
-    };
+    return activity;
   }
 
-  private async attachActivityDetailReadout<
-    T extends { id: number; userId: string },
-  >(activity: T) {
+  async getActivityByIdentifier(identifier: string, userId: string) {
+    const { fitnessMetricsSnapshot, ...activity } =
+      await this.readOwnedActivity(
+        identifier?.trim(),
+        userId,
+        (where) =>
+          this.prisma.activity.findFirst({
+            where,
+            include: {
+              ...ACTIVITY_DETAIL_INCLUDE,
+              fitnessMetricsSnapshot: { select: FROZEN_LOAD_SELECT },
+            },
+          }),
+        true,
+      );
     const [urlMap, actualLoad, weather] = await Promise.all([
       this.thumbJobs.getSucceededThumbUrlVariantMap([activity.id]),
-      this.loadReadout.getActualLoadForActivity(activity.id),
+      frozenSnapshotLoad(fitnessMetricsSnapshot) ??
+        this.loadReadout.getActualLoadForActivity(activity.id),
       this.activityWeather.read(activity.id, activity.userId),
     ]);
     const urls = urlMap.get(activity.id) ?? null;
     return {
-      ...activity,
+      ...this.withAliases(activity),
       actualLoadSource: actualLoad.actualLoadSource,
       load: actualLoad.actualLoad,
       mapThumbnailUrl: urls?.lightUrl ?? null,
       mapThumbnailDarkUrl: urls?.darkUrl ?? urls?.lightUrl ?? null,
       weather,
     };
-  }
-
-  async getActivityByIdentifier(identifier: string, userId: string) {
-    const normalized = identifier?.trim();
-    if (!normalized) return this.getActivityByHashId(normalized, userId);
-
-    const byHashId = await this.prisma.activity.findFirst({
-      where: readyActivityWhere({ hashId: normalized, userId }),
-      include: ACTIVITY_DETAIL_INCLUDE,
-    });
-    if (byHashId)
-      return this.attachActivityDetailReadout(this.withAliases(byHashId));
-
-    const numericId = /^\d+$/.test(normalized) ? Number(normalized) : NaN;
-    if (Number.isSafeInteger(numericId) && numericId > 0) {
-      const byNumericId = await this.prisma.activity.findFirst({
-        where: readyActivityWhere({ id: numericId, userId }),
-        include: ACTIVITY_DETAIL_INCLUDE,
-      });
-      if (byNumericId) {
-        return this.attachActivityDetailReadout(this.withAliases(byNumericId));
-      }
-      const mergedAlias = await this.prisma.activity.findFirst({
-        where: {
-          id: numericId,
-          userId,
-          state: 0,
-          mergedIntoActivityId: { not: null },
-        },
-        select: { mergedIntoActivityId: true },
-      });
-      if (mergedAlias?.mergedIntoActivityId) {
-        const survivor = await this.prisma.activity.findFirst({
-          where: readyActivityWhere({
-            id: mergedAlias.mergedIntoActivityId,
-            userId,
-          }),
-          include: ACTIVITY_DETAIL_INCLUDE,
-        });
-        if (survivor) {
-          return this.attachActivityDetailReadout(this.withAliases(survivor));
-        }
-      }
-    }
-    return this.attachActivityDetailReadout(
-      await this.getActivityByHashId(normalized, userId),
-    );
   }
 
   private withAliases<
@@ -1117,7 +1278,8 @@ export class ActivityQueryService {
     }
     return {
       ...activity,
-      ...(await this.loadReadout.getActualLoadForActivity(activity.id)),
+      ...(frozenSnapshotLoad(activity.fitnessMetricsSnapshot) ??
+        (await this.loadReadout.getActualLoadForActivity(activity.id))),
     };
   }
 
@@ -1125,29 +1287,34 @@ export class ActivityQueryService {
     userId: string;
     limit: number;
     sportType?: string;
+    to?: Date;
   }) {
-    const { userId, limit, sportType } = args;
+    const { userId, limit, sportType, to } = args;
     this.assertUserId(userId);
     const take = Math.max(1, Math.min(20, Math.floor(limit || 10)));
     const value = String(sportType ?? '').trim();
-    const where = isSportType(value)
-      ? readyActivityWhere({ userId, sportType: value })
-      : readyActivityWhere({ userId });
     const rows = await this.prisma.activity.findMany({
-      where,
+      where: readyActivityWhere({
+        userId,
+        ...(isSportType(value) ? { sportType: value } : {}),
+        ...(to ? { startTime: { lte: to } } : {}),
+      }),
       orderBy: { startTime: 'desc' },
       take,
-      include: {
-        trimp: true,
-        vo2max: true,
-        coggan: true,
-        fitnessMetricsSnapshot: true,
-      },
+      select: ACTIVITY_AI_SUMMARY_SELECT,
     });
-    const loads = await this.loadReadout.batchGetActualLoad(
-      rows.map((row) => row.id),
-    );
-    const vo2Rows = await this.resolveAiVo2max(rows);
+    return this.enrichAiActivityRows(userId, rows);
+  }
+
+  private async enrichAiActivityRows<T extends ActivityAiSummaryRow>(
+    userId: string,
+    rows: T[],
+    resolved?: Map<number, ActualLoadReadout>,
+  ) {
+    const [loads, vo2Rows] = await Promise.all([
+      resolved ?? resolveActivityLoads(rows, this.loadReadout),
+      this.resolveAiVo2max(userId, rows),
+    ]);
     return vo2Rows.map((row) => ({
       ...row,
       aiLoad: loads.get(row.id)?.actualLoad ?? null,
@@ -1229,12 +1396,10 @@ export class ActivityQueryService {
         orderBy: [orderBy, { id: direction }],
         ...(offset ? { skip: offset } : {}),
         take: limit,
-        include: {
-          trimp: true,
-          coggan: true,
-          vo2max: true,
-          fitnessMetricsSnapshot: true,
-          planWorkoutLinks: ACTIVITY_LIST_INCLUDE.planWorkoutLinks,
+        select: {
+          ...ACTIVITY_AI_SUMMARY_SELECT,
+          description: true,
+          planWorkoutLinks: ACTIVITY_LIST_SELECT.planWorkoutLinks,
         },
       });
     let rows: Awaited<ReturnType<typeof queryBatch>>;
@@ -1261,30 +1426,25 @@ export class ActivityQueryService {
         rows = rows.filter((row) => matchesAiActivityCalendar(row, calendar));
       }
     }
-    const loads = await this.loadReadout.batchGetActualLoad(
-      rows.map((row) => row.id),
-    );
-    const vo2Rows = await this.resolveAiVo2max(rows);
-    const enriched = vo2Rows.map((row) => ({
-      ...row,
-      aiLoad: loads.get(row.id)?.actualLoad ?? null,
-      aiLoadSource: loads.get(row.id)?.actualLoadSource ?? null,
-    }));
-    if (!loadSort) return enriched;
+    if (!loadSort) return this.enrichAiActivityRows(userId, rows);
 
-    enriched.sort((left, right) => {
-      if (left.aiLoad == null && right.aiLoad == null) {
+    // Loads determine page membership. Resolve other metrics only on that page.
+    const loads = await resolveActivityLoads(rows, this.loadReadout);
+    rows.sort((left, right) => {
+      const a = loads.get(left.id)?.actualLoad;
+      const b = loads.get(right.id)?.actualLoad;
+      if (a == null && b == null)
         return this.compareActivityRecency(left, right);
-      }
-      if (left.aiLoad == null) return 1;
-      if (right.aiLoad == null) return -1;
-      const loadDifference =
-        direction === 'asc'
-          ? left.aiLoad - right.aiLoad
-          : right.aiLoad - left.aiLoad;
-      return loadDifference || this.compareActivityRecency(left, right);
+      if (a == null) return 1;
+      if (b == null) return -1;
+      const difference = direction === 'asc' ? a - b : b - a;
+      return difference || this.compareActivityRecency(left, right);
     });
-    return enriched.slice(skip, skip + take);
+    return this.enrichAiActivityRows(
+      userId,
+      rows.slice(skip, skip + take),
+      loads,
+    );
   }
 
   async getActivitiesWithZonesForAi(args: {
@@ -1332,12 +1492,14 @@ export class ActivityQueryService {
         timerTime: true,
         elapsedTime: true,
         distance: true,
+        fitnessMetricsSnapshot: { select: FROZEN_LOAD_SELECT },
       },
     });
-    const loads = await this.loadReadout.batchGetActualLoad(
-      rows.slice(0, args.limit).map((row) => row.id),
+    const loads = await resolveActivityLoads(
+      rows.slice(0, args.limit),
+      this.loadReadout,
     );
-    return rows.map((row) => ({
+    return rows.map(({ fitnessMetricsSnapshot: _snapshot, ...row }) => ({
       ...row,
       actualLoad: loads.get(row.id)?.actualLoad ?? null,
     }));

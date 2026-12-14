@@ -4,7 +4,8 @@ import { sectionHeaderClassName } from "@/components/ui/section-header";
 
 
 import dayjs from "dayjs";
-import { ChevronsUpDown, Grid2X2, List } from "lucide-react";
+import { GridViewIcon, LeftToRightListBulletIcon, UnfoldMoreIcon } from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import dynamic from "next/dynamic";
 import { useLocale, useTranslations } from "next-intl";
 import { useMemo } from "react";
@@ -122,10 +123,10 @@ export function MobileMeDashboard() {
               unstyled
               type="button"
               aria-label={`${t("sportFilter")} · ${t(`sports.${sport}`)}`}
-              className="flex min-w-0 items-center gap-1 rounded-control text-[38px] font-semibold leading-[42px] text-visual-system-blue outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background dark:text-visual-system-cyan"
+              className="flex min-w-0 items-center gap-1 rounded-control text-metric font-semibold text-visual-system-blue outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background dark:text-visual-system-cyan"
             >
               {t(`sports.${sport}`)}
-              <ChevronsUpDown className="size-4 shrink-0" aria-hidden="true" />
+              <HugeIcon icon={UnfoldMoreIcon} className="size-4 shrink-0" aria-hidden="true" />
             </DropdownMenuTrigger>
             <DropdownMenuContent align="start" className="min-w-40">
               <DropdownMenuRadioGroup
@@ -141,7 +142,7 @@ export function MobileMeDashboard() {
               </DropdownMenuRadioGroup>
             </DropdownMenuContent>
           </DropdownMenu>
-          <div className="ml-auto grid w-[170px] grid-cols-3 rounded-lg bg-muted p-0.5">
+          <div className="ml-auto grid w-[170px] grid-cols-3 rounded-control bg-muted p-1">
             {MOBILE_ME_RANGES.map((range) => (
               <button
                 key={range}
@@ -177,13 +178,13 @@ export function MobileMeDashboard() {
               <h2 className="text-mobile-headline font-normal">
                 {t(`metrics.${metric}`)}
               </h2>
-              <p className="mt-0.5 text-mobile-caption text-muted-foreground">
+              <p className="mt-1 text-mobile-caption text-muted-foreground">
                 {labelFormatter.format(new Date(`${startDate}T00:00:00`))} -{" "}
                 {labelFormatter.format(new Date(`${endDate}T00:00:00`))}
               </p>
             </div>
             <div className="flex items-baseline gap-1 text-right">
-              <span className="text-[28px] font-semibold tabular-nums">
+              <span className="text-display font-semibold tabular-nums">
                 {metricText}
               </span>
               {t(`units.${metric}`) ? (
@@ -214,7 +215,7 @@ export function MobileMeDashboard() {
         <section className=" pt-1">
           <div className={`${sectionHeaderClassName}`}>
             <h2 className="text-xl font-semibold">{t("recent")}</h2>
-            <div className="grid grid-cols-2 rounded-lg bg-muted p-0.5">
+            <div className="grid grid-cols-2 rounded-control bg-muted p-1">
               <button
                 type="button"
                 onClick={() => setLayout("masonry")}
@@ -224,7 +225,7 @@ export function MobileMeDashboard() {
                   layout === "masonry" && "bg-background shadow-sm",
                 )}
               >
-                <Grid2X2 className="size-3.5" aria-hidden="true" />
+                <HugeIcon icon={GridViewIcon} className="size-3.5" aria-hidden="true" />
               </button>
               <button
                 type="button"
@@ -235,7 +236,7 @@ export function MobileMeDashboard() {
                   layout === "list" && "bg-background shadow-sm",
                 )}
               >
-                <List className="size-3.5" aria-hidden="true" />
+                <HugeIcon icon={LeftToRightListBulletIcon} className="size-3.5" aria-hidden="true" />
               </button>
             </div>
           </div>

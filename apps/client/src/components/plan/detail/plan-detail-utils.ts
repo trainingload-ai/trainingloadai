@@ -166,15 +166,15 @@ export function getPlanStatusLabel(t: TranslateFn, status: PlanStatus) {
 export function getPlanStatusClass(status: PlanStatus) {
   switch (status) {
     case "ACTIVE":
-      return "bg-emerald-50 text-emerald-700 dark:bg-emerald-950/30 dark:text-emerald-200";
+      return "bg-success-soft text-success";
     case "SCHEDULED":
-      return "bg-violet-50 text-violet-700 dark:bg-violet-950/30 dark:text-violet-200";
+      return "bg-info-soft text-info";
     case "PAUSED":
-      return "bg-amber-50 text-amber-700 dark:bg-amber-950/30 dark:text-amber-200";
+      return "bg-warning-soft text-warning";
     case "COMPLETED":
-      return "bg-sky-50 text-sky-700 dark:bg-sky-950/30 dark:text-sky-200";
+      return "bg-brand-soft text-brand-text";
     case "CANCELLED":
-      return "bg-rose-50 text-rose-700 dark:bg-rose-950/30 dark:text-rose-200";
+      return "bg-destructive-soft text-destructive";
     case "SUPERSEDED":
       return "bg-muted text-muted-foreground";
     default:
@@ -188,37 +188,37 @@ export function formatPlanLoadDisplay(value: number): string {
   return (Math.round(value * 10) / 10).toFixed(1);
 }
 
-/** 周计划课次卡片：左侧色条 + 浅底，对齐锁定的状态词汇。 */
+/** 周计划课次卡片：无边框语义浅底分层，对齐方案 A 状态词汇。 */
 export function getWeekWorkoutCardChrome(kind: PlanWorkoutDisplayKind): string {
   if (kind === "done") {
-    return "border-l-2 border-[hsl(var(--emerald-500)/0.7)] bg-[hsl(var(--emerald-50)/0.8)] hover:bg-[hsl(var(--emerald-100)/0.8)] dark:border-[hsl(var(--emerald-400)/0.5)] dark:bg-[hsl(var(--emerald-500)/0.1)] dark:hover:bg-[hsl(var(--emerald-500)/0.15)]";
+    return "bg-success-soft hover:bg-success-soft/80";
   }
   if (kind === "incomplete") {
-    return "border-l-2 border-[hsl(var(--amber-500)/0.75)] bg-[hsl(var(--amber-100)/0.55)] hover:bg-[hsl(var(--amber-100)/0.8)] dark:border-[hsl(var(--amber-400)/0.55)] dark:bg-[hsl(var(--amber-500)/0.12)] dark:hover:bg-[hsl(var(--amber-500)/0.18)]";
+    return "bg-warning-soft hover:bg-warning-soft/80";
   }
   if (kind === "inProgress") {
-    return "border-l-2 border-[hsl(var(--sky-400)/0.7)] bg-[hsl(var(--sky-50)/0.8)] hover:bg-[hsl(var(--sky-100)/0.8)] dark:border-[hsl(var(--sky-400)/0.5)] dark:bg-[hsl(var(--sky-500)/0.1)] dark:hover:bg-[hsl(var(--sky-500)/0.15)]";
+    return "bg-info-soft hover:bg-info-soft/80";
   }
   if (kind === "moved") {
-    return "relative overflow-hidden border border-[hsl(var(--violet-300)/0.3)] bg-[hsl(var(--violet-50)/0.22)] opacity-[0.58] hover:bg-[hsl(var(--violet-50)/0.38)] dark:border-[hsl(var(--violet-400)/0.2)] dark:bg-[hsl(var(--violet-500)/0.04)] dark:hover:bg-[hsl(var(--violet-500)/0.07)]";
+    return "relative overflow-hidden bg-load-soft/70 opacity-[0.58] hover:bg-load-soft";
   }
   if (kind === "skipped") {
-    return "border-l-2 border-neutral-300/50 bg-neutral-100/45 opacity-[0.72] hover:bg-neutral-100/70 dark:border-neutral-700/50 dark:bg-muted/20 dark:hover:bg-muted/30";
+    return "bg-surface/70 opacity-75 hover:bg-surface";
   }
-  return "border-l-2 border-border/80 bg-neutral-100 hover:bg-neutral-200 dark:border-border dark:bg-muted/45 dark:hover:bg-muted";
+  return "bg-card shadow-card hover:bg-muted";
 }
 
 export function getWeekWorkoutStatusLabelClass(
   kind: PlanWorkoutDisplayKind,
 ): string {
   if (kind === "done") {
-    return "text-emerald-700 dark:text-emerald-300";
+    return "text-success";
   }
   if (kind === "incomplete") {
-    return "text-[hsl(var(--amber-800))] dark:text-[hsl(var(--amber-200))]";
+    return "text-warning";
   }
   if (kind === "inProgress") {
-    return "text-[hsl(var(--sky-700))] dark:text-[hsl(var(--sky-300))]";
+    return "text-info";
   }
   return "text-muted-foreground";
 }

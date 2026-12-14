@@ -131,7 +131,12 @@
       "RECENT_ACTIVITY": "最近一次活動",
       "PLAN_CONTEXT": "目前訓練計畫",
       "COMPETITION_CONTEXT": "近期比賽安排",
-      "LOAD_ZERO_28D": "近 28 天計算訓練負荷為 0"
+      "LOAD_ZERO_28D": "近 28 天計算訓練負荷為 0",
+      "TODAY_DAY_MARKER_REST": "今日已標記為休息日",
+      "TODAY_DAY_MARKER_SICK": "今日已標記為生病",
+      "TODAY_DAY_MARKER_INJURED": "今日已標記為受傷",
+      "TODAY_DAY_MARKER_VACATION": "今日已標記為休假",
+      "PENDING_CALENDAR_DRAFT": "有待確認課表變更"
     },
     "intents": {
       "OPEN_TODAY_WORKOUT": "開啟今日訓練",
@@ -142,7 +147,7 @@
       "OPEN_ACTIVITY_REVIEW": "查看活動回顧",
       "CHECK_ACTIVITY_ASSOCIATION": "核對活動關聯",
       "OPEN_DECISION": "查看教練判斷",
-      "ASK_COACH": "問教練",
+      "ASK_COACH": "問 Trainingload AI",
       "VIEW_TOMORROW": "查看明日安排",
       "CREATE_TODAY_WORKOUT": "加入為今日課次",
       "SCHEDULE_REMINDER": "稍後提醒"

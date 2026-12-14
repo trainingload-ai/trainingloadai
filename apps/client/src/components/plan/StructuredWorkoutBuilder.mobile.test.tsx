@@ -109,21 +109,21 @@ describe("StructuredWorkoutBuilder mobile cards", () => {
     const stepType = screen.getByLabelText("PlanCreatePage.fields.stepType");
     expect(stepType).toHaveClass(
       "data-[size=sm]:h-10",
-      "data-[size=sm]:text-[16px]",
-      "bg-neutral-100",
+      "data-[size=sm]:text-base",
+      "bg-input-surface",
     );
     expect(stepType.parentElement).toHaveClass("flex", "min-h-[52px]");
 
     const targetFields = screen
       .getByText("PlanCreatePage.fields.primaryTarget")
       .closest('[data-slot="workout-target-fields"]');
-    expect(targetFields).toHaveClass("bg-neutral-200/70");
+    expect(targetFields).toHaveClass("bg-surface");
     expect(
       screen.getByLabelText("PlanCreatePage.fields.targetType"),
     ).toHaveClass(
       "data-[size=sm]:h-10",
-      "data-[size=sm]:text-[16px]",
-      "bg-background",
+      "data-[size=sm]:text-base",
+      "bg-card",
     );
     expect(
       screen.getByLabelText("PlanCreatePage.fields.targetSource").parentElement,
@@ -160,8 +160,8 @@ describe("StructuredWorkoutBuilder mobile cards", () => {
     expect(onChange).not.toHaveBeenCalled();
   });
 
-  it("converts swim meters only at the picker boundary", () => {
-    const step = { ...createStepModule("WORK"), durationKind: "DISTANCE" as const, duration: 1500 };
+  it("WE01: stores swim distance in canonical kilometers and converts only at display/picker boundary", () => {
+    const step = { ...createStepModule("WORK"), durationKind: "DISTANCE" as const, duration: 1.5 };
     const onChange = vi.fn();
     render(<StructuredWorkoutBuilder sportType="SWIM" value={[step]} onChange={onChange} />);
     fireEvent.click(screen.getByTestId(`mobile-workout-step-${step.id}`));
@@ -169,7 +169,7 @@ describe("StructuredWorkoutBuilder mobile cards", () => {
     expect(screen.getByLabelText("Picker draft")).toHaveTextContent("distance:1.5");
     fireEvent.click(screen.getByRole("button", { name: "Choose value" }));
     fireEvent.click(screen.getByRole("button", { name: "Done" }));
-    expect(onChange.mock.lastCall?.[0][0]).toEqual({ ...step, duration: 75 });
+    expect(onChange.mock.lastCall?.[0][0]).toEqual({ ...step, duration: 0.075 });
   });
 
   it("retains imported repeat counts above 99 when confirming without a change", () => {

@@ -1,6 +1,10 @@
-import { describe, expect, it } from '@jest/globals';
+import { describe, expect, it, jest } from '@jest/globals';
+import * as calendarDates from '../plan-link-calendar.util';
+import * as schedule from '@shared/plan-calendar';
+import { PlanCalendarValidationService } from '../application/plan-calendar-validation.service';
 import { PlanWriteSupport } from '../application/plan-write.support';
 import { PlanLoadEstimatorService } from '../application/plan-load-estimator.service';
+import { PlanSummaryService } from '../application/plan-summary.service';
 import { WorkoutService } from '@/api/workout/workout.service';
 import { WorkoutDefinitionService } from '@/api/workout/workout-definition.service';
 import { WorkoutCodecRegistry } from '@/api/workout/workout-codec.registry';
@@ -101,10 +105,11 @@ function setup(
   const workoutService = new WorkoutService({} as never);
   const service = Object.create(PlanWriteSupport.prototype) as PlanWriteSupport;
   Object.assign(service, {
-    calendarValidation: {
-      assertCandidate: async () => undefined,
-      assertStored: async () => undefined,
-    },
+    calendarValidation: new PlanCalendarValidationService({
+      otherWorkouts: async () => [],
+      activePlans: async () => [],
+      changedDates: async () => [],
+    } as never),
     prisma: {
       $transaction: async (run: any) => {
         const saved = structuredClone({ plan, rows });
@@ -157,6 +162,349 @@ function setup(
 }
 
 describe('plan calendar write boundaries', () => {
+  it.each(['move', 'postpone', 'edit plan'])(
+    'rejects moving a future session into the past via %s',
+    async (kind) => {
+      const s = setup('ACTIVE', false, 'Asia/Shanghai');
+      jest.useFakeTimers({ now: new Date('2099-11-24T16:30:00Z') });
+      try {
+        const change =
+          kind === 'edit plan'
+            ? s.service.updatePlan('u', 'p', {
+                workouts: [{ ...dto(3), id: 'a' }],
+              })
+            : s.service.updateWorkout('u', 'p', 'a', {
+                ...dto(3),
+                ...(kind === 'postpone' ? { reason: 'postpone' } : {}),
+              });
+        await expect(change).rejects.toThrow(
+          'Historical workouts cannot be changed',
+        );
+        expect(s.rows()).toMatchObject([
+          { id: 'a', status: 'PLANNED', dayOffset: 3 },
+        ]);
+      } finally {
+        jest.useRealTimers();
+      }
+    },
+  );
+
+  it('rejects duplicate or conflicting workout edits instead of silently keeping the last version', async () => {
+    const s = setup('ACTIVE', false);
+    await expect(
+      s.service.updatePlan('u', 'p', {
+        workouts: [
+          { ...dto(2), id: 'a' },
+          { ...dto(3), id: 'a' },
+        ],
+      }),
+    ).rejects.toThrow(/only once/);
+    await expect(
+      s.service.updatePlan('u', 'p', {
+        workouts: [{ ...dto(2), id: 'a' }],
+        deletedWorkoutIds: ['a'],
+      }),
+    ).rejects.toThrow(/only once/);
+    expect(s.rows()).toMatchObject([{ id: 'a', dayOffset: 3 }]);
+  });
+
+  it.each(['add', 'edit', 'postpone'])(
+    'propagates load conflicts and rolls back the %s',
+    async (kind) => {
+      const s = setup('ACTIVE', false);
+      const conflict = { code: 'P2034' };
+      Object.assign(s.service, {
+        planLoadEstimator: {
+          applyForWorkout: async () => {
+            throw conflict;
+          },
+        },
+      });
+      const change =
+        kind === 'add'
+          ? s.service.addWorkout('u', 'p', dto(2))
+          : s.service.updateWorkout('u', 'p', 'a', {
+              ...dto(2),
+              ...(kind === 'postpone' ? { reason: 'postpone' } : {}),
+            });
+      await expect(change).rejects.toBe(conflict);
+      expect(s.rows()).toMatchObject([
+        { id: 'a', status: 'PLANNED', dayOffset: 3 },
+      ]);
+    },
+  );
+
+  it('uses the activation timezone to reject newly added workouts that are already in the past', async () => {
+    const s = setup('ACTIVE', false, 'UTC');
+    s.plan().activationTimezone = 'Asia/Shanghai';
+    jest.useFakeTimers({ now: new Date('2099-11-24T16:30:00Z') });
+    try {
+      await expect(
+        s.service.createPlanWorkout('u', 'p', {
+          ...dto(3),
+          scheduledDate: '2099-11-24',
+        }),
+      ).rejects.toThrow('Historical workouts cannot be changed');
+      expect(s.rows()).toHaveLength(1);
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  it('validates projected workout dates once before activating a plan', async () => {
+    const s = setup('DRAFT', false);
+    const validate = jest.spyOn(schedule, 'assessPlanSchedule');
+    try {
+      await s.service.activatePlan('u', 'p', '2099-11-22', undefined, {
+        validatedStartPreview: true,
+      });
+      expect(validate).toHaveBeenCalledTimes(1);
+      expect(validate.mock.calls[0][0]).toMatchObject({
+        projectDates: false,
+        workouts: [{ id: 'a', scheduledDate: '2099-11-25' }],
+      });
+    } finally {
+      validate.mockRestore();
+    }
+  });
+
+  it('uses the future plan origin and UTC day boundaries consistently in the list and summary', async () => {
+    const s = setup('ACTIVE', false);
+    Object.assign(s.plan(), { planningMode: 'ROLLING', periodWeeks: null });
+    const findMany = jest.fn(async () => [
+      {
+        ...s.rows()[0],
+        links: [{ activityId: 1, role: 'PRIMARY', unlinkedAt: null }],
+      },
+      {
+        ...s.rows()[0],
+        id: 'b',
+        status: 'DONE',
+        links: [{ activityId: 2, role: 'PRIMARY', unlinkedAt: null }],
+      },
+    ]);
+    const batchGetActualLoad = jest.fn(
+      async () => new Map([[2, { actualLoad: 22 }]]),
+    );
+    Object.assign(s.service, {
+      plans: { findMany: async () => [s.plan()] },
+      workouts: { findMany },
+      loadReadout: { batchGetActualLoad },
+      planSummary: Object.create(PlanSummaryService.prototype),
+    });
+    jest.useFakeTimers({ now: new Date('2099-01-01T12:34:56Z') });
+    try {
+      const { plans } = await s.service.listPlans('u');
+      const range = { from: '2099-10-25', through: '2100-02-14' };
+      expect(plans[0]).toMatchObject({
+        workoutWindow: { ...range, bounded: true },
+        generationCoverage: range,
+        workoutCount: 2,
+        completedWorkoutCount: 1,
+        actualLoadTotal: 22,
+      });
+      expect(findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: {
+            userId: 'u',
+            OR: [
+              {
+                planId: 'p',
+                scheduledDate: {
+                  gte: new Date(range.from),
+                  lte: new Date(range.through),
+                },
+              },
+            ],
+          },
+        }),
+      );
+      expect(batchGetActualLoad).toHaveBeenCalledWith([2]);
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  it('hydrates activity loads from the caller transaction for both plan and workout details', async () => {
+    const s = setup('ACTIVE', false);
+    const tx = { name: 'calendar-edit' };
+    s.rows()[0].links = [{ role: 'PRIMARY', activityId: 5, unlinkedAt: null }];
+    const batchGetActualLoad = jest.fn(
+      async () => new Map([[5, { actualLoad: 44 }]]),
+    );
+    Object.assign(s.service, { loadReadout: { batchGetActualLoad } });
+    await s.service.getPlanDetail('u', 'p', tx as never);
+    await s.service.getWorkoutDetail('u', 'p', 'a', tx as never);
+    expect(batchGetActualLoad).toHaveBeenNthCalledWith(1, [5], tx);
+    expect(batchGetActualLoad).toHaveBeenNthCalledWith(2, [5], tx);
+  });
+
+  it('reads one candidate set and one timezone for a paused plan with several workouts', async () => {
+    const s = setup('PAUSED', false);
+    const original = s.rows()[0];
+    s.rows().push(
+      { ...original, id: 'b', sessionIndex: 2 },
+      { ...original, id: 'c', sessionIndex: 3 },
+    );
+    const getPreferredTimezone = jest.fn(async () => 'UTC');
+    const findMany = jest.fn(async () => s.rows());
+    Object.assign(s.service, {
+      userService: { getPreferredTimezone },
+      workouts: { findMany },
+    });
+    const result = await s.service.activatePlan(
+      'u',
+      'p',
+      undefined,
+      undefined,
+      { validatedStartPreview: true },
+    );
+    expect(result.plan?.workouts).toHaveLength(3);
+    expect(getPreferredTimezone).toHaveBeenCalledTimes(1);
+    expect(findMany).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    ['2027-02-29', '2027-03-01'],
+    ['2028-02-29', '2028-02-30'],
+    ['2028-03-01', '2028-02-29'],
+  ])(
+    'rejects invalid calendar ranges from %s to %s before reading',
+    async (start, end) => {
+      const { service } = setup('ACTIVE', false);
+      const findMany = jest.fn(async () => []);
+      Object.assign(service, { workouts: { findMany } });
+      await expect(
+        service.listScheduledWorkouts('u', start, end),
+      ).rejects.toThrow('Invalid scheduled workout date range');
+      expect(findMany).not.toHaveBeenCalled();
+    },
+  );
+
+  it('uses a single clock per plan and refreshes it on the next request across midnight', async () => {
+    const s = setup('ACTIVE', true, 'UTC');
+    const clock = jest.spyOn(calendarDates, 'activityCalendarYmdInZone');
+    const row = s.rows()[0];
+    const sessions = [
+      { ...row, plan: s.plan() },
+      { ...row, id: 'b', sessionIndex: 2, plan: s.plan() },
+      { ...row, id: 'legacy', planId: null, plan: null },
+    ];
+    Object.assign(s.service, { workouts: { findMany: async () => sessions } });
+    jest.useFakeTimers({ now: new Date('2099-11-24T15:59:59Z') });
+    try {
+      const read = () =>
+        s.service.listScheduledWorkouts('u', '2099-11-25', '2099-11-25');
+      const before = await read();
+      expect(clock).toHaveBeenCalledTimes(2);
+      expect(before.inPlan.map((w) => w.calendarTodayYmd)).toEqual([
+        '2099-11-24',
+        '2099-11-24',
+      ]);
+      jest.advanceTimersByTime(1000);
+      const after = await read();
+      expect(clock).toHaveBeenCalledTimes(4);
+      expect(after.inPlan.map((w) => w.calendarTodayYmd)).toEqual([
+        '2099-11-25',
+        '2099-11-25',
+      ]);
+      expect(after.independent).toMatchObject([
+        {
+          id: 'legacy',
+          calendarTodayYmd: '2099-11-24',
+          calendarMoveAllowed: false,
+        },
+      ]);
+    } finally {
+      clock.mockRestore();
+      jest.useRealTimers();
+    }
+  });
+
+  it('includes actual activity loads when reading historical planned and independent sessions', async () => {
+    const s = setup('ACTIVE', false);
+    const linkedWorkout = {
+      ...s.rows()[0],
+      status: 'DONE',
+      scheduledDate: new Date('2026-10-12T00:00:00Z'),
+      links: [{
+        id: 'primary',
+        activityId: 42,
+        role: 'PRIMARY',
+        unlinkedAt: null,
+        activity: { hashId: 'activity-42', activityName: 'Strength session' },
+      }],
+    };
+    const independent = {
+      ...linkedWorkout,
+      id: 'independent',
+      planId: null,
+      plan: null,
+      links: [{ ...linkedWorkout.links[0], activityId: 43 }],
+    };
+    const requests: number[][] = [];
+    const resolveWorkouts = jest.fn(
+      async (_userId: string, rows: unknown[]) => rows,
+    );
+    Object.assign(s.service, {
+      workouts: {
+        findMany: async () => [
+          { ...linkedWorkout, plan: s.plan() },
+          independent,
+        ],
+      },
+      workoutTargetResolver: { resolveWorkouts },
+      loadReadout: {
+        batchGetActualLoad: async (ids: number[]) => {
+          requests.push(ids);
+          return new Map([
+            [42, { actualLoad: 68, actualLoadSource: 'SESSION_RPE' }],
+            [43, { actualLoad: 34, actualLoadSource: 'SESSION_RPE' }],
+          ]);
+        },
+      },
+    });
+    const result = await s.service.listScheduledWorkouts('u', '2026-10-12', '2026-10-18');
+    expect(result.inPlan[0].links[0]).toMatchObject({
+      actualLoad: 68, actualLoadSource: 'SESSION_RPE',
+    });
+    expect(result.independent[0].links[0]).toMatchObject({
+      actualLoad: 34, actualLoadSource: 'SESSION_RPE',
+    });
+    expect(requests).toEqual([[42, 43]]);
+    expect(resolveWorkouts).toHaveBeenCalledTimes(1);
+    expect(resolveWorkouts.mock.calls[0][1]).toHaveLength(2);
+  });
+
+  it.each([undefined, 1])(
+    'moves a workout into an occupied day using an available session (preferred %s)',
+    async (sessionIndex) => {
+      const s = setup('ACTIVE', false);
+      s.rows().push({
+        ...s.rows()[0],
+        id: 'target',
+        dayOffset: 6,
+        scheduledDate: new Date('2099-11-28T00:00:00Z'),
+      });
+      const result = await s.service.updateWorkout('u', 'p', 'a', {
+        ...dto(7),
+        sessionIndex,
+      });
+      expect(result.workout).toMatchObject({ dayOffset: 6, sessionIndex: 2 });
+      expect(s.rows().find((row) => row.id === 'target')).toMatchObject({
+        dayOffset: 6,
+        sessionIndex: 1,
+      });
+    },
+  );
+
+  it('preserves the session when editing without changing the workout date', async () => {
+    const s = setup('ACTIVE', false);
+    s.rows()[0].sessionIndex = 2;
+    const result = await s.service.updateWorkout('u', 'p', 'a', dto(4));
+    expect(result.workout.sessionIndex).toBe(2);
+  });
+
   it('requires a fresh coach preview for legacy direct DRAFT activation', async () => {
     const s = setup('DRAFT', false, null);
     await expect(

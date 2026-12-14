@@ -1,187 +1,148 @@
 ---
 title: Profil, Schwellenwerte und Zonen
-description: Richte Profildaten, Schwellenwerte, die Priorität der Belastungsquellen und Trainingszonen ein, damit Trainingload.ai Einheiten, Trainingspläne und den Kontext für den KI-Coach präziser auswerten kann.
+description: Konfiguriere Profilgrundlagen, Standard-Beckenlänge, Trainingsschwellen, Pace-Zonen-Sicherheitsprüfungen, Priorität der Belastungsquellen sowie die monatliche Ruhepuls- und Gewichtskalibrierung.
 keywords:
   [
     "Athletenprofil",
-    "Trainings-Schwellenwerte",
+    "Trainingsschwellen",
     "Trainingszonen",
     "Priorität der Belastungsquellen",
+    "Standard-Beckenlänge",
     "Trainingload.ai Einstellungen",
   ]
 ---
 
 # Profil, Schwellenwerte und Zonen
 
-Lege dein Profil, deine Schwellenwerte und deine Trainingszonen fest, damit Belastungsschätzungen, Zonendiagramme und Coaching-Hinweise zu deiner tatsächlichen Situation passen. Leistungsbasiertes Training benötigt zum Beispiel eine realistische FTP, während Herzfrequenzzonen vom gewählten Referenzwert und Modell abhängen.
+Richte dein Profil, deine Schwellenwerte, deine Standard-Beckenlänge und sportartspezifische Zonen so ein, dass Belastungsschätzungen, strukturierte Einheiten, Uhr-Sync und KI-Coach-Empfehlungen zu deiner tatsächlichen Form passen.
 
-Du musst am ersten Tag nicht jedes Feld ausfüllen. Beginne mit den Werten, denen du vertraust, und verfeinere sie später anhand von Tests, Wettkämpfen oder konsistenten Trainingsdaten.
+Du musst am ersten Tag nicht jedes Feld ausfüllen. Starte mit den Werten, die du sicher kennst, und aktualisiere sie, sobald du testest, Wettkämpfe bestreitest oder konstante Daten sammelst. Öffne im Web **Konto → Zonen** oder mobil **Profil → Menü → Konto → Persönlich / Zonen**.
 
-## Bevor du beginnst
+## Bevor du startest
 
-- Nutze aktuelle Werte aus einem jüngsten verlässlichen Test, einem Wettkampf, von deinem Gerät oder von deinem Trainer.
-- Mache dir klar, welche Sportarten und Sensoren du tatsächlich nutzt.
-- Übernimm niemals Schwellenwerte oder Zonen anderer Athleten.
-- Notiere Datum und Messmethode eines Werts, wenn der Verlauf später wichtig ist.
+- Verwende aktuelle Werte aus einem jüngeren Test, Wettkampf, verlässlichen Gerät oder von deinem Coach.
+- Wisse, mit welchen Sportarten, Sensoren und welcher Beckenlänge (`25m`, `50m` oder `25yd`) du trainierst.
+- Übernimm niemals Schwellenwerte oder Zonen einer anderen Person.
+- Notiere Datum und Testmethode hinter einem Richtwert, wenn du später Trainingsblöcke vergleichen willst.
 
-## Ablauf der Kalibrierung
+## Empfohlene Reihenfolge
 
-1. Stelle Zeitzone, Einheiten und grundlegende Profildaten ein.
-2. Trage nur aktuelle Schwellenwerte ein, die durch belastbare Daten belegt sind.
-3. Lege die Priorität der Belastungsquellen nach der Zuverlässigkeit deiner Sensoren fest.
-4. Wähle oder definiere die Trainingszonen getrennt für jede relevante Sportart.
-5. Speichere deine Angaben und prüfe anschließend eine aktuelle fertige Aktivität, um Einheiten, Zonen und Belastungskontext zu bestätigen.
+1. Zeitzone, Einheitensystem (metrisch oder imperial), Standard-Beckenlänge und Basisprofil festlegen.
+2. Nur aktuelle Schwellenwerte eintragen, für die du gute Belege hast.
+3. Priorität der Belastungsquellen nach deinem verlässlichsten Sensor sortieren.
+4. Unter **Konto → Zonen** je Sportart Zonenmodelle wählen oder anpassen.
+5. Speichern und eine kürzlich absolvierte Einheit öffnen, um Einheiten, Zonen und Belastungsquelle gegenzuprüfen.
 
 <DocsScreenshot
   id="profile-thresholds-calibration"
-  title="Profil- und Schwellenwert-Kalibrierung"
-  description="Konfiguriere zuerst Zeitzone und Einheiten, anschließend aktuelle Schwellenwerte, die Priorität der Belastungsquellen und sportartspezifische Zonen."
+  title="Profil- und Schwellenkalibrierung"
+  description="Konfiguriere unter Konto Zeitzone, Einheiten, Standard-Beckenlänge, Schwellenwerte, monatliche Basiskalibrierung und sportartspezifische Zonen."
   route="Konto → Profil und Zonen"
 />
 
-## Basisprofil
+## Basisprofil und Standard-Beckenlänge
 
-Die Werte im Basisprofil beeinflussen die Darstellung, die Kalenderlogik sowie einige physiologische Berechnungen.
+Diese Einstellungen steuern Kalendertage, Anzeigeeinheiten und Workout-Umrechnungen für Uhren:
 
-Prüfe folgende Angaben:
+- **Zeitzone**: legt lokale Kalendertage, dein 7-Tage-Uhr-Sync-Fenster und Auswertungsgrenzen fest.
+- **Einheitensystem**: schaltet zwischen metrisch (`km`, `kg`, `m`, `min/km`) und imperial (`mi`, `lb`, `yd`, `min/mi`) um.
+- **Standard-Beckenlänge (`25m`, `50m` oder `25yd`)**: dient beim manuellen oder KI-Erstellen von Beckenschwimm-Einheiten und beim Sync auf Uhren wie Garmin. Jede Schwimmdistanz (außer Pausen) muss ein ganzzahliges Vielfaches dieser Beckenlänge sein (z. B. Vielfache von 50 m im 50-m-Becken).
+- **Körpergewicht**: Grundlage für relative Leistung (`W/kg`) und gewichtsbezogene Kennzahlen.
+- **Größe, Geburtsdatum und Geschlecht**: werden genutzt, wo Alter oder Referenzbereiche eine Rolle spielen.
+- **Hauptsportart**: bestimmt Standard-Sportartansichten.
 
-- **Zeitzone**: Wird für Kalendertage, Rückblickfenster und datumsbasierte Trainingsansichten verwendet.
-- **Einheitensystem**: Steuert die Darstellung von Distanz, Pace, Höhenmetern und verwandten Werten.
-- **Körpergewicht**: Hilfreich für relative Leistung (W/kg) und gewichtsbezogene Kennzahlen.
-- **Größe, Geburtsdatum und Geschlecht**: Werden genutzt, wo Alter, Körpermaße oder demografische Referenzbereiche relevant sind.
-- **Hauptsportart**: Hilft bei sportartspezifischen Standardwerten und Ansichtsoptionen.
-
-Wenn deine Zeitzone nicht stimmt, kann eine Einheit auf dem falschen Trainingstag landen. Korrigiere die Zeitzone, bevor du Kalender- oder Rückblickzusammenfassungen bewertest.
+Stimmt deine Zeitzone nicht, können Einheiten am falschen Tag landen. Prüfe sie immer zuerst, wenn Kalenderdaten verschoben wirken.
 
 ## Wichtige Schwellenwerte
 
-Schwellenwerte übersetzen rohe Trainingsdaten in Intensität und Trainingsbelastung.
+Schwellenwerte übersetzen rohe Aufzeichnungen in Intensitätszonen, strukturierte Ziele und Trainingsbelastung:
 
-Typische Felder sind:
+- **FTP**: funktionale Schwellenleistung, vor allem für Rad-Leistungszonen und Belastung.
+- **CP, W′ und Pmax**: Critical Power, anaerobe Arbeitskapazität oberhalb CP und Spitzenleistung.
+- **LTHR und maximale Herzfrequenz**: Laktatschwellen-Herzfrequenz und Maximalpuls für Herzfrequenzzonen.
+- **Ruhepuls**: zusammen mit der maximalen Herzfrequenz für Herzfrequenzreserve-Zonen.
+- **CS und TP**: Kritische Geschwindigkeit und Schwellenpace (Laufen in `min/km` oder `min/mi`, Schwimmen in `min/100m` oder `min/100yd`).
 
-- **FTP**: Functional Threshold Power, vor allem für die Leistungsintensität beim Radfahren und leistungsbasierte Belastung.
-- **CP**: Critical Power, hilfreich für Leistungs-Dauer-Kurven und Critical-Power-Analysen.
-- **W' / W Prime**: Begrenzte Arbeitskapazität oberhalb der Critical Power.
-- **Pmax**: Spitzenleistung zur Einordnung deines Leistungsprofils.
-- **LTHR**: Laktatschwellen-Herzfrequenz, wichtig für Herzfrequenzzonen und schwellenorientierte Herzfrequenzanalysen.
-- **Maximale Herzfrequenz**: Grundlage für Max-HF-Zonen und bestimmte Herzfrequenzvergleiche.
-- **Ruhepuls**: Wird zusammen mit der maximalen Herzfrequenz für die Herzfrequenzreserve (HRR) verwendet.
-- **CS**: Critical Speed als Referenzwert für Pace oder Geschwindigkeit.
-- **TP**: Schwellenpace bzw. Schwellengeschwindigkeit, je nach Sportart und Anzeige.
+Trage dein **aktuelles** belastbares Niveau ein, nicht eine frühere Allzeit-Bestleistung. Du kannst auch den KI-Coach um Vorschläge für Schwellenupdates bitten – jeder Vorschlag wartet unter **Fitnessmetriken** in der Bestätigungsleiste auf deine Freigabe.
 
-Verwende immer deinen aktuell belastbaren Wert, nicht deine Allzeit-Bestleistung. Schwellenwerte sollen abbilden, was du in deinen aktuellen Trainingsentscheidungen tatsächlich halten kannst.
+## Monatliche Ruhepuls- und Gewichts-Basiskalibrierung
+
+Sobald tägliche Gesundheitsdaten verbunden sind (siehe [Gesundheitsdaten und 24/7-Erholungskennzahlen](/de/docs/guide/health-records)), kann Trainingload.ai deine Basiswerte für **Ruhepuls** und **Körpergewicht** einmal im Monat automatisch kalibrieren:
+
+- prüft aktuelle gültige Tageswerte und ignoriert statistische Ausreißer;
+- schließt Tage mit der Kalendermarkierung **Krank** aus, damit eine vorübergehende Erkrankung deinen Ruhepuls-Basiswert nicht nach oben zieht;
+- beachtet eine Abkühlphase nach manuellen Änderungen, damit frisch eingetragene Werte nicht sofort überschrieben werden;
+- belässt am selben Tag protokollierte Gesundheitswerte neben dem monatlichen Basis-Update unverändert.
 
 ## Priorität der Belastungsquellen
 
-Trainingload.ai kann die Trainingsbelastung einer Aktivität aus verschiedenen Signalen ableiten. Mit der Priorität der Belastungsquellen legst du fest, welches Signal bevorzugt wird, wenn mehrere verfügbar sind.
-
-Verfügbare Quellen sind:
+Enthält ein Workout mehr als einen Sensor-Stream, legt die Priorität der Belastungsquellen fest, welches Signal zuerst für die Trainingsbelastung herangezogen wird:
 
 - **Leistung (Power)**
-- **Herzfrequenz**
+- **Herzfrequenz (Heart rate)**
 - **Pace**
-- **Session RPE**
+- **Einheits-RPE (Session RPE)**
 
-Als praxisnahe Standardregel gilt: Setze deinen verlässlichsten Sensor an erste Stelle:
+Setze deinen verlässlichsten Sensor ganz nach oben:
 
-- Radfahren mit zuverlässigem Powermeter: Leistung zuerst.
-- Laufen ohne Leistungsmessung: Pace oder Herzfrequenz zuerst, je nach Gelände und Datenqualität.
-- Indoor-Einheiten oder Training mit eingeschränkter Sensorik: Herzfrequenz oder Session RPE sind oft aussagekräftiger.
+- Radfahren mit kalibriertem Leistungsmesser: **Leistung** zuerst.
+- Laufen ohne Lauf-Leistungsmesser: **Pace** oder **Herzfrequenz** zuerst, je nach Gelände und GPS-Qualität.
+- Indoor- oder sensoreingeschränkte Einheiten: **Herzfrequenz** oder **Einheits-RPE**.
 
-Eine Änderung der Priorität der Belastungsquellen kann die rückblickende Einordnung deiner Trainingsbelastung verändern. Passe sie an, wenn sich deine Datenqualität oder dein Setup ändert – nicht, um eine einzelne Einheit besser aussehen zu lassen.
+Das Ändern der Priorität kann die Lesart vergangener Belastung verschieben – passe sie also nur an, wenn sich dein Mess-Setup wirklich ändert.
 
-## Zonenmodelle
+## Zonenmodelle und Pace-zuerst-Ziele
 
-Trainingszonen bündeln Intensitäten in Bereiche, die du für Diagramme, Trainingsvorgaben und Auswertungen nutzt.
+Wähle unter **Konto → Zonen** je Sportart modellbasierte oder eigene Zonen:
 
-Trainingload.ai unterstützt modellbasierte und benutzerdefinierte Zonen:
+- **Herzfrequenzzonen**: Max. HF, Herzfrequenzreserve, LTHR oder eigene `bpm`-Bereiche.
+- **Leistungszonen**: FTP, CP oder eigene Wattbereiche.
+- **Pace-Zonen**: CS/TP oder eigene Pace-Bereiche (Laufen pro km/mi, Schwimmen pro 100m/100yd).
 
-- **Herzfrequenzzonen** können auf maximaler Herzfrequenz, Herzfrequenzreserve, LTHR oder benutzerdefinierten Werten basieren.
-- **Leistungszonen** können auf FTP, CP oder benutzerdefinierten Werten basieren.
-- **Pace-Zonen** können auf CS oder benutzerdefinierten Werten basieren.
+**Pace-zuerst-Ziele**: Bei Lauf- und Schwimmeinheiten verankert Trainingload.ai strukturierte Ziele bevorzugt an der Pace. Sind deine Pace-Zonen eingerichtet, ordnen sich Einheiten direkt diesen Zonen zu; selbst ohne eingerichtete Pace-Zonen liefert der KI-Coach konkrete feste Pace-Bereiche (z. B. `6:30–7:00/km` oder `1:55–2:05/100m`) statt bloßer vager Gefühlsangaben.
 
-Zonenmodelle sind hilfreiche Abkürzungen, keine unumstößliche Wahrheit. Wenn dein Trainer ein bestimmtes Modell verwendet, übernimm dieses Modell. Hast du Werte aus einer Leistungsdiagnostik oder einem Feldtest, sind benutzerdefinierte Zonen oft die bessere Wahl.
+### Automatische Sicherheitsprüfungen für Pace-Zonen
 
-## Sportartspezifische Zonen
+Vertauschte oder vertippte Pace-Zonen könnten unrealistische Ziele an deine Uhr senden. Trainingload.ai prüft dein Pace-Setup beim Bearbeiten, Speichern und Vorbereiten von Einheiten automatisch:
 
-Zonen unterscheiden sich je nach Sportart. Laufen, Radfahren und Schwimmen sollten nicht pauschal gleich interpretiert werden.
+- **Beim Bearbeiten und Speichern blockiert**: Vertauschte Langsam-/Schnell-Grenzen, ungültige Prozentbereiche oder gemischte Einheiten werden sofort mit Korrekturhinweis abgefangen.
+- **Vor Uhr- oder Coach-Export geprüft**: Jede aufgelöste Pace außerhalb realistischer menschlicher Grenzen (`0.8–8.5 m/s` beim Laufen, `0.25–3.0 m/s` beim Schwimmen) löst eine Sicherheitswarnung aus, statt fehlerhafte Geschwindigkeiten an Uhr oder KI-Coach-Workouts zu senden.
 
-Beispiele:
+## Eigene Zonen
 
-- Leistungszonen beim Radfahren beruhen auf deinen Rad-Leistungswerten.
-- Pace-Zonen beim Laufen beruhen auf deiner Laufgeschwindigkeit bzw. Laufpace.
-- Pace-Zonen beim Schwimmen werden üblicherweise pro 100 m angegeben.
-- Die Herzfrequenzreaktion unterscheidet sich zwischen Laufen, Radfahren und Schwimmen.
+Nutze eigene Zonen, wenn dir ein Coach oder ein Labor-/Feldtest exakte Grenzen vorgegeben hat:
 
-Richte Zonen für die Sportarten ein, die du tatsächlich trainierst. Fehlende Zonen blockieren keinen Aktivitäten-Import, aber Diagramme, Trainingsvorgaben und Erklärungen des KI-Coachs fallen dadurch weniger präzise aus.
+- Leistung in Watt (`W`)
+- Herzfrequenz in `bpm`
+- Laufpace in Sekunden pro km (oder deiner eingestellten Pace-Einheit)
+- Schwimmpace in Sekunden pro 100 m (oder 100 yd)
 
-## Benutzerdefinierte Zonen
-
-Nutze benutzerdefinierte Zonen, wenn:
-
-- dein Trainer bereits feste Zonen vorgegeben hat,
-- du eine Leistungsdiagnostik im Labor oder ein verlässliches Testprotokoll absolviert hast,
-- modellbasierte Zonen nicht zu deiner Trainingsrealität passen,
-- du sportartspezifische Bereiche brauchst, die das Standardmodell nicht abbildet.
-
-Benutzerdefinierte Zonen werden als absolute Werte eingetragen:
-
-- Leistung in Watt,
-- Herzfrequenz in S/min (bpm),
-- Laufpace in Sekunden pro Kilometer,
-- Schwimmpace in Sekunden pro 100 m.
-
-Halte Zonennamen kurz und geordnet. Klare Bezeichnungen machen Diagramme und den Kontext für den KI-Coach deutlich leichter lesbar.
+Halte Zonennamen kurz und sauber geordnet, damit Diagramme, Uhr-Hinweise und KI-Coach-Bezüge gut lesbar bleiben.
 
 ## Wann du Schwellenwerte aktualisieren solltest
 
-Aktualisiere deine Schwellenwerte erst, wenn es ausreichend Belege dafür gibt, dass deine bisherigen Einstellungen nicht mehr stimmen.
-
-Gute Gründe dafür sind:
-
-- Ein aktueller Test hat einen verlässlichen neuen Wert ergeben.
-- Eine Wettkampfleistung verschiebt dein aktuelles Leistungsniveau deutlich.
-- Mehrere Trainingswochen zeigen eine nachhaltige Verbesserung oder einen Rückgang.
-- Dein Gerät oder deine Messmethode hat sich geändert.
-- Du kehrst nach einer längeren Pause, Krankheit oder Verletzung zurück.
-
-Vermeide Anpassungen nach einem einzelnen außergewöhnlich guten oder schlechten Tag. Schwellenwert-Updates sollten ein stabiles Muster abbilden und keinem Tagesrauschen hinterherlaufen.
-
-## Auswirkungen auf den KI-Coach
-
-Der KI-Coach nutzt Profildaten, Schwellenwerte, Zonen und die Priorität der Belastungsquellen als Grundlage für seine Einordnung.
-
-Eine saubere Einrichtung hilft dem KI-Coach bei Fragen wie:
-
-- ob eine Einheit die geplante Intensität getroffen hat,
-- ob deine Trainingsbelastung zu schnell ansteigt,
-- ob eine geplante Einheit angesichts der jüngsten Ermüdung sinnvoll ist,
-- ob ein Ziel für Pace, Herzfrequenz oder Leistung realistisch ist.
-
-Fehlen wichtige Werte, kann der KI-Coach trotzdem helfen, bleibt aber vorsichtiger und stellt gegebenenfalls Rückfragen.
+Aktualisiere Schwellenwerte nur bei stabiler Evidenz für eine Formveränderung – einem verlässlichen Test, einem aussagekräftigen Wettkampf, mehreren Wochen konstanter Verschiebung, einem neuen Sensor oder der Rückkehr nach einer Pause. Ändere Werte nicht nach einem einzelnen außergewöhnlich guten oder müden Tag.
 
 ## Einrichtung überprüfen
 
-- Kalendertage stimmen mit deinem lokalen Trainingstag überein.
-- Distanz, Pace, Gewicht und Höhenmeter nutzen die gewünschten Einheiten.
-- Zonendiagramme verwenden die gewählte Sportart und Referenzgröße.
-- Die Belastungsquelle einer aktuellen Aktivität entspricht der festgelegten Priorität, sofern die nötigen Sensordaten vorliegen.
-- Schwellenwerte oder Zonen, die der KI-Coach in Antworten nennt, stimmen mit deinen gespeicherten Einstellungen überein.
+- Kalendertage stimmen mit deinen lokalen Trainingstagen überein.
+- Distanz, Pace, Standard-Beckenlänge (`25m`/`50m`/`25yd`) und Gewicht passen zu deinem Einheitensystem.
+- **Konto → Zonen** zeigt sauber geordnete Zonen ohne Warnbanner.
+- Eine aktuelle Einheit mit Sensordaten nutzt die Belastungsquelle ganz oben in deiner Prioritätsliste.
+- Fragst du den KI-Coach nach deinen Schwellenwerten oder Zonen, nennt er exakt deine gespeicherten Werte.
 
 ## Fehlerbehebung
 
-- **Eine Aktivität rutscht auf einen anderen Tag:** Korrigiere die Konto-Zeitzone und prüfe anschließend Startzeit und Quell-Zeitzone der Aktivität erneut.
-- **Zonen wirken zu leicht oder zu hart:** Prüfe Referenzwert, Modell, Sportart und Einheiten, bevor du einzelne Zonengrenzen verschiebst.
-- **Die Trainingsbelastung hat sich nach einer Einstellungsänderung verändert:** Prüfe, welcher Schwellenwert oder welche Quellenpriorität geändert wurde – die rückblickende Interpretation kann sich aktualisieren, auch wenn die Aktivität selbst unverändert blieb.
-- **Die Schwimmpace wirkt falsch:** Stelle sicher, dass der Wert in Sekunden pro 100 m und nicht in Laufpace-Einheiten eingegeben wurde.
-- **Ein Wert ist unbekannt:** Lass das Feld frei, bis verlässliche Daten vorliegen, statt zu raten.
+- **Ein Workout landete am falschen Tag:** Korrigiere deine Konto-Zeitzone und prüfe dann die ursprüngliche Startzeit der Einheit.
+- **Pace-Zonen lassen sich nicht speichern oder zeigen eine Warnung:** Prüfe, ob langsame und schnelle Grenzen vertauscht sind oder Laufpace (`min/km`) mit Schwimmpace (`min/100m`) gemischt wurde.
+- **Eine Schwimmeinheit scheitert an der Beckenlängen-Prüfung:** Stelle deine **Standard-Beckenlänge** (`25m`, `50m` oder `25yd`) ein und achte darauf, dass jede Schwimmdistanz (außer Pausen) ein ganzzahliges Vielfaches davon ist.
+- **Trainingsbelastung hat sich nach Schwellenwert-Änderungen verschoben:** Neue Schwellen oder Quellenprioritäten ändern die Intensitätsbewertung; notiere das Datum vor Blockvergleichen.
+- **Ruhepuls oder Gewicht wurden diesen Monat nicht automatisch kalibriert:** Prüfe, ob genügend gültige tägliche Gesundheitswerte synchronisiert wurden und keine Abkühlphase nach einer manuellen Änderung läuft.
 
 ## Nächste Schritte
 
-- [Kostenloser Maximalpuls-Rechner](/de/max-heart-rate-calculator)
-- [Erste Schritte](/de/docs/guide/getting-started)
-- [Daten verbinden](/de/docs/guide/connect-data)
-- [Aktivitätsdetails](/de/docs/guide/activity-detail)
-- [Trainingsplan erstellen](/de/docs/guide/create-training-plan)
+- [Gesundheitsdaten und 24/7-Erholungskennzahlen](/de/docs/guide/health-records)
+- [Geplante Einheiten mit Uhren und Radcomputern synchronisieren](/de/docs/guide/workout-sync-to-devices)
+- [Konto, Berechtigungen, Exporte und KI-Nutzung](/de/docs/guide/account-permissions-and-usage)
 - [KI-Coach](/de/docs/guide/ai-coach)
-- [Trainingsbelastung](/de/docs/metrics/training-load)
+- [Kostenloser Maximalpuls-Rechner](/de/max-heart-rate-calculator)

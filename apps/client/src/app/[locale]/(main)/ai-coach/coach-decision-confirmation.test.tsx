@@ -19,6 +19,12 @@ import {
 import { CoachScheduleAdjustmentCard } from "./cards/CoachScheduleAdjustmentCard";
 import { rejectCoachDecision } from "@/api/ai-coach";
 import { saveCalendarWeekStart } from "@/lib/calendar-week-start";
+import { CoachSchedulePreviewContext } from "./coach-preview-panel";
+import { adjustmentKey } from "../calendar/components/use-calendar-adjustments";
+
+vi.mock("@/components/coach-panel/CoachPanelProvider", () => ({
+  useCoachPanel: () => ({ setOpen: vi.fn() }),
+}));
 
 vi.mock("@/api/ai-coach", () => ({ rejectCoachDecision: vi.fn() }));
 
@@ -77,12 +83,49 @@ afterEach(() => {
 });
 it("shows the confirmed automatic scope and monthly direction on a continuous START proposal", () => {
   const rolling = {
-    policy: { goal: "提升耐力", sportTypes: ["RUN", "STRENGTH", "STRETCHING", "OTHER", "UNKNOWN"], autoPlanMonths: true, autoGenerateWeeks: true, autoAdjustFuture: true },
-    monthStrategies: [{ monthStart: "2026-11-01", objective: "逐步建立有氧基础", loadRange: null, durationMinutesRange: null, weekFocus: [{ weekStart: "2026-11-16", focus: "恢复后谨慎开始" }] }],
-    generatedFrom: "2026-11-18", generatedThrough: "2026-11-22",
+    policy: {
+      goal: "提升耐力",
+      sportTypes: ["RUN", "STRENGTH", "STRETCHING", "OTHER", "UNKNOWN"],
+      autoPlanMonths: true,
+      autoGenerateWeeks: true,
+      autoAdjustFuture: true,
+    },
+    monthStrategies: [
+      {
+        monthStart: "2026-11-01",
+        objective: "逐步建立有氧基础",
+        loadRange: null,
+        durationMinutesRange: null,
+        weekFocus: [{ weekStart: "2026-11-16", focus: "恢复后谨慎开始" }],
+      },
+    ],
+    generatedFrom: "2026-11-18",
+    generatedThrough: "2026-11-22",
   };
-  render(<QueryClientProvider client={new QueryClient()}><NextIntlClientProvider locale="zh" messages={messages}><CoachDecisionDraftCard result={{ ...proposal, decisionType: "PLAN_START", payload: { presentation: { ...proposal.payload!.presentation as object, mode: "START", startDate: "2026-11-18", rolling } } }} onConfirm={vi.fn()} /></NextIntlClientProvider></QueryClientProvider>);
-  expect(screen.getByText("跑步 · 力量训练 · 拉伸 · 其他 · 其他")).toBeInTheDocument();
+  render(
+    <QueryClientProvider client={new QueryClient()}>
+      <NextIntlClientProvider locale="zh" messages={messages}>
+        <CoachDecisionDraftCard
+          result={{
+            ...proposal,
+            decisionType: "PLAN_START",
+            payload: {
+              presentation: {
+                ...(proposal.payload!.presentation as object),
+                mode: "START",
+                startDate: "2026-11-18",
+                rolling,
+              },
+            },
+          }}
+          onConfirm={vi.fn()}
+        />
+      </NextIntlClientProvider>
+    </QueryClientProvider>,
+  );
+  expect(
+    screen.getByText("跑步 · 力量训练 · 拉伸 · 其他 · 其他"),
+  ).toBeInTheDocument();
   expect(screen.getByText("持续训练计划")).toBeInTheDocument();
   expect(screen.getByText("逐步建立有氧基础")).toBeInTheDocument();
   expect(screen.getByText(/确认后将自动规划月度目标/)).toBeInTheDocument();
@@ -90,9 +133,61 @@ it("shows the confirmed automatic scope and monthly direction on a continuous ST
   expect(screen.getAllByText(/恢复后谨慎开始/)).toHaveLength(1);
 });
 function openReview(title = "调整下一周") {
-  fireEvent.click(screen.getByRole("button", { name: new RegExp(`^${title}`) }));
+  fireEvent.click(
+    screen.getByRole("button", { name: new RegExp(`^${title}`) }),
+  );
   expect(screen.getByRole("dialog", { name: title })).toBeVisible();
 }
+it("keeps versioned schedule reviews read-only inside the unified confirmation container", () => {
+  const client = new QueryClient({
+    defaultOptions: { queries: { staleTime: Infinity } },
+  });
+  client.setQueryData(adjustmentKey("plan", "adjustment"), {
+    id: "adjustment",
+    planId: "plan",
+    state: "READY",
+    isVersioned: true,
+    versionId: "version",
+    operationKeys: [],
+    conflicts: [],
+    expiresAt: "2099-12-01T00:00:00Z",
+    presentation: {
+      ...(proposal.payload!.presentation as object),
+      facts: [],
+      syncImpact: "",
+    },
+  });
+  render(
+    <QueryClientProvider client={client}>
+      <NextIntlClientProvider locale="zh" messages={messages}>
+        <CoachSchedulePreviewContext.Provider
+          value={{
+            open: vi.fn(),
+            cancelledDecisionId: null,
+            initialMove: undefined,
+          }}
+        >
+          <CoachDecisionDraftCard
+            result={{
+              ...proposal,
+              decisionType: "PLAN_SCHEDULE",
+              payload: {
+                ...proposal.payload,
+                planId: "plan",
+                calendarAdjustmentId: "adjustment",
+              },
+            }}
+            showConfirmControls={false}
+          />
+        </CoachSchedulePreviewContext.Provider>
+      </NextIntlClientProvider>
+    </QueryClientProvider>,
+  );
+  openReview();
+  const dialog = screen.getByRole("dialog");
+  expect(within(dialog).queryByRole("button", { name: /^确认/ })).toBeNull();
+  expect(within(dialog).queryByRole("button", { name: /^放弃/ })).toBeNull();
+});
 
 function show(state = "PROPOSED", applied = false, open = true) {
   const onConfirm = vi.fn();
@@ -116,7 +211,9 @@ it("requires an explicit confirmation and does not claim success after a click",
   expect(card).toHaveAttribute("aria-expanded", "false");
   expect(card).toHaveTextContent("待确认");
   expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
-  expect(screen.queryByRole("button", { name: "应用调整" })).not.toBeInTheDocument();
+  expect(
+    screen.queryByRole("button", { name: "应用调整" }),
+  ).not.toBeInTheDocument();
   openReview();
   expect(confirm).not.toHaveBeenCalled();
   expect(screen.getAllByText("确认后将应用以上变更。")).toHaveLength(1);
@@ -169,7 +266,7 @@ it("keeps superseded proposals visible without any confirm controls", () => {
 
 it.each(["START", "SCHEDULE"] as const)(
   "renders a dated %s candidate with the saved week start and confirms the same decision",
-  (mode) => {
+  async (mode) => {
     saveCalendarWeekStart("sunday");
     const onConfirm = vi.fn();
     render(
@@ -224,8 +321,11 @@ it.each(["START", "SCHEDULE"] as const)(
     );
     if (mode === "SCHEDULE") openReview("开始已保存计划");
     expect(
-      screen.getAllByRole("button", { name: "周日轻松跑 · S1 · 2026-11-22" })
-        .length,
+      (
+        await screen.findAllByRole("button", {
+          name: "周日轻松跑 · S1 · 2026-11-22",
+        })
+      ).length,
     ).toBeGreaterThan(0);
     const mobile = screen.getByTestId("coach-plan-draft-mobile-calendar");
     expect(within(mobile).getByText("2026-11-28")).toBeInTheDocument();
@@ -289,8 +389,8 @@ it("shows localized deletion details and pending device sync for START", () => {
   const before = within(row.getByRole("group", { name: "调整前" }));
   expect(before.getByText("删除")).toBeInTheDocument();
   expect(before.getByText("30m @easy")).toBeInTheDocument();
-  const after = within(row.getByRole("group", { name: "调整后" }));
-  expect(after.getByText("—")).toBeInTheDocument();
+  expect(row.queryByRole("group", { name: "调整后" })).toBeNull();
+  expect(row.queryByText("—")).toBeNull();
   expect(
     screen.getByText("开始后更新日历，并等待设备同步。"),
   ).toBeInTheDocument();
@@ -301,31 +401,38 @@ it("shows the original date and name beside the rescheduled workout", () => {
   render(
     <QueryClientProvider client={new QueryClient()}>
       <NextIntlClientProvider locale="zh" messages={messages}>
-        <CoachDecisionDraftCard result={{
-          ...proposal,
-          payload: {
-            presentation: {
-              ...proposal.payload!.presentation as object,
-              rows: [{
-                name: "周末长距离跑",
-                beforeName: "耐力长跑",
-                beforeScheduledDate: "2026-11-24",
-                scheduledDate: "2026-11-26",
-                sportType: "RUN",
-                disposition: "APPLY",
-                before: "75m @easy",
-                after: "60m @easy",
-              }],
+        <CoachDecisionDraftCard
+          result={{
+            ...proposal,
+            payload: {
+              presentation: {
+                ...(proposal.payload!.presentation as object),
+                rows: [
+                  {
+                    name: "周末长距离跑",
+                    beforeName: "耐力长跑",
+                    beforeScheduledDate: "2026-11-24",
+                    scheduledDate: "2026-11-26",
+                    sportType: "RUN",
+                    disposition: "APPLY",
+                    before: "75m @easy",
+                    after: "60m @easy",
+                  },
+                ],
+              },
             },
-          },
-        }} />
+          }}
+        />
       </NextIntlClientProvider>
     </QueryClientProvider>,
   );
   openReview();
   const before = screen.getByText("耐力长跑").parentElement!;
   const after = screen.getByText("周末长距离跑").parentElement!;
-  expect(before.querySelector("time")).toHaveAttribute("datetime", "2026-11-24");
+  expect(before.querySelector("time")).toHaveAttribute(
+    "datetime",
+    "2026-11-24",
+  );
   expect(after.querySelector("time")).toHaveAttribute("datetime", "2026-11-26");
   expect(within(before).getByText("75m @easy")).toBeInTheDocument();
   expect(within(after).getByText("60m @easy")).toBeInTheDocument();
@@ -439,7 +546,7 @@ const scheduleProposal: CoachDecisionDraftToolResult = {
     },
   },
 };
-it("shows the actual schedule rules and range before explicit confirmation", () => {
+it("shows the actual schedule rules and range before explicit confirmation", async () => {
   const confirm = vi.fn();
   render(
     <QueryClientProvider client={new QueryClient()}>
@@ -470,7 +577,9 @@ it("shows the actual schedule rules and range before explicit confirmation", () 
     "2026-12-20",
   );
   expect(
-    screen.getByRole("button", { name: "协调后的轻松跑 · S1 · 2026-11-23" }),
+    await screen.findByRole("button", {
+      name: "协调后的轻松跑 · S1 · 2026-11-23",
+    }),
   ).toBeInTheDocument();
   expect(confirm).not.toHaveBeenCalled();
   fireEvent.click(screen.getByRole("button", { name: "确认并调整课表" }));
@@ -498,7 +607,10 @@ it("restores the committed SCHEDULE receipt from an APPLIED draft without an app
                   maxTrainingDaysPerWeek: 2,
                 },
                 scheduleConstraints: (
-                  scheduleProposal.payload!.presentation as Record<string, unknown>
+                  scheduleProposal.payload!.presentation as Record<
+                    string,
+                    unknown
+                  >
                 ).scheduleConstraints,
                 readbackVerified: true,
                 changedWorkoutCount: 1,
@@ -596,4 +708,61 @@ it("keeps related independent and other-plan workouts visible as unmodified coor
   );
   expect(screen.queryByText("hidden-independent-id")).not.toBeInTheDocument();
   expect(screen.queryByText("hidden-plan-id")).not.toBeInTheDocument();
+});
+
+it("keeps retained schedule additions compact and preserves their candidate identity", () => {
+  const candidate = "ca0bb937-2a62-491e-a64b-075e31d48838";
+  render(
+    <QueryClientProvider client={new QueryClient()}>
+      <NextIntlClientProvider locale="zh" messages={messages}>
+        <CoachDecisionDraftCard
+          inlinePreview
+          showConfirmControls={false}
+          result={{
+            ...proposal,
+            decisionType: "PLAN_SCHEDULE",
+            payload: {
+              presentation: {
+                title: "Recovery change",
+                summary: "Recovery",
+                mode: "SCHEDULE",
+                counts: { added: 1 },
+                rows: [
+                  {
+                    candidateKey: candidate,
+                    name: "Recovery",
+                    sportType: "RUN",
+                    scheduledDate: "2026-12-10",
+                    changeKind: "ADDED",
+                    disposition: "APPLY",
+                    before: "—",
+                    after: "warmup 5m\nwork 10m",
+                    rationale: "Detailed private prescription rationale",
+                  },
+                ],
+              },
+            },
+          }}
+          pendingCalendarVersions={{
+            [candidate]: {
+              kind: "ADD",
+              after: {
+                id: candidate,
+                scheduledDate: "2026-12-10",
+                summary: { durationSeconds: 900 },
+              } as any,
+            },
+          }}
+        />
+      </NextIntlClientProvider>
+    </QueryClientProvider>,
+  );
+  expect(screen.getAllByRole("link", { name: /Recovery/ })).toHaveLength(1);
+  expect(screen.queryByText("—")).toBeNull();
+  expect(screen.getByText("15m")).toBeVisible();
+  expect(
+    screen.queryByText(
+      /warmup 5m|work 10m|Detailed private prescription rationale/,
+    ),
+  ).toBeNull();
 });

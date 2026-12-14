@@ -1,7 +1,8 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { Link2, UploadCloud } from "lucide-react";
+import { CloudUploadIcon, Link02Icon } from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 
@@ -11,11 +12,10 @@ import {
   runtimeCapabilityAvailable,
   useRuntimeCapabilities,
 } from "@/api/runtime-capabilities";
-import type { PersonalProvider } from "@shared/personal-integrations";
-import { CorosBrandIcon } from "@/components/icons/coros";
 import { GarminBrandIcon } from "@/components/icons/garmin";
 import { IntervalsIcuBrandIcon } from "@/components/icons/intervals-icu";
-import { Badge } from "@/components/ui/badge";
+import { useIsMobile } from "@/hooks/use-mobile";
+import { OnboardingProviderList } from "./onboarding-provider-list";
 import type { ThirdPartyConnectionItem } from "@/components/third-party/third-party-connection-card";
 
 const ActivityUploadCard = dynamic(
@@ -59,18 +59,16 @@ function getImportStepUrl() {
 
 function StepShell({ children }: { children: React.ReactNode }) {
   const t = useTranslations("OnboardingPage");
+  const isMobile = useIsMobile();
   return (
-    <section className="rounded-surface bg-muted/45 p-5 text-card-foreground sm:p-6">
-      <Badge variant="secondary" className="mb-3 text-muted-foreground">
-        {t("step5.eyebrow")}
-      </Badge>
+    <section className="rounded-surface bg-muted/45 p-4 text-card-foreground sm:p-6">
       <h1 className="text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
         {t("step5.title")}
       </h1>
       <p className="mt-2 max-w-2xl text-sm leading-6 text-muted-foreground">
-        {t("step5.subtitle")}
+        {t(isMobile ? "step5.platforms.description" : "step5.subtitle")}
       </p>
-      <div className="mt-6">{children}</div>
+      <div className="mt-4 sm:mt-6">{children}</div>
     </section>
   );
 }
@@ -111,6 +109,7 @@ export function OnboardingImportStep({
   onConnectionStatusChange: (connected: boolean) => void;
   onUploaded: () => void;
 }) {
+  const isMobile = useIsMobile();
   const t = useTranslations("OnboardingPage");
   const thirdPartyT = useTranslations("ThirdPartyConnections");
   const personalT = useTranslations("PersonalIntegrations");
@@ -123,42 +122,21 @@ export function OnboardingImportStep({
     selfHost &&
     runtimeCapabilities.data?.capabilities["garmin-personal-api-key"]?.state ===
       "enabled";
-  const corosAvailable =
-    selfHost &&
-    runtimeCapabilities.data?.capabilities["coros-mcp"]?.state === "enabled";
-  const platformsAvailable =
-    intervalsIcuAvailable || garminAvailable || corosAvailable;
+  const platformsAvailable = intervalsIcuAvailable || garminAvailable;
 
   const { data: status = { connected: false } } = useIntervalsIcuStatus(
     intervalsIcuAvailable,
   );
   const garmin = usePersonalConnection("garmin", garminAvailable);
-  const coros = usePersonalConnection("coros", corosAvailable);
 
   const [dialogOpen, setDialogOpen] = useState(false);
-  const [personalOpen, setPersonalOpen] = useState<PersonalProvider | null>(
-    null,
-  );
-
-  useEffect(() => {
-    const url = new URL(window.location.href);
-    if (corosAvailable && url.searchParams.get("personalProvider") === "coros") {
-      setPersonalOpen("coros");
-    }
-  }, [corosAvailable]);
+  const [garminOpen, setGarminOpen] = useState(false);
 
   useEffect(() => {
     onConnectionStatusChange(
-      Boolean(status.connected) ||
-        Boolean(garmin.data?.connected) ||
-        Boolean(coros.data?.connected),
+      Boolean(status.connected) || Boolean(garmin.data?.connected),
     );
-  }, [
-    coros.data?.connected,
-    garmin.data?.connected,
-    onConnectionStatusChange,
-    status.connected,
-  ]);
+  }, [garmin.data?.connected, onConnectionStatusChange, status.connected]);
 
   const intervalsItem: ThirdPartyConnectionItem | null = intervalsIcuAvailable
     ? {
@@ -169,7 +147,7 @@ export function OnboardingImportStep({
         connected: Boolean(status.connected),
         connectedLabel: t("step5.connected"),
         showName: true,
-        actionIcon: <Link2 className="mr-2 h-4 w-4" />,
+        actionIcon: <HugeIcon icon={Link02Icon} className="mr-2 h-4 w-4" />,
         actionLabel: status.connected
           ? t("step5.connected")
           : t("step5.connect"),
@@ -179,73 +157,74 @@ export function OnboardingImportStep({
       }
     : null;
 
-  const personalItems: ThirdPartyConnectionItem[] = (
-    ["garmin", "coros"] as const
-  )
-    .filter((provider) =>
-      provider === "garmin" ? garminAvailable : corosAvailable,
-    )
-    .map((provider) => {
-      const connected = Boolean(
-        (provider === "garmin" ? garmin : coros).data?.connected,
-      );
-      return {
-        provider,
-        name: provider === "garmin" ? "Garmin" : "COROS",
-        description: personalT(`${provider}.description`),
-        icon: provider === "garmin" ? GarminBrandIcon : CorosBrandIcon,
-        connected,
+  const garminConnected = Boolean(garmin.data?.connected);
+  const garminItem: ThirdPartyConnectionItem | null = garminAvailable
+    ? {
+        provider: "garmin",
+        name: "Garmin",
+        description: personalT("garmin.description"),
+        icon: GarminBrandIcon,
+        connected: garminConnected,
         connectedLabel: t("step5.connected"),
-        // Wordmark badges already include the brand name.
-        showName: false,
-        actionIcon: connected ? undefined : (
-          <Link2 className="mr-2 h-4 w-4" />
+        showName: true,
+        actionIcon: garminConnected ? undefined : (
+          <HugeIcon icon={Link02Icon} className="mr-2 h-4 w-4" />
         ),
-        actionLabel: connected ? t("step5.connected") : t("step5.connect"),
-        actionVariant: connected ? "outline" : "default",
-        disabled: connected,
-        onAction: () => setPersonalOpen(provider),
-      };
-    });
+        actionLabel: garminConnected ? t("step5.connected") : t("step5.connect"),
+        actionVariant: garminConnected ? "outline" : "default",
+        disabled: garminConnected,
+        onAction: () => setGarminOpen(true),
+      }
+    : null;
 
   const items = [
     ...(intervalsItem ? [intervalsItem] : []),
-    ...personalItems,
+    ...(garminItem ? [garminItem] : []),
   ];
 
   return (
     <StepShell>
-      <div className="grid gap-4 lg:grid-cols-[minmax(0,0.95fr)_minmax(0,1.05fr)]">
-        <section className="rounded-surface bg-background/70 p-4">
-          <ImportMethodHeader
-            icon={<UploadCloud className="h-5 w-5 text-muted-foreground" />}
-            title={t("step5.uploadMethod.title")}
-            description={t("step5.uploadMethod.description")}
-          />
-          <ActivityUploadCard
-            maxFiles={10}
-            cardTitle={t("step5.upload.title")}
-            description={t("step5.upload.description")}
-            buttonLabel={t("step5.upload.button")}
-            onUploaded={onUploaded}
-            skipProgressAfterUpload
-          />
-        </section>
-        {platformsAvailable ? (
+      {isMobile ? (
+        platformsAvailable ? (
+          <OnboardingProviderList items={items} />
+        ) : (
+          <p className="text-sm text-muted-foreground">
+            {t("step5.platforms.empty")}
+          </p>
+        )
+      ) : (
+        <div className="grid gap-4 lg:grid-cols-[minmax(0,0.95fr)_minmax(0,1.05fr)]">
           <section className="rounded-surface bg-background/70 p-4">
             <ImportMethodHeader
-              icon={<Link2 className="h-5 w-5 text-muted-foreground" />}
-              title={t("step5.platforms.title")}
-              description={t("step5.platforms.description")}
+              icon={<HugeIcon icon={CloudUploadIcon} className="h-5 w-5 text-muted-foreground" />}
+              title={t("step5.uploadMethod.title")}
+              description={t("step5.uploadMethod.description")}
             />
-            <ThirdPartyConnectionList
-              items={items}
-              layout="row"
-              className="grid gap-3"
+            <ActivityUploadCard
+              maxFiles={10}
+              cardTitle={t("step5.upload.title")}
+              description={t("step5.upload.description")}
+              buttonLabel={t("step5.upload.button")}
+              onUploaded={onUploaded}
+              skipProgressAfterUpload
             />
           </section>
-        ) : null}
-      </div>
+          {platformsAvailable ? (
+            <section className="rounded-surface bg-background/70 p-4">
+              <ImportMethodHeader
+                icon={<HugeIcon icon={Link02Icon} className="h-5 w-5 text-muted-foreground" />}
+                title={t("step5.platforms.title")}
+                description={t("step5.platforms.description")}
+              />
+              <ThirdPartyConnectionList
+                items={items}
+                layout="row"
+                className="grid gap-3"
+              />
+            </section>
+          ) : null}
+        </div>
+      )}
       {dialogOpen ? (
         <IntervalsIcuConnectionDialog
           open
@@ -256,16 +235,12 @@ export function OnboardingImportStep({
           oauthEnabled={false}
         />
       ) : null}
-      {personalOpen &&
-      (personalOpen === "garmin" ? garminAvailable : corosAvailable) ? (
+      {garminOpen && garminAvailable ? (
         <PersonalConnectionDialog
-          key={personalOpen}
-          provider={personalOpen}
+          provider="garmin"
           open
           returnUrl={getImportStepUrl()}
-          onOpenChange={(open) => {
-            if (!open) setPersonalOpen(null);
-          }}
+          onOpenChange={setGarminOpen}
         />
       ) : null}
     </StepShell>

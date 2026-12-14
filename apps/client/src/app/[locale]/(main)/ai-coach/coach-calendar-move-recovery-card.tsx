@@ -1,7 +1,8 @@
 "use client";
 
 import { useContext, useEffect, useRef, useState } from "react";
-import { RefreshCw } from "lucide-react";
+import { RefreshIcon } from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import { useTranslations } from "next-intl";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
@@ -159,7 +160,12 @@ export function CoachCalendarMoveRecoveryCard({
   };
 
   if (adjustment && (adjustment.isVersioned || ["STALE", "EXPIRED", "INVALIDATED"].includes(adjustment.state))) {
-    const openSchedule = schedule?.openAdjustment ? () => schedule.openAdjustment?.(adjustment.id) : undefined;
+    const adjustmentFocusDate =
+      adjustment.presentation.rows.find((row) => row.changeKind === "CHANGED")
+        ?.scheduledDate ?? adjustment.presentation.range?.from;
+    const openSchedule = schedule?.openAdjustment
+      ? () => schedule.openAdjustment?.(adjustment.id, adjustmentFocusDate)
+      : undefined;
     if (calendarAdjustmentRecoveryKeys(adjustment)?.length === 0)
       return <CalendarAdjustmentUnavailableNotice adjustment={adjustment} onViewSchedule={openSchedule} />;
     return (
@@ -224,7 +230,7 @@ export function CoachCalendarMoveRecoveryCard({
                   else if (current.confirmationId) void confirm(current.confirmationId);
                 }}
               >
-                {needsReload && <RefreshCw aria-hidden="true" />}
+                {needsReload && <HugeIcon icon={RefreshIcon} aria-hidden="true" />}
                 {t(pending && action.phase !== "cancelling" ? "working" : needsReload ? "recovery.action" : "confirmAdjustment")}
               </Button>
             </>
@@ -234,7 +240,7 @@ export function CoachCalendarMoveRecoveryCard({
             proposal={current.presentation}
             initialMove={current.impact}
             onOpenPreview={!applied && !discarded && schedule?.openAdjustment
-              ? () => schedule.openAdjustment?.(current.previewId)
+              ? () => schedule.openAdjustment?.(current.previewId, current.impact?.to)
               : undefined}
           />
           {previewError && !applied && !discarded ? (

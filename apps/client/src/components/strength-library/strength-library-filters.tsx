@@ -84,7 +84,7 @@ export function StrengthLibraryFilterControls({
             desktopLayout === "toolbar" && "pc:w-80 pc:grid-cols-2",
           )}
         >
-          <Field className="min-w-0 gap-1.5">
+          <Field className="min-w-0 gap-2">
             <FieldLabel htmlFor={`${id}-body`}>{t("bodyPart")}</FieldLabel>
             <Select
               name="exerciseBodyPart"
@@ -96,7 +96,13 @@ export function StrengthLibraryFilterControls({
                 })
               }
             >
-              <SelectTrigger id={`${id}-body`} className="min-h-12 pc:min-h-0">
+              <SelectTrigger
+                id={`${id}-body`}
+                className={cn(
+                  "min-h-12 pc:min-h-0",
+                  desktopLayout === "sidebar" && "pc:bg-card! pc:hover:bg-card!",
+                )}
+              >
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -117,7 +123,7 @@ export function StrengthLibraryFilterControls({
               </SelectContent>
             </Select>
           </Field>
-          <Field className="min-w-0 gap-1.5">
+          <Field className="min-w-0 gap-2">
             <FieldLabel htmlFor={`${id}-equipment`}>
               {t("equipmentLabel")}
             </FieldLabel>
@@ -133,7 +139,10 @@ export function StrengthLibraryFilterControls({
             >
               <SelectTrigger
                 id={`${id}-equipment`}
-                className="min-h-12 pc:min-h-0"
+                className={cn(
+                  "min-h-12 pc:min-h-0",
+                  desktopLayout === "sidebar" && "pc:bg-card! pc:hover:bg-card!",
+                )}
               >
                 <SelectValue />
               </SelectTrigger>

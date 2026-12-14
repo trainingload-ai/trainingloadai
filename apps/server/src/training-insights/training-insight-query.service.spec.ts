@@ -41,7 +41,126 @@ describe('TrainingInsightQueryService timezone boundaries', () => {
       'user-1',
       new Date('2026-01-02T00:00:00.000Z'),
       new Date('2026-01-02T23:59:59.999Z'),
-      { orderBy: 'asc' },
+      {
+        orderBy: 'asc',
+        select: {
+          date: true,
+          ATL: true,
+          CTL: true,
+          TSB: true,
+          dailyValue: true,
+          runningValue: true,
+          swimmingValue: true,
+          cyclingValue: true,
+        },
+      },
+    );
+  });
+
+  it.each([undefined, 'RUN'])(
+    'uses stored precision for day thresholds and totals (%s)',
+    async (sportType) => {
+      const rows = [9.96, 9.96, 10].map((value, index) => ({
+        date: new Date(Date.UTC(2026, 11, 7 + index)),
+        dailyValue: value,
+        runningValue: value,
+      }));
+      const service = new TrainingInsightQueryService(
+        {
+          listRange: async (_userId: string, from: Date, to: Date) =>
+            rows.filter((row) => row.date >= from && row.date <= to),
+        } as never,
+        {} as never,
+        {} as never,
+        {
+          getPreferredCalendarWeekStart: async () => 'monday',
+          bodyMetrics: () => ({ findFirst: async () => ({ value: 'UTC' }) }),
+        } as never,
+      );
+      const scope = { userId: 'user', sportType };
+      const periodA = { from: '2026-12-07', to: '2026-12-08' };
+      const periodB = { from: '2026-12-09', to: '2026-12-09' };
+      expect(
+        await service.getTrainingLoad({ ...scope, ...periodA }),
+      ).toMatchObject({
+        totalLoad: 19.9,
+        series: [{ load: 10 }, { load: 10 }],
+      });
+      expect(
+        await service.comparePeriods({ ...scope, periodA, periodB }),
+      ).toMatchObject({
+        periodA: { totalLoad: 19.9, activeDays: 0 },
+        periodB: { totalLoad: 10, activeDays: 1 },
+        delta: { totalLoad: 9.9, totalLoadPercent: 99.2, activeDays: -1 },
+      });
+      expect(
+        await service.getConsistency({ ...scope, days: 7, asOf: periodB.to }),
+      ).toMatchObject({
+        activeDays: 1,
+        longestActiveDayStreak: 1,
+        currentActiveDayStreak: 1,
+        weekly: [{ load: 29.9, activeDays: 1 }],
+      });
+    },
+  );
+
+  it('computes deltas and the unattributed remainder before rounding for display', async () => {
+    const rows = [
+      { date: new Date('2026-11-30'), dailyValue: 10.04 },
+      {
+        date: new Date('2026-12-07'),
+        dailyValue: 10.06,
+        runningValue: 6.03,
+        cyclingValue: 4.03,
+      },
+    ];
+    const service = new TrainingInsightQueryService(
+      {
+        listRange: async (_userId: string, from: Date) =>
+          rows.filter((row) => row.date >= from),
+      } as never,
+      { getRecentActivitiesForAi: async () => [] } as never,
+      { listWorkoutsForMcp: async () => [] } as never,
+      {
+        getPreferredCalendarWeekStart: async () => 'monday',
+        bodyMetrics: () => ({ findFirst: async () => ({ value: 'UTC' }) }),
+      } as never,
+    );
+    const asOf = '2026-12-07';
+    expect(await service.getSnapshot({ userId: 'user', asOf })).toMatchObject({
+      deltas: { load7VsPrev7: 0 },
+      week: { currentLoad: 10.1, previousLoad: 10, delta: 0, deltaPct: 0.2 },
+    });
+    expect(
+      await service.getBreakdown({ userId: 'user', from: asOf, to: asOf }),
+    ).toMatchObject({
+      totalLoad: 10.1,
+      other: { load: 0, sharePercent: 0 },
+    });
+  });
+
+  it('uses a single timezone lookup when comparing periods', async () => {
+    const timezone = jest.fn(async () => ({ value: 'UTC' }));
+    const service = new TrainingInsightQueryService(
+      { listRange: async () => [] } as never,
+      {} as never,
+      {} as never,
+      { bodyMetrics: () => ({ findFirst: timezone }) } as never,
+    );
+    await service.comparePeriods({
+      userId: 'athlete',
+      periodA: { from: '2026-01-01', to: '2026-01-03' },
+      periodB: { from: '2026-01-04', to: '2026-01-06' },
+    });
+    expect(timezone).toHaveBeenCalledTimes(1);
+    expect(timezone).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: {
+          userId: 'athlete',
+          type: 'TIMEZONE',
+          effectiveDate: { lte: expect.any(Date) },
+        },
+      }),
     );
   });
 
@@ -71,6 +190,53 @@ describe('TrainingInsightQueryService timezone boundaries', () => {
       weekly: [{ weekStart: '2026-11-29', load: 10 }],
     });
   });
+
+  it.each([
+    ['America/Los_Angeles', '2026-03-08', '2026-03-09T06:59:59.999Z'],
+    ['America/Los_Angeles', '2026-11-01', '2026-11-02T07:59:59.999Z'],
+    ['Asia/Shanghai', '2026-03-08', '2026-03-08T15:59:59.999Z'],
+  ])(
+    'uses local activity cutoffs and UTC workout keys for %s on %s',
+    async (zone, asOf, end) => {
+      const recent = jest.fn(async () => []);
+      const planned = jest.fn(async () => []);
+      const service = new TrainingInsightQueryService(
+        { listRange: jest.fn(async () => []) } as never,
+        { getRecentActivitiesForAi: recent } as never,
+        { listWorkoutsForMcp: planned } as never,
+        {
+          bodyMetrics: () => ({ findFirst: async () => ({ value: zone }) }),
+        } as never,
+      );
+      await service.getSnapshot({
+        userId: 'athlete',
+        asOf,
+        sportType: 'run',
+        calendarWeekStart: 'monday',
+      });
+      expect(recent).toHaveBeenCalledWith({
+        userId: 'athlete',
+        sportType: 'RUN',
+        limit: 3,
+        to: new Date(end),
+      });
+      expect(planned).toHaveBeenCalledWith(
+        expect.objectContaining({
+          from: new Date(asOf),
+          sportType: 'RUN',
+          to: new Date(new Date(asOf).getTime() + 8 * 86400000 - 1),
+        }),
+      );
+      await expect(
+        service.getSnapshot({
+          userId: 'athlete',
+          asOf: '2026-02-30',
+          calendarWeekStart: 'monday',
+        }),
+      ).rejects.toThrow('Invalid asOf date');
+      expect(recent).toHaveBeenCalledTimes(1);
+    },
+  );
 
   it('uses UTC when no valid athlete timezone is stored', async () => {
     const service = new TrainingInsightQueryService(

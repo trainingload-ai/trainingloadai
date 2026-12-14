@@ -312,6 +312,52 @@ describe('SensorDataService local Parquet cache', () => {
     return path.join(os.tmpdir(), 'parquet-cache', `${keyHash}-${safeName}`);
   }
 
+  it('limits concurrent cache reads and preserves the requested order including duplicates', async () => {
+    const { service } = createService();
+    const keys = Array.from({ length: 45 }, (_, i) => `file-${i}`);
+    let pending = 0;
+    let peak = 0;
+    const load = jest.fn(async (key: string) => {
+      peak = Math.max(peak, ++pending);
+      await new Promise<void>((resolve) => setImmediate(resolve));
+      pending--;
+      return `local-${key}`;
+    });
+    Object.assign(service, { ensureLocalParquetFile: load });
+    const requested = [keys[44], ...keys, keys[0]];
+    const result = await (
+      service as unknown as SensorDataInternals
+    ).ensureLocalParquetFiles(requested);
+    expect(result).toEqual(requested.map((key) => `local-${key}`));
+    expect(load).toHaveBeenCalledTimes(keys.length);
+    expect(peak).toBeGreaterThan(1);
+    expect(peak).toBeLessThanOrEqual(8);
+  });
+
+  it('stops starting new downloads after a failure, drains in-flight reads and permits retry', async () => {
+    const { service } = createService();
+    let pending = 0;
+    const load = jest.fn(async (key: string) => {
+      if (key === '0') throw new Error('read failed');
+      pending++;
+      await new Promise<void>((resolve) => setImmediate(resolve));
+      pending--;
+      return key;
+    });
+    Object.assign(service, { ensureLocalParquetFile: load });
+    const files = service as unknown as SensorDataInternals;
+    const keys = Array.from({ length: 40 }, (_, i) => String(i));
+    await expect(files.ensureLocalParquetFiles(keys)).rejects.toThrow(
+      'read failed',
+    );
+    expect(pending).toBe(0);
+    expect(load.mock.calls.length).toBeLessThanOrEqual(8);
+    load.mockResolvedValueOnce('new');
+    await expect(files.ensureLocalParquetFiles(['0'])).resolves.toEqual([
+      'new',
+    ]);
+  });
+
   it('repairs an existing zero-byte cache file before returning it', async () => {
     const { service, storageService } = createService();
     const key = `test/${crypto.randomUUID()}.parquet`;

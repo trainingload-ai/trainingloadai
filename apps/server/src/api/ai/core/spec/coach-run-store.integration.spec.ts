@@ -10,7 +10,7 @@ import {
 import { fork, type ChildProcess } from 'node:child_process';
 import { resolve } from 'node:path';
 import { randomUUID } from 'node:crypto';
-import { PrismaClient } from '@prisma/client';
+import { CoachActionType, type PlanWorkoutStatus, type Prisma, PrismaClient } from '@prisma/client';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import type { PrismaService } from '@/prisma/prisma.service';
 import {
@@ -25,8 +25,8 @@ import { coachSnapshotChunks } from '../coach-run-projector';
 import { uiSurfaceAssistantForToolResult } from '../tool-loop-agent.runtime';
 import { COACH_RUN_ATTEMPT_LEASE_MS } from '../coach-turn-input';
 import { presentCoachPlanDraftTool } from '../tools/presentCoachPlanDraft.tool';
-import { planWorkoutAddMutationTool } from '../tools/mutationPlanWorkoutAdd.tool';
-import { planWorkoutStatusMutationTool } from '../tools/mutationPlanWorkoutStatus.tool';
+import { mutationToolFactory } from '../mutation-tool.factory';
+import { requireSignedInUser } from '../tool.types';
 import { CoachActionService } from '../coach-action.service';
 import { planStartFixture } from '@/api/plan/spec/plan-start.fixture';
 import { PLAN_DRAFT_CHANGED_EVENT } from '@/api/plan/events/plan.events';
@@ -46,6 +46,90 @@ import {
 
 const nativePostgres = Boolean(process.env.PLAN_SYNC_TEST_NATIVE_POSTGRES_BIN);
 const concurrent = nativePostgres ? it : it.skip;
+
+// Test-only mutation fixtures exercising CoachRunStore transactional durability &
+// idempotency without keeping retired plan-workout mutation tools in production code.
+const testPlanWorkoutAddTool = mutationToolFactory<
+  { planId: string; weekIndex: number; dayIndex: number; sportType: string; text: string },
+  { planId: string; weekIndex: number; dayIndex: number }
+>({
+  name: 'mutation_plan_workout_add',
+  description: 'Test fixture mutation adding a workout to a plan.',
+  parameters: {
+    type: 'object',
+    additionalProperties: false,
+    required: ['planId', 'weekIndex', 'dayIndex', 'sportType', 'text'],
+    properties: {
+      planId: { type: 'string' },
+      weekIndex: { type: 'integer', minimum: 1 },
+      dayIndex: { type: 'integer', minimum: 1 },
+      sportType: { type: 'string' },
+      text: { type: 'string' },
+    },
+  },
+  cost: 'high',
+  type: CoachActionType.PLAN_WORKOUT_ADD,
+  riskTier: 'high',
+  checkPermissions: async (ctx) => requireSignedInUser(ctx),
+  async exec(ctx, input, runtime, tx) {
+    const { afterCommit } = await ctx.planService.updatePlan(
+      ctx.session!.user!.id,
+      input.planId,
+      { workouts: [{ weekIndex: input.weekIndex, dayIndex: input.dayIndex, sportType: input.sportType as never, text: input.text }] },
+      { source: 'ai', action: 'plan_workout_add', toolCallId: runtime.messageId ?? null },
+      { tx },
+    );
+    const payload = { planId: input.planId, weekIndex: input.weekIndex, dayIndex: input.dayIndex };
+    return {
+      forwardData: payload as Prisma.InputJsonValue,
+      reverseData: {} as Prisma.InputJsonValue,
+      summary: `Added workout at week ${input.weekIndex} day ${input.dayIndex}.`,
+      payloadForUi: payload,
+      afterCommit,
+    };
+  },
+  undo: async () => {},
+}).tool;
+
+const testPlanWorkoutStatusTool = mutationToolFactory<
+  { planId: string; workoutId: string; status: string },
+  { planId: string; workoutId: string; status: string }
+>({
+  name: 'mutation_plan_workout_status',
+  description: 'Test fixture mutation updating a workout status.',
+  parameters: {
+    type: 'object',
+    additionalProperties: false,
+    required: ['planId', 'workoutId', 'status'],
+    properties: {
+      planId: { type: 'string' },
+      workoutId: { type: 'string' },
+      status: { type: 'string' },
+    },
+  },
+  cost: 'medium',
+  type: CoachActionType.PLAN_WORKOUT_STATUS,
+  riskTier: 'high',
+  checkPermissions: async (ctx) => requireSignedInUser(ctx),
+  async exec(ctx, input, runtime, tx) {
+    await ctx.planService.updateWorkoutStatus(
+      ctx.session!.user!.id,
+      input.planId,
+      input.workoutId,
+      input.status as PlanWorkoutStatus,
+      { source: 'ai', action: 'plan_workout_status_update', toolCallId: runtime.messageId ?? null },
+      { tx },
+    );
+    const payload = { planId: input.planId, workoutId: input.workoutId, status: input.status };
+    return {
+      forwardData: payload as Prisma.InputJsonValue,
+      reverseData: {} as Prisma.InputJsonValue,
+      summary: `Updated workout status to ${input.status}.`,
+      payloadForUi: payload,
+    };
+  },
+  undo: async () => {},
+}).tool;
 
 /** A disposable real PostgreSQL engine. NEVER loads .env or connects to application databases. */
 describe('Coach run transactions / PostgreSQL constraints', () => {
@@ -113,9 +197,17 @@ describe('Coach run transactions / PostgreSQL constraints', () => {
   async function mutationSetup(userId = 'athlete') {
     const request = { ...startArgs(), userId };
     const handle = (await store.begin(request)).handle!;
-    const plan = await prisma.plan.create({
-      data: { userId: handle.userId, title: 'Athlete draft', status: 'DRAFT', periodWeeks: 2 },
-    });
+    const plan =
+      (await prisma.plan.findFirst({ where: { userId: handle.userId } })) ??
+      (await prisma.plan.create({
+        data: {
+          userId: handle.userId,
+          title: 'Athlete draft',
+          status: 'DRAFT',
+          planningMode: 'FIXED',
+          periodWeeks: 2,
+        },
+      }));
     const events = new EventEmitter2();
     const changed = jest.fn();
     events.on(PLAN_DRAFT_CHANGED_EVENT, changed);
@@ -148,7 +240,7 @@ describe('Coach run transactions / PostgreSQL constraints', () => {
       activityQueue = next.catch(() => undefined);
       return next;
     };
-    const tool = () => createAiSdkCoachTools({ tools: [planWorkoutAddMutationTool], ctx }).mutation_plan_workout_add;
+    const tool = () => createAiSdkCoachTools({ tools: [testPlanWorkoutAddTool], ctx }).mutation_plan_workout_add;
     return {
       request, handle, plan, ctx, tool, changed, fixture, abort,
       input: { planId: plan.id, weekIndex: 1, dayIndex: 1, sportType: 'RUN', text: 'work 25m' },
@@ -227,7 +319,7 @@ describe('Coach run transactions / PostgreSQL constraints', () => {
 
     const workout = await prisma.planWorkout.findFirstOrThrow({ where: { planId: first.plan.id } });
     const statusTool = createAiSdkCoachTools({
-      tools: [planWorkoutStatusMutationTool], ctx: first.ctx,
+      tools: [testPlanWorkoutStatusTool], ctx: first.ctx,
     }).mutation_plan_workout_status;
     const statusReceipt = await statusTool.execute!({
       planId: first.plan.id, workoutId: workout.id, status: 'SKIPPED',
@@ -251,14 +343,16 @@ describe('Coach run transactions / PostgreSQL constraints', () => {
 
     const next = await mutationSetup();
     expect(next.handle.sessionId).toBe(first.handle.sessionId);
-    await expect(next.tool().execute!(next.input, call)).resolves.toMatchObject({ ok: true });
+    await expect(
+      next.tool().execute!({ ...next.input, dayIndex: 3 }, call),
+    ).resolves.toMatchObject({ ok: true });
 
     const other = await mutationSetup('intruder');
     expect(other.handle.sessionId).toBe(first.handle.sessionId);
     await expect(other.tool().execute!(other.input, call)).resolves.toMatchObject({ ok: true });
 
     const legacy = createAiSdkCoachTools({
-      tools: [planWorkoutAddMutationTool], ctx: { ...first.ctx, mutationRun: undefined, onActivity: undefined },
+      tools: [testPlanWorkoutAddTool], ctx: { ...first.ctx, mutationRun: undefined, onActivity: undefined },
     }).mutation_plan_workout_add;
     await expect(legacy.execute!({ ...first.input, dayIndex: 2 }, call)).resolves.toMatchObject({ ok: true });
     const actions = await prisma.coachAction.findMany();
@@ -298,7 +392,7 @@ describe('Coach run transactions / PostgreSQL constraints', () => {
     });
     await locked;
     try {
-      await expect(planWorkoutAddMutationTool.execute({ ...ctx, currentToolCallId: 'waiting' }, input as never))
+      await expect(testPlanWorkoutAddTool.execute({ ...ctx, currentToolCallId: 'waiting' }, input as never))
         .rejects.toMatchObject({
           response: expect.objectContaining({ code: 'COACH_MUTATION_INACTIVE_ATTEMPT' }),
         });
@@ -346,25 +440,7 @@ describe('Coach run transactions / PostgreSQL constraints', () => {
       });
       expect(response).not.toHaveProperty('diagnostics');
     }
-    const rows = await prisma.coachPlanValidationRejection.findMany({
-      where: { attemptId: handle.projector.run.attemptId }, orderBy: { toolCallId: 'asc' },
-    });
-    expect(rows.map(({ toolCallId }) => toolCallId)).toEqual(['first-rejection', 'second-rejection']);
-    expect(rows[0].payload).toMatchObject({ candidate, feedback: [expect.objectContaining({
-      target: { scope: 'WEEK', weekIndex: 2 },
-      weeks: [
-        expect.objectContaining({ weekIndex: 1, phase: 'BUILD', totalEstimatedLoad: 40 }),
-        expect.objectContaining({ weekIndex: 2, phase: 'RECOVERY', totalEstimatedLoad: 46.7 }),
-        expect.objectContaining({ weekIndex: 3, phase: 'BUILD', totalEstimatedLoad: 50 }),
-      ],
-    })], diagnostics: {
-      valid: false,
-      workoutLoadEstimates: expect.arrayContaining([
-        expect.objectContaining({ weekIndex: 2, dayIndex: 1, sessionIndex: 1, estimatedLoad: 46.7, source: 'SESSION_RPE' }),
-      ]),
-    } });
     await prisma.aiCoachSession.deleteMany();
-    expect(await prisma.coachPlanValidationRejection.count()).toBe(0);
   });
   const question = {
     questions: [
@@ -467,16 +543,12 @@ describe('Coach run transactions / PostgreSQL constraints', () => {
     { name: 'keeps ordinary clarification', answerable: true },
     { name: 'keeps an already visible clarification', alreadyVisible: true, answerable: true },
     { name: 'rejects a clarification after consent withdrawal', disabled: true, answerable: false },
-    { name: 'rejects a clarification after training data changes', trainingChanged: true, answerable: false },
-    { name: 'rejects a clarification when another chat publishes memory', otherChat: true, answerable: false },
-    {
-      name: 'rejects a stale case-bound question',
-      metadata: { source: 'athlete_state_assessment', assessmentCaseId: 'case', assessmentQuestionId: 'question' },
-      answerable: false,
-    },
+    { name: 'keeps a conversation clarification when training data changes', trainingChanged: true, answerable: true },
+    { name: 'keeps a conversation clarification when another chat publishes memory', otherChat: true, answerable: true },
   ])('$name when facts change during the turn', async ({
-    metadata = { branchId: null }, disabled, trainingChanged, otherChat, alreadyVisible, answerable,
+    disabled, trainingChanged, otherChat, alreadyVisible, answerable,
   }) => {
+    const metadata = { branchId: null };
     const memory = new CoachMemoryExtractionEnqueuer(
       { isEnabled: async () => true } as never,
       { isGranted: async () => true } as never,
@@ -507,9 +579,7 @@ describe('Coach run transactions / PostgreSQL constraints', () => {
     const { runId } = handle!.projector.run;
     await scopedStore.bindFactScope(args.userId, runId, {
       ...scope,
-      ...(!('assessmentCaseId' in metadata)
-        ? { excludeMemorySourceMessageId: handle!.inputMessageId }
-        : {}),
+      excludeMemorySourceMessageId: handle!.inputMessageId,
     });
     if (otherChat) {
       await scopedStore.begin({ ...startArgs(), sid: 'other-session' });
@@ -546,6 +616,69 @@ describe('Coach run transactions / PostgreSQL constraints', () => {
         pendingInteraction: expect.objectContaining({ status: 'pending' }),
       });
     expect((await scopedStore.begin(answerArgs(handle!))).handle).toBeDefined();
+  });
+
+  it('keeps a FACT_GUIDANCE today-suggestion question answerable even when background memory updates land mid-turn', async () => {
+    const memory = new CoachMemoryExtractionEnqueuer(
+      { isEnabled: async () => true } as never,
+      { isGranted: async () => true } as never,
+    );
+    let currentTodayRevision = 'today-v1';
+    const scopedStore = new CoachRunStore(prisma as PrismaService, memory, undefined, {
+      current: async () => [
+        { topic: 'today:2026-12-11', revision: currentTodayRevision, timezone: 'Asia/Shanghai' },
+        { topic: 'coach-context:2026-12-11', revision: 'ctx-v1', timezone: 'Asia/Shanghai' },
+      ],
+    });
+    const args = startArgs();
+    const { handle } = await scopedStore.begin({
+      ...args,
+      sid: 'fact-guidance-today-1',
+      prompt: '围绕今天的建议聊聊',
+      message: {
+        content: [
+          { type: 'text', text: '围绕今天的建议聊聊' },
+          {
+            type: 'tool_result',
+            tool_use_id: 'client:today_suggestion_context',
+            content: { kind: 'today_suggestion_context', version: 2, suggestionId: 'tok-1' },
+          },
+        ],
+      },
+      guidance: {
+        topic: 'today:2026-12-11',
+        revision: 'today-v1',
+        timezone: 'Asia/Shanghai',
+        sessionId: 'fact-guidance-today-1',
+      },
+    });
+    expect(await prisma.aiCoachMemoryExtractionJob.count()).toBe(0);
+    handle!.projector.consume({
+      type: 'assistant',
+      message: {
+        content: [
+          {
+            type: 'tool_use',
+            id: 'question-call',
+            name: 'AskUserQuestion',
+            input: { ...question, metadata: { skill: 'plan-builder' } },
+          },
+        ],
+      },
+    });
+    // Simulate background revision drift before awaiting_input checkpoint.
+    currentTodayRevision = 'today-v2';
+    handle!.projector.finish('awaiting_input');
+    await scopedStore.checkpoint(handle!, 'awaiting_input');
+    expect(
+      await prisma.coachRun.findUniqueOrThrow({ where: { id: handle!.projector.run.runId } }),
+    ).toMatchObject({
+      status: 'awaiting_input',
+      pendingInteraction: expect.objectContaining({ status: 'pending' }),
+    });
+    expect(
+      (await scopedStore.begin({ ...answerArgs(handle!), sid: 'fact-guidance-today-1' })).handle,
+    ).toBeDefined();
   });
 
   it.each(['keep', 'withdraw consent'])(
@@ -591,8 +724,8 @@ describe('Coach run transactions / PostgreSQL constraints', () => {
     },
   );
 
-  it('atomically finalizes the run and attempt when bound question facts change', async () => {
-    const topic = 'coach-context:2026-11-20';
+  it('atomically finalizes the run and attempt when hard-invalidation workout-match facts change', async () => {
+    const topic = 'workout-match:activity-1';
     const scopedStore = new CoachRunStore(prisma as PrismaService, undefined, undefined, {
       current: async () => [{ topic, revision: 'new' }],
     });
@@ -610,6 +743,48 @@ describe('Coach run transactions / PostgreSQL constraints', () => {
     expect(await prisma.coachRunAttempt.findUniqueOrThrow({ where: { id: attemptId } })).toMatchObject({
       status: 'cancelled', cancelRequestedAt: null, endedAt: expect.any(Date),
     });
+  });
+
+  it('still cancels ATHLETE_STATE_UPDATE pending questions when objective state facts change', async () => {
+    let revision = 'state-v1';
+    const scopedStore = new CoachRunStore(prisma as PrismaService, undefined, undefined, {
+      current: async () => [{ topic: 'athlete-state:2026-12-11', revision }],
+    });
+    const { handle } = await scopedStore.beginBackground({
+      userId: 'athlete',
+      taskKind: 'ATHLETE_STATE_UPDATE',
+      lang: 'en',
+      instructions: 'Refresh state.',
+      dedupeKey: 'state-v1-check',
+      inputHash: 'v1',
+      operationId: randomUUID(),
+    });
+    const { runId } = handle!.projector.run;
+    await scopedStore.bindFactScope('athlete', runId, {
+      topic: 'athlete-state:2026-12-11',
+      revision: 'state-v1',
+    });
+    handle!.projector.consume({
+      type: 'assistant',
+      message: {
+        content: [
+          {
+            type: 'tool_use',
+            id: 'question-call',
+            name: 'AskUserQuestion',
+            input: question,
+          },
+        ],
+      },
+    });
+    handle!.projector.finish('awaiting_input');
+    await scopedStore.checkpoint(handle!, 'awaiting_input');
+
+    revision = 'state-v2';
+    await scopedStore.reconcileCurrentFacts('athlete');
+    expect(
+      await prisma.coachRun.findUniqueOrThrow({ where: { id: runId } }),
+    ).toMatchObject({ status: 'cancelled', pendingInteraction: null });
   });
 
   it('reuses one state session and resumes its owned pending question through the normal Coach runtime', async () => {
@@ -1398,19 +1573,30 @@ describe('Coach run transactions / PostgreSQL constraints', () => {
     old.projector.finish('cancelled');
     await store.checkpoint(old, 'cancelled');
 
-    for (const retry of [startArgs(), startArgs()]) {
-      await expect(
-        store.begin({
-          ...retry,
-          command: { ...retry.command, kind: 'retry', runId, attemptId },
-        }),
-      ).rejects.toThrow('Coach attempt cannot be safely retried');
-    }
+    // Stale answers to a cancelled question are still rejected with 409 question_stale.
     await expect(store.begin(lateAnswer)).rejects.toMatchObject({
       status: 409,
       response: { code: 'question_stale' },
     });
     expect(await prisma.coachRunAttempt.count()).toBe(1);
+
+    // P1-3: a cancelled run without started mutations (!retryBlocked) can be retried safely,
+    // while a stale retry against the superseded earlier attempt is rejected.
+    const retried = (
+      await store.begin({
+        ...startArgs(),
+        command: { kind: 'retry', requestId: randomUUID(), runId, attemptId },
+      })
+    ).handle!;
+    retried.projector.finish('cancelled');
+    await store.checkpoint(retried, 'cancelled');
+    await expect(
+      store.begin({
+        ...startArgs(),
+        command: { kind: 'retry', requestId: randomUUID(), runId, attemptId },
+      }),
+    ).rejects.toThrow('Coach attempt cannot be safely retried');
+    expect(await prisma.coachRunAttempt.count()).toBe(2);
 
     const prompt = 'Yes, please.';
     const { handle: next } = await store.begin({

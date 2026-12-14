@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
-import { getTranslations } from "next-intl/server";
+import { i18n } from "@/lib/i18n";
+import { getTranslations, setRequestLocale } from "next-intl/server";
 import {
   absoluteAlternatesForPath,
   localePrefix,
@@ -25,6 +26,10 @@ function siteUrl() {
   return (
     process.env.NEXT_PUBLIC_BASE_URL ?? "https://www.trainingload.ai"
   ).replace(/\/+$/, "");
+}
+
+export function generateStaticParams() {
+  return i18n.languages.map((lang) => ({ lang }));
 }
 
 export async function generateMetadata({
@@ -73,6 +78,7 @@ export default async function FreeAiWorkoutReviewPage({
   params: Promise<{ lang: string }>;
 }) {
   const { lang } = await params;
+  setRequestLocale(lang);
   const [t, tCommon, tRepairPage] = await Promise.all([
     getTranslations({ locale: lang, namespace: "freeAiWorkoutReview" }),
     getTranslations({ locale: lang, namespace: "commonLinks" }),

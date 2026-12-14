@@ -5,7 +5,8 @@ import { sectionHeaderClassName } from "@/components/ui/section-header";
 
 import { useMemo, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { ChevronRight, Trophy } from "lucide-react";
+import { ArrowRight01Icon, TrophyIcon } from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import { usePaceBestPerformance, type PaceBestPerformanceItem } from "@/api/use-pace";
 import type { Time } from "@/components/DateSelector/types";
 import { Link } from "@/i18n/navigation";
@@ -160,7 +161,7 @@ export function MobileBestDistancePanel() {
       <section className="space-y-2">
         <div className="flex items-center px-1 py-1">
           <label className="relative min-h-[74px] w-[116px]">
-            <span className="flex h-[74px] items-center text-[42px] font-semibold leading-[46px] text-visual-system-blue">
+            <span className="flex h-[74px] items-center text-metric font-semibold text-visual-system-blue">
               {sport === "RUN" ? activityT("run") : sport === "CYCLING" ? activityT("cycling") : activityT("swim")}
               <span className="ml-1 text-mobile-control">⌃⌄</span>
             </span>
@@ -176,14 +177,14 @@ export function MobileBestDistancePanel() {
             </select>
           </label>
           <div className="ml-auto space-y-3">
-            <div className="grid h-8 w-[146px] grid-cols-2 rounded-lg bg-muted p-0.5 text-mobile-control">
+            <div className="grid h-8 w-[146px] grid-cols-2 rounded-control bg-muted p-1 text-mobile-control">
               {(["distance", "time"] as Mode[]).map((value) => (
                 <button key={value} type="button" onClick={() => selectMode(value)} className={cn("rounded-xs", mode === value && "bg-background font-medium shadow-sm")}>
                   {value === "distance" ? t("byDistance") : t("byTime")}
                 </button>
               ))}
             </div>
-            <div className="grid h-8 w-[204px] grid-cols-3 rounded-lg bg-muted p-0.5 text-mobile-control">
+            <div className="grid h-8 w-[204px] grid-cols-3 rounded-control bg-muted p-1 text-mobile-control">
               {(["last60", "year", "allTime"] as Preset[]).map((value) => (
                 <button key={value} type="button" onClick={() => setPreset(value)} className={cn("rounded-xs", preset === value && "bg-background font-medium shadow-sm")}>
                   {value === "last60" ? dateT("last60Days") : value === "year" ? dateT("thisYear") : dateT("allTime")}
@@ -193,7 +194,7 @@ export function MobileBestDistancePanel() {
           </div>
         </div>
         <div className="overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-          <div className="flex w-max gap-1 rounded-lg bg-muted p-0.5">
+          <div className="flex w-max gap-1 rounded-control bg-muted p-1">
             {options.map((option) => (
               <button key={option.value} type="button" onClick={() => setActiveValue(option.value)} className={cn("h-8 whitespace-nowrap rounded-xs px-3 text-mobile-caption", active?.value === option.value && "bg-background font-medium shadow-sm")}>
                 {labelFor(option)}
@@ -222,17 +223,17 @@ export function MobileBestDistancePanel() {
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0 flex-1">
                     <p className="text-mobile-caption font-medium text-emerald-600">{labelFor(active)} · {mode === "time" ? labels.completedDistance : labels.completedTime}</p>
-                    <p className="mt-2 text-[36px] font-semibold leading-[42px] tabular-nums">{mode === "time" ? formatDistance(records[0].distanceM) : formatDuration(records[0].timeSec)}</p>
+                    <p className="mt-2 text-metric font-semibold tabular-nums">{mode === "time" ? formatDistance(records[0].distanceM) : formatDuration(records[0].timeSec)}</p>
                   </div>
-                  <span className="grid size-12 place-items-center rounded-full bg-emerald-500/10"><Trophy className="size-[22px] text-emerald-600" /></span>
+                  <span className="grid size-12 place-items-center rounded-full bg-emerald-500/10"><HugeIcon icon={TrophyIcon} className="size-[22px] text-emerald-600" /></span>
                 </div>
-                <div className="mt-4 flex items-center justify-between gap-3 border-t border-border/60 pt-3 text-mobile-control text-muted-foreground">
+                <div className="mt-4 flex items-center justify-between gap-3 pt-3 text-mobile-control text-muted-foreground">
                   <span>{records[0].activityTime ? new Intl.DateTimeFormat(locale, { year: "numeric", month: "short", day: "numeric" }).format(new Date(records[0].activityTime)) : "--"}</span>
                   <span className="font-medium tabular-nums">{formatPace(records[0].paceSec, sport)}</span>
                 </div>
                 {records[0].activityId ? (
                   <Link href={`/activities/${records[0].activityId}`} className="mt-3 flex min-h-11 items-center justify-center gap-2 rounded-control-lg bg-muted text-mobile-body font-medium active:bg-muted/75">
-                    {t("viewActivity")}<ChevronRight className="size-[13px] text-muted-foreground" />
+                    {t("viewActivity")}<HugeIcon icon={ArrowRight01Icon} className="size-[13px] text-muted-foreground" />
                   </Link>
                 ) : null}
               </div>
@@ -245,16 +246,16 @@ export function MobileBestDistancePanel() {
             <MobileGroupedList>
               {records.map((record) => {
                 const row = (
-                  <div className="flex min-h-[62px] items-center gap-3 border-b border-border/60 px-4 py-3 last:border-0">
+                  <div className="flex min-h-[62px] items-center gap-3 px-4 py-3">
                     <span className="grid h-8 min-w-[38px] place-items-center rounded-full bg-muted px-2 text-mobile-caption font-semibold text-muted-foreground">#{record.rank}</span>
                     <span className="min-w-0 flex-1">
                       <span className="flex items-baseline justify-between gap-3">
-                        <strong className="text-[18px] tabular-nums">{mode === "time" ? formatDistance(record.distanceM) : formatDuration(record.timeSec)}</strong>
+                        <strong className="text-title tabular-nums">{mode === "time" ? formatDistance(record.distanceM) : formatDuration(record.timeSec)}</strong>
                         <span className="text-mobile-caption tabular-nums text-muted-foreground">{formatPace(record.paceSec, sport)}</span>
                       </span>
-                      <span className="mt-0.5 block text-mobile-caption text-muted-foreground">{record.activityTime ? new Intl.DateTimeFormat(locale, { year: "numeric", month: "short", day: "numeric" }).format(new Date(record.activityTime)) : "--"}</span>
+                      <span className="mt-1 block text-mobile-caption text-muted-foreground">{record.activityTime ? new Intl.DateTimeFormat(locale, { year: "numeric", month: "short", day: "numeric" }).format(new Date(record.activityTime)) : "--"}</span>
                     </span>
-                    {record.activityId ? <ChevronRight className="size-[13px] text-muted-foreground/45" /> : null}
+                    {record.activityId ? <HugeIcon icon={ArrowRight01Icon} className="size-[13px] text-muted-foreground/45" /> : null}
                   </div>
                 );
                 return record.activityId ? <Link key={`${record.rank}-${record.activityId}`} href={`/activities/${record.activityId}`}>{row}</Link> : <div key={`${record.rank}-${record.activityTime}`}>{row}</div>;

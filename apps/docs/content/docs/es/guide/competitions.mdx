@@ -1,84 +1,82 @@
 ---
 title: Competiciones
-description: Añade carreras y competiciones, define su importancia y objetivo, revisa su impacto en el plan y gestiona cancelaciones o restauraciones sin convertir el evento en una sesión más.
-keywords: ["calendario de carreras", "planificación de competiciones", "impacto de carrera en el plan de entrenamiento"]
+description: Añade carreras objetivo en Trainingload.ai, fija prioridad y metas, consulta cómo interactúa cada competición con las sesiones cercanas y gestiona conflictos, cancelaciones o restauraciones.
+keywords: ["calendario carreras", "planificación competiciones", "impacto carrera plan entrenamiento"]
 ---
 
 # Competiciones
 
-Las competiciones permanecen independientes de los planes de entrenamiento. Así un evento puede orientar las decisiones del plan sin tratar la carrera como si fuera una sesión programada ordinaria.
+Guarda tus próximas carreras en **Calendario → Competiciones** para que las cuentas atrás aparezcan directamente en tu línea temporal y ayuden tanto a ti como al AI Coach a planificar afinamientos y evitar choques el día de carrera. Las competiciones se mantienen separadas de los entrenamientos normales: nunca tienes que disfrazar una carrera como sesión planificada.
 
 ## Antes de empezar
 
-- Confirma la fecha oficial del evento, la hora local de salida y la zona horaria.
-- Decide si se trata de una prueba preparatoria de baja prioridad o de una carrera clave protegida.
-- Mantén el evento separado de cualquier sesión planificada que caiga el mismo día.
-- Añade un tiempo objetivo solo si es una meta real y no una predicción sin respaldo.
+- Confirma la fecha oficial de la prueba, la hora local de salida y la zona horaria.
+- Decide si es un test intermedio sin presión o una carrera principal A que merece afinamiento específico.
+- Añade un tiempo objetivo solo cuando tengas una meta realista; déjalo en blanco si aún estás decidiendo.
 
-## Añade una competición
+## 1. Añadir una competición manualmente
 
-Abre **Competiciones** y selecciona **Añadir competición**. Introduce:
+Abre **Calendario → Competiciones**, pulsa **Añadir competición** y completa:
 
-- Nombre de la competición.
-- Fecha o rango de fechas.
-- Hora de salida y zona horaria juntas cuando importe el horario exacto.
-- Deporte y definición opcional del deporte.
-- Distancia cuando sea relevante.
-- Importancia: baja, media, alta o crítica.
-- Tipo de objetivo, incluyendo el tiempo objetivo si se selecciona.
-- Ubicación y notas.
+- Nombre de la carrera y fecha (o rango de fechas).
+- Hora de salida y zona horaria conjuntas cuando importa la hora exacta.
+- Deporte y subtipo opcional.
+- Distancia, importancia (baja, media, alta o crítica), tipo de objetivo y tiempo objetivo opcional.
+- Ubicación y notas personales.
 
-Usa la importancia para expresar cuánto debe proteger el plan ese evento. No marques todas las carreras como críticas; varias citas críticas seguidas crean un conflicto real de planificación en lugar de dar más prioridad.
+La importancia indica cuánta protección de recuperación y afinamiento merece esa carrera. Evita marcar todas las pruebas como críticas: dos carreras críticas seguidas implican un compromiso real que conviene decidir de antemano.
 
 <DocsScreenshot
   id="competition-event-details"
   title="Detalle de competición e impacto en el plan"
-  description="El evento se mantiene independiente mientras su fecha, importancia y objetivo orientan la revisión del plan actual."
-  route="Competiciones → Detalle de competición"
+  description="La carrera se mantiene separada de los entrenamientos habituales mientras muestra su cuenta atrás, prioridad y objetivo para guiar la preparación previa."
+  route="Calendario → Competiciones → Detalle de competición"
 />
 
-## Revisa el evento
+## 2. Añadir o actualizar carreras con el AI Coach
 
-Después de guardar, verifica la cuenta atrás, la fecha, el deporte, el objetivo y la importancia. El evento también aparece en las vistas de calendario y día correspondientes.
+También puedes contarle al **AI Coach** (en el panel lateral derecho o a pantalla completa) una carrera nueva —fecha, distancia, importancia y objetivo— o pedirle que actualice o cancele una existente:
 
-Trainingload.ai puede evaluar el impacto en el plan actual a partir de la ventana del evento y los entrenamientos planificados cercanos. Este impacto sirve como apoyo a la decisión, no como garantía automática de que deba eliminarse cada sesión en conflicto.
+- El AI Coach prepara el cambio dentro del grupo **Competiciones** en la barra **Cambios pendientes** encima del cuadro de texto.
+- Revisa fecha, prioridad y objetivo (pulsa `×` para descartar un elemento que no quieras) y pulsa **Confirmar cambios** para guardarlo.
+- Si una sesión en borrador coincide con el día de carrera, la barra resalta el conflicto y abre una segunda confirmación enumerando las fechas solapadas para que nunca programes por error sobre una competición.
 
-## Resuelve un conflicto en día de competición
+## 3. Revisar cuentas atrás e impacto en el plan
 
-Cuando una sesión planificada y una competición coincidan el mismo día:
+Una vez guardada, la carrera muestra su cuenta atrás, fecha, deporte, objetivo e importancia directamente en Calendario y en el detalle del día. Trainingload.ai también señala cómo encaja respecto a las sesiones cercanas como orientación para tu revisión, sin borrar nunca automáticamente entrenamientos en conflicto a tus espaldas.
 
-1. Confirma que la fecha y la zona horaria del evento son correctas.
-2. Decide si la competición sustituye la sesión, cumple un objetivo parecido o convive con una sesión suave aparte.
-3. Edita, omite o mueve la sesión planificada de forma explícita.
-4. Revisa la intensidad y los días de recuperación de alrededor.
-5. Pide un ajuste al Entrenador con IA solo cuando tengas clara la prioridad deseada para la competición.
+## 4. Resolver un conflicto en día de competición
 
-## Actualiza con seguridad
+Cuando una carrera y una sesión planificada caen en la misma fecha:
 
-Los registros de competición usan actualizaciones con control de versión. Si otra solicitud modificó el evento, actualiza y revisa la última versión antes de guardar de nuevo.
+1. Comprueba la fecha y la zona horaria de la carrera.
+2. Decide si la carrera sustituye a la sesión o convive con una activación corta.
+3. Mueve, edita o elimina explícitamente la sesión en conflicto desde Calendario.
+4. Revisa los días inmediatamente anteriores y posteriores para asegurar que el afinamiento y la recuperación tengan sentido.
+5. Una vez fijada tu prioridad, pide al AI Coach un borrador de ajuste para la semana de carrera o afinamiento y confírmalo.
 
-## Cancela, restaura o elimina
+## 5. Cancelar, restaurar o eliminar una carrera
 
-- **Cancelar** conserva el registro del evento, pero lo retira del estado de competición planificada.
-- **Restaurar** devuelve un evento cancelado cuando vuelve a ser relevante.
-- **Eliminar** borra el registro y conviene reservarlo para entradas accidentales o descartables.
+- **Cancelar**: conserva el registro como referencia mientras lo retira de tus próximas competiciones activas.
+- **Restaurar**: devuelve una carrera cancelada a tu calendario.
+- **Eliminar**: borra el registro de forma permanente; resérvalo para errores de escritura o duplicados.
 
-## Verifica el resultado
+Si otro dispositivo actualizó la misma competición mientras la tenías abierta, se te pedirá refrescar antes de guardar para no sobrescribir cambios más recientes.
 
-- El evento aparece en el año y día correctos del calendario.
-- La cuenta atrás y la hora local son correctas.
-- La distancia objetivo, la fecha y el tiempo de meta son correctos.
-- El impacto en el plan actual carga correctamente cuando hay un plan en ese periodo.
-- Los conflictos de sesiones en día de competición se muestran claramente en lugar de resolverse en silencio.
+## Verifica tu configuración de competiciones
+
+- La carrera aparece en el año y fecha correctos con cuenta atrás y hora local precisas.
+- La distancia, importancia y tiempo objetivo coinciden con tus planes.
+- Cualquier solapamiento con una sesión planificada es claramente visible en Calendario para ajustarlo de forma intencionada.
 
 ## Solución de problemas
 
-- **La cuenta atrás es incorrecta:** comprueba juntos la fecha del evento, la hora de inicio, la zona horaria del evento y la zona horaria de tu cuenta.
-- **El evento no aparece en el calendario:** confirma que no esté cancelado y que el rango de fechas visible lo incluya.
-- **No carga el impacto en el plan:** verifica que haya un plan activo solapado con la ventana del evento y actualiza cualquier versión obsoleta del plan o del evento.
-- **Un conflicto parece sin resolver:** mueve, omite o edita explícitamente la sesión planificada; el evento no debe modificar el plan en silencio.
-- **Conflicto al actualizar:** actualiza el evento y vuelve a aplicar el cambio sobre la última versión.
+- **La cuenta atrás varía en horas o un día:** comprueba conjuntamente la fecha, hora de salida, zona horaria de la carrera y la zona horaria de tu cuenta.
+- **La carrera no aparece en Calendario:** asegúrate de que no esté cancelada y de que te has desplazado al rango de fechas correcto.
+- **No aparece el impacto en el plan:** confirma que tienes sesiones programadas alrededor de esas fechas y actualiza si editaste recientemente tu calendario en otro dispositivo.
+- **Sigue habiendo un entrenamiento el día de la carrera:** añadir una competición nunca borra sesiones existentes de forma automática; mueve, edita o borra esa sesión directamente en Calendario.
+- **Al guardar indica que la carrera cambió en otro sitio:** actualiza para cargar los últimos datos y vuelve a aplicar tu edición.
 
-## Próximo paso
+## Próximos pasos
 
-Consulta [Crear un plan de entrenamiento](/es/docs/guide/create-training-plan) o pide al [Entrenador con IA](/es/docs/guide/ai-coach) que prepare un borrador adaptado a tu carrera para revisarlo y confirmarlo.
+- Rellena tu preparación en [Crear tu plan de entrenamiento](/es/docs/guide/create-training-plan), o pide al [AI Coach](/es/docs/guide/ai-coach) un bloque de afinamiento adaptado a tu carrera para confirmarlo.

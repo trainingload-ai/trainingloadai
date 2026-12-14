@@ -1,26 +1,26 @@
 ---
 title: Configurar uma instância auto-hospedada
-description: Escolha o caminho local de dados, controle a exposição de rede e configure um provedor de IA compatível com OpenAI gerenciado pelo Owner.
+description: Escolha o caminho local de dados, controle o acesso na rede local e conecte o Intervals.icu ou seu próprio provedor de IA compatível com OpenAI.
 ---
 
 # Configurar uma instância auto-hospedada
 
-Defina o local dos dados e a porta de acesso local antes da instalação. Após a instalação, selecione ou altere um provedor de IA nas configurações da aplicação.
+Defina o diretório de dados e a porta local antes da instalação. Assim que a instância estiver rodando, conecte plataformas de treino e configure um provedor de IA diretamente nas configurações do app web.
 
 ## Antes de começar
 
-- Use apenas configurações declaradas no `.env.example` do pacote de lançamento e no esquema da instância.
-- Execute o comando correspondente com `--dry-run --json` antes de cada alteração de ciclo de vida.
-- Não cole `.env.selfhost`, senhas, chaves de API ou tokens em chats, issues ou transcrições compartilhadas de terminal.
-- O diretório de dados existente contém seus registros de treino. Não o substitua nem o esvazie manualmente.
+- Use apenas as configurações declaradas no arquivo `.env.example` do pacote de release.
+- Execute o comando correspondente com `--dry-run --json` antes de reiniciar ou alterar o estado da instância.
+- Nunca cole `.env.selfhost`, chaves de API, senhas ou tokens em chats, issues ou históricos compartilhados de terminal.
+- Um diretório de dados existente guarda seu histórico de treinos—nunca o sobrescreva nem o esvazie manualmente.
 
 ## Escolher o caminho local de dados [#choose-the-local-data-path]
 
-O padrão é `./data` dentro do diretório do lançamento. Ele armazena dados do PostgreSQL, arquivos enviados, registros de operações, backups e caches. A aplicação monta os arquivos enviados a partir desse caminho do host em `/data/uploads`; não é necessário um serviço separado de armazenamento de objetos.
+Por padrão, os dados ficam em `./data` dentro da pasta extraída da release, reunindo o banco PostgreSQL, arquivos de atividades enviados, registros operacionais, backups e caches. Os arquivos enviados são montados diretamente em `/data/uploads`, dispensando um serviço separado de object storage.
 
-Para escolher outro caminho antes da primeira instalação:
+Para usar um disco dedicado ou caminho personalizado antes da primeira instalação:
 
-1. No diretório extraído e verificado do lançamento, crie uma configuração privada da instância a partir do modelo incluído:
+1. Na pasta da release extraída e verificada, crie um arquivo privado de configuração a partir do modelo:
 
    ```bash
    umask 077
@@ -28,27 +28,27 @@ Para escolher outro caminho antes da primeira instalação:
    chmod 600 .env.selfhost
    ```
 
-2. Gere localmente três valores diferentes de 32 bytes com `openssl rand -hex 32` e substitua os três placeholders de segredo em `.env.selfhost`. O instalador normal faz isso automaticamente.
-3. Descomente `SELF_HOST_DATA_ROOT` e aponte para um caminho dedicado, por exemplo:
+2. Execute `openssl rand -hex 32` três vezes localmente para gerar três segredos distintos de 32 bytes e substitua os três valores de exemplo em `.env.selfhost`. (Se você rodar o instalador sem criar `.env.selfhost` antes, ele gera esses segredos automaticamente.)
+3. Descomente `SELF_HOST_DATA_ROOT` e aponte para o diretório dedicado, por exemplo:
 
    ```dotenv
    SELF_HOST_DATA_ROOT=/srv/trainingload-data
    ```
 
-4. Execute o dry run normal do instalador e prossiga apenas quando retornar `"ok": true`:
+4. Execute o dry-run do instalador e só avance quando ele retornar `"ok": true`:
 
    ```bash
    ./install.sh --dry-run --json
    ./install.sh --json
    ```
 
-O destino pode ainda não existir ou ser dedicado a esta instância. A CLI de gerenciamento rejeita raízes de sistema de arquivos, diretórios ancestrais do lançamento, subárvores assinadas do lançamento, links simbólicos inseguros e arquivos existentes sem relação.
+O diretório de destino pode ser um novo caminho ou uma pasta vazia dedicada a esta instância. A CLI de gerenciamento rejeita raízes do sistema de arquivos, pastas ancestrais do diretório da release, subdiretórios dentro do pacote de release assinado, symlinks inseguros e diretórios com arquivos não relacionados.
 
-Não altere `SELF_HOST_DATA_ROOT` em uma instância em execução como atalho para migrar arquivos. Mover uma instância existente exige um backup verificado e restauração em um destino recém-inicializado.
+Não edite `SELF_HOST_DATA_ROOT` em uma instância em execução como atalho para mover arquivos. Para mudar uma instância existente de lugar, crie um backup verificado e restaure-o em uma nova instância recém-inicializada.
 
 ## Controlar a exposição de rede
 
-Apenas a porta HTTP do Client é publicada, em loopback por padrão:
+Por padrão, apenas a porta HTTP da web é publicada em loopback:
 
 ```dotenv
 SELF_HOST_SITE_ADDRESS=http://localhost:43210
@@ -56,9 +56,9 @@ SELF_HOST_HTTP_BIND=127.0.0.1
 SELF_HOST_HTTP_PORT=43210
 ```
 
-Para usar outra porta livre, altere tanto o endereço do site quanto a porta HTTP. Mantenha PostgreSQL e Server na rede privada do Compose. Para acessar de outro computador, use um túnel SSH mantendo a origem do navegador local. O pacote da aplicação não inclui Caddy, porta HTTPS nem perfil de Docs.
+Se a porta `43210` estiver ocupada, atualize tanto `SELF_HOST_SITE_ADDRESS` quanto `SELF_HOST_HTTP_PORT`. O PostgreSQL e o servidor backend permanecem na rede privada do Compose. Para acessar o app de outro computador, use um túnel SSH para que o navegador continue se conectando a um endereço local. O pacote de release não inclui Caddy, portas HTTPS nem o site de documentação.
 
-Valide alterações de host pelo ponto de entrada do ciclo de vida:
+Depois de editar `.env.selfhost`, valide e reinicie pela CLI de gerenciamento:
 
 ```bash
 ./self-host start --dry-run --json
@@ -66,93 +66,92 @@ Valide alterações de host pelo ponto de entrada do ciclo de vida:
 ./self-host doctor --json
 ```
 
-### Caminho local de requisições
+### Caminho local das requisições
 
-Acesse a aplicação no navegador pelo endereço local configurado. O banco de dados e os serviços internos da aplicação não precisam de portas públicas. Não os exponha na internet para contornar um problema de conexão.
+Abra o app no navegador no endereço local configurado. O banco de dados e os serviços internos não precisam de portas públicas; nunca os exponha à internet para contornar um erro de conexão.
 
 ## Sua conta pessoal
 
-Informe um nome de usuário no primeiro acesso e siga a configuração inicial. Cada instância é para uma única pessoa; não há suporte a cadastro público nem a múltiplas contas.
+Informe um nome de usuário na primeira execução e siga o onboarding. Cada instância é estritamente para um único usuário—não há cadastro público nem modo multiconta.
 
-A auto-hospedagem usa uma conta local em vez do fluxo de cadastro ou login social da Nuvem. Uma sessão local expirada é restaurada automaticamente. Confirmar a exclusão da conta remove os dados dessa conta e retorna a instância à tela de criação de nome de usuário ao concluir. Gerencie backups e configuração da instância separadamente; excluir a conta não remove esses arquivos.
+A auto-hospedagem usa uma conta local cuja sessão é restaurada automaticamente quando expira. Confirmar a exclusão da conta apaga os dados dessa conta do banco de dados e devolve a instância à tela inicial de nome de usuário. Excluir uma conta não remove backups offline nem o `.env.selfhost`; gerencie esses arquivos separadamente.
 
 ## Conectar o Intervals.icu [#connect-intervalsicu]
 
-A auto-hospedagem conecta o Intervals.icu com a **chave de API pessoal** do Owner. Cliente OAuth do Intervals.icu, URI de redirecionamento e webhook não são necessários nem suportados.
+O self-host se conecta ao Intervals.icu com sua **chave de API pessoal**. Nenhum app OAuth, URI de redirecionamento ou webhook é necessário ou suportado.
 
-A auto-hospedagem também suporta [Garmin Personal API](/pt-BR/docs/self-host/garmin-personal-api). O COROS MCP não está habilitado. Nenhum segredo extra no host é exigido para essas conexões pessoais.
+O self-host também suporta a [Garmin Personal API](/pt-BR/docs/self-host/garmin-personal-api). Para treinos do COROS, consulte [Importar dados do COROS no self-host](/pt-BR/docs/self-host/coros-mcp). Nenhuma dessas conexões pessoais exige variáveis extras em `.env.selfhost`.
 
 Para conectar o Intervals.icu:
 
-1. Abra as [Configurações do Intervals.icu](https://intervals.icu/settings) e copie a chave de API pessoal próxima ao final da página. O botão **Obter chave de API** na janela de conexão do Client abre essa página diretamente.
-2. Escolha **Intervals.icu** na etapa de importação de atividade do onboarding ou abra depois **Conta → Conexões de terceiros → Intervals.icu**.
-3. Insira a chave de API, escolha as direções de sincronização necessárias para atividades, treinos planejados, bem-estar e configurações de modalidade e salve.
-4. Execute uma sincronização manual e confirme o horário da última sincronização e o resultado importado.
+1. Abra as [Configurações do Intervals.icu](https://intervals.icu/settings) e copie sua chave de API pessoal perto do rodapé da página. O botão **Obter chave de API** dentro da caixa de conexão do app abre essa página diretamente.
+2. Escolha **Intervals.icu** durante o onboarding, ou abra depois **Conta → Conexões de terceiros → Intervals.icu**.
+3. Cole sua chave de API, escolha as direções de sincronização desejadas para atividades, treinos planejados (janela móvel de 7 dias), métricas de bem-estar e configurações de modalidades, e salve.
+4. Rode uma sincronização manual e verifique o horário da última sincronização e as atividades importadas.
 
-A [documentação da Open API do Intervals.icu](https://www.intervals.icu/features/open-api/) informa que qualquer usuário pode chamar a API REST com uma chave de API pessoal, incluindo envio/download de atividades, dados de bem-estar e treinos planejados. A chave é enviada apenas para o seu Server local. O Server a criptografa com AES-256-GCM usando um segredo de integração dedicado gerado na instalação, armazena o texto cifrado no PostgreSQL e nunca retorna a chave em texto puro nas respostas futuras da API.
+Conforme documentado na [Intervals.icu Open API](https://www.intervals.icu/features/open-api/), uma chave de API pessoal concede acesso REST a atividades, dados de bem-estar e treinos planejados. Sua chave é enviada apenas ao seu servidor local, criptografada com AES-256-GCM usando um segredo de integração dedicado gerado na instalação, salva no PostgreSQL e nunca retornada em texto puro.
 
-Este não é um recurso offline. Quando ativado, o Server local conecta-se diretamente a `intervals.icu` e lê ou envia dados conforme as direções selecionadas. A chave pertence a um usuário individual do Intervals.icu; não a coloque em variáveis de ambiente compartilhadas nem a cole em logs, issues ou chats.
+A sincronização com o Intervals.icu requer internet. Depois de ativada, seu servidor local se comunica diretamente com `intervals.icu` de acordo com as opções escolhidas. Mantenha sua chave de API pessoal fora de arquivos compartilhados, logs, issues e chats.
 
-Os backups contêm o texto cifrado da chave de API, mas os segredos da instância devem ser guardados separadamente em local seguro. Restaure os segredos originais de autenticação e integração junto com o banco de dados para que as credenciais armazenadas continuem descriptografáveis. As ferramentas de gerenciamento não imprimem nem exportam esses segredos. Consulte `BACKUP_RESTORE.md` no pacote de lançamento para o procedimento completo.
+Os backups armazenam o texto cifrado da chave, enquanto os segredos da instância devem ser protegidos separadamente. Ao restaurar um backup do banco, restaure também os segredos originais de autenticação e integração para que as credenciais salvas continuem legíveis. A CLI de gerenciamento nunca imprime nem exporta esses segredos; veja `BACKUP_RESTORE.md` dentro do pacote de release para o passo a passo completo.
 
-## Configurar IA no Client [#configure-ai-in-the-client]
+## Configurar IA no app [#configure-ai-in-the-app]
 
-A IA vem desativada por padrão. A etapa final do onboarding oferece diretamente a configuração de IA BYOK em vez de uma tela de consentimento de provedor da Nuvem do Trainingload.ai; você também pode pular essa etapa e configurar a IA depois:
+A IA vem desativada por padrão. A etapa final do onboarding permite configurar seu próprio provedor de IA na hora, ou você pode pular e configurar depois:
 
-1. Abra o Client local.
-2. Abra **Configurar seu serviço de IA** durante o onboarding ou acesse depois **Configurações → IA auto-hospedada**.
-3. Escolha OpenAI, DeepSeek, OpenRouter, DashScope ou **Compatível com OpenAI personalizado**.
-4. Insira a chave de API do provedor ao configurar ou trocar de provedor e preencha tanto o modelo padrão quanto o modelo de raciocínio. A Base URL pode ficar em branco nos provedores integrados para usar o endpoint padrão, mas é obrigatória para provedores personalizados compatíveis com OpenAI.
-5. Salve, abra um recurso de IA e valide uma requisição.
+1. Abra o app web local.
+2. Escolha **Configurar seu serviço de IA** no onboarding, ou abra depois **Configurações → IA auto-hospedada**.
+3. Escolha OpenAI, DeepSeek, OpenRouter, DashScope ou **Custom OpenAI-compatible**.
+4. Informe a chave de API do provedor ao configurar ou trocar de provedor e defina tanto o modelo padrão quanto o modelo de raciocínio. Provedores integrados podem deixar a Base URL em branco para usar o endpoint padrão; provedores compatíveis com OpenAI personalizados exigem uma Base URL completa.
+5. Salve e envie uma mensagem de teste no painel lateral do Treinador IA ou em `/ai-coach` para confirmar que as respostas funcionam. (Depois de configurado, conversas do Treinador IA, memória de longo prazo do atleta e sugestões de Hoje com IA chamam diretamente o provedor escolhido.)
 
-Use identificadores de modelo suportados pelo seu provedor. URLs base remotas devem usar HTTPS. Um endpoint personalizado de modelo na rede local (LAN) só deve usar HTTP quando você compreender e controlar esse caminho de rede.
+Confirme que os IDs dos modelos correspondem ao que seu provedor realmente suporta. Use HTTPS para URLs base remotas; use HTTP apenas para um endpoint de modelo local em uma rede sob seu total controle.
 
-Uma chave de API da OpenAI é separada de uma assinatura ChatGPT Plus ou Pro. Uma assinatura do ChatGPT não pode ser usada como chave de API e não inclui uso de API para esta instância.
+Uma chave de API da OpenAI é separada de uma assinatura ChatGPT Plus ou Pro. Uma assinatura do ChatGPT não pode ser usada como chave de API nem inclui uso de API para esta instância.
 
 ### Como a chave é armazenada
 
-- O navegador envia a chave apenas para o seu `server` local.
-- O servidor deriva uma chave de criptografia a partir do segredo de autenticação da instância e armazena a chave do provedor no PostgreSQL com AES-256-GCM.
-- Respostas posteriores da API informam apenas se uma chave está configurada; elas nunca retornam a chave em texto puro.
-- Configurações de IA salvas na aplicação entram em vigor imediatamente e têm prioridade sobre variáveis de ambiente.
-- Escolher **Nenhum** exclui a credencial armazenada do provedor e desativa a IA.
+- O navegador envia sua chave de API apenas ao seu servidor local.
+- O servidor deriva uma chave de criptografia a partir do segredo de autenticação da instância e criptografa a chave do provedor com AES-256-GCM antes de salvar no PostgreSQL.
+- Respostas posteriores informam apenas que há uma chave configurada—a chave em texto puro nunca volta a ser exibida.
+- Configurações de IA salvas no app web entram em vigor imediatamente e sobrescrevem os padrões de variáveis de ambiente.
+- Escolher **Nenhum** apaga a credencial armazenada e desativa a IA.
 
-Restaure o segredo de autenticação original da instância junto com o banco de dados. Um segredo diferente não consegue descriptografar credenciais de IA nem o estado de autenticação existentes; confirme a configuração original antes de reiniciar.
+Ao restaurar um backup do banco, restaure junto o segredo original de autenticação da instância. Iniciar com um segredo diferente impede descriptografar as credenciais de IA salvas; informe sua chave de API novamente caso rotacione segredos.
 
 ### Dados que saem do host
 
-Você pode usar atividades, planos e análises com a IA desativada. Ao ativar um provedor externo de IA, a pergunta e as informações de treino necessárias para gerar a resposta são enviadas a esse provedor. Verifique antes os termos de retenção, privacidade, localização e cobrança do provedor.
+Com a IA desligada, atividades, planejamento e análise de carga funcionam todos localmente. Quando você ativa um provedor de IA externo, sua pergunta e o contexto de treino necessário para respondê-la são enviados a esse provedor. Revise os termos de privacidade, retenção e cobrança dele antes de ativar.
 
-A auto-hospedagem não utiliza assinaturas nem créditos de IA da Nuvem do Trainingload.ai. A tela **Uso de IA** explica como o uso do seu próprio provedor é cobrado. Acompanhe o consumo real de API, saldo e faturas no painel do próprio provedor.
+A auto-hospedagem não usa assinaturas do Trainingload.ai Cloud nem créditos de IA. A página **Uso de IA** resume como funciona a cobrança BYOK; acompanhe consumo real da API, saldo e faturas no painel do seu provedor.
 
-## Diagnóstico opcional para ferramentas públicas de arquivos
+## Diagnóstico opcional para ferramentas públicas de arquivo
 
-Defina `PUBLIC_FAILED_UPLOAD_CAPTURE_ENABLED=true` em `.env.selfhost` para reter os arquivos originais quando uma ferramenta pública de arquivos encontrar um erro no servidor. O padrão é `false`. As capturas podem conter GPS ou outros dados pessoais. Elas ficam em `data/operations/public-upload-failures`, são excluídas dos backups e removidas após 72 horas ou antes, caso o limite de tamanho ou quantidade seja atingido.
+Desativado por padrão. Definir `PUBLIC_FAILED_UPLOAD_CAPTURE_ENABLED=true` em `.env.selfhost` mantém os arquivos originais enviados quando uma ferramenta pública de arquivos encontra erro de servidor. As capturas ficam em `data/operations/public-upload-failures`, podem conter trajetos GPS ou outros dados pessoais, são excluídas dos backups e são removidas automaticamente após 72 horas ou antes, caso os limites de tamanho ou quantidade sejam atingidos.
 
-## Fallback por ambiente para provisionamento automatizado
+## Variáveis de ambiente para provisionamento automatizado (opcional)
 
-O esquema do lançamento ainda aceita grupos completos de provedores em `.env.selfhost` para provisionamento sem intervenção. Esse é um fallback, não o caminho interativo recomendado. O Client nunca exibe uma chave definida por variável de ambiente, e o Owner precisa informar uma chave nova ao migrar da configuração via ambiente para a configuração gerenciada pelo Client.
+Para implantações automatizadas, `.env.selfhost` continua aceitando um grupo completo de configuração de provedor de IA como fallback inicial. Para instalações interativas, recomenda-se configurar a IA pelo app web. O app web nunca revela chaves carregadas por variáveis de ambiente, e mudar para a IA gerenciada na web exige informar uma nova chave.
 
 ## Verificar
 
-- `./self-host doctor --json` retorna `"ok": true` após alterações no host.
-- A raiz de dados contém o marcador da instância e os subdiretórios esperados, sem arquivos sem relação.
-- A página de configurações de IA aparece apenas para o Owner da instância.
-- Após salvar as configurações de IA, o campo é limpo e a página mostra apenas que há uma chave configurada.
-- A página de conexões de terceiros na auto-hospedagem exibe Intervals.icu e Garmin Personal API (fluxos por chave de API, sem OAuth). O COROS MCP não aparece como disponível.
-- A página **Uso de IA** não mostra checkout de assinatura, saldo de créditos nem pacotes de créditos, e não chama endpoints `/billing/*`.
-- Após salvar uma chave do Intervals.icu, o campo é limpo, apenas os quatro últimos caracteres são exibidos e uma sincronização manual é concluída com sucesso.
-- Desativar a IA impede novas chamadas ao provedor sem afetar os recursos do produto que não usam IA.
+Depois de aplicar sua configuração, confirme que:
+
+- `./self-host doctor --json` retorna `"ok": true` após alterações em `.env.selfhost`, e o app abre normalmente no endereço local configurado;
+- o diretório de dados está montado no caminho esperado e contém apenas os dados e registros operacionais desta instância;
+- após salvar as configurações de IA, o campo da chave limpa e mostra apenas que há uma chave configurada, e uma mensagem de teste no Treinador IA retorna resposta; mudar a IA para **Nenhum** interrompe chamadas ao provedor enquanto recursos sem IA seguem funcionando normalmente;
+- após salvar a chave de API do Intervals.icu, o campo limpa deixando visíveis apenas os últimos quatro caracteres, e uma sincronização manual importa atividades e bem-estar sem erros;
+- a página **Uso de IA** exibe as notas de cobrança BYOK, e você conferiu os limites de gasto no painel do seu provedor de IA.
 
 ## Solução de problemas
 
-- **A raiz de dados é rejeitada:** escolha um caminho vazio e dedicado fora da árvore do lançamento; não contorne as checagens de marcador ou de link simbólico.
-- **A seção de configurações de IA não aparece:** confirme se a instância é auto-hospedada e se você está autenticado como o Owner.
-- **Um novo provedor pede a chave novamente:** trocas de provedor exigem intencionalmente uma nova credencial.
-- **A IA parou de funcionar após a restauração:** restaure o segredo de autenticação original da instância antes de reiniciar.
-- **O Intervals.icu parou de funcionar após a restauração:** verifique se o segredo de integração original foi restaurado junto com o banco de dados.
-- **O modelo é rejeitado pelo provedor:** copie o identificador exato do modelo na conta do provedor e confirme se a chave tem acesso a ele.
+- **O diretório de dados foi rejeitado:** escolha uma pasta vazia dedicada fora do pacote de release; não ignore checagens de diretório ou symlink.
+- **Configurações de IA auto-hospedada não aparecem:** confirme que você está acessando sua instância como a conta Owner configurada.
+- **Trocar de provedor pede a chave novamente:** isso é proposital para que credenciais nunca passem de um provedor para outro.
+- **A IA parou de funcionar após uma restauração:** confirme se o segredo original de autenticação da instância foi restaurado com o banco (ou informe sua chave de API novamente) e rode `doctor`.
+- **O Intervals.icu parou de sincronizar após uma restauração:** confirme se o segredo original de integração foi restaurado com o banco, ou informe novamente sua chave de API do Intervals.icu.
+- **O provedor rejeita o modelo:** copie o identificador exato do modelo no painel do provedor e confirme se sua chave tem acesso a ele.
 
 ## Próximo passo
 
-Leia [Gerenciando sua instância](/pt-BR/docs/self-host/operations) e agende um backup verificado. Em caso de falhas, siga para [Solução de problemas](/pt-BR/docs/self-host/troubleshooting).
+Leia [Gerenciar sua instância](/pt-BR/docs/self-host/operations) para configurar checagens regulares e backups fora do host. Se algo falhar, vá para [Solução de problemas](/pt-BR/docs/self-host/troubleshooting).

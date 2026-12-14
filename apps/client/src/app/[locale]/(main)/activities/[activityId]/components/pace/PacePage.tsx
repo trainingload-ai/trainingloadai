@@ -10,10 +10,13 @@ import { useResolvedPaceZones } from "@/api/use-pace";
 import PaceStat from "./components/PaceStat";
 import { PaceZonesChart } from "./components/PaceZonesChart";
 import OverviewPaceChart from "../charts/pace-chart";
-import { formatSecondsToTime } from "@/utils/timeFormatter";
 import { useStore } from "@/lib/store";
 import { round } from "lodash";
 import { ActivityMetricGrid } from "../activity-metric-grid";
+import {
+  EMPTY_METRIC_VALUE,
+  formatPositivePaceSeconds,
+} from "@/lib/metric-display";
 
 const PacePage = React.memo(() => {
   const t = useTranslations("PacePage");
@@ -54,27 +57,35 @@ const PacePage = React.memo(() => {
           <ActivityMetricGrid desktopColumns={5}>
             <PaceStat
               title={t("stats.avgPace")}
-              value={formatSecondsToTime(avgPaceSeconds)}
-              unit={paceUnit}
+              value={formatPositivePaceSeconds(avgPaceSeconds)}
+              unit={avgPaceSeconds > 0 ? paceUnit : ""}
             />
             <PaceStat
               title={t("stats.avgSpeed")}
-              value={avgSpeed?.toFixed(1) ?? "--"}
-              unit={speedUnit}
+              value={avgSpeed != null ? avgSpeed.toFixed(1) : EMPTY_METRIC_VALUE}
+              unit={avgSpeed != null ? speedUnit : ""}
             />
             <PaceStat
               title={t("stats.avgGap")}
-              value={formatSecondsToTime(avgGapSeconds)}
-              unit={paceUnit}
+              value={formatPositivePaceSeconds(avgGapSeconds)}
+              unit={avgGapSeconds > 0 ? paceUnit : ""}
             />
             <PaceStat
               title={t("stats.vo2max")}
-              value={paceBase?.vo2max?.toFixed(1) ?? "--"}
-              unit="ml/kg/min"
+              value={
+                paceBase?.vo2max != null
+                  ? paceBase.vo2max.toFixed(1)
+                  : EMPTY_METRIC_VALUE
+              }
+              unit={paceBase?.vo2max != null ? "ml/kg/min" : ""}
             />
             <PaceStat
               title={t("stats.aerobicEfficiency")}
-              value={paceBase?.avgAerobicEfficiency?.toFixed(2) ?? "--"}
+              value={
+                paceBase?.avgAerobicEfficiency != null
+                  ? paceBase.avgAerobicEfficiency.toFixed(2)
+                  : EMPTY_METRIC_VALUE
+              }
             />
 
             {/* <PaceStat

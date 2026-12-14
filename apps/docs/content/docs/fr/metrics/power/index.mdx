@@ -1,8 +1,8 @@
 ---
 title: Puissance
-description: Qu’est-ce que la puissance en entraînement d’endurance, comment la puissance à vélo et en course à pied est mesurée ou estimée, et comment Trainingload.ai l’utilise pour les zones, le TSS, la FTP, la CP, la NP et le VI.
+description: Ce qu'est la puissance en endurance, comment elle est mesurée ou estimée en cyclisme et course à pied, et comment Trainingload.ai l'utilise pour zones, TSS, FTP, CP, NP et VI.
 keywords:
-  - "entraînement à la puissance"
+  - "entraînement puissance"
   - "puissance cyclisme"
   - "puissance course à pied"
   - "puissance estimée"
@@ -13,91 +13,91 @@ keywords:
 
 # Puissance
 
-La puissance est l’un des moyens les plus directs de décrire l’intensité d’un effort. En physique, elle correspond au travail effectué par unité de temps.
+La puissance est l'une des manières les plus directes de décrire l'intensité de l'effort. En physique, la puissance correspond au travail accompli par unité de temps.
 
 $$
 P = W / t = (F * d) / t = F * v
 $$
 
 Où :
-- `P` est la puissance (watts).
-- `W` est le travail (joules).
-- `t` est le temps (secondes).
-- `F` est la force (newtons).
-- `v` est la vitesse (m/s).
+- `P` est la Puissance (watts).
+- `W` est le Travail (joules).
+- `t` est le Temps (secondes).
+- `F` est la Force (newtons).
+- `v` est la Vitesse (m/s).
 
-En cyclisme, cela signifie concrètement que la puissance augmente lorsque vous appliquez davantage de force sur les pédales et/ou lorsque vous augmentez la cadence.
+En cyclisme, cela signifie simplement que la puissance augmente lorsque vous appuyez plus fort sur les pédales et/ou que vous augmentez votre cadence.
 
 ## Pourquoi la puissance est utile
 
-Par rapport à la fréquence cardiaque ou à l’allure, la puissance présente plusieurs avantages concrets :
+Par rapport à la fréquence cardiaque ou à l'allure, la puissance présente plusieurs atouts concrets :
 
-1.  **Réponse immédiate** : la fréquence cardiaque réagit avec un décalage aux variations d’intensité, tandis que la puissance répond quasi instantanément.
-2.  **Mesure externe claire** : la fréquence cardiaque subit l’influence du stress, de la caféine, du sommeil, de la température et de la déshydratation ; la puissance décrit directement le débit de travail produit.
-3.  **Base des modèles de charge** : la puissance est une donnée clé pour la FTP, la CP, l’IF, le TSS, la NP et le VI.
-4.  **Utile quel que soit le relief** : en montée ou face au vent, l’allure baisse alors que la puissance aide à maintenir un effort plus régulier.
+1. **Réponse immédiate :** la fréquence cardiaque réagit avec retard aux variations d'intensité, alors que la puissance répond presque instantanément.
+2. **Production externe claire :** la FC subit le stress, la caféine, le sommeil, la chaleur et la déshydratation ; la puissance décrit directement le débit de travail produit.
+3. **Base des modèles de charge :** elle alimente directement FTP, CP, IF, TSS, NP et VI.
+4. **Utile sur tout relief :** en côte ou vent de face, l'allure ralentit alors que la puissance permet de garder un effort régulier.
 
-La puissance ne raconte pas tout pour autant. La qualité du capteur, le calibrage, les pertes de transmission, le vent, le revêtement, la foulée, la fatigue et la chaleur influencent son interprétation. Trainingload.ai croise toujours la puissance avec la fréquence cardiaque, l’allure, le RPE et la charge récente.
+La puissance ne raconte pas tout pour autant. Qualité et calibration du capteur, pertes de transmission, vent, revêtement, technique de course, fatigue et chaleur influencent l'interprétation. Trainingload.ai lit la puissance avec la fréquence cardiaque, l'allure, le RPE et la charge récente.
 
 ## Puissance estimée
 
-Tout le monde ne possède pas de capteur de puissance. Trainingload.ai peut estimer la puissance à l’aide d’un modèle physique. Les estimations sont enregistrées dans une série distincte `calculatedPower` et ne sont jamais présentées comme de la puissance mesurée par capteur (`power`).
+Tout le monde ne possède pas de capteur de puissance. Trainingload.ai peut estimer la puissance grâce à un modèle physique. Les estimations restent séparées des mesures de capteur et ne sont jamais présentées comme une puissance mesurée.
 
-La version 1 est explicitement un modèle plat : elle utilise la vitesse, la masse corporelle et des paramètres fixes versionnés, en ignorant la pente. Dès qu’au moins 50 % des échantillons contiennent une puissance mesurée valide, la puissance mesurée prévaut systématiquement.
+Le modèle actuel suppose un terrain plat : il utilise la vitesse, le poids corporel et des paramètres fixes standards, sans tenir compte de la pente. Dès qu'au moins 50% des échantillons contiennent une puissance mesurée valide, celle-ci prime toujours.
 
-### Principes d’estimation
+### Principes d'estimation
 
-#### Estimation de la puissance en cyclisme
+#### Estimation de puissance en cyclisme
 
-Lorsque vous roulez en extérieur, la puissance développée sert principalement à vaincre :
+En extérieur, votre puissance sert principalement à vaincre :
 
 $$
 P_{calculated} = (P_{rolling} + P_{air}) / (1 - drivetrainLoss)
 $$
 
-La version 1 repose sur une structure de Gribble à plat en régime permanent intégrant la résistance au roulement, la traînée aérodynamique et les pertes de transmission. La masse du vélo, le `Crr`, le `CdA`, la densité de l’air et les pertes utilisent des valeurs par défaut versionnées. La pente, l’accélération et le vent en temps réel sont volontairement exclus.
+Le modèle actuel repose sur une formulation de Gribble sur plat en régime établi intégrant résistance au roulement, traînée aérodynamique et pertes de transmission, avec des valeurs par défaut standards pour la masse du vélo, Crr, CdA, densité de l'air et pertes de transmission. Pente, accélération et vent en direct sont volontairement exclus.
 
 ### Prérequis pour des estimations utiles
 
-La pertinence de la puissance estimée dépend fortement de la qualité des données d’entrée :
-- **Poids du cycliste et du vélo** : à renseigner aussi fidèlement que possible.
-- **Précision de la vitesse GPS** : les fluctuations de vitesse faussent directement l’estimation.
-- **Facteurs environnementaux** : les modèles n’observent généralement ni la direction du vent (de face ou de dos) ni l’état de la route, ce qui accroît l’erreur par temps venteux.
+La pertinence de la puissance estimée dépend fortement des données d'entrée :
+- **Poids corporel et du vélo :** à renseigner aussi justement que possible.
+- **Précision de la vitesse GPS :** les sauts de vitesse faussent directement l'estimation.
+- **Facteurs externes :** le modèle ne connaît ni la direction du vent (dos/face) ni l'état de la chaussée ; l'erreur augmente par temps venteux.
 
-La puissance estimée s’utilise surtout pour suivre des tendances au sein d’un même modèle, et non comme une mesure de capteur de puissance.
+La puissance estimée sert surtout à suivre des tendances dans un même modèle, jamais comme l'équivalent d'un capteur de puissance.
 
-#### Estimation de la puissance en course à pied
+#### Estimation de puissance en course à pied
 
-L’estimation de la puissance en course à pied diffère du cyclisme. Il n’existe pas de transmission mécanique mesurable ; il s’agit d’une estimation modélisée de la dépense métabolique nécessaire pour maintenir une vitesse donnée.
+L'estimation en course à pied diffère du cyclisme. Sans transmission mécanique mesurable, il s'agit d'une estimation modélisée de la dépense métabolique nécessaire pour maintenir une vitesse donnée.
 
-Lorsqu’une sortie de course à pied ne dispose pas d’une puissance mesurée fiable, Trainingload.ai génère une estimation distincte à partir de **la vitesse, du poids corporel et de la taille**. La version 1 utilise un coût énergétique sur le plat et ne tient pas compte de la pente.
+Lorsqu'une sortie course manque de puissance mesurée fiable, Trainingload.ai crée une estimation séparée à partir de **la vitesse, du poids corporel et de la taille**. Le modèle actuel utilise un coût énergétique sur terrain plat et n'intègre pas la pente.
 
-Une approche classique consiste à estimer un « coût énergétique par distance » à une pente donnée (`J/kg/m`), puis à le multiplier par la vitesse et le poids pour obtenir des watts :
+Une méthode classique estime un « coût énergétique par distance » (`J/kg/m`), puis le multiplie par la vitesse et le poids pour obtenir des watts :
 
 $$
 Power(W) = Cost(J/kg/m) * Speed(m/s) * Weight(kg)
 $$
 
-La version 1 applique un coût sur le plat de `3.6 J/kg/m`, complété par un terme d’efficience dépendant de la vitesse et un coût aérodynamique.
+Il applique un coût plat de `3.6 J/kg/m`, combiné à un rendement dépendant de la vitesse et à la traînée aérodynamique.
 
-**Prérequis pour des estimations utiles** (valables aussi en course à pied) :
+**Prérequis pour des estimations utiles** (valables aussi en course) :
 
-- **Vitesse fiable** : les à-coups du GPS déforment directement l’estimation.
-- **Poids corporel exact** : les watts évoluent linéairement avec le poids.
-- **Approximation** : le vent, la souplesse de la surface, la technique de course, les accélérations ou la variabilité restent difficiles à modéliser pleinement. Servez-vous-en pour les tendances et comparaisons, pas comme d’une mesure absolue.
+- **Vitesse fiable :** le bruit GPS déforme l'estimation.
+- **Poids corporel juste :** les watts évoluent linéairement avec le poids.
+- **Approximation :** vent, souplesse du sol, foulée et accélérations restent difficiles à capter intégralement. Utilisez-la pour des tendances et comparaisons, pas comme mesure absolue.
 
 ## Comment Trainingload.ai utilise la puissance
 
-- **Définir les zones d’intensité** : la puissance mesurée ancre la FTP, la CP et les zones de puissance.
-- **Calculer la charge** : la charge officielle basée sur la puissance et les records s’appuient uniquement sur la puissance mesurée ; les estimations n’affectent pas les métriques de capacité de l’athlète.
-- **Analyser la gestion d’allure** : le VI et la NP montrent si l’effort était régulier ou très haché.
-- **Combler le contexte manquant** : le graphique de puissance et l’écran d’enregistrement en direct peuvent afficher une estimation clairement identifiée. Le GOVSS en course à pied appartient à la même famille de modèles, mais applique ses propres calculs de seuil et de fenêtre temporelle.
+- **Fixer les zones d'intensité :** la puissance mesurée ancre FTP, CP et zones de puissance.
+- **Calculer la charge :** la charge formelle issue de la puissance et les records reposent uniquement sur la puissance mesurée ; les estimations ne modifient pas vos métriques de capacité.
+- **Analyser l'allure :** VI et NP montrent si l'effort était régulier ou haché.
+- **Compléter le contexte :** le graphique de puissance et l'enregistrement en direct peuvent afficher une estimation clairement signalée. Le GOVSS course utilise la même famille de modèle avec son propre calcul de seuil et de fenêtre temporelle.
 
-## Outils et documentation associés
+## Outils et documents liés
 
-- [Estimer votre FTP à partir d’un fichier d’activité](/fr/ftp-calculator)
-- [Ajuster la puissance critique pour planifier la charge d’entraînement](/fr/critical-power-calculator)
+- [Estimer la FTP depuis un fichier d'activité](/fr/ftp-calculator)
+- [Ajuster la Puissance critique pour planifier votre charge](/fr/critical-power-calculator)
 - [Calculer vos zones de puissance](/fr/power-zones-calculator)
-- [Functional Threshold Power (FTP)](/fr/docs/metrics/power/functional-threshold-power)
+- [Puissance au seuil fonctionnel (FTP)](/fr/docs/metrics/power/functional-threshold-power)
 - [Puissance critique (CP)](/fr/docs/metrics/power/critical-power)
-- [Normalized Power (NP)](/fr/docs/metrics/power/normalized-power)
+- [Puissance normalisée (NP)](/fr/docs/metrics/power/normalized-power)

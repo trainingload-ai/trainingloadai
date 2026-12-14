@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useId, useRef, useState } from "react";
-import { ChevronRight } from "lucide-react";
+import { ArrowRight01Icon } from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import { useTranslations } from "next-intl";
 import { MobileChoiceField } from "@/components/mobile-app/components/MobileChoiceField";
 import {
@@ -42,6 +43,7 @@ export function StrengthPlanNumberField({
   formatValue,
   triggerClassName,
   stacked = false,
+  surface = "card",
 }: {
   label: string;
   value: number | undefined;
@@ -60,6 +62,7 @@ export function StrengthPlanNumberField({
   formatValue?: (value: number) => string;
   triggerClassName?: string;
   stacked?: boolean;
+  surface?: "card" | "surface";
 }) {
   const id = useId();
   const [text, setText] = useState(value == null ? "" : String(value));
@@ -98,7 +101,7 @@ export function StrengthPlanNumberField({
         {unit && value != null ? ` ${unit}` : ""}
       </span>
       {!cell ? (
-        <ChevronRight
+        <HugeIcon icon={ArrowRight01Icon}
           aria-hidden="true"
           className="size-3 text-muted-foreground"
         />
@@ -107,7 +110,10 @@ export function StrengthPlanNumberField({
   ) : (
     <InputGroup
       className={cn(
-        "pc:h-8 pc:bg-card pc:border-input/55",
+        "pc:h-9",
+        surface === "surface"
+          ? "pc:bg-card pc:hover:bg-card/90"
+          : "pc:bg-input-surface",
         !cell && !fieldLayout && "w-32",
       )}
     >
@@ -170,14 +176,14 @@ export function StrengthPlanNumberField({
         <div
           className={cn(
             fieldLayout
-              ? "min-w-0 space-y-1.5"
+              ? "min-w-0 space-y-2"
               : "flex min-h-11 items-center justify-between gap-3",
           )}
         >
           <label
             htmlFor={mobile ? undefined : id}
             className={cn(
-              "whitespace-nowrap text-[13px] text-muted-foreground",
+              "whitespace-nowrap text-body text-muted-foreground",
               fieldLayout ? "block font-medium" : "min-w-0 flex-1",
             )}
           >
@@ -214,6 +220,7 @@ export function StrengthPlanChoices<T extends string>({
   onChange,
   select = false,
   mobile = false,
+  surface = "card",
 }: {
   label: string;
   value: T;
@@ -221,6 +228,7 @@ export function StrengthPlanChoices<T extends string>({
   onChange: (value: T) => void;
   select?: boolean;
   mobile?: boolean;
+  surface?: "card" | "surface";
 }) {
   const name = useId();
   const log = useTranslations("LogStrengthActivityDialog");
@@ -236,15 +244,23 @@ export function StrengthPlanChoices<T extends string>({
     );
   if (select)
     return (
-      <div className="min-w-0 space-y-1.5">
+      <div className="min-w-0 space-y-2">
         <label
           htmlFor={name}
-          className="block text-[13px] font-medium text-muted-foreground"
+          className="block text-body font-medium text-muted-foreground"
         >
           {label}
         </label>
         <Select value={value} onValueChange={(next) => onChange(next as T)}>
-          <SelectTrigger id={name} aria-label={label}>
+          <SelectTrigger
+            id={name}
+            aria-label={label}
+            className={
+              surface === "surface"
+                ? "pc:bg-card pc:hover:bg-card/90"
+                : undefined
+            }
+          >
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
@@ -261,7 +277,7 @@ export function StrengthPlanChoices<T extends string>({
     );
   return (
     <fieldset className="min-w-0 space-y-2 py-1">
-      <legend className="text-[13px] text-muted-foreground">{label}</legend>
+      <legend className="text-body text-muted-foreground">{label}</legend>
       <div className="flex flex-wrap gap-2">
         {options.map((option) => (
           <label key={option.value} className="relative cursor-pointer">

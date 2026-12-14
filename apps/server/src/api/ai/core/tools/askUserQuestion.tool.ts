@@ -1,4 +1,3 @@
-import { reviewRemainingQuestions } from '../coach-plan-question-review';
 import { aiToolError, buildAiTool, type AiToolDef } from '../tool.types';
 import {
   ASK_USER_QUESTION_TYPE,
@@ -48,14 +47,15 @@ function containsEightyTwentyHeartRateClaim(
 
 export const askUserQuestionTool: AiToolDef<Input, Output> = buildAiTool({
   name: 'ask_user_question',
-  description: `Collect all material missing facts or choices in one round, using only as many questions as necessary (up to ${COACH_QUESTION_MAX_ITEMS}), with 2–4 options each. For a new training plan, activate plan-builder before asking so answers resume that plan. Read available evidence and judge the complete brief before asking; combine connected goal, availability and preference gaps instead of discovering one per turn. Reuse settled answers and athlete delegations. Deliver the questions as the final step and wait for the answer. Clarify workout-only versus long-term scope without embedding estimated 80/20 running heart-rate zones. For adoption of a displayed fitness calculation use mutation_apply_fitness_calculation to bind confirmation to the proposal.`,
+  description: `Collect all material missing facts or choices in one round, using only as many questions as necessary (up to ${COACH_QUESTION_MAX_ITEMS}), with 2–4 options each. For a new training plan, activate plan-builder before asking so answers resume that plan. Read available evidence and judge the complete brief before asking; combine connected goal, availability and preference gaps instead of discovering one per turn. Reuse settled answers and athlete delegations. Deliver the questions as the final step and wait for the answer. Clarify workout-only versus long-term scope without embedding estimated 80/20 running heart-rate zones. Displayed fitness calculations are staged automatically in the bottom confirmation bar for UI button confirmation — never ask for or accept chat-text confirmation to apply them.`,
   searchHint: 'prompt the user with multiple-choice questions',
   cost: 'low',
   maxResultChars: 16_000,
   parameters: askUserQuestionToolParametersSchema,
-  checkPermissions: (ctx, { metadata }) => {
+  checkPermissions: (ctx, input) => {
+    const metadata = input?.metadata;
     const planQuestion = metadata?.skill === 'plan-builder' || metadata?.source === 'plan-builder';
-    if (planQuestion && ctx.activeSkillName !== 'plan-builder' && !ctx.planQuestionReview) {
+    if (planQuestion && ctx.activeSkillName !== 'plan-builder') {
       return aiToolError('Activate plan-builder with skill.activate, then ask the plan question from that skill.', 'ACTIVE_SKILL_REQUIRED');
     }
     return { ok: true };
@@ -71,15 +71,7 @@ export const askUserQuestionTool: AiToolDef<Input, Output> = buildAiTool({
     if (!parsed.ok) {
       return aiToolError(parsed.error, 'INVALID_INPUT');
     }
-    const questions = ctx.planQuestionReview
-      ? reviewRemainingQuestions(ctx.planQuestionReview, parsed.data.questions)
-      : parsed.data.questions;
-    if (!questions) {
-      return aiToolError(
-        'Complete the prior-question assessment first. Include a revised question with the same ID for each REPLACE decision, and omit ANSWERED or IRRELEVANT IDs.',
-        'PLAN_QUESTION_REVIEW_REQUIRED',
-      );
-    }
+    const questions = parsed.data.questions;
     const hasUnsupportedZone = questions.some((question) => {
       const prompt = `${question.header}\n${question.question}`.normalize(
         'NFKC',
@@ -108,9 +100,7 @@ export const askUserQuestionTool: AiToolDef<Input, Output> = buildAiTool({
   },
   execute: async (ctx, input) => ({
     kind: ASK_USER_QUESTION_TYPE,
-    questions: ctx.planQuestionReview
-      ? reviewRemainingQuestions(ctx.planQuestionReview, input.questions)!
-      : input.questions,
+    questions: input.questions,
     metadata: {
       // Action bindings are issued by their own tools, never supplied by the model.
       ...(input.metadata?.source ? { source: input.metadata.source } : {}),

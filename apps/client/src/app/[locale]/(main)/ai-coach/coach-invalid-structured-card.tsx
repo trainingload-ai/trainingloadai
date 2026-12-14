@@ -1,6 +1,7 @@
 "use client";
 
-import { AlertTriangle } from "lucide-react";
+import { Alert02Icon } from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import { useTranslations } from "next-intl";
 import { CoachCard } from "./cards/CoachCard";
 
@@ -9,7 +10,7 @@ export function CoachInvalidStructuredCard() {
   return (
     <CoachCard
       tone="warning"
-      icon={<AlertTriangle className="h-4 w-4" />}
+      icon={<HugeIcon icon={Alert02Icon} className="h-4 w-4" />}
       title={t("titleSystem")}
       subtitle={t("reasonInternal")}
       dense

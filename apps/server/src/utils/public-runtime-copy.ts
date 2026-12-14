@@ -10,11 +10,26 @@ import ptBR = require('../../../../packages/messages/server/pt-BR/publicRuntime.
 import zh = require('../../../../packages/messages/server/zh/publicRuntime.json');
 import zhHant = require('../../../../packages/messages/server/zh-hant/publicRuntime.json');
 
-const catalogs = { de, en, es, fr, it, ja, ko, 'pt-BR': ptBR, zh, 'zh-hant': zhHant };
+const catalogs = {
+  de,
+  en,
+  es,
+  fr,
+  it,
+  ja,
+  ko,
+  'pt-BR': ptBR,
+  zh,
+  'zh-hant': zhHant,
+};
 
 type TodayKey = keyof typeof en.today;
-type RootKey = Exclude<keyof typeof en, 'today'>;
-export type PublicRuntimeKey = RootKey | `today.${TodayKey}`;
+type MonthlyBaselineKey = keyof typeof en.monthlyBaseline;
+type RootKey = Exclude<keyof typeof en, 'today' | 'monthlyBaseline'>;
+export type PublicRuntimeKey =
+  | RootKey
+  | `today.${TodayKey}`
+  | `monthlyBaseline.${MonthlyBaselineKey}`;
 
 export function publicRuntimeText(
   lang: string | null | undefined,
@@ -23,8 +38,12 @@ export function publicRuntimeText(
 ): string {
   const catalog = catalogs[resolveSupportedLocale(lang)];
   const value = key.startsWith('today.')
-    ? catalog.today[key.slice(6) as TodayKey] ?? en.today[key.slice(6) as TodayKey]
-    : catalog[key as RootKey] ?? en[key as RootKey];
+    ? (catalog.today[key.slice(6) as TodayKey] ??
+      en.today[key.slice(6) as TodayKey])
+    : key.startsWith('monthlyBaseline.')
+      ? (catalog.monthlyBaseline[key.slice(16) as MonthlyBaselineKey] ??
+        en.monthlyBaseline[key.slice(16) as MonthlyBaselineKey])
+      : (catalog[key as RootKey] ?? en[key as RootKey]);
   return value.replace(/\{([a-zA-Z][a-zA-Z0-9_]*)\}/g, (placeholder, name) =>
     args?.[name] === undefined ? placeholder : String(args[name]),
   );

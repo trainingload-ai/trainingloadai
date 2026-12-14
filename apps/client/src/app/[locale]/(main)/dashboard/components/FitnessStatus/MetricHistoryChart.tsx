@@ -2,6 +2,7 @@ import { useVdotForecast } from "@/api/vdot-forecast";
 import React from "react";
 import { useSimpleApiQuery } from "@/hooks/useApiQuery";
 import { apiFetch } from "@/lib/api";
+import { getBodyWeightHistory } from "@/api/health-data";
 import dayjs from "dayjs";
 import { useStore } from "@/lib/store";
 import { SportType as ApiSportType } from "@/api/activities";
@@ -16,6 +17,7 @@ import {
   getPmcSportValue,
   getWeeklySummaryQueryKey,
   isFitnessMetricKey,
+  metricHistoryWindows,
   METRIC_HISTORY_CONFIG,
 } from "./metric-history-chart-model";
 import type {
@@ -24,6 +26,56 @@ import type {
   RangeDays,
 } from "./metric-history-chart-types";
 
+const KG_TO_LB = 2.20462;
+const METERS_TO_FEET = 3.28084;
+const METERS_PER_MILE = 1609.344;
+const METERS_PER_100_YARDS = 91.44;
+
+function normalizeWPrimeToKj(value: number): number {
+  return value >= 100 ? Number((value / 1000).toFixed(2)) : value;
+}
+
+function normalizeThresholdHistoryValue(args: {
+  metricKey: MetricKey;
+  value: number;
+  sportType: ApiSportType;
+  systemUnit: "metric" | "imperial";
+}): number {
+  const { metricKey, value, sportType, systemUnit } = args;
+  if (!Number.isFinite(value)) return value;
+  if (metricKey === "wPrime") {
+    return normalizeWPrimeToKj(value);
+  }
+  if (metricKey === "weight") {
+    return systemUnit === "imperial"
+      ? Number((value * KG_TO_LB).toFixed(1))
+      : value;
+  }
+  if (metricKey === "dPrime") {
+    return systemUnit === "imperial"
+      ? Math.round(value * METERS_TO_FEET)
+      : value;
+  }
+  if (metricKey === "tp" || metricKey === "cs") {
+    if (sportType === ApiSportType.SWIM) {
+      const secPer100m = value < 10 ? 100 / value : value;
+      return systemUnit === "imperial"
+        ? secPer100m * (METERS_PER_100_YARDS / 100)
+        : secPer100m;
+    }
+    const secPerKm = value < 20 ? 1000 / value : value;
+    return systemUnit === "imperial"
+      ? secPerKm * (METERS_PER_MILE / 1000)
+      : secPerKm;
+  }
+  if (metricKey === "aetPace") {
+    return systemUnit === "imperial"
+      ? value * (METERS_PER_MILE / 1000)
+      : value;
+  }
+  return value;
+}
+
 function useMetricHistoryData({
   metricKey,
   startDate,
@@ -31,6 +83,7 @@ function useMetricHistoryData({
   sportType,
   rangeDaysNumber,
   enabled,
+  systemUnit,
 }: {
   metricKey: MetricKey;
   startDate: dayjs.Dayjs;
@@ -38,16 +91,61 @@ function useMetricHistoryData({
   sportType: ApiSportType;
   rangeDaysNumber: number;
   enabled: boolean;
+  systemUnit: "metric" | "imperial";
 }) {
   return useSimpleApiQuery<HistoryItem[]>(
     [
       `metric-history-${metricKey}`,
-      startDate.toISOString(),
-      endDate.toISOString(),
+      startDate.format("YYYY-MM-DD"),
+      endDate.format("YYYY-MM-DD"),
       String(sportType),
       String(rangeDaysNumber),
+      systemUnit,
     ],
     async () => {
+      if (metricKey === "weight") {
+        const res = await getBodyWeightHistory(
+          rangeDaysNumber,
+          endDate.format("YYYY-MM-DD"),
+        );
+        return res.points.map((point) => ({
+          date: point.date,
+          value: normalizeThresholdHistoryValue({
+            metricKey,
+            value: point.value,
+            sportType,
+            systemUnit,
+          }),
+        }));
+      }
+
+      if (metricKey === "dPrime") {
+        const rows = await getUserFitnessMetricAutoHistory(
+          "CS",
+          sportType,
+          {
+            startDate: startDate.toISOString(),
+            endDate: endDate.toISOString(),
+          },
+        );
+        return rows
+          .filter(
+            (r): r is typeof r & { value2: number } =>
+              typeof r.value2 === "number" &&
+              Number.isFinite(r.value2) &&
+              r.value2 > 0,
+          )
+          .map((r) => ({
+            date: r.recordedAt,
+            value: normalizeThresholdHistoryValue({
+              metricKey,
+              value: r.value2,
+              sportType,
+              systemUnit,
+            }),
+          }));
+      }
+
       if (isFitnessMetricKey(metricKey)) {
         const rows = await getUserFitnessMetricAutoHistory(
           getFitnessMetricType(metricKey),
@@ -57,14 +155,22 @@ function useMetricHistoryData({
             endDate: endDate.toISOString(),
           },
         );
-        return rows.map((r) => ({ date: r.recordedAt, value: r.value }));
+        return rows.map((r) => ({
+          date: r.recordedAt,
+          value: normalizeThresholdHistoryValue({
+            metricKey,
+            value: r.value,
+            sportType,
+            systemUnit,
+          }),
+        }));
       }
 
       const isWeeklyMetricKey = metricKey.startsWith("week");
       if (isWeeklyMetricKey) {
         if (metricKey === "weekPressure") {
-          const end = endDate.endOf("day");
-          const start = startDate.startOf("day");
+          const startKey = startDate.format("YYYY-MM-DD");
+          const endKey = endDate.format("YYYY-MM-DD");
           const rows =
             (await apiFetch<
               Array<{
@@ -74,13 +180,13 @@ function useMetricHistoryData({
                 cycling?: number;
                 swimming?: number;
               }>
-            >(
-              `/pmc/data?startDate=${start.toISOString()}&endDate=${end.toISOString()}`,
-            )) ?? [];
+            >(`/pmc/data?startDate=${startKey}&endDate=${endKey}`)) ?? [];
 
+          // HOME-24: Index PMC calendar date keys directly without negative-offset TZ shift.
           const dayMap = new Map<string, number>();
           for (const r of rows) {
-            const dayKey = dayjs(r.date).format("YYYY-MM-DD");
+            const match = /^(\d{4}-\d{2}-\d{2})(?:T|$)/.exec(String(r.date ?? ""));
+            const dayKey = match ? match[1] : dayjs(r.date).format("YYYY-MM-DD");
             dayMap.set(
               dayKey,
               (dayMap.get(dayKey) ?? 0) + getPmcSportValue(r, sportType),
@@ -88,8 +194,8 @@ function useMetricHistoryData({
           }
 
           const series: Array<{ date: string; value: number }> = [];
-          let cursor = dayjs(start).startOf("day");
-          const endDay = dayjs(end).startOf("day");
+          let cursor = dayjs(startKey).startOf("day");
+          const endDay = dayjs(endKey).startOf("day");
           while (cursor.isSame(endDay) || cursor.isBefore(endDay, "day")) {
             const key = cursor.format("YYYY-MM-DD");
             series.push({ date: key, value: dayMap.get(key) ?? 0 });
@@ -98,7 +204,7 @@ function useMetricHistoryData({
 
           return series.slice(-Math.max(1, rangeDaysNumber));
         }
-        const end = dayjs().endOf("isoWeek").toISOString();
+        const end = endDate.toISOString();
         const totalWeeks = Math.max(1, rangeDaysNumber);
         const summaryKey = getWeeklySummaryQueryKey(metricKey);
 
@@ -128,9 +234,12 @@ function useMetricHistoryData({
       }
 
       const data = await apiFetch<HistoryItem[]>(
-        `/pmc/data?startDate=${startDate.toISOString()}&endDate=${endDate.toISOString()}`,
+        `/pmc/data?startDate=${startDate.format("YYYY-MM-DD")}&endDate=${endDate.format("YYYY-MM-DD")}`,
       );
-      return data ?? [];
+      return (data ?? []).map((row) => {
+        const match = /^(\d{4}-\d{2}-\d{2})(?:T|$)/.exec(String(row.date ?? ""));
+        return match ? { ...row, date: match[1] } : row;
+      });
     },
     {
       enabled,
@@ -146,7 +255,10 @@ function MetricHistoryChartData({
   enabled = true,
   ignoreZeroValues = false,
   defaultRangeDays,
+  rangeDays: controlledRangeDays,
+  onRangeDaysChange,
   allowedRangeDays,
+  hideRangeTabs = false,
   showComparison = false,
   height,
   title,
@@ -154,71 +266,172 @@ function MetricHistoryChartData({
   comparisonColor,
   titleIcon,
   appearance = "default",
+  sportTypeOverride,
+  fallbackCurrentValue,
+  unit,
 }: {
   metricKey: MetricKey;
   enabled?: boolean;
   ignoreZeroValues?: boolean;
   defaultRangeDays?: RangeDays;
+  rangeDays?: RangeDays;
+  onRangeDaysChange?: (rangeDays: RangeDays) => void;
   allowedRangeDays?: readonly RangeDays[];
+  hideRangeTabs?: boolean;
   showComparison?: boolean;
   height?: string;
   title?: string;
   accentColor?: string;
   comparisonColor?: string;
   titleIcon?: React.ReactNode;
-  appearance?: "default" | "soft";
+  appearance?: "default" | "soft" | "canvas";
+  sportTypeOverride?: "all" | "RUN" | "CYCLING" | "SWIM";
+  fallbackCurrentValue?: number | null;
+  unit?: string;
 }) {
-  const [rangeDays, setRangeDays] = React.useState<RangeDays>(
+  const [internalRangeDays, setInternalRangeDays] = React.useState<RangeDays>(
     defaultRangeDays ?? "7",
   );
+  const rangeDays = controlledRangeDays ?? internalRangeDays;
+  const setRangeDays = onRangeDaysChange ?? setInternalRangeDays;
   const config = METRIC_HISTORY_CONFIG[metricKey];
-  const { dashboardFilters } = useStore();
-  const selectedSportType = dashboardFilters.selectedSportType;
+  const { dashboardFilters, systemUnit } = useStore();
+  const selectedSportType = sportTypeOverride ?? dashboardFilters.selectedSportType;
   const sportType: ApiSportType =
     selectedSportType === "all"
       ? ApiSportType.UNKNOWN
       : (selectedSportType as unknown as ApiSportType);
 
   const rangeDaysNumber = Number(rangeDays);
-  const endDate = React.useMemo(() => dayjs().endOf("day"), []);
-  const startDate = React.useMemo(
-    () =>
-      dayjs()
-        .subtract(rangeDaysNumber - 1, "day")
-        .startOf("day"),
-    [rangeDaysNumber],
-  );
-  const comparisonEndDate = React.useMemo(
-    () => startDate.subtract(1, "day").endOf("day"),
-    [startDate],
-  );
-  const comparisonStartDate = React.useMemo(
-    () => comparisonEndDate.subtract(rangeDaysNumber - 1, "day").startOf("day"),
-    [comparisonEndDate, rangeDaysNumber],
-  );
+  const today = dayjs().format("YYYY-MM-DD");
+  const { startDate, endDate, comparisonStartDate, comparisonEndDate } =
+    React.useMemo(
+      () => metricHistoryWindows(metricKey, rangeDaysNumber, today),
+      [metricKey, rangeDaysNumber, today],
+    );
 
   const isFitnessMetric = isFitnessMetricKey(metricKey);
 
-  const { data: history, isLoading } = useMetricHistoryData({
+  const {
+    data: history,
+    isLoading,
+    isFetching,
+  } = useMetricHistoryData({
     metricKey,
     startDate,
     endDate,
     sportType,
     rangeDaysNumber,
     enabled,
+    systemUnit,
   });
-  const { data: comparisonHistory, isLoading: comparisonLoading } =
-    useMetricHistoryData({
-      metricKey,
-      startDate: comparisonStartDate,
-      endDate: comparisonEndDate,
-      sportType,
-      rangeDaysNumber,
-      enabled: enabled && showComparison,
-    });
+  const {
+    data: comparisonHistory,
+    isLoading: comparisonLoading,
+    isFetching: comparisonFetching,
+  } = useMetricHistoryData({
+    metricKey,
+    startDate: comparisonStartDate,
+    endDate: comparisonEndDate,
+    sportType,
+    rangeDaysNumber,
+    enabled: enabled && showComparison,
+    systemUnit,
+  });
+
+  const { data: manualRows, isLoading: manualRowsLoading } = useSimpleApiQuery(
+    ["fitness-metric-manual-history", metricKey, sportType],
+    async () => {
+      if (!isFitnessMetric) return [];
+      return await getUserFitnessMetricEffectiveHistory(
+        getFitnessMetricType(metricKey),
+        sportType,
+      );
+    },
+    {
+      enabled: enabled && isFitnessMetric,
+      placeholderData: (previous) => previous,
+      gcTime: 5 * 60 * 1000,
+      refetchOnWindowFocus: false,
+    },
+  );
+
+  const effectiveFallbackHistory = React.useMemo<HistoryItem[] | undefined>(() => {
+    if (history && history.length > 0) return history;
+    if (isFitnessMetric && manualRows && manualRows.length > 0) {
+      const startMs = startDate.valueOf();
+      const endMs = endDate.valueOf();
+      const normalized = manualRows
+        .map((row) => {
+          const rawVal = metricKey === "dPrime" ? row.value2 : row.value;
+          if (typeof rawVal !== "number" || !Number.isFinite(rawVal) || rawVal <= 0) {
+            return null;
+          }
+          return {
+            date: row.recordedAt,
+            ms: dayjs(row.recordedAt).valueOf(),
+            value: normalizeThresholdHistoryValue({
+              metricKey,
+              value: rawVal,
+              sportType,
+              systemUnit,
+            }),
+          };
+        })
+        .filter((row): row is NonNullable<typeof row> => row !== null && Number.isFinite(row.ms))
+        .sort((a, b) => a.ms - b.ms);
+
+      const inWindow = normalized.filter((r) => r.ms >= startMs && r.ms <= endMs);
+      if (inWindow.length > 0) {
+        return inWindow.map((r) => ({ date: r.date, value: r.value }));
+      }
+      const latestPrior = [...normalized].reverse().find((r) => r.ms <= endMs);
+      if (latestPrior) {
+        return [{ date: latestPrior.date, value: latestPrior.value }];
+      }
+    }
+
+    if (
+      !isLoading &&
+      !manualRowsLoading &&
+      typeof fallbackCurrentValue === "number" &&
+      Number.isFinite(fallbackCurrentValue) &&
+      fallbackCurrentValue > 0
+    ) {
+      const val =
+        metricKey === "tp" || metricKey === "cs" || metricKey === "aetPace"
+          ? fallbackCurrentValue
+          : normalizeThresholdHistoryValue({
+              metricKey,
+              value: fallbackCurrentValue,
+              sportType,
+              systemUnit,
+            });
+      return [{ date: endDate.format("YYYY-MM-DD"), value: val }];
+    }
+    return history;
+  }, [
+    endDate,
+    fallbackCurrentValue,
+    history,
+    isFitnessMetric,
+    isLoading,
+    manualRows,
+    manualRowsLoading,
+    metricKey,
+    sportType,
+    startDate,
+    systemUnit,
+  ]);
+
+  const isSynthesizedBaseline =
+    (!history || history.length === 0) &&
+    Boolean(effectiveFallbackHistory && effectiveFallbackHistory.length === 1);
+
   const displayHistory = React.useMemo(() => {
-    if (!history || !ignoreZeroValues) return history;
-    return history.map((row) => {
+    const source = effectiveFallbackHistory;
+    if (!source || !ignoreZeroValues) return source;
+    return source.map((row) => {
       const raw = row[config.dataKey];
       if (typeof raw !== "number" || raw !== 0) return row;
       const cloned = { ...row } as HistoryItem;
@@ -227,7 +440,7 @@ function MetricHistoryChartData({
       ];
       return cloned;
     });
-  }, [config.dataKey, history, ignoreZeroValues]);
+  }, [config.dataKey, effectiveFallbackHistory, ignoreZeroValues]);
   const displayComparisonHistory = React.useMemo(() => {
     if (!comparisonHistory || !ignoreZeroValues) return comparisonHistory;
     return comparisonHistory.map((row) => {
@@ -280,31 +493,25 @@ function MetricHistoryChartData({
     });
   }, [ignoreZeroValues, vo2ActivityHistory]);
 
-  const { data: manualRows } = useSimpleApiQuery(
-    ["fitness-metric-manual-history", metricKey, sportType],
-    async () => {
-      if (!isFitnessMetric) return [];
-      return await getUserFitnessMetricEffectiveHistory(
-        getFitnessMetricType(metricKey),
-        sportType,
-      );
-    },
-    {
-      enabled: enabled && isFitnessMetric,
-      placeholderData: (previous) => previous,
-      gcTime: 5 * 60 * 1000,
-      refetchOnWindowFocus: false,
-    },
-  );
-
   const manualSegments = React.useMemo(() => {
-    if (!isFitnessMetric) return undefined;
+    if (!isFitnessMetric || metricKey === "dPrime") return undefined;
+    const onlyManual = manualRows
+      ?.filter((row) => row.source === "MANUAL")
+      .map((row) => ({
+        ...row,
+        value: normalizeThresholdHistoryValue({
+          metricKey,
+          value: row.value,
+          sportType,
+          systemUnit,
+        }),
+      }));
     return buildManualMetricSegments({
       endDate,
-      manualRows: manualRows?.filter((row) => row.source === "MANUAL"),
+      manualRows: onlyManual,
       startDate,
     });
-  }, [endDate, isFitnessMetric, manualRows, startDate]);
+  }, [endDate, isFitnessMetric, manualRows, metricKey, sportType, startDate, systemUnit]);
 
   const dataValues =
     displayHistory
@@ -329,6 +536,12 @@ function MetricHistoryChartData({
   ].filter((v) => Number.isFinite(v));
   const dataMax = allValues.length > 0 ? Math.max(...allValues) : 0;
   const dataMin = allValues.length > 0 ? Math.min(...allValues) : 0;
+  const combinedLoading =
+    isLoading ||
+    (isFitnessMetric && manualRowsLoading && !displayHistory?.length) ||
+    (showComparison && comparisonLoading);
+  const combinedRefetching =
+    isFetching || (showComparison && comparisonFetching);
 
   return (
     <MetricHistoryChartView
@@ -338,10 +551,12 @@ function MetricHistoryChartData({
       comparisonHistory={displayComparisonHistory}
       periodStart={startDate.toISOString()}
       comparisonPeriodStart={comparisonStartDate.toISOString()}
-      isLoading={isLoading || (showComparison && comparisonLoading)}
+      isLoading={combinedLoading}
+      isRefetching={combinedRefetching}
       rangeDays={rangeDays}
       onRangeDaysChange={setRangeDays}
       allowedRangeDays={allowedRangeDays}
+      hideRangeTabs={hideRangeTabs}
       showComparison={showComparison}
       color={config.color}
       dataKey={config.dataKey}
@@ -357,6 +572,9 @@ function MetricHistoryChartData({
       comparisonColor={comparisonColor}
       titleIcon={titleIcon}
       appearance={appearance}
+      isSynthesizedBaseline={isSynthesizedBaseline}
+      unit={unit}
+      sportType={selectedSportType}
     />
   );
 }
@@ -366,7 +584,10 @@ export function MetricHistoryChartByKey({
   enabled,
   ignoreZeroValues,
   defaultRangeDays,
+  rangeDays,
+  onRangeDaysChange,
   allowedRangeDays,
+  hideRangeTabs,
   showComparison,
   height,
   title,
@@ -374,19 +595,28 @@ export function MetricHistoryChartByKey({
   comparisonColor,
   titleIcon,
   appearance = "default",
+  sportTypeOverride,
+  fallbackCurrentValue,
+  unit,
 }: {
   metricKey: MetricKey;
   enabled?: boolean;
   ignoreZeroValues?: boolean;
   defaultRangeDays?: RangeDays;
+  rangeDays?: RangeDays;
+  onRangeDaysChange?: (rangeDays: RangeDays) => void;
   allowedRangeDays?: readonly RangeDays[];
+  hideRangeTabs?: boolean;
   showComparison?: boolean;
   height?: string;
   title?: string;
   accentColor?: string;
   comparisonColor?: string;
   titleIcon?: React.ReactNode;
-  appearance?: "default" | "soft";
+  appearance?: "default" | "soft" | "canvas";
+  sportTypeOverride?: "all" | "RUN" | "CYCLING" | "SWIM";
+  fallbackCurrentValue?: number | null;
+  unit?: string;
 }) {
   return (
     <MetricHistoryChartData
@@ -394,7 +624,10 @@ export function MetricHistoryChartByKey({
       enabled={enabled}
       ignoreZeroValues={ignoreZeroValues}
       defaultRangeDays={defaultRangeDays}
+      rangeDays={rangeDays}
+      onRangeDaysChange={onRangeDaysChange}
       allowedRangeDays={allowedRangeDays}
+      hideRangeTabs={hideRangeTabs}
       showComparison={showComparison}
       height={height}
       title={title}
@@ -402,6 +635,9 @@ export function MetricHistoryChartByKey({
       comparisonColor={comparisonColor}
       titleIcon={titleIcon}
       appearance={appearance}
+      sportTypeOverride={sportTypeOverride}
+      fallbackCurrentValue={fallbackCurrentValue}
+      unit={unit}
     />
   );
 }

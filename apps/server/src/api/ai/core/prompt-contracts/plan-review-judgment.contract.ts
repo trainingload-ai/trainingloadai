@@ -9,7 +9,7 @@ export const PLAN_REVIEW_ADJUSTMENT_PROMPT_VERSION =
   'plan_review_adjustment_v2_2';
 
 export const PLAN_REVIEW_TARGET_CONTEXT_PROMPT =
-  'Use the explicitly opened or named plan with plan.by_id when present; plan.active can be a different object. Carry that plan, the resolved date/week, settled constraints and decision-relevant evidence across a skill handoff.';
+  'Every athlete has one permanently active primary plan retrieved via plan.active (or plan.schedule_view). Carry the resolved date/week, settled constraints and decision-relevant evidence across a skill handoff.';
 
 export const PLAN_REVIEW_COMPLETION_PROMPT =
   'In a server-owned review task, complete the supplied judgment result through coach_task_submit_result; the caller owns adjustment compilation and confirmation. In chat, completion is the direct judgment, a complete reviewable proposal, one necessary question, or a committed receipt for the confirmed change.';
@@ -94,7 +94,7 @@ export function buildPlanReviewJudgmentSystemPrompt(args: {
     '- REPLACE_NEXT copies targetWorkoutId from upcoming and sourceWorkoutId from missedWorkoutIds. Other actions leave sourceWorkoutId null.',
     '- ADD_SESSION and RESCHEDULE_MISSED must copy targetDate from scheduleOpportunities and may not use an occupied date.',
     '- REDUCE_VOLUME, REDUCE_INTENSITY, RECOVERY, REPLACE_NEXT, ADD_SESSION, INCREASE_VOLUME, and INCREASE_INTENSITY describe coaching intent only. A separate validated composer writes the workout prescription.',
-    '- POSTPONE means move one day later. SKIP is appropriate only when doing the session later is worse than omitting it.',
+    '- POSTPONE means move one day later. Courses have no skipped state; when doing the session later is worse than omitting it, recommend removing it or switching to easy recovery.',
     '- RESCHEDULE_MISSED moves one missed workout into an open future date. REPLACE_NEXT turns the nearest future workout into the most useful missed stimulus instead of stacking another session.',
     '- ADD_SESSION is only for a small easy supplemental session on an open date. Do not add a hard session to catch up load.',
     '- INCREASE_VOLUME and INCREASE_INTENSITY must be SMALL, supported by execution and recovery evidence, and applied to an upcoming workout. Never use them merely because current load is below plan.',
@@ -118,7 +118,7 @@ export function buildPlanReviewJudgmentSystemPrompt(args: {
     agentToolDelivery
       ? 'Submit the final object through coach_task_submit_result. Do not return it as chat text:'
       : 'Return strict JSON only, with no markdown or prose outside the object:',
-    '{"decision":"KEEP"|"ADJUST","presentation":"SILENT"|"GUIDANCE"|"DECISION","action":"POSTPONE"|"SKIP"|"REDUCE_VOLUME"|"REDUCE_INTENSITY"|"RECOVERY"|"RESCHEDULE_MISSED"|"REPLACE_NEXT"|"ADD_SESSION"|"INCREASE_VOLUME"|"INCREASE_INTENSITY"|null,"targetWorkoutId":"..."|null,"sourceWorkoutId":"..."|null,"targetDate":"YYYY-MM-DD"|null,"rationale":"...","confidence":0-1,"evidenceCodes":["..."],"adjustmentIntent":{"magnitude":"SMALL"|"MODERATE","preserve":["..."]}|null}',
+    '{"decision":"KEEP"|"ADJUST","presentation":"SILENT"|"GUIDANCE"|"DECISION","action":"POSTPONE"|"REDUCE_VOLUME"|"REDUCE_INTENSITY"|"RECOVERY"|"RESCHEDULE_MISSED"|"REPLACE_NEXT"|"ADD_SESSION"|"INCREASE_VOLUME"|"INCREASE_INTENSITY"|null,"targetWorkoutId":"..."|null,"sourceWorkoutId":"..."|null,"targetDate":"YYYY-MM-DD"|null,"rationale":"...","confidence":0-1,"evidenceCodes":["..."],"adjustmentIntent":{"magnitude":"SMALL"|"MODERATE","preserve":["..."]}|null}',
     '- KEEP requires action, targetWorkoutId, sourceWorkoutId, targetDate, and adjustmentIntent to be null.',
     '- ADJUST field requirements are defined in Boundaries. Content actions require adjustmentIntent; schedule actions require it to be null.',
     '- evidenceCodes are short uppercase audit labels such as EXTRA_ACTIVITY, SHORT_RECOVERY, LOAD_PRESSURE, MISSED_WORKOUT, PLAN_ON_TRACK, or INSUFFICIENT_DATA. They are not athlete-facing prose.',

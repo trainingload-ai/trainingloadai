@@ -4,7 +4,6 @@ import { randomUUID } from 'node:crypto';
 import { Injectable, Logger } from '@nestjs/common';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import {
-  ActivityActualLoadSource,
   MetricSource,
   Prisma,
   SportType,
@@ -45,6 +44,7 @@ import {
 import { ActivityImpactResolver } from './activity-impact-resolver';
 import { LoadReadoutService } from '@/api/activity/load-readout.service';
 import type { LoadSourceKey } from '@/api/activity/load-readout.service';
+import { toSnapshotActualLoadSource } from '@/training-load/activity-load-selection';
 import {
   UserAnalysisConfigService,
   autoUpdateEnabledAt,
@@ -88,6 +88,7 @@ export type ChronologicalReplayRequest = {
    * an activity).
    */
   forcePmcRecomputeFrom?: Date | null;
+  forcePmcRecomputeTo?: Date | null;
 };
 
 export type ChronologicalReplayResult = {
@@ -224,6 +225,17 @@ function timelineSport(sport: SportType): FitnessTimelineSport {
     sport === SportType.SWIM
     ? sport
     : 'UNKNOWN';
+}
+
+function isMonthlyBaselineAutoRow(
+  row: Pick<UserFitnessMetric, 'source' | 'type' | 'originExternalId'>,
+): boolean {
+  if (row.source !== MetricSource.AUTO) return false;
+  if (row.type === UserFitnessMetricType.RESTING_HR) return true;
+  return (
+    typeof row.originExternalId === 'string' &&
+    row.originExternalId.startsWith('monthly-health-baseline:')
+  );
 }
 
 function supportedMetric(type: UserFitnessMetricType) {
@@ -508,7 +520,8 @@ export class ChronologicalActivityReplayService {
         .filter(
           (row) =>
             supportedMetric(row.type) &&
-            row.source === MetricSource.MANUAL &&
+            (row.source === MetricSource.MANUAL ||
+              isMonthlyBaselineAutoRow(row)) &&
             row.recordedAt >= request.effectiveFrom &&
             row.recordedAt <= effectiveReplayTo,
         )
@@ -656,9 +669,20 @@ export class ChronologicalActivityReplayService {
         group.push(events[index]);
         index += 1;
       }
-      for (const event of group) {
-        if (event.kind === 'EXTERNAL_METRIC')
-          projector.applyExternal(event.metric);
+      // Apply AUTO monthly-baseline metrics before MANUAL metrics at the exact same instant
+      // so same-timestamp MANUAL values always take precedence (MB01).
+      const externalEvents = group
+        .filter(
+          (event): event is Extract<ReplayEvent, { kind: 'EXTERNAL_METRIC' }> =>
+            event.kind === 'EXTERNAL_METRIC',
+        )
+        .sort((left, right) => {
+          const leftRank = left.metric.origin === 'MANUAL' ? 1 : 0;
+          const rightRank = right.metric.origin === 'MANUAL' ? 1 : 0;
+          return leftRank - rightRank;
+        });
+      for (const event of externalEvents) {
+        projector.applyExternal(event.metric);
       }
 
       const newlyEligibleActivityIds: number[] = [];
@@ -893,7 +917,11 @@ export class ChronologicalActivityReplayService {
       pageStats: { processedActivities, highFrequencyReads, fingerprintHits },
       nextCheckpoint: page.nextCheckpoint,
       pmcRecomputeFrom,
-      pmcRecomputeTo: effectiveReplayTo,
+      pmcRecomputeTo:
+        request.forcePmcRecomputeTo &&
+        request.forcePmcRecomputeTo > effectiveReplayTo
+          ? request.forcePmcRecomputeTo
+          : effectiveReplayTo,
     });
     void expectedRevision;
     await this.drainPendingPmcInvalidation(request, lease);
@@ -1466,17 +1494,6 @@ export class ChronologicalActivityReplayService {
   }
 
   private snapshotLoadSource(source: LoadSourceKey | null) {
-    switch (source) {
-      case 'POWER':
-        return ActivityActualLoadSource.POWER;
-      case 'HEART_RATE':
-        return ActivityActualLoadSource.HEART_RATE;
-      case 'PACE':
-        return ActivityActualLoadSource.PACE;
-      case 'SESSIONRPE':
-        return ActivityActualLoadSource.SESSION_RPE;
-      default:
-        return null;
-    }
+    return toSnapshotActualLoadSource(source);
   }
 }

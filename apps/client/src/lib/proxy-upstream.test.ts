@@ -1,3 +1,4 @@
+import { brotliDecompressSync, gunzipSync } from "node:zlib";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { NextRequest } from "next/server";
 import { proxyUpstream } from "./proxy-upstream";
@@ -120,5 +121,186 @@ describe("same-origin upstream proxy", () => {
       error_code: "UPSTREAM_UNAVAILABLE",
       message: "API server is unavailable",
     });
+  });
+
+  it("compresses large JSON responses with Brotli when client accepts br and sets Vary", async () => {
+    const payload = {
+      items: Array.from({ length: 60 }, (_, index) => ({
+        id: `sport-${index}`,
+        code: `RUN_${index}`,
+        label: "Endurance threshold aerobic session",
+      })),
+    };
+    const rawJson = JSON.stringify(payload);
+    expect(Buffer.byteLength(rawJson)).toBeGreaterThan(1024);
+
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue(
+        new Response(rawJson, {
+          status: 200,
+          headers: {
+            "content-type": "application/json; charset=utf-8",
+            vary: "Origin",
+          },
+        }),
+      ),
+    );
+
+    const request = new NextRequest(
+      "http://localhost:3002/api/proxy/sports/catalog",
+      {
+        headers: { "accept-encoding": "gzip, deflate, br" },
+      },
+    );
+    const result = await proxyUpstream(request, ["sports", "catalog"]);
+
+    expect(result.status).toBe(200);
+    expect(result.headers.get("content-encoding")).toBe("br");
+    expect(result.headers.get("content-length")).toBeNull();
+    expect(result.headers.get("vary")).toBe("Origin, Accept-Encoding");
+
+    const compressedBytes = Buffer.from(await result.arrayBuffer());
+    expect(compressedBytes.byteLength).toBeLessThan(Buffer.byteLength(rawJson));
+    expect(JSON.parse(brotliDecompressSync(compressedBytes).toString("utf8"))).toEqual(
+      payload,
+    );
+  });
+
+  it("falls back to gzip compression when client only accepts gzip", async () => {
+    const payload = {
+      data: Array.from({ length: 40 }, (_, i) => `workout-summary-entry-${i}`),
+    };
+    const rawJson = JSON.stringify(payload);
+
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue(
+        new Response(rawJson, {
+          status: 200,
+          headers: { "content-type": "application/json" },
+        }),
+      ),
+    );
+
+    const request = new NextRequest(
+      "http://localhost:3002/api/proxy/plans/active",
+      {
+        headers: { "accept-encoding": "gzip, br;q=0" },
+      },
+    );
+    const result = await proxyUpstream(request, ["plans", "active"]);
+
+    expect(result.headers.get("content-encoding")).toBe("gzip");
+    expect(result.headers.get("vary")).toBe("Accept-Encoding");
+    const compressedBytes = Buffer.from(await result.arrayBuffer());
+    expect(JSON.parse(gunzipSync(compressedBytes).toString("utf8"))).toEqual(
+      payload,
+    );
+  });
+
+  it("skips compression for small JSON responses (<1024 bytes)", async () => {
+    const smallJson = JSON.stringify({ ok: true });
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue(
+        new Response(smallJson, {
+          status: 200,
+          headers: { "content-type": "application/json" },
+        }),
+      ),
+    );
+
+    const request = new NextRequest(
+      "http://localhost:3002/api/proxy/ai/data-consent",
+      {
+        headers: { "accept-encoding": "br, gzip" },
+      },
+    );
+    const result = await proxyUpstream(request, ["ai", "data-consent"]);
+
+    expect(result.headers.get("content-encoding")).toBeNull();
+    expect(await result.json()).toEqual({ ok: true });
+  });
+
+  it("never buffers or compresses text/event-stream SSE responses even when Accept-Encoding includes br", async () => {
+    const chunks = [
+      "event: token\ndata: " + "a".repeat(1200) + "\n\n",
+      "event: done\ndata: ok\n\n",
+    ];
+    let pullCount = 0;
+    const stream = new ReadableStream<Uint8Array>({
+      pull(controller) {
+        if (pullCount < chunks.length) {
+          controller.enqueue(new TextEncoder().encode(chunks[pullCount++]));
+        } else {
+          controller.close();
+        }
+      },
+    });
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue(
+        new Response(stream, {
+          status: 200,
+          headers: { "content-type": "text/event-stream; charset=utf-8" },
+        }),
+      ),
+    );
+
+    const request = new NextRequest(
+      "http://localhost:3002/api/proxy/ai/coach/chat",
+      {
+        headers: { "accept-encoding": "br, gzip" },
+      },
+    );
+    const result = await proxyUpstream(request, ["ai", "coach", "chat"]);
+
+    expect(result.headers.get("content-encoding")).toBeNull();
+    expect(result.headers.get("content-type")).toBe(
+      "text/event-stream; charset=utf-8",
+    );
+    // Stream was not eagerly drained during proxyUpstream()
+    expect(pullCount).toBeLessThan(chunks.length);
+    const fullText = await result.text();
+    expect(fullText).toContain("event: done");
+  });
+
+  it("skips compression for attachment downloads and 204 responses", async () => {
+    const largeCsv = "date,load\n" + "2026-12-14,75\n".repeat(200);
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue(
+        new Response(largeCsv, {
+          status: 200,
+          headers: {
+            "content-type": "text/csv",
+            "content-disposition": 'attachment; filename="export.csv"',
+          },
+        }),
+      ),
+    );
+
+    const downloadRes = await proxyUpstream(
+      new NextRequest("http://localhost:3002/api/proxy/export", {
+        headers: { "accept-encoding": "br, gzip" },
+      }),
+      ["export"],
+    );
+    expect(downloadRes.headers.get("content-encoding")).toBeNull();
+    expect(await downloadRes.text()).toBe(largeCsv);
+
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue(new Response(null, { status: 204 })),
+    );
+    const noContentRes = await proxyUpstream(
+      new NextRequest("http://localhost:3002/api/proxy/ping", {
+        headers: { "accept-encoding": "br, gzip" },
+      }),
+      ["ping"],
+    );
+    expect(noContentRes.status).toBe(204);
+    expect(noContentRes.headers.get("content-encoding")).toBeNull();
   });
 });

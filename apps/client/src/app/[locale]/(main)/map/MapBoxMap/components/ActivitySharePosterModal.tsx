@@ -20,7 +20,8 @@ import {
 } from "@/components/ui/responsive-modal";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
-import { Share2 } from "lucide-react";
+import { Share08Icon } from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import { useTranslations } from "next-intl";
 import { queryKeys } from "@/lib/query-keys";
 import { getLocalizedActivityTitle } from "@/lib/activity-title";
@@ -65,7 +66,7 @@ function extractSpeedValues(rows: Array<Record<string, unknown>>): number[] {
     let v: unknown = undefined;
     for (const k of candidates) {
       if (k in r) {
-        v = (r as any)[k];
+        v = r[k];
         break;
       }
     }
@@ -99,14 +100,14 @@ function MetricItem({
   unit?: string;
 }) {
   return (
-    <div className="rounded-md border border-border bg-background px-3 py-2">
-      <div className="text-mobile-caption pc:text-xs text-muted-foreground">
+    <div className="rounded-control bg-surface px-3 py-2">
+      <div className="text-mobile-caption pc:text-caption text-muted-foreground">
         {label}
       </div>
       <div className="mt-1 flex items-baseline gap-1">
-        <div className="text-sm font-semibold text-foreground">{value}</div>
+        <div className="text-body font-semibold tabular-nums text-foreground">{value}</div>
         {unit ? (
-          <div className="text-mobile-caption pc:text-xs text-muted-foreground">
+          <div className="text-mobile-caption pc:text-caption text-muted-foreground">
             {unit}
           </div>
         ) : null}
@@ -129,10 +130,10 @@ function OverlayMetricItem({
       <div className="truncate text-mobile-caption pc:text-xs leading-4 text-white/75 drop-shadow-sm">
         {label}
       </div>
-      <div className="truncate text-xl font-semibold leading-5 text-white drop-shadow-sm">
+      <div className="truncate text-title font-semibold leading-5 tabular-nums text-white drop-shadow-sm">
         {value}
         {unit ? (
-          <span className="ml-1 text-mobile-caption pc:text-[11px] text-white/70">
+          <span className="ml-1 text-mobile-caption pc:text-caption text-white/70">
             {unit}
           </span>
         ) : null}
@@ -192,6 +193,7 @@ export function ActivitySharePosterModal({
   }, [activityId]);
 
   const mapRef = useRef<mapengine.Map | null>(null);
+  const mapContainerIdRef = useRef<string | null>(null);
   const logoImgRef = useRef<HTMLImageElement | null>(null);
 
   const generateShareImage = async () => {
@@ -352,32 +354,50 @@ export function ActivitySharePosterModal({
   };
 
   useEffect(() => {
+    return () => {
+      const activeMap = mapRef.current;
+      mapRef.current = null;
+      mapContainerIdRef.current = null;
+      activeMap?.remove();
+    };
+  }, []);
+
+  useEffect(() => {
     if (!open) return;
     if (!activityLayer?.maps?.length) return;
     const el = document.getElementById(mapContainerId);
     if (!el) return;
 
-    // 初始化一次
+    if (mapRef.current && mapContainerIdRef.current !== mapContainerId) {
+      const staleMap = mapRef.current;
+      mapRef.current = null;
+      mapContainerIdRef.current = null;
+      staleMap.remove();
+    }
+
+    // Initialize once per container ID and reuse while the same container stays mounted.
     if (!mapRef.current) {
       mapengine.configureMapEngine();
       mapRef.current = new mapengine.Map({
         container: mapContainerId,
-        // 弹窗里固定用暗色底图，保证白字悬浮信息可读
+        // Keep dark route-only style inside the share poster modal for readable white overlay metrics.
         style: routeOnlyStyle("dark"),
         center: [0, 0],
         zoom: 2,
         interactive: false,
         attributionControl: false,
-        // 允许把 WebGL canvas 导出成图片（否则分享生成会失败/黑图）
+        // Preserve the WebGL drawing buffer so canvas export produces a valid image.
         ...mapengine.getMapCanvasExportOptions(),
       });
+      mapContainerIdRef.current = mapContainerId;
     } else {
-      // 主题切换时换 style
       mapRef.current.setStyle(routeOnlyStyle("dark"));
     }
 
     const map = mapRef.current;
+    let cancelled = false;
     const onLoad = () => {
+      if (cancelled || mapRef.current !== map) return;
       const track = activityLayer.maps[0];
       const coords = decode(track.polyline).map(([lat, lng]) => [lng, lat]);
       if (coords.length < 2) return;
@@ -478,7 +498,8 @@ export function ActivitySharePosterModal({
     }
 
     return () => {
-      // 不销毁实例，避免重复创建导致闪烁；关闭时留着，下次打开更快
+      cancelled = true;
+      map.off("load", onLoad);
     };
   }, [open, activityLayer?.maps, mapContainerId, theme, speedSeries?.rows]);
 
@@ -510,7 +531,7 @@ export function ActivitySharePosterModal({
       >
         <div className="flex h-full flex-col bg-background">
           {/* Header */}
-          <div className="border-b border-border p-2 pc:border-0 pc:p-0">
+          <div className="p-4 pc:p-0">
             <div className="flex items-start justify-between gap-3 pc:block">
               <ResponsiveModalHeader className="space-y-1 text-left">
                 <ResponsiveModalTitle className="text-foreground">
@@ -533,7 +554,7 @@ export function ActivitySharePosterModal({
                   }}
                   disabled={isGeneratingShare}
                 >
-                  <Share2 className="mr-2 h-4 w-4" />
+                  <HugeIcon icon={Share08Icon} className="mr-2 h-4 w-4" />
                   {isGeneratingShare
                     ? t("actions.generating")
                     : t("actions.share")}
@@ -615,7 +636,7 @@ export function ActivitySharePosterModal({
           </div>
 
           {/* Footer */}
-          <ResponsiveModalFooter className="border-t border-border bg-background p-2">
+          <ResponsiveModalFooter className="bg-background p-4">
             <div data-dialog-actions className="hidden items-center justify-end gap-2 lg:flex">
               <Button variant="secondary" onClick={() => onOpenChange(false)}>
                 {t("actions.cancel")}
@@ -648,7 +669,7 @@ export function ActivitySharePosterModal({
 
             <div className="lg:hidden">
               <Button
-                size="xl"
+                size="touch-sm"
                 className="w-full"
                 onClick={() => {
                   if (!activityId) return;

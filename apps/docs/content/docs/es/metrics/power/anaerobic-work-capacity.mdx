@@ -1,45 +1,45 @@
 ---
-title: "W' (Capacidad de trabajo anaeróbico)"
-description: "W' (W prima) describe la capacidad finita de trabajo disponible por encima de la Potencia crítica y ayuda a interpretar esfuerzos repetidos de alta intensidad."
-keywords: ["W'", "W Prime", "calculadora W'", "Capacidad de trabajo anaeróbico", "FRC", "Capacidad de reserva funcional", "AWC", "Potencia crítica", "CP"]
+title: Capacidad de trabajo anaeróbico (W')
+description: W' (W prime) describe la capacidad finita de trabajo disponible por encima de la Potencia crítica y ayuda a interpretar esfuerzos repetidos de alta intensidad.
+keywords: ["W'", "W Prime", "calculadora W prime", "Capacidad de trabajo anaeróbico", "FRC", "Functional Reserve Capacity", "AWC", "Potencia crítica", "CP"]
 ---
 
 # W' (Capacidad de trabajo anaeróbico)
 
-**W'** (pronunciado «W prima») representa tu **Capacidad de trabajo anaeróbico**. Es una magnitud de energía, normalmente expresada en julios o kilojulios, que describe la cantidad finita de trabajo disponible por encima de tu **[Potencia crítica (CP)](/es/docs/metrics/power/critical-power)**.
+**W'** (pronunciado «W prima» o «W prime») representa tu **Capacidad de trabajo anaeróbico**. Es una cantidad de energía, expresada habitualmente en julios o kilojulios, que describe el trabajo finito disponible por encima de tu **[Potencia crítica (CP)](/es/docs/metrics/power/critical-power)**.
 
-## Concepto clave
+## Concepto central
 
-Piensa en tu rendimiento como dos partes:
-1.  **Potencia crítica (CP)**: el umbral alto y sostenible del modelo.
-2.  **W'**: la reserva finita de trabajo que se consume cuando la potencia supera la CP.
+Imagina tu rendimiento en dos bloques:
+1. **Potencia crítica (CP):** el umbral alto sostenible del modelo.
+2. **W':** la reserva finita de trabajo que gastas cuando superas CP.
 
-## Vaciado y recuperación de W'
+## Desgaste y recuperación de W'
 
--   **Vaciado**: cuando potencia > CP, `tasa de vaciado = potencia actual - CP`. Cuanto más por encima de la CP te sitúes, más rápido se gasta W'.
--   **Recuperación**: cuando potencia < CP, W' empieza a recargarse. La velocidad de recuperación depende de cuánto por debajo de la CP pedalees y de tu capacidad de recuperación aeróbica.
+- **Desgaste:** cuando potencia > CP, `ritmo de desgaste = potencia actual - CP`. Cuanto más subes sobre CP, más rápido se vacía W'.
+- **Recuperación:** cuando potencia < CP, W' empieza a recargarse. La velocidad depende de cuánto bajes por debajo de CP y de tu capacidad aeróbica de recuperación.
 
-## ¿Qué significa «vacío»?
+## ¿Qué significa quedarse «vacío»?
 
-Cuando **W' llega a 0**, no significa que no puedas moverte. Significa que **ya no puedes sostener ninguna potencia por encima de la CP** y te ves obligado a bajar a la CP o por debajo.
+Cuando **W' llega a 0**, no significa que no puedas moverte: significa que **ya no puedes sostener potencia por encima de CP** y te ves obligado a bajar a CP o por debajo.
 
 ## Usos prácticos
 
--   **Estrategia de ritmo en competición**: en contrarrelojes cortas o puertos, gestiona tu W' para cruzar la meta cerca de «vacío».
--   **Entrenamiento de intervalos**: sigue el balance de W' (W' bal) para comprobar si tus series agotan realmente tus reservas anaeróbicas.
+- **Dosificación en carrera:** en contrarreloj cortas o puertos, administra W' para cruzar la meta casi «vacío».
+- **Entrenamiento por intervalos:** sigue el saldo de W' (W' bal) para comprobar si tus series vacían de verdad tus reservas anaeróbicas.
 
-## Cómo usa Trainingload.ai el W'
+## Cómo usa Trainingload.ai W'
 
-Trainingload.ai utiliza W' para interpretar el trabajo por encima de la CP. Dos sesiones pueden sumar un TSS total parecido, pero tener exigencias muy distintas por encima del umbral según cuánto W' consuman.
+Trainingload.ai utiliza W' para interpretar el trabajo por encima de CP. Dos sesiones pueden tener un TSS parecido pero exigencias muy distintas por encima del umbral según cuánta W' consuman.
 
-W' resulta especialmente útil para revisar:
+W' ayuda a revisar:
 
--   si los ataques cortos, las repeticiones en subida o las series de VO₂max fueron lo bastante exigentes;
--   si las recuperaciones entre intervalos fueron lo bastante suaves como para restaurar la repetibilidad;
--   si un deportista tiene una reserva más grande para esfuerzos cortos o un perfil más fuerte en potencia sostenida.
+- si los ataques cortos, series en cuesta o intervalos VO2 fueron lo bastante exigentes;
+- si las recuperaciones entre series fueron lo bastante suaves como para repetir la calidad;
+- si tienes un perfil con mayor reserva explosiva o más orientado a potencia sostenida.
 
-Para obtener una estimación basada en modelo, usa [ajusta tu Potencia crítica y W' para planificar tu carga](/es/critical-power-calculator), que calcula CP y W' de forma conjunta.
+Para obtener una estimación modelada, usa la [calculadora de Potencia crítica](/es/critical-power-calculator), que ajusta CP y W' a la vez.
 
 ## Limitaciones
 
-W' depende del modelo. Solo es tan fiable como los esfuerzos máximos empleados para ajustar la curva de potencia-duración. Si tus datos recientes carecen de esfuerzos máximos en las franjas de 1–5 minutos y 10–20 minutos, la estimación puede ser inestable.
+W' depende del modelo y solo es tan precisa como los esfuerzos máximos usados para ajustar la curva de potencia-duración. Si tus datos recientes carecen de esfuerzos a tope entre 1–5 minutos y 10–20 minutos, la estimación puede ser inestable.

@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import type { Prisma } from '@prisma/client';
 import { AthleteStateRepository } from '../infrastructure/athlete-state.repository';
 import type {
   AthleteStateAssessmentResult,
@@ -15,6 +16,7 @@ export class AthleteStateCommands {
     result: AthleteStateAssessmentResult;
     model?: string;
     promptVersion?: string;
+    verifyBeforeCommit?: (tx: Prisma.TransactionClient) => Promise<void>;
   }) {
     return this.repository.saveAssessment(input);
   }

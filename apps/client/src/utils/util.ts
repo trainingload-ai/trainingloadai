@@ -113,7 +113,7 @@ export const getHeartRateZoneColorByZone = (
   palette = POWER_ZONE_PALETTE,
   fallback = tokenPalette["red-500"],
 ) => {
-  if (!zone) return fallback;
+  if (zone == null || !Number.isFinite(zone) || zone < 0) return fallback;
   return palette[zone] ?? fallback;
 };
 
@@ -155,7 +155,10 @@ export const getPowerZoneColorByZone = (
   if (color) {
     return color;
   }
-  return order ? palette[order - 1] : fallback;
+  if (order == null || !Number.isFinite(order) || order < 1) {
+    return fallback;
+  }
+  return palette[order - 1] ?? fallback;
 };
 
 export const getPaceZoneColorByZone = (

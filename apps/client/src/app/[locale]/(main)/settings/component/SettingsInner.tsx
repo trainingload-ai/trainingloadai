@@ -33,30 +33,30 @@ import {
 } from "@/lib/calendar-week-start";
 import { persistLocalePreference } from "@/lib/locale-preference";
 import {
-  ArrowRight,
-  CalendarDays,
-  ChartNoAxesColumn,
-  Clock3,
-  Gauge,
-  Globe2,
-  Languages,
-  Palette,
-  Ruler,
-  Save,
-  WalletCards,
-  type LucideIcon,
-} from "lucide-react";
+  ArrowRight02Icon,
+  Calendar03Icon,
+  ChartHistogramIcon,
+  Clock01Icon,
+  ColorsIcon,
+  DashboardSpeed01Icon,
+  FloppyDiskIcon,
+  Globe02Icon,
+  RulerIcon,
+  TranslateIcon,
+  Wallet02Icon,
+} from "@hugeicons/core-free-icons";
+import { HugeIcon, type HugeIconData } from "@/components/ui/huge-icon";
 import { usePublicDemo } from "@/public-demo/public-demo-provider";
 import { SelfHostAiSettings } from "./SelfHostAiSettings";
 
 function SettingsPanel({
-  icon: Icon,
+  icon,
   title,
   description,
   children,
   className,
 }: {
-  icon: LucideIcon;
+  icon: HugeIconData;
   title: string;
   description?: string;
   children: ReactNode;
@@ -66,7 +66,7 @@ function SettingsPanel({
     <section className={cn("min-w-0", className)}>
       <div className={sectionHeaderClassName}>
         <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-neutral-100 text-foreground dark:bg-muted/45">
-          <Icon className="h-4 w-4" />
+          <HugeIcon icon={icon} className="h-4 w-4" />
         </div>
         <div className="min-w-0 flex-1">
           <h2 className="text-sm font-semibold text-foreground">{title}</h2>
@@ -83,13 +83,13 @@ function SettingsPanel({
 }
 
 function SettingRow({
-  icon: Icon,
+  icon,
   label,
   description,
   children,
   value,
 }: {
-  icon: LucideIcon;
+  icon: HugeIconData;
   label: string;
   description: string;
   children: ReactNode;
@@ -98,14 +98,14 @@ function SettingRow({
   return (
     <div className="flex flex-col gap-3 rounded-md bg-neutral-100 px-3 py-3 dark:bg-muted/45 sm:flex-row sm:items-center sm:justify-between">
       <div className="flex min-w-0 items-start gap-3">
-        <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-background text-muted-foreground dark:bg-black/20">
-          <Icon className="h-4 w-4" />
+        <div className="mt-1 flex h-8 w-8 shrink-0 items-center justify-center rounded-control bg-muted text-muted-foreground">
+          <HugeIcon icon={icon} className="h-4 w-4" />
         </div>
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
             <h3 className="text-sm font-medium text-foreground">{label}</h3>
             {value ? (
-              <span className="rounded-md bg-background px-1.5 py-0.5 text-mobile-caption pc:text-[11px] font-medium text-muted-foreground dark:bg-black/20">
+              <span className="rounded-badge bg-muted px-2 py-1 text-caption font-medium text-muted-foreground">
                 {value}
               </span>
             ) : null}
@@ -225,7 +225,10 @@ export function SettingsInner() {
       if (tempLocale && tempLocale !== locale) {
         persistLocalePreference(tempLocale);
         startTransition(() => {
-          void updatePreferredLocale(tempLocale).catch(() => {});
+          void updatePreferredLocale(tempLocale).catch((error) => {
+            console.warn("Failed to persist preferred locale:", error);
+            toast.error(t("failedToUpdateSettings"));
+          });
           router.replace(
             // @ts-expect-error current route params match pathname
             { pathname, params },
@@ -252,8 +255,8 @@ export function SettingsInner() {
           aria-label={usageT("open")}
         >
           <span className="flex min-w-0 items-start gap-3">
-            <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-background text-muted-foreground dark:bg-black/20">
-              <WalletCards className="h-4 w-4" />
+            <span className="mt-1 flex h-8 w-8 shrink-0 items-center justify-center rounded-control bg-muted text-muted-foreground">
+              <HugeIcon icon={Wallet02Icon} className="h-4 w-4" />
             </span>
             <span className="min-w-0">
               <span className="block text-sm font-medium text-foreground">
@@ -264,19 +267,19 @@ export function SettingsInner() {
               </span>
             </span>
           </span>
-          <ArrowRight className="h-4 w-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:text-foreground" />
+          <HugeIcon icon={ArrowRight02Icon} className="h-4 w-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:text-foreground" />
         </Link>
       </div>
 
       <main className={cn("order-2 flex min-w-0 flex-col gap-4 md:col-start-1 md:row-start-1 md:order-none md:max-pc:gap-5", sectionStackClassName)}>
         <SettingsPanel
-          icon={Globe2}
+          icon={Globe02Icon}
           title={t("application")}
           description={t("description")}
         >
           <div className="space-y-3">
             <SettingRow
-              icon={Palette}
+              icon={ColorsIcon}
               label={t("theme")}
               description={t("themeDescription")}
               value={
@@ -307,7 +310,7 @@ export function SettingsInner() {
             </SettingRow>
 
             <SettingRow
-              icon={Languages}
+              icon={TranslateIcon}
               label={t("language")}
               description={t("languageDescription")}
               value={localeNativeLabel(tempLocale)}
@@ -334,7 +337,7 @@ export function SettingsInner() {
             </SettingRow>
 
             <SettingRow
-              icon={ChartNoAxesColumn}
+              icon={ChartHistogramIcon}
               label={t("chartXaxis")}
               description={t("chartXaxisDescription")}
               value={
@@ -364,7 +367,7 @@ export function SettingsInner() {
             </SettingRow>
 
             <SettingRow
-              icon={Clock3}
+              icon={Clock01Icon}
               label={t("timeFormat")}
               description={t("timeFormatDescription")}
               value={
@@ -392,7 +395,7 @@ export function SettingsInner() {
             </SettingRow>
 
             <SettingRow
-              icon={CalendarDays}
+              icon={Calendar03Icon}
               label={t("calendarWeekStart")}
               description={t("calendarWeekStartDescription")}
               value={t(`calendarWeekStartOptions.${tempWeekStart}`)}
@@ -419,13 +422,13 @@ export function SettingsInner() {
         </SettingsPanel>
 
         <SettingsPanel
-          icon={Ruler}
+          icon={RulerIcon}
           title={t("units")}
           description={t("unitSystemDescription")}
         >
           <div className="space-y-3">
             <SettingRow
-              icon={Ruler}
+              icon={RulerIcon}
               label={t("unitSystem")}
               description={t("unitSystemDescription")}
               value={
@@ -452,7 +455,7 @@ export function SettingsInner() {
               </Select>
             </SettingRow>
             <SettingRow
-              icon={Gauge}
+              icon={DashboardSpeed01Icon}
               label={t("powerUnit")}
               description={t("powerUnitDescription")}
               value={
@@ -490,7 +493,7 @@ export function SettingsInner() {
             onClick={handleSave}
             disabled={publicDemo.active || !hasChanges || isSaving}
           >
-            <Save className="h-3.5 w-3.5" />
+            <HugeIcon icon={FloppyDiskIcon} className="h-3.5 w-3.5" />
             {isSaving ? t("updating") : t("update")}
           </Button>
         </div>

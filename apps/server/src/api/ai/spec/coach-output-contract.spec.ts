@@ -3,7 +3,11 @@ import { EventEmitter } from 'node:events';
 import type { Response } from 'express';
 import { APIConnectionTimeoutError } from 'openai';
 import { ConflictException } from '@nestjs/common';
-import { COACH_QUESTION_STALE_ERROR_CODE } from '@shared/coach-turn-error';
+import {
+  COACH_FACT_GUIDANCE_SESSION_CHANGED_ERROR_CODE,
+  COACH_FACTS_CHANGED_ERROR_CODE,
+  COACH_QUESTION_STALE_ERROR_CODE,
+} from '@shared/coach-turn-error';
 import { AiController } from '../ai.controller';
 import { CoachTurnOrchestrator } from '../coach-turn-orchestrator.service';
 import type { AiService } from '../ai.service';
@@ -11,7 +15,10 @@ import type { CoachActivityEvent, CoachRunStatus } from '@shared/ai-coach-run-co
 import type { CoachUiStreamYield } from '../core/coach-ui-message-stream';
 import { coachQueryYieldsToUIMessageStream } from '../core/coach-ui-message-stream';
 import { CoachRunProjector } from '../core/coach-run-projector';
-import type { CoachRunHandle } from '../coach-run-store.service';
+import {
+  CoachRunCancelledError,
+  type CoachRunHandle,
+} from '../coach-run-store.service';
 import { purposeForActualModel } from '../ai-model-catalog';
 import { aiOperationError } from '../ai-operation.error';
 import type { PlanStartService } from '../../plan/application/plan-start.service';
@@ -179,13 +186,21 @@ function setup(events: CoachUiStreamYield[]) {
   const planStarts = {
     calendarCoachSession: jest.fn<PlanStartService['calendarCoachSession']>(),
   };
+  const todayGuidance = {
+    resolve: jest.fn(),
+  };
+  const coachBranching = {
+    appendBranchMessage: jest.fn(async () => undefined),
+    openBranch: jest.fn(async () => ({ branch: { id: 'branch-opened' } })),
+  };
   const coachTurns = Object.assign(Object.create(CoachTurnOrchestrator.prototype), {
     prisma: {
       aiCoachSession: { findUnique: jest.fn(async () => null) },
     },
     coachRuns,
     planStarts,
-    coachBranching: { appendBranchMessage: jest.fn(async () => undefined) },
+    todayGuidance,
+    coachBranching,
     aiService,
     aiUsage,
     operations,
@@ -240,6 +255,8 @@ function setup(events: CoachUiStreamYield[]) {
     response,
     coachRuns,
     planStarts,
+    todayGuidance,
+    coachBranching,
     runSnapshots,
   };
 }
@@ -1386,5 +1403,449 @@ describe('long plan progress deadline', () => {
       else process.env.AI_COACH_TOTAL_TIMEOUT_MS = previous;
       jest.useRealTimers();
     }
+  });
+});
+
+describe('v2 idempotent replay operation serialization', () => {
+  it('replays a completed v2 turn cleanly even when the ledger returns a serialized ISO completedAt string', async () => {
+    const fixture = setup([]);
+    const snapshot = {
+      id: 'message-replay-1',
+      role: 'assistant',
+      metadata: { schemaVersion: 2, runId: 'run-1', attemptId: 'attempt-1' },
+      parts: [{ type: 'text', text: 'Replayed guidance answer.' }],
+    };
+    Object.assign(fixture.coachRuns, {
+      begin: jest.fn(async () => ({
+        replay: {
+          id: 'message-replay-1',
+          message: snapshot,
+          operationId: 'coach-entry:fact-guidance-1:1',
+        },
+      })),
+    });
+    fixture.operations.get.mockResolvedValueOnce({
+      id: 'coach-entry:fact-guidance-1:1',
+      userId: 'user-1',
+      idempotencyKey: 'coach-entry:fact-guidance-1:1',
+      kind: 'COACH_CHAT',
+      purpose: 'DEFAULT',
+      actualPurposes: ['DEFAULT'],
+      status: 'COMPLETED',
+      resultRef: { messageId: 'message-replay-1' },
+      completedAt: '2026-12-11T11:18:49.000Z' as unknown as Date,
+      errorCode: null,
+      metadata: null,
+      heartbeatAt: new Date('2026-12-11T11:18:49.000Z'),
+      expiresAt: new Date('2026-12-11T11:33:49.000Z'),
+    });
+
+    const events = await fixture.run({
+      protocolVersion: 2,
+      operationId: 'coach-entry:fact-guidance-1:1',
+      runCommand: { kind: 'start', requestId: 'side-entry-1' },
+    });
+
+    expect(fixture.aiService.coachStream).not.toHaveBeenCalled();
+    expect(events).toContainEqual(
+      expect.objectContaining({
+        type: 'ui_chunk',
+        chunk: expect.objectContaining({
+          type: 'data-coach-operation',
+          data: {
+            operation: expect.objectContaining({
+              operationId: 'coach-entry:fact-guidance-1:1',
+              status: 'COMPLETED',
+              replayed: true,
+              completedAt: '2026-12-11T11:18:49.000Z',
+            }),
+          },
+        }),
+      }),
+    );
+    expect(events).toContainEqual(
+      expect.objectContaining({
+        type: 'ui_chunk',
+        chunk: expect.objectContaining({ type: 'finish', finishReason: 'stop' }),
+      }),
+    );
+  });
+
+  it('still completes a v2 replay stream without emitting an error if operation metadata lookup fails', async () => {
+    const fixture = setup([]);
+    const snapshot = {
+      id: 'message-replay-2',
+      role: 'assistant',
+      metadata: { schemaVersion: 2, runId: 'run-2', attemptId: 'attempt-2' },
+      parts: [{ type: 'text', text: 'Replayed answer without ledger metadata.' }],
+    };
+    Object.assign(fixture.coachRuns, {
+      begin: jest.fn(async () => ({
+        replay: {
+          id: 'message-replay-2',
+          message: snapshot,
+          operationId: 'coach-entry:fact-guidance-2:1',
+        },
+      })),
+    });
+    fixture.operations.get.mockRejectedValueOnce(new Error('ledger unavailable'));
+
+    const events = await fixture.run({
+      protocolVersion: 2,
+      operationId: 'coach-entry:fact-guidance-2:1',
+      runCommand: { kind: 'start', requestId: 'side-entry-2' },
+    });
+
+    expect(events.some((event) => event.type === 'result' && event.is_error)).toBe(false);
+    expect(events).toContainEqual(
+      expect.objectContaining({
+        type: 'ui_chunk',
+        chunk: expect.objectContaining({ type: 'finish', finishReason: 'stop' }),
+      }),
+    );
+  });
+
+  it('catches FACT_GUIDANCE_SESSION_CHANGED and emits a structured recoverable error instead of internal 500', async () => {
+    const fixture = setup([]);
+    fixture.todayGuidance.resolve.mockResolvedValueOnce({
+      status: 'CURRENT',
+      sessionId: 'fact-guidance-new-session',
+      resumeExisting: false,
+      context: {
+        kind: 'today_suggestion_context',
+        version: 2,
+        suggestionId: 'tok-1',
+        date: '2026-12-11',
+        headline: 'Easy day',
+        summary: 'Keep it easy',
+        currentFacts: {
+          topic: 'today:2026-12-11',
+          activityId: null,
+          date: '2026-12-11',
+        },
+        guidanceStatus: 'CURRENT',
+        instruction: 'Discuss',
+      },
+      scope: {
+        topic: 'today:2026-12-11',
+        revision: 'rev-1',
+        timezone: 'Asia/Shanghai',
+        sessionId: 'fact-guidance-new-session',
+      },
+    } as never);
+
+    const events = await fixture.run({
+      sid: 'fact-guidance-old-session',
+      protocolVersion: 2,
+      runCommand: { kind: 'start', requestId: 'req-fg-changed' },
+      message: {
+        content: [
+          { type: 'text', text: '围绕今天建议聊聊' },
+          {
+            type: 'tool_result',
+            tool_use_id: 'client:today_suggestion_context',
+            content: {
+              kind: 'today_suggestion_context',
+              version: 2,
+              suggestionId: 'tok-1',
+            },
+          },
+        ],
+      },
+    });
+
+    expect(events).toContainEqual(
+      expect.objectContaining({
+        type: 'result',
+        is_error: true,
+        error_code: COACH_FACT_GUIDANCE_SESSION_CHANGED_ERROR_CODE,
+      }),
+    );
+    expect(events).not.toContainEqual(
+      expect.objectContaining({
+        type: 'result',
+        error_code: 'internal',
+      }),
+    );
+  });
+
+  it('emits data-coach-turn-error and cancelReason without swallowing on facts_changed cancellation', async () => {
+    const fixture = setup([
+      {
+        type: 'assistant',
+        message: {
+          content: [
+            {
+              type: 'tool_use',
+              id: 'ask-1',
+              name: 'AskUserQuestion',
+              input: {
+                questions: [
+                  {
+                    id: 'q1',
+                    header: 'Goal',
+                    question: 'What is your goal?',
+                    multiSelect: false,
+                    options: [{ value: '5k', label: '5K' }],
+                  },
+                ],
+              },
+            },
+          ],
+        },
+      },
+      success,
+    ]);
+    fixture.coachRuns.checkpointStreamTerminal.mockImplementationOnce(
+      async (handle, terminal, _legacy, options) => {
+        if (terminal === 'awaiting_input') {
+          const errorChunks = handle.projector.consume({
+            type: 'result',
+            subtype: 'error_during_execution',
+            is_error: true,
+            error_code: COACH_FACTS_CHANGED_ERROR_CODE,
+            result: options?.factsChangedMessage ?? 'facts changed',
+          });
+          const cancelledChunks = [
+            ...errorChunks,
+            ...handle.projector.finish('cancelled', undefined, {
+              cancelReason: 'facts_changed',
+            }),
+          ];
+          throw new CoachRunCancelledError('facts_changed', cancelledChunks);
+        }
+      },
+    );
+
+    const events = await fixture.run({
+      protocolVersion: 2,
+      runCommand: { kind: 'start', requestId: 'req-facts-changed-cancel' },
+    });
+
+    expect(events).toContainEqual(
+      expect.objectContaining({
+        type: 'ui_chunk',
+        chunk: expect.objectContaining({
+          type: 'data-coach-turn-error',
+          data: expect.objectContaining({
+            code: COACH_FACTS_CHANGED_ERROR_CODE,
+          }),
+        }),
+      }),
+    );
+    expect(events).toContainEqual(
+      expect.objectContaining({
+        type: 'ui_chunk',
+        chunk: expect.objectContaining({
+          type: 'data-coach-run',
+          data: expect.objectContaining({
+            status: 'cancelled',
+            cancelReason: 'facts_changed',
+          }),
+        }),
+      }),
+    );
+  });
+
+  it('does not auto-open a CoachBranch when ordinary turns pass planId/contextId without explicit branchId, while preserving explicit branchId', async () => {
+    const fixture = setup([
+      {
+        type: 'stream_event',
+        event: { type: 'text_delta', text: '普通主计划对话回复' },
+      },
+      success,
+    ]);
+    await fixture.run({
+      sid: 'ordinary-plan-chat',
+      planId: 'plan-primary-1',
+      contextId: 'ctx-1',
+      protocolVersion: 2,
+      runCommand: { kind: 'start', requestId: 'req-no-auto-branch' },
+    });
+
+    expect(fixture.coachBranching.openBranch).not.toHaveBeenCalled();
+    expect(fixture.aiService.coachStream).toHaveBeenCalledWith(
+      expect.objectContaining({
+        sid: 'ordinary-plan-chat',
+        branchId: null,
+      }),
+    );
+
+    // Follow-up turn without intent keeps user-selected DEFAULT purpose (no silent REASONING upgrade).
+    expect(fixture.operations.begin).toHaveBeenCalledWith(
+      expect.objectContaining({
+        purpose: 'DEFAULT',
+      }),
+    );
+
+    // Explicit branchId still flows through for historical branch replay.
+    const explicit = setup([
+      {
+        type: 'stream_event',
+        event: { type: 'text_delta', text: '历史分支回复' },
+      },
+      success,
+    ]);
+    await explicit.run({
+      sid: 'legacy-branch-chat',
+      branchId: 'branch-explicit-1',
+      protocolVersion: 2,
+      runCommand: { kind: 'start', requestId: 'req-explicit-branch' },
+    });
+    expect(explicit.aiService.coachStream).toHaveBeenCalledWith(
+      expect.objectContaining({
+        branchId: 'branch-explicit-1',
+      }),
+    );
+  });
+
+  it('writes CoachBranchMessage assistant/internal rows only after finishRun succeeds and skips them on facts_changed or ownership_lost', async () => {
+    const order: string[] = [];
+    const okFixture = setup([
+      {
+        type: 'assistant',
+        message: {
+          content: [
+            {
+              type: 'tool_use',
+              id: 'tool-1',
+              name: 'plan.schedule_view',
+              input: {},
+            },
+          ],
+        },
+      },
+      {
+        type: 'user',
+        message: {
+          content: [
+            {
+              type: 'tool_result',
+              tool_use_id: 'tool-1',
+              content: { ok: true },
+            },
+          ],
+        },
+      },
+      {
+        type: 'stream_event',
+        event: { type: 'text_delta', text: 'Branch final answer' },
+      },
+      success,
+    ]);
+    okFixture.coachRuns.checkpointStreamTerminal.mockImplementation(async () => {
+      order.push('finishRun');
+    });
+    okFixture.coachBranching.appendBranchMessage.mockImplementation(
+      async (input: { role: string }) => {
+        order.push(`appendBranchMessage:${input.role}`);
+      },
+    );
+
+    await okFixture.run({
+      sid: 'branch-order-ok',
+      branchId: 'branch-1',
+      protocolVersion: 2,
+      runCommand: { kind: 'start', requestId: 'req-branch-order-ok' },
+    });
+
+    // User turn is persisted at run start; internal tool events and final assistant
+    // reply must be appended only after finishRun commits the terminal state.
+    expect(order).toEqual([
+      'appendBranchMessage:user',
+      'finishRun',
+      'appendBranchMessage:assistant',
+      'appendBranchMessage:user',
+      'appendBranchMessage:assistant',
+    ]);
+
+    const factsFailed = setup([
+      {
+        type: 'assistant',
+        message: {
+          content: [
+            {
+              type: 'tool_use',
+              id: 'tool-2',
+              name: 'plan.schedule_view',
+              input: {},
+            },
+          ],
+        },
+      },
+      {
+        type: 'assistant',
+        message: {
+          content: [
+            {
+              type: 'tool_use',
+              id: 'ask-2',
+              name: 'AskUserQuestion',
+              input: {
+                questions: [
+                  {
+                    id: 'q1',
+                    header: 'Goal',
+                    question: 'What is your goal?',
+                    multiSelect: false,
+                    options: [{ value: '5k', label: '5K' }],
+                  },
+                ],
+              },
+            },
+          ],
+        },
+      },
+      success,
+    ]);
+    factsFailed.coachRuns.checkpointStreamTerminal.mockImplementationOnce(
+      async (handle, terminal) => {
+        if (terminal === 'awaiting_input') {
+          throw new CoachRunCancelledError(
+            'facts_changed',
+            handle.projector.finish('cancelled', undefined, {
+              cancelReason: 'facts_changed',
+            }),
+          );
+        }
+      },
+    );
+
+    await factsFailed.run({
+      sid: 'branch-order-facts-changed',
+      branchId: 'branch-1',
+      protocolVersion: 2,
+      runCommand: { kind: 'start', requestId: 'req-branch-facts-changed' },
+    });
+
+    // Only the initial user prompt was written at run start; no internal or
+    // assistant CoachBranchMessage may be left behind after facts_changed.
+    expect(factsFailed.coachBranching.appendBranchMessage).toHaveBeenCalledTimes(1);
+    expect(factsFailed.coachBranching.appendBranchMessage).toHaveBeenCalledWith(
+      expect.objectContaining({ role: 'user' }),
+    );
+
+    const ownershipLost = setup([
+      {
+        type: 'stream_event',
+        event: { type: 'text_delta', text: 'Lost ownership reply' },
+      },
+      success,
+    ]);
+    ownershipLost.coachRuns.checkpointStreamTerminal.mockRejectedValueOnce(
+      new ConflictException('ownership_lost'),
+    );
+
+    await ownershipLost.run({
+      sid: 'branch-order-ownership-lost',
+      branchId: 'branch-1',
+      protocolVersion: 2,
+      runCommand: { kind: 'start', requestId: 'req-branch-ownership-lost' },
+    });
+
+    expect(ownershipLost.coachBranching.appendBranchMessage).toHaveBeenCalledTimes(1);
+    expect(ownershipLost.coachBranching.appendBranchMessage).toHaveBeenCalledWith(
+      expect.objectContaining({ role: 'user' }),
+    );
   });
 });

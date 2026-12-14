@@ -40,19 +40,19 @@ export class TodaySuggestionGuidanceLifecycle {
         ?.status === 'LIMITED'
     )
       return { topics, changed: 0 };
-    let changed = await this.runs.reconcileFactGuidance(
-      projection.userId,
-      topics,
-    );
     const shared = projection.lightContext.sharedFacts as
       | { revision?: string }
       | undefined;
-    if (shared?.revision)
-      changed +=
-        (await this.inquiries?.reconcileFactRevision(
-          projection.userId,
-          shared.revision,
-        )) ?? 0;
+    const [guidanceChanged, inquiryChanged] = await Promise.all([
+      this.runs.reconcileFactGuidance(projection.userId, topics),
+      shared?.revision && this.inquiries
+        ? this.inquiries.reconcileFactRevision(
+            projection.userId,
+            shared.revision,
+          )
+        : Promise.resolve(0),
+    ]);
+    const changed = guidanceChanged + inquiryChanged;
     return { topics, changed };
   }
 }
@@ -165,7 +165,7 @@ export class TodaySuggestionGuidanceService {
     const existingSessionId = pending?.sessionId;
     const sessionId =
       existingSessionId ??
-      `fact-guidance-${hash([userId, topic.topic, topic.revision]).slice(0, 40)}`;
+      `fact-guidance-${hash([userId, topic.topic]).slice(0, 40)}`;
     await this.prisma.aiCoachSession.upsert({
       where: { userId_id: { userId, id: sessionId } },
       create: {

@@ -12,13 +12,15 @@ import { HealthDataIngestService } from '@/health-data/health-data-ingest.servic
 import { HealthDataRepository } from '@/health-data/persistence/health-data.repository';
 import { SleepClassificationService } from '@/health-data/sleep/sleep-classification.service';
 import { HealthDataQueryService } from '@/health-data/health-data-query.service';
-import { PrismaAthleteMemoryStore } from '@/athlete-memory/infrastructure/persistence/prisma-athlete-memory.store';
+import { PrismaAthleteMemoryDocumentStore } from '@/athlete-memory/infrastructure/persistence/prisma-athlete-memory-document.store';
+import { AthleteMemoryDocumentService } from '@/athlete-memory/application/athlete-memory-document.service';
 import { AmbientMemoryContextService } from '@/athlete-memory/application/ambient-memory-context.service';
 import { AthleteMemoryQueryService } from '@/athlete-memory/application/athlete-memory-query.service';
 import { CoachFactContextService } from '../core/coach-fact-context.service';
 import { randomUUID } from 'node:crypto';
 import { PrismaClient } from '@prisma/client';
 import { TodaySuggestionGenerationService } from './today-suggestion-generation.service';
+import { TodaySuggestionConstraintProjector } from './today-suggestion-constraint.projector';
 import { TodaySuggestionOrchestratorService } from './today-suggestion-orchestrator.service';
 import { TodaySuggestionDeliveryPolicy } from './today-suggestion-delivery-policy';
 
@@ -587,81 +589,25 @@ scenarios('Today advice generation across instances on PostgreSQL', () => {
     );
   });
 
-  it('does not lose an old unresolved injury behind newer episodic memories', async () => {
+  it('reads all current document constraints and invalidates after an edit', async () => {
     const input = await scope();
-    const now = new Date();
-    const common: any = {
-      userId: input.userId,
-      category: 'context',
-      claim: 'fixture',
-      status: 'ACTIVE',
-      epistemicStatus: 'USER_ASSERTED',
-      confidence: 1,
-      timezone: 'UTC',
-      timePrecision: 'DAY',
-      decayProfile: 'EPISODIC',
-      relevanceAnchorAt: now,
-    };
-    await db.athleteMemoryFact.createMany({
-      data: Array.from({ length: 205 }, () => ({ ...common, kind: 'EVENT' })),
+    const markdown =
+      '# Athlete memory\n\n' +
+      Array.from({ length: 30 }, (_, i) => `- Preference ${i}`).join('\n') +
+      '\n- 脚踝恢复前不能跑步';
+    await db.athleteMemoryDocument.create({
+      data: { userId: input.userId, markdown },
     });
-    const injury = await db.athleteMemoryFact.create({
-      data: {
-        ...common,
-        kind: 'CONSTRAINT',
-        category: 'pain',
-        claim: '脚踝恢复前不能跑步',
-        decayProfile: 'UNTIL_RESOLVED',
-        relevanceAnchorAt: new Date(now.getTime() - 10 * 86_400_000),
-      },
-    });
-    const store = new PrismaAthleteMemoryStore(db as never, {} as never);
-    const prefs: any = { isEnabled: async () => true };
-    const ambient = new AmbientMemoryContextService(store, prefs);
-    const snapshot = await ambient.build({
-      userId: input.userId,
-      asOf: now,
-      timezone: 'UTC',
-    });
-    expect(snapshot.items.map((item) => item.id)).toContain(injury.id);
-  });
-  it('invalidates hidden revisions and returns a limited result when current constraints exceed the context budget', async () => {
-    const input = await scope();
-    const now = new Date();
-    const common: any = {
-      userId: input.userId,
-      category: 'preferences',
-      claim: 'fixture',
-      status: 'ACTIVE',
-      epistemicStatus: 'USER_ASSERTED',
-      confidence: 1,
-      timezone: 'UTC',
-      timePrecision: 'DAY',
-      decayProfile: 'STABLE',
-      relevanceAnchorAt: now,
-    };
-    await db.athleteMemoryFact.createMany({
-      data: Array.from({ length: 201 }, () => ({
-        ...common,
-        kind: 'PREFERENCE',
-      })),
-    });
-    const injury = await db.athleteMemoryFact.create({
-      data: {
-        ...common,
-        kind: 'CONSTRAINT',
-        category: 'pain',
-        claim: '脚踝恢复前不能跑步',
-        decayProfile: 'UNTIL_RESOLVED',
-        relevanceAnchorAt: new Date(now.getTime() - 10 * 86_400_000),
-      },
-    });
-    const store = new PrismaAthleteMemoryStore(db as never, {} as never);
-    const prefs: any = { isEnabled: async () => true };
+    let enabled = true;
+    const prefs: any = { isEnabled: async () => enabled };
+    const documents = new AthleteMemoryDocumentService(
+      new PrismaAthleteMemoryDocumentStore(db as never, prefs, {
+        requestUpdate: async () => {},
+      } as never),
+    );
     const memory = new AthleteMemoryQueryService(
-      store,
-      new AmbientMemoryContextService(store, prefs),
-      prefs,
+      new AmbientMemoryContextService(documents, prefs),
+      documents,
     );
     const facts = new CoachFactContextService(
       {
@@ -671,26 +617,104 @@ scenarios('Today advice generation across instances on PostgreSQL', () => {
       { isGranted: async () => true } as never,
       { users: () => db.t_user } as never,
     );
-    const before = await facts.build({
-      ...input,
-      timezone: 'UTC',
-      allowAi: true,
-    });
-    expect(before.status).toBe('LIMITED');
-    expect(before.memory?.omittedSafetyConstraints).toBe(true);
-    await db.athleteMemoryFact.update({
-      where: { id: injury.id },
-      data: { claim: '医生确认恢复', version: { increment: 1 } },
-    });
-    const after = await facts.build({
-      ...input,
-      timezone: 'UTC',
-      allowAi: true,
-    });
-    expect(after.revision).not.toBe(before.revision);
-    expect(after.memory?.items.map((item) => item.id)).toEqual(
-      before.memory?.items.map((item) => item.id),
+    const date = new Date().toISOString().slice(0, 10);
+    const request = { ...input, date, timezone: 'UTC', allowAi: true };
+    const before = await facts.build(request);
+    expect(before.memory?.markdown).toBe(markdown);
+    expect(before.memory?.truncated).toBe(false);
+    expect(before.memory?.semanticRevision).toBeTruthy();
+
+    const projector = new TodaySuggestionConstraintProjector(
+      {
+        preferredTimezone: async () => 'UTC',
+        buildContext: async () => ({
+          anchor: { anchorDate: date, timezone: 'UTC' },
+          day: {
+            plannedWorkouts: [],
+            linkedActivities: [],
+            unlinkedActivities: [],
+          },
+          tomorrow: { plannedWorkouts: [] },
+        }),
+      } as never,
+      {
+        build: async () => ({ decisions: [], recentReviews: [] }),
+        forFactRevision: (state: unknown) => state,
+      } as never,
+      { pendingInquiry: async () => null } as never,
+      {
+        activityEvidence: async () => ({
+          activities: { readyCount: 1, latestReadyAt: date, processing: [] },
+        }),
+        recentActivityFacts: async () => [{ hashId: 'activity' }],
+      } as never,
+      {} as never,
+      {
+        snapshot: () => ({ capabilities: { ai: { state: 'enabled' } } }),
+      } as never,
+      {
+        evaluate: async () => ({
+          features: { 'ai.todaySuggestion': { allowed: true } },
+        }),
+      } as never,
+      { feedbackForDate: async () => null } as never,
+      { findMany: async () => [] } as never,
+      facts,
     );
+    const generate = jest.fn(async () => run());
+    const service = new TodaySuggestionOrchestratorService(
+      db as never,
+      projector,
+      { run: generate } as never,
+      new TodaySuggestionDeliveryPolicy(createAiFallbackI18n()),
+      { rollover: async () => undefined } as never,
+      owner,
+    );
+    const docRead = jest.spyOn(documents, 'read');
+    expect(await service.peekCached(request)).toBeNull();
+    expect(docRead).not.toHaveBeenCalled();
+    const first = await service.get(request);
+    expect(first.delivery.state).toBe('GENERATED');
+    expect((await service.get(request)).delivery.state).toBe('CACHED');
+    const fullRead = jest.spyOn(facts, 'build');
+    docRead.mockClear();
+    expect(await service.peekCached(request)).toMatchObject({
+      suggestionId: first.suggestionId,
+    });
+    expect(docRead).toHaveBeenCalledTimes(1);
+    await documents.save({
+      userId: input.userId,
+      expectedVersion: 1,
+      markdown: '# Athlete memory\n\n- 用户确认脚踝已恢复',
+    });
+    docRead.mockClear();
+    expect(await service.peekCached(request)).toBeNull();
+    expect(docRead).toHaveBeenCalledTimes(1);
+    expect(fullRead).not.toHaveBeenCalled();
+    expect(generate).toHaveBeenCalledTimes(1);
+    const after = await facts.build(request);
+    expect(after.memory?.semanticRevision).toBeTruthy();
+    expect(after.memory?.semanticRevision).not.toBe(
+      before.memory?.semanticRevision,
+    );
+    expect(after.memory?.markdown).toBe(
+      '# Athlete memory\n\n- 用户确认脚踝已恢复',
+    );
+    expect(after.memory?.truncated).toBe(false);
+    // A soft memory edit must not cancel a pending Coach conversation.
+    expect(after.revision).toBe(before.revision);
+    const second = await service.get(request);
+    expect(second.delivery.state).toBe('GENERATED');
+    expect(second.suggestionId).not.toBe(first.suggestionId);
+    expect(generate).toHaveBeenCalledTimes(2);
+    expect(await service.peekCached(request)).toMatchObject({
+      suggestionId: second.suggestionId,
+    });
+    docRead.mockClear();
+    enabled = false;
+    expect(await service.peekCached(request)).toBeNull();
+    expect(docRead).not.toHaveBeenCalled();
+    expect(generate).toHaveBeenCalledTimes(2);
   });
 
   it('merges concurrent claims across instances, locales and dates for one user', async () => {
@@ -753,8 +777,7 @@ scenarios('Today advice generation across instances on PostgreSQL', () => {
     const input = await scope();
     const first = await owner.claim(input);
     if (first.kind !== 'ACQUIRED') throw new Error('fixture');
-    first.lease.failure = 'UPSTREAM_ERROR';
-    await owner.release(first.lease);
+    await owner.release({ ...first.lease, failure: 'UPSTREAM_ERROR' });
     const result = await peer.claim({
       ...input,
       inputHash: 'new-facts',
@@ -772,8 +795,7 @@ scenarios('Today advice generation across instances on PostgreSQL', () => {
     });
     const retry = await peer.claim(input);
     if (retry.kind !== 'ACQUIRED') throw new Error('fixture');
-    retry.lease.failure = 'UPSTREAM_TIMEOUT';
-    await peer.release(retry.lease);
+    await peer.release({ ...retry.lease, failure: 'UPSTREAM_TIMEOUT' });
     expect(
       (
         await db.todaySuggestionGeneration.findUniqueOrThrow({
@@ -823,7 +845,6 @@ scenarios('Today advice generation across instances on PostgreSQL', () => {
         client as never,
         { project } as never,
         agent as never,
-        {} as never,
         new TodaySuggestionDeliveryPolicy(createAiFallbackI18n()),
         { rollover: async () => undefined } as never,
         generation,

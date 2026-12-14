@@ -34,9 +34,9 @@ Ainda assim, a potência não conta a história inteira. Qualidade do sensor, ca
 
 ## Potência estimada
 
-Nem todo atleta possui um medidor de potência. O Trainingload.ai pode estimar a potência por meio de um modelo físico. As estimativas são armazenadas em uma série separada `calculatedPower` e nunca são exibidas como `power` medida por dispositivo.
+Nem todo atleta possui um medidor de potência. O Trainingload.ai pode estimar a potência por meio de um modelo físico. As estimativas são mantidas separadas das gravações de medidor de potência e nunca são exibidas como potência medida por dispositivo.
 
-A Versão 1 é explicitamente um modelo para terreno plano: ela usa velocidade, massa corporal e parâmetros fixos versionados, ignorando a inclinação. Quando pelo menos 50% das amostras contêm potência medida válida, a potência medida sempre prevalece.
+O modelo atual assume terreno plano: usa velocidade, massa corporal e parâmetros fixos padrão, ignorando a inclinação. Quando pelo menos 50% das amostras contêm potência medida válida, a potência medida sempre prevalece.
 
 ### Princípios de estimativa
 
@@ -48,7 +48,7 @@ $$
 P_{calculated} = (P_{rolling} + P_{air}) / (1 - drivetrainLoss)
 $$
 
-A Versão 1 utiliza uma estrutura Gribble em regime estacionário no plano, considerando resistência ao rolamento, arrasto aerodinâmico e perdas na transmissão. Massa da bicicleta, Crr, CdA, densidade do ar e perdas usam padrões versionados. Inclinação, aceleração e vento em tempo real são excluídos intencionalmente.
+O modelo atual utiliza uma formulação Gribble em regime estacionário no plano, considerando resistência ao rolamento, arrasto aerodinâmico e perdas na transmissão, com valores padrão para massa da bicicleta, Crr, CdA, densidade do ar e perdas na transmissão. Inclinação, aceleração e vento em tempo real são excluídos intencionalmente.
 
 ### Pré-requisitos para estimativas úteis
 
@@ -63,7 +63,7 @@ A potência estimada funciona melhor para acompanhar tendências dentro do mesmo
 
 A estimativa de potência na corrida difere do ciclismo. Não há saída mecânica medida em uma transmissão; trata-se de uma estimativa modelada do gasto metabólico necessário para sustentar determinada velocidade.
 
-Quando uma corrida não tem potência medida confiável, o Trainingload.ai gera uma estimativa separada a partir de **velocidade, massa corporal e altura**. A Versão 1 usa o custo em terreno plano e não lê inclinação.
+Quando uma corrida não tem potência medida confiável, o Trainingload.ai gera uma estimativa separada a partir de **velocidade, massa corporal e altura**. O modelo atual usa o custo energético em terreno plano e não lê inclinação.
 
 Uma abordagem comum é estimar o "custo energético por distância" em uma dada inclinação (`J/kg/m`) e multiplicá-lo pela velocidade e pelo peso para obter watts:
 
@@ -71,7 +71,7 @@ $$
 Power(W) = Cost(J/kg/m) * Speed(m/s) * Weight(kg)
 $$
 
-A Versão 1 usa um custo plano de `3.6 J/kg/m`, somado à eficiência dependente da velocidade e ao custo aerodinâmico.
+Ele usa um custo energético plano de `3.6 J/kg/m`, combinado com eficiência dependente da velocidade e arrasto aerodinâmico.
 
 **Pré-requisitos para estimativas úteis** (também válidos para corrida):
 

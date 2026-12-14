@@ -146,7 +146,7 @@ export function PlanDescription({
   return (
     <div
       className={cn(
-        "plan-description-editor relative flex w-full flex-col overflow-hidden rounded-md border border-input bg-background",
+        "plan-description-editor relative flex w-full flex-col overflow-hidden rounded-card bg-input-surface",
         disabled && "pointer-events-none opacity-80",
         className,
       )}

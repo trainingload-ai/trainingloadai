@@ -94,7 +94,9 @@ describe('ExternalProviderWebhookInboxService', () => {
     });
     const query = execute.mock.calls[0][0] as any;
     expect(query.sql).toContain('attempts=GREATEST(attempts-1,0)');
-    expect(query.sql).toContain('locked_at=?');
+    expect(query.sql).toContain(
+      "locked_at=(?::timestamptz AT TIME ZONE 'UTC')",
+    );
     expect(query.values).toContain(lockedAt);
     expect(query.values).toContain(until);
   });
@@ -107,7 +109,7 @@ describe('ExternalProviderWebhookInboxService', () => {
       { notify } as never,
     );
     await service.enqueue({
-      provider: 'wahoo',
+      provider: 'coros',
       eventType: 'delivery',
       dedupeKey: 'request',
       payload: { ciphertext: 'fixture' },
@@ -150,7 +152,7 @@ describe('ExternalProviderWebhookInboxService', () => {
       { notify } as never,
     );
     const result = await service.enqueue({
-      provider: 'wahoo',
+      provider: 'coros',
       eventType: 'workout_summary',
       externalUserId: 'athlete-1',
       dedupeKey: 'workout_summary:1',
@@ -172,7 +174,7 @@ describe('ExternalProviderWebhookInboxService', () => {
         skipDuplicates: true,
       }),
     );
-    expect(notify).toHaveBeenCalledWith('wahoo');
+    expect(notify).toHaveBeenCalledWith('coros');
   });
 
   it('returns an existing id without waking the dispatcher for duplicates', async () => {
@@ -233,11 +235,11 @@ describe('ExternalProviderWebhookInboxService', () => {
       $queryRawUnsafe: query,
     } as never);
 
-    await service.claim('suunto', { staleAfterMs: 120_000 });
+    await service.claim('intervals_icu', { staleAfterMs: 120_000 });
 
     expect(query).toHaveBeenCalledWith(
       expect.stringContaining("status = 'PROCESSING'"),
-      'suunto',
+      'intervals_icu',
       8,
       10,
       120,

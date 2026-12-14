@@ -27,7 +27,7 @@ function MobileCoachSkeleton() {
   return (
     <div className="flex min-h-0 flex-1 flex-col pc:hidden">
       <div className="flex min-h-0 flex-1 flex-col justify-between overflow-hidden px-3 pb-2 pt-4">
-        <div className="rounded-overlay border border-amber-300/30 bg-amber-500/[0.06] p-4 dark:border-amber-500/20">
+        <div className="rounded-card bg-warning-soft p-4">
           <div className="flex items-center gap-3">
             <Skeleton className="size-11 shrink-0 rounded-lg" />
             <div className="min-w-0 flex-1 space-y-2">
@@ -39,7 +39,7 @@ function MobileCoachSkeleton() {
         </div>
 
         <div className="space-y-3">
-          <section className="rounded-surface border border-border/60 bg-neutral-100 p-3 dark:bg-muted/45">
+          <section className="rounded-card bg-surface p-4">
             <div className="flex items-center gap-2">
               <Skeleton className="size-7 rounded-compact bg-background/80 dark:bg-black/20" />
               <Skeleton className="h-4 w-24 bg-background/80 dark:bg-black/20" />
@@ -59,7 +59,7 @@ function MobileCoachSkeleton() {
       </div>
 
       <div className="shrink-0 bg-background/95 px-2 pb-safe-or-1 pt-2">
-        <div className="mx-auto flex h-12 w-full max-w-lg items-center gap-2 rounded-overlay border border-border/70 p-2">
+        <div className="mx-auto flex h-12 w-full max-w-lg items-center gap-2 rounded-overlay bg-surface p-2">
           <Skeleton className="h-7 min-w-0 flex-1" />
           <Skeleton className="size-8 shrink-0 rounded-full" />
         </div>

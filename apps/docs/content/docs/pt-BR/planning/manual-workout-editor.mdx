@@ -1,146 +1,136 @@
 ---
-title: "Guia do Editor Manual de Treinos: Editar Treinos no Trainingload"
-description: "Documentação do produto para editar treinos planejados no Trainingload. Saiba como editar manualmente sessões de resistência e força no editor integrado — não é um construtor avulso."
+title: "Guia do editor manual de treinos: edite sessões no Trainingload"
+description: "Crie e edite treinos estruturados de corrida, ciclismo, natação, alongamento e força direto no Calendário do Trainingload.ai, com foco em ritmo, alvo duplo de potência + cadência no ciclismo, regras de piscina e limites de etapas."
 keywords:
   [
     "editor manual de treinos",
     "como editar treinos",
-    "como editar treinos manualmente",
-    "guia editor de treinos Trainingload",
-    "editar treino estruturado",
+    "criar treino estruturado",
+    "guia editor Trainingload",
     "editor de treinos no app",
+    "alvo duplo potência cadência",
   ]
 ---
 
-# Como Editar Treinos Manualmente no Trainingload
+# Como editar treinos manualmente no Trainingload
 
-Este é o **guia do produto para o editor manual de treinos dentro do Trainingload.ai**. Ele explica como editar um treino planejado depois de abrir um plano — escolher a modalidade, adicionar etapas de resistência ou séries de força, pré-visualizar a sessão e salvar um rascunho válido.
+Para montar ou editar um treino manualmente no Trainingload.ai, abra o **Calendário**, clique em **+ Adicionar treino** em qualquer data (ou clique em uma sessão existente), escolha a modalidade, adicione etapas ou séries de força, confira a prévia e salve direto no seu plano de treino.
 
-Ele não é um **editor de treinos** ou **construtor de treinos** avulso. Se você procura uma ferramenta gratuita no navegador para montar etapas e copiar a DSL do treino, use o [Editor e Construtor de Treinos](/pt-BR/workout-editor). Volte aqui quando precisar salvar no aplicativo, usar o construtor de força e trabalhar no fluxo de dias do plano.
+Se você só quer uma ferramenta gratuita no navegador para rascunhar intervalos e exportar Garmin FIT ou DSL em texto sem fazer login, experimente o [Editor e construtor de treinos](/pt-BR/workout-editor) público. Volte ao Calendário sempre que quiser salvar sessões, puxar movimentos da sua Biblioteca de exercícios de força e sincronizar os próximos treinos para o relógio.
 
 ## Antes de começar
 
-- Abra um plano manual ou um treino editável de um plano.
-- Confirme os limiares do atleta usados por qualquer meta de zona ou percentual.
-- Decida se a sessão é de resistência ou de força.
-- Se quiser montar um rascunho público primeiro, [crie a sessão no editor de treinos](/pt-BR/workout-editor) e depois cole ou recrie aqui.
+- Abra o **Calendário** e escolha a data que deseja programar.
+- Confirme seus limiares, unidades (métricas ou imperiais) e **comprimento padrão da piscina** (`25m`, `50m` ou `25yd`) em [Perfil, limiares e zonas](/pt-BR/docs/guide/profile-thresholds-zones).
+- Decida se a sessão será de endurance/recuperação (corrida, ciclismo, natação, alongamento) ou treino de força.
 
-## 1. Escolha a modalidade
+## 1. Abra o editor pelo Calendário e escolha a modalidade
 
-O editor manual oferece intencionalmente uma lista focada para planejamento:
-
-- Corrida: Corrida, Corrida em Trilha, Esteira.
-- Ciclismo: Ciclismo, Mountain Bike, Ciclismo Indoor.
-- Natação: Natação em Piscina, Natação em Águas Abertas.
-- Outros: Treino de Força.
-
-A modalidade selecionada altera as unidades de meta disponíveis e pode mudar o tipo de estrutura do treino. Alternar entre resistência e força reinicia estruturas incompatíveis do rascunho, portanto escolha a modalidade antes de preencher etapas detalhadas.
+Clique em **+ Adicionar treino** em qualquer célula de data do **Calendário** (ou abra uma sessão planejada já existente). Você pode agendar mais de uma sessão no mesmo dia, ordenadas de cima para baixo.
 
 <DocsScreenshot
-  id="manual-plan-location"
-  title="Abra o editor pelo cronograma do plano"
-  description="No Criador de Plano Manual, avance para Seleção de Datas e clique em + Sessão no dia desejado."
-  route="Planos → Criador de Plano Manual → Seleção de Datas → + Sessão"
+  id="calendar-add-workout-entry"
+  title="Abra o editor diretamente no Calendário"
+  description="Selecione + Adicionar treino em qualquer data do Calendário para criar uma sessão estruturada de endurance ou força no seu plano de treino."
+  route="Calendário → + Adicionar treino"
 />
+
+As modalidades suportadas no planejamento incluem:
+
+- **Corrida**: Corrida, Trail Running, Esteira.
+- **Ciclismo**: Ciclismo, Mountain Bike, Ciclismo indoor.
+- **Natação**: Natação em piscina, Natação em águas abertas.
+- **Recuperação / Mobilidade**: **Alongamento** (para mobilidade, liberação miofascial ou recuperação leve; mapeia para treino genérico ao sincronizar com a Garmin).
+- **Força**: **Treino de força** (alterna automaticamente para o construtor de força e a Biblioteca de exercícios).
+
+A modalidade escolhida define as unidades de alvo e os campos do editor. Como endurance e força têm estruturas incompatíveis, trocar entre elas limpa o rascunho não salvo—escolha primeiro a modalidade.
 
 <DocsScreenshot
   id="manual-workout-editor"
   title="Editor manual de treinos"
-  description="Escolha a modalidade, monte o trabalho estruturado, adicione notas de treino e compare a prévia antes de salvar."
-  route="Planos → Plano manual → Adicionar treino"
+  description="Configure etapas, alvos de ritmo ou alvo duplo de potência + cadência no ciclismo, comprimento da piscina e notas técnicas com prévia visual ao vivo."
+  route="Calendário → + Adicionar treino → Editor manual de treinos"
 />
 
-## 2. Adicione nome e notas
+## 2. Adicione nome e notas de orientação
 
-Use o nome para identificar a sessão de forma curta, como “Intervalados aeróbios” ou “Força de membros inferiores”. Use as notas para orientações humanas que não devem virar estrutura de máquina:
+Dê ao treino um título curto e claro (até 160 caracteres), como *"Intervalados de limiar"* ou *"Piscina aeróbico 2000m"*. Coloque orientações em linguagem natural em **Notas** (recomendado até 800 caracteres):
 
-- Dicas de técnica.
-- Lembretes de equipamento.
-- Orientações de nutrição e hidratação.
-- Observações de percurso ou terreno.
-- Critérios para interromper ou reduzir a sessão.
+- Lembretes de ritmo e técnica.
+- Observações de equipamento ou piscina.
+- Recomendações de nutrição e hidratação.
+- Dicas de terreno ou sinais para reduzir a intensidade em um dia cansativo.
 
-Não coloque texto corrido em um campo de DSL. As etapas do treino pertencem ao modo Manual ou Regras; o contexto de orientação pertence às notas.
+Mantenha textos descritivos em **Notas**, nunca misturados nas linhas de sintaxe DSL.
 
-## 3. Monte um treino de resistência
+## 3. Monte um treino de endurance (foco em ritmo, piscina, alvo duplo e limite de etapas)
 
-No modo Manual, adicione uma etapa ou um bloco de repetição. Para cada etapa:
+No modo **Manual**, adicione etapas ou blocos de repetição acompanhando a prévia ao vivo à direita:
 
-1. Escolha o tipo de etapa, como aquecimento, trabalho ou recuperação.
-2. Defina a duração ou a distância.
-3. Adicione uma meta apenas quando o atleta tiver um valor de referência confiável.
-4. Para intervalados, use um bloco de repetição em vez de copiar várias vezes as mesmas etapas de trabalho e recuperação.
-5. Confira o gráfico à medida que a estrutura muda.
+1. Escolha o tipo de etapa (aquecimento, esforço, recuperação, desaquecimento).
+2. Defina duração ou distância.
+3. Escolha um alvo de intensidade adequado à modalidade:
+   - **Corrida e Natação (foco em ritmo)**: dê preferência a zonas de ritmo ou faixas explícitas de ritmo (`min/km` ou `min/mi` na corrida; `min/100m` ou `min/100yd` na natação) quando fizer sentido; frequência cardíaca também é suportada. Corrida e natação usam **um alvo por etapa**.
+   - **Comprimento da piscina na natação**: confirme o comprimento (`25m`, `50m` ou `25yd`—preenchido pelo seu perfil). Toda distância de natação que não seja descanso precisa ser um **múltiplo inteiro exato desse comprimento** (por exemplo, múltiplos de 50m em piscina de 50m, nunca 25m ou 75m).
+   - **Ciclismo (alvo duplo de potência + cadência)**: etapas de ciclismo aceitam tanto um alvo primário de **potência** (`W` ou `% FTP`) quanto um alvo secundário opcional de **cadência** (`rpm`) na mesma etapa, além de velocidade, frequência cardíaca ou alvo aberto.
+4. Use um bloco **Repetir** de nível único para intervalos—repetições aninhadas não são suportadas.
+5. Mantenha o total de etapas expandidas em até **60 etapas recomendadas** (limite máximo: **100 etapas expandidas**) para que relógios como Garmin executem o treino sem problemas.
 
-Uma estrutura de resistência válida precisa de pelo menos uma etapa significativa. Uma meta em faixa deve ter o valor inicial menor ou igual ao valor final.
+Em faixas de alvo, coloque sempre o menor valor antes do maior. Calorias e cadência não podem ser usadas como condição de término de etapa.
 
 ## 4. Monte um treino de força
 
-Escolha **Treino de Força** para abrir o construtor de força. Adicione exercícios e séries de trabalho conforme descrito em [Treinos de Força](/pt-BR/docs/planning/strength-workouts). Para edição em texto, siga [DSL de Treinos de Força](/pt-BR/docs/planning/strength-workout-dsl).
+Escolha **Treino de força** para mudar para o construtor de força com acesso completo à sua [Biblioteca de exercícios de força](/pt-BR/docs/guide/exercise-library). Leia [Treinos de força](/pt-BR/docs/planning/strength-workouts) para edição visual ou [DSL de treinos de força](/pt-BR/docs/planning/strength-workout-dsl) para edição em texto.
 
-## 5. Use o modo Regras quando fizer sentido
+## 5. Use o modo Regras (DSL) para escrever rápido em texto
 
-O modo Regras aceita a DSL de treino suportada. Ele é útil para escrita compacta e texto reutilizável, mas não é um campo livre para notas de treinador.
+Mude para o modo **Regras** quando quiser digitar ou colar rapidamente um treino estruturado:
 
-Antes de salvar no modo Regras:
+- Escreva uma etapa DSL válida por linha e deixe orientações em prosa nas **Notas**.
+- Valide o texto e confira a prévia renderizada antes de salvar.
+- Siga [DSL de treinos de endurance](/pt-BR/docs/planning/workout-dsl) ou [DSL de treinos de força](/pt-BR/docs/planning/strength-workout-dsl) para a sintaxe exata.
+- Você também pode [rascunhar a mesma DSL no editor público de treinos](/pt-BR/workout-editor) e colar aqui.
 
-- Mantenha uma instrução por expressão DSL suportada.
-- Coloque explicações em linguagem natural nas notas.
-- Valide o resultado e inspecione a estrutura renderizada.
-- Consulte [DSL de Treinos de Resistência](/pt-BR/docs/planning/workout-dsl) ou [DSL de Treinos de Força](/pt-BR/docs/planning/strength-workout-dsl) para a sintaxe correspondente.
-- Você pode [rascunhar a mesma DSL no editor público de treinos](/pt-BR/workout-editor) primeiro e depois colar aqui.
+## 6. Salve no seu plano de treino
 
-## 6. Salve
-
-Selecione **Salvar Rascunho**. O Trainingload.ai valida o treino antes de adicioná-lo ao rascunho do plano.
+Clique em **Salvar** para incluir o treino nessa data do Calendário. Se o envio automático para o relógio estiver ativado na sua plataforma e a sessão estiver nos próximos 7 dias, o Trainingload.ai envia o treino automaticamente ao relógio ou ciclocomputador conectado (veja [Sincronizar treinos planejados para relógios e ciclocomputadores](/pt-BR/docs/guide/workout-sync-to-devices)).
 
 ## Verifique o treino salvo
 
 Confirme que:
 
-- O rótulo da modalidade está correto.
-- A prévia corresponde à sequência de trabalho/recuperação ou às séries de força desejadas.
-- As notas permanecem separadas da estrutura.
-- O treino salvo aparece na semana, no dia e na ordem de sessão corretos.
-- A carga esperada aparece apenas quando há informação suficiente.
+- O treino está na data e na ordem certas no **Calendário**.
+- O selo da modalidade (Corrida, Ciclismo, Natação, Alongamento ou Força) está correto.
+- A prévia visual corresponde à sequência de etapas, alvos, comprimento da piscina (na natação) ou alvo duplo no ciclismo.
+- Se a sessão estiver nos próximos 7 dias com sincronização ativa, não há alertas de etapa incompatível.
 
 ## Solução de problemas
 
-- **A lista de modalidades mostra um item inesperado:** verifique se você está no editor manual de treinos do plano. A lista de criação se limita às nove modalidades documentadas acima; as telas de classificação de atividades têm um catálogo maior.
-- **Trocar a modalidade apaga o rascunho:** estruturas de resistência e de força são incompatíveis. Escolha a modalidade primeiro e copie quaisquer notas ou regras reutilizáveis antes de trocar.
-- **A prévia de resistência está vazia:** adicione uma etapa significativa e confirme se a duração/distância e os valores de meta são válidos.
-- **Uma faixa de meta é rejeitada:** coloque o menor valor antes do maior e verifique a unidade da modalidade selecionada.
-- **“Informe um nome para cada exercício”:** preencha o nome de todos os exercícios de força; o texto de exemplo (placeholder) não é salvo como conteúdo.
-- **Um exercício de força não salva:** adicione pelo menos um grupo de séries e pelo menos uma série de trabalho para cada exercício.
-- **Um erro do modo Regras ainda aparece em inglês:** não copie a mensagem bruta do servidor para as notas. Registre o alerta localizado, a modalidade selecionada e a linha de DSL com falha para o suporte.
-- **O treino salvo aparece no dia errado:** confira a data de início do plano, o deslocamento de semana/dia, a ordem da sessão e o fuso horário da conta.
+- **Um favorito antigo do construtor manual redirecionou para o Calendário:** toda criação manual de treinos agora fica direto no Calendário—clique em **+ Adicionar treino** em qualquer data.
+- **Trocar de modalidade apagou meu rascunho:** estruturas de endurance e força são incompatíveis. Escolha primeiro a modalidade ou copie notas/DSL que quiser manter antes de trocar.
+- **Treino de natação em piscina rejeitado:** confira o comprimento selecionado (`25m`, `50m` ou `25yd`) e garanta que toda distância de natação (exceto descanso) seja múltiplo inteiro exato desse comprimento.
+- **Não consigo adicionar um segundo alvo em corrida ou natação:** o alvo duplo potência + cadência existe apenas para **Ciclismo**; corrida e natação usam um único alvo por etapa.
+- **O treino passou do limite de etapas ou o relógio rejeitou:** simplifique os intervalos usando repetições de nível único para ficar em até 60 etapas expandidas (limite máximo 100).
+- **Uma faixa de alvo não salva:** confirme que o limite inferior vem antes do superior e verifique em [Perfil, limiares e zonas](/pt-BR/docs/guide/profile-thresholds-zones) se há alertas de zona de ritmo inválida.
+- **O treino salvo caiu no dia errado:** confira o fuso horário da conta em [Perfil, limiares e zonas](/pt-BR/docs/guide/profile-thresholds-zones).
 
 ## Perguntas frequentes
 
-### O que é o editor manual de treinos?
+### Onde abro o editor manual de treinos?
 
-É a tela interna do aplicativo para editar um treino planejado no Trainingload. Você escolhe a modalidade, adiciona etapas de resistência ou exercícios de força, inclui notas de treino, pré-visualiza a sessão e salva em uma semana e dia específicos. O [editor e construtor de treinos](/pt-BR/workout-editor) público é uma ferramenta separada para rascunhos.
+Direto no **Calendário**: clique em **+ Adicionar treino** em qualquer data ou clique em um treino já agendado para editá-lo.
 
-### Como editar um treino manualmente no Trainingload?
+### Posso definir potência e cadência juntos em uma etapa de ciclismo?
 
-Abra um treino editável do plano, escolha a modalidade primeiro e adicione etapas ou um bloco de repetição. Defina duração ou distância, inclua uma meta apenas quando o limiar for confiável e use um bloco de repetição para intervalados em vez de duplicar várias vezes o mesmo par de etapas.
+Sim. Etapas de ciclismo aceitam um alvo primário de potência mais um alvo secundário de cadência. Etapas de corrida e natação usam um único alvo.
 
-### O editor interno permite criar sessões de força?
+### Como devo agendar sessões de alongamento ou mobilidade?
 
-Sim. Escolha **Treino de Força** para abrir o construtor de força. Adicione exercícios nomeados e pelo menos uma série de trabalho por exercício. Para edição em texto, use a [DSL de Treinos de Força](/pt-BR/docs/planning/strength-workout-dsl).
-
-### Modo Manual ou modo Regras?
-
-Use o modo Manual quando preferir montar as etapas clicando na interface. Use o modo Regras quando quiser uma DSL compacta e fácil de reaproveitar. Não coloque comentários de treino em texto corrido no campo de DSL — isso pertence às notas. Veja [DSL de Treinos de Resistência](/pt-BR/docs/planning/workout-dsl).
-
-### Por que trocar a modalidade limpou o rascunho?
-
-Estruturas de resistência e força são incompatíveis. Escolha a modalidade antes de detalhar as etapas e copie notas ou regras reutilizáveis antes de mudar.
+Escolha **Alongamento** como modalidade e adicione etapas por tempo com as instruções em Notas. Quando enviado para a Garmin, o alongamento sincroniza como treino genérico preservando durações e notas das etapas.
 
 ## Próximos passos
 
-- [Rascunhe um treino estruturado no editor de treinos](/pt-BR/workout-editor) se preferir usar o construtor público primeiro.
-- Continue em [Gerenciar Status do Plano](/pt-BR/docs/planning/plan-lifecycle) e ative o plano quando o cronograma completo estiver pronto.
-- Use a [DSL de Treinos de Resistência](/pt-BR/docs/planning/workout-dsl) para criação em texto/regras.
-- Use [Treinos de Força](/pt-BR/docs/planning/strength-workouts) para o construtor visual.
-- [Use a revisão do Treinador de IA para ajustar a carga de treino com segurança](/pt-BR/ai-training-plan) após concluir a sessão.
+- Monte sessões de academia com suporte da Biblioteca de exercícios em [Treinos de força](/pt-BR/docs/planning/strength-workouts).
+- Aprenda a escrita em texto em [DSL de treinos de endurance](/pt-BR/docs/planning/workout-dsl).
+- Envie treinos automaticamente para seu relógio em [Sincronizar treinos planejados para relógios e ciclocomputadores](/pt-BR/docs/guide/workout-sync-to-devices).
+- Entenda rascunhos pendentes e importações em [Ciclo de vida do plano principal e importações](/pt-BR/docs/planning/plan-lifecycle).

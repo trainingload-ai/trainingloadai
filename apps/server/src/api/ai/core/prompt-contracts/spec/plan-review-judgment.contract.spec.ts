@@ -68,6 +68,7 @@ describe('plan-review-judgment v4 prompt contract', () => {
     expect(prompt).toContain('REDUCE_VOLUME');
     expect(prompt).toContain('REDUCE_INTENSITY');
     expect(prompt).toContain('RECOVERY');
+    expect(prompt).not.toContain('"SKIP"');
     expect(prompt).toContain('Write rationale in locale zh');
     expect(prompt).toContain('Write like the athlete’s coach');
     expect(prompt).toContain('saved upcoming schedule remains unchanged');

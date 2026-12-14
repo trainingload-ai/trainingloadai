@@ -1,12 +1,13 @@
 "use client";
 
 import {
-  ArrowLeft,
-  Home,
-  RefreshCw,
-  RouteOff,
-  ShieldAlert,
-} from "lucide-react";
+  ArrowLeft02Icon,
+  Home09Icon,
+  RefreshIcon,
+  RouteOffIcon,
+  ShieldAlertIcon,
+} from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import { useTranslations } from "next-intl";
 
 import { Button } from "@/components/ui/button";
@@ -23,20 +24,20 @@ type AppErrorStateProps = {
 const primaryButtonClass = "font-medium hover:bg-primary/90";
 
 const outlineButtonClass =
-  "border-input bg-background font-medium hover:bg-neutral-200 hover:text-foreground dark:border-border dark:bg-muted/60 dark:text-foreground dark:hover:bg-muted";
+  "bg-secondary font-medium text-foreground hover:bg-muted";
 
 export function AppErrorState({ kind, digest, onRetry }: AppErrorStateProps) {
   const t = useTranslations("AppError");
   const router = useRouter();
   const isNotFound = kind === "not-found";
   const copyKey = isNotFound ? "notFound" : "serverError";
-  const EyebrowIcon = isNotFound ? RouteOff : ShieldAlert;
+  const eyebrowIcon = isNotFound ? RouteOffIcon : ShieldAlertIcon;
 
   return (
     <div className="mx-auto flex min-h-[60vh] w-full max-w-7xl items-center px-4 py-8 sm:px-6 lg:px-8">
       <section className="max-w-3xl py-6">
-        <div className="mb-5 inline-flex items-center gap-2 rounded-md border border-emerald-500/20 bg-emerald-500/10 px-3 py-1 text-mobile-caption pc:text-xs font-semibold uppercase text-emerald-700 dark:text-emerald-200">
-          <EyebrowIcon className="h-4 w-4" />
+        <div className="mb-5 inline-flex items-center gap-2 rounded-badge bg-brand-soft px-3 py-1 text-caption font-semibold uppercase text-brand-text">
+          <HugeIcon icon={eyebrowIcon} className="h-4 w-4" />
           {t(`${copyKey}.eyebrow`)}
         </div>
         <h1 className="max-w-2xl text-4xl font-semibold leading-tight text-foreground sm:text-5xl">
@@ -49,19 +50,23 @@ export function AppErrorState({ kind, digest, onRetry }: AppErrorStateProps) {
         <div className="mt-7 flex flex-col items-start gap-2 sm:flex-row sm:items-center">
           {isNotFound ? (
             <>
-              <Link href="/" className="inline-flex sm:w-auto">
-                <Button size="sm" className={primaryButtonClass}>
-                  <Home className="h-4 w-4" />
+              <Button
+                asChild
+                size="sm"
+                className={`${primaryButtonClass} sm:w-auto`}
+              >
+                <Link href="/">
+                  <HugeIcon icon={Home09Icon} className="h-4 w-4" aria-hidden="true" />
                   {t("notFound.primary")}
-                </Button>
-              </Link>
+                </Link>
+              </Button>
               <Button
                 variant="outline"
                 size="sm"
                 className={outlineButtonClass}
                 onClick={() => router.back()}
               >
-                <ArrowLeft className="h-4 w-4" />
+                <HugeIcon icon={ArrowLeft02Icon} className="h-4 w-4" />
                 {t("notFound.secondary")}
               </Button>
             </>
@@ -72,25 +77,26 @@ export function AppErrorState({ kind, digest, onRetry }: AppErrorStateProps) {
                 className={primaryButtonClass}
                 onClick={onRetry}
               >
-                <RefreshCw className="h-4 w-4" />
+                <HugeIcon icon={RefreshIcon} className="h-4 w-4" />
                 {t("serverError.primary")}
               </Button>
-              <Link href="/" className="inline-flex sm:w-auto">
-                <Button
-                  variant="outline"
-                  size="sm"
-                  className={outlineButtonClass}
-                >
-                  <ArrowLeft className="h-4 w-4" />
+              <Button
+                asChild
+                variant="outline"
+                size="sm"
+                className={`${outlineButtonClass} sm:w-auto`}
+              >
+                <Link href="/">
+                  <HugeIcon icon={ArrowLeft02Icon} className="h-4 w-4" aria-hidden="true" />
                   {t("serverError.secondary")}
-                </Button>
-              </Link>
+                </Link>
+              </Button>
             </>
           )}
         </div>
 
         {!isNotFound && digest ? (
-          <div className="mt-6 max-w-xl rounded-md border border-border bg-muted/30 p-3">
+          <div className="mt-6 max-w-xl rounded-surface bg-surface p-4">
             <div className="text-mobile-caption pc:text-xs font-medium text-muted-foreground">
               {t("serverError.reference")}
             </div>

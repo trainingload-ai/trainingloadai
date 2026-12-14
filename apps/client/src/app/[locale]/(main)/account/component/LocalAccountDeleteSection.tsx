@@ -2,7 +2,8 @@
 
 import { useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { Loader2, ShieldAlert, Trash2 } from "lucide-react";
+import { Delete02Icon, Loading03Icon, ShieldAlertIcon } from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import { toast } from "sonner";
 import {
   AlertDialog,
@@ -66,8 +67,8 @@ export function LocalAccountDeleteSection() {
       <section className="rounded-surface bg-neutral-100 p-3 dark:bg-muted/45">
         <div className="flex flex-col gap-3 rounded-surface bg-background px-3 py-3 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex min-w-0 items-start gap-3">
-            <ShieldAlert
-              className="mt-0.5 h-4 w-4 shrink-0 text-destructive"
+            <HugeIcon icon={ShieldAlertIcon}
+              className="mt-1 h-4 w-4 shrink-0 text-destructive"
               aria-hidden="true"
             />
             <div className="min-w-0">
@@ -85,7 +86,7 @@ export function LocalAccountDeleteSection() {
             className="w-full shrink-0 sm:w-auto"
             onClick={() => setOpen(true)}
           >
-            <Trash2 />
+            <HugeIcon icon={Delete02Icon} />
             {t("localAction")}
           </Button>
         </div>
@@ -129,7 +130,7 @@ export function LocalAccountDeleteSection() {
                   disabled={deleting}
                   onClick={() => void deleteLocalAccount()}
                 >
-                  {deleting ? <Loader2 className="animate-spin" /> : <Trash2 />}
+                  {deleting ? <HugeIcon icon={Loading03Icon} className="animate-spin" /> : <HugeIcon icon={Delete02Icon} />}
                   {t("localAction")}
                 </Button>
               </>

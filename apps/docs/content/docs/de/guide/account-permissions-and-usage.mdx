@@ -1,11 +1,11 @@
 ---
 title: Konto, Berechtigungen, Exporte und KI-Nutzung
-description: Prüfe Kontosicherheit, verwalte Berechtigungen und Verbindungen, exportiere Kontodaten, behalte Mitgliedschaft und KI-Nutzung im Blick und lösche ein Konto sicher.
+description: Prüfe Kontosicherheit, verwalte mobile Berechtigungen, Athleten-Gedächtnis und KI-Datenschutz, verstehe Mitgliedschafts-Credits, exportiere deine Daten oder lösche dein Konto sicher.
 keywords:
   [
     "Trainingload.ai Konto",
     "mobile Berechtigungen",
-    "KI-Nutzung",
+    "KI-Nutzung Credits",
     "Passwort ändern",
     "automatische Schwellenwert-Updates",
     "Trainingload Daten exportieren",
@@ -15,195 +15,163 @@ keywords:
 
 # Konto, Berechtigungen, Exporte und KI-Nutzung
 
-Kontoeinstellungen steuern Identität und Zugriff; Berechtigungen bestimmen, welche Geräte- und Anbieterdaten in Trainingload.ai einfließen dürfen; die Nutzungsansicht erklärt Mitgliedschaft und KI-Verbrauch. Prüfe diese drei Bereiche gemeinsam, wenn du ein neues Gerät einrichtest oder nach einer fehlenden Funktion suchst.
+Verwalte Anmeldesicherheit, mobile Datenberechtigungen, KI-Datenschutz, Mitgliedschaft und KI-Coach-Credits zentral in deinen Kontoeinstellungen. Immer wenn du das Smartphone wechselst oder dich fragst, warum eine Funktion nicht verfügbar ist, ist dies die schnellste Checkliste.
 
-Diese Seite gilt für Cloud-Konten. Self-Hosting nutzt ein lokales persönliches Konto; dessen Einstellungen findest du unter [Self-Host-Konfiguration](/de/docs/self-host/configuration).
+Diese Anleitung gilt für Cloud-Konten. Wenn du Trainingload.ai selbst hostest, lies [Self-Host-Konfiguration](/de/docs/self-host/configuration) für lokales Konto und Modelleinrichtung.
 
-## Bevor du beginnst
+## Bevor du startest
 
 - Melde dich im Web und mobil mit demselben Trainingload.ai-Konto an.
-- Halte Zugriff auf deine Konto-E-Mail für Bestätigungscodes bereit.
-- Prüfe auf dem Smartphone, ob das Betriebssystem den Zugriff auf Health oder Standort bereits abgelehnt hat.
-- Entscheide vor dem Aktivieren eines Schalters, welche Schwellenwerte sich automatisch aktualisieren dürfen.
-- Teile niemals Bestätigungscodes, Passwörter, Verbindungsdaten oder Screenshots mit privaten Kontokennungen.
+- Stelle sicher, dass du Zugriff auf deine Konto-E-Mail für Bestätigungscodes hast.
+- Prüfe auf dem iPhone, ob du früher in den iOS-Einstellungen Zugriff auf Health, Bluetooth oder Standort abgelehnt hast.
+- Teile niemals Bestätigungscodes, Passwörter, Plattform-Zugangsdaten oder Screenshots mit privaten Kontodetails.
 
-## 1. Identität und Passwortstatus prüfen
+## 1. Anmeldedaten und Passwort prüfen
 
-Öffne im Web **Konto**. In der mobilen App öffnest du **Ich → Menü → Konto**.
+Öffne im Web **Konto** oder mobil **Profil → Menü → Konto**.
 
-Dort siehst du:
+Hier siehst du:
 
-- Anzeigename,
-- Konto-E-Mail und Verifizierungsstatus,
-- ob ein Passwort festgelegt ist.
+- deinen Anzeigenamen;
+- deine Konto-E-Mail und ob sie bestätigt ist;
+- ob ein Passwort festgelegt ist;
+- verknüpfte **Anmeldekonten** (Google, Apple oder GitHub – nur für den Login gedacht, getrennt von Fitnessplattformen mit deinen Trainingsdaten).
 
-Das Feld mit der aktuellen E-Mail-Adresse ist schreibgeschützt. Ist dein Konto noch nicht verifiziert, fordere einen sechsstelligen Bestätigungscode an und gib ihn vor Ablauf ein. Im Web bleibt ein gesendeter Code fünf Minuten gültig und lässt sich während des laufenden Countdowns nicht erneut anfordern.
+Deine Konto-E-Mail lässt sich derzeit nicht direkt auf dieser Seite ändern. Ist deine E-Mail noch nicht bestätigt, fordere einen sechsstelligen Code an und gib ihn innerhalb von fünf Minuten ein (warte den Countdown ab, bevor du einen neuen anforderst). Wähle **Passwort festlegen**, wenn du noch keines hast, oder **Passwort ändern** für ein bestehendes.
 
-Nutze **Passwort festlegen**, wenn das Konto noch kein Passwort hat, oder **Passwort ändern**, wenn bereits eines besteht. Auch bei einem OAuth-Konto kann stehen, dass kein Passwort gesetzt ist – verwende die angezeigte Passwort-Aktion, statt von einem Kontofehler auszugehen.
+### Passwort zurücksetzen oder eine andere App freigeben
 
-### Zugriff wiederherstellen und Anmeldung abschließen
-
-Nutze auf der Anmeldeseite **Passwort vergessen**, um eine Zurücksetzen-E-Mail anzufordern. Öffne ausschließlich den neuesten Link, vergewissere dich, dass er zur Zurücksetzen-Seite von Trainingload.ai führt, und lege dort ein neues Passwort fest. Ein abgelaufener, fehlerhafter oder bereits genutzter Token muss durch eine neue Anfrage ersetzt werden.
-
-Bei der OAuth-Anmeldung kann kurz eine Abschluss- oder Fehlerseite erscheinen, bevor die Rückkehr in die App erfolgt. Leitet die Abschlussseite nicht weiter, kehre zum Login zurück und versuche es einmal erneut; erscheint eine Fehlerseite, notiere den sichtbaren Fehlertext ohne Tokens oder die vollständige Callback-URL weiterzugeben.
-
-Wenn eine andere Anwendung Zugriff auf Trainingload.ai anfordert, zeigt die OAuth-Zustimmungsseite die anfragende App, das angemeldete Konto, die angeforderten Berechtigungen (Scopes) und die Rücksprungadresse an. Stimme nur zu, wenn alle vier Angaben deinen Erwartungen entsprechen. Bei Ablehnung wird kein Zugriff erteilt.
+Nutze **Passwort vergessen** auf dem Anmeldebildschirm und öffne nur die neueste E-Mail zum Zurücksetzen. Wenn eine andere App Verbindung zu deinem Trainingload.ai-Konto anfragt, zeigt der Freigabebildschirm anfragende App, angemeldetes Konto, angeforderte Berechtigungen und Rücksprungziel – stimme nur zu, wenn alle vier Angaben stimmen.
 
 <DocsScreenshot
   id="account-security-status"
   title="Kontoidentität und Sicherheitsstatus"
-  description="Prüfe Konto-E-Mail, Verifizierungsstatus und Passwortstatus, bevor du Verbindungen oder Mitgliedschaftseinstellungen änderst."
+  description="Prüfe unter Konto E-Mail-Bestätigung, Passwortstatus, Datenexport sowie Schnelllinks zu Athleten-Gedächtnis und Datenschutz & KI."
+  imageAlt="Web-Kontoseite mit E-Mail-Bestätigung, Passwort-Optionen, Datenexport und Links zu Datenschutz & KI sowie Athleten-Gedächtnis"
   route="Konto → Identität und Sicherheit"
 />
 
-## 2. Mobile Berechtigungen und Datenquellen prüfen [#2-review-mobile-permissions-and-data-sources]
+## 2. Athleten-Gedächtnis und KI-Datenschutz verwalten
 
-Öffne **Ich → Menü → Datenautorisierung** oder die mobile Seite **Berechtigungen**. Die Quellen sind in lokale Gerätequellen und Drittanbieterdienste unterteilt.
+Zwei Einstellungen unter **Konto** bleiben zwischen Web und Mobil synchron:
 
-Lokale Quellen umfassen:
+- **Athleten-Gedächtnis** (Web **Konto → Athleten-Gedächtnis**, mobil **Profil → Menü → Konto → Athleten-Gedächtnis**): die langfristigen Trainingsgewohnheiten ansehen, bearbeiten, pausieren, herunterladen oder leeren, die der KI-Coach kennt.
+- **Datenschutz & KI** (Web **Konto → Datenschutz & KI**, mobil **Profil → Menü → Konto → Datenschutz & KI**): KI-Datenfreigabe ein- oder ausschalten, aktiven KI-Anbieter und letztes Entscheidungsdatum prüfen oder (bei Self-Host) eigene KI-Zugangsdaten eintragen.
 
-- **Health**: Unterstützte Gesundheits- und Trainingsdaten zum Lesen freigeben, vollständigen oder teilweisen Status prüfen, historischen Abgleich anfordern, verbundene Geräte verwalten oder die System-Health-Einstellungen öffnen.
-- **Standort**: Routenaufzeichnung erlauben oder nach einer früheren Ablehnung die Systemeinstellungen öffnen.
+Alle Details und welche Funktionen ohne KI-Freigabe weiterlaufen, findest du unter [Athleten-Gedächtnis und KI-Datenschutz](/de/docs/guide/athlete-memory-and-ai-privacy).
 
-Drittanbieterquellen können Strava, Polar, COROS, Suunto, Wahoo und Intervals.icu umfassen. Jede Zeile zeigt ihren aktuellen Status. Öffne eine Quelle, um sie zu verbinden, anbieterspezifische Einstellungen zu prüfen oder zur Verbindungsseite zu wechseln.
+## 3. Mobile Berechtigungen und verbundene Plattformen prüfen
+
+Öffne mobil **Profil → Menü → Datenautorisierung** (oder **Berechtigungen**). Lokale iPhone-Berechtigungen und Drittanbieter sind getrennt aufgeführt:
+
+- **Health**: Lesezugriff auf Apple Health erlauben, prüfen ob der Zugriff vollständig oder teilweise ist, vergangene Daten synchronisieren oder direkt in die iOS-Health-Einstellungen springen.
+- **Standort**: GPS-Aufzeichnung für Outdoor-Workouts erlauben oder bei früherer Ablehnung direkt zu den iOS-Einstellungen wechseln.
+- **Drittanbieter-Plattformen**: Strava, Polar, COROS, Suunto, Wahoo, Intervals.icu und Garmin (inklusive Garmin-Historienimport) verbinden und verwalten.
 
 <DocsScreenshot
   id="mobile-permission-sources"
-  title="Mobile Berechtigungen und Verbindungsquellen"
-  description="Geräteberechtigungen und Anbieterverbindungen werden getrennt verwaltet. Dieses Beispiel zeigt Standort und Trainingsanbieter; öffne eine Quelle für ihre verfügbaren Aktionen."
-  route="Ich → Menü → Datenautorisierung"
+  title="Mobile Berechtigungen und verbundene Plattformen"
+  description="Smartphone-Berechtigungen und Fitness-Drittanbieter werden getrennt verwaltet – tippe auf jede Zeile für Status und Aktionen."
+  imageAlt="Mobile Ansicht Datenautorisierung mit Apple Health, Standort und Fitness-Drittanbieter-Verbindungen"
+  route="Profil → Menü → Datenautorisierung"
   platform="mobile"
 />
 
-Geräteberechtigung und Serververbindung sind getrennte Zustände. Health kann im Betriebssystem freigegeben sein, während die Geräteverbindung in Trainingload.ai noch neu verbunden werden muss. Öffne die Quellendetails nach der Rückkehr aus den Systemeinstellungen erneut, damit die App beide Zustände aktualisieren kann.
+Smartphone-Berechtigungen und Cloud-Sync-Status werden separat erfasst. Nachdem du eine Berechtigung in den iOS-Einstellungen geändert hast, kehre in Trainingload.ai in die jeweilige Zeile zurück, damit beide Zustände aktualisiert werden.
 
-## 3. Automatische Kennzahlen-Updates steuern
+## 4. Festlegen, welche Schwellenwerte automatisch aktualisiert werden
 
-Öffne im Web oder mobil **Konto → Automatisch aktualisieren**. Jeder Schalter erlaubt automatische Updates für genau eine Kennzahl:
+Öffne im Web oder mobil **Konto → Automatische Aktualisierung**, um zu bestimmen, welche Leistungsschwellen Trainingload.ai nach einer starken qualifizierenden Leistung automatisch aktualisieren darf:
 
 | Gruppe | Kennzahlen |
 | --- | --- |
 | Leistung | FTP, CP, W′, Pmax |
-| Pace | TP, CS |
-| Herzfrequenz | LTHR, Max-HF |
+| Pace | Schwellenpace (TP), Kritische Geschwindigkeit (CS) |
+| Herzfrequenz | LTHR, Max. HF |
 
-Aktiviere nur die Kennzahlen, die Trainingload.ai auf Basis geeigneter Nachweise selbst aktualisieren darf. Ein aktiver Schalter garantiert noch keinen sofortigen neuen Wert – das System benötigt weiterhin genügend passende Aktivitätsdaten.
+Das Aktivieren eines Schalters erlaubt lediglich künftige Aktualisierungen, sobald ausreichend belastbare Daten vorliegen – deine aktuellen Werte ändern sich nicht sofort. Monatliche Basis-Updates für Ruhepuls und Körpergewicht aus täglichen Gesundheitsdaten findest du unter [Profil, Schwellenwerte und Zonen](/de/docs/guide/profile-thresholds-zones) und [Gesundheitsdaten](/de/docs/guide/health-records).
 
-Automatische Updates können Schwellenwerte verändern, auf denen Zonen, Diagramme, strukturierte Einheiten und die Belastungsinterpretation beruhen. Prüfe nach einem Update den Kennzahlenverlauf und eine aktuelle Aktivität, bevor du alte und neue Zeiträume direkt miteinander vergleichst.
+## 5. Mitgliedschaft und KI-Coach-Credits verstehen
 
-## 4. Mitgliedschaft und KI-Nutzung prüfen
+Die Mitgliedschaftskarte unter **Konto** zeigt deinen aktuellen Tarif, das Verlängerungs- oder Ablaufdatum, den Zahlungsanbieter und ob eine Kündigung zum Periodenende vorgemerkt ist. Abos über unterstützte Kanäle bieten direkt einen Verwaltungslink in der App.
 
-Die Mitgliedschaftskarte unter Konto zeigt:
+Öffne **Nutzung** über die Mitgliedschaftskarte im Web – oder **Profil → Nutzung** mobil –, um Folgendes zu prüfen:
 
-- aktueller Tarif und Aktivstatus,
-- Abrechnungszeitraum bzw. Ablaufdatum,
-- Abrechnungsquelle,
-- ob eine Kündigung zum Ende des Zeitraums vorgemerkt ist.
+- deinen aktuellen Tarif und dein verfügbares Credit-Guthaben;
+- wie viele monatliche Abo-Credits du verbraucht hast, wie viele übrig sind und wann sie ablaufen;
+- eventuelle Zusatz-Creditpakete und deren frühestes Ablaufdatum;
+- Nutzungstrends über 1 Tag, 7 Tage, 30 Tage, diesen Monat oder letzten Monat samt Einzelaufstellung (Standard-Chats, Tiefen-Chats, monatliche Gutschriften, Creditpakete, Boni, Erstattungen und automatische Saldenausgleiche).
 
-Nur ein aktives Abonnement aus der unterstützten Abo-Abrechnungsquelle bietet die direkte Abo-Verwaltung in der App. Andere Zugangsarten zeigen den Mitgliedschaftsstatus eventuell ohne dieselben Verwaltungsaktionen.
-
-Öffne **Nutzung** über die Mitgliedschaftskarte oder den mobilen Kontobereich. Die Seite zeigt:
-
-- aktuellen Tarif,
-- verfügbare KI-Credits – einschließlich eines negativen Saldos, wenn die letzte abgeschlossene Aktion das vorherige Guthaben überschritten hat,
-- verbrauchte, verbleibende und ablaufende monatliche Abo-Credits,
-- verfügbares oder an die Mitgliedschaft gebundenes Credit-Paket-Guthaben samt nächstem Ablaufdatum,
-- offenen Fehlbetrag, Verbrauchstrends, Anzahl der Aktionen und einzelne Buchungseinträge.
-
-Wähle 1 Tag, 7 Tage, 30 Tage, laufenden Monat oder letzten Monat. Im Buchungsprotokoll erkennst du Standard- (1×), Deep- (3×) und Mischmodus-Aktionen sowie Abo-Gutschriften, Credit-Pakete, Geschenke, Erstattungen und Ausgleichsbuchungen. Ein Credit entspricht 1.000 äquivalenten Tokens nach Anwendung von gecachtem Input, ungecachtem Input, Output, Modus- und globalen Multiplikatoren – er entspricht keiner festen Anzahl an Nachrichten.
+**So funktionieren Credits**: Credits bemessen sich nach der Menge an Text und Trainingsdaten, die je Gespräch oder Analyse verarbeitet werden, multipliziert mit dem gewählten Modus – nicht nach einer pauschalen Nachrichtenanzahl. Kurze Rückfragen brauchen sehr wenige Credits, tiefe Mehrwochen-Auswertungen mehr: **Standardmodus** rechnet 1×, der gründlichere **Tiefenmodus** 3×. Übersteigt eine Antwort knapp dein Restguthaben, beendet Trainingload.ai die Antwort trotzdem vollständig; dein Guthaben erscheint kurzzeitig negativ und gleicht sich bei der nächsten Gutschrift automatisch aus.
 
 <DocsScreenshot
   id="ai-usage-ledger"
-  title="KI-Nutzungsübersicht und Buchungsprotokoll"
-  description="Vergleiche Tarif, verbleibende Kontingente, Periodenverbrauch, Trends im gewählten Zeitraum und das vollständige Buchungsprotokoll."
+  title="KI-Nutzungsübersicht und Credit-Verlauf"
+  description="Prüfe Tarif, verbleibende Credits, Nutzungstrends im Zeitverlauf und jede einzelne Gutschrift oder Abbuchung in einer Ansicht."
+  imageAlt="Web-Nutzungsansicht mit Tarif-Credits, Verbrauchstrend-Diagramm und Einzelaufstellung der Credits"
   route="Konto → Nutzung"
 />
 
-## 5. App-Einstellungen festlegen
+## 6. Anzeigeeinstellungen festlegen
 
-Öffne im Web **Einstellungen**, um Folgendes festzulegen:
+Öffne im Web **Einstellungen**, um Folgendes anzupassen:
 
-- helles, dunkles oder System-Design,
-- metrische oder imperiale Einheiten,
-- Verhalten der Diagramm-X-Achse,
-- 12-Stunden- oder 24-Stunden-Zeitformat,
-- bevorzugte Sprache der Oberfläche.
+- helles, dunkles oder System-Design;
+- metrische oder imperiale Einheiten;
+- Darstellung der horizontalen Diagrammachsen;
+- 12-Stunden- oder 24-Stunden-Zeitformat;
+- deine bevorzugte Oberflächensprache.
 
-Diese Optionen gelten zunächst nur vorläufig, bis du auf **Speichern** klickst. Eine Sprachänderung wechselt auch die aktuelle Route auf die gewählte Sprache und speichert die Einstellung für spätere Besuche. Einheiten und Zeitformat ändern nur die Darstellung; sie überschreiben keine gespeicherten Aktivitätsdaten.
+Klicke abschließend auf **Speichern**. Das Ändern von Einheiten oder Zeitformat ändert nur die Darstellung und verändert niemals deine Originaldateien.
 
-## 6. Kontodaten exportieren
+## 7. Kontodaten exportieren
 
-Öffne im Web **Konto → Datenexport**. Wähle den Export, der zu deinem Ziel passt:
+Öffne im Web **Konto → Datenexport** oder mobil **Profil → Datenexport**. Wähle das passende Paket:
 
-- **KI-Analyse** erstellt ein kompaktes, analyseorientiertes Paket ohne die ursprünglich hochgeladenen Originaldateien.
-- **Vollständiges Backup** erstellt ein umfassenderes Archiv und kann Originaldateien enthalten, sofern exakte Standortdaten beibehalten werden.
+- **KI-Analyse**: ein leichteres, für Auswertungen strukturiertes Paket ohne ursprüngliche Upload-Dateien.
+- **Vollständiges Backup**: ein umfassendes Archiv, das bei Beibehaltung exakter GPS-Positionen auch deine Original-Workout-Dateien enthalten kann.
 
-Lege vor dem Anfordern fest, wie Routenstandorte behandelt werden sollen:
+Lege vor dem Start fest, wie Standortdaten behandelt werden:
 
-- häufig besuchte Orte unkenntlich machen,
-- GPS-Daten entfernen,
-- exakte Standorte beibehalten.
+- häufig besuchte Orte (wie Zuhause oder Arbeit) ausblenden;
+- alle GPS-Standortdaten entfernen;
+- exakte Standorte beibehalten (erforderlich, wenn Originaldateien enthalten sein sollen).
 
-Das Einschließen von Originaldateien erzwingt die Beibehaltung exakter Standorte, da diese Dateien eigene Standortdaten enthalten können. Behandle einen Export mit exakten Standorten als sensibel und lade ihn weder bei einem KI-Dienst hoch noch teile ihn mit Dritten, solange du nicht genau weißt, was das Archiv enthält.
+Die Erstellung läuft im Hintergrund, du musst die Seite also nicht offen lassen. Aktualisiere die Liste nach kurzer Zeit und lade dein Archiv herunter, sobald der Status **Bereit** lautet und bevor der Link abläuft. Behandle jedes Archiv mit exakten GPS-Daten als vertrauliche personenbezogene Daten.
 
-Die Exporterstellung läuft asynchron. Lass die Seite offen oder kehre später zurück, aktualisiere den letzten Job und lade das Archiv erst herunter, wenn der Status **Bereit** lautet. Die Seite zeigt Archivgröße und Ablaufzeit an. Einen fertigen, fehlgeschlagenen oder abgelaufenen Export-Job kannst du aus der Liste entfernen.
+## 8. Konto sicher löschen
 
-## 7. Konto sicher löschen
+Das Löschen deines Kontos ist endgültig und kann nicht rückgängig gemacht werden. Bevor du den Vorgang mobil startest:
 
-Die Kontolöschung ist dauerhaft und läuft asynchron. Bevor du sie auf dem Smartphone startest:
+1. Exportiere alle Trainings- oder Gesundheitsdaten, die du behalten möchtest.
+2. Prüfe deine aktive Mitgliedschaft und kündige bei Bedarf die Verlängerung (Apple-Abos werden über Apple abgerechnet und müssen separat in den Apple-Abonnements deines iPhones gekündigt werden – das Löschen deines Trainingload.ai-Kontos beendet keine Apple-Abrechnung).
+3. Lies und bestätige alle abschließenden Kontrollkästchen, sende ab und warte auf den Bestätigungsbildschirm.
 
-1. Exportiere alle Daten, die du behalten möchtest.
-2. Prüfe die angezeigte Mitgliedschaft und den Abrechnungsanbieter.
-3. Kündige die Verlängerung, sofern der Ablauf dies verlangt.
-4. Lies und bestätige jede abschließende Zustimmung.
-5. Sende den Löschantrag ab und warte auf die Bestätigungsseite, bevor du den Ablauf verlässt.
-
-Der Antrag meldet dein Konto ab und beendet den aktiven Zugriff, während die Löschung im Hintergrund weiterläuft. Der Abschluss wird in der Regel innerhalb von 24 Stunden erwartet und kann bis zu 7 Tage dauern. Die Bestätigungsseite führt zurück zum Login; das alte Konto lässt sich danach nicht wiederherstellen.
-
-Der Umgang mit Abonnements hängt von der aktiven Abrechnungsquelle ab. Über das Web abgerechnete Verlängerungen müssen eventuell vor der Löschung gekündigt werden. Über Apple laufende Verlängerungen werden direkt über Apple verwaltet und können weiterlaufen, wenn du sie nach dem Löschen des Trainingload.ai-Kontos nicht separat bei Apple kündigst. Eine Kontolöschung beinhaltet keinen automatischen Anspruch auf Rückerstattung, und ein späterer erneuter Abo-Abschluss stellt gelöschte Daten nicht wieder her.
-
-## 8. Geräteübergreifende Einstellungen überprüfen
-
-Nach Änderungen an Konto, Verbindungen, Berechtigungen oder automatischen Updates:
-
-1. Speichere oder schließe die Aktion auf dem aktuellen Gerät ab.
-2. Kehre zur Quellenliste zurück und prüfe den angezeigten Status.
-3. Aktualisiere das andere Gerät.
-4. Prüfe, ob dieselbe Konto-E-Mail und die jeweilige serverseitige Einstellung angezeigt werden.
-5. Prüfe lokale Berechtigungen direkt im Betriebssystem des Geräts, auf dem sie erteilt wurden – lokale Berechtigungen werden nicht auf andere Smartphones übertragen.
+Du wirst sofort abgemeldet, während die Bereinigung im Hintergrund abgeschlossen wird (in der Regel innerhalb von 24 Stunden, spätestens nach 7 Tagen). Eine Kontolöschung löst keine automatische Erstattung aus, und ein späteres neues Abo stellt gelöschte Daten nicht wieder her.
 
 ## Einrichtung überprüfen
 
-- Web- und mobile Sitzung zeigen dieselbe Konto-E-Mail.
-- E-Mail-Verifizierung und Passwortstatus passen zur gewünschten Anmeldemethode.
-- Health und Standort zeigen den erwarteten Gerätestatus.
-- Drittanbieter zeigen den erwarteten Verbindungsstatus auf dem Server.
-- Es sind nur die gewünschten Schalter für automatische Kennzahlen-Updates aktiv.
-- Mitgliedschaftsstatus und Nutzungsprotokoll passen zu jüngsten Gutschriften oder KI-Aktionen.
-- Ein angeforderter Export erreicht den Status Bereit, lässt sich vor Ablauf herunterladen und berücksichtigt die gewählte Standort-Datenschutzoption.
-- Design-, Einheiten-, Diagramm-, Zeitformat- und Spracheinstellungen bleiben nach erneutem Öffnen von Einstellungen erhalten.
+- Web und Mobil zeigen dieselbe Konto-E-Mail und denselben Passwortstatus.
+- Health, Standort und Drittanbieter zeigen nach dem Aktualisieren den erwarteten Verbindungsstatus.
+- **Athleten-Gedächtnis** und **Datenschutz & KI** entsprechen deinen Wünschen.
+- Nur die Schwellenwerte, die automatisch aktualisiert werden sollen, sind aktiviert.
+- Mitgliedschaftsstatus, verbleibende Credits und jüngste KI-Coach-Nutzung stimmen überein.
+- Ein angeforderter Datenexport erreicht den Status **Bereit** und lädt mit deiner gewählten Standort-Datenschutzoption sauber herunter.
 
 ## Fehlerbehebung
 
-- **Der Bestätigungscode funktioniert nicht:** Gib alle sechs Ziffern ein, prüfe die E-Mail-Adresse und die Gültigkeit und fordere erst dann einen neuen Code an, wenn die Schaltfläche zum erneuten Senden aktiv ist.
-- **Die E-Mail-Adresse lässt sich nicht bearbeiten:** Eine E-Mail-Änderung ist in der aktuellen Konto-Oberfläche nicht vorgesehen; das Feld ist bewusst schreibgeschützt.
-- **Health ist autorisiert, aber nicht verbunden:** Öffne Health erneut, prüfe den App-/Server-/Geräte-Verbindungsstatus und nutze bei Bedarf die Option zum erneuten Verbinden.
-- **Standort bleibt abgelehnt:** Öffne die App-Einstellungen des Betriebssystems; eine einmal abgelehnte Berechtigung zeigt eventuell keinen neuen Systemdialog mehr an.
-- **Ein Anbieter erscheint nach OAuth als getrennt:** Aktualisiere den Quellenstatus, prüfe, ob dasselbe Trainingload.ai-Konto angemeldet ist, und kontrolliere die anbieterspezifischen Einstellungen.
-- **Eine automatische Kennzahl hat sich nicht geändert:** Prüfe, ob der Schalter aktiviert ist und ob aktuelle geeignete Aktivitäten genügend unterstützte Daten liefern.
-- **Die Nutzungsansicht wirkt leer:** Wähle einen größeren Zeitraum und prüfe, ob das Konto überhaupt KI-Gutschriften oder Verbrauchsereignisse hat.
-- **Die Mitgliedschaft lässt sich in der App nicht verwalten:** Die Verwaltung erscheint nur bei unterstützten aktiven Abo-Quellen; prüfe die angezeigte Abrechnungsquelle.
-- **Ein Export startet nicht:** Warte, bis der laufende Export-Job abgeschlossen ist, lade die Seite neu und versuche es erneut.
-- **Ein Export ist abgelaufen:** Entferne den abgelaufenen Job und fordere ein neues Archiv mit den gewünschten Datenschutzoptionen an.
-- **Die Kontolöschung wird durch ein Abonnement blockiert:** Folge dem im Löschdialog angezeigten Schritt für deinen Abrechnungsanbieter und aktualisiere anschließend den Status. Bei Apple-Abrechnung kündige die Verlängerung separat über Apple.
-- **Ein Zurücksetzen-Link wird abgelehnt:** Fordere eine neue E-Mail an und nutze den neuesten Link; verwende keinen bereits genutzten oder abgelaufenen Token.
-- **Die OAuth-Zustimmungsseite wirkt ungewohnt:** Lehne die Anfrage ab und prüfe anfragende App, Scopes, Konto und Rücksprungziel, bevor du es erneut versuchst.
-- **Eine Einstellung wirkt unverändert:** Klicke auf Speichern und öffne Einstellungen erneut; lokale Anzeigeoptionen und serverseitige Spracheinstellungen können sich zeitversetzt aktualisieren.
+- **Der Bestätigungscode funktioniert nicht:** Prüfe alle sechs Ziffern und deine E-Mail-Adresse, achte auf das Fünf-Minuten-Fenster und warte den Countdown ab, bevor du einen neuen Code anforderst.
+- **Ich kann meine E-Mail-Adresse nicht ändern:** Eine direkte Änderung der Konto-E-Mail auf der Kontoseite wird derzeit nicht unterstützt.
+- **Apple Health ist in iOS aktiviert, aber die App zeigt weiterhin getrennt:** Öffne **Health** unter **Datenautorisierung** erneut und verbinde bei Aufforderung neu.
+- **Standort zeigt weiterhin abgelehnt:** Öffne die iOS-Einstellungen für Trainingload.ai und aktiviere den Standort manuell – nach einer Ablehnung blendet iOS den Dialog kein zweites Mal ein.
+- **Neuer Export startet nicht oder älterer Export ist abgelaufen:** Warte, bis ein laufender Export fertig ist, oder entferne den abgelaufenen Eintrag und starte einen neuen.
+- **Aktives Abo blockiert die Kontolöschung:** Folge dem Kündigungshinweis deines Zahlungsanbieters (Apple-Abo separat in Apple-Abonnements kündigen), lade neu und versuche es erneut.
+- **Anzeigeeinstellungen wurden nicht übernommen:** Stelle sicher, dass du auf **Speichern** geklickt hast, und prüfe die Einstellungen nach erneutem Öffnen.
 
 ## Nächste Schritte
 
-- [Trainingsdaten verbinden](/de/docs/guide/connect-data)
-- [Integrationen](/de/docs/guide/integrations)
+- [Athleten-Gedächtnis und KI-Datenschutz](/de/docs/guide/athlete-memory-and-ai-privacy)
 - [Profil, Schwellenwerte und Zonen](/de/docs/guide/profile-thresholds-zones)
-- [Mobile Aufzeichnung](/de/docs/guide/mobile-recording)
-- [Benachrichtigungen und automatische Auswertungen](/de/docs/guide/notifications-and-reviews)
+- [Strava, Garmin und COROS verbinden](/de/docs/guide/connect-third-party-platforms)
+- [Geplante Einheiten mit Uhren und Radcomputern synchronisieren](/de/docs/guide/workout-sync-to-devices)
+- [Benachrichtigungen](/de/docs/guide/notifications-and-reviews)

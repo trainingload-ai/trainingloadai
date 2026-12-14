@@ -225,52 +225,15 @@ const userSetting = recordSchema({
 
 const athleteMemory = recordSchema({
   id: "athlete-memory",
-  title: "Athlete memory fact",
-  description:
-    "A user-visible fact saved from a Coach conversation for relevant future conversations and athlete-state assessments.",
+  title: "Current athlete.md",
+  description: "The current editable athlete memory document. No memory history is retained.",
   properties: {
-    id: requiredString("The stable memory fact identifier."),
-    kind: requiredString("The memory fact kind."),
-    category: requiredString("The user-visible memory category."),
-    claim: requiredString("The concise factual claim saved for future use."),
-    status: requiredString("The current lifecycle status of the fact."),
-    epistemicStatus: requiredString(
-      "Whether the fact is model-extracted, user-confirmed, or otherwise qualified.",
-    ),
-    confidence: number("The bounded extraction confidence from zero to one."),
-    eventStart: string(
-      "The beginning of the real-world event interval in ISO 8601 format.",
-      "date-time",
-    ),
-    eventEnd: string(
-      "The end of the real-world event interval in ISO 8601 format.",
-      "date-time",
-    ),
-    timeText: string("The original relative or absolute time expression."),
-    timezone: requiredString("The IANA timezone used to resolve event time."),
-    validFrom: string(
-      "The time from which the fact is applicable.",
-      "date-time",
-    ),
-    validUntil: string("The fact expiry time, when bounded.", "date-time"),
-    decayProfile: requiredString("The relevance decay policy identifier."),
+    name: { ...requiredString("The document filename."), const: "athlete.md" },
+    markdown: requiredString("The complete current Markdown document."),
     version: requiredInteger("The optimistic concurrency version."),
-    createdAt: requiredString("The creation time.", "date-time"),
-    updatedAt: requiredString("The last correction time.", "date-time"),
+    updatedAt: requiredString("The last update time.", "date-time"),
   },
-  required: [
-    "id",
-    "kind",
-    "category",
-    "claim",
-    "status",
-    "epistemicStatus",
-    "timezone",
-    "decayProfile",
-    "version",
-    "createdAt",
-    "updatedAt",
-  ],
+  required: ["name", "markdown", "version", "updatedAt"],
 });
 
 const autoUpdateSetting = recordSchema({

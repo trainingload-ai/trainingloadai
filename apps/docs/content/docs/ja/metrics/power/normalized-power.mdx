@@ -1,55 +1,35 @@
 ---
-title: Normalized Power (NP)
-description: 変動の大きいパワー走の生理的コストを、一定強度に換算して表す指標です。
-keywords:
-  [
-    "Normalized Power",
-    "NP",
-    "TSS",
-    "IF",
-    "Training Stress Score",
-    "Variability Index",
-    "VI",
-  ]
+title: 標準化パワー（Normalized Power, NP）
+description: 標準化パワー（NP）は出力変動のあるライドの生理的負担を一定パワーに換算した指標で、TSS・IF・変動指数（VI）の基礎となります。
+keywords: ["Normalized Power", "NP", "標準化パワー", "サイクリングパワー", "TSS", "IF", "VI"]
 ---
 
-# Normalized Power (NP)
+# 標準化パワー（Normalized Power, NP）
 
-Normalized Power (NP) は、変動するパワーデータを「同じ生理的コストを持つ一定パワー」に換算する指標です。
+**標準化パワー（NP）**は、時間とともに上下するパワー出力を「同じ生理的負担になる一定のパワー」へ換算する指標です。単純な平均パワーより高強度スパイクの影響を強く反映するため、インターバルやレースの負荷（TSS）評価に適しています。
 
-平均パワーよりも高強度の上げ下げに敏感で、インターバルやレースの負荷を評価しやすくします。
+## なぜ NP が必要なのか？
 
-## なぜ NP が必要か
+グリコーゲン消費や乳酸蓄積といった生理負担は出力に対して非線形に増えます。「200 W 一定で1時間」と「100 W 30分＋300 W 30分」は平均パワーが同じ 200 W でも、後者のほうがはるかにきつくなります。NP は**4乗重み付け**によって高出力区間の負担を適切に評価します。
 
-生理的コストは強度に対して直線的ではありません。300 W のストレスは、100 W の楽さで単純に相殺されるわけではありません。
+## Trainingload.ai での計算方法
 
-そのため NP は、高いパワー区間を **4 乗重み付け** で強調し、代謝コストに近い値を出します。
-
-## 計算方法
-
-Trainingload.ai は一般的な NP 定義に従います。
+30秒移動平均を4乗して平均し、4乗根をとります。
 
 ```text
-P_smooth(t) = 30 秒移動平均
-NP = 4th_root( average(P_smooth^4) )
+P_smooth(t) = (1/30) * sum_{i=0..29} P(t-i)
+NP = 4th_root( (1/N) * sum_{j=1..N} (P_smooth(j))^4 )
 ```
 
-## 使いどころ
+## 主な活用シーン
 
-### レース分析
+- **レース分析**：クリテリウムでは頻繁な加減速で NP が平均パワーを大きく上回ります。一方、TT やトライアスロンでは NP が平均パワーに近いほど安定したペース配分だったと言えます。
+- **TSS 算出**：`IF = NP / FTP` を通じて [TSS](/ja/docs/metrics/training-load/training-stress-score) の基盤になります。
 
-クリテリウムや集団走のように加減速が多い場合、NP は平均パワーよりも実際のきつさを反映しやすくなります。
+> **アドバイス**：20分未満の短いセッションでは NP がぶれやすいため最大パワーやラップ平均を重視してください。また、リカバリーライドで数字を稼ぐためにスプリントを入れないようにし、[変動指数（VI）](./variability-index) とセットで確認しましょう。
 
-### トレーニング負荷
+## 関連ドキュメント
 
-NP は [TSS](/ja/docs/metrics/training-load/training-stress-score) の重要な入力です。
-
-```text
-IF = NP / FTP
-```
-
-## 注意点
-
-- 20 分未満の短い活動では意味が薄くなりやすい。
-- 回復走でスプリントを入れて NP を上げても、目的から外れる。
-- [VI](/ja/docs/metrics/power/variability-index) と一緒に見ると、どれだけ変動した走りかがわかります。
+- [変動指数（VI）](/ja/docs/metrics/power/variability-index)
+- [トレーニングストレススコア（TSS）](/ja/docs/metrics/training-load/training-stress-score)
+- [強度係数（IF）](/ja/docs/metrics/training-load/intensity-factor)

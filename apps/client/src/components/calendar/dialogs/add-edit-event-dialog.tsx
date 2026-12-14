@@ -168,7 +168,7 @@ export function AddEditEventDialog({
                       id="title"
                       placeholder={t("enterTitle")}
                       {...field}
-                      className={fieldState.invalid ? "border-red-500" : ""}
+                      className={fieldState.invalid ? "ring-2 ring-destructive" : ""}
                     />
                   </FormControl>
                   <FormMessage />
@@ -198,7 +198,7 @@ export function AddEditEventDialog({
                   <FormControl>
                     <Select value={field.value} onValueChange={field.onChange}>
                       <SelectTrigger
-                        className={`w-full ${fieldState.invalid ? "border-red-500" : ""}`}
+                        className={`w-full ${fieldState.invalid ? "ring-2 ring-destructive" : ""}`}
                       >
                         <SelectValue placeholder={t("selectVariant")} />
                       </SelectTrigger>
@@ -230,7 +230,7 @@ export function AddEditEventDialog({
                     <Textarea
                       {...field}
                       placeholder={t("enterDescription")}
-                      className={fieldState.invalid ? "border-red-500" : ""}
+                      className={fieldState.invalid ? "ring-2 ring-destructive" : ""}
                     />
                   </FormControl>
                   <FormMessage />

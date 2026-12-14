@@ -21,5 +21,6 @@ describe("unprefixed callback routing", () => {
     expect(source).toContain(
       'response.headers.set("Referrer-Policy", "no-referrer")',
     );
+    expect(source).toContain("REQUEST_PATH_HEADER");
   });
 });

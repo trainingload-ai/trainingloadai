@@ -24,8 +24,17 @@ describe('coach skill catalog', () => {
 
   it('resolves only explicit skill names and aliases deterministically', () => {
     expect(getCoachSkillByName('plan-builder')?.name).toBe('plan-builder');
+    expect(getCoachSkillByName('schedule-management')?.name).toBe(
+      'schedule-management',
+    );
+    expect(getCoachSkillByName('plan-followup')?.name).toBe(
+      'schedule-management',
+    );
+    expect(getCoachSkillByName('workout-management')?.name).toBe(
+      'schedule-management',
+    );
     expect(getCoachSkillByName('workout-scheduling')?.name).toBe(
-      'workout-management',
+      'schedule-management',
     );
     expect(getCoachSkillByName('single-workout-generator')?.name).toBe(
       'workout-generator',

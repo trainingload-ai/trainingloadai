@@ -1,9 +1,10 @@
 "use client";
 
-import { LoaderCircle } from "lucide-react";
+import { Loading03Icon } from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import { useTranslations } from "next-intl";
 import type { ReactNode, TouchEvent } from "react";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { cn } from "@/lib/utils";
 import { MOBILE_MEDIA_QUERY } from "@/hooks/use-mobile";
 
@@ -25,14 +26,18 @@ export function MobilePullToRefresh({
   const distanceRef = useRef(0);
   const [distance, setDistance] = useState(0);
   const [refreshing, setRefreshing] = useState(false);
-  const enabled =
-    typeof window !== "undefined" &&
-    window.matchMedia(MOBILE_MEDIA_QUERY).matches;
-  const reduceMotion =
-    typeof window !== "undefined" &&
-    window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const [reduceMotion, setReduceMotion] = useState(false);
+
+  useEffect(() => {
+    const mediaQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const update = () => setReduceMotion(mediaQuery.matches);
+    update();
+    mediaQuery.addEventListener("change", update);
+    return () => mediaQuery.removeEventListener("change", update);
+  }, []);
 
   function handleTouchStart(event: TouchEvent<HTMLDivElement>) {
+    const enabled = window.matchMedia(MOBILE_MEDIA_QUERY).matches;
     const scrollTop =
       event.currentTarget.closest("main")?.scrollTop ?? window.scrollY;
     if (!enabled || scrollTop > 0 || refreshing) return;
@@ -128,8 +133,8 @@ export function MobilePullToRefresh({
             }}
           >
             {refreshing ? (
-              <LoaderCircle
-                className="mr-1.5 size-3.5 animate-spin text-emerald-600 dark:text-emerald-400"
+              <HugeIcon icon={Loading03Icon}
+                className="mr-2 size-3.5 animate-spin text-brand"
                 aria-hidden="true"
               />
             ) : null}

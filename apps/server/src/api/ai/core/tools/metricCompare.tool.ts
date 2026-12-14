@@ -1,3 +1,4 @@
+import type { CoachMetricCardPayload } from '@shared/coach-metric-card';
 import {
   aiToolError,
   buildAiTool,
@@ -5,10 +6,12 @@ import {
   requireSignedInUser,
   type AiToolDef,
 } from '../tool.types';
+import { projectMetricCompareCard } from '../coach-metric-card-projector';
 
 type Input = {
   metric: string;
   sportType?: string;
+  presentCard?: boolean;
 };
 
 type Output = {
@@ -39,6 +42,7 @@ type Output = {
     enabled: boolean | null;
     behavior: string;
   };
+  metricCard?: CoachMetricCardPayload;
 };
 
 export const metricCompareTool: AiToolDef<Input, Output> = buildAiTool({
@@ -64,6 +68,11 @@ export const metricCompareTool: AiToolDef<Input, Output> = buildAiTool({
         description:
           'Optional sport type for sport-specific metrics: RUN, CYCLING, SWIM.',
       },
+      presentCard: {
+        type: 'boolean',
+        description:
+          'Set true ONLY when the athlete asks to view a source comparison card.',
+      },
     },
   },
   validateInput: async (_ctx, input) =>
@@ -71,5 +80,21 @@ export const metricCompareTool: AiToolDef<Input, Output> = buildAiTool({
       ? { ok: true }
       : aiToolError('Missing metric name', 'INVALID_INPUT'),
   checkPermissions: async (ctx) => requireSignedInUser(ctx),
-  execute: async (ctx, input) => ctx.coachTools.metricCompare(ctx, input),
+  summarizeForModel: ({ input, output }) => {
+    const { metricCard, ...rest } = output;
+    return {
+      ...rest,
+      cardPresented: Boolean(input.presentCard === true && metricCard),
+    };
+  },
+  execute: async (ctx, input) => {
+    const data = await ctx.coachTools.metricCompare(ctx, input);
+    const observedAt = (ctx.currentTurnStartedAt ?? new Date()).toISOString();
+    const metricCard = projectMetricCompareCard({
+      output: data,
+      lang: ctx.lang,
+      observedAt,
+    });
+    return { ...data, metricCard };
+  },
 });

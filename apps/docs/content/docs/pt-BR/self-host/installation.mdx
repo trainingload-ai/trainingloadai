@@ -1,47 +1,47 @@
 ---
-title: Início rápido da auto-hospedagem
-description: Verifique um pacote assinado do Trainingload.ai, instale a instância local, configure a conta Owner e crie o primeiro backup verificado.
-seoTitle: "Instalar o Trainingload.ai em Auto-hospedagem (Pacote Assinado)"
-seoDescription: "Siga o início rápido oficial de auto-hospedagem do Trainingload.ai para Linux, macOS ou Windows: verifique o pacote, instale com segurança, crie o Owner e faça backup."
+title: Início rápido de auto-hospedagem
+description: Verifique uma release assinada do Trainingload.ai, instale a instância local, crie a conta Owner e faça seu primeiro backup verificado.
+seoTitle: "Instalar Trainingload.ai Auto-Hospedado com Release Assinada"
+seoDescription: "Siga o início rápido oficial do Trainingload.ai no Linux, macOS ou Windows: verifique a release, instale com segurança, crie o Owner e faça o primeiro backup."
 keywords:
   [
     "instalar Trainingload.ai",
-    "início rápido auto-hospedagem",
-    "pacote de lançamento assinado",
-    "auto-hospedagem Docker Compose",
+    "início rápido self-host",
+    "pacote de release assinado",
+    "Docker Compose self-host",
   ]
 ---
 
-# Início rápido da auto-hospedagem
+# Início rápido de auto-hospedagem
 
 ## Resultado esperado
 
-Você terminará com uma instância local do Trainingload.ai em execução, uma conta Owner criada, verificação de integridade aprovada e um primeiro backup verificado.
+Você terminará com uma instância local do Trainingload.ai rodando, sua conta pessoal Owner pronta, uma verificação de saúde aprovada e seu primeiro backup verificado.
 
 ## Antes de começar
 
 Prepare um destes hosts suportados:
 
 - Ubuntu 24.04 em `amd64` ou `arm64`;
-- macOS em Apple Silicon com Docker Desktop;
-- Windows 11 em `amd64` com Docker Desktop usando WSL2 e contêineres Linux.
+- macOS com Apple Silicon e Docker Desktop;
+- Windows 11 em `amd64` com Docker Desktop usando WSL2 e containers Linux.
 
 O host também precisa de:
 
 - Node.js 22 ou superior;
 - Docker Engine e Docker Compose v2;
 - Cosign com suporte a `verify-blob --bundle`;
-- pelo menos 2 CPUs, 2 GiB de memória e 5 GiB de disco livre para o Core Local.
+- pelo menos 2 núcleos de CPU, 2 GiB de RAM e 5 GiB livres em disco para Core Local.
 
-Baixe o arquivo compactado da versão exata, o arquivo de checksum e o pacote de assinatura do checksum na página oficial de [GitHub Releases](https://github.com/trainingload-ai/trainingloadai/releases). Não use um clone do código-fonte nem um pacote sem versão como implantação de produção.
+Baixe o arquivo compactado da versão exata, o arquivo de checksum `.sha256` e o pacote de assinatura `.sha256.bundle.json` na página oficial de [GitHub Releases](https://github.com/trainingload-ai/trainingloadai/releases). Não use um clone do repositório nem um arquivo sem versão para uso em produção.
 
-O diretório de dados padrão é `./data` dentro da pasta extraída do lançamento. Se você precisar de um disco dedicado ou de outro caminho, leia [Escolher o caminho local de dados](/pt-BR/docs/self-host/configuration#choose-the-local-data-path) antes de executar o instalador.
+O diretório padrão de dados é `./data` dentro da pasta extraída da release. Se quiser guardar os dados em um disco dedicado ou caminho personalizado, leia [Escolher o caminho local de dados](/pt-BR/docs/self-host/configuration#choose-the-local-data-path) antes de rodar o instalador.
 
 ## Instalar no Linux, macOS ou WSL2
 
 ### 1. Verifique o arquivo baixado
 
-Execute estes comandos no diretório que contém os três arquivos baixados:
+Execute estes comandos na pasta que contém os três arquivos baixados:
 
 ```bash
 version='<exact-version>'
@@ -55,17 +55,17 @@ cosign verify-blob \
   "$archive.sha256"
 ```
 
-Depois, verifique o checksum do arquivo com o comando correspondente ao seu sistema:
+Depois verifique o checksum do arquivo conforme o seu sistema operacional:
 
 ```bash
-# Linux or WSL2
+# Linux ou WSL2
 sha256sum -c "$archive.sha256"
 
 # macOS
 shasum -a 256 -c "$archive.sha256"
 ```
 
-Prossiga apenas quando tanto a assinatura quanto o checksum forem verificados com sucesso.
+Só continue quando a assinatura e o checksum forem aprovados.
 
 ### 2. Extraia e inspecione o plano de instalação
 
@@ -75,7 +75,7 @@ cd "trainingload-selfhost-$version"
 ./install.sh --dry-run --json
 ```
 
-O dry run verifica a assinatura interna do pacote, os pré-requisitos do host, a versão exata do lançamento, a configuração, o caminho de dados e o plano de ciclo de vida. Continue apenas quando o resultado JSON contiver `"ok": true`.
+O modo `--dry-run` valida a assinatura interna do pacote, os pré-requisitos do host, a versão exata da release, a configuração, as permissões da pasta de dados e o plano de inicialização. Continue apenas quando a saída JSON contiver `"ok": true`.
 
 ### 3. Instale a instância
 
@@ -83,11 +83,11 @@ O dry run verifica a assinatura interna do pacote, os pré-requisitos do host, a
 ./install.sh --json
 ```
 
-O instalador gera segredos locais protegidos, prepara o diretório de dados declarado, inicia imagens fixadas por digest, executa migrações de banco de dados e aguarda os serviços obrigatórios ficarem prontos.
+O instalador gera segredos locais protegidos, inicializa o diretório de dados declarado, inicia as imagens oficiais fixadas por digest, executa as migrações do banco de dados e aguarda todos os serviços obrigatórios ficarem prontos.
 
 ## Instalar no Windows 11
 
-Use o PowerShell no diretório que contém os arquivos baixados:
+Abra o PowerShell na pasta que contém os arquivos baixados:
 
 ```powershell
 $Version = '<exact-version>'
@@ -110,23 +110,23 @@ Set-Location "trainingload-selfhost-$Version"
 .\install.ps1 --json
 ```
 
-Prossiga no PowerShell apenas se o resultado do dry run contiver `"ok": true`.
+Execute a instalação real apenas depois que `.\install.ps1 --dry-run --json` retornar `"ok": true`.
 
-## Crie uma conta local
+## Criar uma conta local
 
-A instalação padrão escuta apenas em `127.0.0.1`. Quando os serviços estiverem prontos, abra `http://localhost:43210` no mesmo computador. A página de primeiro acesso pede apenas um nome de usuário; não é necessário e-mail nem senha. Ao enviar, o único Owner é criado, uma sessão local é iniciada e você segue diretamente para o onboarding. Se essa sessão expirar depois, abrir a aplicação restaura automaticamente a sessão do mesmo Owner.
+Por padrão, a instância escuta apenas em loopback (`127.0.0.1`). Assim que os serviços estiverem prontos, abra `http://localhost:43210` na mesma máquina. A tela inicial pede apenas um nome de usuário—não é necessário e-mail nem senha. Ao enviar, o sistema cria a única conta Owner, inicia uma sessão local e leva você para o onboarding. Se a sessão expirar depois, reabrir o app restaura a sessão do mesmo Owner.
 
-O acesso sem senha só é habilitado quando a origem do site, o bind do Client e o endereço confiável do cliente estão todos em loopback e a requisição vem do navegador na mesma origem. Nenhuma senha vazia é gravada no banco de dados.
+O acesso local sem senha só funciona quando a origem do site, o endereço de bind da web e o endereço do cliente estão todos em loopback e a requisição vem do navegador na mesma origem. Nenhuma senha vazia é gravada no banco de dados.
 
-Para acessar a partir de outro computador, mantenha a instância vinculada ao loopback e use um redirecionamento de porta SSH para `localhost:43210`. A aplicação pública fornece configuração de nome de usuário e restauração de sessão local. Ela não inclui as telas da Nuvem de e-mail, senha, cadastro ou OAuth. Não exponha uma instância sem senha diretamente na internet.
+Para acessar a instância de outro computador, mantenha o bind em loopback e encaminhe a porta remota por SSH para `localhost:43210`. O app web auto-hospedado oferece criação de nome de usuário e restauração de sessão local, em vez das telas de e-mail, senha, cadastro ou OAuth do Cloud. Nunca exponha diretamente na internet pública uma instância sem senha.
 
-## O que acontece depois
+## O que acontece a seguir
 
-O site padrão abre em `http://localhost:43210`. Dados do PostgreSQL, arquivos enviados, caches, backups e registros de operações ficam dentro da raiz de dados declarada. O Client é o único serviço publicado; a documentação é implantada separadamente. O uso inicial não exige chave de IA nem de plataforma de treino. Depois, o Owner pode configurar IA BYOK, uma chave pessoal do Intervals.icu e a Garmin Personal API.
+O app web abre em `http://localhost:43210` por padrão. Os dados do PostgreSQL, arquivos de atividade enviados, caches, backups e logs operacionais ficam no diretório de dados configurado. Apenas o app web publica uma porta; o site de documentação é implantado separadamente. Nenhuma chave de API de IA ou de plataforma de treino é necessária na inicialização—você pode adicionar IA BYOK, chave pessoal do Intervals.icu ou Garmin Personal API a qualquer momento depois.
 
 ## Verificar
 
-Execute as checagens somente leitura e crie o primeiro backup verificado:
+Execute as verificações de saúde somente leitura e crie seu primeiro backup verificado:
 
 ```bash
 ./self-host status --json
@@ -135,24 +135,24 @@ Execute as checagens somente leitura e crie o primeiro backup verificado:
 ./self-host backup --output first-verified-backup --json
 ```
 
-A instalação está pronta quando:
+Sua instalação está pronta quando:
 
-- `status` e `doctor` retornam `"ok": true`;
-- você consegue acessar a instância no endereço configurado;
-- o backup contém um `backup-result.json` bem-sucedido e passa pela etapa de verificação.
+- tanto `status` quanto `doctor` retornam `"ok": true`;
+- você consegue abrir o app no endereço local configurado;
+- o backup contém um `backup-result.json` bem-sucedido e passa na verificação.
 
-Mova o backup verificado para um armazenamento criptografado em um domínio de falha separado. Um backup mantido apenas no mesmo disco não oferece proteção suficiente para recuperação.
+Copie o backup verificado para um armazenamento criptografado fora da máquina host. Manter backups apenas no mesmo disco deixa você vulnerável se esse disco falhar.
 
 ## Solução de problemas
 
-- **O instalador rejeita o host:** não contorne a verificação de plataforma; use uma das combinações de host suportadas.
-- **Falha na verificação de assinatura ou checksum:** pare e baixe novamente todos os arquivos do lançamento a partir da mesma versão exata.
-- **Docker indisponível:** confirme se o Docker está rodando com Compose v2 e backend de contêineres Linux.
-- **A porta já está em uso:** configure outro endereço de bind e outra porta suportados antes de iniciar a instância.
-- **Falha de prontidão:** execute `./self-host doctor --json`; não substitua os comandos de ciclo de vida por comandos `docker compose` escritos manualmente.
+- **O instalador rejeita o host:** não ignore as checagens de plataforma; use um dos ambientes de host suportados listados acima.
+- **Falha na verificação de assinatura ou checksum:** pare imediatamente e baixe novamente os três arquivos da mesma versão exata.
+- **Docker indisponível:** confirme que o Docker está em execução com Compose v2 e backend de containers Linux.
+- **A porta já está em uso:** configure outra porta livre e o endereço correspondente do site antes de iniciar.
+- **As checagens de prontidão falham:** execute `./self-host doctor --json` em vez de substituir por comandos `docker compose` escritos manualmente.
 
-Para códigos de erro estáveis e passos seguros de recuperação, consulte [Solução de problemas da auto-hospedagem](/pt-BR/docs/self-host/troubleshooting).
+Para códigos de erro e recuperação segura, consulte [Solução de problemas do self-host](/pt-BR/docs/self-host/troubleshooting).
 
 ## Próximo passo
 
-Continue em [Configuração](/pt-BR/docs/self-host/configuration) para definir a exposição de rede e opcionalmente habilitar um provedor de IA BYOK. Depois, revise [Gerenciando sua instância](/pt-BR/docs/self-host/operations) antes de importar dados importantes.
+Siga para [Configuração](/pt-BR/docs/self-host/configuration) para ajustar portas, conectar o Intervals.icu ou ativar um provedor de IA BYOK. Revise [Gerenciar sua instância](/pt-BR/docs/self-host/operations) antes de importar um histórico crítico de treinos.

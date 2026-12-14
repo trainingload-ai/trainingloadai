@@ -1,6 +1,7 @@
 import { cn } from "fumadocs-ui/utils/cn";
+import { i18n } from "@/lib/i18n";
 import type { Metadata } from "next";
-import { getTranslations } from "next-intl/server";
+import { getTranslations, setRequestLocale } from "next-intl/server";
 import { absoluteAlternatesForPath, localePrefix } from "@/lib/locale-url";
 import { EmailOff } from "@/components/EmailOff";
 import { tiltWarp } from "@/lib/fonts";
@@ -45,6 +46,10 @@ function PolicySectionBlock({ section }: { section: PolicySection }) {
   );
 }
 
+export function generateStaticParams() {
+  return i18n.languages.map((lang) => ({ lang }));
+}
+
 export async function generateMetadata({
   params,
 }: {
@@ -87,6 +92,7 @@ export default async function PrivacyPage({
   params: Promise<{ lang: string }>;
 }) {
   const { lang } = await params;
+  setRequestLocale(lang);
   const tMeta = await getTranslations({
     locale: lang,
     namespace: "privacy.metadata",

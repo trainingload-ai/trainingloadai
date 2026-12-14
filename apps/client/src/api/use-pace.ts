@@ -2,9 +2,13 @@ import { Time } from "@/components/DateSelector/types";
 import { timeToRange } from "@/lib/timeRange";
 import { apiFetch } from "@/lib/api";
 import { queryKeys } from "@/lib/query-keys";
-import { useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { SportType } from "@/lib/store";
-import type { PaceZoneModel } from "@/api/settings";
+
+const PACE_ANALYTICS_STALE_TIME_MS = 5 * 60_000;
+const PACE_ANALYTICS_GC_TIME_MS = 15 * 60_000;
+const PACE_ZONES_STALE_TIME_MS = 10 * 60_000;
+const PACE_ZONES_GC_TIME_MS = 30 * 60_000;
 
 type PaceDistanceKey =
   | "400m"
@@ -180,6 +184,9 @@ export function usePaceBestPerformance(
         limit,
       ),
     enabled: !!timeRanges && !!sportType && sportType !== "all",
+    staleTime: PACE_ANALYTICS_STALE_TIME_MS,
+    gcTime: PACE_ANALYTICS_GC_TIME_MS,
+    placeholderData: keepPreviousData,
   });
 }
 
@@ -191,6 +198,9 @@ export function usePaceDistanceCurve(
     queryKey: queryKeys.pace.distanceCurve(timeRanges, sportType),
     queryFn: () => getPaceCurveByTimeRanges(timeRanges!, sportType),
     enabled: !!timeRanges && timeRanges.length > 0 && sportType !== "all",
+    staleTime: PACE_ANALYTICS_STALE_TIME_MS,
+    gcTime: PACE_ANALYTICS_GC_TIME_MS,
+    placeholderData: keepPreviousData,
   });
 }
 
@@ -207,6 +217,19 @@ export interface PaceDistancePerformanceItem {
     | undefined;
 }
 
+export type PaceZoneBoundUnit =
+  | "SEC_PER_KM"
+  | "SEC_PER_100M"
+  | "KMH"
+  | "SEC_PER_M"
+  | "PERCENT";
+
+export type PaceZoneBoundSource =
+  | "ACTIVITY"
+  | "SETTING_RESOLVED"
+  | "SETTING_CUSTOM"
+  | "SETTING_PERCENT";
+
 export interface PaceZoneValue {
   name: string;
   order?: number;
@@ -216,26 +239,13 @@ export interface PaceZoneValue {
   max?: number;
   avg?: number;
   color?: string;
+  boundUnit?: PaceZoneBoundUnit;
+  boundSource?: PaceZoneBoundSource;
 }
 
 export interface PaceZoneResponse {
   benchmark?: unknown;
   zones: PaceZoneValue[];
-}
-
-export interface PaceZonePreviewsResponse {
-  models: Record<PaceZoneModel, PaceZoneResponse>;
-  hasSavedSetting: boolean;
-}
-
-export function usePaceZonePreviews(sportType: "RUN" | "SWIM") {
-  return useQuery({
-    queryKey: queryKeys.pace.zonePreviews(sportType),
-    queryFn: () =>
-      apiFetch<PaceZonePreviewsResponse>(
-        `/users/zones/preview?sportType=${sportType}&zoneType=PACE`,
-      ),
-  });
 }
 
 async function getPaceZones(
@@ -245,8 +255,9 @@ async function getPaceZones(
   const params = new URLSearchParams();
   if (activityId) params.append("activityId", activityId);
   if (sportType && sportType !== "all") params.append("sportType", sportType);
+  const qs = params.toString();
   const response = await apiFetch<PaceZoneResponse>(
-    `/pace/zones?${params.toString()}`,
+    qs ? `/pace/zones?${qs}` : "/pace/zones",
   );
 
   return response ?? { zones: [] };
@@ -259,6 +270,8 @@ export function useResolvedPaceZones(
   return useQuery({
     queryKey: queryKeys.pace.zones(activityId, sportType),
     queryFn: () => getPaceZones(activityId, sportType),
+    staleTime: PACE_ZONES_STALE_TIME_MS,
+    gcTime: PACE_ZONES_GC_TIME_MS,
     enabled: Boolean(activityId || (sportType && sportType !== "all")),
   });
 }
@@ -293,6 +306,9 @@ export function usePaceZonesDistribution(
     queryKey: queryKeys.pace.zonesDistribution(timeRanges, sportType),
     queryFn: () => getPaceZonesDistributionByTimeRanges(timeRanges!, sportType),
     enabled: !!timeRanges && timeRanges.length > 0 && sportType !== "all",
+    staleTime: PACE_ANALYTICS_STALE_TIME_MS,
+    gcTime: PACE_ANALYTICS_GC_TIME_MS,
+    placeholderData: keepPreviousData,
   });
 }
 
@@ -354,6 +370,9 @@ export function usePaceDistancePerformance(
     queryFn: () =>
       getPaceDistancePerformanceByTimeRanges(timeRanges!, sportType),
     enabled: !!timeRanges && timeRanges.length > 0 && sportType !== "all",
+    staleTime: PACE_ANALYTICS_STALE_TIME_MS,
+    gcTime: PACE_ANALYTICS_GC_TIME_MS,
+    placeholderData: keepPreviousData,
   });
 }
 
@@ -393,5 +412,8 @@ export function usePaceCS(sportType: SportType, windowDays?: number) {
     queryKey: queryKeys.pace.cs(sportType, windowDays),
     queryFn: () => getPaceCS(sportType, windowDays),
     enabled: sportType !== "all",
+    staleTime: PACE_ANALYTICS_STALE_TIME_MS,
+    gcTime: PACE_ANALYTICS_GC_TIME_MS,
+    placeholderData: keepPreviousData,
   });
 }

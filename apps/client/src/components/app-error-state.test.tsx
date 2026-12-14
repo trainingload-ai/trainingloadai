@@ -37,19 +37,19 @@ describe("AppErrorState", () => {
     render(view("server-error"));
 
     const retry = screen.getByRole("button", { name: "重试" });
-    const overview = screen.getByRole("button", { name: "回到概览" });
+    const overview = screen.getByRole("link", { name: "回到概览" });
 
     expect(retry.className).toMatch(/\bh-8\b/);
     expect(retry.className).not.toMatch(/\bh-11\b/);
     expect(overview.className).toMatch(/\bh-8\b/);
-    expect(overview.className).toMatch(/\bborder\b/);
+    expect(overview.className).toMatch(/\bbg-secondary\b/);
     expect(screen.getByText("500 / 恢复模式")).toBeInTheDocument();
   });
 
   it("keeps the same compact size on the not-found page", () => {
     render(view("not-found"));
 
-    const primary = screen.getByRole("button", { name: "回到概览" });
+    const primary = screen.getByRole("link", { name: "回到概览" });
     const secondary = screen.getByRole("button", { name: "返回上一页" });
 
     expect(primary.className).toMatch(/\bh-8\b/);

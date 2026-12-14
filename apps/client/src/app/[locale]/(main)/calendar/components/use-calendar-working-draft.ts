@@ -5,62 +5,160 @@ import {
   useMutation,
   useQueryClient,
   useIsMutating,
+  queryOptions,
 } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
-import type {
-  CalendarWorkingDraft,
-  CalendarWorkingEdit,
+import {
+  classifyCalendarDraftError,
+  type CalendarDateContext,
+  type CalendarDraftErrorKind,
+  type CalendarWorkingDraft,
+  type CalendarWorkingEdit,
 } from "@shared/plan-calendar-draft";
 import {
   beginCalendarWorkingDraft,
+  listCalendarWorkingDrafts,
   getCalendarWorkingDraft,
   writeCalendarWorkingDraft,
 } from "@/api/calendar-working-draft";
 import { invalidateAfterPlanMutation } from "@/lib/query-invalidation";
 import { ApiFetchError } from "@/lib/api";
+import { calendarWorkingDraftKey } from "./calendar-query-keys";
 
-export const calendarWorkingDraftKey = (planId: string) =>
-  ["calendar-working-draft", planId] as const;
+export { calendarWorkingDraftKey };
+export function calendarWorkingDraftListQueryOptions(enabled = true) {
+  return queryOptions({
+    queryKey: ["calendar-working-drafts"],
+    queryFn: listCalendarWorkingDrafts,
+    enabled,
+    retry: false,
+    staleTime: 30_000,
+  });
+}
 export function useCalendarWorkingDraftQuery(planId: string, enabled = true) {
-  const query = useQuery({
+  return useQuery(calendarWorkingDraftQueryOptions(planId, enabled));
+}
+export function calendarWorkingDraftQueryOptions(
+  planId: string,
+  enabled = true,
+) {
+  return queryOptions({
     queryKey: calendarWorkingDraftKey(planId),
     queryFn: () => getCalendarWorkingDraft(planId),
     retry: false,
     enabled,
-    refetchInterval: (q) =>
-      ["ARRANGING", "CHECKING"].includes(q.state.data?.stage ?? "")
-        ? 400
-        : 2000,
+    staleTime: 30_000,
   });
-  return query;
+}
+
+export function workingDraftErrorMessageKey(
+  kind: CalendarDraftErrorKind,
+):
+  | "changed"
+  | "conflictRefreshNeeded"
+  | "reviewRequired"
+  | "coachReviewIncomplete"
+  | "planChanged"
+  | "operationInProgress"
+  | "failed" {
+  switch (kind) {
+    case "draft_changed":
+      return "changed";
+    case "date_conflict":
+      return "conflictRefreshNeeded";
+    case "review_required":
+      return "reviewRequired";
+    case "coach_review_incomplete":
+      return "coachReviewIncomplete";
+    case "plan_changed":
+      return "planChanged";
+    case "operation_in_progress":
+      return "operationInProgress";
+    default:
+      return "failed";
+  }
 }
 
 export function useCalendarWorkingDraft(
   planId: string,
   onSuccess?: (next: CalendarWorkingDraft, action: string) => void,
+  options?: {
+    onDateConflict?: (context: CalendarDateContext) => void;
+  },
 ) {
   const t = useTranslations("CalendarMove.workingDraft");
   const queryClient = useQueryClient();
-  const query = useCalendarWorkingDraftQuery(planId);
+  const query = useCalendarWorkingDraftQuery(planId, Boolean(planId));
   const draft = query.data;
   const mutation = useMutation({
     mutationKey: ["calendar-working-command", planId],
     scope: { id: `calendar-working:${planId}` },
     mutationFn: async (input: {
-      action: "patch" | "review" | "confirm" | "discard" | "resume" | "undo";
+      action:
+        | "patch"
+        | "review"
+        | "confirm"
+        | "apply"
+        | "discard"
+        | "resume"
+        | "undo";
       edits?: CalendarWorkingEdit[];
       workoutIds?: string[];
+      conflictAcknowledgement?: string;
     }) => {
       await queryClient.cancelQueries({
         queryKey: calendarWorkingDraftKey(planId),
       });
       // Commands are serialized per plan and always carry the displayed draft revision.
-      let current =
-        queryClient.getQueryData<CalendarWorkingDraft | null>(
-          calendarWorkingDraftKey(planId),
-        ) ?? (await beginCalendarWorkingDraft(planId));
+      let current = queryClient.getQueryData<CalendarWorkingDraft | null>(
+        calendarWorkingDraftKey(planId),
+      );
+      current ??= await beginCalendarWorkingDraft(planId);
       if (!current) throw new Error("Missing calendar working draft");
+      if (input.action === "apply") {
+        let target = current;
+        if (
+          target.stage !== "READY" ||
+          target.review?.revision !== target.revision
+        ) {
+          target = await writeCalendarWorkingDraft(target, "review");
+          queryClient.setQueryData(
+            calendarWorkingDraftKey(planId),
+            ["DISCARDED", "APPLIED"].includes(target.stage) ? null : target,
+          );
+          if (target.stage !== "READY") return target;
+        }
+        if (
+          target.calendarContext?.conflicts?.length &&
+          !input.conflictAcknowledgement
+        ) {
+          throw new ApiFetchError(
+            "Calendar date conflict confirmation required",
+            409,
+            "CALENDAR_DATE_CONFLICT_CONFIRMATION_REQUIRED",
+            { calendarContext: target.calendarContext },
+          );
+        }
+        const token =
+          input.conflictAcknowledgement ??
+          target.calendarContext?.confirmationToken;
+        return writeCalendarWorkingDraft(
+          target,
+          "confirm",
+          undefined,
+          undefined,
+          token,
+        );
+      }
+      if (input.conflictAcknowledgement)
+        return writeCalendarWorkingDraft(
+          current,
+          input.action,
+          input.edits,
+          input.workoutIds,
+          input.conflictAcknowledgement,
+        );
       return writeCalendarWorkingDraft(
         current,
         input.action,
@@ -76,18 +174,42 @@ export function useCalendarWorkingDraft(
       void queryClient.invalidateQueries({
         queryKey: ["calendar-working-drafts"],
       });
-      if (action === "confirm" && next.stage === "APPLIED") {
+      // AS06: Draft mutations (patch/review/undo/discard/confirm) change projected
+      // today/tomorrow schedule context consumed by today suggestion & home summary.
+      void queryClient.invalidateQueries({
+        queryKey: ["v2-home-today-advice"],
+      });
+      void queryClient.invalidateQueries({ queryKey: ["v2-home"] });
+      if (
+        (action === "confirm" || action === "apply") &&
+        next.stage === "APPLIED"
+      ) {
         await invalidateAfterPlanMutation(queryClient, { planId });
         toast.success(t("applied"));
+      } else if (action === "apply" && next.stage === "NEEDS_ATTENTION") {
+        const firstIssue = next.issues?.[0];
+        const issueMessage =
+          firstIssue && t.has(`issues.${firstIssue.code}`)
+            ? t(`issues.${firstIssue.code}`)
+            : t("needsCorrection");
+        toast.error(issueMessage);
       }
       onSuccess?.(next, action);
     },
     onError: (error) => {
-      toast.error(
-        error instanceof ApiFetchError && error.status === 409
-          ? t("changed")
-          : t("failed"),
-      );
+      const classified =
+        error instanceof ApiFetchError
+          ? classifyCalendarDraftError(error)
+          : { kind: "other" as const };
+      if (
+        classified.kind === "date_conflict" &&
+        classified.calendarContext?.conflicts.length &&
+        options?.onDateConflict
+      ) {
+        options.onDateConflict(classified.calendarContext);
+        return;
+      }
+      toast.error(t(workingDraftErrorMessageKey(classified.kind)));
       void query.refetch();
     },
   });

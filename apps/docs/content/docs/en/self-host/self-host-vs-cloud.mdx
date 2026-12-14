@@ -1,6 +1,6 @@
 ---
 title: Self-hosted vs Cloud
-description: Compare setup, data storage, activity imports, AI costs, and maintenance to choose the right version for you.
+description: Compare setup effort, data storage, activity imports, AI costs, and maintenance to choose the right version for you.
 seoTitle: "Trainingload.ai Self-Hosted vs Cloud: Which Should You Use?"
 seoDescription: Compare Trainingload.ai Cloud and self-hosting by setup effort, data location, local files, BYOK AI, integrations, backups, upgrades, and availability.
 keywords:
@@ -14,55 +14,55 @@ keywords:
 
 # Self-hosted vs Cloud
 
-Choose Cloud to start using Trainingload.ai directly. Choose self-hosting if you want to keep your training data on your own computer or server and are willing to install and maintain the application.
+Choose Cloud if you want to open the app and start training right away. Choose self-hosting if you want to store your training data on your own computer or server and are comfortable managing updates and backups yourself.
 
 ## Quick comparison
 
 | What matters to you | Cloud | Self-hosted |
 | --- | --- | --- |
-| Getting started | Open the app and create an account | Download a release bundle and follow the installation guide on your own device |
-| Where your data lives | Trainingload.ai's Cloud service | Your device, including activities, plans, and uploaded files |
-| Importing training | Connect a supported training platform or upload activity files | Upload activity files, or connect Intervals.icu and Garmin Personal API with your own keys |
-| Using AI Coach | Use the AI allowance included with your account plan | Off by default; configure your own AI service and pay that provider |
-| Accounts | Use your Cloud account | One person per self-hosted instance |
-| Backups and recovery | Trainingload.ai maintains the Cloud service | You save backups and restore them when needed |
-| Software updates | Trainingload.ai updates the service | You follow the upgrade guide to install a new release |
+| Getting started | Open the app and create an account | Download a signed release bundle and install it on your own device |
+| Where your data lives | Trainingload.ai Cloud | Your device, including activities, plans, and uploaded files |
+| Importing training & pushing workouts | OAuth sync for activities and health metrics, automatic 7-day planned-workout push to 6 platforms (Garmin, Intervals.icu, Wahoo, COROS, Suunto, and Apple Watch via iOS), plus file upload | Upload FIT/GPX/TCX files, connect **Intervals.icu** with a personal API key (including planned-workout sync), or connect **Garmin Personal API** (read-only activities and health data) |
+| Using AI Coach | AI Coach (side panel and `/ai-coach` workspace), long-term athlete memory, and AI Today suggestions included with your plan | Off by default; configure your own OpenAI-compatible provider to use the same AI Coach, long-term athlete memory, and AI Today suggestions |
+| Accounts | Cloud account across web and mobile | One person per self-hosted instance, accessed via local web app |
+| Backups and recovery | Managed by Trainingload.ai | You create, store off-host, and restore backups |
+| Software updates | Managed automatically by Trainingload.ai | You verify and apply new releases following the upgrade guide |
 
 ## Which fits your needs?
 
-**Choose Cloud** if you want to spend your time training and reviewing workouts, without installing software, running updates, or managing backups yourself.
+**Choose Cloud** if you want to spend your time training and reviewing workouts without managing Docker, upgrades, or off-host backups—or if you rely on mobile apps and OAuth workout push to watches.
 
-**Choose self-hosting** if you want to store your own training data, can maintain a device to run the application, and will keep it updated and backed up. Self-hosting is for personal use; one instance cannot contain multiple users.
+**Choose self-hosting** if you want local ownership of your training data, have a machine you can keep healthy, and are willing to run periodic backups and upgrades. Self-hosting is designed for personal use and supports one user per instance.
 
 ## Check how you will import training
 
-Self-hosting currently supports:
+Self-hosting supports three ways to bring data in:
 
 - uploading **FIT, GPX, and TCX** activity files;
-- connecting **Intervals.icu** with a personal API key;
-- connecting **Garmin Personal API** with a personal API key.
+- connecting **Intervals.icu** with a personal API key (activities, wellness metrics, and planned-workout sync);
+- connecting **Garmin Personal API** with a personal API key (read-only completed activities plus 24×7 sleep, HRV, and recovery metrics shown in Overview health cards and AI Coach; does not push planned workouts to Garmin).
 
-If you rely on a particular training platform, check [Connect data](/docs/guide/connect-data) and the [self-hosted connection settings](/docs/self-host/configuration#connect-intervalsicu) first. Cloud and self-hosting offer different connection methods. If another platform can export a supported activity file, you can upload that file instead.
+If you rely on OAuth-only planned workout push to Garmin, Wahoo, COROS, or Suunto, check [Connect data](/docs/guide/connect-data) and the [self-hosted connection settings](/docs/self-host/configuration#connect-intervalsicu) before choosing. Platforms without a direct self-host connector—such as COROS—can still be imported via exported FIT/GPX/TCX files or routed through Intervals.icu.
 
-**Trainingload.ai does not currently support an Apple Watch app.**
+**Self-hosting is web-only and does not include a standalone Apple Watch app.** To sync planned workouts to Apple Watch via WorkoutKit, use Cloud with the iOS app.
 
 ## How AI works and what it costs
 
-AI is off by default. You can use non-AI features without configuring it. To use AI Coach, choose a provider in settings and enter your own API key; see [Configure AI](/docs/self-host/configuration#configure-ai-in-the-client).
+AI is off by default, and every non-AI feature works without it. To turn on AI Coach, choose a provider in settings and enter your own API key; see [Configure AI in the app](/docs/self-host/configuration#configure-ai-in-the-app).
 
-Self-hosting does not use Trainingload.ai Cloud memberships or AI credits. Your chosen AI provider charges you for its API usage.
+Self-hosting does not use Trainingload.ai Cloud memberships or AI credits. Your chosen AI provider charges you directly for API usage.
 
-When you use an external AI service, the training information needed for that request is sent to that provider. Installing the application locally does not make an external AI service run locally. Syncing with a training platform also needs an internet connection.
+When you enable an external AI provider, the training context needed to answer your question is sent to that provider—hosting the app locally does not make an external AI model run locally. Syncing with Intervals.icu or Garmin also requires an internet connection.
 
 ## What you will need to maintain
 
-- Keep enough free space on the device and run the application when you need it.
-- Back up before updating, and keep a copy away from the device running the application.
-- Check that your backups can be restored so you have a usable copy if the device fails.
-- Follow the [management and upgrade guide](/docs/self-host/operations) to update the application.
+- Keep enough free disk space on the host and run the instance when you need it.
+- Back up before every upgrade, and store a copy away from the host machine.
+- Test restoring a backup periodically so you know it works before you need it.
+- Follow the [management and upgrade guide](/docs/self-host/operations) to apply updates.
 
 ## Next step
 
 For Cloud, [open the app](https://app.trainingload.ai/en) and follow [Getting started](/docs/guide/getting-started) to import your first activity.
 
-For self-hosting, start with the [installation guide](/docs/self-host/installation). Installation, backup, and upgrade steps are covered in their own guides.
+For self-hosting, begin with the [installation guide](/docs/self-host/installation). Installation, configuration, backup, and upgrade steps are covered in their own guides.

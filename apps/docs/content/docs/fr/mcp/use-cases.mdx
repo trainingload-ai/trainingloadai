@@ -1,72 +1,72 @@
 ---
 title: Cas d’usage MCP
-description: Prompts prêts à copier, enchaînement d’outils attendu et éléments de preuve qu’une bonne réponse doit contenir.
+description: Prompts prêts à copier, parcours d’outils attendu et éléments justificatifs qu’une bonne réponse doit présenter.
 ---
 
 # Cas d’usage MCP
 
-Collez n’importe lequel des prompts ci-dessous dans un client IA connecté à TrainingLoad. Le client n’a pas besoin d’appeler tous les outils listés ; il doit choisir la plus petite combinaison permettant de répondre précisément à la question.
+Collez l’un des prompts ci-dessous dans un client IA connecté à Trainingload.ai. Le client n’a pas besoin d’appeler chaque outil listé : il doit utiliser la plus petite combinaison qui réponde fidèlement à votre question.
 
 ## État actuel et fatigue ressentie
 
-> Utilise TrainingLoad pour résumer mon état d’entraînement à la date d’aujourd’hui. Compare les 7 derniers jours aux 7 précédents, inclus ma forme (TSB) et mes trois prochaines séances planifiées, et distingue clairement les faits des déductions.
+> Utilise Trainingload.ai pour résumer mon état d’entraînement à aujourd’hui. Compare les 7 derniers jours aux 7 précédents, inclus ma fraîcheur et mes trois prochaines séances planifiées, et sépare clairement faits et interprétations.
 
-Parcours attendu : `get_training_snapshot` → `get_training_readiness` → `list_planned_workouts` si nécessaire.
+Parcours attendu : `get_training_snapshot` → `get_training_readiness` → `list_planned_workouts` au besoin.
 
-La réponse doit préciser `asOf`, le fuseau horaire, l’écart de charge d’entraînement, la disponibilité des valeurs ATL/CTL/TSB, et rappeler que l’indicateur de disponibilité (readiness) reste un signal observationnel de charge — jamais un avis médical ni un feu vert pour s’entraîner.
+La réponse doit mentionner `asOf`, le fuseau horaire, l’écart de charge, la disponibilité d’ATL/CTL/TSB, et rappeler que les indicateurs de préparation sont des signaux fondés sur la charge et non un verdict médical ni d’aptitude à s’entraîner.
 
 ## Comparer deux blocs d’entraînement
 
-> Compare la période du 1er au 28 septembre 2026 avec celle du 1er au 28 octobre 2026. Détaille la charge d’entraînement entre course à pied, cyclisme et natation, et ne cite que les évolutions réellement étayées par les données.
+> Compare du 1er au 28 septembre 2026 avec du 1er au 28 octobre 2026. Ventile la charge entre course à pied, cyclisme et natation, et ne souligne que les évolutions appuyées par les données.
 
 Parcours attendu : `compare_training_periods` + `get_training_breakdown`.
 
-Pour une version reproductible, sélectionnez le prompt natif `compare-training-blocks`. Ajoutez `get_activity_statistics` lorsque le nombre de séances, la durée ou la distance a évolué indépendamment de la charge, et `get_training_consistency` lorsque la fréquence, les séries de jours actifs ou la variabilité comptent.
+Pour un flux reproductible, sélectionnez le prompt intégré `compare-training-blocks`. Ajoutez `get_activity_statistics` quand le nombre de séances, la durée ou la distance ont évolué différemment de la charge, et `get_training_consistency` lorsque fréquence, séries de jours ou variabilité quotidienne comptent.
 
-## Examiner une activité réalisée
+## Examiner une activité terminée
 
-> Affiche la répartition du temps par zone et le résumé des tours ou intermédiaires pour cette activité. Repère les irrégularités d’allure en utilisant uniquement les champs agrégés enregistrés, sans demander la trace brute ni le flux des capteurs.
+> Affiche la répartition du temps par zone et le résumé des tours ou temps intermédiaires de cette activité. Repère les irrégularités d’allure uniquement à partir des champs agrégés stockés ; ne demande ni trace brute ni flux capteur.
 
 Parcours attendu : `get_activity` → `get_activity_zones` + `get_activity_splits`.
 
-## Tendances de forme physique et records personnels
+## Tendances de forme et records personnels
 
-> Affiche l’évolution estimée de ma VO2_MAX en course à pied cette année, mes zones d’entraînement actuelles et mes meilleures performances sur 5 km et 10 km. Ne présente pas une estimation comme une mesure de laboratoire.
+> Montre la tendance estimée de mon `VO2_MAX` course cette année, mes zones d’entraînement actuelles et mes meilleures performances sur 5 km et 10 km. Ne présente pas une estimation comme une mesure de laboratoire.
 
 Parcours attendu : `get_fitness_trends` + `get_training_zones` + `get_personal_bests`.
 
-## Suivi du plan d’entraînement
+## Exécution du plan
 
-> Résume la réalisation de mon plan d’entraînement sur les 8 dernières semaines : séances effectuées, sautées et encore en attente. Liste ensuite les séances de la semaine prochaine et explique le dénominateur utilisé pour le taux de réalisation.
+> Résume les 8 dernières semaines de suivi de mon plan : séances réalisées, sautées et encore en attente. Liste ensuite les séances de la semaine prochaine et explique le dénominateur du taux de réalisation.
 
 Parcours attendu : `get_plan_adherence` + `list_planned_workouts`.
 
-`get_plan_adherence` s’appuie sur le statut des séances plutôt que de deviner si une activité correspond à un plan. Seul le statut `DONE` compte comme réalisé ; les séances futures au statut `PLANNED` restent incluses dans le dénominateur de la période sélectionnée.
+`get_plan_adherence` s’appuie sur le statut des séances au lieu de deviner si une activité correspond à une séance planifiée. Seules les séances marquées `DONE` comptent comme réalisées ; les séances futures `PLANNED` dans la fenêtre choisie restent dans le dénominateur.
 
-Pour un plan complet, utilisez `list_training_plans` afin de récupérer son identifiant opaque, puis `get_plan_summary` pour obtenir le taux de réalisation, la charge réelle par rapport à la charge estimée, la progression hebdomadaire et la répartition par sport.
+Pour analyser votre plan principal continu, le client repère le plan avec `list_training_plans` puis appelle `get_plan_summary` afin d’obtenir taux de réalisation, charge prévue contre réelle, progression hebdomadaire et répartition sportive sur la fenêtre de dates demandée (bornée à cette fenêtre et non sur toute la durée de vie). Dans les clients gérant des aperçus interactifs de plan, les brouillons d’aperçu restent isolés de votre calendrier actif jusqu’à votre confirmation explicite.
 
 ## Préparation de course
 
-> Trouve ma prochaine compétition et passe en revue le plan d’entraînement associé, les signaux récents de charge et de forme ainsi que les séances à venir. Signale les données manquantes et ne transforme pas l’indicateur de disponibilité en décision médicale ni en feu vert pour prendre le départ.
+> Trouve ma prochaine compétition et passe en revue le plan concerné, les signaux récents de charge/fraîcheur et les prochaines séances. Signale les données manquantes et ne transforme pas l’état de fraîcheur en décision médicale ni d’aptitude à courir.
 
 Parcours attendu : `list_competitions` → `get_competition` → `list_training_plans` / `get_plan_summary` → `get_training_readiness` → `list_planned_workouts`.
 
-Les clients qui prennent en charge les prompts MCP peuvent sélectionner directement `race-preparation-check` au lieu de recopier toute la demande.
+Les clients prenant en charge les prompts MCP peuvent choisir directement `race-preparation-check` au lieu de copier tout le texte.
 
-## Diagnostic de synchronisation
+## Dépannage de synchronisation
 
-> Vérifie ma connexion Strava. Indique-moi si l’import et l’export des activités réalisées sont disponibles et automatiques, et si la dernière synchronisation présente une erreur. N’affiche ni identifiants de compte ni messages d’erreur bruts.
+> Vérifie ma connexion Strava. Dis-moi si l’import et l’export des activités réalisées sont disponibles et automatiques, et si la dernière synchronisation présente une erreur. N’expose ni identifiants de compte ni texte brut d’erreur.
 
 Parcours attendu : `get_integration_status`.
 
-## Contexte de santé (consentement séparé)
+## Contexte santé (consentement séparé)
 
-> Une fois que j’aurai autorisé l’accès santé, résume les évolutions de bien-être disponibles sur les 14 derniers jours. Signale les valeurs manquantes et ne pose aucun diagnostic.
+> Après mon autorisation d’accès santé, résume les évolutions disponibles de sommeil, VFC et récupération sur les 14 derniers jours. Indique clairement les valeurs manquantes et ne pose aucun diagnostic.
 
-Parcours attendu : `get_health_summary`. Si la portée (scope) `health:read` n’a pas encore été accordée, le client doit déclencher le consentement incrémental au lieu de demander un jeton d’accès.
+Parcours attendu : `get_health_summary`. Si `health:read` n’est pas encore accordé, le client doit déclencher le consentement incrémental au lieu de demander un jeton.
 
-## Rendre chaque réponse plus facile à vérifier
+## Rendre toute réponse plus facile à vérifier
 
-Ajoutez cette consigne à la fin d’un prompt :
+Ajoutez cette phrase à la fin de n’importe quel prompt :
 
-> Liste les outils TrainingLoad que tu as réellement appelés, chaque plage de dates utilisée et les champs retournés qui appuient ta conclusion. Ne complète jamais les valeurs manquantes.
+> Liste les outils Trainingload.ai effectivement appelés, chaque plage de dates et les champs renvoyés qui appuient la conclusion. Ne complète pas les valeurs manquantes.

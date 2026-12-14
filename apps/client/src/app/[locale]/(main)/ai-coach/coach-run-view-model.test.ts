@@ -96,71 +96,47 @@ describe("Coach run transcript", () => {
       }),
     ).toBe(false);
   });
-  it("owns identical parallel results by call and attempt, never by tool name", () => {
+  it("does not hijack the 7 opt-in presentCard read cards into collapsed timeline evidence", () => {
     const message = assistant("a1");
+    const optInReadCards = [
+      "PlanDayView",
+      "ActivityRecent",
+      "ActivityDayView",
+      "PmcRange",
+      "ProfileZones",
+      "ProfileZoneRanges",
+      "CompetitionEvents",
+    ];
     message.parts = [
       {
         type: "data-coach-run",
         data: { runId: "run-1", attemptId: "a1" },
       } as CoachUiMessage["parts"][number],
-      ...["one", "two"].flatMap(
-        (id) =>
+      ...optInReadCards.flatMap(
+        (name, idx) =>
           [
             {
               type: "data-coach-tool",
               data: {
-                toolCallId: id,
-                name: "ProfileZoneRanges",
-                input: { kind: "profile_zone_ranges" },
+                toolCallId: `call-${idx}`,
+                name,
+                input: {},
               },
             },
             {
               type: "data-coach-activity",
               data: {
-                activityId: `a:${id}`,
+                activityId: `act-${idx}`,
                 attemptId: "a1",
                 runId: "run-1",
-                toolCallId: id,
+                toolCallId: `call-${idx}`,
                 kind: "tool",
               },
             },
           ] as CoachUiMessage["parts"],
       ),
     ];
-    expect(
-      [...coachActivityResults(message)].map(([id, tool]) => [
-        id,
-        tool.toolCallId,
-      ]),
-    ).toEqual([
-      ["a:one", "one"],
-      ["a:two", "two"],
-    ]);
-    expect(
-      coachActivityResults({
-        ...message,
-        metadata: { schemaVersion: 2, runId: "run-1", attemptId: "other" },
-      }).size,
-    ).toBe(0);
-    expect(coachActivityResults({ ...message, metadata: undefined }).size).toBe(
-      0,
-    );
-    const toolOnly = {
-      ...message,
-      parts: message.parts.filter(
-        (part) => part.type !== "data-coach-activity",
-      ),
-    };
-    expect(coachActivityResults(toolOnly).size).toBe(0);
-    const hiddenAttempt = {
-      ...message,
-      parts: message.parts.map((part) =>
-        part.type === "data-coach-activity" && part.data.toolCallId === "one"
-          ? { ...part, data: { ...part.data, display: "hidden" as const } }
-          : part,
-      ),
-    };
-    expect([...coachActivityResults(hiddenAttempt).keys()]).toEqual(["a:two"]);
+    expect(coachActivityResults(message).size).toBe(0);
   });
   it("leaves deliverables and confirmation actions outside collapsed evidence", () => {
     const message = assistant("a1");

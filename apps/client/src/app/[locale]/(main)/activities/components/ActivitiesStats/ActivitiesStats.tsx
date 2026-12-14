@@ -5,14 +5,16 @@ import { useTranslations, useLocale } from "next-intl";
 import dayjs from "dayjs";
 import "dayjs/locale/zh-cn";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { useActivityMetricSummary } from "@/api/charts";
+import { getLocalIanaTimezone, useActivityMetricSummary } from "@/api/charts";
 import { useStore } from "@/lib/store";
 import { Button } from "@/components/ui/button";
-import { ChevronLeft, ChevronRight } from "lucide-react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
+  aggregateActivityMetricBucket,
   isAverageMetric,
+  parseActivityCalendarDateKey,
   toActivityChartValue,
+  type ActivityMetricRowInput,
   type SupportedMetricKey,
 } from "./activities-stats-model";
 import {
@@ -79,19 +81,23 @@ function WeeklyActivityChart({
     return `${monthLabel} Week ${weekIndex}`;
   }, [currentWeek, locale, startOfWeek, dayjsLocale]);
 
+  const timezone = useMemo(() => getLocalIanaTimezone(), []);
   const { data, isLoading } = useActivityMetricSummary(metricKey, {
-    start: startOfWeek.toISOString(),
-    end: endOfWeek.toISOString(),
+    startDate: startOfWeek.format("YYYY-MM-DD"),
+    endDate: endOfWeek.format("YYYY-MM-DD"),
+    timezone,
     sportType: selectedSportType,
     mode: "range",
+    aggVersion: "2",
+    agg: isAverageMetric(metricKey) ? "avg" : "sum",
   });
 
   const chartData = useMemo(() => {
     if (!data?.rows) return [];
 
-    // Create a map of existing data
+    // Preserve server calendar day keys without browser timezone shifting (AC01).
     const dataMap = new Map(
-      data.rows.map((row) => [dayjs(row.time).format("YYYY-MM-DD"), row.value]),
+      data.rows.map((row) => [parseActivityCalendarDateKey(row.time), row]),
     );
 
     // Fill in missing days for the week
@@ -100,7 +106,7 @@ function WeeklyActivityChart({
       const day = startOfWeek.add(i, "day");
       const dateStr = day.format("YYYY-MM-DD");
       const dayName = day.format("ddd"); // Mon, Tue... or 周一, 周二...
-      const rawValue = dataMap.get(dateStr) || 0;
+      const rawValue = dataMap.get(dateStr)?.value ?? 0;
       const value = toActivityChartValue(rawValue, metricKey, systemUnit);
       result.push({
         day: dayName,
@@ -178,18 +184,22 @@ function MonthlyActivityBarChart({
   );
   const endOfMonth = useMemo(() => currentMonth.endOf("month"), [currentMonth]);
 
+  const timezone = useMemo(() => getLocalIanaTimezone(), []);
   const { data, isLoading } = useActivityMetricSummary(metricKey, {
-    start: startOfMonth.toISOString(),
-    end: endOfMonth.toISOString(),
+    startDate: startOfMonth.format("YYYY-MM-DD"),
+    endDate: endOfMonth.format("YYYY-MM-DD"),
+    timezone,
     sportType: selectedSportType,
     mode: "range",
+    aggVersion: "2",
+    agg: isAverageMetric(metricKey) ? "avg" : "sum",
   });
 
   const chartData = useMemo(() => {
     if (!data?.rows) return [];
 
-    const dataMap = new Map(
-      data.rows.map((row) => [dayjs(row.time).format("YYYY-MM-DD"), row.value]),
+    const dataMap = new Map<string, ActivityMetricRowInput>(
+      data.rows.map((row) => [parseActivityCalendarDateKey(row.time), row]),
     );
 
     const monthStart = startOfMonth.startOf("day");
@@ -204,36 +214,32 @@ function MonthlyActivityBarChart({
     const maxWeekIndex =
       Math.floor(lastDay.diff(monthStartWeekStart, "day") / 7) + 1;
 
-    const aggByWeekIndex = new Map<number, { sum: number; count: number }>();
+    const rowsByWeekIndex = new Map<number, ActivityMetricRowInput[]>();
     for (let i = 1; i <= maxWeekIndex; i++) {
-      aggByWeekIndex.set(i, { sum: 0, count: 0 });
+      rowsByWeekIndex.set(i, []);
     }
 
     const dayCount = monthEnd.diff(monthStart, "day") + 1;
     for (let i = 0; i < dayCount; i++) {
       const day = monthStart.add(i, "day");
       const dateStr = day.format("YYYY-MM-DD");
-      const rawValue = dataMap.get(dateStr) || 0;
+      const row = dataMap.get(dateStr);
+      if (!row) continue;
       const weekIndex =
         Math.floor(day.startOf("day").diff(monthStartWeekStart, "day") / 7) + 1;
-      const current = aggByWeekIndex.get(weekIndex) || { sum: 0, count: 0 };
-      current.sum += rawValue;
-      if (rawValue > 0) current.count += 1;
-      aggByWeekIndex.set(weekIndex, current);
+      rowsByWeekIndex.get(weekIndex)?.push(row);
     }
 
     const result = [];
     for (let i = 1; i <= maxWeekIndex; i++) {
       const weekLabel = locale === "zh" ? `第${i}周` : `W${i}`;
-      const agg = aggByWeekIndex.get(i) || { sum: 0, count: 0 };
-      const rawValue = isAverageMetric(metricKey)
-        ? agg.count > 0
-          ? agg.sum / agg.count
-          : 0
-        : agg.sum;
+      const agg = aggregateActivityMetricBucket(
+        rowsByWeekIndex.get(i) ?? [],
+        metricKey,
+      );
       result.push({
         week: weekLabel,
-        [metricKey]: toActivityChartValue(rawValue, metricKey, systemUnit),
+        [metricKey]: toActivityChartValue(agg.value ?? 0, metricKey, systemUnit),
       });
     }
 
@@ -306,23 +312,27 @@ function YearlyActivityBarChart({
     return isCurrentYear ? dayjs().endOf("day") : currentYear.endOf("year");
   }, [currentYear, isCurrentYear]);
 
+  const timezone = useMemo(() => getLocalIanaTimezone(), []);
   const { data, isLoading } = useActivityMetricSummary(metricKey, {
-    start: startOfYear.toISOString(),
-    end: endOfYear.toISOString(),
+    startDate: startOfYear.format("YYYY-MM-DD"),
+    endDate: endOfYear.format("YYYY-MM-DD"),
+    timezone,
     sportType: selectedSportType,
     mode: "range",
+    aggVersion: "2",
+    agg: isAverageMetric(metricKey) ? "avg" : "sum",
   });
 
   const chartData = useMemo(() => {
     if (!data?.rows) return [];
 
-    const aggByMonthKey = new Map<string, { sum: number; count: number }>();
+    const rowsByMonthKey = new Map<string, ActivityMetricRowInput[]>();
     for (const row of data.rows) {
-      const monthKey = dayjs(row.time).format("YYYY-MM");
-      const current = aggByMonthKey.get(monthKey) || { sum: 0, count: 0 };
-      current.sum += row.value;
-      if (row.value > 0) current.count += 1;
-      aggByMonthKey.set(monthKey, current);
+      const dateKey = parseActivityCalendarDateKey(row.time);
+      const monthKey = dateKey.slice(0, 7);
+      const list = rowsByMonthKey.get(monthKey) ?? [];
+      list.push(row);
+      rowsByMonthKey.set(monthKey, list);
     }
 
     const result = [];
@@ -333,15 +343,13 @@ function YearlyActivityBarChart({
         locale === "zh"
           ? `${i + 1}月`
           : month.locale(dayjsLocale).format("MMM");
-      const agg = aggByMonthKey.get(monthKey) || { sum: 0, count: 0 };
-      const rawValue = isAverageMetric(metricKey)
-        ? agg.count > 0
-          ? agg.sum / agg.count
-          : 0
-        : agg.sum;
+      const agg = aggregateActivityMetricBucket(
+        rowsByMonthKey.get(monthKey) ?? [],
+        metricKey,
+      );
       result.push({
         month: label,
-        [metricKey]: toActivityChartValue(rawValue, metricKey, systemUnit),
+        [metricKey]: toActivityChartValue(agg.value ?? 0, metricKey, systemUnit),
       });
     }
 

@@ -1,47 +1,47 @@
 ---
 title: Inicio rápido de autohospedaje
-description: Verifica una versión firmada de Trainingload.ai, instala la instancia local, reclama la cuenta Owner y crea la primera copia de seguridad verificada.
-seoTitle: "Instala Trainingload.ai autohospedado con versión firmada"
-seoDescription: "Sigue la guía de inicio rápido para autohospedar Trainingload.ai en Linux, macOS o Windows: verifica la versión, instala con seguridad, crea la cuenta y haz una copia."
+description: Verifica una versión firmada de Trainingload.ai, instala la instancia local, crea tu cuenta de propietario y guarda tu primera copia de seguridad verificada.
+seoTitle: "Instalar Trainingload.ai autohospedado con versión firmada"
+seoDescription: "Sigue la guía oficial de autohospedaje para Linux, macOS o Windows: verifica la versión, instala con seguridad, crea tu cuenta local y realiza tu primera copia."
 keywords:
   [
     "instalar Trainingload.ai",
-    "inicio rápido de autohospedaje",
-    "paquete de versión firmado",
-    "autohospedaje con Docker Compose",
+    "inicio rápido autohospedaje",
+    "paquete firmado",
+    "Docker Compose autohospedado",
   ]
 ---
 
 # Inicio rápido de autohospedaje
 
-## Resultado esperado
+## Resultado
 
-Terminarás con una instancia local de Trainingload.ai en marcha, una cuenta Owner reclamada, una comprobación de salud satisfactoria y una primera copia de seguridad verificada.
+Terminarás con una instancia local de Trainingload.ai en ejecución, tu cuenta personal de propietario lista, una comprobación de salud correcta y tu primera copia de seguridad verificada.
 
 ## Antes de empezar
 
-Prepara uno de estos sistemas compatibles:
+Prepara uno de estos sistemas admitidos:
 
 - Ubuntu 24.04 en `amd64` o `arm64`;
 - macOS en Apple Silicon con Docker Desktop;
 - Windows 11 en `amd64` con Docker Desktop usando WSL2 y contenedores Linux.
 
-El equipo también necesita:
+El equipo necesita además:
 
 - Node.js 22 o posterior;
 - Docker Engine y Docker Compose v2;
 - Cosign compatible con `verify-blob --bundle`;
-- al menos 2 CPU, 2 GiB de memoria y 5 GiB de disco libre para Core Local.
+- al menos 2 núcleos de CPU, 2 GiB de RAM y 5 GiB de espacio libre en disco para Core Local.
 
-Descarga el archivo de versión exacta, su archivo de suma de comprobación y su paquete de firma de suma de comprobación desde la página oficial de [GitHub Releases](https://github.com/trainingload-ai/trainingloadai/releases). No utilices un clon del código fuente ni un archivo sin versión como despliegue de producción.
+Descarga el archivo de versión exacta, su suma de comprobación `.sha256` y su paquete de firma `.sha256.bundle.json` desde la página oficial de [GitHub Releases](https://github.com/trainingload-ai/trainingloadai/releases). No uses un clon del repositorio fuente ni un archivo sin versión para despliegues de producción.
 
-El directorio de datos predeterminado es `./data` dentro de la versión extraída. Si necesitas un disco dedicado u otra ruta, lee [Elige la ruta local de datos](/es/docs/self-host/configuration#choose-the-local-data-path) antes de ejecutar el instalador.
+El directorio de datos predeterminado es `./data` dentro de la carpeta descomprimida. Si prefieres guardar los datos en un disco dedicado o ruta personalizada, lee [Elegir la ruta local de datos](/es/docs/self-host/configuration#choose-the-local-data-path) antes de ejecutar el instalador.
 
 ## Instalar en Linux, macOS o WSL2
 
 ### 1. Verifica el archivo descargado
 
-Ejecuta estos comandos en el directorio que contiene los tres archivos descargados:
+Ejecuta estos comandos en la carpeta que contiene los tres archivos descargados:
 
 ```bash
 version='<exact-version>'
@@ -55,7 +55,7 @@ cosign verify-blob \
   "$archive.sha256"
 ```
 
-Después verifica la suma de comprobación del archivo con el comando correspondiente a tu sistema:
+Después verifica el checksum del archivo según tu sistema operativo:
 
 ```bash
 # Linux o WSL2
@@ -65,9 +65,9 @@ sha256sum -c "$archive.sha256"
 shasum -a 256 -c "$archive.sha256"
 ```
 
-Continúa únicamente cuando tanto la verificación de firma como la suma de comprobación tengan éxito.
+Continúa únicamente si tanto la firma como la suma de comprobación pasan correctamente.
 
-### 2. Extrae e inspecciona el plan de instalación
+### 2. Descomprime e inspecciona el plan de instalación
 
 ```bash
 tar -xzf "$archive"
@@ -75,7 +75,7 @@ cd "trainingload-selfhost-$version"
 ./install.sh --dry-run --json
 ```
 
-La simulación (`dry-run`) verifica la firma del paquete interno, los requisitos del equipo, la versión exacta, la configuración, la ruta de datos y el plan de ciclo de vida. Continúa solo cuando el resultado JSON contenga `"ok": true`.
+La simulación valida la firma interna del paquete, los requisitos del host, la versión exacta, la configuración, los permisos del directorio de datos y el plan de arranque. Continúa solo cuando la salida JSON incluya `"ok": true`.
 
 ### 3. Instala la instancia
 
@@ -83,11 +83,11 @@ La simulación (`dry-run`) verifica la firma del paquete interno, los requisitos
 ./install.sh --json
 ```
 
-El instalador genera secretos locales protegidos, prepara el directorio de datos declarado, arranca imágenes fijadas por digest, ejecuta las migraciones de base de datos y espera a que los servicios requeridos estén listos.
+El instalador genera secretos locales protegidos, inicializa el directorio de datos declarado, inicia las imágenes oficiales fijadas por digest, ejecuta las migraciones de base de datos y espera a que todos los servicios necesarios estén listos.
 
 ## Instalar en Windows 11
 
-Usa PowerShell en el directorio que contiene los archivos descargados:
+Abre PowerShell en la carpeta con los archivos descargados:
 
 ```powershell
 $Version = '<exact-version>'
@@ -110,23 +110,23 @@ Set-Location "trainingload-selfhost-$Version"
 .\install.ps1 --json
 ```
 
-Continúa en PowerShell solo si el resultado de `--dry-run` contiene `"ok": true`.
+Ejecuta la instalación real solo después de que `.\install.ps1 --dry-run --json` devuelva `"ok": true`.
 
-## Crea una cuenta local
+## Crear una cuenta local
 
-La instalación predeterminada escucha únicamente en `127.0.0.1`. Cuando los servicios estén listos, abre `http://localhost:43210` en el mismo ordenador. La pantalla inicial solo pide un nombre de usuario; no se requiere correo electrónico ni contraseña. Al enviarlo se crea el único Owner, se establece una sesión local y pasas directamente a la configuración inicial. Si esa sesión caduca más adelante, abrir la aplicación restaura la sesión para el mismo Owner.
+Por defecto, la instancia escucha solo en loopback (`127.0.0.1`). Cuando los servicios estén listos, abre `http://localhost:43210` en el mismo equipo. La primera pantalla solo pide un nombre de usuario —no hace falta correo ni contraseña. Al enviarlo se crea la única cuenta de propietario, se inicia sesión local y pasas a la configuración inicial. Si la sesión caduca más adelante, abrir de nuevo la app restaura sesión para ese mismo propietario.
 
-El acceso sin contraseña solo está habilitado cuando el origen del sitio, el enlace del Cliente y la dirección de confianza del cliente están en loopback y la petición procede del navegador en el mismo origen. No se guarda ninguna contraseña vacía en la base de datos.
+El acceso local sin contraseña solo funciona cuando el origen del sitio, la dirección de escucha web y la dirección del cliente son todos loopback y la petición viene del navegador en el mismo origen. No se guarda ninguna contraseña vacía en la base de datos.
 
-Para acceder desde otro ordenador, mantén la instancia enlazada a loopback y utiliza un túnel SSH hacia `localhost:43210`. La aplicación pública ofrece configuración de nombre de usuario y restauración de sesión local; no incluye las páginas de correo, contraseña, registro ni OAuth de Cloud. No publiques directamente en internet una instancia sin contraseña.
+Para acceder desde otro ordenador, mantenla ligada a loopback y reenvía el puerto remoto por SSH a `localhost:43210`. La app web autohospedada ofrece creación de usuario y restauración local de sesión en lugar de las pantallas de correo, contraseña, registro u OAuth de Cloud. Nunca expongas una instancia sin contraseña directamente a internet público.
 
-## Qué ocurre después
+## Qué sucede a continuación
 
-El sitio predeterminado se abre en `http://localhost:43210`. Los datos de PostgreSQL, los archivos subidos, las cachés, las copias de seguridad y los registros de operaciones permanecen bajo la raíz de datos declarada. El Cliente es el único servicio publicado; la documentación se despliega por separado. El uso inicial no requiere ninguna clave de IA ni de plataforma de entrenamiento. Más adelante, el único Owner puede configurar IA BYOK, una clave API personal de Intervals.icu y Garmin Personal API.
+La app web se abre por defecto en `http://localhost:43210`. Los datos de PostgreSQL, archivos de actividad subidos, cachés, copias y registros de operación se guardan bajo tu directorio de datos configurado. Solo la app web publica un puerto; el sitio de documentación se despliega aparte. No necesitas ninguna clave API de IA ni de plataformas para el arranque inicial: podrás añadir IA BYOK, clave personal de Intervals.icu o Garmin Personal API cuando quieras.
 
-## Verifica la instalación
+## Verificar
 
-Ejecuta las comprobaciones de solo lectura y luego crea la primera copia de seguridad verificada:
+Ejecuta las comprobaciones de salud de solo lectura y crea tu primera copia verificada:
 
 ```bash
 ./self-host status --json
@@ -135,24 +135,24 @@ Ejecuta las comprobaciones de solo lectura y luego crea la primera copia de segu
 ./self-host backup --output first-verified-backup --json
 ```
 
-La instalación está lista cuando:
+Tu instalación está lista cuando:
 
-- `status` y `doctor` devuelven `"ok": true`;
-- puedes entrar en la instancia en la dirección configurada del sitio;
-- la copia de seguridad contiene un `backup-result.json` correcto y supera su paso de verificación.
+- tanto `status` como `doctor` devuelven `"ok": true`;
+- puedes abrir la app en tu dirección local configurada;
+- la copia contiene un `backup-result.json` correcto y supera la verificación.
 
-Mueve la copia de seguridad verificada a un almacenamiento cifrado en un dominio de fallo independiente. Una copia guardada solo en el mismo disco no ofrece protección suficiente frente a fallos.
+Copia la copia verificada a almacenamiento cifrado fuera del equipo anfitrión. Guardar copias solo en el mismo disco te deja expuesto si falla esa unidad.
 
 ## Solución de problemas
 
-- **El instalador rechaza el sistema anfitrión:** no omitas la comprobación de plataforma; usa una de las combinaciones de equipo admitidas.
-- **Falla la verificación de firma o suma de comprobación:** detente y vuelve a descargar todos los archivos de la misma versión exacta.
-- **Docker no está disponible:** confirma que Docker está ejecutándose con Compose v2 y backend de contenedores Linux.
-- **El puerto ya está en uso:** configura otro enlace y puerto compatibles antes de arrancar la instancia.
-- **Falla la comprobación de disponibilidad:** ejecuta `./self-host doctor --json`; no sustituyas los comandos de ciclo de vida por comandos `docker compose` escritos a mano.
+- **El instalador rechaza el equipo:** no omitas las comprobaciones de plataforma; usa uno de los sistemas compatibles listados arriba.
+- **Falla la verificación de firma o checksum:** detente de inmediato y vuelve a descargar los tres archivos de la misma versión exacta.
+- **Docker no está disponible:** confirma que Docker está en marcha con Compose v2 y backend de contenedores Linux.
+- **El puerto ya está en uso:** configura otro puerto libre y una dirección de sitio coherente antes de arrancar.
+- **Fallan las comprobaciones de disponibilidad:** ejecuta `./self-host doctor --json` en vez de sustituirlo por comandos `docker compose` escritos a mano.
 
-Para códigos de error estables y pasos seguros de recuperación, consulta [Solución de problemas de autohospedaje](/es/docs/self-host/troubleshooting).
+Para códigos de error y recuperación segura, consulta [Solución de problemas de autohospedaje](/es/docs/self-host/troubleshooting).
 
 ## Próximo paso
 
-Continúa con [Configuración](/es/docs/self-host/configuration) para elegir la exposición de red y activar opcionalmente un proveedor de IA BYOK. Después revisa [Gestionar tu instancia](/es/docs/self-host/operations) antes de importar datos importantes.
+Sigue con [Configuración](/es/docs/self-host/configuration) para ajustar puertos, conectar Intervals.icu o activar un proveedor de IA BYOK. Revisa [Gestionar tu instancia](/es/docs/self-host/operations) antes de importar historial crítico.

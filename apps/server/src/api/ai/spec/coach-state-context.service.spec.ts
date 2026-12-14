@@ -86,9 +86,31 @@ describe('CoachStateContextService', () => {
       decisionReadiness: 'SUFFICIENT',
       evidenceHash: 'new-facts',
       factRevision: null,
+      memorySemanticRevision: null,
       decisionId: null,
       expiresAt: expiresAt.toISOString(),
     });
+  });
+
+  it('AS03: invalidates assessment coverage when memorySemanticRevision changes even if shared factRevision is unchanged', () => {
+    const service = new CoachStateContextService({} as never);
+    const context: any = {
+      decisionReadStatus: 'AVAILABLE',
+      assessmentReadStatus: 'AVAILABLE',
+      decisions: [],
+      recentReviews: [],
+      athleteState: {
+        state: 'STABLE',
+        factRevision: 'r1',
+        memorySemanticRevision: 'mem-v1',
+      },
+    };
+    expect(
+      service.forFactRevision(context, 'r1', 'mem-v1').assessmentCoverage,
+    ).toBe('CURRENT');
+    const stale = service.forFactRevision(context, 'r1', 'mem-v2');
+    expect(stale.athleteState).toBeNull();
+    expect(stale.assessmentCoverage).toBe('UNVERIFIED');
   });
   it('projects every decision state and recent review into a compact today context', async () => {
     const prisma = {

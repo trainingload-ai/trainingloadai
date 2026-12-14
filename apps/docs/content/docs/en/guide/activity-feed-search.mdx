@@ -1,6 +1,6 @@
 ---
 title: Activities Feed and Search
-description: Use the Trainingload.ai activity feed and search page to review imported workouts, filter activities, open details, export files, delete mistakes, and link activities to training-plan workouts.
+description: Browse synced and uploaded workouts in the Trainingload.ai activity feed, filter by date or sport, link sessions to your plan, and export or delete records.
 keywords:
   [
     "activity feed",
@@ -13,29 +13,21 @@ keywords:
 
 # Activities Feed and Search
 
-The activity feed is the main list of completed workouts in Trainingload.ai. It brings together synced activities, uploaded files, manual imports, map previews, load values, and plan links.
-
-Use it when you want to answer:
-
-- What did I train recently?
-- Did a new import arrive?
-- Which workouts still need review?
-- Is this activity linked to the right plan workout?
-- Where is the activity detail page for deeper analysis?
+The **Activities** feed lists every completed workout in chronological order—whether synced from a platform, uploaded as a file, or recorded on mobile—along with route previews, training load, and plan links. Check it to confirm new workouts arrived, see what still needs review, and make sure sessions link to the right planned workout.
 
 ## Before you begin
 
-- Connect a provider or [upload an activity file](/docs/guide/upload-activity-files).
-- Know the approximate activity date, sport, and source when searching for a specific import.
-- If you plan to link an activity, confirm that the intended plan is active and covers the activity date.
+- Connect a training platform or [upload an activity file](/docs/guide/upload-activity-files).
+- Keep the approximate date, sport, and source platform in mind if you are hunting for a specific import.
+- If you plan to link a workout to your schedule, confirm a matching planned session exists near that date on **Calendar**.
 
-## Review workflow
+## Quick workflow
 
-1. Open **Activities** and refresh the feed.
-2. Check the newest cards and their processing status.
-3. Narrow the list by time, sport, or another visible filter.
-4. Open the activity detail before judging missing metrics or load.
-5. Link the activity to a planned workout only after confirming date, sport, and session intent.
+1. Open **Activities** and refresh the feed (pull down on mobile).
+2. Check the newest cards for status and source icon to confirm your latest workout arrived.
+3. Use search or quick filters when you want to narrow a long list.
+4. Click any card to open **Activity Detail** before judging missing charts or load.
+5. Link the activity to a planned workout once you have confirmed its date, sport, and purpose.
 
 <DocsScreenshot
   id="activities-feed-review"
@@ -44,127 +36,62 @@ Use it when you want to answer:
   route="Activities"
 />
 
-## Activity feed
+## Reading activity cards and statuses
 
-Open **Activities** to see recent workouts. Each activity card can show:
+Each card displays the title, sport, start time, distance, duration, training load (when available), source platform icon (Garmin, Strava, Intervals.icu, COROS, Suunto, Wahoo, Polar, or manual upload), route thumbnail, and plan-link control. Scrolling loads older sessions automatically.
 
-- Activity title.
-- Sport type.
-- Start time.
-- Distance and duration.
-- Training load when available.
-- Source provider, such as Garmin, Strava, or manual upload.
-- Activity status.
-- Map thumbnail when route data is available.
-- Plan workout link when the activity falls inside an active plan window.
+Status badges help you scan the list quickly:
 
-The feed loads more items as you scroll. On mobile, pull down at the top of the list to refresh.
+- **Synced**: Imported or synced into Trainingload.ai.
+- **Pending review**: Available and not yet reviewed.
+- **Reviewed**: Already reviewed or processed.
+- **Unknown**: No status reported.
 
-## Activity status
-
-Activity cards can show statuses such as:
-
-- **Synced**: imported or synced into Trainingload.ai.
-- **Pending review**: available but not yet reviewed.
-- **Reviewed**: already reviewed or processed through the review flow.
-- **Unknown**: status was not available.
-
-Status labels help you triage the list, but they do not replace the activity detail page. Open the activity when charts, metrics, or processing results matter.
+Status labels are for quick triage; open [Activity Detail](/docs/guide/activity-detail) whenever you want full charts and zones, or open **AI Coach** in the top-right corner to ask about that session.
 
 ## Search and filters
 
-Use activity search when the feed is too broad.
+Use the search bar or quick filters (**Recent 7 days**, **Recent 30 days**, **Run**, **Cycling**, **Swim**) to cut through longer histories. If a workout seems missing, clear all active filters, widen the date range, and double-check its sport and source.
 
-Quick filters include:
+## Link activities to planned workouts
 
-- Recent 7 days.
-- Recent 30 days.
-- Run.
-- Cycling.
-- Swim.
+When your Calendar has a scheduled session on or near the activity date, the card shows a plan-link control (you can also link or unlink directly on **Calendar**, or accept a link suggestion from AI Coach in the pending changes bar).
 
-Use the filters shown on the search page to narrow the list. If an activity is missing, clear the filters, widen the date range, and check its sport and source.
-
-## Open an activity
-
-Open an activity when you need more than the summary card.
-
-The detail page is where you review:
-
-- Full summary metrics.
-- Charts and time series.
-- Route and terrain context.
-- Load and intensity.
-- Heart rate, power, pace, and elevation signals.
-- AI Coach prompts for that workout.
-
-See [Activity Detail](/docs/guide/activity-detail).
-
-## Link activities to plan workouts
-
-When there is an active plan and the activity date falls inside the plan range, the activity card can show a plan-link control.
-
-Use it to connect the completed workout to the intended plan session.
-
-This matters because Trainingload.ai can then compare:
-
-- Planned workout vs completed activity.
-- Expected load vs actual load.
-- Completion status.
-- Plan compliance.
-- AI Coach plan follow-up.
-
-If the wrong workout is linked, unlink it and choose the correct one manually.
+Linking connects your actual recording to the planned workout so Trainingload.ai can compare planned vs. completed volume, expected vs. actual load, and give AI Coach accurate context. If an activity linked to the wrong session, unlink it and pick the right one manually.
 
 ## Export or delete an activity
 
-The activity card menu can include:
+Open the card menu to:
 
-- **View**: open the activity detail page.
-- **Export**: download the activity as GPX, FIT, or TCX when export is supported.
-- **Delete**: remove the activity after confirmation.
+- **View**: Open the full activity detail page.
+- **Export**: Download the workout as GPX, FIT, or TCX when supported.
+- **Delete**: Permanently remove the activity after confirmation.
 
-Use delete carefully. If an activity is linked to a plan workout, removing it can change plan execution summaries and load comparisons.
+Double-check before deleting—if the activity is linked to a planned workout, deleting it also updates that workout's completion status and load comparison.
 
-## Map entry
+## Browse workouts on the Map
 
-The activities page can show a map entry that opens the map view. Use the map when route context matters:
-
-- Comparing routes.
-- Reviewing where workouts happened.
-- Finding GPS-based activities visually.
-- Checking whether a route looks incomplete or unusual.
-
-The map is useful for location context, while the activity detail page remains the better place for metrics.
-
-## Troubleshooting
-
-If an activity is missing:
-
-- Check whether the import batch has finished.
-- Refresh the feed.
-- Search with a wider date range.
-- Confirm the source provider actually has the workout.
-- Check whether the activity was deleted or filtered out.
-
-If load or charts are missing:
-
-- Open the activity detail page and check processing status.
-- Confirm the source file includes the needed sensor data.
-- Check profile thresholds and zones.
-- Wait for analysis to finish if the activity was just uploaded.
+Open **Map** from the Activities page to view GPS workouts by location. Use it to compare favorite routes, spot incomplete GPS tracks, or find an outdoor session visually, then open Activity Detail for pace, heart-rate, and power metrics.
 
 ## Verify the result
 
-- The intended activity is visible once, with the correct start time, sport, and source.
-- Opening the card leads to the expected activity detail.
-- A linked activity shows the intended planned workout rather than merely a nearby date.
-- Filters can be cleared without making the activity disappear unexpectedly.
-- Export or deletion is performed only on the confirmed activity.
+- Your latest workout appears once with the right start time, sport, and source icon.
+- Linked activities point to the intended planned workout rather than just any session on a nearby day.
+- Any export or deletion targets the exact activity you confirmed.
+
+## Troubleshooting
+
+### A synced workout is missing
+
+Confirm the sync or upload batch has finished, refresh the list, and clear active date or sport filters. If it still does not appear, check that the workout exists on the source platform and falls inside its sync window.
+
+### Load or route preview is missing on a card
+
+Open **Activity Detail** to check whether processing is still running. If status is already **Ready**, verify that the original file included heart-rate, power, or GPS streams and that your thresholds are set up.
 
 ## Next steps
 
 - [Upload Activity Files](/docs/guide/upload-activity-files)
-- [Connect Data](/docs/guide/connect-data)
+- [Connect Training Data](/docs/guide/connect-data)
 - [Activity Detail](/docs/guide/activity-detail)
 - [Manage an Active Plan](/docs/guide/manage-active-plan)

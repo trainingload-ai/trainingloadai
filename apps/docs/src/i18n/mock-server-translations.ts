@@ -8,6 +8,7 @@ vi.mock("next-intl/server", () => {
   >();
 
   return {
+    setRequestLocale: vi.fn(),
     getRequestConfig: (
       configure: Parameters<typeof import("next-intl/server")["getRequestConfig"]>[0],
     ) => configure,

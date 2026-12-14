@@ -9,7 +9,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Calendar, Clock } from "lucide-react";
+import { Calendar03Icon, Clock01Icon } from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 
 export type TimeRangeOption =
   | "all-time"
@@ -25,15 +26,15 @@ export interface TimeRangeFilterProps {
 }
 
 const timeRangeOptions = [
-  { value: "all-time" as const, labelKey: "range.allTime", icon: Calendar },
-  { value: "past-7-days" as const, labelKey: "range.past7Days", icon: Clock },
-  { value: "past-1-month" as const, labelKey: "range.past1Month", icon: Clock },
+  { value: "all-time" as const, labelKey: "range.allTime", icon: Calendar03Icon },
+  { value: "past-7-days" as const, labelKey: "range.past7Days", icon: Clock01Icon },
+  { value: "past-1-month" as const, labelKey: "range.past1Month", icon: Clock01Icon },
   {
     value: "past-6-months" as const,
     labelKey: "range.past6Months",
-    icon: Clock,
+    icon: Clock01Icon,
   },
-  { value: "past-1-year" as const, labelKey: "range.past1Year", icon: Clock },
+  { value: "past-1-year" as const, labelKey: "range.past1Year", icon: Clock01Icon },
 ];
 
 export const TimeRangeFilter: React.FC<TimeRangeFilterProps> = ({
@@ -45,28 +46,25 @@ export const TimeRangeFilter: React.FC<TimeRangeFilterProps> = ({
   const selectedOption = timeRangeOptions.find(
     (option) => option.value === value,
   );
-  const Icon = selectedOption?.icon || Calendar;
+  const selectedIcon = selectedOption?.icon || Calendar03Icon;
 
   return (
     <Select value={value} onValueChange={onChange}>
       <SelectTrigger className={`w-[140px] ${className || ""}`}>
         <div className="flex items-center gap-2">
-          <Icon className="h-4 w-4" />
+          <HugeIcon icon={selectedIcon} className="h-4 w-4" />
           <SelectValue placeholder={t("range.placeholder")} />
         </div>
       </SelectTrigger>
       <SelectContent>
-        {timeRangeOptions.map((option) => {
-          const OptionIcon = option.icon;
-          return (
-            <SelectItem key={option.value} value={option.value}>
-              <div className="flex items-center gap-2">
-                <OptionIcon className="h-4 w-4" />
-                <span>{t(option.labelKey)}</span>
-              </div>
-            </SelectItem>
-          );
-        })}
+        {timeRangeOptions.map((option) => (
+          <SelectItem key={option.value} value={option.value}>
+            <div className="flex items-center gap-2">
+              <HugeIcon icon={option.icon} className="h-4 w-4" />
+              <span>{t(option.labelKey)}</span>
+            </div>
+          </SelectItem>
+        ))}
       </SelectContent>
     </Select>
   );

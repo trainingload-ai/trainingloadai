@@ -2,7 +2,8 @@
 
 import { useId, useState } from "react";
 import { useTranslations } from "next-intl";
-import { Plus } from "lucide-react";
+import { Add01Icon } from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -35,7 +36,7 @@ export function TimelineAddChartDialog({
           className="w-full rounded-none"
           disabled={!metrics.length}
         >
-          <Plus data-icon="inline-start" />
+          <HugeIcon icon={Add01Icon} data-icon="inline-start" />
           {t("addChart")}
         </Button>
       </DialogTrigger>

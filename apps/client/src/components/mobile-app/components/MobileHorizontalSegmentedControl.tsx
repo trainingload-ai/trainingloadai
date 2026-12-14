@@ -66,7 +66,7 @@ export function MobileHorizontalSegmentedControl<T extends SegmentValue>({
 
   return (
     <div
-      className={cn("overflow-hidden rounded-control-lg bg-muted p-0.5", className)}
+      className={cn("overflow-hidden rounded-control-lg bg-muted p-1", className)}
     >
       <div
         ref={scrollerRef}

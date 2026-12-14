@@ -1,137 +1,122 @@
 ---
-title: Heutige Empfehlung und aktuellen Zustand nutzen
-description: Lies die heutige Empfehlung samt ihrer Begründung, öffne die passende Einheit, prüfe absolvierte Aktivitäten und nutze Coach-, Einheiten- und Erinnerungsaktionen gezielt.
-seoTitle: "Heutige Empfehlung und Tagesablauf | Trainingload.ai"
-seoDescription: "Erfahre, wie du die heutige Empfehlung liest, ihre Begründung prüfst, geplante Einheiten öffnest, eine vorgeschlagene Einheit ansiehst, Erinnerungen setzt und Training prüfst."
-keywords: ["heutige Trainingsempfehlung", "täglicher Trainingsablauf", "Einheitenempfehlung", "aktueller Trainingszustand", "Trainingload.ai Anleitung"]
+title: Heute und aktueller Stand im Überblick
+description: Starte deinen Tag im Überblick im Web oder mobil, um das heutige Workout zu prüfen, den Tagesvorschlag zu lesen, das rechte KI-Coach-Panel über Trainingload AI fragen zu öffnen und deine aktuelle Belastung im Blick zu behalten.
+seoTitle: "Überblick & Tagesvorschlag Anleitung | Trainingload.ai"
+seoDescription: Erfahre, wie du Sportart-Presets im Überblick anpasst, das heutige Workout vorab prüfst, den Tagesvorschlag nutzt, Trainingload AI im Panel öffnest und die Belastung checkst.
+keywords:
+  [
+    "heutiger Trainingsvorschlag",
+    "Überblick Sportart-Presets",
+    "Trainingload AI fragen",
+    "täglicher Trainingsablauf",
+    "aktueller Trainingszustand",
+  ]
 ---
 
-# Heutige Empfehlung und aktuellen Zustand nutzen
+# Heute und aktueller Stand im Überblick
 
-Nutze **Startseite** im Web oder **Heute** in der mobilen App, um deinen Trainingstag einzuordnen. Lies die Empfehlung zusammen mit deinem aktiven Trainingsplan, absolvierten Aktivitäten und dem Belastungskontext und wähle dann die Aktion, die zur Realität passt.
+Starte jeden Trainingstag im **Überblick** im Web oder in der mobilen App. Alles, was du vor dem Loslaufen oder Losfahren brauchst – heutiges geplantes Workout, Tagesvorschlag, Wochenbelastung und jüngste Aktivitäten – liegt auf einem Bildschirm.
 
-[Demo-Startseite öffnen](https://demo.trainingload.ai/en). Die Demo dient zum Erkunden; Aktionen, die Einheiten, Erinnerungen oder Planänderungen speichern, erfordern dein eigenes Konto. Die Screenshots zeigen Beispielansichten in der echten Web-App. Die mobile App nutzt eigene Ansichten und Aufzeichnungssteuerungen.
+Du kannst den [Überblick in der Demo öffnen](https://demo.trainingload.ai/de), um dich mit Beispieldaten umzusehen. Melde dich mit deinem eigenen Konto an, sobald du Einheiten, Tagesmarkierungen oder KI-Coach-Änderungen speichern möchtest.
 
-## Bevor du beginnst
+## Bevor du startest
 
-Prüfe deine Konto-Zeitzone, deinen aktiven Trainingsplan und ob aktuelle Aktivitäten vollständig verarbeitet wurden. Kontrolliere für KI-Funktionen deine Einstellungen zur Datenfreigabe sowie die KI-Konfiguration bzw. den verfügbaren Zugriff deiner Instanz. Ein vorhandener Plan liefert hilfreichen Kontext; ein Tag ohne geplante Einheit startet unter anderen Voraussetzungen.
+- Prüfe deine Konto-Zeitzone und Schwellenwerte unter [Profil, Schwellenwerte und Zonen](/de/docs/guide/profile-thresholds-zones).
+- Warte ab, bis kürzlich synchronisierte oder hochgeladene Einheiten fertig verarbeitet sind, damit der Tagesvorschlag deine letzte Einheit berücksichtigt.
+- Öffne **Einstellungen → Datenschutz & KI** und prüfe, ob die KI-Dateneinwilligung aktiviert ist, wenn du Tagesvorschlag und **Trainingload AI fragen** nutzen möchtest.
 
-## 1. Den Tag erfassen, bevor du handelst
+## 1. Deinen Tag im Überblick auf einen Blick prüfen
 
-Prüfe auf der Startseite Datum und aktiven Trainingsplan. Suche die heute geplanten Einheiten, die letzte Aktivität und den Bereich für aktuellen Zustand oder Wochenbelastung. Eine für heute gelistete Einheit ist das geplante Vorhaben; eine aufgezeichnete Aktivität ist der Nachweis für tatsächlich absolviertes Training.
+Der Überblick bietet fünf Sportart-Presets – **Laufen**, **Radfahren**, **Schwimmen**, **Kraft** und **Triathlon / Multisport** – und lässt dich jederzeit festlegen, welche Karten angezeigt werden, oder das Standardlayout wiederherstellen.
 
-Ist eine Aktivität noch nicht synchronisiert, kläre zuerst diesen Status, bevor du eine Empfehlung bewertest, die sie scheinbar ignoriert. Nutze bei Bedarf [Trainingsdaten verbinden](/de/docs/guide/connect-data).
+Prüfe vor dem Training vier Dinge gemeinsam:
+
+1. **Heutige geplante Einheit**: die für dein lokales heutiges Datum im Trainingsplan vorgesehene Einheit.
+2. **Tagesvorschlag**: eine knappe Trainings- oder Erholungsempfehlung auf Basis von Plan, letzten Aktivitäten, Trainingsbelastung, 24/7-Gesundheitswerten, Tagesmarkierungen und – sofern verfügbar – Wetter.
+3. **Wochenbelastung und Statuskarten**: dein Wochenfortschritt zusammen mit CTL, ATL, TSB oder sportartspezifischen Kennzahlen (du kannst eingebettete `PMC`-, `Leistung`-, `Pace`- und `Herzfrequenz`-Diagramme direkt im Überblick ausklappen).
+4. **Letzte Aktivitäten**: prüfe, ob das gestrige Training fertig synchronisiert und verarbeitet ist, bevor du deinen heutigen Zustand bewertest.
 
 <DocsScreenshot
   id="today-execution-overview"
-  title="Empfehlung, geplantes Training und absolvierte Aktivität zusammenführen"
-  description="Synthetisches Web-Beispiel. Lies aktiven Plan und geplantes Training zusammen mit Empfehlung und Belastungskontext und öffne dann gezielt das Element, das du prüfen möchtest."
-  imageAlt="Startseite mit heutiger Empfehlung, geplanter Einheit und aktuellem Trainingszustand"
-  route="Startseite"
-  demoLabel="Diesen Ablauf in der Demo erkunden"
+  title="Heutiges Workout, Vorschlag und Belastung gemeinsam im Überblick prüfen"
+  description="Der Überblick vereint die heutige geplante Einheit, den Tagesvorschlag mit Trainingload AI fragen, die Wochenbelastung und anpassbare Sportart-Ansichten."
+  imageAlt="Überblick mit heutiger geplanter Einheit, Tagesvorschlag-Karte und wöchentlicher Trainingsbelastung"
+  route="Überblick"
+  demoLabel="Überblick in der Demo ansehen"
 />
 
-## 2. Empfehlung öffnen und Begründung prüfen
+## 2. Tagesvorschlag lesen und Trainingload AI fragen öffnen
 
-Klicke auf die Empfehlungskarte, um ihre Detailansicht zu öffnen. Lies die vollständige Empfehlung, eventuelle Unsicherheiten und – sofern vorhanden – **Warum diese Empfehlung**. Welche Schaltflächen angezeigt werden, richtet sich nach der heutigen Empfehlung und deinem Zeitplan.
+Der Tagesvorschlag gibt dir Orientierung für heute, ohne jemals automatisch Änderungen in deinem Kalender vorzunehmen. Er zeigt die Empfehlung, stützende Hinweis-Tags (wie Schlaf, HRV, aktuelle Belastung, Tagesmarkierungen oder Wetter) und vermerkt es klar, wenn wichtige Daten fehlen.
 
-- Bei einer bestehenden geplanten Einheit kann eine Aktion direkt diese Einheit öffnen.
-- Bei fehlenden Daten kann ein Einstieg zu Verbindungen, Import oder Aktivitätenprüfung angeboten werden.
-- Bei offenen Fragen oder Entscheidungen lässt sich der passende KI-Coach-Dialog öffnen.
-- Eine vorgeschlagene eigenständige Einheit oder eine Erinnerung erscheint nur dann, wenn sie zu diesem Vorschlag passt.
+Klicke auf die Karte, um die vollständige Begründung zu lesen, und wähle **Trainingload AI fragen**, wann immer du Anpassungen besprechen möchtest:
+
+- **Auf dem Desktop-Web**: Ein Klick auf **Trainingload AI fragen** lässt dich im Überblick und öffnet das rechte **KI-Coach-Panel** mit bereits angehängtem Kontext des heutigen Vorschlags (ein heute schon begonnenes Gespräch wird nahtlos fortgesetzt).
+- **Auf schmalen Web-Bildschirmen**: öffnet dasselbe KI-Coach-Panel als Vollbild-Drawer.
+- **Mobil**: wechselt in den Tab **Coach** mit geladenem Tagesvorschlag, sodass du Rückfragen stellen oder eine kleine Anpassung entwerfen kannst.
+
+Entscheidest du dich dafür, die heutige oder diese Woche anzupassen, legt der KI-Coach die Änderungen in der Leiste **Ausstehende Änderungen** über dem Chat-Eingabefeld ab, bis du sie prüfst und auf **Änderungen bestätigen** klickst.
 
 <DocsScreenshot
   id="today-suggestion-details"
-  title="Begründung lesen, bevor du den nächsten Schritt wählst"
-  description="Synthetisches Web-Beispiel. Die Detailansicht zeigt die vollständige Empfehlung samt Kontext sowie direkte Aktionen für die geplante Einheit und den Coach."
-  imageAlt="Detailansicht der heutigen Empfehlung mit Begründung, Belegen und nächsten Aktionen"
-  route="Startseite → Empfehlungsdetails"
-  demoLabel="Demo-Startseite ansehen"
+  title="Tagesvorschlag im Detail prüfen und Trainingload AI öffnen"
+  description="Die erweiterte Ansicht des Tagesvorschlags zeigt die vollständige Empfehlung, Hinweis-Tags und die Schaltfläche Trainingload AI fragen, die das rechte KI-Coach-Panel direkt öffnet."
+  imageAlt="Erweiterte Tagesvorschlag-Karte mit Hinweis-Tags und Schaltfläche Trainingload AI fragen"
+  route="Überblick → Tagesvorschlag"
+  demoLabel="Überblick in der Demo erkunden"
 />
 
-Das bloße Öffnen der Detailansicht erstellt noch keine Einheit und ändert keinen Trainingsplan. Wird die Empfehlung nach dem Eintreffen neuer Aktivitäten oder Planänderungen aktualisiert, lies zuerst die neue Fassung, bevor du handelst.
+### Automatische Aktualisierung bei Kalenderänderungen
 
-## 3. Die passende Aktion für die Situation wählen
+Der Tagesvorschlag bleibt automatisch mit deinem Kalender im Gleichschritt:
 
-### Bestehende Einheit öffnen
+- Das Hinzufügen oder Bearbeiten einer **Tagesmarkierung** (**Ruhe**, **Krank**, **Verletzt**, **Urlaub** oder **Notiz**) für heute oder morgen aktualisiert den Vorschlag automatisch.
+- Das Erstellen oder Ändern eines Planentwurfs für heute oder morgen löst dieselbe Aktualisierung aus.
+- An Tagen mit **Ruhe**, **Krank**, **Verletzt** oder **Urlaub** vermeidet der Tagesvorschlag automatisch harte Einheiten und lenkt den Fokus auf Ruhe, lockere Regeneration oder Plananpassung mit dem KI-Coach.
 
-Nutze die angebotene Aktion für die Einheit und prüfe Datum, Sportart, Struktur, Notizen und Status. Bei abgeschlossenem Training kontrolliere zusätzlich die verknüpfte Aktivität, statt dich allein auf das Abschluss-Label zu verlassen.
+## 3. Struktur des heutigen Workouts vor dem Start prüfen
 
-In der mobilen App lassen sich unterstützte geplante Einheiten direkt in die Ausdauer-Aufzeichnung oder Kraft-Ausführung übernehmen. Nutze dafür [Mobile Aufzeichnung](/de/docs/guide/mobile-recording) oder [Pläne erstellen und Krafttraining mobil absolvieren](/de/docs/guide/mobile-plans-and-strength).
+Klicke im Überblick auf die heutige Workout-Karte, um die komplette Einheit vor dem Start oder Uhr-Sync zu prüfen:
 
-### Vorgeschlagene eigenständige Einheit prüfen
+- Sportart, Gesamtdauer oder Distanz sowie erwartete Belastung (bei hinterlegten Schwellenwerten).
+- Aufwärm-, Hauptteil-, Erholungs- und Auslauf-Balken mit Intensitätszielen und Coaching-Notizen.
+- Ob die Einheit bereits mit einer heute absolvierten Aktivität verknüpft ist.
 
-Enthält die Ansicht eine **Vorgeschlagene Einheit**, öffne die Vorschau und prüfe Sportart, Dauer, Intensität und Struktur. Wenn du sie hinzufügst oder einplanst, entsteht eine eigenständige Einheit für heute. Prüfe danach deine Tagesansicht – dein bestehender Trainingsplan bleibt ein separater Zeitplan.
-
-Das Hinzufügen kann blockiert sein, wenn der Vorschlag abgelaufen ist, bereits eine Einheit geplant ist oder das verfügbare Zeitfenster vorbei ist. Aktualisiere den Vorschlag und prüfe deinen heutigen Zeitplan, bevor du es erneut versuchst.
+In der mobilen App kannst du bei unterstützten Einheiten direkt die Outdoor-Aufzeichnung starten (oder strukturierte Apple-Watch-Workouts nutzen) bzw. die geführte Kraftprotokollierung öffnen. Siehe [Mobile Aufzeichnung](/de/docs/guide/mobile-recording) und [Mobile Pläne und Krafttraining](/de/docs/guide/mobile-plans-and-strength).
 
 <DocsScreenshot
   id="today-workout-preview"
-  title="Vorgeschlagene Einheit vor dem Hinzufügen prüfen"
-  description="Synthetisches Web-Beispiel für einen Tag ohne geplante Einheit. Die Vorschau zeigt die Struktur der Einheit und eine ausdrückliche Aktion zum Hinzufügen als eigenständige Tageseinheit."
-  imageAlt="Vorschau einer vorgeschlagenen Einheit mit Struktur, Erklärung als eigenständige Einheit und Hinzufügen-Aktion"
-  route="Startseite → Empfehlung → Einheiten-Vorschau"
-  demoLabel="Demo-Startseite ansehen"
+  title="Struktur der heutigen geplanten Einheit vor dem Training prüfen"
+  description="Ein Klick auf das heutige Workout öffnet die strukturierte Vorschau mit Intensitätsbalken, Zielzonen und Notizen."
+  imageAlt="Strukturvorschau der heutigen geplanten Einheit mit Aufwärmen, Hauptintervallen und Auslaufen"
+  route="Überblick → Vorschau der heutigen Einheit"
+  demoLabel="Überblick in der Demo erkunden"
 />
 
-### Angebotene Erinnerung setzen
+## 4. Nach dem Training synchronisieren und über alle Geräte synchron bleiben
 
-Wähle im Web die Erinnerungsaktion, lege **Erinnern um** fest und klicke auf **Planen**. Nutze eine Uhrzeit im zulässigen Bereich der Oberfläche und warte auf die Bestätigung. Eine Erinnerung stößt eine spätere Prüfung an; sie schließt kein Training ab.
+Synchronisiere nach der Einheit deine Uhr oder speichere deine mobile Aufzeichnung, warte das Ende der Verarbeitung ab und prüfe im [Kalender](/de/docs/guide/calendar), ob sie mit der heutigen geplanten Einheit verknüpft wurde.
 
-In der mobilen App stehen unterstützte Erinnerungsabstände zur Verfügung. Die Zustellung hängt zusätzlich von deinen Benachrichtigungs- und Geräteeinstellungen ab. Prüfe immer die tatsächlich angebotenen Optionen, statt für jeden Tag dieselben Zeiten vorauszusetzen.
+- Ziehe nach Planänderungen im Web im mobilen **Überblick** nach unten zum Aktualisieren, um den neuesten Stand zu sehen; mobil kannst du außerdem Reihenfolge und Auswahl deiner **Aktueller Stand**-Karten anpassen.
+- Für Mehrwochen-Belastungs- und Prognosekurven klappe den PMC-Bereich im Überblick auf oder lies [PMC-Prognose](/de/docs/guide/pmc-forecast) und [Effektive VO2max](/de/docs/guide/effective-vo2max-for-endurance).
 
-### KI-Coach fragen oder offene Entscheidung prüfen
+## Tagesansicht überprüfen
 
-Wähle **Coach**, um die Empfehlung zu besprechen. Prüfe die Frage und die herangezogenen Aktivitäten vor dem Absenden. Öffne eine ausstehende Anpassung oder Einschätzung, um zu sehen, welche Einheit betroffen ist, welche Angaben noch benötigt werden und was eine Bestätigung bewirkt.
+- Der Überblick zeigt das richtige lokale Datum und die heutige geplante Einheit – identisch mit Kalender und mobilem Tab **Plan**.
+- Der Tagesvorschlag berücksichtigt deine zuletzt verarbeiteten Einheiten, Tagesmarkierungen und etwaige offene Planentwürfe.
+- Ein Klick auf **Trainingload AI fragen** im Desktop-Web öffnet das rechte KI-Coach-Panel direkt im Überblick mit angehängtem Tageskontext.
+- Die Vorschau des heutigen Workouts zeigt Aufwärmen, Hauptteil, Zielzonen und Notizen klar an.
 
-Das Öffnen einer Aktivität oder eines Plans ist reine Navigation. Das Anlegen einer Einheit, Speichern einer Erinnerung oder Bestätigen einer Anpassung verändert hingegen deinen Kontostand. Prüfe das Ergebnis jeder schreibenden Aktion separat.
+## Fehlerbehebung
 
-## 4. Festhalten, was tatsächlich passiert ist
+- **Tagesvorschlag fehlt oder Trainingload AI fragen ist ausgeblendet:** Öffne **Einstellungen → Datenschutz & KI**, um die KI-Dateneinwilligung zu prüfen, und stelle sicher, dass KI-Funktionen für dein Konto bzw. deinen Self-Host-Server aktiv sind.
+- **Tagesvorschlag berücksichtigt eine gerade beendete Einheit nicht:** Prüfe, ob die Einheit fertig synchronisiert ist und auf **Bereit** steht, kontrolliere deine Konto-Zeitzone und prüfe gegebenenfalls die Verknüpfung zur heutigen geplanten Einheit.
+- **Tagesvorschlag hat sich von selbst aktualisiert:** Neu verarbeitete Workouts, geänderte Tagesmarkierungen oder Änderungen in einem offenen Entwurf aktualisieren den Tageshinweis automatisch. Lies die neueste Fassung vor dem Handeln.
+- **Ich möchte den Tagesvorschlag als Workout im Kalender speichern:** Klicke auf **Trainingload AI fragen**, bitte den Coach um einen Entwurf und bestätige ihn in der Leiste **Ausstehende Änderungen**.
+- **Überblick-Karten passen nicht zu meiner Hauptsportart:** Wechsle oder personalisiere das Überblick-Preset passend zu deiner Hauptsportart oder deinem Multisport-Fokus.
 
-Synchronisiere oder importiere die Aktivität nach dem Training, warte die Verarbeitung ab und verknüpfe sie mit der passenden geplanten Einheit. Vergleiche geplante Vorgaben mit tatsächlicher Dauer, Distanz, Intensität und verfügbarer Trainingsbelastung.
+## Nächste Schritte
 
-Wenn eine Einheit verschoben, gekürzt, übersprungen oder außerhalb des Plans absolviert wurde, dokumentiere diesen Kontext. Nutze die [Kalender-Anleitung](/de/docs/guide/calendar) und [Aktiven Plan verwalten](/de/docs/guide/manage-active-plan), um den Eintrag sauber zu aktualisieren.
-
-## 5. Mobiles Feedback und Zustandskarten nutzen
-
-In der mobilen Empfehlungsansicht kannst du Feedback geben – etwa dass du heute pausierst, woanders trainierst, noch auf eine Synchronisierung wartest oder später erneut prüfst. Das liefert dem KI-Coach wichtigen Kontext. Eine absolvierte Aktivität muss trotzdem ganz normal aufgezeichnet oder synchronisiert werden.
-
-Um die mobilen Karten unter **Aktueller Status** anzupassen, öffne die Einstellungen daneben, füge unterstützte Kennzahlen hinzu oder entferne sie, ordne die ausgewählten Karten neu an und beende die Bearbeitung. Tippe auf eine Karte für Details und öffne den zugehörigen Dokumentationslink, um die Kennzahl genau zu verstehen.
-
-Für den Verlauf von Belastung und Leistungsfähigkeit lies weiter bei [PMC](/de/docs/guide/pmc-forecast) und [VO₂max](/de/docs/guide/effective-vo2max-for-endurance). Eine Tageskarte, ein historischer Messpunkt und eine Zukunftsprognose stützen sich jeweils auf unterschiedliche Daten.
-
-## 6. Nach Änderungen aktualisieren
-
-Die mobile Heute-Ansicht unterstützt Ziehen zum Aktualisieren. Nach dem Import einer Aktivität oder einer Planänderung auf einem anderen Gerät aktualisiere die Ansicht und prüfe Datum, Status und Verknüpfung, bevor du weiterbearbeitest. Auch die Web-Ansicht aktualisiert sich beim Zurückkehren – prüfe immer den aktuell sichtbaren Stand.
-
-## Ergebnis überprüfen
-
-Du solltest für den Tag eindeutig erkennen können, welche Einheit geplant ist, welche Aktivität aufgezeichnet wurde, worauf sich die Empfehlung stützt und welche Wirkung deine gewählte Aktion hatte. Prüfe, ob gespeicherte Einheiten, Verknüpfungen oder Erinnerungen am erwarteten Ort erscheinen.
-
-## Häufige Fragen
-
-### Warum fehlt die heutige Empfehlung oder ist nicht verfügbar?
-
-Prüfe deine Einstellungen zur Datenfreigabe, die KI-Konfiguration bzw. Zugriffsrechte, den Anfragestatus und die vorhandene Datengrundlage. Orientiere dich an einer klaren Fehler- oder Wiederholen-Anzeige, statt eine Lade- oder Fallback-Ansicht als frisch erzeugte Empfehlung zu deuten.
-
-### Warum hat sich die Empfehlung geändert?
-
-Neue Aktivitäten, ein geänderter Trainingsplan, neuer Kontext oder das Ablaufen des Zeitfensters können eine Aktualisierung auslösen. Prüfe die aktuelle Fassung, bevor du einen früheren Vorschlag übernimmst.
-
-### Warum gibt es keine Einheiten-Aktion?
-
-Die verfügbaren Aktionen hängen vom Vorschlag und den aktuellen Daten ab. Prüfe aktiven Plan, geplantes Datum und Einheitenstatus und öffne die gesuchte Einheit bei Bedarf über den Kalender oder den Trainingsplan.
-
-### Warum berücksichtigt die Empfehlung eine absolvierte Einheit nicht?
-
-Prüfe Synchronisierung, Aktivitätsverarbeitung, lokales Datum und Planverknüpfung. Gib in der mobilen App passendes Feedback, solange der fehlende Eintrag noch nachgezogen wird.
-
-### Kann ich die Empfehlung als automatische Planänderung nutzen?
-
-Lies immer die angebotene Aktion und prüfe ihr Ergebnis. Eine Empfehlung, eine eigenständige Einheit und eine vorgeschlagene Plananpassung haben unterschiedliche Auswirkungen. Folge [KI-Coach](/de/docs/guide/ai-coach) für Prüfung und Bestätigung.
-
-## Weiterlesen
-
-- [Trainingskalender](/de/docs/guide/calendar)
-- [Trainingsdaten verbinden](/de/docs/guide/connect-data)
-- [Aktiven Plan verwalten](/de/docs/guide/manage-active-plan)
+- Verwalte Tagesmarkierungen, Aktivitätsverknüpfungen und Wochenplanung im [Kalender](/de/docs/guide/calendar).
+- Erfahre unter [KI-Coach](/de/docs/guide/ai-coach), wie Seitenpanel, Vollbildansicht und Bestätigungsleiste zusammenarbeiten.
+- Verfolge tägliche Umsetzung und Belastung unter [Hauptplan verwalten](/de/docs/guide/manage-active-plan).

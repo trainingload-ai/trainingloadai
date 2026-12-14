@@ -31,5 +31,7 @@ export function useZoneModelPreviews(
       apiFetch<ZoneModelPreviewsResponse>(
         `/users/zones/preview?sportType=${sportType}&zoneType=${zoneType}`,
       ),
+    staleTime: 10 * 60_000,
+    gcTime: 30 * 60_000,
   });
 }

@@ -7,7 +7,8 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { Calendar, Check } from "lucide-react";
+import { Calendar03Icon, Tick02Icon } from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import { Calendar as CalendarPicker } from "@/components/ui/calendar";
 import { Button, type ButtonProps } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -179,7 +180,7 @@ export function DateSelector({
       size={triggerSize}
       className={triggerClassName}
     >
-      <Calendar className="hidden sm:block w-4 h-4" />
+      <HugeIcon icon={Calendar03Icon} className="hidden sm:block w-4 h-4" />
       {getTimeLabel(time, t, locale)}
     </Button>
   );
@@ -313,13 +314,13 @@ export function DateSelector({
                   }}
                 >
                   <span>{o.label}</span>
-                  {o.isSelected && <Check className="h-4 w-4" />}
+                  {o.isSelected && <HugeIcon icon={Tick02Icon} className="h-4 w-4" />}
                 </button>
               ))}
             </div>
 
             {showCalendar && (
-              <div className="mt-3 border-t pt-3">
+              <div className="mt-3 pt-3">
                 <div className="px-2 pb-2 text-sm text-muted-foreground">
                   {t("customRange")}
                 </div>
@@ -358,7 +359,7 @@ export function DateSelector({
   return (
     <DropdownMenu>
       <DropdownMenuTrigger size="sm" className="sm:text-sm" variant={"outline"}>
-        <Calendar className="hidden sm:block w-4 h-4" />
+        <HugeIcon icon={Calendar03Icon} className="hidden sm:block w-4 h-4" />
         {getTimeLabel(time, t, locale)}
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">

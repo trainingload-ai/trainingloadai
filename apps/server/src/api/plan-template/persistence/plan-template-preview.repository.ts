@@ -5,8 +5,9 @@ import { PrismaService } from '@/prisma/prisma.service';
 type PlanTemplatePreviewDb = PrismaService | Prisma.TransactionClient;
 
 export function findConsumedTemplatePlan(tx: Prisma.TransactionClient, planId: string) {
-  return tx.planTemplatePreview.findUnique({
+  return tx.planTemplatePreview.findFirst({
     where: { createdPlanId: planId },
+    orderBy: { consumedAt: 'desc' },
     select: { userId: true, consumedAt: true, normalizedInput: true },
   });
 }

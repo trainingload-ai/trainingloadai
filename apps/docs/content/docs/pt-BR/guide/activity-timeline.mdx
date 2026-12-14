@@ -1,134 +1,128 @@
 ---
-title: Analise um treino com a Linha do tempo
-description: Use a linha do tempo de atividades na Web em desktop do Trainingload.ai para examinar gráficos sincronizados, selecionar um segmento de treino, comparar estatísticas do intervalo e localizar o esforço no trajeto.
-seoTitle: "Linha do Tempo da Atividade e Análise de Segmentos | Trainingload.ai"
-seoDescription: "Siga o fluxo da linha do tempo para corrida e ciclismo: selecione um esforço, examine estatísticas e trajeto, configure gráficos e salve segmentos de análise."
-keywords: ["linha do tempo da atividade", "análise de segmentos de treino", "análise de intervalos na corrida", "gráficos de ciclismo", "linha do tempo Trainingload.ai"]
+title: Analisar um treino com a Linha do tempo
+description: Use a linha do tempo de atividades na Web desktop do Trainingload.ai para comparar gráficos sincronizados, arrastar sobre qualquer subida ou tiro, inspecionar estatísticas do trecho e localizar o segmento no mapa.
+seoTitle: "Linha do tempo e análise de segmentos | Trainingload.ai"
+seoDescription: "Analise corrida e ciclismo na Web desktop com gráficos sincronizados, zoom por arraste com estatísticas, destaque no mapa, layouts personalizados e segmentos salvos."
+keywords: ["linha do tempo de atividade", "análise de segmentos de treino", "análise de tiros na corrida", "gráficos de ciclismo", "linha do tempo Trainingload.ai"]
 ---
 
-# Analise um treino com a Linha do tempo
+# Analisar um treino com a Linha do tempo
 
-A Linha do tempo alinha os fluxos gravados de uma atividade em um eixo horizontal compartilhado. Use-a para examinar um instante específico ou comparar ritmo, potência, frequência cardíaca, cadência e trajeto de um esforço selecionado. As estatísticas do intervalo e a leitura pontual respondem a perguntas diferentes.
+A Linha do tempo alinha ritmo, potência, frequência cardíaca, cadência e demais séries do seu treino em um único eixo horizontal compartilhado. Passe o cursor para conferir um único segundo ou arraste sobre uma subida ou tiro para ver médias, picos e o trecho exato do percurso lado a lado.
 
-Este guia cobre a **Web em desktop** para corrida e ciclismo. Os gráficos disponíveis dependem dos dados gravados na atividade. Para o fluxo geral de revisão, comece por [Detalhes da atividade](/pt-BR/docs/guide/activity-detail).
+Este guia cobre a **Web desktop** para corrida e ciclismo. Os gráficos exibidos dependem do que seu dispositivo gravou; para o fluxo completo de revisão de um treino, comece por [Detalhes da atividade](/pt-BR/docs/guide/activity-detail).
 
-## Abra o exemplo
+## Experimente no treino demo
 
-[Abra a atividade de demonstração da prova de 10 km](https://demo.trainingload.ai/en/activities/17921623926005309429) e selecione **Linha do tempo** abaixo do trajeto. A atividade abre primeiro em Visão geral. A conta de demonstração é somente leitura, portanto a edição de segmentos salvos fica desabilitada.
+[Abra a atividade demo da prova de 10 km](https://demo.trainingload.ai/en/activities/17921623926005309429) e clique em **Linha do tempo** abaixo do mapa do percurso (as atividades abrem primeiro em Visão geral). A demonstração é somente leitura, então salvar segmentos personalizados fica desativado nela.
 
-Na sua própria atividade, aguarde o processamento terminar e confirme se há amostras gravadas. Atividades somente com resumo não oferecem linha do tempo sincronizada. Sessões indoor podem ter gráficos utilizáveis mesmo sem GPS. Confira esporte, limiares e unidades antes de interpretar os dados.
+Nos seus próprios treinos, aguarde o status chegar a **Pronto** e confirme se o arquivo traz amostras segundo a segundo (arquivos apenas com resumo não abrem a Linha do tempo; sessões indoor sem GPS continuam exibindo gráficos de frequência cardíaca, potência e ritmo).
 
-## 1. Leia a atividade inteira
+## 1. Leia primeiro o treino completo
 
-Depois de selecionar **Linha do tempo**, identifique os cabeçalhos de segmentos no topo, os controles de métricas e estatísticas do intervalo à esquerda e os gráficos alinhados à direita. O eixo horizontal inicia no modo de tempo. O trajeto permanece acima das abas quando a atividade tem dados de localização.
+Dentro da **Linha do tempo**, os cabeçalhos dos segmentos ficam no topo, os controles de métricas e estatísticas do trecho ficam à esquerda e os gráficos sincronizados ficam alinhados à direita. O eixo horizontal começa no modo tempo, com o mapa do percurso acima quando houver GPS.
 
-Atividades longas ultrapassam a largura visível do gráfico. Role horizontalmente para ver trechos posteriores. As estatísticas do intervalo continuam descrevendo a atividade completa até que você selecione um trecho.
-
-Inicialmente, os valores de **Média**, **Mín.** e **Máx.** à esquerda representam a atividade inteira. Uma métrica sem amostras utilizáveis pode não aparecer, e lacunas dentro de um fluxo aparecem como interrupções no gráfico.
+Sessões mais longas permitem rolagem horizontal. Antes de selecionar um segmento, **Média**, **Mín** e **Máx** à esquerda cobrem o treino inteiro. Falhas de sensor deixam uma lacuna limpa na curva em vez de preencher com zeros falsos.
 
 <DocsScreenshot
   id="activity-timeline-full"
-  title="Comece pela atividade inteira e pelos gráficos alinhados"
-  description="A coluna à esquerda resume o intervalo atual. Cada gráfico compartilha a mesma posição horizontal, permitindo comparar o esforço entre ritmo, frequência cardíaca e cadência."
+  title="Comece pela atividade completa com os gráficos alinhados"
+  description="A coluna à esquerda resume o trecho atual. Cada gráfico compartilha a mesma posição horizontal para comparar esforço entre ritmo, frequência cardíaca e cadência."
   imageAlt="Linha do tempo completa da prova com gráficos alinhados e estatísticas da atividade inteira"
   route="Detalhes da atividade → Linha do tempo"
   demoLabel="Abrir este exemplo de linha do tempo"
 />
 
-## 2. Examine um instante
+## 2. Inspecione um único instante
 
-Mova o ponteiro sobre um gráfico. Leia o valor flutuante dentro de cada gráfico na mesma posição horizontal. Quando há GPS disponível, o mapa indica a posição correspondente.
+Mova o cursor sobre qualquer gráfico para ler os valores ao vivo naquele instante exato em todas as linhas, enquanto o marcador no mapa acompanha sua posição no percurso.
 
-Clique para manter um ponto selecionado. Tirar o ponteiro dos gráficos oculta as leituras temporárias de hover. As estatísticas de intervalo à esquerda permanecem vinculadas à atividade inteira ou ao trecho selecionado.
+Clique em uma curva para fixar aquele ponto; mover o cursor para fora dos gráficos limpa a dica flutuante temporária. Você também pode focar o controle deslizante da linha do tempo e avançar amostra por amostra com as setas esquerda e direita, ou saltar para o início e o fim com **Home** e **End** (a leitura pelo teclado some quando o foco sai do controle).
 
-Você pode focar o controle de posicionamento da linha do tempo e usar as setas esquerda e direita para inspecionar amostras, ou **Home** e **End** para ir até as extremidades. As leituras por teclado desaparecem quando o controle perde o foco.
-
-| Pergunta | Onde olhar |
+| O que você quer saber | Onde olhar |
 | --- | --- |
-| O que foi gravado nesse instante? | A leitura pontual dentro de cada gráfico. |
-| Qual foi o valor típico ao longo desse esforço? | A média nas estatísticas de intervalo à esquerda. |
-| Quais foram os extremos válidos gravados? | O mínimo e o máximo desse mesmo intervalo. |
+| Valor instantâneo em um segundo | A dica flutuante dentro de cada gráfico |
+| Esforço geral do trecho | A **Média** nas estatísticas da lateral esquerda |
+| Máximos e mínimos válidos no trecho | **Mín** e **Máx** nas estatísticas da lateral esquerda |
 
-## 3. Selecione um esforço e compare
+## 3. Selecione uma subida, tiro ou parcial
 
-Você pode selecionar uma volta gravada ou desenhar seu próprio intervalo.
+Use as voltas gravadas ou sua própria seleção por arraste:
 
-1. Selecione o cabeçalho de um segmento para destacá-lo e atualizar as estatísticas. Selecione novamente para limpar a seleção.
-2. Para inspecionar outro trecho, arraste horizontalmente sobre um gráfico e solte. O intervalo compartilhado dos gráficos dá zoom na seleção.
-3. Compare média, mínimo e máximo do trecho selecionado com o esforço visível. Mova o ponteiro para examinar amostras individuais dentro dele.
-4. Confira o trecho destacado no trajeto quando houver dados de localização. Use o mapa ao redor para entender onde o esforço ocorreu.
+1. Clique no cabeçalho de um segmento no topo para destacá-lo e atualizar as estatísticas à esquerda; clique novamente para limpar.
+2. Para inspecionar qualquer trecho personalizado, arraste horizontalmente sobre um gráfico e solte — todos os gráficos dão zoom juntos naquele intervalo.
+3. Compare **Média**, **Mín** e **Máx** atualizados à esquerda e passe o cursor dentro da visão ampliada para conferir segundos individuais.
+4. Quando houver GPS, observe o trecho destacado no mapa para ver se uma queda de ritmo ou salto cardíaco coincidiu com uma subida ou parada.
 
 <DocsScreenshot
   id="activity-timeline-selection"
-  title="Compare um esforço selecionado com o trajeto"
-  description="Selecionar um segmento atualiza as estatísticas do intervalo e destaca o trecho correspondente nos gráficos e no trajeto. As leituras de hover continuam separadas do resumo do intervalo."
-  imageAlt="Segmento selecionado da prova com estatísticas atualizadas e trecho destacado no trajeto"
-  route="Detalhes da atividade → Linha do tempo → Selecionar segmento"
-  demoLabel="Inspecionar a mesma atividade de demonstração"
+  title="Compare um esforço selecionado com o percurso"
+  description="Selecionar um segmento atualiza as estatísticas do trecho e destaca o intervalo correspondente nos gráficos e no mapa. As leituras ao passar o mouse continuam separadas do resumo do trecho."
+  imageAlt="Segmento de prova selecionado com estatísticas atualizadas e trecho destacado no mapa"
+  route="Detalhes da atividade → Linha do tempo → Selecionar um segmento"
+  demoLabel="Inspecionar a mesma atividade demo"
 />
 
-Em um esforço longo e contínuo, verifique se ritmo ou potência se mantêm estáveis enquanto a frequência cardíaca muda. Em intervalos repetidos, compare os blocos de estímulo e recuperação com o objetivo da sessão. Explique o padrão usando duração, terreno, paradas e dados de sensores disponíveis.
+Em rodagens ou pedais contínuos, compare blocos iniciais e finais com ritmo ou potência parecidos para ver se a frequência cardíaca derivou para cima. Em treinos intervalados, compare os tiros com as recuperações. Quer orientação sem sair dos gráficos? Abra o painel lateral direito do **Treinador IA** e mencione a janela de tempo que você está analisando.
 
-## 4. Volte para a atividade inteira ou altere o eixo
+## 4. Volte à visão completa ou mude para distância
 
-Abra **Opções da linha do tempo** ao lado de **Segmentos** e escolha **Mostrar atividade inteira** para limpar o intervalo e restaurar a visão completa. Dar duplo clique em um gráfico ou pressionar **Escape** na linha do tempo também redefine seleção e zoom.
+Abra **Opções da linha do tempo** ao lado de **Segmentos** e clique em **Mostrar atividade completa** para remover o zoom — ou apenas dê um duplo clique em um gráfico ou pressione **Esc**.
 
-No mesmo menu, alterne **Eixo horizontal** entre **Tempo** e **Distância**. O modo Distância exige um registro válido de distância acumulada. O esforço selecionado mantém seus limites originais de tempo quando o eixo muda.
+No mesmo menu, alterne o **Eixo horizontal** entre **Tempo** e **Distância** (quando a distância acumulada estiver disponível). Seu trecho selecionado continua preso à mesma porção do treino ao trocar.
 
-## 5. Configure os gráficos
+## 5. Personalize seus gráficos
 
-Selecione o nome de uma métrica, como **Ritmo** ou **Frequência cardíaca**, para abrir as configurações. Você pode escolher a métrica disponível, cor da linha, altura do gráfico e suavização. Use **Mover para cima**, **Mover para baixo** ou **Remover gráfico** para organizar as linhas visíveis.
+Clique em qualquer rótulo de métrica (como **Ritmo** ou **Frequência cardíaca**) para trocar série, cor da linha, altura do gráfico ou suavização, ou use **Mover para cima**, **Mover para baixo** e **Remover gráfico** para reordenar as faixas.
 
-Use **Adicionar gráfico** na parte inferior para incluir outro fluxo disponível. Você pode adicionar a mesma métrica mais de uma vez — por exemplo, para comparar a exibição bruta com a suavizada. **Expandir** abre uma visualização ampliada de um gráfico individual.
+Clique em **Adicionar gráfico** no rodapé para incluir outra série — você pode até mostrar a mesma métrica duas vezes para comparar a curva bruta com a suavizada — ou clique em **Expandir** para ampliar um único gráfico. A suavização muda apenas o desenho da linha; as dicas flutuantes e estatísticas continuam usando as amostras gravadas. Seu layout fica salvo nas preferências do navegador sem alterar a atividade.
 
-A suavização altera a curva desenhada. Leituras pontuais e estatísticas do intervalo preservam o significado dos dados gravados. O layout dos gráficos fica salvo nas preferências deste navegador e não modifica a atividade original.
+## 6. Edite segmentos personalizados de análise
 
-## 6. Edite segmentos de análise na sua conta
+Quando as voltas do relógio não coincidirem com os tiros que você quer analisar, clique em **Editar segmentos** (exige sua conta autenticada):
 
-Use **Editar segmentos** quando quiser intervalos de análise diferentes das voltas do dispositivo. Isso exige uma conta autenticada com permissão para editar a atividade.
+1. Abra **Editar segmentos** e confira nome, início e fim de cada segmento.
+2. Renomeie segmentos, ajuste os limites ou use **Adicionar segmento em uma lacuna**, **Dividir ao meio**, **Mesclar com o próximo** e **Remover**.
+3. Mantenha os limites dentro do treino, com cada início antes do fim e sem sobreposições.
+4. Clique em **Salvar segmentos** para ver as estatísticas recalculadas na Linha do tempo, ou **Cancelar** para descartar as mudanças.
 
-1. Abra **Editar segmentos** e revise nome, início e fim de cada segmento.
-2. Renomeie um segmento ou ajuste seus limites. O editor também oferece **Adicionar segmento em lacuna**, **Dividir ao meio**, **Mesclar com o próximo** e **Remover** quando aplicável.
-3. Mantenha os limites dentro da atividade, com cada início antes do fim e sem sobreposição entre segmentos.
-4. Selecione **Salvar segmentos** e confira as estatísticas atualizadas. **Cancelar** fecha o rascunho sem salvar.
-
-Segmentos de análise salvos preservam intactos o arquivo original, as voltas do dispositivo e a carga da atividade inteira. Limites modificados usam os fluxos gravados para recalcular as estatísticas daquele trecho. **Restaurar voltas do dispositivo** devolve ao editor os intervalos originais de volta, que você pode então salvar.
-
-Se outra janela tiver alterado as definições, feche e reabra o editor para carregar a versão mais recente antes de editar novamente. Se o salvamento falhar, o rascunho permanece disponível para nova tentativa. A demonstração pública desabilita esse fluxo de edição.
+Salvar segmentos personalizados mantém intactos o arquivo original, as voltas do dispositivo e a carga de treino da atividade inteira; apenas os segmentos editados são recalculados a partir das séries gravadas. Clique em **Restaurar voltas do dispositivo** e salve sempre que quiser recuperar as voltas originais. Se outra aba tiver editado os segmentos, feche e reabra o editor para carregar a versão mais recente primeiro.
 
 ## Confira o resultado
 
-Após selecionar um esforço, confirme que os limites, as estatísticas do intervalo e o trecho do trajeto se referem à mesma parte da atividade. Restaure a visão completa e verifique se as estatísticas voltam a refletir a atividade inteira. Se salvou segmentos de análise na sua conta, reabra a atividade e confirme que as definições continuam disponíveis.
+- Selecionar uma volta ou arrastar um intervalo atualiza juntos os gráficos ampliados, as estatísticas à esquerda e o destaque no mapa para o mesmo trecho exato.
+- Dar duplo clique ou clicar em **Mostrar atividade completa** devolve as estatísticas da esquerda para o treino inteiro.
+- Depois de salvar segmentos personalizados, reabrir a atividade preserva suas definições.
 
 ## Perguntas frequentes
 
-### Por que os números à esquerda não mudam quando movo o ponteiro?
+### Por que os números da esquerda não mudam quando movo o mouse?
 
-Eles resumem a atividade inteira ou o intervalo selecionado. Use as leituras flutuantes nos gráficos para o ponto sob o cursor.
+A coluna à esquerda resume o treino inteiro ou o intervalo selecionado; os valores de um único segundo aparecem nas dicas flutuantes dentro de cada gráfico.
 
-### Por que há lacunas ou traços?
+### Por que há lacunas ou traços em uma curva?
 
-Um fluxo ausente, uma falha de amostragem ou um valor inválido podem gerar lacuna ou traço. Zero gravado para velocidade, cadência ou potência pode ser válido. Uma amostra parado não tem ritmo utilizável, e amostras ausentes de frequência cardíaca não são substituídas por zero.
+Quedas de sensor, pausas ou séries ausentes deixam lacunas. Zeros reais de velocidade, cadência ou potência são preservados, momentos parados não têm ritmo e amostras ausentes de frequência cardíaca nunca são substituídas por zero.
 
-### Por que uma volta muda depois que edito seus limites?
+### Por que os números de uma volta mudaram depois que editei seus limites?
 
-Uma volta inalterada do dispositivo pode usar o resumo importado. Um segmento de análise modificado ou personalizado é recalculado a partir das amostras válidas gravadas naquele intervalo. Cobertura ausente e os limites escolhidos influenciam o resultado.
+Voltas não editadas do relógio usam o resumo da volta importada, enquanto segmentos editados ou personalizados são recalculados diretamente a partir das amostras segundo a segundo dentro dos novos limites.
 
-### Por que um valor de potência aparece como Estimada?
+### Por que a potência aparece marcada como Estimada?
 
-Esse fluxo utiliza potência estimada. Leve essa origem em conta ao comparar com um medidor de potência ou interpretar intensidade.
+Não havia uma série de medidor de potência no arquivo, então a potência é modelada e não medida — leve isso em conta ao comparar com treinos feitos com medidor de potência.
 
-### Por que o trajeto não destaca o trecho selecionado?
+### Por que o mapa não destaca meu trecho selecionado?
 
-A atividade pode não ter GPS válido nesses instantes ou o mapa pode estar indisponível. Continue com os gráficos gravados e verifique o estado do mapa separadamente.
+O sinal de GPS pode ter falhado naquele trecho ou o mapa não carregou. Os gráficos abaixo continuam funcionando normalmente enquanto você verifica o status do mapa separadamente.
 
-### Por que não consigo ver a Linha do tempo no celular?
+### Por que não encontro a Linha do tempo no celular?
 
-Esse fluxo está disponível na Web em desktop. No celular, use os detalhes e gráficos de dados compatíveis com o app e o esporte, ou abra a atividade no computador.
+A Linha do tempo sincronizada com vários gráficos é um recurso da Web desktop. O aplicativo móvel mostra os gráficos de detalhe específicos da modalidade, e você pode abrir a mesma atividade no desktop a qualquer momento.
 
 ### E se um gráfico falhar ao carregar?
 
-Use a ação de tentar novamente quando exibida. Os demais gráficos carregados podem continuar utilizáveis. Se uma atualização falhar, a página pode manter o resultado anterior e exibir esse aviso. Diferencie dados ausentes de uma falha de carregamento.
+Clique na ação de tentar novamente nesse gráfico; os demais gráficos carregados continuam utilizáveis. Verifique separadamente se o arquivo original não tinha aquele sensor ou se ocorreu uma falha de rede.
 
 ## Continue
 

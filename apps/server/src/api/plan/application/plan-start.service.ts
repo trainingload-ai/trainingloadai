@@ -2,8 +2,6 @@ import { normalizeSportFamily } from '@/sports/sport-catalog.types';
 import { planScheduleInvalid, readPlanScheduleIssues } from './plan-schedule-error';
 import { findConsumedTemplatePlan } from '@/api/plan-template/persistence/plan-template-preview.repository';
 import type { WorkoutStructure } from '@shared/workout-structure';
-import { RollingPlanAuthorizationService } from './rolling-plan-authorization.service';
-import { RollingPlanService } from './rolling-plan.service';
 import {
   calendarMonthEnd,
   conflictingRollingMonthTargets,
@@ -18,7 +16,7 @@ import { HealthDataRepository } from '@/health-data/persistence/health-data.repo
 import { UserQueryService } from '@/api/user/user-query.service';
 import { CompetitionQueryService } from '@/api/competition/application/competition-query.service';
 import { UserAnalysisConfigService } from '@/api/user/user-analysis-config.service';
-import { ConflictException, Injectable, NotFoundException, Optional, UnprocessableEntityException } from '@nestjs/common';
+import { ConflictException, Injectable, Logger, NotFoundException, Optional, UnprocessableEntityException } from '@nestjs/common';
 import { plainToInstance } from 'class-transformer';
 import { validateSync } from 'class-validator';
 import { PlanWorkoutInputDto } from '../dto/create-plan.dto';
@@ -85,6 +83,8 @@ import { PlanCalendarValidationService } from './plan-calendar-validation.servic
 import { workoutImmutabilityReason } from './plan-workout-mutability.policy';
 import type { UpdatePlanDto } from '../dto/update-plan.dto';
 import type { ReviseCalendarAdjustmentDto, SaveCalendarAdjustmentDto, RebaseCalendarAdjustmentDto } from '../dto/apply-calendar-edits.dto';
+import type { CalendarWorkingDraft } from '@shared/plan-calendar-draft';
+import { calendarDraftTimeContext } from './calendar-draft-time';
 
 // Persistence assigns exercise/set IDs; compare the prescription independently of those identities.
 function workoutStructureKey(value: WorkoutStructure, workout?: WorkoutService) {
@@ -221,17 +221,28 @@ function hash(value: unknown) {
     .digest('hex');
 }
 
-function calendarWeekComparisonHash(weeks: PlanProposalPresentation['calendarAdjustmentWeeks']) {
-  // Summing decimal load estimates in a different order can change the floating-point tail.
+export function calendarWeekComparisonHash(
+  weeks: PlanProposalPresentation['calendarAdjustmentWeeks'],
+) {
+  // Summing decimal load estimates or dividing non-whole-minute durations by 60 can
+  // drift in the floating-point tail across JS and PostgreSQL jsonb serialization.
   const normalize = (total: NonNullable<typeof weeks>[number]['before']) => ({
-    ...total,
-    estimatedLoad: total.estimatedLoad?.toFixed(8) ?? null,
+    sessions: total.sessions,
+    trainingDays: total.trainingDays,
+    durationSeconds:
+      total.durationMinutes == null
+        ? null
+        : Math.round(total.durationMinutes * 60),
+    estimatedLoad:
+      total.estimatedLoad == null ? null : total.estimatedLoad.toFixed(6),
   });
-  return hash(weeks?.map((week) => ({
-    ...week,
-    before: normalize(week.before),
-    after: normalize(week.after),
-  })));
+  return hash(
+    weeks?.map((week) => ({
+      weekStart: week.weekStart,
+      before: normalize(week.before),
+      after: normalize(week.after),
+    })),
+  );
 }
 
 export type CanonicalStartProposal = {
@@ -273,6 +284,7 @@ export type CanonicalStartProposal = {
 /** Owns immutable START/SCHEDULE candidates and transaction-scoped source/fact binding. */
 @Injectable()
 export class PlanStartService {
+  private readonly logger = new Logger(PlanStartService.name);
   constructor(
     private readonly prisma: PrismaService,
     private readonly plans: PlanService,
@@ -288,8 +300,6 @@ export class PlanStartService {
     private readonly userQuery: UserQueryService,
     private readonly competitions: CompetitionQueryService,
     private readonly analysisConfig: UserAnalysisConfigService,
-    private readonly rolling: RollingPlanService,
-    private readonly automationAccess?: RollingPlanAuthorizationService,
     @Optional() private readonly adjustmentSync?: CalendarAdjustmentSyncWorker,
   ) {}
 
@@ -476,23 +486,8 @@ export class PlanStartService {
           semanticHash: true,
         },
       }),
-      tx.athleteMemoryFact.findMany({
-        where: { userId },
-        orderBy: { id: 'asc' },
-        select: {
-          id: true,
-          version: true,
-          status: true,
-          kind: true,
-          category: true,
-          claim: true,
-          value: true,
-          validFrom: true,
-          validUntil: true,
-          eventStart: true,
-          eventEnd: true,
-          confidence: true,
-        },
+      tx.athleteMemoryDocument.findUnique({
+        where: { userId }, select: { version: true, markdown: true },
       }),
       this.userQuery.profiles(tx).findUnique({ where: { userId } }),
       this.storage.calendar(userId, planId, since, until, tx),
@@ -578,20 +573,13 @@ export class PlanStartService {
       tx,
     );
     const externalWorkouts = plan.workouts
-      .filter(
-        (w) =>
-          w.automationProtected ||
-          !w.generationId ||
-          w.status !== 'PLANNED' ||
-          w.links.length,
-      )
+      .filter((w) => w.status !== 'PLANNED' || w.links.length)
       .map((w) => ({
         id: w.id,
         revision: w.revision,
         status: w.status,
         date: w.scheduledDate,
         links: w.links,
-        protected: w.automationProtected,
       }));
     return {
       plan,
@@ -722,7 +710,6 @@ export class PlanStartService {
       : null;
     const planId = session.planStartPlanId ?? branch?.context.planId;
     if (!planId) {
-      await acquireHashtextAdvisoryXactLock(tx, userId);
       const pending = await tx.planProposalPreview.findMany({
         where: {
           userId,
@@ -732,6 +719,8 @@ export class PlanStartService {
         },
         select: { sourcePlanId: true },
       });
+      if (pending.length === 0) return;
+      await acquireHashtextAdvisoryXactLock(tx, userId);
       for (const id of new Set(pending.map((p) => p.sourcePlanId)))
         await this.invalidate(userId, id, tx, { sid });
       return;
@@ -1434,17 +1423,7 @@ export class PlanStartService {
           userId, planId, startDate, { source: 'manual', action: 'direct_start_saved_draft' },
           { tx, confirmedSavedDraft: true, calendarTimeZone },
         );
-        const rolling = source.planningMode === 'ROLLING'
-          ? await this.rolling.publishStart({
-              userId,
-              planId,
-              decisionId: `direct-start:${randomUUID()}`,
-              startDate,
-              settings: this.defaultRollingStartSettings(source, startDate),
-              evidenceRevision: currentRevision,
-              receipt: { executionSource: 'USER_CONFIRMATION', readbackVerified: true },
-            }, tx)
-          : undefined;
+        const rolling = undefined;
         await this.invalidate(userId, planId, tx);
         const readback = await this.storage.readback(planId, tx);
         const scheduledWorkouts = new Map(readback.workouts.map((workout) => [workout.id, workout]));
@@ -1696,23 +1675,6 @@ export class PlanStartService {
     return this.preparePreview(userId, request, binding);
   }
 
-  async createAutomationPreview(
-    jobId: string,
-    claimToken: string,
-    request: PlanSchedulePreviewRequest,
-  ) {
-    const job = await this.prisma.rollingPlanJob.findUnique({
-      where: { id: jobId },
-      include: { plan: true },
-    });
-    if (!job || request.planId !== job.planId || request.mode !== 'SCHEDULE')
-      fail('Automation job targets a different schedule');
-    return this.preparePreview(job.plan.userId, request, undefined, {
-      jobId,
-      claimToken,
-    });
-  }
-
   async previewCalendarMove(
     userId: string,
     planId: string,
@@ -1895,6 +1857,30 @@ export class PlanStartService {
     return { conflicts, eligible, timezone };
   }
 
+  async workingDraftTimeContext(userId: string, planId: string, tx: PlanDb) {
+    const plan = await this.storage.findPlan(tx, {
+      where: { id: planId, userId },
+      select: { generationMetadata: true, activationTimezone: true },
+    });
+    if (!plan) throw new NotFoundException('Plan not found');
+    const zone = this.constraints((plan.generationMetadata as Record<string, unknown> | null)?.scheduleConstraints)?.calendarTimeZone ??
+      plan.activationTimezone ?? (await this.users.getPreferredTimezone(userId, tx)) ?? 'UTC';
+    return calendarDraftTimeContext(zone);
+  }
+
+  private async isCurrentWorkingReview(row: PlanProposalPreview, tx: PlanDb) {
+    if (!row.calendarAdjustmentId) return false;
+    const workspace = await tx.planCalendarDraft.findFirst({
+      where: { id: row.calendarAdjustmentId, userId: row.userId, planId: row.sourcePlanId, current: true },
+      select: { revision: true, data: true },
+    });
+    const draft = workspace?.data as CalendarWorkingDraft | undefined;
+    return Boolean(workspace && draft?.stage === 'READY' &&
+      draft.review?.revision === workspace.revision &&
+      draft.review.adjustmentId === row.calendarAdjustmentId &&
+      draft.review.versionId === row.id && row.calendarVersion === workspace.revision - 1);
+  }
+
   private async calendarAdjustmentView(
     id: string,
     head: PlanProposalPreview & { decision?: { state: string } | null },
@@ -1903,6 +1889,7 @@ export class PlanStartService {
   ): Promise<CalendarAdjustment> {
     const proposal = row.proposal as unknown as CanonicalStartProposal;
     const edits = this.proposalEdits(proposal);
+    const persistentReview = row.id === head.id && !row.appliedAt && !row.discardedAt && await this.isCurrentWorkingReview(row, tx);
     let state: CalendarAdjustment['state'] = CalendarAdjustmentState.Ready;
     let conflicts: CalendarAdjustment['conflicts'] = [];
     let eligible: CalendarEdit[] = [];
@@ -1921,7 +1908,7 @@ export class PlanStartService {
         state = CalendarAdjustmentState.Invalidated;
       } else if (head.decision?.state === 'SUPERSEDED') {
         state = CalendarAdjustmentState.Stale;
-      } else if (row.expiresAt.getTime() <= Date.now()) {
+      } else if (row.expiresAt.getTime() <= Date.now() && !persistentReview) {
         state = CalendarAdjustmentState.Expired;
       } else {
         const readRange = proposal.calendarAdjustmentReadRange ?? (proposal.calendarMove
@@ -1944,7 +1931,7 @@ export class PlanStartService {
     return {
       id, planId: row.sourcePlanId, versionId: row.id, currentVersionId: head.id, state,
       decisionId: head.decisionId,
-      expiresAt: row.expiresAt.toISOString(), presentation: proposal.presentation,
+      expiresAt: persistentReview ? null : row.expiresAt.toISOString(), presentation: proposal.presentation,
       isVersioned: Boolean(row.calendarAdjustmentId && (row.calendarVersion || row.discardedAt || row.calendarReceipt)),
       conflicts, operationKeys: edits.map(calendarEditKey),
       ...(needsRecovery && { recoverableOperationKeys: canRebase ? eligible.map(calendarEditKey) : [] }),
@@ -1978,6 +1965,11 @@ export class PlanStartService {
             SELECT 1 FROM "t_plan_proposal_preview" newer
             WHERE newer."calendar_adjustment_id" = p."calendar_adjustment_id"
               AND newer."calendar_version" > p."calendar_version"
+          )
+          AND NOT EXISTS (
+            SELECT 1 FROM "t_plan_calendar_draft" d
+            WHERE d."id" = p."calendar_adjustment_id"
+              AND d."current" = true
           )
         ORDER BY p."created_at" DESC
         LIMIT 50
@@ -2073,11 +2065,31 @@ export class PlanStartService {
   }
 
   async notifyCalendarDraftConfirmed(versionId: string, userId: string, planId: string) {
-    if (this.adjustmentSync) void this.adjustmentSync.dispatch(versionId, userId, planId);
-    else await this.plans.notifyWorkoutChanges(userId, planId);
+    if (this.adjustmentSync) {
+      queueMicrotask(() => {
+        void this.adjustmentSync!.dispatch(versionId, userId, planId);
+      });
+      return;
+    }
+    queueMicrotask(() => {
+      void this.plans.notifyWorkoutChanges(userId, planId).catch((error) => {
+        this.logger.warn(
+          `Async calendar confirmation sync notification failed for user=${userId} plan=${planId}: ${
+            error instanceof Error ? error.message : String(error)
+          }`,
+        );
+      });
+    });
   }
 
-  async confirmCalendarAdjustment(userId: string, planId: string, id: string, versionId: string, transaction?: PlanDb) {
+  async confirmCalendarAdjustment(
+    userId: string,
+    planId: string,
+    id: string,
+    versionId: string,
+    transaction?: PlanDb,
+    validateCalendarContext?: (presentation: PlanProposalPresentation, tx: PlanDb) => Promise<void>,
+  ) {
     if (!transaction && await this.prisma.planCalendarDraft.findFirst({where:{id,userId,planId,current:true},select:{id:true}}))
       throw new ConflictException('Confirm the current calendar working draft instead');
     const run = (operation: (tx: PlanDb) => Promise<{ receipt: CalendarAdjustmentReceipt; applied?: boolean }>) => transaction ? operation(transaction) : this.calendarTransaction(userId, operation);
@@ -2093,6 +2105,7 @@ export class PlanStartService {
       const current = await this.calendarAdjustmentView(id, head, head, tx);
       if (current.state !== CalendarAdjustmentState.Ready) fail('The calendar adjustment needs to be refreshed');
       const stored = head.proposal as unknown as CanonicalStartProposal;
+      await validateCalendarContext?.(stored.presentation, tx);
       let proposal = stored;
       if (stored.calendarAdjustmentEdits) {
         const checked = await this.preparePreview(userId, {
@@ -2135,6 +2148,9 @@ export class PlanStartService {
 
   async discardCalendarAdjustment(userId: string, planId: string, id: string, versionId: string) {
     return this.calendarTransaction(userId, async (tx) => {
+      if (await tx.planCalendarDraft.findFirst({ where: { id, userId, planId, current: true }, select: { id: true } })) {
+        throw new ConflictException('Discard the current calendar working draft instead');
+      }
       const head = await this.calendarAdjustmentHead(userId, planId, id, tx);
       if (!head) throw new NotFoundException('Calendar adjustment not found');
       if (head.id !== versionId || head.appliedAt) fail('The calendar adjustment version changed');
@@ -2208,6 +2224,18 @@ export class PlanStartService {
         sportDefinitionCode: edit.workout?.sportDefinitionCode ?? stored?.sportDefinitionCode,
         name: edit.workout ? edit.workout.name ?? undefined : stored?.name ?? undefined,
         notes: edit.workout ? edit.workout.notes ?? undefined : stored?.notes ?? undefined,
+        poolLength:
+          edit.workout && edit.workout.poolLength !== undefined
+            ? (edit.workout.poolLength ?? undefined)
+            : (edit.workout?.sportType ?? stored?.sportType) === 'SWIM'
+              ? (stored?.poolLength ?? undefined)
+              : undefined,
+        poolLengthUnit:
+          edit.workout && edit.workout.poolLengthUnit !== undefined
+            ? (edit.workout.poolLengthUnit ?? undefined)
+            : (edit.workout?.sportType ?? stored?.sportType) === 'SWIM'
+              ? (stored?.poolLengthUnit ?? undefined)
+              : undefined,
         plannedSessionRpe: edit.plannedSessionRpe ?? stored?.plannedSessionRpe ?? undefined,
         definition: edit.workout
           ? edit.workout.definition as PlanStartWorkoutDraft['definition']
@@ -2218,8 +2246,15 @@ export class PlanStartService {
         (workout.sportDefinitionCode ?? null) === (stored.sportDefinitionCode ?? null) &&
         (workout.name ?? null) === (stored.name ?? null) &&
         (workout.notes ?? null) === (stored.notes ?? null) &&
+        (workout.poolLength ?? null) === (stored.poolLength ?? null) &&
+        (workout.poolLengthUnit ?? null) === (stored.poolLengthUnit ?? null) &&
         (workout.plannedSessionRpe ?? null) === (stored.plannedSessionRpe ?? null) &&
-        workoutStructureKey(this.definitions.resolve(workout.definition!).structure, this.workout) ===
+        workoutStructureKey(
+          this.definitions.resolve(workout.definition!, {
+            sportType: workout.sportType,
+          }).structure,
+          this.workout,
+        ) ===
           workoutStructureKey(stored.structure, this.workout)) {
         restoredDates.push(date);
         continue;
@@ -2701,8 +2736,6 @@ export class PlanStartService {
     )
       fail('This calendar coaching session has closed');
     if (!replay && !expired) {
-      if (!this.automationAccess) fail('Plan advice access is unavailable');
-      await this.automationAccess.assertAllowed(userId, tx);
       const workout = await this.storage.findWorkout(tx, {
         where: { id: impact.workoutId, userId, planId: parent.sourcePlanId },
         select: { revision: true },
@@ -2904,6 +2937,8 @@ export class PlanStartService {
             sportDefinitionCode: w.sportDefinitionCode,
             name: w.name ?? undefined,
             notes: w.notes ?? undefined,
+            poolLength: w.poolLength ?? undefined,
+            poolLengthUnit: w.poolLengthUnit ?? undefined,
             plannedSessionRpe: w.plannedSessionRpe ?? undefined,
             definition: {
               kind: w.structureKind,
@@ -3059,19 +3094,8 @@ export class PlanStartService {
               )
             : authoredRequest;
           const schedule = request.mode === 'SCHEDULE';
-          const automationJob = automation
-            ? await this.assertAutomationJob(
-                automation.jobId,
-                automation.claimToken,
-                tx,
-              )
-            : null;
-          if (automationJob) {
-            await this.assertAutomationFacts(automationJob, tx);
-            this.assertAutomationSettings(request);
-          }
           const session =
-            automationJob || calendarMove || adjustment || directStart
+            calendarMove || adjustment || directStart
               ? null
               : await this.assertBinding(
                   userId,
@@ -3171,10 +3195,8 @@ export class PlanStartService {
               ? source.supersededBy
               : null;
           const protectedReason = (row: Source['workouts'][number]) =>
-            automation && (row.automationProtected || !row.generationId)
-              ? 'USER_EXCEPTION'
-              : schedule
-                ? workoutImmutabilityReason({
+            schedule
+              ? workoutImmutabilityReason({
                     planStatus: source.status,
                     workoutStatus: row.status,
                     scheduledDateYmd: row.scheduledDate
@@ -3392,6 +3414,7 @@ export class PlanStartService {
                 source: 'TEXT',
                 text: w.text ?? '',
               },
+              { sportType: w.sportType },
             );
             const plannedSessionRpe =
               w.plannedSessionRpe ??
@@ -3453,20 +3476,6 @@ export class PlanStartService {
               sportDefinitionCode: w.sportDefinitionCode ?? undefined,
             };
           });
-          if (automationJob) {
-            const changed = new Set(
-              request.changes.map((change) => change.sourceWorkoutId),
-            );
-            await this.assertAutomationSports(
-              automationJob.policy.settings,
-              display.filter(
-                (_, index) =>
-                  candidate[index].candidateKey ||
-                  changed.has(candidate[index].sourceWorkoutId!),
-              ),
-              tx,
-            );
-          }
           const metadata = (source.generationMetadata ?? {}) as Record<
             string,
             unknown
@@ -3507,15 +3516,7 @@ export class PlanStartService {
             ...w,
             durationSeconds: w.summary?.durationSeconds,
           }));
-          const rollingStart =
-            source.planningMode === 'ROLLING' && !schedule
-              ? await this.rolling.validateStart(
-                  request.rolling,
-                  startDate,
-                  display,
-                  tx,
-                )
-              : undefined;
+          const rollingStart = undefined;
           if (source.planningMode !== 'ROLLING' && request.rolling)
             fail('Automatic policy requires a rolling plan');
           const candidateWeeks =
@@ -3824,9 +3825,6 @@ export class PlanStartService {
                 ...request.additions.map(({ candidateKey }) => `candidate:${candidateKey}`),
               ])
             : undefined;
-          if (automation) {
-            await this.assertAutomationJob(automation.jobId, automation.claimToken, tx);
-          }
           const proposal: CanonicalStartProposal = {
             mode: request.mode,
             planId: source.id,
@@ -3851,20 +3849,7 @@ export class PlanStartService {
                   }
                 : binding
                 ? { binding, conversationRevision: session!.planStartRevision }
-                : automation
-                  ? {
-                      automationJobId: automation.jobId,
-                      automationMonthStrategyIds:
-                        await this.rolling.weekDependencies(
-                          source.id,
-                          isoWeekStart(
-                            (request as PlanSchedulePreviewRequest).range.from,
-                          ),
-                          tx,
-                          (request as PlanSchedulePreviewRequest).range.from,
-                        ),
-                    }
-                  : {}),
+                : {}),
             startDate,
             calendarTimeZone,
             sourceFingerprint: this.fingerprint(source),
@@ -3966,11 +3951,6 @@ export class PlanStartService {
                   } : {}),
                 },
               });
-          if (automation)
-            await tx.rollingPlanJob.update({
-              where: { id: automation.jobId },
-              data: { previewId: preview.id },
-            });
           return {
             kind: 'plan_proposal_preview',
             previewId: preview.id,
@@ -3996,204 +3976,6 @@ export class PlanStartService {
       await acquireHashtextAdvisoryXactLock(tx, userId);
       return operation(tx);
     }, { isolationLevel: 'Serializable', timeout: 60000 }));
-  }
-
-  private assertAutomationSettings(
-    request: PlanStartPreviewRequest | PlanSchedulePreviewRequest,
-  ) {
-    if (
-      request.scheduleConstraints !== undefined ||
-      request.qualityContractTransition !== undefined ||
-      request.rolling !== undefined
-    )
-      fail('Automatic candidates cannot change user settings');
-  }
-
-  private async assertAutomationSports(
-    settings: unknown,
-    workouts: Array<{
-      sportType?: string;
-      sportDefinitionCode?: string | null;
-      structureKind?: string;
-      definition?: { kind?: string };
-    }>,
-    tx: PlanDb,
-  ) {
-    const sports = (settings as { sportTypes?: unknown })?.sportTypes;
-    if (
-      !Array.isArray(sports) ||
-      !sports.length ||
-      !(await this.rolling.areSportsAuthorized(sports, workouts, tx))
-    )
-      fail('Automatic workout is outside the authorized sports');
-  }
-
-  private async assertAutomationJob(
-    jobId: string,
-    claimToken: string,
-    tx: PlanDb,
-  ) {
-    const job = await tx.rollingPlanJob.findUnique({
-      where: { id: jobId },
-      include: { plan: true, policy: true },
-    });
-    if (!job) fail('Automation job not found');
-    await acquireHashtextAdvisoryXactLock(tx, job.plan.userId);
-    if (
-      job.state !== 'RUNNING' ||
-      job.claimToken !== claimToken ||
-      !job.leaseUntil ||
-      job.leaseUntil.getTime() <= Date.now() ||
-      job.plan.planningMode !== 'ROLLING' ||
-      job.plan.status !== 'ACTIVE' ||
-      job.policy.revokedAt ||
-      job.policy.planId !== job.planId ||
-      job.policy.userId !== job.plan.userId ||
-      !['WEEK', 'ADJUST'].includes(job.kind)
-    )
-      fail('Automation lease or current policy is no longer valid');
-    const current = await tx.planAutomationPolicy.findFirst({
-      where: { planId: job.planId, revokedAt: null },
-    });
-    if (current?.id !== job.policyId) fail('Automation policy was superseded');
-    const settings = job.policy.settings as Record<string, unknown>;
-    if (
-      settings.autoGenerateWeeks !== true ||
-      (job.kind === 'ADJUST' && settings.autoAdjustFuture !== true)
-    )
-      fail('Automatic operation is outside the authorized scope');
-    if (!this.automationAccess)
-      fail('Automation access provider is unavailable');
-    await this.automationAccess.assertAllowed(job.plan.userId, tx);
-    return job;
-  }
-
-  /** Server-only execution port. HTTP/model tools never receive this capability. */
-  async applyAutomation(jobId: string, claimToken: string) {
-    const result = await withSerializableRetry(() =>
-      this.prisma.$transaction(
-        async (tx) => {
-          const previous = await tx.rollingPlanJob.findUnique({
-            where: { id: jobId },
-          });
-          if (
-            previous?.state === 'APPLIED' &&
-            previous.claimToken === claimToken
-          )
-            return previous.receipt;
-          const job = await this.assertAutomationJob(jobId, claimToken, tx);
-          await this.assertAutomationFacts(job, tx);
-          if (!job.previewId) fail('Automation job has no validated candidate');
-          const preview = await tx.planProposalPreview.findUnique({
-            where: { id: job.previewId },
-          });
-          if (
-            !preview ||
-            preview.userId !== job.plan.userId ||
-            preview.sourcePlanId !== job.planId ||
-            preview.decisionId ||
-            preview.appliedAt ||
-            preview.expiresAt.getTime() <= Date.now()
-          )
-            fail('Automation candidate is invalid or expired');
-          const proposal =
-            preview.proposal as unknown as CanonicalStartProposal;
-          if (
-            proposal.mode !== 'SCHEDULE' ||
-            proposal.automationJobId !== job.id ||
-            proposal.binding
-          )
-            fail('Automation cannot consume a user-confirmation proposal');
-          this.assertAutomationSettings(proposal.request);
-          const changed = new Set(
-            proposal.request.changes.map((c) => c.sourceWorkoutId),
-          );
-          await this.assertAutomationSports(
-            job.policy.settings,
-            proposal.candidate
-              .filter((c) => c.candidateKey || changed.has(c.sourceWorkoutId!))
-              .map((c) => c.workout),
-            tx,
-          );
-          const range = (proposal.request as PlanSchedulePreviewRequest).range;
-          const weekStart = job.windowStart.toISOString().slice(0, 10);
-          if (
-            isoWeekStart(range.from) !== weekStart ||
-            range.to !== addCalendarDays(weekStart, 6)
-          )
-            fail('Automated schedule must cover the actual remaining ISO week');
-          const dependencies = await this.rolling.weekDependencies(
-            job.planId,
-            weekStart,
-            tx,
-            range.from,
-          );
-          if (hash(dependencies) !== hash(proposal.automationMonthStrategyIds))
-            fail('Month strategy changed after assessment');
-          const receipt = await this.applyCandidate(
-            { userId: job.plan.userId, contextPlanId: job.planId, tx },
-            proposal,
-            'automation',
-          );
-          const generation = ['WEEK', 'ADJUST'].includes(job.kind)
-            ? await this.rolling.publishWeek(
-                {
-                  planId: job.planId,
-                  policyId: job.policyId,
-                  weekStart,
-                  from: range.from,
-                  evidenceRevision: proposal.factFingerprint,
-                  strategyIds: dependencies,
-                  receipt,
-                },
-                tx,
-              )
-            : undefined;
-          const context = await tx.coachContext.findUniqueOrThrow({
-            where: { planId: job.planId },
-          });
-          const commit = await tx.coachCommit.create({
-            data: {
-              contextId: context.id,
-              commitMessage: 'Automatic rolling plan schedule applied',
-            },
-          });
-          const fullReceipt = {
-            ...receipt,
-            reason: (job.receipt as { candidate?: { reason?: string } })
-              ?.candidate?.reason,
-            runId: (job.receipt as { runId?: string })?.runId,
-            semanticRevision: (
-              job.receipt as { input?: { semanticRevision?: string } }
-            )?.input?.semanticRevision,
-            ...(generation ? { rolling: generation } : {}),
-            commitId: commit.id,
-            policyRevision: job.policy.revision,
-            jobId: job.id,
-          };
-          await tx.planProposalPreview.update({
-            where: { id: preview.id },
-            data: { appliedAt: new Date() },
-          });
-          await this.assertAutomationJob(job.id, claimToken, tx);
-          await tx.rollingPlanJob.update({
-            where: { id: job.id },
-            data: {
-              state: 'APPLIED',
-              receipt: json(fullReceipt) as Prisma.InputJsonValue,
-            },
-          });
-          return fullReceipt;
-        },
-        { isolationLevel: 'Serializable', timeout: 60000 },
-      ),
-    );
-    const job = await this.prisma.rollingPlanJob.findUniqueOrThrow({
-      where: { id: jobId },
-      include: { plan: true },
-    });
-    await this.plans.notifyWorkoutChanges(job.plan.userId, job.planId);
-    return result;
   }
 
   async apply(
@@ -4384,7 +4166,9 @@ export class PlanStartService {
           (w) => w.id === candidate.sourceWorkoutId,
         )!;
         const draft = candidate.workout;
-        const resolved = this.definitions.resolve(draft.definition!);
+        const resolved = this.definitions.resolve(draft.definition!, {
+          sportType: draft.sportType,
+        });
         if (
           prior.weekIndex === draft.weekIndex &&
           prior.dayIndex === draft.dayIndex &&
@@ -4522,6 +4306,7 @@ export class PlanStartService {
       if (!expectedSport) fail('Start workout sport readback failed');
       const expectedDefinition = this.definitions.resolve(
         c.workout.definition!,
+        { sportType: c.workout.sportType },
       );
       if (
         workoutStructureKey(actual.structure, this.workout) !==
@@ -4552,27 +4337,7 @@ export class PlanStartService {
         revision: row.revision,
       };
     });
-    const rollingReceipt =
-      source.planningMode === 'ROLLING' && !schedule
-        ? await this.rolling.publishStart(
-            {
-              userId: args.userId,
-              planId: source.id,
-              decisionId: args.decisionId ?? `direct-start:${randomUUID()}`,
-              startDate: proposal.startDate,
-              settings: parseRollingStartSettings(
-                proposal.request.rolling,
-                proposal.startDate,
-              ),
-              evidenceRevision: proposal.factFingerprint,
-              receipt: {
-                executionSource: 'USER_CONFIRMATION',
-                readbackVerified: true,
-              },
-            },
-            tx,
-          )
-        : undefined;
+    const rollingReceipt = undefined;
     return {
       ...(rollingReceipt ? { rolling: rollingReceipt } : {}),
       planId: source.id,

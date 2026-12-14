@@ -180,3 +180,241 @@ describe('CompetitionImpactService fallback persistence', () => {
     );
   });
 });
+
+describe('CompetitionImpactService in-flight deduplication', () => {
+  const aiResult = {
+    schemaVersion: 1,
+    assessmentDate: '2026-07-16',
+    eventAssessments: [
+      {
+        eventId: 'race-1',
+        relevant: true,
+        confidence: 0.9,
+        currentImpactLevel: 'HIGH',
+        influenceWindow: {
+          startDate: '2026-07-01',
+          endDate: '2026-07-24',
+          preEventWeeks: 3,
+          postEventWeeks: 1,
+        },
+        phases: [],
+        constraints: [],
+        reasoningSummary: 'Peak race taper.',
+        evidence: [],
+        assumptions: [],
+        riskFlags: [],
+      },
+    ],
+    combinedImpact: {
+      overallLevel: 'HIGH',
+      conflicts: [],
+      strategySummary: 'Taper cleanly for target race.',
+    },
+  } as const;
+
+  const baseArgs = {
+    userId: 'user-1',
+    scopeType: 'DAY_DECISION' as const,
+    scopeStartDate: '2026-07-16',
+    scopeEndDate: '2026-07-16',
+    anchorDate: '2026-07-16',
+  };
+
+  function createDeferred<T>() {
+    let resolve!: (value: T) => void;
+    let reject!: (reason?: unknown) => void;
+    const promise = new Promise<T>((res, rej) => {
+      resolve = res;
+      reject = rej;
+    });
+    return { promise, resolve, reject };
+  }
+
+  it('deduplicates 4 concurrent resolve() calls for the same (userId, inputHash) into a single evaluator call', async () => {
+    const deferred = createDeferred<typeof aiResult>();
+    const evaluate = jest.fn(() => deferred.promise);
+    const upsert = jest.fn(
+      async (args: { create: Record<string, unknown> }) => ({
+        id: 'assessment-shared-1',
+        ...args.create,
+        createdAt: new Date('2026-07-16T00:00:00.000Z'),
+      }),
+    );
+    const service = new CompetitionImpactService(
+      { buildInput: jest.fn(async () => input) } as never,
+      {
+        evaluate,
+        model: () => 'test-model',
+        provider: () => 'test-provider',
+      } as never,
+      { version: 'fallback-v1', build: jest.fn(() => fallbackResult) } as never,
+      { isGranted: jest.fn(async () => true) } as never,
+      new CompetitionRepository({
+        competitionImpactAssessment: {
+          findUnique: jest.fn(async () => null),
+          upsert,
+        },
+      } as never),
+    );
+
+    const pendingCalls = [
+      service.resolve(baseArgs),
+      service.resolve(baseArgs),
+      service.resolve(baseArgs),
+      service.resolve(baseArgs),
+    ];
+
+    // Wait a tick for all 4 callers to pass buildInput + cache miss and join in-flight.
+    await new Promise((resolve) => setImmediate(resolve));
+    expect(evaluate).toHaveBeenCalledTimes(1);
+
+    deferred.resolve(aiResult);
+    const results = await Promise.all(pendingCalls);
+
+    expect(evaluate).toHaveBeenCalledTimes(1);
+    expect(upsert).toHaveBeenCalledTimes(1);
+    for (const res of results) {
+      expect(res).toMatchObject({
+        assessmentId: 'assessment-shared-1',
+        status: CompetitionAssessmentStatus.SUCCESS,
+        result: aiResult,
+      });
+    }
+  });
+
+  it('deduplicates concurrent resolveForContext() background refreshes and mixed resolve() calls', async () => {
+    const deferred = createDeferred<typeof aiResult>();
+    const evaluate = jest.fn(() => deferred.promise);
+    const upsert = jest.fn(
+      async (args: { create: Record<string, unknown> }) => ({
+        id: 'assessment-bg-1',
+        ...args.create,
+        createdAt: new Date('2026-07-16T00:00:00.000Z'),
+      }),
+    );
+    const service = new CompetitionImpactService(
+      { buildInput: jest.fn(async () => input) } as never,
+      {
+        evaluate,
+        model: () => 'test-model',
+        provider: () => 'test-provider',
+      } as never,
+      { version: 'fallback-v1', build: jest.fn(() => fallbackResult) } as never,
+      { isGranted: jest.fn(async () => true) } as never,
+      new CompetitionRepository({
+        competitionImpactAssessment: {
+          findUnique: jest.fn(async () => null),
+          upsert,
+        },
+      } as never),
+    );
+
+    const contextResults = await Promise.all([
+      service.resolveForContext(baseArgs),
+      service.resolveForContext(baseArgs),
+      service.resolveForContext(baseArgs),
+      service.resolveForContext(baseArgs),
+    ]);
+    for (const ctx of contextResults) {
+      expect(ctx.status).toBe(CompetitionAssessmentStatus.FALLBACK);
+    }
+
+    const directResolve = service.resolve(baseArgs);
+    await new Promise((resolve) => setImmediate(resolve));
+    expect(evaluate).toHaveBeenCalledTimes(1);
+
+    deferred.resolve(aiResult);
+    const resolved = await directResolve;
+    expect(resolved).toMatchObject({
+      assessmentId: 'assessment-bg-1',
+      status: CompetitionAssessmentStatus.SUCCESS,
+      result: aiResult,
+    });
+    expect(evaluate).toHaveBeenCalledTimes(1);
+    expect(upsert).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not share in-flight evaluations across different users', async () => {
+    const deferredA = createDeferred<typeof aiResult>();
+    const deferredB = createDeferred<typeof aiResult>();
+    const evaluate = jest
+      .fn()
+      .mockReturnValueOnce(deferredA.promise)
+      .mockReturnValueOnce(deferredB.promise);
+    const upsert = jest.fn(
+      async (args: { create: Record<string, unknown> }) => ({
+        id: `assessment-${String(args.create.userId)}`,
+        ...args.create,
+        createdAt: new Date('2026-07-16T00:00:00.000Z'),
+      }),
+    );
+    const service = new CompetitionImpactService(
+      { buildInput: jest.fn(async () => input) } as never,
+      {
+        evaluate,
+        model: () => 'test-model',
+        provider: () => 'test-provider',
+      } as never,
+      { version: 'fallback-v1', build: jest.fn(() => fallbackResult) } as never,
+      { isGranted: jest.fn(async () => true) } as never,
+      new CompetitionRepository({
+        competitionImpactAssessment: {
+          findUnique: jest.fn(async () => null),
+          upsert,
+        },
+      } as never),
+    );
+
+    const callA = service.resolve({ ...baseArgs, userId: 'user-a' });
+    const callB = service.resolve({ ...baseArgs, userId: 'user-b' });
+    await new Promise((resolve) => setImmediate(resolve));
+
+    expect(evaluate).toHaveBeenCalledTimes(2);
+    deferredA.resolve(aiResult);
+    deferredB.resolve(aiResult);
+    const [resA, resB] = await Promise.all([callA, callB]);
+    expect(resA.assessmentId).toBe('assessment-user-a');
+    expect(resB.assessmentId).toBe('assessment-user-b');
+  });
+
+  it('cleans up in-flight state after failure so subsequent calls retry cleanly', async () => {
+    const evaluate = jest.fn(async () => aiResult);
+    const upsert = jest
+      .fn()
+      .mockRejectedValueOnce(new Error('DB transient error'))
+      .mockImplementationOnce(
+        async (args: { create: Record<string, unknown> }) => ({
+          id: 'assessment-retry-ok',
+          ...args.create,
+          createdAt: new Date('2026-07-16T00:00:00.000Z'),
+        }),
+      );
+    const service = new CompetitionImpactService(
+      { buildInput: jest.fn(async () => input) } as never,
+      {
+        evaluate,
+        model: () => 'test-model',
+        provider: () => 'test-provider',
+      } as never,
+      { version: 'fallback-v1', build: jest.fn(() => fallbackResult) } as never,
+      { isGranted: jest.fn(async () => true) } as never,
+      new CompetitionRepository({
+        competitionImpactAssessment: {
+          findUnique: jest.fn(async () => null),
+          upsert,
+        },
+      } as never),
+    );
+
+    await expect(service.resolve(baseArgs)).rejects.toThrow(
+      'DB transient error',
+    );
+
+    const retried = await service.resolve(baseArgs);
+    expect(retried).toMatchObject({
+      assessmentId: 'assessment-retry-ok',
+      status: CompetitionAssessmentStatus.SUCCESS,
+    });
+    expect(evaluate).toHaveBeenCalledTimes(2);
+  });
+});

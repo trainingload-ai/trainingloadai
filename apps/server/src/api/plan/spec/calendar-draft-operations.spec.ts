@@ -3,6 +3,7 @@ import {
   mergeCalendarDraftEdits,
 } from '../application/calendar-draft-operations';
 import { addCalendarDays, calendarIsoWeekday } from '@shared/plan-calendar';
+import { calendarProposalDates } from '../application/calendar-proposal-dates';
 const courses = Array.from({ length: 44 }, (_, i) => ({
   id: `swim-${i}`,
   revision: 1,
@@ -17,6 +18,95 @@ const bounds = {
   unavailableDates: [],
 };
 describe('calendar operation selection and composition', () => {
+  it('selects and moves a never-published addition while retaining its single ADD identity', () => {
+    const addition = { kind: 'ADD' as const, candidateKey: 'pending-course', targetDate: '2099-11-25', workout: { sportType: 'RUN', definition: { kind: 'ENDURANCE', version: 1, source: 'TEXT', text: 'work 15m' } } };
+    const result = prepareCalendarDraftOperation([], [addition] as never, {
+      kind: 'MOVE', selection: { workoutIds: ['pending-course'] }, targetDate: '2099-11-26',
+    }, { ...bounds, fixedRestWeekdays: [] });
+    expect(result.selected).toBe(1);
+    expect(mergeCalendarDraftEdits([addition] as never, result.edits)).toEqual([{ ...addition, targetDate: '2099-11-26' }]);
+    expect(mergeCalendarDraftEdits([addition] as never, [{ kind: 'DELETE', workoutId: 'pending-course', expectedRevision: 0 }])).toEqual([]);
+  });
+
+  it('resolves dates for additions, batch updates and comparison rows without counting preserved or deleted courses', () => {
+    const source = {
+      startDate: new Date('2099-11-23'),
+      workouts: [{ id: 'run', scheduledDate: new Date('2099-11-24') }],
+    };
+    expect(
+      calendarProposalDates({ dto: { weekIndex: 1, dayIndex: 3 } }, source),
+    ).toEqual(['2099-11-25']);
+    expect(
+      calendarProposalDates(
+        {
+          changes: [{ workoutId: 'run', dto: {} }],
+          additions: [{ dto: { dayOffset: 4 } }],
+        },
+        source,
+      ),
+    ).toEqual(['2099-11-24', '2099-11-27']);
+    expect(
+      calendarProposalDates(
+        { workoutId: 'run', weekIndex: 1, dayIndex: 3 },
+        source,
+      ),
+    ).toEqual(['2099-11-25']);
+    expect(
+      calendarProposalDates(
+        {
+          presentation: {
+            rows: [
+              { changeKind: 'CHANGED', scheduledDate: '2099-11-25' },
+              { changeKind: 'PRESERVED', scheduledDate: '2099-11-26' },
+              { changeKind: 'DELETED', scheduledDate: '2099-11-27' },
+            ],
+          },
+        },
+        source,
+        true,
+      ),
+    ).toEqual(['2099-11-25']);
+    expect(
+      calendarProposalDates(
+        { dto: { scheduledDate: '2099-11-28' }, presentation: { rows: [] } },
+        source,
+      ),
+    ).toEqual(['2099-11-28']);
+  });
+  it('moves every mutable course in a day, including mixed sports and test-labelled courses', () => {
+    const day = '2099-11-24';
+    const source = [
+      { ...courses[0], id: 'run', sportType: 'RUN', date: day },
+      {
+        ...courses[0],
+        id: 'mock-qa-strength',
+        sportType: 'STRENGTH',
+        date: day,
+      },
+      { ...courses[0], id: 'completed', date: day, mutable: false },
+      { ...courses[0], id: 'unrelated', date: '2099-11-26' },
+    ];
+    const result = prepareCalendarDraftOperation(
+      source,
+      [],
+      {
+        kind: 'MOVE',
+        selection: { from: day, to: day },
+        targetDate: '2099-11-25',
+      },
+      bounds,
+    );
+    expect(result.selected).toBe(3);
+    expect(result.protected).toBe(1);
+    expect(
+      result.edits.map((edit) => edit.kind === 'UPDATE' && edit.workoutId),
+    ).toEqual(['run', 'mock-qa-strength']);
+    expect(
+      result.edits.every(
+        (edit) => edit.kind === 'UPDATE' && edit.targetDate === '2099-11-25',
+      ),
+    ).toBe(true);
+  });
   it('selects all 44 Tuesdays and retains every prescription for a recurring move', () => {
     expect(calendarIsoWeekday(courses[0].date)).toBe(2);
     const result = prepareCalendarDraftOperation(

@@ -12,7 +12,13 @@ export async function listCalendarWorkingDrafts() {
       Array<
         Pick<
           CalendarWorkingDraft,
-          "id" | "planId" | "title" | "stage" | "revision" | "updatedAt"
+          | "id"
+          | "planId"
+          | "title"
+          | "stage"
+          | "revision"
+          | "updatedAt"
+          | "timeContext"
         >
       >
     >("/calendar-working-drafts", {
@@ -40,6 +46,8 @@ export async function writeCalendarWorkingDraft(
   action: "patch" | "review" | "confirm" | "discard" | "resume" | "undo",
   edits?: CalendarWorkingEdit[],
   workoutIds?: string[],
+  conflictAcknowledgement?: string,
+  pendingProposalIds?: string[],
 ) {
   return (await apiFetch<CalendarWorkingDraft>(
     `${path(draft.planId)}/${encodeURIComponent(draft.id)}${action === "review" || action === "confirm" || action === "resume" || action === "undo" ? `/${action}` : ""}`,
@@ -50,6 +58,10 @@ export async function writeCalendarWorkingDraft(
         revision: draft.revision,
         ...(edits ? { edits } : {}),
         ...(workoutIds ? { workoutIds } : {}),
+        ...(conflictAcknowledgement ? { conflictAcknowledgement } : {}),
+        ...(action === "confirm" && pendingProposalIds?.length
+          ? { pendingProposalIds }
+          : {}),
       }),
       suppressErrorToast: true,
     },

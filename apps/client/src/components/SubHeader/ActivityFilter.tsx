@@ -6,7 +6,8 @@ import {
   DropdownMenuContent,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { ChevronDown, Filter } from "lucide-react";
+import { ArrowDown01Icon, FilterIcon } from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import { SportType } from "@/lib/store";
 import { useTranslations } from "next-intl";
 
@@ -53,13 +54,13 @@ export function SportTypeFilter({
       <DropdownMenuTrigger
         variant="outline"
         size="sm"
-        className="w-full justify-center gap-1.5 border-border/70 bg-neutral-100 text-foreground hover:bg-neutral-200 dark:bg-muted/45 dark:hover:bg-muted sm:w-auto sm:justify-start"
+        className="w-full justify-center gap-2 bg-input-surface text-foreground hover:bg-muted sm:w-auto sm:justify-start"
       >
-        <Filter className="h-3.5 w-3.5 shrink-0" />
+        <HugeIcon icon={FilterIcon} className="h-3.5 w-3.5 shrink-0" />
         <span className="min-w-0 max-w-[10rem] truncate sm:max-w-[6rem]">
           {getTypeLabel(selectedSportType)}
         </span>
-        <ChevronDown className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
+        <HugeIcon icon={ArrowDown01Icon} className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
       </DropdownMenuTrigger>
       <DropdownMenuContent align="start" className="w-36">
         {allowAll ? (

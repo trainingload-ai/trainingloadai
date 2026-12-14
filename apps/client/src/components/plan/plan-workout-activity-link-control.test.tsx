@@ -7,7 +7,7 @@ import {
   waitFor,
 } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { PlanWorkoutActivityLinkControl } from "./plan-workout-activity-link-control";
+import { PlanWorkoutActivityLinkControl, isWorkoutActivityCandidate } from "./plan-workout-activity-link-control";
 import { MobileViewWorkoutDialog } from "./mobile-view-workout-dialog";
 import { MobileSheet } from "@/components/mobile-app/components/MobileSheet";
 import { getV2ActivitiesFeed } from "@/api/v2-activities";
@@ -16,12 +16,19 @@ import type { PlanWorkout } from "@/api/plans";
 
 vi.mock("next-intl", () => ({
   useTranslations: () => (key: string) => key,
+  useLocale: () => "zh",
 }));
 
 vi.mock("@/hooks/use-mobile", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/hooks/use-mobile")>()),
   useMobileOnlyOpen: (open: boolean) => open,
 }));
+
+vi.mock("@/api/sports", () => ({
+  useSportCatalog: () => ({ data: [] }),
+  getSportDisplayName: (_catalog: unknown, activity: { sportType: string }) => activity.sportType,
+}));
+vi.mock("@/hooks/useUserProfile", () => ({ useUserProfile: () => ({ data: { timezone: "Asia/Shanghai" } }) }));
 
 vi.mock("sonner", () => ({
   toast: { error: vi.fn(), success: vi.fn() },
@@ -37,6 +44,16 @@ vi.mock("@/api/v2-activities", () => ({
 }));
 
 describe("PlanWorkoutActivityLinkControl", () => {
+  it("matches fitness subtypes while excluding occupied and unrelated activities", () => {
+    const strength = { sportType: "UNKNOWN", subSportType: "STRENGTH_TRAINING" } as Parameters<typeof isWorkoutActivityCandidate>[0];
+    const stretching = { sportType: "UNKNOWN", subSportType: "STRETCHING" } as Parameters<typeof isWorkoutActivityCandidate>[0];
+    expect(isWorkoutActivityCandidate(strength, "STRENGTH")).toBe(true);
+    expect(isWorkoutActivityCandidate(stretching, "STRETCHING")).toBe(true);
+    expect(isWorkoutActivityCandidate(stretching, "STRENGTH")).toBe(false);
+    expect(isWorkoutActivityCandidate(strength, "STRETCHING")).toBe(false);
+    expect(isWorkoutActivityCandidate({ ...strength, sportType: "CYCLING", subSportType: null }, "STRENGTH")).toBe(false);
+    expect(isWorkoutActivityCandidate({ ...strength, linkedPlanWorkout: { workoutId: "occupied" } } as typeof strength, "STRENGTH")).toBe(false);
+  });
   beforeEach(() => vi.clearAllMocks());
   afterEach(cleanup);
 
@@ -156,7 +173,7 @@ describe("PlanWorkoutActivityLinkControl", () => {
     expect(onOpenChange).toHaveBeenCalledWith(false);
   });
 
-  it("retries a failed activity load and confirms replacing an occupied activity before returning", async () => {
+  it("retries a failed load and only offers unlinked activities with identifying details", async () => {
     vi.mocked(getV2ActivitiesFeed)
       .mockRejectedValueOnce(new Error("offline"))
       .mockResolvedValue({
@@ -171,6 +188,8 @@ describe("PlanWorkoutActivityLinkControl", () => {
               name: "Other run",
             },
           },
+          { hashId: "free-run", title: "Canal run", sportType: "RUN", startTime: "2026-12-05T01:15:00Z", duration: 2100, distance: 5500, load: 38 },
+          { hashId: "free-ride", title: "Bike ride", sportType: "CYCLING", duration: 2100 },
         ],
       } as unknown as Awaited<ReturnType<typeof getV2ActivitiesFeed>>);
     vi.mocked(replaceActivityPlanLink).mockResolvedValue(
@@ -185,14 +204,17 @@ describe("PlanWorkoutActivityLinkControl", () => {
     );
     expect(screen.queryByText("page.emptyTitle")).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "page.retry" }));
-    fireEvent.click(await screen.findByRole("button", { name: /River loop/ }));
-    expect(screen.getByText("confirm.replaceTitle")).toBeVisible();
-    expect(replaceActivityPlanLink).not.toHaveBeenCalled();
-    fireEvent.click(screen.getByRole("button", { name: "confirm.confirm" }));
+    const candidate = await screen.findByRole("button", { name: /Canal run/ });
+    expect(screen.queryByRole("button", { name: /River loop|Bike ride/ })).not.toBeInTheDocument();
+    expect(candidate).toHaveTextContent("RUN · 12/5 09:15");
+    expect(candidate).toHaveTextContent("5.50 km");
+    expect(candidate).toHaveTextContent("loadLabel 38");
+    fireEvent.click(candidate);
     await waitFor(() =>
       expect(replaceActivityPlanLink).toHaveBeenCalledWith(
-        "activity-one",
+        "free-run",
         "workout-one",
+        expect.objectContaining({ expectedScheduledDate: "2026-12-05" }),
       ),
     );
     await waitFor(() =>

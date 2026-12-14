@@ -1,7 +1,7 @@
 import type { HomeDayDemoCopy, HomeDayDemoCopyMap } from "./types";
 
 const enCopy: HomeDayDemoCopy = {
-  backHome: "Back home",
+  backHome: "Back to Overview",
   coachTitle: "AI Coach suggestion",
   previousDay: "Previous day",
   nextDay: "Next day",
@@ -28,7 +28,7 @@ const enCopy: HomeDayDemoCopy = {
 };
 
 const zhCopy: HomeDayDemoCopy = {
-  backHome: "返回首页",
+  backHome: "返回概览",
   coachTitle: "智能教练建议",
   previousDay: "前一天",
   nextDay: "后一天",

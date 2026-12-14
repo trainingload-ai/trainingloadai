@@ -1,9 +1,11 @@
 "use client";
-import { palette as tokenPalette } from '@trainingloadai/design-tokens/colors';
 
+import {
+  workoutStepTargetSummary,
+  type WorkoutTargetSummary,
+} from "./workout-step-target-summary";
 
 import React, { memo, useCallback, useMemo, useRef } from "react";
-import { renderToStaticMarkup } from "react-dom/server";
 import { useTranslations } from "next-intl";
 import uPlot from "uplot";
 import UplotReact from "uplot-react";
@@ -24,13 +26,9 @@ import {
   useThemeColor,
 } from "@/components/charts/uplot/useElementSize";
 import { cn, formatter } from "@/lib/utils";
-import {
-  formatPaceKmhForSportDisplay,
-  type WorkoutExpressionSportType,
-} from "@/components/plan/workout-expression-codec";
+import { type WorkoutExpressionSportType } from "@/components/plan/workout-expression-codec";
 import {
   resolveWorkoutSegmentColor,
-  resolveWorkoutZoneColor,
   type WorkoutZoneColorMap,
 } from "./workout-zone-colors";
 import {
@@ -57,21 +55,9 @@ type Segment = {
   zoneIndex?: number;
   zoneTargetKind?: WorkoutStepTarget["kind"];
   stepKind?: WorkRestStep["stepKind"];
+  targets: WorkoutTargetSummary[];
+  prescribedSeconds?: number;
 };
-
-const POWER_ZONES = [
-  { key: "power_Z1", name: "Power Z1", min: 0, max: 55, color: tokenPalette["slate-400"] },
-  { key: "power_Z2", name: "Power Z2", min: 55, max: 75, color: tokenPalette["blue-500"] },
-  { key: "power_Z3", name: "Power Z3", min: 75, max: 90, color: tokenPalette["emerald-500"] },
-  { key: "power_Z4", name: "Power Z4", min: 90, max: 105, color: tokenPalette["amber-500"] },
-  { key: "power_Z5", name: "Power Z5", min: 105, max: 120, color: tokenPalette["red-500"] },
-  { key: "power_Z6", name: "Power Z6", min: 120, max: 150, color: tokenPalette["red-600"] },
-  { key: "power_Z7", name: "Power Z7", min: 150, max: 1000, color: tokenPalette["orange-900"] },
-] as const;
-
-function zoneForPower(p: number) {
-  return POWER_ZONES.find((z) => p >= z.min && p < z.max) || POWER_ZONES[0];
-}
 
 /** duration 为 0 时按 durationMeta 估时间轴宽度（仅用于横向排布） */
 function effectiveDurationSeconds(s: WorkRestStep): number {
@@ -113,6 +99,7 @@ function effectiveDurationSeconds(s: WorkRestStep): number {
 function flattenSegments(
   plan: ParsedPlan,
   intensity: (step: WorkRestStep) => number,
+  sportForTargets = "RUN",
 ): Segment[] {
   const out: Segment[] = [];
   let tAcc = 0;
@@ -142,6 +129,11 @@ function flattenSegments(
         t0: tAcc,
         t1: tAcc + dur,
         displayY,
+        targets: workoutStepTargetSummary(s, String(sportForTargets)),
+        prescribedSeconds:
+          s.durationMeta && s.durationMeta.kind !== "TIME"
+            ? undefined
+            : (s.durationMeta?.value ?? s.duration) || undefined,
         powerWatts,
         powerPercent,
         heartRateBpm,
@@ -186,14 +178,6 @@ function buildUplotAlignedData(segments: Segment[]): {
   return {
     data: [x, y],
   };
-}
-
-function paceOrSpeedLabel(
-  sportType: WorkoutExpressionSportType | null | undefined,
-  t: (key: string) => string,
-): string {
-  const st = `${sportType ?? "RUN"}`.toUpperCase();
-  return st === "CYCLING" ? t("labels.speed") : t("labels.pace");
 }
 
 /** X：累计秒 → 与活动图表一致的时长刻度，不对首个刻度做额外位移。 */
@@ -257,6 +241,54 @@ function workoutBlocksPlugin(
   };
 }
 
+export type WorkoutPlanTooltipRow = {
+  color: string;
+  label: string;
+  text: string;
+};
+
+export function renderWorkoutPlanTooltipDom(
+  contentEl: HTMLDivElement,
+  titleText: string,
+  rows: readonly WorkoutPlanTooltipRow[],
+): void {
+  const doc = contentEl.ownerDocument;
+  const root = doc.createElement("div");
+  root.className = "grid min-w-36 items-start gap-2";
+
+  const titleEl = doc.createElement("div");
+  titleEl.className = "font-medium tabular-nums";
+  titleEl.textContent = titleText;
+  root.appendChild(titleEl);
+
+  const listEl = doc.createElement("div");
+  listEl.className = "grid gap-1";
+  for (const row of rows) {
+    const rowEl = doc.createElement("div");
+    rowEl.className = "flex w-full items-center gap-2";
+
+    const swatchEl = doc.createElement("div");
+    swatchEl.className = "h-2 w-2 shrink-0 rounded-micro";
+    swatchEl.style.backgroundColor = row.color;
+    rowEl.appendChild(swatchEl);
+
+    const labelEl = doc.createElement("span");
+    labelEl.className = "text-muted-foreground";
+    labelEl.textContent = row.label;
+    rowEl.appendChild(labelEl);
+
+    const valueEl = doc.createElement("span");
+    valueEl.className =
+      "ml-auto font-mono font-medium tabular-nums text-foreground";
+    valueEl.textContent = row.text;
+    rowEl.appendChild(valueEl);
+
+    listEl.appendChild(rowEl);
+  }
+  root.appendChild(listEl);
+  contentEl.replaceChildren(root);
+}
+
 const WorkoutPlanChartComponent: React.FC<{
   plan: ParsedPlan | null;
   /** 用于 Tooltip 配速/速度文案（跑：分秒/km；游：/100m；骑：km/h） */
@@ -309,13 +341,18 @@ const WorkoutPlanChartComponent: React.FC<{
       plan,
       (step) =>
         workoutStepIntensityFactor(step, sportType ?? "RUN", thresholds) ?? NaN,
+      String(sportType ?? "RUN"),
     );
     const schematic = factors.some(
       (segment) => !Number.isFinite(segment.displayY),
     );
     return {
       segments: schematic
-        ? flattenSegments(plan, workoutStepSchematicHeight)
+        ? flattenSegments(
+            plan,
+            workoutStepSchematicHeight,
+            String(sportType ?? "RUN"),
+          )
         : factors.map((s) => ({ ...s, displayY: s.displayY * 100 })),
       schematic,
     };
@@ -327,13 +364,25 @@ const WorkoutPlanChartComponent: React.FC<{
   const uplotData = built?.data ?? [[], []];
 
   const renderTooltip = useCallback(
-    ({ idx, contentEl }: { idx: number; contentEl: HTMLDivElement }) => {
+    ({
+      idx,
+      u,
+      contentEl,
+    }: {
+      idx: number;
+      u: uPlot;
+      contentEl: HTMLDivElement;
+    }) => {
       if (idx == null || idx < 0) return;
-      const tSec = Number(uplotData[0]?.[idx]);
+      const tSec =
+        typeof u.cursor.left === "number"
+          ? u.posToVal(u.cursor.left, "x")
+          : Number(uplotData[0]?.[idx]);
       if (!Number.isFinite(tSec)) return;
 
-      const segIdx = Math.min(idx, Math.max(0, segments.length - 1));
-      const seg = segments[segIdx];
+      const seg =
+        segments.find((segment) => tSec >= segment.t0 && tSec < segment.t1) ??
+        segments.at(-1);
       if (!seg) return;
       const segmentColor = resolveWorkoutSegmentColor(
         seg.zoneTargetKind,
@@ -351,60 +400,30 @@ const WorkoutPlanChartComponent: React.FC<{
           text: stepKindLabel[seg.stepKind] ?? seg.stepKind,
         });
       }
-      if (typeof seg.powerWatts === "number") {
+      if (
+        typeof seg.prescribedSeconds === "number" &&
+        seg.prescribedSeconds > 0
+      )
         rows.push({
-          color: resolveColor("--chart-1"),
-          label: t("labels.power"),
-          text: `${Math.round(seg.powerWatts)} W`,
+          color: segmentColor,
+          label: t("labels.duration"),
+          text: formatter("elTimeS", Math.round(seg.prescribedSeconds)),
         });
-      }
-      if (typeof seg.powerPercent === "number") {
-        const z = zoneForPower(seg.powerPercent);
-        rows.push({
-          color: z.color,
-          label: z.name,
-          text: `${Math.round(seg.powerPercent)}%`,
-        });
-      }
-      if (typeof seg.heartRateBpm === "number") {
-        rows.push({
-          color: resolveColor("--destructive"),
-          label: t("labels.heartRate"),
-          text: `${Math.round(seg.heartRateBpm)} bpm`,
-        });
-      }
-      if (typeof seg.paceKmh === "number") {
-        rows.push({
-          color: resolveColor("--primary"),
-          label: paceOrSpeedLabel(sportType, t),
-          text: formatPaceKmhForSportDisplay(seg.paceKmh, sportType),
-        });
-      }
-      if (seg.zoneLabel) {
-        const label =
-          seg.zoneTargetKind === "POWER_ZONE"
-            ? t("labels.power")
-            : seg.zoneTargetKind === "HEART_RATE_ZONE"
-              ? t("labels.heartRate")
-              : paceOrSpeedLabel(sportType, t);
+      for (const target of seg.targets)
         rows.push({
           color:
-            resolveWorkoutZoneColor(
-              seg.zoneTargetKind,
-              seg.zoneIndex,
-              zoneColors,
-            ) ?? resolveColor("--primary"),
-          label,
-          text: seg.zoneLabel,
+            target.kind === "heartRate"
+              ? resolveColor("--destructive")
+              : resolveColor("--primary"),
+          label: t(`labels.${target.kind}`),
+          text: target.text,
         });
-      }
-      if (typeof seg.rpm === "number") {
+      if (!seg.targets.some((target) => target.hasNumeric))
         rows.push({
-          color: resolveColor("--muted-foreground"),
-          label: "RPM",
-          text: `${Math.round(seg.rpm)}`,
+          color: segmentColor,
+          label: t("labels.target"),
+          text: t("labels.targetNotSet"),
         });
-      }
       if (typeof seg.gradeDeg === "number") {
         rows.push({
           color: resolveColor("--muted-foreground"),
@@ -413,35 +432,18 @@ const WorkoutPlanChartComponent: React.FC<{
         });
       }
 
-      if (!schematic)
+      if (!schematic && seg.targets.some((target) => target.hasNumeric))
         rows.push({
           color: segmentColor,
           label: t("labels.estimatedIf"),
           text: `${(seg.displayY / 100).toFixed(2)}`,
         });
 
-      const content = (
-        <div className="grid min-w-36 items-start gap-1.5">
-          <div className="font-medium">
-            {t("labels.time")} {formatter("elTimeS", Math.round(tSec))}
-          </div>
-          <div className="grid gap-1.5">
-            {rows.map((r, i) => (
-              <div key={i} className="flex w-full items-center gap-2">
-                <div
-                  className="h-2.5 w-2.5 shrink-0 rounded-micro"
-                  style={{ backgroundColor: r.color }}
-                />
-                <span className="text-muted-foreground">{r.label}</span>
-                <span className="ml-auto font-mono font-medium tabular-nums text-foreground">
-                  {r.text}
-                </span>
-              </div>
-            ))}
-          </div>
-        </div>
+      renderWorkoutPlanTooltipDom(
+        contentEl,
+        `${t("labels.time")} ${formatter("elTimeS", Math.round(tSec))}`,
+        rows,
       );
-      contentEl.innerHTML = renderToStaticMarkup(content);
     },
     [
       resolveColor,
@@ -458,6 +460,7 @@ const WorkoutPlanChartComponent: React.FC<{
   const { plugin: tooltipPlugin, tooltip } = useUplotDomTooltip({
     wrapperRef: chartWrapperRef,
     render: renderTooltip,
+    renderOnCursorMove: true,
   });
 
   const workoutBlocks = useMemo(
@@ -476,7 +479,7 @@ const WorkoutPlanChartComponent: React.FC<{
     if (!built) return null;
 
     const axisStroke = resolveColor("--muted-foreground");
-    const gridStroke = resolveColor("--border");
+    const gridStroke = resolveColor("--chart-grid");
     const strokeMain = resolveColor("--primary");
 
     const stepped = uPlot.paths.stepped!({ align: 1 });
@@ -611,7 +614,7 @@ const WorkoutPlanChartComponent: React.FC<{
       data-uplot-chart
     >
       {!hideAxes && (
-        <span className="absolute right-2 top-0 z-10 text-[10px] text-muted-foreground">
+        <span className="absolute right-2 top-0 z-10 text-caption text-muted-foreground">
           {t(schematic ? "labels.schematic" : "labels.estimatedIf")}
         </span>
       )}

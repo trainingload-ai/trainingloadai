@@ -1,14 +1,12 @@
 ---
-title: Ermüdung (ATL)
-description: Erfahre, wie Trainingload.ai Ermüdung (ATL) aus deiner täglichen Trainingsbelastung modelliert und wie du den Trend einordnest, ohne ATL mit direkt gemessener Ermüdung gleichzusetzen.
-keywords: ["Ermüdung", "Acute Training Load", "ATL", "ATL Formel", "kurzfristige Trainingsbelastung", "ATL lesen"]
+title: "Ermüdung (ATL)"
+description: "Acute Training Load (ATL) nutzt einen exponentiellen 7-Tage-Durchschnitt, um jüngsten Trainingsdruck abzubilden. Erfahre Formel, Häufung harter Tage und Kontrolle von Erholungswochen."
+keywords: ["Ermüdung", "Acute Training Load", "ATL", "ATL Formel", "aktuelle Trainingsbelastung", "ATL lesen"]
 ---
 
-# Was ist Ermüdung (ATL)?
+# Ermüdung (ATL)
 
-**Ermüdung (ATL)** – kurz für Acute Training Load – ist ein schnell reagierender exponentieller Mittelwert deiner täglichen Trainingsbelastung. Er gewichtet die jüngsten Tage stärker und bewegt sich dadurch schneller als Fitness (CTL). Trainingload.ai nutzt standardmäßig eine Zeitkonstante von sieben Tagen.
-
-„Ermüdung“ ist dabei eine leicht verständliche Bezeichnung für die Oberfläche. ATL fasst deine modellierte kurzfristige Belastung zusammen, misst aber weder physiologische oder subjektive Ermüdung noch Erholung, Gesundheit oder Anpassung direkt.
+**Ermüdung (ATL, Acute Training Load)** ist die schnelle Linie in deinem PMC. Sie berechnet einen exponentiellen Durchschnitt der täglichen Trainingsbelastung mit einer Standard-Zeitkonstante von 7 Tagen und zeigt zusammen mit dem Prozentwert deines historischen ATL-Höchstwerts, wie stark du in den letzten ein bis zwei Wochen trainiert hast. „Ermüdung“ ist eine gut lesbare Diagrammbezeichnung: ATL fasst modellierte aktuelle Belastung zusammen und misst weder physiologische noch subjektive Erschöpfung direkt.
 
 <div className="my-6 max-w-sm w-full mx-auto">
   <AtlStatPreviewCard
@@ -16,61 +14,65 @@ keywords: ["Ermüdung", "Acute Training Load", "ATL", "ATL Formel", "kurzfristig
     percent={72}
     metricLabel="ATL"
     valuePopoverTitle="ATL-Wert"
-    valuePopoverBody="Ein schneller exponentieller Mittelwert aus den täglichen Belastungen gemäß deiner eingestellten Belastungsquelle."
-    percentPopoverTitle="ATL in Prozent"
-    percentPopoverBody="Deine aktuelle ATL im Verhältnis zu deinem historischen Höchstwert; kein allgemeingültiges Ermüdungsperzentil."
-    helpTitle="Kurzfristige Belastung"
-    details="Nutze ATL, um zu sehen, wie sich deine modellierte Belastung in den letzten Tagen verändert hat, und prüfe dann die Einheiten und deinen Erholungskontext."
+    valuePopoverBody="Ein schneller exponentieller 7-Tage-Durchschnitt der täglichen Belastung gemäß deiner Belastungsquellen-Priorität."
+    percentPopoverTitle="ATL-Prozentwert"
+    percentPopoverBody="Heutiger ATL im Verhältnis zu deinem historischen ATL-Höchstwert – praktisch zum Vergleich mit früheren harten Blöcken."
+    helpTitle="Aktuelle Belastung"
+    details="Nutze ATL, um Belastungssprünge der letzten Woche zu verfolgen, und prüfe dann die Einheiten und Erholung dahinter."
   />
 </div>
 
-_Die Beispielwerte dienen nur der Vorschau der Oberfläche._
+_Beispielwerte dienen nur zur Vorschau der Oberfläche._
 
-## Woher der Wert stammt
+## Woher der Wert kommt
 
-Trainingload.ai wählt für jede Aktivität gemäß deiner Priorität der Belastungsquellen einen verfügbaren Belastungswert aus. Je nach Aktivität und Einstellung stammt dieser Wert aus Leistung, Herzfrequenz, Pace oder Session-RPE. Mehrere Aktivitäten am selben Tag werden zu `daily_load` addiert.
+Trainingload.ai wählt pro Aktivität einen verfügbaren Belastungswert gemäß deiner Priorität – Leistung, Herzfrequenz, Pace oder Session-RPE – und summiert mehrere Einheiten desselben Tages zu `daily_load`.
 
-Fehlende oder doppelte Aktivitäten sowie Änderungen an Schwellenwerten oder Belastungsquellen können die ATL verändern. Ein Tag ohne erfasste Belastung fließt mit null ein; die vorherige ATL klingt dann schrittweise ab, statt sofort auf null zu fallen.
+- Fehlende, bearbeitete oder doppelte Aktivitäten verschieben den aktuellen ATL sofort.
+- Änderungen an Schwellenwerten oder Quellenpriorität berechnen die Aktivitätsbelastung neu und aktualisieren die ATL-Linie.
+- Ruhetage liefern `0`, sodass der ATL über ein paar ruhige Tage deutlich sinkt, ohne über Nacht auf null zu springen.
 
 ## Formel
+
+Trainingload.ai nutzt exponentiellen Zeitkonstanten-Zerfall mit standardmäßig 7 Tagen für ATL:
 
 ```text
 decay_ATL = exp(-1 / 7)
 ATL_today = ATL_yesterday × decay_ATL + daily_load × (1 − decay_ATL)
 ```
 
-Dabei ist `exp` die natürliche Exponentialfunktion. Mit der Standard-Zeitkonstante gilt `decay_ATL ≈ 0.866878`, sodass die heutige Belastung ein Gewicht von rund `0.133122` erhält.
+Dabei ist `exp` die natürliche Exponentialfunktion. Mit der Standardkonstante von 7 Tagen gilt `decay_ATL ≈ 0.866878`, sodass die heutige Belastung etwa `13,31 %` Gewicht trägt.
 
-Sieben Tage sind eine **Zeitkonstante**, kein einfacher Durchschnitt oder die Summe der letzten sieben Kalendertage. Auch ältere Einheiten wirken mit abnehmendem Gewicht weiter nach. Nach einem Sprung auf eine konstante tägliche Belastung vollzieht die ATL nach einer Zeitkonstante etwa 63,2 % der Veränderung und nach drei Zeitkonstanten rund 95,0 %.
+Sieben Tage sind eine **Zeitkonstante**, kein einfacher 7-Tage-Mittelwert – ältere Einheiten klingen im Hintergrund langsam weiter ab. Springst du dauerhaft auf eine neue Tagesbelastung, deckt ATL in einer Zeitkonstante (7 Tage) etwa 63,2 % und in drei Zeitkonstanten (21 Tage) etwa 95,0 % des Wechsels ab.
 
-## Den Trend richtig lesen
+## So liest du den ATL-Trend
 
-- **Steigende ATL:** Deine jüngste tägliche Belastung liegt überwiegend über der aktuellen ATL.
-- **Stabile ATL:** Deine jüngste Belastung hält das modellierte Niveau ungefähr.
-- **Fallende ATL:** Deine jüngste Belastung liegt unter dem modellierten Niveau – etwa bei Ruhetagen, in Erholungswochen oder beim Tapering.
+- **Steigender ATL:** Die jüngsten Tagesbelastungen liegen über dem aktuellen ATL – typisch an langen Wochenenden, bei gehäuften Schlüsseleinheiten oder in Aufbauwochen.
+- **Stabiler ATL:** Die letzten Tage halten das Niveau der Vorwoche.
+- **Fallender ATL:** Die jüngsten Tage sind leichter – typisch an Ruhetagen, in Entlastungswochen oder im Tapering.
 
-Da die ATL schnell reagiert, kann schon ein einzelner sehr harter Tag sie spürbar bewegen. Ein Anstieg zeigt lediglich, dass die modellierte kurzfristige Belastung gestiegen ist – nicht, ob dein Körper sie auch gut verkraftet hat.
+Weil ATL schnell reagiert, hinterlässt ein einzelner langer Lauf oder Wettkampf einen klaren Ausschlag, während ein paar wirklich lockere Tage ihn deutlich schneller senken als den CTL.
 
-## Was ATL beantworten kann – und was nicht
+## So nutzt du ATL im Training
 
-ATL hilft dir dabei, dicht aufeinanderfolgende harte Einheiten zu erkennen, zu prüfen, ob eine Erholungswoche die kurzfristige Belastung tatsächlich senkt, und Abweichungen gegenüber deinem Trainingsplan einzuordnen.
+- **Gehäufte harte Tage erkennen:** Wenn sich die Beine schwer anfühlen oder der Puls abdriftet, prüfe, ob sich in der letzten Woche mehr hohe Belastungstage angesammelt haben als geplant.
+- **Erholungswochen und Tapering prüfen:** Kontrolliere, ob der ATL in geplanten leichten Phasen wirklich sinkt statt unbemerkt hoch zu bleiben.
+- **Zusammen mit CTL und TSB lesen:** Im Aufbau klettert ATL typischerweise über [Fitness (CTL)](/de/docs/metrics/pmc/chronic-training-load); im Tapering fällt er schneller darunter. Die taggleiche Differenz beider Linien ist [Form (TSB)](/de/docs/metrics/pmc/training-stress-balance).
 
-ATL allein kann dir nicht sagen, ob du physiologisch erschöpft bist, ob ein bestimmter Wert sicher ist, ob die nächste Einheit ausfallen sollte oder ob du erholt und wettkampfbereit bist.
+Bewegt sich ATL stark, öffne die dahinterliegenden Workouts, prüfe Dauer, Intensität und Sensorqualität und beziehe Schlaf, Muskelkater, Infekte und Ausführungsqualität ein, bevor du die nächsten Tage umbaust.
 
-Lies ATL immer gemeinsam mit [Fitness (CTL)](/de/docs/metrics/pmc/chronic-training-load), [Form (TSB)](/de/docs/metrics/pmc/training-stress-balance), der Qualität absolvierter Einheiten, Schlaf, Schmerzen, Krankheitssignalen, Session-RPE und deinem subjektiven Befinden.
+## Referenzen
 
-## Quellen
-
-- [Intervals.icu: Entwicklererklärung der Formeln für Fitness, Ermüdung und Form](https://forum.intervals.icu/t/done-horisontal-line-in-trainingload/292/9)
-- [RUNALYZE-Glossar: Acute Training Load (ATL)](https://runalyze.com/glossary/atl)
+- [Intervals.icu developer explanation of the Fitness, Fatigue, and Form formulas](https://forum.intervals.icu/t/done-horisontal-line-in-trainingload/292/9)
+- [RUNALYZE glossary: Acute Training Load (ATL)](https://runalyze.com/glossary/atl)
 - [TrainingPeaks: Performance Management Chart](https://www.trainingpeaks.com/learn/articles/what-is-the-performance-management-chart/)
-- [GoldenCheetah-Quellcode: PMCData.cpp](https://github.com/GoldenCheetah/GoldenCheetah/blob/master/src/Metrics/PMCData.cpp)
+- [GoldenCheetah source: PMCData.cpp](https://github.com/GoldenCheetah/GoldenCheetah/blob/master/src/Metrics/PMCData.cpp)
 - [Calvert et al. (1976): A Systems Model of the Effects of Training on Physical Performance](https://doi.org/10.1109/TSMC.1976.5409179)
-- [Clarke und Skiba (2013): Mathematical modeling of athletic training and performance](https://doi.org/10.1152/advan.00078.2011)
+- [Clarke and Skiba (2013): Mathematical modeling of athletic training and performance](https://doi.org/10.1152/advan.00078.2011)
 
 ## Verwandte Seiten
 
 - [Fitness (CTL)](/de/docs/metrics/pmc/chronic-training-load)
 - [Form (TSB)](/de/docs/metrics/pmc/training-stress-balance)
 - [CTL, ATL und TSB aus täglichem TSS vorausberechnen](/de/training-load-calculator)
-- [Workflow zur Trainingsanalyse](/de/docs/guide/training-analysis-workflow)
+- [Workflow für die Trainingsanalyse](/de/docs/guide/training-analysis-workflow)

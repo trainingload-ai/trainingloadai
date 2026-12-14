@@ -1,80 +1,80 @@
 ---
 title: Factor de eficiencia (EF)
-description: El Factor de eficiencia compara tu rendimiento con la frecuencia cardíaca media para seguir la evolución de tu eficiencia aeróbica en sesiones de resistencia similares.
-keywords: ["EF", "Factor de eficiencia", "eficiencia aeróbica", "fitness aeróbico", "entrenamiento de base", "eficiencia cardíaca"]
+description: El Factor de eficiencia compara tu rendimiento con tu frecuencia cardíaca media para seguir tendencias de eficiencia aeróbica entre sesiones similares.
+keywords: ["EF", "Factor de eficiencia", "eficiencia aeróbica", "Base aeróbica", "entrenamiento de base", "eficiencia frecuencia cardíaca"]
 ---
 
 # Factor de eficiencia (EF)
 
-El **Factor de eficiencia (EF)** conecta tu **esfuerzo fisiológico interno** con tu **rendimiento externo**. En términos sencillos, responde a una pregunta clave: ¿cuánta potencia o velocidad generaste por cada latido de tu corazón?
+El **Factor de eficiencia (EF)** conecta tu **respuesta fisiológica** con tu **rendimiento externo**. En términos sencillos pregunta: ¿cuánto ritmo o potencia generaste por cada latido de tu corazón?
 
-Resulta especialmente útil para seguir la evolución de la eficiencia aeróbica en sesiones de resistencia comparables, sobre todo durante una fase de base.
+Resulta muy útil para seguir la evolución de la eficiencia aeróbica en sesiones comparables, sobre todo durante un periodo de base.
 
 ## Idea central
 
 El EF es directo: **rendimiento por unidad de frecuencia cardíaca**.
-A medida que mejora tu fitness, puedes generar más rendimiento con la misma frecuencia cardíaca o mantener el mismo rendimiento con menos pulsaciones.
+A medida que mejoras tu forma aeróbica, produces más potencia o velocidad al mismo pulso, o mantienes el mismo ritmo con menos pulsaciones.
 
 ## Fórmula
 
-El EF se calcula dividiendo la salida (rendimiento) entre la entrada (frecuencia cardíaca):
+El EF se calcula dividiendo el rendimiento entre la frecuencia cardíaca media:
 
 ### Ciclismo
 
 $$
 EF = \frac{NP}{AvgHR}
 $$
-*Nota: algunas herramientas usan la potencia media en su lugar. Trainingload.ai utiliza **NP** por defecto para mantener la coherencia con el cálculo del desacoplamiento.*
+*Nota: algunas herramientas usan potencia media. Trainingload.ai emplea **NP** por defecto para mantener coherencia con el cálculo del desacoplamiento.*
 
-### Carrera a pie
+### Carrera
 
 $$
 EF = \frac{NGP}{AvgHR}
 $$
-*Nota: Trainingload.ai utiliza la velocidad derivada del **NGP (Normalized Graded Pace)** (m/min o yd/min) para reducir el efecto del terreno.*
+*Nota: Trainingload.ai usa la velocidad derivada del **NGP (Ritmo normalizado con pendiente)** (m/min o yd/min) para reducir el efecto del desnivel.*
 
 ## Valores habituales
 
-El EF es una **métrica relativa**. En general no conviene comparar tu EF con el de otros atletas, ya que la frecuencia cardíaca en reposo, la FC máxima, el peso corporal y los sensores son distintos.
--   **Compárate contigo mismo**: compara tu EF actual con tu propio historial.
--   **Tendencia habitual**: durante un bloque sólido de base de 12–16 semanas, el EF suele subir de forma progresiva.
+El EF es una **métrica relativa**. Por lo general no conviene compararlo entre atletas, porque la FC en reposo, la FC máxima, el peso corporal y los sensores varían.
+- **Compárate contigo mismo:** evalúa tu EF frente a tu propio historial.
+- **Tendencia típica:** a lo largo de un bloque sólido de base de 12–16 semanas, el EF suele subir de forma gradual.
 
 ## Aplicaciones habituales
 
-### 1. Seguir el progreso en la fase de base
-Durante bloques largos de base, acumular volumen a baja intensidad puede parecer repetitivo. Una tendencia ascendente constante del EF en sesiones comparables indica que tu eficiencia aeróbica está mejorando.
+### 1. Seguir el progreso del entrenamiento de base
+Durante fases largas de base, rodar suave puede parecer repetitivo. Un EF que sube de forma constante en sesiones comparables indica que tu eficiencia aeróbica está mejorando.
 
--   **En ascenso**: el entrenamiento probablemente está mejorando tu eficiencia aeróbica.
--   **Meseta**: si el EF deja de subir durante varias semanas, tu base puede estar estabilizándose o podrías estar acumulando fatiga.
--   **Punto de decisión**: puede respaldar la introducción de más trabajo de umbral o intervalos, pero siempre conviene contrastarlo con la fatiga, tus objetivos y la carga reciente.
+- **Al alza:** el entrenamiento está mejorando probablemente tu eficiencia aeróbica.
+- **Estancado:** si el EF deja de subir durante varias semanas, tu base puede haberse estabilizado o puedes estar arrastrando fatiga.
+- **Punto de decisión:** puede ser momento de introducir más trabajo de umbral o intervalos, siempre comprobando fatiga, objetivos y carga reciente.
 
 ### 2. Contrastar señales de fatiga
-Si el EF cambia bruscamente, no siempre significa un cambio real de fitness. Una frecuencia cardíaca inusualmente baja, un RPE inusualmente alto, mal descanso, calor o errores de sensor pueden distorsionarlo. Contrasta siempre el dato con tus sensaciones y con tu carga de entrenamiento reciente.
+Si el EF cambia bruscamente, no siempre refleja un salto de forma. Un pulso inusualmente bajo, un RPE muy alto, mal sueño, calor o un fallo del sensor distorsionan el EF. Contrasta siempre con tus sensaciones y la carga reciente.
 
 ## EF frente a desacoplamiento aeróbico
 
 El **EF** y el **[Desacoplamiento aeróbico](/es/docs/metrics/heart-rate/aerobic-decoupling)** se complementan:
 
-| Métrica | Horizonte temporal | Pregunta |
+| Métrica | Horizonte temporal | Pregunta que responde |
 | :--- | :--- | :--- |
-| **EF** | **Tendencia a largo plazo** | «¿Cuánto he mejorado en el último mes?» |
-| **Desacoplamiento** | **Calidad de una sola sesión** | «¿Mantuve mi eficiencia durante esta tirada larga?» |
+| **EF** | **Tendencia a largo plazo** | «¿Cuánto he mejorado durante el último mes?» |
+| **Desacoplamiento** | **Calidad de una sesión** | «¿Mantuve la eficiencia durante esta tirada larga?» |
 
-El EF muestra el nivel de eficiencia de una sesión o una tendencia. El desacoplamiento muestra si esa eficiencia se sostuvo en la parte final de un esfuerzo largo y constante.
+El EF muestra el nivel de eficiencia de una sesión o tendencia. El desacoplamiento muestra si esa eficiencia se sostuvo hasta el final de un esfuerzo largo y estable.
 
 ## Cómo usa Trainingload.ai el EF
 
--   **Comparar solo sesiones equivalentes**: el EF tiene más valor cuando comparas recorridos, duraciones, terrenos e intensidades similares.
--   **Filtrar entrenamientos ruidosos**: Trainingload.ai prioriza las sesiones aeróbicas (principalmente Zona 1 / Zona 2) al analizar tendencias de EF.
--   **Combinar con desacoplamiento**: el EF puede subir mientras la deriva al final de la sesión sigue siendo alta, así que ambas métricas juntas dan una visión más completa.
--   **Mantener el mismo equipo**: usa la misma banda de pulso y el mismo potenciómetro siempre que sea posible; los cambios de dispositivo pueden ocultar mejoras reales pequeñas.
+- **Compara solo sesiones equivalentes:** el EF brilla al comparar recorridos, duraciones, terrenos e intensidades similares.
+- **Filtra sesiones ruidosas:** Trainingload.ai prioriza sesiones aeróbicas estables (sobre todo Zona 1 / Zona 2) al leer tendencias de EF.
+- **Combínalo con desacoplamiento:** el EF puede subir mientras la deriva al final sigue alta, así que juntos cuentan la historia completa.
+- **Mantén los mismos sensores:** usa la misma banda de pecho y potenciómetro cuando sea posible; cambiar de dispositivo puede ocultar pequeñas mejoras reales.
 
-## Documentación relacionada
+## Documentos relacionados
 
 - [Desacoplamiento aeróbico](/es/docs/metrics/heart-rate/aerobic-decoupling)
 - [Zonas de frecuencia cardíaca](/es/docs/metrics/heart-rate/zones)
-- [Ritmo normalizado con pendiente (NGP)](/es/docs/metrics/pace/normalized-graded-pace)
+- [Ritmo normalizado con pendiente](/es/docs/metrics/pace/normalized-graded-pace)
 
 ## Referencias
 
--   [Joe Friel: Efficiency Factor and Decoupling](https://www.trainingpeaks.com/blog/efficiency-factor-and-decoupling/)
+- [Joe Friel: Efficiency Factor and Decoupling](https://www.trainingpeaks.com/blog/efficiency-factor-and-decoupling/)

@@ -1,5 +1,12 @@
 "use client";
 
+import { calendarChangeLabel } from "./calendar-change-label";
+import type { CalendarProposalMark } from "./calendar-move-model";
+import { consumeCalendarDateCenter } from "./use-calendar-week-scroll";
+import { useCoachWorkspaceBridge } from "@/components/coach-panel/coach-workspace-bridge";
+
+import { groupCalendarDaySessions } from "./calendar-workout-session";
+
 import { isPlanDateNotGenerated, type PlanPlanning } from "@/lib/rolling-plan";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import dayjs, { type Dayjs } from "dayjs";
@@ -13,6 +20,7 @@ import {
   type UIEvent,
 } from "react";
 import type { Activity } from "@/api/activities";
+import type { CalendarDayMarker } from "@/api/calendar-markers";
 import type { CompetitionEvent } from "@/api/competition-events";
 import type { PlanWorkout } from "@/api/plans";
 import { isGenericActivityClassification } from "@/lib/activity-presentation";
@@ -24,17 +32,17 @@ import {
   MobileCalendarDayLoad,
 } from "./MobileCalendarDayLoad";
 
+import {
+  calendarActivityClassName,
+  calendarCompetitionClassName,
+  calendarMarkerColors,
+  calendarWorkoutClassName,
+} from "./calendar-colors";
+
 type TimelineTag = {
   id: string;
   label: string;
-  tone:
-    | "activity"
-    | "competition"
-    | "run"
-    | "strength"
-    | "cycling"
-    | "swim"
-    | "other";
+  className: string;
 };
 
 const TIMELINE_ROW_HEIGHT = 90;
@@ -82,18 +90,55 @@ function formatYearMonth(date: Dayjs, locale: string) {
   }).format(date.toDate());
 }
 
+function markerDisplayLabel(
+  marker: CalendarDayMarker,
+  locale: string,
+): string {
+  const firstLine = marker.note?.split("\n")[0]?.trim();
+  if (firstLine) return firstLine;
+  const zh = locale.startsWith("zh");
+  switch (marker.type) {
+    case "INJURED":
+      return zh ? "受伤" : "Injured";
+    case "SICK":
+      return zh ? "生病" : "Sick";
+    case "VACATION":
+      return zh ? "休假" : "Vacation";
+    case "REST":
+      return zh ? "休息" : "Rest";
+    default:
+      return zh ? "备注" : "Note";
+  }
+}
+
 function visibleTags({
   activities,
   competitions,
   workouts,
+  dayMarker,
+  locale,
   translate,
+  proposalMarks,
 }: {
   activities: Activity[];
   competitions: CompetitionEvent[];
   workouts: PlanWorkout[];
+  dayMarker?: CalendarDayMarker;
+  locale: string;
   translate: Translate;
+  proposalMarks?: ReadonlyMap<string, CalendarProposalMark>;
 }) {
   const tags: TimelineTag[] = [];
+  if (dayMarker) {
+    tags.push({
+      id: `marker-${dayMarker.id}`,
+      label: markerDisplayLabel(dayMarker, locale),
+      className:
+        calendarMarkerColors[
+          dayMarker.type as keyof typeof calendarMarkerColors
+        ]?.surface ?? calendarActivityClassName,
+    });
+  }
   for (const event of competitions) {
     if (tags.length === MAX_VISIBLE_SESSIONS) break;
     tags.push({
@@ -105,7 +150,7 @@ function visibleTags({
       ]
         .filter(Boolean)
         .join(" · "),
-      tone: "competition",
+      className: calendarCompetitionClassName,
     });
   }
   for (const workout of workouts) {
@@ -114,17 +159,25 @@ function visibleTags({
       ...workout,
       structureKind: workout.structureKind ?? workout.structure?.kind,
     });
+    const workoutTitle = workout.name?.trim();
+    const sportText =
+      sport === "strength"
+        ? translate("SportCatalog.sports.STRENGTH_TRAINING")
+        : sportLabel(translate, workout.sportType);
     tags.push({
       id: `workout-${workout.id}`,
       label: [
-        sport === "strength"
-          ? translate("SportCatalog.sports.STRENGTH_TRAINING")
-          : sportLabel(translate, workout.sportType),
+        proposalMarks?.has(workout.id)
+          ? calendarChangeLabel(proposalMarks!.get(workout.id)!, (key) =>
+              translate(`CalendarMove.${key}`),
+            )
+          : null,
+        workoutTitle || sportText,
         formatCompactDuration(translate, workout.summary.durationSeconds),
       ]
         .filter(Boolean)
         .join(" · "),
-      tone: sport === "stretching" ? "other" : sport,
+      className: calendarWorkoutClassName(workout),
     });
   }
   for (const activity of activities) {
@@ -146,23 +199,11 @@ function visibleTags({
       ]
         .filter(Boolean)
         .join(" · "),
-      tone: "activity",
+      className: calendarActivityClassName,
     });
   }
   return tags;
 }
-
-const tagClassNames: Record<TimelineTag["tone"], string> = {
-  activity: "border-l-palette-sky-600/55 dark:border-l-palette-sky-400/55",
-  competition:
-    "border-l-palette-violet-600/55 dark:border-l-palette-violet-400/55",
-  run: "border-l-palette-emerald-600/55 dark:border-l-palette-emerald-400/55",
-  strength:
-    "border-l-palette-violet-600/55 dark:border-l-palette-violet-400/55",
-  cycling: "border-l-palette-orange-600/55 dark:border-l-palette-orange-400/55",
-  swim: "border-l-palette-cyan-600/55 dark:border-l-palette-cyan-400/55",
-  other: "border-l-palette-rose-600/55 dark:border-l-palette-rose-400/55",
-};
 
 export function MobileCalendarTimeline({
   activePlan,
@@ -174,7 +215,9 @@ export function MobileCalendarTimeline({
   activitiesByDate,
   workoutsByDate,
   competitionEventsByDate,
+  markersByDate,
   tssByDate,
+  proposalMarks,
 }: {
   activePlan?: PlanPlanning | null;
   days: Dayjs[];
@@ -185,7 +228,9 @@ export function MobileCalendarTimeline({
   activitiesByDate: Record<string, Activity[]>;
   workoutsByDate: Record<string, PlanWorkout[]>;
   competitionEventsByDate: Record<string, CompetitionEvent[]>;
+  markersByDate?: Record<string, CalendarDayMarker>;
   tssByDate: Record<string, number>;
+  proposalMarks?: ReadonlyMap<string, CalendarProposalMark>;
 }) {
   const locale = useLocale();
   const t = useTranslations("MobileCalendarTimeline");
@@ -216,6 +261,11 @@ export function MobileCalendarTimeline({
   const getTimelineItemKey = useCallback(
     (index: number) => days[index]?.format("YYYY-MM-DD") ?? index,
     [days],
+  );
+  const { highlightedDates } = useCoachWorkspaceBridge();
+  const highlightedDateSet = useMemo(
+    () => new Set(highlightedDates),
+    [highlightedDates],
   );
   const virtualizer = useVirtualizer({
     count: days.length,
@@ -252,14 +302,16 @@ export function MobileCalendarTimeline({
 
     const selectedTop = selectedIndex * TIMELINE_ROW_HEIGHT;
     const selectedBottom = selectedTop + TIMELINE_ROW_HEIGHT;
+    const forceCenter = consumeCalendarDateCenter(selectedKey);
     const isVisible =
       selectedTop >= scroller.scrollTop &&
       selectedBottom <= scroller.scrollTop + scroller.clientHeight;
-    if (!isVisible) {
-      scroller.scrollTop = Math.max(
-        0,
-        (selectedIndex - TIMELINE_SELECTED_TOP_ROWS) * TIMELINE_ROW_HEIGHT,
-      );
+    if (forceCenter || !isVisible) {
+      const centeredTop =
+        scroller.clientHeight > TIMELINE_ROW_HEIGHT
+          ? selectedTop - (scroller.clientHeight - TIMELINE_ROW_HEIGHT) / 2
+          : (selectedIndex - TIMELINE_SELECTED_TOP_ROWS) * TIMELINE_ROW_HEIGHT;
+      scroller.scrollTop = Math.max(0, centeredTop);
     }
     displayMonthKeyRef.current = selectedDate.format("YYYY-MM");
     setDisplayMonth(selectedDate);
@@ -313,34 +365,25 @@ export function MobileCalendarTimeline({
     () => formatYearMonth(displayMonth, locale),
     [displayMonth, locale],
   );
-  const uprightMonth = /^(zh|ja|ko)(-|$)/i.test(locale);
-
   return (
-    <section className="relative flex min-h-0 flex-1 overflow-hidden bg-background pc:hidden">
+    <section className="relative flex min-h-0 flex-1 flex-col overflow-hidden bg-background pc:hidden">
       <div
         role="group"
         aria-label={displayMonthLabel}
-        className="pointer-events-none absolute inset-y-0 start-0 z-10 flex w-[34px] items-center justify-center border-e border-border bg-secondary"
+        className="flex shrink-0 items-center justify-between border-b border-divider bg-surface px-3 py-2"
       >
         <span
           aria-hidden="true"
-          className={cn(
-            "text-center text-sm font-semibold leading-6 text-palette-emerald-700 dark:text-palette-emerald-400",
-            uprightMonth
-              ? "whitespace-pre"
-              : "shrink-0 -rotate-90 whitespace-nowrap",
-          )}
+          className="text-xs font-semibold tracking-tight text-brand-text"
         >
-          {uprightMonth
-            ? Array.from(displayMonthLabel.replace(/\s/g, "")).join("\n")
-            : displayMonthLabel}
+          {displayMonthLabel}
         </span>
       </div>
       <div
         ref={scrollerRef}
         data-testid="calendar-agenda-scroll"
         onScroll={handleScroll}
-        className="min-h-0 min-w-0 flex-1 touch-pan-y overflow-y-auto overscroll-contain ps-[34px]"
+        className="min-h-0 min-w-0 flex-1 touch-pan-y overflow-y-auto overscroll-contain"
       >
         <div
           className="relative w-full"
@@ -352,6 +395,10 @@ export function MobileCalendarTimeline({
             const key = date.format("YYYY-MM-DD");
             const activities = activitiesByDate[key] ?? [];
             const workouts = workoutsByDate[key] ?? [];
+            const { standaloneActivities } = groupCalendarDaySessions(
+              workouts,
+              activities,
+            );
             const competitions = competitionEventsByDate[key] ?? [];
             const rangeCompetitions = competitions.filter(
               (event) => event.endDate && event.endDate !== event.startDate,
@@ -362,71 +409,76 @@ export function MobileCalendarTimeline({
                 event.endDate === event.startDate ||
                 event.startDate === key,
             );
+            const dayMarker = markersByDate?.[key];
             const tags = visibleTags({
-              activities,
+              activities: standaloneActivities,
               competitions: displayedCompetitions,
               workouts,
+              dayMarker,
+              locale,
               translate,
+              proposalMarks,
             });
             const itemCount =
-              activities.length +
+              standaloneActivities.length +
               workouts.length +
-              displayedCompetitions.length;
+              displayedCompetitions.length +
+              (dayMarker ? 1 : 0);
             const hasTraining = activities.length > 0 || workouts.length > 0;
             const actualLoad = tssByDate[key] ?? 0;
-            const plannedLoad = getPlannedWorkoutLoad(workouts);
+            const plannedLoad = getPlannedWorkoutLoad(workouts.filter((workout) => proposalMarks?.get(workout.id)?.side !== "before"));
             const isToday = key === todayKey;
+            const isHighlighted = highlightedDateSet.has(key);
 
             return (
               <button
                 key={key}
                 data-date={key}
+                data-calendar-highlighted={isHighlighted || undefined}
                 data-index={virtualRow.index}
                 data-tap-feedback="false"
                 type="button"
                 onClick={() => onSelectDate(date)}
                 aria-current={isToday ? "date" : undefined}
+                aria-pressed={key === selectedKey}
                 style={{
                   height: TIMELINE_ROW_HEIGHT,
                   transform: `translateY(${virtualRow.start}px)`,
                   WebkitTapHighlightColor: "transparent",
                 }}
-                className="absolute start-0 top-0 grid h-[90px] min-h-0 w-full touch-manipulation grid-cols-[86px_minmax(0,1fr)] overflow-hidden text-start focus-visible:z-10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+                className={cn(
+                  "absolute start-0 top-0 grid h-[90px] min-h-0 w-full touch-manipulation grid-cols-[86px_minmax(0,1fr)] overflow-hidden text-start focus-visible:z-10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
+                  isHighlighted && "z-10 ring-2 ring-inset ring-brand animate-pulse",
+                )}
               >
                 <span
                   className={cn(
-                    "relative flex flex-col items-start justify-start border-b border-e border-border px-3 py-3",
-                    isToday
-                      ? "bg-palette-sky-100/85 dark:bg-palette-sky-950/45"
-                      : "bg-secondary",
+                    "relative flex flex-col items-start justify-start border-b border-e border-divider px-3 py-3",
+                    isToday ? "bg-brand-soft" : "bg-secondary",
                   )}
                 >
                   <span
                     className={cn(
-                      "text-mobile-caption pc:text-[11px] font-semibold uppercase",
-                      isToday
-                        ? "text-palette-sky-700 dark:text-palette-sky-300"
-                        : "text-muted-foreground",
+                      "text-caption font-semibold uppercase",
+                      isToday ? "text-brand-text" : "text-muted-foreground",
                     )}
                   >
                     {weekdayFormatter.format(date.toDate())}
                   </span>
-                  <span className="mt-1 text-[28px] font-semibold leading-none tabular-nums text-foreground/80">
+                  <span className="mt-1 text-display font-semibold leading-none tabular-nums text-foreground">
                     {date.date()}
                   </span>
                   {isToday ? (
                     <span
-                      className="mt-2 h-0.5 w-5 bg-palette-sky-500 dark:bg-palette-sky-300"
+                      className="mt-2 h-0.5 w-5 rounded-full bg-brand"
                       aria-hidden="true"
                     />
                   ) : null}
                 </span>
                 <span
                   className={cn(
-                    "relative flex min-h-0 min-w-0 items-start gap-2 overflow-hidden border-b border-border px-3 py-3",
-                    isToday
-                      ? "bg-palette-sky-50 dark:bg-palette-sky-950/20"
-                      : "bg-background",
+                    "relative flex min-h-0 min-w-0 items-start gap-2 overflow-hidden border-b border-divider px-3 py-3",
+                    isToday ? "bg-brand-soft/45" : "bg-background",
                   )}
                 >
                   {rangeCompetitions.slice(0, 2).map((event, lane) => (
@@ -434,7 +486,7 @@ export function MobileCalendarTimeline({
                       key={`rail-${event.id}`}
                       aria-hidden="true"
                       className={cn(
-                        "absolute bottom-0 top-0 w-1.5 bg-violet-300 dark:bg-violet-800",
+                        "absolute bottom-0 top-0 w-1.5 bg-palette-fuchsia-300 dark:bg-palette-fuchsia-500/45",
                         key === event.startDate && "rounded-t-full",
                         key === event.endDate && "rounded-b-full",
                       )}
@@ -448,10 +500,7 @@ export function MobileCalendarTimeline({
                     itemCount={itemCount}
                     tags={tags.map((tag) => ({
                       ...tag,
-                      className: cn(
-                        "border-border/60 bg-muted/45 text-foreground dark:bg-muted/35",
-                        tagClassNames[tag.tone],
-                      ),
+                      className: tag.className,
                     }))}
                   >
                     {itemCount === 0 &&

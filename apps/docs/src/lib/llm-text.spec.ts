@@ -127,7 +127,7 @@ describe("renderLLMText", () => {
       "![全程图表](https://www.trainingload.ai/docs/activities/zh/activity-timeline-full.webp)",
     );
     expect(text).toContain(
-      "[打开示例](https://demo.trainingload.ai/zh/activities/17921623926005309429)",
+      "[打开示例](https://demo.trainingload.ai/zh/activities/17971760298517942521?section=timeline)",
     );
     expect(text).not.toContain("<DocsScreenshot");
   });

@@ -1,112 +1,85 @@
 ---
-title: Gestionar el estado y las importaciones del plan
-description: Activa, pausa, completa o cancela un plan de entrenamiento y gestiona tu historial de entrenamiento.
+title: Ciclo de vida del plan principal e importaciones
+description: Sigue cómo pasan las sesiones desde borradores pendientes a tu calendario publicado, cómo se protege el historial completado y cómo se añaden plantillas oficiales o antiguos enlaces VDOT.
+seoTitle: "Ciclo de vida del plan: Borradores y confirmaciones"
+seoDescription: Aprende cómo Trainingload.ai pasa sesiones de borradores pendientes al calendario vivo, protege el historial completado y añade plantillas oficiales o enlaces VDOT.
 keywords:
   [
-    "estado del plan de entrenamiento",
-    "activar plan de entrenamiento",
-    "importar plan de entrenamiento",
-    "plan de entrenamiento VDOT",
+    "ciclo de vida plan entrenamiento",
+    "borrador calendario pendiente",
+    "confirmar cambios plan",
+    "importar plantilla oficial",
+    "importar plan VDOT",
   ]
 ---
 
-# Gestionar el estado y las importaciones del plan
+# Ciclo de vida del plan principal e importaciones
 
-El estado del plan distingue entre un borrador que estás editando, el plan que sigues actualmente, un calendario pausado y un bloque de entrenamiento finalizado. Comprueba el estado y las fechas antes de importar o activar un plan.
+Tu plan de entrenamiento en Trainingload.ai permanece activo de forma continua en Calendario: nunca necesitas crear, activar ni pausar archivos de plan separados. Cada actualización sigue un único camino claro: **preparar borrador → revisar y confirmar → publicar en Calendario → entrenar y vincular tu actividad**.
 
-## Antes de cambiar el estado del plan
+## Antes de empezar
 
-- Abre el plan deseado y confirma su nombre, objetivo, fechas y estado actual.
-- Guarda o descarta cualquier edición de sesión que siga abierta en otro dispositivo.
-- Revisa las sesiones completadas, omitidas y vinculadas antes de finalizar o eliminar un plan.
-- Prefiere cambiar el estado del plan antes que eliminarlo cuando contenga historial valioso.
+- Abre [Calendario](/es/docs/guide/calendar) en web o iPad (o la pestaña **Plan** en iPhone) para revisar tus próximas sesiones.
+- Comprueba si ya tienes un borrador sin confirmar abierto desde otro dispositivo para trabajar siempre sobre la agenda más reciente.
+- Ten presente que las sesiones completadas y vinculadas a actividades están protegidas y no se sobrescriben con ediciones masivas de calendario.
+
+## 1. Una única agenda continua que se adapta a la vida real
+
+Tu plan principal está listo desde el instante en que creas tu cuenta y evoluciona con tus objetivos:
+
+- **Sin rituales de inicio ni pausa**: cuando el trabajo se complica o cambia tu carrera objetivo, ajusta directamente los próximos días en Calendario en vez de empezar un plan de cero.
+- **Marca pausas con Marcadores de día**: etiqueta enfermedad, lesión, viaje o descansos directamente en Calendario con **Marcadores de día** (Descanso, Enfermo, Lesionado, Vacaciones o Nota), y desplaza o recorta las sesiones futuras dejando intactas tus sesiones pasadas y actividades vinculadas.
+
+## 2. De borrador pendiente a sesión publicada [#activate]
+
+Cada vez que el AI Coach propone añadir, mover, editar o eliminar sesiones —o agrupas varios cambios de fecha en Calendario—, esas ediciones se reúnen en un **borrador pendiente** visible junto a tu agenda publicada:
+
+- **Comprobaciones automáticas antes de guardar**: cada borrador se valida automáticamente. Los cambios válidos quedan listos para confirmar enseguida (con aviso ámbar si algo solapa un Marcador de día o una carrera), mientras que cualquier problema de formato o agenda muestra una explicación clara para corregirlo.
+- **Nada se guarda hasta pulsar confirmar**: las sesiones se publican en tu calendario solo cuando haces clic en **Confirmar cambios** en la barra de Cambios pendientes (o **Confirmar cambios del plan** en Calendario). Escribir «me parece bien» en el chat nunca modifica tu calendario.
+- **Control fila a fila y limpieza nocturna**: elimina cualquier fila suelta con `×` o descarta el borrador entero cuando quieras. Los borradores pendientes se sincronizan entre dispositivos y cualquier elemento sin confirmar cuya fecha ya pasó se limpia automáticamente después de medianoche para que no queden propuestas caducadas.
 
 <DocsScreenshot
-  id="plan-active-summary"
-  title="Resumen del plan activo"
-  description="El estado, la estructura semanal, el cumplimiento de sesiones y la carga esperada frente a la real aparecen juntos en la página de detalle del plan."
-  route="Plan → Plan actual"
+  id="primary-plan-lifecycle-flow"
+  title="Agenda publicada junto a un borrador pendiente"
+  description="Calendario muestra las sesiones publicadas (sólidas) junto a las propuestas en borrador en el mismo horizonte de dos semanas hasta que las confirmas o descartas."
+  imageAlt="Vista de dos semanas del Calendario mostrando sesiones publicadas junto a borradores pendientes de confirmación"
+  route="Calendario → Plan principal y borrador pendiente"
+  demoLabel="Explorar Calendario en la Demo"
 />
 
-## Borrador (`Draft`)
+## 3. Tras publicar: envío al reloj, ejecución e historial protegido
 
-Usa un borrador mientras construyes, importas o revisas el plan. Las sesiones en borrador pueden editarse sin que el plan aparezca como tu calendario actual.
+Una vez confirmada una sesión en Calendario:
 
-Antes de activarlo, verifica:
+- **Envío automático al reloj a 7 días**: si activaste la sincronización de sesiones planificadas en **Ajustes** para tu plataforma conectada, las sesiones de los próximos 7 días se envían automáticamente a tu reloj o ciclocomputador.
+- **Estados claros de ejecución y vínculos**: cada sesión registra si está planificada, en curso, completada o movida, mientras la grabación vinculada conserva aparte lo que hiciste realmente.
+- **Sesiones pasadas protegidas**: las sesiones completadas o vinculadas a actividades quedan bloqueadas frente a reprogramaciones masivas y ajustes de IA para mantener fiel tu historial.
 
-- Objetivo y rango de fechas.
-- Fecha de inicio y alineación de semanas.
-- Ritmo semanal y espaciado de recuperación.
-- Deporte y estructura de cada sesión.
-- Objetivos dependientes de umbrales.
-- Si la primera semana resulta realista para tu nivel de fitness actual.
+## 4. Importación de plantillas oficiales y antiguos enlaces VDOT
 
-## Activar [#activate]
+- **Plantillas oficiales de carrera**: abre **Calendario → Plantillas oficiales**, elige fecha de inicio y días de entrenamiento, previsualiza gratis el programa y añádelo directamente a tu calendario. Las sesiones existentes en fechas coincidentes no se tocan e importar plantillas consume **cero créditos de IA**. Si más adelante quieres adaptar alguna semana, abre el panel lateral del AI Coach directamente desde Calendario.
+- **Antiguos enlaces de importación VDOT**: el generador público de planes VDOT ya no está disponible. Si aún conservas un enlace sin caducar ni usar, todavía puedes previsualizar sus fechas y ritmos objetivo y añadir esas sesiones a tu calendario sin sobrescribir las existentes. Si tu enlace caducó, usa plantillas oficiales, alta manual o el AI Coach en [Crear tu plan de entrenamiento](/es/docs/guide/create-training-plan).
 
-Activar un plan coloca sus sesiones en fechas concretas del calendario y en las vistas diarias. A partir de ahí puedes vincular actividades completadas, comparar la carga y pedir al Entrenador con IA que revise tu progreso.
+## 5. Actualizaciones seguras entre varios dispositivos
 
-1. Abre la página de detalle del plan.
-2. Selecciona **Start** (Iniciar) y elige la fecha de inicio prevista.
-3. Selecciona **Review with coach** (Revisar con el entrenador).
-4. Comprueba en la vista previa del calendario las fechas, las sesiones y el espaciado de recuperación.
-5. Confirma el calendario propuesto para iniciar el plan.
+Si otra pestaña, teléfono o sesión del AI Coach actualiza tu agenda después de que cargara tu página, Trainingload.ai bloquea guardados desactualizados y te pide refrescar en lugar de sobrescribir en silencio decisiones más recientes. Recarga el último calendario, revisa los cambios pendientes y vuelve a confirmar.
 
-**Verificación:** el estado del plan es Activo (`Active`) y sus sesiones aparecen en los días esperados del calendario.
+## Verifica el estado de tu agenda
 
-## Pausar y reanudar
-
-Pausa el plan cuando deba dejar temporalmente de guiar la ejecución diaria pero quieras conservarlo disponible. Motivos habituales: enfermedad, viaje, evaluación de una lesión o un descanso deliberado.
-
-Pausar no borra actividades completadas ni vínculos de sesiones. Antes de reanudar, revisa si las fechas restantes y el volumen siguen teniendo sentido; ajusta el plan en lugar de intentar recuperar cada sesión perdida a la intensidad original.
-
-## Completar
-
-Marca un plan como completado cuando haya terminado el bloque previsto. Revisa el porcentaje de cumplimiento, la carga real frente a la esperada, los vínculos de las actividades clave y qué aprendizajes conviene trasladar al siguiente bloque.
-
-Completar es distinto de cancelar: completar indica que el plan llegó a un final intencionado, aunque algunas sesiones se hayan omitido.
-
-## Cancelar
-
-Cancela un plan cuando ya no deba ejecutarse ni representarse como completado. Añade contexto en el plan o en el registro del entrenador si el motivo es relevante para decisiones futuras.
-
-## Enlaces existentes de planes VDOT
-
-El generador público de planes VDOT ya no está disponible. Si ya conservas un enlace de importación, previsualiza sus fechas, objetivos de ritmo y calendario antes de guardar un borrador. Si el enlace antiguo ha caducado, usa [Crear un plan de entrenamiento](/es/docs/guide/create-training-plan) para elegir uno de los métodos de creación disponibles actualmente.
-
-## Eliminar
-
-Eliminar es más destructivo que cambiar el estado del plan. Prefiere Completar o Cancelar cuando el plan forme parte de tu historial real de entrenamiento. Elimina solo cuando sea un borrador accidental o prescindible y la confirmación identifique claramente el registro correcto.
-
-## Estados de ejecución de las sesiones
-
-Cada sesión planificada puede marcarse como completada, omitida o actualizada según el flujo del plan activo. El vínculo con una actividad completada es una evidencia independiente: el estado registra la decisión del plan; el vínculo registra qué actividad real cumplió la sesión.
-
-## Ediciones simultáneas
-
-Los registros del plan utilizan actualizaciones con control de versión. Si otro dispositivo o una acción de la IA modificó el plan después de que cargaras la página, actualiza y revisa la nueva versión antes de reintentar. Así se evita que una edición antigua sobrescriba en silencio una decisión más reciente.
-
-## Verifica el cambio de estado
-
-- El detalle del plan muestra el nuevo estado previsto.
-- Las pantallas de Plan activo, Hoy y Calendario reflejan el mismo estado de ejecución.
-- Las sesiones completadas y los vínculos de actividades existentes siguen intactos.
-- Pausar o cancelar detiene la guía diaria sin reescribir el historial.
-- Completar conserva el plan como un bloque terminado de forma intencionada.
-- Un plan recién activado asigna su primera semana a las fechas esperadas del calendario.
-- Un plan VDOT importado aparece como un Borrador independiente antes de activarse.
+- Las sesiones publicadas se ven idénticas en **Vista general** web, **Calendario** web e iPad y la pestaña **Plan** de iPhone.
+- Confirmar un borrador vacía la barra **Cambios pendientes** y convierte esas sesiones en entrenamientos publicados normales en Calendario.
+- Las sesiones pasadas completadas, vínculos de actividad y Marcadores de día permanecen intactos tras importar una plantilla o mover sesiones futuras.
 
 ## Solución de problemas
 
-- **Iniciar no está disponible:** completa los campos obligatorios del plan, comprueba el rango de fechas y confirma que no haya otra regla de estado impidiendo la activación.
-- **Las sesiones aparecen en fechas inesperadas:** compara la fecha de inicio de activación, los desplazamientos relativos por día del plan, la zona horaria de la cuenta y la fecha del calendario.
-- **Aparece como actual un plan equivocado:** vuelve a la lista de planes, compara los estados y activa solo el registro correcto.
-- **Pausar o reanudar no se refleja en otro dispositivo:** actualiza Hoy, Calendario y el detalle del plan en el otro dispositivo.
-- **Una actualización informa de un conflicto de versión:** recarga el plan y vuelve a aplicar la decisión sobre la versión más reciente.
-- **Falla un enlace de importación VDOT:** comprueba que hayas copiado el enlace completo. Si ha caducado, crea un borrador nuevo con una plantilla oficial, el editor manual o el Entrenador con IA.
-- **Eliminar está bloqueado o resulta arriesgado:** usa Cancelar o Completar si debes conservar el historial. Elimina únicamente el borrador prescindible identificado en la confirmación.
+- **Las sesiones cayeron en fechas equivocadas tras importar o confirmar:** revisa tu fecha de inicio elegida y tu zona horaria en ajustes, y arrastra sesiones a las fechas correctas en Calendario.
+- **Al confirmar indica que tu agenda cambió en otro dispositivo:** actualiza para cargar el calendario y borrador más recientes, verifica qué cambios siguen vigentes y confirma de nuevo.
+- **Un borrador dice que requiere atención y no puede confirmarse:** lee el aviso en la parte superior de Cambios pendientes, quita la fila bloqueada con `×` o pide al AI Coach que la corrija y vuelve a confirmar.
+- **Un elemento sin confirmar desapareció de la noche a la mañana:** los elementos sin confirmar de fechas ya pasadas se eliminan automáticamente pasada la medianoche para no aplicar propuestas caducadas por error.
+- **Un antiguo enlace de importación VDOT no se abre:** comprueba que copiaste la URL completa; si caducó o ya se usó, crea tu agenda con plantillas oficiales, alta manual o AI Coach.
 
 ## Próximos pasos
 
-- Continúa con [Gestionar un plan activo](/es/docs/guide/manage-active-plan) para vincular actividades y comparar carga esperada frente a carga real.
-- Usa el [Calendario](/es/docs/guide/calendar) para verificar las fechas programadas.
-- Lee [Entrenador con IA](/es/docs/guide/ai-coach) antes de aplicar ajustes sobre el plan.
+- Sigue la ejecución diaria y compara carga esperada frente a real en [Gestionar tu plan principal](/es/docs/guide/manage-active-plan).
+- Domina Marcadores de día y edición por arrastre en [Calendario](/es/docs/guide/calendar).
+- Aprende a revisar y confirmar propuestas del entrenador en [AI Coach](/es/docs/guide/ai-coach).

@@ -22,7 +22,6 @@ import {
   ACCOUNT_PROVIDER_CLEANUP,
   type AccountProviderCleanup,
 } from './account-provider-lifecycle.port';
-import { PlanAccountDeletionService } from '@/api/plan/application/plan-account-deletion.service';
 import { RuntimeCapabilityService } from '@/runtime-capabilities/runtime-capability.service';
 import { getAccountDeletionNotifier } from './account-deletion-notifier.port';
 import {
@@ -60,7 +59,6 @@ export class AccountDeletionWorker implements OnModuleInit, OnModuleDestroy {
     @Inject(ACCOUNT_PROVIDER_CLEANUP)
     private readonly providerCleanup: AccountProviderCleanup,
     @Inject(STORAGE_PORT) private readonly storage: StoragePort,
-    private readonly planDeletion: PlanAccountDeletionService,
     private readonly users: UserQueryService,
     private readonly capabilities: RuntimeCapabilityService,
     @Inject(ACCOUNT_DELETION_LOCAL_DATA)
@@ -140,8 +138,8 @@ export class AccountDeletionWorker implements OnModuleInit, OnModuleDestroy {
         SELECT id
         FROM t_account_deletion_job
         WHERE status NOT IN ('COMPLETED', 'MANUAL_REVIEW')
-          AND available_at <= NOW()
-          AND (lease_expires_at IS NULL OR lease_expires_at <= NOW())
+          AND available_at <= (NOW() AT TIME ZONE 'UTC')
+          AND (lease_expires_at IS NULL OR lease_expires_at <= (NOW() AT TIME ZONE 'UTC'))
         ORDER BY requested_at ASC
         LIMIT $1
         FOR UPDATE SKIP LOCKED
@@ -149,9 +147,9 @@ export class AccountDeletionWorker implements OnModuleInit, OnModuleDestroy {
       UPDATE t_account_deletion_job j
       SET status = j.resume_stage::text::enum_account_deletion_job_status,
           lock_token = $2,
-          lease_expires_at = NOW() + ($3 * INTERVAL '1 millisecond'),
-          started_at = COALESCE(j.started_at, NOW()),
-          updated_at = NOW()
+          lease_expires_at = (NOW() AT TIME ZONE 'UTC') + ($3 * INTERVAL '1 millisecond'),
+          started_at = COALESCE(j.started_at, (NOW() AT TIME ZONE 'UTC')),
+          updated_at = (NOW() AT TIME ZONE 'UTC')
       FROM picked
       WHERE j.id = picked.id
       RETURNING j.id, j.user_id, j.subject_hash, j.lock_token, j.resume_stage
@@ -281,12 +279,6 @@ export class AccountDeletionWorker implements OnModuleInit, OnModuleDestroy {
   private async purgeDatabase(job: StoredJob) {
     if (job.userId) {
       await this.prisma.$transaction(async (tx) => {
-        const revokedAt = new Date();
-        await this.planDeletion.revokeOwnedUnlistedShares(
-          tx,
-          job.userId!,
-          revokedAt,
-        );
         await this.deploymentLocalData.beforeUserDeletion({
           tx,
           userId: job.userId!,

@@ -1,131 +1,129 @@
 ---
-title: "Qu’est-ce que l’Intensity Factor (IF) en cyclisme et en course à pied"
-description: "L’Intensity Factor (IF) correspond à la puissance normalisée divisée par la FTP. Utilisez l’IF pour évaluer la difficulté d’une sortie à vélo ou à pied, vérifier vos zones et comprendre son rôle dans le TSS."
+title: "Facteur d'intensité (IF)"
+description: "Le Facteur d'intensité (IF) divise la puissance normalisée par la FTP. Utilisez l'IF pour juger la difficulté d'une sortie, vérifier vos zones et voir son impact sur le TSS."
 keywords:
   [
-    "Intensity Factor",
+    "Facteur d'intensité",
     "IF cyclisme",
     "NP/FTP",
-    "intensity factor course à pied",
-    "zones d'entraînement IF",
+    "facteur d'intensité course à pied",
+    "zones entraînement IF",
   ]
 ---
 
-# Qu’est-ce que l’Intensity Factor (IF) en cyclisme et en course à pied
+# Facteur d'intensité (IF)
 
-L’**Intensity Factor (IF)** mesure l’intensité d’une séance par rapport à votre seuil : [Normalized Power](/fr/docs/metrics/power/normalized-power) ÷ [FTP](/fr/docs/metrics/power/functional-threshold-power). Il répond à la question « quelle a été l’intensité réelle de cette séance ? », ce qui explique qu’une sortie à 150 W puisse être facile pour un athlète et maximale pour un autre.
-
-Il permet ainsi de comparer l’intensité d’entraînement de façon pertinente entre athlètes de niveaux différents.
+Le **Facteur d'intensité (IF, Intensity Factor)** mesure l'intensité d'une séance par rapport à votre seuil : [Puissance normalisée](/fr/docs/metrics/power/normalized-power) ÷ [FTP](/fr/docs/metrics/power/functional-threshold-power). Il répond à « à quel point cette séance était-elle exigeante ? » et rend l'effort comparable d'un niveau à l'autre : 150 W peuvent être une sortie facile pour un cycliste et un effort maximal pour un autre.
 
 ## Formule de calcul
 
-L’IF est le rapport entre la [Normalized Power (NP)](/fr/docs/metrics/power/normalized-power) et la [Functional Threshold Power (FTP)](/fr/docs/metrics/power/functional-threshold-power) :
+L'IF est le ratio entre la [Puissance normalisée (NP)](/fr/docs/metrics/power/normalized-power) et la [Puissance au seuil fonctionnel (FTP)](/fr/docs/metrics/power/functional-threshold-power) :
 
 $$
 IF = \frac{NP}{FTP}
 $$
 
-**Exemple** :
-- Supposons que votre FTP soit de 200 W.
-- Vous réalisez une sortie avec NP = 150 W.
-- On obtient alors $IF = 150 / 200 = 0.75$.
+**Exemple :**
+- Supposons une FTP de 200 W.
+- Vous effectuez une sortie avec NP = 150 W.
+- Alors $IF = 150 / 200 = 0.75$.
 
-> **Remarque** : la même logique s’applique à la course à pied (avec rFTP et NGP). La fréquence cardiaque reste généralement moins précise que la puissance à cause de l’**inertie et de la dérive cardiaque**.
+> **Note :** la même logique s'applique en course à pied (avec rFTP et NGP). La fréquence cardiaque reste généralement moins précise que la puissance à cause de l'**inertie et de la dérive cardiaque**.
 
-### Calcul de l’IF en course à pied
+### Calcul de l'IF en course à pied
 
-En course à pied, on utilise généralement la **rFTP (puissance au seuil en course à pied)** ou la **CP (Critical Power)** comme référence :
+En course à pied, on utilise habituellement la **rFTP (puissance au seuil en course)** ou la **CP (Puissance critique)** comme référence :
 
 $$
 IF_{run} = \frac{RunPower}{CP}
 $$
 
-Ou, si l’on travaille avec l’allure :
+Ou, en travaillant à l'allure :
 
 $$
 IF_{pace} = \frac{NGP}{ThresholdPace}
 $$
 
-*Remarque : la [NGP (Normalized Graded Pace)](/fr/docs/metrics/pace/normalized-graded-pace) est une allure normalisée ajustée à la pente.*
+*Note : [NGP (Allure normalisée ajustée à la pente)](/fr/docs/metrics/pace/normalized-graded-pace) est une allure normalisée corrigée du dénivelé.*
 
-## Pourquoi suivre l’IF ?
+## Pourquoi suivre l'IF ?
 
 ### 1. Comparaison entre athlètes
-- **Puissance absolue** : un cycliste professionnel roule facilement à 200 W, alors qu’un débutant peut être à fond à 200 W. Les watts seuls ne traduisent pas le niveau d’effort.
-- **Intensité relative (IF)** : si les deux athlètes affichent un IF = 0,75, ils réalisent tous les deux un travail d’endurance aérobie de même intensité relative.
+- **Puissance absolue :** un professionnel roule à 200 W en endurance facile ; un débutant peut y être à bloc. Les watts seuls ne traduisent pas l'effort.
+- **Intensité relative (IF) :** si les deux affichent IF = 0.75, ils réalisent le même travail relatif d'endurance aérobie.
 
-### 2. Identifier les zones d’entraînement
-L’IF est le moyen le plus rapide de situer une séance dans son domaine d’intensité :
+### 2. Identifier la zone d'entraînement
+L'IF est le moyen le plus rapide de repérer le registre d'intensité d'une séance :
 
-| Plage d’IF | Zone d’entraînement | Description typique |
+| Plage d'IF | Zone d'entraînement | Description typique |
 | :--- | :--- | :--- |
-| **< 0.75** | **Z1 / Z2** | **Récupération / endurance aérobie**. Effort facile à modéré, utilisé pour le foncier ou la récupération. |
-| **0.75 - 0.85** | **Z3 / Sweet Spot** | **Tempo / Sweet Spot**. Modérément soutenu et durable selon la durée et la discipline. |
-| **0.85 - 0.95** | **Z4** | **Seuil**. Effort très soutenu, proche de la FTP ; courant en intervalles ou contre-la-montre. |
-| **0.95 - 1.05** | **Z5** | **VO2max**. Intensité très élevée, généralement réalisée sur des intervalles plus courts. |
-| **> 1.05** | **Z6 / Z7** | **Anaérobie / sprint**. Efforts brefs ; observé surtout en courses courtes ou tests. |
+| **< 0.75** | **Z1 / Z2** | **Récupération / endurance aérobie.** Effort facile à modéré, utilisé en foncier ou récupération. |
+| **0.75 - 0.85** | **Z3 / Sweet Spot** | **Tempo / sweet spot.** Modérément soutenu et tenable selon la durée et la discipline. |
+| **0.85 - 0.95** | **Z4** | **Seuil.** Très soutenu, proche de la FTP ; courant en intervalles longs ou contre-la-montre. |
+| **0.95 - 1.05** | **Z5** | **VO2max.** Très haute intensité, généralement en intervalles plus courts. |
+| **> 1.05** | **Z6 / Z7** | **Anaérobie / sprint.** Efforts brefs ; surtout sur courses courtes ou tests. |
 
-## Cas d’usage typiques
+## Cas d'usage courants
 
-### 1. Vérifier le réglage de la FTP
-Si vous tenez **IF ≈ 1,1** sur un **contre-la-montre solo d’une heure complète** (soit une NP égale à 1,1× votre FTP), votre **FTP est probablement réglée trop bas**.
-- **Pourquoi** : la FTP représente en pratique la puissance maximale soutenable à l’état quasi stable pendant environ une heure. Si votre IF reste nettement au-dessus de 1,0 sur une heure pleine, votre estimation de seuil mérite d’être révisée.
+### 1. Valider votre réglage de FTP
+Si vous tenez **IF ≈ 1.1** sur un **contre-la-montre solitaire d'une heure** (NP à 1.1× FTP), votre **FTP est probablement réglée trop bas**.
+- **Pourquoi :** la FTP correspond en pratique à la puissance maximale soutenable proche de l'état stable pendant environ une heure. Un IF nettement au-dessus de 1.0 sur une heure complète invite à réviser votre seuil.
 
-### 2. Stratégie d’allure en compétition
-Sur les épreuves longue distance, contrôler l’IF protège la fin de course et la tolérance nutritionnelle :
+### 2. Stratégie d'allure en course
+Sur les épreuves longues, maîtriser l'IF aide à préserver la fin de course et la nutrition :
 
-| Type de course | Plage d’IF cible | Point de vigilance |
+| Type d'épreuve | Plage d'IF cible | Risque associé |
 | :--- | :--- | :--- |
-| **Ironman** | **0.65 - 0.75** | Une intensité vélo plus élevée augmente le risque sur le marathon et la nutrition. |
-| **Half Ironman (70.3)** | **0.75 - 0.85** | Le haut de la plage est ambitieux et dépend fortement de votre solidité à pied. |
+| **Ironman** | **0.65 - 0.75** | Un vélo plus appuyé augmente les risques sur le marathon et la digestion. |
+| **Half Ironman (70.3)** | **0.75 - 0.85** | Le haut de plage est ambitieux et dépend de votre solidité à pied. |
 | **Distance olympique** | **0.85 - 0.95** | Vélo proche du seuil ; gardez de la marge pour la course à pied. |
 
-### 3. Brique essentielle du Training Stress Score (TSS)
-L’IF intervient comme multiplicateur dans le **[TSS](/fr/docs/metrics/training-load/training-stress-score)** — c’est lui qui dicte la vitesse à laquelle le TSS s’accumule :
+### 3. Pilier du Training Stress Score (TSS)
+L'IF est un facteur clé du **[TSS](/fr/docs/metrics/training-load/training-stress-score)** : il gouverne la vitesse à laquelle le TSS grimpe :
 
 $$
 TSS = \frac{t \times NP \times IF}{FTP \times 3600} \times 100
 $$
 
-- Une petite hausse d’IF fait fortement grimper le TSS (la formule implique en réalité une relation proportionnelle à $IF^2$).
+- Une petite hausse de l'IF augmente fortement le TSS (la formule fait intervenir $IF^2$).
 
 ## Recommandations Trainingload.ai
 
-Trainingload.ai utilise l’IF pour comprendre la nature d’une séance, au-delà de sa seule charge totale :
+Trainingload.ai utilise l'IF pour qualifier la nature de la séance, pas uniquement sa charge totale :
 
-1. **Adapter l’IF à l’objectif de la séance** : les sorties de base aérobie doivent rester maîtrisées ; les séances au seuil ou à VO2max visent naturellement un IF plus haut.
-2. **Prudence sur les séances très courtes** : sous environ 20 minutes, l’IF peut paraître anormalement élevé et ne doit pas s’interpréter comme celui d’une sortie longue régulière.
-3. **Vérifier le paramétrage du seuil** : si vos sorties faciles dépassent souvent 0,8 d’IF, soit la séance n’était pas réellement facile, soit votre estimation de seuil doit être recalibrée.
+1. **Aligner l'IF sur l'objectif :** les séances d'endurance fondamentale doivent rester contrôlées ; les séances seuil ou VO2max visent volontairement plus haut.
+2. **Prudence sur les séances très courtes :** sous environ 20 minutes, l'IF peut paraître anormalement élevé et ne s'interprète pas comme une sortie longue régulière.
+3. **Vérifier vos seuils :** si vos sorties faciles dépassent souvent 0.8 d'IF, soit la séance n'est pas si facile, soit votre seuil mérite d'être recalibré.
 
 ## Limites
 
-- **Biais sur les séances courtes et intenses** : sur des efforts très brefs (par ex. ~10 minutes), le calcul de la NP peut gonfler artificiellement l’IF.
-- **Dépendance à une FTP fiable** : si la FTP est obsolète ou erronée, l’IF perd son sens.
+- **Biais sur les séances courtes et intenses :** sur un effort très bref (ex. ~10 min), le calcul de NP peut rendre l'IF artificiellement élevé.
+- **Dépend d'une FTP fiable :** si votre FTP est dépassée ou erronée, l'IF perd son sens.
 
-## FAQ
+## Questions fréquentes
 
-### Qu’est-ce que l’Intensity Factor ?
+### Qu'est-ce que le Facteur d'intensité ?
 
-L’Intensity Factor vaut NP ÷ FTP (ou NGP ÷ allure au seuil en course à pied). Un IF de 0,75 correspond généralement à une séance aérobie maîtrisée ; un IF proche de 1,0 correspond à environ une heure au seuil.
+Le Facteur d'intensité est NP ÷ FTP (ou NGP ÷ allure seuil en course). Un IF de 0.75 correspond généralement à une séance aérobie maîtrisée ; un IF proche de 1.0 représente environ une heure au seuil.
 
-### Comment utilise-t-on l’IF en cyclisme ?
+### Comment utiliser l'IF en cyclisme ?
 
-Utilisez la plage d’IF pour vérifier qu’une sortie est restée dans la zone prévue, gérer votre allure en compétition longue distance et détecter une FTP sous-estimée — tenir IF ≈ 1,1 pendant une heure complète indique généralement un seuil réglé trop bas.
+Utilisez la plage d'IF pour vérifier si la sortie est restée dans la zone voulue, gérer l'allure sur longue distance et repérer une FTP trop basse — tenir IF ≈ 1.1 pendant une heure complète signale généralement un seuil sous-estimé.
 
-### L’IF fonctionne-t-il en course à pied ?
+### L'IF fonctionne-t-il en course à pied ?
 
-Oui, à partir de la puissance au seuil / CP en course à pied ou du rapport NGP / allure au seuil. Un IF basé sur la fréquence cardiaque est moins précis à cause de l’inertie et de la dérive cardiaque.
+Oui, via la puissance seuil/CP ou via NGP rapportée à l'allure seuil. L'IF basé sur la fréquence cardiaque est moins précis à cause de l'inertie et de la dérive cardiaque.
 
-### Comment l’IF modifie-t-il le TSS ?
+### Comment l'IF modifie-t-il le TSS ?
 
-Le TSS évolue comme IF². Une petite hausse d’IF ajoute davantage de charge que la même augmentation proportionnelle de durée ; voilà pourquoi une FTP inexacte fausse à la fois l’IF et le TSS.
+Le TSS évolue comme IF². Une petite hausse d'IF ajoute davantage de charge qu'une hausse équivalente de durée, c'est pourquoi une FTP inexacte fausse à la fois l'IF et le TSS.
 
 ## Étapes suivantes
 
 - [Voir comment calculer le Training Stress Score](/fr/docs/metrics/training-load/training-stress-score)
-- [Calculer le TSS à partir de la durée, de la NP et de la FTP](/fr/tss-calculator)
-- [Estimer votre FTP à partir d’un fichier d’activité](/fr/ftp-calculator)
-- [Calculer vos zones de puissance](/fr/power-zones-calculator)
-- [Piloter votre charge d’entraînement avec CTL, ATL et TSB dans votre plan](/fr/training-load)
+- [Calculer le TSS depuis la durée, NP et FTP](/fr/tss-calculator)
+- [Estimer la FTP depuis un fichier d'activité](/fr/ftp-calculator)
+- [Calculer les zones de puissance d'entraînement](/fr/power-zones-calculator)
+- [Gérer la charge avec CTL, ATL et TSB dans votre plan](/fr/training-load)
 
 > Normalized Power (NP), Intensity Factor (IF) et Training Stress Score (TSS) sont des marques déposées de [Peaksware, LLC](https://trainingpeaks.com/).

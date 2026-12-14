@@ -1,55 +1,93 @@
 ---
-title: Termini e stati del prodotto
-description: Comprendi gli oggetti e gli stati che collegano piani di allenamento, allenamenti pianificati, attività completate, elaborazione, revisioni e utilizzo AI.
-seoTitle: "Glossario Trainingload.ai: piani, attività, carico e AI"
-seoDescription: "Comprendi i termini di Trainingload.ai per piani, allenamenti, attività completate, stati di elaborazione, carico di allenamento, revisioni del Coach AI, crediti AI e account Demo."
-keywords: ["glossario Trainingload.ai", "stato piano di allenamento", "stato elaborazione attività", "crediti AI"]
+title: Termini del prodotto e stati
+description: Consulta il significato chiaro degli elementi e dei badge di stato di Trainingload.ai—inclusi piano di allenamento, bozze di calendario, Marcatori giornalieri, Memoria atleta, elaborazione attività e sincronizzazione orologio.
+seoTitle: "Glossario Trainingload.ai: Piano, Bozze, Marcatori e Stati"
+seoDescription: Consulta definizioni chiare per piano principale, bozze del calendario, Marcatori giornalieri, Memoria atleta, stati delle attività e sincronizzazione sull’orologio.
+keywords:
+  [
+    "glossario Trainingload.ai",
+    "termini piano allenamento",
+    "stati bozza calendario",
+    "marcatori giornalieri calendario",
+    "guida memoria atleta",
+    "stato sincronizzazione orologio",
+  ]
 ---
 
-# Termini e stati del prodotto
+# Termini del prodotto e stati
 
-Consulta questa pagina quando incontri nomi o stati poco familiari per capire cosa significano e cosa fare dopo.
+Ogni volta che un termine, un badge o un’etichetta di sincronizzazione in Trainingload.ai non ti è familiare, usa questo glossario per capire subito cosa significa e cosa fare dopo.
 
-## Termini comuni
+## Concetti principali
 
-| Termine | Significato |
+| Termine | Significato pratico |
 | --- | --- |
-| Profilo atleta | Fuso orario, unità di misura, soglie, zone, preferenze e contesto sportivo usati per interpretare l'allenamento |
-| Piano di allenamento | Un programma composto da singole sessioni che puoi salvare come bozza, attivare o concludere |
-| Allenamento pianificato | Ciò che era previsto per una data specifica, inclusi sport, struttura, durata, intensità e carico stimato quando disponibile |
-| Attività completata | Ciò che è stato effettivamente registrato, sincronizzato o caricato da un dispositivo o una piattaforma |
-| Collegamento piano-attività | Una relazione esplicita che indica quale attività completata corrisponde a uno specifico allenamento pianificato |
-| Stato attuale | Carico di allenamento recente, segnali di recupero, feedback soggettivi e altro contesto usato per decidere cosa fare oggi |
-| Revisione | Un'interpretazione di un'attività, una giornata, una settimana, un mese o un piano basata sui dati disponibili |
-| Operazione AI | Un'azione proposta o eseguita, come creare, spostare o modificare allenamenti pianificati |
+| **Piano principale di allenamento** | Ogni account usa un unico piano continuo ancorato direttamente sul **Calendario**, così puoi aggiungere, spostare o ritoccare allenamenti in qualsiasi momento. |
+| **Allenamento pianificato** | Una sessione di endurance, forza o mobilità inserita in una data precisa, con fasi, target di intensità, note e carico previsto quando le soglie sono impostate. |
+| **Attività completata** | Una sessione realmente registrata, sincronizzata da una piattaforma di terze parti, caricata da file FIT / TCX / GPX o registrata nell’app mobile. |
+| **Collegamento piano-attività** | Un abbinamento che indica che un’attività completata ha svolto uno specifico allenamento pianificato, rendendo immediato il confronto tra carico previsto e reale. |
+| **Marcatore giornaliero** | Un’etichetta sulla data del Calendario (**Riposo**, **Malato**, **Infortunato**, **Vacanza** o **Nota**) di cui tengono automaticamente conto sia il Suggerimento di oggi nella Panoramica sia il Coach AI. |
+| **Memoria atleta** | Un’unica nota modificabile dove salvi abitudini ricorrenti—giorni disponibili, durata tipica delle sessioni, attrezzatura e limiti da infortunio—così il Coach AI le legge in automatico senza chiedertelo ogni volta. |
+| **Bozza del calendario** | Un’area temporanea che raccoglie modifiche agli allenamenti futuri proposte dal Coach AI o raggruppate sul Calendario; nulla cambia sul calendario pubblicato finché non clicchi **Conferma modifiche**. |
+| **Barra Modifiche in sospeso** | La barra di riepilogo subito sopra il campo di testo del Coach AI che raggruppa tutte le modifiche proposte—allenamenti, Marcatori giornalieri, soglie, gare, memoria o attività—per rivederle e confermarle in un solo posto. |
+| **Chat Coach AI** | Una conversazione che puoi aprire in qualsiasi momento nel pannello laterale destro, nella pagina Coach a schermo intero o nella scheda **Coach** su mobile per rivedere un allenamento, controllare i trend del carico o adattare il calendario. |
 
-## Stati delle attività
+## Stati della bozza del calendario
+
+Le modifiche agli allenamenti proposte dal Coach AI o raggruppate sul Calendario restano in bozza finché non le confermi:
 
 | Stato | Cosa significa | Cosa fare |
 | --- | --- | --- |
-| In caricamento o importazione | Il file o il pacchetto dati del provider è ancora in trasferimento | Attendi prima di riprovare |
-| In elaborazione | L'attività esiste già, ma i dati derivati potrebbero essere ancora incompleti | Non interpretare ancora carico o grafici mancanti |
-| Pronto (Ready) | L'analisi dell'attività è completata | Esamina i dati effettivamente forniti dalla fonte |
-| Non riuscito (Failed) | L'importazione o l'elaborazione non si è potuta completare | Leggi l'errore visibile, poi consulta la risoluzione dei problemi |
-| Duplicato | Esiste già la stessa attività sorgente o un file equivalente | Controlla il record esistente ed evita di importare due volte lo stesso allenamento |
+| **Pronta** | Ogni modifica in bozza ha superato i controlli ed è pronta per il salvataggio | Controlla date e dettagli, poi clicca **Conferma modifiche** (oppure clicca `×` su una riga per rimuoverla) |
+| **Pronta con conflitti** | Le modifiche sono valide, ma uno o più allenamenti cadono su una data segnata **Riposo**, **Malato**, **Infortunato**, **Vacanza** o gara obiettivo | Controlla il badge ambra di conflitto; cliccando **Conferma modifiche** si apre una seconda finestra per correggere o approvare esplicitamente |
+| **Controllo in corso** | Sono ancora in corso le verifiche su struttura allenamento, conflitti di data e carico previsto | Attendi qualche secondo finché lo stato passa a Pronta |
+| **Richiede attenzione** | Almeno una modifica in bozza non può ancora essere salvata (ad esempio formato fase non valido o calendario aggiornato su un altro dispositivo) | Leggi il motivo in cima alla barra, modifica o rimuovi la riga bloccata, oppure aggiorna la pagina se hai appena fatto modifiche altrove |
 
-## Stati di piani e allenamenti
+## Tipi di Marcatore giornaliero
 
-| Stato | Cosa significa |
+| Marcatore | Quando usarlo | Come rispondono Panoramica e Coach AI |
+| --- | --- | --- |
+| **Riposo** | Giorno di recupero pianificato o giorno in cui non puoi allenarti | Il Coach AI evita di inserire allenamenti in questa data per impostazione predefinita; inserirne uno attiva un avviso di conflitto |
+| **Malato** | Giorno di malattia | Il Suggerimento di oggi riduce le proposte intense e suggerisce riposo o spostamenti; modifiche AI sovrapposte mostrano un avviso di conflitto |
+| **Infortunato** | Vincolo attivo da infortunio | Considerato automaticamente da Suggerimento di oggi e Coach AI; il Coach non cancella mai il marcatore di nascosto |
+| **Vacanza** | Viaggi o periodi lontani dalla routine abituale | Segnala limiti di disponibilità e attiva un controllo di conflitto se un allenamento si sovrappone |
+| **Nota** | Contesto generico della giornata (trasferte intense, sonno scarso, stress lavorativo) | Mostrata sul Calendario e nel contesto del Coach AI senza bloccare gli allenamenti |
+
+## Stati dell’allenamento pianificato
+
+| Stato | Significato |
 | --- | --- |
-| Bozza | Il piano può ancora essere rivisto o modificato prima di diventare attivo |
-| Attivo | Il piano che stai seguendo, con gli allenamenti visibili nelle date programmate |
-| Completato | Il periodo del piano si è concluso e rimane consultabile per la revisione |
-| Pianificato | Una sessione è programmata ma non ha ancora un esito finale di esecuzione |
-| Allenamento completato | Un allenamento pianificato è segnato come completato, di solito con un'attività collegata o una registrazione esplicita |
-| Saltato | La sessione non è stata svolta intenzionalmente |
-| Attività non pianificata | Un'attività completata che non corrisponde a nessuna sessione programmata |
+| **Pianificato** | Programmato in una data senza ancora completamento finale |
+| **In corso** | Attualmente in registrazione o parzialmente completato |
+| **Completato** | Svolto, di solito associato a un’attività reale collegata |
+| **Spostato** | Trasferito a un’altra data del calendario mantenendo la struttura della sessione |
+| **Attività non pianificata** | Sessione completata lasciata non collegata perché non ha svolto un allenamento in programma |
 
-## Carico, revisioni e crediti
+## Stati di elaborazione delle attività
 
-- **Carico di allenamento**: una stima derivata della dose di lavoro. La sua disponibilità dipende da sport, durata, dati dei sensori, soglie e regole di priorità delle fonti di carico.
-- **Revisione del Coach AI**: un'interpretazione basata sui dati raccolti, non un dato grezzo del dispositivo e non una diagnosi medica.
-- **Crediti AI**: unità di utilizzo per le operazioni AI idonee. Il registro dei crediti descrive il consumo, non il carico di allenamento né i permessi dell'account.
-- **Account Demo**: ti permette di esplorare dati di esempio. Accedi al tuo account personale per salvare modifiche, importare attività o lavorare sui tuoi dati reali.
+| Stato | Cosa significa | Cosa fare |
+| --- | --- | --- |
+| **Caricamento / Importazione** | Il file o i dati della piattaforma sono ancora in trasferimento | Attendi un istante invece di caricare di nuovo |
+| **Elaborazione** | L’attività esiste, ma grafici e carico di allenamento sono ancora in calcolo | Attendi la fine prima di pensare che manchino grafici o carico |
+| **Pronta** | Elaborazione terminata; tutti i grafici disponibili e le metriche di carico sono pronti | Consulta normalmente; se un grafico sensore è vuoto, verifica se indossavi quel sensore |
+| **Non riuscita** | L’importazione o la lettura del file non è andata a buon fine | Leggi il messaggio di errore sullo schermo e consulta [Risoluzione dei problemi](/it/docs/guide/troubleshooting) |
+| **Duplicata** | Nel tuo account esiste già una registrazione identica o equivalente | Controlla l’attività esistente invece di importare due volte |
 
-Continua con il [flusso completo di allenamento](/it/docs/workflow) oppure apri il [riferimento alle metriche](/it/docs/metrics).
+## Stati di connessione di terze parti e sincronizzazione sull’orologio
+
+Le piattaforme collegate sincronizzano attività completate e metriche salute 24/7. Quando **Sincronizza allenamenti pianificati** è attivo, le piattaforme compatibili ricevono automaticamente anche gli allenamenti pianificati dei prossimi 7 giorni:
+
+| Stato | Cosa significa | Cosa fare |
+| --- | --- | --- |
+| **Connessa / Sincronizzata** | L’autorizzazione è attiva e l’ultima sincronizzazione attività o invio allenamento è riuscita | Nulla da fare |
+| **Sincronizzata con semplificazioni** | L’allenamento pianificato è arrivato sull’orologio o sulla piattaforma, ma uno o più dettagli sono stati semplificati per adattarsi alle regole della piattaforma (come spostare dettagli di forza o indicazioni di sforzo nelle note) | Dai un’occhiata alle note sull’orologio—puoi allenarti normalmente |
+| **Non supportato / Saltato** | La piattaforma di destinazione non può rappresentare quello sport o quella combinazione di fasi | Segui la sessione dal Calendario o da mobile, oppure semplifica le fasi |
+| **Riconnessione necessaria / Sync non riuscita** | L’autorizzazione è scaduta, il permesso è stato revocato o la piattaforma ha rifiutato la sincronizzazione | Apri **Impostazioni**, ricollega la piattaforma e riprova |
+
+## Carico, crediti AI e account Demo
+
+- **Carico di allenamento**: una stima dello stimolo della sessione (come Training Stress Score, TSS) calcolata da sport, durata, tracce dei sensori, soglie personali e priorità della fonte di carico.
+- **Crediti AI**: misurano l’utilizzo delle funzioni AI come le conversazioni con il Coach AI. Visualizzare e aggiungere template ufficiali di corsa consuma zero crediti AI.
+- **Account Demo**: ti permette di esplorare l’app con dati di esempio in modalità sola lettura. Accedi con il tuo account per salvare allenamenti, Marcatori giornalieri, modifiche alla memoria o collegamenti attività.
+
+Prosegui con il [Flusso completo di allenamento](/it/docs/workflow), oppure consulta le formule esatte nel [Glossario metriche](/it/docs/metrics).

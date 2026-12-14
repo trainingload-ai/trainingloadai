@@ -70,7 +70,8 @@ function VersionedCalendarEditor({
   onClose,
   showInitialControls,
   instanceId,
-  inlineWorkoutEditor,
+  followDate,
+  followDateSeq,
 }: {
   planId: string;
   initialDate: string;
@@ -85,7 +86,8 @@ function VersionedCalendarEditor({
   onClose?: () => void;
   showInitialControls?: boolean;
   instanceId?: string;
-  inlineWorkoutEditor?: boolean;
+  followDate?: string;
+  followDateSeq?: number;
 }) {
   const t = useTranslations("CalendarMove");
   const tCalendar = useTranslations("CalendarExperience");
@@ -322,9 +324,10 @@ function VersionedCalendarEditor({
       <div className="min-h-0 flex-1">
         <CalendarMovePreviewCalendar
           initialDate={initialDate}
+          followDate={followDate}
+          followDateSeq={followDateSeq}
           instanceId={adjustmentId ?? instanceId}
           planId={planId}
-          inlineWorkoutEditor={inlineWorkoutEditor}
           presentation={presentation}
           renderScheduleOverlay={
             showReloadOverlay
@@ -529,9 +532,14 @@ function VersionedCalendarEditor({
 export function CalendarEditor(
   props: Parameters<typeof VersionedCalendarEditor>[0] & {
     showStatus?: boolean;
+    hideConfirmActions?: boolean;
     onSaveDraft?: (
       draft: import("@shared/plan-calendar-draft").CalendarWorkingDraft,
     ) => Promise<void>;
+    onAskCoach?: (
+      draft: import("@shared/plan-calendar-draft").CalendarWorkingDraft,
+    ) => void;
+    askCoachDisabled?: boolean;
     coachRunning?: boolean;
   },
 ) {

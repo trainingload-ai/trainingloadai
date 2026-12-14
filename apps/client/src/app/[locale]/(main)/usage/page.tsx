@@ -1,8 +1,8 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { KeyRound, Settings2 } from "lucide-react";
-
+import { Key01Icon, PreferenceHorizontalIcon } from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import {
   useRuntimeCapabilities,
   type RuntimeCapability,
@@ -51,7 +51,7 @@ function SelfHostUsagePage({
       <h1 className="sr-only">{t("title")}</h1>
       <header className="max-w-3xl px-1 pb-5 pt-2 sm:pb-6 sm:pt-4">
         <div className="flex items-center gap-2 text-xs font-medium text-muted-foreground">
-          <KeyRound className="size-3.5" aria-hidden="true" />
+          <HugeIcon icon={Key01Icon} className="size-3.5" aria-hidden="true" />
           <span>{t("selfHost.eyebrow")}</span>
         </div>
         <h2 className="mt-3 text-xl font-semibold tracking-tight sm:text-2xl">
@@ -65,9 +65,9 @@ function SelfHostUsagePage({
       <div className="grid gap-3 md:grid-cols-[minmax(0,1fr)_320px] md:items-stretch">
         <section
           aria-label={t("selfHost.statusSummary")}
-          className="overflow-hidden rounded-md border border-border/70 bg-background"
+          className="overflow-hidden rounded-card bg-card shadow-card"
         >
-          <dl className="divide-y divide-border/70">
+          <dl className="space-y-1">
             <div className="grid gap-2 px-4 py-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center sm:px-5">
               <dt className="text-xs font-medium text-muted-foreground">
                 {t("selfHost.currentProvider")}
@@ -76,7 +76,7 @@ function SelfHostUsagePage({
                 {aiCapability ? (
                   <>
                     <span>{providerName}</span>
-                    <span className="flex items-center gap-1.5 text-xs font-normal text-muted-foreground">
+                    <span className="flex items-center gap-2 text-caption font-normal text-muted-foreground">
                       <span
                         className={cn(
                           "size-1.5 rounded-full",
@@ -127,7 +127,7 @@ function SelfHostUsagePage({
           <Button asChild size="sm" className="mt-5 w-full justify-between">
             <Link href="/settings">
               {t("selfHost.openSettings")}
-              <Settings2 className="size-3.5" aria-hidden="true" />
+              <HugeIcon icon={PreferenceHorizontalIcon} className="size-3.5" aria-hidden="true" />
             </Link>
           </Button>
         </aside>

@@ -1,6 +1,5 @@
 import type { CoachQueryYield } from '../core/coach-query-yield';
 import { streamCoachAnswer } from '../core/tool-loop-agent.runtime';
-import { streamPlanBuilderCoach } from './plan-builder-agent';
 import { buildAiTool, requireSignedInUser } from '../core/tool.types';
 import {
   runCoachExplainer,
@@ -77,7 +76,7 @@ export async function* runMainCoachAgent(
     },
   });
   try {
-    const stream = streamPlanBuilderCoach({
+    const stream = streamCoachAnswer({
       ...args,
       tools: [...args.tools, delegateExplanation],
     });

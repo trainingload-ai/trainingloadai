@@ -4,8 +4,8 @@ import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { cn } from "@/lib/utils";
 
 type SessionTag = { id: string; label: string; className: string };
-const TAG_CLASS = "min-w-0 max-w-full truncate rounded-compact border border-l-4 px-2 py-1 text-mobile-caption font-medium leading-4 pc:text-xs";
-const OVERFLOW_CLASS = "shrink-0 rounded-compact border border-border bg-muted px-2 py-1 text-mobile-caption font-medium leading-4 tabular-nums text-muted-foreground pc:text-xs";
+const TAG_CLASS = "min-w-0 max-w-full truncate rounded-compact px-2 py-1 text-mobile-caption font-medium leading-4 pc:text-xs";
+const OVERFLOW_CLASS = "shrink-0 rounded-compact bg-muted px-2 py-1 text-mobile-caption font-medium leading-4 tabular-nums text-muted-foreground pc:text-xs";
 const TAG_GAP = 6;
 
 // A fixed 90px agenda row has room for two tag lines. Reserve space for +N
@@ -63,7 +63,7 @@ export function MobileCalendarSessionTags({ tags, itemCount, className, children
         {tags.map((tag) => <span key={tag.id} data-label={tag.label} className={cn(TAG_CLASS, "before:content-[attr(data-label)]", tag.className)} />)}
         <span className={OVERFLOW_CLASS}>+{itemCount}</span>
       </span>
-      <span className="flex min-w-0 flex-wrap items-start gap-1.5">
+      <span className="flex min-w-0 flex-wrap items-start gap-2">
         {tags.slice(0, visibleCount).map((tag) => (
           <span key={tag.id} data-slot="calendar-session-tag" title={tag.label} className={cn(TAG_CLASS, tag.className)}>{tag.label}</span>
         ))}

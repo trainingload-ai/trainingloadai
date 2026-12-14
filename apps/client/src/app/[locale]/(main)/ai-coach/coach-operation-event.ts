@@ -1,14 +1,24 @@
 import type { AiOperationResult } from "@/api/ai-operations";
 
+export function readAiOperationFromPartData(
+  data: unknown,
+): AiOperationResult | null {
+  if (!data || typeof data !== "object") return null;
+  const record = data as Record<string, unknown>;
+  if (record.operation && typeof record.operation === "object") {
+    return record.operation as AiOperationResult;
+  }
+  return null;
+}
+
 export function readAiOperationFromSse(raw: string): AiOperationResult | null {
   let latest: AiOperationResult | null = null;
 
   const visit = (value: unknown) => {
     if (!value || typeof value !== "object") return;
     const record = value as Record<string, unknown>;
-    if (record.operation && typeof record.operation === "object") {
-      latest = record.operation as AiOperationResult;
-    }
+    const operation = readAiOperationFromPartData(record);
+    if (operation) latest = operation;
     if (record.data && typeof record.data === "object") visit(record.data);
   };
 

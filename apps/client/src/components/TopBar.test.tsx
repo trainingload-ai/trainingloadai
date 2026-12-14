@@ -7,6 +7,7 @@ import { TopBar } from "./TopBar";
 
 const mocks = vi.hoisted(() => ({
   canSignOut: true,
+  isPending: false,
   name: "victor" as string | null | undefined,
   pathname: "/usage",
 }));
@@ -39,7 +40,7 @@ vi.mock("@/public-demo/public-demo-provider", () => ({
 vi.mock("@/public-demo/use-viewer-session", () => ({
   useViewerSession: () => ({
     data: { user: { name: mocks.name } },
-    isPending: false,
+    isPending: mocks.isPending,
   }),
 }));
 
@@ -67,15 +68,15 @@ vi.mock("@/lib/config", () => ({
 }));
 
 vi.mock("@/components/notifications/NotificationDrawer", () => ({
-  NotificationDrawer: () => null,
+  NotificationDrawer: () => <span data-testid="notification-drawer" />,
 }));
 
 vi.mock("@/components/change-theme-button", () => ({
-  ChangeThemeButton: () => null,
+  ChangeThemeButton: () => <span data-testid="theme-toggle" />,
 }));
 
 vi.mock("@/components/locale-switcher", () => ({
-  default: () => null,
+  default: () => <span data-testid="locale-switcher" />,
 }));
 
 vi.mock("./ui/ThemeLogo", () => ({
@@ -85,9 +86,15 @@ vi.mock("./ui/ThemeLogo", () => ({
 vi.mock("@deployment/managed-ui", () => ({
   useGuestAccessText: () => (key: string) => key,
   ManagedAccountMenuItem: () => null,
-  DeploymentAccountBadge: () => null,
+  DeploymentAccountBadge: ({ compact }: { compact?: boolean }) => (
+    <span data-testid={compact ? "mobile-plan-badge" : "desktop-plan-badge"}>
+      FREE
+    </span>
+  ),
   DeploymentAccountUsage: () => null,
-  DeploymentUnauthenticatedAccountAction: () => null,
+  DeploymentUnauthenticatedAccountAction: () => (
+    <span data-testid="unauthenticated-action" />
+  ),
 }));
 
 vi.mock("@/api/self-host-bootstrap", () => ({
@@ -114,6 +121,7 @@ vi.mock("@/lib/locale-navigation", () => ({
 describe("TopBar account presentation", () => {
   beforeEach(() => {
     mocks.canSignOut = true;
+    mocks.isPending = false;
     mocks.name = "victor";
     mocks.pathname = "/usage";
   });
@@ -237,5 +245,51 @@ describe("TopBar account presentation", () => {
     view.rerender(<TopBar reloadOnLocaleChange />);
 
     await waitFor(() => expect(screen.queryByText("signOut")).toBeNull());
+  });
+
+  it("shows notifications, account trigger, and plan badges by default in header mode", async () => {
+    render(<TopBar />);
+
+    expect(await screen.findByTestId("notification-drawer")).toBeInTheDocument();
+    expect(screen.getByTestId("mobile-plan-badge")).toBeInTheDocument();
+    expect(screen.getByTestId("desktop-plan-badge")).toBeInTheDocument();
+    expect(screen.getByLabelText("account")).toBeInTheDocument();
+    expect(screen.getByText("victor")).toBeInTheDocument();
+    expect(screen.getByTestId("theme-toggle")).toBeInTheDocument();
+    expect(screen.getByTestId("locale-switcher")).toBeInTheDocument();
+  });
+
+  it("hides notifications, account trigger, and plan badges while keeping centered logo and preferences when hideAccountControls is true", async () => {
+    render(<TopBar hideAccountControls />);
+
+    await waitFor(() =>
+      expect(screen.getAllByText("Trainingload.ai")).toHaveLength(2),
+    );
+    const brandLinks = screen.getAllByRole("link", {
+      name: "Trainingload.ai",
+    });
+    expect(brandLinks).toHaveLength(2);
+    expect(brandLinks[0]).toHaveClass("left-1/2", "-translate-x-1/2");
+
+    expect(screen.queryByTestId("mobile-plan-badge")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("desktop-plan-badge")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("notification-drawer")).not.toBeInTheDocument();
+    expect(screen.queryByLabelText("account")).not.toBeInTheDocument();
+    expect(screen.queryByText("victor")).not.toBeInTheDocument();
+    expect(screen.queryByText("FREE")).not.toBeInTheDocument();
+
+    expect(screen.getByTestId("theme-toggle")).toBeInTheDocument();
+    expect(screen.getByTestId("locale-switcher")).toBeInTheDocument();
+  });
+
+  it("does not render account skeletons while session is pending when hideAccountControls is true", () => {
+    mocks.isPending = true;
+    const { container } = render(<TopBar hideAccountControls />);
+
+    expect(
+      container.querySelector('[data-slot="skeleton"]'),
+    ).not.toBeInTheDocument();
+    expect(screen.getByTestId("theme-toggle")).toBeInTheDocument();
+    expect(screen.getByTestId("locale-switcher")).toBeInTheDocument();
   });
 });

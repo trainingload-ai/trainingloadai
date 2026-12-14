@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useId, useLayoutEffect, useRef } from "react";
+import { useMemo, useRef } from "react";
+import { WheelColumn } from "@/components/ui/wheel-column";
 import { useLocale, useTranslations } from "next-intl";
 import { Drawer as DrawerPrimitive } from "vaul";
 import { Button } from "@/components/ui/button";
@@ -27,127 +28,15 @@ export type StrengthLogValueDraft = {
 const range = (max: number) => Array.from({ length: max + 1 }, (_, i) => i);
 const MINUTES = range(59);
 const HOURS = range(23);
+const DURATION_HOURS = range(24);
+const ENDURANCE_HOURS = range(168);
+const PACE_MINUTES = range(180);
+const METERS = range(999);
 const NUMBERS = range(1000);
 const FRACTIONS = range(99).map((n) => n / 100);
 const retainValue = (values: number[], value: number) =>
   values.includes(value) ? values : [...values, value].sort((a, b) => a - b);
 
-function WheelColumn({
-  value,
-  options,
-  label,
-  format = String,
-  onChange,
-}: {
-  value: number;
-  options: number[];
-  label: string;
-  format?: (value: number) => string;
-  onChange: (value: number) => void;
-}) {
-  const id = useId();
-  const ref = useRef<HTMLDivElement>(null);
-  const lastReported = useRef<number | null>(null);
-  const latestChange = useRef(onChange);
-  useLayoutEffect(() => {
-    latestChange.current = onChange;
-  }, [onChange]);
-  useLayoutEffect(() => {
-    if (ref.current && value !== lastReported.current) {
-      ref.current.scrollTo({
-        top: Math.max(0, options.indexOf(value)) * 44,
-        behavior: "instant",
-      });
-      lastReported.current = value;
-    }
-  });
-  const report = (next: number) => {
-    if (lastReported.current === next) return;
-    lastReported.current = next;
-    latestChange.current(next);
-  };
-  useEffect(() => {
-    const scroller = ref.current;
-    if (!scroller) return;
-    const select = (element: Element | null | undefined) => {
-      const option = element as HTMLElement | null;
-      const raw = option?.dataset.value;
-      const index = Number(option?.dataset.index);
-      // Ignore snap/observer notifications queued before the opening position was restored.
-      if (raw !== undefined && Math.abs(scroller.scrollTop - index * 44) < 2)
-        report(Number(raw));
-    };
-    if ("onscrollsnapchange" in HTMLElement.prototype) {
-      const onSnap = (event: Event) =>
-        select(
-          (event as Event & { snapTargetBlock?: Element }).snapTargetBlock,
-        );
-      scroller.addEventListener("scrollsnapchange", onSnap);
-      return () => scroller.removeEventListener("scrollsnapchange", onSnap);
-    }
-    const observer = new IntersectionObserver(
-      (entries) => {
-        const centered = entries.find((entry) => entry.intersectionRatio > 0.5);
-        if (centered) select(centered.target);
-      },
-      { root: scroller, rootMargin: "-88px 0px", threshold: [0.51, 1] },
-    );
-    scroller
-      .querySelectorAll("[data-value]")
-      .forEach((option) => observer.observe(option));
-    return () => observer.disconnect();
-  }, []);
-  const choose = (next: number) => {
-    report(next);
-    ref.current?.scrollTo({
-      top: options.indexOf(next) * 44,
-      behavior: "smooth",
-    });
-  };
-  return (
-    <div
-      ref={ref}
-      role="listbox"
-      aria-label={label}
-      aria-activedescendant={`${id}-${value}`}
-      tabIndex={0}
-      className="h-[220px] min-w-0 flex-1 snap-y snap-mandatory overflow-y-auto overscroll-contain py-[88px] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring"
-      onKeyDown={(event) => {
-        const index = options.indexOf(value);
-        const next =
-          event.key === "ArrowDown"
-            ? index + 1
-            : event.key === "ArrowUp"
-              ? index - 1
-              : event.key === "Home"
-                ? 0
-                : event.key === "End"
-                  ? options.length - 1
-                  : null;
-        if (next === null) return;
-        event.preventDefault();
-        choose(options[Math.max(0, Math.min(options.length - 1, next))]);
-      }}
-    >
-      {options.map((option, index) => (
-        <button
-          key={option}
-          id={`${id}-${option}`}
-          data-value={option}
-          data-index={index}
-          type="button"
-          role="option"
-          tabIndex={-1}
-          aria-selected={option === value}
-          className={`flex h-11 w-full shrink-0 snap-center items-center justify-center rounded-control px-1 text-base tabular-nums ${option === value ? "bg-muted font-semibold text-foreground" : "text-muted-foreground"}`}
-          onClick={() => choose(option)}
-        >
-          {format(option)}
-        </button>
-      ))}
-    </div>
-  );
-}
 
 type ValueSheetProps = {
   draft: StrengthLogValueDraft | null;
@@ -187,12 +76,41 @@ function OpenStrengthLogValueSheet({
   const value = draft.value;
   const whole = Math.floor(value);
   const fraction = Number((value - whole).toFixed(6));
-  const unit = (n: number, unit: "hour" | "minute" | "second") =>
-    new Intl.NumberFormat(locale, {
-      style: "unit",
-      unit,
-      unitDisplay: "short",
-    }).format(n);
+  const unitFormatters = useMemo(
+    () => ({
+      hour: new Intl.NumberFormat(locale, {
+        style: "unit",
+        unit: "hour",
+        unitDisplay: "short",
+      }),
+      minute: new Intl.NumberFormat(locale, {
+        style: "unit",
+        unit: "minute",
+        unitDisplay: "short",
+      }),
+      second: new Intl.NumberFormat(locale, {
+        style: "unit",
+        unit: "second",
+        unitDisplay: "short",
+      }),
+    }),
+    [locale],
+  );
+  const periodLabels = useMemo(() => {
+    const formatter = new Intl.DateTimeFormat(locale, {
+      hour: "numeric",
+      hour12: true,
+    });
+    return [0, 1].map(
+      (period) =>
+        formatter
+          .formatToParts(new Date(2026, 0, 1, period * 12))
+          .find((part) => part.type === "dayPeriod")?.value ??
+        (period === 0 ? "AM" : "PM"),
+    );
+  }, [locale]);
+  const unit = (n: number, unitName: "hour" | "minute" | "second") =>
+    unitFormatters[unitName].format(n);
   const padded = (n: number) => String(n).padStart(2, "0");
   const title =
     customTitle ??
@@ -212,11 +130,7 @@ function OpenStrengthLogValueSheet({
   const Title = mobile ? DrawerTitle : DialogTitle;
   const hour = Math.floor(value / 60);
   const twelveHour = timeFormat === "12h";
-  const periodLabel = (period: number) =>
-    new Intl.DateTimeFormat(locale, { hour: "numeric", hour12: true })
-      .formatToParts(new Date(2026, 0, 1, period * 12))
-      .find((part) => part.type === "dayPeriod")?.value ??
-    (period === 0 ? "AM" : "PM");
+  const periodLabel = (period: number) => periodLabels[period] ?? (period === 0 ? "AM" : "PM");
   const setValue = (next: number) =>
     onChange(draft.kind === "duration" ? Math.min(1440, next) : next);
   const body = (
@@ -280,7 +194,7 @@ function OpenStrengthLogValueSheet({
             <WheelColumn
               value={Number((fraction * 1000).toFixed(6))}
               options={retainValue(
-                range(999),
+                METERS,
                 Number((openingFraction * 1000).toFixed(6)),
               )}
               label="m"
@@ -292,7 +206,7 @@ function OpenStrengthLogValueSheet({
           <>
             <WheelColumn
               value={Math.floor(value / 3600)}
-              options={retainValue(range(168), Math.floor(openingValue / 3600))}
+              options={retainValue(ENDURANCE_HOURS, Math.floor(openingValue / 3600))}
               label={unit(1, "hour")}
               format={(n) => unit(n, "hour")}
               onChange={(n) => setValue(n * 3600 + (value % 3600))}
@@ -321,7 +235,7 @@ function OpenStrengthLogValueSheet({
             <WheelColumn
               value={Math.floor(value / 60)}
               options={retainValue(
-                range(draft.kind === "duration" ? 24 : 180),
+                draft.kind === "duration" ? DURATION_HOURS : PACE_MINUTES,
                 Math.floor(openingValue / 60),
               )}
               label={title}
@@ -410,7 +324,7 @@ function OpenStrengthLogValueSheet({
           onRestoreFocus();
         }}
         aria-describedby={undefined}
-        className="border-0 bg-background p-0"
+        className="bg-background p-0"
       >
         {body}
       </DrawerContent>

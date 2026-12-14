@@ -49,9 +49,13 @@ export const processPowerChartData = (
           ? normalizedZoneKey.toUpperCase()
           : zone.name.toUpperCase()
         : undefined;
-      const zoneColor = normalizedZoneKey
-        ? getPowerZoneColorByZone(normalizedZoneKey)
+      const zoneOrder = normalizedZoneKey
+        ? Number(normalizedZoneKey.slice(1))
         : undefined;
+      const zoneColor =
+        zone?.color || zoneOrder != null
+          ? getPowerZoneColorByZone(zone?.color, zoneOrder)
+          : undefined;
 
       return {
         time: dataPoint.time || "",

@@ -1,18 +1,38 @@
 ---
-title: COROS MCP
-description: 셀프 호스팅에서는 COROS MCP가 활성화되어 있지 않습니다.
-seoTitle: "COROS MCP는 셀프 호스팅에서 지원되지 않습니다"
-seoDescription: Trainingload.ai 셀프 호스팅에서는 COROS MCP가 활성화되지 않습니다. 대신 Intervals.icu, Garmin Personal API 또는 활동 파일 업로드를 사용하세요.
-keywords: ["COROS MCP", "셀프 호스팅"]
+title: 셀프 호스팅에서 COROS 데이터 가져오기
+description: 셀프 호스팅은 직접 COROS OAuth나 COROS MCP를 지원하지 않지만 FIT 파일 업로드 또는 Intervals.icu를 통해 COROS 운동을 가져올 수 있습니다.
+seoTitle: "셀프 호스팅 COROS 가져오기: FIT 업로드·Intervals.icu"
+seoDescription: Trainingload.ai 셀프 호스팅은 직접 COROS OAuth나 COROS MCP를 지원하지 않습니다. FIT 내보내기나 Intervals.icu로 COROS 활동을 가져오는 방법을 확인하세요.
+keywords: ["COROS 셀프 호스팅", "COROS FIT 가져오기", "COROS Trainingload.ai", "Intervals.icu 동기화"]
 ---
 
-# COROS 연결
+# 셀프 호스팅에서 COROS 데이터 가져오기
 
-셀프 호스팅은 현재 COROS 직접 연동을 지원하지 않습니다. 원본 플랫폼에서 지원되는 FIT, TCX 또는 GPX 활동 파일을 내보낸 뒤 [Trainingload.ai에 업로드](/ko/docs/guide/upload-activity-files)하세요.
+셀프 호스팅 Trainingload.ai는 현재 직접 COROS OAuth 연결이나 COROS MCP를 지원하지 않습니다. COROS 워치로 훈련한다면 두 가지 간편한 방법으로 운동 기록을 로컬 인스턴스에 가져올 수 있습니다.
 
-셀프 호스팅에서 지원하는 개인 연동 방식은 다음과 같습니다.
+## 방법 1: FIT 파일을 내보내 수동 업로드
 
-- [Intervals.icu](/ko/docs/self-host/configuration)
-- [Garmin Personal API](/ko/docs/self-host/garmin-personal-api)
+가끔 올리거나 과거 운동 기록을 한꺼번에 가져올 때 가장 좋습니다.
 
-클라우드 환경에서의 연동은 [타사 플랫폼 연동 가이드](/ko/docs/guide/connect-third-party-platforms)를 참고하세요.
+1. COROS Training Hub(웹) 또는 COROS 앱을 열고 활동을 **FIT** 파일로 내보냅니다(TCX와 GPX도 지원합니다).
+2. 셀프 호스팅 Trainingload.ai 인스턴스를 열고 [활동 파일 업로드](/ko/docs/guide/upload-activity-files) 절차에 따라 가져옵니다.
+
+FIT 파일에는 심박수, 페이스, 파워, 케이던스, 랩 구간, GPS 데이터가 온전히 담겨 있어 직접 동기화와 동일한 차트와 훈련 부하 지표를 얻을 수 있습니다.
+
+## 방법 2: Intervals.icu를 거쳐 자동 동기화 (일상 사용 권장)
+
+매번 수동으로 내보내지 않고 새 COROS 운동이 자동으로 들어오게 하려면 다음과 같이 설정하세요.
+
+1. [Intervals.icu](https://intervals.icu) 설정에서 COROS 계정을 연결해 완료된 운동이 자동으로 동기화되게 합니다.
+2. [Intervals.icu 연결](/ko/docs/self-host/configuration#connect-intervalsicu)을 따라 개인 API 키로 셀프 호스팅 Trainingload.ai 인스턴스를 Intervals.icu에 연결합니다.
+
+그러면 새 COROS 활동이 셀프 호스팅 인스턴스로 자동 유입되며, Intervals.icu 예정 워크아웃 동기화도 함께 활용할 수 있습니다.
+
+## 셀프 호스팅에서 직접 지원하는 연결
+
+- [Intervals.icu](/ko/docs/self-host/configuration#connect-intervalsicu) (개인 API 키: 활동, 웰니스, 예정 워크아웃 동기화)
+- [Garmin Personal API](/ko/docs/self-host/garmin-personal-api) (개인 API 키: 활동 및 수면/HRV 회복 데이터 읽기 전용)
+
+## 직접 COROS OAuth와 워크아웃 전송이 필요하신가요?
+
+COROS OAuth 직접 활동 동기화와 COROS 워치로의 자동 7일 예정 워크아웃 전송이 필요하다면 Trainingload.ai 클라우드를 사용하세요. 설정 방법은 [서드파티 플랫폼 연결](/ko/docs/guide/connect-third-party-platforms#connect-coros)을 참고하세요.

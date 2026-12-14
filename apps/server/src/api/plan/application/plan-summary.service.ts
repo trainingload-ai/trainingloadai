@@ -205,9 +205,18 @@ export class PlanSummaryService {
           ? w.estimatedLoad
           : 0;
       const actual = readActualLoad(w, actualMap);
+      const hasPrimaryLink = hasActivePrimaryLink(w);
+      const completedWithEvidence = w.status === 'DONE' && hasPrimaryLink;
 
       const weekRow = ensureWeekBucket(weekBuckets, week);
       const sportRow = ensureSportBucket(sportBuckets, sport);
+
+      // Exclude MOVED placeholders from scheduled workout denominators and load totals (MA04).
+      if (w.status === 'MOVED') {
+        totals.movedCount += 1;
+        weekRow.movedCount += 1;
+        continue;
+      }
 
       totals.workoutCount += 1;
       weekRow.workoutCount += 1;
@@ -215,9 +224,11 @@ export class PlanSummaryService {
 
       switch (w.status) {
         case 'DONE':
-          totals.doneCount += 1;
-          weekRow.doneCount += 1;
-          sportRow.doneCount += 1;
+          if (completedWithEvidence) {
+            totals.doneCount += 1;
+            weekRow.doneCount += 1;
+            sportRow.doneCount += 1;
+          }
           break;
         case 'IN_PROGRESS':
           totals.inProgressCount += 1;
@@ -226,10 +237,6 @@ export class PlanSummaryService {
         case 'SKIPPED':
           totals.skippedCount += 1;
           weekRow.skippedCount += 1;
-          break;
-        case 'MOVED':
-          totals.movedCount += 1;
-          weekRow.movedCount += 1;
           break;
         default:
           totals.plannedCount += 1;
@@ -241,7 +248,7 @@ export class PlanSummaryService {
       weekRow.actualLoad += actual;
       sportRow.actualLoad += actual;
 
-      if (w.status === 'DONE') {
+      if (completedWithEvidence) {
         totals.estimatedLoad += estimated;
         totals.actualLoad += actual;
         weekRow.doneEstimatedLoad += estimated;
@@ -281,15 +288,23 @@ export class PlanSummaryService {
   ): PlanListRollup {
     const t = makeEmptyTotals();
     for (const w of workouts) {
+      if (w.status === 'MOVED') {
+        t.movedCount += 1;
+        continue;
+      }
       const estimated =
         typeof w.estimatedLoad === 'number' && Number.isFinite(w.estimatedLoad)
           ? w.estimatedLoad
           : 0;
       const actual = readActualLoad(w, actualMap);
+      const completedWithEvidence =
+        w.status === 'DONE' && hasActivePrimaryLink(w);
       t.workoutCount += 1;
       switch (w.status) {
         case 'DONE':
-          t.doneCount += 1;
+          if (completedWithEvidence) {
+            t.doneCount += 1;
+          }
           break;
         case 'IN_PROGRESS':
           t.inProgressCount += 1;
@@ -297,13 +312,10 @@ export class PlanSummaryService {
         case 'SKIPPED':
           t.skippedCount += 1;
           break;
-        case 'MOVED':
-          t.movedCount += 1;
-          break;
         default:
           t.plannedCount += 1;
       }
-      if (w.status === 'DONE') {
+      if (completedWithEvidence) {
         t.estimatedLoad += estimated;
         t.actualLoad += actual;
       }
@@ -334,6 +346,14 @@ function collectPrimaryActivityIds(workouts: WorkoutRow[]): number[] {
     }
   }
   return Array.from(ids);
+}
+
+function hasActivePrimaryLink(w: Pick<WorkoutRow, 'links'>): boolean {
+  return (w.links ?? []).some(
+    (link) =>
+      link.role === PlanWorkoutActivityLinkRole.PRIMARY &&
+      link.unlinkedAt == null,
+  );
 }
 
 function readActualLoad(

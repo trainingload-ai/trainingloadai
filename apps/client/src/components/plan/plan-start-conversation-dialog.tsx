@@ -2,7 +2,12 @@
 
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { AlertCircle, Info, Loader2 } from "lucide-react";
+import {
+  AlertCircleIcon,
+  InformationCircleIcon,
+  Loading03Icon,
+} from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import { useFormatter, useLocale, useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { aiOperationErrorReason, type AiOperationErrorReason } from "@shared/ai-operation-errors";
@@ -76,8 +81,8 @@ function PlanStartCalendarPreview({ current }: { current: PlanStartDraft }) {
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-2 overflow-hidden">
       {carryover ? (
-        <div className="flex shrink-0 items-start gap-2 rounded-md border border-border bg-muted/40 px-3 py-2 text-xs text-muted-foreground">
-          <Info className="mt-0.5 size-3.5 shrink-0" aria-hidden />
+        <div className="flex shrink-0 items-start gap-2 rounded-control bg-surface px-3 py-2 text-caption text-muted-foreground">
+          <HugeIcon icon={InformationCircleIcon} className="mt-1 size-3.5 shrink-0" aria-hidden />
           <span>
             {t("rollingCarryoverNote", {
               through: formatShort(carryover.firstWeekThrough),
@@ -260,7 +265,7 @@ function PlanStartAssessmentBody({
         role="status"
         className="flex min-h-0 flex-1 flex-col items-center justify-center gap-3 px-6 py-12 text-center"
       >
-        <Loader2 className="size-6 animate-spin text-muted-foreground" aria-hidden />
+        <HugeIcon icon={Loading03Icon} className="size-6 animate-spin text-muted-foreground" aria-hidden />
       </div>
     );
   }
@@ -269,12 +274,12 @@ function PlanStartAssessmentBody({
     return (
       <div className="flex min-h-0 flex-1 flex-col justify-between">
         <div className="flex flex-1 flex-col items-center justify-center gap-2 px-6 py-10 text-center">
-          <AlertCircle className="size-5 text-destructive" aria-hidden />
+          <HugeIcon icon={AlertCircleIcon} className="size-5 text-destructive" aria-hidden />
           <p role="alert" className="text-sm text-destructive">
             {t("loadFailed")}
           </p>
         </div>
-        <DialogFooter className="shrink-0 border-t border-border/60 px-4 py-3 pb-[max(12px,env(safe-area-inset-bottom))] pc:pb-3">
+        <DialogFooter className="shrink-0 bg-surface px-4 py-3 pb-[max(12px,env(safe-area-inset-bottom))] pc:pb-3">
           <Button type="button" variant="outline" onClick={close}>
             {t("cancelAssessment")}
           </Button>
@@ -303,7 +308,7 @@ function PlanStartAssessmentBody({
         })
       }
     >
-      {submitting ? <Loader2 className="size-4 animate-spin" aria-hidden /> : null}
+      {submitting ? <HugeIcon icon={Loading03Icon} className="size-4 animate-spin" aria-hidden /> : null}
       {t("directStart")}
     </Button>
   );
@@ -347,7 +352,7 @@ function PlanStartAssessmentBody({
   }
 
   const compactDateBar = (
-    <div className="flex shrink-0 items-center justify-between gap-2 border-b border-border/60 px-4 py-2 text-xs text-muted-foreground">
+    <div className="flex shrink-0 items-center justify-between gap-2 bg-surface px-4 py-2 text-caption tabular-nums text-muted-foreground">
       <span>
         {current.startDate} · {current.calendarTimeZone}
       </span>
@@ -363,15 +368,15 @@ function PlanStartAssessmentBody({
           aria-live="polite"
           className="flex min-h-0 flex-1 flex-col items-center justify-center gap-3 px-6 py-12 text-center"
         >
-          <Loader2 className="size-6 animate-spin text-foreground" aria-hidden />
-          <p className="text-sm font-medium text-foreground">
+          <HugeIcon icon={Loading03Icon} className="size-6 animate-spin text-foreground" aria-hidden />
+          <p className="text-body font-medium text-foreground">
             {t("evaluatingTitle")}
           </p>
-          <p className="max-w-md text-xs leading-5 text-muted-foreground">
+          <p className="max-w-md text-caption leading-5 text-muted-foreground">
             {t("evaluatingHint")}
           </p>
         </div>
-        <DialogFooter className="shrink-0 border-t border-border/60 px-4 py-3 pb-[max(12px,env(safe-area-inset-bottom))] pc:pb-3">
+        <DialogFooter className="shrink-0 bg-surface px-4 py-3 pb-[max(12px,env(safe-area-inset-bottom))] pc:pb-3">
           <Button type="button" variant="outline" onClick={backToDate}>
             {t("changeDate")}
           </Button>
@@ -386,19 +391,19 @@ function PlanStartAssessmentBody({
     return (
       <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
         {compactDateBar}
-        <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-2.5 px-6 py-10 text-center">
-          <AlertCircle className="size-5 text-destructive" aria-hidden />
-          <p role="alert" className="max-w-md text-sm text-foreground">
+        <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-3 px-6 py-10 text-center">
+          <HugeIcon icon={AlertCircleIcon} className="size-5 text-destructive" aria-hidden />
+          <p role="alert" className="max-w-md text-body text-foreground">
             {phase.conflict
               ? t("versionConflict")
               : managedRecovery.message ??
                 (phase.reason ? operationT(phase.reason) : t("assessmentFailed"))}
           </p>
           {confirmError ? (
-            <p role="alert" className="text-sm text-destructive">{confirmError}</p>
+            <p role="alert" className="text-body text-destructive">{confirmError}</p>
           ) : null}
         </div>
-        <DialogFooter className="shrink-0 border-t border-border/60 px-4 py-3 pb-[max(12px,env(safe-area-inset-bottom))] sm:flex-wrap pc:pb-3">
+        <DialogFooter className="shrink-0 bg-surface px-4 py-3 pb-[max(12px,env(safe-area-inset-bottom))] sm:flex-wrap pc:pb-3">
           <Button type="button" variant="outline" disabled={submitting} onClick={backToDate}>
             {t("changeDate")}
           </Button>
@@ -433,16 +438,16 @@ function PlanStartAssessmentBody({
       {compactDateBar}
       <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-4 py-3">
         {result.outcome === "CONFLICT" ? (
-          <section className="space-y-2 rounded-md border border-destructive/40 bg-destructive/5 p-3">
-            <h3 className="flex items-center gap-1.5 text-sm font-semibold text-destructive">
-              <AlertCircle className="size-4 shrink-0" aria-hidden />
+          <section className="space-y-2 rounded-card bg-destructive-soft p-4">
+            <h3 className="flex items-center gap-2 text-body font-semibold text-destructive">
+              <HugeIcon icon={AlertCircleIcon} className="size-4 shrink-0" aria-hidden />
               {t("conflictHeading")}
             </h3>
-            <ul className="space-y-1 text-xs leading-5 text-foreground">
+            <ul className="space-y-1 text-caption leading-5 text-foreground">
               {result.conflicts.map((item, idx) => (
                 <li key={`${item.code}-${item.date ?? idx}`}>
                   {item.date ? (
-                    <span className="font-medium">{item.date}：</span>
+                    <span className="font-medium tabular-nums">{item.date}：</span>
                   ) : null}
                   {item.message}
                 </li>
@@ -452,21 +457,21 @@ function PlanStartAssessmentBody({
         ) : null}
 
         {result.outcome === "INSUFFICIENT_DATA" ? (
-          <section className="space-y-2 rounded-md border border-border bg-muted/40 p-3">
-            <h3 className="text-sm font-semibold text-foreground">
+          <section className="space-y-2 rounded-card bg-surface p-4">
+            <h3 className="text-body font-semibold text-foreground">
               {t("insufficientDataHeading")}
             </h3>
             {result.summary ? (
-              <p className="text-xs leading-5 text-muted-foreground">
+              <p className="text-caption leading-5 text-muted-foreground">
                 {result.summary}
               </p>
             ) : null}
             {result.missingEvidence.length ? (
               <div className="space-y-1 pt-1">
-                <p className="text-xs font-medium text-foreground">
+                <p className="text-caption font-medium text-foreground">
                   {t("missingEvidenceLabel")}
                 </p>
-                <ul className="list-disc space-y-0.5 ps-4 text-xs leading-5 text-muted-foreground">
+                <ul className="list-disc space-y-1 ps-4 text-caption leading-5 text-muted-foreground">
                   {result.missingEvidence.map((item, idx) => (
                     <li key={idx}>{item}</li>
                   ))}
@@ -475,11 +480,11 @@ function PlanStartAssessmentBody({
             ) : null}
           </section>
         ) : result.summary ? (
-          <section className="space-y-1 rounded-md border border-border bg-muted/40 p-3">
-            <h3 className="text-xs font-semibold text-muted-foreground">
+          <section className="space-y-1 rounded-card bg-surface p-4">
+            <h3 className="text-caption font-semibold text-muted-foreground">
               {t("coachRecommendation")}
             </h3>
-            <p className="whitespace-pre-wrap text-sm leading-6 text-foreground">
+            <p className="whitespace-pre-wrap text-body leading-6 text-foreground">
               {result.summary}
             </p>
           </section>
@@ -492,7 +497,7 @@ function PlanStartAssessmentBody({
         ) : null}
       </div>
 
-      <DialogFooter className="shrink-0 flex-col gap-2 border-t border-border/60 px-4 py-3 pb-[max(12px,env(safe-area-inset-bottom))] sm:flex-col pc:pb-3">
+      <DialogFooter className="shrink-0 flex-col gap-2 bg-surface px-4 py-3 pb-[max(12px,env(safe-area-inset-bottom))] sm:flex-col pc:pb-3">
         {confirmError ? (
           <p role="alert" className="w-full text-start text-xs text-destructive">
             {confirmError}
@@ -557,7 +562,7 @@ function PlanStartAssessmentBody({
                       }
                     >
                       {submitting ? (
-                        <Loader2 className="me-1.5 size-4 animate-spin" aria-hidden />
+                        <HugeIcon icon={Loading03Icon} className="me-2 size-4 animate-spin" aria-hidden />
                       ) : null}
                       {t("startWithSuggestions")}
                     </Button>
@@ -578,7 +583,7 @@ function PlanStartAssessmentBody({
                     }
                   >
                     {submitting ? (
-                      <Loader2 className="me-1.5 size-4 animate-spin" aria-hidden />
+                      <HugeIcon icon={Loading03Icon} className="me-2 size-4 animate-spin" aria-hidden />
                     ) : null}
                     {t("startWithSuggestions")}
                   </Button>
@@ -598,7 +603,7 @@ function PlanStartAssessmentBody({
                     }
                   >
                     {submitting ? (
-                      <Loader2 className="me-1.5 size-4 animate-spin" aria-hidden />
+                      <HugeIcon icon={Loading03Icon} className="me-2 size-4 animate-spin" aria-hidden />
                     ) : null}
                     {t("startOriginal")}
                   </Button>
@@ -647,7 +652,7 @@ export function PlanStartConversationDialog({
           invoker.current?.focus();
         }}
       >
-        <DialogHeader className="shrink-0 space-y-0.5 px-4 pt-3.5 pb-2.5 pr-10">
+        <DialogHeader className="shrink-0 space-y-1 px-4 pt-4 pb-3 pr-10">
           <DialogTitle id={titleId} className="truncate text-base">
             {officialTitle ?? planTitle ?? t("title")}
           </DialogTitle>

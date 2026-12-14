@@ -10,10 +10,10 @@ export function LocalePreferenceSync() {
 
   useEffect(() => {
     const stored = getStoredLocale();
-    // 无前缀公开页若落到 defaultLocale，不要把用户已经选过的语言覆盖掉。
+    if (stored === locale) return;
+    // Avoid overwriting an explicit locale choice when visiting an unprefixed default-locale public page.
     if (
       stored &&
-      stored !== locale &&
       locale === routing.defaultLocale
     ) {
       return;

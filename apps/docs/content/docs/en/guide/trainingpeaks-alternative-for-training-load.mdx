@@ -16,7 +16,7 @@ keywords:
 
 # TrainingPeaks alternative for training load
 
-If you are looking for a **TrainingPeaks alternative** for running, cycling, or triathlon, start by comparing the tasks you do every week: tracking Fitness/Fatigue/Form (CTL, ATL, TSB), comparing planned vs. completed workouts on a calendar, and deciding how to adjust next week's sessions when life or fatigue gets in the way.
+If you are looking for a **TrainingPeaks alternative** for running, cycling, or triathlon, start by comparing the tasks you do every week: tracking PMC load trends (CTL, ATL, TSB), comparing planned vs. completed workouts on a calendar, and deciding how to adjust next week's sessions when life or fatigue gets in the way.
 
 TrainingPeaks is the established platform for coach-athlete collaboration, a paid training-plan marketplace, and TrainingPeaks Virtual indoor riding. Check the [TrainingPeaks website](https://www.trainingpeaks.com/) and [athlete pricing](https://www.trainingpeaks.com/pricing/for-athletes/) for current tiers. **Trainingload.ai** focuses on self-coached and data-driven endurance athletes who want PMC analytics, a structured workout calendar, and an AI Coach that drafts plan adjustments from your real load—then waits for your confirmation before changing anything.
 
@@ -27,9 +27,10 @@ TrainingPeaks is the established platform for coach-athlete collaboration, a pai
 | Capability | TrainingPeaks | Trainingload.ai |
 | --- | --- | --- |
 | **PMC (CTL / ATL / TSB)** | Included in Premium tier | Built-in PMC & performance trends |
-| **Planned vs. actual calendar** | Full calendar + coach comments | Calendar linking planned sessions to recorded activities (including skipped/unlinked runs & rides) |
-| **AI plan & workout adjustments** | Coach-driven or static marketplace plans | AI Coach explains completed workouts and proposes reviewable schedule edits |
-| **Structured workout builder** | Built-in workout builder | In-app editor + free public [Workout Editor](/workout-editor) (Garmin FIT / intervals.icu JSON / DSL) |
+| **Planned vs. actual calendar** | Full calendar + coach comments | One ongoing training calendar with day markers (rest, illness, injury, vacation) and planned-vs-actual workout linking |
+| **AI plan & workout adjustments** | Coach-driven or static marketplace plans | Side-by-side AI Coach right next to your calendar (or full-page chat for deeper reviews), persistent training memory, and a clear change preview with conflict warnings before saving |
+| **Device workout push & 24×7 health** | Native device sync & wellness metrics | Automatic rolling 7-day workout sync to 6 platforms (Garmin, Intervals.icu, Wahoo, COROS, Suunto, and Apple Watch) plus 24×7 health cards on web and mobile |
+| **Structured workout builder** | Built-in workout builder | In-app Calendar workout editor & strength Exercise Library plus the free public [Workout Editor](/workout-editor) (Garmin FIT, Intervals.icu JSON, and DSL) |
 | **Coach marketplace & Virtual** | Yes (large marketplace + Virtual) | Not provided |
 | **Self-hosting / open core** | Cloud SaaS only | Cloud or self-hosted deployment ([Pricing](/pricing)) |
 
@@ -37,7 +38,7 @@ TrainingPeaks is the established platform for coach-athlete collaboration, a pai
 
 - You want **CTL, ATL, and TSB load tracking** paired with clear explanations of what recent sessions mean for your upcoming week.
 - You prefer an **AI Coach** that inspects your actual completed volume and fatigue before proposing workout changes, rather than following a rigid static PDF or template.
-- You build your own intervals or adapt templates using the [manual workout editor](/docs/planning/manual-workout-editor) or AI drafts.
+- You build your own intervals or adapt templates using the [manual workout editor](/docs/planning/manual-workout-editor) or AI Coach drafts.
 
 ## When to stay on TrainingPeaks
 
@@ -47,10 +48,10 @@ Trainingload.ai does **not** offer the TrainingPeaks coach marketplace or Traini
 
 You do not need to cancel anything to test the workflow:
 
-1. [Import recent activities](/docs/guide/connect-data) (Garmin, Strava, Coros, or FIT/TCX/GPX files) and verify your FTP, threshold heart rate, and threshold pace.
-2. [Create a plan draft](/docs/guide/create-training-plan) from an official template, the manual editor, or an AI Coach draft.
+1. [Import recent activities](/docs/guide/connect-data) (Garmin, Strava, COROS, or FIT/TCX/GPX files) and verify your FTP, threshold heart rate, and threshold pace.
+2. [Set up your upcoming week](/docs/guide/create-training-plan) by applying an official template, adding sessions manually, or letting AI Coach draft the next one to two weeks.
 3. Link one completed activity in [Calendar](/docs/guide/calendar) and compare planned vs. actual training load.
-4. Open [AI Coach](/docs/guide/ai-coach) from the activity or plan and review a suggested adjustment before deciding whether to apply it.
+4. Open [AI Coach](/docs/guide/ai-coach) from the activity or calendar and review the proposed change preview before deciding whether to apply it.
 
 Keep your original records during the trial. Load algorithms, threshold zones, and rolling date windows can differ slightly between platforms, so historical CTL/ATL curves may not match point-for-point.
 
@@ -64,12 +65,15 @@ Keep your original records during the trial. Load algorithms, threshold zones, a
 ## Frequently asked questions
 
 ### Does Trainingload.ai track CTL, ATL, and TSB like TrainingPeaks PMC?
-Yes. Trainingload.ai models chronic training load (CTL / Fitness), acute training load (ATL / Fatigue), and training stress balance (TSB / Form) alongside your workout calendar and recent recovery context.
+
+Yes. Trainingload.ai tracks chronic training load (CTL), acute training load (ATL), and training stress balance (TSB) alongside your workout calendar and recent recovery context.
 
 ### Can I import my historical Garmin or TrainingPeaks activity files?
+
 Yes. You can connect supported data sources or upload `.fit`, `.tcx`, and `.gpx` activity files directly. If you need to convert legacy files first, use the free [FIT, GPX & TCX Converter](/converter).
 
 ### How is Trainingload.ai different from Intervals.icu or Runalyze?
+
 Intervals.icu and Runalyze excel at deep custom charts and community-driven analysis. Trainingload.ai focuses on closing the loop between load analysis and next-week plan execution with reviewable AI Coach adjustments. See [all training load app alternatives](/alternatives) for a broader breakdown.
 
 Continue with the [training analysis workflow](/docs/guide/training-analysis-workflow), or [open the Demo](https://demo.trainingload.ai/en) to explore sample data first.

@@ -143,6 +143,9 @@ export function coachQueryYieldsToUIMessageStream(
       for await (const event of source) {
         if (event.type === 'ui_chunk') {
           projected = true;
+          if (event.chunk.type === 'start') {
+            started = true;
+          }
           writer.write(event.chunk);
           continue;
         }

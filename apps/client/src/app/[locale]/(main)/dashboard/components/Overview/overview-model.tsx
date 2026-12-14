@@ -2,16 +2,17 @@
 
 import type { ReactNode } from "react";
 import {
-  Activity,
-  Clock,
-  Flame,
-  Gauge,
-  HeartPulse,
-  Mountain,
-  Route,
-  TrendingUp,
-  Zap,
-} from "lucide-react";
+  Activity01Icon,
+  Clock01Icon,
+  DashboardSpeed01Icon,
+  FireIcon,
+  FlashIcon,
+  HealthIcon,
+  MountainIcon,
+  Route02Icon,
+  TradeUpIcon,
+} from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import type { SummaryMetricKey } from "@/api/charts";
 import type { FitnessStatusData } from "@/api/usePMC";
 import type {
@@ -30,7 +31,7 @@ export type OverviewSummaryKey = Extract<
 >;
 
 type WeeklySummaryPair = {
-  weekPressure?: { current: number | undefined };
+  weekPressure?: { current: number | null | undefined };
 } | null | undefined;
 
 type TranslateFn = (key: string) => string;
@@ -121,21 +122,21 @@ export function getDashboardMetricIcon(
 ): ReactNode {
   switch (metricKey) {
     case "count":
-      return <Activity className="h-4 w-4" />;
+      return <HugeIcon icon={Activity01Icon} className="h-4 w-4" />;
     case "distance":
-      return <Route className="h-4 w-4" />;
+      return <HugeIcon icon={Route02Icon} className="h-4 w-4" />;
     case "duration":
-      return <Clock className="h-4 w-4" />;
+      return <HugeIcon icon={Clock01Icon} className="h-4 w-4" />;
     case "speed":
-      return <Gauge className="h-4 w-4" />;
+      return <HugeIcon icon={DashboardSpeed01Icon} className="h-4 w-4" />;
     case "power":
-      return <Zap className="h-4 w-4" />;
+      return <HugeIcon icon={FlashIcon} className="h-4 w-4" />;
     case "heartRate":
-      return <HeartPulse className="h-4 w-4" />;
+      return <HugeIcon icon={HealthIcon} className="h-4 w-4" />;
     case "climb":
-      return <Mountain className="h-4 w-4" />;
+      return <HugeIcon icon={MountainIcon} className="h-4 w-4" />;
     case "calories":
-      return <Flame className="h-4 w-4" />;
+      return <HugeIcon icon={FireIcon} className="h-4 w-4" />;
     case "vo2Max":
     case "ctl":
     case "atl":
@@ -144,9 +145,9 @@ export function getDashboardMetricIcon(
     case "monotony":
     case "restDays":
     case "weekPressure":
-      return <TrendingUp className="h-4 w-4" />;
+      return <HugeIcon icon={TradeUpIcon} className="h-4 w-4" />;
     default:
-      return <Activity className="h-4 w-4" />;
+      return <HugeIcon icon={Activity01Icon} className="h-4 w-4" />;
   }
 }
 

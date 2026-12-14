@@ -56,6 +56,7 @@ export class ActivityRecomputeExecutorService {
     includeActivityIds?: readonly number[];
     sourceLockToken?: string;
     forcePmcRecomputeFrom?: Date | null;
+    forcePmcRecomputeTo?: Date | null;
   }) {
     return this.replayService.replay({
       userId: params.userId,
@@ -70,6 +71,7 @@ export class ActivityRecomputeExecutorService {
       sourceLockToken: params.sourceLockToken,
       suppressAthleteStateReassessment: params.metricType === 'DATA_REPAIR',
       forcePmcRecomputeFrom: params.forcePmcRecomputeFrom,
+      forcePmcRecomputeTo: params.forcePmcRecomputeTo,
     });
   }
 }

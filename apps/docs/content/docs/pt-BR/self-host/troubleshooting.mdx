@@ -1,13 +1,13 @@
 ---
-title: Solução de problemas da auto-hospedagem
-description: Diagnostique falhas de instalação, prontidão, armazenamento, IA, restauração e atualização sem contornar os controles de ciclo de vida nem de segurança de dados.
+title: Solução de problemas do self-host
+description: Diagnostique problemas de instalação, inicialização, armazenamento, IA, restauração e atualização sem ignorar proteções de ciclo de vida ou segurança de dados.
 ---
 
-# Solução de problemas da auto-hospedagem
+# Solução de problemas do self-host
 
-Comece pelas checagens oficiais somente leitura. Preserve o primeiro código de erro estável; ele é mais útil do que modificar repetidamente o host até o sintoma desaparecer.
+Comece pelas verificações somente leitura e guarde o primeiro `error.code` exibido. Preservar o código de erro original torna o diagnóstico da causa raiz muito mais rápido do que alterar configurações do host até os sintomas mudarem.
 
-## Primeira resposta
+## Comece com estas três checagens
 
 ```bash
 ./self-host status --json
@@ -15,54 +15,54 @@ Comece pelas checagens oficiais somente leitura. Preserve o primeiro código de 
 ./self-host logs --tail 200 --service server --service client --json
 ```
 
-Se o Docker estiver indisponível, o `doctor` ainda reporta as verificações que consegue concluir. Se uma restauração ou atualização falhar, preserve o relatório e o marcador de operação incompleta. Não remova o marcador para forçar uma inicialização normal.
+Mesmo se o Docker estiver indisponível, o `doctor` executa todas as checagens possíveis e informa o que falhou. Se uma restauração ou atualização parar no meio, deixe intactos o relatório e o arquivo marcador incompleto—não apague o marcador para forçar uma inicialização normal.
 
 ## Problemas comuns
 
-| Sintoma | O que verificar | Próxima ação segura |
+| Sintoma | O que verificar | Próximo passo seguro |
 | --- | --- | --- |
-| O instalador rejeita o lançamento | Checksum externo, identidade Cosign, versão exata e integridade dos arquivos baixados | Baixe novamente todos os artefatos da mesma versão oficial |
-| O site não abre | `status`, logs do Client, endereço de bind, conflito de porta e origem HTTPS | Corrija a configuração declarada e execute `start --dry-run` antes de `start` |
-| Banco de dados indisponível | Estado do serviço de banco, disco, permissões e resultado das migrações no `doctor` | Restaure capacidade ou permissões do host; não exponha nem edite o PostgreSQL diretamente |
-| Falha no upload | Espaço livre na raiz de dados, capacidade de inodes, propriedade (ownership) e pasta de uploads | Expanda o volume de dados dedicado e execute `doctor` novamente |
-| Configurações de IA ocultas | Modo de implantação, prontidão da instância e identidade do Owner autenticado | Entre como o Owner; outros usuários não podem ler nem alterar configurações de provedor |
-| Falha na requisição de IA | Status do provedor, URL base exata, IDs dos modelos, permissão da chave e DNS/TLS de saída | Corrija a configuração gerenciada pelo Owner ou desative a IA enquanto o provedor estiver fora do ar |
-| IA falha após restauração | Se o destino usa um segredo de autenticação de instância diferente | Informe uma nova chave de provedor; não tente extrair a chave antiga em texto puro |
-| Restauração bloqueada | Versão de destino, estado da autoridade de destino, manifesto do backup, checksum e relatório | Use um destino limpo da mesma versão exata e preserve o destino com falha para diagnóstico |
-| Atualização bloqueada | Versões de origem suportadas, inventário de migrações, backup, disco e declaração de rollback | Siga o relatório de atualização; não altere tags de imagem nem registros de migração manualmente |
+| O instalador rejeita a release | Checksum SHA-256 do arquivo, identidade Cosign, versão exata e integridade dos arquivos | Baixe novamente todos os arquivos da mesma versão oficial |
+| O app não abre no navegador | `status`, logs web, endereço de bind, conflito de porta e URL/esquema de acesso | Corrija `.env.selfhost` e rode `start --dry-run` antes de `start` |
+| Banco de dados indisponível | Estado do banco, espaço em disco, permissões e status das migrações no `doctor` | Libere espaço em disco ou ajuste permissões; nunca exponha nem edite o PostgreSQL diretamente |
+| Falha no envio de atividades | Espaço livre no diretório de dados, limite de inodes, dono das pastas e pasta de uploads | Amplie o volume dedicado de dados ou corrija permissões e rode `doctor` novamente |
+| Configurações de IA não aparecem | Modo de implantação, prontidão dos serviços e conta Owner conectada | Abra o app como o Owner configurado; não proprietários não podem ver nem editar configurações de provedor |
+| Requisições de IA falham | Status do provedor, Base URL exata, IDs de modelos, permissões da chave e DNS/TLS de saída | Corrija as configurações do provedor ou mude a IA para **Nenhum** enquanto o provedor estiver fora |
+| A IA para após uma restauração | Se a instância restaurada usa um segredo de autenticação diferente | Informe uma nova chave de API do provedor em vez de tentar recuperar a chave antiga em texto puro |
+| Restauração bloqueada | Versão de destino, estado atual de banco/uploads, manifesto de backup, checksum e relatório | Use uma instância de destino limpa da mesma versão exata e mantenha a falha para inspeção |
+| Atualização bloqueada | Versões de origem suportadas, inventário de migrações, status do backup, espaço livre e notas de rollback | Siga o relatório de upgrade; nunca edite tags de imagem nem tabelas de migração manualmente |
 
 ## Coletar diagnósticos
 
-Quando o `doctor` não for suficiente:
+Quando o `doctor` não trouxer contexto suficiente, gere um pacote de diagnóstico:
 
 ```bash
 ./self-host diagnostics --output support-<yyyy-mm-dd> --tail 500 --service server --service client --json
 ```
 
-Os diagnósticos aplicam ocultação automática de dados sensíveis, mas isso não autoriza publicar o artefato. Abra-o localmente e verifique nomes de host, dados de usuário, detalhes de atividades e logs de negócio antes de enviá-lo por um canal privado aprovado pelos mantenedores.
+O diagnóstico aplica ocultação automática, mas isso não torna o pacote seguro para publicação aberta. Abra-o localmente primeiro para conferir nomes de host, dados pessoais, dados de atividades ou logs operacionais, e compartilhe o arquivo completo apenas por um canal privado aprovado pelos mantenedores.
 
 Nunca compartilhe:
 
 - `.env.selfhost`;
-- senhas do Owner ou o token de bootstrap;
-- chaves de API de provedores, cookies ou chaves privadas;
-- dump de banco de dados ou arquivos de atividade enviados;
-- um pacote de diagnósticos que não foi revisado.
+- senhas Owner ou bootstrap tokens;
+- chaves de API de IA ou plataformas, cookies ou chaves privadas;
+- dumps do banco PostgreSQL ou arquivos de atividade enviados;
+- um pacote de diagnóstico não revisado.
 
 ## Ações a evitar
 
-- Não use `docker compose down -v`.
-- Não apague dados do PostgreSQL, arquivos enviados, o marcador da raiz de dados, bloqueios de operação ou marcadores de ciclo de vida incompleto.
-- Não edite `_prisma_migrations`, manifestos de lançamento, checksums ou relatórios de atualização.
-- Não use `--skip-verify` nem tags mutáveis de imagem.
-- Não tente repetir comandos que alteram estado em paralelo.
+- Não execute `docker compose down -v`.
+- Não apague dados do PostgreSQL, uploads, marcador do diretório de dados, travas operacionais nem marcadores de ciclo de vida incompleto.
+- Não edite `_prisma_migrations`, manifestos de release, checksums ou relatórios de atualização.
+- Não use `--skip-verify` nem tags de imagem mutáveis.
+- Não execute comandos que alteram estado em paralelo enquanto outra operação estiver em andamento.
 
-Essas ações podem transformar uma falha diagnosticável em perda de dados irrecuperável ou ambígua.
+Qualquer um desses atalhos pode transformar um erro diagnosticável em perda de dados irrecuperável ou ambígua.
 
-## Escalar com evidências úteis
+## O que incluir ao pedir ajuda
 
-Compartilhe apenas a versão exata do lançamento, sistema operacional e arquitetura do host, o `error.code` estável, o comando que falhou e o SHA-256 de um artefato de diagnóstico revisado localmente. Mantenha o artefato completo privado, salvo se um mantenedor fornecer um canal de envio aprovado.
+Compartilhe apenas a versão exata da release, sistema operacional e arquitetura do host, `error.code` original, comando que falhou e o hash SHA-256 do pacote de diagnóstico já revisado localmente. Mantenha o arquivo em si privado, salvo se um mantenedor fornecer um canal seguro de transferência.
 
 ## Próximo passo
 
-Volte para [Gerenciando sua instância](/pt-BR/docs/self-host/operations) depois de resolver a condição bloqueante. Se a recuperação exigir substituir os dados, restaure um backup verificado em um destino limpo em vez de sobrescrever a instância com falha.
+Depois de resolver o problema, volte para [Gerenciar sua instância](/pt-BR/docs/self-host/operations). Se a recuperação exigir substituir os dados principais, restaure um backup verificado em uma nova instância em vez de sobrescrever a quebrada.

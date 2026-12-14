@@ -1,6 +1,8 @@
 import { describe, expect, it, jest } from '@jest/globals';
 import { $Enums } from '@prisma/client';
 import { ActivityQueryService } from '../activity-query.service';
+import { ActivityService } from '../activity.service';
+import { readyActivityWhere } from '@/utils/activity-ready-where';
 
 function createService(overrides?: {
   activities?: Array<Record<string, unknown>>;
@@ -28,13 +30,10 @@ function createService(overrides?: {
       ),
     },
   };
-  const users = {
-    bodyMetrics: () => ({
-      findFirst: jest.fn(async () =>
-        overrides?.userTimezone ? { value: overrides.userTimezone } : null,
-      ),
-    }),
-  };
+  const findTimezone = jest.fn(async () =>
+    overrides?.userTimezone ? { value: overrides.userTimezone } : null,
+  );
+  const users = { bodyMetrics: () => ({ findFirst: findTimezone }) };
   const planQuery = {
     findActiveDateRange: jest.fn(async () => overrides?.activePlan ?? null),
     findLinkCandidatesForDates: jest.fn(
@@ -62,6 +61,14 @@ function createService(overrides?: {
     listForUser: jest.fn(async () => []),
     listTimelineCandidates: jest.fn(async () => overrides?.mirrors ?? []),
   };
+  const analysisConfigs = {
+    listVersions: jest.fn(async () => []),
+    resolveFromVersions: jest.fn(() => null),
+    resolveFromVersionsOrDefault: jest.fn(() => ({
+      defaultVdotSource: 'FACTOR',
+      vo2maxCorrectionFactor: 1,
+    })),
+  };
   const service = new ActivityQueryService(
     prisma as never,
     users as never,
@@ -72,19 +79,112 @@ function createService(overrides?: {
     mapDerivation as never,
     { read: jest.fn(async () => null) } as never,
     externalActivityMirrors as never,
-    {
-      listVersions: jest.fn(async () => []),
-      resolveFromVersions: jest.fn(() => null),
-      resolveFromVersionsOrDefault: jest.fn(() => ({
-        defaultVdotSource: 'FACTOR',
-        vo2maxCorrectionFactor: 1,
-      })),
-    } as never,
+    analysisConfigs as never,
   );
-  return { service, prisma, mapDerivation, externalActivityMirrors, planQuery };
+  return {
+    service,
+    findTimezone,
+    prisma,
+    loadReadout,
+    analysisConfigs,
+    thumbJobs,
+    mapDerivation,
+    externalActivityMirrors,
+    planQuery,
+  };
 }
 
 describe('ActivityQueryService', () => {
+  it('uses frozen loads directly and only fetches unresolved loads for legacy activity cards', async () => {
+    const { service, prisma, loadReadout, findTimezone } = createService({
+      activities: [
+        {
+          id: 7,
+          hashId: 'legacy',
+          fitnessMetricsSnapshot: { resolutionVersion: 3 },
+        },
+        {
+          id: 8,
+          hashId: 'recent',
+          fitnessMetricsSnapshot: { resolutionVersion: 4, actualLoad: 85 },
+        },
+        {
+          id: 9,
+          hashId: 'unknown',
+          fitnessMetricsSnapshot: { resolutionVersion: 4, actualLoad: null },
+        },
+      ],
+      loads: new Map([[7, { actualLoad: 22 }]]),
+    });
+
+    const result = await service.getActivityCards('owner', [
+      'legacy',
+      'recent',
+      'unknown',
+    ]);
+
+    expect(findTimezone).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: {
+          userId: 'owner',
+          type: 'TIMEZONE',
+          effectiveDate: { lte: expect.any(Date) },
+        },
+      }),
+    );
+    expect(result.map(({ hashId, load }) => [hashId, load])).toEqual([
+      ['legacy', 22],
+      ['recent', 85],
+      ['unknown', null],
+    ]);
+    expect(loadReadout.batchGetActualLoad).toHaveBeenCalledWith([7]);
+    expect(prisma.activity.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        select: expect.objectContaining({
+          id: true,
+          fitnessMetricsSnapshot: {
+            select: expect.objectContaining({ actualLoad: true }),
+          },
+        }),
+      }),
+    );
+  });
+
+  it('returns accurate unpaged totals without a separate count or enrichment for resolved cards', async () => {
+    const { service, prisma, loadReadout, planQuery } = createService({
+      activities: [
+        {
+          id: 1,
+          hashId: 'frozen',
+          startTime: new Date('2026-08-21T12:00:00Z'),
+          planWorkoutLinks: [{ planWorkout: { id: 42 } }],
+          fitnessMetricsSnapshot: { resolutionVersion: 4, actualLoad: 0 },
+        },
+      ],
+    });
+
+    const list = await service.getActivities('owner');
+
+    expect(list.total).toBe(1);
+    expect(list.activities[0]).toMatchObject({
+      load: 0,
+      planLinkUiVisible: true,
+    });
+    expect(prisma.activity.count).not.toHaveBeenCalled();
+    expect(loadReadout.batchGetActualLoad).not.toHaveBeenCalled();
+    expect(planQuery.findLinkCandidatesForDates).not.toHaveBeenCalled();
+  });
+
+  it('does not query the database or enrichment services for an empty batch', async () => {
+    const { service, prisma, planQuery, thumbJobs, loadReadout } =
+      createService();
+    await expect(service.getActivityCards('owner', [])).resolves.toEqual([]);
+    expect(prisma.activity.findMany).not.toHaveBeenCalled();
+    expect(planQuery.findActiveDateRange).not.toHaveBeenCalled();
+    expect(thumbJobs.getSucceededThumbUrlVariantMap).not.toHaveBeenCalled();
+    expect(loadReadout.batchGetActualLoad).not.toHaveBeenCalled();
+  });
+
   it('reads the same card metadata as the feed for a batch of owned, ready activities', async () => {
     const { service, prisma, mapDerivation, externalActivityMirrors } = createService({
       activities: [{
@@ -225,10 +325,14 @@ describe('ActivityQueryService', () => {
               item.kind === 'activity' ? [item.activity] : [],
             )[0];
       expect(activity.planLinkUiVisible).toBe(true);
-      expect(planQuery.findLinkCandidatesForDates).toHaveBeenCalledWith(
-        'user-1',
-        ['2026-08-21'],
-      );
+      if (activePlanOnly) {
+        expect(planQuery.findLinkCandidatesForDates).not.toHaveBeenCalled();
+      } else {
+        expect(planQuery.findLinkCandidatesForDates).toHaveBeenCalledWith(
+          'user-1',
+          ['2026-08-21'],
+        );
+      }
     },
   );
 
@@ -460,6 +564,79 @@ describe('ActivityQueryService', () => {
     );
   });
 
+  it('only resolves VO2 max on the requested load-sorted page and projects summary fields', async () => {
+    const { service, prisma, loadReadout, analysisConfigs } = createService({
+      activities: [
+        {
+          id: 1,
+          startTime: new Date('2026-08-01'),
+          vo2max: { vo2maxVdotByHr: 55 },
+        },
+        {
+          id: 2,
+          startTime: new Date('2026-08-02'),
+          fitnessMetricsSnapshot: {
+            resolutionVersion: 4,
+            actualLoad: 0,
+            resolvedVo2maxValue: 48,
+          },
+        },
+        {
+          id: 3,
+          startTime: new Date('2026-08-03'),
+          fitnessMetricsSnapshot: { resolutionVersion: 4, actualLoad: null },
+        },
+      ],
+      loads: new Map([[1, { actualLoad: 70 }]]),
+    });
+    const result = await service.searchActivitiesForAi({
+      userId: 'owner',
+      limit: 1,
+      sortBy: 'load',
+      order: 'asc',
+    });
+    expect(result).toMatchObject([{ id: 2, aiLoad: 0, aiVo2max: 48 }]);
+    expect(loadReadout.batchGetActualLoad).toHaveBeenCalledWith([1]);
+    expect(analysisConfigs.listVersions).not.toHaveBeenCalled();
+    expect(prisma.activity.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        select: expect.objectContaining({
+          description: true,
+          planWorkoutLinks: expect.any(Object),
+          fitnessMetricsSnapshot: {
+            select: expect.objectContaining({ actualLoad: true }),
+          },
+        }),
+      }),
+    );
+  });
+
+  it('keeps the statistics lookahead row out of load resolution and private snapshots out of the response', async () => {
+    const { service, loadReadout } = createService({
+      activities: [
+        {
+          id: 1,
+          fitnessMetricsSnapshot: { resolutionVersion: 4, actualLoad: 0 },
+        },
+        { id: 2 },
+        { id: 3 },
+      ],
+      loads: new Map([[2, { actualLoad: 45 }]]),
+    });
+    const result = await service.getStatisticsRowsForMcp({
+      userId: 'owner',
+      limit: 2,
+      from: new Date('2026-08-01'),
+      to: new Date('2026-08-30'),
+    });
+    expect(result).toEqual([
+      { id: 1, actualLoad: 0 },
+      { id: 2, actualLoad: 45 },
+      { id: 3, actualLoad: null },
+    ]);
+    expect(loadReadout.batchGetActualLoad).toHaveBeenCalledWith([2]);
+  });
+
   it('searches the activity-local date before applying the result limit', async () => {
     const { service } = createService({
       activities: [
@@ -476,6 +653,46 @@ describe('ActivityQueryService', () => {
     });
 
     expect(rows.map((row) => row.id)).toEqual([2, 1]);
+  });
+
+  it('applies the optional recent activity cutoff before limiting by user and sport', async () => {
+    const { service, prisma } = createService();
+    const to = new Date('2026-10-15T15:59:59.999Z');
+    await service.getRecentActivitiesForAi({
+      userId: 'owner',
+      sportType: 'RUN',
+      limit: 3,
+      to,
+    });
+    expect(prisma.activity.findMany).toHaveBeenCalledWith({
+      where: readyActivityWhere({
+        userId: 'owner',
+        sportType: 'RUN',
+        startTime: { lte: to },
+      }),
+      orderBy: { startTime: 'desc' },
+      take: 3,
+      select: expect.objectContaining({
+        hashId: true,
+        avgPower: true,
+        trimp: { select: { trimp100: true } },
+        coggan: { select: { bikeStress: true } },
+        fitnessMetricsSnapshot: {
+          select: expect.objectContaining({
+            resolutionVersion: true,
+            actualLoad: true,
+            resolvedVo2maxValue: true,
+          }),
+        },
+      }),
+    });
+    await service.getRecentActivitiesForAi({ userId: 'owner', limit: 10 });
+    expect(prisma.activity.findMany).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        where: readyActivityWhere({ userId: 'owner' }),
+        take: 10,
+      }),
+    );
   });
 
   it('enriches recent AI activities with the same resolved load as the feed', async () => {
@@ -517,6 +734,268 @@ describe('ActivityQueryService', () => {
     });
     expect(rows[0]).toMatchObject({ aiLoad: 1.7499, aiLoadSource: 'PACE' });
     expect(rows[1]).toMatchObject({ aiLoad: null, aiLoadSource: null });
+  });
+
+  it.each([
+    {
+      method: 'getHeartRateBaseByActivityHashId',
+      result: { avg: 150, peakEpoc: 23.45, trimp: 0, userMaxHR: 195 },
+      select: {
+        epoc: { select: { epoc: true } },
+        trimp: { select: { trimp: true } },
+      },
+    },
+    {
+      method: 'getActivityPowerBaseByHashId',
+      result: {
+        avg: 210,
+        WKG: 3,
+        ftp: 260,
+        cp: 253,
+        coggan: { NP: 230 },
+        skiba: { ETSS: 53 },
+      },
+      select: {
+        avgPower: true,
+        coggan: expect.any(Object),
+        bikeScore: expect.any(Object),
+      },
+    },
+    {
+      method: 'getPaceBaseByActivityHashId',
+      result: { avgSpeed: 3.1, avgGap: 0.27, vo2max: 49 },
+      select: {
+        avgSpeed: true,
+        avgGAP: true,
+        fitnessMetricsSnapshot: expect.any(Object),
+      },
+    },
+  ] as const)(
+    'projects only the required relations for $method',
+    async ({ method, result, select }) => {
+      const { service: activityQuery, prisma } = createService();
+      const activity = {
+        id: 42,
+        userId: 'owner',
+        sportType: 'RUN',
+        startTime: new Date('2026-11-01T12:00Z'),
+        avgPower: 210,
+        avgHeartRate: 150,
+        avgSpeed: 3.1,
+        avgGAP: 4.5,
+        epoc: { epoc: 23.45 },
+        trimp: { trimp: 0 },
+        coggan: { isopower: 230 },
+        bikeScore: { bikeScore: 53 },
+        fitnessMetricsSnapshot: {
+          resolutionVersion: 4,
+          ftpValue: 260,
+          cpValue: 253,
+          resolvedVo2maxValue: 49,
+        },
+      };
+      prisma.activity.findFirst.mockResolvedValue(activity);
+      const findUnique = jest.fn(async () => activity);
+      Object.assign(prisma.activity, { findUnique });
+      const service = Object.assign(Object.create(ActivityService.prototype), {
+        activityQuery,
+        prisma: {
+          ...prisma,
+          activityTrainingEffect: { findFirst: async () => activity.epoc },
+          activityTrimp: { findFirst: async () => activity.trimp },
+        },
+        userService: {
+          getUserHeartRateThreshold: async () => ({
+            maxHeartRate: 195,
+            restingHeartRate: 55,
+          }),
+          getComposedUserProfile: async () => ({
+            weight: 70,
+            ftp: 280,
+            cp: 269,
+          }),
+        },
+      }) as ActivityService;
+
+      await expect(service[method]('ride', 'owner')).resolves.toMatchObject(
+        result,
+      );
+      expect(findUnique).not.toHaveBeenCalled();
+      expect(prisma.activity.findFirst.mock.calls).toEqual([
+        [
+          {
+            where: readyActivityWhere({ userId: 'owner', hashId: 'ride' }),
+            select: expect.objectContaining({ ...select, userId: true }),
+          },
+        ],
+      ]);
+    },
+  );
+
+  it('skips invalid or rounded-zero heart rate while preserving zero-watt samples', async () => {
+    const { service: activityQuery, prisma } = createService();
+    prisma.activity.findFirst.mockResolvedValue({ id: 42, userId: 'owner' });
+    const aggregateByTimeMulti = jest.fn(async () => [
+      { time_period: 'a', heartRate: 0, power: 100 },
+      { time_period: 'b', heartRate: 0.1, power: 100 },
+      { time_period: 'c', heartRate: 120, power: 0 },
+      { time_period: 'd', heartRate: 150, power: 225, distance: 1.5 },
+      { time_period: 'e', heartRate: 120, power: Infinity },
+    ]);
+    const service = Object.assign(Object.create(ActivityService.prototype), {
+      activityQuery,
+      prisma,
+      sensorDataService: { aggregateByTimeMulti },
+    }) as ActivityService;
+    await expect(
+      service.getHeartRatePowerRatio('ride', 'owner'),
+    ).resolves.toEqual([
+      { time: 'c', heartRate: 120, power: 0, ratio: 0, distance: 0 },
+      { time: 'd', heartRate: 150, power: 225, ratio: 1.5, distance: 1.5 },
+    ]);
+    expect(aggregateByTimeMulti).toHaveBeenCalledWith(
+      [42],
+      ['heartRate', 'power', 'distance'],
+      'second',
+    );
+  });
+
+  it('rejects missing owners before querying activities or aliases', async () => {
+    const { service, prisma } = createService();
+    await expect(
+      service.getActivityMetricContext('ride', ''),
+    ).rejects.toThrow();
+    await expect(
+      service.getActivityTimeline({ userId: undefined, limit: 3 }),
+    ).rejects.toThrow();
+    await expect(service.getActivities(undefined)).rejects.toThrow();
+    expect(prisma.activity.findFirst).not.toHaveBeenCalled();
+    expect(prisma.activity.findMany).not.toHaveBeenCalled();
+    expect(prisma.activity.count).not.toHaveBeenCalled();
+  });
+
+  it('reuses immutable loads and VO2 max in all activity projections without rereading history', async () => {
+    const row = {
+      id: 42,
+      userId: 'owner',
+      startTime: new Date('2026-12-12T01:00Z'),
+      fitnessMetricsSnapshot: {
+        resolutionVersion: 4,
+        actualLoad: 83.57,
+        actualLoadSource: 'SESSION_RPE',
+        resolvedVo2maxValue: 47.8,
+        resolvedVo2maxSource: 'RACE',
+      },
+    };
+    const { service, prisma, loadReadout, analysisConfigs } = createService({
+      activities: [row],
+    });
+    const args = { userId: 'owner', limit: 5 };
+    const expected = {
+      aiLoad: 83.57,
+      aiLoadSource: 'SESSIONRPE',
+      aiVo2max: 47.8,
+      aiVo2maxSource: 'RACE',
+    };
+    await expect(service.getRecentActivitiesForAi(args)).resolves.toMatchObject(
+      [expected],
+    );
+    await expect(service.searchActivitiesForAi(args)).resolves.toMatchObject([
+      expected,
+    ]);
+    prisma.activity.findFirst.mockResolvedValueOnce(row);
+    await expect(
+      service.getActivityByHashIdForAi('ride', 'owner'),
+    ).resolves.toMatchObject({
+      actualLoad: 83.57,
+      actualLoadSource: 'SESSIONRPE',
+    });
+    expect(analysisConfigs.listVersions).not.toHaveBeenCalled();
+    expect(loadReadout.batchGetActualLoad).not.toHaveBeenCalled();
+    expect(loadReadout.getActualLoadForActivity).not.toHaveBeenCalled();
+  });
+
+  it('resolves only the owned, ready metric context through a merged hash', async () => {
+    const { service, prisma } = createService();
+    prisma.activity.findFirst
+      .mockResolvedValueOnce(null)
+      .mockResolvedValueOnce({ mergedIntoActivityId: 144 })
+      .mockResolvedValueOnce({ userId: 'owner', id: 144, timezone: 'UTC' });
+
+    await expect(
+      service.getActivityMetricContext('alias', 'owner'),
+    ).resolves.toMatchObject({ id: 144, timezone: 'UTC' });
+
+    const select = expect.objectContaining({
+      userId: true,
+      id: true,
+      sportType: true,
+      startTime: true,
+      timezone: true,
+    });
+    expect(prisma.activity.findFirst.mock.calls).toEqual([
+      [
+        {
+          where: readyActivityWhere({ hashId: 'alias', userId: 'owner' }),
+          select,
+        },
+      ],
+      [
+        {
+          where: {
+            userId: 'owner',
+            hashId: 'alias',
+            state: 0,
+            mergedIntoActivityId: { not: null },
+          },
+          select: { mergedIntoActivityId: true },
+        },
+      ],
+      [{ where: readyActivityWhere({ id: 144, userId: 'owner' }), select }],
+    ]);
+  });
+
+  it('does not repeat the same owned detail lookup when a hash is missing', async () => {
+    const { service, prisma } = createService();
+    await expect(
+      service.getActivityByIdentifier('missing', 'owner'),
+    ).rejects.toThrow();
+    expect(prisma.activity.findFirst).toHaveBeenCalledTimes(2);
+  });
+
+  it('resolves legacy numeric aliases without exposing snapshots or recomputing frozen null loads', async () => {
+    const { service, prisma, loadReadout } = createService();
+    prisma.activity.findFirst
+      .mockResolvedValueOnce(null)
+      .mockResolvedValueOnce(null)
+      .mockResolvedValueOnce({ mergedIntoActivityId: 144 })
+      .mockResolvedValueOnce({
+        id: 144,
+        hashId: 'survivor',
+        userId: 'owner',
+        avgSpeed: 2.8,
+        fitnessMetricsSnapshot: {
+          resolutionVersion: 4,
+          actualLoad: null,
+          actualLoadSource: null,
+        },
+      });
+    const result = await service.getActivityByIdentifier(' 42 ', 'owner');
+    expect(result).toMatchObject({
+      hashId: 'survivor',
+      averageSpeed: 2.8,
+      load: null,
+      actualLoadSource: null,
+    });
+    expect(result).not.toHaveProperty('fitnessMetricsSnapshot');
+    expect(loadReadout.getActualLoadForActivity).not.toHaveBeenCalled();
+    expect(prisma.activity.findFirst.mock.calls[1][0]).toMatchObject({
+      where: readyActivityWhere({ userId: 'owner', id: 42 }),
+    });
+    expect(prisma.activity.findFirst.mock.calls[3][0]).toMatchObject({
+      where: readyActivityWhere({ userId: 'owner', id: 144 }),
+      include: { fitnessMetricsSnapshot: { select: { actualLoad: true } } },
+    });
   });
 
   it('loads peak interval relations on the hash-id detail path', async () => {

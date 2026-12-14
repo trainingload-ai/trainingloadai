@@ -8,7 +8,13 @@ import { useDropzone } from "react-dropzone";
 import { useTranslations } from "next-intl";
 import { useParams } from "next/navigation";
 import { useRouter } from "next/navigation";
-import { FileText, Loader2, Upload, X } from "lucide-react";
+import {
+  Cancel01Icon,
+  File02Icon,
+  Loading03Icon,
+  Upload01Icon,
+} from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import {
@@ -79,6 +85,7 @@ export function FileUploadDialog({
   const [isProgressOpen, setIsProgressOpen] = useState(false);
   const [currentBatchId, setCurrentBatchId] = useState<string | null>(null);
   const t = useTranslations("activities");
+  const tCommon = useTranslations("dashboard.overview");
   const [selectedFiles, setSelectedFiles] = useState<File[]>([]);
   const [fileInspections, setFileInspections] = useState<
     Record<string, FileInspectionState>
@@ -269,7 +276,7 @@ export function FileUploadDialog({
           <AdaptiveDialogTrigger asChild>
             {trigger ?? (
               <Button variant="outline" size="sm">
-                <Upload className="h-4 w-4 lg:mr-2" />
+                <HugeIcon icon={Upload01Icon} className="h-4 w-4 lg:mr-2" />
                 <span className="hidden lg:block">{t("importFiles")}</span>
               </Button>
             )}
@@ -297,14 +304,14 @@ export function FileUploadDialog({
             <div
               {...rootProps}
               className={cn(
-                "cursor-pointer rounded-md border-2 border-dashed p-8 text-center transition-colors",
+                "cursor-pointer rounded-card bg-surface p-8 text-center transition-colors",
                 isDragActive || dropzoneIsDragActive
-                  ? "border-ring bg-muted/45"
-                  : "border-border hover:border-muted-foreground",
+                  ? "bg-muted ring-2 ring-ring"
+                  : "hover:bg-muted/80",
               )}
             >
               <input {...inputProps} />
-              <Upload className="mx-auto mb-4 h-8 w-8 text-muted-foreground" />
+              <HugeIcon icon={Upload01Icon} className="mx-auto mb-4 h-8 w-8 text-muted-foreground" />
               <p className="mb-2 text-base font-medium text-muted-foreground">
                 {isDragActive || dropzoneIsDragActive
                   ? t("dropFilesHere")
@@ -329,10 +336,10 @@ export function FileUploadDialog({
                   {selectedFiles.map((file, index) => (
                     <div
                       key={index}
-                      className="flex items-center justify-between p-2 rounded-xs border"
+                      className="flex items-center justify-between rounded-control bg-surface px-4 py-3"
                     >
                       <div className="flex items-center space-x-2 flex-1 min-w-0">
-                        <FileText className="h-4 w-4 shrink-0 text-muted-foreground" />
+                        <HugeIcon icon={File02Icon} className="h-4 w-4 shrink-0 text-muted-foreground" />
                         <div className="min-w-0 flex-1">
                           <p
                             className="max-w-full truncate text-sm font-medium text-foreground"
@@ -348,7 +355,7 @@ export function FileUploadDialog({
                             if (state?.pending) {
                               return (
                                 <span className="mt-1 inline-flex items-center gap-1 text-mobile-caption text-muted-foreground pc:text-xs">
-                                  <Loader2 className="h-3 w-3 animate-spin" />
+                                  <HugeIcon icon={Loading03Icon} className="h-3 w-3 animate-spin" />
                                   TrackSwap
                                 </span>
                               );
@@ -368,10 +375,10 @@ export function FileUploadDialog({
                             return (
                               <span
                                 className={cn(
-                                  "mt-1 inline-flex rounded-xs border px-1.5 py-0.5 text-mobile-unit pc:text-[10px] font-semibold",
+                                  "mt-1 inline-flex rounded-badge px-2 py-1 text-mobile-unit pc:text-caption font-semibold",
                                   inspection.extensionMismatch
-                                    ? "border-amber-300 text-amber-600"
-                                    : "border-emerald-300 text-emerald-600",
+                                    ? "bg-warning-soft text-warning"
+                                    : "bg-success-soft text-success",
                                 )}
                               >
                                 {inspection.extensionMismatch && extension
@@ -387,8 +394,9 @@ export function FileUploadDialog({
                         size="icon-xs"
                         onClick={() => removeFile(index)}
                         className="shrink-0"
+                        aria-label={tCommon("remove")}
                       >
-                        <X className="h-4 w-4" />
+                        <HugeIcon icon={Cancel01Icon} className="h-4 w-4" aria-hidden="true" />
                       </Button>
                     </div>
                   ))}
@@ -451,8 +459,11 @@ export function FileUploadDialog({
         onCreateNew={handleForceUpload}
         onCancel={handleCancelUpload}
         onViewActivity={(hashId) => {
-          // 可以添加查看活动详情的逻辑
-          window.open(`${locale}/activities/${hashId}`, "_blank");
+          window.open(
+            `/${locale}/activities/${hashId}`,
+            "_blank",
+            "noopener,noreferrer",
+          );
         }}
       />
     </>

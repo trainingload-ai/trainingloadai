@@ -17,6 +17,8 @@ import {
   type CoachRunCommand,
 } from "@shared/ai-coach-run-contract";
 import { cancelCoachRun } from "@/api/ai-coach";
+import { findActiveRunningCoachRun } from "./coach-runtime-recovery";
+import { runSnapshot } from "./coach-run-view-model";
 
 export type CoachContent =
   | { type: "text"; text: string }
@@ -30,6 +32,7 @@ export type CoachMessageView = {
 };
 type Snapshot = {
   messages: readonly CoachMessageView[];
+  messagesById: ReadonlyMap<string, CoachMessageView>;
   isRunning: boolean;
   status: UseChatHelpers<CoachUiMessage>["status"];
   error?: Error;
@@ -77,28 +80,50 @@ export function CoachChatProvider({
   chat,
   children,
   onStopError,
+  onAfterCancel,
+  onBeforeSend,
 }: {
   chat: UseChatHelpers<CoachUiMessage>;
   children: ReactNode;
   onStopError: (error: Error) => void;
+  onAfterCancel?: () => void;
+  onBeforeSend?: (resume: () => void) => boolean;
 }) {
-  const isRunning = chat.status === "submitted" || chat.status === "streaming";
-  const snapshot = useMemo<Snapshot>(
-    () => ({
+  const localStreaming =
+    chat.status === "submitted" || chat.status === "streaming";
+  const activeServerRun = useMemo(
+    () => findActiveRunningCoachRun(chat.messages),
+    [chat.messages],
+  );
+  const isRunning = localStreaming || Boolean(activeServerRun);
+  const snapshot = useMemo<Snapshot>(() => {
+    const messages = chat.messages.map((message, index) => {
+      const msgRun = runSnapshot(message);
+      const messageRunning =
+        Boolean(
+          activeServerRun &&
+            msgRun &&
+            msgRun.runId === activeServerRun.runId &&
+            msgRun.attemptId === activeServerRun.attemptId &&
+            msgRun.status === "running",
+        ) ||
+        (localStreaming &&
+          message.role === "assistant" &&
+          index === chat.messages.length - 1);
+      return messageView(message, messageRunning);
+    });
+    const messagesById = new Map<string, CoachMessageView>();
+    for (const message of messages) {
+      messagesById.set(message.id, message);
+    }
+    return {
       isRunning,
       status: chat.status,
       error: chat.error,
-      messages: chat.messages.map((message, index) =>
-        messageView(
-          message,
-          isRunning &&
-            message.role === "assistant" &&
-            index === chat.messages.length - 1,
-        ),
-      ),
-    }),
-    [chat.error, chat.messages, chat.status, isRunning],
-  );
+      messages,
+      messagesById,
+    };
+  }, [activeServerRun, chat.error, chat.messages, chat.status, isRunning, localStreaming]);
   const [store] = useState(() => {
     const value: Store = {
       snapshot,
@@ -116,13 +141,19 @@ export function CoachChatProvider({
     store.snapshot = snapshot;
     store.listeners.forEach((listener) => listener());
   }, [snapshot, store]);
-  const latest = useRef({ chat, onStopError });
-  latest.current = { chat, onStopError };
+  const latest = useRef({ chat, onStopError, onAfterCancel, onBeforeSend });
+  latest.current = { chat, onStopError, onAfterCancel, onBeforeSend };
+  const sendingLockRef = useRef(false);
   const actions = useMemo<Actions>(
     () => ({
       append: async (message) => {
         const current = latest.current.chat;
-        if (current.status === "submitted" || current.status === "streaming")
+        if (
+          sendingLockRef.current ||
+          current.status === "submitted" ||
+          current.status === "streaming" ||
+          Boolean(findActiveRunningCoachRun(current.messages))
+        )
           return;
         const parts =
           typeof message === "string"
@@ -135,51 +166,111 @@ export function CoachChatProvider({
                       data: part.data,
                     } as CoachUiPart),
               );
-        await current.sendMessage({ role: "user", parts });
+        const executeSend = async () => {
+          const activeChat = latest.current.chat;
+          if (
+            sendingLockRef.current ||
+            activeChat.status === "submitted" ||
+            activeChat.status === "streaming" ||
+            Boolean(findActiveRunningCoachRun(activeChat.messages))
+          ) {
+            return;
+          }
+          sendingLockRef.current = true;
+          try {
+            await activeChat.sendMessage({ role: "user", parts });
+          } finally {
+            sendingLockRef.current = false;
+          }
+        };
+        if (
+          latest.current.onBeforeSend &&
+          !latest.current.onBeforeSend(() => {
+            void executeSend();
+          })
+        ) {
+          return;
+        }
+        await executeSend();
       },
       retry: async (messageId) => {
         const current = latest.current.chat;
-        if (current.status === "submitted" || current.status === "streaming")
+        if (
+          sendingLockRef.current ||
+          current.status === "submitted" ||
+          current.status === "streaming" ||
+          Boolean(findActiveRunningCoachRun(current.messages))
+        )
           return;
         const source = current.messages.find(
           (message) => message.id === messageId,
         );
         if (!source) return;
-        const requestId = crypto.randomUUID();
-        if (isCoachRunMetadata(source.metadata)) {
-          const runCommand: CoachRunCommand = {
-            kind: "retry",
-            requestId,
-            runId: source.metadata.runId,
-            attemptId: source.metadata.attemptId,
-          };
-          // SDK 6 seeds a continuation from the last assistant. An empty, hidden
-          // control message starts a FRESH response; it is not sent/persisted as input.
-          await current.sendMessage(
-            { id: `retry:${requestId}`, role: "user", parts: [] },
-            { body: { runCommand } },
+        const executeRetry = async () => {
+          const activeChat = latest.current.chat;
+          if (
+            sendingLockRef.current ||
+            activeChat.status === "submitted" ||
+            activeChat.status === "streaming" ||
+            Boolean(findActiveRunningCoachRun(activeChat.messages))
+          ) {
+            return;
+          }
+          const activeSource = activeChat.messages.find(
+            (message) => message.id === messageId,
           );
-          current.setMessages((messages) =>
-            messages.filter((message) => message.id !== `retry:${requestId}`),
-          );
-        } else {
-          const index = current.messages.indexOf(source);
-          const input = current.messages
-            .slice(0, index)
-            .findLast((message) => message.role === "user");
-          if (input)
-            await current.sendMessage({ role: "user", parts: input.parts });
+          if (!activeSource) return;
+          const requestId = crypto.randomUUID();
+          sendingLockRef.current = true;
+          try {
+            if (isCoachRunMetadata(activeSource.metadata)) {
+              const runCommand: CoachRunCommand = {
+                kind: "retry",
+                requestId,
+                runId: activeSource.metadata.runId,
+                attemptId: activeSource.metadata.attemptId,
+              };
+              // SDK 6 seeds a continuation from the last assistant. An empty, hidden
+              // control message starts a FRESH response; it is not sent/persisted as input.
+              await activeChat.sendMessage(
+                { id: `retry:${requestId}`, role: "user", parts: [] },
+                { body: { runCommand } },
+              );
+              activeChat.setMessages((messages) =>
+                messages.filter((message) => message.id !== `retry:${requestId}`),
+              );
+            } else {
+              const index = activeChat.messages.indexOf(activeSource);
+              const input = activeChat.messages
+                .slice(0, index)
+                .findLast((message) => message.role === "user");
+              if (input)
+                await activeChat.sendMessage({ role: "user", parts: input.parts });
+            }
+          } finally {
+            sendingLockRef.current = false;
+          }
+        };
+        if (
+          latest.current.onBeforeSend &&
+          !latest.current.onBeforeSend(() => {
+            void executeRetry();
+          })
+        ) {
+          return;
         }
+        await executeRetry();
       },
       stop: async () => {
         const current = latest.current.chat;
-        const run = current.messages
-          .at(-1)
-          ?.parts.find((part) => part.type === "data-coach-run");
+        const running = findActiveRunningCoachRun(current.messages);
         try {
-          if (run?.type === "data-coach-run" && run.data.status === "running") {
+          if (running) {
             // Keep reading until the server publishes the durable cancelled state.
-            await cancelCoachRun(run.data.runId, run.data.attemptId);
+            await cancelCoachRun(running.runId, running.attemptId);
+            if (current.status !== "submitted" && current.status !== "streaming") {
+              latest.current.onAfterCancel?.();
+            }
           } else await current.stop();
         } catch (error) {
           latest.current.onStopError(
@@ -217,10 +308,22 @@ export function useCoachMessage<T>(
   select: (message: CoachMessageView) => T,
 ): T {
   const id = useContext(MessageContext);
+  const lastMessageRef = useRef<{ id: string; view: CoachMessageView } | null>(
+    null,
+  );
   return useCoachThread((state) => {
-    const message = state.messages.find((item) => item.id === id);
-    if (!message) throw new Error("CoachMessageProvider is required");
-    return select(message);
+    if (id === null) throw new Error("CoachMessageProvider is required");
+    const found = state.messagesById.get(id);
+    if (found) {
+      lastMessageRef.current = { id, view: found };
+      return select(found);
+    }
+    // Guard against zombie-child notifications during useLayoutEffect right
+    // before a removed or re-keyed message provider unmounts.
+    if (lastMessageRef.current?.id === id) {
+      return select(lastMessageRef.current.view);
+    }
+    throw new Error("CoachMessageProvider is required");
   });
 }
 export function CoachMessageProvider({

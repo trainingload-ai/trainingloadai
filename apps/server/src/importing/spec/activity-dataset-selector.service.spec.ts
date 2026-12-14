@@ -76,6 +76,36 @@ describe('ActivityDatasetSelectorService', () => {
     ).toBe(true);
   });
 
+  it('keeps GARMIN/COROS/WAHOO/FILE primary over APPLE_HEALTH and promotes them over APPLE_HEALTH', () => {
+    for (const primaryKind of [
+      'GARMIN',
+      'GARMIN_PERSONAL_API',
+      'COROS',
+      'COROS_MCP',
+      'WAHOO',
+      'FILE',
+    ]) {
+      expect(
+        selector.shouldPromote({
+          incoming: { score: 95 } as never,
+          current: { score: 60 } as never,
+          sameChecksum: false,
+          incomingSourceKind: 'APPLE_HEALTH',
+          currentSourceKind: primaryKind,
+        }),
+      ).toBe(false);
+      expect(
+        selector.shouldPromote({
+          incoming: { score: 70 } as never,
+          current: { score: 85 } as never,
+          sameChecksum: false,
+          incomingSourceKind: primaryKind,
+          currentSourceKind: 'APPLE_HEALTH',
+        }),
+      ).toBe(true);
+    }
+  });
+
   it('estimates a conservative, explainable quality floor for legacy data', () => {
     const quality = selector.evaluateLegacyActivity(
       {

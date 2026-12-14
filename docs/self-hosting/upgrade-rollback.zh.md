@@ -38,8 +38,8 @@ Cosign。相对 bundle 路径以命令 invocation directory 为基准，而不�
 - `docker/selfhost/compose-contract.json`：独立递增的 `composeSchemaVersion`；
 - `schemas/self-host-upgrade-report.schema.json`：升级/回滚生命周期记录。
 
-当前前 103 个 Prisma migration 冻结为 self-host v1 baseline，baseline release 固定为 `1.1.13`。
-`20261019090000_self_host_ai_configuration` 是第一个后续 `expand` migration。此后每个 migration
+Self-host v1 的基线为 `1.1.13` 的 `0001_core_baseline`。
+从 `0002_neutral_ai_operations` 开始，每个 migration
 必须在 release policy 中精确声明：
 
 - `expand`：先增加兼容结构；
@@ -52,6 +52,15 @@ migration、倒序 release 或过早 contract 都会阻止 release manifest 生�
 每个目标 release 精确列出 `supportedSourceVersions`；不是“任意 N-2”。政策层限制 source 与目标属于同一 major，
 且最多跨两个 minor。`applicationRollbackTo` 必须是该 source 集合的子集。初始 self-host v1 没有伪造旧版兼容数据，
 因此 `1.1.13` 的两个列表为空；从真实后续 release 开始积累可演练的兼容矩阵。
+
+### 1.4.0 的升级范围
+
+1.4.0 接受从 1.3.0 至 1.3.4 的直接升级。1.1.x 已超出两个次版本的窗口，请先核对目标中间版本的签名包及兼容清单。
+升级涉及计划归并、运动员记忆转换和旧表清理，必须先验证备份。1.4.0 不支持切回旧应用或降级数据库。
+
+1.3.0 引入的 `t_plan_fixed_completion_policy`、`t_coach_cycle_review_job`、
+`t_coach_plan_validation_rejection` 和 `t_independent_workout_draft` 已停止使用。
+Self-host 和 Desktop 在 1.4.0 保留这四张表，最早可在 1.5.0 删除。
 
 Application rollback 还要求本机 source 的三个 image setting 已经是 digest reference。SH10 release builder 直接把
 已认证 manifest 的 digest 写入配置模板；正式 installer 不解析 tag。直接从源码构建或仍使用 mutable tag 的实例不能

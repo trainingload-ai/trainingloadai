@@ -2,14 +2,13 @@
 
 import { sectionHeaderClassName } from "@/components/ui/section-header";
 
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect } from "react";
+import { useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ConfirmDialog } from "@/components/ui/confirmDialog";
 import { ZoneEditor, ZONE_TYPES, Benchmark } from "./zoneEditor";
-import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
-import { RotateCcw } from "lucide-react";
 import { BenchmarkType, UserProfile } from "@/api/settings";
 import { SportType } from "@/api/activities";
 import { useResetUserZone } from "@/hooks/useUserZones";
@@ -17,9 +16,35 @@ import { resolveLthrForCalculation } from "@shared/lthr";
 
 export { BenchmarkType };
 
+function normalizeZoneTabParam(raw: string | null | undefined): ZONE_TYPES | null {
+  const clean = (raw ?? "").trim().toLowerCase().replace(/[\s-]+/g, "_");
+  if (!clean) return null;
+  if (clean === "pace") return ZONE_TYPES.PACE;
+  if (clean === "heart_rate" || clean === "heartrate" || clean === "hr") {
+    return ZONE_TYPES.HEART_RATE;
+  }
+  if (clean === "power") return ZONE_TYPES.POWER;
+  return null;
+}
+
+function normalizeZoneSportParam(raw: string | null | undefined): SportType | null {
+  const clean = (raw ?? "").trim().toUpperCase();
+  if (clean === SportType.RUN) return SportType.RUN;
+  if (clean === SportType.CYCLING) return SportType.CYCLING;
+  if (clean === SportType.SWIM) return SportType.SWIM;
+  return null;
+}
+
 export function ZoneSettings() {
   const t = useTranslations("ZoneSettings");
-  const [activeTab, setActiveTab] = useState(ZONE_TYPES.POWER);
+  const searchParams = useSearchParams();
+  const urlTab = normalizeZoneTabParam(
+    searchParams?.get("zoneTab") ?? searchParams?.get("tab"),
+  );
+  const urlSport = normalizeZoneSportParam(searchParams?.get("sport"));
+  const [activeTab, setActiveTab] = useState<ZONE_TYPES>(
+    () => urlTab ?? ZONE_TYPES.POWER,
+  );
 
   // Dirty state management
   const [isDirty, setIsDirty] = useState(false);
@@ -33,8 +58,20 @@ export function ZoneSettings() {
   const [resetKey, setResetKey] = useState(0);
   const resetMutation = useResetUserZone();
   const [currentSportType, setCurrentSportType] = useState<SportType>(
-    SportType.CYCLING,
+    () => urlSport ?? SportType.CYCLING,
   );
+
+  useEffect(() => {
+    if (urlTab && !isDirty) {
+      setActiveTab(urlTab);
+    }
+  }, [urlTab, isDirty]);
+
+  useEffect(() => {
+    if (urlSport && !isDirty) {
+      setCurrentSportType(urlSport);
+    }
+  }, [urlSport, isDirty]);
 
   const handleTabChange = (value: string) => {
     if (isDirty) {
@@ -179,6 +216,21 @@ export function ZoneSettings() {
     [t],
   );
 
+  const activeBenchmarks =
+    activeTab === ZONE_TYPES.POWER
+      ? powerBenchmarks
+      : activeTab === ZONE_TYPES.HEART_RATE
+        ? hrBenchmarks
+        : paceBenchmarks;
+
+  const tabsList = (
+    <TabsList className="h-9 shrink-0 bg-neutral-200/70 dark:bg-muted">
+      <TabsTrigger value={ZONE_TYPES.POWER}>{t("power")}</TabsTrigger>
+      <TabsTrigger value={ZONE_TYPES.HEART_RATE}>{t("heartRate")}</TabsTrigger>
+      <TabsTrigger value={ZONE_TYPES.PACE}>{t("pace")}</TabsTrigger>
+    </TabsList>
+  );
+
   return (
     <section>
       <ConfirmDialog
@@ -216,53 +268,17 @@ export function ZoneSettings() {
 
       <div className="rounded-md bg-neutral-100 p-3 dark:bg-muted/45">
         <Tabs value={activeTab} onValueChange={handleTabChange}>
-          <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-            <TabsList className="space-x-2 bg-neutral-200/70 dark:bg-muted">
-              <TabsTrigger value={ZONE_TYPES.POWER}>{t("power")}</TabsTrigger>
-              <TabsTrigger value={ZONE_TYPES.HEART_RATE}>{t("heartRate")}</TabsTrigger>
-              <TabsTrigger value={ZONE_TYPES.PACE}>{t("pace")}</TabsTrigger>
-            </TabsList>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => setShowResetDialog(true)}
-              className="w-full justify-center sm:w-auto"
-            >
-              <RotateCcw className="h-4 w-4" />
-              {t("reset")}
-            </Button>
-          </div>
-
-          <TabsContent value={ZONE_TYPES.POWER} className="space-y-4">
-            <ZoneEditor
-              key={`${ZONE_TYPES.POWER}-${resetKey}`}
-              zoneType={ZONE_TYPES.POWER}
-              defaultSport={currentSportType}
-              onDirtyChange={setIsDirty}
-              benchmarks={powerBenchmarks}
-              onSportChange={setCurrentSportType}
-            />
-          </TabsContent>
-          <TabsContent value={ZONE_TYPES.HEART_RATE}>
-            <ZoneEditor
-              key={`${ZONE_TYPES.HEART_RATE}-${resetKey}`}
-              zoneType={ZONE_TYPES.HEART_RATE}
-              defaultSport={currentSportType}
-              onDirtyChange={setIsDirty}
-              benchmarks={hrBenchmarks}
-              onSportChange={setCurrentSportType}
-            />
-          </TabsContent>
-          <TabsContent value={ZONE_TYPES.PACE}>
-            <ZoneEditor
-              key={`${ZONE_TYPES.PACE}-${resetKey}`}
-              zoneType={ZONE_TYPES.PACE}
-              defaultSport={currentSportType}
-              onDirtyChange={setIsDirty}
-              benchmarks={paceBenchmarks}
-              onSportChange={setCurrentSportType}
-            />
-          </TabsContent>
+          <ZoneEditor
+            key={`${activeTab}-${urlSport ?? ""}-${resetKey}`}
+            zoneType={activeTab}
+            defaultSport={currentSportType}
+            onDirtyChange={setIsDirty}
+            benchmarks={activeBenchmarks}
+            onSportChange={setCurrentSportType}
+            tabsList={tabsList}
+            onReset={() => setShowResetDialog(true)}
+            resetLabel={t("reset")}
+          />
         </Tabs>
       </div>
     </section>

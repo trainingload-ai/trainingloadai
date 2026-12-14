@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
-import { isSeoIndexedLanguage } from "@/lib/i18n";
+import { setRequestLocale } from "next-intl/server";
+import { isSeoIndexedLanguage, i18n } from "@/lib/i18n";
 import { absoluteAlternatesForPath, localePrefix } from "@/lib/locale-url";
 import { getRunningPlan } from "@/lib/running-plan-pages";
 import { DistancePlanExperience } from "@/components/DistancePlanExperience";
@@ -7,6 +8,10 @@ import { DistancePlanExperience } from "@/components/DistancePlanExperience";
 function getSiteUrl() {
   const raw = process.env.NEXT_PUBLIC_BASE_URL ?? "https://www.trainingload.ai";
   return raw.replace(/\/+$/, "");
+}
+
+export function generateStaticParams() {
+  return i18n.languages.map((lang) => ({ lang }));
 }
 
 export async function generateMetadata({
@@ -50,6 +55,7 @@ export default async function FiveKTrainingPlanPage({
   params: Promise<{ lang: string }>;
 }) {
   const { lang } = await params;
+  setRequestLocale(lang);
   const plan = await getRunningPlan("5k-training-plan", lang);
   return <DistancePlanExperience lang={lang} plan={plan} />;
 }

@@ -1,7 +1,8 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Loader2 } from "lucide-react";
+import { Loading03Icon } from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 import {
@@ -78,11 +79,12 @@ export function HomeContinuationProposalCard() {
   const busy = applyMutation.isPending || rejectMutation.isPending;
 
   return (
-    <section
-      aria-label={t("decisionStack.startNextTitle")}
-      data-testid="home-continuation-proposal"
-      className="flex flex-col gap-3 rounded-xl border border-border/70 bg-neutral-100 p-4 dark:bg-surface-strong pc:flex-row pc:items-center pc:justify-between pc:rounded-surface pc:px-4 pc:py-3"
-    >
+    <div className="@container/continuation w-full min-w-0">
+      <section
+        aria-label={t("decisionStack.startNextTitle")}
+        data-testid="home-continuation-proposal"
+        className="flex flex-col gap-3 rounded-card bg-card p-4 shadow-card @min-[520px]/continuation:flex-row @min-[520px]/continuation:items-center @min-[520px]/continuation:justify-between @min-[520px]/continuation:px-5 @min-[520px]/continuation:py-4"
+      >
       <div className="min-w-0 space-y-1">
         <div className="flex flex-wrap items-center gap-2">
           <h2 className="text-sm font-semibold text-foreground">
@@ -115,11 +117,12 @@ export function HomeContinuationProposalCard() {
           onClick={() => applyMutation.mutate(decision)}
         >
           {applyMutation.isPending ? (
-            <Loader2 className="me-1.5 size-3.5 animate-spin" aria-hidden />
+            <HugeIcon icon={Loading03Icon} className="me-2 size-3.5 animate-spin" aria-hidden />
           ) : null}
           {t("decisionStack.confirm")}
         </Button>
       </div>
     </section>
+    </div>
   );
 }

@@ -143,9 +143,12 @@ export class FitnessCalculationService {
       return await this.prepareInternal(context, request, leaseOwner);
     } finally {
       this.inFlight.delete(context.userId);
-      await this.prisma.fitnessEvidenceRevision.updateMany({
-        where: { userId: context.userId, leaseOwner },
-        data: { leaseOwner: null, leaseUntil: null },
+      await this.prisma.$transaction(async (tx) => {
+        await lockFitnessUser(tx, context.userId);
+        await tx.fitnessEvidenceRevision.updateMany({
+          where: { userId: context.userId, leaseOwner },
+          data: { leaseOwner: null, leaseUntil: null },
+        });
       });
     }
   }
@@ -989,9 +992,12 @@ export class FitnessCalculationService {
     if (!updated.count)
       return (await this.calculation(context, id))
         .result as unknown as FitnessAssessmentResult;
-    await this.prisma.fitnessAssessmentTask.update({
-      where: { id: c.taskId },
-      data: { stage: 'RESULT' },
+    await this.prisma.$transaction(async (tx) => {
+      await lockFitnessUser(tx, context.userId);
+      await tx.fitnessAssessmentTask.update({
+        where: { id: c.taskId },
+        data: { stage: 'RESULT' },
+      });
     });
     this.logger.log(
       JSON.stringify({

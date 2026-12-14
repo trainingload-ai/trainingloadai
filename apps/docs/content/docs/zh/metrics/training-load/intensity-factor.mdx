@@ -1,18 +1,16 @@
 ---
-title: 强度系数 IF 是什么？用标准化功率除以 FTP 解读强度
+title: 强度系数（IF）
 description: 强度系数（IF）等于标准化功率除以 FTP。用它判断骑行或跑步相对当前阈值有多难、对照训练区间，并看 IF 如何以平方关系推动训练压力分数。
 keywords: ["强度系数", "IF 骑行", "NP/FTP", "跑步强度系数", "IF 训练区间"]
 ---
 
-# 强度系数 IF 是什么？用标准化功率除以 FTP 解读强度
+# 强度系数（IF）
 
-**强度系数（IF）**是相对阈值的训练强度：[标准化功率](/zh/docs/metrics/power/normalized-power) ÷ [FTP](/zh/docs/metrics/power/functional-threshold-power)。它回答“这节课有多难”，所以 150 W 对一个人是轻松骑，对另一个人可能是全力。
-
-它解决了“这次训练到底有多难？”这个问题，并且让不同能力水平的运动员之间的训练强度变得可比。
+**强度系数（IF）**是相对阈值的训练强度：[标准化功率（NP）](/zh/docs/metrics/power/normalized-power) ÷ [FTP](/zh/docs/metrics/power/functional-threshold-power)。它回答“这节课到底有多难”，让不同能力水平的运动员之间的训练强度变得可比——同样是 150 W，对一个人可能是轻松骑，对另一个人可能已经接近全力。
 
 ## 计算公式
 
-IF 是 [标准化功率 (NP)](/zh/docs/metrics/power/normalized-power) 与 [功能性阈值功率 (FTP)](/zh/docs/metrics/power/functional-threshold-power) 的比值：
+IF 是[标准化功率（NP）](/zh/docs/metrics/power/normalized-power)与[功能性阈值功率（FTP）](/zh/docs/metrics/power/functional-threshold-power)的比值：
 
 $$
 IF = \frac{NP}{FTP}
@@ -39,7 +37,7 @@ $$
 IF_{pace} = \frac{NGP}{ThresholdPace}
 $$
 
-*注：[NGP (Normalized Graded Pace)](/zh/docs/metrics/pace/normalized-graded-pace) 是经坡度调整后的归一化配速。*
+*注：[标准化坡度配速（NGP）](/zh/docs/metrics/pace/normalized-graded-pace) 是经过坡度修正并按高强度加权平滑后的跑步等效配速。*
 
 ## 为什么要关注 IF？
 
@@ -73,7 +71,7 @@ IF 是判断一次训练属于哪个能量系统的最快方式：
 | **半大铁 (70.3)** | **0.75 - 0.85** | 上沿偏激进，是否可行取决于跑步能力和耐受度。 |
 | **标铁 (Olympic)** | **0.85 - 0.95** | 接近阈值骑行，为跑步留一点余地。 |
 
-### 3. 训练压力分数(TSS) 的核心组件
+### 3. 训练压力分数（TSS）的核心组件
 IF 是计算 **[TSS](./training-stress-score)** 的乘数因子，它决定了 TSS 的增长速率。
 $$
 TSS = \frac{t \times NP \times IF}{FTP \times 3600} \times 100
@@ -109,14 +107,14 @@ Trainingload.ai 会用 IF 判断一次训练的强度属性，而不只是看总
 
 ### IF 怎样改变 TSS？
 
-TSS 随 IF² 上升。IF 提高一点，比同样增加时长更伤负荷，所以 FTP 不准会同时扭曲 IF 和 TSS。
+TSS 随 IF² 增长。IF 小幅提高对总负荷的推高远大于同等比例地拉长时长，因此 FTP 设置不准会同时扭曲 IF 和 TSS。
 
 ## 下一步
 
-- [看训练压力分数 TSS 怎么算](/zh/docs/metrics/training-load/training-stress-score)
-- [用时长、NP 和 FTP 计算 TSS](/zh/tss-calculator)
-- [从活动文件估算 FTP 训练负荷](/zh/ftp-calculator)
-- [计算功率训练负荷区间](/zh/power-zones-calculator)
+- [训练压力分数（TSS）](/zh/docs/metrics/training-load/training-stress-score)
+- [TSS 计算器](/zh/tss-calculator)
+- [FTP 计算器](/zh/ftp-calculator)
+- [功率区间计算器](/zh/power-zones-calculator)
 - [在计划里管理 CTL、ATL、TSB 训练负荷](/zh/training-load)
 
 > Normalized Power (NP), Intensity Factor (IF) 以及 Training Stress Score (TSS) 皆为 [Peaksware, LLC](https://trainingpeaks.com/) 所拥有的注册商标。

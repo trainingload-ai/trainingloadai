@@ -31,6 +31,13 @@ function createService(overrides?: { baseline?: Record<string, unknown> }) {
         _options: unknown,
       ): Promise<unknown> => undefined,
     ),
+    appendWorkoutsToPrimaryPlan: jest.fn(
+      async (
+        _userId: unknown,
+        _input: unknown,
+        _options: unknown,
+      ): Promise<unknown> => undefined,
+    ),
     getPlanDetail: jest.fn(
       async (
         _userId: unknown,
@@ -318,6 +325,9 @@ describe('PlanTemplateService', () => {
     ]);
     expect(response.draft.sourceType).toBe('TEMPLATE');
     expect(prisma.planTemplatePreview.create).toHaveBeenCalledTimes(1);
+    expect(prisma.planTemplatePreview.create.mock.calls[0][0]).toMatchObject({
+      select: { id: true },
+    });
     const call = prisma.planTemplatePreview.create.mock.calls[0][0] as {
       data: { payload: unknown; expiresAt: Date };
     };
@@ -446,7 +456,7 @@ describe('PlanTemplateService', () => {
     );
   });
 
-  it('returns an already-created official draft on retry', async () => {
+  it.each([false, true])('returns a consumed preview on retry even after expiry (template changed: %s)', async (changed) => {
     const { service, prisma, plans } = createService();
     prisma.planTemplatePreview.findFirst.mockResolvedValue({
       id: 'preview-1',
@@ -455,8 +465,8 @@ describe('PlanTemplateService', () => {
       userId: 'user-1',
       tokenHash: 'hash',
       templateKey: 'RUN_5K_FIRST',
-      templateVersion: '1.0.1',
-      templateContentHash: service.listPublic('en').templates[0].contentHash,
+      templateVersion: changed ? '1.0.0' : '1.0.1',
+      templateContentHash: changed ? 'previous-content' : service.listPublic('en').templates[0].contentHash,
       variantId: '9-week',
       locale: 'en',
       normalizedInput: {},
@@ -469,15 +479,25 @@ describe('PlanTemplateService', () => {
       plan: { id: 'plan-1', status: 'DRAFT' },
     });
 
-    await expect(
-      service.instantiate('user-1', 'first-5k', 'a'.repeat(43)),
-    ).resolves.toMatchObject({
-      plan: { id: 'plan-1', status: 'DRAFT' },
-      reused: true,
-    });
-    expect(prisma.$transaction).not.toHaveBeenCalled();
-    expect(plans.createPlan).not.toHaveBeenCalled();
-  });
+      await expect(
+        service.instantiate('user-1', 'first-5k', 'a'.repeat(43)),
+      ).resolves.toMatchObject({
+        plan: { id: 'plan-1', status: 'DRAFT' },
+        reused: true,
+      });
+      expect(prisma.$transaction).not.toHaveBeenCalled();
+      expect(prisma.planTemplatePreview.findFirst).toHaveBeenCalledWith({
+        where: { tokenHash: expect.any(String), userId: 'user-1' },
+        select: {
+          templateKey: true,
+          templateVersion: true,
+          templateContentHash: true,
+          createdPlanId: true,
+        },
+      });
+      expect(plans.createPlan).not.toHaveBeenCalled();
+    },
+  );
 
   it('creates one official draft transactionally for a FREE user and returns it on token retry', async () => {
     const { service, prisma, plans } = createService();
@@ -514,20 +534,24 @@ describe('PlanTemplateService', () => {
     prisma.$transaction.mockImplementation(async (callback: unknown) =>
       (callback as (value: unknown) => Promise<unknown>)(tx),
     );
-    plans.createPlan.mockResolvedValue({
-      plan: { id: 'plan-1', status: 'DRAFT' },
+    plans.appendWorkoutsToPrimaryPlan.mockResolvedValue({
+      plan: { id: 'plan-1', status: 'ACTIVE' },
+      addedCount: 0,
+      workoutIds: [],
+      overlappedDates: [],
     });
 
     await expect(
       service.instantiate('user-1', 'first-5k', 'a'.repeat(43)),
     ).resolves.toMatchObject({
-      plan: { id: 'plan-1', status: 'DRAFT' },
+      plan: { id: 'plan-1', status: 'ACTIVE' },
       reused: false,
     });
-    expect(plans.createPlan).toHaveBeenCalledTimes(1);
+    expect(plans.appendWorkoutsToPrimaryPlan).toHaveBeenCalledTimes(1);
     expect(tx.planTemplatePreview.update).toHaveBeenCalledWith({
       where: { id: 'preview-1' },
       data: { createdPlanId: 'plan-1' },
+      select: { id: true },
     });
 
     tx.planTemplatePreview.findFirst.mockResolvedValue({
@@ -535,7 +559,7 @@ describe('PlanTemplateService', () => {
       createdPlanId: 'plan-1',
     });
     plans.getPlanDetail.mockResolvedValue({
-      plan: { id: 'plan-1', status: 'DRAFT' },
+      plan: { id: 'plan-1', status: 'ACTIVE' },
     });
     await expect(
       service.instantiate('user-1', 'first-5k', 'a'.repeat(43)),
@@ -543,7 +567,7 @@ describe('PlanTemplateService', () => {
       plan: { id: 'plan-1' },
       reused: true,
     });
-    expect(plans.createPlan).toHaveBeenCalledTimes(1);
+    expect(plans.appendWorkoutsToPrimaryPlan).toHaveBeenCalledTimes(1);
   });
 
   it('rejects expired, cross-user and stale previews without creating a plan', async () => {
@@ -603,6 +627,18 @@ describe('PlanTemplateService', () => {
     await expect(
       service.instantiate('user-1', 'first-5k', 'a'.repeat(43)),
     ).rejects.toBeInstanceOf(GoneException);
+
+    // Deleting the destination sets createdPlanId to null, not consumedAt.
+    const deleted = { ...validRow, consumedAt: new Date(), expiresAt: new Date(Date.now() + 60_000) };
+    tx.planTemplatePreview.findFirst.mockResolvedValue(deleted);
+    tx.planTemplatePreview.findUnique.mockResolvedValue(deleted);
+    await expect(
+      service.instantiate('user-1', 'first-5k', 'a'.repeat(43)),
+    ).rejects.toBeInstanceOf(GoneException);
+    expect(tx.planTemplatePreview.updateMany).toHaveBeenCalledWith(
+      expect.objectContaining({ where: expect.objectContaining({ consumedAt: null }) }),
+    );
+    expect(plans.appendWorkoutsToPrimaryPlan).not.toHaveBeenCalled();
     expect(plans.createPlan).not.toHaveBeenCalled();
   });
 
@@ -649,6 +685,10 @@ describe('PlanTemplateService', () => {
     ).resolves.toMatchObject({
       plan: { id: 'plan-winner', status: 'DRAFT' },
       reused: true,
+    });
+    expect(tx.planTemplatePreview.findUnique).toHaveBeenCalledWith({
+      where: { id: 'preview-1', userId: 'user-1' },
+      select: { createdPlanId: true },
     });
     expect(plans.createPlan).not.toHaveBeenCalled();
   });
@@ -706,5 +746,22 @@ describe('PlanTemplateService', () => {
     expect(scheduler.alignStartAfterLongRunDay('2026-09-02', 6)).toBe(
       '2026-09-06',
     );
+  });
+
+  it('allows direct lightweight template preview even when eligibility is advisory NOT_ELIGIBLE or INPUT_REQUIRED (G11)', async () => {
+    const { service } = createService();
+    const response = await service.createPreview(
+      'user-1',
+      'target-half-marathon',
+      {
+        startDate: '2026-09-09',
+        preferredWeekdays: [1, 2, 4, 5, 7],
+        longRunWeekday: 7,
+        locale: 'en',
+      },
+    );
+    expect(response.previewToken).toBeTruthy();
+    expect(response.eligibility?.status).toBe('INPUT_REQUIRED');
+    expect(response.draft.workouts.length).toBeGreaterThan(0);
   });
 });

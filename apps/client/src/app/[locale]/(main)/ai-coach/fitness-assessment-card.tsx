@@ -1,19 +1,16 @@
 "use client";
-import { useState } from "react";
-import { useLocale, useTranslations } from "next-intl";
+import { useEffect, useState } from "react";
+import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { CoachCard } from "./cards/CoachCard";
 import {
   isFitnessResult,
   fitnessMessageKey,
   fitnessAdoptionMessageKey,
-  fitnessCheckText,
-  fitnessDateTime,
-  fitnessEvidenceSummary,
   fitnessMetricLabel,
   canRecomputeFitnessResult,
-  isFitnessApplyOptionExpired,
 } from "@shared/fitness-assessment";
+
 export function FitnessAssessmentCard({
   input,
   disabled,
@@ -23,7 +20,6 @@ export function FitnessAssessmentCard({
   disabled?: boolean;
   onAction?: (text: string, content: unknown) => void | Promise<void>;
 }) {
-  const locale = useLocale();
   const t = useTranslations("AiCoachPage.fitnessAssessment");
   const metricText = useTranslations("dashboard.fitnessStatus");
   const metricLabel = (metric: Parameters<typeof fitnessMetricLabel>[0]) =>
@@ -31,7 +27,10 @@ export function FitnessAssessmentCard({
   const [busy, setBusy] = useState(false),
     [sent, setSent] = useState(false),
     [error, setError] = useState(false),
-    [checkedAt, setCheckedAt] = useState(Date.now);
+    [checkedAt, setCheckedAt] = useState<number | null>(null);
+  useEffect(() => {
+    setCheckedAt(Date.now());
+  }, []);
   if (!isFitnessResult(input)) return null;
   const r = input;
   if (
@@ -40,7 +39,6 @@ export function FitnessAssessmentCard({
   ) {
     return null;
   }
-  const segment = r.evidence.segment;
   const send = async (text: string, content: unknown) => {
     if (!onAction || busy || disabled) return;
     setBusy(true);
@@ -55,153 +53,125 @@ export function FitnessAssessmentCard({
     }
   };
   const locked = !!disabled || busy || sent || !onAction;
-  const canRecompute = canRecomputeFitnessResult(r, checkedAt);
+  const canRecompute =
+    checkedAt !== null && canRecomputeFitnessResult(r, checkedAt);
   const canOfferWorkout = r.nextActions.includes("OFFER_WORKOUT");
-  const hasActions =
-    r.applyOptions.length > 0 || canRecompute || canOfferWorkout;
+  const hasActions = canRecompute || canOfferWorkout;
+  const sportLabel = t(`sports.${r.sport}`);
+
   return (
-    <CoachCard
-      title={t("title")}
-      subtitle={`${t(`sports.${r.sport}`)} · ${fitnessDateTime(r.assessedAt, locale, r.timezone)}`}
+    <article
+      data-fitness-assessment-card=""
+      className="not-prose w-full min-w-0 space-y-2 rounded-card bg-card p-4 text-sm shadow-card"
     >
-      <div className="space-y-3 text-sm">
-        <p>{t(`statuses.${r.status}`)}</p>
-        {r.candidates.map((c) => (
-          <p key={c.metric} className="font-medium tabular-nums">
-            {metricLabel(c.metric)}: {c.currentValue ?? "—"} → {c.value}{" "}
-            {c.unit}
-            {c.currentRecordedAt
-              ? ` (${t("priorRecord")}: ${c.currentRecordedAt.slice(0, 10)})`
-              : ""}
-          </p>
-        ))}
-        {r.reasonCode && <p>{t(`reasons.${r.reasonCode}`)}</p>}
-        <p className="text-muted-foreground">
-          {r.application ? t("adopted") : t("noWrite")}
-        </p>
-        {segment && (
-          <p>
-            {t("testSegment")}: {segment.startSeconds / 60}–
-            {segment.endSeconds / 60} min
-          </p>
-        )}
-        {r.observations.map((o) => (
-          <p key={o.metric}>
-            {fitnessMessageKey("observations", o.metric)
-              ? t(fitnessMessageKey("observations", o.metric)!)
-              : o.metric}
-            : {o.value.toFixed(1)} {o.unit}
-          </p>
-        ))}
-        <details>
-          <summary className="cursor-pointer">{t("details")}</summary>
-          <div className="mt-2 space-y-2 text-muted-foreground">
-            <p>
-              {fitnessMessageKey("methods", r.method.id)
-                ? t(fitnessMessageKey("methods", r.method.id)!)
-                : r.method.id}{" "}
-              · {fitnessEvidenceSummary(r.evidence, t)}
-            </p>
-            <p>
-              {fitnessDateTime(r.evidence.from, locale, r.timezone)} —{" "}
-              {fitnessDateTime(r.evidence.to, locale, r.timezone)} {r.timezone}
-            </p>
-            {r.evidence.checks.map((c) => (
-              <p key={c.code}>{fitnessCheckText(c, t)}</p>
-            ))}
-            {r.limitations.map((v) => (
-              <p key={v}>
-                {t(
-                  fitnessMessageKey("limitations", v) ?? "limitations.unknown",
-                )}
+      {r.applyOptions.length > 0 ? (
+        <div className="space-y-3">
+          {r.applyOptions.map((o) => (
+            <div key={o.id} className="space-y-1">
+              <p className="text-xs tabular-nums text-muted-foreground">
+                {[o.effectiveDate, sportLabel].filter(Boolean).join(" · ")}
               </p>
-            ))}
-          </div>
-        </details>
-        {r.applyOptions.map((o) => (
-          <div
-            key={o.id}
-            className="space-y-2 rounded-md bg-background/80 p-3 dark:bg-background/45"
-          >
-            <p>
-              {o.effectiveDate} ·{" "}
-              {o.changes
-                .map(
-                  (c) =>
-                    `${metricLabel(c.metric)} ${c.currentValue ?? "—"} → ${c.value} ${c.unit}`,
-                )
-                .join(", ")}
+              <p className="text-sm font-semibold tabular-nums text-foreground">
+                {o.changes
+                  .map(
+                    (c) =>
+                      `${metricLabel(c.metric)} ${c.currentValue ?? "—"} → ${c.value} ${c.unit}`,
+                  )
+                  .join(" · ")}
+              </p>
+              <p className="text-xs leading-5 text-muted-foreground">
+                {r.application ? t("adopted") : t(fitnessAdoptionMessageKey(r))}
+              </p>
+              {!r.application ? (
+                <p className="text-xs leading-5 text-muted-foreground">
+                  {t("zoneImpact")}
+                </p>
+              ) : null}
+            </div>
+          ))}
+        </div>
+      ) : r.candidates.length > 0 ? (
+        <div className="space-y-1">
+          <p className="text-xs text-muted-foreground">{sportLabel}</p>
+          {r.candidates.map((c) => (
+            <p
+              key={c.metric}
+              className="text-sm font-semibold tabular-nums text-foreground"
+            >
+              {metricLabel(c.metric)} {c.currentValue ?? "—"} → {c.value}{" "}
+              {c.unit}
             </p>
-            <p>{t(fitnessAdoptionMessageKey(r))}</p>
-            <p className="text-muted-foreground">{t("zoneImpact")}</p>
-          </div>
-        ))}
-        {hasActions && (
-          <div className="flex flex-wrap items-center gap-2">
-            {r.applyOptions.map((o) => (
-              <Button
-                key={o.id}
-                size="sm"
-                disabled={
-                  locked ||
-                  !!r.application ||
-                  o.changes.some((c) => c.metric === "VDOT") ||
-                  isFitnessApplyOptionExpired(o, checkedAt)
-                }
-                onClick={() => {
-                  const now = Date.now();
-                  if (isFitnessApplyOptionExpired(o, now)) {
-                    setCheckedAt(now);
-                    return;
-                  }
-                  void send(t("apply"), {
-                    kind: "fitness_apply_confirmation",
-                    calculationId: r.calculationId,
-                    applyOptionId: o.id,
-                    proposalDigest: o.proposalDigest,
-                  });
-                }}
-              >
-                {t("apply")}
-              </Button>
-            ))}
-            {canRecompute && (
-              <Button
-                size="sm"
-                variant="outline"
-                disabled={locked}
-                onClick={() =>
-                  void send(t("recompute"), {
-                    kind: "fitness_recompute",
-                    taskId: r.taskId,
-                    calculationId: r.calculationId,
-                  })
-                }
-              >
-                {t("recompute")}
-              </Button>
-            )}
-            {canOfferWorkout && (
-              <Button
-                size="sm"
-                variant="outline"
-                disabled={locked}
-                onClick={() =>
-                  void send(t("testDraft"), {
-                    kind: "fitness_workout_request",
-                    taskId: r.taskId,
-                  })
-                }
-              >
-                {t("testDraft")}
-              </Button>
-            )}
-          </div>
-        )}
-        {sent && <p role="status">{t("sent")}</p>}
-        {error && <p role="alert">{t("failure")}</p>}
-      </div>
-    </CoachCard>
+          ))}
+          {r.reasonCode ? (
+            <p className="text-xs leading-5 text-muted-foreground">
+              {t(`reasons.${r.reasonCode}`)}
+            </p>
+          ) : null}
+        </div>
+      ) : (
+        <div className="space-y-1">
+          <p className="text-xs text-muted-foreground">{sportLabel}</p>
+          {r.observations.map((o) => (
+            <p
+              key={o.metric}
+              className="text-sm font-semibold tabular-nums text-foreground"
+            >
+              {fitnessMessageKey("observations", o.metric)
+                ? t(fitnessMessageKey("observations", o.metric)!)
+                : o.metric}
+              : {o.value.toFixed(1)} {o.unit}
+            </p>
+          ))}
+        </div>
+      )}
+
+      {hasActions ? (
+        <div className="flex flex-wrap items-center gap-2 pt-1">
+          {canRecompute ? (
+            <Button
+              size="sm"
+              variant="outline"
+              disabled={locked}
+              onClick={() =>
+                void send(t("recompute"), {
+                  kind: "fitness_recompute",
+                  taskId: r.taskId,
+                  calculationId: r.calculationId,
+                })
+              }
+            >
+              {t("recompute")}
+            </Button>
+          ) : null}
+          {canOfferWorkout ? (
+            <Button
+              size="sm"
+              variant="outline"
+              disabled={locked}
+              onClick={() =>
+                void send(t("testDraft"), {
+                  kind: "fitness_workout_request",
+                  taskId: r.taskId,
+                })
+              }
+            >
+              {t("testDraft")}
+            </Button>
+          ) : null}
+        </div>
+      ) : null}
+
+      {sent ? (
+        <p role="status" className="text-xs text-muted-foreground">
+          {t("sent")}
+        </p>
+      ) : null}
+      {error ? (
+        <p role="alert" className="text-xs text-destructive">
+          {t("failure")}
+        </p>
+      ) : null}
+    </article>
   );
 }
 

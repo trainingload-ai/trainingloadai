@@ -58,6 +58,10 @@ const siteUrl = (
 const pageUrl = `${siteUrl}${CYCLING_CALORIE_PATH}`;
 const chartRows = buildCyclingCalorieChartRows();
 
+export function generateStaticParams() {
+  return [{ lang: "en" }];
+}
+
 export async function generateMetadata({
   params,
 }: {

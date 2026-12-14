@@ -2,7 +2,8 @@
 
 import { useEffect, useId, useRef, type ReactNode } from "react";
 import { useMutation } from "@tanstack/react-query";
-import { RefreshCw } from "lucide-react";
+import { RefreshIcon } from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 
@@ -47,7 +48,7 @@ export function CalendarScheduleReloadOverlay({
       aria-labelledby={titleId}
       className="absolute inset-0 z-20 grid place-items-center overflow-y-auto bg-background/75 p-4"
     >
-      <div className="w-full max-w-sm space-y-3 rounded-lg border bg-background p-4 shadow-sm sm:p-5">
+      <div className="w-full max-w-sm space-y-3 rounded-popover bg-popover p-5 shadow-popover">
         <h2 id={titleId} className="font-semibold">{title ?? t("recovery.unavailableTitle")}</h2>
         <fieldset disabled={reload.isPending} className="contents">
           <div id={detailId} className="space-y-2 text-sm text-muted-foreground">
@@ -65,7 +66,7 @@ export function CalendarScheduleReloadOverlay({
             aria-disabled={disabled || reload.isPending}
             onClick={() => { if (!disabled && !reload.isPending) reload.mutate(); }}
           >
-            <RefreshCw aria-hidden="true" className={reload.isPending ? "motion-safe:animate-spin" : undefined} />
+            <HugeIcon icon={RefreshIcon} aria-hidden="true" className={reload.isPending ? "motion-safe:animate-spin" : undefined} />
             {t(reload.isPending ? "refreshingSchedule" : retryDraft ? "recovery.retryDraft" : "recovery.refreshSchedule")}
           </Button>
         </div>

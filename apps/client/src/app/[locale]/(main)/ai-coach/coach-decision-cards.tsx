@@ -2,11 +2,13 @@
 
 import * as React from "react";
 import type { UIMessage } from "ai";
-import { Check } from "lucide-react";
+import { Tick02Icon } from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { cn } from "@/lib/utils";
+import { isCourseChangeDecision } from "@/components/coach-panel/coach-course-changes";
 import {
   getCoachAssistantToolItemsByName,
   getCoachConversationItemsFromAssistantContent,
@@ -98,23 +100,23 @@ function CoachDecisionDraftTabs({
       onValueChange={setSelectedDecisionId}
       className="w-full"
     >
-      <TabsList className="h-auto max-w-full flex-wrap justify-start bg-neutral-100 p-1 dark:bg-muted/45">
+      <TabsList className="h-auto max-w-full flex-wrap justify-start bg-surface p-1">
         {drafts.map((draft, index) => (
           <TabsTrigger
             key={draft.decisionId}
             value={draft.decisionId}
-            className="h-7 gap-1.5 rounded-sm px-2.5 text-mobile-caption pc:text-xs"
+            className="h-7 gap-2 rounded-control px-3 text-mobile-caption pc:text-xs"
           >
             <span
               aria-hidden
               className={cn(
-                "inline-flex h-3.5 w-3.5 items-center justify-center rounded-full border",
+                "inline-flex h-4 w-4 items-center justify-center rounded-full",
                 activeDecisionId === draft.decisionId
-                  ? "border-foreground bg-foreground text-background"
-                  : "border-border bg-background text-transparent",
+                  ? "bg-foreground text-background"
+                  : "bg-muted text-transparent",
               )}
             >
-              <Check className="h-2.5 w-2.5" />
+              <HugeIcon icon={Tick02Icon} className="h-2.5 w-2.5" />
             </span>
             {t("draftTab", { index: index + 1 })}
           </TabsTrigger>
@@ -132,25 +134,27 @@ function CoachDecisionDraftTabs({
           />
         </TabsContent>
       ))}
-      {!hasCoachPlanReview(activeDraft) ? <div className="mt-2 flex flex-col gap-2 rounded-md bg-neutral-100 p-3 dark:bg-muted/45 sm:flex-row sm:items-center sm:justify-between">
-        <p className="text-mobile-caption pc:text-xs leading-5 text-muted-foreground">
-          {t("selectedDraft", { index: activeDraftIndex + 1 })}
-        </p>
-        {onConfirmDecision &&
-        !activeDraftApplied &&
-        !["APPLIED", "REJECTED", "SUPERSEDED", "APPROVED"].includes(
-          String(activeDraft.state ?? "").toUpperCase(),
-        ) ? (
-          <Button
-            type="button"
-            size="sm"
-            disabled={confirmDisabled}
-            onClick={() => onConfirmDecision(activeDraft.decisionId)}
-          >
-            {t("confirmSelectedButton")}
-          </Button>
-        ) : null}
-      </div> : null}
+      {!hasCoachPlanReview(activeDraft) ? (
+        <div className="mt-2 flex flex-col gap-2 rounded-card bg-surface p-4 sm:flex-row sm:items-center sm:justify-between">
+          <p className="text-mobile-caption pc:text-xs leading-5 text-muted-foreground">
+            {t("selectedDraft", { index: activeDraftIndex + 1 })}
+          </p>
+          {onConfirmDecision &&
+          !activeDraftApplied &&
+          !["APPLIED", "REJECTED", "SUPERSEDED", "APPROVED"].includes(
+            String(activeDraft.state ?? "").toUpperCase(),
+          ) ? (
+            <Button
+              type="button"
+              size="sm"
+              disabled={confirmDisabled}
+              onClick={() => onConfirmDecision(activeDraft.decisionId)}
+            >
+              {t("confirmSelectedButton")}
+            </Button>
+          ) : null}
+        </div>
+      ) : null}
     </Tabs>
   );
 }
@@ -179,7 +183,12 @@ export function CoachAssistantDecisionCards({
     blocks
       .filter((b) => b.name === "CoachDecisionDraft")
       .map((b) => b.payload)
-      .filter(isDecisionDraft),
+      .filter(isDecisionDraft)
+      .filter(
+        (draft) =>
+          !isCourseChangeDecision(draft.decisionType) ||
+          ["APPLIED", "REJECTED", "SUPERSEDED"].includes(draft.state),
+      ),
   );
   const applies = blocks
     .filter((b) => b.name === "CoachDecisionApplied")
@@ -226,7 +235,12 @@ export function CoachVolatileDecisionCards({
     cards
       .filter((b) => b.name === "CoachDecisionDraft")
       .map((b) => b.input)
-      .filter(isDecisionDraft),
+      .filter(isDecisionDraft)
+      .filter(
+        (draft) =>
+          !isCourseChangeDecision(draft.decisionType) ||
+          ["APPLIED", "REJECTED", "SUPERSEDED"].includes(draft.state),
+      ),
   );
   const applies = cards
     .filter((b) => b.name === "CoachDecisionApplied")

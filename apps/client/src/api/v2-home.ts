@@ -2,7 +2,9 @@ import { naturalWeekStart } from "@/lib/rolling-plan";
 import { addCalendarDays, isCalendarDate } from "@shared/plan-calendar";
 
 import type { FitnessStatusData, PMCExtremes } from "@/api/usePMC";
-import type { UserProfile } from "@/api/settings";
+import type { UserProfile, UserSettings } from "@/api/settings";
+import type { AiTodaySuggestionResponse } from "@/api/ai-today-suggestion";
+import type { AiDataConsentStatus } from "@/api/ai-data-consent";
 import type {
   PlanWorkoutEstimatedLoadInputs,
   TrainingPlanDetail,
@@ -33,6 +35,11 @@ export type V2HomePlanWorkout = {
   dayIndex: number;
   sessionIndex: number;
   linkedActivityTitle: string | null;
+  links?: Array<{
+    role: "PRIMARY" | "SECONDARY";
+    unlinkedAt: string | null;
+    actualLoad?: number | null;
+  }>;
   estimatedLoad: number | null;
   /** 结构化课次（与计划/日历缩略图同一数据源） */
   structure: WorkoutStructure;
@@ -105,16 +112,30 @@ export type V2HomeTodayAdvice = {
 
 export type HomeMetricSport = "RUN" | "CYCLING" | "SWIM";
 
+export type V2HomeActivePlanStatus = "ok" | "empty" | "error";
+
+export type V2HomeSectionErrors = {
+  activePlan?: boolean;
+  scheduledWorkouts?: boolean;
+  fitnessStatus?: boolean;
+  pmcExtremes?: boolean;
+  profile?: boolean;
+  userSettings?: boolean;
+};
+
 export type V2HomeResponse = {
   todayDate?: string;
   todayWorkouts?: V2HomePlanWorkout[];
   activePlan: V2HomeActivePlan | null;
+  activePlanStatus?: V2HomeActivePlanStatus;
+  sectionErrors?: V2HomeSectionErrors;
   recentActivity: V2HomeRecentActivity | null;
   fitnessStatus: FitnessStatusData | null;
   pmcExtremes: PMCExtremes | null;
   profile:
     | (Pick<
         UserProfile,
+        | "preferredSports"
         | "maxHeartRate"
         | "restingHeartRate"
         | "ftp"
@@ -131,7 +152,11 @@ export type V2HomeResponse = {
       })
     | null;
   weather: V2HomeWeatherContext;
-  aiTodaySuggestion: V2HomeTodayAdvice | null;
+  aiTodaySuggestion: V2HomeTodayAdvice | AiTodaySuggestionResponse | null;
+  aiDataConsent?: AiDataConsentStatus | null;
+  workbenchLayout?: string | null;
+  userSettings?: UserSettings | null;
+  sportProfiles?: Partial<Record<HomeMetricSport, UserProfile | null>>;
 };
 
 /** Next Route：`app/api/v2/home/route.ts` */
@@ -143,15 +168,7 @@ function toHomeUrl(locale?: string): string {
   return `${V2_HOME_API_PATH}?${params.toString()}`;
 }
 
-function internalAppOrigin() {
-  const configured = process.env.CLIENT_INTERNAL_ORIGIN?.trim();
-  if (configured) return configured.replace(/\/+$/, "");
-
-  const port = process.env.PORT?.trim() || "3002";
-  return `http://127.0.0.1:${port}`;
-}
-
-function emptyV2HomeResponse(): V2HomeResponse {
+export function emptyV2HomeResponse(): V2HomeResponse {
   return {
     activePlan: null,
     recentActivity: null,
@@ -160,15 +177,8 @@ function emptyV2HomeResponse(): V2HomeResponse {
     profile: null,
     weather: emptyHomeWeatherContext(),
     aiTodaySuggestion: null,
+    aiDataConsent: null,
   };
-}
-
-function logHomeServerError(
-  stage: string,
-  details: Record<string, unknown>,
-  error?: unknown,
-) {
-  console.error(`[home:ssr] ${stage}`, details, error ?? "");
 }
 
 export async function getV2Home(locale?: string): Promise<V2HomeResponse> {
@@ -196,73 +206,6 @@ export async function getV2Home(locale?: string): Promise<V2HomeResponse> {
   }
 
   return (await response.json()) as V2HomeResponse;
-}
-
-export async function getV2HomeServer(
-  requestHeaders: Pick<Headers, "get"> | null,
-): Promise<V2HomeResponse> {
-  const locale = requestHeaders?.get("x-lang") ?? "en";
-  const homePath = toHomeUrl(locale);
-  let homeUrl: string;
-  try {
-    homeUrl = new URL(homePath, internalAppOrigin()).toString();
-  } catch (error) {
-    logHomeServerError(
-      "invalid internal app origin",
-      { origin: internalAppOrigin(), homePath },
-      error,
-    );
-    return emptyV2HomeResponse();
-  }
-
-  let response: Response;
-  try {
-    response = await fetch(homeUrl, {
-      method: "GET",
-      cache: "no-store",
-      headers: {
-        cookie: requestHeaders?.get("cookie") ?? "",
-        "x-lang": requestHeaders?.get("x-lang") ?? "en",
-        "x-region": requestHeaders?.get("x-region") ?? "international",
-      },
-    });
-  } catch (error) {
-    logHomeServerError("home request failed", { homePath }, error);
-    return emptyV2HomeResponse();
-  }
-
-  if (!response.ok) {
-    if (response.status >= 500) {
-      logHomeServerError("home returned an error", {
-        homePath,
-        status: response.status,
-        contentType: response.headers.get("content-type"),
-      });
-    }
-    return emptyV2HomeResponse();
-  }
-
-  const raw = await response.text().catch((error) => {
-    logHomeServerError("home body read failed", { homePath }, error);
-    return "";
-  });
-  if (!raw.trim()) return emptyV2HomeResponse();
-
-  try {
-    return JSON.parse(raw) as V2HomeResponse;
-  } catch (error) {
-    logHomeServerError(
-      "home returned invalid JSON",
-      {
-        homePath,
-        status: response.status,
-        contentType: response.headers.get("content-type"),
-        bodyLength: raw.length,
-      },
-      error,
-    );
-    return emptyV2HomeResponse();
-  }
 }
 
 export function emptyHomeWeatherContext(): V2HomeWeatherContext {
@@ -311,6 +254,11 @@ export function mapWorkoutToHomeWorkout(
     dayIndex: workout.dayIndex,
     sessionIndex: workout.sessionIndex,
     linkedActivityTitle: firstLink ? `#${firstLink.activityId}` : null,
+    links: (workout.links ?? []).map((link) => ({
+      role: link.role,
+      unlinkedAt: link.unlinkedAt,
+      actualLoad: link.actualLoad ?? null,
+    })),
     estimatedLoad: workout.estimatedLoad ?? null,
     structure: workout.structure,
     estimatedLoadInputs: workout.estimatedLoadInputs ?? null,

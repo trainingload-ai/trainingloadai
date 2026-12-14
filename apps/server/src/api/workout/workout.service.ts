@@ -8,6 +8,7 @@ import {
 } from './workout-step-annotations';
 import {
   averageExpressionSpeedAsKmh,
+  canonicalizeSpeedTargetValues,
   getExpressionSpeedUnitForSport,
   normalizeExpressionSpeedUnit,
   parseTargetValueWithUnit,
@@ -357,16 +358,117 @@ export class WorkoutService {
     };
   }
 
-  buildWorkoutPlanSteps(blocks: PlanBlock[]): WorkoutPlanStepDraft[] {
-    // PlanBlock 是 DSL/前端编辑器格式；PlanWorkoutStepDraft 是数据库 step 树写入格式。
+  normalizeEnduranceBlocks(
+    blocks: PlanBlock[],
+    options?: { sportType?: WorkoutExpressionSportType },
+  ): PlanBlock[] {
+    const sportType = options?.sportType;
+    const normalizeTarget = (
+      target: WorkRestStep['primaryTargetMeta'],
+    ): WorkRestStep['primaryTargetMeta'] => {
+      if (!target || target.kind !== 'SPEED') return target;
+      const canonical = canonicalizeSpeedTargetValues(target, sportType);
+      return {
+        ...target,
+        value: canonical.value,
+        valueHigh: canonical.valueHigh,
+        unit: canonical.unit,
+      };
+    };
+
+    const normalizeStep = (step: WorkRestStep): WorkRestStep => {
+      const primary = normalizeTarget(step.primaryTargetMeta);
+      const secondary = normalizeTarget(step.secondaryTarget);
+      let paceKmh = step.paceKmh;
+      if (primary?.kind === 'SPEED') {
+        const computed = averageExpressionSpeedAsKmh(
+          primary.value,
+          primary.valueHigh,
+          normalizeExpressionSpeedUnit(primary.unit, sportType),
+        );
+        if (computed != null) {
+          paceKmh = computed;
+        }
+      }
+      return {
+        ...step,
+        ...(primary !== step.primaryTargetMeta
+          ? { primaryTargetMeta: primary }
+          : {}),
+        ...(secondary !== step.secondaryTarget
+          ? { secondaryTarget: secondary }
+          : {}),
+        ...(paceKmh !== step.paceKmh ? { paceKmh } : {}),
+      };
+    };
+
+    const splitWorkRestBlock = (block: WorkRestBlock): WorkRestBlock[] => {
+      const out: WorkRestBlock[] = [];
+      for (const rawStep of block.steps ?? []) {
+        const step = normalizeStep(rawStep);
+        const rowType: WorkRestBlock['type'] =
+          step.stepKind === 'REST' || step.stepKind === 'RECOVERY'
+            ? 'rest'
+            : step.stepKind === 'WORK' ||
+                step.stepKind === 'WARMUP' ||
+                step.stepKind === 'COOLDOWN' ||
+                step.stepKind === 'OTHER'
+              ? 'work'
+              : block.type;
+        const last = out.at(-1);
+        if (last && last.type === rowType) {
+          last.steps.push(step);
+        } else {
+          out.push({ type: rowType, steps: [step] });
+        }
+      }
+      return out.length ? out : [block];
+    };
+
+    const normalized: PlanBlock[] = [];
+    for (const block of blocks) {
+      if (block.type === 'repeat') {
+        const children = block.children.flatMap(splitWorkRestBlock);
+        normalized.push({ ...block, children });
+        continue;
+      }
+      normalized.push(...splitWorkRestBlock(block));
+    }
+    return normalized;
+  }
+
+  buildWorkoutPlanSteps(
+    blocks: PlanBlock[],
+    options?: { sportType?: WorkoutExpressionSportType },
+  ): WorkoutPlanStepDraft[] {
+    // PlanBlock is the DSL/editor format; WorkoutPlanStepDraft is the persisted step tree format.
     const topLevel: WorkoutPlanStepDraft[] = [];
     let topOrderIndex = 0;
 
+    const resolveStepTypeForStep = (
+      fallbackBlockType: 'WORK' | 'REST',
+      step: WorkRestStep,
+    ): 'WORK' | 'REST' => {
+      if (step.stepKind === 'REST' || step.stepKind === 'RECOVERY') {
+        return 'REST';
+      }
+      if (
+        step.stepKind === 'WORK' ||
+        step.stepKind === 'WARMUP' ||
+        step.stepKind === 'COOLDOWN' ||
+        step.stepKind === 'OTHER'
+      ) {
+        return 'WORK';
+      }
+      return fallbackBlockType;
+    };
+
     const mapStep = (
-      stepType: 'WORK' | 'REST',
+      fallbackStepType: 'WORK' | 'REST',
       step: WorkRestStep,
       orderIndex: number,
     ): WorkoutPlanStepDraft => {
+      const stepType = resolveStepTypeForStep(fallbackStepType, step);
       const primary = step.primaryTargetMeta;
       const stepIntensity =
         step.stepKind === 'WARMUP'
@@ -379,9 +481,11 @@ export class WorkoutService {
                 ? 'REST'
                 : step.stepKind === 'OTHER'
                   ? 'OTHER'
-                  : stepType === 'REST'
-                    ? 'REST'
-                    : 'ACTIVE';
+                  : step.stepKind === 'WORK'
+                    ? 'ACTIVE'
+                    : stepType === 'REST'
+                      ? 'REST'
+                      : 'ACTIVE';
       const durationType =
         step.durationMeta?.kind === 'DISTANCE'
           ? 'DISTANCE'
@@ -428,6 +532,25 @@ export class WorkoutService {
             : step.duration;
 
       if (primary && primary.kind !== 'NONE') {
+        const canonicalSpeed =
+          primary.kind === 'SPEED'
+            ? canonicalizeSpeedTargetValues(primary, options?.sportType)
+            : null;
+        const normalizedStep =
+          canonicalSpeed &&
+          (canonicalSpeed.value !== primary.value ||
+            canonicalSpeed.valueHigh !== primary.valueHigh ||
+            canonicalSpeed.unit !== primary.unit)
+            ? {
+                ...step,
+                primaryTargetMeta: {
+                  ...primary,
+                  value: canonicalSpeed.value,
+                  valueHigh: canonicalSpeed.valueHigh,
+                  unit: canonicalSpeed.unit,
+                },
+              }
+            : step;
         const targetType =
           primary.kind === 'SPEED'
             ? 'SPEED'
@@ -459,18 +582,28 @@ export class WorkoutService {
                         : 'PERCENT'
                       : null;
 
+        const targetValueLow = canonicalSpeed
+          ? (canonicalSpeed.value ?? null)
+          : (primary.value ?? null);
+        const targetValueHigh = canonicalSpeed
+          ? typeof canonicalSpeed.valueHigh === 'number'
+            ? canonicalSpeed.valueHigh
+            : null
+          : typeof primary.valueHigh === 'number'
+            ? primary.valueHigh
+            : null;
+
         return {
           stepType,
           orderIndex,
-          stepAnnotations: encodeWorkoutStepAnnotations(step),
+          stepAnnotations: encodeWorkoutStepAnnotations(normalizedStep),
           intensity: stepIntensity,
           durationType,
           durationValue,
           durationUnit,
           targetType,
-          targetValueLow: primary.value ?? null,
-          targetValueHigh:
-            typeof primary.valueHigh === 'number' ? primary.valueHigh : null,
+          targetValueLow,
+          targetValueHigh,
           targetZoneIndex:
             typeof primary.zoneIndex === 'number' ? primary.zoneIndex : null,
           targetZoneLabel: primary.zoneLabel ?? null,
@@ -754,13 +887,15 @@ export class WorkoutService {
           unit: 'W',
         };
       } else if (row.targetType === 'CADENCE' && row.targetUnit === 'RPM') {
+        const cadenceUnit =
+          `${sportType ?? ''}`.toUpperCase() === 'RUN' ? 'spm' : 'rpm';
         step.cadence = row.targetValueLow ?? row.targetValueHigh ?? undefined;
         step.primaryTargetMeta = {
           kind: 'CADENCE',
           value: row.targetValueLow ?? undefined,
           valueHigh: row.targetValueHigh ?? undefined,
           ...zoneMeta,
-          unit: 'rpm',
+          unit: cadenceUnit,
         };
       } else if (
         row.targetType === 'HEART_RATE' &&
@@ -1467,7 +1602,12 @@ export class WorkoutService {
    * - 支持 repeat：`repeat 4 { ... }`，推荐多行写法；兼容 `repeat 4 { work 30s, recovery 1m }`
    * - 每个 step 只能有一个 FIT target
    */
-  parsePlanText(text: string): PlanBlock[] {
+  parsePlanText(
+    text: string,
+    options?: { sportType?: WorkoutExpressionSportType },
+  ): PlanBlock[] {
+    const allowSecondaryTarget =
+      String(options?.sportType ?? '').toUpperCase() === 'CYCLING';
     // DSL 解析器兼容旧版冒号写法和新版 stepType/repeat/多 target 写法。
     try {
       const expandInlineRepeatLines = (rawText: string): string => {
@@ -1624,7 +1764,9 @@ export class WorkoutService {
           };
         }
 
-        const distanceMatch = token.match(/^(\d+(?:\.\d+)?)(km|meters?|metres?|yards?|yd|m)$/i);
+        const distanceMatch = token.match(
+          /^(\d+(?:\.\d+)?)(km|mi|miles?|meters?|metres?|yards?|yd|m)$/i,
+        );
         if (distanceMatch) {
           const value = Number(distanceMatch[1]);
           const unit = distanceMatch[2].toLowerCase();
@@ -1632,7 +1774,11 @@ export class WorkoutService {
             duration: 0,
             durationMeta: {
               kind: 'DISTANCE',
-              value: /^(?:yd|yards?)$/.test(unit) ? value * 0.9144 : value,
+              value: /^(?:mi|miles?)$/.test(unit)
+                ? value * 1609.344
+                : /^(?:yd|yards?)$/.test(unit)
+                  ? value * 0.9144
+                  : value,
               unit: unit === 'km' ? 'KILOMETERS' : 'METERS',
             },
           };
@@ -1786,9 +1932,16 @@ export class WorkoutService {
         step: Partial<WorkRestStep>,
         target: NonNullable<WorkRestStep['primaryTargetMeta']>,
       ) => {
-        // FIT workout step 只有一个 target_type；DSL 新写法一行只允许一个 target。
         if (!step.primaryTargetMeta || step.primaryTargetMeta.kind === 'NONE') {
           step.primaryTargetMeta = target;
+          return;
+        }
+        if (
+          allowSecondaryTarget &&
+          (!step.secondaryTarget || step.secondaryTarget.kind === 'NONE') &&
+          step.primaryTargetMeta.kind !== target.kind
+        ) {
+          step.secondaryTarget = target;
           return;
         }
         throw new BusinessException({
@@ -1807,35 +1960,64 @@ export class WorkoutService {
         unit: Extract<WorkoutExpressionSpeedUnit, 'sec/km' | 'sec/100m'>;
         consumedUnitToken: boolean;
       } | null => {
-        // 仅支持 `pace 4:43-4:56 [100m|1000m]`；无单位默认 1000m（km）。
+        // Supports `pace 4:43-4:56 [100m|100yd|1000m|km|mi]` and inline `/km`, `/mi`, `/100m`, `/100yd`.
+        // Default unit is 1000m (sec/km). Imperial pace tokens convert cleanly to canonical metric
+        // seconds (sec/km or sec/100m) using exact international factors (1 mi = 1609.344 m, 1 yd = 0.9144 m).
         const clockRangeMatch = token.match(
-          /^(\d{1,2}:\d{2}(?::\d{2})?)(?:-(\d{1,2}:\d{2}(?::\d{2})?))?$/,
+          /^(\d{1,2}:\d{2}(?::\d{2})?)(?:-(\d{1,2}:\d{2}(?::\d{2})?))?(?:\/(100m|100yd|100yards?|1000m|km|1mi|mi|miles?))?$/i,
         );
         if (!clockRangeMatch) return null;
-        const low = parseClockToSeconds(clockRangeMatch[1]);
-        const high = clockRangeMatch[2]
+        const rawLow = parseClockToSeconds(clockRangeMatch[1]);
+        const rawHigh = clockRangeMatch[2]
           ? parseClockToSeconds(clockRangeMatch[2])
           : undefined;
-        if (!Number.isFinite(low as number)) return null;
+        if (!Number.isFinite(rawLow as number)) return null;
 
-        const normalizedUnitToken = unitToken?.trim().toLowerCase();
+        const inlineUnit = clockRangeMatch[3]?.trim().toLowerCase();
+        const normalizedUnitToken = (inlineUnit ?? unitToken?.trim().toLowerCase())?.replace(/^\//, '');
         let unit: Extract<WorkoutExpressionSpeedUnit, 'sec/km' | 'sec/100m'> =
           'sec/km';
+        let divisor = 1;
         let consumedUnitToken = false;
-        if (normalizedUnitToken && normalizedUnitToken === '100m') {
+        if (normalizedUnitToken === '100m') {
           unit = 'sec/100m';
-          consumedUnitToken = true;
-        } else if (normalizedUnitToken && normalizedUnitToken === '1000m') {
+          consumedUnitToken = !inlineUnit;
+        } else if (
+          normalizedUnitToken === '100yd' ||
+          normalizedUnitToken === '100yard' ||
+          normalizedUnitToken === '100yards'
+        ) {
+          unit = 'sec/100m';
+          divisor = 0.9144;
+          consumedUnitToken = !inlineUnit;
+        } else if (
+          normalizedUnitToken === '1000m' ||
+          normalizedUnitToken === 'km'
+        ) {
           unit = 'sec/km';
-          consumedUnitToken = true;
+          consumedUnitToken = !inlineUnit;
+        } else if (
+          normalizedUnitToken === 'mi' ||
+          normalizedUnitToken === '1mi' ||
+          normalizedUnitToken === 'mile' ||
+          normalizedUnitToken === 'miles'
+        ) {
+          unit = 'sec/km';
+          divisor = 1.609344;
+          consumedUnitToken = !inlineUnit;
         }
 
+        const scale = (v: number) =>
+          divisor === 1 ? v : Number((v / divisor).toFixed(6));
+        const low = scale(rawLow as number);
+        const high =
+          typeof rawHigh === 'number' && Number.isFinite(rawHigh)
+            ? scale(rawHigh)
+            : low;
+
         return {
-          low: low as number,
-          high:
-            typeof high === 'number' && Number.isFinite(high)
-              ? high
-              : (low as number),
+          low,
+          high,
           unit,
           consumedUnitToken,
         };
@@ -2004,6 +2186,30 @@ export class WorkoutService {
             }
           }
 
+          const SWIM_STROKE_TOKENS: Record<
+            string,
+            NonNullable<WorkRestStep['swimMeta']>['stroke']
+          > = {
+            freestyle: 'FREESTYLE',
+            free: 'FREESTYLE',
+            breaststroke: 'BREASTSTROKE',
+            breast: 'BREASTSTROKE',
+            backstroke: 'BACKSTROKE',
+            back: 'BACKSTROKE',
+            butterfly: 'BUTTERFLY',
+            fly: 'BUTTERFLY',
+            medley: 'MEDLEY',
+            im: 'MEDLEY',
+          };
+          if (SWIM_STROKE_TOKENS[lower]) {
+            step.swimMeta = {
+              ...step.swimMeta,
+              stroke: SWIM_STROKE_TOKENS[lower],
+            };
+            i += 1;
+            continue;
+          }
+
           if (!valueToken) {
             throw new BusinessException({
               code: BUSINESS_ERROR_CODE.COMMON,
@@ -2156,22 +2362,24 @@ export class WorkoutService {
           if (lower === 'pace' || lower === 'speed') {
             const rawUnit = parsedValue.unit?.toLowerCase();
             if (rawUnit === 'km/h') {
-              const expressionUnit = getExpressionSpeedUnitForSport('CYCLING');
-              const low = 3600 / parsedValue.low;
-              const high =
-                typeof parsedValue.high === 'number'
-                  ? 3600 / parsedValue.high
-                  : undefined;
+              const canonical = canonicalizeSpeedTargetValues(
+                {
+                  value: parsedValue.low,
+                  valueHigh: parsedValue.high ?? parsedValue.low,
+                  unit: 'km/h',
+                },
+                'CYCLING',
+              );
               attachTarget(step, {
                 kind: 'SPEED',
-                value: low,
-                valueHigh: high ?? low,
-                unit: expressionUnit,
+                value: canonical.value,
+                valueHigh: canonical.valueHigh,
+                unit: canonical.unit,
               });
               step.paceKmh = averageExpressionSpeedAsKmh(
-                low,
-                high ?? low,
-                expressionUnit,
+                canonical.value,
+                canonical.valueHigh,
+                canonical.unit,
               );
             } else {
               const expressionUnit = normalizeExpressionSpeedUnit(
@@ -2535,7 +2743,11 @@ export class WorkoutService {
     const formatStepTargets = (step: WorkRestStep): string[] => {
       const tokens: string[] = [];
 
-      const targetMetas = [step.primaryTargetMeta].filter(
+      if (step.swimMeta?.stroke) {
+        tokens.push(step.swimMeta.stroke.toLowerCase());
+      }
+
+      const targetMetas = [step.primaryTargetMeta, step.secondaryTarget].filter(
         (target): target is NonNullable<WorkRestStep['primaryTargetMeta']> =>
           Boolean(target) && target?.kind !== 'NONE',
       );
@@ -2553,26 +2765,40 @@ export class WorkoutService {
               continue;
             }
 
-            const unit = normalizeExpressionSpeedUnit(
-              target.unit,
+            const canonical = canonicalizeSpeedTargetValues(
+              target,
               options?.sportType,
             );
+            const unit = canonical.unit;
             if (`${options?.sportType ?? ''}`.toUpperCase() === 'CYCLING') {
-              const low =
-                typeof target.value === 'number'
-                  ? averageExpressionSpeedAsKmh(target.value, undefined, unit)
-                  : undefined;
-              const high =
-                typeof target.valueHigh === 'number'
+              const fromHigh =
+                typeof canonical.valueHigh === 'number'
                   ? averageExpressionSpeedAsKmh(
-                      target.valueHigh,
+                      canonical.valueHigh,
                       undefined,
                       unit,
                     )
                   : undefined;
+              const fromLow =
+                typeof canonical.value === 'number'
+                  ? averageExpressionSpeedAsKmh(
+                      canonical.value,
+                      undefined,
+                      unit,
+                    )
+                  : undefined;
+              // Slower pace (larger valueHigh) maps to lower km/h; faster pace (smaller value) maps to higher km/h.
+              const lowKmh =
+                fromHigh != null && fromLow != null
+                  ? Math.min(fromHigh, fromLow)
+                  : fromHigh;
+              const highKmh =
+                fromHigh != null && fromLow != null
+                  ? Math.max(fromHigh, fromLow)
+                  : fromLow;
               const formatted = formatRange(
-                low,
-                high,
+                lowKmh,
+                highKmh,
                 (value) => stripNum(value),
                 'km/h',
               );
@@ -2581,15 +2807,15 @@ export class WorkoutService {
             }
 
             const formatted = formatRange(
-              target.value,
-              target.valueHigh,
+              canonical.value,
+              canonical.valueHigh,
               (value) => formatClock(value),
             );
             if (formatted) {
               if (unit === 'sec/100m') {
                 tokens.push('pace', formatted, '100m');
               } else {
-                // 1000m 为默认单位，省略单位 token。
+                // 1000m is the default unit; omit the unit token.
                 tokens.push('pace', formatted);
               }
             }
@@ -2597,7 +2823,12 @@ export class WorkoutService {
           }
 
           if (target.kind === 'CADENCE') {
-            const unit = target.unit === 'spm' ? 'spm' : 'rpm';
+            const unit =
+              target.unit === 'spm' ||
+              (!target.unit &&
+                `${options?.sportType ?? ''}`.toUpperCase() === 'RUN')
+                ? 'spm'
+                : 'rpm';
             const formatted = formatRange(
               target.value,
               target.valueHigh,
@@ -2654,7 +2885,9 @@ export class WorkoutService {
       } else if (step.power != null) {
         tokens.push('power', `${stripNum(Math.round(step.power * 100))}%`);
       } else if (step.cadence != null) {
-        tokens.push('cadence', `${stripNum(step.cadence)}rpm`);
+        const cadenceUnit =
+          `${options?.sportType ?? ''}`.toUpperCase() === 'RUN' ? 'spm' : 'rpm';
+        tokens.push('cadence', `${stripNum(step.cadence)}${cadenceUnit}`);
       } else if (step.heartRateBpm != null) {
         tokens.push('hr', `${stripNum(step.heartRateBpm)}bpm`);
       } else if (step.paceKmh != null) {

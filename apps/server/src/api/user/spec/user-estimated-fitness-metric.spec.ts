@@ -711,4 +711,43 @@ describe('UserService estimated fitness metric tracks', () => {
       ]),
     ).rejects.toThrow('Invalid IANA timezone');
   });
+
+  it('falls back to legacy CP.value2 when listing W_PRIME auto chart history with no standalone W_PRIME rows', async () => {
+    const { service, prisma } = createService();
+    prisma.userFitnessMetric.findMany
+      .mockResolvedValueOnce([])
+      .mockResolvedValueOnce([
+        {
+          id: 'cp-1',
+          recordedAt: new Date('2026-12-01T00:00:00.000Z'),
+          value2: 14500,
+        },
+        {
+          id: 'cp-2',
+          recordedAt: new Date('2026-12-08T00:00:00.000Z'),
+          value2: 15200,
+        },
+      ] as never);
+
+    const rows = await service.listAutoFitnessMetricsForChart(
+      'user-1',
+      UserFitnessMetricType.W_PRIME,
+      SportType.CYCLING,
+    );
+
+    expect(rows).toEqual([
+      {
+        id: 'cp-1',
+        value: 14500,
+        value2: null,
+        time: new Date('2026-12-01T00:00:00.000Z'),
+      },
+      {
+        id: 'cp-2',
+        value: 15200,
+        value2: null,
+        time: new Date('2026-12-08T00:00:00.000Z'),
+      },
+    ]);
+  });
 });

@@ -27,8 +27,8 @@ export default function AuthPageShell({
     <div className="flex min-h-dvh flex-col bg-background">
       <TopBar />
       <main className="flex flex-1 items-center justify-center px-4 py-8 sm:px-6 lg:py-12">
-        <div className="grid w-full max-w-[920px] overflow-hidden rounded-overlay border border-foreground/80 bg-card shadow-[6px_6px_0_color-mix(in_srgb,var(--foreground)_12%,transparent)] lg:grid-cols-[0.9fr_1.1fr] dark:shadow-[6px_6px_0_hsl(var(--black)/0.32)]">
-          <aside className="hidden min-h-[560px] flex-col border-r border-border bg-secondary p-10 lg:flex">
+        <div className="grid w-full max-w-[920px] overflow-hidden rounded-popover bg-card shadow-popover lg:grid-cols-[0.9fr_1.1fr]">
+          <aside className="hidden min-h-[560px] flex-col bg-surface p-10 lg:flex">
             <ThemeLogo width={156} height={29} alt="Trainingload.ai" />
             <div className="flex flex-1 items-center">
               <div className="max-w-[18rem] space-y-4">
@@ -37,7 +37,7 @@ export default function AuthPageShell({
                     {t("selfHost.instanceLabel")}
                   </p>
                 ) : null}
-                <h2 className="text-balance text-3xl font-semibold leading-[1.15] tracking-[-0.03em] text-foreground">
+                <h2 className="text-balance whitespace-pre-line text-3xl font-semibold leading-[1.15] tracking-[-0.03em] text-foreground">
                   {isSelfHost
                     ? t("selfHost.sideTitle")
                     : t("authShell.sideTitle")}

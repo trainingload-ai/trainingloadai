@@ -69,6 +69,17 @@ export class HealthDataController {
   ) {
     return this.healthDataQuery.getIntraday(userId, key, endDate, hrvType);
   }
+  /** Return merged daily body weight history from health facts and user body metrics. */
+  @Get('body-weight')
+  @AllowPublicDemo(PUBLIC_DEMO_CAPABILITIES.TRAINING_READ)
+  bodyWeight(
+    @CurrentUserId() userId: string,
+    @Query('days', new DefaultValuePipe(365), ParseIntPipe) days: number,
+    @Query('endDate') endDate?: string,
+  ) {
+    return this.healthDataQuery.getBodyWeightHistory(userId, days, endDate);
+  }
+
   @Get('observations')
   @SessionOnly()
   observationsOverview(

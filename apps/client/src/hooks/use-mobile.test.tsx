@@ -85,6 +85,6 @@ describe("viewport contracts", () => {
     );
     expect(PC_MEDIA_QUERY).toBe("(min-width: 1024px)");
     expect(BELOW_PC_MEDIA_QUERY).toBe("(max-width: 1023px)");
-    expect(COMPACT_SIDEBAR_MEDIA_QUERY).toBe("(max-width: 1279px)");
+    expect(COMPACT_SIDEBAR_MEDIA_QUERY).toBe("(max-width: 1023px)");
   });
 });

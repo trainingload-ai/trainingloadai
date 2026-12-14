@@ -44,7 +44,7 @@ const DrawerContent = React.forwardRef<
       ref={ref}
       className={cn(
         // `pb-safe`：处理 iPhone Home 指示条等底部安全区
-        "fixed inset-x-0 bottom-0 z-50 mt-24 flex h-auto flex-col overscroll-contain rounded-t-compact border border-border bg-background pb-safe text-foreground",
+        "fixed inset-x-0 bottom-0 z-50 mt-24 flex h-auto flex-col overscroll-contain rounded-t-popover bg-popover pb-safe text-popover-foreground shadow-popover",
         className,
       )}
       {...props}
@@ -63,7 +63,7 @@ const DrawerHeader = ({
   ...props
 }: React.HTMLAttributes<HTMLDivElement>) => (
   <div
-    className={cn("grid gap-1.5 p-4 text-center sm:text-left", className)}
+    className={cn("grid gap-2 p-4 text-center sm:text-left", className)}
     {...props}
   />
 );

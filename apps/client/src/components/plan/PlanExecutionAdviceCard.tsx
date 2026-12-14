@@ -1,6 +1,11 @@
 "use client";
 
-import { CalendarDays, MessageCircle, Sparkles } from "lucide-react";
+import {
+  AiChat02Icon,
+  BubbleChatIcon,
+  Calendar03Icon,
+} from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import { useId } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
@@ -105,41 +110,41 @@ export function PlanExecutionAdviceCard({
     return (
       <section
         className={cn(
-          "overflow-hidden rounded-surface bg-neutral-100 p-3 dark:bg-muted/45",
+          "overflow-hidden rounded-card bg-card p-4 shadow-card",
           className,
         )}
       >
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0 flex-1">
-            <div className="text-mobile-caption font-semibold uppercase text-emerald-600 dark:text-emerald-400 pc:text-xs">
+            <div className="text-caption font-semibold uppercase text-brand-text">
               {title}
             </div>
-            <div className="mt-1 truncate text-mobile-caption font-medium text-muted-foreground pc:text-xs">
+            <div className="mt-1 truncate text-caption font-medium text-muted-foreground">
               {planPresentation.planTitle}
             </div>
           </div>
           <AccessGuardedLink
             href={askHref}
-            className="flex h-9 shrink-0 items-center justify-center gap-1.5 rounded-control bg-foreground px-3 text-xs font-semibold text-background transition-opacity active:opacity-80"
+            className="flex h-9 shrink-0 items-center justify-center gap-2 rounded-control bg-primary px-4 text-caption font-semibold text-primary-foreground transition-opacity active:opacity-80"
           >
-            <MessageCircle className="size-3.5" aria-hidden="true" />
+            <HugeIcon icon={BubbleChatIcon} className="size-4" aria-hidden="true" />
             {askLabel}
           </AccessGuardedLink>
         </div>
 
-        <p className="mt-2 line-clamp-3 text-sm font-medium leading-5 text-foreground">
+        <p className="mt-3 line-clamp-3 text-body font-medium leading-5 text-foreground">
           {summary}
         </p>
-        <div className="mt-2.5 grid grid-cols-3 gap-1.5">
+        <div className="mt-3 grid grid-cols-3 gap-2">
           {planPresentation.metrics.map((metric) => (
             <div
               key={metric.label}
-              className="min-w-0 rounded-control bg-background px-2.5 py-1.5 dark:bg-black/20"
+              className="min-w-0 rounded-control bg-surface px-3 py-2"
             >
-              <div className="truncate text-mobile-unit font-medium text-muted-foreground pc:text-[10px]">
+              <div className="truncate text-caption font-medium text-muted-foreground">
                 {metric.label}
               </div>
-              <div className="mt-0.5 truncate text-xs font-semibold tabular-nums text-foreground">
+              <div className="mt-1 truncate text-caption font-semibold tabular-nums text-foreground">
                 {metric.value}
               </div>
             </div>
@@ -157,31 +162,31 @@ export function PlanExecutionAdviceCard({
         className={cn("flex min-w-0 flex-col gap-3", className)}
       >
         <header className="flex items-center justify-between gap-3">
-          <h2 id={titleId} className="flex min-w-0 flex-1 items-center gap-2 text-sm font-normal text-muted-foreground">
-            <CalendarDays className="size-4 shrink-0" aria-hidden="true" />
+          <h2 id={titleId} className="flex min-w-0 flex-1 items-center gap-2 text-body font-normal text-muted-foreground">
+            <HugeIcon icon={Calendar03Icon} className="size-4 shrink-0" aria-hidden="true" />
             <span className="truncate" title={planPresentation.planTitle}>
               {title} · {planPresentation.planTitle}
             </span>
           </h2>
           <AccessGuardedLink
             href={askHref}
-            className="flex h-9 shrink-0 items-center justify-center gap-1.5 rounded-control bg-primary px-3 text-xs font-semibold text-primary-foreground transition-opacity active:opacity-80"
+            className="flex h-9 shrink-0 items-center justify-center gap-2 rounded-control bg-primary px-4 text-caption font-semibold text-primary-foreground transition-opacity active:opacity-80"
           >
-            <MessageCircle className="size-3.5" aria-hidden="true" />
+            <HugeIcon icon={BubbleChatIcon} className="size-4" aria-hidden="true" />
             {askLabel}
           </AccessGuardedLink>
         </header>
-        <div className="flex min-h-[150px] flex-col justify-between gap-3 rounded-surface bg-surface-strong p-3">
-          <p role={advicePending ? "status" : undefined} className="line-clamp-5 text-sm font-medium leading-5 text-foreground">
+        <div className="flex min-h-[150px] flex-col justify-between gap-3 rounded-card bg-card p-4 shadow-card">
+          <p role={advicePending ? "status" : undefined} className="line-clamp-5 text-body font-medium leading-5 text-foreground">
             {summary}
           </p>
-          <dl className="grid grid-cols-3 gap-1.5">
+          <dl className="grid grid-cols-3 gap-2">
             {planPresentation.metrics.map((metric) => (
-              <div key={metric.label} className="min-w-0 rounded-control bg-background px-2.5 py-1.5">
-                <dt className="truncate text-mobile-unit font-medium text-muted-foreground pc:text-[10px]">
+              <div key={metric.label} className="min-w-0 rounded-control bg-surface px-3 py-2">
+                <dt className="truncate text-caption font-medium text-muted-foreground">
                   {metric.label}
                 </dt>
-                <dd className="mt-0.5 truncate text-xs font-semibold tabular-nums text-foreground">
+                <dd className="mt-1 truncate text-caption font-semibold tabular-nums text-foreground">
                   {metric.value}
                 </dd>
               </div>
@@ -195,19 +200,19 @@ export function PlanExecutionAdviceCard({
   return (
     <section className={className}>
       <div className="min-w-0">
-        <div className="flex items-center gap-2 text-sm font-semibold">
-          <Sparkles className="h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-300" />
+        <div className="flex items-center gap-2 text-body font-semibold">
+          <HugeIcon icon={AiChat02Icon} className="h-4 w-4 shrink-0 text-brand-text" />
           <span className="truncate">{title}</span>
         </div>
-        <p className="mt-1 line-clamp-5 indent-[2em] text-sm leading-5 text-muted-foreground">
+        <p className="mt-1 line-clamp-5 indent-[2em] text-body leading-5 text-muted-foreground">
           {summary}
         </p>
         {tags.length > 0 ? (
-          <div className="mt-2 flex flex-wrap gap-1.5">
+          <div className="mt-2 flex flex-wrap gap-2">
             {tags.map((tag) => (
               <span
                 key={tag}
-                className="rounded-md bg-neutral-100 px-2 py-1 text-mobile-caption pc:text-[11px] text-muted-foreground dark:bg-muted/45"
+                className="rounded-badge bg-muted px-2 py-1 text-caption text-muted-foreground"
               >
                 {tag}
               </span>
@@ -217,9 +222,9 @@ export function PlanExecutionAdviceCard({
       </div>
       <AccessGuardedLink
         href={askHref}
-        className="mt-3 flex w-full items-center justify-center gap-1 rounded-md bg-neutral-100 px-3 py-2 text-sm font-medium transition-colors hover:bg-neutral-200 dark:bg-muted/45 dark:hover:bg-muted"
+        className="mt-3 flex h-9 w-full items-center justify-center gap-2 rounded-control bg-secondary px-4 text-body font-medium text-secondary-foreground transition-colors hover:bg-muted"
       >
-        <MessageCircle className="h-4 w-4" />
+        <HugeIcon icon={BubbleChatIcon} className="h-4 w-4" />
         {askLabel}
       </AccessGuardedLink>
     </section>

@@ -1,5 +1,6 @@
 import { sectionHeaderClassName } from "@/components/ui/section-header";
-import { ChevronRight } from "lucide-react";
+import { ArrowRight01Icon } from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import type { ReactNode } from "react";
 import { Link } from "@/i18n/navigation";
 import { cn } from "@/lib/utils";
@@ -55,7 +56,7 @@ function RowContent({
       <span className="min-w-0 flex-1">
         <span className="block text-mobile-subtitle">{label}</span>
         {detail ? (
-          <span className="mt-0.5 block text-mobile-caption text-muted-foreground">
+          <span className="mt-1 block text-mobile-caption text-muted-foreground">
             {detail}
           </span>
         ) : null}
@@ -66,7 +67,7 @@ function RowContent({
         </span>
       ) : null}
       {navigates ? (
-        <ChevronRight
+        <HugeIcon icon={ArrowRight01Icon}
           className="size-3.5 shrink-0 text-muted-foreground"
           aria-hidden="true"
         />
@@ -76,7 +77,7 @@ function RowContent({
 }
 
 const rowClassName =
-  "flex min-h-12 w-full items-center gap-3 border-b border-border/60 px-4 py-2 text-left last:border-b-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring";
+  "flex min-h-12 w-full items-center gap-3 px-4 py-2 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring";
 
 export function MobileNavigationRow({
   href,

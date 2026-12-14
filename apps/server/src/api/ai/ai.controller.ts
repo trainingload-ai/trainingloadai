@@ -274,6 +274,7 @@ export class AiController {
     @CurrentPublicDemo() publicDemo: PublicDemoRequestContext | null,
     @Query('locale') localeQuery?: string,
     @Query('timezone') timezoneQuery?: string,
+    @Query('cachedOnly') cachedOnlyQuery?: string,
   ) {
     const allowAi = publicDemo
       ? true
@@ -281,12 +282,22 @@ export class AiController {
     const locale = resolveSupportedLocale(
       localeQuery ?? I18nContext.current()?.lang,
     );
+    if (cachedOnlyQuery === '1' || cachedOnlyQuery === 'true') {
+      return this.todaySuggestion.peekCached({
+        userId,
+        locale,
+        timezone: timezoneQuery,
+        allowAi,
+        publicDemo: Boolean(publicDemo),
+      });
+    }
     return this.todaySuggestion.get({
       userId,
       locale,
       timezone: timezoneQuery,
       allowAi,
       allowWithoutConsent: Boolean(publicDemo),
+      publicDemo: Boolean(publicDemo),
     });
   }
 
@@ -310,6 +321,7 @@ export class AiController {
       location: body.location,
       allowAi,
       allowWithoutConsent: Boolean(publicDemo),
+      publicDemo: Boolean(publicDemo),
     });
   }
 
@@ -407,7 +419,8 @@ export class AiController {
       query,
       offset: Number.isFinite(offset) ? offset : undefined,
       take: Number.isFinite(take) ? take : undefined,
-      kind: kindRaw === 'review' ? 'review' : 'chat',
+      kind:
+        kindRaw === 'review' ? 'review' : kindRaw === 'all' ? 'all' : 'chat',
       reviewScope:
         reviewScopeRaw === 'daily' ||
         reviewScopeRaw === 'weekly' ||
@@ -578,6 +591,7 @@ export class AiController {
   @Get('coach/sessions/:sid/messages/:messageId/charts/:deliveryId')
   @RequiresRuntimeCapability('ai')
   @SessionOnly()
+  @AllowPublicDemo(PUBLIC_DEMO_CAPABILITIES.AI_HISTORY_READ)
   readCoachMetricChart(
     @CurrentUserId() userId: string,
     @Param('sid') sid: string,
@@ -615,7 +629,7 @@ export class AiController {
     // Demo conversations are curated snapshots. Reading them must not repair
     // or otherwise mutate their stored run state.
     if (!publicDemo) {
-      await this.coachRuns.reconcileCurrentFacts(userId);
+      await this.coachRuns.reconcileSessionFacts(userId, sid);
       await this.coachRuns.recoverStale(userId, sid);
     }
     const rows = await this.aiService.listCoachSessionMessages({
@@ -792,6 +806,8 @@ export class AiController {
                 this.i18n.t('common.error.coach_action_undo_window_closed') ??
                 'Coach action undo window has closed'
               );
+            case 'CONFLICT':
+              return err.message;
             default:
               return err.message;
           }
@@ -961,6 +977,7 @@ export class AiController {
               purpose,
               operationId,
               Boolean(publicDemo),
+              route,
             );
             // eslint-disable-next-line @typescript-eslint/ban-ts-comment
             // @ts-ignore
@@ -1036,6 +1053,7 @@ export class AiController {
             purpose,
             operationId,
             Boolean(publicDemo),
+            route,
           );
           let clientDisconnected = false;
           // eslint-disable-next-line @typescript-eslint/ban-ts-comment

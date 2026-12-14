@@ -9,9 +9,14 @@ import {
   type ReactNode,
 } from "react";
 import { createPortal } from "react-dom";
-import { ArrowLeft, ArrowRight } from "lucide-react";
+import { ArrowLeft02Icon, ArrowRight02Icon } from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import { SidebarToggleIcon } from "@/components/layout/SidebarToggleIcon";
-import { getTrainingSection } from "@/components/Sidebar/training-navigation";
+import {
+  getTrainingSection,
+  getWorkspaceBreadcrumb,
+} from "@/components/Sidebar/training-navigation";
+import { WorkspaceBreadcrumb } from "@/components/layout/WorkspaceBreadcrumb";
 import { useTranslations } from "next-intl";
 import { usePathname } from "@/i18n/navigation";
 import { useRuntimeEnvironment } from "@/hooks/use-runtime-environment";
@@ -19,6 +24,7 @@ import { useWorkspaceSidebarCollapsed } from "@/hooks/use-workspace-sidebar-coll
 import { SIDEBAR_COLLAPSED_WIDTH } from "@/hooks/use-persisted-sidebar-width";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
+import { CoachSidePanelToggleButton } from "@/components/coach-panel/CoachSidePanel";
 import type {
   DesktopNavigationState,
   DesktopRuntimeBridge,
@@ -107,7 +113,8 @@ function DesktopTitleBar({
       ? "coach"
       : route === "settings"
         ? "settings"
-        : getTrainingSection(route);
+        : getTrainingSection(pathname);
+  const hasBreadcrumb = workspace && getWorkspaceBreadcrumb(pathname) !== null;
   const title = section
     ? sidebarT(section)
     : navigation.title.replace(/^Trainingload\.ai(?: Personal)?/, t("appName"));
@@ -132,7 +139,7 @@ function DesktopTitleBar({
       }}
     >
       <nav
-        className="flex shrink-0 items-center gap-0.5"
+        className="flex shrink-0 items-center gap-1"
         style={interactive}
         aria-label={t("navigation")}
       >
@@ -151,7 +158,7 @@ function DesktopTitleBar({
             >
               <SidebarToggleIcon collapsed={collapsed} />
             </Button>
-            <span aria-hidden="true" className="mx-1 h-3.5 w-px bg-border/60" />
+            <span aria-hidden="true" className="mx-1 h-3.5 w-px bg-track" />
           </>
         ) : null}
         <Button
@@ -164,7 +171,7 @@ function DesktopTitleBar({
           disabled={!navigation.canGoBack}
           onClick={() => void chrome.navigate("back")}
         >
-          <ArrowLeft aria-hidden="true" />
+          <HugeIcon icon={ArrowLeft02Icon} aria-hidden="true" />
         </Button>
         <Button
           type="button"
@@ -176,12 +183,28 @@ function DesktopTitleBar({
           disabled={!navigation.canGoForward}
           onClick={() => void chrome.navigate("forward")}
         >
-          <ArrowRight aria-hidden="true" />
+          <HugeIcon icon={ArrowRight02Icon} aria-hidden="true" />
         </Button>
       </nav>
-      <span className="pointer-events-none min-w-0 truncate text-sm font-medium text-foreground">
-        {title}
-      </span>
+      {hasBreadcrumb ? (
+        <WorkspaceBreadcrumb style={interactive} />
+      ) : (
+        <span className="pointer-events-none min-w-0 truncate text-sm font-medium text-foreground">
+          {title}
+        </span>
+      )}
+      {workspace ? (
+        <div
+          id="workspace-toolbar-slot"
+          className="mx-2 flex min-w-0 flex-1 items-center gap-2"
+          style={interactive}
+        />
+      ) : null}
+      {workspace ? (
+        <div className="ms-auto flex shrink-0 items-center" style={interactive}>
+          <CoachSidePanelToggleButton />
+        </div>
+      ) : null}
     </header>
   );
 }

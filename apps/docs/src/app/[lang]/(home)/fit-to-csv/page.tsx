@@ -34,6 +34,10 @@ function getSiteUrl() {
   ).replace(/\/+$/, "");
 }
 
+export function generateStaticParams() {
+  return [{ lang: "en" }];
+}
+
 export async function generateMetadata({
   params,
 }: {

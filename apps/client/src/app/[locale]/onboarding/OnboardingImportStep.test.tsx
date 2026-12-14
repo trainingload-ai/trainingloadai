@@ -1,5 +1,5 @@
 import { render, screen } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { OnboardingImportStep } from "./OnboardingImportStep";
 
 const fixture = vi.hoisted(() => ({
@@ -9,6 +9,13 @@ const fixture = vi.hoisted(() => ({
   garminConnected: false,
   corosConnected: false,
 }));
+const originalWidth = window.innerWidth;
+afterAll(() =>
+  Object.defineProperty(window, "innerWidth", {
+    configurable: true,
+    value: originalWidth,
+  }),
+);
 
 vi.mock("next-intl", () => ({
   useTranslations: () => (key: string) => key,
@@ -85,6 +92,10 @@ vi.mock("@/components/icons/intervals-icu", () => ({
 
 describe("OnboardingImportStep platform cards", () => {
   beforeEach(() => {
+    Object.defineProperty(window, "innerWidth", {
+      configurable: true,
+      value: 1024,
+    });
     fixture.deployment = "self-host";
     fixture.intervalsConnected = false;
     fixture.garminConnected = false;
@@ -93,7 +104,7 @@ describe("OnboardingImportStep platform cards", () => {
     window.history.replaceState({}, "", "/zh/onboarding?step=import");
   });
 
-  it("lists Intervals.icu, Garmin, and COROS on Self-host", () => {
+  it("lists Intervals.icu and Garmin on Self-host without extra platforms like COROS", () => {
     const onConnectionStatusChange = vi.fn();
     render(
       <OnboardingImportStep
@@ -103,9 +114,9 @@ describe("OnboardingImportStep platform cards", () => {
     );
     expect(screen.getByText("providers.intervalsIcu.name")).toBeInTheDocument();
     expect(screen.getByText("Garmin")).toBeInTheDocument();
-    expect(screen.getByText("COROS")).toBeInTheDocument();
+    expect(screen.queryByText("COROS")).not.toBeInTheDocument();
     expect(fixture.personal).toHaveBeenCalledWith("garmin", true);
-    expect(fixture.personal).toHaveBeenCalledWith("coros", true);
+    expect(fixture.personal).not.toHaveBeenCalledWith("coros", true);
     expect(onConnectionStatusChange).toHaveBeenCalledWith(false);
   });
 
@@ -121,7 +132,6 @@ describe("OnboardingImportStep platform cards", () => {
     expect(screen.queryByText("Garmin")).not.toBeInTheDocument();
     expect(screen.queryByText("COROS")).not.toBeInTheDocument();
     expect(fixture.personal).toHaveBeenCalledWith("garmin", false);
-    expect(fixture.personal).toHaveBeenCalledWith("coros", false);
   });
 
   it("reports connected when any platform is linked", () => {
@@ -134,5 +144,24 @@ describe("OnboardingImportStep platform cards", () => {
       />,
     );
     expect(onConnectionStatusChange).toHaveBeenCalledWith(true);
+  });
+
+  it("uses authorization rows without a file uploader on mobile", () => {
+    Object.defineProperty(window, "innerWidth", {
+      configurable: true,
+      value: 375,
+    });
+    render(
+      <OnboardingImportStep
+        onConnectionStatusChange={() => undefined}
+        onUploaded={() => undefined}
+      />,
+    );
+    expect(screen.queryByTestId("upload-card")).not.toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: /providers.intervalsIcu.name/ }),
+    ).toBeEnabled();
+    expect(screen.getByRole("button", { name: /Garmin/ })).toBeEnabled();
+    expect(screen.queryByRole("button", { name: /COROS/ })).not.toBeInTheDocument();
   });
 });

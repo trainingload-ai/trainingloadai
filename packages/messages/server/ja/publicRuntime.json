@@ -55,8 +55,25 @@
     "staleActivity": "ここには最近の活動記録がありません。直近の活動を取り込むと、最新の練習に基づく提案を受けられます。",
     "moreContext": "追加情報が必要",
     "continueSchedule": "次回は現在の予定に沿って進めましょう。",
-    "unknownHistory": "長期の状態を判断するには記録が足りません。"
+    "unknownHistory": "長期の状態を判断するには記録が足りません。",
+    "dayMarkerRest": "今日は休養日としてしっかり回復",
+    "dayMarkerRestBody": "カレンダーで今日は休養日に設定されています。追加のトレーニングは控え、睡眠と回復を優先しましょう。",
+    "dayMarkerSick": "体調不良のため休養を優先",
+    "dayMarkerSickBody": "カレンダーで今日は体調不良に設定されています。トレーニングは休み、水分補給と安静を優先してください。回復後に Trainingload AI で予定を調整できます。",
+    "dayMarkerInjured": "怪我の保護と回復を最優先に",
+    "dayMarkerInjuredBody": "カレンダーで今日は怪我に設定されています。負担のかかるトレーニングは避け、今後の予定調整が必要なら Trainingload AI に相談してください。",
+    "dayMarkerVacation": "休暇をゆっくり過ごしましょう",
+    "dayMarkerVacationBody": "カレンダーで今日は休暇に設定されています。無理にトレーニングを詰め込まず、リフレッシュを優先してください。"
   },
   "reviewDemoVerdict": "予定どおり回復",
-  "reviewDemoSummary": "実際の負荷は{load}です。現在のトレーニング周期に反映済みです。"
+  "reviewDemoSummary": "実際の負荷は{load}です。現在のトレーニング周期に反映済みです。",
+  "monthlyBaseline": {
+    "title": "月次ベースラインを自動更新しました",
+    "body": "過去 30 日間の健康記録に基づき、基準パラメータを更新しました：{changes}（設定からいつでも調整できます）。",
+    "itemSeparator": "、",
+    "restingHrChanged": "安静時心拍数 {previous} → {next} bpm",
+    "restingHrInitial": "安静時心拍数 {next} bpm",
+    "weightChanged": "体重 {previous} → {next} {unit}",
+    "weightInitial": "体重 {next} {unit}"
+  }
 }

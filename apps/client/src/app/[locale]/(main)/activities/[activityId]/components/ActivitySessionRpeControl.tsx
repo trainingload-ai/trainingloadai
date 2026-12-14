@@ -2,7 +2,8 @@
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
-import { CircleHelp, Loader2 } from "lucide-react";
+import { HelpCircleIcon, Loading03Icon } from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import { useMemo } from "react";
 import { toast } from "sonner";
 import type { Activity } from "@/api/activities";
@@ -32,7 +33,7 @@ type Props = {
   readOnly?: boolean;
 };
 
-function normalizeSessionRpe(raw: number | null | undefined): number | null {
+export function normalizeSessionRpe(raw: number | null | undefined): number | null {
   if (raw == null || !Number.isFinite(raw)) return null;
   const n = Math.round(raw);
   if (n < 1 || n > 10) return null;
@@ -65,6 +66,17 @@ export function ActivitySessionRpeControl({
     onSuccess: (data) => {
       const cleared = data.sessionRpe === null;
       toast.success(cleared ? t("cleared") : t("saved"));
+      queryClient.setQueryData<Activity | undefined>(
+        queryKeys.activity.detail(hashId),
+        (prev) =>
+          prev
+            ? {
+                ...prev,
+                sessionRpe: data.sessionRpe,
+                processingStatus: "ANALYZING",
+              }
+            : prev,
+      );
       void Promise.all([
         queryClient.invalidateQueries({
           queryKey: queryKeys.activity.detail(hashId),
@@ -94,7 +106,7 @@ export function ActivitySessionRpeControl({
   if (!hashId) return null;
   if (readOnly) {
     return storedRpe === null ? null : (
-      <span className="rounded-md bg-neutral-100 px-2 py-1 text-mobile-caption font-medium tabular-nums text-muted-foreground dark:bg-muted/45 pc:text-xs">
+      <span className="rounded-control bg-muted px-2 py-1 text-mobile-caption font-medium tabular-nums text-muted-foreground pc:text-caption">
         {t("chipLabel")} {storedRpe}/10
       </span>
     );
@@ -104,7 +116,7 @@ export function ActivitySessionRpeControl({
     <SelectContent>
       <SelectItem
         value={RPE_NONE}
-        className="py-1 text-mobile-caption pc:text-[11px]"
+        className="py-1 text-mobile-caption pc:text-caption"
         title={t("notSet")}
       >
         {t("notSetShort")}
@@ -129,7 +141,7 @@ export function ActivitySessionRpeControl({
           className="inline-flex shrink-0 rounded-sm text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
           aria-label={t("helpAriaLabel")}
         >
-          <CircleHelp className="h-3.5 w-3.5" aria-hidden />
+          <HugeIcon icon={HelpCircleIcon} className="h-3.5 w-3.5" aria-hidden />
         </button>
       </TooltipTrigger>
       <TooltipContent
@@ -144,11 +156,12 @@ export function ActivitySessionRpeControl({
 
   if (variant === "card") {
     return (
-      <div className="flex min-h-[64px] min-w-0 flex-col rounded-md bg-muted/45 px-3 py-2.5">
-        <div className="flex items-center justify-between gap-2 text-mobile-caption font-medium text-muted-foreground pc:text-xs">
+      <div className="flex min-h-[64px] min-w-0 flex-col rounded-card bg-surface px-3 py-3">
+        <div className="flex items-center justify-between gap-2 text-mobile-caption font-medium text-muted-foreground pc:text-caption">
           <span className="truncate">{t("label")}</span>
           {mutation.isPending ? (
-            <Loader2
+            <HugeIcon
+              icon={Loading03Icon}
               className="h-3.5 w-3.5 shrink-0 animate-spin"
               aria-hidden
             />
@@ -156,7 +169,7 @@ export function ActivitySessionRpeControl({
             help
           )}
         </div>
-        <div className="mt-auto flex items-end gap-1.5 pt-1">
+        <div className="mt-auto flex items-end gap-2 pt-1">
           <Select
             value={selectValue}
             onValueChange={handleValueChange}
@@ -169,14 +182,14 @@ export function ActivitySessionRpeControl({
                   ? t("notSet")
                   : `${t("chipLabel")} ${storedRpe}`
               }
-              className="!h-auto !min-h-0 w-auto min-w-[3.5rem] border-0 bg-transparent !p-0 text-base font-semibold tabular-nums shadow-none focus-visible:ring-1 pc:text-base [&_svg]:size-3.5"
+              className="!h-auto !min-h-0 w-auto min-w-[3.5rem] bg-transparent !p-0 text-subheading font-semibold tabular-nums shadow-none focus-visible:ring-1 pc:text-subheading [&_svg]:size-3.5"
             >
               <SelectValue />
             </SelectTrigger>
             {options}
           </Select>
           {storedRpe !== null ? (
-            <span className="pb-0.5 text-mobile-caption font-medium text-muted-foreground pc:text-xs">
+            <span className="pb-1 text-mobile-caption font-medium text-muted-foreground pc:text-caption">
               /10
             </span>
           ) : null}
@@ -186,7 +199,7 @@ export function ActivitySessionRpeControl({
   }
 
   return (
-    <div className="inline-flex shrink-0 items-center gap-2 rounded-md bg-neutral-100 px-2 py-1 text-mobile-caption pc:text-xs font-medium dark:bg-muted/45">
+    <div className="inline-flex shrink-0 items-center gap-2 rounded-control bg-muted px-2 py-1 text-mobile-caption pc:text-caption font-medium">
       <span className="whitespace-nowrap text-muted-foreground">
         {t("chipLabel")}
       </span>
@@ -202,14 +215,15 @@ export function ActivitySessionRpeControl({
               ? t("notSet")
               : `${t("chipLabel")} ${storedRpe}`
           }
-          className="!h-5 !min-h-5 w-[2.125rem] max-w-[2.125rem] shrink-0 border-0 bg-transparent !px-1 !py-0 text-mobile-unit font-medium tabular-nums leading-none shadow-none ring-offset-background focus-visible:ring-1 data-[size=sm]:!h-5 data-[size=sm]:!min-h-5 data-[size=sm]:!px-1 data-[size=sm]:!py-0 data-[size=sm]:!text-mobile-unit pc:text-[10px] pc:data-[size=sm]:!text-[10px] [&_svg]:size-3 [&_svg]:opacity-60"
+          className="!h-5 !min-h-5 w-[2.5rem] max-w-[2.5rem] shrink-0 bg-transparent !px-1 !py-0 text-mobile-unit font-medium tabular-nums leading-none shadow-none ring-offset-background focus-visible:ring-1 data-[size=sm]:!h-5 data-[size=sm]:!min-h-5 data-[size=sm]:!px-1 data-[size=sm]:!py-0 data-[size=sm]:!text-mobile-unit pc:text-caption pc:data-[size=sm]:!text-caption [&_svg]:size-3 [&_svg]:opacity-60"
         >
           <SelectValue />
         </SelectTrigger>
         {options}
       </Select>
       {mutation.isPending ? (
-        <Loader2
+        <HugeIcon
+          icon={Loading03Icon}
           className="h-3.5 w-3.5 shrink-0 animate-spin text-muted-foreground"
           aria-hidden
         />

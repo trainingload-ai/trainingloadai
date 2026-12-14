@@ -8,6 +8,7 @@ import {
 } from "./coach-message-meta";
 
 export const COACH_READ_TOOL_CARD_NAMES = new Set([
+  "CoachMetricCard",
   "PlanDayView",
   "FitnessAssessment",
   "FitnessTracking",
@@ -25,7 +26,6 @@ export const COACH_READ_TOOL_CARD_NAMES = new Set([
 export const COACH_ARTIFACT_TOOL_CARD_NAMES = new Set([
   "AskUserQuestion",
   "PresentCoachPlanDraft",
-  "PresentIndependentWorkoutDraft",
   "PresentPlanWorkoutAdjustmentDraft",
   "CoachDecisionDraft",
 ]);
@@ -48,6 +48,15 @@ const CANONICAL_TO_RENDERABLE_TOOL_NAME: Record<string, string> = {
   "activity.recent": "ActivityRecent",
   "activity.day_view": "ActivityDayView",
   "pmc.range": "PmcRange",
+  "pmc.projection": "CoachMetricCard",
+  "compare.blocks": "CoachMetricCard",
+  "bests.summary": "CoachMetricCard",
+  "metric.history": "CoachMetricCard",
+  "metric.compare": "CoachMetricCard",
+  "metric.forecast": "CoachMetricCard",
+  "training.weekSummary": "CoachMetricCard",
+  "training.readiness": "CoachMetricCard",
+  "strength.summary": "CoachMetricCard",
   present_training_visualization: "TrainingVisualization",
   present_coach_health: "CoachHealthVisualization",
   "profile.zones": "ProfileZones",
@@ -55,7 +64,6 @@ const CANONICAL_TO_RENDERABLE_TOOL_NAME: Record<string, string> = {
   "competition.events.list": "CompetitionEvents",
   ask_user_question: "AskUserQuestion",
   present_coach_plan_draft: "PresentCoachPlanDraft",
-  present_independent_workout_draft: "PresentIndependentWorkoutDraft",
   present_plan_workout_adjustment_draft: "PresentPlanWorkoutAdjustmentDraft",
   coach_decision_draft: "CoachDecisionDraft",
   coach_decision_apply: "CoachDecisionApplied",
@@ -68,6 +76,7 @@ const RENDERABLE_TOOL_LABEL_KEYS: Record<string, string> = {
   ActivityRecent: "activityRecent",
   ActivityDayView: "activityDay",
   PmcRange: "pmc",
+  CoachMetricCard: "trainingVisualization",
   TrainingVisualization: "trainingVisualization",
   CoachHealthVisualization: "trainingVisualization",
   CoachDetailView: "toggleDetails",
@@ -76,7 +85,6 @@ const RENDERABLE_TOOL_LABEL_KEYS: Record<string, string> = {
   CompetitionEvents: "competitionEvents",
   AskUserQuestion: "question",
   PresentCoachPlanDraft: "planDraft",
-  PresentIndependentWorkoutDraft: "workoutAdjustment",
   PresentPlanWorkoutAdjustmentDraft: "workoutAdjustment",
   CoachDecisionDraft: "decisionDraft",
   CoachDecisionApplied: "decisionApply",

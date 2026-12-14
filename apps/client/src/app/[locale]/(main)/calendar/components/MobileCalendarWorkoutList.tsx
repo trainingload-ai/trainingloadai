@@ -1,8 +1,17 @@
 "use client";
 
-import { ArrowLeft, ArrowRight } from "lucide-react";
+import { calendarWorkoutClassName } from "./calendar-colors";
+
+import { ArrowLeft02Icon, ArrowRight02Icon } from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import { useTranslations } from "next-intl";
 import { Fragment, type ReactNode } from "react";
+import type { Activity } from "@/api/activities";
+import {
+  groupCalendarDaySessions,
+  primaryWorkoutActivity,
+} from "./calendar-workout-session";
+import { CalendarWorkoutComparison } from "./CalendarWorkoutComparison";
 import type { PlanWorkout } from "@/api/plans";
 
 import { MobilePlanWorkoutRow } from "@/components/plan/mobile-plan-workout-row";
@@ -24,6 +33,7 @@ export type CalendarCompactWorkoutActions = {
 
 export function MobileCalendarWorkoutList({
   selectedDate,
+  activities = [],
   workoutsByDate,
   marks,
   onSelect,
@@ -33,6 +43,7 @@ export function MobileCalendarWorkoutList({
 }: {
   actions?: CalendarCompactWorkoutActions;
   selectedDate: string;
+  activities?: Activity[];
   workoutsByDate: Record<string, PlanWorkout[]>;
   marks?: ReadonlyMap<string, CalendarProposalMark>;
   onSelect: (workout: PlanWorkout) => void;
@@ -42,6 +53,7 @@ export function MobileCalendarWorkoutList({
   const t = useTranslations("CalendarMove");
   const tc = useTranslations("MobileCalendarTimeline");
   const selected = workoutsByDate[selectedDate] ?? [];
+  const { sessions } = groupCalendarDaySessions(selected, activities);
   const numbers = new Set(
     selected.flatMap(({ id }) => {
       const mark = marks?.get(id);
@@ -131,7 +143,7 @@ export function MobileCalendarWorkoutList({
             aria-label={[title, status, date].filter(Boolean).join(" · ")}
             onClick={() => onSelect(workout)}
             className={cn(
-              "h-auto w-full min-w-0 flex-col items-stretch justify-start gap-1 rounded-md p-1.5 text-start hover:bg-transparent hover:brightness-95 dark:hover:brightness-110",
+              "h-auto w-full min-w-0 flex-col items-stretch justify-start gap-1 rounded-control p-2 text-start hover:bg-transparent hover:brightness-95 dark:hover:brightness-110",
               canDrag && "[&>span]:pe-7",
             )}
           >
@@ -163,7 +175,7 @@ export function MobileCalendarWorkoutList({
                   : null}
             </Fragment>
           );
-        const Arrow = afterFirst ? ArrowLeft : ArrowRight;
+        const arrowIcon = afterFirst ? ArrowLeft02Icon : ArrowRight02Icon;
         return (
           <div
             key={number}
@@ -173,7 +185,8 @@ export function MobileCalendarWorkoutList({
             {afterFirst
               ? changeCard(after, "after", number)
               : changeCard(before, "before", number)}
-            <Arrow
+            <HugeIcon
+              icon={arrowIcon}
               className="size-4 justify-self-center rotate-90 text-muted-foreground @min-[28rem]:rotate-0"
               aria-hidden
             />
@@ -183,17 +196,28 @@ export function MobileCalendarWorkoutList({
           </div>
         );
       })}
-      {selected
-        .filter(({ id }) => !marks?.has(id))
-        .map((workout) => (
+      {sessions
+        .filter(({ workout }) => !marks?.has(workout.id))
+        .map(({ workout, activity }) => (
           <div key={workout.id} className="grid gap-1">
             {draggable(workout, (canDrag) => (
               <MobilePlanWorkoutRow
                 workout={workout}
+                className={cn(calendarWorkoutClassName(workout))}
                 emptyTitle={tc("plannedWorkout")}
                 emptyDetail={tc("restHint")}
                 onClick={onSelect}
                 showDateBlock={false}
+                showMetrics={!primaryWorkoutActivity(workout)}
+                footerLeading={
+                  primaryWorkoutActivity(workout) ? (
+                    <CalendarWorkoutComparison
+                      workout={workout}
+                      activity={activity}
+                      compact
+                    />
+                  ) : undefined
+                }
                 headerClassName={canDrag ? "pe-6" : undefined}
               />
             ))}

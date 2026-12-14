@@ -4,13 +4,18 @@ import { sectionHeaderClassName, sectionStackClassName } from "@/components/ui/s
 
 import * as React from "react";
 import dynamic from "next/dynamic";
+import { useSearchParams } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
-import { useActivityMetricSummary } from "@/api/charts";
+import { getLocalIanaTimezone, useActivityMetricSummary } from "@/api/charts";
 import {
   getV2ActivitiesFeed,
   type V2ActivitiesFeedQuery,
 } from "@/api/v2-activities";
+import { ArrowLeft02Icon } from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
+import { Link } from "@/i18n/navigation";
+import { useMobileNavigation } from "@/components/mobile-app/components/MobileNavigationProvider";
 import { Button } from "@/components/ui/button";
 import { DeferredMount } from "@/components/deferred-mount";
 import {
@@ -42,7 +47,7 @@ const MetricLineChart = dynamic(
     ),
   {
     loading: () => (
-      <Skeleton className="h-[292px] w-full animate-none rounded-md bg-neutral-100 dark:bg-muted/45" />
+      <Skeleton className="h-[292px] w-full animate-none rounded-card bg-surface" />
     ),
   },
 );
@@ -62,11 +67,13 @@ const CHART_GRANULARITY_OPTIONS = [
 ] satisfies Array<{ value: ChartGranularity; labelKey: string }>;
 
 function buildContributionDays(
-  rows: Array<{ time: string; value: number }> | undefined,
+  rows: Array<{ time: string; value: number | null }> | undefined,
 ) {
   return (rows ?? []).map<ActivityContributionDay>((row) => ({
-    date: dayjs(row.time).format("YYYY-MM-DD"),
-    count: Math.max(0, Math.round(row.value)),
+    date: /^\d{4}-\d{2}-\d{2}$/.test(row.time)
+      ? row.time
+      : dayjs(row.time).format("YYYY-MM-DD"),
+    count: Math.max(0, Math.round(row.value ?? 0)),
   }));
 }
 
@@ -120,9 +127,9 @@ function YearHeatmapCard({
   rangeStart: string;
 }) {
   return (
-    <section className="overflow-hidden rounded-md p-2">
+    <section className="overflow-hidden rounded-card bg-card p-4 shadow-card">
       {isLoading ? (
-        <Skeleton className="h-[128px] w-full animate-none rounded-md bg-neutral-100 dark:bg-visual-heatmap-skeleton-dark" />
+        <Skeleton className="h-[128px] w-full animate-none rounded-control bg-muted" />
       ) : (
         <ActivityContributionHeatmap
           days={days}
@@ -135,7 +142,7 @@ function YearHeatmapCard({
   );
 }
 
-function StatsControlSidebar({
+function YearSelect({
   year,
   years,
   onYearChange,
@@ -145,29 +152,24 @@ function StatsControlSidebar({
   onYearChange: (year: number) => void;
 }) {
   return (
-    <aside className="flex min-w-0 flex-col gap-3 lg:sticky lg:top-3">
-      <section>
-        <div className="grid grid-cols-3 gap-2 lg:max-h-[calc(100vh-96px)] lg:grid-cols-1 lg:overflow-y-auto lg:pr-1">
-          {years.map((option) => (
-            <Button
-              key={option}
-              type="button"
-              variant="ghost"
-              size="touch"
-              className={cn(
-                "justify-start rounded-lg px-3 text-left font-medium",
-                option === year
-                  ? "bg-accent text-accent-foreground"
-                  : "text-muted-foreground hover:text-foreground",
-              )}
-              onClick={() => onYearChange(option)}
-            >
-              {option}
-            </Button>
-          ))}
-        </div>
-      </section>
-    </aside>
+    <Select
+      value={String(year)}
+      onValueChange={(value) => {
+        const parsed = Number(value);
+        if (Number.isFinite(parsed)) onYearChange(parsed);
+      }}
+    >
+      <SelectTrigger className="h-11 w-[96px] rounded-control bg-input-surface tabular-nums pc:h-9">
+        <SelectValue />
+      </SelectTrigger>
+      <SelectContent>
+        {years.map((option) => (
+          <SelectItem key={option} value={String(option)} className="tabular-nums">
+            {option}
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
   );
 }
 
@@ -187,7 +189,7 @@ function MetricSelect({
       value={metricKey}
       onValueChange={(value) => onMetricChange(value as SupportedMetricKey)}
     >
-      <SelectTrigger className="h-11 w-[128px] rounded-lg border-0 bg-muted pc:h-8 pc:border pc:bg-background">
+      <SelectTrigger className="h-11 w-[128px] rounded-control bg-input-surface pc:h-9">
         <SelectValue placeholder={t("controls.metric")} />
       </SelectTrigger>
       <SelectContent>
@@ -215,7 +217,7 @@ function GranularitySelect({
       value={granularity}
       onValueChange={(value) => onGranularityChange(value as ChartGranularity)}
     >
-      <SelectTrigger className="h-11 w-[100px] rounded-lg border-0 bg-muted pc:h-8 pc:border pc:bg-background">
+      <SelectTrigger className="h-11 w-[100px] rounded-control bg-input-surface pc:h-9">
         <SelectValue placeholder={t("granularity.placeholder")} />
       </SelectTrigger>
       <SelectContent>
@@ -254,14 +256,60 @@ function getHeatmapRange(year: number, currentYear: number) {
 
 export function ActivitiesStatsPageClient() {
   const t = useTranslations("V2ActivitiesStatsPage");
-  const [year, setYear] = React.useState(() => dayjs().year());
+  const searchParams = useSearchParams();
+  const initialYear = React.useMemo(() => {
+    const toParam = searchParams?.get("to") ?? searchParams?.get("from");
+    if (toParam && /^\d{4}-\d{2}-\d{2}$/.test(toParam)) {
+      const parsed = Number(toParam.slice(0, 4));
+      if (Number.isFinite(parsed) && parsed >= 2000 && parsed <= 2100) {
+        return parsed;
+      }
+    }
+    return dayjs().year();
+  }, [searchParams]);
+  const initialMetric = React.useMemo<SupportedMetricKey>(() => {
+    const raw = (searchParams?.get("metric") ?? "").trim().toLowerCase();
+    if (raw === "duration" || raw === "duration_min") return "duration";
+    if (raw === "heartrate" || raw === "avg_heart_rate") return "heartRate";
+    if (raw === "count" || raw === "activity_count" || raw === "sessions") return "count";
+    if (raw === "calories") return "calories";
+    return "distance";
+  }, [searchParams]);
+  const initialGranularity = React.useMemo<ChartGranularity>(() => {
+    const fromParam = searchParams?.get("from");
+    const toParam = searchParams?.get("to");
+    if (fromParam && toParam) {
+      const span =
+        Math.round((Date.parse(toParam) - Date.parse(fromParam)) / 86_400_000) +
+        1;
+      if (Number.isFinite(span)) {
+        if (span <= 30) return "day";
+        if (span <= 180) return "week";
+      }
+    }
+    return "month";
+  }, [searchParams]);
+  const [year, setYear] = React.useState(initialYear);
   const [metricKey, setMetricKey] =
-    React.useState<SupportedMetricKey>("distance");
+    React.useState<SupportedMetricKey>(initialMetric);
   const [chartGranularity, setChartGranularity] =
-    React.useState<ChartGranularity>("month");
-  const { activitiesFilters } = useStore();
+    React.useState<ChartGranularity>(initialGranularity);
+  const { activitiesFilters, setActivitiesSportType } = useStore();
+  React.useEffect(() => {
+    const sportParam = (searchParams?.get("sport") ?? "").trim().toUpperCase();
+    if (
+      sportParam === "RUN" ||
+      sportParam === "CYCLING" ||
+      sportParam === "SWIM" ||
+      sportParam === "STRENGTH"
+    ) {
+      setActivitiesSportType(sportParam as SportType);
+    }
+  }, [searchParams, setActivitiesSportType]);
   const selectedSportType = activitiesFilters.selectedSportType;
+  const tActivities = useTranslations("activities");
   useSetPageTitle(t("title"));
+  useMobileNavigation({ title: t("title"), backHref: "/activities" });
 
   const currentYear = dayjs().year();
   const earliestActivityYearQuery = useQuery({
@@ -282,12 +330,15 @@ export function ActivitiesStatsPageClient() {
     () => getHeatmapRange(effectiveYear, currentYear),
     [currentYear, effectiveYear],
   );
+  const timezone = React.useMemo(() => getLocalIanaTimezone(), []);
   const { data: heatmapData, isLoading: heatmapLoading } =
     useActivityMetricSummary("count", {
-      start: heatmapRange.start.toISOString(),
-      end: heatmapRange.end.endOf("day").toISOString(),
+      startDate: heatmapRange.start.format("YYYY-MM-DD"),
+      endDate: heatmapRange.end.format("YYYY-MM-DD"),
+      timezone,
       sportType: selectedSportType,
       mode: "range",
+      aggVersion: "2",
     });
   const contributionDays = React.useMemo(
     () => buildContributionDays(heatmapData?.rows),
@@ -295,8 +346,27 @@ export function ActivitiesStatsPageClient() {
   );
 
   return (
-    <div className="mx-auto flex w-full max-w-6xl flex-col gap-3">
-      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_160px] lg:items-start">
+    <div className="mx-auto flex w-full max-w-6xl flex-col gap-4">
+      <header className="hidden items-center justify-between gap-3 pc:flex">
+        <div className="flex min-w-0 items-center gap-2">
+          <Button variant="ghost" size="icon-sm" asChild>
+            <Link href="/activities" aria-label={tActivities("activities")}>
+              <HugeIcon icon={ArrowLeft02Icon} className="size-4" aria-hidden="true" />
+            </Link>
+          </Button>
+          <h1 className="truncate text-lg font-semibold tracking-tight text-foreground">
+            {t("title")}
+          </h1>
+        </div>
+        {years.length > 0 ? (
+          <YearSelect year={effectiveYear} years={years} onYearChange={setYear} />
+        ) : null}
+      </header>
+
+      <div
+        data-testid="activities-stats-grid"
+        className="flex min-w-0 flex-col gap-4"
+      >
         <main className={cn("flex min-w-0 flex-col gap-4", sectionStackClassName)}>
           <YearHeatmapCard
             days={contributionDays}
@@ -307,6 +377,11 @@ export function ActivitiesStatsPageClient() {
 
           <section className="">
             <SectionHeading title={t("chartTitle")}>
+              {years.length > 0 ? (
+                <div className="pc:hidden">
+                  <YearSelect year={effectiveYear} years={years} onYearChange={setYear} />
+                </div>
+              ) : null}
               <MetricSelect
                 metricKey={metricKey}
                 onMetricChange={setMetricKey}
@@ -319,7 +394,7 @@ export function ActivitiesStatsPageClient() {
             <div className="space-y-2">
             <DeferredMount
               fallback={
-                <Skeleton className="h-[292px] w-full animate-none rounded-md bg-neutral-100 dark:bg-muted/45" />
+                <Skeleton className="h-[292px] w-full animate-none rounded-card bg-surface" />
               }
             >
               <MetricLineChart
@@ -328,15 +403,9 @@ export function ActivitiesStatsPageClient() {
                 year={effectiveYear}
               />
             </DeferredMount>
-                      </div>
+            </div>
           </section>
         </main>
-
-        <StatsControlSidebar
-          year={effectiveYear}
-          years={years}
-          onYearChange={setYear}
-        />
       </div>
     </div>
   );

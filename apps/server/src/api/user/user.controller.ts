@@ -1,5 +1,6 @@
 import { getAuthConfig, sendOtpEmailInternal } from '../../auth';
 import {
+  BadRequestException,
   Controller,
   Delete,
   Get,
@@ -76,6 +77,12 @@ import {
   isPublicUserSettingCategory,
   publicUserSettingCategories,
 } from './public-user-setting-policy';
+import {
+  normalizeSwimPoolLengthUnit,
+  parseSwimPoolLength,
+  SWIM_POOL_LENGTH_MAX,
+  SWIM_POOL_LENGTH_MIN,
+} from '@shared/swim-pool';
 
 const RUN_CYCLING_PACE_PREDICTION_DISTANCES = [
   { key: '400m', distanceM: 400 },
@@ -277,11 +284,11 @@ export class UsersController {
       benchmark: $Enums.ZoneBase;
     },
   ) {
-    if (
-      !(
-        [SportType.RUN, SportType.CYCLING, SportType.SWIM] as SportType[]
-      ).includes(body.sportType)
-    ) {
+    const allowedSports: SportType[] =
+      body.zoneType === ZoneType.HEART_RATE
+        ? [SportType.UNKNOWN, SportType.RUN, SportType.CYCLING, SportType.SWIM]
+        : [SportType.RUN, SportType.CYCLING, SportType.SWIM];
+    if (!allowedSports.includes(body.sportType)) {
       throw new BusinessException({
         code: BUSINESS_ERROR_CODE.COMMON,
         message: this.i18n.t('common.error.invalid_sport_type'),
@@ -721,7 +728,10 @@ export class UsersController {
     @Query('type') type?: UserFitnessMetricType,
     @Query('sportType') sportType?: SportType,
     @Body()
-    body?: { metrics: Array<{ effectiveDate: string; value: string }> },
+    body?: {
+      metrics: Array<{ effectiveDate: string; value: string }>;
+      preserveOtherDates?: boolean;
+    },
   ) {
     if (!type) {
       throw new BusinessException({
@@ -741,6 +751,7 @@ export class UsersController {
       sportType:
         type === UserFitnessMetricType.VO2_MAX ? SportType.UNKNOWN : sportType,
       metrics: body?.metrics ?? [],
+      preserveOtherDates: Boolean(body?.preserveOtherDates),
     });
     return true;
   }
@@ -750,7 +761,10 @@ export class UsersController {
     @CurrentUserId() userId: string,
     @Query('type') type?: BodyMetricType,
     @Body()
-    body?: { metrics: Array<{ effectiveDate: string; value: string }> },
+    body?: {
+      metrics: Array<{ effectiveDate: string; value: string }>;
+      preserveOtherDates?: boolean;
+    },
   ) {
     if (!type) {
       throw new BusinessException({
@@ -762,6 +776,7 @@ export class UsersController {
       userId,
       type,
       body?.metrics ?? [],
+      { preserveOtherDates: Boolean(body?.preserveOtherDates) },
     );
   }
 
@@ -896,21 +911,90 @@ export class UsersController {
   @Get('settings')
   @AllowPublicDemo(PUBLIC_DEMO_CAPABILITIES.PROFILE_READ)
   async getUserSettings(@CurrentUserId() userId: string) {
-    const rows = await this.users.settings().findMany({
-      where: {
-        userId,
-        // A bridged Cloud database may retain Managed-only values such as
-        // AI_PLAN. Filter in SQL before the Core Prisma client deserializes the
-        // enum, whose public schema intentionally excludes those values.
-        category: { in: publicUserSettingCategories() },
-      },
-    });
+    const [rows, user] = await Promise.all([
+      this.users.settings().findMany({
+        where: {
+          userId,
+          // A bridged Cloud database may retain Managed-only values such as
+          // AI_PLAN. Filter in SQL before the Core Prisma client deserializes the
+          // enum, whose public schema intentionally excludes those values.
+          category: { in: publicUserSettingCategories() },
+        },
+      }),
+      this.users.users().findUnique({
+        where: { id: userId },
+        select: { preferredLocale: true },
+      }),
+    ]);
     const settings: Record<string, string> = {};
     for (const row of rows) {
       if (!isPublicUserSettingCategory(row.category)) continue;
       settings[row.category] = row.value;
     }
+    if (user?.preferredLocale) {
+      settings.preferredLocale = user.preferredLocale;
+    }
     return settings;
+  }
+
+  // Atomically validate and persist swim pool length + unit in one transaction (SA-06).
+  @Put('settings/swim-pool')
+  async updateSwimPoolSettings(
+    @CurrentUserId() userId: string,
+    @Body() body: { length: number | string; unit: string },
+  ) {
+    const parsedLength = parseSwimPoolLength(body?.length);
+    if (parsedLength === null) {
+      throw new BadRequestException(
+        `SWIM_POOL_LENGTH must be a number between ${SWIM_POOL_LENGTH_MIN} and ${SWIM_POOL_LENGTH_MAX}`,
+      );
+    }
+    const rawUnit = typeof body?.unit === 'string' ? body.unit.trim() : '';
+    const parsedUnit =
+      rawUnit === 'METER' || rawUnit === 'YARD'
+        ? normalizeSwimPoolLengthUnit(rawUnit)
+        : null;
+    if (parsedUnit === null) {
+      throw new BadRequestException(
+        'SWIM_POOL_LENGTH_UNIT must be METER or YARD',
+      );
+    }
+    const lengthValue = String(parsedLength);
+    await this.prisma.$transaction(async (tx) => {
+      const settingsRepo = this.users.settings(tx);
+      await settingsRepo.upsert({
+        where: {
+          userId_category: {
+            userId,
+            category: $Enums.SettingCategory.SWIM_POOL_LENGTH,
+          },
+        },
+        update: { value: lengthValue },
+        create: {
+          userId,
+          category: $Enums.SettingCategory.SWIM_POOL_LENGTH,
+          value: lengthValue,
+        },
+      });
+      await settingsRepo.upsert({
+        where: {
+          userId_category: {
+            userId,
+            category: $Enums.SettingCategory.SWIM_POOL_LENGTH_UNIT,
+          },
+        },
+        update: { value: parsedUnit },
+        create: {
+          userId,
+          category: $Enums.SettingCategory.SWIM_POOL_LENGTH_UNIT,
+          value: parsedUnit,
+        },
+      });
+    });
+    return {
+      SWIM_POOL_LENGTH: lengthValue,
+      SWIM_POOL_LENGTH_UNIT: parsedUnit,
+    };
   }
 
   // 更新单个用户设置
@@ -921,36 +1005,54 @@ export class UsersController {
     @Body() body: { value: string; onlyIfUnset?: boolean },
     @I18n() i18n?: I18nContext,
   ) {
-    if (!body?.value) {
-      throw new BusinessException({
-        code: BUSINESS_ERROR_CODE.COMMON,
-        message: i18n?.t('common.error.query_condition_error'),
-      });
-    }
     const candidate = category?.toString()?.toUpperCase();
     if (!isPublicUserSettingCategory(candidate)) {
+      if (!body?.value) {
+        throw new BusinessException({
+          code: BUSINESS_ERROR_CODE.COMMON,
+          message: i18n?.t('common.error.query_condition_error'),
+        });
+      }
       throw new BusinessException({
         code: BUSINESS_ERROR_CODE.ACCESS_FORBIDDEN,
         message: 'This setting is not user-configurable',
       });
     }
     const cat = candidate;
+    let normalizedValue = body?.value;
+    if (cat === 'SWIM_POOL_LENGTH') {
+      const parsedLength = parseSwimPoolLength(body?.value);
+      if (parsedLength === null) {
+        throw new BadRequestException(
+          `SWIM_POOL_LENGTH must be a number between ${SWIM_POOL_LENGTH_MIN} and ${SWIM_POOL_LENGTH_MAX}`,
+        );
+      }
+      normalizedValue = String(parsedLength);
+    } else if (cat === 'SWIM_POOL_LENGTH_UNIT') {
+      const rawUnit = typeof body?.value === 'string' ? body.value.trim() : '';
+      const parsedUnit =
+        rawUnit === 'METER' || rawUnit === 'YARD'
+          ? normalizeSwimPoolLengthUnit(rawUnit)
+          : null;
+      if (parsedUnit === null) {
+        throw new BadRequestException(
+          'SWIM_POOL_LENGTH_UNIT must be METER or YARD',
+        );
+      }
+      normalizedValue = parsedUnit;
+    } else if (!body?.value) {
+      throw new BusinessException({
+        code: BUSINESS_ERROR_CODE.COMMON,
+        message: i18n?.t('common.error.query_condition_error'),
+      });
+    }
     if (body.onlyIfUnset !== undefined && (typeof body.onlyIfUnset !== 'boolean' || cat !== 'CALENDAR_WEEK_START')) {
       throw new BusinessException({ code: BUSINESS_ERROR_CODE.COMMON, message: i18n?.t('common.error.query_condition_error') });
     }
-    if (cat === 'CALENDAR_WEEK_START' && !['monday', 'sunday'].includes(body.value)) {
+    if (cat === 'CALENDAR_WEEK_START' && !['monday', 'sunday'].includes(normalizedValue)) {
       throw new BusinessException({
         code: BUSINESS_ERROR_CODE.COMMON,
         message: i18n?.t('common.error.query_condition_error') ?? 'Expected monday or sunday',
-      });
-    }
-    if (
-      cat === 'ATHLETE_STATE_AUTO_ENABLED' &&
-      !['true', 'false'].includes(body.value)
-    ) {
-      throw new BusinessException({
-        code: BUSINESS_ERROR_CODE.COMMON,
-        message: 'Expected true or false',
       });
     }
     if (cat === $Enums.SettingCategory.AI_DATA_CONSENT) {
@@ -963,7 +1065,7 @@ export class UsersController {
     try {
       if (body.onlyIfUnset) {
         await this.users.settings().createMany({
-          data: [{ userId, category: cat, value: body.value }],
+          data: [{ userId, category: cat, value: normalizedValue }],
           skipDuplicates: true,
         });
         return true;
@@ -976,12 +1078,12 @@ export class UsersController {
           },
         },
         update: {
-          value: body.value,
+          value: normalizedValue,
         },
         create: {
           userId,
           category: cat,
-          value: body.value,
+          value: normalizedValue,
         },
       });
     } catch (error) {
@@ -1041,7 +1143,7 @@ export class UsersController {
     body: UpdateUserProfileRequest,
   ) {
     if (body.loadSources) {
-      const allowed = ['POWER', 'HEART_RATE', 'PACE', 'SESSIONRPE'] as const;
+      const allowed = ['HEART_RATE', 'POWER', 'PACE', 'SESSIONRPE'] as const;
       type LoadSource = (typeof allowed)[number];
       const normalized = body.loadSources.map((s) =>
         String(s).trim().toUpperCase(),

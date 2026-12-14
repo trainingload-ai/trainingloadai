@@ -20,8 +20,15 @@ import { coachingHealthReadiness } from './health-coaching-readiness';
  * 的已选 provider，并且只读取有效时序行；如果某个 provider 只提供每日事实，
  * 则返回一个每日点，而不是伪造日内曲线。
  */
-import { BadRequestException, Injectable } from '@nestjs/common';
-import { HealthMetricType, type HealthDataProvider } from '@prisma/client';
+import { BadRequestException, Injectable, Optional } from '@nestjs/common';
+import {
+  BodyMetricType,
+  HealthMetricType,
+  type HealthDataProvider,
+} from '@prisma/client';
+import { UserQueryService } from '@/api/user/user-query.service';
+import { activityCalendarYmdInZone } from '@/api/plan/plan-link-calendar.util';
+import { healthLocalDayBounds } from './health-local-day';
 import { HealthSeriesStorageService } from './health-series-storage.service';
 import { HealthDataRepository } from './persistence/health-data.repository';
 import { SleepClassificationService } from './sleep/sleep-classification.service';
@@ -106,6 +113,7 @@ export class HealthDataQueryService {
     private readonly health: HealthDataRepository,
     private readonly athleteClock: AthleteClockService,
     private readonly sleep: SleepClassificationService,
+    @Optional() private readonly users?: UserQueryService,
   ) {}
 
   /** A bounded coaching view of current selected observations and their use limits. */
@@ -115,6 +123,20 @@ export class HealthDataQueryService {
     asOf = new Date(),
     days = 7,
   ) {
+    return this.readWindow(userId, endDate, asOf, days, 'coaching');
+  }
+
+  private async readWindow(
+    userId: string,
+    endDate: string | undefined,
+    asOf: Date,
+    days: number,
+    view: 'coaching' | 'overview',
+  ) {
+    const overview = view === 'overview';
+    const metricFilter = overview
+      ? { metricType: { in: [...OVERVIEW_METRIC_TYPES] } }
+      : {};
     const to = endDate ?? (await this.athleteClock.todayYmd(userId));
     const end = requestedDate(to);
     const windowDays = Math.min(90, Math.max(7, Math.trunc(days) || 7));
@@ -126,6 +148,7 @@ export class HealthDataQueryService {
           this.health.dailyMetrics(tx).findMany({
             where: {
               userId,
+              ...metricFilter,
               date: { gte: start, lte: end },
               OR: [
                 { semanticVersion: { gt: 0 } },
@@ -155,7 +178,7 @@ export class HealthDataQueryService {
               semanticHash: true,
               revisions: {
                 orderBy: { version: 'desc' },
-                take: 2,
+                take: overview ? 1 : 2,
                 select: {
                   version: true,
                   semanticHash: true,
@@ -194,42 +217,50 @@ export class HealthDataQueryService {
               },
             },
           }),
-          this.health.sessions(tx).findMany({
-            where: {
-              userId,
-              deletedAt: null,
-              sessionType: { in: ['SLEEP', 'NAP'] },
-              calendarDate: { gte: start, lte: end },
-              selectedSource: { ...healthSessionFactSource, deletedAt: null },
-            },
-            orderBy: [{ startTime: 'desc' }, { id: 'asc' }],
-            take: 40,
-            select: {
-              id: true,
-              sessionType: true,
-              calendarDate: true,
-              startTime: true,
-              endTime: true,
-              durationSeconds: true,
-              summary: true,
-              selectedProvider: true,
-              selectedSource: {
+          // Pending canonical sessions are coaching evidence only. The overview
+          // gets its sleep summaries from the same classifier as the sleep sheet.
+          overview
+            ? Promise.resolve([])
+            : this.health.sessions(tx).findMany({
+                where: {
+                  userId,
+                  deletedAt: null,
+                  sessionType: { in: ['SLEEP', 'NAP'] },
+                  calendarDate: { gte: start, lte: end },
+                  selectedSource: {
+                    ...healthSessionFactSource,
+                    deletedAt: null,
+                  },
+                },
+                orderBy: [{ startTime: 'desc' }, { id: 'asc' }],
+                take: 40,
                 select: {
                   id: true,
-                  summary: true,
-                  metadata: true,
+                  sessionType: true,
+                  calendarDate: true,
                   startTime: true,
                   endTime: true,
                   durationSeconds: true,
-                  snapshotId: true,
-                  snapshot: { select: { manifest: true } },
+                  summary: true,
+                  selectedProvider: true,
+                  selectedSource: {
+                    select: {
+                      id: true,
+                      summary: true,
+                      metadata: true,
+                      startTime: true,
+                      endTime: true,
+                      durationSeconds: true,
+                      snapshotId: true,
+                      snapshot: { select: { manifest: true } },
+                    },
+                  },
                 },
-              },
-            },
-          }),
+              }),
           this.health.samples(tx).findMany({
             where: {
               userId,
+              ...metricFilter,
               localDate: { gte: start, lte: end },
               dailyMetricId: null,
               deletedAt: null,
@@ -408,29 +439,31 @@ export class HealthDataQueryService {
       to,
       asOf,
     );
-    const sleepSessions = sleepClassification.sessions.flatMap((row) =>
-      row.confirmedAsleepSeconds == null
-        ? []
-        : [
-            {
-              ...coachingHealthReadiness(
+    const sleepSessions = overview
+      ? []
+      : sleepClassification.sessions.flatMap((row) =>
+          row.confirmedAsleepSeconds == null
+            ? []
+            : [
                 {
-                  key: row.id,
-                  date: row.date,
-                  provider: row.provider,
-                  metric: 'SLEEP_SESSION_SECONDS',
-                  value: row.confirmedAsleepSeconds,
-                  unit: 's',
-                  evidenceRevision: row.classification.inputRevision,
-                  range: { start: row.startTime, end: row.endTime },
-                  sourceStatus: row.sourceStatus,
+                  ...coachingHealthReadiness(
+                    {
+                      key: row.id,
+                      date: row.date,
+                      provider: row.provider,
+                      metric: 'SLEEP_SESSION_SECONDS',
+                      value: row.confirmedAsleepSeconds,
+                      unit: 's',
+                      evidenceRevision: row.classification.inputRevision,
+                      range: { start: row.startTime, end: row.endTime },
+                      sourceStatus: row.sourceStatus,
+                    },
+                    asOf,
+                  ),
+                  classification: row.classification,
                 },
-                asOf,
-              ),
-              classification: row.classification,
-            },
-          ],
-    );
+              ],
+        );
     return {
       policy: 'health-coaching-observation-v3',
       window: { from: dateKey(start), to },
@@ -479,24 +512,16 @@ export class HealthDataQueryService {
     );
   }
 
-  /** 解析首个已配置每日指标及其已选 provider。 */
-  private async selectedDailyMetric(
+  /** Read both days atomically, but apply metric priority and provider per day. */
+  private async selectedDailyMetrics(
     userId: string,
-    date: Date,
+    dates: Date[],
     metricTypes: readonly HealthMetricType[],
-  ): Promise<
-    | {
-        metricType: HealthMetricType;
-        selectedProvider: HealthDataProvider | null;
-        value: number | null;
-        unit: string | null;
-      }
-    | undefined
-  > {
-    const rows = (await this.health.dailyMetrics().findMany({
+  ) {
+    const rows = await this.health.dailyMetrics().findMany({
       where: {
         userId,
-        date,
+        date: { in: dates },
         metricType: { in: [...metricTypes] },
         value: { not: null },
         OR: HEALTH_FACT_PROVIDERS.map((provider) => ({
@@ -511,22 +536,22 @@ export class HealthDataQueryService {
           },
         })),
       },
-      select: {
-        metricType: true,
-        selectedProvider: true,
-        value: true,
-        unit: true,
-      },
-    })) as Array<{
-      metricType: HealthMetricType;
-      selectedProvider: HealthDataProvider | null;
-      value: number | null;
-      unit: string | null;
-    }>;
-    const byType = new Map(rows.map((row) => [row.metricType, row]));
-    return metricTypes
-      .map((metricType) => byType.get(metricType))
-      .find((row): row is NonNullable<typeof row> => Boolean(row));
+      select: { date: true, metricType: true, selectedProvider: true },
+    });
+    const selected = new Map<number, (typeof rows)[number]>();
+    for (const date of dates) {
+      for (const type of metricTypes) {
+        const match = rows.find(
+          (row) =>
+            row.date.getTime() === date.getTime() && row.metricType === type,
+        );
+        if (match) {
+          selected.set(date.getTime(), match);
+          break;
+        }
+      }
+    }
+    return selected;
   }
 
   /** 为未提供时序存储的 provider 读取每日来源事实。 */
@@ -592,11 +617,15 @@ export class HealthDataQueryService {
     const start = new Date(end);
     start.setUTCDate(start.getUTCDate() - days + 1);
 
-    const { observations, sleepClassification } = await this.getCoachingFacts(
+    const { observations, sleepClassification } = await this.readWindow(
       userId,
       dateKey(end),
       new Date(),
       days,
+      'overview',
+    );
+    const sleepByDate = new Map(
+      sleepClassification.days.map((day) => [day.date, day]),
     );
     const overviewMetrics = new Set<string>(OVERVIEW_METRIC_TYPES);
     const grouped = new Map<
@@ -657,9 +686,7 @@ export class HealthDataQueryService {
       endDate: dateKey(end),
       days: overviewDays.map((day) => ({
         ...day,
-        sleepSummary: sleepClassification.days.find(
-          (sleepDay) => sleepDay.date === day.date,
-        ),
+        sleepSummary: sleepByDate.get(day.date),
       })),
     };
   }
@@ -743,12 +770,13 @@ export class HealthDataQueryService {
     }
 
     const config = INTRADAY_METRICS[key];
+    const daily = await this.selectedDailyMetrics(
+      userId,
+      [currentDate, previousDate],
+      hrvType ? [hrvType] : config.dailyTypes,
+    );
     const readSeries = async (date: Date) => {
-      const selected = await this.selectedDailyMetric(
-        userId,
-        date,
-        hrvType ? [hrvType] : config.dailyTypes,
-      );
+      const selected = daily.get(date.getTime());
       if (!selected?.selectedProvider) return [];
       const rows = await this.seriesStorage.readMetricRows({
         userId,
@@ -774,13 +802,13 @@ export class HealthDataQueryService {
       }
 
       // 某些 provider 只提供每日候选，此时保留为单个点，不伪造日内曲线。
-      const daily = await this.selectedCandidatePoints({
+      const candidates = await this.selectedCandidatePoints({
         userId,
         date,
         metricType: selected.metricType,
         provider: selected.selectedProvider,
       });
-      return daily.map((point) => ({ ...point, summaryOnly: true }));
+      return candidates.map((point) => ({ ...point, summaryOnly: true }));
     };
 
     const [current, previous] = await Promise.all([
@@ -796,5 +824,185 @@ export class HealthDataQueryService {
       current,
       previous,
     };
+  }
+
+  /**
+   * Return bounded daily body weight history (kg) merged from canonical health
+   * daily facts (BODY_MASS_KG) and user body-metric entries (WEIGHT).
+   * Manual/profile body-metric records take precedence on the same local day.
+   */
+  async getBodyWeightHistory(
+    userId: string,
+    requestedDays = 365,
+    requestedEndDate?: string,
+  ): Promise<{
+    startDate: string;
+    endDate: string;
+    points: Array<{ date: string; value: number; source: 'HEALTH' | 'MANUAL' }>;
+    latestValue: number | null;
+    latestDate: string | null;
+  }> {
+    const days = Math.min(366, Math.max(7, Math.round(requestedDays || 365)));
+    let timezone = 'UTC';
+    let todayYmd: string;
+    if (requestedEndDate) {
+      todayYmd = dateKey(requestedDate(requestedEndDate));
+      timezone = (await this.athleteClock.preferredTimezone(userId)) ?? 'UTC';
+    } else if (typeof this.athleteClock.resolve === 'function') {
+      const clock = await this.athleteClock.resolve({ userId });
+      todayYmd = clock.localDate;
+      timezone = clock.timezone;
+    } else {
+      todayYmd = await this.athleteClock.todayYmd(userId);
+    }
+
+    const end = requestedDate(todayYmd);
+    const start = new Date(end);
+    start.setUTCDate(start.getUTCDate() - days + 1);
+    const startYmd = dateKey(start);
+    const endYmd = dateKey(end);
+    const fromInstant = healthLocalDayBounds(startYmd, timezone).start;
+    const untilInstant = healthLocalDayBounds(endYmd, timezone).end;
+
+    const [healthRows, bodyRows] = await Promise.all([
+      this.health.dailyMetrics().findMany({
+        where: {
+          userId,
+          metricType: HealthMetricType.BODY_MASS_KG,
+          date: { gte: start, lte: end },
+          value: { not: null },
+        },
+        orderBy: { date: 'asc' },
+        select: {
+          date: true,
+          value: true,
+          semanticVersion: true,
+          revisions: {
+            orderBy: { version: 'desc' },
+            take: 1,
+            select: { status: true, value: true },
+          },
+        },
+      }),
+      this.users
+        ? this.users.bodyMetrics().findMany({
+            where: {
+              userId,
+              type: BodyMetricType.WEIGHT,
+              effectiveDate: { gte: fromInstant, lt: untilInstant },
+            },
+            orderBy: [
+              { effectiveDate: 'asc' },
+              { createdAt: 'asc' },
+              { id: 'asc' },
+            ],
+            select: {
+              effectiveDate: true,
+              value: true,
+              changeSource: true,
+              originExternalId: true,
+            },
+          })
+        : Promise.resolve([]),
+    ]);
+
+    const byDay = new Map<
+      string,
+      { date: string; value: number; source: 'HEALTH' | 'MANUAL' }
+    >();
+
+    for (const row of healthRows) {
+      const latestRevision = row.revisions?.[0];
+      if (latestRevision?.status === 'WITHDRAWN') continue;
+      const numeric =
+        row.semanticVersion > 0 && latestRevision
+          ? latestRevision.value
+          : row.value;
+      if (typeof numeric !== 'number' || !Number.isFinite(numeric) || numeric <= 0) {
+        continue;
+      }
+      const day = dateKey(row.date);
+      if (day < startYmd || day > endYmd) continue;
+      const rounded = Math.round(numeric * 100) / 100;
+      byDay.set(day, { date: day, value: rounded, source: 'HEALTH' });
+    }
+
+    for (const row of bodyRows) {
+      const numeric = Number(row.value);
+      if (!Number.isFinite(numeric) || numeric <= 0) continue;
+      // Monthly baseline SYSTEM_CALCULATED rows are profile baselines, not manual
+      // weigh-ins; never label them MANUAL or overwrite same-day measured HEALTH data (MB04).
+      const isMonthlyAutoBaseline =
+        row.changeSource === 'SYSTEM_CALCULATED' ||
+        (typeof row.originExternalId === 'string' &&
+          row.originExternalId.startsWith('monthly-health-baseline:'));
+      if (isMonthlyAutoBaseline) continue;
+      const day =
+        activityCalendarYmdInZone(row.effectiveDate, timezone) ??
+        dateKey(row.effectiveDate);
+      const rounded = Math.round(numeric * 100) / 100;
+      if (day < startYmd || day > endYmd) continue;
+      byDay.set(day, { date: day, value: rounded, source: 'MANUAL' });
+    }
+
+    const points = Array.from(byDay.values()).sort((a, b) =>
+      a.date.localeCompare(b.date),
+    );
+    const latest =
+      points[points.length - 1] ??
+      (await this.previousManualWeight(userId, fromInstant, timezone));
+
+    return {
+      startDate: startYmd,
+      endDate: endYmd,
+      points,
+      latestValue: latest?.value ?? null,
+      latestDate: latest?.date ?? null,
+    };
+  }
+
+  /** Preserve the last known manual weight when the visible window is empty. */
+  private async previousManualWeight(
+    userId: string,
+    before: Date,
+    timezone: string,
+  ) {
+    if (!this.users) return null;
+    const size = 16;
+    let cursor: string | undefined;
+    for (;;) {
+      const page = await this.users.bodyMetrics().findMany({
+        where: {
+          userId,
+          type: BodyMetricType.WEIGHT,
+          effectiveDate: { lt: before },
+          OR: [
+            { changeSource: null },
+            { changeSource: { not: 'SYSTEM_CALCULATED' } },
+          ],
+        },
+        orderBy: [
+          { effectiveDate: 'desc' },
+          { createdAt: 'desc' },
+          { id: 'desc' },
+        ],
+        select: { id: true, effectiveDate: true, value: true },
+        take: size,
+        ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
+      });
+      for (const row of page) {
+        const value = Number(row.value);
+        if (!Number.isFinite(value) || value <= 0) continue;
+        return {
+          date:
+            activityCalendarYmdInZone(row.effectiveDate, timezone) ??
+            dateKey(row.effectiveDate),
+          value: Math.round(value * 100) / 100,
+        };
+      }
+      // Only old rows with malformed text weights can require a second page.
+      if (page.length < size) return null;
+      cursor = page[page.length - 1].id;
+    }
   }
 }

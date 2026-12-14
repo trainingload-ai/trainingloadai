@@ -5,21 +5,8 @@ import { TodaySuggestionOrchestratorService } from './today-suggestion-orchestra
 import type { TodaySuggestionConstraintProjection } from './today-suggestion.types';
 
 describe('TodaySuggestionOrchestratorService', () => {
-  const originalSecret = process.env.SELF_HOST_AUTH_SECRET;
-
-  beforeAll(() => {
-    process.env.SELF_HOST_AUTH_SECRET =
-      'test-secret-with-at-least-thirty-two-characters';
-  });
-
-  afterAll(() => {
-    if (originalSecret) process.env.SELF_HOST_AUTH_SECRET = originalSecret;
-    else delete process.env.SELF_HOST_AUTH_SECRET;
-  });
-
   it('uses local time only as a late-day decision signal', () => {
     const service = new TodaySuggestionOrchestratorService(
-      {} as never,
       {} as never,
       {} as never,
       {} as never,
@@ -33,6 +20,7 @@ describe('TodaySuggestionOrchestratorService', () => {
           headline: string;
           summary: string;
           preferredIntent: string;
+          secondaryIntents: string[];
         };
       }
     ).factFallback({
@@ -50,7 +38,52 @@ describe('TodaySuggestionOrchestratorService', () => {
     expect(draft.summary).not.toContain('23:13');
     expect(draft.summary).not.toContain('20:00');
     expect(draft.preferredIntent).toBe('ASK_COACH');
+    expect(draft.secondaryIntents).toEqual([]);
   });
+
+  it.each([
+    ['TODAY_DAY_MARKER_SICK', '生病期间以休养恢复为主'],
+    ['TODAY_DAY_MARKER_INJURED', '受伤期间优先保护与恢复'],
+    ['TODAY_DAY_MARKER_REST', '今天按日历标记好好休息'],
+    ['TODAY_DAY_MARKER_VACATION', '休假期间轻松放松'],
+  ] as const)(
+    'serves a conservative REST fallback when today has %s marker',
+    (constraint, expectedHeadline) => {
+      const service = new TodaySuggestionOrchestratorService(
+        {} as never,
+        {} as never,
+        {} as never,
+        new TodaySuggestionDeliveryPolicy(createAiFallbackI18n()),
+        {} as never,
+        {} as never,
+      );
+      const draft = (
+        service as unknown as {
+          factFallback: (projection: TodaySuggestionConstraintProjection) => {
+            headline: string;
+            recommendation: { kind: string };
+            evidenceCodes: string[];
+            preferredIntent: string;
+            secondaryIntents: string[];
+          };
+        }
+      ).factFallback({
+        locale: 'zh',
+        localTime: '10:00',
+        tomorrowWorkouts: [],
+        todayWorkouts: [],
+        activePlan: null,
+        pendingInquiry: null,
+        constraints: [constraint],
+      } as unknown as TodaySuggestionConstraintProjection);
+
+      expect(draft.headline).toBe(expectedHeadline);
+      expect(draft.recommendation.kind).toBe('REST');
+      expect(draft.evidenceCodes).toEqual([constraint]);
+      expect(draft.preferredIntent).toBe('ASK_COACH');
+      expect(draft.secondaryIntents).toEqual([]);
+    },
+  );
 
   it.each([
     [undefined, 'Keep today conservative'],
@@ -92,7 +125,6 @@ describe('TodaySuggestionOrchestratorService', () => {
       prisma as never,
       { project: async () => projection } as never,
       {} as never,
-      {} as never,
       new TodaySuggestionDeliveryPolicy(createAiFallbackI18n()),
       { rollover: async () => ({}) } as never,
       uncontendedGeneration(prisma),
@@ -107,6 +139,8 @@ describe('TodaySuggestionOrchestratorService', () => {
       headline,
       recommendation: { kind: 'REST' },
       delivery: { reasonCode: 'AI_DISABLED' },
+      primaryIntent: null,
+      secondaryIntents: [],
     });
   });
 
@@ -169,8 +203,8 @@ describe('TodaySuggestionOrchestratorService', () => {
           recommendation: { kind: 'SYNC_DATA' },
           confidence: 'LOW',
           evidenceCodes: ['NO_ACTIVE_PLAN'],
-          preferredIntent: 'OPEN_IMPORT',
-          secondaryIntents: ['ASK_COACH'],
+          preferredIntent: 'ASK_COACH',
+          secondaryIntents: [],
           tags: ['More data needed'],
         },
         provider: 'test',
@@ -183,12 +217,10 @@ describe('TodaySuggestionOrchestratorService', () => {
     const engagement = {
       rollover: jest.fn(async () => ({})),
     };
-    const workoutGenerator = { generate: jest.fn() };
     const service = new TodaySuggestionOrchestratorService(
       prisma as never,
       projector as never,
       agent as never,
-      workoutGenerator as never,
       new TodaySuggestionDeliveryPolicy(createAiFallbackI18n()),
       engagement as never,
       uncontendedGeneration(prisma),
@@ -204,11 +236,17 @@ describe('TodaySuggestionOrchestratorService', () => {
     expect(first.delivery.state).toBe('GENERATED');
     expect(second.delivery.state).toBe('CACHED');
     expect(second.headline).toBe('Import your first activity');
+    expect(first.primaryIntent).toEqual({
+      type: 'ASK_COACH',
+      label: 'Ask Trainingload AI',
+      starterCode: 'today-suggestion',
+    });
+    expect(first.secondaryIntents).toEqual([]);
     expect(prisma.aiTodaySuggestion.upsert).toHaveBeenCalledTimes(1);
     expect(stored?.keyContext).toMatchObject({ timezone: 'Asia/Shanghai' });
   });
 
-  it('composes a daily judgment with exactly one Workout from the dedicated generator', async () => {
+  it('delivers pure text guidance with a single ASK_COACH action without generating workouts', async () => {
     let stored: Record<string, any> | null = null;
     const prisma = {
       $transaction: jest.fn(async (fn) => fn(prisma)),
@@ -261,29 +299,13 @@ describe('TodaySuggestionOrchestratorService', () => {
       },
       confidence: 'MEDIUM' as const,
       evidenceCodes: ['NO_ACTIVE_PLAN'],
-      preferredIntent: 'CREATE_TODAY_WORKOUT' as const,
-      secondaryIntents: ['ASK_COACH' as const],
+      preferredIntent: 'ASK_COACH' as const,
+      secondaryIntents: [],
+      trainingBasis: {
+        kind: 'ADDITIONAL' as const,
+        reason: '适合进行一次短时间、低强度训练。',
+      },
       tags: ['轻松'],
-    };
-    const workout = {
-      sportType: 'RUN' as const,
-      sportDefinitionCode: 'ROAD_RUNNING',
-      name: '轻松跑走恢复',
-      notes: '先走跑热身，再轻松跑，最后步行放松。',
-      structureKind: 'ENDURANCE' as const,
-      dslVersion: 1 as const,
-      text: 'warmup 3m\nwork 12m\ncooldown 5m',
-      structure: {
-        kind: 'ENDURANCE' as const,
-        version: 1 as const,
-        blocks: [],
-      },
-      summary: {
-        kind: 'ENDURANCE' as const,
-        durationSeconds: 1_200,
-        stepCount: 3,
-        hardSession: false,
-      },
     };
     const agent = {
       run: jest.fn(async () => ({
@@ -295,15 +317,6 @@ describe('TodaySuggestionOrchestratorService', () => {
         replayed: false,
       })),
     };
-    const workoutGenerator = {
-      generate: jest.fn(async () => ({
-        workout,
-        provider: 'test',
-        model: 'workout-model',
-        runId: 'workout-run',
-        replayed: false,
-      })),
-    };
     const engagement = {
       rollover: jest.fn(async () => ({})),
     };
@@ -311,7 +324,6 @@ describe('TodaySuggestionOrchestratorService', () => {
       prisma as never,
       { project: jest.fn(async () => projection) } as never,
       agent as never,
-      workoutGenerator as never,
       new TodaySuggestionDeliveryPolicy(createAiFallbackI18n()),
       engagement as never,
       uncontendedGeneration(prisma),
@@ -324,20 +336,22 @@ describe('TodaySuggestionOrchestratorService', () => {
     });
 
     expect(agent.run).toHaveBeenCalledTimes(1);
-    expect(workoutGenerator.generate).toHaveBeenCalledTimes(1);
-    expect(workoutGenerator.generate).toHaveBeenCalledWith(
-      expect.objectContaining({ projection, draft: dailyDraft }),
-    );
-    expect(result.primaryIntent).toMatchObject({
-      type: 'CREATE_TODAY_WORKOUT',
-      preview: workout,
+    expect(result.primaryIntent).toEqual({
+      type: 'ASK_COACH',
+      label: '问 Trainingload AI',
+      starterCode: 'today-suggestion',
     });
+    expect(result.secondaryIntents).toEqual([]);
     expect(stored?.structuredResult).toMatchObject({
-      primaryIntent: { preview: workout },
+      primaryIntent: {
+        type: 'ASK_COACH',
+        label: '问 Trainingload AI',
+      },
+      secondaryIntents: [],
     });
   });
 
-  it('localizes legacy cached labels while backfilling its timezone', async () => {
+  it('normalizes legacy cached intents to a single localized ASK_COACH while backfilling timezone', async () => {
     const generatedAt = new Date();
     const validUntil = new Date(Date.now() + 60 * 60_000);
     const cachedResult = {
@@ -345,7 +359,7 @@ describe('TodaySuggestionOrchestratorService', () => {
       suggestionId: 'suggestion-1',
       headline: 'Keep today easy',
       summary: 'Use a short recovery session.',
-      recommendation: { kind: 'RECOVERY' },
+      recommendation: { kind: 'RECOVER' },
       confidence: 'MEDIUM',
       evidence: [
         {
@@ -403,7 +417,6 @@ describe('TodaySuggestionOrchestratorService', () => {
       prisma as never,
       { project: jest.fn(async () => projection) } as never,
       {} as never,
-      {} as never,
       new TodaySuggestionDeliveryPolicy(createAiFallbackI18n()),
       engagement as never,
       uncontendedGeneration(prisma),
@@ -420,11 +433,11 @@ describe('TodaySuggestionOrchestratorService', () => {
       suggestionId: cachedResult.suggestionId,
       validUntil: cachedResult.validUntil,
       delivery: { state: 'CACHED' },
-      primaryIntent: { label: 'Datenverbindung prüfen' },
-      secondaryIntents: [
-        { label: 'Aktivität importieren' },
-        { label: 'Coach fragen', starterCode: 'unchanged' },
-      ],
+      primaryIntent: {
+        type: 'ASK_COACH',
+        label: 'Trainingload AI fragen',
+      },
+      secondaryIntents: [],
       evidence: [
         {
           label: 'Noch keine Aktivitäten erfasst',
@@ -432,7 +445,6 @@ describe('TodaySuggestionOrchestratorService', () => {
         },
       ],
     });
-    expect(cachedResult.primaryIntent.label).toBe('Check data connection');
     expect(prisma.aiTodaySuggestion.update).toHaveBeenCalledWith({
       where: { id: 'row-1' },
       data: {
@@ -440,5 +452,444 @@ describe('TodaySuggestionOrchestratorService', () => {
       },
     });
     expect(prisma.aiTodaySuggestion.upsert).not.toHaveBeenCalled();
+  });
+
+  describe('read-only prefetch', () => {
+    beforeEach(() => {
+      jest.useFakeTimers().setSystemTime(new Date('2026-12-11T06:00:00.000Z'));
+    });
+
+    afterEach(() => {
+      jest.useRealTimers();
+    });
+
+    function setup() {
+      const generatedAt = new Date('2026-12-11T05:00:00.000Z');
+      const validUntil = new Date(Date.now() + 4 * 60 * 60_000);
+      const cachedResult = {
+        version: 2,
+        suggestionId: 'suggestion-cached-1',
+        headline: '今天轻松恢复骑行',
+        summary: '疲劳偏高，建议 30 分钟轻松有氧。',
+        recommendation: { kind: 'RECOVER' },
+        confidence: 'HIGH',
+        evidence: [],
+        primaryIntent: {
+          type: 'ASK_COACH',
+          label: '问 Trainingload AI',
+          starterCode: 'today-suggestion',
+        },
+        secondaryIntents: [],
+        validUntil: validUntil.toISOString(),
+        delivery: {
+          state: 'GENERATED',
+          reasonCode: 'GENERATED',
+          generatedAt: generatedAt.toISOString(),
+        },
+      };
+      const prisma = {
+        aiTodaySuggestion: {
+          findFirst: jest.fn(async () => ({
+            date: '2026-12-11',
+            id: 'row-cached-1',
+            generationToken: 'suggestion-cached-1',
+            generatedAt,
+            validUntil,
+            keyContext: { timezone: 'Asia/Shanghai', memoryRevision: 'mem-1' },
+            structuredResult: cachedResult,
+            tags: ['恢复'],
+          })),
+          findUnique: jest.fn(),
+        },
+      };
+      const projector = {
+        project: jest.fn(),
+        readCacheContext: jest.fn().mockResolvedValue({
+          allowed: true,
+          timezone: null,
+          memoryRevision: 'mem-1',
+        }),
+      };
+      const service = new TodaySuggestionOrchestratorService(
+        prisma as never,
+        projector as never,
+        {} as never,
+        new TodaySuggestionDeliveryPolicy(createAiFallbackI18n()),
+        {} as never,
+        {} as never,
+      );
+
+      const args = { userId: 'user-1', locale: 'zh', allowAi: true };
+      return {
+        args,
+        service,
+        prisma,
+        projector,
+        cachedResult,
+        generatedAt,
+        validUntil,
+      };
+    }
+
+    it('rechecks the current profile when a valid cache belongs to yesterday or tomorrow there', async () => {
+      const { args, service, projector } = setup();
+      projector.readCacheContext.mockResolvedValue({
+        allowed: true,
+        timezone: 'America/Los_Angeles',
+        memoryRevision: 'mem-1',
+      });
+      expect(await service.peekCached(args)).toBeNull();
+      expect(projector.project).not.toHaveBeenCalled();
+    });
+
+    it('uses local time from the current profile before the requested timezone', async () => {
+      const { args, service, prisma, projector } = setup();
+      jest.setSystemTime(new Date('2026-12-11T09:30:00.000Z'));
+      const row = await prisma.aiTodaySuggestion.findFirst();
+      prisma.aiTodaySuggestion.findUnique.mockResolvedValue({
+        ...row,
+        structuredResult: {
+          ...row.structuredResult,
+          recommendation: { kind: 'TRAIN', durationMinutes: 60 },
+        },
+      });
+      projector.readCacheContext.mockResolvedValue({
+        allowed: true,
+        timezone: 'Pacific/Kiritimati',
+        memoryRevision: 'mem-1',
+      });
+      expect(
+        await service.peekCached({ ...args, timezone: 'Asia/Shanghai' }),
+      ).toBeNull();
+    });
+
+    it('misses after a profile timezone change even on the same calendar date', async () => {
+      const { args, service, projector } = setup();
+      projector.readCacheContext.mockResolvedValue({
+        allowed: true,
+        timezone: 'Europe/London',
+        memoryRevision: 'mem-1',
+      });
+      expect(await service.peekCached(args)).toBeNull();
+      expect(projector.project).not.toHaveBeenCalled();
+    });
+
+    it('uses the requested timezone for memory when the profile has none', async () => {
+      const { args, service, prisma, projector } = setup();
+      const row = await prisma.aiTodaySuggestion.findFirst();
+      prisma.aiTodaySuggestion.findUnique.mockResolvedValue(row);
+      await expect(
+        service.peekCached({ ...args, timezone: 'Asia/Shanghai' }),
+      ).resolves.toMatchObject({ source: 'cache' });
+      expect(projector.readCacheContext).toHaveBeenCalledWith(
+        args.userId,
+        'Asia/Shanghai',
+      );
+    });
+
+    it('does not serve advice after access was revoked', async () => {
+      const { args, service, projector } = setup();
+      projector.readCacheContext.mockResolvedValue({
+        allowed: false,
+        timezone: null,
+        memoryRevision: 'mem-1',
+      });
+      expect(await service.peekCached(args)).toBeNull();
+      expect(projector.readCacheContext).toHaveBeenCalledWith(
+        args.userId,
+        'Asia/Shanghai',
+      );
+      expect(projector.project).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      { date: '2026-12-10' },
+      { generationToken: 'other-generation' },
+      { keyContext: { timezone: 'invalid/timezone', memoryRevision: 'mem-1' } },
+      { keyContext: { timezone: 'Asia/Shanghai' } },
+      { structuredResult: { validUntil: '2026-12-11T05:00:00.000Z' } },
+      { structuredResult: { recommendation: null } },
+    ])(
+      'treats stale or inconsistent data as a cache miss before reading access %#',
+      async (overrides) => {
+        const { args, service, prisma, projector } = setup();
+        const row = await prisma.aiTodaySuggestion.findFirst();
+        prisma.aiTodaySuggestion.findFirst.mockResolvedValueOnce({
+          ...row,
+          ...overrides,
+          structuredResult: {
+            ...row.structuredResult,
+            ...overrides.structuredResult,
+          },
+        } as typeof row);
+        expect(await service.peekCached(args)).toBeNull();
+        expect(projector.readCacheContext).not.toHaveBeenCalled();
+      },
+    );
+
+    it('measures training time against local midnight even when the athlete state expires sooner', async () => {
+      const { args, service, prisma } = setup();
+      const row = await prisma.aiTodaySuggestion.findFirst();
+      const validUntil = new Date(Date.now() + 10 * 60_000);
+      prisma.aiTodaySuggestion.findUnique.mockResolvedValue({
+        ...row,
+        validUntil,
+        structuredResult: {
+          ...row.structuredResult,
+          validUntil: validUntil.toISOString(),
+          recommendation: { kind: 'TRAIN', durationMinutes: 60 },
+        },
+      });
+      const request = { ...args, timezone: 'Asia/Shanghai' };
+      expect(await service.peekCached(request)).toMatchObject({
+        source: 'cache',
+      });
+      jest.setSystemTime(new Date('2026-12-11T15:30:00.000Z'));
+      const midnight = new Date('2026-12-11T16:00:00.000Z');
+      prisma.aiTodaySuggestion.findUnique.mockResolvedValue({
+        ...row,
+        validUntil: midnight,
+        structuredResult: {
+          ...row.structuredResult,
+          validUntil: midnight.toISOString(),
+          recommendation: { kind: 'TRAIN', durationMinutes: 60 },
+        },
+      });
+      expect(await service.peekCached(request)).toBeNull();
+    });
+
+    it('returns cached generated V2 without running the full projection or agent', async () => {
+      const {
+        service,
+        prisma,
+        projector,
+        cachedResult,
+        generatedAt,
+        validUntil,
+      } = setup();
+      const hit = await service.peekCached({
+        userId: 'user-1',
+        locale: 'zh',
+        allowAi: true,
+      });
+      expect(hit).toMatchObject({
+        suggestionId: 'suggestion-cached-1',
+        headline: '今天轻松恢复骑行',
+        source: 'cache',
+        delivery: { state: 'CACHED', reasonCode: 'CACHE_HIT', cached: true },
+      });
+      expect(projector.project).not.toHaveBeenCalled();
+
+      // Never leaks AI content when consent is not granted.
+      prisma.aiTodaySuggestion.findFirst.mockClear();
+      const denied = await service.peekCached({
+        userId: 'user-1',
+        locale: 'zh',
+        allowAi: false,
+      });
+      expect(denied).toBeNull();
+      expect(prisma.aiTodaySuggestion.findFirst).not.toHaveBeenCalled();
+
+      // Skips non-generated fallback rows so full endpoint regenerates.
+      prisma.aiTodaySuggestion.findFirst.mockResolvedValueOnce({
+        date: '2026-12-11',
+        id: 'row-fallback',
+        generationToken: 'suggestion-fallback',
+        generatedAt,
+        validUntil,
+        keyContext: { timezone: 'Asia/Shanghai', memoryRevision: 'mem-1' },
+        structuredResult: {
+          ...cachedResult,
+          suggestionId: 'suggestion-fallback',
+          delivery: {
+            state: 'FACT_FALLBACK',
+            reasonCode: 'UPSTREAM_TIMEOUT',
+            generatedAt: null,
+          },
+        },
+        tags: [],
+      });
+      const fallbackSkipped = await service.peekCached({
+        userId: 'user-1',
+        locale: 'zh',
+        allowAi: true,
+      });
+      expect(fallbackSkipped).toBeNull();
+      expect(projector.readCacheContext).toHaveBeenCalledTimes(1);
+    });
+
+    it('AS01: misses peekCached when trainingFactVersion changes (e.g. INJURED marker, workout DONE, or HIGH_CONCERN assessment)', async () => {
+      const { args, service, prisma, projector } = setup();
+      const row = await prisma.aiTodaySuggestion.findFirst();
+      prisma.aiTodaySuggestion.findFirst.mockResolvedValue({
+        ...row,
+        keyContext: {
+          timezone: 'Asia/Shanghai',
+          memoryRevision: 'mem-1',
+          trainingFactVersion: 'tfv-initial',
+        },
+      });
+      projector.readCacheContext.mockResolvedValue({
+        allowed: true,
+        timezone: 'Asia/Shanghai',
+        memoryRevision: 'mem-1',
+        trainingFactVersion: 'tfv-injured',
+      });
+      expect(await service.peekCached(args)).toBeNull();
+
+      // Fail closed when trainingFactVersion cannot be read
+      projector.readCacheContext.mockResolvedValue({
+        allowed: true,
+        timezone: 'Asia/Shanghai',
+        memoryRevision: 'mem-1',
+        trainingFactVersion: null,
+      });
+      expect(await service.peekCached(args)).toBeNull();
+
+      // Hits when trainingFactVersion matches
+      projector.readCacheContext.mockResolvedValue({
+        allowed: true,
+        timezone: 'Asia/Shanghai',
+        memoryRevision: 'mem-1',
+        trainingFactVersion: 'tfv-initial',
+      });
+      await expect(service.peekCached(args)).resolves.toMatchObject({
+        source: 'cache',
+      });
+    });
+
+    it('AS02: fallback uses conservative non-TRAIN guidance when enabled athlete.md markdown is non-empty or unavailable', () => {
+      const { service } = setup();
+      const factFallback = (
+        service as unknown as {
+          factFallback(p: unknown): {
+            headline: string;
+            summary: string;
+            recommendation: { kind: string };
+            preferredIntent: string;
+          };
+        }
+      ).factFallback.bind(service);
+
+      const baseProjection = {
+        locale: 'zh',
+        constraints: ['TODAY_WORKOUT_AVAILABLE'],
+        todayWorkouts: [
+          {
+            id: 'w1',
+            name: '10x400m 间歇跑',
+            status: 'PLANNED',
+            plannedDurationSeconds: 2700,
+          },
+        ],
+        todayActivityCount: 0,
+        minutesUntilDayEnd: 600,
+        coachState: { decisionReadStatus: 'AVAILABLE', athleteState: null },
+        lightContext: {
+          sharedFacts: {
+            memory: {
+              markdown: '# Athlete memory\n- 左膝不适，今天不进行训练，避免间歇跑',
+              disabled: false,
+              unavailable: false,
+            },
+          },
+        },
+      };
+
+      const withMarkdown = factFallback(baseProjection);
+      expect(withMarkdown.recommendation.kind).toBe('RECOVER');
+      expect(withMarkdown.recommendation.kind).not.toBe('TRAIN');
+      expect(withMarkdown.summary).toContain('10x400m 间歇跑');
+      expect(withMarkdown.preferredIntent).toBe('ASK_COACH');
+
+      const withUnavailableMemory = factFallback({
+        ...baseProjection,
+        lightContext: {
+          sharedFacts: { memory: { markdown: '', unavailable: true } },
+        },
+      });
+      expect(withUnavailableMemory.recommendation.kind).toBe('RECOVER');
+
+      // Disabled or empty memory can still output scheduled workout fallback
+      const withDisabledMemory = factFallback({
+        ...baseProjection,
+        lightContext: {
+          sharedFacts: {
+            memory: { markdown: '- Ignored when disabled', disabled: true },
+          },
+        },
+      });
+      expect(withDisabledMemory.recommendation.kind).toBe('TRAIN');
+    });
+
+    it('serves pre-seeded Public Demo snapshots on both peekCached and get without projection, locks, or writes', async () => {
+      const { service, prisma, projector, cachedResult, generatedAt } = setup();
+      const yesterdayValidUntil = new Date('2026-12-10T15:59:59.000Z');
+      prisma.aiTodaySuggestion.findFirst.mockResolvedValue({
+        date: '2026-12-10',
+        id: 'demo-row-zh',
+        generationToken: 'suggestion-cached-1',
+        generatedAt,
+        validUntil: yesterdayValidUntil,
+        keyContext: {
+          timezone: 'Asia/Shanghai',
+          memoryRevision: 'demo-v2-memory-v1',
+          publicDemo: true,
+          weatherImpact: {
+            status: 'available',
+            attribution: {
+              serviceName: 'Open-Meteo',
+              modified: true,
+              legalPageUrl: 'https://open-meteo.com/en/terms',
+            },
+          },
+        },
+        structuredResult: {
+          ...cachedResult,
+          validUntil: yesterdayValidUntil.toISOString(),
+          delivery: {
+            state: 'GENERATED',
+            reasonCode: 'GENERATED',
+            generatedAt: generatedAt.toISOString(),
+            cached: false,
+          },
+        },
+        tags: ['睡眠 7.6h'],
+      });
+
+      const peeked = await service.peekCached({
+        userId: 'demo-user-1',
+        locale: 'zh',
+        allowAi: true,
+        publicDemo: true,
+      });
+      expect(peeked).toMatchObject({
+        suggestionId: 'suggestion-cached-1',
+        source: 'cache',
+        delivery: { state: 'CACHED', reasonCode: 'CACHE_HIT', cached: true },
+        weatherAttribution: {
+          serviceName: 'Open-Meteo',
+          modified: true,
+          legalPageUrl: 'https://open-meteo.com/en/terms',
+        },
+      });
+      expect(Date.parse(peeked!.validUntil)).toBeGreaterThan(Date.now());
+      expect(projector.readCacheContext).not.toHaveBeenCalled();
+
+      const live = await service.get({
+        userId: 'demo-user-1',
+        locale: 'zh',
+        allowAi: true,
+        allowWithoutConsent: true,
+        publicDemo: true,
+      });
+      expect(live).toMatchObject({
+        suggestionId: 'suggestion-cached-1',
+        source: 'cache',
+        weatherAttribution: { serviceName: 'Open-Meteo', modified: true },
+      });
+      expect(projector.project).not.toHaveBeenCalled();
+      expect(projector.readCacheContext).not.toHaveBeenCalled();
+    });
   });
 });

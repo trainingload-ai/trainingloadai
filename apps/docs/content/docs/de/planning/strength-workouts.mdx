@@ -1,94 +1,89 @@
 ---
 title: Krafteinheiten
-description: Erstelle strukturierte Krafteinheiten mit Übungen, Aufwärm- und Arbeitssätzen, Wiederholungen oder Zeit, Last, Anstrengung und Pause in Trainingload.ai.
-keywords: ["Krafteinheiten Builder", "Krafttrainingsplan"]
+description: Erstelle strukturierte Krafteinheiten im Kalender mit der Übungsbibliothek, Aufwärm- und Arbeitssätzen, Last- und Anstrengungshinweisen, mobiler Satz-für-Satz-Erfassung und über 55 Garmin-Übungszuordnungen.
+keywords:
+  [
+    "Krafttraining Builder",
+    "Krafttrainingsplan",
+    "Garmin Krafttraining Sync",
+    "Kraft Übungsbibliothek",
+  ]
 ---
 
 # Krafteinheiten
 
-Krafteinheiten erfordern Übungen, Sätze, Wiederholungen, Last, Anstrengung und Pausen statt zeit- oder distanzbasierter Ausdauerschritte. Trainingload.ai bietet dafür einen eigenen Kraft-Editor und kann die geplante Vorgabe direkt neben der absolvierten Kraftaktivität darstellen.
+Krafttraining basiert auf Übungen, Aufwärm- und Arbeitssätzen, Wiederholungen oder Haltezeiten, Last, gefühlter Anstrengung und Pausen – nicht auf Ausdauer-Zeit- oder Distanzintervallen. Trainingload.ai integriert einen eigenen Kraft-Builder direkt in den **Kalender**, verbunden mit deiner [Kraft-Übungsbibliothek](/de/docs/guide/exercise-library), mobiler Satz-für-Satz-Erfassung und automatischer Zuordnung zu über 55 nativen Garmin-Kraftübungen.
 
 ## Bevor du startest
 
-- Öffne einen Planentwurf oder eine bearbeitbare künftige Einheit. Schreibe eine bereits absolvierte Aktivität nicht als neue Vorgabe um.
-- Wähle **Krafttraining** als Sportart, um den Kraft-Editor zu öffnen.
-- Entscheide, ob du den Modus **Manuell** oder **Regeln** nutzen möchtest. Beide erzeugen dieselbe Einheitenstruktur.
-- Lege Übungsnamen, Ausrüstung, belastbare Gewichte oder 1RM-Werte sowie gewünschte RPE/RIR-Werte bereit. Wähle **Offene Last**, wenn kein genaues Gewicht bekannt ist.
+- Öffne den **Kalender** und wähle ein kommendes Datum (abgeschlossene vergangene Kraftaktivitäten bleiben unverändert).
+- Prüfe deine bevorzugte Gewichtseinheit (`kg` oder `lb`) unter [Profil, Schwellenwerte und Zonen](/de/docs/guide/profile-thresholds-zones).
+- Prüfe oder ergänze deine Stammübungen in der [Kraft-Übungsbibliothek](/de/docs/guide/exercise-library), damit du sie per Klick einfügen kannst.
+- Wähle zwischen **Manuell** (visuelles Formular) und **Regeln** (Kraft-DSL) – beide speichern exakt dieselbe strukturierte Einheit.
 
 ## Struktur auf einen Blick
 
 <Mermaid
   chart={`flowchart TD
-  Session[Krafteinheit] --> Exercise[Übung]
-  Exercise --> Warmup[Aufwärmsatzgruppe]
-  Exercise --> Work[Arbeitssatzgruppe]
+  Session[Krafteinheit] --> Exercise[Standard- oder eigene Übung]
+  Exercise --> Warmup[Aufwärmsatz-Gruppe]
+  Exercise --> Work[Arbeitssatz-Gruppe]
   Work --> Prescription[Wiederholungen oder Zeit]
-  Work --> Load[Offen, Gewicht, Prozent 1RM oder Körpergewicht]
+  Work --> Load[Offen, festes Gewicht, Prozent 1RM oder Körpergewicht]
   Work --> Effort[RPE oder RIR]
   Work --> Rest[Pausendauer]`}
 />
 
-## 1. Krafttraining wählen
+## 1. Kraft-Builder direkt im Kalender öffnen
 
-Öffne den manuellen Einheiten-Editor und wähle **Krafttraining**. Der Editor wechselt automatisch von Ausdauerschritten zum Kraft-Builder.
-
-<DocsScreenshot
-  id="manual-plan-location"
-  title="Editor aus dem Planzeitplan öffnen"
-  description="Wechsle im Manuellen Plan-Builder zur Datumsauswahl und wähle am gewünschten Tag + Einheit."
-  route="Pläne → Manueller Plan-Builder → Datumsauswahl → + Einheit"
-/>
+Klicke im **Kalender** am gewünschten Datum auf **+ Einheit hinzufügen** (oder öffne eine bestehende künftige Einheit) und wähle **Krafttraining**. Der Editor schaltet automatisch in den Kraft-Builder um.
 
 <DocsScreenshot
   id="strength-workout-builder"
-  title="Krafteinheiten-Builder"
-  description="Eine vollständige Übung enthält einen Namen und mindestens eine Arbeitssatzgruppe; Aufwärmsätze sind optional."
-  route="Pläne → Manuelle Einheit → Krafttraining"
+  title="Kraft-Workout-Builder"
+  description="Wähle Standard- oder eigene Übungen aus deiner Übungsbibliothek, konfiguriere Aufwärm- und Arbeitssätze und prüfe die Vorschau vor dem Speichern im Kalender."
+  route="Kalender → + Einheit hinzufügen → Krafttraining"
 />
 
-## 2. Rahmenangaben für die Einheit festlegen
+## 2. Rahmenwerte der gesamten Einheit festlegen
 
-Ergänze geplante Dauer und Einheits-RPE nur dann, wenn sie für den Plan hilfreich sind. Der Einheits-RPE beschreibt die geplante Gesamtbeanspruchung der Einheit und nicht das Ziel für jeden einzelnen Satz.
+Trage bei Bedarf geplante Dauer und Gesamt-RPE der Einheit ein. Die Gesamt-RPE beschreibt, wie fordernd die gesamte Krafteinheit sein soll – unabhängig von einzelnen Satz-RPE- oder RIR-Hinweisen.
 
-## 3. Eine Übung hinzufügen
+## 3. Übungen aus der Übungsbibliothek auswählen
 
-Jede Übung braucht einen nicht leeren Namen. Verwende konsistente, leicht erkennbare Bezeichnungen, damit sich Plan und absolvierte Einheit später sauber vergleichen lassen. Die Ausrüstung ist optional und beschreibt, was du für die Übung benötigst – nicht einfach eine Wiederholung des Übungsnamens.
+Jede Übung braucht einen Namen. Wähle möglichst direkt aus deiner [Kraft-Übungsbibliothek](/de/docs/guide/exercise-library):
+
+- **Integrierte Standardübungen** bleiben sprachübergreifend lokalisiert, gruppieren sich sauber im Verlauf und schalten beim Uhr-Sync **über 55 native Garmin-Kraftübungs-Mappings** frei.
+- **Eigene Übungen** speichern deine Equipment- und Muskelgruppen-Tags und bleiben mit der mobilen App synchron (**Profil → Menü → Kraftübungen**).
 
 Beispiele:
 
 - Kniebeuge (Back Squat) — Langhantel
 - Rumänisches Kreuzheben — Langhantel
 - Klimmzug — Körpergewicht
-- Split Squat — Kurzhanteln
+- Bulgarische Kniebeuge — Kurzhanteln
 
-## 4. Satzgruppen anlegen
+## 4. Aufwärm- und Arbeitssatz-Gruppen hinzufügen
 
-Eine Satzgruppe fasst mehrere Sätze mit identischer Vorgabe zusammen.
+Jede Satzgruppe beschreibt wiederholte Sätze mit derselben Vorgabe:
 
-- **Aufwärmen** — Vorbereitungssätze; optional.
-- **Arbeit** — die Sätze, die den eigentlichen Trainingsreiz setzen; für jede Übung erforderlich.
+- **Aufwärmen**: optionale Vorbereitungssätze.
+- **Arbeitssätze**: die Hauptsätze – jede Übung benötigt mindestens eine Arbeitssatz-Gruppe.
 
-Wähle Wiederholungen für klassische Sätze oder Zeit für isometrische bzw. zeitbasierte Sätze. Achte bei einem Wiederholungsbereich darauf, dass der Minimalwert kleiner oder gleich dem Maximalwert ist.
+Nutze feste Wiederholungen oder einen Wiederholungsbereich (z. B. `8-12`, kleinere Zahl zuerst) für klassische Sätze oder Zeitangaben für isometrische Halteübungen wie Plank.
 
-## 5. Last wählen
+## 5. Last, Anstrengung und Pause wählen
 
-- **Offene Last** — keine numerische Gewichtsangabe. Ideal, wenn Ausrüstung oder aktuelles Kraftniveau noch nicht feststehen.
-- **Festes Gewicht** — ein konkreter Gewichtswert in einer unterstützten Einheit.
-- **Prozent des 1RM** — nur sinnvoll, wenn das entsprechende 1RM bekannt und aktuell ist.
-- **Körpergewicht** — dein eigenes Körpergewicht.
-- **Körpergewicht-Offset** — Körpergewicht zuzüglich Zusatzgewicht oder abzüglich Unterstützung, sofern unterstützt.
+- **Offene Last**: lässt das Gewicht flexibel – die beste Standardwahl, wenn Studio-Equipment oder Tagesform schwanken.
+- **Festes Gewicht**: numerische Last in `kg` oder `lb`, beim Garmin-Sync sauber in die Einheit deiner Uhr umgerechnet.
+- **Körpergewicht / Körpergewicht-Offset**: reines Körpergewicht, Zusatzgewicht oder Unterstützung.
+- **Prozent vom 1RM**: nur nutzen, wenn ein aktueller, getesteter 1RM vorliegt. Auch der KI-Coach verwendet in Kraftentwürfen integrierte Übungen mit konkreten Gewichten, Körpergewicht oder offener Last, statt `% 1RM` zu raten.
 
-KI-generierte Kraftpläne sollten keine Kilogramm-, Pfund- oder 1RM-Prozentwerte erfinden, wenn keine belegte Trainingshistorie und kein bekanntes 1RM vorliegen. Offene Last in Kombination mit RPE oder RIR ist dann die sicherere Standardwahl.
+Kombiniere jede Satzgruppe mit **RPE** oder **RIR** (entweder oder, nicht beides) und setze realistische Pausen.
 
-## 6. Anstrengung und Pause festlegen
+## 6. Dieselbe Einheit als Kraft-DSL schreiben
 
-Nutze RPE für das subjektive Belastungsempfinden oder RIR für die noch verbleibenden Wiederholungen in Reserve. Achte auf inhaltliche Stimmigkeit: Vermeide die Kombination aus sehr hoher Last und extrem niedrigem Anstrengungsziel, sofern dieser Kontrast nicht bewusst geplant ist.
-
-Die Satzpause wird pro Satzgruppe gespeichert. Wähle genügend Pausenzeit für die gewünschte Bewegungsqualität, statt für jede Übung pauschal denselben Wert einzutragen.
-
-## 7. Dieselbe Einheit mit Kraft-DSL schreiben
-
-Im Modus **Regeln** lässt sich eine Krafteinheit so notieren:
+Im Modus **Regeln** kannst du eine klare, wiederverwendbare Krafteinheit direkt eintippen oder einfügen:
 
 ```text
 duration 50m
@@ -104,36 +99,36 @@ exercise "Pull Up" equipment bodyweight {
 }
 ```
 
-Folge der [Kraft-Workout-DSL](/de/docs/planning/strength-workout-dsl) für die vollständige Grammatik, lokalisierte Übungsnamen, Lastformen, Validierung und Fehlerbehebung. Die Kraft-DSL ist eine statische Vorgabe: Sie führt weder `if/else`, wöchentliche Progression, Deload-Skripte noch verschachtelte Blöcke oder beliebige Skripte aus.
+Die vollständige Grammatik und Prüfhilfe findest du unter [Kraft-Workout-DSL](/de/docs/planning/strength-workout-dsl). Die Kraft-DSL beschreibt eine statische Einzeleinheit und führt keine bedingte Logik oder Mehrwochen-Progressionsskripte aus.
+
+## 7. Mobil protokollieren oder mit Garmin synchronisieren
+
+Sobald deine Krafteinheit im **Kalender** gespeichert ist, stehen dir zwei Wege offen:
+
+- **Satz für Satz in der mobilen App erfassen**: Öffne die geplante Einheit auf dem iPhone über **Überblick (Heute)**, **Plan** oder **Woche** (oder im iPad-**Kalender**) und tippe auf **Wie geplant starten**, um echtes Gewicht, Wiederholungen und RIR Satz für Satz zu erfassen. Für ungeplante Studio-Tage nutze die **freie Kraftaufzeichnung** auf dem Smartphone und verknüpfe die fertige Einheit bei Bedarf danach mit einem geplanten Tag. Siehe [Plan verwalten und Krafteinheiten mobil absolvieren](/de/docs/guide/mobile-plans-and-strength).
+- **Automatischer Sync auf Garmin-Uhren**: Bei aktivem Sync geplanter Einheiten werden Krafteinheiten der nächsten 7 Tage automatisch übertragen. **Über 55 Standardübungen** landen als native Garmin-Übungen; Wiederholungsbereiche (wie `8-12`) senden die Mindestzahl als Ziel und bewahren den vollen Bereich (`8-12 reps`) in den Schrittnotizen; nicht zugeordnete eigene Übungen weichen sauber auf eine allgemeine Kraftübung aus und behalten deinen vollen Übungsnamen in den Schrittnotizen. Siehe [Geplante Einheiten mit Uhren und Radcomputern synchronisieren](/de/docs/guide/workout-sync-to-devices).
 
 ## Einheit überprüfen
 
-Prüfe vor dem Speichern:
+Prüfe vor und nach dem Speichern folgende Punkte:
 
-- Es gibt mindestens eine Übung.
-- Jede Übung hat einen Namen.
-- Jede Übung hat mindestens eine Satzgruppe.
-- Jede Übung enthält mindestens eine Arbeitssatzgruppe.
-- Sätze, Wiederholungen, Sekunden, Anstrengung und Last liegen im unterstützten Bereich.
-- Die Vorschau spiegelt die geplante Einheit korrekt wider.
-
-Öffne die Einheit nach dem Speichern erneut und prüfe, ob im visuellen Builder bzw. in der normalisierten Kraft-DSL dieselbe Struktur erscheint. Die Vorschauzusammenfassung sollte die erwartete Anzahl an Übungen und Arbeitssätzen anzeigen.
+- Mindestens eine Übung ist vorhanden – mit nicht leerem Namen und mindestens einer Arbeitssatz-Gruppe.
+- Wiederholungsbereiche, Dauern, Gewichtseinheiten (`kg`/`lb`) und RPE-/RIR-Werte sind gültig.
+- Ein erneutes Öffnen der Einheit im **Kalender** zeigt dieselben Übungen, Satzzahlen und Vorschau.
+- Bei aktivem 7-Tage-Garmin-Sync erscheint die Einheit in Garmin Connect mit klaren Übungsnamen oder Schrittnotizen.
 
 ## Fehlerbehebung
 
-- **„Für jede Übung einen Namen eingeben“:** Füge in der DSL einen nicht leeren Namen in Anführungszeichen ein oder fülle das Feld „Übung“ im visuellen Builder aus.
-- **„Jede Übung braucht mindestens eine Satzgruppe“:** Lege vor dem Schließen der Übung eine Aufwärm- oder Arbeitsgruppe an.
-- **„Jede Übung braucht mindestens einen Arbeitssatz“:** Eine reine Aufwärmübung ist ungültig; füge mindestens eine `work`-Zeile hinzu.
-- **Ein Wiederholungsbereich schlägt fehl:** Schreibe den kleineren Wert zuerst, z. B. `3x8-12`.
-- **Last oder Anstrengung besteht die Validierung nicht:** Nutze eine unterstützte Lastform und wähle entweder RPE oder RIR – nicht beides gleichzeitig.
-- **Die schließende geschweifte Klammer wird abgelehnt:** Schließe jede Übung genau einmal und verschachtle keine Übungsblöcke.
-- **Wechsel von Kraft zu Ausdauer leert den Editor:** Beide Strukturen sind bewusst unterschiedlich. Speichere oder kopiere deinen Text vor dem Sportartwechsel.
-
-## Absolvierte Krafteinheiten
-
-Kraftaktivitäten können Übungen, absolvierte Sätze und den Abschluss der gesamten Einheit erfassen. Öffne nach dem Training die Details deiner Kraftaktivität und prüfe Übungsnamen, absolvierte Sätze, Lasten, Wiederholungen/Zeit sowie den Gesamtkontext, bevor du die Einheit auswertest.
+- **„Gib für jede Übung einen Namen ein“:** Wähle eine Übung aus der Bibliothek oder tippe vor dem Speichern einen Namen ein.
+- **„Jede Übung braucht mindestens einen Arbeitssatz“:** Eine Übung mit nur Aufwärmsätzen kann nicht gespeichert werden – ergänze mindestens eine Arbeitssatz-Gruppe.
+- **Wiederholungsbereich schlägt fehl:** Setze die kleinere Zahl zuerst (z. B. `3x8-12`).
+- **Last oder Anstrengung schlägt fehl:** Wähle pro Satzgruppe entweder RPE oder RIR, nicht beides.
+- **Eine eigene Übung erscheint auf Garmin als allgemeine Übung:** Garmin unterstützt direkt nur Übungen seines eigenen Katalogs; prüfe die Schrittnotizen auf der Uhr für deinen vollständigen Namen oder wähle die nächstliegende Standardübung in deiner Übungsbibliothek.
+- **Wechsel von Krafttraining zu einer Ausdauersportart leert den Editor:** Kraft und Ausdauer nutzen unterschiedliche Strukturen – speichere oder kopiere deinen Text vor dem Wechsel.
 
 ## Nächste Schritte
 
-- Folge der [Kraft-Workout-DSL](/de/docs/planning/strength-workout-dsl) für eine vollständige Einführung in den Textmodus.
-- Füge die Einheit zu einem Trainingsplan hinzu und fahre mit [Planstatus verwalten](/de/docs/planning/plan-lifecycle) oder [Aktiven Trainingsplan verwalten](/de/docs/guide/manage-active-plan) fort.
+- Verwalte Standard- und eigene Übungen in der [Kraft-Übungsbibliothek](/de/docs/guide/exercise-library).
+- Lerne die Textsyntax in der [Kraft-Workout-DSL](/de/docs/planning/strength-workout-dsl).
+- Protokolliere geplante und freie Krafteinheiten mobil unter [Plan verwalten und Krafteinheiten mobil absolvieren](/de/docs/guide/mobile-plans-and-strength).
+- Richte den Uhr-Sync ein unter [Geplante Einheiten mit Uhren und Radcomputern synchronisieren](/de/docs/guide/workout-sync-to-devices).

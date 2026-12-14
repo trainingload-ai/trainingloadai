@@ -69,9 +69,9 @@ function CoachCardRoot({
         <span
           aria-hidden
           className={cn(
-            "shrink-0 self-start pt-0.5 text-muted-foreground [&_svg]:size-4",
+            "shrink-0 self-start pt-1 text-muted-foreground [&_svg]:size-4",
             tone === "danger" && "text-destructive",
-            tone === "warning" && "text-amber-700 dark:text-amber-400",
+            tone === "warning" && "text-warning",
           )}
         >
           {icon}
@@ -125,7 +125,7 @@ function CoachCardRoot({
       ) : (
         <div
           className={cn(
-            "flex min-w-0 flex-1 items-start gap-2.5",
+            "flex min-w-0 flex-1 items-start gap-3",
             compact ? "p-3" : "p-4",
           )}
         >
@@ -134,7 +134,7 @@ function CoachCardRoot({
       )}
       {headerRight ? (
         <div className={cn(
-          "ms-auto flex shrink-0 flex-wrap items-center justify-end gap-1.5 text-xs",
+          "ms-auto flex shrink-0 flex-wrap items-center justify-end gap-2 text-xs",
           !collapsible && "max-w-[40%] py-3 pr-3",
         )}>
           {headerRight}
@@ -151,7 +151,7 @@ function CoachCardRoot({
           hideDetailsHeader && typeof title === "string" ? title : undefined
         }
         className={cn(
-          "not-prose min-w-0 space-y-3 rounded-md bg-neutral-100 p-3 text-foreground dark:bg-muted/45",
+          "not-prose min-w-0 space-y-3 rounded-card bg-surface p-4 text-foreground",
           className,
         )}
       >
@@ -188,7 +188,7 @@ function CoachCardRoot({
     <section
       data-coach-card="result"
       className={cn(
-        "not-prose w-full min-w-0 overflow-hidden rounded-md bg-neutral-100 dark:bg-muted/45",
+        "not-prose w-full min-w-0 overflow-hidden rounded-card bg-surface",
         className,
       )}
     >
@@ -251,7 +251,7 @@ function CoachCardStatGrid({
           <dt className="text-xs leading-5 text-muted-foreground">
             {item.label}
           </dt>
-          <dd className="mt-0.5 text-sm font-medium tabular-nums text-foreground">
+          <dd className="mt-1 text-sm font-medium tabular-nums text-foreground">
             {item.value}
           </dd>
         </div>

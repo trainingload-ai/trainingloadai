@@ -60,7 +60,7 @@
     "hex": "Hex"
   },
   "sidebar": {
-    "home": "Home",
+    "home": "Overview",
     "plan": "Plan",
     "dashboard": "Overview",
     "pmc": "PMC",
@@ -80,8 +80,6 @@
     "calendarShort": "Calendar",
     "coach": "Coach",
     "trainingSpace": "Training",
-    "focusChats": "Focus on pinned and current chats",
-    "focusChatsEmpty": "No pinned or current chats",
     "searchChats": "Search chats",
     "searchChatsPlaceholder": "Enter a chat title or keyword",
     "loadingChats": "Loading chats…",
@@ -97,7 +95,7 @@
   "MobileApp": {
     "tabs": {
       "navigationLabel": "App navigation",
-      "today": "Today",
+      "today": "Overview",
       "plan": "Plan",
       "coach": "Coach",
       "calendar": "Calendar",
@@ -284,7 +282,10 @@
         "preview": "{sourceLabel} → {provider} · “{activityName}”",
         "body": "We tried to sync this activity from **{sourceLabel}** to **{provider}**, but it did not go through.\n\nActivity: “{activityName}”\n\nCheck the external connection and try again."
       }
-    }
+    },
+    "markAllRead": "Mark all as read",
+    "markingAllRead": "Marking…",
+    "viewAll": "View all notifications"
   },
   "AiCoachPage": {
     "workspace": {
@@ -294,7 +295,8 @@
       "openCalendar": "View workout calendar",
       "viewCalendar": "View calendar",
       "closePreview": "Close preview",
-      "resizePreview": "Resize conversation and preview"
+      "resizePreview": "Resize conversation and preview",
+      "openFullPage": "Open full page"
     },
     "timeline": {
       "publicSummary": "Reasoning summary",
@@ -435,7 +437,10 @@
         "adjusting": "Adjusting plan parameters",
         "weekProgress": "Week {current}/{total}"
       },
-      "calendarEditing": "Arranging calendar changes"
+      "calendarEditing": "Arranging calendar changes",
+      "regenerate": "Regenerate",
+      "questionCancelledByUser": "Stopped. You can regenerate this response.",
+      "questionCancelledFactsChanged": "Training data has been updated. You can regenerate this response."
     },
     "emptyChatHint": "Ask directly, or start with the suggestions below.",
     "recentActions": "Recent actions",
@@ -452,7 +457,8 @@
       "thinking": "Thinking",
       "standardMode": "Standard",
       "deepMode": "Deep reasoning",
-      "modelPurposeHint": "Choose the default model or the provider's reasoning model for this request."
+      "modelPurposeHint": "Choose the default model or the provider's reasoning model for this request.",
+      "deepThinking": "Deep thinking"
     },
     "chatPlaceholder": "Ask a follow-up about load, recovery, or progress...",
     "examplesTitle": "Try asking",
@@ -783,7 +789,8 @@
         "USER_THRESHOLD_UPDATE": "Threshold updated",
         "USER_BODY_METRIC_UPDATE": "Weight recorded",
         "COMPETITION_EVENT_MUTATION": "Competition updated"
-      }
+      },
+      "viewEntity": "View details"
     },
     "decision": {
       "rejectedTitle": "Not adopted",
@@ -936,7 +943,8 @@
       "deleteAria": "Delete",
       "goSignIn": "Sign in",
       "backToCoach": "Back to chat",
-      "openAiReview": "AI review"
+      "openAiReview": "AI review",
+      "clearSearch": "Clear search"
     },
     "reviews": {
       "title": "AI Reviews",
@@ -1293,6 +1301,56 @@
       "pauseMotion": "Pause animations",
       "resumeMotion": "Play animations",
       "latest": "Back to latest week"
+    },
+    "metricCard": {
+      "expandDetails": "Expand",
+      "openFullAnalysis": "Full analysis",
+      "showSnapshotData": "Show snapshot data",
+      "granularity": {
+        "DAY": "Daily",
+        "WEEK": "Weekly",
+        "MONTH": "Monthly",
+        "QUARTER": "Quarterly",
+        "YEAR": "Yearly"
+      },
+      "pmc": {
+        "ctl": "Fitness CTL",
+        "atl": "Fatigue ATL",
+        "tsb": "Form TSB",
+        "load": "Load",
+        "tsbPanelTitle": "Form TSB",
+        "optimalBand": "-30 to -10 optimal"
+      },
+      "zones": {
+        "zone": "Zone",
+        "distribution": "Distribution",
+        "time": "Time",
+        "range": "Range"
+      },
+      "curve": {
+        "profile": "Profile",
+        "level": "Level",
+        "value": "Value"
+      },
+      "comparison": {
+        "effective": "Effective"
+      },
+      "table": {
+        "period": "Period"
+      }
+    },
+    "sidePanel": {
+      "loading": "Loading",
+      "errorTitle": "Trainingload AI ran into a problem",
+      "errorDescription": "Your current page is unaffected. You can retry loading the assistant or close the panel.",
+      "retry": "Retry",
+      "close": "Close",
+      "resizeLabel": "Resize Trainingload AI panel",
+      "backToChat": "Back to chat",
+      "historyTitle": "Chat history",
+      "historyButton": "Chat history",
+      "newChat": "New chat",
+      "openFullPage": "Open full page"
     }
   },
   "AuthError": {
@@ -1532,48 +1590,6 @@
       },
       "account": {
         "title": "Account"
-      }
-    }
-  },
-  "AnalysisHubPage": {
-    "eyebrow": "Tools",
-    "title": "Training Tools",
-    "description": "A focused workspace for training analysis tools, from cumulative progress and load trends to performance review.",
-    "soon": "Soon",
-    "searchPlaceholder": "Search tools",
-    "noResults": "No tools found",
-    "groups": {
-      "training": "Training volume and load",
-      "performance": "Performance and metrics"
-    },
-    "tools": {
-      "progression": {
-        "title": "Progression",
-        "description": "Compare cumulative distance, duration, activities, and load by month or year."
-      },
-      "activityStats": {
-        "title": "Activity Stats",
-        "description": "Review training volume, frequency, and long-term activity distribution."
-      },
-      "pmc": {
-        "title": "PMC Load",
-        "description": "Track fitness, fatigue, form, and daily training load trends."
-      },
-      "bestDistance": {
-        "title": "Best Distance",
-        "description": "Review best efforts across distances and recent changes."
-      },
-      "heartRate": {
-        "title": "Heart Rate",
-        "description": "Trends, zones, and load-related metrics"
-      },
-      "power": {
-        "title": "Power",
-        "description": "Power curve, zones, and key power metrics"
-      },
-      "pace": {
-        "title": "Pace",
-        "description": "Trends, splits, and zone distribution"
       }
     }
   },
@@ -2099,9 +2115,9 @@
       },
       "loadSources": {
         "label": "Load Priority",
-        "placeholder": "Power < Heart rate < Pace",
+        "placeholder": "Heart rate › Power › Pace › RPE",
         "search": "Search sources",
-        "description": "Used to pick daily training load in priority order; empty defaults to Power < Heart rate < Pace.",
+        "description": "Used to pick daily training load in priority order; empty defaults to Heart rate › Power › Pace › RPE.",
         "options": {
           "POWER": "Power",
           "HEART_RATE": "Heart rate",
@@ -2122,6 +2138,16 @@
         "label": "Altitude Threshold (m)",
         "placeholder": "e.g. 100",
         "default": "Default 3m"
+      },
+      "swimPoolLength": {
+        "label": "Default Pool Length",
+        "description": "Prioritized when AI Coach plans swim workouts, when creating new swim sessions, and during automatic watch sync.",
+        "customLabel": "Custom pool length",
+        "unitLabel": "Pool length unit",
+        "defaultTag": "Default",
+        "invalid": "Enter a number between 10 and 1000",
+        "saved": "Default pool length saved",
+        "saveFailed": "Failed to save pool length"
       }
     },
     "calibrateButton": "Calibrate from Activity",
@@ -2238,8 +2264,6 @@
       "selectSport": "Select Sport",
       "selectBenchmark": "Select Benchmark",
       "referenceValue": "Reference Value",
-      "current": "(Current)",
-      "currentUsed": "Currently Applied: {benchmark}",
       "columns": {
         "order": "Order",
         "name": "Name",
@@ -2259,8 +2283,19 @@
       "sports": {
         "run": "Run",
         "cycling": "Cycling",
-        "swim": "Swim"
-      }
+        "swim": "Swim",
+        "general": "General"
+      },
+      "applyDefaultTemplate": "Apply Default Template",
+      "benchmarkConvertedNotice": "Zones were converted to match the selected benchmark.",
+      "benchmarkTemplateNotice": "Zones were reset to the default template for this benchmark.",
+      "validation": {
+        "percentRange": "Percentage bounds must be between {min}% and {max}%.",
+        "customPaceRange": "Custom pace values must be within physiological limits ({range}).",
+        "monotonicity": "Zone min must be less than max and zones must be ordered without overlap.",
+        "invalidBounds": "Enter valid numeric zone bounds."
+      },
+      "inheritedFromGeneralHrNotice": "No sport-specific heart rate zones set yet — currently inheriting your General heart rate zones. Saving will create an independent override for this sport."
     }
   },
   "ActivityTimeline": {
@@ -2500,9 +2535,10 @@
     }
   },
   "SwimOverview": {
-    "speed": "speed",
+    "speed": "Average pace",
     "strokes": "swim strokes",
-    "swolf": "SWOLF"
+    "swolf": "SWOLF",
+    "noLengthData": "No swim length data is available. The activity summary is shown above."
   },
   "ActivityNotFound": {
     "title": "Activity Not Found",
@@ -3391,7 +3427,7 @@
         }
       },
       "atl": {
-        "title": "Fatigue (ATL)",
+        "title": "Fatigue ATL",
         "description": "Fatigue",
         "details": "Acute Training Load (Fatigue): Weighted average of training stress over the last 7 days.",
         "guide": {
@@ -3405,7 +3441,7 @@
         }
       },
       "ctl": {
-        "title": "Fitness (CTL)",
+        "title": "Fitness CTL",
         "description": "Fitness",
         "details": "Chronic Training Load (Fitness): Weighted average of training stress over the last 42 days.",
         "guide": {
@@ -3419,7 +3455,7 @@
         }
       },
       "tsb": {
-        "title": "Form (TSB)",
+        "title": "Form TSB",
         "description": "Form",
         "details": "Training Stress Balance (Form): CTL - ATL. Indicates freshness or fatigue.",
         "status": {
@@ -3441,7 +3477,7 @@
         }
       },
       "acRatio": {
-        "title": "A:C Ratio",
+        "title": "ACWR",
         "description": "Optimal",
         "details": "Acute:Chronic Workload Ratio. Measures training load spike risks. Optimal range: 0.8 - 1.3.",
         "guide": {
@@ -3463,10 +3499,10 @@
       "monotony": {
         "title": "Monotony",
         "description": "Low Risk",
-        "details": "Measure of training variability (Range 0.29-1.0). Low monotony (< 0.6) indicates good variation, high monotony (> 0.8) increases overtraining risk.",
+        "details": "Normalized training monotony index (range 0–1) = 7-day Avg Load / (StdDev + Avg Load). Lower values (< 0.6) indicate healthy day-to-day variation; high values (> 0.8) increase overtraining risk.",
         "guide": {
           "what": "What is Monotony?",
-          "whatContent": "Monotony measures the variability of your daily training load. It is calculated as Average Daily Load / Standard Deviation.",
+          "whatContent": "Normalized Monotony (0–1) = 7-day Average Daily Load / (Standard Deviation + Average Daily Load). It measures how uniform your daily loads are, approaching 1.0 when every day has the same load.",
           "use": "How to use?",
           "useContent": "Low monotony means good variation (hard days mixed with easy days). High monotony means you are doing the same load every day, which can lead to staleness and overtraining.",
           "reference": "Reference",
@@ -3482,10 +3518,10 @@
       "intensity": {
         "title": "Training Strain",
         "description": "Load Metric",
-        "details": "Training Strain = Total Load × Monotony / 0.5. Reflects the comprehensive stress of recent training load.",
+        "details": "Training Strain = 7-day Total Load × Normalized Monotony / 0.5. Reflects cumulative physiological stress from high load combined with low variation.",
         "guide": {
           "what": "What is Training Strain?",
-          "whatContent": "Training Strain = Total Weekly Load * Monotony. It quantifies the overall stress of the training week.",
+          "whatContent": "Training Strain = 7-day Total Load × Normalized Monotony / 0.5. It quantifies cumulative stress from high weekly load combined with insufficient recovery variation.",
           "use": "How to use?",
           "useContent": "High strain indicates high load with little variation. This is a strong marker for potential overtraining or illness.",
           "reference": "Reference",
@@ -3601,6 +3637,31 @@
         "details": "Pace zones are calculated from your current training profile.",
         "noData": "No threshold pace is available yet. Complete a run with valid distance and time data.",
         "dependency": "Current threshold pace (TP) is {pace} {unit}. Pace zones that depend on TP are recalculated when TP changes."
+      },
+      "editInSettings": "Edit in settings →",
+      "rangeYear": "1y",
+      "singlePointTrendHint": "Trend will appear as more historical records are logged.",
+      "wPrime": {
+        "title": "W'",
+        "description": "Anaerobic Work Capacity",
+        "details": "W' (W-prime) is the finite amount of work you can perform above Critical Power (CP) before exhaustion, reflecting anaerobic reserve."
+      },
+      "dPrime": {
+        "title": "D'",
+        "description": "Anaerobic Distance Capacity",
+        "details": "D' (D-prime) is the finite distance you can cover above Critical Speed (CS) before fatigue, reflecting high-intensity running or swimming reserve."
+      },
+      "aetPace": {
+        "title": "Aerobic Threshold (AeT)",
+        "description": "Aerobic Threshold Pace",
+        "details": "Aerobic Threshold (AeT) pace marks the upper end of easy aerobic endurance effort where lactate begins to rise above baseline.",
+        "unit": "/km"
+      },
+      "weight": {
+        "title": "Weight",
+        "description": "Body Weight",
+        "details": "Body weight directly affects power-to-weight ratio (W/kg), climbing efficiency, and running economy. Tracking long-term trends helps balance training and recovery.",
+        "unit": "kg"
       }
     }
   },
@@ -3709,7 +3770,9 @@
     "bestDistance": "Best Distance",
     "notifications": "Notifications",
     "tools": "Training Tools",
-    "signOut": "Sign out"
+    "signOut": "Sign out",
+    "askCoach": "Ask Trainingload AI",
+    "closeCoach": "Close Trainingload AI"
   },
   "settings": {
     "settings": "Settings",
@@ -3907,7 +3970,8 @@
     "calendarSubscriptionReset": "Reset subscription link",
     "calendarSubscriptionResetDone": "Subscription link reset",
     "aiSubmitted": "Generation request submitted",
-    "aiSubmitFailed": "Failed to submit generation request"
+    "aiSubmitFailed": "Failed to submit generation request",
+    "templates": "Templates"
   },
   "CalendarSettings": {
     "title": "Calendar settings",
@@ -4057,6 +4121,39 @@
       "success": "Workout created",
       "failed": "Could not create workout",
       "missingActivePlan": "No active plan available for in-plan workouts"
+    },
+    "cardDensity": {
+      "expanded": {
+        "label": "Expanded",
+        "description": "Title, description, chart and training metrics"
+      },
+      "medium": {
+        "label": "Medium",
+        "description": "Title, chart and training metrics; no description"
+      },
+      "compact": {
+        "label": "Compact",
+        "description": "Title and training metrics only"
+      }
+    },
+    "workoutDetails": "View details",
+    "dragDialogHandle": "Drag workout window. Use arrow keys to move.",
+    "dragDialogMoved": "Workout window moved",
+    "writeComment": "Write a comment",
+    "sendComment": "Send comment",
+    "interactions": {
+      "markersCleared": "Cleared {count} day markers",
+      "markersUpdated": "Updated {count} day markers",
+      "coachRangePrompt": "Please plan or adjust my training schedule for {range} based on my current fitness and calendar markers.",
+      "activityFallback": "this activity",
+      "coachActivityPrompt": "Please analyze my activity \"{name}\" and suggest recovery and next training steps.",
+      "activityDeleted": "Activity deleted",
+      "activityDeleteFailed": "Failed to delete activity",
+      "noWeekActivity": "No activity this week",
+      "selectedDays": "{count} days selected ({from} – {to})",
+      "askCoach": "Ask AI",
+      "cancelSelection": "Cancel selection",
+      "dayMenuTrigger": "Add to {date}"
     }
   },
   "NewUserDialog": {
@@ -4164,75 +4261,44 @@
     "relatedDescription": "AI data permission and cross-conversation memory are managed separately. Memory requires this permission.",
     "memoryAction": "Manage cross-conversation memory",
     "memoryDescription": "Review, correct, or delete facts AI Coach may use across conversations.",
-    "error": "We couldn't save your choice. Check your connection and try again."
+    "error": "We couldn't save your choice. Check your connection and try again.",
+    "acceptShort": "Agree"
   },
   "AthleteMemory": {
     "title": "Athlete memory",
-    "description": "Control the facts AI Coach may carry across conversations. Changes apply to new messages and do not process earlier conversations retroactively.",
-    "back": "Back to account",
+    "description": "Your coach reads this document at the start of every conversation turn. You can review and edit it.",
     "toggleTitle": "Cross-conversation memory",
-    "toggleDescription": "When enabled, AI Coach may save useful facts such as recent sleep, pain, schedule constraints, goals, and preferences, including when they happened. Only relevant, unexpired facts are used later.",
-    "unavailable": "Memory is not available while the server feature is disabled.",
     "consentRequired": "Enable AI data sharing in Privacy & AI before turning on memory.",
+    "unavailable": "Memory is not available while the server feature is disabled.",
     "updatedAt": "Last changed: {date}",
-    "savedTitle": "Saved memories",
-    "savedDescription": "Review the exact claim and event time. Corrections become user-confirmed facts.",
-    "export": "Export JSON",
+    "edit": "Edit memory",
+    "save": "Save correction",
+    "cancel": "Cancel",
     "loading": "Loading…",
+    "retry": "Try again",
     "loadErrorTitle": "Memory is temporarily unavailable",
     "loadErrorDescription": "Check your connection and try again. Existing memories have not been changed.",
-    "retry": "Try again",
-    "unknownTime": "Time unknown",
-    "emptyTitle": "No saved memories",
-    "emptyDescription": "New conversations may add memories after the feature is enabled. Earlier conversations are not processed retroactively.",
-    "loadMore": "Load more",
-    "edit": "Edit memory",
-    "delete": "Delete memory",
-    "deleteDescription": "Delete this saved memory? This cannot be undone and may trigger a new state assessment.",
+    "saveError": "We couldn't save the memory change.",
     "updated": "Memory updated",
-    "deleted": "Memory deleted",
     "preferenceEnabled": "Cross-conversation memory is on",
     "preferenceDisabled": "Cross-conversation memory is off",
     "memoriesCleared": "All cross-conversation memories were deleted",
-    "saveError": "We couldn't save the memory change.",
-    "exportError": "We couldn't export your memories.",
-    "clearTitle": "Delete all memories",
-    "clearDescriptionEnabled": "Permanently delete all facts and evidence and stop future memory reads and writes. AI Coach conversations are not deleted.",
-    "clearDescriptionDisabled": "Permanently delete all facts and evidence. AI Coach conversations are not deleted.",
     "clearAction": "Delete all memories",
     "clearConfirmTitle": "Clear every saved memory?",
-    "clearConfirmDescription": "This cannot be undone. AI Coach will stop reading and writing memory until you enable it again.",
-    "disableTitle": "Delete the saved memories too?",
-    "disableDescription": "Cross-conversation memory is now off. Your {count} saved memories are still kept. Deleting them cannot be undone, but it will not delete AI Coach conversations.",
-    "disableKeep": "Keep saved memories",
-    "disableClear": "Delete all memories",
-    "cancel": "Cancel",
-    "save": "Save correction",
-    "editTitle": "Correct memory",
-    "editDescription": "Keep the claim factual and concise. The correction is recorded as user-confirmed.",
-    "claimLabel": "Memory claim",
-    "categoryLabel": "Memory category",
-    "categories": {
-      "sleep_quality": "Sleep quality",
-      "sleep_duration": "Sleep duration",
-      "fatigue": "Fatigue",
-      "recovery": "Recovery",
-      "pain": "Pain",
-      "illness": "Illness",
-      "stress": "Stress",
-      "mood": "Mood",
-      "schedule_constraint": "Schedule constraint",
-      "travel": "Travel",
-      "equipment_constraint": "Equipment constraint",
-      "training_preference": "Training preference",
-      "communication_preference": "Communication preference",
-      "goal": "Goal",
-      "race_goal": "Race goal",
-      "nutrition": "Nutrition",
-      "hydration": "Hydration",
-      "subjective_effort": "Subjective effort",
-      "general_context": "General context"
-    }
+    "exportError": "We couldn't export your memories.",
+    "documentDescription": "Your coach reads this document at the start of every conversation turn. You can review and edit it.",
+    "documentLabel": "Memory document",
+    "documentHelp": "Use Markdown, up to {count} characters. Save an empty document to remove its contents.",
+    "documentConflict": "The document changed. Your edits are preserved. Review the latest content before saving.",
+    "latestDocument": "Latest document",
+    "reviewedLatest": "Continue editing with this version",
+    "saving": "Saving…",
+    "clearDescription": "Clear the document and turn off cross-conversation memory.",
+    "export": "Download Markdown",
+    "toggleDescription": "Maintain one current document with your background, preferences, goals and recent context.",
+    "emptyDescription": "No memory has been saved. You can add information here or let your coach update it from future conversations.",
+    "clearConfirmDescription": "This clears athlete.md and turns off memory. This action cannot be undone.",
+    "back": "Back"
   },
   "OnboardingPage": {
     "hero": {
@@ -4347,7 +4413,8 @@
       },
       "platforms": {
         "title": "Connect a platform",
-        "description": "Connect the training platform you use most. New activities can sync automatically."
+        "description": "Connect the training platform you use most. New activities can sync automatically.",
+        "empty": "No platforms are available yet. You can connect one later in settings."
       },
       "upload": {
         "title": "Upload activity files",
@@ -4420,7 +4487,8 @@
       "toAiConsent": "Continue to AI choices",
       "uploadLater": "Upload later",
       "applyEstimate": "Use estimate",
-      "finish": "Start"
+      "finish": "Start",
+      "retry": "Retry"
     },
     "done": {
       "toast": "Setup complete"
@@ -4428,7 +4496,19 @@
     "errors": {
       "birthMonth": "Enter a valid birth month.",
       "height": "Enter a valid height.",
-      "save": "Could not save. Please try again."
+      "save": "Could not save. Please try again.",
+      "weight": "Enter a valid weight.",
+      "maxHR": "Enter a valid max heart rate.",
+      "restHR": "Enter a valid resting heart rate.",
+      "heartRateGap": "Max heart rate must be at least 40 bpm higher than resting heart rate.",
+      "ftp": "Enter an FTP between 50 and 600."
+    },
+    "picker": {
+      "confirm": "Confirm",
+      "clear": "Clear",
+      "notSet": "Not set",
+      "year": "Year",
+      "month": "Month"
     }
   },
   "WelcomeDialog": {
@@ -4463,9 +4543,9 @@
       "MARATHON": "Marathon"
     },
     "backToGoal": "All {goal} plans",
-    "createDraft": "Create draft plan",
-    "creatingDraft": "Creating draft…",
-    "createDraftFailed": "We couldn't create the draft plan. Check the schedule and try again.",
+    "createDraft": "Add to training plan",
+    "creatingDraft": "Adding to training plan…",
+    "createDraftFailed": "We couldn't add this template to your training plan. Check the schedule and try again.",
     "checkingAccess": "Checking feature availability…",
     "memberCoachSummary": "Once the plan starts, the AI coach reviews completed training, training load, recovery and schedule changes, then suggests timely adjustments.",
     "officialTraining": "Official training",
@@ -4851,7 +4931,8 @@
       "HEART_RATE": "Heart rate",
       "POWER": "Power",
       "PACE": "Pace",
-      "UNSUPPORTED": "Unsupported"
+      "UNSUPPORTED": "Unsupported",
+      "CADENCE": "Cadence"
     },
     "targetSources": {
       "BASE": "Base value",
@@ -4883,7 +4964,11 @@
         "PADDLES": "Paddles",
         "PULL_BUOY": "Pull Buoy",
         "SNORKEL": "Snorkel"
-      }
+      },
+      "poolLengthLabel": "Pool length",
+      "poolLengthCustom": "Custom pool length",
+      "poolLengthUnit": "Pool length unit",
+      "poolMultipleWarning": "Distance must be a multiple of the {poolLength}{unit} pool length for Garmin sync."
     },
     "states": {
       "emptyStructure": "No workout steps yet. Start by adding a step or a repeat module.",
@@ -4891,7 +4976,9 @@
       "noTargetInput": "This target type does not require an extra input",
       "noZones": "No zones available",
       "unsupportedTarget": "This legacy target type is not editable here yet",
-      "invalidRange": "The start value cannot be greater than the end value"
+      "invalidRange": "The start value cannot be greater than the end value",
+      "expandedStepCount": "{count} / {max} steps",
+      "stepLimitWarning": "Expanded step count ({count}) exceeds Garmin limit ({max}). Reduce repeats or steps."
     }
   },
   "SportCatalog": {
@@ -5028,11 +5115,13 @@
       },
       "notes": {
         "label": "Notes",
-        "placeholder": "Additional notes, precautions, or reminders..."
+        "placeholder": "Additional notes, precautions, or reminders...",
+        "truncationHint": "{count} / {limit} chars (Garmin truncates notes over {limit})"
       },
       "name": {
         "label": "Name",
-        "placeholder": "Workout name (optional)"
+        "placeholder": "Workout name (optional)",
+        "truncationHint": "{count} / {limit} chars (Garmin truncates titles over {limit})"
       },
       "rules": {
         "label": "Rules",
@@ -5092,6 +5181,7 @@
     },
     "buttons": {
       "close": "Close",
+      "backToDetails": "Back to details",
       "delete": "Delete",
       "uploadFit": "Upload FIT",
       "validate": "Validate Input",
@@ -5322,7 +5412,9 @@
       "activityCount": "{count} activities",
       "noPlanTarget": "No plan target",
       "chartAria": "Actual and planned load for the current week",
-      "noData": "No load data for this week"
+      "noData": "No load data for this week",
+      "loadUnitHintLabel": "About training load",
+      "loadUnitHint": "Training load quantifies session and weekly stress by duration and intensity (equivalent to TSS, Training Stress Score)."
     },
     "summary": {
       "title": "Summary",
@@ -5460,7 +5552,9 @@
       "actionFailed": "Could not update the suggestion",
       "coachPrompt": "Let's review today's coach advice and decide what I should do next.",
       "trainingWindowClosed": "It's too late to add a new workout for today",
-      "workoutAlreadyExists": "Today's workout already exists"
+      "workoutAlreadyExists": "Today's workout already exists",
+      "askTrainingloadAi": "Ask Trainingload AI",
+      "viewFullAdvice": "Read full advice"
     },
     "workoutMatching": {
       "title": "Check workout association",
@@ -5469,6 +5563,113 @@
       "manual": "Associate manually",
       "manualLabel": "Associate {activity} manually",
       "workout": "Workout"
+    },
+    "workbenchSections": {
+      "runningAbility": "Running Ability",
+      "powerAbility": "Power Capability",
+      "swimmingAbility": "Swimming Ability",
+      "zoneDistribution": "Zone Distribution",
+      "runningVolume": "Running Volume",
+      "cyclingVolume": "Cycling Volume",
+      "swimmingVolume": "Swimming Volume",
+      "triathlonVolume": "Multisport Volume",
+      "fitnessCurve": "Fitness Curve (PMC)",
+      "strengthMetrics": "Strength Metrics",
+      "recoveryAndHealth": "Recovery & Health",
+      "currentState": "Current State",
+      "runningThresholds": "Running Thresholds",
+      "cyclingThresholds": "Cycling Thresholds",
+      "swimmingThresholds": "Swimming Thresholds",
+      "triathlonThresholds": "Multisport Thresholds",
+      "thisWeek": "This Week",
+      "strengthStats": "Strength Stats"
+    },
+    "workbenchConfigurator": {
+      "editDashboard": "Edit Dashboard",
+      "done": "Done",
+      "cancel": "Cancel",
+      "presets": "Presets",
+      "customized": "Custom",
+      "resetCurrentPreset": "Reset current preset to default",
+      "editShort": "Edit",
+      "switchPresetAria": "Switch dashboard preset",
+      "editDashboardAria": "Edit dashboard layout",
+      "presetSheetTitle": "Dashboard Presets",
+      "presetResetToast": "Reset to default layout",
+      "mainChartsTab": "Main Charts",
+      "statusMetricsTab": "Status & Metrics",
+      "columnTabsAria": "Dashboard sections",
+      "addMetricShort": "Metric",
+      "addMetricAria": "Add metric to {title}",
+      "addSection": "Add Section",
+      "newSectionPlaceholder": "New section title...",
+      "sectionTitlePlaceholder": "Section title",
+      "emptySectionHint": "Tap + to add cards here",
+      "lockedSectionBadge": "Pinned",
+      "dragSectionAria": "Drag to reorder section {title}",
+      "dragWidgetAria": "Drag to reorder metric {title}",
+      "deleteSectionAria": "Delete section {title}",
+      "removeWidgetAria": "Remove metric {title}",
+      "presetNames": {
+        "running": "Running",
+        "cycling": "Cycling",
+        "swimming": "Swimming",
+        "triathlon": "Triathlon",
+        "strength": "Strength"
+      }
+    },
+    "workbenchWidgets": {
+      "paceZonesRun": "Running Pace Zones",
+      "paceZonesCycling": "Cycling Speed Zones",
+      "paceZonesSwim": "Swimming Pace Zones",
+      "powerZonesCycling": "Cycling Power Zones",
+      "hrZones": "Heart Rate Zones",
+      "hrZonesRun": "Running HR Zones",
+      "hrZonesCycling": "Cycling HR Zones",
+      "hrZonesSwim": "Swimming HR Zones",
+      "totalVolumeKg": "Strength Volume",
+      "sessions": "Strength Sessions",
+      "totalSets": "Strength Sets",
+      "speedRun": "Running Pace",
+      "speedCycling": "Cycling Speed",
+      "speedSwim": "Swimming Pace",
+      "weekSpeedRun": "Weekly Running Pace",
+      "weekSpeedCycling": "Weekly Cycling Speed",
+      "weekSpeedSwim": "Weekly Swimming Pace"
+    },
+    "workbenchUnits": {
+      "sessions": "sessions",
+      "sets": "sets",
+      "steps": "steps"
+    },
+    "deepAnalytics": {
+      "range30d": "30d",
+      "range90d": "90d",
+      "rangeYtd": "YTD",
+      "closeFocusedView": "Close focused view",
+      "noDataInRange": "No data in selected range",
+      "dailyTss": "Daily TSS",
+      "dailyLoad": "Daily load",
+      "tsbPanelTitle": "Form TSB",
+      "optimalBandLabel": "-30 to -10 optimal",
+      "profile": "Profile",
+      "level": "Level",
+      "power": "Power",
+      "peakPower": "Peak Power",
+      "weekly5m": "Weekly 5m",
+      "best5m": "Best 5m",
+      "neuromuscular": "Neuromuscular",
+      "anaerobic": "Anaerobic",
+      "vo2Max": "VO2Max",
+      "threshold": "Threshold",
+      "distance": "Distance",
+      "pace": "Pace",
+      "bestPace": "Best Pace",
+      "duration": "Duration",
+      "hr": "HR",
+      "peakHr": "Peak HR",
+      "wkg": "W/kg",
+      "levelDistribution": "Level"
     }
   },
   "PlanActivationDialog": {
@@ -5793,6 +5994,8 @@
       "openMenu": "Open menu",
       "export": "Export",
       "delete": "Delete",
+      "deleteSuccess": "Activity deleted",
+      "deleteFailed": "Failed to delete activity",
       "exportFailed": "Export failed, please try again later",
       "confirmDeleteTitle": "Delete this activity?",
       "confirmDeleteDescription": "This action cannot be undone.",
@@ -5841,7 +6044,8 @@
       "enableSourceImport": "Enable source import",
       "checkSourceConnection": "Check source connection",
       "dataUnavailable": "Only the activity summary is available; detailed records could not be retrieved.",
-      "why": "Why?"
+      "why": "Why?",
+      "thirdPartySource": "Third-party source"
     },
     "logStrength": {
       "cardTitle": "Log Strength",
@@ -5963,6 +6167,48 @@
     "start": {
       "iconAria": "Start plan",
       "disabledHasActivePlan": "Another plan is already active. Pause or finish it before starting this one."
+    },
+    "templateLibraryDialog": {
+      "title": "Plan Templates",
+      "description": "Browse, preview weekly schedules, and append directly to your primary plan.",
+      "loadingTemplate": "Loading template...",
+      "backToTemplates": "Back to templates",
+      "detailSubtitle": "{weeks} weeks · {days} days/week · Appends without overwriting existing workouts",
+      "goal5k": "5K",
+      "goal10k": "10K",
+      "goalHalfMarathon": "Half Marathon",
+      "goalMarathon": "Marathon",
+      "emptyForDistance": "No templates available for this distance",
+      "failedToLoad": "Failed to load template",
+      "failedToPreview": "Failed to preview template",
+      "importSuccess": "Appended \"{title}\" to your training plan",
+      "defaultTemplateName": "template",
+      "importFailed": "Import failed, please try again",
+      "weeksShort": "{weeks}w",
+      "daysPerWeekShort": "{days}d/wk",
+      "bestForPrefix": "Best for: ",
+      "startDate": "Start date",
+      "trainingDays": "Training days",
+      "selectDays": "Select days",
+      "weekdaySeparator": ", ",
+      "weekdayMon": "Mon",
+      "weekdayTue": "Tue",
+      "weekdayWed": "Wed",
+      "weekdayThu": "Thu",
+      "weekdayFri": "Fri",
+      "weekdaySat": "Sat",
+      "weekdaySun": "Sun",
+      "cycleDuration": "Cycle duration",
+      "weeksOption": "{weeks} weeks",
+      "weeklyPreviewHeading": "Full Weekly Preview ({weeks} weeks)",
+      "updatingPreview": "Updating preview...",
+      "sessionsCount": "{count} sessions",
+      "keySession": "Key",
+      "customizeWithAi": "Customize with Trainingload AI",
+      "customizePrompt": "I’d like to use the \"{title}\" template ({weeks} weeks, {days} days/week) starting {startDate}. Please evaluate it against my current fitness/load and tailor the upcoming two weeks.",
+      "importing": "Importing...",
+      "importAction": "Import to My Plan",
+      "weekLabel": "Week {week}"
     }
   },
   "V2DayPage": {
@@ -6822,73 +7068,6 @@
       }
     }
   },
-  "V2MetricsPage": {
-    "metricCards": {
-      "trainingLoad": {
-        "title": "Training Load",
-        "body": "Review CTL, ATL, and fatigue changes."
-      },
-      "power": {
-        "title": "Power",
-        "body": "Manage FTP and power zones."
-      },
-      "heartRate": {
-        "title": "Heart Rate",
-        "body": "Check threshold HR and drift."
-      },
-      "pace": {
-        "title": "Pace",
-        "body": "Review run threshold and pace trends."
-      }
-    },
-    "toast": {
-      "inProgress": "Coming soon"
-    },
-    "header": {
-      "badge": "Metrics",
-      "title": "Training metrics",
-      "description": "Load, power, heart rate, and pace in one view.",
-      "coreMetric": "Core metric"
-    },
-    "loadTrend": {
-      "title": "Load trend",
-      "viewLoad": "View load",
-      "currentDone": "Current fatigue",
-      "emptyTitle": "No load trend yet",
-      "emptyDescription": "Upload or sync activities to calculate training load and show the trend."
-    },
-    "entry": {
-      "title": "Metric entry points"
-    },
-    "recentTrends": {
-      "title": "Recent trends",
-      "fitnessUp": {
-        "title": "Fitness trend"
-      },
-      "fatigueHigh": {
-        "title": "Fatigue state"
-      },
-      "efficiencyStable": {
-        "title": "Efficiency watch"
-      }
-    },
-    "explanation": {
-      "title": "About",
-      "body": "These metrics are calculated from activity data and personal thresholds to help judge load and recovery."
-    },
-    "weeklyFocus": {
-      "title": "This week",
-      "loadProgress": {
-        "label": "ACWR"
-      },
-      "hrDrift": {
-        "label": "Recovery pressure"
-      },
-      "intensityDistribution": {
-        "label": "Monotony"
-      }
-    }
-  },
   "TimeFilters": {
     "granularity": {
       "placeholder": "Select granularity",
@@ -6940,7 +7119,11 @@
       "relativeIntensity": "Relative intensity",
       "estimatedIf": "Estimated intensity (IF)",
       "schematic": "Workout structure (schematic)",
-      "time": "Time"
+      "time": "Time",
+      "duration": "Duration",
+      "cadence": "Cadence",
+      "target": "Target",
+      "targetNotSet": "No numeric target set"
     },
     "empty": "No visualization data"
   },
@@ -7560,7 +7743,21 @@
     "back": "Back",
     "forward": "Forward",
     "navigation": "Window navigation",
-    "appName": "Trainingload.ai Personal"
+    "appName": "Trainingload.ai Personal",
+    "breadcrumbLabel": "Breadcrumb",
+    "breadcrumbs": {
+      "health": "Health",
+      "notifications": "Notifications",
+      "stats": "Stats",
+      "search": "Search",
+      "activityDetail": "Activity",
+      "fitnessMetric": "Fitness metrics",
+      "templates": "Templates",
+      "planDetail": "Training plan",
+      "createPlan": "New plan",
+      "exerciseLibrary": "Exercise library",
+      "day": "Day"
+    }
   },
   "VdotForecast": {
     "expected": "In four weeks, estimated VO2max {value}",
@@ -7859,6 +8056,7 @@
       "legendDelete": "Delete: marked at original date",
       "legendSkip": "Skip: retain course and date",
       "undo": "Undo this change",
+      "undoShort": "Undo",
       "courseDay": "Week {week} · day {day}",
       "block": "Weeks {from}–{to}",
       "save": "Save",
@@ -7867,7 +8065,87 @@
       "waitingForCoach": "Saved · Waiting for coach assessment",
       "evaluating": "Saved · Coach is assessing",
       "evaluated": "Saved · Coach assessment completed",
-      "reviewIncomplete": "Saved · Assessment incomplete"
+      "reviewIncomplete": "Saved · Assessment incomplete",
+      "pendingSummary": "{count} changes to confirm",
+      "confirmChanges": "Confirm changes",
+      "conflictTitle": "Confirm date conflicts",
+      "conflictDescription": "These dates have rest, illness, injury, vacation or competition records. Confirm whether to schedule training anyway. Existing records will be retained.",
+      "confirmDespiteConflicts": "Accept conflicts and confirm",
+      "partiallyApplied": "{count} changes applied. The remaining changes were not applied; please review them.",
+      "partiallyCancelled": "{count} changes cancelled. The remaining pending changes were retained.",
+      "needsReassessment": "The schedule has changed. Reassess this change before confirming.",
+      "reassess": "Reassess",
+      "reassessPrompt": "Reassess this course change against the latest schedule. Preserve the full scope of the original request and read the relevant calendar markers and competitions. Prepare a new draft for my confirmation without applying it.",
+      "pendingAdd": "To add",
+      "badgeAdd": "Add",
+      "badgeDelete": "Delete",
+      "badgeMove": "Move",
+      "badgeUpdate": "Update",
+      "summaryReady": "Pending changes ({count})",
+      "summaryConflictCount": "{count} conflicts",
+      "summaryChecking": "Checking changes ({count})...",
+      "summaryWaitingCoach": "Waiting for coach to finish ({count})...",
+      "summaryBlocked": "Changes need attention",
+      "discardShort": "Discard",
+      "groupSchedule": "Schedule changes",
+      "groupDayMarkers": "Calendar markers",
+      "groupMetrics": "Fitness metrics",
+      "groupCompetitions": "Competitions",
+      "groupMemory": "Memory",
+      "groupActivities": "Activities",
+      "inlineConflict": "{date} marked as {kind}",
+      "badgeClear": "Clear",
+      "badgeCancel": "Cancel",
+      "badgeRestore": "Restore",
+      "badgeForget": "Forget",
+      "proposalBefore": "Before",
+      "proposalAfter": "After",
+      "proposalZoneImpact": "Zone & load impact",
+      "proposalMemoryDiff": "athlete.md diff",
+      "proposalMemoryVersion": "v{version}",
+      "proposalDeleteWarning": "Confirming will permanently delete this activity and recalculate training load.",
+      "proposalDates": "Dates",
+      "proposalNote": "Note",
+      "proposalAction": "Action",
+      "proposalLocation": "Location",
+      "proposalImportance": "Priority",
+      "loadPreviewSummary": "Est. load change {delta}",
+      "loadPreviewNextWeekTsb": "Next week TSB {tsb}",
+      "loadGuardrailWeeklyRamp": "Weekly load jumps +{pct}% (week of {weekStart})",
+      "loadGuardrailDeepFatigue": "Projected TSB drops to {tsb} ({date})",
+      "loadGuardrailConsecutiveHard": "{days} consecutive high-load days (through {date})",
+      "badgeLink": "Link",
+      "badgeUnlink": "Unlink",
+      "proposalActivity": "Activity",
+      "proposalLinkedWorkout": "Planned workout",
+      "proposalPreviousWorkout": "Previously linked",
+      "proposalViewActivity": "View activity",
+      "reviewRequired": "This draft has not been reviewed yet. Re-review or discard it before confirming.",
+      "coachReviewIncomplete": "Wait for the coach assessment to finish before confirming.",
+      "planChanged": "The published schedule changed after this draft was prepared. Discard this draft or ask the coach to re-adjust.",
+      "operationInProgress": "Another calendar operation is still running. Wait a moment and try again.",
+      "conflictRefreshNeeded": "Some dates overlap rest days or competitions. The latest conflicts have been loaded; review before confirming.",
+      "zoneImpactPower": "Recalculates power zones",
+      "zoneImpactHr": "Recalculates heart-rate zones",
+      "zoneImpactPace": "Recalculates pace zones",
+      "zoneImpactVo2max": "Updates VO2max reference",
+      "destructiveReviewTitle": "Confirm permanent deletion",
+      "destructiveReviewDescription": "Review the activities that will be permanently deleted before confirming. This cannot be undone.",
+      "confirmDestructive": "Delete and confirm",
+      "pendingChangedNotice": "Pending changes updated. Review the latest items before confirming.",
+      "proposalCleared": "Cleared",
+      "proposalDistance": "Distance",
+      "proposalTargetTime": "Goal time",
+      "proposalStartTime": "Start time",
+      "proposalTimezone": "Timezone",
+      "proposalTitle": "Title",
+      "proposalSport": "Sport",
+      "proposalGoalType": "Goal",
+      "proposalDate": "Date",
+      "proposalEndDate": "End date",
+      "proposalTargetDayManual": "Target day manual value",
+      "proposalTargetDayEffective": "Effective on target day",
+      "proposalChanges": "Changed fields"
     }
   },
   "RollingPlan": {
@@ -8034,5 +8312,140 @@
     "chooseCourse": "Choose a course",
     "skipCourse": "Log without a course",
     "noCourses": "No strength courses are available to link on this date."
+  },
+  "CalendarSchedule": {
+    "types": {
+      "COMPETITION": "Race",
+      "SICK": "Sick",
+      "INJURED": "Injured",
+      "REST": "Rest day",
+      "VACATION": "Vacation",
+      "NOTE": "Note"
+    },
+    "dialog": {
+      "create": "Add {type}",
+      "edit": "Edit {type}",
+      "view": "{type}",
+      "description": "Manage races and calendar schedule items.",
+      "competitionDescription": "Set race dates, priority, and notes for your competition."
+    },
+    "fields": {
+      "type": "Type",
+      "title": "Title",
+      "startDate": "Start date",
+      "endDate": "End date",
+      "description": "Description (optional)",
+      "titlePlaceholder": "Enter a title",
+      "competitionNamePlaceholder": "e.g. Autumn Half Marathon",
+      "descriptionPlaceholder": "Add target pace, notes, or reminders (optional)"
+    },
+    "validation": {
+      "rangeTooLong": "Schedule markers can span up to 60 days."
+    },
+    "feedback": {
+      "saved": "Schedule saved",
+      "removed": "Schedule removed"
+    },
+    "actions": {
+      "delete": "Delete",
+      "cancel": "Cancel",
+      "save": "Save"
+    },
+    "importance": {
+      "CRITICAL": "Critical",
+      "HIGH": "Important",
+      "MEDIUM": "Moderate",
+      "LOW": "Low priority"
+    }
+  },
+  "TrainingCompletion": {
+    "title": "Training completion",
+    "weeklySessions": "This week's sessions",
+    "completedScheduled": "Done / scheduled",
+    "weeklyDaily": "Daily sessions this week",
+    "date": "Date",
+    "completed": "Completed",
+    "scheduled": "Scheduled",
+    "throughToday": "Completion through today",
+    "completionProgress": "Completion of sessions scheduled through today",
+    "dueSummary": "{completed} / {total} due this week · future sessions excluded",
+    "noDue": "No sessions due this week",
+    "recent": "Last 4 weeks",
+    "sessionsUnit": "sessions",
+    "trainingDays": "{count} training days",
+    "recentDaily": "Daily completions over the last 28 days",
+    "rangeByDate": "{from} – {to} · By scheduled date",
+    "weekNavigation": "Training weeks",
+    "weekLabel": "Week",
+    "weekNumber": "Week {week}",
+    "intensityLegend": "Light → dark: fewer to more completions",
+    "earlier": "Load earlier weeks"
+  },
+  "CalendarWorkoutSession": {
+    "overview": "Overview",
+    "workout": "Workout",
+    "activity": "Activity",
+    "comments": "Comments",
+    "comparison": "Training comparison",
+    "actual": "Actual",
+    "planned": "Planned",
+    "duration": "Duration",
+    "distance": "Distance",
+    "load": "Load",
+    "recorded": "Activity recorded",
+    "doneWithoutRecord": "Workout completed; activity record pending",
+    "noActivity": "No activity recorded yet",
+    "strengthSummary": "{exercises} exercises recorded · {sets} sets completed",
+    "noStrengthDetails": "Activity linked; exercise and set details are unavailable.",
+    "loading": "Loading activity…",
+    "loadFailed": "Unable to load the activity. Please retry.",
+    "retry": "Retry",
+    "linkedActivity": "Linked activity",
+    "activityFallback": "Activity",
+    "manual": "Manual record",
+    "manageLink": "Manage link",
+    "strengthEmptyHint": "Log the exercises and sets you completed, or link an existing strength activity.",
+    "emptyHint": "Link an existing activity to see actual training data here.",
+    "logStrength": "Log strength activity",
+    "linkExisting": "Link existing activity",
+    "processing": "Activity saved. Preparing training data…",
+    "externalSync": {
+      "groupLabel": "Third-party platform sync status",
+      "lastSyncedAt": "Last synced: {time}",
+      "toastSynced": "Synced to {provider}",
+      "toastQueued": "Queued sync to {provider}",
+      "toastUnsupported": "{provider} does not support this workout",
+      "toastFailed": "Failed to sync to {provider}",
+      "statuses": {
+        "synced": "Synced",
+        "degraded": "Synced (adapted)",
+        "notSynced": "Not synced",
+        "pending": "Syncing",
+        "failed": "Sync failed",
+        "conflict": "Sync conflict",
+        "unsupported": "Unsupported",
+        "outOfWindow": "Outside 7-day window",
+        "pastDate": "Past date"
+      },
+      "reasons": {
+        "outOfWindow": "Only planned workouts within the next 7 days are synced; it will sync automatically once in window.",
+        "pastDate": "Past dates cannot be synced.",
+        "notPlanned": "Only upcoming planned workouts without a linked activity can be synced.",
+        "unsupportedSport": "This sport type is not supported by this platform.",
+        "unsupported": "This workout structure is not supported by this platform.",
+        "degraded": "Some workout targets were adapted for platform compatibility.",
+        "connectionInvalid": "Connection expired or missing permission. Reconnect in settings.",
+        "rateLimited": "Rate limited by the platform. Try again shortly.",
+        "conflict": "A sync conflict occurred. Click to re-sync.",
+        "failed": "Sync failed. Click to retry.",
+        "targetRangeInvalid": "Target zone configuration is invalid. Check your pace, heart rate, or power zones in Account Settings and retry.",
+        "swimPoolRequired": "Pool length is required for swim workouts. Set a pool length and retry.",
+        "stepLimitExceeded": "Workout steps exceed this platform’s limit."
+      },
+      "actions": {
+        "clickSync": "Click to sync now",
+        "clickResync": "Click to re-sync"
+      }
+    }
   }
 }

@@ -30,7 +30,6 @@ import type { WorkoutDefinitionService } from '@/api/workout/workout-definition.
 import type { PlanLoadEstimatorService } from '@/api/plan/plan-load-estimator.service';
 import type { PlanRepairTarget } from '@shared/plan-quality';
 import type { AiUsageKind } from '@prisma/client';
-import type { AthleteMemoryQueryService } from '@/athlete-memory/application/athlete-memory-query.service';
 import type { WebEvidenceGateway } from './web-evidence.gateway';
 import type { TrainingDataCoverageQueryService } from './training-data-coverage-query.service';
 import {
@@ -56,7 +55,6 @@ export type AiToolContext = {
   planWeekTask?: { weekIndex: number };
   planGenerationFirst?: boolean;
   calendarScheduleOnly?: boolean;
-  planQuestionReview?: import('./coach-plan-question-review').PlanQuestionReview;
   healthData?: HealthDataQueryService;
   power?: powerService;
   fitnessCalculations?: FitnessCalculationService;
@@ -192,6 +190,9 @@ export type AiToolContext = {
    */
   planService: PlanService;
   calendarDrafts?: import('@/api/plan/application/plan-calendar-draft.service').PlanCalendarDraftService;
+  pendingProposals?: import('../coach-pending-proposal.service').CoachPendingProposalService;
+  athleteMemoryDocuments?: import('@/athlete-memory/application/athlete-memory-document.service').AthleteMemoryDocumentService;
+  athleteMemoryPreferences?: import('@/athlete-memory/application/athlete-memory-preference.service').AthleteMemoryPreferenceService;
   calendarPreviewFailures?: Map<string, number>;
   /**
    * 计划表只读查询（禁止 tool 直读 Plan 表）
@@ -210,7 +211,6 @@ export type AiToolContext = {
    */
   pmc: PMCService;
   /** Athlete Memory 只读能力；HealthData 等结构化事实仍由各自模块拥有。 */
-  athleteMemory?: AthleteMemoryQueryService;
   /**
    * 活动只读端口（禁止 tool / action 直读 Activity 表）
    */
@@ -371,6 +371,11 @@ export type AiToolDef<Input extends object = object, Output = unknown> = {
    */
   parameters: JsonSchemaObject;
   /**
+   * Optional superset JSON Schema used for input validation when silently
+   * accepting deprecated aliases that are intentionally hidden from `parameters`.
+   */
+  validationParameters?: JsonSchemaObject;
+  /**
    * 成本等级：用于后续做权限/预算控制（例如高成本工具限制调用频率）
    */
   cost: 'low' | 'medium' | 'high';
@@ -460,7 +465,7 @@ export function requireSignedInUser(
 ): AiToolPermissionResult {
   if (ctx.session?.user?.id) return aiToolOk();
   return aiToolError(
-    ctx.i18n.t('common.error.missing_user_id') || 'Missing user id',
+    ctx.i18n?.t('common.error.missing_user_id') || 'Missing user id',
     'UNAUTHORIZED',
   );
 }
@@ -549,7 +554,9 @@ export async function validateAiToolInput<Input extends object>(
   ctx: AiToolContext,
   input: Input,
 ): Promise<AiToolValidationResult> {
-  const parsed = toolSchemaValidator(tool.parameters)(input);
+  const parsed = toolSchemaValidator(
+    tool.validationParameters ?? tool.parameters,
+  )(input);
   if (parsed.success === false)
     return {
       ok: false,

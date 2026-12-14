@@ -1,11 +1,11 @@
 ---
 title: Conta, permissões, exportações e uso de IA
-description: Verifique a segurança da conta, gerencie permissões e conexões, exporte dados da conta, revise assinatura e uso de IA e exclua uma conta com segurança.
+description: Verifique a segurança da conta, gerencie permissões no celular, Memória do atleta e privacidade de IA, entenda créditos da assinatura, exporte seus dados ou exclua a conta com segurança.
 keywords:
   [
     "conta Trainingload.ai",
-    "permissões no celular",
-    "uso de IA",
+    "permissões celular",
+    "créditos uso IA",
     "alterar senha",
     "atualização automática de limiares",
     "exportar dados Trainingload",
@@ -15,195 +15,163 @@ keywords:
 
 # Conta, permissões, exportações e uso de IA
 
-As configurações de conta controlam identidade e acesso; permissões controlam quais dados do dispositivo e de plataformas podem entrar no Trainingload.ai; Uso explica assinatura e consumo de IA. Revise os três juntos ao configurar um novo dispositivo ou investigar algum recurso ausente.
+Use as configurações da conta para gerenciar segurança de login, permissões de dados no celular, privacidade de IA, benefícios da assinatura e créditos do Treinador IA em um só lugar. Sempre que trocar de telefone ou se perguntar por que um recurso não está disponível, este é o checklist mais rápido.
 
-Esta página trata de contas na nuvem (Cloud). A hospedagem própria usa uma conta pessoal local; consulte a [configuração de hospedagem própria](/pt-BR/docs/self-host/configuration) para esses ajustes.
+Este guia cobre contas Cloud. Se você auto-hospeda o Trainingload.ai, veja [Configuração do self-host](/pt-BR/docs/self-host/configuration) para conta local e modelos de IA.
 
 ## Antes de começar
 
 - Entre na mesma conta Trainingload.ai na web e no celular.
-- Mantenha acesso ao e-mail da conta para receber códigos de verificação.
-- No celular, verifique se o sistema operacional já negou acesso a Saúde ou Localização.
-- Decida quais limiares podem ser atualizados automaticamente antes de ativar qualquer chave.
-- Não compartilhe códigos de verificação, senhas, credenciais de conexão nem capturas de tela com identificadores privados da conta.
+- Garanta acesso ao e-mail da conta para receber códigos de verificação.
+- No iPhone, verifique se você negou anteriormente acesso a Saúde, Bluetooth ou Localização nos Ajustes do iOS.
+- Nunca compartilhe códigos de verificação, senhas, credenciais de plataformas nem capturas de tela com dados privados da conta.
 
-## 1. Verifique identidade e status de senha
+## 1. Confira seus dados de login e senha
 
 Na web, abra **Conta**. No celular, abra **Eu → Menu → Conta**.
 
-Você pode consultar:
+Aqui você pode conferir:
 
-- Nome de exibição.
-- E-mail da conta e status de verificação.
-- Se há uma senha definida.
+- Seu nome de exibição;
+- O e-mail da conta e se ele está verificado;
+- Se há uma senha definida;
+- **Contas de login** conectadas (Google, Apple ou GitHub—servem apenas para entrar, separadas das plataformas esportivas onde ficam seus treinos).
 
-O campo do e-mail atual é somente leitura. Se a conta não estiver verificada, solicite um código de verificação de seis dígitos e insira-o antes que expire. Na web, um código enviado vale por cinco minutos e não pode ser reenviado enquanto a contagem regressiva estiver ativa.
+No momento não é possível editar o e-mail da conta diretamente nesta página. Se seu e-mail ainda não estiver verificado, solicite um código de seis dígitos e digite-o em até cinco minutos (aguarde a contagem regressiva antes de pedir outro). Escolha **Definir senha** se ainda não criou uma, ou **Alterar senha** para atualizar a senha atual.
 
-Use **Definir senha** quando a conta não tiver senha ou **Alterar senha** quando já existir uma. Uma conta criada via OAuth ainda pode indicar que nenhuma senha foi definida; use a ação de senha exibida em vez de presumir que há problema na conta.
+### Redefinir senha ou aprovar outro app
 
-### Recuperar acesso e concluir o login
-
-Na página de login, use **Esqueci minha senha** para solicitar um e-mail de redefinição. Abra apenas o link de redefinição mais recente, confirme se ele leva à tela de redefinição do Trainingload.ai e defina uma nova senha lá. Um token expirado, inválido ou já usado precisa ser substituído por uma nova solicitação.
-
-O login por OAuth pode passar por uma tela de conclusão ou de erro antes de voltar ao aplicativo. Se a conclusão não redirecionar, volte para Login e tente novamente uma vez; se aparecer uma página de erro, anote o texto visível sem compartilhar tokens nem a URL completa de retorno.
-
-Quando outro aplicativo solicita acesso ao Trainingload.ai, a página de consentimento OAuth exibe o aplicativo solicitante, a conta conectada, os escopos pedidos e o destino de retorno. Aprove apenas quando todos os quatro corresponderem ao que você pretende. Recusar o consentimento devolve o controle sem conceder o acesso solicitado.
+Use **Esqueci a senha** na tela de login e abra apenas o e-mail de redefinição mais recente. Se outro aplicativo pedir conexão à sua conta Trainingload.ai, a tela de aprovação mostra qual app está pedindo, em qual conta você está conectado, quais acessos solicita e para onde vai redirecionar—só aprove quando os quatro itens estiverem corretos.
 
 <DocsScreenshot
   id="account-security-status"
   title="Identidade da conta e status de segurança"
-  description="Confirme o e-mail da conta, o selo de verificação e o status da senha antes de alterar conexões ou configurações de assinatura."
+  description="Confira verificação de e-mail, status da senha, exportação de dados e atalhos para Memória do atleta e Privacidade e IA em Conta."
+  imageAlt="Tela Conta na web exibindo verificação de e-mail, controles de senha, exportação de dados e links para Privacidade e IA e Memória do atleta"
   route="Conta → Identidade e segurança"
 />
 
-## 2. Revise permissões e fontes de dados no celular [#2-review-mobile-permissions-and-data-sources]
+## 2. Gerencie Memória do atleta e Privacidade e IA
 
-Abra **Eu → Menu → Autorização de dados** ou a página **Permissões** no celular. As fontes são separadas em fontes locais do dispositivo e serviços de terceiros.
+Duas configurações em **Conta** permanecem sincronizadas entre web e celular:
 
-Fontes locais incluem:
+- **Memória do atleta** (**Conta → Memória do atleta** na web, **Eu → Menu → Conta → Memória do atleta** no celular): visualize, edite, pause, baixe ou limpe os hábitos de treino de longo prazo que o Treinador IA guarda.
+- **Privacidade e IA** (**Conta → Privacidade e IA** na web, **Eu → Menu → Conta → Privacidade e IA** no celular): ligue ou desligue o compartilhamento de dados com IA, veja o provedor de IA ativo e a data da sua última decisão ou (no Self-host) informe suas próprias credenciais de IA.
 
-- **Saúde**: autorize leituras compatíveis de saúde e treinos, confira status concedido ou parcial, solicite sincronização histórica, gerencie dispositivos conectados ou abra as configurações de Saúde do sistema.
-- **Localização**: permita a gravação de trajetos ou abra as configurações do sistema caso a permissão tenha sido negada.
+Leia [Memória do atleta e privacidade de dados de IA](/pt-BR/docs/guide/athlete-memory-and-ai-privacy) para o passo a passo completo e o que continua funcionando quando o compartilhamento de IA está desligado.
 
-Serviços de terceiros podem incluir Strava, Polar, COROS, Suunto, Wahoo e Intervals.icu. A linha da fonte exibe seu estado atual. Abra uma fonte para conectá-la, revisar configurações específicas ou avançar para a página de conexões.
+## 3. Confira permissões do celular e plataformas conectadas
+
+No celular, abra **Eu → Menu → Autorização de dados** (ou **Permissões**). Permissões locais do iPhone e serviços de terceiros aparecem separados:
+
+- **Saúde**: permita leitura do Apple Saúde, veja se o acesso é total ou parcial, sincronize histórico ou abra direto os ajustes de Saúde do iOS.
+- **Localização**: permita rastreamento GPS para gravações externas ou abra os Ajustes do iOS caso o acesso tenha sido negado antes.
+- **Plataformas de terceiros**: conecte e gerencie Strava, Polar, COROS, Suunto, Wahoo, Intervals.icu e Garmin (incluindo importação histórica Garmin).
 
 <DocsScreenshot
   id="mobile-permission-sources"
-  title="Permissões e fontes de conexão no celular"
-  description="Permissões do dispositivo e conexões de plataformas são gerenciadas separadamente. Este exemplo mostra Localização e plataformas de treino; abra uma fonte para ver as ações disponíveis."
+  title="Permissões no celular e plataformas conectadas"
+  description="Permissões do telefone e plataformas esportivas de terceiros são gerenciadas separadamente—toque em qualquer item para ver status e ações."
+  imageAlt="Tela Autorização de dados no celular listando Apple Saúde, Localização e conexões com plataformas esportivas"
   route="Eu → Menu → Autorização de dados"
   platform="mobile"
 />
 
-Permissão do dispositivo e conexão no servidor são estados distintos. Saúde pode estar autorizada no sistema operacional enquanto a conexão do dispositivo no Trainingload.ai ainda precisa ser reconectada. Reabra os detalhes da fonte ao retornar das configurações do sistema para o aplicativo atualizar os dois estados.
+Permissões do telefone e status de sincronização na nuvem são acompanhados separadamente. Após alterar uma permissão nos Ajustes do iOS, volte a essa linha dentro do Trainingload.ai para atualizar os dois estados.
 
-## 3. Controle atualizações automáticas de métricas
+## 4. Escolha quais limiares atualizam automaticamente
 
-Abra **Conta → Atualização automática** na web ou no celular. Cada chave autoriza atualizações para uma métrica:
+Abra **Conta → Atualização automática** na web ou no celular para decidir quais limiares de condicionamento o Trainingload.ai pode atualizar automaticamente quando você registrar um esforço forte qualificante:
 
 | Grupo | Métricas |
 | --- | --- |
 | Potência | FTP, CP, W′, Pmax |
-| Ritmo | TP, CS |
-| Frequência cardíaca | LTHR, FC máx. |
+| Ritmo | Ritmo de Limiar (TP), Velocidade Crítica (CS) |
+| Frequência cardíaca | LTHR, FC máxima |
 
-Ative apenas as métricas que você quer que o Trainingload.ai atualize a partir de evidências válidas. Ativar uma chave não garante que um novo valor aparecerá imediatamente; o sistema ainda precisa de dados de atividade compatíveis em quantidade suficiente.
+Ativar uma opção apenas autoriza atualizações futuras quando entrarem dados sólidos de treino—não muda seus valores atuais na hora. As atualizações mensais de linha de base de FC de repouso e peso a partir dos dados diários de saúde são explicadas em [Perfil, limiares e zonas](/pt-BR/docs/guide/profile-thresholds-zones) e [Registros de saúde](/pt-BR/docs/guide/health-records).
 
-Atualizações automáticas podem alterar limiares usados por zonas, gráficos, treinos estruturados e interpretação de carga. Após uma atualização, confira o histórico da métrica e revise uma atividade recente antes de comparar períodos antigos e novos.
+## 5. Entenda a assinatura e os créditos do Treinador IA
 
-## 4. Revise assinatura e uso de IA
+O cartão de assinatura em **Conta** mostra seu plano atual, data de renovação ou vencimento, provedor de cobrança e se o cancelamento está agendado para o fim do período. Assinaturas cobradas por canais suportados incluem um link direto de gerenciamento dentro do app.
 
-O cartão de assinatura em Conta exibe:
+Abra **Uso** a partir do cartão de assinatura na web—ou **Eu → Uso** no celular—para conferir:
 
-- Plano atual e estado ativo.
-- Período ou validade da assinatura.
-- Origem da cobrança.
-- Se há cancelamento agendado para o fim do período.
+- Seu plano atual e o saldo disponível de créditos;
+- Quantos créditos mensais da assinatura você já usou, quantos restam e quando expiram;
+- Eventuais pacotes extras de créditos e a data de expiração mais próxima;
+- Tendências de uso em 1 dia, 7 dias, 30 dias, este mês ou mês passado, junto ao extrato detalhado de créditos (chats Padrão, chats Profundos, créditos mensais, pacotes extras, bônus, reembolsos e acertos automáticos de saldo).
 
-Apenas uma assinatura ativa na origem de cobrança compatível exibe a ação de gerenciamento de assinatura dentro do aplicativo. Outras origens de acesso podem mostrar o status da assinatura sem os mesmos controles de gerenciamento.
-
-Abra **Uso** a partir do cartão de assinatura ou da área de conta no celular. A página mostra:
-
-- Plano atual.
-- Créditos disponíveis, incluindo saldo negativo caso a última operação concluída tenha excedido o saldo anterior.
-- Créditos mensais da assinatura usados, restantes e validade.
-- Saldo disponível ou bloqueado por assinatura de pacotes de créditos e validade mais próxima.
-- Débito pendente, tendências de consumo, contagem de operações e lançamentos individuais do extrato.
-
-Escolha 1 dia, 7 dias, 30 dias, mês atual ou mês anterior. Os lançamentos do extrato identificam operações Padrão (1×), Profundo (3×) e mistas, concessões de assinatura, pacotes de créditos, presentes, reembolsos e compensações de débito. Um crédito representa 1.000 tokens equivalentes após aplicação dos multiplicadores de entrada em cache, entrada sem cache, saída, modo e multiplicadores globais; não equivale a um número fixo de mensagens.
+**Como os créditos funcionam**: os créditos dependem da quantidade de texto e dados de treino processados em cada conversa ou análise mais o modo escolhido, e não de uma contagem fixa de mensagens. Perguntas curtas usam bem poucos créditos, enquanto revisões profundas de várias semanas consomem mais—o **modo Padrão** custa 1×, e o **modo Profundo** raciocina com mais profundidade a 3×. Se uma resposta terminar um pouco acima do saldo restante, o Trainingload.ai ainda conclui a resposta; o saldo fica temporariamente negativo e se compensa automaticamente na próxima adição de créditos.
 
 <DocsScreenshot
   id="ai-usage-ledger"
-  title="Resumo e extrato de uso de IA"
-  description="Compare plano, concessões restantes, consumo do período, tendências do intervalo selecionado e extrato detalhado de eventos."
+  title="Resumo de uso de IA e histórico de créditos"
+  description="Confira plano, créditos restantes, tendências de consumo ao longo do tempo e cada adição ou dedução de créditos em uma só tela."
+  imageAlt="Tela Uso na web exibindo créditos do plano, gráfico de consumo e extrato detalhado de créditos"
   route="Conta → Uso"
 />
 
-## 5. Defina preferências do aplicativo
+## 6. Defina preferências de exibição
 
-Abra **Configurações** na web para escolher:
+Na web, abra **Configurações** para personalizar:
 
-- tema claro, escuro ou do sistema;
+- aparência clara, escura ou do sistema;
 - unidades métricas ou imperiais;
-- comportamento do eixo X dos gráficos;
-- exibição de horário em 12 horas ou 24 horas;
+- exibição do eixo horizontal dos gráficos;
+- formato de relógio de 12 horas ou 24 horas;
 - idioma preferido da interface.
 
-Esses controles mantêm um valor temporário até você clicar em **Salvar**. Alterar o idioma também move a rota atual para o idioma selecionado e salva a preferência para visitas futuras. Unidades e formato de hora afetam apenas a exibição; não reescrevem o registro original da atividade.
+Clique em **Salvar** ao terminar. Mudar unidades ou formato de hora altera apenas a exibição—nunca modifica os arquivos originais dos seus treinos.
 
-## 6. Exporte os dados da sua conta
+## 7. Exporte os dados da sua conta
 
-Na web, abra **Conta → Exportação de dados**. Escolha a exportação adequada à próxima tarefa:
+Na web, abra **Conta → Exportação de dados**; no celular, abra **Eu → Exportação de dados**. Escolha o pacote adequado ao que precisa:
 
-- **Análise por IA** cria um pacote compacto voltado para análise e não inclui os arquivos originais enviados.
-- **Backup completo** cria um arquivo mais amplo e pode incluir os arquivos originais quando os dados exatos de localização são mantidos.
+- **Análise de IA**: pacote mais leve estruturado para análise, sem os arquivos originais enviados.
+- **Backup completo**: arquivo abrangente que também pode incluir seus arquivos originais de treino quando você mantém as localizações GPS exatas.
 
-Escolha como os locais dos trajetos serão tratados antes de solicitar a exportação:
+Antes de iniciar a exportação, escolha como tratar as localizações dos trajetos:
 
-- ocultar locais visitados com frequência;
-- remover dados de GPS;
-- manter localizações exatas.
+- ocultar locais frequentes (como casa ou trabalho);
+- remover todos os dados de localização GPS;
+- manter localizações exatas (obrigatório para incluir os arquivos originais de treino).
 
-Incluir os arquivos originais força a manutenção das localizações exatas porque esses arquivos podem conter seus próprios dados de localização. Trate uma exportação com localização exata como dado sensível e não a envie a um serviço de IA nem compartilhe com terceiros sem saber exatamente o que o pacote contém.
+O empacotamento roda em segundo plano, então você não precisa manter a página aberta. Atualize a lista após alguns instantes e baixe o arquivo assim que mostrar **Pronto**, antes de o link expirar. Trate qualquer arquivo com localizações GPS exatas como dado pessoal sensível.
 
-A criação da exportação é assíncrona. Mantenha a página aberta ou volte depois, atualize a tarefa mais recente e baixe o arquivo somente quando o status estiver **Pronto**. A página informa o tamanho do arquivo e o prazo de expiração. Uma tarefa pronta, com falha ou expirada pode ser removida da lista.
+## 8. Exclua uma conta com segurança
 
-## 7. Exclua uma conta com segurança
+Excluir sua conta é permanente e irreversível. Antes de iniciar a exclusão no celular:
 
-A exclusão da conta é permanente e assíncrona. Antes de iniciá-la no celular:
+1. Exporte todos os dados de treino ou saúde que queira guardar.
+2. Confira sua assinatura ativa e cancele a renovação se necessário (assinaturas da Apple são cobradas pela Apple e precisam ser canceladas separadamente nos ajustes de Assinaturas Apple do iPhone—excluir sua conta Trainingload.ai não cancela a cobrança da Apple).
+3. Leia e marque todas as caixas de confirmação final, envie e aguarde a tela de confirmação antes de sair.
 
-1. Exporte tudo o que precisa manter.
-2. Revise a assinatura exibida e o provedor de cobrança.
-3. Cancele a renovação quando o fluxo exigir.
-4. Leia e marque todas as confirmações finais.
-5. Envie a solicitação de exclusão e aguarde a tela de aceitação antes de sair do fluxo.
-
-A solicitação desconecta a conta e remove o acesso ativo enquanto a exclusão continua em segundo plano. A conclusão normalmente ocorre em até 24 horas e pode levar até 7 dias. A tela de aceitação retorna para Login; isso não significa que a conta antiga possa ser restaurada.
-
-O tratamento da assinatura depende da origem ativa de cobrança. Renovações cobradas na web podem precisar ser canceladas antes que a exclusão prossiga. A renovação pela Apple é gerenciada pela Apple e pode continuar após a exclusão da conta no Trainingload.ai, a menos que você a cancele separadamente. A exclusão por si só não garante reembolso, e uma nova assinatura posterior não restaura os dados excluídos.
-
-## 8. Verifique configurações entre dispositivos
-
-Após alterar configurações de conta, conexão, permissão ou atualização automática:
-
-1. Salve ou conclua a ação no dispositivo atual.
-2. Volte à lista de fontes e confirme o estado exibido.
-3. Atualize o outro dispositivo.
-4. Confirme o mesmo e-mail de conta e a configuração armazenada no servidor.
-5. Para permissões locais, verifique o status no sistema operacional do dispositivo onde a permissão foi concedida; permissões locais não são transferidas para outro telefone.
+Você é desconectado na hora enquanto a limpeza em segundo plano é concluída (normalmente em até 24 horas, e no máximo em 7 dias). Excluir a conta não gera reembolso automático, e assinar novamente depois não recupera dados excluídos.
 
 ## Verifique a configuração
 
-- As sessões web e celular exibem o mesmo e-mail da conta.
-- A verificação de e-mail e o status da senha correspondem ao método de login desejado.
-- Saúde e Localização mostram o estado esperado no nível do dispositivo.
-- Plataformas de terceiros exibem o estado esperado de conexão no servidor.
-- Apenas as chaves desejadas de atualização automática de métricas estão ativadas.
-- O status da assinatura e o extrato de Uso batem com concessões ou ações recentes de IA.
-- Uma exportação solicitada chega a Pronto, faz download antes de expirar e reflete a opção escolhida de privacidade de localização.
-- Tema, unidades, gráficos, formato de hora e idioma continuam salvos ao reabrir Configurações.
+- Web e celular mostram o mesmo e-mail de conta e status de senha.
+- Saúde, Localização e plataformas de terceiros exibem o status conectado esperado após atualizar.
+- **Memória do atleta** e **Privacidade e IA** refletem suas preferências.
+- Apenas os limiares que você quer atualizar automaticamente estão ativados.
+- Status da assinatura, créditos restantes e uso recente do Treinador IA batem entre si.
+- Uma exportação de dados solicitada chega a **Pronto** e baixa normalmente com a opção de privacidade de localização escolhida.
 
 ## Solução de problemas
 
-- **O código de verificação não funciona:** digite os seis dígitos, confirme o e-mail, confira a validade e peça um novo código somente quando o botão de reenvio ficar disponível.
-- **Não consigo editar o e-mail:** a troca de e-mail não está disponível na interface atual de Conta; o campo é intencionalmente somente leitura.
-- **Saúde está autorizada, mas não conectada:** reabra Saúde, confira o estado da conexão entre aplicativo/servidor/dispositivo e use reconectar quando disponível.
-- **Localização continua negada:** abra as configurações do aplicativo no sistema operacional; uma permissão já negada pode não exibir novo alerta do sistema.
-- **Uma plataforma aparece desconectada após OAuth:** atualize o status da fonte, confirme a mesma conta Trainingload.ai e revise as configurações específicas da plataforma.
-- **Uma métrica automática não mudou:** confirme se a chave está ativada e se atividades qualificadas recentes têm dados compatíveis suficientes.
-- **Uso aparece vazio:** selecione um intervalo maior e verifique se a conta possui concessões ou eventos de consumo de IA.
-- **Não consigo gerenciar a assinatura no aplicativo:** o gerenciamento só aparece para origens ativas de assinatura compatíveis; confira a origem de cobrança exibida.
-- **A solicitação de exportação não inicia:** aguarde a conclusão da tarefa atual de exportação, atualize a página e tente novamente.
-- **Uma exportação expirou:** remova a tarefa expirada e solicite um novo arquivo com as opções de privacidade desejadas.
-- **A exclusão da conta está bloqueada por uma assinatura:** siga a etapa de renovação específica do provedor exibida no fluxo de exclusão e atualize o status. Em cobranças via Apple, cancele a renovação separadamente pela Apple.
-- **Um link de redefinição foi rejeitado:** solicite um novo e-mail e use o link mais recente; não reutilize tokens usados ou expirados.
-- **O consentimento OAuth parece estranho:** recuse a solicitação e verifique aplicativo solicitante, escopos, conta e destino de retorno antes de tentar novamente.
-- **Uma preferência parece não ter mudado:** clique em Salvar e reabra Configurações; preferências locais de exibição e idioma salvo no servidor podem atualizar em momentos diferentes.
+- **O código de verificação não funciona:** confira os seis dígitos e o endereço de e-mail, veja se a janela de cinco minutos não expirou e aguarde a contagem regressiva antes de pedir novo código.
+- **Não consigo editar meu e-mail:** alterar o e-mail da conta direto pela página Conta ainda não é suportado.
+- **Apple Saúde está ligado no iOS, mas o app continua mostrando desconectado:** reabra **Saúde** em **Autorização de dados** e reconecte quando solicitado.
+- **Localização segue como negada:** abra os Ajustes do iOS para o Trainingload.ai e ative Localização manualmente—o iOS não exibe o aviso uma segunda vez após uma recusa.
+- **Não consigo iniciar nova exportação ou uma antiga expirou:** espere a exportação em andamento concluir ou remova a entrada expirada e peça uma nova.
+- **Uma assinatura ativa bloqueia a exclusão da conta:** siga o aviso de cancelamento do provedor de cobrança (cancele a cobrança Apple separadamente em Assinaturas Apple), atualize e tente novamente.
+- **As preferências de exibição não ficaram salvas:** confirme que clicou em **Salvar** e reabra Configurações para verificar.
 
 ## Próximos passos
 
-- [Conectar dados de treino](/pt-BR/docs/guide/connect-data)
-- [Integrações](/pt-BR/docs/guide/integrations)
+- [Memória do atleta e privacidade de dados de IA](/pt-BR/docs/guide/athlete-memory-and-ai-privacy)
 - [Perfil, limiares e zonas](/pt-BR/docs/guide/profile-thresholds-zones)
-- [Gravação no celular](/pt-BR/docs/guide/mobile-recording)
-- [Notificações e revisões automáticas](/pt-BR/docs/guide/notifications-and-reviews)
+- [Conectar Strava, Garmin e COROS](/pt-BR/docs/guide/connect-third-party-platforms)
+- [Sincronizar treinos planejados para relógios e ciclocomputadores](/pt-BR/docs/guide/workout-sync-to-devices)
+- [Notificações](/pt-BR/docs/guide/notifications-and-reviews)

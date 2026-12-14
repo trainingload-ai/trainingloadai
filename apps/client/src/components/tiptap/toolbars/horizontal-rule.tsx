@@ -1,6 +1,7 @@
 "use client";
 
-import { SeparatorHorizontal } from "lucide-react";
+import { SeparatorHorizontalIcon } from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import React from "react";
 
 import { Button, type ButtonProps } from "@/components/ui/button";
@@ -32,7 +33,7 @@ const HorizontalRuleToolbar = React.forwardRef<HTMLButtonElement, ButtonProps>(
             ref={ref}
             {...props}
           >
-            {children ?? <SeparatorHorizontal className="h-4 w-4" />}
+            {children ?? <HugeIcon icon={SeparatorHorizontalIcon} className="h-4 w-4" />}
           </Button>
         </TooltipTrigger>
         <TooltipContent>

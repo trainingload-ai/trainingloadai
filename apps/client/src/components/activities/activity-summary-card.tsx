@@ -2,19 +2,20 @@
 
 import * as React from "react";
 import {
-  Activity,
-  Bike,
-  ChevronRight,
-  CircleHelp,
-  Dumbbell,
-  Footprints,
-  Mountain,
-  Orbit,
-  PersonStanding,
-  ShipWheel,
-  StretchHorizontal,
-  Waves,
-} from "lucide-react";
+  Activity01Icon,
+  ArrowRight01Icon,
+  Bicycle01Icon,
+  Dumbbell01Icon,
+  HelpCircleIcon,
+  MountainIcon,
+  Orbit01Icon,
+  RunningShoesIcon,
+  ShipWheelIcon,
+  StretchHorizontalIcon,
+  SwimmingIcon,
+  WorkoutStretchingIcon,
+} from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import { Link } from "@/i18n/navigation";
 import { cn } from "@/lib/utils";
 import { MapThumbnail } from "@/components/activities/map-thumbnail";
@@ -42,6 +43,7 @@ type ActivitySummaryCardProps = {
   note?: string | null;
   mapThumbnailUrl?: string | null;
   mapThumbnailDarkUrl?: string | null;
+  thumbnailPriority?: boolean;
   loadLabel?: string;
   headerAction?: React.ReactNode;
   footer?: React.ReactNode;
@@ -69,23 +71,23 @@ function SportIcon({ visual }: { visual: ActivitySportVisual }) {
   const className = "h-5 w-5";
   return (
     <span aria-hidden="true">
-      {visual === "cycling" ? <Bike className={className} /> : null}
-      {visual === "swim" ? <Waves className={className} /> : null}
+      {visual === "cycling" ? <HugeIcon icon={Bicycle01Icon} className={className} /> : null}
+      {visual === "swim" ? <HugeIcon icon={SwimmingIcon} className={className} /> : null}
       {visual === "walking" || visual === "run" ? (
-        <Footprints className={className} />
+        <HugeIcon icon={RunningShoesIcon} className={className} />
       ) : null}
-      {visual === "hiking" ? <Mountain className={className} /> : null}
-      {visual === "strength" ? <Dumbbell className={className} /> : null}
+      {visual === "hiking" ? <HugeIcon icon={MountainIcon} className={className} /> : null}
+      {visual === "strength" ? <HugeIcon icon={Dumbbell01Icon} className={className} /> : null}
       {visual === "stretching" ? (
-        <StretchHorizontal className={className} />
+        <HugeIcon icon={StretchHorizontalIcon} className={className} />
       ) : null}
       {visual === "hiit" || visual === "other" ? (
-        <Activity className={className} />
+        <HugeIcon icon={Activity01Icon} className={className} />
       ) : null}
-      {visual === "yoga" ? <PersonStanding className={className} /> : null}
-      {visual === "rowing" ? <ShipWheel className={className} /> : null}
-      {visual === "elliptical" ? <Orbit className={className} /> : null}
-      {visual === "unknown" ? <CircleHelp className={className} /> : null}
+      {visual === "yoga" ? <HugeIcon icon={WorkoutStretchingIcon} className={className} /> : null}
+      {visual === "rowing" ? <HugeIcon icon={ShipWheelIcon} className={className} /> : null}
+      {visual === "elliptical" ? <HugeIcon icon={Orbit01Icon} className={className} /> : null}
+      {visual === "unknown" ? <HugeIcon icon={HelpCircleIcon} className={className} /> : null}
     </span>
   );
 }
@@ -118,11 +120,13 @@ function ActivityThumbnail({
   subSportType,
   mapThumbnailDarkUrl,
   mapThumbnailUrl,
+  priority = false,
 }: {
   sportType: ActivitySummaryCardSport;
   subSportType?: string | null;
   mapThumbnailDarkUrl?: string | null;
   mapThumbnailUrl?: string | null;
+  priority?: boolean;
 }) {
   const sportVisual = getActivitySportVisual(sportType, subSportType);
 
@@ -130,6 +134,7 @@ function ActivityThumbnail({
     <MapThumbnail
       lightUrl={mapThumbnailUrl}
       darkUrl={mapThumbnailDarkUrl}
+      priority={priority}
       sizes="96px"
       className="h-20 w-24"
       fallback={
@@ -160,6 +165,7 @@ export function ActivitySummaryCard({
   note,
   mapThumbnailDarkUrl,
   mapThumbnailUrl,
+  thumbnailPriority = false,
   loadLabel = "load",
   href,
   onOpen,
@@ -188,7 +194,8 @@ export function ActivitySummaryCard({
     <>
       <span className="block truncate">{title}</span>
       {showChevron ? (
-        <ChevronRight
+        <HugeIcon
+          icon={ArrowRight01Icon}
           aria-hidden
           className="absolute end-3 top-3 size-5 text-muted-foreground rtl:rotate-180"
         />
@@ -199,8 +206,8 @@ export function ActivitySummaryCard({
   return (
     <article
       className={cn(
-        "relative rounded-surface bg-muted/70 p-3 transition-colors",
-        clickable && "tap-feedback hover:bg-muted",
+        "relative rounded-card bg-card p-4 shadow-card transition-colors",
+        clickable && "tap-feedback hover:bg-muted/60",
         className,
       )}
     >
@@ -210,6 +217,7 @@ export function ActivitySummaryCard({
           subSportType={subSportType}
           mapThumbnailDarkUrl={mapThumbnailDarkUrl}
           mapThumbnailUrl={mapThumbnailUrl}
+          priority={thumbnailPriority}
         />
         <div className="min-w-0 flex-1">
           <div className="flex items-start justify-between gap-3">
@@ -229,7 +237,7 @@ export function ActivitySummaryCard({
                 )}
               </h2>
               {meta.length > 0 ? (
-                <div className="mt-1 text-mobile-caption pc:text-xs text-muted-foreground">
+                <div className="mt-1 text-mobile-caption pc:text-caption tabular-nums text-muted-foreground">
                   {meta.join(" · ")}
                 </div>
               ) : null}

@@ -3880,7 +3880,7 @@
             "Workout di oggi",
             "Feedback recente"
           ],
-          "preview": "Anteprima home e piano"
+          "preview": "Anteprima panoramica e piano"
         },
         "context": {
           "title": "Calendario, carico e revisione AI",
@@ -4015,8 +4015,8 @@
           "icon": "Bot",
           "summary": "L'AI legge piano, workout reali, carico e segnali di prontezza prima di spiegare cosa dovrebbe cambiare.",
           "bullets": [
-            "Revisione giornaliera",
-            "Revisione settimanale",
+            "Analisi della sessione",
+            "Controllo settimanale del trend",
             "Evidenza spiegata"
           ],
           "cta": "Usa AI per aggiustare il carico"
@@ -4268,7 +4268,7 @@
             "Dati non allegati da Trainingload.ai: il tuo nome, indirizzo email, ID account, traccia GPS completa e campioni grezzi HealthKit. Il tuo prompt può comunque contenere informazioni identificative o sensibili, quindi non inserire dati non necessari alla richiesta.",
             "Finalità e uso da parte del provider: i dati vengono inviati per generare la risposta del Coach, il piano, l'adattamento o la revisione richiesta. I termini pubblici attuali di DeepSeek indicano che, dopo cifratura sicura e rigorosa de-identificazione irreversibile, può utilizzare input e output in misura minima per fornire, mantenere, gestire, sviluppare o migliorare i propri servizi. Non dichiariamo che DeepSeek offra zero conservazione o zero addestramento.",
             "Archiviazione: Trainingload.ai archivia nel tuo account i prompt inviati, le trascrizioni, le risposte generate, i piani e le revisioni per fornire la funzione e lo storico. Le conversazioni del Coach restano finché non elimini la conversazione o l'account; revisioni e piani restano associati al relativo record finché quel record o l'account non vengono eliminati, fatti salvi gli obblighi di legge.",
-            "Controllo: puoi rifiutare l'AI e continuare a usare le funzioni non AI. Puoi revocare il consenso da App mobile Io > Privacy e AI o Web Impostazioni account > Privacy e AI; ciò blocca nuove richieste AI e revisioni automatiche ma non elimina i risultati esistenti. Un cambio di provider o una modifica sostanziale dell'informativa richiede una nuova autorizzazione.",
+            "Controllo: puoi rifiutare l'AI e continuare a usare le funzioni non AI. Puoi revocare il consenso da App mobile Io > Privacy e AI o Web Impostazioni account > Privacy e AI; ciò blocca nuove richieste AI ma non elimina i risultati esistenti. Un cambio di provider o una modifica sostanziale dell'informativa richiede una nuova autorizzazione.",
             "Tutele e limiti: le richieste utilizzano trasmissione cifrata, gli identificativi diretti dell'account vengono rimossi dal contesto di allenamento generato e i contenuti AI non vengono copiati verso un provider separato di osservabilità AI. Le risposte AI possono essere imprecise e hanno scopo informativo e di supporto all'allenamento, non sostituiscono diagnosi o pareri medici."
           ],
           "note": "Per una richiesta di eliminazione lato provider relativa a una richiesta AI, contatta support@trainingload.ai. Valuteremo e instraderemo le richieste applicabili secondo le procedure del provider e la legge applicabile."
@@ -6561,7 +6561,7 @@
     "pricingPreview": {
       "eyebrow": "Gratis e abbonamenti",
       "title": "Inizia gratis, abbonati quando ti serve il coach AI",
-      "subtitle": "I piani ufficiali, il calendario e le analisi di base sono gratuiti. Completa l’account per ricevere {days} giorni di PLUS e {credits} crediti. PLUS e PRO includono esattamente le stesse funzionalità; cambia solo la quota mensile di 4.000 o 10.000 crediti."
+      "subtitle": "I piani ufficiali, il calendario e le analisi di base sono gratuiti. Completa l’account per ricevere {days} giorni di PLUS e {credits} crediti. PLUS e PRO includono esattamente le stesse funzionalità; cambiano solo i crediti mensili, pari a 4.000 o 10.000 crediti."
     },
     "sections": {
       "coreFeatures": "Funzioni principali",
@@ -8470,7 +8470,7 @@
     }
   },
   "commonLinks": {
-    "demoOverviewBack": "Torna alla home",
+    "demoOverviewBack": "Torna alla Panoramica",
     "home": "Home",
     "tools": "Strumenti",
     "allTools": "Tutti gli strumenti",
@@ -8700,7 +8700,7 @@
     "ui": {
       "eyebrow": "Coach AI",
       "title": "Un coach AI dovrebbe leggere il tuo piano, non solo rispondere alle domande.",
-      "subtitle": "Trainingload.ai è costruito attorno al piano di allenamento. L'AI rivede allenamenti reali, carico e segnali di prontezza per supportare revisioni giornaliere, settimanali e aggiustamenti che confermi tu.",
+      "subtitle": "Trainingload.ai è costruito attorno al piano di allenamento. L'AI analizza allenamenti reali, carico e segnali di prontezza per supportare feedback sulle sessioni, controlli settimanali e aggiustamenti che confermi tu.",
       "primary": "Inizia con il coach AI",
       "secondary": "Capisci il carico di allenamento",
       "workflowTitle": "Un ciclo di pianificazione in cui persone e AI collaborano",
@@ -9076,9 +9076,9 @@
         "items": [
           "Tutte le funzioni di base del piano gratuito",
           "{credits} crediti di abbonamento al mese",
-          "Revisioni del coach AI: giornaliere, settimanali e mensili",
+          "Conversazioni con il Coach AI su allenamenti e andamenti del carico",
           "Un coach AI al tuo fianco, con consigli di adattamento dinamici",
-          "Il coach AI analizza le tue attività",
+          "Analisi di una singola attività nella chat del Coach AI",
           "Indicazioni più approfondite su forma e zone"
         ]
       },
@@ -9218,13 +9218,13 @@
           "pro": "y"
         },
         {
-          "label": "Revisioni AI automatiche",
+          "label": "Memoria atleta e cronologia conversazioni del Coach AI",
           "free": "n",
           "plus": "y",
           "pro": "y"
         },
         {
-          "label": "Analisi AI di una singola attività",
+          "label": "Analisi di una singola attività nella chat del Coach AI",
           "free": "n",
           "plus": "y",
           "pro": "y"
@@ -9255,7 +9255,7 @@
         }
       ]
     },
-    "creditNote": "I crediti dipendono da input, cache e output effettivi. La modalità standard vale 1× e quella approfondita 3×. Trainingload.ai copre revisioni automatiche giornaliere, settimanali, mensili e dopo l’importazione.",
+    "creditNote": "I crediti dipendono da input, cache e output effettivi. La modalità standard vale 1× e quella approfondita 3×. Le conversazioni con il Coach AI consumano crediti in base all’utilizzo effettivo e non scalano mai crediti automaticamente in background.",
     "creditPacks": {
       "title": "Pacchetti crediti",
       "subtitle": "Aggiungi crediti quando servono senza cambiare abbonamento.",
@@ -14116,9 +14116,9 @@
     },
     "collection": {
       "title": "Hub di pianificazione per ciclismo, nuoto e triathlon",
-      "subtitle": "Queste pagine sono hub di pianificazione, non modelli ufficiali settimana per settimana del prodotto. Oggi i programmi ufficiali di completamento coprono la corsa su 5K, 10K, mezza maratona e maratona.",
+      "subtitle": "Strutture di periodizzazione per gestire carico, FTP, CSS e combinati brick, pronte da trasformare in sedute giornaliere su misura con il coach IA.",
       "cardCta": "Apri hub di pianificazione",
-      "cardBadge": "Struttura, non un modello esportabile",
+      "cardBadge": "Struttura di periodizzazione",
       "toolsGroup": "Hub dei piani"
     },
     "pages": {
@@ -14327,8 +14327,8 @@
         ],
         "appIntent": "cycling",
         "cardTitle": "Piano ciclismo",
-        "cardDescription": "Hub ciclismo basato sul carico per granfondo, lunghe distanze e lavoro su FTP. Struttura di riferimento, non un modello ufficiale settimana×giorno.",
-        "cardMeta": "12–16 settimane · hub"
+        "cardDescription": "Periodizzazione ciclistica basata sul carico per granfondo, lunghe distanze e crescita FTP, personalizzabile giorno per giorno con il coach IA.",
+        "cardMeta": "12–16 settimane · Ciclismo"
       },
       "ironman-70-3-training-plan": {
         "slug": "ironman-70-3-training-plan",
@@ -14539,8 +14539,8 @@
         ],
         "appIntent": "triathlon",
         "cardTitle": "Piano IRONMAN 70.3",
-        "cardDescription": "Hub multisport per 70.3 / 113. Struttura a fasi più pianificazione sul carico—non un modello ufficiale esportabile.",
-        "cardMeta": "12–16 settimane · hub"
+        "cardDescription": "Periodizzazione multisport per 70.3 / 113 con equilibrio dei carichi, progressione brick e pianificazione giornaliera con il coach IA.",
+        "cardMeta": "12–16 settimane · 70.3"
       },
       "olympic-triathlon-training-plan": {
         "slug": "olympic-triathlon-training-plan",
@@ -14747,7 +14747,7 @@
         ],
         "appIntent": "triathlon",
         "cardTitle": "Piano triathlon olimpico",
-        "cardDescription": "Struttura di 12–16 settimane per 1,5 / 40 / 10 con brick, contesto CSS/FTP e AI confermabile—non una finta tabella giornaliera.",
+        "cardDescription": "Struttura di 12–16 settimane per 1,5 / 40 / 10 con combinati brick, riferimenti CSS/FTP e programmazione giornaliera confermabile con IA.",
         "cardMeta": "1,5 km / 40 km / 10 km"
       },
       "swim-training-plan": {
@@ -14945,7 +14945,7 @@
         ],
         "appIntent": "swimming",
         "cardTitle": "Piano nuoto",
-        "cardDescription": "Hub strutturale per base aerobica, tecnica, serie CSS e preparazione gara. Non è un modello ufficiale giorno per giorno.",
+        "cardDescription": "Struttura nuoto per base aerobica, tecnica, serie CSS e rifinitura gara, adattabile in sedute giornaliere con il coach IA.",
         "cardMeta": "8–16 settimane · CSS"
       }
     }

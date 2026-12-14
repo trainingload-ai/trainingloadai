@@ -1,146 +1,141 @@
 ---
 title: Leggere storico e previsioni PMC
-description: Usa la pagina gestione fitness di Trainingload.ai per confrontare CTL, ATL e TSB, esaminare una data, distinguere carico registrato e previsioni e chiedere al Coach AI con il contesto selezionato.
-seoTitle: "Guida allo storico e alle previsioni PMC | Trainingload.ai"
-seoDescription: "Segui il flusso PMC per scegliere uno sport, analizzare CTL, ATL e TSB, verificare carico giornaliero e basi di previsione e capire quando una previsione manca."
-keywords: ["previsione PMC", "CTL ATL TSB", "fitness fatica forma", "previsione carico di allenamento", "guida Trainingload.ai"]
+description: Usa la vista PMC di Trainingload.ai per confrontare CTL, ATL e TSB, esaminare il carico giornaliero e le ipotesi di previsione a 28 giorni e chiedere al Coach AI con il contesto del grafico.
+seoTitle: "Guida a storico e previsioni PMC | Trainingload.ai"
+seoDescription: "Scegli uno sport nella vista PMC, leggi CTL, ATL, TSB e carico giornaliero, distingui storico registrato e proiezione a 28 giorni, gestisci aree vuote e chiedi al Coach AI."
+keywords: ["previsione PMC", "CTL ATL TSB", "fitness fatica forma", "proiezione carico allenamento", "guida Trainingload.ai"]
 ---
 
 # Leggere storico e previsioni PMC
 
-Il PMC riunisce in un unico posto il carico di allenamento registrato e una proiezione condizionata. Usalo per capire come è cambiata la pressione di allenamento e cosa comporterebbero gli input futuri disponibili. Una previsione è una stima basata su quei dati: non conferma che un allenamento sia già avvenuto né garantisce che una scelta di allenamento sia adeguata.
+Il PMC mette sullo stesso asse temporale il tuo carico di allenamento registrato e una proiezione a 28 giorni, così puoi vedere se il carico del prossimo mese sale troppo in fretta o se uno scarico alleggerisce davvero prima della gara. La previsione è una simulazione basata sugli allenamenti pianificati o sulle abitudini recenti: aprire il grafico non modifica mai il calendario.
 
-[Apri la gestione fitness nella Demo](https://demo.trainingload.ai/en/pmc). La Demo pubblica è in sola lettura. Dopo l'apertura seleziona lo sport che vuoi esaminare. Gli screenshot con le curve previsionali usano dati di esempio renderizzati dall'app; i valori e la disponibilità delle previsioni nella Demo dipendono dai suoi record attuali.
+Vuoi prima esplorare l'interfaccia? [Apri il PMC in Panoramica nella Demo](https://demo.trainingload.ai/en/?section=pmc). La Demo pubblica è di sola lettura; scegli uno sport in alto a destra dopo averla aperta. Gli screenshot di previsione qui sotto usano dati di esempio di corsa renderizzati dall'app.
 
 ## Prima di iniziare
 
-- Importa le attività completate e attendi che termini l'elaborazione del carico di allenamento.
-- Verifica classificazione dello sport, soglie, priorità delle fonti di carico e fuso orario dell'account.
-- Per le previsioni basate sul piano servono allenamenti programmati con carico previsto utilizzabile: una bozza o un allenamento non programmato non genera automaticamente un carico giornaliero futuro.
-- Tieni sempre separati allenamenti registrati, allenamenti pianificati e abitudini stimate quando interpreti il grafico.
+- Sincronizza gli allenamenti recenti e attendi il completamento del calcolo del carico di allenamento.
+- Controlla classificazione sportiva, soglie, priorità della fonte di carico e fuso orario dell'account nel profilo.
+- Per le previsioni basate sul piano, verifica che le sedute future siano programmate sul calendario con un carico previsto; le bozze non pianificate non contano nel carico giornaliero futuro.
 
-## 1. Apri la gestione fitness e scegli uno sport
+## 1. Apri il PMC e scegli uno sport
 
-Apri **PMC / Gestione fitness** dagli strumenti di analisi. In alto a destra usa **Sport** per scegliere Tutti gli sport, Corsa, Ciclismo o Nuoto: le tre schede dei valori attuali e il grafico usano quell'ambito.
+Su Web apri **Panoramica → PMC** e usa **Sport** in alto a destra per selezionare Tutti gli sport, Corsa, Ciclismo o Nuoto. Le tre schede di riepilogo in alto e il grafico si aggiornano insieme.
 
-Parti da un solo sport quando esamini un blocco specifico di allenamento. Ricontrolla sempre l'ambito quando passi tra dashboard, PMC e relative attività.
-
-La pagina PMC principale mostra di norma 60 giorni di storico e una proiezione che si estende per 28 giorni nel futuro, presentando una metrica selezionata alla volta con il carico giornaliero sotto.
+Quando esamini un blocco dedicato a un solo sport (come la preparazione a una maratona), filtra prima su quello sport affinché i carichi di bici e corsa non si mescolino. La vista PMC principale mostra **60 giorni di storico e fino a 28 giorni in avanti**, visualizzando una curva selezionata in alto e le barre del carico giornaliero sotto.
 
 <DocsScreenshot
   id="pmc-forecast-overview"
   title="Individua valori attuali, metrica selezionata e carico giornaliero"
-  description="Esempio sintetico di corsa. CTL, ATL e TSB attuali si trovano sopra il grafico. Valori registrati a linea continua e valori previsti a linea tratteggiata condividono le stesse date, con il carico giornaliero sotto."
+  description="Esempio di corsa. CTL, ATL e TSB attuali si trovano sopra il grafico. Le linee continue registrate e le linee tratteggiate di previsione condividono la stessa linea temporale, con le barre del carico giornaliero sotto."
   imageSrc="/docs/analysis/en/pmc-forecast-overview.webp"
-  imageAlt="Esempio PMC di corsa con tre schede dei valori attuali, TSB registrato e previsto e carico giornaliero"
-  route="Analisi → PMC → Corsa"
+  imageAlt="Esempio PMC di corsa con tre schede dei valori attuali, TSB registrato e previsto e carico di allenamento giornaliero"
+  route="Panoramica → PMC → Corsa"
 />
 
-## 2. Leggi i valori attuali prima della proiezione
+## 2. Leggi le schede attuali prima della previsione
 
-Leggi sempre insieme le tre schede:
+Osserva tutte e tre le schede superiori insieme:
 
-| Valore | Cosa descrive | Cosa non dimostra |
+| Scheda | Cosa mostra | Come usarla |
 | --- | --- | --- |
-| Fitness / CTL | Carico di allenamento accumulato nel lungo periodo | Un miglioramento misurato della prestazione. |
-| Fatica / ATL | Il segnale più reattivo del carico recente | Una diagnosi di quanto ti senti stanco. |
-| Forma / TSB | Il rapporto tra carico di lungo periodo e carico recente | Una prontezza garantita per un allenamento o una gara. |
+| Fitness / CTL | Carico accumulato nel lungo periodo | Capire se il volume su più settimane sta salendo, restando stabile o calando. |
+| Fatica / ATL | Pressione del carico recente nel breve periodo | Individuare giorni impegnativi ravvicinati o verificare che una settimana di scarico stia alleggerendo il carico. |
+| Forma / TSB | Differenza tra carico di lungo periodo e carico recente | Confrontare con i tuoi blocchi passati per dosare carichi e scarichi. |
 
-Le schede descrivono lo stato attuale registrato. Spostare il cursore su una data futura non le sostituisce con valori previsti. Per approfondire il calcolo consulta [CTL](/it/docs/metrics/pmc/chronic-training-load), [ATL](/it/docs/metrics/pmc/acute-training-load) e [TSB](/it/docs/metrics/pmc/training-stress-balance).
+Queste schede mostrano sempre il tuo **stato registrato a oggi**: passare il mouse sulle date future non le sovrascrive. Per le formule, vedi [Fitness (CTL)](/it/docs/metrics/pmc/chronic-training-load), [Fatica (ATL)](/it/docs/metrics/pmc/acute-training-load) e [Forma (TSB)](/it/docs/metrics/pmc/training-stress-balance).
 
-## 3. Cambia metrica ed esamina una singola data
+## 3. Cambia curva ed esamina i singoli giorni
 
 1. Seleziona **Forma**, **Fitness** o **Fatica** sopra il grafico.
-2. Muovi il puntatore sulla data che vuoi esaminare. Il tooltip mostra data, stato registrato o previsto, CTL, ATL, TSB e carico giornaliero.
-3. Per una data futura leggi sia il valore sia la base di calcolo mostrata.
-4. Confronta la metrica con il pannello del carico nella stessa data: la variazione della curva e il carico di un singolo giorno sono grandezze distinte.
+2. Passa il puntatore su qualsiasi data per vedere se è registrata o prevista insieme a CTL, ATL, TSB e carico giornaliero.
+3. Sulle date future controlla la **base di carico** indicata nel tooltip.
+4. Confronta la curva con le barre del carico giornaliero sotto: una barra alta è un singolo giorno impegnativo, mentre la linea mostra l'accumulo su più giorni.
 
-Il grafico è navigabile anche da tastiera: porta il focus sul grafico e usa le frecce sinistra e destra per scorrere giorno per giorno; **Esc** chiude il tooltip. Su touchscreen tocca una data nel grafico per ispezionarla.
+Puoi anche cliccare sul grafico per attivarlo da tastiera e spostarti giorno per giorno con le frecce sinistra e destra (premi **Esc** per chiudere il tooltip). Sui touchscreen tocca direttamente qualsiasi data.
 
 <DocsScreenshot
   id="pmc-forecast-date"
   title="Controlla una data futura e la sua base di carico"
-  description="Esempio sintetico di corsa. La data futura selezionata è etichettata come Prevista e indica la base del carico giornaliero. Le schede in alto continuano a mostrare lo stato attuale registrato."
+  description="Esempio di corsa. Selezionare una data futura etichetta il tooltip come Previsto e mostra la base del carico giornaliero, mentre le schede in alto restano sui valori registrati di oggi."
   imageSrc="/docs/analysis/en/pmc-forecast-date.webp"
-  imageAlt="Grafico PMC Fitness con tooltip di una data futura che mostra CTL, ATL, TSB previsti, carico e relativa base"
-  route="PMC → Fitness → Ispeziona una data"
+  imageAlt="Grafico PMC Fitness con tooltip su una data futura che mostra CTL, ATL, TSB previsti, carico e relativa base"
+  route="PMC → Fitness → Esamina una data"
 />
 
-## 4. Distingui lo storico registrato da una previsione condizionata
+## 4. Distingui storico registrato e previsione
 
-Usa la legenda e il confine **Oggi** per orientarti. I valori registrati usano una linea continua; le stime future disponibili usano una linea tratteggiata. Il pannello del carico giornaliero usa barre piene per il carico registrato e uno stile più leggero per il carico futuro.
+Usa il divisore **Oggi** per orientarti. Tutto ciò che sta a sinistra è storico registrato (**linea continua** e barre piene); tutto ciò che sta a destra è una previsione condizionata (**linea tratteggiata** e barre più leggere).
 
-La previsione standard dà priorità agli allenamenti programmati utilizzabili. Dove non esistono input programmati applicabili, può usare un andamento recente di allenamento sufficientemente aggiornato e valido. Controlla il tooltip per capire quale base vale per ogni data.
+Per impostazione predefinita, la previsione usa gli allenamenti pianificati dotati di carico previsto. Nei giorni senza allenamenti programmati può ricorrere alle tue abitudini recenti di allenamento se lo storico è recente e costante. Controlla l'etichetta del tooltip per vedere quale dato guida ogni data futura:
 
-| Base mostrata | Come interpretarla |
+| Base mostrata | Cosa significa |
 | --- | --- |
-| Allenamento programmato | Il carico futuro deriva dagli allenamenti pianificati applicabili. |
-| Abitudini recenti di allenamento | La previsione usa una stima del ritmo recente; non crea un nuovo allenamento nel calendario. |
-| Pausa allenamento | Lo scenario visualizzato ipotizza nessun allenamento aggiuntivo in quei giorni. |
-| Nessuna previsione | I dati disponibili non consentono di stimare un valore per quella data. |
+| Allenamento programmato | Usa gli allenamenti pianificati sul calendario per quella data. |
+| Abitudini recenti di allenamento | Stima il carico dal tuo andamento recente senza aggiungere allenamenti al calendario. |
+| Pausa allenamento | Simula l'assenza di nuovi allenamenti in quei giorni per vedere come decresce il carico. |
+| Nessuna previsione | I dati disponibili non consentono una stima per quella data. |
 
-Aprire il grafico non programma allenamenti e non salva modifiche al piano. Un giorno senza sessioni pianificate non è automaticamente un giorno di riposo confermato, e un carico mancante non va mai letto come carico pari a zero.
+Se un giorno non ha né un allenamento pianificato né abitudini utilizzabili, il grafico lo lascia vuoto invece di presumere un giorno di riposo. Poiché ogni giorno si appoggia al precedente, un vuoto a metà lascia vuote anche le date successive. Importare una nuova attività o modificare il programma ricalcola automaticamente la proiezione.
 
-Se la previsione diventa non disponibile a metà della proiezione, i giorni successivi possono restare vuoti perché dipendono dai dati precedenti mancanti. Importare nuove attività o modificare il programma può aggiornare la proiezione.
+## 5. Quando l'area futura è vuota
 
-## 5. Capire un'area futura vuota
-
-I valori storici restano utili anche quando non è disponibile alcuna curva futura. Le cause più frequenti sono uno storico breve o non aggiornato, carico registrato mancante oppure allenamenti programmati privi di carico previsto utilizzabile.
+Anche senza linea tratteggiata di previsione, lo storico registrato a sinistra resta pronto da consultare. Un'area futura vuota indica di solito uno storico troppo breve o datato, allenamenti recenti privi di carico oppure sedute future senza carico previsto.
 
 <DocsScreenshot
   id="pmc-forecast-unavailable"
   title="Lo storico registrato resta visibile anche senza previsione"
-  description="La Demo pubblica al momento dell'acquisizione: lo storico registrato è visibile mentre la fascia futura non dispone di una curva utilizzabile. Un'area previsionale vuota non indica zero allenamento."
+  description="La Demo pubblica al momento dell'acquisizione. Lo storico registrato rimane visibile mentre la fascia futura resta vuota: una previsione assente non equivale a zero allenamento."
   imageSrc="/docs/analysis/en/pmc-forecast-unavailable.webp"
   imageAlt="PMC della Demo pubblica con storico registrato e fascia futura vuota dopo Oggi"
   route="Demo → PMC"
 />
 
-Verifica data e ambito, poi controlla le attività recenti e il programma pertinente. Se un tooltip indica **Nessuna previsione disponibile**, mantieni esplicita quell'incertezza. Se la pagina avvisa **Aggiornamento non riuscito; mostrato il risultato precedente**, il grafico visibile è l'ultimo dato salvato e non un aggiornamento recente. In caso di errore al caricamento iniziale usa **Riprova**.
+Verifica prima il filtro sport, poi controlla gli allenamenti recenti e le sedute pianificate future. Se la pagina mostra **Aggiornamento non riuscito; mostrato il risultato precedente**, stai visualizzando l'ultimo grafico caricato finché un nuovo aggiornamento non va a buon fine. Un errore al caricamento iniziale offre il pulsante **Riprova**.
 
-## 6. Chiedi al Coach con questo contesto
+## 6. Chiedi al Coach AI con il contesto del grafico
 
-Seleziona **Chiedi al Coach** in cima alla pagina. La domanda precompilata porta nel Coach AI lo sport selezionato e il contesto della proiezione. Controlla sempre la domanda prima di inviarla: aprire il link non applica alcuna modifica all'allenamento.
+Fai clic su **Chiedi al Coach** in alto a destra per aprire il Coach AI con lo sport selezionato e la proiezione PMC già caricati. Prima di inviare, aggiungi la domanda esatta a cui vuoi risposta — ad esempio se il lungo di sabato prossimo accumula troppo carico o perché l'ATL è salito questa settimana.
 
-Aggiungi il dubbio concreto che stai valutando, come un aumento del carico recente o la collocazione di una sessione chiave. Verifica le attività e le ipotesi future usate nella risposta e segui il normale flusso di conferma per ogni proposta di modifica a piani o allenamenti.
+Cliccare su **Chiedi al Coach** non modifica mai il piano da solo: qualsiasi modifica proposta passa comunque dalla barra di conferma per la tua approvazione esplicita. Per un percorso dedicato alla maratona, vedi [Usare il PMC per gli aggiustamenti maratona](/it/docs/guide/pmc-marathon-adjustment).
 
-Per un'analisi orientata alla maratona prosegui con [Usare il PMC per gli adattamenti maratona](/it/docs/guide/pmc-marathon-adjustment).
+## Controlla finestre più brevi dalle schede di Panoramica
 
-## Usare la dashboard per una finestra più ravvicinata
+Fare clic sulle schede Fitness, Fatica o Forma in **Panoramica** apre una vista mirata con schede storico da **7**, **14**, **30** e **60** giorni. Qui la finestra futura visibile si adatta alla scheda selezionata (fino a 30 giorni) — comoda per un controllo rapido, mentre la vista PMC principale mantiene lo storico completo di 60 giorni più 28 giorni di proiezione.
 
-Le schede Fitness, Fatica e Forma nella dashboard aprono una vista dedicata alla singola metrica con schede storiche da **7**, **14**, **30** e **60** giorni. La finestra futura visibile segue la scheda selezionata fino a un massimo di 30 giorni, a differenza della proiezione più ampia della pagina PMC principale.
+## Controllo rapido prima di decidere
 
-Scegli sempre la finestra temporale prima di interpretare il grafico e tieni distinto il valore attuale dalla data futura selezionata.
+Prima di prendere una decisione di allenamento dal grafico, conferma tre punti:
 
-## Verifica il risultato
-
-Dovresti poter indicare chiaramente sport, data, metrica, stato registrato o previsto e base di carico del punto esaminato. Una spiegazione solida collega la curva ad attività reali o a sessioni pianificate ed evidenzia dove mancano dati.
+- Il filtro sport corrisponde al blocco che stai esaminando.
+- Sai se la data è registrata o prevista e quale base di previsione è attiva.
+- Hai ricondotto ogni variazione brusca agli allenamenti reali o pianificati che l'hanno generata.
 
 ## Domande frequenti
 
-### Perché le schede in alto non cambiano quando ispeziono il futuro?
+### Perché le schede in alto non cambiano quando passo il mouse sulle date future?
 
-Mostrano i valori attuali registrati. Usa il tooltip per leggere i valori della data futura selezionata.
+Le tre schede in alto riflettono sempre i valori registrati a oggi. Leggi CTL, ATL e TSB futuri dal tooltip del grafico.
 
-### Perché la previsione è cambiata dopo aver completato un allenamento?
+### Perché la previsione è cambiata subito dopo aver finito un allenamento?
 
-Il carico reale e il collegamento al piano aggiornano gli input del modello. Assicurati che l'attività sia stata elaborata e collegata all'allenamento previsto prima di confrontare i risultati.
+Il carico effettivo appena sincronizzato aggiorna il punto di partenza di oggi e collegarlo a una seduta pianificata aggiorna gli input futuri del piano, quindi la curva tratteggiata si ricalcola.
 
-### Perché una scheda della dashboard mostra una finestra diversa?
+### Perché una scheda di Panoramica mostra un intervallo diverso dalla vista PMC principale?
 
-La scheda storica della dashboard controlla anche una finestra previsionale più breve, mentre la pagina PMC principale usa il proprio intervallo più ampio. Confronta sempre lo stesso sport e la stessa data, non la posizione visiva del punto sullo schermo.
+Il popup della scheda in Panoramica adatta l'arco futuro visibile alla scheda storico scelta (7, 14, 30 o 60 giorni), mentre la vista PMC principale usa una finestra più ampia di 60 giorni di storico e 28 giorni di proiezione. Confronta sempre lo stesso sport e la stessa data di calendario tra le due viste.
 
-### Posso scegliere diversi scenari di previsione dal grafico?
+### Posso cambiare scenario di previsione direttamente sul grafico principale?
 
-La pagina principale offre la selezione di sport e metrica e seleziona automaticamente gli input applicabili di piano e abitudini. Alcuni link condivisi o provenienti dal Coach possono aprire uno scenario diverso: controlla sempre la base visualizzata per la data invece di presumere le stesse ipotesi.
+La vista principale consente di cambiare sport e metriche combinando automaticamente allenamenti pianificati e abitudini recenti. Alcuni link del coach o condivisi possono aprire un altro scenario (come Pausa allenamento); controlla la base nel tooltip per esserne certo.
 
-### Le fasce colorate del TSB dimostrano che sono pronto?
+### Le fasce colorate di TSB dimostrano che sono pronto a gareggiare?
 
-Sono fasce di riferimento per leggere il contesto del carico: non tengono conto di tutti i fattori che determinano la tua reale condizione fisica o prestazione.
+Offrono un riferimento visivo rapido su quanto il carico recente sia pesante o leggero rispetto alla tua base. Combinale sempre con passo o potenza, sonno e sensazioni reali delle gambe.
 
 ## Continua
 
 - [Dettaglio attività](/it/docs/guide/activity-detail)
 - [Revisione settimanale dell'allenamento](/it/docs/workflow/weekly-review)
-- [Capire il VO2max effettivo nell'allenamento endurance](/it/docs/guide/effective-vo2max-for-endurance)
+- [Capire il VO2max effettivo negli sport di resistenza](/it/docs/guide/effective-vo2max-for-endurance)
 - [Coach AI](/it/docs/guide/ai-coach)

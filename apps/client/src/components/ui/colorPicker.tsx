@@ -19,7 +19,8 @@ import {
 import { cn } from "@/lib/utils";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { useTranslations } from "next-intl";
-import { Paintbrush } from "lucide-react";
+import { PaintBrush01Icon } from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import { useId, useState, useEffect } from "react";
 
 export function ColorPicker({
@@ -62,12 +63,12 @@ export function ColorPicker({
       className={cn("rounded-full p-1", className)}
     >
       <div
-        className="h-full w-full rounded-full border border-border"
+        className="h-full w-full rounded-full bg-input-surface shadow-card"
         style={{ backgroundColor: value }}
       >
         {!value && (
           <div className="flex h-full items-center justify-center">
-            <Paintbrush className="h-4 w-4 text-muted-foreground" />
+            <HugeIcon icon={PaintBrush01Icon} className="h-4 w-4 text-muted-foreground" />
           </div>
         )}
       </div>
@@ -91,7 +92,7 @@ export function ColorPicker({
             key={color}
             type="button"
             aria-pressed={value?.toLowerCase() === color}
-            className="h-8 w-8 rounded-full border border-border cursor-pointer hover:scale-110 transition-transform focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 aria-pressed:ring-2 aria-pressed:ring-ring aria-pressed:ring-offset-2"
+            className="h-8 w-8 rounded-full shadow-card cursor-pointer hover:scale-110 transition-transform focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 aria-pressed:ring-2 aria-pressed:ring-ring aria-pressed:ring-offset-2"
             style={{ backgroundColor: color }}
             onClick={() => {
               onChange(color);

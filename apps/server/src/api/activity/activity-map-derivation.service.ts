@@ -6,7 +6,10 @@ import { BusinessException } from '@/filters/business-exception/business.excepti
 import { BUSINESS_ERROR_CODE } from '@/filters/business-exception/business-exception.error.codes';
 import { PrismaService } from '@/prisma/prisma.service';
 import { SensorDataService } from '@/sensor/sensor-data.service';
-import { normalizeActivityPolylines } from '@/utils/activity-polyline.util';
+import {
+  decimateEncodedPolyline,
+  normalizeActivityPolylines,
+} from '@/utils/activity-polyline.util';
 import { readyActivityWhere } from '@/utils/activity-ready-where';
 import { ActivityLayerDto } from './dto/activity-layer.dto';
 import { ActivityMapThumbJobService } from './activity-map-thumb-job.service';
@@ -263,5 +266,141 @@ export class ActivityMapDerivationService {
         }),
       });
     }
+  }
+
+  /**
+   * Batch-resolves map polylines for multiple activities using at most two
+   * batched Prisma queries for cached segments/legacy rows and a single batched
+   * DuckDB Parquet query for any cold cache misses, eliminating N+1 queries.
+   */
+  async getActivitiesLayersBatch(
+    activities: ReadonlyArray<{
+      id: number;
+      hashId: string;
+      userId: string;
+      elapsedTime?: number | null;
+    }>,
+    options?: {
+      readOnly?: boolean;
+      maxPointsPerPolyline?: number;
+      samplingPercentage?: number;
+    },
+  ): Promise<Array<{ hashId: string; polyline: string }>> {
+    if (activities.length === 0) return [];
+
+    const activityIds = activities.map((activity) => activity.id);
+    const polylinesByActivityId = new Map<number, string[]>();
+
+    // 1. Batch-fetch ordered polyline segments for all target activities.
+    const segmentRows = await this.prisma.activityPolylineSegment.findMany({
+      where: { activityId: { in: activityIds } },
+      orderBy: [{ activityId: 'asc' }, { segmentIndex: 'asc' }],
+      select: { activityId: true, polyline: true },
+    });
+    for (const row of segmentRows) {
+      const normalized = normalizeActivityPolylines(row.polyline);
+      if (normalized.length === 0) continue;
+      const existing = polylinesByActivityId.get(row.activityId);
+      if (existing) {
+        existing.push(...normalized);
+      } else {
+        polylinesByActivityId.set(row.activityId, [...normalized]);
+      }
+    }
+
+    // 2. Batch-fetch legacy single-polyline rows only for activities missing segments.
+    const missingAfterSegments = activityIds.filter(
+      (id) => !polylinesByActivityId.has(id),
+    );
+    if (missingAfterSegments.length > 0) {
+      const legacyRows = await this.prisma.activityPolyline.findMany({
+        where: { activityId: { in: missingAfterSegments } },
+        select: { activityId: true, polyline: true },
+      });
+      for (const row of legacyRows) {
+        const normalized = normalizeActivityPolylines(row.polyline);
+        if (normalized.length > 0) {
+          polylinesByActivityId.set(row.activityId, normalized);
+        }
+      }
+    }
+
+    // 3. Cold cache misses: resolve in a single batched Parquet/DuckDB read.
+    // Always extract at 100% resolution when persisting back to the polyline
+    // cache so overview batching never degrades single-activity detail tracks.
+    const uncachedActivities = activities.filter(
+      (activity) => !polylinesByActivityId.has(activity.id),
+    );
+    if (uncachedActivities.length > 0) {
+      const samplingPercentage = options?.readOnly
+        ? Math.max(1, Math.min(100, options.samplingPercentage ?? 100))
+        : 100;
+      const extracted = await this.sensorData.getActivitiesLocationData(
+        uncachedActivities.map((activity) => activity.id),
+        samplingPercentage,
+      );
+      const extractedByHash = new Map<string, string[]>();
+      for (const row of extracted) {
+        const normalized = normalizeActivityPolylines(row.polyline);
+        if (normalized.length === 0) continue;
+        const list = extractedByHash.get(row.hashId);
+        if (list) {
+          list.push(...normalized);
+        } else {
+          extractedByHash.set(row.hashId, [...normalized]);
+        }
+      }
+
+      const persistTasks: Array<Promise<void>> = [];
+      for (const activity of uncachedActivities) {
+        const found = extractedByHash.get(activity.hashId);
+        if (!found || found.length === 0) continue;
+        polylinesByActivityId.set(activity.id, found);
+        if (!options?.readOnly) {
+          persistTasks.push(
+            this.persistPolylines(activity.id, found)
+              .then((persisted) => {
+                if (persisted.length > 0) {
+                  this.enqueueBestEffort({
+                    activityId: activity.id,
+                    userId: activity.userId,
+                    hashId: activity.hashId,
+                    polylines: persisted,
+                    logContext: 'batch layer backfill',
+                  });
+                }
+              })
+              .catch((error) => {
+                this.logger.warn(
+                  `[ActivityMapDerivationService] Failed to persist polylines for activityId=${activity.id}: ${
+                    error instanceof Error ? error.message : String(error)
+                  }`,
+                );
+              }),
+          );
+        }
+      }
+      if (persistTasks.length > 0) {
+        await Promise.all(persistTasks);
+      }
+    }
+
+    const maxPoints = options?.maxPointsPerPolyline;
+    const maps: Array<{ hashId: string; polyline: string }> = [];
+    for (const activity of activities) {
+      const polylines = polylinesByActivityId.get(activity.id);
+      if (!polylines || polylines.length === 0) continue;
+      for (const encoded of polylines) {
+        maps.push({
+          hashId: activity.hashId,
+          polyline:
+            typeof maxPoints === 'number' && maxPoints >= 2
+              ? decimateEncodedPolyline(encoded, maxPoints)
+              : encoded,
+        });
+      }
+    }
+
+    return maps;
   }
 }

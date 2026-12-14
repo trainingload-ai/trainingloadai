@@ -51,6 +51,8 @@ export type CoachRunMetadata = {
   parentAttemptId?: string;
 };
 
+export type CoachRunCancelReason = "user_cancelled" | "facts_changed";
+
 export type CoachRunSnapshot = {
   runId: string;
   attemptId: string;
@@ -64,6 +66,7 @@ export type CoachRunSnapshot = {
   executionMs: number;
   pendingInteractionId?: string;
   retryBlocked?: boolean;
+  cancelReason?: CoachRunCancelReason;
 };
 
 export type CoachActivity = {
@@ -231,6 +234,10 @@ export function isCoachRunSnapshot(value: unknown): value is CoachRunSnapshot {
     optional(value.endedAt, timestamp) &&
     optional(value.pendingInteractionId, validId) &&
     optional(value.retryBlocked, (v) => typeof v === "boolean") &&
+    optional(
+      value.cancelReason,
+      (v) => v === "user_cancelled" || v === "facts_changed",
+    ) &&
     natural(value.executionMs) &&
     natural(value.previousExecutionMs)
   );

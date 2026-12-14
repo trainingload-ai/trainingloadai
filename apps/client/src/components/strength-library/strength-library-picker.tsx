@@ -1,7 +1,12 @@
 "use client";
 
 import { useId } from "react";
-import { Search, Plus, ChevronRight } from "lucide-react";
+import {
+  Add01Icon,
+  ArrowRight01Icon,
+  Search01Icon,
+} from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import { useTranslations } from "next-intl";
 import type { StrengthExerciseIrV1 } from "@shared/strength-workout-ir";
 import { Button } from "@/components/ui/button";
@@ -50,28 +55,28 @@ export function StrengthLibraryPicker({
     <Button
       type="button"
       variant="secondary"
-      size={desktop ? "xl" : "dialog-action"}
+      size={desktop ? "sm" : "dialog-action"}
       className={
         desktop
-          ? "w-full shrink-0 justify-start"
+          ? "w-full shrink-0 justify-start px-3"
           : "w-full shrink-0 justify-start sm:h-11 sm:min-h-11 sm:text-base"
       }
       onClick={() => onCustom(query.trim())}
     >
-      <Plus aria-hidden="true" />
+      <HugeIcon icon={Add01Icon} aria-hidden="true" />
       {t("custom")}
     </Button>
   );
   return (
     <div className="flex min-w-0 flex-col gap-3 pc:grid pc:min-h-0 pc:flex-1 pc:grid-cols-[240px_minmax(0,1fr)] pc:grid-rows-[minmax(0,1fr)] pc:gap-0">
-      <div className="pc:flex pc:min-h-0 pc:flex-col pc:border-e pc:border-border">
+      <div className="pc:flex pc:min-h-0 pc:flex-col pc:bg-surface">
         <search className="flex flex-col gap-3 pc:min-h-0 pc:flex-1 pc:overflow-y-auto pc:overscroll-contain pc:p-4">
           {!exact ? customAction : null}
           <Field>
             <FieldLabel htmlFor={searchId} className="sr-only">
               {t("searchCatalog")}
             </FieldLabel>
-            <InputGroup className="h-11 shrink-0 pc:h-9">
+            <InputGroup className="h-11 shrink-0 pc:h-9 pc:bg-card! pc:hover:bg-card!">
               <InputGroupInput
                 id={searchId}
                 type="search"
@@ -97,7 +102,7 @@ export function StrengthLibraryPicker({
                 }}
               />
               <InputGroupAddon>
-                <Search aria-hidden="true" />
+                <HugeIcon icon={Search01Icon} aria-hidden="true" />
               </InputGroupAddon>
             </InputGroup>
           </Field>
@@ -108,23 +113,25 @@ export function StrengthLibraryPicker({
           />
         </search>
       </div>
-      <div className="flex min-w-0 flex-col gap-3 pc:min-h-0 pc:overflow-y-auto pc:overscroll-contain pc:p-4">
+      <div className="flex min-w-0 flex-col gap-3 pc:min-h-0 pc:overflow-y-auto pc:overscroll-contain pc:bg-popover pc:p-4">
         <ul
           aria-label={t("chooseTitle")}
-          className="shrink-0 divide-y divide-border rounded-surface bg-muted"
+          className="shrink-0 space-y-1 rounded-surface bg-surface p-1 pc:rounded-none pc:bg-transparent pc:p-0"
         >
           {filtered.map((entry) => (
             <li key={entry.id}>
               <Button
                 type="button"
                 variant="ghost"
-                className="h-auto min-h-12 w-full justify-between gap-3 px-3 py-2 text-start"
+                className="h-auto min-h-12 w-full justify-between gap-3 rounded-control px-3 py-2 text-start hover:bg-surface pc:min-h-0 pc:py-2 pc:hover:bg-surface"
                 aria-label={entry.label}
                 onClick={() => onSelect(entry.exercise)}
               >
-                <span className="flex min-w-0 flex-1 flex-col gap-0.5 whitespace-normal">
-                  <span>{entry.label}</span>
-                  <span className="text-xs text-muted-foreground">
+                <span className="flex min-w-0 flex-1 flex-col gap-1 whitespace-normal">
+                  <span className="font-medium text-foreground">
+                    {entry.label}
+                  </span>
+                  <span className="text-xs font-normal text-muted-foreground">
                     {entry.personal ? `${t("personalPreset")} · ` : ""}
                     {!entry.personal && entry.builtin
                       ? t("sets", { count: entry.builtin.defaultSets })
@@ -138,7 +145,10 @@ export function StrengthLibraryPicker({
                         : t("nameOnly")}
                   </span>
                 </span>
-                <ChevronRight aria-hidden="true" />
+                <HugeIcon icon={ArrowRight01Icon}
+                  aria-hidden="true"
+                  className="size-4 shrink-0 text-muted-foreground"
+                />
               </Button>
             </li>
           ))}

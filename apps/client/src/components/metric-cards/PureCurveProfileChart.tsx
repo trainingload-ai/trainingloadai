@@ -1,0 +1,376 @@
+"use client";
+
+import { useId, useMemo, useState } from "react";
+import type { CurveProfileBody } from "@shared/coach-metric-card";
+import { ZoneProgressBar } from "@/components/charts/zone-progress-bar";
+import {
+  buildAreaPath,
+  buildMonotonePath,
+  computeNiceTicks,
+  selectTickIndices,
+  SvgTooltipPortal,
+  useSvgChartSize,
+} from "@/components/charts/svg/SvgChartPrimitives";
+import { useChartPalette } from "@/hooks/useChartPalette";
+import { cn } from "@/lib/utils";
+import { MinimalTooltipCard } from "./MetricCardShell";
+import { resolveMetricColorToken } from "./metric-card-color";
+
+function formatPaceSec(sec: number): string {
+  if (!Number.isFinite(sec) || sec <= 0) return "--";
+  const rounded = Math.round(sec);
+  const mins = Math.floor(rounded / 60);
+  const rem = rounded % 60;
+  return `${mins}:${rem < 10 ? "0" : ""}${rem}`;
+}
+
+export function PureCurveProfileChart({
+  body,
+  density = "page",
+  heightPx,
+  labels,
+}: {
+  body: CurveProfileBody;
+  density?: "page" | "embedded";
+  heightPx?: number;
+  labels: {
+    profile: string;
+    level: string;
+    value: string;
+    primary: string;
+    comparison?: string;
+  };
+}) {
+  const palette = useChartPalette();
+  const uid = useId().replace(/:/g, "");
+  const gradId = `pureCurveFill-${uid}`;
+  const isCompact = density === "embedded";
+  const resolvedHeight = heightPx ?? (isCompact ? 156 : 200);
+  const { ref, size } = useSvgChartSize(420, resolvedHeight);
+  const [hoverIdx, setHoverIdx] = useState<number | null>(null);
+
+  const strokeColor = resolveMetricColorToken(
+    body.segments[0]?.colorToken ?? (body.yAxisReversed ? "speed" : "power"),
+    palette,
+  );
+  const hasComparison = useMemo(
+    () => body.segments.some((s) => s.comparisonValue != null),
+    [body.segments],
+  );
+  const chartData = useMemo(
+    () =>
+      body.segments.map((seg) => ({
+        label: seg.label,
+        value: seg.value,
+        comparisonValue: seg.comparisonValue ?? null,
+        displayValue: seg.displayValue,
+        accessoryText: seg.accessoryText,
+      })),
+    [body.segments],
+  );
+
+  if (body.curveVariant === "profile_bars") {
+    return (
+      <div
+        className={cn(
+          "flex min-h-0 flex-1 flex-col overflow-hidden rounded-control",
+          !isCompact && "h-full",
+        )}
+      >
+        <div className="grid shrink-0 grid-cols-[minmax(84px,112px)_minmax(0,1fr)_60px] items-center bg-surface px-2 py-2 text-caption font-medium text-muted-foreground">
+          <div>{labels.profile}</div>
+          <div>{labels.level}</div>
+          <div className="text-right">{labels.value}</div>
+        </div>
+        <div className="flex min-h-0 flex-1 flex-col">
+          {body.segments.map((seg) => {
+            const color = resolveMetricColorToken(seg.colorToken, palette);
+            const safePct = Math.min(100, Math.max(0, seg.percentOfMax ?? 0));
+            const barText = seg.accessoryText || `${Math.round(safePct)}%`;
+            return (
+              <div
+                key={seg.key}
+                className="relative grid min-h-0 flex-1 grid-cols-[minmax(84px,112px)_minmax(0,1fr)_60px] items-center bg-card px-2 py-1 text-caption"
+              >
+                <span
+                  aria-hidden="true"
+                  className="absolute inset-0 opacity-[0.04] dark:opacity-[0.08]"
+                  style={{ backgroundColor: color }}
+                />
+                <div className="relative z-[1] flex min-w-0 items-center gap-2 pr-2">
+                  <span
+                    aria-hidden="true"
+                    className="h-2 w-2 shrink-0"
+                    style={{ backgroundColor: color }}
+                  />
+                  <div className="min-w-0">
+                    <div className="truncate text-xs font-medium leading-tight text-foreground">
+                      {seg.label}
+                    </div>
+                    {seg.subtitle ? (
+                      <div className="truncate text-caption leading-tight text-muted-foreground">
+                        {seg.subtitle}
+                      </div>
+                    ) : null}
+                  </div>
+                </div>
+                <div className="relative z-[1] pr-2">
+                  <ZoneProgressBar
+                    percent={safePct}
+                    color={color}
+                    ariaLabel={`${seg.label} ${barText}`}
+                    valueLabel={barText}
+                  />
+                </div>
+                <div className="relative z-[1] text-right text-caption font-medium tabular-nums text-foreground">
+                  {seg.displayValue}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+    );
+  }
+
+  const margin = { top: 14, right: 12, bottom: 22, left: 10 };
+  const plotW = Math.max(1, size.width - margin.left - margin.right);
+  const plotH = Math.max(1, resolvedHeight - margin.top - margin.bottom);
+
+  const allVals = chartData.flatMap((d) => [
+    ...(d.value != null && Number.isFinite(d.value) ? [d.value] : []),
+    ...(d.comparisonValue != null && Number.isFinite(d.comparisonValue)
+      ? [d.comparisonValue]
+      : []),
+  ]);
+  const rawMin = allVals.length ? Math.min(...allVals) : 0;
+  const rawMax = allVals.length ? Math.max(...allVals) : 100;
+  const padLo = body.yAxisReversed ? 15 : 10;
+  const padHi = body.yAxisReversed ? 15 : 5;
+  const { min: yMin, max: yMax, ticks: yTicks } = computeNiceTicks(
+    rawMin - padLo,
+    rawMax + padHi,
+    isCompact ? 3 : 4,
+  );
+  const ySpan = Math.max(1e-6, yMax - yMin);
+
+  const xPos = (idx: number) =>
+    chartData.length <= 1
+      ? margin.left + plotW / 2
+      : margin.left + (idx / (chartData.length - 1)) * plotW;
+
+  const yPos = (val: number) => {
+    const ratio = (val - yMin) / ySpan;
+    return body.yAxisReversed
+      ? margin.top + ratio * plotH
+      : margin.top + plotH - ratio * plotH;
+  };
+
+  const primaryPoints = chartData.map((d, idx) =>
+    d.value != null && Number.isFinite(d.value)
+      ? { x: xPos(idx), y: yPos(d.value) }
+      : null,
+  );
+  const comparisonPoints = hasComparison
+    ? chartData.map((d, idx) =>
+        d.comparisonValue != null && Number.isFinite(d.comparisonValue)
+          ? { x: xPos(idx), y: yPos(d.comparisonValue) }
+          : null,
+      )
+    : [];
+
+  const areaPath = buildAreaPath(primaryPoints, margin.top + plotH, true);
+  const linePath = buildMonotonePath(primaryPoints);
+  const compPath = hasComparison ? buildMonotonePath(comparisonPoints) : "";
+
+  const xTickIndices = isCompact
+    ? selectTickIndices(chartData.length, plotW, 44, true)
+    : chartData.map((_, i) => i);
+
+  const hoveredPoint = hoverIdx != null ? chartData[hoverIdx] : null;
+  const activeSvgPt = hoverIdx != null ? primaryPoints[hoverIdx] : null;
+
+  return (
+    <div
+      ref={ref}
+      data-chart-kind="curve-profile"
+      className="relative w-full select-none tabular-nums"
+      style={{ height: resolvedHeight }}
+      onMouseLeave={() => setHoverIdx(null)}
+    >
+      <svg
+        role="img"
+        aria-label={labels.primary}
+        width={size.width}
+        height={resolvedHeight}
+        viewBox={`0 0 ${size.width} ${resolvedHeight}`}
+        className="block h-full w-full overflow-visible"
+      >
+        <defs>
+          <linearGradient id={gradId} x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor={strokeColor} stopOpacity={0.2} />
+            <stop offset="100%" stopColor={strokeColor} stopOpacity={0} />
+          </linearGradient>
+        </defs>
+
+        {/* Horizontal grid lines + inner Y axis labels */}
+        {yTicks.map((tick) => {
+          const y = yPos(tick);
+          return (
+            <g key={tick}>
+              <line
+                x1={margin.left}
+                x2={margin.left + plotW}
+                y1={y}
+                y2={y}
+                stroke="currentColor"
+                strokeOpacity={0.05}
+              />
+              <text
+                x={margin.left + 4}
+                y={y - 4}
+                textAnchor="start"
+                fontSize={10}
+                fill="currentColor"
+                fillOpacity={0.45}
+              >
+                {body.valueFormat === "pace_sec"
+                  ? formatPaceSec(tick)
+                  : String(Math.round(tick))}
+              </text>
+            </g>
+          );
+        })}
+
+        {/* Area fill & curves */}
+        {areaPath ? <path d={areaPath} fill={`url(#${gradId})`} /> : null}
+        {linePath ? (
+          <path
+            d={linePath}
+            fill="none"
+            stroke={strokeColor}
+            strokeWidth={2}
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+        ) : null}
+        {compPath ? (
+          <path
+            d={compPath}
+            fill="none"
+            stroke={palette.plannedDashedStroke}
+            strokeWidth={1.5}
+            strokeDasharray="4 3"
+            strokeLinecap="round"
+          />
+        ) : null}
+
+        {/* Single-point marker */}
+        {chartData.length === 1 && primaryPoints[0] ? (
+          <circle
+            cx={primaryPoints[0].x}
+            cy={primaryPoints[0].y}
+            r={3.5}
+            fill={strokeColor}
+            stroke="var(--card)"
+            strokeWidth={2}
+          />
+        ) : null}
+
+        {/* Active hover vertical line & dot */}
+        {hoverIdx != null ? (
+          <line
+            x1={xPos(hoverIdx)}
+            x2={xPos(hoverIdx)}
+            y1={margin.top}
+            y2={margin.top + plotH}
+            stroke="currentColor"
+            strokeOpacity={0.14}
+            strokeWidth={1}
+          />
+        ) : null}
+        {activeSvgPt ? (
+          <circle
+            cx={activeSvgPt.x}
+            cy={activeSvgPt.y}
+            r={3.5}
+            fill={strokeColor}
+            stroke="var(--card)"
+            strokeWidth={2}
+          />
+        ) : null}
+
+        {/* X axis ticks */}
+        {xTickIndices.map((idx) => (
+          <text
+            key={chartData[idx]?.label ?? idx}
+            x={xPos(idx)}
+            y={margin.top + plotH + 16}
+            textAnchor="middle"
+            fontSize={10}
+            fill="currentColor"
+            fillOpacity={0.45}
+          >
+            {chartData[idx]?.label}
+          </text>
+        ))}
+
+        {/* Hover columns */}
+        {chartData.map((pt, idx) => {
+          const cx = xPos(idx);
+          const halfW =
+            chartData.length <= 1
+              ? plotW / 2
+              : plotW / (chartData.length - 1) / 2;
+          return (
+            <rect
+              key={`hit-${pt.label}-${idx}`}
+              x={Math.max(margin.left, cx - halfW)}
+              y={margin.top}
+              width={Math.min(plotW, halfW * 2)}
+              height={plotH}
+              fill="transparent"
+              onMouseEnter={() => setHoverIdx(idx)}
+            />
+          );
+        })}
+      </svg>
+
+      {hoveredPoint && hoverIdx != null ? (
+        <SvgTooltipPortal
+          x={xPos(hoverIdx)}
+          y={activeSvgPt ? activeSvgPt.y - 10 : margin.top + 8}
+          containerWidth={size.width}
+          containerHeight={resolvedHeight}
+        >
+          <MinimalTooltipCard
+            compact={isCompact}
+            header={hoveredPoint.label}
+            rows={[
+              {
+                label: labels.primary,
+                value: hoveredPoint.displayValue,
+                color: strokeColor,
+              },
+              ...(hoveredPoint.comparisonValue != null
+                ? [
+                    {
+                      label: body.comparisonLabel || labels.comparison || "",
+                      value:
+                        body.valueFormat === "pace_sec"
+                          ? `${formatPaceSec(hoveredPoint.comparisonValue)} ${body.valueUnit}`
+                          : `${Math.round(hoveredPoint.comparisonValue)} ${body.valueUnit}`.trim(),
+                      color: palette.plannedDashedStroke,
+                    },
+                  ]
+                : []),
+              ...(hoveredPoint.accessoryText
+                ? [{ label: "Date", value: hoveredPoint.accessoryText }]
+                : []),
+            ]}
+          />
+        </SvgTooltipPortal>
+      ) : null}
+    </div>
+  );
+}

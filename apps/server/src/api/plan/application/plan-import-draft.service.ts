@@ -149,8 +149,19 @@ export class PlanImportDraftService {
     }
 
     try {
-      const dto = toCreatePlanDto(row.payload as VdotPlanDraftV1);
-      return await this.planService.createPlan(userId, dto as CreatePlanDto);
+      const draft = row.payload as VdotPlanDraftV1;
+      const dto = toCreatePlanDto(draft) as CreatePlanDto;
+      return await this.planService.appendWorkoutsToPrimaryPlan(userId, {
+        startDate: draft.brief.startDate,
+        workouts: dto.workouts,
+        source: 'vdot_import',
+        title: dto.title,
+        goal: dto.goal,
+        meta: {
+          source: 'manual',
+          action: 'plan_vdot_import',
+        },
+      });
     } catch (error) {
       await drafts.updateMany({
         where: {

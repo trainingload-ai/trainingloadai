@@ -45,7 +45,7 @@ function StatShell({
   return (
     <div
       className={cn(
-        "tap-feedback flex flex-col border border-neutral-100 dark:border-neutral-600 text-nowrap relative",
+        "tap-feedback flex flex-col rounded-card bg-card shadow-card text-nowrap relative",
         isSelected && "bg-neutral-100 dark:bg-neutral-700",
         isDragging && "opacity-80",
         className,

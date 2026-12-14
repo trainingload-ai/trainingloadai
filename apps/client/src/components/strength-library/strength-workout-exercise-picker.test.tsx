@@ -289,4 +289,26 @@ describe("the unified workout exercise library", () => {
       expect(readDraft().exercises[0].name).toBe("Corrected carry");
     },
   );
+
+  it("styles desktop sidebar controls with card surfaces and renders borderless list rows", () => {
+    render(<Course />);
+    fireEvent.click(screen.getByRole("button", { name: "Add exercise" }));
+
+    const search = screen.getByRole("searchbox");
+    expect(search.closest('[data-slot="input-group"]')).toHaveClass(
+      "pc:bg-card!",
+    );
+
+    const bodyTrigger = screen.getByRole("combobox", { name: "Body part" });
+    const equipmentTrigger = screen.getByRole("combobox", {
+      name: "Equipment",
+    });
+    expect(bodyTrigger).toHaveClass("pc:bg-card!");
+    expect(equipmentTrigger).toHaveClass("pc:bg-card!");
+
+    const list = screen.getByRole("list", { name: "Choose an exercise" });
+    expect(list).toHaveClass("pc:bg-transparent", "space-y-1");
+    const firstItem = within(list).getAllByRole("button")[0];
+    expect(firstItem).toHaveClass("rounded-control", "pc:hover:bg-surface");
+  });
 });

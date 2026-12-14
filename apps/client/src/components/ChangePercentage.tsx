@@ -1,5 +1,6 @@
 import { cn } from "@/lib/utils";
-import { TrendingDown, TrendingUp } from "lucide-react";
+import { TradeDownIcon, TradeUpIcon } from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 
 interface ChangePercentageProps {
   current: number;
@@ -35,9 +36,9 @@ const ChangePercentage = ({
       )}
     >
       {change > 0 ? (
-        <TrendingUp className="w-4 h-4" />
+        <HugeIcon icon={TradeUpIcon} className="w-4 h-4" />
       ) : (
-        <TrendingDown className="w-4 h-4" />
+        <HugeIcon icon={TradeDownIcon} className="w-4 h-4" />
       )}
       {Math.abs(change).toFixed(1)}%
     </div>

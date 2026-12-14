@@ -66,7 +66,7 @@ export function CoachChartActivityFeed({
 
   return (
     <section
-      className="min-w-0  border-t border-border/60 pt-4 pc:pt-3"
+      className="min-w-0 pt-6 pc:pt-4"
       aria-label={t("activityStream")}
     >
       <header className={sectionHeaderInsetClassName}>
@@ -132,7 +132,6 @@ export function CoachChartActivityFeed({
                 durationSeconds={activity.duration}
                 load={activity.load}
                 loadLabel={common("load")}
-                note={activity.note}
                 mapThumbnailUrl={activity.mapThumbnailUrl}
                 mapThumbnailDarkUrl={activity.mapThumbnailDarkUrl}
                 {...destination}

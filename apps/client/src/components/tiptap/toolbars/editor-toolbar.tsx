@@ -29,10 +29,10 @@ export const EditorToolbar = ({ editor }: { editor: Editor }) => {
   });
 
   return (
-    <div className="sticky top-0 z-20 hidden w-full shrink-0 rounded-t-md border-b border-border bg-muted/40 supports-[backdrop-filter]:bg-muted/30 supports-[backdrop-filter]:backdrop-blur-sm sm:block">
+    <div className="sticky top-0 z-20 hidden w-full shrink-0 rounded-t-card bg-surface sm:block">
       <ToolbarProvider editor={editor}>
         <TooltipProvider>
-          <ScrollArea className="h-fit py-0.5">
+          <ScrollArea className="h-fit py-1">
             <div>
               <div className="flex items-center gap-1 px-2">
                 {/* History Group */}

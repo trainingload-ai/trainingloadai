@@ -4,6 +4,7 @@ import { withSerializableRetry } from '@/prisma/prisma-transaction-errors';
 import { inheritedImportAuthorization } from './import-publication-authorization';
 import { matchesIntervalsAuthorization } from '@/integrations/intervals-icu/intervals-icu-authorization';
 import { ImportIdentityConflictError } from './import-identity-conflict.error';
+import { executeCanonicalDatasetCommit } from './canonical-dataset-commit';
 import {
   Injectable,
   Inject,
@@ -16,10 +17,7 @@ import { createHash, randomUUID } from 'crypto';
 import { ConfigService } from '@nestjs/config';
 import { PrismaService } from '@/prisma/prisma.service';
 import { ImportingJobService } from './importing-job.service';
-import {
-  ACTIVITY_MATERIALIZATION_VERSION,
-  type ActivityDatasetRepair,
-} from './activity-dataset-repair';
+import type { ActivityDatasetRepair } from './activity-dataset-repair';
 import { STORAGE_PORT, type StoragePort } from '@/storage/storage.port';
 import {
   ActivityAnalyzeMode,
@@ -35,6 +33,7 @@ import { ThirdPartyActivityService } from '@/sync/third-party-activity.service';
 import {
   $Enums,
   Prisma,
+  type Activity,
   type ImportItemJobStatus,
   type ImportPipelineStage,
   type ImportSourceKind,
@@ -64,7 +63,10 @@ import {
   type ImportJobJsonFields,
   type ImportJsonRecord,
 } from './import-item-job.types';
-import { WorkerDrainProgress } from '@/workers/worker-drain-progress';
+import {
+  startWorkerPolling,
+  WorkerDrainProgress,
+} from '@/workers/worker-drain-progress';
 import { ExternalProviderConnectionService } from '@/integrations/external-provider/external-provider-connection.service';
 import type { FileType } from 'trackswap';
 import { SourceAdapterRegistry } from './source-adapters/source-adapter.registry';
@@ -117,7 +119,7 @@ export class ImportItemWorkerService implements OnModuleInit, OnModuleDestroy {
   private readonly logger = new Logger(ImportItemWorkerService.name);
   private timer: NodeJS.Timeout | null = null;
   private stopping = false;
-  private draining = false;
+  private activeDrain: Promise<void> | null = null;
   private readonly activeLeaseTokens = new Map<string, string>();
   private readonly revisionedItems = new Set<string>();
 
@@ -158,25 +160,19 @@ export class ImportItemWorkerService implements OnModuleInit, OnModuleDestroy {
    * 初始化导入项任务。
    */
   onModuleInit() {
-    if (!this.enabled()) return;
+    if (this.timer || !this.enabled()) return;
+    this.stopping = false;
     const pollMs =
       this.configService.get<number>('importItemWorker.pollMs') ?? 1000;
-    this.timer = setInterval(() => {
-      void this.drain().catch((e) => {
-        this.logger.error(
-          `[导入项任务] 拉取队列失败：${
-            e instanceof Error ? e.message : String(e)
-          }`,
-        );
-      });
-    }, pollMs);
-    void this.drain();
+    this.timer = startWorkerPolling(this.logger, pollMs, () => this.drain());
   }
 
-  onModuleDestroy() {
+  async onModuleDestroy() {
     this.stopping = true;
     if (this.timer) clearInterval(this.timer);
     this.timer = null;
+    // The poller reports failures. Keep the database available until all jobs settle.
+    await this.activeDrain?.catch(() => undefined);
   }
 
   private logImportPipelineEvent(args: {
@@ -354,16 +350,161 @@ export class ImportItemWorkerService implements OnModuleInit, OnModuleDestroy {
     );
   }
 
+  // A direct importer can lose its lease after persisting the input but before
+  // saving the rating. Fill only the missing value, under publication authority,
+  // before either analysis path receives the activity.
+  private async restoreSessionRpe(
+    job: ImportItemJobWithSource | undefined,
+    activity: Pick<
+      Activity,
+      | 'id'
+      | 'userId'
+      | 'sessionRpe'
+      | 'readyAt'
+      | 'updatedAt'
+      | 'processingStatus'
+    >,
+    payload: CanonicalActivityPayload,
+  ) {
+    if (
+      !job ||
+      job.activityId != null ||
+      activity.sessionRpe != null ||
+      activity.processingStatus !== 'MATERIALIZED' ||
+      activity.readyAt != null
+    )
+      return;
+    const ref = asImportJsonRecordOrUndefined(job.sourceRef);
+    const rating = ref?.fallbackSessionRpe;
+    if (
+      ref?.kind !== 'canonical_payload' ||
+      typeof rating !== 'number' ||
+      !Number.isFinite(rating) ||
+      rating < 1 ||
+      rating > 10
+    )
+      return;
+    const lockToken = this.activeLeaseTokens.get(job.id);
+    if (!lockToken || job.lockToken !== lockToken)
+      throw new Error('IMPORT_ITEM_LEASE_LOST');
+    const source = job.sourceObject;
+    if (
+      !source ||
+      source.id !== job.sourceObjectId ||
+      activity.userId !== job.userId ||
+      source.userId !== job.userId ||
+      source.sourceKind !== job.sourceKind ||
+      source.sourceUid !== job.sourceUid ||
+      payload.source.kind !== job.sourceKind ||
+      payload.source.sourceUid !== job.sourceUid ||
+      payload.identity.sourceUid !== job.sourceUid ||
+      (source.rawChecksum &&
+        source.rawChecksum !== payload.identity.datasetChecksum)
+    )
+      throw new Error('IMPORT_SOURCE_MISMATCH');
+
+    activity.sessionRpe = await this.importJobs.withCurrentImport(
+      { itemJobId: job.id, userId: job.userId, lockToken },
+      async (tx) => {
+        const where = {
+          id: activity.id,
+          userId: job.userId,
+          state: 1,
+          mergedIntoActivityId: null,
+        };
+        const updated = await tx.activity.updateMany({
+          where: {
+            ...where,
+            sessionRpe: null,
+            processingStatus: 'MATERIALIZED',
+            readyAt: null,
+            updatedAt: activity.updatedAt,
+            activitySources: {
+              some: {
+                userId: job.userId,
+                sourceKind: job.sourceKind,
+                sourceUid: job.sourceUid,
+                sourceObjectId: job.sourceObjectId,
+                isPrimary: true,
+                isActive: true,
+              },
+            },
+          },
+          data: { sessionRpe: rating },
+        });
+        if (updated.count === 1) return rating;
+        // A concurrent manual edit wins. Pass its value to analysis as well.
+        const current = await tx.activity.findFirstOrThrow({
+          where,
+          select: { sessionRpe: true },
+        });
+        return current.sessionRpe;
+      },
+    );
+  }
+
+  private async completionData(
+    tx: Prisma.TransactionClient,
+    job?: ImportItemJobWithSource,
+  ) {
+    const done = {
+      completedAt: new Date(),
+      lastError: null,
+      lastErrorCode: null,
+    };
+    if (!job) return done;
+    const ref = asImportJsonRecordOrUndefined(job.sourceRef);
+    if (ref?.kind !== 'canonical_payload' || ref.compactOnCompletion !== true)
+      return done;
+    const {
+      payload,
+      compactOnCompletion: _compact,
+      fallbackSessionRpe: _rpe,
+      ...retained
+    } = ref;
+    const { identity } = payload as CanonicalActivityPayload;
+    // Keep legacy workers able to resume any unfinished lease. Only replace
+    // the duplicate payload in the transaction that publishes DONE.
+    const snapshot = await tx.canonicalActivitySnapshot.findUnique({
+      where: {
+        itemJobId: job.id,
+        userId: job.userId,
+        batchJobId: job.batchJobId,
+        sourceObjectId: job.sourceObjectId,
+        schemaVersion: 'v1',
+        dedupeKey: identity.dedupeKey,
+        payload: {
+          path: ['identity', 'datasetChecksum'],
+          equals: identity.datasetChecksum,
+        },
+      },
+      select: { id: true },
+    });
+    // A normalizer may have revised the dataset. Keep the original in that case.
+    if (!snapshot) return done;
+    return {
+      ...done,
+      sourceRef: importJsonValue({
+        ...retained,
+        kind: 'canonical_snapshot',
+        snapshotId: snapshot.id,
+        sourceRevision: job.sourceRevision,
+        datasetChecksum: identity.datasetChecksum,
+      }),
+    };
+  }
+
   private async completeActivityItem(
     jobId: string,
     batchJobId: string,
     tx?: Prisma.TransactionClient,
+    directInput?: ImportItemJobWithSource,
   ) {
     const finish = async (transaction: Prisma.TransactionClient) => {
       await this.markStatus(
         jobId,
         'DONE',
-        { completedAt: new Date(), lastError: null, lastErrorCode: null },
+        await this.completionData(transaction, directInput),
         transaction,
       );
       await this.importBatchService.refreshBatchProgress(
@@ -536,6 +677,49 @@ export class ImportItemWorkerService implements OnModuleInit, OnModuleDestroy {
     };
   }
 
+  private async restoreSnapshot(job: ImportItemJobWithSource) {
+    const ref = asImportJsonRecordOrUndefined(job.sourceRef);
+    const lockToken = this.activeLeaseTokens.get(job.id);
+    if (!lockToken || job.lockToken !== lockToken)
+      throw new Error('IMPORT_ITEM_LEASE_LOST');
+    const snapshotId = ref?.snapshotId;
+    if (
+      typeof snapshotId !== 'string' ||
+      !job.dedupeKey ||
+      ref?.sourceRevision !== job.sourceRevision ||
+      typeof ref?.datasetChecksum !== 'string'
+    )
+      throw new Error('IMPORT_SNAPSHOT_MISMATCH');
+    return this.importJobs.withCurrentImport(
+      { itemJobId: job.id, userId: job.userId, lockToken },
+      async (tx) => {
+        const snapshot = await tx.canonicalActivitySnapshot.findUnique({
+          where: {
+            id: snapshotId,
+            itemJobId: job.id,
+            userId: job.userId,
+            batchJobId: job.batchJobId,
+            sourceObjectId: job.sourceObjectId,
+            schemaVersion: 'v1',
+            dedupeKey: job.dedupeKey!,
+          },
+          select: { payload: true },
+        });
+        const payload =
+          snapshot?.payload as unknown as CanonicalActivityPayload;
+        if (
+          payload?.source?.kind !== job.sourceKind ||
+          payload.source.sourceUid !== job.sourceUid ||
+          payload.identity?.sourceUid !== job.sourceUid ||
+          payload.identity.dedupeKey !== job.dedupeKey ||
+          payload.identity.datasetChecksum !== ref.datasetChecksum
+        )
+          throw new Error('IMPORT_SNAPSHOT_MISMATCH');
+        return payload;
+      },
+    );
+  }
+
   /** 按 Core 内建来源或可选扩展准备标准化输入。 */
   private async buildNormalizeInput(jobId: string): Promise<{
     job: ImportItemJobWithSource;
@@ -550,6 +734,13 @@ export class ImportItemWorkerService implements OnModuleInit, OnModuleDestroy {
     if (!job) throw new Error(`Import item job not found: ${jobId}`);
 
     const sourceRef = asImportItemSourceRef(job.sourceRef);
+    if (sourceRef.kind === 'canonical_snapshot') {
+      return {
+        job,
+        directPayload: await this.restoreSnapshot(job),
+        thirdPartyActivityId: this.extractThirdPartyActivityId(job),
+      };
+    }
     if (sourceRef.kind === 'canonical_payload' && sourceRef.payload) {
       return {
         job,
@@ -732,6 +923,7 @@ export class ImportItemWorkerService implements OnModuleInit, OnModuleDestroy {
     payload: CanonicalActivityPayload;
     thirdPartyActivityId?: number;
     repair?: ActivityDatasetRepair;
+    directInput?: ImportItemJobWithSource;
   }) {
     const payload = args.payload;
     const thirdPartyActivity = await this.thirdPartyProjector.project({
@@ -773,6 +965,12 @@ export class ImportItemWorkerService implements OnModuleInit, OnModuleDestroy {
         thirdPartyActivityId,
         repair: args.repair,
       });
+
+      await this.restoreSessionRpe(
+        args.directInput,
+        materialized.activity,
+        payload,
+      );
 
       // Activity 已经由任意 Provider 正式物化后，再尝试解析影子。影子本身从不
       // 进入 materializer；匹配成功只是添加次级来源并将来源对象标记 RESOLVED。
@@ -841,7 +1039,7 @@ export class ImportItemWorkerService implements OnModuleInit, OnModuleDestroy {
           await this.markStatus(
             args.jobId,
             'DONE',
-            { completedAt: new Date(), lastError: null, lastErrorCode: null },
+            await this.completionData(tx, args.directInput),
             tx,
           );
         };
@@ -864,58 +1062,27 @@ export class ImportItemWorkerService implements OnModuleInit, OnModuleDestroy {
           thirdPartyActivityId,
         );
       }
-      if (materialized.pendingCommit) {
-        // 已有 Activity 的 primary 切换采用两阶段提交：先上传不可见的
-        // Parquet，再原子切换 source / summary / laps / Parquet 指针，最后
-        // 基于新指针重算 LIGHT 指标。
-        const stagedParquetFiles =
-          await this.activityService.stageParquetFilesByCanonicalPayload(
-            materialized.activity,
-            payload,
-          );
-        try {
-          await this.materializer.commitStagedDataset({
-            token: materialized.pendingCommit,
-            userId: args.userId,
-            batchJobId: args.batchJobId,
-            sourceObjectId: args.sourceObjectId,
-            payload,
-            stagedParquetFiles,
-            itemJobId: args.jobId,
-            itemLockToken: this.activeLeaseTokens.get(args.jobId),
-          });
-        } catch (error) {
-          // 事务结果可能不确定，不能立即删对象。先进入延迟清单，GC
-          // 会在删除前检查路径是否已经成为 live manifest。
-          await this.activityService
-            .retireStagedParquetFiles(
-              stagedParquetFiles,
-              'canonical_commit_failed',
-            )
-            .catch(() => undefined);
-          throw error;
-        }
-        await this.activityService.runLightMetricsPipeline(
-          materialized.activity.id,
-          args.userId,
-          {
-            publish: (work) =>
-              this.withCurrentDataset(args, materialized.pendingCommit!, work),
-          },
-        );
-        await this.activityMapDerivation.scheduleAfterCanonicalCommit(
-          materialized.activity.id,
-          args.userId,
-        );
-      } else {
-        // 新活动没有旧数据集需要保护，继续复用完整生成管线。
-        await this.activityService.generateParquetFileByCanonicalPayload(
-          materialized.activity,
+      await executeCanonicalDatasetCommit(
+        {
+          materializer: this.materializer,
+          activityService: this.activityService,
+          activityMapDerivation: this.activityMapDerivation,
+        },
+        {
+          materialized,
           payload,
-          args.userId,
-          { analysisMode: ActivityAnalyzeMode.LIGHT },
-        );
-      }
+          userId: args.userId,
+          batchJobId: args.batchJobId,
+          sourceObjectId: args.sourceObjectId,
+          itemJobId: args.jobId,
+          itemLockToken: this.activeLeaseTokens.get(args.jobId),
+          analysisMode: ActivityAnalyzeMode.LIGHT,
+          publishStagedLightMetrics: materialized.pendingCommit
+            ? (work) =>
+                this.withCurrentDataset(args, materialized.pendingCommit!, work)
+            : undefined,
+        },
+      );
       // Parquet 一旦成为 canonical 数据集即可异步排队。天气失败不能阻塞
       // 活动进入 ANALYZING/READY，也不能延长主导入链路。
       await this.activityWeather
@@ -944,7 +1111,12 @@ export class ImportItemWorkerService implements OnModuleInit, OnModuleDestroy {
             thirdPartyActivityId,
             tx,
           );
-        await this.completeActivityItem(args.jobId, args.batchJobId, tx);
+        await this.completeActivityItem(
+          args.jobId,
+          args.batchJobId,
+          tx,
+          args.directInput,
+        );
       };
       if (materialized.pendingCommit)
         await this.withCurrentDataset(args, materialized.pendingCommit, finish);
@@ -1057,6 +1229,7 @@ export class ImportItemWorkerService implements OnModuleInit, OnModuleDestroy {
         userId: job.userId,
         sourceObjectId: job.sourceObjectId,
         payload: resolved.directPayload,
+        directInput: resolved.job,
         thirdPartyActivityId,
         repair: asImportItemSourceRef(resolved.job.sourceRef).repair,
       });
@@ -1240,7 +1413,8 @@ export class ImportItemWorkerService implements OnModuleInit, OnModuleDestroy {
     const unavailable =
       error instanceof ImportSourceDataUnavailableError ? error : null;
     const sourceFetch = error instanceof ImportSourceFetchError ? error : null;
-    const fetchOutcome = sourceFetch &&
+    const fetchOutcome =
+      sourceFetch &&
       (sourceFetch.status === 401 || sourceFetch.status === 403
         ? 'UPSTREAM_ACCESS_DENIED'
         : 'UPSTREAM_FETCH_FAILED');
@@ -1394,8 +1568,10 @@ export class ImportItemWorkerService implements OnModuleInit, OnModuleDestroy {
     }
     const identityConflict =
       error instanceof ImportIdentityConflictError ? error : null;
-    const permanent = Boolean(identityConflict) || sourceFetch?.retryable === false;
-    const errorCode = identityConflict?.code ?? unavailable?.code ?? sourceFetch?.code;
+    const permanent =
+      Boolean(identityConflict) || sourceFetch?.retryable === false;
+    const errorCode =
+      identityConflict?.code ?? unavailable?.code ?? sourceFetch?.code;
     const msg = error instanceof Error ? error.message : String(error);
     const lockToken = this.activeLeaseTokens.get(job.id);
     let row: { attempts: number; activityId: number | null } | null;
@@ -1511,9 +1687,16 @@ export class ImportItemWorkerService implements OnModuleInit, OnModuleDestroy {
    * 处理导入项任务队列中的任务
    */
   private async drain() {
-    if (this.stopping || this.draining) return;
-    this.draining = true;
+    if (this.stopping || this.activeDrain) return;
+    this.activeDrain = this.consumeBatches();
+    try {
+      await this.activeDrain;
+    } finally {
+      this.activeDrain = null;
+    }
+  }
 
+  private async consumeBatches() {
     const batchSize =
       this.configService.get<number>('importItemWorker.batchSize') ?? 10;
     const concurrency =
@@ -1540,34 +1723,40 @@ export class ImportItemWorkerService implements OnModuleInit, OnModuleDestroy {
       }),
     );
 
-    try {
-      while (!this.stopping) {
-        const batch = await this.claimBatch(batchSize);
-        if (!batch.length) return;
-
-        let idx = 0;
-        // 从队列中获取任务
-        const runners = Array.from(
-          { length: Math.min(concurrency, batch.length) },
-          async () => {
-            while (idx < batch.length && !this.stopping) {
-              const current = batch[idx]!;
-              const batchPosition = idx + 1;
-              idx += 1;
-              await progress.run({
-                batchPosition,
-                batchTotal: batch.length,
-                details: `批次ID=${current.batchJobId} 导入项ID=${current.id} 用户ID=${current.userId}`,
-                task: () => this.processJob(current),
-              });
-            }
-          },
-        );
-        // 并发处理任务
-        await Promise.all(runners);
-      }
-    } finally {
-      this.draining = false;
+    // The heartbeat begins in processJob. Avoid spending a lease waiting
+    // behind long-running siblings that already occupy all available slots.
+    const limit = Math.max(
+      1,
+      Math.floor(Math.min(batchSize, concurrency)) || 1,
+    );
+    while (!this.stopping) {
+      const batch = await this.claimBatch(limit);
+      if (!batch.length) return;
+      await progress.runBatch(
+        batch,
+        (job) =>
+          `批次ID=${job.batchJobId} 导入项ID=${job.id} 用户ID=${job.userId}`,
+        (job) =>
+          this.stopping ? this.releaseUnstarted(job) : this.processJob(job),
+      );
     }
+  }
+
+  private async releaseUnstarted(job: ClaimedImportItemJob) {
+    if (!job.lockToken) return;
+    await this.importJobs.itemJobs().updateMany({
+      where: {
+        id: job.id,
+        userId: job.userId,
+        status: 'NORMALIZING',
+        lockToken: job.lockToken,
+      },
+      data: {
+        status: 'QUEUED',
+        availableAt: new Date(),
+        lockToken: null,
+        leaseExpiresAt: null,
+      },
+    });
   }
 }

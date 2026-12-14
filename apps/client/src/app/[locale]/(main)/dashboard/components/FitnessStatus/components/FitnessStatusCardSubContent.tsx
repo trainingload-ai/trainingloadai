@@ -1,65 +1,309 @@
 "use client";
 
 import React from "react";
+import { useLocale } from "next-intl";
 import { clamp, cn } from "@/lib/utils";
 import type { WeeklySummaryKey } from "@/api/charts";
-import type { FitnessStatusData } from "@/api/usePMC";
+import type {
+  ACRatioZone,
+  FitnessStatusData,
+  IntensityZone,
+  MonotonyZone,
+  PMCExtremes,
+  TsbZone,
+} from "@/api/usePMC";
+import {
+  getSemanticDeltaTextClass,
+  getSemanticDeltaTone,
+} from "@/lib/chart-data-utils";
+import { useChartPalette } from "@/hooks/useChartPalette";
+import {
+  MetricProgressBar,
+  resolveCssProgressColor,
+} from "@/components/charts/MetricProgressBar";
 import type { FitnessStatCard } from "./SortableFitnessStatCard";
-
-type BarColor = { track: string; fill: string };
-type BarColors = {
-  atl: BarColor;
-  ctl: BarColor;
-  riskLow: BarColor;
-  optimal: BarColor;
-  moderate: BarColor;
-  danger: BarColor;
-  neutral: BarColor;
-  peak: BarColor;
-};
-
-const FITNESS_STATUS_BAR_COLORS: BarColors = {
-  atl: {
-    track:
-      "bg-[hsl(var(--violet-500)/0.16)] dark:bg-[hsl(var(--violet-500)/0.28)]",
-    fill: "bg-[hsl(var(--violet-500)/0.85)] dark:bg-[hsl(var(--violet-500)/0.95)]",
-  },
-  ctl: {
-    track: "bg-[hsl(var(--sky-500)/0.16)] dark:bg-[hsl(var(--sky-500)/0.28)]",
-    fill: "bg-[hsl(var(--sky-500)/0.85)] dark:bg-[hsl(var(--sky-500)/0.95)]",
-  },
-  riskLow: {
-    track: "bg-[hsl(var(--sky-500)/0.16)] dark:bg-[hsl(var(--sky-500)/0.28)]",
-    fill: "bg-[hsl(var(--sky-500)/0.85)] dark:bg-[hsl(var(--sky-500)/0.95)]",
-  },
-  optimal: {
-    track:
-      "bg-[hsl(var(--emerald-500)/0.16)] dark:bg-[hsl(var(--emerald-500)/0.28)]",
-    fill: "bg-[hsl(var(--emerald-500)/0.85)] dark:bg-[hsl(var(--emerald-500)/0.95)]",
-  },
-  moderate: {
-    track:
-      "bg-[hsl(var(--amber-500)/0.16)] dark:bg-[hsl(var(--amber-500)/0.28)]",
-    fill: "bg-[hsl(var(--amber-500)/0.85)] dark:bg-[hsl(var(--amber-500)/0.95)]",
-  },
-  danger: {
-    track: "bg-[hsl(var(--red-400)/0.16)] dark:bg-[hsl(var(--red-400)/0.28)]",
-    fill: "bg-[hsl(var(--red-400)/0.85)] dark:bg-[hsl(var(--red-400)/0.95)]",
-  },
-  neutral: {
-    track:
-      "bg-[hsl(var(--slate-300)/0.16)] dark:bg-[hsl(var(--slate-300)/0.28)]",
-    fill: "bg-[hsl(var(--slate-300)/0.85)] dark:bg-[hsl(var(--slate-300)/0.95)]",
-  },
-  peak: {
-    track:
-      "bg-[hsl(var(--violet-500)/0.16)] dark:bg-[hsl(var(--violet-500)/0.28)]",
-    fill: "bg-[hsl(var(--violet-500)/0.85)] dark:bg-[hsl(var(--violet-500)/0.95)]",
-  },
-};
+import {
+  AC_RATIO_DOMAIN,
+  INTENSITY_DOMAIN,
+  MONOTONY_DOMAIN,
+  TSB_DOMAIN,
+  stripStatusRangeSuffix,
+  toTrackPercent,
+} from "../fitness-thresholds";
+import {
+  getACRatioStatus,
+  getIntensityStatus,
+  getMonotonyStatus,
+  getTsbStatus,
+} from "../util";
+import {
+  MetricSparkline,
+  StatusPill,
+  type StatusPillTone,
+} from "./RangeGauge";
 
 const FITNESS_STATUS_BAR_CONTAINER_CLASSNAME =
-  "relative h-4 rounded-micro w-full overflow-hidden bg-muted dark:bg-white/[0.08] ring-1 ring-inset ring-border/40 dark:ring-white/12";
+  "relative h-4 w-full overflow-hidden rounded-micro bg-card ring-1 ring-inset ring-foreground/8 dark:bg-surface dark:ring-foreground/12";
+
+function formatSignedDelta(delta: number): string {
+  if (Math.abs(delta) < 0.05) return "0.0";
+  return `${delta > 0 ? "+" : ""}${delta.toFixed(1)}`;
+}
+
+function SegmentedTrack({
+  segments,
+  dividers = [],
+  fillPercent,
+  fillColor,
+  showIndicatorLine = false,
+  ariaLabel,
+  rightOverlay,
+}: {
+  segments: Array<{ left: number; width: number; color: string }>;
+  dividers?: number[];
+  fillPercent: number;
+  fillColor?: string;
+  showIndicatorLine?: boolean;
+  ariaLabel?: string;
+  rightOverlay?: React.ReactNode;
+}) {
+  const safeFill = clamp(fillPercent, 0, 100);
+  return (
+    <div
+      className={FITNESS_STATUS_BAR_CONTAINER_CLASSNAME}
+      role="progressbar"
+      aria-label={ariaLabel}
+      aria-valuemin={0}
+      aria-valuemax={100}
+      aria-valuenow={Math.round(safeFill)}
+    >
+      {segments.map((seg, index) => (
+        <div
+          key={`${seg.left}-${seg.width}-${index}`}
+          className="absolute top-0 h-4"
+          style={{
+            left: `${seg.left}%`,
+            width: `${seg.width}%`,
+            backgroundColor: resolveCssProgressColor(seg.color),
+          }}
+        />
+      ))}
+      {dividers.map((pos, index) => (
+        <div
+          key={`divider-${pos}-${index}`}
+          className="absolute top-0 h-4 w-px bg-card/85 dark:bg-foreground/15"
+          style={{ left: `${pos}%` }}
+        />
+      ))}
+      {fillColor && safeFill > 0 ? (
+        <div
+          data-metric-bar-fill={fillColor}
+          className="absolute left-0 top-0 h-4 rounded-micro transition-[width] duration-300"
+          style={{
+            width: `${safeFill}%`,
+            backgroundColor: resolveCssProgressColor(fillColor),
+          }}
+        />
+      ) : null}
+      {showIndicatorLine ? (
+        <div
+          className="absolute top-0 h-4 w-px bg-foreground/50 dark:bg-foreground/45"
+          style={{ left: `${safeFill}%` }}
+        />
+      ) : null}
+      {rightOverlay}
+    </div>
+  );
+}
+
+export function FitnessStatusCardHeaderBadge({
+  statKey,
+  t,
+  fitnessData,
+  tsbZone,
+  acRatioZone,
+  monotonyZone,
+  intensityZone,
+  atlDelta7d,
+  ctlDelta7d,
+}: {
+  statKey: FitnessStatCard["key"];
+  t: (key: string, values?: Record<string, string | number | Date>) => string;
+  fitnessData: FitnessStatusData | undefined;
+  tsbZone: TsbZone;
+  acRatioZone: ACRatioZone;
+  monotonyZone: MonotonyZone;
+  intensityZone?: IntensityZone;
+  atlDelta7d?: number | null;
+  ctlDelta7d?: number | null;
+}) {
+  const locale = useLocale();
+  const zh = locale.startsWith("zh");
+
+  if (statKey === "vo2Max") {
+    const vo2MaxValue = fitnessData?.vo2Max;
+    if (vo2MaxValue == null || !Number.isFinite(vo2MaxValue)) return null;
+    const thresholds = fitnessData?.vo2MaxClassification?.thresholds ?? {
+      fair: 30,
+      good: 35,
+      veryGood: 40,
+      excellent: 50,
+    };
+    const level =
+      fitnessData?.vo2MaxClassification?.level ??
+      (vo2MaxValue >= thresholds.excellent
+        ? "EXCELLENT"
+        : vo2MaxValue >= thresholds.veryGood
+          ? "VERY_GOOD"
+          : vo2MaxValue >= thresholds.good
+            ? "GOOD"
+            : vo2MaxValue >= thresholds.fair
+              ? "FAIR"
+              : "POOR");
+    const tone: StatusPillTone =
+      level === "EXCELLENT"
+        ? "peak"
+        : level === "VERY_GOOD"
+          ? "info"
+          : level === "GOOD"
+            ? "positive"
+            : level === "FAIR"
+              ? "warning"
+              : "danger";
+    return <StatusPill label={t(`vo2Max.level.${level}`)} tone={tone} />;
+  }
+
+  if (statKey === "atl" || statKey === "ctl") {
+    const delta = statKey === "atl" ? atlDelta7d : ctlDelta7d;
+    if (delta == null || !Number.isFinite(delta)) return null;
+    const tone: StatusPillTone =
+      statKey === "ctl"
+        ? delta > 0.2
+          ? "positive"
+          : delta < -0.2
+            ? "warning"
+            : "neutral"
+        : delta > 5
+          ? "warning"
+          : "neutral";
+    return (
+      <StatusPill
+        label={`${zh ? "7天" : "7d"} ${formatSignedDelta(delta)}`}
+        tone={tone}
+      />
+    );
+  }
+
+  if (statKey === "tsb") {
+    if (fitnessData?.tsb == null || !Number.isFinite(fitnessData.tsb)) {
+      return null;
+    }
+    const label = stripStatusRangeSuffix(getTsbStatus(t, fitnessData.tsb));
+    const tone: StatusPillTone =
+      tsbZone === "danger"
+        ? "danger"
+        : tsbZone === "optimal"
+          ? "positive"
+          : tsbZone === "fresh"
+            ? "info"
+            : tsbZone === "peak"
+              ? "peak"
+              : tsbZone === "transition"
+                ? "warning"
+                : "neutral";
+    return <StatusPill label={label} tone={tone} />;
+  }
+
+  if (statKey === "acRatio") {
+    if (fitnessData?.acRatio == null || !Number.isFinite(fitnessData.acRatio)) {
+      return null;
+    }
+    const label = stripStatusRangeSuffix(
+      getACRatioStatus(t, fitnessData.acRatio),
+    );
+    const tone: StatusPillTone =
+      acRatioZone === "optimal"
+        ? "positive"
+        : acRatioZone === "low"
+          ? "info"
+          : acRatioZone === "high"
+            ? "warning"
+            : "danger";
+    return <StatusPill label={label} tone={tone} />;
+  }
+
+  if (statKey === "monotony") {
+    if (
+      fitnessData?.monotony == null ||
+      !Number.isFinite(fitnessData.monotony) ||
+      monotonyZone === "none"
+    ) {
+      return null;
+    }
+    const label = stripStatusRangeSuffix(
+      getMonotonyStatus(t, fitnessData.monotony),
+    );
+    const tone: StatusPillTone =
+      monotonyZone === "low"
+        ? "positive"
+        : monotonyZone === "moderate"
+          ? "warning"
+          : "danger";
+    return <StatusPill label={label} tone={tone} />;
+  }
+
+  if (statKey === "intensity") {
+    if (
+      fitnessData?.intensity == null ||
+      !Number.isFinite(fitnessData.intensity)
+    ) {
+      return null;
+    }
+    const label = stripStatusRangeSuffix(
+      getIntensityStatus(t, fitnessData.intensity),
+    );
+    const tone: StatusPillTone =
+      intensityZone === "high"
+        ? "danger"
+        : intensityZone === "optimal"
+          ? "positive"
+          : "info";
+    return <StatusPill label={label} tone={tone} />;
+  }
+
+  return null;
+}
+
+export function FitnessStatusCardSparkline({
+  statKey,
+  atlSeries14d,
+  ctlSeries14d,
+}: {
+  statKey: FitnessStatCard["key"];
+  atlSeries14d?: number[];
+  ctlSeries14d?: number[];
+}) {
+  const { colors } = useChartPalette();
+  if (statKey === "atl" && atlSeries14d && atlSeries14d.length >= 2) {
+    return (
+      <MetricSparkline
+        values={atlSeries14d}
+        color={colors.fatigue}
+        ariaLabel="ATL 14d trend"
+      />
+    );
+  }
+  if (statKey === "ctl" && ctlSeries14d && ctlSeries14d.length >= 2) {
+    return (
+      <MetricSparkline
+        values={ctlSeries14d}
+        color={colors.fitness}
+        ariaLabel="CTL 14d trend"
+      />
+    );
+  }
+  return null;
+}
 
 export function FitnessStatusCardSubContent({
   stat,
@@ -70,58 +314,93 @@ export function FitnessStatusCardSubContent({
   atlPercent,
   ctlPercent,
   tsbZone,
-  tsbDomainMin,
-  tsbDomainMax,
+  tsbDomainMin = TSB_DOMAIN.min,
+  tsbDomainMax = TSB_DOMAIN.max,
   tsbFillPercent,
   acRatioZone,
   acRatioFillPercent,
   monotonyZone,
   monotonyFillPercent,
+  intensityZone,
 }: {
   stat: FitnessStatCard;
   t: (key: string, values?: Record<string, string | number | Date>) => string;
+  locale?: string;
   weeklySummaryPair:
     | Record<
         WeeklySummaryKey,
-        { current: number | undefined; previous: number | undefined }
+        {
+          current: number | null | undefined;
+          previous: number | null | undefined;
+        }
       >
     | null
     | undefined;
-  formatWeeklyValue: (key: WeeklySummaryKey, v: number | undefined) => string;
+  formatWeeklyValue: (
+    key: WeeklySummaryKey,
+    v: number | null | undefined,
+  ) => string;
   fitnessData: FitnessStatusData | undefined;
+  pmcExtremes?: PMCExtremes;
   atlPercent: number;
   ctlPercent: number;
-  tsbZone: "danger" | "optimal" | "neutral" | "fresh" | "peak" | "transition";
-  tsbDomainMin: number;
-  tsbDomainMax: number;
-  tsbFillPercent: number;
-  acRatioZone: "low" | "optimal" | "high" | "danger";
-  acRatioFillPercent: number;
-  monotonyZone: "none" | "low" | "moderate" | "high";
-  monotonyFillPercent: number;
+  tsbZone: TsbZone;
+  tsbDomainMin?: number;
+  tsbDomainMax?: number;
+  tsbFillPercent?: number;
+  acRatioZone: ACRatioZone;
+  acRatioFillPercent?: number;
+  monotonyZone: MonotonyZone;
+  monotonyFillPercent?: number;
+  intensityZone?: IntensityZone;
 }) {
+  const { progressColors } = useChartPalette();
+
   if (stat.key.startsWith("week")) {
     const key = stat.key as WeeklySummaryKey;
     const summary = weeklySummaryPair?.[key];
     const prev = summary?.previous;
     const cur = summary?.current;
-    const diff = (cur ?? 0) - (prev ?? 0);
-    const pct =
-      prev && prev > 0 ? (diff / prev) * 100 : cur && cur > 0 ? 100 : 0;
-    const pctTextClass =
-      diff >= 0
-        ? "text-[hsl(var(--emerald-500))]"
-        : "text-[hsl(var(--red-500))]";
-    const pctLabel = `${diff >= 0 ? "+" : ""}${pct.toFixed(1)}%`;
+    const hasPrev = typeof prev === "number" && Number.isFinite(prev);
+    const hasCur = typeof cur === "number" && Number.isFinite(cur);
+    const isAvgWeekly =
+      key === "weekSpeed" || key === "weekPower" || key === "weekHeartRate";
+    // HOME-05: Hide percentage change when prior sensor readings are missing.
+    const canComputePct =
+      hasCur && hasPrev && (!isAvgWeekly || prev > 0) && (prev > 0 || !isAvgWeekly);
+    const diff = (hasCur ? cur : 0) - (hasPrev ? prev : 0);
+    const pct = canComputePct
+      ? prev > 0
+        ? (diff / prev) * 100
+        : cur > 0
+          ? 100
+          : 0
+      : null;
+    const deltaTone =
+      pct === null || key === "weekHeartRate"
+        ? "neutral"
+        : getSemanticDeltaTone(pct, {
+            higherIsBetter: true,
+            neutralTolerance: 0.5,
+          });
+    const pctTextClass = getSemanticDeltaTextClass(deltaTone);
+    const pctLabel =
+      pct === null
+        ? null
+        : Math.abs(pct) < 0.05
+          ? "0.0%"
+          : `${pct > 0 ? "+" : ""}${pct.toFixed(1)}%`;
     return (
-      <div className="flex items-center justify-between w-full text-mobile-unit pc:text-[10px] text-muted-foreground tabular-nums">
+      <div className="flex w-full items-center justify-between text-caption tabular-nums text-muted-foreground">
         <span className="truncate">
-          {t("previousWeekLabel")} {formatWeeklyValue(key, prev)}
+          {t("previousWeekLabel")} {formatWeeklyValue(key, prev ?? undefined)}
         </span>
-        <span className="truncate text-right">
-          {t("changeLabel")}
-          <span className={cn("font-medium", pctTextClass)}>{pctLabel}</span>
-        </span>
+        {pctLabel ? (
+          <span className="truncate text-right">
+            {t("changeLabel")}
+            <span className={cn("font-medium", pctTextClass)}>{pctLabel}</span>
+          </span>
+        ) : null}
       </div>
     );
   }
@@ -133,7 +412,9 @@ export function FitnessStatusCardSubContent({
         : undefined;
     if (vo2MaxValue === undefined) {
       return (
-        <p className="text-mobile-caption pc:text-xs text-muted-foreground">{stat.description}</p>
+        <p className="text-mobile-caption text-muted-foreground pc:text-xs">
+          {stat.description}
+        </p>
       );
     }
 
@@ -185,276 +466,233 @@ export function FitnessStatusCardSubContent({
               ? "FAIR"
               : "POOR");
 
-    const levelColors =
+    const fillColor =
       level === "EXCELLENT"
-        ? FITNESS_STATUS_BAR_COLORS.peak
+        ? progressColors.fatigue.fill
         : level === "VERY_GOOD"
-          ? FITNESS_STATUS_BAR_COLORS.ctl
+          ? progressColors.fitness.fill
           : level === "GOOD"
-            ? FITNESS_STATUS_BAR_COLORS.optimal
+            ? progressColors.optimal.fill
             : level === "FAIR"
-              ? FITNESS_STATUS_BAR_COLORS.moderate
-              : FITNESS_STATUS_BAR_COLORS.danger;
-
-    const levelTextClass =
-      level === "EXCELLENT"
-        ? "text-[hsl(var(--violet-500))]"
-        : level === "VERY_GOOD"
-          ? "text-[hsl(var(--sky-500))]"
-          : level === "GOOD"
-            ? "text-[hsl(var(--emerald-500))]"
-            : level === "FAIR"
-              ? "text-[hsl(var(--amber-500))]"
-              : "text-[hsl(var(--red-500))]";
+              ? progressColors.warning.fill
+              : progressColors.danger.fill;
 
     return (
-      <div className="flex items-center gap-2 flex-1">
-        <div className={FITNESS_STATUS_BAR_CONTAINER_CLASSNAME}>
-          <div
-            className={`absolute left-0 top-0 h-4 ${FITNESS_STATUS_BAR_COLORS.danger.track}`}
-            style={{ width: `${seg1}%` }}
-          />
-          <div
-            className={`absolute top-0 h-4 ${FITNESS_STATUS_BAR_COLORS.moderate.track}`}
-            style={{ left: `${seg1}%`, width: `${seg2}%` }}
-          />
-          <div
-            className={`absolute top-0 h-4 ${FITNESS_STATUS_BAR_COLORS.optimal.track}`}
-            style={{ left: `${seg1 + seg2}%`, width: `${seg3}%` }}
-          />
-          <div
-            className={`absolute top-0 h-4 ${FITNESS_STATUS_BAR_COLORS.ctl.track}`}
-            style={{ left: `${seg1 + seg2 + seg3}%`, width: `${seg4}%` }}
-          />
-          <div
-            className={`absolute top-0 h-4 ${FITNESS_STATUS_BAR_COLORS.peak.track}`}
-            style={{
-              left: `${seg1 + seg2 + seg3 + seg4}%`,
-              width: `${seg5}%`,
-            }}
-          />
-          <div
-            className="absolute top-0 h-4 w-px bg-border dark:bg-white/15"
-            style={{ left: `${m1}%` }}
-          />
-          <div
-            className="absolute top-0 h-4 w-px bg-border dark:bg-white/15"
-            style={{ left: `${m2}%` }}
-          />
-          <div
-            className="absolute top-0 h-4 w-px bg-border dark:bg-white/15"
-            style={{ left: `${m3}%` }}
-          />
-          <div
-            className="absolute top-0 h-4 w-px bg-border dark:bg-white/15"
-            style={{ left: `${m4}%` }}
-          />
-          <div
-            className={`absolute left-0 top-0 h-4 ${levelColors.fill} rounded-micro`}
-            style={{ width: `${vo2FillPercent}%` }}
-          />
-          <div
-            className="absolute top-0 h-4 w-px bg-foreground/60 dark:bg-white/40"
-            style={{ left: `${vo2FillPercent}%` }}
-          />
-        </div>
-        <div
-          className={`text-mobile-caption pc:text-xs font-medium shrink-0 w-10 text-right ${levelTextClass}`}
-        >
-          {t(`vo2Max.level.${level}`)}
-        </div>
+      <div className="flex flex-1 items-center gap-2">
+        <SegmentedTrack
+          ariaLabel={`VO2max ${vo2MaxValue.toFixed(1)}`}
+          fillPercent={vo2FillPercent}
+          fillColor={fillColor}
+          showIndicatorLine
+          dividers={[m1, m2, m3, m4]}
+          segments={[
+            { left: 0, width: seg1, color: progressColors.danger.track },
+            { left: m1, width: seg2, color: progressColors.warning.track },
+            { left: m2, width: seg3, color: progressColors.optimal.track },
+            { left: m3, width: seg4, color: progressColors.fitness.track },
+            { left: m4, width: seg5, color: progressColors.fatigue.track },
+          ]}
+        />
       </div>
     );
   }
 
   if (stat.key === "atl" || stat.key === "ctl") {
     const percent = stat.key === "atl" ? atlPercent : ctlPercent;
-    const colors =
-      stat.key === "atl"
-        ? FITNESS_STATUS_BAR_COLORS.atl
-        : FITNESS_STATUS_BAR_COLORS.ctl;
+    const tone =
+      stat.key === "atl" ? progressColors.fatigue : progressColors.fitness;
     return (
-      <div className="flex items-center gap-2 flex-1">
-        <div className={FITNESS_STATUS_BAR_CONTAINER_CLASSNAME}>
-          <div className={`absolute left-0 top-0 h-4 w-full ${colors.track}`} />
-          <div
-            className={`absolute left-0 top-0 h-4 ${colors.fill} rounded-micro`}
-            style={{ width: `${percent}%` }}
-          />
-          <span className="absolute right-1 top-1/2 -translate-y-1/2 text-mobile-unit pc:text-[10px] text-background dark:text-foreground">
-            {percent}%
-          </span>
-        </div>
+      <div className="flex flex-1 items-center gap-2">
+        <MetricProgressBar
+          ring
+          ariaLabel={`${stat.key.toUpperCase()} ${percent}%`}
+          percent={percent}
+          fillColor={tone.fill}
+          trackColor={tone.track}
+          valueLabel={`${percent}%`}
+        />
       </div>
     );
   }
 
   if (stat.key === "tsb") {
-    const tsbColors =
+    const fillColor =
       tsbZone === "danger"
-        ? FITNESS_STATUS_BAR_COLORS.danger
+        ? progressColors.danger.fill
         : tsbZone === "optimal"
-          ? FITNESS_STATUS_BAR_COLORS.optimal
+          ? progressColors.optimal.fill
           : tsbZone === "neutral"
-            ? FITNESS_STATUS_BAR_COLORS.neutral
+            ? progressColors.neutral.fill
             : tsbZone === "fresh"
-              ? FITNESS_STATUS_BAR_COLORS.riskLow
+              ? progressColors.fitness.fill
               : tsbZone === "peak"
-                ? FITNESS_STATUS_BAR_COLORS.peak
-                : FITNESS_STATUS_BAR_COLORS.moderate;
+                ? progressColors.fatigue.fill
+                : progressColors.warning.fill;
 
-    const seg1 = ((-30 - tsbDomainMin) / (tsbDomainMax - tsbDomainMin)) * 100;
-    const seg2 = ((-10 - -30) / (tsbDomainMax - tsbDomainMin)) * 100;
-    const seg3 = ((5 - -10) / (tsbDomainMax - tsbDomainMin)) * 100;
-    const seg4 = ((15 - 5) / (tsbDomainMax - tsbDomainMin)) * 100;
-    const seg5 = ((25 - 15) / (tsbDomainMax - tsbDomainMin)) * 100;
+    const span = tsbDomainMax - tsbDomainMin || 1;
+    const seg1 = ((-30 - tsbDomainMin) / span) * 100;
+    const seg2 = ((-10 - -30) / span) * 100;
+    const seg3 = ((5 - -10) / span) * 100;
+    const seg4 = ((15 - 5) / span) * 100;
+    const seg5 = ((25 - 15) / span) * 100;
     const seg6 = Math.max(0, 100 - seg1 - seg2 - seg3 - seg4 - seg5);
 
     const m1 = seg1;
-    const m2 = seg1 + seg2;
-    const m3 = seg1 + seg2 + seg3;
-    const m4 = seg1 + seg2 + seg3 + seg4;
-    const m5 = seg1 + seg2 + seg3 + seg4 + seg5;
+    const m2 = m1 + seg2;
+    const m3 = m2 + seg3;
+    const m4 = m3 + seg4;
+    const m5 = m4 + seg5;
+
+    const resolvedFill =
+      tsbFillPercent ??
+      (fitnessData?.tsb !== undefined
+        ? toTrackPercent(fitnessData.tsb, tsbDomainMin, tsbDomainMax)
+        : 0);
 
     return (
-      <div className="flex items-center gap-2 flex-1">
-        <div className={FITNESS_STATUS_BAR_CONTAINER_CLASSNAME}>
-          <div
-            className={`absolute left-0 top-0 h-4 ${FITNESS_STATUS_BAR_COLORS.danger.track}`}
-            style={{ width: `${seg1}%` }}
-          />
-          <div
-            className={`absolute top-0 h-4 ${FITNESS_STATUS_BAR_COLORS.optimal.track}`}
-            style={{ left: `${seg1}%`, width: `${seg2}%` }}
-          />
-          <div
-            className={`absolute top-0 h-4 ${FITNESS_STATUS_BAR_COLORS.neutral.track}`}
-            style={{ left: `${seg1 + seg2}%`, width: `${seg3}%` }}
-          />
-          <div
-            className={`absolute top-0 h-4 ${FITNESS_STATUS_BAR_COLORS.riskLow.track}`}
-            style={{ left: `${seg1 + seg2 + seg3}%`, width: `${seg4}%` }}
-          />
-          <div
-            className={`absolute top-0 h-4 ${FITNESS_STATUS_BAR_COLORS.peak.track}`}
-            style={{
-              left: `${seg1 + seg2 + seg3 + seg4}%`,
-              width: `${seg5}%`,
-            }}
-          />
-          <div
-            className={`absolute top-0 h-4 ${FITNESS_STATUS_BAR_COLORS.moderate.track}`}
-            style={{
-              left: `${seg1 + seg2 + seg3 + seg4 + seg5}%`,
-              width: `${seg6}%`,
-            }}
-          />
-          <div
-            className="absolute top-0 h-4 w-px bg-border dark:bg-white/15"
-            style={{ left: `${m1}%` }}
-          />
-          <div
-            className="absolute top-0 h-4 w-px bg-border dark:bg-white/15"
-            style={{ left: `${m2}%` }}
-          />
-          <div
-            className="absolute top-0 h-4 w-px bg-border dark:bg-white/15"
-            style={{ left: `${m3}%` }}
-          />
-          <div
-            className="absolute top-0 h-4 w-px bg-border dark:bg-white/15"
-            style={{ left: `${m4}%` }}
-          />
-          <div
-            className="absolute top-0 h-4 w-px bg-border dark:bg-white/15"
-            style={{ left: `${m5}%` }}
-          />
-          <div
-            className={`absolute left-0 top-0 h-4 ${tsbColors.fill} rounded-micro`}
-            style={{ width: `${tsbFillPercent}%` }}
-          />
-        </div>
+      <div className="flex flex-1 items-center gap-2">
+        <SegmentedTrack
+          ariaLabel={`TSB ${fitnessData?.tsb ?? ""}`}
+          fillPercent={resolvedFill}
+          fillColor={fillColor}
+          dividers={[m1, m2, m3, m4, m5]}
+          segments={[
+            { left: 0, width: seg1, color: progressColors.danger.track },
+            { left: m1, width: seg2, color: progressColors.optimal.track },
+            { left: m2, width: seg3, color: progressColors.neutral.track },
+            { left: m3, width: seg4, color: progressColors.fitness.track },
+            { left: m4, width: seg5, color: progressColors.fatigue.track },
+            { left: m5, width: seg6, color: progressColors.warning.track },
+          ]}
+        />
       </div>
     );
   }
 
   if (stat.key === "acRatio") {
-    const colors =
+    const fillColor =
       acRatioZone === "optimal"
-        ? FITNESS_STATUS_BAR_COLORS.optimal
+        ? progressColors.optimal.fill
         : acRatioZone === "high"
-          ? FITNESS_STATUS_BAR_COLORS.moderate
+          ? progressColors.warning.fill
           : acRatioZone === "danger"
-            ? FITNESS_STATUS_BAR_COLORS.danger
-            : FITNESS_STATUS_BAR_COLORS.riskLow;
+            ? progressColors.danger.fill
+            : progressColors.fitness.fill;
+
+    const resolvedFill =
+      acRatioFillPercent ??
+      (fitnessData?.acRatio !== undefined
+        ? toTrackPercent(
+            fitnessData.acRatio,
+            AC_RATIO_DOMAIN.min,
+            AC_RATIO_DOMAIN.max,
+          )
+        : 0);
 
     return (
-      <div className="flex items-center gap-2 flex-1">
-        <div className={FITNESS_STATUS_BAR_CONTAINER_CLASSNAME}>
-          <div
-            className={`absolute left-0 top-0 h-4 ${FITNESS_STATUS_BAR_COLORS.riskLow.track} w-full`}
-            style={{ width: "40%" }}
-          />
-          <div
-            className={`absolute top-0 h-4 ${FITNESS_STATUS_BAR_COLORS.optimal.track}`}
-            style={{ left: "40%", width: "25%" }}
-          />
-          <div
-            className={`absolute top-0 h-4 ${FITNESS_STATUS_BAR_COLORS.moderate.track}`}
-            style={{ left: "65%", width: "10%" }}
-          />
-          <div
-            className={`absolute top-0 h-4 ${FITNESS_STATUS_BAR_COLORS.danger.track}`}
-            style={{ left: "75%", width: "25%" }}
-          />
-          <div className="absolute left-[40%] top-0 h-4 w-px bg-border dark:bg-white/15" />
-          <div className="absolute left-[65%] top-0 h-4 w-px bg-border dark:bg-white/15" />
-          <div
-            className={`absolute left-0 top-0 h-4 ${colors.fill} rounded-micro`}
-            style={{ width: `${acRatioFillPercent}%` }}
-          />
-        </div>
+      <div className="flex flex-1 items-center gap-2">
+        <SegmentedTrack
+          ariaLabel={`ACWR ${fitnessData?.acRatio ?? ""}`}
+          fillPercent={resolvedFill}
+          fillColor={fillColor}
+          dividers={[40, 65, 75]}
+          segments={[
+            { left: 0, width: 40, color: progressColors.fitness.track },
+            { left: 40, width: 25, color: progressColors.optimal.track },
+            { left: 65, width: 10, color: progressColors.warning.track },
+            { left: 75, width: 25, color: progressColors.danger.track },
+          ]}
+        />
       </div>
     );
   }
 
   if (stat.key === "monotony") {
-    const colors =
+    const fillColor =
       monotonyZone === "low"
-        ? FITNESS_STATUS_BAR_COLORS.optimal
+        ? progressColors.optimal.fill
         : monotonyZone === "moderate"
-          ? FITNESS_STATUS_BAR_COLORS.moderate
+          ? progressColors.warning.fill
           : monotonyZone === "high"
-            ? FITNESS_STATUS_BAR_COLORS.danger
+            ? progressColors.danger.fill
             : undefined;
 
-    const seg1 = ((0.6 - 0.29) / (1.0 - 0.29)) * 100;
-    const seg2 = ((0.8 - 0.6) / (1.0 - 0.29)) * 100;
-    const seg3 = Math.max(0, 100 - seg1 - seg2);
+    const resolvedFill =
+      monotonyFillPercent ??
+      (fitnessData?.monotony !== undefined
+        ? toTrackPercent(
+            fitnessData.monotony,
+            MONOTONY_DOMAIN.min,
+            MONOTONY_DOMAIN.max,
+          )
+        : 0);
 
     return (
-      <div className="flex items-center gap-2 flex-1">
-        <div className={FITNESS_STATUS_BAR_CONTAINER_CLASSNAME}>
-          <div
-            className={`absolute left-0 top-0 h-4 ${FITNESS_STATUS_BAR_COLORS.optimal.track}`}
-            style={{ width: `${seg1}%` }}
-          />
-          <div
-            className={`absolute top-0 h-4 ${FITNESS_STATUS_BAR_COLORS.moderate.track}`}
-            style={{ left: `${seg1}%`, width: `${seg2}%` }}
-          />
-          <div
-            className={`absolute top-0 h-4 ${FITNESS_STATUS_BAR_COLORS.danger.track}`}
-            style={{ left: `${seg1 + seg2}%`, width: `${seg3}%` }}
-          />
-          <div
-            className={`absolute left-0 top-0 h-4 ${colors ? colors.fill : "bg-transparent"} rounded-micro`}
-            style={{ width: `${monotonyFillPercent}%` }}
-          />
-        </div>
+      <div className="flex flex-1 items-center gap-2">
+        <SegmentedTrack
+          ariaLabel={`Monotony ${fitnessData?.monotony ?? ""}`}
+          fillPercent={resolvedFill}
+          fillColor={fillColor}
+          dividers={[60, 80]}
+          segments={[
+            { left: 0, width: 60, color: progressColors.optimal.track },
+            { left: 60, width: 20, color: progressColors.warning.track },
+            { left: 80, width: 20, color: progressColors.danger.track },
+          ]}
+        />
       </div>
     );
   }
 
-  return <p className="text-mobile-caption pc:text-xs text-muted-foreground">{stat.description}</p>;
+  if (stat.key === "intensity") {
+    const intensityValue = fitnessData?.intensity;
+    if (intensityValue === undefined || !Number.isFinite(intensityValue)) {
+      return (
+        <p className="text-mobile-caption text-muted-foreground pc:text-xs">
+          {stat.description}
+        </p>
+      );
+    }
+
+    const fillColor =
+      intensityZone === "high"
+        ? progressColors.danger.fill
+        : intensityZone === "optimal"
+          ? progressColors.optimal.fill
+          : progressColors.fitness.fill;
+    const seg1 = (600 / INTENSITY_DOMAIN.max) * 100;
+    const seg2 = ((1000 - 600) / INTENSITY_DOMAIN.max) * 100;
+    const seg3 = Math.max(0, 100 - seg1 - seg2);
+    const fillPercent = toTrackPercent(
+      intensityValue,
+      INTENSITY_DOMAIN.min,
+      INTENSITY_DOMAIN.max,
+    );
+
+    return (
+      <div className="flex flex-1 items-center gap-2">
+        <SegmentedTrack
+          ariaLabel={`Strain ${intensityValue}`}
+          fillPercent={fillPercent}
+          fillColor={fillColor}
+          dividers={[seg1, seg1 + seg2]}
+          segments={[
+            { left: 0, width: seg1, color: progressColors.fitness.track },
+            { left: seg1, width: seg2, color: progressColors.optimal.track },
+            {
+              left: seg1 + seg2,
+              width: seg3,
+              color: progressColors.danger.track,
+            },
+          ]}
+        />
+      </div>
+    );
+  }
+
+  return (
+    <p className="text-mobile-caption text-muted-foreground pc:text-xs">
+      {stat.description}
+    </p>
+  );
 }

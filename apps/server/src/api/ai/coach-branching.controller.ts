@@ -1,9 +1,25 @@
 import { TodaySuggestionGuidanceService } from './today-suggestion/today-suggestion-guidance.service';
-import { Body, Controller, Get, Param, Post, Query } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  Optional,
+  Param,
+  Post,
+  Query,
+} from '@nestjs/common';
 import { CurrentUserId } from '@/utils/decorators/current-user-id.decorator';
 import { CoachBranchingService } from './coach-branching.service';
+import {
+  CoachPendingProposalService,
+  parseRequiredProposalIds,
+} from './coach-pending-proposal.service';
 import { CoachAssessmentCaseService } from './athlete-state/coach-assessment-case.service';
 import { RequiresRuntimeCapability } from '@/runtime-capabilities/requires-runtime-capability.decorator';
+import { AllowPublicDemo } from '@/public-demo/allow-public-demo.decorator';
+import { PUBLIC_DEMO_CAPABILITIES } from '@shared/public-demo-policy';
+import { SkipThrottle } from '@nestjs/throttler';
 
 type OpenBranchBody = {
   planId?: string;
@@ -63,6 +79,7 @@ type RejectDecisionBody = {
 
 type ApplyDecisionBody = {
   expectedBaseEventSeq?: number;
+  conflictAcknowledgement?: string;
 };
 
 type RebaseDecisionBody = {
@@ -76,6 +93,7 @@ export class CoachBranchingController {
     private readonly branching: CoachBranchingService,
     private readonly assessmentCases: CoachAssessmentCaseService,
     private readonly guidance: TodaySuggestionGuidanceService,
+    @Optional() private readonly pendingProposals?: CoachPendingProposalService,
   ) {}
 
   @Post('assessment-cases/:caseId/open')
@@ -218,6 +236,7 @@ export class CoachBranchingController {
     const result = await this.branching.applyDecision({
       userId,
       decisionId,
+      conflictAcknowledgement: body?.conflictAcknowledgement,
       expectedBaseEventSeq:
         typeof body?.expectedBaseEventSeq === 'number'
           ? body.expectedBaseEventSeq
@@ -287,7 +306,65 @@ export class CoachBranchingController {
   }
 
   @Get('pending-decisions')
+  @SkipThrottle({ default: true, ai: true })
   async listPendingDecisions(@CurrentUserId() userId: string) {
     return this.branching.listPendingDecisions({ userId });
+  }
+  @Get('pending-course-changes')
+  @AllowPublicDemo(PUBLIC_DEMO_CAPABILITIES.AI_HISTORY_READ)
+  @SkipThrottle({ default: true, ai: true })
+  async listPendingCourseChanges(@CurrentUserId() userId: string) {
+    return this.branching.listPendingDecisions({
+      userId,
+      allCourseChanges: true,
+    });
+  }
+
+  @Get('pending-proposals')
+  @AllowPublicDemo(PUBLIC_DEMO_CAPABILITIES.AI_HISTORY_READ)
+  @SkipThrottle({ default: true, ai: true })
+  async listPendingProposals(@CurrentUserId() userId: string) {
+    const proposals = this.pendingProposals
+      ? await this.pendingProposals.listPending(userId)
+      : [];
+    return { proposals };
+  }
+
+  @Post('pending-proposals/confirm')
+  @SkipThrottle({ default: true, ai: true })
+  async confirmPendingProposals(
+    @CurrentUserId() userId: string,
+    @Body() body?: { proposalIds?: string[] },
+  ) {
+    const proposalIds = parseRequiredProposalIds(body?.proposalIds);
+    if (!this.pendingProposals) {
+      return { appliedIds: [], results: [], failed: [] };
+    }
+    return this.pendingProposals.confirmProposals(userId, proposalIds);
+  }
+
+  @Post('pending-proposals/discard')
+  @SkipThrottle({ default: true, ai: true })
+  async discardPendingProposals(
+    @CurrentUserId() userId: string,
+    @Body() body?: { proposalIds?: string[] },
+  ) {
+    const proposalIds = parseRequiredProposalIds(body?.proposalIds);
+    if (!this.pendingProposals) {
+      return { discarded: 0, discardedIds: [] };
+    }
+    return this.pendingProposals.discardAll(userId, proposalIds);
+  }
+
+  @Delete('pending-proposals/:proposalId')
+  @SkipThrottle({ default: true, ai: true })
+  async withdrawPendingProposal(
+    @CurrentUserId() userId: string,
+    @Param('proposalId') proposalId: string,
+  ) {
+    if (!this.pendingProposals) {
+      return { id: proposalId, withdrawn: false };
+    }
+    return this.pendingProposals.withdrawProposal(userId, proposalId);
   }
 }

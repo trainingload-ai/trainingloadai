@@ -213,7 +213,6 @@ describe('ImportBatchService', () => {
       await service.createFileImportBatch({
         userId: 'user-1',
         postProcessPolicy: {
-          suppressAutomaticAiReview: true,
           suppressAthleteStateReassessment: true,
           suppressThirdPartyExport: true,
         },
@@ -240,7 +239,6 @@ describe('ImportBatchService', () => {
             requestContext: expect.objectContaining({
               source: 'upload',
               fileCount: 2,
-              suppressAutomaticAiReview: true,
               suppressAthleteStateReassessment: true,
               suppressThirdPartyExport: true,
             }),

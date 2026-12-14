@@ -60,7 +60,7 @@
     "hex": "Hex"
   },
   "sidebar": {
-    "home": "ホーム",
+    "home": "概要",
     "plan": "プラン",
     "dashboard": "概要",
     "pmc": "PMC",
@@ -80,8 +80,6 @@
     "calendarShort": "カレンダー",
     "coach": "コーチ",
     "trainingSpace": "トレーニング",
-    "focusChats": "固定したチャットと現在のチャットに絞る",
-    "focusChatsEmpty": "固定したチャットや現在のチャットはありません",
     "searchChats": "チャットを検索",
     "searchChatsPlaceholder": "タイトルまたはキーワードを入力",
     "loadingChats": "チャットを読み込み中…",
@@ -93,6 +91,11 @@
     "expand": "サイドバーを展開",
     "collapse": "サイドバーを折りたたむ",
     "resize": "サイドバーの幅を変更"
+  },
+  "MobileApp": {
+    "tabs": {
+      "today": "概要"
+    }
   },
   "MobileCalendarTimeline": {
     "durationMinutes": "{minutes} 分",
@@ -176,7 +179,10 @@
         "preview": "{sourceLabel} → {provider} ·「{activityName}」",
         "body": "このアクティビティを **{sourceLabel}** から **{provider}** へ同期できませんでした。\n\nアクティビティ：「{activityName}」\n\n外部接続を確認して、もう一度お試しください。"
       }
-    }
+    },
+    "markAllRead": "すべて既読にする",
+    "markingAllRead": "処理中…",
+    "viewAll": "すべての通知を見る"
   },
   "AiCoachPage": {
     "workspace": {
@@ -186,7 +192,8 @@
       "openCalendar": "トレーニングカレンダーを表示",
       "viewCalendar": "カレンダーを表示",
       "closePreview": "プレビューを閉じる",
-      "resizePreview": "会話とプレビューの幅を調整"
+      "resizePreview": "会話とプレビューの幅を調整",
+      "openFullPage": "フルページで開く"
     },
     "timeline": {
       "publicSummary": "分析の要約",
@@ -327,7 +334,10 @@
         "adjusting": "計画の条件を調整中",
         "weekProgress": "第 {current}/{total} 週"
       },
-      "calendarEditing": "Arranging calendar changes"
+      "calendarEditing": "Arranging calendar changes",
+      "regenerate": "再生成",
+      "questionCancelledByUser": "停止しました。再生成できます。",
+      "questionCancelledFactsChanged": "トレーニングデータが更新されました。再生成できます。"
     },
     "emptyChatHint": "直接質問するか、以下の提案から始めてください。",
     "recentActions": "最近のアクション",
@@ -344,7 +354,8 @@
       "thinking": "思考",
       "standardMode": "標準モード · 1×",
       "deepMode": "詳細モード · 3×",
-      "modelPurposeHint": "このリクエストで既定モデルまたはプロバイダーの推論モデルを選択します。"
+      "modelPurposeHint": "このリクエストで既定モデルまたはプロバイダーの推論モデルを選択します。",
+      "deepThinking": "深く考える"
     },
     "chatPlaceholder": "負荷、回復、進捗について追加で質問してください…",
     "examplesTitle": "質問例",
@@ -667,7 +678,8 @@
         "USER_THRESHOLD_UPDATE": "閾値を更新しました",
         "USER_BODY_METRIC_UPDATE": "体重を記録しました",
         "COMPETITION_EVENT_MUTATION": "大会を更新しました"
-      }
+      },
+      "viewEntity": "詳細を見る"
     },
     "decision": {
       "rejectedTitle": "不採用",
@@ -820,7 +832,8 @@
       "openAiReview": "AIレビュー",
       "last7Days": "過去 7 日",
       "last30Days": "過去 30 日",
-      "mobileSubtitle": "右へスワイプして開く"
+      "mobileSubtitle": "右へスワイプして開く",
+      "clearSearch": "検索をクリア"
     },
     "reviews": {
       "title": "AIレビュー",
@@ -1177,6 +1190,56 @@
       "pauseMotion": "アニメーションを停止",
       "resumeMotion": "アニメーションを再生",
       "latest": "最新の週に戻る"
+    },
+    "metricCard": {
+      "expandDetails": "詳細を展開",
+      "openFullAnalysis": "詳細分析",
+      "showSnapshotData": "スナップショットデータを表示",
+      "granularity": {
+        "DAY": "日別",
+        "WEEK": "週次集計",
+        "MONTH": "月次集計",
+        "QUARTER": "四半期集計",
+        "YEAR": "年次集計"
+      },
+      "pmc": {
+        "ctl": "フィットネス CTL",
+        "atl": "疲労 ATL",
+        "tsb": "フォーム TSB",
+        "load": "負荷",
+        "tsbPanelTitle": "フォーム TSB",
+        "optimalBand": "-30 〜 -10 最適"
+      },
+      "zones": {
+        "zone": "ゾーン",
+        "distribution": "割合",
+        "time": "時間",
+        "range": "範囲"
+      },
+      "curve": {
+        "profile": "指標",
+        "level": "レベル",
+        "value": "値"
+      },
+      "comparison": {
+        "effective": "適用中"
+      },
+      "table": {
+        "period": "期間"
+      }
+    },
+    "sidePanel": {
+      "loading": "読み込み中",
+      "errorTitle": "Trainingload AI で問題が発生しました",
+      "errorDescription": "現在のページへの影響はありません。アシスタントを再読み込みするか、パネルを閉じてください。",
+      "retry": "再試行",
+      "close": "閉じる",
+      "resizeLabel": "Trainingload AI パネル幅を調整",
+      "backToChat": "チャットに戻る",
+      "historyTitle": "チャット履歴",
+      "historyButton": "チャット履歴",
+      "newChat": "新しいチャット",
+      "openFullPage": "全画面で開く"
     }
   },
   "login": {
@@ -1269,48 +1332,6 @@
       },
       "account": {
         "title": "アカウント"
-      }
-    }
-  },
-  "AnalysisHubPage": {
-    "eyebrow": "ツール",
-    "title": "トレーニングツール",
-    "description": "累積進捗、負荷トレンド、パフォーマンス確認のための分析ツールをまとめたワークスペースです。",
-    "soon": "近日公開",
-    "searchPlaceholder": "ツールを検索",
-    "noResults": "一致するツールがありません",
-    "groups": {
-      "training": "トレーニング量と負荷",
-      "performance": "パフォーマンスと指標"
-    },
-    "tools": {
-      "progression": {
-        "title": "進捗",
-        "description": "月別または年別に距離、時間、活動数、負荷の累積曲線を比較します。"
-      },
-      "activityStats": {
-        "title": "アクティビティ統計",
-        "description": "トレーニング量、頻度、長期的な活動分布を確認します。"
-      },
-      "pmc": {
-        "title": "PMC 負荷",
-        "description": "Fitness、Fatigue、Form、日別トレーニング負荷の推移を確認します。"
-      },
-      "bestDistance": {
-        "title": "ベスト距離",
-        "description": "距離別のベスト記録と最近の変化を確認します。"
-      },
-      "heartRate": {
-        "title": "心拍数",
-        "description": "トレンド、ゾーン、負荷関連指標"
-      },
-      "power": {
-        "title": "パワー",
-        "description": "パワーカーブ、ゾーン、主要パワー指標"
-      },
-      "pace": {
-        "title": "ペース",
-        "description": "トレンド、スプリット、ゾーン分布"
       }
     }
   },
@@ -1817,9 +1838,9 @@
       },
       "loadSources": {
         "label": "負荷優先順位",
-        "placeholder": "パワー < 心拍数 < ペース",
+        "placeholder": "心拍数 › パワー › ペース › RPE",
         "search": "ソースを検索",
-        "description": "日次トレーニング負荷を優先順で選択するために使います。未設定時は パワー < 心拍数 < ペース が既定です。",
+        "description": "日次トレーニング負荷を優先順で選択するために使います。未設定時は 心拍数 › パワー › ペース › RPE が既定です。",
         "options": {
           "POWER": "パワー",
           "HEART_RATE": "心拍数",
@@ -1840,6 +1861,16 @@
         "label": "高度しきい値（m）",
         "placeholder": "e.g. 100",
         "default": "デフォルト 3m"
+      },
+      "swimPoolLength": {
+        "label": "デフォルトのプール長",
+        "description": "AIコーチのスイムメニュー作成、新規スイムセッションの初期値、およびウォッチ自動同期で優先的に使用されます。",
+        "customLabel": "カスタムプール長",
+        "unitLabel": "プール長の単位",
+        "defaultTag": "デフォルト",
+        "invalid": "10〜1000の数値を入力してください",
+        "saved": "デフォルトのプール長を保存しました",
+        "saveFailed": "プール長の保存に失敗しました"
       }
     },
     "calibrateButton": "アクティビティから補正",
@@ -1957,8 +1988,6 @@
       "selectSport": "競技を選択",
       "selectBenchmark": "基準値を選択",
       "referenceValue": "基準値",
-      "current": "（現在）",
-      "currentUsed": "現在適用中: {benchmark}",
       "columns": {
         "order": "順序",
         "name": "名前",
@@ -1978,8 +2007,19 @@
       "sports": {
         "run": "ラン",
         "cycling": "サイクリング",
-        "swim": "スイム"
-      }
+        "swim": "スイム",
+        "general": "共通"
+      },
+      "applyDefaultTemplate": "デフォルトテンプレートを適用",
+      "benchmarkConvertedNotice": "選択した基準に合わせてゾーンを自動換算しました。",
+      "benchmarkTemplateNotice": "この基準のデフォルト割合テンプレートにリセットしました。",
+      "validation": {
+        "percentRange": "パーセント範囲は {min}%〜{max}% の間で指定してください。",
+        "customPaceRange": "カスタムペースは生理学的に妥当な範囲（{range}）内で指定してください。",
+        "monotonicity": "下限は上限より小さく、各ゾーンは重複なく単調に並べてください。",
+        "invalidBounds": "有効な数値のゾーン境界を入力してください。"
+      },
+      "inheritedFromGeneralHrNotice": "この種目専用の心拍ゾーンはまだ設定されていないため、共通の心拍ゾーンを継承しています。保存すると種目別の設定が作成されます。"
     }
   },
   "ActivityTimeline": {
@@ -2219,9 +2259,10 @@
     }
   },
   "SwimOverview": {
-    "speed": "速度",
+    "speed": "平均ペース",
     "strokes": "スイムストローク数",
-    "swolf": "SWOLF"
+    "swolf": "SWOLF",
+    "noLengthData": "長さごとのデータはありません。上のアクティビティ概要をご覧ください。"
   },
   "ActivityNotFound": {
     "title": "アクティビティが見つかりません",
@@ -3277,6 +3318,31 @@
         "details": "Pace zones are calculated from your current training profile.",
         "noData": "No threshold pace is available yet. Complete a run with valid distance and time data.",
         "dependency": "Current threshold pace (TP) is {pace} {unit}. Pace zones that depend on TP are recalculated when TP changes."
+      },
+      "editInSettings": "設定で編集 →",
+      "rangeYear": "1年",
+      "singlePointTrendHint": "記録が増えると推移トレンドが表示されます。",
+      "wPrime": {
+        "title": "W'",
+        "description": "無酸素作業容量",
+        "details": "W' はクリティカルパワー (CP) を超える強度で発揮できる有限の無酸素エネルギー量を示し、スプリントやインターバル耐性を反映します。"
+      },
+      "dPrime": {
+        "title": "D'",
+        "description": "無酸素距離容量",
+        "details": "D' はクリティカルスピード (CS) を超えるペースで走行できる有限の距離を示し、高強度での余力を反映します。"
+      },
+      "aetPace": {
+        "title": "有酸素閾値ペース (AeT)",
+        "description": "有酸素閾値ペース",
+        "details": "有酸素閾値 (AeT) ペースは有酸素ベースの上限を示し、これを超えると血中乳酸がベースラインから上昇し始めます。",
+        "unit": "/km"
+      },
+      "weight": {
+        "title": "体重",
+        "description": "体重推移",
+        "details": "体重はパワーウェイトレシオ (W/kg)、登坂効率、ランニングエコノミーに直結します。長期推移の把握が調整に役立ちます。",
+        "unit": "kg"
       }
     }
   },
@@ -3385,7 +3451,9 @@
     "bestDistance": "ベスト距離",
     "notifications": "Notifications",
     "tools": "トレーニングツール",
-    "signOut": "Sign out"
+    "signOut": "Sign out",
+    "askCoach": "Trainingload AI に質問",
+    "closeCoach": "Trainingload AI を閉じる"
   },
   "settings": {
     "settings": "設定",
@@ -3561,7 +3629,8 @@
     "calendarSubscriptionReset": "購読リンクをリセット",
     "calendarSubscriptionResetDone": "購読リンクをリセットしました",
     "aiSubmitted": "Generation request submitted",
-    "aiSubmitFailed": "Failed to submit generation request"
+    "aiSubmitFailed": "Failed to submit generation request",
+    "templates": "テンプレート"
   },
   "CalendarSettings": {
     "title": "カレンダー設定",
@@ -3689,7 +3758,40 @@
     "selectedDateLabel": "選択日",
     "viewDay": "日を表示",
     "planCycleLabel": "プラン周期",
-    "planWorkoutCount": "{count} 件のワークアウト"
+    "planWorkoutCount": "{count} 件のワークアウト",
+    "cardDensity": {
+      "expanded": {
+        "label": "展開",
+        "description": "タイトル、説明、グラフ、トレーニング指標"
+      },
+      "medium": {
+        "label": "標準",
+        "description": "タイトル、グラフ、トレーニング指標（説明なし）"
+      },
+      "compact": {
+        "label": "コンパクト",
+        "description": "タイトルとトレーニング指標のみ"
+      }
+    },
+    "workoutDetails": "詳細を表示",
+    "dragDialogHandle": "ワークアウトウィンドウをドラッグ。矢印キーでも移動できます。",
+    "dragDialogMoved": "ワークアウトウィンドウを移動しました",
+    "writeComment": "コメントを書く",
+    "sendComment": "コメントを送信",
+    "interactions": {
+      "markersCleared": "{count}日分のマーカーを削除しました",
+      "markersUpdated": "{count}日分のマーカーを更新しました",
+      "coachRangePrompt": "現在の体力とカレンダーのマーカーを踏まえ、{range}のトレーニングを計画または調整してください。",
+      "activityFallback": "このアクティビティ",
+      "coachActivityPrompt": "アクティビティ「{name}」を分析し、回復と今後のトレーニングを提案してください。",
+      "activityDeleted": "アクティビティを削除しました",
+      "activityDeleteFailed": "アクティビティを削除できませんでした",
+      "noWeekActivity": "今週の記録はありません",
+      "selectedDays": "{count}日を選択（{from} – {to}）",
+      "askCoach": "AIに調整を依頼",
+      "cancelSelection": "選択を解除",
+      "dayMenuTrigger": "{date} に追加"
+    }
   },
   "NewUserDialog": {
     "title": "Getting Started Setup",
@@ -3789,7 +3891,8 @@
     "disabled": "オフ — AI プロバイダーへ新しいデータは送信されません",
     "privacyPolicy": "プライバシーポリシーを読む",
     "reviewAction": "共有内容を確認",
-    "error": "選択を保存できませんでした。接続を確認してもう一度お試しください。"
+    "error": "選択を保存できませんでした。接続を確認してもう一度お試しください。",
+    "acceptShort": "同意する"
   },
   "OnboardingPage": {
     "hero": {
@@ -3904,7 +4007,8 @@
       },
       "platforms": {
         "title": "プラットフォームを連携",
-        "description": "よく使うトレーニングプラットフォームを連携します。新しいアクティビティを自動同期できます。"
+        "description": "よく使うトレーニングプラットフォームを連携します。新しいアクティビティを自動同期できます。",
+        "empty": "接続できるサービスはまだありません。後で設定から接続できます。"
       },
       "upload": {
         "title": "アクティビティファイルをアップロード",
@@ -3976,7 +4080,8 @@
       "toAiConsent": "AI の設定へ進む",
       "uploadLater": "後でアップロード",
       "applyEstimate": "推定値を使う",
-      "finish": "開始"
+      "finish": "開始",
+      "retry": "再試行"
     },
     "done": {
       "toast": "設定が完了しました"
@@ -3984,7 +4089,19 @@
     "errors": {
       "birthMonth": "有効な生年月を入力してください。",
       "height": "有効な身長を入力してください。",
-      "save": "保存できませんでした。もう一度お試しください"
+      "save": "保存できませんでした。もう一度お試しください",
+      "weight": "有効な体重を入力してください。",
+      "maxHR": "有効な最大心拍数を入力してください。",
+      "restHR": "有効な安静時心拍数を入力してください。",
+      "heartRateGap": "最大心拍数は安静時心拍数より 40 bpm 以上高く設定してください。",
+      "ftp": "FTP は 50〜600 の範囲で入力してください。"
+    },
+    "picker": {
+      "confirm": "確定",
+      "clear": "クリア",
+      "notSet": "未設定",
+      "year": "年",
+      "month": "月"
     }
   },
   "WelcomeDialog": {
@@ -4019,9 +4136,9 @@
       "MARATHON": "マラソン"
     },
     "backToGoal": "すべての{goal}プラン",
-    "createDraft": "下書きプランを作成",
-    "creatingDraft": "下書きを作成中…",
-    "createDraftFailed": "下書きプランを作成できませんでした。日程を確認して、もう一度お試しください。",
+    "createDraft": "トレーニングプランに追加",
+    "creatingDraft": "トレーニングプランに追加中…",
+    "createDraftFailed": "テンプレートをトレーニングプランに追加できませんでした。日程を確認して、もう一度お試しください。",
     "checkingAccess": "機能の利用可否を確認中…",
     "memberCoachSummary": "プラン開始後、AIコーチがトレーニングの完了状況、負荷、回復状態、予定の変更を踏まえ、適切なタイミングで調整を提案します。",
     "officialTraining": "公式トレーニング",
@@ -4407,7 +4524,8 @@
       "HEART_RATE": "Heart rate",
       "POWER": "Power",
       "PACE": "Pace",
-      "UNSUPPORTED": "Unsupported"
+      "UNSUPPORTED": "Unsupported",
+      "CADENCE": "ケイデンス / ピッチ"
     },
     "targetSources": {
       "BASE": "Base value",
@@ -4439,7 +4557,11 @@
         "PADDLES": "Paddles",
         "PULL_BUOY": "Pull Buoy",
         "SNORKEL": "Snorkel"
-      }
+      },
+      "poolLengthLabel": "プール長",
+      "poolLengthCustom": "カスタムプール長",
+      "poolLengthUnit": "プール長の単位",
+      "poolMultipleWarning": "Garmin 同期では距離をプール長（{poolLength}{unit}）の倍数にしてください。"
     },
     "states": {
       "emptyStructure": "No workout steps yet. Start by adding a step or a repeat module.",
@@ -4447,7 +4569,9 @@
       "noTargetInput": "This target type does not require an extra input",
       "noZones": "No zones available",
       "unsupportedTarget": "This legacy target type is not editable here yet",
-      "invalidRange": "The start value cannot be greater than the end value"
+      "invalidRange": "The start value cannot be greater than the end value",
+      "expandedStepCount": "{count} / {max} ステップ",
+      "stepLimitWarning": "展開ステップ数（{count}）が Garmin の上限（{max}）を超えています。"
     }
   },
   "SportCatalog": {
@@ -4584,11 +4708,15 @@
       },
       "notes": {
         "label": "Notes",
-        "placeholder": "Additional notes, precautions, or reminders..."
+        "placeholder": "Additional notes, precautions, or reminders...",
+        "truncationHint": "{count} / {limit} 文字（{limit} 文字を超えると Garmin で切り詰められます）"
       },
       "rules": {
         "label": "ルール",
         "placeholder": "Paste workout text or structured content..."
+      },
+      "name": {
+        "truncationHint": "{count} / {limit} 文字（{limit} 文字を超えると Garmin で切り詰められます）"
       }
     },
     "manual": {
@@ -4644,6 +4772,7 @@
     },
     "buttons": {
       "close": "閉じる",
+      "backToDetails": "詳細に戻る",
       "delete": "削除",
       "uploadFit": "Upload FIT",
       "validate": "Validate Input",
@@ -4868,7 +4997,9 @@
       "activityCount": "{count} 件のアクティビティ",
       "noPlanTarget": "プラン目標なし",
       "chartAria": "今週の実績負荷と計画負荷",
-      "noData": "今週の負荷データはありません"
+      "noData": "今週の負荷データはありません",
+      "loadUnitHintLabel": "トレーニング負荷について",
+      "loadUnitHint": "トレーニング負荷は時間と強度からセッションおよび週間のストレスを数値化します（TSS：トレーニングストレススコア相当）。"
     },
     "summary": {
       "title": "サマリー",
@@ -5006,7 +5137,9 @@
       "actionFailed": "Could not update the suggestion",
       "coachPrompt": "今日のコーチ提案を確認し、次に何をするか一緒に判断してください。",
       "trainingWindowClosed": "今日は新しいトレーニングを追加する時間ではありません",
-      "workoutAlreadyExists": "今日のトレーニングはすでに登録されています"
+      "workoutAlreadyExists": "今日のトレーニングはすでに登録されています",
+      "askTrainingloadAi": "Trainingload AI に聞く",
+      "viewFullAdvice": "アドバイス全文を見る"
     },
     "workoutMatching": {
       "title": "トレーニングの関連を確認",
@@ -5015,6 +5148,113 @@
       "manual": "手動で関連付け",
       "manualLabel": "{activity}を手動で関連付け",
       "workout": "トレーニング"
+    },
+    "workbenchSections": {
+      "runningAbility": "ランニング能力",
+      "powerAbility": "パワー能力",
+      "swimmingAbility": "スイム能力",
+      "zoneDistribution": "ゾーン分布",
+      "runningVolume": "ラン走行量",
+      "cyclingVolume": "バイク練習量",
+      "swimmingVolume": "スイム練習量",
+      "triathlonVolume": "3種目トレーニング量",
+      "fitnessCurve": "フィットネス曲線（PMC）",
+      "strengthMetrics": "筋トレ指標",
+      "recoveryAndHealth": "リカバリーと健康",
+      "currentState": "現在の状態",
+      "runningThresholds": "ラン閾値",
+      "cyclingThresholds": "バイク閾値",
+      "swimmingThresholds": "スイム閾値",
+      "triathlonThresholds": "3種目閾値",
+      "thisWeek": "今週",
+      "strengthStats": "週間筋トレ統計"
+    },
+    "workbenchConfigurator": {
+      "editDashboard": "ダッシュボードを編集",
+      "done": "完了",
+      "cancel": "キャンセル",
+      "presets": "プリセット",
+      "customized": "カスタム",
+      "resetCurrentPreset": "現在のプリセットを初期状態に戻す",
+      "editShort": "編集",
+      "switchPresetAria": "ダッシュボードのプリセットを切り替え",
+      "editDashboardAria": "ダッシュボードのレイアウトを編集",
+      "presetSheetTitle": "プリセット",
+      "presetResetToast": "デフォルトレイアウトに戻しました",
+      "mainChartsTab": "メインチャート",
+      "statusMetricsTab": "状態と指標",
+      "columnTabsAria": "ダッシュボードのセクション",
+      "addMetricShort": "指標",
+      "addMetricAria": "{title} に指標を追加",
+      "addSection": "セクションを追加",
+      "newSectionPlaceholder": "新しいセクション名...",
+      "sectionTitlePlaceholder": "セクション名",
+      "emptySectionHint": "右上の「+」からカードを追加できます",
+      "lockedSectionBadge": "固定",
+      "dragSectionAria": "セクション {title} をドラッグして並び替え",
+      "dragWidgetAria": "指標 {title} をドラッグして並び替え",
+      "deleteSectionAria": "セクション {title} を削除",
+      "removeWidgetAria": "指標 {title} を削除",
+      "presetNames": {
+        "running": "ランニング",
+        "cycling": "サイクリング",
+        "swimming": "スイミング",
+        "triathlon": "トライアスロン",
+        "strength": "筋力トレーニング"
+      }
+    },
+    "workbenchWidgets": {
+      "paceZonesRun": "ランニングペースゾーン",
+      "paceZonesCycling": "サイクリング速度ゾーン",
+      "paceZonesSwim": "スイムペースゾーン",
+      "powerZonesCycling": "サイクリングパワーゾーン",
+      "hrZones": "心拍ゾーン",
+      "hrZonesRun": "ランニング心拍ゾーン",
+      "hrZonesCycling": "サイクリング心拍ゾーン",
+      "hrZonesSwim": "スイム心拍ゾーン",
+      "totalVolumeKg": "筋力総負荷量",
+      "sessions": "筋力回数",
+      "totalSets": "筋力合計セット数",
+      "speedRun": "ランニングペース",
+      "speedCycling": "サイクリング速度",
+      "speedSwim": "スイムペース",
+      "weekSpeedRun": "今週のランニングペース",
+      "weekSpeedCycling": "今週のサイクリング速度",
+      "weekSpeedSwim": "今週のスイムペース"
+    },
+    "workbenchUnits": {
+      "sessions": "回",
+      "sets": "セット",
+      "steps": "歩"
+    },
+    "deepAnalytics": {
+      "range30d": "30日",
+      "range90d": "90日",
+      "rangeYtd": "年初来",
+      "closeFocusedView": "フォーカス表示を閉じる",
+      "noDataInRange": "選択した期間にデータがありません",
+      "dailyTss": "日次 TSS",
+      "dailyLoad": "日次負荷",
+      "tsbPanelTitle": "フォーム TSB",
+      "optimalBandLabel": "-30 〜 -10 最適域",
+      "profile": "項目",
+      "level": "レベル",
+      "power": "パワー",
+      "peakPower": "ピークパワー",
+      "weekly5m": "週間 5m",
+      "best5m": "5分ベスト",
+      "neuromuscular": "神経筋",
+      "anaerobic": "無酸素",
+      "vo2Max": "VO2Max",
+      "threshold": "閾値",
+      "distance": "距離",
+      "pace": "ペース",
+      "bestPace": "ベストペース",
+      "duration": "時間",
+      "hr": "心拍",
+      "peakHr": "ピーク心拍",
+      "wkg": "W/kg",
+      "levelDistribution": "レベル分布"
     }
   },
   "V2PlanPage": {
@@ -5322,6 +5562,8 @@
       "more": "その他の操作",
       "export": "エクスポート",
       "delete": "削除",
+      "deleteSuccess": "アクティビティを削除しました",
+      "deleteFailed": "アクティビティを削除できませんでした",
       "exportFailed": "エクスポートに失敗しました。後でもう一度お試しください",
       "confirmDeleteTitle": "このアクティビティを削除しますか？",
       "confirmDeleteDescription": "この操作は元に戻せません。",
@@ -5376,7 +5618,8 @@
       "enableSourceImport": "接続元のインポートを有効化",
       "checkSourceConnection": "接続元を確認",
       "dataUnavailable": "現在はアクティビティの概要のみ利用でき、詳細な記録は取得できていません。",
-      "why": "なぜ？"
+      "why": "なぜ？",
+      "thirdPartySource": "外部ソース"
     },
     "logStrength": {
       "cardTitle": "筋トレを記録",
@@ -5470,6 +5713,48 @@
     "start": {
       "iconAria": "プランを開始",
       "disabledHasActivePlan": "すでに進行中のプランがあります。先に一時停止または終了してください。"
+    },
+    "templateLibraryDialog": {
+      "title": "プランテンプレート",
+      "description": "週間スケジュールをプレビューし、メインプランに直接追加できます。",
+      "loadingTemplate": "テンプレートを読み込み中...",
+      "backToTemplates": "テンプレート一覧に戻る",
+      "detailSubtitle": "{weeks} 週間 · 週 {days} 回 · 既存のワークアウトを上書きせずに追加",
+      "goal5k": "5K",
+      "goal10k": "10K",
+      "goalHalfMarathon": "ハーフマラソン",
+      "goalMarathon": "マラソン",
+      "emptyForDistance": "この距離のテンプレートはありません",
+      "failedToLoad": "テンプレートの読み込みに失敗しました",
+      "failedToPreview": "テンプレートのプレビュー生成に失敗しました",
+      "importSuccess": "「{title}」をトレーニングプランに追加しました",
+      "defaultTemplateName": "テンプレート",
+      "importFailed": "インポートに失敗しました。もう一度お試しください",
+      "weeksShort": "{weeks}週",
+      "daysPerWeekShort": "週{days}回",
+      "bestForPrefix": "対象：",
+      "startDate": "開始日",
+      "trainingDays": "トレーニング曜日",
+      "selectDays": "曜日を選択",
+      "weekdaySeparator": "・",
+      "weekdayMon": "月",
+      "weekdayTue": "火",
+      "weekdayWed": "水",
+      "weekdayThu": "木",
+      "weekdayFri": "金",
+      "weekdaySat": "土",
+      "weekdaySun": "日",
+      "cycleDuration": "期間",
+      "weeksOption": "{weeks} 週間",
+      "weeklyPreviewHeading": "週間スケジュールプレビュー（全 {weeks} 週）",
+      "updatingPreview": "プレビューを更新中...",
+      "sessionsCount": "{count} セッション",
+      "keySession": "重点",
+      "customizeWithAi": "Trainingload AI でカスタマイズ",
+      "customizePrompt": "公式テンプレート「{title}」（{weeks} 週間・週 {days} 回）を {startDate} から始めたいです。現在のフィットネスと負荷状態を踏まえて適性を評価し、今後 2 週間分のカスタムメニューを作成してください。",
+      "importing": "インポート中...",
+      "importAction": "マイプランにインポート",
+      "weekLabel": "第{week}週"
     }
   },
   "V2DayPage": {
@@ -6285,73 +6570,6 @@
       }
     }
   },
-  "V2MetricsPage": {
-    "metricCards": {
-      "trainingLoad": {
-        "title": "トレーニング負荷",
-        "body": "CTL、ATL、疲労の変化を確認します。"
-      },
-      "power": {
-        "title": "パワー",
-        "body": "FTPとパワーゾーンを管理します。"
-      },
-      "heartRate": {
-        "title": "心拍",
-        "body": "閾値心拍とドリフトを確認します。"
-      },
-      "pace": {
-        "title": "ペース",
-        "body": "ラン閾値とペース傾向を確認します。"
-      }
-    },
-    "toast": {
-      "inProgress": "近日公開"
-    },
-    "header": {
-      "badge": "指標",
-      "title": "トレーニング指標",
-      "description": "負荷、パワー、心拍、ペースを一つの画面で確認します。",
-      "coreMetric": "主要指標"
-    },
-    "loadTrend": {
-      "title": "負荷傾向",
-      "viewLoad": "負荷を見る",
-      "currentDone": "現在の疲労",
-      "emptyTitle": "負荷傾向はまだありません",
-      "emptyDescription": "アクティビティをアップロードまたは同期すると、トレーニング負荷を計算して傾向を表示します。"
-    },
-    "entry": {
-      "title": "指標への入口"
-    },
-    "recentTrends": {
-      "title": "最近の傾向",
-      "fitnessUp": {
-        "title": "体力傾向"
-      },
-      "fatigueHigh": {
-        "title": "疲労状態"
-      },
-      "efficiencyStable": {
-        "title": "効率の確認"
-      }
-    },
-    "explanation": {
-      "title": "概要",
-      "body": "これらの指標はアクティビティデータと個人閾値から計算され、負荷と回復の判断を助けます。"
-    },
-    "weeklyFocus": {
-      "title": "今週",
-      "loadProgress": {
-        "label": "ACWR"
-      },
-      "hrDrift": {
-        "label": "回復負荷"
-      },
-      "intensityDistribution": {
-        "label": "単調度"
-      }
-    }
-  },
   "TimeFilters": {
     "granularity": {
       "placeholder": "粒度を選択",
@@ -6403,7 +6621,11 @@
       "relativeIntensity": "相対強度",
       "estimatedIf": "推定強度（IF）",
       "schematic": "トレーニング構成（概略）",
-      "time": "時間"
+      "time": "時間",
+      "duration": "時間",
+      "cadence": "ケイデンス",
+      "target": "目標",
+      "targetNotSet": "数値目標は未設定"
     },
     "empty": "可視化データはありません"
   },
@@ -6902,7 +7124,21 @@
     "back": "戻る",
     "forward": "進む",
     "navigation": "ウィンドウナビゲーション",
-    "appName": "Trainingload.ai Personal"
+    "appName": "Trainingload.ai Personal",
+    "breadcrumbLabel": "パンくずリスト",
+    "breadcrumbs": {
+      "health": "ヘルス",
+      "notifications": "通知",
+      "stats": "統計",
+      "search": "検索",
+      "activityDetail": "アクティビティ詳細",
+      "fitnessMetric": "フィットネス指標",
+      "templates": "テンプレート",
+      "planDetail": "トレーニングプラン",
+      "createPlan": "新規プラン",
+      "exerciseLibrary": "エクササイズライブラリ",
+      "day": "日別トレーニング"
+    }
   },
   "VdotForecast": {
     "expected": "4週間後の推定 最大酸素摂取量 {value}",
@@ -7147,7 +7383,7 @@
       "confirm": "Confirm",
       "review": "Review course and weekly impact",
       "needsCorrection": "These changes need attention before confirmation. Continue editing this draft.",
-      "issueFallback": "Course availability or training compatibility needs another check.",
+      "issueFallback": "トレーニングの空き状況や整合性を再確認する必要があります。",
       "stages": {
         "EDITING": "{count} changes in draft",
         "ARRANGING": "Arranging courses · {completed}/{total}",
@@ -7158,37 +7394,37 @@
         "DISCARDED": "Draft discarded"
       },
       "issues": {
-        "FIXED_REST_DAY": "A course is still on a fixed rest day.",
-        "UNAVAILABLE_DATE": "A course falls on an unavailable date.",
-        "DAILY_TIME_BUDGET": "The combined courses exceed the available time.",
-        "DAILY_TIME_UNVERIFIED": "The total duration could not be verified.",
-        "CALENDAR_REVIEW_FAILED": "The plan may have changed. Check the affected courses and review again.",
-        "DUPLICATE_POSITION": "Courses share the same calendar slot. Adjust their date or order.",
-        "EMPTY_PLAN": "No executable training courses remain. Retain at least one course.",
-        "EMPTY_TRAINING_WEEK": "No training remains this week. Check whether a full rest week is intended.",
-        "INVALID_PERIOD": "Check the plan duration.",
-        "INVALID_SCHEDULE": "A course has an invalid week or day.",
-        "LONG_SESSION_NOT_REDUCED": "Check the long session reduction in the recovery week.",
-        "MISSING_DISCIPLINE": "Courses for a required sport are missing.",
-        "PHASE_COVERAGE": "Training phases do not cover the whole plan.",
-        "PHASE_TARGET_DURATION": "Phase duration is outside the agreed target range.",
-        "PHASE_TARGET_MISMATCH": "Course phases differ from the agreed overall plan.",
-        "POST_RECOVERY_LOAD_JUMP_REVIEW": "Check the load increase after the recovery week.",
-        "RECOVERY_LOAD_UNVERIFIED": "Recovery week load could not be verified.",
-        "RECOVERY_NOT_REDUCED": "Recovery week volume has not been reduced. Adjust the affected courses.",
-        "REPEATED_WEEKS_REVIEW": "Repeated weekly structure needs a progression review.",
-        "UNAVAILABLE_DAY": "A course falls on an unavailable weekday.",
-        "UNBOUNDED_DISTANCE_SESSION": "A distance-based course needs a duration range.",
-        "UNKNOWN_DURATION": "Unknown course durations prevent a complete weekly total.",
-        "VOLUME_JUMP_REVIEW": "Check the increase in weekly training volume.",
-        "WEEKDAY_BUDGET_START_DATE_REQUIRED": "Confirm the plan start date to check daily time limits.",
-        "WEEKLY_DAY_BUDGET": "Training days exceed weekly availability.",
-        "WEEK_TARGET_COVERAGE": "Some weeks are missing training targets.",
-        "WEEK_TARGET_DURATION": "Weekly course duration is outside the plan target range.",
-        "WEEK_TARGET_LOAD": "Weekly load is outside the plan target range.",
-        "WEEK_TARGET_LOAD_UNVERIFIED": "Weekly load could not be fully verified.",
-        "WEEK_TARGET_TRAINING_DAYS": "Training days differ from the weekly target range.",
-        "DAILY_TIME_BUDGET_REVIEW": "The combined daily duration needs a review."
+        "FIXED_REST_DAY": "固定の休養日にワークアウトが残っています。",
+        "UNAVAILABLE_DATE": "トレーニング不可日にワークアウトが配置されています。",
+        "DAILY_TIME_BUDGET": "同日の合計時間が利用可能な時間を超えています。",
+        "DAILY_TIME_UNVERIFIED": "合計トレーニング時間を確認できませんでした。",
+        "CALENDAR_REVIEW_FAILED": "プランが変更された可能性があります。対象のワークアウトを確認して再チェックしてください。",
+        "DUPLICATE_POSITION": "同じカレンダー枠に複数のワークアウトが重複しています。日付または順序を調整してください。",
+        "EMPTY_PLAN": "実行可能なワークアウトが残っていません。少なくとも 1 つ残してください。",
+        "EMPTY_TRAINING_WEEK": "今週のトレーニングが残っていません。完全休養週で問題ないか確認してください。",
+        "INVALID_PERIOD": "プランの期間を確認してください。",
+        "INVALID_SCHEDULE": "ワークアウトの週または日付が無効です。",
+        "LONG_SESSION_NOT_REDUCED": "回復週のロングセッションの削減を確認してください。",
+        "MISSING_DISCIPLINE": "必要な種目のワークアウトが不足しています。",
+        "PHASE_COVERAGE": "トレーニングフェーズがプラン全体をカバーしていません。",
+        "PHASE_TARGET_DURATION": "フェーズ期間が合意した目標範囲外です。",
+        "PHASE_TARGET_MISMATCH": "ワークアウトのフェーズが合意した全体プランと一致していません。",
+        "POST_RECOVERY_LOAD_JUMP_REVIEW": "回復週後の負荷増加を確認してください。",
+        "RECOVERY_LOAD_UNVERIFIED": "回復週の負荷を確認できませんでした。",
+        "RECOVERY_NOT_REDUCED": "回復週のトレーニング量が削減されていません。対象ワークアウトを調整してください。",
+        "REPEATED_WEEKS_REVIEW": "同じ週構成が続いています。漸進性の確認が必要です。",
+        "UNAVAILABLE_DAY": "トレーニング不可の曜日にワークアウトが配置されています。",
+        "UNBOUNDED_DISTANCE_SESSION": "距離ベースのワークアウトには所要時間の目安が必要です。",
+        "UNKNOWN_DURATION": "所要時間不明のワークアウトがあるため週間合計を算出できません。",
+        "VOLUME_JUMP_REVIEW": "週間トレーニング量の増加幅を確認してください。",
+        "WEEKDAY_BUDGET_START_DATE_REQUIRED": "日別の時間上限を確認するにはプラン開始日を確定してください。",
+        "WEEKLY_DAY_BUDGET": "週間トレーニング日数が利用可能な日数を超えています。",
+        "WEEK_TARGET_COVERAGE": "トレーニング目標が設定されていない週があります。",
+        "WEEK_TARGET_DURATION": "週間トレーニング時間がプランの目標範囲外です。",
+        "WEEK_TARGET_LOAD": "週間負荷がプランの目標範囲外です。",
+        "WEEK_TARGET_LOAD_UNVERIFIED": "週間負荷を完全に検証できませんでした。",
+        "WEEK_TARGET_TRAINING_DAYS": "週間トレーニング日数が目標範囲と異なります。",
+        "DAILY_TIME_BUDGET_REVIEW": "1 日の合計トレーニング時間の確認が必要です。"
       },
       "week": "Week {week}",
       "pendingDelete": "Pending deletion",
@@ -7200,7 +7436,8 @@
       "legendMove": "Move / postpone: paired dates",
       "legendDelete": "Delete: marked at original date",
       "legendSkip": "Skip: retain course and date",
-      "undo": "Undo this change",
+      "undo": "この変更を取り消す",
+      "undoShort": "取り消す",
       "courseDay": "Week {week} · day {day}",
       "block": "Weeks {from}–{to}",
       "save": "Save",
@@ -7209,7 +7446,87 @@
       "waitingForCoach": "Saved · Waiting for coach assessment",
       "evaluating": "Saved · Coach is assessing",
       "evaluated": "Saved · Coach assessment completed",
-      "reviewIncomplete": "Saved · Assessment incomplete"
+      "reviewIncomplete": "Saved · Assessment incomplete",
+      "pendingSummary": "{count} 件の変更を確認してください",
+      "confirmChanges": "変更を確定",
+      "conflictTitle": "日程の重複を確認",
+      "conflictDescription": "対象日には休養、病気、けが、休暇、または大会の記録があります。それでも練習を設定しますか？既存の記録は保持されます。",
+      "confirmDespiteConflicts": "重複を了承して確定",
+      "partiallyApplied": "{count} 件を適用しました。残りの変更を確認してください。",
+      "partiallyCancelled": "{count} 件を取り消しました。残りの変更は保持されます。",
+      "needsReassessment": "予定が更新されました。この変更を再評価してください。",
+      "reassess": "再評価",
+      "reassessPrompt": "最新の予定に基づいてこの変更を再評価してください。元の依頼の範囲をすべて維持し、関連する日付のカレンダーマーカーと大会を確認してください。適用せず、確認用の新しい下書きを作成してください。",
+      "pendingAdd": "追加予定",
+      "badgeAdd": "追加",
+      "badgeDelete": "削除",
+      "badgeMove": "日程変更",
+      "badgeUpdate": "調整",
+      "summaryReady": "確認待ちの変更 ({count})",
+      "summaryConflictCount": "競合 {count} 件",
+      "summaryChecking": "変更を確認中 ({count})...",
+      "summaryWaitingCoach": "コーチの説明完了を待機中 ({count})...",
+      "summaryBlocked": "変更の修正が必要",
+      "discardShort": "破棄",
+      "groupSchedule": "スケジュール変更",
+      "groupDayMarkers": "カレンダー状態",
+      "groupMetrics": "フィットネス指標",
+      "groupCompetitions": "レース・大会",
+      "groupMemory": "メモリ",
+      "groupActivities": "アクティビティ",
+      "inlineConflict": "{date} は{kind}に設定されています",
+      "badgeClear": "解除",
+      "badgeCancel": "キャンセル",
+      "badgeRestore": "復元",
+      "badgeForget": "忘却",
+      "proposalBefore": "変更前",
+      "proposalAfter": "変更後",
+      "proposalZoneImpact": "ゾーンと負荷への影響",
+      "proposalMemoryDiff": "athlete.md 差分",
+      "proposalMemoryVersion": "v{version}",
+      "proposalDeleteWarning": "確定するとこのアクティビティは完全に削除され、トレーニング負荷が再計算されます。",
+      "proposalDates": "対象日",
+      "proposalNote": "メモ",
+      "proposalAction": "操作",
+      "proposalLocation": "場所",
+      "proposalImportance": "優先度",
+      "loadPreviewSummary": "予想負荷の変化 {delta}",
+      "loadPreviewNextWeekTsb": "来週末の予想TSB {tsb}",
+      "loadGuardrailWeeklyRamp": "週間負荷が +{pct}% 増加（{weekStart}〜）",
+      "loadGuardrailDeepFatigue": "予想TSBが {tsb} まで低下（{date}）",
+      "loadGuardrailConsecutiveHard": "{days} 日連続の高負荷トレーニング（{date} まで）",
+      "badgeLink": "紐付け",
+      "badgeUnlink": "解除",
+      "proposalActivity": "アクティビティ",
+      "proposalLinkedWorkout": "予定ワークアウト",
+      "proposalPreviousWorkout": "以前の紐付け",
+      "proposalViewActivity": "アクティビティ詳細",
+      "reviewRequired": "この下書きはまだ確認が完了していません。再確認するか破棄してやり直してください。",
+      "coachReviewIncomplete": "コーチの評価が完了するまで待ってから確定してください。",
+      "planChanged": "この下書きの作成後に公開スケジュールが変更されました。下書きを破棄するか、コーチに最新スケジュールでの再調整を依頼してください。",
+      "operationInProgress": "別のカレンダー操作が進行中です。少し待ってから再試行してください。",
+      "conflictRefreshNeeded": "一部の日付が休養日や大会と重複しています。最新の競合情報を読み込みました。確認してから確定してください。",
+      "zoneImpactPower": "パワーゾーンを再計算します",
+      "zoneImpactHr": "心拍ゾーンを再計算します",
+      "zoneImpactPace": "ペースゾーンを再計算します",
+      "zoneImpactVo2max": "VO2max の基準値を更新します",
+      "destructiveReviewTitle": "完全削除の確認",
+      "destructiveReviewDescription": "確定する前に、完全に削除されるアクティビティを確認してください。この操作は取り消せません。",
+      "confirmDestructive": "削除して確定",
+      "pendingChangedNotice": "保留中の変更が更新されました。最新の内容を確認してから確定してください。",
+      "proposalCleared": "消去",
+      "proposalDistance": "距離",
+      "proposalTargetTime": "目標タイム",
+      "proposalStartTime": "開始時刻",
+      "proposalTimezone": "タイムゾーン",
+      "proposalTitle": "タイトル",
+      "proposalSport": "スポーツ",
+      "proposalGoalType": "目標タイプ",
+      "proposalDate": "日付",
+      "proposalEndDate": "終了日",
+      "proposalTargetDayManual": "対象日の手動設定値",
+      "proposalTargetDayEffective": "対象日の有効値",
+      "proposalChanges": "変更項目"
     }
   },
   "RollingPlan": {
@@ -7376,5 +7693,176 @@
     "chooseCourse": "ワークアウトを選択",
     "skipCourse": "関連付けずに記録",
     "noCourses": "この日に関連付けられる筋力トレーニングはありません。"
+  },
+  "CalendarSchedule": {
+    "types": {
+      "COMPETITION": "レース",
+      "SICK": "体調不良",
+      "INJURED": "怪我",
+      "REST": "休息日",
+      "VACATION": "休暇",
+      "NOTE": "メモ"
+    },
+    "dialog": {
+      "create": "{type}を追加",
+      "edit": "{type}を編集",
+      "view": "{type}",
+      "description": "レースとカレンダーの予定を管理します。",
+      "competitionDescription": "レースの日程、重要度、メモを設定します。"
+    },
+    "fields": {
+      "type": "種類",
+      "title": "タイトル",
+      "startDate": "開始日",
+      "endDate": "終了日",
+      "description": "説明（任意）",
+      "titlePlaceholder": "タイトルを入力",
+      "competitionNamePlaceholder": "例：秋ハーフマラソン",
+      "descriptionPlaceholder": "目標タイムやメモを入力（任意）"
+    },
+    "validation": {
+      "rangeTooLong": "予定のマークは最大60日までです。"
+    },
+    "feedback": {
+      "saved": "予定を保存しました",
+      "removed": "予定を削除しました"
+    },
+    "actions": {
+      "delete": "削除",
+      "cancel": "キャンセル",
+      "save": "保存"
+    },
+    "importance": {
+      "CRITICAL": "最重要",
+      "HIGH": "重要",
+      "MEDIUM": "通常",
+      "LOW": "優先度低"
+    }
+  },
+  "TrainingCompletion": {
+    "title": "トレーニングの達成状況",
+    "weeklySessions": "今週の完了セッション",
+    "completedScheduled": "完了 / 予定",
+    "weeklyDaily": "今週の日別セッション",
+    "date": "日付",
+    "completed": "完了",
+    "scheduled": "予定",
+    "throughToday": "今日までの達成率",
+    "completionProgress": "今日までに予定されたセッションの達成率",
+    "dueSummary": "今日まで {completed} / {total} 件 · 今後の予定は対象外",
+    "noDue": "今日までの予定はありません",
+    "recent": "直近4週間の記録",
+    "sessionsUnit": "件",
+    "trainingDays": "トレーニング日数 {count} 日",
+    "recentDaily": "直近28日間の日別完了セッション",
+    "rangeByDate": "{from} – {to} · 予定日で集計",
+    "weekNavigation": "トレーニング週の選択",
+    "weekLabel": "トレーニング週",
+    "weekNumber": "第{week}週",
+    "intensityLegend": "薄い → 濃い：完了セッション数が少ない → 多い",
+    "earlier": "以前の週を読み込む"
+  },
+  "CalendarWorkoutSession": {
+    "overview": "概要",
+    "workout": "ワークアウト",
+    "activity": "アクティビティ",
+    "comments": "コメント",
+    "comparison": "トレーニング比較",
+    "actual": "実績",
+    "planned": "予定",
+    "duration": "時間",
+    "distance": "距離",
+    "load": "負荷",
+    "recorded": "アクティビティ記録済み",
+    "doneWithoutRecord": "トレーニング完了・アクティビティ未記録",
+    "noActivity": "アクティビティはまだありません",
+    "strengthSummary": "{exercises} 種目を記録・{sets} セット完了",
+    "noStrengthDetails": "アクティビティは連携済みですが、種目とセットの詳細はありません。",
+    "loading": "アクティビティを読み込み中…",
+    "loadFailed": "アクティビティを読み込めません。再試行してください。",
+    "retry": "再試行",
+    "linkedActivity": "連携アクティビティ",
+    "activityFallback": "アクティビティ",
+    "manual": "手動記録",
+    "manageLink": "連携を管理",
+    "strengthEmptyHint": "実施した種目とセットを記録するか、既存の筋力アクティビティを連携できます。",
+    "emptyHint": "既存のアクティビティを連携すると、実際のトレーニングデータを確認できます。",
+    "logStrength": "筋力アクティビティを記録",
+    "linkExisting": "既存のアクティビティを連携",
+    "processing": "アクティビティを保存しました。トレーニングデータを処理中…",
+    "externalSync": {
+      "groupLabel": "外部プラットフォームの同期状態",
+      "lastSyncedAt": "最終同期: {time}",
+      "toastSynced": "{provider} に同期しました",
+      "toastQueued": "{provider} への同期をキューに追加しました",
+      "toastUnsupported": "{provider} はこのワークアウトに対応していません",
+      "toastFailed": "{provider} への同期に失敗しました",
+      "statuses": {
+        "synced": "同期済み",
+        "degraded": "同期済み（一部簡略化）",
+        "notSynced": "未同期",
+        "pending": "同期中",
+        "failed": "同期失敗",
+        "conflict": "同期競合",
+        "unsupported": "非対応",
+        "outOfWindow": "7日間の同期対象外",
+        "pastDate": "過去の日付"
+      },
+      "reasons": {
+        "outOfWindow": "今後7日以内の予定ワークアウトのみ同期されます。対象期間に入ると自動同期されます。",
+        "pastDate": "過去の日付は同期できません。",
+        "notPlanned": "アクティビティ未連携の予定ワークアウトのみ同期できます。",
+        "unsupportedSport": "このプラットフォームはこの種目に対応していません。",
+        "unsupported": "このプラットフォームはこのワークアウト形式に対応していません。",
+        "degraded": "互換性のため一部のターゲットが簡略化されました。",
+        "connectionInvalid": "連携の認証が切れているか権限が不足しています。設定から再連携してください。",
+        "rateLimited": "プラットフォームのレート制限に達しました。しばらくしてからお試しください。",
+        "conflict": "同期の競合が発生しました。クリックして再同期できます。",
+        "failed": "同期に失敗しました。クリックして再試行できます。",
+        "targetRangeInvalid": "ターゲットゾーンの設定に問題があります。アカウント設定でペース・心拍・パワーゾーンを確認して再試行してください。",
+        "swimPoolRequired": "プール長の設定が必要です。プール長を設定して再試行してください。",
+        "stepLimitExceeded": "ワークアウトのステップ数がプラットフォームの上限を超えています。"
+      },
+      "actions": {
+        "clickSync": "クリックして今すぐ同期",
+        "clickResync": "クリックして再同期"
+      }
+    }
+  },
+  "AthleteMemory": {
+    "title": "アスリートメモリ",
+    "description": "コーチは各ターンの開始時にこの文書を読み込みます。内容を確認・編集できます。",
+    "toggleTitle": "会話をまたぐ記憶",
+    "consentRequired": "記憶をオンにする前に、プライバシーと AI で AI データ共有を有効にしてください。",
+    "unavailable": "サーバー側で機能が無効になっているため、記憶は利用できません。",
+    "updatedAt": "最終更新：{date}",
+    "edit": "記憶を編集",
+    "save": "変更を保存",
+    "cancel": "キャンセル",
+    "loading": "読み込み中…",
+    "retry": "再試行",
+    "loadErrorTitle": "記憶を一時的に読み込めません",
+    "loadErrorDescription": "接続を確認してもう一度お試しください。保存済みの記憶は変更されていません。",
+    "saveError": "記憶の変更を保存できませんでした。",
+    "updated": "記憶を更新しました",
+    "preferenceEnabled": "会話をまたぐ記憶はオンです",
+    "preferenceDisabled": "会話をまたぐ記憶はオフです",
+    "memoriesCleared": "会話をまたぐ記憶をすべて削除しました",
+    "clearAction": "すべての記憶を削除",
+    "clearConfirmTitle": "保存済みの記憶をすべて消去しますか？",
+    "exportError": "記憶をエクスポートできませんでした。",
+    "documentDescription": "コーチは各ターンの開始時にこの文書を読み込みます。内容を確認・編集できます。",
+    "documentLabel": "記憶ドキュメント",
+    "documentHelp": "Markdown 対応、最大 {count} 文字。空の文書を保存すると内容を消去します。",
+    "documentConflict": "文書が更新されました。編集中の内容は保持されています。最新の内容を確認してから保存してください。",
+    "latestDocument": "最新の文書",
+    "reviewedLatest": "このバージョンで編集を続ける",
+    "saving": "保存中…",
+    "clearDescription": "文書を消去し、会話をまたぐ記憶をオフにします。",
+    "export": "Markdown をダウンロード",
+    "toggleDescription": "トレーニング経験、好み、目標、最近の状況を一つの文書にまとめます。",
+    "emptyDescription": "記憶はまだありません。ここに情報を追加するか、今後の会話からコーチに整理してもらえます。",
+    "clearConfirmDescription": "athlete.md を消去し、記憶をオフにします。この操作は取り消せません。",
+    "back": "戻る"
   }
 }

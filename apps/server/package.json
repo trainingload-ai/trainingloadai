@@ -1,6 +1,6 @@
 {
   "name": "@trainingloadai/server",
-  "version": "1.3.4",
+  "version": "1.4.0",
   "description": "",
   "author": "",
   "private": true,
@@ -255,6 +255,14 @@
       "types": "./src/api/intervals-icu/intervals-icu-export.service.ts",
       "default": "./src/api/intervals-icu/intervals-icu-export.service.ts"
     },
+    "./api/intervals-icu/intervals-icu-plan-listener.service": {
+      "types": "./src/api/intervals-icu/intervals-icu-plan-listener.service.ts",
+      "default": "./src/api/intervals-icu/intervals-icu-plan-listener.service.ts"
+    },
+    "./api/intervals-icu/intervals-icu-plan-sync-lock.service": {
+      "types": "./src/api/intervals-icu/intervals-icu-plan-sync-lock.service.ts",
+      "default": "./src/api/intervals-icu/intervals-icu-plan-sync-lock.service.ts"
+    },
     "./api/intervals-icu/intervals-icu-plan-sync.service": {
       "types": "./src/api/intervals-icu/intervals-icu-plan-sync.service.ts",
       "default": "./src/api/intervals-icu/intervals-icu-plan-sync.service.ts"
@@ -262,6 +270,10 @@
     "./api/intervals-icu/intervals-icu-scheduled-sync.task": {
       "types": "./src/api/intervals-icu/intervals-icu-scheduled-sync.task.ts",
       "default": "./src/api/intervals-icu/intervals-icu-scheduled-sync.task.ts"
+    },
+    "./api/intervals-icu/intervals-icu-workout-builder.mapper": {
+      "types": "./src/api/intervals-icu/intervals-icu-workout-builder.mapper.ts",
+      "default": "./src/api/intervals-icu/intervals-icu-workout-builder.mapper.ts"
     },
     "./api/intervals-icu/intervals-icu.module": {
       "types": "./src/api/intervals-icu/intervals-icu.module.ts",
@@ -383,17 +395,9 @@
       "types": "./src/app.module.ts",
       "default": "./src/app.module.ts"
     },
-    "./athlete-memory/application/apply-memory-operations.service": {
-      "types": "./src/athlete-memory/application/apply-memory-operations.service.ts",
-      "default": "./src/athlete-memory/application/apply-memory-operations.service.ts"
-    },
     "./athlete-memory/application/athlete-memory-preference.service": {
       "types": "./src/athlete-memory/application/athlete-memory-preference.service.ts",
       "default": "./src/athlete-memory/application/athlete-memory-preference.service.ts"
-    },
-    "./athlete-memory/domain/memory-operation": {
-      "types": "./src/athlete-memory/domain/memory-operation.ts",
-      "default": "./src/athlete-memory/domain/memory-operation.ts"
     },
     "./athlete-state/athlete-state.events": {
       "types": "./src/athlete-state/athlete-state.events.ts",
@@ -494,6 +498,10 @@
     "./importing/canonical-activity.types": {
       "types": "./src/importing/canonical-activity.types.ts",
       "default": "./src/importing/canonical-activity.types.ts"
+    },
+    "./importing/cross-source-activity-match.policy": {
+      "types": "./src/importing/cross-source-activity-match.policy.ts",
+      "default": "./src/importing/cross-source-activity-match.policy.ts"
     },
     "./importing/external-activity-identity-extension.port": {
       "types": "./src/importing/external-activity-identity-extension.port.ts",
@@ -622,6 +630,10 @@
     "./integrations/external-provider/external-provider-webhook-inbox.service": {
       "types": "./src/integrations/external-provider/external-provider-webhook-inbox.service.ts",
       "default": "./src/integrations/external-provider/external-provider-webhook-inbox.service.ts"
+    },
+    "./integrations/external-provider/external-provider-webhook-signal.service": {
+      "types": "./src/integrations/external-provider/external-provider-webhook-signal.service.ts",
+      "default": "./src/integrations/external-provider/external-provider-webhook-signal.service.ts"
     },
     "./integrations/intervals-icu/intervals-icu-integration.module": {
       "types": "./src/integrations/intervals-icu/intervals-icu-integration.module.ts",
@@ -867,10 +879,6 @@
       "types": "./src/workers/worker-drain-progress.ts",
       "default": "./src/workers/worker-drain-progress.ts"
     },
-    "./workers/workers/activity-ai-review.worker": {
-      "types": "./src/workers/workers/activity-ai-review.worker.ts",
-      "default": "./src/workers/workers/activity-ai-review.worker.ts"
-    },
     "./workers/workers/activity-map-thumb.worker": {
       "types": "./src/workers/workers/activity-map-thumb.worker.ts",
       "default": "./src/workers/workers/activity-map-thumb.worker.ts"
@@ -886,10 +894,6 @@
     "./workers/workers/fitness-assessment.worker": {
       "types": "./src/workers/workers/fitness-assessment.worker.ts",
       "default": "./src/workers/workers/fitness-assessment.worker.ts"
-    },
-    "./workers/workers/review.worker": {
-      "types": "./src/workers/workers/review.worker.ts",
-      "default": "./src/workers/workers/review.worker.ts"
     },
     "./importing/activity-dataset-repair": {
       "types": "./src/importing/activity-dataset-repair.ts",
@@ -935,6 +939,10 @@
       "types": "./src/api/plan/application/plan-delivery-read.service.ts",
       "default": "./src/api/plan/application/plan-delivery-read.service.ts"
     },
+    "./api/plan/application/plan-delivery-window.service": {
+      "types": "./src/api/plan/application/plan-delivery-window.service.ts",
+      "default": "./src/api/plan/application/plan-delivery-window.service.ts"
+    },
     "./routes/routes.module": {
       "types": "./src/routes/routes.module.ts",
       "default": "./src/routes/routes.module.ts"
@@ -967,9 +975,13 @@
       "types": "./src/api/plan/application/plan-external-sync.service.ts",
       "default": "./src/api/plan/application/plan-external-sync.service.ts"
     },
-    "./rolling-plan/rolling-plan-runtime.module": {
-      "types": "./src/rolling-plan/rolling-plan-runtime.module.ts",
-      "default": "./src/rolling-plan/rolling-plan-runtime.module.ts"
+    "./athlete-memory/application/athlete-memory-document.service": {
+      "types": "./src/athlete-memory/application/athlete-memory-document.service.ts",
+      "default": "./src/athlete-memory/application/athlete-memory-document.service.ts"
+    },
+    "./athlete-memory/domain/memory-document": {
+      "types": "./src/athlete-memory/domain/memory-document.ts",
+      "default": "./src/athlete-memory/domain/memory-document.ts"
     }
   }
 }

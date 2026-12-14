@@ -51,7 +51,7 @@ export const planByIdTool: AiToolDef<Input, PlanSnapshotToolOutput> =
         calendarFrom: {
           type: 'string',
           description:
-            'Read related standalone and other-plan courses from this inclusive calendar date YYYY-MM-DD; use with calendarTo for SCHEDULE coordination.',
+            'Read the current plan’s related courses from this inclusive calendar date YYYY-MM-DD; use with calendarTo for calendar coordination.',
         },
         calendarTo: {
           type: 'string',

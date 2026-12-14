@@ -1,7 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { notFound } from "next/navigation";
+import { notFound, useSearchParams } from "next/navigation";
 import { useActivityId } from "@/hooks/useActivityId";
 import { useGetActivity } from "@/hooks/useActivities";
 import { useMobileViewport } from "@/hooks/use-mobile";
@@ -12,7 +12,12 @@ import {
 } from "@/api/activities";
 import { useTranslations } from "next-intl";
 import React, { useEffect } from "react";
-import { AlertCircle, BellRing, Loader2 } from "lucide-react";
+import {
+  AlertCircleIcon,
+  Loading03Icon,
+  Notification02Icon,
+} from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import { getActivityDetailState } from "@shared/activity-detail";
 import { ActivityHeader } from "./components/ActivityHeader";
 import { useMobileNavigation } from "@/components/mobile-app/components/MobileNavigationProvider";
@@ -21,6 +26,7 @@ import {
   trackProductFunnelEvent,
 } from "@deployment/managed-ui";
 import { getLocalizedActivityTitle } from "@/lib/activity-title";
+import { resolveActivityDetailSectionParam } from "@/lib/activity-detail-policy";
 
 const CommonActivityDetail = dynamic(
   () => import("./components/common-activity"),
@@ -42,7 +48,7 @@ function ActivityDetailLoading() {
   return (
     <div className="flex min-h-[55dvh] items-center justify-center">
       <div className="text-center">
-        <div className="mx-auto mb-4 h-8 w-8 animate-spin rounded-full border-b-2 border-foreground" />
+        <HugeIcon icon={Loading03Icon} className="mx-auto mb-4 h-8 w-8 animate-spin text-foreground" aria-hidden="true" />
         <p className="text-sm text-muted-foreground">{t("loading")}</p>
       </div>
     </div>
@@ -68,35 +74,35 @@ function ProcessingPlaceholder({
 }) {
   return (
     <div className="mx-auto flex min-h-[70vh] w-full max-w-2xl items-center justify-center px-4">
-      <div className="w-full space-y-4 rounded-2xl border bg-card p-6 md:p-8">
+      <div className="w-full space-y-4 rounded-card bg-card p-6 shadow-card md:p-8">
         <ActivityHeader activity={activity} />
 
-        <div className="space-y-4 border-t pt-4">
+        <div className="space-y-4 pt-4">
           <div className="flex items-start gap-3">
             {failed ? (
-              <AlertCircle className="mt-0.5 h-6 w-6 text-red-600" />
+              <HugeIcon icon={AlertCircleIcon} className="mt-1 h-6 w-6 text-destructive" />
             ) : (
-              <div className="relative mt-0.5">
-                <BellRing className="h-6 w-6 text-blue-600" />
-                <Loader2 className="absolute -right-1 -top-1 h-3.5 w-3.5 animate-spin text-blue-500" />
+              <div className="relative mt-1">
+                <HugeIcon icon={Notification02Icon} className="h-6 w-6 text-info" />
+                <HugeIcon icon={Loading03Icon} className="absolute -right-1 -top-1 h-3.5 w-3.5 animate-spin text-info" />
               </div>
             )}
             <div className="space-y-1">
-              <h1 className="text-xl font-semibold">{title}</h1>
-              <p className="text-sm text-muted-foreground">{description}</p>
+              <h1 className="text-title font-semibold">{title}</h1>
+              <p className="text-body text-muted-foreground">{description}</p>
             </div>
           </div>
 
-          <div className="rounded-md border bg-neutral-100 dark:bg-muted/45 p-4">
-            <div className="text-mobile-caption pc:text-xs text-muted-foreground">{statusLabel}</div>
-            <div className="mt-1 text-sm font-medium">{statusValue}</div>
+          <div className="rounded-control bg-surface p-4">
+            <div className="text-mobile-caption pc:text-caption text-muted-foreground">{statusLabel}</div>
+            <div className="mt-1 text-body font-medium">{statusValue}</div>
           </div>
 
           <div
             className={
               failed
-                ? "rounded-md border border-red-200 bg-red-50 p-4 text-sm text-red-700 dark:border-red-950/40 dark:bg-red-950/20 dark:text-red-300"
-                : "rounded-md border bg-blue-50 p-4 text-sm text-blue-700 dark:border-blue-950/40 dark:bg-blue-950/20 dark:text-blue-300"
+                ? "rounded-control bg-destructive-soft p-4 text-body text-destructive"
+                : "rounded-control bg-info-soft p-4 text-body text-info"
             }
           >
             {note}
@@ -109,6 +115,10 @@ function ProcessingPlaceholder({
 
 const ActivityDetailPage = () => {
   const activityId = useActivityId();
+  const searchParams = useSearchParams();
+  const initialSection =
+    resolveActivityDetailSectionParam(searchParams?.get("section")) ??
+    undefined;
   const { data: activity, isLoading } = useGetActivity(activityId || "");
   const t = useTranslations("ActivityDetail");
   const tActivityTitle = useTranslations("ActivityTitle");
@@ -153,7 +163,12 @@ const ActivityDetailPage = () => {
   }
 
   if (isMobile) {
-    return <MobileActivityDetailPageContent previewActivity={activity} />;
+    return (
+      <MobileActivityDetailPageContent
+        previewActivity={activity}
+        initialSection={initialSection}
+      />
+    );
   }
 
   // Activity existence was validated above; the state was derived before the

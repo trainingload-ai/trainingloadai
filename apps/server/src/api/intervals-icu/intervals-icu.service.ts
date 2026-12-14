@@ -439,17 +439,16 @@ export class IntervalsIcuService {
     }
   }
 
-  /** 固定申请完整 WRITE scopes（含 CALENDAR），避免后续功能再重授权。 */
+  /** Request minimal scopes: read-only for inbound data, write only for outbound planned workouts. */
   private oauthScopes(_dto: StartIntervalsIcuOAuthDto) {
-    // OAuth 绑定一次后会覆盖 API Key 绑定，所以这里按平台集成需要申请完整权限。
-    // 计划课 UI 先禁用不代表 OAuth 不申请 CALENDAR；否则后续打开功能会要求用户重新授权。
-    // Intervals.icu 的 WRITE scope 隐含 READ，不能同时传同一类的 READ 和 WRITE。
-    // FITNESS 不是 Intervals.icu 当前支持的 OAuth scope。
+    // Completed activities, wellness, and athlete profile are strictly inbound-only.
+    // Only CALENDAR:WRITE is requested so Trainingload.ai can push planned workouts.
+    // FITNESS is not a supported Intervals.icu OAuth scope.
     return [
-      'ACTIVITY:WRITE',
+      'ACTIVITY:READ',
       'CALENDAR:WRITE',
-      'WELLNESS:WRITE',
-      'SETTINGS:WRITE',
+      'WELLNESS:READ',
+      'SETTINGS:READ',
     ];
   }
 
@@ -672,18 +671,18 @@ export class IntervalsIcuService {
       dto.syncScheduledActivities ??
       existingConnection?.syncScheduledActivities ??
       true;
-    const syncPlannedWorkouts =
-      dto.syncPlannedWorkouts ?? existingPlanSync.syncPlannedWorkouts ?? false;
+    // Intervals.icu planned workout sync is strictly upload-only to protect the single primary plan.
+    const syncPlannedWorkouts = false;
     const exportPlannedWorkouts =
       dto.exportPlannedWorkouts ??
       existingPlanSync.exportPlannedWorkouts ??
       false;
     const syncWellness =
       dto.syncWellness ?? existingConnection?.syncWellness ?? false;
-    const exportWellness =
-      dto.exportWellness ?? existingConnection?.exportWellness ?? false;
-    const exportActivities =
-      dto.exportActivities ?? existingConnection?.exportActivities ?? false;
+    // Wellness is strictly inbound-only (no outbound wellness relay).
+    const exportWellness = false;
+    // Completed activities are strictly inbound-only (no outbound activity relay).
+    const exportActivities = false;
     const syncSportSettings =
       dto.syncSportSettings ?? existingConnection?.syncSportSettings ?? false;
     const exportSportSettings = false;
@@ -782,8 +781,9 @@ export class IntervalsIcuService {
         );
       });
     }
-    // 如果需要同步计划课，排队首同步
-    if (syncPlannedWorkouts || exportPlannedWorkouts) {
+    // 如果需要同步计划课，确保同步状态行并排队首同步
+    if (exportPlannedWorkouts) {
+      await this.ensurePlanSyncState(connection.id, userId, true);
       await this.intervalsIcuPlanSync
         .syncConnectionWeek({
           userId,
@@ -832,18 +832,18 @@ export class IntervalsIcuService {
       dto.syncScheduledActivities ??
       existingConnection?.syncScheduledActivities ??
       true;
-    const syncPlannedWorkouts =
-      dto.syncPlannedWorkouts ?? existingPlanSync.syncPlannedWorkouts ?? false;
+    // Intervals.icu planned workout sync is strictly upload-only to protect the single primary plan.
+    const syncPlannedWorkouts = false;
     const syncWellness =
       dto.syncWellness ?? existingConnection?.syncWellness ?? false;
-    const exportActivities =
-      dto.exportActivities ?? existingConnection?.exportActivities ?? false;
+    // Completed activities are strictly inbound-only (no outbound activity relay).
+    const exportActivities = false;
     const exportPlannedWorkouts =
       dto.exportPlannedWorkouts ??
       existingPlanSync.exportPlannedWorkouts ??
       false;
-    const exportWellness =
-      dto.exportWellness ?? existingConnection?.exportWellness ?? false;
+    // Wellness is strictly inbound-only (no outbound wellness relay).
+    const exportWellness = false;
     const syncSportSettings =
       dto.syncSportSettings ?? existingConnection?.syncSportSettings ?? false;
     const exportSportSettings = false;
@@ -984,9 +984,10 @@ export class IntervalsIcuService {
     }
 
     let plannedWorkoutSync: Record<string, unknown> | null = null;
-    if (syncPlannedWorkouts || exportPlannedWorkouts) {
+    if (exportPlannedWorkouts) {
+      await this.ensurePlanSyncState(connection.id, userId, Boolean(apiKey));
       try {
-        // 连接时只做计划课的当前窗口同步；历史完成活动仍走 initial activity sync。
+        // 连接时只做计划课的当前窗口上行同步；历史完成活动仍走 initial activity sync。
         plannedWorkoutSync = await this.intervalsIcuPlanSync.syncConnectionWeek(
           {
             userId,
@@ -1043,13 +1044,22 @@ export class IntervalsIcuService {
     const canonical = canonicalSettingsUpdateData({
       provider: ThirdPartyProvider.intervals_icu,
       connection,
-      patch: legacySettingsPatch(dto as Record<string, unknown>),
+      patch: {
+        ...legacySettingsPatch(dto as Record<string, unknown>),
+        exportActivitiesAutomatically: false,
+        importPlannedWorkouts: false,
+        exportWellness: false,
+      },
     });
 
     const updated = await this.providerConnections.model().update({
       where: { id: connection.id },
       data: canonical.data as Prisma.ExternalProviderConnectionUncheckedUpdateInput,
     });
+
+    if (canonical.settings.exportPlannedWorkouts) {
+      await this.ensurePlanSyncState(connection.id, userId, false);
+    }
 
     return this.toConnectionStatus(updated);
   }
@@ -1300,15 +1310,14 @@ export class IntervalsIcuService {
       newest: dto?.newest,
       reason: 'manual',
     });
-    const plannedWorkouts =
-      flags.syncPlannedWorkouts || flags.exportPlannedWorkouts
-        ? await this.intervalsIcuPlanSync.syncConnectionWeek({
-            userId,
-            connection,
-            weekStart: dto?.plannedWorkoutWeekStart,
-            trigger: 'manual',
-          })
-        : null;
+    const plannedWorkouts = flags.exportPlannedWorkouts
+      ? await this.intervalsIcuPlanSync.syncConnectionWeek({
+          userId,
+          connection,
+          weekStart: dto?.plannedWorkoutWeekStart,
+          trigger: 'manual',
+        })
+      : null;
     const wellness =
       connection.syncWellness === true
         ? await this.syncWellnessForConnection({
@@ -1524,6 +1533,31 @@ export class IntervalsIcuService {
     }
   }
 
+  /** Ensures the Track 1/2 sync state row exists and clears any prior auth block on reconnect. */
+  private async ensurePlanSyncState(
+    connectionId: string,
+    userId: string,
+    clearBlocked: boolean,
+  ) {
+    if (typeof this.prisma.$executeRawUnsafe !== 'function') return;
+    await this.prisma
+      .$executeRawUnsafe(
+        `INSERT INTO t_external_plan_sync_state (
+           connection_id, user_id, provider, created_at, updated_at
+         )
+         VALUES ($1, $2, 'intervals_icu'::enum_third_party_provider, NOW(), NOW())
+         ON CONFLICT (connection_id) DO UPDATE
+           SET blocked_reason = CASE WHEN $3::boolean THEN NULL ELSE t_external_plan_sync_state.blocked_reason END,
+               next_retry_at = CASE WHEN $3::boolean THEN NULL ELSE t_external_plan_sync_state.next_retry_at END,
+               retry_count = CASE WHEN $3::boolean THEN 0 ELSE t_external_plan_sync_state.retry_count END,
+               updated_at = NOW()`,
+        connectionId,
+        userId,
+        clearBlocked,
+      )
+      .catch(() => undefined);
+  }
+
   /**
    * 转换连接状态
    * @param connection
@@ -1557,7 +1591,8 @@ export class IntervalsIcuService {
     return {
       ...canonicalConnectionStatus('intervals_icu', connection, {
         settings: {
-          importPlannedWorkouts: Boolean(planSync.syncPlannedWorkouts),
+          exportActivitiesAutomatically: false,
+          importPlannedWorkouts: false,
           exportPlannedWorkouts: Boolean(planSync.exportPlannedWorkouts),
         },
       }),
@@ -1572,13 +1607,13 @@ export class IntervalsIcuService {
       oauthAthleteName: cleanString(oauth.athlete?.name) ?? null,
       syncActivities: connection.syncActivities,
       syncScheduledActivities: connection.syncScheduledActivities,
-      syncPlannedWorkouts: Boolean(planSync.syncPlannedWorkouts),
+      syncPlannedWorkouts: false,
       syncWellness: connection.syncWellness,
-      exportActivities: connection.exportActivities,
+      exportActivities: false,
       exportPlannedWorkouts: Boolean(planSync.exportPlannedWorkouts),
-      exportWellness: connection.exportWellness,
+      exportWellness: false,
       syncSportSettings: connection.syncSportSettings,
-      exportSportSettings: connection.exportSportSettings ?? false,
+      exportSportSettings: false,
       plannedWorkoutSync: {
         lastStartedAt: planSync.lastStartedAt ?? null,
         lastCompletedAt: planSync.lastCompletedAt ?? null,

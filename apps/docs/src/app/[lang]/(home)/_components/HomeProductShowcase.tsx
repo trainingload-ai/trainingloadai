@@ -72,21 +72,21 @@ const PREVIEW_COPY: Record<PreviewLocale, PreviewCopy> = {
 const HOME_PREVIEW_COPY: Record<PreviewLocale, PreviewCopy> = {
   en: {
     webAlt:
-      "Trainingload.ai Web home showing today's guidance, current plan, and training status",
+      "Trainingload.ai Web Overview showing today's guidance, current plan, and training status",
     mobileAlt:
       "Trainingload.ai iOS Today screen showing guidance, today's workout, and weekly load",
   },
   zh: {
-    webAlt: "Trainingload.ai Web 首页展示今日建议、当前计划与训练状态",
+    webAlt: "Trainingload.ai Web 概览展示今日建议、当前计划与训练状态",
     mobileAlt: "Trainingload.ai iOS 今日页展示智能建议、当天训练与本周负荷",
   },
   "zh-hant": {
-    webAlt: "Trainingload.ai Web 首頁展示今日建議、目前計畫與訓練狀態",
+    webAlt: "Trainingload.ai Web 概覽展示今日建議、目前計畫與訓練狀態",
     mobileAlt: "Trainingload.ai iOS 今日頁展示今日建議、當天訓練與本週負荷",
   },
   ja: {
     webAlt:
-      "今日のアドバイス、現在のプラン、トレーニング状態を表示するTrainingload.ai Webホーム",
+      "今日のアドバイス、現在のプラン、トレーニング状態を表示するTrainingload.ai Web概要",
     mobileAlt:
       "アドバイス、今日のワークアウト、週間負荷を表示するTrainingload.ai iOSの今日画面",
   },
@@ -101,9 +101,9 @@ const SURFACE_BY_SOURCE_INDEX: Record<number, PreviewSurface> = {
 
 const APP_PATH_BY_SURFACE: Record<PreviewSurface, string> = {
   home: "",
-  plan: "/plans",
+  plan: "/plans/templates",
   calendar: "/calendar",
-  analysis: "/analysis",
+  analysis: "/?section=pmc",
   coach: "/ai-coach",
 };
 
@@ -121,13 +121,6 @@ function previewAssets(
   theme: "light" | "dark",
 ) {
   const suffix = theme === "dark" ? "-dark" : "";
-
-  if (surface === "analysis") {
-    return {
-      web: productScreenshotUrl(`/5k-training-plan/web-plan${suffix}-v2-${locale}.png`),
-      mobile: `/5k-training-plan/mobile-analysis${suffix}-v2-${locale}.png`,
-    };
-  }
 
   return {
     web: productScreenshotUrl(`/5k-training-plan/web-${surface}${suffix}-v2-${locale}.png`),

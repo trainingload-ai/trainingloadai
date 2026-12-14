@@ -17,7 +17,10 @@ import {
   activityPolylineFingerprint,
   normalizeActivityPolylines,
 } from '@/utils/activity-polyline.util';
-import { WorkerDrainProgress } from '../worker-drain-progress';
+import {
+  startWorkerPolling,
+  WorkerDrainProgress,
+} from '../worker-drain-progress';
 import { RuntimeCapabilityService } from '@/runtime-capabilities/runtime-capability.service';
 import { RuntimeJobSupervisor } from '@/runtime-capabilities/runtime-job-supervisor.service';
 import { renderLocalRouteThumbnail } from '@/maps/local-route-thumbnail.renderer';
@@ -173,19 +176,14 @@ export class ActivityMapThumbWorkerService
 
   private start() {
     if (this.timer) return;
-    this.timer = setInterval(() => {
-      void this.drain().catch((error) => {
-        this.logger.error(
-          `[活动地图缩略图][消费] 拉取队列失败: ${
-            error instanceof Error ? error.message : String(error)
-          }`,
-        );
-      });
-    }, this.pollMs());
-    void this.drain();
+    this.stopping = false;
+    this.timer = startWorkerPolling(this.logger, this.pollMs(), () =>
+      this.drain(),
+    );
   }
 
   private stop() {
+    this.stopping = true;
     if (this.timer) clearInterval(this.timer);
     this.timer = null;
   }
@@ -219,11 +217,11 @@ export class ActivityMapThumbWorkerService
         FROM t_activity_map_thumb_job
         WHERE (
           status IN ('PENDING', 'FAILED')
-          AND available_at <= NOW()
+          AND available_at <= (NOW() AT TIME ZONE 'UTC')
         ) OR (
           status = 'RUNNING'
           AND lease_expires_at IS NOT NULL
-          AND lease_expires_at <= NOW()
+          AND lease_expires_at <= (NOW() AT TIME ZONE 'UTC')
         )
         ORDER BY available_at ASC, created_at ASC
         LIMIT ${batchSize}
@@ -232,9 +230,9 @@ export class ActivityMapThumbWorkerService
       UPDATE t_activity_map_thumb_job j
       SET
         status = 'RUNNING',
-        lease_expires_at = NOW() + (${this.leaseMs()} * INTERVAL '1 millisecond'),
+        lease_expires_at = (NOW() AT TIME ZONE 'UTC') + (${this.leaseMs()} * INTERVAL '1 millisecond'),
         lock_token = ${lockToken},
-        updated_at = NOW()
+        updated_at = NOW() AT TIME ZONE 'UTC'
       FROM picked
       WHERE j.id = picked.id
       RETURNING
@@ -284,11 +282,11 @@ export class ActivityMapThumbWorkerService
         r2_url = ${payload.r2Url},
         r2_dark_key = ${payload.darkR2Key},
         r2_dark_url = ${payload.darkR2Url},
-        generated_at = NOW(),
+        generated_at = NOW() AT TIME ZONE 'UTC',
         last_error = NULL,
         lease_expires_at = NULL,
         lock_token = NULL,
-        updated_at = NOW()
+        updated_at = NOW() AT TIME ZONE 'UTC'
       WHERE id = ${job.id}
         AND lock_token = ${job.lockToken}
     `;
@@ -318,54 +316,30 @@ export class ActivityMapThumbWorkerService
   }
 
   private async markFailure(job: ClaimedJob, errorMessage: string) {
-    const row = await this.prisma.$queryRaw<
-      Array<{ attempts: number; max_attempts: number }>
-    >`
-      UPDATE t_activity_map_thumb_job
-      SET
-        status = 'FAILED',
-        attempts = attempts + 1,
-        last_error = ${errorMessage},
-        lease_expires_at = NULL,
-        lock_token = NULL,
-        updated_at = NOW()
-      WHERE id = ${job.id}
-        AND lock_token = ${job.lockToken}
-      RETURNING attempts, max_attempts
-    `;
-    const updated = row[0];
-    if (!updated) {
-      this.logger.error(
-        `[活动地图缩略图][失败] 未能更新失败状态（可能 lock_token 已失效） jobId=${job.id} activityId=${job.activityId} msg="${errorMessage}"`,
+    const attempts = job.attempts + 1;
+    const exhausted = attempts >= job.maxAttempts;
+    const delay = exhausted ? 0 : this.mapThumbJobService.backoffMs(attempts);
+    // Release ownership only when the next deadline or terminal state is visible.
+    const { count } = await this.prisma.activityMapThumbJob.updateMany({
+      where: { id: job.id, status: 'RUNNING', lockToken: job.lockToken },
+      data: {
+        status: exhausted ? 'DEAD' : 'FAILED',
+        attempts: { increment: 1 },
+        availableAt: new Date(Date.now() + delay),
+        lastError: errorMessage,
+        leaseExpiresAt: null,
+        lockToken: null,
+      },
+    });
+    if (!count) {
+      this.logger.warn(
+        `[ActivityMapThumb] Stale failure ignored jobId=${job.id}`,
       );
       return;
     }
-
-    if (updated.attempts >= updated.max_attempts) {
-      await this.prisma.$executeRaw`
-        UPDATE t_activity_map_thumb_job
-        SET
-          status = 'DEAD',
-          available_at = NOW(),
-          updated_at = NOW()
-        WHERE id = ${job.id}
-      `;
-      this.logger.error(
-        `[活动地图缩略图][失败] 已达最大重试，标记 DEAD jobId=${job.id} activityId=${job.activityId} attempts=${updated.attempts}/${updated.max_attempts} msg="${errorMessage}"`,
-      );
-      return;
-    }
-
-    const delay = this.mapThumbJobService.backoffMs(updated.attempts);
-    await this.prisma.$executeRaw`
-      UPDATE t_activity_map_thumb_job
-      SET
-        available_at = NOW() + (${delay} * INTERVAL '1 millisecond'),
-        updated_at = NOW()
-      WHERE id = ${job.id}
-    `;
     this.logger.error(
-      `[活动地图缩略图][失败] 将重试 jobId=${job.id} activityId=${job.activityId} attempts=${updated.attempts}/${updated.max_attempts} nextRetryInMs=${delay} msg="${errorMessage}"`,
+      `[ActivityMapThumb] Render failed jobId=${job.id} attempts=${attempts}/${job.maxAttempts} ` +
+        (exhausted ? 'status=DEAD' : `nextRetryInMs=${delay}`),
     );
   }
 
@@ -570,7 +544,7 @@ export class ActivityMapThumbWorkerService
     this.draining = true;
     const progress = new WorkerDrainProgress(
       this.logger,
-      '活动地图缩略图队列',
+      'ActivityMapThumbnail',
       async () => ({
         remaining: await this.prisma.activityMapThumbJob.count({
           where: {
@@ -581,27 +555,15 @@ export class ActivityMapThumbWorkerService
     );
     try {
       while (!this.stopping) {
-        const batch = await this.claimBatch(this.batchSize());
-        if (!batch.length) return;
-
-        let idx = 0;
-        const runners = Array.from(
-          { length: Math.min(this.concurrency(), batch.length) },
-          async () => {
-            while (idx < batch.length && !this.stopping) {
-              const current = batch[idx]!;
-              const batchPosition = idx + 1;
-              idx += 1;
-              await progress.run({
-                batchPosition,
-                batchTotal: batch.length,
-                details: `任务ID=${current.id} 活动ID=${current.activityId}`,
-                task: () => this.processJob(current),
-              });
-            }
-          },
+        const batch = await this.claimBatch(
+          Math.min(this.batchSize(), this.concurrency()),
         );
-        await Promise.all(runners);
+        if (!batch.length || this.stopping) return;
+        await progress.runBatch(
+          batch,
+          (job) => `jobId=${job.id} activityId=${job.activityId}`,
+          (job) => this.processJob(job),
+        );
       }
     } finally {
       this.draining = false;

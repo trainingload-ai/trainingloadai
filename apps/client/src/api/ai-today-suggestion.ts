@@ -65,6 +65,7 @@ export type AiTodaySuggestionContext = {
 };
 
 export type AiTodaySuggestionResponse = TodaySuggestionV2 & {
+  generationToken?: string | null;
   summary: string;
   tags: string[];
   source: "fallback" | "cache" | "generated";
@@ -130,6 +131,7 @@ export async function getAiTodaySuggestion(
   locale?: string,
   timezone?: string,
   location?: TodaySuggestionLocation | null,
+  signal?: AbortSignal,
 ) {
   return apiFetch<AiTodaySuggestionResponse>("/ai/today-suggestion", {
     method: "POST",
@@ -138,6 +140,7 @@ export async function getAiTodaySuggestion(
       ...(timezone?.trim() ? { timezone: timezone.trim() } : {}),
       ...(location ? { location } : {}),
     }),
+    ...(signal ? { signal } : {}),
   });
 }
 
@@ -150,6 +153,7 @@ export function recordTodaySuggestionInteraction(
     {
       method: "POST",
       body: JSON.stringify(input),
+      suppressErrorToast: true,
     },
   );
 }

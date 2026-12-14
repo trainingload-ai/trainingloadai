@@ -1,90 +1,90 @@
 ---
-title: "Zonas de ritmo"
-description: "Zonas de ritmo de carrera basadas en el Ritmo Umbral Funcional (FTPa), utilizadas para planificar y analizar la intensidad suave, tempo, umbral, VO₂max y anaeróbica."
-keywords: ["Zonas de ritmo", "FTPa", "Ritmo umbral", "Zonas de carrera", "zonas de ritmo para correr", "calculadora VDOT"]
+title: Zonas de ritmo
+description: Zonas de ritmo de carrera basadas en el Ritmo umbral funcional (FTPa) para planificar y revisar intensidades suaves, tempo, umbral, VO2max y anaeróbicas.
+keywords: ["Zonas de ritmo", "FTPa", "Ritmo umbral", "Zonas de carrera", "zonas ritmo correr", "calculadora VDOT"]
 ---
 
 # Zonas de ritmo
 
-Las **zonas de ritmo** son una forma directa de planificar y revisar la intensidad en carrera a pie. Frente a la frecuencia cardíaca, el ritmo responde de inmediato a los cambios de velocidad, aunque sigue necesitando contexto: el terreno, el viento, la superficie, el calor, la fatiga y la altitud alteran la dureza real de un mismo ritmo.
+Las **zonas de ritmo** son una forma directa de planificar y evaluar tu intensidad corriendo. A diferencia de la frecuencia cardíaca, el ritmo responde de inmediato a los cambios de velocidad, aunque siempre necesita contexto: cuestas, viento, superficie, calor, fatiga y altitud cambian cuánto cuesta mantener un mismo ritmo.
 
-Trainingload.ai utiliza un modelo clásico de zonas basado en el **FTPa (Functional Threshold Pace / Ritmo Umbral Funcional)**, similar en espíritu a las definiciones habituales de Joe Friel o Jack Daniels.
+Trainingload.ai usa un modelo clásico basado en el **Ritmo umbral funcional (FTPa / Ritmo umbral)**, en la línea de las definiciones habituales de Joe Friel o Jack Daniels.
 
 ## Concepto clave: FTPa
 
-Todas las zonas de ritmo se anclan a tu **FTPa (Ritmo Umbral Funcional)**: una estimación del ritmo más rápido que puedes sostener durante aproximadamente un esfuerzo máximo de 1 hora.
--   En corredores de élite, suele situarse entre el ritmo de media maratón y el de 15K.
--   En corredores populares, suele ser ligeramente más lento que el ritmo de 10K, o muy cercano a él.
+Todas las zonas de ritmo se anclan a tu **FTPa (Functional Threshold Pace)**: una estimación del ritmo más rápido que puedes sostener durante alrededor de una hora a máximo esfuerzo.
+- Para corredores de élite suele situarse entre el ritmo de media maratón y el de 15K.
+- Para corredores populares suele ser algo más lento que su ritmo de 10K, o muy cercano a él.
 
 ## Cómo calcula Trainingload.ai el ritmo umbral (TP)
 
 Cuando las actualizaciones automáticas están activadas, Trainingload.ai busca tu mejor rendimiento válido de **5 km** en los últimos **180 días**:
 
-1. Lee la mejor velocidad media en 5 km de los récords de distancia.
+1. Lee la mejor velocidad media en 5 km desde tus récords de pico de distancia.
 2. La convierte a segundos por kilómetro.
 3. Suma **20 segundos por kilómetro** para estimar el TP.
 4. Guarda tanto la velocidad umbral (m/s) como el ritmo umbral (s/km).
 
-Por ejemplo, un mejor ritmo reciente en 5 km de `4:20/km` produce un TP automático de `4:40/km`. Si no existe un pico válido de 5 km, la plataforma no inventa un TP. También puedes registrar el TP manualmente en tu perfil de carrera; que se use el valor manual o el automático depende de tu configuración de actualización automática.
+Por ejemplo, un mejor 5 km reciente a `4:20/km` produce un TP automático de `4:40/km`. Sin un pico válido de 5 km, la plataforma no inventa un TP. También puedes introducir tu TP manualmente en tu perfil de carrera; cuál quede activo (manual o automático) depende de tu ajuste de actualización automática.
 
-## Cómo modifica el TP las zonas de ritmo
+## Cómo cambia el TP tus zonas de ritmo
 
-Estado actual muestra el TP activo y todos los rangos absolutos de ritmo resueltos. Cuando cambia el TP, se recalculan las zonas que dependen de él:
+Estado actual muestra el TP activo y todos los rangos de ritmo absolutos resultantes. Cuando el TP cambia, las zonas que dependen de él se recalculan:
 
-- El **modelo de Friel** usa directamente la velocidad umbral como referencia.
-- Con un TP disponible, el **modelo de Daniels** usa `velocidad vVO2max ≈ velocidad TP ÷ 0.90`, y luego aplica los porcentajes de velocidad de Suave, Maratón, Umbral, Intervalo y Repetición.
-- Si Daniels todavía no dispone de TP, recurre a la vVO₂max derivada del VO₂max actual.
-- Las zonas personalizadas guardadas se resuelven según su referencia configurada: TP, VO₂max, CS o ritmo absoluto.
+- El **modelo de Friel** usa la velocidad umbral directamente como ancla.
+- Cuando hay un TP disponible, el **modelo de Daniels** calcula `velocidad vVO2max ≈ velocidad TP ÷ 0.90` y aplica luego los porcentajes de velocidad de Suave, Maratón, Umbral, Intervalos y Repeticiones.
+- Si Daniels aún no dispone de TP, recurre a la vVO2max derivada de tu VO2 Max actual.
+- Las zonas personalizadas guardadas se resuelven según su referencia configurada: TP, VO2 Max, CS o ritmo absoluto.
 
-Cuando el TP se vuelve más rápido (menos segundos por kilómetro), todos los límites absolutos dependientes del TP se ajustan a ritmos más rápidos; un TP más lento los mueve en sentido contrario. Esto no altera la velocidad bruta de actividades pasadas, sino los objetivos futuros del plan y cómo se interpretan las zonas frente al perfil actual.
+Cuando tu TP mejora (menos segundos por kilómetro), todos los límites dependientes se vuelven más rápidos; un TP más lento los mueve en sentido contrario. Esto no modifica la velocidad bruta de actividades pasadas: actualiza tus objetivos futuros y cómo se interpretan las zonas con tu perfil actual.
 
 ## Definición de zonas
 
-La siguiente tabla muestra las zonas estándar de ritmo de Trainingload.ai, sus porcentajes de FTPa y el objetivo de entrenamiento.
+La tabla siguiente muestra las zonas estándar de ritmo de Trainingload.ai, sus porcentajes de FTPa y su propósito.
 
 | Zona | Nombre | Intensidad | % FTPa | Sensación típica (RPE) | Objetivo de entrenamiento |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| **Z1** | **Recuperación** | Muy suave | > 129% | < 2 | Favorecer la circulación, acelerar la recuperación, sumar volumen. |
-| **Z2** | **Aeróbica** | Suave | 114% - 129% | 2 - 3 | Construir base aeróbica, mejorar la oxidación de grasas, aumentar la densidad mitocondrial y capilar. |
-| **Z3** | **Tempo** | Moderada / cómodamente exigente | 106% - 113% | 3 - 4 | Elevar la durabilidad aeróbica, practicar ritmos constantes de competición (media maratón / maratón). |
-| **Z4** | **Umbral** | Exigente | 100% - 105% | 5 - 7 | Mejorar el aclaramiento de lactato y elevar el FTPa; aprender a sostener la frontera del umbral. |
-| **Z5a** | **VO₂max** | Muy exigente | 90% - 99% | 8 - 9 | Mejorar el VO₂max; suele trabajarse con intervalos de 3–5 minutos. |
-| **Z5b** | **Anaeróbica** | Máxima | < 90% | 10 | Mejorar la capacidad anaeróbica, la velocidad punta y el reclutamiento neuromuscular. |
+| **Z1** | **Recuperación** | Muy suave | > 129% | < 2 | Activar circulación, acelerar recuperación, sumar volumen. |
+| **Z2** | **Aeróbica** | Suave | 114% - 129% | 2 - 3 | Construir base aeróbica, mejorar oxidación de grasas y densidad mitocondrial y capilar. |
+| **Z3** | **Tempo** | Moderada / exigente controlada | 106% - 113% | 3 - 4 | Aumentar durabilidad aeróbica, practicar ritmos sostenidos de media maratón / maratón. |
+| **Z4** | **Umbral** | Dura | 100% - 105% | 5 - 7 | Mejorar aclarado de lactato y elevar FTPa; trabajar cerca de la frontera del umbral. |
+| **Z5a** | **VO2max** | Muy dura | 90% - 99% | 8 - 9 | Mejorar VO2 max; habitualmente en series de 3–5 minutos. |
+| **Z5b** | **Anaeróbica** | Máxima | < 90% | 10 | Mejorar capacidad anaeróbica, velocidad punta y reclutamiento neuromuscular. |
 
-> **Nota**: los porcentajes de ritmo están **basados en tiempo** (min/km). Un número mayor indica un ritmo **más lento**.
-> *Ejemplo: si tu FTPa es 5:00 (300 s), el límite superior de Z2 (129 %) es 300 × 1.29 = 387 s (6:27/km).*
+> **Nota:** los porcentajes de ritmo se expresan sobre **tiempo** (min/km). Un porcentaje mayor implica un ritmo **más lento**.
+> *Ejemplo: si FTPa es 5:00 (300 s), el límite superior de Z2 (129%) es 300 × 1.29 = 387 s (6:27/km).*
 
 ## Aplicaciones habituales
 
 ### 1. Fase de base
-Prioriza correr mayoritariamente suave. **Z1/Z2** suele utilizarse para construir volumen aeróbico manteniendo la fatiga bajo control.
+Prioriza correr mayormente suave. **Z1/Z2** sirve para acumular volumen aeróbico manteniendo la fatiga bajo control.
 
-### 2. Fase de construcción / específica de competición
-Incorpora zonas según tu prueba objetivo:
--   **Maratón**: abundante **Z3 tempo**.
--   **5K/10K**: mayor énfasis en **Z4 umbral** y **series de Z5a VO₂max**.
+### 2. Fase de construcción / específica
+Añade zonas según tu prueba objetivo:
+- **Maratón:** mucho **tempo en Z3**.
+- **5K/10K:** énfasis en **umbral Z4** y **series VO2max en Z5a**.
 
 ### 3. Recuperación
-Usa **Z1** en los días de descarga tras sesiones duras. Si el rodaje se desvía hacia Z2 o Z3, puede dejar de cumplir su función recuperadora y añadir fatiga sin un beneficio claro.
+Usa **Z1** tras días duros. Si un rodaje regenerativo se va a Z2 o Z3, pierde parte de su efecto recuperador y añade fatiga sin gran estímulo específico.
 
 ## Cómo usa Trainingload.ai las zonas de ritmo
 
--   **Plan frente a realidad**: las zonas de ritmo muestran si una sesión se ajustó a la intensidad prevista.
--   **Combinación con frecuencia cardíaca**: el ritmo es **carga externa** y la frecuencia cardíaca es **carga interna**.
-    -   En terreno llano y buenas condiciones, prioriza el **ritmo**.
-    -   Con calor o humedad, viento en contra o fatiga, prioriza la **frecuencia cardíaca** y ajusta el ritmo a la baja para mantener una intensidad fisiológica similar.
--   **Métricas ajustadas a pendiente cuando haga falta**: en recorridos con desnivel, el Ritmo ajustado a pendiente (GAP) y el Ritmo normalizado con pendiente (NGP) hacen más realista el análisis por zonas.
--   **Reevalúa periódicamente**: el FTPa evoluciona con el entrenamiento. Vuelve a comprobarlo cada 4–6 semanas, o tras un cambio significativo de forma, para mantener calibradas tus zonas.
+- **Planificado frente a real:** muestran si la carrera cumplió la intensidad prevista.
+- **Combínalas con frecuencia cardíaca:** el ritmo es **carga externa** y el pulso es **carga interna**.
+  - En llano y con clima estable, prioriza el **ritmo**.
+  - Con calor/humedad, viento en contra o fatiga, prioriza la **frecuencia cardíaca** y afloja el ritmo para mantener una exigencia fisiológica similar.
+- **Usa métricas con pendiente cuando haga falta:** en rutas con cuestas, GAP y NGP hacen que el análisis por zonas sea mucho más realista.
+- **Revisa el umbral periódicamente:** tu FTPa evoluciona con el entrenamiento. Vuelve a comprobarlo cada 4–6 semanas o tras un salto de forma para mantener calibradas tus zonas.
 
-## Herramientas y documentación relacionada
+## Herramientas y documentos relacionados
 
-- [Calcula tu VDOT para fijar objetivos de ritmo y carga](/es/vdot-calculator)
-- [Estima tu umbral de lactato para definir zonas de ritmo](/es/lactate-threshold-calculator)
+- [Calcular VDOT para fijar ritmos de entrenamiento](/es/vdot-calculator)
+- [Estimar umbral de lactato para zonas de ritmo](/es/lactate-threshold-calculator)
 - [Zonas de frecuencia cardíaca](/es/docs/metrics/heart-rate/zones)
-- [GAP (Ritmo ajustado a pendiente)](/es/docs/metrics/pace/grade-adjusted-pace)
-- [NGP (Ritmo normalizado con pendiente)](/es/docs/metrics/pace/normalized-graded-pace)
+- [Ritmo ajustado a la pendiente](/es/docs/metrics/pace/grade-adjusted-pace)
+- [Ritmo normalizado con pendiente](/es/docs/metrics/pace/normalized-graded-pace)
 
 ## Referencias
 
--   [Joe Friel: Setting Zones for Running](https://joefrieltraining.com/setting-zones-for-running/)
--   [TrainingPeaks: Pace Zones](https://help.trainingpeaks.com/hc/en-us/articles/204071854-Pace-Zones)
+- [Joe Friel: Setting Zones for Running](https://joefrieltraining.com/setting-zones-for-running/)
+- [TrainingPeaks: Pace Zones](https://help.trainingpeaks.com/hc/en-us/articles/204071854-Pace-Zones)

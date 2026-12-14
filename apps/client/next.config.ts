@@ -28,6 +28,9 @@ const deploymentAuthClientPluginsPath = isSelfHostBuild
       workspaceRoot,
       "packages/managed-client/src/auth-client-plugins.ts",
     );
+const deploymentClientBootstrapPath = isSelfHostBuild
+  ? resolve(__dirname, "src/deployment/client-bootstrap.ts")
+  : resolve(workspaceRoot, "packages/managed-client/src/client-bootstrap.ts");
 const deploymentManagedUiPath = isSelfHostBuild
   ? resolve(__dirname, "src/deployment/managed-ui.tsx")
   : resolve(workspaceRoot, "packages/managed-client/src/managed-ui.ts");
@@ -133,6 +136,14 @@ const nextConfig: NextConfig = {
   },
   experimental: {
     externalDir: true,
+    optimizePackageImports: [
+      "@hugeicons/core-free-icons",
+      "@phosphor-icons/react",
+      "date-fns",
+      "lodash",
+      "framer-motion",
+      "@radix-ui/react-icons",
+    ],
     isrFlushToDisk: isDesktopBuild ? false : undefined,
     // Self-host/runtime images do not ship server source maps. Keep this
     // explicit so a Next.js default change cannot make private source easier
@@ -145,11 +156,12 @@ const nextConfig: NextConfig = {
         ? nextBuildCpus
         : undefined,
   },
-  webpack: (config, { isServer }) => {
+  webpack: (config, { dev, isServer }) => {
     config.resolve = config.resolve || {};
     config.resolve.alias = {
       ...(config.resolve.alias || {}),
       "@deployment/auth-client-plugins": deploymentAuthClientPluginsPath,
+      "@deployment/client-bootstrap": deploymentClientBootstrapPath,
       "@deployment/managed-ui": deploymentManagedUiPath,
       "@deployment/managed-messages": deploymentManagedMessagesPath,
       "@deployment/analytics": deploymentAnalyticsPath,
@@ -162,12 +174,33 @@ const nextConfig: NextConfig = {
       "@managed-client": managedClientPath,
       "@managed-shared": managedSharedPath,
     };
+    if (!dev) {
+      config.resolve.alias = {
+        ...(config.resolve.alias || {}),
+        "react-scan": false,
+      };
+    }
     if (!isServer) {
       config.resolve.alias = {
         ...(config.resolve.alias || {}),
         "@ai-sdk/mcp/mcp-stdio": false,
       };
     }
+
+    // Allow JS/TS (e.g. root layout @font-face & preload) to emit and resolve
+    // the exact build-hashed @fontsource-variable/inter woff2 assets.
+    config.module = config.module || {};
+    config.module.rules = config.module.rules || [];
+    config.module.rules.push({
+      test: /\.woff2$/,
+      issuer: /\.[jt]sx?$/,
+      type: "asset/resource",
+      generator: {
+        filename: "static/media/[name].[hash:8][ext]",
+        publicPath: "/_next/",
+        emit: !isServer,
+      },
+    });
 
     return config;
   },

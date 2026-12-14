@@ -1,6 +1,13 @@
 "use client";
 
-import { Bike, ChevronsUpDown, Clock3, Footprints, Waves } from "lucide-react";
+import {
+  Bicycle01Icon,
+  Clock01Icon,
+  RunningShoesIcon,
+  SwimmingIcon,
+  UnfoldMoreIcon,
+} from "@hugeicons/core-free-icons";
+import { HugeIcon, type HugeIconData } from "@/components/ui/huge-icon";
 import { useTranslations } from "next-intl";
 import type { CompetitionEvent } from "@/api/competition-events";
 import { Button } from "@/components/ui/button";
@@ -43,15 +50,16 @@ export function CompetitionTimePicker({
 
   if (!value) {
     return (
-      <div className="space-y-1.5">
+      <div className="space-y-2">
         <span className="text-mobile-caption pc:text-xs font-medium">{t("form.startTime")}</span>
         <Button
           type="button"
           variant="outline"
+          size="control"
           className="w-full justify-start font-normal text-muted-foreground"
           onClick={() => onChange("07:00")}
         >
-          <Clock3 aria-hidden="true" className="mr-2 h-4 w-4" />
+          <HugeIcon icon={Clock01Icon} aria-hidden="true" className="mr-2 h-4 w-4" />
           {t("form.allDay")}
         </Button>
       </div>
@@ -59,7 +67,7 @@ export function CompetitionTimePicker({
   }
 
   return (
-    <div className="space-y-1.5">
+    <div className="space-y-2">
       <div className="flex items-center justify-between gap-2">
         <span className="text-mobile-caption pc:text-xs font-medium">{t("form.startTime")}</span>
         <button
@@ -111,12 +119,12 @@ export function CompetitionTimePicker({
 
 const SPORTS: Array<{
   value: CompetitionEvent["sportType"];
-  icon: typeof Footprints;
+  icon: HugeIconData;
 }> = [
-  { value: "RUN", icon: Footprints },
-  { value: "CYCLING", icon: Bike },
-  { value: "SWIM", icon: Waves },
-  { value: "UNKNOWN", icon: ChevronsUpDown },
+  { value: "RUN", icon: RunningShoesIcon },
+  { value: "CYCLING", icon: Bicycle01Icon },
+  { value: "SWIM", icon: SwimmingIcon },
+  { value: "UNKNOWN", icon: UnfoldMoreIcon },
 ];
 
 export function CompetitionSportPicker({
@@ -128,7 +136,7 @@ export function CompetitionSportPicker({
 }) {
   const t = useTranslations("CompetitionEvents");
   return (
-    <div className="space-y-1.5">
+    <div className="space-y-2">
       <label htmlFor="competition-sport" className="text-mobile-caption pc:text-xs font-medium">
         {t("form.sport")}
       </label>
@@ -142,10 +150,10 @@ export function CompetitionSportPicker({
           <SelectValue />
         </SelectTrigger>
         <SelectContent>
-          {SPORTS.map(({ value: option, icon: Icon }) => (
+          {SPORTS.map(({ value: option, icon }) => (
             <SelectItem key={option} value={option}>
               <span className="flex items-center gap-2">
-                <Icon aria-hidden="true" className="h-4 w-4" />
+                <HugeIcon icon={icon} aria-hidden="true" className="h-4 w-4" />
                 {t(`sports.${option}`)}
               </span>
             </SelectItem>

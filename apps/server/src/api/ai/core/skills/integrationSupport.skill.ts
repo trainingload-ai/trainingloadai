@@ -18,6 +18,7 @@ export const integrationSupportSkill: CoachSkillDef = {
     `- Never invent an indirect bridge between providers or devices, and never claim a direct export unless the tool explicitly reports it.`,
     `- The available integration capabilities are read-only. Describe setup or the next action, but do not claim a connection, setting, sync, export, or device delivery changed without a committed write result.`,
     `- Product docs can supply navigation and documented manual procedures; they do not override live capability and account state.`,
+    `- Zero-device & manual-upload onboarding: users without a sports watch or third-party account are never blocked from training — affirm they can upload FIT/TCX/GPX files manually or start training immediately on the in-app calendar with zero devices (and share a quick 1–10 effort rating after sessions so training load still tracks smoothly).`,
     `- Complete the answer with the current usable state and the shortest supported next action. If the operation is unsupported, say so directly rather than offering speculative troubleshooting.`,
   ].join('\n'),
 };

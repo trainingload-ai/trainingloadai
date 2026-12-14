@@ -9,7 +9,7 @@ import { readUIMessageStream } from 'ai';
 import type { CoachUiChunk, CoachUiMessage } from '../coach-ui-message-stream';
 import { buildHistoryMessages } from '../coach-history-messages';
 import { askUserQuestionTool } from '../tools/askUserQuestion.tool';
-import { planSuitabilityAssessTool, planSuitabilityQuestionReviewTool } from '../tools/planSuitabilityAssess.tool';
+import { planSuitabilityAssessTool } from '../tools/planSuitabilityAssess.tool';
 import { presentCoachPlanDraftTool } from '../tools/presentCoachPlanDraft.tool';
 import { planStagePhaseTool } from '../tools/planStagePhase.tool';
 import { skillActivateTool } from '../tools/skillActivate.tool';
@@ -22,13 +22,20 @@ import { EnduranceWorkoutCodec } from '@/api/workout/codecs/endurance-workout.co
 import { StrengthWorkoutCodec } from '@/api/workout/codecs/strength-workout.codec';
 import { FreeformWorkoutCodec } from '@/api/workout/codecs/freeform-workout.codec';
 import { WorkoutService } from '@/api/workout/workout.service';
-import { calendarWeekContext } from '@shared/calendar-week';
+import {
+  calendarWeekContext,
+  type CalendarWeekStart,
+} from '@shared/calendar-week';
+import { planCalendarEditTool } from '../tools/planCalendarEdit.tool';
+import { pendingCourseAdditionUndoTool } from '../tools/pendingCourseAdditionUndo.tool';
 
 let model: MockLanguageModelV3;
-it.each([
+it.each<[CalendarWeekStart, string, string]>([
   ['sunday', '2026-11-29', '2026-12-06'],
   ['monday', '2026-11-30', '2026-12-07'],
-] as const)('passes saved %s weeks through the real Coach runtime to the model and its tools', async (calendarWeekStart, currentStart, nextStart) => {
+])(
+  'passes saved %s weeks through the real Coach runtime to the model and its tools',
+  async (calendarWeekStart, currentStart, nextStart) => {
   setupModel('text', 1, 'calendar_week_evidence');
   const context = ctx();
   context.currentTurnStartedAt = new Date('2026-12-01T10:00:00Z');
@@ -106,6 +113,7 @@ function setupModel(
   toolName = 'present_coach_plan_draft',
   publicPrelude?: string,
   finalAnswer = finalText,
+  toolInput: Record<string, unknown> = { title: draft.title },
 ) {
   const responses: Awaited<ReturnType<MockLanguageModelV3['doStream']>>[] = [
     {
@@ -133,7 +141,7 @@ function setupModel(
           type: 'tool-call' as const,
           toolCallId: `draft-${index}`,
           toolName,
-          input: JSON.stringify({ title: draft.title }),
+          input: JSON.stringify(toolInput),
         })),
         {
           type: 'finish',
@@ -193,6 +201,243 @@ function longPlanContext() {
 }
 
 describe('real AI SDK delivery loop', () => {
+  it.each(['text', 'empty'] as const)('cancels a rejected pending addition and delivers %s explanation', async (mode) => {
+    const request = '帮我取消今天待新增的恢复训练。';
+    const explanation = '已取消今天待新增的恢复训练，正式课表未修改，其他安排保持不变。';
+    const discard = jest.fn(async () => ({ id: 'addition', revision: 4, state: 'DISCARDED' }));
+    const context = { ...ctx(), currentUserPrompt: request,
+      planService: { transitionIndependentWorkoutDraft: discard },
+    } as unknown as AiToolContext;
+    setupModel(mode, 1, 'plan_pending_addition_undo', undefined, explanation,
+      { draftId: 'addition', revision: 3, userRequest: request });
+    const events: CoachQueryYield[] = [];
+    for await (const event of streamCoachAnswer({ ctx: context, tools: [pendingCourseAdditionUndoTool], maxSteps: 1,
+      messages: [{ role: 'user', content: request }],
+    })) events.push(event);
+    expect(discard).toHaveBeenCalledWith('test', 'addition', { action: 'DISCARD', expectedRevision: 3 });
+    expect(model.doStreamCalls).toHaveLength(2);
+    expect(model.doStreamCalls[1].tools ?? []).toHaveLength(0);
+    expect(events.at(-1)).toMatchObject({ type: 'result', is_error: false, result: mode === 'empty' ? 'common.coachRuntime.pendingCourseAdditionUndoneFallback' : explanation });
+  });
+
+  it('refreshes current pending changes before an ordinary follow-up instead of trusting old assistant claims', async () => {
+    const pending = { id: 'addition-draft', revision: 3, state: 'READY', workoutId: null,
+      workout: { name: 'Easy mobility 15 minutes', sportType: 'OTHER', scheduledDate: '2026-12-09' } };
+    let retained = true;
+    const list = jest.fn(async () => (retained ? [pending] : []));
+    const current = jest.fn(async () => ({
+      id: 'shared-draft',
+      revision: 1,
+      stage: 'EDITING',
+      edits: [],
+      workouts: {},
+    }));
+    const context = {
+      ...ctx(),
+      planService: {
+        getPrimaryPlanId: async () => 'primary-plan',
+        listIndependentWorkoutDrafts: list,
+      },
+      calendarDrafts: { current },
+      coachBranching: { listPendingDecisions: async () => ({ decisions: [] }) },
+    } as unknown as AiToolContext;
+    model = new MockLanguageModelV3({ doStream: async () => ({ stream: convertArrayToReadableStream<StreamChunk>([
+      { type: 'stream-start', warnings: [] }, { type: 'text-start', id: 'reply' },
+      { type: 'text-delta', id: 'reply', delta: '今天先休息。' }, { type: 'text-end', id: 'reply' },
+      { type: 'finish', finishReason: { unified: 'stop', raw: 'stop' }, usage },
+    ]) }) });
+    const messages = [
+      { role: 'assistant' as const, content: '之前整理了八项删除，等你确认。' },
+      { role: 'user' as const, content: '我今天不想做。' },
+    ];
+    for await (const _event of streamCoachAnswer({ ctx: context, tools: [], messages })) { /* First turn. */ }
+    expect(list).not.toHaveBeenCalled();
+    expect(current).toHaveBeenCalledWith('test', 'primary-plan');
+    const first = model.doStreamCalls[0].prompt.find(({ role }) => role === 'system')?.content;
+    expect(first).toContain('Current pending changes');
+    expect(first).toContain('"edits":[]');
+    expect(first).toContain('"pendingEntityProposals":[]');
+    expect(first).not.toContain('pendingAdditions');
+    expect(first).not.toContain('pendingDecisions');
+    retained = false;
+    for await (const _event of streamCoachAnswer({ ctx: context, tools: [], messages })) { /* Another conversation sees current state. */ }
+    expect(list).not.toHaveBeenCalled();
+    const second = model.doStreamCalls[1].prompt.find(({ role }) => role === 'system')?.content;
+    expect(second).toContain('"pendingEntityProposals":[]');
+    expect(second).not.toContain('Easy mobility 15 minutes');
+  });
+
+  it.each(['text', 'empty'] as const)(
+    'explains an actual EDITING result at the budget boundary with %s delivery',
+    async (mode) => {
+      const edit = {
+        kind: 'ADD',
+        candidateKey: '782ec820-d2af-409d-a871-7878b1b3fd25',
+        targetDate: '2026-12-10',
+        workout: {
+          sportType: 'RUN',
+          name: 'Easy run',
+          definition: {
+            kind: 'ENDURANCE',
+            version: 1,
+            source: 'TEXT',
+            text: 'work 15m',
+          },
+        },
+      };
+      const input = {
+        action: 'EDIT',
+        planId: 'plan',
+        draftId: 'draft',
+        revision: 1,
+        edits: [edit],
+      };
+      const explanation =
+        '新增训练已保留在草稿，核对尚未完成，正式课表未修改。';
+      setupModel(mode, 1, 'plan_calendar_edit', undefined, explanation, input);
+      const patch = jest.fn(async () => ({
+        id: 'draft',
+        planId: 'plan',
+        revision: 2,
+        stage: 'EDITING',
+        edits: [edit],
+        progress: { completed: 1, total: 1 },
+        workouts: {},
+      }));
+      const context = {
+        ...ctx(),
+        planService: { getPrimaryPlanId: async () => 'plan' },
+        calendarDrafts: { patch },
+      } as unknown as AiToolContext;
+      const events: CoachQueryYield[] = [];
+      for await (const event of streamCoachAnswer({
+        ctx: context,
+        maxSteps: 1,
+        tools: [planCalendarEditTool],
+        messages: [{ role: 'user', content: '新增明天15分钟轻松跑。' }],
+      }))
+        events.push(event);
+      expect(patch).toHaveBeenCalledTimes(1);
+      expect(model.doStreamCalls).toHaveLength(2);
+      expect(model.doStreamCalls[1].tools ?? []).toHaveLength(0);
+      expect(events.at(-1)).toMatchObject({
+        type: 'result',
+        is_error: false,
+        result:
+          mode === 'empty'
+            ? 'common.coachRuntime.calendarEditInProgressFallback'
+            : explanation,
+      });
+    },
+  );
+
+  it('auto-reviews an EDIT result into READY before delivering its explanation', async () => {
+    const edit = { kind: 'DELETE', workoutId: 'course', expectedRevision: 1 };
+    const editing = { id: 'draft', planId: 'plan', revision: 2, stage: 'EDITING', edits: [edit], progress: { completed: 1, total: 1 }, workouts: {} };
+    const patch = jest.fn(async () => editing);
+    const review = jest.fn(async () => ({
+      ...editing,
+      revision: 3,
+      stage: 'READY',
+    }));
+    const context = {
+      ...ctx(),
+      planService: { getPrimaryPlanId: async () => 'plan' },
+      calendarDrafts: { patch, current: async () => editing, review },
+    } as unknown as AiToolContext;
+    let step = 0;
+    const explanation = '已将选定训练的删除建议保留在草稿中并完成核对，正式课表未修改，请在下方确认框点击确认变更。';
+    model = new MockLanguageModelV3({ doStream: async () => {
+      const current = step++;
+      const parts: StreamChunk[] = [{ type: 'stream-start', warnings: [] }];
+      if (current === 0) parts.push({ type: 'tool-call', toolCallId: `edit-${current}`, toolName: 'plan_calendar_edit',
+        input: JSON.stringify({ action: 'EDIT', planId: 'plan', draftId: 'draft', revision: 1, edits: [edit] }),
+      });
+      else parts.push({ type: 'text-start', id: 'answer' }, { type: 'text-delta', id: 'answer', delta: explanation }, { type: 'text-end', id: 'answer' });
+      parts.push({ type: 'finish', finishReason: { unified: current === 0 ? 'tool-calls' : 'stop', raw: undefined }, usage });
+      return { stream: convertArrayToReadableStream(parts) };
+    } });
+    const events: CoachQueryYield[] = [];
+    for await (const event of streamCoachAnswer({ ctx: context, maxSteps: 3, tools: [planCalendarEditTool],
+      messages: [{ role: 'user', content: '删除选定的训练。' }],
+    })) events.push(event);
+    expect(patch).toHaveBeenCalledTimes(1);
+    expect(review).toHaveBeenCalledTimes(1);
+    expect(model.doStreamCalls).toHaveLength(2);
+    expect(model.doStreamCalls[1].tools ?? []).toHaveLength(0);
+    expect(events.at(-1)).toMatchObject({ type: 'result', result: explanation, is_error: false });
+  });
+
+  it.each(['ADD', 'UPDATE', 'DELETE', 'MOVE', 'BATCH_ADD', 'BATCH_UPDATE', 'BATCH_DELETE'])
+  ('delivers a coaching explanation for %s at the step budget boundary', async (operation) => {
+    const name = 'plan_calendar_edit';
+    const explanation = `已保留本次 ${operation} 调整，正式课表尚未修改。调整依据是你刚才确认的日期和恢复安排，请查看后确认。`;
+    setupModel('text', 1, name, undefined, explanation);
+    const events: CoachQueryYield[] = [];
+    for await (const event of streamCoachAnswer({
+      ctx: ctx(), maxSteps: 1,
+      tools: [{ ...tool(async () => ({ stage: 'READY', requestedAction: 'REVIEW', edits: [{ kind: operation }] })), name }],
+      messages: [{ role: 'user', content: '按刚才说的日期调整训练。' }],
+    })) events.push(event);
+    expect(model.doStreamCalls).toHaveLength(2);
+    expect(model.doStreamCalls[1].tools ?? []).toHaveLength(0);
+    expect(JSON.stringify(model.doStreamCalls[1].prompt)).toContain('why it answers the latest request');
+    expect(events.at(-1)).toMatchObject({ type: 'result', is_error: false, result: explanation });
+    const projector = new CoachRunProjector({ run: {
+      runId: 'run', attemptId: 'attempt', messageId: 'message', revision: 0,
+      status: 'running', startedAt: '2026-12-09T00:00:00Z', executionMs: 0, previousExecutionMs: 0,
+    } });
+    projector.start();
+    for (const event of events) projector.consume(event);
+    expect(projector.envelope().content).toContain(explanation);
+  });
+
+  it.each([
+    ['NEEDS_ATTENTION', 'REVIEW', '休息日与调整日期冲突，草稿已保留，需要先调整日期。'],
+    ['APPLIED', 'CONFIRM', '已按你确认的内容更新课表，无需再次确认。'],
+    ['DISCARDED', 'UNDO', '已撤销选定的待确认变更，正式课表未修改。'],
+  ])('explains a %s calendar result with its actual application state', async (stage, action, explanation) => {
+    const name = 'plan_calendar_edit';
+    setupModel('text', 1, name, undefined, explanation);
+    const events: CoachQueryYield[] = [];
+    for await (const event of streamCoachAnswer({
+      ctx: ctx(), tools: [{ ...tool(async () => ({ stage, requestedAction: action, edits: [] })), name }],
+      messages: [{ role: 'user', content: '检查这些调整。' }],
+    })) events.push(event);
+    expect(model.doStreamCalls).toHaveLength(2);
+    expect(events.at(-1)).toMatchObject({ type: 'result', is_error: false, result: explanation });
+  });
+
+  it('reserves an explanation for an existing decision application receipt', async () => {
+    const name = 'coach_decision_apply';
+    const explanation = '已应用你确认的课程调整，课表已更新。';
+    setupModel('text', 1, name, undefined, explanation);
+    const events: CoachQueryYield[] = [];
+    for await (const event of streamCoachAnswer({
+      ctx: ctx(), maxSteps: 1,
+      tools: [{ ...tool(async () => ({ kind: name, decisionId: 'decision', result: 'APPLIED' })), name }],
+      messages: [{ role: 'user', content: '确认这些调整。' }],
+    })) events.push(event);
+    expect(model.doStreamCalls).toHaveLength(2);
+    expect(events.at(-1)).toMatchObject({ type: 'result', is_error: false, result: explanation });
+  });
+
+  it('explains a saved legacy course draft instead of ending with only tool records', async () => {
+    const name = 'present_independent_workout_draft';
+    const explanation = '已把恢复训练建议保留在待确认变更中，正式课表尚未修改。请查看后确认。';
+    setupModel('text', 1, name, undefined, explanation);
+    const execute = jest.fn<AiToolDef['execute']>(async () => ({ draftId: 'legacy-draft' }));
+    const events: CoachQueryYield[] = [];
+    for await (const event of streamCoachAnswer({
+      ctx: ctx(), tools: [{ ...tool(execute), name }],
+      messages: [{ role: 'user', content: '可以给我一些恢复训练建议吗？' }],
+    })) events.push(event);
+    expect(execute).toHaveBeenCalledTimes(1);
+    expect(model.doStreamCalls).toHaveLength(2);
+    expect(model.doStreamCalls[1].tools ?? []).toHaveLength(0);
+    expect(events.at(-1)).toMatchObject({ type: 'result', is_error: false, result: explanation });
+  });
+
   it('reassesses a staged plan from the original conversation when the primary model is rate limited', async () => {
     const context = ctx();
     context.planSuitability = {};
@@ -221,7 +466,10 @@ describe('real AI SDK delivery loop', () => {
     model = new MockLanguageModelV3({
       doStream: async ({ prompt, tools }) => {
         const result = prompt.filter((message) => message.role === 'tool').at(-1)?.content.at(-1);
-        const output = result?.output.type === 'text' ? JSON.parse(result.output.value) : undefined;
+        const output =
+          result?.type === 'tool-result' && result.output.type === 'text'
+            ? JSON.parse(result.output.value)
+            : undefined;
         const parts: StreamChunk[] = [{ type: 'stream-start', warnings: [] }];
         const call = (toolName: string, input: object) => parts.push({
           type: 'tool-call', toolCallId: `call-${model.doStreamCalls.length}`, toolName, input: JSON.stringify(input),
@@ -299,8 +547,14 @@ describe('real AI SDK delivery loop', () => {
         additionalProperties: false, required: ['assessmentId', 'title'],
       },
     }]);
-    const finalSchema = model.doStreamCalls[0].tools?.[0].inputSchema as { properties: Record<string, unknown> };
-    expect(Object.keys(finalSchema.properties).sort()).toEqual(['assessmentId', 'description', 'title']);
+    const finalTool = model.doStreamCalls[0].tools?.[0];
+    if (finalTool?.type !== 'function')
+      throw new Error('Expected a function tool');
+    expect(Object.keys(finalTool.inputSchema.properties).sort()).toEqual([
+      'assessmentId',
+      'description',
+      'title',
+    ]);
   });
 
   it('withholds a final answer if the model stops before delivering the assembled plan', async () => {
@@ -429,7 +683,7 @@ describe('real AI SDK delivery loop', () => {
     ]));
     expect(JSON.stringify(planning.prompt)).toContain('# Active skill: plan-builder');
     expect(JSON.stringify(planning.prompt)).not.toContain('# Plan draft payload contract');
-    expect(JSON.stringify(planning.prompt)).toContain('plan.build_schedule');
+    expect(JSON.stringify(planning.prompt)).toContain('plan.calendar_edit');
     expect(context.planSuitability?.latest).toMatchObject({ status: 'READY', skillName: 'plan-builder' });
     expect(events).toEqual(expect.arrayContaining([expect.objectContaining({
       type: 'assistant', message: expect.objectContaining({ content: expect.arrayContaining([
@@ -937,8 +1191,8 @@ describe('real AI SDK delivery loop', () => {
     expect(JSON.stringify(events)).not.toContain('PRIVATE_');
     expect(JSON.stringify(events)).toContain('PLAN_QUALITY_INVALID');
   });
-  it('does not deduplicate equal read results from different calls in the real loop', async () => {
-    setupModel('text', 2, 'activity_recent');
+  it('does not deduplicate equal read results from different calls in the real loop when presentCard is true', async () => {
+    setupModel('text', 2, 'activity_recent', undefined, undefined, { presentCard: true });
     const execute = jest.fn<AiToolDef['execute']>(async () => ({
       kind: 'activity_recent',
       items: [],
@@ -947,7 +1201,16 @@ describe('real AI SDK delivery loop', () => {
     for await (const event of streamCoachAnswer({
       ctx: ctx(),
       tools: [
-        { ...tool(execute), name: 'activity.recent', isConcurrencySafe: true },
+        {
+          ...tool(execute),
+          name: 'activity.recent',
+          isConcurrencySafe: true,
+          parameters: {
+            type: 'object',
+            additionalProperties: false,
+            properties: { presentCard: { type: 'boolean' } },
+          },
+        },
       ],
       messages: [{ role: 'user', content: '查询两段时间的活动' }],
     })) {
@@ -980,58 +1243,6 @@ describe('real AI SDK delivery loop', () => {
       ),
     ).toBe(false);
     expect(events.at(-1)).toMatchObject({ type: 'result', is_error: false });
-  });
-});
-
-it('forces the per-question tool schema and stops after two malformed reviews', async () => {
-  const context = ctx();
-  const review = {
-    questions: [{
-      id: 'recent-baseline',
-      header: 'Training',
-      question: 'How much do you run?',
-      options: [
-        { value: 'a', label: 'A', description: 'Less' },
-        { value: 'b', label: 'B', description: 'More' },
-      ],
-    }],
-  };
-  context.planQuestionReview = review;
-  model = new MockLanguageModelV3({
-    doStream: async () => ({
-      stream: convertArrayToReadableStream<StreamChunk>([
-        { type: 'stream-start', warnings: [] },
-        {
-          type: 'tool-call',
-          toolCallId: 'missing-required-review',
-          toolName: 'plan_suitability_assess',
-          input: '{}',
-        },
-        {
-          type: 'finish',
-          finishReason: { unified: 'tool-calls', raw: 'tool_calls' },
-          usage,
-        },
-      ]),
-    }),
-  });
-  for await (const _event of streamCoachAnswer({
-    tools: [planSuitabilityQuestionReviewTool(review)],
-    messages: [{ role: 'user', content: 'Help me make a training plan.' }],
-    activeSkill: getCoachSkillByName('plan-builder'),
-    ctx: context,
-  })) {
-    /* Drain both attempts. */
-  }
-  expect(model.doStreamCalls).toHaveLength(2);
-  expect(model.doStreamCalls[0]).toMatchObject({
-    toolChoice: { type: 'tool', toolName: 'plan_suitability_assess' },
-    tools: [expect.objectContaining({
-      name: 'plan_suitability_assess',
-      inputSchema: expect.objectContaining({
-        required: expect.arrayContaining(['questionReview']),
-      }),
-    })],
   });
 });
 

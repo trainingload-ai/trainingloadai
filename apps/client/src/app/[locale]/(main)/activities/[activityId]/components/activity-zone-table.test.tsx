@@ -31,8 +31,11 @@ describe("ActivityZoneTable", () => {
     expect(screen.getByText("分布")).toBeVisible();
     expect(screen.getByText("0–152 bpm")).toBeVisible();
     expect(screen.getByText("138 bpm")).toBeVisible();
-    expect(screen.getByRole("img", { name: "Z1 35.1%" })).toHaveStyle({
+    const bar = screen.getByRole("img", { name: "Z1 35.1%" });
+    expect(bar).toHaveStyle({
       width: "35.1%",
     });
+    expect(bar.innerHTML).toContain("repeating-linear-gradient");
+    expect(screen.getByText("35.1%")).toBeVisible();
   });
 });

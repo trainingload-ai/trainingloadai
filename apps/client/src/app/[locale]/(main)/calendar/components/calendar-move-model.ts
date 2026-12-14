@@ -4,7 +4,7 @@ import type { PlanProposalPresentation } from "@shared/plan-proposal";
 
 export const CALENDAR_WORKOUT_DRAG = "application/x-trainingload-workout";
 
-export type CalendarProposalMark = { number: number; side: "before" | "after"; action?: "move" | "postpone" | "delete" | "skip" };
+export type CalendarProposalMark = { number: number; side: "before" | "after"; action?: "add" | "move" | "postpone" | "delete" | "skip" };
 
 export const calendarToday = () => dayjs().format("YYYY-MM-DD");
 

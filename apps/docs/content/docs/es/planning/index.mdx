@@ -1,74 +1,89 @@
 ---
 title: Planes y sesiones
-description: Aprende cómo representa Trainingload.ai los planes, las sesiones programadas, la estructura de resistencia y fuerza, la carga esperada y los vínculos con actividades completadas.
+description: "Organiza cada sesión en un único plan continuo en Trainingload.ai: añade plantillas oficiales de carrera, crea sesiones a mano en el Calendario, redacta bloques de dos semanas con el AI Coach y usa editores visuales o Workout DSL."
+seoTitle: "Planes y sesiones: Calendario, editores y DSL"
+seoDescription: Aprende a planificar resistencia y fuerza en un único calendario continuo en Trainingload.ai usando plantillas oficiales, editores manuales, Biblioteca de ejercicios, DSL y AI Coach.
 keywords:
   [
-    "planes de Trainingload.ai",
+    "planes Trainingload.ai",
+    "agenda de entrenamiento",
     "sesiones estructuradas",
-    "ciclo de vida del plan de entrenamiento",
+    "workout DSL",
+    "biblioteca ejercicios fuerza",
   ]
 ---
 
 # Planes y sesiones
 
-Trainingload.ai trata el plan de entrenamiento como un espacio de trabajo activo, no como un PDF estático. Un plan contiene sesiones con fecha fija o relativa; cada sesión puede incluir estructura legible por máquina, notas humanas, carga esperada, estado de ejecución y vínculos a actividades completadas.
+Todo tu entrenamiento programado en Trainingload.ai vive en un único plan continuo en **Calendario** (o en la pestaña **Plan** en iPhone), así que nunca tendrás que lidiar con varios archivos de plan. Rellena tu agenda con plantillas oficiales de carrera, alta manual en cualquier fecha o borradores de dos semanas del AI Coach.
 
-## El modelo de planificación
+## Cómo pasa una sesión del plan al registro
 
 <Mermaid
   chart={`flowchart TD
-  Goal["Objetivo y restricciones"] --> Plan["Plan de entrenamiento"]
-  Plan --> Workout["Sesión programada"]
-  Workout --> Structure["Estructura de resistencia o fuerza"]
-  Structure --> Expected["Carga esperada"]
-  Workout --> Activity["Vínculo con actividad completada"]
+  Inputs["Plantillas oficiales · Alta manual en Calendario · Borrador AI Coach"] --> Draft["Borrador pendiente (para IA o ediciones en lote)"]
+  Draft --> Confirm["Confirmar en pantalla"]
+  Confirm --> Primary["Agenda publicada en Calendario"]
+  Inputs --> Primary
+  Primary --> Structure["Bloques de resistencia o series de fuerza + Biblioteca de ejercicios"]
+  Structure --> Expected["Carga esperada y sincronización a 7 días al reloj"]
+  Primary --> Activity["Actividad completada vinculada"]
   Activity --> Actual["Carga real y ejecución"]
-  Expected --> Review["Revisión del plan"]
+  Expected --> Review["Revisión (Vista general / Calendario / AI Coach)"]
   Actual --> Review
-  Review --> Adjustment["Ajuste confirmado"]
-  Adjustment --> Plan`}
+  Review --> Draft`}
 />
 
-## Estados del plan
+## Agenda publicada frente a borradores pendientes
 
-- **Borrador (`Draft`)** — plan editable en construcción. Úsalo para revisarlo antes de empezar a ejecutarlo.
-- **Activo (`Active`)** — plan actual con fecha de inicio y contexto de ejecución diaria.
-- **Pausado (`Paused`)** — detenido temporalmente conservando el plan y su historial.
-- **Completado (`Completed`)** — plan finalizado de forma intencionada.
-- **Cancelado (`Canceled`)** — plan terminado sin haberse completado según lo previsto.
+- **Agenda publicada**: tu línea temporal activa de entrenamiento, sincronizada entre **Vista general** web, **Calendario** web e iPad y la pestaña **Plan** de iPhone. Cuando surjan enfermedad, lesión, viaje o descansos, marca esas fechas con **Marcadores de día** (Descanso, Enfermo, Lesionado, Vacaciones o Nota) en lugar de parar tu plan.
+- **Borradores pendientes**: cada vez que el AI Coach propone cambios o ajustas varias sesiones a la vez en Calendario, las ediciones se agrupan primero en un borrador revisable. Trainingload.ai valida automáticamente el formato y avisa de cualquier solapamiento con Marcadores de día o carreras, y nada modifica tu calendario hasta que pulses confirmar.
 
-Lee [Gestionar el estado y las importaciones del plan](/es/docs/planning/plan-lifecycle) antes de cambiar el estado de un plan que ya tiene actividades completadas vinculadas.
+Consulta [Ciclo de vida del plan principal e importaciones](/es/docs/planning/plan-lifecycle) para detalles sobre validación de borradores, avisos de conflicto e importaciones.
 
-## Tipos de estructura de sesión
+## Tres formas de añadir sesiones
 
-### Resistencia
+1. **Plantillas oficiales de carrera**: explora gratis 12 planes revisados de 5K, 10K, media maratón y maratón, elige fecha de inicio y días de entrenamiento y añade el programa completo sin gastar créditos de IA ni sobrescribir sesiones existentes.
+2. **Borradores de dos semanas del AI Coach**: abre el panel lateral derecho **Trainingload AI** desde Calendario (o la vista completa de AI Coach), comparte tus objetivos y límites y deja que el entrenador redacte sesiones en los huecos libres de las próximas dos semanas —o de un bloque más largo si lo pides.
+3. **Programación manual directa**: haz clic en **+ Añadir sesión** en cualquier fecha del Calendario para crear al momento una sesión estructurada de resistencia o fuerza.
 
-Las sesiones de resistencia contienen calentamiento, trabajo principal, recuperación, repeticiones y pasos relacionados con prescripciones de tiempo o distancia y objetivos opcionales como zonas, ritmo, velocidad, potencia, cadencia o frecuencia cardíaca.
+## Tipos de sesión admitidos
 
-Usa la [guía del editor manual de sesiones](/es/docs/planning/manual-workout-editor) para la edición visual dentro de la app, el [Editor y constructor de sesiones](/es/workout-editor) para redactar un borrador público o el [DSL de sesiones de resistencia](/es/docs/planning/workout-dsl) para reglas compactas en texto.
+### Resistencia y recuperación (Carrera, Ciclismo, Natación, Estiramientos)
 
-### Fuerza
+Construye bloques de calentamiento, trabajo, recuperación, vuelta a la calma y repeticiones por tiempo o distancia, con objetivos de zona, ritmo, velocidad, potencia, cadencia o frecuencia cardíaca:
 
-Las sesiones de fuerza contienen ejercicios y grupos de series. El trabajo puede prescribirse por repeticiones o por tiempo, con carga abierta, peso fijo, porcentaje de 1RM, peso corporal, esfuerzo y descanso donde corresponda.
+- **Natación** usa tu largo de piscina predeterminado (`25m`, `50m` o `25yd`) y exige que cada distancia de nado que no sea descanso sea múltiplo exacto de ese largo.
+- **Ciclismo** permite fijar en el mismo paso un objetivo principal de potencia y uno secundario de cadencia.
+- **Estiramientos y movilidad** cuenta con su propio deporte **Estiramientos** para rodillo de espuma, movilidad y recuperación suave.
+- **Conteo de pasos apto para reloj**: mantén los pasos expandidos en 60 o menos (tope máximo 100) para que relojes y ciclocomputadores ejecuten la sesión sin problemas.
 
-Usa [Sesiones de fuerza](/es/docs/planning/strength-workouts) para el flujo visual o [DSL de sesiones de fuerza](/es/docs/planning/strength-workout-dsl) para el modo Reglas paso a paso.
+Para editar visualmente dentro de la app, lee [Editor manual de sesiones](/es/docs/planning/manual-workout-editor). Si quieres probar a montar una sesión y exportar Garmin FIT o reglas de texto sin iniciar sesión, abre el [Editor y creador de sesiones](/es/workout-editor) público, o lee [DSL de sesiones de resistencia](/es/docs/planning/workout-dsl) para escribir en texto plano.
+
+### Entrenamiento de fuerza y Biblioteca de ejercicios
+
+Las sesiones de fuerza organizan ejercicios en grupos de series de calentamiento y trabajo por repeticiones o tiempo, admitiendo carga abierta, peso fijo (`kg`/`lb`), porcentaje de 1RM, carga con peso corporal (o lastrado/asistido), indicaciones RPE/RIR y tiempos de descanso:
+
+- Explora ejercicios estándar integrados y gestiona tus movimientos propios en **Calendario → Biblioteca de ejercicios** en web (o **Perfil → Menú → Ejercicios de fuerza** en móvil).
+- Los movimientos integrados se mapean directamente al catálogo nativo de fuerza de Garmin durante la sincronización a 7 días, y en iPhone también puedes registrar sesiones libres de gimnasio sobre la marcha.
+
+Lee [Entrenamientos de fuerza](/es/docs/planning/strength-workouts) para el editor visual o [DSL de sesiones de fuerza](/es/docs/planning/strength-workout-dsl) para edición en texto.
 
 ## Carga esperada frente a carga real
 
-La carga esperada se calcula únicamente cuando la estructura de la sesión, los umbrales y los objetivos aportan suficiente señal. La carga real procede de la actividad completada y de la prioridad de fuentes de carga configurada.
+Trainingload.ai estima la **carga esperada** cuando una sesión tiene bloques estructurados, objetivos y umbrales guardados para ese deporte. La **carga real** procede de tu actividad completada:
 
-Ambos valores responden a preguntas distintas:
+- **Carga esperada** te ayuda a anticipar qué exigencia tendrá una sesión planificada antes de hacerla.
+- **Carga real** muestra el esfuerzo que realmente produjo tu entrenamiento registrado.
 
-- Esperada: «¿Qué estrés pretendía generar este plan?»
-- Real: «¿Qué estrés produjo realmente la sesión completada?»
+Si todavía no has medido un umbral, déjalo en blanco en lugar de inventar una cifra solo para ver una estimación.
 
-No fuerces un valor de carga esperada inventando un umbral o un objetivo. Un valor desconocido explícito es más seguro que una falsa precisión.
+## Orden de lectura recomendado
 
-## Orden de aprendizaje recomendado
-
-1. [Crear un plan de entrenamiento](/es/docs/guide/create-training-plan)
-2. [Guía del editor manual de sesiones](/es/docs/planning/manual-workout-editor)
-3. [DSL de sesiones de fuerza](/es/docs/planning/strength-workout-dsl), si programas sesiones de fuerza
-4. [Gestionar el estado y las importaciones del plan](/es/docs/planning/plan-lifecycle)
-5. [Gestionar un plan activo](/es/docs/guide/manage-active-plan)
-6. [Entrenador con IA](/es/docs/guide/ai-coach)
+1. [Crear tu plan de entrenamiento](/es/docs/guide/create-training-plan)
+2. [Calendario](/es/docs/guide/calendar)
+3. [Editor manual de sesiones](/es/docs/planning/manual-workout-editor)
+4. [Entrenamientos de fuerza](/es/docs/planning/strength-workouts) y [DSL de sesiones de fuerza](/es/docs/planning/strength-workout-dsl)
+5. [Ciclo de vida del plan principal e importaciones](/es/docs/planning/plan-lifecycle)
+6. [Gestionar tu plan principal](/es/docs/guide/manage-active-plan)
+7. [AI Coach](/es/docs/guide/ai-coach)

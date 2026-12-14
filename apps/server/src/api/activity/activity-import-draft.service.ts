@@ -19,6 +19,11 @@ import {
   ImportBatchService,
   type CanonicalActivityPayload,
 } from '@/importing';
+import {
+  executeCanonicalDatasetCommit,
+  type MaterializeActivityResult,
+} from '@/importing/canonical-dataset-commit';
+import { ActivityMapDerivationService } from './activity-map-derivation.service';
 import { ImportingJobService } from '@/importing/importing-job.service';
 import { createActivityInputReplayJob } from '@/analyze/activity-recompute-job.writer';
 import {
@@ -244,6 +249,7 @@ export class ActivityImportDraftService {
     private readonly importBatchService: ImportBatchService,
     private readonly i18n: I18nService,
     private readonly importJobs: ImportingJobService,
+    private readonly activityMapDerivation: ActivityMapDerivationService,
   ) {}
 
   /**
@@ -257,10 +263,12 @@ export class ActivityImportDraftService {
   async createFromFile(args: {
     file: Express.Multer.File;
     idempotencyKey?: string;
+    externalId?: string;
     req?: Request;
     userId: string;
   }): Promise<ActivityImportDraftPreview> {
     const idempotencyKey = this.normalizeIdempotencyKey(args.idempotencyKey);
+    const normalizedExternalId = args.externalId?.trim() || undefined;
     const rawChecksum = createHash('sha256')
       .update(args.file.buffer)
       .digest('hex');
@@ -303,6 +311,7 @@ export class ActivityImportDraftService {
         userId: args.userId,
         sourceKind: 'FILE',
         sourceUid,
+        externalId: normalizedExternalId,
         objectType: 'activity_import_draft_file',
         fileName: args.file.originalname,
         fileKey: uploaded.fileKey,
@@ -311,6 +320,7 @@ export class ActivityImportDraftService {
         metadata: metadata as Prisma.InputJsonValue,
       },
       update: {
+        ...(normalizedExternalId ? { externalId: normalizedExternalId } : {}),
         objectType: 'activity_import_draft_file',
         fileName: args.file.originalname,
         fileKey: uploaded.fileKey,
@@ -336,6 +346,9 @@ export class ActivityImportDraftService {
     }
 
     const payload = selectPrimaryFileActivity(normalized.payloads);
+    if (normalizedExternalId) {
+      payload.source.externalId = normalizedExternalId;
+    }
     payload.summary.subSportType =
       await this.materializer.resolveSportDefinitionCode(payload, null);
     const draftId = stableId('draft');
@@ -635,10 +648,14 @@ export class ActivityImportDraftService {
         payload,
       });
       const activity = await this.prepareCommittedActivity({
-        activity: materialized.activity,
+        materialized,
         payload,
         sessionRpe,
         userId: args.userId,
+        batchJobId: batch.id,
+        sourceObjectId: row.sourceObjectId,
+        itemJobId: item.id,
+        itemLockToken,
       });
 
       const batchId = batch.id;
@@ -655,6 +672,8 @@ export class ActivityImportDraftService {
               activityId: activity.id,
               dedupeKey: payload.identity.dedupeKey,
               status: 'DONE',
+              analysisRequired: materialized.shouldRebuild,
+              outcome: materialized.outcome,
               completedAt: new Date(),
               lockToken: null,
               leaseExpiresAt: null,
@@ -818,28 +837,63 @@ export class ActivityImportDraftService {
    * @returns 准备提交的活动。
    */
   private async prepareCommittedActivity(args: {
-    activity: Activity;
+    materialized: MaterializeActivityResult;
     payload: CanonicalActivityPayload;
     sessionRpe: number | null;
     userId: string;
+    batchJobId: string;
+    sourceObjectId: string | null;
+    itemJobId: string;
+    itemLockToken: string;
   }) {
-    const activityWithRpe =
-      args.sessionRpe == null
-        ? args.activity
-        : await this.prisma.activity.update({
-            where: { id: args.activity.id },
-            data: { sessionRpe: args.sessionRpe },
-          });
+    const { materialized } = args;
 
-    await this.activityService.generateParquetFileByCanonicalPayload(
-      activityWithRpe,
-      args.payload,
-      args.userId,
-      { analysisMode: ActivityAnalyzeMode.LIGHT },
+    // IMP01: Obey the dataset selector's ASSOCIATED_NO_REBUILD decision.
+    // Never overwrite live sensor streams, user RPE, or READY state when this
+    // draft is associated only as a secondary source.
+    if (!materialized.shouldRebuild) {
+      return materialized.activity;
+    }
+
+    // For brand-new activities, apply the draft's sessionRpe before generating
+    // Parquet/LIGHT metrics. For existing primary replacements (pendingCommit),
+    // stage and commit atomically first and only backfill sessionRpe if unset so
+    // an existing user-edited RPE is never overwritten by a late Watch upload.
+    let targetActivity = materialized.activity;
+    if (!materialized.pendingCommit && args.sessionRpe != null) {
+      targetActivity = await this.prisma.activity.update({
+        where: { id: materialized.activity.id },
+        data: { sessionRpe: args.sessionRpe },
+      });
+    }
+
+    const commitOutcome = await executeCanonicalDatasetCommit(
+      {
+        materializer: this.materializer,
+        activityService: this.activityService,
+        activityMapDerivation: this.activityMapDerivation,
+      },
+      {
+        materialized: { ...materialized, activity: targetActivity },
+        payload: args.payload,
+        userId: args.userId,
+        batchJobId: args.batchJobId,
+        sourceObjectId: args.sourceObjectId,
+        itemJobId: args.itemJobId,
+        itemLockToken: args.itemLockToken,
+        analysisMode: ActivityAnalyzeMode.LIGHT,
+      },
     );
+
+    const shouldBackfillRpe =
+      commitOutcome.stagedCommit &&
+      args.sessionRpe != null &&
+      commitOutcome.activity.sessionRpe == null;
+
     return this.prisma.activity.update({
-      where: { id: activityWithRpe.id },
+      where: { id: commitOutcome.activity.id },
       data: {
+        ...(shouldBackfillRpe ? { sessionRpe: args.sessionRpe } : {}),
         processingStatus: 'ANALYZING',
         processingUpdatedAt: new Date(),
         readyAt: null,

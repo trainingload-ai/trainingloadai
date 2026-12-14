@@ -1,7 +1,12 @@
 "use client";
 
 import { useId, useRef, useState } from "react";
-import { ChevronRight, Plus, X } from "lucide-react";
+import {
+  Add01Icon,
+  ArrowRight01Icon,
+  Cancel01Icon,
+} from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import { useTranslations } from "next-intl";
 import type {
   StrengthExerciseIrV1,
@@ -130,8 +135,8 @@ export function StrengthExerciseSetList({
                       <Button
                         type="button"
                         variant="ghost"
-                        size="icon-lg"
-                        className="w-full"
+                        size="icon-touch"
+                        className="w-full rounded-control"
                         ref={(node) => {
                           editTriggers.current[index] = node;
                         }}
@@ -286,13 +291,13 @@ export function StrengthExerciseSetList({
                       <Button
                         type="button"
                         variant="ghost"
-                        size="icon-lg"
+                        size="icon-touch"
                         disabled={disabled || rows.length <= minimumSets}
                         aria-label={`${log("removeSet")} ${index + 1}`}
                         onClick={() => update(index, null)}
-                        className="text-muted-foreground hover:text-destructive"
+                        className="rounded-md text-muted-foreground hover:text-destructive"
                       >
-                        <X aria-hidden="true" />
+                        <HugeIcon icon={Cancel01Icon} aria-hidden="true" />
                       </Button>
                     </td>
                   </tr>
@@ -304,14 +309,14 @@ export function StrengthExerciseSetList({
                           type="button"
                           variant="ghost"
                           size="auto"
-                          className="min-h-6 w-full justify-start gap-1 whitespace-normal px-1 py-0.5 text-xs text-muted-foreground"
+                          className="min-h-6 w-full justify-start gap-1 whitespace-normal px-1 py-1 text-caption text-muted-foreground"
                           disabled={disabled}
                           aria-label={`${t("exercise.edit")} ${log("table.set")} ${index + 1} · ${summary}`}
                           aria-haspopup="dialog"
                           onClick={(event) => open(index, event.currentTarget)}
                         >
                           <span className="text-start">{summary}</span>
-                          <ChevronRight aria-hidden="true" />
+                          <HugeIcon icon={ArrowRight01Icon} aria-hidden="true" />
                         </Button>
                       </td>
                       <td />
@@ -334,7 +339,7 @@ export function StrengthExerciseSetList({
           disabled={disabled || rows.length >= maximumSets}
           onClick={() => onChange(appendStrengthPlanSet(value))}
         >
-          <Plus aria-hidden="true" />
+          <HugeIcon icon={Add01Icon} aria-hidden="true" />
           {log("addSet")}
         </Button>
       </section>
@@ -380,7 +385,7 @@ export function StrengthExerciseSetList({
                 className={mobileSheetCloseActionClassName}
                 onClick={() => setEditing(null)}
               >
-                <X aria-hidden="true" />
+                <HugeIcon icon={Cancel01Icon} aria-hidden="true" />
               </MobileTopBarAction>
             }
           />

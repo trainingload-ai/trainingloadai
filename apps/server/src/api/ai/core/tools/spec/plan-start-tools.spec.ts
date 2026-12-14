@@ -41,13 +41,13 @@ describe('saved draft start tools', () => {
     );
   });
 
-  it('resolves the explicit start entry without routing it to new-plan generation', () => {
+  it('retires the legacy plan-start skill without routing it to new-plan generation', () => {
     expect(
       resolveCoachActiveSkill({
         prompt: 'Review this draft',
         intent: 'plan-start',
-      })?.name,
-    ).toBe('plan-start');
+      }),
+    ).toBeNull();
   });
   it('requires a trusted conversation binding before preview and passes only server context binding', async () => {
     expect(

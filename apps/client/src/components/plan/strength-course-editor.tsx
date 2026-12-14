@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useState, type ElementType, type ReactNode } from "react";
-import { X } from "lucide-react";
+import { Cancel01Icon } from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import { useTranslations } from "next-intl";
 import type { StrengthWorkoutIrV1 } from "@shared/strength-workout-ir";
 import { Button } from "@/components/ui/button";
@@ -20,6 +21,8 @@ import {
 } from "@/components/ui/alert-dialog";
 import { StrengthWorkoutBuilder } from "./StrengthWorkoutBuilder";
 import { StrengthPlanChoices } from "./strength-plan-fields";
+import { WorkoutEditorSyncCompatibilityNotice } from "@deployment/managed-ui";
+import { useStore } from "@/lib/store";
 
 export function StrengthCourseEditor({
   Title,
@@ -66,6 +69,7 @@ export function StrengthCourseEditor({
 }) {
   const t = useTranslations("WorkoutEditor");
   const log = useTranslations("LogStrengthActivityDialog");
+  const systemUnit = useStore((state) => state.systemUnit);
   const [pickerOpen, setPickerOpen] = useState(false);
   const [notesOpen, setNotesOpen] = useState(Boolean(notes.trim()));
   useEffect(() => {
@@ -101,12 +105,20 @@ export function StrengthCourseEditor({
           onClick={onClose}
           className="grid size-11 place-items-center rounded-control focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring disabled:opacity-50"
         >
-          <X className="size-[18px]" />
+          <HugeIcon icon={Cancel01Icon} className="size-[18px]" />
         </button>
       </header>
       <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pb-4 pc:grid pc:grid-cols-[220px_minmax(0,1fr)] pc:gap-6 pc:px-6">
         <aside className="space-y-3 pb-4 pt-2 pc:sticky pc:top-0 pc:self-start pc:pb-0">
           {headerExtra}
+          <WorkoutEditorSyncCompatibilityNotice
+            sportType="STRENGTH"
+            structureKind="STRENGTH"
+            title={name}
+            notes={notes}
+            unitSystem={systemUnit}
+            strengthExercises={value.exercises}
+          />
           {editScope === "full" ? (
             <StrengthPlanChoices
               label={t("mobile.workoutType")}
@@ -118,7 +130,7 @@ export function StrengthCourseEditor({
               onChange={onKindChange}
             />
           ) : (
-            <div className="flex min-h-9 items-center justify-between gap-3 text-[13px]">
+            <div className="flex min-h-9 items-center justify-between gap-3 text-body">
               <span className="text-muted-foreground">
                 {t("mobile.workoutType")}
               </span>
@@ -126,17 +138,17 @@ export function StrengthCourseEditor({
             </div>
           )}
           {scheduleLabel ? (
-            <div className="flex min-h-9 items-center justify-between gap-3 text-[13px]">
+            <div className="flex min-h-9 items-center justify-between gap-3 text-body">
               <span className="shrink-0 text-muted-foreground">
                 {t("mobile.scheduledAt")}
               </span>
               <span className="min-w-0 truncate text-end">{scheduleLabel}</span>
             </div>
           ) : null}
-          <div className="space-y-1.5">
+          <div className="space-y-2">
             <label
               htmlFor={`${titleId}-name`}
-              className="text-xs font-medium text-muted-foreground"
+              className="text-caption font-medium text-muted-foreground"
             >
               {t("fields.name.label")}
             </label>
@@ -146,7 +158,7 @@ export function StrengthCourseEditor({
               value={name}
               onChange={(e) => onNameChange(e.target.value)}
               placeholder={log("fields.namePlaceholder")}
-              className="h-9 border-0 bg-card text-base shadow-none pc:text-sm focus-visible:ring-2"
+              className="h-9 bg-input-surface text-base shadow-none pc:text-body focus-visible:ring-2"
             />
           </div>
           <details
@@ -154,7 +166,7 @@ export function StrengthCourseEditor({
             onToggle={(e) => setNotesOpen(e.currentTarget.open)}
             className="space-y-2"
           >
-            <summary className="cursor-pointer py-1 text-xs text-muted-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring">
+            <summary className="cursor-pointer py-1 text-caption text-muted-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring">
               {t("fields.notes.label")}
             </summary>
             <label htmlFor={`${titleId}-notes`} className="sr-only">
@@ -165,7 +177,7 @@ export function StrengthCourseEditor({
               name="strengthCourseNotes"
               value={notes}
               onChange={(e) => onNotesChange(e.target.value)}
-              className="min-h-16 border-0 bg-card text-base shadow-none pc:text-sm focus-visible:ring-2"
+              className="min-h-16 bg-input-surface text-base shadow-none pc:text-body focus-visible:ring-2"
             />
           </details>
         </aside>
@@ -230,8 +242,8 @@ export function StrengthCourseEditor({
             </Button>
             <Button
               type="submit"
-              size="sm"
-              className="h-9 flex-1 pc:min-w-24"
+              size="touch-sm"
+              className="flex-1 pc:min-w-24"
               disabled={saving}
               aria-busy={saving}
             >

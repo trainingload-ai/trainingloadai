@@ -79,6 +79,7 @@ function createService(queryResults: unknown[], executeResults: number[] = []) {
           .mockResolvedValue({ count: 0 }),
       }),
     } as never,
+    { scheduleAfterCanonicalCommit: jest.fn(async () => undefined) } as never,
   );
   return {
     activityFindFirst,

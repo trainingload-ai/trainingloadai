@@ -1,35 +1,33 @@
 ---
 title: Acute:Chronic Workload Ratio (ACWR)
-description: Learn how Trainingload.ai calculates ACWR from same-day Fatigue and Fitness, and why the ratio is a load-review tool rather than an injury prediction.
+description: "ACWR divides same-day ATL by CTL to show how sharply recent training load stepped up against your longer-term baseline. Learn the coupled formula, UI bands, and how to review a jump."
 keywords: ["ACWR", "acute chronic workload ratio", "A:C ratio", "ATL divided by CTL", "coupled ACWR", "training load change"]
 ---
 
 import { DocsToolCtaCard } from "@/components/DocsToolCtaCard";
 
-# What is the Acute:Chronic Workload Ratio (ACWR)?
+# Acute:Chronic Workload Ratio (ACWR)
 
-**ACWR** compares modeled recent load with modeled long-term load. In Trainingload.ai, A:C is same-day [Fatigue (ATL)](/docs/metrics/pmc/acute-training-load) divided by same-day [Fitness (CTL)](/docs/metrics/pmc/chronic-training-load).
-
-The ratio can highlight a change in load context, but ACWR is not an injury or readiness prediction. It does not directly measure adaptation, fatigue, recovery, or medical risk.
+**ACWR** shows how much your recent training load has stepped up or eased off relative to your longer-term baseline. In Trainingload.ai, the displayed **A:C** value equals same-day [Fatigue (ATL)](/docs/metrics/pmc/acute-training-load) divided by same-day [Fitness (CTL)](/docs/metrics/pmc/chronic-training-load). It is handy for spotting sudden workload jumps early, though ACWR is not an injury or readiness prediction.
 
 <div className="my-6 max-w-sm w-full mx-auto">
   <AcRatioStatPreviewCard
     value="1.12"
     metricLabel="A:C"
     valuePopoverTitle="A:C value"
-    valuePopoverBody="Trainingload.ai divides same-day Fatigue (ATL) by same-day Fitness (CTL)."
+    valuePopoverBody="Same-day Fatigue (ATL) divided by same-day Fitness (CTL) to gauge recent ramp rate."
     rangePopoverTitle="UI bands"
-    rangePopoverBody="The UI uses <0.8, 0.8–1.3, 1.3–1.5, and ≥1.5 as review cues—not safety limits or injury probabilities."
+    rangePopoverBody="The UI highlights <0.8, 0.8–1.3, 1.3–1.5, and ≥1.5 to help you spot notable shifts in recent load."
     helpTitle="Relative load"
-    details="Inspect ATL, CTL, and source activities before interpreting the ratio."
+    details="Check absolute ATL and CTL values first, then inspect the sessions and recovery behind the shift."
   />
 </div>
 
 _Example values are for interface preview only._
 
-## Formula and data source
+## Formula and calculation method
 
-ATL and CTL use the same daily-load series:
+Trainingload.ai computes same-day ATL (7-day constant) and CTL (42-day constant) from the same daily-load series, then takes their ratio:
 
 ```text
 decay_ATL = exp(-1 / 7)
@@ -40,29 +38,35 @@ CTL_today = CTL_yesterday × decay_CTL + daily_load × (1 − decay_CTL)
 ACWR_today = ATL_today / CTL_today
 ```
 
-If today’s ATL is 60 and CTL is 50, ACWR is `1.20`. If CTL is zero, the product returns `0` to avoid division by zero.
+For example, if today's ATL is 60 and CTL is 50, ACWR is `1.20`. If CTL is zero, the product returns `0` to avoid division by zero.
 
-Activities, thresholds, and load-source settings can change both numerator and denominator. ACWR is unitless and discards their absolute scale.
+**Compare algorithms carefully:** there is no single universal ACWR formula. Trainingload.ai uses a **coupled PMC exponential ratio**, meaning today's load enters both ATL and CTL and both use exponential decay. That differs from rolling "last 7 days ÷ 28-day weekly average" formulas and from uncoupled variants, so avoid copying thresholds straight from other tools or papers.
 
-## Which ACWR is this?
+## Reading the ratio and UI bands
 
-There is no single ACWR algorithm. Trainingload.ai uses a **coupled PMC exponential ratio**: today’s load enters both ATL and CTL, and both curves use exponential time constants.
+- **Above 1:** recent load sits above your longer-term baseline—typical during build weeks or big sessions.
+- **Near 1:** recent training broadly matches your longer-term baseline.
+- **Below 1:** recent load sits below your longer-term baseline—typical during recovery weeks, tapers, or time off.
 
-It is not a simple “last seven days ÷ 28-day weekly average,” nor an uncoupled variant that removes the recent window from the chronic window. Thresholds from another algorithm, sport, population, or load source cannot be transferred directly.
+**Always check the absolute numbers behind the ratio.** `ATL 12 / CTL 10` and `ATL 120 / CTL 100` both equal `1.20`, yet represent completely different workloads. On a new account or right after a break when CTL is small, even one normal run can produce a high ratio.
 
-## Reading the ratio
+The interface groups A:C into four visual bands to make ramp-rate shifts easy to spot:
 
-- **Above 1:** ATL is above CTL.
-- **Near 1:** ATL and CTL are close; this does not mean training is optimal.
-- **Below 1:** ATL is below CTL.
+| Band | Range | What the load relationship means |
+| --- | ---: | --- |
+| Lower | `< 0.8` | Recent load is well below your longer-term baseline (typical in tapers or rest weeks). |
+| Near baseline | `0.8–<1.3` | Recent load tracks closely with your longer-term baseline. |
+| Elevated | `1.3–<1.5` | Recent load has stepped up clearly—worth checking how the week feels. |
+| High step-up | `≥ 1.5` | Recent load is well above baseline—review the source workouts and recovery signals. |
 
-Always inspect numerator and denominator. `ATL 12 / CTL 10` and `ATL 120 / CTL 100` both equal 1.20, despite very different absolute loads. A new account or very low CTL can also produce a large ratio after one session.
+Use these bands as prompts to look closer at your schedule rather than as medical or safety cutoffs.
 
-The interface currently shows four bands: `<0.8`, `0.8–<1.3`, `1.3–<1.5`, and `≥1.5`. These are display rules for reviewing relative load—not proof of “optimal,” “safe,” “dangerous,” “undertrained,” or “overtrained” states.
+## What to check when A:C jumps
 
-## Practical review
-
-Check that ACWR, ATL, and CTL refer to the same date. Review the absolute values, trace the change to specific activities, and check thresholds and load-source priorities. Then add session quality, sleep, pain, illness, subjective fatigue, and injury history before changing the plan.
+1. **Read absolute ATL and CTL first:** make sure the jump is not simply a low-CTL denominator effect.
+2. **Trace the turning point on PMC:** open the workouts around the day the ratio climbed to see whether it came from a race, back-to-back long runs, duplicates, or a sensor spike.
+3. **Check recent settings edits:** updating FTP, heart-rate/pace thresholds, or load-source priority recalculates both curves.
+4. **Weigh how you feel:** look at key-session quality, sleep, soreness, and fatigue before deciding whether to keep next week as planned or swap a hard session for easy aerobic work.
 
 <DocsToolCtaCard
   title="Trace an A:C change in Trainingload.ai"

@@ -1,1 +1,1 @@
-export { default, generateMetadata } from "../../power-rankings/page";
+export { default, generateMetadata, generateStaticParams } from "../../power-rankings/page";

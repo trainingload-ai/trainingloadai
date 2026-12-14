@@ -46,6 +46,7 @@ export function CalendarMoveUnavailableDialog({
         conversationRef={conversation}
         mobileView={mobileView}
         onMobileViewChange={setMobileView}
+        mobilePreviewPresentation="tabs"
         conversation={(
           <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-4 py-4">
             {messages.length === 0 && (

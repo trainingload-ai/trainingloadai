@@ -7,6 +7,7 @@ import { WorkoutModule } from '@/api/workout/workout.module';
 import { StorageModule } from '@/storage/storage.module';
 import { HealthDataModule } from '@/health-data/health-data.module';
 import { UsersModule } from '@/api/user/user.module';
+import { UserQueryModule } from '@/api/user/user-query.module';
 import { ThirdPartyActivityExportModule } from '@/sync/third-party-activity-export.module';
 import { IntervalsIcuIntegrationModule } from '@/integrations/intervals-icu/intervals-icu-integration.module';
 import { NotificationDomainModule } from '@/notification/notification-domain.module';
@@ -16,6 +17,7 @@ import { IntervalsIcuScheduledSyncTask } from './intervals-icu-scheduled-sync.ta
 import { IntervalsIcuExportService } from './intervals-icu-export.service';
 import { IntervalsIcuPlanSyncService } from './intervals-icu-plan-sync.service';
 import { IntervalsIcuPlanSyncLock } from './intervals-icu-plan-sync-lock.service';
+import { IntervalsIcuPlanListener } from './intervals-icu-plan-listener.service';
 import { IntervalsIcuService } from './intervals-icu.service';
 import { IntervalsIcuWebhookService } from './intervals-icu-webhook.service';
 import { SportCatalogModule } from '@/sports/sport-catalog.module';
@@ -34,6 +36,7 @@ import { SyncModule } from '@/sync/sync.module';
     StorageModule,
     HealthDataModule,
     UsersModule,
+    UserQueryModule,
     IntervalsIcuIntegrationModule,
     NotificationDomainModule,
     SportCatalogModule,
@@ -50,11 +53,13 @@ import { SyncModule } from '@/sync/sync.module';
     IntervalsIcuExportService,
     IntervalsIcuPlanSyncService,
     IntervalsIcuPlanSyncLock,
+    IntervalsIcuPlanListener,
   ],
   exports: [
     IntervalsIcuService,
     IntervalsIcuPlanSyncService,
     IntervalsIcuScheduledSyncTask,
+    IntervalsIcuPlanListener,
   ],
 })
 export class IntervalsIcuModule {}

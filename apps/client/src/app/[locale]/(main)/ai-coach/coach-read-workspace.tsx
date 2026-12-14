@@ -11,7 +11,15 @@ import {
   CoachChartPreviewContext,
   CoachLocalPreviewContext,
   type CoachChartView,
+  type CoachLocalPreviewTarget,
 } from "./coach-preview-panel";
+import {
+  resolveSidePanelChartHref,
+  resolveSidePanelEntityHref,
+  resolveSidePanelLocalHref,
+} from "@/components/coach-panel/CoachSidePanelRuntime";
+import { coachWorkspaceBridge } from "@/components/coach-panel/coach-workspace-bridge";
+import { isCalendarDate } from "@shared/plan-calendar";
 
 const ActivityPreview = dynamic(() =>
   import("./coach-activity-preview").then((module) => module.CoachActivityPreview),
@@ -25,8 +33,32 @@ const PlanDetail = dynamic(() =>
 const AthleteOverview = dynamic(() => import("../dashboard/components/Overview/Overview"));
 
 type ReadView = CoachActivityPreviewView | CoachEntityView | ({ kind: "chart" } & CoachChartView)
-  | { kind: "local"; content: ReactNode };
+  | { kind: "local"; content: ReactNode; target?: CoachLocalPreviewTarget };
 type ReadTab = { view: ReadView; label: string };
+
+export function resolveReadTabFullPageTarget(
+  view: ReadView,
+): { href: string; focusDate?: string } | null {
+  switch (view.kind) {
+    case "activity_detail":
+    case "athlete_overview":
+      return { href: resolveSidePanelEntityHref(view) };
+    case "plan_detail": {
+      const normalized =
+        typeof view.startDate === "string"
+          ? view.startDate.trim().slice(0, 10)
+          : undefined;
+      return {
+        href: resolveSidePanelEntityHref(view),
+        focusDate: isCalendarDate(normalized) ? normalized : undefined,
+      };
+    }
+    case "chart":
+      return { href: resolveSidePanelChartHref(view) };
+    case "local":
+      return view.target ? resolveSidePanelLocalHref(view.target) : null;
+  }
+}
 
 export function useCoachReadTabs(
   sid: string | undefined,
@@ -76,7 +108,7 @@ export function useCoachReadTabs(
     activeId,
     activeLabel: active?.view.kind === "activity_detail" ? t("title") : active?.label,
     close,
-    openEntity(view: CoachActivityView | CoachEntityView, label: string) {
+    openEntity(view: CoachActivityView | CoachActivityPreviewView | CoachEntityView, label: string) {
       const id = view.kind === "activity_detail" ? `activity:${view.hashId}`
         : view.kind === "plan_detail" ? `plan:${view.planId}` : "overview";
       open(id, { view, label });
@@ -84,12 +116,31 @@ export function useCoachReadTabs(
     openChart(view: CoachChartView, label: string) {
       open(`chart:${view.messageId}:${view.deliveryId}`, { view: { ...view, kind: "chart" }, label });
     },
-    openLocal(id: string, label: string, content: ReactNode) {
-      open(`local:${id}`, { view: { kind: "local", content }, label });
+    openLocal(
+      id: string,
+      label: string,
+      content: ReactNode,
+      target?: CoachLocalPreviewTarget,
+    ) {
+      open(`local:${id}`, { view: { kind: "local", content, target }, label });
     },
     tabs: workspace.openedIds.flatMap((id) => {
       const tab = entries[id];
-      return tab ? [{ id, label: tab.label, lazy: true, fillHeight: tab.view.kind === "plan_detail", content: content(id, tab) }] : [];
+      if (!tab) return [];
+      const fullPageTarget = resolveReadTabFullPageTarget(tab.view);
+      return [
+        {
+          id,
+          label: tab.label,
+          lazy: true,
+          fillHeight: tab.view.kind === "plan_detail",
+          fullPageHref: fullPageTarget?.href,
+          onFullPageClick: fullPageTarget?.focusDate
+            ? () => coachWorkspaceBridge.setFocusDate(fullPageTarget.focusDate!)
+            : undefined,
+          content: content(id, tab),
+        },
+      ];
     }),
   };
 }

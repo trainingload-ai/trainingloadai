@@ -40,7 +40,15 @@
     "planScheduleConflictFallback": "{completedWeeks} Wochen sind geplant. In Woche {week} besteht noch ein Konflikt bei der Trainingsplanung; der vollständige Entwurf ist noch nicht fertig. Dein Fortschritt bleibt erhalten. Versuche es erneut, um fortzufahren. Es wartet keine Frage auf deine Bestätigung.",
     "calendarEditAppliedFallback": "Confirmed and applied {count} course changes. Your calendar is updated.",
     "calendarEditReadyFallback": "{count} course changes are retained in the working draft and have been reviewed. The published schedule is unchanged. You can confirm in this conversation or with the calendar confirm button.",
-    "calendarEditAttentionFallback": "{count} draft changes are retained. The published schedule is unchanged. Some courses or weekly arrangements need attention; check the calendar notes and continue editing."
+    "calendarEditAttentionFallback": "{count} draft changes are retained. The published schedule is unchanged. Some courses or weekly arrangements need attention; check the calendar notes and continue editing.",
+    "calendarEditInProgressFallback": "{count} Entwurfsänderungen sind gespeichert. Die Prüfung ist noch nicht abgeschlossen und der veröffentlichte Kalender ist unverändert. Die Bearbeitung kann fortgesetzt werden.",
+    "calendarEditUndoFallback": "Die ausgewählten ausstehenden Änderungen wurden zurückgenommen. {count} Entwurfsänderungen bleiben. Der veröffentlichte Kalender ist unverändert.",
+    "pendingCourseAdditionUndoneFallback": "Diese ausstehende neue Trainingseinheit wurde verworfen. Der veröffentlichte Kalender und andere ausstehende Änderungen bleiben unverändert.",
+    "calendarConfirmationApplied": "Deine bestätigten Trainingseinheiten wurden angepasst. Der Kalender ist aktualisiert.",
+    "calendarConfirmationNotApplied": "Diese Bestätigung hat keine neuen Änderungen übernommen. Der Kalender wurde dadurch nicht geändert. Prüfe die aktuellen ausstehenden Änderungen.",
+    "factGuidanceSessionChanged": "Der Kontext der heutigen Empfehlung hat sich geändert. Öffne die aktuelle Empfehlung erneut oder sende eine neue Nachricht.",
+    "factsChangedCancelled": "Die Trainingsdaten wurden aktualisiert. Du kannst die Antwort mit dem aktuellen Stand neu generieren.",
+    "dsmlLeakFallback": "Beim Erstellen der Antwort ist ein Formatfehler des Modells aufgetreten und wurde automatisch abgefangen. Bitte versuche es erneut oder klicke auf Neu generieren."
   },
   "planReplacementRules": {
     "restDays": "Ruhetage",
@@ -259,7 +267,14 @@
     "polar_webhook_raw_body_missing": "Unable to read raw request body for webhook signature verification",
     "import_activity_start_in_future": "Die Aktivität beginnt mehr als 24 Stunden in der Zukunft. Prüfe die Startzeit und importiere sie erneut.",
     "import_identity_conflict": "Konflikt bei der Aktivitätszuordnung. Bitte wenden Sie sich an den Support.",
-    "intervals_icu_athlete_identity_missing": "Die Identität des Intervals.icu-Kontos konnte nicht überprüft werden. Bitte erneut autorisieren."
+    "intervals_icu_athlete_identity_missing": "Die Identität des Intervals.icu-Kontos konnte nicht überprüft werden. Bitte erneut autorisieren.",
+    "calendar_draft_changed": "Der Entwurf wurde anderswo geändert. Lade die neueste Version, bevor du fortfährst.",
+    "calendar_draft_review_required": "Prüfe diesen Entwurf vor der Bestätigung.",
+    "calendar_date_conflict_confirmation_required": "Einige vorgeschlagene Termine überschneiden sich mit Ruhe-, Gesundheits-, Urlaubs- oder Wettkampfeinträgen. Prüfe die Konflikte vor dem Anwenden.",
+    "calendar_coach_review_incomplete": "Warte, bis die Coach-Auswertung abgeschlossen ist, bevor du bestätigst.",
+    "calendar_plan_changed": "Der veröffentlichte Trainingsplan hat sich seit der Prüfung geändert. Verwirf den Entwurf oder lass ihn neu anpassen.",
+    "calendar_course_changed": "Ein Training im Plan wurde geändert. Aktualisiere den Kalender vor der Bearbeitung.",
+    "calendar_draft_operation_in_progress": "Ein anderer Kalendervorgang läuft noch. Warte kurz und versuche es erneut."
   },
   "mail": {
     "brand": {

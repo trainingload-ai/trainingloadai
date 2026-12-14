@@ -1,3 +1,4 @@
+import type { CoachMetricCardPayload } from '@shared/coach-metric-card';
 import {
   buildAiTool,
   hasSignedInUser,
@@ -5,6 +6,7 @@ import {
   type AiToolDef,
 } from '../tool.types';
 import type { CoachZoneBasis } from '../coach-zone-basis';
+import { projectProfileZoneRangesCard } from '../coach-metric-card-projector';
 
 type FocusMetric = 'pace' | 'heartRate' | 'power';
 
@@ -12,6 +14,7 @@ type Input = {
   sportType?: string;
   /** Optional: which intensity tab the UI should open first when multiple metrics exist. */
   focusMetric?: FocusMetric;
+  presentCard?: boolean;
 };
 
 type ZoneItem = {
@@ -55,6 +58,7 @@ type Output = {
     heartRate: 'bpm';
     power: 'watt';
   };
+  metricCard?: CoachMetricCardPayload;
 };
 
 function normalizeFocusMetric(raw: unknown): FocusMetric | undefined {
@@ -94,17 +98,35 @@ export const zoneRangesProfileTool: AiToolDef<Input, Output> = buildAiTool({
         description:
           'Optional: when the UI shows multiple zone types, open this tab first (e.g. match plan intensity).',
       },
+      presentCard: {
+        type: 'boolean',
+        description:
+          'Set true ONLY when the athlete explicitly asks to view their zone boundaries card. Omit or set false for silent background lookups.',
+      },
     },
   },
   checkPermissions: async (ctx) => requireSignedInUser(ctx),
-  summarizeForModel: ({ output }) => output,
-  execute: async (ctx, input) => {
-    const data = await ctx.coachTools.zoneRangesProfile(ctx, input);
-    const focusMetric = normalizeFocusMetric(input.focusMetric);
+  summarizeForModel: ({ input, output }) => {
+    const { metricCard, ...rest } = output;
+    return {
+      ...rest,
+      cardPresented: Boolean(input.presentCard === true && metricCard),
+    };
+  },
+  execute: async (ctx, { sportType, focusMetric: rawFocusMetric }) => {
+    const data = await ctx.coachTools.zoneRangesProfile(ctx, { sportType });
+    const focusMetric = normalizeFocusMetric(rawFocusMetric);
+    const observedAt = (ctx.currentTurnStartedAt ?? new Date()).toISOString();
+    const metricCard = projectProfileZoneRangesCard({
+      output: { ...data, ...(focusMetric ? { focusMetric } : {}) },
+      lang: ctx.lang,
+      observedAt,
+    });
     return {
       kind: 'profile_zone_ranges' as const,
       ...data,
       ...(focusMetric ? { focusMetric } : {}),
+      ...(metricCard ? { metricCard } : {}),
     };
   },
 });

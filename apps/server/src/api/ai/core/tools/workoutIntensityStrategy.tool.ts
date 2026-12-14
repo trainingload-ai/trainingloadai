@@ -20,6 +20,17 @@ type Output = {
   kind: 'workout_intensity_strategy';
   sportType: string;
   workoutGoal: string;
+  unitSystem: 'METRIC' | 'IMPERIAL';
+  preferredPaceUnit:
+    | 'sec/km'
+    | 'sec/mi'
+    | 'sec/100m'
+    | 'sec/100yd'
+    | 'km/h'
+    | 'mph';
+  defaultSwimPoolLength: number;
+  defaultSwimPoolLengthUnit: 'METER' | 'YARD';
+  swimPoolConfigured: boolean;
   anchorDate: string;
   range: {
     from: string;
@@ -113,15 +124,11 @@ export const workoutIntensityStrategyTool: AiToolDef<Input, Output> =
     searchHint:
       'workout intensity strategy zones fixed values pace heart-rate power recent data coverage',
     applicableSkills: [
-      'plan-followup',
-      'plan-start',
-      'plan-day-review',
+      'plan-builder',
+      'schedule-management',
       'plan-week-review',
-      'plan-cycle-review',
       'fitness-assessment',
-      'workout-management',
       'workout-generator',
-      'rolling-plan',
     ],
     isEnabled: async (ctx) => hasSignedInUser(ctx),
     maxResultChars: 7_000,
@@ -156,6 +163,11 @@ export const workoutIntensityStrategyTool: AiToolDef<Input, Output> =
       kind: output.kind,
       sportType: output.sportType,
       workoutGoal: output.workoutGoal,
+      unitSystem: output.unitSystem,
+      preferredPaceUnit: output.preferredPaceUnit,
+      defaultSwimPoolLength: output.defaultSwimPoolLength,
+      defaultSwimPoolLengthUnit: output.defaultSwimPoolLengthUnit,
+      swimPoolConfigured: output.swimPoolConfigured,
       anchorDate: output.anchorDate,
       range: output.range,
       recentData: output.recentData,

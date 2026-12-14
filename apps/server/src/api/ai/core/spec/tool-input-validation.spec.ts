@@ -212,7 +212,10 @@ describe('model and runtime tool contracts', () => {
     const execute = jest.fn(async () => ({ ok: true }));
     const tools = createAiSdkCoachTools({
       tools: [{ ...trainingAggregateTool, execute: execute as never }],
-      ctx: { signal: new AbortController().signal } as AiToolContext,
+      ctx: {
+        signal: new AbortController().signal,
+        session: { user: { id: 'u1' } },
+      } as AiToolContext,
     });
     const tool = tools.training_aggregate;
     const validate = (

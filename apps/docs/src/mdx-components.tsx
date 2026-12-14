@@ -8,7 +8,7 @@ import { ZoomableImage } from "@/components/ZoomableImage";
 import { DocsScreenshot } from "@/components/DocsScreenshot";
 import { DocsTaskCard, DocsTaskGrid } from "@/components/DocsTaskGrid";
 
-import { PDCChart } from "@/components/charts/PDCChart";
+import { PDCChart } from "@/components/charts/PDCChartLazy";
 import { StepsToMilesWidget } from "@/components/calculators/StepsToMilesWidget";
 import { TenThousandStepsTables } from "@/components/calculators/TenThousandStepsTables";
 import { StepsPerMileWidget } from "@/components/calculators/StepsPerMileWidget";

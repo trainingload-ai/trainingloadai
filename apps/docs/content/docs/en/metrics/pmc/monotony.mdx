@@ -1,6 +1,8 @@
 ---
-title: "Training Monotony: Foster Formula vs Bounded Score"
-description: "Training monotony measures how similar your last seven daily loads are. Compare the Foster formula with Trainingload.ai’s bounded score and training strain."
+title: Training Monotony
+description: "Training monotony measures how similar your last seven daily loads are. Compare Trainingload.ai's bounded score with the classic Foster formula and learn how to read weekly load variety."
+seoTitle: "Training Monotony Formula & Training Strain | Trainingload.ai"
+seoDescription: "Learn how Trainingload.ai calculates bounded Training Monotony and Training Strain, how it differs from the classic Foster formula, and how to review weekly load variety."
 keywords:
   [
     "training monotony",
@@ -13,30 +15,28 @@ keywords:
 
 import { DocsToolCtaCard } from "@/components/DocsToolCtaCard";
 
-# Training Monotony: Foster Formula vs Bounded Score
+# Training Monotony
 
-**Training monotony** describes how similar the daily loads are across the most recent seven calendar days. Similar days produce a higher value; a clearer mix of high, low, and zero-load days usually produces a lower one.
-
-Trainingload.ai displays a bounded, normalized version—not the classic Foster value. It describes the distribution of load numbers; it does not directly measure fatigue, recovery, overtraining, injury probability, or training quality.
+**Training monotony** measures how similar your daily training loads have been across the last seven calendar days. Repeating the same load every day pushes the score up; mixing hard days, easy days, and rest days brings it down. Trainingload.ai uses a bounded 0-to-1 score so you can tell at a glance whether a week has gone flat.
 
 <div className="my-6 max-w-sm w-full mx-auto">
   <MonotonyStatPreviewCard
     value="0.72"
     metricLabel="Monotony"
     valuePopoverTitle="Monotony value"
-    valuePopoverBody="Calculated from the mean and population standard deviation of the last seven calendar-day loads; no-activity days count as zero."
+    valuePopoverBody="Calculated from the mean and population standard deviation of the last seven calendar-day loads; rest days count as zero."
     rangePopoverTitle="UI bands"
-    rangePopoverBody="The UI uses <0.6, 0.6–0.8, and >0.8 as review cues—not health or injury-risk boundaries."
+    rangePopoverBody="The UI highlights <0.6, 0.6–0.8, and >0.8 to help you spot how much your daily load varied this week."
     helpTitle="Load variation"
-    details="Review all seven daily loads and the total load to explain the value."
+    details="Review all seven daily loads and weekly total together to see whether the pattern matches your plan."
   />
 </div>
 
 _Example values are for interface preview only._
 
-## Data and formula
+## Formula and Training Strain
 
-Trainingload.ai includes today and the previous six calendar days. Multiple activities on one day are added together; a day without recorded load contributes zero.
+Trainingload.ai takes today and the previous six calendar days. Multiple sessions on the same day are summed, and days without recorded load count as `0`:
 
 ```text
 mean_load = sum(loads) / 7
@@ -44,46 +44,53 @@ sd_load = sqrt(sum((load − mean_load)²) / 7)
 monotony = mean_load / (sd_load + mean_load)
 ```
 
-If `sd_load + mean_load = 0`, all seven loads are zero and the product returns `monotony = 0`.
-
-Training Strain uses the same window:
+If all seven days are zero, the product returns `monotony = 0`. Using the same seven-day window, Trainingload.ai also calculates **Training Strain**:
 
 ```text
 total_load = sum(loads)
 training_strain = total_load × monotony / 0.5
 ```
 
-## Difference from the classic Foster metric
+A heavy week packed with nearly identical daily loads lifts Training Strain, while the same total load spread across distinct hard, easy, and rest days keeps it lower.
+
+## Difference from the classic Foster formula
+
+Classic Foster monotony is written as:
 
 ```text
 foster_monotony = mean_load / sd_load
 foster_strain = total_load × foster_monotony
 ```
 
-The classic value is unbounded and tends toward infinity when every daily load is identical. Trainingload.ai instead uses `mean_load / (sd_load + mean_load)`, which keeps a non-zero week between 0 and 1.
-
-When both mean and standard deviation are positive:
+Because that version has no upper bound, seven identical days send it toward infinity. Trainingload.ai uses `mean_load / (sd_load + mean_load)` instead, keeping any non-zero week neatly between `0` and `1`. When both mean and standard deviation are positive:
 
 ```text
 trainingload_monotony = foster_monotony / (1 + foster_monotony)
 ```
 
-Therefore, a Trainingload.ai value of `0.8` is not comparable to a classic Foster value of `2.0`; the two Training Strain formulas also differ.
+That means a Trainingload.ai score of `0.8` is **not** equivalent to a classic Foster score of `2.0`, and the two Training Strain formulas use different scales as well.
 
-## Reading the value
+## Reading the score and UI bands
 
-- Seven zero-load days return 0.
-- One loaded day plus six zero days produces about 0.29.
-- Seven identical positive-load days produce 1.
-- Between those cases, a higher value generally means more similar daily loads.
+Helpful anchor points:
 
-A low value is not automatically better: one very large load spike plus six rest days is also low-monotony. A high value does not diagnose injury or overtraining; it only says the seven daily load numbers are similar.
+- **Seven zero-load days:** returns `0` (no training load recorded in the window).
+- **One loaded day plus six zero days:** about `0.29` (load concentrated in a single day).
+- **Seven identical positive-load days:** `1.00` (zero day-to-day variation).
 
-The interface bands are `<0.6`, `0.6–0.8`, and `>0.8`. They are display rules, not validated safety thresholds. The special zero value for an all-rest week does not mean “excellent structure.”
+The interface groups monotony into three visual bands:
 
-## Practical review
+| Band | Range | Seven-day load pattern |
+| --- | ---: | --- |
+| Lower | `< 0.6` | Clear contrast between days, or load concentrated on a few days. |
+| Moderate | `0.6–0.8` | Moderate day-to-day variation across the week. |
+| Higher | `> 0.8` | Daily loads are quite similar across the week. |
 
-Inspect all seven daily loads together with total load. Identify whether the pattern comes from the plan, true rest days, one spike, missing activities, or a threshold/load-source change. Then add sport type, session content, performance, sleep, pain, illness, and subjective fatigue.
+## How to use it in weekly reviews
+
+- **Do not chase a low number on its own:** one massive spike surrounded by six zero days also scores low, yet rarely reflects balanced training.
+- **Pair it with seven-day total load:** a gentle recovery week of similar easy jogs can sit above `0.8` without issue, whereas a heavy week above `0.8` is a good cue to check whether easy days have crept into the gray zone.
+- **Verify the underlying week:** missing uploads, duplicates, or threshold edits shift the seven-day numbers. Check the actual sessions, then weigh sleep, soreness, and how workouts felt before reshaping next week's rhythm.
 
 <DocsToolCtaCard
   title="Review daily load distribution"
@@ -103,24 +110,24 @@ Inspect all seven daily loads together with total load. Identify whether the pat
 
 ### What is training monotony?
 
-Training monotony is a seven-day similarity score for daily load. Days that look alike raise the value; a mix of hard, easy, and rest days usually lowers it. It describes the numbers, not injury risk.
+It measures how similar your daily training loads were over the last seven calendar days. Similar days push the score higher; alternating hard, easy, and rest days usually brings it down.
 
 ### How is the Foster monotony formula different?
 
-Classic Foster monotony is mean load ÷ standard deviation and has no upper bound. Identical days send it toward infinity. Trainingload.ai uses mean / (sd + mean), so a loaded week stays between 0 and 1. A product value of 0.8 is not a Foster 2.0.
+Classic Foster monotony is mean ÷ standard deviation and has no upper limit, shooting toward infinity when every day is identical. Trainingload.ai uses `mean / (sd + mean)` so a loaded week stays between `0` and `1`—a score of `0.8` here is not a Foster `2.0`.
 
 ### What is training strain?
 
-Training strain multiplies seven-day total load by monotony (in this product, divided by 0.5). High total load plus similar days raises strain. Read it with the seven daily values, not as a standalone red flag.
+`Training Strain = seven-day total load × monotony ÷ 0.5`. High weekly volume paired with very similar daily loads pushes strain up; always read it alongside the seven daily sessions and how you feel.
 
 ### Is low monotony always better?
 
-No. One huge spike plus six zeros is also low monotony. Use the score to notice a flat week, then check the plan, missing files, and how the sessions felt.
+No. One huge spike plus six zero days also produces low monotony. Use the score to spot a flat week, then check your schedule, missing uploads, and subjective feel.
 
 ## Related pages
 
 - [What is training load?](/docs/metrics/training-load)
-- [Chronic Training Load (CTL)](/docs/metrics/pmc/chronic-training-load)
+- [Fitness (CTL)](/docs/metrics/pmc/chronic-training-load)
 - [Fatigue (ATL)](/docs/metrics/pmc/acute-training-load)
 - [ACWR](/docs/metrics/pmc/acute-to-chronic-workload-ratio)
 - [Use AI coach review to adjust training load safely](/ai-training-plan)

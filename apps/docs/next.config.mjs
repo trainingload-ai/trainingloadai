@@ -102,6 +102,8 @@ const config = {
     root: repoRoot,
   },
   images: {
+    formats: ["image/avif", "image/webp"],
+    minimumCacheTTL: 2592000,
     localPatterns: [
       { pathname: "/**", search: "" },
       ...[
@@ -151,6 +153,22 @@ const config = {
         value: "public, max-age=0, must-revalidate",
       },
     ];
+    const staticAssetHeaders = [
+      {
+        key: "Cache-Control",
+        value: "public, max-age=86400, stale-while-revalidate=604800",
+      },
+    ];
+    const versionedStaticAssetHeaders = [
+      {
+        key: "Cache-Control",
+        value: "public, max-age=31536000, immutable",
+      },
+    ];
+    // Match public static images, SVGs, and font files while explicitly
+    // excluding /api/* and Next.js internal /_next/* routes.
+    const staticAssetSource =
+      "/((?!api/|_next/).*\\.(?:svg|png|jpg|jpeg|webp|avif|gif|ico|woff|woff2))";
     const localizedLegalSources = ["privacy", "terms-and-conditions"].map(
       (page) => ({
         source: `/:lang(en|de|fr|es|pt-BR|it|ko|ja|zh|zh-hant)/${page}`,
@@ -162,6 +180,15 @@ const config = {
       {
         source: "/(.*)",
         headers: siteSecurityHeaders,
+      },
+      {
+        source: staticAssetSource,
+        headers: staticAssetHeaders,
+      },
+      {
+        source: staticAssetSource,
+        has: [{ type: "query", key: "v" }],
+        headers: versionedStaticAssetHeaders,
       },
       ...["privacy", "terms-and-conditions"].map((page) => ({
         source: `/${page}`,

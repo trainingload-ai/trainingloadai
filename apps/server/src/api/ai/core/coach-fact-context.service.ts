@@ -17,6 +17,16 @@ export class CoachFactContextService {
     @Optional() private readonly training?: CoachTrainingFactContextService,
   ) {}
 
+  /** Check a cached suggestion against the current document and its read policy. */
+  async memoryRevision(userId: string, timezone: string) {
+    const snapshot = await this.memory.buildAmbientContext({
+      userId,
+      timezone,
+      asOf: new Date(),
+    });
+    return snapshot.semanticRevision ?? null;
+  }
+
   async build(input: {
     userId: string;
     date: string;
@@ -37,25 +47,32 @@ export class CoachFactContextService {
         date: input.date,
         timezone: input.timezone,
         revision: 'disabled',
+        memorySemanticRevision: null,
         status: 'DISABLED',
         health: null,
         memory: null,
         limitations: ['AI data use is disabled.'],
       };
     const asOf = new Date();
-    const [healthRead, memoryRead, trainingRead] = await Promise.allSettled([
-      this.health.getCoachingFacts(input.userId, input.date, asOf),
-      this.memory.coachingContext({
-        userId: input.userId,
-        asOf,
-        timezone: input.timezone,
-        excludeSourceMessageId: input.excludeMemorySourceMessageId,
-      }),
-      this.training?.build(input.userId, input.date, input.timezone) ??
-        Promise.resolve(null),
-    ]);
+    const [healthRead, memoryRead, trainingRead, swimPoolRead] =
+      await Promise.allSettled([
+        this.health.getCoachingFacts(input.userId, input.date, asOf),
+        this.memory.coachingContext({
+          userId: input.userId,
+          asOf,
+          timezone: input.timezone,
+          excludeSourceMessageId: input.excludeMemorySourceMessageId,
+        }),
+        this.training?.build(input.userId, input.date, input.timezone) ??
+          Promise.resolve(null),
+        typeof this.users.getDefaultSwimPool === 'function'
+          ? this.users.getDefaultSwimPool(input.userId)
+          : Promise.resolve(null),
+      ]);
     const health = healthRead.status === 'fulfilled' ? healthRead.value : null;
     const memory = memoryRead.status === 'fulfilled' ? memoryRead.value : null;
+    const defaultSwimPool =
+      swimPoolRead.status === 'fulfilled' ? swimPoolRead.value : null;
     const limitations: string[] = [];
     const training =
       trainingRead.status === 'fulfilled' ? trainingRead.value : null;
@@ -78,25 +95,22 @@ export class CoachFactContextService {
       timezone: input.timezone,
       health,
       training,
+      ...(defaultSwimPool ? { defaultSwimPool } : {}),
       memory: memory
         ? {
             disabled: memory.snapshot.disabled ?? false,
             unavailable: memory.snapshot.unavailable ?? false,
-            revision:
-              memory.snapshot.semanticRevision ??
-              stableJson(memory.snapshot.items),
-            extraction: memory.extraction.map((job) => ({
-              id: job.id,
-              status: job.status === 'DEAD' ? 'UNAVAILABLE' : 'PENDING',
-            })),
           }
         : null,
-      limitations,
+      limitations: limitations.filter(
+        (value) => value !== 'USER_REPORT_EXTRACTION_PENDING_OR_FAILED',
+      ),
     };
     return {
       date: input.date,
       timezone: input.timezone,
       revision: sha256Hex(stableJson(dependency)),
+      memorySemanticRevision: memory?.snapshot.semanticRevision ?? null,
       status: limitations.some(
         (value) =>
           value.endsWith('UNAVAILABLE') || value.endsWith('EXCEEDS_BUDGET'),
@@ -105,6 +119,7 @@ export class CoachFactContextService {
         : 'AVAILABLE',
       health,
       training,
+      ...(defaultSwimPool ? { defaultSwimPool } : {}),
       memory: memory
         ? { ...memory.snapshot, asOf: undefined, estimatedTokens: undefined }
         : null,

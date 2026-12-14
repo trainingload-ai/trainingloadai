@@ -83,7 +83,7 @@ describe("mobile plan experience", () => {
 
     const item = screen.getByRole("button", { name: /Marathon base/ });
     expect(item).not.toHaveAttribute("href");
-    expect(item).toHaveClass("bg-zinc-800/80");
+    expect(item).toHaveClass("bg-card");
     const description = screen.getByText("Build aerobic capacity");
     expect(description).toBeVisible();
     expect(description).toHaveClass("line-clamp-3");

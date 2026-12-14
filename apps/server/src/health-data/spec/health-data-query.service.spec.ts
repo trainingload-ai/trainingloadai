@@ -213,6 +213,71 @@ describe('HealthDataQueryService provider selection', () => {
     expect(result.pending).toEqual([]);
   });
 
+  it('bounds manual weight reads at local midnights and never leaks future values into an empty window', async () => {
+    const { prisma, sleep } = createService();
+    prisma.userDailyHealthMetric.findMany.mockResolvedValue([]);
+    const data = [
+      { effectiveDate: new Date('2026-10-26T06:59:59Z'), value: '65.4' },
+      { effectiveDate: new Date('2026-11-02T08:00:00Z'), value: '72.2' },
+    ];
+    const findMany = jest.fn(
+      async ({
+        where,
+      }: {
+        where: { effectiveDate?: { gte?: Date; lt: Date } };
+      }) => {
+        const bounds = where.effectiveDate;
+        return data.filter(
+          ({ effectiveDate }) =>
+            !bounds ||
+            ((!bounds.gte || effectiveDate >= bounds.gte) &&
+              effectiveDate < bounds.lt),
+        );
+      },
+    );
+    const service = new HealthDataQueryService(
+      {} as never,
+      new HealthDataRepository(prisma as never),
+      { preferredTimezone: async () => 'America/Los_Angeles' } as never,
+      sleep as never,
+      { bodyMetrics: () => ({ findMany }) } as never,
+    );
+
+    const history = await service.getBodyWeightHistory(
+      'owner',
+      7,
+      '2026-11-01',
+    );
+
+    expect(history).toMatchObject({
+      points: [],
+      latestValue: 65.4,
+      latestDate: '2026-10-25',
+    });
+    expect(findMany.mock.calls[0][0].where).toEqual({
+      userId: 'owner',
+      type: 'WEIGHT',
+      effectiveDate: {
+        gte: new Date('2026-10-26T07:00:00Z'),
+        lt: new Date('2026-11-02T08:00:00Z'),
+      },
+    });
+    expect(findMany).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        where: {
+          userId: 'owner',
+          type: 'WEIGHT',
+          effectiveDate: { lt: new Date('2026-10-26T07:00:00Z') },
+          OR: [
+            { changeSource: null },
+            { changeSource: { not: 'SYSTEM_CALCULATED' } },
+          ],
+        },
+        take: expect.any(Number),
+      }),
+    );
+  });
+
   it('uses the athlete-local date when endDate is omitted', async () => {
     const { prisma, service } = createService();
     prisma.userDailyHealthMetric.findMany.mockResolvedValue([]);
@@ -222,20 +287,49 @@ describe('HealthDataQueryService provider selection', () => {
     expect(result.endDate).toBe('2026-07-18');
   });
 
+  it('loads only display metrics and the sleep classifier for the overview', async () => {
+    const { prisma, service, sleep } = createService();
+    prisma.userDailyHealthMetric.findMany.mockResolvedValue([]);
+    sleep.getWindow.mockResolvedValueOnce({
+      sessions: [],
+      days: [{ date: '2026-07-18', mainSleepSeconds: 21600 }],
+    });
+
+    const result = await service.getOverview('owner', 7, '2026-07-18');
+
+    expect(result.days).toHaveLength(7);
+    expect(result.days[6]).toMatchObject({
+      date: '2026-07-18',
+      metrics: [],
+      sleepSummary: { mainSleepSeconds: 21600 },
+    });
+    expect(prisma.canonicalHealthSession.findMany).not.toHaveBeenCalled();
+    for (const read of [
+      prisma.userDailyHealthMetric.findMany,
+      prisma.externalHealthSample.findMany,
+    ]) {
+      expect(read).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({
+            userId: 'owner',
+            metricType: {
+              in: expect.arrayContaining(['STEP_COUNT', 'HRV_SDNN_MS']),
+            },
+          }),
+        }),
+      );
+    }
+  });
+
   it('reads intraday Parquet only from the selected provider', async () => {
     const { prisma, seriesStorage, service } = createService();
-    prisma.userDailyHealthMetric.findMany.mockImplementation(async (args) =>
-      args.where.date.toISOString().startsWith('2026-07-18')
-        ? [
-            {
-              metricType: 'STRESS_LEVEL_AVG',
-              selectedProvider: 'GARMIN',
-              value: 42,
-              unit: 'score',
-            },
-          ]
-        : [],
-    );
+    prisma.userDailyHealthMetric.findMany.mockResolvedValue([
+      {
+        date: new Date('2026-07-18'),
+        metricType: 'STRESS_LEVEL_AVG',
+        selectedProvider: 'GARMIN',
+      },
+    ]);
     seriesStorage.readMetricRows.mockImplementation(async (args) =>
       args.localDates[0].toISOString().startsWith('2026-07-18')
         ? [
@@ -264,20 +358,57 @@ describe('HealthDataQueryService provider selection', () => {
     ]);
   });
 
+  it('selects both intraday providers in one read while keeping each day and HRV definition separate', async () => {
+    const { prisma, seriesStorage, service } = createService();
+    const selected = [
+      {
+        date: new Date('2026-07-17'),
+        metricType: 'HRV_SDNN_MS',
+        selectedProvider: 'APPLE_HEALTH',
+      },
+      {
+        date: new Date('2026-07-18'),
+        metricType: 'HRV_SDNN_MS',
+        selectedProvider: 'APPLE_HEALTH',
+      },
+      {
+        date: new Date('2026-07-18'),
+        metricType: 'HRV_RMSSD_MS',
+        selectedProvider: 'GARMIN',
+      },
+    ];
+    prisma.userDailyHealthMetric.findMany.mockResolvedValue(selected);
+    seriesStorage.readMetricRows.mockImplementation(async ({ localDates }) => [
+      {
+        timestampUtcMs: localDates[0].getTime(),
+        value: localDates[0].getUTCDate(),
+      },
+    ]);
+
+    const result = await service.getIntraday('owner', 'hrv', '2026-07-18');
+
+    expect(prisma.userDailyHealthMetric.findMany).toHaveBeenCalledTimes(1);
+    expect(result).toMatchObject({
+      current: [{ provider: 'GARMIN', value: 18 }],
+      previous: [{ provider: 'APPLE_HEALTH', value: 17 }],
+    });
+    expect(seriesStorage.readMetricRows).toHaveBeenCalledWith({
+      userId: 'owner',
+      localDates: [new Date('2026-07-17')],
+      metricCode: 'hrv_sdnn_ms',
+      provider: 'APPLE_HEALTH',
+    });
+  });
+
   it('does not mix RMSSD and SDNN or providers in the HRV fallback', async () => {
     const { prisma, seriesStorage, service } = createService();
-    prisma.userDailyHealthMetric.findMany.mockImplementation(async (args) =>
-      args.where.date.toISOString().startsWith('2026-07-18')
-        ? [
-            {
-              metricType: 'HRV_SDNN_MS',
-              selectedProvider: 'APPLE_HEALTH',
-              value: 51,
-              unit: 'ms',
-            },
-          ]
-        : [],
-    );
+    prisma.userDailyHealthMetric.findMany.mockResolvedValue([
+      {
+        date: new Date('2026-07-18'),
+        metricType: 'HRV_SDNN_MS',
+        selectedProvider: 'APPLE_HEALTH',
+      },
+    ]);
     seriesStorage.readMetricRows.mockResolvedValue([]);
     prisma.externalHealthSample.findMany.mockResolvedValueOnce([
       {
@@ -311,20 +442,20 @@ describe('HealthDataQueryService provider selection', () => {
 
   it('selects the requested HRV type for both days and reads matching storage', async () => {
     const { prisma, seriesStorage, service } = createService();
-    prisma.userDailyHealthMetric.findMany.mockResolvedValue([
-      {
-        metricType: 'HRV_RMSSD_MS',
-        selectedProvider: 'GARMIN',
-        value: 52,
-        unit: 'ms',
-      },
-      {
-        metricType: 'HRV_SDNN_MS',
-        selectedProvider: 'APPLE_HEALTH',
-        value: 40,
-        unit: 'ms',
-      },
-    ]);
+    prisma.userDailyHealthMetric.findMany.mockResolvedValue(
+      ['2026-07-17', '2026-07-18'].flatMap((date) => [
+        {
+          date: new Date(date),
+          metricType: 'HRV_RMSSD_MS',
+          selectedProvider: 'GARMIN',
+        },
+        {
+          date: new Date(date),
+          metricType: 'HRV_SDNN_MS',
+          selectedProvider: 'APPLE_HEALTH',
+        },
+      ]),
+    );
     seriesStorage.readMetricRows.mockResolvedValue([
       { timestampUtcMs: Date.parse('2026-07-18T04:00:00Z'), value: 41 },
     ]);
@@ -476,5 +607,70 @@ describe('HealthDataQueryService provider selection', () => {
         provider: 'GARMIN',
       }),
     ]);
+  });
+
+  it('merges canonical BODY_MASS_KG health facts with manual UserBodyMetric weight entries by day', async () => {
+    const prisma = {
+      $transaction: async (read: (client: unknown) => unknown) => read(prisma),
+      userDailyHealthMetric: {
+        findMany: jest.fn<(...args: unknown[]) => Promise<unknown>>().mockResolvedValue([
+          {
+            date: new Date('2026-12-01T00:00:00.000Z'),
+            value: 68.4,
+            semanticVersion: 0,
+            revisions: [],
+          },
+          {
+            date: new Date('2026-12-05T00:00:00.000Z'),
+            value: 67.9,
+            semanticVersion: 0,
+            revisions: [],
+          },
+          {
+            date: new Date('2026-12-06T00:00:00.000Z'),
+            value: 67.8,
+            semanticVersion: 1,
+            revisions: [{ status: 'WITHDRAWN', value: 67.8 }],
+          },
+        ]),
+      },
+      externalHealthSample: { findMany: jest.fn(async () => []) },
+      canonicalHealthSession: { findMany: jest.fn(async () => []) },
+    };
+    const users = {
+      bodyMetrics: () => ({
+        findMany: jest.fn(async () => [
+          { effectiveDate: new Date('2026-12-05T08:00:00.000Z'), value: '67.5' },
+          { effectiveDate: new Date('2026-12-09T08:00:00.000Z'), value: '67.2' },
+        ]),
+      }),
+    };
+    const service = new HealthDataQueryService(
+      { readMetricRows: jest.fn(async () => []) } as never,
+      new HealthDataRepository(prisma as never),
+      {
+        todayYmd: jest.fn(async () => '2026-12-10'),
+        preferredTimezone: jest.fn(async () => 'Asia/Shanghai'),
+        resolve: jest.fn(async () => ({
+          instant: new Date('2026-12-10T04:00:00.000Z'),
+          timezone: 'Asia/Shanghai',
+          localDate: '2026-12-10',
+        })),
+      } as never,
+      { getWindow: jest.fn(async () => ({ sessions: [], days: [] })) } as never,
+      users as never,
+    );
+
+    const history = await service.getBodyWeightHistory('user-1', 30, '2026-12-10');
+
+    expect(history.startDate).toBe('2026-11-11');
+    expect(history.endDate).toBe('2026-12-10');
+    expect(history.points).toEqual([
+      { date: '2026-12-01', value: 68.4, source: 'HEALTH' },
+      { date: '2026-12-05', value: 67.5, source: 'MANUAL' },
+      { date: '2026-12-09', value: 67.2, source: 'MANUAL' },
+    ]);
+    expect(history.latestValue).toBe(67.2);
+    expect(history.latestDate).toBe('2026-12-09');
   });
 });

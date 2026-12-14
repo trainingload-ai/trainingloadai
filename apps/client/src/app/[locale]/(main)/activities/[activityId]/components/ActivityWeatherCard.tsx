@@ -1,6 +1,7 @@
 "use client";
 
-import { CloudSun, ExternalLink } from "lucide-react";
+import { LinkSquare02Icon, SunCloud02Icon } from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import { useTranslations } from "next-intl";
 import type { ActivityWeatherSnapshot } from "@shared/activity-weather";
 import { useStore } from "@/lib/store";
@@ -28,7 +29,7 @@ export function ActivityWeatherCard({
   if (!weather) return null;
   if (weather.status === "PENDING") {
     return (
-      <section className="rounded-md border border-border/70 bg-card px-4 py-3 text-mobile-caption text-muted-foreground pc:text-xs">
+      <section className="rounded-card bg-card px-5 py-4 text-mobile-caption text-muted-foreground shadow-card pc:text-caption">
         {t("pending")}
       </section>
     );
@@ -100,14 +101,14 @@ export function ActivityWeatherCard({
   ].filter((item) => item.value != null);
 
   return (
-    <section className="overflow-hidden rounded-md border border-border/70 bg-card">
-      <div className="flex items-center justify-between gap-4 border-b border-border/60 px-4 py-4">
+    <section className="overflow-hidden rounded-card bg-card shadow-card">
+      <div className="flex items-center justify-between gap-4 px-5 pt-5 pb-4">
         <div className="flex min-w-0 items-center gap-3">
-          <div className="rounded-full bg-sky-500/10 p-2 text-sky-600 dark:text-sky-300">
-            <CloudSun className="h-5 w-5" />
+          <div className="rounded-full bg-info-soft p-2 text-info">
+            <HugeIcon icon={SunCloud02Icon} className="h-5 w-5" />
           </div>
           <div>
-            <div className="text-mobile-caption text-muted-foreground pc:text-xs">
+            <div className="text-mobile-caption text-muted-foreground pc:text-caption">
               {t("title")}
             </div>
             <div className="font-semibold">
@@ -116,35 +117,35 @@ export function ActivityWeatherCard({
           </div>
         </div>
         {weather.temperatureC == null ? null : (
-          <div className="text-2xl font-semibold tabular-nums">
+          <div className="text-title font-semibold tabular-nums">
             {temperature(weather.temperatureC, imperial)}
           </div>
         )}
       </div>
       {metrics.length ? (
-        <dl className="grid grid-cols-2 gap-x-5 gap-y-3 px-4 py-4 pc:grid-cols-3">
+        <dl className="grid grid-cols-2 gap-x-5 gap-y-3 px-5 pb-4 pc:grid-cols-3">
           {metrics.map((metric) => (
             <div key={metric.label}>
-              <dt className="text-mobile-caption text-muted-foreground pc:text-xs">
+              <dt className="text-mobile-caption text-muted-foreground pc:text-caption">
                 {metric.label}
               </dt>
-              <dd className="mt-0.5 text-sm font-medium tabular-nums">
+              <dd className="mt-1 text-body font-medium tabular-nums">
                 {metric.value}
               </dd>
             </div>
           ))}
         </dl>
       ) : null}
-      <div className="border-t border-border/60 px-4 py-2.5 text-mobile-caption text-muted-foreground pc:text-xs">
+      <div className="bg-surface/60 px-5 py-3 text-mobile-caption text-muted-foreground pc:text-caption">
         {weather.attribution.legalPageUrl ? (
           <a
             className="inline-flex items-center gap-1 hover:text-foreground"
             href={weather.attribution.legalPageUrl}
             target="_blank"
-            rel="noreferrer"
+            rel="noopener noreferrer"
           >
             {t("source", { name: weather.attribution.serviceName })}
-            <ExternalLink className="h-3 w-3" />
+            <HugeIcon icon={LinkSquare02Icon} className="h-3 w-3" />
           </a>
         ) : (
           t("source", { name: weather.attribution.serviceName })

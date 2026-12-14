@@ -1,19 +1,14 @@
 ---
-title: "慢性訓練負荷（CTL）：如何建立體能模型"
-description: "慢性訓練負荷（CTL）是 PMC 中變化較慢的體能趨勢線。了解 42 天計算公式、如何判讀 CTL 上升或下降，以及它的使用限制。"
-keywords:
-  [
-    "慢性訓練負荷",
-    "CTL",
-    "CTL 體能",
-    "慢性訓練負荷公式",
-    "PMC 體能",
-  ]
+title: 體能（CTL）
+description: 慢性訓練負荷（CTL）用 42 天指數平均追蹤長期訓練量走勢。看懂計算公式、上升與回落怎麼讀，以及如何在備賽週期配合 ATL 與 TSB 規劃負荷。
+seoTitle: "慢性訓練負荷（CTL）計算公式與趨勢解讀 | Trainingload.ai"
+seoDescription: "了解 Trainingload.ai 如何用 42 天時間常數計算慢性訓練負荷（CTL），看懂體能線上升、持平與減量回落，並結合 ATL、TSB 與體感安排訓練。"
+keywords: ["慢性訓練負荷", "CTL", "CTL 體能", "慢性訓練負荷公式", "PMC 體能"]
 ---
 
-# 慢性訓練負荷（CTL）：如何建立體能模型
+# 體能（CTL）
 
-**慢性訓練負荷（Chronic Training Load，簡稱 CTL）**是表現管理圖（PMC）上變化較慢的體能曲線。它代表每日訓練負荷（通常為 TSS）的指數移動平均，預設時間常數為 42 天。Trainingload.ai 也會同步顯示今日 CTL 相對於你歷史最高值的百分比。CTL 彙整的是模型化的歷史負荷軌跡，並非直接量測真實體能、生理適應、健康或比賽表現。
+**體能（CTL，慢性訓練負荷）**是 PMC 中變化較慢的那條線：它將每天的訓練負荷（通常是 TSS）按預設 42 天時間常數做指數平均，幫你看清過去幾週到幾個月的訓練累積走勢。Trainingload.ai 還會以你的歷史最高 CTL 為基準，顯示目前所處百分比。CTL 概括的是模型化負荷歷史，不直接測量體能、適應、健康或比賽表現。
 
 <div className="my-6 max-w-sm w-full mx-auto">
   <CtlStatPreviewCard
@@ -21,94 +16,86 @@ keywords:
     percent={58}
     metricLabel="CTL"
     valuePopoverTitle="CTL 數值"
-    valuePopoverBody="依據你的負荷來源設定所選取的每日負荷，計算出的慢速指數平均值。"
+    valuePopoverBody="依據負荷來源設定選出的每日負荷，按 42 天時間常數計算的慢速指數平均。"
     percentPopoverTitle="CTL 百分比"
-    percentPopoverBody="目前 CTL 相對於你歷史最高 CTL 的比例。"
-    helpTitle="長期負荷"
-    details="透過 CTL 檢視過去數週模型化負荷的方向與規律性。"
+    percentPopoverBody="以你的歷史最高 CTL 為 100% 換算出的目前比例。"
+    helpTitle="較長期負荷"
+    details="用 CTL 觀察數週尺度下的訓練量方向與連續性。"
   />
 </div>
 
-_範例數值僅供介面預覽參考。_
+_範例數值僅用於介面預覽。_
 
-## 體能（CTL）數值從何而來
+## 數值從哪來
 
-Trainingload.ai 會先根據每筆活動可用的指標與你設定的負荷來源優先順序，決定該筆活動的訓練負荷。視活動類型與設定而定，來源可能是功率、心率、配速或課表自覺強度（Session RPE）。
+Trainingload.ai 會先依照你設定的負荷來源優先順序，為每筆活動選出一個可用負荷（功率、心率、配速或整節訓練主觀 RPE），再把同一天的所有活動負荷相加得到當天總負荷。
 
-這代表：
+這幾個細節會影響你看到的曲線：
 
-- 活動資料遺漏或異動都會影響體能（CTL）。
-- 修改閾值或負荷來源優先順序，會改變計算出的活動負荷與後續的 PMC 曲線。
-- Trainingload.ai 會依設定優先順序為每筆活動選取單一負荷來源；若不同時期混用了尺度不一致的來源，跨期比較的可比性會下降。
-- 在沒有記錄活動負荷的日期，當日輸入為 0，前一天的 CTL 會緩慢衰減。
+- **漏同步或補錄活動**：補齊歷史紀錄後，CTL 會隨之重算更新。
+- **修改閾值或來源優先順序**：調整 FTP、閾值心率／配速或負荷來源順序，會改變過往活動的衍生負荷，進而移動整段 CTL 曲線。
+- **保持口徑一致**：每筆活動只會採用一個優先來源；在不同階段頻繁切換來源口徑（例如一會兒功率一會兒心率），會削弱前後週期的可比性。
+- **休息日緩慢衰減**：某天沒有記錄活動時，當天負荷記為 `0`，CTL 會按時間常數平緩回落。
 
 ## 計算公式
 
-Trainingload.ai 採用指數時間常數衰減模型，預設 CTL 時間常數為 42 天：
+Trainingload.ai 採用指數時間常數衰減，CTL 預設時間常數為 42 天：
 
 ```text
 decay_CTL = exp(-1 / 42)
 CTL_today = CTL_yesterday × decay_CTL + daily_load × (1 − decay_CTL)
 ```
 
-其中 `exp` 為自然指數函數。在預設時間常數下，`decay_CTL ≈ 0.976472`，代表今日負荷所佔權重約為 `0.023528`。
+其中 `exp` 是自然指數函數。按預設 42 天常數計算，`decay_CTL ≈ 0.976472`，今天的負荷約占 `2.35%`，昨天的 CTL 約占 `97.65%`。因此，一兩堂大課不會把 CTL 瞬間拉高，真正的上升需要靠連續數週穩定累積。
 
-## 如何理解體能（CTL）趨勢
+## 怎麼看懂 CTL 走勢
 
-- **CTL 上升**：近期每日負荷整體高於目前的 CTL 水準。
-- **CTL 平穩**：近期負荷大致維持目前的模型水準。
-- **CTL 下降**：近期負荷整體低於目前水準，包含減量訓練或賽前減量期（Tapering）。
+- **CTL 上升**：最近一段時間的日均負荷高於目前 CTL 水準，常見於基礎建量期或專項強化期。
+- **CTL 持平**：近期訓練量大致維持在現有基線附近，常見於以賽代練或平台維持階段。
+- **CTL 回落**：近期負荷低於目前 CTL，常見於恢復週、賽前減量或短暫停訓。賽前減量階段出現小幅回落屬於正常現象，目的是讓身體帶著更輕的近期負荷站上起跑線。
 
-## CTL 的適用問題與邊界
+## 怎麼用在訓練裡
 
-CTL 能協助回答：
+把 CTL 當作「過去一兩個月訓練量走勢」的儀表板，重點用它看這幾件事：
 
-- 目前的體能（CTL）正在上升、維持還是下降？
-- 缺席的課表或恢復期是否改變了長期負荷趨勢？
-- 目前的訓練計畫是否正朝預期的負荷方向推進？
-- 閾值或負荷來源異動是否影響了跨期可比性？
+- **核對長期節奏**：目前週期是在按計畫穩步建量、維持，還是因為漏訓出現明顯掉坡？
+- **評估中斷影響**：出差、生病或恢復週結束後，看看長期基線回落了多少，再安排循序漸進的恢復。
+- **排查資料跳變**：如果沒加量但曲線突然階梯式抬升，先檢查是不是近期改過閾值或負荷來源。
 
-但單靠 CTL 無法回答：
-
-- 使用者是否已成功產生生理適應？
-- 明天的高強度課表是否安全？
-- 使用者目前是否已恢復、健康或準備好參賽？
-- 某位使用者是否比另一位體能更好？
-
-做出訓練決策前，務必同時考量實際表現趨勢、課表執行品質、主觀體感、[疲勞（ATL）](/zh-hant/docs/metrics/pmc/acute-training-load)與[狀態（TSB）](/zh-hant/docs/metrics/pmc/training-stress-balance)。
+排課與加量時，建議把 CTL 與[疲勞（ATL）](/zh-hant/docs/metrics/pmc/acute-training-load)、[狀態（TSB）](/zh-hant/docs/metrics/pmc/training-stress-balance)、關鍵課完成品質、配速／功率反應以及主觀體感放在一起看：負荷升上去了、課表跑得穩、身體恢復跟得上，才說明目前節奏適合繼續推進。
 
 ## 參考資料
 
-- [Intervals.icu developer explanation of the Fitness, Fatigue, and Form formulas](https://forum.intervals.icu/t/done-horisontal-line-in-trainingload/292/9)
-- [RUNALYZE glossary: Chronic Training Load (CTL)](https://runalyze.com/glossary/ctl)
-- [Calvert et al. (1976): A Systems Model of the Effects of Training on Physical Performance](https://doi.org/10.1109/TSMC.1976.5409179)
+- [Intervals.icu 開發者對體能、疲勞與狀態公式的說明](https://forum.intervals.icu/t/done-horisontal-line-in-trainingload/292/9)
+- [RUNALYZE 術語：長期訓練負荷（CTL）](https://runalyze.com/glossary/ctl)
+- [Calvert 等（1976）：訓練對身體表現影響的系統模型](https://doi.org/10.1109/TSMC.1976.5409179)
 
 ## 常見問題
 
-### 什麼是慢性訓練負荷（CTL）？
+### 慢性訓練負荷（CTL）是什麼？
 
-慢性訓練負荷（CTL）是 PMC 中變化較慢的體能趨勢線，以預設 42 天時間常數對每日訓練負荷做指數平均。當近期每日負荷高於當前 CTL 時曲線上升，低於當前 CTL 時則下降。
+它是 PMC 裡變化較慢的那條長期負荷曲線，用 42 天時間常數對每日訓練負荷做指數平均。最近幾天負荷高於目前 CTL 時曲線上升，低於時曲線回落。
 
-### CTL 如何計算？
+### CTL 怎麼計算？
 
-公式為 `CTL_today = CTL_yesterday × e^(−1/42) + daily_load × (1 − e^(−1/42))`。使用預設常數時，今日負荷權重約 2.35%，昨日 CTL 權重約 97.65%。休息日沒有新增負荷，曲線仍會自然衰減。
+按 `CTL_today = CTL_yesterday × e^(−1/42) + daily_load × (1 − e^(−1/42))` 逐日遞推。預設常數下，今天負荷占約 2.35%，昨天 CTL 占約 97.65%。沒有訓練的日子按 0 計入，曲線會自然衰減。
 
-### CTL 越高代表體能一定越好嗎？
+### CTL 越高就一定跑得越快嗎？
 
-不一定。CTL 上升僅說明近期模型化負荷足以拉高長期平均值，並不能證明身體已順利適應、處於健康狀態或具備最佳比賽準備度。應搭配實際表現、主觀體感、[ATL](/zh-hant/docs/metrics/pmc/acute-training-load) 與 [TSB](/zh-hant/docs/metrics/pmc/training-stress-balance) 綜合判讀。
+不一定。CTL 反映的是你累積了多少訓練量，但成績還取決於訓練結構是否對路、吸收得好不好、恢復充不充分。判斷狀態進步時，要結合配速／功率表現、關鍵課完成品質、[ATL](/zh-hant/docs/metrics/pmc/acute-training-load) 與 [TSB](/zh-hant/docs/metrics/pmc/training-stress-balance) 一起看。
 
-### 為什麼改了 FTP 之後 CTL 突然跳動？
+### 為什麼改了 FTP 後 CTL 會突然變化？
 
-CTL 建立在每日負荷之上。一旦更改 FTP、區間設定或負荷來源優先順序，歷史 TSS／TRIMP 輸入也會隨之重算，因此即使沒有新增任何訓練，體能曲線仍可能移動。
+CTL 由每天的活動負荷累積而來。修改 FTP、訓練區間或負荷來源優先順序會重新計算歷史活動的 TSS 或 TRIMP，因此即使沒有新訓練，曲線位置也可能隨之移動。
 
 ## 相關頁面
 
-- [什麼是訓練負荷？](/zh-hant/docs/metrics/training-load)
+- [訓練負荷是什麼？](/zh-hant/docs/metrics/training-load)
 - [疲勞（ATL）](/zh-hant/docs/metrics/pmc/acute-training-load)
 - [狀態（TSB）](/zh-hant/docs/metrics/pmc/training-stress-balance)
-- [以每日 TSS 推算 CTL、ATL 與 TSB](/zh-hant/training-load-calculator)
-- [以時間、NP 與 FTP 計算 TSS](/zh-hant/tss-calculator)
-- [在訓練計畫中透過 CTL、ATL 與 TSB 管理訓練負荷](/zh-hant/training-load)
-- [使用智能教練回顧安全調整訓練負荷](/zh-hant/ai-training-plan)
-- [訓練分析工作流程](/zh-hant/docs/guide/training-analysis-workflow)
-- [使用 PMC 調整馬拉松訓練](/zh-hant/docs/guide/pmc-marathon-adjustment)
+- [用每日 TSS 推演 CTL、ATL、TSB](/zh-hant/training-load-calculator)
+- [用時長、NP 與 FTP 計算 TSS](/zh-hant/tss-calculator)
+- [在計畫裡管理 CTL、ATL、TSB 訓練負荷](/zh-hant/training-load)
+- [用智能教練在負荷變化時調整訓練計畫](/zh-hant/ai-training-plan)
+- [訓練分析工作流](/zh-hant/docs/guide/training-analysis-workflow)
+- [用 PMC 做馬拉松訓練調整](/zh-hant/docs/guide/pmc-marathon-adjustment)

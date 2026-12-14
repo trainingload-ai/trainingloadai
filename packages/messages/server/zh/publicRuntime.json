@@ -30,7 +30,7 @@
     "workout": "课程",
     "independentWorkout": "独立课程",
     "linkActivity": "训练已记录，课程关联需要核对",
-    "linkActivityBody": "这次活动与{workouts}都可能对应，目前尚未自动关联或据此标记课程完成。请在活动详情中核对并手动选择实际完成的课程，不必因为尚未打勾而重复训练。",
+    "linkActivityBody": "这次活动与{workouts}都可能对应，目前尚未自动关联或据此标记课程完成。请在日历或对应课程中核对并手动关联实际完成的课程，不必因为尚未打勾而重复训练。",
     "unapplied": "以当前课表为准，调整尚未应用",
     "unappliedBody": "教练提出的调整尚未写入课表。今天继续以已确认的安排为准，不把原安排与调整方案叠加执行；确认调整后，建议会随课表更新。",
     "followSchedule": "按今天的安排执行",
@@ -55,8 +55,25 @@
     "staleActivity": "近期没有新的活动记录，暂不据此推断你停止了训练。已有历史记录可以保留；如需基于最近训练生成建议，可以导入近期活动。",
     "moreContext": "事实不足",
     "continueSchedule": "后续训练继续衔接已有课表。",
-    "unknownHistory": "现有记录不足以判断长期训练水平，不据此认定停训或要求补练。"
+    "unknownHistory": "现有记录不足以判断长期训练水平，不据此认定停训或要求补练。",
+    "dayMarkerRest": "今天按日历标记好好休息",
+    "dayMarkerRestBody": "你在日历中把今天标记为了休息日。今天以恢复、补水和睡眠为主，不建议额外加练。",
+    "dayMarkerSick": "生病期间以休养恢复为主",
+    "dayMarkerSickBody": "你在日历中把今天标记为了生病。今天先暂停训练、充分休息并注意补水；身体好转后可问 Trainingload AI 调整后续课表。",
+    "dayMarkerInjured": "受伤期间优先保护与恢复",
+    "dayMarkerInjuredBody": "你在日历中把今天标记为了受伤。今天避免加重负荷或强行训练；如需调整接下来几天的课表，可随时问 Trainingload AI。",
+    "dayMarkerVacation": "休假期间轻松放松",
+    "dayMarkerVacationBody": "你在日历中把今天标记为了休假。今天先以休息和放松为主，不必为了赶课加练；准备恢复训练时可问 Trainingload AI 衔接安排。"
   },
   "reviewDemoVerdict": "按计划恢复",
-  "reviewDemoSummary": "实际负荷 {load}，已计入当前训练周期。"
+  "reviewDemoSummary": "实际负荷 {load}，已计入当前训练周期。",
+  "monthlyBaseline": {
+    "title": "月度基准已自动更新",
+    "body": "根据过去 30 天健康记录，已为你更新基准参数：{changes}（可在设置中随时调整）。",
+    "itemSeparator": "、",
+    "restingHrChanged": "静息心率 {previous} → {next} bpm",
+    "restingHrInitial": "静息心率 {next} bpm",
+    "weightChanged": "体重 {previous} → {next} {unit}",
+    "weightInitial": "体重 {next} {unit}"
+  }
 }

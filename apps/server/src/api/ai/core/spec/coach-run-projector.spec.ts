@@ -179,6 +179,65 @@ describe('Coach run projection', () => {
     );
     expect(failures).toHaveLength(2);
   });
+
+  it('hides transient check_permissions failures when the same tool subsequently succeeds in the same turn', () => {
+    const p = fixture();
+    p.start();
+    p.consume({
+      type: 'activity',
+      activity: {
+        key: 'tool:q-attempt-1',
+        kind: 'tool',
+        labelKey: 'tool',
+        toolCallId: 'q-attempt-1',
+        toolName: 'ask_user_question',
+        status: 'failed',
+        failure: {
+          stage: 'check_permissions',
+          code: 'ACTIVE_SKILL_REQUIRED',
+        },
+      },
+    });
+    p.consume({
+      type: 'activity',
+      activity: {
+        key: 'tool:skill-1',
+        kind: 'skill',
+        labelKey: 'skill',
+        skillName: 'plan-builder',
+        toolCallId: 'skill-1',
+        toolName: 'skill.activate',
+        status: 'completed',
+      },
+    });
+    p.consume({
+      type: 'activity',
+      activity: {
+        key: 'tool:q-attempt-2',
+        kind: 'tool',
+        labelKey: 'tool',
+        toolCallId: 'q-attempt-2',
+        toolName: 'ask_user_question',
+        status: 'completed',
+      },
+    });
+    p.finish('awaiting_input');
+
+    const visibleFailures = p.message.parts.filter(
+      (part) =>
+        part.type === 'data-coach-activity' &&
+        part.data.status === 'failed' &&
+        part.data.display !== 'hidden',
+    );
+    expect(visibleFailures).toHaveLength(0);
+    // Physical attempt remains recorded in private activityAudit.
+    expect(
+      p.envelope().message.activityAudit.some(
+        (entry) =>
+          entry.toolCallId === 'q-attempt-1' && entry.status === 'failed',
+      ),
+    ).toBe(true);
+  });
   it('persists canonical skill identity through lifecycle updates and history', () => {
     const p = fixture();
     p.start();

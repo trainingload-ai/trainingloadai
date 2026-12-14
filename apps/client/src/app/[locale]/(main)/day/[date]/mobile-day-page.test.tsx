@@ -49,6 +49,7 @@ vi.mock("@/public-demo/public-demo-provider", () => ({
   usePublicDemo: () => ({ active: false }),
 }));
 vi.mock("@tanstack/react-query", () => ({
+  keepPreviousData: <T,>(previousData: T) => previousData,
   useQuery: () => ({
     data: [],
     isPending: false,

@@ -37,6 +37,19 @@ function currentErrorScope() {
     : window.location.pathname || "queries";
 }
 
+export const DEFAULT_QUERY_STALE_TIME_MS = 30_000;
+export const DEFAULT_QUERY_GC_TIME_MS = 5 * 60_000;
+
+let activeQueryClient: QueryClient | null = null;
+
+export function getActiveQueryClient(): QueryClient | null {
+  return activeQueryClient;
+}
+
+export function setActiveQueryClientForTests(client: QueryClient | null) {
+  activeQueryClient = client;
+}
+
 export function createAppQueryClient(reportError: ErrorReporter = reportApiError) {
   const queryCache = new QueryCache({
     onError: (error, query) => {
@@ -73,9 +86,9 @@ export function createAppQueryClient(reportError: ErrorReporter = reportApiError
     mutationCache,
     defaultOptions: {
       queries: {
-        staleTime: 10000,
-        gcTime: 0,
-        refetchOnWindowFocus: true,
+        staleTime: DEFAULT_QUERY_STALE_TIME_MS,
+        gcTime: DEFAULT_QUERY_GC_TIME_MS,
+        refetchOnWindowFocus: false,
         refetchOnReconnect: true,
         retry: shouldRetryTransientQuery,
         retryOnMount: false,
@@ -91,10 +104,16 @@ export default function QueryProvider({
 }) {
   const [queryClient] = useState(createAppQueryClient);
 
-  useEffect(
-    () => subscribePlanMutationBroadcast(queryClient),
-    [queryClient],
-  );
+  useEffect(() => {
+    activeQueryClient = queryClient;
+    const unsubscribe = subscribePlanMutationBroadcast(queryClient);
+    return () => {
+      unsubscribe();
+      if (activeQueryClient === queryClient) {
+        activeQueryClient = null;
+      }
+    };
+  }, [queryClient]);
 
   return (
     <QueryClientProvider client={queryClient}>

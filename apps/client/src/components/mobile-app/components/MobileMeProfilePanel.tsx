@@ -4,7 +4,8 @@ import { sectionHeaderClassName } from "@/components/ui/section-header";
 
 import { useEffect, useMemo, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { Check, ChevronRight } from "lucide-react";
+import { ArrowRight01Icon, Tick02Icon } from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import type { UserProfile } from "@/api/settings";
 import type { SportType } from "@/api/activities";
 import { useUpdateUserProfile, useUserProfile } from "@/hooks/useUserProfile";
@@ -52,7 +53,7 @@ function ProfileSection({ title, fields, notSet, onOpen }: { title: string; fiel
               key={field.key}
               type="button"
               onClick={() => onOpen(field)}
-              className="flex min-h-[50px] w-full items-center gap-3 border-b border-border/60 px-4 text-left last:border-0 active:bg-muted/65"
+              className="flex min-h-[50px] w-full items-center gap-3 px-4 text-left active:bg-muted/65"
             >
               <span className="min-w-0 flex-1 truncate text-mobile-subtitle">{field.label}</span>
               <span
@@ -63,7 +64,7 @@ function ProfileSection({ title, fields, notSet, onOpen }: { title: string; fiel
               >
                 {value}
               </span>
-              <ChevronRight className="size-[13px] shrink-0 text-muted-foreground/45" />
+              <HugeIcon icon={ArrowRight01Icon} className="size-[13px] shrink-0 text-muted-foreground/45" />
             </button>
           );
         })}
@@ -147,10 +148,9 @@ export function MobileProfilePanel() {
         { value: "DANIELS", label: option("paceZoneModel", "daniels") },
       ] }] : []),
       ...(sport === "RUN" ? [
-        { key: "defaultVdotSource" as const, label: t("fields.defaultVdotSource.label"), value: profile.defaultVdotSource === "STANDARD" ? "STANDARD" : "FACTOR", kind: "single" as const, options: ["FACTOR", "STANDARD"].map((value) => ({ value, label: option("defaultVdotSource", value) })) },
         { key: "vo2maxCorrectionFactor" as const, label: t("fields.vo2maxCorrectionFactor.label"), value: profile.vo2maxCorrectionFactor ?? 1, kind: "number" as const, unit: "×", min: 0.01, max: 1.2, step: 0.01 },
       ] : []),
-      { key: "loadSources", label: t("fields.loadSources.label"), value: profile.loadSources, kind: "multi", options: ["POWER", "HEART_RATE", "PACE", "SESSIONRPE"].map((value) => ({ value, label: option("loadSources", value) })) },
+      { key: "loadSources", label: t("fields.loadSources.label"), value: profile.loadSources, kind: "multi", options: ["HEART_RATE", "POWER", "PACE", "SESSIONRPE"].map((value) => ({ value, label: option("loadSources", value) })) },
     ];
     return { basic, heart, power, pace, models };
   }, [profile, sport, t]);
@@ -176,7 +176,7 @@ export function MobileProfilePanel() {
       <div>
         <div className="space-y-4">
         <p className="px-1 text-mobile-caption text-muted-foreground">{labels.hint}</p>
-        <div className="grid h-9 grid-cols-4 rounded-lg bg-muted p-0.5 text-mobile-control">
+        <div className="grid h-9 grid-cols-4 rounded-control bg-muted p-1 text-mobile-control">
           {(["DEFAULT", "RUN", "CYCLING", "SWIM"] as SportTab[]).map((value) => (
             <button key={value} type="button" onClick={() => setSport(value)} className={cn("rounded-xs", sport === value && "bg-background font-medium shadow-sm")}>{t(`tabs.${value === "DEFAULT" ? "default" : value.toLowerCase()}`)}</button>
           ))}
@@ -205,8 +205,8 @@ export function MobileProfilePanel() {
                 {editing.options?.map((item) => {
                   const selected = editing.kind === "multi" ? multiDraft.includes(item.value) : draft === item.value;
                   return (
-                    <button key={item.value} type="button" onClick={() => editing.kind === "multi" ? setMultiDraft((current) => current.includes(item.value) ? current.filter((value) => value !== item.value) : [...current, item.value]) : setDraft(item.value)} className="flex min-h-[52px] w-full items-center gap-3 border-b border-border/60 px-4 text-left last:border-0">
-                      <span className="flex-1 text-mobile-subtitle">{item.label}</span>{selected ? <Check className="size-4 text-emerald-600" /> : <span className="size-4" />}
+                    <button key={item.value} type="button" onClick={() => editing.kind === "multi" ? setMultiDraft((current) => current.includes(item.value) ? current.filter((value) => value !== item.value) : [...current, item.value]) : setDraft(item.value)} className="flex min-h-[52px] w-full items-center gap-3 px-4 text-left">
+                      <span className="flex-1 text-mobile-subtitle">{item.label}</span>{selected ? <HugeIcon icon={Tick02Icon} className="size-4 text-emerald-600" /> : <span className="size-4" />}
                     </button>
                   );
                 })}

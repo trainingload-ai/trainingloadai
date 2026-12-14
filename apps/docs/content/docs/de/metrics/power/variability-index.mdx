@@ -1,65 +1,65 @@
 ---
 title: "Variability Index (VI)"
-description: "Der Variability Index vergleicht Normalized Power mit der Durchschnittsleistung und zeigt, wie gleichmäßig oder unruhig eine Radfahrt oder ein Lauf mit Leistung war."
+description: "Der Variability Index vergleicht Normalized Power mit der Durchschnittsleistung und zeigt, wie gleichmäßig oder wechselhaft eine Ausfahrt oder ein Lauf mit Leistung war."
 keywords: ["Variability Index", "VI", "Variability Index Radfahren", "Normalized Power", "NP", "Pacing", "Effizienz"]
 ---
 
 # Variability Index (VI)
 
-Der **Variability Index (VI)** beschreibt, wie gleichmäßig deine Leistungsabgabe während einer Radfahrt (und oft auch bei Läufen mit Leistungsmessung) war. Einfach gesagt zeigt er dir, ob deine Belastung konstant verlief oder immer wieder von harten Spitzen unterbrochen wurde.
+Der **Variability Index (VI)** beschreibt, wie gleichmäßig deine Leistungsabgabe auf einer Radfahrt (und oft auch bei Läufen mit Leistungsmessung) war. Einfach gesagt zeigt er, ob du gleichmäßig gefahren oder ständig angetreten bist.
 
 ## Formel
 
-VI ist das Verhältnis von [Normalized Power (NP)](/de/docs/metrics/power/normalized-power) zu deiner Durchschnittsleistung:
+VI ist das Verhältnis aus [Normalized Power (NP)](/de/docs/metrics/power/normalized-power) und Durchschnittsleistung:
 
 ```text
 VI = NP / AvgPower
 ```
 
--   **NP** spiegelt die physiologische Beanspruchung wider (einschließlich der Zusatzkosten durch Leistungsschwankungen).
--   **Durchschnittsleistung** spiegelt die rein mechanische Arbeitsleistung wider.
+- **NP** spiegelt die physiologischen Kosten wider (inklusive der Kosten von Leistungsschwankungen).
+- **Durchschnittsleistung** spiegelt die mechanische Gesamtarbeit wider.
 
 ## Warum VI wichtig ist
 
-Obwohl VI ursprünglich für die Leistungsanalyse beim Radfahren entwickelt wurde, ist er auch für die Laufleistung (Stryd, Garmin, COROS usw.) hilfreich und hat sich als sportartübergreifende Metrik etabliert.
+Obwohl VI ursprünglich für den Radsport entwickelt wurde, ist er auch bei Laufleistung (Stryd, Garmin, COROS usw.) hilfreich und wird sportartübergreifend genutzt.
 
 ### 1. Pacing-Effizienz
-- **Radfahren**: Im Triathlon und Zeitfahren zeigt der VI, wie sauber du eine konstante Leistung halten kannst. Werte nahe 1,0 bedeuten meist weniger unnötig verschwendete Energie durch Antritte.
-- **Laufen**: Im Marathon spiegelt der VI wider, wie ökonomisch du deine Anstrengung über Gelände und Bedingungen verteilst. Beim Laufen ist der VI typischerweise niedriger als beim Radfahren (da du nicht rollen kannst). Ein hoher VI deutet oft auf zu hartes Anlaufen an Anstiegen oder unruhiges Pacing hin.
+- **Radfahren:** Bei Triathlon und Zeitfahren zeigt VI, wie konstant du deine Leistung hältst. Näher an 1,0 bedeutet meist weniger Energieverlust durch Spitzen.
+- **Laufen:** Beim Marathon-Pacing zeigt VI, wie ökonomisch du deinen Einsatz über Gelände und Bedingungen verteilst. Da es beim Laufen kein Rollen gibt, ist der VI meist niedriger als beim Radfahren; ein hoher VI deutet oft auf zu hartes Anlaufen an Anstiegen oder unruhiges Pacing hin.
 
 ### 2. Wettkampfanforderungen
-- **Straßenradsport**: Kriterien haben oft einen sehr hohen VI (> 1,2), weil ständig zwischen 0 W (Rollen) und harten Sprints aus Kurven heraus gewechselt wird.
-- **Trailrunning**: Hier liegt der VI geländebedingt meist höher als beim Straßenlauf – das ist oft eine natürliche Eigenschaft der Strecke und nicht zwingend ein Pacing-Fehler.
+- **Straßenradsport:** Kriterien erreichen oft sehr hohe VI-Werte (> 1,2) durch ständigen Wechsel zwischen 0 W (Rollen) und Sprints aus Kurven heraus.
+- **Trailrunning:** Durch das Gelände liegt der VI naturgemäß höher als auf der Straße – das ist meist kein Pacing-Fehler.
 
 ## Typische Richtwerte
 
-Aufgrund der unterschiedlichen Bewegungsmuster liegt der **VI beim Laufen meist deutlich niedriger als beim Radfahren**.
+Aufgrund der unterschiedlichen Bewegungsmuster liegt der **Lauf-VI in der Regel deutlich unter dem Rad-VI**.
 
-### Radfahren (grober Richtwert)
+### Radfahren (grobe Orientierung)
 
-| VI-Bereich | Fahrttyp | Beschreibung |
+| VI-Bereich | Fahrt-Typ | Beschreibung |
 | :--- | :--- | :--- |
-| **1,00 – 1,05** | Triathlon / Zeitfahren | Sehr gleichmäßig. Typischer Zielbereich für Langdistanz-Pacing. |
-| **1,05 – 1,10** | Klettern / gleichmäßiges Training | Gleichmäßig. Viele Zone-2-Ausfahrten liegen in diesem Bereich. |
-| **1,10 – 1,20** | Welliges Gelände / Gruppenfahrt | Mäßig variabel durch Streckenprofil und Windschattendynamik. |
-| **> 1,20** | Kriterium / MTB | Stark variabel mit viel Rollen und anaeroben Antritten. |
+| **1.00 - 1.05** | Triathlon / Zeitfahren | Sehr gleichmäßig. Üblicher Zielbereich für Langdistanz-Pacing. |
+| **1.05 - 1.10** | Anstiege / gleichmäßiges Training | Gleichmäßig. Viele Zone-2-Ausfahrten liegen hier. |
+| **1.10 - 1.20** | Wellig / Gruppenfahrt | Moderat wechselhaft durch Gelände und Windschatten. |
+| **> 1.20** | Kriterium / MTB | Stark wechselhaft mit viel Rollen und anaeroben Antritten. |
 
-### Laufen (grober Richtwert)
+### Laufen (grobe Orientierung)
 
-| VI-Bereich | Lauftyp | Beschreibung |
+| VI-Bereich | Lauf-Typ | Beschreibung |
 | :--- | :--- | :--- |
-| **1,00 – 1,02** | Bahn / flacher Marathon | Sehr gleichmäßig. Typisch für sauber gepacte Marathons. |
-| **1,02 – 1,05** | Wellige Straße / Stadtlauf | Normale Variabilität durch Ampeln, Brücken und kleine Wellen. |
-| **1,05 – 1,15** | Trail / Fahrtspiel | Hohe Variabilität durch Anstiege, technische Downhills oder Tempowechsel. |
+| **1.00 - 1.02** | Bahn / flacher Marathon | Sehr gleichmäßig. Typisch für gut gepacte Marathons. |
+| **1.02 - 1.05** | Wellige Straße / Stadtlauf | Normale Schwankung durch Stopps, Brücken und kleine Hügel. |
+| **1.05 - 1.15** | Trail / Fahrtspiel | Hohe Schwankung durch Anstiege, technische Abstiege oder Intervalle. |
 
-## Wie Trainingload.ai VI nutzt
+## So nutzt Trainingload.ai VI
 
-- **Laufen / Marathon**: Auf flachen Marathons spricht ein niedriger VI meist für gleichmäßiges Pacing. Auf hügeligen Strecken solltest du dich eher an Leistung oder Anstrengung orientieren statt starr an Flach-Pace-Vorgaben festzuhalten.
-- **Triathlon / Zeitfahren**: Ein niedrigerer VI bedeutet oft weniger kostspielige Leistungsspitzen, wobei Gelände und Wind immer mitgedacht werden müssen.
-- **Straße / MTB**: Ein hoher VI kann schlicht zur Disziplin gehören. Trainingload.ai liest ihn als Wettkampfkontext und nicht automatisch als Pacing-Fehler.
-- **Einheiten-Auswertung**: VI wird immer gemeinsam mit NP, Durchschnittsleistung, IF, Gelände und dem Ziel der Einheit bewertet.
+- **Laufen / Marathon:** Auf flachen Marathons spricht ein niedriger VI meist für gleichmäßiges Pacing. Auf hügeligen Strecken orientiere dich lieber an Leistung oder Gefühl statt an starrer Flach-Pace.
+- **Triathlon / Zeitfahren:** Niedriger VI bedeutet meist weniger teure Spitzen, wobei Gelände und Wind immer mitzählen.
+- **Straße / MTB:** Ein hoher VI gehört oft zur Disziplin. Trainingload.ai liest ihn als Rennkontext, nicht automatisch als Fehler.
+- **Session-Review:** VI wird zusammen mit NP, Durchschnittsleistung, IF, Gelände und Trainingsziel gedeutet.
 
 ## Verwandte Seiten
 
 - [Normalized Power (NP)](/de/docs/metrics/power/normalized-power)
-- [Durchschnittsleistung vs. NP](/de/docs/metrics/power/normalized-power#linear-vs-exponentiell)
+- [Durchschnittsleistung vs. NP](/de/docs/metrics/power/normalized-power#linear-vs-exponential)

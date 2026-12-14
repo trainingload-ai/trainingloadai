@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
-import { getTranslations } from "next-intl/server";
+import { i18n } from "@/lib/i18n";
+import { getTranslations, setRequestLocale } from "next-intl/server";
 import { ConverterClient } from "./client";
 import {
   absoluteAlternatesForPath,
@@ -16,6 +17,10 @@ import {
   webPageSchema,
 } from "@/lib/seo-schema";
 import { optimizeSeoText } from "@/lib/seo-metadata";
+
+export function generateStaticParams() {
+  return i18n.languages.map((lang) => ({ lang }));
+}
 
 export async function generateMetadata({
   params,
@@ -73,6 +78,7 @@ export default async function ConverterPage({
   params: Promise<{ lang: string }>;
 }) {
   const { lang } = await params;
+  setRequestLocale(lang);
   const prefix = localePrefix(lang);
   const t = await getTranslations({
     locale: lang,

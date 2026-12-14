@@ -12,17 +12,17 @@ export function MainAppFooter() {
   const desktopT = useTranslations("desktopChrome");
   const { isDesktopSelfHost } = useRuntimeEnvironment();
   return (
-    <footer className="hidden w-full shrink-0 flex-wrap items-center justify-center gap-1 border-t border-border/70 bg-background p-2 text-center text-mobile-caption text-muted-foreground pc:flex pc:text-xs">
-      <span>
+    <footer className="hidden h-7 w-full shrink-0 items-center justify-center gap-2 border-t border-divider bg-background/85 px-4 py-1 text-center text-caption leading-none text-muted-foreground pc:flex">
+      <span className="min-w-0 truncate">
         {isDesktopSelfHost
           ? `${desktopT("appName")} · ${APP_VERSION}`
           : t("platformTitleWithVersion", { version: APP_VERSION })}
       </span>
       <span aria-hidden="true">·</span>
-      <span>{t("feedback")}</span>
+      <span className="shrink-0">{t("feedback")}</span>
       <a
         href={SUPPORT_MAILTO}
-        className="font-medium text-foreground/75 underline underline-offset-2 transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        className="shrink-0 font-medium text-muted-foreground underline underline-offset-2 transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
       >
         {SUPPORT_EMAIL}
       </a>

@@ -1,1 +1,1 @@
-export { default, generateMetadata } from "../../pmc-fitness-chart/page";
+export { default, generateMetadata, generateStaticParams } from "../../pmc-fitness-chart/page";

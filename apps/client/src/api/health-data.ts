@@ -34,12 +34,12 @@ export async function getHealthOverview(days = 30, endDate = localDateKey()) {
   );
 }
 
-export function useHealthOverview(days = 30) {
-  const endDate = localDateKey();
+export function useHealthOverview(days = 30, endDate = localDateKey(), enabled = true) {
+  const effectiveEndDate = endDate || localDateKey();
   return useSimpleApiQuery(
-    ["health-data", "overview", String(days), endDate],
-    () => getHealthOverview(days, endDate),
-    { staleTime: 5 * 60 * 1000 },
+    ["health-data", "overview", String(days), effectiveEndDate],
+    () => getHealthOverview(days, effectiveEndDate),
+    { enabled, staleTime: 5 * 60 * 1000 },
   );
 }
 
@@ -75,6 +75,39 @@ export function useHealthIntraday(
     ["health-data", "intraday", key, endDate, hrvType ?? ""],
     () => getHealthIntraday(key, endDate, hrvType),
     { enabled, staleTime: 5 * 60 * 1000 },
+  );
+}
+
+export interface BodyWeightHistoryPoint {
+  date: string;
+  value: number;
+  source: "HEALTH" | "MANUAL";
+}
+
+export interface BodyWeightHistoryResponse {
+  startDate: string;
+  endDate: string;
+  points: BodyWeightHistoryPoint[];
+  latestValue: number | null;
+  latestDate: string | null;
+}
+
+export async function getBodyWeightHistory(
+  days = 365,
+  endDate = localDateKey(),
+): Promise<BodyWeightHistoryResponse> {
+  const params = new URLSearchParams({ days: String(days), endDate });
+  return (
+    (await apiFetch<BodyWeightHistoryResponse>(
+      `/health-data/body-weight?${params.toString()}`,
+      { suppressErrorToast: true },
+    )) ?? {
+      startDate: "",
+      endDate,
+      points: [],
+      latestValue: null,
+      latestDate: null,
+    }
   );
 }
 

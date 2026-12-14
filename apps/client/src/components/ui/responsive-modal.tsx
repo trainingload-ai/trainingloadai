@@ -3,7 +3,8 @@
 import * as DialogPrimitive from "@radix-ui/react-dialog";
 import * as React from "react";
 import { cva, type VariantProps } from "class-variance-authority";
-import { X } from "lucide-react";
+import { Cancel01Icon } from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import { useTranslations } from "next-intl";
 import { cn } from "@/lib/utils";
 import type { HTMLAttributes } from "react";
@@ -30,23 +31,23 @@ const ResponsiveModalOverlay = (props: DialogPrimitive.DialogOverlayProps) => {
 
 const ResponsiveModalVariants = cva(
   cn(
-    "fixed z-50 gap-4 overflow-y-auto overscroll-contain bg-background p-4 text-foreground shadow-lg transition ease-in-out pc:p-4",
+    "fixed z-50 gap-4 overflow-y-auto overscroll-contain bg-popover p-4 text-popover-foreground shadow-popover transition ease-in-out",
     "data-[state=open]:animate-in data-[state=closed]:animate-out",
     "data-[state=closed]:duration-300 data-[state=open]:duration-500",
     "pc:left-[50%] pc:top-[50%] pc:w-full pc:max-w-lg pc:translate-x-[-50%] pc:translate-y-[-50%]",
-    "pc:border pc:duration-200 pc:data-[state=open]:animate-in pc:data-[state=closed]:animate-out",
+    "pc:duration-200 pc:data-[state=open]:animate-in pc:data-[state=closed]:animate-out",
     "pc:data-[state=closed]:fade-out-0 pc:data-[state=open]:fade-in-0",
-    "pc:data-[state=closed]:zoom-out-95 pc:data-[state=open]:zoom-in-95 pc:rounded-overlay",
+    "pc:data-[state=closed]:zoom-out-95 pc:data-[state=open]:zoom-in-95 pc:rounded-popover",
   ),
   {
     variants: {
       side: {
-        top: "inset-x-0 top-0 border-b rounded-b-overlay max-h-[80dvh] pc:h-fit data-[state=closed]:slide-out-to-top data-[state=open]:slide-in-from-top",
+        top: "inset-x-0 top-0 rounded-b-popover max-h-[80dvh] pc:h-fit data-[state=closed]:slide-out-to-top data-[state=open]:slide-in-from-top",
         bottom:
-          "inset-x-0 bottom-0 max-h-[96dvh] rounded-t-overlay border-t data-[state=closed]:slide-out-to-bottom data-[state=open]:slide-in-from-bottom pc:h-fit pc:max-h-[80dvh] pc:rounded-overlay",
-        left: "inset-y-0 left-0 h-full pc:h-fit w-3/4 border-r rounded-r-overlay data-[state=closed]:slide-out-to-left data-[state=open]:slide-in-from-left sm:max-w-sm",
+          "inset-x-0 bottom-0 max-h-[96dvh] rounded-t-popover data-[state=closed]:slide-out-to-bottom data-[state=open]:slide-in-from-bottom pc:h-fit pc:max-h-[80dvh] pc:rounded-popover",
+        left: "inset-y-0 left-0 h-full pc:h-fit w-3/4 rounded-r-popover data-[state=closed]:slide-out-to-left data-[state=open]:slide-in-from-left sm:max-w-sm",
         right:
-          "inset-y-0 right-0 h-full pc:h-fit w-3/4 border-l rounded-l-overlay data-[state=closed]:slide-out-to-right data-[state=open]:slide-in-from-right sm:max-w-sm",
+          "inset-y-0 right-0 h-full pc:h-fit w-3/4 rounded-l-popover data-[state=closed]:slide-out-to-right data-[state=open]:slide-in-from-right sm:max-w-sm",
       },
     },
     defaultVariants: {
@@ -73,11 +74,16 @@ const ResponsiveModalContent = ({
       <DialogPrimitive.Content
         {...props}
         data-desktop-layout={desktopLayout}
-        className={cn(ResponsiveModalVariants({ side }), chrome.content, className)}
+        className={cn(
+          ResponsiveModalVariants({ side }),
+          desktopLayout === "workspace" ? "pc:gap-0 pc:p-0" : "pc:p-4",
+          chrome.content,
+          className,
+        )}
       >
         {children}
         <ResponsiveModalClose className={cn(chrome.close, "absolute right-3 top-3 grid size-11 place-items-center rounded-full bg-muted opacity-100 ring-offset-background transition-opacity hover:bg-muted/80 focus:outline-hidden focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:pointer-events-none pc:right-4 pc:top-4 pc:size-auto pc:rounded-sm pc:bg-transparent pc:opacity-70 pc:hover:opacity-100 pc:data-[state=open]:bg-secondary")}>
-          <X className="size-[18px] pc:size-4" />
+          <HugeIcon icon={Cancel01Icon} className="size-[18px] pc:size-4" />
           <span className="sr-only">{t("close")}</span>
         </ResponsiveModalClose>
       </DialogPrimitive.Content>

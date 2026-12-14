@@ -30,7 +30,6 @@ describe('AccountDeletionWorker completion email', () => {
       {} as never,
       {} as never,
       {} as never,
-      {} as never,
       { isEnabled: jest.fn(() => mailEnabled) } as never,
       { beforeUserDeletion: jest.fn(async () => undefined) } as never,
     );

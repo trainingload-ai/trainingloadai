@@ -62,6 +62,10 @@ const DEFAULT_COGGAN_TIER = classifyCogganTier(
 ).id;
 const DEFAULT_ZWIFT_CATEGORY = classifyZwiftCategory(DEFAULT_WKG).id;
 
+export function generateStaticParams() {
+  return [{ lang: "en" }];
+}
+
 export async function generateMetadata({
   params,
 }: {

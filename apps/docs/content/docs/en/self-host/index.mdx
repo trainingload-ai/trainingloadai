@@ -1,6 +1,6 @@
 ---
 title: Self-hosting
-description: Use Trainingload.ai on your own computer or server, save your training data, import activities, and optionally configure AI Coach.
+description: Run Trainingload.ai on your own computer or server, keep training data locally, import activities, and optionally configure your own AI provider.
 seoTitle: "Trainingload.ai Self-Hosting: Install and Operate Locally"
 seoDescription: Install a signed Trainingload.ai self-host release, keep uploads on your own storage, configure a BYOK AI provider, and manage backups and upgrades safely.
 keywords:
@@ -14,16 +14,16 @@ keywords:
 
 # Self-hosting
 
-Self-hosting lets you use Trainingload.ai on your own computer or server. Your activities, training plans, and uploaded files stay on your device, and you review and manage training in a browser.
+Self-hosting lets you run Trainingload.ai on your own computer or server. Your activities, training plans, and uploaded files stay on your own device, and you manage your training through a browser.
 
-One self-hosted instance is for one person. You look after the device, software updates, and backups. If you would prefer to open the app and get started directly, read [Self-hosted vs Cloud](/docs/self-host/self-host-vs-cloud) first.
+Each self-hosted instance is built for one person. You are responsible for the host machine, software updates, and backups. If you prefer to open the app and start right away, read [Self-hosted vs Cloud](/docs/self-host/self-host-vs-cloud) first.
 
 ## What you can do
 
-- Import activities and review their details, timeline, and training load.
-- Arrange training in the calendar and compare planned with completed workouts.
-- Upload FIT, GPX, or TCX files, or connect Intervals.icu and Garmin Personal API with personal keys.
-- Configure your own AI service to use AI Coach, or leave AI off.
+- Import activities and review details, timelines, and training load trends.
+- Schedule workouts on the calendar and compare planned sessions against completed ones.
+- Upload FIT, GPX, or TCX files, or connect Intervals.icu and Garmin Personal API with personal API keys.
+- Connect your own AI provider for AI Coach, or keep AI turned off completely.
 
 ## Choose where to start
 
@@ -31,17 +31,17 @@ One self-hosted instance is for one person. You look after the device, software 
   <Card
     title="Self-hosted vs Cloud"
     href="/docs/self-host/self-host-vs-cloud"
-    description="Compare setup, data storage, activity imports, and AI costs."
+    description="Compare setup effort, data storage, activity imports, and AI costs."
   />
   <Card
     title="Quick start"
     href="/docs/self-host/installation"
-    description="Download the release, install the app, create your local account, and save your first backup."
+    description="Verify a signed release, install locally, create your account, and save your first backup."
   />
   <Card
     title="Configuration"
     href="/docs/self-host/configuration"
-    description="Choose the local data path and configure OpenAI, DeepSeek, or another compatible AI provider."
+    description="Set your local data path, configure local access, and connect OpenAI, DeepSeek, or another compatible AI provider."
   />
   <Card
     title="Managing your instance"
@@ -51,13 +51,13 @@ One self-hosted instance is for one person. You look after the device, software 
   <Card
     title="Troubleshooting"
     href="/docs/self-host/troubleshooting"
-    description="Resolve common startup, connection, and sync problems."
+    description="Resolve common startup, connection, sync, restore, and upgrade issues."
   />
 </Cards>
 
-## Connect Garmin
+## Connect Garmin and COROS
 
-If you have a Garmin Personal API key, you can connect Garmin to import completed activities and read available recovery data. The guide below covers the steps and supported data.
+If you have a Garmin Personal API key, you can connect Garmin directly on self-host to import completed activities and available recovery data. If you train with COROS, you can import workouts via FIT file exports or through Intervals.icu.
 
 <Cards>
   <Card
@@ -65,22 +65,27 @@ If you have a Garmin Personal API key, you can connect Garmin to import complete
     href="/docs/self-host/garmin-personal-api"
     description="Connect your Garmin Personal API key, sync activities, and read available recovery data."
   />
+  <Card
+    title="Import COROS data on self-host"
+    href="/docs/self-host/coros-mcp"
+    description="See the supported ways to bring COROS workouts into a self-hosted instance."
+  />
 </Cards>
 
 ## What to prepare before installing
 
-- A device that meets the [installation requirements](/docs/self-host/installation), with Docker Compose installed.
-- Enough disk space for your training data and uploaded files.
-- A separate place to keep backups so you can recover if the device fails.
+- A host that meets the [installation requirements](/docs/self-host/installation), with Docker Compose v2 installed.
+- Enough disk space for your training database and uploaded activity files.
+- A separate storage location for backups so you can recover if the host drive fails.
 
-Use an official, versioned, signed release bundle and follow the guide to verify it before installing. You do not need to build the source or assemble containers yourself. Docker Compose is the currently supported installation method.
+Always download an official, versioned, signed release bundle and verify it before installing. You do not need to build from source or write your own Compose stack. Docker Compose is the officially supported deployment method.
 
 ## Where your data goes
 
-Activities, plans, and uploaded files are saved on your device. Connecting a training platform sends or receives data according to the sync options you choose. Using an external AI service sends the training information needed for that request to your chosen provider.
+Activities, plans, and uploaded files remain on your device. When you connect a training platform, your instance exchanges data only in the sync directions you enable. When you enable an external AI provider, only the training context needed for your request is sent to that provider.
 
-AI is off by default. To enable it, follow the [configuration guide](/docs/self-host/configuration) and enter your own provider API key. That provider charges for API usage.
+AI is off by default. To turn it on, follow the [configuration guide](/docs/self-host/configuration) and enter your own provider API key. Your chosen provider bills you directly for API usage.
 
 ## Next step
 
-Ready to install? Follow the [installation guide](/docs/self-host/installation). If you are still deciding how to use Trainingload.ai, start with [Self-hosted vs Cloud](/docs/self-host/self-host-vs-cloud).
+Ready to install? Follow the [installation guide](/docs/self-host/installation). Still comparing options? Start with [Self-hosted vs Cloud](/docs/self-host/self-host-vs-cloud).

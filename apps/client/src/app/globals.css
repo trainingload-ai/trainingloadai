@@ -4,7 +4,7 @@
 @import '@trainingloadai/design-tokens/integrations.css';
 @import 'tailwindcss-safe-area';
 @import '../components/ui/dialog-chrome.css';
-@import 'uplot/dist/uPlot.min.css';
+@import '../components/plan/workout-editor-panel.css';
 @import 'streamdown/styles.css';
 @source '../../../node_modules/streamdown/dist/*.js';
 /*
@@ -87,7 +87,7 @@
   align-items: center;
   justify-content: center;
   padding: 0;
-  border-radius: 10px;
+  border-radius: var(--tl-radius-control-lg);
   color: var(--muted-foreground);
   transition: color 120ms ease, background-color 120ms ease;
 }
@@ -141,6 +141,7 @@
 }
 [data-desktop-self-host="true"] .desktop-coach-message-viewport {
   /* Ease both ends of the fade so text does not meet a visible horizontal edge. */
+  padding-bottom: 0;
   --desktop-coach-message-mask: linear-gradient(
     to bottom,
     transparent,
@@ -347,13 +348,8 @@
     color: var(--muted-foreground);
   }
   [data-uplot-chart] .u-cursor-x {
-    border-left-color: var(--border);
+    border-left-color: var(--chart-grid);
     border-left-style: dashed;
-  }
-
-  /* Recharts presentation attributes otherwise fall back to dark SVG text. */
-  .recharts-cartesian-axis text {
-    fill: var(--muted-foreground);
   }
 
   :root {
@@ -374,9 +370,15 @@
   html.dark {
     color-scheme: dark;
   }
+  @media (forced-colors: active) {
+    :root {
+      --divider: CanvasText;
+    }
+  }
   body {
     @apply bg-background text-foreground;
     font-family: var(--tl-font-ui);
+    font-variant-numeric: tabular-nums;
     text-rendering: optimizeLegibility;
   }
 }
@@ -429,9 +431,23 @@
   --color-accent-foreground: var(--accent-foreground);
   --color-destructive: var(--destructive);
   --color-destructive-foreground: var(--destructive-foreground);
+  --color-destructive-soft: var(--destructive-soft);
+  --color-success-soft: var(--success-soft);
+  --color-warning-soft: var(--warning-soft);
+  --color-info-soft: var(--info-soft);
+  --color-load-soft: var(--load-soft);
+  --color-brand-text: var(--brand-text);
+  --color-input-surface: var(--input-surface);
+  --color-nav-active: var(--nav-active);
+  --color-nav-active-foreground: var(--nav-active-foreground);
   --color-border: var(--border);
+  --color-divider: var(--divider);
+  --color-chart-grid: var(--chart-grid);
+  --color-track: var(--track);
   --color-input: var(--input);
   --color-ring: var(--ring);
+  --shadow-card: var(--tl-shadow-card);
+  --shadow-popover: var(--tl-shadow-popover);
   --color-chart-1: var(--chart-1);
   --color-chart-2: var(--chart-2);
   --color-chart-3: var(--chart-3);
@@ -466,4 +482,87 @@
   --text-mobile-headline--line-height: 1.5rem;
   --text-mobile-title: 1.375rem;
   --text-mobile-title--line-height: 1.75rem;
+}
+
+/* Map engine CSS is unlayered; keep this scoped override outside Tailwind layers. */
+[data-activity-map-hero] .mapboxgl-ctrl-bottom-left,
+[data-activity-map-hero] .maplibregl-ctrl-bottom-left {
+  bottom: 7rem;
+}
+
+/* Scrollability edge shadow affordance (scroll-state -> scroll() -> IO fallback). */
+.tl-scroll-shadow-bottom {
+  --tl-scroll-shadow-color: hsl(var(--black) / 0.14);
+  container-type: scroll-state;
+  container-name: tl-scroll-bottom;
+}
+
+.dark .tl-scroll-shadow-bottom {
+  --tl-scroll-shadow-color: hsl(var(--black) / 0.42);
+}
+
+.tl-scroll-shadow-bottom::after {
+  content: "";
+  display: block;
+  position: sticky;
+  inset-block-end: 0;
+  block-size: 0.75rem;
+  margin-block-start: -0.75rem;
+  z-index: 1;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.2s;
+  background: radial-gradient(
+    farthest-side at 50% 100%,
+    var(--tl-scroll-shadow-color),
+    transparent
+  );
+}
+
+@container tl-scroll-bottom scroll-state(scrollable: block-end) {
+  .tl-scroll-shadow-bottom::after {
+    opacity: 1;
+  }
+}
+
+@supports not (container-type: scroll-state) {
+  @supports (animation-timeline: scroll()) {
+    .tl-scroll-shadow-bottom::after {
+      animation: tl-show-scroll-shadow linear both;
+      animation-timeline: scroll();
+      animation-direction: reverse;
+      animation-range: calc(100% - 2rem) 100%;
+    }
+  }
+}
+
+@supports not ((container-type: scroll-state) or (animation-timeline: scroll())) {
+  .tl-scroll-shadow-bottom[data-scrollable-end="true"]::after {
+    opacity: 1;
+  }
+}
+
+@keyframes tl-show-scroll-shadow {
+  to {
+    opacity: 1;
+  }
+}
+
+.workspace-breadcrumb > ol > li + li {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+.workspace-breadcrumb > ol > li + li::before {
+  content: "/" / "";
+  color: color-mix(in oklab, var(--muted-foreground) 55%, transparent);
+  flex-shrink: 0;
+}
+
+@media (forced-colors: active) {
+  .workspace-breadcrumb [aria-current="page"] {
+    text-decoration: underline;
+  }
 }

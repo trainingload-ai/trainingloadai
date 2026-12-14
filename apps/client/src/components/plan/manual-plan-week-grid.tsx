@@ -2,15 +2,16 @@
 
 import React, { useEffect, useMemo, useState } from "react";
 import {
-  CalendarPlus,
-  ChevronLeft,
-  ChevronRight,
-  Dumbbell,
-  Footprints,
-  Plus,
-  Trash2,
-  X,
-} from "lucide-react";
+  Add01Icon,
+  ArrowLeft01Icon,
+  ArrowRight01Icon,
+  CalendarAdd01Icon,
+  Cancel01Icon,
+  Delete02Icon,
+  Dumbbell01Icon,
+  RunningShoesIcon,
+} from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import { Button } from "@/components/ui/button";
 import { WorkoutPlanChart } from "@/components/workout/WorkoutPlanChart";
 import { WorkoutRenderer } from "@/components/workout/WorkoutRenderer";
@@ -116,14 +117,14 @@ export function ManualPlanWeekGrid({
     <div className={className}>
       <div
         data-testid="mobile-manual-plan-schedule"
-        className="overflow-hidden border-y border-border/60 pc:hidden"
+        className="flex flex-col gap-3 pc:hidden"
       >
         {Array.from({ length: weeks }).map((_, week) => (
           <section
             key={week}
-            className="grid grid-cols-[52px_minmax(0,1fr)] border-b border-border/60 last:border-b-0"
+            className="grid grid-cols-[52px_minmax(0,1fr)] gap-1 overflow-hidden rounded-card bg-surface p-1"
           >
-            <div className="flex items-center justify-center border-r border-border/60 bg-neutral-100 text-sm font-semibold text-emerald-600 dark:bg-muted/45 dark:text-emerald-400">
+            <div className="flex items-center justify-center rounded-control bg-card text-body font-semibold text-brand-text">
               <span
                 data-testid={`mobile-plan-week-label-${week}`}
                 className="whitespace-nowrap leading-none"
@@ -132,7 +133,7 @@ export function ManualPlanWeekGrid({
                 {t("grid.weekLabel", { week: week + 1 })}
               </span>
             </div>
-            <div className="min-w-0">
+            <div className="flex min-w-0 flex-col gap-1">
               {Array.from({ length: days }).map((_, day) => {
                 const sessions = workoutEntryGrid[week]?.[day] ?? [];
                 return (
@@ -144,24 +145,24 @@ export function ManualPlanWeekGrid({
                       setSelectedDay({ week, day });
                       setSheetPage(sessions.length > 0 ? "day" : "type");
                     }}
-                    className="flex min-h-[84px] w-full items-stretch border-b border-border/60 text-left transition-colors last:border-b-0 active:bg-neutral-50 dark:active:bg-muted/30"
+                    className="flex min-h-[84px] w-full items-stretch overflow-hidden rounded-control bg-card text-left transition-colors active:bg-muted"
                   >
-                    <span className="flex w-[72px] shrink-0 flex-col items-center justify-center border-r border-border/60 bg-neutral-100 px-2 dark:bg-muted/45">
-                      <span className="text-mobile-caption pc:text-[11px] font-semibold uppercase text-muted-foreground">
+                    <span className="flex w-[72px] shrink-0 flex-col items-center justify-center bg-surface px-2">
+                      <span className="text-caption font-semibold uppercase text-muted-foreground">
                         {tWd(WEEKDAY_KEYS[day])}
                       </span>
-                      <span className="mt-1 text-3xl font-semibold tabular-nums text-foreground/75">
+                      <span className="mt-1 text-title font-semibold tabular-nums text-foreground/75">
                         {day + 1}
                       </span>
                     </span>
                     <span className="flex min-w-0 flex-1 items-center gap-3 px-3 py-3">
                       <span className="min-w-0 flex-1">
                         {sessions.length > 0 ? (
-                          <span className="flex flex-wrap gap-1.5">
+                          <span className="flex flex-wrap gap-2">
                             {sessions.slice(0, 2).map((entry) => (
                               <span
                                 key={entry.sessionIndex}
-                                className="max-w-full truncate rounded-compact bg-emerald-500/10 px-2 py-1 text-mobile-caption pc:text-xs font-medium text-emerald-700 dark:text-emerald-300"
+                                className="max-w-full truncate rounded-badge bg-brand-soft px-2 py-1 text-caption font-medium text-brand-text"
                               >
                                 {entry.workout.name?.trim() ||
                                   getLocalizedSportDefinitionCodeName(
@@ -172,22 +173,22 @@ export function ManualPlanWeekGrid({
                               </span>
                             ))}
                             {sessions.length > 2 ? (
-                              <span className="rounded-compact bg-neutral-100 px-2 py-1 text-mobile-caption pc:text-xs text-muted-foreground dark:bg-muted">
+                              <span className="rounded-badge bg-muted px-2 py-1 text-caption tabular-nums text-muted-foreground">
                                 +{sessions.length - 2}
                               </span>
                             ) : null}
                           </span>
                         ) : (
-                          <span className="text-mobile-caption pc:text-xs text-muted-foreground/70">
+                          <span className="text-caption text-muted-foreground">
                             {t("sessions.count", { count: 0 })}
                           </span>
                         )}
                       </span>
-                      <span className="grid size-8 shrink-0 place-items-center rounded-full bg-neutral-100 text-muted-foreground dark:bg-muted">
+                      <span className="grid size-8 shrink-0 place-items-center rounded-full bg-surface text-muted-foreground">
                         {sessions.length > 0 ? (
-                          <ChevronRight className="size-3.5" />
+                          <HugeIcon icon={ArrowRight01Icon} className="size-4" />
                         ) : (
-                          <Plus className="size-3.5" />
+                          <HugeIcon icon={Add01Icon} className="size-4" />
                         )}
                       </span>
                     </span>
@@ -208,7 +209,7 @@ export function ManualPlanWeekGrid({
       >
         <DrawerContent
           data-testid="mobile-plan-day-sheet"
-          className="max-h-[92dvh] rounded-t-overlay border-0 bg-muted"
+          className="max-h-[92dvh] rounded-t-overlay bg-muted text-foreground"
         >
           <DrawerHeader className="px-4 pb-4 pt-2 text-left">
             {sheetPage === "type" ? (
@@ -224,11 +225,11 @@ export function ManualPlanWeekGrid({
                       }
                       closeDaySheet();
                     }}
-                    className="grid size-11 place-items-center rounded-full text-emerald-600 active:bg-muted"
+                    className="grid size-11 place-items-center rounded-full text-brand-text active:bg-secondary"
                   >
-                    <ChevronLeft className="size-5" />
+                    <HugeIcon icon={ArrowLeft01Icon} className="size-5" />
                   </button>
-                  <DrawerTitle className="truncate text-center text-[17px] font-semibold">
+                  <DrawerTitle className="truncate text-center text-subheading font-semibold">
                     {tCreate("calendarSelection.chooseWorkoutType")}
                   </DrawerTitle>
                   <span />
@@ -240,12 +241,12 @@ export function ManualPlanWeekGrid({
             ) : (
               <div className="flex min-h-11 items-start justify-between gap-3">
                 <div className="min-w-0 flex-1 pt-1">
-                  <DrawerTitle className="truncate text-[17px] font-semibold leading-6">
+                  <DrawerTitle className="truncate text-subheading font-semibold leading-6">
                     {selectedDay
                       ? `${t("grid.weekLabel", { week: selectedDay.week + 1 })} · ${tWd(WEEKDAY_KEYS[selectedDay.day])}`
                       : ""}
                   </DrawerTitle>
-                  <DrawerDescription className="mt-0.5 text-[13px] leading-[18px] text-muted-foreground">
+                  <DrawerDescription className="mt-1 text-caption leading-5 text-muted-foreground">
                     {selectedSessions.length > 0
                       ? t("sessions.count", {
                           count: selectedSessions.length,
@@ -257,9 +258,9 @@ export function ManualPlanWeekGrid({
                   type="button"
                   aria-label={tWorkout("buttons.close")}
                   onClick={closeDaySheet}
-                  className="grid size-10 shrink-0 place-items-center rounded-full text-muted-foreground active:bg-muted"
+                  className="grid size-10 shrink-0 place-items-center rounded-full text-muted-foreground active:bg-secondary"
                 >
-                  <X className="size-[18px]" />
+                  <HugeIcon icon={Cancel01Icon} className="size-[18px]" />
                 </button>
               </div>
             )}
@@ -272,14 +273,14 @@ export function ManualPlanWeekGrid({
                   type="button"
                   data-testid="mobile-plan-add-endurance"
                   onClick={() => addMobileSession("ENDURANCE")}
-                  className="flex w-full items-center gap-3 rounded-control-lg bg-background p-4 text-left active:bg-neutral-50 dark:active:bg-muted"
+                  className="flex w-full items-center gap-3 rounded-card bg-card p-4 text-left shadow-card active:bg-secondary"
                 >
-                  <Footprints className="size-[19px] shrink-0 text-muted-foreground" />
+                  <HugeIcon icon={RunningShoesIcon} className="size-[19px] shrink-0 text-muted-foreground" />
                   <span className="min-w-0 flex-1">
-                    <span className="block text-base font-semibold">
+                    <span className="block text-body font-medium">
                       {tWorkout("mobile.endurance")}
                     </span>
-                    <span className="mt-1 block text-mobile-caption pc:text-xs leading-4 text-muted-foreground">
+                    <span className="mt-1 block text-caption leading-4 text-muted-foreground">
                       {tCreate("calendarSelection.enduranceTypeHint")}
                     </span>
                   </span>
@@ -288,14 +289,14 @@ export function ManualPlanWeekGrid({
                   type="button"
                   data-testid="mobile-plan-add-strength"
                   onClick={() => addMobileSession("STRENGTH")}
-                  className="flex w-full items-center gap-3 rounded-control-lg bg-background p-4 text-left active:bg-neutral-50 dark:active:bg-muted"
+                  className="flex w-full items-center gap-3 rounded-card bg-card p-4 text-left shadow-card active:bg-secondary"
                 >
-                  <Dumbbell className="size-[19px] shrink-0 text-muted-foreground" />
+                  <HugeIcon icon={Dumbbell01Icon} className="size-[19px] shrink-0 text-muted-foreground" />
                   <span className="min-w-0 flex-1">
-                    <span className="block text-base font-semibold">
+                    <span className="block text-body font-medium">
                       {tSports("sports.STRENGTH_TRAINING")}
                     </span>
-                    <span className="mt-1 block text-mobile-caption pc:text-xs leading-4 text-muted-foreground">
+                    <span className="mt-1 block text-caption leading-4 text-muted-foreground">
                       {tCreate("calendarSelection.strengthTypeHint")}
                     </span>
                   </span>
@@ -304,16 +305,16 @@ export function ManualPlanWeekGrid({
             ) : (
               <div className="space-y-3 pb-3">
                 <div className="flex items-center justify-between gap-3 px-1">
-                  <div className="text-sm font-semibold">
+                  <div className="text-body font-semibold tabular-nums">
                     {t("sessions.count", { count: selectedSessions.length })}
                   </div>
                   <button
                     type="button"
                     data-testid="mobile-plan-open-type-picker"
                     onClick={() => setSheetPage("type")}
-                    className="inline-flex min-h-9 items-center gap-1.5 rounded-control bg-emerald-500/10 px-3 text-sm font-semibold text-emerald-700 dark:text-emerald-300"
+                    className="inline-flex min-h-9 items-center gap-2 rounded-control bg-brand-soft px-3 text-body font-semibold text-brand-text pc:h-8 pc:min-h-8 pc:text-xs"
                   >
-                    <Plus className="size-4" />
+                    <HugeIcon icon={Add01Icon} className="size-4" />
                     {t("sessions.add")}
                   </button>
                 </div>
@@ -322,7 +323,7 @@ export function ManualPlanWeekGrid({
                     {selectedSessions.map((entry) => (
                       <div
                         key={entry.sessionIndex}
-                        className="flex w-full items-center rounded-control-lg bg-background px-3 py-3"
+                        className="flex w-full items-center rounded-card bg-card px-4 py-3 shadow-card"
                       >
                         <button
                           type="button"
@@ -336,16 +337,16 @@ export function ManualPlanWeekGrid({
                           }}
                           className="flex min-w-0 flex-1 items-center gap-3 text-left"
                         >
-                          <span className="grid size-10 shrink-0 place-items-center rounded-control bg-neutral-100 text-muted-foreground dark:bg-muted">
+                          <span className="grid size-10 shrink-0 place-items-center rounded-control bg-surface text-muted-foreground">
                             {entry.workout.sportDefinitionCode ===
                             "STRENGTH_TRAINING" ? (
-                              <Dumbbell className="size-[18px]" />
+                              <HugeIcon icon={Dumbbell01Icon} className="size-[18px]" />
                             ) : (
-                              <Footprints className="size-[18px]" />
+                              <HugeIcon icon={RunningShoesIcon} className="size-[18px]" />
                             )}
                           </span>
                           <span className="min-w-0 flex-1">
-                            <span className="block truncate text-sm font-semibold">
+                            <span className="block truncate text-body font-semibold">
                               {entry.workout.name?.trim() ||
                                 getLocalizedSportDefinitionCodeName(
                                   entry.workout.sportDefinitionCode,
@@ -353,7 +354,7 @@ export function ManualPlanWeekGrid({
                                   tSports,
                                 )}
                             </span>
-                            <span className="mt-1 block truncate text-mobile-caption pc:text-xs text-muted-foreground">
+                            <span className="mt-1 block truncate text-caption text-muted-foreground">
                               {tCreate("calendarSelection.sessionLabel", {
                                 index:
                                   globalSessionOrdinal.get(
@@ -378,19 +379,19 @@ export function ManualPlanWeekGrid({
                               entry.sessionIndex,
                             );
                           }}
-                          className="ml-2 grid size-9 shrink-0 place-items-center rounded-full text-red-600 active:bg-red-50 dark:active:bg-red-950/30"
+                          className="ml-2 grid size-9 shrink-0 place-items-center rounded-full text-destructive active:bg-destructive-soft pc:size-7"
                         >
-                          <Trash2 className="size-[15px]" />
+                          <HugeIcon icon={Delete02Icon} className="size-4" />
                         </button>
                       </div>
                     ))}
                   </div>
                 ) : (
                   <div className="flex flex-col items-center py-10 text-center">
-                    <span className="grid size-12 place-items-center rounded-full bg-background text-muted-foreground">
-                      <CalendarPlus className="size-5" />
+                    <span className="grid size-12 place-items-center rounded-full bg-card text-muted-foreground shadow-card">
+                      <HugeIcon icon={CalendarAdd01Icon} className="size-5" />
                     </span>
-                    <div className="mt-3 text-sm text-muted-foreground">
+                    <div className="mt-3 text-body text-muted-foreground">
                       {tCreate("calendarSelection.emptyDayHint")}
                     </div>
                   </div>
@@ -401,15 +402,15 @@ export function ManualPlanWeekGrid({
         </DrawerContent>
       </Drawer>
 
-      <div className="hidden rounded-md border border-border/80 pc:block">
-        <div className="grid grid-cols-7 border-b md:grid-cols-8">
-          <div className="hidden border-r p-2 text-mobile-caption pc:text-xs text-muted-foreground md:block">
+      <div className="hidden rounded-surface bg-surface p-2 pc:block">
+        <div className="grid grid-cols-7 gap-1 pb-2 md:grid-cols-8">
+          <div className="hidden p-2 text-caption text-muted-foreground md:block">
             {t("grid.weekDay")}
           </div>
           {WEEKDAY_KEYS.map((key) => (
             <div
               key={key}
-              className="border-r p-2 text-center text-mobile-caption pc:text-[11px] font-medium text-muted-foreground md:text-mobile-caption"
+              className="p-2 text-center text-caption font-medium text-muted-foreground"
             >
               {tWd(key)}
             </div>
@@ -417,15 +418,15 @@ export function ManualPlanWeekGrid({
         </div>
 
         <div
-          className={`overflow-y-auto overflow-x-hidden overscroll-y-contain [-webkit-overflow-scrolling:touch] ${scrollAreaClassName}`}
+          className={`space-y-1 overflow-y-auto overflow-x-hidden overscroll-y-contain [-webkit-overflow-scrolling:touch] ${scrollAreaClassName}`}
         >
           {Array.from({ length: weeks }).map((_, w) => (
             <React.Fragment key={w}>
-              <div className="block border-b p-2 text-mobile-caption pc:text-xs text-muted-foreground md:hidden">
+              <div className="block px-2 py-1 text-caption font-medium text-muted-foreground md:hidden">
                 {t("grid.weekLabel", { week: w + 1 })}
               </div>
-              <div className="grid grid-cols-7 border-b last:border-b-0 md:grid-cols-8">
-                <div className="hidden border-r p-2 text-mobile-caption pc:text-xs text-muted-foreground md:block">
+              <div className="grid grid-cols-7 gap-1 md:grid-cols-8">
+                <div className="hidden rounded-control bg-surface p-2 text-caption font-medium text-muted-foreground md:block">
                   {t("grid.weekLabel", { week: w + 1 })}
                 </div>
                 {Array.from({ length: days }).map((_, d) => {
@@ -433,17 +434,17 @@ export function ManualPlanWeekGrid({
                   return (
                     <div
                       key={d}
-                      className="flex min-h-[120px] flex-col border-r p-1.5 last:border-r-0 md:min-h-[140px] md:border-t-0 md:p-2"
+                      className="flex min-h-[120px] flex-col rounded-control bg-card p-2 md:min-h-[140px]"
                     >
                       <div className="flex shrink-0 items-center justify-between gap-1">
-                        <span className="text-mobile-unit pc:text-[10px] tabular-nums text-muted-foreground md:text-mobile-caption">
+                        <span className="text-caption tabular-nums text-muted-foreground">
                           {t("sessions.count", { count: sessions.length })}
                         </span>
                         <Button
                           type="button"
                           size="compact"
                           variant="ghost"
-                          className="shrink-0 px-1.5 text-mobile-unit pc:text-[10px] md:text-mobile-caption"
+                          className="shrink-0 px-2 text-caption"
                           onClick={() =>
                             onAddSession(
                               w,
@@ -455,24 +456,24 @@ export function ManualPlanWeekGrid({
                           + {t("sessions.add")}
                         </Button>
                       </div>
-                      <div className="mt-1 flex flex-1 flex-col gap-1.5">
+                      <div className="mt-2 flex flex-1 flex-col gap-2">
                         {sessions.map((entry) => (
                           <button
                             key={`${w}-${d}-${entry.sessionIndex}`}
                             type="button"
-                            className="block w-full rounded-md border border-border/60 bg-background px-1.5 py-1 text-left transition hover:border-primary/40 hover:bg-primary/5"
+                            className="block w-full rounded-control bg-surface px-2 py-2 text-left transition-colors hover:bg-muted"
                             onClick={() =>
                               onEditSession(w, d, entry.sessionIndex)
                             }
                           >
                             <div className="flex items-center justify-between gap-1">
-                              <span className="text-mobile-unit pc:text-[10px] font-medium md:text-mobile-caption">
+                              <span className="text-caption font-medium tabular-nums">
                                 S
                                 {globalSessionOrdinal.get(
                                   `${w}:${d}:${entry.sessionIndex}`,
                                 ) ?? entry.sessionIndex}
                               </span>
-                              <span className="text-mobile-micro text-muted-foreground pc:text-[9px]">
+                              <span className="truncate text-caption text-muted-foreground">
                                 {entry.workout.name?.trim() ||
                                   getLocalizedSportDefinitionCodeName(
                                     entry.workout.sportDefinitionCode,
@@ -482,7 +483,7 @@ export function ManualPlanWeekGrid({
                               </span>
                             </div>
                             {entry.workout.structure ? (
-                              <div className="mt-0.5">
+                              <div className="mt-1">
                                 <WorkoutRenderer
                                   workout={{
                                     structureKind:
@@ -499,7 +500,7 @@ export function ManualPlanWeekGrid({
                                 />
                               </div>
                             ) : entry.workout.blocks ? (
-                              <div className="mt-0.5">
+                              <div className="mt-1">
                                 <WorkoutPlanChart
                                   plan={entry.workout.blocks}
                                   sportType={entry.workout.sportType ?? "RUN"}
@@ -509,7 +510,7 @@ export function ManualPlanWeekGrid({
                                 />
                               </div>
                             ) : (
-                              <div className="mt-0.5 line-clamp-2 text-mobile-unit pc:text-[10px] text-muted-foreground md:text-mobile-caption">
+                              <div className="mt-1 line-clamp-2 text-caption text-muted-foreground">
                                 {entry.workout.notes?.trim() ||
                                   entry.workout.text.trim()}
                               </div>

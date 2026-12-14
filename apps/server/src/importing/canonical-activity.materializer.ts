@@ -1405,6 +1405,8 @@ export class CanonicalActivityMaterializer {
             incoming: quality,
             current: currentQuality,
             sameChecksum,
+            incomingSourceKind: args.payload.source.kind,
+            currentSourceKind: currentPrimary.sourceKind,
           }));
       const incomingAvailability = args.payload.metadata?.dataAvailability as
         | { kind?: string }

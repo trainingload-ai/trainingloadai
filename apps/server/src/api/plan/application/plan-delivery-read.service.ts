@@ -1,6 +1,7 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Optional } from '@nestjs/common';
 import { createHash } from 'node:crypto';
 import type { WorkoutStructure } from '../../../../../../packages/shared/workout-structure';
+import { UserQueryService } from '../../user/user-query.service';
 import { WorkoutService } from '../../workout/workout.service';
 import { WorkoutDefinitionService } from '../../workout/workout-definition.service';
 import { PlanWorkoutRepository } from '../persistence/plan-workout.repository';
@@ -17,6 +18,8 @@ export type PlanDeliverySnapshot = {
   sportType: string;
   sportDefinitionCode: string | null;
   scheduledDate: string | null;
+  poolLength?: number | null;
+  poolLengthUnit?: 'METER' | 'YARD' | null;
   structure: WorkoutStructure;
   /** Canonical athlete-facing prescription generated from the same resolved IR. */
   text?: string;
@@ -31,6 +34,7 @@ export class PlanDeliveryReadService {
     private readonly endurance: WorkoutService,
     private readonly strength: WorkoutPersistenceService,
     private readonly definitions: WorkoutDefinitionService,
+    @Optional() private readonly userQuery?: UserQueryService,
   ) {}
 
   async snapshot(
@@ -96,12 +100,51 @@ export class PlanDeliveryReadService {
                 row.sportType,
               ),
             };
-    const resolved = this.definitions.resolve({
-      kind: structure.kind,
-      version: 1,
-      source: 'STRUCTURE',
-      structure,
-    });
+    const resolved = this.definitions.resolve(
+      {
+        kind: structure.kind,
+        version: 1,
+        source: 'STRUCTURE',
+        structure,
+      },
+      { sportType: row.sportType },
+    );
+    const isExplicitOpenWater = String(row.sportDefinitionCode ?? '')
+      .toUpperCase()
+      .includes('OPEN_WATER');
+    const hasExplicitPoolLength =
+      !isExplicitOpenWater &&
+      typeof row.poolLength === 'number' &&
+      Number.isFinite(row.poolLength) &&
+      row.poolLength > 0;
+    const hasExplicitPoolUnit =
+      row.poolLengthUnit === 'YARD' || row.poolLengthUnit === 'METER';
+    let resolvedPool:
+      | { poolLength: number; poolLengthUnit: 'METER' | 'YARD' }
+      | undefined;
+    if (hasExplicitPoolLength) {
+      let poolLengthUnit: 'METER' | 'YARD' = 'METER';
+      if (hasExplicitPoolUnit) {
+        poolLengthUnit = row.poolLengthUnit as 'METER' | 'YARD';
+      } else if (row.sportType === 'SWIM' && this.userQuery) {
+        const userDefault = await this.userQuery.getDefaultSwimPool(userId);
+        poolLengthUnit = userDefault.poolLengthUnit;
+      }
+      resolvedPool = {
+        poolLength: row.poolLength as number,
+        poolLengthUnit,
+      };
+    } else if (
+      !isExplicitOpenWater &&
+      row.sportType === 'SWIM' &&
+      this.userQuery
+    ) {
+      const userDefault = await this.userQuery.getDefaultSwimPool(userId);
+      resolvedPool = {
+        poolLength: userDefault.poolLength,
+        poolLengthUnit: userDefault.poolLengthUnit,
+      };
+    }
     const data = {
       id: row.id,
       revision: row.revision,
@@ -111,6 +154,7 @@ export class PlanDeliveryReadService {
       sportType: row.sportType,
       sportDefinitionCode: row.sportDefinitionCode,
       scheduledDate: row.scheduledDate?.toISOString().slice(0, 10) ?? null,
+      ...(resolvedPool ?? {}),
       structure: resolved.structure,
       text: resolved.text,
     };

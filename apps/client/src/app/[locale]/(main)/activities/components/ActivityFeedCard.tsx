@@ -11,7 +11,13 @@ import {
 } from "@/lib/query-invalidation";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
-import { Download, Eye, MoreHorizontal, Trash2 } from "lucide-react";
+import {
+  Delete02Icon,
+  Download01Icon,
+  MoreHorizontalIcon,
+  ViewIcon,
+} from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import type { V2ActivityListItem } from "@/api/v2-activities";
 import { dayjs } from "@/lib/dayjs-tz";
 import { monthDayClockFormat } from "@/lib/time-format";
@@ -76,6 +82,7 @@ export function ActivityFeedCard({
   onPlanLinkChange,
   sportCatalog,
   previewOnly = false,
+  thumbnailPriority = false,
 }: {
   activity: V2ActivityListItem;
   t: ActivityCardTranslateFn;
@@ -87,6 +94,7 @@ export function ActivityFeedCard({
   sportCatalog: SportDefinition[];
   /** 开发期视觉夹具不允许触发真实活动的打开、导出或删除操作。 */
   previewOnly?: boolean;
+  thumbnailPriority?: boolean;
 }) {
   const tSports = useTranslations("SportCatalog");
   const tActivityTitle = useTranslations("ActivityTitle");
@@ -108,7 +116,7 @@ export function ActivityFeedCard({
   const [exporting, setExporting] = React.useState(false);
   const disableExport = activity.sportType === "SWIM";
   const { data: profile } = useUserProfile();
-  const { timeFormat } = useStore();
+  const timeFormat = useStore((state) => state.timeFormat);
   const displayTz = React.useMemo(
     () =>
       resolveActivityDisplayTimezone(
@@ -127,14 +135,20 @@ export function ActivityFeedCard({
     try {
       setDeleting(true);
       const deleted = await deleteActivity(activity.hashId);
-      if (deleted) {
-        await Promise.all([
-          removeActivityAnalysisCaches(queryClient, activity.hashId),
-          invalidateActivityDerivedCaches(queryClient),
-          invalidateActivePlanAndPlanDetails(queryClient),
-        ]);
-        onDeleted?.(activity.hashId);
+      if (!deleted) {
+        toast.error(t("actions.deleteFailed"));
+        return;
       }
+      await Promise.all([
+        removeActivityAnalysisCaches(queryClient, activity.hashId),
+        invalidateActivityDerivedCaches(queryClient),
+        invalidateActivePlanAndPlanDetails(queryClient),
+      ]);
+      toast.success(t("actions.deleteSuccess"));
+      onDeleted?.(activity.hashId);
+    } catch (error) {
+      console.error("Failed to delete activity", error);
+      toast.error(t("actions.deleteFailed"));
     } finally {
       setDeleting(false);
       setConfirmOpen(false);
@@ -183,34 +197,34 @@ export function ActivityFeedCard({
         durationSeconds={activity.duration ?? null}
         load={activity.load == null ? null : Math.round(activity.load)}
         loadLabel={t("common.load")}
-        note={activity.note}
         mapThumbnailDarkUrl={
           supportsDistance ? activity.mapThumbnailDarkUrl : null
         }
         mapThumbnailUrl={supportsDistance ? activity.mapThumbnailUrl : null}
+        thumbnailPriority={thumbnailPriority}
         href={href}
         headerAction={
           previewOnly ? undefined : (
             <DropdownMenu>
               <DropdownMenuTrigger
                 variant="ghost"
-                size="icon"
+                size="icon-sm"
                 className="cursor-pointer hover:bg-background active:bg-background"
               >
-                <MoreHorizontal />
+                <HugeIcon icon={MoreHorizontalIcon} />
                 <span className="sr-only">{t("actions.openMenu")}</span>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end">
                 {href ? (
                   <DropdownMenuItem asChild>
                     <Link href={href} prefetch={false}>
-                      <Eye className="mr-2 h-4 w-4" />
+                      <HugeIcon icon={ViewIcon} className="mr-2 h-4 w-4" />
                       {t("actions.view")}
                     </Link>
                   </DropdownMenuItem>
                 ) : (
                   <DropdownMenuItem disabled>
-                    <Eye className="mr-2 h-4 w-4" />
+                    <HugeIcon icon={ViewIcon} className="mr-2 h-4 w-4" />
                     {t("actions.view")}
                   </DropdownMenuItem>
                 )}
@@ -226,7 +240,7 @@ export function ActivityFeedCard({
                     publicDemo.active ? demoText("readOnlyAction") : undefined
                   }
                 >
-                  <Download className="mr-2 h-4 w-4" />
+                  <HugeIcon icon={Download01Icon} className="mr-2 h-4 w-4" />
                   {t("actions.export")}
                 </DropdownMenuItem>
                 <ManagedActivityExportMenuItems
@@ -246,7 +260,7 @@ export function ActivityFeedCard({
                   }
                   className="text-red-600 focus:text-red-600"
                 >
-                  <Trash2 className="mr-2 h-4 w-4" />
+                  <HugeIcon icon={Delete02Icon} className="mr-2 h-4 w-4" />
                   {t("actions.delete")}
                 </DropdownMenuItem>
               </DropdownMenuContent>
@@ -263,7 +277,13 @@ export function ActivityFeedCard({
         }
       />
 
-      <AlertDialog open={confirmOpen} onOpenChange={setConfirmOpen}>
+      <AlertDialog
+        open={confirmOpen}
+        onOpenChange={(open) => {
+          if (deleting) return;
+          setConfirmOpen(open);
+        }}
+      >
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>
@@ -277,7 +297,13 @@ export function ActivityFeedCard({
             <AlertDialogCancel disabled={deleting}>
               {t("actions.cancel")}
             </AlertDialogCancel>
-            <AlertDialogAction onClick={handleDelete} disabled={deleting}>
+            <AlertDialogAction
+              onClick={(event) => {
+                event.preventDefault();
+                void handleDelete();
+              }}
+              disabled={deleting}
+            >
               {deleting ? t("actions.deleting") : t("actions.confirm")}
             </AlertDialogAction>
           </AlertDialogFooter>

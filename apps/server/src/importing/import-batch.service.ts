@@ -396,7 +396,6 @@ export class ImportBatchService {
     files: Express.Multer.File[];
     req?: Express.Request;
     postProcessPolicy?: {
-      suppressAutomaticAiReview?: boolean;
       suppressAthleteStateReassessment?: boolean;
       suppressThirdPartyExport?: boolean;
     };
@@ -417,9 +416,6 @@ export class ImportBatchService {
         requestContext: {
           source: 'upload',
           fileCount: args.files.length,
-          ...(args.postProcessPolicy?.suppressAutomaticAiReview === true
-            ? { suppressAutomaticAiReview: true }
-            : {}),
           ...(args.postProcessPolicy?.suppressAthleteStateReassessment === true
             ? { suppressAthleteStateReassessment: true }
             : {}),
@@ -1396,43 +1392,94 @@ export class ImportBatchService {
     }
 
     const postProcessJob = batch.postProcessJobs[0] ?? null;
-    const activityProcessingStatusCounts = batch._count.createdActivities
-      ? await this.prisma.activity.groupBy({
-          by: ['processingStatus'],
-          where: {
-            userId,
-            createdByBatchJobId: batch.id,
-            // These activities already contribute to the batch's failed item count.
-            importItemJobs: {
-              none: { batchJobId: batch.id, status: 'DEAD', lastErrorCode: IMPORT_ACTIVITY_START_IN_FUTURE },
+
+    // IMP06: Compute mutually exclusive item-level progress counts so:
+    // - ASSOCIATED_NO_REBUILD (DONE without creating a new activity) counts as settled/ready
+    // - DEAD items are counted only once in failedCount (never double-counted in analysisFailedActivities)
+    // - Historical completed batches whose activity already reached readyAt do not
+    //   reopen polling when the user later edits RPE and triggers ANALYZING.
+    let readyActivities = 0;
+    let processingActivities = 0;
+    let analysisFailedActivities = 0;
+
+    if (typeof this.importJobs.itemJobs().findMany === 'function' && batch._count.items > 0) {
+      const batchItems = await this.importJobs.itemJobs().findMany({
+        where: { batchJobId: batch.id, userId },
+        select: {
+          status: true,
+          outcome: true,
+          activity: {
+            select: {
+              processingStatus: true,
+              readyAt: true,
             },
           },
-          _count: { _all: true },
-        })
-      : [];
-    const countActivitiesWithStatus = (
-      ...statuses: $Enums.ActivityProcessingStatus[]
-    ) =>
-      activityProcessingStatusCounts.reduce(
-        (total, row) =>
-          row.processingStatus && statuses.includes(row.processingStatus)
-            ? total + row._count._all
-            : total,
-        0,
+        },
+      });
+      for (const item of batchItems) {
+        if (item.status === 'SKIPPED' || item.status === 'DEAD') {
+          continue;
+        }
+        if (item.status === 'DONE') {
+          if (
+            item.outcome === 'ASSOCIATED_NO_REBUILD' ||
+            !item.activity ||
+            item.activity.readyAt != null ||
+            item.activity.processingStatus === $Enums.ActivityProcessingStatus.READY
+          ) {
+            readyActivities += 1;
+          } else if (
+            item.activity.processingStatus === $Enums.ActivityProcessingStatus.FAILED ||
+            item.activity.processingStatus === $Enums.ActivityProcessingStatus.PARTIAL_FAILED
+          ) {
+            analysisFailedActivities += 1;
+          } else {
+            processingActivities += 1;
+          }
+          continue;
+        }
+        // QUEUED / RUNNING / MATERIALIZING / PARQUET_BUILDING / FAILED (retrying)
+        processingActivities += 1;
+      }
+    } else if (batch._count.createdActivities) {
+      const activityProcessingStatusCounts = await this.prisma.activity.groupBy({
+        by: ['processingStatus'],
+        where: {
+          userId,
+          createdByBatchJobId: batch.id,
+          importItemJobs: {
+            none: { batchJobId: batch.id, status: 'DEAD' },
+          },
+        },
+        _count: { _all: true },
+      });
+      const countActivitiesWithStatus = (
+        ...statuses: $Enums.ActivityProcessingStatus[]
+      ) =>
+        activityProcessingStatusCounts.reduce(
+          (total, row) =>
+            row.processingStatus && statuses.includes(row.processingStatus)
+              ? total + row._count._all
+              : total,
+          0,
+        );
+      readyActivities = countActivitiesWithStatus(
+        $Enums.ActivityProcessingStatus.READY,
       );
-    const readyActivities = countActivitiesWithStatus(
-      $Enums.ActivityProcessingStatus.READY,
-    );
-    const analysisFailedActivities = countActivitiesWithStatus(
-      $Enums.ActivityProcessingStatus.PARTIAL_FAILED,
-      $Enums.ActivityProcessingStatus.FAILED,
-    );
-    const processingActivities = Math.max(
-      0,
-      activityProcessingStatusCounts.reduce((total, row) => total + row._count._all, 0) -
-        readyActivities -
-        analysisFailedActivities,
-    );
+      analysisFailedActivities = countActivitiesWithStatus(
+        $Enums.ActivityProcessingStatus.PARTIAL_FAILED,
+        $Enums.ActivityProcessingStatus.FAILED,
+      );
+      processingActivities = Math.max(
+        0,
+        activityProcessingStatusCounts.reduce(
+          (total, row) => total + row._count._all,
+          0,
+        ) -
+          readyActivities -
+          analysisFailedActivities,
+      );
+    }
     const firstActivity =
       batch.successCount > 0
         ? await this.prisma.activity.findFirst({
@@ -1473,6 +1520,16 @@ export class ImportBatchService {
         ? {
             id: postProcessJob.id,
             status: postProcessJob.status,
+            isTerminal:
+              postProcessJob.status === 'COMPLETED' ||
+              postProcessJob.status === 'DEAD',
+            retrying: postProcessJob.status === 'FAILED',
+            attempts: postProcessJob.attempts,
+            availableAt: postProcessJob.availableAt,
+            nextAttemptAt:
+              postProcessJob.status === 'FAILED'
+                ? postProcessJob.availableAt
+                : null,
             recomputeFrom: postProcessJob.recomputeFrom,
             recomputeTo: postProcessJob.recomputeTo,
             startedAt: postProcessJob.startedAt,

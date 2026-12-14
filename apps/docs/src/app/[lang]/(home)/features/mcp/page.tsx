@@ -1,4 +1,5 @@
-import { getTranslations } from "next-intl/server";
+import { getTranslations, setRequestLocale } from "next-intl/server";
+import { i18n } from "@/lib/i18n";
 import type { Metadata } from "next";
 import Link from "next/link";
 import {
@@ -56,6 +57,10 @@ async function getMcpCopy(locale: string): Promise<McpFeatureCopy> {
   return t.raw("content") as McpFeatureCopy;
 }
 
+export function generateStaticParams() {
+  return i18n.languages.map((lang) => ({ lang }));
+}
+
 export async function generateMetadata({
   params,
 }: {
@@ -86,6 +91,7 @@ export default async function McpFeaturePage({
   params: Promise<{ lang: string }>;
 }) {
   const { lang } = await params;
+  setRequestLocale(lang);
   const prefix = localePrefix(lang);
   const t = await getMcpCopy(lang);
 

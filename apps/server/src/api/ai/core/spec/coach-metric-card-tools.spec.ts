@@ -1,0 +1,551 @@
+import { describe, expect, it, jest } from '@jest/globals';
+import type { CoachHealthMetric } from '@shared/ai-coach-schema';
+import { isCoachMetricCardPayload } from '@shared/coach-metric-card';
+import { CoachToolsService } from '../coach-tools.service';
+import { buildCoachUiCardToolUseBlocks } from '../tool-loop-agent.runtime';
+import { strengthSummaryTool } from '../tools/strengthSummary.tool';
+import { presentCoachHealthTool } from '../tools/presentCoachHealth.tool';
+import { pmcProjectionTool } from '../tools/pmcProjection.tool';
+import { compareBlocksTool } from '../tools/compareBlocks.tool';
+import { bestsSummaryTool } from '../tools/bestsSummary.tool';
+import { metricHistoryTool } from '../tools/metricHistory.tool';
+import { metricCompareTool } from '../tools/metricCompare.tool';
+import { metricForecastTool } from '../tools/metricForecast.tool';
+import { trainingWeekSummaryTool } from '../tools/trainingWeekSummary.tool';
+import { trainingReadinessTool } from '../tools/trainingReadiness.tool';
+import { zonesProfileTool } from '../tools/zonesProfile.tool';
+import { zoneRangesProfileTool } from '../tools/zoneRangesProfile.tool';
+import type { AiToolContext } from '../tool.types';
+
+jest.mock('@/api/activity/activity.service', () => ({
+  ActivityService: class {},
+}));
+jest.mock('@/api/pace/pace.service', () => ({ PaceService: class {} }));
+
+describe('strength.summary & P1 metric card tools', () => {
+  it('computes strength volume, sessions, and warmup/working/failure sets and suppresses >365d', async () => {
+    const findMany = jest.fn(async () => [
+      {
+        id: 1,
+        startTime: new Date('2026-12-05T10:00:00Z'),
+        timerTime: 3600,
+        elapsedTime: 3600,
+        strengthExercises: [
+          {
+            sets: [
+              {
+                setType: 'WARMUP',
+                completedReps: 10,
+                loadValue: 40,
+                loadUnit: 'KG',
+                actualRpe: 6,
+                actualRir: 4,
+              },
+              {
+                setType: 'WORKING',
+                completedReps: 8,
+                loadValue: 100,
+                loadUnit: 'KG',
+                actualRpe: 8,
+                actualRir: 2,
+              },
+              {
+                setType: 'WORKING',
+                completedReps: 6,
+                loadValue: 110,
+                loadUnit: 'KG',
+                actualRpe: 10,
+                actualRir: 0,
+              },
+            ],
+          },
+        ],
+      },
+    ]);
+    const coachTools = new CoachToolsService(
+      {} as never,
+      {} as never,
+      {} as never,
+      {} as never,
+      {} as never,
+      {} as never,
+      {} as never,
+    );
+    const ctx = {
+      lang: 'zh',
+      session: { user: { id: 'u1' } },
+      currentTurnCalendar: { date: '2026-12-10', timezone: 'Asia/Shanghai' },
+      currentTurnStartedAt: new Date('2026-12-10T08:00:00Z'),
+      i18n: { t: (k: string) => k },
+      activities: { findMany },
+      coachTools,
+    } as unknown as AiToolContext;
+
+    const setsOut = await strengthSummaryTool.execute(ctx, {
+      from: '2026-12-01',
+      to: '2026-12-10',
+      metric: 'totalSets',
+      presentCard: true,
+    });
+    expect(findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: {
+          AND: [
+            expect.objectContaining({
+              userId: 'u1',
+              mergedIntoActivityId: null,
+            }),
+            { state: 1 },
+            { OR: [{ processingStatus: 'READY' }, { readyAt: { not: null } }] },
+          ],
+        },
+      }),
+    );
+    expect(setsOut.current.sessions).toBe(1);
+    expect(setsOut.current.totalSets).toBe(3);
+    expect(setsOut.current.warmupSets).toBe(1);
+    expect(setsOut.current.workingSets).toBe(1);
+    expect(setsOut.current.failureSets).toBe(1);
+    expect(setsOut.current.totalVolumeKg).toBe(400 + 800 + 660);
+    expect(isCoachMetricCardPayload(setsOut.metricCard)).toBe(true);
+    expect(setsOut.metricCard?.archetype).toBe('time_series_metric');
+    if (setsOut.metricCard?.archetype === 'time_series_metric') {
+      expect(setsOut.metricCard.body.chartVariant).toBe('stacked_bar');
+    }
+
+    // >365d must NOT throw and must suppress card
+    const longOut = await strengthSummaryTool.execute(ctx, {
+      from: '2024-01-01',
+      to: '2026-12-10',
+      metric: 'totalVolumeKg',
+      presentCard: true,
+    });
+    expect(longOut.cardSuppressedReason).toBe('RANGE_EXCEEDS_VISUAL_LIMIT');
+    expect(longOut.metricCard).toBeUndefined();
+    expect(longOut.current.totalVolumeKg).toBe(1860);
+
+    // Silent lookup without presentCard does not emit CoachMetricCard
+    const silentBlocks = buildCoachUiCardToolUseBlocks({
+      tools: [strengthSummaryTool],
+      calls: [
+        { id: 's1', name: 'strength.summary', input: { metric: 'totalSets' } },
+      ],
+      results: [
+        {
+          id: 's1',
+          name: 'strength.summary',
+          input: { metric: 'totalSets' },
+          output: setsOut,
+          ok: true,
+        },
+      ],
+    });
+    expect(
+      silentBlocks.some(
+        (b) => b.type === 'tool_use' && b.name === 'CoachMetricCard',
+      ),
+    ).toBe(false);
+
+    const cardBlocks = buildCoachUiCardToolUseBlocks({
+      tools: [strengthSummaryTool],
+      calls: [
+        {
+          id: 's2',
+          name: 'strength.summary',
+          input: { metric: 'totalSets', presentCard: true },
+        },
+      ],
+      results: [
+        {
+          id: 's2',
+          name: 'strength.summary',
+          input: { metric: 'totalSets', presentCard: true },
+          output: setsOut,
+          ok: true,
+        },
+      ],
+    });
+    expect(
+      cardBlocks.some(
+        (b) => b.type === 'tool_use' && b.name === 'CoachMetricCard',
+      ),
+    ).toBe(true);
+  });
+
+  it.each<[CoachHealthMetric, string, number]>([
+    ['stress', 'STRESS_LEVEL_AVG', 34],
+    ['bodyBattery', 'BODY_BATTERY_LATEST', 72],
+    ['spo2', 'SPO2_AVG_PERCENT', 97.5],
+    ['steps', 'STEP_COUNT', 9500],
+  ])(
+    'projects 24x7 health metric %s into time_series_metric CoachMetricCard',
+    async (metric, type, val) => {
+      const getOverview = jest.fn(async () => ({
+        startDate: '2026-12-01',
+        endDate: '2026-12-10',
+        days: [
+          {
+            date: '2026-12-09',
+            timezone: 'UTC',
+            metrics: [{ type, value: val, provider: 'GARMIN', unit: null }],
+          },
+          {
+            date: '2026-12-10',
+            timezone: 'UTC',
+            metrics: [{ type, value: val, provider: 'GARMIN', unit: null }],
+          },
+        ],
+      }));
+      const ctx = {
+        lang: 'en',
+        session: { user: { id: 'u1' } },
+        currentTurnCalendar: { date: '2026-12-10', timezone: 'UTC' },
+        currentTurnStartedAt: new Date('2026-12-10T08:00:00Z'),
+        healthData: { getOverview },
+      } as unknown as AiToolContext;
+
+      const out = await presentCoachHealthTool.execute(ctx, {
+        metric,
+        from: '2026-12-01',
+        to: '2026-12-10',
+        mode: 'TREND',
+      });
+      expect(isCoachMetricCardPayload(out.metricCard)).toBe(true);
+      expect(out.metricCard?.metricKey).toBe(metric);
+      expect(out.metricCard?.archetype).toBe('time_series_metric');
+    },
+  );
+
+  it('projects pmc.projection, compare.blocks, bests.summary, metric.*, training.*, profile.zones* into valid CoachMetricCardPayload', async () => {
+    const ctx = {
+      lang: 'zh',
+      session: { user: { id: 'u1' } },
+      currentTurnStartedAt: new Date('2026-12-10T08:00:00Z'),
+      pmc: {
+        getProjection: async () => ({
+          projectionId: 'a'.repeat(64),
+          asOf: '2026-12-10T08:00:00Z',
+          timezone: 'Asia/Shanghai',
+          today: '2026-12-10',
+          targetDate: '2027-01-07',
+          scope: 'ALL',
+          scenario: 'AUTO',
+          availability: 'READY',
+          basis: 'MIXED',
+          model: { version: 'v1', ctlTimeConstant: 42, atlTimeConstant: 7 },
+          baseline: {
+            date: '2026-12-10',
+            ctl: 50,
+            atl: 55,
+            initializedFromZero: false,
+          },
+          loadSources: { actual: ['TSS'], planned: ['EST'] },
+          current: null,
+          history: [
+            {
+              date: '2026-12-09',
+              load: 60,
+              ctl: 50,
+              atl: 55,
+              tsb: -5,
+              basis: 'ACTUAL',
+              plannedLoad: null,
+              habitLoad: null,
+            },
+          ],
+          todayProjection: null,
+          forecast: [
+            {
+              date: '2026-12-11',
+              load: 70,
+              ctl: 51,
+              atl: 57,
+              tsb: -6,
+              basis: 'PLAN',
+              plannedLoad: 70,
+              habitLoad: null,
+            },
+          ],
+          coverage: {
+            historyStart: '2026-10-10',
+            historyDays: 60,
+            planDays: 14,
+            habitDays: 14,
+            unknownDays: 0,
+            projectedDays: 28,
+            firstUnknownDate: null,
+          },
+          issues: [],
+        }),
+        getVdotForecast: async () => ({
+          forecastId: 'f1',
+          status: 'READY',
+          asOf: '2026-12-10T08:00:00Z',
+          cutoffDate: '2026-12-10',
+          timezone: 'Asia/Shanghai',
+          source: 'FACTOR',
+          modelVersion: 'v1',
+          intervalKind: 'CALIBRATED_80',
+          lastObservationAt: '2026-12-09',
+          history: [],
+          estimatedCurrentLevel: 52.0,
+          forecasts: [
+            {
+              week: 1,
+              startDate: '2026-12-11',
+              endDate: '2026-12-17',
+              point: 52.3,
+              lower80: 51.5,
+              upper80: 53.1,
+            },
+            {
+              week: 4,
+              startDate: '2027-01-01',
+              endDate: '2027-01-07',
+              point: 53.0,
+              lower80: 51.8,
+              upper80: 54.2,
+            },
+          ],
+        }),
+      },
+      coachTools: {
+        compareBlocks: async () => ({
+          periodA: {
+            from: '2026-10-01',
+            to: '2026-10-30',
+            days: 30,
+            totalLoad: 1200,
+            activeDays: 18,
+          },
+          periodB: {
+            from: '2026-11-01',
+            to: '2026-11-30',
+            days: 30,
+            totalLoad: 1500,
+            activeDays: 21,
+          },
+          delta: { totalLoad: 300, activeDays: 3, avgDailyLoad: 10 },
+        }),
+        bestsSummary: async () => ({
+          sportType: 'RUN',
+          mode: 'distance' as const,
+          range: { from: '2026-01-01', to: '2026-12-10' },
+          itemCount: 2,
+          items: [
+            {
+              key: '5k',
+              paceSec: 250,
+              timeSec: 1250,
+              paceBaseM: 1000,
+              topResults: [],
+            },
+            {
+              key: '10k',
+              paceSec: 262,
+              timeSec: 2620,
+              paceBaseM: 1000,
+              topResults: [],
+            },
+          ],
+        }),
+        metricHistory: async (
+          _c: unknown,
+          i: { from?: string; to?: string },
+        ) => ({
+          metric: 'ftp',
+          category: 'fitness' as const,
+          resolvedMetricType: 'FTP',
+          source: 'auto' as const,
+          sportType: 'CYCLING',
+          unit: 'W',
+          range: { from: i.from ?? '2026-09-01', to: i.to ?? '2026-12-10' },
+          truncated: false,
+          summary: {
+            count: 2,
+            start: { date: '2026-09-01', value: 245 },
+            latest: { date: '2026-12-10', value: 260 },
+            deltaFromStart: 15,
+            deltaFromStartPct: 6.1,
+          },
+          points: [
+            { id: '1', date: '2026-09-01', value: 245 },
+            { id: '2', date: '2026-12-10', value: 260 },
+          ],
+        }),
+        metricCompare: async () => ({
+          metric: 'ftp',
+          compareKey: 'FTP',
+          unit: 'W',
+          sportType: 'CYCLING',
+          estimatedOnly: false,
+          manualCurrent: { value: 255, recordedAt: '2026-10-01' },
+          automaticCurrent: { value: 262, recordedAt: '2026-12-01' },
+          estimatedCurrent: { value: 265, recordedAt: '2026-12-08' },
+          delta: 7,
+          deltaPct: 2.7,
+          effectiveCurrent: 262,
+          effectiveSource: 'AUTO' as const,
+          effectiveRecordedAt: '2026-12-01',
+          autoUpdate: { supported: true, enabled: true, behavior: 'auto' },
+        }),
+        trainingWeekSummary: async () => ({
+          sportType: 'RUN',
+          loadField: 'runningValue' as const,
+          anchorDate: '2026-12-10',
+          week: {
+            from: '2026-12-07',
+            to: '2026-12-13',
+            isoWeek: 50,
+            isoWeekYear: 2026,
+          },
+          summary: {
+            totalLoad: 320,
+            avgDailyLoad: 45.7,
+            activeDays: 5,
+            restDays: 2,
+            activityCount: 5,
+            totalDurationMin: 280,
+            totalDistanceKm: 48,
+            avgSessionDurationMin: 56,
+            longestSessionMin: 95,
+            longestDistanceKm: 18,
+            loadPerActiveDay: 64,
+          },
+          comparison: {
+            previousWeek: {
+              from: '2026-11-30',
+              to: '2026-12-06',
+              totalLoad: 280,
+              activityCount: 4,
+              totalDurationMin: 240,
+              totalDistanceKm: 40,
+            },
+            loadDelta: 40,
+            loadDeltaPct: 14.3,
+            activityDelta: 1,
+            durationDeltaMin: 40,
+            distanceDeltaKm: 8,
+          },
+          activities: [],
+        }),
+        trainingReadiness: async () => ({
+          asOf: '2026-12-10',
+          loadField: 'dailyValue' as const,
+          current: { ATL: 62, CTL: 55, TSB: -7, AC_ratio: 1.13 },
+          windows: {
+            last7: { totalLoad: 380, avgDailyLoad: 54.3, activeDays: 5 },
+            last14: { totalLoad: 740, avgDailyLoad: 52.9, activeDays: 10 },
+            last28: { totalLoad: 1420, avgDailyLoad: 50.7, activeDays: 20 },
+          },
+          deltas: { load7VsPrev7: 20, load14VsPrev14: 30, load28VsPrev28: 60 },
+          week: { currentLoad: 320, previousLoad: 280, delta: 40 },
+          recentActivities: [],
+        }),
+        zonesProfile: async () => ({
+          ftp: 260,
+          lthr: 172,
+          maxHeartRate: 192,
+          cp: 270,
+        }),
+        zoneRangesProfile: async () => ({
+          sportType: 'RUN',
+          pace: {
+            configured: true,
+            benchmark: 'TP 4:15/km',
+            zones: [
+              { order: 1, name: 'Z1', min: 0.34, max: 0.38 },
+              { order: 2, name: 'Z2', min: 0.3, max: 0.34 },
+            ],
+          },
+          heartRate: { configured: false, zones: [] },
+          power: { configured: false, zones: [] },
+          priority: ['pace' as const, 'heartRate' as const, 'power' as const],
+          availablePriority: ['pace' as const],
+          recommendedMetric: 'pace' as const,
+          unitHints: {
+            pace: 'sec_per_meter' as const,
+            heartRate: 'bpm' as const,
+            power: 'watt' as const,
+          },
+        }),
+      },
+    } as unknown as AiToolContext;
+
+    const proj = await pmcProjectionTool.execute(ctx, {
+      scope: 'ALL',
+      scenario: 'AUTO',
+      historyDays: 60,
+      presentCard: true,
+    });
+    expect(isCoachMetricCardPayload(proj.metricCard)).toBe(true);
+    expect(proj.metricCard?.archetype).toBe('dual_panel_pmc');
+
+    const cmp = await compareBlocksTool.execute(ctx, {
+      periodA: { from: '2026-10-01', to: '2026-10-30' },
+      periodB: { from: '2026-11-01', to: '2026-11-30' },
+      presentCard: true,
+    });
+    expect(isCoachMetricCardPayload(cmp.metricCard)).toBe(true);
+    expect(cmp.metricCard?.archetype).toBe('period_comparison');
+
+    const bests = await bestsSummaryTool.execute(ctx, {
+      sportType: 'RUN',
+      presentCard: true,
+    });
+    expect(isCoachMetricCardPayload(bests.metricCard)).toBe(true);
+    expect(bests.metricCard?.archetype).toBe('curve_profile');
+
+    const hist = await metricHistoryTool.execute(ctx, {
+      metric: 'ftp',
+      from: '2026-09-01',
+      to: '2026-12-10',
+      presentCard: true,
+    });
+    expect(isCoachMetricCardPayload(hist.metricCard)).toBe(true);
+    expect(hist.metricCard?.archetype).toBe('time_series_metric');
+
+    const histLong = await metricHistoryTool.execute(ctx, {
+      metric: 'ftp',
+      from: '2024-01-01',
+      to: '2026-12-10',
+      presentCard: true,
+    });
+    expect(histLong.cardSuppressedReason).toBe('RANGE_EXCEEDS_VISUAL_LIMIT');
+    expect(histLong.metricCard).toBeUndefined();
+
+    const mCmp = await metricCompareTool.execute(ctx, {
+      metric: 'ftp',
+      presentCard: true,
+    });
+    expect(isCoachMetricCardPayload(mCmp.metricCard)).toBe(true);
+    expect(mCmp.metricCard?.archetype).toBe('period_comparison');
+
+    const fc = await metricForecastTool.execute(ctx, {
+      metric: 'vo2Max',
+      presentCard: true,
+    });
+    expect(isCoachMetricCardPayload(fc.metricCard)).toBe(true);
+    expect(fc.metricCard?.archetype).toBe('time_series_metric');
+
+    const wk = await trainingWeekSummaryTool.execute(ctx, {
+      presentCard: true,
+    });
+    expect(isCoachMetricCardPayload(wk.metricCard)).toBe(true);
+    expect(wk.metricCard?.archetype).toBe('period_comparison');
+
+    const ready = await trainingReadinessTool.execute(ctx, {
+      presentCard: true,
+    });
+    expect(isCoachMetricCardPayload(ready.metricCard)).toBe(true);
+    expect(ready.metricCard?.archetype).toBe('kpi_snapshot');
+
+    const pz = await zonesProfileTool.execute(ctx, { presentCard: true });
+    expect(isCoachMetricCardPayload(pz.metricCard)).toBe(true);
+    expect(pz.metricCard?.archetype).toBe('kpi_snapshot');
+
+    const pzr = await zoneRangesProfileTool.execute(ctx, { presentCard: true });
+    expect(isCoachMetricCardPayload(pzr.metricCard)).toBe(true);
+    expect(pzr.metricCard?.archetype).toBe('zone_distribution');
+  });
+});

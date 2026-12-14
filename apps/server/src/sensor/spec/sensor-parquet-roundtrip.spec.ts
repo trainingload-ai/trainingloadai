@@ -10,6 +10,7 @@ import { promises as fs } from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
 import { SensorDataService } from '../sensor-data.service';
+import { ChartsService } from '../../api/charts/charts.service';
 
 describe('sensor Parquet vector writer with real DuckDB', () => {
   let service: SensorDataService;
@@ -43,7 +44,7 @@ describe('sensor Parquet vector writer with real DuckDB', () => {
   async function table(buffer: Buffer, filename = 'records.parquet') {
     const file = path.join(directory, filename);
     await fs.writeFile(file, buffer);
-    return `read_parquet('${file.replaceAll("'", "''")}')`;
+    return `read_parquet('${file.replace(/'/g, "''")}')`;
   }
 
   it('preserves timestamp precision, zero, null and row order across vector boundaries', async () => {
@@ -93,6 +94,227 @@ describe('sensor Parquet vector writer with real DuckDB', () => {
     );
   });
 
+  it('aggregates every statistic in one scan and accepts quoted local paths', async () => {
+    const records = [0, 2.334, 2.334, null].map((speed, index) => ({
+      activityId: 7,
+      timestamp: new Date(start + index * 1000),
+      speed,
+      heartRate: 151,
+    }));
+    const file = path.join(directory, "athlete's records.parquet");
+    await fs.writeFile(file, await internal.convertRecordToParquet(records));
+    const findMany = jest.fn(async () => [
+      {
+        activityId: 7,
+        parquetPath: file,
+        pointCount: records.length,
+      },
+    ]);
+    Object.assign(service, {
+      sensorFiles: { parquetFiles: () => ({ findMany }) },
+      ensureLocalParquetFiles: async () => [file],
+    });
+
+    const reads = jest.spyOn(internal, 'executeQuery');
+    const result = await service.aggregateByTime([7], 'speed', 'minute');
+    expect(result).toEqual([
+      {
+        time_period: '2024-01-02 03:04',
+        sum_value: expect.closeTo(4.668, 5),
+        avg_value: expect.closeTo(1.556, 5),
+        min_value: 0,
+        max_value: 2.334,
+        point_count: 3,
+      },
+    ]);
+    expect(reads).toHaveBeenCalledTimes(1);
+
+    await expect(
+      service.aggregateByTimeMulti([7], ['speed', 'heart_rate'], 'minute'),
+    ).resolves.toEqual([
+      { time_period: '2024-01-02 03:04', speed: 1.56, heart_rate: 151 },
+    ]);
+    expect(reads).toHaveBeenCalledTimes(2);
+  });
+
+  async function chartForSamples(samples: Record<string, number | null>[]) {
+    const records = samples.map((row, index) => ({
+      ...row,
+      activityId: 7,
+      timestamp: new Date(start + index * 1000),
+    }));
+    const file = path.join(directory, 'metrics.parquet');
+    await fs.writeFile(file, await internal.convertRecordToParquet(records));
+    return chartForParquet(file, records.length);
+  }
+
+  function chartForParquet(file: string, pointCount: number) {
+    const findFirst = jest.fn(async () => ({ parquetPath: file, pointCount }));
+    Object.assign(service, {
+      sensorFiles: { parquetFiles: () => ({ findFirst }) },
+      ensureLocalParquetFiles: async () => [file],
+    });
+    const chart = new ChartsService(
+      service,
+      {} as never,
+      {
+        getActivityMetricContext: async () => ({ id: 7, timezone: 'UTC' }),
+      } as never,
+      {} as never,
+      {} as never,
+      {} as never,
+      {} as never,
+      {} as never,
+    );
+    const reads = jest.spyOn(internal, 'executeQuery');
+    return { chart, findFirst, reads };
+  }
+
+  it('requires paired measurements for ratio charts in a single presence scan', async () => {
+    const { chart, findFirst, reads } = await chartForSamples([
+      { power: 220, speed: 5, heartRate: null },
+      { power: null, speed: 5, heartRate: 148 },
+      { power: 0, speed: 3, heartRate: 150 },
+    ]);
+    await expect(
+      chart.getActivityMetricAvailability(
+        'ride-7',
+        ['power', 'heartRate', 'aePower', 'ei'],
+        'owner',
+      ),
+    ).resolves.toEqual({ availableMetrics: ['power', 'heartRate', 'ei'] });
+    expect(findFirst).toHaveBeenCalledTimes(1);
+    expect(reads).toHaveBeenCalledTimes(2);
+  });
+
+  const dynamics = ['stepLength', 'verticalRatio', 'flightTime', 'flightRatio'];
+
+  it('does not combine running measurements from different samples', async () => {
+    const { chart, reads } = await chartForSamples([
+      { speed: 3, verticalOscillation: 80, stanceTime: 220 },
+      { cadence: 90 },
+    ]);
+    await expect(
+      chart.getActivityMetricAvailability('run', dynamics, 'owner'),
+    ).resolves.toEqual({ availableMetrics: [] });
+    expect(reads).toHaveBeenCalledTimes(2);
+  });
+
+  it('requires all three inputs for a derived vertical ratio in one sample', async () => {
+    const { chart } = await chartForSamples([
+      { speed: 3, cadence: 90, verticalOscillation: 0 },
+      { speed: 3, verticalOscillation: 80 },
+      { cadence: 90, verticalOscillation: 80 },
+    ]);
+    await expect(
+      chart.getActivityMetricAvailability('run', dynamics, 'owner'),
+    ).resolves.toEqual({ availableMetrics: ['stepLength'] });
+  });
+
+  it.each([
+    {
+      input: 'derived step length and stance time',
+      samples: [
+        { speed: 3, cadence: 90, verticalOscillation: 80, stanceTime: 220 },
+      ],
+      availableMetrics: dynamics,
+    },
+    {
+      input: 'recorded step length and stance percentage',
+      samples: [
+        { stepLength: 1000, verticalOscillation: 80 },
+        { cadence: 90, stanceTimePercent: 65 },
+      ],
+      availableMetrics: dynamics,
+    },
+    {
+      input: 'direct device readings',
+      samples: [{ stepLength: 1000 }, { verticalRatio: 8 }],
+      availableMetrics: ['stepLength', 'verticalRatio'],
+    },
+    { input: 'empty data', samples: [], availableMetrics: [] },
+  ])(
+    'detects running dynamics from $input',
+    async ({ samples, availableMetrics }) => {
+      const { chart, reads } = await chartForSamples(samples);
+      await expect(
+        chart.getActivityMetricAvailability('run', dynamics, 'owner'),
+      ).resolves.toEqual({ availableMetrics });
+      expect(reads).toHaveBeenCalledTimes(2);
+    },
+  );
+
+  it('ignores missing columns in older Parquet files', async () => {
+    const file = path.join(directory, 'legacy.parquet');
+    await internal.executeQuery(
+      `COPY (SELECT 90 AS cadence, 3 AS speed) TO '${file.replace(/'/g, "''")}' (FORMAT PARQUET)`,
+    );
+    const { chart, reads } = chartForParquet(file, 1);
+    await expect(
+      chart.getActivityMetricAvailability('run', dynamics, 'owner'),
+    ).resolves.toEqual({ availableMetrics: ['stepLength'] });
+    expect(reads).toHaveBeenCalledTimes(2);
+  });
+
+  it('computes chart metadata before rounding, using one Parquet snapshot', async () => {
+    const records = [0, 2.334, 2.334, null].map((speed, index) => ({
+      activityId: 7,
+      timestamp: new Date(start + index * 1000),
+      speed,
+    }));
+    const file = path.join(directory, 'chart.parquet');
+    await fs.writeFile(file, await internal.convertRecordToParquet(records));
+    const findFirst = jest.fn(async () => ({
+      parquetPath: file,
+      pointCount: records.length,
+    }));
+    Object.assign(service, {
+      sensorFiles: { parquetFiles: () => ({ findFirst }) },
+      ensureLocalParquetFiles: async () => [file],
+    });
+    const chart = new ChartsService(
+      service,
+      {} as never,
+      {
+        getActivityMetricContext: async () => ({ id: 7, timezone: 'UTC' }),
+      } as never,
+      {} as never,
+      {} as never,
+      {} as never,
+      {} as never,
+      {} as never,
+    );
+
+    const result = await chart.executeChartForActivity(
+      'ride-7',
+      'speed',
+      'owner',
+    );
+
+    expect(result.rows.map((row) => row.speed)).toEqual([0, 2.33, 2.33]);
+    expect(result.metadata).toEqual({
+      avg: 1.56,
+      max: 2.33,
+      min: 0,
+      sum: 4.67,
+      count: '3',
+    });
+    expect(findFirst).toHaveBeenCalledTimes(1);
+
+    const reads = jest.spyOn(internal, 'executeQuery');
+    const empty = await chart.executeChartForActivity(
+      'ride-7',
+      'absentMetric',
+      'owner',
+    );
+    expect(empty).toEqual({
+      rows: [],
+      metadata: { avg: null, max: null, min: null, sum: null, count: '0' },
+    });
+    expect(reads).toHaveBeenCalledTimes(1);
+    expect(reads.mock.calls[0][0]).toContain('DESCRIBE');
+  });
+
   it('retains all swim-length columns and optional timestamp semantics', async () => {
     const rows = Array.from({ length: 2500 }, (_, index) => ({
       activityId: 8,
@@ -122,7 +344,7 @@ describe('sensor Parquet vector writer with real DuckDB', () => {
     const result =
       await internal.executeQuery(`SELECT COUNT(*),MIN(totalElapsedTime),MAX(totalTimerTime),
       COUNT(*) FILTER (WHERE startTime IS NULL),MIN(eventGroup),MAX(enHancedMaxRespirationRate) FROM ${source}`);
-    expect(result[0]).toEqual([2500n, 0, 1.123457, 1n, '7', 27]);
+    expect(result[0]).toEqual([BigInt(2500), 0, 1.123457, BigInt(1), '7', 27]);
   });
 
   it('isolates concurrent file writers and recovers after an invalid timestamp', async () => {

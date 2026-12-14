@@ -1,1 +1,1 @@
-export { default, generateMetadata } from "../../best-efforts/page";
+export { default, generateMetadata, generateStaticParams } from "../../best-efforts/page";

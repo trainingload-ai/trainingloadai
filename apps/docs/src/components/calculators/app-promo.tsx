@@ -37,7 +37,7 @@ export function CalculatorPromo({
           ctaPlacement: "tool_footer",
           destination: "app_home",
         })
-      : `https://app.trainingload.ai/${lang}/plan`);
+      : `https://app.trainingload.ai/${lang}/calendar`);
   const phoneSrc =
     variant === "plan"
       ? `/css-calculator/phone-plan-dark-${locale}.webp`

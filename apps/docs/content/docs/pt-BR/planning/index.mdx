@@ -1,70 +1,89 @@
 ---
 title: Planos e Treinos
-description: Saiba como o Trainingload.ai representa planos de treino, treinos agendados, estrutura de resistência, estrutura de força, carga esperada e vínculos com atividades concluídas.
+description: Organize cada sessão em um único plano contínuo no Trainingload.ai—adicione modelos oficiais de corrida, crie treinos manualmente no Calendário, rascunhe blocos de duas semanas com o Treinador IA e use editores visuais ou DSL de treinos.
+seoTitle: "Planos e Treinos: Calendário, Editores e DSL"
+seoDescription: Aprenda a planejar treinos de endurance e força em um único calendário contínuo no Trainingload.ai usando modelos oficiais, editores manuais, Biblioteca de exercícios, DSL e Treinador IA.
 keywords:
-  ["planos Trainingload.ai", "treinos estruturados", "ciclo de vida do plano de treino"]
+  [
+    "planos Trainingload.ai",
+    "agenda de treinos",
+    "treinos estruturados",
+    "DSL de treinos",
+    "biblioteca de exercícios de força",
+  ]
 ---
 
 # Planos e Treinos
 
-O Trainingload.ai trata o plano de treino como um espaço de trabalho ativo, não como um PDF estático. Um plano contém treinos com datas fixas ou relativas; cada treino pode incluir estrutura legível por máquina, notas humanas, carga esperada, status de execução e vínculos com atividades concluídas.
+Todo o seu treinamento agendado no Trainingload.ai fica em um único plano contínuo no **Calendário** (ou na aba **Plano** no iPhone), sem precisar gerenciar vários arquivos de plano. Preencha sua agenda usando modelos oficiais de corrida, criação manual direta em qualquer data ou rascunhos de duas semanas do Treinador IA.
 
-## O modelo de planejamento
+## Como um treino vai do plano ao registro
 
 <Mermaid
   chart={`flowchart TD
-  Goal["Objetivo e restrições"] --> Plan["Plano"]
-  Plan --> Workout["Treino agendado"]
-  Workout --> Structure["Estrutura de resistência ou força"]
-  Structure --> Expected["Carga esperada"]
-  Workout --> Activity["Vínculo com atividade concluída"]
+  Inputs["Modelos oficiais · Criação manual · Rascunho Treinador IA"] --> Draft["Rascunho pendente (para IA ou edições em lote)"]
+  Draft --> Confirm["Confirmar na interface"]
+  Confirm --> Primary["Agenda publicada no Calendário"]
+  Inputs --> Primary
+  Primary --> Structure["Etapas de endurance ou séries de força + Biblioteca de exercícios"]
+  Structure --> Expected["Carga prevista e envio ao relógio (7 dias)"]
+  Primary --> Activity["Atividade concluída vinculada"]
   Activity --> Actual["Carga real e execução"]
-  Expected --> Review["Revisão do plano"]
+  Expected --> Review["Revisão (Visão geral / Calendário / Treinador IA)"]
   Actual --> Review
-  Review --> Adjustment["Ajuste confirmado"]
-  Adjustment --> Plan`}
+  Review --> Draft`}
 />
 
-## Estados do plano
+## Agenda publicada vs. rascunhos pendentes
 
-- **Rascunho** — plano editável em construção. Use-o para revisão antes da execução.
-- **Ativo** — plano atual com data de início e contexto diário de execução.
-- **Pausado** — interrompido temporariamente, preservando o plano e seu histórico.
-- **Concluído** — plano encerrado intencionalmente ao fim do ciclo.
-- **Cancelado** — plano encerrado sem ter sido concluído como previsto.
+- **Agenda publicada**: sua linha do tempo ativa de treinos, sincronizada entre a **Visão geral** na web, o **Calendário** na web e no iPad e a aba **Plano** no iPhone. Quando a rotina interrompe o treino com doença, lesão, viagem ou folga, marque essas datas com **Marcadores de dia** (Descanso, Doente, Lesionado, Férias ou Nota) em vez de pausar seu plano.
+- **Rascunhos pendentes**: sempre que o Treinador IA propõe edições ou você ajusta várias sessões de uma vez no Calendário, as mudanças se reúnem primeiro em um único rascunho revisável. O Trainingload.ai verifica automaticamente problemas de formatação e sinaliza sobreposições com Marcadores de dia ou provas, e nada altera seu calendário até você clicar em confirmar.
 
-Leia [Gerenciar Status do Plano](/pt-BR/docs/planning/plan-lifecycle) antes de alterar o estado de um plano que já possui vínculos com atividades concluídas.
+Veja [Ciclo de vida do plano principal e importações](/pt-BR/docs/planning/plan-lifecycle) para detalhes sobre validação de rascunhos, alertas de conflito e importações.
 
-## Tipos de estrutura de treino
+## Três formas de adicionar treinos
 
-### Resistência
+1. **Modelos oficiais de corrida**: navegue gratuitamente por 12 planos revisados de 5K, 10K, meia maratona e maratona, escolha a data de início e os dias de treino e adicione toda a programação sem gastar créditos de IA e sem sobrescrever treinos existentes.
+2. **Rascunhos de duas semanas do Treinador IA**: abra o painel lateral direito **Trainingload AI** pelo Calendário (ou a página cheia do Treinador IA), descreva seus objetivos e restrições e deixe o Coach rascunhar sessões nas datas livres das próximas duas semanas—ou em um bloco maior se você pedir.
+3. **Agendamento manual direto**: clique em **+ Adicionar treino** em qualquer data do Calendário para montar na hora uma sessão estruturada de endurance ou força.
 
-Treinos de resistência contêm aquecimento, parte principal, recuperação, blocos de repetição e etapas relacionadas com prescrições por tempo ou distância e metas opcionais como zonas, ritmo, velocidade, potência, cadência ou frequência cardíaca.
+## Tipos de treino suportados
 
-Use o [guia do editor manual de treinos](/pt-BR/docs/planning/manual-workout-editor) para edição visual dentro do aplicativo, o [Editor e Construtor de Treinos](/pt-BR/workout-editor) para rascunhar uma sessão pública ou a [DSL de Treinos de Resistência](/pt-BR/docs/planning/workout-dsl) para regras compactas em texto.
+### Endurance e recuperação (Corrida, Ciclismo, Natação, Alongamento)
 
-### Força
+Monte etapas de aquecimento, esforço, recuperação, desaquecimento e blocos de repetição por tempo ou distância, com alvos de zona, ritmo, velocidade, potência, cadência ou frequência cardíaca:
 
-Treinos de força contêm exercícios e grupos de séries. O trabalho pode ser prescrito por repetições ou tempo, com carga aberta, peso fixo, percentual de 1RM, peso corporal, esforço e descanso onde houver suporte.
+- **Natação** usa o comprimento padrão de piscina salvo (`25m`, `50m` ou `25yd`) e garante que toda distância nadada (fora descansos) seja um múltiplo exato desse comprimento.
+- **Ciclismo** permite definir tanto um alvo primário de potência quanto um alvo secundário de cadência na mesma etapa.
+- **Alongamento e mobilidade** tem sua própria modalidade **Alongamento** para liberação miofascial, mobilidade e recuperação leve.
+- **Contagem de etapas compatível com relógios**: mantenha o total expandido em até 60 etapas (limite máximo de 100) para que relógios e ciclocomputadores executem o treino sem falhas.
 
-Use [Treinos de Força](/pt-BR/docs/planning/strength-workouts) para o fluxo visual ou [DSL de Treinos de Força](/pt-BR/docs/planning/strength-workout-dsl) para o modo Regras passo a passo.
+Para edição visual dentro do app, leia [Editor manual de treinos](/pt-BR/docs/planning/manual-workout-editor). Para testar a criação de treinos e exportar Garmin FIT ou regras de texto sem fazer login, abra o [Editor e construtor de treinos](/pt-BR/workout-editor) público, ou leia [DSL de treinos de endurance](/pt-BR/docs/planning/workout-dsl) para escrever sessões em texto simples.
 
-## Carga esperada versus carga real
+### Treino de força e Biblioteca de exercícios
 
-A carga esperada só é calculada quando a estrutura do treino, os limiares e as metas fornecem sinal suficiente. A carga real vem da atividade concluída e da prioridade de fonte de carga configurada.
+As sessões de força organizam os exercícios em grupos de séries de aquecimento e trabalho por repetições ou tempo, com suporte a carga aberta, peso fixo (`kg`/`lb`), percentual de 1RM, ajustes sobre peso corporal, referências de esforço RPE/RIR e cronômetros de descanso:
 
-Os dois valores respondem a perguntas diferentes:
+- Explore exercícios padrão integrados e gerencie movimentos personalizados em **Calendário → Biblioteca de exercícios** na web (ou **Eu → Menu → Exercícios de força** no celular).
+- Exercícios integrados mapeiam diretamente para o catálogo nativo de força da Garmin durante a sincronização de 7 dias, e no iPhone você também pode registrar treinos de academia avulsos na hora.
 
-- Esperada: “Qual estresse este plano pretendia gerar?”
-- Real: “Qual estresse a sessão concluída efetivamente produziu?”
+Leia [Treinos de força](/pt-BR/docs/planning/strength-workouts) para o editor visual ou [DSL de treinos de força](/pt-BR/docs/planning/strength-workout-dsl) para edição em texto.
 
-Não force um valor de carga esperada inventando um limiar ou uma meta. Um dado explicitamente desconhecido é mais seguro do que uma falsa precisão.
+## Carga prevista versus carga real
 
-## Ordem recomendada de leitura
+O Trainingload.ai estima a **carga prevista** quando um treino possui etapas estruturadas, alvos e limiares salvos para aquela modalidade. A **carga real** vem da gravação da sua atividade concluída:
 
-1. [Criar um Plano de Treino](/pt-BR/docs/guide/create-training-plan)
-2. [Guia do editor manual de treinos](/pt-BR/docs/planning/manual-workout-editor)
-3. [DSL de Treinos de Força](/pt-BR/docs/planning/strength-workout-dsl), quando você programar sessões de força
-4. [Gerenciar Status do Plano](/pt-BR/docs/planning/plan-lifecycle)
-5. [Gerenciar um Plano Ativo](/pt-BR/docs/guide/manage-active-plan)
-6. [Treinador de IA](/pt-BR/docs/guide/ai-coach)
+- A **carga prevista** ajuda a ver quão exigente uma sessão planejada deve ser antes de executá-la.
+- A **carga real** mostra o estresse efetivamente gerado pelo treino gravado.
+
+Se você ainda não testou um limiar, deixe-o em branco em vez de chutar um número apenas para preencher uma estimativa.
+
+## Ordem de leitura recomendada
+
+1. [Monte seu plano de treino](/pt-BR/docs/guide/create-training-plan)
+2. [Calendário](/pt-BR/docs/guide/calendar)
+3. [Editor manual de treinos](/pt-BR/docs/planning/manual-workout-editor)
+4. [Treinos de força](/pt-BR/docs/planning/strength-workouts) e [DSL de treinos de força](/pt-BR/docs/planning/strength-workout-dsl)
+5. [Ciclo de vida do plano principal e importações](/pt-BR/docs/planning/plan-lifecycle)
+6. [Gerencie seu plano principal](/pt-BR/docs/guide/manage-active-plan)
+7. [Treinador IA](/pt-BR/docs/guide/ai-coach)

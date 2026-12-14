@@ -206,3 +206,79 @@ export function readPlanActivityLinksForMigration(
     orderBy: { id: 'asc' },
   });
 }
+
+/**
+ * Transaction-scoped retraction of inferred AUTO_MATCH links for terminally
+ * failed never-ready activities (MA05). Preserves MANUAL links, AUTO recorded
+ * locks, and manually completed workouts.
+ */
+export async function retractInferredLinksForFailedActivities(
+  tx: Prisma.TransactionClient,
+  args: { userId: string; failedIds: number[]; now: Date },
+): Promise<string[]> {
+  const affectedWorkoutIds = new Set<string>();
+  if (args.failedIds.length === 0) return [];
+
+  if (tx.planWorkoutActivityLink) {
+    const inferredLinks = await tx.planWorkoutActivityLink.findMany({
+      where: {
+        activityId: { in: args.failedIds },
+        unlinkedAt: null,
+        source: 'AUTO_MATCH',
+      },
+      select: {
+        id: true,
+        planWorkoutId: true,
+        autoMarkedWorkoutDone: true,
+      },
+    });
+    if (inferredLinks.length > 0) {
+      await tx.planWorkoutActivityLink.updateMany({
+        where: {
+          id: { in: inferredLinks.map((link) => link.id) },
+          unlinkedAt: null,
+        },
+        data: { unlinkedAt: args.now },
+      });
+      for (const link of inferredLinks) {
+        affectedWorkoutIds.add(link.planWorkoutId);
+        if (!link.autoMarkedWorkoutDone) continue;
+        const remaining = await tx.planWorkoutActivityLink.findFirst({
+          where: {
+            planWorkoutId: link.planWorkoutId,
+            unlinkedAt: null,
+            role: 'PRIMARY',
+          },
+          select: { id: true },
+        });
+        if (!remaining && tx.planWorkout) {
+          await tx.planWorkout.updateMany({
+            where: { id: link.planWorkoutId, status: 'DONE' },
+            data: {
+              status: 'PLANNED',
+              completedAt: null,
+              revision: { increment: 1 },
+            },
+          });
+        }
+      }
+    }
+  }
+
+  if (tx.planActivityMatchState) {
+    await tx.planActivityMatchState.updateMany({
+      where: {
+        userId: args.userId,
+        activityId: { in: args.failedIds },
+        suppressedAt: null,
+      },
+      data: {
+        outcome: 'NO_MATCH',
+        reason: 'ACTIVITY_PROCESSING_FAILED',
+        candidateWorkoutIds: [],
+      },
+    });
+  }
+
+  return [...affectedWorkoutIds];
+}

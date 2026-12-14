@@ -2,7 +2,8 @@ import { productScreenshotUrl } from "@/lib/product-screenshot-url.mjs";
 import Link from "next/link";
 import Image from "next/image";
 import type { Metadata } from "next";
-import { getTranslations } from "next-intl/server";
+import { getTranslations, setRequestLocale } from "next-intl/server";
+import { i18n } from "@/lib/i18n";
 import { JsonLd } from "@/components/JsonLd";
 import {
   ArrowRight,
@@ -32,6 +33,10 @@ import {
 function getSiteUrl() {
   const raw = process.env.NEXT_PUBLIC_BASE_URL ?? "https://www.trainingload.ai";
   return raw.replace(/\/+$/, "");
+}
+
+export function generateStaticParams() {
+  return i18n.languages.map((lang) => ({ lang }));
 }
 
 export async function generateMetadata({
@@ -73,6 +78,7 @@ export default async function AiCoachCollectionPage({
   params: Promise<{ lang: string }>;
 }) {
   const { lang } = await params;
+  setRequestLocale(lang);
   const prefix = localePrefix(lang);
   const siteUrl = getSiteUrl();
   const appUrl = `https://app.trainingload.ai/${lang}/ai-coach?from=docs-ai-coach`;
@@ -174,7 +180,8 @@ export default async function AiCoachCollectionPage({
                 alt={`${copy.title} — Trainingload.ai`}
                 width={1440}
                 height={960}
-                priority
+                preload
+                fetchPriority="high"
                 sizes="(min-width: 1024px) 44vw, 100vw"
                 className="size-full object-cover object-left-top"
               />

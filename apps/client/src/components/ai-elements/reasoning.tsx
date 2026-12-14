@@ -11,7 +11,8 @@ import {
   type ComponentProps,
   type ReactNode,
 } from "react";
-import { BrainIcon, ChevronRightIcon } from "lucide-react";
+import { ArrowRight01Icon, Brain02Icon } from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import {
   Collapsible,
   CollapsibleContent,
@@ -86,11 +87,12 @@ export function ReasoningTrigger({
     >
       {children ?? (
         <>
-          <BrainIcon aria-hidden className="size-4 shrink-0" />
+          <HugeIcon icon={Brain02Icon} aria-hidden className="size-4 shrink-0" />
           {getThinkingMessage?.(isStreaming, duration) ?? "Reasoning"}
         </>
       )}
-      <ChevronRightIcon
+      <HugeIcon
+        icon={ArrowRight01Icon}
         aria-hidden
         className={cn(
           "size-3 shrink-0 transition-transform motion-reduce:transition-none",

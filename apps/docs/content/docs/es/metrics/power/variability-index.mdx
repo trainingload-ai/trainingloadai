@@ -1,65 +1,65 @@
 ---
-title: "VI (Índice de variabilidad)"
-description: "El Índice de variabilidad compara la Potencia normalizada con la potencia media para mostrar cuán constante o variable fue una salida en bici o una carrera con potencia."
-keywords: ["Índice de variabilidad", "Variability Index", "VI", "índice de variabilidad ciclismo", "Potencia normalizada", "NP", "Ritmo", "Eficiencia"]
+title: Índice de variabilidad (VI)
+description: El Índice de variabilidad compara la Potencia normalizada con la potencia media para mostrar cuán constante o irregular fue una salida en bici o carrera con potencia.
+keywords: ["Índice de variabilidad", "VI", "índice de variabilidad ciclismo", "Potencia normalizada", "NP", "Dosificación", "Eficiencia"]
 ---
 
-# VI (Índice de variabilidad)
+# Índice de variabilidad (VI)
 
-El **Índice de variabilidad (VI)** describe cuán constante fue tu entrega de potencia en una salida en bicicleta (y también en carreras a pie con potenciómetro). En términos sencillos, te indica si el esfuerzo fue uniforme o estuvo lleno de cambios de ritmo.
+El **Índice de variabilidad (VI)** describe cuán estable fue tu potencia durante una salida en bici (y también en carreras a pie con potencia). En palabras sencillas, te dice si mantuviste un esfuerzo uniforme o lleno de acelerones.
 
 ## Fórmula
 
-El VI es el cociente entre la [Potencia normalizada (NP)](/es/docs/metrics/power/normalized-power) y la Potencia media:
+El VI es el cociente entre la [Potencia normalizada (NP)](/es/docs/metrics/power/normalized-power) y la potencia media:
 
 ```text
 VI = NP / AvgPower
 ```
 
--   La **NP** refleja el coste fisiológico (incluyendo el coste de las variaciones).
--   La **potencia media** refleja el trabajo mecánico producido.
+- **NP** refleja el coste fisiológico (incluido el coste de los cambios de ritmo).
+- **Potencia media** refleja el trabajo mecánico total dividido entre el tiempo.
 
 ## Por qué importa el VI
 
-Aunque el VI nació originalmente para analizar la potencia ciclista, también resulta útil para la potencia en carrera (Stryd, Garmin, COROS, etc.) y se ha convertido en una métrica multideporte.
+Aunque nació para el análisis de potencia en ciclismo, también resulta útil con potenciómetros de carrera (Stryd, Garmin, COROS, etc.) y se ha convertido en una métrica multideporte.
 
-### 1. Eficiencia en la gestión del ritmo
-- **Ciclismo**: en triatlón y contrarreloj, el VI muestra qué tan bien mantienes una potencia constante. Cuanto más cerca de 1.0, menos energía desperdicias en aceleraciones.
-- **Carrera a pie**: en maratón, el VI refleja con qué economía repartes el esfuerzo según el terreno y las condiciones. Correr suele dar un VI más bajo que el ciclismo (no existe el rodar sin pedalear). Un VI alto suele delatar que apretaste demasiado en subidas o llevaste un ritmo irregular.
+### 1. Eficiencia en la dosificación
+- **Ciclismo:** en triatlón y contrarreloj, el VI indica qué bien mantuviste un ritmo parejo. Más cerca de 1.0 suele significar menos energía desperdiciada en tirones.
+- **Carrera:** en maratón muestra cuán económicamente repartes el esfuerzo ante el terreno y las condiciones. Correr suele dar un VI más bajo que pedalear (no hay bajadas sin pedalear). Un VI alto suele indicar pasarse en cuestas o correr a tirones.
 
 ### 2. Exigencias de la competición
-- **Ciclismo en ruta**: los criteriums suelen registrar un VI muy alto (> 1.2) por la alternancia constante entre 0 W (dejarte llevar) y esprints fuertes al salir de cada curva.
-- **Trail running**: el VI suele ser más alto que en asfalto por la irregularidad del terreno; puede ser una característica natural del recorrido y no necesariamente un error de ritmo.
+- **Ciclismo en ruta:** los critériums suelen tener VI muy alto (> 1.2) por alternar constantemente 0 W (dejándose llevar) y sprints fuertes al salir de cada curva.
+- **Trail running:** el VI suele ser mayor que en asfalto por el terreno irregular; puede ser propio del recorrido y no necesariamente un error de dosificación.
 
 ## Valores de referencia habituales
 
-Debido a los distintos patrones de movimiento, el **VI en carrera suele ser mucho más bajo que el VI en ciclismo**.
+Por la mecánica de cada deporte, el **VI corriendo suele ser mucho más bajo que el VI en bicicleta**.
 
-### Ciclismo (referencia orientativa)
+### Ciclismo (referencia aproximada)
 
 | Rango de VI | Tipo de salida | Descripción |
 | :--- | :--- | :--- |
-| **1.00 - 1.05** | Triatlón / CRI | Muy constante. Rango objetivo habitual para larga distancia. |
-| **1.05 - 1.10** | Subida / rodaje constante | Constante. Muchas salidas en Zona 2 caen aquí. |
-| **1.10 - 1.20** | Terreno ondulado / grupeta | Moderadamente variable por el terreno y el efecto rueda. |
-| **> 1.20** | Criterium / MTB | Muy variable, con muchos tramos sin pedalear y ataques anaeróbicos. |
+| **1.00 - 1.05** | Triatlón / Contrarreloj | Muy estable. Rango objetivo habitual en larga distancia. |
+| **1.05 - 1.10** | Puerto / rodaje estable | Estable. Muchas salidas en Zona 2 caen aquí. |
+| **1.10 - 1.20** | Terreno ondulado / grupeta | Variabilidad moderada por relieve y relevos. |
+| **> 1.20** | Critérium / MTB | Muy variable, con muchos descansos y aceleraciones anaeróbicas. |
 
-### Carrera a pie (referencia orientativa)
+### Carrera (referencia aproximada)
 
 | Rango de VI | Tipo de carrera | Descripción |
 | :--- | :--- | :--- |
-| **1.00 - 1.02** | Pista / maratón llano | Muy constante. Propio de maratones bien regulados. |
-| **1.02 - 1.05** | Asfalto ondulado / ciudad | Variabilidad normal por cruces, puentes y pequeñas cuestas. |
-| **1.05 - 1.15** | Trail / fartlek | Alta variabilidad por subidas, bajadas técnicas o cambios de ritmo. |
+| **1.00 - 1.02** | Pista / maratón llano | Muy constante. Típico de un maratón bien dosificado. |
+| **1.02 - 1.05** | Asfalto ondulado / ciudad | Variabilidad normal por giros, puentes y repechos. |
+| **1.05 - 1.15** | Trail / fartlek | Variabilidad alta por subidas, bajadas técnicas o cambios de ritmo. |
 
 ## Cómo usa Trainingload.ai el VI
 
-- **Carrera a pie / maratón**: en maratones llanos, un VI bajo suele indicar un ritmo más estable. En recorridos con cuestas, guíate por potencia o esfuerzo en lugar de forzar el mismo ritmo que en llano.
-- **Triatlón / contrarreloj**: un VI más bajo suele implicar menos picos costosos, aunque el terreno y el viento siguen contando.
-- **Carretera / MTB**: un VI alto puede ser propio de la disciplina. Trainingload.ai lo interpreta como contexto de la exigencia competitiva, no automáticamente como un error de ritmo.
-- **Revisión de sesión**: el VI se analiza junto con NP, potencia media, IF, terreno y el objetivo del entrenamiento.
+- **Carrera / maratón:** en maratones llanos, un VI bajo suele indicar mejor dosificación. En recorridos con cuestas, guíate por potencia o esfuerzo en vez de forzar ritmos de llano.
+- **Triatlón / contrarreloj:** un VI más bajo implica menos tirones costosos, aunque el terreno y el viento siguen contando.
+- **Ruta / MTB:** un VI alto forma parte de la disciplina; Trainingload.ai lo lee como contexto de carrera, no automáticamente como un error.
+- **Revisión de sesión:** el VI se interpreta junto con NP, potencia media, IF, terreno y objetivo del entrenamiento.
 
 ## Relacionado
 
-- [NP (Potencia normalizada)](./normalized-power)
-- [Potencia media frente a NP](./normalized-power#lineal-frente-a-exponencial)
+- [Potencia normalizada (NP)](/es/docs/metrics/power/normalized-power)
+- [Potencia media frente a NP](/es/docs/metrics/power/normalized-power#linear-vs-exponential)

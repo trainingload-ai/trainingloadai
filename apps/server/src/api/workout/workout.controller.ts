@@ -145,16 +145,19 @@ export class WorkoutController {
   parseDefinition(@Body() dto: ParseWorkoutDefinitionDto) {
     try {
       return {
-        definition: this.workoutDefinitionService.resolve({
-          kind: dto.kind,
-          version: dto.version,
-          ...(dto.source === 'TEXT'
-            ? { source: 'TEXT' as const, text: dto.text ?? '' }
-            : {
-                source: 'STRUCTURE' as const,
-                structure: asWorkoutStructure(dto.structure),
-              }),
-        }),
+        definition: this.workoutDefinitionService.resolve(
+          {
+            kind: dto.kind,
+            version: dto.version,
+            ...(dto.source === 'TEXT'
+              ? { source: 'TEXT' as const, text: dto.text ?? '' }
+              : {
+                  source: 'STRUCTURE' as const,
+                  structure: asWorkoutStructure(dto.structure),
+                }),
+          },
+          dto.sportType ? { sportType: dto.sportType } : undefined,
+        ),
       };
     } catch (error) {
       if (error instanceof WorkoutDefinitionValidationError) {
@@ -175,16 +178,21 @@ export class WorkoutController {
     for (const [index, definition] of (dto.definitions ?? []).entries()) {
       try {
         definitions.push(
-          this.workoutDefinitionService.resolve({
-            kind: definition.kind,
-            version: definition.version,
-            ...(definition.source === 'TEXT'
-              ? { source: 'TEXT' as const, text: definition.text ?? '' }
-              : {
-                  source: 'STRUCTURE' as const,
-                  structure: asWorkoutStructure(definition.structure),
-                }),
-          }),
+          this.workoutDefinitionService.resolve(
+            {
+              kind: definition.kind,
+              version: definition.version,
+              ...(definition.source === 'TEXT'
+                ? { source: 'TEXT' as const, text: definition.text ?? '' }
+                : {
+                    source: 'STRUCTURE' as const,
+                    structure: asWorkoutStructure(definition.structure),
+                  }),
+            },
+            definition.sportType
+              ? { sportType: definition.sportType }
+              : undefined,
+          ),
         );
       } catch (error) {
         if (!(error instanceof WorkoutDefinitionValidationError)) throw error;

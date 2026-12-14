@@ -1,6 +1,6 @@
 import "@/app/global.css";
-import "@fontsource-variable/space-grotesk";
-import "@fontsource-variable/jost";
+// Fonts are configured in @/lib/docs-fonts without duplicate bare @fontsource
+// imports so CJK locales avoid unused Latin font preloads and duplicate faces.
 import { Suspense, type ReactNode } from "react";
 import type { Metadata } from "next";
 import type { Translations } from "fumadocs-ui/i18n";
@@ -23,7 +23,7 @@ import { AnalyticsProvider } from "@/components/AnalyticsProvider";
 import { homeOpenGraphImage, homeTwitterImage } from "@/lib/social-metadata";
 import { isDocsTelemetryEnabled } from "@/lib/telemetry-config.mjs";
 import { selectClientMessages } from "@/lib/client-messages";
-import { docsFontVariables } from "@/lib/docs-fonts";
+import { getDocsFontVariables } from "@/lib/docs-fonts";
 
 /**
  * SEO 核心策略：
@@ -114,7 +114,7 @@ export default async function Layout({
   return (
     <html
       lang={seoHreflangCodeForLocale(lang)}
-      className={docsFontVariables}
+      className={getDocsFontVariables(lang)}
       suppressHydrationWarning
     >
       <body

@@ -270,7 +270,52 @@
       "id": "0054_strength_exercise_library",
       "file": "0054_strength_exercise_library/migration.sql",
       "sha256": "2f39460e9920545621d0f3934d99fe8bc84dc4c827371796ef9b347efdc207a7"
+    },
+    {
+      "id": "0055_single_primary_plan",
+      "file": "0055_single_primary_plan/migration.sql",
+      "sha256": "c80af67b338f4438d0df73ae348ccc9accfd49a8a3e7cdc57a3dbf4e50de8929"
+    },
+    {
+      "id": "0056_home_workbench_layout",
+      "file": "0056_home_workbench_layout/migration.sql",
+      "sha256": "820845a62a8d67f11eefb4f5a480dd458a3cf1aaac03846a936a85aed52259d5"
+    },
+    {
+      "id": "0057_calendar_day_markers_and_workout_comments",
+      "file": "0057_calendar_day_markers_and_workout_comments/migration.sql",
+      "sha256": "e09adf758f1bf8a327ff553af10d894b8023e77a02fe92e47ffcc89c1e2533c1"
+    },
+    {
+      "id": "0058_athlete_memory_document",
+      "file": "0058_athlete_memory_document/migration.sql",
+      "sha256": "e221060639c6671d50a8a7e4bb93a92ec882437acef097884ca4b27b3c059e55"
+    },
+    {
+      "id": "0059_athlete_memory_english_headings",
+      "file": "0059_athlete_memory_english_headings/migration.sql",
+      "sha256": "6f1491d4d053945f8d5beda7ad4c1632f073c999b036d5c86dcb38b5a3addf56"
+    },
+    {
+      "id": "0060_fk_indexes_orphan_backfill_and_retired_tables",
+      "file": "0060_fk_indexes_orphan_backfill_and_retired_tables/migration.sql",
+      "sha256": "294188eba4d992daa7a5b5bcdc0f6683771991cb40f914d550d66a0cc1ec1268"
+    },
+    {
+      "id": "0061_external_plan_sync_state_and_mapping_fields",
+      "file": "0061_external_plan_sync_state_and_mapping_fields/migration.sql",
+      "sha256": "3c7aa864aaea05f73d7391961b9d66b1e5c92847b8a5484b9502ad6e1923d019"
+    },
+    {
+      "id": "0062_plan_workout_pool_length",
+      "file": "0062_plan_workout_pool_length/migration.sql",
+      "sha256": "aebc9e4b270f87c3ffc52c3a75f3ed7c67eeada45d6c9347cc91497cc9f565fd"
+    },
+    {
+      "id": "0063_user_swim_pool_settings",
+      "file": "0063_user_swim_pool_settings/migration.sql",
+      "sha256": "f5d6615c56cf631c3d5cb89ec53b6b144ed5a1a6a40d9bb59ddd65aabf151ced"
     }
   ],
-  "schemaChecksum": "63684fa95daa60025e36670d49f3b04671aca354d49124cd317a8644ac80515d"
+  "schemaChecksum": "080efd99246f9459c973f1a4c5091bb258644f1ee380af1e0a49c8246a60e342"
 }

@@ -58,6 +58,11 @@ type Output = {
     defaultVdotSource: string | null;
     vo2maxCorrectionFactor: number | null;
   } | null;
+  defaultSwimPool: {
+    poolLength: number;
+    poolLengthUnit: 'METER' | 'YARD';
+    isCustomConfigured: boolean;
+  };
 };
 
 export const profileCurrentTool: AiToolDef<Input, Output> = buildAiTool({

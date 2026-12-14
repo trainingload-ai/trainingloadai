@@ -1,7 +1,12 @@
 "use client";
 
 import { useRef, useState, type ReactElement, type ReactNode } from "react";
-import { CalendarClock, MoreHorizontal, Pencil, Trash2 } from "lucide-react";
+import {
+  Delete02Icon,
+  MoreHorizontalIcon,
+  PencilEdit02Icon,
+} from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import {
@@ -16,27 +21,27 @@ import {
   ContextMenuContent,
   ContextMenuGroup,
   ContextMenuItem,
+  ContextMenuSeparator,
   ContextMenuTrigger,
 } from "@/components/ui/context-menu";
 
-type Action = "postpone" | "skip" | "delete";
+type Action = "delete";
 
 /** A single, confirmed action entry point shared by desktop and mobile details. */
 export function WorkoutDetailActions({
   capabilities = {},
   pending = false,
   onEdit,
-  onPostpone,
-  onSkip,
   onMove,
   onDelete,
   confirmDelete = true,
   contextTrigger,
   onContextOpenChange,
+  extraContextItems,
   presentation = "menu",
   trailingAction,
 }: {
-  capabilities?: Partial<Record<Action, boolean>>;
+  capabilities?: Partial<Record<Action | "postpone" | "skip", boolean>>;
   pending?: boolean;
   onEdit?: () => void;
   onPostpone?: () => Promise<boolean | void>;
@@ -46,6 +51,7 @@ export function WorkoutDetailActions({
   confirmDelete?: boolean;
   contextTrigger?: ReactElement;
   onContextOpenChange?: (open: boolean) => void;
+  extraContextItems?: React.ReactNode;
   presentation?: "menu" | "capsule";
   trailingAction?: ReactNode;
 }) {
@@ -56,9 +62,9 @@ export function WorkoutDetailActions({
   const trigger = useRef<HTMLSpanElement>(null);
   const openingDialog = useRef(false);
   const busy = pending || submitting;
-  const contextActions = ["postpone", "skip", "move", "delete"] as const;
+  const contextActions = ["move", "delete"] as const;
   const actions = ["edit", ...contextActions] as const;
-  const handlers = { postpone: onPostpone, skip: onSkip, delete: onDelete };
+  const handlers = { delete: onDelete };
   const isAvailable = (key: (typeof actions)[number]) => {
     if (key === "edit") return Boolean(onEdit);
     if (key === "move") return Boolean(onMove);
@@ -69,8 +75,6 @@ export function WorkoutDetailActions({
     : actions.filter(isAvailable);
   const labels = {
     edit: tMove("editWorkout"),
-    postpone: t("actionPostpone"),
-    skip: t("actionSkip"),
     move: tMove("moveWorkout"),
     delete: t("actionDelete"),
   };
@@ -100,23 +104,18 @@ export function WorkoutDetailActions({
     <>
       {presentation === "capsule" ? (
         <div className="flex justify-center">
-          <div className="inline-flex items-center gap-0.5 rounded-full bg-muted/70 px-2">
-            {(["postpone", "edit", "delete"] as const).map((key) => {
-              const Icon =
-                key === "postpone"
-                  ? CalendarClock
-                  : key === "edit"
-                    ? Pencil
-                    : Trash2;
+          <div className="inline-flex items-center gap-1 rounded-full bg-surface px-2">
+            {(["edit", "delete"] as const).map((key) => {
+              const icon = key === "edit" ? PencilEdit02Icon : Delete02Icon;
               return (
                 <button
                   key={key}
                   type="button"
                   disabled={busy || !isAvailable(key)}
                   onClick={() => selectAction(key)}
-                  className={`inline-flex min-h-9 items-center gap-1.5 rounded-full px-2 text-xs font-medium focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring disabled:opacity-35 ${key === "delete" ? "text-destructive" : "text-muted-foreground"}`}
+                  className={`inline-flex min-h-9 items-center gap-2 rounded-full px-2 text-caption font-medium focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring disabled:opacity-35 pc:h-8 pc:min-h-8 ${key === "delete" ? "text-destructive" : "text-muted-foreground"}`}
                 >
-                  <Icon className="size-3.5" aria-hidden="true" />
+                  <HugeIcon icon={icon} className="size-3.5" aria-hidden="true" />
                   {key === "edit" ? t("mobile.modify") : labels[key]}
                 </button>
               );
@@ -144,13 +143,19 @@ export function WorkoutDetailActions({
             }}
           >
             <ContextMenuGroup>{items}</ContextMenuGroup>
+            {extraContextItems ? (
+              <>
+                <ContextMenuSeparator />
+                {extraContextItems}
+              </>
+            ) : null}
           </ContextMenuContent>
         </ContextMenu>
       ) : (
         <DropdownMenu modal={false}>
           <DropdownMenuTrigger asChild>
             <Button size="sm" variant="ghost" disabled={busy}>
-              <MoreHorizontal className="mr-1.5 size-4" />
+              <HugeIcon icon={MoreHorizontalIcon} className="mr-2 size-4" />
               {t("moreActions")}
             </Button>
           </DropdownMenuTrigger>
@@ -162,24 +167,8 @@ export function WorkoutDetailActions({
         onOpenChange={(open) => {
           if (!open && !busy) setAction(null);
         }}
-        title={
-          action === "delete"
-            ? t("confirmDelete.title")
-            : t(
-                action === "postpone"
-                  ? "mobile.confirmPostponeTitle"
-                  : "mobile.confirmSkipTitle",
-              )
-        }
-        description={
-          action === "delete"
-            ? t("deleteWorkoutDescription")
-            : t(
-                action === "postpone"
-                  ? "mobile.confirmPostponeMessage"
-                  : "mobile.confirmSkipMessage",
-              )
-        }
+        title={t("confirmDelete.title")}
+        description={t("deleteWorkoutDescription")}
         cancelLabel={t("confirmDelete.cancel")}
         confirmLabel={busy ? t("actionPending") : action ? labels[action] : ""}
         pending={busy}

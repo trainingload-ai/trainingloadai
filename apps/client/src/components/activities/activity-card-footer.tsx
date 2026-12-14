@@ -1,6 +1,7 @@
 "use client";
 
-import { Upload } from "lucide-react";
+import { Upload01Icon } from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import { useTranslations } from "next-intl";
 import type {
   V2ActivityListItem,
@@ -12,7 +13,6 @@ import {
   thirdPartyProviderName,
   type ThirdPartyProviderBrand,
 } from "@/components/third-party/provider-favicon";
-import { ActivityPlanLinkControl } from "@/components/plan/activity-plan-link-control";
 import {
   Tooltip,
   TooltipContent,
@@ -36,25 +36,30 @@ function ProviderBadge({
     <Tooltip>
       <TooltipTrigger asChild>
         <span
+          role="img"
           tabIndex={0}
           aria-label={label}
+          title={label}
           className={cn(
-            "inline-flex size-7 items-center justify-center rounded-md transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-            variant === "inbound"
-              ? "bg-neutral-200 text-neutral-600 dark:bg-neutral-800 dark:text-neutral-300"
-              : "border border-border bg-background/65 text-muted-foreground",
+            "inline-flex size-5 shrink-0 cursor-default items-center justify-center rounded-xs transition-opacity focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+            isManual &&
+              "bg-secondary text-muted-foreground ring-1 ring-inset ring-foreground/10",
+            variant === "outbound" &&
+              "opacity-80 hover:opacity-100 focus-visible:opacity-100",
           )}
         >
-          <span className="inline-flex size-4 items-center justify-center overflow-hidden rounded-xs bg-white">
-            {isManual ? (
-              <Upload className="size-3 text-neutral-600" aria-hidden />
-            ) : (
-              <ProviderFavicon provider={provider} className="size-4" />
-            )}
-          </span>
+          {isManual ? (
+            <HugeIcon
+              icon={Upload01Icon}
+              className="size-3 shrink-0"
+              aria-hidden
+            />
+          ) : (
+            <ProviderFavicon provider={provider} size="md" />
+          )}
         </span>
       </TooltipTrigger>
-      <TooltipContent side="top">
+      <TooltipContent side="top" sideOffset={6}>
         <span translate={isManual ? undefined : "no"}>{label}</span>
       </TooltipContent>
     </Tooltip>
@@ -96,7 +101,7 @@ function ThirdPartyMappingBadges({
   if (providers.length === 0) return null;
 
   return (
-    <div className="flex flex-wrap items-center gap-1.5">
+    <div className="flex flex-wrap items-center gap-1">
       {providers.map((provider) => (
         <ProviderBadge
           key={`${side}:${provider}`}
@@ -130,9 +135,18 @@ export function ActivityCardFooter({
 
   return (
     <div className="flex flex-wrap items-center gap-2">
-      <div className="flex min-w-0 flex-wrap items-center gap-2">
+      <div className="flex min-w-0 flex-wrap items-center gap-1">
         {key ? (
-          <span className="rounded-md bg-muted px-2 py-1 text-mobile-caption pc:text-xs text-muted-foreground">
+          <span
+            className={cn(
+              "rounded-badge px-2 py-1 text-mobile-caption pc:text-caption font-medium",
+              activity.status === "FAILED"
+                ? "bg-destructive-soft text-destructive"
+                : activity.status === "PARTIAL_FAILED"
+                  ? "bg-warning-soft text-warning"
+                  : "bg-info-soft text-info",
+            )}
+          >
             {t(key)}
           </span>
         ) : null}
@@ -152,18 +166,13 @@ export function ActivityCardFooter({
           manualLabel={manualLabel}
         />
       </div>
-      <div className="ms-auto flex min-w-0 flex-wrap items-center justify-end gap-2">
+      <div className="ms-auto flex min-w-0 flex-wrap items-center justify-end gap-1">
         <ThirdPartyMappingBadges
           mappings={activity.thirdPartyMappings}
           side="outbound"
           manualLabel={manualLabel}
         />
-        {activity.planLinkUiVisible ? (
-          <ActivityPlanLinkControl
-            activity={activity}
-            onLinkedPlanWorkoutChange={onLinkedPlanWorkoutChange}
-          />
-        ) : null}
+
       </div>
     </div>
   );

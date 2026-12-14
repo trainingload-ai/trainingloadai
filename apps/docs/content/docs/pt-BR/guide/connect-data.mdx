@@ -1,118 +1,126 @@
 ---
 title: Conectar dados de treino
-description: Escolha uma origem, importe um treino conhecido, acompanhe o processamento, verifique duplicatas e cobertura de sensores e confirme que o registro está pronto para análise.
-seoTitle: "Conecte e verifique dados de treino | Trainingload.ai"
-seoDescription: "Escolha sincronização de plataforma, arquivo de atividade ou gravação no celular. Acompanhe o resultado da importação, verifique origem, duplicatas e sensores."
-keywords: ["conectar dados de treino", "importação de atividades", "envio de FIT", "sincronização de treinos", "guia Trainingload.ai"]
+description: Importe treinos por sincronização de plataformas, envio de arquivos originais ou gravação no celular, acompanhe o progresso da importação, evite duplicatas e confirme que a atividade está pronta para análise.
+seoTitle: "Conectar e Verificar Dados de Treino | Trainingload.ai"
+seoDescription: "Importe treinos por sincronização de plataformas, arquivos FIT/TCX/GPX ou gravação no celular. Acompanhe progresso, duplicatas e sensores para começar a analisar."
+keywords: ["conectar dados de treino", "importação de atividades", "envio FIT", "sincronização de treinos", "guia Trainingload.ai"]
 ---
 
 # Conectar dados de treino
 
-Importe um treino concluído para o Trainingload.ai e verifique sua data, origem e detalhes. Escolha uma conexão de plataforma, envio de arquivo ou gravação pelo celular conforme o local onde o registro original está salvo.
+Traga seus treinos concluídos para o Trainingload.ai usando uma conexão com plataforma de terceiros, o envio de arquivos originais de atividade ou a gravação no celular. Escolha um caminho principal de importação, confira data, origem e séries de sensores na primeira atividade e você já estará pronto para revisar sua carga de treino.
 
-[Navegue pelas atividades na Demo](https://demo.trainingload.ai/en/activities). Enviar arquivos ou autorizar uma plataforma exige a sua própria conta. A captura de tela de envio usa uma conta de exemplo no aplicativo real.
+[Explorar atividades na Demo](https://demo.trainingload.ai/en/activities). Enviar arquivos ou conectar uma plataforma exige sua própria conta; a captura abaixo usa uma conta de exemplo no app web.
 
-## 1. Escolha uma origem
+## Antes de começar
 
-| Via | Quando usar | O que verificar depois |
+- Confira onde está o arquivo original do treino: plataforma do relógio, exportação do ciclocomputador ou o app móvel do Trainingload.ai.
+- Verifique suas unidades e limiares em [Perfil, limiares e zonas](/pt-BR/docs/guide/profile-thresholds-zones) para que a carga importada e a distribuição em zonas batam com sua configuração.
+- Se seu relógio encaminha treinos para vários serviços (como Garmin enviando para o Strava), escolha uma única fonte principal antes de importar o histórico para evitar duplicatas.
+
+## 1. Escolha seu caminho de importação
+
+| Caminho | Ideal quando | O que conferir depois |
 | --- | --- | --- |
-| Conexão de plataforma compatível | Uma plataforma de origem armazena as atividades que você quer importar ou sincronizar | Direção oferecida, intervalo de datas, resultado do processo e a atividade importada. |
-| Arquivo original FIT, TCX ou GPX | Um treino específico, um arquivo histórico ou uma origem sem conexão disponível | Inspeção por arquivo e resultado do lote de importação. |
-| Gravação no celular | Você grava um treino com o aplicativo Trainingload.ai | Sincronização da gravação finalizada e a atividade resultante. |
+| Conexão com plataforma de terceiros | Seus treinos já estão no Strava, Garmin, COROS, Polar, Suunto, Wahoo ou Intervals.icu | Direções de sincronização escolhidas, janela inicial de datas e se os treinos recentes aparecem em **Atividades** |
+| Arquivo original FIT, TCX ou GPX | Você quer enviar uma sessão avulsa, um arquivo histórico ou dados de um dispositivo sem integração direta | Verificação de formato e status de cada arquivo no lote |
+| Gravação no celular | Você grava direto no app Trainingload.ai | Status do envio de sincronização e a atividade resultante |
 
-Para capacidades e autorização de plataformas, consulte [Integrações de apps de treino](/pt-BR/docs/guide/integrations) e [Conectar Strava, Garmin, COROS](/pt-BR/docs/guide/connect-third-party-platforms). Use as operações efetivamente oferecidas na sua implantação e conta. Uma importação pontual de histórico e a sincronização contínua são recursos distintos.
+Para comparar recursos das plataformas e passos de autorização, veja [Integrações com apps de treino](/pt-BR/docs/guide/integrations) e [Conectar Strava, Garmin e COROS](/pt-BR/docs/guide/connect-third-party-platforms). Importação pontual de histórico e sincronização automática contínua são opções separadas conforme a plataforma.
 
-## 2. Defina uma rota principal para um treino conhecido
+## 2. Comece por um treino recente que você conhece bem
 
-Identifique a data, o esporte e a duração aproximada de um treino de origem. Se a mesma sessão passa de um dispositivo para vários serviços, escolha qual rota deve fornecê-la antes de iniciar uma importação em massa.
+Comece com uma sessão recente cuja data, modalidade e duração você já sabe. Se seu dispositivo repassa sessões para várias plataformas, desative o repasse extra ou conecte apenas uma fonte antes de importar um histórico grande.
 
-Mantenha a gravação original disponível. Um arquivo convertido ou apenas com resumo pode conter campos diferentes do arquivo FIT original. A importação de atividades exige uma gravação de atividade; uma exportação somente de saúde diária é outro tipo de dado.
+Guarde o arquivo FIT original sempre que possível. Arquivos reexportados ou só com resumo costumam perder dados de frequência cardíaca, potência ou amostras segundo a segundo. Lembre-se também de que a importação de atividades cuida apenas dos treinos—sono, passos e HRV diários chegam separadamente pela sincronização de saúde.
 
-## 3. Importe pela rota escolhida
+## 3. Importe usando o caminho escolhido
 
-### Envio de arquivos
+### Envio de arquivo
 
-1. Abra **Atividades** e selecione a opção de envio.
-2. Escolha o arquivo original e aguarde a inspeção de formato.
-3. Confira o formato detectado e qualquer erro de validação. A extensão sozinha não garante o formato real do arquivo.
-4. Prossiga com o envio e analise qualquer aviso de duplicata.
-5. Acompanhe os resultados por arquivo na janela de progresso do lote. Reabra o lote recente se tiver fechado a janela.
+1. Abra **Atividades** na barra lateral esquerda e clique em **Carregar**.
+2. Arraste ou selecione seu arquivo original FIT, TCX ou GPX e aguarde a verificação de formato.
+3. Confira o formato detectado e qualquer mensagem de validação (a extensão do arquivo sozinha não garante conteúdo válido).
+4. Confirme o envio e resolva qualquer aviso de duplicata se a sessão já existir.
+5. Acompanhe o status de cada arquivo na janela de progresso do lote; se fechá-la, reabra pelo item de lote recente.
 
 <DocsScreenshot
   id="activity-import-entry"
   title="Escolha o arquivo original da atividade"
-  description="Conta web sintética. A janela de envio aceita arquivos de atividade e oferece uma ação separada de confirmação. Selecionar um arquivo e concluir a importação são etapas distintas."
-  imageAlt="Janela de envio de atividades com área de seleção de arquivos e ação de envio"
-  route="Atividades → Enviar"
-  demoLabel="Ver atividades existentes na Demo"
+  description="Exemplo na web: abra a janela de envio em Atividades, adicione o arquivo original do treino e confirme para iniciar a importação."
+  imageAlt="Janela de envio de atividades com área de seleção de arquivos e botão de envio"
+  route="Atividades → Carregar"
+  demoLabel="Explorar atividades da Demo"
 />
 
-Consulte [Enviar arquivos de atividade](/pt-BR/docs/guide/upload-activity-files) para o fluxo completo de inspeção, duplicatas e estados do lote.
+Para detalhes completos sobre formatos, regras de duplicidade e status do lote, veja [Enviar arquivos de atividade](/pt-BR/docs/guide/upload-activity-files).
 
 ### Sincronização de plataforma
 
-Abra as configurações de conexão da plataforma, leia a direção de dados oferecida, conclua a autorização e execute a importação inicial ou sincronização quando disponível. Aguarde o resultado dessa tarefa e depois localize o treino conhecido em Atividades.
+Na web, abra o menu da conta no canto inferior esquerdo e vá em **Conta → Conexões de terceiros** (no celular, **Eu → Menu → Autorização de dados**). Escolha sua plataforma, marque as direções de sincronização, conclua a autorização e rode a importação inicial ou sincronização se oferecida.
 
-Requisitos de sincronização e janelas de histórico variam por plataforma. Uma conta marcada como conectada não garante que o treino antigo esperado já tenha chegado. Insira credenciais somente no fluxo oficial de conexão da plataforma.
+As janelas iniciais de importação variam conforme a plataforma. Ver o cartão marcado como **Conectado** confirma apenas a autorização—aguarde a tarefa de sincronização terminar e confira seu treino em **Atividades**. Informe credenciais ou chaves de API somente na janela oficial de conexão.
 
 ### Gravação no celular
 
-Encerre e salve a gravação e deixe o aplicativo sincronizá-la. Verifique o estado de recuperação ou envio pendente antes de iniciar outra gravação do mesmo treino. Siga [Gravação no celular](/pt-BR/docs/guide/mobile-recording).
+Finalize e salve o treino no app móvel para que ele sincronize com sua conta. Se o telefone ficou sem sinal ou fechou no meio da sessão, confira o aviso de recuperação ou envio pendente antes de gravar novamente; veja [Gravação no celular](/pt-BR/docs/guide/mobile-recording).
 
-## 4. Diferencie progresso da importação e análise da atividade
+## 4. Acompanhe o progresso da importação vs. análise da atividade
 
-| O que aparece | O que verificar |
+| Status exibido | O que significa e o que fazer |
 | --- | --- |
-| Item de importação na fila ou em processamento | Aguarde o resultado final no lote de importação. |
-| Concluído ou link da atividade | Abra a atividade e confira o próprio estado de análise. |
-| Ignorado como duplicata | Confirme qual atividade existente correspondeu. |
-| Falha parcial | Identifique qual arquivo ou análise falhou e use os resultados disponíveis. |
-| Falhou | Leia o erro do item antes de tentar novamente com o arquivo original ou a operação da plataforma. |
+| Na fila ou processando | O arquivo está sendo lido e organizado; aguarde um status final na janela do lote. |
+| Concluído (com link da atividade) | O treino foi importado. Abra-o para conferir se gráficos e métricas terminaram de calcular. |
+| Ignorado como duplicata | Um treino idêntico já existe na sua conta; confira o registro correspondente para validar. |
+| Falha parcial | Alguns arquivos ou seções de gráfico falharam enquanto outros deram certo; você já pode ver as partes concluídas. |
+| Falhou | Leia a mensagem de erro (como arquivo corrompido ou formato não suportado) antes de tentar de novo. |
 
-Uma atividade pode aparecer antes de todos os gráficos ou métricas derivadas terminarem. Ausência de dados de sensor, falha em uma solicitação de processamento e arquivo de origem incompatível exigem respostas diferentes.
+O cartão da atividade costuma aparecer um pouco antes de todos os gráficos e métricas derivadas terminarem de calcular. Se um gráfico estiver vazio, verifique se o sensor foi realmente gravado antes de assumir erro de importação.
 
-## 5. Verifique a atividade registrada
+## 5. Verifique a atividade gravada
 
-Confira origem, esporte, data local, duração e distância. Depois, inspecione apenas as medições que a gravação realmente contém.
+Abra a atividade importada e confira primeiro o selo de origem, modalidade, data local, duração e distância, depois cheque a cobertura de sensores:
 
-| Evidência de origem | O que ela sustenta |
+| Gravado no arquivo original | O que aparece no Trainingload.ai |
 | --- | --- |
-| Amostras de GPS | Trajeto gravado e contexto baseado em localização. |
-| Amostras de frequência cardíaca | Gráficos de frequência cardíaca e análises derivadas compatíveis. |
-| Amostras de potência | Gráficos de potência e análises baseadas em limiar. Potência estimada é sinalizada separadamente. |
-| Séries temporais válidas | Gráficos detalhados, inspeção de linha do tempo e estatísticas por trecho quando suportadas. |
+| Trajeto GPS | Mapa do percurso e perfil de altimetria |
+| Série de frequência cardíaca | Gráfico de FC, zonas e carga baseada em FC |
+| Série de potência | Gráfico de potência e análise de limiar (potência estimada aparece identificada separadamente quando não há medidor) |
+| Amostras segundo a segundo | Linha do tempo interativa e estatísticas por trecho |
 
-Uma conexão de origem não consegue fornecer medições que nunca foram gravadas ou compartilhadas. Se um campo esperado estiver faltando, compare a plataforma de origem e o arquivo original antes de repetir a importação.
+A sincronização não inventa dados que seu dispositivo nunca gravou ou que a plataforma de origem não compartilhou. Se faltar uma métrica esperada, confira o treino no app original do fabricante antes de reimportar.
 
-## 6. Conecte a atividade ao uso diário
+## 6. Coloque a atividade em uso
 
-Abra [Detalhes da atividade](/pt-BR/docs/guide/activity-detail) para revisá-la. Use o calendário para confirmar a data local e vinculá-la ao treino planejado correspondente. Depois, inspecione o [PMC](/pt-BR/docs/guide/pmc-forecast) considerando o esporte relevante e o histórico disponível.
+Revise parciais e zonas em [Detalhes da atividade](/pt-BR/docs/guide/activity-detail), confirme se está no dia certo e vinculada ao treino planejado no **Calendário**, e acompanhe sua tendência de carga em [Previsão PMC](/pt-BR/docs/guide/pmc-forecast).
 
-Sincronizar atividades por si só não significa que sono, HRV ou todas as medições diárias de saúde foram importadas. Verifique cada categoria de dados separadamente.
+Lembre-se de que sincronizar treinos não importa automaticamente sono, HRV ou FC de repouso diários—ative a sincronização de saúde separadamente e consulte os dados em [Registros de saúde](/pt-BR/docs/guide/health-records).
 
-## Confira o resultado
+## Verifique a importação
 
-O treino conhecido deve aparecer uma única vez pela rota pretendida, com resultado claro de importação e análise, origem e data corretas e cobertura de sensores que você consegue explicar. Se pertencer a uma sessão planejada, confirme o vínculo depois de validar a identificação.
+- O treino aparece uma única vez em **Atividades** com selo de origem, data e duração corretos.
+- Gráficos de frequência cardíaca, potência ou GPS aparecem para cada sensor que seu dispositivo realmente gravou.
+- Se corresponde a uma sessão agendada no seu plano de treino, o vínculo aparece corretamente no **Calendário**.
 
-## Perguntas frequentes
+## Solução de problemas
 
-### Uma plataforma está conectada, mas a atividade não aparece
+### A plataforma está conectada, mas não aparecem atividades
 
-Verifique a janela compatível, a conta de origem, o resultado da operação e os filtros da lista de atividades. Execute a sincronização manual disponível uma vez e aguarde o término da tarefa antes de iniciar outra importação.
+Confira a janela inicial da plataforma (por exemplo, últimos 60 dias no Strava ou últimos 30 dias na Polar), confirme que entrou na conta correta e limpe filtros ativos em **Atividades**. Clique em **Sincronizar agora** uma vez se disponível e espere terminar antes de tentar de novo.
 
 ### O mesmo treino aparece duas vezes
 
-Compare origem, horário de início, duração e cobertura da gravação. Investigue encaminhamentos duplicados antes de excluir um registro, especialmente se uma das cópias estiver vinculada a um plano.
+Compare o selo de origem, o horário de início e as séries de sensores nas duas cópias. Desative o repasse extra em **Conta → Conexões de terceiros** antes de apagar a cópia excedente, e verifique se uma delas já está vinculada a um treino planejado.
 
-### O gráfico está vazio após a importação
+### Os gráficos estão vazios após a importação
 
-Verifique o processamento da atividade e se a origem contém amostras válidas. Valores de resumo por si sós não alimentam todos os gráficos. Use a ação de tentar novamente exibida apenas em caso de falha real de solicitação.
+Confira se a atividade ainda está em análise. Depois de pronta, confirme se o arquivo original tem amostras segundo a segundo em vez de apenas totais resumidos. Se a página indicar erro de carregamento, use o botão tentar novamente.
 
-### Desconectar remove meu histórico importado?
+### Desconectar uma plataforma apaga meu histórico importado?
 
-Desconectar uma plataforma e excluir atividades são operações separadas. Leia o efeito descrito na janela de conexão antes de confirmar e depois verifique as atividades existentes separadamente.
+Não. Desconectar interrompe sincronizações futuras e mantém intactas as atividades já importadas. Ainda assim, leia o aviso de confirmação antes de desconectar.
 
-## Continue
+## Próximos passos
 
 - [Enviar arquivos de atividade](/pt-BR/docs/guide/upload-activity-files)
 - [Detalhes da atividade](/pt-BR/docs/guide/activity-detail)

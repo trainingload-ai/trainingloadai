@@ -1,0 +1,113 @@
+---
+title: Sincronizar sesiones planificadas con relojes y ciclocomputadores
+description: Envía automáticamente sesiones estructuradas desde tu Calendario a Garmin, Intervals.icu, Wahoo, COROS, Suunto y Apple Watch para llevar cada bloque listo antes de entrenar.
+seoTitle: "Sincronizar sesiones a Garmin, COROS y relojes"
+seoDescription: "Envía automáticamente sesiones estructuradas desde tu Calendario a Garmin, Intervals.icu, Wahoo, COROS, Suunto y Apple Watch con reglas claras de actualización."
+keywords:
+  [
+    "sincronizar sesiones Garmin",
+    "enviar sesiones planificadas reloj",
+    "sincronización sesiones Apple Watch",
+    "sincronizar COROS Wahoo Suunto",
+    "sincronización 7 días sesiones",
+  ]
+---
+
+# Sincronizar sesiones planificadas con relojes y ciclocomputadores
+
+Cuando tus sesiones están en **Calendario**, Trainingload.ai puede enviar automáticamente los próximos 7 días de entrenamientos estructurados de resistencia y fuerza a tu reloj, ciclocomputador o plataforma de entrenamiento. Activa **Exportar sesiones planificadas** en tu plataforma conectada —o abre la app de iPhone para Apple Watch— y tendrás tus objetivos en la muñeca antes de salir.
+
+## Antes de empezar
+
+- Confirma tu zona horaria y sistema de unidades (métrico o imperial) en [Perfil, umbrales y zonas](/es/docs/guide/profile-thresholds-zones), ya que la ventana de 7 días y las unidades de ritmo, piscina y peso siguen esos ajustes.
+- Configura un **largo de piscina predeterminado** (`25m`, `50m` o `25yd`) si vas a enviar sesiones de natación en piscina.
+- Conecta al menos una plataforma compatible en [Conectar Strava, Garmin y COROS](/es/docs/guide/connect-third-party-platforms), o inicia sesión en la app de iPhone para sincronizar con Apple Watch.
+
+## 1. Plataformas compatibles de un vistazo
+
+| Plataforma | Cómo sincroniza | Deportes compatibles | Conviene saber |
+| --- | --- | --- | --- |
+| **Garmin Connect (Internacional)** | Sincronización automática a 7 días + envío manual individual | Carrera, Ciclismo, Natación en piscina, Fuerza (+55 ejercicios estándar mapeados), Estiramientos/Recuperación | Requiere **Garmin Connect Internacional** (`connect.garmin.com`) con permiso de entrenamientos activado. Las cuentas de la región de China (`connect.garmin.cn`) no admiten envío en la nube. |
+| **Intervals.icu** | Sincronización automática a 7 días (más sincronización bidireccional opcional del plan) | Carrera, Ciclismo, Natación, Fuerza, sesiones de texto libre | Disponible tanto en Cloud como en Autohospedaje, mediante OAuth o clave API. |
+| **Wahoo** | Sincronización automática a 7 días + envío manual individual | Carrera y Ciclismo (interior y exterior) | Natación, fuerza y sesiones solo de texto se omiten automáticamente. |
+| **COROS** | Sincronización automática a 7 días + envío manual individual | Carrera, Trail Running, Ciclismo, Natación, Fuerza | Se envía directamente a tu calendario de entrenamiento COROS. |
+| **Suunto** | Sincronización automática a 7 días + envío manual individual | Sesiones estructuradas de resistencia mediante SuuntoPlus Guides | Fuerza y sesiones solo de texto no son compatibles. |
+| **Apple Watch** | Sincronización local mediante la app de iPhone | Sesiones estructuradas de resistencia compatibles con Apple WorkoutKit | Apple no ofrece envío en la nube; abrir la app de Trainingload.ai en iPhone programa tus próximas sesiones en el reloj. |
+
+Strava y Polar no ofrecen APIs públicas para enviar sesiones planificadas; úsalas para importar actividades completadas y datos de salud. Liftosaur admite envíos manuales individuales de sesiones de fuerza cuando está conectado.
+
+## 2. Activar la sincronización automática de sesiones
+
+Todas las plataformas en la nube compatibles comparten el mismo interruptor **Exportar sesiones planificadas**:
+
+1. En la web, abre **Cuenta → Conexiones de terceros** (o **Perfil → Menú → Autorización de datos** en móvil).
+2. Abre tu plataforma conectada (Garmin, Intervals.icu, Wahoo, COROS o Suunto).
+3. Activa **Exportar sesiones planificadas** y guarda.
+
+Con este interruptor activo, Trainingload.ai mantiene actualizados automáticamente los próximos 7 días y retira las sesiones que canceles o muevas fuera de esa ventana. Desactivarlo pausa las actualizaciones automáticas sin impedir el envío manual individual cuando está soportado.
+
+<DocsScreenshot
+  id="third-party-workout-sync-settings"
+  title="Ajustes de sincronización de sesiones planificadas"
+  description="Activa Exportar sesiones planificadas en las plataformas compatibles para mantener sincronizados automáticamente los próximos 7 días."
+  route="Cuenta → Conexiones de terceros"
+/>
+
+Para **Apple Watch**, abre la app de Trainingload.ai en iPhone con conexión y revisa el estado de sincronización del reloj en tu sesión programada o en la pantalla de grabación. La app programa directamente las próximas sesiones en tu Apple Watch emparejado.
+
+## 3. Cómo se mantiene al día la sincronización automática a 7 días
+
+Una vez activada, Trainingload.ai sincroniza las sesiones publicadas desde **hoy hasta los próximos 7 días**:
+
+- **Actualizaciones en segundos**: cada vez que añades, editas, reprogramas o eliminas una sesión publicada dentro de los próximos 7 días —o confirmas un borrador del AI Coach o aplicas una plantilla oficial— el cambio se envía automáticamente en instantes. Si borras una sesión o la mueves más allá de la ventana de 7 días, la copia antigua se elimina del calendario externo para que no queden entrenamientos obsoletos en tu reloj.
+- **Refresco nocturno diario**: una vez al día alrededor de las 2:00 AM en tu zona horaria, Trainingload.ai envía automáticamente las nuevas sesiones que entran en la ventana de 7 días. Las sesiones ya sincronizadas sin cambios no se vuelven a enviar.
+- **Varias sesiones el mismo día**: programar dos sesiones en una misma fecha (como una carrera por la mañana y fuerza por la tarde) envía ambas por separado y en orden sin sobrescribir ninguna.
+- **Manda el calendario de sesiones**: añadir un marcador de día (como Descanso o Nota) nunca elimina en silencio una sesión programada; solo mover o borrar la propia sesión cambia lo que aparece en tu reloj.
+
+## 4. Qué lado prevalece cuando editas una sesión
+
+Para las plataformas de relojes (Garmin, Wahoo, COROS, Suunto), Trainingload.ai actúa como tu calendario principal:
+
+- **Sin cambios en Trainingload.ai**: si no has editado una sesión en Trainingload.ai desde que se sincronizó, la sincronización automática no sobrescribirá pequeños retoques hechos dentro de la app del fabricante.
+- **Editada en Trainingload.ai**: cambiar el título, bloques, objetivos o fecha en Trainingload.ai actualiza automáticamente la copia y fecha en la plataforma de tu reloj.
+- **Eliminada en la app del fabricante**: si borras manualmente una sesión sincronizada en Garmin Connect u otra app oficial, la sincronización automática respeta esa decisión y no la recreará sola. Para volver a enviarla después, haz una pequeña edición en Trainingload.ai o usa el envío manual desde el detalle de la sesión.
+
+En **Intervals.icu** puedes elegir exportación unidireccional o sincronización bidireccional de sesiones planificadas; consulta [Integraciones con apps de entrenamiento](/es/docs/guide/integrations) para evitar conflictos bidireccionales.
+
+## 5. Qué ocurre si un dispositivo no admite algún detalle
+
+Cada reloj entiende distintos objetivos y ejercicios de fuerza, por lo que cada sesión termina en uno de tres resultados:
+
+- **Sincronización completa**: todos los bloques, objetivos y parámetros del deporte pasan de forma nativa.
+- **Sincronizada con notas en los pasos**: la sesión principal —bloques, duraciones o distancias y objetivos clave de ritmo, potencia o pulso— llega intacta al reloj, mientras que los detalles extra no nativos se guardan en las notas del paso. En Garmin:
+  - **Más de 55 ejercicios estándar de fuerza** se mapean nativamente; los ejercicios personalizados sin mapeo usan un ejercicio genérico de fuerza de cuerpo completo con el nombre exacto en las notas del paso.
+  - **Rangos de repeticiones** (como `8-12`) envían el mínimo como objetivo del reloj e incluyen el rango completo (por ejemplo, `8-12 reps`) en las notas.
+  - **Indicaciones de RPE / esfuerzo** aparecen en las notas del paso, y las **sesiones de estiramiento o recuperación** se sincronizan como entrenamientos genéricos conservando duraciones e instrucciones.
+- **No compatible (omitida)**: si una plataforma no puede representar un deporte o formato (como natación o fuerza en Wahoo, o sesiones solo de texto en Garmin), Trainingload.ai omite esa sesión limpiamente e indica el motivo sin interrumpir el resto de la semana.
+
+## 6. Garmin Internacional frente a la región de China
+
+- **Garmin Connect Internacional (`connect.garmin.com`)**: admite creación, actualización, reprogramación y eliminación automática de sesiones planificadas cuando concedes permiso de importación de entrenamientos en OAuth.
+- **Garmin Connect China (`connect.garmin.cn`)**: Garmin no abre su Training API en la nube para cuentas de la región de China, por lo que el envío automático en la nube no está disponible allí. Como alternativa, exporta un archivo FIT desde el detalle de la sesión o desde el [Editor de sesiones](/es/workout-editor) e impórtalo manualmente.
+
+## Verifica la configuración
+
+- Vuelve a abrir tu plataforma conectada en **Cuenta → Conexiones de terceros** y confirma que **Exportar sesiones planificadas** sigue activado.
+- Añade o edita una sesión publicada para mañana en **Calendario**, espera unos segundos a que aparezca en el calendario de la app del fabricante y sincroniza tu reloj con esa app.
+- Borra una sesión sincronizada o muévela a más de 7 días y verifica que desaparece del calendario externo.
+- Comprueba que las unidades de ritmo, largo de piscina y peso en fuerza coincidan en tu reloj con tu ajuste métrico o imperial.
+
+## Solución de problemas
+
+- **Una sesión de los próximos 7 días no está en mi reloj:** confirma que esté **publicada** en Calendario (los borradores sin confirmar del AI Coach no se envían), comprueba que **Exportar sesiones planificadas** esté activado y sincroniza el reloj con su app oficial (Garmin Connect, COROS, Suunto, Wahoo o la app Watch del iPhone).
+- **Garmin dice que la sincronización de sesiones no está disponible para mi cuenta:** comprueba que usas Garmin Connect Internacional (`connect.garmin.com`) y no la región de China (`connect.garmin.cn`), y vuelve a conectar si dejaste sin marcar el permiso de importación de entrenamientos en OAuth.
+- **Una sesión se sincronizó con notas en los pasos:** tu entrenamiento está en el reloj con sus bloques y objetivos principales intactos. Abre las notas del paso en el reloj o la app oficial para ver indicaciones como RPE, rangos de repeticiones o nombres personalizados de ejercicios.
+- **Una sesión se omitió por no compatible:** revisa la tabla de plataformas arriba (por ejemplo, Wahoo solo admite Carrera y Ciclismo), cambia a un deporte compatible o exporta manualmente un archivo FIT.
+- **Borré una sesión en Garmin Connect y quiero recuperarla:** haz una edición rápida de esa sesión en Trainingload.ai o lanza un envío manual desde su detalle.
+- **Apple Watch no muestra la sesión de hoy:** abre la app de Trainingload.ai en iPhone con conexión para que actualice y programe las próximas sesiones en tu Apple Watch emparejado.
+
+## Próximos pasos
+
+- Revisa autorizaciones y direcciones de sincronización en [Conectar Strava, Garmin y COROS](/es/docs/guide/connect-third-party-platforms).
+- Estandariza nombres de fuerza para un mejor mapeo en Garmin en [Biblioteca de ejercicios de fuerza](/es/docs/guide/exercise-library).
+- Graba sesiones con sensores Bluetooth y Apple Watch en [Grabación móvil](/es/docs/guide/mobile-recording).

@@ -18,6 +18,7 @@ export type MutationAppliedToolResult<UiPayload = unknown> = {
   riskTier: CoachActionRiskTier;
   summary: string;
   undoUntil: string | null;
+  undoneAt?: string | null;
   payload: UiPayload;
 };
 
@@ -56,7 +57,8 @@ export function readCoachMutationReceipt<UiPayload>(
     type: row.type,
     riskTier: row.riskTier,
     summary: row.summary,
-    undoUntil: row.undoUntil,
+    undoUntil: row.undoneAt ? null : row.undoUntil,
+    undoneAt: row.undoneAt ?? null,
     createdAt: row.createdAt,
     payloadForUi: asRecord(row.invocationPayload)?.value as UiPayload,
   };
@@ -72,7 +74,8 @@ export function toCoachMutationReceipt<UiPayload>(
     type: result.type,
     riskTier: result.riskTier,
     summary: result.summary,
-    undoUntil: result.undoUntil?.toISOString() ?? null,
+    undoUntil: result.undoneAt ? null : (result.undoUntil?.toISOString() ?? null),
+    ...(result.undoneAt ? { undoneAt: result.undoneAt.toISOString() } : {}),
     payload: result.payloadForUi,
   };
 }

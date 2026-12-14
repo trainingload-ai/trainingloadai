@@ -1,30 +1,69 @@
 "use client";
 
-import { cn } from "@/lib/utils";
-import { sectionStackClassName, sectionTitleSpacingClassName } from "@/components/ui/section-header";
 import * as React from "react";
 import {
+  keepPreviousData,
   useInfiniteQuery,
   useMutation,
   useQueryClient,
 } from "@tanstack/react-query";
-import { useVirtualizer } from "@tanstack/react-virtual";
 import { useTranslations } from "next-intl";
+import {
+  CheckmarkCircle02Icon,
+  Notification01Icon,
+} from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
+import { Skeleton } from "@/components/ui/skeleton";
+import { LoadErrorState } from "@/components/ui/load-error-state";
 import { useSetPageTitle } from "@/hooks/useSetPageTitle";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   listNotifications,
+  markAllNotificationsRead,
   markNotificationRead,
   type NotificationItem,
 } from "@/api/notifications";
+import { Button } from "@/components/ui/button";
+import { MainScrollPageShell } from "@/components/layout/MainScrollPageShell";
+import { sectionTitleSpacingClassName } from "@/components/ui/section-header";
 import { NotificationListRow } from "@/components/notifications/NotificationListRow";
 import { NotificationDetailModal } from "@/components/notifications/NotificationDetailModal";
 import { MobileNotificationsPanel } from "@/components/mobile-app/components/MobileMeNotificationsPanel";
 import { useMobileViewport } from "@/hooks/use-mobile";
 import { queryKeys } from "@/lib/query-keys";
+import { cn } from "@/lib/utils";
 import { usePublicDemo } from "@/public-demo/public-demo-provider";
+import { PUBLIC_DEMO_CAPABILITIES } from "@shared/public-demo-policy";
 
 const PAGE_SIZE = 30;
+
+function NotificationRowsSkeleton({ label }: { label?: string }) {
+  return (
+    <div
+      role={label ? "status" : undefined}
+      aria-label={label}
+      className="divide-y divide-divider overflow-hidden rounded-card bg-card shadow-card"
+    >
+      {Array.from({ length: 3 }, (_, index) => (
+        <div
+          key={index}
+          className="flex items-start gap-3 px-4 py-4"
+          aria-hidden="true"
+        >
+          <Skeleton className="mt-1 size-8 shrink-0 rounded-control bg-muted" />
+          <div className="min-w-0 flex-1 space-y-2">
+            <div className="flex items-center justify-between gap-3">
+              <Skeleton className="h-3 w-20 rounded-xs bg-muted" />
+              <Skeleton className="h-3 w-24 rounded-xs bg-muted" />
+            </div>
+            <Skeleton className="h-4 w-2/5 rounded-xs bg-muted" />
+            <Skeleton className="h-3 w-3/4 rounded-xs bg-muted" />
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
 
 export default function NotificationsPage() {
   const t = useTranslations("notifications");
@@ -33,7 +72,9 @@ export default function NotificationsPage() {
 
   if (isMobile === undefined) {
     return (
-      <div className="h-[420px] animate-pulse rounded-surface bg-muted pc:hidden" />
+      <MainScrollPageShell maxWidthClass="max-w-4xl" className="pb-8">
+        <NotificationRowsSkeleton />
+      </MainScrollPageShell>
     );
   }
 
@@ -48,8 +89,11 @@ function DesktopNotificationsPage() {
   const [detailItem, setDetailItem] = React.useState<NotificationItem | null>(
     null,
   );
+  const loadMoreRef = React.useRef<HTMLDivElement>(null);
 
-  const parentRef = React.useRef<HTMLDivElement>(null);
+  const canReadNotifications =
+    !publicDemo.active ||
+    publicDemo.can(PUBLIC_DEMO_CAPABILITIES.NOTIFICATIONS_READ);
 
   const infinite = useInfiniteQuery({
     queryKey: queryKeys.notifications.infinite(tab),
@@ -60,7 +104,8 @@ function DesktopNotificationsPage() {
         unread: tab === "unread",
       }),
     initialPageParam: 0,
-    enabled: !publicDemo.active,
+    enabled: canReadNotifications,
+    placeholderData: keepPreviousData,
     getNextPageParam: (lastPage) => {
       const nextOffset = lastPage.offset + lastPage.items.length;
       if (nextOffset < lastPage.total) return nextOffset;
@@ -73,32 +118,31 @@ function DesktopNotificationsPage() {
     [infinite.data?.pages],
   );
 
-  const virtualizer = useVirtualizer({
-    count: flatItems.length,
-    getScrollElement: () => parentRef.current,
-    estimateSize: () => 92,
-    overscan: 8,
-    measureElement:
-      typeof window !== "undefined" && "HTMLElement" in window
-        ? (el) => el.getBoundingClientRect().height
-        : undefined,
-  });
-
-  const virtualItems = virtualizer.getVirtualItems();
-
   React.useEffect(() => {
-    const last = virtualItems[virtualItems.length - 1];
-    if (!last) return;
     if (
-      last.index >= flatItems.length - 3 &&
-      infinite.hasNextPage &&
-      !infinite.isFetchingNextPage
+      !infinite.hasNextPage ||
+      infinite.isFetchingNextPage ||
+      typeof IntersectionObserver === "undefined"
     ) {
-      void infinite.fetchNextPage();
+      return;
     }
+    const target = loadMoreRef.current;
+    if (!target) return;
+    const root =
+      typeof document !== "undefined"
+        ? document.getElementById("main-content")
+        : null;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          void infinite.fetchNextPage();
+        }
+      },
+      { root, rootMargin: "160px" },
+    );
+    observer.observe(target);
+    return () => observer.disconnect();
   }, [
-    virtualItems,
-    flatItems.length,
     infinite.hasNextPage,
     infinite.isFetchingNextPage,
     infinite.fetchNextPage,
@@ -106,6 +150,15 @@ function DesktopNotificationsPage() {
 
   const markRead = useMutation({
     mutationFn: (id: string) => markNotificationRead(id),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({
+        queryKey: queryKeys.root.notifications,
+      });
+    },
+  });
+
+  const markAllRead = useMutation({
+    mutationFn: () => markAllNotificationsRead(),
     onSuccess: () => {
       void queryClient.invalidateQueries({
         queryKey: queryKeys.root.notifications,
@@ -130,76 +183,133 @@ function DesktopNotificationsPage() {
   };
 
   return (
-    <div className={cn("flex min-h-0 flex-col gap-3", sectionStackClassName)}>
-      <h1 className={cn("text-lg font-semibold tracking-tight", sectionTitleSpacingClassName)}>{t("title")}</h1>
-
-      <Tabs value={tab} onValueChange={(v) => setTab(v as "unread" | "all")}>
-        <TabsList className="w-full max-w-md">
-          <TabsTrigger value="unread" className="flex-1">
-            {labels.unread}
-            {unreadCount > 0 ? (
-              <span className="ml-2 inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-emerald-500/15 px-1.5 text-mobile-caption pc:text-xs text-emerald-700 dark:text-emerald-300">
-                {unreadCount}
-              </span>
-            ) : null}
-          </TabsTrigger>
-          <TabsTrigger value="all" className="flex-1">
-            {labels.all}
-          </TabsTrigger>
-        </TabsList>
-        <TabsContent value="unread" className="hidden" />
-        <TabsContent value="all" className="hidden" />
-      </Tabs>
-
-      <div
-        ref={parentRef}
-        className="min-h-0 w-full overflow-y-auto rounded-md border border-neutral-200/70 bg-white/40 dark:border-white/10 dark:bg-white/5"
-        style={{
-          height: "min(72dvh, calc(100dvh - 12rem))",
-          maxHeight: "72dvh",
+    <MainScrollPageShell maxWidthClass="max-w-4xl" className="pb-8">
+      <Tabs
+        value={tab}
+        onValueChange={(value) => {
+          if (value === "unread" || value === "all") setTab(value);
         }}
+        className="flex min-w-0 flex-col gap-3 pc:gap-0"
       >
-        {isInitialLoading ? (
-          <div className="p-4 text-sm text-muted-foreground">
-            {labels.loading}
+        <header
+          className={cn(
+            "flex flex-wrap items-center justify-between gap-3 py-1",
+            sectionTitleSpacingClassName,
+          )}
+        >
+          <div className="flex min-w-0 flex-wrap items-center gap-3">
+            <h1 className="text-subheading font-semibold tracking-tight text-foreground">
+              {t("title")}
+            </h1>
+            <TabsList aria-label={t("title")} className="h-8 w-fit">
+              <TabsTrigger
+                value="unread"
+                className="h-6 gap-2 px-3 py-1 text-caption"
+              >
+                <span>{labels.unread}</span>
+                {unreadCount > 0 ? (
+                  <span className="inline-flex h-4 min-w-4 items-center justify-center rounded-badge bg-brand-soft px-1 text-caption leading-none tabular-nums text-brand-text">
+                    {unreadCount}
+                  </span>
+                ) : null}
+              </TabsTrigger>
+              <TabsTrigger
+                value="all"
+                className="h-6 px-3 py-1 text-caption"
+              >
+                {labels.all}
+              </TabsTrigger>
+            </TabsList>
           </div>
-        ) : flatItems.length === 0 ? (
-          <div className="p-4 text-sm text-muted-foreground">
-            {labels.empty}
-          </div>
-        ) : (
-          <div
-            className="relative w-full"
-            style={{ height: `${virtualizer.getTotalSize()}px` }}
-          >
-            {virtualItems.map((vi) => {
-              const it = flatItems[vi.index];
-              if (!it) return null;
-              return (
-                <div
-                  key={it.id}
-                  data-index={vi.index}
-                  ref={virtualizer.measureElement}
-                  className="absolute left-0 top-0 w-full px-3 py-1.5"
-                  style={{ transform: `translateY(${vi.start}px)` }}
-                >
-                  <NotificationListRow
-                    item={it}
-                    unreadLabel={labels.unreadBadge}
-                    onClick={() => onRowClick(it)}
-                  />
-                </div>
-              );
-            })}
-          </div>
-        )}
 
-        {infinite.isFetchingNextPage ? (
-          <div className="border-t px-3 py-2 text-center text-mobile-caption pc:text-xs text-muted-foreground">
-            {t("loadingMore")}
-          </div>
-        ) : null}
-      </div>
+          <Button
+            type="button"
+            variant="secondary"
+            size="sm"
+            disabled={
+              publicDemo.active || unreadCount === 0 || markAllRead.isPending
+            }
+            onClick={() => markAllRead.mutate()}
+            className="shrink-0"
+          >
+            <HugeIcon
+              icon={CheckmarkCircle02Icon}
+              className="size-4"
+              aria-hidden="true"
+            />
+            <span>
+              {markAllRead.isPending ? t("markingAllRead") : t("markAllRead")}
+            </span>
+          </Button>
+        </header>
+
+        <TabsContent
+          value={tab}
+          className="mt-0 min-w-0 focus-visible:outline-none"
+        >
+          {isInitialLoading ? (
+            <NotificationRowsSkeleton label={labels.loading} />
+          ) : infinite.isError ? (
+            <div className="rounded-card bg-card shadow-card">
+              <LoadErrorState
+                compact
+                onRetry={() => void infinite.refetch()}
+                retrying={infinite.isFetching}
+              />
+            </div>
+          ) : flatItems.length === 0 ? (
+            <div className="flex flex-col items-center justify-center gap-2 rounded-card bg-card px-6 py-12 text-center shadow-card">
+              <div className="flex size-10 items-center justify-center rounded-full bg-muted text-muted-foreground">
+                <HugeIcon
+                  icon={Notification01Icon}
+                  className="size-5"
+                  aria-hidden="true"
+                />
+              </div>
+              <p className="text-body font-medium text-muted-foreground">
+                {labels.empty}
+              </p>
+            </div>
+          ) : (
+            <div className="overflow-hidden rounded-card bg-card shadow-card">
+              <ul
+                role="list"
+                aria-label={t("title")}
+                className="divide-y divide-divider"
+              >
+                {flatItems.map((it) => (
+                  <li key={it.id}>
+                    <NotificationListRow
+                      item={it}
+                      variant="page"
+                      unreadLabel={labels.unreadBadge}
+                      onClick={() => onRowClick(it)}
+                    />
+                  </li>
+                ))}
+              </ul>
+
+              {infinite.hasNextPage ? (
+                <div
+                  ref={loadMoreRef}
+                  className="border-t border-divider px-4 py-3 text-center"
+                >
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    disabled={infinite.isFetchingNextPage}
+                    onClick={() => void infinite.fetchNextPage()}
+                    className="text-caption text-muted-foreground hover:text-foreground"
+                  >
+                    {t("loadingMore")}
+                  </Button>
+                </div>
+              ) : null}
+            </div>
+          )}
+        </TabsContent>
+      </Tabs>
 
       <NotificationDetailModal
         item={detailItem}
@@ -210,6 +320,6 @@ function DesktopNotificationsPage() {
         receivedLabel={t("receivedAt")}
         noBody={t("noBody")}
       />
-    </div>
+    </MainScrollPageShell>
   );
 }

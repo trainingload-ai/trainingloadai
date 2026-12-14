@@ -9,7 +9,8 @@ import {
 import { cn } from "@/lib/utils";
 import { useTranslations } from "next-intl";
 import { useToolbar } from "./toolbar-provider";
-import { Undo2 } from "lucide-react";
+import { Undo02Icon } from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import React from "react";
 
 const UndoToolbar = React.forwardRef<HTMLButtonElement, ButtonProps>(
@@ -33,7 +34,7 @@ const UndoToolbar = React.forwardRef<HTMLButtonElement, ButtonProps>(
             ref={ref}
             {...props}
           >
-            {children ?? <Undo2 className="h-4 w-4" />}
+            {children ?? <HugeIcon icon={Undo02Icon} className="h-4 w-4" />}
           </Button>
         </TooltipTrigger>
         <TooltipContent>

@@ -1,28 +1,53 @@
 "use client";
 
+import type { HomeWidgetItem } from "@shared/home-workbench";
 import { cn } from "@/lib/utils";
-import { SectionHeader, sectionActionClassName } from "@/components/ui/section-header";
+import {
+  SectionCard,
+  SectionHeader,
+  SectionSurfaceBlock,
+  sectionActionClassName,
+} from "@/components/ui/section-header";
+import {
+  TodayDot,
+  todayColumnBgClassName,
+  todayDateLabelClassName,
+} from "@/components/ui/today-highlight";
 
 import { Skeleton } from "@/components/ui/skeleton";
+import {
+  ChartCardSkeleton,
+  ChartSkeleton,
+  MetricMiniCardSkeleton,
+  WeeklyLoadCardSkeleton,
+} from "@/components/charts/ChartSkeleton";
 import {
   generatedPlanThrough,
   isRollingPlan,
   type PlanPlanning,
 } from "@/lib/rolling-plan";
 import {
-  ArrowRight,
-  CalendarRange,
-  HeartPulse,
-  Link2,
-  Plus,
-  Route,
-  TrendingUp,
-  Zap,
-} from "lucide-react";
+  Add01Icon,
+  ArrowRight02Icon,
+  FlashIcon,
+  HealthIcon,
+  HelpCircleIcon,
+  Link02Icon,
+  Route02Icon,
+  TradeUpIcon,
+} from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
 import dynamic from "next/dynamic";
 import type { ReactNode } from "react";
-import { useCallback, useEffect, useMemo, useState } from "react";
-import { Link } from "@/i18n/navigation";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useSearchParams } from "next/navigation";
+import { Link, useRouter } from "@/i18n/navigation";
 import { PlanCreateLauncher } from "@/components/plan/plan-create-launcher";
 import dayjs from "dayjs";
 import { toast } from "sonner";
@@ -35,14 +60,9 @@ import {
   type V2HomePlanWorkout,
 } from "@/api/v2-home";
 import { usePMCData } from "@/api/usePMC";
-import {
-  getAiTodaySuggestion,
-  readAuthorizedWeatherLocation,
-  type AiTodaySuggestionResponse,
-} from "@/api/ai-today-suggestion";
-import { useQuery } from "@tanstack/react-query";
-import { createTodaySuggestionRefetchInterval } from "@/lib/today-suggestion-refresh";
-import { useQueryClient } from "@tanstack/react-query";
+import type { AiTodaySuggestionResponse } from "@/api/ai-today-suggestion";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useHomeTodayAdvice } from "./use-home-today-advice";
 import {
   getV2ActivitiesFeed,
   type V2ActivityListItem,
@@ -51,11 +71,11 @@ import { TimezoneProfilePromptDialog } from "./components/timezone-profile-promp
 import { HomeSuggestionCardStack } from "./components/home-suggestion-card-stack";
 import { HomeContinuationProposalCard } from "./components/home-continuation-proposal-card";
 import {
-  buildHomeWeeklyActualSummary,
-  buildHomeWeeklySummary,
   formatHomeMonthDay,
   formatHomeWeekday,
 } from "./home-weekly-summary";
+import { useLinkedWorkoutMetrics } from "@/hooks/use-linked-workout-metrics";
+import { buildDailyActualLoadMap } from "@/lib/linked-workout-metrics";
 import { ActivityUploadCard } from "@/components/activities/ActivityUploadCard";
 import { DeferredMount } from "@/components/deferred-mount";
 import {
@@ -66,11 +86,10 @@ import { usePlanWorkoutActions } from "@/hooks/usePlanWorkoutActions";
 import { useSetPageTitle } from "@/hooks/useSetPageTitle";
 import { useDeviceTimezone } from "@/hooks/use-device-timezone";
 import { useIsMobile, useMobileViewport } from "@/hooks/use-mobile";
+import { useChartPalette } from "@/hooks/useChartPalette";
 import { useStore, type TimeFormat } from "@/lib/store";
 import { queryKeys } from "@/lib/query-keys";
 import { MobilePullToRefresh } from "@/components/mobile-app/components/MobilePullToRefresh";
-import { useMobileNavigation } from "@/components/mobile-app/components/MobileNavigationProvider";
-import ThemeLogo from "@/components/ui/ThemeLogo";
 import { invalidateActivityDerivedCaches } from "@/lib/query-invalidation";
 import { MapThumbnail } from "@/components/activities/map-thumbnail";
 import { formatLocalMonthDayClock } from "@/lib/time-format";
@@ -78,15 +97,40 @@ import { formatSecondsToTime } from "@/utils/timeFormatter";
 import type { SportType } from "@/api/activities";
 import { getHomeWeekRange } from "./home-week-range";
 import { getLocalizedActivityTitle } from "@/lib/activity-title";
-import { useAiDataConsent } from "@/api/ai-data-consent";
 import { AiDataConsentReminder } from "@/components/ai-consent/AiDataConsentReminder";
 import { PlanWorkoutListRow } from "@/components/plan/plan-workout-list-row";
 import { WorkoutMiniChart } from "@/components/plan/mobile-plan-workout-row";
 import { getPlanWorkoutDisplayKind } from "@/components/plan/detail/plan-detail-utils";
-import { MobilePmcStatusPreview } from "./components/mobile-pmc-status-preview";
 import { WorkoutActionConfirm } from "@/components/plan/workout-action-confirm";
 import { usePublicDemo } from "@/public-demo/public-demo-provider";
+import { useHomeWorkbenchConfig } from "@/hooks/useHomeWorkbenchConfig";
+import { isHomeWidgetQuery } from "./home-widget-queries";
+import { MobileHomeHeaderControls } from "./components/MobileHomeHeaderControls";
+import {
+  HomeEditModeContentGuard,
+  HomeWorkbenchSections,
+} from "./components/HomeWorkbenchLeftSections";
+import { parseHomeMetricDeepLink } from "./home-metric-deeplink";
 import { resolveWorkoutSportLabelKind } from "@/lib/workout-sport-label";
+
+const HomeWorkbenchConfigurator = dynamic(
+  () =>
+    import("./components/HomeWorkbenchConfigurator").then(
+      (module) => module.HomeWorkbenchConfigurator,
+    ),
+  { ssr: false },
+);
+
+const DeepAnalyticsWidget = dynamic(
+  () =>
+    import("./components/DeepAnalyticsWidget").then(
+      (module) => module.DeepAnalyticsWidget,
+    ),
+  {
+    ssr: false,
+    loading: () => <ChartCardSkeleton variant="area" heightClassName="h-[220px]" />,
+  },
+);
 
 type TranslateFn = ReturnType<typeof useTranslations>;
 
@@ -96,14 +140,23 @@ const HomeWeeklyLoadChart = dynamic(
       (module) => module.HomeWeeklyLoadChart,
     ),
   {
+    ssr: false,
     loading: () => (
-      <div className="mx-4 h-44 animate-pulse rounded-lg bg-background/70" />
+      <div className="h-[130px] px-2 pt-2 pb-1 md:h-44">
+        <ChartSkeleton variant="bar" barCount={7} />
+      </div>
     ),
   },
 );
 
 const FitnessStateMiniCards = dynamic(() => import("./FitnessStateMiniCards"), {
-  loading: () => <Skeleton className="h-52 w-full" aria-hidden="true" />,
+  loading: () => (
+    <div className="flex flex-col gap-3">
+      <MetricMiniCardSkeleton />
+      <MetricMiniCardSkeleton />
+      <MetricMiniCardSkeleton />
+    </div>
+  ),
 });
 
 const MobileHealthOverviewSection = dynamic(
@@ -115,20 +168,10 @@ const MobileHealthOverviewSection = dynamic(
     ssr: false,
     loading: () => (
       <div className="space-y-3" aria-hidden="true">
-        <div className="h-5 w-24 animate-pulse rounded-xs bg-muted/60" />
-        <div className="h-36 animate-pulse rounded-surface bg-muted/45" />
+        <Skeleton className="h-4 w-24" />
+        <ChartCardSkeleton variant="area" heightClassName="h-[220px]" />
       </div>
     ),
-  },
-);
-
-const HomeMetricsOverviewSection = dynamic(
-  () =>
-    import("@/components/home/HomeMetricsOverviewSection").then(
-      (module) => module.HomeMetricsOverviewSection,
-    ),
-  {
-    loading: () => <Skeleton className="h-64 w-full" aria-hidden="true" />,
   },
 );
 
@@ -150,6 +193,7 @@ function buildHomeData(t: TranslateFn) {
   return {
     aiTodaySuggestion: {
       title: t("aiTodaySuggestion.title"),
+      headline: undefined as string | undefined,
       summary: t("aiTodaySuggestion.loading"),
       tags: [] as string[],
       weatherAttribution: null as
@@ -237,7 +281,7 @@ function buildHomeData(t: TranslateFn) {
         mobileHint: t("summaryMetrics.pmc.hint"),
         href: "/metrics/pmc",
         desktopHref: "/pmc",
-        icon: TrendingUp,
+        icon: TradeUpIcon,
       },
       {
         key: "power",
@@ -249,7 +293,7 @@ function buildHomeData(t: TranslateFn) {
         mobileHint: t("summaryMetrics.power.hint"),
         href: "/metrics/power",
         desktopHref: "/power",
-        icon: Zap,
+        icon: FlashIcon,
       },
       {
         key: "speed",
@@ -261,7 +305,7 @@ function buildHomeData(t: TranslateFn) {
         mobileHint: t("summaryMetrics.speed.hint"),
         href: "/metrics/pace",
         desktopHref: "/pace",
-        icon: Route,
+        icon: Route02Icon,
       },
       {
         key: "hr",
@@ -273,7 +317,7 @@ function buildHomeData(t: TranslateFn) {
         mobileHint: t("summaryMetrics.hr.hint"),
         href: "/metrics/hr",
         desktopHref: "/heart-rate",
-        icon: HeartPulse,
+        icon: HealthIcon,
       },
     ],
   };
@@ -297,7 +341,7 @@ function SectionTitle({ title, action, t }: { title: string; action?: string; t:
             className={sectionActionClassName}
           >
             {action}
-            <ArrowRight className="size-3.5" aria-hidden="true" />
+            <HugeIcon icon={ArrowRight02Icon} className="size-3.5" aria-hidden="true" />
           </button>
         ) : undefined
       }
@@ -328,6 +372,67 @@ function SoftPanel({
     <section className={className}>{children}</section>
   );
 }
+export function matchesHomeDeepLinkWidget(
+  widget: HomeWidgetItem,
+  deepLink: ReturnType<typeof parseHomeMetricDeepLink>,
+): boolean {
+  if (!deepLink) return false;
+  if (widget.type !== "deep_analytics") return false;
+  if (widget.metricKey !== deepLink.widgetKey) return false;
+  if (deepLink.sport && widget.sportType !== deepLink.sport) {
+    return false;
+  }
+  return true;
+}
+
+export function resolveHomeDeepLinkTargetWidgetId(
+  sections: ReadonlyArray<{ widgets: ReadonlyArray<HomeWidgetItem> }>,
+  deepLink: ReturnType<typeof parseHomeMetricDeepLink>,
+): string | null {
+  if (!deepLink) return null;
+  for (const section of sections) {
+    for (const widget of section.widgets) {
+      if (matchesHomeDeepLinkWidget(widget, deepLink)) {
+        return widget.id;
+      }
+    }
+  }
+  return null;
+}
+
+export function seedV2HomeQueryCache(
+  queryClient: ReturnType<typeof useQueryClient>,
+  sourceData: V2HomeResponse,
+  options?: { updatedAt?: number },
+) {
+  const updatedAt = options?.updatedAt ?? Date.now();
+  const seedIfAbsent = <T,>(
+    queryKey: readonly unknown[],
+    value: T | null | undefined,
+  ) => {
+    if (value === undefined || value === null) return;
+    if (queryClient.getQueryData(queryKey) !== undefined) return;
+    queryClient.setQueryData(queryKey, value, { updatedAt });
+  };
+  seedIfAbsent(queryKeys.pmc.fitnessStatus(), sourceData.fitnessStatus);
+  seedIfAbsent(queryKeys.pmc.extremes(), sourceData.pmcExtremes);
+  seedIfAbsent(queryKeys.user.settings(), sourceData.userSettings);
+  if (sourceData.sportProfiles?.RUN) {
+    seedIfAbsent(queryKeys.user.profile("RUN"), sourceData.sportProfiles.RUN);
+  }
+  if (sourceData.sportProfiles?.CYCLING) {
+    seedIfAbsent(
+      queryKeys.user.profile("CYCLING"),
+      sourceData.sportProfiles.CYCLING,
+    );
+  }
+  if (sourceData.sportProfiles?.SWIM) {
+    seedIfAbsent(queryKeys.user.profile("SWIM"), sourceData.sportProfiles.SWIM);
+  }
+  // HOME-01: Never overwrite an existing cached AI consent decision.
+  seedIfAbsent(queryKeys.ai.dataConsent(), sourceData.aiDataConsent);
+}
+
 /**
  * 加载对比图表
  * @param t 翻译函数
@@ -338,71 +443,90 @@ function LoadComparisonChart({
   t,
   homeData,
   plannedWorkouts = [],
+  planUnavailable = false,
 }: {
   t: TranslateFn;
   homeData: ReturnType<typeof buildHomeData>;
   plannedWorkouts?: V2HomePlanWorkout[];
+  planUnavailable?: boolean;
 }) {
   const locale = useLocale();
+  const tError = useTranslations("ErrorBoundary");
   const isMobileViewport = useMobileViewport();
+  const { progressColors } = useChartPalette();
   const [selectedDate, setSelectedDate] = useState<string | null>(null);
   const todayKey = String(homeData.today.isoDate).slice(0, 10);
   const { startDate, endDate, dateKeys } = useMemo(
     () => getHomeWeekRange(dayjs(todayKey)),
     [todayKey],
   );
-  const { data: pmcData, isLoading } = usePMCData({ startDate, endDate });
-  const chartPoints = useMemo(() => {
-    const pmcByDate = new Map(
-      (pmcData ?? []).map((item) => [String(item.date).slice(0, 10), item]),
-    );
-    const plannedByDate = new Map<string, number>();
-    for (const workout of plannedWorkouts) {
-      if (!workout.scheduledDate || workout.status === "MOVED") continue;
-      const key = String(workout.scheduledDate).slice(0, 10);
-      const workoutLoad =
-        typeof workout.estimatedLoad === "number" &&
-        Number.isFinite(workout.estimatedLoad)
-          ? Math.max(0, workout.estimatedLoad)
-          : 0;
-      plannedByDate.set(key, (plannedByDate.get(key) ?? 0) + workoutLoad);
-    }
-    return dateKeys.map((key, index) => {
-      const pmc = pmcByDate.get(key);
-      return {
-        key,
-        label: homeData.loadComparison.days[index]?.day ?? key,
-        actual: Number(pmc?.value) || 0,
-        planned: plannedByDate.get(key) ?? 0,
-        activityCount: pmc?.activityCount ?? 0,
-      };
-    });
-  }, [dateKeys, homeData.loadComparison.days, plannedWorkouts, pmcData]);
+  const {
+    data: pmcData,
+    isPending: isPmcLoading,
+    isError: isPmcError,
+    refetch: refetchPmc,
+  } = usePMCData({
+    startDate,
+    endDate,
+  });
+  const isActualLoadUnavailable = isPmcError && !pmcData;
+  const pmcByDate = useMemo(
+    () =>
+      new Map(
+        (pmcData ?? []).map((item) => [String(item.date).slice(0, 10), item]),
+      ),
+    [pmcData],
+  );
+  const dailyActualLoadByDate = useMemo(
+    () => (pmcData ? buildDailyActualLoadMap(pmcData) : undefined),
+    [pmcData],
+  );
+  const { metrics: weeklyMetrics } = useLinkedWorkoutMetrics({
+    workouts: plannedWorkouts,
+    dailyActualLoadByDate,
+    dateKeys,
+    todayKey,
+  });
+  const chartPoints = useMemo(
+    () =>
+      weeklyMetrics.days.map((day, index) => ({
+        key: day.dateKey,
+        label: homeData.loadComparison.days[index]?.day ?? day.dateKey,
+        actual: isActualLoadUnavailable ? 0 : day.actualLoad,
+        planned: day.plannedLoad,
+        activityCount: isActualLoadUnavailable
+          ? day.completedCount
+          : (pmcByDate.get(day.dateKey)?.activityCount ?? day.completedCount),
+      })),
+    [
+      weeklyMetrics.days,
+      homeData.loadComparison.days,
+      isActualLoadUnavailable,
+      pmcByDate,
+    ],
+  );
   const hasData = chartPoints.some(
-    (point) => point.actual > 0 || point.planned > 0,
+    (point) => (!isActualLoadUnavailable && point.actual > 0) || point.planned > 0,
   );
-  const weeklySummary = useMemo(
-    () => buildHomeWeeklySummary(plannedWorkouts, dateKeys),
-    [plannedWorkouts, dateKeys],
-  );
-  const weeklyActualSummary = useMemo(
-    () => buildHomeWeeklyActualSummary(chartPoints),
-    [chartPoints],
-  );
+  const plannedLoadRounded = Math.round(weeklyMetrics.plannedLoad);
+  const actualLoadRounded = isActualLoadUnavailable
+    ? null
+    : Math.round(weeklyMetrics.actualLoad);
   const sessionCountScale = Math.max(
     1,
-    ...weeklyActualSummary.activityCountsByDay,
-    ...weeklySummary.sessionBars.map((item) => item.planned),
+    ...weeklyMetrics.days.map((day) =>
+      Math.max(day.completedCount, day.plannedCount),
+    ),
   );
   const loadProgress =
-    weeklySummary.plannedLoad > 0
+    !isActualLoadUnavailable && weeklyMetrics.plannedLoad > 0
       ? Math.min(
           100,
           Math.round(
-            (weeklyActualSummary.load / weeklySummary.plannedLoad) * 100,
+            (weeklyMetrics.actualLoad / weeklyMetrics.plannedLoad) * 100,
           ),
         )
-      : 0;
+      : null;
   const selectedPoint =
     chartPoints.find(
       (point) =>
@@ -418,123 +542,210 @@ function LoadComparisonChart({
     label: chartDateFormat.format(dayjs(point.key).toDate()),
   }));
   const formatLoad = (value: number | undefined) =>
-    isLoading || value == null
+    value == null
       ? "—"
       : new Intl.NumberFormat(locale, {
           maximumFractionDigits: Math.abs(value) >= 100 ? 0 : 1,
         }).format(value);
 
   return (
-        <SoftPanel
-          className="flex flex-col gap-3"
-          header={<SectionHeader title={t("load.chartTitle")} />}
-        >
-          <div className="grid grid-cols-2 gap-2">
-            <div className="flex min-w-0 flex-col rounded-surface bg-surface-strong px-3 py-2.5 md:rounded-md md:bg-neutral-100 md:dark:bg-muted/45">
-              <div className="truncate text-mobile-caption font-medium text-muted-foreground pc:text-xs">
+    <SectionCard
+      className="@container/weekly-load p-3 @min-[480px]/weekly-load:p-4"
+      contentClassName="flex flex-col gap-2 @min-[480px]/weekly-load:gap-3"
+      header={
+        <SectionHeader
+          inset
+          className="min-h-8 pb-2 @min-[480px]/weekly-load:pb-3"
+          title={
+            <span className="inline-flex items-center gap-1">
+              <span>{t("load.chartTitle")}</span>
+              <TooltipProvider delayDuration={150}>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <button
+                      type="button"
+                      aria-label={t("load.loadUnitHintLabel")}
+                      className="inline-flex size-5 items-center justify-center rounded-full text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    >
+                      <HugeIcon
+                        icon={HelpCircleIcon}
+                        className="size-3.5"
+                        aria-hidden="true"
+                      />
+                    </button>
+                  </TooltipTrigger>
+                  <TooltipContent className="max-w-xs text-caption">
+                    {t("load.loadUnitHint")}
+                  </TooltipContent>
+                </Tooltip>
+              </TooltipProvider>
+            </span>
+          }
+        />
+      }
+    >
+      <div
+        data-testid="home-weekly-load-stats"
+        className="grid grid-cols-1 items-stretch gap-2 @min-[360px]/weekly-load:grid-cols-2 @min-[480px]/weekly-load:gap-3"
+      >
+        <SectionSurfaceBlock className="@container/weekly-stat flex h-full min-w-0 flex-col justify-between overflow-x-clip p-2 @min-[480px]/weekly-load:p-3">
+          <div className="flex min-w-0 flex-col gap-1">
+            <div className="flex min-w-0 flex-wrap items-baseline justify-between gap-x-2 gap-y-1">
+              <div className="min-w-0 truncate text-caption font-medium text-muted-foreground">
                 {t("load.weeklyTrainingLoad")}
               </div>
-              <div className="mt-2 flex items-end justify-between gap-2">
-                <div className="min-w-0 flex-1">
-                  <div
-                    data-testid="home-weekly-load"
-                    className="text-2xl font-semibold leading-none tabular-nums text-load"
-                  >
-                    {isLoading ? "—" : Math.round(weeklyActualSummary.load)}
-                  </div>
-                  <div className="mt-1 text-[10px] text-muted-foreground">{t("load.loadUnit")}</div>
+              {plannedLoadRounded > 0 ? (
+                <div className="shrink-0 whitespace-nowrap text-right text-caption tabular-nums text-muted-foreground">
+                  {t("load.goal")} {plannedLoadRounded}
                 </div>
-                {weeklySummary.plannedLoad > 0 ? (
-                  <div className="shrink-0 text-right">
-                    <div className="text-[10px] text-muted-foreground">
-                      {t("load.goal")} {weeklySummary.plannedLoad}
-                    </div>
-                    <div className="mt-0.5 text-sm font-semibold tabular-nums text-[hsl(var(--emerald-600))] dark:text-[hsl(var(--emerald-400))]">
-                      {loadProgress}%
-                    </div>
-                  </div>
-                ) : (
-                  <div className="max-w-24 shrink-0 text-right text-[10px] leading-4 text-muted-foreground">
-                    {t("load.noPlanTarget")}
-                  </div>
-                )}
+              ) : planUnavailable ? (
+                <div className="shrink-0 text-right text-caption text-muted-foreground">
+                  —
+                </div>
+              ) : (
+                <div className="shrink-0 text-right text-caption text-muted-foreground">
+                  {t("load.noPlanTarget")}
+                </div>
+              )}
+            </div>
+            <div className="flex min-w-0 flex-wrap items-baseline justify-between gap-x-2 gap-y-1">
+              <div className="flex min-w-0 items-baseline gap-1">
+                <span
+                  data-testid="home-weekly-load"
+                  className="shrink-0 text-title font-semibold leading-none tabular-nums text-load"
+                >
+                  {actualLoadRounded === null ? "—" : actualLoadRounded}
+                </span>
+                <span className="truncate text-caption text-muted-foreground">
+                  {t("load.loadUnit")}
+                </span>
               </div>
-              {weeklySummary.plannedLoad > 0 ? (
-                <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-neutral-200 dark:bg-neutral-800">
-                  <div
-                    aria-label={t("load.weeklyTrainingLoad")}
-                    aria-valuemax={100}
-                    aria-valuemin={0}
-                    aria-valuenow={loadProgress}
-                    className="h-full rounded-full bg-[hsl(var(--emerald-500))] dark:bg-[hsl(var(--emerald-400))]"
-                    role="progressbar"
-                    style={{ width: `${loadProgress}%` }}
-                  />
+              {isActualLoadUnavailable ? (
+                <button
+                  type="button"
+                  onClick={() => void refetchPmc()}
+                  className="shrink-0 text-right text-caption font-medium text-muted-foreground underline underline-offset-2 hover:text-foreground"
+                >
+                  {tError("retry")}
+                </button>
+              ) : plannedLoadRounded > 0 && loadProgress !== null ? (
+                <div className="shrink-0 text-right text-caption font-semibold tabular-nums text-success">
+                  {loadProgress}%
                 </div>
               ) : null}
             </div>
-
-            <div className="flex min-w-0 flex-col rounded-surface bg-surface-strong px-3 py-2.5 md:rounded-md md:bg-neutral-100 md:dark:bg-muted/45">
-              <div className="flex items-start justify-between gap-2">
-                <div className="min-w-0 flex-1 truncate text-mobile-caption font-medium text-muted-foreground pc:text-xs">
-                  {t("load.weeklySessionCount")}
-                </div>
-                <div className="shrink-0 text-right">
-                  <div className="flex items-baseline justify-end gap-1">
-                    <span className="text-2xl font-semibold leading-none tabular-nums">
-                      {weeklyActualSummary.activityCount}
-                    </span>
-                    {weeklySummary.plannedSessions > 0 ? (
-                      <span className="text-xs tabular-nums text-muted-foreground">
-                        / {weeklySummary.plannedSessions}
-                      </span>
-                    ) : null}
-                  </div>
-                  <div className="mt-1 text-[9px] text-muted-foreground">
-                    {weeklySummary.plannedSessions > 0
-                      ? `${t("load.completedLabel")} / ${t("load.goal")}`
-                      : t("load.completedLabel")}
-                  </div>
-                </div>
-              </div>
-              <div className="mt-auto flex items-end justify-between gap-1 pt-1">
-                {weeklySummary.sessionBars.map((bar, index) => {
-                  const actual = weeklyActualSummary.activityCountsByDay[index] ?? 0;
-                  const plannedHeight = Math.max(
-                    6,
-                    Math.round((Math.max(actual, bar.planned) / sessionCountScale) * 30),
-                  );
-                  const completedRatio =
-                    Math.max(actual, bar.planned) > 0 ? actual / Math.max(actual, bar.planned) : 0;
-                  return (
-                    <div key={dateKeys[index]} className="min-w-0 flex-1 text-center">
-                      <div
-                        aria-hidden="true"
-                        className="mx-auto flex w-full max-w-3 items-end overflow-hidden rounded-t-sm bg-neutral-200 dark:bg-neutral-700/80"
-                        style={{ height: plannedHeight }}
-                      >
-                        <div
-                          className="w-full bg-[hsl(var(--emerald-500))] dark:bg-[hsl(var(--emerald-400))]"
-                          style={{ height: plannedHeight * completedRatio }}
-                        />
-                      </div>
-                      <div className="mt-1 truncate text-[8px] text-muted-foreground">
-                        {homeData.loadComparison.days[index]?.day}
-                      </div>
-                    </div>
-                  );
-                })}
+          </div>
+          {plannedLoadRounded > 0 && loadProgress !== null ? (
+            <div className="mt-2">
+              <div
+                data-progress-track={progressColors.optimal.track}
+                className="h-2 w-full overflow-hidden rounded-full"
+                style={{
+                  backgroundColor: `var(--progress-optimal-track, ${progressColors.optimal.track})`,
+                }}
+              >
+                <div
+                  aria-label={t("load.weeklyTrainingLoad")}
+                  aria-valuemax={100}
+                  aria-valuemin={0}
+                  aria-valuenow={loadProgress}
+                  data-progress-fill={progressColors.optimal.fill}
+                  className="h-full rounded-full transition-[width] duration-300"
+                  role="progressbar"
+                  style={{
+                    width: `${loadProgress}%`,
+                    backgroundColor: `var(--progress-optimal-fill, ${progressColors.optimal.fill})`,
+                  }}
+                />
               </div>
             </div>
+          ) : null}
+        </SectionSurfaceBlock>
+
+        <SectionSurfaceBlock className="@container/weekly-stat flex h-full min-w-0 flex-col justify-between overflow-x-clip p-2 @min-[480px]/weekly-load:p-3">
+          <div className="flex min-w-0 flex-col gap-1 @min-[220px]/weekly-stat:flex-row @min-[220px]/weekly-stat:flex-wrap @min-[220px]/weekly-stat:items-baseline @min-[220px]/weekly-stat:justify-between @min-[220px]/weekly-stat:gap-x-2 @min-[220px]/weekly-stat:gap-y-1">
+            <div className="min-w-0 truncate text-caption font-medium text-muted-foreground">
+              {t("load.weeklySessionCount")}
+            </div>
+            <div className="flex shrink-0 items-baseline gap-1 whitespace-nowrap tabular-nums @min-[220px]/weekly-stat:text-right">
+              <span className="text-body font-semibold leading-none text-foreground">
+                {weeklyMetrics.completedCount}
+              </span>
+              {weeklyMetrics.plannedCount > 0 ? (
+                <span className="text-caption text-muted-foreground">
+                  / {weeklyMetrics.plannedCount}
+                </span>
+              ) : null}
+              <span className="text-caption text-muted-foreground">
+                {weeklyMetrics.plannedCount > 0
+                  ? `${t("load.completedLabel")}/${t("load.goal")}`
+                  : t("load.completedLabel")}
+              </span>
+            </div>
           </div>
-          <div className="rounded-surface bg-surface-strong px-2 pb-2 pt-2.5 md:rounded-xl md:bg-neutral-100 md:px-0 md:pt-4 md:dark:bg-muted/45">
-            <div className="mb-1 flex flex-wrap items-center justify-between gap-x-2 gap-y-1 px-1 text-[11px] text-muted-foreground md:mb-2 md:gap-3 md:px-4 md:text-xs">
-              <div className="flex min-w-0 items-center gap-3">
-                <span className="inline-flex items-center gap-1.5">
+          <div className="mt-2 flex min-w-0 items-stretch justify-between gap-0 @min-[200px]/weekly-stat:gap-1">
+            {weeklyMetrics.days.map((day, index) => {
+              const actual = day.completedCount;
+              const planned = day.plannedCount;
+              const plannedHeight = Math.max(
+                6,
+                Math.round((Math.max(actual, planned) / sessionCountScale) * 22),
+              );
+              const completedRatio =
+                Math.max(actual, planned) > 0
+                  ? actual / Math.max(actual, planned)
+                  : 0;
+              const isToday = day.dateKey === todayKey;
+              return (
+                <div
+                  key={day.dateKey}
+                  aria-current={isToday ? "date" : undefined}
+                  className={cn(
+                    "flex min-w-0 flex-1 flex-col items-center justify-end px-0 py-1 text-center @min-[240px]/weekly-stat:px-1",
+                    isToday && todayColumnBgClassName,
+                  )}
+                >
+                  <div
+                    aria-hidden="true"
+                    className="mx-auto flex w-full max-w-3 items-end overflow-hidden rounded-t-sm bg-track"
+                    style={{ height: plannedHeight }}
+                  >
+                    <div
+                      data-progress-fill={progressColors.optimal.fill}
+                      className="w-full"
+                      style={{
+                        height: plannedHeight * completedRatio,
+                        backgroundColor: `var(--progress-optimal-fill, ${progressColors.optimal.fill})`,
+                      }}
+                    />
+                  </div>
+                  <div
+                    className={cn(
+                      "mt-1 max-w-full truncate text-caption leading-none",
+                      isToday
+                        ? todayDateLabelClassName
+                        : "text-muted-foreground",
+                    )}
+                  >
+                    {homeData.loadComparison.days[index]?.day}
+                  </div>
+                  <div className="mt-1 flex h-2 items-center justify-center">
+                    {isToday ? <TodayDot className="h-1.5 w-1.5" /> : null}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </SectionSurfaceBlock>
+      </div>
+      <SectionSurfaceBlock className="min-w-0 overflow-x-clip px-2 pb-2 pt-3 @min-[480px]/weekly-load:px-3 @min-[480px]/weekly-load:pb-3 @min-[480px]/weekly-load:pt-4">
+            <div className="mb-1 flex min-w-0 flex-wrap items-center justify-between gap-x-2 gap-y-1 px-1 text-caption text-muted-foreground @min-[480px]/weekly-load:mb-2 @min-[480px]/weekly-load:gap-3 @min-[480px]/weekly-load:px-4">
+              <div className="flex min-w-0 flex-wrap items-center gap-3">
+                <span className="inline-flex shrink-0 items-center gap-2">
                   <span className="block h-[3px] w-3 shrink-0 rounded-full bg-palette-violet-600 dark:bg-palette-violet-400" />
                   {t("load.actual")}
                 </span>
-                <span className="inline-flex items-center gap-1.5">
+                <span className="inline-flex shrink-0 items-center gap-2">
                   <svg
                     aria-hidden="true"
                     width="12"
@@ -562,12 +773,14 @@ function LoadComparisonChart({
                   {t("load.expected")}
                 </span>
               </div>
-              <span className="shrink-0 tabular-nums text-muted-foreground">
+              <span className="min-w-0 break-words tabular-nums text-muted-foreground">
                 {isMobileViewport ? (
                   <>
                     {t("load.actual")}{" "}
                     <strong className="font-semibold text-foreground">
-                      {formatLoad(selectedPoint?.actual)}
+                      {isActualLoadUnavailable
+                        ? "—"
+                        : formatLoad(selectedPoint?.actual)}
                     </strong>
                     {" · "}
                     {t("load.expected")}{" "}
@@ -578,18 +791,33 @@ function LoadComparisonChart({
                 ) : (
                   t("load.todayValues", {
                     planned: formatLoad(selectedPoint?.planned),
-                    actual: formatLoad(selectedPoint?.actual),
+                    actual: isActualLoadUnavailable
+                      ? "—"
+                      : formatLoad(selectedPoint?.actual),
                   })
                 )}
               </span>
             </div>
-            {isLoading ? (
-              <Skeleton className="h-[130px] w-full md:h-44" />
+            {isPmcLoading && !hasData ? (
+              <div className="h-[130px] px-2 pt-2 pb-1 md:h-44">
+                <ChartSkeleton variant="bar" barCount={7} />
+              </div>
+            ) : isActualLoadUnavailable && !hasData ? (
+              <div className="flex h-[130px] flex-col items-center justify-center gap-2 text-sm text-muted-foreground md:mx-4 md:h-44">
+                <span>{tError("loadFailed")}</span>
+                <button
+                  type="button"
+                  onClick={() => void refetchPmc()}
+                  className="rounded-control bg-muted px-3 py-1 text-caption font-medium text-foreground transition-colors hover:bg-secondary"
+                >
+                  {tError("retry")}
+                </button>
+              </div>
             ) : hasData ? (
               <HomeWeeklyLoadChart
                 compact={isMobileViewport}
                 data={isMobileViewport ? mobileChartPoints : chartPoints}
-                className="h-[130px] max-md:[&_.recharts-cartesian-axis-tick_text]:text-[10px] md:h-44"
+                className="h-[130px] md:h-44"
                 xAxisHeight={isMobileViewport ? 24 : 30}
                 selectedKey={isMobileViewport ? selectedPoint?.key : undefined}
                 onPointSelect={isMobileViewport ? setSelectedDate : undefined}
@@ -603,8 +831,8 @@ function LoadComparisonChart({
                 {t("load.noData")}
               </div>
             )}
-          </div>
-        </SoftPanel>
+      </SectionSurfaceBlock>
+    </SectionCard>
   );
 }
 /**
@@ -634,14 +862,13 @@ function SummaryPanel({
         <SoftPanel className="flex flex-col gap-3" header={<SectionHeader title={t("summary.title")} />}>
           <div className="grid grid-cols-2 gap-2 pc:hidden">
             {homeData.summaryMetrics.map((item) => {
-              const Icon = item.icon;
               const mobileLabel = getMobileLabel(item);
               return (
                 <Link
                   key={item.key}
                   href={item.href}
                   aria-label={`${mobileLabel}, ${item.mobileValue}, ${item.mobileHint}`}
-                  className="group min-h-[124px] min-w-0 rounded-surface bg-neutral-100 p-3 transition-colors active:bg-neutral-200 dark:bg-muted/45 dark:active:bg-muted"
+                  className="group min-h-[124px] min-w-0 rounded-card bg-card p-3 shadow-card transition-colors active:bg-muted"
                 >
                   <div className="flex h-full min-h-[100px] flex-col justify-between gap-3">
                     <div className="flex items-start justify-between gap-2">
@@ -649,7 +876,7 @@ function SummaryPanel({
                         {mobileLabel}
                       </div>
                       <div className="flex size-9 shrink-0 items-center justify-center rounded-control bg-background text-muted-foreground dark:bg-black/20">
-                        <Icon className="size-4" aria-hidden="true" />
+                        <HugeIcon icon={item.icon} className="size-4" aria-hidden="true" />
                       </div>
                     </div>
                     <div className="min-w-0">
@@ -660,7 +887,7 @@ function SummaryPanel({
                         <div className="line-clamp-2 min-w-0 flex-1 text-mobile-caption leading-4 text-muted-foreground pc:text-xs">
                           {item.mobileHint}
                         </div>
-                        <ArrowRight className="size-3.5 shrink-0 text-muted-foreground" />
+                        <HugeIcon icon={ArrowRight02Icon} className="size-3.5 shrink-0 text-muted-foreground" />
                       </div>
                     </div>
                   </div>
@@ -668,35 +895,32 @@ function SummaryPanel({
               );
             })}
           </div>
-          <div className="hidden grid-cols-2 gap-3 pc:grid">
-            {homeData.summaryMetrics.map((item) => {
-              const Icon = item.icon;
-              return (
-                <Link
-                  key={item.key}
-                  href={item.desktopHref}
-                  className="group rounded-surface bg-neutral-100 px-3 py-3 transition-colors hover:bg-neutral-200 dark:bg-muted/45 dark:hover:bg-muted"
-                >
-                  <div className="flex items-center gap-3">
-                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-background text-muted-foreground transition-colors group-hover:text-foreground dark:bg-black/20">
-                      <Icon className="h-4 w-4" />
-                    </div>
-                    <div className="min-w-0 flex-1">
-                      <div className="flex items-center justify-between gap-3">
-                        <div className="truncate text-sm font-semibold">{item.title}</div>
-                        <span className="shrink-0 rounded-md bg-background px-2 py-0.5 text-mobile-unit text-muted-foreground pc:text-[10px] dark:bg-black/20">
-                          {item.label}
-                        </span>
-                      </div>
-                      <div className="mt-1 truncate text-mobile-caption text-muted-foreground pc:text-xs">
-                        {item.value} · {item.hint}
-                      </div>
-                    </div>
-                    <ArrowRight className="h-4 w-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:text-foreground" />
+          <div className="hidden grid-cols-1 gap-3 pc:grid @min-[520px]/home-col:grid-cols-2">
+            {homeData.summaryMetrics.map((item) => (
+              <Link
+                key={item.key}
+                href={item.desktopHref}
+                className="group rounded-card bg-card px-4 py-3 shadow-card transition-colors hover:bg-muted/60"
+              >
+                <div className="flex items-center gap-3">
+                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-background text-muted-foreground transition-colors group-hover:text-foreground dark:bg-black/20">
+                    <HugeIcon icon={item.icon} className="h-4 w-4" />
                   </div>
-                </Link>
-              );
-            })}
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center justify-between gap-3">
+                      <div className="truncate text-sm font-semibold">{item.title}</div>
+                      <span className="shrink-0 rounded-badge bg-muted px-2 py-1 text-caption text-muted-foreground">
+                        {item.label}
+                      </span>
+                    </div>
+                    <div className="mt-1 truncate text-mobile-caption text-muted-foreground pc:text-xs">
+                      {item.value} · {item.hint}
+                    </div>
+                  </div>
+                  <HugeIcon icon={ArrowRight02Icon} className="h-4 w-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:text-foreground" />
+                </div>
+              </Link>
+            ))}
           </div>
         </SoftPanel>
   );
@@ -712,7 +936,24 @@ function CurrentStatePanel() {
     <SoftPanel className="space-y-3">
       <FitnessStateMiniCards />
       {isMobileLayout ? (
-        <MobileHealthOverviewSection appearance="soft" />
+        <div
+          style={{
+            contentVisibility: "auto",
+            containIntrinsicSize: "auto none auto 420px",
+          }}
+        >
+          <DeferredMount
+            rootMargin="180px 0px"
+            fallback={
+              <div className="space-y-3" aria-hidden="true">
+                <Skeleton className="h-4 w-24" />
+                <ChartCardSkeleton variant="area" heightClassName="h-[220px]" />
+              </div>
+            }
+          >
+            <MobileHealthOverviewSection appearance="soft" />
+          </DeferredMount>
+        </div>
       ) : null}
     </SoftPanel>
   );
@@ -808,7 +1049,7 @@ function TodayExecutionPanel({
   return (
     <>
           <SoftPanel
-            className="flex flex-col gap-2 pc:gap-1.5"
+            className="flex flex-col gap-2"
             header={
               <SectionHeader
                 title={
@@ -841,15 +1082,15 @@ function TodayExecutionPanel({
                     className={sectionActionClassName}
                   >
                     <span className="hidden pc:inline">{t("todayExecution.enterToday")}</span>
-                    <ArrowRight className="size-3.5" aria-hidden="true" />
+                    <HugeIcon icon={ArrowRight02Icon} className="size-3.5" aria-hidden="true" />
                   </Link>
                 }
               />
             }
           >
-            <div className="space-y-1.5">
+            <div className="space-y-2">
               {homeData.today.plannedWorkouts.length === 0 ? (
-                <div className="rounded-surface bg-surface-strong px-3 py-2.5 text-sm text-muted-foreground pc:border pc:border-dashed pc:border-border/70 pc:bg-neutral-100 pc:px-4 pc:py-6 pc:dark:bg-muted/45">
+                <div className="rounded-card bg-surface px-4 py-5 text-sm text-muted-foreground">
                   {t("todayExecution.empty")}
                 </div>
               ) : null}
@@ -911,8 +1152,8 @@ function TodayExecutionPanel({
                           ]
                     }
                     footerLeading={
-                      <span className="inline-flex max-w-full items-center gap-1.5 text-mobile-caption text-muted-foreground pc:text-[11px]">
-                        <Link2 className="h-3.5 w-3.5 shrink-0" />
+                      <span className="inline-flex max-w-full items-center gap-2 text-caption text-muted-foreground">
+                        <HugeIcon icon={Link02Icon} className="h-3.5 w-3.5 shrink-0" />
                         <span className="truncate">
                           {workout.linkedActivity
                             ? t("todayExecution.linked", {
@@ -930,7 +1171,7 @@ function TodayExecutionPanel({
                             type="button"
                             disabled={pendingWorkoutId === workout.id}
                             onClick={() => setPendingPostponeWorkout(workout)}
-                            className="pointer-events-auto rounded-compact bg-background/35 px-1.5 py-0.5 text-mobile-caption text-muted-foreground/65 transition-colors hover:bg-background/80 hover:text-foreground disabled:cursor-not-allowed disabled:opacity-60 dark:bg-black/10 dark:hover:bg-muted pc:text-[11px]"
+                            className="pointer-events-auto rounded-control bg-muted px-2 py-1 text-caption text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground disabled:cursor-not-allowed disabled:opacity-60"
                           >
                             {pendingWorkoutId === workout.id
                               ? t("todayExecution.actionPending")
@@ -940,7 +1181,7 @@ function TodayExecutionPanel({
                             type="button"
                             disabled={pendingWorkoutId === workout.id}
                             onClick={() => setPendingSkipWorkout(workout)}
-                            className="pointer-events-auto rounded-compact bg-background/35 px-1.5 py-0.5 text-mobile-caption text-destructive/55 transition-colors hover:bg-destructive/10 hover:text-destructive disabled:cursor-not-allowed disabled:opacity-60 dark:bg-black/10 pc:text-[11px]"
+                            className="pointer-events-auto rounded-control bg-destructive-soft px-2 py-1 text-caption text-destructive transition-colors hover:bg-destructive/15 disabled:cursor-not-allowed disabled:opacity-60"
                           >
                             {t("todayExecution.actionSkip")}
                           </button>
@@ -1085,7 +1326,7 @@ function RecentActivityPanel({
                   className={sectionActionClassName}
                   aria-label={t("recentActivity.titleSection")}
                 >
-                  <ArrowRight className="size-3.5" aria-hidden="true" />
+                  <HugeIcon icon={ArrowRight02Icon} className="size-3.5" aria-hidden="true" />
                 </Link>
               }
             />
@@ -1093,22 +1334,23 @@ function RecentActivityPanel({
         >
           {list.length > 0 ? (
             <div className="space-y-3">
-              {list.map((activity) => {
+              {list.map((activity, index) => {
                 const statusText = statusLabel(activity.status);
                 return (
                   <Link
                     key={`${activity.id}-${activity.hashId}`}
                     href={`/activities/${activity.hashId}`}
-                    className="group flex items-center gap-3 rounded-md bg-neutral-100 p-2.5 transition-colors hover:bg-neutral-200 dark:bg-muted/45 dark:hover:bg-muted"
+                    className="group flex items-center gap-3 rounded-card bg-card p-3 shadow-card transition-colors hover:bg-muted/60"
                   >
                     <MapThumbnail
                       darkUrl={activity.mapThumbnailDarkUrl}
                       lightUrl={activity.mapThumbnailUrl}
+                      priority={index === 0}
                       sizes="96px"
                       className="h-20 w-24"
                       fallback={
                         <div className="flex h-full w-full items-center justify-center bg-secondary text-muted-foreground">
-                          <Route className="h-5 w-5" aria-hidden="true" />
+                          <HugeIcon icon={Route02Icon} className="h-5 w-5" aria-hidden="true" />
                         </div>
                       }
                     />
@@ -1120,19 +1362,19 @@ function RecentActivityPanel({
                           t("recentActivity.untitled"),
                         )}
                       </div>
-                      <div className="mt-0.5 text-mobile-caption pc:text-xs text-muted-foreground">
+                      <div className="mt-1 text-caption text-muted-foreground">
                         {activity.startTime
                           ? formatLocalMonthDayClock(activity.startTime, timeFormat)
                           : homeData.recentActivity.time}
                       </div>
-                      <div className="mt-0.5 truncate text-mobile-caption pc:text-xs text-muted-foreground">
+                      <div className="mt-1 truncate text-caption text-muted-foreground">
                         {typeof activity.distance === "number" && typeof activity.duration === "number"
                           ? `${(activity.distance / 1000).toFixed(1)} km · ${Math.round(activity.duration / 60)} min`
                           : homeData.recentActivity.summary}
                       </div>
                     </div>
                     {statusText ? (
-                      <span className="shrink-0 rounded-md bg-background px-2 py-0.5 text-mobile-unit pc:text-[10px] text-muted-foreground dark:bg-black/20">
+                      <span className="shrink-0 rounded-badge bg-muted px-2 py-1 text-caption text-muted-foreground">
                         {statusText}
                       </span>
                     ) : null}
@@ -1141,7 +1383,7 @@ function RecentActivityPanel({
               })}
             </div>
           ) : (
-            <div className="rounded-md bg-neutral-100 p-3 text-mobile-caption pc:text-xs text-muted-foreground dark:bg-muted/45">
+            <div className="rounded-card bg-surface p-4 text-caption text-muted-foreground">
               {homeData.recentActivity.summary}
             </div>
           )}
@@ -1181,70 +1423,196 @@ function HomeTwoColumnSection({
   t,
   timeFormat,
   plannedWorkouts,
+  planUnavailable = false,
+  suggestionNode,
+  workbench,
 }: {
   homeData: ReturnType<typeof buildHomeData>;
   t: TranslateFn;
   timeFormat: TimeFormat;
   plannedWorkouts?: V2HomePlanWorkout[];
+  planUnavailable?: boolean;
+  suggestionNode?: React.ReactNode;
+  workbench: ReturnType<typeof useHomeWorkbenchConfig>;
 }) {
   const isMobileViewport = useMobileViewport();
+  const searchParams = useSearchParams();
+  const router = useRouter();
+  const tWidgets = useTranslations("V2HomePage.workbenchWidgets");
+  const metricDeepLink = useMemo(
+    () => parseHomeMetricDeepLink(searchParams),
+    [searchParams],
+  );
+  const dismissMetricDeepLink = useCallback(() => {
+    router.replace("/");
+  }, [router]);
+  const deepLinkTargetWidgetId = useMemo(
+    () =>
+      resolveHomeDeepLinkTargetWidgetId(
+        [...workbench.config.leftSections, ...workbench.config.rightSections],
+        metricDeepLink,
+      ),
+    [
+      metricDeepLink,
+      workbench.config.leftSections,
+      workbench.config.rightSections,
+    ],
+  );
+  const standaloneDeepLinkNode =
+    metricDeepLink && !deepLinkTargetWidgetId ? (
+      <section
+        data-deep-link-standalone=""
+        data-deep-link-section={metricDeepLink.section}
+      >
+        <DeferredMount
+          fallback={<ChartCardSkeleton variant="area" heightClassName="h-[220px]" />}
+        >
+          <DeepAnalyticsWidget
+            metricKey={metricDeepLink.widgetKey}
+            sportType={metricDeepLink.sport}
+            sportOverride={metricDeepLink.sport}
+            initialFrom={metricDeepLink.from}
+            initialTo={metricDeepLink.to}
+            highlighted
+            onDismissFocus={dismissMetricDeepLink}
+            title={
+              tWidgets.has(metricDeepLink.widgetKey)
+                ? tWidgets(metricDeepLink.widgetKey)
+                : metricDeepLink.section.toUpperCase()
+            }
+          />
+        </DeferredMount>
+      </section>
+    ) : null;
 
-  return (
-    <div
-      className={
-        "flex flex-col gap-x-3 gap-y-0 " +
-        "md:grid md:grid-cols-[minmax(0,1fr)_320px] md:items-start"
+  const renderWeeklyLoad = () => (
+    <DeferredMount fallback={<WeeklyLoadCardSkeleton />}>
+      <LoadComparisonChart
+        homeData={homeData}
+        plannedWorkouts={plannedWorkouts}
+        planUnavailable={planUnavailable}
+        t={t}
+      />
+    </DeferredMount>
+  );
+
+  const renderTodayTraining = () => (
+    <TodayExecutionPanel homeData={homeData} t={t} />
+  );
+
+  const renderSummaryShortcuts = () => (
+    <SummaryPanel homeData={homeData} t={t} />
+  );
+
+  const renderCurrentState = () => (
+    <DeferredMount
+      fallback={
+        <div className="flex flex-col gap-3">
+          <MetricMiniCardSkeleton />
+          <MetricMiniCardSkeleton />
+          <MetricMiniCardSkeleton />
+        </div>
       }
     >
-      <main className="contents md:flex md:min-h-0 md:min-w-0 md:flex-col md:gap-0 md:order-none">
-        <div className="order-2 min-w-0 md:order-none">
-          <DeferredMount
-            fallback={<Skeleton className="h-64 w-full" aria-hidden="true" />}
-          >
-            <LoadComparisonChart
-              homeData={homeData}
-              plannedWorkouts={plannedWorkouts}
-              t={t}
+      <CurrentStatePanel />
+    </DeferredMount>
+  );
+
+  const renderRecentActivities = () => (
+    <DeferredMount
+      fallback={<ChartCardSkeleton variant="zones" heightClassName="h-64" />}
+    >
+      <RecentActivityPanel
+        homeData={homeData}
+        t={t}
+        timeFormat={timeFormat}
+      />
+    </DeferredMount>
+  );
+
+  const renderUploadTraining = () =>
+    isMobileViewport === false ? <HomeUploadTrainingDesktop t={t} /> : null;
+
+  return (
+    <div className="@container/home flex flex-col gap-3 overflow-x-clip">
+      {isMobileViewport === false ? (
+        <HomeWorkbenchConfigurator workbench={workbench} />
+      ) : null}
+
+      {isMobileViewport === true ? (
+        <div className="flex flex-col gap-2 sm:gap-3">
+          {standaloneDeepLinkNode}
+          {suggestionNode ? (
+            <section className="relative">
+              <HomeEditModeContentGuard isEditing={workbench.isEditing}>
+                {suggestionNode}
+              </HomeEditModeContentGuard>
+            </section>
+          ) : null}
+          <HomeWorkbenchSections
+            column="left"
+            sections={workbench.config.leftSections}
+            workbench={workbench}
+            renderWeeklyLoad={renderWeeklyLoad}
+            metricDeepLink={metricDeepLink}
+            deepLinkTargetWidgetId={deepLinkTargetWidgetId}
+            onDismissMetricDeepLink={dismissMetricDeepLink}
+            singleColumn
+            disableInlineEditing
+          />
+          <HomeWorkbenchSections
+            column="right"
+            sections={workbench.config.rightSections}
+            workbench={workbench}
+            metricDeepLink={metricDeepLink}
+            deepLinkTargetWidgetId={deepLinkTargetWidgetId}
+            onDismissMetricDeepLink={dismissMetricDeepLink}
+            singleColumn
+            disableInlineEditing
+          />
+        </div>
+      ) : (
+        <div
+          data-testid="home-workbench-grid"
+          className="grid grid-cols-1 gap-3 @min-[780px]/home:grid-cols-[minmax(0,1fr)_280px] @min-[780px]/home:items-start @min-[900px]/home:grid-cols-[minmax(0,1fr)_320px]"
+        >
+          <main className="@container/home-col flex min-h-0 min-w-0 flex-col gap-3">
+            {standaloneDeepLinkNode}
+            {suggestionNode ? (
+              <section className="relative">
+                <HomeEditModeContentGuard isEditing={workbench.isEditing}>
+                  {suggestionNode}
+                </HomeEditModeContentGuard>
+              </section>
+            ) : null}
+            <HomeWorkbenchSections
+              column="left"
+              sections={workbench.config.leftSections}
+              workbench={workbench}
+              renderWeeklyLoad={renderWeeklyLoad}
+              renderTodayTraining={renderTodayTraining}
+              renderSummaryShortcuts={renderSummaryShortcuts}
+              renderRecentActivities={renderRecentActivities}
+              metricDeepLink={metricDeepLink}
+              deepLinkTargetWidgetId={deepLinkTargetWidgetId}
+              onDismissMetricDeepLink={dismissMetricDeepLink}
             />
-          </DeferredMount>
-        </div>
-        <div className="order-1 min-w-0 md:order-none">
-          <TodayExecutionPanel homeData={homeData} t={t} />
-        </div>
-        <div className="order-4 min-w-0 md:order-none">
-          <SummaryPanel homeData={homeData} t={t} />
-        </div>
-        {isMobileViewport === false ? (
-          <div className="hidden min-w-0 md:block md:order-none">
-            <HomeMetricsOverviewSection />
-          </div>
-        ) : null}
-      </main>
-      <aside className="contents md:flex md:min-w-0 md:flex-col md:gap-0">
-        <div className="order-3 min-w-0 md:order-none">
-          <DeferredMount
-            fallback={<Skeleton className="h-52 w-full" aria-hidden="true" />}
-          >
-            <CurrentStatePanel />
-          </DeferredMount>
-        </div>
-        <div className="order-5 min-w-0 md:order-none">
-          <DeferredMount
-            fallback={<Skeleton className="h-64 w-full" aria-hidden="true" />}
-          >
-            <RecentActivityPanel
-              homeData={homeData}
-              t={t}
-              timeFormat={timeFormat}
+          </main>
+          <aside className="flex min-h-0 min-w-0 flex-col gap-3">
+            <HomeWorkbenchSections
+              column="right"
+              sections={workbench.config.rightSections}
+              workbench={workbench}
+              renderCurrentState={renderCurrentState}
+              renderRecentActivities={renderRecentActivities}
+              renderUploadTraining={renderUploadTraining}
+              metricDeepLink={metricDeepLink}
+              deepLinkTargetWidgetId={deepLinkTargetWidgetId}
+              onDismissMetricDeepLink={dismissMetricDeepLink}
             />
-          </DeferredMount>
+          </aside>
         </div>
-        {isMobileViewport === false ? (
-          <div className="order-7 hidden min-w-0 md:block md:order-none">
-            <HomeUploadTrainingDesktop t={t} />
-          </div>
-        ) : null}
-      </aside>
+      )}
     </div>
   );
 }
@@ -1253,58 +1621,83 @@ function EmptyHomePage({
   t,
   homeData,
   timeFormat,
+  workbench,
+  isTodayAdviceLoading = false,
+  isTodayAdviceConsentRequired = false,
+  canRecordTodayAdviceInteractions = true,
 }: {
   t: TranslateFn;
   homeData: ReturnType<typeof buildHomeData>;
   timeFormat: TimeFormat;
+  workbench: ReturnType<typeof useHomeWorkbenchConfig>;
+  isTodayAdviceLoading?: boolean;
+  isTodayAdviceConsentRequired?: boolean;
+  canRecordTodayAdviceInteractions?: boolean;
 }) {
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-col">
       <div className="flex flex-col gap-3">
       <header className="">
         <section className="relative">
-          <HomeSuggestionCardStack
-            suggestion={{
-              title: homeData.aiTodaySuggestion.title,
-              date: homeData.today.date,
-              weekday: homeData.today.weekday,
-              summary: homeData.aiTodaySuggestion.summary,
-              tags: homeData.aiTodaySuggestion.tags,
-              weatherAttribution: homeData.aiTodaySuggestion.weatherAttribution,
-              details: homeData.aiTodaySuggestion.details,
-            }}
-            suggestionPreviewLeading={<MobilePmcStatusPreview />}
-            suggestionLeadingActions={
-              <>
-                <PlanCreateLauncher
-                  variant="default"
-                  size="sm"
-                  className="w-8 px-0 pc:w-auto pc:px-3"
-                >
-                  <Plus data-icon="inline-start" aria-hidden />
-                  <span className="sr-only pc:not-sr-only">
-                    {t("empty.createPlan")}
-                  </span>
-                </PlanCreateLauncher>
-              </>
-            }
-          />
+          <HomeEditModeContentGuard isEditing={workbench.isEditing}>
+            <HomeSuggestionCardStack
+              isLoading={isTodayAdviceLoading}
+              isConsentRequired={isTodayAdviceConsentRequired}
+              canRecordInteractions={canRecordTodayAdviceInteractions}
+              suggestion={{
+                title: homeData.aiTodaySuggestion.title,
+                headline: homeData.aiTodaySuggestion.headline,
+                date: homeData.today.date,
+                weekday: homeData.today.weekday,
+                summary: homeData.aiTodaySuggestion.summary,
+                tags: homeData.aiTodaySuggestion.tags,
+                weatherAttribution: homeData.aiTodaySuggestion.weatherAttribution,
+                details: homeData.aiTodaySuggestion.details,
+              }}
+              suggestionLeadingActions={
+                <>
+                  <PlanCreateLauncher
+                    variant="default"
+                    size="sm"
+                    className="w-8 px-0 pc:w-auto pc:px-3"
+                  >
+                    <HugeIcon icon={Add01Icon} data-icon="inline-start" aria-hidden />
+                    <span className="sr-only pc:not-sr-only">
+                      {t("empty.createPlan")}
+                    </span>
+                  </PlanCreateLauncher>
+                </>
+              }
+            />
+          </HomeEditModeContentGuard>
         </section>
       </header>
 
-      <HomeContinuationProposalCard />
+      <HomeEditModeContentGuard isEditing={workbench.isEditing}>
+        <HomeContinuationProposalCard />
+      </HomeEditModeContentGuard>
 
       </div>
-      <HomeTwoColumnSection homeData={homeData} t={t} timeFormat={timeFormat} />
+      <HomeTwoColumnSection
+        homeData={homeData}
+        t={t}
+        timeFormat={timeFormat}
+        workbench={workbench}
+      />
       {/* <VipPricingPlansSection /> */}
     </div>
   );
 }
 
-function V2HomeDialogs() {
+function V2HomeDialogs({
+  workbench,
+}: {
+  workbench: ReturnType<typeof useHomeWorkbenchConfig>;
+}) {
   return (
     <>
       <TimezoneProfilePromptDialog />
+      <MobileHomeHeaderControls workbench={workbench} />
     </>
   );
 }
@@ -1519,67 +1912,130 @@ export default function V2HomePageClient({
   const queryClient = useQueryClient();
   const locale = useLocale();
   const tSidebar = useTranslations("sidebar");
-  const { timeFormat } = useStore();
+  const timeFormat = useStore((state) => state.timeFormat);
   const deviceTimezone = useDeviceTimezone();
   const publicDemo = usePublicDemo();
-  const aiConsent = useAiDataConsent({ enabled: !publicDemo.active });
-  const hasAiDataConsent = aiConsent.data?.granted === true;
-  const canUseAiSuggestion = publicDemo.active || hasAiDataConsent;
   useSetPageTitle(tSidebar("home"));
-  useMobileNavigation({
-    title: <ThemeLogo width={120} height={24} />,
-  });
+  const isMobileViewport = useMobileViewport();
   const baseHomeData = useMemo(() => buildHomeData(t), [t]);
   const shouldVerifyEmptyInitialData =
-    !initialData.activePlan &&
-    !initialData.recentActivity &&
-    !initialData.fitnessStatus &&
-    !initialData.profile;
-  const { data: latestHomeData } = useQuery({
+    initialData.activePlanStatus === "error" ||
+    (!initialData.activePlan &&
+      !initialData.recentActivity &&
+      !initialData.fitnessStatus &&
+      !initialData.profile);
+  const initialDataUpdatedAt = useRef(Date.now()).current;
+  const { data: latestHomeData, dataUpdatedAt: homeDataUpdatedAt } = useQuery({
     queryKey: [...queryKeys.home.v2(), locale] as const,
     queryFn: () => getV2Home(locale),
     initialData,
+    initialDataUpdatedAt: shouldVerifyEmptyInitialData
+      ? undefined
+      : initialDataUpdatedAt,
+    staleTime: 2 * 60_000,
     refetchOnMount: shouldVerifyEmptyInitialData ? "always" : true,
     refetchOnWindowFocus: true,
   });
   const sourceData = latestHomeData ?? initialData;
-  const activePlan = sourceData.activePlan;
-  const adviceRefetchInterval = useMemo(
-    () => createTodaySuggestionRefetchInterval(),
-    [],
-  );
-  const {
-    data: todayAdvice,
-    isPending: isTodayAdvicePending,
-    isError: isTodayAdviceError,
-  } = useQuery({
-    queryKey: [
-      "v2-home-today-advice",
-      locale,
-      deviceTimezone,
-      publicDemo.active
-        ? "public-demo"
-        : (aiConsent.data?.decidedAt ?? "consented"),
-    ] as const,
-    queryFn: async () =>
-      getAiTodaySuggestion(
-        locale,
-        deviceTimezone ?? undefined,
-        hasAiDataConsent ? await readAuthorizedWeatherLocation() : null,
-      ),
-    enabled: deviceTimezone !== null && canUseAiSuggestion,
-    meta: { errorSurface: "silent" },
-    staleTime: 0,
-    refetchOnMount: "always",
-    refetchInterval: adviceRefetchInterval,
-    refetchIntervalInBackground: false,
-    refetchOnWindowFocus: "always",
-    refetchOnReconnect: "always",
-    retry: false,
+  const didSeedInitialCacheRef = useRef(false);
+  // HP03: Seed SSR-fetched queries synchronously on both server and client
+  // before children mount so SSR HTML and initial client hydration produce
+  // identical DOM trees while avoiding duplicate mount-time GETs.
+  // Never overwrite an existing cached AI consent (HOME-01).
+  if (!didSeedInitialCacheRef.current) {
+    didSeedInitialCacheRef.current = true;
+    seedV2HomeQueryCache(queryClient, sourceData, {
+      updatedAt: initialDataUpdatedAt,
+    });
+  }
+  useEffect(() => {
+    const syncFreshSlice = <T,>(
+      queryKey: readonly unknown[],
+      value: T | null | undefined,
+    ) => {
+      if (value === undefined || value === null) return;
+      const existingUpdatedAt =
+        queryClient.getQueryState(queryKey)?.dataUpdatedAt ?? 0;
+      if (homeDataUpdatedAt > existingUpdatedAt) {
+        queryClient.setQueryData(queryKey, value, {
+          updatedAt: homeDataUpdatedAt,
+        });
+      }
+    };
+    syncFreshSlice(queryKeys.pmc.fitnessStatus(), sourceData.fitnessStatus);
+    syncFreshSlice(queryKeys.pmc.extremes(), sourceData.pmcExtremes);
+    syncFreshSlice(queryKeys.user.settings(), sourceData.userSettings);
+    if (sourceData.sportProfiles?.RUN) {
+      syncFreshSlice(
+        queryKeys.user.profile("RUN"),
+        sourceData.sportProfiles.RUN,
+      );
+    }
+    if (sourceData.sportProfiles?.CYCLING) {
+      syncFreshSlice(
+        queryKeys.user.profile("CYCLING"),
+        sourceData.sportProfiles.CYCLING,
+      );
+    }
+    if (sourceData.sportProfiles?.SWIM) {
+      syncFreshSlice(
+        queryKeys.user.profile("SWIM"),
+        sourceData.sportProfiles.SWIM,
+      );
+    }
+    // HOME-01: Never overwrite aiDataConsent once initialized in QueryClient.
+    if (
+      sourceData.aiDataConsent &&
+      queryClient.getQueryData(queryKeys.ai.dataConsent()) === undefined
+    ) {
+      queryClient.setQueryData(
+        queryKeys.ai.dataConsent(),
+        sourceData.aiDataConsent,
+      );
+    }
+  }, [
+    homeDataUpdatedAt,
+    queryClient,
+    sourceData.aiDataConsent,
+    sourceData.fitnessStatus,
+    sourceData.pmcExtremes,
+    sourceData.sportProfiles,
+    sourceData.userSettings,
+  ]);
+  const workbench = useHomeWorkbenchConfig({
+    fallbackPreferredSports: sourceData.profile?.preferredSports,
+    initialWorkbenchLayout: sourceData.workbenchLayout,
   });
-  const resolvedTodayAdvice = isTodayAdviceError
-    ? undefined
-    : (todayAdvice ?? sourceData.aiTodaySuggestion);
+  const tFitness = useTranslations("dashboard.fitnessStatus");
+  const tError = useTranslations("ErrorBoundary");
+  const { saveFailed, retrySave, settingsUnavailable } = workbench;
+  useEffect(() => {
+    if (!saveFailed && !settingsUnavailable) return;
+    const retrySettings = () => queryClient.refetchQueries({
+      queryKey: queryKeys.user.settings(),
+      exact: true,
+    });
+    const id = toast.error(saveFailed ? tFitness("saveFailed") : tError("loadFailed"), {
+      action: { label: tError("retry"), onClick: saveFailed ? retrySave : retrySettings },
+      duration: Infinity,
+    });
+    return () => { toast.dismiss(id); };
+  }, [queryClient, retrySave, saveFailed, settingsUnavailable, tError, tFitness]);
+  const activePlan = sourceData.activePlan;
+  const {
+    isLoading: isTodayAdviceLoading,
+    isError: isTodayAdviceError,
+    isConsentRequired: isTodayAdviceConsentRequired,
+    isVerified: isTodayAdviceVerified,
+    resolvedAdvice: resolvedTodayAdvice,
+  } = useHomeTodayAdvice({
+    locale,
+    deviceTimezone,
+    publicDemoActive: publicDemo.active,
+    serverTodayAdvice: sourceData.aiTodaySuggestion,
+    serverConsent: sourceData.aiDataConsent,
+    serverDataUpdatedAt: homeDataUpdatedAt || initialDataUpdatedAt,
+  });
   const homeData = useMemo(() => {
     const currentWeekIndex = activePlan?.currentWeekIndex ?? 1;
     const currentDayWorkouts =
@@ -1780,11 +2236,20 @@ export default function V2HomePageClient({
     tSports,
     timeFormat,
   ]);
-  const isTodayAdviceLoading =
-    !publicDemo.active &&
-    (!aiConsent.isFetchedAfterMount ||
-      (hasAiDataConsent && isTodayAdvicePending));
   const displayedHomeData = useMemo(() => {
+    if (isTodayAdviceConsentRequired) {
+      return {
+        ...homeData,
+        aiTodaySuggestion: {
+          ...homeData.aiTodaySuggestion,
+          title: baseHomeData.aiTodaySuggestion.title,
+          headline: tAiConsent("title"),
+          summary: tAiConsent("summary"),
+          tags: [tAiConsent("reviewAction")],
+          details: null,
+        },
+      };
+    }
     if (isTodayAdviceError) {
       return {
         ...homeData,
@@ -1807,31 +2272,20 @@ export default function V2HomePageClient({
         },
       };
     }
-    if (!publicDemo.active && !hasAiDataConsent) {
-      return {
-        ...homeData,
-        aiTodaySuggestion: {
-          ...homeData.aiTodaySuggestion,
-          title: tAiConsent("title"),
-          summary: tAiConsent("summary"),
-          tags: [tAiConsent("reviewAction")],
-        },
-      };
-    }
     return homeData;
   }, [
-    hasAiDataConsent,
+    baseHomeData.aiTodaySuggestion.title,
     homeData,
+    isTodayAdviceConsentRequired,
     isTodayAdviceLoading,
     isTodayAdviceError,
-    todayAdvice,
-    publicDemo.active,
     t,
     tAiConsent,
   ]);
   const refreshHome = useCallback(
     () =>
       Promise.all([
+        queryClient.invalidateQueries({ predicate: isHomeWidgetQuery }),
         queryClient.invalidateQueries({ queryKey: queryKeys.home.v2() }),
         queryClient.invalidateQueries({
           queryKey: queryKeys.home.recentActivities(),
@@ -1846,146 +2300,81 @@ export default function V2HomePageClient({
         queryClient.invalidateQueries({
           queryKey: queryKeys.pmc.fitnessStatus(),
         }),
+        queryClient.invalidateQueries({
+          queryKey: ["athlete-memory", "document"],
+        }),
       ]),
     [queryClient],
   );
 
-  if (!activePlan) {
+  const isActivePlanError = sourceData.activePlanStatus === "error";
+
+  if (!activePlan && !isActivePlanError) {
     return (
       <MobilePullToRefresh onRefresh={refreshHome}>
-        <V2HomeDialogs />
-        <div className="mx-auto w-full max-w-6xl px-1 pb-2">
-          <AiDataConsentReminder />
+        <V2HomeDialogs workbench={workbench} />
+        <div className="mx-auto w-full max-w-6xl empty:hidden">
+          <AiDataConsentReminder className="mb-3 sm:mb-4" />
         </div>
         <EmptyHomePage
           t={t}
           homeData={displayedHomeData}
           timeFormat={timeFormat}
+          workbench={workbench}
+          isTodayAdviceLoading={isTodayAdviceLoading}
+          isTodayAdviceConsentRequired={isTodayAdviceConsentRequired}
+          canRecordTodayAdviceInteractions={isTodayAdviceVerified}
         />
       </MobilePullToRefresh>
     );
   }
 
-  const rolling = isRollingPlan(activePlan);
-
   return (
     <MobilePullToRefresh onRefresh={refreshHome}>
-      <V2HomeDialogs />
+      <V2HomeDialogs workbench={workbench} />
       <div className="mx-auto flex w-full max-w-6xl flex-col pb-2">
-        <div className="flex flex-col gap-2">
-        <AiDataConsentReminder />
-        <header className="pc:px-1">
-          <div className="grid grid-cols-1 gap-2 pc:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] pc:gap-2">
-            <section className="relative min-w-0">
-              <HomeSuggestionCardStack
-                suggestion={{
-                  title: displayedHomeData.aiTodaySuggestion.title,
-                  date: displayedHomeData.today.date,
-                  weekday: displayedHomeData.today.weekday,
-                  summary: displayedHomeData.aiTodaySuggestion.summary,
-                  tags: displayedHomeData.aiTodaySuggestion.tags,
-                  weatherAttribution:
-                    displayedHomeData.aiTodaySuggestion.weatherAttribution,
-                  details: displayedHomeData.aiTodaySuggestion.details,
-                }}
-                suggestionPreviewLeading={<MobilePmcStatusPreview />}
-              />
-            </section>
-
-            <div className="hidden min-w-0 flex-col gap-1.5 pc:flex">
-              <div className="flex items-center gap-2 text-mobile-caption text-muted-foreground pc:min-h-8 pc:text-xs">
-                <CalendarRange className="h-3.5 w-3.5 shrink-0" aria-hidden />
-                <span className="truncate">{homeData.currentPlan.title}</span>
-              </div>
-
-              <Link
-                href="/plan"
-                className="group flex min-h-[150px] min-w-0 flex-1 flex-col rounded-surface bg-neutral-100 px-4 pt-3 pb-2 text-foreground transition-colors hover:bg-neutral-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring dark:bg-surface-strong dark:hover:bg-muted"
-              >
-                <div className="flex flex-wrap items-start gap-x-3 gap-y-1.5">
-                  <h1 className="min-w-0 flex-[1_1_9rem] break-words text-base font-semibold leading-6 tracking-normal">
-                    {displayedHomeData.currentPlan.cycle}
-                  </h1>
-                  <span className="ms-auto max-w-full shrink-0 rounded-md bg-background px-2 py-0.5 text-mobile-caption text-muted-foreground pc:text-[11px]">
-                    {rolling
-                      ? rollingT("shortTitle")
-                      : displayedHomeData.currentPlan.weekLabel}
-                  </span>
-                </div>
-
-                {displayedHomeData.currentPlan.metaSummary ? (
-                  <p className="mt-1 truncate text-mobile-caption text-muted-foreground pc:text-xs">
-                    {displayedHomeData.currentPlan.metaSummary}
-                  </p>
-                ) : null}
-
-                {displayedHomeData.currentPlan.totalWorkouts > 0 ? (
-                  <div className="mt-2 h-1 overflow-hidden rounded-full bg-foreground/10 dark:bg-white/10">
-                    <div
-                      aria-label={displayedHomeData.currentPlan.title}
-                      aria-valuemax={100}
-                      aria-valuemin={0}
-                      aria-valuenow={Math.min(
-                        100,
-                        Math.round(
-                          (displayedHomeData.currentPlan.completedWorkouts /
-                            displayedHomeData.currentPlan.totalWorkouts) *
-                            100,
-                        ),
-                      )}
-                      className="h-full rounded-full bg-[hsl(var(--emerald-500))] dark:bg-[hsl(var(--emerald-400))]"
-                      role="progressbar"
-                      style={{
-                        width: `${Math.min(
-                          100,
-                          Math.round(
-                            (displayedHomeData.currentPlan.completedWorkouts /
-                              displayedHomeData.currentPlan.totalWorkouts) *
-                              100,
-                          ),
-                        )}%`,
-                      }}
-                    />
-                  </div>
-                ) : null}
-
-                <div className="mt-3 min-w-0 pb-3">
-                  <div className="flex items-center justify-between gap-2 text-mobile-caption text-muted-foreground pc:text-[11px]">
-                    <span>
-                      {displayedHomeData.currentPlan.nextSessionLabel}
-                    </span>
-                    {displayedHomeData.currentPlan.nextSessionDate ? (
-                      <span className="shrink-0 tabular-nums">
-                        {displayedHomeData.currentPlan.nextSessionDate}
-                      </span>
-                    ) : null}
-                  </div>
-                  <div className="mt-0.5 truncate text-sm font-medium leading-5 text-foreground">
-                    {displayedHomeData.currentPlan.nextSessionTitle}
-                  </div>
-                </div>
-
-                <div className="mt-auto flex items-center justify-between gap-3 border-t border-foreground/8 pt-2.5 text-mobile-caption font-medium text-foreground transition-colors pc:text-xs dark:border-white/8">
-                  <span>{t("header.viewCurrentPlan")}</span>
-                  <ArrowRight className="h-3.5 w-3.5 shrink-0 transition-transform group-hover:translate-x-0.5" />
-                </div>
-              </Link>
-            </div>
+        <AiDataConsentReminder className="mb-3 sm:mb-4" />
+        {isActivePlanError ? (
+          <div
+            role="alert"
+            data-testid="home-active-plan-error-banner"
+            className="mb-3 flex items-center justify-between gap-3 rounded-card bg-surface px-4 py-3 text-sm text-foreground"
+          >
+            <span>{tError("loadFailed")}</span>
+            <button
+              type="button"
+              onClick={() => void refreshHome()}
+              className="shrink-0 rounded-control bg-muted px-3 py-1 text-caption font-medium text-foreground transition-colors hover:bg-secondary"
+            >
+              {tError("retry")}
+            </button>
           </div>
-          {/* <div className="mt-2 flex flex-wrap items-center justify-end gap-2">
-            <PlanCreateLauncher className="inline-flex items-center gap-1.5 rounded-md bg-foreground px-3 py-2 text-sm font-medium text-background transition-opacity hover:opacity-90">
-              <Plus className="h-4 w-4" />
-              {t("empty.createPlan")}
-            </PlanCreateLauncher>
-          </div> */}
-        </header>
-
-        </div>
+        ) : null}
         <HomeTwoColumnSection
           homeData={displayedHomeData}
           t={t}
           timeFormat={timeFormat}
           plannedWorkouts={sourceData.activePlan?.currentWeekWorkouts}
+          planUnavailable={isActivePlanError}
+          workbench={workbench}
+          suggestionNode={
+            <HomeSuggestionCardStack
+              isLoading={isTodayAdviceLoading}
+              isConsentRequired={isTodayAdviceConsentRequired}
+              canRecordInteractions={isTodayAdviceVerified}
+              suggestion={{
+                title: displayedHomeData.aiTodaySuggestion.title,
+                headline: displayedHomeData.aiTodaySuggestion.headline,
+                date: displayedHomeData.today.date,
+                weekday: displayedHomeData.today.weekday,
+                summary: displayedHomeData.aiTodaySuggestion.summary,
+                tags: displayedHomeData.aiTodaySuggestion.tags,
+                weatherAttribution:
+                  displayedHomeData.aiTodaySuggestion.weatherAttribution,
+                details: displayedHomeData.aiTodaySuggestion.details,
+              }}
+            />
+          }
         />
         {/* <VipPricingPlansSection /> */}
       </div>

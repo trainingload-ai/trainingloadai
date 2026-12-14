@@ -1,92 +1,78 @@
 ---
-title: Notificaciones y revisiones automáticas
-description: Gestiona las notificaciones de Trainingload.ai y elige qué revisiones de actividad, diarias, semanales, mensuales y de plan puede ejecutar la IA automáticamente.
+title: Notificaciones
+description: Revisa resultados de importación de actividades, alertas de sincronización y avisos de cuenta en web y móvil con estado leído y no leído sincronizado entre dispositivos.
 keywords:
-  ["revisión de entrenamiento con IA", "automatización de revisiones", "notificaciones de Trainingload.ai"]
+  [
+    "notificaciones Trainingload.ai",
+    "bandeja de notificaciones",
+    "alertas importación actividades",
+    "notificaciones sincronización sesiones",
+  ]
 ---
 
-# Notificaciones y revisiones automáticas
+# Notificaciones
 
-Usa las notificaciones para comprobar los resultados de importación y las revisiones completadas. Con la automatización de revisiones activada, las revisiones diarias, semanales o mensuales elegibles pueden generarse sin tener que solicitarlas una por una.
+**Notificaciones** reúne resúmenes de importaciones de archivos en segundo plano, alertas de sincronización o exportación con plataformas externas y avisos de cuenta en un solo lugar, para que no tengas que quedarte mirando una barra de progreso. Las alertas están ligadas a tu cuenta y su estado leído/no leído se sincroniza entre web y móvil.
 
-## Antes de activar la automatización
+## Antes de empezar
 
-- Configura la zona horaria correcta para delimitar los cortes diarios, semanales y mensuales.
-- Importa tus actividades con regularidad y mantén actualizado tu plan activo.
-- Vincula las actividades completadas cuando quieras revisar la ejecución del plan.
-- Comprueba los permisos de tu cuenta y tu disponibilidad de uso de IA.
+- Inicia sesión con la misma cuenta de Trainingload.ai en web y móvil.
+- Si acabas de lanzar una subida por lotes o importación desde plataforma, dale un momento para terminar en segundo plano y consulta Notificaciones para ver el resumen.
 
-## Tipos de notificaciones
+## 1. Abrir y gestionar tu bandeja de Notificaciones
 
-Las notificaciones pueden incluir mensajes generales del sistema, actualizaciones de planes de entrenamiento continuos y revisiones de entrenamiento completadas. Los diálogos de importación también pueden avisarte de que recibirás una notificación cuando termine un lote en segundo plano, así que no hace falta dejar el diálogo abierto.
+- **Web**: haz clic en el icono de campana de la barra superior para abrir el desplegable de notificaciones (o panel inferior en navegadores móviles), y pulsa **Ver todo** para abrir la bandeja completa **Vista general → Notificaciones**.
+- **Móvil**: abre **Perfil → Notificaciones**.
 
-Desde Notificaciones puedes:
+Dentro de **Notificaciones** puedes:
 
-- Abrir la revisión o el destino relacionado.
-- Marcar una notificación como leída.
-- Marcar todas las notificaciones como leídas.
+- Cambiar entre las pestañas **No leídas** y **Todas**, con el contador de no leídas junto a la pestaña;
+- Hacer clic en cualquier aviso para leer el detalle completo: los avisos con acción directa (como resúmenes de importación) te llevan directamente a **Actividades** o a la página correspondiente;
+- Abrir un aviso individual para marcarlo leído, o pulsar **Marcar todo como leído** para limpiar de una vez todas las insignias.
 
-Marcar una notificación como leída no elimina la actividad, el plan ni la conversación del entrenador subyacentes.
-
-## Lee una revisión de entrenamiento
-
-Las revisiones diarias enumeran las actividades del día anterior, las semanales resumen la última semana completada por deporte y las mensuales agrupan por semanas el último mes natural completado. Cuando están disponibles, los comentarios del entrenador destacan qué fue bien, qué conviene vigilar y un foco para el siguiente periodo. Selecciona cualquier actividad citada para consultar el registro original.
-
-Las revisiones semanales también muestran días de entrenamiento, duración media por sesión y carga de entrenamiento cuando está disponible. Varias sesiones en el mismo día cuentan como un único día de entrenamiento.
-
-La duración del sueño, la VFC (HRV) y la frecuencia cardíaca en reposo aparecen cuando hay registros disponibles. Las revisiones diarias utilizan los registros de recuperación del día siguiente y tu línea base reciente cuando puede calcularse. Las revisiones semanales y mensuales muestran cuántos días se registraron y comparan con el periodo anterior cuando las lecturas son comparables.
-
-En la web, las barras emparejadas comparan ambos periodos. Las tablas conservan los valores y muestran la variación porcentual para el número de sesiones, la duración y las métricas de recuperación comparables cuando el valor anterior es superior a cero.
-
-## Configura la automatización de revisiones
-
-Abre **Cuenta → Automatización de revisiones con IA** en la web o el panel equivalente de cuenta en el móvil.
+Marcar una notificación como leída solo borra el indicador de no leída: nunca elimina tus actividades, plan de entrenamiento ni conversaciones con el AI Coach.
 
 <DocsScreenshot
-  id="review-automation-mobile"
-  title="Automatización de revisiones con IA"
-  description="Elige qué revisiones elegibles de actividad, diarias, semanales, mensuales y de plan pueden ejecutarse automáticamente."
-  route="Yo → Automatización de revisiones con IA"
-  platform="mobile"
+  id="notifications-inbox-web"
+  title="Bandeja de Notificaciones en web"
+  description="Alterna entre No leídas y Todas, revisa alertas de importación o sincronización en segundo plano y marca avisos como leídos."
+  imageAlt="Bandeja web de Notificaciones mostrando pestañas No leídas y Todas, alertas de importación y Marcar todo como leído"
+  route="Vista general → Notificaciones"
 />
 
-Los interruptores disponibles pueden incluir:
+## 2. Qué genera una notificación
 
-- Revisión de actividad.
-- Revisión diaria.
-- Revisión semanal.
-- Revisión mensual.
-- Revisión de plan.
+Las notificaciones hacen seguimiento de tareas en segundo plano y cambios de estado clave para que no necesites mantener ventanas abiertas:
 
-La disponibilidad de la automatización depende de tu suscripción y de los límites de uso de IA. Activar un interruptor autoriza esa categoría de revisión, pero no garantiza un resultado útil si faltan los datos necesarios de actividad o de plan.
+- **Subidas por lotes e importaciones históricas**: resúmenes de finalización, elementos omitidos o fallos parciales en subidas FIT / TCX / GPX y archivos históricos de Garmin, con enlace directo a **Actividades**.
+- **Alertas de sincronización y exportación con terceros**: avisos cuando falla exportar o sincronizar una actividad con un proveedor externo para que puedas revisarlo y resolverlo.
+- **Avisos de cuenta y sistema**: mensajes importantes de estado de la cuenta, junto con avisos históricos anteriores conservados en **Todas** como referencia.
 
-## Asegúrate de que la revisión cuente con tus registros
+## 3. ¿Quieres analizar entrenamientos recientes o tu carga?
 
-Antes de confiar en la automatización:
+Notificaciones gestiona alertas de importación y sincronización y nunca consume créditos automáticamente en segundo plano. Cuando quieras comentarios sobre una actividad completada o una revisión amplia de carga y recuperación recientes, pulsa el botón **AI Coach** en la esquina superior derecha para abrir el panel lateral (o pasa a **AI Coach** a pantalla completa, o a la pestaña **Coach** en móvil) y pregunta directamente en el chat.
 
-1. Confirma la zona horaria, ya que los cortes diarios y semanales dependen de ella.
-2. Importa tus actividades completadas con constancia.
-3. Mantén al día tu plan activo.
-4. Vincula las actividades completadas a sus sesiones planificadas.
-5. Añade el RPE de la sesión o el contexto de estado actual cuando sea relevante.
+Por ejemplo:
 
-## Lanza una revisión manualmente
+- **Análisis de una sola sesión**: *«¿Cómo respondieron mi ritmo y mi frecuencia cardíaca en el rodaje tempo de 10 km de ayer frente a mi objetivo planificado?»*
+- **Revisión de tendencia reciente**: *«Revisa mi volumen de entrenamiento, evolución PMC, sueño y HRV de esta semana: ¿debería ajustar algo la próxima semana?»*
 
-Cuando el producto muestre controles de revisión manual, puedes solicitar una revisión del último día, semana o mes completados sin modificar tu programación automática. Los trabajos de revisión se ejecutan en segundo plano. Espera a que terminen antes de enviar otra solicitud.
+Cualquier cambio en sesiones, Marcadores de día o umbrales que sugiera el AI Coach espera en la barra **Cambios pendientes** encima del cuadro de mensaje hasta que pulses **Confirmar cambios**.
 
-## Verifica el resultado
+## Verifica el flujo
 
-- Los interruptores guardados permanecen activados tras volver a abrir los ajustes.
-- Una revisión completada genera una notificación o una entrada en el entrenador.
-- Al abrir la notificación se navega a la revisión esperada.
-- La revisión cita la ventana temporal, el plan o la actividad correctos.
+- Marcar avisos como leídos en **Vista general → Notificaciones** en web actualiza **Perfil → Notificaciones** en móvil tras refrescar.
+- Limpiar avisos no leídos nunca elimina actividades, sesiones planificadas ni chats.
+- Completar una subida por lotes añade una notificación resumen con conteos de importados, omitidos o fallidos y enlace a **Actividades**.
 
 ## Solución de problemas
 
-Si no aparece una revisión, comprueba tu plan de suscripción, el consumo de IA, la zona horaria, la disponibilidad de datos y si el trabajo en segundo plano sigue ejecutándose. Para fallos en acciones estructuradas, abre [Solución de problemas](/es/docs/guide/troubleshooting).
+- **Notificaciones parece vacía:** comprueba si estás en la pestaña **No leídas** y cambia a **Todas** para ver mensajes anteriores.
+- **No apareció ningún informe automático de IA tras importar una actividad:** es el comportamiento esperado; las importaciones solo envían notificaciones de estado cuando procede y nunca gastan créditos automáticamente. Abre el **AI Coach** en cualquier momento para preguntar por una actividad o bloque reciente.
+- **Los contadores de no leídas no coinciden entre web y móvil:** desliza para actualizar en móvil o recarga en web, y confirma que ambos dispositivos usan la misma cuenta.
 
-Volver a solicitar la revisión no aportará las actividades que falten y puede consumir uso de IA. Comprueba antes que las actividades se hayan importado y procesado. Si ya se está generando una revisión, espera a su resultado.
+## Próximos pasos
 
-## Próximo paso
-
-Lee [Entrenador con IA](/es/docs/guide/ai-coach) para entender las sesiones de revisión, las tarjetas estructuradas, los borradores de plan y los ajustes confirmables.
+- Descubre cómo consultar sobre sesiones sueltas, tendencias de carga y ajustes en [AI Coach](/es/docs/guide/ai-coach).
+- Adopta un hábito sencillo de 15 minutos con [Revisión semanal de entrenamiento](/es/docs/workflow/weekly-review).
+- Inspecciona parciales, gráficas de sensores y comparación con el plan en [Detalle de actividad](/es/docs/guide/activity-detail).

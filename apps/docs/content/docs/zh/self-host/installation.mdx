@@ -1,8 +1,8 @@
 ---
 title: 自托管快速安装
-description: 验证 Trainingload.ai 签名发行包，安装本地实例，认领 Owner 账号，并创建第一份可验证备份。
+description: 验证 Trainingload.ai 签名发行包，部署本地实例，创建个人账号，并完成第一份可验证备份。
 seoTitle: "Trainingload.ai 自托管安装教程：验证签名并安全部署"
-seoDescription: 在 Linux、macOS 或 Windows 上按正式流程验证并安装 Trainingload.ai 自托管发行包，认领 Owner，检查就绪状态并完成首次备份。
+seoDescription: 在 Linux、macOS 或 Windows 上验证并安装 Trainingload.ai 自托管发行包，创建本地账号、检查运行状态并完成首次备份。
 keywords:
   [
     "Trainingload.ai 安装",
@@ -16,32 +16,32 @@ keywords:
 
 ## 完成结果
 
-完成后，你会得到一个正在运行的本地 Trainingload.ai 实例、一个已认领的 Owner 账号、通过的健康检查，以及第一份经过验证的备份。
+走完本指南后，你会在本机得到一个正常运行中的 Trainingload.ai 实例、一个专属个人账号、通过的健康检查，以及第一份经过完整性校验的备份。
 
 ## 开始前
 
-准备以下任一种受支持宿主机：
+准备一台符合以下任一环境的电脑或服务器：
 
-- `amd64` 或 `arm64` 的 Ubuntu 24.04；
+- `amd64` 或 `arm64` 架构的 Ubuntu 24.04；
 - 使用 Docker Desktop 的 Apple Silicon macOS；
-- 使用 Docker Desktop、WSL2 和 Linux containers 的 `amd64` Windows 11。
+- 使用 Docker Desktop、WSL2 和 Linux 容器后端的 `amd64` Windows 11。
 
-宿主机还需要：
+设备上还需要预先安装：
 
 - Node.js 22 或更高版本；
-- Docker Engine 和 Docker Compose v2；
+- Docker Engine 与 Docker Compose v2；
 - 支持 `verify-blob --bundle` 的 Cosign；
-- Core Local 至少 2 CPU、2 GiB 内存和 5 GiB 可用磁盘。
+- Core Local 模式下至少 2 核 CPU、2 GiB 内存和 5 GiB 可用磁盘空间。
 
-从官方 [GitHub Releases](https://github.com/trainingload-ai/trainingloadai/releases) 页面下载精确版本的发行压缩包、checksum 文件和 checksum 签名 bundle。不要把源码 checkout 或没有版本的压缩包当作生产发行物。
+从官方 [GitHub Releases](https://github.com/trainingload-ai/trainingloadai/releases) 页面下载同一精确版本的三个文件：发行压缩包、SHA-256 校验文件（`.sha256`）和签名凭证（`.sha256.bundle.json`）。不要直接用源码仓库或未标注版本号的压缩包进行生产部署。
 
-默认数据目录是解压后发行目录中的 `./data`。如果要使用独立磁盘或其他路径，请在执行安装器前先阅读[选择本地数据路径](/zh/docs/self-host/configuration#选择本地数据路径)。
+默认数据目录为解压目录内的 `./data`。如果你想把数据存到独立硬盘或其他路径，请在运行安装器前先看[选择本地数据路径](/zh/docs/self-host/configuration#选择本地数据路径)。
 
 ## 在 Linux、macOS 或 WSL2 上安装
 
-### 1. 验证下载的压缩包
+### 1. 验证下载的发行包
 
-在三个下载文件所在目录执行：
+在三个下载文件所在的目录执行签名验证：
 
 ```bash
 version='<exact-version>'
@@ -55,7 +55,7 @@ cosign verify-blob \
   "$archive.sha256"
 ```
 
-然后根据宿主系统验证压缩包 checksum：
+接着按系统校验压缩包的 SHA-256 哈希值：
 
 ```bash
 # Linux 或 WSL2
@@ -65,9 +65,9 @@ sha256sum -c "$archive.sha256"
 shasum -a 256 -c "$archive.sha256"
 ```
 
-只有签名和 checksum 都验证成功后才能继续。
+只有签名和哈希校验全部通过时，才继续下一步。
 
-### 2. 解压并检查安装计划
+### 2. 解压并预演安装计划
 
 ```bash
 tar -xzf "$archive"
@@ -75,7 +75,7 @@ cd "trainingload-selfhost-$version"
 ./install.sh --dry-run --json
 ```
 
-Dry-run 会验证内部 bundle 签名、宿主前置条件、精确发行版本、配置、数据路径和生命周期计划。只有 JSON 结果包含 `"ok": true` 时才能继续。
+`--dry-run` 会预检发行包内部签名、系统依赖、发行版本、配置项、数据目录权限以及启动计划。确认返回的 JSON 包含 `"ok": true` 后再执行正式安装。
 
 ### 3. 安装实例
 
@@ -83,11 +83,11 @@ Dry-run 会验证内部 bundle 签名、宿主前置条件、精确发行版本�
 ./install.sh --json
 ```
 
-安装器会生成受保护的本地 secret、准备声明的数据目录、启动固定 digest 的镜像、执行数据库迁移，并等待必需服务进入就绪状态。
+安装器会自动生成受保护的本地密钥、初始化数据目录、拉取并启动已锁定摘要（digest）的官方镜像、运行数据库迁移，并等待各项服务全部就绪。
 
 ## 在 Windows 11 上安装
 
-在下载文件所在目录打开 PowerShell：
+在下载文件所在目录打开 PowerShell 执行：
 
 ```powershell
 $Version = '<exact-version>'
@@ -110,23 +110,23 @@ Set-Location "trainingload-selfhost-$Version"
 .\install.ps1 --json
 ```
 
-只有 dry-run 结果包含 `"ok": true` 时才继续执行实际安装。
+请先确认 `.\install.ps1 --dry-run --json` 返回 `"ok": true`，再运行正式安装命令。
 
-## 创建本地账户
+## 创建本地账号
 
-默认安装只监听 `127.0.0.1`。服务就绪后，在同一台电脑打开 `http://localhost:43210`。首次启动页只要求一个用户名；不需要邮箱或密码。提交后，系统会创建唯一 Owner、建立本机会话，并直接进入 onboarding。以后会话失效时，再次打开应用即可恢复同一个 Owner 的本机会话。
+默认安装仅监听本机回环地址 `127.0.0.1`。服务启动后，在同一台电脑的浏览器中打开 `http://localhost:43210`。首次打开只需填写一个用户名，无需邮箱或密码；提交后系统会创建唯一的实例 Owner 账号、建立本机会话并进入首次引导。日后会话过期时，重新打开页面即可自动恢复该账号的本机会话。
 
-无密码访问只在站点地址、Client 绑定和真实客户端地址全部是 loopback，且请求来自同源浏览器时启用。数据库不会保存空密码。
+无密码本机访问仅在站点地址、监听地址和真实来源地址全部为本机回环地址（`127.0.0.1` / `localhost`）且请求来自同源浏览器时生效，数据库中不会写入空密码。
 
-需要从另一台电脑访问时，保持实例监听 loopback，并通过 SSH 把远端端口转发到本机 `localhost:43210`。公共应用提供用户名初始化和本机会话恢复；Cloud 的邮箱、密码、注册和 OAuth 页面由托管版本提供。不要把无密码实例直接发布到公网。
+如果需要从另一台电脑访问，请保持实例只监听本机回环地址，并通过 SSH 端口转发将远端端口映射到本地 `localhost:43210`。自托管版不包含云服务的邮箱注册、密码登录和第三方账号登录页；切勿将无密码实例直接暴露到公网。
 
 ## 接下来会发生什么
 
-默认通过 `http://localhost:43210` 访问。PostgreSQL 数据、上传文件、缓存、备份和操作记录保存在声明的数据根目录中。只有 Client 发布端口，Docs 独立部署。首次使用无需 AI 或训练平台 Key；唯一 Owner 可在之后配置 BYOK AI、Intervals.icu 个人 API Key，以及 Garmin Personal API。
+实例默认通过 `http://localhost:43210` 提供网页访问。PostgreSQL 数据库、上传的活动文件、缓存、备份和操作记录都会存放在指定的数据目录中。对外仅开放网页服务端口，文档站独立部署。首次启动不需要填写任何 AI 或训练平台 Key；后续可按需配置自有 AI 服务、Intervals.icu 个人 API Key 或 Garmin Personal API。
 
 ## 验证安装
 
-运行只读检查，然后创建第一份经过验证的备份：
+运行只读状态与健康检查，并立即创建第一份经过验证的备份：
 
 ```bash
 ./self-host status --json
@@ -135,24 +135,24 @@ Set-Location "trainingload-selfhost-$Version"
 ./self-host backup --output first-verified-backup --json
 ```
 
-满足以下条件后才算安装完成：
+同时满足以下三项，安装即告完成：
 
-- `status` 和 `doctor` 返回 `"ok": true`；
-- 可以通过配置的站点地址进入实例；
-- 备份包含成功的 `backup-result.json`，并通过完整性验证。
+- `status` 和 `doctor` 均返回 `"ok": true`；
+- 浏览器可以通过配置的地址正常进入应用；
+- 备份目录中生成了状态成功的 `backup-result.json`，且完整性校验通过。
 
-把经过验证的备份转移到独立故障域中的加密存储。只把备份留在同一块磁盘上，不能提供足够的恢复保障。
+请把这份已验证的备份复制到运行设备之外的加密磁盘或异地存储。如果备份只留在同一块硬盘上，硬盘损坏时仍会造成数据丢失。
 
 ## 故障排查
 
-- **安装器拒绝宿主机：** 不要绕过平台检查，改用受支持的宿主组合。
-- **签名或 checksum 验证失败：** 立即停止，从同一个精确版本重新下载全部发行文件。
-- **Docker 不可用：** 确认 Docker 正在运行，支持 Compose v2，并使用 Linux containers backend。
-- **端口已被占用：** 启动前配置其他受支持的 bind 和端口。
-- **就绪检查失败：** 执行 `./self-host doctor --json`，不要自行拼接 `docker compose` 命令替代生命周期工具。
+- **安装器拒绝当前设备：** 不要跳过平台检查，请换用上方列出的受支持系统组合。
+- **签名或哈希校验失败：** 立即停止操作，从同一精确版本重新下载全部三个发行文件。
+- **Docker 不可用：** 确认 Docker 服务已启动、支持 Compose v2，且 Windows 上已切换为 Linux 容器后端。
+- **端口被占用：** 启动前在 `.env.selfhost` 中改用其他空闲端口，并同步更新站点地址。
+- **就绪检查失败：** 运行 `./self-host doctor --json` 定位原因，不要手写 `docker compose` 命令替代官方管理脚本。
 
-需要稳定错误码和安全恢复步骤时，请查看[自托管故障排查](/zh/docs/self-host/troubleshooting)。
+如需查看错误码说明和安全恢复步骤，请继续阅读[自托管故障排查](/zh/docs/self-host/troubleshooting)。
 
 ## 下一步
 
-继续阅读[配置](/zh/docs/self-host/configuration)，设置网络暴露方式并按需启用 BYOK AI。导入重要数据前，再阅读[管理实例](/zh/docs/self-host/operations)。
+继续阅读[配置指南](/zh/docs/self-host/configuration)，按需调整访问端口、连接 Intervals.icu 或配置自有 AI 服务。在导入重要历史训练数据前，建议通读一遍[管理实例](/zh/docs/self-host/operations)。

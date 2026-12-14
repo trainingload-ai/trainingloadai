@@ -23,8 +23,32 @@ export class PlanService {
     return this.lifecycle.listPlans(userId);
   }
 
-  getActivePlan(userId: string) {
-    return this.lifecycle.getActivePlan(userId);
+  getPrimaryPlanId(userId: string) {
+    return this.lifecycle.getPrimaryPlanId(userId);
+  }
+
+  getActivePlan(
+    userId: string,
+    options?: Parameters<PlanLifecycleService['getActivePlan']>[1],
+  ) {
+    return this.lifecycle.getActivePlan(userId, options);
+  }
+
+  getOrCreatePrimaryPlan(
+    userId: string,
+    options?: Parameters<PlanLifecycleService['getOrCreatePrimaryPlan']>[1],
+  ) {
+    return this.lifecycle.getOrCreatePrimaryPlan(userId, options);
+  }
+
+  appendWorkoutsToPrimaryPlan(
+    userId: string,
+    input: Parameters<PlanLifecycleService['appendWorkoutsToPrimaryPlan']>[1],
+    options?: Parameters<
+      PlanLifecycleService['appendWorkoutsToPrimaryPlan']
+    >[2],
+  ) {
+    return this.lifecycle.appendWorkoutsToPrimaryPlan(userId, input, options);
   }
 
   getPlanDetail(
@@ -119,23 +143,32 @@ export class PlanService {
     return this.workoutCommands.listScheduledWorkouts(userId, start, end);
   }
 
-  createIndependentWorkout(...args: Parameters<PlanWorkoutCommandService['createIndependentWorkout']>) {
+  createIndependentWorkout(
+    ...args: Parameters<PlanWorkoutCommandService['createIndependentWorkout']>
+  ) {
     return this.workoutCommands.createIndependentWorkout(...args);
   }
 
-  createIndependentWorkoutDraft(...args: Parameters<PlanWorkoutCommandService['createIndependentWorkoutDraft']>) {
-    return this.workoutCommands.createIndependentWorkoutDraft(...args);
-  }
-
-  getIndependentWorkoutDraft(...args: Parameters<PlanWorkoutCommandService['getIndependentWorkoutDraft']>) {
+  getIndependentWorkoutDraft(
+    ...args: Parameters<PlanWorkoutCommandService['getIndependentWorkoutDraft']>
+  ) {
     return this.workoutCommands.getIndependentWorkoutDraft(...args);
   }
+  listIndependentWorkoutDrafts(userId: string) {
+    return this.workoutCommands.listIndependentWorkoutDrafts(userId);
+  }
 
-  transitionIndependentWorkoutDraft(...args: Parameters<PlanWorkoutCommandService['transitionIndependentWorkoutDraft']>) {
+  transitionIndependentWorkoutDraft(
+    ...args: Parameters<
+      PlanWorkoutCommandService['transitionIndependentWorkoutDraft']
+    >
+  ) {
     return this.workoutCommands.transitionIndependentWorkoutDraft(...args);
   }
 
-  updateIndependentWorkout(...args: Parameters<PlanWorkoutCommandService['updateIndependentWorkout']>) {
+  updateIndependentWorkout(
+    ...args: Parameters<PlanWorkoutCommandService['updateIndependentWorkout']>
+  ) {
     return this.workoutCommands.updateIndependentWorkout(...args);
   }
 
@@ -281,6 +314,22 @@ export class PlanService {
       userId,
       hashId,
       options,
+    );
+  }
+
+  notifyActivityLinkChanged(
+    userId: string,
+    reason: 'activity_link' | 'activity_unlink',
+    workoutIds: string[] = [],
+    planId: string | null = null,
+    affectedDays?: string[],
+  ) {
+    return this.activityLinks.notifyActivityLinkChanged(
+      userId,
+      reason,
+      workoutIds,
+      planId,
+      affectedDays,
     );
   }
 }

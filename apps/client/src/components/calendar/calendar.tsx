@@ -21,7 +21,7 @@ export async function Calendar() {
   return (
     <CalendarProvider events={[]} users={[]} view="month">
       <DndProvider>
-        <div className="flex h-full w-full flex-col rounded-surface border">
+        <div className="flex h-full w-full flex-col rounded-surface bg-surface">
           <CalendarHeader />
           <CalendarBody />
         </div>

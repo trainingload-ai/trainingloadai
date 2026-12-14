@@ -1,77 +1,69 @@
 ---
 title: 狀態（TSB）
-description: 了解 Trainingload.ai 如何從同日體能（CTL）與疲勞（ATL）計算狀態（TSB），以及如何正確運用負荷平衡而不將其誤認為比賽準備度。
-keywords: ["狀態", "訓練壓力平衡", "TSB", "TSB 公式", "負荷平衡", "如何解讀 TSB"]
+description: 訓練壓力平衡（TSB）等於當日 CTL 減去 ATL，反映近期負荷相對長期基線的高低。看懂當日口徑公式、正負值含義，以及如何在建量期與賽前減量期參考它。
+keywords: ["狀態", "Form", "訓練壓力平衡", "TSB", "TSB 公式", "訓練負荷平衡", "TSB 怎麼看"]
 ---
 
-# 什麼是狀態（TSB）？
+# 狀態（TSB）
 
-**狀態（TSB，Training Stress Balance／訓練壓力平衡）**是體能（CTL）減去疲勞（ATL）的差值，用來呈現變化較快的近期負荷相對於較慢長期負荷模型所處的位置。
-
-「狀態」是便於閱讀的介面標籤。TSB 衍生自兩條模型化的負荷曲線，本身並非直接的準備度、恢復度、健康狀況或比賽表現量測值。
+**狀態（TSB，訓練壓力平衡）**是當日[體能（CTL）](/zh-hant/docs/metrics/pmc/chronic-training-load)減去當日[疲勞（ATL）](/zh-hant/docs/metrics/pmc/acute-training-load)的差值，幫你一眼看清最近幾天的訓練負荷是高於還是低於長期基線。介面把 TSB 標作「狀態」（部分工具也稱 Form 或清新度），它反映的是兩條負荷曲線的相對位置，不直接測量準備度、恢復、健康或表現。
 
 <div className="my-6 max-w-sm w-full mx-auto">
   <TsbStatPreviewCard
     value="-12"
     metricLabel="TSB"
     valuePopoverTitle="TSB 數值"
-    valuePopoverBody="Trainingload.ai 以同日體能（CTL）減去同日疲勞（ATL）計算。"
-    rangePopoverTitle="TSB 脈絡"
-    rangePopoverBody="正值與負值描述近期與長期模型負荷的相對關係，並非通用的準備度區間。"
+    valuePopoverBody="當日體能（CTL）減去當日疲勞（ATL）得到的差值。"
+    rangePopoverTitle="TSB 背景參考"
+    rangePopoverBody="正負值用來衡量近期負荷與長期基線的差距，建議對照自己的歷史週期一起看。"
     helpTitle="負荷平衡"
-    details="運用 TSB 比較兩條負荷曲線，再進一步檢視實際活動、表現與主觀狀態。"
+    details="用 TSB 看兩條負荷曲線的相對位置，再結合具體課表、表現與體感做判斷。"
   />
 </div>
 
-_範例數值僅供介面預覽參考。_
+_範例數值僅用於介面預覽。_
 
-## 數值從何而來
+## 計算公式與平台口徑
 
-TSB 本身沒有額外的獨立活動輸入。Trainingload.ai 會先利用同一組每日負荷序列，以 42 天時間常數計算同日 CTL，並以 7 天時間常數計算同日 ATL。任何會影響這兩條曲線的活動紀錄、閾值調整或負荷來源變更，都會連動改變 TSB。
-
-TSB 與 CTL、ATL 採用相同的模型負荷尺度，並非百分比或生理單位。
-
-## 計算公式
-
-Trainingload.ai 採用與 Intervals.icu 相同的「當日相減」慣例：
+TSB 沒有單獨的活動輸入，而是直接由同一天算出的 CTL（預設 42 天常數）與 ATL（預設 7 天常數）相減得到，與它們共用同一套負荷單位：
 
 ```text
 TSB_today = CTL_today − ATL_today
 ```
 
-舉例來說，若今日 CTL 為 50、ATL 為 65，則今日 TSB 為 `50 − 65 = −15`。
+舉個例子：如果今天的 CTL 是 50、ATL 是 65，那麼今天的 TSB 就是 `50 − 65 = −15`。
 
-請注意，不同平台的日期定義並不完全一致：Intervals.icu 使用同日 CTL 減同日 ATL，而 TrainingPeaks 公開說明中則以昨日體能減昨日疲勞作為今日狀態。跨平台比較前，請先確認日期慣例、時間常數與負荷來源是否相同。
+**跨平台對比時注意日期口徑**：Trainingload.ai 採用與 Intervals.icu 一致的「當日 CTL − 當日 ATL」；而 TrainingPeaks 公開說明裡的今日 Form 使用的是「昨日 Fitness − 昨日 Fatigue」。如果兩邊數字差了一天，先核對日期口徑、時間常數與負荷來源是否一致。
 
-## 如何解讀狀態（TSB）
+## 怎麼看懂正負值
 
-- **負值 TSB**：ATL 高於 CTL，代表近期模型負荷高於較慢的長期基準。
-- **接近 0 的 TSB**：兩條負荷曲線相近，但這不代表生理上處於完全平衡。
-- **正值 TSB**：ATL 低於 CTL，代表近期模型負荷低於較慢的長期基準。
+- **TSB 為負**：近期負荷（ATL）高於長期基線（CTL），說明你正處在加量或較密集的訓練階段。
+- **TSB 接近 0**：近期負荷與長期基線大致持平，常見於維持期或平穩過渡週。
+- **TSB 為正**：近期負荷低於長期基線，常見於休息、恢復週或賽前減量期。
 
-加量期開始時，ATL 通常比 CTL 升得更快，因此 TSB 會下降；進入休息週或賽前減量期時，ATL 衰減較快，TSB 便會回升。正負號只描述兩條負荷曲線的相對位置，不代表身體「應該」有什麼感受。
+加量時 ATL 漲得比 CTL 快，TSB 會往下走；減量或休息時 ATL 落得比 CTL 快，TSB 會回升。
 
-## 用途與限制
+## 如何在建量期與賽前減量期用好 TSB
 
-TSB 適合用來驗證強化期、恢復週或減量期是否如預期改變了近期與長期負荷的關係，尤其在與自己過往相似備賽階段對照時最有價值。
+- **建量期允許溫和偏負**：紮實備賽的幾週裡，TSB 落在負值很常見。重點是核對下降是不是來自計畫內的關鍵課，並同步關注睡眠、痠痛與課表完成品質；只要輕鬆跑依然輕鬆、關鍵課達標，就不必因為負值慌張。
+- **恢復週與減量期看回升方向**：賽前 1–2 週減量時，TSB 逐步回正說明近期壓力確實降下來了。再結合試跑體感與配速／功率回饋，確認身體是否真正輕快起來。
+- **建立自己的參考範圍**：不同運動、不同負荷演算法與不同跑者對 TSB 的耐受差異很大。與其硬套網上的「巔峰／高風險」通用區間，不如翻翻自己過去跑得順、比賽發揮好的歷史週期，記下當時你的個人 TSB 區間作為基準。
 
-但單靠 TSB 無法判定是否具備比賽準備度、不能把負值直接等同於危險、不能把正值直接等同於最佳狀態，也無法開立休息日處方或解釋疼痛與生病。
-
-避免盲目追逐所謂通用的「巔峰區」、「最佳區」或「高風險區」。這些區間高度依賴負荷計算方式、運動項目、訓練年資、個體反應與資料品質。請務必結合[體能（CTL）](/zh-hant/docs/metrics/pmc/chronic-training-load)、[疲勞（ATL）](/zh-hant/docs/metrics/pmc/acute-training-load)、原始活動、表現趨勢與主觀體感綜合判斷。
+每次準備調整未來課表前，建議把 TSB 與[體能（CTL）](/zh-hant/docs/metrics/pmc/chronic-training-load)、[疲勞（ATL）](/zh-hant/docs/metrics/pmc/acute-training-load)、近期活動品質以及身體感受一起核對。
 
 ## 參考資料
 
-- [Intervals.icu developer explanation of the same-day Form convention](https://forum.intervals.icu/t/done-horisontal-line-in-trainingload/292/9)
-- [RUNALYZE glossary: Training Stress Balance (TSB)](https://runalyze.com/glossary/tsb)
-- [TrainingPeaks: Performance Management Chart](https://www.trainingpeaks.com/learn/articles/what-is-the-performance-management-chart/)
-- [GoldenCheetah source: PMCData.cpp](https://github.com/GoldenCheetah/GoldenCheetah/blob/master/src/Metrics/PMCData.cpp)
-- [Calvert et al. (1976): A Systems Model of the Effects of Training on Physical Performance](https://doi.org/10.1109/TSMC.1976.5409179)
-- [Clarke and Skiba (2013): Mathematical modeling of athletic training and performance](https://doi.org/10.1152/advan.00078.2011)
+- [Intervals.icu 開發者對當日狀態（TSB）口徑的說明](https://forum.intervals.icu/t/done-horisontal-line-in-trainingload/292/9)
+- [RUNALYZE 術語：訓練壓力平衡（TSB）](https://runalyze.com/glossary/tsb)
+- [TrainingPeaks：Performance Management Chart 中的狀態（TSB）](https://www.trainingpeaks.com/learn/articles/what-is-the-performance-management-chart/)
+- [GoldenCheetah 原始碼：PMCData.cpp](https://github.com/GoldenCheetah/GoldenCheetah/blob/master/src/Metrics/PMCData.cpp)
+- [Calvert 等（1976）：訓練對身體表現影響的系統模型](https://doi.org/10.1109/TSMC.1976.5409179)
+- [Clarke 與 Skiba（2013）：運動訓練與表現的數學建模](https://doi.org/10.1152/advan.00078.2011)
 
 ## 相關頁面
 
 - [體能（CTL）](/zh-hant/docs/metrics/pmc/chronic-training-load)
 - [疲勞（ATL）](/zh-hant/docs/metrics/pmc/acute-training-load)
-- [以每日 TSS 推算 CTL、ATL 與 TSB](/zh-hant/training-load-calculator)
-- [使用 PMC 調整馬拉松訓練](/zh-hant/docs/guide/pmc-marathon-adjustment)
-- [訓練分析工作流程](/zh-hant/docs/guide/training-analysis-workflow)
+- [用每日 TSS 推演 CTL、ATL、TSB](/zh-hant/training-load-calculator)
+- [用 PMC 做馬拉松訓練調整](/zh-hant/docs/guide/pmc-marathon-adjustment)
+- [訓練分析工作流](/zh-hant/docs/guide/training-analysis-workflow)

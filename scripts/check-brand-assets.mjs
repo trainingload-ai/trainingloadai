@@ -56,4 +56,16 @@ for (const [file, size] of [["icon.png", 512], ["macos/icon.png", 512], ["macos/
 const icns = await readFile(path.join(root, "apps/desktop/assets/icon.icns"));
 assert.equal(icns.toString("ascii", 0, 4), "icns");
 assert.equal(icns.readUInt32BE(4), icns.length);
-console.log("Brand assets verified: opaque master, matching Web/Docs exports, complete favicon sizes and Mac transparency.");
+
+const sidebarSource = await readFile(path.join(root, "apps/client/src/components/Sidebar/Sidebar.tsx"), "utf8");
+assert.match(sidebarSource, /src="\/LOGO\.png"/, "collapsed sidebar must render the official /LOGO.png brand icon");
+assert.doesNotMatch(sidebarSource, /trainingload-mark\.svg/, "collapsed sidebar must not reference legacy trainingload-mark.svg");
+
+const markMask = await readFile(path.join(root, "apps/client/public/logo/trainingload-mark.svg"), "utf8");
+assert.doesNotMatch(markMask, /#00DDB0|#009689|linearGradient/i, "trainingload-mark.svg must remain a monochrome mask silhouette");
+
+const ogGenerator = await readFile(path.join(root, "apps/docs/scripts/generate-open-graph-assets.mjs"), "utf8");
+assert.match(ogGenerator, /\.\.\/public\/LOGO\.png/, "Docs OG generator must source the official brand icon from public/LOGO.png");
+assert.doesNotMatch(ogGenerator, /id="logo"|id="brand-gradient"/, "Docs OG generator must not embed the legacy green TL logo gradient");
+
+console.log("Brand assets verified: opaque master, matching Web/Docs exports, complete favicon sizes, Mac transparency, and no legacy green TL regressions.");

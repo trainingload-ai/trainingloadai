@@ -30,6 +30,7 @@ const suite = url ? describe : describe.skip;
 suite('fitness PostgreSQL transactions (isolated database only)', () => {
   let db: PrismaClient,
     calculations: FitnessCalculationService,
+    actions: CoachActionService,
     apply: FitnessAssessmentApplyService,
     users: UserService;
   let uid: string, hashId: string, start: Date;
@@ -88,10 +89,9 @@ suite('fitness PostgreSQL transactions (isolated database only)', () => {
       new HealthFileQueryService(new HealthDataRepository(db as never)),
     );
     calculations = new FitnessCalculationService(db as never, reader);
-    const actions = new CoachActionService(
+    actions = new CoachActionService(
       db as never,
-      {} as never,
-      {} as never,
+      queries,
       eventEmitter as never,
     );
     notifications = new NotificationDomainService(
@@ -295,7 +295,7 @@ suite('fitness PostgreSQL transactions (isolated database only)', () => {
             { type: 'P_MAX', value: 800 },
             { type: 'W_PRIME', value: 84_655 },
           ],
-          new Date('2026-10-13T00:00:00.000Z'),
+          new Date('2026-10-13T12:00:00.000Z'),
           {
             originPayload: {
               method: 'CP_MODEL',
@@ -319,25 +319,50 @@ suite('fitness PostgreSQL transactions (isolated database only)', () => {
       await db.$executeRawUnsafe(`DROP FUNCTION IF EXISTS ${functionName}()`);
     }
   }, 30000);
+  it('excludes only system-calculated manual mirrors before selecting a reference', async () => {
+    const first = new Date('2026-01-15T12:00:00Z');
+    const at = new Date('2026-02-01T12:00:00Z');
+    const metric = {
+      userId: uid,
+      sport: 'CYCLING',
+      type: 'MAX_HR',
+      changeSource: 'SYSTEM_CALCULATED',
+      recordedAt: at,
+    } as const;
+    await db.userFitnessMetric.createMany({
+      data: [
+        { ...metric, source: 'MANUAL', value: 205 },
+        { ...metric, source: 'AUTO', value: 199 },
+        {
+          ...metric,
+          source: 'MANUAL',
+          changeSource: 'USER_MANUAL',
+          recordedAt: new Date('2026-01-20T12:00:00Z'),
+          value: 201,
+        },
+      ],
+    });
+
+    const references = await Promise.all([
+      users.getUserFitnessMetric(uid, 'MAX_HR', first, 'CYCLING', 'MANUAL'),
+      users.getUserFitnessMetric(uid, 'MAX_HR', at, 'CYCLING', 'MANUAL'),
+      users.getEffectiveUserFitnessMetric(uid, 'MAX_HR', at, 'CYCLING'),
+    ]);
+    expect(references).toMatchObject([
+      { value: 200, changeSource: null },
+      { value: 201, changeSource: 'USER_MANUAL' },
+      { value: 199, source: 'AUTO' },
+    ]);
+  });
   it('previews without metric writes, preserves history and deduplicates concurrent adoption', async () => {
     const r = await proposal(),
       option = r.applyOptions[0];
-    const confirmation = {
-      kind: 'fitness_apply_confirmation' as const,
-      calculationId: r.calculationId,
-      applyOptionId: option.id,
-      proposalDigest: option.proposalDigest,
-    };
     const run = () =>
-      apply.apply(
-        context(),
-        { calculationId: r.calculationId, applyOptionId: option.id },
-        {
-          text: '确认应用',
-          confirmation,
-          turnStartedAt: new Date(Date.now() + 2000),
-        },
-      );
+      apply.applyFromPendingProposal(context(), {
+        calculationId: r.calculationId,
+        applyOptionId: option.id,
+        proposalDigest: option.proposalDigest,
+      });
     const receipts = await Promise.all([run(), run()]);
     expect(receipts[0].actionId).toBe(receipts[1].actionId);
     expect(await db.coachAction.count({ where: { userId: uid } })).toBe(1);
@@ -363,20 +388,11 @@ suite('fitness PostgreSQL transactions (isolated database only)', () => {
     const r = await proposal(),
       o = r.applyOptions[0];
     const run = (digest: string) =>
-      apply.apply(
-        context(),
-        { calculationId: r.calculationId, applyOptionId: o.id },
-        {
-          text: '确认应用',
-          confirmation: {
-            kind: 'fitness_apply_confirmation',
-            calculationId: r.calculationId,
-            applyOptionId: o.id,
-            proposalDigest: digest,
-          },
-          turnStartedAt: new Date(Date.now() + 2000),
-        },
-      );
+      apply.applyFromPendingProposal(context(), {
+        calculationId: r.calculationId,
+        applyOptionId: o.id,
+        proposalDigest: digest,
+      });
     await expect(run('forged')).rejects.toThrow('CONFIRMATION_REQUIRED');
     await users.upsertFitnessMetric(
       uid,
@@ -395,12 +411,6 @@ suite('fitness PostgreSQL transactions (isolated database only)', () => {
     ).toBe(1);
   }, 30000);
   it('locks legacy publications and rolls back metric plus audit on finalize failure', async () => {
-    const actions = new CoachActionService(
-      db as never,
-      {} as never,
-      {} as never,
-      eventEmitter as never,
-    );
     await expect(
       actions.run({
         userId: uid,
@@ -478,11 +488,11 @@ suite('fitness PostgreSQL transactions (isolated database only)', () => {
       data: { checksum: 'new-version' },
     });
     await expect(
-      apply.apply(
-        context(),
-        { calculationId: r.calculationId, applyOptionId: 'target' },
-        { text: '应用吧', turnStartedAt: new Date(Date.now() + 2000) },
-      ),
+      apply.applyFromPendingProposal(context(), {
+        calculationId: r.calculationId,
+        applyOptionId: r.applyOptions[0].id,
+        proposalDigest: r.applyOptions[0].proposalDigest,
+      }),
     ).rejects.toThrow('STALE');
     await db.activity.delete({ where: { id: a.id } });
     expect(await db.fitnessCalculation.count({ where: { userId: uid } })).toBe(
@@ -500,7 +510,7 @@ suite('fitness PostgreSQL transactions (isolated database only)', () => {
       data: {
         userId: uid,
         title: 'Synthetic test plan',
-        periodWeeks: 1,
+        planningMode: 'ROLLING',
         startDate: new Date(),
       },
     });
@@ -607,20 +617,11 @@ suite('fitness PostgreSQL transactions (isolated database only)', () => {
   it('recovers committed postprocessing without applying metrics again and retains applied receipts', async () => {
     const r = await proposal(),
       o = r.applyOptions[0];
-    await apply.apply(
-      context(),
-      { calculationId: r.calculationId, applyOptionId: o.id },
-      {
-        text: '',
-        confirmation: {
-          kind: 'fitness_apply_confirmation',
-          calculationId: r.calculationId,
-          applyOptionId: o.id,
-          proposalDigest: o.proposalDigest,
-        },
-        turnStartedAt: new Date(Date.now() + 2000),
-      },
-    );
+    await apply.applyFromPendingProposal(context(), {
+      calculationId: r.calculationId,
+      applyOptionId: o.id,
+      proposalDigest: o.proposalDigest,
+    });
     eventEmitter.emitAsync.mockRejectedValueOnce(
       new Error('queue unavailable') as never,
     );
@@ -681,7 +682,7 @@ suite('fitness PostgreSQL transactions (isolated database only)', () => {
     ).toBe(false);
     expect(await db.notification.count({ where: { userId: uid } })).toBe(0);
   }, 30000);
-  it('rejects same-turn adoption, cross-session reads, and disabled method adoption', async () => {
+  it('rejects direct unconfirmed apply, stale proposals, cross-session reads, and disabled method adoption', async () => {
     const r = await proposal(),
       o = r.applyOptions[0];
     await expect(
@@ -691,48 +692,64 @@ suite('fitness PostgreSQL transactions (isolated database only)', () => {
       ),
     ).rejects.toThrow();
     const args = { calculationId: r.calculationId, applyOptionId: o.id };
+    const proposalArgs = {
+      ...args,
+      proposalDigest: o.proposalDigest,
+    };
     await expect(
       apply.apply(context(), args, {
         text: '应用',
         turnStartedAt: new Date(0),
       }),
-    ).rejects.toThrow('STALE');
+    ).rejects.toThrow('CONFIRMATION_REQUIRED');
+    await expect(
+      apply.apply(context(), args, {
+        text: '确认应用',
+        confirmation: {
+          kind: 'fitness_apply_confirmation',
+          calculationId: r.calculationId,
+          applyOptionId: o.id,
+          proposalDigest: o.proposalDigest,
+        },
+        turnStartedAt: new Date(Date.now() + 2000),
+      }),
+    ).rejects.toThrow('CONFIRMATION_REQUIRED');
     process.env.FITNESS_DISABLED_METHODS = 'lthr-30-minute';
     try {
       await expect(
-        apply.apply(context(), args, {
-          text: '应用',
-          turnStartedAt: new Date(Date.now() + 2000),
-        }),
+        apply.applyFromPendingProposal(context(), proposalArgs),
       ).rejects.toThrow('METHOD_UNAVAILABLE');
     } finally {
       delete process.env.FITNESS_DISABLED_METHODS;
     }
+    await db.fitnessCalculation.update({
+      where: { id: r.calculationId },
+      data: { applyExpiresAt: new Date(0) },
+    });
+    await expect(
+      apply.applyFromPendingProposal(context(), proposalArgs),
+    ).rejects.toThrow('STALE');
+    await db.fitnessCalculation.update({
+      where: { id: r.calculationId },
+      data: { applyExpiresAt: new Date(Date.now() + 60_000) },
+    });
+    await db.fitnessAssessmentTask.update({
+      where: { id: r.taskId },
+      data: { revision: { increment: 1 } },
+    });
+    await expect(
+      apply.applyFromPendingProposal(context(), proposalArgs),
+    ).rejects.toThrow('STALE');
     expect(await db.coachAction.count({ where: { userId: uid } })).toBe(0);
+    expect(
+      await db.userFitnessMetric.count({
+        where: { userId: uid, type: 'LTHR' },
+      }),
+    ).toBe(1);
   }, 30000);
 
-  it('natural consent applies only the unique proposal from the preceding assistant turn', async () => {
+  it('rejects chat-text consent and only applies through confirmed pending proposals with proposalDigest', async () => {
     const r = await proposal();
-    // An obsolete task revision is not a second valid proposal.
-    const original = await db.fitnessCalculation.findUniqueOrThrow({
-      where: { id: r.calculationId },
-    });
-    await db.fitnessCalculation.create({
-      data: {
-        ...original,
-        id: `obsolete-${original.id}`,
-        taskRevision: original.taskRevision - 1,
-      } as never,
-    });
-    await db.aiCoachMessage.create({
-      data: {
-        userId: uid,
-        sessionId: 'fitness-it',
-        sequence: 2,
-        role: 'ASSISTANT',
-        content: 'Unrelated later answer',
-      },
-    });
     await expect(
       apply.apply(
         context(),
@@ -740,7 +757,13 @@ suite('fitness PostgreSQL transactions (isolated database only)', () => {
         { text: '应用吧', turnStartedAt: new Date(Date.now() + 2000) },
       ),
     ).rejects.toThrow('CONFIRMATION_REQUIRED');
-    await db.aiCoachMessage.deleteMany({ where: { userId: uid, sequence: 2 } });
+    await expect(
+      apply.apply(
+        context(),
+        { calculationId: r.calculationId, applyOptionId: 'target' },
+        { text: 'apply it', turnStartedAt: new Date(Date.now() + 2000) },
+      ),
+    ).rejects.toThrow('CONFIRMATION_REQUIRED');
     await expect(
       apply.apply(
         context(),
@@ -750,11 +773,11 @@ suite('fitness PostgreSQL transactions (isolated database only)', () => {
     ).rejects.toThrow('CONFIRMATION_REQUIRED');
     expect(
       (
-        await apply.apply(
-          context(),
-          { calculationId: r.calculationId, applyOptionId: 'target' },
-          { text: '应用吧', turnStartedAt: new Date(Date.now() + 2000) },
-        )
+        await apply.applyFromPendingProposal(context(), {
+          calculationId: r.calculationId,
+          applyOptionId: 'target',
+          proposalDigest: r.applyOptions[0]!.proposalDigest,
+        })
       ).ok,
     ).toBe(true);
   }, 30000);
@@ -1148,20 +1171,11 @@ suite('fitness PostgreSQL transactions (isolated database only)', () => {
   }
   function adoptResult(r: Awaited<ReturnType<typeof genericProposal>>) {
     const option = r.applyOptions[0];
-    return apply.apply(
-      context(),
-      { calculationId: r.calculationId, applyOptionId: option.id },
-      {
-        text: '确认采用',
-        turnStartedAt: new Date(Date.now() + 3000),
-        confirmation: {
-          kind: 'fitness_apply_confirmation',
-          calculationId: r.calculationId,
-          applyOptionId: option.id,
-          proposalDigest: option.proposalDigest,
-        },
-      },
-    );
+    return apply.applyFromPendingProposal(context(), {
+      calculationId: r.calculationId,
+      applyOptionId: option.id,
+      proposalDigest: option.proposalDigest,
+    });
   }
   it.each([
     ['critical-speed', 'CS', 4],

@@ -258,9 +258,9 @@ const TrimpChart: React.FC<TrimpChartProps> = ({ compact = false }) => {
       : chartConfig.instTrimp.theme.light;
 
     return (
-      <div className="border-border/50 bg-background grid min-w-32 items-start gap-1.5 rounded-md border px-2.5 py-1.5 text-mobile-caption pc:text-xs shadow-xl">
-        <div className="font-medium">{timeStr}</div>
-        <div className="grid gap-1.5">
+      <div className="grid min-w-32 items-start gap-2 rounded-popover bg-popover px-3 py-2 text-mobile-caption text-popover-foreground shadow-popover pc:text-caption">
+        <div className="font-medium tabular-nums">{timeStr}</div>
+        <div className="grid gap-2">
           <div className="flex w-full flex-wrap items-stretch gap-2 items-center">
             <div
               className="h-2.5 w-2.5 shrink-0 rounded-micro"

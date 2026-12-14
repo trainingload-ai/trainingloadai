@@ -1,5 +1,7 @@
 import { describe, expect, it, jest } from '@jest/globals';
 import { SportType } from '@prisma/client';
+import { UserAnalysisConfigService } from '@/api/user/user-analysis-config.service';
+import { ActivityReadService } from '../activity-read.service';
 import { LoadReadoutService } from '../load-readout.service';
 import { readyActivityWhere } from '@/utils/activity-ready-where';
 
@@ -32,7 +34,7 @@ function createService(args?: {
     resolveAt: jest.fn(async (userId: string) => ({
       loadSources: String(
         args?.profileByUserId?.[userId]?.loadSources ??
-          'POWER,HEART_RATE,PACE,SESSIONRPE',
+          'HEART_RATE,POWER,PACE,SESSIONRPE',
       )
         .split(',')
         .map((value) => value.trim().toUpperCase()),
@@ -41,13 +43,13 @@ function createService(args?: {
       {
         loadSources: String(
           args?.profileByUserId?.[userId]?.loadSources ??
-            'POWER,HEART_RATE,PACE,SESSIONRPE',
+            'HEART_RATE,POWER,PACE,SESSIONRPE',
         )
           .split(',')
           .map((value) => value.trim().toUpperCase()),
       },
     ]),
-    resolveFromVersions: jest.fn(
+    resolveFromVersionsOrDefault: jest.fn(
       (versions: Array<{ loadSources: string[] }>) => versions.at(-1) ?? null,
     ),
   };
@@ -105,8 +107,8 @@ describe('LoadReadoutService.getUserLoadSources', () => {
     });
 
     await expect(service.getUserLoadSources('user-1')).resolves.toEqual([
-      'POWER',
       'HEART_RATE',
+      'POWER',
       'PACE',
       'SESSIONRPE',
     ]);
@@ -117,8 +119,8 @@ describe('LoadReadoutService.getUserLoadSources', () => {
     prisma.userProfile.findUnique.mockRejectedValueOnce(new Error('db down'));
 
     await expect(service.getUserLoadSources('user-1')).resolves.toEqual([
-      'POWER',
       'HEART_RATE',
+      'POWER',
       'PACE',
       'SESSIONRPE',
     ]);
@@ -290,6 +292,59 @@ describe('LoadReadoutService.getActualLoadForActivity', () => {
 });
 
 describe('LoadReadoutService.batchGetActualLoad', () => {
+  it('reads one config timeline for a legacy batch and none for frozen users', async () => {
+    const startTime = new Date('2026-10-01T00:00:00Z');
+    const legacy = Array.from({ length: 100 }, (_, id) =>
+      activity({ id: id + 1, startTime, trimp: { trimp100: 65 } }),
+    );
+    const frozen = activity({
+      id: 101,
+      userId: 'frozen',
+      startTime,
+      fitnessMetricsSnapshot: {
+        resolutionVersion: 4,
+        actualLoad: 0,
+        actualLoadSource: 'SESSION_RPE',
+      },
+    });
+    const configs = {
+      findMany: jest.fn(async () => []),
+      findFirst: jest.fn(async () => null),
+    };
+    const tx = {
+      activity: { findMany: async () => [...legacy, frozen] },
+      userAnalysisConfigVersion: configs,
+    };
+    const service = new LoadReadoutService(
+      {} as never,
+      new ActivityReadService({} as never),
+      {} as never,
+      new UserAnalysisConfigService({} as never, {} as never),
+    );
+
+    const result = await service.batchGetActualLoad(
+      [...legacy, frozen].map((row) => row.id),
+      tx as never,
+    );
+
+    expect(result.size).toBe(101);
+    expect(result.get(100)).toEqual({
+      actualLoad: 65,
+      actualLoadSource: 'HEART_RATE',
+    });
+    expect(result.get(101)).toEqual({
+      actualLoad: 0,
+      actualLoadSource: 'SESSIONRPE',
+    });
+    expect(configs.findFirst).not.toHaveBeenCalled();
+    expect(configs.findMany).toHaveBeenCalledTimes(1);
+    expect(configs.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { userId: 'user-1', effectiveAt: { lte: startTime } },
+      }),
+    );
+  });
+
   it('loads user preferences once per user and returns readouts by activity id', async () => {
     const { service, prisma, analysisConfigs } = createService({
       profileByUserId: {
@@ -344,6 +399,46 @@ describe('LoadReadoutService.batchGetActualLoad', () => {
     });
     expect(readouts.get(201)).toEqual({
       actualLoad: 70,
+      actualLoadSource: 'HEART_RATE',
+    });
+  });
+
+  it('uses UserProfile.loadSources when batch-reading unfrozen historical activities with no prior config version', async () => {
+    const startTime = new Date('2025-05-01T00:00:00Z');
+    const row = activity({
+      id: 301,
+      userId: 'user-1',
+      startTime,
+      coggan: { bikeStress: 119 },
+      trimp: { trimp100: 5.71 },
+    });
+    const profileFindUnique = jest.fn(async () => ({
+      loadSources: 'HEART_RATE,PACE,SESSIONRPE',
+    }));
+    const tx = {
+      activity: { findMany: async () => [row] },
+      userAnalysisConfigVersion: {
+        findMany: jest.fn(async () => []),
+      },
+      userProfile: {
+        findUnique: profileFindUnique,
+      },
+    };
+    const users = {
+      profiles: () => tx.userProfile,
+    };
+    const service = new LoadReadoutService(
+      {} as never,
+      new ActivityReadService({} as never),
+      users as never,
+      new UserAnalysisConfigService({} as never, users as never),
+    );
+
+    const readouts = await service.batchGetActualLoad([301], tx as never);
+
+    expect(profileFindUnique).toHaveBeenCalledTimes(1);
+    expect(readouts.get(301)).toEqual({
+      actualLoad: 5.71,
       actualLoadSource: 'HEART_RATE',
     });
   });

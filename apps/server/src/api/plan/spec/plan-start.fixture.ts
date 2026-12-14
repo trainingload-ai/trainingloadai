@@ -1,4 +1,3 @@
-import { RollingPlanService } from '../application/rolling-plan.service';
 import { LoadReadoutService } from '@/api/activity/load-readout.service';
 import { PlanWorkoutCommandService } from '../application/plan-workout-command.service';
 import { PlanActivityLinkService } from '../application/plan-activity-link.service';
@@ -16,6 +15,7 @@ import { PlanLoadEstimatorService } from '../application/plan-load-estimator.ser
 import { PlanStartRepository } from '../persistence/plan-start.repository';
 import type { Prisma, PrismaClient } from '@prisma/client';
 import { PlanStartService } from '../application/plan-start.service';
+import { PlanCalendarDraftService } from '../application/plan-calendar-draft.service';
 import { PlanWriteSupport } from '../application/plan-write.support';
 import { PlanRepository } from '../persistence/plan.repository';
 import { PlanWorkoutRepository } from '../persistence/plan-workout.repository';
@@ -98,6 +98,10 @@ export function planStartFixture(prisma: PrismaClient) {
       workouts,
     ),
   );
+  const competitionQuery = new CompetitionQueryService(
+    new CompetitionRepository(prisma as never),
+  );
+  const startRepository = new PlanStartRepository(competitionQuery);
   const starts = new PlanStartService(
     prisma as never,
     service,
@@ -105,18 +109,25 @@ export function planStartFixture(prisma: PrismaClient) {
     definitions,
     codec,
     persistence,
-    new PlanStartRepository(),
+    startRepository,
     loads,
     calendarValidation,
     new ActivityReadService(prisma as never),
     new HealthDataRepository(prisma as never),
     new UserQueryService(new UserIdentityRepository(prisma as never)),
-    new CompetitionQueryService(new CompetitionRepository(prisma as never)),
+    competitionQuery,
     new UserAnalysisConfigService(
       prisma as never,
       new UserQueryService(new UserIdentityRepository(prisma as never)),
     ),
-    new RollingPlanService(plans, workouts),
+  );
+  const drafts = new PlanCalendarDraftService(
+    prisma as never,
+    startRepository,
+    starts,
+    codec,
+    definitions,
+    persistence,
   );
   const proposalRepo = new PlanProposalRepository(prisma as never);
   const proposals = new PlanProposalService(
@@ -158,7 +169,19 @@ export function planStartFixture(prisma: PrismaClient) {
     undefined,
     new ActivityReadService(prisma as never),
   );
-  return { starts, service, write, context, proposals, apply, users, query, codecs, calendarValidation };
+  return {
+    starts,
+    drafts,
+    service,
+    write,
+    context,
+    proposals,
+    apply,
+    users,
+    query,
+    codecs,
+    calendarValidation,
+  };
 }
 
 export function raceWithUncommittedPlanWrite<T>(

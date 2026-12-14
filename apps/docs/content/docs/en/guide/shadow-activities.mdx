@@ -30,7 +30,7 @@ If Strava also cannot supply the required data, the shadow activity remains. Rep
 
 The activity name, total distance, and duration are separate from GPS, heart rate, power, or distance samples at each point in time. **Having activity details does not guarantee that streams suitable for import are available.**
 
-- **Samples never existed:** for example, an activity entered manually in Strava with distance and duration but no device recording. It can have a details page, but retries cannot generate the missing samples.
+- **Samples never existed:** for example, an activity entered manually in Strava with distance and duration but no device recording. Although Strava shows a summary page, there are no underlying samples to fetch—retrying will not create them.
 - **Records are temporarily unavailable:** the provider may still be processing, or the detailed-data endpoint may be unavailable. One “not found” response does not establish deletion or a permanent absence of streams.
 
 Trainingload.ai retries uncertain availability failures a limited number of times. If records remain unavailable, it keeps the shadow activity and offers a retry. Missing heart rate, power, or GPS alone does not necessarily create a shadow: an activity with a usable time series can still import while lacking some analyses.

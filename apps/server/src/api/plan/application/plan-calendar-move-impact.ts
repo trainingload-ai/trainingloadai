@@ -17,8 +17,11 @@ export function calendarWeekTotals(schedule: Array<ScheduledLoad & { day: string
     trainingDays: new Set(week.map((w) => w.day)).size,
     durationMinutes: week.some((w) => w.plannedDurationSeconds === null)
       ? null
-      : week.reduce((seconds, w) => seconds + w.plannedDurationSeconds!, 0) /
-        60,
+      : Math.round(
+          (week.reduce((seconds, w) => seconds + w.plannedDurationSeconds!, 0) /
+            60) *
+            1e6,
+        ) / 1e6,
     estimatedLoad: week.some((w) => w.estimatedLoad === null)
       ? null
       : week.reduce((load, w) => load + w.estimatedLoad!, 0),

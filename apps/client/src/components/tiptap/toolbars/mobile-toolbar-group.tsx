@@ -2,7 +2,8 @@
 
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import { ChevronDown } from "lucide-react";
+import { ArrowDown01Icon } from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import React, { useState } from "react";
 import {
   Drawer,
@@ -38,7 +39,7 @@ export const MobileToolbarGroup = ({
           className={cn("w-max gap-1 font-normal", className)}
         >
           {label}
-          <ChevronDown className="h-4 w-4" />
+          <HugeIcon icon={ArrowDown01Icon} className="h-4 w-4" />
         </Button>
       </DrawerTrigger>
       <DrawerContent>

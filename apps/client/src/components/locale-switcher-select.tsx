@@ -1,7 +1,8 @@
 "use client";
 
 import { ReactNode } from "react";
-import { Languages } from "lucide-react";
+import { TranslateIcon } from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -33,7 +34,7 @@ export default function LocaleSwitcherSelect({
       variant="ghost"
       size="xs"
     >
-      <Languages className="" />
+      <HugeIcon icon={TranslateIcon} aria-hidden="true" />
     </DropdownMenuTrigger>
   );
   return (

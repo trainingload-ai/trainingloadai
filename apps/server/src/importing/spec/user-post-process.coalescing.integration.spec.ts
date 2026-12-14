@@ -53,6 +53,14 @@ type ItemClaim = {
 };
 const at = (time: Date, delta: number) => new Date(time.getTime() + delta);
 const trainingTime = (day: number) => new Date(Date.UTC(2025, 0, day));
+function lockSignal() {
+  let resolve!: () => void;
+  const promise = new Promise<void>((done) => {
+    resolve = done;
+  });
+  return { promise, resolve };
+}
+
 const nativePostgres = Boolean(process.env.PLAN_SYNC_TEST_NATIVE_POSTGRES_BIN);
 const realPostgres =
   nativePostgres || Boolean(process.env.CORE_MIGRATION_TEST_POSTGRES_URL);
@@ -223,7 +231,6 @@ describe('durable user post-process coalescing', () => {
       nextCheckpoint: null,
     })),
   ) {
-    const runBatchAiReviewWhenAllowed = jest.fn(async () => undefined);
     const runBatchThirdPartyExports = jest.fn(async () => ({
       failedProviders: [],
       failedCount: 0,
@@ -236,14 +243,12 @@ describe('durable user post-process coalescing', () => {
       { emitAsync: async () => [] } as never,
       notifications,
       {} as never,
-      {} as never,
       translate as never,
       users as never,
       jobs,
       {} as never,
     );
     Object.assign(service, {
-      runBatchAiReviewWhenAllowed,
       runBatchThirdPartyExports,
       logger: { log: jest.fn(), warn: jest.fn(), error: jest.fn() },
     });
@@ -252,7 +257,6 @@ describe('durable user post-process coalescing', () => {
       worker: service as unknown as Scheduler,
       replay,
       notifications,
-      runBatchAiReviewWhenAllowed,
       runBatchThirdPartyExports,
     };
   }
@@ -459,8 +463,7 @@ describe('durable user post-process coalescing', () => {
         arrived = await seed({ createdAt: now, from: trainingTime(1) });
       return { runId: 'synthetic-run', completed: true, nextCheckpoint: null };
     });
-    const { worker, runBatchAiReviewWhenAllowed, runBatchThirdPartyExports } =
-      scheduler(replay);
+    const { worker, runBatchThirdPartyExports } = scheduler(replay);
     const [leader] = await worker.claimBatch(5, now);
     await worker.processJob(leader);
     expect(replay).toHaveBeenCalledTimes(1);
@@ -482,7 +485,7 @@ describe('durable user post-process coalescing', () => {
     await worker.processJob(sibling);
     expect(replay).toHaveBeenCalledTimes(1);
     expect(await db.notification.count()).toBe(2);
-    expect(runBatchAiReviewWhenAllowed).toHaveBeenCalledTimes(2);
+    expect(await db.activityAiReview.count()).toBe(0);
     expect(runBatchThirdPartyExports).toHaveBeenCalledTimes(2);
     const [next] = await worker.claimBatch(5, at(now, 4_000));
     expect(next.id).toBe(arrived!.post!.id);
@@ -725,8 +728,8 @@ describe('durable user post-process coalescing', () => {
         from: at(now, 2 * 86_400_000),
       });
       const [job] = await scheduler().worker.claimBatch(1, now);
-      const locked = Promise.withResolvers<void>();
-      const release = Promise.withResolvers<void>();
+      const locked = lockSignal();
+      const release = lockSignal();
       const replay = db.$transaction(async (tx) => {
         await lockFitnessUser(tx, job.userId);
         locked.resolve();
@@ -874,8 +877,8 @@ describe('durable user post-process coalescing', () => {
 
       const first = scheduler().worker;
       const second = scheduler().worker;
-      const lockAcquired = Promise.withResolvers<void>();
-      const release = Promise.withResolvers<void>();
+      const lockAcquired = lockSignal();
+      const release = lockSignal();
       const holdingLock = db.$transaction(async (tx) => {
         await tx.$queryRaw`SELECT id FROM t_import_batch_job
         WHERE id = ${locked.batch.id} FOR UPDATE`;
@@ -958,6 +961,7 @@ describe('durable user post-process coalescing', () => {
       batches,
       translate as never,
       jobs,
+      { scheduleAfterCanonicalCommit: async () => undefined } as never,
     );
     return {
       service,
@@ -1241,8 +1245,8 @@ describe('durable user post-process coalescing', () => {
     }));
     const [job] = await worker.claimBatch(1, now);
 
-    const locked = Promise.withResolvers<void>();
-    const release = Promise.withResolvers<void>();
+      const locked = lockSignal();
+      const release = lockSignal();
     const replay = db.$transaction(async (tx) => {
       await lockFitnessUser(tx, job.userId);
       locked.resolve();
@@ -1360,6 +1364,169 @@ describe('durable user post-process coalescing', () => {
       ]);
     },
   );
+
+  describe('source-specific authorization skip notifications', () => {
+    function drain() {
+      const { worker, service } = scheduler();
+      Object.assign(service, {
+        importCompletionPresenter: {
+          silentAuthorizationSkipSources: ['FILE'],
+          resolve: () => null,
+        },
+      });
+      return worker.drain();
+    }
+
+    async function skippedBatch() {
+      const row = await seed({ createdAt: at(new Date(), -20_000) });
+      await db.importItemJob.update({
+        where: { id: row.item.id },
+        data: {
+          activityId: null,
+          status: 'SKIPPED',
+          outcome: 'AUTHORIZATION_CHANGED',
+        },
+      });
+      await db.importBatchJob.update({
+        where: { id: row.batch.id },
+        data: { successCount: 0, skippedCount: 1 },
+      });
+      return row;
+    }
+
+    it('finishes an entirely unauthorized batch silently only when the deployment opts in', async () => {
+      const { batch, item } = await skippedBatch();
+      await db.importItemJob.create({
+        data: {
+          batchJobId: batch.id,
+          position: 1,
+          userId: batch.userId,
+          sourceObjectId: item.sourceObjectId,
+          sourceKind: item.sourceKind,
+          sourceUid: item.sourceUid,
+          status: 'SKIPPED',
+          outcome: 'AUTHORIZATION_CHANGED',
+        },
+      });
+      await jobs.refreshBatchProgress(batch.id);
+      await drain();
+      expect(
+        await db.importBatchJob.findUniqueOrThrow({ where: { id: batch.id } }),
+      ).toMatchObject({
+        status: 'COMPLETED',
+        notificationSentAt: expect.any(Date),
+      });
+      expect(await db.notification.count()).toBe(0);
+
+      const standard = await skippedBatch();
+      await scheduler().worker.drain();
+      expect(
+        await db.notification.findMany({ select: notificationSelect }),
+      ).toEqual([
+        expect.objectContaining({
+          dedupeKey: `import-batch:${standard.batch.id}`,
+        }),
+      ]);
+    });
+
+    it.each(['linked activity', 'another source'])(
+      'keeps a summary for authorization skips with %s',
+      async (reason) => {
+        const { batch, item, activity } = await skippedBatch();
+        await db.importItemJob.update({
+          where: { id: item.id },
+          data:
+            reason === 'linked activity'
+              ? { activityId: activity.id }
+              : { sourceKind: 'INTERVALS_ICU' },
+        });
+        await drain();
+        expect(
+          await db.notification.findMany({ select: notificationSelect }),
+        ).toEqual([
+          expect.objectContaining({ dedupeKey: `import-batch:${batch.id}` }),
+        ]);
+      },
+    );
+
+    it.each([
+      ['DONE', 'CREATED'],
+      ['DEAD', null],
+      ['SKIPPED', 'SUPERSEDED'],
+      ['SKIPPED', null],
+    ] as const)(
+      'preserves the summary when a second item is %s (%s)',
+      async (status, outcome) => {
+        const { batch, item } = await skippedBatch();
+        await db.importItemJob.create({
+          data: {
+            batchJobId: batch.id,
+            position: 1,
+            userId: batch.userId,
+            sourceObjectId: item.sourceObjectId,
+            sourceKind: item.sourceKind,
+            sourceUid: item.sourceUid,
+            status,
+            outcome,
+          },
+        });
+        await jobs.refreshBatchProgress(batch.id);
+        await drain();
+        expect(
+          await db.notification.findMany({ select: notificationSelect }),
+        ).toEqual([
+          expect.objectContaining({
+            dedupeKey: `import-batch:${batch.id}`,
+            data: expect.objectContaining({
+              totalCount: 2,
+              skippedCount: status === 'SKIPPED' ? 2 : 1,
+            }),
+          }),
+        ]);
+      },
+    );
+
+    it('retires a DEAD recovery without modifying a legacy notification or hiding a later mixed outcome', async () => {
+      const { batch, post, item } = await skippedBatch();
+      await db.userPostProcessJob.update({
+        where: { id: post!.id },
+        data: { status: 'DEAD', completedAt: new Date() },
+      });
+      const previous = await db.notification.create({
+        select: notificationSelect,
+        data: {
+          userId: batch.userId,
+          kind: 'IMPORT_BATCH_COMPLETED',
+          dedupeKey: `import-batch:${batch.id}`,
+          title: 'Legacy notice',
+        },
+      });
+      const read = () =>
+        db.importBatchJob.findUniqueOrThrow({ where: { id: batch.id } });
+      await drain();
+      const handled = await read();
+      expect(handled.requestContext).toMatchObject({
+        authorizationSkipNoticeHandled: true,
+        suppressAthleteStateReassessment: true,
+      });
+      await drain();
+      expect(await read()).toEqual(handled);
+      expect(
+        await db.notification.findMany({ select: notificationSelect }),
+      ).toEqual([previous]);
+
+      await db.importItemJob.update({
+        where: { id: item.id },
+        data: { outcome: null },
+      });
+      await drain();
+      expect(
+        await db.notification.findMany({ select: notificationSelect }),
+      ).toEqual([
+        expect.objectContaining({ kind: 'IMPORT_BATCH_PARTIAL_FAILED' }),
+      ]);
+    });
+  });
 
   concurrent('claims each user once across competing schedulers', async () => {
     const now = new Date();

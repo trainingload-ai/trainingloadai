@@ -1,6 +1,6 @@
 ---
 title: "Manual Workout Editor Guide: Edit Workouts in Trainingload"
-description: "Product documentation for editing planned workouts in Trainingload. Learn how to manually edit endurance and strength sessions in the in-app editor—not a standalone workout builder."
+description: "Create and edit structured running, cycling, swimming, stretching, and strength workouts right on Calendar in Trainingload.ai, with pace-first targets, cycling power + cadence dual targets, pool length rules, and step limits."
 keywords:
   [
     "manual workout editor",
@@ -14,133 +14,123 @@ keywords:
 
 # How to Manually Edit Workouts in Trainingload
 
-This is the **product guide for the manual workout editor inside Trainingload.ai**. It explains how to edit a planned workout after you open a plan—choose the sport, add endurance steps or strength sets, preview the session, and save a valid draft.
+To build or edit a workout by hand in Trainingload.ai, open **Calendar**, click **+ Add workout** on any date (or click an existing session), choose your sport, add your steps or strength sets, check the preview, and save straight to your training plan.
 
-It is not a standalone **workout editor** or **workout builder**. If you want a free browser tool to draft steps, preview intervals, and export Garmin FIT or workout DSL, use the [Workout Editor & Builder](/workout-editor). Come back here when you need the in-app save, strength builder, and plan-day workflow.
+If you just want a free browser tool to draft intervals and export Garmin FIT or text DSL without signing in, try the public [Workout Editor & Builder](/workout-editor). Come back to Calendar whenever you want to save sessions, pull from your Strength Exercise Library, and sync upcoming workouts to your watch.
 
 ## Before you begin
 
-- Open a manual plan or an editable plan workout.
-- Confirm the athlete thresholds used by any zone or percentage target.
-- Decide whether the session is endurance or strength.
-- If you only need a public draft first, [build the session in the workout editor](/workout-editor), then paste or rebuild it here.
+- Open **Calendar** and pick the date you want to schedule.
+- Confirm your thresholds, units (metric or imperial), and **default swim pool length** (`25m`, `50m`, or `25yd`) in [Profile, Thresholds, and Zones](/docs/guide/profile-thresholds-zones).
+- Decide whether the session is endurance/recovery (running, cycling, swimming, stretching) or strength training.
 
-## 1. Choose the sport
+## 1. Open the editor from Calendar and choose the sport
 
-The manual editor intentionally offers a focused planning list:
-
-- Running: Running, Trail Running, Treadmill.
-- Cycling: Cycling, Mountain Biking, Indoor Cycling.
-- Swimming: Pool Swimming, Open Water Swimming.
-- Other: Strength Training.
-
-The selected sport changes available target units and can change the workout structure type. Switching between endurance and strength resets incompatible draft structure, so choose the sport before entering detailed steps.
+Click **+ Add workout** on any date cell in **Calendar** (or open an existing planned session). You can schedule multiple sessions on the same day, ordered top to bottom.
 
 <DocsScreenshot
-  id="manual-plan-location"
-  title="Open the editor from the plan schedule"
-  description="In Manual Plan Builder, continue to Date Selection, then select + Session on the intended day."
-  route="Plans → Manual Plan Builder → Date Selection → + Session"
+  id="calendar-add-workout-entry"
+  title="Open the editor directly from Calendar"
+  description="Select + Add workout on any Calendar date cell to create a structured endurance or strength session in your training plan."
+  route="Calendar → + Add workout"
 />
+
+Supported planning sports include:
+
+- **Running**: Running, Trail Running, Treadmill.
+- **Cycling**: Cycling, Mountain Biking, Indoor Cycling.
+- **Swimming**: Pool Swimming, Open Water Swimming.
+- **Recovery / Mobility**: **Stretching** (for mobility, foam rolling, or light recovery; maps to a generic workout when synced to Garmin).
+- **Strength**: **Strength Training** (switches automatically to the strength builder and Exercise Library).
+
+Your chosen sport determines available target units and editor fields. Because endurance and strength use incompatible structures, switching between them clears unsaved work—pick the sport first.
 
 <DocsScreenshot
   id="manual-workout-editor"
   title="Manual workout editor"
-  description="Choose the sport, build structured work, add coaching notes, and compare the preview before saving."
-  route="Plans → Manual plan → Add workout"
+  description="Configure steps, pace or cycling power + cadence dual targets, pool length, and coaching notes with a live visual preview."
+  route="Calendar → + Add workout → Manual workout editor"
 />
 
-## 2. Add a name and notes
+## 2. Add a name and coaching notes
 
-Use the name for a short session identity, such as “Aerobic intervals” or “Lower-body strength.” Use notes for human guidance that should not become machine structure:
+Give the workout a short, clear title (up to 160 characters), such as *"Threshold Cruise Intervals"* or *"Pool Aerobic 2000m"*. Put natural-language cues in **Notes** (recommended up to 800 characters):
 
-- Technique cues.
-- Equipment reminders.
-- Fueling guidance.
-- Route or terrain notes.
-- Conditions for stopping or reducing the session.
+- Pacing and technique reminders.
+- Gear or pool notes.
+- Fueling and hydration reminders.
+- Terrain guidance or cues for dialing back intensity on a tough day.
 
-Do not put prose into a DSL field. Workout steps belong in Manual or Rules mode; coaching context belongs in notes.
+Keep coaching prose in **Notes**, never mixed into DSL syntax lines.
 
-## 3. Build an endurance workout
+## 3. Build an endurance workout (pace-first, pool length, dual targets, and step limits)
 
-In manual mode, add a step or repeat module. For each step:
+In **Manual** mode, add steps or repeat blocks while checking the live preview on the right:
 
-1. Choose the step type, such as warm-up, work, or recovery.
+1. Choose the step type (warm-up, work, recovery, cool-down).
 2. Set duration or distance.
-3. Add a target only when the athlete has a trustworthy reference value.
-4. For intervals, use a repeat module instead of copying identical work and recovery steps many times.
-5. Review the chart as structure changes.
+3. Choose an intensity target that fits your sport:
+   - **Running & Swimming (pace-first)**: prefer pace zones or explicit pace ranges (`min/km` or `min/mi` for running; `min/100m` or `min/100yd` for swimming) whenever pace fits the workout; heart rate is also supported. Running and swimming use **one target per step**.
+   - **Pool swimming length**: confirm the pool length (`25m`, `50m`, or `25yd`—defaults to your profile setting). Every non-rest swim distance must be an **exact integer multiple of that pool length** (for example, multiples of 50m in a 50m pool, never 25m or 75m).
+   - **Cycling (power + cadence dual targets)**: cycling steps support both a primary **power** target (`W` or `% FTP`) and an optional secondary **cadence** target (`rpm`) on the same step, alongside speed, heart rate, or open targets.
+4. Use a single-level **Repeat** block for intervals—nested repeats are not supported.
+5. Keep total expanded steps at or below **60 recommended steps** (hard cap: **100 expanded steps**) so watches like Garmin execute the workout cleanly.
 
-A valid endurance structure needs at least one meaningful step. A range target must have a start value no greater than its end value.
+For range targets, always put the lower value before the higher value. Calories and cadence cannot be used as step end conditions.
 
 ## 4. Build a strength workout
 
-Choose **Strength Training** to open the strength builder. Add exercises and work sets as described in [Strength Workouts](/docs/planning/strength-workouts). For text entry, follow [Strength Workout DSL](/docs/planning/strength-workout-dsl).
+Choose **Strength Training** to switch into the strength builder with full access to your [Strength Exercise Library](/docs/guide/exercise-library). Read [Strength Workouts](/docs/planning/strength-workouts) for visual editing or [Strength Workout DSL](/docs/planning/strength-workout-dsl) for text authoring.
 
-## 5. Use rules mode when appropriate
+## 5. Use Rules (DSL) mode for fast text authoring
 
-Rules mode accepts the supported workout DSL. It is useful for compact authoring and repeatable text, but it is not a free-form coaching note field.
+Switch to **Rules** mode when you want to type or paste a structured workout quickly:
 
-Before saving in Rules mode:
+- Write one valid DSL step per line and keep prose guidance in **Notes**.
+- Validate your text and check the rendered preview before saving.
+- Follow [Endurance Workout DSL](/docs/planning/workout-dsl) or [Strength Workout DSL](/docs/planning/strength-workout-dsl) for exact syntax.
+- You can also [draft the same DSL in the public workout editor](/workout-editor) and paste it here.
 
-- Keep one instruction per supported DSL expression.
-- Put natural-language explanation in notes.
-- Validate the result and inspect the rendered structure.
-- Read [Endurance Workout DSL](/docs/planning/workout-dsl) or [Strength Workout DSL](/docs/planning/strength-workout-dsl) for the matching syntax.
-- You can [draft the same DSL in the public workout editor](/workout-editor) first, then paste it here.
+## 6. Save to your training plan
 
-## 6. Save
-
-Select **Save Draft**. Trainingload.ai validates the workout before adding it to the plan draft.
+Click **Save** to place the workout on that Calendar date. If automatic watch sync is enabled for your platform and the workout falls within the next 7 days, Trainingload.ai automatically pushes it to your connected watch or bike computer (see [Sync Planned Workouts to Watches and Bike Computers](/docs/guide/workout-sync-to-devices)).
 
 ## Verify the saved workout
 
 Confirm that:
 
-- The sport label is correct.
-- The preview matches the intended work/recovery sequence or strength sets.
-- Notes remain separate from structure.
-- The saved workout appears on the correct week, day, and session order.
-- Expected load is present only when enough information exists.
+- The workout sits on the right date and order in **Calendar**.
+- The sport badge (Running, Cycling, Swimming, Stretching, or Strength) is right.
+- The visual preview matches your step sequence, targets, pool length (for swim), or cycling dual targets.
+- If the workout falls within the next 7 days with watch sync enabled, no unsupported-step warnings appear.
 
 ## Troubleshooting
 
-- **The sport list contains an unexpected item:** make sure you are using the manual plan workout editor. Its creation list is limited to the nine sports documented above; activity classification screens have a broader catalog.
-- **Switching sport removes the draft:** endurance and strength structures are incompatible. Choose the sport first; copy any reusable notes or rules before switching.
-- **The endurance preview is empty:** add a meaningful step and confirm its duration/distance and target values are valid.
-- **A target range is rejected:** place the lower value before the higher value and verify the unit for the selected sport.
-- **“Enter a name for every exercise”:** fill every Strength exercise name; placeholder text is not saved content.
-- **A Strength exercise will not save:** add at least one set group and at least one work set to every exercise.
-- **A Rules error is still in English:** do not copy the raw server message into notes. Record the localized alert, selected sport, and failing DSL line for support.
-- **The saved workout appears on the wrong day:** confirm plan start date, week/day offset, session order, and account time zone.
+- **An old manual plan-builder bookmark redirected to Calendar:** all manual workout authoring now lives directly on Calendar—click **+ Add workout** on any date.
+- **Switching sport cleared my draft:** endurance and strength structures are incompatible. Choose the sport first, or copy any notes/DSL you want to keep before switching.
+- **Pool swim workout rejected:** check the selected pool length (`25m`, `50m`, or `25yd`) and make sure every non-rest swim distance is an exact integer multiple of that length.
+- **Cannot add a second target on a run or swim step:** power + cadence dual targets are available for **Cycling** only; running and swimming use one target per step.
+- **Workout exceeds step limit or watch rejects it:** simplify intervals using single-level repeats so expanded steps stay at or below 60 (hard cap 100).
+- **A target range will not save:** make sure the lower bound comes first, and check [Profile, Thresholds, and Zones](/docs/guide/profile-thresholds-zones) for any invalid pace-zone warnings.
+- **The saved workout landed on the wrong day:** check your account time zone in [Profile, Thresholds, and Zones](/docs/guide/profile-thresholds-zones).
 
 ## FAQ
 
-### What is the manual workout editor?
+### Where do I open the manual workout editor?
 
-It is the in-app screen for editing one planned workout in Trainingload. You choose a sport, add endurance steps or strength exercises, attach coaching notes, preview the session, and save it to a week and day. The public [workout editor and builder](/workout-editor) is a separate drafting tool.
+Directly from **Calendar**: click **+ Add workout** on any date cell or click an existing scheduled workout to edit it.
 
-### How do I manually edit a workout in Trainingload?
+### Can I set both power and cadence on a cycling step?
 
-Open an editable plan workout, choose the sport first, then add steps or a repeat module. Set duration or distance, add a target only when the threshold is trustworthy, and use a repeat module for intervals instead of copying the same pair many times.
+Yes. Cycling steps support a primary power target plus a secondary cadence target. Running and swimming steps use a single target.
 
-### Can the in-app editor build strength sessions?
+### How should I schedule stretching or mobility sessions?
 
-Yes. Choose **Strength Training** to open the strength builder. Add named exercises and at least one work set per exercise. For text entry, use [Strength Workout DSL](/docs/planning/strength-workout-dsl).
-
-### Manual mode or Rules mode?
-
-Use Manual mode when you want to click steps into place. Use Rules mode when you want compact, repeatable DSL. Do not put coaching prose in a DSL field—that belongs in notes. See [Endurance Workout DSL](/docs/planning/workout-dsl).
-
-### Why did switching sport reset the draft?
-
-Endurance and strength structures are incompatible. Choose the sport before you build detailed steps, and copy reusable notes or rules before you switch.
+Choose **Stretching** as the sport type and add timed steps with coaching cues in Notes. When pushed to Garmin, stretching sessions sync as a generic workout with your durations and step notes preserved.
 
 ## Next steps
 
-- [Draft a structured workout in the workout editor](/workout-editor) if you want a public builder first.
-- Continue with [Manage Plan Status](/docs/planning/plan-lifecycle), then activate the plan when the complete schedule is ready.
-- Use [Endurance Workout DSL](/docs/planning/workout-dsl) for text/rules authoring.
-- Use [Strength Workouts](/docs/planning/strength-workouts) for the visual builder.
-- [Use AI coach review to adjust training load safely](/ai-training-plan) after the session is completed.
+- Author strength sessions with Exercise Library support in [Strength Workouts](/docs/planning/strength-workouts).
+- Learn text authoring in [Endurance Workout DSL](/docs/planning/workout-dsl).
+- Push upcoming workouts automatically to your watch in [Sync Planned Workouts to Watches and Bike Computers](/docs/guide/workout-sync-to-devices).
+- Understand pending drafts and imports in [Primary Plan Lifecycle and Imports](/docs/planning/plan-lifecycle).

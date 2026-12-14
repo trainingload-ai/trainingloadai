@@ -1,43 +1,71 @@
 ---
-title: Quando l'allenamento non segue il piano
-description: Gestisci allenamenti saltati, accorciati, sostituiti, spostati e non pianificati senza nascondere la differenza tra il piano e ciò che hai davvero svolto.
-seoTitle: "Allenamento saltato o modificato: aggiorna il tuo piano"
-seoDescription: "Scopri come registrare allenamenti saltati, accorciati, sostituiti, spostati o non pianificati mantenendo accurato lo storico tra piano ed eseguito."
-keywords: ["allenamento saltato", "allenamento accorciato", "allenamento non pianificato", "modificare piano di allenamento"]
+title: Quando l’allenamento cambia
+description: Gestisci malattia, infortunio, viaggi, giorni di riposo e allenamenti saltati con i Marcatori giornalieri sul calendario, uno storico sincero e ritocchi puliti alle sessioni future.
+seoTitle: "Quando l’Allenamento Cambia: Marcatori e Adattamenti"
+seoDescription: Gestisci allenamenti saltati, accorciati o scambiati usando i Marcatori giornalieri, il pannello laterale del Coach AI, gli avvisi di conflitto e modifiche minime al calendario.
+keywords:
+  [
+    "allenamento saltato",
+    "marcatori giornalieri calendario",
+    "riprogrammare piano allenamento",
+    "adattamento allenamento malattia",
+    "conferma conflitti Coach AI",
+  ]
 ---
 
-# Quando l'allenamento non segue il piano
+# Quando l’allenamento cambia
 
-## Risultato atteso
+Malattie, viaggi, piccoli fastidi e settimane di lavoro intense capitano a ogni atleta. Il modo più pulito per gestirli è registrare onestamente ciò che è successo davvero, segnare i giorni con vincoli sul **Calendario** usando i **Marcatori giornalieri** e fare il più piccolo aggiustamento sensato alle sessioni future.
 
-Mantieni uno storico sincero tra piano ed eseguito e applica agli allenamenti futuri solo la modifica minima realmente giustificata.
+## Registra la realtà senza riscrivere lo storico
 
-## Scegli il caso corrispondente
-
-| Cosa è successo | Come registrarlo | Cosa evitare |
+| Situazione reale | Come gestirla | Cosa evitare |
 | --- | --- | --- |
-| Allenamento saltato | Lascia l'allenamento pianificato come saltato o incompleto | Caricare una finta attività a durata zero |
-| Allenamento accorciato | Collega la reale attività più breve all'allenamento pianificato | Modificare i dati completati per farli coincidere con il target |
-| Allenamento sostituito | Mantieni visibili sia il tipo di sessione pianificata sia quella completata | Rinominare un'attività non correlata per nascondere il cambio |
-| Allenamento non pianificato | Lascia l'attività scollegata, a meno che non abbia sostituito una sessione specifica | Forzarla sull'allenamento più vicino per data |
-| Allenamento spostato | Sposta la sessione pianificata solo se riflette la decisione reale | Alterare l'orario dell'attività completata |
+| Malattia, infortunio, viaggio o giorno off pianificato | Aggiungi un **Marcatore giornaliero** (**Malato**, **Infortunato**, **Vacanza**, **Riposo** o **Nota**) su quelle date | Cancellare e rifare l’intero piano da zero |
+| Sessione saltata | Lascia l’allenamento passato non completato e aggiungi un Marcatore giornaliero o una nota se vuoi conservare il contesto | Caricare un’attività finta da zero minuti |
+| Sessione accorciata | Collega l’allenamento reale più breve alla sessione pianificata, così restano visibili sia il carico previsto sia quello reale | Modificare i numeri registrati per farli coincidere con l’obiettivo |
+| Sport cambiato | Mantieni la sessione pianificata e il tipo di attività effettivamente registrato così come sono | Rinominare un’attività non correlata per nascondere il cambio |
+| Allenamento extra non pianificato | Lascialo non collegato, a meno che non abbia davvero sostituito una specifica sessione pianificata | Forzare un’uscita bonus nello slot pianificato più vicino |
+| Sessione futura spostata | Sposta o modifica l’allenamento futuro sul Calendario o tramite una bozza del Coach AI | Cambiare data e ora ad attività già completate |
 
-## Controlla prima di modificare
+## 1. Segna prima le date con vincoli sul Calendario
 
-1. Apri il giorno interessato nel [Calendario](/it/docs/guide/calendar).
-2. Verifica sorgente e stato di elaborazione dell'attività in [Attività](/it/docs/guide/activity-feed-search).
-3. Controlla il carico di allenamento e la copertura dei sensori in [Dettaglio attività](/it/docs/guide/activity-detail).
-4. Confronta la variazione con il carico recente, il sonno o il contesto di recupero e la prossima sessione chiave.
-5. Se un aggiustamento è giustificato, modifica prima una sola variabile principale: collocazione nel calendario, durata o intensità.
+Apri il [Calendario](/it/docs/guide/calendar) e aggiungi un **Marcatore giornaliero** su ogni data interessata:
 
-## Applica la modifica al calendario
+- **Riposo**: un giorno di recupero pianificato o un giorno in cui non puoi allenarti.
+- **Malato**: un giorno di malattia—il Suggerimento di oggi nella Panoramica ridimensiona automaticamente le proposte intense.
+- **Infortunato**: un vincolo attivo da infortunio che il Coach AI rispetta e non rimuove mai di propria iniziativa.
+- **Vacanza**: viaggi o periodi fuori dalla tua routine abituale.
+- **Nota**: contesto aggiuntivo, come trasferte impegnative o sonno scarso.
 
-Sul web o nella versione Personal, fai clic con il tasto destro su una data e scegli **Modifica programma**. Sposta il prossimo allenamento o aggiorna la prescrizione nella bozza. Confronta date e contenuti originali con quelli rivisti, poi conferma. Segui i [passaggi per modificare il calendario](/it/docs/guide/calendar#adjust-upcoming-workouts) per salvare una bozza e riprendere in seguito.
+Poiché i Marcatori giornalieri vivono sullo stesso calendario del tuo piano, sia la **Panoramica** sia il **Coach AI** li leggono automaticamente. Puoi anche chiedere al Coach AI in un solo messaggio di aggiungere un marcatore e adattare gli allenamenti vicini: entrambi compaiono insieme nella stessa barra **Modifiche in sospeso** prima che cambi qualsiasi cosa.
 
-## Usa il Coach AI in modo preciso
+## 2. Controlla i dati recenti prima di toccare la prossima settimana
 
-Formula una domanda orientata alla decisione, ad esempio: «La corsa facile di ieri è stata accorciata da 45 a 25 minuti perché ho dormito male. Conviene modificare il lungo di sabato?» Evita richieste generiche che chiedono al coach di riscrivere l'intero piano senza vincoli.
+1. Conferma che gli allenamenti recenti abbiano terminato l’elaborazione in [Attività](/it/docs/guide/activity-feed-search).
+2. Apri [Dettaglio attività](/it/docs/guide/activity-detail) per controllare durata effettiva, intensità, tracce dei sensori e carico di allenamento.
+3. Controlla il carico recente e gli andamenti di recupero 24/7 nella **Panoramica** (o su mobile in **Io → Schede salute**) tenendo d’occhio il prossimo allenamento chiave o la gara obiettivo.
+4. Cambia una variabile alla volta: sposta una data, accorcia la durata o riduci l’intensità prima di stravolgere l’intera settimana.
+
+## 3. Riprogramma sul Calendario o con il pannello laterale del Coach AI
+
+Aggiornare gli allenamenti futuri non tocca mai lo storico completato o collegato a un’attività. Scegli il metodo più comodo:
+
+- **Modifica direttamente sul Calendario**: segui [adatta gli allenamenti futuri](/it/docs/guide/calendar#adjust-upcoming-workouts) per trascinare una sessione futura su un’altra data, oppure apri il menu di una data o di un allenamento per modificare, rimuovere o spostare più sessioni in un’unica bozza e confermare.
+- **Lavora con il pannello laterale destro del Coach AI**: tieni aperto il **Calendario** a sinistra e apri **Trainingload AI** a destra. Spiega il vincolo e cosa deve restare fermo:
+  > "Il ginocchio sinistro mi dà fastidio, quindi ho segnato giovedì e venerdì come Infortunato. Togli il lavoro di soglia di giovedì, valuta se spostare il lungo di sabato alla prossima settimana e mantieni domenica come Riposo."
+
+Il Coach AI raccoglie eventuali aggiornamenti ai Marcatori giornalieri e le modifiche al calendario insieme nella barra **Modifiche in sospeso** sopra il campo di testo. Cliccando su una qualsiasi riga in sospeso, il Calendario scorre subito a quella data e la evidenzia così puoi controllare l’intera settimana fianco a fianco.
+
+## 4. Controlla gli avvisi di conflitto e conferma
+
+Il Coach AI non rimuove mai in silenzio i tuoi Marcatori giornalieri e non sovrascrive mai allenamenti completati o collegati. Se una sessione proposta cade su una data segnata come **Riposo**, **Malato**, **Infortunato**, **Vacanza** o gara obiettivo, quella riga mostra un avviso di conflitto color ambra. Cliccando su **Conferma modifiche** si apre una seconda finestra di conferma che elenca ogni data in conflitto e il motivo, così puoi correggere la bozza o approvarla esplicitamente.
+
+In qualsiasi momento prima della conferma puoi cliccare `×` su una singola riga per rimuoverla, oppure scartare l’intera bozza senza toccare il calendario pubblicato.
 
 ## Verifica il risultato
 
-Il calendario deve continuare a mostrare cosa era pianificato, cosa è stato completato, perché differiscono e quale allenamento futuro è cambiato. L'evidenza dell'attività originale deve restare intatta.
+- Le date di riposo, malattia, infortunio o viaggio riportano i Marcatori giornalieri corretti.
+- Le sessioni passate completate e collegate ad attività restano intatte.
+- Nel tuo piano di allenamento sono cambiati o si sono spostati solo gli allenamenti futuri previsti.
+- Aggiornando la Panoramica, il Suggerimento di oggi rispecchia il calendario e i Marcatori giornalieri aggiornati.

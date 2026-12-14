@@ -124,10 +124,18 @@ const config = () => ({
   },
 
   thirdPartyScheduler: {
-    cron: process.env.THIRD_PARTY_SCHEDULER_CRON || '*/15 * * * *',
+    cron: process.env.THIRD_PARTY_SCHEDULER_CRON || '*/5 * * * *',
     startHourLocal: parseLocalStartHour(
       process.env.THIRD_PARTY_SCHEDULER_START_HOUR_LOCAL,
       2,
+    ),
+    windowStartMinuteLocal: parsePositiveInt(
+      process.env.THIRD_PARTY_SCHEDULER_WINDOW_START_MINUTE_LOCAL,
+      60,
+    ),
+    windowSpanMinutes: parsePositiveInt(
+      process.env.THIRD_PARTY_SCHEDULER_WINDOW_SPAN_MINUTES,
+      180,
     ),
     staleStartedMinutes: parsePositiveMinutes(
       process.env.THIRD_PARTY_SCHEDULER_STALE_STARTED_MINUTES,
@@ -135,7 +143,7 @@ const config = () => ({
     ),
     batchSize: parsePositiveInt(
       process.env.THIRD_PARTY_SCHEDULER_BATCH_SIZE,
-      20,
+      50,
     ),
   },
   thirdPartyWebhookWorker: {
@@ -183,26 +191,6 @@ const config = () => ({
     process.env.AUTH_SECRET,
   externalProviderCredentialSecret:
     process.env.EXTERNAL_PROVIDER_CREDENTIAL_SECRET?.trim(),
-
-  reviewWorker: {
-    enabled: (process.env.REVIEW_WORKER_ENABLED ?? 'true') === 'true',
-    pollMs:
-      Number(process.env.REVIEW_WORKER_POLL_MS) > 0
-        ? Number(process.env.REVIEW_WORKER_POLL_MS)
-        : 1000,
-    batchSize:
-      Number(process.env.REVIEW_WORKER_BATCH_SIZE) > 0
-        ? Number(process.env.REVIEW_WORKER_BATCH_SIZE)
-        : 10,
-    concurrency:
-      Number(process.env.REVIEW_WORKER_CONCURRENCY) > 0
-        ? Number(process.env.REVIEW_WORKER_CONCURRENCY)
-        : 5,
-    maxAttempts:
-      Number(process.env.REVIEW_WORKER_MAX_ATTEMPTS) > 0
-        ? Number(process.env.REVIEW_WORKER_MAX_ATTEMPTS)
-        : 6,
-  },
 
   importItemWorker: {
     enabled: (process.env.IMPORT_ITEM_WORKER_ENABLED ?? 'true') === 'true',
@@ -306,25 +294,8 @@ const config = () => ({
     ),
   },
 
-  activityAiReviewWorker: {
-    enabled:
-      (process.env.ACTIVITY_AI_REVIEW_WORKER_ENABLED ?? 'true') === 'true',
-    pollMs:
-      Number(process.env.ACTIVITY_AI_REVIEW_WORKER_POLL_MS) > 0
-        ? Number(process.env.ACTIVITY_AI_REVIEW_WORKER_POLL_MS)
-        : 1000,
-    batchSize:
-      Number(process.env.ACTIVITY_AI_REVIEW_WORKER_BATCH_SIZE) > 0
-        ? Number(process.env.ACTIVITY_AI_REVIEW_WORKER_BATCH_SIZE)
-        : 5,
-    concurrency:
-      Number(process.env.ACTIVITY_AI_REVIEW_WORKER_CONCURRENCY) > 0
-        ? Number(process.env.ACTIVITY_AI_REVIEW_WORKER_CONCURRENCY)
-        : 1,
-    maxAttempts:
-      Number(process.env.ACTIVITY_AI_REVIEW_WORKER_MAX_ATTEMPTS) > 0
-        ? Number(process.env.ACTIVITY_AI_REVIEW_WORKER_MAX_ATTEMPTS)
-        : 3,
+  activityAiReview: {
+    // Retain the old timeout knob for recovery of interrupted manual requests.
     lockTimeoutMs:
       Number(process.env.ACTIVITY_AI_REVIEW_WORKER_LOCK_TIMEOUT_MS) > 0
         ? Number(process.env.ACTIVITY_AI_REVIEW_WORKER_LOCK_TIMEOUT_MS)

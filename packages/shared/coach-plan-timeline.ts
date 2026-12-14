@@ -9,6 +9,13 @@ export type CoachPlanTimelineGroup = {
   details: CoachActivity[];
 };
 
+const LEGACY_PLAN_GROUP_STAGES = new Set<CoachPlanStage>([
+  "feasibility",
+  "reassessment",
+  "weekly",
+  "draft",
+]);
+
 export function coachPlanStageForTool(
   name?: string,
 ): CoachPlanStage | undefined {
@@ -20,6 +27,10 @@ export function coachPlanStageForTool(
   if (
     tool === "ask_user_question" ||
     tool === "time_current" ||
+    tool === "plan_schedule_view" ||
+    tool === "plan_day_view" ||
+    tool === "plan_active" ||
+    tool === "calendar_day_markers_list" ||
     /^(training_|profile_|integration_|competition_|bests_|metric_)/.test(
       tool ?? "",
     )
@@ -34,12 +45,14 @@ export function coachPlanTimelineGroups(
   runStatus: CoachRunStatus,
 ): CoachPlanTimelineGroup[] | null {
   if (
-    !activities.some(
-      (a) =>
-        a.planning ||
-        a.skillName === "plan-builder" ||
-        ["weekly", "draft"].includes(coachPlanStageForTool(a.toolName) ?? ""),
-    )
+    !activities.some((a) => {
+      const toolStage = coachPlanStageForTool(a.toolName);
+      return (
+        (a.planning?.stage !== undefined &&
+          LEGACY_PLAN_GROUP_STAGES.has(a.planning.stage)) ||
+        (toolStage !== undefined && LEGACY_PLAN_GROUP_STAGES.has(toolStage))
+      );
+    })
   )
     return null;
   const groups: CoachPlanTimelineGroup[] = [];
@@ -156,20 +169,45 @@ export function coachPlanTimelineGroups(
     const rejected =
       lastTool?.status === "failed" ||
       (lastTool?.display === "hidden" && lastTool.status === "waiting");
+    const hasUnrecoveredFailure =
+      !verified &&
+      (rejected ||
+        (group.details.some((item) => item.status === "failed") &&
+          group.details.at(-1)?.status === "failed"));
     let status: CoachActivity["status"] = verified
       ? "completed"
-      : runStatus === "awaiting_input" ? "waiting" : group.activity.status;
+      : runStatus === "awaiting_input"
+        ? "waiting"
+        : group.activity.status;
     if (last && runStatus === "running") status = "running";
     else if (last && ["failed", "interrupted", "cancelled"].includes(runStatus))
       status = runStatus as CoachActivity["status"];
-    else if (!verified && rejected && runStatus === "completed")
-      status = "failed";
-    if (outcome && outcome !== "ready" && !scheduled && !previewed)
-      status = last && runStatus === "running"
-        ? "running"
-        : runStatus === "awaiting_input" ? "waiting" : "failed";
-    if (last && ["failed", "interrupted", "cancelled"].includes(runStatus))
+    else if (hasUnrecoveredFailure) status = "failed";
+    if (
+      !hasUnrecoveredFailure &&
+      (outcome === "needs_input" || outcome === "needs_adjustment") &&
+      !scheduled &&
+      !previewed
+    ) {
+      // needs_input / needs_adjustment are completed business outcomes, not
+      // execution failures; never turn them red on cancelled or completed runs.
+      status =
+        last && runStatus === "running"
+          ? "running"
+          : runStatus === "awaiting_input"
+            ? "waiting"
+            : last &&
+                ["failed", "interrupted", "cancelled"].includes(runStatus)
+              ? (runStatus as CoachActivity["status"])
+              : group.activity.status === "failed"
+                ? "failed"
+                : "completed";
+    } else if (
+      last &&
+      ["failed", "interrupted", "cancelled"].includes(runStatus)
+    ) {
       status = runStatus as CoachActivity["status"];
+    }
     return {
       ...group,
       activity: {

@@ -6,6 +6,7 @@ import {
   LOCALE_COOKIE_NAME,
   resolveRequestLocale,
 } from "@/lib/locale-preference";
+import { REQUEST_PATH_HEADER } from "@/lib/request-path-header";
 import { shouldRewriteUnprefixedPath } from "@/lib/unprefixed-locale-routing";
 import { isSensitiveDeploymentPath } from "@deployment/route-policy";
 
@@ -48,7 +49,14 @@ function rewriteWithLocale(request: NextRequest) {
   const locale = resolvePreferredLocale(request);
   const url = request.nextUrl.clone();
   url.pathname = `/${locale}${request.nextUrl.pathname}`;
-  const response = NextResponse.rewrite(url);
+  const requestHeaders = new Headers(request.headers);
+  requestHeaders.set(
+    REQUEST_PATH_HEADER,
+    `${request.nextUrl.pathname}${request.nextUrl.search}`,
+  );
+  const response = NextResponse.rewrite(url, {
+    request: { headers: requestHeaders },
+  });
   if (isSensitiveDeploymentPath(request.nextUrl.pathname)) {
     response.headers.set("Cache-Control", "no-store");
     response.headers.set("Referrer-Policy", "no-referrer");
@@ -63,6 +71,13 @@ function rewriteWithLocale(request: NextRequest) {
 }
 
 export function middleware(request: NextRequest) {
+  // Always overwrite the internal request-path header so Server Components can
+  // preserve callbackURL on SSR auth redirects without trusting browser input.
+  request.headers.set(
+    REQUEST_PATH_HEADER,
+    `${request.nextUrl.pathname}${request.nextUrl.search}`,
+  );
+
   if (process.env.NEXT_PUBLIC_SELF_HOST_MODE) {
     const segments = request.nextUrl.pathname.split("/").filter(Boolean);
     const locale = routing.locales.find((item) => item === segments[0]);

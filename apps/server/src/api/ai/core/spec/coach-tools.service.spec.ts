@@ -134,18 +134,71 @@ describe('CoachToolsService activity summaries', () => {
       i18n: { t: (key: string) => key },
     } as never;
 
-    await expect(service.activitiesDayView(ctx, { date: '2026-11-01', sportType: 'RUN' }))
-      .resolves.toMatchObject({
-        kind: 'activity_day_view',
-        date: '2026-11-01',
-        items: [{ activityDate: '2026-11-01', linkedWorkout, avgHr: undefined }],
-      });
-    expect(searchActivitiesForAi).toHaveBeenCalledWith(expect.objectContaining({
-      userId: 'athlete-1',
-      sportType: 'RUN',
-      calendar: { from: '2026-11-01', to: '2026-11-01', timezone: 'Asia/Shanghai' },
-    }));
-    await expect(service.activitiesDayView(ctx, { date: '2026-02-30' })).rejects.toThrow();
+    await expect(
+      service.activitiesDayView(ctx, { date: '2026-11-01', sportType: 'RUN' }),
+    ).resolves.toMatchObject({
+      kind: 'activity_day_view',
+      date: '2026-11-01',
+      items: [{ activityDate: '2026-11-01', linkedWorkout, avgHr: undefined }],
+    });
+    expect(searchActivitiesForAi).toHaveBeenCalledWith(
+      expect.objectContaining({
+        userId: 'athlete-1',
+        sportType: 'RUN',
+        calendar: {
+          from: '2026-11-01',
+          to: '2026-11-01',
+          timezone: 'Asia/Shanghai',
+        },
+      }),
+    );
+    await expect(
+      service.activitiesDayView(ctx, { date: '2026-02-30' }),
+    ).rejects.toThrow();
+  });
+
+  it('uses the same local cutoff and effective load for the legacy readiness adapter', async () => {
+    const getRecentActivitiesForAi = jest.fn(async () => [
+      {
+        hashId: 'run',
+        sportType: 'RUN',
+        aiLoad: 51.6,
+        coggan: { bikeStress: 0 },
+      },
+      {
+        hashId: 'rest',
+        sportType: 'RUN',
+        aiLoad: null,
+        trimp: { trimp100: 52 },
+      },
+    ]);
+    const service = new CoachToolsService(
+      {} as never,
+      { getRecentActivitiesForAi } as never,
+      {} as never,
+      {} as never,
+      {} as never,
+      {} as never,
+      {} as never,
+    );
+    const result = await service.trainingReadiness(
+      {
+        session: { user: { id: 'athlete' } },
+        calendarWeekStart: 'monday',
+        currentTurnCalendar: { timezone: 'Asia/Shanghai', date: '2026-04-01' },
+        pmc: { listRange: async () => [] },
+      } as never,
+      { asOf: '2026-03-08' },
+    );
+    expect(getRecentActivitiesForAi).toHaveBeenCalledWith(
+      expect.objectContaining({
+        to: new Date('2026-03-08T15:59:59.999Z'),
+      }),
+    );
+    expect(result.recentActivities.map((row) => row.load)).toEqual([
+      51.6,
+      undefined,
+    ]);
   });
 
   it('exposes the authoritative feed load alongside legacy metrics', async () => {
@@ -592,9 +645,9 @@ describe('CoachToolsService zone range priorities', () => {
     const result = await createService().workoutIntensityStrategy(
       createCtx({
         paceZones: [
-          { order: 1, min: 0.0024, max: 0.0028 },
-          { order: 2, min: 0.0029, max: 0.0033 },
-          { order: 4, min: 0.0038, max: 0.0041 },
+          { order: 1, min: 0.36, max: 0.42 },
+          { order: 2, min: 0.31, max: 0.36 },
+          { order: 4, min: 0.24, max: 0.28 },
         ],
         activities: [
           {
@@ -677,6 +730,80 @@ describe('CoachToolsService zone range priorities', () => {
       'work 30m',
       'recovery 5m',
     ]);
+    expect(result.unitSystem).toBe('METRIC');
+    expect(result.preferredPaceUnit).toBe('sec/km');
+  });
+
+  it('filters physiologically dirty pace zones, emits DIRTY_ZONE_CONFIG caution, and passes through imperial unit preferences', async () => {
+    const baseCtx = createCtx({
+      paceZones: [
+        // 0.092..0.105 sec/m => ~9.5..10.8 m/s (36 km/h, impossible running pace)
+        { order: 1, min: 0.092, max: 0.105 },
+        { order: 2, min: 0.08, max: 0.092 },
+      ],
+      activities: [
+        { startTime: new Date('2026-06-21'), distance: 10000, timerTime: 3600 },
+        { startTime: new Date('2026-06-19'), distance: 8000, timerTime: 2900 },
+        { startTime: new Date('2026-06-16'), distance: 7000, timerTime: 2500 },
+      ],
+    }) as any;
+    baseCtx.userService.getUnitSystem = jest.fn(async () => 'IMPERIAL');
+
+    const result = await createService().workoutIntensityStrategy(baseCtx, {
+      sportType: 'RUN',
+      workoutGoal: 'endurance',
+      asOf: '2026-06-29',
+    });
+
+    expect(result.unitSystem).toBe('IMPERIAL');
+    expect(result.preferredPaceUnit).toBe('sec/mi');
+    expect(result.selectedZoneRanges).toBeNull();
+    const paceCandidate = result.candidates.find((c) => c.metric === 'pace');
+    expect(paceCandidate?.hasZones).toBe(false);
+    expect(paceCandidate?.cautions.join('\n')).toContain('DIRTY_ZONE_CONFIG');
+  });
+
+  it('passes through configured 50 METER and 25 YARD default swim pools in workout.intensity_strategy', async () => {
+    const metricCtx = createCtx({ activities: [] }) as any;
+    metricCtx.userService.getUnitSystem = jest.fn(async () => 'METRIC');
+    metricCtx.userService.getDefaultSwimPool = jest.fn(async () => ({
+      poolLength: 50,
+      poolLengthUnit: 'METER',
+      isCustomConfigured: true,
+    }));
+
+    const metricResult = await createService().workoutIntensityStrategy(
+      metricCtx,
+      {
+        sportType: 'SWIM',
+        workoutGoal: 'endurance',
+        asOf: '2026-06-29',
+      },
+    );
+
+    expect(metricResult.defaultSwimPoolLength).toBe(50);
+    expect(metricResult.defaultSwimPoolLengthUnit).toBe('METER');
+    expect(metricResult.swimPoolConfigured).toBe(true);
+    expect(metricResult.preferredPaceUnit).toBe('sec/100m');
+
+    const yardCtx = createCtx({ activities: [] }) as any;
+    yardCtx.userService.getUnitSystem = jest.fn(async () => 'IMPERIAL');
+    yardCtx.userService.getDefaultSwimPool = jest.fn(async () => ({
+      poolLength: 25,
+      poolLengthUnit: 'YARD',
+      isCustomConfigured: true,
+    }));
+
+    const yardResult = await createService().workoutIntensityStrategy(yardCtx, {
+      sportType: 'SWIM',
+      workoutGoal: 'threshold',
+      asOf: '2026-06-29',
+    });
+
+    expect(yardResult.defaultSwimPoolLength).toBe(25);
+    expect(yardResult.defaultSwimPoolLengthUnit).toBe('YARD');
+    expect(yardResult.swimPoolConfigured).toBe(true);
+    expect(yardResult.preferredPaceUnit).toBe('sec/100yd');
   });
 });
 

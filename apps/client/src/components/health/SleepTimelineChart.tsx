@@ -62,7 +62,7 @@ export function SleepIntradayTimeline({
               aria-pressed={episode.id === selectedMain?.id}
               aria-label={`${t("sleepRole.MAIN")} ${index + 1} ${formatTime(episode.start, locale, episode.timezone)} – ${formatTime(episode.end, locale, episode.timezone)}`}
               onClick={() => setSelectedMainId(episode.id)}
-              className="min-w-0 truncate rounded-control border border-transparent px-1.5 py-0.5 text-mobile-unit text-muted-foreground aria-pressed:border-border aria-pressed:bg-card aria-pressed:text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring pc:text-[10px]"
+              className="min-w-0 truncate rounded-control px-2 py-1 text-caption text-muted-foreground aria-pressed:bg-card aria-pressed:text-foreground aria-pressed:shadow-card focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring"
             >
               {formatTime(episode.start, locale, episode.timezone)} –{" "}
               {formatTime(episode.end, locale, episode.timezone)}
@@ -215,7 +215,7 @@ function SleepSessionChart({
         <div
           id={tooltipId}
           role="tooltip"
-          className="pointer-events-none absolute top-2 z-20 w-max max-w-[calc(100%_-_1rem)] min-w-36 -translate-x-1/2 rounded-md border border-border/70 bg-card/95 px-2.5 py-1.5 text-mobile-caption pc:text-xs shadow-xl backdrop-blur"
+          className="pointer-events-none absolute top-2 z-20 w-max max-w-[calc(100%_-_1rem)] min-w-36 -translate-x-1/2 rounded-popover bg-popover px-3 py-2 text-caption text-popover-foreground shadow-popover"
           style={{ left: `${hoveredSegment.left}%` }}
         >
           <div className="font-medium">
@@ -236,7 +236,7 @@ function SleepSessionChart({
               {formatDuration(hoveredSegment.point.value, locale)}
             </span>
           </div>
-          <div className="mt-0.5 text-mobile-unit pc:text-[10px] text-muted-foreground">
+          <div className="mt-1 text-caption text-muted-foreground">
             {formatTime(
               hoveredSegment.point.time,
               locale,
@@ -265,7 +265,7 @@ function SleepSessionChart({
                 cy="120"
                 r="99"
                 fill="none"
-                stroke="var(--border)"
+                stroke="var(--chart-grid)"
                 strokeWidth="0.75"
               />
               {Array.from({ length: 12 }, (_, index) => {
@@ -312,7 +312,7 @@ function SleepSessionChart({
                       selected
                         ? "var(--foreground)"
                         : point.stage === "awake"
-                          ? "var(--border)"
+                          ? "var(--chart-grid)"
                           : "none"
                     }
                     strokeWidth={0.8}
@@ -365,7 +365,7 @@ function SleepSessionChart({
             </svg>
           </div>
           {!compact ? (
-            <div className="mt-1 flex shrink-0 justify-between gap-2 text-mobile-unit pc:text-[10px] text-muted-foreground tabular-nums">
+            <div className="mt-1 flex shrink-0 justify-between gap-2 text-caption text-muted-foreground tabular-nums">
               <span>
                 {t("chart.start")} {endpointTime(start)}
               </span>
@@ -381,14 +381,14 @@ function SleepSessionChart({
             {stageRows.map((label, index) => (
               <span
                 key={label}
-                className="absolute right-0 -translate-y-1/2 text-mobile-unit pc:text-[10px] text-muted-foreground md:text-mobile-caption"
+                className="absolute right-0 -translate-y-1/2 text-caption text-muted-foreground"
                 style={{ top: `${(index + 0.5) * rowPercent}%` }}
               >
                 {label}
               </span>
             ))}
           </div>
-          <div className="relative overflow-hidden border-l border-border/70">
+          <div className="relative overflow-hidden shadow-[inset_1px_0_0_0_var(--chart-grid)]">
             <svg
               className="absolute inset-0 h-full w-full"
               viewBox="0 0 1000 100"
@@ -452,7 +452,7 @@ function SleepSessionChart({
                       selected
                         ? "var(--foreground)"
                         : point.stage?.toLowerCase() === "awake"
-                          ? "var(--border)"
+                          ? "var(--chart-grid)"
                           : "none"
                     }
                     strokeWidth={0.8}

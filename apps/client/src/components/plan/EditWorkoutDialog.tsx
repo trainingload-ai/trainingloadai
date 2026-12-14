@@ -114,7 +114,7 @@ export const EditWorkoutDialog: React.FC<EditWorkoutDialogProps> = ({
         name: workout.name || "",
         sportType:
           isNewWorkout && initialKind === "STRENGTH"
-            ? "UNKNOWN"
+            ? "STRENGTH"
             : workout.sportType || "RUN",
         sportDefinitionCode:
           isNewWorkout && initialKind === "STRENGTH"

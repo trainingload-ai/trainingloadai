@@ -1,10 +1,8 @@
-import { CoachActionRiskTier, CoachActionType } from '@prisma/client';
 import { describe, expect, it, jest } from '@jest/globals';
 import { validateAiToolInput, type AiToolContext } from '../tool.types';
-import { userFitnessMetricMutationTool } from '../tools/mutationUserFitnessMetric.tool';
+import { metricProposeMutationTool } from '../tools/mutationUserFitnessMetric.tool';
 
 function context() {
-  const tx = {};
   const userService = {
     getPreferredTimezone: jest.fn(async () => 'America/Los_Angeles'),
     listRecordedFitnessMetricSports: jest.fn(async () => []),
@@ -15,25 +13,29 @@ function context() {
   const activities = {
     countReadyActivitiesBySportSince: jest.fn(async () => []),
   };
-  const coachActions = {
-    run: jest.fn(async (input: any) => {
-      const result = await input.exec(tx);
-      return {
-        actionId: 'action-ftp',
-        type: input.type,
-        riskTier: input.riskTier,
-        summary: result.summary,
-        undoUntil: null,
-        payloadForUi: result.payloadForUi,
-        createdAt: new Date('2026-10-13T04:00:00.000Z'),
-      };
-    }),
+  const pendingProposals = {
+    createProposal: jest.fn(async (args: any) => ({
+      id: 'proposal-ftp',
+      category: args.category,
+      decisionType: 'ENTITY_FITNESS_METRIC_MUTATION',
+      state: 'PROPOSED',
+      summary: args.summary,
+      rationale: args.rationale ?? null,
+      payload: args.payload,
+      createdAt: '2026-10-13T04:00:00.000Z',
+    })),
+  };
+  const users = {
+    fitnessMetrics: jest.fn(() => ({
+      findFirst: jest.fn(async () => ({ value: 240, value2: null })),
+    })),
   };
   const ctx = {
     session: { user: { id: 'athlete-1' } },
     userService,
+    users,
     activities,
-    coachActions,
+    pendingProposals,
     currentTurnStartedAt: new Date('2026-10-13T04:00:00.000Z'),
     currentUserPrompt: '请更新我的骑行 FTP。',
     currentToolCallId: 'tool-call-ftp',
@@ -42,13 +44,21 @@ function context() {
     i18n: { t: jest.fn((key: string) => key) },
     signal: new AbortController().signal,
   } as unknown as AiToolContext;
-  return { ctx, tx, userService, activities, coachActions };
+  return { ctx, userService, activities, pendingProposals };
 }
 
-describe('mutation_user_fitness_metric', () => {
+describe('metric.propose_mutation (Tier-1 pre-commit proposal)', () => {
+  it('is globally accessible across all skills (not locked to METRIC_REVIEW_SKILLS)', () => {
+    expect(metricProposeMutationTool.applicableSkills).toBeUndefined();
+    expect(metricProposeMutationTool.name).toBe('metric.propose_mutation');
+    expect(metricProposeMutationTool.aliases).toContain(
+      'mutation_user_fitness_metric',
+    );
+  });
+
   it('requires an explicit sport for FTP instead of guessing from context', async () => {
     await expect(
-      validateAiToolInput(userFitnessMetricMutationTool, context().ctx, {
+      validateAiToolInput(metricProposeMutationTool, context().ctx, {
         metricType: 'FTP',
         value: 280,
       }),
@@ -66,7 +76,7 @@ describe('mutation_user_fitness_metric', () => {
       { sportType: 'RUN', count: 5 },
     ]);
     await expect(
-      validateAiToolInput(userFitnessMetricMutationTool, fixture.ctx, {
+      validateAiToolInput(metricProposeMutationTool, fixture.ctx, {
         metricType: 'FTP',
         value: 295,
         sportType: 'CYCLING',
@@ -85,7 +95,7 @@ describe('mutation_user_fitness_metric', () => {
     ]);
 
     await expect(
-      validateAiToolInput(userFitnessMetricMutationTool, fixture.ctx, {
+      validateAiToolInput(metricProposeMutationTool, fixture.ctx, {
         metricType: 'FTP',
         value: 295,
         sportType: 'CYCLING',
@@ -106,7 +116,7 @@ describe('mutation_user_fitness_metric', () => {
     ]);
 
     await expect(
-      validateAiToolInput(userFitnessMetricMutationTool, fixture.ctx, {
+      validateAiToolInput(metricProposeMutationTool, fixture.ctx, {
         metricType: 'FTP',
         value: 295,
         sportType: 'CYCLING',
@@ -141,7 +151,7 @@ describe('mutation_user_fitness_metric', () => {
     );
 
     await expect(
-      validateAiToolInput(userFitnessMetricMutationTool, fixture.ctx, {
+      validateAiToolInput(metricProposeMutationTool, fixture.ctx, {
         metricType: 'FTP',
         value: 295,
         sportType: 'CYCLING',
@@ -156,7 +166,7 @@ describe('mutation_user_fitness_metric', () => {
     'rejects invalid or future athlete-local effective date %s',
     async (effectiveDate) => {
       await expect(
-        validateAiToolInput(userFitnessMetricMutationTool, context().ctx, {
+        validateAiToolInput(metricProposeMutationTool, context().ctx, {
           metricType: 'FTP',
           value: 280,
           sportType: 'CYCLING',
@@ -166,40 +176,36 @@ describe('mutation_user_fitness_metric', () => {
     },
   );
 
-  it('uses athlete-local today and preserves prior manual history', async () => {
+  it('stages a pre-commit proposal with before/after value and zone impact without writing DB directly', async () => {
     const fixture = context();
     await expect(
-      userFitnessMetricMutationTool.execute(fixture.ctx, {
+      metricProposeMutationTool.execute(fixture.ctx, {
         metricType: 'FTP',
         value: 280,
         sportType: 'CYCLING',
       }),
     ).resolves.toMatchObject({
-      kind: 'mutation_applied',
-      actionId: 'action-ftp',
-      type: CoachActionType.USER_THRESHOLD_UPDATE,
-      riskTier: CoachActionRiskTier.HIGH,
-      payload: {
-        metricType: 'FTP',
-        sportType: 'CYCLING',
-        value: 280,
-        effectiveDate: '2026-10-12',
+      kind: 'pending_entity_proposal',
+      status: 'PENDING_UI_CONFIRMATION',
+      category: 'metrics',
+      proposal: {
+        id: 'proposal-ftp',
+        payload: {
+          kind: 'fitness_metric_mutation',
+          action: 'UPSERT',
+          metricType: 'FTP',
+          sportType: 'CYCLING',
+          value: 280,
+          previousValue: 240,
+          unit: 'W',
+          zoneImpact: 'power_zones',
+          effectiveDate: '2026-10-12',
+        },
       },
     });
+    expect(fixture.pendingProposals.createProposal).toHaveBeenCalledTimes(1);
     expect(
       fixture.userService.replaceManualFitnessMetricsForDialog,
-    ).toHaveBeenCalledWith({
-      userId: 'athlete-1',
-      type: 'FTP',
-      sportType: 'CYCLING',
-      metrics: [
-        {
-          effectiveDate: '2026-10-12',
-          value: '280',
-        },
-      ],
-      preserveOtherDates: true,
-      tx: fixture.tx,
-    });
+    ).not.toHaveBeenCalled();
   });
 });

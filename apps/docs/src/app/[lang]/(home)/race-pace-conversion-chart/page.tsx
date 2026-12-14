@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { setRequestLocale } from "next-intl/server";
 import { JsonLd } from "@/components/JsonLd";
 import { TrackedLink } from "@/components/TrackedLink";
 import { CalculatorPromo } from "@/components/calculators/app-promo";
@@ -41,6 +42,10 @@ const siteUrl = (
 const pageUrl = `${siteUrl}${PACE_CONVERSION_PATH}`;
 const printableRows = buildPrintableConversionRows();
 
+export function generateStaticParams() {
+  return [{ lang: "en" }];
+}
+
 export async function generateMetadata({
   params,
 }: {
@@ -48,6 +53,7 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { lang } = await params;
   if (lang !== "en") notFound();
+  setRequestLocale(lang);
   return {
     title: TITLE,
     description: DESCRIPTION,
@@ -123,6 +129,7 @@ export default async function PaceConversionPage({
 }) {
   const { lang } = await params;
   if (lang !== "en") notFound();
+  setRequestLocale(lang);
   const appId = schemaId(pageUrl, "app");
   const jsonLd = schemaGraph([
     webPageSchema({

@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import { cn } from "@/lib/utils";
 import { sectionStackClassName } from "@/components/ui/section-header";
 import { getTranslations } from "next-intl/server";
@@ -6,7 +7,6 @@ import { AccountPageTitle } from "./AccountPageTitle";
 import { AccountInner } from "./component/AccountInner";
 import { AccountDeploymentSettings } from "@deployment/managed-ui";
 import { AutoUpdateSettings } from "./component/AutoUpdateSettings";
-import { ReviewAutomationSettings } from "./component/ReviewAutomationSettings";
 import { AccountPrivacyDataLinks } from "./component/AccountPrivacyDataLinks";
 import { UserProfileComponent } from "./component/UserProfile";
 import {
@@ -20,7 +20,7 @@ export default async function AccountPage() {
   return (
     <MainScrollPageShell maxWidthClass="max-w-4xl">
       <AccountPageTitle title={t("title")} />
-      <div className={cn("flex min-w-0 flex-col [&_input]:bg-background [&_[data-slot='select-trigger']]:bg-background [&_.bg-secondary]:bg-background", sectionStackClassName)}>
+      <div className={cn("flex min-w-0 flex-col", sectionStackClassName)}>
         <AccountInner />
 
         <AccountDeploymentSettings />
@@ -30,10 +30,11 @@ export default async function AccountPage() {
         </section>
 
         <AutoUpdateSettings />
-        <ReviewAutomationSettings />
 
         <section id="zones" className="scroll-mt-16">
-          <DeferredZoneSettings />
+          <Suspense fallback={null}>
+            <DeferredZoneSettings />
+          </Suspense>
         </section>
 
         <section id="connections" className="scroll-mt-16">

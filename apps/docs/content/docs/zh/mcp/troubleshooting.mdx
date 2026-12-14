@@ -1,43 +1,43 @@
 ---
 title: MCP 故障排查
-description: 排查 TrainingLoad MCP 的 discovery、OAuth、scope、工具缺失、超时和客户端缓存问题。
+description: 排查 Trainingload.ai MCP 的服务发现、OAuth 授权、权限范围、工具缺失、超时和客户端缓存问题。
 ---
 
 # MCP 故障排查
 
 ## 客户端无法发现服务
 
-确认地址完整为 `https://api.trainingload.ai/mcp`，不能漏掉 `/mcp`。客户端必须支持远程 Streamable HTTP。公司网络需要允许访问 `api.trainingload.ai` 和 TrainingLoad 授权页面。
+确认配置地址完整为 `https://api.trainingload.ai/mcp`，不要漏掉末尾的 `/mcp`。客户端必须支持远程 Streamable HTTP 传输；如果在公司或受限网络中使用，请确认网络允许通过 HTTPS 访问 `api.trainingload.ai` 和 Trainingload.ai 授权页面。
 
-## OAuth 没有打开，或返回客户端时报错
+## OAuth 页面没有打开，或跳回客户端后报错
 
-- 从客户端的连接操作重新开始，不要复用旧授权 URL。
-- 确认客户端支持 OAuth discovery 和 PKCE S256。
-- 确认 callback 回到了发起授权的同一个客户端实例。
-- authorization verifier 暂时不可用时，等待 `Retry-After` 指定时间再试。
+- 请直接从客户端内的「连接」入口重新发起，不要复用过期的授权链接。
+- 确认客户端支持 OAuth 自动发现与 PKCE S256。
+- 确认授权回调返回的是发起授权的同一个客户端实例。
+- 如果授权验证服务暂时不可用，请按返回的 `Retry-After` 等待时间稍后再试。
 
-## 某个工具没有出现
+## 某个工具没有出现在列表中
 
-服务会按账号 entitlement 和 rollout flag 过滤 `tools/list`。即使尚未授予 `health:read`，`get_health_summary` 仍会显示，以便调用时触发增量授权。若其他工具缺失，请确认账号和 rollout 可用后重新连接，不要手工填写 bearer token。
+服务端会根据账号权益与功能开放范围过滤 `tools/list`。即便你尚未授予 `health:read`，`get_health_summary` 仍会保留在列表中，方便首次调用时触发增量授权。如果其他工具缺失，请确认账号权益与功能已开放后重新连接，切勿在配置里手写访问令牌。
 
-## `INSUFFICIENT_SCOPE`
+## 返回 `INSUFFICIENT_SCOPE`
 
-使用客户端的重新连接或授权操作，并批准所需 scope。如果客户端忽略 MCP 的 `mcp/www_authenticate` challenge，请移除并重新添加连接，让它重新申请预期的只读 scopes。
+使用客户端的重新连接或重新授权入口，勾选批准缺失的权限范围。如果所用客户端未自动响应 `mcp/www_authenticate` 补充授权提示，请先移除再重新添加该服务，让客户端重新申请完整的默认只读权限。
 
 ## 返回空数据
 
-空数据只表示该日期范围内没有匹配的已保存数据，并不表示负荷为 0、没有训练或健康正常。先检查工具返回的时区和查询范围，再在文档允许的边界内适当扩大范围。
+空结果只说明该日期范围内没有已保存的匹配记录，并不代表训练负荷为 0、当天没有训练或健康指标正常。先核对工具返回的时区与查询日期范围，必要时在单次查询允许的上限内适当放宽时间区间。
 
-## `CAPABILITY_TIMEOUT`、取消或限流
+## `CAPABILITY_TIMEOUT`、请求取消或限流
 
-- `CAPABILITY_TIMEOUT`：缩短日期范围或减小 `limit`，然后只重试一次。
-- `CAPABILITY_CANCELLED`：客户端取消或断开了请求，请发起新请求。
-- 限流：等待返回的 retry interval，不要快速循环。
+- `CAPABILITY_TIMEOUT`：缩小查询日期范围或调低 `limit`，然后重试一次。
+- `CAPABILITY_CANCELLED`：客户端主动取消或断开了连接，重新发起一次提问即可。
+- 触发限流：按返回的重试等待时间稍候再试，不要连续高频重试。
 
-## 客户端仍显示旧工具
+## 客户端仍显示旧版本工具
 
-刷新或重置客户端的 MCP 工具缓存。ChatGPT 已发布的 workspace app 可能保留冻结的工具快照，直到管理员更新。VS Code 可执行 **MCP: Reset Cached Tools**。必要时移除并重新连接。
+刷新或重置该客户端的 MCP 工具缓存。在 ChatGPT 中，已发布的工作区应用可能会保留冻结的工具快照，直到管理员手动更新；在 VS Code 中，可在命令面板运行 **MCP: Reset Cached Tools**。如果仍未更新，移除该服务后重新连接即可。
 
-## 数据看起来不安全或属于其他账号
+## 数据看起来异常或疑似不属于当前账号
 
-立即停止使用并从 TrainingLoad 撤销连接。记录客户端名称、大致时间和 request ID 后联系支持；不要发送 token 或完整 payload。
+立即停止使用，并前往 Trainingload.ai 账号授权页面撤销该客户端连接。记下客户端名称、大致发生时间和界面显示的请求编号（Request ID）后联系支持团队；切勿发送访问令牌或完整的请求/响应内容。

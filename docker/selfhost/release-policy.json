@@ -1,24 +1,14 @@
 {
   "schemaVersion": 1,
-  "releaseVersion": "1.3.4",
-  "releaseKind": "self-host-v1-patch",
+  "releaseVersion": "1.4.0",
+  "releaseKind": "self-host-v1-minor",
   "upgrade": {
     "supportedSourceVersions": [
-      "1.1.15",
-      "1.1.17",
-      "1.1.18",
-      "1.1.19",
-      "1.1.20",
-      "1.1.21",
-      "1.1.22",
-      "1.1.24",
-      "1.1.25",
-      "1.1.26",
-      "1.1.27",
       "1.3.0",
       "1.3.1",
       "1.3.2",
-      "1.3.3"
+      "1.3.3",
+      "1.3.4"
     ],
     "applicationRollbackTo": [],
     "backupRequired": true
@@ -233,15 +223,54 @@
       },
       "0052_sport_type_strength_enum": {
         "phase": "expand",
-        "releaseVersion": "1.3.4"
+        "releaseVersion": "1.4.0"
       },
       "0053_sport_type_strength_backfill": {
-        "phase": "expand",
-        "releaseVersion": "1.3.4"
+        "phase": "backfill",
+        "releaseVersion": "1.4.0"
       },
       "0054_strength_exercise_library": {
         "phase": "expand",
-        "releaseVersion": "1.3.4"
+        "releaseVersion": "1.4.0"
+      },
+      "0055_single_primary_plan": {
+        "phase": "contract",
+        "releaseVersion": "1.4.0",
+        "expandedInRelease": "1.1.27"
+      },
+      "0056_home_workbench_layout": {
+        "phase": "expand",
+        "releaseVersion": "1.4.0"
+      },
+      "0057_calendar_day_markers_and_workout_comments": {
+        "phase": "expand",
+        "releaseVersion": "1.4.0"
+      },
+      "0058_athlete_memory_document": {
+        "phase": "contract",
+        "releaseVersion": "1.4.0",
+        "expandedInRelease": "1.1.13"
+      },
+      "0059_athlete_memory_english_headings": {
+        "phase": "backfill",
+        "releaseVersion": "1.4.0"
+      },
+      "0060_fk_indexes_orphan_backfill_and_retired_tables": {
+        "phase": "contract",
+        "releaseVersion": "1.4.0",
+        "expandedInRelease": "1.1.13"
+      },
+      "0061_external_plan_sync_state_and_mapping_fields": {
+        "phase": "expand",
+        "releaseVersion": "1.4.0"
+      },
+      "0062_plan_workout_pool_length": {
+        "phase": "expand",
+        "releaseVersion": "1.4.0"
+      },
+      "0063_user_swim_pool_settings": {
+        "phase": "expand",
+        "releaseVersion": "1.4.0"
       }
     }
   }

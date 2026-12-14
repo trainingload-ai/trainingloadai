@@ -1,1 +1,1 @@
-export { default, generateMetadata } from "../../custom-zones/page";
+export { default, generateMetadata, generateStaticParams } from "../../custom-zones/page";

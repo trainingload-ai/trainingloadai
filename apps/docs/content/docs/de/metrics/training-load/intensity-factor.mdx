@@ -1,21 +1,19 @@
 ---
-title: "Was ist der Intensity Factor (IF) beim Radfahren und Laufen?"
-description: "Der Intensity Factor (IF) ist Normalized Power geteilt durch FTP. Nutze IF, um die Härte einer Einheit einzuschätzen, Zonen zu prüfen und zu verstehen, wie IF den TSS treibt."
+title: "Intensitätsfaktor (IF)"
+description: "Der Intensitätsfaktor (IF) ist Normalized Power geteilt durch FTP. Nutze IF, um die Härte einer Einheit einzuschätzen, Zonen zu prüfen und seinen Einfluss auf TSS zu verstehen."
 keywords:
   [
-    "Intensity Factor",
+    "Intensitätsfaktor",
     "IF Radfahren",
     "NP/FTP",
-    "Intensity Factor Laufen",
+    "Intensitätsfaktor Laufen",
     "IF Trainingszonen",
   ]
 ---
 
-# Was ist der Intensity Factor (IF) beim Radfahren und Laufen?
+# Intensitätsfaktor (IF)
 
-Der **Intensity Factor (IF)** beschreibt die Intensität einer Einheit relativ zu deiner Schwelle: [Normalized Power](/de/docs/metrics/power/normalized-power) ÷ [FTP](/de/docs/metrics/power/functional-threshold-power). Er beantwortet die Frage „Wie hart war diese Einheit?“, sodass eine Fahrt mit 150 W für die eine Person locker und für eine andere am Limit sein kann.
-
-Damit macht IF die Trainingsintensität auch zwischen Athletinnen und Athleten unterschiedlichen Leistungsniveaus vergleichbar.
+Der **Intensitätsfaktor (IF)** misst die Trainingsintensität relativ zur Schwelle: [Normalized Power](/de/docs/metrics/power/normalized-power) ÷ [FTP](/de/docs/metrics/power/functional-threshold-power). Er beantwortet die Frage „Wie hart war diese Einheit?“ und macht Anstrengung über Leistungsstufen hinweg vergleichbar – 150 W können für eine Person lockeres Ausrollen und für eine andere Maximalbelastung sein.
 
 ## Berechnungsformel
 
@@ -26,106 +24,106 @@ IF = \frac{NP}{FTP}
 $$
 
 **Beispiel**:
--   Angenommen deine FTP liegt bei 200 W.
--   Du absolvierst eine Ausfahrt mit NP = 150 W.
--   Dann gilt $IF = 150 / 200 = 0.75$.
+- Angenommen, dein FTP beträgt 200 W.
+- Du fährst eine Einheit mit NP = 150 W.
+- Dann gilt $IF = 150 / 200 = 0,75$.
 
-> **Hinweis**: Dasselbe Prinzip gilt fürs Laufen (mit rFTP und NGP). Die Herzfrequenz ist wegen **Verzögerung und kardiovaskulärer Drift** in der Regel weniger präzise als Leistung.
+> **Hinweis**: Dasselbe Prinzip gilt fürs Laufen (mit rFTP und NGP). Herzfrequenz ist wegen **Verzögerung und Drift** meist weniger präzise als Leistung.
 
 ### IF-Berechnung beim Laufen
 
-Beim Laufen verwenden wir meist **rFTP (Lauf-Schwellenleistung)** oder **CP (Critical Power)** als Referenz:
+Beim Laufen nutzt man in der Regel **rFTP (Lauf-Schwellenleistung)** oder **CP (Critical Power)** als Basis:
 
 $$
 IF_{run} = \frac{RunPower}{CP}
 $$
 
-Oder bei Pace-basierter Steuerung:
+Oder über die Pace:
 
 $$
 IF_{pace} = \frac{NGP}{ThresholdPace}
 $$
 
-*Hinweis: [NGP (Normalized Graded Pace)](/de/docs/metrics/pace/normalized-graded-pace) ist eine steigungsangepasste, normalisierte Pace.*
+*Hinweis: [NGP (Normalized Graded Pace)](/de/docs/metrics/pace/normalized-graded-pace) ist eine steigungskorrigierte normalisierte Pace.*
 
-## Warum sich der Blick auf IF lohnt
+## Warum auf IF achten?
 
-### 1. Vergleich zwischen Athletinnen und Athleten
-- **Absolute Leistung**: Ein Profi rollt bei 200 W ganz entspannt; für Einsteigerinnen oder Einsteiger können 200 W maximal sein. Watt allein sagen nichts über die relative Anstrengung aus.
-- **Relative Intensität (IF)**: Haben beide einen IF von 0,75, leisten beide dieselbe relative aerobe Grundlagenarbeit.
+### 1. Vergleich zwischen Athleten
+- **Absolute Leistung:** Ein Profi tritt 200 W locker, für Einsteiger können 200 W am Limit liegen. Watt allein zeigen nicht die Anstrengung.
+- **Relative Intensität (IF):** Haben beide IF = 0,75, leisten sie relativ gesehen dieselbe aerobe Grundlagenarbeit.
 
-### 2. Trainingszonen auf einen Blick erkennen
-IF ist der schnellste Weg, um zu sehen, in welchem Intensitätsbereich eine Einheit lag:
+### 2. Trainingszonen erkennen
+IF ist der schnellste Weg, den Intensitätsbereich einer Einheit einzuordnen:
 
-| IF-Bereich | Trainingszone | Typische Einordnung |
+| IF-Bereich | Trainingszone | Typische Beschreibung |
 | :--- | :--- | :--- |
-| **< 0,75** | **Z1 / Z2** | **Regeneration / aerobe Grundlage**. Locker bis moderat, typisch für Grundlagen- oder Erholungseinheiten. |
-| **0,75 – 0,85** | **Z3 / Sweet Spot** | **Tempo / Sweet Spot**. Moderat anstrengend und je nach Dauer und Sportart gut durchhaltbar. |
-| **0,85 – 0,95** | **Z4** | **Schwelle**. Sehr anstrengend, nahe der FTP; typisch für Schwellenintervalle oder Zeitfahren. |
-| **0,95 – 1,05** | **Z5** | **VO₂max**. Sehr hohe Intensität, meist in kürzeren Intervallen absolviert. |
-| **> 1,05** | **Z6 / Z7** | **Anaerob / Sprint**. Kurze Spitzenbelastungen; meist nur in kurzen Rennen oder Tests. |
+| **< 0.75** | **Z1 / Z2** | **Regeneration / Aerobe Grundlage.** Locker bis moderat, typisch für Grundlage oder Erholung. |
+| **0.75 - 0.85** | **Z3 / Sweet Spot** | **Tempo / Sweet Spot.** Spürbar fordernd und je nach Dauer und Sportart gut haltbar. |
+| **0.85 - 0.95** | **Z4** | **Schwelle.** Sehr hart, nahe FTP; typisch für Intervalle oder Zeitfahren. |
+| **0.95 - 1.05** | **Z5** | **VO2max.** Sehr hohe Intensität, meist in kürzeren Intervallen. |
+| **> 1.05** | **Z6 / Z7** | **Anaerob / Sprint.** Kurze Spitzen, meist nur in kurzen Rennen oder Tests. |
 
 ## Typische Anwendungsfälle
 
-### 1. FTP-Einstellung überprüfen
-Wenn du bei einem **einstündigen Solo-Zeitfahren (TT)** einen **IF ≈ 1,1** hältst (deine NP also 1,1× deiner FTP entspricht), ist deine **FTP wahrscheinlich zu niedrig eingestellt**.
-- **Warum**: FTP beschreibt typischerweise die höchste Leistung, die du nahe dem Fließgleichgewicht rund eine Stunde lang halten kannst. Bleibt dein IF eine volle Stunde deutlich über 1,0, solltest du deine Schwelle überprüfen.
+### 1. FTP-Einstellung prüfen
+Hältst du in einem **Solo-Zeitfahren über eine volle Stunde** **IF ≈ 1,1** (NP liegt also bei 1,1× FTP), ist dein **FTP wahrscheinlich zu niedrig angesetzt**.
+- **Warum:** FTP gilt als höchste Leistung, die etwa eine Stunde lang nahezu gleichmäßig haltbar ist. Liegt IF eine ganze Stunde deutlich über 1,0, solltest du deinen Schwellenwert überprüfen.
 
-### 2. Wettkampf-Pacing steuern
-Bei langen Ausdauerwettkämpfen schützt ein kontrollierter IF dein Pacing im Finale und deine Verpflegungsstrategie:
+### 2. Pacing-Strategie im Wettkampf
+Bei langen Ausdauerrennen schützt kontrollierter IF dein späteres Tempo und deine Verpflegung:
 
-| Wettkampftyp | Ziel-IF-Bereich | Risikohinweis |
+| Renntyp | Ziel-IF-Bereich | Risikohinweis |
 | :--- | :--- | :--- |
-| **Ironman** | **0,65 – 0,75** | Eine höhere Radintensität erhöht das Risiko für Einbrüche beim Laufen und bei der Energieversorgung. |
-| **Mitteldistanz (70.3)** | **0,75 – 0,85** | Das obere Ende ist offensiv und hängt stark von deiner Lauf-Haltbarkeit ab. |
-| **Olympische Distanz** | **0,85 – 0,95** | Schwellennahes Radfahren; genügend Reserve für den abschließenden Lauf lassen. |
+| **Ironman** | **0.65 - 0.75** | Höhere Radintensität erhöht das Risiko für Laufen und Verpflegung. |
+| **Mitteldistanz (70.3)** | **0.75 - 0.85** | Das obere Ende ist offensiv und hängt stark von deiner Laufstabilität ab. |
+| **Olympische Distanz** | **0.85 - 0.95** | Radfahren nahe der Schwelle; Reserve fürs Laufen lassen. |
 
-### 3. Zentraler Baustein des Training Stress Score (TSS)
-IF ist ein direkter Multiplikator im **[TSS](/de/docs/metrics/training-load/training-stress-score)** – er bestimmt, wie schnell sich TSS ansammelt:
+### 3. Kernbaustein des Training Stress Score (TSS)
+IF ist ein Multiplikator im **[TSS](/de/docs/metrics/training-load/training-stress-score)** und bestimmt, wie schnell sich TSS ansammelt:
 
 $$
 TSS = \frac{t \times NP \times IF}{FTP \times 3600} \times 100
 $$
 
-- Schon ein kleiner Anstieg des IF erhöht den TSS stark (in der Formel steckt effektiv ein $IF^2$-Zusammenhang).
+- Schon ein kleiner Anstieg beim IF erhöht den TSS stark (die Formel enthält faktisch $IF^2$).
 
 ## Empfehlungen von Trainingload.ai
 
-Trainingload.ai nutzt IF, um den Charakter einer Einheit zu verstehen – nicht nur deren Gesamtbelastung:
+Trainingload.ai nutzt IF, um den Charakter einer Einheit einzuordnen – nicht nur ihre Gesamtbelastung:
 
-1.  **IF am Ziel der Einheit ausrichten**: Aerobe Grundlageneinheiten sollten kontrolliert bleiben; Schwellen- oder VO₂max-Einheiten liegen bewusst höher.
-2.  **Vorsicht bei sehr kurzen Einheiten**: Bei Einheiten unter rund 20 Minuten kann IF ungewöhnlich hoch wirken und sollte nicht wie bei einer langen, gleichmäßigen Einheit interpretiert werden.
-3.  **Schwellenwerte prüfen**: Zeigen lockere Einheiten regelmäßig einen IF über 0,8, war die Einheit entweder nicht wirklich locker oder dein Schwellenwert muss neu kalibriert werden.
+1. **IF am Trainingsziel ausrichten:** Grundlageneinheiten bleiben meist kontrolliert niedrig; Schwellen- oder VO2max-Einheiten liegen bewusst höher.
+2. **Vorsicht bei sehr kurzen Einheiten:** Unter etwa 20 Minuten kann IF ungewöhnlich hoch wirken und sollte nicht wie eine lange gleichmäßige Einheit gedeutet werden.
+3. **Schwellenwerte prüfen:** Zeigen lockere Einheiten regelmäßig IF über 0,8, war das Training entweder härter als gedacht oder dein Schwellenwert braucht eine Aktualisierung.
 
 ## Grenzen
 
--   **Verzerrung bei kurzen, harten Einheiten**: Bei sehr kurzen Einheiten (z. B. ~10 Minuten) kann das Verhalten von NP den IF ungewöhnlich hoch erscheinen lassen.
--   **Abhängigkeit von einer stimmigen FTP**: Ist die FTP veraltet oder falsch, verliert auch der IF seine Aussagekraft.
+- **Verzerrung bei kurzen, harten Einheiten:** Bei sehr kurzen Workouts (z. B. ~10 Minuten) kann das NP-Verhalten den IF ungewöhnlich hoch erscheinen lassen.
+- **Abhängig von einem verlässlichen FTP:** Ist der FTP veraltet oder falsch, verliert IF an Aussagekraft.
 
-## FAQ
+## Häufige Fragen
 
-### Was ist der Intensity Factor?
+### Was ist der Intensitätsfaktor?
 
-Der Intensity Factor ist NP ÷ FTP (oder NGP ÷ Schwellenpace beim Laufen). Ein IF von 0,75 steht für die meisten Athletinnen und Athleten für eine kontrollierte aerobe Einheit; ein IF nahe 1,0 entspricht etwa einer Stunde an der Schwelle.
+Der Intensitätsfaktor ist NP ÷ FTP (oder NGP ÷ Schwellenpace beim Laufen). IF 0,75 ist für die meisten Athleten eine kontrollierte aerobe Einheit; IF nahe 1,0 entspricht etwa einer Stunde an der Schwelle.
 
-### Wie wird IF im Radtraining genutzt?
+### Wie nutze ich IF im Radtraining?
 
-Über den IF-Bereich prüfst du, ob eine Ausfahrt in der geplanten Zone blieb, steuerst dein Pacing bei langen Rennen und erkennst eine zu niedrig eingestellte FTP – ein IF ≈ 1,1 über eine volle Stunde deutet meist auf eine unterschätzte Schwelle hin.
+Prüfe anhand des IF-Bereichs, ob eine Ausfahrt in der geplanten Zone blieb, steuere dein Pacing bei langen Events und erkenne einen zu niedrigen FTP – wer eine ganze Stunde IF ≈ 1,1 hält, hat den FTP meist zu tief angesetzt.
 
 ### Funktioniert IF auch beim Laufen?
 
-Ja, über die Lauf-Schwellenleistung bzw. CP oder über NGP im Verhältnis zur Schwellenpace. Herzfrequenzbasierter IF ist wegen Verzögerung und Drift weniger genau.
+Ja, mit Lauf-Schwellenleistung/CP oder mit NGP im Verhältnis zur Schwellenpace. Herzfrequenz-IF ist wegen Verzögerung und Drift weniger genau.
 
-### Wie beeinflusst IF den TSS?
+### Wie verändert IF den TSS?
 
-TSS skaliert mit IF². Ein kleiner Anstieg des IF erhöht die Belastung deutlich stärker als eine prozentual gleiche Verlängerung der Dauer – deshalb verzerrt eine falsche FTP sowohl IF als auch TSS.
+TSS wächst mit IF². Ein kleiner Anstieg des IF erzeugt mehr Belastung als derselbe prozentuale Anstieg bei der Dauer – deshalb verfälscht ein falscher FTP sowohl IF als auch TSS.
 
 ## Nächste Schritte
 
-- [So wird der Training Stress Score (TSS) berechnet](/de/docs/metrics/training-load/training-stress-score)
+- [Wie Training Stress Score berechnet wird](/de/docs/metrics/training-load/training-stress-score)
 - [TSS aus Dauer, NP und FTP berechnen](/de/tss-calculator)
 - [FTP aus einer Aktivitätsdatei schätzen](/de/ftp-calculator)
-- [Leistungszonen für die Trainingsbelastung berechnen](/de/power-zones-calculator)
-- [Trainingsbelastung mit CTL, ATL und TSB im Trainingsplan steuern](/de/training-load)
+- [Leistungszonen berechnen](/de/power-zones-calculator)
+- [Trainingsbelastung mit CTL, ATL und TSB im Plan steuern](/de/training-load)
 
-> Normalized Power (NP), Intensity Factor (IF) und Training Stress Score (TSS) sind eingetragene Marken von [Peaksware, LLC](https://trainingpeaks.com/).
+> Normalized Power (NP), Intensity Factor (IF), and Training Stress Score (TSS) are registered trademarks of [Peaksware, LLC](https://trainingpeaks.com/).

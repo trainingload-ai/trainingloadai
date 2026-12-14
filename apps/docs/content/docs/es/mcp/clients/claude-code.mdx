@@ -1,21 +1,21 @@
 ---
 title: Conectar Claude Code
-description: Conecta TrainingLoad mediante la compatibilidad de Claude Code con servidores MCP HTTP remotos.
+description: Conecta Trainingload.ai mediante el soporte MCP HTTP remoto de Claude Code.
 ---
 
 # Conectar Claude Code
 
-Añade el servidor para el usuario actual en todos tus proyectos:
+Añade el servidor para el usuario actual en todos los proyectos:
 
 ```bash
 claude mcp add --transport http --scope user trainingload https://api.trainingload.ai/mcp
 claude mcp list
 ```
 
-Omite `--scope user` para mantenerlo solo en el proyecto actual. En Claude Code, ejecuta `/mcp`, selecciona TrainingLoad y completa la autorización OAuth en el navegador.
+Omite `--scope user` para limitarlo solo al proyecto actual. En Claude Code, ejecuta `/mcp`, elige `trainingload` (Trainingload.ai) y completa el OAuth en el navegador.
 
-Verifícalo con: «Compara mis dos bloques de entrenamiento de 28 días más recientes e indica qué conclusiones son inferencias.» Esto debería utilizar `compare_training_periods` y recurrir a herramientas de detalle solo cuando sea necesario.
+Verifica con: «Compara mis dos bloques de entrenamiento de 28 días más recientes e indica qué conclusiones son inferencia.» Esto debería usar `compare_training_periods`, seguido de herramientas de detalle solo cuando haga falta.
 
-Si sigue apareciendo desconectado, comprueba la URL con `claude mcp list` y vuelve a intentar OAuth mediante `/mcp`.
+Si permanece desconectado, revisa la URL con `claude mcp list` y reintenta OAuth mediante `/mcp`.
 
-[Guía oficial de MCP para Claude Code](https://docs.anthropic.com/en/docs/claude-code/mcp)
+[Guía oficial MCP de Claude Code](https://docs.anthropic.com/en/docs/claude-code/mcp)

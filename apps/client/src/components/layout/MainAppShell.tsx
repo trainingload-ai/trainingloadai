@@ -1,10 +1,12 @@
 "use client";
 
 import { useGuestAccessText } from "@deployment/managed-ui";
-
-import { Suspense, useEffect, useState, useSyncExternalStore } from "react";
-import { ArrowLeft, ArrowRight } from "lucide-react";
+import { Suspense, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useQueryClient } from "@tanstack/react-query";
+import { ArrowLeft02Icon, ArrowRight02Icon } from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import { useLocale, useTranslations } from "next-intl";
+import { usePathname } from "@/i18n/navigation";
 
 import { cn } from "@/lib/utils";
 import { useRuntimeEnvironment } from "@/hooks/use-runtime-environment";
@@ -20,6 +22,7 @@ import { MainContentContainer } from "@/components/layout/MainContentContainer";
 import { DesktopWorkspaceTitleBar } from "@/components/layout/DesktopWindowFrame";
 import { MainScrollRecovery } from "@/components/layout/MainScrollRecovery";
 import { SidebarToggleIcon } from "@/components/layout/SidebarToggleIcon";
+import { WorkspaceBreadcrumb } from "@/components/layout/WorkspaceBreadcrumb";
 import { MobileNavigationHeader } from "@/components/mobile-app/components/MobileNavigationHeader";
 import { MobileNavigationProvider } from "@/components/mobile-app/components/MobileNavigationProvider";
 import { MobileRouteTransition } from "@/components/mobile-app/components/MobileRouteTransition";
@@ -34,6 +37,40 @@ import {
   MobileSidePageScrim,
 } from "@/components/mobile-app/components/MobilePushSidePage";
 import { usePublicDemo } from "@/public-demo/public-demo-provider";
+import { useViewerSession } from "@/public-demo/use-viewer-session";
+import {
+  clearActivityFeedCaches,
+  setActivityFeedCacheUser,
+} from "@/api/v2-activities";
+import { CoachPanelProvider } from "@/components/coach-panel/CoachPanelProvider";
+import { CoachCourseChangeSync } from "@/components/coach-panel/CoachCourseChangeSync";
+import {
+  CoachSidePanel,
+  CoachSidePanelToggleButton,
+} from "@/components/coach-panel/CoachSidePanel";
+
+function QuerySessionCacheGuard() {
+  const queryClient = useQueryClient();
+  const { data: viewer, isPending } = useViewerSession();
+  const prevUserIdRef = useRef<string | null | undefined>(undefined);
+
+  useEffect(() => {
+    if (isPending) return;
+    const currentUserId = viewer?.user?.id ?? null;
+    setActivityFeedCacheUser(currentUserId);
+    if (
+      prevUserIdRef.current !== undefined &&
+      prevUserIdRef.current !== null &&
+      prevUserIdRef.current !== currentUserId
+    ) {
+      queryClient.clear();
+      clearActivityFeedCaches();
+    }
+    prevUserIdRef.current = currentUserId;
+  }, [isPending, queryClient, viewer?.user?.id]);
+
+  return null;
+}
 
 function MainSidebarFallback() {
   return (
@@ -46,6 +83,7 @@ function MainSidebarFallback() {
 }
 
 function getBrowserNavigation() {
+  if (typeof window === "undefined") return undefined;
   return (
     window as Window & {
       navigation?: EventTarget & { canGoBack: boolean; canGoForward: boolean };
@@ -53,13 +91,40 @@ function getBrowserNavigation() {
   ).navigation;
 }
 
+// Next.js App Router's HistoryUpdater calls history.pushState/replaceState inside
+// useInsertionEffect, which synchronously dispatches Navigation's currententrychange
+// event in browsers implementing the Navigation API. Deferring the store notification
+// to a microtask keeps React's useSyncExternalStore rerender outside useInsertionEffect.
 function subscribeToNavigation(callback: () => void) {
   const navigation = getBrowserNavigation();
-  navigation?.addEventListener("currententrychange", callback);
-  return () => navigation?.removeEventListener("currententrychange", callback);
+  if (!navigation) return () => {};
+  let active = true;
+  let queued = false;
+  const handleCurrentEntryChange = () => {
+    if (queued) return;
+    queued = true;
+    queueMicrotask(() => {
+      queued = false;
+      if (active) callback();
+    });
+  };
+  navigation.addEventListener("currententrychange", handleCurrentEntryChange);
+  return () => {
+    active = false;
+    navigation.removeEventListener(
+      "currententrychange",
+      handleCurrentEntryChange,
+    );
+  };
 }
 
-function WorkspaceToolbar() {
+function WorkspaceToolbar({
+  toolbarRef,
+  disableCoachSidePanel = false,
+}: {
+  toolbarRef: React.RefObject<HTMLDivElement | null>;
+  disableCoachSidePanel?: boolean;
+}) {
   const { collapsed, toggleCollapsed } = useWorkspaceSidebarCollapsed();
   const t = useTranslations("sidebar");
   const desktopT = useTranslations("desktopChrome");
@@ -76,55 +141,116 @@ function WorkspaceToolbar() {
   const label = collapsed ? t("expand") : t("collapse");
 
   return (
-    <nav
-      aria-label={desktopT("navigation")}
-      className="hidden h-9 shrink-0 items-center gap-0.5 border-b border-border/45 px-1.5 tablet:flex"
+    <div
+      ref={toolbarRef}
+      data-scrolled="false"
+      className="@container/toolbar relative z-20 hidden h-10 shrink-0 items-center gap-1 bg-background/95 px-2 backdrop-blur-sm transition-[box-shadow,background-color] duration-150 motion-reduce:transition-none data-[scrolled=true]:shadow-card dark:data-[scrolled=true]:bg-surface/95 dark:data-[scrolled=true]:shadow-sm tablet:flex"
     >
-      <Button
-        variant="ghost"
-        size="icon-compact"
-        aria-label={label}
-        title={label}
-        aria-controls="workspace-sidebar"
-        aria-expanded={!collapsed}
-        onClick={toggleCollapsed}
+      <nav
+        aria-label={desktopT("navigation")}
+        className="flex shrink-0 items-center gap-1"
       >
-        <SidebarToggleIcon collapsed={collapsed} />
-      </Button>
-      <span aria-hidden="true" className="mx-1 h-3.5 w-px bg-border/60" />
-      <Button
-        variant="ghost"
-        size="icon-compact"
-        aria-label={desktopT("back")}
-        title={desktopT("back")}
-        disabled={!canGoBack}
-        onClick={() => window.history.back()}
-      >
-        <ArrowLeft aria-hidden="true" />
-      </Button>
-      <Button
-        variant="ghost"
-        size="icon-compact"
-        aria-label={desktopT("forward")}
-        title={desktopT("forward")}
-        disabled={!canGoForward}
-        onClick={() => window.history.forward()}
-      >
-        <ArrowRight aria-hidden="true" />
-      </Button>
-    </nav>
+        <Button
+          variant="ghost"
+          size="icon-compact"
+          aria-label={label}
+          title={label}
+          aria-controls="workspace-sidebar"
+          aria-expanded={!collapsed}
+          onClick={toggleCollapsed}
+        >
+          <SidebarToggleIcon collapsed={collapsed} />
+        </Button>
+        <div className="ms-1 hidden items-center gap-1 @min-[440px]/toolbar:flex">
+          <Button
+            variant="ghost"
+            size="icon-compact"
+            aria-label={desktopT("back")}
+            title={desktopT("back")}
+            disabled={!canGoBack}
+            onClick={() => window.history.back()}
+          >
+            <HugeIcon icon={ArrowLeft02Icon} aria-hidden="true" />
+          </Button>
+          <Button
+            variant="ghost"
+            size="icon-compact"
+            aria-label={desktopT("forward")}
+            title={desktopT("forward")}
+            disabled={!canGoForward}
+            onClick={() => window.history.forward()}
+          >
+            <HugeIcon icon={ArrowRight02Icon} aria-hidden="true" />
+          </Button>
+        </div>
+      </nav>
+      <WorkspaceBreadcrumb className="ms-1" />
+      <div
+        id="workspace-toolbar-slot"
+        className="ms-1 flex min-w-0 flex-1 items-center gap-2 overflow-x-clip px-1"
+      />
+      {!disableCoachSidePanel ? (
+        <div className="flex shrink-0 items-center">
+          <CoachSidePanelToggleButton />
+        </div>
+      ) : null}
+    </div>
   );
 }
 
-export function MainAppShell({ children }: { children: React.ReactNode }) {
+export function MainAppShell({
+  children,
+  disableCoachSidePanel = false,
+}: {
+  children: React.ReactNode;
+  disableCoachSidePanel?: boolean;
+}) {
   const { isDesktopSelfHost, desktop } = useRuntimeEnvironment();
   const usesDesktopTitleBar = isDesktopSelfHost && Boolean(desktop?.windowChrome);
   const isMobileViewport = useMobileViewport();
   const usesDesktopWorkspaceTitleBar = usesDesktopTitleBar && isMobileViewport === false;
   const [mobileSidePageOpen, setMobileSidePageOpen] = useState(false);
+  const mainContentRef = useRef<HTMLElement | null>(null);
+  const toolbarRef = useRef<HTMLDivElement | null>(null);
+  const pathname = usePathname();
+  const isCalendar =
+    pathname === "/calendar" || pathname?.startsWith("/calendar/");
   const publicDemo = usePublicDemo();
   const demoText = useGuestAccessText();
   const locale = useLocale();
+
+  useEffect(() => {
+    const mainEl = mainContentRef.current;
+    if (!mainEl) return;
+    const syncScroll = (event?: Event) => {
+      const target = event?.target;
+      if (
+        target instanceof HTMLElement &&
+        target !== mainEl &&
+        !target.hasAttribute("data-calendar-scroll")
+      ) {
+        return;
+      }
+      const calendarScroll = mainEl.querySelector<HTMLElement>(
+        "[data-calendar-scroll]",
+      );
+      const scrollTop =
+        mainEl.scrollTop > 0
+          ? mainEl.scrollTop
+          : (calendarScroll?.scrollTop ?? 0);
+      const nextScrolled = scrollTop > 0 ? "true" : "false";
+      const toolbarEl = toolbarRef.current;
+      if (toolbarEl && toolbarEl.getAttribute("data-scrolled") !== nextScrolled) {
+        toolbarEl.setAttribute("data-scrolled", nextScrolled);
+      }
+    };
+    syncScroll();
+    mainEl.addEventListener("scroll", syncScroll, {
+      passive: true,
+      capture: true,
+    });
+    return () => mainEl.removeEventListener("scroll", syncScroll, true);
+  }, [pathname]);
 
   useEffect(() => {
     const handleSidePage = (event: Event) => {
@@ -137,10 +263,13 @@ export function MainAppShell({ children }: { children: React.ReactNode }) {
   }, []);
 
   return (
-    <MobileNavigationProvider>
+    <CoachPanelProvider>
+      <MobileNavigationProvider>
       {/* 新用户 onboarding 跳转 */}
       <MainOnboardingRedirect />
       <PersonalFocusSync />
+      <QuerySessionCacheGuard />
+      {!disableCoachSidePanel ? <CoachCourseChangeSync /> : null}
       <div
         className={cn(
           "flex flex-col overflow-x-clip bg-background",
@@ -163,7 +292,7 @@ export function MainAppShell({ children }: { children: React.ReactNode }) {
         {publicDemo.active && !publicDemo.loading ? (
           <div
             role="status"
-            className="flex min-h-10 items-center justify-center gap-3 border-b border-border bg-muted px-4 py-2 text-center text-sm text-foreground"
+            className="flex min-h-10 items-center justify-center gap-3 bg-muted px-4 py-2 text-center text-sm text-foreground"
           >
             <span>{demoText("banner")}</span>
             <a
@@ -185,10 +314,10 @@ export function MainAppShell({ children }: { children: React.ReactNode }) {
               : undefined,
           }}
         >
-          <MobileNavigationHeader />
+          {isMobileViewport === true ? <MobileNavigationHeader /> : null}
           <div
             className={cn(
-              "flex min-h-0 w-full flex-1 overflow-hidden tablet:bg-muted/75 dark:tablet:bg-muted/65",
+              "flex min-h-0 w-full flex-1 overflow-hidden tablet:bg-sidebar",
               isDesktopSelfHost && "desktop-workspace-row",
             )}
           >
@@ -199,9 +328,13 @@ export function MainAppShell({ children }: { children: React.ReactNode }) {
                 usesDesktopWorkspaceTitleBar && "desktop-workspace-sidebar",
               )}
             >
-              <Suspense fallback={<MainSidebarFallback />}>
-                <Sidebar />
-              </Suspense>
+              {isMobileViewport === false ? (
+                <Suspense fallback={<MainSidebarFallback />}>
+                  <Sidebar />
+                </Suspense>
+              ) : (
+                <MainSidebarFallback />
+              )}
             </div>
             <div
               className={
@@ -211,25 +344,42 @@ export function MainAppShell({ children }: { children: React.ReactNode }) {
               }
             >
               {usesDesktopWorkspaceTitleBar ? <DesktopWorkspaceTitleBar /> : null}
-              <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-background tablet:mb-1.5 tablet:me-1.5 tablet:rounded-surface tablet:border tablet:border-border/45">
-                {!usesDesktopTitleBar ? <WorkspaceToolbar /> : null}
-                <MobileTopBarContent
-                  id="main-content"
-                  tabIndex={-1}
-                  className={publicDemo.active ? "overscroll-y-auto" : undefined}
+              <div className="flex min-h-0 min-w-0 flex-1 overflow-hidden bg-background tablet:mb-2 tablet:me-2 tablet:rounded-surface">
+                <div
+                  data-calendar-popover-boundary=""
+                  className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden"
                 >
-                  <MobileRouteTransition>
-                    <MainContentContainer>{children}</MainContentContainer>
-                  </MobileRouteTransition>
-                </MobileTopBarContent>
-                <MainAppFooter />
+                  {!usesDesktopTitleBar ? (
+                    <WorkspaceToolbar
+                      toolbarRef={toolbarRef}
+                      disableCoachSidePanel={disableCoachSidePanel}
+                    />
+                  ) : null}
+                  <MobileTopBarContent
+                    ref={mainContentRef}
+                    id="main-content"
+                    tabIndex={-1}
+                    className={cn(
+                      "@container/main",
+                      publicDemo.active && "overscroll-y-auto",
+                      isCalendar && "pc:overflow-hidden",
+                    )}
+                  >
+                    <MobileRouteTransition>
+                      <MainContentContainer>{children}</MainContentContainer>
+                    </MobileRouteTransition>
+                  </MobileTopBarContent>
+                  <MainAppFooter />
+                </div>
+                {!disableCoachSidePanel ? <CoachSidePanel /> : null}
               </div>
             </div>
           </div>
-          <MobileTabBar />
+          {isMobileViewport === true ? <MobileTabBar /> : null}
           <MobileSidePageScrim open={mobileSidePageOpen} />
         </div>
       </div>
     </MobileNavigationProvider>
+    </CoachPanelProvider>
   );
 }

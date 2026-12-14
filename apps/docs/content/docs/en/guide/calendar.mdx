@@ -1,150 +1,139 @@
 ---
-title: Compare Planned and Recorded Training in Calendar
-description: Choose a day, inspect its planned workouts and completed activities, link the correct recording, and check the date and scope of load summaries.
-seoTitle: "Training Calendar and Plan vs Actual Guide | Trainingload.ai"
-seoDescription: "Use the calendar to find planned and completed training, open daily details, associate an activity with its workout, and verify dates, status and load."
-keywords: ["training calendar", "plan vs actual", "link workout activity", "daily training review", "Trainingload.ai guide"]
+title: "Calendar: Schedule, Mark, and Track Your Training"
+description: Manage your training schedule on Calendar—add rest or travel Day Markers, create or move workouts in place, link completed activities, and review AI Coach suggestions side by side.
+seoTitle: "Training Calendar Guide: Scheduling, Day Markers & AI"
+seoDescription: Use the Trainingload.ai Calendar to scroll past and upcoming weeks, tag rest or illness with Day Markers, link activities, and review AI Coach edits live side by side.
+keywords:
+  [
+    "training calendar",
+    "workout schedule calendar",
+    "calendar day markers",
+    "link workout activity",
+    "AI coach calendar sync",
+  ]
 ---
 
-# Compare Planned and Recorded Training in Calendar
+# Calendar: Schedule, Mark, and Track Your Training
 
-Calendar puts future intentions and recorded training into a shared date context. A planned workout and an activity on the same date are separate records. Use their detail and association to establish whether the recording represents that planned session.
+**Calendar** is where your entire training timeline comes together. Planned workouts, completed activities, **Day Markers**, and target races all sit on the same grid so you can schedule, reschedule, and compare plan versus actual without jumping between screens.
 
-[Open Calendar in Demo](https://demo.trainingload.ai/en/calendar). The screenshots use sample plan and activity data in the real Web app. Navigate to a relevant date in Demo; saving associations or schedule changes requires your own account.
+Want to explore sample data first? [Open Calendar in Demo](https://demo.trainingload.ai/en/calendar). Saving edits, Day Markers, or activity links requires your own account.
 
 ## Before you begin
 
-Check the account timezone and activity start time. For planned training, verify the active plan's start date and workout schedule. Let imported activities finish processing before judging missing load or analysis.
+- Check your account time zone in [Profile, Thresholds, and Zones](/docs/guide/profile-thresholds-zones) so planned workouts and synced recordings land on the right local dates.
+- Let newly synced or uploaded activities finish processing (**Ready**) before linking them or checking weekly load totals.
+- Open **Calendar** from the main navigation on web, macOS Personal, and iPad; on iPhone, use the **Plan** or **Week** tab.
 
-On the web, in Trainingload.ai Personal for macOS, and on iPad in landscape, open **Calendar** from the sidebar. On a narrow web screen, use the calendar button to open the month picker. On iPhone, open the **Calendar** tab.
+## 1. Scroll across past and upcoming weeks
 
-## 1. Find and select the day
+On web and iPad, Calendar opens centered on **this week** and scrolls smoothly up into training history and down into upcoming race weeks:
 
-On a wide screen, scroll through the calendar or use the month selector and arrows. Select a date to show its day panel, or use **Today** to jump back to the current date.
-
-The selected date determines the day panel. A date can contain planned sessions, independent scheduled workouts, recorded activities or a combination of them. Check the item labels before opening one.
+- **Past, today, and future at a glance**: subtle background shading separates past days, today, and upcoming days, with clear month labels at each month boundary.
+- **Jump back to today**: click **Today** anytime to snap straight back to the current week.
+- **Day details panel**: click any date cell to open the right-hand panel and toggle between **Training** (planned workouts and Day Markers) and **Activities** (recorded sessions), or open the full day view.
 
 <DocsScreenshot
   id="calendar-plan-actual"
-  title="Locate planned sessions and actual activity on the same date"
-  description="Synthetic Web example. Calendar shows planned workouts alongside recorded activity and daily load, while the selected-day view provides their separate details."
-  imageAlt="Calendar example showing planned workouts, a recorded activity and the selected date's training context"
+  title="See planned sessions, completed activities, and week context together"
+  description="Calendar opens on the current week, distinguishing past, today, and future days alongside the selected-day Training panel."
+  imageAlt="Calendar grid showing past, today, and future shading, planned workouts, completed activities, and the selected-day Training panel"
   route="Calendar → Select a day"
   demoLabel="Open the Demo calendar"
 />
 
-## 2. Read the day panel
+## 2. Inspect and link completed activities
 
-Use **Training** to inspect the scheduled workout and **Activities** to inspect the recording. Review the selected date, displayed load and item counts. Choose **View day** when you need the complete day view.
+A planned workout and a recorded activity on the same day stay separate until you link them. Switch the selected-day panel to **Activities** to verify duration, distance, sport, and load, then open the planned workout and click **Link activity**:
 
-| Record | Check before comparing |
-| --- | --- |
-| Planned workout | Purpose, scheduled date, sport, structure, notes and execution status. |
-| Completed activity | Start time, source, sport, recorded duration/distance, processing and sensor coverage. |
-| Association | Whether the correct activity is actually linked to the intended workout. |
-
-A completion label alone does not identify the recording. Open [Activity Detail](/docs/guide/activity-detail) to investigate the actual effort.
+1. If you recorded multiple sessions on the same day, inspect start time, sport, and duration in [Activity Detail](/docs/guide/activity-detail) first.
+2. Select the matching recording and wait for confirmation. If that recording is already linked to another workout, read the **Replace link?** prompt before continuing.
+3. Leave extra or unplanned sessions unlinked so both planned compliance and bonus volume stay clear.
+4. To undo a mistaken link, click **Remove link**—your recorded activity stays untouched.
 
 <DocsScreenshot
   id="calendar-activity-details"
-  title="Switch to the recording for the selected day"
-  description="The same synthetic calendar date with Activities selected. Open the recorded activity to inspect its actual duration, distance and analysis before linking it."
-  imageAlt="Selected calendar day with the Activities tab showing its recorded workout"
+  title="Switch to Activities to inspect recorded work before linking"
+  description="The selected-day panel switched to Activities, displaying recorded metrics and load so you can confirm the right recording before linking."
+  imageAlt="Calendar selected-day panel on the Activities tab showing a completed workout summary"
   route="Calendar → Selected day → Activities"
   demoLabel="Open the Demo calendar"
 />
 
-## 3. Associate the correct activity with a workout
+## 3. Tag rest, illness, or travel with Day Markers
 
-In your account, open the scheduled workout's detail and its **Link activity** entry.
+When illness, injury, travel, or a scheduled rest day interrupts your week, you do not need to stop your plan—simply tag those dates with **Day Markers**:
 
-1. Confirm the workout has a scheduled date and the correct sport.
-2. Check the recording's start time in activity detail first. In the offered list for that day, compare title and duration to identify that recording.
-3. Select the matching recording and wait for success feedback.
-4. If it belongs to another planned session, read the **Replace link?** confirmation before replacing it.
-5. Reopen the workout and activity to verify the association.
+- Open a date's menu (or the Day Marker control in the day panel) and pick **Rest**, **Sick**, **Injured**, **Vacation**, or **Note**, with an optional short note.
+- Markers show right on the calendar grid and sync automatically to **Overview** (Today's Suggestion) and **AI Coach**.
+- AI Coach avoids scheduling over marked dates by default, and surfaces a clear conflict warning if a proposed move lands on one.
 
-If no candidate appears, check synchronization, the activity's local date, the workout schedule and sport. Resolve those differences before selecting an unrelated activity.
+<DocsScreenshot
+  id="calendar-day-markers"
+  title="Add and view Day Markers directly on the calendar grid"
+  description="Calendar shows Rest, Sick, Injured, Vacation, and Note markers on the grid with an in-place picker to add, edit, or clear them."
+  imageAlt="Calendar grid showing Rest and Vacation Day Markers with the Day Marker selector open"
+  route="Calendar → Day markers"
+  demoLabel="Open the Demo calendar"
+/>
 
-To fix an incorrect association, use the existing link's **Remove link** or choose the intended activity. Removing an association and deleting an activity have different effects. Demo disables these write actions.
+## 4. Add, edit, and reschedule upcoming workouts [#adjust-upcoming-workouts]
 
-## 4. Compare intended and recorded work
+Every schedule change happens right on Calendar:
 
-Compare purpose and structure first, then the recorded duration, distance, intensity and available load. Record why a session was shortened, replaced or skipped. Additional activity can be real training even when it was not part of the original plan.
-
-A missing expected or actual load is a data condition to investigate. Check thresholds, sport and processing before treating it as zero. Follow [Manage an Active Plan](/docs/guide/manage-active-plan) for completion, skip, postpone and other execution actions offered by the current workout state.
-
-## 5. Check the summary scope
-
-Calendar can offer **Plan** and **Month** summaries. Read the active scope and displayed date boundaries before comparing counts, distance, duration or load.
-
-Plan progress uses the active cycle. A month overview uses the visible calendar month. Their comparison windows differ, so use the displayed context instead of assuming every summary describes the same period.
-
-Use [Weekly Review](/docs/workflow/weekly-review) for the broader review and [PMC](/docs/guide/pmc-forecast) when the question concerns accumulated load and a conditional outlook.
-
-## Check the result
-
-The selected day, day panel and opened records should agree on the date. The planned workout and activity should have the intended association, and any load comparison should name its scope and missing data.
-
-## Adjust upcoming workouts [#adjust-upcoming-workouts]
-
-1. With an active plan, right-click a date on the web or in Personal, then choose **Adjust schedule**.
-2. Drag an upcoming workout to another date, or right-click it and select **Move workout** to pick a date. Use **Edit workout** in the workout menu to change its prescription. Use the date menu to add a workout, or the workout menu to remove one. The editor groups these changes into one draft.
-3. Check the matching colors and **Before** and **After** labels. Select **Review changes**, then **Confirm plan changes** to apply the batch. To finish later, close the editor, choose **Save draft**, and reopen the pending adjustment from **Adjust schedule**.
-4. Reopen the calendar and verify the new dates and workout content. If the schedule changes before confirmation, use **Load latest schedule** and review the remaining eligible edits.
+- **Add a workout in place**: click **+ Add workout** on any date cell (or open the date menu) to launch the endurance or strength editor (see [Manual Workout Editor](/docs/planning/manual-workout-editor) and [Strength Workouts](/docs/planning/strength-workouts)).
+- **Append an official template**: open **Calendar → Official templates** to preview and add a complete running template with zero AI credits and without overwriting existing sessions.
+- **Move or edit one session**: drag an upcoming workout to a new date, or open its menu to **Move workout**, **Edit workout**, or delete it. Past completed or activity-linked sessions stay protected from accidental bulk edits.
+- **Batch multiple edits in a draft**: choose **Adjust schedule** from a date menu to group several date moves, edits, additions, or removals into one reviewable draft. Compare original and new dates side by side, save to finish later if needed, and click **Confirm plan changes** when ready.
 
 <DocsScreenshot
   id="calendar-adjustment-entry"
-  title="Open the schedule editor from a date"
-  description="Right-click the date in the monthly calendar and choose Adjust schedule."
-  route="Calendar → Right-click a date → Adjust schedule"
+  title="Open workout creation, Day Markers, and schedule actions from any date"
+  description="Right-click or open the menu on a calendar date to add a workout, set a Day Marker, or batch-adjust upcoming sessions."
+  imageAlt="Calendar date menu showing add workout, Day Marker, and schedule adjustment options"
+  route="Calendar → Date menu"
+  demoLabel="Open the Demo calendar"
 />
 
 <DocsScreenshot
   id="calendar-adjustment-draft"
-  title="Compare the original and new training dates"
-  description="The paired colors and Before and After labels show a workout moved from October 30 to 31. Review the draft before applying it."
-  route="Adjust schedule → Move workout → Review changes"
+  title="Review pending schedule changes before confirming"
+  description="Pending date moves and edits highlight original versus proposed dates so you can check weekly rhythm and load before applying them."
+  imageAlt="Calendar showing a pending schedule adjustment draft with original and proposed workout dates highlighted"
+  route="Calendar → Pending schedule draft"
+  demoLabel="Open the Demo calendar"
 />
 
-On a narrow screen, use the workout's menu or drag handle to move it using the month grid. A past, completed, or linked session may be protected from rescheduling.
+### Review AI Coach suggestions side by side on Calendar
 
-To move just one workout from the main calendar, drag it to the new date or select **Move workout** from its menu. Check the date in the preview and choose **Confirm adjustment**.
+On desktop, open the right-side **Trainingload AI** panel while viewing Calendar to discuss adjustments without leaving your grid:
 
-When the coach conversation offers **View workout calendar**, open the preview there. You can review or edit supported changes in the same conversation and verify the saved draft before confirming.
+- Ask AI Coach to add, move, shorten, or postpone workouts—proposed edits collect in the **Pending changes** bar at the bottom of the side panel.
+- Click any suggested workout or calendar card in the side panel: Calendar automatically scrolls to that date and **highlights** the target day and session so you can check surrounding load before clicking **Confirm changes**.
 
-### Adjust the schedule on iPad
+On iPad, use **Adjust schedule** in the calendar toolbar to review batch drafts, or tap **Move workout** on an individual session card to move it directly or ask AI Coach for help.
 
-In landscape, open **Calendar** and tap **Adjust schedule** beside the month. Select a date to move, edit, add, or remove a workout. Choose **Review changes** to check the dates and weekly impact, then choose **Confirm plan changes**. You can save a draft when closing the editor and reopen it from **Adjust schedule**.
+## 5. Check weekly and monthly load summaries
 
-To move one workout, select its date and tap **Move workout** below the workout card. From the preview you can confirm, cancel, or choose **Adjust with AI Coach**. The coach opens with an editable question that you can send when ready.
+Before adding or trimming upcoming sessions, review the weekly or monthly summary on Calendar to compare planned versus actual duration, distance, and load. If expected or actual load is blank, check your saved thresholds or activity processing status rather than treating missing data as zero load.
 
-![The iPad calendar in landscape with Adjust schedule beside the month](/docs/daily/en/calendar-ipad-toolbar.webp)
+## Verify your calendar state
 
-## Common questions
+- Calendar opens on this week and shows the same upcoming workouts as web **Overview**, iPad **Calendar**, and the iPhone **Plan** tab.
+- Current rest, illness, injury, or travel days carry accurate **Day Markers**.
+- Completed activities are linked only to the planned sessions they actually fulfilled.
+- Newly added, moved, or confirmed AI Coach workouts appear on the right local dates while past completed sessions remain untouched.
 
-### Why is the activity on a different date?
+## Troubleshooting
 
-Compare the activity start time and timezone with the account's display timezone, then check the plan start and scheduled date. Confirm the date before moving a workout.
+- **An activity appears on the wrong date:** compare the activity's recorded timestamp against your account time zone before moving a planned workout.
+- **A workout cannot be moved or deleted in bulk:** completed, past, or activity-linked sessions are protected from bulk edits so training history stays intact; inspect or unlink that session individually if it needs a fix.
+- **Confirming changes says your schedule updated elsewhere:** another tab, device, or AI Coach session updated your calendar first. Refresh to load the newest schedule, review remaining edits, and confirm again.
+- **Expected or actual load is blank:** verify your sport thresholds in [Profile, Thresholds, and Zones](/docs/guide/profile-thresholds-zones) and confirm the activity finished processing (**Ready**).
+- **Edits are disabled in Demo:** Demo is read-only; sign in to your own account to save workouts, Day Markers, or links.
 
-### Why is the plan workout missing?
+## Next steps
 
-Check the active plan, its date range and the individual workout's schedule and status. A moved or skipped session may no longer appear where you expected.
-
-### Why are two records shown for one training session?
-
-The planned session and actual activity are separate records. Confirm their association. If two actual activities also exist, inspect source forwarding and duplicate import before deleting anything.
-
-### Why can I not link the activity in Demo?
-
-Demo permits inspection of the examples. Association and schedule changes require the appropriate account permissions.
-
-### What if a change is rejected?
-
-Read the error and refresh the latest plan or activity state before retrying. Verify that the intended association or schedule actually changed.
-
-## Continue
-
-- [Today and Current Status](/docs/guide/today-and-current-state)
-- [Manage an Active Plan](/docs/guide/manage-active-plan)
-- [Activity Detail](/docs/guide/activity-detail)
+- Learn how to collaborate with the side panel in [AI Coach](/docs/guide/ai-coach).
+- Build structured endurance or strength sessions with [Manual Workout Editor](/docs/planning/manual-workout-editor).
+- Follow daily execution and weekly load tracking in [Manage Your Primary Plan](/docs/guide/manage-active-plan).

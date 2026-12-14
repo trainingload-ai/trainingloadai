@@ -3,7 +3,12 @@
 import { sectionHeaderInsetClassName } from "@/components/ui/section-header";
 
 import { useRef, useState } from "react";
-import { MoreHorizontal, Plus, X } from "lucide-react";
+import {
+  Add01Icon,
+  Cancel01Icon,
+  MoreHorizontalIcon,
+} from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import { useTranslations } from "next-intl";
 import type {
   StrengthExerciseIrV1,
@@ -33,6 +38,7 @@ import { StrengthPlanNumberField } from "./strength-plan-fields";
 import { SortableWorkoutList } from "./sortable-workout-list";
 import { StrengthExerciseEditor } from "./strength-exercise-editor";
 import { StrengthWorkoutExercisePicker } from "../strength-library/strength-workout-exercise-picker";
+import { StrengthExerciseSyncHint } from "@deployment/managed-ui";
 
 export { createDefaultStrengthWorkout } from "@/lib/strength-plan-editor-model";
 
@@ -112,9 +118,10 @@ export function StrengthWorkoutBuilder({
     }));
   return (
     <div className="space-y-4" data-testid="strength-plan-builder">
-      <div className="space-y-1 rounded-surface bg-surface px-3 py-2">
+      <div data-slot="workout-builder-session" className="space-y-1 rounded-surface bg-surface px-3 py-2">
         <StrengthPlanNumberField
           disabled={readOnly}
+          surface="surface"
           label={t("session.durationMinutes")}
           value={
             value.durationSeconds == null
@@ -136,6 +143,7 @@ export function StrengthWorkoutBuilder({
         />
         <StrengthPlanNumberField
           disabled={readOnly}
+          surface="surface"
           label={t("session.plannedSessionRpe")}
           value={value.plannedSessionRpe}
           min={0}
@@ -183,10 +191,13 @@ export function StrengthWorkoutBuilder({
                   : "table.reps",
               );
         return (
-          <section aria-label={name} className="pc:rounded-surface pc:bg-surface pc:p-3">
+          <section data-slot="workout-builder-exercise" aria-label={name} className="pc:rounded-surface pc:bg-surface pc:p-3">
             <div className={`${sectionHeaderInsetClassName} px-1 pc:px-0`}>
               {dragHandle}
-              <h3 className="min-w-0 flex-1 text-sm font-semibold">{name}</h3>
+              <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
+                <h3 className="min-w-0 text-sm font-semibold">{name}</h3>
+                <StrengthExerciseSyncHint exercise={exercise} variant="row" />
+              </div>
               {equipmentKey || !showLoad ? (
                 <span className="text-xs text-muted-foreground">
                   {equipmentKey
@@ -205,7 +216,7 @@ export function StrengthWorkoutBuilder({
                       aria-label={`${name} ${log("exerciseOptions")}`}
                       className="grid size-9 shrink-0 place-items-center rounded-control hover:bg-muted/50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring"
                     >
-                      <MoreHorizontal className="size-4" />
+                      <HugeIcon icon={MoreHorizontalIcon} className="size-4" />
                     </button>
                   </DropdownMenuTrigger>
                   <DropdownMenuContent align="end">
@@ -241,9 +252,9 @@ export function StrengthWorkoutBuilder({
                   {exercise.notes}
                 </p>
               ) : null}
-              <div className="space-y-1 rounded-surface bg-surface p-2.5 pc:bg-transparent pc:p-0">
+              <div className="space-y-1 rounded-surface bg-surface p-3 pc:bg-transparent pc:p-0">
                 <div
-                  className={`grid items-center gap-2 text-center text-[11px] font-medium text-muted-foreground ${showLoad ? "grid-cols-[44px_minmax(0,1fr)_minmax(0,1fr)_28px] pc:grid-cols-[44px_120px_120px_28px]" : "grid-cols-[44px_minmax(0,1fr)_28px] pc:grid-cols-[44px_160px_28px]"}`}
+                  className={`grid items-center gap-2 text-center text-caption font-medium text-muted-foreground ${showLoad ? "grid-cols-[44px_minmax(0,1fr)_minmax(0,1fr)_28px] pc:grid-cols-[44px_120px_120px_28px]" : "grid-cols-[44px_minmax(0,1fr)_28px] pc:grid-cols-[44px_160px_28px]"}`}
                 >
                   <span>{log("table.set")}</span>
                   {showLoad ? <span>{log("table.weight")}</span> : null}
@@ -294,6 +305,7 @@ export function StrengthWorkoutBuilder({
                           <StrengthPlanNumberField
                             disabled={readOnly}
                             cell
+                            surface="surface"
                             label={log("table.weight")}
                             value={
                               load.kind === "ABSOLUTE" ? load.value : undefined
@@ -335,6 +347,7 @@ export function StrengthWorkoutBuilder({
                         <StrengthPlanNumberField
                           disabled={readOnly}
                           cell
+                          surface="surface"
                           label={amountTitle}
                           value={amount}
                           min={1}
@@ -386,7 +399,7 @@ export function StrengthWorkoutBuilder({
                           }
                           className="grid h-9 w-7 place-items-center rounded-control text-destructive opacity-60 hover:opacity-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-30 pc:h-8"
                         >
-                          <X className="size-3" />
+                          <HugeIcon icon={Cancel01Icon} className="size-3" />
                         </button>
                       ) : (
                         <span />
@@ -399,16 +412,17 @@ export function StrengthWorkoutBuilder({
                     type="button"
                     size="sm"
                     variant="secondary"
-                    className="mt-1 min-h-9 w-full border-0 bg-muted px-3 text-xs shadow-none"
+                    data-slot="workout-builder-add"
+                    className="mt-1 h-8 w-full bg-muted px-3 text-caption shadow-none"
                     onClick={() =>
                       updateExercise(exerciseIndex, appendStrengthPlanSet)
                     }
                   >
-                    <Plus className="size-3" />
+                    <HugeIcon icon={Add01Icon} className="size-3" />
                     {log("addSet")}
                   </Button>
                 ) : null}
-                <div className="flex flex-wrap gap-x-3 gap-y-1 px-1 pt-1 text-[11px] text-muted-foreground">
+                <div className="flex flex-wrap gap-x-3 gap-y-1 px-1 pt-1 text-caption tabular-nums text-muted-foreground">
                   {[
                     ...new Set(
                       rows.map(({ group }) =>
@@ -440,6 +454,7 @@ export function StrengthWorkoutBuilder({
         <div>
           <Button
             ref={addRef}
+            data-slot="workout-builder-add"
             type="button"
             variant="secondary"
             className={`w-full rounded-surface text-sm ${value.exercises.length === 0 ? "min-h-28" : "min-h-16"}`}
@@ -447,7 +462,7 @@ export function StrengthWorkoutBuilder({
               setPicker(true);
             }}
           >
-            <Plus className="size-5" />
+            <HugeIcon icon={Add01Icon} className="size-5" />
             {log("addExercise")}
           </Button>
         </div>

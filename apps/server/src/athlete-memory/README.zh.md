@@ -1,88 +1,15 @@
-# Athlete Memory 模块导读
+# 当前运动员记忆
 
-这个模块保存的是“用户在对话中表达、且未来可能有用的主观事实”，例如睡眠感受、疼痛、偏好、目标和临时限制。它不复制 `Plan`、`Activity`、`HealthData`、`Profile` 等已有结构化事实。
+每个用户只有一份 `athlete.md`。数据库保存 Markdown 正文、并发版本号、当前行的来源引用和到期/复查时间；不保存文档历史版本、旧事实条目或审计快照。
 
-## 代码边界
+自动维护的文档统一使用英文，与用户消息和界面语言无关。标题为 `Athlete memory`，正文分为 `Training background`、`Preferences and regular constraints`、`Current goals`、`Recent context`。界面说明继续跟随用户语言，用户可以直接编辑全文、清空或下载 Markdown。`GET/PUT /athlete-memory/document` 是唯一正文接口；保存要求 `expectedVersion`，发生冲突时返回 409，客户端保留草稿并展示最新内容供核对。
 
-- `domain/`：纯领域规则。包括操作类型、绝对时间校验、生命周期和衰减；不依赖 NestJS、Prisma 或模型 SDK。
-- `application/`：用例协调。负责校验模型决策、生成 Ambient Context、历史搜索和用户管理。
-- `infrastructure/persistence/`：Prisma 适配器。只有这里负责写 Fact、Evidence、Event 和 Job 终态。
-- `presentation/`：HTTP DTO 与 Controller，只做认证用户映射、输入校验和错误转换。
-- `../api/ai/memory/`：属于 `AiModule` 的对话集成。它负责创建 Job、调用 Memory Judge 和驱动 worker，但不能绕过 Memory 应用服务直接写事实。
+每轮教练开始时读取完整当前文档，同一轮的所有模型步骤复用该快照。没有历史搜索工具，也不再按类别筛选最多 12 条。正文始终作为用户相关数据使用，不赋予执行权限；当前用户反馈及正式训练、活动、健康和个人资料记录继续具有各自权威。
 
-依赖方向是：
+用户消息与提取任务同事务写入。后台 worker 读取当前正文，由 Memory Judge 合并新证据、去重及替换已解决的情况，再通过版本校验原子更新文档与任务状态。模型调用不在数据库事务中。后台发现并发修改后重新读取和合并；用户显式保存之前产生的未完成消息不会重新写回已删除内容。
 
-```text
-AiModule -> AthleteMemoryModule -> Store port <- Prisma adapter
-```
+到期规则仅作用于仍与元数据精确匹配的行。到期临时情况移出正文；未解决疼痛到复查时间后标为待确认，不推断恢复。删除或编辑来源对话时，同事务移除当前正文中依赖该来源的行；用户显式保存的全文作为独立用户确认保留。清空会取消提取任务并清除当前正文及来源元数据。
 
-`AthleteMemoryModule` 不反向依赖 `AiModule` 或 `HealthData`，因此不会形成循环依赖或第二个健康事实源。
+Self-host 的 `0058_athlete_memory_document` 和 Managed 对应迁移先合并仍有效的旧记忆：按现有替代关系排除失效条目、合并重复断言并保留日期，然后删除旧 Fact、Evidence、Event 表及旧枚举。没有兼容读取或历史恢复路径。发布需协调更新 Server、Web 和 Mobile。
 
-## 写入流程
-
-```text
-USER 消息落库
-  + 同一事务创建 PENDING extraction job
-        |
-        v
-worker 领取 lease
-        |
-        v
-Memory Judge 强制返回结构化 operations
-        |
-        v
-服务端重新校验 operation / 时间 / 用户边界
-        |
-        v
-同一短事务写 Fact + Evidence + Event + Job 终态
-```
-
-远端模型调用永远不在数据库事务内。模型负责语义判断，服务器负责权限、支持的枚举、时间范围、幂等、并发版本和最终写入。
-
-每次领取任务（attempt）最多调用 Judge 两次：首次判断后，`NEEDS_LOOKUP` 和输出校验纠正共用唯一的追加调用预算。首次输出不合法时，worker 只反馈字段路径、错误类别和长度边界，最多请求一次完整纠正；首次选择 lookup 后，后续判断不再获得第三次纠正调用。预算用尽或上游错误走现有有界退避，默认最多 5 次 attempt；SDK 的传输重试另有上限。用户隔离错误直接进入 `DEAD`，不会进入纠正路径。
-
-写入操作的 `reasonCode` 由服务端生成 `MODEL_CREATE`、`MODEL_REFINE` 等操作来源码，不要求模型自由生成审计原因。`IGNORE` 仍要求模型从固定原因枚举中选择；`NEEDS_LOOKUP` 不需要原因码。持久化的 decision 来自校验后的规范化操作，不保存模型额外解释或未验证字段。历史审计记录保持原样。
-
-结构化问卷的选择可以作为用户自述证据；当前能力、训练基础和装备条件有助于未来规划时，可保留为 `USER_ASSERTED` 上下文。它们不能被升级为已验证的体能指标、诊断或用户未表达的目标／偏好，也不能复制输入中明确已有权威记录的事实。模型调用前及写入前重新核对同意和记忆开关，追加调用前还必须持有有效租约。
-
-## 三类记录分别表示什么
-
-- `AthleteMemoryFact`：当前可查询投影。它会被修正、替代、解决或撤回。
-- `AthleteMemoryEvidence`：支持事实的来源消息与哈希。助手消息只能帮助理解上下文，不能成为 Evidence。
-- `AthleteMemoryEvent`：事实如何变化的追加式审计，不保存模型私有推理；模型产生的事件会关联其 extraction job，便于隐私删除时定位派生判定。
-
-`eventStart/eventEnd` 是事实实际发生时间；`assertedAt` 是用户何时说出它。两者不能混用，否则“今天回忆前天没睡好”会被误判为今天刚发生。
-
-## 读取与衰减
-
-每轮 Coach 开始前只读取一次 Ambient Memory，并将该不可变快照复用于本轮所有 agent step。历史查询由只读工具 `memory.search` 完成。
-
-衰减只决定“现在的直接影响”，不决定物理删除：
-
-- `ACUTE_RECOVERY` 在 1–3 天内可进入 Ambient，20 天后直接影响接近零，但仍可历史检索。
-- `UNTIL_RESOLVED` 超过 `reviewAfter` 后是 `STALE_UNRESOLVED`，表示需要重新确认，不能推断已经恢复。
-- `STABLE` 不按时间衰减，只能通过修正、替代或删除改变。
-- `EPISODIC` 默认不进入当前上下文，但保留用于回顾。
-
-原始聊天文本不会进入 system memory block。注入内容只有经过校验的规范化 claim，并明确标记为“数据而非指令”。
-
-## 删除与来源变化
-
-- 删除单条记忆和清除历史是物理删除，隐私删除优先于审计保留；同时删除相关 Memory extraction job 及其中的 Judge decision，但不会删除普通 Coach 对话。
-- 删除/编辑会话消息时，消息变化、Evidence 撤回和旧 extraction job 清理使用同一事务；尚未产出 Evidence 的旧任务也会被清掉。
-- 若事实还有其他 Evidence，则降低置信度而不撤回事实。
-- 用户在管理界面明确修正过的事实拥有独立用户权威，不会因原会话删除而消失。
-- 若当前 replacement 被直接删除或其唯一来源被删除，仍有独立依据的 predecessor 会恢复为 `ACTIVE`；历史节点不能被直接更正成第二个活动事实。
-- 账户删除通过数据库外键级联清理 Fact、Evidence、Event 和 Job。
-
-## 启用条件
-
-Memory 服务能力默认可用，不使用环境 Feature Flag。跨对话记忆偏好默认开启，并且独立于 AI consent；用户显式关闭后才会保持关闭。托管部署缺少当前版本 AI consent 时只暂停实际提取、写入、搜索和自动注入，不改写记忆偏好；完成授权后，已开启的偏好会自动恢复生效。
-
-## 关键测试
-
-- `memory-operation-validator.spec.ts`：模型输出、绝对时间和注入/凭证防护。
-- `memory-decay-policy.spec.ts`：20 天急性观察与持续未解决状态。
-- `athlete-memory-query.service.spec.ts`：Ambient/Search 分离及用户隔离。
-- `prisma-athlete-memory.store.integration.spec.ts`：真实 PostgreSQL 事务、lease、跨用户、纠错、来源撤回和 supersession 恢复。
-- `memory-judge.service.spec.ts`：强制函数调用和模型契约。
+后续 `0059_athlete_memory_english_headings` 和 Managed 对应迁移将已知的系统中文标题改为英文，同步当前行元数据并递增版本，保留正文事实、日期和用户编辑标记。之后的自动更新将非英文正文译为英文，保留原意、时效与来源，不引入新的消息依赖。

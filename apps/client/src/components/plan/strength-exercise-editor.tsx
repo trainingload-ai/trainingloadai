@@ -1,7 +1,14 @@
 "use client";
 
 import { useId, useRef, useState } from "react";
-import { ChevronLeft, Loader2, Plus, Trash2, X } from "lucide-react";
+import {
+  Add01Icon,
+  ArrowLeft01Icon,
+  Cancel01Icon,
+  Delete02Icon,
+  Loading03Icon,
+} from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import { useTranslations } from "next-intl";
 import { Drawer as DrawerPrimitive } from "vaul";
 import { MAX_STRENGTH_PRESET_SETS } from "@shared/strength-exercise-library";
@@ -33,6 +40,7 @@ import {
   MobileTopBarAction,
   mobileSheetCloseActionClassName,
 } from "@/components/mobile-app/components/MobileTopBar";
+import { StrengthExerciseSyncHint } from "@deployment/managed-ui";
 
 export function StrengthExerciseEditor({
   value,
@@ -82,15 +90,15 @@ export function StrengthExerciseEditor({
   const DrawerRoot = preset ? DrawerPrimitive.Root : DrawerPrimitive.NestedRoot;
   const Title = mobile ? DrawerTitle : DialogTitle;
   const nameField = fixedName ? (
-    <div className="flex flex-col gap-1.5">
-      <span className="text-[13px] font-medium">
+    <div className="flex flex-col gap-2">
+      <span className="text-body font-medium">
         {t("strength.exercise.name")}
       </span>
-      <span className="text-sm text-muted-foreground">{draft.name}</span>
+      <span className="text-body text-muted-foreground">{draft.name}</span>
     </div>
   ) : (
-    <div className="flex min-w-0 flex-col gap-1.5">
-      <label htmlFor={nameId} className="text-[13px] font-medium">
+    <div className="flex min-w-0 flex-col gap-2">
+      <label htmlFor={nameId} className="text-body font-medium">
         {t("strength.exercise.name")}
       </label>
       <Input
@@ -100,7 +108,7 @@ export function StrengthExerciseEditor({
         maxLength={preset ? 200 : undefined}
         disabled={preset?.pending}
         value={draft.name}
-        className="h-11 pc:h-8"
+        className="h-11 pc:h-9 pc:bg-card pc:hover:bg-card/90"
         onChange={(event) =>
           setDraft({
             ...draft,
@@ -109,11 +117,15 @@ export function StrengthExerciseEditor({
           })
         }
       />
+      {!preset ? (
+        <StrengthExerciseSyncHint exercise={draft} variant="editor" />
+      ) : null}
     </div>
   );
   const countField = (
     <StrengthPlanNumberField
       stacked={!mobile}
+      surface="surface"
       label={t("strength.setGroup.sets")}
       value={rows.length}
       min={minimumSets}
@@ -135,8 +147,8 @@ export function StrengthExerciseEditor({
     />
   );
   const notesField = (
-    <div className="flex min-w-0 flex-col gap-1.5">
-      <label htmlFor={notesId} className="text-[13px] font-medium">
+    <div className="flex min-w-0 flex-col gap-2">
+      <label htmlFor={notesId} className="text-body font-medium">
         {t("fields.notes.label")}
       </label>
       <Textarea
@@ -146,13 +158,13 @@ export function StrengthExerciseEditor({
         disabled={preset?.pending}
         value={draft.notes ?? ""}
         rows={mobile ? 2 : undefined}
-        className="min-h-16 resize-none pc:min-h-32 pc:resize-y"
+        className="min-h-16 resize-none pc:min-h-32 pc:resize-y pc:bg-card pc:hover:bg-card/90"
         onChange={(event) => setDraft({ ...draft, notes: event.target.value })}
       />
     </div>
   );
   const sets = (
-    <div className="flex min-w-0 flex-col gap-3 rounded-surface border bg-surface p-3 pc:h-full pc:min-h-0 pc:border-0 pc:bg-transparent pc:p-0">
+    <div className="flex min-w-0 flex-col gap-3 rounded-surface bg-surface p-3 pc:h-full pc:min-h-0 pc:bg-transparent pc:p-0">
       <Button
         type="button"
         variant="outline"
@@ -161,7 +173,7 @@ export function StrengthExerciseEditor({
         disabled={Boolean(preset?.pending) || rows.length >= maximumSets}
         onClick={() => setDraft(appendStrengthPlanSet(draft))}
       >
-        <Plus className="size-4" />
+        <HugeIcon icon={Add01Icon} className="size-4" />
         {log("addSet")}
       </Button>
       <div className="pc:-m-1 pc:min-h-0 pc:flex-1 pc:overflow-y-auto pc:overscroll-contain pc:p-1">
@@ -185,7 +197,7 @@ export function StrengthExerciseEditor({
           {(group, index, dragHandle) => (
             <section
               aria-label={`${log("table.set")} ${index + 1}`}
-              className="flex min-w-0 flex-col gap-3 rounded-surface border border-border/60 bg-background p-3 pc:border-0 pc:bg-surface"
+              className="flex min-w-0 flex-col gap-3 rounded-card bg-card p-4 shadow-card pc:bg-surface pc:shadow-none"
             >
               <header className="flex min-h-8 items-center gap-2">
                 {dragHandle}
@@ -205,13 +217,14 @@ export function StrengthExerciseEditor({
                     setDraft(updateStrengthPlanSet(draft, index, () => null))
                   }
                 >
-                  <Trash2 className="size-4" />
+                  <HugeIcon icon={Delete02Icon} className="size-4" />
                 </Button>
               </header>
               <StrengthPlanSetOptions
                 value={group}
                 mobile={mobile}
                 unit={unit}
+                surface="surface"
                 onChange={(next) =>
                   setDraft(updateStrengthPlanSet(draft, index, () => next))
                 }
@@ -264,7 +277,7 @@ export function StrengthExerciseEditor({
                   data-vaul-no-drag
                   onClick={preset.onBack}
                 >
-                  <ChevronLeft aria-hidden="true" />
+                  <HugeIcon icon={ArrowLeft01Icon} aria-hidden="true" />
                 </MobileTopBarAction>
               ) : undefined
             }
@@ -278,12 +291,12 @@ export function StrengthExerciseEditor({
                 onPointerUp={(event) => event.stopPropagation()}
                 onClick={onClose}
               >
-                <X aria-hidden="true" />
+                <HugeIcon icon={Cancel01Icon} aria-hidden="true" />
               </MobileTopBarAction>
             }
           />
         ) : (
-          <DialogHeader className="flex shrink-0 flex-row items-center gap-2 border-b px-4 py-3 text-left">
+          <DialogHeader className="flex shrink-0 flex-row items-center gap-2 px-5 py-4 text-left">
             {preset?.onBack ? (
               <Button
                 type="button"
@@ -293,7 +306,7 @@ export function StrengthExerciseEditor({
                 aria-label={preset.backLabel}
                 onClick={preset.onBack}
               >
-                <ChevronLeft />
+                <HugeIcon icon={ArrowLeft01Icon} />
               </Button>
             ) : null}
             <Title id={titleId} ref={heading} tabIndex={-1}>
@@ -327,17 +340,17 @@ export function StrengthExerciseEditor({
           </div>
         ) : (
           <div className="grid min-h-0 flex-1 grid-cols-[14rem_minmax(0,1fr)] overflow-hidden">
-            <aside className="flex min-h-0 flex-col gap-4 overflow-y-auto overscroll-contain border-e p-4">
+            <aside className="flex min-h-0 flex-col gap-4 overflow-y-auto overscroll-contain bg-surface p-4">
               {nameField}
               {countField}
               {preset?.reference ? (
-                <div className="flex flex-col gap-1 text-xs text-muted-foreground">
+                <div className="flex flex-col gap-1 text-caption text-muted-foreground">
                   <span>{preset.referenceLabel}</span>
                   <span>{preset.reference}</span>
                 </div>
               ) : null}
               {preset?.hint ? (
-                <p className="text-xs text-muted-foreground">{preset.hint}</p>
+                <p className="text-caption text-muted-foreground">{preset.hint}</p>
               ) : null}
               {preset ? notesField : null}
             </aside>
@@ -346,12 +359,14 @@ export function StrengthExerciseEditor({
             </div>
           </div>
         )}
-        <DialogFooter className="flex shrink-0 flex-row justify-end gap-2 border-t px-4 pb-safe-or-4 pt-3">
+        <DialogFooter className="flex shrink-0 flex-row justify-end gap-2 bg-popover px-4 pb-safe-or-4 pt-3 shadow-[0_-4px_12px_-6px_hsl(var(--black)/0.08)] dark:shadow-[0_-4px_12px_-6px_hsl(var(--black)/0.32)]">
           <Button
             type="button"
             variant="outline"
             size={mobile ? "dialog-action" : "sm"}
-            className={mobile ? "sm:h-11 sm:min-h-11 sm:text-base" : undefined}
+            className={
+              mobile ? "sm:h-11 sm:min-h-11 sm:text-base" : "font-medium"
+            }
             disabled={preset?.pending}
             onClick={onClose}
           >
@@ -361,13 +376,15 @@ export function StrengthExerciseEditor({
             type="submit"
             size={mobile ? "dialog-action" : "sm"}
             className={
-              mobile ? "flex-1 sm:h-11 sm:min-h-11 sm:text-base" : undefined
+              mobile
+                ? "flex-1 sm:h-11 sm:min-h-11 sm:text-base"
+                : "font-medium"
             }
             disabled={
               Boolean(preset?.pending) || (!preset && !draft.name.trim())
             }
           >
-            {preset?.pending ? <Loader2 className="animate-spin" /> : null}
+            {preset?.pending ? <HugeIcon icon={Loading03Icon} className="animate-spin" /> : null}
             {preset?.saveLabel ?? log("pickerDone")}
           </Button>
         </DialogFooter>
@@ -393,7 +410,7 @@ export function StrengthExerciseEditor({
           event.preventDefault();
           heading.current?.focus({ preventScroll: true });
         }}
-        className="flex max-h-[92dvh] flex-col overflow-clip border-0 bg-background p-0"
+        className="flex max-h-[92dvh] flex-col overflow-clip bg-background p-0"
       >
         {body}
       </DrawerContent>

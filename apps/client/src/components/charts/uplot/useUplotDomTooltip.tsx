@@ -15,6 +15,7 @@ export type UseUplotDomTooltipOptions = {
   wrapperRef: React.RefObject<HTMLElement | null>;
   render: UplotDomTooltipRender;
   onHide?: () => void;
+  renderOnCursorMove?: boolean;
   throttleMs?: number;
   cursorOffset?: number;
   margin?: number;
@@ -27,12 +28,13 @@ export function useUplotDomTooltip({
   wrapperRef,
   render,
   onHide,
+  renderOnCursorMove = false,
   throttleMs = 16,
   cursorOffset = 12,
   margin = 8,
   keepLastIdxOnNull = true,
   rootClassName = "absolute z-10 pointer-events-none top-0 left-0 will-change-transform",
-  contentClassName = "border-border/50 bg-background grid min-w-32 items-start gap-1.5 rounded-md border px-2.5 py-1.5 text-mobile-caption pc:text-xs shadow-xl",
+  contentClassName = "bg-popover grid min-w-32 items-start gap-2 rounded-popover px-3 py-2 text-caption text-popover-foreground shadow-popover",
 }: UseUplotDomTooltipOptions) {
   const tooltipRootRef = useRef<HTMLDivElement | null>(null);
   const tooltipContentRef = useRef<HTMLDivElement | null>(null);
@@ -118,7 +120,10 @@ export function useUplotDomTooltip({
       const baseLeft = overRect.left - wrapperRect.left + cursorLeft;
       const baseTop = overRect.top - wrapperRect.top + cursorTop;
 
-      if (rawIdx != null && rawIdx !== lastIdxRef.current) {
+      if (
+        rawIdx != null &&
+        (renderOnCursorMove || rawIdx !== lastIdxRef.current)
+      ) {
         lastIdxRef.current = rawIdx;
         render({ idx: rawIdx, u, contentEl });
         const r = contentEl.getBoundingClientRect();
@@ -216,7 +221,15 @@ export function useUplotDomTooltip({
         ],
       },
     };
-  }, [cursorOffset, keepLastIdxOnNull, margin, render, throttleMs, wrapperRef]);
+  }, [
+    cursorOffset,
+    keepLastIdxOnNull,
+    margin,
+    render,
+    renderOnCursorMove,
+    throttleMs,
+    wrapperRef,
+  ]);
 
   const tooltip = useMemo(() => {
     return (

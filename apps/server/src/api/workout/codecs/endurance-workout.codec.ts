@@ -5,7 +5,11 @@ import type {
 } from '../../../../../../packages/shared/endurance-workout-ir';
 import type { EnduranceWorkoutSummary } from '../../../../../../packages/shared/workout-summary';
 import { WorkoutService, type PlanBlock } from '../workout.service';
-import type { WorkoutCodec, WorkoutValidationIssue } from './workout-codec';
+import type {
+  WorkoutCodec,
+  WorkoutCodecResolveOptions,
+  WorkoutValidationIssue,
+} from './workout-codec';
 
 @Injectable()
 export class EnduranceWorkoutCodec implements WorkoutCodec<EnduranceWorkoutIrV1> {
@@ -17,18 +21,41 @@ export class EnduranceWorkoutCodec implements WorkoutCodec<EnduranceWorkoutIrV1>
     return version === 1;
   }
 
-  parseText(text: string, version: number): EnduranceWorkoutIrV1 {
+  parseText(
+    text: string,
+    version: number,
+    options?: WorkoutCodecResolveOptions,
+  ): EnduranceWorkoutIrV1 {
     this.assertVersion(version);
     return {
       kind: 'ENDURANCE',
       version: 1,
-      blocks: this.workoutService.parsePlanText(text),
+      blocks: this.workoutService.parsePlanText(text, {
+        sportType: options?.sportType as any,
+      }),
     } as EnduranceWorkoutIrV1;
+  }
+
+  normalize(
+    structure: EnduranceWorkoutIrV1,
+    version: number,
+    options?: WorkoutCodecResolveOptions,
+  ): EnduranceWorkoutIrV1 {
+    this.assertVersion(version);
+    if (!Array.isArray(structure.blocks)) return structure;
+    return {
+      ...structure,
+      blocks: this.workoutService.normalizeEnduranceBlocks(
+        structure.blocks as PlanBlock[],
+        { sportType: options?.sportType as any },
+      ) as EndurancePlanBlock[],
+    };
   }
 
   validate(
     structure: EnduranceWorkoutIrV1,
     version: number,
+    options?: WorkoutCodecResolveOptions,
   ): WorkoutValidationIssue[] {
     if (!this.supportsVersion(version) || structure.version !== 1) {
       return [unsupportedVersion(version)];
@@ -43,12 +70,44 @@ export class EnduranceWorkoutCodec implements WorkoutCodec<EnduranceWorkoutIrV1>
         },
       ];
     }
-    return [];
+    const issues: WorkoutValidationIssue[] = [];
+    const sport = options?.sportType
+      ? String(options.sportType).toUpperCase()
+      : null;
+    if (sport && sport !== 'CYCLING') {
+      const checkBlocks = (blocks: EndurancePlanBlock[], prefix: string) => {
+        blocks.forEach((block, index) => {
+          const path = `${prefix}.${index}`;
+          if (block.type === 'repeat') {
+            checkBlocks(block.children, `${path}.children`);
+            return;
+          }
+          block.steps.forEach((step, stepIndex) => {
+            if (step.secondaryTarget && step.secondaryTarget.kind !== 'NONE') {
+              issues.push({
+                code: 'SECONDARY_TARGET_UNSUPPORTED',
+                severity: 'ERROR',
+                path: `${path}.steps.${stepIndex}.secondaryTarget`,
+                message: 'Secondary targets are only supported for CYCLING workouts',
+              });
+            }
+          });
+        });
+      };
+      checkBlocks(structure.blocks, 'blocks');
+    }
+    return issues;
   }
 
-  stringify(structure: EnduranceWorkoutIrV1, version: number): string {
+  stringify(
+    structure: EnduranceWorkoutIrV1,
+    version: number,
+    options?: WorkoutCodecResolveOptions,
+  ): string {
     this.assertVersion(version);
-    return this.workoutService.stringifyPlan(structure.blocks as PlanBlock[]);
+    return this.workoutService.stringifyPlan(structure.blocks as PlanBlock[], {
+      sportType: options?.sportType as any,
+    });
   }
 
   summarize(structure: EnduranceWorkoutIrV1): EnduranceWorkoutSummary {

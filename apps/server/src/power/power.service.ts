@@ -29,6 +29,24 @@ import { detectSampleSec } from '@/algorithm/utils';
 import { readyActivityWhere } from '@/utils/activity-ready-where';
 import { replaceActivityZoneRows } from '@/prisma/activity-zone-write';
 
+const DATE_ONLY_RANGE_RE = /^\d{4}-\d{2}-\d{2}$/;
+
+function parseAnalyticsRangeBoundary(
+  raw: string | undefined,
+  edge: 'start' | 'end',
+): Date | undefined {
+  if (!raw) return undefined;
+  const trimmed = raw.trim();
+  if (!trimmed) return undefined;
+  if (DATE_ONLY_RANGE_RE.test(trimmed)) {
+    return new Date(
+      `${trimmed}T${edge === 'start' ? '00:00:00.000Z' : '23:59:59.999Z'}`,
+    );
+  }
+  const parsed = new Date(trimmed);
+  return Number.isNaN(parsed.getTime()) ? undefined : parsed;
+}
+
 @Injectable()
 export class powerService {
   private readonly logger = new Logger(powerService.name);
@@ -305,12 +323,8 @@ export class powerService {
     const results: PowerDurationCurveByTimeRange[] = [];
 
     for (const range of timeRanges) {
-      const startDate = range.start
-        ? dayjs(range.start).startOf('day').toDate()
-        : undefined;
-      const endDate = range.end
-        ? dayjs(range.end).endOf('day').toDate()
-        : undefined;
+      const startDate = parseAnalyticsRangeBoundary(range.start, 'start');
+      const endDate = parseAnalyticsRangeBoundary(range.end, 'end');
 
       const peaks = await this.prisma.activityPeakMetric.groupBy({
         by: ['scaleValue'],
@@ -370,8 +384,12 @@ export class powerService {
   }): Promise<{ time: string; value: number }[]> {
     const { start, end, userId, bucket, duration, sportType } = params;
 
-    const startDate = dayjs(start).startOf('day').toDate();
-    const endDate = dayjs(end).endOf('day').toDate();
+    const startDate =
+      parseAnalyticsRangeBoundary(start, 'start') ??
+      dayjs(start).startOf('day').toDate();
+    const endDate =
+      parseAnalyticsRangeBoundary(end, 'end') ??
+      dayjs(end).endOf('day').toDate();
 
     const durationToSeconds = {
       '5s': 5,
@@ -578,12 +596,8 @@ export class powerService {
       benchmark?: ZoneBase;
     }[] = [];
     for (const range of timeRanges) {
-      const startDate = range?.start
-        ? dayjs(range.start).startOf('day').toDate()
-        : undefined;
-      const endDate = range?.end
-        ? dayjs(range.end).endOf('day').toDate()
-        : undefined;
+      const startDate = parseAnalyticsRangeBoundary(range?.start, 'start');
+      const endDate = parseAnalyticsRangeBoundary(range?.end, 'end');
 
       const startTimeFilter =
         startDate || endDate

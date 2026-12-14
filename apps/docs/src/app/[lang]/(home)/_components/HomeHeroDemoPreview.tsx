@@ -6,7 +6,11 @@ import { useTheme } from "next-themes";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { getImageProps } from "next/image";
 
-import { ThemedImage, imageSetFromSrcSet } from "@/components/ThemedImage";
+import {
+  ThemedImage,
+  densitySrcSetFromSrcSet,
+  imageSetFromSrcSet,
+} from "@/components/ThemedImage";
 import { TrackedLink } from "@/components/TrackedLink";
 import { ProductBrowserChrome } from "@/components/ProductBrowserChrome";
 import {
@@ -21,6 +25,9 @@ export type HomeHeroDemoCopy = {
 };
 
 const READY_TIMEOUT_MS = 12_000;
+const DESKTOP_HERO_SIZES =
+  "(min-width: 1280px) 1152px, (min-width: 640px) 92vw, 390px";
+const MOBILE_HERO_SIZES = "(max-width: 639px) 92vw, 390px";
 
 export function HomeHeroDemoPreview({
   copy,
@@ -42,17 +49,37 @@ export function HomeHeroDemoPreview({
     ? lang
     : "en";
 
-  const previewImage = (mobile: boolean, dark = false) => {
-    const path = `/5k-training-plan/${mobile ? "mobile" : "web"}-home${dark ? "-dark" : ""}-v2-${previewLocale}.png`;
-    return getImageProps({
-      src: mobile ? path : productScreenshotUrl(path),
-      alt: "",
-      width: mobile ? 390 : 1152,
-      height: mobile ? 2868 : 960,
-      loading: "eager",
-      fetchPriority: "high",
-    }).props;
-  };
+  const previewSlots = useMemo(() => {
+    const buildSlot = (mobile: boolean, dark: boolean) => {
+      const path = `/5k-training-plan/${mobile ? "mobile" : "web"}-home${dark ? "-dark" : ""}-v2-${previewLocale}.png`;
+      const { srcSet = "" } = getImageProps({
+        src: mobile ? path : productScreenshotUrl(path),
+        alt: "",
+        width: mobile ? 390 : 1152,
+        height: mobile ? 2868 : 960,
+        sizes: mobile ? MOBILE_HERO_SIZES : DESKTOP_HERO_SIZES,
+        loading: "eager",
+        fetchPriority: "high",
+      }).props;
+      // Keep CSS image-set() and preload srcSets bounded so 2x screens never fetch w=3840.
+      const densitySrcSet = densitySrcSetFromSrcSet(
+        srcSet,
+        mobile ? 390 : 1152,
+        mobile ? 1080 : 1920,
+      );
+      return {
+        imageSet: imageSetFromSrcSet(densitySrcSet),
+        preloadSrcSet: densitySrcSet,
+      };
+    };
+
+    return {
+      light: buildSlot(false, false),
+      dark: buildSlot(false, true),
+      mobileLight: buildSlot(true, false),
+      mobileDark: buildSlot(true, true),
+    };
+  }, [previewLocale]);
 
   useEffect(() => {
     if (loadDemo) return;
@@ -179,19 +206,20 @@ export function HomeHeroDemoPreview({
           inert={ready}
         >
           <ThemedImage
-            light={imageSetFromSrcSet(previewImage(false).srcSet!)}
-            dark={imageSetFromSrcSet(previewImage(false, true).srcSet!)}
-            mobileLight={imageSetFromSrcSet(previewImage(true).srcSet!)}
-            mobileDark={imageSetFromSrcSet(previewImage(true, true).srcSet!)}
+            light={previewSlots.light.imageSet}
+            dark={previewSlots.dark.imageSet}
+            mobileLight={previewSlots.mobileLight.imageSet}
+            mobileDark={previewSlots.mobileDark.imageSet}
             alt=""
             width={1440}
             height={960}
             eager
+            fetchPriority="high"
             preload={{
-              light: previewImage(false).srcSet!,
-              dark: previewImage(false, true).srcSet!,
-              mobileLight: previewImage(true).srcSet!,
-              mobileDark: previewImage(true, true).srcSet!,
+              light: previewSlots.light.preloadSrcSet,
+              dark: previewSlots.dark.preloadSrcSet,
+              mobileLight: previewSlots.mobileLight.preloadSrcSet,
+              mobileDark: previewSlots.mobileDark.preloadSrcSet,
             }}
             className="absolute inset-0 h-full w-full"
           />

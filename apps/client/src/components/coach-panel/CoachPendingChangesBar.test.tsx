@@ -1,0 +1,1734 @@
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { NextIntlClientProvider } from "next-intl";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import enMessages from "../../../../../packages/messages/client-core/en.json";
+import zhMessages from "../../../../../packages/messages/client-core/zh.json";
+import type { CoachPendingEntityProposal } from "@shared/coach-pending-proposal";
+import type { CalendarWorkingDraft } from "@shared/plan-calendar-draft";
+import {
+  CoachActivityPreviewContext,
+  CoachConversationVariantContext,
+  CoachLocalPreviewContext,
+  type CoachLocalPreviewTarget,
+} from "@/app/[locale]/(main)/ai-coach/coach-preview-panel";
+import { CoachPendingChangesBar } from "./CoachPendingChangesBar";
+import { ApiFetchError } from "@/lib/api";
+import { toast } from "sonner";
+
+const mocks = vi.hoisted(() => ({
+  fetchPendingEntityProposals: vi.fn<() => Promise<CoachPendingEntityProposal[]>>(),
+  confirmPendingEntityProposals: vi.fn(),
+  discardPendingEntityProposals: vi.fn(),
+  withdrawPendingEntityProposal: vi.fn(),
+  listCalendarWorkingDrafts: vi.fn().mockResolvedValue([]),
+  getCalendarWorkingDraft: vi.fn().mockResolvedValue(null),
+  writeCalendarWorkingDraft: vi.fn(),
+  invalidateAfterPlanMutation: vi.fn().mockResolvedValue(undefined),
+}));
+
+vi.mock("@/api/ai-coach", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/api/ai-coach")>();
+  return {
+    ...actual,
+    fetchPendingEntityProposals: () => mocks.fetchPendingEntityProposals(),
+    confirmPendingEntityProposals: (ids?: string[]) =>
+      mocks.confirmPendingEntityProposals(ids),
+    discardPendingEntityProposals: (ids?: string[]) =>
+      mocks.discardPendingEntityProposals(ids),
+    withdrawPendingEntityProposal: (id: string) =>
+      mocks.withdrawPendingEntityProposal(id),
+  };
+});
+
+vi.mock("@/api/calendar-working-draft", () => ({
+  listCalendarWorkingDrafts: () => mocks.listCalendarWorkingDrafts(),
+  getCalendarWorkingDraft: (planId: string) =>
+    mocks.getCalendarWorkingDraft(planId),
+  beginCalendarWorkingDraft: vi.fn(),
+  writeCalendarWorkingDraft: (...args: unknown[]) =>
+    mocks.writeCalendarWorkingDraft(...args),
+}));
+
+vi.mock("@/lib/query-invalidation", async (importOriginal) => {
+  const actual =
+    await importOriginal<typeof import("@/lib/query-invalidation")>();
+  return {
+    ...actual,
+    invalidateAfterPlanMutation: (...args: unknown[]) =>
+      mocks.invalidateAfterPlanMutation(...args),
+  };
+});
+
+vi.mock("sonner", () => ({
+  toast: { error: vi.fn(), success: vi.fn() },
+}));
+
+vi.mock("@/i18n/navigation", () => ({
+  Link: ({ children, href, ...props }: Record<string, unknown>) => (
+    <a href={String(href ?? "#")} {...props}>
+      {children as React.ReactNode}
+    </a>
+  ),
+  usePathname: () => "/ai-coach",
+  useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
+}));
+
+afterEach(() => {
+  vi.useRealTimers();
+  cleanup();
+  vi.clearAllMocks();
+});
+
+const SAMPLE_PROPOSALS: CoachPendingEntityProposal[] = [
+  {
+    id: "prop-metric-1",
+    category: "metrics",
+    decisionType: "ENTITY_FITNESS_METRIC_MUTATION",
+    state: "PROPOSED",
+    summary: "Update FTP to 285 W",
+    payload: {
+      kind: "fitness_metric_mutation",
+      action: "UPSERT",
+      metricType: "FTP",
+      sportType: "CYCLING",
+      effectiveDate: "2026-12-09",
+      value: 285,
+      previousValue: 270,
+      unit: "W",
+      zoneImpact: "Recalculates cycling power zones and TSS.",
+    },
+    createdAt: "2026-12-09T10:00:00.000Z",
+  },
+  {
+    id: "prop-memory-1",
+    category: "memory",
+    decisionType: "ENTITY_ATHLETE_MEMORY_UPDATE",
+    state: "PROPOSED",
+    summary: "Record mild left knee soreness",
+    payload: {
+      kind: "athlete_memory_update",
+      operation: "UPDATE",
+      summary: "Record mild left knee soreness",
+      section: "Injury & Constraints",
+      expectedDocumentVersion: 4,
+      beforeMarkdown: "# Athlete\n- Healthy",
+      afterMarkdown: "# Athlete\n- Mild left knee soreness on stairs",
+      removedLines: ["- Healthy"],
+      addedLines: ["- Mild left knee soreness on stairs"],
+    },
+    createdAt: "2026-12-09T10:01:00.000Z",
+  },
+  {
+    id: "prop-comp-1",
+    category: "competitions",
+    decisionType: "ENTITY_COMPETITION_EVENT_MUTATION",
+    state: "PROPOSED",
+    summary: "Create Spring Half Marathon",
+    payload: {
+      kind: "competition_event_mutation",
+      action: "CREATE",
+      title: "Spring Half Marathon",
+      sportType: "RUN",
+      startDate: "2027-04-12",
+      importance: "HIGH",
+    },
+    createdAt: "2026-12-09T10:02:00.000Z",
+  },
+];
+
+function renderBar(
+  openLocal?: (
+    id: string,
+    title: string,
+    content: React.ReactNode,
+    target?: CoachLocalPreviewTarget,
+  ) => void,
+  variant: "page" | "embedded" = "embedded",
+  placementVariant: "start" | "footer" | "embedded" = "footer",
+) {
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false } },
+  });
+  return render(
+    <NextIntlClientProvider locale="en" messages={enMessages}>
+      <QueryClientProvider client={client}>
+        <CoachConversationVariantContext.Provider value={variant}>
+          <CoachLocalPreviewContext.Provider value={openLocal ?? null}>
+            <CoachPendingChangesBar
+              enabled
+              placementVariant={placementVariant}
+            />
+          </CoachLocalPreviewContext.Provider>
+        </CoachConversationVariantContext.Provider>
+      </QueryClientProvider>
+    </NextIntlClientProvider>,
+  );
+}
+
+describe("CoachPendingChangesBar grouped entity proposals (G7 + G10)", () => {
+  it("groups multiple pending categories inside the single anchored bar, supports inspect + single withdraw + batch confirm", async () => {
+    mocks.fetchPendingEntityProposals.mockResolvedValue(SAMPLE_PROPOSALS);
+    mocks.withdrawPendingEntityProposal.mockResolvedValue({ withdrawn: true });
+    mocks.confirmPendingEntityProposals.mockResolvedValue({
+      appliedIds: SAMPLE_PROPOSALS.map((p) => p.id),
+      failed: [],
+    });
+    const openLocal = vi.fn();
+
+    renderBar(openLocal);
+
+    const summaryBtn = await screen.findByRole("button", {
+      name: /Pending changes \(3\)/i,
+    });
+    fireEvent.click(summaryBtn);
+
+    // Verify all 3 category group headings appear because groups.length > 1
+    expect(screen.getByText("Fitness metrics (1)")).toBeTruthy();
+    expect(screen.getByText("Competitions (1)")).toBeTruthy();
+    expect(screen.getByText("Memory (1)")).toBeTruthy();
+
+    // Clicking Memory row invokes openLocal with athlete_memory target
+    fireEvent.click(
+      screen.getByRole("button", { name: /^Update Record mild left knee soreness/i }),
+    );
+    expect(openLocal).toHaveBeenCalledWith(
+      "pending-proposal:prop-memory-1",
+      "Memory",
+      expect.anything(),
+      { kind: "athlete_memory" },
+    );
+
+    // Single-item withdraw calls DELETE for just that proposal
+    fireEvent.click(
+      screen.getByRole("button", { name: /Undo this change · Spring Half Marathon/i }),
+    );
+    await waitFor(() => {
+      expect(mocks.withdrawPendingEntityProposal).toHaveBeenCalledWith(
+        "prop-comp-1",
+      );
+    });
+
+    // Batch confirm sends all proposal IDs via UI button click
+    fireEvent.click(screen.getByRole("button", { name: /Confirm changes/i }));
+    await waitFor(() => {
+      expect(mocks.confirmPendingEntityProposals).toHaveBeenCalledWith([
+        "prop-metric-1",
+        "prop-memory-1",
+        "prop-comp-1",
+      ]);
+    });
+  });
+
+  it("renders draft loadPreview summary and soft loadGuardrailWarnings without disabling confirmation", async () => {
+    mocks.fetchPendingEntityProposals.mockResolvedValue([]);
+    mocks.listCalendarWorkingDrafts.mockResolvedValue([
+      {
+        id: "draft-load-1",
+        planId: "plan-1",
+        title: "Primary Plan",
+        stage: "READY",
+        revision: 3,
+        updatedAt: "2026-12-11T10:00:00.000Z",
+      },
+    ]);
+    mocks.getCalendarWorkingDraft.mockResolvedValue({
+      id: "draft-load-1",
+      planId: "plan-1",
+      title: "Primary Plan",
+      stage: "READY",
+      revision: 3,
+      review: { revision: 3, adjustmentId: "draft-load-1", versionId: "version-3" },
+      updatedAt: "2026-12-11T10:00:00.000Z",
+      progress: { completed: 1, total: 1 },
+      edits: [
+        {
+          kind: "ADD",
+          candidateKey: "cand-1",
+          targetDate: "2026-12-15",
+          workout: {
+            sportType: "RUN",
+            name: "Threshold Run",
+            definition: {
+              kind: "ENDURANCE",
+              version: 1,
+              source: "TEXT",
+              text: "work 60m",
+            },
+          },
+        },
+      ],
+      workouts: {},
+      afterWorkouts: {
+        "cand-1": {
+          id: "cand-1",
+          name: "Threshold Run",
+          sportType: "RUN",
+          scheduledDate: "2026-12-15",
+          summary: { durationSeconds: 3600 },
+        },
+      },
+      loadPreview: {
+        estimatedLoadDelta: 95,
+        weeklyLoads: [
+          {
+            weekStart: "2026-12-14",
+            weekEnd: "2026-12-20",
+            actualLoad: 0,
+            plannedLoad: 180,
+            draftTotalLoad: 275,
+            deltaLoad: 95,
+            rampPct: 38,
+          },
+        ],
+        projectedPmc: {
+          current: { ctl: 40, atl: 45, tsb: -5 },
+          endOfThisWeek: null,
+          endOfNextWeek: {
+            date: "2026-12-20",
+            ctl: 44.2,
+            atl: 62.5,
+            tsb: -18.3,
+            ctlDelta: 4.2,
+            tsbDelta: -13.3,
+          },
+          day14: null,
+          minTsb: { date: "2026-12-18", tsb: -27.4 },
+          peakAtl: { date: "2026-12-18", atl: 68 },
+        },
+        loadGuardrailWarnings: [
+          {
+            code: "WEEKLY_RAMP_HIGH",
+            severity: "warning",
+            weekStart: "2026-12-14",
+            rampPct: 38,
+            message: "Weekly ramp +38%",
+          },
+          {
+            code: "PROJECTED_TSB_DEEP_FATIGUE",
+            severity: "warning",
+            date: "2026-12-18",
+            projectedTsb: -27.4,
+            message: "TSB -27.4",
+          },
+        ],
+      },
+    });
+
+    renderBar();
+
+    const summaryBtn = await screen.findByRole("button", {
+      name: /Pending changes \(1\)/i,
+    });
+    fireEvent.click(summaryBtn);
+
+    expect(screen.getByText(/Est\. load change \+95/i)).toBeTruthy();
+    expect(screen.getByText(/Next week TSB -18\.3/i)).toBeTruthy();
+    expect(
+      screen.getByText(/Weekly load jumps \+38% \(week of 2026-12-14\)/i),
+    ).toBeTruthy();
+    expect(
+      screen.getByText(/Projected TSB drops to -27\.4 \(2026-12-18\)/i),
+    ).toBeTruthy();
+
+    // Soft guardrail MUST NOT disable confirm button
+    const confirmBtn = screen.getByRole("button", { name: /Confirm changes/i });
+    expect((confirmBtn as HTMLButtonElement).disabled).toBe(false);
+  });
+
+  it("renders expanded list as an out-of-flow opaque floating popover and dismisses on outside click or Escape", async () => {
+    mocks.fetchPendingEntityProposals.mockResolvedValue(SAMPLE_PROPOSALS);
+    mocks.listCalendarWorkingDrafts.mockResolvedValue([]);
+
+    const { container } = renderBar(undefined, "page", "start");
+
+    const summaryBtn = await screen.findByRole("button", {
+      name: /Pending changes \(3\)/i,
+    });
+    expect(summaryBtn).toHaveAttribute("aria-expanded", "false");
+    expect(container.querySelector("[data-coach-pending-popover]")).toBeNull();
+
+    const anchorBar = container.querySelector("[data-coach-pending-anchor]");
+    expect(anchorBar?.className).toContain("bg-surface");
+    expect(anchorBar?.className).not.toContain("bg-muted/70");
+
+    fireEvent.click(summaryBtn);
+    expect(summaryBtn).toHaveAttribute("aria-expanded", "true");
+
+    const popover = container.querySelector("[data-coach-pending-popover]");
+    expect(popover).not.toBeNull();
+    expect(popover?.className).toContain("absolute");
+    expect(popover?.className).toContain("bottom-full");
+    expect(popover?.className).toContain("bg-popover");
+    expect(popover?.className).toContain("overflow-hidden");
+    expect(popover?.className).toContain("max-h-[min(42dvh,360px)]");
+
+    const scrollViewport = container.querySelector("[data-coach-change-scroll]");
+    expect(scrollViewport).not.toBeNull();
+    expect(popover?.contains(scrollViewport)).toBe(true);
+
+    // Clicking inside the popover does not collapse it
+    fireEvent.mouseDown(scrollViewport!);
+    expect(container.querySelector("[data-coach-pending-popover]")).not.toBeNull();
+
+    // Clicking outside collapses it
+    fireEvent.mouseDown(document.body);
+    expect(container.querySelector("[data-coach-pending-popover]")).toBeNull();
+    expect(summaryBtn).toHaveAttribute("aria-expanded", "false");
+
+    // Re-open and press Escape to collapse
+    fireEvent.click(summaryBtn);
+    expect(container.querySelector("[data-coach-pending-popover]")).not.toBeNull();
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(container.querySelector("[data-coach-pending-popover]")).toBeNull();
+  });
+
+  it("keeps the floating popover mounted while a Tier 2 proposal Dialog portal is open", async () => {
+    mocks.fetchPendingEntityProposals.mockResolvedValue(SAMPLE_PROPOSALS);
+    mocks.listCalendarWorkingDrafts.mockResolvedValue([]);
+
+    const { container } = renderBar(undefined, "page", "footer");
+
+    const summaryBtn = await screen.findByRole("button", {
+      name: /Pending changes \(3\)/i,
+    });
+    fireEvent.click(summaryBtn);
+
+    // Clicking a proposal row in page mode opens its Tier 2 Radix Dialog portal
+    fireEvent.click(
+      screen.getByRole("button", {
+        name: /^Update Record mild left knee soreness/i,
+      }),
+    );
+
+    const dialog = await screen.findByRole("dialog");
+    expect(dialog).toBeTruthy();
+
+    // Interacting with the portaled dialog or pressing Escape while dialog is open
+    // must NOT prematurely collapse/unmount the pending popover.
+    fireEvent.mouseDown(dialog);
+    expect(container.querySelector("[data-coach-pending-popover]")).not.toBeNull();
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(container.querySelector("[data-coach-pending-popover]")).not.toBeNull();
+  });
+
+  it("renders localized Chinese group headers (no English Memory) and supports activity_plan_link / unlink preview opening split activity panel in /ai-coach", async () => {
+    const proposals: CoachPendingEntityProposal[] = [
+      ...SAMPLE_PROPOSALS,
+      {
+        id: "prop-act-link-1",
+        category: "activities",
+        decisionType: "ENTITY_ACTIVITY_PLAN_LINK",
+        state: "PROPOSED",
+        summary: "关联 阈值巡航间歇 3×10min → 2026-12-08 计划课表",
+        payload: {
+          kind: "activity_plan_link",
+          hashId: "act-tempo-1",
+          workoutId: "wk-1",
+          planId: "plan-1",
+          activityName: "阈值巡航间歇 3×10min",
+          activityDate: "2026-12-08",
+          sportType: "RUN",
+          workoutName: "计划课表",
+          workoutDate: "2026-12-08",
+        },
+        createdAt: "2026-12-09T10:03:00.000Z",
+      },
+      {
+        id: "prop-act-unlink-1",
+        category: "activities",
+        decisionType: "ENTITY_ACTIVITY_PLAN_UNLINK",
+        state: "PROPOSED",
+        summary: "解绑 滨江有氧轻松跑",
+        payload: {
+          kind: "activity_plan_unlink",
+          hashId: "act-easy-2",
+          activityName: "滨江有氧轻松跑",
+          activityDate: "2026-12-09",
+          sportType: "RUN",
+          linkedWorkouts: [
+            {
+              planId: "plan-1",
+              workoutId: "wk-2",
+              workoutName: "有氧轻松跑 50min",
+              workoutDate: "2026-12-09",
+            },
+          ],
+        },
+        createdAt: "2026-12-09T10:04:00.000Z",
+      },
+    ];
+    mocks.fetchPendingEntityProposals.mockResolvedValue(proposals);
+    mocks.listCalendarWorkingDrafts.mockResolvedValue([]);
+
+    const openActivity = vi.fn();
+    const client = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+
+    render(
+      <NextIntlClientProvider locale="zh" messages={zhMessages}>
+        <QueryClientProvider client={client}>
+          <CoachConversationVariantContext.Provider value="page">
+            <CoachActivityPreviewContext.Provider value={openActivity}>
+              <CoachPendingChangesBar enabled placementVariant="footer" />
+            </CoachActivityPreviewContext.Provider>
+          </CoachConversationVariantContext.Provider>
+        </QueryClientProvider>
+      </NextIntlClientProvider>,
+    );
+
+    const summaryBtn = await screen.findByRole("button", {
+      name: /待确认变更 \(5\)/,
+    });
+    fireEvent.click(summaryBtn);
+
+    // Chinese Memory group title — zero English "Memory" leak
+    expect(screen.getByText("记忆 (1)")).toBeTruthy();
+    expect(screen.queryByText(/Memory/i)).toBeNull();
+    expect(screen.getByText("活动 (2)")).toBeTruthy();
+
+    // Open activity_plan_link proposal dialog and click "查看活动详情" -> opens split preview
+    fireEvent.click(
+      screen.getByRole("button", { name: /^关联 阈值巡航间歇 3×10min/ }),
+    );
+    const dialog = await screen.findByRole("dialog");
+    expect(dialog).toBeTruthy();
+    const viewActivityBtn = screen.getByRole("button", {
+      name: /查看活动详情/,
+    });
+    fireEvent.click(viewActivityBtn);
+    expect(openActivity).toHaveBeenCalledWith(
+      { kind: "activity_detail", hashId: "act-tempo-1", section: "overview" },
+      "阈值巡航间歇 3×10min",
+    );
+  });
+
+  it("classifies 409 confirm errors accurately and never loops with misleading 'draft changed' toast", async () => {
+    const makeDraft = (revision = 32) => ({
+      id: "draft-conflict-1",
+      planId: "plan-1",
+      title: "Primary Plan",
+      stage: "READY" as const,
+      revision,
+      review: {
+        adjustmentId: "draft-conflict-1",
+        versionId: "ver-1",
+        revision,
+      },
+      updatedAt: "2026-12-12T03:00:00.000Z",
+      progress: { completed: 1, total: 1 },
+      edits: [
+        {
+          kind: "UPDATE" as const,
+          workoutId: "wk-1",
+          expectedRevision: 1,
+          targetDate: "2026-12-15",
+        },
+      ],
+      workouts: {
+        "wk-1": {
+          id: "wk-1",
+          name: "Recovery Run",
+          sportType: "RUN",
+          scheduledDate: "2026-12-14",
+          summary: { durationSeconds: 2100 },
+        },
+      },
+      afterWorkouts: {
+        "wk-1": {
+          id: "wk-1",
+          name: "Recovery Run",
+          sportType: "RUN",
+          scheduledDate: "2026-12-15",
+          summary: { durationSeconds: 2100 },
+        },
+      },
+    });
+
+    const cases: Array<{
+      label: string;
+      error: ApiFetchError;
+      expectedToast: string;
+    }> = [
+      {
+        label: "CALENDAR_DRAFT_CHANGED",
+        error: new ApiFetchError("Changed", 409, "CALENDAR_DRAFT_CHANGED"),
+        expectedToast:
+          "The draft changed elsewhere. The latest version has been loaded.",
+      },
+      {
+        label: "CALENDAR_DRAFT_REVIEW_REQUIRED",
+        error: new ApiFetchError(
+          "Review required",
+          409,
+          "CALENDAR_DRAFT_REVIEW_REQUIRED",
+        ),
+        expectedToast:
+          "This draft has not been reviewed yet. Re-review or discard it before confirming.",
+      },
+      {
+        label: "CALENDAR_PLAN_CHANGED",
+        error: new ApiFetchError("Plan changed", 409, "CALENDAR_PLAN_CHANGED"),
+        expectedToast:
+          "The published schedule changed after this draft was prepared. Discard this draft or ask the coach to re-adjust.",
+      },
+      {
+        label: "legacy PLAN_PROPOSAL_CONFLICT 10018",
+        error: new ApiFetchError("Plan changed", 409, "10018"),
+        expectedToast:
+          "The published schedule changed after this draft was prepared. Discard this draft or ask the coach to re-adjust.",
+      },
+      {
+        label: "CALENDAR_COACH_REVIEW_INCOMPLETE",
+        error: new ApiFetchError(
+          "Coach review running",
+          409,
+          "CALENDAR_COACH_REVIEW_INCOMPLETE",
+        ),
+        expectedToast:
+          "Wait for the coach assessment to finish before confirming.",
+      },
+      {
+        label: "unclassified 409 without errorCode",
+        error: new ApiFetchError("Conflict", 409),
+        expectedToast:
+          "The draft could not be updated. Your saved changes are retained.",
+      },
+    ];
+
+    for (const testCase of cases) {
+      cleanup();
+      vi.clearAllMocks();
+      const draft = makeDraft(32);
+      mocks.fetchPendingEntityProposals.mockResolvedValue([]);
+      mocks.listCalendarWorkingDrafts.mockResolvedValue([
+        {
+          id: draft.id,
+          planId: draft.planId,
+          title: draft.title,
+          stage: draft.stage,
+          revision: draft.revision,
+          updatedAt: draft.updatedAt,
+        },
+      ]);
+      mocks.getCalendarWorkingDraft.mockResolvedValue(draft);
+      mocks.writeCalendarWorkingDraft.mockRejectedValueOnce(testCase.error);
+
+      renderBar();
+      const confirmBtn = await screen.findByRole("button", {
+        name: /Confirm changes/i,
+      });
+      fireEvent.click(confirmBtn);
+
+      await waitFor(() => {
+        expect(toast.error).toHaveBeenCalledWith(testCase.expectedToast);
+      });
+    }
+  });
+
+  it("opens the conflict review dialog on 409 CALENDAR_DATE_CONFLICT_CONFIRMATION_REQUIRED and confirms with fresh token", async () => {
+    const freshToken = "b".repeat(64);
+    const draft = {
+      id: "draft-date-conflict",
+      planId: "plan-1",
+      title: "Primary Plan",
+      stage: "READY" as const,
+      revision: 12,
+      review: {
+        adjustmentId: "draft-date-conflict",
+        versionId: "ver-12",
+        revision: 12,
+      },
+      updatedAt: "2026-12-12T03:00:00.000Z",
+      progress: { completed: 1, total: 1 },
+      edits: [
+        {
+          kind: "UPDATE" as const,
+          workoutId: "wk-1",
+          expectedRevision: 1,
+          targetDate: "2026-12-15",
+        },
+      ],
+      workouts: {
+        "wk-1": {
+          id: "wk-1",
+          name: "Recovery Run",
+          sportType: "RUN",
+          scheduledDate: "2026-12-14",
+          summary: { durationSeconds: 2100 },
+        },
+      },
+    };
+    const freshCalendarContext = {
+      markers: [],
+      competitions: [],
+      conflicts: [{ date: "2026-12-15", kind: "REST" as const, title: "Rest" }],
+      confirmationToken: freshToken,
+    };
+
+    mocks.fetchPendingEntityProposals.mockResolvedValue([]);
+    mocks.listCalendarWorkingDrafts.mockResolvedValue([
+      {
+        id: draft.id,
+        planId: draft.planId,
+        title: draft.title,
+        stage: draft.stage,
+        revision: draft.revision,
+        updatedAt: draft.updatedAt,
+      },
+    ]);
+    mocks.getCalendarWorkingDraft.mockResolvedValue(draft);
+    mocks.writeCalendarWorkingDraft
+      .mockRejectedValueOnce(
+        new ApiFetchError(
+          "Conflict",
+          409,
+          "CALENDAR_DATE_CONFLICT_CONFIRMATION_REQUIRED",
+          { calendarContext: freshCalendarContext },
+        ),
+      )
+      .mockResolvedValueOnce({
+        ...draft,
+        stage: "APPLIED",
+        revision: 13,
+      });
+
+    renderBar();
+    const confirmBtn = await screen.findByRole("button", {
+      name: /Confirm changes/i,
+    });
+    fireEvent.click(confirmBtn);
+
+    const dialog = await screen.findByRole("alertdialog");
+    expect(dialog).toBeTruthy();
+    expect(dialog.textContent).toContain("2026-12-15");
+    expect(toast.error).not.toHaveBeenCalled();
+
+    const confirmAnywayBtn = screen.getByRole("button", {
+      name: /Accept conflicts and confirm/i,
+    });
+    fireEvent.click(confirmAnywayBtn);
+
+    await waitFor(() => {
+      expect(mocks.writeCalendarWorkingDraft).toHaveBeenLastCalledWith(
+        expect.objectContaining({
+          id: "draft-date-conflict",
+          revision: 12,
+          calendarContext: freshCalendarContext,
+        }),
+        "confirm",
+        undefined,
+        undefined,
+        freshToken,
+      );
+    });
+  });
+
+  it("disables confirmation when draft.review.revision does not match draft.revision", async () => {
+    mocks.fetchPendingEntityProposals.mockResolvedValue([]);
+    mocks.listCalendarWorkingDrafts.mockResolvedValue([
+      {
+        id: "draft-stale-review",
+        planId: "plan-1",
+        title: "Primary Plan",
+        stage: "READY",
+        revision: 32,
+        updatedAt: "2026-12-12T03:00:00.000Z",
+      },
+    ]);
+    mocks.getCalendarWorkingDraft.mockResolvedValue({
+      id: "draft-stale-review",
+      planId: "plan-1",
+      title: "Primary Plan",
+      stage: "READY",
+      revision: 32,
+      review: {
+        adjustmentId: "draft-stale-review",
+        versionId: "ver-31",
+        revision: 31,
+      },
+      updatedAt: "2026-12-12T03:00:00.000Z",
+      progress: { completed: 1, total: 1 },
+      edits: [
+        {
+          kind: "UPDATE",
+          workoutId: "wk-1",
+          expectedRevision: 1,
+          targetDate: "2026-12-15",
+        },
+      ],
+      workouts: {
+        "wk-1": {
+          id: "wk-1",
+          name: "Recovery Run",
+          sportType: "RUN",
+          scheduledDate: "2026-12-14",
+        },
+      },
+    });
+
+    renderBar();
+    const confirmBtn = (await screen.findByRole("button", {
+      name: /Confirm changes/i,
+    })) as HTMLButtonElement;
+    expect(confirmBtn.disabled).toBe(true);
+  });
+
+  it("applies consistent inset padding and scroll utilities directly on the expanded popover in embedded and footer variants", async () => {
+    for (const placementVariant of ["embedded", "footer", "start"] as const) {
+      cleanup();
+      vi.clearAllMocks();
+      mocks.fetchPendingEntityProposals.mockResolvedValue(SAMPLE_PROPOSALS);
+      mocks.listCalendarWorkingDrafts.mockResolvedValue([]);
+
+      const { container } = renderBar(
+        undefined,
+        placementVariant === "embedded" ? "embedded" : "page",
+        placementVariant,
+      );
+
+      const summaryBtn = await screen.findByRole("button", {
+        name: /Pending changes \(3\)/i,
+      });
+      fireEvent.click(summaryBtn);
+
+      const popover = container.querySelector("[data-coach-pending-popover]");
+      expect(popover).not.toBeNull();
+      expect(popover?.className).toContain("py-2");
+      expect(popover?.className).toContain("mb-2");
+
+      const scrollViewport = container.querySelector("[data-coach-change-scroll]");
+      expect(scrollViewport).not.toBeNull();
+      expect(scrollViewport?.className).toContain("min-h-0");
+      expect(scrollViewport?.className).toContain("flex-1");
+      expect(scrollViewport?.className).toContain("overflow-y-auto");
+      expect(scrollViewport?.className).toContain("overscroll-contain");
+      expect(scrollViewport?.className).toContain("px-3");
+      expect(scrollViewport?.className).toContain("py-1");
+    }
+  });
+
+  it("completes mixed draft + entity proposal writes immediately without blocking on slow invalidateAfterPlanMutation", async () => {
+    const draft = {
+      id: "draft-mixed-1",
+      planId: "plan-1",
+      title: "Primary Plan",
+      stage: "READY" as const,
+      revision: 5,
+      review: {
+        adjustmentId: "draft-mixed-1",
+        versionId: "ver-5",
+        revision: 5,
+      },
+      updatedAt: "2026-12-12T08:00:00.000Z",
+      progress: { completed: 1, total: 1 },
+      edits: [
+        {
+          kind: "UPDATE" as const,
+          workoutId: "wk-1",
+          expectedRevision: 1,
+          targetDate: "2026-12-15",
+        },
+      ],
+      workouts: {
+        "wk-1": {
+          id: "wk-1",
+          name: "Tempo Run",
+          sportType: "RUN",
+          scheduledDate: "2026-12-14",
+          summary: { durationSeconds: 2700 },
+        },
+      },
+    };
+
+    mocks.listCalendarWorkingDrafts
+      .mockResolvedValueOnce([
+        {
+          id: draft.id,
+          planId: draft.planId,
+          title: draft.title,
+          stage: draft.stage,
+          revision: draft.revision,
+          updatedAt: draft.updatedAt,
+        },
+      ])
+      .mockResolvedValue([]);
+    mocks.getCalendarWorkingDraft.mockResolvedValueOnce(draft).mockResolvedValue(null);
+    mocks.fetchPendingEntityProposals
+      .mockResolvedValueOnce(SAMPLE_PROPOSALS)
+      .mockResolvedValue([]);
+    mocks.writeCalendarWorkingDraft.mockResolvedValueOnce({
+      ...draft,
+      stage: "APPLIED",
+      revision: 6,
+    });
+    mocks.confirmPendingEntityProposals.mockResolvedValueOnce({
+      appliedIds: SAMPLE_PROPOSALS.map((p) => p.id),
+      failed: [],
+    });
+    // Simulate a slow derived-query invalidation (e.g. today-suggestion taking >10s)
+    // that never resolves during this test.
+    mocks.invalidateAfterPlanMutation.mockImplementation(
+      () => new Promise(() => {}),
+    );
+
+    renderBar();
+
+    const confirmBtn = await screen.findByRole("button", {
+      name: /Confirm changes/i,
+    });
+    fireEvent.click(confirmBtn);
+
+    // Second write API must fire immediately without waiting for invalidateAfterPlanMutation.
+    await waitFor(() => {
+      expect(mocks.writeCalendarWorkingDraft).toHaveBeenCalledTimes(1);
+      expect(mocks.confirmPendingEntityProposals).toHaveBeenCalledWith(
+        SAMPLE_PROPOSALS.map((p) => p.id),
+      );
+    });
+
+    // Pending bar must clear immediately while background invalidation is still pending.
+    await waitFor(() => {
+      expect(
+        screen.queryByRole("button", { name: /Confirm changes/i }),
+      ).toBeNull();
+    });
+
+    // Background invalidation is still triggered for the confirmed plan.
+    expect(mocks.invalidateAfterPlanMutation).toHaveBeenCalledWith(
+      expect.anything(),
+      { planId: "plan-1" },
+    );
+  });
+
+  it("still triggers background invalidation for applied drafts when subsequent entity proposals fail", async () => {
+    const draft = {
+      id: "draft-partial-1",
+      planId: "plan-partial",
+      title: "Primary Plan",
+      stage: "READY" as const,
+      revision: 2,
+      review: {
+        adjustmentId: "draft-partial-1",
+        versionId: "ver-2",
+        revision: 2,
+      },
+      updatedAt: "2026-12-12T08:00:00.000Z",
+      progress: { completed: 1, total: 1 },
+      edits: [
+        {
+          kind: "UPDATE" as const,
+          workoutId: "wk-1",
+          expectedRevision: 1,
+          targetDate: "2026-12-15",
+        },
+      ],
+      workouts: {
+        "wk-1": {
+          id: "wk-1",
+          name: "Easy Run",
+          sportType: "RUN",
+          scheduledDate: "2026-12-14",
+        },
+      },
+    };
+
+    mocks.listCalendarWorkingDrafts.mockResolvedValue([
+      {
+        id: draft.id,
+        planId: draft.planId,
+        title: draft.title,
+        stage: draft.stage,
+        revision: draft.revision,
+        updatedAt: draft.updatedAt,
+      },
+    ]);
+    mocks.getCalendarWorkingDraft.mockResolvedValue(draft);
+    mocks.fetchPendingEntityProposals.mockResolvedValue(SAMPLE_PROPOSALS.slice(0, 1));
+    mocks.writeCalendarWorkingDraft.mockResolvedValueOnce({
+      ...draft,
+      stage: "APPLIED",
+      revision: 3,
+    });
+    mocks.confirmPendingEntityProposals.mockRejectedValueOnce(
+      new Error("Proposal write failed"),
+    );
+    mocks.invalidateAfterPlanMutation.mockImplementation(
+      () => new Promise(() => {}),
+    );
+
+    renderBar();
+
+    const confirmBtn = await screen.findByRole("button", {
+      name: /Confirm changes/i,
+    });
+    fireEvent.click(confirmBtn);
+
+    await waitFor(() => {
+      expect(toast.error).toHaveBeenCalledWith(
+        expect.stringMatching(/1/),
+      );
+    });
+    expect(mocks.invalidateAfterPlanMutation).toHaveBeenCalledWith(
+      expect.anything(),
+      { planId: "plan-partial" },
+    );
+  });
+
+  it("distinguishes checking copy from waiting-for-coach copy in both en and zh", async () => {
+    const baseDraft = {
+      id: "draft-wait-copy",
+      planId: "plan-1",
+      title: "Primary Plan",
+      revision: 8,
+      updatedAt: "2026-12-13T00:00:00.000Z",
+      progress: { completed: 1, total: 1 },
+      edits: [
+        {
+          kind: "UPDATE" as const,
+          workoutId: "wk-1",
+          expectedRevision: 1,
+          targetDate: "2026-12-15",
+        },
+      ],
+      workouts: {
+        "wk-1": {
+          id: "wk-1",
+          name: "Tempo Run",
+          sportType: "RUN",
+          scheduledDate: "2026-12-14",
+        },
+      },
+    };
+
+    // Case 1: Backend still checking (stage=READY with mismatched review.revision) -> summaryChecking
+    mocks.fetchPendingEntityProposals.mockResolvedValue([]);
+    mocks.listCalendarWorkingDrafts.mockResolvedValue([
+      {
+        id: baseDraft.id,
+        planId: baseDraft.planId,
+        title: baseDraft.title,
+        stage: "READY",
+        revision: 8,
+        updatedAt: baseDraft.updatedAt,
+      },
+    ]);
+    mocks.getCalendarWorkingDraft.mockResolvedValue({
+      ...baseDraft,
+      stage: "READY",
+      review: {
+        adjustmentId: baseDraft.id,
+        versionId: "ver-7",
+        revision: 7,
+      },
+    });
+
+    const clientChecking = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+    render(
+      <NextIntlClientProvider locale="zh" messages={zhMessages}>
+        <QueryClientProvider client={clientChecking}>
+          <CoachPendingChangesBar enabled running />
+        </QueryClientProvider>
+      </NextIntlClientProvider>,
+    );
+
+    expect(
+      await screen.findByRole("button", { name: /正在核对变更 \(1\)\.\.\./ }),
+    ).toBeTruthy();
+    expect(
+      (screen.getByRole("button", { name: /确认变更/ }) as HTMLButtonElement)
+        .disabled,
+    ).toBe(true);
+
+    // Case 2: Draft READY with matching revision, waiting for coach assessment -> summaryWaitingCoach
+    cleanup();
+    mocks.getCalendarWorkingDraft.mockResolvedValue({
+      ...baseDraft,
+      stage: "READY",
+      review: {
+        adjustmentId: baseDraft.id,
+        versionId: "ver-8",
+        revision: 8,
+        coaching: { runId: "run-1", attemptId: "att-1" },
+        coachAssessmentComplete: false,
+      },
+    });
+
+    const clientWaitingZh = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+    render(
+      <NextIntlClientProvider locale="zh" messages={zhMessages}>
+        <QueryClientProvider client={clientWaitingZh}>
+          <CoachPendingChangesBar enabled running />
+        </QueryClientProvider>
+      </NextIntlClientProvider>,
+    );
+
+    expect(
+      await screen.findByRole("button", {
+        name: /等待教练说明完成 \(1\)\.\.\./,
+      }),
+    ).toBeTruthy();
+    expect(
+      (screen.getByRole("button", { name: /确认变更/ }) as HTMLButtonElement)
+        .disabled,
+    ).toBe(true);
+  });
+
+  it("triggers a bounded fallback refetch when !running with incomplete coach assessment and clears once confirmable", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    const stuckDraft = {
+      id: "draft-fallback-ok",
+      planId: "plan-fallback-ok",
+      title: "Primary Plan",
+      stage: "READY" as const,
+      revision: 9,
+      review: {
+        adjustmentId: "draft-fallback-ok",
+        versionId: "ver-9",
+        revision: 9,
+        coaching: { runId: "run-9", attemptId: "att-9" },
+        coachAssessmentComplete: false,
+      },
+      updatedAt: "2026-12-13T00:00:00.000Z",
+      progress: { completed: 1, total: 1 },
+      edits: [
+        {
+          kind: "UPDATE" as const,
+          workoutId: "wk-1",
+          expectedRevision: 1,
+          targetDate: "2026-12-15",
+        },
+      ],
+      workouts: {
+        "wk-1": {
+          id: "wk-1",
+          name: "Threshold Run",
+          sportType: "RUN",
+          scheduledDate: "2026-12-14",
+        },
+      },
+    };
+
+    mocks.fetchPendingEntityProposals.mockResolvedValue([]);
+    mocks.listCalendarWorkingDrafts.mockResolvedValue([
+      {
+        id: stuckDraft.id,
+        planId: stuckDraft.planId,
+        title: stuckDraft.title,
+        stage: stuckDraft.stage,
+        revision: stuckDraft.revision,
+        updatedAt: stuckDraft.updatedAt,
+      },
+    ]);
+    mocks.getCalendarWorkingDraft
+      .mockResolvedValueOnce(stuckDraft)
+      .mockResolvedValueOnce({
+        ...stuckDraft,
+        review: {
+          ...stuckDraft.review,
+          coachAssessmentComplete: true,
+        },
+      });
+
+    renderBar();
+
+    // Flush two-stage React Query mount (list drafts -> get working draft -> effect)
+    for (let i = 0; i < 4; i += 1) {
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(1);
+      });
+    }
+    expect(
+      screen.getByRole("button", { name: /Waiting for coach to finish \(1\)/i }),
+    ).toBeTruthy();
+    expect(
+      (
+        screen.getByRole("button", {
+          name: /Confirm changes/i,
+        }) as HTMLButtonElement
+      ).disabled,
+    ).toBe(true);
+    expect(mocks.getCalendarWorkingDraft).toHaveBeenCalledTimes(1);
+
+    // After 1500ms the bounded fallback refetches and unlocks the confirm button.
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(1500);
+    });
+    expect(mocks.getCalendarWorkingDraft).toHaveBeenCalledTimes(2);
+    expect(
+      screen.getByRole("button", { name: /Pending changes \(1\)/i }),
+    ).toBeTruthy();
+    expect(
+      (
+        screen.getByRole("button", {
+          name: /Confirm changes/i,
+        }) as HTMLButtonElement
+      ).disabled,
+    ).toBe(false);
+
+    // Timer must be cleared immediately once confirmable (no further polling).
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(15_000);
+    });
+    expect(mocks.getCalendarWorkingDraft).toHaveBeenCalledTimes(2);
+  });
+
+  it("stops fallback refetches after 3 retries and never polls indefinitely", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    const stuckDraft = {
+      id: "draft-fallback-cap",
+      planId: "plan-fallback-cap",
+      title: "Primary Plan",
+      stage: "READY" as const,
+      revision: 10,
+      review: {
+        adjustmentId: "draft-fallback-cap",
+        versionId: "ver-10",
+        revision: 10,
+        coaching: { runId: "run-10", attemptId: "att-10" },
+        coachAssessmentComplete: false,
+      },
+      updatedAt: "2026-12-13T00:00:00.000Z",
+      progress: { completed: 1, total: 1 },
+      edits: [
+        {
+          kind: "UPDATE" as const,
+          workoutId: "wk-1",
+          expectedRevision: 1,
+          targetDate: "2026-12-15",
+        },
+      ],
+      workouts: {
+        "wk-1": {
+          id: "wk-1",
+          name: "Long Run",
+          sportType: "RUN",
+          scheduledDate: "2026-12-14",
+        },
+      },
+    };
+
+    mocks.fetchPendingEntityProposals.mockResolvedValue([]);
+    mocks.listCalendarWorkingDrafts.mockResolvedValue([
+      {
+        id: stuckDraft.id,
+        planId: stuckDraft.planId,
+        title: stuckDraft.title,
+        stage: stuckDraft.stage,
+        revision: stuckDraft.revision,
+        updatedAt: stuckDraft.updatedAt,
+      },
+    ]);
+    mocks.getCalendarWorkingDraft.mockResolvedValue(stuckDraft);
+
+    const { unmount } = renderBar();
+
+    for (let i = 0; i < 4; i += 1) {
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(1);
+      });
+    }
+    expect(
+      screen.getByRole("button", { name: /Waiting for coach to finish \(1\)/i }),
+    ).toBeTruthy();
+    expect(mocks.getCalendarWorkingDraft).toHaveBeenCalledTimes(1);
+
+    // Advance through 3 bounded retries (1500ms x 3)
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(1500);
+    });
+    expect(mocks.getCalendarWorkingDraft).toHaveBeenCalledTimes(2);
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(1500);
+    });
+    expect(mocks.getCalendarWorkingDraft).toHaveBeenCalledTimes(3);
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(1500);
+    });
+    expect(mocks.getCalendarWorkingDraft).toHaveBeenCalledTimes(4);
+
+    // Advancing far beyond the cap must NOT schedule any more requests.
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(30_000);
+    });
+    expect(mocks.getCalendarWorkingDraft).toHaveBeenCalledTimes(4);
+
+    unmount();
+  });
+
+  it("blocks confirmation and reopens details when draft revision drifts during conflict token refresh (A-P1-2 / R4)", async () => {
+    const reviewedDraft = {
+      id: "draft-r4-1",
+      planId: "plan-r4",
+      title: "Primary Plan",
+      stage: "READY" as const,
+      revision: 5,
+      review: {
+        adjustmentId: "draft-r4-1",
+        versionId: "ver-5",
+        revision: 5,
+      },
+      updatedAt: "2026-12-14T08:00:00.000Z",
+      progress: { completed: 1, total: 1 },
+      edits: [
+        {
+          kind: "ADD" as const,
+          candidateKey: "cand-18",
+          targetDate: "2026-12-18",
+          workout: {
+            sportType: "RUN",
+            name: "Threshold Run",
+            definition: {
+              kind: "ENDURANCE" as const,
+              version: 1 as const,
+              source: "TEXT" as const,
+              text: "30m tempo",
+            },
+          },
+        },
+      ],
+      workouts: {},
+      afterWorkouts: {
+        "cand-18": {
+          id: "cand-18",
+          name: "Threshold Run",
+          sportType: "RUN",
+          scheduledDate: "2026-12-18",
+        },
+      },
+      calendarContext: { markers: [], competitions: [], conflicts: [] },
+    };
+    const mutatedDraft = {
+      ...reviewedDraft,
+      revision: 7,
+      review: {
+        adjustmentId: "draft-r4-1",
+        versionId: "ver-7",
+        revision: 7,
+      },
+      edits: [
+        ...reviewedDraft.edits,
+        {
+          kind: "DELETE" as const,
+          workoutId: "wk-unseen-delete",
+          expectedRevision: 2,
+        },
+      ],
+      workouts: {
+        "wk-unseen-delete": {
+          id: "wk-unseen-delete",
+          name: "Long Run To Delete",
+          sportType: "RUN",
+          scheduledDate: "2026-12-20",
+        },
+      },
+      calendarContext: {
+        markers: [],
+        competitions: [],
+        conflicts: [{ date: "2026-12-18", kind: "INJURED" as const }],
+        confirmationToken: "token-for-v7-must-never-be-submitted",
+      },
+    };
+    const injuredMarker: CoachPendingEntityProposal = {
+      id: "prop-injured-r4",
+      category: "dayMarkers",
+      decisionType: "ENTITY_DAY_MARKER_UPDATE",
+      state: "PROPOSED",
+      summary: "Mark 2026-12-18 as INJURED",
+      payload: {
+        kind: "day_marker_update",
+        dates: ["2026-12-18"],
+        type: "INJURED",
+        note: "Left knee",
+      },
+      createdAt: "2026-12-14T08:00:00.000Z",
+    };
+
+    mocks.fetchPendingEntityProposals.mockResolvedValue([injuredMarker]);
+    mocks.listCalendarWorkingDrafts.mockResolvedValue([
+      {
+        id: reviewedDraft.id,
+        planId: reviewedDraft.planId,
+        title: reviewedDraft.title,
+        stage: reviewedDraft.stage,
+        revision: reviewedDraft.revision,
+        updatedAt: reviewedDraft.updatedAt,
+      },
+    ]);
+    mocks.getCalendarWorkingDraft
+      .mockResolvedValueOnce(reviewedDraft)
+      .mockResolvedValue(mutatedDraft);
+
+    const { container } = renderBar();
+
+    await screen.findByText(/1 conflicts/i);
+    fireEvent.click(screen.getByRole("button", { name: /Confirm changes/i }));
+
+    await screen.findByRole("alertdialog");
+    fireEvent.click(
+      screen.getByRole("button", { name: /Accept conflicts and confirm/i }),
+    );
+
+    await waitFor(() => {
+      expect(toast.error).toHaveBeenCalledWith(
+        "The draft changed elsewhere. The latest version has been loaded.",
+      );
+    });
+    expect(mocks.writeCalendarWorkingDraft).not.toHaveBeenCalled();
+    expect(mocks.confirmPendingEntityProposals).not.toHaveBeenCalled();
+    await waitFor(() => {
+      expect(container.querySelector("[data-coach-pending-popover]")).not.toBeNull();
+    });
+    expect(await screen.findByText(/Long Run To Delete/i)).toBeTruthy();
+  });
+
+  it("blocks confirmation when same-revision draft edits fingerprint changes during conflict token refresh (A-P1-2 / R4)", async () => {
+    const reviewedDraft = {
+      id: "draft-r4-edits",
+      planId: "plan-r4-edits",
+      title: "Primary Plan",
+      stage: "READY" as const,
+      revision: 5,
+      review: {
+        adjustmentId: "draft-r4-edits",
+        versionId: "ver-5",
+        revision: 5,
+      },
+      updatedAt: "2026-12-14T08:00:00.000Z",
+      progress: { completed: 1, total: 1 },
+      edits: [
+        {
+          kind: "ADD" as const,
+          candidateKey: "cand-18",
+          targetDate: "2026-12-18",
+          workout: {
+            sportType: "RUN",
+            name: "Easy Run",
+            definition: {
+              kind: "ENDURANCE" as const,
+              version: 1 as const,
+              source: "TEXT" as const,
+              text: "30m easy",
+            },
+          },
+        },
+      ],
+      workouts: {},
+      afterWorkouts: {
+        "cand-18": {
+          id: "cand-18",
+          name: "Easy Run",
+          sportType: "RUN",
+          scheduledDate: "2026-12-18",
+        },
+      },
+      calendarContext: { markers: [], competitions: [], conflicts: [] },
+    };
+    const tamperedSameRevisionDraft = {
+      ...reviewedDraft,
+      edits: [
+        {
+          kind: "ADD" as const,
+          candidateKey: "cand-18",
+          targetDate: "2026-12-18",
+          workout: {
+            sportType: "RUN",
+            name: "Unexpected All-Out Intervals",
+            definition: {
+              kind: "ENDURANCE" as const,
+              version: 1 as const,
+              source: "TEXT" as const,
+              text: "10x1000m max",
+            },
+          },
+        },
+      ],
+      calendarContext: {
+        markers: [],
+        competitions: [],
+        conflicts: [{ date: "2026-12-18", kind: "INJURED" as const }],
+        confirmationToken: "token-for-tampered-edits",
+      },
+    };
+    const injuredMarker: CoachPendingEntityProposal = {
+      id: "prop-injured-edits",
+      category: "dayMarkers",
+      decisionType: "ENTITY_DAY_MARKER_UPDATE",
+      state: "PROPOSED",
+      summary: "Mark 2026-12-18 as INJURED",
+      payload: {
+        kind: "day_marker_update",
+        dates: ["2026-12-18"],
+        type: "INJURED",
+        note: null,
+      },
+      createdAt: "2026-12-14T08:00:00.000Z",
+    };
+
+    mocks.fetchPendingEntityProposals.mockResolvedValue([injuredMarker]);
+    mocks.listCalendarWorkingDrafts.mockResolvedValue([
+      {
+        id: reviewedDraft.id,
+        planId: reviewedDraft.planId,
+        title: reviewedDraft.title,
+        stage: reviewedDraft.stage,
+        revision: reviewedDraft.revision,
+        updatedAt: reviewedDraft.updatedAt,
+      },
+    ]);
+    mocks.getCalendarWorkingDraft
+      .mockResolvedValueOnce(reviewedDraft)
+      .mockResolvedValue(tamperedSameRevisionDraft);
+
+    renderBar();
+
+    await screen.findByText(/1 conflicts/i);
+    fireEvent.click(screen.getByRole("button", { name: /Confirm changes/i }));
+    await screen.findByRole("alertdialog");
+    fireEvent.click(
+      screen.getByRole("button", { name: /Accept conflicts and confirm/i }),
+    );
+
+    await waitFor(() => {
+      expect(toast.error).toHaveBeenCalledWith(
+        "The draft changed elsewhere. The latest version has been loaded.",
+      );
+    });
+    expect(mocks.writeCalendarWorkingDraft).not.toHaveBeenCalled();
+    expect(mocks.confirmPendingEntityProposals).not.toHaveBeenCalled();
+  });
+
+  it("proceeds with refreshed conflict confirmation token when id, revision, edits, and conflicts match exactly", async () => {
+    const reviewedDraft = {
+      id: "draft-r4-ok",
+      planId: "plan-r4-ok",
+      title: "Primary Plan",
+      stage: "READY" as const,
+      revision: 5,
+      review: {
+        adjustmentId: "draft-r4-ok",
+        versionId: "ver-5",
+        revision: 5,
+      },
+      updatedAt: "2026-12-14T08:00:00.000Z",
+      progress: { completed: 1, total: 1 },
+      edits: [
+        {
+          kind: "ADD" as const,
+          candidateKey: "cand-18",
+          targetDate: "2026-12-18",
+          workout: {
+            sportType: "RUN",
+            name: "Threshold Run",
+            definition: {
+              kind: "ENDURANCE" as const,
+              version: 1 as const,
+              source: "TEXT" as const,
+              text: "30m tempo",
+            },
+          },
+        },
+      ],
+      workouts: {},
+      afterWorkouts: {
+        "cand-18": {
+          id: "cand-18",
+          name: "Threshold Run",
+          sportType: "RUN",
+          scheduledDate: "2026-12-18",
+        },
+      },
+      calendarContext: { markers: [], competitions: [], conflicts: [] },
+    };
+    const refreshedSameDraft = {
+      ...reviewedDraft,
+      calendarContext: {
+        markers: [],
+        competitions: [],
+        conflicts: [{ date: "2026-12-18", kind: "INJURED" as const }],
+        confirmationToken: "valid-token-for-v5",
+      },
+    };
+    const injuredMarker: CoachPendingEntityProposal = {
+      id: "prop-injured-ok",
+      category: "dayMarkers",
+      decisionType: "ENTITY_DAY_MARKER_UPDATE",
+      state: "PROPOSED",
+      summary: "Mark 2026-12-18 as INJURED",
+      payload: {
+        kind: "day_marker_update",
+        dates: ["2026-12-18"],
+        type: "INJURED",
+        note: null,
+      },
+      createdAt: "2026-12-14T08:00:00.000Z",
+    };
+
+    mocks.fetchPendingEntityProposals
+      .mockResolvedValueOnce([injuredMarker])
+      .mockResolvedValue([]);
+    mocks.listCalendarWorkingDrafts
+      .mockResolvedValueOnce([
+        {
+          id: reviewedDraft.id,
+          planId: reviewedDraft.planId,
+          title: reviewedDraft.title,
+          stage: reviewedDraft.stage,
+          revision: reviewedDraft.revision,
+          updatedAt: reviewedDraft.updatedAt,
+        },
+      ])
+      .mockResolvedValue([]);
+    mocks.getCalendarWorkingDraft
+      .mockResolvedValueOnce(reviewedDraft)
+      .mockResolvedValueOnce(refreshedSameDraft)
+      .mockResolvedValue(null);
+    mocks.writeCalendarWorkingDraft.mockResolvedValueOnce({
+      ...refreshedSameDraft,
+      stage: "APPLIED",
+      revision: 6,
+    });
+    mocks.confirmPendingEntityProposals.mockResolvedValueOnce({
+      appliedIds: [injuredMarker.id],
+      failed: [],
+    });
+
+    renderBar();
+
+    await screen.findByText(/1 conflicts/i);
+    fireEvent.click(screen.getByRole("button", { name: /Confirm changes/i }));
+    await screen.findByRole("alertdialog");
+    fireEvent.click(
+      screen.getByRole("button", { name: /Accept conflicts and confirm/i }),
+    );
+
+    await waitFor(() => {
+      expect(mocks.writeCalendarWorkingDraft).toHaveBeenCalledWith(
+        expect.objectContaining({
+          id: "draft-r4-ok",
+          revision: 5,
+        }),
+        "confirm",
+        undefined,
+        undefined,
+        "valid-token-for-v5",
+        [injuredMarker.id],
+      );
+      expect(mocks.confirmPendingEntityProposals).toHaveBeenCalledWith([
+        injuredMarker.id,
+      ]);
+    });
+  });
+
+  it("auto-recovers a legacy EDITING draft to READY so the bar never stays stuck on Checking changes (Item 267)", async () => {
+    const stuckEditingDraft: CalendarWorkingDraft = {
+      id: "draft-stuck-editing",
+      planId: "plan-1",
+      title: "Primary Plan",
+      revision: 2,
+      stage: "EDITING",
+      edits: [
+        {
+          kind: "UPDATE",
+          intent: "MOVE",
+          workoutId: "wk-easy-40",
+          expectedRevision: 1,
+          targetDate: "2026-12-14",
+        },
+      ],
+      workouts: {
+        "wk-easy-40": {
+          id: "wk-easy-40",
+          name: "轻松跑 40 分钟",
+          sportType: "RUN",
+          scheduledDate: "2026-12-14",
+          revision: 1,
+        },
+      },
+      progress: { completed: 1, total: 1 },
+      updatedAt: "2026-12-14T09:34:22.479Z",
+    };
+
+    const reviewedReadyDraft: CalendarWorkingDraft = {
+      ...stuckEditingDraft,
+      revision: 4,
+      stage: "READY",
+      review: {
+        adjustmentId: stuckEditingDraft.id,
+        versionId: "ver-4",
+        revision: 4,
+      },
+      calendarContext: {
+        markers: [],
+        competitions: [],
+        conflicts: [],
+        confirmationToken: "f".repeat(64),
+      },
+    };
+
+    mocks.fetchPendingEntityProposals.mockResolvedValue([]);
+    mocks.listCalendarWorkingDrafts
+      .mockResolvedValueOnce([
+        {
+          id: stuckEditingDraft.id,
+          planId: stuckEditingDraft.planId,
+          title: stuckEditingDraft.title,
+          stage: "EDITING",
+          revision: 2,
+          updatedAt: stuckEditingDraft.updatedAt,
+        },
+      ])
+      .mockResolvedValue([
+        {
+          id: reviewedReadyDraft.id,
+          planId: reviewedReadyDraft.planId,
+          title: reviewedReadyDraft.title,
+          stage: "READY",
+          revision: 4,
+          updatedAt: reviewedReadyDraft.updatedAt,
+        },
+      ]);
+    mocks.getCalendarWorkingDraft
+      .mockResolvedValueOnce(stuckEditingDraft)
+      .mockResolvedValue(reviewedReadyDraft);
+    mocks.writeCalendarWorkingDraft.mockResolvedValueOnce(reviewedReadyDraft);
+
+    const client = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+    render(
+      <NextIntlClientProvider locale="zh" messages={zhMessages}>
+        <QueryClientProvider client={client}>
+          <CoachPendingChangesBar enabled running={false} />
+        </QueryClientProvider>
+      </NextIntlClientProvider>,
+    );
+
+    await waitFor(() => {
+      expect(mocks.writeCalendarWorkingDraft).toHaveBeenCalledTimes(1);
+      expect(mocks.writeCalendarWorkingDraft).toHaveBeenCalledWith(
+        expect.objectContaining({
+          id: "draft-stuck-editing",
+          revision: 2,
+          stage: "EDITING",
+        }),
+        "review",
+      );
+    });
+
+    expect(
+      await screen.findByRole("button", { name: /待确认变更 \(1\)/ }),
+    ).toBeTruthy();
+    expect(
+      (screen.getByRole("button", { name: /^确认变更$/ }) as HTMLButtonElement)
+        .disabled,
+    ).toBe(false);
+  });
+});

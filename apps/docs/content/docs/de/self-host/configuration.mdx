@@ -1,26 +1,26 @@
 ---
-title: Self-Hosting-Instanz konfigurieren
-description: Lokalen Datenpfad festlegen, Netzwerkzugriff steuern und einen vom Owner verwalteten OpenAI-kompatiblen KI-Anbieter konfigurieren.
+title: Self-Host-Instanz konfigurieren
+description: Lege deinen lokalen Datenpfad fest, steuere den lokalen Netzwerkzugriff und verbinde Intervals.icu oder deinen eigenen OpenAI-kompatiblen KI-Anbieter.
 ---
 
-# Self-Hosting-Instanz konfigurieren
+# Self-Host-Instanz konfigurieren
 
-Lege Speicherort und lokalen Port vor der Installation fest. Nach der Installation kannst du deinen KI-Anbieter direkt in den Anwendungseinstellungen auswählen oder wechseln.
+Lege Datenverzeichnis und lokalen Port vor der Installation fest. Sobald die Instanz läuft, verbindest du Trainingsplattformen und konfigurierst deinen KI-Anbieter direkt in den Einstellungen der Web-App.
 
 ## Bevor du startest
 
-- Verwende ausschließlich Einstellungen, die in der `.env.example` und im Instanz-Schema des Release-Pakets definiert sind.
-- Führe vor jeder zustandsändernden Lifecycle-Aktion den passenden `--dry-run --json`-Befehl aus.
-- Füge niemals `.env.selfhost`, Passwörter, API-Schlüssel oder Tokens in Chats, Issues oder geteilte Terminal-Mitschnitte ein.
-- Das bestehende Datenverzeichnis enthält deine Trainingsdaten. Ersetze oder leere es niemals manuell.
+- Verwende ausschließlich Einstellungen, die in der `.env.example` des Release-Pakets aufgeführt sind.
+- Führe vor jedem Neustart oder jeder Zustandsänderung den passenden `--dry-run --json`-Befehl aus.
+- Kopiere niemals `.env.selfhost`, API-Schlüssel, Passwörter oder Token in Chats, Issues oder geteilte Terminal-Mitschnitte.
+- Ein vorhandenes Datenverzeichnis enthält deine Trainingshistorie – überschreibe oder leere es niemals manuell.
 
-## Lokalen Datenpfad festlegen [#choose-the-local-data-path]
+## Lokalen Datenpfad wählen [#choose-the-local-data-path]
 
-Standardmäßig liegt das Datenverzeichnis unter `./data` im Release-Ordner. Dort befinden sich PostgreSQL-Daten, Uploads, Betriebsprotokolle, Backups und Caches. Die Anwendung bindet Uploads direkt aus diesem Host-Pfad nach `/data/uploads` ein; ein separater Object-Storage-Dienst ist nicht nötig.
+Standardmäßig liegen alle Daten unter `./data` im entpackten Release-Ordner – darunter PostgreSQL-Daten, hochgeladene Aktivitätsdateien, Betriebsprotokolle, Backups und Caches. Hochgeladene Dateien werden direkt unter `/data/uploads` eingebunden, sodass kein separater Objektspeicher erforderlich ist.
 
-Um vor der ersten Installation einen anderen Pfad festzulegen:
+Um vor der Erstinstallation ein eigenes Laufwerk oder einen benutzerdefinierten Pfad festzulegen:
 
-1. Erstelle im entpackten, verifizierten Release-Verzeichnis aus der mitgelieferten Vorlage eine private Instanzkonfiguration:
+1. Erstelle im entpackten, verifizierten Release-Ordner aus der Vorlage eine private Konfigurationsdatei:
 
    ```bash
    umask 077
@@ -28,27 +28,27 @@ Um vor der ersten Installation einen anderen Pfad festzulegen:
    chmod 600 .env.selfhost
    ```
 
-2. Erzeuge lokal drei unterschiedliche 32-Byte-Werte mit `openssl rand -hex 32` und ersetze damit die drei Secret-Platzhalter in `.env.selfhost`. Der reguläre Installer erledigt diesen Schritt automatisch.
-3. Entferne das Kommentarzeichen vor `SELF_HOST_DATA_ROOT` und setze einen dedizierten Pfad, zum Beispiel:
+2. Führe lokal dreimal `openssl rand -hex 32` aus, um drei verschiedene 32-Byte-Secrets zu erzeugen, und ersetze damit die drei Platzhalter in `.env.selfhost`. (Wenn du den Installer ohne vorherige `.env.selfhost` startest, erzeugt er diese Secrets automatisch.)
+3. Entferne die Auskommentierung vor `SELF_HOST_DATA_ROOT` und gib dein eigenes Verzeichnis an, zum Beispiel:
 
    ```dotenv
    SELF_HOST_DATA_ROOT=/srv/trainingload-data
    ```
 
-4. Führe den regulären Installer-Dry-Run aus und fahre nur fort, wenn er `"ok": true` liefert:
+4. Führe den Probelauf des Installers aus und installiere erst, wenn `"ok": true` zurückkommt:
 
    ```bash
    ./install.sh --dry-run --json
    ./install.sh --json
    ```
 
-Das Zielverzeichnis darf noch nicht existieren oder muss ausschließlich für diese Instanz bestimmt sein. Die Management-CLI lehnt Dateisystem-Wurzeln, übergeordnete Release-Verzeichnisse, signierte Release-Unterbäume, unsichere Symlinks und fremde Bestandsdateien ab.
+Das Zielverzeichnis darf ein neuer Pfad oder ein leeres Verzeichnis speziell für diese Instanz sein. Die Verwaltungs-CLI lehnt Dateisystem-Wurzeln, übergeordnete Verzeichnisse des Release-Ordners, Unterordner im signierten Release-Paket, unsichere Symlinks und Verzeichnisse mit fremden Dateien ab.
 
-Ändere `SELF_HOST_DATA_ROOT` niemals bei einer laufenden Instanz als Abkürzung zum Verschieben von Dateien. Der Umzug einer bestehenden Instanz erfordert ein verifiziertes Backup und eine Wiederherstellung in ein frisch initialisiertes Ziel.
+Ändere `SELF_HOST_DATA_ROOT` nicht bei einer laufenden Instanz als Abkürzung zum Verschieben von Dateien. Um eine bestehende Instanz umzuziehen, erstelle ein geprüftes Backup und stelle es in einer frisch initialisierten Zielinstanz wieder her.
 
 ## Netzwerkzugriff steuern
 
-Standardmäßig wird nur der HTTP-Port des Clients auf Loopback veröffentlicht:
+Standardmäßig wird nur der HTTP-Port der Web-App auf Loopback veröffentlicht:
 
 ```dotenv
 SELF_HOST_SITE_ADDRESS=http://localhost:43210
@@ -56,9 +56,9 @@ SELF_HOST_HTTP_BIND=127.0.0.1
 SELF_HOST_HTTP_PORT=43210
 ```
 
-Für einen anderen freien Port passe sowohl die Site-Adresse als auch den HTTP-Port an. Belasse PostgreSQL und den Server im privaten Compose-Netzwerk. Für den Zugriff von einem anderen Computer nutze einen SSH-Tunnel und behalte den lokalen Browser-Origin bei. Das Anwendungspaket enthält kein Caddy, keinen HTTPS-Port und kein Docs-Profil.
+Ist Port `43210` belegt, passe sowohl `SELF_HOST_SITE_ADDRESS` als auch `SELF_HOST_HTTP_PORT` an. PostgreSQL und der Backend-Server bleiben im privaten Compose-Netzwerk. Um von einem anderen Computer auf die App zuzugreifen, nutze einen SSH-Tunnel, sodass der Browser weiterhin eine lokale Adresse aufruft. Das Release-Paket enthält weder Caddy noch HTTPS-Ports noch die Dokumentationsseite.
 
-Prüfe Host-Änderungen immer über den Lifecycle-Einstiegspunkt:
+Nach Änderungen an `.env.selfhost` prüfe und starte über die Verwaltungs-CLI neu:
 
 ```bash
 ./self-host start --dry-run --json
@@ -66,93 +66,92 @@ Prüfe Host-Änderungen immer über den Lifecycle-Einstiegspunkt:
 ./self-host doctor --json
 ```
 
-### Lokaler Zugriffspfad
+### Lokaler Aufrufpfad
 
-Rufe die Anwendung im Browser unter der konfigurierten lokalen Adresse auf. Datenbank und interne Anwendungsdienste benötigen keine öffentlichen Ports. Gib sie niemals im Internet frei, um ein Verbindungsproblem zu umgehen.
+Öffne die App im Browser unter deiner konfigurierten lokalen Adresse. Datenbank und interne Dienste benötigen keine öffentlichen Ports; gib sie niemals im Internet frei, um ein Verbindungsproblem zu umgehen.
 
 ## Dein persönliches Konto
 
-Gib beim ersten Öffnen einen Benutzernamen ein und folge dem Setup. Eine Instanz ist für eine Person gedacht; öffentliche Registrierungen oder mehrere Konten werden nicht unterstützt.
+Gib beim ersten Start einen Benutzernamen ein und folge dem Onboarding. Jede Instanz ist strikt auf eine Person beschränkt – es gibt keine öffentliche Registrierung und keinen Mehrbenutzermodus.
 
-Self-Hosting verwendet ein lokales Konto statt Cloud-Registrierung oder Social-Login. Eine abgelaufene lokale Sitzung wird automatisch wiederhergestellt. Bestätigst du die Kontolöschung, werden die Daten dieses Kontos entfernt und die Instanz kehrt zur Benutzernamen-Einrichtung zurück. Backups und Instanzkonfiguration verwaltest du separat; beim Löschen des Kontos werden diese Dateien nicht entfernt.
+Self-Hosting arbeitet mit einem lokalen Konto, dessen Sitzung nach Ablauf automatisch wiederhergestellt wird. Bestätigst du die Kontolöschung, werden die Kontodaten aus der Datenbank entfernt und die Instanz kehrt zum ersten Benutzernamen-Bildschirm zurück. Offline-Backups und `.env.selfhost` bleiben davon unberührt und werden separat verwaltet.
 
 ## Intervals.icu verbinden [#connect-intervalsicu]
 
-Beim Self-Hosting verbindest du Intervals.icu über den **persönlichen API-Schlüssel** des Owners. Ein Intervals.icu-OAuth-Client, eine Redirect-URI und Webhooks sind weder erforderlich noch unterstützt.
+Beim Self-Hosting verbindest du Intervals.icu über deinen **persönlichen API-Schlüssel**. Eine OAuth-App, Redirect-URI oder ein Webhook ist weder erforderlich noch unterstützt.
 
-Self-Hosting unterstützt außerdem die [Garmin Personal API](/de/docs/self-host/garmin-personal-api). COROS MCP ist nicht aktiviert. Für keine der beiden persönlichen Verbindungen ist ein zusätzliches Host-Secret erforderlich.
+Self-Hosting unterstützt außerdem die [Garmin Personal API](/de/docs/self-host/garmin-personal-api). Für COROS-Einheiten lies [COROS-Daten im Self-Hosting importieren](/de/docs/self-host/coros-mcp). Keine der beiden persönlichen Verbindungen verlangt zusätzliche Umgebungsvariablen in `.env.selfhost`.
 
 So verbindest du Intervals.icu:
 
-1. Öffne die [Intervals.icu-Einstellungen](https://intervals.icu/settings) und kopiere deinen persönlichen API-Schlüssel ganz unten auf der Seite. Über die Schaltfläche **API-Schlüssel abrufen** im Verbindungsdialog des Clients öffnest du diese Seite direkt.
-2. Wähle **Intervals.icu** beim Onboarding im Schritt „Aktivität importieren“ oder später unter **Konto → Drittanbieter-Verbindungen → Intervals.icu**.
-3. Gib den API-Schlüssel ein, wähle die gewünschten Synchronisierungsrichtungen für Aktivitäten, geplante Einheiten, Wellness-Daten und Sporteinstellungen und speichere.
-4. Starte eine manuelle Synchronisierung und prüfe den letzten Synchronisierungszeitpunkt sowie das importierte Ergebnis.
+1. Öffne die [Intervals.icu-Einstellungen](https://intervals.icu/settings) und kopiere deinen persönlichen API-Schlüssel weiter unten auf der Seite. Über **API-Schlüssel abrufen** im Verbindungsdialog der App gelangst du direkt dorthin.
+2. Wähle im Onboarding **Intervals.icu** oder öffne später **Konto → Drittanbieter-Verbindungen → Intervals.icu**.
+3. Füge deinen API-Schlüssel ein, wähle die gewünschten Synchronisierungsrichtungen für Aktivitäten, geplante Einheiten (rollierendes 7-Tage-Fenster), Wellness-Daten und Sportart-Einstellungen und speichere.
+4. Starte eine manuelle Synchronisierung und prüfe Zeitstempel sowie importierte Aktivitäten.
 
-Laut der [Open-API-Dokumentation von Intervals.icu](https://www.intervals.icu/features/open-api/) kann jeder Nutzer die REST-API mit einem persönlichen API-Schlüssel aufrufen – inklusive Upload/Download von Aktivitäten, Wellness-Daten und geplanten Einheiten. Der Schlüssel wird ausschließlich an deinen lokalen Server gesendet. Dort wird er mit AES-256-GCM und einem bei der Installation erzeugten Integrations-Secret verschlüsselt, als Chiffretext in PostgreSQL abgelegt und in späteren API-Antworten niemals wieder im Klartext ausgegeben.
+Wie in der [Intervals.icu Open API](https://www.intervals.icu/features/open-api/) dokumentiert, gewährt ein persönlicher API-Schlüssel REST-Zugriff auf Aktivitäten, Wellness-Daten und geplante Einheiten. Dein Schlüssel geht ausschließlich an deinen lokalen Server, wird mit einem bei der Installation erzeugten Integrations-Secret per AES-256-GCM verschlüsselt in PostgreSQL gespeichert und nie wieder im Klartext ausgegeben.
 
-Dies ist keine Offline-Funktion. Sobald sie aktiv ist, verbindet sich der lokale Server direkt mit `intervals.icu` und liest oder sendet Daten gemäß deinen gewählten Synchronisierungsrichtungen. Der Schlüssel gehört einem einzelnen Intervals.icu-Konto; speichere ihn nicht in geteilten Umgebungsvariablen und füge ihn niemals in Logs, Issues oder Chats ein.
+Für den Intervals.icu-Sync ist eine Internetverbindung erforderlich. Einmal aktiviert, kommuniziert dein lokaler Server gemäß deinen Optionen direkt mit `intervals.icu`. Halte deinen persönlichen API-Schlüssel aus geteilten Konfigurationen, Logs, Issues und Chats heraus.
 
-Backups enthalten den verschlüsselten API-Schlüssel, doch die Instanz-Secrets müssen getrennt an einem sicheren Ort aufbewahrt werden. Stelle bei einem Restore die ursprünglichen Authentifizierungs- und Integrations-Secrets zusammen mit der Datenbank wieder her, damit gespeicherte Zugangsdaten entschlüsselbar bleiben. Die Management-Tools geben diese Secrets weder aus noch exportieren sie sie. Das vollständige Verfahren findest du in der Datei `BACKUP_RESTORE.md` des Release-Pakets.
+Backups enthalten den verschlüsselten Schlüsseltext; die Instanz-Secrets müssen separat geschützt werden. Stelle beim Wiederherstellen eines Datenbank-Backups auch die ursprünglichen Authentifizierungs- und Integrations-Secrets wieder her, damit gespeicherte Zugangsdaten entschlüsselbar bleiben. Die Verwaltungs-CLI gibt diese Secrets niemals aus oder exportiert sie; die vollständigen Schritte stehen in `BACKUP_RESTORE.md` im Release-Paket.
 
-## KI im Client konfigurieren [#configure-ai-in-the-client]
+## KI in der App konfigurieren [#configure-ai-in-the-app]
 
-KI ist standardmäßig deaktiviert. Der letzte Schritt des Onboardings bietet direkt die Konfiguration eines eigenen KI-Anbieters (BYOK) statt eines Trainingload.ai-Cloud-Zustimmungsdialogs; du kannst diesen Schritt auch überspringen und KI später einrichten:
+KI ist standardmäßig deaktiviert. Im letzten Onboarding-Schritt kannst du sofort deinen eigenen KI-Anbieter eintragen oder ihn überspringen und später konfigurieren:
 
-1. Öffne den lokalen Client.
-2. Wähle im Onboarding **KI-Dienst konfigurieren** oder später **Einstellungen → Self-Hosted KI**.
-3. Wähle OpenAI, DeepSeek, OpenRouter, DashScope oder **Benutzerdefiniert (OpenAI-kompatibel)**.
-4. Gib beim Einrichten oder Anbieterwechsel den API-Schlüssel des Anbieters ein und trage sowohl das Standard- als auch das Reasoning-Modell ein. Die Base URL kann bei integrierten Anbietern leer bleiben, um deren Standard-Endpunkt zu verwenden; bei einem benutzerdefinierten OpenAI-kompatiblen Anbieter ist sie Pflicht.
-5. Speichere, öffne eine KI-Funktion und prüfe eine Testanfrage.
+1. Öffne die lokale Web-App.
+2. Wähle im Onboarding **KI-Dienst konfigurieren** oder öffne später **Einstellungen → Self-Hosted KI**.
+3. Wähle OpenAI, DeepSeek, OpenRouter, DashScope oder **Benutzerdefiniert OpenAI-kompatibel**.
+4. Gib beim Einrichten oder Anbieterwechsel deinen API-Schlüssel ein und trage sowohl dein Standardmodell als auch dein Reasoning-Modell ein. Bei integrierten Anbietern kann die Base URL leer bleiben, damit der Standard-Endpunkt genutzt wird; benutzerdefinierte OpenAI-kompatible Anbieter brauchen eine vollständige Base URL.
+5. Speichere und sende eine Testnachricht im KI-Coach-Seitenpanel oder in der KI-Coach-Vollbildansicht, um die Antwort zu prüfen. (Nach der Einrichtung rufen KI-Coach-Gespräche, Athleten-Gedächtnis und KI-Tagesvorschläge alle direkt deinen gewählten Anbieter auf.)
 
-Verwende Modell-IDs, die dein Anbieter unterstützt. Externe Base URLs sollten HTTPS verwenden. Ein lokaler Modell-Endpunkt im eigenen LAN darf HTTP nur nutzen, wenn du diesen Netzwerkpfad genau kennst und kontrollierst.
+Achte darauf, dass die Modell-IDs exakt denen entsprechen, die dein Anbieter tatsächlich unterstützt. Verwende für entfernte Base URLs HTTPS; HTTP nur für einen lokalen Modell-Endpunkt in einem Netzwerk unter deiner vollen Kontrolle.
 
-Ein OpenAI-API-Schlüssel ist unabhängig von einem ChatGPT-Plus- oder Pro-Abo. Ein ChatGPT-Abonnement lässt sich nicht als API-Schlüssel eintragen und beinhaltet keine API-Nutzung für diese Instanz.
+Ein OpenAI-API-Schlüssel ist unabhängig von einem ChatGPT-Plus- oder Pro-Abo. Ein ChatGPT-Abo kann nicht als API-Schlüssel genutzt werden und beinhaltet keine API-Nutzung für diese Instanz.
 
 ### Wie der Schlüssel gespeichert wird
 
-- Der Browser sendet den Schlüssel ausschließlich an deinen lokalen `server`.
-- Der Server leitet einen Verschlüsselungsschlüssel aus dem Instanz-Auth-Secret ab und speichert den Anbieter-Schlüssel mit AES-256-GCM in PostgreSQL.
-- Spätere API-Antworten zeigen nur noch an, ob ein Schlüssel konfiguriert ist – niemals den Klartext.
-- In der Anwendung gespeicherte KI-Einstellungen greifen sofort und haben Vorrang vor Umgebungsvariablen.
-- Die Auswahl **Keine** löscht die gespeicherten Anbieter-Zugangsdaten und deaktiviert KI.
+- Der Browser sendet deinen API-Schlüssel ausschließlich an deinen lokalen Server.
+- Der Server leitet aus dem Auth-Secret der Instanz einen Verschlüsselungsschlüssel ab und speichert den Anbieter-Schlüssel mit AES-256-GCM verschlüsselt in PostgreSQL.
+- Spätere Antworten zeigen nur an, dass ein Schlüssel hinterlegt ist – der Klartext erscheint nie wieder.
+- In der Web-App gespeicherte KI-Einstellungen wirken sofort und überschreiben Standardwerte aus Umgebungsvariablen.
+- Die Auswahl **Keiner** löscht den gespeicherten Schlüssel und deaktiviert KI.
 
-Stelle das ursprüngliche Instanz-Auth-Secret zusammen mit der Datenbank wieder her. Ein abweichendes Secret kann bestehende KI-Zugangsdaten oder den Authentifizierungsstatus nicht entschlüsseln; prüfe die Originalkonfiguration vor dem Neustart.
+Stelle beim Wiederherstellen eines Datenbank-Backups das ursprüngliche Auth-Secret der Instanz mit wieder her. Mit einem anderen Secret lassen sich gespeicherte KI-Zugangsdaten nicht entschlüsseln; gib deinen API-Schlüssel nach einer Secret-Rotation erneut ein.
 
-### Daten, die den Host verlassen
+### Welche Daten den Host verlassen
 
-Aktivitäten, Trainingspläne und Analysen funktionieren auch mit deaktivierter KI vollständig. Wenn du einen externen KI-Anbieter aktivierst, werden deine Frage und die für die Antwort nötigen Trainingsinformationen an diesen Anbieter übermittelt. Prüfe vorher dessen Datenschutz-, Aufbewahrungs-, Standort- und Abrechnungsbedingungen.
+Ist KI ausgeschaltet, laufen Aktivitäten, Planung und Belastungsanalyse vollständig lokal. Wenn du einen externen KI-Anbieter einschaltest, werden deine Frage und der für die Antwort nötige Trainingskontext an diesen Anbieter übertragen. Prüfe vor dem Einschalten dessen Datenschutz-, Aufbewahrungs- und Abrechnungsbedingungen.
 
-Self-Hosting nutzt weder Trainingload.ai-Cloud-Mitgliedschaften noch Cloud-KI-Guthaben. Unter **KI-Nutzung** wird erklärt, wie die Abrechnung über deinen eigenen Anbieter funktioniert. Tatsächlichen API-Verbrauch, Guthaben und Rechnungen prüfst du im Dashboard deines Anbieters.
+Self-Hosting nutzt weder Trainingload.ai-Cloud-Abos noch KI-Credits. Die Seite **KI-Nutzung** fasst das BYOK-Abrechnungsprinzip zusammen; tatsächliche API-Nutzung, Guthaben und Rechnungen prüfst du im Dashboard deines Anbieters.
 
 ## Optionale Diagnose für öffentliche Datei-Tools
 
-Setze `PUBLIC_FAILED_UPLOAD_CAPTURE_ENABLED=true` in `.env.selfhost`, wenn bei einem Serverfehler in einem öffentlichen Datei-Tool die Originaldateien zu Analysezwecken aufbewahrt werden sollen. Standardmäßig ist diese Option `false`. Solche Mitschnitte können GPS- oder andere personenbezogene Daten enthalten. Sie liegen unter `data/operations/public-upload-failures`, werden von Backups ausgeschlossen und nach 72 Stunden – oder früher bei Erreichen des Größen- bzw. Mengenlimits – automatisch gelöscht.
+Standardmäßig deaktiviert. Mit `PUBLIC_FAILED_UPLOAD_CAPTURE_ENABLED=true` in `.env.selfhost` werden ursprüngliche Upload-Dateien aufbewahrt, wenn ein öffentliches Datei-Tool in einen Serverfehler läuft. Die Aufzeichnungen landen in `data/operations/public-upload-failures`, können GPS-Spuren oder andere persönliche Daten enthalten, sind von Backups ausgenommen und werden nach 72 Stunden oder bei Erreichen der Größen-/Anzahlbegrenzung automatisch gelöscht.
 
-## Umgebungs-Fallback für automatisierte Bereitstellung
+## Umgebungsvariablen für automatisierte Bereitstellung (optional)
 
-Für unbeaufsichtigte Bereitstellungen akzeptiert das Release-Schema weiterhin vollständige Anbieter-Gruppen in `.env.selfhost`. Dies ist ein Fallback, nicht der bevorzugte interaktive Weg. Der Client legt keinen über Umgebungsvariablen gesetzten Schlüssel offen, und beim Wechsel von einer umgebungsbasierten zu einer im Client verwalteten Konfiguration muss der Owner einen neuen Schlüssel eintragen.
+Für automatisierte Deployments unterstützt `.env.selfhost` weiterhin eine vollständige KI-Anbieter-Konfigurationsgruppe als ersten Fallback. Für interaktive Installationen empfiehlt sich die Konfiguration in der Web-App. Die Web-App zeigt niemals aus Umgebungsvariablen geladene Schlüssel an, und beim Wechsel zur Web-Verwaltung muss ein neuer Schlüssel eingegeben werden.
 
-## Konfiguration überprüfen
+## Prüfen
 
-- `./self-host doctor --json` liefert nach Änderungen am Host `"ok": true`.
-- Das Datenverzeichnis enthält die Instanzmarkierung und die erwarteten Unterverzeichnisse ohne fremde Dateien.
-- Die KI-Einstellungsseite ist nur für den Owner der Instanz sichtbar.
-- Nach dem Speichern der KI-Einstellungen wird das Eingabefeld geleert und die Seite zeigt nur an, dass ein Schlüssel hinterlegt ist.
-- Die Drittanbieter-Seite beim Self-Hosting zeigt Intervals.icu und Garmin Personal API (per API-Schlüssel, ohne OAuth). COROS MCP wird nicht als verfügbar angezeigt.
-- Die Seite **KI-Nutzung** zeigt weder Mitgliedschafts-Checkout noch Guthabenstand oder Pakete und ruft keine `/billing/*`-Endpunkte auf.
-- Nach dem Speichern eines Intervals.icu-Schlüssels wird das Feld geleert, nur die letzten vier Zeichen bleiben sichtbar und eine manuelle Synchronisierung gelingt.
-- Das Deaktivieren von KI verhindert neue Anbieter-Aufrufe, ohne Funktionen ohne KI zu beeinträchtigen.
+Bestätige nach der Konfiguration folgende Punkte:
+
+- `./self-host doctor --json` liefert nach Änderungen an `.env.selfhost` `"ok": true`, und die App öffnet sich normal unter deiner konfigurierten lokalen Adresse.
+- Dein Datenverzeichnis ist am erwarteten Pfad eingebunden und enthält ausschließlich Daten und Betriebsprotokolle dieser Instanz.
+- Nach dem Speichern der KI-Einstellungen leert sich das Schlüsselfeld und zeigt nur an, dass ein Schlüssel konfiguriert ist; eine Testnachricht im KI-Coach liefert eine Antwort. Ein Wechsel auf **Keiner** stoppt Anbieter-Aufrufe, während alle Nicht-KI-Funktionen weiterlaufen.
+- Nach dem Speichern eines Intervals.icu-API-Schlüssels leert sich das Eingabefeld, nur die letzten vier Zeichen bleiben sichtbar, und ein manueller Sync importiert Aktivitäten sowie Wellness-Daten sauber.
+- Öffne **KI-Nutzung** für die BYOK-Hinweise und prüfe Kostenlimits im Dashboard deines KI-Anbieters.
 
 ## Fehlerbehebung
 
-- **Der Datenpfad wird abgelehnt:** Wähle einen leeren, dedizierten Pfad außerhalb des Release-Verzeichnisbaums; umgehe weder Marker- noch Symlink-Prüfungen.
-- **Der Abschnitt für KI-Einstellungen fehlt:** Prüfe, ob die Instanz im Self-Hosting-Modus läuft und du als eingerichteter Owner angemeldet bist.
-- **Ein neuer Anbieter verlangt den Schlüssel erneut:** Ein Anbieterwechsel erfordert bewusst neue Zugangsdaten.
-- **KI funktioniert nach einem Restore nicht mehr:** Stelle das ursprüngliche Instanz-Auth-Secret vor dem Neustart wieder her.
-- **Intervals.icu funktioniert nach einem Restore nicht mehr:** Prüfe, ob das ursprüngliche Integrations-Secret zusammen mit der Datenbank wiederhergestellt wurde.
-- **Das Modell wird vom Anbieter abgelehnt:** Kopiere die exakte Modell-ID aus deinem Anbieterkonto und prüfe, ob dein API-Schlüssel Zugriff darauf hat.
+- **Datenpfad wird abgelehnt:** Wähle ein dediziertes leeres Verzeichnis außerhalb des Release-Pakets; umgehe keine Verzeichnis- oder Symlink-Prüfungen.
+- **Self-Host-KI-Einstellungen fehlen:** Prüfe, ob du als eingerichteter Owner auf deine Self-Host-Instanz zugreifst.
+- **Beim Anbieterwechsel wird der Schlüssel erneut verlangt:** Das ist Absicht, damit Zugangsdaten niemals zwischen Anbietern übernommen werden.
+- **KI funktioniert nach Wiederherstellung nicht mehr:** Prüfe, ob das ursprüngliche Auth-Secret zusammen mit der Datenbank wiederhergestellt wurde (oder gib deinen API-Schlüssel erneut ein), und starte anschließend `doctor`.
+- **Intervals.icu synchronisiert nach Wiederherstellung nicht mehr:** Prüfe, ob das ursprüngliche Integrations-Secret mit der Datenbank wiederhergestellt wurde, oder gib deinen Intervals.icu-API-Schlüssel neu ein.
+- **Der Anbieter lehnt das Modell ab:** Kopiere die exakte Modell-ID aus dem Anbieter-Dashboard und prüfe, ob dein Schlüssel Zugriff darauf hat.
 
 ## Nächster Schritt
 
-Lies [Instanz verwalten](/de/docs/self-host/operations) und plane ein regelmäßiges, verifiziertes Backup ein. Bei Problemen hilft [Fehlerbehebung](/de/docs/self-host/troubleshooting).
+Lies [Instanz verwalten](/de/docs/self-host/operations), um regelmäßige Checks und externe Backups einzurichten. Bei Fehlern hilft [Fehlerbehebung](/de/docs/self-host/troubleshooting).

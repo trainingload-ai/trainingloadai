@@ -40,7 +40,15 @@
     "planScheduleConflictFallback": "Se han planificado {completedWeeks} semanas. La semana {week} aún tiene un conflicto de entrenamiento y el borrador completo no está listo. Se conserva tu progreso; vuelve a intentarlo para continuar. No hay ninguna pregunta pendiente de tu confirmación.",
     "calendarEditAppliedFallback": "Confirmed and applied {count} course changes. Your calendar is updated.",
     "calendarEditReadyFallback": "{count} course changes are retained in the working draft and have been reviewed. The published schedule is unchanged. You can confirm in this conversation or with the calendar confirm button.",
-    "calendarEditAttentionFallback": "{count} draft changes are retained. The published schedule is unchanged. Some courses or weekly arrangements need attention; check the calendar notes and continue editing."
+    "calendarEditAttentionFallback": "{count} draft changes are retained. The published schedule is unchanged. Some courses or weekly arrangements need attention; check the calendar notes and continue editing.",
+    "calendarEditInProgressFallback": "Se conservan {count} cambios en borrador. La revisión no ha terminado y el calendario publicado no ha cambiado. Puedes continuar con estos cambios.",
+    "calendarEditUndoFallback": "Se deshicieron los cambios pendientes seleccionados. Quedan {count} cambios en borrador. El calendario publicado no ha cambiado.",
+    "pendingCourseAdditionUndoneFallback": "Se ha cancelado esta sesión pendiente de añadir. El calendario publicado y los demás cambios pendientes no se han modificado.",
+    "calendarConfirmationApplied": "Se han aplicado los cambios de sesiones que confirmaste. El calendario está actualizado.",
+    "calendarConfirmationNotApplied": "Esta confirmación no aplicó nuevos cambios de sesiones. El calendario no se modificó en este intento. Revisa los cambios pendientes más recientes.",
+    "factGuidanceSessionChanged": "El contexto de la recomendación de hoy ha cambiado. Vuelve a abrir la recomendación actual o envía un mensaje nuevo.",
+    "factsChangedCancelled": "Los datos de entrenamiento se han actualizado. Puedes regenerar la respuesta con los datos más recientes.",
+    "dsmlLeakFallback": "El modelo presentó un error de formato al generar la respuesta y se bloqueó automáticamente. Inténtalo de nuevo o haz clic en Regenerar."
   },
   "planReplacementRules": {
     "restDays": "Días de descanso",
@@ -259,7 +267,14 @@
     "polar_webhook_raw_body_missing": "Unable to read raw request body for webhook signature verification",
     "import_activity_start_in_future": "La actividad comienza dentro de más de 24 horas. Comprueba la hora de inicio y vuelve a importarla.",
     "import_identity_conflict": "Conflicto de propiedad de la actividad. Contacta con soporte para resolver la importación.",
-    "intervals_icu_athlete_identity_missing": "No se pudo verificar la identidad de la cuenta de Intervals.icu. Vuelve a autorizarla."
+    "intervals_icu_athlete_identity_missing": "No se pudo verificar la identidad de la cuenta de Intervals.icu. Vuelve a autorizarla.",
+    "calendar_draft_changed": "El borrador cambió en otro lugar. Carga la última versión antes de continuar.",
+    "calendar_draft_review_required": "Revisa este borrador antes de confirmar.",
+    "calendar_date_conflict_confirmation_required": "Algunas fechas propuestas coinciden con días de descanso, salud, vacaciones o competiciones. Revisa y confirma los conflictos antes de aplicar.",
+    "calendar_coach_review_incomplete": "Espera a que finalice la evaluación del entrenador antes de confirmar.",
+    "calendar_plan_changed": "El calendario publicado cambió después de revisar este borrador. Descártalo o pide al entrenador que lo ajuste de nuevo.",
+    "calendar_course_changed": "Una sesión del calendario cambió. Actualiza el calendario antes de editar.",
+    "calendar_draft_operation_in_progress": "Todavía hay otra operación de calendario en curso. Espera a que termine e inténtalo de nuevo."
   },
   "mail": {
     "brand": {

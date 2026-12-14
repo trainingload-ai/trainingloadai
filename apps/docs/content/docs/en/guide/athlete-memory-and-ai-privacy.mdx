@@ -1,0 +1,105 @@
+---
+title: Athlete Memory and AI Data Privacy
+description: See what AI Coach remembers about your training habits, edit or clear Athlete Memory anytime, and control whether your training data is shared with AI features.
+seoTitle: "Athlete Memory & AI Data Privacy | Trainingload.ai"
+seoDescription: "Learn what Athlete Memory saves, how AI Coach uses it, how to edit, pause, or clear your notes anytime, and how to turn AI data sharing on or off."
+keywords:
+  [
+    "athlete memory",
+    "AI data privacy",
+    "AI data consent",
+    "AI Coach preferences",
+    "Trainingload.ai privacy settings",
+  ]
+---
+
+# Athlete Memory and AI Data Privacy
+
+Trainingload.ai keeps **what AI Coach remembers about your habits** (Athlete Memory) separate from **whether your training data can be sent to AI features** (AI data sharing). Both settings are easy to inspect, edit, or turn off anytime in your **Account** settings on web and mobile.
+
+## Before you begin
+
+- Sign in to the same Trainingload.ai account on web and mobile.
+- Jot down the long-term preferences you want AI Coach to keep in mind (such as which days you can train, how much time you usually have, old injuries to watch, or what gym gear you have at home).
+- Never store passwords, API keys, ID numbers, or private contact details in Athlete Memory.
+
+## 1. What Athlete Memory saves and how AI Coach uses it
+
+Think of **Athlete Memory** as a readable training notebook that holds your steady preferences and constraints, so you do not have to fill out long onboarding forms before every block:
+
+- Before each AI Coach conversation, Coach reads your memory alongside your live calendar, day markers, target races, and profile thresholds.
+- When you ask Coach to plan the next two weeks, it starts from those notes and only asks 1–2 quick follow-up questions if an important detail is missing.
+- If today's plans change (for example, *"I'm swamped this week and can only run twice"*), Coach always listens to **what you just said first**, followed by your actual calendar and activity log, and finally your saved long-term notes.
+
+Open **Account → Athlete Memory** on web, or **Me → Menu → Account → Athlete Memory** on mobile, to read or edit everything directly.
+
+<DocsScreenshot
+  id="athlete-memory-doc"
+  title="Athlete Memory page"
+  description="Read, edit, pause, download, or clear the long-term training notes that AI Coach uses across conversations."
+  imageAlt="Web Account Athlete Memory screen showing editable long-term training preferences"
+  route="Account → Athlete Memory"
+/>
+
+## 2. How Athlete Memory gets updated
+
+Direct requests and background notes work differently so you always stay in charge:
+
+1. **When you ask Coach to remember or forget something**: say *"Remember that I can only train Tuesday, Thursday, and Saturday for up to 50 minutes"*, and Coach adds the proposed note under **Pending changes** above the message box. Nothing changes until you click **Confirm changes**—or click `×` on that row to skip it.
+2. **Helpful takeaways after regular chats**: while Athlete Memory is turned on, Trainingload.ai may also save useful long-term context from your normal conversations so you do not have to repeat yourself next time. This never edits your workouts, activities, or thresholds, and you can edit or delete any line anytime on the **Athlete Memory** page.
+
+## 3. Edit, pause, download, or clear your memory anytime
+
+On **Account → Athlete Memory**, you can:
+
+- **Turn Athlete Memory on or off**: pausing memory stops automatic takeaways and stops new Coach chats from reading your notes, without deleting any of your training history.
+- **Edit your notes directly**: update goals, weekly availability, gym equipment, or injury reminders and save. If you open the same page on both your phone and computer at once, Trainingload.ai blocks saving from an outdated page so you do not accidentally overwrite newer edits from the other device.
+- **Download or clear everything**: save a copy of your notes for yourself, or clear the entire page in one click. Clearing memory immediately refreshes your Today suggestions and Overview summary so outdated constraints stop showing up.
+
+## 4. Turn AI data sharing on or off
+
+Open **Account → Privacy & AI** on web, or **Me → Menu → Account → Privacy & AI** on mobile.
+
+<DocsScreenshot
+  id="privacy-ai-consent"
+  title="AI data privacy and consent settings"
+  description="Turn AI data sharing on or off, check the current AI provider and your last decision date, or jump straight to Athlete Memory."
+  imageAlt="Web Privacy & AI settings showing the AI data sharing toggle, provider details, and consent timestamp"
+  route="Account → Privacy & AI"
+/>
+
+On Cloud accounts, **Privacy & AI** lets you:
+
+- **Toggle AI data sharing**: grant or withdraw permission to send your training context to the configured AI provider.
+- **See the provider and history**: check who receives AI requests and when you last turned sharing on or off.
+- **Re-read the notice anytime**: reopen the disclosure dialog to see what types of training data are shared when you use AI features.
+
+### What happens when you turn AI data sharing off
+
+Turning the switch off takes effect right away:
+
+- AI Coach chats and AI-generated Today suggestions stop sending requests immediately.
+- Every core non-AI feature keeps working normally: Calendar, your training plan, official running templates, manual endurance and strength editors, activity sync, daily health records, training load charts, and pushing planned workouts to your watch.
+- Whenever you want AI features back, flip the switch on and confirm the prompt.
+
+If you run a Self-host instance, **Privacy & AI** shows your own AI model endpoint and API key settings instead of the Cloud sharing toggle. See [Self-host Configuration](/docs/self-host/configuration).
+
+## Verify the setup
+
+- After saving a change in **Athlete Memory** on web, refreshing **Athlete Memory** on mobile shows the same notes and toggle state.
+- Telling AI Coach to remember a training constraint adds a memory item to **Pending changes** instead of changing your notes silently.
+- Opening **Account → Privacy & AI** clearly shows your current sharing status, AI provider, and last decision date.
+- Turning AI data sharing off stops new AI requests while leaving Calendar, Activities, and Health Records fully usable.
+
+## Troubleshooting
+
+- **Saving Athlete Memory says the page was updated elsewhere:** another tab, phone, or Coach confirmation saved a newer version first. Refresh to load the latest notes, add your edit, and save again.
+- **AI Coach asks for permission before replying:** AI data sharing is currently turned off. Open **Account → Privacy & AI** (or use the prompt in Coach) to review and enable it.
+- **AI Coach still mentions an old injury or outdated schedule:** open **Account → Athlete Memory**, remove or update that line, and save—your Today suggestions will refresh automatically.
+- **Self-host shows model settings instead of a Cloud toggle:** Self-host owners enter their own AI provider credentials here; see [Self-host Configuration](/docs/self-host/configuration).
+
+## Next steps
+
+- See how Athlete Memory fits into daily reviews and planning in [AI Coach](/docs/guide/ai-coach).
+- Check account security, data exports, and AI credit usage in [Account, Permissions, Exports, and AI Usage](/docs/guide/account-permissions-and-usage).
+- Keep your thresholds and zones up to date in [Profile, Thresholds, and Zones](/docs/guide/profile-thresholds-zones).

@@ -14,12 +14,33 @@ export type WorkoutValidationIssue = {
   message: string;
 };
 
+export type WorkoutCodecResolveOptions = {
+  sportType?: string | null;
+};
+
 export interface WorkoutCodec<TStructure extends WorkoutStructure> {
   readonly kind: WorkoutStructureKind;
   supportsVersion(version: number): boolean;
-  parseText(text: string, version: number): TStructure;
-  validate(structure: TStructure, version: number): WorkoutValidationIssue[];
-  stringify(structure: TStructure, version: number): string;
+  parseText(
+    text: string,
+    version: number,
+    options?: WorkoutCodecResolveOptions,
+  ): TStructure;
+  normalize?(
+    structure: TStructure,
+    version: number,
+    options?: WorkoutCodecResolveOptions,
+  ): TStructure;
+  validate(
+    structure: TStructure,
+    version: number,
+    options?: WorkoutCodecResolveOptions,
+  ): WorkoutValidationIssue[];
+  stringify(
+    structure: TStructure,
+    version: number,
+    options?: WorkoutCodecResolveOptions,
+  ): string;
   summarize(structure: TStructure): WorkoutSummary;
 }
 

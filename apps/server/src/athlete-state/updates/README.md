@@ -45,10 +45,10 @@ recovers committed work even if a wake notification is lost. Queue writes use
 absolute timestamps; health scope uses the account's local calendar day.
 
 The database-only queue module owns one row per user, versions and leases.
-Eligibility lives outside that module and checks the independent
-`ATHLETE_STATE_AUTO_ENABLED` preference (unset means enabled), data consent and
-feature access before enqueueing and again before reading evidence. Explicit
-User answers bypass only the automatic preference. Expected refusals are skips.
+Eligibility lives outside that module and checks global AI data consent and
+feature access before enqueueing and again before reading evidence (the retired
+independent `ATHLETE_STATE_AUTO_ENABLED` switch is no longer exposed or
+consulted; historical `false` rows are safely ignored). Expected refusals are skips.
 
 Health triggers are adopted changes to sleep duration/score, rMSSD, SDNN and
 VO₂max inside the current evidence window. Standalone weight, steps and resting

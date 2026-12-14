@@ -18,6 +18,14 @@ import type {
   CoachAssessmentInquiry,
   OpenCoachAssessmentCaseResult,
 } from "@shared/coach-assessment";
+import type {
+  CoachPendingEntityProposal,
+  ConfirmPendingEntityProposalsResponse,
+} from "@shared/coach-pending-proposal";
+
+export const COACH_PENDING_ENTITY_PROPOSALS_QUERY_KEY = [
+  "coach-pending-entity-proposals",
+] as const;
 
 export {
   AI_COACH_SESSIONS_QUERY_KEY,
@@ -59,7 +67,10 @@ export async function cancelCoachRun(
     );
 }
 
-export function refreshCoachCalendarMove(sid: string, previousConfirmationId?: string) {
+export function refreshCoachCalendarMove(
+  sid: string,
+  previousConfirmationId?: string,
+) {
   return apiFetch<PlanCalendarMoveRefreshResult>(
     `/ai/coach/sessions/${encodeURIComponent(sid)}/calendar-move/refresh`,
     {
@@ -100,7 +111,7 @@ export type CoachSessionsPage = {
 export async function fetchCoachSessionsPage(
   offset = 0,
   take = 20,
-  kind: "chat" | "review" = "chat",
+  kind: "chat" | "review" | "all" = "chat",
   reviewScope?: "daily" | "weekly" | "monthly",
   options?: { query?: string; signal?: AbortSignal },
 ): Promise<CoachSessionsPage | undefined> {
@@ -423,6 +434,17 @@ export type CoachDecisionRebaseResult = {
 };
 
 export type PendingCoachDecision = {
+  calendarCourseVersions?: Record<
+    string,
+    {
+      kind?: "ADD" | "UPDATE" | "DELETE";
+      before?: import("@/api/plans").PlanWorkout;
+      after?: import("@/api/plans").PlanWorkout;
+    }
+  >;
+  calendarWorkouts?: import("@/api/plans").PlanWorkout[];
+  needsRebase?: boolean;
+  calendarContext?: import("@shared/plan-calendar-draft").CalendarDateContext;
   id: string;
   branchId: string;
   openReason: string;
@@ -546,6 +568,86 @@ export async function fetchPendingCoachDecisions(): Promise<
 > {
   return (await fetchCoachHomeReviewState()).decisions;
 }
+export async function fetchPendingCourseChanges(): Promise<
+  PendingCoachDecision[]
+> {
+  const result = await apiFetch<{ decisions: PendingCoachDecision[] }>(
+    "/ai/coach/pending-course-changes",
+    { method: "GET", suppressErrorToast: true },
+  );
+  return result?.decisions ?? [];
+}
+
+export async function fetchPendingEntityProposals(): Promise<
+  CoachPendingEntityProposal[]
+> {
+  const result = await apiFetch<{ proposals: CoachPendingEntityProposal[] }>(
+    "/ai/coach/pending-proposals",
+    { method: "GET", suppressErrorToast: true },
+  );
+  return Array.isArray(result?.proposals) ? result.proposals : [];
+}
+
+export async function confirmPendingEntityProposals(
+  proposalIds: string[],
+): Promise<ConfirmPendingEntityProposalsResponse> {
+  const normalized = proposalIds.map((id) => id.trim()).filter(Boolean);
+  if (normalized.length === 0) {
+    throw new Error("At least one proposalId is required to confirm");
+  }
+  const result = await apiFetch<ConfirmPendingEntityProposalsResponse>(
+    "/ai/coach/pending-proposals/confirm",
+    {
+      method: "POST",
+      body: JSON.stringify({ proposalIds: normalized }),
+      suppressErrorToast: true,
+    },
+  );
+  return result ?? { appliedIds: [], results: [], failed: [] };
+}
+
+export async function discardPendingEntityProposals(
+  proposalIds: string[],
+): Promise<{ discarded: number; discardedIds?: string[] }> {
+  const normalized = proposalIds.map((id) => id.trim()).filter(Boolean);
+  if (normalized.length === 0) {
+    throw new Error("At least one proposalId is required to discard");
+  }
+  const result = await apiFetch<{
+    discarded?: number;
+    discardedCount?: number;
+    discardedIds?: string[];
+  }>("/ai/coach/pending-proposals/discard", {
+    method: "POST",
+    body: JSON.stringify({ proposalIds: normalized }),
+    suppressErrorToast: true,
+  });
+  const discarded =
+    typeof result?.discarded === "number"
+      ? result.discarded
+      : typeof result?.discardedCount === "number"
+        ? result.discardedCount
+        : 0;
+  return {
+    discarded,
+    ...(Array.isArray(result?.discardedIds)
+      ? { discardedIds: result.discardedIds }
+      : {}),
+  };
+}
+
+export async function withdrawPendingEntityProposal(
+  proposalId: string,
+): Promise<{ id?: string; withdrawn: boolean }> {
+  const result = await apiFetch<{ id?: string; withdrawn: boolean }>(
+    `/ai/coach/pending-proposals/${encodeURIComponent(proposalId)}`,
+    {
+      method: "DELETE",
+      suppressErrorToast: true,
+    },
+  );
+  return result ?? { withdrawn: false };
+}
 
 /** 首页叠卡一次拉取待确认变更与无需改计划的训练指导，避免串行请求。 */
 export async function fetchCoachHomeReviewState(): Promise<CoachHomeReviewState> {
@@ -624,8 +726,15 @@ export async function approveCoachDecision(
   await postCoachDecision(decisionId, "approve", { selectedOptionKey });
 }
 
-export async function applyCoachDecision(decisionId: string) {
-  const json = await postCoachDecision(decisionId, "apply");
+export async function applyCoachDecision(
+  decisionId: string,
+  conflictAcknowledgement?: string,
+) {
+  const json = await postCoachDecision(
+    decisionId,
+    "apply",
+    conflictAcknowledgement ? { conflictAcknowledgement } : undefined,
+  );
   assertCoachDecisionApplied(readCoachApplyResult(json));
 }
 
@@ -635,10 +744,13 @@ export async function rejectCoachDecision(decisionId: string, reason?: string) {
   });
 }
 
-export async function confirmAndApplyCoachDecision(decisionId: string) {
+export async function confirmAndApplyCoachDecision(
+  decisionId: string,
+  conflictAcknowledgement?: string,
+) {
   // 叠卡「确定」：先选 apply 选项，再真正写回计划。
   await approveCoachDecision(decisionId);
-  await applyCoachDecision(decisionId);
+  await applyCoachDecision(decisionId, conflictAcknowledgement);
 }
 
 export async function rebaseCoachDecision(

@@ -1,59 +1,114 @@
 ---
-title: "Umbral de lactato (LT)"
-description: "El umbral de lactato es la franja de intensidad donde el lactato empieza a acumularse de forma más sostenida; sirve para anclar el trabajo de umbral y las zonas de FC, ritmo y potencia."
+title: Umbral de lactato (LT)
+description: El umbral de lactato es la franja de intensidad donde el lactato empieza a acumularse de forma continua, útil para anclar sesiones de umbral y zonas de pulso, ritmo y potencia.
 keywords:
   - "umbral de lactato"
-  - "calculadora de umbral de lactato"
+  - "calculadora umbral de lactato"
   - "LT"
   - "umbral anaeróbico"
   - "AnT"
   - "OBLA"
-  - "definición de umbral de lactato"
+  - "definición umbral de lactato"
   - "frecuencia cardíaca umbral de lactato"
   - "ritmo umbral"
 ---
 
+import { DocsToolCtaCard } from "@/components/DocsToolCtaCard";
+
 # Umbral de lactato (LT)
 
-En el entrenamiento diario, muchos deportistas tratan el **Umbral de lactato (LT)** como un pariente cercano del **[Umbral anaeróbico (AnT)](./anaerobic-threshold)**. Siendo más precisos: suelen apuntar a una franja de intensidad similar, pero su **definición y método de medición difieren**, así que las cifras no siempre coinciden.
+En el entrenamiento diario, muchos deportistas tratan el **Umbral de lactato (LT)** como primo cercano del **[Umbral anaeróbico (AnT)](/es/docs/metrics/physiology/anaerobic-threshold)**. Con mayor precisión: ambos suelen señalar una franja de intensidad muy parecida, pero **su definición y método de medición difieren**, por lo que las cifras no siempre coinciden exactamente.
 
 ## Definición y medición
 
-- **LT**: suele determinarse mediante **medición de lactato en sangre** durante una prueba incremental.
+¿Tienes mediciones de lactato en sangre por escalón de esfuerzo? Usa la [Calculadora de curva de lactato](/es/lactate-curve-calculator) para comparar métodos y exportar un informe. Para estimaciones a partir de marcas o tests de campo, usa la [Calculadora de umbral de lactato](/es/lactate-threshold-calculator).
+
+- **LT:** suele determinarse midiendo **lactato en sangre** durante un test progresivo por escalones.
   - Se toman pequeñas muestras cada pocos minutos.
-  - Algunos sistemas usan un punto de referencia fijo (habitualmente 4 mmol/L), aunque eso no significa que el umbral real de todo el mundo sea «exactamente 4».
-- **AnT**: puede determinarse mediante **pruebas de intercambio de gases** o puntos de inflexión del lactato, según la definición empleada.
+  - Algunos sistemas usan un punto fijo de referencia (habitualmente 4 mmol/L), aunque eso no significa que el umbral real de todo el mundo esté «exactamente en 4».
+- **AnT:** puede determinarse mediante **análisis de gases** o puntos de inflexión de lactato según la definición elegida.
 
 ## Uso práctico
 
-Aunque la terminología varíe (LT, AnT, OBLA, etc.), la conclusión práctica más útil para entrenar es:
+Aunque la terminología cambie (LT, AnT, OBLA, etc.), la conclusión práctica más útil es:
 
-- Es una referencia útil de la **intensidad constante más alta que puedes mantener durante mucho tiempo** (a menudo descrita como «alrededor de una hora», aunque la variabilidad individual es grande).
-- Sirve como ancla sólida para **sesiones de umbral** (intervalos estables, bloques de tempo/umbral, etc.).
-- Ayuda a definir **zonas de frecuencia cardíaca, ritmo y potencia**, siempre que mantengas el mismo protocolo de evaluación a lo largo del tiempo.
+- Es un marcador práctico de la **mayor intensidad estable que puedes sostener durante bastante tiempo** (suele describirse como «alrededor de una hora», con gran variación individual).
+- Es un ancla excelente para **sesiones de umbral** (intervalos largos constantes, bloques de tempo/umbral, etc.).
+- Permite definir **zonas de frecuencia cardíaca, ritmo y potencia**, siempre que mantengas el mismo método de evaluación con el tiempo.
+
+Si ya entrenas con FTP, pulso umbral o ritmo umbral, piensa en el umbral de lactato como la explicación fisiológica detrás de esas mismas referencias.
+
+<DocsToolCtaCard
+  title="Ancla tus zonas de entrenamiento a tu umbral actual"
+  description={
+    <>
+      La medición directa de lactato en sangre suele requerir laboratorio o
+      protocolo por escalones, pero puedes estimar FTP, CP, ritmo umbral y zonas
+      a partir de marcas recientes y afinarlos con tus sesiones.
+    </>
+  }
+  primary={{
+    href: "/es/lactate-threshold-calculator",
+    label: "Estimar umbral de lactato →",
+  }}
+  secondary={{
+    href: "/es/heart-rate-zones-calculator",
+    label: "Calcular zonas de frecuencia cardíaca →",
+  }}
+/>
+
+## Umbral de lactato frente a umbral anaeróbico y FTP
+
+Estos términos se confunden con frecuencia porque todos apuntan al techo de la intensidad sostenible, aunque nacen de datos distintos:
+
+| Concepto | Enfoque principal | Dato habitual | Uso principal al entrenar |
+| :--- | :--- | :--- | :--- |
+| Umbral de lactato (LT) | Respuesta del lactato en sangre | Test incremental + muestras de sangre | Detectar dónde el lactato empieza a acumularse de forma continua |
+| Umbral anaeróbico (AnT) | Punto de quiebre ventilatorio / metabólico | Análisis de gases o test de lactato | Identificar la frontera entre esfuerzo estable e inestable |
+| FTP / CP | Modelo de rendimiento | Test de potencia o archivos de actividad | Definir zonas de potencia y evaluar producción sostenible |
+| Ritmo umbral / VDOT | Rendimiento corriendo | Marcas en carrera o tests de campo | Definir ritmos de entrenamiento y referencias de carrera |
+
+En el día a día no hace falta obsesionarse con qué etiqueta es la más pura. Elige un **ancla de umbral repetible y medible** que guíe tus entrenamientos y actualízala siempre con el mismo método.
+
+## Cómo estimar el umbral de lactato
+
+De lo más directo a lo más práctico, los métodos habituales son:
+
+- **Test de lactato en laboratorio:** medición directa, pero requiere equipo y toma de muestras de sangre.
+- **Test de intercambio de gases:** detecta umbrales ventilatorios, a menudo junto con una prueba de VO2 Max.
+- **Tests de campo:** contrarreloj de 30 minutos, marcas recientes o estimaciones de ritmo umbral corriendo; tests de potencia de 20–30 minutos o modelo CP en ciclismo.
+- **Calibración continua entrenando:** combina frecuencia cardíaca, ritmo/potencia, RPE y fatiga para confirmar si una intensidad objetivo es realmente sostenible.
+
+Al revisar bloques de entrenamiento en Trainingload.ai, interpreta los cambios de umbral junto con [CTL](/es/docs/metrics/pmc/chronic-training-load), [ATL](/es/docs/metrics/pmc/acute-training-load), [TSB](/es/docs/metrics/pmc/training-stress-balance), fatiga subjetiva y ejecución: un umbral más alto acompañado de fatiga creciente no significa automáticamente estar listo para competir, mientras que un umbral estable con ritmo más rápido al mismo pulso suele señalar mejor economía y durabilidad aeróbica.
 
 ## Cómo usa Trainingload.ai el umbral de lactato
 
-Trainingload.ai trata el umbral de lactato como una referencia práctica, no como un número mágico único:
+Trainingload.ai trata el umbral de lactato como una referencia práctica, no como una cifra mágica aislada:
 
-- **Calibración de zonas**: las estimaciones de umbral orientan las zonas de frecuencia cardíaca, ritmo y potencia.
-- **Revisión de sesiones**: las sesiones cerca del umbral se analizan frente a ritmo/potencia, frecuencia cardíaca, RPE y fatiga reciente.
-- **Seguimiento de tendencias**: los cambios en el umbral resultan más útiles cuando se comparan con CTL, ATL, TSB y esfuerzos recientes similares.
-- **Constancia ante todo**: un test de campo repetible suele ser más accionable que una estimación puntual perfecta.
+- **Calibración de zonas:** las estimaciones de umbral alimentan las zonas de pulso, ritmo y potencia.
+- **Revisión de sesiones:** las sesiones cerca del umbral se revisan frente a ritmo/potencia, frecuencia cardíaca, RPE y fatiga reciente.
+- **Seguimiento de tendencias:** los cambios de umbral cobran sentido al compararlos con CTL, ATL, TSB y esfuerzos recientes similares.
+- **Constancia ante todo:** un test de campo repetible suele ser más útil que una estimación puntual perfecta.
+
+## Cómo usarlo al entrenar
+
+- **Sesiones de umbral:** sostén esfuerzos estables cerca de LT, FTP o ritmo umbral para elevar la fracción de capacidad aeróbica que puedes mantener.
+- **Ajuste de zonas:** construye zonas de potencia, pulso y ritmo alrededor de tu umbral actual en lugar de arrastrar valores antiguos.
+- **Ritmo de competición:** estrategias de 10K, media maratón y triatlón dependen mucho de cuánto tiempo sostienes intensidades cercanas al umbral.
+- **No sobreinterpretes un solo test:** sueño, calor, viento, nutrición y fatiga previa alteran el resultado de un día; confía en la tendencia repetida.
 
 ## Por qué importa el lactato
 
-El lactato en sí no es una «toxina»: es un subproducto de la glucólisis y, al mismo tiempo, un combustible. Cuando sube la intensidad, los procesos que acompañan a la acumulación de lactato se asocian con la sensación de quemazón y la pérdida de fuerza. El LT es útil porque conecta la **intensidad** con la **sostenibilidad**, no solo con el sufrimiento.
+El lactato en sí no es una «toxina»: es un subproducto de la glucólisis y además sirve como combustible. Cuando la intensidad sube, los procesos que acompañan la acumulación de lactato también se asocian con la sensación de quemazón y la pérdida de fuerza. El LT resulta útil porque conecta **intensidad** con **sostenibilidad**, no solo con sufrimiento.
 
-## Herramientas y documentación relacionada
+## Herramientas y documentos relacionados
 
-¿Has medido el lactato en sangre en cada escalón del test? Usa la [Calculadora de curva de lactato](/es/lactate-curve-calculator) para comparar métodos y exportar un informe. Las estimaciones a partir de carreras y tests de campo siguen disponibles en la [calculadora de umbral de lactato](/es/lactate-threshold-calculator).
-
-- [Estima tu umbral de lactato para decisiones de carga](/es/lactate-threshold-calculator)
-- [Calcula tus zonas de frecuencia cardíaca](/es/heart-rate-zones-calculator)
-- [Calcula tus zonas de potencia](/es/power-zones-calculator)
+- [Calculadora de curva de lactato](/es/lactate-curve-calculator)
+- [Calculadora de umbral de lactato](/es/lactate-threshold-calculator)
+- [Calculadora de zonas de frecuencia cardíaca](/es/heart-rate-zones-calculator)
+- [Calculadora de zonas de potencia](/es/power-zones-calculator)
 - [Zonas de ritmo](/es/docs/metrics/pace/zones)
 
 ## Referencias
 
--   [Joe Friel: Common But Confusing Training Terms](https://joefrieltraining.com/common-but-confusing-training-terms/)
+- [Joe Friel: Common But Confusing Training Terms](https://joefrieltraining.com/common-but-confusing-training-terms/)

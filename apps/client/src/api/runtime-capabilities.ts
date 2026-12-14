@@ -101,7 +101,8 @@ export function useRuntimeCapabilities() {
         suppressErrorToast: true,
         responseFormat: "raw-json",
       }),
-    staleTime: 60_000,
+    staleTime: 30 * 60_000,
+    gcTime: 60 * 60_000,
     retry: false,
     meta: { errorSurface: "silent" },
   });

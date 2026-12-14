@@ -1,82 +1,82 @@
 ---
 title: Allure normalisée ajustée à la pente (NGP)
-description: L’allure normalisée ajustée à la pente (NGP) transforme une sortie de course à allure et relief variables en une intensité équivalente régulière sur le plat, utilisée pour le rTSS et l’analyse des sorties.
-keywords: ["NGP", "Normalized Graded Pace", "GAP", "Grade Adjusted Pace", "rTSS", "TSS course à pied", "allure normalisée"]
+description: L'Allure normalisée ajustée à la pente transforme une course à allure et relief variables en intensité équivalente régulière sur le plat pour le rTSS et l'analyse.
+keywords: ["NGP", "Normalized Graded Pace", "GAP", "Allure ajustée à la pente", "rTSS", "running TSS", "allure normalisée"]
 ---
 
 # Allure normalisée ajustée à la pente (NGP)
 
-L’**allure normalisée ajustée à la pente (NGP — Normalized Graded Pace)** est une métrique d’intensité pour la course à pied. Elle s’appuie sur la **[GAP (Allure ajustée à la pente)](/fr/docs/metrics/pace/grade-adjusted-pace)** selon une logique analogue à celle de la **[NP (Normalized Power)](/fr/docs/metrics/power/normalized-power)** en cyclisme.
+L'**Allure normalisée ajustée à la pente (NGP, Normalized Graded Pace)** est une métrique d'intensité en course à pied. Elle prolonge le **[GAP (Allure ajustée à la pente)](/fr/docs/metrics/pace/grade-adjusted-pace)** avec une logique proche de la **[NP (Puissance normalisée)](/fr/docs/metrics/power/normalized-power)** en cyclisme.
 
-En termes simples :
-- **GAP** répond à la question : « À quelle allure sur le plat correspond cette allure en montée ou en descente ? » (équivalence instantanée ou par segment).
-- **NGP** répond à la question : « Pour l’ensemble de cette sortie à relief et vitesse variables, quelle allure régulière sur le plat aurait un coût physiologique équivalent ? » (équivalence globale de la séance).
+En clair :
+- **GAP** répond : « À quelle allure sur le plat équivaut cette montée ou descente ? » (équivalence instantanée ou par segment).
+- **NGP** répond : « Pour cette sortie irrégulière (variations de pente et d'allure), quelle allure constante sur le plat aurait un coût physiologique similaire ? » (équivalence sur toute la sortie).
 
-## Principe fondamental
+## Idée centrale
 
-Le coût physiologique (consommation de glycogène, accumulation de lactate, stress métabolique global) évolue de manière **non linéaire** avec l’intensité.
+Le coût physiologique (consommation de glycogène, lactate, stress métabolique global) évolue de façon **non linéaire** avec l'intensité.
 
-> **Exemple** :
-> Une sortie régulière à 5:00/km sollicite généralement moins l’organisme que « moitié du temps à 4:00/km + moitié du temps à 6:00/km ».
-> Même si la moyenne vaut 5:00/km dans les deux cas, la **NGP** de la seconde sortie est nettement plus rapide, traduisant le surcoût physiologique des accélérations.
+> **Exemple :**
+> Une sortie régulière à 5:00/km coûte généralement moins cher que « moitié du temps à 4:00/km + moitié à 6:00/km ».
+> Même si la moyenne est de 5:00/km dans les deux cas, le **NGP** de la seconde sera nettement plus rapide, traduisant le surcoût des accélérations.
 
 ## Calcul
 
-La NGP est calculée à partir d’une série d’intensités ajustées à la pente, puis reconvertie en allure pour l’affichage.
+Le NGP est calculé à partir du flux d'intensité corrigé de la pente, puis réaffiché en allure.
 
 ### Normalisation
 
-Comme l’allure est une durée au kilomètre (plus la valeur est petite, plus on court vite), Trainingload.ai convertit d’abord la GAP en équivalent de vitesse/intensité avant d’appliquer une pondération similaire à la NP :
+Comme l'allure est un temps (plus petit = plus vite), Trainingload.ai convertit le GAP en vitesse/intensité avant pondération, puis applique une normalisation analogue à la NP :
 
-1. **Conversion** : transformer l’allure GAP en vitesse ou intensité.
-2. **Lissage** : calculer une moyenne glissante sur 30 secondes.
-3. **Pondération** : élever à la puissance 4 afin de donner davantage de poids aux passages intenses.
-4. **Moyenne + racine** : calculer la moyenne puis en extraire la racine 4ᵉ.
-5. **Affichage** : reconvertir le résultat en allure pour plus de lisibilité.
+1. **Convertir :** transforme le GAP en vitesse ou intensité.
+2. **Lisser :** calcule une moyenne glissante sur 30 secondes.
+3. **Pondérer :** élève à la puissance 4 pour accentuer les passages durs.
+4. **Moyenner + racine :** fait la moyenne puis extrait la racine 4e.
+5. **Afficher :** reconvertit le résultat en allure lisible.
 
-```text
-NGP_intensity = 4th_root( (1/N) * sum_{i=1..N} (GAP_intensity_rolling(i))^4 )
-```
+$$
+NGP_{intensity} = \sqrt[4]{\frac{1}{N} \sum_{i=1}^{N} (GAP_{intensity, rolling})^4}
+$$
 
-## Applications typiques
+## Applications courantes
 
-### 1. Contextualiser l’effort en trail et en montagne
-Sur parcours vallonné ou montagneux, l’allure moyenne peut paraître très lente. La NGP montre que votre niveau d’effort réel n’a pas nécessairement faibli.
-- **Exemple** : une sortie trail en montagne présente une moyenne de 10:00/km.
-- **NGP** : peut ressortir beaucoup plus rapide, reflétant plus fidèlement le stress métabolique réellement encaissé.
+### 1. Contextualiser l'effort en trail et montagne
+Sur parcours accidenté, l'allure moyenne paraît très lente. Le NGP révèle que l'effort réel n'a pas faibli.
+- **Exemple :** un trail montagneux affiche 10:00/km de moyenne.
+- **NGP :** peut être bien plus rapide, reflétant fidèlement le stress métabolique subi.
 
-### 2. Estimation de la charge de course à partir de l’allure
+### 2. Estimation de charge à l'allure en course
 
-Trainingload.ai utilise GOVSS lorsque le poids corporel est renseigné. En son absence, une estimation de type rTSS combine l’allure enregistrée et le seuil en vigueur au départ. L’allure au seuil (TP) est prioritaire, puis la vitesse critique (CS). Cette estimation ne nécessite ni puissance mesurée ni fréquence cardiaque.
+Trainingload.ai utilise GOVSS pour la charge à l'allure dès que le poids corporel est renseigné. Sans poids, il applique une estimation de type rTSS à partir de l'allure observée et du seuil de course actif au début de la séance. L'allure seuil (TP) est prioritaire, suivie de la vitesse critique (CS). Cette estimation ne requiert ni capteur de puissance ni cardio.
 
 ```text
 100 × observed hours × (normalized speed / threshold speed)²
 ```
 
-La pente est prise en compte si elle couvre au moins 80 % du temps avec une allure valide. Les segments sans pente enregistrée sont traités comme plats. Sans fenêtre complète de 30 secondes, le calcul utilise la vitesse moyenne observée. Les périodes sans données d’allure sont exclues.
+La correction de pente s'applique lorsque les données de pente couvrent au moins 80% du temps d'allure observé. Les portions sans pente sont traitées comme plates. Sans fenêtre complète de 30 secondes, l'estimation utilise la vitesse moyenne sur le temps observé. Le temps sans mesure d'allure n'entre pas dans le calcul.
 
 ## Comparaison des métriques
 
-| Métrique | Nom complet | Signification | Quand l’utiliser |
+| Métrique | Nom complet | Signification | Quand l'utiliser |
 | :--- | :--- | :--- | :--- |
-| **Allure moy.** | Allure moyenne | Allure réelle moyenne | Sorties plates et régulières, estimation de temps final |
-| **GAP moy.** | GAP moyenne | Allure moyenne ajustée à la pente | Parcours vallonnés sans grosses relances |
-| **NGP** | Normalized Graded Pace | Allure normalisée ajustée à la pente | Trail, séances d’intervalles, terrains exigeants et calcul du rTSS |
+| **Allure moy.** | Allure moyenne réelle | Moyenne effective | Sorties plates régulières, projection de chrono |
+| **GAP moyen** | GAP moyen | Moyenne de l'allure ajustée à la pente | Parcours vallonnés sans gros à-coups |
+| **NGP** | Allure normalisée ajustée à la pente | GAP normalisé | Trail, fractionné, terrain varié et rTSS |
 
-## Comment Trainingload.ai utilise la NGP
+## Comment Trainingload.ai utilise le NGP
 
-- **Repère d’intensité tenant compte du relief** : la NGP est souvent plus informative que l’allure moyenne sur les sorties vallonnées ou irrégulières.
-- **Utilisation avec le VI** : calculez **VI (Indice de variabilité) = NGP / GAP moyenne**.
-  - Si le VI est proche de 1,0, l’effort était régulier.
-  - Si le VI > 1,05, cela reflète probablement des intervalles ou un terrain très exigeant.
+- **Repère d'intensité adapté au relief :** souvent plus parlant que l'allure moyenne sur sorties vallonnées ou irrégulières.
+- **Associé au VI :** calculez **VI (Indice de variabilité) = NGP / GAP moyen**.
+  - Si VI est proche de 1.0, l'effort était régulier.
+  - Si VI > 1.05, cela traduit généralement des intervalles ou un terrain très accidenté.
 
-## Documentation associée
+## Documents liés
 
-- [Allure ajustée à la pente (GAP)](/fr/docs/metrics/pace/grade-adjusted-pace)
-- [Zones d’allure](/fr/docs/metrics/pace/zones)
-- [Training Stress Score (TSS)](/fr/docs/metrics/training-load/training-stress-score)
+- [Allure ajustée à la pente](/fr/docs/metrics/pace/grade-adjusted-pace)
+- [Zones d'allure](/fr/docs/metrics/pace/zones)
+- [Training Stress Score](/fr/docs/metrics/training-load/training-stress-score)
 
 ## Références
 
-- [TrainingPeaks: What is Normalized Graded Pace?](https://help.trainingpeaks.com/hc/en-us/articles/204071804-Normalized-Graded-Pace-NGP-)
+- [TrainingPeaks : What is Normalized Graded Pace?](https://help.trainingpeaks.com/hc/en-us/articles/204071804-Normalized-Graded-Pace-NGP-)
 - *Normalized Graded Pace (NGP) est une marque déposée de Peaksware, LLC.*

@@ -50,25 +50,25 @@ export function getSportTypeColor(
   subSportType?: string | null,
 ) {
   if (subSportType === "STRENGTH_TRAINING") {
-    return "text-orange-600 bg-orange-50 border-orange-200 dark:text-orange-400 dark:bg-orange-900/20 dark:border-orange-800";
+    return "text-orange-600 bg-orange-50 dark:text-orange-400 dark:bg-orange-900/20";
   }
   if (subSportType === "STRETCHING" || subSportType === "YOGA") {
-    return "text-violet-600 bg-violet-50 border-violet-200 dark:text-violet-400 dark:bg-violet-900/20 dark:border-violet-800";
+    return "text-violet-600 bg-violet-50 dark:text-violet-400 dark:bg-violet-900/20";
   }
   switch (sportType) {
     case "RUN":
-      return "text-emerald-600 bg-emerald-50 border-emerald-200 dark:text-emerald-400 dark:bg-emerald-900/20 dark:border-emerald-800";
+      return "text-emerald-600 bg-emerald-50 dark:text-emerald-400 dark:bg-emerald-900/20";
     case "CYCLING":
-      return "text-blue-600 bg-blue-50 border-blue-200 dark:text-blue-400 dark:bg-blue-900/20 dark:border-blue-800";
+      return "text-blue-600 bg-blue-50 dark:text-blue-400 dark:bg-blue-900/20";
     case "SWIM":
-      return "text-cyan-600 bg-cyan-50 border-cyan-200 dark:text-cyan-400 dark:bg-cyan-900/20 dark:border-cyan-800";
+      return "text-cyan-600 bg-cyan-50 dark:text-cyan-400 dark:bg-cyan-900/20";
     case "STRENGTH":
-      return "text-orange-600 bg-orange-50 border-orange-200 dark:text-orange-400 dark:bg-orange-900/20 dark:border-orange-800";
+      return "text-orange-600 bg-orange-50 dark:text-orange-400 dark:bg-orange-900/20";
     case "STRETCHING":
-      return "text-violet-600 bg-violet-50 border-violet-200 dark:text-violet-400 dark:bg-violet-900/20 dark:border-violet-800";
+      return "text-violet-600 bg-violet-50 dark:text-violet-400 dark:bg-violet-900/20";
     case "UNKNOWN":
     default:
-      return "text-gray-600 bg-gray-50 border-gray-200 dark:text-gray-400 dark:bg-gray-900/20 dark:border-gray-800";
+      return "text-gray-600 bg-gray-50 dark:text-gray-400 dark:bg-gray-900/20";
   }
 }
 

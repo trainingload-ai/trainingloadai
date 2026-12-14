@@ -1,6 +1,7 @@
 "use client";
 
-import { Trash2 } from "lucide-react";
+import { Delete02Icon } from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import { useTranslations } from "next-intl";
 import type { StrengthExerciseIrV1 } from "@shared/strength-workout-ir";
 import { Button } from "@/components/ui/button";
@@ -65,7 +66,7 @@ export function StrengthLibraryTable({
     return `${t("sets", { count: sets })} · ${details}${targets.size > 3 ? " / …" : ""}`;
   };
   return (
-    <div className="rounded-surface border border-border bg-card">
+    <div className="rounded-card bg-card shadow-card">
       <Table aria-label={t("title")} className="table-fixed text-xs">
         <colgroup>
           <col className="w-[32%]" />
@@ -128,7 +129,7 @@ export function StrengthLibraryTable({
                     )
                   }
                 >
-                  <Trash2 aria-hidden="true" />
+                  <HugeIcon icon={Delete02Icon} aria-hidden="true" />
                 </Button>
               </TableCell>
             </TableRow>

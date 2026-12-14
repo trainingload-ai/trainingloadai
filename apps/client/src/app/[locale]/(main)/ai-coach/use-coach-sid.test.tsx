@@ -127,7 +127,7 @@ describe("useCoachSid", () => {
   });
 
   it("does not restore a leftover localStorage sid while the sidebar hook is mounted outside /ai-coach", () => {
-    mocks.pathname = "/plan";
+    mocks.pathname = "/calendar";
     window.localStorage.setItem("ai_coach_sid", EXISTING);
 
     const { result } = renderHook(() => useCoachSid());

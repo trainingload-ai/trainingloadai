@@ -60,7 +60,7 @@
     "hex": "Hex"
   },
   "sidebar": {
-    "home": "首頁",
+    "home": "概覽",
     "plan": "計劃",
     "dashboard": "概覽",
     "pmc": "體能管理",
@@ -80,8 +80,6 @@
     "calendarShort": "日曆",
     "coach": "教練",
     "trainingSpace": "訓練",
-    "focusChats": "聚焦置頂和目前對話",
-    "focusChatsEmpty": "暫無置頂或目前對話",
     "searchChats": "搜尋對話",
     "searchChatsPlaceholder": "輸入對話標題或關鍵字",
     "loadingChats": "正在載入對話…",
@@ -93,6 +91,11 @@
     "expand": "展開側邊欄",
     "collapse": "收起側邊欄",
     "resize": "調整側邊欄寬度"
+  },
+  "MobileApp": {
+    "tabs": {
+      "today": "概覽"
+    }
   },
   "MobileCalendarTimeline": {
     "durationMinutes": "{minutes} 分鐘",
@@ -176,7 +179,10 @@
         "preview": "{sourceLabel} → {provider} ·「{activityName}」",
         "body": "我們嘗試將此活動從 **{sourceLabel}** 同步到 **{provider}**，但未成功。\n\n活動：「{activityName}」\n\n請檢查外部連線後重試。"
       }
-    }
+    },
+    "markAllRead": "全部標為已讀",
+    "markingAllRead": "標記中…",
+    "viewAll": "查看全部通知"
   },
   "AiCoachPage": {
     "workspace": {
@@ -186,7 +192,8 @@
       "openCalendar": "查看課表",
       "viewCalendar": "查看行事曆",
       "closePreview": "關閉預覽",
-      "resizePreview": "調整對話和預覽寬度"
+      "resizePreview": "調整對話和預覽寬度",
+      "openFullPage": "在完整頁面開啟"
     },
     "timeline": {
       "publicSummary": "思路摘要",
@@ -327,7 +334,10 @@
         "adjusting": "調整計畫參數",
         "weekProgress": "第 {current}/{total} 週"
       },
-      "calendarEditing": "調整課程安排"
+      "calendarEditing": "調整課程安排",
+      "regenerate": "重新產生",
+      "questionCancelledByUser": "已停止，可重新產生。",
+      "questionCancelledFactsChanged": "訓練資料已更新，可重新產生。"
     },
     "emptyChatHint": "直接提問，或從下面的建議開始。",
     "recentActions": "近期操作",
@@ -344,7 +354,8 @@
       "thinking": "思考",
       "standardMode": "標準模式",
       "deepMode": "深度推理",
-      "modelPurposeHint": "為本次請求選擇預設模型或服務商提供的推理模型。"
+      "modelPurposeHint": "為本次請求選擇預設模型或服務商提供的推理模型。",
+      "deepThinking": "深度思考"
     },
     "chatPlaceholder": "可以繼續追問訓練負荷、恢復或進步狀況…",
     "examplesTitle": "可以試下問",
@@ -667,7 +678,8 @@
         "USER_THRESHOLD_UPDATE": "已更新閾值",
         "USER_BODY_METRIC_UPDATE": "已記錄體重",
         "COMPETITION_EVENT_MUTATION": "已更新賽事"
-      }
+      },
+      "viewEntity": "查看詳情"
     },
     "decision": {
       "rejectedTitle": "未採用",
@@ -820,7 +832,8 @@
       "deleteAria": "刪除",
       "goSignIn": "登入",
       "backToCoach": "返回對話",
-      "openAiReview": "AI復盤"
+      "openAiReview": "AI復盤",
+      "clearSearch": "清除搜尋"
     },
     "reviews": {
       "title": "AI復盤",
@@ -1177,6 +1190,56 @@
       "pauseMotion": "暫停動畫",
       "resumeMotion": "播放動畫",
       "latest": "回到最新排課"
+    },
+    "metricCard": {
+      "expandDetails": "展開詳情",
+      "openFullAnalysis": "完整分析",
+      "showSnapshotData": "檢視快照資料明細",
+      "granularity": {
+        "DAY": "按日",
+        "WEEK": "按週彙整",
+        "MONTH": "按月彙整",
+        "QUARTER": "按季彙整",
+        "YEAR": "按年彙整"
+      },
+      "pmc": {
+        "ctl": "體能 CTL",
+        "atl": "疲勞 ATL",
+        "tsb": "狀態 TSB",
+        "load": "負荷",
+        "tsbPanelTitle": "狀態 TSB",
+        "optimalBand": "-30 ~ -10 最佳訓練"
+      },
+      "zones": {
+        "zone": "區間",
+        "distribution": "占比分布",
+        "time": "時長",
+        "range": "範圍"
+      },
+      "curve": {
+        "profile": "維度",
+        "level": "水準",
+        "value": "數值"
+      },
+      "comparison": {
+        "effective": "生效中"
+      },
+      "table": {
+        "period": "週期"
+      }
+    },
+    "sidePanel": {
+      "loading": "載入中",
+      "errorTitle": "Trainingload AI 暫時出現異常",
+      "errorDescription": "目前頁面不受影響，你可以重試開啟側欄或先關閉。",
+      "retry": "重試",
+      "close": "關閉",
+      "resizeLabel": "調整 Trainingload AI 側欄寬度",
+      "backToChat": "返回對話",
+      "historyTitle": "歷史會話",
+      "historyButton": "歷史對話",
+      "newChat": "新對話",
+      "openFullPage": "放大到完整頁面"
     }
   },
   "login": {
@@ -1359,48 +1422,6 @@
       },
       "account": {
         "title": "帳戶"
-      }
-    }
-  },
-  "AnalysisHubPage": {
-    "eyebrow": "工具",
-    "title": "訓練工具",
-    "description": "將常用訓練分析能力集中在一處，從累計進度、負荷趨勢到表現回顧，按問題進入對應工具。",
-    "soon": "即將推出",
-    "searchPlaceholder": "搜尋工具",
-    "noResults": "沒有匹配的工具",
-    "groups": {
-      "training": "訓練量與負荷",
-      "performance": "表現與指標"
-    },
-    "tools": {
-      "progression": {
-        "title": "累計進度",
-        "description": "按月或按年對比距離、時長、活動數和訓練負荷的累計曲線。"
-      },
-      "activityStats": {
-        "title": "活動統計",
-        "description": "查看訓練量、頻率和長期活動分佈。"
-      },
-      "pmc": {
-        "title": "PMC 負荷",
-        "description": "查看體能、疲勞、狀態和每日訓練負荷趨勢。"
-      },
-      "bestDistance": {
-        "title": "最佳距離",
-        "description": "回顧不同距離上的最佳表現和近期變化。"
-      },
-      "heartRate": {
-        "title": "心率",
-        "description": "趨勢、區間同負荷相關指標"
-      },
-      "power": {
-        "title": "功率",
-        "description": "功率曲線、區間同關鍵功率指標"
-      },
-      "pace": {
-        "title": "配速",
-        "description": "趨勢、分段同區間分佈"
       }
     }
   },
@@ -1910,9 +1931,9 @@
       },
       "loadSources": {
         "label": "負荷優先順序",
-        "placeholder": "功率 < 心率 < 配速",
+        "placeholder": "心率 › 功率 › 配速 › RPE",
         "search": "搜尋來源",
-        "description": "用優先順序揀選每日訓練負荷；留空會預設為「功率 < 心率 < 配速」。",
+        "description": "依優先順序選擇每日訓練負荷；留空則預設為「心率 › 功率 › 配速 › RPE」。",
         "options": {
           "POWER": "功率",
           "HEART_RATE": "心率",
@@ -1933,6 +1954,16 @@
         "label": "海拔閾值（m）",
         "placeholder": "例如 100",
         "default": "預設 3m"
+      },
+      "swimPoolLength": {
+        "label": "常用泳池長度",
+        "description": "AI 教練安排游泳課、新建游泳課預設泳池及手錶自動同步皆會優先使用此設定。",
+        "customLabel": "自訂泳池長度",
+        "unitLabel": "泳池長度單位",
+        "defaultTag": "預設",
+        "invalid": "請輸入 10 到 1000 之間的數字",
+        "saved": "已儲存常用泳池長度",
+        "saveFailed": "儲存泳池長度失敗"
       }
     },
     "calibrateButton": "由活動校準",
@@ -2050,8 +2081,6 @@
       "selectSport": "選擇運動",
       "selectBenchmark": "選擇基準",
       "referenceValue": "參考數值",
-      "current": "（目前）",
-      "currentUsed": "目前套用：{benchmark}",
       "columns": {
         "order": "排序",
         "name": "名稱",
@@ -2071,8 +2100,19 @@
       "sports": {
         "run": "跑步",
         "cycling": "單車",
-        "swim": "游泳"
-      }
+        "swim": "游泳",
+        "general": "通用"
+      },
+      "applyDefaultTemplate": "套用預設範本",
+      "benchmarkConvertedNotice": "已依目前基準閾值自動換算區間。",
+      "benchmarkTemplateNotice": "已重設為目前基準的預設百分比範本。",
+      "validation": {
+        "percentRange": "百分比區間須介於 {min}%–{max}% 之間，請勿直接填入秒數。",
+        "customPaceRange": "自訂配速須在合理生理範圍內（{range}）。",
+        "monotonicity": "區間下限須小於上限，且各區間須單調有序且不重疊。",
+        "invalidBounds": "請輸入有效的數字區間邊界。"
+      },
+      "inheritedFromGeneralHrNotice": "目前尚未單獨設定專項心率區間，已自動繼承通用心率區間。儲存後將為此運動建立獨立設定。"
     }
   },
   "ActivityTimeline": {
@@ -2312,9 +2352,10 @@
     }
   },
   "SwimOverview": {
-    "speed": "速度",
+    "speed": "平均配速",
     "strokes": "划水次數",
-    "swolf": "SWOLF"
+    "swolf": "SWOLF",
+    "noLengthData": "暫無可顯示的逐趟資料，可以查看上方的活動摘要。"
   },
   "ActivityNotFound": {
     "title": "搵唔到活動",
@@ -3370,6 +3411,31 @@
         "details": "Pace zones are calculated from your current training profile.",
         "noData": "No threshold pace is available yet. Complete a run with valid distance and time data.",
         "dependency": "Current threshold pace (TP) is {pace} {unit}. Pace zones that depend on TP are recalculated when TP changes."
+      },
+      "editInSettings": "前往設定修改 →",
+      "rangeYear": "1年",
+      "singlePointTrendHint": "記錄更多資料後將顯示變化趨勢",
+      "wPrime": {
+        "title": "W'",
+        "description": "無氧做功儲備",
+        "details": "W' 表示在超過臨界功率 (CP) 強度下可持續輸出的無氧做功儲備，反映衝刺、爬坡與高強度間歇的耐受能力。"
+      },
+      "dPrime": {
+        "title": "D'",
+        "description": "無氧距離儲備",
+        "details": "D' 表示在超過臨界速度 (CS) 配速下可持續完成的無氧距離儲備，反映高強度加速與衝刺能力。"
+      },
+      "aetPace": {
+        "title": "有氧閾值配速 (AeT)",
+        "description": "有氧閾值配速",
+        "details": "有氧閾值配速 (AeT) 反映輕鬆有氧耐力區間的上限配速，超過該強度後血乳酸開始高於基線水準。",
+        "unit": "/km"
+      },
+      "weight": {
+        "title": "體重",
+        "description": "體重趨勢",
+        "details": "體重直接影響推重比 (W/kg)、爬坡效率與跑步經濟性。持續記錄體重變化有助於平衡訓練負荷與恢復。",
+        "unit": "kg"
       }
     }
   },
@@ -3478,7 +3544,9 @@
     "bestDistance": "最佳距離",
     "notifications": "通知",
     "tools": "訓練工具",
-    "signOut": "登出"
+    "signOut": "登出",
+    "askCoach": "問 Trainingload AI",
+    "closeCoach": "關閉 Trainingload AI"
   },
   "settings": {
     "settings": "設定",
@@ -3654,7 +3722,8 @@
     "calendarSubscriptionReset": "重置訂閱連結",
     "calendarSubscriptionResetDone": "訂閱連結已重置",
     "aiSubmitted": "生成請求已提交",
-    "aiSubmitFailed": "生成請求提交失敗"
+    "aiSubmitFailed": "生成請求提交失敗",
+    "templates": "模板庫"
   },
   "CalendarSettings": {
     "title": "日曆設定",
@@ -3782,7 +3851,40 @@
     "selectedDateLabel": "已選日期",
     "viewDay": "查看當日",
     "planCycleLabel": "計畫週期",
-    "planWorkoutCount": "{count} 個訓練"
+    "planWorkoutCount": "{count} 個訓練",
+    "cardDensity": {
+      "expanded": {
+        "label": "展開",
+        "description": "標題、描述、圖表和訓練指標"
+      },
+      "medium": {
+        "label": "中",
+        "description": "標題、圖表和訓練指標，不含描述"
+      },
+      "compact": {
+        "label": "緊湊",
+        "description": "僅標題和訓練指標"
+      }
+    },
+    "workoutDetails": "檢視詳情",
+    "dragDialogHandle": "拖曳訓練課視窗，可使用方向鍵移動",
+    "dragDialogMoved": "訓練課視窗已移動",
+    "writeComment": "寫評論",
+    "sendComment": "傳送評論",
+    "interactions": {
+      "markersCleared": "已清除 {count} 天標記",
+      "markersUpdated": "已標記 {count} 天日程狀態",
+      "coachRangePrompt": "請結合我目前體能和日曆標記，幫我規劃或調整 {range} 的訓練課表。",
+      "activityFallback": "這次訓練",
+      "coachActivityPrompt": "請幫我回顧分析這次活動「{name}」，提供恢復和後續訓練建議。",
+      "activityDeleted": "活動已刪除",
+      "activityDeleteFailed": "刪除活動失敗",
+      "noWeekActivity": "本週暫無紀錄",
+      "selectedDays": "已選 {count} 天（{from} – {to}）",
+      "askCoach": "請 AI 調整",
+      "cancelSelection": "取消選取",
+      "dayMenuTrigger": "新增到 {date}"
+    }
   },
   "NewUserDialog": {
     "title": "首次使用設定",
@@ -3882,7 +3984,8 @@
     "disabled": "已關閉，不會向 AI 服務商傳送新資料",
     "privacyPolicy": "查看隱私權政策",
     "reviewAction": "查看分享說明",
-    "error": "無法儲存你的選擇，請檢查網路後再試一次。"
+    "error": "無法儲存你的選擇，請檢查網路後再試一次。",
+    "acceptShort": "同意"
   },
   "OnboardingPage": {
     "hero": {
@@ -3997,7 +4100,8 @@
       },
       "platforms": {
         "title": "連接平台",
-        "description": "連接你常用嘅訓練平台，後續活動可以自動同步。"
+        "description": "連接你常用嘅訓練平台，後續活動可以自動同步。",
+        "empty": "目前暫無可連接的平台，可以稍後在設定中配置。"
       },
       "upload": {
         "title": "上載活動文件",
@@ -4070,7 +4174,8 @@
       "toAiConsent": "繼續設定 AI",
       "uploadLater": "稍後上傳",
       "applyEstimate": "使用估算值",
-      "finish": "開始使用"
+      "finish": "開始使用",
+      "retry": "重試"
     },
     "done": {
       "toast": "設定完成"
@@ -4078,7 +4183,19 @@
     "errors": {
       "birthMonth": "請輸入有效的出生年月。",
       "height": "請輸入有效的身高。",
-      "save": "保存失敗，請稍後再試"
+      "save": "保存失敗，請稍後再試",
+      "weight": "請輸入有效的體重。",
+      "maxHR": "請輸入有效的最大心率。",
+      "restHR": "請輸入有效的靜息心率。",
+      "heartRateGap": "最大心率需至少高於靜息心率 40 bpm。",
+      "ftp": "請輸入 50 到 600 之間的 FTP。"
+    },
+    "picker": {
+      "confirm": "確定",
+      "clear": "清除",
+      "notSet": "未填寫",
+      "year": "年",
+      "month": "月"
     }
   },
   "WelcomeDialog": {
@@ -4113,9 +4230,9 @@
       "MARATHON": "全馬"
     },
     "backToGoal": "全部{goal}計畫",
-    "createDraft": "建立草稿計畫",
-    "creatingDraft": "正在建立草稿…",
-    "createDraftFailed": "無法建立草稿計畫，請檢查日期和訓練日後再試一次。",
+    "createDraft": "追加到目前訓練計畫",
+    "creatingDraft": "正在追加到訓練計畫…",
+    "createDraftFailed": "無法追加範本課程，請檢查日期和訓練日後再試一次。",
     "checkingAccess": "正在確認功能是否可用…",
     "memberCoachSummary": "計畫開始後，AI 教練會綜合訓練完成情況、訓練負荷、恢復狀態和日程變化，及時提出調整建議。",
     "officialTraining": "官方訓練",
@@ -4501,7 +4618,8 @@
       "HEART_RATE": "Heart rate",
       "POWER": "Power",
       "PACE": "Pace",
-      "UNSUPPORTED": "Unsupported"
+      "UNSUPPORTED": "Unsupported",
+      "CADENCE": "步頻 / 踏頻"
     },
     "targetSources": {
       "BASE": "Base value",
@@ -4533,7 +4651,11 @@
         "PADDLES": "手蹼",
         "PULL_BUOY": "浮力夾",
         "SNORKEL": "呼吸管"
-      }
+      },
+      "poolLengthLabel": "泳池長度",
+      "poolLengthCustom": "自訂泳池長度",
+      "poolLengthUnit": "泳池長度單位",
+      "poolMultipleWarning": "同步至 Garmin 時，游泳距離須為泳池長度（{poolLength}{unit}）的整數倍。"
     },
     "states": {
       "emptyStructure": "仲未有任何訓練步驟，先新增步驟或重複模組。",
@@ -4541,7 +4663,9 @@
       "noTargetInput": "目前目標類型唔需要額外輸入",
       "noZones": "暫無可用分區",
       "unsupportedTarget": "This legacy target type is not editable here yet",
-      "invalidRange": "起始值唔可以大過結束值"
+      "invalidRange": "起始值唔可以大過結束值",
+      "expandedStepCount": "已展開 {count} / {max} 步",
+      "stepLimitWarning": "展開總步數（{count} 步）超過 Garmin 上限（{max} 步），請精簡重複次數或步驟。"
     }
   },
   "SportCatalog": {
@@ -4678,11 +4802,15 @@
       },
       "notes": {
         "label": "備註",
-        "placeholder": "補充說明、注意事項或訓練備註…"
+        "placeholder": "補充說明、注意事項或訓練備註…",
+        "truncationHint": "已輸入 {count} / {limit} 字（同步 Garmin 超過 {limit} 字將被截斷）"
       },
       "rules": {
         "label": "規則",
         "placeholder": "貼上訓練描述或結構化內容…"
+      },
+      "name": {
+        "truncationHint": "已輸入 {count} / {limit} 字（同步 Garmin 超過 {limit} 字將被截斷）"
       }
     },
     "manual": {
@@ -4738,6 +4866,7 @@
     },
     "buttons": {
       "close": "關閉",
+      "backToDetails": "返回詳情",
       "delete": "刪除",
       "uploadFit": "上載 FIT",
       "validate": "校驗輸入",
@@ -4962,7 +5091,9 @@
       "activityCount": "{count} 項活動",
       "noPlanTarget": "暫無計劃目標",
       "chartAria": "本週實際負荷與計劃負荷",
-      "noData": "本週暫無負荷資料"
+      "noData": "本週暫無負荷資料",
+      "loadUnitHintLabel": "關於訓練負荷",
+      "loadUnitHint": "訓練負荷綜合時長與強度量化單次及週累計壓力，數值等效 TSS（訓練壓力分數）。"
     },
     "summary": {
       "title": "摘要",
@@ -5100,7 +5231,9 @@
       "actionFailed": "無法更新今日建議",
       "coachPrompt": "請根據今天的教練建議，和我一起判斷接下來怎麼做。",
       "trainingWindowClosed": "今天已不再適合安排新的訓練",
-      "workoutAlreadyExists": "今天已有計畫課次，無需重複加入"
+      "workoutAlreadyExists": "今天已有計畫課次，無需重複加入",
+      "askTrainingloadAi": "問 Trainingload AI",
+      "viewFullAdvice": "查看完整建議"
     },
     "workoutMatching": {
       "title": "確認訓練關聯",
@@ -5109,6 +5242,113 @@
       "manual": "手動關聯",
       "manualLabel": "手動關聯：{activity}",
       "workout": "訓練課程"
+    },
+    "workbenchSections": {
+      "runningAbility": "跑步能力",
+      "powerAbility": "功率能力",
+      "swimmingAbility": "游泳能力",
+      "zoneDistribution": "區間分佈",
+      "runningVolume": "跑量趨勢",
+      "cyclingVolume": "騎行量",
+      "swimmingVolume": "游泳量",
+      "triathlonVolume": "三項訓練量",
+      "fitnessCurve": "體能曲線（PMC）",
+      "strengthMetrics": "力量指標",
+      "recoveryAndHealth": "恢復與健康",
+      "currentState": "目前狀態",
+      "runningThresholds": "跑步閾值",
+      "cyclingThresholds": "騎行閾值",
+      "swimmingThresholds": "游泳閾值",
+      "triathlonThresholds": "三項閾值",
+      "thisWeek": "本週",
+      "strengthStats": "力量週頻次"
+    },
+    "workbenchConfigurator": {
+      "editDashboard": "編輯儀表板",
+      "done": "完成",
+      "cancel": "取消",
+      "presets": "預設",
+      "customized": "已自訂",
+      "resetCurrentPreset": "恢復目前預設的預設版面",
+      "editShort": "編輯",
+      "switchPresetAria": "切換首頁預設",
+      "editDashboardAria": "編輯首頁版面",
+      "presetSheetTitle": "首頁預設",
+      "presetResetToast": "已恢復目前預設的預設版面",
+      "mainChartsTab": "主圖表",
+      "statusMetricsTab": "狀態與指標",
+      "columnTabsAria": "儀表板分區",
+      "addMetricShort": "指標",
+      "addMetricAria": "新增指標 {title}",
+      "addSection": "新增區塊",
+      "newSectionPlaceholder": "輸入新區塊標題...",
+      "sectionTitlePlaceholder": "區塊標題",
+      "emptySectionHint": "點擊右上角「+」新增指標卡",
+      "lockedSectionBadge": "固定",
+      "dragSectionAria": "拖曳排序區塊 {title}",
+      "dragWidgetAria": "拖曳排序指標 {title}",
+      "deleteSectionAria": "刪除區塊 {title}",
+      "removeWidgetAria": "移除指標 {title}",
+      "presetNames": {
+        "running": "跑步",
+        "cycling": "騎乘",
+        "swimming": "游泳",
+        "triathlon": "鐵人三項",
+        "strength": "力量"
+      }
+    },
+    "workbenchWidgets": {
+      "paceZonesRun": "跑步配速區間",
+      "paceZonesCycling": "騎乘速度區間",
+      "paceZonesSwim": "游泳配速區間",
+      "powerZonesCycling": "騎乘功率區間",
+      "hrZones": "心率區間",
+      "hrZonesRun": "跑步心率區間",
+      "hrZonesCycling": "騎乘心率區間",
+      "hrZonesSwim": "游泳心率區間",
+      "totalVolumeKg": "力量總容量",
+      "sessions": "力量次數",
+      "totalSets": "力量總組數",
+      "speedRun": "跑步配速",
+      "speedCycling": "騎乘速度",
+      "speedSwim": "游泳配速",
+      "weekSpeedRun": "跑步本週配速",
+      "weekSpeedCycling": "騎乘本週速度",
+      "weekSpeedSwim": "游泳本週配速"
+    },
+    "workbenchUnits": {
+      "sessions": "次",
+      "sets": "組",
+      "steps": "步"
+    },
+    "deepAnalytics": {
+      "range30d": "30天",
+      "range90d": "90天",
+      "rangeYtd": "今年",
+      "closeFocusedView": "關閉篩選檢視",
+      "noDataInRange": "所選時間範圍內暫無資料",
+      "dailyTss": "日負荷",
+      "dailyLoad": "當日負荷",
+      "tsbPanelTitle": "狀態 TSB",
+      "optimalBandLabel": "-30 ~ -10 最佳訓練",
+      "profile": "維度",
+      "level": "能力",
+      "power": "功率",
+      "peakPower": "峰值功率",
+      "weekly5m": "週峰值 5m",
+      "best5m": "5分鐘最高",
+      "neuromuscular": "神經肌肉",
+      "anaerobic": "無氧能力",
+      "vo2Max": "最大攝氧",
+      "threshold": "閾值能力",
+      "distance": "距離",
+      "pace": "配速",
+      "bestPace": "最佳配速",
+      "duration": "時長",
+      "hr": "心率",
+      "peakHr": "峰值心率",
+      "wkg": "推重比",
+      "levelDistribution": "能力分佈"
     }
   },
   "V2PlanPage": {
@@ -5414,7 +5654,8 @@
       "enableSourceImport": "開啟來源匯入",
       "checkSourceConnection": "檢查來源連線",
       "dataUnavailable": "目前只有活動摘要，暫未取得詳細記錄。",
-      "why": "為什麼"
+      "why": "為什麼",
+      "thirdPartySource": "第三方來源"
     },
     "common": {
       "unknownTime": "未知時間",
@@ -5436,6 +5677,8 @@
       "more": "更多操作",
       "export": "匯出",
       "delete": "刪除",
+      "deleteSuccess": "活動已刪除",
+      "deleteFailed": "刪除活動失敗",
       "exportFailed": "匯出失敗，請稍後再試",
       "confirmDeleteTitle": "刪除此活動？",
       "confirmDeleteDescription": "刪除後無法復原。",
@@ -5564,6 +5807,48 @@
     "start": {
       "iconAria": "開始計劃",
       "disabledHasActivePlan": "已有進行中嘅計劃，需先結束或暫停當前計劃"
+    },
+    "templateLibraryDialog": {
+      "title": "訓練計畫模板庫",
+      "description": "在視窗內瀏覽、預覽每週課表，並一鍵追加匯入到你的唯一主計畫。",
+      "loadingTemplate": "載入模板中...",
+      "backToTemplates": "返回模板列表",
+      "detailSubtitle": "{weeks} 週 · 每週 {days} 練 · 追加匯入不會覆蓋既有課次",
+      "goal5k": "5K",
+      "goal10k": "10K",
+      "goalHalfMarathon": "半馬 21.1K",
+      "goalMarathon": "全馬 42.2K",
+      "emptyForDistance": "此距離暫無可用模板",
+      "failedToLoad": "無法載入該模板，請稍後重試",
+      "failedToPreview": "無法產生模板預覽，請稍後重試",
+      "importSuccess": "已將「{title}」追加匯入至你的訓練計畫",
+      "defaultTemplateName": "模板",
+      "importFailed": "匯入失敗，請稍後重試",
+      "weeksShort": "{weeks} 週",
+      "daysPerWeekShort": "每週 {days} 練",
+      "bestForPrefix": "適合：",
+      "startDate": "開始日期",
+      "trainingDays": "每週訓練日",
+      "selectDays": "選擇訓練日",
+      "weekdaySeparator": "、",
+      "weekdayMon": "週一",
+      "weekdayTue": "週二",
+      "weekdayWed": "週三",
+      "weekdayThu": "週四",
+      "weekdayFri": "週五",
+      "weekdaySat": "週六",
+      "weekdaySun": "週日",
+      "cycleDuration": "週期長度",
+      "weeksOption": "{weeks} 週",
+      "weeklyPreviewHeading": "完整週課表預覽（共 {weeks} 週）",
+      "updatingPreview": "正在更新預覽...",
+      "sessionsCount": "{count} 節訓練",
+      "keySession": "重點課",
+      "customizeWithAi": "交由 Trainingload AI 客製化",
+      "customizePrompt": "我想參考官方模板「{title}」（{weeks} 週，每週 {days} 練），計畫從 {startDate} 開始。請結合我最近的體能與負荷狀態，幫我評估是否合適並制定本週餘下與下週的客製化課表。",
+      "importing": "正在匯入...",
+      "importAction": "直接匯入到我的計畫",
+      "weekLabel": "第 {week} 週"
     }
   },
   "V2DayPage": {
@@ -6379,73 +6664,6 @@
       }
     }
   },
-  "V2MetricsPage": {
-    "metricCards": {
-      "trainingLoad": {
-        "title": "训练负荷",
-        "body": "查看 CTL、ATL 与疲劳变化。"
-      },
-      "power": {
-        "title": "功率",
-        "body": "管理 FTP 与功率区间。"
-      },
-      "heartRate": {
-        "title": "心率",
-        "body": "检查阈值心率与心率漂移。"
-      },
-      "pace": {
-        "title": "配速",
-        "body": "查看跑步阈值与配速趋势。"
-      }
-    },
-    "toast": {
-      "inProgress": "功能开发中"
-    },
-    "header": {
-      "badge": "指标",
-      "title": "训练指标",
-      "description": "把负荷、功率、心率和配速放到同一个视图里。",
-      "coreMetric": "核心指标"
-    },
-    "loadTrend": {
-      "title": "负荷趋势",
-      "viewLoad": "查看负荷",
-      "currentDone": "当前疲劳",
-      "emptyTitle": "暂无负荷趋势",
-      "emptyDescription": "上传或同步活动后，系统会计算训练负荷并展示趋势。"
-    },
-    "entry": {
-      "title": "指标入口"
-    },
-    "recentTrends": {
-      "title": "近期变化",
-      "fitnessUp": {
-        "title": "体能趋势"
-      },
-      "fatigueHigh": {
-        "title": "疲劳状态"
-      },
-      "efficiencyStable": {
-        "title": "效率观察"
-      }
-    },
-    "explanation": {
-      "title": "说明",
-      "body": "这些指标基于活动数据和个人阈值计算，用来辅助判断训练负荷与恢复节奏。"
-    },
-    "weeklyFocus": {
-      "title": "本周关注",
-      "loadProgress": {
-        "label": "急慢性负荷比"
-      },
-      "hrDrift": {
-        "label": "恢复压力"
-      },
-      "intensityDistribution": {
-        "label": "单调性"
-      }
-    }
-  },
   "TimeFilters": {
     "granularity": {
       "placeholder": "選擇時間粒度",
@@ -6497,7 +6715,11 @@
       "relativeIntensity": "相對強度",
       "estimatedIf": "估算強度（IF）",
       "schematic": "訓練結構示意",
-      "time": "時間"
+      "time": "時間",
+      "duration": "時長",
+      "cadence": "踏頻",
+      "target": "目標",
+      "targetNotSet": "未設定數值目標"
     },
     "empty": "暫無視覺化資料"
   },
@@ -7000,7 +7222,21 @@
     "back": "返回",
     "forward": "前進",
     "navigation": "視窗導覽",
-    "appName": "Trainingload.ai 個人版"
+    "appName": "Trainingload.ai 個人版",
+    "breadcrumbLabel": "麵包屑導覽",
+    "breadcrumbs": {
+      "health": "健康",
+      "notifications": "通知",
+      "stats": "統計",
+      "search": "搜尋",
+      "activityDetail": "活動詳情",
+      "fitnessMetric": "體能指標",
+      "templates": "計畫範本",
+      "planDetail": "訓練計畫",
+      "createPlan": "建立計畫",
+      "exerciseLibrary": "動作庫",
+      "day": "當日訓練"
+    }
   },
   "VdotForecast": {
     "expected": "四週後預計最大攝氧量 {value}",
@@ -7256,37 +7492,37 @@
         "DISCARDED": "已放棄草稿"
       },
       "issues": {
-        "FIXED_REST_DAY": "仍有課程落在固定休息日。",
-        "UNAVAILABLE_DATE": "課程落在無法訓練的日期。",
-        "DAILY_TIME_BUDGET": "當天課程總時長超過可用時間。",
-        "DAILY_TIME_UNVERIFIED": "當天課程總時長暫時無法核實。",
-        "CALENDAR_REVIEW_FAILED": "計畫可能已有變化，請檢查受影響課程後重新核對。",
-        "DUPLICATE_POSITION": "Courses share the same calendar slot. Adjust their date or order.",
-        "EMPTY_PLAN": "No executable training courses remain. Retain at least one course.",
-        "EMPTY_TRAINING_WEEK": "No training remains this week. Check whether a full rest week is intended.",
-        "INVALID_PERIOD": "Check the plan duration.",
-        "INVALID_SCHEDULE": "A course has an invalid week or day.",
-        "LONG_SESSION_NOT_REDUCED": "Check the long session reduction in the recovery week.",
-        "MISSING_DISCIPLINE": "Courses for a required sport are missing.",
-        "PHASE_COVERAGE": "Training phases do not cover the whole plan.",
-        "PHASE_TARGET_DURATION": "Phase duration is outside the agreed target range.",
-        "PHASE_TARGET_MISMATCH": "Course phases differ from the agreed overall plan.",
-        "POST_RECOVERY_LOAD_JUMP_REVIEW": "Check the load increase after the recovery week.",
-        "RECOVERY_LOAD_UNVERIFIED": "Recovery week load could not be verified.",
-        "RECOVERY_NOT_REDUCED": "Recovery week volume has not been reduced. Adjust the affected courses.",
-        "REPEATED_WEEKS_REVIEW": "Repeated weekly structure needs a progression review.",
-        "UNAVAILABLE_DAY": "A course falls on an unavailable weekday.",
-        "UNBOUNDED_DISTANCE_SESSION": "A distance-based course needs a duration range.",
-        "UNKNOWN_DURATION": "Unknown course durations prevent a complete weekly total.",
-        "VOLUME_JUMP_REVIEW": "Check the increase in weekly training volume.",
-        "WEEKDAY_BUDGET_START_DATE_REQUIRED": "Confirm the plan start date to check daily time limits.",
-        "WEEKLY_DAY_BUDGET": "Training days exceed weekly availability.",
-        "WEEK_TARGET_COVERAGE": "Some weeks are missing training targets.",
-        "WEEK_TARGET_DURATION": "Weekly course duration is outside the plan target range.",
-        "WEEK_TARGET_LOAD": "Weekly load is outside the plan target range.",
-        "WEEK_TARGET_LOAD_UNVERIFIED": "Weekly load could not be fully verified.",
-        "WEEK_TARGET_TRAINING_DAYS": "Training days differ from the weekly target range.",
-        "DAILY_TIME_BUDGET_REVIEW": "The combined daily duration needs a review."
+        "FIXED_REST_DAY": "有課程仍排在固定休息日。",
+        "UNAVAILABLE_DATE": "有課程落在不可訓練日期。",
+        "DAILY_TIME_BUDGET": "當日合併訓練時間超過可用時長。",
+        "DAILY_TIME_UNVERIFIED": "無法驗證當日總訓練時長。",
+        "CALENDAR_REVIEW_FAILED": "計畫可能已變更，請核對受影響的課程並重新檢查。",
+        "DUPLICATE_POSITION": "多節課程佔用了相同課位，請調整日期或順序。",
+        "EMPTY_PLAN": "沒有剩餘可執行的訓練課程，請至少保留一節課。",
+        "EMPTY_TRAINING_WEEK": "本週沒有剩餘訓練課程，請確認是否規劃為完整休息週。",
+        "INVALID_PERIOD": "請檢查計畫週期長度。",
+        "INVALID_SCHEDULE": "課程的週數或日期無效。",
+        "LONG_SESSION_NOT_REDUCED": "請檢查恢復週長距離課的減量幅度。",
+        "MISSING_DISCIPLINE": "缺少必需運動項目的課程。",
+        "PHASE_COVERAGE": "訓練階段未完整覆蓋整個計畫。",
+        "PHASE_TARGET_DURATION": "階段時長超出約定的目標範圍。",
+        "PHASE_TARGET_MISMATCH": "課程階段與約定的整體計畫不一致。",
+        "POST_RECOVERY_LOAD_JUMP_REVIEW": "請檢查恢復週後的負荷增幅。",
+        "RECOVERY_LOAD_UNVERIFIED": "無法驗證恢復週的訓練負荷。",
+        "RECOVERY_NOT_REDUCED": "恢復週訓練量尚未調降，請調整受影響課程。",
+        "REPEATED_WEEKS_REVIEW": "重複的週結構需要檢視漸進安排。",
+        "UNAVAILABLE_DAY": "有課程落在不可訓練的星期幾。",
+        "UNBOUNDED_DISTANCE_SESSION": "距離型課程需要設定預計時長範圍。",
+        "UNKNOWN_DURATION": "部分課程缺少時長，無法計算完整週總時長。",
+        "VOLUME_JUMP_REVIEW": "請檢查每週訓練量的增幅。",
+        "WEEKDAY_BUDGET_START_DATE_REQUIRED": "請先確認計畫開始日期以檢查每日時長上限。",
+        "WEEKLY_DAY_BUDGET": "每週訓練天數超過可用天數。",
+        "WEEK_TARGET_COVERAGE": "部分訓練週缺少訓練目標。",
+        "WEEK_TARGET_DURATION": "每週課程總時長超出計畫目標範圍。",
+        "WEEK_TARGET_LOAD": "每週訓練負荷超出計畫目標範圍。",
+        "WEEK_TARGET_LOAD_UNVERIFIED": "每週訓練負荷未能完整驗證。",
+        "WEEK_TARGET_TRAINING_DAYS": "每週訓練天數與目標範圍不符。",
+        "DAILY_TIME_BUDGET_REVIEW": "當日合併訓練時長需要重新檢視。"
       },
       "week": "第 {week} 週",
       "pendingDelete": "待刪除",
@@ -7299,6 +7535,7 @@
       "legendDelete": "刪除：原位標記待刪除",
       "legendSkip": "略過：保留課程與日期",
       "undo": "復原這項變更",
+      "undoShort": "復原",
       "courseDay": "Week {week} · day {day}",
       "block": "Weeks {from}–{to}",
       "save": "保存",
@@ -7307,7 +7544,87 @@
       "waitingForCoach": "已儲存，等待教練評估",
       "evaluating": "已儲存，教練評估中",
       "evaluated": "已儲存，教練評估完成",
-      "reviewIncomplete": "已儲存，評估未完成"
+      "reviewIncomplete": "已儲存，評估未完成",
+      "pendingSummary": "您有 {count} 項變更，請確認",
+      "confirmChanges": "確認變更",
+      "conflictTitle": "目標日期已有日程，仍要調課？",
+      "conflictDescription": "以下日期已標記為休息、疾病、受傷、假期或賽事。請確認是否仍要安排訓練；原有標記會保留。",
+      "confirmDespiteConflicts": "接受衝突並確認",
+      "partiallyApplied": "已套用 {count} 項變更，其餘未套用，請重新查看。",
+      "partiallyCancelled": "已取消 {count} 項變更，其餘待確認內容仍保留。",
+      "needsReassessment": "課表已更新，請重新評估此項變更。",
+      "reassess": "重新評估",
+      "reassessPrompt": "請根據最新課表重新評估這項課程變更，保留原請求的完整範圍，讀取相關日期的日曆標記和賽事。產生新的變更草稿供我確認，先不要套用。",
+      "pendingAdd": "待新增",
+      "badgeAdd": "新增",
+      "badgeDelete": "刪除",
+      "badgeMove": "改期",
+      "badgeUpdate": "調整",
+      "summaryReady": "待確認變更 ({count})",
+      "summaryConflictCount": "含 {count} 項衝突",
+      "summaryChecking": "正在核對變更 ({count})...",
+      "summaryWaitingCoach": "等待教練說明完成 ({count})...",
+      "summaryBlocked": "變更需調整",
+      "discardShort": "放棄",
+      "groupSchedule": "課表變更",
+      "groupDayMarkers": "行事曆狀態",
+      "groupMetrics": "體能指標",
+      "groupCompetitions": "賽事",
+      "groupMemory": "記憶",
+      "groupActivities": "活動",
+      "inlineConflict": "{date} 標記為{kind}",
+      "badgeClear": "清除",
+      "badgeCancel": "取消",
+      "badgeRestore": "恢復",
+      "badgeForget": "遺忘",
+      "proposalBefore": "變更前",
+      "proposalAfter": "變更後",
+      "proposalZoneImpact": "區間與負荷影響",
+      "proposalMemoryDiff": "athlete.md 變更對比",
+      "proposalMemoryVersion": "版本 v{version}",
+      "proposalDeleteWarning": "確認後將永久刪除該條活動記錄並重算訓練負荷。",
+      "proposalDates": "涉及日期",
+      "proposalNote": "備註",
+      "proposalAction": "操作",
+      "proposalLocation": "地點",
+      "proposalImportance": "重要程度",
+      "loadPreviewSummary": "預計負荷變化 {delta}",
+      "loadPreviewNextWeekTsb": "下週末預計 TSB {tsb}",
+      "loadGuardrailWeeklyRamp": "週負荷增幅 +{pct}%（{weekStart} 起）",
+      "loadGuardrailDeepFatigue": "預計 TSB 降至 {tsb}（{date}），注意恢復",
+      "loadGuardrailConsecutiveHard": "連續 {days} 天高負荷訓練（至 {date}）",
+      "badgeLink": "關聯",
+      "badgeUnlink": "解除關聯",
+      "proposalActivity": "活動",
+      "proposalLinkedWorkout": "關聯課表",
+      "proposalPreviousWorkout": "原關聯課表",
+      "proposalViewActivity": "查看活動詳情",
+      "reviewRequired": "目前草稿尚未完成核對，請重新核對或放棄後重試。",
+      "coachReviewIncomplete": "教練評估尚未完成，請等待回覆結束後再確認。",
+      "planChanged": "正式課表在草稿產生後已發生變化，請放棄目前草稿或讓教練依最新課表重新調整。",
+      "operationInProgress": "目前仍有處理中的課表操作，請稍候完成後再試。",
+      "conflictRefreshNeeded": "部分日期與休息日或賽事存在衝突，已載入最新衝突資訊，請核對後再確認。",
+      "zoneImpactPower": "將重算功率區間",
+      "zoneImpactHr": "將重算心率區間",
+      "zoneImpactPace": "將重算配速區間",
+      "zoneImpactVo2max": "將更新 VO2max 參考值",
+      "destructiveReviewTitle": "確認永久刪除活動",
+      "destructiveReviewDescription": "確認前請核對即將永久刪除的活動紀錄，此操作無法復原。",
+      "confirmDestructive": "確認永久刪除",
+      "pendingChangedNotice": "待確認變更已更新，請先檢視最新明細後再確認。",
+      "proposalCleared": "已清空",
+      "proposalDistance": "距離",
+      "proposalTargetTime": "目標時間",
+      "proposalStartTime": "出發時間",
+      "proposalTimezone": "時區",
+      "proposalTitle": "名稱",
+      "proposalSport": "運動",
+      "proposalGoalType": "目標類型",
+      "proposalDate": "日期",
+      "proposalEndDate": "結束日期",
+      "proposalTargetDayManual": "目標日原手動值",
+      "proposalTargetDayEffective": "目標日生效值",
+      "proposalChanges": "變更欄位"
     }
   },
   "RollingPlan": {
@@ -7474,5 +7791,176 @@
     "chooseCourse": "選擇課程",
     "skipCourse": "不關聯課程",
     "noCourses": "當天沒有可關聯的力量課程。"
+  },
+  "CalendarSchedule": {
+    "types": {
+      "COMPETITION": "賽事",
+      "SICK": "疾病",
+      "INJURED": "受傷",
+      "REST": "休息日",
+      "VACATION": "假期",
+      "NOTE": "備註"
+    },
+    "dialog": {
+      "create": "新增{type}",
+      "edit": "編輯{type}",
+      "view": "{type}",
+      "description": "管理日曆中的賽事與日程安排。",
+      "competitionDescription": "設定比賽日期、重要程度與備註資訊。"
+    },
+    "fields": {
+      "type": "類型",
+      "title": "標題",
+      "startDate": "開始日期",
+      "endDate": "結束日期",
+      "description": "描述（選填）",
+      "titlePlaceholder": "輸入日程標題",
+      "competitionNamePlaceholder": "例如：秋季半程馬拉松",
+      "descriptionPlaceholder": "填寫目標成績、備賽備註或提醒（可選）"
+    },
+    "validation": {
+      "rangeTooLong": "日程標記最多支援 60 天。"
+    },
+    "feedback": {
+      "saved": "已儲存日程",
+      "removed": "已刪除日程"
+    },
+    "actions": {
+      "delete": "刪除",
+      "cancel": "取消",
+      "save": "儲存"
+    },
+    "importance": {
+      "CRITICAL": "極其重要",
+      "HIGH": "重要",
+      "MEDIUM": "一般",
+      "LOW": "較低"
+    }
+  },
+  "TrainingCompletion": {
+    "title": "訓練完成情況",
+    "weeklySessions": "本週完成課次",
+    "completedScheduled": "已完成 / 已安排",
+    "weeklyDaily": "本週每日課次",
+    "date": "日期",
+    "completed": "已完成",
+    "scheduled": "已安排",
+    "throughToday": "截至今日完成率",
+    "completionProgress": "截至今日已安排課次的完成比例",
+    "dueSummary": "本週截至今日 {completed} / {total} 節 · 未來課次不計入",
+    "noDue": "本週截至今日暫無安排",
+    "recent": "近 4 週完成紀錄",
+    "sessionsUnit": "節",
+    "trainingDays": "{count} 個訓練日",
+    "recentDaily": "近 28 天每日完成課次",
+    "rangeByDate": "{from} – {to} · 按課表日期統計",
+    "weekNavigation": "查看訓練週",
+    "weekLabel": "訓練週",
+    "weekNumber": "第 {week} 週",
+    "intensityLegend": "淺 → 深：完成課次由少到多",
+    "earlier": "載入更早的訓練週"
+  },
+  "CalendarWorkoutSession": {
+    "overview": "概覽",
+    "workout": "課表",
+    "activity": "活動",
+    "comments": "評論",
+    "comparison": "訓練對照",
+    "actual": "實際",
+    "planned": "計劃",
+    "duration": "時長",
+    "distance": "距離",
+    "load": "負荷",
+    "recorded": "已記錄活動",
+    "doneWithoutRecord": "訓練已完成，待補充活動記錄",
+    "noActivity": "尚無活動記錄",
+    "strengthSummary": "已記錄 {exercises} 個動作，完成 {sets} 組",
+    "noStrengthDetails": "活動已關聯，尚無動作和組數明細。",
+    "loading": "正在讀取活動…",
+    "loadFailed": "無法讀取活動，請重試。",
+    "retry": "重試",
+    "linkedActivity": "關聯活動",
+    "activityFallback": "活動",
+    "manual": "手動記錄",
+    "manageLink": "管理關聯",
+    "strengthEmptyHint": "可以補錄實際完成的動作和組數，或關聯已有的力量活動。",
+    "emptyHint": "關聯已有活動後，可以在這裡查看實際訓練資料。",
+    "logStrength": "補錄力量活動",
+    "linkExisting": "關聯已有活動",
+    "processing": "活動已儲存，正在處理訓練資料…",
+    "externalSync": {
+      "groupLabel": "第三方平台同步狀態",
+      "lastSyncedAt": "上次同步：{time}",
+      "toastSynced": "已同步至 {provider}",
+      "toastQueued": "已加入 {provider} 同步佇列",
+      "toastUnsupported": "{provider} 暫不支援同步此課表",
+      "toastFailed": "同步至 {provider} 失敗",
+      "statuses": {
+        "synced": "已同步",
+        "degraded": "已同步（降級適配）",
+        "notSynced": "未同步",
+        "pending": "同步中",
+        "failed": "同步失敗",
+        "conflict": "同步衝突",
+        "unsupported": "不支援",
+        "outOfWindow": "未進入 7 天視窗",
+        "pastDate": "歷史日期"
+      },
+      "reasons": {
+        "outOfWindow": "僅同步未來 7 天內的計畫課表，進入視窗後將自動同步。",
+        "pastDate": "歷史日期不支援同步。",
+        "notPlanned": "僅計畫中且未關聯活動的課表支援同步。",
+        "unsupportedSport": "此平台暫不支援該運動類型。",
+        "unsupported": "此平台暫不支援該課表結構。",
+        "degraded": "部分訓練目標已降級適配以確保同步成功。",
+        "connectionInvalid": "連線授權已失效或缺少權限，請在設定中重新授權。",
+        "rateLimited": "平台介面限流，請稍後再試。",
+        "conflict": "課表同步發生衝突，可點擊重新同步。",
+        "failed": "同步失敗，可點擊重試。",
+        "targetRangeInvalid": "目標區間設定異常，請檢查帳戶中的配速／心率／功率區間設定後重試。",
+        "swimPoolRequired": "缺少泳池長度設定，請補充泳池長度後重試。",
+        "stepLimitExceeded": "訓練步驟超出平台上限。"
+      },
+      "actions": {
+        "clickSync": "點擊立即同步",
+        "clickResync": "點擊重新同步"
+      }
+    }
+  },
+  "AthleteMemory": {
+    "title": "運動員記憶",
+    "description": "教練會在每輪對話開始時讀取這份文件。你可以檢視並直接編輯。",
+    "toggleTitle": "跨對話記憶",
+    "consentRequired": "請先在「隱私與 AI」中開啟 AI 資料共享，再啟用記憶。",
+    "unavailable": "伺服器功能尚未開啟，暫時無法使用記憶。",
+    "updatedAt": "最近更新：{date}",
+    "edit": "編輯記憶",
+    "save": "儲存修改",
+    "cancel": "取消",
+    "loading": "載入中…",
+    "retry": "重試",
+    "loadErrorTitle": "暫時無法讀取記憶",
+    "loadErrorDescription": "請檢查網路連線後重試。現有記憶不會受到影響。",
+    "saveError": "無法儲存記憶變更。",
+    "updated": "記憶已更新",
+    "preferenceEnabled": "跨對話記憶已開啟",
+    "preferenceDisabled": "跨對話記憶已關閉",
+    "memoriesCleared": "已刪除全部跨對話記憶",
+    "clearAction": "刪除全部記憶",
+    "clearConfirmTitle": "清空所有已儲存的記憶？",
+    "exportError": "無法匯出記憶。",
+    "documentDescription": "教練會在每輪對話開始時讀取這份文件。你可以檢視並直接編輯。",
+    "documentLabel": "記憶內文",
+    "documentHelp": "支援 Markdown，最多 {count} 字元。儲存空白文件可清空內文。",
+    "documentConflict": "文件已更新，你的編輯已保留。請對照最新內容後再儲存。",
+    "latestDocument": "最新文件",
+    "reviewedLatest": "以此版本繼續編輯",
+    "saving": "正在儲存…",
+    "clearDescription": "清空文件並關閉跨對話記憶。",
+    "export": "下載 Markdown",
+    "toggleDescription": "持續維護你的訓練背景、長期偏好、目前目標和近期狀況。",
+    "emptyDescription": "尚未儲存記憶。你可以直接補充，也可以讓教練從後續對話中整理。",
+    "clearConfirmDescription": "這會清空 athlete.md 並關閉記憶，此操作無法復原。",
+    "back": "返回"
   }
 }

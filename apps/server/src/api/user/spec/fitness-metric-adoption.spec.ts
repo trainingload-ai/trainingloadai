@@ -334,7 +334,7 @@ describe('fitness metric adoption', () => {
         where: expect.objectContaining({
           NOT: {
             source: MetricSource.MANUAL,
-            changeSource: ChangeSource.SYSTEM_CALCULATED,
+            changeSource: { equals: ChangeSource.SYSTEM_CALCULATED, not: null },
           },
         }),
       }),
@@ -349,7 +349,7 @@ describe('fitness metric adoption', () => {
         where: expect.objectContaining({
           NOT: {
             source: 'MANUAL',
-            changeSource: 'SYSTEM_CALCULATED',
+            changeSource: { equals: 'SYSTEM_CALCULATED', not: null },
           },
         }),
       }),

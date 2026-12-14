@@ -1,8 +1,12 @@
 "use client";
 
+import { CoachCourseDetailProvider } from "@/components/coach-panel/CoachCourseChangeTarget";
+import { consumeCoachSidExpandingKeepalive } from "@/components/coach-panel/coach-handoff-keepalive";
+
 import { getRestoredPlanDecisionApply } from "@shared/plan-proposal-receipt";
 import { invalidateAfterPlanMutation } from "@/lib/query-invalidation";
 
+import dynamic from "next/dynamic";
 import {
   useCallback,
   useEffect,
@@ -25,14 +29,22 @@ import {
   isCoachTextSegment,
 } from "@shared/ai-coach-run-contract";
 import { CoachChatProvider } from "./coach-chat-provider";
+import { CoachConsentGateContext } from "./coach-consent-gate-context";
 import { coachRunRequest } from "./coach-run-request";
 import { useLocale, useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { useQueryClient } from "@tanstack/react-query";
+import { usePublicDemo } from "@/public-demo/public-demo-provider";
 import { useViewerSession } from "@/public-demo/use-viewer-session";
 import { getLoginHrefWithCallback } from "@/lib/auth-callback";
 import { useRouter } from "@/i18n/navigation";
-import { notifyAiDataConsentRequiredFromResponse } from "@/lib/ai-data-consent-events";
+import {
+  isAiDataConsentRequiredCode,
+  notifyAiDataConsentRequired,
+  notifyAiDataConsentRequiredFromResponse,
+  subscribeToAiDataConsentRequired,
+} from "@/lib/ai-data-consent-events";
+import type { AiDataConsentStatus } from "@/api/ai-data-consent";
 import { apiFetchErrorFromResponse } from "@/lib/api";
 import { resolveCoachVisibleErrorMessage } from "./coach-visible-error";
 import type { CoachUiMessage, CoachUiDataParts } from "@/lib/ai-coach-ui-parts";
@@ -40,14 +52,16 @@ import {
   aiCoachMessagesQueryKey,
   fetchCoachSessionMessages,
   invalidateCoachSessionLists,
+  rebaseCoachDecision,
 } from "@/api/ai-coach";
 import { allocateClientCoachSid } from "./coach-sid-model";
+import { CoachCourseReviewContext } from "./coach-course-review-context";
 import {
   buildCoachSendMessagesRequestBody,
   type CoachBranchRequestContext,
 } from "@/lib/ai-coach-stream";
 import { queryKeys } from "@/lib/query-keys";
-import { fetchAiOperation } from "@/api/ai-operations";
+import { fetchAiOperation, type AiOperationResult } from "@/api/ai-operations";
 import {
   aiOperationRequestFingerprint,
   operationIdForRequest,
@@ -62,21 +76,47 @@ import {
   type CoachRuntimeEntry,
 } from "./coach-runtime-entry";
 import { CoachSeedAutoStarter } from "./coach-seed-auto-starter";
-import { CoachThread } from "./coach-thread";
+import { CoachThread, type CoachContainerSurface } from "./coach-thread";
 import { CoachConversationWorkspace } from "./coach-conversation-workspace";
-import { readAiOperationFromSse } from "./coach-operation-event";
+import { CoachMarkdownSessionIdContext } from "./coach-markdown";
 import {
-  readStoredSessionIntent,
+  CoachComposerPrefillContext,
+  CoachConversationVariantContext,
+  CoachDetailHostContext,
+  CoachInlineAskContext,
+  CoachPendingChangesEnabledContext,
+  useCoachDetailHost,
+  type CoachComposerPrefillBus,
+  type CoachComposerPrefillPayload,
+  type CoachDetailHostContextValue,
+} from "./coach-preview-panel";
+import { readAiOperationFromPartData } from "./coach-operation-event";
+import {
   readStoredThinkingEnabled,
-  writeStoredSessionIntent,
   writeStoredThinkingEnabled,
 } from "./coach-runtime-storage";
 import { markCoachMessagesStale } from "./coach-message-cache";
 import { coachRowsToUiMessages } from "./coach-rows-to-ui-messages";
+import { createCoachCourseChangeRefresh } from "./coach-course-change-refresh";
+import {
+  COACH_RECOVERY_FOCUS_MIN_INTERVAL_MS,
+  COACH_RECOVERY_MAX_POLLS,
+  COACH_RECOVERY_POLL_INTERVAL_MS,
+  hasRunningCoachRun,
+  hasServerTranscriptChanged,
+} from "./coach-runtime-recovery";
 import {
   COACH_QUESTION_STALE_ERROR_CODE,
   COACH_TURN_ERROR_PART_TYPE,
 } from "@shared/coach-turn-error";
+
+const AiDataConsentDialog = dynamic(
+  () =>
+    import("@/components/ai-consent/AiDataConsentDialog").then(
+      (module) => module.AiDataConsentDialog,
+    ),
+  { ssr: false },
+);
 
 export type CoachConversationRuntimeProps = {
   children?: ReactNode;
@@ -84,11 +124,16 @@ export type CoachConversationRuntimeProps = {
   sid: string;
   initialMessages: CoachUiMessage[];
   variant?: "page" | "embedded";
+  containerSurface?: CoachContainerSurface;
+  pendingChangesEnabled?: boolean;
+  aiConsentGranted?: boolean;
   persistSid?: (sid: string) => void;
   enableUrlSeed?: boolean;
   entry?: CoachRuntimeEntry;
+  onConsumeEntry?: (entryKey: string) => void;
   onPlanApplied?: (decisionId: string) => void;
   onTurnFinished?: () => void;
+  onRunningChange?: (running: boolean) => void;
   prepareOutgoingUserMessage?: (
     message: CoachUiMessage,
     messages: CoachUiMessage[],
@@ -102,23 +147,47 @@ export function CoachRuntimeProvider({
   sid,
   initialMessages,
   variant = "page",
+  containerSurface = "background",
+  pendingChangesEnabled = true,
+  aiConsentGranted,
   persistSid,
   enableUrlSeed = true,
   entry,
+  onConsumeEntry,
   onPlanApplied,
   onTurnFinished,
+  onRunningChange,
   prepareOutgoingUserMessage,
 }: CoachConversationRuntimeProps) {
   const locale = useLocale();
   const t = useTranslations("AiCoachPage");
   const operationErrorT = useTranslations("AiOperationErrors");
   const turnErrorT = useTranslations("CoachTurnErrors");
+  const courseChangeT = useTranslations("CalendarMove.workingDraft");
   const router = useRouter();
   const queryClient = useQueryClient();
+  const courseChangeRefresh = useMemo(
+    () => createCoachCourseChangeRefresh(queryClient),
+    [queryClient],
+  );
+  useEffect(() => () => courseChangeRefresh.cancel(), [courseChangeRefresh]);
   const { data: session } = useViewerSession();
+  const publicDemo = usePublicDemo();
   const [creatingSession, setCreatingSession] = useState(false);
   const [thinkingEnabled, setThinkingEnabled] = useState(false);
   const [turnError, setTurnError] = useState<string | null>(null);
+  const [consentDialogOpen, setConsentDialogOpen] = useState(false);
+  const [consentOverride, setConsentOverride] = useState<boolean | null>(null);
+  const consentOverrideRef = useRef<boolean | null>(null);
+  const aiConsentGrantedRef = useRef<boolean | undefined>(aiConsentGranted);
+  aiConsentGrantedRef.current = aiConsentGranted;
+  const pendingConsentActionRef = useRef<(() => void) | null>(null);
+  const pendingConsentCancelRef = useRef<(() => void) | null>(null);
+  const consentPromptedEntryKeyRef = useRef<string | null>(null);
+  const consentErrorTurnRef = useRef(false);
+  const consentFallbackHandledRef = useRef(false);
+  const lastOutgoingUserMessageRef = useRef<CoachUiMessage | null>(null);
+  const turnSessionListRefreshedRef = useRef(false);
   const sidRef = useRef(sid);
   const sidOverrideRef = useRef<string | null>(null);
   const pendingApplySidRef = useRef<string | null>(null);
@@ -129,22 +198,140 @@ export function CoachRuntimeProvider({
   const intentOverrideRef = useRef<string | null>(null);
   const branchContextRef = useRef<CoachBranchRequestContext | null>(null);
   const operationPollAbortRef = useRef<AbortController | null>(null);
+  const activeTurnOperationRef = useRef<{
+    operationId: string;
+    sessionSid: string;
+  } | null>(null);
+  const lastStreamOperationRef = useRef<AiOperationResult | null>(null);
   // The server streamed an inline failure part for the current turn; the card
   // in the transcript is the error state, so skip the banner and toast.
   const inlineTurnErrorRef = useRef(false);
   const staleQuestionRef = useRef(false);
   const historyRefreshRef = useRef<AbortController | null>(null);
+  const recoveryTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const lastFocusSyncAtRef = useRef(0);
   const chatRef = useRef<UseChatHelpers<CoachUiMessage> | null>(null);
   const mountedRef = useRef(false);
   const entryRef = useRef(entry);
+  const dispatchedEntriesRef = useRef(new Map<string, CoachRuntimeEntry>());
+  const onConsumeEntryRef = useRef(onConsumeEntry);
   const onPlanAppliedRef = useRef(onPlanApplied);
   const onTurnFinishedRef = useRef(onTurnFinished);
+  const onRunningChangeRef = useRef(onRunningChange);
   onTurnFinishedRef.current = onTurnFinished;
+  onRunningChangeRef.current = onRunningChange;
   entryRef.current = entry;
+  onConsumeEntryRef.current = onConsumeEntry;
   onPlanAppliedRef.current = onPlanApplied;
 
   persistSidRef.current = persistSid;
   prepareOutgoingUserMessageRef.current = prepareOutgoingUserMessage;
+
+  useEffect(() => {
+    consentOverrideRef.current = null;
+    setConsentOverride(null);
+  }, [aiConsentGranted]);
+
+  useEffect(
+    () =>
+      subscribeToAiDataConsentRequired(() => {
+        consentOverrideRef.current = true;
+        setConsentOverride(true);
+      }),
+    [],
+  );
+
+  const isConsentBlockedNow = useCallback(() => {
+    if (consentOverrideRef.current !== null) {
+      return consentOverrideRef.current;
+    }
+    if (aiConsentGrantedRef.current === false) return true;
+    if (aiConsentGrantedRef.current === true) return false;
+    const cached = queryClient.getQueryData<AiDataConsentStatus>(
+      queryKeys.ai.dataConsent(),
+    );
+    return cached !== undefined && cached.granted === false;
+  }, [queryClient]);
+
+  const aiConsentBlocked =
+    consentOverride !== null ? consentOverride : aiConsentGranted === false;
+
+  const requestAiDataConsent = useCallback(
+    (resume?: () => void, onCancel?: () => void) => {
+      pendingConsentActionRef.current = resume ?? null;
+      pendingConsentCancelRef.current = onCancel ?? null;
+      setConsentDialogOpen(true);
+    },
+    [],
+  );
+
+  const requestConsentIfNeeded = useCallback(
+    (resume?: () => void) => {
+      if (!isConsentBlockedNow()) return false;
+      requestAiDataConsent(resume);
+      return true;
+    },
+    [isConsentBlockedNow, requestAiDataConsent],
+  );
+
+  const handleBeforeChatSend = useCallback(
+    (resume: () => void) => !requestConsentIfNeeded(resume),
+    [requestConsentIfNeeded],
+  );
+
+  const stripFailedConsentTurn = useCallback(() => {
+    const failedUserId = lastOutgoingUserMessageRef.current?.id;
+    chatRef.current?.setMessages((current) => {
+      if (failedUserId) {
+        const index = current.findIndex((msg) => msg.id === failedUserId);
+        if (index !== -1) {
+          return current.slice(0, index);
+        }
+      }
+      if (
+        current.length >= 2 &&
+        current[current.length - 1]?.role === "assistant" &&
+        current[current.length - 2]?.role === "user"
+      ) {
+        return current.slice(0, -2);
+      }
+      if (
+        current.length >= 1 &&
+        current[current.length - 1]?.role === "assistant" &&
+        current[current.length - 1]?.parts.some(
+          (part) =>
+            part.type === COACH_TURN_ERROR_PART_TYPE &&
+            (isAiDataConsentRequiredCode(part.data.code) ||
+              isAiDataConsentRequiredCode(part.data.message)),
+        )
+      ) {
+        return current.slice(0, -1);
+      }
+      if (current.length >= 1 && current[current.length - 1]?.role === "user") {
+        return current.slice(0, -1);
+      }
+      return current;
+    });
+  }, []);
+
+  const handleConsentErrorFallback = useCallback(() => {
+    consentOverrideRef.current = true;
+    setConsentOverride(true);
+    setTurnError(null);
+    stripFailedConsentTurn();
+    if (consentFallbackHandledRef.current) return;
+    consentFallbackHandledRef.current = true;
+    const failedUserMessage = lastOutgoingUserMessageRef.current;
+    const resumeSend = failedUserMessage
+      ? () => {
+          void chatRef.current?.sendMessage({
+            role: "user",
+            parts: failedUserMessage.parts,
+          });
+        }
+      : undefined;
+    requestAiDataConsent(resumeSend);
+  }, [requestAiDataConsent, stripFailedConsentTurn]);
 
   useEffect(() => {
     sidRef.current = sid;
@@ -158,13 +345,174 @@ export function CoachRuntimeProvider({
     thinkingEnabledRef.current = thinkingEnabled;
   }, [thinkingEnabled]);
 
+  const cancelHistorySync = useCallback(() => {
+    historyRefreshRef.current?.abort();
+    historyRefreshRef.current = null;
+    if (recoveryTimerRef.current) {
+      clearTimeout(recoveryTimerRef.current);
+      recoveryTimerRef.current = null;
+    }
+  }, []);
+
+  const syncFromServer = useCallback(
+    (
+      targetSid: string,
+      options?: {
+        pollWhileRunning?: boolean;
+        forceSync?: boolean;
+        attempt?: number;
+      },
+    ) => {
+      if (!targetSid || !mountedRef.current || sidRef.current !== targetSid) {
+        return;
+      }
+      const chatStatus = chatRef.current?.status;
+      if (
+        !options?.forceSync &&
+        (chatStatus === "submitted" || chatStatus === "streaming")
+      ) {
+        return;
+      }
+      cancelHistorySync();
+      const controller = new AbortController();
+      historyRefreshRef.current = controller;
+      const attempt = options?.attempt ?? 0;
+
+      void fetchCoachSessionMessages(targetSid, controller.signal)
+        .then((rows) => {
+          if (
+            controller.signal.aborted ||
+            !mountedRef.current ||
+            sidRef.current !== targetSid
+          ) {
+            return;
+          }
+          const nextMessages = coachRowsToUiMessages(rows);
+          queryClient.setQueryData(aiCoachMessagesQueryKey(targetSid), rows);
+          const currentMessages = chatRef.current?.messages ?? [];
+          const changed = hasServerTranscriptChanged(
+            currentMessages,
+            nextMessages,
+          );
+          if (options?.forceSync || changed) {
+            chatRef.current?.setMessages(nextMessages);
+          }
+          const stillRunning = hasRunningCoachRun(nextMessages);
+          if (
+            options?.pollWhileRunning &&
+            stillRunning &&
+            attempt < COACH_RECOVERY_MAX_POLLS
+          ) {
+            recoveryTimerRef.current = setTimeout(() => {
+              recoveryTimerRef.current = null;
+              syncFromServer(targetSid, {
+                pollWhileRunning: true,
+                forceSync: true,
+                attempt: attempt + 1,
+              });
+            }, COACH_RECOVERY_POLL_INTERVAL_MS);
+          } else if (!stillRunning && changed) {
+            invalidateCoachSessionLists(queryClient);
+          }
+        })
+        .catch(() => {
+          if (!controller.signal.aborted) {
+            void markCoachMessagesStale(queryClient, targetSid);
+          }
+        });
+    },
+    [cancelHistorySync, queryClient],
+  );
+
+  const settleAiOperation = useCallback(
+    (
+      operation: AiOperationResult,
+      fallbackOperationId: string,
+      targetSid: string,
+    ) => {
+      if (
+        operation.status !== "COMPLETED" &&
+        operation.status !== "FAILED" &&
+        operation.status !== "ABANDONED"
+      ) {
+        return false;
+      }
+      operationPollAbortRef.current?.abort();
+      operationPollAbortRef.current = null;
+      const currentOperationId = operation.operationId || fallbackOperationId;
+      if (targetSid) {
+        clearPendingAiOperation(
+          "COACH_SESSION",
+          targetSid,
+          currentOperationId,
+        );
+        void markCoachMessagesStale(queryClient, targetSid);
+      }
+      return true;
+    },
+    [queryClient],
+  );
+
+  const pollPendingStreamOperation = useCallback(() => {
+    const pending = lastStreamOperationRef.current;
+    const turnOp = activeTurnOperationRef.current;
+    lastStreamOperationRef.current = null;
+    if (
+      !pending ||
+      (pending.status !== "STARTED" && pending.status !== "RUNNING")
+    ) {
+      return;
+    }
+    const currentOperationId =
+      pending.operationId || turnOp?.operationId || "";
+    const targetSid = turnOp?.sessionSid || sidRef.current;
+    if (!currentOperationId) return;
+
+    operationPollAbortRef.current?.abort();
+    const pollController = new AbortController();
+    operationPollAbortRef.current = pollController;
+    void (async () => {
+      let operation: AiOperationResult = pending;
+      while (!pollController.signal.aborted) {
+        await new Promise<void>((resolve) => {
+          const timer = setTimeout(resolve, 1_500);
+          const onAbort = () => {
+            clearTimeout(timer);
+            resolve();
+          };
+          pollController.signal.addEventListener("abort", onAbort, {
+            once: true,
+          });
+        });
+        if (pollController.signal.aborted) return;
+        try {
+          operation = await fetchAiOperation(
+            currentOperationId,
+            pollController.signal,
+          );
+        } catch {
+          continue;
+        }
+        if (
+          operation.status === "STARTED" ||
+          operation.status === "RUNNING"
+        ) {
+          continue;
+        }
+        break;
+      }
+      if (pollController.signal.aborted) return;
+      settleAiOperation(operation, currentOperationId, targetSid);
+    })();
+  }, [settleAiOperation]);
+
   useEffect(
     () => () => {
       operationPollAbortRef.current?.abort();
       operationPollAbortRef.current = null;
-      historyRefreshRef.current?.abort();
+      cancelHistorySync();
     },
-    [],
+    [cancelHistorySync],
   );
 
   useEffect(() => {
@@ -261,8 +609,11 @@ export function CoachRuntimeProvider({
         };
       },
       fetch: async (input, init) => {
-        historyRefreshRef.current?.abort();
+        cancelHistorySync();
         staleQuestionRef.current = false;
+        consentErrorTurnRef.current = false;
+        consentFallbackHandledRef.current = false;
+        turnSessionListRefreshedRef.current = false;
         setTurnError(null);
         inlineTurnErrorRef.current = false;
         const activeSid = await ensureSessionForSend();
@@ -281,15 +632,64 @@ export function CoachRuntimeProvider({
         url.searchParams.set("lang", locale);
         const sessionSid = sidRef.current || activeSid;
         url.searchParams.set("sid", sessionSid);
+        const headers = new Headers(init?.headers);
+        let requestBody: Record<string, unknown> | null = null;
+        if (init?.body && typeof init.body === "string") {
+          try {
+            requestBody = JSON.parse(init.body) as Record<string, unknown>;
+          } catch {
+            // Keep the original chat request body if it is not JSON.
+          }
+        }
+        const outgoingMessage = requestBody?.message as
+          | { id?: string }
+          | undefined;
+        const outgoingMessageId = outgoingMessage?.id;
+        const currentMessages = chatRef.current?.messages ?? [];
+        const matchedOutgoingUser =
+          (outgoingMessageId
+            ? currentMessages.find(
+                (msg) => msg.id === outgoingMessageId && msg.role === "user",
+              )
+            : undefined) ??
+          currentMessages.findLast((msg) => msg.role === "user") ??
+          null;
+        lastOutgoingUserMessageRef.current =
+          matchedOutgoingUser && matchedOutgoingUser.parts.length > 0
+            ? matchedOutgoingUser
+            : null;
+        const matchedEntry =
+          (outgoingMessageId
+            ? dispatchedEntriesRef.current.get(outgoingMessageId)
+            : undefined) ??
+          (entryRef.current &&
+          outgoingMessageId === entryRef.current.firstMessage.id
+            ? entryRef.current
+            : undefined);
         const intentOverride =
-          entryRef.current?.intent ||
           intentOverrideRef.current?.trim() ||
-          readStoredSessionIntent(sessionSid);
+          matchedEntry?.intent?.trim() ||
+          "";
+        const persistentEntryBranchContext:
+          | CoachBranchRequestContext
+          | undefined =
+          entryRef.current?.branchContext?.branchId ||
+          entryRef.current?.branchContext?.caseId
+            ? {
+                ...(entryRef.current.branchContext.branchId
+                  ? { branchId: entryRef.current.branchContext.branchId }
+                  : {}),
+                ...(entryRef.current.branchContext.caseId
+                  ? { caseId: entryRef.current.branchContext.caseId }
+                  : {}),
+              }
+            : undefined;
         const branchContext =
-          entryRef.current?.branchContext ?? branchContextRef.current;
+          branchContextRef.current ??
+          matchedEntry?.branchContext ??
+          persistentEntryBranchContext;
         if (intentOverride) {
           url.searchParams.set("intent", intentOverride);
-          intentOverrideRef.current = intentOverride;
         }
         if (branchContext?.branchId) {
           url.searchParams.set("branchId", branchContext.branchId);
@@ -311,15 +711,6 @@ export function CoachRuntimeProvider({
         const requestedPurpose = thinkingEnabledRef.current
           ? "REASONING"
           : "DEFAULT";
-        const headers = new Headers(init?.headers);
-        let requestBody: Record<string, unknown> | null = null;
-        if (init?.body && typeof init.body === "string") {
-          try {
-            requestBody = JSON.parse(init.body) as Record<string, unknown>;
-          } catch {
-            // Keep the original chat request body if it is not JSON.
-          }
-        }
         if (requestBody && branchContext?.sourceNode !== undefined) {
           requestBody.sourceNode = branchContext.sourceNode;
         }
@@ -338,14 +729,9 @@ export function CoachRuntimeProvider({
           planId: branchContext?.planId ?? null,
           caseId: branchContext?.caseId ?? null,
         });
-        const outgoingMessage = requestBody?.message as
-          | { id?: string }
-          | undefined;
-        const entryOperationId =
-          entryRef.current &&
-          outgoingMessage?.id === entryRef.current.firstMessage.id
-            ? `coach-entry:${entryRef.current.key}`
-            : null;
+        const entryOperationId = matchedEntry
+          ? `coach-entry:${matchedEntry.key}`
+          : null;
         const operationId =
           entryOperationId ??
           operationIdForRequest({
@@ -360,15 +746,36 @@ export function CoachRuntimeProvider({
           headers,
           ...(requestBody ? { body: JSON.stringify(requestBody) } : {}),
         };
+        operationPollAbortRef.current?.abort();
+        operationPollAbortRef.current = null;
+        activeTurnOperationRef.current = { operationId, sessionSid };
+        lastStreamOperationRef.current = null;
         try {
           const response = await fetch(url, init);
           if (!response.ok) {
-            await notifyAiDataConsentRequiredFromResponse(response);
+            const consentRequired =
+              await notifyAiDataConsentRequiredFromResponse(response);
+            if (consentRequired) {
+              consentErrorTurnRef.current = true;
+              return new Response("AI_DATA_CONSENT_REQUIRED", {
+                status: 403,
+                statusText: response.statusText,
+                headers: { "content-type": "text/plain; charset=utf-8" },
+              });
+            }
             try {
               const apiError = await apiFetchErrorFromResponse(
                 response.clone(),
                 true,
               );
+              if (isAiDataConsentRequiredCode(apiError.errorCode)) {
+                consentErrorTurnRef.current = true;
+                return new Response("AI_DATA_CONSENT_REQUIRED", {
+                  status: response.status,
+                  statusText: response.statusText,
+                  headers: { "content-type": "text/plain; charset=utf-8" },
+                });
+              }
               if (apiError.errorCode) {
                 return new Response(apiError.errorCode, {
                   status: response.status,
@@ -379,71 +786,19 @@ export function CoachRuntimeProvider({
             } catch {
               // Let the assistant runtime handle the original response.
             }
-          } else {
-            void response
-              .clone()
-              .text()
-              .then(async (raw) => {
-                let operation = readAiOperationFromSse(raw);
-                if (!operation) return;
-                const currentOperationId = operation.operationId || operationId;
-                if (
-                  operation.status === "STARTED" ||
-                  operation.status === "RUNNING"
-                ) {
-                  operationPollAbortRef.current?.abort();
-                  const pollController = new AbortController();
-                  operationPollAbortRef.current = pollController;
-                  while (!pollController.signal.aborted) {
-                    await new Promise((resolve) => setTimeout(resolve, 1_500));
-                    try {
-                      operation = await fetchAiOperation(
-                        currentOperationId,
-                        pollController.signal,
-                      );
-                    } catch {
-                      continue;
-                    }
-                    if (
-                      operation.status === "STARTED" ||
-                      operation.status === "RUNNING"
-                    ) {
-                      continue;
-                    }
-                    break;
-                  }
-                }
-                if (
-                  operation.status === "COMPLETED" ||
-                  operation.status === "FAILED" ||
-                  operation.status === "ABANDONED"
-                ) {
-                  clearPendingAiOperation(
-                    "COACH_SESSION",
-                    sessionSid,
-                    currentOperationId,
-                  );
-                  void markCoachMessagesStale(queryClient, sessionSid);
-                }
-              })
-              .catch(() => undefined);
           }
           return response;
         } finally {
-          sidOverrideRef.current = null;
-          const persistedSid = sidRef.current || activeSid;
-          const persistedIntent = intentOverrideRef.current?.trim();
-          if (persistedSid && persistedIntent) {
-            writeStoredSessionIntent(persistedSid, persistedIntent);
+          if (outgoingMessageId) {
+            dispatchedEntriesRef.current.delete(outgoingMessageId);
           }
-          intentOverrideRef.current = persistedSid
-            ? readStoredSessionIntent(persistedSid)
-            : null;
+          sidOverrideRef.current = null;
+          intentOverrideRef.current = null;
           branchContextRef.current = null;
         }
       },
     });
-  }, [ensureSessionForSend, locale, queryClient, t]);
+  }, [cancelHistorySync, ensureSessionForSend, locale, queryClient, t]);
 
   const chatId = useRef(sid || "__new__");
   const runtime = useChat<CoachUiMessage>({
@@ -472,16 +827,59 @@ export function CoachRuntimeProvider({
       "coach-operation": z.custom<CoachUiDataParts["coach-operation"]>(),
     },
     onData: (part) => {
-      if (part.type !== COACH_TURN_ERROR_PART_TYPE) return;
-      inlineTurnErrorRef.current = true;
-      if (part.data.code === COACH_QUESTION_STALE_ERROR_CODE) {
-        staleQuestionRef.current = true;
-        setTurnError(turnErrorT("questionStale"));
+      if (part.type === COACH_TURN_ERROR_PART_TYPE) {
+        if (
+          isAiDataConsentRequiredCode(part.data.code) ||
+          isAiDataConsentRequiredCode(part.data.message)
+        ) {
+          consentErrorTurnRef.current = true;
+          notifyAiDataConsentRequired("AI_DATA_CONSENT_REQUIRED");
+          if (mountedRef.current) {
+            handleConsentErrorFallback();
+          }
+          return;
+        }
+        inlineTurnErrorRef.current = true;
+        if (part.data.code === COACH_QUESTION_STALE_ERROR_CODE) {
+          staleQuestionRef.current = true;
+          setTurnError(turnErrorT("questionStale"));
+        }
+        const currentSid = sidRef.current;
+        if (currentSid) clearPendingAiOperation("COACH_SESSION", currentSid);
+        return;
       }
-      const currentSid = sidRef.current;
-      if (currentSid) clearPendingAiOperation("COACH_SESSION", currentSid);
+      if (mountedRef.current) {
+        courseChangeRefresh.receive(part);
+        if (!turnSessionListRefreshedRef.current) {
+          turnSessionListRefreshedRef.current = true;
+          invalidateCoachSessionLists(queryClient);
+        }
+      }
+      if (part.type === "data-coach-operation") {
+        const operation = readAiOperationFromPartData(part.data);
+        if (!operation) return;
+        lastStreamOperationRef.current = operation;
+        const turnOp = activeTurnOperationRef.current;
+        settleAiOperation(
+          operation,
+          turnOp?.operationId ?? "",
+          turnOp?.sessionSid || sidRef.current,
+        );
+      }
     },
     onError: (err) => {
+      if (!mountedRef.current) return;
+      if (
+        consentErrorTurnRef.current ||
+        isAiDataConsentRequiredCode(err.message)
+      ) {
+        consentErrorTurnRef.current = true;
+        notifyAiDataConsentRequired("AI_DATA_CONSENT_REQUIRED");
+        pendingApplySidRef.current = null;
+        handleConsentErrorFallback();
+        return;
+      }
+      pollPendingStreamOperation();
       const pendingSid = pendingApplySidRef.current;
       pendingApplySidRef.current = null;
       if (pendingSid) {
@@ -490,6 +888,12 @@ export function CoachRuntimeProvider({
         void queryClient.invalidateQueries({
           queryKey: aiCoachMessagesQueryKey(pendingSid),
         });
+        invalidateCoachSessionLists(queryClient);
+      } else if (
+        sidRef.current &&
+        err.name !== "AbortError" &&
+        err.message !== "Unauthorized"
+      ) {
         invalidateCoachSessionLists(queryClient);
       }
       if (err.name === "AbortError") return;
@@ -512,6 +916,26 @@ export function CoachRuntimeProvider({
     onFinish: ({ message, isAbort, isDisconnect, isError }) => {
       const staleQuestion = staleQuestionRef.current;
       staleQuestionRef.current = false;
+      if (!mountedRef.current) {
+        pendingApplySidRef.current = null;
+        consentErrorTurnRef.current = false;
+        const detachedSid = sidRef.current;
+        if (detachedSid) {
+          void queryClient.invalidateQueries({
+            queryKey: aiCoachMessagesQueryKey(detachedSid),
+          });
+          invalidateCoachSessionLists(queryClient);
+        }
+        return;
+      }
+      if (consentErrorTurnRef.current) {
+        consentErrorTurnRef.current = false;
+        pendingApplySidRef.current = null;
+        handleConsentErrorFallback();
+        return;
+      }
+      lastOutgoingUserMessageRef.current = null;
+      pollPendingStreamOperation();
       if (!staleQuestion && (isAbort || isDisconnect || isError)) {
         // This is a local presentation of a lost connection, not a fabricated
         // completion. Reopening obtains the producer's authoritative snapshot.
@@ -562,6 +986,11 @@ export function CoachRuntimeProvider({
       }
       if (!staleQuestion && !isAbort && !isDisconnect && !isError)
         onTurnFinishedRef.current?.();
+      if (courseChangeRefresh.finishIfDirty()) {
+        void queryClient.invalidateQueries({
+          queryKey: queryKeys.ai.pendingDecisions(),
+        });
+      }
       invalidateCoachSessionLists(queryClient);
       void queryClient.invalidateQueries({
         queryKey: queryKeys.ai.usageSummary(),
@@ -576,18 +1005,15 @@ export function CoachRuntimeProvider({
       }
       const currentSid = sidRef.current;
       if (currentSid && staleQuestion) {
-        const refresh = new AbortController();
-        historyRefreshRef.current = refresh;
-        void fetchCoachSessionMessages(currentSid, refresh.signal)
-          .then((rows) => {
-            if (refresh.signal.aborted || sidRef.current !== currentSid) return;
-            queryClient.setQueryData(aiCoachMessagesQueryKey(currentSid), rows);
-            chatRef.current?.setMessages(coachRowsToUiMessages(rows));
-          })
-          .catch(() => {
-            if (!refresh.signal.aborted)
-              void markCoachMessagesStale(queryClient, currentSid);
-          });
+        syncFromServer(currentSid, {
+          pollWhileRunning: false,
+          forceSync: true,
+        });
+      } else if (currentSid && (isAbort || isDisconnect || isError)) {
+        syncFromServer(currentSid, {
+          pollWhileRunning: true,
+          forceSync: true,
+        });
       } else if (currentSid) {
         // The current turn is owned by the in-memory SSE runtime. Persistence
         // is history/refresh state only, so never refetch or remount the live
@@ -598,27 +1024,81 @@ export function CoachRuntimeProvider({
   });
 
   chatRef.current = runtime;
+
+  const activeServerRun = hasRunningCoachRun(runtime.messages);
+  const isRuntimeRunning =
+    runtime.status === "submitted" ||
+    runtime.status === "streaming" ||
+    activeServerRun;
+
+  useEffect(() => {
+    onRunningChangeRef.current?.(isRuntimeRunning);
+  }, [isRuntimeRunning]);
+
+  useEffect(() => {
+    return () => {
+      onRunningChangeRef.current?.(false);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (
+      runtime.status === "streaming" &&
+      !consentErrorTurnRef.current &&
+      !turnSessionListRefreshedRef.current
+    ) {
+      turnSessionListRefreshedRef.current = true;
+      invalidateCoachSessionLists(queryClient);
+    }
+  }, [queryClient, runtime.status]);
+
+  useEffect(() => {
+    if (
+      !entry ||
+      entry.resumeExisting ||
+      !session?.user?.id ||
+      !isConsentBlockedNow()
+    ) {
+      return;
+    }
+    if (consentPromptedEntryKeyRef.current === entry.key) return;
+    consentPromptedEntryKeyRef.current = entry.key;
+    requestAiDataConsent(undefined, () => {
+      onConsumeEntryRef.current?.(entry.key);
+    });
+  }, [
+    aiConsentBlocked,
+    entry,
+    isConsentBlockedNow,
+    requestAiDataConsent,
+    session?.user?.id,
+  ]);
+
   const appliedDecisionsSeen = useRef(new Set<string>());
-  const appliedDecisionIds = JSON.stringify(
-    [
-      ...new Set(
-        [...initialMessages, ...runtime.messages].flatMap((message) =>
-          message.parts.flatMap((part) => {
-            if (part.type !== "data-coach-tool") return [];
-            const restored = getRestoredPlanDecisionApply(part.data.input);
-            if (restored) return [restored.decisionId];
-            const input = part.data.input as
-              | { kind?: string; result?: string; decisionId?: string }
-              | undefined;
-            return input?.kind === "coach_decision_apply" &&
-              input.result === "APPLIED" &&
-              typeof input.decisionId === "string"
-              ? [input.decisionId]
-              : [];
-          }),
-        ),
+  const appliedDecisionIds = useMemo(
+    () =>
+      JSON.stringify(
+        [
+          ...new Set(
+            [...initialMessages, ...runtime.messages].flatMap((message) =>
+              message.parts.flatMap((part) => {
+                if (part.type !== "data-coach-tool") return [];
+                const restored = getRestoredPlanDecisionApply(part.data.input);
+                if (restored) return [restored.decisionId];
+                const input = part.data.input as
+                  | { kind?: string; result?: string; decisionId?: string }
+                  | undefined;
+                return input?.kind === "coach_decision_apply" &&
+                  input.result === "APPLIED" &&
+                  typeof input.decisionId === "string"
+                  ? [input.decisionId]
+                  : [];
+              }),
+            ),
+          ),
+        ].sort(),
       ),
-    ].sort(),
+    [initialMessages, runtime.messages],
   );
   useEffect(() => {
     for (const decisionId of JSON.parse(appliedDecisionIds) as string[]) {
@@ -628,23 +1108,157 @@ export function CoachRuntimeProvider({
       else void invalidateAfterPlanMutation(queryClient);
     }
   }, [appliedDecisionIds, queryClient]);
-  const persistedDecisionStates = serializePlanDecisionStates(initialMessages);
+  const persistedDecisionStates = useMemo(
+    () => serializePlanDecisionStates(initialMessages),
+    [initialMessages],
+  );
   useEffect(() => {
     runtime.setMessages((current) =>
       reconcilePlanDecisionStates(current, persistedDecisionStates),
     );
   }, [entry?.key, persistedDecisionStates, runtime.setMessages]);
+  const lastSyncedInitialRef = useRef<CoachUiMessage[]>(initialMessages);
+  useEffect(() => {
+    if (initialMessages === lastSyncedInitialRef.current) return;
+    if (runtime.status === "submitted" || runtime.status === "streaming") {
+      return;
+    }
+    lastSyncedInitialRef.current = initialMessages;
+    if (initialMessages.length === 0) return;
+    const currentMessages = chatRef.current?.messages ?? [];
+    if (
+      initialMessages.length >= currentMessages.length &&
+      hasServerTranscriptChanged(currentMessages, initialMessages)
+    ) {
+      runtime.setMessages(initialMessages);
+    }
+  }, [initialMessages, runtime.setMessages, runtime.status]);
   useEffect(() => {
     mountedRef.current = true;
     return () => {
       mountedRef.current = false;
+      cancelHistorySync();
+      const activeSid = sidRef.current;
+      const keepAliveForExpand =
+        Boolean(activeSid) && consumeCoachSidExpandingKeepalive(activeSid);
+      if (activeSid && (chatRef.current?.messages.length ?? 0) > 0) {
+        void markCoachMessagesStale(queryClient, activeSid);
+      }
+      if (keepAliveForExpand) {
+        // Handing off this SID from side panel to /ai-coach: keep the upstream
+        // request alive so the full page can recover and complete the same turn.
+        return;
+      }
       // StrictMode immediately remounts effects; do not abort seed sends then.
       queueMicrotask(() => {
         if (!mountedRef.current) void chatRef.current?.stop();
       });
     };
-  }, []);
+  }, [cancelHistorySync, queryClient]);
 
+  useEffect(() => {
+    if (!sid || !session?.user?.id) return;
+    if (hasRunningCoachRun(initialMessages)) {
+      syncFromServer(sid, { pollWhileRunning: true, forceSync: true });
+    }
+    return () => {
+      cancelHistorySync();
+    };
+  }, [cancelHistorySync, initialMessages, session?.user?.id, sid, syncFromServer]);
+
+  useEffect(() => {
+    if (typeof window === "undefined" || typeof document === "undefined") {
+      return;
+    }
+    const triggerFocusSync = () => {
+      if (document.visibilityState === "hidden") return;
+      const activeSid = sidRef.current;
+      if (!activeSid || !sessionUserIdRef.current) return;
+      const now = Date.now();
+      if (now - lastFocusSyncAtRef.current < COACH_RECOVERY_FOCUS_MIN_INTERVAL_MS) {
+        return;
+      }
+      lastFocusSyncAtRef.current = now;
+      syncFromServer(activeSid, { pollWhileRunning: true });
+    };
+    const onVisibilityChange = () => {
+      if (document.visibilityState === "visible") triggerFocusSync();
+    };
+    document.addEventListener("visibilitychange", onVisibilityChange);
+    window.addEventListener("focus", triggerFocusSync);
+    return () => {
+      document.removeEventListener("visibilitychange", onVisibilityChange);
+      window.removeEventListener("focus", triggerFocusSync);
+    };
+  }, [syncFromServer]);
+
+  const reanalyzeCourseDecision = useCallback(
+    async (decision: { id: string; planId: string }) => {
+      const result = await rebaseCoachDecision(decision.id);
+      intentOverrideRef.current = "plan-followup";
+      branchContextRef.current = {
+        planId: decision.planId,
+        branchId: result.branch.id,
+        contextId: result.branch.contextId,
+        openReason: "decision_rebase",
+      };
+      await runtime.sendMessage({ text: courseChangeT("reassessPrompt") });
+    },
+    [runtime, courseChangeT],
+  );
+  const composerPrefillListenersRef = useRef(
+    new Set<(payload: CoachComposerPrefillPayload) => void>(),
+  );
+  const composerPrefillBus = useMemo<CoachComposerPrefillBus>(
+    () => ({
+      prefill: (payload) => {
+        for (const listener of composerPrefillListenersRef.current) {
+          listener(payload);
+        }
+      },
+      subscribe: (listener) => {
+        composerPrefillListenersRef.current.add(listener);
+        return () => {
+          composerPrefillListenersRef.current.delete(listener);
+        };
+      },
+    }),
+    [],
+  );
+  const handleAskCoach = useCallback(
+    (text: string) => {
+      const sendNow = () => {
+        void chatRef.current?.sendMessage({ text });
+      };
+      if (requestConsentIfNeeded(sendNow)) return;
+      sendNow();
+    },
+    [requestConsentIfNeeded],
+  );
+  const handleStopError = useCallback((error: Error) => {
+    toast.error(error.message);
+  }, []);
+  const handleDispatchEntry = useCallback((dispatched: CoachRuntimeEntry) => {
+    dispatchedEntriesRef.current.set(dispatched.firstMessage.id, dispatched);
+  }, []);
+  const handleConsumeEntry = useCallback((entryKey: string) => {
+    onConsumeEntryRef.current?.(entryKey);
+  }, []);
+  const parentDetailHost = useCoachDetailHost();
+  const fallbackDetailHost = useMemo<CoachDetailHostContextValue>(
+    () =>
+      parentDetailHost.host !== "standalone"
+        ? parentDetailHost
+        : {
+            host: variant === "page" ? "coach-page" : "coach-side-panel",
+            showAskCoach: false,
+          },
+    [parentDetailHost, variant],
+  );
+  const courseReviewValue = useMemo(
+    () => ({ reanalyze: reanalyzeCourseDecision }),
+    [reanalyzeCourseDecision],
+  );
   const thread = (
     <CoachThread
       sessionId={sid}
@@ -654,17 +1268,28 @@ export function CoachRuntimeProvider({
       onThinkingEnabledChange={updateThinkingEnabled}
       onPrepareTurnRetry={prepareTurnRetry}
       variant={variant}
+      containerSurface={containerSurface}
     />
   );
-  return (
-    <CoachChatProvider
-      chat={runtime}
-      onStopError={(error) => toast.error(error.message)}
-    >
+  const usePageWorkspace =
+    threadContainer === undefined && variant === "page";
+  const consentGateValue = useMemo(
+    () => ({ requestConsentIfNeeded }),
+    [requestConsentIfNeeded],
+  );
+  const body = (
+    <CoachCourseReviewContext.Provider value={courseReviewValue}>
       <CoachRuntimeEntryStarter
         entry={entry}
         chat={runtime}
-        ready={Boolean(session?.user?.id)}
+        ready={
+          Boolean(session?.user?.id) &&
+          !aiConsentBlocked &&
+          !publicDemo.active
+        }
+        busy={activeServerRun}
+        onDispatchEntry={handleDispatchEntry}
+        onConsumeEntry={handleConsumeEntry}
       />
       {enableUrlSeed ? (
         <CoachSeedAutoStarter
@@ -673,14 +1298,85 @@ export function CoachRuntimeProvider({
           branchContextRef={branchContextRef}
         />
       ) : null}
-      {threadContainer === undefined
-        ? variant === "page"
-          ? <CoachConversationWorkspace sid={sid}>{thread}</CoachConversationWorkspace>
-          : thread
-        : threadContainer
-          ? createPortal(thread, threadContainer)
-          : null}
+      {threadContainer === undefined ? (
+        usePageWorkspace ? (
+          <CoachConversationWorkspace sid={sid}>
+            {thread}
+          </CoachConversationWorkspace>
+        ) : (
+          thread
+        )
+      ) : threadContainer ? (
+        createPortal(thread, threadContainer)
+      ) : null}
       {children}
-    </CoachChatProvider>
+      {consentDialogOpen ? (
+        <AiDataConsentDialog
+          open={consentDialogOpen}
+          source="COACH"
+          onOpenChange={(next) => {
+            setConsentDialogOpen(next);
+            if (!next) {
+              const onCancel = pendingConsentCancelRef.current;
+              pendingConsentActionRef.current = null;
+              pendingConsentCancelRef.current = null;
+              onCancel?.();
+            }
+          }}
+          onDecision={(granted) => {
+            const resume = pendingConsentActionRef.current;
+            const onCancel = pendingConsentCancelRef.current;
+            pendingConsentActionRef.current = null;
+            pendingConsentCancelRef.current = null;
+            if (granted) {
+              consentOverrideRef.current = false;
+              setConsentOverride(false);
+              resume?.();
+            } else {
+              onCancel?.();
+            }
+          }}
+        />
+      ) : null}
+    </CoachCourseReviewContext.Provider>
+  );
+  return (
+    <CoachMarkdownSessionIdContext.Provider value={sid || null}>
+    <CoachConsentGateContext.Provider value={consentGateValue}>
+    <CoachChatProvider
+      chat={runtime}
+      onStopError={handleStopError}
+      onAfterCancel={() => {
+        const activeSid = sidRef.current;
+        if (activeSid) {
+          syncFromServer(activeSid, { pollWhileRunning: true, forceSync: true });
+        }
+      }}
+      onBeforeSend={handleBeforeChatSend}
+    >
+      <CoachConversationVariantContext.Provider value={variant}>
+        <CoachPendingChangesEnabledContext.Provider
+          value={pendingChangesEnabled}
+        >
+          <CoachDetailHostContext.Provider value={fallbackDetailHost}>
+          <CoachComposerPrefillContext.Provider value={composerPrefillBus}>
+          <CoachInlineAskContext.Provider
+            value={variant === "page" ? handleAskCoach : null}
+          >
+            {usePageWorkspace ? (
+              body
+            ) : (
+              <CoachCourseDetailProvider mode={variant}>
+                {body}
+              </CoachCourseDetailProvider>
+            )}
+          </CoachInlineAskContext.Provider>
+          </CoachComposerPrefillContext.Provider>
+          </CoachDetailHostContext.Provider>
+        </CoachPendingChangesEnabledContext.Provider>
+    </CoachConversationVariantContext.Provider>
+  </CoachChatProvider>
+  </CoachConsentGateContext.Provider>
+  </CoachMarkdownSessionIdContext.Provider>
   );
 }

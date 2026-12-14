@@ -2,6 +2,7 @@ import { planScheduleInvalid } from './plan-schedule-error';
 import { PlanCalendarValidationService } from './plan-calendar-validation.service';
 import { setPlanWorkoutChangeSource, type PlanWorkoutChangeSource } from './plan-workout-change';
 import { acquireHashtextAdvisoryXactLock } from '@/prisma/hashtext-advisory-lock';
+import { lockFitnessUser } from '@/prisma/fitness-write-lock';
 import { UnprocessableEntityException } from '@nestjs/common';
 import {
   assessPlanSchedule,
@@ -22,6 +23,7 @@ import {
 } from '@/api/workout/workout.service';
 import { PlanLoadEstimatorService } from './plan-load-estimator.service';
 import {
+  insertPrimaryPlanIfAbsent,
   PlanRepository,
   scheduledReplacementCutoff,
   scheduledReplacementReservationWhere,
@@ -34,6 +36,17 @@ import { PlanWorkoutMutabilityPolicy } from './plan-workout-mutability.policy';
 import { UserService } from '@/api/user/user.service';
 import { activityCalendarYmdInZone } from '../plan-link-calendar.util';
 import { PlanWorkoutTargetResolver } from './plan-workout-target-resolver.service';
+
+const IMPORT_PLAN_SELECT = {
+  id: true,
+  userId: true,
+  status: true,
+  startDate: true,
+  generationMetadata: true,
+  planningMode: true,
+  periodWeeks: true,
+  supersededBy: { select: { status: true, startDate: true } },
+} satisfies Prisma.PlanSelect;
 
 const WORKOUT_TREE_INCLUDE = {
   plan: {
@@ -153,14 +166,19 @@ export class PlanExternalSyncService {
           gte: args.start,
           lte: args.end,
         },
-        status: { in: ['PLANNED', 'IN_PROGRESS', 'MOVED'] },
+        status: 'PLANNED',
+        links: {
+          none: {
+            unlinkedAt: null,
+          },
+        },
         OR: [
           { planId: null },
           {
             plan: {
               is: {
                 OR: [
-                  { status: { in: ['ACTIVE', 'PAUSED'] } },
+                  { status: 'ACTIVE' },
                   scheduledReplacementReservationWhere(args.userId),
                 ],
               },
@@ -168,10 +186,24 @@ export class PlanExternalSyncService {
           },
         ],
       },
-      include: WORKOUT_TREE_INCLUDE,
-      orderBy: [{ scheduledDate: 'asc' }, { sessionIndex: 'asc' }],
+      include: {
+        ...WORKOUT_TREE_INCLUDE,
+        strengthExercises: {
+          orderBy: { orderIndex: 'asc' as const },
+          include: {
+            setGroups: { orderBy: { orderIndex: 'asc' as const } },
+          },
+        },
+        links: {
+          where: { unlinkedAt: null },
+          select: { id: true },
+        },
+      },
+      orderBy: [{ scheduledDate: 'asc' }, { sessionIndex: 'asc' }, { id: 'asc' }],
     });
     const visible = rows.filter((workout) => {
+      if (workout.status && workout.status !== 'PLANNED') return false;
+      if (Array.isArray(workout.links) && workout.links.length > 0) return false;
       if (!workout.plan) return true;
       const date = workout.scheduledDate?.toISOString().slice(0, 10);
       if (!date) return false;
@@ -412,6 +444,78 @@ export class PlanExternalSyncService {
     return this.pickNextSessionIndex(rows, preferred);
   }
 
+  private async ensurePrimaryPlan(
+    tx: PlanDb,
+    userId: string,
+  ): Promise<{ id: string; startDate: Date } | null> {
+    if (typeof this.plans?.findFirst !== 'function') return null;
+    const now = new Date();
+    const timezone =
+      typeof this.users?.getPreferredTimezone === 'function'
+        ? await this.users.getPreferredTimezone(userId, tx)
+        : null;
+    const todayYmd =
+      activityCalendarYmdInZone(now, timezone) ?? now.toISOString().slice(0, 10);
+    const today = new Date(`${todayYmd}T00:00:00.000Z`);
+
+    const existing = await this.plans.findFirst(
+      { where: { userId }, select: { id: true, startDate: true, status: true } },
+      tx,
+    );
+    if (existing) {
+      if (existing.startDate && existing.status === 'ACTIVE') {
+        return { id: existing.id, startDate: existing.startDate };
+      }
+      const anchor = existing.startDate ?? today;
+      if (typeof this.plans.update === 'function') {
+        await this.plans.update(
+          {
+            where: { id: existing.id },
+            data: {
+              status: 'ACTIVE',
+              startDate: anchor,
+              activationTimezone: timezone,
+            },
+          },
+          tx,
+        );
+      }
+      return { id: existing.id, startDate: anchor };
+    }
+
+    if (typeof (tx as { $executeRaw?: unknown }).$executeRaw === 'function') {
+      await insertPrimaryPlanIfAbsent(tx, userId, now, {
+        startDateYmd: todayYmd,
+        activationTimezone: timezone,
+      });
+      const row = await this.plans.findFirst(
+        { where: { userId }, select: { id: true, startDate: true } },
+        tx,
+      );
+      if (row) return { id: row.id, startDate: row.startDate ?? today };
+    } else if (typeof this.plans.create === 'function') {
+      const created = await this.plans.create(
+        {
+          data: {
+            userId,
+            title: 'Training Plan',
+            sourceType: 'AI',
+            status: 'ACTIVE',
+            planningMode: 'ROLLING',
+            periodWeeks: null,
+            startDate: today,
+            endDate: null,
+            activatedAt: now,
+            activationTimezone: timezone,
+          },
+        },
+        tx,
+      );
+      return { id: created.id, startDate: created.startDate ?? today };
+    }
+    return null;
+  }
+
   async createIndependentWorkout(
     args: {
       userId: string;
@@ -432,17 +536,27 @@ export class PlanExternalSyncService {
   ) {
     return this.runTransaction(async (tx) => {
       await acquireHashtextAdvisoryXactLock(tx, args.userId);
-      const sessionIndex = await this.nextIndependentSessionIndex(
-        tx,
-        args.userId,
-        args.scheduledDate,
-      );
+      await lockFitnessUser(tx, args.userId);
+      const primary = await this.ensurePrimaryPlan(tx, args.userId);
+      const dayOffset = primary
+        ? Math.round(
+            (args.scheduledDate.getTime() - primary.startDate.getTime()) /
+              86_400_000,
+          )
+        : 0;
+      const sessionIndex = primary
+        ? await this.nextSessionIndex(tx, primary.id, dayOffset)
+        : await this.nextIndependentSessionIndex(
+            tx,
+            args.userId,
+            args.scheduledDate,
+          );
       const created = await this.workouts.create(
         {
           data: {
             userId: args.userId,
-            planId: null,
-            dayOffset: 0,
+            planId: primary ? primary.id : null,
+            dayOffset,
             sessionIndex,
             scheduledDate: args.scheduledDate,
             sportType: args.sportType,
@@ -528,12 +642,19 @@ export class PlanExternalSyncService {
   ) {
     return this.runTransaction(async (tx) => {
       await acquireHashtextAdvisoryXactLock(tx, args.userId);
+      await lockFitnessUser(tx, args.userId);
       await this.workouts.lockForUpdate(args.workoutId, tx);
       const current = await this.workouts.findUnique(
         {
           where: { id: args.workoutId },
-          include: {
-            plan: { include: { supersededBy: true } },
+          select: {
+            userId: true,
+            status: true,
+            updatedAt: true,
+            planId: true,
+            scheduledDate: true,
+            structureKind: true,
+            plan: { select: IMPORT_PLAN_SELECT },
             links: { where: { unlinkedAt: null }, select: { id: true } },
           },
         },
@@ -549,73 +670,79 @@ export class PlanExternalSyncService {
         throw new Error('INTERVALS_PLAN_LOCAL_REVISION_CHANGED');
       }
       if (
-        !current.plan &&
+        (!current.plan || args.changeSource === 'garmin_schedule_import') &&
         (current.status !== 'PLANNED' || current.links.length > 0)
       ) {
         throw new Error('PLAN_IMPORT_HISTORY_PROTECTED');
       }
-      if (current.plan) {
-        const timezone = await this.users.getPreferredTimezone(args.userId, tx);
-        this.mutability.assertMutable(
-          {
-            planStatus: current.plan.status,
-            workoutStatus: current.status,
-            scheduledDateYmd:
-              current.scheduledDate?.toISOString().slice(0, 10) ?? null,
-            athleteTodayYmd:
-              activityCalendarYmdInZone(new Date(), timezone) ??
-              new Date().toISOString().slice(0, 10),
-            activeActivityLinkCount: current.links.length,
-            pendingSupersessionYmd:
-              current.plan.supersededBy?.status === 'SCHEDULED'
-                ? (current.plan.supersededBy.startDate
-                    ?.toISOString()
-                    .slice(0, 10) ?? null)
-                : null,
-          },
-          'PRESCRIPTION',
-        );
+      const primary =
+        args.targetPlanId || current.planId
+          ? null
+          : await this.ensurePrimaryPlan(tx, args.userId);
+      const resolvedTargetPlanId =
+        args.targetPlanId ?? current.planId ?? primary?.id ?? null;
+      // Reuse the locked workout's plan for the common same-plan sync.
+      // An omitted target still moves the workout within the resolved plan.
+      const targetPlan =
+        resolvedTargetPlanId === current.plan?.id
+          ? current.plan
+          : resolvedTargetPlanId
+            ? await this.plans.findUnique(
+                {
+                  where: { id: resolvedTargetPlanId },
+                  select: IMPORT_PLAN_SELECT,
+                },
+                tx,
+              )
+            : null;
+      if (resolvedTargetPlanId && targetPlan?.userId !== args.userId) {
+        throw new Error('Import target plan not found');
       }
-      if (args.targetPlanId) {
-        const targetPlan = await this.plans.findUnique(
-          {
-            where: { id: args.targetPlanId },
-            include: {
-              supersededBy: {
-                select: { status: true, startDate: true },
-              },
+      const resolvedPlanStartDate =
+        targetPlan?.startDate ?? primary?.startDate ?? args.targetPlanStartDate;
+      const resolvedDayOffset =
+        resolvedTargetPlanId && resolvedPlanStartDate
+          ? Math.round(
+              (args.scheduledDate.getTime() - resolvedPlanStartDate.getTime()) /
+                86_400_000,
+            )
+          : args.dayOffset;
+      if (current.plan || targetPlan) {
+        const timezone = await this.users.getPreferredTimezone(args.userId, tx);
+        const now = new Date();
+        const athleteTodayYmd =
+          activityCalendarYmdInZone(now, timezone) ??
+          now.toISOString().slice(0, 10);
+        const assertMutable = (
+          plan: NonNullable<typeof current.plan>,
+          date: Date | null,
+          kind: 'PRESCRIPTION' | 'SCHEDULE',
+        ) =>
+          this.mutability.assertMutable(
+            {
+              planStatus: plan.status,
+              workoutStatus: current.status,
+              scheduledDateYmd: date?.toISOString().slice(0, 10) ?? null,
+              athleteTodayYmd,
+              activeActivityLinkCount: current.links.length,
+              pendingSupersessionYmd:
+                plan.supersededBy?.status === 'SCHEDULED'
+                  ? (plan.supersededBy.startDate?.toISOString().slice(0, 10) ??
+                    null)
+                  : null,
             },
-          },
-          tx,
-        );
-        if (!targetPlan || targetPlan.userId !== args.userId) {
-          throw new Error('Import target plan not found');
-        }
-        const timezone = await this.users.getPreferredTimezone(args.userId, tx);
-        this.mutability.assertMutable(
-          {
-            planStatus: targetPlan.status,
-            workoutStatus: current.status,
-            scheduledDateYmd: args.scheduledDate.toISOString().slice(0, 10),
-            athleteTodayYmd:
-              activityCalendarYmdInZone(new Date(), timezone) ??
-              new Date().toISOString().slice(0, 10),
-            activeActivityLinkCount: current.links.length,
-            pendingSupersessionYmd:
-              targetPlan.supersededBy?.status === 'SCHEDULED'
-                ? (targetPlan.supersededBy.startDate
-                    ?.toISOString()
-                    .slice(0, 10) ?? null)
-                : null,
-          },
-          'SCHEDULE',
-        );
+            kind,
+          );
+        if (current.plan)
+          assertMutable(current.plan, current.scheduledDate, 'PRESCRIPTION');
+        if (targetPlan)
+          assertMutable(targetPlan, args.scheduledDate, 'SCHEDULE');
       }
-      const sessionIndex = args.targetPlanId
+      const sessionIndex = resolvedTargetPlanId
         ? await this.nextSessionIndex(
             tx,
-            args.targetPlanId,
-            args.dayOffset,
+            resolvedTargetPlanId,
+            resolvedDayOffset,
             args.preferredSessionIndex,
             args.workoutId,
           )
@@ -631,8 +758,8 @@ export class PlanExternalSyncService {
           where: { id: args.workoutId, updatedAt: current.updatedAt },
           data: {
             userId: args.userId,
-            planId: args.targetPlanId,
-            dayOffset: args.dayOffset,
+            planId: resolvedTargetPlanId,
+            dayOffset: resolvedDayOffset,
             sessionIndex,
             scheduledDate: args.scheduledDate,
             sportType: args.sportType,
@@ -657,12 +784,9 @@ export class PlanExternalSyncService {
         );
       }
       await this.estimateWorkoutLoad(updated.id, tx);
-      if (args.targetPlanId) {
-        const plan = await this.plans.findUnique(
-          { where: { id: args.targetPlanId } },
-          tx,
-        );
-        const metadata = plan?.generationMetadata as Record<
+      if (targetPlan) {
+        const plan = targetPlan;
+        const metadata = plan.generationMetadata as Record<
           string,
           unknown
         > | null;
@@ -673,9 +797,9 @@ export class PlanExternalSyncService {
           const qualityContract = parsePlanQualityContract(
             metadata?.qualityContract,
           );
-          if (plan?.startDate && (constraints || qualityContract)) {
+          if (plan.startDate && (constraints || qualityContract)) {
             const rows = await this.workouts.findMany(
-              { where: { planId: args.targetPlanId } },
+              { where: { planId: plan.id } },
               tx,
             );
             const report = assessPlanSchedule({
@@ -817,3 +941,25 @@ export class PlanExternalSyncService {
     }
   }
 }
+
+export {
+  PLAN_WORKOUT_EXTERNAL_SYNC_ADAPTERS,
+  PLAN_WORKOUT_EXTERNAL_SYNC_PROVIDERS,
+  PlanWorkoutExternalSyncDispatcher,
+  isPlanWorkoutExternalSyncProvider,
+  type PlanWorkoutAdapterLiveOverlay,
+  type PlanWorkoutExternalSyncAdapter,
+  type PlanWorkoutExternalSyncDeliveryQuality,
+  type PlanWorkoutExternalSyncItem,
+  type PlanWorkoutExternalSyncItemStatus,
+  type PlanWorkoutExternalSyncProvider,
+  type PlanWorkoutExternalSyncStatusResponse,
+  type PlanWorkoutExternalSyncTriggerResponse,
+  type PlanWorkoutExternalSyncWindowEligibility,
+  type PlanWorkoutSupportAssessment,
+  type PlanWorkoutSyncTargetContext,
+} from './plan-workout-external-sync-dispatcher.service';
+export {
+  EXTERNAL_SYNC_WINDOW_DAYS,
+  PlanWorkoutExternalSyncService,
+} from './plan-workout-external-sync.service';

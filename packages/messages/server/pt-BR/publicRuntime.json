@@ -55,8 +55,25 @@
     "staleActivity": "Não há atividades recentes registradas aqui. Importe sua atividade mais recente para incorporar o treino à recomendação.",
     "moreContext": "Mais contexto necessário",
     "continueSchedule": "Na próxima sessão, continue seguindo a programação existente.",
-    "unknownHistory": "Os registros atuais são insuficientes para avaliar sua condição a longo prazo."
+    "unknownHistory": "Os registros atuais são insuficientes para avaliar sua condição a longo prazo.",
+    "dayMarkerRest": "Respeite o dia de descanso de hoje",
+    "dayMarkerRestBody": "Hoje está marcado como dia de descanso no seu calendário. Priorize sono, hidratação e recuperação em vez de adicionar treino.",
+    "dayMarkerSick": "Descanse e recupere-se enquanto estiver doente",
+    "dayMarkerSickBody": "Hoje está marcado como doente no seu calendário. Evite treinar, priorize o descanso e ajuste as próximas sessões com o Trainingload AI quando melhorar.",
+    "dayMarkerInjured": "Proteja a recuperação durante a lesão",
+    "dayMarkerInjuredBody": "Hoje está marcado como lesionado no seu calendário. Evite cargas que possam agravar a lesão e pergunte ao Trainingload AI se quiser adaptar os próximos treinos.",
+    "dayMarkerVacation": "Aproveite seu dia de férias",
+    "dayMarkerVacationBody": "Hoje está marcado como férias no seu calendário. Use o dia para recuperar sem pressão para treinar e ajuste o plano com o Trainingload AI quando quiser."
   },
   "reviewDemoVerdict": "Recupere-se conforme o plano",
-  "reviewDemoSummary": "Carga real {load}, incluída no ciclo de treino atual."
+  "reviewDemoSummary": "Carga real {load}, incluída no ciclo de treino atual.",
+  "monthlyBaseline": {
+    "title": "Referências mensais atualizadas",
+    "body": "Com base nos seus registros de saúde dos últimos 30 dias, seus parâmetros de referência foram atualizados: {changes} (você pode ajustá-los a qualquer momento nas Configurações).",
+    "itemSeparator": ", ",
+    "restingHrChanged": "FC em repouso {previous} → {next} bpm",
+    "restingHrInitial": "FC em repouso {next} bpm",
+    "weightChanged": "Peso {previous} → {next} {unit}",
+    "weightInitial": "Peso {next} {unit}"
+  }
 }

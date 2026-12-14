@@ -25,6 +25,7 @@ import {
   adaptiveDialogFooterActionsClassName,
   adaptiveDialogFooterActionButtonClassName,
 } from "@/components/ui/adaptive-dialog";
+import { ThirdPartyProviderLogo } from "@/components/icons/third-party-provider-logo";
 import { Button } from "@/components/ui/button";
 import { DatePickerWithRange } from "@/components/ui/date-range-picker";
 import { Input } from "@/components/ui/input";
@@ -217,7 +218,10 @@ export function PersonalConnectionDialog({
     >
       <AdaptiveDialogContent desktopLayout="workspace" className="flex max-h-[90dvh] flex-col gap-0 overflow-hidden p-0 sm:max-w-lg pc:p-0">
         <AdaptiveDialogHeader className="shrink-0 space-y-0 gap-2 px-5 py-5 text-left pc:px-6">
-          <AdaptiveDialogTitle>{t(`${provider}.title`)}</AdaptiveDialogTitle>
+          <AdaptiveDialogTitle className="flex items-center gap-2">
+            <ThirdPartyProviderLogo provider={provider} size="md" />
+            <span>{t(`${provider}.title`)}</span>
+          </AdaptiveDialogTitle>
           <AdaptiveDialogDescription>
             {t(`${provider}.description`)}
           </AdaptiveDialogDescription>
@@ -259,7 +263,7 @@ export function PersonalConnectionDialog({
                 <SelectTrigger
                   id={`${provider}-region`}
                   aria-label={t("region")}
-                  className="w-full bg-background shadow-none dark:bg-black/20"
+                  className="w-full"
                 >
                   <SelectValue />
                 </SelectTrigger>
@@ -276,7 +280,7 @@ export function PersonalConnectionDialog({
               </Select>
               <p className="text-xs text-muted-foreground">{t("regionHint")}</p>
             </div>
-            <div className="space-y-3">
+            <div className="flex flex-col gap-2">
               {(
                 [
                   "automatic",
@@ -287,7 +291,7 @@ export function PersonalConnectionDialog({
               ).map((key) => (
                 <div
                   key={key}
-                  className="flex items-center justify-between gap-4"
+                  className="flex items-center justify-between gap-4 rounded-control bg-surface p-3"
                 >
                   <Label htmlFor={`${provider}-${key}`}>
                     {t(`settings.${key}`)}
@@ -319,7 +323,7 @@ export function PersonalConnectionDialog({
                     <a
                       className="inline-block text-xs text-muted-foreground underline underline-offset-4"
                       target="_blank"
-                      rel="noreferrer"
+                      rel="noopener noreferrer"
                       href={
                         region === "cn"
                           ? "https://connect.garmin.cn/app/settings/personalApiToken"
@@ -358,7 +362,7 @@ export function PersonalConnectionDialog({
               >
                 {t("reconnect")}
               </Button>
-              <div className=" border-t border-border pt-4 pc:pt-3">
+              <div className="pt-4 pc:pt-3">
                 <header className={sectionHeaderInsetClassName}>
                   <h3 className="font-semibold">{t("syncTitle")}</h3>
                 </header>
@@ -492,7 +496,7 @@ export function PersonalConnectionDialog({
                   </ul>
                                 </div>
               </div>
-              <div className="space-y-2 border-t border-border pt-4">
+              <div className="space-y-2 pt-4">
                 <p className="text-xs text-muted-foreground">
                   {t("disconnectHint")}
                 </p>
@@ -546,7 +550,7 @@ export function PersonalConnectionDialog({
           }}
           className={
             adaptiveDialogFooterActionsClassName +
-            " m-0 shrink-0 border-t border-border bg-background px-5 py-4 pc:px-6"
+            "m-0 shrink-0 bg-popover px-5 py-4 pc:px-6"
           }
         >
           <Button

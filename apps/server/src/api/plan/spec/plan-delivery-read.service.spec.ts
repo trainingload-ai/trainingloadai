@@ -1,6 +1,12 @@
 import { PlanDeliveryReadService } from '../application/plan-delivery-read.service';
 
-function fixture() {
+function fixture(options?: {
+  defaultSwimPool?: {
+    poolLength: number;
+    poolLengthUnit: 'METER' | 'YARD';
+    isCustomConfigured: boolean;
+  };
+}) {
   const row: any = {
     id: 'workout',
     userId: 'owner',
@@ -52,6 +58,11 @@ function fixture() {
         text: `10s hr ${structure.kind === 'ENDURANCE' ? structure.blocks[0].steps[0].primaryTargetMeta.value : 'open'}bpm`,
       }),
     } as any,
+    options?.defaultSwimPool
+      ? ({
+          getDefaultSwimPool: jest.fn(async () => options.defaultSwimPool),
+        } as any)
+      : undefined,
   );
   return {
     row,
@@ -117,5 +128,74 @@ describe('provider-neutral reviewed plan snapshot', () => {
     expect((await f.service.snapshot('owner', 'workout'))?.checksum).not.toBe(
       initial?.checksum,
     );
+  });
+
+  it('includes swim poolLength and poolLengthUnit in the snapshot and checksum', async () => {
+    const f = fixture();
+    f.row.sportType = 'SWIM';
+    f.row.poolLength = 25;
+    f.row.poolLengthUnit = 'METER';
+    const first = await f.service.snapshot('owner', 'workout');
+    expect(first?.poolLength).toBe(25);
+    expect(first?.poolLengthUnit).toBe('METER');
+
+    f.row.poolLength = 50;
+    const second = await f.service.snapshot('owner', 'workout');
+    expect(second?.poolLength).toBe(50);
+    expect(second?.checksum).not.toBe(first?.checksum);
+  });
+
+  it('falls back to user default swim pool when SWIM workout has no stored poolLength', async () => {
+    const f = fixture({
+      defaultSwimPool: {
+        poolLength: 50,
+        poolLengthUnit: 'METER',
+        isCustomConfigured: true,
+      },
+    });
+    f.row.sportType = 'SWIM';
+    f.row.poolLength = null;
+    f.row.poolLengthUnit = null;
+    const snap = await f.service.snapshot('owner', 'workout');
+    expect(snap?.poolLength).toBe(50);
+    expect(snap?.poolLengthUnit).toBe('METER');
+
+    // Explicit workout poolLength still takes precedence over user default
+    f.row.poolLength = 25;
+    f.row.poolLengthUnit = 'YARD';
+    const explicitSnap = await f.service.snapshot('owner', 'workout');
+    expect(explicitSnap?.poolLength).toBe(25);
+    expect(explicitSnap?.poolLengthUnit).toBe('YARD');
+    expect(explicitSnap?.checksum).not.toBe(snap?.checksum);
+  });
+
+  it('falls back safely when stored workout name is blank or whitespace-only', async () => {
+    const f = fixture();
+    f.row.name = '   ';
+    f.row.sportDefinitionCode = 'ROAD_RUNNING';
+    const withCode = await f.service.snapshot('owner', 'workout');
+    expect(withCode?.name).toBe('ROAD_RUNNING');
+
+    f.row.name = '';
+    f.row.sportDefinitionCode = null;
+    const withSport = await f.service.snapshot('owner', 'workout');
+    expect(withSport?.name).toBe('RUN');
+  });
+
+  it('does not inject user default poolLength into explicit OPEN_WATER_SWIMMING workouts (RH03b)', async () => {
+    const f = fixture({
+      defaultSwimPool: {
+        poolLength: 25,
+        poolLengthUnit: 'METER',
+        isCustomConfigured: true,
+      },
+    });
+    f.row.sportType = 'SWIM';
+    f.row.sportDefinitionCode = 'OPEN_WATER_SWIMMING';
+    f.row.poolLength = null;
+    f.row.poolLengthUnit = null;
+    const snap = await f.service.snapshot('owner', 'workout');
+    expect(snap?.poolLength).toBeUndefined();
+    expect(snap?.poolLengthUnit).toBeUndefined();
   });
 });

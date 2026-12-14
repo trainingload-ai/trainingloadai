@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { getTranslations } from "next-intl/server";
+import { getTranslations, setRequestLocale } from "next-intl/server";
+import { i18n } from "@/lib/i18n";
 import { ArrowUpRight, Download, Laptop } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button-variants";
 import { withLocalePath } from "@/lib/locale-url";
@@ -16,6 +17,12 @@ type PageProps = { params: Promise<{ lang: string }> };
 const textLink =
   "rounded-sm text-sm font-medium underline underline-offset-4 hover:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
 
+export const revalidate = 300;
+
+export function generateStaticParams() {
+  return i18n.languages.map((lang) => ({ lang }));
+}
+
 export async function generateMetadata({ params }: PageProps) {
   const { lang } = await params;
   return productReleaseMetadata(lang, "/download");
@@ -23,6 +30,7 @@ export async function generateMetadata({ params }: PageProps) {
 
 export default async function DownloadPage({ params }: PageProps) {
   const { lang } = await params;
+  setRequestLocale(lang);
   const [t, releases] = await Promise.all([
     getTranslations({ locale: lang, namespace: "productReleases" }),
     getDesktopReleases(),

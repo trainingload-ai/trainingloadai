@@ -46,7 +46,7 @@ export function MobileTopBar({
       data-mobile-top-bar
       data-placement={placement}
       className={cn(
-        "isolate shrink-0 border-b border-white/35 bg-background/95 shadow-[0_1px_0_var(--border)] backdrop-blur-2xl backdrop-saturate-150 supports-[backdrop-filter]:bg-background/65 dark:border-white/10 dark:bg-background/90 dark:supports-[backdrop-filter]:bg-background/55 tablet:hidden",
+        "isolate shrink-0 border-b border-divider bg-background/95 backdrop-blur-2xl backdrop-saturate-150 supports-[backdrop-filter]:bg-background/65 dark:bg-background/90 dark:supports-[backdrop-filter]:bg-background/55 tablet:hidden",
         screen
           ? "absolute inset-x-0 top-0 z-30 h-[calc(env(safe-area-inset-top,0px)+2.75rem)]"
           : "relative z-10",
@@ -88,12 +88,13 @@ export function MobileTopBar({
   );
 }
 
-export function MobileTopBarContent({
-  className,
-  ...props
-}: React.ComponentPropsWithoutRef<"main">) {
+export const MobileTopBarContent = React.forwardRef<
+  HTMLElement,
+  React.ComponentPropsWithoutRef<"main">
+>(function MobileTopBarContent({ className, ...props }, ref) {
   return (
     <main
+      ref={ref}
       data-mobile-top-bar-content
       className={cn(
         "flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-y-contain pt-[calc(env(safe-area-inset-top,0px)+2.75rem)] scroll-pt-[calc(env(safe-area-inset-top,0px)+2.75rem)] outline-none tablet:pt-0 tablet:scroll-pt-0",
@@ -102,7 +103,7 @@ export function MobileTopBarContent({
       {...props}
     />
   );
-}
+});
 
 export function MobileTopBarAction({
   asChild = false,
@@ -122,8 +123,8 @@ export function MobileTopBarAction({
       type={asChild ? undefined : type}
       className={cn(
         mobileTopBarActionClassName,
-        edge === "leading" && "-ml-0.5",
-        edge === "trailing" && "-mr-0.5",
+        edge === "leading" && "-ml-1",
+        edge === "trailing" && "-mr-1",
         className,
       )}
       {...props}

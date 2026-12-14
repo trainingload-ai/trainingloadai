@@ -68,18 +68,6 @@ vi.mock("@/api/activity", () => ({
   fetchActivityAiReview: vi.fn(),
 }));
 
-vi.mock("@/lib/query-keys", () => ({
-  queryKeys: {
-    activity: {
-      aiReview: () => ["activity-ai-review"],
-    },
-    ai: {
-      usageSummary: () => ["ai-usage-summary"],
-      usageEvents: () => ["ai-usage-events"],
-    },
-  },
-}));
-
 vi.mock("sonner", () => ({
   toast: { info: vi.fn(), warning: vi.fn() },
 }));
@@ -135,7 +123,7 @@ describe("AIAnalysis feature access", () => {
     },
   );
 
-  it("keeps an admitted request alive when backend status changes to RUNNING", () => {
+  it("keeps an admitted manual request alive when backend status changes to RUNNING", () => {
     mocks.accessAllowed = true;
     mocks.useAiAnalysisStream.mockReturnValue({
       data: "",
@@ -149,6 +137,13 @@ describe("AIAnalysis feature access", () => {
       "activity-1",
       true,
       0,
+      false,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "startReview" }));
+    expect(mocks.useAiAnalysisStream).toHaveBeenLastCalledWith(
+      "activity-1",
+      true,
+      1,
       true,
     );
     mocks.reviewQuery.data = { found: true, status: "RUNNING", markdown: "" };
@@ -156,7 +151,7 @@ describe("AIAnalysis feature access", () => {
     expect(mocks.useAiAnalysisStream).toHaveBeenLastCalledWith(
       "activity-1",
       true,
-      0,
+      1,
       true,
     );
     expect(screen.getByText("analyzing")).toBeInTheDocument();
@@ -165,8 +160,9 @@ describe("AIAnalysis feature access", () => {
   it("does not report an empty operation replay as analysis failure", () => {
     mocks.accessAllowed = true;
     render(<AIAnalysis />);
+    fireEvent.click(screen.getByRole("button", { name: "startReview" }));
     expect(screen.queryByText("analysisFailed")).not.toBeInTheDocument();
-    expect(screen.getByText("analyzing")).toBeInTheDocument();
+    expect(screen.getByText("emptyHint")).toBeInTheDocument();
   });
 
   it("shows the empty review in a preview without starting a new stream", () => {
@@ -269,38 +265,64 @@ describe("AIAnalysis feature access", () => {
     expect(screen.getByRole("dialog")).toHaveTextContent("managed access");
   });
 
-  it("auto-starts the default analysis once for eligible users and shows analyzing instead of empty copy", () => {
+  it("does not auto-start when review returns found=false and waits for explicit click", () => {
     mocks.accessAllowed = true;
+    mocks.reviewQuery.data = { found: false, markdown: "" };
+
+    render(<AIAnalysis />);
+
+    expect(screen.getByText("emptyHint")).toBeVisible();
+    expect(screen.queryByText("analyzing")).not.toBeInTheDocument();
+    expect(mocks.useAiAnalysisStream).toHaveBeenLastCalledWith(
+      "activity-1",
+      true,
+      0,
+      false,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "startReview" }));
+
+    expect(mocks.useAiAnalysisStream).toHaveBeenLastCalledWith(
+      "activity-1",
+      true,
+      1,
+      true,
+    );
+  });
+
+  it("stays read-only without auto-starting or showing start button when readOnly is true", () => {
+    mocks.accessAllowed = true;
+    mocks.reviewQuery.data = { found: false, markdown: "" };
+
+    render(<AIAnalysis readOnly />);
+
+    expect(screen.getByText("emptyHint")).toBeVisible();
+    expect(screen.queryByRole("button", { name: "startReview" })).not.toBeInTheDocument();
+    expect(mocks.useAiAnalysisStream).toHaveBeenLastCalledWith(
+      "activity-1",
+      true,
+      0,
+      false,
+    );
+  });
+
+  it("recovers to manual start button when a manual stream ends without content", () => {
+    mocks.accessAllowed = true;
+    mocks.reviewQuery.data = { found: false, markdown: "" };
     mocks.useAiAnalysisStream.mockReturnValue({
       data: "",
-      isLoading: true,
-      isDone: false,
+      isLoading: false,
+      isDone: true,
       error: null,
       operation: null,
     });
 
     render(<AIAnalysis />);
+    fireEvent.click(screen.getByRole("button", { name: "startReview" }));
 
-    expect(screen.getByText("analyzing")).toBeInTheDocument();
-    expect(screen.queryByText("emptyHint")).not.toBeInTheDocument();
-    expect(screen.queryByText("regenerate")).not.toBeInTheDocument();
-    expect(screen.queryByText("standardMode")).not.toBeInTheDocument();
-    expect(screen.queryByText("deepMode")).not.toBeInTheDocument();
-    expect(
-      screen.queryByRole("button", { name: "managed access prompt" }),
-    ).not.toBeInTheDocument();
-    expect(mocks.useAiAnalysisStream).toHaveBeenLastCalledWith(
-      "activity-1",
-      true,
-      0,
-      true,
-    );
-    expect(mocks.useAiAnalysisStream).toHaveBeenCalledWith(
-      "activity-1",
-      true,
-      0,
-      true,
-    );
+    expect(screen.getByText("emptyHint")).toBeVisible();
+    expect(screen.getByRole("button", { name: "startReview" })).toBeVisible();
+    expect(screen.queryByText("analyzing")).not.toBeInTheDocument();
   });
 
   it("opens an embedded coach conversation from the preview card", () => {

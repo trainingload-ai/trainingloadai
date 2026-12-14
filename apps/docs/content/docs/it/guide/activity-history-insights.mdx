@@ -1,130 +1,118 @@
 ---
-title: Storico attività e migliori sforzi
-description: Analizza il volume annuale delle attività, classifica i migliori sforzi per distanza o durata, esplora i percorsi GPS e riconduci ogni risultato alla sua attività di origine.
+title: Storico attività e migliori prestazioni
+description: Esamina mappe di calore del volume annuale, classifica le migliori prestazioni per distanza o tempo, sfoglia i percorsi GPS sulla mappa e apri subito qualsiasi attività di origine.
 keywords:
   [
     "storico attività",
-    "migliori distanze",
-    "heatmap allenamento",
+    "migliore distanza",
+    "mappa di calore allenamenti",
     "mappa allenamenti",
-    "migliori sforzi personali",
+    "migliori prestazioni personali",
   ]
 ---
 
-# Storico attività e migliori sforzi
+# Storico attività e migliori prestazioni
 
-Usa gli strumenti storici per passare da «cosa è successo?» alla specifica attività sorgente. Statistiche attività riassume il volume, Migliori distanze classifica gli sforzi sostenuti e Mappa aggiunge il contesto del percorso.
-
-Queste pagine descrivono i dati registrati: non certificano un risultato ufficiale di gara, non prevedono un tempo finale e non spiegano da sole perché la prestazione è cambiata senza un'analisi ulteriore.
+Esamina il tuo storico di allenamento da tre angolazioni — volume annuale, sforzi continui più veloci e percorsi GPS — e fai clic in qualsiasi momento sull'allenamento sottostante per leggere tutti i dettagli. Usa **Statistiche attività** per il volume annuale, **Migliore distanza** per le migliori prestazioni e **Mappa** per lo storico dei percorsi.
 
 ## Prima di iniziare
 
-- Attendi che le attività importate raggiungano lo stato Ready.
-- Verifica classificazione dello sport, fuso orario e sistema di unità.
-- Correggi duplicati ed errori evidenti dei sensori prima di confrontare totali o record.
-- Seleziona un intervallo di date coerente con la tua domanda.
-- Ricorda che Mappa richiede coordinate GPS valide; le attività indoor o senza GPS compaiono comunque nelle altre viste.
+- Attendi che gli allenamenti appena importati raggiungano lo stato **Pronto** prima di verificare i totali.
+- Conferma fuso orario e unità di misura nel profilo affinché i confini dell'anno e le distanze corrispondano.
+- Elimina eventuali allenamenti duplicati o picchi GPS evidenti prima di confrontare totali e migliori prestazioni.
+- Tieni presente che **Mappa** mostra solo gli allenamenti con traccia GPS; le sedute indoor o senza GPS vengono comunque conteggiate in Statistiche attività.
 
-## 1. Analizza il volume annuale delle attività
+## 1. Esamina volume annuale e mappa di calore
 
-Apri **Analisi → Statistiche attività**. La pagina utilizza il filtro sport attivo in Attività, quindi imposta quel filtro prima di interpretare il report.
+Apri **Attività → Statistiche attività**. Questa vista segue il filtro sport attualmente selezionato in **Attività**, quindi scegli prima Corsa, Ciclismo o Nuoto se vuoi un riepilogo per singolo sport.
 
-Scegli un anno dalla barra laterale. Gli anni disponibili risalgono fino all'attività più vecchia dello sport selezionato. La heatmap copre la finestra di 365 giorni disponibile per l'anno scelto e conta i giorni di attività.
+Scegli un anno a sinistra (fino alla tua prima seduta registrata per quello sport) per visualizzare la mappa di calore dei 365 giorni.
 
-Sotto la heatmap seleziona una metrica:
+Scegli una metrica sotto la mappa di calore:
 
-- Distanza.
-- Durata.
-- Frequenza cardiaca.
-- Numero di attività.
-- Calorie.
+- Distanza
+- Durata
+- Frequenza cardiaca
+- Numero di attività
+- Calorie
 
-Aggrega poi il grafico a linee per giorno, settimana o mese. Usa i dati giornalieri per esaminare un periodo breve, quelli settimanali per valutare la costanza e quelli mensili per confrontare il volume su larga scala. La frequenza cardiaca viene mediata tra i valori disponibili; le metriche additive come distanza e durata vengono sommate.
+Poi raggruppa la linea di andamento per **giorno**, **settimana** o **mese**: giornaliero per blocchi brevi, settimanale per la costanza e mensile per il volume stagionale. La frequenza cardiaca viene mediata tra le sedute che contribuiscono al periodo, mentre distanza, durata, conteggio e calorie vengono sommati.
 
 <DocsScreenshot
   id="activity-stats-year"
   title="Storico annuale delle attività"
-  description="Seleziona sport e anno, poi confronta la heatmap delle attività con una metrica aggregata per giorno, settimana o mese."
-  route="Analisi → Statistiche attività"
+  description="Seleziona uno sport e un anno, poi confronta la mappa di calore delle attività con una metrica aggregata per giorno, settimana o mese."
+  route="Attività → Statistiche attività"
 />
 
-## 2. Trova i migliori sforzi
+## 2. Classifica le migliori prestazioni per distanza o tempo
 
-Apri **Analisi → Migliori distanze** e segui questo ordine:
+Apri **Panoramica → Migliore distanza** e restringi la vista:
 
-1. Seleziona **Corsa**, **Ciclismo** o **Nuoto**.
-2. Scegli **Per distanza** o **Per tempo**.
-3. Imposta l'intervallo di date.
-4. Seleziona una distanza o una durata target.
-5. Esamina i record in classifica: la pagina richiede fino a dieci risultati per target.
-6. Apri l'attività di origine dalla riga del record.
+1. Scegli **Corsa**, **Ciclismo** o **Nuoto**.
+2. Passa tra **Per distanza** e **Per tempo**.
+3. Scegli un intervallo di date.
+4. Scegli una distanza o una durata obiettivo.
+5. Scorri i primi 10 risultati e fai clic su qualsiasi riga per aprire l'attività originale.
 
-**Per distanza** risponde a «Qual è stato il mio tempo più veloce su questa distanza?». **Per tempo** risponde a «Quanta distanza ho coperto in questa durata?». Il passo visualizzato aiuta a confrontare sforzi dentro lo stesso sport e contesto.
+**Per distanza** trova il tuo miglior tempo su una distanza scelta, mentre **Per tempo** trova la maggiore distanza percorsa in una durata scelta. Poiché le classifiche si basano sulle serie GPS e temporali registrate anziché sul cronometraggio ufficiale di gara, usale come riferimenti di allenamento: anomalie GPS o modifiche alle attività possono cambiare l'ordine.
 
 <DocsScreenshot
   id="best-distance-records"
-  title="Classifica dei migliori sforzi"
-  description="Seleziona sport, modalità per distanza o per tempo, intervallo di date e target prima di aprire l'attività dietro a un risultato."
-  route="Analisi → Migliori distanze"
+  title="Classifica delle migliori prestazioni"
+  description="Seleziona sport, modalità distanza o tempo, intervallo di date e obiettivo prima di aprire l'attività alla base di un risultato."
+  route="Panoramica → Migliore distanza"
 />
 
-Non chiamare ogni riga un record personale assoluto. Un risultato è il miglior segmento qualificante trovato nei dati e nell'intervallo selezionati: può provenire da un allenamento, dipendere dalla qualità del GPS e cambiare dopo una rielaborazione o una correzione dell'attività.
+## 3. Sfoglia lo storico dei percorsi sulla Mappa
 
-## 3. Esplora lo storico dei percorsi su Mappa
+Apri **Attività → Mappa** e filtra per intervallo di date e sport per visualizzare tutti i percorsi GPS corrispondenti.
 
-Apri **Mappa**, poi imposta i filtri di periodo e sport. La pagina disegna i percorsi delle attività corrispondenti che contengono dati GPS utilizzabili.
+Usa la Mappa per:
 
-Usa Mappa per:
+- trovare un allenamento in base al luogo o alla forma del percorso;
+- confrontare dove ripeti i tuoi giri abituali;
+- individuare a colpo d'occhio tracce GPS incomplete o disturbate;
+- generare un poster di condivisione del percorso per un allenamento scelto.
 
-- Trovare attività in base alla località o alla forma del percorso.
-- Confrontare dove si sono svolte sessioni ripetute.
-- Individuare subito una traccia incompleta o anomala prima di aprire l'attività.
-- Creare un poster condivisibile basato sul percorso di un'attività selezionata.
-
-Seleziona un percorso per aprire il poster dell'attività. Dal poster puoi proseguire verso il dettaglio attività completo quando contano metriche, stato di elaborazione o dati dei sensori.
+Fare clic su un percorso apre il relativo poster attività, con un collegamento diretto al **Dettaglio attività** completo quando desideri consultare grafici di passo, frequenza cardiaca o potenza.
 
 <DocsScreenshot
   id="activity-history-map"
-  title="Percorsi delle attività filtrati"
-  description="Usa i filtri di tempo e sport per restringere i percorsi GPS, poi seleziona una traccia per esaminare poster e dettaglio sorgente."
-  route="Mappa"
+  title="Percorsi attività filtrati"
+  description="Usa i filtri di tempo e sport per restringere i percorsi GPS, poi seleziona un percorso per esaminare il poster attività e i dettagli originali."
+  route="Attività → Mappa"
 />
 
-La Mappa contiene dati di posizione sensibili. Controlla sempre poster e percorso prima di condividere ed evita di esporre casa, luogo di lavoro o altri punti di partenza privati.
+Prima di condividere qualsiasi poster di percorso, ricontrolla i punti di partenza e arrivo per non esporre casa, luogo di lavoro o altri indirizzi privati.
 
-## 4. Indaga su un risultato sorprendente
+## 4. Verifica alla fonte eventuali numeri sorprendenti
 
-Se un totale annuale, un miglior sforzo o un percorso sembrano errati:
+Se un totale annuale, una migliore prestazione o un percorso ti sembrano strani:
 
-1. Apri l'attività di origine.
-2. Verifica orario di inizio, sport, provider, stato di elaborazione e sistema di unità.
-3. Ispeziona GPS, distanza, durata, pause e flussi dei sensori pertinenti.
-4. Controlla eventuali duplicati o errori di classificazione dello sport.
-5. Correggi l'attività sorgente o le impostazioni, poi aggiorna la pagina di riepilogo.
-
-Considera sempre l'attività di origine come la prova principale: una pagina riepilogativa può mettere in luce un'anomalia, ma raramente può spiegarla o risolverla da sola.
+1. Fai clic per aprire l'attività sottostante.
+2. Verifica orario di inizio, sport, piattaforma di origine e unità di misura.
+3. Controlla eventuali picchi GPS, pause dimenticate o importazioni duplicate.
+4. Correggi o elimina la registrazione problematica, poi aggiorna la pagina di riepilogo.
 
 ## Verifica il risultato
 
-- Statistiche attività utilizza sport, anno, metrica e aggregazione corretti.
-- Ogni riga di Migliori distanze apre l'attività sorgente attesa e coincide con la data.
-- Il percorso selezionato su Mappa appartiene all'attività prevista.
-- Le attività senza GPS non vengono scambiate per importazioni mancate solo perché non compaiono su Mappa.
-- Ogni poster condiviso è stato controllato per non esporre posizioni private.
+- **Statistiche attività** mostra lo sport, l'anno e il raggruppamento desiderati.
+- Fare clic su una riga in **Migliore distanza** apre l'allenamento di origine e la data corrispondenti.
+- Prima di condividere qualsiasi poster da **Mappa**, hai controllato che gli indirizzi privati di partenza e arrivo non siano visibili.
 
 ## Risoluzione dei problemi
 
-- **In Statistiche attività compare lo sport sbagliato:** torna in Attività, cambia il filtro sport, poi riapri o aggiorna Statistiche attività.
-- **È disponibile solo l'anno corrente:** lo sport selezionato non ha attività qualificanti precedenti, oppure la ricerca dell'attività più vecchia non si è ancora conclusa.
-- **Heatmap e grafico a linee sembrano diversi:** la heatmap conta i giorni di attività; il grafico a linee usa la metrica e l'aggregazione selezionate.
-- **Manca un miglior sforzo:** amplia l'intervallo di date, controlla sport e target e verifica che l'attività contenga dati validi di distanza e tempo.
-- **Un record sembra impossibile:** controlla picchi GPS, pause, distanza, durata e attività duplicate prima di considerarlo valido.
-- **Un'attività non compare su Mappa:** può trovarsi fuori dai filtri attivi oppure essere priva di traccia GPS valida.
-- **Selezionare un percorso apre un poster che sembra errato:** verifica la data dell'attività e apri il dettaglio completo prima di condividere.
+- **Statistiche attività mostra lo sport sbagliato:** torna su **Attività**, cambia il filtro sport e riapri o aggiorna Statistiche attività.
+- **Compare solo l'anno corrente:** non esistono ancora allenamenti precedenti per quello sport, oppure lo storico è ancora in caricamento — attendi un attimo e aggiorna.
+- **Mappa di calore e grafico a linee sembrano diversi:** la mappa di calore evidenzia i giorni attivi, mentre il grafico a linee traccia la metrica e il raggruppamento giornaliero/settimanale/mensile scelto.
+- **Manca un'ottima prestazione:** amplia l'intervallo di date, ricontrolla sport e obiettivo e verifica che l'allenamento abbia registrato serie valide di distanza e tempo.
+- **Una prestazione in classifica sembra troppo veloce per essere vera:** apri l'attività di origine per cercare picchi GPS, un tratto in auto rimasto acceso sull'orologio o un duplicato.
+- **Un'attività non compare sulla Mappa:** controlla i filtri di data e sport, oppure verifica che l'allenamento abbia effettivamente registrato il GPS.
 
 ## Prossimi passi
 
-- [Feed e ricerca attività](/it/docs/guide/activity-feed-search)
+- [Elenco attività e ricerca](/it/docs/guide/activity-feed-search)
 - [Dettaglio attività](/it/docs/guide/activity-detail)
-- [Pagine di analisi delle prestazioni](/it/docs/guide/performance-analysis-pages)
+- [Viste di analisi delle prestazioni](/it/docs/guide/performance-analysis-pages)
 - [Flusso di analisi dell'allenamento](/it/docs/guide/training-analysis-workflow)

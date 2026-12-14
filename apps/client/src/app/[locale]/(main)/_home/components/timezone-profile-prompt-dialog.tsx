@@ -59,7 +59,8 @@ export function TimezoneProfilePromptDialog() {
     queryKey: queryKeys.timezone.prompt(),
     queryFn: getTimezonePrompt,
     enabled: mounted && !snoozed,
-    staleTime: 60_000,
+    staleTime: 10 * 60_000,
+    gcTime: 30 * 60_000,
   });
 
   useEffect(() => {

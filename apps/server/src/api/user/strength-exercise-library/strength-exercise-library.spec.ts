@@ -1,5 +1,8 @@
 import { Test } from '@nestjs/testing';
 import { BadRequestException, ForbiddenException } from '@nestjs/common';
+import { PUBLIC_DEMO_ACCESS_METADATA } from '@/public-demo/allow-public-demo.decorator';
+import type { PublicDemoRequestContext } from '@/public-demo/current-public-demo.decorator';
+import { PUBLIC_DEMO_CAPABILITIES } from '@shared/public-demo-policy';
 import { PrismaService } from '@/prisma/prisma.service';
 import { UserQueryService } from '../user-query.service';
 import { StrengthExerciseLibraryController } from './strength-exercise-library.controller';
@@ -67,6 +70,47 @@ describe('Account exercise library', () => {
         await expect(f.controller.sync('alice', { ownerId: 'alice', operations })).rejects.toThrow(BadRequestException);
       }
       expect(f.settings.upsert).not.toHaveBeenCalled();
+    } finally { await f.module.close(); }
+  });
+
+  it('allows read-only Public Demo requests for demo_guest while keeping writes and non-demo checks strict', async () => {
+    const f = await fixture();
+    const demoOwnerId = 'public-demo-owner';
+    const publicDemo: PublicDemoRequestContext = {
+      kind: 'public-demo',
+      subject: 'demo_guest',
+      dataOwnerUserId: demoOwnerId,
+      datasetVersion: 'local-v2',
+      expiresAt: new Date('2026-12-31T00:00:00Z'),
+      capability: PUBLIC_DEMO_CAPABILITIES.PROFILE_READ,
+    };
+    try {
+      expect(
+        Reflect.getMetadata(
+          PUBLIC_DEMO_ACCESS_METADATA,
+          StrengthExerciseLibraryController.prototype.get,
+        ),
+      ).toBe(PUBLIC_DEMO_CAPABILITIES.PROFILE_READ);
+      expect(
+        Reflect.getMetadata(
+          PUBLIC_DEMO_ACCESS_METADATA,
+          StrengthExerciseLibraryController.prototype.sync,
+        ),
+      ).toBeUndefined();
+
+      await f.controller.sync(demoOwnerId, {
+        ownerId: demoOwnerId,
+        operations: [{ id: 'demo-seed', kind: 'SAVE', exercise }],
+      });
+
+      const demoRead = await f.controller.get(demoOwnerId, 'demo_guest', publicDemo);
+      expect(demoRead.presets.map((item) => item.id)).toEqual(['barbell_back_squat']);
+
+      expect(() => f.controller.get(demoOwnerId, 'other_user', publicDemo)).toThrow(ForbiddenException);
+      expect(() => f.controller.get('alice', 'demo_guest', null)).toThrow(ForbiddenException);
+      expect(() =>
+        f.controller.sync(demoOwnerId, { ownerId: 'demo_guest', operations: [] }),
+      ).toThrow(ForbiddenException);
     } finally { await f.module.close(); }
   });
 });

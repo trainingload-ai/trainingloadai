@@ -1,136 +1,130 @@
 ---
-title: Analiza una sesión con la Línea temporal
-description: Usa la línea temporal de actividades de escritorio en Trainingload.ai para inspeccionar gráficas sincronizadas, seleccionar segmentos, comparar estadísticas de rango y localizar el esfuerzo en la ruta.
-seoTitle: "Línea temporal y análisis de segmentos | Trainingload.ai"
-seoDescription: "Sigue el flujo de la línea temporal para carrera y ciclismo: selecciona esfuerzos, analiza estadísticas y ruta, configura gráficas y guarda segmentos."
-keywords: ["línea temporal de actividad", "análisis de segmentos de sesión", "análisis de series de carrera", "gráficas de ciclismo", "línea temporal de Trainingload.ai"]
+title: Analizar un entrenamiento con Línea temporal
+description: Usa la Línea temporal de actividades en escritorio web de Trainingload.ai para comparar gráficas sincronizadas, seleccionar cualquier cuesta o serie arrastrando, revisar estadísticas del tramo y verlo en el mapa.
+seoTitle: "Línea temporal y análisis de tramos | Trainingload.ai"
+seoDescription: "Analiza sesiones de carrera y ciclismo en web de escritorio con gráficas sincronizadas, zoom por arrastre, resaltado de ruta, diseño personalizado y segmentos guardados."
+keywords: ["línea temporal actividad", "análisis de tramos", "análisis series carrera", "gráficas ciclismo", "línea temporal Trainingload.ai"]
 ---
 
-# Analiza una sesión con la Línea temporal
+# Analizar un entrenamiento con Línea temporal
 
-La Línea temporal alinea las series grabadas de una actividad sobre un mismo eje horizontal. Úsala para inspeccionar un instante concreto o comparar el ritmo, la potencia, la frecuencia cardíaca, la cadencia y la ruta de un esfuerzo seleccionado. Las estadísticas de rango y la lectura puntual responden preguntas diferentes.
+Línea temporal alinea ritmo, potencia, frecuencia cardíaca, cadencia y demás series de tu entrenamiento sobre un único eje horizontal compartido. Pasa el cursor para consultar un segundo concreto o arrastra sobre una cuesta o una serie para ver sus medias, picos y el tramo exacto en el mapa en paralelo.
 
-Esta guía cubre la **web de escritorio** para carrera y ciclismo. Las gráficas disponibles dependen de los datos grabados en la actividad. Para el flujo general de revisión, empieza por [Detalle de actividad](/es/docs/guide/activity-detail).
+Esta guía cubre **web de escritorio** para carrera y ciclismo. Las gráficas disponibles dependen de los sensores que grabó tu dispositivo; para el flujo completo de revisión empieza por [Detalle de actividad](/es/docs/guide/activity-detail).
 
-## Abre el ejemplo
+## Pruébalo en la actividad de ejemplo
 
-[Abre la actividad de demostración de 10 km](https://demo.trainingload.ai/en/activities/17921623926005309429) y selecciona **Línea temporal** debajo de la ruta. La actividad se abre primero en Resumen. La demo es de solo lectura, por lo que la edición de segmentos guardados está desactivada.
+[Abre la actividad demo de carrera de 10 km](https://demo.trainingload.ai/es/activities/17921623926005309429) y pulsa **Línea temporal** debajo del mapa de ruta (las actividades se abren primero en Resumen). La demo es de solo lectura, así que el guardado de segmentos personalizados está desactivado allí.
 
-En tus propias actividades, espera a que termine el procesamiento y confirma que incluyen muestras grabadas. Las actividades con solo resumen no disponen de línea temporal sincronizada. Las sesiones en interior pueden mostrar gráficas válidas aunque no tengan GPS. Comprueba el deporte, los umbrales y las unidades antes de interpretar los datos.
+En tus propias actividades, espera a que el estado sea **Lista** y comprueba que el archivo tenga muestras segundo a segundo (los archivos solo resumen no pueden abrir Línea temporal; las sesiones indoor sin GPS siguen mostrando gráficas de pulso, potencia y ritmo).
 
-## 1. Lee la actividad completa
+## 1. Lee primero el entrenamiento completo
 
-Después de seleccionar **Línea temporal**, localiza los encabezados de segmentos en la parte superior, los controles de métricas y estadísticas de rango a la izquierda, y las gráficas alineadas a la derecha. El eje horizontal comienza en modo tiempo. La ruta permanece sobre las pestañas cuando la actividad tiene datos de ubicación.
+Dentro de **Línea temporal**, las cabeceras de segmento recorren la parte superior, los controles de métricas y estadísticas del tramo están a la izquierda y las gráficas sincronizadas se alinean a la derecha. El eje horizontal empieza en modo tiempo, con el mapa de ruta arriba cuando hay GPS.
 
-Las actividades largas superan el ancho visible de la gráfica. Desplázate horizontalmente para ver los tramos posteriores. Las estadísticas de rango siguen describiendo toda la actividad hasta que seleccionas un rango.
-
-Al principio, **Media**, **Mín.** y **Máx.** en el lado izquierdo describen la actividad completa. Una métrica sin muestras válidas puede no aparecer, y los huecos en una serie se muestran como cortes en su gráfica.
+Las sesiones largas se desplazan horizontalmente. Antes de seleccionar un tramo, las cifras **Media**, **Mín.** y **Máx.** de la izquierda cubren toda la actividad. Los datos ausentes dejan un hueco limpio en la curva en lugar de inventar ceros.
 
 <DocsScreenshot
   id="activity-timeline-full"
-  title="Empieza por la actividad completa y las gráficas alineadas"
-  description="La columna izquierda resume el rango actual. Cada gráfica comparte la misma posición horizontal para poder comparar el esfuerzo en ritmo, frecuencia cardíaca y cadencia."
-  imageAlt="Línea temporal completa de la carrera con gráficas alineadas y estadísticas del rango completo"
+  title="Empezar por la actividad completa y gráficas alineadas"
+  description="La columna izquierda resume el rango actual. Cada gráfica comparte la misma posición horizontal para comparar el esfuerzo entre ritmo, pulso y cadencia."
+  imageAlt="Línea temporal completa de carrera con gráficas alineadas y estadísticas del entrenamiento completo"
   route="Detalle de actividad → Línea temporal"
-  demoLabel="Abrir este ejemplo de línea temporal"
+  demoLabel="Abrir este ejemplo de Línea temporal"
 />
 
-## 2. Inspecciona un instante
+## 2. Inspecciona un instante concreto
 
-Mueve el cursor sobre una gráfica. Lee el valor flotante dentro de cada gráfica en la misma posición horizontal. Si hay datos GPS, el mapa muestra la posición correspondiente.
+Mueve el cursor por cualquier gráfica para leer los valores en ese segundo exacto en todas las filas, mientras el marcador del mapa sigue tu posición en el recorrido.
 
-Haz clic para mantener seleccionada una posición. Al sacar el cursor de las gráficas se ocultan las lecturas temporales al pasar el ratón. Las estadísticas de rango de la izquierda siguen vinculadas a toda la actividad o al rango seleccionado.
+Haz clic en una curva para fijar ese punto; sacar el cursor de las gráficas oculta el cuadro flotante temporal. También puedes enfocar el control deslizante y avanzar muestra a muestra con las teclas de flecha izquierda y derecha, o saltar a los extremos con **Inicio** y **Fin** (la lectura por teclado desaparece al quitar el foco).
 
-Puedes enfocar el control de posicionamiento de la línea temporal y usar las flechas izquierda y derecha para recorrer las muestras, o **Inicio** y **Fin** para saltar a sus extremos. Las lecturas por teclado se ocultan cuando el control pierde el foco.
-
-| Pregunta | Dónde mirar |
+| Qué quieres saber | Dónde mirar |
 | --- | --- |
-| ¿Qué se grabó en este instante? | La lectura puntual dentro de cada gráfica. |
-| ¿Cuál fue el valor típico en este esfuerzo? | La media en las estadísticas de rango de la izquierda. |
-| ¿Cuáles fueron los extremos válidos grabados? | El mínimo y el máximo de ese mismo rango. |
+| Valor instantáneo en un segundo | El cuadro flotante dentro de cada gráfica |
+| Esfuerzo global del tramo | La **Media** en las estadísticas de la izquierda |
+| Máximos y mínimos válidos del tramo | **Mín.** y **Máx.** en las estadísticas de la izquierda |
 
-## 3. Selecciona un esfuerzo y compáralo
+## 3. Selecciona una cuesta, serie o parcial
 
-Puedes seleccionar una vuelta grabada o trazar tu propio rango.
+Usa tanto las vueltas grabadas como tu propia selección por arrastre:
 
-1. Selecciona un encabezado de segmento para resaltarlo y actualizar sus estadísticas. Vuelve a seleccionarlo para quitar la selección.
-2. Para analizar otro rango, arrastra horizontalmente sobre una gráfica y suelta. El rango compartido de las gráficas hace zoom sobre tu selección.
-3. Compara la media, el mínimo y el máximo del rango seleccionado con el esfuerzo visible. Mueve el cursor para revisar muestras individuales dentro de él.
-4. Revisa el tramo resaltado en la ruta cuando haya datos de ubicación. Usa el mapa de alrededor para entender dónde tuvo lugar ese esfuerzo.
+1. Haz clic en una cabecera de segmento arriba para resaltarlo y actualizar las estadísticas de la izquierda; vuelve a hacer clic para limpiarlo.
+2. Para analizar cualquier tramo a medida, arrastra horizontalmente sobre una gráfica y suelta: todas las gráficas hacen zoom juntas a ese rango.
+3. Compara las nuevas cifras de **Media**, **Mín.** y **Máx.** a la izquierda y pasa el cursor dentro del zoom para revisar segundos concretos.
+4. Si hay GPS, observa el tramo resaltado en el mapa para comprobar si una caída de ritmo o una subida de pulso coincidió con una cuesta o una parada.
 
 <DocsScreenshot
   id="activity-timeline-selection"
-  title="Compara un esfuerzo seleccionado con su ruta"
-  description="Al seleccionar un segmento se actualizan las estadísticas de rango y se resaltan tanto el intervalo en las gráficas como el tramo de ruta. Las lecturas del cursor siguen separadas del resumen de rango."
-  imageAlt="Segmento de carrera seleccionado con estadísticas de rango actualizadas y tramo de ruta resaltado"
+  title="Comparar un esfuerzo seleccionado con su ruta"
+  description="Seleccionar un segmento actualiza las estadísticas del rango y resalta el intervalo en las gráficas y el tramo del mapa. Las lecturas al pasar el cursor permanecen separadas del resumen del rango."
+  imageAlt="Segmento seleccionado de carrera con estadísticas de rango actualizadas y tramo de ruta resaltado"
   route="Detalle de actividad → Línea temporal → Seleccionar un segmento"
-  demoLabel="Inspeccionar la misma actividad en la Demo"
+  demoLabel="Inspeccionar la misma actividad demo"
 />
 
-En un esfuerzo largo y constante, comprueba si el ritmo o la potencia se mantienen estables mientras cambia la frecuencia cardíaca. En series repetidas, compara los intervalos de trabajo y las recuperaciones con el objetivo de la sesión. Explica el patrón teniendo en cuenta la duración, el terreno, las paradas y los datos de sensores disponibles.
+En rodajes o salidas aeróbicas constantes, compara bloques iniciales frente a finales a ritmo o potencia similar para comprobar si subió la frecuencia cardíaca. En series, compara las repeticiones de trabajo con sus recuperaciones. ¿Quieres comentarios del entrenador sin apartar la vista de las gráficas? Abre el panel lateral derecho del **AI Coach** e indica el intervalo de tiempo que estás revisando.
 
-## 4. Vuelve a la actividad completa o cambia el eje
+## 4. Volver a la vista completa o cambiar a distancia
 
-Abre **Opciones de línea temporal** junto a **Segmentos** y elige **Mostrar actividad completa** para limpiar el rango y restaurar la vista completa. Hacer doble clic en una gráfica o pulsar **Escape** dentro de la línea temporal también restablece la selección y el zoom.
+Abre **Opciones de línea temporal** junto a **Segmentos** y pulsa **Mostrar actividad completa** para quitar el zoom —o simplemente haz doble clic en una gráfica o pulsa **Escape**.
 
-En el mismo menú, cambia **Eje horizontal** entre **Tiempo** y **Distancia**. El modo Distancia requiere un registro válido de distancia acumulada. El esfuerzo seleccionado mantiene sus límites temporales originales al cambiar de eje.
+En el mismo menú, alterna el **Eje horizontal** entre **Tiempo** y **Distancia** (cuando hay distancia acumulada). Tu tramo seleccionado se mantiene anclado a la misma parte de la sesión al cambiar.
 
-## 5. Configura las gráficas
+## 5. Personaliza tus gráficas
 
-Selecciona el nombre de una métrica, como **Ritmo** o **Frecuencia cardíaca**, para abrir sus ajustes. Puedes elegir la métrica disponible, el color de la línea, la altura de la gráfica y el suavizado. Usa **Subir**, **Bajar** o **Quitar gráfica** para ordenar las filas visibles.
+Haz clic en cualquier etiqueta de métrica (como **Ritmo** o **Frecuencia cardíaca**) para cambiar la serie, color de línea, altura o suavizado, o usa **Subir**, **Bajar** y **Quitar gráfica** para reordenar filas.
 
-Usa **Añadir gráfica** en la parte inferior para incorporar otra serie disponible. Puedes añadir la misma métrica más de una vez, por ejemplo para comparar la señal sin procesar y la suavizada. **Ampliar** abre una vista más grande de una gráfica individual.
+Haz clic en **Añadir gráfica** abajo para sumar otra serie —incluso puedes mostrar la misma métrica dos veces para comparar la curva bruta con la suavizada— o pulsa **Ampliar** para ver una sola gráfica más grande. El suavizado solo cambia el dibujo de la línea; los valores flotantes y las estadísticas siguen usando las muestras grabadas. Tu diseño se guarda en el navegador sin alterar la actividad.
 
-El suavizado modifica la curva dibujada. Las lecturas puntuales y las estadísticas de rango conservan su significado basado en los datos grabados. La disposición de las gráficas se guarda en las preferencias de ese navegador y no modifica la actividad original.
+## 6. Editar segmentos personalizados de análisis
 
-## 6. Edita segmentos de análisis en tu cuenta
-
-Usa **Editar segmentos** cuando quieras rangos de análisis distintos a las vueltas del dispositivo. Requiere iniciar sesión en una cuenta con permiso para editar la actividad.
+Cuando las vueltas del reloj no coinciden con las series que quieres analizar, pulsa **Editar segmentos** (requiere iniciar sesión en tu propia cuenta):
 
 1. Abre **Editar segmentos** y revisa el nombre, inicio y fin de cada segmento.
-2. Renombra un segmento o cambia sus límites. El editor también ofrece **Añadir segmento en un hueco**, **Dividir por la mitad**, **Combinar con el siguiente** y **Eliminar** cuando corresponda.
-3. Mantén los límites dentro de la actividad, con cada inicio anterior a su fin y sin segmentos solapados.
-4. Selecciona **Guardar segmentos** y revisa las estadísticas actualizadas. **Cancelar** cierra el borrador sin guardar.
+2. Renombra segmentos, ajusta límites o usa **Añadir segmento en hueco**, **Dividir por la mitad**, **Unir con siguiente** y **Eliminar**.
+3. Mantén los límites dentro de la sesión, con cada inicio anterior a su fin y sin solapamientos.
+4. Pulsa **Guardar segmentos** para ver las estadísticas recalculadas en Línea temporal, o **Cancelar** para descartar cambios.
 
-Los segmentos de análisis guardados dejan intactos el archivo original, las vueltas del dispositivo y la carga de entrenamiento global de la actividad. Los límites modificados utilizan las series grabadas para recalcular las estadísticas de ese rango. **Restaurar vueltas del dispositivo** devuelve las definiciones del editor a los rangos originales de vueltas, que luego puedes guardar.
-
-Si otra ventana ha modificado las definiciones, cierra y vuelve a abrir el editor para cargar la última versión antes de editar de nuevo. Si falla el guardado, el borrador permanece disponible para reintentarlo. La demo pública desactiva este flujo de edición.
+Guardar segmentos personalizados deja intactos tu archivo original, las vueltas del dispositivo y la carga total de la actividad; solo los segmentos editados se recalculan a partir de las muestras grabadas. Pulsa **Restaurar vueltas del dispositivo** y guarda cuando quieras volver a las vueltas originales. Si otra pestaña modificó los segmentos, cierra y reabre el editor para cargar antes la versión más reciente.
 
 ## Comprueba el resultado
 
-Después de seleccionar un esfuerzo, confirma que sus límites, estadísticas de rango y tramo de ruta se refieren a la misma parte de la actividad. Restaura la vista completa y verifica que las estadísticas vuelven a corresponder a toda la actividad. Si guardaste segmentos de análisis en tu cuenta, vuelve a abrir la actividad y comprueba que tus definiciones siguen ahí.
+- Seleccionar una vuelta o arrastrar un tramo actualiza las gráficas con zoom, las estadísticas de la izquierda y el resaltado del mapa sobre exactamente la misma sección.
+- Hacer doble clic o pulsar **Mostrar actividad completa** devuelve las estadísticas de la izquierda a toda la sesión.
+- Al guardar segmentos personalizados, volver a abrir la actividad conserva tus definiciones intactas.
 
 ## Preguntas frecuentes
 
-### ¿Por qué no cambian los números de la izquierda al mover el cursor?
+### ¿Por qué no cambian los números de la izquierda al mover el ratón?
 
-Porque resumen la actividad completa o el rango seleccionado. Consulta las lecturas flotantes de cada gráfica para ver el punto exacto bajo el cursor.
+La columna izquierda resume toda la actividad o el rango seleccionado; los valores segundo a segundo aparecen en los cuadros flotantes dentro de cada gráfica.
 
-### ¿Por qué aparecen huecos o guiones?
+### ¿Por qué hay huecos o guiones en una curva?
 
-Una serie ausente, un corte en el muestreo o un valor no válido pueden dejar un hueco o un guion. Una velocidad, cadencia o potencia grabada de cero puede ser válida. Una muestra en parada no tiene ritmo utilizable, y las muestras ausentes de frecuencia cardíaca no se sustituyen por cero.
+Cortes de sensor, pausas o series ausentes dejan huecos. Los ceros reales en velocidad, cadencia o potencia se conservan, los momentos detenido no tienen ritmo y las muestras ausentes de frecuencia cardíaca nunca se sustituyen por cero.
 
-### ¿Por qué cambia una vuelta después de editar sus límites?
+### ¿Por qué cambiaron las cifras de una vuelta tras editar sus límites?
 
-Una vuelta del dispositivo sin modificar puede usar su resumen importado. Un segmento de análisis modificado o personalizado se recalcula a partir de las muestras válidas grabadas en ese rango. La cobertura disponible y los límites elegidos influyen en el resultado.
+Las vueltas sin editar usan el resumen importado del reloj, mientras que los segmentos editados o personalizados se recalculan directamente desde las muestras segundo a segundo dentro de tus nuevos límites.
 
-### ¿Por qué un valor de potencia aparece etiquetado como Estimada?
+### ¿Por qué aparece Potencia etiquetada como Estimada?
 
-Esa serie usa potencia estimada. Ten en cuenta su origen al compararla con una grabación de potenciómetro o al interpretar la intensidad.
+No hubo señal de potenciómetro, así que la potencia está modelada y no medida: tenlo presente al compararla con sesiones con potenciómetro.
 
-### ¿Por qué la ruta no resalta el rango seleccionado?
+### ¿Por qué el mapa no resalta mi tramo seleccionado?
 
-La actividad puede no tener GPS válido en esos momentos, o el mapa puede no estar disponible. Continúa con las gráficas grabadas y revisa el estado del mapa por separado.
+Puede que el GPS se cortara en ese tramo o que fallara la carga del mapa. Las gráficas de abajo siguen funcionando con normalidad mientras revisas el mapa aparte.
 
-### ¿Por qué no veo la Línea temporal en mi teléfono?
+### ¿Por qué no encuentro Línea temporal en el móvil?
 
-Este flujo está disponible en la web de escritorio. Usa el detalle de actividad y las gráficas de datos en el móvil para las vistas compatibles con esa app y deporte, o abre la actividad en escritorio.
+La Línea temporal sincronizada multigráfica es exclusiva de web de escritorio. El móvil muestra gráficas de detalle adaptadas a cada deporte y puedes abrir la misma actividad en escritorio en cualquier momento.
 
-### ¿Qué pasa si una gráfica no carga?
+### ¿Qué hago si una gráfica falla al cargar?
 
-Usa su acción de reintento cuando aparezca. Las demás gráficas cargadas pueden seguir siendo utilizables. Si falla una actualización, la página puede conservar el resultado anterior e indicar ese estado. Comprueba por separado si faltan datos o si falló la solicitud.
+Pulsa el botón de reintentar en esa gráfica; las demás gráficas siguen operativas. Comprueba aparte si el archivo original carecía de esa serie o si falló una petición de red.
 
-## Continúa
+## Seguir leyendo
 
 - [Detalle de actividad](/es/docs/guide/activity-detail)
 - [Desacoplamiento aeróbico](/es/docs/metrics/heart-rate/aerobic-decoupling)

@@ -49,27 +49,27 @@ const Stat = ({
   return (
     <div
       className={cn(
-        "tap-feedback flex flex-col border-r border-neutral-100 dark:border-neutral-600 last:border-r-0 text-nowrap",
-        selectedStat?.id === id && "bg-neutral-100 dark:bg-neutral-700",
-        isHovering ? "bg-neutral-200 dark:bg-neutral-800" : "",
+        "tap-feedback flex flex-col rounded-control text-nowrap transition-colors",
+        selectedStat?.id === id && "bg-surface",
+        isHovering ? "bg-muted" : "",
       )}
       onClick={() => setSelectedStat(id, "")}
       onMouseEnter={() => setIsHovering(true)}
       onMouseLeave={() => setIsHovering(false)}
     >
-      <div className="flex flex-col px-3 py-2 gap-6">
-        <div className="text-sm font-medium text-muted-foreground">
+      <div className="flex flex-col px-4 py-3 gap-6">
+        <div className="text-body font-medium text-muted-foreground">
           {t(titleKey)}
         </div>
-        <div className="text-2xl font-medium flex gap-2 items-center justify-between">
+        <div className="text-title font-semibold tabular-nums flex gap-2 items-center justify-between">
           {isLoading ? (
             <>
-              <Skeleton className="w-[60px] h-9 rounded-md" />
-              <Skeleton className="w-[50px] h-5 rounded-md" />
+              <Skeleton className="w-[60px] h-9 rounded-control" />
+              <Skeleton className="w-[50px] h-5 rounded-control" />
             </>
           ) : (
             <div className="flex gap-1 items-baseline">
-              <span className="font-medium text-foreground">
+              <span className="font-medium tabular-nums text-foreground">
                 <NumberFlow
                   respectMotionPreference={false}
                   value={Number(value)}
@@ -77,7 +77,7 @@ const Stat = ({
                 />
               </span>
               {postfixKey && (
-                <span className="text-muted-foreground text-mobile-caption pc:text-xs">
+                <span className="text-muted-foreground text-mobile-caption pc:text-caption">
                   {t(postfixKey)}
                 </span>
               )}
@@ -151,16 +151,22 @@ const OverviewChart = () => {
 
     // 添加当前数据
     currentRows.forEach((row) => {
-      timeMap.set(row.time, { time: row.time, current: row.value });
+      timeMap.set(row.time, {
+        time: row.time,
+        current: row.value ?? undefined,
+      });
     });
 
     // 添加对比数据
     previousRows.forEach((row) => {
       const existing = timeMap.get(row.time);
       if (existing) {
-        existing.previous = row.value;
+        existing.previous = row.value ?? undefined;
       } else {
-        timeMap.set(row.time, { time: row.time, previous: row.value });
+        timeMap.set(row.time, {
+          time: row.time,
+          previous: row.value ?? undefined,
+        });
       }
     });
 
@@ -210,8 +216,11 @@ const Overview = React.memo(() => {
   return (
     <>
       <Card>
-        <CardContent className="p-0 md:p-0 w-full border-b border-neutral-100 dark:border-neutral-600">
-          <div className="grid grid-cols-2 md:grid-cols-3 md:grid-cols-6 gap-0 items-center">
+        <CardContent className="@container/activities-overview w-full p-2">
+          <div
+            data-testid="activities-overview-stats"
+            className="grid grid-cols-2 items-center gap-2 @min-[540px]/activities-overview:grid-cols-3 @min-[900px]/activities-overview:grid-cols-6"
+          >
             <Stat titleKey="activities" id="count" postfixKey="times" />
             <Stat titleKey="distance" id="distance" postfixKey="km" />
             <Stat titleKey="duration" id="duration" postfixKey="hours" />

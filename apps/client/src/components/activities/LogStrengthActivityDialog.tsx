@@ -3,15 +3,16 @@
 import * as React from "react";
 import { StrengthSetTypeBadge } from "./strength-set-type-badge";
 import {
-  Unlink,
-  ChevronLeft,
-  ChevronRight,
-  Loader2,
-  MoreHorizontal,
-  Plus,
-  Trash2,
-  X,
-} from "lucide-react";
+  Add01Icon,
+  ArrowLeft01Icon,
+  ArrowRight01Icon,
+  Cancel01Icon,
+  Delete02Icon,
+  Loading03Icon,
+  MoreHorizontalIcon,
+  Unlink01Icon,
+} from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import { enUS, zhCN } from "date-fns/locale";
 import { useLocale, useTranslations } from "next-intl";
 import { toast } from "sonner";
@@ -57,7 +58,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { Input, type InputProps } from "@/components/ui/input";
+import { Input } from "@/components/ui/input";
 import {
   Popover,
   PopoverContent,
@@ -799,8 +800,7 @@ export function LogStrengthActivityDialog({
           id={`${titleId}-name`}
           name="strengthActivityTitle"
           type="text"
-          size="lg"
-          className="pc:h-10! pc:py-2! pc:text-sm!"
+          className="pc:h-9! pc:bg-card! pc:hover:bg-card! pc:text-sm!"
           value={activityName}
           onChange={(e) => {
             edited.current.name = true;
@@ -857,7 +857,7 @@ export function LogStrengthActivityDialog({
                 disabled={submitting}
                 onClick={() => onOpenChange(false)}
               >
-                <ChevronLeft aria-hidden="true" />
+                <HugeIcon icon={ArrowLeft01Icon} aria-hidden="true" />
               </MobileTopBarAction>
             ) : undefined
           }
@@ -871,7 +871,7 @@ export function LogStrengthActivityDialog({
               onClick={onDismiss ?? (() => onOpenChange(false))}
               className={mobileSheetCloseActionClassName}
             >
-              <X aria-hidden="true" />
+              <HugeIcon icon={Cancel01Icon} aria-hidden="true" />
             </MobileTopBarAction>
           }
         />
@@ -884,7 +884,7 @@ export function LogStrengthActivityDialog({
               onClick={() => onOpenChange(false)}
               className="absolute left-2 top-1 grid size-11 place-items-center rounded-full focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring"
             >
-              <ChevronLeft className="size-5" />
+              <HugeIcon icon={ArrowLeft01Icon} className="size-5" />
             </button>
           ) : null}
           {pageTitle}
@@ -899,11 +899,14 @@ export function LogStrengthActivityDialog({
       <>
         <div
           key="log-form"
-          ref={logScrollRef}
-          className="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain p-4 pc:grid pc:grid-cols-[16rem_minmax(0,1fr)] pc:items-start pc:space-y-0 pc:p-0"
+          ref={desktop ? undefined : logScrollRef}
+          className="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain p-4 pc:grid pc:grid-cols-[17rem_minmax(0,1fr)] pc:grid-rows-[minmax(0,1fr)] pc:space-y-0 pc:overflow-hidden pc:p-0"
         >
-          <div className="space-y-2 border-b border-border/50 pb-2 pc:sticky pc:top-0 pc:space-y-3 pc:border-b-0 pc:p-4">
-            {!desktop && !activePlanned ? titleField : null}
+          <div
+            data-slot="strength-log-sidebar"
+            className="space-y-3 pb-4 pc:flex pc:min-h-0 pc:flex-col pc:overflow-y-auto pc:overscroll-contain pc:bg-surface pc:p-4"
+          >
+            {desktop || !activePlanned ? titleField : null}
             {activePlanned ? (
               <>
                 <div
@@ -913,17 +916,17 @@ export function LogStrengthActivityDialog({
                 >
                   <StrengthLogCourseCard
                     source={activePlanned}
-                    className="pb-12 pc:pb-12"
+                    className="bg-card pb-12 pc:pb-12"
                   />
                   <Button
                     type="button"
                     size="sm"
                     variant="outline"
                     disabled={submitting}
-                    className="absolute bottom-2 end-2 z-10 gap-1.5"
+                    className="absolute bottom-2 end-2 z-10 gap-2"
                     onClick={unlinkCourse}
                   >
-                    <Unlink aria-hidden="true" className="size-3.5" />
+                    <HugeIcon icon={Unlink01Icon} aria-hidden="true" className="size-3.5" />
                     {t("unlinkPlanned")}
                   </Button>
                 </div>
@@ -975,55 +978,120 @@ export function LogStrengthActivityDialog({
               </Button>
             ) : null}
 
-            <div>
+            <div className="space-y-1 pc:space-y-3">
               {activePlanned ? (
-                <LogMetadataRow label={t("fields.date")} value={dateLabel} />
+                desktop ? (
+                  <div className="space-y-2">
+                    <span className="block text-xs text-muted-foreground">
+                      {t("fields.date")}
+                    </span>
+                    <div className="flex h-9 w-full items-center justify-between gap-2 rounded-control bg-card px-3 text-sm tabular-nums text-muted-foreground">
+                      <span className="truncate">{dateLabel}</span>
+                    </div>
+                  </div>
+                ) : (
+                  <LogMetadataRow label={t("fields.date")} value={dateLabel} />
+                )
               ) : (
-                <Popover
-                  modal
-                  open={datePickerOpen}
-                  onOpenChange={setDatePickerOpen}
-                >
-                  <PopoverTrigger asChild>
-                    <button
-                      type="button"
-                      aria-label={t("fields.date")}
-                      className="flex min-h-9 w-full items-center justify-between gap-3 text-sm"
-                    >
-                      <span className="text-muted-foreground">
-                        {t("fields.date")}
-                      </span>
-                      <span className="ms-auto">{dateLabel}</span>
-                      <ChevronRight className="size-3 text-muted-foreground" />
-                    </button>
-                  </PopoverTrigger>
-                  <PopoverContent align="start" className="w-auto p-0">
-                    <Calendar
-                      mode="single"
-                      locale={dateLocale}
-                      className="w-[300px]"
-                      selected={selectedDate}
-                      defaultMonth={selectedDate}
-                      onSelect={(date) => {
-                        if (date) {
-                          setDateStr(formatLocalDateToYmd(date));
-                          setDatePickerOpen(false);
-                        }
-                      }}
-                    />
-                  </PopoverContent>
-                </Popover>
+                <div className={desktop ? "space-y-2" : undefined}>
+                  {desktop ? (
+                    <span className="block text-xs text-muted-foreground">
+                      {t("fields.date")}
+                    </span>
+                  ) : null}
+                  <Popover
+                    modal
+                    open={datePickerOpen}
+                    onOpenChange={setDatePickerOpen}
+                  >
+                    <PopoverTrigger asChild>
+                      {desktop ? (
+                        <button
+                          type="button"
+                          aria-label={t("fields.date")}
+                          className="flex h-9 w-full items-center justify-between gap-2 rounded-control bg-card px-3 text-sm text-foreground transition-shadow focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                        >
+                          <span className="truncate tabular-nums">
+                            {dateLabel}
+                          </span>
+                          <HugeIcon
+                            icon={ArrowRight01Icon}
+                            className="size-3 shrink-0 text-muted-foreground"
+                            aria-hidden="true"
+                          />
+                        </button>
+                      ) : (
+                        <button
+                          type="button"
+                          aria-label={t("fields.date")}
+                          className="flex min-h-9 w-full items-center justify-between gap-3 text-sm"
+                        >
+                          <span className="text-muted-foreground">
+                            {t("fields.date")}
+                          </span>
+                          <span className="ms-auto">{dateLabel}</span>
+                          <HugeIcon
+                            icon={ArrowRight01Icon}
+                            className="size-3 text-muted-foreground"
+                            aria-hidden="true"
+                          />
+                        </button>
+                      )}
+                    </PopoverTrigger>
+                    <PopoverContent align="start" className="w-auto p-0">
+                      <Calendar
+                        mode="single"
+                        locale={dateLocale}
+                        className="w-[300px]"
+                        selected={selectedDate}
+                        defaultMonth={selectedDate}
+                        onSelect={(date) => {
+                          if (date) {
+                            setDateStr(formatLocalDateToYmd(date));
+                            setDatePickerOpen(false);
+                          }
+                        }}
+                      />
+                    </PopoverContent>
+                  </Popover>
+                </div>
               )}
-              <LogMetadataRow
-                label={t("fields.startTime")}
-                value={timeLabel}
-                onClick={() =>
-                  openValuePicker({
-                    kind: "time",
-                    value: (clockHour || 0) * 60 + (clockMinute || 0),
-                  })
-                }
-              />
+              {desktop ? (
+                <div className="space-y-2">
+                  <span className="block text-xs text-muted-foreground">
+                    {t("fields.startTime")}
+                  </span>
+                  <button
+                    type="button"
+                    aria-label={t("fields.startTime")}
+                    onClick={() =>
+                      openValuePicker({
+                        kind: "time",
+                        value: (clockHour || 0) * 60 + (clockMinute || 0),
+                      })
+                    }
+                    className="flex h-9 w-full items-center justify-between gap-2 rounded-control bg-card px-3 text-sm tabular-nums text-foreground transition-shadow focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  >
+                    <span className="truncate">{timeLabel}</span>
+                    <HugeIcon
+                      icon={ArrowRight01Icon}
+                      className="size-3 shrink-0 text-muted-foreground"
+                      aria-hidden="true"
+                    />
+                  </button>
+                </div>
+              ) : (
+                <LogMetadataRow
+                  label={t("fields.startTime")}
+                  value={timeLabel}
+                  onClick={() =>
+                    openValuePicker({
+                      kind: "time",
+                      value: (clockHour || 0) * 60 + (clockMinute || 0),
+                    })
+                  }
+                />
+              )}
               <div className="pc:grid pc:grid-cols-2 pc:items-stretch pc:gap-3">
                 {isMobile ? (
                   <LogMetadataRow
@@ -1037,17 +1105,22 @@ export function LogStrengthActivityDialog({
                     }
                   />
                 ) : (
-                  <label className="flex min-h-11 min-w-0 items-center justify-between gap-3 text-sm pc:flex-col pc:items-start pc:gap-1.5 pc:py-1.5">
-                    <span className="text-muted-foreground pc:text-xs">
+                  <div className="flex min-h-11 min-w-0 items-center justify-between gap-3 text-sm pc:min-h-0 pc:flex-col pc:items-stretch pc:gap-2">
+                    <label
+                      htmlFor={`${titleId}-duration`}
+                      className="text-muted-foreground pc:text-xs"
+                    >
                       {t("fields.durationMinutes")}
-                    </span>
+                    </label>
                     <div className="w-32 shrink-0 pc:w-full">
                       <LogNumberInput
+                        id={`${titleId}-duration`}
+                        name="durationMinutes"
                         type="number"
                         min={1}
                         max={1440}
                         required
-                        aria-label={t("fields.durationMinutes")}
+                        align="left"
                         value={durationMinutes}
                         onChange={(e) => {
                           edited.current.duration = true;
@@ -1056,7 +1129,7 @@ export function LogStrengthActivityDialog({
                         suffix={t("unit.min")}
                       />
                     </div>
-                  </label>
+                  </div>
                 )}
                 {isMobile ? (
                   <LogMetadataRow
@@ -1070,16 +1143,22 @@ export function LogStrengthActivityDialog({
                     }
                   />
                 ) : (
-                  <label className="flex min-h-11 min-w-0 items-center justify-between gap-3 text-sm pc:flex-col pc:items-start pc:gap-1.5 pc:py-1.5">
-                    <span className="text-muted-foreground pc:text-xs">
+                  <div className="flex min-h-11 min-w-0 items-center justify-between gap-3 text-sm pc:min-h-0 pc:flex-col pc:items-stretch pc:gap-2">
+                    <label
+                      htmlFor={`${titleId}-rpe`}
+                      className="text-muted-foreground pc:text-xs"
+                    >
                       {t("fields.sessionRpeShort")}
-                    </span>
+                    </label>
                     <div className="w-32 shrink-0 pc:w-full">
                       <LogNumberInput
+                        id={`${titleId}-rpe`}
+                        name="sessionRpe"
                         type="number"
                         min={1}
                         max={10}
                         step="0.5"
+                        align="left"
                         aria-label={t("fields.sessionRpe")}
                         value={sessionRpe}
                         placeholder="—"
@@ -1090,13 +1169,16 @@ export function LogStrengthActivityDialog({
                         suffix="/ 10"
                       />
                     </div>
-                  </label>
+                  </div>
                 )}
               </div>
             </div>
           </div>
-          <div className="space-y-4 pc:min-h-[22rem] pc:self-stretch pc:space-y-3 pc:border-s pc:border-border/60 pc:p-4">
-            {desktop ? titleField : null}
+          <div
+            data-slot="strength-log-main"
+            ref={desktop ? logScrollRef : undefined}
+            className="space-y-4 pc:min-h-0 pc:overflow-y-auto pc:overscroll-contain pc:bg-popover pc:p-5"
+          >
             {exercises.map((exercise) => {
               const showWeight = exercise.loadMode !== "BODYWEIGHT";
               const mixedModes =
@@ -1154,11 +1236,11 @@ export function LogStrengthActivityDialog({
                           className="h-9 w-9 shrink-0 text-muted-foreground pc:size-8"
                           aria-label={t("exerciseOptions")}
                         >
-                          <MoreHorizontal className="h-4 w-4" />
+                          <HugeIcon icon={MoreHorizontalIcon} className="h-4 w-4" />
                         </Button>
                       </DropdownMenuTrigger>
                       <DropdownMenuContent align="end" className="w-44">
-                        <DropdownMenuLabel className="text-[11px] font-medium text-muted-foreground">
+                        <DropdownMenuLabel className="text-caption font-medium text-muted-foreground">
                           {t("menu.loadUnit")}
                         </DropdownMenuLabel>
                         <DropdownMenuRadioGroup
@@ -1188,7 +1270,7 @@ export function LogStrengthActivityDialog({
 
                         <DropdownMenuSeparator />
 
-                        <DropdownMenuLabel className="text-[11px] font-medium text-muted-foreground">
+                        <DropdownMenuLabel className="text-caption font-medium text-muted-foreground">
                           {t("menu.metricMode")}
                         </DropdownMenuLabel>
                         <DropdownMenuRadioGroup
@@ -1218,7 +1300,7 @@ export function LogStrengthActivityDialog({
                           className="text-destructive focus:text-destructive"
                           onSelect={() => removeExercise(exercise.key)}
                         >
-                          <Trash2 className="mr-2 h-3.5 w-3.5" />
+                          <HugeIcon icon={Delete02Icon} className="mr-2 h-3.5 w-3.5" />
                           {t("removeExercise")}
                         </DropdownMenuItem>
                       </DropdownMenuContent>
@@ -1226,7 +1308,7 @@ export function LogStrengthActivityDialog({
                   </div>
 
                   {/* Minimalist 2-3 column Strong-style set table */}
-                  <div className="rounded-surface bg-surface p-2.5 pc:rounded-lg pc:p-3">
+                  <div className="rounded-surface bg-surface p-3 pc:rounded-card pc:p-4">
                     <table
                       className={cn(
                         "w-full table-fixed border-collapse text-xs pc:max-w-full",
@@ -1234,7 +1316,7 @@ export function LogStrengthActivityDialog({
                       )}
                     >
                       <thead>
-                        <tr className="text-[11px] font-medium text-muted-foreground">
+                        <tr className="text-caption font-medium text-muted-foreground">
                           <th className="w-14 py-1 pe-2 text-center font-medium">
                             {t("table.set")}
                           </th>
@@ -1264,8 +1346,9 @@ export function LogStrengthActivityDialog({
 
                           return (
                             <tr key={set.key} className="group">
-                              <td className="py-0.5 pr-2 pc:py-1">
+                              <td className="py-1 pr-2">
                                 <StrengthSetTypeBadge
+                                  size="default"
                                   setType={set.setType}
                                   workIndex={currentWorkIndex}
                                   labels={{
@@ -1292,7 +1375,7 @@ export function LogStrengthActivityDialog({
                               </td>
 
                               {showWeight ? (
-                                <td className="py-0.5 pr-2 pc:py-1">
+                                <td className="py-1 pr-2">
                                   {set.loadMode === "BODYWEIGHT" ? (
                                     <span className="flex min-h-11 items-center justify-center text-xs text-muted-foreground pc:min-h-8">
                                       {t("load.bodyweight")}
@@ -1311,7 +1394,7 @@ export function LogStrengthActivityDialog({
                                           set.plannedWeightHint ||
                                           t("load.open")}
                                         {units.includes("/") && set.weight ? (
-                                          <span className="ms-1 text-[10px] text-muted-foreground">
+                                          <span className="ms-1 text-caption text-muted-foreground">
                                             {(
                                               set.loadMode ?? exercise.loadMode
                                             ).toLowerCase()}
@@ -1354,7 +1437,7 @@ export function LogStrengthActivityDialog({
                                 </td>
                               ) : null}
 
-                              <td className="py-0.5 pr-2 pc:py-1">
+                              <td className="py-1 pr-2">
                                 {isMobile ? (
                                   <button
                                     type="button"
@@ -1377,7 +1460,7 @@ export function LogStrengthActivityDialog({
                                         set.plannedAmountHint ||
                                         "0"}
                                       {mixedModes ? (
-                                        <span className="ms-1 text-[10px] text-muted-foreground">
+                                        <span className="ms-1 text-caption text-muted-foreground">
                                           {setMode === "TIME"
                                             ? secondsUnit
                                             : t("unit.reps")}
@@ -1423,7 +1506,7 @@ export function LogStrengthActivityDialog({
                                 )}
                               </td>
 
-                              <td className="py-0.5 text-right pc:py-1">
+                              <td className="py-1 text-right">
                                 <button
                                   type="button"
                                   aria-label={t("removeSet")}
@@ -1431,9 +1514,9 @@ export function LogStrengthActivityDialog({
                                   onClick={() =>
                                     removeSet(exercise.key, set.key)
                                   }
-                                  className="inline-flex h-9 w-7 items-center justify-center rounded-control text-destructive opacity-60 transition-opacity hover:opacity-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-30 pc:h-8"
+                                    className="inline-flex h-9 w-7 items-center justify-center rounded-control text-destructive opacity-60 transition-opacity hover:opacity-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-30 pc:h-8"
                                 >
-                                  <X className="h-3.5 w-3.5" />
+                                  <HugeIcon icon={Cancel01Icon} className="h-3.5 w-3.5" />
                                 </button>
                               </td>
                             </tr>
@@ -1445,10 +1528,10 @@ export function LogStrengthActivityDialog({
                     <button
                       type="button"
                       onClick={() => addSet(exercise.key)}
-                      className="group mt-1.5 inline-flex min-h-11 w-full items-center justify-center rounded-control p-0 text-xs font-medium text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring pc:min-h-8"
+                      className="group mt-2 inline-flex min-h-11 w-full items-center justify-center rounded-control p-0 text-xs font-medium text-secondary-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring pc:min-h-8"
                     >
-                      <span className="inline-flex min-h-9 w-full items-center justify-center gap-1 rounded-control bg-muted px-3 py-1.5 transition-colors group-hover:bg-secondary pc:min-h-8">
-                        <Plus className="h-3.5 w-3.5" />
+                      <span className="inline-flex h-9 w-full items-center justify-center gap-1 rounded-control bg-secondary px-3 transition-colors group-hover:bg-muted pc:h-8">
+                        <HugeIcon icon={Add01Icon} className="h-3.5 w-3.5" aria-hidden="true" />
                         {t("addSet")}
                       </span>
                     </button>
@@ -1462,10 +1545,11 @@ export function LogStrengthActivityDialog({
                 ref={addExerciseRef}
                 type="button"
                 variant="secondary"
-                className="min-h-16 w-full gap-2 rounded-surface text-sm font-medium"
+                size="touch-sm"
+                className="w-full gap-2 bg-surface font-medium text-foreground hover:bg-secondary"
                 onClick={openExercisePicker}
               >
-                <Plus className="size-5" aria-hidden="true" />
+                <HugeIcon icon={Add01Icon} className="size-4" aria-hidden="true" />
                 {t("addExercise")}
               </Button>
             </div>
@@ -1478,7 +1562,7 @@ export function LogStrengthActivityDialog({
           </div>
         </div>
 
-        <DialogFooter className="flex shrink-0 flex-col gap-2.5 px-4 pb-safe-or-4 pt-3 pc:flex-row pc:items-center pc:justify-between">
+        <DialogFooter className="flex shrink-0 flex-col gap-3 px-4 pb-safe-or-4 pt-3 pc:flex-row pc:items-center pc:justify-between">
           <span className="text-center text-xs tabular-nums text-muted-foreground pc:me-auto">
             {t("footerSummary", {
               exercises: exercises.length,
@@ -1502,11 +1586,11 @@ export function LogStrengthActivityDialog({
             <Button
               type="submit"
               size="dialog-action"
-              className="w-full text-sm pc:w-auto"
+              className="w-full pc:w-auto"
               disabled={submitting || association.blocked}
             >
               {submitting ? (
-                <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />
+                <HugeIcon icon={Loading03Icon} className="mr-2 h-3.5 w-3.5 animate-spin" />
               ) : null}
               {t("save")}
             </Button>
@@ -1621,7 +1705,7 @@ export function LogStrengthActivityDialog({
         <DrawerContent
           aria-labelledby={titleId}
           aria-describedby={undefined}
-          className="h-[96dvh] max-h-[96dvh] gap-0 overflow-hidden rounded-t-[28px] border-0 bg-background p-0 pb-0"
+          className="h-[96dvh] max-h-[96dvh] gap-0 overflow-hidden rounded-t-overlay bg-background p-0 pb-0"
         >
           <div
             aria-hidden="true"
@@ -1691,26 +1775,41 @@ function StrengthLogCourseCard({
 
 function LogNumberInput({
   suffix,
+  align = "center",
   ...props
-}: Omit<InputProps, "className"> & { suffix?: string }) {
-  return (
-    <div className="relative flex w-full min-w-0 items-center rounded-control bg-card px-2.5 transition-shadow focus-within:ring-2 focus-within:ring-ring pc:h-8">
-      <Input
-        {...props}
-        className={cn(
-          "h-9 min-w-0 w-full border-0 bg-transparent px-0 text-center text-sm font-medium tabular-nums shadow-none placeholder:font-normal placeholder:text-muted-foreground focus-visible:ring-0 pc:h-full [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none",
-          suffix && "px-6",
-        )}
-      />
-      {suffix ? (
+}: Omit<React.ComponentProps<"input">, "className" | "size"> & {
+  suffix?: string;
+  align?: "left" | "center";
+}) {
+  const alignClass = align === "left" ? "text-left" : "text-center";
+  if (suffix) {
+    return (
+      <div className="flex h-9 w-full min-w-0 items-center justify-between gap-2 rounded-control bg-card px-3 transition-shadow focus-within:ring-2 focus-within:ring-ring">
+        <input
+          {...props}
+          data-slot="input-group-control"
+          className={cn(
+            "h-full min-w-0 flex-1 bg-transparent text-sm font-medium text-foreground tabular-nums placeholder:font-normal placeholder:text-muted-foreground focus:outline-none [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none",
+            alignClass,
+          )}
+        />
         <span
           aria-hidden="true"
-          className="pointer-events-none absolute end-2.5 text-xs text-muted-foreground"
+          className="shrink-0 text-caption text-muted-foreground"
         >
           {suffix}
         </span>
-      ) : null}
-    </div>
+      </div>
+    );
+  }
+  return (
+    <input
+      {...props}
+      className={cn(
+        "h-9 w-full min-w-0 rounded-control bg-card! px-3 text-sm font-medium text-foreground tabular-nums transition-shadow placeholder:font-normal placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none",
+        alignClass,
+      )}
+    />
   );
 }
 
@@ -1730,7 +1829,8 @@ function LogMetadataRow({
       </span>
       <span className="text-right tabular-nums">{value}</span>
       {onClick ? (
-        <ChevronRight
+        <HugeIcon
+          icon={ArrowRight01Icon}
           className="size-3 text-muted-foreground"
           aria-hidden="true"
         />

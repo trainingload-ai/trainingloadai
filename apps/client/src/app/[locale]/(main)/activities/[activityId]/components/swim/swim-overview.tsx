@@ -3,14 +3,14 @@
 import React from "react";
 import { useTranslations } from "next-intl";
 import { Card, CardContent } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 import NumberFlow from "@number-flow/react";
 import { useStore } from "@/lib/store";
 import { useActivityId } from "@/hooks/useActivityId";
-import ThemeLogo from "@/components/ui/ThemeLogo";
+import { useGetActivity } from "@/hooks/useActivities";
 import { ChartArea } from "@/components/ChartArea";
-import YAxisSelection from "@/components/YAxisSelection";
 import { downsampleEvenly } from "@/utils/downsample";
 import {
   useActivitySwimOverview,
@@ -18,28 +18,15 @@ import {
 } from "@/api/use-activity";
 import { useFormatterBySettings } from "@/hooks/useFormatterBySettings";
 import { ActivityMetricGrid } from "../activity-metric-grid";
-import { computeAverageSwolf, computeLengthSwolf } from "@/lib/swim-metrics";
-
-// 工具方法：将速度（m/s）转换为配速（分钟/100米）
-function speedMsToPaceMinutesPer100(speed: number): number | undefined {
-  if (!Number.isFinite(speed) || speed <= 0) return undefined;
-  return 100 / speed / 60; // 分钟/100米
-}
-
-// 工具方法：将配速（分钟）格式化成 mm:ss 文本
-function formatPaceMinutes(mins?: number): string {
-  if (mins == null || !Number.isFinite(mins) || mins <= 0) return "0:00";
-  const totalSeconds = Math.round(mins * 60);
-  const minutes = Math.floor(totalSeconds / 60);
-  const seconds = totalSeconds % 60;
-  return `${minutes}:${seconds.toString().padStart(2, "0")}`;
-}
+import { formatSwimPace, summarizeSwimLengths, swimChartRows } from "@/lib/swim-metrics";
+import { formatSecondsToTime } from "@/utils/timeFormatter";
 
 const Stat = ({
   title,
   id,
   metric,
   swimOverview,
+  fallbackValue,
   isLoading,
   disabled = false,
 }: {
@@ -47,13 +34,14 @@ const Stat = ({
   id: string;
   metric: string;
   swimOverview?: SwimReviewResult | null;
+  fallbackValue?: number | null;
   isLoading?: boolean;
   disabled?: boolean;
 }) => {
   const { activitySelectedStat, setActivitySelectedStat } = useStore();
   const { getUnit } = useFormatterBySettings();
 
-  const isSelected = activitySelectedStat?.id === id;
+  const isSelected = activitySelectedStat?.id === id || (!activitySelectedStat && id === "speed");
   const handleClick = () => {
     if (disabled) return;
     setActivitySelectedStat(id, metric);
@@ -61,62 +49,46 @@ const Stat = ({
 
   const lengths = swimOverview?.lengths ?? [];
 
-  // 根据 id 计算展示值：speed（平均）、strokeCount（平均）、swolf（平均）
-  const computeValue = (): number => {
-    if (!lengths.length) return 0;
-    switch (id) {
-      case "speed": {
-        const sum = lengths.reduce(
-          (acc, cur) => acc + (Number.isFinite(cur.speed) ? cur.speed : 0),
-          0,
-        );
-        return sum / lengths.length;
-      }
-      case "totalStrokes": {
-        const sum = lengths.reduce(
-          (acc, cur) =>
-            acc + (Number.isFinite(cur.totalStrokes) ? cur.totalStrokes : 0),
-          0,
-        );
-        return sum / lengths.length;
-      }
-      case "swolf": {
-        return computeAverageSwolf(lengths) ?? 0;
-      }
-      default:
-        return 0;
-    }
-  };
-
-  const displayValue = computeValue();
+  const summary = summarizeSwimLengths(lengths);
+  const rawLengthValue = summary[id as keyof typeof summary];
+  const validLengthValue =
+    typeof rawLengthValue === "number" &&
+    Number.isFinite(rawLengthValue) &&
+    (id !== "speed" || rawLengthValue > 0)
+      ? rawLengthValue
+      : undefined;
+  const displayValue =
+    validLengthValue ??
+    (typeof fallbackValue === "number" && Number.isFinite(fallbackValue) && fallbackValue > 0
+      ? fallbackValue
+      : undefined);
   const postfix =
     id === "speed" ? "min/100m" : id === "totalStrokes" ? getUnit("count") : "";
 
-  // 将速度显示为配速（min/100m）
-  const paceText = React.useMemo(() => {
-    if (id !== "speed") return "";
-    const paceMin = speedMsToPaceMinutesPer100(displayValue);
-    return formatPaceMinutes(paceMin);
-  }, [id, displayValue]);
+  const paceText = formatSwimPace(displayValue) ?? "—";
+  const hasValue = displayValue !== undefined;
 
   return (
-    <div
+    <button
+      type="button"
+      aria-pressed={isSelected}
+      disabled={disabled}
       className={cn(
-        "h-full bg-card p-4",
+        "h-full w-full rounded-control bg-surface p-3 text-left transition-colors",
         disabled
-          ? "cursor-not-allowed opacity-60"
-          : "tap-feedback hover:bg-neutral-50 dark:hover:bg-neutral-800/50",
-        isSelected && !disabled && "bg-neutral-100 dark:bg-neutral-800",
+          ? "cursor-default"
+          : "tap-feedback hover:bg-muted",
+        isSelected && !disabled && "bg-muted ring-1 ring-foreground/15",
       )}
       onClick={handleClick}
     >
-      <div className="mb-1 text-mobile-caption text-muted-foreground pc:text-xs">
+      <div className="mb-1 truncate text-caption font-medium text-muted-foreground">
         {title}
       </div>
-      <div className="text-lg font-semibold">
+      <div className="flex flex-wrap items-baseline gap-x-1 text-subheading font-semibold tabular-nums text-foreground">
         {isLoading ? (
           <Skeleton className="h-6 w-16" />
-        ) : disabled ? (
+        ) : !hasValue ? (
           <span className="text-muted-foreground">—</span>
         ) : (
           <>
@@ -124,7 +96,7 @@ const Stat = ({
               <>
                 <span>{paceText}</span>
                 {postfix && (
-                  <span className="ml-1 text-sm text-muted-foreground">
+                  <span className="text-caption font-normal text-muted-foreground">
                     {postfix}
                   </span>
                 )}
@@ -139,7 +111,7 @@ const Stat = ({
                   }}
                 />
                 {postfix && (
-                  <span className="ml-1 text-sm text-muted-foreground">
+                  <span className="text-caption font-normal text-muted-foreground">
                     {postfix}
                   </span>
                 )}
@@ -148,7 +120,7 @@ const Stat = ({
           </>
         )}
       </div>
-    </div>
+    </button>
   );
 };
 
@@ -156,82 +128,103 @@ const OverviewChart: React.FC<{ swimOverview?: SwimReviewResult | null }> = ({
   swimOverview,
 }) => {
   const { activitySelectedStat } = useStore();
-
-  const rows = React.useMemo(() => {
-    const lengths = swimOverview?.lengths ?? [];
-    // 构造统一的数据结构：time（字符串）+ 可选指标列
-    const ds = lengths.map((l) => ({
-      elapsedTime: Number.isFinite(l.elapsedTime) ? l.elapsedTime : undefined,
-      // 图表中使用配速（分钟/100米）作为 speed 数值
-      speed: speedMsToPaceMinutesPer100(l.speed) ?? undefined,
-      totalStrokes: Number.isFinite(l.totalStrokes)
-        ? l.totalStrokes
-        : undefined,
-      swolf: computeLengthSwolf(l),
-    }));
-    return downsampleEvenly(ds);
-  }, [swimOverview]);
-
+  const t = useTranslations("SwimOverview");
+  const selectedMetric = activitySelectedStat && ["speed", "totalStrokes", "swolf"].includes(activitySelectedStat.metric)
+    ? activitySelectedStat.metric : "speed";
+  const metric = selectedMetric === "speed" ? "pace" : selectedMetric;
+  const title = selectedMetric === "speed" ? t("speed") : selectedMetric === "totalStrokes" ? t("strokes") : t("swolf");
+  const rows = React.useMemo(() => downsampleEvenly(swimChartRows(swimOverview?.lengths ?? [])), [swimOverview]);
+  const formatMetric = (value: number) => metric === "pace"
+    ? `${formatSecondsToTime(Math.round(value))} min/100m`
+    : Number(value.toFixed(2)).toString();
   return (
-    <CardContent className="p-2 md:p-4 py-2 md:py-2 flex flex-col">
-      <div className="flex items-center justify-between px-2 md:px-0">
-        <div className="flex items-center space-x-4 text-muted-foreground">
-        <ThemeLogo width={120} height={20} />
-        </div>
-        <YAxisSelection />
-      </div>
-      <div className="h-[200px] md:h-[290px] relative">
+    <CardContent className="flex flex-col gap-2 p-3">
+      <span className="text-xs font-medium text-muted-foreground">{title}</span>
+      <div className="relative h-[220px] min-w-0">
         <ChartArea
           dataSource={rows}
           xAxis="elapsedTime"
-          // formatYAxis={(value) => formatPaceMinutes(value)}
-          metrics={[activitySelectedStat?.metric || "speed"]}
+          metrics={[metric]}
+          xAxisType="number"
+          metricLabels={{ [metric]: title }}
+          appearance="surface"
+          formatMetricValue={(value) => formatMetric(value)}
+          formatYAxis={(value) => metric === "pace" ? formatSecondsToTime(Math.round(value)) : Number(value.toFixed(1)).toString()}
+          formatXAxis={(value) => formatSecondsToTime(Math.round(value))}
+          yDomain={["dataMin", "dataMax"]}
+          connectNulls={false}
         />
       </div>
     </CardContent>
   );
 };
-
 const SwimOverview = React.memo(() => {
   const t = useTranslations("SwimOverview");
 
+  const tDetail = useTranslations("CalendarWorkoutSession");
   const activityId = useActivityId();
+  const { data: activity } = useGetActivity(activityId || "");
 
-  const { data: swimOverview, isLoading } = useActivitySwimOverview(
+  const { data: swimOverview, isLoading, isError, refetch } = useActivitySwimOverview(
     activityId || "",
   );
+  const hasLengthData = Boolean(swimOverview?.lengths?.length) && !isError;
+  const fallbackLapStrokes = React.useMemo(() => {
+    const strokes = (activity?.laps ?? [])
+      .map((lap) => lap.strokes)
+      .filter((value): value is number => typeof value === "number" && Number.isFinite(value) && value > 0);
+    if (strokes.length === 0) return undefined;
+    return strokes.reduce((sum, value) => sum + value, 0) / strokes.length;
+  }, [activity?.laps]);
+
   return (
-    <>
-      <Card>
-        <CardContent className="p-0 md:p-0 w-full border-b border-neutral-100 dark:border-neutral-600">
-          <ActivityMetricGrid desktopColumns={3}>
-            {/* 使用 swimOverview 数据的统计卡片（heartRate 暂不处理） */}
-            <Stat
-              title={t("speed")}
-              id="speed"
-              metric="speed"
-              swimOverview={swimOverview}
-              isLoading={isLoading}
-            />
-            <Stat
-              title={t("strokes")}
-              id="totalStrokes"
-              metric="totalStrokes"
-              swimOverview={swimOverview}
-              isLoading={isLoading}
-            />
-            <Stat
-              title={t("swolf")}
-              id="swolf"
-              metric="swolf"
-              swimOverview={swimOverview}
-              isLoading={isLoading}
-            />
-          </ActivityMetricGrid>
-        </CardContent>
+    <Card>
+      <CardContent className="w-full p-0 md:p-0">
+        <ActivityMetricGrid
+          desktopColumns={3}
+          className="grid-cols-2 @min-[18rem]/activity-metrics:grid-cols-3"
+        >
+          <Stat
+            title={t("speed")}
+            id="speed"
+            metric="speed"
+            swimOverview={swimOverview}
+            fallbackValue={activity?.averageSpeed}
+            isLoading={isLoading}
+            disabled={!hasLengthData}
+          />
+          <Stat
+            title={t("strokes")}
+            id="totalStrokes"
+            metric="totalStrokes"
+            swimOverview={swimOverview}
+            fallbackValue={fallbackLapStrokes}
+            isLoading={isLoading}
+            disabled={!hasLengthData}
+          />
+          <Stat
+            title={t("swolf")}
+            id="swolf"
+            metric="swolf"
+            swimOverview={swimOverview}
+            isLoading={isLoading}
+            disabled={!hasLengthData}
+          />
+        </ActivityMetricGrid>
+      </CardContent>
+      {!isLoading && !hasLengthData ? (
+        <div className="space-y-2 px-3 pb-3 text-caption text-muted-foreground">
+          <p>{t("noLengthData")}</p>
+          {isError ? (
+            <Button size="sm" variant="secondary" onClick={() => void refetch()}>
+              {tDetail("retry")}
+            </Button>
+          ) : null}
+        </div>
+      ) : (
         <OverviewChart swimOverview={swimOverview} />
-      </Card>
-    </>
+      )}
+    </Card>
   );
 });
 

@@ -23,11 +23,10 @@ import { useIsMobile } from "@/hooks/use-mobile";
 import { StrengthPlanNumberField } from "./strength-plan-fields";
 import {
   InputGroup,
-  InputGroupAddon,
   InputGroupInput,
-  InputGroupText,
 } from "@/components/ui/input-group";
-import { PaceInput } from "@/components/ui/pace-input";
+import { WorkoutTimeField } from "./workout-time-field";
+import { WORKOUT_CONTROL_STYLE } from "./workout-control-style";
 import {
   Select,
   SelectContent,
@@ -36,22 +35,27 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import {
-  ChevronDown,
-  ChevronRight,
-  Flame,
-  Footprints,
-  GripVertical,
-  Pause,
-  Plus,
-  Repeat2,
-  RotateCcw,
-  Snowflake,
-  Trash2,
-} from "lucide-react";
+  Add01Icon,
+  ArrowDown01Icon,
+  ArrowRight01Icon,
+  Delete02Icon,
+  DragDropVerticalIcon,
+  FireIcon,
+  PauseIcon,
+  RepeatIcon,
+  RotateLeft01Icon,
+  RunningShoesIcon,
+  SnowflakeIcon,
+} from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import { useTranslations } from "next-intl";
 import {
+  countExpandedWorkoutSteps,
   createEmptyTarget,
   createStepModule,
+  formatRepeatUntilCondition,
+  isSwimDistanceMultipleOfPool,
+  setRepeatFixedCount,
   type SwimEquipmentType,
   type SwimStrokeKind,
   type SwimTrainingType,
@@ -63,6 +67,15 @@ import {
   type WorkoutTargetRelation,
   type WorkoutModuleStepType,
 } from "@/components/plan/plan-workout-builder-model";
+import {
+  convertCanonicalKmToDisplayDistance,
+  convertDisplayDistanceToCanonicalKm,
+  getDisplaySpeedUnitForSport,
+  getDistanceDisplayUnitForSport,
+  type WorkoutSystemUnit,
+} from "@/components/plan/workout-expression-codec";
+import { useStore } from "@/lib/store";
+import { resolveUserDefaultSwimPool } from "@shared/swim-pool";
 import {
   type ZoneOption,
   useStructuredWorkoutBuilderModel,
@@ -77,6 +90,14 @@ type StructuredWorkoutBuilderProps = {
   value: WorkoutStructureModule[];
   onChange: (next: WorkoutStructureModule[]) => void;
   readOnly?: boolean;
+  bottomInset?: number;
+  compact?: boolean;
+  poolLength?: number | null;
+  poolLengthUnit?: "METER" | "YARD" | null;
+  onPoolLengthChange?: (next: {
+    poolLength: number | null;
+    poolLengthUnit: "METER" | "YARD";
+  }) => void;
 };
 
 const STEP_TYPE_OPTIONS: WorkoutModuleStepType[] = [
@@ -132,24 +153,41 @@ const isRunSport = (sportType: BuilderSportType) =>
 const isSwimSport = (sportType: BuilderSportType) =>
   String(sportType) === SportType.SWIM;
 
+const isCyclingSport = (sportType: BuilderSportType) =>
+  String(sportType) === SportType.CYCLING;
+
+const GARMIN_MAX_STEPS = 100;
+
 function MobileStepTypeIcon({ stepType }: { stepType: WorkoutModuleStepType }) {
-  const Icon =
+  const icon =
     stepType === "WARMUP"
-      ? Flame
+      ? FireIcon
       : stepType === "RECOVERY"
-        ? RotateCcw
+        ? RotateLeft01Icon
         : stepType === "REST"
-          ? Pause
+          ? PauseIcon
           : stepType === "COOLDOWN"
-            ? Snowflake
-            : Footprints;
-  return <Icon className="size-[17px]" />;
+            ? SnowflakeIcon
+            : RunningShoesIcon;
+  return <HugeIcon icon={icon} className="size-[17px]" />;
 }
 
-type TargetFamily = "NONE" | "HEART_RATE" | "POWER" | "PACE" | "UNSUPPORTED";
+type TargetFamily =
+  | "NONE"
+  | "HEART_RATE"
+  | "POWER"
+  | "PACE"
+  | "CADENCE"
+  | "UNSUPPORTED";
 type TargetSource = "BASE" | "ZONE";
 
-const TARGET_FAMILIES: TargetFamily[] = ["NONE", "HEART_RATE", "POWER", "PACE"];
+const TARGET_FAMILIES: TargetFamily[] = [
+  "NONE",
+  "HEART_RATE",
+  "POWER",
+  "PACE",
+  "CADENCE",
+];
 
 const TARGET_RELATIONS: WorkoutTargetRelation[] = [
   "EQUAL",
@@ -170,6 +208,7 @@ const getTargetFamily = (target: WorkoutTargetDraft): TargetFamily => {
     return "POWER";
   }
   if (target.kind === "SPEED") return "PACE";
+  if (target.kind === "CADENCE") return "CADENCE";
   return "UNSUPPORTED";
 };
 
@@ -212,26 +251,25 @@ const isThresholdDurationKind = (kind: WorkoutDurationKind) =>
   kind === "CADENCE_LESS_THAN";
 
 const BUILDER_FIELD_LABEL_CLASS_NAME =
-  "min-w-0 flex-1 truncate text-[16px] text-foreground pc:block pc:text-xs pc:font-medium pc:text-muted-foreground";
+  "min-w-0 flex-1 truncate text-base text-foreground pc:block pc:text-caption pc:font-medium pc:text-muted-foreground";
 const BUILDER_FIELD_ROW_CLASS_NAME =
-  "flex min-h-[52px] items-center gap-3 border-b border-border/60 py-2 [&>:last-child]:ml-auto [&>:last-child]:w-[62%] [&>:last-child]:shrink-0 pc:block pc:min-h-0 pc:space-y-1 pc:border-0 pc:py-0 pc:[&>:last-child]:ml-0 pc:[&>:last-child]:w-full";
+  "flex min-h-[52px] items-center gap-3 py-2 [&>:last-child]:ml-auto [&>:last-child]:w-[62%] [&>:last-child]:shrink-0 pc:block pc:min-h-0 pc:space-y-1 pc:py-0 pc:[&>:last-child]:ml-0 pc:[&>:last-child]:w-full";
 const TARGET_FIELD_LABEL_CLASS_NAME =
-  "min-w-0 flex-1 truncate text-[16px] text-foreground pc:block pc:text-[11px] pc:font-medium pc:text-muted-foreground";
+  "min-w-0 flex-1 truncate text-base text-foreground pc:block pc:text-caption pc:font-medium pc:text-muted-foreground";
 const TARGET_FIELD_ROW_CLASS_NAME =
-  "flex min-h-[52px] items-center gap-3 border-t border-border/50 py-1.5 [&>:last-child]:ml-auto [&>:last-child]:w-[62%] [&>:last-child]:shrink-0 pc:block pc:min-h-0 pc:space-y-1 pc:border-0 pc:py-0 pc:[&>:last-child]:ml-0 pc:[&>:last-child]:w-full";
+  "flex min-h-[52px] items-center gap-3 py-2 [&>:last-child]:ml-auto [&>:last-child]:w-[62%] [&>:last-child]:shrink-0 pc:block pc:min-h-0 pc:space-y-1 pc:py-0 pc:[&>:last-child]:ml-0 pc:[&>:last-child]:w-full";
 const BUILDER_SELECT_TRIGGER_CLASS_NAME =
-  "border-0 bg-neutral-100 shadow-none focus-visible:ring-0 data-[size=sm]:h-10 data-[size=sm]:rounded-control data-[size=sm]:px-3 data-[size=sm]:text-[16px] dark:bg-muted/45 pc:border pc:bg-card pc:dark:bg-card pc:data-[size=sm]:h-8 pc:data-[size=sm]:rounded-md pc:data-[size=sm]:text-sm";
+  "bg-input-surface shadow-none focus-visible:ring-2 focus-visible:ring-ring data-[size=sm]:h-10 data-[size=sm]:rounded-control data-[size=sm]:px-3 data-[size=sm]:text-base pc:bg-card pc:data-[size=sm]:h-9 pc:data-[size=sm]:rounded-control pc:data-[size=sm]:text-body";
 const DURATION_VALUE_FIELD_CLASS_NAME =
-  "h-10 rounded-control border-0 bg-neutral-100 shadow-none dark:bg-muted/45 [&_[data-slot=input-group-control]]:h-10 [&_[data-slot=input-group-control]]:text-[16px] [&_[data-slot=input-group-control]:focus-visible]:ring-0 pc:h-8 pc:border pc:bg-card pc:dark:bg-card pc:[&_[data-slot=input-group-control]]:h-8 pc:[&_[data-slot=input-group-control]]:text-sm";
+  "h-10 rounded-control bg-input-surface shadow-none [&_[data-slot=input-group-control]]:h-10 [&_[data-slot=input-group-control]]:text-base pc:h-9 pc:bg-card pc:[&_[data-slot=input-group-control]]:h-9 pc:[&_[data-slot=input-group-control]]:text-body";
 const TARGET_SELECT_TRIGGER_CLASS_NAME =
-  "border-0 bg-background shadow-none focus-visible:ring-0 data-[size=sm]:h-10 data-[size=sm]:rounded-control data-[size=sm]:px-3 data-[size=sm]:text-[16px] pc:border pc:bg-card pc:dark:bg-card pc:data-[size=sm]:h-8 pc:data-[size=sm]:rounded-md pc:data-[size=sm]:px-2 pc:data-[size=sm]:text-xs";
+  "bg-card shadow-none focus-visible:ring-2 focus-visible:ring-ring data-[size=sm]:h-10 data-[size=sm]:rounded-control data-[size=sm]:px-3 data-[size=sm]:text-base pc:bg-input-surface pc:data-[size=sm]:h-9 pc:data-[size=sm]:rounded-control pc:data-[size=sm]:px-2 pc:data-[size=sm]:text-caption";
 const TARGET_VALUE_FIELD_CLASS_NAME =
-  "h-10 rounded-control border-0 bg-background shadow-none [&_[data-slot=input-group-control]]:h-10 [&_[data-slot=input-group-control]]:text-[16px] [&_[data-slot=input-group-control]:focus-visible]:ring-0 pc:h-8 pc:border pc:bg-card pc:[&_[data-slot=input-group-control]]:h-8 pc:[&_[data-slot=input-group-control]]:text-sm";
-const TARGET_SINGLE_VALUE_COLUMN_WIDTH = 148;
-const TARGET_PACE_VALUE_COLUMN_WIDTH = 184;
-const TARGET_RANGE_VALUE_COLUMN_WIDTH = 272;
-const TARGET_PACE_RANGE_VALUE_COLUMN_WIDTH = 384;
-const TARGET_GRID_GAP_SIZE = 8;
+  "h-10 rounded-control bg-card shadow-none [&_[data-slot=input-group-control]]:h-10 [&_[data-slot=input-group-control]]:text-base pc:h-9 pc:bg-input-surface pc:[&_[data-slot=input-group-control]]:h-9 pc:[&_[data-slot=input-group-control]]:text-body";
+const TARGET_SINGLE_VALUE_COLUMN_WIDTH = 92;
+const TARGET_PACE_VALUE_COLUMN_WIDTH = 92;
+const TARGET_RANGE_VALUE_COLUMN_WIDTH = 192;
+const TARGET_PACE_RANGE_VALUE_COLUMN_WIDTH = 192;
 
 const estimateTextWidth = (text: string) =>
   Array.from(text).reduce((width, char) => {
@@ -247,12 +285,6 @@ const getCompactSelectWidth = (labels: string[]) => {
 const clampWidth = (width: number, min: number, max: number) =>
   Math.min(max, Math.max(min, width));
 
-const clampInteger = (value: number, min: number, max?: number) => {
-  if (!Number.isFinite(value)) return min;
-  const floored = Math.floor(value);
-  const boundedMin = Math.max(min, floored);
-  return max === undefined ? boundedMin : Math.min(max, boundedMin);
-};
 
 const parseNumberWithMinimum = (value: string, min: number) => {
   const numericValue = Number(value);
@@ -281,11 +313,6 @@ const getDurationMinimumValue = (durationKind: WorkoutDurationKind) =>
     ? 0
     : 1;
 
-const TWO_DIGIT_OPTIONS = Array.from({ length: 60 }, (_, value) => ({
-  value: String(value),
-  label: value.toString().padStart(2, "0"),
-}));
-
 const REPEAT_PICKER_OPTIONS = Array.from({ length: 1000 }, (_, n) => n + 1);
 const POWER_PICKER_OPTIONS = Array.from({ length: 3001 }, (_, n) => n);
 const formatPickerTime = (value: number, hours = true) => {
@@ -300,10 +327,12 @@ const DurationTimeInput = ({
   value,
   onChange,
   disabled,
+  compact = false,
 }: {
   value: number | undefined;
   onChange: (nextValue: number | undefined) => void;
   disabled?: boolean;
+  compact?: boolean;
 }) => {
   const mobile = useIsMobile();
   const t = useTranslations("PlanCreatePage");
@@ -323,111 +352,16 @@ const DurationTimeInput = ({
         onChange={onChange}
       />
     );
-  const totalSeconds =
-    typeof value === "number" && value > 0 ? Math.floor(value) : 0;
-  const hours = Math.floor(totalSeconds / 3600);
-  const minutes = Math.floor((totalSeconds % 3600) / 60);
-  const seconds = totalSeconds % 60;
-
-  const emit = (
-    nextHours: number,
-    nextMinutes: number,
-    nextSeconds: number,
-  ) => {
-    const nextTotal = nextHours * 3600 + nextMinutes * 60 + nextSeconds;
-    onChange(nextTotal > 0 ? nextTotal : undefined);
-  };
-
   return (
-    <div className="flex items-center justify-end gap-1 pc:gap-1">
-      <Input
-        type="number"
-        min={0}
-        value={hours}
-        onChange={(event) =>
-          emit(clampInteger(Number(event.target.value), 0), minutes, seconds)
-        }
-        disabled={disabled}
-        aria-label="duration hours"
-        className="h-10 w-12 rounded-control border-0 bg-neutral-100 px-1.5 text-right text-[16px] shadow-none focus-visible:ring-0 dark:bg-muted/45 pc:h-8 pc:w-14 pc:border pc:bg-card pc:dark:bg-card pc:px-2 pc:text-sm"
-      />
-      <span className="text-[15px] text-muted-foreground pc:text-xs">:</span>
-      <Select
-        value={String(minutes)}
-        onValueChange={(next) => emit(hours, Number(next), seconds)}
-        disabled={disabled}
-      >
-        <SelectTrigger
-          size="sm"
-          className={cn(
-            BUILDER_SELECT_TRIGGER_CLASS_NAME,
-            "w-12 data-[size=sm]:px-1.5 pc:w-14 pc:gap-1 pc:data-[size=sm]:px-1.5",
-          )}
-        >
-          <SelectValue />
-        </SelectTrigger>
-        <SelectContent>
-          {TWO_DIGIT_OPTIONS.map((option) => (
-            <SelectItem key={option.value} value={option.value}>
-              {option.label}
-            </SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
-      <span className="text-[15px] text-muted-foreground pc:text-xs">:</span>
-      <Select
-        value={String(seconds)}
-        onValueChange={(next) => emit(hours, minutes, Number(next))}
-        disabled={disabled}
-      >
-        <SelectTrigger
-          size="sm"
-          className={cn(
-            BUILDER_SELECT_TRIGGER_CLASS_NAME,
-            "w-12 data-[size=sm]:px-1.5 pc:w-14 pc:gap-1 pc:data-[size=sm]:px-1.5",
-          )}
-        >
-          <SelectValue />
-        </SelectTrigger>
-        <SelectContent>
-          {TWO_DIGIT_OPTIONS.map((option) => (
-            <SelectItem key={option.value} value={option.value}>
-              {option.label}
-            </SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
-    </div>
-  );
-};
-
-const PaceFieldWithUnit = ({
-  value,
-  onChange,
-  disabled,
-  placeholder,
-  unit,
-}: {
-  value: number | undefined;
-  onChange: (nextValue: number | undefined) => void;
-  disabled?: boolean;
-  placeholder?: string;
-  unit: string;
-}) => {
-  return (
-    <div className="flex min-w-0 items-center gap-1.5">
-      <PaceInput
-        value={value}
-        onChange={onChange}
-        disabled={disabled}
-        placeholder={placeholder}
-        size="sm"
-        className="shrink-0 [&_[data-slot=select-trigger]]:border-0 [&_[data-slot=select-trigger]]:bg-background [&_[data-slot=select-trigger]]:shadow-none [&_[data-slot=select-trigger]]:focus-visible:ring-0 [&_[data-slot=select-trigger][data-size=sm]]:h-10 [&_[data-slot=select-trigger][data-size=sm]]:rounded-control [&_[data-slot=select-trigger][data-size=sm]]:text-[16px] pc:[&_[data-slot=select-trigger]]:border pc:[&_[data-slot=select-trigger][data-size=sm]]:h-8 pc:[&_[data-slot=select-trigger][data-size=sm]]:rounded-md pc:[&_[data-slot=select-trigger][data-size=sm]]:text-sm"
-      />
-      <span className="shrink-0 text-[15px] text-muted-foreground pc:text-xs">
-        {unit}
-      </span>
-    </div>
+    <WorkoutTimeField
+      compact={compact}
+      value={value}
+      onChange={onChange}
+      hours
+      disabled={disabled}
+      label={t("fields.durationValue")}
+      className="bg-input-surface pc:bg-card hover:bg-muted pc:hover:bg-card/90"
+    />
   );
 };
 
@@ -460,10 +394,12 @@ function SortableShell({
     >
       {typeof children === "function"
         ? null
-        : React.isValidElement(children)
+        : React.isValidElement<{ dragHandleProps?: Record<string, unknown> }>(
+              children,
+            )
           ? React.cloneElement(children, {
               dragHandleProps: { ...attributes, ...listeners },
-            } as any)
+            })
           : children}
     </div>
   );
@@ -472,7 +408,10 @@ function SortableShell({
 const TargetFields = React.memo(function TargetFields({
   label,
   sportType,
+  systemUnit = "metric",
+  excludeFamily,
   readOnly,
+  compact = false,
   heartRateZones,
   powerZones,
   paceZones,
@@ -482,7 +421,10 @@ const TargetFields = React.memo(function TargetFields({
 }: {
   label: string;
   sportType: BuilderSportType;
+  systemUnit?: WorkoutSystemUnit;
+  excludeFamily?: TargetFamily;
   readOnly?: boolean;
+  compact?: boolean;
   heartRateZones: ZoneOption[];
   powerZones: ZoneOption[];
   paceZones: ZoneOption[];
@@ -491,9 +433,18 @@ const TargetFields = React.memo(function TargetFields({
   onChange: (next: WorkoutTargetDraft) => void;
 }) {
   const mobile = useIsMobile();
+  const compactControlStyle = compact ? WORKOUT_CONTROL_STYLE : undefined;
   const family = getTargetFamily(target);
-  const source = getTargetSource(target);
+  const source = family === "CADENCE" ? "BASE" : getTargetSource(target);
   const relation = source === "ZONE" ? "RANGE" : inferTargetRelation(target);
+  const availableFamilies = React.useMemo(() => {
+    const base = isSwimSport(sportType)
+      ? (["NONE", "PACE"] as TargetFamily[])
+      : TARGET_FAMILIES;
+    return excludeFamily && excludeFamily !== "NONE"
+      ? base.filter((item) => item !== excludeFamily)
+      : base;
+  }, [sportType, excludeFamily]);
   const zoneOptions =
     family === "HEART_RATE"
       ? heartRateZones
@@ -511,10 +462,11 @@ const TargetFields = React.memo(function TargetFields({
   const getCustomUnit = (targetFamily: TargetFamily) => {
     if (targetFamily === "HEART_RATE") return "bpm";
     if (targetFamily === "POWER") return "W";
+    if (targetFamily === "CADENCE") {
+      return isRunSport(sportType) ? "spm" : "rpm";
+    }
     if (targetFamily === "PACE") {
-      if (isSwimSport(sportType)) return "sec/100m";
-      if (isRunSport(sportType)) return "sec/km";
-      return "km/h";
+      return getDisplaySpeedUnitForSport(sportType, systemUnit);
     }
     return undefined;
   };
@@ -526,6 +478,20 @@ const TargetFields = React.memo(function TargetFields({
   ): WorkoutTargetDraft => {
     if (targetFamily === "NONE" || targetFamily === "UNSUPPORTED") {
       return createEmptyTarget();
+    }
+
+    if (targetFamily === "CADENCE") {
+      return {
+        kind: "CADENCE",
+        value: "",
+        valueHigh: "",
+        relation: "EQUAL",
+        zoneIndex: "",
+        zoneLabel: "",
+        zoneSystem: "",
+        zoneSource: "",
+        unit: getCustomUnit("CADENCE"),
+      };
     }
 
     if (targetSource === "ZONE") {
@@ -699,7 +665,7 @@ const TargetFields = React.memo(function TargetFields({
         disabled={readOnly}
       />
     ) : (
-      <InputGroup className={TARGET_VALUE_FIELD_CLASS_NAME}>
+      <InputGroup style={compactControlStyle} className={TARGET_VALUE_FIELD_CLASS_NAME}>
         <InputGroupInput
           type="number"
           min={getTargetMinimumValue(family)}
@@ -708,10 +674,8 @@ const TargetFields = React.memo(function TargetFields({
           onChange={(event) => updateCustomValue(side, event.target.value)}
           disabled={readOnly}
           placeholder={placeholder}
+          aria-label={`${t("fields.targetValue")} · ${placeholder}`}
         />
-        <InputGroupAddon align="inline-end">
-          <InputGroupText>{unit}</InputGroupText>
-        </InputGroupAddon>
       </InputGroup>
     );
 
@@ -722,6 +686,15 @@ const TargetFields = React.memo(function TargetFields({
         ? Number(value)
         : undefined;
 
+    const displaySpeedUnit = getDisplaySpeedUnitForSport(sportType, systemUnit);
+    const paceSuffix =
+      displaySpeedUnit === "sec/100yd"
+        ? "/100yd"
+        : displaySpeedUnit === "sec/100m"
+          ? "/100m"
+          : displaySpeedUnit === "sec/mi"
+            ? "/mi"
+            : "/km";
     if (mobile && (isSwimSport(sportType) || isRunSport(sportType))) {
       return (
         <StrengthPlanNumberField
@@ -733,7 +706,7 @@ const TargetFields = React.memo(function TargetFields({
           min={1}
           max={Number.MAX_SAFE_INTEGER}
           kind="seconds"
-          unit={isSwimSport(sportType) ? "/100m" : "/km"}
+          unit={paceSuffix}
           formatValue={(value) => formatPickerTime(value, false)}
           value={numericValue}
           onChange={(next) =>
@@ -743,41 +716,20 @@ const TargetFields = React.memo(function TargetFields({
         />
       );
     }
-    if (isSwimSport(sportType)) {
+    if (isSwimSport(sportType) || isRunSport(sportType)) {
       return (
-        <PaceFieldWithUnit
+        <WorkoutTimeField
+          compact={compact}
           value={numericValue}
-          onChange={(nextValue) =>
-            updateCustomValue(
-              side,
-              nextValue && nextValue > 0 ? String(nextValue) : "",
-            )
-          }
+          onChange={(next) => updateCustomValue(side, next == null ? "" : String(next))}
           disabled={readOnly}
-          placeholder={placeholder}
-          unit="/100m"
+          label={`${t("fields.targetValue")} (min${paceSuffix}) · ${placeholder}`}
+          className="bg-card pc:bg-input-surface hover:bg-muted"
         />
       );
     }
 
-    if (isRunSport(sportType)) {
-      return (
-        <PaceFieldWithUnit
-          value={numericValue}
-          onChange={(nextValue) =>
-            updateCustomValue(
-              side,
-              nextValue && nextValue > 0 ? String(nextValue) : "",
-            )
-          }
-          disabled={readOnly}
-          placeholder={placeholder}
-          unit="min/km"
-        />
-      );
-    }
-
-    return renderNumericField(side, placeholder, "km/h");
+    return renderNumericField(side, placeholder, displaySpeedUnit);
   };
 
   const renderValueField = () => {
@@ -810,6 +762,7 @@ const TargetFields = React.memo(function TargetFields({
             <SelectTrigger
               size="sm"
               className={TARGET_SELECT_TRIGGER_CLASS_NAME}
+                style={compactControlStyle}
               aria-label={t("fields.zonePlaceholder")}
             >
               <SelectValue
@@ -852,10 +805,11 @@ const TargetFields = React.memo(function TargetFields({
     return (
       <div className="grid gap-2">
         {relation === "RANGE" ? (
-          <div className="grid grid-cols-2 gap-2">
+          <div className="grid grid-cols-2 gap-2 pc:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] pc:items-center">
             {family === "PACE"
               ? renderPaceField("low", t("fields.fromPlaceholder"))
               : renderNumericField("low", t("fields.fromPlaceholder"), unit)}
+            <span aria-hidden="true" className="hidden text-muted-foreground pc:block">–</span>
             {family === "PACE"
               ? renderPaceField("high", t("fields.toPlaceholder"))
               : renderNumericField("high", t("fields.toPlaceholder"), unit)}
@@ -864,7 +818,7 @@ const TargetFields = React.memo(function TargetFields({
           singleField
         )}
         {rangeInvalid ? (
-          <div className="text-[13px] text-destructive pc:text-xs">
+          <div className="text-caption text-destructive">
             {t("states.invalidRange")}
           </div>
         ) : null}
@@ -876,8 +830,19 @@ const TargetFields = React.memo(function TargetFields({
   const stacksTargetValueOnMobile =
     family === "PACE" && source !== "ZONE" && relation === "RANGE";
   const valueColumnClassName = stacksTargetValueOnMobile
-    ? "min-w-0 space-y-2 border-t border-border/50 py-2 pc:space-y-1 pc:border-0 pc:py-0"
+    ? "min-w-0 space-y-2 py-2 pc:space-y-1 pc:py-0"
     : TARGET_FIELD_ROW_CLASS_NAME;
+  const displaySpeedUnit = getDisplaySpeedUnitForSport(sportType, systemUnit);
+  const targetUnit = source === "ZONE" || !hasTargetDetails ? undefined
+    : family === "PACE" && (isRunSport(sportType) || isSwimSport(sportType))
+      ? displaySpeedUnit === "sec/100yd"
+        ? "min/100yd"
+        : displaySpeedUnit === "sec/100m"
+          ? "min/100m"
+          : displaySpeedUnit === "sec/mi"
+            ? "min/mi"
+            : "min/km"
+      : getCustomUnit(family);
   const targetTypeWidth = getCompactSelectWidth([
     t("fields.targetType"),
     ...TARGET_FAMILIES.map((option) => t(`targetTypes.${option}`)),
@@ -916,41 +881,27 @@ const TargetFields = React.memo(function TargetFields({
     180,
     320,
   );
-  const targetLayoutColumnWidths =
-    family === "NONE"
-      ? [targetTypeWidth]
-      : family === "UNSUPPORTED"
-        ? [targetTypeWidth, unsupportedMessageWidth]
-        : [
-            targetTypeWidth,
-            targetSourceWidth,
-            targetRelationWidth,
-            targetValueWidth,
-          ];
-  const targetLayoutMinWidth =
-    targetLayoutColumnWidths.reduce((total, width) => total + width, 0) +
-    Math.max(0, targetLayoutColumnWidths.length - 1) * TARGET_GRID_GAP_SIZE;
   const targetLayoutStyle = {
-    "--target-layout-columns": targetLayoutColumnWidths
-      .map((width) => `${width}px`)
-      .join(" "),
-    "--target-layout-min-width": `${targetLayoutMinWidth}px`,
+    "--target-type-width": `${targetTypeWidth}px`,
+    "--target-source-width": `${targetSourceWidth}px`,
+    "--target-relation-width": `${targetRelationWidth}px`,
+    "--target-value-width": `${family === "UNSUPPORTED" ? unsupportedMessageWidth : targetValueWidth}px`,
   } as React.CSSProperties;
 
   return (
     <div
       data-slot="workout-target-fields"
-      className="grid max-w-full gap-0 rounded-lg bg-neutral-200/70 p-3 dark:bg-white/[0.06] pc:gap-2 pc:border-0 pc:bg-background/60 pc:p-3"
+      className={cn("grid max-w-full gap-0 rounded-control bg-surface p-3 pc:gap-2 pc:bg-card", compact ? "pc:p-0" : "pc:p-3")}
     >
-      <div className="text-[15px] font-semibold text-foreground pc:text-xs pc:font-medium pc:text-muted-foreground">
+      <div className="text-body font-semibold text-foreground pc:text-caption pc:font-medium pc:text-muted-foreground">
         {label}
       </div>
       <div className="max-w-full pc:-mx-1 pc:overflow-x-auto pc:overscroll-x-contain pc:px-1 pc:pb-1 pc:[-webkit-overflow-scrolling:touch]">
         <div
-          className="grid w-full grid-cols-1 gap-0 pc:min-w-[var(--target-layout-min-width)] pc:grid-cols-[var(--target-layout-columns)] pc:gap-2"
+          className="grid w-full grid-cols-1 gap-0 pc:flex pc:flex-wrap pc:items-start pc:gap-2"
           style={targetLayoutStyle}
         >
-          <div className={TARGET_FIELD_ROW_CLASS_NAME}>
+          <div className={cn(TARGET_FIELD_ROW_CLASS_NAME, "min-w-0 pc:w-[var(--target-type-width)]")}>
             <div className={TARGET_FIELD_LABEL_CLASS_NAME}>
               {t("fields.targetType")}
             </div>
@@ -964,14 +915,21 @@ const TargetFields = React.memo(function TargetFields({
               <SelectTrigger
                 size="sm"
                 className={TARGET_SELECT_TRIGGER_CLASS_NAME}
+                style={compactControlStyle}
                 aria-label={t("fields.targetType")}
               >
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                {TARGET_FAMILIES.map((option) => (
+                {availableFamilies.map((option) => (
                   <SelectItem key={option} value={option}>
-                    {t(`targetTypes.${option}`)}
+                    {option === "CADENCE"
+                      ? t(
+                          isRunSport(sportType)
+                            ? "targets.RUN_CADENCE"
+                            : "targets.CYCLING_CADENCE",
+                        )
+                      : t(`targetTypes.${option}`)}
                   </SelectItem>
                 ))}
                 {family === "UNSUPPORTED" ? (
@@ -983,8 +941,8 @@ const TargetFields = React.memo(function TargetFields({
             </Select>
           </div>
 
-          {hasTargetDetails ? (
-            <div className={TARGET_FIELD_ROW_CLASS_NAME}>
+          {hasTargetDetails && family !== "CADENCE" ? (
+            <div className={cn(TARGET_FIELD_ROW_CLASS_NAME, "min-w-0 pc:w-[var(--target-source-width)]")}>
               <div className={TARGET_FIELD_LABEL_CLASS_NAME}>
                 {t("fields.targetSource")}
               </div>
@@ -1003,6 +961,7 @@ const TargetFields = React.memo(function TargetFields({
                 <SelectTrigger
                   size="sm"
                   className={TARGET_SELECT_TRIGGER_CLASS_NAME}
+                style={compactControlStyle}
                   aria-label={t("fields.targetSource")}
                 >
                   <SelectValue />
@@ -1020,7 +979,7 @@ const TargetFields = React.memo(function TargetFields({
           ) : null}
 
           {hasTargetDetails ? (
-            <div className={TARGET_FIELD_ROW_CLASS_NAME}>
+            <div className={cn(TARGET_FIELD_ROW_CLASS_NAME, "min-w-0 pc:w-[var(--target-relation-width)]")}>
               <div className={TARGET_FIELD_LABEL_CLASS_NAME}>
                 {t("fields.targetRelation")}
               </div>
@@ -1034,6 +993,7 @@ const TargetFields = React.memo(function TargetFields({
                 <SelectTrigger
                   size="sm"
                   className={TARGET_SELECT_TRIGGER_CLASS_NAME}
+                style={compactControlStyle}
                   aria-label={t("fields.targetRelation")}
                 >
                   <SelectValue />
@@ -1050,18 +1010,19 @@ const TargetFields = React.memo(function TargetFields({
           ) : null}
 
           {family !== "NONE" ? (
-            <div className={valueColumnClassName}>
+            <div className={cn(valueColumnClassName, "max-w-full pc:w-[var(--target-value-width)]")}>
               {hasTargetDetails ? (
                 <div
                   className={cn(
                     TARGET_FIELD_LABEL_CLASS_NAME,
                     stacksTargetValueOnMobile &&
-                      "text-[13px] text-muted-foreground",
+                      "text-caption text-muted-foreground",
                   )}
                 >
                   {source === "ZONE"
                     ? t("fields.zonePlaceholder")
                     : t("fields.targetValue")}
+                  {!mobile && targetUnit ? <span className="ml-1 font-normal">({targetUnit})</span> : null}
                 </div>
               ) : null}
               {renderValueField()}
@@ -1080,7 +1041,11 @@ const StepCard = React.memo(function StepCard({
   onChange,
   onRemove,
   readOnly,
+  compact = false,
   sportType,
+  systemUnit = "metric",
+  poolLength,
+  poolLengthUnit = "METER",
   heartRateZones,
   powerZones,
   paceZones,
@@ -1091,12 +1056,20 @@ const StepCard = React.memo(function StepCard({
   onChange: (moduleId: string, next: WorkoutStepModule) => void;
   onRemove: (moduleId: string) => void;
   readOnly?: boolean;
+  compact?: boolean;
   sportType: BuilderSportType;
+  systemUnit?: WorkoutSystemUnit;
+  poolLength?: number | null;
+  poolLengthUnit?: "METER" | "YARD";
   heartRateZones: ZoneOption[];
   powerZones: ZoneOption[];
   paceZones: ZoneOption[];
 }) {
+  const compactControlStyle = compact ? WORKOUT_CONTROL_STYLE : undefined;
+
   const pageT = useTranslations("PlanCreatePage");
+  const tDrag = useTranslations("ActivityDetail.bestIntervals");
+  const tEditorButtons = useTranslations("WorkoutEditor.buttons");
   const mobile = useIsMobile();
   const [mobileExpanded, setMobileExpanded] = React.useState(false);
 
@@ -1106,19 +1079,46 @@ const StepCard = React.memo(function StepCard({
     (next: WorkoutStepModule) => onChange(module.id, next),
     [module.id, onChange],
   );
+  const distanceDisplayUnit = getDistanceDisplayUnitForSport(
+    sportType,
+    systemUnit,
+  );
+  const toDisplayDistance = (storedKm: number) =>
+    convertCanonicalKmToDisplayDistance(storedKm, sportType, systemUnit);
+  const fromDisplayDistance = (displayVal: number) =>
+    convertDisplayDistanceToCanonicalKm(displayVal, sportType, systemUnit);
+  const swimPoolDistanceMismatch =
+    isSwimSport(sportType) &&
+    module.stepType !== "REST" &&
+    module.stepType !== "RECOVERY" &&
+    module.durationKind === "DISTANCE" &&
+    Boolean(poolLength) &&
+    !isSwimDistanceMultipleOfPool(
+      module.duration,
+      poolLength,
+      poolLengthUnit,
+    );
+
   const mobileDuration =
     module.durationKind === "TIME"
       ? `${Math.max(1, Math.round(module.duration / 60))} min`
       : module.durationKind === "DISTANCE"
-        ? `${module.duration} ${isSwimSport(sportType) ? "m" : "km"}`
+        ? `${toDisplayDistance(module.duration)} ${distanceDisplayUnit}`
         : module.durationKind === "OPEN"
           ? pageT(`durationKinds.${module.durationKind}`)
           : String(module.duration);
 
+  const durationUnit = module.durationKind === "TIME" ? "h:mm:ss"
+    : module.durationKind === "DISTANCE" ? distanceDisplayUnit
+      : module.durationKind === "CALORIES" ? "kJ"
+        : module.durationKind.startsWith("POWER") ? "W"
+          : module.durationKind.startsWith("CADENCE") ? "rpm"
+            : module.durationKind.startsWith("HR_") ? "bpm" : undefined;
   const renderDurationField = () => {
     if (module.durationKind === "TIME") {
       return (
         <DurationTimeInput
+          compact={compact}
           value={module.duration > 0 ? module.duration : undefined}
           onChange={(nextValue) =>
             emitChange({
@@ -1127,6 +1127,7 @@ const StepCard = React.memo(function StepCard({
             })
           }
           disabled={readOnly}
+          aria-label={pageT("fields.durationValue")}
         />
       );
     }
@@ -1134,9 +1135,7 @@ const StepCard = React.memo(function StepCard({
     if (mobile && module.durationKind !== "OPEN") {
       const distance = module.durationKind === "DISTANCE";
       const unit = distance
-        ? isSwimSport(sportType)
-          ? "m"
-          : "km"
+        ? distanceDisplayUnit
         : module.durationKind === "CALORIES"
           ? "kJ"
           : module.durationKind.startsWith("POWER")
@@ -1144,6 +1143,9 @@ const StepCard = React.memo(function StepCard({
             : module.durationKind.startsWith("CADENCE")
               ? "rpm"
               : "bpm";
+      const displayVal = distance
+        ? toDisplayDistance(module.duration)
+        : module.duration;
       return (
         <StrengthPlanNumberField
           mobile
@@ -1161,8 +1163,8 @@ const StepCard = React.memo(function StepCard({
           unit={unit}
           value={
             distance && isSwimSport(sportType)
-              ? module.duration / 1000
-              : module.duration
+              ? displayVal / 1000
+              : displayVal
           }
           min={distance ? 0.001 : getDurationMinimumValue(module.durationKind)}
           formatValue={
@@ -1177,8 +1179,10 @@ const StepCard = React.memo(function StepCard({
               duration:
                 next == null
                   ? getDurationMinimumValue(module.durationKind)
-                  : distance && isSwimSport(sportType)
-                    ? next * 1000
+                  : distance
+                    ? fromDisplayDistance(
+                        isSwimSport(sportType) ? next * 1000 : next,
+                      )
                     : next,
             })
           }
@@ -1186,30 +1190,27 @@ const StepCard = React.memo(function StepCard({
       );
     }
     if (module.durationKind === "DISTANCE") {
-      const minimumValue = getDurationMinimumValue(module.durationKind);
+      const displayMin = isSwimSport(sportType) ? 1 : 0.01;
       return (
-        <InputGroup className={DURATION_VALUE_FIELD_CLASS_NAME}>
+        <InputGroup style={compact ? { ...compactControlStyle, width: 88 } : undefined} className={DURATION_VALUE_FIELD_CLASS_NAME}>
           <InputGroupInput
             type="number"
-            min={minimumValue}
+            min={displayMin}
             step={isSwimSport(sportType) ? 1 : 0.1}
-            value={module.duration}
-            onChange={(event) =>
+            value={toDisplayDistance(module.duration)}
+            onChange={(event) => {
+              const raw = parseNumberWithMinimum(
+                event.target.value,
+                displayMin,
+              );
               emitChange({
                 ...module,
-                duration: parseNumberWithMinimum(
-                  event.target.value,
-                  minimumValue,
-                ),
-              })
-            }
+                duration: fromDisplayDistance(raw),
+              });
+            }}
             disabled={readOnly}
+            aria-label={pageT("fields.durationValue")}
           />
-          <InputGroupAddon align="inline-end">
-            <InputGroupText>
-              {isSwimSport(sportType) ? "m" : "km"}
-            </InputGroupText>
-          </InputGroupAddon>
         </InputGroup>
       );
     }
@@ -1217,7 +1218,7 @@ const StepCard = React.memo(function StepCard({
     if (module.durationKind === "CALORIES") {
       const minimumValue = getDurationMinimumValue(module.durationKind);
       return (
-        <InputGroup className={DURATION_VALUE_FIELD_CLASS_NAME}>
+        <InputGroup style={compact ? { ...compactControlStyle, width: 88 } : undefined} className={DURATION_VALUE_FIELD_CLASS_NAME}>
           <InputGroupInput
             type="number"
             min={minimumValue}
@@ -1233,34 +1234,24 @@ const StepCard = React.memo(function StepCard({
               })
             }
             disabled={readOnly}
+            aria-label={pageT("fields.durationValue")}
           />
-          <InputGroupAddon align="inline-end">
-            <InputGroupText>kJ</InputGroupText>
-          </InputGroupAddon>
         </InputGroup>
       );
     }
 
     if (module.durationKind === "OPEN") {
       return (
-        <InputGroup className={DURATION_VALUE_FIELD_CLASS_NAME}>
+        <InputGroup style={compact ? { ...compactControlStyle, width: 88 } : undefined} className={DURATION_VALUE_FIELD_CLASS_NAME}>
           <InputGroupInput value="-" disabled />
         </InputGroup>
       );
     }
 
-    const thresholdUnit =
-      module.durationKind === "POWER_GREATER_THAN" ||
-      module.durationKind === "POWER_LESS_THAN"
-        ? "W"
-        : module.durationKind === "CADENCE_GREATER_THAN" ||
-            module.durationKind === "CADENCE_LESS_THAN"
-          ? "rpm"
-          : "bpm";
     const minimumValue = getDurationMinimumValue(module.durationKind);
 
     return (
-      <InputGroup className={DURATION_VALUE_FIELD_CLASS_NAME}>
+      <InputGroup style={compact ? { ...compactControlStyle, width: 88 } : undefined} className={DURATION_VALUE_FIELD_CLASS_NAME}>
         <InputGroupInput
           type="number"
           min={minimumValue}
@@ -1276,16 +1267,15 @@ const StepCard = React.memo(function StepCard({
             })
           }
           disabled={readOnly}
+          aria-label={pageT("fields.durationValue")}
         />
-        <InputGroupAddon align="inline-end">
-          <InputGroupText>{thresholdUnit}</InputGroupText>
-        </InputGroupAddon>
       </InputGroup>
     );
   };
 
   return (
-    <div className="overflow-hidden rounded-surface bg-background pc:overflow-visible pc:border-0 pc:bg-surface pc:p-3">
+    <div data-slot="workout-builder-step"
+      className={cn("overflow-hidden rounded-card bg-card shadow-card pc:overflow-visible pc:bg-surface pc:shadow-none", compact ? "pc:p-2" : "pc:p-3")}>
       <div className="flex min-h-[60px] items-center px-3 pc:hidden">
         <button
           type="button"
@@ -1294,45 +1284,47 @@ const StepCard = React.memo(function StepCard({
           onClick={() => setMobileExpanded((current) => !current)}
           className="flex min-w-0 flex-1 items-center text-left"
         >
-          <span className="mr-3 grid size-9 shrink-0 place-items-center rounded-compact bg-emerald-500/10 text-emerald-700 dark:text-emerald-300">
+          <span className="mr-3 grid size-9 shrink-0 place-items-center rounded-control bg-brand-soft text-brand-text">
             <MobileStepTypeIcon stepType={module.stepType} />
           </span>
           <span className="min-w-0 flex-1">
-            <span className="block truncate text-[17px] font-semibold">
+            <span className="block truncate text-body font-medium">
               {mobileTitle ?? pageT("cards.step")}
             </span>
-            <span className="mt-0.5 block truncate text-[13px] text-muted-foreground">
+            <span className="mt-1 block truncate text-caption text-muted-foreground">
               {pageT(`stepTypes.${module.stepType}`)} · {mobileDuration}
             </span>
           </span>
           {mobileExpanded ? (
-            <ChevronDown className="ml-2 size-4 shrink-0 text-muted-foreground" />
+            <HugeIcon icon={ArrowDown01Icon} className="ml-2 size-4 shrink-0 text-muted-foreground" />
           ) : (
-            <ChevronRight className="ml-2 size-4 shrink-0 text-muted-foreground" />
+            <HugeIcon icon={ArrowRight01Icon} className="ml-2 size-4 shrink-0 text-muted-foreground" />
           )}
         </button>
         <Button
           type="button"
-          size="icon-lg"
+          size="icon-touch"
           variant="ghost"
-          className="ml-1 shrink-0 rounded-full text-red-600"
+          className="ml-1 shrink-0 rounded-full text-destructive"
           onClick={() => onRemove(module.id)}
           disabled={readOnly}
+          aria-label={tEditorButtons("delete")}
         >
-          <Trash2 className="size-[17px]" />
+          <HugeIcon icon={Delete02Icon} className="size-[17px]" aria-hidden="true" />
         </Button>
       </div>
 
-      <div className="mb-3 hidden items-start justify-between gap-3 pc:flex">
+      <div data-slot="workout-module-heading" className="mb-3 hidden items-start justify-between gap-3 pc:flex">
         <div className="flex items-center gap-2">
           <button
             type="button"
+            aria-label={tDrag("dragColumn", { column: pageT("cards.step") })}
             className="grid size-7 touch-none cursor-grab select-none place-items-center rounded-control text-muted-foreground transition hover:bg-muted hover:text-foreground active:cursor-grabbing"
             {...dragHandleProps}
           >
-            <GripVertical className="h-4 w-4" />
+            <HugeIcon icon={DragDropVerticalIcon} className="h-4 w-4" aria-hidden="true" />
           </button>
-          <div className="text-sm font-medium">{pageT("cards.step")}</div>
+          <div className="text-body font-medium">{pageT("cards.step")}</div>
         </div>
         <Button
           type="button"
@@ -1341,20 +1333,26 @@ const StepCard = React.memo(function StepCard({
           className="text-muted-foreground hover:text-destructive"
           onClick={() => onRemove(module.id)}
           disabled={readOnly}
+          aria-label={tEditorButtons("delete")}
         >
-          <Trash2 className="h-4 w-4" />
+          <HugeIcon icon={Delete02Icon} className="h-4 w-4" aria-hidden="true" />
         </Button>
       </div>
 
       <div
         className={cn(
-          "gap-3 border-t border-border/60 px-3 pb-3 pt-3 pc:grid pc:border-0 pc:px-0 pc:pb-0 pc:pt-0",
+          "gap-3 px-3 pb-3 pt-2 pc:grid pc:px-0 pc:pb-0 pc:pt-0",
+          compact && "pc:gap-2",
           mobileExpanded ? "grid" : "hidden",
         )}
       >
-        <div className="grid gap-0 pc:grid-cols-[112px_128px_minmax(0,1fr)] pc:gap-3">
-          <div className={BUILDER_FIELD_ROW_CLASS_NAME}>
-            <div className={BUILDER_FIELD_LABEL_CLASS_NAME}>
+        <div data-slot="workout-step-parameters"
+          style={compact ? { display: "flex", alignItems: "center", flexWrap: "wrap", gap: "8px 20px" } : undefined}
+          className="grid gap-0 pc:grid-cols-[112px_128px_minmax(0,1fr)] pc:gap-3">
+          <div className={BUILDER_FIELD_ROW_CLASS_NAME}
+            style={compact ? { display: "flex", alignItems: "center", gap: 6, margin: 0 } : undefined}>
+            <div className={BUILDER_FIELD_LABEL_CLASS_NAME}
+              style={compact ? { flex: "none", whiteSpace: "nowrap", marginBlock: 0 } : undefined}>
               {pageT("fields.stepType")}
             </div>
             <Select
@@ -1367,6 +1365,7 @@ const StepCard = React.memo(function StepCard({
               <SelectTrigger
                 size="sm"
                 className={BUILDER_SELECT_TRIGGER_CLASS_NAME}
+                style={compact ? { ...compactControlStyle, width: "auto" } : undefined}
                 aria-label={pageT("fields.stepType")}
               >
                 <SelectValue />
@@ -1380,20 +1379,25 @@ const StepCard = React.memo(function StepCard({
               </SelectContent>
             </Select>
           </div>
-          <div className={BUILDER_FIELD_ROW_CLASS_NAME}>
-            <div className={BUILDER_FIELD_LABEL_CLASS_NAME}>
+          <div className={BUILDER_FIELD_ROW_CLASS_NAME}
+            style={compact ? { display: "flex", alignItems: "center", gap: 6, margin: 0 } : undefined}>
+            <div className={BUILDER_FIELD_LABEL_CLASS_NAME}
+              style={compact ? { flex: "none", whiteSpace: "nowrap", marginBlock: 0 } : undefined}>
               {pageT("fields.durationType")}
             </div>
             <Select
               value={module.durationKind}
               onValueChange={(value: WorkoutDurationKind) => {
+                const thresholdKind = isThresholdDurationKind(value);
                 emitChange({
                   ...module,
                   durationKind: value,
-                  primaryTarget: isThresholdDurationKind(value)
+                  primaryTarget: thresholdKind
                     ? createEmptyTarget()
                     : module.primaryTarget,
-                  secondaryTarget: createEmptyTarget(),
+                  secondaryTarget: thresholdKind
+                    ? createEmptyTarget()
+                    : module.secondaryTarget,
                 });
               }}
               disabled={readOnly}
@@ -1401,6 +1405,7 @@ const StepCard = React.memo(function StepCard({
               <SelectTrigger
                 size="sm"
                 className={BUILDER_SELECT_TRIGGER_CLASS_NAME}
+                style={compact ? { ...compactControlStyle, width: "auto" } : undefined}
                 aria-label={pageT("fields.durationType")}
               >
                 <SelectValue />
@@ -1414,9 +1419,12 @@ const StepCard = React.memo(function StepCard({
               </SelectContent>
             </Select>
           </div>
-          <div className={BUILDER_FIELD_ROW_CLASS_NAME}>
-            <div className={BUILDER_FIELD_LABEL_CLASS_NAME}>
+          <div className={BUILDER_FIELD_ROW_CLASS_NAME}
+            style={compact ? { display: "flex", alignItems: "center", gap: 6, margin: 0 } : undefined}>
+            <div className={BUILDER_FIELD_LABEL_CLASS_NAME}
+              style={compact ? { flex: "none", whiteSpace: "nowrap", marginBlock: 0 } : undefined}>
               {pageT("fields.durationValue")}
+              {!mobile && durationUnit ? <span className="ml-1 font-normal">({durationUnit})</span> : null}
             </div>
             {renderDurationField()}
           </div>
@@ -1438,6 +1446,7 @@ const StepCard = React.memo(function StepCard({
                 <SelectTrigger
                   size="sm"
                   className={BUILDER_SELECT_TRIGGER_CLASS_NAME}
+                style={compactControlStyle}
                   aria-label={pageT("fields.swimStroke")}
                 >
                   <SelectValue
@@ -1467,6 +1476,7 @@ const StepCard = React.memo(function StepCard({
                 <SelectTrigger
                   size="sm"
                   className={BUILDER_SELECT_TRIGGER_CLASS_NAME}
+                style={compactControlStyle}
                   aria-label={pageT("fields.swimTrainingType")}
                 >
                   <SelectValue
@@ -1496,6 +1506,7 @@ const StepCard = React.memo(function StepCard({
                 <SelectTrigger
                   size="sm"
                   className={BUILDER_SELECT_TRIGGER_CLASS_NAME}
+                style={compactControlStyle}
                   aria-label={pageT("fields.swimEquipment")}
                 >
                   <SelectValue
@@ -1514,10 +1525,21 @@ const StepCard = React.memo(function StepCard({
           </div>
         ) : null}
 
+        {swimPoolDistanceMismatch && poolLength ? (
+          <div role="alert" className="text-caption text-destructive">
+            {pageT("swim.poolMultipleWarning", {
+              poolLength,
+              unit: poolLengthUnit === "YARD" ? "yd" : "m",
+            })}
+          </div>
+        ) : null}
+
         {showTargetFields && isSwimSport(sportType) ? (
           <TargetFields
+            compact={compact}
             label={pageT("fields.swimIntensityTarget")}
             sportType={sportType}
+            systemUnit={systemUnit}
             readOnly={readOnly}
             target={module.primaryTarget}
             t={pageT}
@@ -1527,17 +1549,49 @@ const StepCard = React.memo(function StepCard({
             onChange={(next) => emitChange({ ...module, primaryTarget: next })}
           />
         ) : showTargetFields ? (
-          <TargetFields
-            label={pageT("fields.primaryTarget")}
-            sportType={sportType}
-            readOnly={readOnly}
-            target={module.primaryTarget}
-            t={pageT}
-            heartRateZones={heartRateZones}
-            powerZones={powerZones}
-            paceZones={paceZones}
-            onChange={(next) => emitChange({ ...module, primaryTarget: next })}
-          />
+          <div className="space-y-2">
+            <TargetFields
+              compact={compact}
+              label={pageT("fields.primaryTarget")}
+              sportType={sportType}
+              systemUnit={systemUnit}
+              readOnly={readOnly}
+              target={module.primaryTarget}
+              t={pageT}
+              heartRateZones={heartRateZones}
+              powerZones={powerZones}
+              paceZones={paceZones}
+              onChange={(next) =>
+                emitChange({
+                  ...module,
+                  primaryTarget: next,
+                  secondaryTarget:
+                    next.kind === "NONE" ||
+                    getTargetFamily(next) === getTargetFamily(module.secondaryTarget)
+                      ? createEmptyTarget()
+                      : module.secondaryTarget,
+                })
+              }
+            />
+            {isCyclingSport(sportType) && module.primaryTarget.kind !== "NONE" ? (
+              <TargetFields
+                compact={compact}
+                label={pageT("fields.secondaryTarget")}
+                sportType={sportType}
+                systemUnit={systemUnit}
+                excludeFamily={getTargetFamily(module.primaryTarget)}
+                readOnly={readOnly}
+                target={module.secondaryTarget}
+                t={pageT}
+                heartRateZones={heartRateZones}
+                powerZones={powerZones}
+                paceZones={paceZones}
+                onChange={(next) =>
+                  emitChange({ ...module, secondaryTarget: next })
+                }
+              />
+            ) : null}
+          </div>
         ) : null}
       </div>
     </div>
@@ -1551,7 +1605,11 @@ const RepeatCard = React.memo(function RepeatCard({
   onChange,
   onRemove,
   readOnly,
+  compact = false,
   sportType,
+  systemUnit = "metric",
+  poolLength,
+  poolLengthUnit = "METER",
   heartRateZones,
   powerZones,
   paceZones,
@@ -1562,13 +1620,21 @@ const RepeatCard = React.memo(function RepeatCard({
   onChange: (moduleId: string, next: WorkoutRepeatModule) => void;
   onRemove: (moduleId: string) => void;
   readOnly?: boolean;
+  compact?: boolean;
   sportType: BuilderSportType;
+  systemUnit?: WorkoutSystemUnit;
+  poolLength?: number | null;
+  poolLengthUnit?: "METER" | "YARD";
   heartRateZones: ZoneOption[];
   powerZones: ZoneOption[];
   paceZones: ZoneOption[];
 }) {
+  const compactControlStyle = compact ? WORKOUT_CONTROL_STYLE : undefined;
+
   const t = useTranslations("PlanCreatePage");
   const tMobile = useTranslations("WorkoutEditor.mobile");
+  const tDrag = useTranslations("ActivityDetail.bestIntervals");
+  const tEditorButtons = useTranslations("WorkoutEditor.buttons");
   const mobile = useIsMobile();
   const [mobileExpanded, setMobileExpanded] = React.useState(false);
   const sensors = useSensors(
@@ -1615,7 +1681,8 @@ const RepeatCard = React.memo(function RepeatCard({
   );
 
   return (
-    <div className="overflow-hidden rounded-surface bg-background pc:overflow-visible pc:border-0 pc:bg-surface pc:p-3">
+    <div data-slot="workout-builder-repeat"
+      className={cn("overflow-hidden rounded-card bg-card shadow-card pc:overflow-visible pc:bg-surface pc:shadow-none", compact ? "pc:p-2" : "pc:p-3")}>
       <div className="flex min-h-[60px] items-center px-3 pc:hidden">
         <button
           type="button"
@@ -1624,14 +1691,14 @@ const RepeatCard = React.memo(function RepeatCard({
           onClick={() => setMobileExpanded((current) => !current)}
           className="flex min-w-0 flex-1 items-center text-left"
         >
-          <span className="mr-3 grid size-9 shrink-0 place-items-center rounded-compact bg-emerald-500/10 text-emerald-700 dark:text-emerald-300">
-            <Repeat2 className="size-[17px]" />
+          <span className="mr-3 grid size-9 shrink-0 place-items-center rounded-control bg-brand-soft text-brand-text">
+            <HugeIcon icon={RepeatIcon} className="size-[17px]" />
           </span>
           <span className="min-w-0 flex-1">
-            <span className="block truncate text-[17px] font-semibold">
+            <span className="block truncate text-body font-medium">
               {mobileTitle ?? t("cards.repeat")}
             </span>
-            <span className="mt-0.5 block truncate text-[13px] text-muted-foreground">
+            <span className="mt-1 block truncate text-caption text-muted-foreground">
               {tMobile("repeatSummary", {
                 count: module.count,
                 steps: module.steps.length,
@@ -1639,33 +1706,35 @@ const RepeatCard = React.memo(function RepeatCard({
             </span>
           </span>
           {mobileExpanded ? (
-            <ChevronDown className="ml-2 size-4 shrink-0 text-muted-foreground" />
+            <HugeIcon icon={ArrowDown01Icon} className="ml-2 size-4 shrink-0 text-muted-foreground" />
           ) : (
-            <ChevronRight className="ml-2 size-4 shrink-0 text-muted-foreground" />
+            <HugeIcon icon={ArrowRight01Icon} className="ml-2 size-4 shrink-0 text-muted-foreground" />
           )}
         </button>
         <Button
           type="button"
-          size="icon-lg"
+          size="icon-touch"
           variant="ghost"
-          className="ml-1 shrink-0 rounded-full text-red-600"
+          className="ml-1 shrink-0 rounded-full text-destructive"
           onClick={() => onRemove(module.id)}
           disabled={readOnly}
+          aria-label={tEditorButtons("delete")}
         >
-          <Trash2 className="size-[17px]" />
+          <HugeIcon icon={Delete02Icon} className="size-[17px]" aria-hidden="true" />
         </Button>
       </div>
 
-      <div className="mb-3 hidden items-start justify-between gap-3 pc:flex">
+      <div data-slot="workout-module-heading" className="mb-3 hidden items-start justify-between gap-3 pc:flex">
         <div className="flex items-center gap-2">
           <button
             type="button"
+            aria-label={tDrag("dragColumn", { column: t("cards.repeat") })}
             className="grid size-7 touch-none cursor-grab select-none place-items-center rounded-control text-muted-foreground transition hover:bg-muted hover:text-foreground active:cursor-grabbing"
             {...dragHandleProps}
           >
-            <GripVertical className="h-4 w-4" />
+            <HugeIcon icon={DragDropVerticalIcon} className="h-4 w-4" aria-hidden="true" />
           </button>
-          <div className="text-sm font-medium">{t("cards.repeat")}</div>
+          <div className="text-body font-medium">{t("cards.repeat")}</div>
         </div>
         <Button
           type="button"
@@ -1674,22 +1743,46 @@ const RepeatCard = React.memo(function RepeatCard({
           className="text-muted-foreground hover:text-destructive"
           onClick={() => onRemove(module.id)}
           disabled={readOnly}
+          aria-label={tEditorButtons("delete")}
         >
-          <Trash2 className="h-4 w-4" />
+          <HugeIcon icon={Delete02Icon} className="h-4 w-4" aria-hidden="true" />
         </Button>
       </div>
 
       <div
+        data-slot="workout-repeat-content"
         className={cn(
-          "border-t border-border/60 px-3 pb-3 pt-3 pc:block pc:border-0 pc:px-0 pc:pb-0 pc:pt-0",
+          "px-3 pb-3 pt-2 pc:block pc:px-0 pc:pb-0 pc:pt-0",
           mobileExpanded ? "block" : "hidden",
         )}
       >
-        <div className="mb-3 flex flex-wrap items-center gap-3">
-          <div className="text-[16px] text-foreground pc:text-xs pc:font-medium pc:text-muted-foreground">
+        <div data-slot="workout-repeat-controls" className="mb-3 flex flex-wrap items-center gap-3">
+          <div className="text-base text-foreground pc:text-caption pc:font-medium pc:text-muted-foreground">
             {t("fields.repeatCount")}
           </div>
-          {mobile ? (
+          {module.until ? (
+            <div className="flex flex-wrap items-center gap-2">
+              <span
+                data-slot="workout-repeat-until"
+                className="inline-flex h-9 items-center rounded-control bg-muted px-3 font-mono text-caption text-foreground"
+              >
+                {formatRepeatUntilCondition(module.until)}
+              </span>
+              {!readOnly ? (
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  data-slot="workout-repeat-switch-fixed"
+                  onClick={() =>
+                    emitChange(setRepeatFixedCount(module, module.count || 1))
+                  }
+                >
+                  {t("fields.repeatCount")}
+                </Button>
+              ) : null}
+            </div>
+          ) : mobile ? (
             <StrengthPlanNumberField
               mobile
               cell
@@ -1700,28 +1793,34 @@ const RepeatCard = React.memo(function RepeatCard({
               options={REPEAT_PICKER_OPTIONS}
               value={module.count}
               disabled={readOnly}
-              onChange={(count) => emitChange({ ...module, count: count ?? 1 })}
+              onChange={(count) =>
+                emitChange(setRepeatFixedCount(module, count ?? 1))
+              }
             />
           ) : (
             <Input
+              style={compactControlStyle}
               type="number"
               min={1}
               value={module.count}
               onChange={(event) =>
-                emitChange({
-                  ...module,
-                  count: Math.max(1, Number(event.target.value) || 1),
-                })
+                emitChange(
+                  setRepeatFixedCount(
+                    module,
+                    Math.max(1, Number(event.target.value) || 1),
+                  ),
+                )
               }
               disabled={readOnly}
-              className="h-10 w-20 rounded-control border-0 bg-neutral-100 text-[16px] shadow-none focus-visible:ring-0 dark:bg-muted/45 pc:h-8 pc:border pc:bg-card pc:dark:bg-card pc:text-sm"
+              className="h-10 w-20 rounded-control bg-input-surface text-base tabular-nums shadow-none focus-visible:ring-2 focus-visible:ring-ring pc:h-9 pc:bg-card pc:text-body"
             />
           )}
           <Button
             type="button"
             size="touch-compact"
-            variant="outline"
-            className="border-0 bg-neutral-100 dark:bg-muted/45 pc:border pc:bg-background"
+            variant={compact ? "secondary" : "outline"}
+            data-slot="workout-builder-add"
+            className={compact ? "bg-card text-foreground hover:bg-surface-pressed" : "bg-secondary text-secondary-foreground hover:bg-muted"}
             onClick={() =>
               emitChange({
                 ...module,
@@ -1730,7 +1829,7 @@ const RepeatCard = React.memo(function RepeatCard({
             }
             disabled={readOnly}
           >
-            <Plus className="mr-1 h-3.5 w-3.5" />
+            <HugeIcon icon={Add01Icon} className="mr-1 h-3.5 w-3.5" />
             {t("buttons.addStep")}
           </Button>
         </div>
@@ -1744,16 +1843,20 @@ const RepeatCard = React.memo(function RepeatCard({
             items={module.steps.map((step) => step.id)}
             strategy={verticalListSortingStrategy}
           >
-            <div className="space-y-3 rounded-control-lg bg-neutral-100 p-2 dark:bg-muted/35 pc:rounded-none pc:bg-transparent pc:p-0">
+            <div data-slot="workout-repeat-steps" className="space-y-3 rounded-control bg-surface p-2 pc:rounded-none pc:bg-transparent pc:p-0">
               {module.steps.map((step, stepIndex) => (
                 <SortableShell key={step.id} id={step.id}>
                   <StepCard
+                    compact={compact}
                     mobileTitle={tMobile("stepLabel", {
                       number: stepIndex + 1,
                     })}
                     module={step}
                     readOnly={readOnly}
                     sportType={sportType}
+                    systemUnit={systemUnit}
+                    poolLength={poolLength}
+                    poolLengthUnit={poolLengthUnit}
                     heartRateZones={heartRateZones}
                     powerZones={powerZones}
                     paceZones={paceZones}
@@ -1775,9 +1878,39 @@ export function StructuredWorkoutBuilder({
   value,
   onChange,
   readOnly = false,
+  bottomInset = 0,
+  compact = false,
+  poolLength,
+  poolLengthUnit,
+  onPoolLengthChange,
 }: StructuredWorkoutBuilderProps) {
   const t = useTranslations("PlanCreatePage");
   const tMobile = useTranslations("WorkoutEditor.mobile");
+  const systemUnit = useStore((state) => state.systemUnit);
+  const userSwimPoolLength = useStore((state) => state.swimPoolLength);
+  const userSwimPoolLengthUnit = useStore((state) => state.swimPoolLengthUnit);
+  const defaultSwimPool = React.useMemo(
+    () =>
+      resolveUserDefaultSwimPool({
+        swimPoolLength: userSwimPoolLength,
+        swimPoolLengthUnit: userSwimPoolLengthUnit,
+        unitSystem: systemUnit,
+      }),
+    [systemUnit, userSwimPoolLength, userSwimPoolLengthUnit],
+  );
+  const resolvedPoolUnit: "METER" | "YARD" =
+    poolLengthUnit === "YARD" || poolLengthUnit === "METER"
+      ? poolLengthUnit
+      : defaultSwimPool.poolLengthUnit;
+  const resolvedPoolLength =
+    typeof poolLength === "number" && Number.isFinite(poolLength) && poolLength > 0
+      ? poolLength
+      : defaultSwimPool.poolLength;
+  const expandedStepCount = React.useMemo(
+    () => countExpandedWorkoutSteps(value),
+    [value],
+  );
+  const stepLimitExceeded = expandedStepCount > GARMIN_MAX_STEPS;
   const {
     sensors,
     heartRateZones,
@@ -1795,44 +1928,152 @@ export function StructuredWorkoutBuilder({
   });
 
   return (
-    <div className="flex min-h-0 flex-col gap-4 pc:h-full pc:gap-3">
-      <p className="px-1 text-[13px] leading-[18px] text-muted-foreground pc:hidden">
+    <div className={cn("flex min-h-0 flex-col gap-4 pc:h-full pc:gap-3", compact && "overflow-hidden")}>
+      <p className="px-1 text-caption leading-5 text-muted-foreground pc:hidden">
         {tMobile("manualBuilderHint")}
       </p>
 
-      <div className="hidden shrink-0 flex-wrap gap-2 pc:flex">
+      {isSwimSport(sportType) && onPoolLengthChange ? (
+        <div
+          data-slot="swim-pool-length-bar"
+          className="flex flex-wrap items-center gap-2 rounded-control bg-surface px-3 py-2"
+        >
+          <span className="text-caption font-medium text-muted-foreground">
+            {t("swim.poolLengthLabel")}
+          </span>
+          {(
+            [
+              { length: 25, unit: "METER" as const, label: "25m" },
+              { length: 50, unit: "METER" as const, label: "50m" },
+              { length: 25, unit: "YARD" as const, label: "25yd" },
+            ] as const
+          ).map((preset) => {
+            const active =
+              resolvedPoolLength === preset.length &&
+              resolvedPoolUnit === preset.unit;
+            return (
+              <Button
+                key={preset.label}
+                type="button"
+                size="touch-xs"
+                variant={active ? "secondary" : "outline"}
+                disabled={readOnly}
+                onClick={() =>
+                  onPoolLengthChange({
+                    poolLength: preset.length,
+                    poolLengthUnit: preset.unit,
+                  })
+                }
+              >
+                {preset.label}
+              </Button>
+            );
+          })}
+          <div className="flex items-center gap-2">
+            <Input
+              type="number"
+              min={10}
+              max={1000}
+              step="any"
+              value={resolvedPoolLength}
+              disabled={readOnly}
+              aria-label={t("swim.poolLengthCustom")}
+              onChange={(event) => {
+                const parsed = Number(event.target.value);
+                if (Number.isFinite(parsed) && parsed >= 10 && parsed <= 1000) {
+                  onPoolLengthChange({
+                    poolLength: parsed,
+                    poolLengthUnit: resolvedPoolUnit,
+                  });
+                }
+              }}
+              className="h-8 w-20 rounded-control bg-card text-body tabular-nums"
+            />
+            <Select
+              value={resolvedPoolUnit}
+              disabled={readOnly}
+              onValueChange={(unit: "METER" | "YARD") =>
+                onPoolLengthChange({
+                  poolLength: resolvedPoolLength,
+                  poolLengthUnit: unit,
+                })
+              }
+            >
+              <SelectTrigger
+                size="sm"
+                className="h-8 w-16 rounded-control bg-card text-caption"
+                aria-label={t("swim.poolLengthUnit")}
+              >
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="METER">m</SelectItem>
+                <SelectItem value="YARD">yd</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+        </div>
+      ) : null}
+
+      <div data-slot="workout-builder-toolbar" className="hidden shrink-0 flex-wrap items-center gap-2 pc:flex">
         <Button
           type="button"
           size="touch-xs"
-          variant="outline"
-          className="border-0 bg-background pc:border"
+          variant={compact ? "secondary" : "outline"}
+          className={compact ? "bg-muted text-foreground hover:bg-surface-pressed" : "bg-secondary text-secondary-foreground hover:bg-muted"}
           onClick={addStep}
           disabled={readOnly}
         >
-          <Plus className="mr-1 h-3.5 w-3.5" />
+          <HugeIcon icon={Add01Icon} className="mr-1 h-3.5 w-3.5" />
           {t("buttons.addStep")}
         </Button>
         <Button
           type="button"
           size="touch-xs"
-          variant="outline"
-          className="border-0 bg-background pc:border"
+          variant={compact ? "secondary" : "outline"}
+          className={compact ? "bg-muted text-foreground hover:bg-surface-pressed" : "bg-secondary text-secondary-foreground hover:bg-muted"}
           onClick={addRepeat}
           disabled={readOnly}
         >
-          <Repeat2 className="mr-1 h-3.5 w-3.5" />
+          <HugeIcon icon={RepeatIcon} className="mr-1 h-3.5 w-3.5" />
           {t("buttons.addRepeat")}
         </Button>
+        <span
+          data-slot="workout-step-counter"
+          className={cn(
+            "ml-auto text-caption tabular-nums",
+            stepLimitExceeded
+              ? "font-medium text-destructive"
+              : "text-muted-foreground",
+          )}
+        >
+          {t("states.expandedStepCount", {
+            count: expandedStepCount,
+            max: GARMIN_MAX_STEPS,
+          })}
+        </span>
       </div>
+
+      {stepLimitExceeded ? (
+        <div
+          role="alert"
+          className="rounded-control bg-destructive/5 px-3 py-2 text-caption font-medium text-destructive"
+        >
+          {t("states.stepLimitWarning", {
+            count: expandedStepCount,
+            max: GARMIN_MAX_STEPS,
+          })}
+        </div>
+      ) : null}
 
       {value.length === 0 ? (
         <div className="min-h-0 pc:flex-1">
-          <div className="rounded-control-lg bg-background p-4 text-sm text-muted-foreground pc:border pc:border-dashed pc:border-border/70 pc:p-2">
+          <div className="rounded-card bg-surface p-4 text-body text-muted-foreground pc:p-3">
             {t("states.emptyStructure")}
           </div>
         </div>
       ) : (
-        <div className="min-h-0 pc:flex-1 pc:overflow-y-auto pc:pr-1">
+        <div data-slot="workout-builder-scroll" className={cn("min-h-0 pc:flex-1 pc:overflow-y-auto pc:pr-1", compact && "overscroll-contain")} style={bottomInset ? { paddingBottom: bottomInset } : undefined}>
           <DndContext
             sensors={sensors}
             collisionDetection={closestCenter}
@@ -1847,12 +2088,16 @@ export function StructuredWorkoutBuilder({
                   <SortableShell key={module.id} id={module.id}>
                     {module.kind === "STEP" ? (
                       <StepCard
+                        compact={compact}
                         mobileTitle={tMobile("stepLabel", {
                           number: moduleIndex + 1,
                         })}
                         module={module}
                         readOnly={readOnly}
                         sportType={sportType}
+                        systemUnit={systemUnit}
+                        poolLength={isSwimSport(sportType) ? resolvedPoolLength : null}
+                        poolLengthUnit={resolvedPoolUnit}
                         heartRateZones={heartRateZones}
                         powerZones={powerZones}
                         paceZones={paceZones}
@@ -1861,12 +2106,16 @@ export function StructuredWorkoutBuilder({
                       />
                     ) : (
                       <RepeatCard
+                        compact={compact}
                         mobileTitle={tMobile("repeatLabel", {
                           number: moduleIndex + 1,
                         })}
                         module={module}
                         readOnly={readOnly}
                         sportType={sportType}
+                        systemUnit={systemUnit}
+                        poolLength={isSwimSport(sportType) ? resolvedPoolLength : null}
+                        poolLengthUnit={resolvedPoolUnit}
                         heartRateZones={heartRateZones}
                         powerZones={powerZones}
                         paceZones={paceZones}
@@ -1883,23 +2132,23 @@ export function StructuredWorkoutBuilder({
       )}
 
       {!readOnly ? (
-        <div className="overflow-hidden rounded-surface bg-background pc:hidden">
+        <div className="flex flex-col gap-2 pc:hidden">
           <button
             type="button"
             data-testid="mobile-add-workout-step"
             onClick={addStep}
-            className="flex min-h-[52px] w-full items-center justify-center gap-2 px-4 text-[16px] font-medium text-emerald-700 active:bg-neutral-50 dark:text-emerald-300 dark:active:bg-muted/45"
+            className="flex min-h-11 w-full items-center justify-center gap-2 rounded-card bg-card px-4 text-base font-medium text-brand-text shadow-card active:bg-muted pc:h-8 pc:min-h-8 pc:text-xs"
           >
-            <Plus className="size-[19px]" />
+            <HugeIcon icon={Add01Icon} className="size-[19px]" />
             {t("buttons.addStep")}
           </button>
           <button
             type="button"
             data-testid="mobile-add-workout-repeat"
             onClick={addRepeat}
-            className="flex min-h-[52px] w-full items-center justify-center gap-2 border-t border-border/60 px-4 text-[16px] font-medium text-emerald-700 active:bg-neutral-50 dark:text-emerald-300 dark:active:bg-muted/45"
+            className="flex min-h-11 w-full items-center justify-center gap-2 rounded-card bg-card px-4 text-base font-medium text-brand-text shadow-card active:bg-muted pc:h-8 pc:min-h-8 pc:text-xs"
           >
-            <Repeat2 className="size-[19px]" />
+            <HugeIcon icon={RepeatIcon} className="size-[19px]" />
             {t("buttons.addRepeat")}
           </button>
         </div>

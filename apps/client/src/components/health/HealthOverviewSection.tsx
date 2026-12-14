@@ -3,14 +3,15 @@
 import { sectionHeaderClassName } from "@/components/ui/section-header";
 
 import {
-  Activity,
-  BatteryCharging,
-  Footprints,
-  HeartPulse,
-  Moon,
-  ShieldPlus,
-  Waves,
-} from "lucide-react";
+  Activity01Icon,
+  BatteryCharging01Icon,
+  FootprintsIcon,
+  HealthIcon,
+  Moon02Icon,
+  ShieldPlusIcon,
+  WavesIcon,
+} from "@hugeicons/core-free-icons";
+import { HugeIcon, type HugeIconData } from "@/components/ui/huge-icon";
 import dynamic from "next/dynamic";
 import { useLocale, useTranslations } from "next-intl";
 import { useMemo, useState } from "react";
@@ -26,6 +27,10 @@ import {
   type HealthRange,
 } from "@/components/metrics/metric-chart-policy";
 import { Skeleton } from "@/components/ui/skeleton";
+import {
+  ChartCardSkeleton,
+  ChartSkeleton,
+} from "@/components/charts/ChartSkeleton";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { getMetricColor } from "@/lib/chart-data-utils";
 import {
@@ -50,21 +55,19 @@ const HealthMetricMiniChart = dynamic(
     ),
   {
     ssr: false,
-    loading: () => (
-      <div className="h-full animate-pulse rounded-md bg-muted/50" />
-    ),
+    loading: () => <ChartSkeleton variant="area" className="px-1 pt-2 pb-1" />,
   },
 );
 
 export const HEALTH_CARD_ICONS = {
-  sleep: Moon,
-  hrv: Waves,
-  restingHeartRate: HeartPulse,
-  stress: Activity,
-  bodyBattery: BatteryCharging,
-  spo2: ShieldPlus,
-  steps: Footprints,
-} satisfies Record<HealthCardKey, typeof Moon>;
+  sleep: Moon02Icon,
+  hrv: WavesIcon,
+  restingHeartRate: HealthIcon,
+  stress: Activity01Icon,
+  bodyBattery: BatteryCharging01Icon,
+  spo2: ShieldPlusIcon,
+  steps: FootprintsIcon,
+} satisfies Record<HealthCardKey, HugeIconData>;
 
 export function useHealthOverviewCopy() {
   const t = useTranslations("HealthOverview");
@@ -106,12 +109,14 @@ function HealthRangeTabs({
   disabled = false,
   rangeDays,
   setRangeDays,
+  size = "compact",
 }: {
   copy: HealthOverviewCopy;
   metricKey: HealthCardKey;
   disabled?: boolean;
   rangeDays: HealthRange;
   setRangeDays: (rangeDays: HealthRange) => void;
+  size?: "compact" | "dialog";
 }) {
   return (
     <Tabs
@@ -119,7 +124,7 @@ function HealthRangeTabs({
       onValueChange={(next) => setRangeDays(next as HealthRange)}
     >
       <TabsList
-        className="h-7"
+        className={size === "dialog" ? "h-8" : "h-7"}
         aria-label={`${copy[metricKey]} · ${copy.range}`}
       >
         {HEALTH_RANGES.map((days) => (
@@ -127,7 +132,11 @@ function HealthRangeTabs({
             key={days}
             value={days}
             disabled={disabled}
-            className="h-6 px-1.5 text-mobile-unit pc:text-[10px] md:px-2 md:text-mobile-caption"
+            className={
+              size === "dialog"
+                ? "px-2 py-1 text-caption"
+                : "h-6 px-2 text-caption"
+            }
           >
             {days === "latest" ? copy.latest : copy.rangeDays(Number(days))}
           </TabsTrigger>
@@ -154,17 +163,22 @@ export function HealthMetricCard({
   copy: HealthOverviewCopy;
   className?: string;
   height?: string;
-  appearance?: "default" | "soft";
+  appearance?: "default" | "soft" | "canvas";
 }) {
   const t = useTranslations("HealthOverview");
-  const [rangeDays, setRangeDays] = useState(
-    getHealthMetricChartPolicy(card.key).defaultRangeDays,
+  const isCanvasAppearance = appearance === "canvas";
+  const [rangeDays, setRangeDays] = useState<HealthRange>(
+    isCanvasAppearance
+      ? card.key === "sleep"
+        ? "latest"
+        : "7"
+      : getHealthMetricChartPolicy(card.key).defaultRangeDays,
   );
   const isLatest = rangeDays === "latest";
   const isLatestSleep = isLatest && card.key === "sleep";
   const compactOnly = span === 1 ? "" : "@[34rem]/sleep:hidden";
   const recentDate = getRecentHealthDate(card.latestDate, referenceDate);
-  const Icon = HEALTH_CARD_ICONS[card.key];
+  const icon = HEALTH_CARD_ICONS[card.key];
   const accentColor = getMetricColor(card.key);
   const intradayKey: HealthIntradayMetricKey = isHealthIntradayMetricKey(
     card.key,
@@ -193,6 +207,7 @@ export function HealthMetricCard({
     period.currentAggregate,
     period.previousAggregate,
   );
+  const tError = useTranslations("ErrorBoundary");
   const usesPersonalBaseline =
     !isLatest && (card.key === "hrv" || card.key === "restingHeartRate");
   const hrvReference =
@@ -238,6 +253,122 @@ export function HealthMetricCard({
           (day) => day.date === recentDate,
         )
       : undefined;
+
+  if (isCanvasAppearance) {
+    const isIntradayFetching = showIntraday && intradayQuery.isFetching;
+    const canvasHeaderNote =
+      isLatest && recentDate
+        ? card.key === "sleep" && card.secondaryValue != null
+          ? `${copy.sleepScoreShort} ${Math.round(card.secondaryValue)} · ${formatHealthDate(recentDate, locale)}`
+          : [periodContext, formatHealthDate(recentDate, locale)]
+              .filter(Boolean)
+              .join(" · ")
+        : periodContext;
+
+    return (
+      <div
+        className={`flex min-h-0 flex-col gap-5 ${className ?? ""}`}
+        data-testid={`health-metric-panel-${card.key}`}
+        data-appearance="canvas"
+      >
+        <header className="flex flex-wrap items-end justify-between gap-3">
+          <div className="flex flex-wrap items-baseline gap-2">
+            <p
+              className={`text-3xl font-semibold leading-none tabular-nums ${card.key === "hrv" ? valueColorClass : "text-foreground"}`}
+              data-health-period-value={card.key}
+            >
+              {value}
+            </p>
+            {card.key !== "sleep" && card.latestUnit && value !== "—" ? (
+              <span className="text-sm font-normal text-muted-foreground">
+                {card.latestUnit}
+              </span>
+            ) : null}
+            {!showsLatestValueSummary && comparison ? (
+              <span className="text-xs font-medium tabular-nums text-muted-foreground">
+                {comparison}
+              </span>
+            ) : null}
+          </div>
+          <HealthRangeTabs
+            copy={copy}
+            metricKey={card.key}
+            rangeDays={rangeDays}
+            setRangeDays={setRangeDays}
+            size="dialog"
+          />
+        </header>
+
+        <div className="relative overflow-hidden rounded-surface bg-surface px-3 pt-3 pb-2">
+          {period.currentAggregate == null ? (
+            <div
+              className={`flex ${height} items-center justify-center px-4 text-center text-sm text-muted-foreground`}
+            >
+              {rangeDays === "7" ? copy.noPeriodData : copy.noRecentData}
+            </div>
+          ) : (
+            <div className="flex min-h-0 flex-col gap-2">
+              {sleepSummary || (!showsLatestValueSummary && canvasHeaderNote) ? (
+                <div className="flex flex-wrap items-center justify-between gap-2 px-1 text-caption text-muted-foreground">
+                  {sleepSummary ? (
+                    <p className="min-w-0 truncate">
+                      {t("sleepRole.MAIN")}{" "}
+                      {formatHealthCardValue(
+                        card,
+                        locale,
+                        sleepSummary.mainAsleepSeconds,
+                      )}
+                      {" · "}
+                      {t("sleepRole.NAP")}{" "}
+                      {formatHealthCardValue(
+                        card,
+                        locale,
+                        sleepSummary.napAsleepSeconds,
+                      )}
+                      {sleepSummary.unknownAsleepSeconds > 0
+                        ? ` · ${t("sleepRole.UNKNOWN")} ${formatHealthCardValue(card, locale, sleepSummary.unknownAsleepSeconds)}`
+                        : ""}
+                      {sleepSummary.conflictCount > 0
+                        ? ` · ${t("sleepRole.conflict")}`
+                        : ""}
+                    </p>
+                  ) : (
+                    <span />
+                  )}
+                  {canvasHeaderNote ? (
+                    <span
+                      className={`shrink-0 ${card.key === "hrv" ? valueColorClass : ""}`}
+                      data-health-period-status={
+                        card.key === "hrv" ? hrvReference?.status : undefined
+                      }
+                    >
+                      {canvasHeaderNote}
+                    </span>
+                  ) : null}
+                </div>
+              ) : null}
+              <div
+                className={`relative w-full transition-opacity duration-200 ${height} ${isIntradayFetching ? "opacity-60" : "opacity-100"}`}
+              >
+                <HealthMetricMiniChart
+                  card={card}
+                  locale={locale}
+                  rangeDays={rangeDays}
+                  currentPoints={period.currentPoints}
+                  previousPoints={period.previousPoints}
+                  baseline={baseline}
+                  intraday={intraday}
+                  span={span}
+                  hideLatestPrimaryValue
+                />
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
+    );
+  }
+
   return (
     <ChartContainer
       title={
@@ -245,7 +376,7 @@ export function HealthMetricCard({
           <>
             <span>{copy.sleep}</span>
             <span
-              className={`ml-1.5 font-mono font-semibold tabular-nums text-foreground ${compactOnly}`}
+              className={`ml-2 font-mono font-semibold tabular-nums text-foreground ${compactOnly}`}
             >
               {value}
             </span>
@@ -254,7 +385,7 @@ export function HealthMetricCard({
           copy[card.key]
         )
       }
-      titleIcon={<Icon className="h-4 w-4" />}
+      titleIcon={<HugeIcon icon={icon} className="h-4 w-4" />}
       accentColor={accentColor}
       className={
         isLatestSleep ? `@container/sleep ${className ?? ""}` : className
@@ -263,12 +394,23 @@ export function HealthMetricCard({
       appearance={appearance}
       isLoading={showIntraday && intradayQuery.isLoading}
       tools={
-        <HealthRangeTabs
-          copy={copy}
-          metricKey={card.key}
-          rangeDays={rangeDays}
-          setRangeDays={setRangeDays}
-        />
+        <div className="flex items-center gap-2">
+          {showIntraday && intradayQuery.isError ? (
+            <button
+              type="button"
+              onClick={() => void intradayQuery.refetch()}
+              className="rounded-control bg-muted px-2 py-1 text-caption font-medium text-muted-foreground transition-colors hover:text-foreground"
+            >
+              {`${tError("loadFailed")} · ${tError("retry")}`}
+            </button>
+          ) : null}
+          <HealthRangeTabs
+            copy={copy}
+            metricKey={card.key}
+            rangeDays={rangeDays}
+            setRangeDays={setRangeDays}
+          />
+        </div>
       }
     >
       {period.currentAggregate == null ? (
@@ -279,11 +421,11 @@ export function HealthMetricCard({
         <div className="flex h-full min-h-0 flex-col">
           {!showsLatestValueSummary ? (
             <div
-              className={`${isLatestSleep ? (span === 1 ? "hidden" : "hidden @[34rem]/sleep:flex") : "flex"} min-h-9 shrink-0 items-center justify-between gap-3 border-b border-border/60 px-2.5 py-1.5`}
+              className={`${isLatestSleep ? (span === 1 ? "hidden" : "hidden @[34rem]/sleep:flex") : "flex"} min-h-9 shrink-0 flex-wrap items-baseline justify-between gap-x-3 gap-y-1 px-3 py-2`}
             >
-              <div className="flex min-w-0 items-baseline gap-1.5">
+              <div className="flex items-baseline gap-2">
                 {card.key === "sleep" || !isLatest ? (
-                  <span className="shrink-0 text-mobile-unit text-muted-foreground pc:text-[10px]">
+                  <span className="shrink-0 text-caption text-muted-foreground">
                     {card.key !== "sleep"
                       ? copy.average
                       : period.sleepValueKind === "timeInBed"
@@ -294,18 +436,18 @@ export function HealthMetricCard({
                   </span>
                 ) : null}
                 <span
-                  className={`truncate font-mono text-sm font-semibold tabular-nums ${valueColorClass}`}
+                  className={`shrink-0 whitespace-nowrap font-mono text-sm font-semibold tabular-nums ${valueColorClass}`}
                   data-health-period-value={card.key}
                 >
                   {value}
                 </span>
                 {card.key !== "sleep" && card.latestUnit ? (
-                  <span className="shrink-0 text-mobile-unit text-muted-foreground pc:text-[10px]">
+                  <span className="shrink-0 whitespace-nowrap text-caption text-muted-foreground">
                     {card.latestUnit}
                   </span>
                 ) : null}
               </div>
-              <div className="flex max-w-[55%] shrink-0 items-center gap-1 text-right text-mobile-unit text-muted-foreground pc:text-[10px]">
+              <div className="flex min-w-0 max-w-full items-center gap-1 text-right text-caption text-muted-foreground">
                 {isLatest && recentDate ? (
                   <>
                     <span className="truncate">
@@ -331,7 +473,7 @@ export function HealthMetricCard({
             </div>
           ) : null}
           {sleepSummary ? (
-            <div className="flex shrink-0 items-center justify-between gap-2 px-2.5 py-1 text-mobile-unit text-muted-foreground pc:text-[10px]">
+            <div className="flex shrink-0 items-center justify-between gap-2 px-3 py-1 text-caption text-muted-foreground">
               <p className="min-w-0 truncate">
                 {t("sleepRole.MAIN")}{" "}
                 {formatHealthCardValue(
@@ -425,11 +567,11 @@ export function HealthMetricCardLoading({
   height?: string;
   appearance?: "default" | "soft";
 }) {
-  const Icon = HEALTH_CARD_ICONS[metricKey];
+  const icon = HEALTH_CARD_ICONS[metricKey];
   return (
     <ChartContainer
       title={copy[metricKey]}
-      titleIcon={<Icon className="h-4 w-4" />}
+      titleIcon={<HugeIcon icon={icon} className="h-4 w-4" />}
       accentColor={getMetricColor(metricKey)}
       height={height}
       appearance={appearance}
@@ -456,16 +598,47 @@ export function HealthMetricCardEmpty({
   metricKey: HealthCardKey;
   copy: HealthOverviewCopy;
   height?: string;
-  appearance?: "default" | "soft";
+  appearance?: "default" | "soft" | "canvas";
 }) {
-  const [rangeDays, setRangeDays] = useState(
-    getHealthMetricChartPolicy(metricKey).defaultRangeDays,
+  const [rangeDays, setRangeDays] = useState<HealthRange>(
+    appearance === "canvas"
+      ? metricKey === "sleep"
+        ? "latest"
+        : "7"
+      : getHealthMetricChartPolicy(metricKey).defaultRangeDays,
   );
-  const Icon = HEALTH_CARD_ICONS[metricKey];
+  const icon = HEALTH_CARD_ICONS[metricKey];
+  if (appearance === "canvas") {
+    return (
+      <div
+        className="flex min-h-0 flex-col gap-5"
+        data-testid={`health-metric-panel-${metricKey}`}
+        data-appearance="canvas"
+      >
+        <header className="flex flex-wrap items-end justify-between gap-3">
+          <p className="text-3xl font-semibold leading-none tabular-nums text-foreground">
+            —
+          </p>
+          <HealthRangeTabs
+            copy={copy}
+            metricKey={metricKey}
+            rangeDays={rangeDays}
+            setRangeDays={setRangeDays}
+            size="dialog"
+          />
+        </header>
+        <div
+          className={`flex ${height} items-center justify-center rounded-surface bg-surface px-4 text-center text-sm text-muted-foreground`}
+        >
+          {rangeDays === "7" ? copy.noPeriodData : copy.noRecentData}
+        </div>
+      </div>
+    );
+  }
   return (
     <ChartContainer
       title={copy[metricKey]}
-      titleIcon={<Icon className="h-4 w-4" />}
+      titleIcon={<HugeIcon icon={icon} className="h-4 w-4" />}
       accentColor={getMetricColor(metricKey)}
       height={height}
       appearance={appearance}
@@ -504,16 +677,13 @@ export function HealthOverviewSection({
   if (query.isPending) {
     return (
       <section className="space-y-3">
-        <Skeleton className="h-5 w-24" />
+        <Skeleton className="h-4 w-24" />
         <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
           {Array.from({ length: 3 }).map((_, index) => (
-            <Skeleton
+            <ChartCardSkeleton
               key={index}
-              className={
-                appearance === "soft"
-                  ? "h-56 rounded-surface"
-                  : "h-56 rounded-xl"
-              }
+              variant="area"
+              heightClassName="h-[224px]"
             />
           ))}
         </div>

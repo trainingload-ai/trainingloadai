@@ -132,6 +132,7 @@ export function formatValue(
       return valueNum.toFixed(1);
 
     case "elevation":
+    case "climb":
       if (systemUnit === "imperial") {
         // m -> ft
         return (valueNum * 3.28084).toFixed(0);

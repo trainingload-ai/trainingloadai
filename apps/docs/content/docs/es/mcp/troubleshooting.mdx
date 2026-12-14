@@ -1,43 +1,43 @@
 ---
 title: Solución de problemas de MCP
-description: Diagnostica problemas de descubrimiento, OAuth, alcances (scopes), herramientas, tiempos de espera y caché obsoleta en TrainingLoad MCP.
+description: Diagnostica problemas de descubrimiento, OAuth, permisos, herramientas ausentes, tiempos de espera y caché desactualizada en Trainingload.ai MCP.
 ---
 
 # Solución de problemas de MCP
 
 ## El cliente no puede descubrir el servidor
 
-Confirma que la URL sea exactamente `https://api.trainingload.ai/mcp`, incluido `/mcp`. El cliente debe admitir Streamable HTTP remoto. Las redes corporativas deben permitir tráfico HTTPS tanto hacia `api.trainingload.ai` como hacia las páginas de autorización de TrainingLoad.
+Confirma que la URL es exactamente `https://api.trainingload.ai/mcp`, incluyendo `/mcp`. El cliente debe admitir Streamable HTTP remoto. En redes corporativas o restringidas, verifica el acceso HTTPS tanto a `api.trainingload.ai` como a las páginas de autorización de Trainingload.ai.
 
-## OAuth no se abre o vuelve al cliente con un error
+## OAuth no se abre o regresa al cliente con error
 
-- Inicia el proceso desde la acción de conexión del cliente en lugar de reutilizar una URL de autorización antigua.
+- Vuelve a empezar desde la acción de conectar del cliente en vez de reutilizar una URL de autorización antigua.
 - Confirma que el cliente admite descubrimiento OAuth y PKCE S256.
-- Comprueba que la redirección de retorno llegue a la misma instancia del cliente que inició la autorización.
-- Si el verificador de autorización no está disponible temporalmente, espera el intervalo indicado en `Retry-After` antes de volver a intentarlo.
+- Comprueba que el retorno vuelve a la misma instancia del cliente que inició la autorización.
+- Si el verificador de autorización no está disponible temporalmente, espera el intervalo `Retry-After` antes de reintentar.
 
 ## Falta una herramienta
 
-El servidor filtra `tools/list` según los permisos de la cuenta y las banderas de despliegue. `get_health_summary` permanece visible antes de conceder `health:read` para que llamarla active la autorización incremental. Si falta otra herramienta, vuelve a conectar tras confirmar que tu cuenta y el despliegue están habilitados; no añadas manualmente un token bearer.
+El servidor filtra `tools/list` según los derechos de tu cuenta y la disponibilidad activa. `get_health_summary` sigue visible antes de conceder `health:read` para que llamarla pueda activar el consentimiento incremental. Si falta otra herramienta, confirma que tu cuenta es elegible y reconecta: nunca añadas un token bearer a mano.
 
 ## `INSUFFICIENT_SCOPE`
 
-Utiliza la acción de reconectar o autorizar del cliente y aprueba el alcance (scope) solicitado. Si el cliente ignora el desafío MCP `mcp/www_authenticate`, elimina la conexión y vuelve a añadirla para que solicite el conjunto completo de alcances (scopes) de solo lectura deseado.
+Usa la acción de reconectar o reautorizar del cliente y aprueba los permisos solicitados. Si el cliente ignora el reto `mcp/www_authenticate`, elimina y vuelve a añadir el servidor para que pida el conjunto completo de permisos de solo lectura.
 
 ## Resultados vacíos
 
-Un resultado vacío significa que no hay datos almacenados que coincidan en ese rango de fechas. No significa carga de entrenamiento cero, ausencia de entrenamiento ni estado saludable o normal. Comprueba la zona horaria devuelta por la herramienta y el rango consultado, y amplía el rango dentro del límite documentado si corresponde.
+Vacío significa que no existen datos almacenados coincidentes en ese rango de fechas: no significa carga cero, ausencia de entrenamiento ni métricas de salud normales. Comprueba la zona horaria y el rango devueltos por la herramienta y amplía la ventana dentro del límite documentado si procede.
 
 ## `CAPABILITY_TIMEOUT`, cancelación o límite de tasa
 
-- `CAPABILITY_TIMEOUT`: acorta el rango de fechas o reduce `limit` y vuelve a intentarlo una vez.
+- `CAPABILITY_TIMEOUT`: reduce el rango de fechas o baja `limit` y reintenta una vez.
 - `CAPABILITY_CANCELLED`: el cliente canceló o se desconectó; inicia una nueva solicitud.
-- Límite de tasa: espera el intervalo de reintento devuelto. No repitas solicitudes en bucle rápido.
+- Límite de tasa: espera el intervalo de reintento devuelto en lugar de repetir en bucle rápido.
 
 ## El cliente sigue mostrando herramientas antiguas
 
-Actualiza o restablece la caché de herramientas MCP de ese cliente. En ChatGPT, una aplicación de espacio de trabajo publicada puede conservar una instantánea congelada de herramientas hasta que un administrador la actualice. En VS Code, ejecuta **MCP: Reset Cached Tools**. Si es necesario, elimina el servidor y vuelve a conectarlo.
+Refresca o reinicia la caché de herramientas MCP de ese cliente. En ChatGPT, una app de espacio de trabajo publicada puede mantener una foto congelada de herramientas hasta que un administrador la actualice. En VS Code, ejecuta **MCP: Reset Cached Tools**. Si hace falta, elimina y vuelve a conectar el servidor.
 
 ## Los datos parecen inseguros o pertenecen a otra cuenta
 
-Deja de usar la conexión y revócala de inmediato desde TrainingLoad. Anota el nombre del cliente, la hora aproximada y el ID de solicitud, y contacta con soporte. No compartas el token de acceso ni la carga útil completa.
+Deja de usar la conexión y revócala inmediatamente desde tu cuenta de Trainingload.ai. Anota el nombre del cliente, la hora aproximada y el ID de solicitud, y contacta con soporte. Nunca compartas tu token ni la carga completa de solicitud/respuesta.

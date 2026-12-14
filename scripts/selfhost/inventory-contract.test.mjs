@@ -53,11 +53,18 @@ test("generated inventory covers the self-host release configuration", async () 
   for (const name of ["NEXT_PUBLIC_SENTRY_DSN", "NEXT_PUBLIC_CLARITY_PROJECT_ID"]) {
     assert.equal(entries.has(name), false, `${name} is no longer configured`);
   }
+  for (const name of [
+    "USER_POST_PROCESS_AI_REVIEW_IMPORT_MAX_ACTIVITIES",
+    "ACTIVITY_AI_REVIEW_WORKER_ENABLED",
+    "REVIEW_CRON_ENABLED",
+    "REVIEW_WORKER_ENABLED",
+  ]) {
+    assert.equal(entries.has(name), false, name);
+  }
   for (const [name, capability] of [
     ["ACCOUNT_DELETION_STORAGE_HOSTS", "storage"],
-    ["ACTIVITY_AI_REVIEW_WORKER_ENABLED", "ai"],
+    ["ACTIVITY_AI_REVIEW_MODEL", "ai"],
     ["ACTIVITY_MAP_THUMB_WORKER_ENABLED", "maps"],
-    ["USER_POST_PROCESS_AI_REVIEW_IMPORT_MAX_ACTIVITIES", "ai"],
   ]) {
     assert.equal(entries.get(name)?.capability, capability, name);
   }

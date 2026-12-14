@@ -1,21 +1,21 @@
 ---
-title: 連線 Claude Code
-description: 透過 Claude Code 的遠端 HTTP MCP 支援連線至 TrainingLoad。
+title: 連接 Claude Code
+description: 透過 Claude Code 的遠端 HTTP MCP 支援連接 Trainingload.ai。
 ---
 
-# 連線 Claude Code
+# 連接 Claude Code
 
-為目前使用者跨專案新增此伺服器：
+為目前使用者的所有專案新增服務：
 
 ```bash
 claude mcp add --transport http --scope user trainingload https://api.trainingload.ai/mcp
 claude mcp list
 ```
 
-若只要在目前專案中使用，可省略 `--scope user`。接著在 Claude Code 中執行 `/mcp`，選擇 TrainingLoad，並在瀏覽器中完成 OAuth 授權。
+如果只想在目前專案中使用，省略 `--scope user` 即可。進入 Claude Code 後執行 `/mcp`，選擇 `trainingload`（Trainingload.ai）並在瀏覽器中完成 OAuth 授權。
 
-驗證方式為提問：「比較我最近兩個 28 天訓練週期，並標出哪些結論屬於推論。」這應會先呼叫 `compare_training_periods`，僅在必要時才繼續呼叫細部工具。
+驗證提問：「對比我最近兩個 28 天訓練週期的差異，並說明哪些結論屬於推論。」用戶端應優先呼叫 `compare_training_periods`，必要時再補充細節工具。
 
-若仍顯示未連線，請透過 `claude mcp list` 確認 URL 是否正確，再經由 `/mcp` 重試 OAuth 授權。
+若狀態顯示未連接，先執行 `claude mcp list` 核對 URL，再透過 `/mcp` 重試 OAuth 授權。
 
-[Claude Code 官方 MCP 指南](https://docs.anthropic.com/en/docs/claude-code/mcp)
+[Claude Code MCP 官方說明](https://docs.anthropic.com/en/docs/claude-code/mcp)

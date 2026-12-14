@@ -1,124 +1,128 @@
 ---
 title: Detalhes da atividade
-description: Revise um treino concluído no Trainingload.ai usando resumo, linha do tempo, voltas, melhores esforços, frequência cardíaca, potência, trajeto, carga de treino e contexto do plano.
-seoTitle: "Guia de Análise de Atividade | Trainingload.ai"
-seoDescription: "Aprenda a revisar um treino, escolher abas de análise, conferir sensores e carga, comparar a sessão com o plano e perguntar ao Treinador de IA com contexto."
+description: Revise um treino concluído no Trainingload.ai com mapa do percurso, resumo, linha do tempo, voltas, melhores esforços, frequência cardíaca, potência, carga de treino e vínculo com o plano.
+seoTitle: "Guia de análise de atividades | Trainingload.ai"
+seoDescription: "Revise um treino no Trainingload.ai, alterne abas de análise, confira sensores e carga de treino, compare com o plano e pergunte ao Treinador IA."
 keywords: ["análise de atividade", "revisão de treino", "detalhes da atividade", "linha do tempo de treino", "guia Trainingload.ai"]
 ---
 
 # Detalhes da atividade
 
-Use a página de detalhes da atividade para entender um treino concluído. Ela reúne a atividade gravada, o trajeto, os gráficos, as métricas específicas do esporte e a revisão do treinador disponível. Comece pela origem e pelo resumo, investigue um esforço específico e depois compare as evidências com o objetivo da sessão.
+Detalhes da atividade reúne em uma única tela o mapa do percurso, as métricas de resumo, os gráficos, a carga de treino e a comparação com a sessão planejada. Confira primeiro a origem e o resumo, aprofunde-se nas abas logo abaixo para segmentos específicos e, sempre que quiser orientação ou uma leitura mais detalhada, clique no botão **Treinador IA** no canto superior direito para perguntar direto no chat.
 
-[Abra a demonstração da prova de 10 km](https://demo.trainingload.ai/en/activities/17921623926005309429). Ela abre uma atividade real em uma conta de demonstração somente leitura. Você pode explorar as abas e os gráficos; salvar alterações exige a sua própria conta.
+[Abrir a demo da prova de 10 km](https://demo.trainingload.ai/en/activities/17921623926005309429). Ela carrega uma atividade real em uma conta de demonstração somente leitura para você explorar abas e gráficos à vontade; salvar alterações exige sua própria conta.
 
 ## Antes de começar
 
-- Importe ou grave uma atividade e aguarde o processamento terminar.
-- Confirme o esporte e a data da atividade. Verifique seu sistema de unidades e os limiares relevantes no perfil.
-- Use uma atividade que contenha os dados que você quer examinar. Análise de frequência cardíaca exige amostras de frequência cardíaca, análise de potência exige dados de potência e o trajeto exige GPS.
-- Para comparar treino planejado e concluído, identifique a sessão prevista no plano e o vínculo com a atividade.
+- Importe ou registre uma atividade e aguarde até o status mostrar **Pronto**.
+- Confira seu sistema de unidades e limiares em [Perfil, limiares e zonas](/pt-BR/docs/guide/profile-thresholds-zones) para que as zonas de intensidade reflitam seu condicionamento atual.
+- Certifique-se de que o treino gravou os sensores que você deseja inspecionar (amostras de frequência cardíaca para FC, dados de medidor de potência para potência, GPS para o mapa).
+- Se estiver comparando com um treino agendado, confirme se a atividade está vinculada à sessão certa no **Calendário**.
 
-Uma atividade apenas com valores de resumo ainda pode ser revisada, mas pode exibir menos gráficos. As abas disponíveis dependem do esporte e dos dados gravados.
+Arquivos apenas com resumo também abrem normalmente com os totais básicos, embora exibam menos gráficos. As abas exibidas dependem da modalidade e dos sensores gravados.
 
-## 1. Abra a atividade e confira a origem
+## 1. Abra a atividade e confira o status de processamento
 
-Abra **Atividades**, selecione um treino e confira título, esporte, horário de início, origem, distância e duração. Você também pode acessar uma atividade pela busca, pelo mapa, pelo calendário ou pelo treino planejado vinculado.
+Abra qualquer treino em **Atividades**, na busca, no mapa ou em uma sessão vinculada no **Calendário**. Verifique primeiro o título, a modalidade, o horário de início, o selo da origem, a distância e a duração.
 
-Se o processamento ainda estiver em andamento, aguarde antes de concluir que faltam gráficos. Uma atividade pode aparecer antes de todas as análises ficarem prontas.
+Se os gráficos não aparecerem logo após a importação, confira o selo de processamento no topo:
 
-| Estado de processamento | O que fazer |
+| Status de processamento | O que significa e o que fazer |
 | --- | --- |
-| Analisando | Aguarde o término do processamento da atividade e atualize a página. |
-| Pronto | Continue revisando os dados disponíveis. |
-| Falha parcial | Verifique qual análise está ausente e use as partes concluídas. |
-| Falhou | Verifique o arquivo e os detalhes do erro antes de tentar novamente ou importar de novo. |
+| Analisando | Os gráficos e métricas ainda estão sendo calculados; aguarde um instante e atualize. |
+| Pronto | Todos os gráficos e métricas disponíveis foram concluídos. |
+| Falha parcial | Algumas seções de gráficos não puderam ser geradas; você ainda pode revisar as abas concluídas. |
+| Falhou | Leia a nota de erro (como arquivo corrompido) antes de tentar novamente ou reenviar. |
 
 <DocsScreenshot
   id="activity-detail-review"
   title="Encontre as abas de análise abaixo do resumo e do mapa da atividade"
-  description="Confira a origem e o resumo primeiro. As abas abaixo do trajeto levam a Visão geral, Voltas, Frequência cardíaca, Potência, Ritmo, Melhores esforços e Linha do tempo quando essas visualizações estão disponíveis."
-  imageAlt="Resumo e trajeto da prova de demonstração com as abas de análise da atividade logo abaixo"
+  description="Confira primeiro a origem e o resumo. As abas abaixo do percurso levam a Visão geral, Voltas, Frequência cardíaca, Potência, Ritmo, Melhores esforços e Linha do tempo quando disponíveis."
+  imageAlt="Resumo e percurso da prova demo com as abas de análise da atividade logo abaixo"
   route="Atividades → Detalhes da atividade"
-  demoLabel="Abrir esta atividade de demonstração"
+  demoLabel="Abrir esta atividade demo"
 />
 
-## 2. Escolha a visualização certa para sua pergunta
+## 2. Escolha a aba de análise certa
 
-Na Web em desktop, as abas de análise ficam abaixo do trajeto. Comece por **Visão geral** e depois abra a aba correspondente à sua pergunta. No celular, use as telas de detalhe e gráficos disponíveis para o esporte. A Linha do tempo sincronizada descrita abaixo é um fluxo da Web em desktop.
+Na Web desktop, as abas de análise ficam logo abaixo do mapa do percurso. Comece por **Visão geral** para ter o panorama completo e depois abra a aba que responde à sua dúvida. O app móvel mostra os detalhes e gráficos correspondentes à modalidade, enquanto o fluxo sincronizado da Linha do tempo abaixo é voltado para a Web desktop.
 
-| Visualização | Use para investigar | Dados ou escopo |
+| Aba | Ideal para | Requisitos |
 | --- | --- | --- |
-| Visão geral | Resumo da sessão, gráficos disponíveis, clima e contexto específico do esporte | Os campos dependem da atividade. |
-| Linha do tempo | Um instante específico ou um segmento selecionado em gráficos sincronizados e no trajeto | Corrida ou ciclismo com séries temporais válidas na Web em desktop. |
-| Voltas | Comparar voltas gravadas pelo dispositivo e suas métricas de resumo | Disponível quando a atividade traz voltas e o esporte oferece suporte. |
-| Melhores esforços | Encontrar esforços sustentados por distância ou duração e analisar suas estatísticas | A disponibilidade depende do esporte e dos fluxos gravados. |
-| Frequência cardíaca | Resposta cardiovascular, zonas e métricas derivadas compatíveis | Exige dados de frequência cardíaca para a análise correspondente. |
-| Potência | Potência produzida, zonas e métricas ligadas à eficiência | Exige os dados de potência correspondentes. Potência estimada recebe identificação. |
-| Ritmo | Controle de ritmo e análises relacionadas a pace | Exibida para atividades de corrida compatíveis. |
-| Dinâmica de corrida | Medições gravadas relacionadas à técnica | Corrida com os fluxos de sensores correspondentes. |
+| Visão geral | Totais da sessão, gráficos principais, clima e contexto da modalidade | Disponível em todas as atividades; os campos variam conforme os dados. |
+| Linha do tempo | Inspecionar um ponto ou arrastar sobre um trecho com gráficos e mapa sincronizados | Web desktop, corrida ou ciclismo com séries segundo a segundo. |
+| Voltas | Comparar voltas e parciais gravados pelo relógio | A atividade inclui voltas e a modalidade oferece visualização de voltas. |
+| Melhores esforços | Encontrar seus trechos contínuos mais rápidos por distância ou duração | Depende da modalidade e das séries gravadas. |
+| Frequência cardíaca | Curva cardíaca, distribuição nas zonas e desacoplamento aeróbico | Exige amostras de frequência cardíaca. |
+| Potência | Potência entregue, zonas e métricas de eficiência | Exige dados de potência (potência estimada aparece identificada separadamente). |
+| Ritmo | Estabilidade de ritmo e análise de ritmo ajustado à inclinação | Atividades de corrida compatíveis. |
+| Dinâmica de corrida | Cadência, passada, tempo de contato no solo e métricas de técnica | Sessões de corrida com sensores compatíveis. |
 
-Natação e outros esportes seguem políticas próprias de visualização. A ausência de uma aba pode refletir o esporte ou a falta de dados, e não uma falha de processamento.
+Natação e outras modalidades seguem layouts próprios. Uma aba ausente costuma refletir a modalidade ou sensores não gravados, e não um erro.
 
-## 3. Examine um esforço no contexto
+## 3. Aprofunde-se em uma subida, aceleração ou tiro
 
-Para investigar uma subida, aceleração ou intervalo, abra **Linha do tempo**. Posicione o cursor em um instante para comparar leituras ou selecione um intervalo para examinar média, mínimo e máximo junto ao trecho correspondente do trajeto.
+Abra a **Linha do tempo** sempre que quiser dissecar uma subida, uma série de tiros ou uma queda no fim da prova. Passe o cursor sobre um ponto para comparar leituras instantâneas no mapa, ou arraste sobre um trecho para ver média, mínimo e máximo junto ao segmento exato do percurso.
 
-Siga [Analise um treino com a Linha do tempo](/pt-BR/docs/guide/activity-timeline) para ver o fluxo completo de seleção, configuração de gráficos e edição de segmentos de análise.
+Veja [Analisar um treino com a Linha do tempo](/pt-BR/docs/guide/activity-timeline) para seleção de trechos, configuração de gráficos e segmentos personalizados de análise.
 
-Use **Voltas** para comparar as voltas gravadas pelo dispositivo. Use **Melhores esforços** quando sua dúvida for sobre o trecho sustentado mais forte. Em Melhores esforços, alterne entre distância e tempo quando disponível. **Editar colunas** controla quais estatísticas disponíveis aparecem e em qual ordem. Selecionar a primeira coluna ou o valor de um esforço destaca o trecho no trajeto quando há dados de localização.
+Use **Voltas** para revisar os parciais gravados pelo dispositivo. Abra **Melhores esforços** para encontrar seus trechos sustentados mais fortes — alterne entre distância e tempo, personalize as métricas com **Editar colunas** e clique em qualquer esforço para destacar esse trecho no mapa quando houver GPS.
 
-## 4. Leia intensidade e carga de treino
+## 4. Confira intensidade e carga de treino
 
-Analise ritmo, frequência cardíaca e potência considerando o esporte e os limiares configurados. A fonte de carga importa ao comparar sessões.
+Leia as distribuições de ritmo, frequência cardíaca e potência junto com o sensor que guiou o cálculo da carga de treino da atividade:
 
-- Carga baseada em potência usa potência e o limiar aplicável.
-- Carga baseada em ritmo de corrida depende de ritmo, terreno e contexto de limiar disponíveis.
-- Carga baseada em frequência cardíaca usa o registro de frequência cardíaca e as configurações do perfil.
-- Outros métodos de carga podem ser aplicados quando esses sinais não estão disponíveis.
+- A carga baseada em potência usa dados do medidor de potência e seu FTP ou CP.
+- A carga baseada em ritmo de corrida usa ritmo, relevo e ritmo de limiar.
+- A carga baseada em frequência cardíaca usa a série de FC e seus limiares cardíacos.
+- Quando nenhum desses sensores está presente, o Trainingload.ai recorre a métodos como Session RPE.
 
-Leia [Carga de treino](/pt-BR/docs/metrics/training-load) para conhecer os conceitos suportados. Revise [Perfil, limiares e zonas](/pt-BR/docs/guide/profile-thresholds-zones) se zonas ou intensidade parecerem incoerentes.
+Consulte [Carga de treino](/pt-BR/docs/metrics/training-load) para as definições e verifique [Perfil, limiares e zonas](/pt-BR/docs/guide/profile-thresholds-zones) se as zonas parecerem fora do padrão.
 
-Nas análises de frequência cardíaca compatíveis, o desacoplamento aeróbico compara a relação entre produção externa e frequência cardíaca ao longo da atividade. Consulte [Desacoplamento aeróbico](/pt-BR/docs/metrics/heart-rate/aerobic-decoupling) para checar as condições antes de interpretar Pw:Hr ou Pa:Hr. Um treino variado ou com pausas exige contexto diferente de um esforço contínuo.
+Nas abas de frequência cardíaca compatíveis, o **desacoplamento aeróbico** (`Pa:Hr` ou `Pw:Hr`) mostra se a frequência cardíaca subiu ao longo do treino para a mesma entrega. Ele funciona melhor em sessões aeróbicas constantes do que em tiros variados ou treinos com muitas paradas; veja [Desacoplamento aeróbico](/pt-BR/docs/metrics/heart-rate/aerobic-decoupling).
 
-## 5. Adicione contexto de trajeto e plano
+## 5. Compare com o terreno e com seu plano de treino
 
-Use o trajeto para relacionar mudanças de esforço ao terreno. Subidas, paradas e condições climáticas podem explicar variações de ritmo ou frequência cardíaca. Sem GPS, apoie-se nos demais dados gravados.
+Leia as curvas junto com o mapa do percurso para distinguir se uma queda de ritmo ou pico cardíaco veio de uma subida, parada no semáforo ou fadiga. Em treinos indoor sem GPS, apoie-se diretamente em frequência cardíaca, potência ou ritmo.
 
-Se a sessão pertence a um treino planejado, confira o vínculo no calendário ou no plano. Confirme se é a sessão correta antes de comparar conteúdo previsto, conclusão e carga. Corrija vínculos incorretos antes de pedir uma revisão de plano. Siga [Gerencie um plano ativo](/pt-BR/docs/guide/manage-active-plan) para o fluxo de vinculação.
+Se o treino pertence a uma sessão agendada, confirme se ele está vinculado ao treino certo no **Calendário** antes de comparar execução e carga. Corrija primeiro qualquer vínculo errado; veja [Gerenciar seu plano principal](/pt-BR/docs/guide/manage-active-plan).
 
-## 6. Leia a revisão do treinador ou faça uma pergunta objetiva
+## 6. Pergunte ao Treinador IA sobre este treino
 
-A seção **Revisão do treinador** mostra o estado disponível da revisão por IA. Se a página pedir para você revisar o compartilhamento de dados, conclua essa escolha antes de usar IA com seus próprios dados. O processamento ou uma solicitação de revisão também pode estar pendente. Use a ação de tentar novamente exibida se uma solicitação falhar.
+Importar ou abrir uma atividade nunca consome créditos de IA automaticamente. Depois de inspecionar parciais, gráficos e aderência ao plano, clique no botão **Treinador IA** no canto superior direito para abrir o painel lateral direito (ou alternar para a tela cheia do Treinador IA) e pergunte diretamente — por exemplo: *"Por que minha frequência cardíaca subiu no final do treino de ritmo de 10 km de hoje e devo ajustar o volume desta semana?"* Qualquer ajuste sugerido no calendário aguarda na barra **Alterações pendentes** acima da caixa de mensagem até você clicar em **Confirmar alterações**; veja [Treinador IA](/pt-BR/docs/guide/ai-coach).
 
-Ao continuar com o Treinador de IA, informe a atividade e a pergunta. Bons pontos de partida incluem verificar se o treino correspondeu à intensidade planejada, o que mudou na parte final da sessão e como a atividade se encaixa no treino recente. Confira a atividade, o período e as evidências citadas na resposta antes de aplicar qualquer proposta de mudança no plano.
+## Valide sua revisão
 
-Veja [Treinador de IA](/pt-BR/docs/guide/ai-coach) para o fluxo de revisão e confirmação.
+Antes de mudar seu plano com base em um único treino, faça uma checagem rápida em três pontos:
 
-## Confirme sua revisão
+- Selo de origem, modalidade, data e duração batem com a sessão real, sem quedas inesperadas de sensor.
+- Sessões agendadas estão vinculadas ao treino correto no **Calendário**.
+- Zonas e carga de treino estão coerentes com o esforço percebido — se não estiverem, confira limiares ou precisão do sensor antes de alterar o plano.
 
-Você deve conseguir identificar a atividade e a origem dos dados, explicar o esforço analisado e apontar quais sinais gravados sustentam sua conclusão. Em treinos planejados, verifique a sessão vinculada. Anote qualquer sensor ausente ou interpretação incerta antes de tomar a próxima decisão de treino.
+## Solução de problemas
 
-## Perguntas frequentes
+### Por que alguns gráficos ou abas estão faltando?
 
-### Por que alguns gráficos ou abas não aparecem?
+Veja se o status no topo ainda mostra **Analisando** e confirme se o arquivo original gravou esses sensores (por exemplo, sem cinta cardíaca não há aba de Frequência cardíaca, e arquivos apenas de resumo não abrem uma Linha do tempo segundo a segundo). A Linha do tempo sincronizada também é exclusiva da Web desktop.
 
-Confira o estado de processamento, o esporte e a cobertura de sensores. Arquivos somente com resumo não oferecem as mesmas análises de arquivos com amostras gravadas. Além disso, a Web em desktop e o app nativo no celular exibem fluxos de detalhe diferentes.
+### Por que uma análise de IA não foi gerada automaticamente após a importação?
 
-### Por que um valor muda entre visualizações?
+Importar um treino nunca consome créditos de IA automaticamente em segundo plano. Sempre que quiser orientação sobre uma sessão, clique no botão **Treinador IA** no canto superior direito e pergunte diretamente no chat (se solicitado, ative o compartilhamento de dados de IA em **Conta → Privacidade e IA**).
 
-Verifique a unidade, o intervalo selecionado e o cálculo exibido. As estatísticas de intervalo da Linha do tempo descrevem a atividade inteira ou o trecho selecionado, enquanto a leitura do cursor mostra uma única amostra. Resumos de voltas gravadas e segmentos de análise recalculados também podem usar entradas diferentes.
+### Por que os números diferem um pouco entre visualizações?
 
-### Por que o trajeto não aparece?
+Verifique o intervalo selecionado e a definição usada: o painel esquerdo da Linha do tempo resume a sessão inteira ou o trecho selecionado, enquanto o cursor mostra um único ponto de amostra. Voltas gravadas pelo dispositivo e segmentos recalculados também podem variar ligeiramente.
 
-O arquivo pode não ter GPS, configurações de privacidade podem remover dados de localização ou a requisição do mapa pode ter falhado. Inspecione os gráficos disponíveis e o estado de erro do mapa separadamente.
+### Por que o mapa do percurso não aparece?
 
-### Posso editar a atividade de demonstração?
+A sessão pode ser indoor ou gravada sem GPS, as configurações de privacidade da plataforma de origem podem remover a localização, ou o mapa falhou ao carregar. Se apenas os blocos do mapa falharam, atualize ou tente novamente.
 
-A demonstração pública permite inspecionar o exemplo. Editar atividades, salvar segmentos de análise e alterar planos exige uma conta autenticada com permissão adequada.
+### Posso editar a atividade demo?
 
-## Continue
+Não. A demonstração pública é somente leitura para exploração; editar atividades, salvar segmentos personalizados ou conversar com o Treinador IA exige sua própria conta autenticada.
 
-- [Analise um treino com a Linha do tempo](/pt-BR/docs/guide/activity-timeline)
+## Próximos passos
+
+- [Analisar um treino com a Linha do tempo](/pt-BR/docs/guide/activity-timeline)
 - [Páginas de análise de desempenho](/pt-BR/docs/guide/performance-analysis-pages)
 - [Revisão semanal de treino](/pt-BR/docs/workflow/weekly-review)

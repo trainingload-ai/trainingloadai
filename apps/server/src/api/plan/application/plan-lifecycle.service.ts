@@ -11,8 +11,46 @@ export class PlanLifecycleService {
     return this.write.listPlans(userId);
   }
 
-  getActivePlan(userId: string) {
-    return this.write.getActivePlan(userId);
+  getPrimaryPlanId(userId: string) {
+    return this.write.getPrimaryPlanId(userId);
+  }
+
+  getPrimaryPlanSchedulableStartDate(
+    userId: string,
+    tx?: Parameters<PlanWriteSupport['getPrimaryPlanSchedulableStartDate']>[1],
+  ) {
+    return this.write.getPrimaryPlanSchedulableStartDate(userId, tx);
+  }
+
+  getActivePlan(
+    userId: string,
+    options?: Parameters<PlanWriteSupport['getActivePlan']>[1],
+  ) {
+    return this.write.getActivePlan(userId, options);
+  }
+
+  getOrCreatePrimaryPlan(
+    userId: string,
+    options?: Parameters<PlanWriteSupport['getOrCreatePrimaryPlan']>[1],
+  ) {
+    return this.write.getOrCreatePrimaryPlan(userId, options);
+  }
+
+  appendWorkoutsToPrimaryPlan(
+    userId: string,
+    input: Parameters<PlanWriteSupport['appendWorkoutsToPrimaryPlan']>[1],
+    options?: Parameters<PlanWriteSupport['appendWorkoutsToPrimaryPlan']>[2],
+  ) {
+    return this.write.appendWorkoutsToPrimaryPlan(userId, input, options);
+  }
+
+  notifyWorkoutsChanged(
+    userId: string,
+    reason: string,
+    workoutIds: string[],
+    planId?: string,
+  ) {
+    return this.write.notifyWorkoutsChanged(userId, reason, workoutIds, planId);
   }
 
   getPlanDetail(

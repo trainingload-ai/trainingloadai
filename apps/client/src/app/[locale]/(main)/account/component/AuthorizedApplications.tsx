@@ -5,7 +5,8 @@ import { sectionHeaderInsetClassName } from "@/components/ui/section-header";
 
 import { useMemo, useState } from "react";
 import { useParams } from "next/navigation";
-import { AppWindow, ShieldCheck } from "lucide-react";
+import { AppWindowIcon, ShieldCheckIcon } from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
@@ -107,9 +108,9 @@ export function AuthorizedApplications({
       <div className="flex flex-col space-y-2">
 
         {isLoading ? (
-          <div className="h-24 animate-pulse rounded-md bg-background/70" />
+          <div className="h-24 animate-pulse rounded-card bg-surface" />
         ) : authorizations.length === 0 ? (
-          <div className="rounded-md bg-background/70 px-3 py-4 text-sm text-muted-foreground">
+          <div className="flex min-h-[96px] items-center justify-center rounded-card bg-surface p-4 text-center text-body text-muted-foreground">
             {t("empty")}
           </div>
         ) : (
@@ -117,11 +118,11 @@ export function AuthorizedApplications({
             {authorizations.map((authorization) => (
               <div
                 key={authorization.clientId}
-                className="flex flex-col gap-3 rounded-md bg-background/80 p-3 sm:flex-row sm:items-center"
+                className="flex flex-col gap-3 rounded-card bg-card p-4 shadow-card sm:flex-row sm:items-center"
               >
                 <div className="flex min-w-0 flex-1 items-start gap-3">
-                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md border border-border bg-background text-primary">
-                    <AppWindow className="h-5 w-5" aria-hidden="true" />
+                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-control bg-muted text-foreground">
+                    <HugeIcon icon={AppWindowIcon} className="h-5 w-5" aria-hidden="true" />
                   </div>
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-2">
@@ -129,7 +130,7 @@ export function AuthorizedApplications({
                         {authorization.clientName}
                       </span>
                       <Badge variant="secondary">
-                        <ShieldCheck
+                        <HugeIcon icon={ShieldCheckIcon}
                           className="mr-1 h-3 w-3"
                           aria-hidden="true"
                         />
@@ -140,7 +141,7 @@ export function AuthorizedApplications({
                             : t("expired")}
                       </Badge>
                     </div>
-                    <div className="mt-2 flex flex-wrap gap-1.5">
+                    <div className="mt-2 flex flex-wrap gap-2">
                       {displayScopes(authorization.scopes).map((scope) => (
                         <Badge
                           key={scope}
@@ -151,7 +152,7 @@ export function AuthorizedApplications({
                         </Badge>
                       ))}
                     </div>
-                    <p className="mt-2 text-mobile-unit text-muted-foreground pc:text-[11px]">
+                    <p className="mt-2 text-caption text-muted-foreground">
                       {t("authorizedOn", {
                         date: dateFormatter.format(
                           new Date(authorization.authorizedAt),
@@ -166,7 +167,7 @@ export function AuthorizedApplications({
                         : ""}
                     </p>
                     {authorization.isMcpClient ? (
-                      <p className="mt-1 text-mobile-unit text-muted-foreground pc:text-[11px]">
+                      <p className="mt-1 text-caption text-muted-foreground">
                         {authorization.lastMcpUsedAt
                           ? t("lastMcpUsed", {
                               date: dateFormatter.format(
@@ -213,6 +214,8 @@ export function AuthorizedApplications({
               <Button
                 type="button"
                 variant="outline"
+                size="dialog-action"
+                className={adaptiveDialogFooterActionButtonClassName}
                 disabled={revoke.isPending}
                 onClick={() => setSelected(null)}
               >
@@ -221,6 +224,7 @@ export function AuthorizedApplications({
               <Button
                 type="button"
                 variant="destructive"
+                size="dialog-action"
                 className={adaptiveDialogFooterActionButtonClassName}
                 disabled={revoke.isPending}
                 onClick={() => void handleRevoke()}

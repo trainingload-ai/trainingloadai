@@ -4,12 +4,18 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { queryKeys } from "@/lib/query-keys";
 import { apiFetch } from "@/lib/api";
-import CommonActivityDetail from "./common-activity";
+import CommonActivityDetail, { ActivityDetailContent } from "./common-activity";
 const state = vi.hoisted(() => ({
   timeline: null as Promise<{ default: React.ComponentType }> | null,
   resolve: null as ((value: { default: React.ComponentType }) => void) | null,
   mounts: 0,
   chartConfig: {} as Record<string, boolean>,
+  searchSection: null as string | null,
+}));
+vi.mock("next/navigation", () => ({
+  useSearchParams: () => ({
+    get: (key: string) => (key === "section" ? state.searchSection : null),
+  }),
 }));
 vi.mock("next/dynamic", () => ({
   default: (_loader: unknown, options?: { loading?: React.ComponentType }) => {
@@ -29,7 +35,7 @@ vi.mock("next-intl", () => ({
   useTranslations: (namespace: string) => (key: string) =>
     namespace.endsWith("Chart") ? `${namespace}.${key}` : key,
 }));
-vi.mock("@/i18n/routing", () => ({ useRouter: () => ({ push: vi.fn() }) }));
+vi.mock("@/i18n/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
 vi.mock("@/hooks/useActivityId", () => ({ useActivityId: () => "activity-1" }));
 vi.mock("@/hooks/useActivities", () => ({
   useGetActivity: () => ({
@@ -40,7 +46,8 @@ vi.mock("@/hooks/useActivities", () => ({
 vi.mock("@/hooks/useActivityDataChartConfig", () => ({
   useActivityDataChartConfig: () => ({ charts: state.chartConfig }),
 }));
-vi.mock("@/lib/activity-detail-policy", () => ({
+vi.mock("@/lib/activity-detail-policy", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/activity-detail-policy")>()),
   getActivityDetailPolicy: () => ({ group: "RUN", showMap: true }),
   isActivityDataChartAllowed: () => true,
   isActivityDetailTabVisible: () => true,
@@ -115,7 +122,9 @@ describe("activity analysis tab loading boundary", () => {
   }
 
   beforeEach(() => {
+    window.matchMedia = vi.fn().mockReturnValue({ matches: false });
     state.chartConfig = {};
+    state.searchSection = null;
     vi.mocked(apiFetch).mockClear();
     vi.mocked(apiFetch).mockImplementation(() => new Promise(() => {}));
     queryClient = new QueryClient({
@@ -130,6 +139,37 @@ describe("activity analysis tab loading boundary", () => {
   afterEach(() => {
     queryClient.clear();
   });
+  it("renders compact horizontal tabs without timeline in embedded detail and resets to overview when activity changes", () => {
+    const { rerender } = render(
+      <QueryClientProvider client={queryClient}>
+        <ActivityDetailContent activity={{ sportType: "RUN" }} activityId="activity-1" presentation="embedded" showPlanned={false} />
+      </QueryClientProvider>,
+    );
+    expect(screen.queryByTestId("summary")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("map")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("review")).not.toBeInTheDocument();
+    expect(screen.queryByRole("tab", { name: "tabs.timeline" })).not.toBeInTheDocument();
+    expect(screen.getByRole("tab", { name: "tabs.overview" })).toHaveAttribute("aria-selected", "true");
+    expect(screen.getByRole("tab", { name: "tabs.lap" })).toBeVisible();
+    expect(screen.getByRole("tab", { name: "tabs.heartrate" })).toBeVisible();
+    expect(screen.getByRole("tab", { name: "tabs.power" })).toBeVisible();
+    expect(screen.getByRole("tab", { name: "tabs.pace" })).toBeVisible();
+    expect(screen.getByRole("tab", { name: "tabs.bestIntervals" })).toBeVisible();
+    expect(screen.getByRole("group", { name: "PaceChart.title" })).toBeVisible();
+
+    // Switching tabs updates active panel
+    fireEvent.mouseDown(screen.getByRole("tab", { name: "tabs.power" }), { button: 0 });
+    expect(screen.getByRole("tab", { name: "tabs.power" })).toHaveAttribute("aria-selected", "true");
+
+    // Switching to another activity resets back to overview
+    rerender(
+      <QueryClientProvider client={queryClient}>
+        <ActivityDetailContent activity={{ sportType: "RUN" }} activityId="activity-2" presentation="embedded" showPlanned={false} />
+      </QueryClientProvider>,
+    );
+    expect(screen.getByRole("tab", { name: "tabs.overview" })).toHaveAttribute("aria-selected", "true");
+  });
+
   it("reserves one labeled skeleton for every configured chart while requests are pending", () => {
     renderDetail();
 
@@ -203,11 +243,11 @@ describe("activity analysis tab loading boundary", () => {
     expect(elevation).toHaveTextContent("loading");
   });
 
-  it("keeps summary, map and review mounted while the first timeline chunk loads", async () => {
+  it("keeps summary and map mounted while the first timeline chunk loads", async () => {
     renderDetail();
     const summary = screen.getByTestId("summary"),
-      map = screen.getByTestId("map"),
-      review = screen.getByTestId("review");
+      map = screen.getByTestId("map");
+    expect(screen.queryByTestId("review")).not.toBeInTheDocument();
     fireEvent.mouseDown(screen.getByRole("tab", { name: "tabs.timeline" }), {
       button: 0,
       ctrlKey: false,
@@ -216,14 +256,29 @@ describe("activity analysis tab loading boundary", () => {
     expect(screen.queryByText("whole-page-loading")).not.toBeInTheDocument();
     expect(summary).toBeVisible();
     expect(map).toBeVisible();
-    expect(review).toBeVisible();
     await act(async () => {
       state.resolve!({ default: () => <div>timeline-ready</div> });
     });
     expect(screen.getByText("timeline-ready")).toBeVisible();
     expect(screen.getByTestId("summary")).toBe(summary);
     expect(screen.getByTestId("map")).toBe(map);
-    expect(screen.getByTestId("review")).toBe(review);
-    expect(state.mounts).toBe(1);
+    expect(state.mounts).toBe(0);
+  });
+
+  it("lands directly on the requested ?section= tab (e.g. timeline or laps)", () => {
+    state.searchSection = "timeline";
+    const first = renderDetail();
+    expect(screen.getByRole("tab", { name: "tabs.timeline" })).toHaveAttribute(
+      "data-state",
+      "active",
+    );
+    first.unmount();
+
+    state.searchSection = "laps";
+    renderDetail();
+    expect(screen.getByRole("tab", { name: "tabs.lap" })).toHaveAttribute(
+      "data-state",
+      "active",
+    );
   });
 });

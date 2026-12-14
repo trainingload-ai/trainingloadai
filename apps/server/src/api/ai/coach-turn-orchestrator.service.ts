@@ -1,6 +1,8 @@
 import { currentDecisionConfirmation } from './core/coach-workout-change';
 import {
   CALENDAR_MOVE_EXPIRED_ERROR_CODE,
+  COACH_FACT_GUIDANCE_SESSION_CHANGED_ERROR_CODE,
+  COACH_FACTS_CHANGED_ERROR_CODE,
   COACH_QUESTION_STALE_ERROR_CODE,
 } from '@shared/coach-turn-error';
 import {
@@ -28,7 +30,6 @@ import { BusinessException } from '@/filters/business-exception/business.excepti
 import { BUSINESS_ERROR_CODE } from '@/filters/business-exception/business-exception.error.codes';
 import { $Enums, AiUsageStatus } from '@prisma/client';
 import type { AiModelPurpose } from '@shared/ai-model';
-import { PrismaService } from '@/prisma/prisma.service';
 import { createHash, randomUUID } from 'crypto';
 import { aiOperationError, isAiOperationErrorCode } from './ai-operation.error';
 import type {
@@ -60,6 +61,10 @@ import {
 import { type CoachUiStreamYield } from './core/coach-ui-message-stream';
 import { AiDataConsentService } from '@/ai-data-consent/ai-data-consent.service';
 import { CoachClientOutputGuard } from './core/coach-client-output-guard';
+import {
+  resolveCoachDsmlLeakFallbackCopy,
+  stripCoachDsmlLeak,
+} from './core/coach-dsml-leak-guard';
 import { resolveCoachReplyLanguage } from './core/coach-safety-policy';
 import { resolveCoachUsageKind } from './core/coach-usage-kind';
 import { APIError as UpstreamApiError } from 'openai';
@@ -78,6 +83,7 @@ import {
 import {
   parseCoachRunCommand,
   type CoachActivityEvent,
+  type CoachRunCancelReason,
   type CoachRunStatus,
 } from '@shared/ai-coach-run-contract';
 import { coachSnapshotChunks } from './core/coach-run-projector';
@@ -155,7 +161,6 @@ export class CoachTurnOrchestrator {
     private readonly aiUsage: AiUsageService,
     @Inject(AI_OPERATION_LEDGER)
     private readonly operations: AiOperationLedger,
-    private readonly prisma: PrismaService,
     private readonly i18n: I18nService,
     private readonly coachBranching: CoachBranchingService,
     private readonly aiDataConsent: AiDataConsentService,
@@ -377,22 +382,39 @@ export class CoachTurnOrchestrator {
       for (const activity of lateActivities.splice(0))
         await this.coachRuns.recordLateOutcome(handle, activity);
     };
-    const finishRun = (status: CoachRunStatus, legacyMessage?: unknown) =>
+    let replyLang: string = requestLocale;
+    const factsChangedMessage = () =>
+      this.i18n.t('common.coachRuntime.factsChangedCancelled', {
+        lang: replyLang,
+      }) ??
+      'Training data has been updated. Regenerate to continue with the latest context.';
+    const finishRun = (
+      status: CoachRunStatus,
+      legacyMessage?: unknown,
+      options?: { cancelReason?: CoachRunCancelReason },
+    ) =>
       enqueueRunWrite(async () => {
         if (!runHandle || runFinished) return;
         clearRunCheckpointTimer();
-        let chunks = runHandle.projector.finish(status);
+        let chunks = runHandle.projector.finish(status, undefined, options);
         let terminalCancellation: CoachRunCancelledError | undefined;
         try {
           try {
-            await this.coachRuns.checkpointStreamTerminal(runHandle, status, legacyMessage);
+            await this.coachRuns.checkpointStreamTerminal(
+              runHandle,
+              status,
+              legacyMessage,
+              { factsChangedMessage: factsChangedMessage() },
+            );
           } catch (error) {
             if (
               !(error instanceof CoachRunCancelledError) ||
               status !== 'interrupted' ||
               error.message !== 'user_cancelled'
             ) throw error;
-            chunks = runHandle.projector.finish('cancelled');
+            chunks = runHandle.projector.finish('cancelled', undefined, {
+              cancelReason: 'user_cancelled',
+            });
             await this.coachRuns.checkpointStreamTerminal(runHandle, 'cancelled');
           }
         } catch (error) {
@@ -456,6 +478,7 @@ export class CoachTurnOrchestrator {
       prompt,
       requestLocale,
     );
+    replyLang = lang;
     let intent = String(body?.intent ?? '').trim();
     const requestedPurpose = parseRequestedModelPurpose(body?.purpose);
     // Plan creation benefits from the stronger reasoning-tier model (e.g. deepseek-v4-pro)
@@ -792,47 +815,7 @@ export class CoachTurnOrchestrator {
           throw new ConflictException('CALENDAR_EDIT_PLAN_MISMATCH');
         body = { ...body, planId: calendarEdit.planId, contextId: undefined };
         coachBranchId = existingCalendarBranch ?? calendarEdit.branchId ?? null;
-        intent = 'plan-followup';
-      }
-      const startConversation = await this.prisma.aiCoachSession.findUnique({
-        where: { userId_id: { userId, id: coachSessionKey } },
-        select: {
-          planStartPlanId: true,
-          planStartBranchId: true,
-          planStartRevision: true,
-        },
-      });
-      if (startConversation?.planStartPlanId && !v2)
-        throw new ConflictException('START_REQUIRES_DURABLE_RUNTIME');
-      if (intent === 'plan-start' && !startConversation?.planStartPlanId)
-        throw new ConflictException('START_SESSION_REQUIRED');
-      if (startConversation?.planStartPlanId) {
-        if (body?.planId && body.planId !== startConversation.planStartPlanId)
-          throw new ConflictException('START_SESSION_MISMATCH');
-        const branch = await this.coachBranching.bindStartConversationBranch({
-          userId,
-          sid: coachSessionKey,
-          branchId: coachBranchId,
-          revision: startConversation.planStartRevision,
-          preserveClosedBranch:
-            !!currentDecisionConfirmation(coachUserMessage) ||
-            command?.kind === 'retry',
-        });
-        coachBranchId = branch.id;
-        body = { ...body, planId: startConversation.planStartPlanId };
-        const appliedStart = await this.prisma.planProposalPreview.findFirst({
-          where: {
-            userId,
-            sourcePlanId: startConversation.planStartPlanId,
-            mode: 'START',
-            appliedAt: { not: null },
-            proposal: { path: ['binding', 'sid'], equals: coachSessionKey },
-          },
-          select: { id: true },
-        });
-        if (appliedStart) intent = 'plan-followup';
-        if (branch.id !== startConversation.planStartBranchId)
-          await sink.emit({ type: 'branch', subtype: 'opened', branch });
+        intent = 'schedule-management';
       }
 
       const cardConfirmation = currentDecisionConfirmation(coachUserMessage);
@@ -842,27 +825,6 @@ export class CoachTurnOrchestrator {
           coachSessionKey,
           cardConfirmation.decisionId,
         );
-
-      if (
-        !coachBranchId &&
-        (String(body?.contextId ?? '').trim() ||
-          String(body?.planId ?? '').trim())
-      ) {
-        const opened = await this.coachBranching.openBranch({
-          userId,
-          contextId: String(body?.contextId ?? '').trim() || undefined,
-          planId: String(body?.planId ?? '').trim() || undefined,
-          openReason:
-            String(body?.openReason ?? '').trim() || 'coach_chat_branch',
-          sourceNode: body?.sourceNode,
-        });
-        coachBranchId = opened.branch.id;
-        await sink.emit({
-          type: 'branch',
-          subtype: 'opened',
-          branch: opened.branch,
-        });
-      }
 
       if (!sessionId && coachBranchId) {
         coachSessionKey = coachBranchId;
@@ -883,22 +845,40 @@ export class CoachTurnOrchestrator {
           guidance: factGuidance,
         });
         if (begun.replay) {
+          let replayedOperation: ReturnType<typeof toAiOperationResult> | null =
+            null;
+          if (!platformFunded && !isCalendarConfirmation) {
+            try {
+              const operation = await this.operations.get(
+                userId,
+                begun.replay.operationId,
+              );
+              if (operation) {
+                replayedOperation = toAiOperationResult(operation, true);
+              }
+            } catch (error) {
+              this.logger.error(
+                `[AI][coach][${reqId}] Failed to load replayed operation metadata userId=${userId} operationId=${begun.replay.operationId}`,
+                error,
+              );
+            }
+          }
           const replayChunks = coachSnapshotChunks(
             begun.replay.id,
             begun.replay.message,
+            resolveCoachDsmlLeakFallbackCopy({
+              i18n: this.i18n,
+              lang,
+            }),
           );
           for (const chunk of replayChunks.slice(0, -2))
             await rawSink.emit({ type: 'ui_chunk', chunk });
-          const operation =
-            platformFunded || isCalendarConfirmation
-              ? null
-              : await this.operations.get(userId, begun.replay.operationId);
-          if (operation)
+          if (replayedOperation)
             await rawSink.emit({
               type: 'ui_chunk',
               chunk: {
                 type: 'data-coach-operation',
-                data: { operation: toAiOperationResult(operation, true) },
+                data: { operation: replayedOperation },
                 transient: true,
               },
             });
@@ -1148,7 +1128,47 @@ export class CoachTurnOrchestrator {
         CoachUiStreamYield,
         { type: 'result' }
       > | null = null;
-      const clientOutputGuard = new CoachClientOutputGuard(this.i18n, lang);
+      const clientOutputGuard = new CoachClientOutputGuard(this.i18n, lang, {
+        model: actualModel,
+        sessionId: coachSessionKey,
+      });
+      const recordVisibleTextDelta = (text: string) => {
+        if (!text) return;
+        assistantText += text;
+        const last = orderedAssistantContent.at(-1);
+        if (last?.type === 'text') last.text += text;
+        else
+          orderedAssistantContent.push({
+            type: 'text',
+            text,
+          });
+        chunkCount += 1;
+        const now = Date.now();
+        if (firstTextDeltaMs === null) {
+          firstTextDeltaMs = now - startedAt;
+        }
+        if (
+          chunkCount === 1 ||
+          now - lastDeltaDebugAt >= 3_000 ||
+          chunkCount % 50 === 0
+        ) {
+          this.logger.debug(
+            `[AI][教练][${reqId}] 文本增量 用户ID=${userId} 会话ID=${coachSessionKey} 步骤=${streamStep} 阶段=${currentPhase} 分片数=${chunkCount} chars=${assistantText.length} 耗时毫秒=${now - startedAt}`,
+          );
+          lastDeltaDebugAt = now;
+        }
+      };
+      const flushGuardedText = async () => {
+        const flushed = clientOutputGuard.flushPendingText();
+        if (!flushed) return;
+        await sink.emit(flushed);
+        if (
+          flushed.type === 'stream_event' &&
+          flushed.event.type === 'text_delta'
+        ) {
+          recordVisibleTextDelta(flushed.event.text);
+        }
+      };
       const streamLoopStartedAt = Date.now();
       const switchPhase = (next: 'model' | 'tool_run' | 'running') => {
         if (next === currentPhase) return;
@@ -1173,6 +1193,9 @@ export class CoachTurnOrchestrator {
           actualModel = event.model.trim();
         }
         if (abort.signal.aborted) continue;
+        if (event.type === 'assistant' || event.type === 'result') {
+          await flushGuardedText();
+        }
         const clientEvent = clientOutputGuard.handle(event);
         if (clientEvent?.type === 'result' && clientEvent.is_error !== true) {
           terminalSuccessEvent = clientEvent;
@@ -1217,32 +1240,10 @@ export class CoachTurnOrchestrator {
           );
         }
         if (
-          event.type === 'stream_event' &&
-          event.event.type === 'text_delta'
+          clientEvent?.type === 'stream_event' &&
+          clientEvent.event.type === 'text_delta'
         ) {
-          assistantText += event.event.text;
-          const last = orderedAssistantContent.at(-1);
-          if (last?.type === 'text') last.text += event.event.text;
-          else
-            orderedAssistantContent.push({
-              type: 'text',
-              text: event.event.text,
-            });
-          chunkCount += 1;
-          const now = Date.now();
-          if (firstTextDeltaMs === null) {
-            firstTextDeltaMs = now - startedAt;
-          }
-          if (
-            chunkCount === 1 ||
-            now - lastDeltaDebugAt >= 3_000 ||
-            chunkCount % 50 === 0
-          ) {
-            this.logger.debug(
-              `[AI][教练][${reqId}] 文本增量 用户ID=${userId} 会话ID=${coachSessionKey} 步骤=${streamStep} 阶段=${currentPhase} 分片数=${chunkCount} chars=${assistantText.length} 耗时毫秒=${now - startedAt}`,
-            );
-            lastDeltaDebugAt = now;
-          }
+          recordVisibleTextDelta(clientEvent.event.text);
         }
         if (
           event.type === 'stream_event' &&
@@ -1301,6 +1302,19 @@ export class CoachTurnOrchestrator {
         );
         if (abort.signal.reason === 'total_timeout') {
           await failTurn(modelUnavailable());
+          return;
+        }
+        if (abort.signal.reason === 'facts_changed') {
+          if (!runFinished) {
+            await sink.emit({
+              type: 'result',
+              subtype: 'error_during_execution',
+              is_error: true,
+              result: factsChangedMessage(),
+              error_code: COACH_FACTS_CHANGED_ERROR_CODE,
+            });
+          }
+          sink.end();
           return;
         }
         const { code, message } = coachSsePayloadForAbort(this.i18n, lang);
@@ -1388,9 +1402,9 @@ export class CoachTurnOrchestrator {
           ),
       );
       const internalPersistStartedAt = Date.now();
-      for (const event of internalStructuredEvents) {
-        if (event.type === 'assistant') {
-          if (!runHandle)
+      if (!runHandle) {
+        for (const event of internalStructuredEvents) {
+          if (event.type === 'assistant') {
             await this.aiService.coachAppendAssistantTurn({
               branchId: coachBranchId,
               session,
@@ -1399,17 +1413,16 @@ export class CoachTurnOrchestrator {
               content: textFromAssistantMessageBody(event.message),
               message: event.message,
             });
-          if (coachBranchId) {
-            await this.coachBranching.appendBranchMessage({
-              userId,
-              branchId: coachBranchId,
-              role: 'assistant',
-              message: event.message,
-              allowTerminalWrite: true,
-            });
-          }
-        } else {
-          if (!runHandle)
+            if (coachBranchId) {
+              await this.coachBranching.appendBranchMessage({
+                userId,
+                branchId: coachBranchId,
+                role: 'assistant',
+                message: event.message,
+                allowTerminalWrite: true,
+              });
+            }
+          } else {
             await this.aiService.coachAppendUserTurn({
               session,
               sid: coachSessionKey,
@@ -1417,14 +1430,15 @@ export class CoachTurnOrchestrator {
               content: textFromCoachUserMessage(event.message),
               message: event.message,
             });
-          if (coachBranchId) {
-            await this.coachBranching.appendBranchMessage({
-              userId,
-              branchId: coachBranchId,
-              role: 'user',
-              message: event.message,
-              allowTerminalWrite: true,
-            });
+            if (coachBranchId) {
+              await this.coachBranching.appendBranchMessage({
+                userId,
+                branchId: coachBranchId,
+                role: 'user',
+                message: event.message,
+                allowTerminalWrite: true,
+              });
+            }
           }
         }
       }
@@ -1440,10 +1454,15 @@ export class CoachTurnOrchestrator {
           ),
         }))
         .filter((message) => message.content.length > 0);
+      const sanitizedOrderedContent = orderedAssistantContent.map((block) =>
+        block.type === 'text'
+          ? { ...block, text: stripCoachDsmlLeak(block.text) }
+          : block,
+      );
       const assistantPersist = buildAssistantMessageBody({
-        prose: assistantText,
+        prose: stripCoachDsmlLeak(assistantText),
         reasoningContent: assistantReasoningText,
-        orderedContent: orderedAssistantContent,
+        orderedContent: sanitizedOrderedContent,
         assistantMessages: uiAssistantMessages,
       });
 
@@ -1457,6 +1476,15 @@ export class CoachTurnOrchestrator {
       ) {
         const assistantPersistStartedAt = Date.now();
         if (runHandle) {
+          // Finalize durable run ownership and fact checks before writing
+          // branch messages so facts_changed/ownership_lost never leaves
+          // orphaned assistant rows in CoachBranchMessage.
+          await finishRun(
+            runHandle.projector.pendingInteraction
+              ? 'awaiting_input'
+              : 'completed',
+            assistantPersist.message,
+          );
           assistantResultMessageId = runHandle.projector.message.id;
           await this.aiService.coachAssistantDelivered({
             userId,
@@ -1466,7 +1494,25 @@ export class CoachTurnOrchestrator {
             messageId: assistantResultMessageId,
             skipCompression: true,
           });
-        } else
+          if (coachBranchId) {
+            for (const event of internalStructuredEvents) {
+              await this.coachBranching.appendBranchMessage({
+                userId,
+                branchId: coachBranchId,
+                role: event.type === 'assistant' ? 'assistant' : 'user',
+                message: event.message,
+                allowTerminalWrite: true,
+              });
+            }
+            await this.coachBranching.appendBranchMessage({
+              userId,
+              branchId: coachBranchId,
+              role: 'assistant',
+              message: assistantPersist.message,
+              allowTerminalWrite: true,
+            });
+          }
+        } else {
           assistantResultMessageId =
             await this.aiService.coachAppendAssistantTurn({
               branchId: coachBranchId,
@@ -1476,22 +1522,16 @@ export class CoachTurnOrchestrator {
               content: assistantPersist.content,
               message: assistantPersist.message,
             });
-        if (coachBranchId) {
-          await this.coachBranching.appendBranchMessage({
-            userId,
-            branchId: coachBranchId,
-            role: 'assistant',
-            message: assistantPersist.message,
-            allowTerminalWrite: true,
-          });
+          if (coachBranchId) {
+            await this.coachBranching.appendBranchMessage({
+              userId,
+              branchId: coachBranchId,
+              role: 'assistant',
+              message: assistantPersist.message,
+              allowTerminalWrite: true,
+            });
+          }
         }
-        if (runHandle)
-          await finishRun(
-            runHandle.projector.pendingInteraction
-              ? 'awaiting_input'
-              : 'completed',
-            assistantPersist.message,
-          );
         assistantResultPersisted = Boolean(assistantResultMessageId);
         const assistantPersistMs = Date.now() - assistantPersistStartedAt;
         this.logger.debug(
@@ -1592,7 +1632,25 @@ export class CoachTurnOrchestrator {
           ? asRecord((err as { getResponse: () => unknown }).getResponse())
           : null;
       const operationErrorCode = String(responseBody?.code ?? '');
+      const conflictMessage = String(responseBody?.message ?? '');
       const elapsedMs = Date.now() - startedAt;
+      if (
+        operationErrorCode === 'FACT_GUIDANCE_SESSION_CHANGED' ||
+        conflictMessage === 'FACT_GUIDANCE_SESSION_CHANGED'
+      ) {
+        this.logger.warn(
+          `[AI][coach][${reqId}] FACT_GUIDANCE_SESSION_CHANGED userId=${userId} sid=${coachSessionKey} elapsedMs=${elapsedMs}`,
+        );
+        await failTurn({
+          code: COACH_FACT_GUIDANCE_SESSION_CHANGED_ERROR_CODE,
+          message:
+            this.i18n.t('common.coachRuntime.factGuidanceSessionChanged', {
+              lang,
+            }) ??
+            "Today's guidance context has changed. Reopen the latest guidance or start a new message to continue.",
+        });
+        return;
+      }
       if (operationErrorCode === COACH_QUESTION_STALE_ERROR_CODE) {
         await failTurn({
           code: COACH_QUESTION_STALE_ERROR_CODE,
@@ -1630,6 +1688,19 @@ export class CoachTurnOrchestrator {
         );
         if (abort.signal.reason === 'total_timeout') {
           await failTurn(modelUnavailable());
+          return;
+        }
+        if (abort.signal.reason === 'facts_changed') {
+          if (!runFinished) {
+            await sink.emit({
+              type: 'result',
+              subtype: 'error_during_execution',
+              is_error: true,
+              result: factsChangedMessage(),
+              error_code: COACH_FACTS_CHANGED_ERROR_CODE,
+            });
+          }
+          sink.end();
           return;
         }
         const { code, message } = coachSsePayloadForAbort(this.i18n, lang);
@@ -1709,13 +1780,19 @@ export class CoachTurnOrchestrator {
         try {
           if (runHandle && !runFinished) {
             const reason = abort.signal.reason;
-            await finishRun(
+            const terminalStatus =
               reason === 'user_cancelled' || reason === 'facts_changed'
                 ? 'cancelled'
                 : reason === 'client_disconnected' ||
                     reason === 'ownership_lost'
                   ? 'interrupted'
-                  : 'failed',
+                  : 'failed';
+            await finishRun(
+              terminalStatus,
+              undefined,
+              reason === 'user_cancelled' || reason === 'facts_changed'
+                ? { cancelReason: reason }
+                : undefined,
             );
           } else if (!runHandle) {
             for (const event of preRunEvents) await rawSink.emit(event);

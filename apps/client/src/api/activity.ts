@@ -46,6 +46,22 @@ export const updateActivitySessionRpe = async (
   );
 };
 
+export type ActivityReadiness = {
+  activityHashId: string;
+  ready: boolean;
+  failed: boolean;
+  status: string;
+};
+
+export const fetchActivityReadiness = async (hashId: string) => {
+  const result = await apiFetch<ActivityReadiness>(
+    `/activities/${encodeURIComponent(hashId)}/readiness`,
+    { suppressErrorToast: true },
+  );
+  if (!result) throw new Error("Activity readiness is unavailable");
+  return result;
+};
+
 export const fetchActivityStrength = async (
   hashId: string,
 ): Promise<ActivityStrengthResponse | undefined> => {
@@ -253,16 +269,29 @@ export const getAiInfoStream = async (
     }
   };
 
-  while (true) {
-    const { done, value } = await reader.read();
-    if (done) break;
-    buffer += decoder.decode(value, { stream: true });
-    const lines = buffer.split("\n");
-    buffer = lines.pop() || "";
+  let streamFinished = false;
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) {
+        streamFinished = true;
+        break;
+      }
+      buffer += decoder.decode(value, { stream: true });
+      const lines = buffer.split("\n");
+      buffer = lines.pop() || "";
 
-    for (const line of lines) processLine(line);
+      for (const line of lines) processLine(line);
+    }
+    processLine(buffer + decoder.decode());
+  } catch (err) {
+    if (!streamFinished) {
+      await reader.cancel().catch(() => {});
+    }
+    throw err;
+  } finally {
+    reader.releaseLock();
   }
-  processLine(buffer + decoder.decode());
 };
 
 /**

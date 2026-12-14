@@ -1,33 +1,33 @@
 ---
 title: Registro de cambios de MCP
-description: Cambios públicos de compatibilidad y capacidades en TrainingLoad MCP.
+description: Actualizaciones públicas de capacidades y cambios de compatibilidad de Trainingload.ai MCP.
 ---
 
 # Registro de cambios de MCP
 
-## 2026-10-15 — Superficie completa de entrenamiento de solo lectura
+## 2026-12 — Ventanas del plan principal continuo y vistas previas aisladas
 
-- Se amplió el catálogo de 17 a 24 herramientas.
-- Se añadieron estadísticas agregadas de actividad y análisis de constancia del entrenamiento con semántica explícita de cobertura y truncamiento.
-- Se añadió detalle con privacidad reducida de zonas y vueltas o parciales por actividad.
-- Se añadieron descubrimiento de planes de entrenamiento, resumen de cumplimiento y carga por plan, y detalle individual de competición.
-- Se añadieron tres recursos MCP nativos y tres prompts reutilizables, junto con documentación de referencia generada y validación de compuerta de lanzamiento.
+- **Alineado con planes principales continuos:** se actualizaron `list_training_plans`, `get_training_plan` y `get_plan_summary` para el plan principal continuo de Trainingload.ai. Los resúmenes del plan ahora acotan los totales estrictamente a la ventana de fechas solicitada (en lugar de totales acumulados de por vida) e informan con claridad la fecha de la última sesión publicada.
+- **Vistas previas interactivas aisladas:** en los clientes compatibles con vistas previas interactivas de planes, los borradores previos permanecen separados de tu calendario en vivo hasta que los confirmes y guardes explícitamente.
+- **25 herramientas de solo lectura:** el catálogo público de solo lectura expone ahora 25 herramientas, 3 recursos integrados y 3 prompts reutilizables. Consulta [Referencia de herramientas](/es/docs/mcp/tools) y [Recursos y prompts](/es/docs/mcp/resources-and-prompts).
 
-## 2026-10-15 — Análisis avanzado de solo lectura e incorporación completa (hito anterior)
+## 2026-10-15 — Analítica completa de solo lectura, recursos integrados y guías de clientes
 
-- Se amplió el catálogo de 9 a 17 herramientas.
-- Se añadieron comparación de períodos, desglose de carga por deporte e indicadores de disposición para el entrenamiento.
-- Se añadieron tendencias de estado de forma, zonas de entrenamiento y marcas personales.
-- Se añadieron adherencia al plan basada en estado y estado de integración y sincronización.
-- Se añadieron las páginas de funcionamiento, casos de uso y siete guías dedicadas de clientes.
-- Se amplió la página de producto desde la conexión OAuth hasta las llamadas de herramienta transparentes y las respuestas respaldadas por evidencia.
+- **Catálogo ampliado de herramientas (9 → 24 herramientas):**
+  - Se añadieron comparación de periodos, desglose de carga por deporte e indicadores de preparación.
+  - Se añadieron tendencias de métricas de forma, zonas actuales y mejores marcas personales.
+  - Se añadieron estadísticas agregadas de actividades y análisis de constancia con informe explícito de cobertura y truncamiento.
+  - Se añadieron distribuciones de zonas con privacidad reducida y resúmenes de vueltas/parciales.
+  - Se añadieron descubrimiento de planes, resúmenes de cumplimiento y carga, adherencia por estado, detalle de competición individual y comprobación del estado de sincronización con terceros.
+- **Recursos y prompts nativos:** se añadieron 3 recursos MCP integrados y 3 prompts reutilizables de análisis con documentación de referencia bilingüe.
+- **Documentación y configuración de clientes:** se añadieron cómo funciona, prompts de casos de uso y 7 guías dedicadas para clientes de IA.
 
-## 2026-10-14 — Superficie inicial de producto de solo lectura
+## 2026-10-14 — Lanzamiento inicial de solo lectura
 
-- Se añadieron nueve capacidades de solo lectura para entrenamiento, actividades, planes, competiciones, perfil y salud.
-- Se añadieron instrucciones de servidor orientadas primero a herramientas agregadas y contratos de entrada y salida respaldados por Zod.
-- Se añadieron filtrado por alcance (scope) de OAuth, autorización independiente de `health:read`, visibilidad de revocación, límites, registros de auditoría e instrumentación OpenTelemetry.
-- Se añadió transporte sin estado con MCP SDK v2 compatible con `2025-11-25` y `2026-07-28`.
-- Se añadieron la referencia generada de herramientas y las guías de conexión para clientes.
+- Lanzamiento de las primeras 9 herramientas de solo lectura sobre instantáneas de entrenamiento, actividades, planes, competiciones, perfil del atleta y resúmenes diarios de salud.
+- Se añadieron instrucciones de servidor orientadas primero a herramientas agregadas y validación estricta de esquemas de entrada/salida.
+- Se añadieron filtrado por permisos OAuth, consentimiento incremental separado para `health:read`, revocación a nivel de cuenta, límites de tasa y registros de auditoría para diagnóstico.
+- Transporte Streamable HTTP sin estado sobre MCP SDK v2 compatible con las versiones de protocolo `2025-11-25` y `2026-07-28`.
+- Publicación de documentación de referencia generada y guías iniciales de conexión de clientes.
 
-No hay herramientas de escritura en esta versión.
+Todas las herramientas públicas de MCP siguen siendo de solo lectura; esta versión no incluye herramientas de escritura.

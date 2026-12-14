@@ -26,18 +26,20 @@ Intervals.icu is famous for its dense activity timelines, power and heart-rate a
 
 | Capability | Intervals.icu | Trainingload.ai |
 | --- | --- | --- |
-| **PMC (Fitness / Fatigue / Form)** | Yes (same-day CTL / ATL / TSB) | Yes (same-day CTL / ATL / TSB) |
+| **PMC (CTL / ATL / TSB)** | Yes (same-day CTL / ATL / TSB) | Yes (same-day CTL / ATL / TSB) |
 | **Custom charts & power-user fields** | Extensive (custom JS charts, wellness fields) | Curated core views ([Activity Detail](/docs/guide/activity-detail), [Timeline](/docs/guide/activity-timeline), PMC) |
-| **Planned vs. completed calendar** | Full calendar + workout library | Calendar linking planned sessions to recorded activities with plan-lifecycle review |
-| **AI Coach plan adjustments** | Not built-in (external prompts/API) | Built-in AI Coach that cites your sessions and proposes reviewable schedule edits |
-| **Structured workout builder** | Text-based workout syntax | In-app visual/DSL editor + free public [Workout Editor](/workout-editor) (exports Garmin FIT & intervals.icu JSON) |
+| **Planned vs. completed calendar** | Full calendar + workout library | One ongoing training calendar with day markers (rest, illness, injury, vacation) and planned-vs-actual workout linking |
+| **AI Coach plan adjustments** | Not built-in (external prompts or API) | Side-by-side AI Coach right next to your calendar (or full-page chat for deeper reviews), persistent training memory, and a clear change preview with conflict warnings before saving |
+| **Planned workout push to devices** | Native sync to Garmin, Wahoo, and more | Automatic rolling 7-day workout sync to 6 platforms (Garmin, Intervals.icu, Wahoo, COROS, Suunto, and Apple Watch) |
+| **24×7 health & strength training** | Wellness fields & manual notes | Built-in 24×7 health cards on web and mobile (sleep stages, HRV, resting HR, stress, Body Battery, SpO2, steps) plus a strength Exercise Library |
+| **Structured workout builder** | Text-based workout syntax | In-app visual and text workout editor (endurance, strength, stretching) plus the free public [Workout Editor](/workout-editor) (Garmin FIT & Intervals.icu JSON) |
 | **Direct Intervals.icu sync** | Source platform | Native Cloud & self-hosted Intervals.icu integration |
 | **Self-hosting / open core** | Cloud SaaS | Cloud or self-hosted deployment ([Pricing](/pricing)) |
 
 ## When Trainingload.ai is the right Intervals.icu alternative
 
 - You appreciate Intervals.icu's data accuracy, but want a **guided weekly review workflow** instead of manually interpreting dozens of custom charts.
-- You want an **AI Coach** wired directly into your calendar and completed activities so you can ask “How did this workout go, and should I adjust Thursday's intervals?” and approve the exact edit in one click.
+- You want an **AI Coach** wired directly into your calendar and completed activities so you can ask *"How did this workout go, and should I adjust Thursday's intervals?"*, preview every proposed edit clearly, and confirm in one click.
 - You want an open-core platform you can run in the cloud or **self-host** on your own server.
 
 ## When to stay on Intervals.icu
@@ -49,7 +51,7 @@ If your workflow depends heavily on community-built custom JavaScript charts, cu
 1. For Cloud, follow the [platform connection guide](/docs/guide/connect-third-party-platforms#connect-intervalsicu). For self-hosting, follow the [API key settings](/docs/self-host/configuration#connect-intervalsicu).
 2. Choose the sync directions you need. Decide which platform owns zones and plans before allowing both to edit the same schedule.
 3. Sync one familiar activity and inspect its date, duration, source, and sensor streams in [Activity Detail](/docs/guide/activity-detail).
-4. Link it to a workout in [Calendar](/docs/guide/calendar), review [Plan Status](/docs/planning/plan-lifecycle), and ask [AI Coach](/docs/guide/ai-coach) to evaluate execution and suggest next-week tweaks.
+4. Link it to a workout in [Calendar](/docs/guide/calendar), review [Plan Lifecycle](/docs/planning/plan-lifecycle), and ask [AI Coach](/docs/guide/ai-coach) to evaluate execution and suggest next-week tweaks.
 
 ## Comparing results between platforms
 
@@ -58,12 +60,15 @@ Both Trainingload.ai and Intervals.icu use the same-day TSB convention (`TSB = C
 ## Frequently asked questions
 
 ### Can I keep using Intervals.icu while trying Trainingload.ai?
+
 Yes. Because Trainingload.ai integrates directly with Intervals.icu, you can sync activities without cancelling or manually exporting files, and test one complete plan-linking and AI Coach review cycle first.
 
 ### Do my custom Intervals.icu charts and fields transfer automatically?
+
 No. Syncing transfers activities and core training data, not custom Intervals.icu scripts, custom fields, or every historical note.
 
 ### Can I export workouts from Trainingload.ai back to Intervals.icu?
-Yes. The free [Workout Editor](/workout-editor) exports both Garmin `.fit` and `intervals.icu` JSON formats so structured sessions move cleanly between tools.
+
+Yes. Alongside native workout sync, the free [Workout Editor](/workout-editor) exports both Garmin `.fit` and `intervals.icu` JSON formats so structured sessions move cleanly between tools.
 
 To explore the interface before connecting your account, [open the Demo](https://demo.trainingload.ai/en) or see [Trainingload.ai pricing](/pricing).

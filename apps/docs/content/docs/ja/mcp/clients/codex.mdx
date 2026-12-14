@@ -1,11 +1,11 @@
 ---
-title: Codexを接続する
-description: Codex CLIまたはconfig.tomlを使ってTrainingLoad MCPを接続する手順です。
+title: Codex を接続する
+description: Codex CLI または config.toml を使って Trainingload.ai MCP へ接続する手順です。
 ---
 
-# Codexを接続する
+# Codex を接続する
 
-次のコマンドを実行します。
+ターミナルで以下を実行します。
 
 ```bash
 codex mcp add trainingload --url https://api.trainingload.ai/mcp
@@ -13,15 +13,15 @@ codex mcp login trainingload
 codex mcp list
 ```
 
-または、`~/.codex/config.toml` に直接追記します。
+または `~/.codex/config.toml` に直接追記します。
 
 ```toml
 [mcp_servers.trainingload]
 url = "https://api.trainingload.ai/mcp"
 ```
 
-`codex mcp login` を実行すると、ブラウザで OAuth 画面が開きます。認可が完了したら、「TrainingLoad を使って直近7日間とその前の7日間を比較し、返却されたフィールドを根拠として挙げて」と質問してください。
+`codex mcp login` を実行するとブラウザで OAuth 認可が開きます。認可後、「Trainingload.ai を使って直近7日間とその前の7日間を比較し、根拠となった返却フィールドを挙げて」と質問してください。
 
-`codex mcp list` にサーバーが表示されているのにツール呼び出しで未認可エラーになる場合は、Codex から再度サインインを実行してください。TOML ファイルにアクセストークンを記述しないでください。
+`codex mcp list` には表示されるのに呼び出しで未認可エラーになる場合は、Codex から再度サインインを実行してください。TOML ファイルにアクセストークンを書かないでください。
 
-[Codex 公式 MCP ガイド](https://developers.openai.com/codex/mcp/)
+[Codex MCP 公式ガイド](https://developers.openai.com/codex/mcp/)

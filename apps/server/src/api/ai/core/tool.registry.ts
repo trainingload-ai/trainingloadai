@@ -4,7 +4,6 @@ import {
   fitnessMethodsTool,
   fitnessEvidenceTool,
   fitnessCalculateTool,
-  fitnessApplyTool,
   fitnessTrackTool,
 } from './tools/fitnessAssessment.tools';
 import type { ActiveCoachSkill } from './skill.types';
@@ -34,6 +33,7 @@ import { currentTimeTool } from './tools/currentTime.tool';
 import { metricCurrentTool } from './tools/metricCurrent.tool';
 import { metricCompareTool } from './tools/metricCompare.tool';
 import { trainingWeekSummaryTool } from './tools/trainingWeekSummary.tool';
+import { strengthSummaryTool } from './tools/strengthSummary.tool';
 import { trainingBaselineTool } from './tools/trainingBaseline.tool';
 import { trainingPlanContextTool } from './tools/trainingPlanContext.tool';
 import { bestsSummaryTool } from './tools/bestsSummary.tool';
@@ -43,26 +43,27 @@ import { askUserQuestionTool } from './tools/askUserQuestion.tool';
 import { presentCoachPlanDraftTool } from './tools/presentCoachPlanDraft.tool';
 import { planStagePhaseTool } from './tools/planStagePhase.tool';
 import { planBuildScheduleTool } from './tools/planBuildSchedule.tool';
-import { presentIndependentWorkoutDraftTool } from './tools/presentIndependentWorkoutDraft.tool';
 import { planActiveTool } from './tools/planActive.tool';
 import { planByIdTool } from './tools/planById.tool';
 import { planRecentTool } from './tools/planRecent.tool';
-import { presentPlanWorkoutAdjustmentDraftTool } from './tools/presentPlanWorkoutAdjustmentDraft.tool';
 import { planDayViewTool } from './tools/planDayView.tool';
+import { planScheduleViewTool } from './tools/planScheduleView.tool';
 import { planExecutionContextTool } from './tools/planExecutionContext.tool';
 import { activityDayViewTool } from './tools/activityDayView.tool';
 import { activityDescriptionMutationTool } from './tools/mutationActivityDescription.tool';
 import { activitySessionRpeMutationTool } from './tools/mutationActivitySessionRpe.tool';
 import { activityPlanLinkMutationTool } from './tools/mutationActivityPlanLink.tool';
 import { activityPlanUnlinkMutationTool } from './tools/mutationActivityPlanUnlink.tool';
-import { activityDeleteMutationTool } from './tools/mutationDeleteActivity.tool';
-import { userFitnessMetricMutationTool } from './tools/mutationUserFitnessMetric.tool';
+import { activityProposeDeleteTool } from './tools/mutationDeleteActivity.tool';
+import { metricProposeMutationTool } from './tools/mutationUserFitnessMetric.tool';
 import { userBodyWeightMutationTool } from './tools/mutationUserBodyWeight.tool';
 import { coachDecisionDraftTool } from './tools/coachDecisionDraft.tool';
-import { coachDecisionApplyTool } from './tools/coachDecisionApply.tool';
 import { competitionEventsListTool } from './tools/competitionEventsList.tool';
 import { competitionImpactResolveTool } from './tools/competitionImpactResolve.tool';
-import { competitionEventMutationTool } from './tools/mutationCompetitionEvent.tool';
+import { competitionProposeMutationTool } from './tools/mutationCompetitionEvent.tool';
+import { calendarDayMarkersListTool } from './tools/calendarDayMarkersList.tool';
+import { calendarDayMarkersProposeUpdateTool } from './tools/calendarDayMarkersProposeUpdate.tool';
+import { memoryProposeUpdateTool } from './tools/memoryProposeUpdate.tool';
 import { integrationStatusTool } from './tools/integrationStatus.tool';
 import { trainingDataCoverageTool } from './tools/trainingDataCoverage.tool';
 import { coachTaskSubmitResultTool } from './tools/coachTaskSubmitResult.tool';
@@ -71,7 +72,6 @@ import { presentTrainingVisualizationTool } from './tools/presentTrainingVisuali
 import { presentCoachHealthTool } from './tools/presentCoachHealth.tool';
 import { planProposalPreviewTool } from './tools/planProposalPreview.tool';
 import { planSuitabilityAssessTool } from './tools/planSuitabilityAssess.tool';
-import { memorySearchTool } from './tools/memorySearch.tool';
 import { webSearchTool } from './tools/webSearch.tool';
 import { webFetchTool } from './tools/webFetch.tool';
 
@@ -105,16 +105,29 @@ const CORE_ALWAYS_ON_TOOL_NAMES = [
   'skill_activate',
   'ask_user_question',
   'fitness.methods',
-  'memory.search',
   'web.search',
   'web.fetch',
   'coach_task_submit_result',
+  // Globally accessible single-plan schedule read/edit, Day Markers & Tier-1/Tier-2 mutation tools.
+  'plan.active',
+  'plan.schedule_view',
+  'plan.day_view',
+  'plan.calendar_edit',
+  'calendar.day_markers.list',
+  'calendar.day_markers.propose_update',
+  'metric.propose_mutation',
+  'competition.propose_mutation',
+  'activity.propose_delete',
+  'memory.propose_update',
+  'mutation_user_body_weight',
+  'mutation_activity_description',
+  'mutation_activity_session_rpe',
+  'mutation_activity_plan_link',
+  'mutation_activity_plan_unlink',
 ];
 
 const BRANCH_ALWAYS_ON_TOOL_NAMES = [
   'coach_decision_draft',
-  'coach_decision_apply',
-  'present_independent_workout_draft',
   'review.explain',
 ];
 
@@ -157,26 +170,26 @@ export const COACH_TOOL_DEFINITIONS: readonly AiToolDef[] = [
   fitnessMethodsTool,
   fitnessEvidenceTool,
   fitnessCalculateTool,
-  fitnessApplyTool,
   fitnessTrackTool,
   presentCoachPlanDraftTool,
   planStagePhaseTool,
   planBuildScheduleTool,
-  presentIndependentWorkoutDraftTool,
   planSuitabilityAssessTool,
-  presentPlanWorkoutAdjustmentDraftTool,
   coachDecisionDraftTool,
-  coachDecisionApplyTool,
   planProposalPreviewTool,
   planCalendarEditTool,
   planActiveTool,
   planByIdTool,
   planRecentTool,
   planDayViewTool,
+  planScheduleViewTool,
   planExecutionContextTool,
   competitionEventsListTool,
   competitionImpactResolveTool,
-  competitionEventMutationTool,
+  competitionProposeMutationTool,
+  calendarDayMarkersListTool,
+  calendarDayMarkersProposeUpdateTool,
+  memoryProposeUpdateTool,
   skillActivateTool,
   activityByHashIdTool,
   activitySeriesTool,
@@ -203,22 +216,22 @@ export const COACH_TOOL_DEFINITIONS: readonly AiToolDef[] = [
   trainingBaselineTool,
   trainingPlanContextTool,
   trainingWeekSummaryTool,
+  strengthSummaryTool,
   bestsSummaryTool,
   profileCurrentTool,
   integrationStatusTool,
   trainingDataCoverageTool,
-  memorySearchTool,
   webSearchTool,
   webFetchTool,
   activityDescriptionMutationTool,
   activitySessionRpeMutationTool,
   activityPlanLinkMutationTool,
   activityPlanUnlinkMutationTool,
-  activityDeleteMutationTool,
-  userFitnessMetricMutationTool,
+  activityProposeDeleteTool,
+  metricProposeMutationTool,
   userBodyWeightMutationTool,
-  // Plan and plan-workout mutations must flow through CoachDecision / PlanProposalPreview
-  // confirmation rather than direct unconfirmed mutation_plan_* tools.
+  // Course writes use the confirmed shared calendar draft. Historical proposal
+  // decisions remain available for replay and bound server tasks.
 ];
 
 export async function getCoachTools(args: {
@@ -233,12 +246,30 @@ export async function getCoachTools(args: {
    */
   candidateToolNames?: readonly string[];
 }): Promise<AiToolDef[]> {
+  // Keep historical planner capabilities for bound tasks, never as a second
+  // course-writing workflow beside the current shared calendar draft.
+  const currentPlanChat =
+    Boolean(args.ctx.calendarDrafts) &&
+    !args.ctx.calendarScheduleOnly &&
+    !args.ctx.planScheduling?.originalStartDate &&
+    !args.ctx.planSuitability?.latest &&
+    !args.ctx.backgroundTask &&
+    !args.ctx.planWeekTask;
+  const historicalPlanTools = new Set([
+    'plan.proposal_preview',
+    'plan.suitability_assess',
+    'plan.stage_phase',
+    'plan.build_schedule',
+    'present_coach_plan_draft',
+    'coach_decision_draft',
+  ]);
   const enabled: AiToolDef[] = [];
   const candidates = args.candidateToolNames
     ? new Set(args.candidateToolNames)
     : null;
   for (const tool of COACH_TOOL_DEFINITIONS) {
     if (candidates && !candidates.has(tool.name)) continue;
+    if (currentPlanChat && historicalPlanTools.has(tool.name)) continue;
     if (args.ctx.branchId && tool.kind === 'mutation') continue;
     if (await isAiToolEnabled(tool, args.ctx)) enabled.push(tool);
   }

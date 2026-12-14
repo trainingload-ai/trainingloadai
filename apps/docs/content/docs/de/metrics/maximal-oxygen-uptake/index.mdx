@@ -1,19 +1,18 @@
 ---
-title: "VO₂max (Maximale Sauerstoffaufnahme)"
-description: "Die VO₂max ist eine zentrale Kennzahl für deine aerobe Kapazität und kardiorespiratorische Fitness. Dieser Leitfaden erklärt Bedeutung, gängige Schätzmethoden (Uhr, Plattform, VDOT, Leistung), typische Fehlerquellen und den Einsatz für Trends und Trainingsintensität."
+title: "VO2max (Maximale Sauerstoffaufnahme)"
+description: "VO2max ist eine zentrale Kennzahl für aerobe Kapazität und Herz-Kreislauf-Fitness. Dieser Guide erklärt Bedeutung, gängige Schätzmethoden (Uhr/Plattform/VDOT/Leistung), Fehlerquellen und Trainingseinsatz."
 keywords:
   - "VO2max"
   - "VO2max Rechner"
   - "VO2max schätzen"
-  - "VO2max berechnen"
   - "was ist VO2max"
-  - "VO2max Laufen"
-  - "VO2max Radfahren"
+  - "VO2max Läufer"
+  - "VO2max Radfahrer"
   - "VDOT"
   - "vVO2max"
-  - "geschätzte VO2max"
-  - "Sportuhr VO2max"
-  - "VO2max aus Leistung Radfahren"
+  - "geschätzter VO2max"
+  - "Uhr VO2max"
+  - "Rad VO2max aus Leistung"
 ---
 
 import {
@@ -23,37 +22,37 @@ import {
 } from "@/lib/vo2-methods-compare-classes";
 import { DocsToolCtaCard } from "@/components/DocsToolCtaCard";
 
-# VO₂max (Maximale Sauerstoffaufnahme)
+# VO2max (Maximale Sauerstoffaufnahme)
 
-> Hinweis zur Schreibweise: Dieser Leitfaden verwendet **VO₂max** (statt VO2 max / eVO₂max / geschätzter VO2 Max) als einheitlichen Oberbegriff für bessere Lesbarkeit. Wo Genauigkeit entscheidend ist, unterscheiden wir klar zwischen **im Labor gemessener VO₂max** und **geschätzter VO₂max**.
+> Hinweis: VO2max-Werte von Uhren und Plattformen sind Modellschätzungen und keine Atemgasmessungen aus dem Labor. Dieser Guide verwendet durchgängig **VO2max** und unterscheidet **im Labor gemessen** vs. **geschätzt**, wo es darauf ankommt.
 
-Die **VO₂max** beschreibt die maximale Menge Sauerstoff, die dein Körper bei intensiver Belastung **aufnehmen, transportieren und verwerten** kann. Sie wird üblicherweise in `ml · kg⁻¹ · min⁻¹` angegeben.
+**VO2max** ist die maximale Rate, mit der dein Körper bei intensiver Belastung Sauerstoff **aufnehmen, transportieren und verwerten** kann. Meist wird sie in `ml · kg⁻¹ · min⁻¹` angegeben.
 
-Im Ausdauersport wirkt sie wie eine **aerobe Obergrenze**: Je höher diese Obergrenze liegt, desto mehr Spielraum hast du für höhere Dauerintensitäten. Über deine Wettkampfleistung entscheidet die VO₂max aber nie allein – **Schwellenfähigkeit, Lauf- bzw. Bewegungsökonomie, Ermüdungsresistenz, Verpflegung, Streckenprofil und Pacing** können genauso (oder noch) ausschlaggebender sein.
+Im Ausdauersport wirkt VO2max wie eine **aerobe Obergrenze**: Je höher diese Grenze, desto mehr Spielraum hast du für hohe Intensitäten. Die Wettkampfleistung hängt aber nie allein vom VO2max ab – **Schwellenfähigkeit, Ökonomie/Effizienz, Ermüdungsresistenz, Verpflegung, Gelände und Pacing** sind oft genauso entscheidend.
 
-## Welche Art von „VO₂max“ siehst du überhaupt?
+## Welche Art „VO2max“ siehst du?
 
-- **Im Labor gemessene VO₂max (Spiroergometrie)**: gemessen auf dem Laufband oder Fahrradergometer per Atemgasanalyse. Das kommt einer direkten physiologischen VO₂max-Messung am nächsten.
-- **Geschätzte VO₂max (Sportuhr/Plattform)**: ein Modellwert, der aus **Pace/Geschwindigkeit, Herzfrequenz und Kontext** abgeleitet (und oft über mehrere Einheiten geglättet) wird.
+- **Im Labor gemessener VO2max (Atemgasanalyse):** Auf dem Laufband oder Ergometer mit Spiroergometrie bestimmt – am nächsten an einer direkten physiologischen Messung.
+- **Geschätzter VO2max (Uhr/Plattform):** Modellwert aus **Pace/Geschwindigkeit, Herzfrequenz und Kontext**, häufig über aktuelle Einheiten geglättet.
 
-Im Trainingsalltag kann der Wert deiner Uhr oder Plattform durch **Sensorrauschen, Hitze, Höhe, Wind, Steigungen, Ermüdung, schlechten Schlaf und Verpflegung** schwanken. Betrachte ihn vor allem als **Trendmetrik** und nicht als medizinischen Messwert.
+Im Trainingsalltag schwanken Uhr- und Plattformwerte durch **Sensorrauschen, Hitze, Höhe, Wind, Hügel, Ermüdung, schlechten Schlaf und Verpflegung**. Nutze ihn vor allem als **Trendkennzahl**, nicht als medizinischen Messwert.
 
-## Warum die VO₂max nützlich ist
+## Warum VO2max nützlich ist
 
-Stell dir die VO₂max als dein „Dach“ vor – deine Ergebnisse hängen aber oft davon ab, **wie nah unter diesem Dach du dauerhaft leisten kannst**.
+Betrachte VO2max als „Obergrenze“ – deine Ergebnisse hängen oft davon ab, **wie hoch du nachhaltig unter dieser Grenze arbeiten kannst**.
 
-- **Wobei die VO₂max hilft**: aerobe Fitnesstrends einordnen, Trainingsintensitäten festlegen (insbesondere VO₂max-Intervalle) und Leistungsänderungen in Kontext setzen.
-- **Was die VO₂max nicht ersetzt**: Schwellenwerte, Ökonomie, Ermüdungsresistenz oder sportartspezifische Kraft. Zwei Athletinnen oder Athleten mit derselben Labor-VO₂max können im Wettkampf völlig unterschiedlich abschneiden.
+- **Wobei VO2max hilft:** Aerobe Fitnesstrends einordnen, Trainingsintensitäten (besonders VO2-Intervalle) ansetzen und Leistungsveränderungen im Kontext sehen.
+- **Was VO2max nicht ersetzt:** Schwellenwerte, Ökonomie, Haltbarkeit oder sportartspezifische Kraft. Zwei Athleten mit demselben Labor-VO2max können sehr unterschiedlich schnell sein.
 
-## So wird die VO₂max geschätzt
+## Wie VO2max geschätzt wird
 
-Trainingload.ai nutzt je nach Sportart und Qualität deiner Eingangsdaten unterschiedliche Datenquellen und Modelle. Die Grundidee besteht darin, deine **Leistungsfähigkeit** (wie schnell du laufen oder wie viel Watt du halten kannst) in `ml · kg⁻¹ · min⁻¹` umzurechnen.
+Trainingload.ai nutzt je nach Sportart und Datenqualität verschiedene Datenquellen und Modelle. Die Grundidee ist immer, **Leistungsfähigkeit** (wie schnell du läufst / wie viel Watt du hältst) in `ml · kg⁻¹ · min⁻¹` zu übersetzen.
 
 ### Laufen: Herzfrequenz → Geschwindigkeitsmodell
 
-Beim Laufen lässt sich die Schätzung so beschreiben: **Herzfrequenz-Intensität → äquivalente vVO₂max → Sauerstoffkosten-Modell**.
+Beim Laufen lässt sich die Schätzung als **Herzfrequenz-Intensität → äquivalente vVO2max → Sauerstoffkostenmodell** beschreiben.
 
-Hier ist die Kernformel (mit `v` in `m/min` und `r = HR / HRmax`; eine praxisnahe Referenz findest du unter [Running Math](http://www.simpsonassociatesinc.com/runningmath2.htm)):
+Kernformel (`v` in `m/min`, `r = HR / HRmax`; Praxisreferenz: [Running Math](http://www.simpsonassociatesinc.com/runningmath2.htm)):
 
 $$
 X = v / exp((r - 1.00466) / 0.68725)
@@ -63,37 +62,37 @@ $$
 VO2max = -4.6 + 0.182258 * X + 0.000104 * X^2
 $$
 
-### Datenquellen und Priorität der Lauf-VO₂max in Trainingload.ai
+### Lauf-VO2max-Quellen und Priorität in Trainingload.ai
 
-Für jeden gültigen Lauf speichert Trainingload.ai möglichst drei Schätzwerte auf Aktivitätsebene, statt sie sofort zusammenzuführen:
+Für jeden gültigen Lauf behält Trainingload.ai nach Möglichkeit drei Schätzungen auf Aktivitätsebene getrennt bei, statt sie sofort zusammenzuwerfen:
 
-- **Herzfrequenz (HEARTRATE)**: berechnet aus durchschnittlicher Pace, durchschnittlicher Herzfrequenz und maximaler Herzfrequenz anhand des oben genannten HF–Pace-Modells.
-- **Korrigiert (FACTOR)**: `Herzfrequenz-Schätzung × persönlicher Korrekturfaktor`. Wenn du den Faktor änderst, wendet die Anzeige den aktuellen Faktor auf die HF-Schätzung an – historische Läufe bleiben also nicht an einen veralteten Faktor gebunden.
-- **Wettkampfergebnis (STANDARD / Race VDOT)**: nutzt das beste gültige Leistungsfenster zwischen 4 Minuten und 4 Stunden; gibt es kein geeignetes Fenster, wird auf effektive Distanz und verstrichene Zeit zurückgegriffen.
+- **Herzfrequenz (HEARTRATE):** Berechnet aus Durchschnittspace, Durchschnitts-HF und HFmax mit dem HF–Pace-Modell oben.
+- **Korrigiert (FACTOR):** `Herzfrequenz-Schätzung × persönlicher Korrekturfaktor`. Änderst du den Faktor, wendet die Anzeige sofort den aktuellen Faktor auf die HF-Schätzung an, sodass historische Läufe nicht an einem alten Faktor hängen bleiben.
+- **Wettkampfergebnis (STANDARD / Race VDOT):** Nutzt das beste gültige Leistungsfenster zwischen 4 Minuten und 4 Stunden; fehlt ein passendes Fenster, greift die effektive Distanz und Gesamtzeit.
 
-Die rohe Herzfrequenz-Schätzung ist ein diagnostischer Zwischenwert und kein endgültiger VO₂max-Wert. Produktfunktionen wenden immer zuerst den aktuellen Korrekturfaktor an. Die wählbare Prioritätsreihenfolge für den effektiven Wert lautet:
+Die rohe Herzfrequenz-Schätzung ist ein diagnostischer Zwischenwert, kein endgültiger VO2max. Trainingload.ai wendet immer zuerst deinen aktuellen Korrekturfaktor an. Die wählbare effektive Reihenfolge lautet:
 
 > **Korrigiert → Wettkampfergebnis**
 
-Eine nachgelagerte Quelle wird nur genutzt, wenn die vorherige nicht verfügbar ist. In deinem Laufprofil kannst du „Korrigiert“ oder „Wettkampfergebnis“ als bevorzugte Quelle wählen; die andere Schätzung dient dann als Fallback. Wählst du zum Beispiel „Wettkampfergebnis“, ergibt sich die Reihenfolge Wettkampfergebnis → Korrigiert. Ältere Einstellungen auf „Herzfrequenz“ werden wie „Korrigiert“ behandelt.
+Eine nachgeordnete Quelle kommt nur zum Zug, wenn die bevorzugte nicht vorliegt. Im Laufprofil kannst du Korrigiert oder Wettkampfergebnis als bevorzugte Quelle wählen; die andere bleibt als Fallback erhalten (z. B. Wettkampfergebnis → Korrigiert). Frühere „Herzfrequenz“-Voreinstellungen werden als Korrigiert behandelt.
 
-Für die Lauf-VO₂max im aktuellen Status wertet Trainingload.ai zunächst jeden Lauf der letzten 180 Tage nach dieser Regel aus und wendet dann eine exponentielle Zeitglättung an (Abklingzeit 40 Tage, sodass ältere Aktivitäten weniger Gewicht haben). Ein einzelner Ausreißer beeinflusst den Wert dadurch deutlich weniger als bei einer ungeglätteten Anzeige des letzten Laufs.
+Der Lauf-VO2max unter „Aktueller Status“ löst zuerst alle Läufe der letzten 180 Tage nach dieser Regel auf und glättet sie dann mit Zeitabnahme (40-Tage-Abklingfaktor, sodass ältere Einheiten weniger Gewicht tragen). Ein einzelner Ausreißer wirkt sich daher deutlich schwächer aus als bei einer ungeglätteten Anzeige.
 
 #### So stellst du den Korrekturfaktor ein
 
-Der Standardwert für den Korrekturfaktor ist `1.00`. Liegt die HF-Schätzung bei `50` und der Faktor bei `0.94`, ergibt sich ein korrigierter Wert von `47`. Nutze den Faktor, um eine stabile persönliche Abweichung auszugleichen – idealerweise durch den Vergleich verlässlicher Herzfrequenzdaten mit einer nahezu maximalen Wettkampf- oder Testleistung. Jage damit keine einmaligen Schwankungen durch Hitze, Ermüdung oder Brustgurt-Drift.
+Der Standardfaktor ist `1,00`. Liegt die HF-Schätzung bei `50` und dein Faktor bei `0,94`, ergibt sich `47`. Nutze den Faktor für eine dauerhafte persönliche Abweichung – am besten durch Abgleich verlässlicher HF-Daten mit einem voll gelaufenen Wettkampf. Korrigiere damit keine einmaligen Ausschläge durch Hitze, Ermüdung oder Sensor-Drift.
 
 ### Radfahren: Leistung → Gewichtsmodell
 
-Liegen verlässliche Leistungsdaten und das Körpergewicht vor, lässt sich eine VO₂max-Schätzung über ergometriebasierte Zusammenhänge nach FRIEND ableiten (siehe [Kokkinos P, et al. 2018](https://pubmed.ncbi.nlm.nih.gov/29692203/)). Intern schätzen wir die maximale aerobe Leistung über `MAP = MMP(5min) * 0.92` und berechnen daraus:
+Mit verlässlicher Radleistung und Körpergewicht lässt sich VO2max nach FRIEND-Ergometrie-Gleichungen schätzen (siehe [Kokkinos P, et al. 2018](https://pubmed.ncbi.nlm.nih.gov/29692203/)). Intern schätzen wir die maximale aerobe Leistung mit `MAP = MMP(5min) * 0.92` und berechnen:
 
 $$
 VO2max = 1.74 * ((0.92 * MMP_5 * 6.12) / Weight_kg) + 3.5
 $$
 
-## Verschiedene VO₂max-Methoden im Kurzvergleich
+## Verschiedene VO2max-Methoden im Kurzvergleich
 
-Die folgende Übersicht vergleicht die Methoden nach **Genauigkeit, Aufwand, Wiederholbarkeit und Anwendungsfall**. Für Trainingsentscheidungen ist meist die Methode am wertvollsten, die du **konsistent wiederholen** kannst.
+Ein praktischer Vergleich nach **Genauigkeit, Aufwand, Wiederholbarkeit und Einsatzzweck**. Für Trainingsentscheidungen ist meist die Methode am wertvollsten, die du **konstant wiederholen** kannst.
 
 <div className={VO2_METHODS_COMPARE_SHELL}>
   <table>
@@ -107,173 +106,182 @@ Die folgende Übersicht vergleicht die Methoden nach **Genauigkeit, Aufwand, Wie
     <thead>
       <tr>
         <th>Methode</th>
-        <th>Was du brauchst</th>
+        <th>Voraussetzung</th>
         <th>Vorteile</th>
         <th>Nachteile / Fehlerquellen</th>
-        <th>Am besten für</th>
+        <th>Am besten geeignet für</th>
       </tr>
     </thead>
     <tbody>
       <tr className="vo2-mt-row-a">
         <td>
-          <strong>Spiroergometrie im Labor (Laufband/Ergometer)</strong>
+          <strong>Labor-Atemgasanalyse (Laufband/Ergometer)</strong>
         </td>
-        <td>Laborgeräte + Fachpersonal</td>
+        <td>Laborausstattung + Personal</td>
         <td>
           <strong className={VO2_MT_STRONG_EM}>
-            Kommt einer direkten VO₂max-Messung am nächsten
+            Am nächsten an einer direkten VO2max-Messung
           </strong>
-          ; bestimmt oft auch Schwellen
+          ; erkennt oft auch Schwellen
         </td>
-        <td>Teuer; unterschiedliche Testprotokolle; selten wiederholbar</td>
-        <td>Einmalige Standortbestimmung; Forschung; tiefgehende Diagnostik</td>
+        <td>Teuer; Protokollunterschiede; selten wiederholbar</td>
+        <td>Einmalige Standortbestimmung, Forschung, Detaildiagnostik</td>
       </tr>
       <tr className="vo2-mt-row-b">
         <td>
-          <strong>Wettkampf/Zeitfahren → VDOT / Leistungs-VO₂</strong>
+          <strong>Wettkampf/Zeitfahren → VDOT / Leistungs-VO2</strong>
         </td>
-        <td>Ein nahezu maximal gelaufenes Ergebnis (3/5/10 km/HM)</td>
+        <td>Nahezu maximales Ergebnis (3 km / 5 km / 10 km / HM)</td>
         <td>
-          <strong className={VO2_MT_STRONG_BL}>Wiederholbar und günstig</strong>;
-          eng an die reale Leistung gekoppelt
+          <strong className={VO2_MT_STRONG_BL}>Wiederholbar &amp; günstig</strong>;
+          eng mit realer Leistung verknüpft
         </td>
         <td>
-          Wetter, Strecke und Pacing beeinflussen das Ergebnis; unterschiedliche
-          Distanzen liefern leicht abweichende Werte (normal)
+          Wetter/Strecke/Pacing wirken mit; unterschiedliche Distanzen liefern
+          leicht verschiedene Werte (normal)
         </td>
-        <td>Fortschritt messen; Paces festlegen; Wettkampfzeiten prognostizieren</td>
+        <td>Fortschritt prüfen, Paces festlegen, Wettkämpfe einschätzen</td>
       </tr>
       <tr className="vo2-mt-row-n">
         <td>
           <strong>Lauf-HF–Pace-Modell (Trainingsschätzung)</strong>
         </td>
-        <td>Gute HF-Daten (am besten Brustgurt) + stabile Bedingungen</td>
+        <td>Saubere HF-Daten (Brustgurt empfohlen) + stabile Bedingungen</td>
         <td>Keine ständigen Maximaltests nötig; nah am Trainingsalltag</td>
         <td>
-          Falsche HRmax, Drift, Hügel/Hitze und Ermüdung verzerren das
-          HF–Geschwindigkeits-Verhältnis
+          Falsche HFmax, Drift, Hügel/Hitze und Ermüdung verzerren HF–Tempo
         </td>
-        <td>Trendbeobachtung: „gleiche HF schneller / gleiche Pace leichter“</td>
+        <td>Trendverfolgung („bei gleichem Puls schneller / bei gleicher Pace lockerer“)</td>
       </tr>
       <tr className="vo2-mt-row-n">
         <td>
-          <strong>Rad-Leistungs–Gewichts-Schätzung (FTP/MAP)</strong>
+          <strong>Rad-Leistung–Gewicht-Schätzung (FTP/MAP)</strong>
         </td>
-        <td>Powermeter + Körpergewicht</td>
+        <td>Leistungsmesser + Körpergewicht</td>
         <td>
-          Eng an die Radleistung gekoppelt; hochwertige Trainingsdaten
+          Stark an Radleistung gekoppelt; hochwertige Trainingsdaten
         </td>
         <td>
-          Kalibrierung und Datenqualität entscheidend; Gewichtsschwankungen
-          verändern den relativen Wert
+          Kalibrierung/Datenqualität zählen; Gewichtsschwankungen ändern den
+          relativen Wert
         </td>
-        <td>Aerobe Entwicklung verfolgen; Intensität steuern</td>
+        <td>Aerobe Entwicklung beobachten, Intensität steuern</td>
       </tr>
       <tr className="vo2-mt-row-n">
         <td>
-          <strong>HF-Verhältnis-Methode (HRmax/HRrest)</strong>
+          <strong>HF-Verhältnis-Methode (HFmax/Ruhepuls)</strong>
         </td>
-        <td>HRmax + Ruheherzfrequenz (Mehrtagesdurchschnitt)</td>
-        <td>Kaum Ausrüstung nötig; grober Einstiegswert</td>
+        <td>HFmax + Ruhepuls (Mehrtagesschnitt)</td>
+        <td>Kaum Ausrüstung nötig; grober Startwert</td>
         <td>
-          Hohe Streuung; anfällig für Stress, Schlaf und Trainingszustand;
-          größerer Fehlerbereich
+          Hohe Schwankung; anfällig für Stress/Schlaf/Trainingszustand; größerer
+          Fehler
         </td>
-        <td>Nur als sehr grobe Orientierung</td>
+        <td>Nur als grobe Orientierung</td>
       </tr>
       <tr className="vo2-mt-row-n">
         <td>
-          <strong>Sportuhr-/Plattform-VO₂max</strong>
+          <strong>Uhr-/Plattform-VO2max</strong>
         </td>
-        <td>Wearable (Black-Box-Modell)</td>
+        <td>Wearable (Blackbox-Modell)</td>
         <td>Bequem; laufende Erfassung</td>
         <td>
-          Werte sind zwischen Marken nicht vergleichbar; Umweltbedingungen und
-          Einheitentyp können verzerren
+          Zwischen Marken nicht vergleichbar; Umwelt und Einheitstyp können
+          verzerren
         </td>
-        <td>Trend innerhalb desselben Geräts; Abgleich mit anderen Methoden</td>
+        <td>Trend auf demselben Gerät; Gegenprüfung mit anderen Methoden</td>
       </tr>
     </tbody>
   </table>
 </div>
 
-Praxis-Abkürzung: Für das tägliche Training (Paces, Zonen, Fortschritt) sind **wiederholbare wettkampfbasierte Schätzungen (VDOT)** oder **Trainingsschätzungen unter stabilen Bedingungen (HF–Pace / Leistung)** meist am hilfreichsten. Für eine direkte physiologische Messung brauchst du einen Labortest.
+Praxis-Abkürzung: Fürs Training (Paces/Zonen/Fortschritt) nutze bevorzugt **wiederholbare wettkampfbasierte Schätzungen (VDOT)** oder **Trainingsschätzungen unter konstanten Bedingungen (HF–Pace / Leistung)**. Für eine direkte physiologische Messung brauchst du einen Labortest.
 
-## Labor-VO₂max vs. geschätzte VO₂max
+## Labor-VO2max vs. geschätzter VO2max
 
-Selbst bei identischer Labor-VO₂max können zwei Athletinnen oder Athleten im Wettkampf ganz unterschiedlich abschneiden, weil Leistung zusätzlich von **Ökonomie/Effizienz**, Technik, lokaler Muskelausdauer, Ermüdungsresistenz, Verpflegung und Pacing abhängt.
+Selbst bei identischem Labor-VO2max können zwei Athleten sehr unterschiedlich abschneiden, weil auch **Ökonomie/Effizienz**, Technik, Muskelausdauer, Haltbarkeit, Verpflegung und Pacing entscheiden.
 
-Deshalb begegnen dir im Laufsport oft Konzepte wie „Leistungs-VO₂“ (VDOT / äquivalente VO₂): Sie wollen keine Labormessung kopieren, sondern sind auf den Trainingsnutzen optimiert, indem sie **deine tatsächliche Laufgeschwindigkeit** auf eine VO₂-ähnliche Skala abbilden, um:
+Deshalb nutzt man beim Laufen oft „Leistungs-VO2“ (VDOT / äquivalenter VO2): Ziel ist nicht die exakte Kopie eines Laborwerts, sondern eine trainingsnahe Übersetzung von „**wie schnell du laufen kannst**“, um:
 
-- **Wettkampfleistungen** über verschiedene Distanzen abzuschätzen
-- **Trainingspaces festzulegen** (Easy, Marathon, Threshold, Interval – häufig ausgedrückt als % der vVO₂max)
+- **Wettkampfzeiten** über verschiedene Distanzen abzuschätzen
+- **Trainingspaces** festzulegen (Easy, Marathon, Threshold, Interval häufig als % von vVO2max)
 
-## So interpretierst und nutzt du die VO₂max im Training
+## VO2max im Training richtig deuten und nutzen
 
-- **Auf den Trend achten, nicht auf Tagesrauschen**: Wochen- und Monatsverläufe sind wesentlich belastbarer.
-- **Eingangsdaten prüfen**: Eine falsche HRmax, Brustgurt-Drift, Pausen, starke Hitze/Wind oder hohe Ermüdung stören das HF–Pace-Verhältnis.
-- **Immer zusammen mit Belastung und Kontext lesen**: Die VO₂max ist eine Hintergrundmetrik – kombiniere sie mit [ATL](/de/docs/metrics/pmc/acute-training-load), [CTL](/de/docs/metrics/pmc/chronic-training-load), [TSB](/de/docs/metrics/pmc/training-stress-balance), Einheitenqualität, subjektiver Ermüdung, Schlaf und Schmerzsignalen.
-- **Training steuern statt einer Zahl hinterherzulaufen**: Eine steigende geschätzte VO₂max spiegelt meist wider, dass du „bei gleicher HF schneller“ oder „bei gleicher Pace entspannter“ unterwegs bist.
+- **Auf Trends statt Tagesrauschen achten:** Wochen- und Monatsverläufe sind deutlich verlässlicher.
+- **Eingabedaten prüfen:** Falsche HFmax, Brustgurt-Drift, Pausen, starke Hitze/Wind und hohe Ermüdung stören das HF–Pace-Verhältnis.
+- **Zusammen mit Belastung und Kontext lesen:** VO2max ist eine Hintergrundkennzahl – lies sie gemeinsam mit [ATL](/de/docs/metrics/pmc/acute-training-load), [CTL](/de/docs/metrics/pmc/chronic-training-load), [TSB](/de/docs/metrics/pmc/training-stress-balance), Workout-Qualität, Müdigkeit, Schlaf und Schmerzsignalen.
+- **Zur Steuerung nutzen, nicht Zahlen jagen:** Ein steigender geschätzter VO2max spiegelt meist „schneller bei gleichem Puls“ oder „gleiche Pace fühlt sich leichter an“ wider.
 
-## Für Läuferinnen und Läufer: Was bedeutet die VO₂max in der Praxis?
+## Wie du VO2max steigerst
 
-VO₂max-Intervalle werden häufig eingesetzt, um die obere aerobe Leistungsfähigkeit zu steigern – und können nebenbei auch Laufökonomie und Technik verbessern. Ihr Gewicht hängt stark von der Zielstrecke ab: Kürzere Wettkämpfe profitieren stärker von der VO₂max-Intensität; im Marathontraining steht VO₂-Arbeit nicht im Zentrum, doch gezielte Blöcke helfen, Grundschnelligkeit und Laufmechanik wachzuhalten.
+VO2max wächst am besten aus der Verbindung von **hochintensiven Intervallen** und einer stabilen **aeroben Grundlage**:
+
+- **VO2max-Intervalle:** Wiederholte 3- bis 8-Minuten-Abschnitte nahe maximaler aerober Leistung mit unvollständigen Pausen, die dennoch hohe Qualität sichern.
+- **Zone-2-Grundlage:** Konstantes lockeres Volumen, damit du harte Einheiten verkraftest und dazwischen sauber regenerierst.
+
+Entscheidend ist gleichmäßige, wiederholbare Steigerung – etwas mehr Intervallvolumen, straffere Pausen oder leicht schnelleres Zieltempo – statt dich in einer einzelnen Heldentat völlig abzuschießen.
+
+## Für Läufer: Was bedeutet VO2max in der Praxis?
+
+VO2max-Intervalle steigern die hoch-aerobe Leistung und unterstützen oft auch Ökonomie und Technik. Ihr Gewicht hängt von der Distanz ab: Kürzere Rennen hängen stärker an VO2-Fähigkeiten; im Marathontraining stehen sie nicht im Mittelpunkt, doch gezielte Blöcke helfen, Tempo und Laufmechanik frisch zu halten.
 
 ## Häufige Fehler
 
-- **Eine Schätzung wie einen Laborbefund behandeln**: Die Plattform-VO₂max ist ein Modellwert – nutze sie als Trend.
-- **Schwelle und Ermüdungsresistenz ignorieren**: Viele stagnieren eher wegen Schwellenleistung, Ermüdungsresistenz, Verpflegung oder Rennstrategie als wegen ihrer VO₂max.
+- **Eine Schätzung wie einen Arztbefund behandeln:** Plattform-VO2max ist ein Modellwert – lies ihn als Trend.
+- **Schwelle und Haltbarkeit ignorieren:** Viele stagnieren wegen Schwelle, Ermüdungsresistenz, Verpflegung oder Strategie – nicht wegen des VO2max.
+- **Zu viel Intensität, zu wenig Grundlage:** Ohne lockeres Volumen und Erholung bricht die Intervallqualität ein.
+- **Methoden mischen:** Heute Uhr-Schätzung, morgen Wettkampf-Schätzung zu vergleichen erzeugt nur Rauschen. Bleibe für den Langzeitvergleich bei einer Methode.
 
-## VO₂max-Einstufungen
+## VO2max-Stufen
 
-Damit sich die VO₂max leichter einordnen lässt, teilen wir sie in 5 farblich gekennzeichnete Stufen ein. Dabei werden zwei Verfahren unterstützt:
+Zur schnellen Einordnung ordnen wir VO2max farbcodiert in 5 Stufen ein (Hervorragend / Sehr gut / Gut / Ausreichend / Niedrig). Zwei Varianten werden unterstützt:
 
-- **Ohne Alter/Geschlecht**: ein allgemeines Schwellenwert-Set.
-- **Mit Alter/Geschlecht**: abgestufte Werte nach Geschlecht und Altersgruppe.
+- **Ohne Alter/Geschlecht:** Allgemeine Grenzwerte.
+- **Mit Alter/Geschlecht:** Grenzwerte nach Geschlecht und Altersgruppe.
 
-Siehe **[VO₂max-Einstufungen](/de/docs/metrics/maximal-oxygen-uptake/levels)**.
+Siehe **[VO2max-Stufen](/de/docs/metrics/maximal-oxygen-uptake/levels)**.
 
-## FAQ (VO₂max)
+## Häufige Fragen (VO2max)
 
-### Was ist eine gute VO₂max?
+### Sind VO2max-Werte von Uhren und Plattformen genau?
 
-Das hängt von Alter und Geschlecht ab – die wichtigste Referenz bleibt jedoch dein **eigener Verlauf** über die Zeit. Für eine kategorisierte Einordnung findest du alle Tabellen unter **[VO₂max-Einstufungen](/de/docs/metrics/maximal-oxygen-uptake/levels)**.
+Für Trends sind sie gut geeignet, hängen aber von Algorithmus und Eingabequalität (Herzfrequenz, Pace oder Leistung, GPS, Einheitstyp) ab. Für verlässlichere Vergleiche nutze wiederholbare Wettkämpfe/Zeitfahren oder konstante Strecken- und Sensorbedingungen.
 
-### Warum ist die VO₂max meiner Uhr plötzlich gefallen?
+### Warum unterscheidet sich mein Lauf-VO2max vom Rad-VO2max?
 
-Häufige Gründe sind Hitze, Hügel oder Wind, Ermüdung, eine falsch eingestellte HRmax, ein schlechtes Herzfrequenzsignal oder ungewohntes Pacing. Schau auf den Wochentrend und gleiche ihn mit deinem Belastungsempfinden und der Trainingsbelastung ab.
+Laufen und Radfahren beanspruchen unterschiedliche Muskelgruppen und haben verschiedene Bewegungsökonomien – unterschiedliche Werte sind völlig normal. Auch die Kalibrierung von Leistungsmesser und Herzfrequenzgurt spielt mit hinein.
 
-### Kann die VO₂max meine Wettkampfzeit vorhersagen?
+### Wie oft sollte ich testen?
 
-Nicht allein. Deine Wettkampfzeit hängt ebenso von Schwellenfähigkeit, Ökonomie, Ermüdungsresistenz, Pacing und Verpflegung ab. Die VO₂max zeigt vor allem dein aerobes „Dach“, nicht das ganze Bild.
+Für wettkampfbasierte Schätzungen (z. B. 5 km) reichen alle 4–8 Wochen. Bei täglichen Trainingsschätzungen schaue auf Wochen- und Monatstrends statt auf einzelne Tage.
 
-### Wie kann ich meine VO₂max verbessern?
+### Kann ich Trainingszonen direkt aus dem VO2max ableiten?
 
-Die meisten profitieren von beständigem aerobem Grundlagenvolumen kombiniert mit periodischen Blöcken aus VO₂max-Intervallen (inklusive ausreichender Erholung). Fortschritte erkennst du am zuverlässigsten, wenn deine Messbedingungen stabil sind und du Trends verfolgst.
+Als Orientierung besonders für harte Intervalle ist er hilfreich; Ausdauer- und Schwellenzonen stehen aber meist stabiler auf Schwellenwerten (LTHR, FTP, CP oder Schwellenpace) plus Trainingsfeedback.
 
-## Quellen
+## Referenzen
 
 - [RunnersConnect: VO2 Max for Runners](https://runnersconnect.net/vo2-max-for-runners/)
 - [Simpson Associates: Running Math](http://www.simpsonassociatesinc.com/runningmath2.htm)
 - [Kokkinos P, et al. FRIEND cycle ergometry VO2max equation (2018)](https://pubmed.ncbi.nlm.nih.gov/29692203/)
 
 <DocsToolCtaCard
-  title="Zum Rechner: VO₂max schätzen und deine Einstufung sehen"
+  title="Zum Tool: VO2max schätzen und deine VO2max-Stufe sehen"
   description={
     <>
-      Wenn du deine VO₂max noch nicht geschätzt hast, starte direkt mit dem
-      Rechner. Das Ergebnis zeigt dir außerdem deine{" "}
-      <b>VO₂max-Einstufung</b> samt kurzer Einordnung, damit du deinen Wert als
-      praxisnahe Stufe (Ausreichend / Gut / Sehr gut / Hervorragend) verstehen
-      kannst.
+      Wenn du deinen VO2max noch nicht geschätzt hast, starte direkt im Rechner.
+      Das Ergebnis zeigt zusätzlich deine <b>VO2max-Stufe</b> mit kurzer
+      Einordnung, sodass du deinen Wert sofort praktisch einordnen kannst
+      (Niedrig / Ausreichend / Gut / Sehr gut / Hervorragend).
     </>
   }
   primary={{
     href: "/de/vo2-max-calculator",
-    label: "VO₂max-Rechner öffnen →",
+    label: "VO2max-Rechner öffnen →",
   }}
   secondary={{
-    href: "/de/docs/metrics/maximal-oxygen-uptake",
-    label: "Zuerst den VO₂max-Leitfaden lesen",
+    href: "/de/docs/metrics/maximal-oxygen-uptake/levels",
+    label: "VO2max-Stufentabelle ansehen",
   }}
 />

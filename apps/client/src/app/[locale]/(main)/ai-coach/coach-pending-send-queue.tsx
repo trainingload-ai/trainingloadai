@@ -1,6 +1,11 @@
 "use client";
 
-import { Pencil, Trash2, Zap } from "lucide-react";
+import {
+  Delete02Icon,
+  FlashIcon,
+  PencilEdit02Icon,
+} from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import { useTranslations } from "next-intl";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
@@ -33,13 +38,13 @@ export function CoachPendingSendQueue({
   return (
     <div
       className={cn(
-        "max-h-[min(30vh,200px)] overflow-y-auto rounded-md bg-neutral-100 px-2 py-1.5 dark:bg-muted/45",
+        "max-h-[min(30vh,200px)] overflow-y-auto rounded-card bg-surface px-2 py-2",
         locked && "opacity-90",
       )}
       role="list"
       aria-label={t("ariaList")}
     >
-      <div className="mb-1 px-1 text-mobile-unit pc:text-[10px] font-medium uppercase tracking-normal text-muted-foreground">
+      <div className="mb-1 px-1 text-mobile-unit pc:text-caption font-medium uppercase tracking-normal text-muted-foreground">
         {t("title")}
       </div>
       <ul className="space-y-1">
@@ -47,13 +52,12 @@ export function CoachPendingSendQueue({
           <li
             key={item.id}
             className={cn(
-              "grid grid-cols-[1fr_auto] items-start gap-x-2 gap-y-0 rounded-md border border-transparent px-1.5 py-1.5 text-sm",
-              editingId === item.id &&
-                "border-border/70 bg-background",
+              "grid grid-cols-[1fr_auto] items-start gap-x-2 gap-y-0 rounded-control px-2 py-2 text-sm",
+              editingId === item.id && "bg-card shadow-card",
             )}
           >
             <p
-              className="min-w-0 break-words text-[13px] leading-snug text-foreground line-clamp-2"
+              className="min-w-0 break-words text-body leading-snug text-foreground line-clamp-2"
               title={item.text}
             >
               {item.text}
@@ -68,29 +72,29 @@ export function CoachPendingSendQueue({
                 onClick={() => onEdit(item.id)}
                 aria-label={t("edit")}
               >
-                <Pencil />
+                <HugeIcon icon={PencilEdit02Icon} />
               </Button>
               <Button
                 type="button"
                 variant="ghost"
                 size="icon-xs"
-                className="text-muted-foreground hover:text-amber-700 [&_svg]:size-3.5 dark:hover:text-amber-300"
+                className="text-muted-foreground hover:text-warning [&_svg]:size-3.5"
                 disabled={locked}
                 onClick={() => onInterruptSend(item.id)}
                 aria-label={t("interruptSend")}
               >
-                <Zap />
+                <HugeIcon icon={FlashIcon} />
               </Button>
               <Button
                 type="button"
                 variant="ghost"
                 size="icon-xs"
-                className="text-muted-foreground hover:text-red-600 [&_svg]:size-3.5 dark:hover:text-red-400"
+                className="text-muted-foreground hover:text-destructive [&_svg]:size-3.5"
                 disabled={locked}
                 onClick={() => onDelete(item.id)}
                 aria-label={t("delete")}
               >
-                <Trash2 />
+                <HugeIcon icon={Delete02Icon} />
               </Button>
             </div>
           </li>

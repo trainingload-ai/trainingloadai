@@ -1,55 +1,93 @@
 ---
-title: Termos e estados do produto
-description: Entenda os objetos e estados do produto que conectam planos de treino, treinos planejados, atividades concluídas, processamento, revisões e uso de IA.
-seoTitle: "Glossário Trainingload.ai: planos, atividades, carga e IA"
-seoDescription: "Entenda os termos do Trainingload.ai para planos, treinos, atividades concluídas, estados de processamento, carga de treino, revisões, créditos de IA e Demo."
-keywords: ["glossário Trainingload.ai", "status do plano de treino", "status de processamento de atividade", "créditos de IA"]
+title: Termos do produto e status
+description: Consulte o significado direto dos principais conceitos e selos de status do Trainingload.ai—incluindo plano de treino, rascunhos de agenda, Marcadores de dia, Memória do atleta, processamento de atividades e envio ao relógio.
+seoTitle: "Glossário Trainingload.ai: Plano, Rascunhos, Marcadores e Status"
+seoDescription: Veja definições diretas para o plano principal, rascunhos de agenda, Marcadores de dia, Memória do atleta, estados de atividade e status de sincronização no relógio.
+keywords:
+  [
+    "glossário Trainingload.ai",
+    "termos plano de treino",
+    "status rascunho calendário",
+    "marcadores de dia calendário",
+    "guia memória do atleta",
+    "status sincronização relógio",
+  ]
 ---
 
-# Termos e estados do produto
+# Termos do produto e status
 
-Consulte aqui nomes ou status desconhecidos para entender o que significam e o que fazer em seguida.
+Sempre que um termo, selo ou rótulo de sincronização no Trainingload.ai parecer pouco familiar, consulte este glossário para entender o que significa e o que fazer em seguida.
 
-## Termos comuns
+## Conceitos principais
 
-| Termo | Significado |
+| Termo | Significado direto |
 | --- | --- |
-| Perfil do atleta | Fuso horário, unidades, limiares, zonas, preferências e contexto esportivo usados para interpretar o treino |
-| Plano de treino | Um cronograma de treinamento com treinos individuais que você pode salvar como rascunho, ativar ou encerrar |
-| Treino planejado | O que estava previsto para uma data específica, incluindo esporte, estrutura, duração, intensidade e carga esperada quando disponível |
-| Atividade concluída | O que foi realmente gravado, sincronizado ou enviado a partir de um dispositivo ou plataforma |
-| Vínculo plano–atividade | Uma relação explícita que indica que uma atividade concluída corresponde a um treino planejado específico |
-| Estado atual | Carga de treino recente, dados de recuperação, feedback subjetivo e outros contextos usados na decisão de hoje |
-| Revisão | Uma interpretação de uma atividade, dia, semana, mês ou plano com base nas evidências disponíveis |
-| Operação de IA | Uma ação proposta ou executada, como criar, mover ou alterar um treino planejado |
+| **Plano principal de treino** | Toda conta usa um único plano contínuo ancorado diretamente no **Calendário**, permitindo adicionar, mover ou ajustar treinos a qualquer momento. |
+| **Treino planejado** | Uma sessão de endurance, força ou mobilidade colocada em uma data específica, com etapas, alvos de intensidade, notas e carga prevista quando os limiares estão configurados. |
+| **Atividade concluída** | Uma sessão real gravada e sincronizada de uma plataforma de terceiros, enviada por arquivo FIT / TCX / GPX ou gravada no app móvel. |
+| **Vínculo plano-atividade** | Uma ligação que indica que uma atividade concluída cumpriu um treino planejado específico, facilitando a comparação entre carga prevista e realizada. |
+| **Marcador de dia** | Um rótulo de data no Calendário (**Descanso**, **Doente**, **Lesionado**, **Férias** ou **Nota**) que tanto a Sugestão de hoje na Visão geral quanto o Treinador IA levam em conta automaticamente. |
+| **Memória do atleta** | Uma única nota editável onde você salva hábitos recorrentes—dias disponíveis, duração típica das sessões, equipamentos e restrições de lesão—para que o Treinador IA leia automaticamente sem perguntar de novo. |
+| **Rascunho de agenda** | Uma área temporária que reúne edições futuras propostas pelo Treinador IA ou agrupadas no Calendário; nada muda no calendário publicado até você clicar em **Confirmar alterações**. |
+| **Barra Alterações pendentes** | A barra de resumo logo acima da caixa de mensagem do Treinador IA que agrupa todas as alterações propostas—treinos, Marcadores de dia, limiares, provas, memória ou atividades—para você revisar e confirmar tudo em um só lugar. |
+| **Chat do Treinador IA** | Uma conversa que você pode abrir a qualquer momento no painel lateral direito, na tela cheia do Coach ou na aba **Coach** do celular para revisar um treino, conferir tendências de carga ou ajustar sua agenda. |
 
-## Estados da atividade
+## Estados do rascunho de agenda
 
-| Estado | O que significa | O que fazer |
+Edições de treinos propostas pelo Treinador IA ou agrupadas no Calendário permanecem em rascunho até você confirmar:
+
+| Status | O que significa | O que fazer |
 | --- | --- | --- |
-| Enviando ou importando | O arquivo ou pacote da plataforma ainda está sendo transferido | Aguarde antes de tentar novamente |
-| Processando | A atividade existe, mas os dados derivados ainda podem estar incompletos | Não interprete carga ou gráficos ausentes ainda |
-| Pronto | A análise da atividade foi concluída | Revise os dados que a origem realmente forneceu |
-| Falhou | A importação ou o processamento não pôde ser concluído | Leia o erro exibido e consulte a solução de problemas |
-| Duplicata | A mesma atividade de origem ou arquivo equivalente já existe | Verifique o registro existente e evite importar o mesmo treino duas vezes |
+| **Pronto** | Todas as edições em rascunho passaram nas validações e estão prontas para salvar | Confira datas e detalhes e clique em **Confirmar alterações** (ou clique em `×` em qualquer linha para removê-la) |
+| **Pronto com conflitos** | As edições são válidas, mas um ou mais treinos caem em uma data marcada como **Descanso**, **Doente**, **Lesionado**, **Férias** ou prova-alvo | Confira o selo âmbar de conflito; clicar em **Confirmar alterações** abre uma segunda janela para ajustar ou aprovar explicitamente |
+| **Verificando** | As verificações de estrutura do treino, conflitos de data e carga prevista ainda estão em andamento | Aguarde alguns segundos até o status mudar para Pronto |
+| **Precisa de atenção** | Pelo menos uma edição pendente ainda não pode ser salva (por exemplo, formato de etapa inválido ou calendário editado em outro dispositivo) | Leia o motivo no topo da barra, corrija ou remova a linha bloqueada, ou atualize a página se acabou de editar em outro dispositivo |
 
-## Estados do plano e do treino
+## Tipos de Marcador de dia
 
-| Estado | O que significa |
+| Marcador | Quando usar | Como a Visão geral e o Treinador IA respondem |
+| --- | --- | --- |
+| **Descanso** | Dia planejado de recuperação ou dia em que você não pode treinar | O Treinador IA evita agendar treinos aqui por padrão; colocar um treino dispara alerta de conflito |
+| **Doente** | Dia de doença | A Sugestão de hoje recua treinos intensos e sugere descanso ou reagendamento; edições da IA sobrepostas geram alerta de conflito |
+| **Lesionado** | Restrição ativa de lesão | Considerado automaticamente na Sugestão de hoje e no Treinador IA; o Coach nunca apaga seu marcador silenciosamente |
+| **Férias** | Viagem ou período fora da sua rotina habitual | Sinaliza restrições de agenda e dispara checagem de conflito se houver treino sobreposto |
+| **Nota** | Contexto geral do dia (viagem cansativa a trabalho, sono ruim, estresse) | Exibida no Calendário e no contexto do Treinador IA sem bloquear treinos |
+
+## Estados do treino planejado
+
+| Status | Significado |
 | --- | --- |
-| Rascunho | O plano ainda pode ser revisado ou editado antes de se tornar o plano atual |
-| Ativo | O plano que você está seguindo, com os treinos exibidos nas datas agendadas |
-| Concluído | O período do plano terminou e continua disponível para consulta |
-| Planejado | Um treino está agendado, mas ainda não tem resultado final de execução |
-| Treino concluído | Um treino planejado está marcado como concluído, geralmente com uma atividade vinculada ou registro explícito de conclusão |
-| Pulado | O treino não foi realizado intencionalmente |
-| Atividade não planejada | Uma atividade concluída não corresponde a nenhum treino agendado |
+| **Planejado** | Agendado em uma data sem conclusão final registrada ainda |
+| **Em andamento** | Sendo gravado no momento ou concluído parcialmente |
+| **Concluído** | Finalizado, normalmente apoiado por uma atividade real vinculada |
+| **Movido** | Transferido para outra data do calendário preservando a estrutura do treino |
+| **Atividade não planejada** | Sessão concluída mantida sem vínculo porque não cumpriu um treino agendado |
 
-## Carga, revisão e créditos
+## Estados de processamento de atividades
 
-- **Carga de treino** é uma estimativa derivada da dose de treinamento. Sua disponibilidade depende do esporte, duração, dados de sensores, limiares e regras de fonte de carga.
-- **Revisão do treinador** é uma interpretação baseada em evidências — não é dado bruto do dispositivo nem diagnóstico médico.
-- **Créditos de IA** são unidades de uso para operações de IA elegíveis. O extrato de créditos descreve consumo; não descreve carga de treino nem permissões da conta.
-- **Conta Demo** permite navegar por dados de exemplo. Faça login na sua conta para salvar alterações, importar atividades ou trabalhar com seus próprios registros de treino.
+| Status | O que significa | O que fazer |
+| --- | --- | --- |
+| **Enviando / Importando** | O arquivo ou os dados da plataforma ainda estão sendo transferidos | Aguarde um instante em vez de enviar de novo |
+| **Processando** | A atividade já existe, e os gráficos e a carga de treino ainda estão sendo calculados | Espere terminar antes de achar que faltam gráficos ou carga |
+| **Pronta** | Processamento concluído; todos os gráficos disponíveis e métricas de carga estão prontos | Analise normalmente; se um gráfico de sensor estiver vazio, confira se esse sensor foi usado |
+| **Falhou** | A importação ou leitura do arquivo não pôde ser concluída | Leia o erro na tela e consulte [Solução de problemas](/pt-BR/docs/guide/troubleshooting) |
+| **Duplicada** | Uma gravação idêntica ou equivalente já existe na sua conta | Confira a atividade existente em vez de importar duas vezes |
 
-Continue com o [fluxo completo de treinamento](/pt-BR/docs/workflow) ou abra a [referência de métricas](/pt-BR/docs/metrics).
+## Estados de conexão de terceiros e sincronização com relógio
+
+Plataformas conectadas podem sincronizar atividades concluídas e métricas de saúde 24/7. Quando **Sincronizar treinos planejados** está ativado, plataformas compatíveis também recebem automaticamente seus treinos planejados dos próximos 7 dias:
+
+| Status | O que significa | O que fazer |
+| --- | --- | --- |
+| **Conectado / Sincronizado** | A autorização está ativa e a última sincronização de atividade ou envio de treino teve sucesso | Nada a fazer |
+| **Sincronizado com simplificações** | O treino planejado chegou ao relógio ou plataforma, mas um ou mais detalhes foram simplificados para seguir as regras da plataforma (como mover detalhes de força ou referências de esforço para as notas do treino) | Dê uma olhada nas notas do treino no relógio—você pode treinar normalmente |
+| **Não suportado / Ignorado** | A plataforma de destino não consegue representar aquela modalidade ou combinação de etapas | Siga a sessão pelo Calendário ou celular, ou simplifique as etapas |
+| **Precisa reconectar / Falha na sincronização** | A autorização expirou, a permissão foi revogada ou a plataforma rejeitou a sincronização | Abra **Configurações**, reconecte a plataforma e tente novamente |
+
+## Carga, créditos de IA e contas Demo
+
+- **Carga de treino**: estimativa da dose da sessão (como Training Stress Score, TSS) calculada a partir da modalidade, duração, séries dos sensores, limiares pessoais e prioridade de fonte de carga.
+- **Créditos de IA**: contabilizam o uso de recursos de IA, como conversas com o Treinador IA. Visualizar e adicionar modelos oficiais de corrida usa zero créditos de IA.
+- **Conta Demo**: permite explorar o app com dados de exemplo em modo somente leitura. Entre na sua própria conta para salvar treinos, Marcadores de dia, edições de memória ou vínculos de atividades.
+
+Continue no [Fluxo completo de treino](/pt-BR/docs/workflow), ou consulte as fórmulas exatas na [Referência de métricas](/pt-BR/docs/metrics).

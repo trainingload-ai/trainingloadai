@@ -6,7 +6,13 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
-import { Bike, Gauge, HeartPulse, Info } from "lucide-react";
+import {
+  Bicycle01Icon,
+  DashboardSpeed01Icon,
+  HealthIcon,
+  InformationCircleIcon,
+} from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import type {
   NewUserDialogStep,
   NewUserSportOption,
@@ -28,10 +34,10 @@ export function NewUserDialogStepIndicator({
         <div
           key={item}
           className={cn(
-            "flex items-center gap-2 px-2 py-1 rounded-full border text-mobile-caption pc:text-xs",
+            "flex items-center gap-2 px-3 py-1 rounded-badge text-caption",
             step === item
-              ? "border-neutral-300 bg-neutral-100 dark:border-neutral-700 dark:bg-neutral-800"
-              : "border-transparent bg-transparent text-muted-foreground",
+              ? "bg-muted text-foreground"
+              : "bg-transparent text-muted-foreground",
           )}
         >
           <Badge variant={step === item ? "outline" : "secondary"}>
@@ -74,7 +80,6 @@ export function NewUserDialogStep1({
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
         {sportOptions.map((option) => {
           const selected = preferredSports.includes(option.value);
-          const Icon = option.icon;
 
           return (
             <button
@@ -82,21 +87,21 @@ export function NewUserDialogStep1({
               type="button"
               onClick={() => onToggleSport(option.value)}
               className={cn(
-                "flex items-center gap-3 p-3 rounded-md border transition-colors",
+                "flex items-center gap-3 p-3 rounded-card transition-colors",
                 "bg-neutral-50 dark:bg-neutral-800/30 hover:bg-neutral-100 dark:hover:bg-neutral-800",
                 selected
-                  ? "border-primary ring-2 ring-primary/40 bg-primary/5"
-                  : "border-neutral-200 dark:border-neutral-700",
+                  ? "ring-2 ring-brand bg-brand-soft"
+                  : "bg-surface hover:bg-muted",
               )}
             >
               <div className={cn("text-primary", selected && "text-primary")}>
-                <Icon className="w-4 h-4" />
+                <HugeIcon icon={option.icon} className="w-4 h-4" />
               </div>
               <div className="flex-1">
                 <div className="text-sm font-semibold flex items-center gap-2">
                   {option.label}
                   {selected ? (
-                    <Badge variant="outline" className="text-mobile-unit pc:text-[10px]">
+                    <Badge variant="outline" className="text-caption">
                       {t("selected")}
                     </Badge>
                   ) : null}
@@ -161,7 +166,7 @@ export function NewUserDialogStep2({
   return (
     <div className="space-y-4">
       <div className="text-sm font-medium flex items-center gap-2">
-        <HeartPulse className="w-4 h-4" /> {t("step2.title")}
+        <HugeIcon icon={HealthIcon} className="w-4 h-4" /> {t("step2.title")}
       </div>
       <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
         <div className="space-y-2">
@@ -189,10 +194,10 @@ export function NewUserDialogStep2({
       </div>
       <div className="text-mobile-caption pc:text-xs text-muted-foreground">{t("hint.hrRanges")}</div>
 
-      <div className="mt-2 rounded-md border border-neutral-200 dark:border-neutral-700 bg-neutral-50/60 dark:bg-neutral-800/30 p-3 space-y-3">
+      <div className="mt-2 rounded-card bg-surface p-4 space-y-3">
         <div className="flex items-center gap-2">
           <div className="text-mobile-caption pc:text-xs font-medium">{t("quickEstimate.title")}</div>
-          <Badge variant="outline" className="text-mobile-unit pc:text-[10px]">
+          <Badge variant="outline" className="text-caption">
             {t("quickEstimate.badge")}
           </Badge>
         </div>
@@ -231,7 +236,7 @@ export function NewUserDialogStep2({
           </Button>
         </div>
         <div className="flex items-start gap-2 text-mobile-caption pc:text-xs text-muted-foreground">
-          <Info className="w-3.5 h-3.5 mt-0.5" />
+          <HugeIcon icon={InformationCircleIcon} className="w-4 h-4 mt-1" />
           <p>{t("info.description")}</p>
         </div>
       </div>
@@ -281,7 +286,7 @@ export function NewUserDialogStep3({
   return (
     <div className="space-y-4">
       <div className="text-sm font-medium flex items-center gap-2">
-        <Bike className="w-4 h-4" /> {t("step3.title")}
+        <HugeIcon icon={Bicycle01Icon} className="w-4 h-4" /> {t("step3.title")}
       </div>
       <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
         <div className="space-y-2">
@@ -346,11 +351,11 @@ export function NewUserDialogHeader({
   t: TranslateFn;
 }) {
   return (
-    <AdaptiveDialogHeader className="shrink-0 p-0 sm:p-4 border-b border-neutral-200 dark:border-neutral-700">
+    <AdaptiveDialogHeader className="shrink-0 p-0 sm:p-4">
       <div className="space-y-2">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
           <AdaptiveDialogTitle className="text-lg flex items-center gap-2 font-semibold">
-            <Gauge className="w-5 h-5" /> {t("title")}
+            <HugeIcon icon={DashboardSpeed01Icon} className="w-5 h-5" /> {t("title")}
           </AdaptiveDialogTitle>
           <NewUserDialogStepIndicator step={step} t={t} />
         </div>

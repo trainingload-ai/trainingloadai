@@ -2,15 +2,16 @@
 
 import type { ReactNode } from "react";
 import {
-  AlignCenter,
-  AlignJustify,
-  AlignLeft,
-  AlignRight,
-  Check,
-  ChevronDown,
-} from "lucide-react";
+  ArrowDown01Icon,
+  TextAlignCenterIcon,
+  TextAlignJustifyCenterIcon,
+  TextAlignLeftIcon,
+  TextAlignRightIcon,
+  Tick02Icon,
+} from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import { useTranslations } from "next-intl";
-import { useMediaQuery } from "@/hooks/use-media-querry";
+import { useMediaQuery } from "@/hooks/use-mobile";
 import { MobileToolbarGroup, MobileToolbarItem } from "./mobile-toolbar-group";
 
 import { Button } from "@/components/ui/button";
@@ -61,19 +62,19 @@ export const AlignmentTooolbar = () => {
   const alignmentOptions: { value: AlignKey; icon: ReactNode }[] = [
     {
       value: "left",
-      icon: <AlignLeft className="h-4 w-4" />,
+      icon: <HugeIcon icon={TextAlignLeftIcon} className="h-4 w-4" />,
     },
     {
       value: "center",
-      icon: <AlignCenter className="h-4 w-4" />,
+      icon: <HugeIcon icon={TextAlignCenterIcon} className="h-4 w-4" />,
     },
     {
       value: "right",
-      icon: <AlignRight className="h-4 w-4" />,
+      icon: <HugeIcon icon={TextAlignRightIcon} className="h-4 w-4" />,
     },
     {
       value: "justify",
-      icon: <AlignJustify className="h-4 w-4" />,
+      icon: <HugeIcon icon={TextAlignJustifyCenterIcon} className="h-4 w-4" />,
     },
   ];
 
@@ -115,7 +116,7 @@ export const AlignmentTooolbar = () => {
                 {alignmentOptions[findIndex(currentTextAlign())]?.icon}
               </span>
               {alignLabel(currentTextAlign())}
-              <ChevronDown className="ml-2 h-4 w-4" />
+              <HugeIcon icon={ArrowDown01Icon} className="ml-2 h-4 w-4" />
             </Button>
           </DropdownMenuTrigger>
         </TooltipTrigger>
@@ -139,7 +140,7 @@ export const AlignmentTooolbar = () => {
               {alignLabel(option.value)}
 
               {option.value === currentTextAlign() && (
-                <Check className="ml-auto h-4 w-4" />
+                <HugeIcon icon={Tick02Icon} className="ml-auto h-4 w-4" />
               )}
             </DropdownMenuItem>
           ))}

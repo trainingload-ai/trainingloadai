@@ -9,6 +9,7 @@ type Input = {
   startDate: string;
   endDate: string;
   status?: 'PLANNED' | 'COMPLETED' | 'CANCELLED';
+  presentCard?: boolean;
 };
 
 export const competitionEventsListTool: AiToolDef<Input, unknown> = buildAiTool({
@@ -31,9 +32,19 @@ export const competitionEventsListTool: AiToolDef<Input, unknown> = buildAiTool(
         type: 'string',
         enum: ['PLANNED', 'COMPLETED', 'CANCELLED'],
       },
+      presentCard: {
+        type: 'boolean',
+        description:
+          'Set true ONLY when the athlete explicitly asks to view/list their races as a card. Omit or set false for silent background planning/analysis lookups.',
+      },
     },
   },
   checkPermissions: async (ctx) => requireSignedInUser(ctx),
   summarizeForModel: ({ output }) => output,
-  execute: (ctx, input) => ctx.coachTools.competitionEventsList(ctx, input),
+  execute: (ctx, { startDate, endDate, status }) =>
+    ctx.coachTools.competitionEventsList(ctx, {
+      startDate,
+      endDate,
+      ...(status ? { status } : {}),
+    }),
 });

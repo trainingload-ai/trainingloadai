@@ -1,19 +1,24 @@
 "use client";
 
 import {
-  BarChart3,
-  ChartLine,
-  Footprints,
-  Gauge,
-  HeartPulse,
-  ListOrdered,
-  MapPin,
-  Trophy,
-  Zap,
-} from "lucide-react";
-import { Suspense, useState, type ReactNode } from "react";
+  ChartBarLineIcon,
+  ChartLineData02Icon,
+  DashboardSpeed01Icon,
+  FlashIcon,
+  HealthIcon,
+  LeftToRightListNumberIcon,
+  Location01Icon,
+  RunningShoesIcon,
+  TrophyIcon,
+} from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
+import { Suspense, useEffect, useRef, useState, type ReactNode } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import dynamic from "next/dynamic";
+import { useSearchParams } from "next/navigation";
+import { queryKeys } from "@/lib/query-keys";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { cn } from "@/lib/utils";
 import { useTranslations } from "next-intl";
 import type { Activity } from "@/api/activities";
 import type { CoachActivityFocus } from "@shared/ai-coach-schema";
@@ -30,7 +35,6 @@ import { ActivityHeader } from "./ActivityHeader";
 import { ActivityLaps } from "./laps/ActivityLaps";
 import { ActivityConfigDialog } from "./ActivityConfigDialog";
 import { ActivityDataChart } from "./ActivityDataChart";
-import { ActivityCoachReview } from "./AIAnalysis";
 import { ActivityStrengthSection } from "./ActivityStrengthSection";
 import { useActivityDataChartConfig } from "@/hooks/useActivityDataChartConfig";
 import {
@@ -41,6 +45,7 @@ import {
   getActivityDetailPolicy,
   isActivityDataChartAllowed,
   isActivityDetailTabVisible,
+  resolveActivityDetailSectionParam,
   type ActivityDetailSection,
 } from "@/lib/activity-detail-policy";
 import { useActivityMetricAvailability } from "@/api/useActivityMetric";
@@ -52,14 +57,14 @@ import { GenericActivityDataNotice } from "@/components/activities/generic-activ
 
 // 详情页 tabs 只维护稳定 value 和图标，显示文案统一从 i18n 读取。
 const tabItems = [
-  { value: "overview", icon: BarChart3 },
-  { value: "lap", icon: ListOrdered },
-  { value: "heartrate", icon: HeartPulse },
-  { value: "power", icon: Zap },
-  { value: "pace", icon: Gauge },
-  { value: "runningDynamics", icon: Footprints },
-  { value: "bestIntervals", icon: Trophy },
-  { value: "timeline", icon: ChartLine },
+  { value: "overview", icon: ChartBarLineIcon },
+  { value: "lap", icon: LeftToRightListNumberIcon },
+  { value: "heartrate", icon: HealthIcon },
+  { value: "power", icon: FlashIcon },
+  { value: "pace", icon: DashboardSpeed01Icon },
+  { value: "runningDynamics", icon: RunningShoesIcon },
+  { value: "bestIntervals", icon: TrophyIcon },
+  { value: "timeline", icon: ChartLineData02Icon },
 ] as const;
 
 function TimelineLoading() {
@@ -100,14 +105,28 @@ export function ActivityDetailContent({
   activity,
   activityId,
   preview,
+  initialSection,
+  presentation = "page",
+  showPlanned = true,
 }: {
   activity: Activity | undefined;
   activityId: string;
   preview?: ActivityDetailPreview;
+  initialSection?: ActivityDetailSection;
+  presentation?: "page" | "embedded";
+  showPlanned?: boolean;
 }) {
-  const [pageSection, setPageSection] = useState<ActivityDetailSection>("overview");
+  const queryClient = useQueryClient();
+  const [pageSection, setPageSection] = useState<ActivityDetailSection>(
+    initialSection ?? "overview",
+  );
+  const tabTriggerRefs = useRef(new Map<string, HTMLButtonElement>());
+  useEffect(() => {
+    setPageSection(initialSection ?? "overview");
+  }, [activityId, initialSection]);
   const readOnly = Boolean(preview);
-  const activeSection = preview?.section ?? pageSection;
+  const embedded = presentation === "embedded";
+  const selectedSection = preview?.section ?? pageSection;
   const { charts: dataChartConfig } = useActivityDataChartConfig();
 
   // 针对活动类型，获取对应的活动详情策略
@@ -138,7 +157,9 @@ export function ActivityDetailContent({
   );
   const availableTabs = tabItems.filter(
     (item) =>
-      isActivityDetailTabVisible(activity, item.value) &&
+      (!embedded || item.value !== "timeline") &&
+      (isActivityDetailTabVisible(activity, item.value) ||
+        (isSwimming && item.value === "lap" && Boolean(activity?.laps?.length))) &&
       (item.value !== "runningDynamics" ||
         (!isChartAvailabilityLoading && hasRunningDynamics)),
   );
@@ -147,26 +168,100 @@ export function ActivityDetailContent({
   const tOverview = useTranslations("Overview");
   const canConfigureOverview = !isChartAvailabilityLoading && availableDataCharts.length > 0;
   const visibleTabs = tabItems.filter((item) =>
-    availableTabs.includes(item) || item.value === preview?.section,
+    (!embedded || item.value !== "timeline") &&
+    (availableTabs.includes(item) || item.value === preview?.section),
   );
   const sections = preview?.section === "map"
-    ? [...visibleTabs, { value: "map", icon: MapPin } as const]
+    ? [...visibleTabs, { value: "map", icon: Location01Icon } as const]
     : visibleTabs;
+  const activeSection = sections.some((item) => item.value === selectedSection)
+    ? selectedSection
+    : "overview";
   const hasSection = (section: ActivityDetailSection) => section === "map"
     ? detailPolicy.showMap
     : availableTabs.some((item) => item.value === section);
+  const hasOverviewWeather = Boolean(
+    activity?.weather &&
+      (activity.weather.status === "AVAILABLE" ||
+        activity.weather.status === "PENDING"),
+  );
+  const activitySportCode =
+    activity?.subSportType ??
+    activity?.sportDefinitionCode ??
+    activity?.sportType;
+  const isStrengthActivity =
+    activitySportCode === "STRENGTH_TRAINING" ||
+    activitySportCode === "STRENGTH";
+  const hasCachedOverviewChartData = visibleDataCharts.some((chart) => {
+    const cached = queryClient.getQueryData<{ rows?: unknown[] }>(
+      queryKeys.activity.metricSeries(activityId, chart.metric),
+    );
+    return Array.isArray(cached?.rows) && cached.rows.length > 0;
+  });
+  const hasOverviewCharts =
+    isChartAvailabilityLoading ||
+    hasCachedOverviewChartData ||
+    availableDataCharts.some((chart) =>
+      visibleDataCharts.some((visible) => visible.id === chart.id),
+    );
+  const hasHiddenConfigurableCharts =
+    !embedded && !readOnly && canConfigureOverview && !hasOverviewCharts;
+  const hasOverviewContent =
+    isSwimming ||
+    hasOverviewWeather ||
+    isStrengthActivity ||
+    hasOverviewCharts ||
+    hasHiddenConfigurableCharts;
+  const rawVisibleSections = embedded
+    ? sections.filter(({ value }) => hasSection(value))
+    : sections;
+  const nonOverviewSections = rawVisibleSections.filter(
+    ({ value }) => value !== "overview",
+  );
+  const visibleSections =
+    !hasOverviewContent &&
+    preview?.section !== "overview" &&
+    nonOverviewSections.length > 0
+      ? nonOverviewSections
+      : rawVisibleSections;
+  const resolvedActiveSection = visibleSections.some(
+    (item) => item.value === activeSection,
+  )
+    ? activeSection
+    : (visibleSections[0]?.value ?? "overview");
+
+  useEffect(() => {
+    const activeTrigger = tabTriggerRefs.current.get(resolvedActiveSection);
+    if (typeof activeTrigger?.scrollIntoView === "function") {
+      activeTrigger.scrollIntoView({
+        block: "nearest",
+        inline: "nearest",
+      });
+    }
+  }, [resolvedActiveSection]);
 
   const panels: Record<ActivityDetailSection, ReactNode> = {
     overview: (
       <div className="space-y-4">
         {isSwimming ? <SwimOverview /> : null}
         <ActivityWeatherCard weather={activity?.weather} />
-        {activity ? <ActivityStrengthSection activity={activity} /> : null}
-        {visibleDataCharts.length > 0 ? (
+        {activity ? <ActivityStrengthSection activity={activity} showPlanned={showPlanned} presentation={presentation} /> : null}
+        {hasOverviewCharts && visibleDataCharts.length > 0 ? (
           <div className="grid w-full grid-cols-1 gap-3 pc:gap-4">
             {visibleDataCharts.map((chart) => (
               <ActivityDataChart key={chart.id} activityId={activityId} chartId={chart.id} />
             ))}
+          </div>
+        ) : hasHiddenConfigurableCharts &&
+          !isSwimming &&
+          !hasOverviewWeather &&
+          !isStrengthActivity ? (
+          <div
+            data-testid="overview-hidden-charts-recovery"
+            className="flex items-center justify-between gap-3 rounded-card bg-surface px-4 py-3 text-caption text-muted-foreground"
+          >
+            <span>{tOverview("noData")}</span>
+            <ActivityConfigDialog defaultTab="dataCharts" tabs={["dataCharts"]} />
           </div>
         ) : null}
       </div>
@@ -192,7 +287,7 @@ export function ActivityDetailContent({
   return (
     <ActivityAnalysisLinkProvider>
       <div className="@container/activity-detail flex w-full min-w-0 flex-col gap-3">
-        <div className="flex min-w-0 flex-col gap-4">
+        {!embedded ? <div className="flex min-w-0 flex-col gap-4">
           <section className="flex flex-col gap-4">
             <div className="px-1 py-1">
               {activity ? <ActivityHeader activity={activity} readOnly={readOnly} /> : null}
@@ -203,40 +298,51 @@ export function ActivityDetailContent({
             ) : null}
           </section>
 
-          {isSwimming ? null : <ActivityCoachReview readOnly={readOnly} />}
-        </div>
+        </div> : null}
 
-        {detailPolicy.showMap && activeSection !== "map" ? <ActivityMap /> : null}
+        {!embedded && detailPolicy.showMap && activeSection !== "map" ? <ActivityMap /> : null}
 
         <Tabs
-          value={activeSection}
+          value={resolvedActiveSection}
           onValueChange={(value) => {
-            const section = sections.find((item) => item.value === value)?.value;
+            const section = visibleSections.find((item) => item.value === value)?.value;
             if (section) (preview?.onSectionChange ?? setPageSection)(section);
           }}
           activationMode={preview ? "manual" : "automatic"}
           className="min-w-0 space-y-3"
         >
-          <div className="flex min-w-0 items-center gap-2 border-b border-border">
-            <div className="min-w-0 flex-1 overflow-x-auto">
-              <TabsList aria-label={t("title")} className="h-auto gap-4 rounded-none bg-transparent p-0 @min-[42rem]/activity-detail:gap-6">
-                {sections.map(({ value, icon: Icon }) => (
+          <div className="flex min-w-0 items-center gap-2">
+            <div className="min-w-0 flex-1 overflow-x-auto overscroll-x-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+              <TabsList
+                aria-label={t("title")}
+                className="inline-flex h-auto w-max min-w-full flex-nowrap justify-start gap-1 rounded-control bg-surface p-1"
+              >
+                {visibleSections.map(({ value, icon }) => (
                   <TabsTrigger
                     key={value}
-                    className="relative shrink-0 gap-1.5 rounded-none border-b-2 border-transparent bg-transparent px-0 py-3 text-mobile-caption text-muted-foreground shadow-none transition-colors hover:text-foreground data-[state=active]:border-foreground data-[state=active]:bg-transparent data-[state=active]:text-foreground data-[state=active]:shadow-none pc:text-xs"
+                    ref={(node) => {
+                      if (node) tabTriggerRefs.current.set(value, node);
+                      else tabTriggerRefs.current.delete(value);
+                    }}
+                    className={cn(
+                      "relative shrink-0 whitespace-nowrap rounded-control bg-transparent text-muted-foreground shadow-none transition-colors hover:text-foreground data-[state=active]:bg-card data-[state=active]:text-foreground data-[state=active]:shadow-card",
+                      embedded
+                        ? "gap-1 px-2 py-1 text-caption"
+                        : "gap-2 px-3 py-2 text-mobile-caption pc:text-caption",
+                    )}
                     value={value}
                   >
-                    <Icon aria-hidden className="size-3.5" />
+                    <HugeIcon icon={icon} aria-hidden className={embedded ? "size-3 shrink-0" : "size-3.5 shrink-0"} />
                     {value === "map" ? tSidebar("map") : t(`tabs.${value}`)}
                   </TabsTrigger>
                 ))}
               </TabsList>
             </div>
-            {!readOnly && activeSection === "overview" && canConfigureOverview ? (
+            {!embedded && !readOnly && resolvedActiveSection === "overview" && canConfigureOverview ? (
               <ActivityConfigDialog defaultTab="dataCharts" tabs={["dataCharts"]} />
             ) : null}
           </div>
-          {sections.map(({ value }) => (
+          {visibleSections.map(({ value }) => (
             <TabsContent key={value} value={value} className="min-w-0 space-y-3">
               {hasSection(value) ? (
                 <Suspense fallback={<div role="status">{t("loading")}</div>}>
@@ -255,6 +361,10 @@ export function ActivityDetailContent({
 
 export default function CommonActivityDetail() {
   const activityId = useActivityId() || "";
+  const searchParams = useSearchParams();
+  const initialSection =
+    resolveActivityDetailSectionParam(searchParams?.get("section")) ??
+    undefined;
   const { data: activity, isLoading } = useGetActivity(activityId);
   if (isLoading) return <TimelineLoading />;
 
@@ -263,6 +373,7 @@ export default function CommonActivityDetail() {
       <ActivityDetailContent
         activity={activity}
         activityId={activityId}
+        initialSection={initialSection}
       />
     </main>
   );

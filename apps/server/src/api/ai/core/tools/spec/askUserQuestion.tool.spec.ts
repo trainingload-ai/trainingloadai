@@ -54,4 +54,36 @@ describe('ask_user_question response boundary', () => {
       code: 'USER_DECLINED_QUESTIONS',
     });
   });
+
+  it('allows omitting option description or passing an empty description string', async () => {
+    expect(
+      await validateAiToolInput(askUserQuestionTool, {} as AiToolContext, input),
+    ).toEqual({ ok: true });
+    expect(
+      await validateAiToolInput(askUserQuestionTool, {} as AiToolContext, {
+        questions: [
+          {
+            ...input.questions[0],
+            options: [
+              { value: 'three', label: '3 天', description: '' },
+              { value: 'four', label: '4 天', description: '   ' },
+            ],
+          },
+        ],
+      }),
+    ).toEqual({ ok: true });
+    expect(
+      await validateAiToolInput(askUserQuestionTool, {} as AiToolContext, {
+        questions: [
+          {
+            ...input.questions[0],
+            options: [
+              { value: 'three', label: '3 天', description: 123 as never },
+              { value: 'four', label: '4 天' },
+            ],
+          },
+        ],
+      }),
+    ).toMatchObject({ ok: false, code: 'INVALID_INPUT' });
+  });
 });

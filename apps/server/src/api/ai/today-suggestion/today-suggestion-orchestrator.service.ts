@@ -18,13 +18,17 @@ import { isTodaySuggestionWorkout } from '@shared/ai-today-suggestion-contract';
 import { stableJson } from '../core/ai-common.util';
 import { isCoachModelTimeoutError } from '../core/tool-loop-agent.runtime';
 import { acquireHashtextAdvisoryXactLock } from '@/prisma/hashtext-advisory-lock';
+import {
+  calendarDateInTimezone,
+  normalizeIanaTimezone,
+} from '@/timezone/athlete-timezone';
+import { todaySuggestionTimeContext } from './today-suggestion-time';
 import { PrismaService } from '@/prisma/prisma.service';
 import { TodaySuggestionAgentService } from './today-suggestion-agent.service';
 import { TodaySuggestionConstraintProjector } from './today-suggestion-constraint.projector';
 import { TodaySuggestionDeliveryPolicy } from './today-suggestion-delivery-policy';
 import { todaySuggestionHasExpectedScript } from './today-suggestion-draft.validator';
 import { TodaySuggestionEngagementService } from './today-suggestion-engagement.service';
-import { TodaySuggestionWorkoutGeneratorService } from './today-suggestion-workout-generator.service';
 import type {
   TodaySuggestionConstraintProjection,
   TodaySuggestionDraft,
@@ -80,6 +84,8 @@ function storedV2(value: unknown): TodaySuggestionV2 | null {
     typeof row.headline !== 'string' ||
     typeof row.summary !== 'string' ||
     typeof row.validUntil !== 'string' ||
+    !row.recommendation ||
+    typeof (row.recommendation as { kind?: unknown }).kind !== 'string' ||
     !row.delivery ||
     typeof row.delivery !== 'object'
   ) {
@@ -106,11 +112,34 @@ function storedV2(value: unknown): TodaySuggestionV2 | null {
   return row as unknown as TodaySuggestionV2;
 }
 
+function freshSnapshot(
+  row: {
+    generationToken: string;
+    validUntil: Date | null;
+    structuredResult: unknown;
+  } | null,
+  locale: string,
+  now = Date.now(),
+) {
+  if (!row?.validUntil || row.validUntil.getTime() <= now) return null;
+  const result = storedV2(row.structuredResult);
+  return result &&
+    result.suggestionId === row.generationToken &&
+    Date.parse(result.validUntil) > now &&
+    todaySuggestionHasExpectedScript(result, locale)
+    ? result
+    : null;
+}
+
 function keyContext(
   projection: TodaySuggestionConstraintProjection,
 ): Prisma.InputJsonValue {
   return jsonValue({
     factHash: projection.factHash,
+    memoryRevision: projection.memoryRevision,
+    ...(projection.trainingFactVersion !== undefined
+      ? { trainingFactVersion: projection.trainingFactVersion }
+      : {}),
     constraintHash: projection.constraintHash,
     continuityHash: projection.continuityHash,
     edition: projection.edition,
@@ -133,13 +162,67 @@ function cachedWeatherMatches(
   );
 }
 
-function keyContextTimezone(value: unknown): string | null {
+function keyContextText(
+  value: unknown,
+  key: 'timezone' | 'memoryRevision' | 'trainingFactVersion',
+) {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return null;
-  const timezone = (value as Record<string, unknown>).timezone;
-  return typeof timezone === 'string' && timezone.trim()
-    ? timezone.trim()
-    : null;
+  const text = (value as Record<string, unknown>)[key];
+  return typeof text === 'string' && text.trim() ? text.trim() : null;
 }
+
+function keyContextWeatherAttribution(
+  value: unknown,
+): TodaySuggestionResponseV2['weatherAttribution'] | undefined {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) {
+    return undefined;
+  }
+  const weatherImpact = (value as Record<string, unknown>).weatherImpact;
+  if (
+    !weatherImpact ||
+    typeof weatherImpact !== 'object' ||
+    Array.isArray(weatherImpact)
+  ) {
+    return undefined;
+  }
+  const attribution = (weatherImpact as Record<string, unknown>).attribution;
+  if (
+    !attribution ||
+    typeof attribution !== 'object' ||
+    Array.isArray(attribution)
+  ) {
+    return undefined;
+  }
+  const serviceName = (attribution as Record<string, unknown>).serviceName;
+  if (typeof serviceName !== 'string' || !serviceName.trim()) {
+    return undefined;
+  }
+  const legalPageUrl = (attribution as Record<string, unknown>).legalPageUrl;
+  return {
+    serviceName: serviceName.trim(),
+    modified: true,
+    ...(typeof legalPageUrl === 'string' && legalPageUrl.trim()
+      ? { legalPageUrl: legalPageUrl.trim() }
+      : {}),
+  };
+}
+
+const snapshotSelect = {
+  date: true,
+  keyContext: true,
+  structuredResult: true,
+  generationToken: true,
+  validUntil: true,
+  generatedAt: true,
+  tags: true,
+} satisfies Prisma.AiTodaySuggestionSelect;
+
+const cacheSelect = {
+  ...snapshotSelect,
+  id: true,
+  constraintHash: true,
+  signatureHash: true,
+} satisfies Prisma.AiTodaySuggestionSelect;
 
 @Injectable()
 export class TodaySuggestionOrchestratorService {
@@ -150,22 +233,207 @@ export class TodaySuggestionOrchestratorService {
     private readonly prisma: PrismaService,
     private readonly projector: TodaySuggestionConstraintProjector,
     private readonly agent: TodaySuggestionAgentService,
-    private readonly workoutGenerator: TodaySuggestionWorkoutGeneratorService,
     private readonly delivery: TodaySuggestionDeliveryPolicy,
     private readonly engagement: TodaySuggestionEngagementService,
     private readonly generations: TodaySuggestionGenerationService,
     @Optional() private readonly guidance?: TodaySuggestionGuidanceLifecycle,
   ) {}
 
-  get(args: {
+  /**
+   * Read-only lookup for pre-seeded Public Demo snapshots. Avoids live fact
+   * hash mismatches, generation locks, and writes on read-only demo accounts.
+   */
+  private async peekPublicDemoSnapshot(args: {
+    userId: string;
+    locale: string;
+  }): Promise<TodaySuggestionResponseV2 | null> {
+    if (typeof this.prisma.aiTodaySuggestion.findFirst !== 'function') {
+      return null;
+    }
+    const row = await this.prisma.aiTodaySuggestion.findFirst({
+      select: snapshotSelect,
+      where: {
+        userId: args.userId,
+        locale: args.locale,
+      },
+      orderBy: [{ date: 'desc' }, { updatedAt: 'desc' }],
+    });
+    if (!row) return null;
+    const stored = storedV2(row.structuredResult);
+    if (
+      !stored ||
+      stored.suggestionId !== row.generationToken ||
+      !todaySuggestionHasExpectedScript(stored, args.locale)
+    ) {
+      return null;
+    }
+    const now = Date.now();
+    const existingValidUntil = Date.parse(stored.validUntil);
+    const validUntil =
+      Number.isFinite(existingValidUntil) && existingValidUntil > now
+        ? stored.validUntil
+        : new Date(now + 12 * 60 * 60_000).toISOString();
+    const weatherAttribution = keyContextWeatherAttribution(row.keyContext);
+    return {
+      ...this.present(
+        {
+          ...stored,
+          validUntil,
+          delivery: {
+            state: 'CACHED',
+            reasonCode: 'CACHE_HIT',
+            generatedAt: row.generatedAt.toISOString(),
+            cached: true,
+          },
+        },
+        row.tags,
+        {
+          locale: args.locale,
+          allowAi: true,
+          featureAllowed: true,
+        },
+      ),
+      ...(weatherAttribution ? { weatherAttribution } : {}),
+    };
+  }
+
+  /** Fast, read-only snapshot lookup for BFF prefetch; never triggers LLM generation or locks. */
+  async peekCached(args: {
+    userId: string;
+    locale: string;
+    timezone?: string | null;
+    allowAi: boolean;
+    publicDemo?: boolean;
+  }): Promise<TodaySuggestionResponseV2 | null> {
+    if (!args.allowAi) return null;
+    if (args.publicDemo) {
+      const demoSnapshot = await this.peekPublicDemoSnapshot({
+        userId: args.userId,
+        locale: args.locale,
+      });
+      if (demoSnapshot) return demoSnapshot;
+    }
+    const now = new Date();
+    const resolvedTimezone = normalizeIanaTimezone(args.timezone);
+    const date = resolvedTimezone
+      ? calendarDateInTimezone(now, resolvedTimezone)
+      : null;
+    const cached = date
+      ? await this.prisma.aiTodaySuggestion.findUnique({
+          select: snapshotSelect,
+          where: {
+            ai_today_suggestion_user_locale_date_unique: {
+              userId: args.userId,
+              locale: args.locale,
+              date,
+            },
+          },
+        })
+      : typeof this.prisma.aiTodaySuggestion.findFirst === 'function'
+        ? await this.prisma.aiTodaySuggestion.findFirst({
+            select: snapshotSelect,
+            where: {
+              userId: args.userId,
+              locale: args.locale,
+              validUntil: { gt: now },
+            },
+            orderBy: { updatedAt: 'desc' },
+          })
+        : null;
+    const cachedResult = freshSnapshot(cached, args.locale, now.getTime());
+    if (!cached || !cachedResult) return null;
+    const cachedIsGenerated =
+      cachedResult.delivery.state === 'GENERATED' ||
+      cachedResult.delivery.state === 'CACHED';
+    if (!cachedIsGenerated) return null;
+    const memoryRevision = keyContextText(cached.keyContext, 'memoryRevision');
+    if (!memoryRevision) return null;
+    const cachedZone = normalizeIanaTimezone(
+      keyContextText(cached.keyContext, 'timezone') ?? 'UTC',
+    );
+    if (!cachedZone) return null;
+    const requestZone = resolvedTimezone ?? cachedZone;
+    if (cached.date !== (date ?? calendarDateInTimezone(now, requestZone))) {
+      return null;
+    }
+    const context = await this.projector.readCacheContext(
+      args.userId,
+      requestZone,
+    );
+    const effectiveTimezone = context.timezone ?? requestZone;
+    const cachedTrainingFactVersion = keyContextText(
+      cached.keyContext,
+      'trainingFactVersion',
+    );
+    const liveTrainingFactVersion =
+      'trainingFactVersion' in context
+        ? (context.trainingFactVersion ?? null)
+        : undefined;
+    const trainingFactMismatch =
+      (cachedTrainingFactVersion !== null ||
+        liveTrainingFactVersion !== undefined) &&
+      (!cachedTrainingFactVersion ||
+        !liveTrainingFactVersion ||
+        cachedTrainingFactVersion !== liveTrainingFactVersion);
+    if (
+      !context.allowed ||
+      cachedZone !== effectiveTimezone ||
+      context.memoryRevision !== memoryRevision ||
+      trainingFactMismatch ||
+      (effectiveTimezone !== requestZone &&
+        cached.date !== calendarDateInTimezone(now, effectiveTimezone))
+    ) {
+      return null;
+    }
+    if (cachedResult.recommendation.kind === 'TRAIN') {
+      // A state refresh can expire the snapshot well before local midnight.
+      const { minutesUntilDayEnd } = todaySuggestionTimeContext(
+        cached.date,
+        effectiveTimezone,
+        now,
+      );
+      if (
+        (cachedResult.recommendation.durationMinutes ?? 0) > minutesUntilDayEnd
+      ) {
+        return null;
+      }
+    }
+    return this.present(
+      {
+        ...cachedResult,
+        delivery: {
+          state: 'CACHED',
+          reasonCode: 'CACHE_HIT',
+          generatedAt: cached.generatedAt.toISOString(),
+          cached: true,
+        },
+      },
+      cached.tags,
+      {
+        locale: args.locale,
+        allowAi: true,
+        featureAllowed: true,
+      },
+    );
+  }
+
+  async get(args: {
     userId: string;
     locale: string;
     timezone?: string | null;
     location?: TodayWeatherLocation | null;
     allowAi: boolean;
     allowWithoutConsent?: boolean;
+    publicDemo?: boolean;
     signal?: AbortSignal;
   }) {
+    if (args.publicDemo) {
+      const demoSnapshot = await this.peekPublicDemoSnapshot({
+        userId: args.userId,
+        locale: args.locale,
+      });
+      if (demoSnapshot) return demoSnapshot;
+    }
     return this.serialized(args.userId, async () => {
       const trace: TodaySuggestionDeliveryTrace = { attempts: [] };
       const result = await this.generate(args, trace);
@@ -201,18 +469,30 @@ export class TodaySuggestionOrchestratorService {
     waitAttempt = 0,
   ): Promise<TodaySuggestionResponseV2> {
     let projection = await this.projector.project(args);
-    const reconciled = await this.guidance?.reconcile(projection);
-    if (reconciled?.changed) projection = await this.projector.project(args);
-    const cached = await this.prisma.aiTodaySuggestion.findUnique({
-      where: {
-        ai_today_suggestion_user_locale_date_unique: {
-          userId: args.userId,
-          locale: args.locale,
-          date: projection.date,
+    const findCachedForDate = (date: string) =>
+      this.prisma.aiTodaySuggestion.findUnique({
+        select: cacheSelect,
+        where: {
+          ai_today_suggestion_user_locale_date_unique: {
+            userId: args.userId,
+            locale: args.locale,
+            date,
+          },
         },
-      },
-    });
-    const cachedResult = storedV2(cached?.structuredResult);
+      });
+    const [reconciled, initialCached] = await Promise.all([
+      this.guidance?.reconcile(projection),
+      findCachedForDate(projection.date),
+    ]);
+    let cached = initialCached;
+    if (reconciled?.changed) {
+      const previousDate = projection.date;
+      projection = await this.projector.project(args);
+      if (projection.date !== previousDate) {
+        cached = await findCachedForDate(projection.date);
+      }
+    }
+    const cachedResult = freshSnapshot(cached, args.locale);
     const cachedIsGenerated =
       cachedResult?.delivery.state === 'GENERATED' ||
       cachedResult?.delivery.state === 'CACHED';
@@ -222,7 +502,6 @@ export class TodaySuggestionOrchestratorService {
     if (
       cached &&
       cachedResult &&
-      todaySuggestionHasExpectedScript(cachedResult, args.locale) &&
       (cachedIsGenerated ||
         (cachedResult.delivery.state === 'AI_UNAVAILABLE' &&
           ['AI_DISABLED', 'ACCESS_DENIED'].includes(
@@ -232,18 +511,47 @@ export class TodaySuggestionOrchestratorService {
       cached.constraintHash === projection.constraintHash &&
       cached.signatureHash === projection.factHash &&
       cachedWeatherMatches(cached.keyContext, projection) &&
-      cached.validUntil &&
-      cached.validUntil.getTime() > Date.now() &&
       (cachedResult.recommendation.kind !== 'TRAIN' ||
         (cachedResult.recommendation.durationMinutes ?? 0) <=
           (projection.minutesUntilDayEnd ?? 1_440))
     ) {
       if (trace.attempts.length > 0) trace.date = projection.date;
-      if (keyContextTimezone(cached.keyContext) !== projection.timezone) {
-        await this.prisma.aiTodaySuggestion.update({
-          where: { id: cached.id },
-          data: { keyContext: keyContext(projection) },
-        });
+      if (
+        keyContextText(cached.keyContext, 'timezone') !== projection.timezone
+      ) {
+        const updateTimezone = async (
+          db: Pick<PrismaService, 'aiTodaySuggestion'> & {
+            $executeRawUnsafe?: (...args: unknown[]) => Promise<unknown>;
+            $queryRawUnsafe?: (...args: unknown[]) => Promise<unknown>;
+          },
+        ) => {
+          await acquireHashtextAdvisoryXactLock(
+            db,
+            `today-advice:${args.userId}:${args.locale}:${projection.date}`,
+          );
+          if (typeof db.aiTodaySuggestion.updateMany === 'function') {
+            await db.aiTodaySuggestion.updateMany({
+              where: {
+                id: cached.id,
+                generationToken: cached.generationToken,
+              },
+              data: { keyContext: keyContext(projection) },
+            });
+          } else {
+            await db.aiTodaySuggestion.update({
+              where: { id: cached.id },
+              data: { keyContext: keyContext(projection) },
+            });
+          }
+        };
+        if (typeof this.prisma.$transaction === 'function') {
+          await this.prisma.$transaction((tx) => updateTimezone(tx));
+        } else {
+          await this.prisma.aiTodaySuggestion.update({
+            where: { id: cached.id },
+            data: { keyContext: keyContext(projection) },
+          });
+        }
       }
       await this.engagement.rollover({
         userId: args.userId,
@@ -333,7 +641,6 @@ export class TodaySuggestionOrchestratorService {
     let model: string | null = null;
     let runId: string | null = null;
     let attempt: TodaySuggestionAttempt | undefined;
-    let workoutRunId: string | null = null;
     let generatedAt: Date | null = null;
 
     if (!projection.allowAi || !projection.featureAllowed) {
@@ -374,52 +681,13 @@ export class TodaySuggestionOrchestratorService {
           attempt = { runId: run.runId };
           trace.attempts.push(attempt);
         }
-        draft = run.draft;
+        draft = {
+          ...run.draft,
+          preferredIntent: 'ASK_COACH',
+          secondaryIntents: [],
+          generatedWorkout: undefined,
+        };
         lease.failure = undefined;
-        if (draft.preferredIntent === 'CREATE_TODAY_WORKOUT') {
-          const workoutController = new AbortController();
-          const workoutTimeout = setTimeout(
-            () => workoutController.abort('timeout'),
-            60_000,
-          );
-          try {
-            const generated = await this.workoutGenerator.generate({
-              projection,
-              draft,
-              signal: workoutController.signal,
-              allowWithoutConsent: args.allowWithoutConsent,
-            });
-            if (
-              draft.trainingBasis?.kind === 'ADDITIONAL' &&
-              !isTodaySuggestionWorkout(generated.workout)
-            )
-              throw new Error(
-                'TODAY_SUGGESTION_OUTPUT_REJECTED_ADDITIONAL_WORKOUT',
-              );
-            draft = { ...draft, generatedWorkout: generated.workout };
-            workoutRunId = generated.runId;
-          } catch (error) {
-            if (draft.trainingBasis?.kind === 'ADDITIONAL')
-              throw Object.assign(
-                new Error(
-                  'TODAY_SUGGESTION_OUTPUT_REJECTED_ADDITIONAL_WORKOUT',
-                ),
-                { cause: error },
-              );
-            this.logger.warn(
-              `[AI][today-suggestion-workout] unavailable userId=${args.userId} date=${projection.date} reason=${this.errorMessage(error)}`,
-            );
-            draft = {
-              ...draft,
-              preferredIntent: null,
-              secondaryIntents: draft.secondaryIntents.filter(
-                (intent) => intent !== 'CREATE_TODAY_WORKOUT',
-              ),
-            };
-          } finally {
-            clearTimeout(workoutTimeout);
-          }
-        }
         provider = run.provider;
         model = run.model;
         runId = run.runId;
@@ -468,7 +736,6 @@ export class TodaySuggestionOrchestratorService {
       lease.failure ??= 'FACTS_CHANGED';
       generatedAt = null;
       runId = null;
-      workoutRunId = null;
       provider = null;
       model = null;
     }
@@ -496,7 +763,6 @@ export class TodaySuggestionOrchestratorService {
       state,
       reasonCode,
       runId ?? 'no-run',
-      workoutRunId ?? 'no-workout-run',
     ]);
     const delivered = this.delivery.build({
       projection,
@@ -562,24 +828,22 @@ export class TodaySuggestionOrchestratorService {
         `today-advice:${args.userId}:${args.locale}:${projection.date}`,
       );
       const current = await tx.aiTodaySuggestion.findUnique({
+        select: cacheSelect,
         where: write.where,
       });
-      const currentResult = storedV2(current?.structuredResult);
+      const currentResult = freshSnapshot(current, args.locale);
       if (
         state !== 'GENERATED' &&
         current &&
         currentResult &&
-        todaySuggestionHasExpectedScript(currentResult, args.locale) &&
         ['GENERATED', 'CACHED'].includes(currentResult.delivery.state) &&
         current.signatureHash === projection.factHash &&
         current.constraintHash === projection.constraintHash &&
-        current.validUntil &&
-        current.validUntil.getTime() > Date.now() &&
         cachedWeatherMatches(current.keyContext, projection)
       ) {
         return current;
       }
-      return tx.aiTodaySuggestion.upsert(write);
+      return tx.aiTodaySuggestion.upsert({ ...write, select: cacheSelect });
     });
     const persistedResult = storedV2(persisted.structuredResult) ?? result;
     await this.engagement.rollover({
@@ -661,11 +925,58 @@ export class TodaySuggestionOrchestratorService {
         recommendation: { kind: 'REST' },
         confidence: 'MEDIUM',
         evidenceCodes: ['HIGH_CONCERN'],
-        preferredIntent: projection.activeDecisionId
-          ? 'OPEN_DECISION'
-          : 'ASK_COACH',
+        preferredIntent: 'ASK_COACH',
         secondaryIntents: [],
         tags: [t('today.needRecovery')],
+      };
+    }
+    const constraints = projection.constraints ?? [];
+    if (constraints.includes('TODAY_DAY_MARKER_SICK')) {
+      return {
+        headline: t('today.dayMarkerSick'),
+        summary: t('today.dayMarkerSickBody'),
+        recommendation: { kind: 'REST' },
+        confidence: 'HIGH',
+        evidenceCodes: ['TODAY_DAY_MARKER_SICK'],
+        preferredIntent: 'ASK_COACH',
+        secondaryIntents: [],
+        tags: [t('today.needRecovery')],
+      };
+    }
+    if (constraints.includes('TODAY_DAY_MARKER_INJURED')) {
+      return {
+        headline: t('today.dayMarkerInjured'),
+        summary: t('today.dayMarkerInjuredBody'),
+        recommendation: { kind: 'REST' },
+        confidence: 'HIGH',
+        evidenceCodes: ['TODAY_DAY_MARKER_INJURED'],
+        preferredIntent: 'ASK_COACH',
+        secondaryIntents: [],
+        tags: [t('today.needRecovery')],
+      };
+    }
+    if (constraints.includes('TODAY_DAY_MARKER_REST')) {
+      return {
+        headline: t('today.dayMarkerRest'),
+        summary: t('today.dayMarkerRestBody'),
+        recommendation: { kind: 'REST' },
+        confidence: 'HIGH',
+        evidenceCodes: ['TODAY_DAY_MARKER_REST'],
+        preferredIntent: 'ASK_COACH',
+        secondaryIntents: [],
+        tags: [t('today.rest')],
+      };
+    }
+    if (constraints.includes('TODAY_DAY_MARKER_VACATION')) {
+      return {
+        headline: t('today.dayMarkerVacation'),
+        summary: t('today.dayMarkerVacationBody'),
+        recommendation: { kind: 'REST' },
+        confidence: 'HIGH',
+        evidenceCodes: ['TODAY_DAY_MARKER_VACATION'],
+        preferredIntent: 'ASK_COACH',
+        secondaryIntents: [],
+        tags: [t('today.rest')],
       };
     }
     if (projection.userFeedback?.feedback === 'REST_TODAY') {
@@ -675,9 +986,7 @@ export class TodaySuggestionOrchestratorService {
         recommendation: { kind: 'REST' },
         confidence: 'HIGH',
         evidenceCodes: [],
-        preferredIntent: projection.tomorrowWorkouts.length
-          ? 'VIEW_TOMORROW'
-          : null,
+        preferredIntent: 'ASK_COACH',
         secondaryIntents: [],
         tags: [t('today.rest')],
       };
@@ -693,9 +1002,7 @@ export class TodaySuggestionOrchestratorService {
         recommendation: { kind: 'RECOVER' },
         confidence: 'MEDIUM',
         evidenceCodes: [],
-        preferredIntent: projection.tomorrowWorkouts.length
-          ? 'VIEW_TOMORROW'
-          : null,
+        preferredIntent: 'ASK_COACH',
         secondaryIntents: [],
         tags: [t('today.recovery')],
       };
@@ -707,35 +1014,68 @@ export class TodaySuggestionOrchestratorService {
         recommendation: { kind: 'RECOVER' },
         confidence: 'LOW',
         evidenceCodes: [],
-        preferredIntent: projection.activePlan ? 'OPEN_PLAN' : null,
+        preferredIntent: 'ASK_COACH',
         secondaryIntents: [],
         tags: [],
       };
     }
     const sharedMemory = (
       projection.lightContext?.sharedFacts as
-        | { memory?: { items?: Array<{ category?: string; kind?: string }> } }
+        | {
+            memory?: {
+              items?: Array<{ category?: string; kind?: string }>;
+              markdown?: string;
+              disabled?: boolean;
+              unavailable?: boolean;
+            };
+          }
         | undefined
     )?.memory;
-    if (
+    const hasLegacyMemoryConstraint = Boolean(
       sharedMemory?.items?.some(
         (item) =>
           item.kind === 'CONSTRAINT' ||
           ['pain', 'illness', 'recovery', 'fatigue'].includes(
             item.category ?? '',
           ),
-      )
-    )
+      ),
+    );
+    const hasUnverifiedMarkdownMemory = Boolean(
+      sharedMemory?.unavailable ||
+        (!sharedMemory?.disabled &&
+          typeof sharedMemory?.markdown === 'string' &&
+          sharedMemory.markdown.trim().length > 0),
+    );
+    const current = projection.todayWorkouts.find((workout) =>
+      ['PLANNED', 'IN_PROGRESS'].includes(workout.status),
+    );
+    if (hasLegacyMemoryConstraint || hasUnverifiedMarkdownMemory) {
+      const scheduledPrefix = current?.name?.trim()
+        ? `${current.name.trim()}: `
+        : '';
       return {
         headline: t('today.lowDemand'),
-        summary: t('today.memorySummary'),
+        summary: `${scheduledPrefix}${t('today.memorySummary')}`,
+        recommendation: { kind: 'RECOVER' },
+        confidence: 'LOW',
+        evidenceCodes: current ? ['TODAY_WORKOUT_AVAILABLE'] : [],
+        preferredIntent: 'ASK_COACH',
+        secondaryIntents: [],
+        tags: current ? [t('today.scheduled')] : [],
+      };
+    }
+    if (projection.pendingCalendarDraftReadStatus === 'UNAVAILABLE') {
+      return {
+        headline: t('today.keepConfirmed'),
+        summary: t('today.decisionUnavailable'),
         recommendation: { kind: 'RECOVER' },
         confidence: 'LOW',
         evidenceCodes: [],
-        preferredIntent: null,
+        preferredIntent: 'ASK_COACH',
         secondaryIntents: [],
         tags: [],
       };
+    }
     const matching = (
       projection.lightContext?.workoutMatching as
         | Array<{
@@ -760,14 +1100,11 @@ export class TodaySuggestionOrchestratorService {
         recommendation: { kind: 'RECOVER' },
         confidence: 'LOW',
         evidenceCodes: ['RECENT_ACTIVITY'],
-        preferredIntent: 'OPEN_ACTIVITY_REVIEW',
-        secondaryIntents: ['ASK_COACH'],
+        preferredIntent: 'ASK_COACH',
+        secondaryIntents: [],
         tags: [],
       };
     }
-    const current = projection.todayWorkouts.find((workout) =>
-      ['PLANNED', 'IN_PROGRESS'].includes(workout.status),
-    );
     if (projection.activeDecisionId) {
       return {
         headline: t('today.unapplied'),
@@ -775,8 +1112,8 @@ export class TodaySuggestionOrchestratorService {
         recommendation: { kind: 'ADJUST_PLAN' },
         confidence: 'MEDIUM',
         evidenceCodes: projection.activePlan ? ['PLAN_CONTEXT'] : [],
-        preferredIntent: projection.activePlan ? 'OPEN_PLAN' : null,
-        secondaryIntents: ['OPEN_DECISION'],
+        preferredIntent: 'ASK_COACH',
+        secondaryIntents: [],
         tags: [],
       };
     }
@@ -799,14 +1136,14 @@ export class TodaySuggestionOrchestratorService {
         },
         confidence: 'MEDIUM',
         evidenceCodes: ['TODAY_WORKOUT_AVAILABLE'],
-        preferredIntent: 'OPEN_TODAY_WORKOUT',
+        preferredIntent: 'ASK_COACH',
         secondaryIntents: [],
         tags: [t('today.scheduled')],
       };
     }
     if (
       (projection.todayActivityCount ?? 0) > 0 ||
-      projection.constraints.includes('TODAY_WORKOUT_COMPLETED')
+      constraints.includes('TODAY_WORKOUT_COMPLETED')
     ) {
       const recent =
         (projection.todayActivityCount ?? 0) > 0 &&
@@ -849,10 +1186,8 @@ export class TodaySuggestionOrchestratorService {
         recommendation: { kind: 'RECOVER' },
         confidence: 'MEDIUM',
         evidenceCodes: ['RECENT_ACTIVITY'],
-        preferredIntent: null,
-        secondaryIntents: projection.latestActivityId
-          ? ['OPEN_ACTIVITY_REVIEW']
-          : [],
+        preferredIntent: 'ASK_COACH',
+        secondaryIntents: [],
         tags: [],
       };
     }
@@ -865,14 +1200,14 @@ export class TodaySuggestionOrchestratorService {
         evidenceCodes: hasRecentTrainingActivity(projection)
           ? ['RECENT_ACTIVITY']
           : [],
-        preferredIntent: null,
-        secondaryIntents: projection.activePlan ? ['OPEN_PLAN'] : [],
+        preferredIntent: 'ASK_COACH',
+        secondaryIntents: [],
         tags: [],
       };
     }
     if (
-      projection.constraints.includes('ACTIVITY_PROCESSING_PENDING') ||
-      projection.constraints.includes('WAITING_FOR_DATA')
+      constraints.includes('ACTIVITY_PROCESSING_PENDING') ||
+      constraints.includes('WAITING_FOR_DATA')
     ) {
       return {
         headline: t('today.processing'),
@@ -880,14 +1215,12 @@ export class TodaySuggestionOrchestratorService {
         recommendation: { kind: 'RECOVER' },
         confidence: 'LOW',
         evidenceCodes: ['ACTIVITY_PROCESSING_PENDING'],
-        preferredIntent: null,
+        preferredIntent: 'ASK_COACH',
         secondaryIntents: [],
         tags: [],
       };
     }
-    const noActivity = projection.constraints.includes(
-      'NEVER_RECORDED_ACTIVITY',
-    );
+    const noActivity = constraints.includes('NEVER_RECORDED_ACTIVITY');
     const coachAvailable = todaySuggestionCoachAvailable(projection);
     return {
       headline: t('today.missingActivity'),
@@ -898,19 +1231,9 @@ export class TodaySuggestionOrchestratorService {
         : t('today.staleActivity'),
       recommendation: { kind: noActivity ? 'SYNC_DATA' : 'CHECK_IN' },
       confidence: 'LOW',
-      evidenceCodes: projection.constraints,
-      preferredIntent: noActivity
-        ? 'OPEN_IMPORT'
-        : coachAvailable
-          ? 'ASK_COACH'
-          : null,
-      secondaryIntents: projection.activePlan
-        ? coachAvailable
-          ? ['OPEN_PLAN', 'ASK_COACH']
-          : ['OPEN_PLAN']
-        : coachAvailable
-          ? ['ASK_COACH']
-          : [],
+      evidenceCodes: constraints,
+      preferredIntent: coachAvailable ? 'ASK_COACH' : null,
+      secondaryIntents: [],
       tags: [t('today.moreContext')],
     };
   }
@@ -944,7 +1267,7 @@ export class TodaySuggestionOrchestratorService {
   private present(
     result: TodaySuggestionV2,
     rawTags: unknown,
-    projection: TodaySuggestionConstraintProjection,
+    projection: Parameters<TodaySuggestionDeliveryPolicy['localize']>[1],
   ): TodaySuggestionResponseV2 {
     result = this.delivery.localize(result, projection);
     const tags = Array.isArray(rawTags)

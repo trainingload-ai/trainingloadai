@@ -91,8 +91,8 @@ describe("MobileSheet", () => {
       await screen.findByRole("heading", { name: "Day details" }),
     ).toBeVisible();
     expect(screen.getByRole("dialog")).toHaveClass(
-      "bg-background",
-      "text-foreground",
+      "bg-popover",
+      "text-popover-foreground",
       "overscroll-contain",
     );
     await user.click(screen.getByRole("button", { name: "close" }));

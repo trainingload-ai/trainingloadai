@@ -1,18 +1,18 @@
 ---
-title: Gestire un'istanza self-host
-description: Usa il comando di gestione supportato per controlli di salute, log, backup, ripristino, aggiornamento, rollback e arresto.
+title: Gestisci un’istanza self-host
+description: Usa la CLI ufficiale di gestione per controlli di stato, log, avvio/arresto, backup, ripristino, aggiornamento e rollback.
 ---
 
-# Gestire un'istanza self-host
+# Gestisci un’istanza self-host
 
-Gestisci l'istanza tramite `./self-host <command> --json` su Linux, macOS e WSL2, oppure `.\self-host.ps1 <command> --json` in Windows PowerShell. Il comando di gestione preserva le regole di validazione, locking, audit e sicurezza dei dati della release.
+Gestisci la tua istanza con `./self-host <comando> --json` su Linux, macOS e WSL2, oppure `.\self-host.ps1 <comando> --json` in Windows PowerShell. Usare la CLI unificata mantiene attivi controlli di configurazione, blocchi operativi, log di audit e protezioni dei dati.
 
 ## Prima di iniziare
 
-- Mantieni riservati la directory della release installata e il file `.env.selfhost`.
-- Valuta le automazioni in base ai campi JSON `ok`, `exitCode`, `error.code` e `details`, non ai messaggi leggibili da persona.
-- Esegui lo stesso comando con `--dry-run` prima di ogni operazione che modifica lo stato.
-- Non usare mai `docker compose down -v`, non eliminare i marcatori del ciclo di vita e non eseguire downgrade manuali del database.
+- Tieni privata la cartella della release installata e il suo file `.env.selfhost`.
+- Negli script di automazione affidati ai campi JSON `ok`, `exitCode`, `error.code` e `details` invece di analizzare il testo leggibile.
+- Esegui lo stesso identico comando e gli stessi flag con `--dry-run` prima di ogni operazione che modifica lo stato dell’istanza.
+- Non eseguire mai `docker compose down -v`, non eliminare i file marker di ciclo di vita e non eseguire mai downgrade manuali del database.
 
 ## Controlla stato, salute e log
 
@@ -22,7 +22,7 @@ Gestisci l'istanza tramite `./self-host <command> --json` su Linux, macOS e WSL2
 ./self-host logs --tail 200 --service server --service client --json
 ```
 
-`status` fornisce un'istantanea delimitata del runtime. `doctor` controlla configurazione attendibile, risorse dell'host, percorsi dati, stato del database, disponibilità e provider abilitati. I log sono oscurati e limitati, ma possono comunque contenere dati operativi: esaminali prima di condividerli.
+`status` restituisce un riepilogo compatto dello stato in esecuzione. `doctor` controlla configurazione, risorse dell’host, percorsi dati, stato del database, prontezza dei servizi e provider configurati. I log vengono oscurati e limitati automaticamente, ma possono ancora contenere dati di allenamento o dell’account—controllali in locale prima di condividerli.
 
 ## Avvio e arresto
 
@@ -34,7 +34,7 @@ Gestisci l'istanza tramite `./self-host <command> --json` su Linux, macOS e WSL2
 ./self-host stop --json
 ```
 
-L'arresto preserva container, configurazione e dati persistenti. Per rimuovere le risorse di runtime conservando i dati, usa il flusso `uninstall` documentato; non rimuovere i volumi manualmente.
+L’arresto conserva container, configurazione e dati persistenti. Per rimuovere i container di esecuzione mantenendo i tuoi dati di allenamento, usa la procedura documentata di `uninstall` invece di eliminare manualmente i volumi Docker.
 
 ## Crea un backup verificato
 
@@ -43,11 +43,11 @@ L'arresto preserva container, configurazione e dati persistenti. Per rimuovere l
 ./self-host backup --output weekly-<yyyy-mm-dd> --json
 ```
 
-Un backup contiene un dump logico di PostgreSQL e i file caricati autorevoli. Esclude cache, diagnostica, bootstrap token, stato privato TLS, dati di elevazione locale e valori secret. Conserva il pacchetto completato su storage cifrato fuori dall'host e verificalo periodicamente su una destinazione pulita e isolata.
+Un backup include il dump logico di PostgreSQL e i file di attività caricati. Esclude cache, diagnostica, bootstrap token, stato privato TLS, dati altimetrici locali e segreti in chiaro. Conserva il pacchetto completato su un archivio cifrato esterno all’host e verificalo periodicamente su un’istanza di prova pulita e separata.
 
 ## Ripristina in sicurezza
 
-Ripristina solo su una destinazione appena inizializzata, della stessa versione esatta, con database e caricamenti autorevoli vuoti:
+Ripristina solo in una nuova istanza di destinazione appena inizializzata, della stessa identica versione, con database e cartella upload vuoti:
 
 ```bash
 ./self-host restore /secure/path/to/backup --dry-run --json
@@ -55,11 +55,11 @@ Ripristina solo su una destinazione appena inizializzata, della stessa versione 
 ./self-host doctor --json
 ```
 
-Non sovrascrivere l'istanza corrente. Un ripristino fallito lascia un marcatore bloccante e un report affinché una destinazione incompleta non possa essere avviata come se fosse sana.
+Non sovrascrivere mai l’istanza attiva. Se un ripristino si interrompe a metà, lascia un marker di blocco e un report in modo che una cartella dati incompleta non possa essere avviata come se fosse integra.
 
 ## Aggiornamento
 
-Un aggiornamento richiede la directory completa della release di destinazione firmata. Mantieni l'istanza corrente, il pacchetto di destinazione e un backup verificato fuori dall'host. Esegui i dry-run di compatibilità sia dal controller corrente sia da quello di destinazione prima di avviare l'aggiornamento controllato dalla destinazione:
+L’aggiornamento richiede una cartella completa e firmata della release di destinazione. Tieni pronti l’istanza corrente, il pacchetto release di destinazione e un backup verificato esterno all’host. Esegui le prove a vuoto di compatibilità con entrambe le CLI (corrente e di destinazione) prima di aggiornare:
 
 ```bash
 instance='/absolute/path/to/current-instance'
@@ -71,26 +71,26 @@ target='/absolute/path/to/trainingload-selfhost-<target-version>'
 "$target/self-host" doctor --directory "$instance" --json
 ```
 
-Le migrazioni del database sono solo in avanti. Il rollback applicativo è disponibile solo quando il report di aggiornamento lo dichiara esplicitamente e le vecchie immagini restano verificabili; non esegue mai il downgrade del database.
+Le migrazioni del database procedono solo in avanti. Un rollback dell’applicazione è consentito solo quando il report di aggiornamento dichiara esplicitamente che è supportato e le immagini precedenti restano verificabili; il rollback non esegue mai il downgrade del database.
 
 ## Routine consigliata
 
-- Ogni giorno: controlla `status` e lo spazio su disco.
-- Ogni settimana: esegui `doctor` e crea un backup verificato fuori dall'host.
-- Prima di ogni aggiornamento: leggi le note della release di destinazione, verifica il pacchetto, testa il backup e controlla la dichiarazione di rollback.
-- Periodicamente: ripristina un backup su una destinazione isolata e verifica Owner, attività e file caricati.
+- Ogni giorno: controlla `status` e lo spazio disco disponibile.
+- Ogni settimana: esegui `doctor` e crea un backup verificato fuori dall’host.
+- Prima di ogni aggiornamento: leggi le note della release di destinazione, verifica la firma del pacchetto, esegui il backup dell’istanza e controlla l’idoneità al rollback nel report di aggiornamento.
+- Periodicamente: ripristina un backup su un’istanza di test separata e verifica account Owner, attività e file caricati.
 
 ## Verifica
 
-- Ogni operazione di modifica è stata preceduta dallo stesso comando e dagli stessi parametri con `--dry-run`.
-- `doctor` restituisce `"ok": true` dopo un avvio, un ripristino o un aggiornamento.
-- Esiste almeno un backup verificato recente fuori dall'host dell'istanza.
-- Una prova di ripristino ha confermato che il backup è utilizzabile e non solo presente.
+- Ogni comando che cambia stato è stato preceduto dal corrispondente `--dry-run` con esito `"ok": true`.
+- `doctor` restituisce `"ok": true` dopo avvio, ripristino o aggiornamento.
+- Almeno un backup recente e verificato è salvato fuori dalla macchina host.
+- Una prova di ripristino ha confermato che il backup è realmente recuperabile e non solo presente su disco.
 
 ## Risoluzione dei problemi
 
-Se un'operazione fallisce, conserva il codice di errore stabile ed esegui `doctor`. Genera una diagnostica solo quando serve, controllala in locale e non pubblicare mai `.env.selfhost` in chiaro, dump del database, file caricati, password, token o chiavi dei provider. Non rilanciare una modifica in parallelo mentre un'altra operazione detiene il lock dell'istanza.
+Quando un’operazione fallisce, conserva l’`error.code` originale ed esegui `doctor`. Genera un pacchetto diagnostico solo se serve, controllalo prima in locale e non pubblicare mai `.env.selfhost`, dump del database, file di attività caricati, password, token o chiavi API dei provider. Non rilanciare in parallelo comandi di modifica mentre un’altra operazione detiene il blocco dell’istanza.
 
-## Prossimo passo
+## Passo successivo
 
-Tieni a portata di mano [Risoluzione dei problemi](/it/docs/self-host/troubleshooting) nel tuo manuale operativo. Consulta [Configurazione](/it/docs/self-host/configuration) prima di modificare le impostazioni di rete o del provider.
+Tieni a portata di mano [Risoluzione dei problemi](/it/docs/self-host/troubleshooting) nella tua guida operativa. Rileggi [Configurazione](/it/docs/self-host/configuration) prima di cambiare porte o impostazioni del provider AI.

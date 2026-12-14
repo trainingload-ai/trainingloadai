@@ -29,8 +29,8 @@ import { useStore } from "@/lib/store";
 import {
   aggregateMetricData,
   calculateYAxisRange,
-  getMetricColor,
 } from "@/lib/chart-data-utils";
+import { useChartPalette } from "@/hooks/useChartPalette";
 import ChartToolContainer from "./chart-tool-container";
 import ChartExpandDialog from "./chart-expand-dialog";
 import {
@@ -68,6 +68,7 @@ const OverviewHeartRateChart: React.FC<OverviewHeartRateChartProps> = ({
   const chartWrapperRef = useRef<HTMLDivElement>(null);
 
   const cssVar = useCssVarResolver();
+  const { getMetricColor } = useChartPalette();
   const { selectedInterval, setHoveredDistanceM } = useActivityAnalysisLink();
   const selectedRange = selectedIntervalRange(
     selectedInterval,
@@ -129,10 +130,10 @@ const OverviewHeartRateChart: React.FC<OverviewHeartRateChartProps> = ({
       const content = (
         <>
           <div className="font-medium">{title}</div>
-          <div className="grid gap-1.5">
+          <div className="grid gap-2">
             <div className="flex w-full flex-wrap gap-2 items-center">
               <div
-                className="shrink-0 rounded-micro border-border bg-(--color-bg) h-2.5 w-2.5"
+                className="shrink-0 rounded-micro bg-(--color-bg) h-2.5 w-2.5"
                 style={{ "--color-bg": barColor } as React.CSSProperties}
               />
               <div className="flex flex-col">
@@ -142,7 +143,7 @@ const OverviewHeartRateChart: React.FC<OverviewHeartRateChartProps> = ({
                   </span>
                 </div>
                 {zoneLabel && (
-                  <span className="text-[0.70rem] uppercase text-muted-foreground">
+                  <span className="text-caption uppercase text-muted-foreground">
                     {zoneLabel}
                   </span>
                 )}
@@ -162,6 +163,7 @@ const OverviewHeartRateChart: React.FC<OverviewHeartRateChartProps> = ({
       chartXaxis,
       unit,
       heartRateZoneData?.zones,
+      getMetricColor,
       t,
       chartData,
       setHoveredDistanceM,
@@ -233,6 +235,7 @@ const OverviewHeartRateChart: React.FC<OverviewHeartRateChartProps> = ({
   }, [
     chartAreaSize,
     cssVar,
+    getMetricColor,
     t,
     tooltipPlugin,
     chartXaxis,

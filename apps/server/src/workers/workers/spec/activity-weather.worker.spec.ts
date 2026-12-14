@@ -37,7 +37,7 @@ describe('ActivityWeatherWorkerService', () => {
     expect(sql).toContain('FOR UPDATE SKIP LOCKED');
     expect(sql).toContain("status = 'PENDING'");
     expect(sql).toContain("status = 'PROCESSING'");
-    expect(sql).toContain('lease_expires_at <= NOW()');
+    expect(queryRaw.mock.calls[0]![1]).toBe(1);
     expect(claimed).toEqual([
       expect.objectContaining({
         id: 'weather-1',

@@ -177,7 +177,7 @@ describe('IntervalsIcuService', () => {
     ).not.toHaveBeenCalled();
   });
 
-  it('starts OAuth authorization with full integration scopes and one-time state', async () => {
+  it('starts OAuth authorization with minimal unidirectional scopes and one-time state', async () => {
     const { oauthStates, service } = createService();
 
     const result = await service.startOAuth('user-1', {
@@ -196,10 +196,10 @@ describe('IntervalsIcuService', () => {
     );
     expect(url.searchParams.get('scope')).toBe(
       [
-        'ACTIVITY:WRITE',
+        'ACTIVITY:READ',
         'CALENDAR:WRITE',
-        'WELLNESS:WRITE',
-        'SETTINGS:WRITE',
+        'WELLNESS:READ',
+        'SETTINGS:READ',
       ].join(','),
     );
     expect(url.searchParams.get('state')).toBe('state-1');
@@ -213,10 +213,10 @@ describe('IntervalsIcuService', () => {
       }),
     );
     expect(result.scopes).toEqual([
-      'ACTIVITY:WRITE',
+      'ACTIVITY:READ',
       'CALENDAR:WRITE',
-      'WELLNESS:WRITE',
-      'SETTINGS:WRITE',
+      'WELLNESS:READ',
+      'SETTINGS:READ',
     ]);
   });
 
@@ -497,7 +497,7 @@ describe('IntervalsIcuService', () => {
     const updatedConnection = {
       ...existingConnection,
       syncScheduledActivities: false,
-      exportActivities: true,
+      exportActivities: false,
       metadata: {
         ...((existingConnection as { metadata?: Record<string, unknown> })
           .metadata ?? {}),
@@ -518,7 +518,7 @@ describe('IntervalsIcuService', () => {
     await expect(
       service.updateSettings('user-1', {
         syncScheduledActivities: false,
-        syncPlannedWorkouts: false,
+        syncPlannedWorkouts: true,
         exportActivities: true,
         exportPlannedWorkouts: true,
       }),
@@ -526,7 +526,7 @@ describe('IntervalsIcuService', () => {
       connected: true,
       authType: 'oauth',
       syncScheduledActivities: false,
-      exportActivities: true,
+      exportActivities: false,
       syncPlannedWorkouts: false,
       exportPlannedWorkouts: true,
     });
@@ -536,7 +536,7 @@ describe('IntervalsIcuService', () => {
       data: {
         syncScheduledActivities: false,
         syncWellness: false,
-        exportActivities: true,
+        exportActivities: false,
         exportWellness: false,
         syncSportSettings: false,
         exportSportSettings: false,

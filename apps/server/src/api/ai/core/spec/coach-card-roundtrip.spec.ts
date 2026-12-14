@@ -77,11 +77,11 @@ async function roundtrip(name: string, output: unknown) {
 }
 
 describe('real tool -> card stream -> storage -> client parsing contracts', () => {
-  it('persists the saved independent draft card and stops before another model step', async () => {
+  it('preserves the historical course card and leaves a model step for explanation', async () => {
     const toolName = 'present_independent_workout_draft';
     const output = { draftId: 'independent-workout-draft-1' };
     await expect(roundtrip(toolName, output)).resolves.toEqual(output);
-    expect(stopAfterUiSurfaceTool({ steps: [{ toolResults: [{ toolName, output }] }] })).toBe(true);
+    expect(stopAfterUiSurfaceTool({ steps: [{ toolResults: [{ toolName, output }] }] })).toBe(false);
   });
 
   it('preserves enforceable plan constraints through the public card parser', async () => {

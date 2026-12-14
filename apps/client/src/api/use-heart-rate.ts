@@ -2,8 +2,13 @@ import { Time } from "@/components/DateSelector/types";
 import { apiFetch } from "@/lib/api";
 import { queryKeys } from "@/lib/query-keys";
 import { timeToRange } from "@/lib/timeRange";
-import { useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { SportType } from "@/lib/store";
+
+const HR_ANALYTICS_STALE_TIME_MS = 5 * 60_000;
+const HR_ANALYTICS_GC_TIME_MS = 15 * 60_000;
+const HR_ZONES_STALE_TIME_MS = 10 * 60_000;
+const HR_ZONES_GC_TIME_MS = 30 * 60_000;
 
 export interface HeartRatePowerRatioData {
   time: string;
@@ -31,6 +36,8 @@ export function useHeartRatePowerRatio(activityId: string) {
       }
     },
     enabled: !!activityId,
+    staleTime: HR_ANALYTICS_STALE_TIME_MS,
+    gcTime: HR_ANALYTICS_GC_TIME_MS,
   });
 }
 
@@ -57,6 +64,8 @@ export const useTrimpPerMinute = (
     queryKey: queryKeys.heartRate.trimpPerMinute(activityId),
     queryFn: () => fetchTrimpPerMinute(activityId),
     enabled: !!activityId && enabled,
+    staleTime: HR_ANALYTICS_STALE_TIME_MS,
+    gcTime: HR_ANALYTICS_GC_TIME_MS,
   });
 };
 
@@ -72,6 +81,9 @@ export function useHeartRateDurationCurve(
     queryFn: () =>
       getHeartRateDurationCurveByTimeRanges(timeRanges!, sportType),
     enabled: !!timeRanges && timeRanges.length > 0,
+    staleTime: HR_ANALYTICS_STALE_TIME_MS,
+    gcTime: HR_ANALYTICS_GC_TIME_MS,
+    placeholderData: keepPreviousData,
   });
 }
 
@@ -111,6 +123,9 @@ export function useHeartRateZonesDistribution(
     queryFn: () =>
       getHeartRateZonesDistributionByTimeRanges(timeRanges!, sportType),
     enabled: !!timeRanges && timeRanges.length > 0,
+    staleTime: HR_ANALYTICS_STALE_TIME_MS,
+    gcTime: HR_ANALYTICS_GC_TIME_MS,
+    placeholderData: keepPreviousData,
   });
 }
 
@@ -212,7 +227,8 @@ export function useActivityHeartRateDurationCurve(activityId: string | null) {
     queryKey: queryKeys.heartRate.activityDurationCurve(activityId),
     queryFn: () => getHeartRateDurationCurveByActivity(activityId!),
     enabled: !!activityId,
-    staleTime: 5 * 60 * 1000, // 5 minutes cache
+    staleTime: HR_ANALYTICS_STALE_TIME_MS,
+    gcTime: HR_ANALYTICS_GC_TIME_MS,
   });
 }
 
@@ -236,13 +252,14 @@ export interface HeartRateZonesResponse {
  */
 async function getHeartRateZones(
   activityId?: string | null,
-  sportType?: SportType,
+  sportType?: SportType | "UNKNOWN",
 ) {
   const params = new URLSearchParams();
   if (activityId) params.append("activityId", activityId);
   if (sportType) params.append("sportType", sportType);
+  const qs = params.toString();
   return apiFetch<HeartRateZonesResponse>(
-    `/heart-rate/zones?${params.toString()}`,
+    qs ? `/heart-rate/zones?${qs}` : "/heart-rate/zones",
   );
 }
 
@@ -251,12 +268,18 @@ async function getHeartRateZones(
  */
 export function useHeartRateZones(
   activityId?: string | null,
-  sportType?: SportType,
+  sportType?: SportType | "UNKNOWN",
+  enabled = true,
 ) {
   return useQuery({
-    queryKey: queryKeys.heartRate.zones(activityId, sportType),
+    queryKey: queryKeys.heartRate.zones(
+      activityId,
+      sportType as SportType | undefined,
+    ),
     queryFn: () => getHeartRateZones(activityId, sportType),
-    enabled: !!activityId || !!sportType,
+    staleTime: HR_ZONES_STALE_TIME_MS,
+    gcTime: HR_ZONES_GC_TIME_MS,
+    enabled: enabled && (!!activityId || !!sportType),
   });
 }
 
@@ -291,6 +314,8 @@ export function useHeartRateBase(activityId: string) {
       return response;
     },
     enabled: !!activityId,
+    staleTime: HR_ANALYTICS_STALE_TIME_MS,
+    gcTime: HR_ANALYTICS_GC_TIME_MS,
   });
 }
 
@@ -312,5 +337,7 @@ export const useEpocData = (activityId: string, enabled: boolean = true) => {
     queryKey: queryKeys.heartRate.epoc(activityId),
     queryFn: () => fetchEpocData(activityId),
     enabled: !!activityId && enabled,
+    staleTime: HR_ANALYTICS_STALE_TIME_MS,
+    gcTime: HR_ANALYTICS_GC_TIME_MS,
   });
 };

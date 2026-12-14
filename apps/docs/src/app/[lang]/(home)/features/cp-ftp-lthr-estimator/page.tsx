@@ -1,1 +1,1 @@
-export { default, generateMetadata } from "../../cp-ftp-lthr-estimator/page";
+export { default, generateMetadata, generateStaticParams } from "../../cp-ftp-lthr-estimator/page";

@@ -1,7 +1,8 @@
 import { cn } from "@/lib/utils";
+import { i18n } from "@/lib/i18n";
 import Link from "next/link";
 import type { Metadata } from "next";
-import { getTranslations } from "next-intl/server";
+import { getTranslations, setRequestLocale } from "next-intl/server";
 import { JsonLd } from "@/components/JsonLd";
 import { buttonVariants } from "@/components/ui/button-variants";
 import { absoluteAlternatesForPath, localePrefix } from "@/lib/locale-url";
@@ -16,6 +17,10 @@ import {
 function getSiteUrl() {
   const raw = process.env.NEXT_PUBLIC_BASE_URL ?? "https://www.trainingload.ai";
   return raw.replace(/\/+$/, "");
+}
+
+export function generateStaticParams() {
+  return i18n.languages.map((lang) => ({ lang }));
 }
 
 export async function generateMetadata({
@@ -61,6 +66,7 @@ export default async function TrainingAnalysisPage({
   params: Promise<{ lang: string }>;
 }) {
   const { lang } = await params;
+  setRequestLocale(lang);
   const prefix = localePrefix(lang);
   const siteUrl = getSiteUrl();
   const t = await getTranslations({

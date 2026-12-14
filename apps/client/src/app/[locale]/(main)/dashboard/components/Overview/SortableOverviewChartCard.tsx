@@ -1,7 +1,13 @@
 "use client";
 
 import React from "react";
-import { GripHorizontal, Minus, Plus, X } from "lucide-react";
+import {
+  Add01Icon,
+  Cancel01Icon,
+  DragDropHorizontalIcon,
+  Remove01Icon,
+} from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import { useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import { cn } from "@/lib/utils";
@@ -87,15 +93,15 @@ export function SortableOverviewChartCard({
           hoverRevealOpacityClass,
         )}
       >
-        <div className="flex h-5 items-center rounded-md border border-border/60 bg-background/90 px-1.5 backdrop-blur-sm">
-          <GripHorizontal className="h-3.5 w-3.5 text-muted-foreground" />
+        <div className="flex h-5 items-center rounded-control bg-popover px-2 shadow-popover">
+          <HugeIcon icon={DragDropHorizontalIcon} className="h-3.5 w-3.5 text-muted-foreground" />
         </div>
       </div>
 
       <button
         type="button"
         className={cn(
-          "absolute -left-3 top-1/2 z-20 flex h-6 w-6 -translate-y-1/2 items-center justify-center rounded-md border border-border/60 bg-background/90 backdrop-blur-sm hover:bg-neutral-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-40 dark:hover:bg-muted",
+          "absolute -left-3 top-1/2 z-20 flex h-6 w-6 -translate-y-1/2 items-center justify-center rounded-control bg-popover shadow-popover hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-40",
           hoverRevealClass,
         )}
         disabled={!canDecrease}
@@ -108,13 +114,13 @@ export function SortableOverviewChartCard({
         }}
         aria-label={t("shrinkChart")}
       >
-        <Minus className="h-3.5 w-3.5" />
+        <HugeIcon icon={Remove01Icon} className="h-3.5 w-3.5" />
       </button>
 
       <button
         type="button"
         className={cn(
-          "absolute -right-3 top-1/2 z-20 flex h-6 w-6 -translate-y-1/2 items-center justify-center rounded-md border border-border/60 bg-background/90 backdrop-blur-sm hover:bg-neutral-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-40 dark:hover:bg-muted",
+          "absolute -right-3 top-1/2 z-20 flex h-6 w-6 -translate-y-1/2 items-center justify-center rounded-control bg-popover shadow-popover hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-40",
           hoverRevealClass,
         )}
         disabled={!canIncrease}
@@ -127,13 +133,13 @@ export function SortableOverviewChartCard({
         }}
         aria-label={t("expandChart")}
       >
-        <Plus className="h-3.5 w-3.5" />
+        <HugeIcon icon={Add01Icon} className="h-3.5 w-3.5" />
       </button>
 
       <button
         type="button"
         className={cn(
-          "absolute right-1 top-1 z-20 flex h-6 w-6 items-center justify-center rounded-md border border-destructive/40 bg-destructive/10 backdrop-blur-sm hover:bg-destructive/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+          "absolute right-1 top-1 z-20 flex h-6 w-6 items-center justify-center rounded-control bg-destructive-soft shadow-popover hover:bg-destructive/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
           hoverRevealOpacityClass,
         )}
         onClick={(e) => {
@@ -145,7 +151,7 @@ export function SortableOverviewChartCard({
         }}
         aria-label={t("removeChart")}
       >
-        <X className="h-3.5 w-3.5 text-destructive" />
+        <HugeIcon icon={Cancel01Icon} className="h-3.5 w-3.5 text-destructive" />
       </button>
 
       {children}

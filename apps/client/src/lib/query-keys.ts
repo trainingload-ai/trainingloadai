@@ -43,9 +43,12 @@ export const queryKeys = {
   },
 
   activity: {
+    readiness: (hashId: string) => ["activity-readiness", hashId] as const,
     detail: (hashId: string) => ["activity", hashId] as const,
     cards: (hashIds?: readonly string[]) =>
-      hashIds ? ["activities", "cards", hashIds] as const : ["activities", "cards"] as const,
+      hashIds
+        ? (["activities", "cards", hashIds] as const)
+        : (["activities", "cards"] as const),
     strength: (hashId: string) => ["activity-strength", hashId] as const,
     /** 历史 digest 流（useAiAnalysis） */
     aiDigest: (activityId: string, locale: string, useCache: boolean) =>
@@ -57,7 +60,9 @@ export const queryKeys = {
     timelineSegments: (activityId: string) =>
       ["activity", activityId, "timeline-segments"] as const,
     planLink: (activityId?: string) =>
-      activityId ? ["activity-plan-link", activityId] as const : ["activity-plan-link"] as const,
+      activityId
+        ? (["activity-plan-link", activityId] as const)
+        : (["activity-plan-link"] as const),
     stats: (year?: number) => ["activity-stats", year] as const,
     /** 月历等活动列表（参数化） */
     monthly: (
@@ -79,6 +84,8 @@ export const queryKeys = {
       ["activityAiReview", activityId, lang] as const,
     metricSeries: (activityId: string, metric: unknown) =>
       ["activity-metric-series", activityId, metric] as const,
+    metricAvailability: (activityId: string, metricsKey: string) =>
+      ["activity-metric-availability", activityId, metricsKey] as const,
     swimOverview: (activityId: string | null) =>
       ["activitySwimOverview", activityId] as const,
   },
@@ -106,8 +113,6 @@ export const queryKeys = {
   plans: {
     automation: (planId?: string) => ["plan-automation", planId] as const,
     list: () => ["plans-list"] as const,
-    /** plan-workout-activity-link-control 等使用的历史 key */
-    legacyPlans: () => ["plans"] as const,
     active: () => ["active-plan"] as const,
     detail: (planId?: string) => ["plan-detail", planId] as const,
     workoutDetail: (planId?: string, workoutId?: string) =>
@@ -190,12 +195,6 @@ export const queryKeys = {
     sidebar: () => ["ai-coach-sessions", "sidebar"] as const,
     history: () => ["ai-coach-sessions", "history"] as const,
     messages: (sid: string) => ["ai-coach-messages", sid] as const,
-    /** 复盘入口卡组（hub） */
-    reviewSessionsHub: (scope: "daily" | "weekly" | "monthly") =>
-      ["ai-coach-review-sessions", scope] as const,
-    /** 复盘全屏列表 infinite */
-    reviewSessionsInfinite: (scope: "daily" | "weekly" | "monthly" | null) =>
-      ["ai-coach-review-sessions-infinite", scope] as const,
   },
 
   ai: {
@@ -243,7 +242,6 @@ export const queryKeys = {
 
   /** /me 聚合页 */
   me: {
-    userSettings: () => ["v2-me-user-settings"] as const,
     accounts: () => ["v2-me-accounts"] as const,
   },
 

@@ -1,12 +1,12 @@
 ---
 title: Self-Hosting vs. Cloud
-description: Vergleiche Einrichtung, Datenspeicherung, Aktivitätsimporte, KI-Kosten und Wartungsaufwand, um die passende Variante für dich zu wählen.
-seoTitle: "Trainingload.ai Self-Hosting vs. Cloud: Was passt zu dir?"
-seoDescription: "Vergleiche Trainingload.ai Cloud und Self-Hosting nach Einrichtung, Speicherort, lokalen Dateien, eigener KI, Integrationen, Backups und Updates."
+description: Vergleiche Einrichtungsaufwand, Datenspeicherung, Aktivitätsimporte, KI-Kosten und Wartung, um die passende Variante für dich zu wählen.
+seoTitle: "Trainingload.ai Self-Hosting vs. Cloud im Vergleich"
+seoDescription: Vergleiche Trainingload.ai Cloud und Self-Hosting nach Aufwand, Datenort, lokalen Dateien, BYOK-KI, Integrationen, Backups, Upgrades und Verfügbarkeit.
 keywords:
   [
-    "Self-Hosting vs. Cloud",
-    "Trainingload.ai Betrieb",
+    "Self-Hosting vs Cloud",
+    "Trainingload.ai Deployment",
     "lokale Trainingsdaten",
     "BYOK KI",
   ]
@@ -14,55 +14,55 @@ keywords:
 
 # Self-Hosting vs. Cloud
 
-Wähle **Cloud**, wenn du Trainingload.ai sofort nutzen möchtest. Wähle **Self-Hosting**, wenn deine Trainingsdaten auf deinem eigenen Computer oder Server bleiben sollen und du die Anwendung selbst installieren und warten möchtest.
+Wähle die Cloud, wenn du die App öffnen und sofort trainieren möchtest. Wähle Self-Hosting, wenn deine Trainingsdaten auf deinem eigenen Computer oder Server liegen sollen und du Updates sowie Backups selbst verwalten möchtest.
 
-## Kurzvergleich
+## Schnellvergleich
 
-| Was dir wichtig ist | Cloud | Self-Hosting |
+| Worauf es dir ankommt | Cloud | Self-Hosting |
 | --- | --- | --- |
-| Einstieg | App öffnen und ein Konto erstellen | Release-Paket herunterladen und der Installationsanleitung auf deinem eigenen Gerät folgen |
-| Speicherort deiner Daten | Cloud-Dienst von Trainingload.ai | Dein eigenes Gerät – inklusive Aktivitäten, Trainingsplänen und hochgeladenen Dateien |
-| Training importieren | Unterstützte Trainingsplattform verbinden oder Aktivitätsdateien hochladen | Aktivitätsdateien hochladen oder Intervals.icu und Garmin Personal API mit eigenen Schlüsseln verbinden |
-| KI-Coach nutzen | Das in deinem Tarif enthaltene KI-Kontingent nutzen | Standardmäßig aus; eigenen KI-Dienst konfigurieren und direkt beim Anbieter bezahlen |
-| Konten | Dein Cloud-Konto | Genau eine Person pro selbst gehosteter Instanz |
-| Backups & Wiederherstellung | Trainingload.ai betreibt und sichert den Cloud-Dienst | Du erstellst Backups und stellst sie bei Bedarf selbst wieder her |
-| Software-Updates | Trainingload.ai aktualisiert den Dienst automatisch | Du installierst neue Releases gemäß Upgrade-Anleitung |
+| Einstieg | App öffnen und Konto anlegen | Signiertes Release-Paket herunterladen und lokal installieren |
+| Wo deine Daten liegen | Trainingload.ai Cloud | Dein Gerät – inklusive Aktivitäten, Plänen und hochgeladenen Dateien |
+| Training importieren & Einheiten pushen | OAuth-Sync für Aktivitäten und Gesundheitsdaten, automatischer 7-Tage-Push geplanter Einheiten an 6 Plattformen (Garmin, Intervals.icu, Wahoo, COROS, Suunto und Apple Watch über iOS) plus Datei-Upload | Upload von FIT-/GPX-/TCX-Dateien, **Intervals.icu** per persönlichem API-Schlüssel (inkl. Push geplanter Einheiten) oder **Garmin Personal API** (nur lesender Zugriff auf Aktivitäten und Gesundheitsdaten) |
+| KI-Coach nutzen | KI-Coach (Seitenpanel und KI-Coach-Vollbildansicht), langfristiges Athleten-Gedächtnis und KI-Tagesvorschläge im Tarif enthalten | Standardmäßig aus; eigenen OpenAI-kompatiblen Anbieter konfigurieren, um denselben KI-Coach, das Athleten-Gedächtnis und die KI-Tagesvorschläge zu nutzen |
+| Konten | Cloud-Konto für Web und mobile App | Eine Person pro Self-Host-Instanz, Zugriff über lokale Web-App |
+| Backups & Wiederherstellung | Von Trainingload.ai verwaltet | Du erstellst Backups, lagerst sie extern und stellst sie wieder her |
+| Software-Updates | Automatisch von Trainingload.ai verwaltet | Du verifizierst neue Releases und spielst sie nach der Upgrade-Anleitung ein |
 
-## Welche Variante passt zu dir?
+## Was passt besser zu dir?
 
-**Wähle Cloud**, wenn du deine Zeit lieber mit Training und Auswertung verbringst, ohne selbst Software zu installieren, Updates einzuspielen oder Backups zu pflegen.
+**Wähle die Cloud**, wenn du deine Zeit ins Training und in die Auswertung investieren möchtest statt in Docker, Upgrades und externe Backups – oder wenn du mobile Apps und den OAuth-Push geplanter Workouts auf Uhren brauchst.
 
-**Wähle Self-Hosting**, wenn du deine Trainingsdaten selbst speichern willst, ein Gerät für den Betrieb bereitstellen kannst und dich um Updates und Backups kümmerst. Self-Hosting ist für den persönlichen Gebrauch gedacht; eine Instanz unterstützt nicht mehrere Nutzer.
+**Wähle Self-Hosting**, wenn du deine Trainingsdaten lokal besitzen willst, einen verlässlichen Rechner betreibst und regelmäßig Backups sowie Upgrades ausführst. Self-Hosting ist für den persönlichen Einsatz gedacht und unterstützt genau eine Person pro Instanz.
 
-## Prüfe, wie du dein Training importierst
+## Prüfe, wie du Trainingsdaten importierst
 
-Self-Hosting unterstützt derzeit:
+Self-Hosting unterstützt drei Importwege:
 
-- das Hochladen von **FIT-, GPX- und TCX**-Aktivitätsdateien;
-- die Verbindung zu **Intervals.icu** über einen persönlichen API-Schlüssel;
-- die Verbindung zur **Garmin Personal API** über einen persönlichen API-Schlüssel.
+- Hochladen von **FIT-, GPX- und TCX**-Aktivitätsdateien;
+- Verbinden von **Intervals.icu** per persönlichem API-Schlüssel (Aktivitäten, Wellness-Werte und Sync geplanter Einheiten);
+- Verbinden der **Garmin Personal API** per persönlichem API-Schlüssel (nur lesender Abruf absolvierter Aktivitäten sowie 24/7-Schlaf-, HRV- und Erholungswerte für Überblick-Gesundheitskarten und KI-Coach; kein Push geplanter Einheiten zu Garmin).
 
-Wenn du auf eine bestimmte Trainingsplattform angewiesen bist, prüfe zuerst [Daten verbinden](/de/docs/guide/connect-data) und die [Verbindungseinstellungen beim Self-Hosting](/de/docs/self-host/configuration#connect-intervalsicu). Cloud und Self-Hosting bieten unterschiedliche Integrationswege. Kann eine andere Plattform eine unterstützte Aktivitätsdatei exportieren, kannst du diese Datei jederzeit manuell hochladen.
+Wenn du auf OAuth-Push geplanter Einheiten zu Garmin, Wahoo, COROS oder Suunto angewiesen bist, prüfe vor deiner Entscheidung [Daten verbinden](/de/docs/guide/connect-data) und die [Self-Host-Verbindungseinstellungen](/de/docs/self-host/configuration#connect-intervalsicu). Plattformen ohne direkten Self-Host-Connector – wie COROS – lassen sich weiterhin über exportierte FIT-/GPX-/TCX-Dateien oder über Intervals.icu importieren.
 
-**Trainingload.ai unterstützt derzeit keine Apple-Watch-App.**
+**Self-Hosting ist rein webbasiert und enthält keine eigenständige Apple-Watch-App.** Um geplante Einheiten per WorkoutKit auf die Apple Watch zu übertragen, nutze die Cloud zusammen mit der iOS-App.
 
-## Wie KI funktioniert und welche Kosten entstehen
+## Wie KI funktioniert und was sie kostet
 
-KI ist standardmäßig ausgeschaltet. Alle Funktionen ohne KI lassen sich ohne weitere Konfiguration nutzen. Um den KI-Coach zu verwenden, wähle in den Einstellungen einen Anbieter aus und trage deinen eigenen API-Schlüssel ein; siehe [KI im Client konfigurieren](/de/docs/self-host/configuration#configure-ai-in-the-client).
+KI ist standardmäßig aus, und jede Nicht-KI-Funktion arbeitet vollständig ohne sie. Um den KI-Coach einzuschalten, wähle in den Einstellungen einen Anbieter und hinterlege deinen eigenen API-Schlüssel; siehe [KI in der App konfigurieren](/de/docs/self-host/configuration#configure-ai-in-the-app).
 
-Self-Hosting nutzt weder Trainingload.ai-Cloud-Mitgliedschaften noch Cloud-KI-Guthaben. Dein gewählter KI-Anbieter rechnet deine API-Nutzung direkt mit dir ab.
+Self-Hosting nutzt weder Trainingload.ai-Cloud-Abos noch KI-Credits. Dein gewählter KI-Anbieter rechnet die API-Nutzung direkt mit dir ab.
 
-Wenn du einen externen KI-Dienst einsetzt, werden die für die jeweilige Anfrage benötigten Trainingsdaten an diesen Anbieter gesendet. Eine lokale Installation der Anwendung führt einen externen KI-Dienst nicht lokal aus. Auch die Synchronisierung mit einer Trainingsplattform erfordert eine Internetverbindung.
+Wenn du einen externen KI-Anbieter aktivierst, wird der für die Antwort nötige Trainingskontext an diesen Anbieter übertragen – lokales Hosting der App bedeutet nicht, dass ein externes KI-Modell lokal läuft. Auch für den Sync mit Intervals.icu oder Garmin ist eine Internetverbindung nötig.
 
-## Worum du dich selbst kümmerst
+## Worum du dich selbst kümmern musst
 
-- Sorge für ausreichend freien Speicherplatz auf dem Gerät und starte die Anwendung, wenn du sie brauchst.
-- Erstelle vor jedem Update ein Backup und bewahre eine Kopie getrennt vom laufenden Gerät auf.
-- Teste regelmäßig, ob sich deine Backups wiederherstellen lassen, damit du im Fehlerfall eine funktionierende Sicherung hast.
-- Folge der [Anleitung für Betrieb und Upgrades](/de/docs/self-host/operations), um neue Versionen einzuspielen.
+- Ausreichend freien Speicherplatz auf dem Host vorhalten und die Instanz bei Bedarf laufen lassen.
+- Vor jedem Upgrade ein Backup erstellen und eine Kopie außerhalb des Host-Rechners sichern.
+- Die Wiederherstellung eines Backups regelmäßig testen, damit sie im Ernstfall verlässlich funktioniert.
+- Für Updates der [Anleitung zur Instanzverwaltung](/de/docs/self-host/operations) folgen.
 
 ## Nächster Schritt
 
-Für die Cloud [öffne die App](https://app.trainingload.ai/en) und folge [Erste Schritte](/de/docs/guide/getting-started), um deine erste Aktivität zu importieren.
+Für die Cloud [öffne die App](https://app.trainingload.ai/de) und folge [Erste Schritte](/de/docs/guide/getting-started), um deine erste Aktivität zu importieren.
 
-Für Self-Hosting starte mit der [Installationsanleitung](/de/docs/self-host/installation). Installation, Backups und Upgrades sind jeweils in eigenen Anleitungen beschrieben.
+Für Self-Hosting starte mit der [Installationsanleitung](/de/docs/self-host/installation). Installation, Konfiguration, Backup und Upgrade sind jeweils in eigenen Guides beschrieben.

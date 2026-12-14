@@ -1,26 +1,26 @@
 ---
-title: Grade Adjusted Pace (GAP)
-description: Rechnet deine Laufpace bergauf und bergab in eine geschätzte Flachland-Äquivalenzpace um, damit du die Anstrengung auf hügeligen Strecken besser vergleichen kannst.
-keywords: ["GAP", "Grade Adjusted Pace", "Steigungsangepasste Pace", "GAP Rechner", "Pace", "Laufen", "Höhenmeter", "Bergauflaufen Pace"]
+title: "Grade Adjusted Pace (GAP)"
+description: "Rechnet Bergauf- und Bergab-Laufpace in eine geschätzte Flach-Äquivalenzpace um, damit sich Anstrengung über hügelige Strecken vergleichen lässt."
+keywords: ["GAP", "Grade Adjusted Pace", "steigungsangepasste Pace", "Pace", "Laufen", "Höhenmeter", "Berglauf Pace"]
 ---
 
 # Grade Adjusted Pace (GAP)
 
-Die **Grade Adjusted Pace (GAP)** (steigungsangepasste Pace) rechnet deine tatsächliche Pace **bergauf** oder **bergab** mithilfe eines biomechanisch-energetischen Modells in eine geschätzte Flachland-Pace mit ähnlichem Energieaufwand um.
+**Grade Adjusted Pace (GAP)** rechnet deine tatsächliche Pace bei **Steigungen** oder **Gefällen** mithilfe eines biomechanisch-energetischen Modells in eine geschätzte flache Pace mit vergleichbarem Energieaufwand um.
 
-Sie beantwortet die zentrale Frage beim Laufen im profilierten Gelände: „Welche Pace würde ich bei gleicher Anstrengung im Flachen laufen, wenn dieser Anstieg nicht da wäre?“
+Sie beantwortet die typische Läuferfrage: „Welche Pace wäre ich auf flacher Strecke bei gleicher Anstrengung gelaufen, wenn dieser Hügel nicht gewesen wäre?“
 
-## Grundidee
+## Kernidee
 
-Auf hügeligen Strecken kann die **tatsächliche Pace** leicht in die Irre führen:
--   **Bergauf**: Du leistest zusätzliche Hubarbeit gegen die Schwerkraft – deine Pace wird langsamer, aber die physiologische Belastung ist hoch.
--   **Bergab**: Die Schwerkraft hilft mit – die Pace wird schneller, der Energieaufwand sinkt aber nicht linear ab (Bremskräfte spielen eine große Rolle).
+Auf welligem Gelände kann die **tatsächliche Pace** in die Irre führen:
+- **Bergauf:** Du arbeitest zusätzlich gegen die Schwerkraft; die Pace sinkt, doch die physiologische Belastung ist hoch.
+- **Bergab:** Die Schwerkraft hilft; du wirst schneller, aber der Energiebedarf fällt wegen der Bremskräfte nicht linear ab.
 
-GAP rechnet einen Teil des Geländeeinflusses heraus und liefert eine standardisierte Pace, mit der du ähnliche Belastungen über verschiedene Strecken hinweg vergleichen kannst.
+GAP reduziert diesen Geländeeinfluss und liefert eine standardisierte Pace, um ähnliche Anstrengungen über verschiedene Strecken hinweg zu vergleichen.
 
-## So wird GAP berechnet
+## Berechnung
 
-Trainingload.ai berechnet GAP mit einem Energiekosten-Modell auf Basis von **Minetti (2002)**, das den **Energieaufwand (EC)** über unterschiedliche Steigungen und Gefälle quantifiziert.
+Trainingload.ai berechnet GAP mit einem Energiekostenmodell nach **Minetti (2002)**, das den **Energieaufwand (EC)** für unterschiedliche Steigungen beschreibt.
 
 ### Energiekosten-Gleichung
 
@@ -29,8 +29,8 @@ C_r = 155.4 \times i^5 - 30.4 \times i^4 - 43.3 \times i^3 + 46.3 \times i^2 + 1
 $$
 
 Dabei gilt:
--   $C_r$: Energieaufwand (J/kg/m)
--   $i$: Steigung (z. B. entsprechen 5 % Steigung 0,05)
+- $C_r$: Energieaufwand (J/kg/m)
+- $i$: Steigung (z. B. 5 % Steigung = 0,05)
 
 ### GAP-Gleichung
 
@@ -38,42 +38,42 @@ Dabei gilt:
 GAP = Pace_actual / (C_r / C_flat)
 ```
 
--   Bei 0 % Steigung liegt $C_{flat} \approx 3.6$.
--   Bergauf: $C_r > 3.6$, daher ist GAP schneller als die tatsächliche Pace (ein kleinerer Zeitwert).
--   Sanftes Gefälle: $C_r < 3.6$, daher ist GAP langsamer als die tatsächliche Pace.
--   **Hinweis**: Bei sehr steilen Bergabpassagen (oft unter −20 %) kann starke **exzentrische Bremsarbeit** den Energieaufwand wieder erhöhen, sodass GAP erneut „schneller“ wird.
+- Bei 0 % Steigung liegt $C_{flat} \approx 3,6$.
+- Bergauf: $C_r > 3,6$, daher ist GAP schneller als die echte Pace (kleinerer Zeitwert).
+- Leicht bergab: $C_r < 3,6$, daher ist GAP langsamer als die echte Pace.
+- **Hinweis:** Bei sehr steilem Gefälle (oft unter −20 %) treibt starke **exzentrische Bremsarbeit** den Energiebedarf wieder nach oben, sodass GAP wieder „schneller“ wirkt.
 
-## Typische Anwendungsfälle
+## Typische Anwendungen
 
-### 1. Trail- und Berglaufen
-In steilem Gelände ist die reine Laufpace kaum aussagekräftig.
--   **Beispiel**: Du läufst eine 15-%-Steigung hoch und deine Pace fällt auf 12:00/km.
--   **GAP**: zeigt 5:00/km an.
--   **Einordnung**: Die metabolische Intensität war deutlich höher, als es die Rohpace vermuten lässt.
+### 1. Trail- und Berglauf
+Auf steilen Strecken ist die reine Pace schwer einzuschätzen.
+- **Beispiel:** An einer 15-%-Steigung fällt deine Pace auf 12:00/km.
+- **GAP:** Zeigt 5:00/km an.
+- **Deutung:** Die metabolische Intensität war deutlich höher, als die reine Pace vermuten lässt.
 
-### 2. Schätzung der Laufbelastung aus der Pace
-GAP berücksichtigt die Steigung bei der Schätzung der Laufbelastung. [Schätzung der Laufbelastung aus der Pace](/de/docs/metrics/pace/normalized-graded-pace)
+### 2. Pace-basierte Laufbelastung
+GAP bildet die Steigungskorrektur hinter [Normalized Graded Pace (NGP)](/de/docs/metrics/pace/normalized-graded-pace) und pacebasierten Belastungsschätzungen.
 
 ```text
-Pace_actual  --(grade adjustment)-->  GAP  --(weighted smoothing)-->  NGP
+Pace_actual  --(Steigungskorrektur)-->  GAP  --(gewichtete Glättung)-->  NGP
 ```
 
-### 3. Pacing-Strategie im Wettkampf
-Wenn du die GPX-Daten einer Strecke zusammen mit GAP analysierst, kannst du gezielt planen, welche tatsächliche Pace du auf verschiedenen Abschnitten laufen solltest, um die Belastung gleichmäßig zu halten.
+### 3. Wettkampfpacing
+Wenn du die GPX-Strecke eines Rennens mit GAP analysierst, kannst du gezielt planen, welche echte Pace du auf einzelnen Abschnitten läufst, um die Anstrengung gleichmäßig zu halten.
 
-## Wie Trainingload.ai GAP nutzt
+## So nutzt Trainingload.ai GAP
 
--   **Geländekontext**: GAP macht verständlich, warum ein langsamer Bergauf-Split dennoch eine hochintensive Belastung war.
--   **Nicht blind verfolgen**: GAP bildet eine metabolische Äquivalenz ab, erfasst aber die orthopädische und muskuläre Belastung nur unvollständig. Lange, harte Bergabpassagen können bei GAP harmlos wirken, belasten Oberschenkel und Knie aber massiv.
--   **Trends statt Momentanwerten bevorzugen**: GPS-Steigungsschätzungen sind verrauscht und leicht verzögert, weshalb Echtzeit-GAP stark springen kann. Rundenwerte oder die Auswertung nach der Aktivität sind deutlich verlässlicher.
+- **Geländekontext:** GAP macht sichtbar, warum ein langsamer Bergauf-Split dennoch eine harte Belastung sein kann.
+- **Nicht blind verfolgen:** GAP bildet die metabolische Äquivalenz ab, nicht die volle mechanische Belastung. Lange, schnelle Bergabpassagen wirken in GAP oft harmlos, belasten aber Oberschenkel und Knie stark.
+- **Trends vor Momentanwerten:** GPS-Steigungswerte sind verrauscht und verzögert, weshalb Echtzeit-GAP springen kann. Verlasse dich lieber auf Rundenschnitte oder die Nachanalyse.
 
-## Verwandte Seiten
+## Verwandte Dokumente
 
 - [Normalized Graded Pace](/de/docs/metrics/pace/normalized-graded-pace)
 - [Pace-Zonen](/de/docs/metrics/pace/zones)
 - [Training Stress Score](/de/docs/metrics/training-load/training-stress-score)
 
-## Quellen
+## Referenzen
 
--   Minetti, A. E., et al. (2002). Energy cost of walking and running at extreme uphill and downhill slopes. *Journal of Applied Physiology*.
--   Strava: [Grade Adjusted Pace (GAP)](https://support.strava.com/hc/en-us/articles/216917067-Grade-Adjusted-Pace-GAP)
+- Minetti, A. E., et al. (2002). Energy cost of walking and running at extreme uphill and downhill slopes. *Journal of Applied Physiology*.
+- Strava: [Grade Adjusted Pace (GAP)](https://support.strava.com/hc/en-us/articles/216917067-Grade-Adjusted-Pace-GAP)

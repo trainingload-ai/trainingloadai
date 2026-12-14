@@ -2,20 +2,25 @@
 
 import { sectionHeaderClassName } from "@/components/ui/section-header";
 
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft02Icon } from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import * as React from "react";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { Link, useRouter } from "@/i18n/navigation";
 import { useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import {
+  clearActivityFeedCaches,
   getV2ActivitiesFeed,
+  setActivityFeedCacheUser,
   type V2ActivitiesFeedQuery,
   type V2ActivityListItem,
 } from "@/api/v2-activities";
 import { ActivitiesEmptyState } from "@/components/activities/ActivitiesEmptyState";
+import { Button } from "@/components/ui/button";
 import { useSetPageTitle } from "@/hooks/useSetPageTitle";
 import { MOBILE_MEDIA_QUERY, useIsMobile } from "@/hooks/use-mobile";
+import { useViewerSession } from "@/public-demo/use-viewer-session";
 import { ActivityFeedCard } from "../components/ActivityFeedCard";
 import { V2_ACTIVITIES_FEED_PAGE_SIZE } from "../feed-config";
 import { useSportCatalog } from "@/api/sports";
@@ -172,8 +177,11 @@ function detectActiveQuickFilter(
 
 export function ActivitiesSearchPageClient() {
   const { data: sportCatalog = [] } = useSportCatalog();
+  const { data: viewer, isPending: isViewerPending } = useViewerSession();
+  const viewerUserId = viewer?.user?.id ?? null;
   const t = useTranslations("V2ActivitiesSearchPage");
   const tCard = useTranslations("V2ActivitiesPage");
+  const tRetry = useTranslations("CalendarWorkoutSession");
   useSetPageTitle(t("feed.title"));
   const router = useRouter();
   const isMobile = useIsMobile();
@@ -187,14 +195,84 @@ export function ActivitiesSearchPageClient() {
   const [nextPage, setNextPage] = React.useState<number | null>(null);
   const [total, setTotal] = React.useState(0);
   const [isInitialLoading, setIsInitialLoading] = React.useState(true);
+  const [initialFetchError, setInitialFetchError] = React.useState(false);
+  const [retryNonce, setRetryNonce] = React.useState(0);
   const [isFetchingMore, setIsFetchingMore] = React.useState(false);
   const [isFilterSwitching, setIsFilterSwitching] = React.useState(false);
   const [listHeight, setListHeight] = React.useState(560);
   const activityListRef = React.useRef<HTMLDivElement>(null);
-  const handleDeletedActivity = React.useCallback((hashId: string) => {
-    setItems((prev) => prev.filter((item) => item.hashId !== hashId));
-    setTotal((prev) => Math.max(0, prev - 1));
-  }, []);
+  const requestEpochRef = React.useRef(0);
+  const loadMoreAbortRef = React.useRef<AbortController | null>(null);
+  const deleteReconcileAbortRef = React.useRef<AbortController | null>(null);
+  const loadedPagesRef = React.useRef(0);
+
+  const handleDeletedActivity = React.useCallback(
+    (hashId: string) => {
+      // Abort any concurrent pagination request so offset shifts cannot skip items.
+      loadMoreAbortRef.current?.abort();
+      loadMoreAbortRef.current = null;
+      deleteReconcileAbortRef.current?.abort();
+      setIsFetchingMore(false);
+
+      setItems((prev) => prev.filter((item) => item.hashId !== hashId));
+      setTotal((prev) => Math.max(0, prev - 1));
+      clearActivityFeedCaches();
+
+      const pagesToReload = Math.max(1, loadedPagesRef.current);
+      const epoch = ++requestEpochRef.current;
+      const controller = new AbortController();
+      deleteReconcileAbortRef.current = controller;
+
+      void (async () => {
+        try {
+          let merged: V2ActivityListItem[] = [];
+          let latestNextPage: number | null = null;
+          let latestTotal = 0;
+          let loadedPages = 0;
+
+          for (let page = 1; page <= pagesToReload; page += 1) {
+            const res = await getV2ActivitiesFeed(
+              {
+                ...queryModel,
+                page,
+                perPage: V2_ACTIVITIES_FEED_PAGE_SIZE,
+              },
+              { forceRefresh: true, signal: controller.signal },
+            );
+            if (
+              controller.signal.aborted ||
+              requestEpochRef.current !== epoch
+            ) {
+              return;
+            }
+            merged = appendUniqueActivities(merged, res.items);
+            latestNextPage = res.nextPage;
+            latestTotal = res.summary.count;
+            loadedPages = page;
+            if (!res.nextPage) break;
+          }
+
+          loadedPagesRef.current = loadedPages;
+          setItems(merged);
+          setNextPage(latestNextPage);
+          setTotal(latestTotal);
+        } catch (error) {
+          if (
+            controller.signal.aborted ||
+            (error instanceof Error && error.name === "AbortError")
+          ) {
+            return;
+          }
+          console.error("Failed to reconcile activities after deletion:", error);
+        } finally {
+          if (deleteReconcileAbortRef.current === controller) {
+            deleteReconcileAbortRef.current = null;
+          }
+        }
+      })();
+    },
+    [queryModel],
+  );
   const handlePlanLinkChange = React.useCallback(
     (hashId: string, linked: V2ActivityListItem["linkedPlanWorkout"]) => {
       setItems((prev) =>
@@ -226,52 +304,133 @@ export function ActivitiesSearchPageClient() {
   const virtualItems = virtualizer.getVirtualItems();
 
   React.useEffect(() => {
-    let cancelled = false;
+    if (isViewerPending) return;
+    setActivityFeedCacheUser(viewerUserId);
+    const epoch = ++requestEpochRef.current;
+    loadMoreAbortRef.current?.abort();
+    loadMoreAbortRef.current = null;
+    deleteReconcileAbortRef.current?.abort();
+    deleteReconcileAbortRef.current = null;
+    loadedPagesRef.current = 0;
+
+    // Reset previous filter/account state before fetching so a failed first page
+    // can never leave stale items or pagination cursors from another query/user.
+    setItems([]);
+    setNextPage(null);
+    setTotal(0);
+    setInitialFetchError(false);
     setIsInitialLoading(true);
     setIsFetchingMore(false);
-    void getV2ActivitiesFeed({
-      ...queryModel,
-      page: 1,
-      perPage: V2_ACTIVITIES_FEED_PAGE_SIZE,
-    })
+
+    const controller = new AbortController();
+    void getV2ActivitiesFeed(
+      {
+        ...queryModel,
+        page: 1,
+        perPage: V2_ACTIVITIES_FEED_PAGE_SIZE,
+      },
+      { signal: controller.signal },
+    )
       .then((res) => {
-        if (cancelled) return;
+        if (controller.signal.aborted || requestEpochRef.current !== epoch) {
+          return;
+        }
+        loadedPagesRef.current = 1;
         setItems(res.items);
         setNextPage(res.nextPage);
         setTotal(res.summary.count);
+        setInitialFetchError(false);
         if (shouldUsePageScroll()) {
           getPageScrollElement()?.scrollTo({ top: 0 });
         } else {
           activityListRef.current?.scrollTo({ top: 0 });
         }
       })
+      .catch((error) => {
+        if (
+          controller.signal.aborted ||
+          requestEpochRef.current !== epoch ||
+          (error instanceof Error && error.name === "AbortError")
+        ) {
+          return;
+        }
+        loadedPagesRef.current = 0;
+        setItems([]);
+        setNextPage(null);
+        setTotal(0);
+        setInitialFetchError(true);
+        console.error("Failed to fetch search activities:", error);
+      })
       .finally(() => {
-        if (!cancelled) {
+        if (!controller.signal.aborted && requestEpochRef.current === epoch) {
           setIsInitialLoading(false);
           setIsFilterSwitching(false);
         }
       });
 
     return () => {
-      cancelled = true;
+      controller.abort();
+      loadMoreAbortRef.current?.abort();
+      loadMoreAbortRef.current = null;
+      deleteReconcileAbortRef.current?.abort();
+      deleteReconcileAbortRef.current = null;
     };
-  }, [queryModel]);
+  }, [isViewerPending, queryModel, retryNonce, viewerUserId]);
 
   const loadMore = React.useCallback(async () => {
-    if (isInitialLoading || !nextPage || isFetchingMore) return;
+    if (
+      isInitialLoading ||
+      initialFetchError ||
+      !nextPage ||
+      isFetchingMore ||
+      deleteReconcileAbortRef.current
+    ) {
+      return;
+    }
+    const epoch = requestEpochRef.current;
+    loadMoreAbortRef.current?.abort();
+    const controller = new AbortController();
+    loadMoreAbortRef.current = controller;
     setIsFetchingMore(true);
     try {
-      const res = await getV2ActivitiesFeed({
-        ...queryModel,
-        page: nextPage,
-        perPage: V2_ACTIVITIES_FEED_PAGE_SIZE,
-      });
+      const requestedPage = nextPage;
+      const res = await getV2ActivitiesFeed(
+        {
+          ...queryModel,
+          page: requestedPage,
+          perPage: V2_ACTIVITIES_FEED_PAGE_SIZE,
+        },
+        { signal: controller.signal },
+      );
+      if (controller.signal.aborted || requestEpochRef.current !== epoch) {
+        return;
+      }
+      loadedPagesRef.current = Math.max(loadedPagesRef.current, requestedPage);
       setItems((prev) => appendUniqueActivities(prev, res.items));
       setNextPage(res.nextPage);
+    } catch (error) {
+      if (
+        controller.signal.aborted ||
+        (error instanceof Error && error.name === "AbortError")
+      ) {
+        return;
+      }
+      throw error;
     } finally {
-      setIsFetchingMore(false);
+      if (loadMoreAbortRef.current === controller) {
+        loadMoreAbortRef.current = null;
+      }
+      if (!controller.signal.aborted && requestEpochRef.current === epoch) {
+        setIsFetchingMore(false);
+      }
     }
-  }, [isFetchingMore, isInitialLoading, nextPage, queryModel]);
+  }, [
+    initialFetchError,
+    isFetchingMore,
+    isInitialLoading,
+    nextPage,
+    queryModel,
+  ]);
 
   const handleListScroll = React.useCallback(() => {
     const container = activityListRef.current;
@@ -340,9 +499,9 @@ export function ActivitiesSearchPageClient() {
         <header className="hidden items-center justify-between gap-3 pc:flex">
           <Link
             href="/activities"
-            className="inline-flex items-center gap-1.5 text-sm text-muted-foreground transition-colors hover:text-foreground tablet:hidden"
+            className="inline-flex items-center gap-2 text-body text-muted-foreground transition-colors hover:text-foreground tablet:hidden"
           >
-            <ArrowLeft className="h-4 w-4" />
+            <HugeIcon icon={ArrowLeft02Icon} className="h-4 w-4" />
             {t("back")}
           </Link>
         </header>
@@ -370,10 +529,10 @@ export function ActivitiesSearchPageClient() {
                   const qs = params.toString();
                   router.push(qs ? `/activities/search?${qs}` : "/activities/search");
                 }}
-                className={`cursor-pointer rounded-md px-2.5 py-1.5 text-mobile-caption pc:text-xs transition-colors ${
+                className={`cursor-pointer rounded-control px-3 py-2 text-mobile-caption pc:text-caption transition-colors ${
                   activeQuickFilter === item
-                    ? "bg-foreground text-background"
-                    : "bg-neutral-200/45 dark:bg-muted/45 text-muted-foreground hover:bg-neutral-200 dark:hover:bg-muted"
+                    ? "bg-primary text-primary-foreground"
+                    : "bg-secondary text-muted-foreground hover:bg-muted hover:text-foreground"
                 }`}
               >
                 {t(`quickFilters.${item}`)}
@@ -381,7 +540,7 @@ export function ActivitiesSearchPageClient() {
             ))}
           </div>
           {isFilterSwitching ? (
-            <div className="mt-2 text-mobile-caption pc:text-[11px] text-muted-foreground">
+            <div className="mt-2 text-mobile-caption pc:text-caption text-muted-foreground">
               {t("feed.filtering")}
             </div>
           ) : null}
@@ -390,13 +549,28 @@ export function ActivitiesSearchPageClient() {
       <section>
         <div className={sectionHeaderClassName}>
           <h2 className="text-sm font-semibold">{t("feed.title")}</h2>
-          <span className="text-mobile-caption pc:text-xs text-muted-foreground">
+          <span className="text-mobile-caption pc:text-caption tabular-nums text-muted-foreground">
             {t("feed.total", { count: total })}
           </span>
         </div>
         {isInitialLoading ? (
           <div className="py-8 text-center text-sm text-muted-foreground">
             {t("feed.loadingMore")}
+          </div>
+        ) : initialFetchError ? (
+          <div
+            role="alert"
+            className="flex flex-col items-center justify-center gap-3 py-10 text-center"
+          >
+            <p className="text-sm text-muted-foreground">{t("status.failed")}</p>
+            <Button
+              type="button"
+              size="sm"
+              variant="secondary"
+              onClick={() => setRetryNonce((prev) => prev + 1)}
+            >
+              {tRetry("retry")}
+            </Button>
           </div>
         ) : items.length === 0 ? (
           <ActivitiesEmptyState
@@ -453,11 +627,11 @@ export function ActivitiesSearchPageClient() {
               </div>
             )}
             {isFetchingMore ? (
-              <div className="py-3 text-center text-mobile-caption pc:text-[11px] text-muted-foreground">
+              <div className="py-3 text-center text-mobile-caption pc:text-caption text-muted-foreground">
                 {t("feed.loadingMore")}
               </div>
             ) : !nextPage && items.length > 0 ? (
-              <div className="py-3 text-center text-mobile-caption pc:text-[11px] text-muted-foreground">
+              <div className="py-3 text-center text-mobile-caption pc:text-caption text-muted-foreground">
                 {t("feed.noMore")}
               </div>
             ) : null}

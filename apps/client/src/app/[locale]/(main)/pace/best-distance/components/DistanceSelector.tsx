@@ -1,7 +1,8 @@
 "use client";
 
 import * as React from "react";
-import { Check, ChevronsUpDown } from "lucide-react";
+import { Tick02Icon, UnfoldMoreIcon } from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import {
@@ -131,7 +132,7 @@ export function DistanceSelector({
         className="w-[200px] justify-between"
       >
         {t("noDistances")}
-        <ChevronsUpDown className="ml-2 h-3 w-3 shrink-0 opacity-50" />
+        <HugeIcon icon={UnfoldMoreIcon} className="ml-2 h-3 w-3 shrink-0 opacity-50" />
       </Button>
     );
   }
@@ -161,7 +162,7 @@ export function DistanceSelector({
                       <Badge
                         key={val}
                         variant="secondary"
-                        className="mr-1 h-5 px-1 text-mobile-unit pc:text-[10px]"
+                        className="mr-1 h-5 px-1 text-caption"
                       >
                         {getLabel(opt)}
                       </Badge>
@@ -170,7 +171,7 @@ export function DistanceSelector({
                 ) : (
                   <Badge
                     variant="secondary"
-                    className="h-5 px-1 text-mobile-unit pc:text-[10px]"
+                    className="h-5 px-1 text-caption"
                   >
                     {selectedDistances.length} {t("selected")}
                   </Badge>
@@ -178,7 +179,7 @@ export function DistanceSelector({
               </div>
             )}
           </div>
-          <ChevronsUpDown className="ml-2 h-3 w-3 shrink-0 opacity-50" />
+          <HugeIcon icon={UnfoldMoreIcon} className="ml-2 h-3 w-3 shrink-0 opacity-50" />
         </Button>
       </PopoverTrigger>
       <PopoverContent className="w-[200px] p-0">
@@ -191,7 +192,7 @@ export function DistanceSelector({
                   value={option.value}
                   onSelect={() => handleSelect(option.value)}
                 >
-                  <Check
+                  <HugeIcon icon={Tick02Icon}
                     className={cn(
                       "mr-2 h-4 w-4",
                       selectedDistances.includes(option.value)

@@ -120,6 +120,7 @@ export interface IntervalsIcuEventPayload {
   name?: string | null;
   description?: string | null;
   type?: string | null;
+  moving_time?: number | null;
   filename?: string | null;
   file_contents?: string | null;
   file_contents_base64?: string | null;
@@ -310,7 +311,7 @@ export class IntervalsIcuClient {
       'https://intervals.icu/api/oauth/token';
   }
 
-  /** 底层 fetch：自动带 Authorization，非 2xx 抛 IntervalsIcuApiError。 */
+  /** 底层 fetch：自动带 Authorization，非 2xx 抛 IntervalsIcuApiError（脱敏）。 */
   private async request(
     credential: IntervalsIcuApiCredential,
     path: string,
@@ -318,6 +319,7 @@ export class IntervalsIcuClient {
   ): Promise<Response> {
     const response = await fetch(`${this.baseUrl}${path}`, {
       ...init,
+      signal: init?.signal ?? AbortSignal.timeout(15_000),
       headers: {
         Authorization: authorizationHeader(credential),
         ...(init?.headers ?? {}),
@@ -325,11 +327,16 @@ export class IntervalsIcuClient {
     });
 
     if (!response.ok) {
-      const body = await response.text().catch(() => '');
+      const rawBody = await response.text().catch(() => '');
+      const redactedBody = rawBody
+        .replace(/Basic\s+[A-Za-z0-9+/=_-]+/gi, 'Basic [REDACTED]')
+        .replace(/Bearer\s+[A-Za-z0-9._~+/-]+=*/gi, 'Bearer [REDACTED]')
+        .replace(/API_KEY:[^\s"']+/gi, 'API_KEY:[REDACTED]')
+        .slice(0, 1000);
       throw new IntervalsIcuApiError(
         response.status,
         `Intervals.icu API request failed: ${response.status} ${response.statusText}`,
-        body.slice(0, 1000),
+        redactedBody,
       );
     }
 

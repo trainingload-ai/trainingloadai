@@ -13,7 +13,8 @@ import { useActivityId } from "@/hooks/useActivityId";
 import { useAiAnalysisStream } from "@/hooks/useAiAnalysis";
 import { fetchActivityAiReview } from "@/api/activity";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Sparkles } from "lucide-react";
+import { AiChat02Icon } from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import { useEffect, useMemo, useState } from "react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
@@ -117,35 +118,8 @@ const AIAnalysis = ({ readOnly = false }: { readOnly?: boolean }) => {
     reviewSettled &&
     !reviewQuery.isError;
   const workerFailed = review?.found === true && review.status === "DEAD";
-  const workerSkipped = review?.found === true && review.status === "SKIPPED";
-  useEffect(() => {
-    if (
-      !readOnly &&
-      streamEligible &&
-      !hasStoredMarkdown &&
-      !workerPending &&
-      !workerFailed &&
-      !workerSkipped
-    ) {
-      setStreamAttempt((previous) =>
-        previous !== null &&
-        previous.activityId === activityId &&
-        previous.lang === lang
-          ? previous
-          : { activityId, lang, restartKey: 0 },
-      );
-    }
-  }, [
-    readOnly,
-    streamEligible,
-    hasStoredMarkdown,
-    workerPending,
-    workerFailed,
-    workerSkipped,
-    activityId,
-    lang,
-  ]);
-  // Once started, keep this request alive while canonical status changes to RUNNING.
+  // Manual-only trigger: never auto-start analysis when review is missing,
+  // skipped, dead, or found=false; only explicit clicks activate the stream.
   const streamEnabled =
     !readOnly &&
     Boolean(activityId) &&
@@ -286,18 +260,18 @@ const AIAnalysis = ({ readOnly = false }: { readOnly?: boolean }) => {
               className="group flex min-h-12 w-full min-w-0 flex-col text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring @min-[42rem]/activity-detail:min-h-[96px]"
             >
               <div className="relative max-h-[72px] min-h-0 flex-1 overflow-hidden">
-                <div className="prose prose-sm max-w-none text-foreground dark:prose-invert prose-p:my-1.5 prose-p:leading-6 prose-headings:my-1.5 prose-headings:text-sm prose-headings:font-semibold prose-ul:my-1.5 prose-li:my-0.5 prose-strong:text-foreground dark:prose-strong:text-foreground">
+                <div className="prose prose-sm max-w-none text-foreground dark:prose-invert prose-p:my-2 prose-p:leading-6 prose-headings:my-2 prose-headings:text-sm prose-headings:font-semibold prose-ul:my-2 prose-li:my-1 prose-strong:text-foreground dark:prose-strong:text-foreground">
                   <ReactMarkdown remarkPlugins={[remarkGfm]}>
                     {markdownBody}
                   </ReactMarkdown>
                 </div>
-                <div className="pointer-events-none absolute inset-x-0 bottom-0 h-8 bg-gradient-to-t from-neutral-50 via-neutral-50/90 to-transparent dark:from-visual-artwork-inset-dark dark:via-visual-artwork-inset-dark/90" />
+                <div className="pointer-events-none absolute inset-x-0 bottom-0 h-8 bg-gradient-to-t from-card via-card/90 to-transparent" />
               </div>
-              <div className="mt-1.5 flex items-center justify-between pt-1.5 text-mobile-caption font-medium text-visual-review-icon pc:text-xs dark:text-visual-review-accent-dark">
+              <div className="mt-2 flex items-center justify-between pt-2 text-mobile-caption font-medium text-visual-review-icon pc:text-caption dark:text-visual-review-accent-dark">
                 <span>{t("expand")} ›</span>
               </div>
             </button>
-          ) : !loadingCombined && (readOnly || (workerSkipped && !streamEnabled)) ? (
+          ) : !loadingCombined ? (
             <div className="flex items-center gap-3">
               <p className="text-mobile-caption text-muted-foreground pc:text-xs">
                 {t("emptyHint")}
@@ -314,16 +288,17 @@ const AIAnalysis = ({ readOnly = false }: { readOnly?: boolean }) => {
 
           <Dialog open={open} onOpenChange={setOpen}>
             <DialogContent desktopLayout="workspace" className="flex h-[92dvh] max-h-[92dvh] flex-col gap-0 overflow-hidden p-0 pc:h-[min(86vh,780px)] pc:max-w-[800px] pc:p-0">
-              <DialogHeader className="shrink-0 border-b border-border px-4 py-3 pr-14 text-left pc:px-4">
+              <DialogHeader className="shrink-0 px-5 py-4 pr-14 text-left">
                 <div className="flex min-w-0 items-center gap-2">
-                  <Sparkles
+                  <HugeIcon
+                    icon={AiChat02Icon}
                     className="size-3.5 shrink-0 text-muted-foreground"
                     aria-hidden="true"
                   />
-                  <DialogTitle className="text-sm font-semibold leading-5">
+                  <DialogTitle className="text-body font-semibold leading-5">
                     {t("aiDetailedAnalysis")}
                   </DialogTitle>
-                  <span className="text-[10px] font-normal tracking-[0.2px] text-muted-foreground/65">
+                  <span className="text-caption font-normal tracking-[0.2px] text-muted-foreground/65">
                     · {t("generated")}
                   </span>
                 </div>
@@ -356,15 +331,15 @@ export function ActivityCoachReview({ readOnly = false }: { readOnly?: boolean }
   const tAi = useTranslations("AIAnalysis");
 
   return (
-    <section className="relative overflow-clip rounded-md bg-neutral-50 px-4 py-3.5 dark:bg-visual-artwork-inset-dark pc:py-3 @min-[42rem]/activity-detail:px-5">
+    <section className="relative overflow-clip rounded-card bg-card px-5 py-4 shadow-card">
       <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top_left,color-mix(in_srgb,var(--visual-review-gradient-start)_20%,transparent),transparent_46%)] dark:bg-[radial-gradient(ellipse_at_top_left,color-mix(in_srgb,var(--visual-review-gradient-start-dark)_20%,transparent),transparent_46%)]" />
       <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-visual-review-accent/45 via-visual-review-accent/15 to-transparent" />
-      <div className="pointer-events-none absolute bottom-3.5 left-0 top-3.5 w-px bg-gradient-to-b from-visual-review-accent/30 to-transparent" />
+      <div className="pointer-events-none absolute bottom-4 left-0 top-4 w-px bg-gradient-to-b from-visual-review-accent/30 to-transparent" />
       <div className={`relative ${sectionHeaderInsetClassName}`}>
-        <h2 className="text-mobile-caption font-semibold tracking-[0.2px] text-visual-review-title pc:text-xs dark:text-visual-review-title-dark">
+        <h2 className="text-mobile-caption font-semibold tracking-[0.2px] text-visual-review-title pc:text-caption dark:text-visual-review-title-dark">
           {t("coachReview")}
         </h2>
-        <span className="text-[10px] tracking-[0.2px] text-muted-foreground/65">
+        <span className="text-caption tracking-[0.2px] text-muted-foreground/65">
           {tAi("generated")}
         </span>
       </div>

@@ -15,6 +15,7 @@ import { publicStoragePath } from '@/storage/storage-path';
 import { isCorsOriginAllowed, parseOriginList } from './cors-origin';
 import { CORS_ALLOWED_HEADERS } from './cors-options';
 import { desktopInternalCredentialMiddleware } from './desktop-internal-credential.middleware';
+import { createHttpCompressionMiddleware } from './http-compression.middleware';
 import { registerIntervalsIcuWebhookBodyParser } from './intervals-icu-webhook-body-parser';
 import { registerPersonalProviderBodyParser } from './personal-provider-body-parser';
 import { registerPlanBodyParser } from './plan-body-parser';
@@ -48,6 +49,7 @@ export async function bootstrapApplication(
 
   app.disable('x-powered-by');
   app.use(desktopInternalCredentialMiddleware);
+  app.use(createHttpCompressionMiddleware());
 
   const trustProxy = resolveTrustProxySetting(process.env);
   if (trustProxy !== false) app.set('trust proxy', trustProxy);
@@ -124,7 +126,18 @@ export async function bootstrapApplication(
   const uploadsPath = publicStoragePath(
     resolve(process.env.LOCAL_STORAGE_PATH || '/data/uploads'),
   );
-  app.useStaticAssets(uploadsPath, { prefix: '/uploads/' });
+  app.useStaticAssets(uploadsPath, {
+    prefix: '/uploads/',
+    maxAge: '1d',
+    etag: true,
+    lastModified: true,
+    setHeaders: (response) => {
+      response.setHeader(
+        'Cache-Control',
+        'private, max-age=86400, stale-while-revalidate=604800',
+      );
+    },
+  });
 
   await app.listen(process.env.PORT || 3001, process.env.HOST || '0.0.0.0');
 

@@ -1,70 +1,89 @@
 ---
 title: Plans et séances
-description: Découvrez comment Trainingload.ai représente les plans d’entraînement, les séances programmées, les structures d’endurance et de renforcement musculaire, la charge attendue et les activités réalisées associées.
+description: "Organisez chaque séance sur un unique plan continu dans Trainingload.ai : ajoutez des modèles officiels de course à pied, créez des séances manuellement sur le Calendrier, préparez des blocs de deux semaines avec l’AI Coach et utilisez les éditeurs visuels ou le Workout DSL."
+seoTitle: "Plans et séances : Calendrier, éditeurs et DSL"
+seoDescription: Apprenez à planifier endurance et musculation sur un calendrier continu dans Trainingload.ai via modèles officiels, éditeurs manuels, Bibliothèque d’exercices, DSL et AI Coach.
 keywords:
-  ["plans Trainingload.ai", "séances structurées", "cycle de vie plan d’entraînement"]
+  [
+    "plans Trainingload.ai",
+    "programme d'entraînement",
+    "séances structurées",
+    "workout DSL",
+    "bibliothèque exercices musculation",
+  ]
 ---
 
 # Plans et séances
 
-Trainingload.ai considère le plan d’entraînement comme un espace de travail vivant, et non comme un PDF figé. Un plan regroupe des séances datées ou relatives ; chaque séance peut contenir une structure exploitable par l’application, des notes humaines, une charge attendue, un statut d’exécution et un lien vers les activités réalisées.
+Tout votre entraînement programmé dans Trainingload.ai vit dans un seul plan continu sur **Calendrier** (ou dans l’onglet **Plan** sur iPhone) : plus besoin de jongler entre plusieurs fichiers de plan. Alimentez votre planning avec des modèles officiels de course à pied, une saisie manuelle sur n’importe quelle date ou des brouillons sur deux semaines de l’AI Coach.
 
-## Le modèle de planification
+## Comment une séance passe du plan au journal
 
 <Mermaid
   chart={`flowchart TD
-  Goal["Objectif et contraintes"] --> Plan["Plan d’entraînement"]
-  Plan --> Workout["Séance planifiée"]
-  Workout --> Structure["Structure endurance ou renforcement"]
-  Structure --> Expected["Charge attendue"]
-  Workout --> Activity["Lien vers l’activité réalisée"]
+  Inputs["Modèles officiels · Saisie manuelle Calendrier · Brouillon AI Coach"] --> Draft["Brouillon en attente (IA ou retouches groupées)"]
+  Draft --> Confirm["Confirmer dans l’interface"]
+  Confirm --> Primary["Planning publié sur Calendrier"]
+  Inputs --> Primary
+  Primary --> Structure["Étapes d’endurance ou séries musculation + Bibliothèque d’exercices"]
+  Structure --> Expected["Charge prévue et synchro montre 7 jours"]
+  Primary --> Activity["Activité terminée associée"]
   Activity --> Actual["Charge réelle et exécution"]
-  Expected --> Review["Bilan du plan"]
+  Expected --> Review["Bilan (Aperçu / Calendrier / AI Coach)"]
   Actual --> Review
-  Review --> Adjustment["Ajustement confirmé"]
-  Adjustment --> Plan`}
+  Review --> Draft`}
 />
 
-## États d’un plan
+## Planning publié vs brouillons en attente
 
-- **Brouillon** — plan modifiable en cours de construction. Utilisez cet état pour le relire avant de le suivre.
-- **Actif** — plan en cours avec une date de début et un contexte d’exécution quotidien.
-- **En pause** — mis en veille temporairement tout en conservant le plan et son historique.
-- **Terminé** — plan mené intentionnellement à son terme.
-- **Annulé** — plan interrompu sans avoir été terminé comme prévu.
+- **Planning publié** : votre chronologie active, synchronisée entre **Aperçu** web, **Calendrier** web et iPad et l’onglet **Plan** sur iPhone. En cas de maladie, blessure, voyage ou repos, marquez ces dates avec des **Marqueurs de journée** (Repos, Malade, Blessé, Vacances ou Note) plutôt que de stopper votre plan.
+- **Brouillons en attente** : dès que l’AI Coach propose des ajustements ou que vous retouchez plusieurs séances ensemble dans Calendrier, tout se regroupe d’abord dans un brouillon vérifiable. Trainingload.ai contrôle automatiquement la syntaxe et signale tout chevauchement avec un Marqueur de journée ou une course, sans rien modifier avant votre confirmation.
 
-Lisez [Gérer l’état d’un plan](/fr/docs/planning/plan-lifecycle) avant de changer le statut d’un plan déjà lié à des activités réalisées.
+Consultez [Cycle de vie du plan principal et imports](/fr/docs/planning/plan-lifecycle) pour les règles de validation, alertes de conflit et imports.
 
-## Types de structure de séance
+## Trois façons d’ajouter des séances
 
-### Endurance
+1. **Modèles officiels de course à pied** : explorez gratuitement 12 plans vérifiés 5 km, 10 km, semi-marathon et marathon, choisissez date de début et jours d’entraînement puis ajoutez tout le programme sans dépenser de crédits IA ni écraser les séances existantes.
+2. **Brouillons sur deux semaines de l’AI Coach** : ouvrez le panneau latéral droit **Trainingload AI** depuis Calendrier (ou la vue plein écran AI Coach), exposez vos objectifs et contraintes et laissez le coach proposer des séances sur les dates libres des deux prochaines semaines — ou sur un bloc plus long sur demande.
+3. **Planification manuelle directe** : cliquez sur **+ Ajouter une séance** sur n’importe quelle date du Calendrier pour construire aussitôt une séance structurée d’endurance ou de musculation.
 
-Les séances d’endurance se composent d’étapes d’échauffement, de travail, de récupération, de répétitions et d’étapes associées, prescrites en temps ou en distance, avec des cibles facultatives telles que zones, allure, vitesse, puissance, cadence ou fréquence cardiaque.
+## Types de séances pris en charge
 
-Utilisez le [guide de l’éditeur manuel de séances](/fr/docs/planning/manual-workout-editor) pour l’édition visuelle dans l’application, l’[Éditeur et créateur de séances](/fr/workout-editor) pour rédiger une séance publique en brouillon, ou le [DSL de séance d’endurance](/fr/docs/planning/workout-dsl) pour une syntaxe texte compacte.
+### Endurance et récupération (Course à pied, Cyclisme, Natation, Étirements)
 
-### Renforcement musculaire
+Créez échauffement, travail, récupération, retour au calme et répétitions par temps ou distance, avec cibles de zone, allure, vitesse, puissance, cadence ou fréquence cardiaque :
 
-Les séances de renforcement musculaire regroupent des exercices et des blocs de séries. Le travail peut être prescrit en répétitions ou en temps, avec charge libre, poids fixe, pourcentage de 1RM, poids du corps, effort perçu et temps de repos selon les options prises en charge.
+- **Natation** utilise votre longueur de bassin par défaut (`25m`, `50m` ou `25yd`) et veille à ce que chaque distance nagée (hors repos) en soit un multiple exact.
+- **Cyclisme** permet de définir sur une même étape une cible principale de puissance et une cible secondaire de cadence.
+- **Étirements et mobilité** dispose de son propre sport **Étirements** pour mobilité, automassage et récupération légère.
+- **Nombre d’étapes adapté aux montres** : gardez le total d’étapes développées à 60 ou moins (plafond 100) pour une exécution fluide sur montre et compteur.
 
-Utilisez [Séances de renforcement musculaire](/fr/docs/planning/strength-workouts) pour l’éditeur visuel ou [DSL de séance de renforcement](/fr/docs/planning/strength-workout-dsl) pour le mode Règles étape par étape.
+Pour l’édition visuelle intégrée, lisez [Éditeur manuel de séance](/fr/docs/planning/manual-workout-editor). Pour tester la création de séance et exporter en Garmin FIT ou règles texte sans connexion, ouvrez l’[Éditeur de séances](/fr/workout-editor) public, ou consultez [DSL des séances d’endurance](/fr/docs/planning/workout-dsl) pour rédiger en texte brut.
 
-## Charge attendue vs charge réelle
+### Musculation et Bibliothèque d’exercices
 
-La charge attendue n’est calculée que lorsque la structure de la séance, vos seuils et les cibles définies apportent suffisamment d’informations. La charge réelle provient de l’activité réalisée et de l’ordre de priorité des sources de charge configuré.
+Les séances de musculation organisent chaque exercice en groupes de séries d’échauffement et de travail par répétitions ou temps, avec charge libre, poids fixe (`kg`/`lb`), pourcentage de 1RM, poids du corps (lesté ou assisté), repères RPE/RIR et temps de repos :
 
-Ces deux valeurs répondent à des questions différentes :
+- Parcourez les exercices standard intégrés et gérez vos mouvements personnalisés dans **Calendrier → Bibliothèque d’exercices** sur le web (ou **Profil → Menu → Exercices de musculation** sur mobile).
+- Les mouvements intégrés correspondent nativement au catalogue de musculation Garmin lors de la synchro 7 jours, et sur iPhone vous pouvez aussi enregistrer des séances libres en salle.
 
-- Charge attendue : « Quel stress ce plan cherchait-il à produire ? »
-- Charge réelle : « Quel stress la séance effectivement réalisée a-t-elle généré ? »
+Lisez [Séances de musculation](/fr/docs/planning/strength-workouts) pour l’éditeur visuel ou [DSL des séances de musculation](/fr/docs/planning/strength-workout-dsl) pour la rédaction texte.
 
-Ne forcez jamais une charge attendue en inventant un seuil ou une cible. Une valeur explicitement inconnue vaut mieux qu’une fausse précision.
+## Charge prévue contre charge réelle
 
-## Ordre de lecture recommandé
+Trainingload.ai estime la **charge prévue** dès qu’une séance comporte des étapes structurées, des cibles et des seuils enregistrés pour ce sport. La **charge réelle** provient de votre activité terminée :
 
-1. [Créer un plan d’entraînement](/fr/docs/guide/create-training-plan)
-2. [Guide de l’éditeur manuel de séances](/fr/docs/planning/manual-workout-editor)
-3. [DSL de séance de renforcement](/fr/docs/planning/strength-workout-dsl), si vous programmez des séances de musculation ou de renforcement
-4. [Gérer l’état d’un plan](/fr/docs/planning/plan-lifecycle)
-5. [Gérer un plan actif](/fr/docs/guide/manage-active-plan)
-6. [Coach IA](/fr/docs/guide/ai-coach)
+- **Charge prévue** vous aide à jauger l’exigence d’une séance avant de la réaliser.
+- **Charge réelle** montre la contrainte effectivement produite par votre entraînement enregistré.
+
+Si vous n’avez pas encore testé un seuil, laissez-le vide plutôt que de deviner un chiffre pour forcer une estimation.
+
+## Ordre de lecture conseillé
+
+1. [Créer votre plan d’entraînement](/fr/docs/guide/create-training-plan)
+2. [Calendrier](/fr/docs/guide/calendar)
+3. [Éditeur manuel de séance](/fr/docs/planning/manual-workout-editor)
+4. [Séances de musculation](/fr/docs/planning/strength-workouts) et [DSL des séances de musculation](/fr/docs/planning/strength-workout-dsl)
+5. [Cycle de vie du plan principal et imports](/fr/docs/planning/plan-lifecycle)
+6. [Gérer votre plan principal](/fr/docs/guide/manage-active-plan)
+7. [AI Coach](/fr/docs/guide/ai-coach)

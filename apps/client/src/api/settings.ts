@@ -11,10 +11,17 @@ export interface UserSettings {
   CHART_XAXIS?: string;
   TIME_FORMAT?: string;
   CALENDAR_WEEK_START?: "monday" | "sunday";
+  SWIM_POOL_LENGTH?: string;
+  SWIM_POOL_LENGTH_UNIT?: "METER" | "YARD" | string;
   FITNESS_STATUS_LAYOUT?: string;
+  HOME_WORKBENCH_LAYOUT?: string;
   AI_REVIEW_MODE?: string;
-  ATHLETE_STATE_AUTO_ENABLED?: string;
+  PREFERRED_LOCALE?: string;
+  preferredLocale?: string;
 }
+
+export const USER_SETTINGS_QUERY_STALE_TIME_MS = 10 * 60_000;
+export const USER_SETTINGS_QUERY_GC_TIME_MS = 30 * 60_000;
 
 export const PUBLIC_DEMO_USER_SETTINGS: Readonly<UserSettings> = {
   UNIT_SYSTEM: "metric",
@@ -71,6 +78,16 @@ export async function getUserSettings() {
   return await apiFetch<UserSettings>("/users/settings");
 }
 
+export function useUserSettingsQuery(options?: { enabled?: boolean }) {
+  return useQuery({
+    queryKey: queryKeys.user.settings(),
+    queryFn: () => getUserSettings(),
+    staleTime: USER_SETTINGS_QUERY_STALE_TIME_MS,
+    gcTime: USER_SETTINGS_QUERY_GC_TIME_MS,
+    enabled: options?.enabled ?? true,
+  });
+}
+
 /**
  * Update user setting
  */
@@ -83,6 +100,28 @@ export async function updateUserSetting(
     method: "PUT",
     body: JSON.stringify({ value, ...options }),
   });
+}
+
+/**
+ * Atomically update swim pool length and unit in one server transaction (SA-06).
+ */
+export async function updateSwimPoolSettingsApi(
+  length: number,
+  unit: "METER" | "YARD",
+): Promise<{ SWIM_POOL_LENGTH: string; SWIM_POOL_LENGTH_UNIT: "METER" | "YARD" }> {
+  const res = await apiFetch<{
+    SWIM_POOL_LENGTH: string;
+    SWIM_POOL_LENGTH_UNIT: "METER" | "YARD";
+  }>("/users/settings/swim-pool", {
+    method: "PUT",
+    body: JSON.stringify({ length, unit }),
+  });
+  return (
+    res ?? {
+      SWIM_POOL_LENGTH: String(length),
+      SWIM_POOL_LENGTH_UNIT: unit,
+    }
+  );
 }
 
 /**
@@ -144,8 +183,8 @@ export interface UserProfile {
   equipmentWeight?: number;
   // 自行车重量
   bikeWeight?: number;
-  // PMC 负荷来源优先级（POWER、HEART_RATE、PACE, SESSIONRPE）
-  loadSources?: ("POWER" | "HEART_RATE" | "PACE" | "SESSIONRPE")[];
+  // PMC load source priority order (HEART_RATE, POWER, PACE, SESSIONRPE)
+  loadSources?: ("HEART_RATE" | "POWER" | "PACE" | "SESSIONRPE")[];
   // 海拔优化模型
   altitudeOptimizationModel?: string;
   // 海拔阈值
@@ -196,7 +235,8 @@ export type TrainingSettingSourceInfo = {
 export async function getUserProfile(sport?: SportType) {
   const params = new URLSearchParams();
   if (sport) params.append("sport", sport);
-  return await apiFetch<UserProfile>(`/users/profile?${params.toString()}`);
+  const qs = params.toString();
+  return await apiFetch<UserProfile>(qs ? `/users/profile?${qs}` : "/users/profile");
 }
 
 /**
@@ -220,12 +260,16 @@ export async function getUserBodyMetrics(type: BodyMetricType) {
 export async function replaceUserBodyMetrics(
   type: BodyMetricType,
   metrics: Array<{ effectiveDate: string; value: string }>,
+  options?: { preserveOtherDates?: boolean },
 ) {
   const params = new URLSearchParams();
   params.append("type", type);
   return await apiFetch<boolean>(`/users/body-metrics?${params.toString()}`, {
     method: "PUT",
-    body: JSON.stringify({ metrics }),
+    body: JSON.stringify({
+      metrics,
+      ...(options?.preserveOtherDates ? { preserveOtherDates: true } : {}),
+    }),
   });
 }
 
@@ -580,6 +624,7 @@ export type UserFitnessMetricAutoRow = {
   id: string;
   recordedAt: string;
   value: number;
+  value2: number | null;
 };
 
 export async function getUserFitnessMetricAutoHistory(
@@ -600,6 +645,7 @@ export async function getUserFitnessMetricAutoHistory(
       recordedAt?: string;
       time?: string;
       value: number | string;
+      value2?: number | string | null;
     }>
   >(`/users/fitness-metrics-auto?${params.toString()}`);
   if (res === undefined) return [];
@@ -608,11 +654,19 @@ export async function getUserFitnessMetricAutoHistory(
     .map((row, i) => {
       const recordedAt = row.recordedAt ?? row.time ?? "";
       const value = Number(row.value);
+      const value2 =
+        row.value2 === undefined || row.value2 === null
+          ? null
+          : (() => {
+              const n = Number(row.value2);
+              return Number.isFinite(n) ? n : null;
+            })();
       if (!recordedAt || !Number.isFinite(value)) return null;
       return {
         id: row.id ?? `${recordedAt}-${i}`,
         recordedAt,
         value,
+        value2,
       };
     })
     .filter((row): row is UserFitnessMetricAutoRow => row !== null);
@@ -635,6 +689,7 @@ export async function replaceUserFitnessMetricManualHistory(
   type: UserFitnessMetricType,
   metrics: Array<{ effectiveDate: string; value: string; value2?: string }>,
   sportType: SportType,
+  options?: { preserveOtherDates?: boolean },
 ) {
   const normalizedSportType = normalizeFitnessMetricSportType(type, sportType);
   const params = new URLSearchParams();
@@ -656,7 +711,10 @@ export async function replaceUserFitnessMetricManualHistory(
     `/users/fitness-metrics?${params.toString()}`,
     {
       method: "PUT",
-      body: JSON.stringify({ metrics: nextMetrics }),
+      body: JSON.stringify({
+        metrics: nextMetrics,
+        ...(options?.preserveOtherDates ? { preserveOtherDates: true } : {}),
+      }),
     },
   );
 }
@@ -693,10 +751,3 @@ export async function getUserCriticalPowerHistory(
     `/users/cp?${params.toString()}`,
   );
 }
-
-export const athleteStateAutoEnabled = (value?: string) =>
-  !["false", "0", "no"].includes(
-    String(value ?? "")
-      .trim()
-      .toLowerCase(),
-  );

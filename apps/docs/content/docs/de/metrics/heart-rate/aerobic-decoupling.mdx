@@ -1,84 +1,84 @@
 ---
-title: Aerobe Entkopplung
-description: Die aerobe Entkopplung vergleicht die Effizienz aus Output und Herzfrequenz zwischen der ersten und zweiten Hälfte einer gleichmäßigen Ausdauereinheit.
-keywords: ["Aerobe Entkopplung", "Aerobic Decoupling", "Kardiovaskuläre Drift", "Cardiac Drift", "Pw:Hr", "Pa:Hr", "EF", "Efficiency Factor", "Aerobe Ausdauer", "Herzfrequenzdrift"]
+title: "Aerobe Entkopplung (Aerobic Decoupling)"
+description: "Die aerobe Entkopplung vergleicht die Effizienz von Output zu Herzfrequenz zwischen der ersten und zweiten Hälfte einer gleichmäßigen Ausdauereinheit."
+keywords: ["Aerobe Entkopplung", "Aerobic Decoupling", "Herzfrequenzdrift", "Pw:Hr", "Pa:Hr", "EF", "Efficiency Factor", "aerobe Ausdauer"]
 ---
 
-# Aerobe Entkopplung
+# Aerobe Entkopplung (Aerobic Decoupling)
 
-Die **aerobe Entkopplung** (auch **Aerobic Decoupling** oder **kardiovaskuläre Drift / Cardiac Drift** genannt) misst, ob sich das Verhältnis zwischen deiner Herzfrequenz und deiner Leistung oder Pace während einer gleichmäßigen Ausdauerbelastung verändert.
+Die **aerobe Entkopplung** (auch **kardiale Entkopplung / Herzfrequenzdrift**) misst, ob sich das Verhältnis zwischen deiner Herzfrequenz und deiner Leistung oder Pace während einer gleichmäßigen Belastung verändert.
 
-## Kernkonzept: Kopplung vs. Entkopplung
+## Kernprinzip: Kopplung vs. Entkopplung
 
-Während einer gut kontrollierten, gleichmäßigen Ausdauereinheit sollten dein **Input** (Herzfrequenz) und dein **Output** (Leistung oder Pace) weitgehend gekoppelt bleiben. Wenn derselbe Output später in der Einheit eine höhere Herzfrequenz erfordert – oder dieselbe Herzfrequenz weniger Output liefert –, driftet deine Effizienz auseinander.
+Während einer gut gesteuerten, gleichmäßigen Ausdauereinheit sollten **Input** (Herzfrequenz) und **Output** (Leistung oder Pace) weitgehend parallel bleiben. Braucht derselbe Output später eine höhere Herzfrequenz oder liefert derselbe Puls weniger Output, driftet die Effizienz ab.
 
-Bei einer langen, gleichmäßigen Einheit sprechen wir von **Entkopplung**, wenn einer dieser beiden Fälle eintritt:
-1.  **Herzfrequenzdrift**: Die Leistung bleibt ähnlich, aber die Herzfrequenz steigt allmählich an.
-2.  **Leistungs- bzw. Pace-Abfall**: Die Herzfrequenz bleibt ähnlich, aber Leistung oder Pace fallen nach und nach ab.
+Tritt bei einer langen, gleichmäßigen Einheit eines der beiden Muster auf, spricht man von **Entkopplung**:
+1. **Herzfrequenzdrift:** Leistung oder Pace bleiben ähnlich, aber der Puls steigt allmählich an.
+2. **Leistungs-/Pace-Abfall:** Die Herzfrequenz bleibt ähnlich, aber Leistung oder Pace fallen langsam ab.
 
-Dahinter können Ermüdung, Hitzebelastung, Dehydration, Verpflegungsfehler, ein für den Tag zu ambitioniertes Pacing oder Probleme mit der Datenqualität stecken.
+Das kann auf Ermüdung, Hitze, Flüssigkeitsmangel, Verpflegungsfehler, zu offensives Pacing oder Datenprobleme hinweisen.
 
 Übliche Einordnung:
 
-- **Positiver Wert**: Die aerobe Effizienz nimmt im Verlauf der Einheit ab (oft durch Ermüdung, Hitze/Dehydration, unzureichende Verpflegung oder zu hohe Intensität).
-- **Typischer Bereich**: häufig **0 % – 10 %** (Berechnungsdetails, Umgebungsbedingungen und Datenqualität variieren je nach Plattform).
-- **Bester Anwendungsfall**: lange, **gleichmäßige** Einheiten (Grundlagen- oder Steady-State-Abschnitte). Sehr kurze oder stark wechselnde Belastungen sind kaum aussagekräftig.
+- **Positiver Wert:** Die aerobe Effizienz nimmt im Verlauf ab (oft durch Ermüdung, Hitze/Dehydrierung, fehlende Verpflegung oder zu hohe Intensität).
+- **Typischer Bereich:** Häufig **0 % - 10 %** (abhängig von Plattform, Bedingungen und Datenqualität).
+- **Bester Einsatzbereich:** Lange, **gleichmäßige** Einheiten (Grundlagen- / Steady-State-Abschnitte). Sehr kurze oder stark wechselhafte Einheiten sind wenig aussagekräftig.
 
 ## Berechnungsformel
 
-Dabei wird eine gleichmäßige Einheit (ohne Aufwärmphase) **in zwei Hälften** geteilt:
+Eine gleichmäßige Einheit (ohne Warm-up) wird genau **in zwei Hälften geteilt**:
 
-1.  Berechne den Efficiency Factor ($EF_1$) für die **erste Hälfte**.
-2.  Berechne den Efficiency Factor ($EF_2$) für die **zweite Hälfte**.
+1. Berechne den Efficiency Factor ($EF_1$) für die **erste Hälfte**.
+2. Berechne den Efficiency Factor ($EF_2$) für die **zweite Hälfte**.
 
-Dabei steht **EF / AE (Aerobic Efficiency)** im Wesentlichen für „Output / Herzfrequenz“:
+Dabei entspricht **EF / AE (Aerobe Effizienz)** im Kern „Output / Herzfrequenz“:
 
-- **Pw:Hr**: mit Leistung als Output, $EF = \frac{Power}{HR}$
-- **Pa:Hr**: mit Geschwindigkeit als Output, $EF = \frac{Speed}{HR}$
+- **Pw:Hr:** Leistung als Output, $EF = \frac{Power}{HR}$
+- **Pa:Hr:** Geschwindigkeit als Output, $EF = \frac{Speed}{HR}$
 
 $$
 Pw:Hr[\%] / Pa:Hr[\%] = \frac{AE_1 - AE_2}{AE_1} \times 100\%
 $$
 
-In der Regel wird das Ergebnis als prozentuale Veränderung von **Pw:Hr** oder **Pa:Hr** angegeben.
+Meist angegeben als prozentuale Veränderung von **Pw:Hr** oder **Pa:Hr**.
 
-## Gängiger Richtwert: Die 5-%-Regel
+## Gängige Orientierung: die 5-%-Regel
 
-Nach **Joe Friel** gelten **5 %** häufig als praxisnaher Richtwert:
+Nach **Joe Friel** dient **5 %** häufig als praxisnaher Richtwert:
 
-| Entkopplung | Einstufung | Bedeutung & Empfehlung |
+| Entkopplung | Einordnung | Bedeutung & Empfehlung |
 | :--- | :--- | :--- |
-| **< 5 %** | **Stabil** | Die Effizienz blieb über diese Dauer und Intensität weitgehend stabil – ein gutes Zeichen für deine aerobe Ermüdungsresistenz. |
-| **5 % – 10 %** | **Moderate Drift** | Ermüdung, Hitze, Verpflegung, Profil oder Pacing beeinflussen möglicherweise die zweite Hälfte. Vergleiche die Einheit mit ähnlichen Aktivitäten, bevor du den Trainingsplan anpasst. |
-| **> 10 %** | **Starke Drift** | Die Einheit war für deinen aktuellen Zustand eventuell zu lang, zu intensiv, zu heiß oder zu wenig verpflegt. Nutze den Wert als Hinweis, den Kontext zu prüfen. |
+| **< 5%** | **Stabil** | Die Effizienz blieb über diese Dauer und Intensität recht konstant – ein positives Zeichen für aerobe Haltbarkeit. |
+| **5% - 10%** | **Moderater Drift** | Ermüdung, Hitze, Verpflegung, Gelände oder Pacing könnten die zweite Hälfte beeinflusst haben. Vergleiche mit ähnlichen Einheiten, bevor du den Plan änderst. |
+| **> 10%** | **Starker Drift** | Die Einheit war für den aktuellen Zustand möglicherweise zu lang, zu hart, zu heiß oder schlecht verpflegt. Nutze es als Anlass für einen Kontext-Check. |
 
-## Praxis-Guide: Wie testest du das?
+## Praxis-Leitfaden: Wie testest du?
 
-Verlasse dich nicht auf beliebige Einheiten, sondern nutze einen strukturierten **Aerobe-Schwellen-Test**:
+Verlasse dich nicht auf zufällige Workouts, sondern nutze einen strukturierten **Aeroben Schwellentest**:
 
-1.  **Intensität**: Bleibe strikt in **Zone 2** (aerobe Grundlagenausdauer).
-    -   Leistung/Pace: 65–75 % FTP / FTPa.
-    -   Herzfrequenz: unterhalb der AeT (aerobe Schwelle), häufig etwa LTHR minus 20–30 Schläge/min.
-2.  **Dauer**:
-    -   Ziel Olympische Distanz / Halbmarathon: 1–1,5 Stunden.
-    -   Ziel Ironman / Ultramarathon: 2–4 Stunden.
-3.  **Bedingungen**: Flache Strecke oder Rollentrainer; achte auf ausreichende Flüssigkeitszufuhr (um eine Schein-Entkopplung durch Dehydration zu vermeiden).
+1. **Intensität:** Bleibe strikt in **Zone 2** (aerobe Grundlage).
+   - Leistung/Pace: 65–75 % FTP / FTPa.
+   - Herzfrequenz: unterhalb der AeT (aeroben Schwelle), oft LTHR minus 20–30 bpm.
+2. **Dauer:**
+   - Ziel Olympische Distanz / Halbmarathon: 1–1,5 Stunden.
+   - Ziel Ironman / Ultramarathon: 2–4 Stunden.
+3. **Bedingungen:** Flache Strecke oder Rollentrainer; ausreichend trinken (um Scheinentkopplung durch Dehydrierung zu vermeiden).
 
-## Wie Trainingload.ai die aerobe Entkopplung nutzt
+## So nutzt Trainingload.ai die aerobe Entkopplung
 
--   **Qualitätscheck für lange Einheiten**: Nach gleichmäßigen langen Läufen oder Ausfahrten zeigt die Entkopplung, ob deine aerobe Effizienz bis zum Ende stabil geblieben ist.
--   **Kontextbezogene Bewertung**: Trainingload.ai betrachtet hohe Entkopplungswerte zusammen mit Hitze, Höhenmetern, Pace-/Leistungsvariabilität, Verpflegung und jüngster Trainingsbelastung, statt sie blind als Warnsignal zu werten.
--   **Feedback im Grundlagentraining**: Wiederholt niedrige Entkopplungswerte in vergleichbaren Einheiten sind ein starker Hinweis darauf, dass sich deine aerobe Ausdauerfestigkeit verbessert.
--   **Nicht für jede Einheit geeignet**: Intervalle, Wettkämpfe mit Tempoverschärfungen, hügelige Strecken und sehr kurze Einheiten erzeugen oft verrauschte Entkopplungswerte.
+- **Qualitätscheck für lange Einheiten:** Zeigt nach langen, gleichmäßigen Läufen oder Ausfahrten, ob die aerobe Effizienz stabil blieb.
+- **Kontextbewusstes Review:** Trainingload.ai liest hohe Entkopplung zusammen mit Hitze, Höhenmetern, Pace-/Leistungsschwankungen, Verpflegung und aktueller Belastung, bevor es als Warnung gilt.
+- **Feedback im Grundlagenaufbau:** Wiederholt niedrige Entkopplung in ähnlichen Einheiten spricht für wachsende aerobe Haltbarkeit.
+- **Nicht für jede Einheit:** Intervalle, Rennen mit Antritten, hügelige Kurse und sehr kurze Einheiten erzeugen stark schwankende Werte.
 
-## Verwandte Seiten
+## Verwandte Dokumente
 
 - [Efficiency Factor (EF)](/de/docs/metrics/heart-rate/efficiency-factor)
 - [Herzfrequenzzonen](/de/docs/metrics/heart-rate/zones)
 - [Pace-Zonen](/de/docs/metrics/pace/zones)
 
-## Quellen
+## Referenzen
 
--   [Joe Friel: Are You Fit? All About Aerobic Endurance and Decoupling](https://www.trainingpeaks.com/blog/aerobic-endurance-and-decoupling/)
--   [Joe Friel: Efficiency Factor and Decoupling](https://www.trainingpeaks.com/blog/efficiency-factor-and-decoupling/)
--   [TrainingPeaks Help: Aerobic Decoupling (Pw:Hr and Pa:HR) and Efficiency Factor (EF)](https://help.trainingpeaks.com/hc/en-us/articles/204071724-Aerobic-Decoupling-Pw-Hr-and-Pa-HR-and-Efficiency-Factor-EF)
+- [Joe Friel: Are You Fit? All About Aerobic Endurance and Decoupling](https://www.trainingpeaks.com/blog/aerobic-endurance-and-decoupling/)
+- [Joe Friel: Efficiency Factor and Decoupling](https://www.trainingpeaks.com/blog/efficiency-factor-and-decoupling/)
+- [TrainingPeaks Help: Aerobic Decoupling (Pw:Hr and Pa:HR) and Efficiency Factor (EF)](https://help.trainingpeaks.com/hc/en-us/articles/204071724-Aerobic-Decoupling-Pw-Hr-and-Pa-HR-and-Efficiency-Factor-EF)

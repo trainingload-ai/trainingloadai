@@ -1,3 +1,4 @@
+import { effectiveTimezoneQuery } from '@/api/user/effective-timezone-query';
 import { AthleteStateFitnessFacts } from '@/athlete-state/updates/athlete-state-fitness-facts.service';
 import { lockFitnessUser } from '@/prisma/fitness-write-lock';
 import { isCausalTimelineFitnessMetric } from '@/algorithm/causal-fitness-metric';
@@ -7,7 +8,11 @@ import utc = require('dayjs/plugin/utc');
 dayjs.extend(utc);
 import { createHash } from 'crypto';
 import { PrismaService } from '@/prisma/prisma.service';
-import { Injectable, Logger } from '@nestjs/common';
+import { BadRequestException, Injectable, Logger } from '@nestjs/common';
+import {
+  resolveUserDefaultSwimPool,
+  type ResolvedUserDefaultSwimPool,
+} from '@shared/swim-pool';
 import { ConfigService } from '@nestjs/config';
 import { BusinessException } from '@/filters/business-exception/business.exception';
 import { BUSINESS_ERROR_CODE } from '@/filters/business-exception/business-exception.error.codes';
@@ -17,6 +22,7 @@ import { generatePowerZonesFromProfile } from '@/power/util';
 import { generatePaceZonesFromProfile } from '@/api/pace/pace.utils';
 import {
   $Enums,
+  ActivityActualLoadSource,
   ActivityStatus,
   SportType,
   ThirdPartyProvider,
@@ -47,6 +53,7 @@ import {
   UserFitnessInvalidatedEvent,
   UserZoneSettingChangedEvent,
 } from './events/user-fitness.events';
+import { recordPlanWorkoutChangeRevision } from '@/api/plan/application/plan-workout-change';
 import { UserQueryService } from './user-query.service';
 import {
   resolveHeartRateSettings,
@@ -55,6 +62,7 @@ import {
   UserZoneSetting,
 } from '@/utils/zones';
 import { resolveLthrForCalculation } from '@shared/lthr';
+import { validateZoneSettingInput } from '@shared/zone-validation';
 import {
   resolveSupportedLocale,
   type SupportedAppLocale,
@@ -66,8 +74,16 @@ import {
   composedFitnessMetricWhere,
   normalizeLoadSources,
   normalizePreferredSports,
+  parseLoadSourcesCsv,
   resolveComposedProfileSport,
+  type LoadSource,
 } from './composed-user-profile';
+import {
+  computeActivityActualLoadReadout,
+  toSnapshotActualLoadSource,
+} from '@/training-load/activity-load-selection';
+import { emitPmcInvalidate } from '@/training-load/events/pmc.events';
+import { localDateKeyToUtcDate } from '@/training-load/activity-local-date';
 import {
   type FitnessMetricValidationContext,
   validateFitnessMetricCandidate,
@@ -170,6 +186,16 @@ function cleanOriginExternalId(value: unknown) {
   const text = String(value ?? '').trim();
   return text ? text : null;
 }
+
+const PROFILE_METRIC_SELECT = {
+  type: true,
+  sport: true,
+  source: true,
+  changeSource: true,
+  value: true,
+  value2: true,
+  recordedAt: true,
+} as const;
 
 @Injectable()
 export class UserService {
@@ -381,11 +407,9 @@ export class UserService {
     userId: string,
     tx?: PrismaTx,
   ): Promise<string | null> {
-    const timezoneMetric = await this.users.bodyMetrics(tx).findFirst({
-      where: { userId, type: BodyMetricType.TIMEZONE },
-      orderBy: [{ effectiveDate: 'desc' }, { createdAt: 'desc' }],
-      select: { value: true },
-    });
+    const timezoneMetric = await this.users
+      .bodyMetrics(tx)
+      .findFirst(effectiveTimezoneQuery(userId));
     return normalizeIanaTimezone(timezoneMetric?.value);
   }
 
@@ -1794,13 +1818,27 @@ export class UserService {
     sportType: SportType,
     zoneType: ZoneType,
   ) {
-    const [profile, saved] = await Promise.all([
+    const [profile, savedSpecific] = await Promise.all([
       this.getComposedUserProfile(userId, sportType),
       this.prisma.userZoneSetting.findUnique({
         where: { userId_sportType_zoneType: { userId, sportType, zoneType } },
         select: { id: true },
       }),
     ]);
+    const saved =
+      savedSpecific ??
+      (zoneType === ZoneType.HEART_RATE && sportType !== SportType.UNKNOWN
+        ? await this.prisma.userZoneSetting.findUnique({
+            where: {
+              userId_sportType_zoneType: {
+                userId,
+                sportType: SportType.UNKNOWN,
+                zoneType,
+              },
+            },
+            select: { id: true },
+          })
+        : null);
     const models: Record<string, UserZoneSetting> = {};
     const add = (
       model: string,
@@ -1867,7 +1905,7 @@ export class UserService {
    */
   async getHeartRateZoneSetting(
     userId: string,
-    sportType: SportType,
+    sportType: SportType = SportType.UNKNOWN,
     userProfile?: {
       maxHeartRate?: number;
       restingHeartRate?: number;
@@ -1876,14 +1914,15 @@ export class UserService {
     },
     tx?: PrismaTx,
   ): Promise<UserZoneSetting> {
+    const targetSport = sportType ?? SportType.UNKNOWN;
     const profile =
       userProfile ??
-      (await this.getComposedUserProfile(userId, sportType, undefined, tx));
-    const saved = await this.users.zoneSettings(tx).findUnique({
+      (await this.getComposedUserProfile(userId, targetSport, undefined, tx));
+    const savedSpecific = await this.users.zoneSettings(tx).findUnique({
       where: {
         userId_sportType_zoneType: {
           userId,
-          sportType,
+          sportType: targetSport,
           zoneType: ZoneType.HEART_RATE,
         },
       },
@@ -1893,26 +1932,56 @@ export class UserService {
         },
       },
     });
-    if (saved) {
+    const toSavedSetting = (
+      saved: NonNullable<typeof savedSpecific>,
+    ): UserZoneSetting | null => {
+      if (!saved.zones?.length) return null;
       const resolved = resolveHeartRateSettings(saved, profile);
-      if (resolved)
-        return {
-          benchmark: saved?.benchmark,
-          configurationSource: 'saved',
-          model: null,
-          benchmarkSource:
-            saved?.benchmark === ZoneBase.LTHR
-              ? (resolveLthrForCalculation({
-                  lthr: profile?.lthr,
-                  maxHeartRate: profile?.maxHeartRate,
-                })?.source ?? 'UNKNOWN')
-              : saved?.benchmark === ZoneBase.CUSTOM
-                ? 'CUSTOM'
-                : 'PROFILE',
-          zones: resolved,
-        };
+      if (!resolved?.length) return null;
+      return {
+        benchmark: saved?.benchmark,
+        configurationSource: 'saved',
+        model: null,
+        benchmarkSource:
+          saved?.benchmark === ZoneBase.LTHR
+            ? (resolveLthrForCalculation({
+                lthr: profile?.lthr,
+                maxHeartRate: profile?.maxHeartRate,
+              })?.source ?? 'UNKNOWN')
+            : saved?.benchmark === ZoneBase.CUSTOM
+              ? 'CUSTOM'
+              : 'PROFILE',
+        zones: resolved,
+      };
+    };
+
+    if (savedSpecific) {
+      const resolvedSpecific = toSavedSetting(savedSpecific);
+      if (resolvedSpecific) return resolvedSpecific;
     }
-    const generated = generateHeartRateZonesFromProfile(profile, sportType);
+
+    if (targetSport !== SportType.UNKNOWN) {
+      const savedGeneral = await this.users.zoneSettings(tx).findUnique({
+        where: {
+          userId_sportType_zoneType: {
+            userId,
+            sportType: SportType.UNKNOWN,
+            zoneType: ZoneType.HEART_RATE,
+          },
+        },
+        include: {
+          zones: {
+            orderBy: { order: 'asc' },
+          },
+        },
+      });
+      if (savedGeneral) {
+        const resolvedGeneral = toSavedSetting(savedGeneral);
+        if (resolvedGeneral) return resolvedGeneral;
+      }
+    }
+
+    const generated = generateHeartRateZonesFromProfile(profile, targetSport);
     if (!generated) {
       return {
         benchmark: undefined,
@@ -2073,12 +2142,27 @@ export class UserService {
         ...context,
         sportType,
       });
+      const hasBenchmarkSpeed =
+        saved.benchmark === ZoneBase.CUSTOM ||
+        !saved.benchmark ||
+        (saved.benchmark === ZoneBase.TP &&
+          Number.isFinite(context.tp) &&
+          (context.tp ?? 0) > 0) ||
+        ((saved.benchmark === ZoneBase.CS || saved.benchmark === ZoneBase.CSS) &&
+          Number.isFinite(context.cs) &&
+          (context.cs ?? 0) > 0) ||
+        (saved.benchmark === ZoneBase.VO2MAX &&
+          Number.isFinite(context.vo2max) &&
+          (context.vo2max ?? 0) > 0);
       // A missing configured benchmark must not switch to an automatic model.
       return {
         benchmark: saved.benchmark,
         configurationSource: 'saved',
         model: null,
         zones: resolved ?? [],
+        ...(!resolved && hasBenchmarkSpeed && (saved.zones?.length ?? 0) > 0
+          ? { resolutionIssue: 'PHYSIOLOGICAL_BOUNDS_EXCEEDED' as const }
+          : {}),
       };
     }
 
@@ -2160,6 +2244,7 @@ export class UserService {
           result.changedAt ?? new Date(),
         ),
       );
+      this.bumpPlanRevisionForZonesUpdated(userId);
     }
     return result.deleted;
   }
@@ -2238,15 +2323,18 @@ export class UserService {
 
     const build = (
       zoneType: ZoneType,
-      zones: Array<{ min?: number; max?: number }> | undefined,
+      setting: UserZoneSetting | undefined,
     ): {
       configured: boolean;
       source: 'custom' | 'derived' | 'none';
       zoneCount: number;
     } => {
+      const zones = setting?.zones;
       const zoneCount = Array.isArray(zones) ? zones.length : 0;
       const configured = zoneCount > 0;
-      const hasCustom = hasCustomByType.has(String(zoneType));
+      const hasCustom =
+        hasCustomByType.has(String(zoneType)) ||
+        setting?.configurationSource === 'saved';
       const source: 'custom' | 'derived' | 'none' = !configured
         ? 'none'
         : hasCustom
@@ -2256,11 +2344,39 @@ export class UserService {
     };
 
     return {
-      heartRate: build(ZoneType.HEART_RATE, heartRateSetting?.zones),
-      pace: build(ZoneType.PACE, paceSetting?.zones),
-      power: build(ZoneType.POWER, powerSetting?.zones),
+      heartRate: build(ZoneType.HEART_RATE, heartRateSetting),
+      pace: build(ZoneType.PACE, paceSetting),
+      power: build(ZoneType.POWER, powerSetting),
     };
   }
+  async getUnitSystem(userId: string): Promise<'METRIC' | 'IMPERIAL'> {
+    if (typeof this.users?.settings !== 'function') return 'METRIC';
+    try {
+      const row = await this.users.settings().findUnique({
+        where: {
+          userId_category: {
+            userId,
+            category: 'UNIT_SYSTEM',
+          },
+        },
+        select: { value: true },
+      });
+      return row?.value?.trim().toUpperCase() === 'IMPERIAL'
+        ? 'IMPERIAL'
+        : 'METRIC';
+    } catch {
+      return 'METRIC';
+    }
+  }
+
+  async getDefaultSwimPool(userId: string): Promise<ResolvedUserDefaultSwimPool> {
+    if (typeof this.users?.getDefaultSwimPool === 'function') {
+      return this.users.getDefaultSwimPool(userId);
+    }
+    const unitSystem = await this.getUnitSystem(userId);
+    return resolveUserDefaultSwimPool({ unitSystem });
+  }
+
   /**
    * 更新用户的自定义区间
    * @param userId
@@ -2280,6 +2396,55 @@ export class UserService {
   ) {
     const rows = Array.isArray(zones) ? zones : [];
     const normalizedRows = normalizeZoneSettingRows(rows);
+    let benchmarkVal: number | undefined;
+    if (
+      zoneType === ZoneType.PACE &&
+      benchmark &&
+      benchmark !== ZoneBase.CUSTOM &&
+      typeof this.getComposedUserProfile === 'function'
+    ) {
+      const profile = await this.getComposedUserProfile(userId, sportType).catch(
+        () => null,
+      );
+      if (benchmark === ZoneBase.TP && profile?.tp && profile.tp > 0) {
+        benchmarkVal = Number(profile.tp);
+      } else if (
+        (benchmark === ZoneBase.CS || benchmark === ZoneBase.CSS) &&
+        profile?.cs &&
+        profile.cs > 0
+      ) {
+        benchmarkVal = Number(profile.cs);
+      } else if (
+        benchmark === ZoneBase.VO2MAX &&
+        profile?.vo2max &&
+        profile.vo2max > 0
+      ) {
+        const speedMmin =
+          29.54 +
+          5.000663 * profile.vo2max -
+          0.007546 * profile.vo2max * profile.vo2max;
+        if (Number.isFinite(speedMmin) && speedMmin > 0) {
+          benchmarkVal = speedMmin / 60;
+        }
+      }
+    }
+    const zoneValidation = validateZoneSettingInput({
+      sportType,
+      zoneType,
+      benchmark,
+      benchmarkVal,
+      valueUnit: 'DISPLAY',
+      zones: normalizedRows,
+    });
+    if (zoneValidation.valid === false) {
+      throw new BadRequestException({
+        code: zoneValidation.code,
+        message: zoneValidation.message,
+        ...(zoneValidation.zoneIndex != null
+          ? { zoneIndex: zoneValidation.zoneIndex }
+          : {}),
+      });
+    }
     const result = await this.prisma.$transaction(async (tx) => {
       const existing = await tx.userZoneSetting.findUnique({
         where: {
@@ -2404,6 +2569,7 @@ export class UserService {
           result.changedAt ?? new Date(),
         ),
       );
+      this.bumpPlanRevisionForZonesUpdated(userId);
     }
     return result.setting;
   }
@@ -2449,24 +2615,49 @@ export class UserService {
     type: UserFitnessMetricType,
     sportType?: SportType,
   ) {
-    const metrics = await this.users.fitnessMetrics().findMany({
-      where: {
-        userId,
-        type,
-        source: { in: [MetricSource.AUTO, MetricSource.MANUAL] },
-        sport: sportType ?? SportType.UNKNOWN,
-      },
-      orderBy: { recordedAt: 'desc' },
-    });
+    const [metrics, preferredTimezone] = await Promise.all([
+      this.users.fitnessMetrics().findMany({
+        where: {
+          userId,
+          type,
+          source: { in: [MetricSource.AUTO, MetricSource.MANUAL] },
+          sport: sportType ?? SportType.UNKNOWN,
+        },
+        orderBy: { recordedAt: 'desc' },
+      }),
+      this.getPreferredTimezone(userId).catch(() => null),
+    ]);
+
+    const formatLocalYmd = (date: Date, tz: string | null): string => {
+      if (tz) {
+        try {
+          const parts = new Intl.DateTimeFormat('en-CA', {
+            timeZone: tz,
+            year: 'numeric',
+            month: '2-digit',
+            day: '2-digit',
+          }).formatToParts(date);
+          const y = parts.find((p) => p.type === 'year')?.value;
+          const m = parts.find((p) => p.type === 'month')?.value;
+          const d = parts.find((p) => p.type === 'day')?.value;
+          if (y && m && d) return `${y}-${m}-${d}`;
+        } catch {
+          // Fall back to UTC below.
+        }
+      }
+      return dayjs.utc(date).format('YYYY-MM-DD');
+    };
 
     return metrics.map((m) => ({
       id: m.id,
       value: m.value,
       value2: m.value2,
       recordedAt: m.recordedAt,
-      // recordedAt is a UTC timestamp; effectiveDate is the UTC calendar date
-      // so negative-offset self-host servers do not shift dates backward by one day.
-      effectiveDate: dayjs.utc(m.recordedAt).format('YYYY-MM-DD'),
+      // AUTO entries store exact UTC instants; display them in the athlete's local day (MB05).
+      effectiveDate:
+        m.source === MetricSource.AUTO
+          ? formatLocalYmd(m.recordedAt, preferredTimezone)
+          : dayjs.utc(m.recordedAt).format('YYYY-MM-DD'),
       time: m.recordedAt,
       source: m.source,
       editable:
@@ -2524,12 +2715,43 @@ export class UserService {
         ...(recordedAtFilter ? { recordedAt: recordedAtFilter } : {}),
       },
       orderBy: { recordedAt: 'asc' },
-      select: { id: true, recordedAt: true, value: true },
+      select: { id: true, recordedAt: true, value: true, value2: true },
     });
+
+    if (type === UserFitnessMetricType.W_PRIME && metrics.length === 0) {
+      // Legacy power models persisted W' on CP.value2 before standalone W_PRIME rows existed.
+      const cpFallback = await this.users.fitnessMetrics().findMany({
+        where: {
+          userId,
+          type: UserFitnessMetricType.CP,
+          source: MetricSource.AUTO,
+          sport: sportType ?? SportType.UNKNOWN,
+          value2: { not: null },
+          ...(recordedAtFilter ? { recordedAt: recordedAtFilter } : {}),
+        },
+        orderBy: { recordedAt: 'asc' },
+        select: { id: true, recordedAt: true, value2: true },
+      });
+
+      return cpFallback
+        .filter(
+          (m): m is typeof m & { value2: number } =>
+            typeof m.value2 === 'number' &&
+            Number.isFinite(m.value2) &&
+            m.value2 > 0,
+        )
+        .map((m) => ({
+          id: m.id,
+          value: m.value2,
+          value2: null,
+          time: m.recordedAt,
+        }));
+    }
 
     return metrics.map((m) => ({
       id: m.id,
       value: m.value,
+      value2: m.value2 ?? null,
       time: m.recordedAt,
     }));
   }
@@ -2862,6 +3084,55 @@ export class UserService {
       },
       select: { recordedAt: true, value: true, value2: true },
     });
+    const nowInstant = new Date();
+    const preferredTimezone = await this.getPreferredTimezone(
+      options.userId,
+      options.tx,
+    ).catch(() => null);
+    const localYmdFor = (date: Date): string => {
+      if (preferredTimezone) {
+        try {
+          const parts = new Intl.DateTimeFormat('en-CA', {
+            timeZone: preferredTimezone,
+            year: 'numeric',
+            month: '2-digit',
+            day: '2-digit',
+          }).formatToParts(date);
+          const y = parts.find((p) => p.type === 'year')?.value;
+          const m = parts.find((p) => p.type === 'month')?.value;
+          const d = parts.find((p) => p.type === 'day')?.value;
+          if (y && m && d) return `${y}-${m}-${d}`;
+        } catch {
+          // Fall back to UTC below.
+        }
+      }
+      return dayjs.utc(date).format('YYYY-MM-DD');
+    };
+    const athleteTodayYmd = localYmdFor(nowInstant);
+
+    // Inspect same-day AUTO entries so a same-day manual override in UTC/west zones
+    // always takes effect at or after the same-day AUTO timestamp (MB05).
+    const recentAutoRows =
+      typeof this.users.fitnessMetrics(options.tx).findMany === 'function'
+        ? await this.users.fitnessMetrics(options.tx).findMany({
+            where: {
+              userId: options.userId,
+              type: options.type,
+              source: MetricSource.AUTO,
+              sport,
+              recordedAt: {
+                gte: new Date(nowInstant.getTime() - 48 * 3600 * 1000),
+                lte: new Date(nowInstant.getTime() + 48 * 3600 * 1000),
+              },
+            },
+            orderBy: { recordedAt: 'desc' },
+            select: { recordedAt: true },
+          })
+        : [];
+    const latestSameDayAuto = recentAutoRows.find(
+      (row) => localYmdFor(row.recordedAt) === athleteTodayYmd,
+    );
+
     const rowsByTime = new Map<
       number,
       { recordedAt: Date; value: number; value2?: number | null }
@@ -2870,8 +3141,15 @@ export class UserService {
       const datePart = String(r.effectiveDate ?? '')
         .trim()
         .slice(0, 10);
-      const recordedAt = new Date(`${datePart}T00:00:00.000Z`);
+      let recordedAt = new Date(`${datePart}T00:00:00.000Z`);
       if (!Number.isFinite(recordedAt.getTime())) continue;
+      if (
+        datePart === athleteTodayYmd &&
+        latestSameDayAuto &&
+        latestSameDayAuto.recordedAt.getTime() > recordedAt.getTime()
+      ) {
+        recordedAt = new Date(latestSameDayAuto.recordedAt.getTime());
+      }
       const value = Number(r.value);
       if (!Number.isFinite(value)) continue;
       const value2 =
@@ -2930,6 +3208,24 @@ export class UserService {
         }
         return;
       }
+      const existingEditable =
+        typeof this.users.fitnessMetrics(tx).findMany === 'function'
+          ? await this.users.fitnessMetrics(tx).findMany({
+              where: {
+                ...editableManualScope,
+                recordedAt: { in: recordedAts },
+              },
+              select: {
+                recordedAt: true,
+                value: true,
+                value2: true,
+                originPayload: true,
+              },
+            })
+          : [];
+      const existingByTime = new Map(
+        existingEditable.map((row) => [row.recordedAt.getTime(), row]),
+      );
       if (!options.preserveOtherDates) {
         await this.users.fitnessMetrics(tx).deleteMany({
           where: {
@@ -2938,44 +3234,72 @@ export class UserService {
           },
         });
       }
-      // 后替换所有回传上来的记录
-      await Promise.all(
-        rows.map(async (r) => {
-          const manualOrigin = this.buildOriginWriteData(MetricSource.MANUAL, {
-            changeSource: ChangeSource.USER_MANUAL,
-          });
-          rejectSystemCalculatedManualWrite({
-            source: MetricSource.MANUAL,
-            changeSource: manualOrigin.changeSource,
-          });
-          return this.users.fitnessMetrics(tx).upsert({
-            where: {
-              userId_type_source_sport_recordedAt: {
-                userId: options.userId,
-                type: options.type,
-                source: MetricSource.MANUAL,
-                sport,
-                recordedAt: r.recordedAt,
-              },
-            },
-            update: {
-              value: r.value,
-              ...(r.value2 !== undefined ? { value2: r.value2 } : {}),
-              ...manualOrigin,
-            },
-            create: {
+      // Sequentially upsert in deterministic recordedAt order to avoid
+      // unordered lock acquisition on the same interactive PG connection.
+      const sortedRows = [...rows].sort(
+        (left, right) => left.recordedAt.getTime() - right.recordedAt.getTime(),
+      );
+      const manualUpdatedAtIso = nowInstant.toISOString();
+      for (const r of sortedRows) {
+        const prev = existingByTime.get(r.recordedAt.getTime());
+        const unchanged =
+          prev != null &&
+          Math.abs(Number(prev.value) - r.value) < 1e-6 &&
+          (r.value2 === undefined
+            ? true
+            : prev.value2 == null && r.value2 == null
+              ? true
+              : prev.value2 != null &&
+                r.value2 != null &&
+                Math.abs(Number(prev.value2) - r.value2) < 1e-6);
+        if (unchanged) continue;
+
+        const prevPayload =
+          prev?.originPayload &&
+          typeof prev.originPayload === 'object' &&
+          !Array.isArray(prev.originPayload)
+            ? (prev.originPayload as Record<string, unknown>)
+            : {};
+        const manualOrigin = this.buildOriginWriteData(MetricSource.MANUAL, {
+          changeSource: ChangeSource.USER_MANUAL,
+          // Record explicit edit timestamp so editing historical rows still activates
+          // the 30-day manual protection cooldown (MB06).
+          originPayload: {
+            ...prevPayload,
+            manualUpdatedAt: manualUpdatedAtIso,
+          },
+        });
+        rejectSystemCalculatedManualWrite({
+          source: MetricSource.MANUAL,
+          changeSource: manualOrigin.changeSource,
+        });
+        await this.users.fitnessMetrics(tx).upsert({
+          where: {
+            userId_type_source_sport_recordedAt: {
               userId: options.userId,
               type: options.type,
               source: MetricSource.MANUAL,
               sport,
-              value: r.value,
-              ...(r.value2 !== undefined ? { value2: r.value2 } : {}),
               recordedAt: r.recordedAt,
-              ...manualOrigin,
             },
-          });
-        }),
-      );
+          },
+          update: {
+            value: r.value,
+            ...(r.value2 !== undefined ? { value2: r.value2 } : {}),
+            ...manualOrigin,
+          },
+          create: {
+            userId: options.userId,
+            type: options.type,
+            source: MetricSource.MANUAL,
+            sport,
+            value: r.value,
+            ...(r.value2 !== undefined ? { value2: r.value2 } : {}),
+            recordedAt: r.recordedAt,
+            ...manualOrigin,
+          },
+        });
+      }
     };
     const runObservedWrite = async (tx: Prisma.TransactionClient) =>
       this.stateFitness
@@ -3047,6 +3371,67 @@ export class UserService {
     return { afterCommit };
   }
 
+  async deleteManualFitnessMetricByDate(options: {
+    userId: string;
+    type: UserFitnessMetricType;
+    sportType?: SportType;
+    effectiveDate: string;
+    tx?: Prisma.TransactionClient;
+  }) {
+    if (!options.tx) {
+      const result = await this.prisma.$transaction((tx) =>
+        this.deleteManualFitnessMetricByDate({ ...options, tx }),
+      );
+      await result.afterCommit();
+      return result;
+    }
+    await lockFitnessUser(options.tx, options.userId);
+    const sport = options.sportType ?? SportType.UNKNOWN;
+    const datePart = String(options.effectiveDate ?? '')
+      .trim()
+      .slice(0, 10);
+    const recordedAt = new Date(`${datePart}T00:00:00.000Z`);
+    if (!Number.isFinite(recordedAt.getTime())) {
+      return { deleted: 0, afterCommit: async () => undefined };
+    }
+    const write = async (tx: Prisma.TransactionClient) => {
+      const res = await this.users.fitnessMetrics(tx).deleteMany({
+        where: {
+          userId: options.userId,
+          type: options.type,
+          source: MetricSource.MANUAL,
+          sport,
+          recordedAt,
+          OR: [
+            { changeSource: null },
+            { changeSource: ChangeSource.USER_MANUAL },
+          ],
+        },
+      });
+      return res.count;
+    };
+    const deleted = this.stateFitness
+      ? await this.stateFitness.observe(options.userId, options.tx, () =>
+          write(options.tx!),
+        )
+      : await write(options.tx);
+    if (deleted === 0) {
+      return { deleted: 0, afterCommit: async () => undefined };
+    }
+    const afterCommit = () =>
+      emitUserFitnessInvalidated(
+        this.events,
+        new UserFitnessInvalidatedEvent(
+          options.userId,
+          options.type,
+          sport === SportType.UNKNOWN ? undefined : sport,
+          [recordedAt.getTime()],
+          MetricSource.MANUAL,
+        ),
+      );
+    return { deleted, afterCommit };
+  }
+
   /**
    * 指标写库完成后通知 Analyze。是否入队复算由消费方决定。
    */
@@ -3066,6 +3451,38 @@ export class UserService {
         metric.source,
       ),
     );
+    if (
+      (
+        [
+          UserFitnessMetricType.FTP,
+          UserFitnessMetricType.CP,
+          UserFitnessMetricType.LTHR,
+          UserFitnessMetricType.AET_HR,
+          UserFitnessMetricType.MAX_HR,
+          UserFitnessMetricType.RESTING_HR,
+          UserFitnessMetricType.CS,
+          UserFitnessMetricType.TP,
+          UserFitnessMetricType.AET_PACE,
+          UserFitnessMetricType.VO2_MAX,
+        ] as readonly UserFitnessMetricType[]
+      ).includes(metric.type)
+    ) {
+      this.bumpPlanRevisionForZonesUpdated(metric.userId);
+    }
+  }
+
+  private bumpPlanRevisionForZonesUpdated(userId: string) {
+    void recordPlanWorkoutChangeRevision(
+      this.prisma,
+      userId,
+      'zones_updated',
+    ).catch((error) => {
+      this.logger.warn(
+        `Failed to bump outbound plan revision after zone/threshold update userId=${userId}: ${
+          error instanceof Error ? error.message : String(error)
+        }`,
+      );
+    });
   }
 
   /**
@@ -3265,24 +3682,35 @@ export class UserService {
     strictAsOf: boolean,
     tx?: PrismaTx,
   ) {
-    // 身体指标类型
-    const types = [...COMPOSED_BODY_METRIC_TYPES];
-    const recent = await this.users.bodyMetrics(tx).findMany({
-      where: {
-        userId,
-        type: { in: types },
-        effectiveDate: { lte: cutoff },
-      },
-      orderBy: { effectiveDate: 'desc' },
-    });
-    if (recent.length > 0 || strictAsOf) return recent;
-    return this.users.bodyMetrics(tx).findMany({
-      where: {
-        userId,
-        type: { in: types },
-      },
-      orderBy: { effectiveDate: 'desc' },
-    });
+    return this.latestBodyValues(
+      userId,
+      [...COMPOSED_BODY_METRIC_TYPES],
+      cutoff,
+      strictAsOf,
+      tx,
+    );
+  }
+
+  private async latestBodyValues(
+    userId: string,
+    types: BodyMetricType[],
+    cutoff: Date,
+    strictAsOf: boolean,
+    tx?: PrismaTx,
+  ) {
+    const read = (until?: Date) =>
+      this.users.bodyMetrics(tx).findMany({
+        where: {
+          userId,
+          type: { in: types },
+          ...(until ? { effectiveDate: { lte: until } } : {}),
+        },
+        orderBy: [{ effectiveDate: 'desc' }, { createdAt: 'desc' }],
+        distinct: ['type'],
+        select: { type: true, value: true },
+      });
+    const recent = await read(cutoff);
+    return recent.length || strictAsOf ? recent : read();
   }
 
   /**
@@ -3302,8 +3730,9 @@ export class UserService {
         where: excludeSystemCalculatedManualMirror(
           composedFitnessMetricWhere(userId, sport, cutoff),
         ),
-        orderBy: { recordedAt: 'desc' },
+        orderBy: [{ recordedAt: 'desc' }, { createdAt: 'desc' }],
         distinct: ['type', 'sport', 'source'],
+        select: PROFILE_METRIC_SELECT,
       }),
     );
   }
@@ -3336,7 +3765,7 @@ export class UserService {
     } | null = null;
     if (activityId) {
       snapshot = await this.prisma.activityFitnessMetricsSnapshot.findUnique({
-        where: { activityId },
+        where: { activityId, userId },
         select: {
           maxHrValue: true,
           restHrValue: true,
@@ -3359,26 +3788,46 @@ export class UserService {
 
     // 回退：按 sportType + at 查询用户真正生效的 MANUAL/AUTO 指标。
     const sport = sportType ?? SportType.UNKNOWN;
-    const [maxHrMetric, restingHrMetric, lthrMetric] = await Promise.all([
-      this.getEffectiveUserFitnessMetric(
-        userId,
-        UserFitnessMetricType.MAX_HR,
-        at,
-        sport,
-      ),
-      this.getEffectiveUserFitnessMetric(
-        userId,
-        UserFitnessMetricType.RESTING_HR,
-        at,
-        sport,
-      ),
-      this.getEffectiveUserFitnessMetric(
-        userId,
-        UserFitnessMetricType.LTHR,
-        at,
-        sport,
-      ),
-    ]);
+    const missing: UserFitnessMetricType[] = [];
+    if (snapshot?.maxHrValue == null)
+      missing.push(UserFitnessMetricType.MAX_HR);
+    if (snapshot?.restHrValue == null)
+      missing.push(UserFitnessMetricType.RESTING_HR);
+    if (snapshot?.lthrValue == null) missing.push(UserFitnessMetricType.LTHR);
+    const candidates = withoutSystemCalculatedManualMirrors(
+      await this.users.fitnessMetrics().findMany({
+        where: excludeSystemCalculatedManualMirror({
+          userId,
+          type: { in: missing },
+          sport: {
+            in:
+              sport === SportType.UNKNOWN
+                ? [sport]
+                : [sport, SportType.UNKNOWN],
+          },
+          source: { in: [MetricSource.MANUAL, MetricSource.AUTO] },
+          ...(at ? { recordedAt: { lte: at } } : {}),
+        }),
+        select: PROFILE_METRIC_SELECT,
+        orderBy: [{ recordedAt: 'desc' }, { createdAt: 'desc' }],
+        distinct: ['type', 'sport', 'source'],
+      }),
+    );
+    const maxHrMetric = selectEffectiveFitnessMetric(
+      candidates,
+      UserFitnessMetricType.MAX_HR,
+      sport,
+    );
+    const restingHrMetric = selectEffectiveFitnessMetric(
+      candidates,
+      UserFitnessMetricType.RESTING_HR,
+      sport,
+    );
+    const lthrMetric = selectEffectiveFitnessMetric(
+      candidates,
+      UserFitnessMetricType.LTHR,
+      sport,
+    );
 
     return {
       maxHeartRate: snapshot?.maxHrValue ?? maxHrMetric?.value ?? null,
@@ -3479,8 +3928,11 @@ export class UserService {
       }
     }
 
-    const calculationProfileKeys = [
-      'loadSources',
+    const loadSourcesChanged =
+      'loadSources' in updateData &&
+      (previousProfile?.loadSources ?? null) !==
+        (updateData.loadSources ?? null);
+    const otherCalculationProfileKeys = [
       'altitudeOptimizationModel',
       'altitudeThreshold',
       'defaultVdotSource',
@@ -3489,11 +3941,23 @@ export class UserService {
       'paceZoneModel',
       'powerZoneModel',
     ] as const;
-    const profileCalculationChanged = calculationProfileKeys.some(
+    const otherCalculationChanged = otherCalculationProfileKeys.some(
       (key) =>
         key in updateData &&
         (previousProfile?.[key] ?? null) !== (updateData[key] ?? null),
     );
+    const profileCalculationChanged =
+      loadSourcesChanged || otherCalculationChanged;
+    const effectiveLoadSources = loadSourcesChanged
+      ? parseLoadSourcesCsv(updateData.loadSources)
+      : null;
+
+    let loadSourcesRefresh: {
+      updatedSnapshotCount: number;
+      loadChangedActivityIds: number[];
+      earliestPmcDate: Date | null;
+    } | null = null;
+
     await this.serializeFitnessWrite(userId, () =>
       this.runFitnessWriteTransaction(userId, async (tx) => {
         await this.users.profiles(tx).upsert({
@@ -3507,7 +3971,16 @@ export class UserService {
             effectiveAt: changedAt,
             source: 'USER_PROFILE',
             tx,
+            syncLoadSourcesToHistory: loadSourcesChanged,
+            otherSettingsChanged: otherCalculationChanged,
           });
+        }
+        if (loadSourcesChanged && effectiveLoadSources) {
+          loadSourcesRefresh = await this.refreshHistoricalLoadSnapshots(
+            userId,
+            effectiveLoadSources,
+            tx,
+          );
         }
         if (timezoneValue) {
           await this.users.bodyMetrics(tx).create({
@@ -3521,6 +3994,11 @@ export class UserService {
         }
       }),
     );
+    if (loadSourcesRefresh?.earliestPmcDate) {
+      await emitPmcInvalidate(this.events, userId, {
+        startDate: loadSourcesRefresh.earliestPmcDate,
+      });
+    }
     if (timezoneChanged) {
       await emitUserFitnessContextChanged(
         this.events,
@@ -3537,19 +4015,238 @@ export class UserService {
   }
 
   /**
+   * Lightweight full-history load snapshot refresh when loadSources changes.
+   * Reuses the shared load-selection pure function on already-persisted
+   * activity metric sub-tables without re-running Parquet / HEAVY analysis.
+   */
+  private async refreshHistoricalLoadSnapshots(
+    userId: string,
+    effectiveLoadSources: LoadSource[],
+    tx: Prisma.TransactionClient,
+  ): Promise<{
+    updatedSnapshotCount: number;
+    loadChangedActivityIds: number[];
+    earliestPmcDate: Date | null;
+  }> {
+    const snapshots = tx.activityFitnessMetricsSnapshot?.findMany
+      ? await tx.activityFitnessMetricsSnapshot.findMany({
+          where: { userId },
+          select: {
+            activityId: true,
+            pmcLocalDate: true,
+            actualLoad: true,
+            actualLoadSource: true,
+            resolvedLoadSources: true,
+            activity: {
+              select: {
+                id: true,
+                startTime: true,
+                sportType: true,
+                sportDefinitionCode: true,
+                sessionRpe: true,
+                timerTime: true,
+                elapsedTime: true,
+                coggan: { select: { bikeStress: true } },
+                trimp: { select: { trimp100: true } },
+                bikeScore: { select: { bikeScore: true } },
+                govss: { select: { govss: true } },
+                swimScore: { select: { swimScore: true } },
+                activitySources: {
+                  where: { isActive: true, isPrimary: true },
+                  select: { metadata: true },
+                },
+              },
+            },
+          },
+        })
+      : [];
+
+    const updates: Array<{
+      activityId: number;
+      actualLoad: number | null;
+      actualLoadSource: ActivityActualLoadSource | null;
+    }> = [];
+    const loadChangedActivityIds: number[] = [];
+    let earliestPmcDate: Date | null = null;
+
+    const considerPmcDate = (candidate: Date | null) => {
+      if (!candidate || Number.isNaN(candidate.getTime())) return;
+      if (!earliestPmcDate || candidate.getTime() < earliestPmcDate.getTime()) {
+        earliestPmcDate = candidate;
+      }
+    };
+
+    const nextLoadSourcesJson = JSON.stringify(effectiveLoadSources);
+
+    for (const snapshot of snapshots) {
+      if (!snapshot.activity) continue;
+      const nextReadout = computeActivityActualLoadReadout(
+        snapshot.activity,
+        effectiveLoadSources,
+      );
+      const nextSource = toSnapshotActualLoadSource(
+        nextReadout.actualLoadSource,
+      );
+      const prevLoad =
+        snapshot.actualLoad == null ? null : Number(snapshot.actualLoad);
+      const loadChanged =
+        (prevLoad == null) !== (nextReadout.actualLoad == null) ||
+        (prevLoad != null &&
+          nextReadout.actualLoad != null &&
+          Math.abs(prevLoad - nextReadout.actualLoad) > 0.0001);
+      const sourceChanged = (snapshot.actualLoadSource ?? null) !== nextSource;
+      const resolvedSourcesChanged =
+        JSON.stringify(snapshot.resolvedLoadSources ?? null) !==
+        nextLoadSourcesJson;
+
+      if (loadChanged || sourceChanged || resolvedSourcesChanged) {
+        updates.push({
+          activityId: snapshot.activityId,
+          actualLoad: nextReadout.actualLoad,
+          actualLoadSource: nextSource,
+        });
+      }
+      if (loadChanged) {
+        loadChangedActivityIds.push(snapshot.activityId);
+        if (snapshot.pmcLocalDate) {
+          considerPmcDate(localDateKeyToUtcDate(snapshot.pmcLocalDate));
+        } else if (snapshot.activity.startTime) {
+          considerPmcDate(
+            new Date(snapshot.activity.startTime.getTime() - 86_400_000),
+          );
+        }
+      }
+    }
+
+    if (updates.length > 0) {
+      const BATCH_SIZE = 500;
+      if (typeof tx.$executeRaw === 'function') {
+        for (let offset = 0; offset < updates.length; offset += BATCH_SIZE) {
+          const batch = updates.slice(offset, offset + BATCH_SIZE);
+          await tx.$executeRaw`
+            UPDATE t_activity_fitness_metrics_snapshot AS s
+            SET resolved_load_sources = ${nextLoadSourcesJson}::jsonb,
+                actual_load = v."actualLoad",
+                actual_load_source = v."actualLoadSource"::"enum_activity_actual_load_source",
+                updated_at = (${new Date()}::timestamptz AT TIME ZONE 'UTC')
+            FROM jsonb_to_recordset(${JSON.stringify(batch)}::jsonb) AS v(
+              "activityId" int,
+              "actualLoad" float8,
+              "actualLoadSource" text
+            )
+            WHERE s.user_id = ${userId} AND s.activity_id = v."activityId"
+          `;
+        }
+      } else if (tx.activityFitnessMetricsSnapshot?.update) {
+        for (const row of updates) {
+          await tx.activityFitnessMetricsSnapshot.update({
+            where: { activityId: row.activityId },
+            data: {
+              resolvedLoadSources:
+                effectiveLoadSources as Prisma.InputJsonValue,
+              actualLoad: row.actualLoad,
+              actualLoadSource: row.actualLoadSource,
+            },
+          });
+        }
+      }
+    }
+
+    if (loadChangedActivityIds.length > 0 && tx.activityAiReview?.deleteMany) {
+      await tx.activityAiReview.deleteMany({
+        where: {
+          userId,
+          activityId: { in: loadChangedActivityIds },
+        },
+      });
+    }
+
+    const earliestUnfrozen = tx.activity?.findFirst
+      ? await tx.activity.findFirst({
+          where: readyActivityWhere({
+            userId,
+            fitnessMetricsSnapshot: { is: null },
+          }),
+          orderBy: { startTime: 'asc' },
+          select: { startTime: true },
+        })
+      : null;
+    if (earliestUnfrozen?.startTime) {
+      considerPmcDate(
+        new Date(earliestUnfrozen.startTime.getTime() - 86_400_000),
+      );
+    }
+
+    return {
+      updatedSnapshotCount: updates.length,
+      loadChangedActivityIds,
+      earliestPmcDate,
+    };
+  }
+
+  async getBodyWeightAt(
+    userId: string,
+    at = new Date(),
+  ): Promise<number | null> {
+    const row = await this.users.bodyMetrics().findFirst({
+      where: {
+        userId,
+        type: BodyMetricType.WEIGHT,
+        effectiveDate: { lte: at },
+      },
+      orderBy: [{ effectiveDate: 'desc' }, { createdAt: 'desc' }],
+      select: { value: true },
+    });
+    const kg = Number(row?.value);
+    return Number.isFinite(kg) && kg > 0 ? kg : null;
+  }
+
+  /**
    * 获取用户的 bodyMetric 信息列表
    */
   async getUserBodyMetrics(userId: string, type: BodyMetricType) {
-    const rows = await this.users.bodyMetrics().findMany({
-      where: { userId, type },
-      orderBy: { effectiveDate: 'desc' },
+    const [rows, preferredTimezone] = await Promise.all([
+      this.users.bodyMetrics().findMany({
+        where: { userId, type },
+        orderBy: { effectiveDate: 'desc' },
+      }),
+      this.getPreferredTimezone(userId).catch(() => null),
+    ]);
+    const formatLocalYmd = (date: Date, tz: string | null): string => {
+      if (tz) {
+        try {
+          const parts = new Intl.DateTimeFormat('en-CA', {
+            timeZone: tz,
+            year: 'numeric',
+            month: '2-digit',
+            day: '2-digit',
+          }).formatToParts(date);
+          const y = parts.find((p) => p.type === 'year')?.value;
+          const m = parts.find((p) => p.type === 'month')?.value;
+          const d = parts.find((p) => p.type === 'day')?.value;
+          if (y && m && d) return `${y}-${m}-${d}`;
+        } catch {
+          // Fall back to UTC below.
+        }
+      }
+      return dayjs.utc(date).format('YYYY-MM-DD');
+    };
+    return rows.map((row) => {
+      const editable =
+        row.changeSource === null ||
+        row.changeSource === ChangeSource.USER_MANUAL;
+      return {
+        id: row.id,
+        effectiveDate: row.effectiveDate,
+        localEffectiveDate:
+          row.changeSource === ChangeSource.SYSTEM_CALCULATED
+            ? formatLocalYmd(row.effectiveDate, preferredTimezone)
+            : dayjs.utc(row.effectiveDate).format('YYYY-MM-DD'),
+        value: row.value,
+        editable,
+        sourceInfo: this.toSourceInfo(row),
+      };
     });
-    return rows.map((row) => ({
-      id: row.id,
-      effectiveDate: row.effectiveDate,
-      value: row.value,
-      sourceInfo: this.toSourceInfo(row),
-    }));
   }
   /**
    * 获取用户的年龄和性别信息
@@ -3562,23 +4259,12 @@ export class UserService {
     at?: Date,
   ): Promise<{ age?: number; gender?: Gender }> {
     const cutoff = at ?? dayjs().toDate();
-    let bodyMetrics = await this.users.bodyMetrics().findMany({
-      where: {
-        userId,
-        type: { in: [BodyMetricType.BIRTHDAY, BodyMetricType.GENDER] },
-        effectiveDate: { lte: cutoff },
-      },
-      orderBy: { effectiveDate: 'desc' },
-    });
-    if ((!bodyMetrics || bodyMetrics.length === 0) && at == null) {
-      bodyMetrics = await this.users.bodyMetrics().findMany({
-        where: {
-          userId,
-          type: { in: [BodyMetricType.BIRTHDAY, BodyMetricType.GENDER] },
-        },
-        orderBy: { effectiveDate: 'desc' },
-      });
-    }
+    const bodyMetrics = await this.latestBodyValues(
+      userId,
+      [BodyMetricType.BIRTHDAY, BodyMetricType.GENDER],
+      cutoff,
+      at != null,
+    );
 
     const map = new Map<BodyMetricType, (typeof bodyMetrics)[number]>();
     for (const row of bodyMetrics) {
@@ -3590,7 +4276,7 @@ export class UserService {
       : undefined;
     const age =
       birthDateRaw && dayjs(birthDateRaw).isValid()
-        ? dayjs().diff(dayjs(birthDateRaw), 'year')
+        ? dayjs(cutoff).diff(dayjs(birthDateRaw), 'year')
         : undefined;
 
     const genderRaw = map.get(BodyMetricType.GENDER)?.value
@@ -3611,6 +4297,7 @@ export class UserService {
     userId: string,
     type: BodyMetricType,
     metrics: Array<{ effectiveDate: string; value: string }>,
+    options?: { preserveOtherDates?: boolean },
   ) {
     const normalized = (metrics ?? [])
       .filter(
@@ -3668,16 +4355,42 @@ export class UserService {
       }
     }
 
+    // Only user-editable manual rows are replaced; preserve SYSTEM_CALCULATED
+    // (monthly baseline) and SYSTEM_IMPORTED (provider) history rows (MB02).
+    const editableBodyScope = {
+      userId,
+      type,
+      OR: [{ changeSource: null }, { changeSource: ChangeSource.USER_MANUAL }],
+    };
     const existing = await this.users.bodyMetrics().findMany({
-      where: { userId, type },
+      where: editableBodyScope,
       orderBy: [{ effectiveDate: 'asc' }, { createdAt: 'asc' }],
-      select: { effectiveDate: true, value: true },
+      select: {
+        effectiveDate: true,
+        value: true,
+        createdAt: true,
+        originPayload: true,
+      },
     });
+    const effectiveNormalized = options?.preserveOtherDates
+      ? (() => {
+          const incomingTimes = new Set(
+            normalized.map((row) => row.effectiveDate.getTime()),
+          );
+          const preserved = existing
+            .filter((row) => !incomingTimes.has(row.effectiveDate.getTime()))
+            .map((row) => ({
+              effectiveDate: row.effectiveDate,
+              value: String(row.value),
+            }));
+          return [...preserved, ...normalized];
+        })()
+      : normalized;
     const before = existing.map((row) => ({
       effectiveDate: row.effectiveDate.toISOString(),
       value: String(row.value),
     }));
-    const after = [...normalized]
+    const after = [...effectiveNormalized]
       .sort(
         (left, right) =>
           left.effectiveDate.getTime() - right.effectiveDate.getTime(),
@@ -3688,28 +4401,45 @@ export class UserService {
       }));
     if (stableStringify(before) === stableStringify(after)) return true;
 
+    const existingManualByKey = new Map(
+      existing.map((row) => [
+        `${row.effectiveDate.toISOString()}|${String(row.value)}`,
+        row,
+      ]),
+    );
+    const manualUpdatedAtIso = new Date().toISOString();
+
     await this.prisma.$transaction(async (tx) => {
       await this.users.bodyMetrics(tx).deleteMany({
-        where: { userId, type },
+        where: editableBodyScope,
       });
-      if (normalized.length > 0) {
-        const manualOrigin = this.buildOriginWriteData(MetricSource.MANUAL, {
-          changeSource: ChangeSource.USER_MANUAL,
-        });
+      if (effectiveNormalized.length > 0) {
         await this.users.bodyMetrics(tx).createMany({
-          data: normalized.map((m) => ({
-            userId,
-            type,
-            value: m.value,
-            effectiveDate: m.effectiveDate,
-            ...manualOrigin,
-          })),
+          data: effectiveNormalized.map((m) => {
+            const unchangedRow = existingManualByKey.get(
+              `${m.effectiveDate.toISOString()}|${m.value}`,
+            );
+            const origin = this.buildOriginWriteData(MetricSource.MANUAL, {
+              changeSource: ChangeSource.USER_MANUAL,
+              originPayload: unchangedRow
+                ? unchangedRow.originPayload
+                : { manualUpdatedAt: manualUpdatedAtIso },
+            });
+            return {
+              userId,
+              type,
+              value: m.value,
+              effectiveDate: m.effectiveDate,
+              ...(unchangedRow ? { createdAt: unchangedRow.createdAt } : {}),
+              ...origin,
+            };
+          }),
         });
       }
     });
     const changedTimes = [
       ...existing.map((row) => row.effectiveDate.getTime()),
-      ...normalized.map((row) => row.effectiveDate.getTime()),
+      ...effectiveNormalized.map((row) => row.effectiveDate.getTime()),
     ];
     await emitUserFitnessContextChanged(
       this.events,

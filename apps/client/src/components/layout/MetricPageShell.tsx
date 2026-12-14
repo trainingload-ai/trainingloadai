@@ -28,11 +28,11 @@ export function MetricPageShell({
         className,
       )}
     >
-      <header className="rounded-md border border-border/70 bg-background/95 px-4 py-3">
+      <header className="rounded-card bg-card px-4 py-3 shadow-card">
         <div className="flex items-start justify-between gap-4">
           <div className="flex min-w-0 items-start gap-3">
             {icon ? (
-              <div className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-muted text-muted-foreground">
+              <div className="mt-1 flex h-9 w-9 shrink-0 items-center justify-center rounded-control bg-muted text-muted-foreground">
                 {icon}
               </div>
             ) : null}

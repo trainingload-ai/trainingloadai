@@ -34,9 +34,9 @@ Como o ritmo é expresso em tempo (números menores significam mais velocidade),
 4.  **Média + raiz**: calcula a média e extrai a raiz quarta.
 5.  **Exibição**: converte o resultado de volta para ritmo, facilitando a leitura.
 
-```text
-NGP_intensity = 4th_root( (1/N) * sum_{i=1..N} (GAP_intensity_rolling(i))^4 )
-```
+$$
+NGP_{intensity} = \sqrt[4]{\frac{1}{N} \sum_{i=1}^{N} (GAP_{intensity, rolling})^4}
+$$
 
 ## Aplicações típicas
 

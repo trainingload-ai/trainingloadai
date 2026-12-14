@@ -1,95 +1,113 @@
 ---
 title: Fehlerbehebung
-description: Behebe häufige Probleme in Trainingload.ai rund um Anmeldung, Synchronisierung, Aktivitätsverarbeitung, Trainingspläne, mobile Aufzeichnung, KI-Coach und fehlende Kennzahlen.
+description: Behebe häufige Probleme in Trainingload.ai rund um Anmeldung, Plattform-Sync, unvollständige Diagramme, Workout-Speichern, Uhr-Sync, mobile Aufzeichnung und KI-Coach.
 keywords:
   [
     "Trainingload.ai Fehlerbehebung",
-    "Aktivitätssynchronisierung fehlgeschlagen",
+    "Aktivitäts-Sync fehlgeschlagen",
     "Trainingsplan Fehler",
   ]
 ---
 
 # Fehlerbehebung
 
-Beginne immer beim konkret beobachtbaren Symptom. Trenne Anbieter nicht vorschnell, lösche keine Aktivitäten und lege keine Pläne neu an, bevor klar ist, an welcher Stelle der Ablauf fehlgeschlagen ist.
+Starte immer bei dem, was du direkt auf dem Bildschirm siehst. Trenne Plattformen nicht wiederholt, lösche keine Einheiten und baue keinen Plan neu auf, bevor klar ist, welcher Schritt tatsächlich fehlgeschlagen ist.
 
 ## Anmelde- oder Autorisierungsschleifen
 
-1. Prüfe, ob Browser oder mobile App den Dienst erreichen können.
-2. Schließe den OAuth-Ablauf in derselben Browser-Sitzung ab, in der du ihn gestartet hast.
-3. Vergewissere dich, dass das Konto über eine aktive Anmeldemethode verfügt, bevor du eine andere trennst.
-4. Lade die Anmeldeseite neu und versuche es genau einmal erneut.
+1. Prüfe, ob dein Browser oder deine mobile App Trainingload.ai erreichen kann.
+2. Schließe den Login- oder OAuth-Ablauf in derselben Browser-Sitzung ab, in der du ihn gestartet hast.
+3. Stelle sicher, dass dein Konto ein Passwort oder eine zweite Anmeldemethode besitzt, bevor du eine bestehende trennst.
+4. Lade die Anmeldeseite neu und versuche es noch einmal.
 
-Wenn die Autorisierung beim Anbieter erfolgreich war, Trainingload.ai aber weiterhin „Getrennt“ anzeigt, öffne den Anbieterdialog erneut und prüfe, ob ein Callback- oder Berechtigungsfehler angezeigt wird.
+Meldet eine Plattform eine erfolgreiche Freigabe, während Trainingload.ai weiter „getrennt“ zeigt, öffne den Plattform-Dialog erneut und achte auf einen Berechtigungs- oder Callback-Hinweis.
 
 ## Eine synchronisierte Aktivität fehlt
 
-1. Prüfe, ob die Einheit beim Quellanbieter tatsächlich existiert.
-2. Kontrolliere den Verbindungsstatus des Anbieters.
-3. Starte – sofern verfügbar – einmalig eine manuelle Synchronisierung oder einen Abgleich.
-4. Warte, bis der laufende Import-Batch abgeschlossen ist.
-5. Suche unter **Aktivitäten** gezielt nach Datum und Sportart.
+1. Prüfe, ob die Einheit auf der Quellplattform (Garmin, Strava, COROS usw.) tatsächlich vorhanden ist.
+2. Kontrolliere unter **Konto → Drittanbieter-Verbindungen** (mobil **Profil → Menü → Datenautorisierung**), ob die Plattform weiter **Verbunden** anzeigt.
+3. Starte einmalig **Jetzt synchronisieren**, sofern die Plattform manuellen Sync anbietet.
+4. Warte, bis der laufende Importdurchgang abgeschlossen ist.
+5. Suche unter **Aktivitäten** nach Datum und Sportart, falls ein aktiver Filter die Einheit ausblendet.
 
-Trennen und wiederholtes Neuverbinden solltest du vermeiden – es erzeugt oft parallele Importläufe, ohne ein Berechtigungsproblem bei der Quelle zu lösen.
+Vermeide wiederholtes Trennen und Neuverbinden – das reiht nur doppelte Aufträge ein, ohne eine fehlende Berechtigung zu beheben.
 
-## Die Aktivität ist sichtbar, aber die Analyse ist unvollständig
+## Aktivität erscheint, aber Diagramme oder Kennzahlen sind unvollständig
 
-Eine Aktivität kann bereits angezeigt werden, bevor jedes abgeleitete Diagramm fertig berechnet ist. Lade die Seite neu, sobald die Verarbeitung abgeschlossen ist. Fehlt nur eine einzelne Kennzahlengruppe, prüfe die Quelldatenreihen:
+Aktivitäten tauchen oft wenige Sekunden vor Abschluss der Diagramm- und Belastungsberechnung auf. Warte kurz und lade neu. Fehlt nur eine bestimmte Kennzahlengruppe, prüfe, ob die Originaldatei diesen Sensor aufgezeichnet hat:
 
-- Herzfrequenzanalyse benötigt Herzfrequenz-Messwerte.
-- Leistungsanalyse benötigt Leistungswerte sowie einen passenden Sportart- und Profilkontext.
-- Routen- und Höhenansichten benötigen GPS- und Höhendaten.
-- Pace- und Distanzanalyse benötigen nutzbare Distanz- und Zeitdaten.
+- Herzfrequenzdiagramme benötigen Herzfrequenz-Samples.
+- Leistungsdiagramme benötigen Leistungsmesser-Daten (und eine unterstützte Sportart/Profil).
+- Karten und Höhenprofil benötigen GPS-Daten.
+- Pace- und Distanzdiagramme benötigen brauchbare Zeit- und Distanz-Samples.
 
 ## Eine Kennzahl wirkt falsch
 
-Prüfe der Reihe nach:
+Prüfe diese Punkte der Reihe nach, bevor du etwas änderst:
 
-1. Sportart und genauere Sportartdefinition.
-2. Einheiten und Zeitzone.
-3. Schwellenwert und dessen Gültigkeitsdatum.
-4. Zonenmodell und benutzerdefinierte Zonengrenzen.
-5. Gewählte Priorität der Belastungsquellen.
-6. Rohe Aktivitätsdatenreihen.
+1. Sportart der Aktivität.
+2. Kontoeinheiten (metrisch/imperial) und Zeitzone.
+3. Schwellenwerte und ab wann sie gelten.
+4. Zonenmodell und eigene Zonengrenzen.
+5. Prioritätsreihenfolge der Belastungsquellen.
+6. Roh-Sensordaten auf Ausreißer oder Aussetzer.
 
-Das Ändern eines Schwellenwerts beeinflusst die Einordnung nachfolgender Berechnungen. Halte fest, warum ein Wert geändert wurde, statt ihn so lange anzupassen, bis eine einzelne Einheit gut aussieht.
+Verbiege Schwellenwerte nicht, nur damit der Wert einer einzelnen Einheit gefälliger aussieht.
 
 ## Eine Einheit lässt sich nicht speichern
 
-Prüfe bei Ausdauereinheiten, ob jeder strukturierte Abschnitt eine gültige Dauer oder Distanz und ein unterstütztes Ziel hat. Prüfe bei Krafteinheiten, dass:
+Prüfe bei Ausdauereinheiten, ob jeder Schritt eine gültige Dauer oder Distanz und ein unterstütztes Ziel hat (Radfahren unterstützt primäre Leistung plus sekundäre Trittfrequenz), ob die aufgeklappten Schritte im Limit liegen (empfohlen bis 60, maximal 100, keine verschachtelten Wiederholungen) und ob Beckenschwimm-Schritte ganzzahlige Vielfache deiner Standard-Beckenlänge sind. Prüfe bei Krafteinheiten:
 
-- Mindestens eine Übung vorhanden ist.
-- Jede Übung einen Namen hat.
-- Jede Übung mindestens eine Satzgruppe enthält.
-- Jede Übung mindestens einen Arbeitssatz umfasst.
+- Mindestens eine Übung ist vorhanden.
+- Jede Übung hat einen Namen.
+- Jede Übung hat mindestens eine Satzgruppe.
+- Jede Übung enthält mindestens einen Arbeitssatz.
 
-Der Editor zeigt eine lokalisierte Validierungsmeldung an und hält den ungültigen Entwurf zur Korrektur geöffnet.
+Der Editor behält deinen ungespeicherten Entwurf geöffnet und markiert genau, was korrigiert werden muss.
 
-## Der Plan wurde anderswo geändert
+## Kalender oder Entwurf wurde auf einem anderen Gerät geändert
 
-Meldet die App einen Versions- oder Statuskonflikt, hat eine andere Anfrage den Plan verändert, nachdem deine Ansicht geladen wurde. Lade den Plan neu, prüfe den aktuellsten Stand und wende deine Änderung erneut an. Wiederhole eine veraltete löschende oder überschreibende Aktion niemals blind.
+Da Web- und mobile App denselben aktiven Kalender teilen, kann eine Bearbeitung in einem anderen Tab, auf dem Smartphone oder in einem zweiten KI-Coach-Chat eine ältere Ansicht überholen:
 
-## Mobile Aufzeichnung wurde nicht fertig synchronisiert
+1. Aktualisiere den **Kalender** (oder lade die Bestätigungsleiste im KI-Coach neu), um den neuesten Stand abzurufen.
+2. Prüfe, welche Einheiten bereits gespeichert sind.
+3. Übernimm nur die noch offenen Änderungen, statt neuere Entscheidungen zu überschreiben.
 
-Lass die App installiert und lösche den lokalen Speicher nicht, solange eine Wiederherstellung möglich ist. Öffne den Aufzeichnungsbildschirm erneut, lass die App die Sitzung wiederherstellen und verbinde dich wieder mit dem Netzwerk. Siehe [Mobile Aufzeichnung](/de/docs/guide/mobile-recording).
+## Einheiten kollidieren mit einer Tagesmarkierung oder einem Wettkampf
 
-## Der KI-Coach kann eine Anfrage nicht abschließen
+Wenn eine geplante Entwurfseinheit auf einen Tag mit **Ruhe, Krank, Verletzt, Urlaub** oder einem **Wettkampf** fällt:
 
-- Kürze sehr umfangreiche Anfragen oder teile sie in Einzelschritte auf.
-- Prüfe, ob Plan oder Aktivität noch existieren und zugänglich sind.
-- Kontrolliere deine Nutzungslimits.
-- Schlägt die Validierung einer strukturierten Aktion fehl, beschreibe die gewünschte Änderung in klaren Worten und versuche es erneut.
-- Übernimm niemals eine Anpassung, die du nicht in der Vorher-Nachher-Vorschau prüfen kannst.
+- hebt die Bestätigungsleiste diese Zeile mit einer gelben Konfliktwarnung hervor;
+- öffnet ein Klick auf **Änderungen bestätigen** ein Fenster mit allen Konfliktdaten und Gründen;
+- kannst du die kollidierende Einheit verschieben bzw. entfernen (`×` an der Zeile) oder **Trotzdem übernehmen** bestätigen, wenn beides am selben Tag gewollt ist.
 
-## Nützliche Hinweise für den Support sammeln
+## Geplante Einheit kam mit Notizen auf der Uhr an oder wurde übersprungen
 
-Wenn du ein Problem meldest, gib möglichst an:
+Ist **Geplante Einheiten exportieren** für Garmin, Intervals.icu, Wahoo, COROS, Suunto oder über die iPhone-App für Apple Watch aktiviert, werden deine veröffentlichten Einheiten der nächsten 7 Tage automatisch synchronisiert.
 
-- Ungefähre Uhrzeit und Zeitzone.
-- Web oder mobil, Betriebssystem sowie App- oder Browserversion.
-- Die betroffene Seite oder den Workflow – niemals Zugangsdaten.
-- Aktivitäts-Hash-ID, Plan-ID oder Anbietername, sofern unbedenklich.
-- Den exakten lokalisierten Fehlertext.
-- Einen Screenshot mit ausgeblendeten persönlichen Daten.
+- **Mit Schrittnotizen synchronisiert**: Die Einheit ist mit ihren Kernschritten und Hauptzielen auf der Uhr, während Details, die die Uhr nicht nativ abbildet (etwa RPE-Hinweise, Wiederholungsbereiche oder nicht zugeordnete eigene Kraftübungen), in den Schrittnotizen abgelegt wurden. Prüfe die Schrittnotizen auf der Uhr oder in der Hersteller-App.
+- **Als nicht unterstützt übersprungen**: Die Plattform kann diese Sportart oder Struktur nicht darstellen – typische Gründe sind Schwimm- oder Krafteinheiten an Wahoo, Schwimmschritte bei Garmin, die kein ganzzahliges Vielfaches der Beckenlänge sind, oder überschrittene Geräteschrittlimits. Bearbeite und speichere die Einheit im **Kalender**, um innerhalb weniger Sekunden einen neuen Sync auszulösen.
+- **Gar nichts synchronisiert**: Prüfe, ob die Plattform verbunden ist, **Geplante Einheiten exportieren** unter **Konto → Drittanbieter-Verbindungen** aktiv ist, die Einheit innerhalb der nächsten 7 Tage veröffentlicht ist und deine Uhr sich mit der Hersteller-App synchronisiert hat.
 
-Sende niemals Passwörter, OAuth-Token, API-Schlüssel oder genaue Wohnort-Koordinaten mit.
+## Mobile Aufzeichnung hat den Sync nicht abgeschlossen
+
+Deinstalliere die App **nicht** und lösche keine lokalen Daten, solange eine Wiederherstellung möglich ist. Öffne den Aufzeichnungsbildschirm erneut, lass die App deine gespeicherte Sitzung wiederherstellen und stelle eine Internetverbindung her, damit der Upload abschließen kann. Siehe [Mobile Aufzeichnung](/de/docs/guide/mobile-recording).
+
+## KI-Coach ist nicht verfügbar
+
+- **KI-Dateneinwilligung ist ausgeschaltet**: Der KI-Coach benötigt deine Freigabe für KI-Daten. Aktiviere sie unter **Konto → Datenschutz & KI** und versuche es erneut.
+- **Anfrage zu groß oder durch Prüfungen blockiert**: Teile sehr lange Planungsanfragen in kleinere Zeitfenster auf (standardmäßig entwirft der KI-Coach 8–14 Tage im Voraus). Zeigt die Bestätigungsleiste ein rotes Banner **Prüfung erforderlich**, lies den Grund ganz oben und bitte den KI-Coach um Korrektur.
+- **Eintrag fehlt oder Credits aufgebraucht**: Prüfe, ob die Aktivität oder Einheit noch existiert, und kontrolliere dein Guthaben unter **Konto → KI-Nutzung**.
+- **Bestätigung per Schaltfläche erforderlich**: Ein „Ja“ im Chat ändert niemals Kalender, Schwellenwerte, Wettkämpfe, Gedächtnis oder Aktivitäten – prüfe immer die Bestätigungsleiste und klicke auf **Änderungen bestätigen**.
+
+## Hilfreiche Angaben bei einer Support-Anfrage
+
+Nenne bei einer Fehlermeldung möglichst:
+
+- ungefähre Uhrzeit und deine Zeitzone;
+- Web oder Mobil, Betriebssystem sowie App- oder Browserversion;
+- Seite und Schritt, an dem das Problem auftrat;
+- Plattformname oder Aktivitätsreferenz (ohne private Zugangsdaten);
+- den genauen angezeigten Fehlertext und einen Screenshot mit verdeckten persönlichen Daten.
+
+Teile niemals Passwörter, OAuth-Token, API-Schlüssel oder deine genaue Wohnadresse.

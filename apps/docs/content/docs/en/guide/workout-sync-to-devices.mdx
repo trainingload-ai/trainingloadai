@@ -1,0 +1,113 @@
+---
+title: Sync Planned Workouts to Watches and Bike Computers
+description: Automatically send structured workouts from your Calendar to Garmin, Intervals.icu, Wahoo, COROS, Suunto, and Apple Watch so every step is ready before you train.
+seoTitle: "Sync Planned Workouts to Garmin, COROS & Watch | Trainingload.ai"
+seoDescription: "Automatically send structured workouts from your Calendar to Garmin, Intervals.icu, Wahoo, COROS, Suunto, and Apple Watch with clear update and device rules."
+keywords:
+  [
+    "sync workouts to Garmin",
+    "push planned workouts to watch",
+    "Apple Watch workout sync",
+    "COROS Wahoo Suunto workout sync",
+    "7-day workout sync",
+  ]
+---
+
+# Sync Planned Workouts to Watches and Bike Computers
+
+Once your workouts are scheduled on **Calendar**, Trainingload.ai can automatically send the next 7 days of structured endurance and strength sessions to your watch, bike computer, or training platform. Turn on **Export planned workouts** for your connected platform—or open the iPhone app for Apple Watch—and your targets will be ready on your wrist before you head out.
+
+## Before you begin
+
+- Confirm your account time zone and unit system (metric or imperial) in [Profile, Thresholds, and Zones](/docs/guide/profile-thresholds-zones), since your 7-day sync window and pace, pool, and weight units follow these settings.
+- Set a **default swim pool length** (`25m`, `50m`, or `25yd`) if you plan to send pool swim workouts.
+- Connect at least one supported platform in [Connect Strava, Garmin, and COROS](/docs/guide/connect-third-party-platforms), or sign in to the iPhone app to sync with Apple Watch.
+
+## 1. Supported platforms at a glance
+
+| Platform | How workouts sync | Supported sports | Good to know |
+| --- | --- | --- | --- |
+| **Garmin Connect (International)** | 7-day auto sync + manual single-workout push | Running, Cycling, Pool Swimming, Strength (55+ standard exercises mapped), Stretching/Recovery | Requires **Garmin Connect International** (`connect.garmin.com`) with workout permission enabled. China-region accounts (`connect.garmin.cn`) do not support cloud workout sync. |
+| **Intervals.icu** | 7-day auto sync (plus optional two-way plan sync) | Running, Cycling, Swimming, Strength, freeform text workouts | Available on both Cloud and Self-host, via OAuth or API key. |
+| **Wahoo** | 7-day auto sync + manual single-workout push | Running and Cycling (indoor & outdoor) | Swimming, strength, and text-only workouts are automatically skipped. |
+| **COROS** | 7-day auto sync + manual single-workout push | Running, Trail Running, Cycling, Swimming, Strength | Sent straight to your COROS training calendar. |
+| **Suunto** | 7-day auto sync + manual single-workout push | Structured endurance workouts via SuuntoPlus Guides | Strength and text-only workouts are not supported. |
+| **Apple Watch** | Synced locally through the iPhone app | Structured endurance workouts supported by Apple WorkoutKit | Apple does not offer cloud workout push; opening the Trainingload.ai iPhone app schedules upcoming sessions onto your watch. |
+
+Strava and Polar do not offer public APIs for sending planned workouts; use them for importing completed activities and health data instead. Liftosaur supports manual single-workout pushes from strength sessions when connected.
+
+## 2. Turn on automatic workout sync
+
+All supported cloud platforms share the same **Export planned workouts** toggle:
+
+1. On the web, open **Account → Third Party Connections** (or **Me → Menu → Data authorization** on mobile).
+2. Open your connected platform (Garmin, Intervals.icu, Wahoo, COROS, or Suunto).
+3. Turn on **Export planned workouts** and save.
+
+With this switch on, Trainingload.ai automatically keeps the upcoming 7 days updated and removes workouts you cancel or move out of that window. Turning it off pauses automatic updates while still letting you push individual workouts manually where supported.
+
+<DocsScreenshot
+  id="third-party-workout-sync-settings"
+  title="Planned workout sync settings"
+  description="Enable Export planned workouts for supported platforms to keep the upcoming 7 days synchronized automatically."
+  route="Account → Third Party Connections"
+/>
+
+For **Apple Watch**, open the Trainingload.ai iPhone app while online and check the watch sync status on your scheduled workout or recording screen. The app schedules upcoming sessions directly onto your paired Apple Watch.
+
+## 3. How the 7-day automatic sync stays up to date
+
+Once enabled, Trainingload.ai keeps **today through the next 7 days** of published workouts in sync:
+
+- **Updates within seconds**: Whenever you add, edit, reschedule, or delete a published workout inside the next 7 days—or confirm an AI Coach draft or apply an official template—the change is sent out automatically within moments. If you delete a workout or move it past the 7-day window, the old copy is removed from your platform calendar so outdated sessions do not linger on your watch.
+- **Daily overnight top-up**: Once a day around 2:00 AM in your account time zone, Trainingload.ai automatically sends any new sessions entering the 7-day window. Workouts that were already synced and have not changed are not sent twice.
+- **Multiple sessions on the same day**: Scheduling two sessions on one day (such as a morning run and an evening strength session) sends both as separate workouts in order without overwriting either one.
+- **Calendar workouts drive sync**: Adding a calendar day marker (such as Rest or Note) never silently removes a scheduled workout—only moving or deleting the workout itself changes what is on your watch.
+
+## 4. Which side wins when you edit a workout
+
+For watch platforms (Garmin, Wahoo, COROS, Suunto), Trainingload.ai acts as your primary calendar:
+
+- **Unchanged in Trainingload.ai**: If you have not edited a workout in Trainingload.ai since it synced, automatic sync will not overwrite minor tweaks you made inside the vendor app.
+- **Edited in Trainingload.ai**: Changing the title, steps, targets, or date in Trainingload.ai automatically updates the copy and date on your watch platform.
+- **Deleted in the vendor app**: If you manually delete a synced workout in Garmin Connect or another vendor app, automatic sync respects that choice and will not re-create it on its own. To send it again later, make a small edit in Trainingload.ai or use manual push from the workout details.
+
+For **Intervals.icu**, you can choose one-way export or two-way planned-workout sync; see [Training App Integrations](/docs/guide/integrations) for how to avoid two-way conflicts.
+
+## 5. What happens when a device does not support every detail
+
+Watches vary in which targets and strength movements they understand, so each workout falls into one of three outcomes:
+
+- **Full sync**: Every step, target, and sport parameter transfers natively.
+- **Synced with step notes**: The core workout—steps, durations or distances, and main pace, power, or heart-rate targets—arrives on your watch intact, while extra details your watch does not support natively are saved in the step notes. On Garmin:
+  - **55+ standard strength exercises** map natively; unmapped custom exercises use a generic full-body strength movement with the full exercise name written in the step notes.
+  - **Rep ranges** (such as `8-12`) use the minimum rep count as the watch target and include the full range (for example, `8-12 reps`) in the step notes.
+  - **RPE / effort cues** appear in the step notes, and **stretching or recovery sessions** sync as generic workouts with step durations and instructions preserved.
+- **Not supported (skipped)**: If a platform cannot represent a sport or format at all (such as swimming or strength on Wahoo, or text-only workouts on Garmin), Trainingload.ai skips that session cleanly and notes why, without interrupting other workouts in the same week.
+
+## 6. Garmin International vs. China region
+
+- **Garmin Connect International (`connect.garmin.com`)**: Supports automatic creation, updates, rescheduling, and removal of planned workouts once you grant workout-import permission during OAuth.
+- **Garmin Connect China (`connect.garmin.cn`)**: Garmin does not open its cloud Training API for China-region accounts, so automatic cloud workout push is unavailable there. Instead, export a FIT file from the workout details or the [Workout Editor](/workout-editor) and import it manually.
+
+## Verify the setup
+
+- Reopen your connected platform under **Account → Third Party Connections** and confirm **Export planned workouts** stays on.
+- Add or edit a published workout for tomorrow on **Calendar**, wait a few seconds for it to appear in your vendor app calendar, then sync your watch with the vendor app.
+- Delete a synced workout or move it more than 7 days ahead and confirm it disappears from the vendor calendar.
+- Check that pace, pool length, and strength weight units on your watch match your metric or imperial profile setting.
+
+## Troubleshooting
+
+- **A workout in the next 7 days is not on my watch:** Confirm the workout is **published** on Calendar (unconfirmed AI Coach drafts are not sent), check that **Export planned workouts** is turned on, and sync your watch with its companion app (Garmin Connect, COROS, Suunto, Wahoo, or the iPhone Watch app).
+- **Garmin says workout sync is unavailable for my account:** Check that you use Garmin Connect International (`connect.garmin.com`) rather than the China region (`connect.garmin.cn`), and reconnect if you left workout-import permission unchecked during OAuth.
+- **A workout synced with step notes:** Your workout is on your watch with its core steps and main targets intact. Open the step notes on your watch or vendor app to see cues such as RPE guidance, rep ranges, or custom exercise names.
+- **A workout was skipped as unsupported:** Check the platform table above (for example, Wahoo supports Running and Cycling only), switch to a supported sport, or export a FIT file manually.
+- **I deleted a workout in Garmin Connect and want it back:** Make a quick edit to that workout in Trainingload.ai or trigger a manual push from the workout details.
+- **Apple Watch does not show today's workout:** Open the Trainingload.ai iPhone app while online so it can refresh and schedule upcoming sessions onto your paired Apple Watch.
+
+## Next steps
+
+- Review platform authorization and sync directions in [Connect Strava, Garmin, and COROS](/docs/guide/connect-third-party-platforms).
+- Standardize strength exercise names for better Garmin mapping in [Strength Exercise Library](/docs/guide/exercise-library).
+- Record workouts with Bluetooth sensors and Apple Watch in [Mobile Recording](/docs/guide/mobile-recording).

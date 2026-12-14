@@ -1,3 +1,7 @@
+import type {
+  CoachMetricCardPayload,
+  CoachMetricCardSuppressionReason,
+} from '@shared/coach-metric-card';
 import {
   aiToolError,
   buildAiTool,
@@ -5,6 +9,12 @@ import {
   requireSignedInUser,
   type AiToolDef,
 } from '../tool.types';
+import {
+  buildModelSummaryMeta,
+  projectMetricHistoryCard,
+  type MetricCardProjectionMeta,
+} from '../coach-metric-card-projector';
+import { resolveMetricHorizon } from '../metric-card-policy';
 
 type Input = {
   metric: string;
@@ -13,6 +23,7 @@ type Input = {
   from?: string;
   to?: string;
   limit?: number;
+  presentCard?: boolean;
 };
 
 type HistoryPoint = {
@@ -47,7 +58,9 @@ type Output = {
     avg?: number;
   };
   points: HistoryPoint[];
-};
+  metricCard?: CoachMetricCardPayload;
+  cardSuppressedReason?: CoachMetricCardSuppressionReason;
+} & Partial<MetricCardProjectionMeta>;
 
 export const metricHistoryTool: AiToolDef<Input, Output> = buildAiTool({
   name: 'metric.history',
@@ -83,6 +96,11 @@ export const metricHistoryTool: AiToolDef<Input, Output> = buildAiTool({
         type: 'number',
         description: 'Max points returned, default 24, max 120',
       },
+      presentCard: {
+        type: 'boolean',
+        description:
+          'Set true ONLY when the athlete asks to view a metric history chart card.',
+      },
     },
   },
   validateInput: async (_ctx, input) =>
@@ -90,7 +108,7 @@ export const metricHistoryTool: AiToolDef<Input, Output> = buildAiTool({
       ? { ok: true }
       : aiToolError('Missing metric name', 'INVALID_INPUT'),
   checkPermissions: async (ctx) => requireSignedInUser(ctx),
-  summarizeForModel: ({ output }) => ({
+  summarizeForModel: ({ input, output }) => ({
     metric: output.metric,
     category: output.category,
     resolvedMetricType: output.resolvedMetricType,
@@ -101,6 +119,51 @@ export const metricHistoryTool: AiToolDef<Input, Output> = buildAiTool({
     truncated: output.truncated,
     summary: output.summary,
     recentPoints: output.points.slice(-24),
+    cardPresented: Boolean(
+      input.presentCard === true &&
+      output.metricCard &&
+      !output.cardSuppressedReason,
+    ),
+    ...(output.cardSuppressedReason
+      ? { cardSuppressedReason: output.cardSuppressedReason }
+      : {}),
+    ...(output.granularity ? { granularity: output.granularity } : {}),
+    ...(output.aggregationMethod
+      ? { aggregationMethod: output.aggregationMethod }
+      : {}),
+    downsampled: output.downsampled ?? false,
+    ...(output.truncationNote ? { truncationNote: output.truncationNote } : {}),
   }),
-  execute: async (ctx, input) => ctx.coachTools.metricHistory(ctx, input),
+  execute: async (ctx, input) => {
+    const data = await ctx.coachTools.metricHistory(ctx, input);
+    const observedAt = (ctx.currentTurnStartedAt ?? new Date()).toISOString();
+    const fromStr = data.range.from ?? data.points[0]?.date.slice(0, 10);
+    const toStr = data.range.to ?? data.points.at(-1)?.date.slice(0, 10);
+    const horizon =
+      fromStr && toStr && fromStr <= toStr
+        ? resolveMetricHorizon({
+            archetype: 'time_series_metric',
+            metricKey: data.metric,
+            from: fromStr,
+            to: toStr,
+            observedPointCount: data.points.length,
+            lang: ctx.lang,
+          })
+        : null;
+    const metricCard = projectMetricHistoryCard({
+      output: data,
+      horizon,
+      lang: ctx.lang,
+      observedAt,
+    });
+    const meta = buildModelSummaryMeta({
+      card: metricCard,
+      horizon,
+    });
+    return {
+      ...data,
+      ...meta,
+      ...(metricCard ? { metricCard } : {}),
+    };
+  },
 });

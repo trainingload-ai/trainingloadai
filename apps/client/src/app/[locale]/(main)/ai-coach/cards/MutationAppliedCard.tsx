@@ -1,7 +1,14 @@
 "use client";
 
 import * as React from "react";
-import { CheckCircle2, RotateCcw, ShieldAlert, Loader2 } from "lucide-react";
+import {
+  ArrowUpRight01Icon,
+  CheckmarkCircle02Icon,
+  Loading03Icon,
+  RotateLeft01Icon,
+  ShieldAlertIcon,
+} from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -10,6 +17,15 @@ import {
   type CoachActionType,
   undoCoachAction,
 } from "@/api/ai-coach";
+import { Link } from "@/i18n/navigation";
+import { buildCalendarDateHref } from "@/lib/calendar-navigation";
+import { isCalendarDate } from "@shared/plan-calendar";
+import { coachWorkspaceBridge } from "@/components/coach-panel/coach-workspace-bridge";
+import {
+  CoachActivityPreviewContext,
+  CoachConversationVariantContext,
+  CoachSidePanelDismissContext,
+} from "../coach-preview-panel";
 import { CoachCard } from "./CoachCard";
 
 /**
@@ -39,12 +55,16 @@ type MutationAppliedToolResult = {
   summary: string;
   /** ISO；HIGH 风险动作恒为 null */
   undoUntil: string | null;
+  /** Non-null when already undone on the server */
+  undoneAt?: string | null;
   payload: unknown;
 };
 
 export type MutationAppliedCardProps = {
   /** 服务端回执（即 SSE tool_result.content） */
   result: MutationAppliedToolResult;
+  /** Server-confirmed undone flag (e.g. from coach actions list after reload) */
+  undone?: boolean;
   /** 撤销成功后的回调（用于 invalidate plan/activity 缓存） */
   onUndone?: (actionId: string) => void;
   /** 标题（不传则按 type 用默认 i18n key） */
@@ -99,6 +119,7 @@ function useUndoCountdown(undoUntilIso: string | null): number {
 
 export function MutationAppliedCard({
   result,
+  undone = false,
   onUndone,
   title,
   subtitle,
@@ -106,10 +127,14 @@ export function MutationAppliedCard({
   dense,
 }: MutationAppliedCardProps) {
   const t = useTranslations("AiCoachPage.mutationApplied");
+  const variant = React.useContext(CoachConversationVariantContext);
+  const openActivity = React.useContext(CoachActivityPreviewContext);
+  const dismissSidePanel = React.useContext(CoachSidePanelDismissContext);
   const remaining = useUndoCountdown(result.undoUntil);
-  const [isUndone, setIsUndone] = React.useState(false);
+  const [localUndone, setLocalUndone] = React.useState(false);
   const [isUndoing, setIsUndoing] = React.useState(false);
 
+  const isUndone = localUndone || undone || Boolean(result.undoneAt);
   const isHighRisk = result.riskTier === "HIGH";
   const canUndo = !isHighRisk && !isUndone && remaining > 0;
   const lifecycle = getLifecycleReceipt(result);
@@ -119,13 +144,17 @@ export function MutationAppliedCard({
         .filter(Boolean)
         .join(" · ")
     : (competitionTitle ?? result.summary);
+  const entityLink = React.useMemo(
+    () => (isUndone ? null : resolveMutationEntityLink(result)),
+    [isUndone, result],
+  );
 
   const handleUndo = React.useCallback(async () => {
     if (!canUndo) return;
     setIsUndoing(true);
     try {
       await undoCoachAction(result.actionId);
-      setIsUndone(true);
+      setLocalUndone(true);
       onUndone?.(result.actionId);
       toast.success(t("undoSuccess"));
     } catch (err) {
@@ -138,11 +167,11 @@ export function MutationAppliedCard({
 
   const tone = isUndone ? "neutral" : isHighRisk ? "info" : "success";
   const icon = isUndone ? (
-    <RotateCcw className="h-4 w-4" />
+    <HugeIcon icon={RotateLeft01Icon} className="h-4 w-4" />
   ) : isHighRisk ? (
-    <ShieldAlert className="h-4 w-4" />
+    <HugeIcon icon={ShieldAlertIcon} className="h-4 w-4" />
   ) : (
-    <CheckCircle2 className="h-4 w-4" />
+    <HugeIcon icon={CheckmarkCircle02Icon} className="h-4 w-4" />
   );
 
   const headerRight = canUndo ? (
@@ -150,7 +179,7 @@ export function MutationAppliedCard({
       {t("undoCountdown", { seconds: remaining })}
     </span>
   ) : isUndone ? (
-    <span className="rounded-md bg-muted/60 px-2 py-0.5 text-mobile-caption pc:text-[11px] font-medium text-muted-foreground">
+    <span className="rounded-badge bg-muted px-2 py-1 text-mobile-caption pc:text-caption font-medium text-muted-foreground">
       {t("undoneTag")}
     </span>
   ) : null;
@@ -163,23 +192,81 @@ export function MutationAppliedCard({
       subtitle={subtitle ?? summary}
       headerRight={headerRight}
       dense={dense}
+      className="bg-card shadow-card"
       footer={
-        canUndo ? (
-          <Button
-            type="button"
-            variant="ghost"
-            className="bg-background/80 dark:bg-background/45"
-            size="sm"
-            disabled={isUndoing}
-            onClick={handleUndo}
-          >
-            {isUndoing ? (
-              <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />
-            ) : (
-              <RotateCcw className="mr-1.5 h-3.5 w-3.5" />
-            )}
-            {isUndoing ? t("undoing") : t("undoButton")}
-          </Button>
+        canUndo || entityLink ? (
+          <>
+            {entityLink ? (
+              entityLink.activityHashId &&
+              variant === "page" &&
+              openActivity ? (
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size="sm"
+                  data-mutation-entity-link=""
+                  onClick={() =>
+                    openActivity(
+                      {
+                        kind: "activity_detail",
+                        hashId: entityLink.activityHashId!,
+                        section: "overview",
+                      },
+                      summary || entityLink.activityHashId!,
+                    )
+                  }
+                >
+                  {t("viewEntity")}
+                  <HugeIcon
+                    icon={ArrowUpRight01Icon}
+                    className="ml-2 size-3.5"
+                    aria-hidden="true"
+                  />
+                </Button>
+              ) : (
+                <Button
+                  asChild
+                  type="button"
+                  variant="secondary"
+                  size="sm"
+                >
+                  <Link
+                    href={entityLink.href}
+                    data-mutation-entity-link=""
+                    onClick={() => {
+                      if (entityLink.focusDate) {
+                        coachWorkspaceBridge.setFocusDate(entityLink.focusDate);
+                      }
+                      dismissSidePanel?.();
+                    }}
+                  >
+                    {t("viewEntity")}
+                    <HugeIcon
+                      icon={ArrowUpRight01Icon}
+                      className="ml-2 size-3.5"
+                      aria-hidden="true"
+                    />
+                  </Link>
+                </Button>
+              )
+            ) : null}
+            {canUndo ? (
+              <Button
+                type="button"
+                variant="secondary"
+                size="sm"
+                disabled={isUndoing}
+                onClick={handleUndo}
+              >
+                {isUndoing ? (
+                  <HugeIcon icon={Loading03Icon} className="mr-2 size-4 animate-spin" />
+                ) : (
+                  <HugeIcon icon={RotateLeft01Icon} className="mr-2 size-4" />
+                )}
+                {isUndoing ? t("undoing") : t("undoButton")}
+              </Button>
+            ) : null}
+          </>
         ) : null
       }
     >
@@ -231,4 +318,93 @@ export function getCompetitionReceiptTitle(
       )?.[1]
       ?.trim() || null
   );
+}
+
+function asPayloadRecord(payload: unknown): Record<string, unknown> | null {
+  return payload && typeof payload === "object" && !Array.isArray(payload)
+    ? (payload as Record<string, unknown>)
+    : null;
+}
+
+function readStringField(
+  record: Record<string, unknown> | null,
+  ...keys: string[]
+): string | undefined {
+  if (!record) return undefined;
+  for (const key of keys) {
+    const value = record[key];
+    if (typeof value === "string" && value.trim()) return value.trim();
+  }
+  return undefined;
+}
+
+export function resolveMutationEntityLink(
+  result: Pick<MutationAppliedToolResult, "type" | "payload">,
+): { href: string; focusDate?: string; activityHashId?: string } | null {
+  const payload = asPayloadRecord(result.payload);
+  const hashId = readStringField(payload, "hashId", "activityHashId");
+
+  if (
+    hashId &&
+    (result.type === "ACTIVITY_META_UPDATE" ||
+      result.type === "ACTIVITY_SESSION_RPE" ||
+      result.type === "ACTIVITY_LINK" ||
+      result.type === "ACTIVITY_UNLINK")
+  ) {
+    return {
+      href: `/activities/${encodeURIComponent(hashId)}`,
+      activityHashId: hashId,
+    };
+  }
+
+  if (result.type === "USER_BODY_METRIC_UPDATE") {
+    return { href: "/" };
+  }
+
+  if (result.type === "USER_THRESHOLD_UPDATE") {
+    return { href: "/account#zones" };
+  }
+
+  if (result.type === "COMPETITION_EVENT_MUTATION") {
+    const action = readStringField(payload, "action")?.toUpperCase();
+    if (action === "DELETE") return null;
+    const event = asPayloadRecord(payload?.event);
+    const eventId =
+      readStringField(event, "id") ?? readStringField(payload, "eventId");
+    const startDate =
+      readStringField(event, "startDate") ??
+      readStringField(payload, "startDate");
+    const year =
+      startDate && /^\d{4}-/.test(startDate) ? startDate.slice(0, 4) : undefined;
+    const params = new URLSearchParams();
+    if (eventId) params.set("eventId", eventId);
+    if (year) params.set("year", year);
+    const query = params.size > 0 ? `?${params.toString()}` : "";
+    return { href: `/competitions${query}` };
+  }
+
+  if (
+    result.type === "PLAN_WORKOUT_ADD" ||
+    result.type === "PLAN_WORKOUT_UPDATE" ||
+    result.type === "PLAN_WORKOUT_STATUS" ||
+    result.type === "PLAN_SHIFT" ||
+    result.type === "PLAN_LIFECYCLE"
+  ) {
+    const rawDate = readStringField(
+      payload,
+      "scheduledDate",
+      "date",
+      "startDate",
+    )?.slice(0, 10);
+    const date = isCalendarDate(rawDate) ? rawDate : undefined;
+    const planId = readStringField(payload, "planId");
+    if (date || planId) {
+      return {
+        href: buildCalendarDateHref(date),
+        focusDate: date,
+      };
+    }
+  }
+
+  return null;
 }

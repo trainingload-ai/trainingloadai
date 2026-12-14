@@ -1,0 +1,113 @@
+---
+title: Synchroniser vos séances planifiées sur montres et compteurs
+description: Envoyez automatiquement vos séances structurées du Calendrier vers Garmin, Intervals.icu, Wahoo, COROS, Suunto et Apple Watch pour avoir chaque étape prête avant de partir.
+seoTitle: "Synchroniser vos séances sur Garmin, COROS et montres"
+seoDescription: "Envoyez automatiquement vos séances structurées du Calendrier vers Garmin, Intervals.icu, Wahoo, COROS, Suunto et Apple Watch avec des règles claires de mise à jour."
+keywords:
+  [
+    "synchroniser séances Garmin",
+    "envoyer séances planifiées montre",
+    "synchronisation séances Apple Watch",
+    "synchro COROS Wahoo Suunto",
+    "synchronisation séances 7 jours",
+  ]
+---
+
+# Synchroniser vos séances planifiées sur montres et compteurs
+
+Une fois vos séances programmées sur **Calendrier**, Trainingload.ai peut envoyer automatiquement les 7 prochains jours de séances structurées d’endurance et de musculation vers votre montre, compteur vélo ou plateforme d’entraînement. Activez **Exporter les séances planifiées** pour votre plateforme connectée — ou ouvrez l’app iPhone pour Apple Watch — et vos cibles vous attendent au poignet avant de partir.
+
+## Avant de commencer
+
+- Confirmez votre fuseau horaire et système d’unités (métrique ou impérial) dans [Profil, seuils et zones](/fr/docs/guide/profile-thresholds-zones), car la fenêtre de 7 jours ainsi que les unités d’allure, de bassin et de poids en dépendent.
+- Définissez une **longueur de bassin par défaut** (`25m`, `50m` ou `25yd`) si vous prévoyez d’envoyer des séances de natation en piscine.
+- Connectez au moins une plateforme compatible dans [Connecter Strava, Garmin et COROS](/fr/docs/guide/connect-third-party-platforms), ou connectez-vous à l’app iPhone pour synchroniser avec Apple Watch.
+
+## 1. Plateformes prises en charge en un coup d’œil
+
+| Plateforme | Fonctionnement | Sports pris en charge | Bon à savoir |
+| --- | --- | --- | --- |
+| **Garmin Connect (International)** | Synchro auto à 7 jours + envoi manuel unitaire | Course à pied, Cyclisme, Natation en piscine, Musculation (+55 exercices standard natifs), Étirements/Récupération | Nécessite **Garmin Connect International** (`connect.garmin.com`) avec autorisation d’import de séances activée. Les comptes région Chine (`connect.garmin.cn`) ne prennent pas en charge la synchro cloud. |
+| **Intervals.icu** | Synchro auto à 7 jours (plus synchro bidirectionnelle optionnelle du plan) | Course à pied, Cyclisme, Natation, Musculation, séances texte libre | Disponible en Cloud et auto-hébergement, par OAuth ou clé API. |
+| **Wahoo** | Synchro auto à 7 jours + envoi manuel unitaire | Course à pied et Cyclisme (intérieur et extérieur) | Natation, musculation et séances texte seul sont ignorées automatiquement. |
+| **COROS** | Synchro auto à 7 jours + envoi manuel unitaire | Course à pied, Trail, Cyclisme, Natation, Musculation | Envoyé directement dans votre calendrier d’entraînement COROS. |
+| **Suunto** | Synchro auto à 7 jours + envoi manuel unitaire | Séances d’endurance structurées via SuuntoPlus Guides | Musculation et séances texte seul non prises en charge. |
+| **Apple Watch** | Synchro locale via l’app iPhone | Séances d’endurance structurées compatibles Apple WorkoutKit | Apple n’offre pas d’envoi cloud ; ouvrir l’app iPhone Trainingload.ai planifie vos prochaines séances sur votre montre. |
+
+Strava et Polar n’offrent pas d’API publique pour envoyer des séances planifiées : utilisez-les pour importer vos activités terminées et données de santé. Liftosaur permet l’envoi manuel d’une séance de musculation lorsqu’il est connecté.
+
+## 2. Activer la synchronisation automatique des séances
+
+Toutes les plateformes cloud compatibles partagent le même interrupteur **Exporter les séances planifiées** :
+
+1. Sur le web, ouvrez **Compte → Connexions tierces** (ou **Profil → Menu → Autorisation de données** sur mobile).
+2. Ouvrez votre plateforme connectée (Garmin, Intervals.icu, Wahoo, COROS ou Suunto).
+3. Activez **Exporter les séances planifiées** et enregistrez.
+
+Avec cette option activée, Trainingload.ai garde automatiquement à jour les 7 prochains jours et retire les séances annulées ou déplacées au-delà de cette fenêtre. La désactiver suspend les mises à jour automatiques tout en laissant l’envoi manuel unitaire disponible là où il est pris en charge.
+
+<DocsScreenshot
+  id="third-party-workout-sync-settings"
+  title="Réglages de synchronisation des séances planifiées"
+  description="Activez Exporter les séances planifiées pour les plateformes compatibles afin de garder automatiquement les 7 prochains jours synchronisés."
+  route="Compte → Connexions tierces"
+/>
+
+Pour **Apple Watch**, ouvrez l’app iPhone Trainingload.ai en ligne et vérifiez l’état de synchro montre sur votre séance prévue ou l’écran d’enregistrement. L’app programme directement vos prochaines séances sur votre Apple Watch jumelée.
+
+## 3. Comment la synchro automatique à 7 jours reste à jour
+
+Une fois activée, Trainingload.ai synchronise vos séances publiées d’**aujourd’hui aux 7 prochains jours** :
+
+- **Mises à jour en quelques secondes** : dès que vous ajoutez, modifiez, déplacez ou supprimez une séance publiée dans les 7 prochains jours — ou confirmez un brouillon AI Coach ou appliquez un modèle officiel — le changement part automatiquement en quelques instants. Si vous supprimez une séance ou la reportez au-delà de 7 jours, l’ancienne copie est retirée du calendrier tiers afin qu’aucune séance obsolète ne traîne sur votre montre.
+- **Complément nocturne quotidien** : une fois par jour vers 2 h 00 dans votre fuseau horaire, Trainingload.ai envoie automatiquement les nouvelles séances entrant dans la fenêtre des 7 jours. Les séances déjà synchronisées et inchangées ne sont pas renvoyées.
+- **Plusieurs séances le même jour** : programmer deux séances le même jour (footing le matin, musculation le soir) envoie les deux séparément et dans l’ordre sans en écraser aucune.
+- **Les séances du calendrier pilotent la synchro** : ajouter un marqueur de journée (Repos ou Note) ne supprime jamais en silence une séance programmée ; seul un déplacement ou une suppression de la séance elle-même modifie votre montre.
+
+## 4. Quel côté prime lorsque vous modifiez une séance
+
+Pour les plateformes de montres (Garmin, Wahoo, COROS, Suunto), Trainingload.ai sert de calendrier principal :
+
+- **Inchangée dans Trainingload.ai** : si vous n’avez pas modifié une séance dans Trainingload.ai depuis sa synchro, la synchro auto n’écrasera pas de petites retouches faites dans l’app du fabricant.
+- **Modifiée dans Trainingload.ai** : changer le titre, les étapes, les cibles ou la date dans Trainingload.ai met automatiquement à jour la copie et la date sur la plateforme de votre montre.
+- **Supprimée dans l’app du fabricant** : si vous supprimez manuellement une séance synchronisée dans Garmin Connect ou une autre app officielle, la synchro auto respecte ce choix et ne la recrée pas toute seule. Pour la renvoyer ensuite, faites une petite modification dans Trainingload.ai ou utilisez l’envoi manuel depuis le détail de séance.
+
+Pour **Intervals.icu**, vous pouvez opter pour un export unidirectionnel ou une synchro bidirectionnelle des séances planifiées ; voir [Intégrations avec les applications d’entraînement](/fr/docs/guide/integrations) pour éviter les conflits.
+
+## 5. Que se passe-t-il si un appareil ne gère pas tous les détails ?
+
+Selon ce que chaque montre comprend en matière de cibles et de musculation, chaque séance aboutit à l’un de trois résultats :
+
+- **Synchro complète** : chaque étape, cible et paramètre sportif passe nativement.
+- **Synchronisée avec notes d’étape** : l’essentiel de la séance — étapes, durées ou distances et cibles principales d’allure, puissance ou fréquence cardiaque — arrive intact sur la montre, tandis que les détails non natifs sont inscrits dans les notes d’étape. Sur Garmin :
+  - **Plus de 55 exercices de musculation standard** ont une correspondance native ; les exercices personnalisés non mappés passent sur un mouvement générique corps complet avec le nom exact dans les notes d’étape.
+  - **Les fourchettes de répétitions** (comme `8-12`) envoient le minimum comme objectif d’étape et ajoutent la fourchette complète (`8-12 reps`) dans les notes.
+  - **Les repères RPE / effort** apparaissent dans les notes d’étape, et les **séances d’étirements ou récupération** se synchronisent comme séances génériques en conservant durées et consignes.
+- **Non prise en charge (ignorée)** : si une plateforme ne sait pas représenter un sport ou un format (natation ou musculation sur Wahoo, séances texte seul sur Garmin), Trainingload.ai ignore proprement cette séance et précise pourquoi, sans perturber les autres séances de la semaine.
+
+## 6. Garmin International vs région Chine
+
+- **Garmin Connect International (`connect.garmin.com`)** : prend en charge création, mise à jour, report et suppression automatiques des séances planifiées une fois la permission d’import de séances accordée via OAuth.
+- **Garmin Connect Chine (`connect.garmin.cn`)** : Garmin n’ouvre pas son API cloud Training aux comptes Chine ; l’envoi automatique cloud n’y est donc pas disponible. Exportez plutôt un fichier FIT depuis le détail de la séance ou l’[Éditeur de séances](/fr/workout-editor) et importez-le manuellement.
+
+## Vérifier la configuration
+
+- Rouvrez votre plateforme connectée dans **Compte → Connexions tierces** et vérifiez que **Exporter les séances planifiées** reste activé.
+- Ajoutez ou modifiez une séance publiée pour demain dans **Calendrier**, attendez quelques secondes qu’elle apparaisse dans le calendrier du fabricant puis synchronisez votre montre avec son app.
+- Supprimez une séance synchronisée ou déplacez-la au-delà de 7 jours et vérifiez qu’elle disparaît du calendrier tiers.
+- Vérifiez que les unités d’allure, de bassin et de poids de musculation sur votre montre correspondent à votre réglage métrique ou impérial.
+
+## Dépannage
+
+- **Une séance des 7 prochains jours n’est pas sur ma montre :** vérifiez qu’elle est **publiée** sur Calendrier (les brouillons AI Coach non confirmés ne sont pas envoyés), que **Exporter les séances planifiées** est activé et synchronisez votre montre avec son app compagnon (Garmin Connect, COROS, Suunto, Wahoo ou l’app Watch iPhone).
+- **Garmin indique que la synchro de séances est indisponible pour mon compte :** vérifiez que vous utilisez Garmin Connect International (`connect.garmin.com`) et non la région Chine (`connect.garmin.cn`), et reconnectez si vous aviez laissé décochée l’autorisation d’import de séances pendant OAuth.
+- **Une séance s’est synchronisée avec notes d’étape :** votre séance est bien sur la montre avec ses étapes et cibles principales intactes. Ouvrez les notes d’étape sur la montre ou l’app du fabricant pour lire les consignes RPE, fourchettes de répétitions ou noms personnalisés d’exercices.
+- **Une séance a été ignorée car non prise en charge :** vérifiez le tableau des plateformes ci-dessus (par exemple Wahoo ne prend en charge que Course à pied et Cyclisme), changez pour un sport compatible ou exportez manuellement un fichier FIT.
+- **J’ai supprimé une séance dans Garmin Connect et je veux la renvoyer :** faites une légère retouche dans Trainingload.ai ou déclenchez un envoi manuel depuis le détail de séance.
+- **L’Apple Watch n’affiche pas la séance du jour :** ouvrez l’app iPhone Trainingload.ai en ligne afin qu’elle rafraîchisse et planifie les prochaines séances sur votre Apple Watch jumelée.
+
+## Étapes suivantes
+
+- Consultez autorisations et sens de synchronisation dans [Connecter Strava, Garmin et COROS](/fr/docs/guide/connect-third-party-platforms).
+- Standardisez vos exercices de musculation pour un meilleur mappage Garmin dans [Bibliothèque d’exercices de musculation](/fr/docs/guide/exercise-library).
+- Enregistrez avec capteurs Bluetooth et Apple Watch dans [Enregistrement mobile](/fr/docs/guide/mobile-recording).

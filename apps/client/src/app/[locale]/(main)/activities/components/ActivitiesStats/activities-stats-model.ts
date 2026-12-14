@@ -1,3 +1,4 @@
+import dayjs from "dayjs";
 import type { ChartConfig } from "@/components/ui/chart";
 import type { SummaryMetricKey } from "@/api/charts";
 import {
@@ -72,13 +73,69 @@ export function isAverageMetric(metricKey: SupportedMetricKey) {
   );
 }
 
+export type ActivityMetricRowInput = {
+  time: string;
+  value: number | null;
+  samples?: number;
+};
+
+/** Preserves server-emitted YYYY-MM-DD calendar date keys without timezone shifting (AC01). */
+export function parseActivityCalendarDateKey(time: string): string {
+  const match = /^(\d{4}-\d{2}-\d{2})(?:T|$)/.exec(time);
+  if (match) return match[1];
+  const parsed = dayjs(time);
+  return parsed.isValid() ? parsed.format("YYYY-MM-DD") : time;
+}
+
+/**
+ * Sample-weighted bucket aggregation for v2 activity stats (AC02).
+ * Average metrics weight daily means by valid sample counts so missing readings
+ * never depress the mean and multi-activity days weigh properly.
+ */
+export function aggregateActivityMetricBucket(
+  rows: ReadonlyArray<ActivityMetricRowInput>,
+  metricKey: SupportedMetricKey,
+): { value: number | null; samples: number } {
+  const average = isAverageMetric(metricKey);
+  let sum = 0;
+  let totalSamples = 0;
+
+  for (const row of rows) {
+    if (row.value == null || !Number.isFinite(row.value)) continue;
+    const samples =
+      typeof row.samples === "number" && Number.isFinite(row.samples)
+        ? row.samples
+        : average
+          ? row.value > 0
+            ? 1
+            : 0
+          : 1;
+    if (average) {
+      if (samples <= 0) continue;
+      sum += row.value * samples;
+      totalSamples += samples;
+    } else {
+      sum += row.value;
+      totalSamples += samples;
+    }
+  }
+
+  if (average) {
+    return {
+      value: totalSamples > 0 ? sum / totalSamples : null,
+      samples: totalSamples,
+    };
+  }
+  return { value: sum, samples: totalSamples };
+}
+
 export function toActivityChartValue(
-  rawValue: number,
+  rawValue: number | null | undefined,
   metricKey: SupportedMetricKey,
   systemUnit: "metric" | "imperial",
 ) {
   // API 返回原始单位，图表层在这里转换为用户单位和可绘制 number。
-  if (!isFinite(rawValue) || Number.isNaN(rawValue)) return 0;
+  if (rawValue == null || !isFinite(rawValue) || Number.isNaN(rawValue)) return 0;
   if (metricKey === "duration") return rawValue / 60;
   const formatted = formatValue(rawValue, metricKey, systemUnit);
   const numericValue = Number(formatted);

@@ -1,7 +1,8 @@
 import { cn } from "@/lib/utils";
+import { i18n } from "@/lib/i18n";
 import Link from "next/link";
 import type { Metadata } from "next";
-import { getTranslations } from "next-intl/server";
+import { getTranslations, setRequestLocale } from "next-intl/server";
 import { ClientMessages } from "@/components/ClientMessages";
 import { JsonLd } from "@/components/JsonLd";
 import { buttonVariants } from "@/components/ui/button-variants";
@@ -219,6 +220,10 @@ function FeatureDemoPreview({
   );
 }
 
+export function generateStaticParams() {
+  return i18n.languages.map((lang) => ({ lang }));
+}
+
 export async function generateMetadata({
   params,
 }: {
@@ -262,6 +267,7 @@ export default async function FeaturesPage({
   params: Promise<{ lang: string }>;
 }) {
   const { lang } = await params;
+  setRequestLocale(lang);
   const tMeta = await getTranslations({
     locale: lang,
     namespace: "features.metadata",

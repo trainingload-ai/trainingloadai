@@ -1,7 +1,8 @@
 "use client";
 
 import type { ComponentType, ReactNode } from "react";
-import { Loader2 } from "lucide-react";
+import { Loading03Icon } from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import { Button, type ButtonProps } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import {
@@ -20,6 +21,7 @@ export type ThirdPartyConnectionItem = {
   connected?: boolean;
   connectedLabel?: string;
   showName?: boolean;
+  badgeLabel?: string;
   actionLabel: string;
   loadingLabel?: string;
   isLoading?: boolean;
@@ -92,9 +94,9 @@ function ConnectionStatusMark({
       <span
         role="status"
         aria-label={label}
-        className="absolute right-2.5 top-2.5 z-10 text-[hsl(var(--emerald-500))]"
+        className="absolute right-3 top-3 z-10 text-[hsl(var(--emerald-500))]"
       >
-        <Loader2 className="size-3.5 animate-spin" aria-hidden />
+        <HugeIcon icon={Loading03Icon} className="size-3.5 animate-spin" aria-hidden />
       </span>
     );
   }
@@ -106,6 +108,7 @@ export function ThirdPartyConnectionCard({
   actionLabel,
   actionSize,
   actionVariant,
+  badgeLabel,
   className,
   connected = false,
   connectedLabel,
@@ -135,7 +138,7 @@ export function ThirdPartyConnectionCard({
         <div className="flex min-w-0 flex-1 items-center gap-3">
           <div
             className={cn(
-              "flex h-10 shrink-0 items-center justify-center rounded-lg border",
+              "relative flex h-10 shrink-0 items-center justify-center overflow-hidden rounded-control bg-surface",
               thirdPartyProviderLogoFrameClassName(provider, connected, layout),
             )}
           >
@@ -156,6 +159,11 @@ export function ThirdPartyConnectionCard({
               >
                 {name}
               </div>
+              {badgeLabel ? (
+                <span className="inline-flex shrink-0 items-center rounded-badge bg-warning-soft px-2 py-1 text-caption font-medium leading-none text-warning">
+                  {badgeLabel}
+                </span>
+              ) : null}
             </div>
             <p className="mt-1 line-clamp-2 text-mobile-caption pc:text-xs leading-5 text-muted-foreground">
               {description}
@@ -187,10 +195,10 @@ export function ThirdPartyConnectionCard({
         <ConnectionStatusMark label={connectedLabel} pending={isLoading} />
       ) : null}
       <div className="flex items-start justify-between gap-2">
-        <div className="flex min-w-0 items-center gap-2">
+        <div className="flex min-w-0 items-center gap-3">
           <div
             className={cn(
-              "relative flex h-9 shrink-0 items-center justify-center overflow-hidden rounded-md border",
+              "relative flex h-9 shrink-0 items-center justify-center overflow-hidden rounded-control bg-surface",
               thirdPartyProviderLogoFrameClassName(provider, connected, layout),
             )}
           >
@@ -203,12 +211,17 @@ export function ThirdPartyConnectionCard({
           </div>
           <div
             className={cn(
-              "truncate text-sm font-medium",
+              "truncate text-sm font-semibold",
               !showName && "sr-only",
             )}
           >
             {name}
           </div>
+          {badgeLabel ? (
+            <span className="inline-flex shrink-0 items-center rounded-badge bg-warning-soft px-2 py-1 text-caption font-medium leading-none text-warning">
+              {badgeLabel}
+            </span>
+          ) : null}
         </div>
       </div>
       <div className="mt-3 flex flex-1 flex-col gap-4">

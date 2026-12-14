@@ -31,7 +31,8 @@ import { useCalendarIsoWeekStart } from "@/lib/calendar-week-start";
 import type { WorkoutExpressionSportType } from "@/components/plan/workout-expression-codec";
 import { WorkoutPlanChart } from "@/components/workout/WorkoutPlanChart";
 import { WorkoutRenderer } from "@/components/workout/WorkoutRenderer";
-import { ChevronRight, Dumbbell } from "lucide-react";
+import { ArrowRight01Icon, Dumbbell01Icon } from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import { MobileHorizontalSegmentedControl } from "@/components/mobile-app/components/MobileHorizontalSegmentedControl";
 
 import { CoachPlanDraftWorkoutDialog } from "./coach-plan-draft-workout-dialog";
@@ -518,7 +519,7 @@ export function CoachPlanDraftCalendarPreview({
     <div
       ref={calendarRef}
       className={cn(
-        "overflow-hidden rounded-xl bg-neutral-100 shadow-none dark:bg-muted/45",
+        "overflow-hidden rounded-card bg-surface shadow-none",
         responsiveToContainer && "@container",
         fillHeight && "flex min-h-0 flex-1 flex-col",
         className,
@@ -526,12 +527,12 @@ export function CoachPlanDraftCalendarPreview({
       )}
     >
       {completedThroughWeek === undefined ? (
-        <div className={cn("px-3 py-2.5 sm:px-4", fillHeight && "shrink-0")}>
-          <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1.5">
-            <div className="min-w-0 flex-1 text-sm font-semibold leading-snug tracking-tight text-foreground sm:text-[15px]">
+        <div className={cn("px-4 py-3", fillHeight && "shrink-0")}>
+          <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-2">
+            <div className="min-w-0 flex-1 text-sm font-semibold leading-snug tracking-tight text-foreground sm:text-subheading">
               {draft.title}
             </div>
-            <p className="inline-flex shrink-0 items-center gap-1.5 rounded-md bg-neutral-200/80 px-2 py-0.5 text-mobile-caption pc:text-[11px] font-medium text-muted-foreground dark:bg-muted/55">
+            <p className="inline-flex shrink-0 items-center gap-2 rounded-badge bg-muted px-2 py-1 text-mobile-caption pc:text-caption font-medium text-muted-foreground">
               {windowOnly
                 ? rollingT("coverageLabel")
                 : draft.planningMode === "ROLLING"
@@ -543,7 +544,7 @@ export function CoachPlanDraftCalendarPreview({
                     })}
             </p>
           </div>
-          <div className="mt-1.5 min-h-[2lh] text-sm leading-snug">
+          <div className="mt-2 min-h-[2lh] text-sm leading-snug">
             {safeDescriptionHtml ? (
               <div
                 className={cn(
@@ -594,14 +595,14 @@ export function CoachPlanDraftCalendarPreview({
             fillHeight && "overflow-y-auto",
           )}
         >
-          <div className="space-y-1.5">
+          <div className="space-y-2">
             {(grid[displayedWeek] ?? []).map((cell, day) => {
               if (calendar && !dateAt(displayedWeek, day)?.inPlan) return null;
               const filled = cell.length > 0;
               return (
                 <div
                   key={`${activeWeek}-${day}`}
-                  className="rounded-md bg-background/80 px-3 py-2.5 dark:bg-background/45"
+                  className="rounded-control bg-card px-3 py-3"
                 >
                   <div className="flex min-w-0 items-center gap-3">
                     <div
@@ -665,7 +666,7 @@ export function CoachPlanDraftCalendarPreview({
                                   pickWorkout(workout, workoutIndex);
                                 }}
                                 className={cn(
-                                  "min-h-11 w-full touch-manipulation select-none rounded-lg bg-muted/55 px-2.5 py-2 text-left outline-none ring-offset-background transition-[background-color,box-shadow,transform] duration-100 hover:bg-neutral-200/75 active:scale-[0.985] active:bg-neutral-200 focus-visible:ring-2 focus-visible:ring-ring dark:hover:bg-muted/75 dark:active:bg-muted/90",
+                                  "min-h-11 w-full touch-manipulation select-none rounded-control bg-surface px-3 py-2 text-left outline-none ring-offset-background transition-[background-color,box-shadow,transform] duration-100 hover:bg-muted active:scale-[0.985] active:bg-muted focus-visible:ring-2 focus-visible:ring-ring",
                                   selected &&
                                     "bg-primary/10 ring-2 ring-primary/35 dark:bg-primary/15",
                                 )}
@@ -679,11 +680,12 @@ export function CoachPlanDraftCalendarPreview({
                                   <span className="shrink-0 text-mobile-caption tabular-nums text-muted-foreground">
                                     S{ordinal}
                                   </span>
-                                  <ChevronRight className="h-3.5 w-3.5 shrink-0 text-muted-foreground/70" />
+                                  <HugeIcon icon={ArrowRight01Icon} className="h-3.5 w-3.5 shrink-0 text-muted-foreground/70" />
                                 </div>
                                 {strengthSummary ? (
-                                  <div className="mt-1 flex min-w-0 items-center gap-1 text-[11px] leading-4 text-muted-foreground">
-                                    <Dumbbell
+                                  <div className="mt-1 flex min-w-0 items-center gap-1 text-caption leading-4 text-muted-foreground">
+                                    <HugeIcon
+                                      icon={Dumbbell01Icon}
                                       className="h-3 w-3 shrink-0"
                                       aria-hidden
                                     />
@@ -715,7 +717,7 @@ export function CoachPlanDraftCalendarPreview({
                                     height={36}
                                   />
                                 ) : (
-                                  <p className="mt-0.5 line-clamp-2 break-words text-mobile-caption leading-5 text-muted-foreground">
+                                  <p className="mt-1 line-clamp-2 break-words text-mobile-caption leading-5 text-muted-foreground">
                                     {summarizeCell(workout, 96)}
                                   </p>
                                 )}
@@ -754,16 +756,16 @@ export function CoachPlanDraftCalendarPreview({
           <div className="flex w-full min-w-0 flex-col gap-1">
             <div
               className={cn(
-                "sticky top-0 z-10 grid min-w-0 grid-cols-8 gap-1 bg-neutral-100 text-mobile-caption dark:bg-muted pc:text-xs",
+                "sticky top-0 z-10 grid min-w-0 grid-cols-8 gap-1 bg-surface text-mobile-caption pc:text-xs",
               )}
             >
-              <div className="min-w-0 p-1.5 font-medium text-muted-foreground sm:p-2">
+              <div className="min-w-0 p-2 font-medium text-muted-foreground">
                 {t("weekColumn")}
               </div>
               {weekdayLabels.map((label) => (
                 <div
                   key={label}
-                  className="min-w-0 p-1.5 text-center font-medium text-muted-foreground sm:p-2"
+                  className="min-w-0 p-2 text-center font-medium text-muted-foreground"
                 >
                   {label}
                 </div>
@@ -771,7 +773,7 @@ export function CoachPlanDraftCalendarPreview({
             </div>
             {grid.map((weekRow, week) => (
               <div key={week} className="grid min-w-0 grid-cols-8 gap-1">
-                <div className="min-w-0 p-1.5 text-mobile-caption pc:text-xs font-medium text-muted-foreground sm:p-2">
+                <div className="min-w-0 p-2 text-mobile-caption pc:text-xs font-medium text-muted-foreground">
                   {weekLabel(week)}
                 </div>
                 {weekRow.map((cell, day) => {
@@ -780,10 +782,10 @@ export function CoachPlanDraftCalendarPreview({
                     <div
                       key={`${week}-${day}`}
                       className={cn(
-                        "flex min-h-[72px] min-w-0 flex-col rounded-sm p-1.5 text-left sm:min-h-[88px] sm:p-2",
+                        "flex min-h-[72px] min-w-0 flex-col rounded-control p-2 text-left sm:min-h-[88px]",
                         filled
-                          ? "bg-background/80 transition-colors hover:bg-background dark:bg-background/45 dark:hover:bg-background/65"
-                          : "bg-background/35 dark:bg-background/20",
+                          ? "bg-card transition-colors"
+                          : "bg-background/50",
                       )}
                     >
                       {calendar && dateAt(week, day)?.inPlan ? (
@@ -840,18 +842,18 @@ export function CoachPlanDraftCalendarPreview({
                                     pickWorkout(workout, workoutIndex);
                                   }}
                                   className={cn(
-                                    "touch-manipulation select-none rounded-md bg-neutral-200/70 px-1.5 py-1 text-left outline-none ring-offset-background transition-[background-color,box-shadow,transform] duration-100 hover:bg-neutral-300/70 active:scale-[0.985] active:bg-neutral-300 focus-visible:ring-2 focus-visible:ring-ring dark:bg-muted/50 dark:hover:bg-muted/70 dark:active:bg-muted/90",
+                                    "touch-manipulation select-none rounded-control bg-surface px-2 py-1 text-left outline-none ring-offset-background transition-[background-color,box-shadow,transform] duration-100 hover:bg-muted active:scale-[0.985] active:bg-muted focus-visible:ring-2 focus-visible:ring-ring",
                                     selected &&
                                       "bg-primary/10 ring-2 ring-primary/35 dark:bg-primary/15",
                                   )}
                                 >
                                   <div className="flex items-center justify-between gap-2">
-                                    <span className="truncate text-mobile-unit pc:text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
+                                    <span className="truncate text-mobile-unit pc:text-caption font-medium uppercase tracking-wide text-muted-foreground">
                                       {workoutSportLabel(workout)}
                                     </span>
-                                    <span className="inline-flex items-center gap-0.5 tabular-nums text-mobile-unit pc:text-[10px] text-muted-foreground">
+                                    <span className="inline-flex items-center gap-1 tabular-nums text-mobile-unit pc:text-caption text-muted-foreground">
                                       S{ordinal}
-                                      <ChevronRight className="h-3 w-3" />
+                                      <HugeIcon icon={ArrowRight01Icon} className="h-3 w-3" />
                                     </span>
                                   </div>
                                   {completedThroughWeek !== undefined &&
@@ -861,8 +863,9 @@ export function CoachPlanDraftCalendarPreview({
                                     </p>
                                   ) : null}
                                   {strengthSummary ? (
-                                    <div className="mt-1 flex min-w-0 items-center gap-1 text-mobile-unit pc:text-[10px] font-medium leading-tight text-foreground">
-                                      <Dumbbell
+                                    <div className="mt-1 flex min-w-0 items-center gap-1 text-mobile-unit pc:text-caption font-medium leading-tight text-foreground">
+                                      <HugeIcon
+                                        icon={Dumbbell01Icon}
                                         className="h-3 w-3 shrink-0"
                                         aria-hidden
                                       />
@@ -871,7 +874,7 @@ export function CoachPlanDraftCalendarPreview({
                                       </span>
                                     </div>
                                   ) : workout.structure ? (
-                                    <div className="mt-0.5 w-full min-w-0">
+                                    <div className="mt-1 w-full min-w-0">
                                       <WorkoutRenderer
                                         workout={{
                                           structureKind:
@@ -892,7 +895,7 @@ export function CoachPlanDraftCalendarPreview({
                                       />
                                     </div>
                                   ) : chartPlan ? (
-                                    <div className="mt-0.5 w-full min-w-0">
+                                    <div className="mt-1 w-full min-w-0">
                                       <WorkoutPlanChart
                                         plan={chartPlan}
                                         sportType={normalizeChartSportType(
@@ -904,7 +907,7 @@ export function CoachPlanDraftCalendarPreview({
                                       />
                                     </div>
                                   ) : (
-                                    <p className="mt-0.5 line-clamp-2 break-words text-mobile-caption pc:text-xs leading-snug text-foreground">
+                                    <p className="mt-1 line-clamp-2 break-words text-mobile-caption pc:text-xs leading-snug text-foreground">
                                       {summarizeCell(
                                         workout,
                                         variant === "dialog" ? 56 : 84,
@@ -920,7 +923,7 @@ export function CoachPlanDraftCalendarPreview({
                           (!calendar || dateAt(week, day)?.inPlan) ? (
                           pendingContent()
                         ) : (
-                          <span className="text-mobile-caption pc:text-[11px] text-muted-foreground/70">
+                          <span className="text-mobile-caption pc:text-caption text-muted-foreground/70">
                             {calendar && !dateAt(week, day)?.inPlan
                               ? "—"
                               : pendingAt(week, day)

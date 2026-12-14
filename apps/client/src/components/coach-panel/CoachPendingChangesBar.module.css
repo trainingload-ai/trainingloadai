@@ -1,0 +1,4 @@
+.scroll {
+  scrollbar-gutter: stable;
+  scroll-padding-block: 0.5rem;
+}

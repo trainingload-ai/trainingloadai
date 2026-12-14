@@ -5,12 +5,14 @@ import { useSetPageTitle } from "@/hooks/useSetPageTitle";
 import { useStore, type SportType } from "@/lib/store";
 import { DateSelector } from "@/components/DateSelector/DateSelector";
 import { usePaceBestPerformance } from "@/api/use-pace";
-import { Loader2 } from "lucide-react";
+import { Loading03Icon } from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import dayjs from "dayjs";
 import duration from "dayjs/plugin/duration";
 import { DistanceTabs } from "./components/DistanceTabs";
 import { BestPerformanceTable } from "./components/BestPerformanceTable";
 import { useState, useMemo, useEffect } from "react";
+import { useSearchParams } from "next/navigation";
 import { DISTANCE_OPTIONS, TIME_OPTIONS } from "./components/DistanceSelector";
 import { getTimeLabel } from "@/components/DateSelector/DateSelector";
 import { cn } from "@/lib/utils";
@@ -37,6 +39,30 @@ const BestDistancePage = () => {
     setBestDistanceTimes,
     setBestDistanceSportType,
   } = useStore();
+  const searchParams = useSearchParams();
+
+  useEffect(() => {
+    const sportParam = (searchParams?.get("sport") ?? "").trim().toUpperCase();
+    if (BEST_DISTANCE_SPORT_TYPES.includes(sportParam as SportType)) {
+      setBestDistanceSportType(sportParam as SportType);
+    }
+    const fromParam = searchParams?.get("from");
+    const toParam = searchParams?.get("to");
+    if (
+      fromParam &&
+      toParam &&
+      /^\d{4}-\d{2}-\d{2}$/.test(fromParam) &&
+      /^\d{4}-\d{2}-\d{2}$/.test(toParam)
+    ) {
+      setBestDistanceTimes([
+        {
+          mode: "range",
+          startDate: dayjs(fromParam).startOf("day").toISOString(),
+          endDate: dayjs(toParam).endOf("day").toISOString(),
+        },
+      ]);
+    }
+  }, [searchParams, setBestDistanceSportType, setBestDistanceTimes]);
 
   const [mode, setMode] = useState<"distance" | "time">("distance");
   const [activeTab, setActiveTab] = useState<string | null>(null);
@@ -200,7 +226,7 @@ const BestDistancePage = () => {
     return tActivityFilter("run");
   };
   const segmentButtonClassName =
-    "h-9 cursor-pointer rounded-md px-2 text-mobile-caption pc:text-xs font-medium transition-colors sm:h-auto sm:px-2.5 sm:py-1.5";
+    "h-9 cursor-pointer rounded-control px-3 text-caption font-medium transition-colors sm:h-auto sm:px-3 sm:py-2";
 
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-3 md:gap-5">
@@ -230,7 +256,7 @@ const BestDistancePage = () => {
               );
             })}
           </div>
-          <div className="hidden h-4 w-px bg-border sm:block" />
+          <div className="hidden h-4 w-px bg-track sm:block" />
           <div className="grid grid-cols-2 gap-1 rounded-md bg-background/60 p-1 dark:bg-background/25 sm:flex sm:bg-transparent sm:p-0 dark:sm:bg-transparent">
             {(["distance", "time"] as const).map((option) => {
               const isActive = mode === option;
@@ -258,8 +284,8 @@ const BestDistancePage = () => {
             time={bestDistanceFilters.time[0] || { mode: "all-time" }}
             setTime={(time) => setBestDistanceTimes([time])}
             exclude={["last7Days", "last14Days", "thisMonth"]}
-            triggerSize="filter"
-            triggerClassName="w-full justify-center border-0 bg-background/60 font-medium text-muted-foreground shadow-none hover:bg-neutral-200 dark:bg-background/25 dark:hover:bg-muted sm:w-auto sm:bg-neutral-200/70 sm:font-normal sm:dark:bg-muted sm:dark:hover:bg-muted/80 [&_svg]:hidden pc:text-xs"
+            triggerSize="sm"
+            triggerClassName="w-full justify-center bg-input-surface font-medium text-muted-foreground shadow-none hover:bg-muted sm:w-auto sm:font-normal [&_svg]:hidden pc:text-xs"
           />
         </div>
       </section>
@@ -279,7 +305,7 @@ const BestDistancePage = () => {
         <section>
           {isLoading ? (
             <div className="flex items-center justify-center rounded-md bg-neutral-100 py-12 text-sm text-muted-foreground dark:bg-muted/45">
-              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+              <HugeIcon icon={Loading03Icon} className="mr-2 h-4 w-4 animate-spin" />
               {t("loading")}
             </div>
           ) : (

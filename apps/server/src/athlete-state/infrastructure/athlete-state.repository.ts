@@ -3,6 +3,7 @@ import {
   guardedAthleteStateWrite,
 } from '@/athlete-state/updates/athlete-state-execution-context';
 import { Injectable } from '@nestjs/common';
+import { acquireHashtextAdvisoryXactLock } from '@/prisma/hashtext-advisory-lock';
 import {
   CoachAssessmentCaseStatus,
   CoachAssessmentQuestionStatus,
@@ -74,6 +75,7 @@ export class AthleteStateRepository {
     result: AthleteStateAssessmentResult;
     model?: string;
     promptVersion?: string;
+    verifyBeforeCommit?: (tx: Prisma.TransactionClient) => Promise<void>;
   }) {
     const promptVersion = args.promptVersion ?? ATHLETE_STATE_PROMPT_VERSION;
     const uniqueWhere = {
@@ -87,11 +89,17 @@ export class AthleteStateRepository {
     try {
       return await this.prisma.$transaction(async (tx) => {
         await guardAthleteStateWrite(tx);
-        // Serialize background and interactive submissions for this athlete.
-        await tx.$queryRawUnsafe(
-          'SELECT id FROM t_user WHERE id = $1 FOR UPDATE',
-          args.userId,
+        // Serialize background and interactive submissions for this athlete
+        // via a dedicated advisory lock instead of `t_user FOR UPDATE`, which
+        // would deadlock against concurrent child-table inserts (FOR KEY SHARE)
+        // that subsequently upsert `t_athlete_state_update`.
+        await acquireHashtextAdvisoryXactLock(
+          tx,
+          `athlete-state-assessment:${args.userId}`,
         );
+        if (args.verifyBeforeCommit) {
+          await args.verifyBeforeCommit(tx);
+        }
         const newer = await tx.athleteStateAssessment.findFirst({
           where: {
             userId: args.userId,

@@ -1,7 +1,5 @@
 "use client";
 
-import { sectionHeaderClassName } from "@/components/ui/section-header";
-
 import type { ActivityPeakMetric } from "@/api/activities";
 import { useState, useEffect, useMemo } from "react";
 import { Button } from "@/components/ui/button";
@@ -277,27 +275,23 @@ function BestIntervalTable({
   return (
     <>
       <section
-        className="overflow-hidden rounded-md border border-border/60 bg-card"
+        className="overflow-hidden rounded-card bg-card shadow-card"
         aria-label={t(mode === "distance" ? "distanceSection" : "timeSection")}
       >
         <div className="overflow-x-auto overflow-y-hidden">
-          <Table className="text-xs tabular-nums">
-            <TableHeader className="bg-muted/40">
-              <TableRow className="border-border/60 hover:bg-transparent">
+          <Table className="text-caption tabular-nums">
+            <TableHeader className="bg-surface">
+              <TableRow className="hover:bg-transparent">
                 {columns.map((column) => (
                   <TableHead
                     key={column}
-                    className="h-10 whitespace-nowrap px-4 text-xs font-medium text-muted-foreground"
+                    className="h-10 whitespace-nowrap px-4 text-caption font-medium text-muted-foreground"
                   >
                     {label(column)}
                   </TableHead>
                 ))}
                 <TableHead
-                  className="sticky right-0 w-20 px-2"
-                  style={{
-                    background:
-                      "color-mix(in srgb, var(--muted) 40%, var(--card))",
-                  }}
+                  className="sticky right-0 w-20 bg-surface px-2"
                 >
                   <Button
                     variant="ghost"
@@ -319,7 +313,6 @@ function BestIntervalTable({
                   <TableRow
                     key={peak.id}
                     data-state={active ? "selected" : undefined}
-                    className="border-border/40 hover:bg-muted/20"
                   >
                     {columns.map((column, index) => (
                       <TableCell
@@ -413,11 +406,7 @@ export function BestIntervals({ activityId }: { activityId: string }) {
   if (!peaks.length) return null;
   return (
     <Tabs key={activityId} defaultValue={defaultBreakdown} className="gap-0">
-      <div className={`${sectionHeaderClassName} flex-wrap px-1`}>
-        <div>
-          <h2 className="text-sm font-semibold text-foreground">{t("title")}</h2>
-          <p className="mt-1 text-xs leading-5 text-muted-foreground">{t("description")}</p>
-        </div>
+      <div className="flex flex-wrap items-center gap-2 pb-3">
         <TabsList aria-label={t("title")}>
           {distancePeaks.length ? (
             <TabsTrigger value="distance">{t("distanceSection")}</TabsTrigger>

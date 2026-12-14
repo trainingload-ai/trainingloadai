@@ -1,18 +1,22 @@
 import type { VdotForecastResult } from '@shared/vdot-forecast';
+import type { CoachMetricCardPayload } from '@shared/coach-metric-card';
 import {
   buildAiTool,
   hasSignedInUser,
   requireSignedInUser,
   type AiToolDef,
 } from '../tool.types';
+import { projectMetricForecastCard } from '../coach-metric-card-projector';
 
-export const metricForecastTool: AiToolDef<
-  {
-    metric: 'vdot' | 'vo2Max';
-    horizonWeeks?: 4;
-  },
-  VdotForecastResult
-> = buildAiTool({
+type Input = {
+  metric: 'vdot' | 'vo2Max';
+  horizonWeeks?: 4;
+  presentCard?: boolean;
+};
+
+type Output = VdotForecastResult & { metricCard?: CoachMetricCardPayload };
+
+export const metricForecastTool: AiToolDef<Input, Output> = buildAiTool({
   name: 'metric.forecast',
   description:
     "Read the signed-in runner's four-week VO2max forecast. The athlete-facing product name is 最大摄氧量 in Simplified Chinese or VO2max in English. Use for next month or expected improvement/decline. Returns weekly estimates, intervals labeled by intervalKind: REFERENCE is a model-based reference range without an empirical coverage guarantee; CALIBRATED_80 is a validated 80% prediction interval, cutoff and evidence coverage from the same service as the home card. A full metric interpretation also needs the authoritative current metric and relevant history. The forecast uses historical metric values only; it cannot quantify proposed training changes. An unavailable result has no numerical forecast.",
@@ -29,11 +33,36 @@ export const metricForecastTool: AiToolDef<
     properties: {
       metric: { type: 'string', enum: ['vdot', 'vo2Max'] },
       horizonWeeks: { type: 'integer', enum: [4] },
+      presentCard: {
+        type: 'boolean',
+        description:
+          'Set true ONLY when the athlete asks to view the 4-week VO2max forecast card.',
+      },
     },
   },
-  execute: async (ctx) => ctx.pmc.getVdotForecast(ctx.session.user.id),
-  summarizeForModel: ({ output }) => {
-    const { dailyForecasts, ...summary } = output;
-    return summary;
+  execute: async (ctx) => {
+    const data = await ctx.pmc.getVdotForecast(ctx.session.user.id);
+    const observedAt = (ctx.currentTurnStartedAt ?? new Date()).toISOString();
+    const metricCard = projectMetricForecastCard({
+      output: data,
+      lang: ctx.lang,
+      observedAt,
+    });
+    if (!metricCard) {
+      return data;
+    }
+    return {
+      ...data,
+      metricCard,
+    };
+  },
+  summarizeForModel: ({ input, output }) => {
+    const { dailyForecasts: _daily, ...rest } = output;
+    const metricCard = 'metricCard' in rest ? rest.metricCard : undefined;
+    const { metricCard: _card, ...summary } = rest as Record<string, unknown>;
+    return {
+      ...summary,
+      cardPresented: Boolean(input.presentCard === true && metricCard),
+    };
   },
 });

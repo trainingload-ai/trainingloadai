@@ -1,60 +1,78 @@
 ---
-title: トレーニング負荷とは？TSS・TRIMP・IFの違いを解説
-description: トレーニング負荷はTSS、TRIMP、インテンシティファクターでセッションや週の用量を定量化します。種類の違う練習を比べ、計画の見直しに使う流れを整理します。
+title: "トレーニング負荷（TSS・TRIMP・IF）"
+description: "トレーニング負荷は TSS・TRIMP・強度係数（IF）で1回ごとや週間のトレーニング量を数値化し、計画の振り返りや回復判断を支えます。"
 keywords:
-  ["トレーニング負荷とは", "トレーニング負荷 解説", "TSS と TRIMP", "トレーニング負荷指標"]
+  [
+    "トレーニング負荷とは",
+    "TSS TRIMP 違い",
+    "トレーニング負荷指標",
+    "トレーニング負荷 計算",
+  ]
 ---
 
-# トレーニング負荷とは？TSS・TRIMP・IFの違いを解説
+# トレーニング負荷（TSS・TRIMP・IF）
 
-**トレーニング負荷** は、1 回、1 週間、またはブロックに割り当てるモデル化された用量です。このハブでは TSS、TRIMP、インテンシティファクターを説明し、長いイージーと短いインターバルを比べ、計画を積む・維持・回復・調整のどれにするか見直します。製品側の判断は [トレーニング負荷管理](/ja/training-load) です。定義はこの下の各ページが持ちます。
+**トレーニング負荷**は、1回のワークアウト、1週間、またはトレーニングブロックで身体にかけたモデル化ストレス量を数値化したものです。本ページでは TSS・TRIMP・強度係数（IF）の関係を整理し、「2時間のイージー走」と「30分の高強度インターバル」を同じ物差しで比較して増量・維持・回復を判断できるようにします。アプリ内での運用は[トレーニング負荷管理](/ja/training-load)もご覧ください。
 
-負荷指標がないと、「2 時間のイージーライド」と「30 分の高強度インターバル」を比較しにくく、回復が追いつく範囲で増やせているかも判断しにくくなります。
-
-## 主な指標
+## 主要指標
 
 <Cards>
   <Card
-    title="TSS（Training Stress Score）"
+    title="TSS（トレーニングストレススコア）"
     href="/ja/docs/metrics/training-load/training-stress-score"
   />
   <Card
-    title="IF（Intensity Factor）"
+    title="IF（強度係数）"
     href="/ja/docs/metrics/training-load/intensity-factor"
   />
   <Card
-    title="TRIMP（Training Impulse）"
+    title="TRIMP（トレーニングインパルス）"
     href="/ja/docs/metrics/training-load/training-impulse"
   />
 </Cards>
 
-## なぜ定量化するのか
+## なぜトレーニング負荷を数値化するのか？
 
-1. **客観比較**: 長さや種類が違うセッションをひとつの物差しで比べられます。
-2. **進捗管理**: 週ごとの負荷増加が急すぎないか確認できます。
-3. **回復管理**: 高い負荷にはより多くの回復が必要です。
+1. **客観的な比較**：時間や種別が異なるセッションを同じ物差しで比べられる。
+2. **トレンド把握**：週間負荷の緩やかな積み上げや急増を早く捉えられる。
+3. **回復判断の土台**：負荷履歴とセッションの質・体感を組み合わせ、練習日と休養日のバランスを取りやすくする。
+
+## 適応型トレーニングプランでの役割
+
+トレーニング負荷はプランそのものではなく、調整判断の裏付けとなる根拠層です。
+
+- **練習後**：「完了したか」だけでなく予定負荷と実績負荷を照合できる。
+- **振り返り時**：CTL・ATL・TSB で長期と直近の負荷推移を比べる（体力・疲労・準備状態の直接測定ではない）。
+- **調整前**：欠席、急な疲労蓄積、負荷の急上昇があれば次の数日を見直す根拠になる。
+
+Trainingload.ai の基本ループは「プラン → 実施 → 負荷トレンド → AIコーチ振り返り → ユーザー確認による調整」です。
 
 ## よくある質問
 
-### トレーニング負荷とは？
+### トレーニング負荷とは何ですか？
 
-モデル化されたトレーニング用量です。TSS や TRIMP が 1 回を推定し、CTL と ATL がその推移をまとめます。「終わったかどうか」だけでなく、週同士を比べられます。
+モデル化されたトレーニング投与量です。TSS や TRIMP で1回の練習を数値化し、CTL・ATL で時系列トレンドにまとめることで週ごとの比較が可能になります。
 
-### TSSとTRIMPの違いは？
+### TSS と TRIMP はどう使い分けますか？
 
-パワーや信頼できるペースがあるときの外部負荷は TSS。心拍と時間の内部負荷は TRIMP。Trainingload.ai は種目と負荷ソースの優先順位で選びます。
+パワーや信頼できるペースがある場合は外部負荷の TSS、心拍数と時間から内部負担を見る場合は TRIMP を使います。Trainingload.ai は種目と負荷ソース優先順位に応じて自動選択します。
 
-### ランとバイクでどう測りますか？
+### ランニングとサイクリングではどう測りますか？
 
-バイクは NP・IF・FTP のパワーTSS。ランは NGP と閾値ペースの rTSS、心拍しか信頼できないときは TRIMP。種目内で比べてから、種目をまたいで見てください。
+サイクリングは NP・IF・FTP によるパワー TSS、ランニングは NGP と閾値ペースによる rTSS、心拍のみ信頼できる場合は TRIMP を使います。まず同一種目内で比較するのが基本です。
 
-## 関連
+### 次にどこを読めばよいですか？
 
-- [トレーニングストレススコア](/ja/docs/metrics/training-load/training-stress-score)
-- [インテンシティファクター](/ja/docs/metrics/training-load/intensity-factor)
-- [TRIMP](/ja/docs/metrics/training-load/training-impulse)
+[TSS](/ja/docs/metrics/training-load/training-stress-score)・[TRIMP](/ja/docs/metrics/training-load/training-impulse)・[強度係数（IF）](/ja/docs/metrics/training-load/intensity-factor)の個別解説を読み、[プランで CTL・ATL・TSB 負荷を管理する](/ja/training-load)へ進んでください。
+
+## 関連コンセプト
+
+- [トレーニングストレススコア（TSS）](/ja/docs/metrics/training-load/training-stress-score)
+- [強度係数（IF）](/ja/docs/metrics/training-load/intensity-factor)
+- [トレーニングインパルス（TRIMP）](/ja/docs/metrics/training-load/training-impulse)
 - [時間・NP・FTP から TSS を計算する](/ja/tss-calculator)
-- [日次 TSS から CTL、ATL、TSB を投影する](/ja/training-load-calculator)
+- [日次 TSS から CTL・ATL・TSB を試算する](/ja/training-load-calculator)
 - [慢性トレーニング負荷（CTL）](/ja/docs/metrics/pmc/chronic-training-load)
-- [計画内でトレーニング負荷を管理する](/ja/training-load)
-- [AIコーチで負荷調整案を作る](/ja/ai-training-plan)
+- [急性トレーニング負荷（ATL）](/ja/docs/metrics/pmc/acute-training-load)
+- [トレーニングストレスバランス（TSB）](/ja/docs/metrics/pmc/training-stress-balance)
+- [負荷変化に合わせて AI コーチとプランを調整する](/ja/ai-training-plan)

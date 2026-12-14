@@ -3,7 +3,8 @@ import * as React from "react";
 
 import { cn } from "@/lib/utils";
 import { inputVariants, type InputProps } from "@/components/ui/input";
-import { EyeClosedIcon, EyeOpenIcon } from "@radix-ui/react-icons";
+import { ViewIcon, ViewOffIcon } from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 
 const PasswordInput = React.forwardRef<HTMLInputElement, InputProps>(
   ({ className, size, type: _type, ...props }, ref) => {
@@ -25,9 +26,9 @@ const PasswordInput = React.forwardRef<HTMLInputElement, InputProps>(
           onClick={togglePasswordVisibility}
         >
           {showPassword ? (
-            <EyeOpenIcon className="size-4" />
+            <HugeIcon icon={ViewIcon} className="size-4" />
           ) : (
-            <EyeClosedIcon className="size-4" />
+            <HugeIcon icon={ViewOffIcon} className="size-4" />
           )}
         </button>
       </div>

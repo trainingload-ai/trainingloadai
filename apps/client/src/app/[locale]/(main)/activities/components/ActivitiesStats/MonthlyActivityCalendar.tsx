@@ -4,7 +4,8 @@ import { palette as tokenPalette, withAlpha as tokenAlpha } from "@trainingloada
 import { useMemo, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import dayjs from "dayjs";
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { ArrowLeft01Icon, ArrowRight01Icon } from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import {
@@ -19,6 +20,7 @@ import { useStore } from "@/lib/store";
 
 export function MonthlyActivityCalendar() {
   const t = useTranslations("activities");
+  const tHeader = useTranslations("CalendarHeader");
   const { activitiesFilters } = useStore();
   const { selectedSportType } = activitiesFilters;
   const locale = useLocale();
@@ -73,15 +75,17 @@ export function MonthlyActivityCalendar() {
                 onClick={() =>
                   setCurrentMonth((prev) => prev.subtract(1, "month"))
                 }
+                aria-label={tHeader("prevMonth")}
               >
-                <ChevronLeft className="h-4 w-4" />
+                <HugeIcon icon={ArrowLeft01Icon} className="h-4 w-4" aria-hidden="true" />
               </Button>
               <Button
                 variant="ghost"
                 size="icon-xs"
                 onClick={() => setCurrentMonth((prev) => prev.add(1, "month"))}
+                aria-label={tHeader("nextMonth")}
               >
-                <ChevronRight className="h-4 w-4" />
+                <HugeIcon icon={ArrowRight01Icon} className="h-4 w-4" aria-hidden="true" />
               </Button>
             </div>
           </div>

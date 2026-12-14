@@ -2,7 +2,8 @@
 
 import { sectionHeaderClassName } from "@/components/ui/section-header";
 
-import { ChevronRight } from "lucide-react";
+import { ArrowRight01Icon } from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import { useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { toast } from "sonner";
@@ -49,7 +50,7 @@ export function PrivacyAiSettings() {
   return (
     <div>
       <section className="overflow-hidden rounded-surface bg-neutral-100 dark:bg-muted/45">
-        <div className="flex items-start justify-between gap-4 px-3 py-3.5">
+        <div className="flex items-start justify-between gap-4 px-4 py-4">
           <div className="min-w-0 flex-1">
             <h2 className="text-base font-semibold">{t("toggleTitle")}</h2>
             <p className="mt-1 text-mobile-caption leading-relaxed text-muted-foreground pc:text-xs">
@@ -70,7 +71,7 @@ export function PrivacyAiSettings() {
           />
         </div>
 
-        <dl className="divide-y divide-border/70 border-t border-border/70">
+        <dl className="space-y-1">
           <div className="grid gap-1 px-3 py-3 pc:grid-cols-[160px_minmax(0,1fr)] pc:items-start">
             <dt className="text-mobile-caption text-muted-foreground pc:text-xs">
               {t("recipientLabel")}
@@ -87,16 +88,16 @@ export function PrivacyAiSettings() {
 
         <button
           type="button"
-          className="group flex min-h-16 w-full items-center gap-3 border-t border-border/70 px-3 py-3 text-left outline-none transition-colors hover:bg-black/[0.035] focus-visible:bg-black/[0.035] focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring dark:hover:bg-white/[0.045] dark:focus-visible:bg-white/[0.045]"
+          className="group flex min-h-16 w-full items-center gap-3 rounded-control px-4 py-3 text-left outline-none transition-colors hover:bg-muted focus-visible:bg-muted focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
           onClick={() => setDialogOpen(true)}
         >
           <span className="min-w-0 flex-1">
             <span className="block text-sm font-medium">{t("reviewAction")}</span>
-            <span className="mt-0.5 block text-mobile-caption leading-relaxed text-muted-foreground pc:text-xs">
+            <span className="mt-1 block text-caption leading-relaxed text-muted-foreground">
               {t("reviewDescription")}
             </span>
           </span>
-          <ChevronRight
+          <HugeIcon icon={ArrowRight01Icon}
             className="size-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5 motion-reduce:transform-none motion-reduce:transition-none"
             aria-hidden="true"
           />
@@ -118,11 +119,11 @@ export function PrivacyAiSettings() {
         >
           <span className="min-w-0 flex-1">
             <span className="block text-sm font-medium">{t("memoryAction")}</span>
-            <span className="mt-0.5 block text-mobile-caption leading-relaxed text-muted-foreground pc:text-xs">
+            <span className="mt-1 block text-caption leading-relaxed text-muted-foreground">
               {t("memoryDescription")}
             </span>
           </span>
-          <ChevronRight
+          <HugeIcon icon={ArrowRight01Icon}
             className="size-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5 motion-reduce:transform-none motion-reduce:transition-none"
             aria-hidden="true"
           />

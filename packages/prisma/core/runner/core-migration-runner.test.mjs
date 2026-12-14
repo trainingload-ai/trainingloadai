@@ -173,6 +173,27 @@ test("PGlite applies the Core baseline exactly once and serializes concurrent st
       { id: "0052_sport_type_strength_enum", source: "baseline" },
       { id: "0053_sport_type_strength_backfill", source: "baseline" },
       { id: "0054_strength_exercise_library", source: "baseline" },
+      { id: "0055_single_primary_plan", source: "baseline" },
+      { id: "0056_home_workbench_layout", source: "baseline" },
+      { id: "0057_calendar_day_markers_and_workout_comments", source: "baseline" },
+      { id: "0058_athlete_memory_document", source: "baseline" },
+      { id: "0059_athlete_memory_english_headings", source: "baseline" },
+      {
+        id: "0060_fk_indexes_orphan_backfill_and_retired_tables",
+        source: "baseline",
+      },
+      {
+        id: "0061_external_plan_sync_state_and_mapping_fields",
+        source: "baseline",
+      },
+      {
+        id: "0062_plan_workout_pool_length",
+        source: "baseline",
+      },
+      {
+        id: "0063_user_swim_pool_settings",
+        source: "baseline",
+      },
     ]);
     const relation = await query(
       databaseUrl,
@@ -181,6 +202,8 @@ test("PGlite applies the Core baseline exactly once and serializes concurrent st
     assert.equal(relation.rows[0]?.relation, "t_user");
     const categories = await query(databaseUrl, 'SELECT unnest(enum_range(NULL::"enum_setting_category"))::text AS category');
     assert.ok(categories.rows.some(row => row.category === "STRENGTH_EXERCISE_LIBRARY"));
+    assert.ok(categories.rows.some(row => row.category === "SWIM_POOL_LENGTH"));
+    assert.ok(categories.rows.some(row => row.category === "SWIM_POOL_LENGTH_UNIT"));
     assert.equal(
       (await query(databaseUrl, 'SELECT COUNT(*)::int AS count FROM "t_enum"'))
         .rows[0].count,
@@ -460,6 +483,236 @@ test("Core empty install contains sports, import mappings and live fitness revis
       VALUES (2,'PENDING','test-hash',now(),now())`,
       ),
       (error) => error.code === "23514",
+    );
+  });
+});
+
+test("0060 backfills orphan workouts, creates all 22 FK indexes, drops retired tables, and is idempotent", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const migration0060Sql = await readFile(
+    new URL(
+      "../migrations/0060_fk_indexes_orphan_backfill_and_retired_tables/migration.sql",
+      import.meta.url,
+    ),
+    "utf8",
+  );
+  await withPglite(async (databaseUrl) => {
+    await runCoreMigrations({ databaseUrl, dialect: "pglite" });
+
+    // 1. Verify all 22 Public foreign-key indexes exist.
+    const expectedIndexes = [
+      "t_user_best_metric_activity_id_idx",
+      "t_user_best_tt_activity_id_idx",
+      "t_import_item_job_activity_id_idx",
+      "t_import_item_job_source_object_id_idx",
+      "t_activity_source_batch_job_id_idx",
+      "t_activity_source_source_object_id_idx",
+      "t_activity_source_canonical_snapshot_id_idx",
+      "t_canonical_activity_snapshot_source_object_id_idx",
+      "t_plan_workout_moved_from_workout_id_idx",
+      "t_plan_calendar_draft_plan_id_idx",
+      "t_coach_decision_superseded_by_decision_id_idx",
+      "t_notification_digest_id_idx",
+      "t_user_sessions_user_id_idx",
+      "t_user_accounts_user_id_idx",
+      "t_import_event_log_user_id_idx",
+      "t_external_oauth_state_user_id_idx",
+      "t_activity_data_migration_user_id_idx",
+      "t_fitness_calculation_task_id_idx",
+      "t_coach_commit_parent_commit_id_idx",
+      "t_plan_template_preview_created_plan_id_idx",
+      "t_provider_sport_mapping_sport_code_idx",
+      "t_saved_route_version_sport_code_idx",
+    ];
+    const indexRows = await query(
+      databaseUrl,
+      "SELECT indexname FROM pg_indexes WHERE schemaname = 'public'",
+    );
+    const presentIndexes = new Set(indexRows.rows.map((row) => row.indexname));
+    for (const indexName of expectedIndexes) {
+      assert.ok(presentIndexes.has(indexName), `Missing FK index ${indexName}`);
+    }
+
+    // 2. Only baseline tables are eligible for removal in 0060.
+    for (const dropped of [
+      "t_activity_merge_audit",
+      "t_review_digest_trend_point",
+      "t_review_digest_warning",
+    ]) {
+      const reg = await query(
+        databaseUrl,
+        `SELECT to_regclass('public.${dropped}')::text AS rel`,
+      );
+      assert.equal(reg.rows[0]?.rel, null, `Expected ${dropped} to be dropped`);
+    }
+    for (const preserved of [
+      // Tables introduced in 1.3.0 must survive the 1.4.0 upgrade.
+      "t_plan_fixed_completion_policy",
+      "t_coach_cycle_review_job",
+      "t_coach_plan_validation_rejection",
+      "t_independent_workout_draft",
+      "t_ai_coach_session",
+      "t_ai_coach_message",
+      "t_coach_run",
+      "t_activity",
+      "t_plan",
+      "t_plan_workout",
+      "t_athlete_memory_document",
+      "t_health_daily_fact_revision",
+      "t_calendar_day_marker",
+      "t_competition_event",
+      "t_ai_today_suggestion",
+    ]) {
+      const reg = await query(
+        databaseUrl,
+        `SELECT to_regclass('public.${preserved}')::text AS rel`,
+      );
+      assert.equal(
+        reg.rows[0]?.rel,
+        preserved,
+        `Expected ${preserved} to be preserved`,
+      );
+    }
+
+    // 3a. Single-owner user with an existing primary plan + colliding orphan workout + SKIPPED/MOVED workouts.
+    await query(
+      databaseUrl,
+      `INSERT INTO t_user(id,name,email,email_verified,created_at,updated_at) VALUES
+        ('u-has-plan','HasPlan','hasplan@example.test',true,now(),now());
+      INSERT INTO t_plan(id,created_at,updated_at,user_id,title,source_type,status,planning_mode,start_date,activated_at)
+        VALUES ('p-existing',now(),now(),'u-has-plan','Primary','AI','ACTIVE','ROLLING','2026-12-01'::date,now());
+      INSERT INTO t_activity(id,updated_at,hash_id,user_id,activity_name)
+        VALUES (9001,now(),'act-9001','u-has-plan','Easy Run');
+      INSERT INTO t_plan_workout(id,created_at,updated_at,user_id,plan_id,day_offset,session_index,scheduled_date,sport_type,text,status) VALUES
+        ('w-existing',now(),now(),'u-has-plan','p-existing',2,1,'2026-12-03'::date,'RUN','Easy 30m','PLANNED'),
+        ('w-orphan-collide',now(),now(),'u-has-plan',NULL,0,1,'2026-12-03'::date,'RUN','Orphan run','PLANNED'),
+        ('w-skipped-linked',now(),now(),'u-has-plan','p-existing',3,1,'2026-12-04'::date,'RUN','Linked skipped','SKIPPED'),
+        ('w-skipped-unlinked',now(),now(),'u-has-plan','p-existing',4,1,'2026-12-05'::date,'RUN','Unlinked skipped','SKIPPED'),
+        ('w-moved-unlinked',now(),now(),'u-has-plan','p-existing',5,1,'2026-12-06'::date,'RUN','Unlinked moved','MOVED');
+      INSERT INTO t_plan_workout_activity_link(id,plan_id,plan_workout_id,activity_id,source,role)
+        VALUES
+          ('lnk-orphan',NULL,'w-orphan-collide',9001,'MANUAL','SECONDARY'),
+          ('lnk-skipped','p-existing','w-skipped-linked',9001,'MANUAL','PRIMARY');`,
+    );
+
+    // Re-running 0060 SQL twice must succeed cleanly and backfill everything idempotently.
+    await query(databaseUrl, migration0060Sql);
+    await query(databaseUrl, migration0060Sql);
+
+    const remainingOrphans = await query(
+      databaseUrl,
+      "SELECT COUNT(*)::int AS c FROM t_plan_workout WHERE plan_id IS NULL",
+    );
+    assert.equal(remainingOrphans.rows[0].c, 0);
+
+    const collideRow = await query(
+      databaseUrl,
+      "SELECT plan_id, day_offset, session_index FROM t_plan_workout WHERE id = 'w-orphan-collide'",
+    );
+    assert.deepEqual(collideRow.rows[0], {
+      plan_id: "p-existing",
+      day_offset: 2,
+      session_index: 2,
+    });
+
+    const orphanLink = await query(
+      databaseUrl,
+      "SELECT plan_id FROM t_plan_workout_activity_link WHERE id = 'lnk-orphan'",
+    );
+    assert.equal(orphanLink.rows[0].plan_id, "p-existing");
+
+    const normalizedStatuses = await query(
+      databaseUrl,
+      "SELECT id, status FROM t_plan_workout WHERE id IN ('w-skipped-linked','w-skipped-unlinked','w-moved-unlinked') ORDER BY id",
+    );
+    assert.deepEqual(normalizedStatuses.rows, [
+      { id: "w-skipped-linked", status: "DONE" },
+    ]);
+  });
+
+  // 3b. Single-owner user with orphan workout and NO primary plan yet gets an ACTIVE primary plan created automatically.
+  await withPglite(async (databaseUrl) => {
+    await runCoreMigrations({ databaseUrl, dialect: "pglite" });
+    await query(
+      databaseUrl,
+      `INSERT INTO t_user(id,name,email,email_verified,created_at,updated_at) VALUES
+        ('u-no-plan','NoPlan','noplan@example.test',true,now(),now());
+      INSERT INTO t_plan_workout(id,created_at,updated_at,user_id,plan_id,day_offset,session_index,scheduled_date,sport_type,text,status) VALUES
+        ('w-orphan-noplan',now(),now(),'u-no-plan',NULL,0,1,'2026-12-05'::date,'RUN','Orphan no plan','PLANNED');`,
+    );
+    await query(databaseUrl, migration0060Sql);
+    await query(databaseUrl, migration0060Sql);
+    const noPlanRow = await query(
+      databaseUrl,
+      "SELECT w.plan_id, w.day_offset, p.status FROM t_plan_workout w JOIN t_plan p ON p.id = w.plan_id WHERE w.id = 'w-orphan-noplan'",
+    );
+    assert.equal(noPlanRow.rows[0].status, "ACTIVE");
+    assert.equal(noPlanRow.rows[0].day_offset, 0);
+  });
+});
+
+test("0061 creates t_external_plan_sync_state, enforces lease pair CHECK, and idempotently backfills mapping dates/scheduleIds", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const migration0061Sql = await readFile(
+    new URL(
+      "../migrations/0061_external_plan_sync_state_and_mapping_fields/migration.sql",
+      import.meta.url,
+    ),
+    "utf8",
+  );
+  await withPglite(async (databaseUrl) => {
+    await runCoreMigrations({ databaseUrl, dialect: "pglite" });
+    await query(
+      databaseUrl,
+      `INSERT INTO t_user(id,name,email,email_verified,created_at,updated_at) VALUES
+        ('u-sync','Sync','sync@example.test',true,now(),now());
+      INSERT INTO t_external_provider_connection(id,user_id,provider,region,credential_ciphertext,status,metadata,created_at,updated_at) VALUES
+        ('conn-sync','u-sync','intervals_icu','', 'enc', 'ACTIVE',
+         '{"planSync":{"exportPlannedWorkouts":true},"planRolling":{"lastCompletedLocalDate":"2026-12-08"}}'::jsonb,
+         now(), now());
+      INSERT INTO t_plan_workout(id,created_at,updated_at,user_id,day_offset,session_index,scheduled_date,sport_type,text,status) VALUES
+        ('w-sync-1',now(),now(),'u-sync',0,1,'2026-12-10'::date,'RUN','Easy run','PLANNED');
+      INSERT INTO t_plan_workout_external_mapping(id,created_at,updated_at,user_id,provider,connection_id,plan_workout_id,external_event_id,metadata) VALUES
+        ('map-1',now(),now(),'u-sync','intervals_icu','conn-sync','w-sync-1','ext-1','{"scheduledDate":"2026-12-10","scheduleId":"sched-1"}'::jsonb),
+        ('map-2',now(),now(),'u-sync','intervals_icu','conn-sync',NULL,'ext-2','{"scheduledDate":"2026-12-11","scheduleId":"sched-2"}'::jsonb);`,
+    );
+
+    // Re-running 0061 SQL twice must succeed idempotently and backfill scheduled_date, external_schedule_id, and sync state.
+    await query(databaseUrl, migration0061Sql);
+    await query(databaseUrl, migration0061Sql);
+
+    const mappings = await query(
+      databaseUrl,
+      `SELECT id, scheduled_date::text AS scheduled_date, external_schedule_id
+       FROM t_plan_workout_external_mapping
+       ORDER BY id`,
+    );
+    assert.deepEqual(mappings.rows, [
+      { id: "map-1", scheduled_date: "2026-12-10", external_schedule_id: "sched-1" },
+      { id: "map-2", scheduled_date: "2026-12-11", external_schedule_id: "sched-2" },
+    ]);
+
+    const syncState = await query(
+      databaseUrl,
+      `SELECT connection_id, last_daily_synced_local_date FROM t_external_plan_sync_state WHERE connection_id = 'conn-sync'`,
+    );
+    assert.deepEqual(syncState.rows, [
+      { connection_id: "conn-sync", last_daily_synced_local_date: "2026-12-08" },
+    ]);
+
+    const states = await query(
+      databaseUrl,
+      'SELECT unnest(enum_range(NULL::"enum_plan_workout_external_sync_state"))::text AS state',
+    );
+    assert.ok(states.rows.some((r) => r.state === "SKIPPED_UNSUPPORTED"));
+
+    // Lease pair CHECK constraint rejects half-set lease_token without lease_expires_at.
+    await assert.rejects(
+      query(
+        databaseUrl,
+        `UPDATE t_external_plan_sync_state SET lease_token = 'tok-only', lease_expires_at = NULL WHERE connection_id = 'conn-sync'`,
+      ),
+      /chk_external_plan_sync_state_lease_pair/,
     );
   });
 });

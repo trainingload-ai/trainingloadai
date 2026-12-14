@@ -67,7 +67,26 @@ class UpdatePlanWorkoutInputDto {
   name?: string | null;
 
   @IsOptional()
+  @IsNumber()
+  @Min(1)
+  @Max(1000)
+  poolLength?: number | null;
+
+  @IsOptional()
+  @IsIn(['METER', 'YARD'])
+  poolLengthUnit?: 'METER' | 'YARD' | null;
+
+  @IsOptional()
   blocks?: unknown;
+}
+
+class DeletePlanWorkoutInputDto {
+  @IsString()
+  id!: string;
+
+  @IsInt()
+  @Min(0)
+  expectedRevision!: number;
 }
 
 export class UpdatePlanDto {
@@ -106,4 +125,14 @@ export class UpdatePlanDto {
   @IsArray()
   @IsString({ each: true })
   deletedWorkoutIds?: string[];
+
+  @IsOptional()
+  @IsArray()
+  @ValidateNested({ each: true })
+  @Type(() => DeletePlanWorkoutInputDto)
+  deletedWorkouts?: DeletePlanWorkoutInputDto[];
+
+  @IsOptional()
+  @IsObject()
+  deletedWorkoutExpectedRevisions?: Record<string, number>;
 }

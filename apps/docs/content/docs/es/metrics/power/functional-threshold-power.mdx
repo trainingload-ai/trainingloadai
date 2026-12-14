@@ -1,77 +1,76 @@
 ---
-title: "FTP (Functional Threshold Power)"
-description: "El Functional Threshold Power (FTP) es una referencia práctica de potencia umbral utilizada para definir zonas de potencia, estimar la carga de entrenamiento y guiar sesiones de ciclismo."
-keywords: ["FTP", "Functional Threshold Power", "test FTP", "calculadora FTP", "Umbral de lactato", "test de 20 minutos", "CP60", "referencia de potencia"]
+title: Potencia umbral funcional (FTP)
+description: La Potencia umbral funcional (FTP) es una referencia práctica de umbral usada para definir zonas de potencia, estimar carga de entrenamiento y guiar sesiones de ciclismo.
+keywords: ["FTP", "Potencia umbral funcional", "test FTP", "calculadora FTP", "Umbral de lactato", "test 20 minutos", "CP60", "referencia potencia"]
 ---
 
-# FTP (Functional Threshold Power)
+# Potencia umbral funcional (FTP)
 
-En los deportes de resistencia, el **umbral funcional** es una referencia práctica cercana a la frontera entre el trabajo constante y el trabajo que genera una fatiga creciente. Se utiliza ampliamente para definir zonas de entrenamiento, estimar la carga de entrenamiento y comprobar si tu rendimiento en umbral está mejorando.
+En deportes de resistencia, el **umbral funcional** es una referencia práctica cercana a la frontera entre el esfuerzo estable y el esfuerzo que acumula fatiga con rapidez. Se usa ampliamente para fijar zonas de entrenamiento, estimar carga y seguir si mejora tu rendimiento en umbral.
 
-Los dos términos más habituales son **FTP** en ciclismo y **rFTP** en carrera a pie.
+Los dos términos habituales son **FTP** en ciclismo y **rFTP** en carrera a pie.
 
-## Functional Threshold Power (FTP)
+## Potencia umbral funcional (FTP)
 
-El **FTP** suele referirse a la potencia umbral en ciclismo. Se describe habitualmente como la **potencia media más alta que puedes sostener durante aproximadamente 60 minutos**, aunque en la práctica es una estimación que depende del método de prueba, la gestión del ritmo, la fatiga y el entrenamiento reciente.
+**FTP** suele referirse a la potencia umbral en ciclismo. Habitualmente se describe como la **mayor potencia media que puedes sostener durante aproximadamente 60 minutos**, aunque en la práctica es una estimación que depende del protocolo de test, la dosificación, la fatiga y tu entrenamiento reciente.
 
-### Por qué es importante
--   **Ancla fisiológica**: el FTP se sitúa aproximadamente en la misma franja que el [Umbral de lactato (LT)](/es/docs/metrics/physiology/lactate-threshold). Por debajo de él, muchos deportistas pueden trabajar mucho más tiempo; por encima, la fatiga se acumula con mayor rapidez.
--   **Referencia de intensidad relativa**: tanto si tu FTP es de 400 W como de 150 W, los porcentajes de FTP hacen que las sesiones sean comparables dentro de tu propio contexto de fitness. La mayoría de los planes basados en potencia usan porcentajes de FTP (por ejemplo, Zona 2 ≈ 55–75 % del FTP).
+### Por qué importa
+- **Ancla fisiológica:** el FTP se alinea a grandes rasgos con la franja del [Umbral de lactato (LT)](/es/docs/metrics/physiology/lactate-threshold). Por debajo puedes sostener el trabajo mucho más tiempo; por encima la fatiga crece con rapidez.
+- **Referencia de intensidad relativa:** tanto si tu FTP es 400 W como 150 W, trabajar en porcentajes de FTP hace que las sesiones sean comparables dentro de tu propio contexto. La mayoría de los planes con potencia usan porcentajes de FTP (por ejemplo, Zona 2 ≈ 55–75% FTP).
 
 ### Cómo estimar el FTP
-1.  **Test de 20 minutos (clásico)**: pedalea al máximo durante 20 minutos y toma el 95 % de la potencia media.
-2.  **Test en rampa (ramp test)**: aumenta la carga cada minuto hasta el agotamiento y toma aproximadamente el 75 % de la potencia del último minuto.
-3.  **Estimación por modelo CP**: Trainingload.ai puede estimarlo desde tu Curva de potencia-duración (PDC), habitualmente usando `FTP ≈ 0.95 * CP`.
+1. **Test de 20 minutos (clásico):** pedalea al máximo durante 20 minutos y toma el 95% de la potencia media.
+2. **Test en rampa:** aumenta la carga cada minuto hasta el agotamiento y toma ~75% de la potencia del último minuto.
+3. **Estimación mediante modelo CP:** Trainingload.ai puede estimarlo desde tu Curva de potencia-duración (PDC), a menudo usando `FTP ≈ 0.95 * CP`.
 
-Si quieres una estimación a partir de un archivo, usa [estima tu FTP y carga desde un archivo de actividad](/es/ftp-calculator). Si ya dispones de esfuerzos máximos en distintas duraciones, usa [ajusta tu Potencia crítica y W' para planificar tu carga](/es/critical-power-calculator) para calcular CP y W'.
+Para calcular tu FTP desde un test de 20 minutos, test en rampa o archivo de actividad, usa la [calculadora de FTP](/es/ftp-calculator). Si ya cuentas con esfuerzos máximos en varias duraciones, usa la [calculadora de Potencia crítica](/es/critical-power-calculator) para ajustar CP y W'.
 
 ---
 
 ## Potencia umbral funcional en carrera (rFTP)
 
-El **rFTP (Running Functional Threshold Power)** se popularizó con el auge de los potenciómetros de carrera (Stryd, Garmin, COROS, etc.).
+La **Potencia umbral funcional en carrera (rFTP)** se popularizó con los potenciómetros de carrera (Stryd, Garmin, COROS, etc.).
 
-Se define habitualmente como la **potencia media más alta corriendo que puedes sostener durante aproximadamente 60 minutos**.
+Se define habitualmente como la **mayor potencia media corriendo que puedes sostener durante unos 60 minutos**.
 
 ### rFTP frente a FTP
-Aunque las definiciones son parecidas, los valores normalmente **no son intercambiables**:
--   **Magnitud diferente**: muchos deportistas presentan un rFTP más alto que su FTP ciclista. Correr incluye almacenamiento y liberación de energía elástica (efecto muelle), recluta más grupos musculares y suele generar frecuencias cardíacas más altas.
--   **Evalúalos por separado**: no uses tu FTP de ciclismo para guiar tus entrenamientos de carrera, ni al revés.
+Aunque las definiciones son paralelas, las cifras **no suelen ser intercambiables**:
+- **Magnitud diferente:** muchos deportistas tienen una rFTP mayor que su FTP ciclista. Correr aprovecha energía elástica, recluta más masa muscular y suele generar frecuencias cardíacas más altas.
+- **Evalúalos por separado:** no uses tu FTP ciclista para entrenar corriendo ni viceversa.
 
 ### rFTP frente a ritmo umbral
--   **rFTP (potencia)**: se mide en vatios. Se ve menos afectado por las cuestas y el viento (según el dispositivo y el modelo) y suele reflejar mejor el esfuerzo fisiológico real.
--   **Ritmo umbral**: se mide en min/km. Se ve muy condicionado por el terreno (el ritmo cae cuesta arriba aunque la intensidad sea alta).
-    -   *Nota: en terreno llano y sin viento, el ritmo correspondiente al rFTP se aproxima al ritmo umbral. En recorridos ondulados o trail, el rFTP suele ser más estable.*
+- **rFTP (potencia):** se mide en vatios. Sufre menos por cuestas y viento (según dispositivo/modelo) y suele acercarse más al gasto fisiológico real.
+- **Ritmo umbral:** se mide en min/km. Muy influido por el relieve (el ritmo baja cuesta arriba aunque la intensidad sea alta).
+  - *Nota: en llano y sin viento, el ritmo correspondiente a rFTP se aproxima al ritmo umbral. En recorridos ondulados, la rFTP suele ser más estable.*
 
-### Cómo estimar el rFTP
-Tests habituales de potencia en carrera (por ejemplo, protocolos Stryd):
--   **Test 3/9**: 3 minutos al máximo (seguidos de 30 minutos de recuperación) + 9 minutos al máximo.
--   **Modelo CP**: ajustar la Potencia crítica a partir de esfuerzos máximos de distintas duraciones (p. ej., 30 s, 2 min, 10 min); la CP se usa a menudo directamente como rFTP.
+### Cómo estimar rFTP
+Protocolos frecuentes con potencia en carrera (como Stryd):
+- **Test 3/9:** 3 minutos a tope (luego 30 minutos suaves) + 9 minutos a tope.
+- **Modelo CP:** ajusta la Potencia crítica a partir de esfuerzos máximos de distintas duraciones (por ejemplo, 30 s, 2 min, 10 min); a menudo se usa CP directamente como rFTP.
 
 ## Cómo usa Trainingload.ai el FTP
 
-Trainingload.ai utiliza el FTP como referencia umbral para las zonas de potencia, el Factor de intensidad (IF) y el Training Stress Score (TSS). Si el FTP está demasiado bajo, las sesiones duras parecerán más estresantes de lo que fueron; si está demasiado alto, la carga de entrenamiento y los objetivos de zona quedarán infravalorados.
+Trainingload.ai usa el FTP como referencia de umbral para zonas de potencia, Factor de intensidad y Training Stress Score. Si tu FTP está demasiado bajo, las sesiones duras parecerán más estresantes de lo que fueron; si está demasiado alto, la carga y los objetivos de zona quedarán subestimados.
 
-Al revisar tu plan, el FTP es más útil para responder:
+En la revisión del plan, el FTP es más útil para responder:
 
--   ¿La sesión completada encajó en la zona prevista?
--   ¿Se están calculando el TSS y el IF a partir de un umbral actualizado?
--   ¿Ha cambiado tu nivel de umbral lo suficiente como para actualizar los próximos entrenamientos?
+- ¿Coincidió la sesión completada con la zona prevista?
+- ¿Se están calculando TSS e IF con un umbral actualizado?
+- ¿Ha cambiado tu nivel umbral lo suficiente como para actualizar próximas sesiones?
 
 ## Resumen
 
 | Métrica | Nombre completo | Deporte | Unidad | Significado |
 | :--- | :--- | :--- | :--- | :--- |
-| **FTP** | Functional Threshold Power | Ciclismo | Vatios | Mayor potencia ciclista sostenible ~1 hora |
-| **rFTP** | Running Functional Threshold Power | Carrera a pie | Vatios | Mayor potencia de carrera sostenible ~1 hora |
-{/* | **FTPa** | Functional Threshold Pace | Carrera a pie | min/km | Mayor ritmo de carrera sostenible ~1 hora (normalmente en llano) | */}
+| **FTP** | Functional Threshold Power | Ciclismo | Vatios | Máxima potencia ciclista ~1 hora |
+| **rFTP** | Running Functional Threshold Power | Carrera | Vatios | Máxima potencia corriendo ~1 hora |
 
-> **Consejo de Trainingload.ai**:
-> Actualiza tus umbrales con regularidad (cada 4–8 semanas) para que los cálculos de TSS y las zonas de entrenamiento sigan siendo útiles.
+> **Consejo de Trainingload.ai:**
+> Actualiza tus ajustes de umbral con regularidad (cada 4–8 semanas) para que el cálculo de TSS y tus zonas sigan siendo precisos.
 
-## Herramientas y documentación relacionada
+## Herramientas y documentos relacionados
 
--   [Estima tu FTP y carga desde un archivo de actividad](/es/ftp-calculator)
--   [Calcula tu Potencia crítica y W' para planificar tu carga](/es/critical-power-calculator)
--   [Zonas de potencia](/es/docs/metrics/power/zones)
--   [CP (Potencia crítica)](/es/docs/metrics/power/critical-power)
+- [Calculadora de FTP (test 20 min, rampa y subida de archivo)](/es/ftp-calculator)
+- [Calculadora de Potencia crítica (CP y W')](/es/critical-power-calculator)
+- [Zonas de potencia](/es/docs/metrics/power/zones)
+- [Potencia crítica (CP)](/es/docs/metrics/power/critical-power)

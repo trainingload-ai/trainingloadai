@@ -2,10 +2,11 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { ArrowRight, Download, TriangleAlert } from "lucide-react";
-import { getTranslations } from "next-intl/server";
+import { getTranslations, setRequestLocale } from "next-intl/server";
 import { ScrollableRegion } from "@/components/ScrollableRegion";
 import { ToolFaqItem } from "@/components/ToolPageLayout";
 import { TrackedLink } from "@/components/TrackedLink";
+import { i18n } from "@/lib/i18n";
 import {
   absoluteAlternatesForPath,
   localePrefix,
@@ -67,6 +68,10 @@ function getSiteUrl() {
   ).replace(/\/+$/, "");
 }
 
+export function generateStaticParams() {
+  return i18n.languages.map((lang) => ({ lang }));
+}
+
 export async function generateMetadata({
   params,
 }: {
@@ -118,6 +123,7 @@ export default async function RpeScalePage({
   params: Promise<{ lang: string }>;
 }) {
   const { lang } = await params;
+  setRequestLocale(lang);
   const copy = await getRpeScaleContent(lang);
   const tZones = await getTranslations({
     locale: lang,

@@ -331,14 +331,25 @@ describe('fitness confirmation through a question', () => {
         reply,
       );
       const confirmed = fitnessConfirmationFromQuestion(loaded, reply);
-      const written = await fitnessApplyTool.execute(
-        {
-          ...ctx,
-          currentUserPrompt: '你的选择\n- 确认采用',
-          fitnessConfirmation: confirmed,
-        },
-        args,
-      );
+      // Direct legacy tool invocation without UI pending proposal confirmation is rejected (CF05).
+      await expect(
+        apply.apply(
+          context,
+          args,
+          {
+            text: '确认采用',
+            turnStartedAt: context.now,
+          },
+        ),
+      ).rejects.toThrow('CONFIRMATION_REQUIRED');
+      expect(users.applyFitnessEstimateBatch).not.toHaveBeenCalled();
+
+      // Adopting through the unified pending proposal flow succeeds with proposalDigest verification.
+      const written = await apply.applyFromPendingProposal(context, {
+        calculationId: confirmed.calculationId,
+        applyOptionId: confirmed.applyOptionId,
+        proposalDigest: confirmed.proposalDigest,
+      });
       expect(written).toMatchObject({
         kind: 'mutation_applied',
         payload: { changes: option.changes },

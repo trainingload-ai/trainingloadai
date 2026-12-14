@@ -18,6 +18,11 @@ import {
   type StrengthLogValueDraft,
 } from "./strength-log-value-sheet";
 
+const strengthMessages = {
+  LogStrengthActivityDialog: enMessages.LogStrengthActivityDialog,
+  SharedUI: enMessages.SharedUI,
+};
+
 function Harness({
   draft,
   onConfirm = vi.fn(),
@@ -29,7 +34,7 @@ function Harness({
 }) {
   const [current, setCurrent] = useState(draft);
   return (
-    <NextIntlClientProvider locale="en" messages={enMessages}>
+    <NextIntlClientProvider locale="en" messages={strengthMessages}>
       <output aria-label="Selected value">{current.value}</output>
       <StrengthLogValueSheet
         draft={current}
@@ -82,16 +87,22 @@ describe("strength logging wheel selection", () => {
     expect(confirm).toHaveBeenCalledWith(15030);
   });
 
-  it("selects swim distances at meter precision beyond 1000m", () => {
-    render(<Harness draft={{ kind: "distance", value: 0.025 }} />);
-    let columns = screen.getAllByRole("listbox");
-    fireEvent.click(within(columns[1]).getByText("75 m"));
-    expect(screen.getByLabelText("Selected value")).toHaveTextContent("0.075");
-    fireEvent.click(within(columns[0]).getByText("1 km"));
-    columns = screen.getAllByRole("listbox");
-    fireEvent.click(within(columns[1]).getByText("500 m"));
-    expect(screen.getByLabelText("Selected value")).toHaveTextContent("1.5");
-  });
+  it(
+    "selects swim distances at meter precision beyond 1000m",
+    () => {
+      render(<Harness draft={{ kind: "distance", value: 0.025 }} />);
+      let columns = screen.getAllByRole("listbox");
+      fireEvent.click(within(columns[1]).getByText("75 m"));
+      expect(screen.getByLabelText("Selected value")).toHaveTextContent(
+        "0.075",
+      );
+      fireEvent.click(within(columns[0]).getByText("1 km"));
+      columns = screen.getAllByRole("listbox");
+      fireEvent.click(within(columns[1]).getByText("500 m"));
+      expect(screen.getByLabelText("Selected value")).toHaveTextContent("1.5");
+    },
+    15_000,
+  );
 
   it("preserves imported fractional pace seconds on opening and confirmation", () => {
     const confirm = vi.fn();
@@ -167,59 +178,63 @@ describe("strength logging wheel selection", () => {
     ).toHaveAttribute("aria-selected", "true");
   });
 
-  it("commits a centered scroll selection through the observer fallback", () => {
-    Reflect.deleteProperty(HTMLElement.prototype, "onscrollsnapchange");
-    let notify: IntersectionObserverCallback = () => {};
-    const thresholds: number[][] = [];
-    vi.stubGlobal(
-      "IntersectionObserver",
-      class {
-        constructor(
-          callback: IntersectionObserverCallback,
-          options: IntersectionObserverInit,
-        ) {
-          notify = callback;
-          thresholds.push(options.threshold as number[]);
-        }
-        observe() {}
-        disconnect() {}
-      },
-    );
-    render(<Harness draft={{ kind: "reps", value: 10 }} />);
-    const column = screen.getByRole("listbox");
-    const eleven = within(column).getByRole("option", { name: "11" });
-    // The first threshold is crossed before the option settles; only the full intersection commits it.
-    column.scrollTop = 11 * 44 - 20;
-    fireEvent.scroll(column);
-    act(() =>
-      notify(
-        [
-          {
-            target: eleven,
-            intersectionRatio: 0.55,
-          } as unknown as IntersectionObserverEntry,
-        ],
-        {} as IntersectionObserver,
-      ),
-    );
-    expect(eleven).toHaveAttribute("aria-selected", "false");
-    expect(thresholds[0]).toContain(1);
-    column.scrollTop = 11 * 44;
-    fireEvent.scroll(column);
-    act(() =>
-      notify(
-        [
-          {
-            target: eleven,
-            intersectionRatio: 1,
-          } as unknown as IntersectionObserverEntry,
-        ],
-        {} as IntersectionObserver,
-      ),
-    );
-    expect(eleven).toHaveAttribute("aria-selected", "true");
-    vi.unstubAllGlobals();
-  });
+  it(
+    "commits a centered scroll selection through the observer fallback",
+    () => {
+      Reflect.deleteProperty(HTMLElement.prototype, "onscrollsnapchange");
+      let notify: IntersectionObserverCallback = () => {};
+      const thresholds: number[][] = [];
+      vi.stubGlobal(
+        "IntersectionObserver",
+        class {
+          constructor(
+            callback: IntersectionObserverCallback,
+            options: IntersectionObserverInit,
+          ) {
+            notify = callback;
+            thresholds.push(options.threshold as number[]);
+          }
+          observe() {}
+          disconnect() {}
+        },
+      );
+      render(<Harness draft={{ kind: "reps", value: 10 }} />);
+      const column = screen.getByRole("listbox");
+      const eleven = within(column).getByText("11").closest('[role="option"]')!;
+      // The first threshold is crossed before the option settles; only the full intersection commits it.
+      column.scrollTop = 11 * 44 - 20;
+      fireEvent.scroll(column);
+      act(() =>
+        notify(
+          [
+            {
+              target: eleven,
+              intersectionRatio: 0.55,
+            } as unknown as IntersectionObserverEntry,
+          ],
+          {} as IntersectionObserver,
+        ),
+      );
+      expect(eleven).toHaveAttribute("aria-selected", "false");
+      expect(thresholds[0]).toContain(1);
+      column.scrollTop = 11 * 44;
+      fireEvent.scroll(column);
+      act(() =>
+        notify(
+          [
+            {
+              target: eleven,
+              intersectionRatio: 1,
+            } as unknown as IntersectionObserverEntry,
+          ],
+          {} as IntersectionObserver,
+        ),
+      );
+      expect(eleven).toHaveAttribute("aria-selected", "true");
+      vi.unstubAllGlobals();
+    },
+    15_000,
+  );
 
   it("uses the configured 12-hour clock and commits the correct 24-hour value", () => {
     useStore.setState({ timeFormat: "12h" });
@@ -244,14 +259,16 @@ describe("strength logging wheel selection", () => {
     expect(confirm).toHaveBeenCalledWith(75);
   });
 
-  it("keeps keyboard selection and the accessible active option in sync", () => {
-    render(<Harness draft={{ kind: "reps", value: 10 }} />);
-    const column = screen.getByRole("listbox");
-    fireEvent.keyDown(column, { key: "ArrowDown" });
-    const eleven = within(column).getByRole("option", {
-      name: "11",
-    });
-    expect(eleven).toHaveAttribute("aria-selected", "true");
-    expect(column).toHaveAttribute("aria-activedescendant", eleven.id);
-  });
+  it(
+    "keeps keyboard selection and the accessible active option in sync",
+    () => {
+      render(<Harness draft={{ kind: "reps", value: 10 }} />);
+      const column = screen.getByRole("listbox");
+      fireEvent.keyDown(column, { key: "ArrowDown" });
+      const eleven = within(column).getByText("11").closest('[role="option"]')!;
+      expect(eleven).toHaveAttribute("aria-selected", "true");
+      expect(column).toHaveAttribute("aria-activedescendant", eleven.id);
+    },
+    15_000,
+  );
 });

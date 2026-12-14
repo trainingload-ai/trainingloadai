@@ -51,7 +51,7 @@ export function CalendarYearView({ singleDayEvents, multiDayEvents }: IProps) {
           return (
             <motion.div
               key={monthLabel}
-              className="flex flex-col border rounded-md overflow-hidden h-full"
+              className="flex flex-col rounded-card bg-card shadow-card overflow-hidden h-full"
               initial={{ opacity: 0, scale: 0.9 }}
               animate={{ opacity: 1, scale: 1 }}
               transition={{
@@ -78,7 +78,7 @@ export function CalendarYearView({ singleDayEvents, multiDayEvents }: IProps) {
                 ))}
               </div>
 
-              <div className="grid grid-cols-7 gap-0 p-0.5 grow">
+              <div className="grid grid-cols-7 gap-0 p-1 grow">
                 {cells.map((cell) => {
                   const isCurrentMonth = isSameMonth(cell.date, monthDate);
                   const isToday = isSameDay(cell.date, new Date());
@@ -109,7 +109,7 @@ export function CalendarYearView({ singleDayEvents, multiDayEvents }: IProps) {
                             >
                               {cell.day}
                             </span>
-                            <div className="flex justify-center items-center gap-0.5">
+                            <div className="flex justify-center items-center gap-1">
                               {dayEvents.length <= 2 ? (
                                 dayEvents
                                   .slice(0, 2)

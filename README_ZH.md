@@ -25,7 +25,7 @@
 
 ## Trainingload.ai 是什么？
 
-Trainingload.ai 把已经完成的训练转化为可以采取行动的上下文。你可以导入 FIT、TCX、GPX 文件，使用个人 API Key 连接 Intervals.icu，查看配速、心率、功率、路线和训练负荷，再把这些真实证据连接到日历和训练计划中。
+Trainingload.ai 把已经完成的训练转化为可以采取行动的上下文。你可以导入 FIT、TCX、GPX 文件，使用个人 API Key 连接 Intervals.icu 或 Garmin Personal API，查看配速、心率、功率、路线、24×7 健康与训练负荷，再把这些真实证据连接到**日历**上的单一持续主计划中。
 
 此仓库提供一个**开源、自托管的训练应用**。结构化数据保存在你自己的 PostgreSQL 中，上传文件保存在本地，官方遥测默认关闭。AI 教练支持接入 OpenAI、DeepSeek、OpenRouter、阿里云百炼（DashScope）和自定义 OpenAI-compatible 服务，并可配置 API Key、Base URL 和模型。
 
@@ -47,13 +47,13 @@ Trainingload.ai 围绕一个完整训练闭环设计：
 
 ## 核心能力
 
-- **活动导入与分析**：上传 FIT、TCX、GPX，查看 GPS 路线、分段、配速、心率、功率、海拔和派生指标。
-- **训练负荷与状态趋势**：追踪基于 TSS 或 TRIMP 的负荷、Intensity Factor、CTL、ATL、TSB、PMC 趋势、区间、阈值和 effective VO2max 上下文。
-- **训练计划、课程与日历**：创建和执行跑步、骑行、多项目、耐力与力量训练计划，对比计划课程与真实完成活动。
-- **支持多个 Provider 的 AI 教练**：可接入 OpenAI、DeepSeek、OpenRouter、DashScope 和自定义 OpenAI-compatible 接口，用于活动复盘、计划草稿、追问和需要确认的调整。
-- **基于证据的训练工作流**：建议可以结合运动员资料、活动历史、当前负荷、计划进度和既往复盘，而不是把单一指标当成全部事实。
+- **日历上的单一持续主计划**：在同一份持续日历中编排跑步、骑行、游泳、力量与拉伸课程；支持从官方跑步模板轻量追加而不覆盖已有安排、使用 `REST`/`SICK`/`INJURED`/`VACATION`/`NOTE` 日历状态标记，并实时对比计划与实际负荷。
+- **双容器 AI 教练（BYOK）**：提供与日历联动的桌面右侧伴随侧栏及 `/ai-coach` 沉浸式全页工作台，可接入 OpenAI、DeepSeek、OpenRouter、阿里云百炼（DashScope）和自定义 OpenAI-compatible 服务；所有课表、日历状态、体能指标、赛事、`athlete.md` 记忆与活动提案均收敛至统一确认框并标注冲突提醒，活动 AI 解读支持按需主动触发。
+- **24×7 健康记录与力量动作库**：在 `/health` 查看睡眠分期、HRV、静息心率、压力、Body Battery、血氧与步数（含月度静息心率/体重基线自动校准），在 `/exercise-library` 管理标准与自定义力量动作。
+- **活动导入、结构化编辑与设备同步**：上传 FIT、TCX、GPX，支持可视化与耐力/力量 DSL 编辑（含骑行 `power + cadence` 双目标与游泳泳池长度校验）；Self-host 支持 Intervals.icu（含未来 7 天计划课表同步）与 Garmin Personal API，云服务另提供 Garmin、Intervals.icu、Wahoo、COROS、Suunto 及 Apple Watch WorkoutKit 6 平台自动推表。
+- **训练负荷与状态趋势**：在首页深度分析区追踪基于 TSS 或 TRIMP 的负荷、Intensity Factor、CTL、ATL、TSB、PMC 趋势、功率/配速/心率专项图表、区间阈值与 effective VO2max 上下文。
 - **本地数据控制**：训练数据存储在你自己的 PostgreSQL 中，上传文件保存在你自己的服务器上；你可以随时导出或删除账号数据，并按文档完成备份与恢复。
-- **开放地图**：Self-host 提供基于 MapLibre 的活动路线地图，支持 OpenFreeMap、兼容 OSM 的地图服务以及自定义地图配置。
+- **开放地图**：Self-host 提供基于 MapLibre 的活动路线地图（`/map`），支持 OpenFreeMap、兼容 OSM 的地图服务以及自定义地图配置。
 - **多语言产品与文档**：应用和文档支持多个语言；翻译缺失时使用英文 fallback。
 
 AI 输出属于训练建议，不是医疗诊断。训练指标都是模型，应结合上下文和真实身体感受一起判断。

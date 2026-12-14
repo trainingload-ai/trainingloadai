@@ -11,6 +11,7 @@ import { resolve } from 'node:path';
 import { PrismaClient } from '@prisma/client';
 import { PlanCalendarValidationService } from '../application/plan-calendar-validation.service';
 import { planStartFixture } from './plan-start.fixture';
+import { seedLegacyWorkout } from './legacy-calendar.fixture';
 
 describe('athlete calendar write budget / PostgreSQL', () => {
   let database: ChildProcess;
@@ -87,7 +88,317 @@ describe('athlete calendar write budget / PostgreSQL', () => {
     });
     return (await f.service.getPlanDetail('user', plan.id)).plan!;
   }
-  it('rejects an independent session that exceeds the athlete daily budget and preserves the existing calendar', async () => {
+  it('keeps a UTC primary plan anchor and activation instant in a western database session', async () => {
+    await prisma.$transaction(async (tx) => {
+      await tx.$executeRaw`SET LOCAL TIME ZONE 'America/New_York'`;
+      const result = await f.write.getOrCreatePrimaryPlan('user', { tx });
+      const row = await tx.plan.findUniqueOrThrow({
+        where: { id: result.plan.id },
+        select: { startDate: true, activatedAt: true },
+      });
+      expect(row.activatedAt!.getTime()).toBeGreaterThan(Date.now() - 60000);
+      expect(row.startDate!.toISOString().slice(0, 10)).toBe(
+        row.activatedAt!.toISOString().slice(0, 10),
+      );
+    });
+  });
+
+  it('persists course metrics in the initial insert without updating every new row', async () => {
+    const writes: string[] = [];
+    const measured = prisma.$extends({
+      query: {
+        planWorkout: {
+          async $allOperations({ operation, args, query }) {
+            if (
+              operation.startsWith('create') ||
+              operation.startsWith('update')
+            )
+              writes.push(operation);
+            return query(args);
+          },
+        },
+      },
+    });
+    const { service } = planStartFixture(measured as unknown as PrismaClient);
+    const { plan } = await service.createPlan('user', {
+      title: 'Imported schedule',
+      periodWeeks: 4,
+      workouts: Array.from({ length: 28 }, (_, i) => ({
+        ...course(1200 + i * 60),
+        plannedSessionRpe: 5,
+        weekIndex: 1 + Math.floor(i / 7),
+        dayIndex: 1 + (i % 7),
+      })),
+    });
+    const stored = await prisma.planWorkout.findMany({
+      where: { userId: 'user', planId: plan.id },
+      orderBy: { dayOffset: 'asc' },
+      select: { plannedDurationSeconds: true, plannedSessionRpe: true },
+    });
+    expect(stored).toEqual(
+      Array.from({ length: 28 }, (_, i) => ({
+        plannedDurationSeconds: 1200 + i * 60,
+        plannedSessionRpe: 5,
+      })),
+    );
+    expect(writes).toEqual(['createManyAndReturn']);
+  });
+
+  it('reads planned and historical sessions together within one athlete and date window', async () => {
+    const plan = await active();
+    const date = '2099-11-23';
+    const legacy = await seedLegacyWorkout(prisma, { scheduledDate: date });
+    await seedLegacyWorkout(prisma, { scheduledDate: '2099-11-24' });
+    await prisma.$executeRawUnsafe("INSERT INTO t_user(id) VALUES ('other')");
+    await seedLegacyWorkout(prisma, { scheduledDate: date, userId: 'other' });
+    let reads = 0;
+    const measured = prisma.$extends({
+      query: {
+        planWorkout: {
+          async findMany({ args, query }) {
+            reads++;
+            return query(args);
+          },
+        },
+      },
+    });
+    const { write } = planStartFixture(measured as unknown as PrismaClient);
+    const window = await write.listScheduledWorkouts('user', date, date);
+    expect(window.inPlan.map((row) => row.id)).toEqual([plan.workouts[0].id]);
+    expect(window.independent.map((row) => row.id)).toEqual([legacy.id]);
+    expect(reads).toBe(1);
+  });
+
+  it('keeps a blocked scheduled plan out of the calendar', async () => {
+    const plan = await active();
+    await prisma.plan.update({
+      where: { id: plan.id },
+      data: {
+        status: 'SCHEDULED',
+        activationBlockedAt: new Date(),
+        scheduledActivationAt: new Date('2099-11-22'),
+      },
+    });
+    await expect(
+      f.write.listScheduledWorkouts('user', '2099-11-22', '2099-11-23'),
+    ).resolves.toEqual({ inPlan: [], independent: [] });
+  });
+
+  it('does not overwrite a newer load when the prescription changes during calculation', async () => {
+    const plan = await active();
+    const id = plan.workouts[0].id;
+    const previous = await prisma.planWorkout.findUniqueOrThrow({
+      where: { id },
+    });
+    expect(previous.estimatedLoadComputedAt).toBeInstanceOf(Date);
+    const measured = prisma.$extends({
+      query: {
+        planWorkout: {
+          async updateMany({ args, query }) {
+            await prisma.planWorkout.update({
+              where: { id },
+              data: { revision: { increment: 1 }, estimatedLoad: 77 },
+            });
+            return query(args);
+          },
+        },
+      },
+    });
+    const estimator = new PlanLoadEstimatorService(
+      measured as never,
+      f.users,
+      new WorkoutService({} as never),
+      new PlanRepository(measured as never),
+      new PlanWorkoutRepository(measured as never),
+    );
+    expect(await estimator.applyForPlan(plan.id)).toBe(0);
+    await expect(
+      prisma.planWorkout.findUniqueOrThrow({ where: { id } }),
+    ).resolves.toMatchObject({
+      revision: previous.revision + 1,
+      estimatedLoad: 77,
+    });
+  });
+
+  it('appends a template in input order without refetching each workout or touching earlier estimates', async () => {
+    const plan = await active();
+    await prisma.planWorkout.update({
+      where: { id: plan.workouts[0].id },
+      data: { estimatedLoad: 123 },
+    });
+    const operations: string[] = [];
+    const measured = prisma.$extends({
+      query: {
+        planWorkout: {
+          async $allOperations({ operation, args, query }) {
+            operations.push(operation);
+            const result = await query(args);
+            // PostgreSQL does not promise that RETURNING preserves input order.
+            if (operation === 'createManyAndReturn' && Array.isArray(result))
+              result.reverse();
+            return result;
+          },
+        },
+      },
+    });
+    const { write } = planStartFixture(measured as unknown as PrismaClient);
+    const imported = await write.appendWorkoutsToPrimaryPlan('user', {
+      source: 'template',
+      startDate: '2099-11-22',
+      workouts: [
+        {
+          ...course(600),
+          name: 'First',
+          weekIndex: 1,
+          dayIndex: 2,
+          plannedSessionRpe: 6,
+        },
+        {
+          ...course(1200),
+          name: 'Second',
+          weekIndex: 1,
+          dayIndex: 2,
+          plannedSessionRpe: 6,
+        },
+        {
+          name: 'Third',
+          weekIndex: 1,
+          dayIndex: 3,
+          sportType: 'RUN',
+          text: 'work 20m',
+        },
+      ],
+    });
+    expect(imported).toMatchObject({
+      addedCount: 3,
+      overlappedDates: ['2099-11-23'],
+    });
+    const records = await prisma.planWorkout.findMany({
+      where: { planId: plan.id },
+      orderBy: [{ dayOffset: 'asc' }, { sessionIndex: 'asc' }],
+      include: { steps: true },
+    });
+    expect(records).toHaveLength(4);
+    expect(records[0].estimatedLoad).toBe(123);
+    expect(records.slice(1).map((row) => row.id)).toEqual(imported.workoutIds);
+    expect(records[1]).toMatchObject({
+      name: 'First',
+      plannedDurationSeconds: 600,
+      estimatedLoad: 10,
+      sessionIndex: 2,
+    });
+    expect(records[2]).toMatchObject({
+      name: 'Second',
+      plannedDurationSeconds: 1200,
+      estimatedLoad: 20,
+      sessionIndex: 3,
+    });
+    expect(records[3]).toMatchObject({
+      name: 'Third',
+      plannedDurationSeconds: 1200,
+      sessionIndex: 1,
+      steps: [{ durationValue: 1200 }],
+      estimatedLoadComputedAt: expect.any(Date),
+    });
+    expect(
+      operations.filter((operation) => operation === 'findUnique'),
+    ).toHaveLength(0);
+    expect(
+      operations.filter((operation) => operation === 'createManyAndReturn'),
+    ).toHaveLength(1);
+    expect(
+      operations.filter((operation) => operation === 'update'),
+    ).toHaveLength(0);
+  });
+
+  it('sums only visible sessions per date, including historical courses outside the edited plan', async () => {
+    const plan = await active();
+    const tooLong = await seedLegacyWorkout(prisma, {
+      scheduledDate: '2099-11-23',
+      durationSeconds: 2400,
+    });
+    const ignored = await seedLegacyWorkout(prisma, {
+      scheduledDate: '2099-11-24',
+      durationSeconds: 4800,
+    });
+    await prisma.planWorkout.update({
+      where: { id: ignored.id },
+      data: { status: 'SKIPPED' },
+    });
+    const validate = () =>
+      prisma.$transaction((tx) =>
+        f.calendarValidation.assertStored(
+          'user',
+          [tooLong.id, ignored.id, plan.workouts[0].id],
+          tx,
+        ),
+      );
+    await expect(validate()).rejects.toMatchObject({
+      response: { issues: [{ code: 'DAILY_TIME_BUDGET', date: '2099-11-23' }] },
+    });
+    await prisma.planWorkout.update({
+      where: { id: tooLong.id },
+      data: { status: 'MOVED' },
+    });
+    await expect(validate()).resolves.toBeUndefined();
+  });
+
+  it('checks edited sessions as a batch before swapping their positions and preserves their RPE', async () => {
+    const plan = await active();
+    const first = plan.workouts[0].id;
+    const second = (
+      await f.write.createPlanWorkout('user', plan.id, {
+        ...course(),
+        scheduledDate: '2099-11-24',
+      })
+    ).workout.id;
+    await prisma.planWorkout.update({
+      where: { id: first },
+      data: { plannedSessionRpe: 4 },
+    });
+    let individualReads = 0;
+    const measured = prisma.$extends({
+      query: {
+        planWorkout: {
+          async findUnique({ args, query }) {
+            individualReads++;
+            return query(args);
+          },
+        },
+      },
+    });
+    const { write } = planStartFixture(measured as unknown as PrismaClient);
+    const edit = (id: string, dayIndex: number) => ({
+      ...course(),
+      id,
+      weekIndex: 1,
+      dayIndex,
+    });
+    const changed = await write.updatePlan('user', plan.id, {
+      workouts: [edit(first, 3), edit(second, 2)],
+    });
+    expect(changed.plan.workouts).toMatchObject([
+      { id: second, scheduledDate: '2099-11-23' },
+      { id: first, scheduledDate: '2099-11-24', plannedSessionRpe: 4 },
+    ]);
+    expect(individualReads).toBe(0);
+    await prisma.planWorkout.update({
+      where: { id: second },
+      data: { status: 'DONE' },
+    });
+    await expect(
+      write.updatePlan('user', plan.id, {
+        workouts: [edit(first, 2), edit(second, 3)],
+      }),
+    ).rejects.toThrow('Only planned workouts can be changed');
+    await expect(
+      prisma.planWorkout.findUniqueOrThrow({ where: { id: first } }),
+    ).resolves.toMatchObject({
+      scheduledDate: new Date('2099-11-24'),
+    });
+  });
+
+  it('rejects a legacy create request that exceeds the athlete daily budget and preserves the existing calendar', async () => {
     await active();
     await expect(
       f.write.createIndependentWorkout('user', course(2400)),
@@ -113,16 +424,21 @@ describe('athlete calendar write budget / PostgreSQL', () => {
       '2099-11-23',
       '2099-11-23',
     );
-    expect(calendar.inPlan).toHaveLength(1);
-    expect(calendar.independent).toHaveLength(1);
+    expect(calendar.inPlan).toHaveLength(2);
+    expect(calendar.inPlan[1]).toMatchObject({
+      id: added.workout!.id,
+      planId: calendar.inPlan[0].planId,
+      sessionIndex: 2,
+    });
+    expect(calendar.independent).toHaveLength(0);
   });
   it('accepts an unknown-duration session: only known time counts against the budget', async () => {
     await active();
     await f.write.createIndependentWorkout('user', course(null));
     expect(
       (await f.write.listScheduledWorkouts('user', '2099-11-23', '2099-11-23'))
-        .independent,
-    ).toHaveLength(1);
+        .inPlan,
+    ).toHaveLength(2);
     // Known time on the same date is still bounded.
     await expect(
       f.write.createIndependentWorkout('user', course(2400)),
@@ -163,7 +479,7 @@ describe('athlete calendar write budget / PostgreSQL', () => {
     'validates the combined independent and plan duration at the %s entry',
     async (entry) => {
       const plan = await active();
-      await f.write.createIndependentWorkout('user', course(1800));
+      await seedLegacyWorkout(prisma, { scheduledDate: '2099-11-23' });
       const workout = {
         ...course(2400),
         weekIndex: 1,
@@ -202,39 +518,23 @@ describe('athlete calendar write budget / PostgreSQL', () => {
       expect(calendar.inPlan[0].summary?.durationSeconds).toBe(1800);
     },
   );
-  it('counts another plan even if the edited plan has no daily budget', async () => {
+  it('enforces the primary plan daily budget when moving an unattached historical course', async () => {
     await active();
-    const other = await f.service.createPlan('user', {
-      title: 'Other',
-      periodWeeks: 2,
-      workouts: [{ ...course(2400), weekIndex: 1, dayIndex: 3 }],
-    });
-    await prisma.plan.update({
-      where: { id: other.plan.id },
-      data: {
-        status: 'PAUSED',
-        startDate: new Date('2099-11-22'),
-        endDate: new Date('2099-12-05'),
-        activationTimezone: 'UTC',
-      },
-    });
-    await prisma.planWorkout.updateMany({
-      where: { planId: other.plan.id },
-      data: { scheduledDate: new Date('2099-11-24') },
+    const legacy = await seedLegacyWorkout(prisma, {
+      scheduledDate: '2099-11-24',
+      durationSeconds: 2400,
     });
     await expect(
-      f.write.updateWorkout('user', other.plan.id, other.plan.workouts[0].id, {
+      f.write.updateIndependentWorkout('user', legacy.id, {
         ...course(2400),
-        weekIndex: 1,
-        dayIndex: 2,
+        expectedRevision: legacy.revision,
       }),
     ).rejects.toMatchObject({
       response: { issues: [{ code: 'DAILY_TIME_BUDGET', date: '2099-11-23' }] },
     });
     expect(
-      (await f.service.getPlanDetail('user', other.plan.id)).plan!.workouts[0]
-        .scheduledDate,
-    ).toBe('2099-11-24');
+      (await f.write.getIndependentWorkoutDetail('user', legacy.id)).workout,
+    ).toMatchObject({ scheduledDate: '2099-11-24', revision: legacy.revision });
   });
   it('keeps a plan rest rule local while enforcing it when an independent course is attached', async () => {
     const plan = await active();
@@ -251,32 +551,28 @@ describe('athlete calendar write budget / PostgreSQL', () => {
       },
       qualityContractTransition: { mode: 'INHERIT' },
     });
-    const independent = await f.write.createIndependentWorkout('user', {
-      ...course(),
+    const independent = await seedLegacyWorkout(prisma, {
       scheduledDate: '2099-11-25',
     });
     await expect(
-      f.write.attachWorkoutToPlan('user', plan.id, independent.workout!.id),
+      f.write.attachWorkoutToPlan('user', plan.id, independent.id),
     ).rejects.toMatchObject({
       response: {
         issues: expect.arrayContaining([
           {
             code: 'UNAVAILABLE_DATE',
             date: '2099-11-25',
-            workoutId: independent.workout!.id,
+            workoutId: independent.id,
           },
         ]),
       },
     });
     expect(
-      (
-        await f.write.getIndependentWorkoutDetail(
-          'user',
-          independent.workout!.id,
-        )
-      ).workout!.planId,
+      (await f.write.getIndependentWorkoutDetail('user', independent.id))
+        .workout!.planId,
     ).toBeNull();
-    const other = await f.service.createPlan('user', {
+    await prisma.$executeRawUnsafe("INSERT INTO t_user(id) VALUES ('other')");
+    const other = await f.service.createPlan('other', {
       title: 'Other local rules',
       periodWeeks: 2,
       workouts: [{ ...course(), weekIndex: 1, dayIndex: 2 }],
@@ -295,7 +591,7 @@ describe('athlete calendar write budget / PostgreSQL', () => {
       data: { scheduledDate: new Date('2099-11-23') },
     });
     await expect(
-      f.write.createPlanWorkout('user', other.plan.id, {
+      f.write.createPlanWorkout('other', other.plan.id, {
         ...course(),
         scheduledDate: '2099-11-25',
       }),
@@ -312,7 +608,7 @@ describe('athlete calendar write budget / PostgreSQL', () => {
     });
   });
   (process.env.PLAN_SYNC_TEST_NATIVE_POSTGRES_BIN ? it : it.skip)(
-    'serializes independent and plan additions through the same athlete lock',
+    'serializes legacy and plan additions through the same athlete lock',
     async () => {
       const plan = await active();
       let held!: () => void, release!: () => void;
@@ -365,8 +661,8 @@ describe('athlete calendar write budget / PostgreSQL', () => {
         '2099-11-23',
         '2099-11-23',
       );
-      expect(calendar.inPlan).toHaveLength(1);
-      expect(calendar.independent).toHaveLength(1);
+      expect(calendar.inPlan).toHaveLength(2);
+      expect(calendar.independent).toHaveLength(0);
     },
   );
 
@@ -417,14 +713,17 @@ describe('athlete calendar write budget / PostgreSQL', () => {
     ).rejects.toMatchObject({
       response: { issues: [{ code: 'DAILY_TIME_BUDGET', date: '2099-11-23' }] },
     });
-    expect(
-      (await f.write.listScheduledWorkouts('user', '2099-11-23', '2099-11-23'))
-        .independent,
-    ).toHaveLength(0);
+    const calendar = await f.write.listScheduledWorkouts(
+      'user',
+      '2099-11-23',
+      '2099-11-23',
+    );
+    expect(calendar.inPlan).toHaveLength(1);
+    expect(calendar.independent).toHaveLength(0);
     expect(await prisma.planWorkoutExternalMapping.count()).toBe(0);
   });
   it('rolls back an imported date change and its revision when the target day exceeds the budget', async () => {
-    await active();
+    const plan = await active();
     const sync = importer();
     const source = await sync.createIndependentWorkout({
       userId: 'user',
@@ -455,19 +754,22 @@ describe('athlete calendar write budget / PostgreSQL', () => {
       response: { issues: [{ code: 'DAILY_TIME_BUDGET', date: '2099-11-23' }] },
     });
     expect(
-      (await f.write.getIndependentWorkoutDetail('user', source.id)).workout,
-    ).toMatchObject({ scheduledDate: '2099-11-24' });
+      (await f.write.getWorkoutDetail('user', plan.id, source.id)).workout,
+    ).toMatchObject({
+      planId: plan.id,
+      scheduledDate: '2099-11-24',
+      revision: source.revision,
+    });
   });
   it('attaches a deliberate same-day session without counting it twice', async () => {
     const plan = await active();
-    const independent = await f.write.createIndependentWorkout(
-      'user',
-      course(1800),
-    );
+    const independent = await seedLegacyWorkout(prisma, {
+      scheduledDate: '2099-11-23',
+    });
     await expect(
-      f.write.attachWorkoutToPlan('user', plan.id, independent.workout!.id),
+      f.write.attachWorkoutToPlan('user', plan.id, independent.id),
     ).resolves.toMatchObject({
-      workout: { id: independent.workout!.id, planId: plan.id },
+      workout: { id: independent.id, planId: plan.id },
     });
     const calendar = await f.write.listScheduledWorkouts(
       'user',
@@ -479,8 +781,7 @@ describe('athlete calendar write budget / PostgreSQL', () => {
   });
   it('stores new local plan availability without silently adopting or changing an independent course', async () => {
     const plan = await active();
-    const independent = await f.write.createIndependentWorkout('user', {
-      ...course(),
+    const independent = await seedLegacyWorkout(prisma, {
       scheduledDate: '2099-11-25',
     });
     await expect(
@@ -503,12 +804,8 @@ describe('athlete calendar write budget / PostgreSQL', () => {
       },
     });
     expect(
-      (
-        await f.write.getIndependentWorkoutDetail(
-          'user',
-          independent.workout!.id,
-        )
-      ).workout,
+      (await f.write.getIndependentWorkoutDetail('user', independent.id))
+        .workout,
     ).toMatchObject({ planId: null, scheduledDate: '2099-11-25' });
   });
   it.each(['DONE', 'SKIPPED'] as const)(
@@ -540,37 +837,25 @@ describe('athlete calendar write budget / PostgreSQL', () => {
       ).toMatchObject({ id: plan.workouts[0].id, status });
     },
   );
-  it('does not double count source courses already covered by a scheduled successor', async () => {
+  it('rejects a second plan without hiding or double counting primary courses', async () => {
     const source = await active();
-    const next = await f.service.createPlan('user', {
-      title: 'Successor',
-      periodWeeks: 1,
-      generationMetadata: { qualityContract: { maxDailyMinutes: 60 } },
-      workouts: [{ ...course(), weekIndex: 1, dayIndex: 1 }],
-    });
-    await prisma.plan.update({
-      where: { id: next.plan.id },
-      data: {
-        status: 'SCHEDULED',
-        supersedesPlanId: source.id,
-        startDate: new Date('2099-11-23'),
-        endDate: new Date('2099-11-29'),
-        activationTimezone: 'UTC',
-      },
-    });
-    await prisma.planWorkout.updateMany({
-      where: { planId: next.plan.id },
-      data: { scheduledDate: new Date('2099-11-23') },
-    });
     await expect(
-      f.write.createIndependentWorkout('user', course(1800)),
-    ).resolves.toMatchObject({ workout: { scheduledDate: '2099-11-23' } });
+      f.service.createPlan('user', {
+        title: 'Second plan',
+        periodWeeks: 1,
+        workouts: [{ ...course(), weekIndex: 1, dayIndex: 1 }],
+      }),
+    ).rejects.toMatchObject({ code: 'P2002' });
+    const added = await f.write.createIndependentWorkout('user', course(1800));
     const calendar = await f.write.listScheduledWorkouts(
       'user',
       '2099-11-23',
       '2099-11-23',
     );
-    expect(calendar.inPlan).toHaveLength(1);
-    expect(calendar.inPlan[0].planId).toBe(next.plan.id);
+    expect(calendar.inPlan).toMatchObject([
+      { id: source.workouts[0].id, planId: source.id },
+      { id: added.workout!.id, planId: source.id },
+    ]);
+    expect(calendar.independent).toHaveLength(0);
   });
 });

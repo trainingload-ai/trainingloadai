@@ -31,7 +31,7 @@ export function CoachPlanDraftCardSkeleton({
         name: t("rendering.tools.planDraft"),
       })}
       className={cn(
-        "overflow-hidden rounded-md bg-neutral-100 p-4 dark:bg-muted/45",
+        "overflow-hidden rounded-card bg-surface p-4",
         className,
       )}
     >

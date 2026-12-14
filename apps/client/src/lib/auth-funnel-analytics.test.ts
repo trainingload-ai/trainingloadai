@@ -1,6 +1,6 @@
-const track = vi.hoisted(() => vi.fn());
+const trackProductFunnelEvent = vi.hoisted(() => vi.fn());
 
-vi.mock("@/lib/analytics", () => ({ track }));
+vi.mock("@deployment/managed-ui", () => ({ trackProductFunnelEvent }));
 
 import {
   beginAuthAnalyticsFlow,
@@ -14,7 +14,7 @@ describe("auth funnel analytics", () => {
   const localValues = new Map<string, string>();
 
   beforeEach(() => {
-    track.mockClear();
+    trackProductFunnelEvent.mockClear();
     window.sessionStorage.clear();
     localValues.clear();
     Object.defineProperty(window, "localStorage", {
@@ -41,8 +41,8 @@ describe("auth funnel analytics", () => {
 
     expect(trackSignUpCompleted("user-1")).toBe(true);
     expect(trackSignUpCompleted("user-1")).toBe(false);
-    expect(track).toHaveBeenCalledTimes(1);
-    expect(track).toHaveBeenCalledWith("signup_completed", {
+    expect(trackProductFunnelEvent).toHaveBeenCalledTimes(1);
+    expect(trackProductFunnelEvent).toHaveBeenCalledWith("signup_completed", {
       cta_name: "start_free",
       method: "google",
       signup_source: "docs_tool",
@@ -58,6 +58,6 @@ describe("auth funnel analytics", () => {
     finishAuthAnalyticsFlowWithoutSignup();
 
     expect(trackSignUpCompleted("user-1")).toBe(false);
-    expect(track).not.toHaveBeenCalled();
+    expect(trackProductFunnelEvent).not.toHaveBeenCalled();
   });
 });

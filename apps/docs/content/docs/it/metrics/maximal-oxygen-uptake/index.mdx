@@ -25,7 +25,7 @@ import { DocsToolCtaCard } from "@/components/DocsToolCtaCard";
 
 # VO₂max (Massimo consumo di ossigeno)
 
-> Nota terminologica: questa guida utilizza **VO₂max** (anziché VO2 max / eVO2 Max / VO2 Max stimato) come termine unico per chiarezza di lettura. Quando la precisione conta, distinguiamo esplicitamente tra **VO₂max misurato in laboratorio** e **VO₂max stimato**.
+> Nota: i valori di VO₂max mostrati da orologi e piattaforme sono stime basate su modelli e non misurazioni di laboratorio tramite analisi dei gas. Questa guida usa **VO₂max** in modo uniforme e specifica **misurato in laboratorio** rispetto a **stimato** quando la distinzione conta.
 
 Il **VO₂max** è la velocità massima con cui il tuo organismo riesce ad **assumere, trasportare e utilizzare ossigeno** durante un esercizio intenso. Di solito si esprime in `ml · kg⁻¹ · min⁻¹`.
 
@@ -71,7 +71,7 @@ Per ogni corsa valida, Trainingload.ai conserva tre stime a livello di singola a
 - **Corretto (FACTOR)**: `stima da frequenza cardiaca × fattore di correzione personale`. Quando modifichi il fattore, le visualizzazioni applicano il fattore attuale alla stima FC, così le corse storiche non restano bloccate su un vecchio fattore.
 - **Risultato di gara (STANDARD / Race VDOT)**: usa la migliore finestra prestazionale valida compresa tra 4 minuti e 4 ore; se non esiste una finestra adeguata, ripiega su distanza effettiva e tempo trascorso.
 
-La stima grezza da frequenza cardiaca è un valore diagnostico intermedio, non il VO₂max finale. Le funzioni del prodotto applicano sempre prima il fattore di correzione corrente dell'atleta. L'ordine selezionabile del valore effettivo è:
+La stima grezza da frequenza cardiaca è un valore diagnostico intermedio, non il VO₂max finale. Trainingload.ai applica sempre prima il tuo fattore di correzione corrente. L’ordine selezionabile del valore effettivo è:
 
 > **Corretto → risultato di gara**
 
@@ -210,6 +210,15 @@ Ecco perché nella corsa si usano spesso concetti di «VO₂ prestazionale» (VD
 - **Leggilo insieme al carico e al contesto dell'atleta**: il VO₂max è un indicatore di sfondo; abbinalo ad [ATL](/it/docs/metrics/pmc/acute-training-load), [CTL](/it/docs/metrics/pmc/chronic-training-load), [TSB](/it/docs/metrics/pmc/training-stress-balance), qualità delle sessioni, fatica soggettiva, sonno ed eventuali fastidi fisici.
 - **Usalo per orientare l'allenamento, non per inseguire un numero**: un VO₂max stimato in crescita significa spesso «più veloce a parità di FC» oppure «stesso passo con meno fatica».
 
+## Come migliorare il VO₂max
+
+Migliorare il VO₂max deriva di solito dalla combinazione di **intervalli ad alta intensità** e una solida **base aerobica**:
+
+- **Ripetute VO₂max**: blocchi ripetuti da 3–8 minuti vicino al massimo output aerobico, con recupero parziale che preservi la qualità delle prove.
+- **Base in Zona 2**: volume facile e regolare che ti permette di assorbire le sedute dure e recuperare tra l’una e l’altra.
+
+L’obiettivo è una progressione costante e ripetibile—aumentando gradualmente il volume di lavoro, stringendo leggermente i recuperi o ritoccando passo/potenza target—invece di esaurirti in una singola seduta eroica.
+
 ## Per i runner: cosa significa il VO₂max nella pratica?
 
 Le ripetute a intensità VO₂max servono spesso a sviluppare la potenza aerobica elevata e possono contribuire anche a economia e meccanica di corsa. Il loro «peso» varia in base alla gara: le distanze più brevi dipendono molto di più dalla capacità VO₂, mentre nella preparazione maratona non sono il piatto principale — anche se richiami periodici aiutano a mantenere velocità e brillantezza del gesto.
@@ -218,10 +227,12 @@ Le ripetute a intensità VO₂max servono spesso a sviluppare la potenza aerobic
 
 - **Trattare una stima come un esame medico**: il VO₂max calcolato da una piattaforma è un modello matematico; leggilo come tendenza.
 - **Trascurare soglia e durabilità**: molti atleti si bloccano per limiti di soglia, tenuta nel finale, alimentazione o tattica di gara, non per mancanza di VO₂max.
+- **Troppa intensità e poca base**: senza volume facile costante e recupero, la qualità delle ripetute cala e i progressi si fermano.
+- **Mescolare metodi diversi**: confrontare oggi la stima dell’orologio e domani quella da gara genera rumore. Scegli un solo metodo per il monitoraggio a lungo termine.
 
 ## Livelli di VO₂max
 
-Per rendere il VO₂max più immediato da leggere, lo mappiamo in 5 livelli con codice colore. Sono supportati due criteri:
+Per rendere il VO₂max più immediato da leggere, lo mappiamo in 5 livelli (Eccellente / Molto buono / Buono / Discreto / Basso) con codice colore. Sono supportati due criteri:
 
 - **Senza età/sesso**: soglie generiche.
 - **Con età/sesso**: soglie suddivise per sesso e fascia d'età.
@@ -230,21 +241,21 @@ Consulta **[Livelli di VO₂max](/it/docs/metrics/maximal-oxygen-uptake/levels)*
 
 ## FAQ sul VO₂max
 
-### Qual è un buon valore di VO₂max?
+### I valori di VO₂max di orologi e piattaforme sono affidabili?
 
-Dipende da età e sesso, e il riferimento più utile resta il **tuo andamento personale** nel tempo. Se desideri una lettura per fasce, consulta i nostri **[Livelli di VO₂max](/it/docs/metrics/maximal-oxygen-uptake/levels)**.
+Funzionano bene per seguire i trend, anche se dipendono dall’algoritmo e dalla qualità dei dati in ingresso (frequenza cardiaca, passo o potenza, GPS e tipo di allenamento). Per confronti più rigorosi, usa una gara o cronometro massimale ripetibile oppure condizioni costanti di percorso e sensori.
 
-### Perché il VO₂max sul mio orologio è calato all'improvviso?
+### Perché il mio VO₂max nella corsa è diverso da quello nel ciclismo?
 
-Le cause più frequenti sono caldo, salite o vento, fatica accumulata, FC max impostata male, segnale cardio instabile o gestione insolita del passo. Osserva le medie settimanali e incrocia il dato con RPE e carico di allenamento.
+Corsa e ciclismo reclutano muscoli diversi e hanno un’economia meccanica diversa, quindi è del tutto normale che i due valori differiscano. Anche la calibrazione dei sensori (misuratore di potenza e fascia cardio) incide sulla stabilità.
 
-### Il VO₂max può prevedere il tempo in gara?
+### Con che frequenza conviene ripetere il test?
 
-Non da solo. Il risultato in gara dipende anche da soglia, economia, durabilità, gestione del passo e integrazione. Il VO₂max descrive un «soffitto» utile, non l'intera storia.
+Per le stime da gara (come un 5K), ripetere il test ogni 4–8 settimane di solito basta. Per le stime quotidiane da allenamento, guarda le tendenze settimanali o mensili invece delle oscillazioni di un singolo giorno.
 
-### Come posso migliorare il VO₂max?
+### Posso impostare le zone di allenamento direttamente dal VO₂max?
 
-La maggior parte degli atleti beneficia di un volume aerobico regolare abbinato a cicli periodici di ripetute a intensità VO₂ (con recupero adeguato). I progressi sono più facili da cogliere quando i dati in ingresso sono stabili e segui il trend sul medio-lungo periodo.
+Può essere un riferimento utile, soprattutto per gli intervalli ad alta intensità, ma le zone di resistenza e di soglia si ancorano di solito meglio ai riferimenti di soglia (LTHR, FTP, CP o passo di soglia) abbinati al feedback degli allenamenti.
 
 ## Riferimenti
 
@@ -259,7 +270,7 @@ La maggior parte degli atleti beneficia di un volume aerobico regolare abbinato 
       Se non hai ancora stimato il tuo VO₂max, parti dalla pagina dello strumento.
       Il risultato mostra anche il tuo <b>livello di VO₂max</b> con una breve
       spiegazione, così puoi interpretare il numero in una fascia pratica
-      (Discreto / Buono / Molto buono / Eccellente).
+      (Basso / Discreto / Buono / Molto buono / Eccellente).
     </>
   }
   primary={{
@@ -267,7 +278,7 @@ La maggior parte degli atleti beneficia di un volume aerobico regolare abbinato 
     label: "Apri il calcolatore VO₂max →",
   }}
   secondary={{
-    href: "/it/docs/metrics/maximal-oxygen-uptake",
-    label: "Leggi prima la guida al VO₂max",
+    href: "/it/docs/metrics/maximal-oxygen-uptake/levels",
+    label: "Consulta la tabella dei livelli VO₂max",
   }}
 />

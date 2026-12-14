@@ -1,10 +1,10 @@
 "use client";
 
 import { sectionHeaderClassName } from "@/components/ui/section-header";
-
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
-import { Bot, KeyRound, Loader2, Save, Settings2 } from "lucide-react";
+import { AiChat02Icon, FloppyDiskIcon, Key01Icon, Loading03Icon, PreferenceHorizontalIcon } from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import { toast } from "sonner";
 import { ApiFetchError } from "@/lib/api";
 import {
@@ -168,7 +168,7 @@ function ConfigurationFieldLabel({
           <span className="sr-only">{indicatorText}</span>
         </>
       ) : indicator === "optional" ? (
-        <span className="text-mobile-unit font-normal text-muted-foreground pc:text-[11px]">
+        <span className="text-caption font-normal text-muted-foreground">
           {indicatorText}
         </span>
       ) : null}
@@ -350,7 +350,7 @@ export function SelfHostAiSettings({
   };
 
   const editor = configuration.isError ? (
-    <div className="rounded-md border border-destructive/35 bg-destructive/5 px-3 py-3 text-sm text-destructive">
+    <div className="rounded-card bg-destructive-soft px-4 py-3 text-body text-destructive">
       <p>{t("loadFailed")}</p>
       <Button
         type="button"
@@ -370,7 +370,7 @@ export function SelfHostAiSettings({
       }}
       className={cn(
         (isOnboarding || isAccount) &&
-          "rounded-md border border-border bg-muted/20 px-3 py-3",
+          "rounded-surface bg-surface px-4 py-4",
       )}
     >
       <FieldSet className="gap-4">
@@ -417,7 +417,7 @@ export function SelfHostAiSettings({
                 <FieldContent className="min-w-0 gap-1">
                   <InputGroup className="h-8 bg-background shadow-none dark:bg-black/20">
                     <InputGroupAddon aria-hidden="true">
-                      <KeyRound />
+                      <HugeIcon icon={Key01Icon} />
                     </InputGroupAddon>
                     <InputGroupInput
                       id="self-host-ai-api-key"
@@ -715,7 +715,7 @@ export function SelfHostAiSettings({
                   label={t("webSearch")}
                 />
                 <FieldContent className="min-w-0 gap-1">
-                  <div className="flex h-8 items-center justify-between rounded-md border border-input bg-background px-3 dark:bg-black/20">
+                  <div className="flex h-9 items-center justify-between rounded-control bg-input-surface px-3">
                     <span className="text-mobile-caption text-muted-foreground pc:text-xs">
                       {t(
                         webSearchSupported
@@ -773,9 +773,9 @@ export function SelfHostAiSettings({
                 disabled={!canSubmit}
               >
                 {busy ? (
-                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  <HugeIcon icon={Loading03Icon} className="h-3.5 w-3.5 animate-spin" />
                 ) : (
-                  <Save className="h-3.5 w-3.5" />
+                  <HugeIcon icon={FloppyDiskIcon} className="h-3.5 w-3.5" />
                 )}
                 {busy ? t("saving") : t("save")}
               </Button>
@@ -795,10 +795,10 @@ export function SelfHostAiSettings({
   const providerEnabledInConfiguration = savedProvider !== "none";
 
   return (
-    <section id="self-host-ai" className="min-w-0 scroll-mt-4 border-t border-border">
+    <section id="self-host-ai" className="min-w-0 scroll-mt-4">
       <div className={sectionHeaderClassName}>
         <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-neutral-100 text-foreground dark:bg-muted/45">
-          <Bot className="h-4 w-4" aria-hidden="true" />
+          <HugeIcon icon={AiChat02Icon} className="h-4 w-4" aria-hidden="true" />
         </div>
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
@@ -821,7 +821,7 @@ export function SelfHostAiSettings({
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">
                 <span className="text-sm font-semibold">{t(`providers.${savedProvider}`)}</span>
-                <span className="flex items-center gap-1.5 text-mobile-caption text-muted-foreground pc:text-xs">
+                <span className="flex items-center gap-2 text-caption text-muted-foreground">
                   <span
                     className={cn(
                       "size-1.5 rounded-full",
@@ -843,7 +843,7 @@ export function SelfHostAiSettings({
             </div>
             <AdaptiveDialogTrigger asChild>
               <Button type="button" variant="outline" size="sm" className="shrink-0">
-                <Settings2 className="h-3.5 w-3.5" aria-hidden="true" />
+                <HugeIcon icon={PreferenceHorizontalIcon} className="h-3.5 w-3.5" aria-hidden="true" />
                 {t("manage")}
               </Button>
             </AdaptiveDialogTrigger>

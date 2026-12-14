@@ -15,11 +15,13 @@ export function StrengthPlanSetOptions({
   onChange,
   mobile,
   unit,
+  surface = "card",
 }: {
   value: StrengthSetGroupIrV1;
   onChange: (group: StrengthSetGroupIrV1) => void;
   mobile: boolean;
   unit: "KG" | "LB";
+  surface?: "card" | "surface";
 }) {
   const t = useTranslations("WorkoutEditor.strength");
   const log = useTranslations("LogStrengthActivityDialog");
@@ -32,6 +34,7 @@ export function StrengthPlanSetOptions({
         <StrengthPlanChoices
           mobile={mobile}
           select
+          surface={surface}
           label={t("setGroup.setType")}
           value={value.setType}
           options={(["WORK", "WARMUP", "FAILURE", "DROP"] as const).map(
@@ -45,6 +48,7 @@ export function StrengthPlanSetOptions({
         <StrengthPlanChoices
           mobile={mobile}
           select
+          surface={surface}
           label={t("setGroup.prescription")}
           value={prescription.kind}
           options={[
@@ -65,6 +69,7 @@ export function StrengthPlanSetOptions({
           <>
             <StrengthPlanNumberField
               stacked
+              surface={surface}
               label={t("setGroup.minReps")}
               value={prescription.repsMin}
               min={1}
@@ -85,6 +90,7 @@ export function StrengthPlanSetOptions({
             />
             <StrengthPlanNumberField
               stacked
+              surface={surface}
               label={t("setGroup.maxReps")}
               value={prescription.repsMax}
               min={1}
@@ -107,6 +113,7 @@ export function StrengthPlanSetOptions({
         ) : (
           <StrengthPlanNumberField
             stacked
+            surface={surface}
             label={log("table.seconds")}
             value={prescription.durationSeconds}
             min={1}
@@ -127,6 +134,7 @@ export function StrengthPlanSetOptions({
         <StrengthPlanChoices
           mobile={mobile}
           select
+          surface={surface}
           label={t("setGroup.load")}
           value={load.kind}
           options={(
@@ -162,6 +170,7 @@ export function StrengthPlanSetOptions({
           <>
             <StrengthPlanNumberField
               stacked
+              surface={surface}
               label={log("table.weight")}
               value={load.value}
               min={0}
@@ -177,6 +186,7 @@ export function StrengthPlanSetOptions({
             <StrengthPlanChoices
               mobile={mobile}
               select
+              surface={surface}
               label={t("setGroup.loadUnit")}
               value={load.unit}
               options={[
@@ -203,6 +213,7 @@ export function StrengthPlanSetOptions({
               <StrengthPlanChoices
                 mobile={mobile}
                 select
+                surface={surface}
                 label={t("setGroup.loads.bodyweightOffset")}
                 value={load.direction}
                 options={[
@@ -222,6 +233,7 @@ export function StrengthPlanSetOptions({
         ) : load.kind === "PERCENT_1RM" ? (
           <StrengthPlanNumberField
             stacked
+            surface={surface}
             label="%1RM"
             value={load.value}
             min={1}
@@ -237,6 +249,7 @@ export function StrengthPlanSetOptions({
         <StrengthPlanChoices
           mobile={mobile}
           select
+          surface={surface}
           label={t("setGroup.effort")}
           value={value.effort?.kind ?? "NONE"}
           options={[
@@ -257,6 +270,7 @@ export function StrengthPlanSetOptions({
         {value.effort ? (
           <StrengthPlanNumberField
             stacked
+            surface={surface}
             label={value.effort.kind}
             value={value.effort.value}
             min={value.effort.kind === "RPE" ? 1 : 0}
@@ -276,6 +290,7 @@ export function StrengthPlanSetOptions({
         ) : null}
         <StrengthPlanNumberField
           stacked
+          surface={surface}
           label={t("setGroup.restSeconds")}
           value={value.restSeconds}
           max={7200}

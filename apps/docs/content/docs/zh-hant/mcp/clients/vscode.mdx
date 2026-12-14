@@ -1,18 +1,18 @@
 ---
-title: 連線 VS Code
-description: "透過 MCP: Add Server 或可攜式 .mcp.json 檔案連線至 TrainingLoad。"
+title: 連接 VS Code
+description: "使用 VS Code MCP: Add Server 或可攜式 .mcp.json 連接 Trainingload.ai。"
 ---
 
-# 連線 VS Code
+# 連接 VS Code
 
-最直覺的設定方式是從命令面板執行 **MCP: Add Server**：
+建議使用命令面板執行 **MCP: Add Server**：
 
 1. 選擇 **HTTP**。
 2. 輸入 `https://api.trainingload.ai/mcp`。
-3. 將伺服器 ID 設為 `trainingload`。
-4. 選擇寫入使用者設定或工作區設定。
+3. 服務 ID 填寫 `trainingload`。
+4. 選擇使用者層級或工作區層級設定。
 
-或者，您也可以在工作區根目錄建立可攜式的 `.mcp.json`：
+也可在專案根目錄建立可攜式的 `.mcp.json`：
 
 ```json
 {
@@ -25,8 +25,8 @@ description: "透過 MCP: Add Server 或可攜式 .mcp.json 檔案連線至 Trai
 }
 ```
 
-以 Agent 模式開啟 Chat，在工具選擇器中啟用 TrainingLoad，並在瀏覽器中完成 OAuth 授權。驗證方式為提問：「摘要過去 8 週的訓練計畫完成度，並列出下週的課表。」
+打開 Chat 的 Agent mode，從工具選擇器啟用 Trainingload.ai，並在瀏覽器完成 OAuth 授權。驗證提問：「總結過去 8 週的計畫完成情況，並列出下一週課程。」
 
-若發生錯誤，請執行 **MCP: List Servers** 以檢視日誌、重新啟動伺服器或重設信任狀態。切勿在共用的 `.mcp.json` 中儲存任何憑證。
+如遇錯誤，執行 **MCP: List Servers** 檢視日誌、重啟服務或重設信任。切勿在共享的 `.mcp.json` 中保存憑證。
 
-[VS Code 官方 MCP 指南](https://code.visualstudio.com/docs/agent-customization/mcp-servers)
+[VS Code MCP 官方說明](https://code.visualstudio.com/docs/agent-customization/mcp-servers)

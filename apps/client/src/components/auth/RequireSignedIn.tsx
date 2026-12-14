@@ -4,23 +4,47 @@ import { useGuestAccessText } from "@deployment/managed-ui";
 
 import { useEffect } from "react";
 import { authClient } from "@/lib/auth";
-import { useRouter } from "@/i18n/routing";
+import { useRouter } from "@/i18n/navigation";
 import { LoadingSpinner } from "@/components/icons/spinner";
 import { usePublicDemo } from "@/public-demo/public-demo-provider";
 import { Button } from "@/components/ui/button";
-import { useTranslations } from "next-intl";
+import {
+  useInitialSession,
+  type InitialViewerSession,
+} from "@/components/auth/ServerSessionProvider";
+import { getLoginHrefWithCallback } from "@/lib/auth-callback";
+import { setActivityFeedCacheUser } from "@/api/v2-activities";
 
-export function RequireSignedIn({ children }: { children: React.ReactNode }) {
+export function RequireSignedIn({
+  children,
+  initialSession: initialSessionProp,
+}: {
+  children: React.ReactNode;
+  initialSession?: InitialViewerSession | null;
+}) {
   const session = authClient.useSession();
   const router = useRouter();
   const publicDemo = usePublicDemo();
   const demoText = useGuestAccessText();
+  const contextInitialSession = useInitialSession();
+  const initialSession =
+    initialSessionProp !== undefined
+      ? initialSessionProp
+      : contextInitialSession;
+
+  const hasVerifiedUser = session.isPending
+    ? Boolean(session.data?.user || initialSession?.user)
+    : Boolean(session.data?.user);
 
   useEffect(() => {
     if (publicDemo.active) return;
     if (session.isPending) return;
     if (!session.data?.user) {
-      router.replace("/login");
+      setActivityFeedCacheUser(null);
+      const target = process.env.NEXT_PUBLIC_SELF_HOST_MODE
+        ? "/setup"
+        : getLoginHrefWithCallback();
+      router.replace(target);
     }
   }, [publicDemo.active, session.isPending, session.data?.user, router]);
 
@@ -37,7 +61,7 @@ export function RequireSignedIn({ children }: { children: React.ReactNode }) {
 
   if (publicDemo.active && !publicDemo.loading) return <>{children}</>;
 
-  if (publicDemo.loading || session.isPending || !session.data?.user) {
+  if (publicDemo.loading || !hasVerifiedUser) {
     return (
       <div
         className="flex min-h-dvh w-full items-center justify-center"

@@ -4,7 +4,13 @@ import { sectionHeaderClassName } from "@/components/ui/section-header";
 
 import { palette as tokenPalette } from "@trainingloadai/design-tokens/colors";
 
-import { CalendarClock, Link2, SkipForward, X } from "lucide-react";
+import {
+  CalendarClockIcon,
+  Cancel01Icon,
+  Link02Icon,
+  NextIcon,
+} from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import { useMemo, useState, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import type { PlanWorkout } from "@/api/plans";
@@ -116,7 +122,7 @@ function WorkoutStructureChart({ workout }: { workout: PlanWorkout }) {
               x2="312"
               y1={y}
               y2={y}
-              className="stroke-zinc-300 dark:stroke-zinc-700"
+              className="stroke-chart-grid"
               strokeDasharray="3 3"
             />
           ))}
@@ -180,7 +186,7 @@ function HighlightedWorkoutText({ text }: { text: string }) {
     /(\b(?:warmup|cooldown|repeat|rest|recovery|work|pace|power|hr|cadence|z[1-7])\b|\d+(?:\.\d+)?(?:km|m|min|sec|s|h|w|bpm|rpm|%))/gi,
   );
   return (
-    <p className="whitespace-pre-wrap rounded-control-lg bg-surface px-3 py-2 text-[13px] leading-5 text-foreground/80">
+    <p className="whitespace-pre-wrap rounded-control bg-surface px-3 py-2 text-body leading-5 text-foreground/80">
       {tokens.map((token, index) => {
         const highlighted =
           /\b(?:warmup|cooldown|repeat|rest|recovery|work|pace|power|hr|cadence|z[1-7])\b/i.test(
@@ -234,9 +240,9 @@ function InlineAction({
       disabled={disabled}
       onClick={onClick}
       className={cn(
-        "inline-flex min-h-9 items-center gap-1.5 rounded-full px-3 text-sm font-medium active:bg-neutral-100 disabled:opacity-45 dark:active:bg-zinc-900",
+        "inline-flex min-h-9 items-center gap-2 rounded-full px-3 text-body font-medium active:bg-muted disabled:opacity-45",
         tone === "danger"
-          ? "text-red-600 dark:text-red-300"
+          ? "text-destructive"
           : "text-muted-foreground",
       )}
     >
@@ -304,7 +310,7 @@ export function MobileViewWorkoutContent({
 
               {workout.notes?.trim() ? (
                 <DetailSection title={t("workoutDescriptionLabel")}>
-                  <p className="whitespace-pre-wrap rounded-control-lg bg-surface px-3 py-2 text-[13px] leading-5 text-foreground/80">
+                  <p className="whitespace-pre-wrap rounded-control bg-surface px-3 py-2 text-body leading-5 text-foreground/80">
                     {workout.notes.trim()}
                   </p>
                 </DetailSection>
@@ -312,8 +318,8 @@ export function MobileViewWorkoutContent({
 
               <WorkoutStructure workout={workout} />
 
-              <div className="flex items-center gap-1.5 border-t border-border/60 pt-3 text-xs text-muted-foreground">
-                <Link2 className="size-3.5 shrink-0" aria-hidden="true" />
+              <div className="flex items-center gap-2 pt-3 text-caption text-muted-foreground">
+                <HugeIcon icon={Link02Icon} className="size-4 shrink-0" aria-hidden="true" />
                 <span className="min-w-0 flex-1 truncate">
                   {primaryLink?.activity?.title
                     ? t("linked", {
@@ -326,7 +332,7 @@ export function MobileViewWorkoutContent({
                 </span>
                 <span
                   className={cn(
-                    "shrink-0 rounded-full bg-muted px-2 py-0.5 text-[10px] font-medium",
+                    "shrink-0 rounded-badge bg-muted px-2 py-1 text-caption font-medium",
                     getWeekWorkoutStatusLabelClass(displayKind),
                   )}
                 >
@@ -349,7 +355,7 @@ export function MobileViewWorkoutContent({
             ) : !actions ? (
               <PlanWorkoutActivityLinkControl
                 workoutId={workout.id}
-                sportType={workout.sportType}
+                sportType={workout.structure?.kind === "STRENGTH" ? "STRENGTH" : workout.sportType}
                 scheduledDateKey={workout.scheduledDate?.slice(0, 10) ?? null}
                 links={workout.links}
                 mobileAction
@@ -363,16 +369,15 @@ export function MobileViewWorkoutContent({
                     disabled={pending}
                     onClick={() => setConfirmation("postpone")}
                   >
-                    <CalendarClock className="size-4" aria-hidden="true" />
+                    <HugeIcon icon={CalendarClockIcon} className="size-4" aria-hidden="true" />
                     {t("postpone")}
                   </InlineAction>
-                  <div className="h-5 w-px bg-border" />
                   <InlineAction
                     disabled={pending}
                     onClick={() => setConfirmation("skip")}
                     tone="danger"
                   >
-                    <SkipForward className="size-4" aria-hidden="true" />
+                    <HugeIcon icon={NextIcon} className="size-4" aria-hidden="true" />
                     {t("skip")}
                   </InlineAction>
                 </div>
@@ -480,11 +485,11 @@ export function MobileViewWorkoutDialog({
                 "aria-labelledby": undefined,
               }
             : {})}
-          className="flex h-[96dvh] max-h-[96dvh] flex-col gap-0 overflow-clip rounded-t-[28px] border-0 bg-background p-0 pb-0"
+          className="flex h-[96dvh] max-h-[96dvh] flex-col gap-0 overflow-clip rounded-t-overlay bg-background p-0 pb-0"
         >
           <div
             aria-hidden="true"
-            className="mx-auto mt-2 h-1 w-9 shrink-0 rounded-full bg-black/15 dark:bg-white/20"
+            className="mx-auto mt-2 h-1 w-9 shrink-0 rounded-full bg-track"
           />
           {activePage ? (
             activePage
@@ -492,10 +497,10 @@ export function MobileViewWorkoutDialog({
             <>
               <DrawerHeader className="relative shrink-0 px-4 pb-2 pt-2 text-left">
                 <div className="min-w-0 pr-10">
-                  <DrawerTitle className="truncate text-base font-semibold leading-[22px]">
+                  <DrawerTitle className="truncate text-subheading font-semibold leading-6">
                     {title}
                   </DrawerTitle>
-                  <DrawerDescription className="mt-0.5 truncate text-[13px] leading-[18px] text-muted-foreground">
+                  <DrawerDescription className="mt-1 truncate text-caption leading-5 text-muted-foreground">
                     {[sport, duration !== "--" ? duration : null]
                       .filter(Boolean)
                       .join(" · ")}
@@ -507,7 +512,7 @@ export function MobileViewWorkoutDialog({
                     aria-label={tShared("close")}
                     className="absolute right-2 top-1 grid size-11 place-items-center rounded-full text-muted-foreground hover:text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring"
                   >
-                    <X className="size-[18px]" aria-hidden="true" />
+                    <HugeIcon icon={Cancel01Icon} className="size-[18px]" aria-hidden="true" />
                   </button>
                 </DrawerClose>
               </DrawerHeader>

@@ -1,41 +1,37 @@
 ---
-title: Diagnostica problemas de actividad, carga y recuperación
-description: Parte del síntoma visible hasta el dato ausente o el estado de procesamiento antes de cambiar umbrales, fuentes de carga o decisiones de entrenamiento.
-seoTitle: "¿Falta una actividad o carga de entrenamiento? Guía de solución"
-seoDescription: "Diagnostica actividades ausentes, falta de carga de entrenamiento, métricas de recuperación vacías y errores de procesamiento rastreando cada síntoma hasta su origen."
-keywords:
-  [
-    "datos de actividad ausentes",
-    "falta carga de entrenamiento",
-    "problemas de sincronización de actividades",
-    "datos de recuperación",
-  ]
+title: Diagnosticar problemas de actividad, carga y recuperación
+description: Rastrea entrenamientos ausentes, carga en blanco, datos vacíos de sueño o HRV y fallos de envío al reloj desde el síntoma en pantalla hasta la causa real antes de cambiar ajustes.
+seoTitle: "¿Falta una actividad o carga? Guía de diagnóstico"
+seoDescription: Diagnostica actividades ausentes, carga en blanco, métricas de recuperación vacías y fallos de envío al reloj paso a paso antes de cambiar umbrales o reconectar plataformas.
+keywords: ["faltan datos actividad", "carga de entrenamiento vacía", "problemas sincronización actividad", "datos recuperación"]
 ---
 
-# Diagnostica problemas de actividad, carga y recuperación
+# Diagnosticar problemas de actividad, carga y recuperación
 
-## Empieza por el síntoma
+Cuando no aparece un entrenamiento, la carga de entrenamiento queda vacía, faltan datos de sueño o HRV o una sesión planificada no llega a tu reloj, espera antes de tocar umbrales o desconectarlo todo. Empieza por el síntoma en la tabla para dar con la causa real en pocos minutos.
 
-| Síntoma | Qué comprobar primero | Próxima guía recomendada |
+## Empieza por lo que ves en pantalla
+
+| Lo que ves | Comprueba esto primero | Guía detallada |
 | --- | --- | --- |
-| Falta una actividad | Conexión con el proveedor, rango de fechas de importación y estado del archivo | [Conectar datos](/es/docs/guide/connect-data) |
-| Una actividad aparece duplicada | Múltiples rutas de importación e identificadores de origen | [Integraciones](/es/docs/guide/integrations) |
-| La actividad existe pero no tiene carga | Estado de procesamiento, duración, frecuencia cardíaca, potencia, ritmo y umbrales del perfil | [Detalle de actividad](/es/docs/guide/activity-detail) |
-| Fallan las gráficas o las vueltas | Si el archivo original incluía registros de serie temporal y vueltas | [Subir archivos de actividad](/es/docs/guide/upload-activity-files) |
-| El sueño, la HRV o la FC en reposo están vacíos | Permisos de salud, cobertura del proveedor, fecha y zona horaria | [Cuenta, permisos y uso](/es/docs/guide/account-permissions-and-usage) |
-| El PMC parece inesperadamente bajo o alto | Duplicados, días faltantes, deporte seleccionado, fuente de carga y cambios de umbrales | [Flujo de análisis de entrenamiento](/es/docs/guide/training-analysis-workflow) |
+| Falta un entrenamiento | Si la plataforma sigue conectada, el rango de fechas sincronizado y si el archivo sigue procesándose | [Conectar datos](/es/docs/guide/connect-data) |
+| El mismo entrenamiento aparece dos veces | Si varias plataformas sincronizaron la misma sesión o además subiste un archivo manualmente | [Integraciones](/es/docs/guide/integrations) |
+| El entrenamiento existe, pero la carga está en blanco | Si terminó el procesamiento y si la grabación incluye duración más frecuencia cardíaca, potencia o ritmo junto con sus umbrales | [Detalle de actividad](/es/docs/guide/activity-detail) |
+| Faltan gráficas o vueltas | Si el archivo original realmente registró series de datos y marcadores de vuelta | [Subir archivos de actividad](/es/docs/guide/upload-activity-files) |
+| Sueño, HRV o pulso en reposo están vacíos | Permisos de salud de esa plataforma, si dicha plataforma entrega esa métrica y tu zona horaria (revisa las tarjetas de salud en Vista general o en móvil **Perfil → Registros de salud**) | [Cuenta, permisos y uso](/es/docs/guide/account-permissions-and-usage) |
+| Una sesión planificada no llegó al reloj o ciclocomputador, o aparece simplificada / omitida | Si **Sincronizar sesiones planificadas** está activado en **Ajustes**, si la sesión cae dentro de los próximos 7 días, múltiplos del largo de piscina en natación o límites de pasos del dispositivo | [Solución de problemas](/es/docs/guide/troubleshooting) |
+| La curva PMC dio un salto inesperado hacia arriba o hacia abajo | Actividades duplicadas, días sin datos, el filtro de deporte activo, la prioridad de fuente de carga o un cambio reciente de umbrales | [Flujo de análisis de entrenamiento](/es/docs/guide/training-analysis-workflow) |
 
-## Diagnostica en orden
+## Cinco pasos para acotar el problema
 
-1. Confirma la fuente esperada y el rango temporal.
-2. Comprueba si la fuente suministró el flujo de sensores necesario.
-3. Revisa el estado de importación y procesamiento.
-4. Revisa los umbrales del perfil y la prioridad de fuentes de carga.
-5. Compara una actividad afectada con otra que funcione correctamente.
-6. Solo después modifica la configuración o contacta con soporte.
+1. **Revisa primero la fuente y la zona horaria**: confirma qué plataforma o reloj registró la sesión y comprueba tu zona horaria para asegurarte de que un entrenamiento a última hora de la noche o primera de la mañana no cayó en el día contiguo.
+2. **Asegúrate de que terminó el procesamiento**: comprueba en Actividades si la sesión figura como **Lista**. Si sigue procesándose, espera un momento y actualiza; si falló, lee primero el mensaje de error en pantalla.
+3. **Inspecciona la cobertura de sensores en Detalle de actividad**: verifica si se grabaron series de frecuencia cardíaca, potencia, ritmo o GPS. Las métricas que dependen de un sensor ausente permanecen en blanco.
+4. **Comprueba tus umbrales y prioridad de carga**: abre [Perfil, umbrales y zonas](/es/docs/guide/profile-thresholds-zones) para confirmar que tienes umbrales realistas para ese deporte (ritmo umbral, LTHR o FTP) y que tu fuente de carga preferida coincide con los sensores que realmente llevas.
+5. **Compara con una actividad reciente que sí salió bien**: abre un entrenamiento similar que se haya mostrado correctamente y compara plataforma de origen, sensores utilizados y método de grabación. Cambia ajustes o escribe a soporte solo cuando sepas qué difiere.
 
-## Reúne evidencia segura para soporte
+## Qué incluir si contactas con soporte
 
-Incluye la fecha de la actividad, el deporte, la fuente, el estado visible, el resultado esperado frente al real y si el problema es reproducible. Elimina direcciones de correo, tokens OAuth, claves API, ubicaciones exactas de tu domicilio e identificadores privados del proveedor.
+Indica la fecha de la actividad, el deporte, la fuente de datos, el estado visible, qué esperabas frente a lo que ocurrió y si el problema se repite. Antes de enviar capturas o archivos, elimina direcciones de correo, credenciales, tokens de acceso, claves API, ubicaciones GPS de tu domicilio e identificadores privados de cuentas externas.
 
-No modifiques tus umbrales solo para forzar un valor concreto de carga de entrenamiento. Un cambio de configuración afecta a la interpretación posterior y puede alterar el historial derivado.
+> Consejo: mantén tus umbrales alineados con tu forma real actual en lugar de retocarlos para obtener una cifra de carga más bonita; modificar umbrales afecta a tus zonas y a cómo se comparan tus tendencias futuras con el historial.

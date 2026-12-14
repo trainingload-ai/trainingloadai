@@ -937,7 +937,6 @@ export class FitActivityDataRepairService {
                 source: 'fit_activity_data_repair',
                 maintenanceReason: FIT_ACTIVITY_DATA_REPAIR_REASON,
                 suppressCompletionNotification: true,
-                suppressAutomaticAiReview: true,
                 suppressThirdPartyExport: true,
                 sourceObjectIds: selected.map(
                   (candidate) => candidate.sourceObjectId,

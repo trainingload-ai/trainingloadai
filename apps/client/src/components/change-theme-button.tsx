@@ -1,7 +1,8 @@
 "use client";
 
 import * as React from "react";
-import { SunMoon } from "lucide-react";
+import { SunMoonIcon } from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import { useTheme } from "next-themes";
 
 import {
@@ -37,7 +38,7 @@ export function ChangeThemeButton({
       variant="ghost"
       size="xs"
     >
-      <SunMoon />
+      <HugeIcon icon={SunMoonIcon} aria-hidden="true" />
     </DropdownMenuTrigger>
   );
   return (

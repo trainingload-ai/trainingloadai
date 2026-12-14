@@ -111,7 +111,7 @@ export function HomeSuggestionDeck({
   return (
     <div ref={deck} className="min-w-0">
       <div
-        className="relative isolate mx-0.5 grid"
+        className="relative isolate mx-1 grid"
         style={{ paddingBottom: (cards.length - 1) * 6 }}
       >
         {ordered.map((card, index) => {
@@ -195,7 +195,7 @@ export function HomeSuggestionDeck({
                 </span>
               </button>
               {isFront && card.actions ? (
-                <div className="flex min-h-8 flex-wrap items-center gap-1.5">
+                <div className="flex min-h-8 flex-wrap items-center gap-2">
                   {card.actions}
                 </div>
               ) : null}

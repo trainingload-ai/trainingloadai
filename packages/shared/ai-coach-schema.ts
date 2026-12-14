@@ -69,20 +69,85 @@ export function readCoachActivityView(value: unknown): CoachActivityView | null 
 }
 
 export type CoachEntityView =
-  | { kind: "plan_detail"; planId: string; title: string }
+  | {
+      kind: "plan_detail";
+      planId: string;
+      title: string;
+      status?: string;
+      startDate?: string | null;
+      endDate?: string | null;
+      goal?: string | null;
+      currentWeekIndex?: number | null;
+      periodWeeks?: number | null;
+      planningMode?: "FIXED" | "ROLLING";
+      completedCount?: number;
+      plannedCount?: number;
+    }
   | { kind: "athlete_overview" };
 
 export function readCoachEntityView(value: unknown): CoachEntityView | null {
   if (!value || typeof value !== "object") return null;
-  const { kind, planId, title } = value as Record<string, unknown>;
+  const record = value as Record<string, unknown>;
+  const { kind, planId, title } = record;
   if (kind === "athlete_overview") return { kind };
-  return kind === "plan_detail" && typeof planId === "string" &&
-    /^[a-zA-Z0-9_-]{1,128}$/.test(planId) && typeof title === "string" && title.trim()
-    ? { kind, planId, title }
-    : null;
+  if (
+    kind === "plan_detail" &&
+    typeof planId === "string" &&
+    /^[a-zA-Z0-9_-]{1,128}$/.test(planId) &&
+    typeof title === "string" &&
+    title.trim()
+  ) {
+    const out: Extract<CoachEntityView, { kind: "plan_detail" }> = {
+      kind: "plan_detail",
+      planId,
+      title,
+    };
+    if (typeof record.status === "string") out.status = record.status;
+    if (record.startDate === null || typeof record.startDate === "string") {
+      out.startDate = record.startDate as string | null;
+    }
+    if (record.endDate === null || typeof record.endDate === "string") {
+      out.endDate = record.endDate as string | null;
+    }
+    if (record.goal === null || typeof record.goal === "string") {
+      out.goal = record.goal as string | null;
+    }
+    if (
+      record.currentWeekIndex === null ||
+      typeof record.currentWeekIndex === "number"
+    ) {
+      out.currentWeekIndex = record.currentWeekIndex as number | null;
+    }
+    if (
+      record.periodWeeks === null ||
+      typeof record.periodWeeks === "number"
+    ) {
+      out.periodWeeks = record.periodWeeks as number | null;
+    }
+    if (record.planningMode === "FIXED" || record.planningMode === "ROLLING") {
+      out.planningMode = record.planningMode;
+    }
+    if (typeof record.completedCount === "number") {
+      out.completedCount = record.completedCount;
+    }
+    if (typeof record.plannedCount === "number") {
+      out.plannedCount = record.plannedCount;
+    }
+    return out;
+  }
+  return null;
 }
 
-export const COACH_HEALTH_METRICS = ["hrv", "sleep", "restingHeartRate", "sleepHeartRate"] as const;
+export const COACH_HEALTH_METRICS = [
+  "hrv",
+  "sleep",
+  "restingHeartRate",
+  "sleepHeartRate",
+  "stress",
+  "bodyBattery",
+  "spo2",
+  "steps",
+] as const;
 export type CoachHealthMetric = (typeof COACH_HEALTH_METRICS)[number];
 export const COACH_HEALTH_MODES = ["LATEST", "AVERAGE", "TREND", "BASELINE"] as const;
 
@@ -163,15 +228,20 @@ export type CoachPlanCalendar = {
   initialDate: string;
 };
 
+const DEFAULT_COACH_PLAN_CALENDAR_TITLE = "Training Plan";
+
 export function readCoachPlanCalendar(value: unknown): CoachPlanCalendar | null {
   if (!value || typeof value !== "object" || Array.isArray(value)) return null;
   const { planId, title, initialDate } = value as Record<string, unknown>;
   if (
     typeof planId !== "string" || !planId.trim() ||
-    typeof title !== "string" || !title.trim() ||
     !isCalendarDate(initialDate)
   ) return null;
-  return { planId, title, initialDate };
+  const resolvedTitle =
+    typeof title === "string" && title.trim()
+      ? title.trim()
+      : DEFAULT_COACH_PLAN_CALENDAR_TITLE;
+  return { planId, title: resolvedTitle, initialDate };
 }
 
 export const PLAN_WORKOUT_ADJUSTMENT_DRAFT_TYPE =
@@ -196,7 +266,7 @@ export type AskUserQuestionMetadata = {
 export type AskUserQuestionOption = {
   value: string;
   label: string;
-  description: string;
+  description?: string;
   preview?: string;
 };
 
@@ -499,16 +569,20 @@ export function parseAskUserQuestionData(
       );
       if (!label.ok) return err(label.error);
 
-      const description = readNonEmptyString(
-        optionObj.description,
-        `questions[${i}].options[${j}].description`,
-      );
-      if (!description.ok) return err(description.error);
+      let description: string | undefined;
+      if (optionObj.description !== undefined && optionObj.description !== null) {
+        if (typeof optionObj.description !== "string") {
+          return err(
+            `questions[${i}].options[${j}].description must be a string`,
+          );
+        }
+        description = readOptionalTrimmedString(optionObj.description);
+      }
 
       options.push({
         value: value.data,
         label: label.data,
-        description: description.data,
+        ...(description ? { description } : {}),
         ...(readOptionalTrimmedString(optionObj.preview)
           ? { preview: readOptionalTrimmedString(optionObj.preview) }
           : {}),
@@ -1120,11 +1194,11 @@ export const askUserQuestionToolParametersSchema = {
             minItems: 2,
             maxItems: 4,
             description:
-              "Available answer choices. Use 2-4 options. Put the recommended option first and include the trade-off in description.",
+              "Available answer choices. Use 2-4 options. Put the recommended option first and optionally add a brief trade-off in description.",
             items: {
               type: "object",
               additionalProperties: false,
-              required: ["value", "label", "description"],
+              required: ["value", "label"],
               properties: {
                 value: {
                   type: "string",
@@ -1134,7 +1208,11 @@ export const askUserQuestionToolParametersSchema = {
                     "Stable, unique option identifier, e.g. restart_training. Required in addition to the visible label.",
                 },
                 label: { type: "string", minLength: 1, pattern: "\\S" },
-                description: { type: "string", minLength: 1, pattern: "\\S" },
+                description: {
+                  type: "string",
+                  description:
+                    "Optional brief explanation or trade-off for this option.",
+                },
                 preview: {
                   type: "string",
                   description:

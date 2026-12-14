@@ -1,146 +1,136 @@
 ---
-title: "Guida all'editor manuale degli allenamenti: modificare sessioni in Trainingload"
-description: "Documentazione di prodotto per modificare allenamenti pianificati in Trainingload. Scopri come modificare manualmente sessioni di endurance e forza nell'editor in-app."
+title: "Guida all’editor manuale allenamenti: modifica sessioni in Trainingload"
+description: "Crea e modifica allenamenti strutturati di corsa, ciclismo, nuoto, stretching e forza direttamente dal Calendario in Trainingload.ai, con target centrati sul passo, doppio target potenza + cadenza nel ciclismo, regole vasca e limiti di fasi."
 keywords:
   [
     "editor manuale allenamenti",
     "come modificare allenamenti",
-    "modificare allenamenti manualmente",
-    "guida editor allenamenti Trainingload",
-    "modificare allenamento strutturato",
+    "creare allenamento strutturato",
+    "guida editor Trainingload",
     "editor allenamenti in-app",
+    "doppio target potenza cadenza",
   ]
 ---
 
 # Come modificare manualmente gli allenamenti in Trainingload
 
-Questa è la **guida di prodotto per l'editor manuale degli allenamenti dentro Trainingload.ai**. Spiega come modificare un allenamento pianificato dopo aver aperto un piano: scegliere lo sport, aggiungere fasi di endurance o serie di forza, controllare l'anteprima della sessione e salvare una bozza valida.
+Per creare o modificare a mano un allenamento in Trainingload.ai, apri il **Calendario**, clicca **+ Aggiungi allenamento** su qualsiasi data (oppure clicca una sessione esistente), scegli lo sport, inserisci fasi o serie di forza, controlla l’anteprima e salva direttamente nel tuo piano di allenamento.
 
-Non è un **editor di allenamenti** o **workout builder** indipendente. Se cerchi uno strumento gratuito nel browser per preparare le fasi e copiare il DSL dell'allenamento, usa l'[Editor e builder di allenamenti](/it/workout-editor). Torna qui quando ti servono il salvataggio nell'app, il builder per la forza e la collocazione nel giorno del piano.
+Se cerchi solo uno strumento gratuito nel browser per preparare intervalli ed esportare Garmin FIT o regole DSL senza accedere, prova l’[Editor e costruttore allenamenti](/it/workout-editor) pubblico. Torna sul Calendario quando vuoi salvare le sessioni, attingere alla Libreria esercizi di forza e sincronizzare i prossimi allenamenti sull’orologio.
 
 ## Prima di iniziare
 
-- Apri un piano manuale o un allenamento modificabile di un piano.
-- Conferma le soglie atleta utilizzate da eventuali obiettivi espressi in zone o percentuali.
-- Stabilisci se la sessione è di endurance o di forza.
-- Se vuoi prima preparare una bozza pubblica, [crea la sessione nell'editor di allenamenti](/it/workout-editor), poi incollala o ricostruiscila qui.
+- Apri il **Calendario** e scegli la data da programmare.
+- Conferma soglie, unità di misura (metriche o imperiali) e **lunghezza predefinita della vasca** (`25m`, `50m` o `25yd`) in [Profilo, soglie e zone](/it/docs/guide/profile-thresholds-zones).
+- Decidi se la sessione è di endurance/recupero (corsa, ciclismo, nuoto, stretching) oppure di allenamento di forza.
 
-## 1. Scegli lo sport
+## 1. Apri l’editor dal Calendario e scegli lo sport
 
-L'editor manuale offre intenzionalmente un elenco mirato alla pianificazione:
-
-- Corsa: Corsa, Trail running, Tapis roulant.
-- Ciclismo: Ciclismo, Mountain bike, Ciclismo indoor.
-- Nuoto: Nuoto in piscina, Nuoto in acque libere.
-- Altro: Allenamento di forza.
-
-Lo sport selezionato cambia le unità di misura disponibili per gli obiettivi e può cambiare il tipo di struttura dell'allenamento. Passare da endurance a forza (o viceversa) azzera la struttura non compatibile della bozza, quindi scegli lo sport prima di inserire i dettagli delle fasi.
+Clicca **+ Aggiungi allenamento** su una qualsiasi casella data del **Calendario** (oppure apri una sessione pianificata esistente). Puoi programmare più sessioni nello stesso giorno, ordinate dall’alto verso il basso.
 
 <DocsScreenshot
-  id="manual-plan-location"
-  title="Apri l'editor dal programma del piano"
-  description="Nel Manual Plan Builder prosegui fino alla selezione delle date, poi seleziona + Sessione nel giorno desiderato."
-  route="Piani → Manual Plan Builder → Selezione date → + Sessione"
+  id="calendar-add-workout-entry"
+  title="Apri l’editor direttamente dal Calendario"
+  description="Seleziona + Aggiungi allenamento su qualsiasi data del Calendario per creare una sessione strutturata di endurance o forza nel tuo piano."
+  route="Calendario → + Aggiungi allenamento"
 />
+
+Gli sport supportati in pianificazione includono:
+
+- **Corsa**: Corsa, Trail Running, Tapis roulant.
+- **Ciclismo**: Ciclismo, Mountain Bike, Ciclismo indoor.
+- **Nuoto**: Nuoto in piscina, Nuoto in acque libere.
+- **Recupero / Mobilità**: **Stretching** (per mobilità, foam rolling o recupero leggero; su Garmin viene sincronizzato come allenamento generico).
+- **Forza**: **Allenamento di forza** (passa automaticamente al costruttore forza e alla Libreria esercizi).
+
+Lo sport scelto determina le unità di target e i campi disponibili nell’editor. Poiché endurance e forza usano strutture incompatibili, passare dall’uno all’altro azzera il lavoro non salvato—scegli prima lo sport.
 
 <DocsScreenshot
   id="manual-workout-editor"
-  title="Editor manuale degli allenamenti"
-  description="Scegli lo sport, costruisci il lavoro strutturato, aggiungi note tecniche e confronta l'anteprima prima di salvare."
-  route="Piani → Piano manuale → Aggiungi allenamento"
+  title="Editor manuale allenamenti"
+  description="Configura fasi, target di passo o doppio target potenza + cadenza per il ciclismo, lunghezza vasca e note tecniche con anteprima visiva in tempo reale."
+  route="Calendario → + Aggiungi allenamento → Editor manuale allenamenti"
 />
 
-## 2. Aggiungi nome e note
+## 2. Aggiungi titolo e note tecniche
 
-Usa il nome per identificare rapidamente la sessione, ad esempio «Intervalli aerobici» o «Forza arti inferiori». Usa le note per le indicazioni testuali che non devono diventare struttura macchina:
+Dai all’allenamento un titolo breve e chiaro (fino a 160 caratteri), ad esempio *"Ripetute di soglia"* o *"Piscina aerobico 2000m"*. Inserisci le indicazioni discorsive in **Note** (consigliato fino a 800 caratteri):
 
-- Indicazioni tecniche.
-- Promemoria sull'attrezzatura.
-- Suggerimenti su nutrizione e idratazione.
-- Note su percorso o terreno.
-- Condizioni per interrompere o ridurre la sessione.
+- Promemoria su passo e tecnica.
+- Note su attrezzatura o piscina.
+- Indicazioni su alimentazione e idratazione.
+- Suggerimenti sul percorso o su come ridurre l’intensità in una giornata pesante.
 
-Non inserire testo discorsivo in un campo DSL. Le fasi dell'allenamento vanno in modalità Manuale o Regole; il contesto di allenamento va nelle note.
+Tieni il testo descrittivo in **Note**, mai mescolato dentro le righe di sintassi DSL.
 
-## 3. Costruisci un allenamento di endurance
+## 3. Costruisci un allenamento endurance (passo prioritario, lunghezza vasca, doppio target e limiti fasi)
 
-In modalità Manuale, aggiungi una fase o un modulo di ripetizione. Per ciascuna fase:
+In modalità **Manuale**, aggiungi fasi o blocchi di ripetute controllando l’anteprima live a destra:
 
-1. Scegli il tipo di fase, ad esempio riscaldamento, lavoro o recupero.
+1. Scegli il tipo di fase (riscaldamento, lavoro, recupero, defaticamento).
 2. Imposta durata o distanza.
-3. Aggiungi un obiettivo solo quando l'atleta dispone di un valore di riferimento affidabile.
-4. Per gli intervalli, usa un modulo di ripetizione invece di duplicare molte volte le stesse fasi di lavoro e recupero.
-5. Controlla il grafico mentre la struttura cambia.
+3. Scegli un target di intensità adatto allo sport:
+   - **Corsa e Nuoto (passo prioritario)**: preferisci zone di passo o intervalli di passo espliciti (`min/km` o `min/mi` nella corsa; `min/100m` o `min/100yd` nel nuoto) quando il passo si adatta bene alla sessione; anche la frequenza cardiaca è supportata. Corsa e nuoto usano **un solo target per fase**.
+   - **Lunghezza vasca nel nuoto in piscina**: conferma la lunghezza vasca (`25m`, `50m` o `25yd`—precompilata dal profilo). Ogni distanza di nuoto diversa dal riposo deve essere un **multiplo intero esatto di quella lunghezza** (ad esempio multipli di 50m in vasca da 50m, mai 25m o 75m).
+   - **Ciclismo (doppio target potenza + cadenza)**: le fasi di ciclismo supportano sia un target primario di **potenza** (`W` o `% FTP`) sia un target secondario opzionale di **cadenza** (`rpm`) nella stessa fase, oltre a velocità, frequenza cardiaca o target aperto.
+4. Usa un blocco **Ripeti** a un solo livello per gli intervalli—le ripetute annidate non sono supportate.
+5. Mantieni il totale delle fasi espanse entro **60 fasi consigliate** (limite massimo: **100 fasi espanse**) affinché orologi come Garmin eseguano l’allenamento senza problemi.
 
-Una struttura di endurance valida richiede almeno una fase significativa. Un obiettivo espresso come intervallo deve avere il valore iniziale minore o uguale a quello finale.
+Per i target a intervallo inserisci sempre il valore più basso prima di quello più alto. Calorie e cadenza non possono essere usate come condizioni di fine fase.
 
 ## 4. Costruisci un allenamento di forza
 
-Scegli **Allenamento di forza** per aprire il builder dedicato. Aggiungi esercizi e serie allenanti come descritto in [Allenamenti di forza](/it/docs/planning/strength-workouts). Per l'inserimento testuale, segui il [DSL per allenamenti di forza](/it/docs/planning/strength-workout-dsl).
+Scegli **Allenamento di forza** per passare al costruttore dedicato con accesso completo alla [Libreria esercizi di forza](/it/docs/guide/exercise-library). Leggi [Allenamenti di forza](/it/docs/planning/strength-workouts) per la modifica visuale o [DSL allenamenti di forza](/it/docs/planning/strength-workout-dsl) per la scrittura testuale.
 
-## 5. Usa la modalità Regole quando conviene
+## 5. Usa la modalità Regole (DSL) per scrivere velocemente in testo
 
-La modalità Regole accetta il DSL supportato per gli allenamenti. È utile per scrivere in modo compatto e riutilizzabile, ma non è un campo per note libere.
+Passa alla modalità **Regole** quando vuoi scrivere o incollare rapidamente una sessione strutturata:
 
-Prima di salvare in modalità Regole:
+- Scrivi una fase DSL valida per riga e lascia i commenti discorsivi in **Note**.
+- Valida il testo e controlla l’anteprima prima di salvare.
+- Segui [DSL allenamenti endurance](/it/docs/planning/workout-dsl) o [DSL allenamenti di forza](/it/docs/planning/strength-workout-dsl) per la sintassi esatta.
+- Puoi anche [preparare lo stesso DSL nell’editor pubblico allenamenti](/it/workout-editor) e incollarlo qui.
 
-- Mantieni un'istruzione per ciascuna espressione DSL supportata.
-- Inserisci le spiegazioni in linguaggio naturale nelle note.
-- Valida il risultato e controlla la struttura renderizzata.
-- Consulta il [DSL per allenamenti di endurance](/it/docs/planning/workout-dsl) o il [DSL per allenamenti di forza](/it/docs/planning/strength-workout-dsl) per la sintassi corretta.
-- Puoi [preparare prima lo stesso DSL nell'editor pubblico](/it/workout-editor) e poi incollarlo qui.
+## 6. Salva nel tuo piano di allenamento
 
-## 6. Salva
+Clicca **Salva** per inserire l’allenamento in quella data del Calendario. Se la sincronizzazione automatica verso l’orologio è attiva per la tua piattaforma e la sessione rientra nei prossimi 7 giorni, Trainingload.ai la invia automaticamente al tuo orologio o ciclocomputer collegato (vedi [Sincronizza allenamenti pianificati sui dispositivi](/it/docs/guide/workout-sync-to-devices)).
 
-Seleziona **Salva bozza**. Trainingload.ai valida l'allenamento prima di aggiungerlo alla bozza del piano.
-
-## Verifica l'allenamento salvato
+## Verifica l’allenamento salvato
 
 Controlla che:
 
-- L'etichetta dello sport sia corretta.
-- L'anteprima corrisponda alla sequenza di lavoro/recupero o alle serie di forza previste.
-- Le note restino separate dalla struttura.
-- L'allenamento salvato compaia nella settimana, nel giorno e nell'ordine corretti.
-- Il carico previsto sia presente solo quando esistono informazioni sufficienti.
+- L’allenamento compaia nella data e nell’ordine corretti sul **Calendario**.
+- Il badge dello sport (Corsa, Ciclismo, Nuoto, Stretching o Forza) sia giusto.
+- L’anteprima visiva rispecchi sequenza di fasi, target, lunghezza vasca (nel nuoto) o doppio target nel ciclismo.
+- Se la sessione cade nei prossimi 7 giorni con sincronizzazione attiva, non compaiano avvisi su fasi non supportate.
 
 ## Risoluzione dei problemi
 
-- **L'elenco degli sport contiene voci diverse dal previsto:** verifica di trovarti nell'editor manuale degli allenamenti del piano. L'elenco di creazione è limitato ai nove sport indicati sopra; le schermate di classificazione delle attività hanno un catalogo più ampio.
-- **Cambiare sport cancella la bozza:** le strutture di endurance e di forza non sono compatibili. Scegli prima lo sport e copia eventuali note o regole riutilizzabili prima di cambiare.
-- **L'anteprima endurance è vuota:** aggiungi almeno una fase significativa e verifica che durata/distanza e valori target siano validi.
-- **Un intervallo target viene rifiutato:** inserisci il valore più basso prima di quello più alto e controlla l'unità di misura per lo sport selezionato.
-- **«Inserisci un nome per ogni esercizio»:** compila il nome di tutti gli esercizi di forza; il testo segnaposto non viene salvato.
-- **Un esercizio di forza non si salva:** aggiungi almeno un gruppo di serie e almeno una serie allenante per ogni esercizio.
-- **Un errore della modalità Regole compare ancora in inglese:** non copiare il messaggio grezzo del server nelle note. Annota l'avviso visualizzato, lo sport selezionato e la riga DSL che genera l'errore per il supporto.
-- **L'allenamento salvato compare nel giorno sbagliato:** controlla data di inizio del piano, scostamento settimana/giorno, ordine della sessione e fuso orario dell'account.
+- **Un vecchio segnalibro del builder manuale ha reindirizzato al Calendario:** tutta la creazione manuale degli allenamenti ora vive direttamente sul Calendario—clicca **+ Aggiungi allenamento** su qualsiasi data.
+- **Cambiare sport ha azzerato la bozza:** le strutture di endurance e forza sono incompatibili. Scegli prima lo sport, oppure copia note o DSL che vuoi conservare prima di cambiare.
+- **Allenamento di nuoto in piscina rifiutato:** controlla la lunghezza vasca selezionata (`25m`, `50m` o `25yd`) e verifica che ogni distanza di nuoto non di riposo sia un multiplo intero esatto di quella lunghezza.
+- **Impossibile aggiungere un secondo target a una fase di corsa o nuoto:** il doppio target potenza + cadenza è disponibile solo per il **Ciclismo**; corsa e nuoto usano un solo target per fase.
+- **L’allenamento supera il limite di fasi o l’orologio lo rifiuta:** semplifica gli intervalli usando ripetute a un solo livello per restare entro 60 fasi espanse (limite massimo 100).
+- **Un intervallo target non si salva:** assicurati che il limite inferiore preceda quello superiore e controlla in [Profilo, soglie e zone](/it/docs/guide/profile-thresholds-zones) eventuali avvisi su zone di passo non valide.
+- **L’allenamento salvato è finito sul giorno sbagliato:** verifica il fuso orario dell’account in [Profilo, soglie e zone](/it/docs/guide/profile-thresholds-zones).
 
-## Domande frequenti
+## FAQ
 
-### Cos'è l'editor manuale degli allenamenti?
+### Da dove apro l’editor manuale degli allenamenti?
 
-È la schermata in-app per modificare un singolo allenamento pianificato in Trainingload. Scegli uno sport, aggiungi fasi di endurance o esercizi di forza, alleghi note di allenamento, controlli l'anteprima della sessione e la salvi su una settimana e un giorno specifici. L'[editor e builder di allenamenti](/it/workout-editor) pubblico è invece uno strumento separato per preparare bozze.
+Direttamente dal **Calendario**: clicca **+ Aggiungi allenamento** su una data qualsiasi oppure clicca un allenamento già pianificato per modificarlo.
 
-### Come modifico manualmente un allenamento in Trainingload?
+### Posso impostare sia potenza sia cadenza in una fase di ciclismo?
 
-Apri un allenamento modificabile del piano, scegli prima lo sport, poi aggiungi fasi o un modulo di ripetizione. Imposta durata o distanza, aggiungi un obiettivo solo quando la soglia è affidabile e usa un modulo di ripetizione per gli intervalli invece di copiare molte volte la stessa coppia di fasi.
+Sì. Le fasi di ciclismo supportano un target primario di potenza più un target secondario di cadenza. Corsa e nuoto utilizzano un singolo target.
 
-### L'editor in-app può creare sessioni di forza?
+### Come devo programmare sessioni di stretching o mobilità?
 
-Sì. Scegli **Allenamento di forza** per aprire il builder per la forza. Aggiungi esercizi con nome e almeno una serie allenante per esercizio. Per l'inserimento testuale usa il [DSL per allenamenti di forza](/it/docs/planning/strength-workout-dsl).
-
-### Modalità Manuale o modalità Regole?
-
-Usa la modalità Manuale se preferisci comporre le fasi con i controlli visuali. Usa la modalità Regole quando vuoi un DSL compatto e riutilizzabile. Non scrivere testo discorsivo nel campo DSL: quello va nelle note. Vedi il [DSL per allenamenti di endurance](/it/docs/planning/workout-dsl).
-
-### Perché cambiare sport ha azzerato la bozza?
-
-Le strutture di endurance e forza sono incompatibili. Scegli lo sport prima di inserire le fasi dettagliate e copia note o regole riutilizzabili prima di cambiarlo.
+Scegli **Stretching** come sport e aggiungi fasi a tempo con le indicazioni in Note. Quando viene inviato a Garmin, lo stretching si sincronizza come allenamento generico mantenendo durate e note di fase.
 
 ## Prossimi passi
 
-- [Prepara un allenamento strutturato nell'editor di allenamenti](/it/workout-editor) se vuoi prima un builder pubblico.
-- Prosegui con [Gestire lo stato del piano](/it/docs/planning/plan-lifecycle), poi attiva il piano quando l'intero programma è pronto.
-- Usa il [DSL per allenamenti di endurance](/it/docs/planning/workout-dsl) per la scrittura in modalità testo/regole.
-- Usa [Allenamenti di forza](/it/docs/planning/strength-workouts) per il builder visuale.
-- [Usa la revisione del Coach AI per regolare il carico di allenamento in sicurezza](/it/ai-training-plan) dopo aver completato la sessione.
+- Crea sessioni di palestra con supporto alla Libreria esercizi in [Allenamenti di forza](/it/docs/planning/strength-workouts).
+- Impara la scrittura testuale in [DSL allenamenti endurance](/it/docs/planning/workout-dsl).
+- Invia automaticamente i prossimi allenamenti all’orologio in [Sincronizza allenamenti pianificati sui dispositivi](/it/docs/guide/workout-sync-to-devices).
+- Approfondisci bozze in sospeso e importazioni in [Ciclo di vita del piano principale e importazioni](/it/docs/planning/plan-lifecycle).

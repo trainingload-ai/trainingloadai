@@ -247,3 +247,28 @@ it("separates a connected account from a failed activity import", () => {
   );
   expect(screen.getByText("Connected", { exact: true })).toBeVisible();
 });
+
+it("hides inbound planned-workout import and outbound activity relay while keeping planned-workout upload", async () => {
+  fixtures.status = {
+    connected: true,
+    authType: "oauth",
+    settings: {
+      importActivitiesAutomatically: true,
+      exportActivitiesAutomatically: false,
+      importPlannedWorkouts: false,
+      exportPlannedWorkouts: true,
+      importWellness: false,
+      importAthleteProfile: false,
+    },
+  };
+  mount();
+  expect(
+    screen.queryByText(messages.ThirdPartyConnections.intervalsIcu.syncPlannedWorkouts),
+  ).not.toBeInTheDocument();
+  expect(
+    screen.queryByText(messages.ThirdPartyConnections.intervalsIcu.exportActivities),
+  ).not.toBeInTheDocument();
+  expect(
+    screen.getByText(messages.ThirdPartyConnections.intervalsIcu.exportPlannedWorkouts),
+  ).toBeVisible();
+});

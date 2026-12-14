@@ -1,121 +1,126 @@
 ---
-title: Capire il VO2max effettivo nell'allenamento endurance
-description: Apri la vista di dettaglio del VO2max, esamina stime per attività e storico, distingui il valore attuale dalla previsione a quattro settimane e leggi l'incertezza mostrata.
-seoTitle: "Guida a storico e previsione VO2max | Trainingload.ai"
-seoDescription: "Scopri come usare le schede storiche del VO2max, le stime per attività, la proiezione a quattro settimane e il suo intervallo di riferimento, inclusi i casi senza previsione."
-keywords: ["VO2max effettivo", "previsione VO2max", "storico VO2max", "andamento prestazioni corsa", "guida Trainingload.ai"]
+title: Capire il VO2max effettivo negli sport di resistenza
+description: Apri la scheda VO2max e la finestra storico in Panoramica per esaminare le stime per singola corsa, passare tra finestre da 7 a 60 giorni, leggere la proiezione a quattro settimane e chiedere al Coach AI con contesto.
+seoTitle: "Guida a storico e previsioni VO2max | Trainingload.ai"
+seoDescription: "Apri la scheda VO2max e la finestra storico in Panoramica per controllare le stime per corsa, cambiare finestra 7–60 giorni, leggere la proiezione a 4 settimane e chiedere al Coach AI."
+keywords: ["VO2max effettivo", "previsione VO2max", "storico VO2max", "trend prestazioni corsa", "guida Trainingload.ai"]
 ---
 
-# Capire il VO2max effettivo nell'allenamento endurance
+# Capire il VO2max effettivo negli sport di resistenza
 
-Trainingload.ai usa i dati disponibili delle attività per stimare un valore di VO2max effettivo / VDOT. La vista di dettaglio ti aiuta a esaminarne lo storico e, quando sono disponibili abbastanza corse comparabili, una proiezione condizionata. Si tratta di stime basate su modelli, non di misurazioni di laboratorio né di risultati futuri garantiti.
+Trainingload.ai stima il tuo **VO2max effettivo / VDOT** a partire dai dati di passo e frequenza cardiaca registrati nelle corse, permettendoti di vedere se la forma aerobica nella corsa sta crescendo o restando stabile — e, quando hai abbastanza corse confrontabili, mostra una proiezione a quattro settimane. Trattandosi di una stima da modello basata su corse quotidiane, funziona al meglio per seguire il tuo trend nel tempo piuttosto che sostituire un test da laboratorio con analisi dei gas.
 
-[Apri la dashboard nella Demo](https://demo.trainingload.ai/en/dashboard), poi seleziona la scheda **VO2Max**. La disponibilità della previsione nella Demo dipende dai suoi dati correnti. Lo screenshot previsionale qui sotto usa dati di esempio renderizzati dall'app.
+Vuoi vedere la schermata in anteprima? [Apri Panoramica nella Demo](https://demo.trainingload.ai/en) e fai clic sulla scheda **VO2max** nella colonna **Stato attuale** per aprire la finestra storico. Lo screenshot della previsione qui sotto utilizza dati di esempio di corsa renderizzati dall'app.
 
 ## Prima di iniziare
 
-- Importa le attività di corsa recenti e attendi il completamento dell'elaborazione.
-- Controlla frequenza cardiaca massima, fonte di stima selezionata ed eventuale fattore di correzione nel profilo.
-- Usa attività con input affidabili e scopi comparabili, annotando eventuali cambi di sensori, terreno o impostazioni di stima.
-- Mantieni sempre distinti stime delle singole attività, valore attuale e previsione quando annoti le tue conclusioni.
+- Importa le corse recenti e attendi che terminino l'elaborazione. La proiezione a quattro settimane utilizza solo corse idonee: cambiare il filtro sport in Panoramica non genera previsioni per ciclismo o nuoto.
+- Controlla frequenza cardiaca massima, fonte di stima selezionata ed eventuale fattore di correzione VO2max in [Profilo, soglie e zone](/it/docs/guide/profile-thresholds-zones).
+- Quando leggi i trend, privilegia corse comparabili e tieni conto di variazioni di caldo, salite o sensori cardio.
 
-La previsione si basa su osservazioni di corsa idonee. Cambiare il filtro sport della dashboard non genera una previsione per ciclismo o nuoto.
+## 1. Controlla la scheda VO2max e la finestra storico in Panoramica
 
-## 1. Apri la vista di dettaglio VO2Max
+Nella colonna **Stato attuale** di **Panoramica**, la scheda **VO2max** mostra il valore attuale, il badge di livello e una breve anteprima **Previsto tra quattro settimane** quando la previsione è disponibile. (Se preferisci un grafico sempre visibile in Panoramica, fai clic su **Modifica dashboard** per spostare **VO2max** nella colonna sinistra con un grafico integrato a 7 / 14 / 30 giorni.)
 
-Nella dashboard individua **VO2Max** e seleziona la scheda. La vista di dettaglio include il valore attuale, l'eventuale proiezione a quattro settimane, il grafico, le schede temporali storiche, il testo esplicativo e **Chiedi al Coach**.
+Fai clic sulla scheda **VO2max** per aprire la **finestra storico VO2max** (un pannello dal basso su mobile), che raccoglie tutto in un unico posto:
 
-Il valore attuale può rimanere visibile anche quando non è disponibile alcuna previsione. Controlla il messaggio di disponibilità e verifica se il grafico contiene effettivamente stime future.
+- **VO2max attuale** e **Previsto tra quattro settimane**, insieme a direzione, fascia di incertezza e data di chiusura dello storico;
+- schede finestra storico a **7**, **14**, **30** e **60** giorni;
+- linea di tendenza storica, stime delle singole corse e curva proiettata a quattro settimane quando disponibile;
+- note esplicative e pulsante **Chiedi al Coach**.
 
-## 2. Scegli una finestra storica
+Il tuo valore attuale compare comunque anche quando non ci sono ancora abbastanza dati per la curva futura: controlla la nota di stato in cima alla finestra per vedere se la previsione è pronta. Per esaminare la stima di una singola corsa specifica, apri quell'allenamento in [Dettaglio attività](/it/docs/guide/activity-detail) e guarda la scheda **Passo**.
 
-Usa le schede da **7**, **14**, **30** o **60** giorni per selezionare lo storico registrato da esaminare. Inizia con una finestra che contenga diverse attività comparabili.
+## 2. Cambia le finestre storiche
 
-Quando è disponibile una previsione, il grafico mostra anche una finestra futura abbinata alla scheda scelta, con un limite massimo di 30 giorni: la scheda da 7 giorni, ad esempio, mostra una porzione futura più corta rispetto a quella da 30 giorni. Nel riepilogo, tuttavia, il valore **Tra quattro settimane** continua a riferirsi all'orizzonte completo di quattro settimane.
+Fai clic sulle schede **7**, **14**, **30** e **60** giorni sopra il grafico nella finestra storico. Partire da **30** o **60** giorni offre di solito abbastanza corse confrontabili per cogliere un trend reale senza reagire a una sola giornata storta.
+
+Quando è disponibile una previsione, l'arco futuro sul grafico si adatta alla scheda scelta (con un massimo di 30 giorni): la scheda 7 giorni mostra un segmento futuro più corto rispetto alla scheda 30 giorni, mentre **Previsto tra quattro settimane** in alto riporta sempre il punto finale a quattro settimane.
 
 <DocsScreenshot
   id="effective-vo2max-trend"
   title="Leggi separatamente valore attuale, storico e stime future"
-  description="Esempio sintetico di corsa. La vista di dettaglio mostra valore attuale, stima a quattro settimane e intervallo di riferimento, con sotto lo storico a 60 giorni e la curva futura disponibile."
+  description="Esempio di corsa. Fai clic sulla scheda VO2max in Panoramica per aprire la finestra storico con valore attuale, proiezione a quattro settimane, intervallo e schede storico 7–60 giorni."
   imageSrc="/docs/analysis/en/effective-vo2max-trend.webp"
-  imageAlt="Esempio di dettaglio VO2Max con valore attuale, stima a quattro settimane, intervallo di riferimento, punti storici delle attività e curva futura"
-  route="Dashboard → VO2Max → 60 giorni"
+  imageAlt="Esempio della finestra storico VO2max con valore attuale, stima a quattro settimane, intervallo di riferimento, punti delle attività storiche e curva futura"
+  route="Panoramica"
 />
 
-## 3. Identifica quale valore stai leggendo
+## 3. Cosa significa ogni numero
 
-| Voce mostrata | Cosa rappresenta |
+| Etichetta | Cosa mostra |
 | --- | --- |
-| VO2Max attuale | Il valore corrente visualizzato dal prodotto. |
-| Valori storici e punti attività | Le stime o i record disponibili per le date nella finestra storica scelta. |
-| Livello stimato attuale | Il livello stimato da un modello alla soglia storica quando il grafico offre questa lettura. |
-| Tra quattro settimane | Il punto finale della previsione a quattro settimane disponibile. |
-| Intervallo di riferimento o intervallo di previsione all'80% | L'intervallo associato alla previsione, etichettato in base al modello in uso. |
+| VO2max attuale | L'ultimo valore effettivo mostrato dal prodotto. |
+| Valori storici e punti attività | Stime delle singole corse disponibili nella finestra selezionata. |
+| Stima attuale | La linea di base adattata dal modello al termine dello storico registrato (mostrata quando disponibile). |
+| Previsto tra quattro settimane | Il punto proiettato a quattro settimane di distanza. |
+| Intervallo di riferimento o intervallo di previsione all'80% | La fascia di incertezza attorno alla proiezione, mostrata con l'etichetta esatta usata dal modello. |
 
-Il valore attuale mostrato dal prodotto e il livello stimato dal modello possono differire: leggi sempre etichetta e data prima di confrontarli. Un punto futuro non rappresenta un allenamento già completato.
+I punti delle singole corse oscillano facilmente con caldo, salite, vento o deriva del sensore ottico, quindi piccole differenze tra il valore attuale del prodotto e il livello stimato dal modello sono normali. Passa il puntatore su qualsiasi punto insolito per controllarne la data, poi apri quella corsa in **Attività** per verificare passo e battito prima di concludere che la forma sia cambiata.
 
-Passa il puntatore su un punto storico o futuro per leggerne i valori nel grafico. Per un punto storico insolito usa la data per cercare l'attività originale in **Attività** e controlla registrazione e fonte di stima prima di concludere che la tua fitness sia cambiata.
+## 4. Leggi insieme proiezione a quattro settimane e fascia
 
-## 4. Leggi la previsione e il suo intervallo
+Quando la proiezione è disponibile, leggi insieme **Previsto tra quattro settimane**, la direzione del cambiamento, la fascia di intervallo e la data di chiusura dello storico:
 
-Quando la proiezione è disponibile, il riepilogo mostra **Tra quattro settimane**, la direzione rispetto al valore attuale, l'intervallo associato e la data limite dello storico. Leggi tutti questi elementi insieme.
+- **Fascia di incertezza:** in base alla densità dei dati, la finestra la etichetta come **Intervallo di riferimento** oppure **Intervallo di previsione all'80%**. Entrambe le etichette indicano la naturale dispersione attorno alla previsione — più è ampia la fascia, maggiore è l'incertezza — quindi conserva l'etichetta esatta mostrata sullo schermo quando la annoti.
+- **Come differisce dalle previsioni PMC:** le [previsioni PMC](/it/docs/guide/pmc-forecast) proiettano il carico dagli allenamenti pianificati sul calendario, mentre la proiezione VO2max estrapola esclusivamente dal tuo storico di corse completate. Aggiungere allenamenti futuri sul calendario non sposta direttamente questa curva.
 
-Un **intervallo di riferimento** non è un intervallo di previsione calibrato all'80%. Se la pagina indica esplicitamente un **intervallo di previsione all'80%**, mantieni quell'etichetta quando lo riporti. Nessuna delle due etichette garantisce che il tuo valore futuro cadrà entro la fascia.
+Affianca il VO2max effettivo al carico PMC in Panoramica e all'esecuzione degli allenamenti: una crescita regolare del carico insieme a un VO2max effettivo in lieve salita è un ottimo segnale che stai assorbendo bene il blocco.
 
-La previsione segue le osservazioni storiche e le ipotesi del modello ed è separata dalla proiezione di carico basata sul calendario del PMC. Aggiungere un allenamento futuro non dimostra di per sé che il VO2Max migliorerà dell'importo mostrato.
+## 5. Quando la previsione non è disponibile
 
-Usa la stima come contesto di revisione e confrontala con l'esecuzione reale degli allenamenti e il carico di allenamento. Segui [Leggere storico e previsioni PMC](/it/docs/guide/pmc-forecast) per il flusso sul carico.
+Controlla il messaggio in cima alla finestra storico prima di toccare le impostazioni del profilo:
 
-## 5. Gestire una previsione non disponibile
-
-Leggi lo stato visualizzato prima di toccare le impostazioni:
-
-| Messaggio | Passo successivo |
+| Messaggio | Cosa fare |
 | --- | --- |
-| Serve più storico di corsa | Continua ad accumulare registrazioni di corsa idonee ed elaborate. Un solo valore attuale non basta come base previsionale. |
-| Servono nuove registrazioni di corsa | Verifica se le osservazioni idonee più recenti sono datate, poi importa attività recenti. |
-| Il metodo di calcolo è cambiato | Controlla fonte e impostazioni di correzione: possono servire nuove osservazioni comparabili. |
-| Previsione non disponibile | Continua a usare lo storico disponibile e verifica lo stato della richiesta o dei dati. |
+| Servono più registrazioni di corsa per una previsione a quattro settimane. | Continua a sincronizzare le corse completate; avere un valore attuale non significa sempre avere abbastanza corse per un trend. |
+| Nuove registrazioni di corsa aggiorneranno questa previsione. | Le corse idonee recenti stanno diventando datate: importa corse più nuove per aggiornare la proiezione. |
+| Servono più registrazioni con il metodo VO2max attuale. | Le impostazioni di fonte o correzione sono cambiate di recente; registra alcune corse comparabili sotto la nuova base. |
+| La previsione non è attualmente disponibile. | Continua a usare lo storico registrato e controlla l'elaborazione delle attività o aggiorna più tardi. |
 
-Un grafico storico vuoto può anche indicare che la finestra da 7 giorni non contiene osservazioni: prova una finestra più ampia prima di pensare che manchino tutti i dati. Stime mancanti non significano valori pari a zero.
+Se il grafico storico stesso appare vuoto nella scheda **7 giorni**, passa prima a **30** o **60** giorni: potresti semplicemente non avere corse idonee nell'ultima settimana (le stime mancanti restano vuote, non conteggiate come zero). Evita di ritoccare la frequenza cardiaca massima o i fattori di correzione solo per forzare la previsione, perché così rompi la confrontabilità tra periodi.
 
-Evita di modificare FC max o fattori di correzione solo per ottenere una previsione più gradita: cambiare impostazioni altera sia i valori sia la comparabilità storica.
+## 6. Chiedi al Coach AI riguardo al tuo trend
 
-## 6. Chiedi al Coach un parere sui dati
+Fai clic su **Chiedi al Coach** nella finestra storico VO2max per aprire il **Coach AI** con un prompt pronto che include livello attuale, storico recente e previsione a quattro settimane. Puoi anche aprire in qualsiasi momento il pannello laterale **Coach AI** (o il **Coach AI** a schermo intero) e chiedere al Coach di valutare il tuo trend VO2max recente e mostrare schede metriche in linea.
 
-Seleziona **Chiedi al Coach** nella vista di dettaglio. La domanda preparata riguarda livello attuale, variazioni storiche ed eventuale proiezione a quattro settimane: controllala e inviala se corrisponde a ciò che vuoi sapere.
+Prima di inviare, aggiungi eventuali date specifiche o corse chiave che vuoi farti spiegare, così il Coach separa i dati concreti da meteo, percorso o rumore del sensore. Cliccare su **Chiedi al Coach** non invia mai un messaggio da solo e non modifica calendario o soglie; qualsiasi modifica suggerita passa sempre dal normale [flusso di conferma del Coach AI](/it/docs/guide/ai-coach).
 
-Aggiungi le date e le attività che desideri chiarire e chiedi al Coach di separare i dati registrati dalle stime, segnalando il contesto mancante. Aprire questo link non invia automaticamente la domanda né applica modifiche al piano.
+## Verifica la tua interpretazione
 
-Prima di confermare una modifica proposta, verifica le prove delle attività, il contesto del piano e il normale [flusso di conferma del Coach AI](/it/docs/guide/ai-coach).
+Prima di trarre conclusioni di allenamento da questa finestra, verifica tre punti:
 
-## Verifica il risultato
+- Hai esaminato una finestra storica abbastanza lunga (di solito 30–60 giorni) invece di reagire a una sola corsa.
+- Hai separato i punti delle attività registrate dalla curva proiettata e osservato la fascia di intervallo mostrata.
+- Hai controllato i punti insoliti per caldo, terreno, picchi cardio o modifiche al profilo prima di considerarli un vero cambio di forma.
 
-Annota finestra storica, fonte di input, date rilevanti, valore attuale, disponibilità della previsione ed etichetta dell'intervallo. Dovresti saper distinguere con chiarezza quali osservazioni sostengono un andamento e quale parte resta una proiezione.
+## Risoluzione dei problemi
 
-## Domande frequenti
+### Perché un vecchio segnalibro alla pagina autonoma del VO2max reindirizza a Panoramica?
 
-### Perché il riepilogo a quattro settimane resta uguale quando scelgo 7 giorni?
+La precedente pagina metrica autonoma è stata integrata in **Panoramica**, quindi i vecchi segnalibri rimandano direttamente a **Panoramica**. Fai clic sulla scheda **VO2max** direttamente in **Panoramica** per aprire la finestra completa con storico e proiezione a quattro settimane, oppure chiedi al **Coach AI** in chat.
 
-La scheda cambia la finestra del grafico. Il riepilogo continua a indicare il traguardo a quattro settimane, mentre il grafico mostra una porzione più breve della proiezione disponibile.
+### Perché Previsto tra quattro settimane resta uguale quando seleziono 7 giorni?
+
+Il riepilogo in alto riporta sempre il punto finale a quattro settimane; cambiare tra le schede 7, 14, 30 o 60 giorni modifica soltanto quanta storia e curva futura compaiono nel grafico sotto.
 
 ### Perché c'è un valore attuale ma nessuna previsione?
 
-Il valore attuale e la previsione hanno requisiti di dati diversi. La previsione può non essere disponibile se le osservazioni di corsa sono insufficienti, troppo vecchie, non comparabili o non utilizzabili dal modello.
+Mostrare un valore attuale richiede meno storico rispetto a proiettare quattro settimane in avanti. Troppe poche corse, corse recenti datate o una modifica recente delle impostazioni di stima possono nascondere temporaneamente la proiezione.
 
-### Perché una singola attività si discosta dall'andamento?
+### Perché una singola corsa è molto lontana dalla linea di tendenza?
 
-La stima di una singola attività e il livello corrente di un modello sintetizzano prove diverse. Controlla fonte, qualità del sensore, terreno e scopo di quella sessione, e confronta più registrazioni omogenee invece di valutare un intero blocco da un solo punto.
+Le stime per singola corsa riflettono il rapporto passo/frequenza cardiaca di quel giorno specifico e possono oscillare con caldo, vento, salite o una fascia cardio allentata. Apri la corsa originale per controllare la qualità del sensore e osserva più sedute anziché un solo punto anomalo.
 
-### Un allenamento pianificato modifica questa previsione?
+### Pianificare allenamenti futuri modifica questa previsione?
 
-Il PMC stima il carico futuro dagli allenamenti programmati e dalle abitudini. La proiezione VO2Max si basa invece sul proprio modello di osservazioni storiche: non trattare i due calcoli come equivalenti.
+No. Il PMC proietta il carico di allenamento futuro dagli allenamenti pianificati, mentre la proiezione VO2max si basa unicamente sullo storico delle corse completate.
 
-### Perché differisce dal mio orologio o da un test in laboratorio?
+### Perché differisce dal mio orologio o da un test di laboratorio?
 
-Possono utilizzare metodi, input e date diversi. Mantieni coerente ogni serie nel tempo. Leggi [VO2 Max](/it/docs/metrics/maximal-oxygen-uptake) per i concetti di misurazione e stima.
+Orologi, piattaforme e laboratori usano formule, dati cardio e date di test differenti. Affidati a una sola serie coerente per seguire i progressi nel tempo. Per approfondire come viene definito e stimato il VO2 max, vedi [VO2 Max](/it/docs/metrics/maximal-oxygen-uptake).
 
-## Continua
+## Prossimi passi
 
 - [Leggere storico e previsioni PMC](/it/docs/guide/pmc-forecast)
 - [Dettaglio attività](/it/docs/guide/activity-detail)

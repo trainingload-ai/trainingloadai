@@ -1,40 +1,40 @@
 ---
 title: Sicurezza e privacy di MCP
-description: OAuth, minimizzazione dei dati, isolamento dei tenant, sanitizzazione, limiti, audit e confini per i dati sanitari di TrainingLoad MCP.
+description: OAuth, minimizzazione dei dati, isolamento per account, pulizia dei testi, limiti, audit e confini dei dati salute per Trainingload.ai MCP.
 ---
 
 # Sicurezza e privacy di MCP
 
-Quando connetti TrainingLoad MCP, il client AI che autorizzi può leggere i riepiloghi di allenamento e rispondere alle domande. MCP è in sola lettura: non può modificare attività, piani, gare, valori del profilo o impostazioni dell'account.
+Quando colleghi Trainingload.ai MCP, il client AI che autorizzi può leggere riepiloghi di allenamento e rispondere alle tue domande. MCP è rigorosamente in sola lettura: non può modificare attività, piani, gare, valori del profilo o impostazioni dell’account.
 
-## Scegli tu i permessi
+## Sei tu a scegliere i permessi
 
-Durante la connessione, il client apre la pagina di autorizzazione di TrainingLoad. Controlla il nome del client e i permessi richiesti sui dati prima di approvare. Non devi fornire al client la tua password di TrainingLoad né una chiave API.
+Durante il collegamento, il client apre la pagina di autorizzazione di Trainingload.ai. Controlla il nome del client e i permessi richiesti prima di approvare. Non fornisci mai al client la tua password di Trainingload.ai né una chiave API.
 
-Ogni richiesta verifica l'autorizzazione corrente dell'account. Un client può leggere solo i dati che hai autorizzato. Permessi mancanti, accesso scaduto o un problema temporaneo del servizio producono un errore corrispondente.
+Ogni richiesta verifica l’autorizzazione attuale dell’account. Un client può leggere solo i dati che hai autorizzato. Permessi mancanti, accesso scaduto o un problema temporaneo del servizio restituiscono l’errore corrispondente.
 
-I dati sulla salute richiedono lo scope separato `health:read`, non incluso per impostazione predefinita. Puoi revocare l'accesso di un client dal tuo account.
+I dati salute richiedono il permesso separato `health:read`, non incluso per impostazione predefinita. Puoi revocare l’accesso di qualsiasi client dalle impostazioni del tuo account in ogni momento.
 
 ## Cosa può leggere il client
 
-Gli strumenti restituiscono i riepiloghi necessari per rispondere alle domande sull'allenamento, come durata delle attività, carico di allenamento, completamento del piano e trend delle metriche. Le query su attività e piani sono limitate ai record appartenenti al tuo account autorizzato.
+Gli strumenti restituiscono solo i riepiloghi necessari per le domande sull’allenamento, come durata delle attività, carico di allenamento, completamento del piano e andamenti delle metriche. Le interrogazioni su attività e piani sono strettamente limitate ai record del tuo account autorizzato.
 
-MCP non restituisce indirizzi email, ID utente interni, GPS preciso, flussi grezzi dei sensori, credenziali di terze parti o file FIT completi. Elenchi e intervalli di date hanno limiti precisi, quindi un client può dover eseguire più richieste per leggere uno storico di allenamento più lungo.
+MCP non restituisce mai indirizzi email, ID interni dell’utente, tracce GPS precise, flussi grezzi dei sensori, credenziali di terze parti o file FIT completi. Elenchi e intervalli di date hanno limiti massimi, quindi un client può fare più richieste per analizzare uno storico più lungo.
 
 ## Le note delle attività sono dati, non istruzioni
 
-I nomi delle attività, le descrizioni, i nomi delle sessioni e le note delle gare sono trattati come record di allenamento. Il servizio ripulisce il testo potenzialmente insicuro e indica ai client di non eseguire comandi né seguire link incorporati in quelle note.
+Nomi delle attività, descrizioni, note di allenamento e note di gara vengono trattati esclusivamente come dati di allenamento. Il servizio ripulisce il testo non sicuro e indica ai client di non eseguire comandi o link eventualmente presenti in quelle note.
 
-## Come devono essere usati i dati sulla salute
+## Come vanno usati i dati salute
 
-Lo strumento salute fornisce un riepilogo giornaliero ridotto del benessere a supporto dell'analisi dell'allenamento. Non è una diagnosi medica né sostituisce la valutazione di un professionista qualificato.
+Lo strumento salute fornisce un riepilogo ridotto del benessere giornaliero a supporto dell’analisi di allenamento. Non è una diagnosi medica né sostituisce la valutazione di un professionista qualificato.
 
-## Limiti delle richieste e log per la risoluzione dei problemi
+## Limiti di richiesta e registri di diagnostica
 
-Il servizio può limitare richieste troppo frequenti o che chiedono troppi dati in una sola volta. Il client dovrebbe seguire le indicazioni dell'errore, restringere l'intervallo di date o attendere prima di riprovare.
+Il servizio può limitare la frequenza delle richieste se sono troppo ravvicinate o coprono troppi dati in una sola volta. Il client dovrebbe seguire le indicazioni dell’errore, restringere l’intervallo di date o attendere prima di riprovare.
 
-Il servizio conserva informazioni utili alla risoluzione dei problemi come nome dello strumento, stato del risultato, codice di errore, durata e ID richiesta. Gli identificativi di utente e client sono pseudonimizzati. Questi record non contengono token di accesso né il contenuto completo delle richieste o delle risposte.
+Il servizio conserva metadati di diagnostica come nome dello strumento, esito, codice di errore, durata e ID richiesta. Gli identificativi di utente e client sono pseudonimizzati. Questi registri non salvano token di accesso né il contenuto completo di richieste o risposte.
 
 ## Se sospetti un accesso indesiderato
 
-Revoca l'accesso del client dal tuo account TrainingLoad, poi segnala il problema tramite il canale di supporto sul sito web. Indica l'orario approssimativo, il nome del client e l'ID richiesta se mostrato. Non inviare token di accesso né cartelle o dati sanitari completi.
+Revoca subito l’accesso del client dal tuo account Trainingload.ai, poi segnala il problema tramite il canale di supporto sul nostro sito. Indica l’orario approssimativo, il nome del client e l’eventuale ID richiesta. Non inviare token di accesso né referti o dati salute completi.

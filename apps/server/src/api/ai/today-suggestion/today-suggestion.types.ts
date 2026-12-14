@@ -15,7 +15,7 @@ import type {
   WeatherAttribution,
 } from '@/weather/weather.types';
 
-export const TODAY_SUGGESTION_POLICY_VERSION = 'today-shared-facts-v10';
+export const TODAY_SUGGESTION_POLICY_VERSION = 'today-shared-facts-v11';
 
 export type TodaySuggestionConstraintCode =
   | 'NEVER_RECORDED_ACTIVITY'
@@ -23,12 +23,41 @@ export type TodaySuggestionConstraintCode =
   | 'ACTIVITY_PROCESSING_PENDING'
   | 'TODAY_WORKOUT_COMPLETED'
   | 'TODAY_WORKOUT_AVAILABLE'
+  | 'TODAY_DAY_MARKER_REST'
+  | 'TODAY_DAY_MARKER_SICK'
+  | 'TODAY_DAY_MARKER_INJURED'
+  | 'TODAY_DAY_MARKER_VACATION'
   | 'NO_ACTIVE_PLAN'
   | 'WAITING_FOR_USER'
   | 'WAITING_FOR_DATA'
   | 'HIGH_CONCERN'
   | 'AI_DISABLED'
   | 'ACCESS_DENIED';
+
+export type TodaySuggestionDayMarkerFact = {
+  date: string;
+  type: 'REST' | 'SICK' | 'INJURED' | 'VACATION' | 'NOTE';
+  note: string | null;
+  updatedAt?: string | null;
+};
+
+export type TodaySuggestionPendingDraftItemFact = {
+  kind: 'ADD' | 'UPDATE' | 'DELETE' | 'SKIP';
+  id: string;
+  name: string | null;
+  sportType: string | null;
+  originalDate: string | null;
+  targetDate: string | null;
+  durationMinutes: number | null;
+};
+
+export type TodaySuggestionPendingDraftFact = {
+  draftId: string;
+  revision: number;
+  stage: string;
+  totalEditCount: number;
+  affectingTodayOrTomorrow: TodaySuggestionPendingDraftItemFact[];
+};
 
 export type TodaySuggestionWorkoutFact = {
   id: string;
@@ -53,6 +82,8 @@ export type TodaySuggestionConstraintProjection = {
   featureAllowed: boolean;
   aiState?: string;
   factHash: string;
+  memoryRevision?: string;
+  trainingFactVersion?: string | null;
   constraintHash: string;
   continuityHash: string;
   validUntil: Date;
@@ -69,6 +100,9 @@ export type TodaySuggestionConstraintProjection = {
   } | null;
   todayWorkouts: TodaySuggestionWorkoutFact[];
   tomorrowWorkouts: TodaySuggestionWorkoutFact[];
+  dayMarkers?: TodaySuggestionDayMarkerFact[];
+  pendingCalendarDraft?: TodaySuggestionPendingDraftFact | null;
+  pendingCalendarDraftReadStatus?: 'AVAILABLE' | 'UNAVAILABLE';
   latestActivityId: string | null;
   matchingActivityId?: string | null;
   latestActivityAt: string | null;

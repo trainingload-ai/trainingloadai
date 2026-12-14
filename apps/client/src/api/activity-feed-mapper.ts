@@ -178,11 +178,15 @@ export function mapV2ActivityListItem(row: any): V2ActivityListItem {
         ? row.timezone.trim()
         : null,
     duration:
-      typeof row?.duration === "number"
-        ? row.duration
-        : typeof row?.elapsedTime === "number"
-          ? row.elapsedTime
-          : null,
+      typeof row?.movingTime === "number"
+        ? row.movingTime
+        : typeof row?.timerTime === "number"
+          ? row.timerTime
+          : typeof row?.duration === "number"
+            ? row.duration
+            : typeof row?.elapsedTime === "number"
+              ? row.elapsedTime
+              : null,
     distance: typeof row?.distance === "number" ? row.distance : null,
     load: finiteNumber(row?.load),
     ascent: finiteNumber(row?.ascent),

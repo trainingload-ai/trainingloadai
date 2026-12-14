@@ -1,68 +1,103 @@
 "use client";
 
-import { ChevronRight, type LucideIcon } from "lucide-react";
+import { ArrowRight01Icon } from "@hugeicons/core-free-icons";
+import { HugeIcon, type HugeIconData } from "@/components/ui/huge-icon";
 import type { ReactNode } from "react";
+import { Link } from "@/i18n/navigation";
 import { cn } from "@/lib/utils";
 
 export function CoachPreviewCard({
   title,
   subtitle,
-  icon: Icon,
+  icon,
   actionLabel,
   onOpen,
+  href,
+  onNavigate,
   children,
   actions,
   disabled = false,
   actionsClassName,
+  trailingValue,
 }: {
   title: string;
   subtitle?: string;
-  icon: LucideIcon;
+  icon: HugeIconData;
   actionLabel?: string;
   onOpen?: () => void;
+  href?: string;
+  onNavigate?: () => void;
   children?: ReactNode;
   actions?: ReactNode;
   disabled?: boolean;
   actionsClassName?: string;
+  trailingValue?: ReactNode;
 }) {
+  const interactive = Boolean((onOpen || href) && !disabled);
   return (
     <article
       className={cn(
-        "relative w-full min-w-0 space-y-3 rounded-control bg-muted/75 p-3",
-        onOpen && !disabled && "hover:bg-muted",
+        "relative w-full min-w-0 rounded-card bg-card px-4 py-3 shadow-card transition-colors",
+        children ? "space-y-2" : "",
+        interactive && "tap-feedback hover:bg-muted/60",
       )}
     >
-      <header className="flex items-start gap-2.5">
-        <Icon
+      <header className="flex items-center gap-2">
+        <HugeIcon
+          icon={icon}
           aria-hidden
-          className="mt-0.5 size-4 shrink-0 text-muted-foreground"
+          className="size-4 shrink-0 text-muted-foreground"
         />
         <div className="min-w-0 flex-1">
-          <h3 className="break-words text-sm font-semibold">
-            {onOpen ? (
-              <button
-                type="button"
-                disabled={disabled}
-                onClick={disabled ? undefined : onOpen}
-                className="text-start after:absolute after:inset-0 after:rounded-control disabled:cursor-default focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-ring"
-              >
-                {title}
-                {actionLabel ? (
-                  <span className="sr-only"> · {actionLabel}</span>
-                ) : null}
-              </button>
-            ) : (
-              title
-            )}
-          </h3>
-          {subtitle ? (
-            <p className="mt-0.5 text-xs text-muted-foreground">{subtitle}</p>
-          ) : null}
+          <div className="flex min-w-0 items-baseline gap-2">
+            <h3 className="truncate text-xs font-semibold text-foreground">
+              {/* Keep tap feedback on the card so pointer:coarse scale/filter rules do not trap after:inset-0 inside the title trigger. */}
+              {onOpen ? (
+                <button
+                  type="button"
+                  disabled={disabled}
+                  data-tap-feedback="false"
+                  onClick={disabled ? undefined : onOpen}
+                  className="text-start after:absolute after:inset-0 after:rounded-card disabled:cursor-default focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-ring"
+                >
+                  {title}
+                  {actionLabel ? (
+                    <span className="sr-only"> · {actionLabel}</span>
+                  ) : null}
+                </button>
+              ) : href && !disabled ? (
+                <Link
+                  href={href}
+                  data-tap-feedback="false"
+                  onClick={onNavigate}
+                  className="text-start after:absolute after:inset-0 after:rounded-card focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-ring"
+                >
+                  {title}
+                  {actionLabel ? (
+                    <span className="sr-only"> · {actionLabel}</span>
+                  ) : null}
+                </Link>
+              ) : (
+                title
+              )}
+            </h3>
+            {subtitle ? (
+              <p className="truncate text-caption text-muted-foreground">
+                {subtitle}
+              </p>
+            ) : null}
+          </div>
         </div>
-        {onOpen && !disabled ? (
-          <ChevronRight
+        {trailingValue ? (
+          <div className="flex shrink-0 items-baseline gap-2 text-right tabular-nums">
+            {trailingValue}
+          </div>
+        ) : null}
+        {interactive ? (
+          <HugeIcon
+            icon={ArrowRight01Icon}
             aria-hidden
-            className="mt-0.5 size-4 shrink-0 text-muted-foreground"
+            className="size-4 shrink-0 text-muted-foreground"
           />
         ) : null}
       </header>
@@ -89,10 +124,10 @@ export function CoachPreviewMetrics({
       {items.map(({ label, value }) => (
         <div
           key={label}
-          className="min-w-0 rounded-control bg-background/65 px-2.5 py-2"
+          className="min-w-0 rounded-control bg-surface px-3 py-2"
         >
           <dt className="text-xs text-muted-foreground">{label}</dt>
-          <dd className="mt-0.5 break-words text-sm font-semibold tabular-nums">
+          <dd className="mt-1 break-words text-sm font-semibold tabular-nums">
             {value}
           </dd>
         </div>

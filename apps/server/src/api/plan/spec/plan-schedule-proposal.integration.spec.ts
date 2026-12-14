@@ -1,7 +1,8 @@
 import { fork, type ChildProcess } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { resolve } from 'node:path';
-import { PrismaClient } from '@prisma/client';
+import { PrismaClient, type Prisma } from '@prisma/client';
+import { ConfigService } from '@nestjs/config';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import { ActivityAiReviewService } from '@/api/activity/activity-ai-review.service';
 import { ActivityReadService } from '@/api/activity/activity-read.service';
@@ -28,7 +29,7 @@ import { addCalendarDays } from '@shared/plan-calendar';
 import type { PlanQualityContract } from '@shared/plan-quality';
 import { planByIdTool } from '../../ai/core/tools/planById.tool';
 import { planActiveTool } from '../../ai/core/tools/planActive.tool';
-import { presentIndependentWorkoutDraftTool } from '../../ai/core/tools/presentIndependentWorkoutDraft.tool';
+import { seedLegacyWorkout } from './legacy-calendar.fixture';
 import { AiService } from '../../ai/ai.service';
 import { CoachBranchingService } from '../../ai/coach-branching.service';
 import { CoachStateContextService } from '../../ai/coach-state-context.service';
@@ -315,7 +316,7 @@ describe('remaining schedule / PostgreSQL', () => {
       } as any,
     };
   }
-  it('replays an independent creation without duplicating or recreating a removed workout', async () => {
+  it('replays a legacy creation on the primary plan without duplicating or recreating a removed workout', async () => {
     const input = {
       idempotencyKey: randomUUID(), scheduledDate: '2099-11-24', sportType: 'RUN' as const,
       name: 'Independent easy run', text: 'work 20m',
@@ -327,81 +328,188 @@ describe('remaining schedule / PostgreSQL', () => {
     expect(replay.workout?.id).toBe(first.workout!.id);
     await expect(f.service.createIndependentWorkout('user', { ...input, name: 'Different run' })).rejects.toThrow('already used');
     const calendar = await f.service.listScheduledWorkouts('user', input.scheduledDate, input.scheduledDate);
-    expect(calendar.independent.map((workout) => workout?.id)).toEqual([first.workout!.id]);
-    await f.service.deleteIndependentWorkout('user', first.workout!.id);
+    const planId = (await f.service.getActivePlan('user')).plan!.id;
+    expect(calendar.independent).toEqual([]);
+    expect(calendar.inPlan).toMatchObject([{ id: first.workout!.id, planId }]);
+    await f.service.updatePlan('user', planId, {
+      deletedWorkoutIds: [first.workout!.id],
+    });
     await expect(f.service.createIndependentWorkout('user', input)).rejects.toThrow('already processed');
   });
 
-  it('resumes an edited coach workout draft and confirms the same version only once', async () => {
-    const { binding } = await running(1);
-    const dto = { scheduledDate: '2099-11-24', sportType: 'RUN' as const, name: 'Original', text: 'work 20m' };
-    const { draftId } = await presentIndependentWorkoutDraftTool.execute({
-      session: { user: { id: 'user' } }, sid: binding.sid, currentUserMessageId: binding.userMessageId, planService: f.service,
-    } as never, dto);
-    const draft = await f.service.getIndependentWorkoutDraft('user', draftId);
-    expect(draft).toMatchObject({ state: 'READY', revision: 1 });
-    await expect(f.service.createIndependentWorkoutDraft('user', binding.sid, binding.userMessageId, dto)).resolves.toEqual(draft);
-    await expect(f.service.getIndependentWorkoutDraft('other', draft.id)).rejects.toThrow('Draft not found');
-    await expect(f.service.listScheduledWorkouts('user', dto.scheduledDate, dto.scheduledDate)).resolves.toMatchObject({ independent: [] });
-    const updated = await f.service.transitionIndependentWorkoutDraft('user', draft.id, {
-      action: 'SAVE', expectedRevision: 1, workout: { ...dto, name: 'Revised', text: 'work 30m' },
-    });
-    await expect(f.service.getIndependentWorkoutDraft('user', draft.id)).resolves.toEqual(updated);
-    await expect(f.service.transitionIndependentWorkoutDraft('user', draft.id, {
-      action: 'CONFIRM', expectedRevision: 1,
-    })).rejects.toThrow('Draft version changed');
-    const confirm = { action: 'CONFIRM' as const, expectedRevision: updated.revision };
-    const [first, second] = await Promise.all([
-      f.service.transitionIndependentWorkoutDraft('user', draft.id, confirm),
-      f.service.transitionIndependentWorkoutDraft('user', draft.id, confirm),
+  const targetDate = '2099-11-24';
+  function prescription(name: string) {
+    return {
+      sportType: 'RUN',
+      name,
+      definition: {
+        kind: 'FREEFORM' as const,
+        version: 1 as const,
+        source: 'TEXT' as const,
+        text: 'Easy run 20m',
+      },
+    };
+  }
+  async function pendingWorkout() {
+    const { planId } = await running(1);
+    const candidateKey = randomUUID();
+    const initial = await f.drafts.begin('user', planId);
+    const draft = await f.drafts.patch(
+      'user',
+      planId,
+      initial.id,
+      initial.revision,
+      [
+        {
+          kind: 'ADD',
+          candidateKey,
+          targetDate,
+          workout: prescription('Original'),
+        },
     ]);
-    expect(first).toMatchObject({ state: 'APPLIED', revision: 3 });
+    return { planId, draft, candidateKey };
+  }
+
+  it('resumes an edited coach workout draft and confirms the same version only once', async () => {
+    const { planId, draft, candidateKey } = await pendingWorkout();
+    await expect(f.drafts.current('other', planId)).resolves.toBeNull();
+    await expect(f.drafts.begin('user', planId)).resolves.toMatchObject({
+      id: draft.id,
+      revision: draft.revision,
+    });
+    await expect(
+      f.service.listScheduledWorkouts('user', targetDate, targetDate),
+    ).resolves.toEqual({ independent: [], inPlan: [] });
+    const updated = await f.drafts.patch(
+      'user',
+      planId,
+      draft.id,
+      draft.revision,
+      [
+        {
+          kind: 'UPDATE',
+          workoutId: candidateKey,
+          expectedRevision: 0,
+          targetDate,
+          workout: prescription('Revised'),
+        },
+      ],
+    );
+    await expect(f.drafts.current('user', planId)).resolves.toMatchObject({
+      id: draft.id,
+      revision: updated.revision,
+      edits: [{ kind: 'ADD', candidateKey, workout: { name: 'Revised' } }],
+    });
+    const reviewed = await f.drafts.review(
+      'user',
+      planId,
+      draft.id,
+      updated.revision,
+    );
+    expect(reviewed.stage).toBe('READY');
+    await expect(
+      f.drafts.confirm('user', planId, draft.id, draft.revision),
+    ).rejects.toMatchObject({ response: { code: 'CALENDAR_DRAFT_CHANGED' } });
+    const confirm = () =>
+      f.drafts.confirm('user', planId, draft.id, reviewed.revision);
+    const [first, second] = await Promise.all([confirm(), confirm()]);
+    expect(first).toMatchObject({
+      stage: 'APPLIED',
+      receipt: { addedWorkoutCount: 1 },
+    });
     expect(second).toEqual(first);
-    await expect(f.service.listScheduledWorkouts('user', dto.scheduledDate, dto.scheduledDate)).resolves.toMatchObject({
-      independent: [expect.objectContaining({ id: first.workoutId, name: 'Revised', planId: null })],
+    await expect(
+      f.service.listScheduledWorkouts('user', targetDate, targetDate),
+    ).resolves.toMatchObject({
+      independent: [],
+      inPlan: [{ name: 'Revised', planId }],
     });
   });
 
-  it('keeps an expired independent draft out of the schedule and prevents confirmation after discard', async () => {
-    const { binding } = await running(1);
-    const workout = { scheduledDate: '2099-11-24', sportType: 'RUN' as const, text: 'work 20m' };
-    const draft = await f.service.createIndependentWorkoutDraft('user', binding.sid, binding.userMessageId, workout);
-    await prisma.independentWorkoutDraft.update({
-      where: { id: draft.id },
-      data: { workout: { ...draft.workout, scheduledDate: '2000-01-01' } },
-    });
-    await expect(f.service.getIndependentWorkoutDraft('user', draft.id)).resolves.toMatchObject({ state: 'EXPIRED' });
-    const confirm = { action: 'CONFIRM' as const, expectedRevision: 1 };
-    await expect(f.service.transitionIndependentWorkoutDraft('user', draft.id, confirm))
-      .rejects.toThrow('Draft is no longer available');
-    const discard = { action: 'DISCARD' as const, expectedRevision: 1 };
-    const discarded = await f.service.transitionIndependentWorkoutDraft('user', draft.id, discard);
-    expect(discarded).toMatchObject({ state: 'DISCARDED', revision: 2, workoutId: null });
-    await expect(f.service.transitionIndependentWorkoutDraft('user', draft.id, discard)).resolves.toEqual(discarded);
-    await expect(f.service.transitionIndependentWorkoutDraft('user', draft.id, confirm)).rejects.toThrow('Draft version changed');
-    await expect(f.service.listScheduledWorkouts('user', '2000-01-01', workout.scheduledDate))
-      .resolves.toMatchObject({ independent: [] });
+  it('keeps an expired addition out of the schedule and rejects confirmation after discard', async () => {
+    const { planId, draft } = await pendingWorkout();
+    const later = jest
+      .spyOn(Date, 'now')
+      .mockReturnValue(Date.parse('2099-11-25T12:00:00Z'));
+    try {
+      const current = await f.drafts.current('user', planId);
+      expect(current).toMatchObject({
+        edits: [],
+        rollover: { removedChanges: 1 },
+      });
+      await expect(
+        f.drafts.confirm('user', planId, draft.id, draft.revision),
+      ).rejects.toMatchObject({ response: { code: 'CALENDAR_DRAFT_CHANGED' } });
+      const discarded = await f.drafts.discard(
+        'user',
+        planId,
+        draft.id,
+        current!.revision,
+      );
+      expect(discarded.stage).toBe('DISCARDED');
+      await expect(
+        f.drafts.confirm('user', planId, draft.id, discarded.revision),
+      ).rejects.toMatchObject({ response: { code: 'CALENDAR_DRAFT_CHANGED' } });
+      await expect(
+        f.service.listScheduledWorkouts('user', targetDate, targetDate),
+      ).resolves.toEqual({ independent: [], inPlan: [] });
+    } finally {
+      later.mockRestore();
+    }
   });
 
-  it('applies only one terminal transition when a user confirms and discards the same workout draft', async () => {
-    const { binding } = await running(1);
-    const workout = { scheduledDate: '2099-11-24', sportType: 'RUN' as const, text: 'work 20m' };
-    const draft = await f.service.createIndependentWorkoutDraft('user', binding.sid, binding.userMessageId, workout);
+  it('allows only one terminal transition when confirming and discarding the same reviewed draft', async () => {
+    const { planId, draft } = await pendingWorkout();
+    const reviewed = await f.drafts.review(
+      'user',
+      planId,
+      draft.id,
+      draft.revision,
+    );
     const results = await Promise.allSettled([
-      f.service.transitionIndependentWorkoutDraft('user', draft.id, { action: 'CONFIRM', expectedRevision: 1 }),
-      f.service.transitionIndependentWorkoutDraft('user', draft.id, { action: 'DISCARD', expectedRevision: 1 }),
+      f.drafts.confirm('user', planId, draft.id, reviewed.revision),
+      f.drafts.discard('user', planId, draft.id, reviewed.revision),
     ]);
     expect(results.filter(({ status }) => status === 'fulfilled')).toHaveLength(1);
-    const final = await f.service.getIndependentWorkoutDraft('user', draft.id);
-    expect(final.revision).toBe(2);
-    const schedule = await f.service.listScheduledWorkouts('user', workout.scheduledDate, workout.scheduledDate);
-    expect(schedule.independent.map((row) => row?.id)).toEqual(final.workoutId ? [final.workoutId] : []);
-    expect(final.state).toBe(final.workoutId ? 'APPLIED' : 'DISCARDED');
+    expect(results.find(({ status }) => status === 'rejected')).toMatchObject({
+      reason: { response: { code: 'CALENDAR_DRAFT_CHANGED' } },
+    });
+    await expect(f.drafts.current('user', planId)).resolves.toBeNull();
+    const schedule = await f.service.listScheduledWorkouts(
+      'user',
+      targetDate,
+      targetDate,
+    );
+    expect(schedule.inPlan).toHaveLength(
+      results[0].status === 'fulfilled' ? 1 : 0,
+    );
+    expect(schedule.independent).toEqual([]);
+  });
+
+  it('cannot publish through retired independent draft routes', async () => {
+    const { draft } = await pendingWorkout();
+    await expect(
+      f.service.getIndependentWorkoutDraft('user', draft.id),
+    ).rejects.toMatchObject({ status: 404 });
+    await expect(
+      f.service.listIndependentWorkoutDrafts('user'),
+    ).resolves.toEqual([]);
+    for (const action of ['SAVE', 'CONFIRM', 'DISCARD'] as const) {
+      await expect(
+        f.service.transitionIndependentWorkoutDraft('user', draft.id, {
+          action,
+          expectedRevision: draft.revision,
+        }),
+      ).rejects.toMatchObject({ status: 410 });
+    }
+    await expect(
+      f.service.listScheduledWorkouts('user', targetDate, targetDate),
+    ).resolves.toEqual({ independent: [], inPlan: [] });
   });
 
   it('rejects an outdated independent edit after a concurrent update', async () => {
     const input = { scheduledDate: '2099-11-24', sportType: 'RUN' as const, name: 'Original', text: 'work 20m' };
-    const first = (await f.service.createIndependentWorkout('user', input)).workout!;
+    const first = await seedLegacyWorkout(prisma, input);
     const edit = { ...input, expectedRevision: first.revision };
     const results = await Promise.allSettled([
       f.service.updateIndependentWorkout('user', first.id, { ...edit, name: 'First edit' }),
@@ -417,11 +525,11 @@ describe('remaining schedule / PostgreSQL', () => {
 
   it('keeps an independent workout unchanged on forbidden edits and moves it once to a valid occupied date', async () => {
     const input = { scheduledDate: '2099-11-24', sportType: 'RUN' as const, name: 'Original', text: 'work 20m' };
-    const original = (await f.service.createIndependentWorkout('user', input)).workout!;
+    const original = await seedLegacyWorkout(prisma, input);
     const target = '2099-12-01';
-    const existing = (await f.service.createIndependentWorkout('user', {
+    const existing = await seedLegacyWorkout(prisma, {
       ...input, scheduledDate: target, name: 'Other workout',
-    })).workout!;
+    });
     const edit = { ...input, expectedRevision: original.revision, scheduledDate: target, name: 'Rescheduled run' };
     await expect(f.service.updateIndependentWorkout('other', original.id, edit)).rejects.toThrow('refresh the calendar');
     await expect(f.service.updateIndependentWorkout('user', original.id, { ...edit, scheduledDate: '2099-02-30' }))
@@ -447,6 +555,11 @@ describe('remaining schedule / PostgreSQL', () => {
     const input = { idempotencyKey: randomUUID(), scheduledDate: '2099-11-24', sportType: 'RUN' as const,
       name: 'Joining run', text: 'work 20m' };
     const first = (await f.service.createIndependentWorkout('user', input)).workout!;
+    // Reproduce a pre-migration receipt whose workout has not yet joined the plan.
+    await prisma.planWorkout.update({
+      where: { id: first.id },
+      data: { planId: null },
+    });
     await f.service.attachWorkoutToPlan('user', planId, first.id);
     await expect(f.service.createIndependentWorkout('user', input)).resolves.toMatchObject({
       workout: { id: first.id, planId, revision: first.revision + 1 },
@@ -458,9 +571,11 @@ describe('remaining schedule / PostgreSQL', () => {
   nativeIt('keeps an independent workout outside the plan when automatic activity matching completes first', async () => {
     const { planId } = await running(1);
     const date = '2099-11-24';
-    const original = (await f.service.createIndependentWorkout('user', {
-      scheduledDate: date, sportType: 'RUN', name: 'Independent run', text: 'work 30m',
-    })).workout!;
+      const original = await seedLegacyWorkout(prisma, {
+        scheduledDate: date,
+        name: 'Independent run',
+        text: 'work 30m',
+      });
     const activity = await prisma.activity.create({
       data: {
         userId: 'user', hashId: 'attach-racing-with-automatic-match', sportType: 'RUN',
@@ -473,7 +588,15 @@ describe('remaining schedule / PostgreSQL', () => {
     const attachment = await raceWithPlanWriteCheckpoint(
       prisma,
       (hold) => {
-        jest.spyOn(links, 'create').mockImplementationOnce(async (...args) => {
+          type Create = PlanActivityLinkRepository['create'];
+          const writer: {
+            create(
+              ...args: Parameters<Create>
+            ): Promise<Awaited<ReturnType<Create>>>;
+          } = links;
+          jest
+            .spyOn(writer, 'create')
+            .mockImplementationOnce(async (...args) => {
           const link = await createLink(...args);
           await hold();
           return link;
@@ -872,7 +995,7 @@ describe('remaining schedule / PostgreSQL', () => {
     }
   });
 
-  it('keeps review evidence and rolling decisions stable until a calendar proposal is confirmed', async () => {
+  it('keeps review evidence and the calendar revision stable until a calendar proposal is confirmed', async () => {
     const d = await running(1, { periodWeeks: 3 });
     const workout = await prisma.planWorkout.findFirstOrThrow({
       where: { planId: d.planId },
@@ -915,9 +1038,15 @@ describe('remaining schedule / PostgreSQL', () => {
     const digests = new ReviewDigestContextService(execution, reviews);
     const summary = new PlanSummaryService(prisma as never, loads, plans, workouts);
     const activityReview = new ActivityAiReviewService(
-      prisma as never, undefined as never, profiles, pmc,
-      undefined as never, undefined as never, loads, undefined as never,
+      prisma as never,
+      undefined as never,
+      profiles,
+      pmc,
+      undefined as never,
+      loads,
+      undefined as never,
       { getRecordSeriesStats: async () => ({}) } as never,
+      new ConfigService(),
     );
     const periods = [
       { scale: 'daily', type: 'DAILY', start: '2099-11-22' },
@@ -944,7 +1073,13 @@ describe('remaining schedule / PostgreSQL', () => {
           userId: 'user', contextId: branch.contextId, anchorDate: context.anchor.anchorDate,
           recentEvents: context.recentEvents,
         })).decisions,
-        rollingRevision: (await f.starts.automationSnapshot(
+        calendarRevision: (
+          await prisma.planWorkoutChangeRevision.findUniqueOrThrow({
+            where: { userId: 'user' },
+          })
+        ).calendarRevision,
+        externalRevision: (
+          await f.starts.automationSnapshot(
           'user', d.planId, '2099-11-22', '2099-11-28', prisma,
         )).revision,
         reports,
@@ -969,7 +1104,9 @@ describe('remaining schedule / PostgreSQL', () => {
     const decision = await prisma.coachDecision.create({
       data: {
         branchId: branch.id, contextId: branch.contextId,
-        decisionType: 'PLAN_SCHEDULE', state: 'PROPOSED', payload: preview.decisionPayload,
+        decisionType: 'PLAN_SCHEDULE',
+        state: 'PROPOSED',
+        payload: preview.decisionPayload as Prisma.InputJsonValue,
       },
     });
     await prisma.$transaction((tx) => f.proposals.claimDecision({
@@ -996,7 +1133,9 @@ describe('remaining schedule / PostgreSQL', () => {
     });
     await f.starts.confirmCalendarAdjustment('user', d.planId, decision.id, refreshed.versionId);
     const applied = await passiveInputs();
-    expect(applied.rollingRevision).not.toBe(before.rollingRevision);
+    // Moving an unlinked PLANNED row changes the calendar, not external training evidence.
+    expect(applied.calendarRevision).toBeGreaterThan(before.calendarRevision);
+    expect(applied.externalRevision).toBe(before.externalRevision);
     expect(applied.reports.map(({ report }) => report?.reviewWindow.planned)).toEqual([0, 0, 0]);
     expect(applied.reports.map(({ reviewFactHash }) => reviewFactHash))
       .not.toEqual(before.reports.map(({ reviewFactHash }) => reviewFactHash));
@@ -1016,7 +1155,9 @@ describe('remaining schedule / PostgreSQL', () => {
     await f.starts.confirmCalendarAdjustment('user', planId, id, saved.versionId);
     const committed = await prisma.planWorkoutChangeRevision.findUniqueOrThrow({ where: { userId: 'user' } });
     expect(committed.calendarAdjustmentVersionId).toBe(saved.versionId);
-    expect(committed.calendarRevision).toBeGreaterThan(before?.calendarRevision ?? 0n);
+    expect(committed.calendarRevision).toBeGreaterThan(
+      before?.calendarRevision ?? BigInt(0),
+    );
     const bus = new EventEmitter2();
     const worker = new CalendarAdjustmentSyncWorker(prisma as never, bus);
     const delivery: string[] = [];
@@ -1099,7 +1240,8 @@ describe('remaining schedule / PostgreSQL', () => {
     const decision = await prisma.$transaction(async (tx) => {
       const proposed = await tx.coachDecision.create({ data: {
         branchId: branch.id, contextId: branch.contextId, decisionType: 'PLAN_SCHEDULE',
-        state: 'PROPOSED', payload: preview.decisionPayload,
+          state: 'PROPOSED',
+          payload: preview.decisionPayload as Prisma.InputJsonValue,
       } });
       await f.proposals.claimDecision({
         previewId: preview.previewId, decisionId: proposed.id, userId: 'user', sourcePlanId: d.planId, tx,
@@ -1374,50 +1516,33 @@ describe('remaining schedule / PostgreSQL', () => {
     );
     expect(move.impact.reasons).toEqual([]);
     await expect(
-      f.starts.openCalendarMoveCoach('user', d.planId, move.previewId),
+      f.starts.openCalendarMoveCoach('other', d.planId, move.previewId),
     ).rejects.toThrow();
-    let authorized = true;
-    Object.defineProperty(f.starts, 'automationAccess', {
-      value: {
-        assertAllowed: async () => {
-          if (!authorized) throw new Error('Plan advice required');
-        },
-      },
-      configurable: true,
-    });
-    try {
-      const session = await f.starts.openCalendarMoveCoach(
-        'user',
-        d.planId,
-        move.previewId,
-        true,
-      );
-      const sessionRow = () => prisma.aiCoachSession.findUniqueOrThrow({
+    const session = await f.starts.openCalendarMoveCoach(
+      'user',
+      d.planId,
+      move.previewId,
+      true,
+    );
+    const sessionRow = () =>
+      prisma.aiCoachSession.findUniqueOrThrow({
         where: { userId_id: { userId: 'user', id: session.sid } },
       });
-      expect((await sessionRow()).type).toBe('BACKGROUND');
-      await expect(
-        f.starts.openCalendarMoveCoach('user', d.planId, move.previewId),
-      ).resolves.toEqual(session);
-      expect((await sessionRow()).type).toBe('CHAT');
-      await expect(
-        f.starts.calendarCoachSession('other', session.sid),
-      ).rejects.toThrow();
-      authorized = false;
-      await expect(
-        f.starts.calendarCoachSession('user', session.sid),
-      ).rejects.toThrow('Plan advice required');
-      authorized = true;
-      await f.starts.cancelCalendarMove('user', d.planId, move.previewId);
-      await expect(
-        f.starts.calendarCoachSession('user', session.sid),
-      ).rejects.toThrow();
-    } finally {
-      Object.defineProperty(f.starts, 'automationAccess', {
-        value: undefined,
-        configurable: true,
-      });
-    }
+    expect((await sessionRow()).type).toBe('BACKGROUND');
+    await expect(
+      f.starts.openCalendarMoveCoach('user', d.planId, move.previewId),
+    ).resolves.toEqual(session);
+    expect((await sessionRow()).type).toBe('CHAT');
+    await expect(
+      f.starts.calendarCoachSession('other', session.sid),
+    ).rejects.toThrow();
+    await f.starts.cancelCalendarMove('user', d.planId, move.previewId);
+    await expect(
+      f.starts.calendarCoachSession('user', session.sid),
+    ).rejects.toThrow();
+    await expect(
+      f.starts.openCalendarMoveCoach('user', d.planId, move.previewId),
+    ).rejects.toThrow('does not have an open coaching request');
   });
 
   it('rechecks an expired move against the current workout in its original coaching session', async () => {
@@ -1517,7 +1642,7 @@ describe('remaining schedule / PostgreSQL', () => {
         contextId: branch.contextId,
         decisionType: 'PLAN_SCHEDULE',
         state: 'PROPOSED',
-        payload: draft.decisionPayload,
+          payload: draft.decisionPayload as Prisma.InputJsonValue,
       },
     });
     await prisma.planProposalPreview.update({ where: { id: draft.previewId }, data: { decisionId: decision.id } });
@@ -1655,7 +1780,7 @@ describe('remaining schedule / PostgreSQL', () => {
         contextId: branch.contextId,
         decisionType: 'PLAN_SCHEDULE',
         state: 'APPROVED',
-        payload: preview.decisionPayload,
+        payload: preview.decisionPayload as Prisma.InputJsonValue,
       },
     });
     await prisma.$transaction((tx) =>
@@ -1792,15 +1917,17 @@ describe('remaining schedule / PostgreSQL', () => {
                 input: {
                   decisionId: decision.id,
                   branchId: d.binding.branchId,
-                  payload: preview.decisionPayload,
+                  payload: preview.decisionPayload as Prisma.InputJsonValue,
                 },
               },
             ],
           },
         },
       });
-      const ai = Object.assign(Object.create(AiService.prototype) as AiService, {
+      const ai = Object.create(AiService.prototype) as AiService;
+      Object.assign(ai, {
         coachBranching: branches,
+        i18n: { t: (key: string) => key },
         aiDataConsent: { assertGranted: async () => undefined },
       });
       const message = {
@@ -2346,10 +2473,9 @@ describe('remaining schedule / PostgreSQL', () => {
         else await expect(operation).rejects.toThrow();
       }
       if (beforeAllowed) {
-        await f.write.createIndependentWorkout('user', {
+        await seedLegacyWorkout(prisma, {
           scheduledDate: '2099-11-22',
-          sportType: 'RUN',
-          definition: workout(15),
+          durationSeconds: 15 * 60,
         });
         const updateFirstDayWorkout = (minutes: number, revision: number) =>
           f.service.updatePlan('user', d.planId, {
@@ -2732,6 +2858,8 @@ describe('remaining schedule / PostgreSQL', () => {
         changedWorkoutCount: 210,
         preservedWorkoutCount: 0,
       });
+      if (!('identityMap' in receipt))
+        throw new Error('Missing schedule identity map');
       expect(receipt.identityMap).toHaveLength(210);
       const final = await prisma.planWorkout.findMany({
         where: { planId: d.planId },
@@ -2785,7 +2913,7 @@ describe('remaining schedule / PostgreSQL', () => {
           contextId: branch.contextId,
           decisionType: 'PLAN_SCHEDULE',
           state: 'APPROVED',
-          payload: preview.decisionPayload,
+          payload: preview.decisionPayload as Prisma.InputJsonValue,
         },
       });
       await prisma.$transaction((tx) =>
@@ -2879,21 +3007,9 @@ describe('remaining schedule / PostgreSQL', () => {
   });
   it('reports a related independent rest-day conflict as unmanaged without changing or globally forbidding that course', async () => {
     const d = await running(1);
-    const related = await f.write.createIndependentWorkout('user', {
+    const related = await seedLegacyWorkout(prisma, {
       scheduledDate: '2099-11-23',
-      sportType: 'RUN',
       name: 'Separate easy run',
-      definition: {
-        kind: 'FREEFORM',
-        version: 1,
-        source: 'STRUCTURE',
-        structure: {
-          kind: 'FREEFORM',
-          version: 1,
-          text: 'Easy',
-          durationSeconds: 1800,
-        },
-      },
     });
     d.request.scheduleConstraints = {
       version: 1,
@@ -2915,7 +3031,7 @@ describe('remaining schedule / PostgreSQL', () => {
       {
         code: 'UNAVAILABLE_DATE',
         date: '2099-11-23',
-        workoutId: related.workout!.id,
+        workoutId: related.id,
         planId: null,
         name: 'Separate easy run',
         managed: false,
@@ -2926,8 +3042,7 @@ describe('remaining schedule / PostgreSQL', () => {
       preview.presentation.relatedCalendarConflicts,
     );
     expect(
-      (await f.write.getIndependentWorkoutDetail('user', related.workout!.id))
-        .workout,
+      (await f.write.getIndependentWorkoutDetail('user', related.id)).workout,
     ).toMatchObject({
       planId: null,
       scheduledDate: '2099-11-23',
@@ -2942,6 +3057,7 @@ describe('remaining schedule / PostgreSQL', () => {
         where: { planId: d.planId },
         orderBy: { dayOffset: 'desc' },
       });
+      let proposals = f.proposals;
       if (kind === 'linked') {
         const activity = await prisma.activity.create({
           data: {
@@ -2959,18 +3075,31 @@ describe('remaining schedule / PostgreSQL', () => {
             activityId: activity.id,
           },
         });
-      } else
-        await prisma.plan.create({
-          data: {
-            userId: 'user',
-            title: 'Successor',
-            periodWeeks: 1,
-            status: 'SCHEDULED',
-            startDate: new Date('2099-11-24'),
-            supersedesPlanId: d.planId,
+      } else {
+        // Exercise the legacy successor read rule without violating the single-plan index.
+        const historical = prisma.$extends({
+          query: {
+            plan: {
+              async findUnique({ args, query }) {
+                const row = await query(args);
+                return row?.id === d.planId && args.include?.supersededBy
+                  ? {
+                      ...row,
+                      supersededBy: {
+                        status: 'SCHEDULED',
+                        startDate: new Date('2099-11-24'),
+                      },
+                    }
+                  : row;
+              },
+            },
           },
         });
-      const preview = await f.proposals.createPreview(
+        proposals = planStartFixture(
+          historical as unknown as PrismaClient,
+        ).proposals;
+      }
+      const preview = await proposals.createPreview(
         'user',
         d.request,
         d.binding,
@@ -2987,7 +3116,7 @@ describe('remaining schedule / PostgreSQL', () => {
         { sourceWorkoutId: w.id, expectedRevision: w.revision },
       ];
       await expect(
-        f.proposals.createPreview('user', d.request, d.binding),
+        proposals.createPreview('user', d.request, d.binding),
       ).rejects.toThrow(/protected/);
     },
   );

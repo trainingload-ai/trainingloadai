@@ -9,7 +9,7 @@ function MobileMePageSkeleton() {
         <Skeleton className="ml-auto h-8 w-[170px] rounded-lg" />
       </div>
 
-      <div className="grid grid-cols-4 rounded-control bg-muted p-0.5">
+      <div className="grid grid-cols-4 rounded-control bg-muted p-1">
         {Array.from({ length: 4 }).map((_, index) => (
           <Skeleton
             key={index}

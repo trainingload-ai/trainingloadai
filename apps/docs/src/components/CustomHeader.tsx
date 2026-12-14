@@ -6,15 +6,17 @@ import Image from "next/image";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ThemeSwitcher } from "./ThemeSwitcher";
-import { HeaderLocaleSwitcher } from "./HeaderLocaleSwitcher";
+import {
+  CustomHeaderLocaleLink,
+  CustomHeaderLocaleSwitcher,
+} from "./CustomHeaderLocaleLink";
 import { useHeaderDisclosure } from "@/hooks/use-header-disclosure";
 import { ReleaseBanner } from "./ReleaseBanner";
 // import { BlackFridayBanner } from "./BlackFridayBanner";
-import { useParams, usePathname, useSearchParams } from "next/navigation";
+import { useParams, usePathname } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { localePrefix } from "@/lib/locale-url";
-import { persistLocalePreference } from "@/lib/locale-preference";
-import { buildLocalePathname, LOCALE_OPTIONS } from "@/lib/locale-options";
+import { LOCALE_OPTIONS } from "@/lib/locale-options";
 import type { NewUserGiftValues } from "@/lib/offer-content";
 
 const DISCORD_INVITE_URL = "https://discord.gg/m3asfGU7G";
@@ -75,7 +77,6 @@ export function CustomHeader({
   const tPlan = useTranslations("runningPlanPages.labels");
   const params = useParams();
   const pathname = usePathname();
-  const searchParams = useSearchParams();
   const langParam = params?.lang;
   const lang =
     typeof langParam === "string"
@@ -148,15 +149,6 @@ export function CustomHeader({
   });
   const currentLocale =
     LOCALE_OPTIONS.find((option) => option.key === lang) ?? LOCALE_OPTIONS[0];
-
-  const buildLangHref = (targetLang: string) => {
-    const locale = LOCALE_OPTIONS.find((option) => option.key === targetLang);
-    const nextPath = locale
-      ? buildLocalePathname(pathname, locale.key)
-      : buildLocalePathname(pathname, "en");
-    const qs = searchParams.toString();
-    return qs ? `${nextPath}?${qs}` : nextPath;
-  };
 
   return (
     <header
@@ -265,10 +257,9 @@ export function CustomHeader({
 
         {/* Right side - Icons and Login */}
         <div className="hidden lg:flex lg:items-center lg:gap-x-1.5">
-          <HeaderLocaleSwitcher
+          <CustomHeaderLocaleSwitcher
             lang={lang}
             pathname={pathname}
-            query={searchParams.toString()}
             showIcon
           />
 
@@ -458,15 +449,13 @@ export function CustomHeader({
                       const active = lang === opt.key;
 
                       return (
-                        <Link
+                        <CustomHeaderLocaleLink
                           key={opt.key}
-                          href={buildLangHref(opt.key)}
-                          prefetch={false}
-                          aria-current={active ? "true" : undefined}
-                          onClick={() => {
-                            persistLocalePreference(opt.key);
-                            closeMobileMenu();
-                          }}
+                          targetLang={opt.key}
+                          pathname={pathname}
+                          active={active}
+                          label={opt.label}
+                          onSelect={closeMobileMenu}
                           className={[
                             "flex min-h-10 items-center rounded-compact px-3 text-sm transition-colors",
                             "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60",
@@ -474,9 +463,7 @@ export function CustomHeader({
                               ? "bg-secondary font-semibold text-neutral-950 dark:text-white"
                               : "text-neutral-600 hover:bg-secondary/70 hover:text-neutral-900 dark:text-neutral-300 dark:hover:text-white",
                           ].join(" ")}
-                        >
-                          {opt.label}
-                        </Link>
+                        />
                       );
                     })}
                   </div>

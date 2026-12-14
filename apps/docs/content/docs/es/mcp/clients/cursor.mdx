@@ -1,11 +1,11 @@
 ---
 title: Conectar Cursor
-description: Configura el servidor MCP remoto de TrainingLoad en el archivo mcp.json de Cursor.
+description: Configura el servidor MCP remoto de Trainingload.ai en el archivo mcp.json de Cursor.
 ---
 
 # Conectar Cursor
 
-Añade lo siguiente a `~/.cursor/mcp.json` en macOS o Linux, conservando cualquier otro servidor que ya tengas configurado:
+Añade esto a `~/.cursor/mcp.json` en macOS/Linux, conservando tus demás servidores existentes:
 
 ```json
 {
@@ -17,8 +17,8 @@ Añade lo siguiente a `~/.cursor/mcp.json` en macOS o Linux, conservando cualqui
 }
 ```
 
-Reinicia Cursor o actualiza los servidores desde la configuración de MCP y completa TrainingLoad OAuth cuando se te solicite. Tras activar las herramientas, pregunta: «Muestra la tendencia de mi estado de forma en carrera este año, mis zonas de entrenamiento actuales y mi marca personal de 5 km.»
+Reinicia Cursor o refresca los servidores desde los ajustes MCP y completa el OAuth de Trainingload.ai cuando aparezca el aviso. Tras activar las herramientas, pregunta: «Muestra mi tendencia de forma en carrera este año, mis zonas actuales y mi mejor marca en 5 km.»
 
-Si sigue desconectado, valida el JSON y la URL, y vuelve a autenticarte desde los ajustes de MCP de Cursor. No fijes ningún token de acceso en `headers`.
+Si sigue desconectado, valida el JSON y la URL y vuelve a autenticarte desde los ajustes MCP de Cursor. Nunca fijes un token dentro de `headers`.
 
-[Guía oficial de MCP para Cursor](https://docs.cursor.com/context/model-context-protocol)
+[Guía oficial MCP de Cursor](https://docs.cursor.com/context/model-context-protocol)

@@ -1,18 +1,38 @@
 ---
-title: COROS MCP
-description: Self-host 不开启 COROS MCP。
-seoTitle: "Self-host 不开启 COROS MCP：请改用 Garmin 或 Intervals"
-seoDescription: Trainingload.ai Self-host 不开启 COROS MCP。请使用 Intervals.icu 或 Garmin Personal API。
-keywords: ["COROS MCP", "自托管"]
+title: 在自托管版导入 COROS 数据
+description: 自托管版暂不支持直连 COROS 或 COROS MCP，但可通过导出 FIT 文件上传或借助 Intervals.icu 自动中转导入活动。
+seoTitle: "在自托管版导入 COROS 数据：文件上传与 Intervals.icu 中转"
+seoDescription: Trainingload.ai 自托管版暂不支持直连 COROS 或 COROS MCP。本文介绍如何通过导出 FIT 文件或借助 Intervals.icu 将 COROS 活动导入自托管实例。
+keywords: ["COROS 导入", "COROS 自托管", "COROS FIT 上传", "Intervals.icu 中转"]
 ---
 
-# COROS 连接
+# 在自托管版导入 COROS 数据
 
-自托管版目前不支持直接连接 COROS。你可以从来源平台导出受支持的 FIT、TCX 或 GPX 活动文件，再[上传到 Trainingload.ai](/zh/docs/guide/upload-activity-files)。
+Trainingload.ai 自托管版目前不支持直连 COROS OAuth，也不启用 COROS MCP。如果你使用 COROS 手表记录训练，可以通过下面两种方式把数据导入本地自托管实例。
 
-自托管目前支持的个人连接：
+## 方式一：导出 FIT 文件后手动上传（最直接）
 
-- [Intervals.icu](/zh/docs/self-host/configuration)
-- [Garmin Personal API](/zh/docs/self-host/garmin-personal-api)
+适合只想定期汇总训练或一次性导入历史记录的场景：
 
-云服务用户请查看[平台连接指南](/zh/docs/guide/connect-third-party-platforms)。
+1. 打开 COROS Training Hub（网页端）或 COROS App，找到需要导出的活动记录，选择导出为 **FIT** 文件（也支持 TCX、GPX）。
+2. 打开你的自托管 Trainingload.ai，按[上传活动文件](/zh/docs/guide/upload-activity-files)将文件拖入上传即可。
+
+FIT 文件保留了完整的功率、心率、步频、圈数和 GPS 轨迹，导入后的图表与负荷计算与云端一致。
+
+## 方式二：通过 Intervals.icu 自动中转同步（推荐日常使用）
+
+如果你希望每次跑完或骑完都能自动同步到自托管实例，可以借助 Intervals.icu 中转：
+
+1. 在 [Intervals.icu](https://intervals.icu) 账号设置中绑定你的 COROS 账号，让 COROS 活动自动同步到 Intervals.icu。
+2. 在自托管版 Trainingload.ai 中按[配置指南](/zh/docs/self-host/configuration#连接-intervalsicu)填入你的 Intervals.icu 个人 API Key 并开启同步。
+
+这样一来，COROS 记录的新活动会自动流转到你的自托管实例，同时还能使用 Intervals.icu 的计划课表同步功能。
+
+## 自托管版目前支持的直连方式
+
+- [Intervals.icu](/zh/docs/self-host/configuration#连接-intervalsicu)（个人 API Key，支持活动、健康数据与计划课表同步）
+- [Garmin Personal API](/zh/docs/self-host/garmin-personal-api)（个人 API Key，只读活动与睡眠/HRV 等恢复数据）
+
+## 需要 COROS 直连与自动推表？
+
+如果你希望免中转直接通过 COROS OAuth 同步活动，并自动把未来 7 天的计划课表推送到 COROS 手表，可以使用 Trainingload.ai 云服务，具体步骤见[平台连接指南](/zh/docs/guide/connect-third-party-platforms#连接-coros)。

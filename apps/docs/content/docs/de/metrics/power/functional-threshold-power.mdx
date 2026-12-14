@@ -1,77 +1,76 @@
 ---
 title: "Functional Threshold Power (FTP)"
-description: "Functional Threshold Power (FTP) ist ein praxisnaher Schwellenwert für Leistungszonen, die Schätzung der Trainingsbelastung und die Steuerung von Radeinheiten."
-keywords: ["FTP", "Functional Threshold Power", "FTP Test", "FTP Rechner", "Laktatschwelle", "20-Minuten-Test", "CP60", "Leistungsschwelle"]
+description: "Functional Threshold Power (FTP) ist ein praxisnaher Schwellenwert für Leistungszonen, Trainingsbelastung und strukturiertes Radtraining."
+keywords: ["FTP", "Functional Threshold Power", "FTP Test", "FTP Rechner", "Laktatschwelle", "20 Minuten Test", "CP60", "Leistungsschwelle"]
 ---
 
 # Functional Threshold Power (FTP)
 
-Im Ausdauersport dient die **funktionelle Schwelle** als praxisnaher Richtwert nahe der Grenze zwischen stabiler und zunehmend ermüdender Belastung. Sie wird genutzt, um Trainingszonen festzulegen, die Trainingsbelastung zu berechnen und zu verfolgen, ob sich deine Schwellenleistung verbessert.
+Im Ausdauersport ist die **funktionelle Schwelle** ein praxisnaher Anker nahe der Grenze zwischen stabiler und rasch ermüdender Arbeit. Sie dient dazu, Trainingszonen festzulegen, Trainingsbelastung zu schätzen und Leistungsfortschritte an der Schwelle zu verfolgen.
 
-Zwei verbreitete Begriffe sind **FTP** für das Radfahren und **rFTP** für das Laufen.
+Die zwei gängigsten Begriffe sind **FTP** fürs Radfahren und **rFTP** fürs Laufen.
 
 ## Functional Threshold Power (FTP)
 
-**FTP** bezeichnet üblicherweise die Schwellenleistung beim Radfahren. Sie wird meist als die **höchste Durchschnittsleistung beschrieben, die du rund 60 Minuten lang halten kannst** – in der Praxis bleibt sie jedoch eine Schätzung, die von Testmethode, Pacing, Ermüdung und aktuellem Trainingsstand abhängt.
+**FTP** bezeichnet meist die Rad-Schwellenleistung. Häufig wird sie als die **höchste Durchschnittsleistung über rund 60 Minuten** beschrieben – in der Praxis ist sie jedoch ein Schätzwert, der von Testmethode, Pacing, Ermüdung und aktuellem Training abhängt.
 
 ### Warum sie wichtig ist
--   **Physiologischer Anker**: FTP liegt grob im Bereich der [Laktatschwelle (LT)](/de/docs/metrics/physiology/lactate-threshold). Darunter kannst du in der Regel deutlich länger arbeiten; darüber baut sich Ermüdung rascher auf.
--   **Referenz für relative Intensität**: Ob deine FTP bei 400 W oder 150 W liegt – Prozentangaben der FTP machen Einheiten innerhalb deines eigenen Fitnesskontexts vergleichbar. Die meisten leistungsbasierten Trainingspläne arbeiten mit FTP-Prozenten (z. B. Zone 2 ≈ 55–75 % FTP).
+- **Physiologischer Anker:** FTP liegt grob im Bereich der [Laktatschwelle (LT)](/de/docs/metrics/physiology/lactate-threshold). Darunter lässt sich deutlich länger arbeiten, darüber steigt die Ermüdung rasch an.
+- **Relative Intensitätsreferenz:** Egal ob dein FTP bei 400 W oder 150 W liegt – Prozentwerte vom FTP machen Workouts für dein persönliches Niveau direkt vergleichbar. Die meisten leistungsbasierten Pläne arbeiten mit FTP-Prozenten (z. B. Zone 2 ≈ 55–75 % FTP).
 
-### Wie du deine FTP schätzt
-1.  **20-Minuten-Test (Klassiker)**: 20 Minuten maximal ausfahren und 95 % der Durchschnittsleistung als FTP ansetzen.
-2.  **Stufentest (Ramp Test)**: Leistung jede Minute bis zur Erschöpfung steigern und etwa 75 % der Leistung der letzten vollen Minute nehmen.
-3.  **CP-Modellschätzung**: Trainingload.ai kann die FTP aus deiner Power Duration Curve (PDC) ableiten, meist mit `FTP ≈ 0.95 * CP`.
+### So schätzt du deinen FTP
+1. **20-Minuten-Test (Klassiker):** 20 Minuten maximal gleichmäßig fahren, dann 95 % der Durchschnittsleistung nehmen.
+2. **Stufentest (Ramp Test):** Leistung jede Minute bis zur Erschöpfung steigern und rund 75 % der letzten Minute nutzen.
+3. **CP-Modellschätzung:** Trainingload.ai kann aus deiner Power Duration Curve (PDC) schätzen, häufig mit `FTP ≈ 0,95 * CP`.
 
-Wenn du eine dateibasierte Schätzung möchtest, nutze den Rechner zum [Schätzen der FTP-Trainingsbelastung aus einer Aktivitätsdatei](/de/ftp-calculator). Hast du bereits Maximalbelastungen über verschiedene Dauern, kannst du über [Critical Power und W' für deine Trainingsbelastungsplanung bestimmen](/de/critical-power-calculator) beide Modellwerte direkt anpassen.
+Um FTP aus einem 20-Minuten-Test, Stufentest oder einer Aktivitätsdatei zu berechnen, nutze den [FTP-Rechner](/de/ftp-calculator). Hast du bereits Maximalleistungen über mehrere Dauern, nutze den [Critical-Power-Rechner](/de/critical-power-calculator) für CP und W'.
 
 ---
 
 ## Running Functional Threshold Power (rFTP)
 
-Die **Running Functional Threshold Power (rFTP)** hat sich mit der Verbreitung von Laufleistungsmessern (Stryd, Garmin, COROS usw.) etabliert.
+**Running Functional Threshold Power (rFTP)** hat sich mit Lauf-Leistungsmessern (Stryd, Garmin, COROS usw.) etabliert.
 
-Sie wird üblicherweise als die **höchste durchschnittliche Laufleistung definiert, die du rund 60 Minuten lang halten kannst**.
+Sie wird üblicherweise als die **höchste durchschnittliche Laufleistung über rund 60 Minuten** definiert.
 
 ### rFTP vs. FTP
-Auch wenn die Definitionen ähnlich klingen, sind die Zahlen in der Regel **nicht austauschbar**:
--   **Unterschiedliche Höhe**: Viele Athletinnen und Athleten haben eine höhere rFTP als Rad-FTP. Beim Laufen kommen elastische Energie-Speicherung und -Rückgabe (Federwirkung), mehr beteiligte Muskelgruppen und typischerweise höhere Herzfrequenzen hinzu.
--   **Getrennt testen**: Nutze deine Rad-FTP nicht zur Steuerung deines Lauftrainings – und umgekehrt.
+Trotz ähnlicher Definition sind beide Werte normalerweise **nicht austauschbar**:
+- **Unterschiedliche Höhe:** Viele Athleten haben eine höhere rFTP als Rad-FTP. Beim Laufen wirken elastische Rückstellkräfte, es arbeiten mehr Muskelgruppen und der Puls liegt meist höher.
+- **Getrennt testen:** Übertrage deine Rad-FTP nicht auf das Laufen – und umgekehrt.
 
 ### rFTP vs. Schwellenpace
--   **rFTP (Leistung)**: gemessen in Watt. Weniger anfällig für Steigungen und Wind (abhängig von Gerät und Modell) und oft näher am tatsächlichen physiologischen Output.
--   **Schwellenpace**: gemessen in min/km. Stark geländeabhängig (bergauf sinkt die Pace selbst bei hoher Intensität).
-    -   *Hinweis: Auf flacher, windstiller Strecke entspricht die Pace bei rFTP annähernd der Schwellenpace. Auf welligen Trails kann rFTP deutlich stabiler sein.*
+- **rFTP (Leistung):** In Watt gemessen; weniger anfällig für Hügel und Wind (je nach Gerät/Modell) und oft näher am physiologischen Einsatz.
+- **Schwellenpace:** In min/km gemessen; stark geländeabhängig (bergauf sinkt die Pace trotz hoher Intensität).
+  - *Hinweis: Auf flacher, windstiller Strecke entspricht das Tempo bei rFTP ungefähr der Schwellenpace. Auf welligen Trails ist rFTP oft stabiler.*
 
-### Wie du deine rFTP schätzt
-Bekannte Laufleistungs-Tests (z. B. Stryd-Protokolle):
--   **3/9-Test**: 3 Minuten maximal (anschließend 30 Minuten locker erholen) + 9 Minuten maximal.
--   **CP-Modell**: Critical Power aus Maximalbelastungen unterschiedlicher Dauer fitten (z. B. 30 s, 2 Min., 10 Min.); CP wird im Laufen häufig direkt als rFTP genutzt.
+### So schätzt du rFTP
+Übliche Laufleistungs-Tests (z. B. Stryd-Protokolle):
+- **3/9-Test:** 3 Minuten maximal (dann 30 Minuten Erholung) + 9 Minuten maximal.
+- **CP-Modell:** Critical Power aus Maximalbelastungen verschiedener Dauer (z. B. 30 s, 2 Min., 10 Min.) fitten; CP wird häufig direkt als rFTP genutzt.
 
-## Wie Trainingload.ai FTP nutzt
+## So nutzt Trainingload.ai FTP
 
-Trainingload.ai verwendet FTP als Schwellenreferenz für Leistungszonen, Intensity Factor (IF) und Training Stress Score (TSS). Ist deine FTP zu niedrig eingestellt, wirken harte Einheiten belastender, als sie tatsächlich waren; ist sie zu hoch angesetzt, werden Trainingsbelastung und Zonenvorgaben unterschätzt.
+Trainingload.ai verwendet FTP als Schwellenreferenz für Leistungszonen, Intensitätsfaktor und Training Stress Score. Ein zu niedriger FTP lässt harte Workouts übertrieben belastend erscheinen; ein zu hoher FTP unterschätzt Belastung und Zonenzielwerte.
 
-In der Trainingsplan-Auswertung hilft dir FTP vor allem bei diesen Fragen:
+Im Plan-Review hilft FTP vor allem bei drei Fragen:
 
--   Hat die absolvierte Einheit die geplante Zone getroffen?
--   Werden TSS und IF auf Basis einer aktuellen Schwelle berechnet?
--   Hat sich deine Schwellenfitness stark genug verändert, um künftige Einheiten anzupassen?
+- Traf das absolvierte Workout die geplante Zone?
+- Werden TSS und IF auf Basis einer aktuellen Schwelle berechnet?
+- Hat sich deine Schwellenleistung so weit verändert, dass künftige Ziele angepasst werden sollten?
 
 ## Übersicht
 
-| Metrik | Voller Name | Sportart | Einheit | Bedeutung |
+| Kennzahl | Vollständiger Name | Sportart | Einheit | Bedeutung |
 | :--- | :--- | :--- | :--- | :--- |
 | **FTP** | Functional Threshold Power | Radfahren | Watt | Höchste ~1-Stunden-Radleistung |
 | **rFTP** | Running Functional Threshold Power | Laufen | Watt | Höchste ~1-Stunden-Laufleistung |
-{/* | **FTPa** | Functional Threshold Pace | Running | min/km | Highest ~1-hour running pace (typically flat) | */}
 
-> **Trainingload.ai-Empfehlung**:
-> Aktualisiere deine Schwellenwerte regelmäßig (alle 4–8 Wochen), damit TSS-Berechnungen und Trainingszonen aussagekräftig bleiben.
+> **Tipp von Trainingload.ai**:
+> Aktualisiere deine Schwellenwerte regelmäßig (alle 4–8 Wochen), damit TSS-Berechnungen und Trainingszonen verlässlich bleiben.
 
-## Verwandte Tools und Seiten
+## Verwandte Tools und Dokumente
 
--   [FTP-Trainingsbelastung aus einer Aktivitätsdatei schätzen](/de/ftp-calculator)
--   [Critical Power und W' für deine Trainingsbelastungsplanung berechnen](/de/critical-power-calculator)
--   [Leistungszonen](/de/docs/metrics/power/zones)
--   [Critical Power (CP)](/de/docs/metrics/power/critical-power)
+- [FTP-Rechner (20-Min.-Test, Ramp-Test & Datei-Upload)](/de/ftp-calculator)
+- [Critical-Power-Rechner (CP & W')](/de/critical-power-calculator)
+- [Leistungszonen](/de/docs/metrics/power/zones)
+- [Critical Power (CP)](/de/docs/metrics/power/critical-power)

@@ -1,7 +1,13 @@
 "use client";
 import { useId, useState } from "react";
 import { useTranslations } from "next-intl";
-import { GitMerge, Scissors, Plus, Trash2 } from "lucide-react";
+import {
+  Add01Icon,
+  Delete02Icon,
+  GitMergeIcon,
+  ScissorIcon,
+} from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -160,7 +166,7 @@ export function TimelineSegmentsDialog({
                   setCurrentId(row.id);
                 }}
               >
-                <Plus />
+                <HugeIcon icon={Add01Icon} />
               </Button>
             </div>
           </Field>
@@ -234,7 +240,7 @@ export function TimelineSegmentsDialog({
                     setCurrentId(added.id);
                   }}
                 >
-                  <Scissors />
+                  <HugeIcon icon={ScissorIcon} />
                   {t("splitSegment")}
                 </Button>
                 <Button
@@ -259,7 +265,7 @@ export function TimelineSegmentsDialog({
                     )
                   }
                 >
-                  <GitMerge />
+                  <HugeIcon icon={GitMergeIcon} />
                   {t("mergeNextSegment")}
                 </Button>
                 <Button
@@ -271,7 +277,7 @@ export function TimelineSegmentsDialog({
                     setCurrentId(rows[0]?.id ?? "");
                   }}
                 >
-                  <Trash2 />
+                  <HugeIcon icon={Delete02Icon} />
                   {t("removeSegment")}
                 </Button>
               </div>

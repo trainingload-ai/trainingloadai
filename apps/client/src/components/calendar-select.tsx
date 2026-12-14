@@ -1,7 +1,8 @@
 "use client";
 
 import * as React from "react";
-import { ChevronDownIcon } from "lucide-react";
+import { ArrowDown01Icon } from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 
 import { Button, type ButtonProps } from "@/components/ui/button";
 import { Calendar } from "@/components/ui/calendar";
@@ -65,7 +66,7 @@ export function CalendarSelect({
       }
     >
       {date ? (dateLabel ?? date.toLocaleDateString()) : placeholder}
-      <ChevronDownIcon />
+      <HugeIcon icon={ArrowDown01Icon} />
     </Button>
   );
 

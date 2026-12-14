@@ -266,13 +266,13 @@ export const llmGuidePages: LlmToolPage[] = [
     title: "Create a Training Plan",
     path: "/api/docs-markdown/en/guide/create-training-plan",
     description:
-      "Compare reviewed official templates, manual plans, and AI-assisted plan drafts, including preview, activation, and expected-load behavior.",
+      "Add workouts to your single primary training plan using reviewed official templates, manual calendar scheduling, or AI Coach working drafts with explicit confirmation.",
   },
   {
-    title: "Manage Plan Status, Sharing, and Imports",
+    title: "Manage Your Primary Plan and Imports",
     path: "/api/docs-markdown/en/planning/plan-lifecycle",
     description:
-      "Activate, pause, finish, or cancel a plan; share a schedule, revoke a link, and import a separate draft before reviewing its dates and targets.",
+      "Manage workout execution states on your continuous primary training plan, confirm or discard AI Coach working drafts, and append compatible template or VDOT imports safely.",
   },
   {
     title: "Web and Mobile",

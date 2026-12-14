@@ -1,3 +1,4 @@
+import "@/i18n/mock-server-translations";
 import { renderToStaticMarkup } from "react-dom/server";
 import { NextIntlClientProvider } from "next-intl";
 import { describe, expect, it, vi } from "vitest";

@@ -1,9 +1,7 @@
 import { PlanCalendarDraftService } from './application/plan-calendar-draft.service';
 import { CalendarWorkingDraftListController, PlanCalendarDraftController } from './controllers/plan-calendar-draft.controller';
-import { RollingPlanAutomationService } from './application/rolling-plan-automation.service';
-import { RollingPlanAuthorizationService } from './application/rolling-plan-authorization.service';
+import { CalendarMarkersController } from './controllers/calendar-markers.controller';
 import { AiDataConsentModule } from '@/ai-data-consent/ai-data-consent.module';
-import { RollingPlanService } from './application/rolling-plan.service';
 import { PlanCalendarRepository } from './persistence/plan-calendar.repository';
 import { HealthDataModule } from '@/health-data/health-data.module';
 import { UserAnalysisConfigModule } from '@/api/user/user-analysis-config.module';
@@ -30,12 +28,9 @@ import { CompetitionModule } from '../competition/competition.module';
 import { PlanImportDraftService } from './plan-import-draft.service';
 import { PlanImportDraftController } from './plan-import-draft.controller';
 import { PublicPlanImportDraftController } from './public-plan-import-draft.controller';
-import { PlanShareService } from './plan-share.service';
-import { PublicPlanShareController } from './public-plan-share.controller';
 import { PMCModule } from '@/training-load/pmc.module';
 import { PlanActivityLinkRepository } from './persistence/plan-activity-link.repository';
 import { CoachContextRepository } from './persistence/coach-context.repository';
-import { PlanShareRepository } from './persistence/plan-share.repository';
 import { PlanImportDraftRepository } from './persistence/plan-import-draft.repository';
 import { PlanProposalRepository } from './persistence/plan-proposal.repository';
 import { PlanQueryService } from './application/plan-query.service';
@@ -48,9 +43,13 @@ import { UserQueryModule } from '../user/user-query.module';
 import { PlanWorkoutMutabilityPolicy } from './application/plan-workout-mutability.policy';
 import { PlanProposalService } from './application/plan-proposal.service';
 import { PlanProposalApplyService } from './application/plan-proposal-apply.service';
-import { PlanScheduledActivationWorker } from './application/plan-scheduled-activation.worker';
 import { NotificationDomainModule } from '@/notification/notification-domain.module';
 import { PlanDeliveryReadService } from './application/plan-delivery-read.service';
+import { PlanDeliveryWindowService } from './application/plan-delivery-window.service';
+import { PlanWorkoutExternalSyncDispatcher } from './application/plan-workout-external-sync-dispatcher.service';
+import { PlanWorkoutExternalSyncService } from './application/plan-workout-external-sync.service';
+import { PlanWorkoutExternalSyncController } from './controllers/plan-workout-external-sync.controller';
+import { ExternalProviderIntegrationModule } from '@/integrations/external-provider/external-provider-integration.module';
 
 /**
  * 计划模块。不要在这里 import ReviewModule。
@@ -72,14 +71,16 @@ import { PlanDeliveryReadService } from './application/plan-delivery-read.servic
     WorkoutModule,
     PMCModule,
     NotificationDomainModule,
+    ExternalProviderIntegrationModule,
   ],
   controllers: [
     PlanController,
+    PlanWorkoutExternalSyncController,
+    CalendarMarkersController,
     PlanCalendarDraftController,
     CalendarWorkingDraftListController,
     PlanImportDraftController,
     PublicPlanImportDraftController,
-    PublicPlanShareController,
   ],
   providers: [
     PlanCalendarRepository,
@@ -87,7 +88,6 @@ import { PlanDeliveryReadService } from './application/plan-delivery-read.servic
     PlanStartRepository,
     PlanActivityLinkRepository,
     CoachContextRepository,
-    PlanShareRepository,
     PlanImportDraftRepository,
     PlanProposalRepository,
     PlanWriteSupport,
@@ -97,23 +97,21 @@ import { PlanDeliveryReadService } from './application/plan-delivery-read.servic
     PlanActivityLinkService,
     PlanQueryService,
     PlanExternalSyncService,
-    PlanShareService,
     WorkoutPersistenceService,
     PlanLinkMatcherService,
     PlanSummaryService,
     CoachContextService,
     PlanExecutionContextService,
     PlanWorkoutMutabilityPolicy,
-    RollingPlanAuthorizationService,
     PlanStartService,
     PlanCalendarDraftService,
     CalendarAdjustmentSyncWorker,
-    RollingPlanService,
-    RollingPlanAutomationService,
     PlanProposalService,
     PlanProposalApplyService,
-    PlanScheduledActivationWorker,
     PlanDeliveryReadService,
+    PlanDeliveryWindowService,
+    PlanWorkoutExternalSyncDispatcher,
+    PlanWorkoutExternalSyncService,
     PlanImportDraftService,
   ],
   exports: [
@@ -124,7 +122,6 @@ import { PlanDeliveryReadService } from './application/plan-delivery-read.servic
     PlanActivityLinkService,
     PlanQueryService,
     PlanExternalSyncService,
-    PlanShareService,
     PlanLinkMatcherService,
     PlanSummaryService,
     CoachContextService,
@@ -132,11 +129,12 @@ import { PlanDeliveryReadService } from './application/plan-delivery-read.servic
     WorkoutPersistenceService,
     PlanStartService,
     PlanCalendarDraftService,
-    RollingPlanService,
-    RollingPlanAutomationService,
     PlanProposalService,
     PlanProposalApplyService,
     PlanDeliveryReadService,
+    PlanDeliveryWindowService,
+    PlanWorkoutExternalSyncDispatcher,
+    PlanWorkoutExternalSyncService,
   ],
 })
 export class PlanModule {}

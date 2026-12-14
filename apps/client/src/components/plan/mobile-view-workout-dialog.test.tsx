@@ -83,9 +83,11 @@ describe("MobileViewWorkoutDialog", () => {
     const chart = screen.getByRole("img", { name: "workoutChartLabel" });
     const description = screen.getByText(workout.notes!);
     const structure = screen.getByText("workoutStructureLabel");
-    expect(chart.parentElement).toHaveClass("bg-muted/60");
-    expect(structure.nextElementSibling).toHaveClass("bg-muted/60");
-    expect(structure.nextElementSibling).not.toHaveClass("dark:bg-zinc-900/45");
+    const steps = screen.getByText("warmup").closest("p");
+    expect(screen.getByRole("dialog")).toHaveClass("rounded-t-overlay");
+    expect(chart.parentElement).toHaveClass("bg-surface");
+    expect(steps).toHaveClass("bg-surface");
+    expect(steps).not.toHaveClass("dark:bg-zinc-900/45");
     expect(
       chart.compareDocumentPosition(description) &
         Node.DOCUMENT_POSITION_FOLLOWING,

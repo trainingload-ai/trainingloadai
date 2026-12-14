@@ -1,92 +1,78 @@
 ---
-title: Notifications et automatisation des bilans
-description: Gérez les notifications Trainingload.ai et choisissez quels bilans d’activité, quotidiens, hebdomadaires, mensuels et de plan l’IA peut lancer automatiquement.
+title: Notifications
+description: Consultez résultats d’importation d’activités, alertes de synchronisation et avis de compte sur web et mobile avec un état lu et non lu synchronisé entre appareils.
 keywords:
-  ["bilan d’entraînement IA", "automatisation des bilans", "notifications Trainingload.ai"]
+  [
+    "notifications Trainingload.ai",
+    "boîte de réception notifications",
+    "alertes import activités",
+    "notifications synchronisation séances",
+  ]
 ---
 
-# Notifications et automatisation des bilans
+# Notifications
 
-Utilisez les notifications pour suivre les résultats d’importation et les bilans terminés. Lorsque l’automatisation des bilans est activée, les bilans quotidiens, hebdomadaires ou mensuels éligibles peuvent être générés sans demande manuelle à chaque échéance.
+**Notifications** rassemble au même endroit les résumés d’imports de fichiers en arrière-plan, les alertes de synchronisation ou d’export vers des plateformes tierces et les avis de compte afin que vous n’ayez pas à attendre devant une barre de progression. Les alertes sont liées à votre compte et leur statut lu/non lu reste synchronisé entre web et mobile.
 
-## Avant d’activer l’automatisation
+## Avant de commencer
 
-- Définissez le bon fuseau horaire afin de caler les bornes quotidiennes, hebdomadaires et mensuelles.
-- Importez régulièrement vos activités et maintenez votre plan actif à jour.
-- Associez vos activités terminées lorsque vous souhaitez un bilan d’exécution du plan.
-- Vérifiez les droits de votre compte et votre disponibilité d’usage IA.
+- Connectez-vous au même compte Trainingload.ai sur le web et sur mobile.
+- Si vous venez de lancer un import par lot ou depuis une plateforme, laissez-lui quelques instants en arrière-plan puis consultez Notifications pour voir le bilan.
 
-## Types de notifications
+## 1. Ouvrir et gérer votre boîte de Notifications
 
-Les notifications peuvent regrouper les messages système généraux, les mises à jour des plans d’entraînement continus et les bilans d’entraînement terminés. Les fenêtres d’importation peuvent également vous avertir qu’une notification arrivera à la fin d’un lot en arrière-plan, vous évitant ainsi de laisser la fenêtre ouverte.
+- **Web** : cliquez sur l’icône de cloche dans la barre supérieure pour ouvrir le volet de notifications (ou tiroir inférieur sur navigateur mobile), puis cliquez sur **Tout voir** pour ouvrir la boîte complète **Aperçu → Notifications**.
+- **Mobile** : ouvrez **Profil → Notifications**.
 
-Depuis Notifications, vous pouvez :
+Dans **Notifications**, vous pouvez :
 
-- Ouvrir le bilan ou la page correspondante.
-- Marquer une notification comme lue.
-- Marquer toutes les notifications comme lues.
+- basculer entre les onglets **Non lues** et **Toutes**, avec le compteur de non lues juste à côté ;
+- cliquer sur une alerte pour en lire tout le détail — les alertes dotées d’une action directe (comme les résumés d’import) renvoient directement vers **Activités** ou la page concernée ;
+- ouvrir une alerte pour la marquer lue, ou cliquer sur **Tout marquer comme lu** pour effacer tous les badges d’un coup.
 
-Marquer une notification comme lue ne supprime ni l’activité, ni le plan, ni la session de coach sous-jacente.
-
-## Lire un bilan d’entraînement
-
-Les bilans quotidiens listent les activités de la veille, les bilans hebdomadaires résument la dernière semaine complète par sport, et les bilans mensuels regroupent le dernier mois calendaire complet par semaine. Lorsqu’ils sont disponibles, les enseignements du coach mettent en avant ce qui a bien fonctionné, les points de vigilance et un axe prioritaire pour la période suivante. Cliquez sur une activité citée pour vérifier l’enregistrement d’origine.
-
-Les bilans hebdomadaires affichent aussi le nombre de jours d’entraînement, la durée moyenne par séance et la charge d’entraînement lorsqu’elle est disponible. Plusieurs séances réalisées le même jour comptent pour un seul jour d’entraînement.
-
-La durée de sommeil, la VFC (HRV) et la fréquence cardiaque au repos s’affichent lorsque des enregistrements sont disponibles. Les bilans quotidiens s’appuient sur les données de récupération du lendemain ainsi que sur votre ligne de base récente lorsqu’elle peut être calculée. Les bilans hebdomadaires et mensuels indiquent combien de jours ont été enregistrés et comparent à la période précédente lorsque les relevés sont comparables.
-
-Sur le Web, des barres appariées comparent les deux périodes. Les tableaux conservent les valeurs et affichent l’évolution en pourcentage pour le nombre de séances, la durée et les métriques de récupération comparables lorsque la valeur précédente est supérieure à zéro.
-
-## Configurer l’automatisation des bilans
-
-Ouvrez **Compte → Automatisation des bilans IA** sur le Web ou le panneau de compte équivalent sur mobile.
+Marquer une notification comme lue efface uniquement le badge non lu et ne supprime jamais vos activités, votre plan d’entraînement ni vos discussions AI Coach.
 
 <DocsScreenshot
-  id="review-automation-mobile"
-  title="Automatisation des bilans IA"
-  description="Choisissez quels bilans d’activité, quotidiens, hebdomadaires, mensuels et de plan éligibles peuvent s’exécuter automatiquement."
-  route="Moi → Automatisation des bilans IA"
-  platform="mobile"
+  id="notifications-inbox-web"
+  title="Boîte de réception Notifications sur le web"
+  description="Basculez entre Non lues et Toutes, vérifiez les alertes d’import ou de synchronisation en arrière-plan et marquez les éléments comme lus."
+  imageAlt="Boîte web Notifications affichant les onglets Non lues et Toutes, les alertes d’import et Tout marquer comme lu"
+  route="Aperçu → Notifications"
 />
 
-Les options proposées peuvent inclure :
+## 2. Ce qui déclenche une notification
 
-- Bilan d’activité.
-- Bilan quotidien.
-- Bilan hebdomadaire.
-- Bilan mensuel.
-- Bilan de plan.
+Les notifications suivent vos opérations en arrière-plan et les changements d’état importants pour vous éviter de laisser une fenêtre ouverte :
 
-La disponibilité de l’automatisation dépend de l’offre du compte et des limites d’utilisation IA. Activer une option autorise cette catégorie de bilan, mais ne garantit pas un résultat pertinent si les données d’activité ou de plan requises manquent.
+- **Imports par lot et historiques** : résumés de réussite, d’éléments ignorés ou d’échecs partiels pour les fichiers FIT / TCX / GPX et archives d’historique Garmin, avec lien direct vers **Activités**.
+- **Alertes de synchronisation et d’export tiers** : avertissements lorsqu’un export ou une synchronisation d’activité vers un service externe échoue afin que vous puissiez le résoudre.
+- **Avis de compte et système** : messages importants concernant l’état du compte, ainsi que vos anciennes notifications conservées dans **Toutes** pour référence.
 
-## S’assurer que le bilan dispose de vos enregistrements
+## 3. Envie d’analyser des séances récentes ou votre charge ?
 
-Avant de vous fier à l’automatisation :
+Notifications gère les alertes d’import et de synchro et ne consomme jamais de crédits automatiquement en arrière-plan. Dès que vous souhaitez un retour sur une séance terminée ou un point plus large sur votre charge et votre récupération, cliquez sur le bouton **AI Coach** en haut à droite pour ouvrir le panneau latéral (ou passez sur **AI Coach** plein écran, ou dans l’onglet **Coach** sur mobile) et posez directement votre question dans le chat.
 
-1. Vérifiez votre fuseau horaire, car les coupures quotidiennes et hebdomadaires en dépendent.
-2. Importez vos activités terminées de façon régulière.
-3. Maintenez le plan actif à jour.
-4. Associez vos activités terminées aux séances planifiées.
-5. Renseignez le RPE de séance ou le contexte d’état actuel lorsque c’est pertinent.
+Par exemple :
 
-## Déclencher manuellement un bilan
+- **Retour sur une séance** : *« Comment ont tenu mon allure et ma fréquence cardiaque sur mon 10 km tempo d’hier par rapport à mon objectif prévu ? »*
+- **Point sur la tendance récente** : *« Analyse mon volume, ma tendance PMC, mon sommeil et ma VFC de cette semaine : dois-je ajuster quelque chose la semaine prochaine ? »*
 
-Lorsque l’interface expose des commandes de bilan manuel, vous pouvez demander un bilan pour le dernier jour, la dernière semaine ou le dernier mois complet sans modifier la planification automatique. Les tâches de bilan s’exécutent en arrière-plan : attendez leur fin avant de soumettre une autre demande.
+Toute retouche de séance, Marqueur de journée ou seuil suggérée par l’AI Coach attend dans **Modifications en attente** au-dessus du champ de saisie jusqu’à votre clic sur **Confirmer les modifications**.
 
-## Vérifier le résultat
+## Vérifier le fonctionnement
 
-- Les options activées le restent après réouverture des réglages.
-- Un bilan terminé génère bien une notification ou une entrée dans le Coach IA.
-- Ouvrir la notification mène au bilan attendu.
-- Le bilan porte sur la bonne période, le bon plan ou la bonne activité.
+- Marquer des alertes comme lues dans **Aperçu → Notifications** sur le web met à jour **Profil → Notifications** sur mobile après actualisation.
+- Effacer des alertes non lues ne supprime jamais activités, séances planifiées ni discussions.
+- Terminer un import par lot ajoute une notification récapitulative indiquant les compteurs importés, ignorés ou en échec avec lien vers **Activités**.
 
 ## Dépannage
 
-Si un bilan n’apparaît pas, vérifiez les droits du compte, votre quota d’usage, le fuseau horaire, la disponibilité des données et vérifiez si la tâche en arrière-plan est toujours en cours. En cas d’échec d’actions structurées, consultez [Dépannage](/fr/docs/guide/troubleshooting).
+- **Notifications semble vide :** vérifiez si vous êtes sur l’onglet **Non lues** et passez sur **Toutes** pour afficher les messages antérieurs.
+- **Aucun rapport IA automatique n’est apparu après un import :** c’est normal ; les imports n’envoient que des notifications d’état utiles et ne dépensent jamais de crédits automatiquement. Ouvrez l’**AI Coach** à tout moment pour poser des questions sur une séance ou un bloc récent.
+- **Les compteurs de non lues diffèrent entre web et mobile :** tirez pour actualiser sur mobile ou rechargez la page web, et vérifiez que les deux appareils utilisent le même compte.
 
-Relancer la demande de bilan ne fera pas apparaître des activités manquantes et peut consommer du quota IA. Assurez-vous d’abord que les activités sont bien importées et traitées. Si un bilan est déjà en cours de génération, attendez son résultat.
+## Étapes suivantes
 
-## Étape suivante
-
-Lisez [Coach IA](/fr/docs/guide/ai-coach) pour découvrir les sessions de bilan, les cartes structurées, les brouillons de plan et les ajustements soumis à confirmation.
+- Découvrez comment interroger le coach sur une séance, vos tendances ou vos ajustements dans [AI Coach](/fr/docs/guide/ai-coach).
+- Installez un rituel simple de 15 minutes avec [Bilan hebdomadaire d’entraînement](/fr/docs/workflow/weekly-review).
+- Explorez temps intermédiaires, courbes capteurs et comparaison au plan dans [Détail d’activité](/fr/docs/guide/activity-detail).

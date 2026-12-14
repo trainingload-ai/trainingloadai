@@ -1,6 +1,6 @@
 ---
 title: Connecter Codex
-description: Connectez TrainingLoad MCP avec la CLI Codex ou via config.toml.
+description: Connectez Trainingload.ai MCP avec la CLI Codex ou config.toml.
 ---
 
 # Connecter Codex
@@ -20,8 +20,8 @@ Ou ajoutez-le directement dans `~/.codex/config.toml` :
 url = "https://api.trainingload.ai/mcp"
 ```
 
-`codex mcp login` ouvre le flux OAuth dans votre navigateur. Après l’autorisation, demandez : « Utilise TrainingLoad pour comparer les 7 derniers jours aux 7 précédents et cite les champs retournés. »
+`codex mcp login` ouvre OAuth dans votre navigateur. Après autorisation, demandez : « Utilise Trainingload.ai pour comparer les 7 derniers jours aux 7 précédents et cite les champs renvoyés. »
 
-Si `codex mcp list` affiche bien le serveur mais qu’un appel d’outil renvoie une erreur d’autorisation, relancez la connexion depuis Codex. Ne placez jamais de jeton d’accès dans le fichier TOML.
+Si `codex mcp list` affiche le serveur mais qu’un appel est refusé, relancez la connexion depuis Codex. Ne placez jamais de jeton d’accès dans TOML.
 
 [Guide MCP officiel Codex](https://developers.openai.com/codex/mcp/)

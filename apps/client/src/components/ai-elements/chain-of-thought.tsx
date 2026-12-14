@@ -8,8 +8,12 @@ import {
   CollapsibleTrigger,
 } from "@/components/ui/collapsible";
 import { cn } from "@/lib/utils";
-import type { LucideIcon } from "lucide-react";
-import { BrainIcon, ChevronDownIcon, DotIcon } from "lucide-react";
+import {
+  ArrowDown01Icon,
+  Brain02Icon,
+  RecordIcon,
+} from "@hugeicons/core-free-icons";
+import { HugeIcon, type HugeIconData } from "@/components/ui/huge-icon";
 import type { ComponentProps, ReactNode } from "react";
 import { createContext, memo, useContext, useMemo } from "react";
 
@@ -75,13 +79,13 @@ export const ChainOfThought = memo(
 
 export type ChainOfThoughtHeaderProps = ComponentProps<
   typeof CollapsibleTrigger
-> & { icon?: LucideIcon };
+> & { icon?: HugeIconData };
 
 export const ChainOfThoughtHeader = memo(
   ({
     className,
     children,
-    icon: Icon = BrainIcon,
+    icon = Brain02Icon,
     ...props
   }: ChainOfThoughtHeaderProps) => {
     const { isOpen } = useChainOfThought();
@@ -94,11 +98,12 @@ export const ChainOfThoughtHeader = memo(
         )}
         {...props}
       >
-        <Icon aria-hidden className="size-4 shrink-0" />
+        <HugeIcon icon={icon} aria-hidden className="size-4 shrink-0" />
         <span className="flex-1 text-left">
           {children ?? "Chain of Thought"}
         </span>
-        <ChevronDownIcon
+        <HugeIcon
+          icon={ArrowDown01Icon}
           className={cn(
             "size-4 transition-transform motion-reduce:transition-none",
             isOpen ? "rotate-180" : "rotate-0",
@@ -110,7 +115,7 @@ export const ChainOfThoughtHeader = memo(
 );
 
 export type ChainOfThoughtStepProps = ComponentProps<"div"> & {
-  icon?: LucideIcon;
+  icon?: HugeIconData;
   label: ReactNode;
   description?: ReactNode;
   status?: "complete" | "active" | "pending";
@@ -125,7 +130,7 @@ const stepStatusStyles = {
 export const ChainOfThoughtStep = memo(
   ({
     className,
-    icon: Icon = DotIcon,
+    icon = RecordIcon,
     label,
     description,
     status = "complete",
@@ -134,27 +139,28 @@ export const ChainOfThoughtStep = memo(
   }: ChainOfThoughtStepProps) => (
     <div
       className={cn(
-        "flex gap-2 text-sm",
+        "flex items-start gap-2 text-body leading-6",
         stepStatusStyles[status],
         "fade-in-0 slide-in-from-top-2 animate-in",
         className,
       )}
       {...props}
     >
-      <div className="relative mt-0.5">
-        <Icon
+      <div className="relative flex h-6 w-4 shrink-0 items-center justify-center">
+        <HugeIcon
+          icon={icon}
           aria-hidden
           className={cn(
-            "size-4",
+            "size-3.5",
             status === "active" && "animate-spin motion-reduce:animate-none",
           )}
         />
-        <div className="absolute top-7 bottom-0 left-1/2 -mx-px w-px bg-border" />
+        <div className="absolute top-6 bottom-0 left-1/2 -mx-px w-px bg-track" />
       </div>
-      <div className="flex-1 space-y-2 overflow-hidden">
+      <div className="min-w-0 flex-1 space-y-1 overflow-hidden">
         <div>{label}</div>
         {description && (
-          <div className="text-muted-foreground text-xs">{description}</div>
+          <div className="text-muted-foreground text-caption">{description}</div>
         )}
         {children}
       </div>
@@ -178,7 +184,7 @@ export type ChainOfThoughtSearchResultProps = ComponentProps<typeof Badge>;
 export const ChainOfThoughtSearchResult = memo(
   ({ className, children, ...props }: ChainOfThoughtSearchResultProps) => (
     <Badge
-      className={cn("gap-1 px-2 py-0.5 font-normal text-xs", className)}
+      className={cn("gap-1 px-2 py-1 font-normal text-caption", className)}
       variant="secondary"
       {...props}
     >

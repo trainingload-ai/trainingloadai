@@ -1,4 +1,4 @@
-import { useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { apiFetch } from "@/lib/api";
 import { queryKeys } from "@/lib/query-keys";
 
@@ -21,15 +21,21 @@ export interface ActivitiesLayerResponse {
  * @param filters Filters
  * @returns
  */
-export function useActivitiesLayer(filters?: {
-  sportType?: string;
-  startDate?: string;
-  endDate?: string;
-  take?: number;
-}) {
+export function useActivitiesLayer(
+  filters?: {
+    sportType?: string;
+    startDate?: string;
+    endDate?: string;
+    take?: number;
+  },
+  options?: {
+    enabled?: boolean;
+  },
+) {
   // 首页/活动地图按筛选条件加载轻量轨迹层，不拉完整活动详情。
   return useQuery<ActivitiesLayerResponse>({
     queryKey: queryKeys.activitiesLayer.all(filters),
+    enabled: options?.enabled ?? true,
     queryFn: async () => {
       // 只把有值的筛选项拼进查询参数，避免后端收到空字符串条件。
       const params = new URLSearchParams();
@@ -52,5 +58,8 @@ export function useActivitiesLayer(filters?: {
       // 后端已经完成编码和裁剪，前端直接把 maps 交给地图组件。
       return data ?? { maps: [] };
     },
+    staleTime: 5 * 60_000,
+    gcTime: 15 * 60_000,
+    placeholderData: keepPreviousData,
   });
 }

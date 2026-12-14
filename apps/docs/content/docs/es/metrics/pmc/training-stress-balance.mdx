@@ -1,77 +1,69 @@
 ---
-title: "Forma (TSB)"
-description: "Descubre cómo calcula Trainingload.ai la Forma (TSB) a partir del Fitness y la Fatiga del mismo día, y cómo usar este balance de carga sin confundirlo con preparación real."
-keywords: ["forma", "training stress balance", "TSB", "fórmula TSB", "balance de carga", "cómo leer TSB"]
+title: Form (TSB)
+description: "Training Stress Balance (TSB) es el CTL del mismo día menos el ATL, mostrando cómo se sitúa tu carga reciente frente a tu base a largo plazo. Aprende la fórmula y cómo usarla en carga y taper."
+keywords: ["form", "training stress balance", "TSB", "fórmula TSB", "balance de carga", "cómo leer TSB"]
 ---
 
-# ¿Qué es la Forma (TSB)?
+# Form (TSB)
 
-La **Forma (TSB)**, o Training Stress Balance (balance de estrés de entrenamiento), es la diferencia entre el Fitness (CTL) y la Fatiga (ATL). Muestra dónde se sitúa la carga reciente de movimiento rápido respecto al modelo más lento de carga a largo plazo.
-
-«Forma» es una etiqueta legible para la interfaz. El TSB deriva de dos curvas de carga modeladas; no es una medición directa de tu preparación, recuperación, salud ni rendimiento.
+**Form (TSB, Training Stress Balance)** es el [Fitness (CTL)](/es/docs/metrics/pmc/chronic-training-load) del mismo día menos el [Fatigue (ATL)](/es/docs/metrics/pmc/acute-training-load) del mismo día. Muestra de un vistazo si tu carga reciente está por encima o por debajo de tu base a largo plazo. «Form» es una etiqueta cómoda para el gráfico: el TSB compara dos curvas de carga modeladas y no es una medición directa de preparación, recuperación, salud ni rendimiento.
 
 <div className="my-6 max-w-sm w-full mx-auto">
   <TsbStatPreviewCard
     value="-12"
     metricLabel="TSB"
     valuePopoverTitle="Valor de TSB"
-    valuePopoverBody="Trainingload.ai resta la Fatiga (ATL) del mismo día al Fitness (CTL) del mismo día."
-    rangePopoverTitle="Contexto del TSB"
-    rangePopoverBody="Los valores positivos y negativos describen la relación entre la carga reciente y la de largo plazo modeladas; no son zonas universales de preparación."
+    valuePopoverBody="Fitness (CTL) del mismo día menos Fatigue (ATL) del mismo día."
+    rangePopoverTitle="Contexto de TSB"
+    rangePopoverBody="Los valores positivos y negativos comparan tu carga reciente con tu base a largo plazo; interprétalos según tus bloques pasados."
     helpTitle="Balance de carga"
-    details="Usa el TSB para comparar ambas curvas de carga y luego revisa actividades, rendimiento y estado subjetivo."
+    details="Usa el TSB para ver la relación entre tus dos curvas de carga y combínalo con las sesiones realizadas y cómo te sientes."
   />
 </div>
 
-_Los valores de ejemplo son solo una vista previa de la interfaz._
+_Los valores de ejemplo son solo para previsualizar la interfaz._
 
-## De dónde sale el valor
+## Fórmula y convención de fecha
 
-El TSB no tiene una entrada de actividad independiente. Trainingload.ai calcula primero el CTL del mismo día con una constante de tiempo de 42 días y el ATL del mismo día con una constante de 7 días, usando la misma serie de carga diaria. Cualquier cambio de actividad, umbral o fuente de carga que afecte a cualquiera de las dos curvas también modifica el TSB.
-
-El TSB comparte la misma escala de carga modelada que el CTL y el ATL. No es un porcentaje ni una unidad fisiológica.
-
-## Fórmula
-
-Trainingload.ai sigue la convención del mismo día empleada por Intervals.icu:
+El TSB no tiene una entrada independiente. Trainingload.ai calcula CTL (constante predeterminada de 42 días) y ATL (constante predeterminada de 7 días) a partir de la misma serie de carga diaria, y luego los resta en la misma escala:
 
 ```text
 TSB_today = CTL_today − ATL_today
 ```
 
-Por ejemplo, si el CTL de hoy es 50 y el ATL es 65, el TSB es `50 − 65 = −15`.
+Por ejemplo, si el CTL de hoy es 50 y el ATL es 65, el TSB de hoy es `50 − 65 = −15`.
 
-No todas las plataformas usan la misma convención de fecha. Intervals.icu resta el ATL del mismo día al CTL del mismo día, mientras que TrainingPeaks describe públicamente la Forma de hoy como el Fitness de ayer menos la Fatiga de ayer. Antes de comparar plataformas, verifica la convención de fecha, las constantes de tiempo y la fuente de carga.
+**Presta atención a la convención de fecha al comparar plataformas:** Trainingload.ai usa CTL menos ATL del mismo día, igual que Intervals.icu. TrainingPeaks define públicamente el Form de hoy usando el Fitness de ayer menos el Fatigue de ayer. Antes de comparar dos herramientas frente a frente, comprueba que coincidan el desfase de fecha, las constantes de tiempo y la fuente de carga.
 
-## Cómo interpretar la Forma
+## Cómo leer el TSB positivo y negativo
 
-- **TSB negativo:** el ATL supera al CTL; la carga reciente modelada está por encima del nivel más lento a largo plazo.
-- **TSB cercano a cero:** ambas curvas están próximas; esto no demuestra equilibrio fisiológico.
-- **TSB positivo:** el ATL está por debajo del CTL; la carga reciente modelada es inferior al nivel más lento a largo plazo.
+- **TSB negativo:** la carga reciente (ATL) supera tu base a largo plazo (CTL), algo normal en semanas de construcción o bloques exigentes.
+- **TSB cercano a cero:** la carga reciente sigue muy de cerca tu base a largo plazo, frecuente en semanas estables de mantenimiento.
+- **TSB positivo:** la carga reciente está por debajo de tu base a largo plazo, típico en días de descanso, semanas de descarga o tapers previos a competición.
 
-Cuando sube la carga, el ATL suele ascender más rápido que el CTL y el TSB baja. Durante el descanso o el afinamiento (taper), el ATL suele caer más deprisa y el TSB sube. El signo describe una relación matemática entre cargas, no cómo debes sentirte obligatoriamente.
+Cuando aumentas el entrenamiento, el ATL sube más rápido que el CTL y el TSB baja. Cuando aflojas, el ATL baja más rápido que el CTL y el TSB vuelve a subir.
 
-## Uso y límites
+## Cómo usar el TSB en fases de carga y taper
 
-El TSB te ayuda a comprobar si una fase de carga, una semana de recuperación o un afinamiento cambiaron la relación entre carga reciente y carga a largo plazo según lo previsto. Resulta mucho más útil cuando lo comparas con periodos históricos similares tuyos.
+- **Espera valores negativos durante bloques sólidos:** un TSB moderadamente negativo forma parte de acumular entrenamiento productivo. Céntrate en confirmar que la caída viene de tus sesiones clave planificadas y que el sueño, las agujetas y la calidad del entrenamiento se mantienen bien.
+- **Usa el TSB al alza para verificar descargas y tapers:** ver el TSB acercarse a cero o pasar a positivo confirma que la carga reciente está bajando de verdad antes de una carrera. Combina esa tendencia con cómo se sienten tus rodajes de activación.
+- **Conoce tu rango habitual:** la tolerancia varía mucho entre deportes, métodos de carga y atletas. En lugar de perseguir tablas genéricas de «pico» o «alto riesgo» en internet, revisa cómo era tu propio TSB en bloques anteriores donde te sentiste ágil y competiste bien.
 
-El TSB por sí solo no puede confirmar tu punto óptimo para competir, etiquetar un valor negativo como peligroso ni uno positivo como óptimo, prescribir días de descanso o explicar dolor y enfermedad.
-
-Evita perseguir franjas universales de «pico», «óptimo» o «alto riesgo». Esos rangos dependen del método de carga, el deporte, el historial de entrenamiento, la respuesta individual y la calidad de los datos. Combina siempre [Fitness (CTL)](/es/docs/metrics/pmc/chronic-training-load), [Fatiga (ATL)](/es/docs/metrics/pmc/acute-training-load), actividades de origen, tendencias de rendimiento y estado subjetivo.
+Antes de cambiar próximas sesiones, lee el TSB junto con [Fitness (CTL)](/es/docs/metrics/pmc/chronic-training-load), [Fatigue (ATL)](/es/docs/metrics/pmc/acute-training-load), la ejecución real de los entrenamientos y cómo responde tu cuerpo.
 
 ## Referencias
 
-- [Intervals.icu developer explanation of the same-day Form convention](https://forum.intervals.icu/t/done-horisontal-line-in-trainingload/292/9)
-- [RUNALYZE glossary: Training Stress Balance (TSB)](https://runalyze.com/glossary/tsb)
+- [Explicación del desarrollador de Intervals.icu sobre la convención de Form en el mismo día](https://forum.intervals.icu/t/done-horisontal-line-in-trainingload/292/9)
+- [Glosario de RUNALYZE: Training Stress Balance (TSB)](https://runalyze.com/glossary/tsb)
 - [TrainingPeaks: Performance Management Chart](https://www.trainingpeaks.com/learn/articles/what-is-the-performance-management-chart/)
-- [GoldenCheetah source: PMCData.cpp](https://github.com/GoldenCheetah/GoldenCheetah/blob/master/src/Metrics/PMCData.cpp)
+- [Código fuente de GoldenCheetah: PMCData.cpp](https://github.com/GoldenCheetah/GoldenCheetah/blob/master/src/Metrics/PMCData.cpp)
 - [Calvert et al. (1976): A Systems Model of the Effects of Training on Physical Performance](https://doi.org/10.1109/TSMC.1976.5409179)
-- [Clarke and Skiba (2013): Mathematical modeling of athletic training and performance](https://doi.org/10.1152/advan.00078.2011)
+- [Clarke y Skiba (2013): Mathematical modeling of athletic training and performance](https://doi.org/10.1152/advan.00078.2011)
 
 ## Páginas relacionadas
 
 - [Fitness (CTL)](/es/docs/metrics/pmc/chronic-training-load)
-- [Fatiga (ATL)](/es/docs/metrics/pmc/acute-training-load)
-- [Proyecta CTL, ATL y TSB desde el TSS diario](/es/training-load-calculator)
-- [Cómo usar el PMC para ajustar tu entrenamiento de maratón](/es/docs/guide/pmc-marathon-adjustment)
+- [Fatigue (ATL)](/es/docs/metrics/pmc/acute-training-load)
+- [Proyectar CTL, ATL y TSB a partir del TSS diario](/es/training-load-calculator)
+- [Usar el PMC para ajustar el entrenamiento de maratón](/es/docs/guide/pmc-marathon-adjustment)
 - [Flujo de análisis de entrenamiento](/es/docs/guide/training-analysis-workflow)

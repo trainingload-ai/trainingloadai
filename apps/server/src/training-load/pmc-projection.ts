@@ -50,6 +50,8 @@ export interface PmcProjectionInputs {
   yesterday: { ctl: number; atl: number };
   baselineMissing: boolean;
   baselineVersionMismatch?: boolean;
+  /** Draft sandbox mode: keep projecting across <42d cold-start and treat unscheduled days as rest (0 load). */
+  sandboxMode?: boolean;
 }
 
 /** Conditional load projection. No fitting, account writes, or independent TSB prediction. */
@@ -108,7 +110,9 @@ export function projectPmc(
   if (input.baselineMissing) issues.add('ACTUAL_LOAD_MISSING');
   if (input.baselineVersionMismatch) issues.add('BASELINE_VERSION_MISMATCH');
   const blockedBaseline =
-    cold || input.baselineMissing || input.baselineVersionMismatch;
+    (!input.sandboxMode && cold) ||
+    input.baselineMissing ||
+    input.baselineVersionMismatch;
   let state = input.yesterday;
   let blocked = blockedBaseline;
   let firstUnknownDate: string | null = null;
@@ -131,6 +135,9 @@ export function projectPmc(
       basis = 'PLAN';
       if (load === null) issues.add('PLAN_LOAD_MISSING');
       if (plan.approximate) issues.add('APPROXIMATE_PLAN_LOAD');
+    } else if (input.sandboxMode) {
+      load = actual;
+      basis = 'REST';
     } else if (habitEligible) {
       load = Math.max(actual, habit.get(weekday(date))!);
       basis = 'HABIT';

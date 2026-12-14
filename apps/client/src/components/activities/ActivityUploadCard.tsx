@@ -2,7 +2,8 @@
 
 import { useGuestAccessText } from "@deployment/managed-ui";
 
-import { FileUp } from "lucide-react";
+import { FileUploadIcon } from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import { useTranslations } from "next-intl";
 import { LazyFileUploadDialog } from "./LazyFileUploadDialog";
 import { usePublicDemo } from "@/public-demo/public-demo-provider";
@@ -28,10 +29,10 @@ export function ActivityUploadCard({
   const demoText = useGuestAccessText();
 
   return (
-    <div className="rounded-md bg-neutral-100 p-4 text-center dark:bg-muted/45">
-      <FileUp className="mx-auto h-6 w-6 text-muted-foreground" />
-      <div className="mt-2 text-sm font-semibold">{cardTitle}</div>
-      <p className="mt-1 text-mobile-caption pc:text-xs leading-5 text-muted-foreground">
+    <div className="rounded-card bg-card p-4 text-center shadow-card">
+      <HugeIcon icon={FileUploadIcon} className="mx-auto h-6 w-6 text-muted-foreground" />
+      <div className="mt-2 text-body font-semibold">{cardTitle}</div>
+      <p className="mt-1 text-mobile-caption pc:text-caption leading-5 text-muted-foreground">
         {description}
       </p>
       <LazyFileUploadDialog
@@ -44,7 +45,7 @@ export function ActivityUploadCard({
             type="button"
             disabled={publicDemo.active}
             title={publicDemo.active ? demoText("readOnlyAction") : undefined}
-            className="mt-3 inline-flex w-full max-w-[220px] items-center justify-center rounded-md bg-foreground px-3 py-2 text-sm font-medium text-background transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-45"
+            className="mt-3 inline-flex h-8 w-full max-w-[220px] items-center justify-center rounded-control bg-primary px-3 text-mobile-caption font-medium text-primary-foreground transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-45 pc:text-xs"
           >
             {buttonLabel}
           </button>

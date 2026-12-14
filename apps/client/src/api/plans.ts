@@ -236,6 +236,8 @@ export type PlanWorkout = {
   name?: string | null;
   text: string;
   notes?: string | null;
+  poolLength?: number | null;
+  poolLengthUnit?: "METER" | "YARD" | null;
   sportType: PlanSportType;
   sportDefinitionCode?: string | null;
   structureKind: WorkoutStructureKind;
@@ -262,8 +264,16 @@ export type PlanWorkout = {
   calendarTodayYmd?: string;
   calendarMoveAllowed?: boolean;
   calendarMoveWindow?: { from: string; through?: string; before?: string };
-  capabilities?: { edit?: boolean; delete: boolean; postpone: boolean; skip: boolean };
-  capabilityReasons?: Record<"edit" | "delete" | "postpone" | "skip", string | null>;
+  capabilities?: {
+    edit?: boolean;
+    delete: boolean;
+    postpone: boolean;
+    skip: boolean;
+  };
+  capabilityReasons?: Record<
+    "edit" | "delete" | "postpone" | "skip",
+    string | null
+  >;
   /** 期望负荷快照计算时刻 */
   estimatedLoadComputedAt?: string | null;
 };
@@ -284,6 +294,8 @@ export type CreatePlanDto = {
     definition?: WorkoutDefinitionInput;
     notes?: string;
     name?: string;
+    poolLength?: number | null;
+    poolLengthUnit?: "METER" | "YARD" | null;
     plannedSessionRpe?: number;
     sportType: PlanSportType;
     sportDefinitionCode?: string | null;
@@ -305,16 +317,21 @@ export type UpdatePlanDto = {
     definition?: WorkoutDefinitionInput;
     notes?: string | null;
     name?: string | null;
+    poolLength?: number | null;
+    poolLengthUnit?: "METER" | "YARD" | null;
     sportType: PlanSportType;
     sportDefinitionCode?: string | null;
     blocks?: unknown[] | string | Record<string, unknown> | null;
   }>;
   deletedWorkoutIds?: string[];
+  deletedWorkouts?: Array<{ id: string; expectedRevision: number }>;
+  deletedWorkoutExpectedRevisions?: Record<string, number>;
 };
 
 export type UpdatePlanWorkoutDto = {
   expectedRevision?: number;
   expectedPlanStatus?: "DRAFT";
+  rescheduleOnly?: boolean;
   weekIndex: number;
   dayIndex: number;
   sessionIndex?: number;
@@ -322,7 +339,9 @@ export type UpdatePlanWorkoutDto = {
   definition?: WorkoutDefinitionInput;
   notes?: string | null;
   name?: string | null;
-  sportType: PlanSportType;
+  poolLength?: number | null;
+  poolLengthUnit?: "METER" | "YARD" | null;
+  sportType?: PlanSportType;
   sportDefinitionCode?: string | null;
   reason?: string;
   blocks?: unknown[] | string | Record<string, unknown> | null;
@@ -485,12 +504,22 @@ export async function getVdotPlanImportPreview(token: string) {
   )) as VdotPlanImportPreview | undefined;
 }
 
-export async function importVdotPlanDraft(token: string) {
+export type VdotPlanImportResult = {
+  plan?: TrainingPlanDetail;
+  addedCount?: number;
+  workoutIds?: string[];
+  overlappedDates?: string[];
+  firstWorkoutDate?: string;
+};
+
+export async function importVdotPlanDraft(
+  token: string,
+): Promise<VdotPlanImportResult | undefined> {
   const data = (await apiFetch(
     `/plan-import-drafts/${encodeURIComponent(token)}/import`,
     { method: "POST" },
-  )) as PlanResult | undefined;
-  return data?.plan;
+  )) as VdotPlanImportResult | undefined;
+  return data;
 }
 
 export async function updatePlan(planId: string, dto: UpdatePlanDto) {
@@ -710,7 +739,10 @@ export type CreateScheduledWorkoutDto = {
   definition?: WorkoutDefinitionInput;
   name?: string | null;
   notes?: string | null;
+  poolLength?: number | null;
+  poolLengthUnit?: "METER" | "YARD" | null;
   blocks?: unknown;
+  idempotencyKey?: string;
 };
 
 export type ScheduledWorkoutsResponse = {
@@ -740,15 +772,26 @@ export function getCalendarMove(planId: string, previewId: string) {
   );
 }
 
-export function reviseCalendarAdjustment(planId: string, previewId: string, input: import("@shared/plan-proposal").ReviseCalendarAdjustmentInput) {
-  return apiFetch<PlanCalendarMovePreview>(calendarMovePath(planId, previewId), {
-    method: "PUT",
-    body: JSON.stringify(input),
-    suppressErrorToast: true,
-  });
+export function reviseCalendarAdjustment(
+  planId: string,
+  previewId: string,
+  input: import("@shared/plan-proposal").ReviseCalendarAdjustmentInput,
+) {
+  return apiFetch<PlanCalendarMovePreview>(
+    calendarMovePath(planId, previewId),
+    {
+      method: "PUT",
+      body: JSON.stringify(input),
+      suppressErrorToast: true,
+    },
+  );
 }
 
-export function confirmCalendarMove(planId: string, previewId: string, confirmationId?: string) {
+export function confirmCalendarMove(
+  planId: string,
+  previewId: string,
+  confirmationId?: string,
+) {
   return apiFetch<PlanCalendarMoveReceipt>(
     `${calendarMovePath(planId, previewId)}/confirm`,
     {
@@ -766,10 +809,18 @@ export function cancelCalendarMove(planId: string, previewId: string) {
   );
 }
 
-export function openCalendarMoveCoach(planId: string, previewId: string, background = false) {
+export function openCalendarMoveCoach(
+  planId: string,
+  previewId: string,
+  background = false,
+) {
   return apiFetch<PlanCalendarCoachSession>(
     `${calendarMovePath(planId, previewId)}/coach`,
-    { method: "POST", body: JSON.stringify({ background }), suppressErrorToast: true },
+    {
+      method: "POST",
+      body: JSON.stringify({ background }),
+      suppressErrorToast: true,
+    },
   );
 }
 
@@ -796,57 +847,107 @@ const calendarAdjustmentPath = (planId: string, id: string) =>
   `${calendarAdjustmentsPath(planId)}/${encodeURIComponent(id)}`;
 
 export async function listCalendarAdjustments(planId: string) {
-  const data = await apiFetch<CalendarAdjustment[]>(calendarAdjustmentsPath(planId), {
-    method: "GET", suppressErrorToast: true,
-  });
+  const data = await apiFetch<CalendarAdjustment[]>(
+    calendarAdjustmentsPath(planId),
+    {
+      method: "GET",
+      suppressErrorToast: true,
+    },
+  );
   return Array.isArray(data) ? data : [];
 }
 
-export async function getCalendarAdjustment(planId: string, id: string, versionId?: string) {
+export async function getCalendarAdjustment(
+  planId: string,
+  id: string,
+  versionId?: string,
+) {
   const query = versionId ? `?versionId=${encodeURIComponent(versionId)}` : "";
-  const result = await apiFetch<CalendarAdjustment>(calendarAdjustmentPath(planId, id) + query, {
-    method: "GET",
-    suppressErrorToast: true,
-  });
-  if (result?.id !== id || result.planId !== planId || (versionId && result.versionId !== versionId) ||
-    !Array.isArray(result.conflicts) || !Array.isArray(result.operationKeys) ||
-    !Array.isArray(result.presentation?.rows)) {
+  const result = await apiFetch<CalendarAdjustment>(
+    calendarAdjustmentPath(planId, id) + query,
+    {
+      method: "GET",
+      suppressErrorToast: true,
+    },
+  );
+  if (
+    result?.id !== id ||
+    result.planId !== planId ||
+    (versionId && result.versionId !== versionId) ||
+    !Array.isArray(result.conflicts) ||
+    !Array.isArray(result.operationKeys) ||
+    !Array.isArray(result.presentation?.rows)
+  ) {
     throw new Error("Calendar adjustment response is unavailable");
   }
   return result;
 }
 
 export function saveCalendarAdjustment(
-  planId: string, id: string, input: { versionId: string; baseVersionId?: string; edits: PlanCalendarEdit[] },
+  planId: string,
+  id: string,
+  input: {
+    versionId: string;
+    baseVersionId?: string;
+    edits: PlanCalendarEdit[];
+  },
 ) {
   return apiFetch<CalendarAdjustment>(calendarAdjustmentPath(planId, id), {
-    method: "PUT", body: JSON.stringify(input), suppressErrorToast: true,
+    method: "PUT",
+    body: JSON.stringify(input),
+    suppressErrorToast: true,
   });
 }
 
 export function rebaseCalendarAdjustment(
-  planId: string, id: string, input: { versionId: string; baseVersionId: string; operationKeys?: string[] },
+  planId: string,
+  id: string,
+  input: { versionId: string; baseVersionId: string; operationKeys?: string[] },
 ) {
-  return apiFetch<CalendarAdjustment>(calendarAdjustmentPath(planId, id) + "/rebase", {
-    method: "POST", body: JSON.stringify(input), suppressErrorToast: true,
-  });
-}
-
-export function confirmCalendarAdjustment(planId: string, id: string, versionId: string) {
-  return apiFetch<CalendarAdjustmentReceipt>(
-    calendarAdjustmentPath(planId, id) + `/versions/${encodeURIComponent(versionId)}/confirm`,
-    { method: "POST", suppressErrorToast: true },
+  return apiFetch<CalendarAdjustment>(
+    calendarAdjustmentPath(planId, id) + "/rebase",
+    {
+      method: "POST",
+      body: JSON.stringify(input),
+      suppressErrorToast: true,
+    },
   );
 }
 
-export function discardCalendarAdjustment(planId: string, id: string, versionId: string) {
+export function confirmCalendarAdjustment(
+  planId: string,
+  id: string,
+  versionId: string,
+  conflictAcknowledgement?: string,
+) {
+  return apiFetch<CalendarAdjustmentReceipt>(
+    calendarAdjustmentPath(planId, id) +
+      `/versions/${encodeURIComponent(versionId)}/confirm`,
+    {
+      method: "POST",
+      suppressErrorToast: true,
+      ...(conflictAcknowledgement
+        ? { body: JSON.stringify({ conflictAcknowledgement }) }
+        : {}),
+    },
+  );
+}
+
+export function discardCalendarAdjustment(
+  planId: string,
+  id: string,
+  versionId: string,
+) {
   return apiFetch<CalendarAdjustment>(
-    calendarAdjustmentPath(planId, id) + `/versions/${encodeURIComponent(versionId)}`,
+    calendarAdjustmentPath(planId, id) +
+      `/versions/${encodeURIComponent(versionId)}`,
     { method: "DELETE", suppressErrorToast: true },
   );
 }
 
-export async function createIndependentWorkout(dto: CreateScheduledWorkoutDto & { idempotencyKey?: string }) {
+export async function createIndependentWorkout(
+  dto: CreateScheduledWorkoutDto & { idempotencyKey?: string },
+) {
   const data = (await apiFetch("/plans/workouts/independent", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -856,23 +957,40 @@ export async function createIndependentWorkout(dto: CreateScheduledWorkoutDto & 
 }
 
 export type IndependentWorkoutDraft = {
+  calendarWorkout?: PlanWorkout;
+  calendarContext?: import("@shared/plan-calendar-draft").CalendarDateContext;
   id: string;
   revision: number;
   state: "READY" | "APPLIED" | "DISCARDED" | "EXPIRED";
   workoutId: string | null;
   workout: CreateScheduledWorkoutDto;
 };
+export async function listIndependentWorkoutDrafts() {
+  return (
+    (await apiFetch<IndependentWorkoutDraft[]>(
+      "/plans/workouts/independent-drafts",
+      { method: "GET", suppressErrorToast: true },
+    )) ?? []
+  );
+}
 
-export async function fetchIndependentWorkoutDraft(id: string, input?: {
-  action: "SAVE" | "CONFIRM" | "DISCARD";
-  expectedRevision: number;
-  workout?: CreateScheduledWorkoutDto;
-}) {
-  const draft = await apiFetch<IndependentWorkoutDraft>(`/plans/workouts/independent-drafts/${encodeURIComponent(id)}`, {
-    method: input ? "PUT" : "GET",
-    body: input && JSON.stringify(input),
-    suppressErrorToast: true,
-  });
+export async function fetchIndependentWorkoutDraft(
+  id: string,
+  input?: {
+    action: "SAVE" | "CONFIRM" | "DISCARD";
+    expectedRevision: number;
+    workout?: CreateScheduledWorkoutDto;
+    conflictAcknowledgement?: string;
+  },
+) {
+  const draft = await apiFetch<IndependentWorkoutDraft>(
+    `/plans/workouts/independent-drafts/${encodeURIComponent(id)}`,
+    {
+      method: input ? "PUT" : "GET",
+      body: input && JSON.stringify(input),
+      suppressErrorToast: true,
+    },
+  );
   if (draft?.id !== id) throw new Error("Workout draft is unavailable");
   return draft;
 }
@@ -881,11 +999,14 @@ export async function updateIndependentWorkout(
   workoutId: string,
   dto: CreateScheduledWorkoutDto & { expectedRevision: number },
 ) {
-  const data = await apiFetch<WorkoutResult>(`/plans/workouts/independent/${encodeURIComponent(workoutId)}`, {
-    method: "PUT",
-    body: JSON.stringify(dto),
-    suppressErrorToast: true,
-  });
+  const data = await apiFetch<WorkoutResult>(
+    `/plans/workouts/independent/${encodeURIComponent(workoutId)}`,
+    {
+      method: "PUT",
+      body: JSON.stringify(dto),
+      suppressErrorToast: true,
+    },
+  );
   return data?.workout;
 }
 
@@ -925,27 +1046,44 @@ export async function attachWorkoutToPlan(planId: string, workoutId: string) {
 }
 
 export async function getOfficialPlanStart(planId: string) {
-  const result = await apiFetch(`/plans/${encodeURIComponent(planId)}/official-start`, { suppressErrorToast: true });
+  const result = await apiFetch(
+    `/plans/${encodeURIComponent(planId)}/official-start`,
+    { suppressErrorToast: true },
+  );
   if (!result) throw new Error("OFFICIAL_DRAFT_UNAVAILABLE");
   return result as import("@shared/plan-calendar").OfficialPlanStart<TrainingPlanDetail>;
 }
 
-export async function startOfficialPlanDraft(planId: string, startDate: string, revision: string) {
-  const result = (await apiFetch(`/plans/${encodeURIComponent(planId)}/official-start`, {
-    method: "POST",
-    body: JSON.stringify({ startDate, revision }),
-    suppressErrorToast: true,
-  })) as PlanResult | undefined;
+export async function startOfficialPlanDraft(
+  planId: string,
+  startDate: string,
+  revision: string,
+) {
+  const result = (await apiFetch(
+    `/plans/${encodeURIComponent(planId)}/official-start`,
+    {
+      method: "POST",
+      body: JSON.stringify({ startDate, revision }),
+      suppressErrorToast: true,
+    },
+  )) as PlanResult | undefined;
   if (!result?.plan) throw new Error("OFFICIAL_DRAFT_UNAVAILABLE");
   return result.plan;
 }
 
-export async function saveOfficialPlanStartDate(planId: string, startDate: string, revision: string) {
-  return (await apiFetch(`/plans/${encodeURIComponent(planId)}/official-start`, {
-    method: "PATCH",
-    body: JSON.stringify({ startDate, revision }),
-    suppressErrorToast: true,
-  })) as { startDate: string; revision: string };
+export async function saveOfficialPlanStartDate(
+  planId: string,
+  startDate: string,
+  revision: string,
+) {
+  return (await apiFetch(
+    `/plans/${encodeURIComponent(planId)}/official-start`,
+    {
+      method: "PATCH",
+      body: JSON.stringify({ startDate, revision }),
+      suppressErrorToast: true,
+    },
+  )) as { startDate: string; revision: string };
 }
 
 export type PlanStartConversation = {

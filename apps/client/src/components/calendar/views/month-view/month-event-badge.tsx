@@ -11,17 +11,17 @@ import {formatTime} from "@/components/calendar/helpers";
 import {useTranslations} from "next-intl";
 
 const eventBadgeVariants = cva(
-    "mx-1 flex size-auto h-6.5 select-none items-center justify-between gap-1.5 truncate whitespace-nowrap rounded-md border px-2 text-mobile-caption pc:text-xs",
+    "mx-1 flex size-auto h-6.5 select-none items-center justify-between gap-2 truncate whitespace-nowrap rounded-control px-2 text-caption",
     {
         variants: {
             color: {
                 // Colored variants
-                blue: "border-blue-200 bg-blue-50 text-blue-700 dark:border-blue-800 dark:bg-blue-950 dark:text-blue-300",
-                green: "border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-800 dark:bg-emerald-950 dark:text-emerald-300",
-                red: "border-red-200 bg-red-50 text-red-700 dark:border-red-800 dark:bg-red-950 dark:text-red-300",
-                yellow: "border-yellow-200 bg-yellow-50 text-yellow-700 dark:border-yellow-800 dark:bg-yellow-950 dark:text-yellow-300",
-                purple: "border-purple-200 bg-purple-50 text-purple-700 dark:border-purple-800 dark:bg-purple-950 dark:text-purple-300",
-                orange: "border-orange-200 bg-orange-50 text-orange-700 dark:border-orange-800 dark:bg-orange-950 dark:text-orange-300",
+                blue: "bg-blue-50 text-blue-700 dark:bg-blue-950 dark:text-blue-300",
+                green: "bg-emerald-50 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300",
+                red: "bg-red-50 text-red-700 dark:bg-red-950 dark:text-red-300",
+                yellow: "bg-yellow-50 text-yellow-700 dark:bg-yellow-950 dark:text-yellow-300",
+                purple: "bg-purple-50 text-purple-700 dark:bg-purple-950 dark:text-purple-300",
+                orange: "bg-orange-50 text-orange-700 dark:bg-orange-950 dark:text-orange-300",
 
                 // Dot variants
                 "blue-dot": "bg-bg-secondary text-t-primary [&_svg]:fill-blue-600",
@@ -32,9 +32,9 @@ const eventBadgeVariants = cva(
                 "yellow-dot": "bg-bg-secondary text-t-primary [&_svg]:fill-yellow-600",
             },
             multiDayPosition: {
-                first: "relative z-10 mr-0 w-[calc(100%+1px)] rounded-r-none border-r-0 [&>span]:mr-2.5",
-                middle: "relative z-10 mx-0 w-[calc(100%+1px)] rounded-none border-x-0",
-                last: "ml-0 rounded-l-none border-l-0",
+                first: "relative z-10 mr-0 w-[calc(100%+1px)] rounded-r-none [&>span]:mr-3",
+                middle: "relative z-10 mx-0 w-[calc(100%+1px)] rounded-none",
+                last: "ml-0 rounded-l-none",
                 none: "",
             },
         },
@@ -95,7 +95,7 @@ export function MonthEventBadge({
         <DraggableEvent event={event}>
             <EventDetailsDialog event={event}>
                 <div role="button" tabIndex={0} className={eventBadgeClasses}>
-                    <div className="flex items-center gap-1.5 truncate">
+                    <div className="flex items-center gap-2 truncate">
                         {!["middle", "last"].includes(position) && badgeVariant === "dot" && (
                             <svg width="8" height="8" viewBox="0 0 8 8" className="shrink-0">
                                 <circle cx="4" cy="4" r="4"/>

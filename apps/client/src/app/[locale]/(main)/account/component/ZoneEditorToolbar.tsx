@@ -1,6 +1,8 @@
 "use client";
 
-import { AlertCircle, Check, ChevronsUpDown } from "lucide-react";
+import type { ReactNode } from "react";
+import { Cancel01Icon, Tick02Icon, UnfoldMoreIcon } from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import {
@@ -36,12 +38,12 @@ type BenchmarkOption = {
 
 export function ZoneEditorToolbar({
   benchmarks,
-  currentBenchmarkLabel,
-  currentBenchmarkVal,
   isCustom,
   isMobile,
+  leadingSlot,
   onBenchmarkChange,
   onSportChange,
+  referenceValueText,
   selectedBenchmark,
   sportOptions,
   benchmarkPickerOpen,
@@ -50,15 +52,14 @@ export function ZoneEditorToolbar({
   setSportPickerOpen,
   sportType,
   t,
-  userZoneBenchmark,
 }: {
   benchmarks: BenchmarkOption[];
-  currentBenchmarkLabel?: string;
-  currentBenchmarkVal: number;
   isCustom: boolean;
   isMobile: boolean;
+  leadingSlot?: ReactNode;
   onBenchmarkChange: (value: BenchmarkType) => void;
   onSportChange: (value: SportType) => void;
+  referenceValueText: string;
   selectedBenchmark: BenchmarkType;
   sportOptions: SportType[];
   benchmarkPickerOpen: boolean;
@@ -67,21 +68,28 @@ export function ZoneEditorToolbar({
   setSportPickerOpen: (open: boolean) => void;
   sportType: string;
   t: (key: string, values?: Record<string, string | number>) => string;
-  userZoneBenchmark?: BenchmarkType;
 }) {
   return (
-    <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-      <div className="flex items-center gap-2">
-        {isMobile ? (
-          <AdaptiveDialog open={sportPickerOpen} onOpenChange={setSportPickerOpen}>
-            <AdaptiveDialogTrigger asChild>
-              <Button variant="outline" className="w-[140px] justify-between">
-                <span className="truncate">
-                  {getZoneEditorSportLabel({ sportType, t })}
-                </span>
-                <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
-              </Button>
-            </AdaptiveDialogTrigger>
+    <div
+      data-zone-editor-toolbar=""
+      className="flex flex-wrap items-center gap-2"
+    >
+      {leadingSlot}
+
+      {isMobile ? (
+        <AdaptiveDialog open={sportPickerOpen} onOpenChange={setSportPickerOpen}>
+          <AdaptiveDialogTrigger asChild>
+            <Button
+              variant="outline"
+              size="control"
+              className="w-auto shrink-0 justify-between gap-2 whitespace-nowrap"
+            >
+              <span className="truncate">
+                {getZoneEditorSportLabel({ sportType, t })}
+              </span>
+              <HugeIcon icon={UnfoldMoreIcon} className="h-4 w-4 shrink-0 opacity-50" />
+            </Button>
+          </AdaptiveDialogTrigger>
             <AdaptiveDialogContent mobileClassName="p-0">
               <AdaptiveDialogHeader className="px-4 pt-4">
                 <AdaptiveDialogTitle className="text-base font-medium">
@@ -107,7 +115,7 @@ export function ZoneEditorToolbar({
                               setSportPickerOpen(false);
                             }}
                           >
-                            <Check
+                            <HugeIcon icon={Tick02Icon}
                               className={cn(
                                 "mr-2 h-4 w-4",
                                 selected ? "opacity-100" : "opacity-0",
@@ -125,7 +133,10 @@ export function ZoneEditorToolbar({
           </AdaptiveDialog>
         ) : (
           <Select value={sportType} onValueChange={(value) => onSportChange(value as SportType)}>
-            <SelectTrigger size="default" className="w-[120px]">
+            <SelectTrigger
+              size="default"
+              className="h-9 w-auto shrink-0 whitespace-nowrap"
+            >
               <SelectValue placeholder={t("selectSport")} />
             </SelectTrigger>
             <SelectContent>
@@ -138,116 +149,137 @@ export function ZoneEditorToolbar({
           </Select>
         )}
 
-        <div className="flex flex-row gap-2 items-center">
-          {isMobile ? (
-            <AdaptiveDialog
-              open={benchmarkPickerOpen}
-              onOpenChange={setBenchmarkPickerOpen}
-            >
-              <AdaptiveDialogTrigger asChild>
-                <Button
-                  variant="outline"
-                  className="w-full min-w-0 sm:min-w-[180px] justify-between"
-                >
-                  <span className="truncate">
-                    {benchmarks.find((item) => item.value === selectedBenchmark)?.label ??
-                      t("selectBenchmark")}
-                  </span>
-                  <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
-                </Button>
-              </AdaptiveDialogTrigger>
-              <AdaptiveDialogContent mobileClassName="p-0">
-                <AdaptiveDialogHeader className="px-4 pt-4">
-                  <AdaptiveDialogTitle className="text-base font-medium">
-                    {t("selectBenchmark")}
-                  </AdaptiveDialogTitle>
-                </AdaptiveDialogHeader>
-                <div className="p-4 pt-0">
-                  <Command>
-                    <CommandList>
-                      <CommandGroup>
-                        {benchmarks.map((benchmark) => {
-                          const isSaved = userZoneBenchmark === benchmark.value;
-                          const selected = selectedBenchmark === benchmark.value;
-                          return (
-                            <CommandItem
-                              key={benchmark.value}
-                              value={benchmark.value}
-                              disabled={benchmark.disabled}
-                              onSelect={() => {
-                                if (benchmark.disabled) return;
-                                onBenchmarkChange(benchmark.value);
-                                setBenchmarkPickerOpen(false);
-                              }}
-                            >
-                              <Check
-                                className={cn(
-                                  "mr-2 h-4 w-4",
-                                  selected ? "opacity-100" : "opacity-0",
-                                )}
+        {isMobile ? (
+          <AdaptiveDialog
+            open={benchmarkPickerOpen}
+            onOpenChange={setBenchmarkPickerOpen}
+          >
+            <AdaptiveDialogTrigger asChild>
+              <Button
+                variant="outline"
+                size="control"
+                className="w-auto max-w-[240px] shrink-0 justify-between gap-2 whitespace-nowrap"
+              >
+                <span className="truncate">
+                  {benchmarks.find((item) => item.value === selectedBenchmark)?.label ??
+                    t("selectBenchmark")}
+                </span>
+                <HugeIcon icon={UnfoldMoreIcon} className="h-4 w-4 shrink-0 opacity-50" />
+              </Button>
+            </AdaptiveDialogTrigger>
+            <AdaptiveDialogContent mobileClassName="p-0">
+              <AdaptiveDialogHeader className="px-4 pt-4">
+                <AdaptiveDialogTitle className="text-base font-medium">
+                  {t("selectBenchmark")}
+                </AdaptiveDialogTitle>
+              </AdaptiveDialogHeader>
+              <div className="p-4 pt-0">
+                <Command>
+                  <CommandList>
+                    <CommandGroup>
+                      {benchmarks.map((benchmark) => {
+                        const selected = selectedBenchmark === benchmark.value;
+                        const unavailableHint =
+                          benchmark.disabled && benchmark.disabledReason
+                            ? benchmark.disabledReason
+                            : undefined;
+                        return (
+                          <CommandItem
+                            key={benchmark.value}
+                            value={benchmark.value}
+                            disabled={benchmark.disabled}
+                            title={unavailableHint}
+                            aria-label={
+                              unavailableHint
+                                ? `${benchmark.label} (${unavailableHint})`
+                                : undefined
+                            }
+                            onSelect={() => {
+                              if (benchmark.disabled) return;
+                              onBenchmarkChange(benchmark.value);
+                              setBenchmarkPickerOpen(false);
+                            }}
+                          >
+                            <span className="min-w-0 flex-1 truncate">
+                              {benchmark.label}
+                            </span>
+                            {benchmark.disabled ? (
+                              <HugeIcon icon={Cancel01Icon}
+                                data-zone-benchmark-unavailable=""
+                                className="h-4 w-4 shrink-0 text-muted-foreground"
+                                aria-hidden="true"
                               />
-                              <span className="flex-1 truncate">
-                                {benchmark.label}
-                                {isSaved ? ` ${t("current")}` : ""}
-                                {benchmark.disabled && benchmark.disabledReason
-                                  ? ` (${benchmark.disabledReason})`
-                                  : ""}
-                              </span>
-                            </CommandItem>
-                          );
-                        })}
-                      </CommandGroup>
-                    </CommandList>
-                  </Command>
-                </div>
-              </AdaptiveDialogContent>
-            </AdaptiveDialog>
-          ) : (
-            <Select
-              value={selectedBenchmark}
-              onValueChange={(value) => onBenchmarkChange(value as BenchmarkType)}
+                            ) : selected ? (
+                              <HugeIcon icon={Tick02Icon}
+                                className="h-4 w-4 shrink-0"
+                                aria-hidden="true"
+                              />
+                            ) : null}
+                          </CommandItem>
+                        );
+                      })}
+                    </CommandGroup>
+                  </CommandList>
+                </Command>
+              </div>
+            </AdaptiveDialogContent>
+          </AdaptiveDialog>
+        ) : (
+          <Select
+            value={selectedBenchmark}
+            onValueChange={(value) => onBenchmarkChange(value as BenchmarkType)}
+          >
+            <SelectTrigger
+              size="default"
+              className="h-9 w-auto max-w-[240px] shrink-0 whitespace-nowrap"
             >
-              <SelectTrigger size="default" className="min-w-[200px]">
-                <SelectValue placeholder={t("selectBenchmark")} />
-              </SelectTrigger>
-              <SelectContent>
-                {benchmarks.map((benchmark) => {
-                  const isSaved = userZoneBenchmark === benchmark.value;
-                  return (
-                    <SelectItem
-                      key={benchmark.value}
-                      value={benchmark.value}
-                      disabled={benchmark.disabled}
-                    >
-                      {benchmark.label}
-                      {isSaved ? ` ${t("current")}` : ""}
-                      {benchmark.disabled && benchmark.disabledReason
-                        ? ` (${benchmark.disabledReason})`
-                        : ""}
-                    </SelectItem>
-                  );
-                })}
-              </SelectContent>
-            </Select>
-          )}
-
-          {userZoneBenchmark && userZoneBenchmark !== selectedBenchmark && (
-            <div className="flex-shrink-0 flex items-center gap-1.5 text-mobile-caption pc:text-xs text-amber-600 px-2 py-1.5 rounded-md animate-in fade-in slide-in-from-left-2">
-              <AlertCircle className="h-3.5 w-3.5 shrink-0" />
-              <span className="font-medium">
-                {t("currentUsed", {
-                  benchmark: currentBenchmarkLabel || "",
-                })}
-              </span>
-            </div>
-          )}
-        </div>
-      </div>
-
-      {currentBenchmarkVal > 0 && !isCustom && (
-        <div className="text-sm text-muted-foreground">
-          {t("referenceValue")}:{" "}
-          <span className="font-bold text-foreground">{currentBenchmarkVal}</span>
+              <SelectValue placeholder={t("selectBenchmark")} />
+            </SelectTrigger>
+            <SelectContent>
+              {benchmarks.map((benchmark) => {
+                const unavailableHint =
+                  benchmark.disabled && benchmark.disabledReason
+                    ? benchmark.disabledReason
+                    : undefined;
+                return (
+                  <SelectItem
+                    key={benchmark.value}
+                    value={benchmark.value}
+                    disabled={benchmark.disabled}
+                    title={unavailableHint}
+                    aria-description={unavailableHint}
+                    aria-label={
+                      unavailableHint
+                        ? `${benchmark.label} (${unavailableHint})`
+                        : undefined
+                    }
+                    trailingIndicator={
+                      benchmark.disabled ? (
+                        <HugeIcon
+                          icon={Cancel01Icon}
+                          data-zone-benchmark-unavailable=""
+                          className="size-4 text-muted-foreground"
+                          aria-hidden="true"
+                        />
+                      ) : undefined
+                    }
+                  >
+                    {benchmark.label}
+                  </SelectItem>
+                );
+              })}
+            </SelectContent>
+          </Select>
+        )}
+      {!isCustom && (
+        <div
+          data-zone-reference-value=""
+          className="ml-auto flex h-9 shrink-0 items-center gap-1 whitespace-nowrap text-body text-muted-foreground"
+        >
+          <span>{t("referenceValue")}:</span>
+          <span className="font-semibold tabular-nums text-foreground">
+            {referenceValueText}
+          </span>
         </div>
       )}
     </div>

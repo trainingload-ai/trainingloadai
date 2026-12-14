@@ -1,7 +1,7 @@
 import { isRollingPlan } from "@/lib/rolling-plan";
 
 import React from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import dayjs from "dayjs";
 import {
   getListPlans,
@@ -24,6 +24,9 @@ type ActiveWorkout = NonNullable<
   NonNullable<ActivePlanResponse>["plan"]
 >["workouts"][number];
 
+const PLANS_STALE_TIME_MS = 5 * 60_000;
+const PLANS_GC_TIME_MS = 15 * 60_000;
+
 /**
  * Get plan list, sorted within hook: active first, others by update/create time descending
  */
@@ -34,6 +37,8 @@ export function usePlansList(enabled = true) {
   }>({
     queryKey: queryKeys.plans.list(),
     queryFn: () => getListPlans(),
+    staleTime: PLANS_STALE_TIME_MS,
+    gcTime: PLANS_GC_TIME_MS,
     enabled,
   });
 
@@ -61,9 +66,21 @@ export function usePlansList(enabled = true) {
  * Get current active plan, providing derived data: startDate, periodWeeks, workoutsByDate and planWeeksRange
  */
 export function useActivePlan(enabled = true) {
+  const queryClient = useQueryClient();
   const query = useQuery<ActivePlanResponse>({
     queryKey: queryKeys.plans.active(),
-    queryFn: () => getActivePlan(),
+    queryFn: async () => {
+      const active = await getActivePlan();
+      if (active?.plan?.id) {
+        queryClient.setQueryData<TrainingPlanDetail | null>(
+          queryKeys.plans.detail(active.plan.id),
+          active.plan,
+        );
+      }
+      return active;
+    },
+    staleTime: PLANS_STALE_TIME_MS,
+    gcTime: PLANS_GC_TIME_MS,
     enabled,
   });
 
@@ -137,6 +154,8 @@ export function usePlanDetail(planId?: string, enabled = true, meta?: { errorSur
   return useQuery<TrainingPlanDetail | null>({
     queryKey: queryKeys.plans.detail(planId),
     queryFn: async () => (await getPlanDetail(planId as string)) ?? null,
+    staleTime: PLANS_STALE_TIME_MS,
+    gcTime: PLANS_GC_TIME_MS,
     enabled: enabled && !!planId,
     meta,
   });

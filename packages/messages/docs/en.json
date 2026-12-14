@@ -3690,7 +3690,7 @@
             "Today's workout",
             "Recent feedback"
           ],
-          "preview": "Home and plan preview"
+          "preview": "Overview and plan preview"
         },
         "context": {
           "title": "Calendar, load, and AI review",
@@ -3825,8 +3825,8 @@
           "icon": "Bot",
           "summary": "AI reads the plan, real workouts, load, and readiness signals before explaining what should change.",
           "bullets": [
-            "Daily review",
-            "Weekly review",
+            "Workout breakdown",
+            "Weekly trend check-in",
             "Evidence explained"
           ],
           "cta": "Use AI to adjust training load"
@@ -4078,7 +4078,7 @@
             "Data not attached by Trainingload.ai: your name, email address, account ID, complete GPS track, and raw HealthKit samples. Your own prompt can still contain identifying or sensitive information, so do not include information that is unnecessary for the request.",
             "Purpose and provider use: data is sent to generate the Coach reply, plan, adjustment, or review you request. DeepSeek's current public terms state that, after secure encryption and strict irreversible de-identification, it may use inputs and outputs to a minimal extent to provide, maintain, operate, develop, or improve its services. We do not claim that DeepSeek provides zero retention or zero training.",
             "Storage: Trainingload.ai stores submitted prompts, transcripts, generated replies, plans, and reviews in your account to provide the feature and history. Coach conversations remain until you delete the conversation or account; reviews and plans remain with the related record until that record or account is deleted, subject to legal retention requirements.",
-            "Control: you may decline AI and continue using non-AI features. You can withdraw permission in Mobile Me > Privacy & AI or Web Account Settings > Privacy & AI; this blocks new AI requests and automated reviews but does not delete existing results. A provider or material disclosure change requires permission again.",
+            "Control: you may decline AI and continue using non-AI features. You can withdraw permission in Mobile Me > Privacy & AI or Web Account Settings > Privacy & AI; this blocks new AI requests but does not delete existing results. A provider or material disclosure change requires permission again.",
             "Safeguards and limits: requests use encrypted transport, direct account identifiers are removed from generated training context, and AI content is not copied to a separate AI observability provider. AI output can be inaccurate and is for informational and training-support purposes, not diagnosis or medical advice."
           ],
           "note": "For a provider-side deletion request concerning an AI request, contact support@trainingload.ai. We will assess and route applicable requests according to the provider's process and applicable law."
@@ -6312,7 +6312,7 @@
     "pricingPreview": {
       "eyebrow": "Plans & pricing",
       "title": "Start free—upgrade when you need AI Coach",
-      "subtitle": "Official plans, the calendar, and core analysis are free. Finish setup to receive {days} days of PLUS and {credits} credits. PLUS and PRO include exactly the same features; only the monthly allowance differs at 4,000 or 10,000 credits."
+      "subtitle": "Official plans, the calendar, and core analysis are free. Finish setup to receive {days} days of PLUS and {credits} credits. PLUS and PRO include exactly the same features; only the monthly credits differ at 4,000 or 10,000 credits."
     },
     "sections": {
       "coreFeatures": "Core Features",
@@ -8175,7 +8175,7 @@
     }
   },
   "commonLinks": {
-    "demoOverviewBack": "Back to home",
+    "demoOverviewBack": "Back to Overview",
     "home": "Home",
     "tools": "Tools",
     "allTools": "All tools",
@@ -8406,7 +8406,7 @@
     "ui": {
       "eyebrow": "AI coach",
       "title": "An AI training plan should read your workouts, not stay fixed.",
-      "subtitle": "Trainingload.ai is built around the training plan. AI reviews real workouts, training load, and readiness signals to support daily reviews, weekly reviews, and confirmable workout adjustments.",
+      "subtitle": "Trainingload.ai is built around the training plan. AI reviews real workouts, training load, and readiness signals to support workout feedback, weekly check-ins, and confirmable workout adjustments.",
       "primary": "Start with AI coach",
       "secondary": "Learn training load",
       "workflowTitle": "A planning loop where humans and AI can collaborate",
@@ -8781,9 +8781,9 @@
         "items": [
           "Everything in Free",
           "{credits} subscription credits added each month",
-          "AI Coach reviews: daily, weekly, and monthly",
+          "AI Coach conversations for workouts and training trends",
           "AI Coach guidance with dynamic adjustment suggestions",
-          "AI Coach activity analysis",
+          "Single-activity analysis in AI Coach chat",
           "Deeper fitness and zone insights"
         ]
       },
@@ -8923,13 +8923,13 @@
           "pro": "y"
         },
         {
-          "label": "Automatic AI reviews",
+          "label": "AI Coach athlete memory & conversation history",
           "free": "n",
           "plus": "y",
           "pro": "y"
         },
         {
-          "label": "AI insights for a single activity",
+          "label": "Single-activity analysis in AI Coach chat",
           "free": "n",
           "plus": "y",
           "pro": "y"
@@ -8960,7 +8960,7 @@
         }
       ]
     },
-    "creditNote": "Credits are based on actual input, cached input, and output. Standard is 1× and Deep is 3×. Automatic daily, weekly, monthly, and post-import reviews are covered by Trainingload.ai.",
+    "creditNote": "Credits are based on actual input, cached input, and output. Standard is 1× and Deep is 3×. AI Coach conversations use credits based on actual usage and never spend credits automatically in the background.",
     "creditPacks": {
       "title": "Credit packs",
       "subtitle": "Add credits when needed without changing your membership.",
@@ -15056,9 +15056,9 @@
     },
     "collection": {
       "title": "Cycling, swim, and triathlon planning hubs",
-      "subtitle": "These pages are planning hubs, not official week-by-week product templates. Official finish schedules today cover running 5K, 10K, half marathon, and marathon.",
+      "subtitle": "Structured periodization frameworks covering training load, FTP, CSS, and brick sessions—ready to turn into tailored daily workouts with the AI Coach alongside our 5K to marathon running plans.",
       "cardCta": "Open planning hub",
-      "cardBadge": "Framework, not a template export",
+      "cardBadge": "Periodized framework",
       "toolsGroup": "Plan hubs"
     },
     "pages": {
@@ -15267,8 +15267,8 @@
         ],
         "appIntent": "cycling",
         "cardTitle": "Cycling training plan",
-        "cardDescription": "Load-based cycling hub for gran fondo, century, and FTP work. Framework, not an official week×day export.",
-        "cardMeta": "12–16 weeks · hub"
+        "cardDescription": "Load-based cycling periodization for gran fondo, century rides, and FTP progression—pair with the AI Coach to shape daily sessions.",
+        "cardMeta": "12–16 weeks · Cycling"
       },
       "ironman-70-3-training-plan": {
         "slug": "ironman-70-3-training-plan",
@@ -15489,8 +15489,8 @@
         ],
         "appIntent": "triathlon",
         "cardTitle": "IRONMAN 70.3 training plan",
-        "cardDescription": "Multi-sport hub for 70.3 / 113. Phase framework plus load-based planning—not an official template export.",
-        "cardMeta": "12–16 weeks · hub"
+        "cardDescription": "Multi-sport periodization for 70.3 / 113 combining swim-bike-run load balance, brick progression, and tailored AI Coach scheduling.",
+        "cardMeta": "12–16 weeks · 70.3"
       },
       "olympic-triathlon-training-plan": {
         "slug": "olympic-triathlon-training-plan",
@@ -15707,7 +15707,7 @@
         ],
         "appIntent": "triathlon",
         "cardTitle": "Olympic triathlon training plan",
-        "cardDescription": "12–16 week framework for 1.5 / 40 / 10 with bricks, CSS/FTP context, and confirmable AI—not a fake daily schedule.",
+        "cardDescription": "12–16 week structure for 1.5 / 40 / 10 with brick workouts, CSS and FTP pacing context, and confirmable AI Coach daily planning.",
         "cardMeta": "1.5 km / 40 km / 10 km"
       },
       "swim-training-plan": {
@@ -15905,7 +15905,7 @@
         ],
         "appIntent": "swimming",
         "cardTitle": "Swim training plan",
-        "cardDescription": "Framework hub for aerobic base, technique, CSS sets, and race prep. Not an official week-by-day template.",
+        "cardDescription": "Structured swim framework for aerobic base, technique, CSS main sets, and race prep—adaptable into daily sessions with the AI Coach.",
         "cardMeta": "8–16 weeks · CSS"
       }
     }

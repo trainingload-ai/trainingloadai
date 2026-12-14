@@ -2,7 +2,8 @@
 
 import { type ReactElement, useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { MessageSquare, SquarePen } from "lucide-react";
+import { BubbleChatIcon, PencilEdit02Icon } from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import { useFormatter, useTranslations } from "next-intl";
 import {
   AI_COACH_SESSIONS_SIDEBAR_QUERY_KEY,
@@ -70,7 +71,7 @@ export function CoachSearchDialog({
     ],
     enabled: open && Boolean(query) && query === debouncedQuery,
     queryFn: async ({ signal }) => {
-      const page = await fetchCoachSessionsPage(0, 20, "chat", undefined, {
+      const page = await fetchCoachSessionsPage(0, 20, "all", undefined, {
         query: debouncedQuery,
         signal,
       });
@@ -107,7 +108,7 @@ export function CoachSearchDialog({
         aria-label={t("searchChats")}
         aria-labelledby={undefined}
         showCloseButton={false}
-        className="flex flex-col gap-0 overflow-hidden [--overlay-surface-color:var(--popover)] p-0 shadow-2xl tablet:inset-x-auto tablet:bottom-auto tablet:left-1/2 tablet:top-[12vh] tablet:w-[min(40rem,calc(100vw-2rem))] tablet:-translate-x-1/2 tablet:rounded-overlay tablet:border pc:top-[12vh] pc:max-w-[40rem] pc:translate-y-0 pc:p-0"
+        className="flex flex-col gap-0 overflow-hidden [--overlay-surface-color:var(--popover)] p-0 shadow-popover tablet:inset-x-auto tablet:bottom-auto tablet:left-1/2 tablet:top-[12vh] tablet:w-[min(40rem,calc(100vw-2rem))] tablet:-translate-x-1/2 tablet:rounded-overlay pc:top-[12vh] pc:max-w-[40rem] pc:translate-y-0 pc:p-0"
       >
         <DialogDescription className="sr-only">
           {t("searchChatsPlaceholder")}
@@ -116,7 +117,7 @@ export function CoachSearchDialog({
           <DialogTitle>{t("searchChats")}</DialogTitle>
         </DialogHeader>
         <Command shouldFilter={false} className="bg-transparent">
-          <div className="relative border-b border-border/40 [&_[data-slot=command-input-wrapper]]:h-14 [&_[data-slot=command-input-wrapper]]:gap-3 [&_[data-slot=command-input-wrapper]]:border-0 [&_[data-slot=command-input-wrapper]]:ps-4 [&_[data-slot=command-input-wrapper]]:pe-16 [&_[data-slot=command-input-wrapper]>svg]:size-5">
+          <div className="relative bg-surface [&_[data-slot=command-input-wrapper]]:h-14 [&_[data-slot=command-input-wrapper]]:gap-3 [&_[data-slot=command-input-wrapper]]:ps-4 [&_[data-slot=command-input-wrapper]]:pe-16 [&_[data-slot=command-input-wrapper]>svg]:size-5">
             <CommandInput
               aria-label={t("searchChats")}
               className="text-base"
@@ -130,7 +131,7 @@ export function CoachSearchDialog({
                 aria-label={sharedT("close")}
                 variant="outline"
                 size="xs"
-                className="absolute end-3 top-1/2 h-6 pc:hidden -translate-y-1/2 px-1.5 text-xs text-muted-foreground"
+                className="absolute end-3 top-1/2 h-6 pc:hidden -translate-y-1/2 px-2 text-xs text-muted-foreground"
               >
                 <kbd>Esc</kbd>
               </Button>
@@ -146,7 +147,7 @@ export function CoachSearchDialog({
                   onNewChat();
                 }}
               >
-                <SquarePen aria-hidden="true" />
+                <HugeIcon icon={PencilEdit02Icon} aria-hidden="true" />
                 <span>{actions("newChat")}</span>
               </CommandItem>
             ) : null}
@@ -182,7 +183,7 @@ export function CoachSearchDialog({
                         onSelectSession(session.id);
                       }}
                     >
-                      <MessageSquare aria-hidden="true" />
+                      <HugeIcon icon={BubbleChatIcon} aria-hidden="true" />
                       <span className="flex min-w-0 flex-1 flex-col">
                         <span className="truncate font-medium">{title}</span>
                         {preview ? (
@@ -207,13 +208,13 @@ export function CoachSearchDialog({
             )}
           </CommandList>
           <div
-            className="flex min-h-9 items-center justify-end gap-2 border-t border-border/40 bg-muted/40 px-4 text-xs text-muted-foreground"
+            className="flex min-h-9 items-center justify-end gap-2 bg-surface px-4 text-xs text-muted-foreground"
             aria-hidden="true"
           >
-            <kbd className="rounded-xs border border-border/80 bg-background px-1.5">
+            <kbd className="rounded-control bg-card px-2 py-1 shadow-card">
               ↑ ↓
             </kbd>
-            <kbd className="rounded-xs border border-border/80 bg-background px-1.5">
+            <kbd className="rounded-control bg-card px-2 py-1 shadow-card">
               ↵
             </kbd>
           </div>

@@ -11,6 +11,13 @@ Use English for new or updated code comments and logger messages.
 - Only `@berber1016` performs the final merge. Agents may create and update pull requests and monitor checks, but must not merge them or enable auto-merge, even when their GitHub credentials belong to the maintainer.
 - Preserve the required `core` and `docs` checks for every pull request to `main`. Do not add pull request path filters to these workflows.
 
+## AI Coach & Single Primary Plan
+
+Read these living specs before modifying AI Coach prompts, skills, mutation tools, plan/calendar workflows, the Coach side panel, `/ai-coach`, or template imports:
+
+- Prompt architecture, skills, tool contracts, tiered UI-only confirmation, and 12-case eval suite: [docs/architecture/coach-skills.zh.md](docs/architecture/coach-skills.zh.md)
+- Dual-container interaction (Side Panel vs `/ai-coach`), grouped confirmation bar UI, non-calendar card routing/drawer rules, and pure template import boundary: [docs/architecture/coach-dual-container-ui.zh.md](docs/architecture/coach-dual-container-ui.zh.md)
+
 ## Self-host 实例管理
 
 部署任务先判断当前目录类型：

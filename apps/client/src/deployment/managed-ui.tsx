@@ -255,8 +255,33 @@ export function DeploymentUnauthenticatedAccountAction(_props: {
   return null;
 }
 
-export function RouteDeliveryActions(_props: {
-  route: import("@shared/routes").SavedRouteDetail;
+export type WorkoutEditorSyncDraftProps = {
+  sportType: string;
+  structureKind: "ENDURANCE" | "STRENGTH" | "FREEFORM";
+  title?: string | null;
+  notes?: string | null;
+  poolLength?: number | null;
+  poolLengthUnit?: "METER" | "YARD" | null;
+  unitSystem?: "metric" | "imperial";
+  blocks?: unknown[] | null;
+  strengthExercises?:
+    | import("@shared/strength-workout-ir").StrengthExerciseIrV1[]
+    | null;
+  rawDslText?: string | null;
+  compact?: boolean;
+  className?: string;
+};
+
+export function WorkoutEditorSyncCompatibilityNotice(
+  _props: WorkoutEditorSyncDraftProps,
+) {
+  return null;
+}
+
+export function StrengthExerciseSyncHint(_props: {
+  exercise: import("@shared/strength-workout-ir").StrengthExerciseIrV1;
+  variant?: "row" | "editor";
+  className?: string;
 }) {
   return null;
 }

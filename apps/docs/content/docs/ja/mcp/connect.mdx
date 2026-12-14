@@ -1,50 +1,50 @@
 ---
-title: AIクライアントを接続する
-description: ChatGPT、Codex、Claude Code、Claude Desktop、Cursor、VS Code、opencode向けの接続ガイドを選べます。
+title: AI クライアントを接続する
+description: ChatGPT・Codex・Claude Code・Claude Desktop・Cursor・VS Code・opencode それぞれの接続ガイドを選びます。
 ---
 
-# AIクライアントを接続する
+# AI クライアントを接続する
 
-どのクライアントでも、同じリモートの Streamable HTTP エンドポイントを使用します。
+すべてのクライアントは同じリモート Streamable HTTP エンドポイントへ接続します。
 
 ```text
 https://api.trainingload.ai/mcp
 ```
 
-TrainingLoad は OAuth 2.1 ディスカバリー、PKCE S256、リフレッシュトークンローテーション、リソースに紐付いたアクセストークンを採用しています。APIキーやアクセストークンを設定ファイルに記述しないでください。
+Trainingload.ai は OAuth 2.1 自動検出、PKCE S256、リフレッシュトークンローテーション、リソース紐付けアクセストークンを採用しています。設定ファイルに API キーやアクセストークンを書き込まないでください。
 
 ## クライアントを選ぶ
 
 | クライアント | 最短の接続手順 | 詳細ガイド |
 | --- | --- | --- |
-| ChatGPT | Plugins から custom MCP server を追加 | [ChatGPT](/ja/docs/mcp/clients/chatgpt) |
+| ChatGPT | Plugins からカスタム MCP サーバーを追加 | [ChatGPT](/ja/docs/mcp/clients/chatgpt) |
 | Codex | `codex mcp add trainingload --url https://api.trainingload.ai/mcp` | [Codex](/ja/docs/mcp/clients/codex) |
 | Claude Code | `claude mcp add --transport http --scope user trainingload https://api.trainingload.ai/mcp` | [Claude Code](/ja/docs/mcp/clients/claude-code) |
 | Claude Desktop | Customize → Connectors → Add custom connector | [Claude Desktop](/ja/docs/mcp/clients/claude-desktop) |
 | Cursor | `~/.cursor/mcp.json` にリモートサーバーを追加 | [Cursor](/ja/docs/mcp/clients/cursor) |
-| VS Code | MCP: Add Server → HTTP | [VS Code](/ja/docs/mcp/clients/vscode) |
+| VS Code | コマンドパレットで `MCP: Add Server` → HTTP | [VS Code](/ja/docs/mcp/clients/vscode) |
 | opencode | `opencode.json` に `remote` エントリを追加 | [opencode](/ja/docs/mcp/clients/opencode) |
 
-## デフォルトの権限
+## 既定の権限スコープ
 
-初回認可では、次のスコープセットが推奨されます。
+初回接続で推奨される読み取り専用スコープは次のとおりです。
 
 ```text
 openid profile email offline_access profile:read activity:read training:read plan:read competition:read
 ```
 
-`health:read` は意図的に除外されています。縮小版の日次ヘルスサマリーをクライアントに読み取らせたい場合のみ追加してください。
+`health:read` は意図的に除外されています。日次健康サマリーを読み取らせたい場合のみ別途許可してください。
 
-## すべてのクライアント共通の動作確認手順
+## 接続後の共通確認チェック
 
-1. カタログに 24個のツール、3個のリソース、3個のプロンプトが表示されることを確認します。`health:read` が未認可でも、ヘルス関連ツールは段階的同意（インクリメンタル同意）の入口として一覧に表示されたままになる場合があります。
-2. 「TrainingLoadを使って現在のトレーニング状態を要約し、使用した日付とタイムゾーンを明記して」と質問します。
-3. クライアントが `get_training_snapshot` を呼び出し、トークンの貼り付けを求めないことを確認します。
-4. 回答で欠損値と 0 が区別され、TrainingLoad のツール呼び出しが表示されることを確認します。
-5. 期間比較の質問を送り、クライアントが `compare_training_periods` を呼び出せることを確認します。
+1. 機能カタログに **25 個の読み取り専用ツール**、**3 個のリソース**、**3 個のプロンプト**が並ぶことを確認します。`health:read` 未許可でも健康ツールは追加同意の入口として表示されます。
+2. 「Trainingload.ai を使って現在のトレーニング状態を要約し、使った日付とタイムゾーンを教えて」と質問します。
+3. トークン貼り付けを求められず、クライアントが `get_training_snapshot` を呼び出すことを確認します。
+4. 回答が欠損値と 0 を区別し、Trainingload.ai ツールの呼び出しが表示されることを確認します。
+5. 期間比較の質問を送り、`compare_training_periods` を呼び出せることを確認します。
 
-## アクセスを取り消す・再接続する
+## 取り消しと再接続
 
-TrainingLoad のアカウント認可ページを開くと、各クライアントのスコープや最近のアクセス履歴を確認し、権限を取り消すことができます。取り消し後もクライアント側に古い状態が残る場合は、クライアント側で該当 MCP サーバーの OAuth セッションを切断またはクリアしてから再接続してください。
+Trainingload.ai のアカウント認可ページで、クライアントごとの付与スコープと最終利用時刻の確認および取り消しができます。取り消し後にクライアント側へ古い状態が残る場合は、クライアント内でその MCP サーバーの OAuth セッションを解除・消去してから再接続してください。
 
-接続や認可に失敗する場合は、[トラブルシューティング](/ja/docs/mcp/troubleshooting)を参照してください。
+接続や認可に失敗する場合は[MCP トラブルシューティング](/ja/docs/mcp/troubleshooting)をご覧ください。

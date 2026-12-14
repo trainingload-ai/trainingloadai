@@ -2,7 +2,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 
 export function CalendarHeaderSkeleton() {
   return (
-    <div className="flex items-center justify-between border-b px-4 py-2">
+    <div className="flex items-center justify-between px-4 py-2">
       <div className="flex items-center gap-2">
         <Skeleton className="h-8 w-8" />
         <Skeleton className="h-8 w-32" />

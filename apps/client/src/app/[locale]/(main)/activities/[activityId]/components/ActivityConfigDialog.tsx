@@ -2,7 +2,8 @@
 
 import React from "react";
 import { useTranslations } from "next-intl";
-import { Settings } from "lucide-react";
+import { Settings01Icon } from "@hugeicons/core-free-icons";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -71,7 +72,7 @@ const tabsListColsClass: Record<number, string> = {
 
 function CompactChartPreview({ children }: { children: React.ReactNode }) {
   return (
-    <div className="h-[210px] overflow-hidden rounded-md border border-border/70 bg-background">
+    <div className="h-[210px] overflow-hidden rounded-card bg-surface">
       <div className="w-[145%] origin-top-left scale-[0.69]">
         {children}
       </div>
@@ -260,7 +261,7 @@ export function ActivityConfigDialog({
         aria-label={tCommon("configuration")}
         title={tCommon("configuration")}
       >
-        <Settings className="h-4 w-4" />
+        <HugeIcon icon={Settings01Icon} className="h-4 w-4" />
       </Button>
     );
   }
@@ -285,7 +286,7 @@ export function ActivityConfigDialog({
           aria-label={tCommon("configuration")}
           title={tCommon("configuration")}
         >
-          <Settings className="h-4 w-4" />
+          <HugeIcon icon={Settings01Icon} className="h-4 w-4" />
         </Button>
       </DialogTrigger>
       <DialogContent className="sm:max-w-2xl max-h-[82vh] flex flex-col">

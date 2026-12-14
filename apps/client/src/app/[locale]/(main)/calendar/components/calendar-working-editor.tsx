@@ -2,14 +2,14 @@
 
 import { useImperativeHandle, useMemo, useState, type Ref } from "react";
 import { useTranslations } from "next-intl";
-import { Loader2 } from "lucide-react";
 import type {
+  CalendarDateContext,
   CalendarWorkingDraft,
   CalendarWorkingEdit,
 } from "@shared/plan-calendar-draft";
-import { Button } from "@/components/ui/button";
 import { useCalendarWorkingDraft } from "./use-calendar-working-draft";
 import { CalendarWorkingDraftStatus } from "./calendar-working-draft-status";
+import { CalendarDraftActionBar } from "./CalendarDraftActionBar";
 import type { PlanWorkout } from "@/api/plans";
 import type { WorkoutEditorPayload } from "@/components/plan/WorkoutEditorSheet";
 import { CalendarMovePreviewCalendar } from "./calendar-move-preview-calendar";
@@ -24,25 +24,38 @@ export function CalendarWorkingEditor({
   initialDate,
   onClose,
   closeRef,
-  inlineWorkoutEditor,
   showStatus = true,
+  hideConfirmActions = false,
   onSaveDraft,
+  onAskCoach,
+  askCoachDisabled = false,
   coachRunning = false,
+  followDate,
+  followDateSeq,
 }: {
   planId: string;
   initialDate: string;
   onClose?: () => void;
   closeRef?: Ref<() => void>;
-  inlineWorkoutEditor?: boolean;
   showStatus?: boolean;
+  /** When hosted inside /ai-coach split view, hide duplicate confirm/discard actions once READY so confirmation stays exclusively in the left confirmation bar (Spec:S09). */
+  hideConfirmActions?: boolean;
   onSaveDraft?: (draft: CalendarWorkingDraft) => Promise<void>;
+  onAskCoach?: (draft: CalendarWorkingDraft) => void;
+  askCoachDisabled?: boolean;
   coachRunning?: boolean;
+  followDate?: string;
+  followDateSeq?: number;
 }) {
   const t = useTranslations("CalendarMove.workingDraft");
-  const tm = useTranslations("CalendarMove");
   const [saving, setSaving] = useState(false);
-  const { query, draft, mutation, busy, pending } =
-    useCalendarWorkingDraft(planId);
+  const [conflictContext, setConflictContext] =
+    useState<CalendarDateContext | null>(null);
+  const { query, draft, mutation, busy, pending } = useCalendarWorkingDraft(
+    planId,
+    undefined,
+    { onDateConflict: setConflictContext },
+  );
   const projection = useMemo(() => calendarWorkingProjection(draft), [draft]);
   const accepted = draft?.edits.length ?? 0;
   const revealed = useCalendarDraftReveal(
@@ -57,16 +70,20 @@ export function CalendarWorkingEditor({
     (!draft.review?.coaching || draft.review.coachAssessmentComplete === true);
   const save = async () => {
     if (!draft || busy || evaluating) return;
-    if (!onSaveDraft) {
-      mutation.mutate({ action: "review" });
+    if (onSaveDraft) {
+      setSaving(true);
+      try {
+        await onSaveDraft(draft);
+      } finally {
+        setSaving(false);
+      }
       return;
     }
-    setSaving(true);
-    try {
-      await onSaveDraft(draft);
-    } finally {
-      setSaving(false);
+    if (canConfirm && !hideConfirmActions) {
+      mutation.mutate({ action: "confirm" });
+      return;
     }
+    mutation.mutate({ action: "apply" });
   };
   const canEdit = (workout: PlanWorkout) =>
     !busy &&
@@ -75,33 +92,43 @@ export function CalendarWorkingEditor({
     canMoveCalendarWorkout(workout);
   const patch = (edits: CalendarWorkingEdit[]) =>
     mutation.mutate({ action: "patch", edits });
+  const patchAsync = async (edits: CalendarWorkingEdit[]) => {
+    await mutation.mutateAsync({ action: "patch", edits });
+  };
+  const buildMoveEdit = (
+    workout: PlanWorkout,
+    targetDate: string,
+    payload?: WorkoutEditorPayload,
+  ): CalendarWorkingEdit => {
+    const original = draft?.workouts[workout.id] as PlanWorkout | undefined;
+    return {
+      kind: "UPDATE",
+      workoutId: workout.id,
+      expectedRevision: original?.revision ?? workout.revision!,
+      targetDate,
+      intent: "MOVE",
+      ...(payload
+        ? {
+            workout: {
+              sportType: payload.sportType,
+              sportDefinitionCode: payload.sportDefinitionCode,
+              name: payload.name,
+              notes: payload.notes,
+              poolLength: payload.poolLength,
+              poolLengthUnit: payload.poolLengthUnit,
+              definition: payload.definition,
+            },
+          }
+        : {}),
+    };
+  };
   const move = (
     workout: PlanWorkout,
     targetDate: string,
     payload?: WorkoutEditorPayload,
   ) => {
     if (!canEdit(workout)) return;
-    const original = draft?.workouts[workout.id] as PlanWorkout | undefined;
-    patch([
-      {
-        kind: "UPDATE",
-        workoutId: workout.id,
-        expectedRevision: original?.revision ?? workout.revision!,
-        targetDate,
-        intent: "MOVE",
-        ...(payload
-          ? {
-              workout: {
-                sportType: payload.sportType,
-                sportDefinitionCode: payload.sportDefinitionCode,
-                name: payload.name,
-                notes: payload.notes,
-                definition: payload.definition,
-              },
-            }
-          : {}),
-      },
-    ]);
+    patch([buildMoveEdit(workout, targetDate, payload)]);
   };
   // Closing leaves the server workspace intact.
   useImperativeHandle(closeRef, () => () => onClose?.(), [onClose]);
@@ -115,44 +142,45 @@ export function CalendarWorkingEditor({
         <CalendarMovePreviewCalendar
           planId={planId}
           initialDate={initialDate}
+          followDate={followDate}
+          followDateSeq={followDateSeq}
           instanceId={`working:${planId}`}
           presentation={null}
-          inlineWorkoutEditor={inlineWorkoutEditor}
           renderActions={
-            draft && accepted > 0
+            draft && accepted > 0 && (!hideConfirmActions || !canConfirm)
               ? () => (
-                  <div className="absolute inset-x-0 bottom-0 z-10 mx-auto flex w-fit gap-2 rounded-control bg-background/95 p-1 shadow-sm">
-                    <Button
-                      size="sm"
-                      variant="secondary"
-                      disabled={pending || evaluating}
-                      onClick={() => mutation.mutate({ action: "discard" })}
-                    >
-                      {tm("cancel")}
-                    </Button>
-                    <Button
-                      size="sm"
-                      disabled={busy || evaluating || revealed.pending}
-                      onClick={() =>
-                        canConfirm
-                          ? mutation.mutate({ action: "confirm" })
-                          : void save()
-                      }
-                    >
-                      {busy || evaluating ? (
-                        <Loader2
-                          aria-hidden
-                          className="size-4 motion-safe:animate-spin"
-                        />
-                      ) : null}
-                      {canConfirm ? t("confirm") : t("save")}
-                    </Button>
-                  </div>
+                  <CalendarDraftActionBar
+                    onCancel={() => mutation.mutate({ action: "discard" })}
+                    onSave={() => void save()}
+                    onAskCoach={onAskCoach ? () => onAskCoach(draft) : undefined}
+                    saveLabel={
+                      canConfirm && !hideConfirmActions
+                        ? t("confirm")
+                        : t("save")
+                    }
+                    cancelDisabled={pending || evaluating}
+                    saveDisabled={busy || evaluating || revealed.pending}
+                    askCoachDisabled={busy || evaluating || askCoachDisabled}
+                    saving={busy || evaluating}
+                    conflictContext={conflictContext}
+                    onDismissConflict={() => setConflictContext(null)}
+                    onConfirmConflict={(token) => {
+                      setConflictContext(null);
+                      mutation.mutate({
+                        action: "apply",
+                        conflictAcknowledgement: token,
+                      });
+                    }}
+                    className="bottom-1"
+                  />
                 )
               : undefined
           }
           canEdit={canEdit}
-          onEdit={async (w, p) => move(w, w.scheduledDate!, p)}
+          onEdit={async (w, p) => {
+            if (!canEdit(w)) return;
+            await patchAsync([buildMoveEdit(w, w.scheduledDate!, p)]);
+          }}
           draft={{
             value: visibleProjection,
             disabled: busy || evaluating,
@@ -187,7 +215,7 @@ export function CalendarWorkingEditor({
                 ]);
             },
             add: (date, payload) =>
-              patch([
+              patchAsync([
                 {
                   kind: "ADD",
                   candidateKey: crypto.randomUUID(),
@@ -197,6 +225,8 @@ export function CalendarWorkingEditor({
                     sportDefinitionCode: payload.sportDefinitionCode,
                     name: payload.name,
                     notes: payload.notes,
+                    poolLength: payload.poolLength,
+                    poolLengthUnit: payload.poolLengthUnit,
                     definition: payload.definition,
                   },
                 },

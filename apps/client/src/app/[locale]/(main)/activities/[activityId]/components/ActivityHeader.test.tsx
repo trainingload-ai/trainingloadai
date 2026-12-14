@@ -88,8 +88,11 @@ describe("ActivityHeader sport type chip", () => {
     expect(chip.className).not.toContain("border-border");
     expect(chip.className).toContain("bg-muted");
     expect(chip.className).not.toMatch(/emerald|cyan|orange|violet|ring-2/);
-    expect(chip.querySelector(".lucide-footprints")).not.toBeNull();
-    expect(chip.querySelector(".lucide-pencil")).not.toBeNull();
+    const icons = chip.querySelectorAll("svg");
+    expect(icons).toHaveLength(2);
+    for (const icon of icons) {
+      expect(icon.getAttribute("class") ?? "").not.toContain("lucide");
+    }
     expect(screen.getByText("手动上传")).toBeVisible();
     expect(screen.getByText(/2026年8月25日/)).toBeVisible();
   });
@@ -102,5 +105,19 @@ describe("ActivityHeader sport type chip", () => {
     expect(
       screen.getByRole("combobox", { name: "编辑运动类型" }),
     ).toBeVisible();
+  });
+
+  it("renders the official rounded app icon beside the provider name for third-party activities", () => {
+    const { container } = render(
+      <ActivityHeader
+        activity={{ ...runActivity, thirdPartyProvider: "apple_health" }}
+      />,
+    );
+
+    expect(screen.getByText("Apple Health")).toBeVisible();
+    const logo = container.querySelector(
+      '[data-provider-logo="apple_health"] img',
+    );
+    expect(logo?.getAttribute("src")).toBe("/logo/providers/apple-health.svg");
   });
 });
