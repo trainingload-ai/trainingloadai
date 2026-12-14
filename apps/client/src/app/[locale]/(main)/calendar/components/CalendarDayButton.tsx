@@ -807,7 +807,7 @@ export function CalendarDayButton({
         isSelected &&
           !isHighlighted &&
           "ring-2 ring-inset ring-brand/70 bg-brand-soft/30 dark:bg-brand-soft/20",
-        isHighlighted && "ring-2 ring-brand animate-pulse",
+        isHighlighted && "ring-2 ring-inset ring-brand animate-pulse",
         dropClass,
       )}
       data-calendar-selected={isSelected ? "true" : undefined}

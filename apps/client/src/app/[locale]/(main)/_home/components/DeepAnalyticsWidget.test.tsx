@@ -114,4 +114,46 @@ describe("DeepAnalyticsWidget i18n (Standards:S13)", () => {
       screen.getByText(zhHantMessages.V2HomePage.deepAnalytics.noDataInRange),
     ).toBeInTheDocument();
   });
+
+  it("renders inset focus ring inside card bounds for all deep-link sections when highlighted", () => {
+    const metricKeys = [
+      "pmcCombined",
+      "powerCurve",
+      "paceCurve",
+      "heartRateCurve",
+    ] as const;
+
+    for (const metricKey of metricKeys) {
+      const { container, rerender, unmount } = render(
+        <NextIntlClientProvider locale="zh-hant" messages={zhHantMessages}>
+          <DeepAnalyticsWidget
+            metricKey={metricKey}
+            title={metricKey}
+            highlighted
+          />
+        </NextIntlClientProvider>,
+      );
+
+      const focusedCard = container.querySelector('[data-deep-link-focused="true"]');
+      expect(focusedCard).not.toBeNull();
+      expect(focusedCard).toHaveClass("rounded-card", "ring-2", "ring-inset", "ring-ring");
+      expect(focusedCard?.className).not.toMatch(/\bring-offset-/);
+
+      rerender(
+        <NextIntlClientProvider locale="zh-hant" messages={zhHantMessages}>
+          <DeepAnalyticsWidget
+            metricKey={metricKey}
+            title={metricKey}
+            highlighted={false}
+          />
+        </NextIntlClientProvider>,
+      );
+
+      expect(container.querySelector('[data-deep-link-focused="true"]')).toBeNull();
+      const card = container.firstElementChild;
+      expect(card).not.toHaveClass("ring-2", "ring-inset", "ring-ring");
+
+      unmount();
+    }
+  });
 });

@@ -153,9 +153,12 @@ describe("Item 140: target business pages read URL query deep-link parameters", 
 
     const expectedStart = dayjs("2026-10-01").startOf("day").toISOString();
     const expectedEnd = dayjs("2026-11-15").endOf("day").toISOString();
-    expect(
-      container.querySelector('[data-deep-link-focused="true"]'),
-    ).toHaveAttribute("data-deep-link-range", "2026-10-01 – 2026-11-15");
+    const focusedPmcCard = container.querySelector('[data-deep-link-focused="true"]');
+    expect(focusedPmcCard).toHaveAttribute(
+      "data-deep-link-range",
+      "2026-10-01 – 2026-11-15",
+    );
+    expect(focusedPmcCard).toHaveClass("ring-2", "ring-inset", "ring-ring");
     expect(dataMocks.usePMCData).toHaveBeenCalledWith({
       startDate: "2026-10-01",
       endDate: "2026-11-15",
@@ -172,6 +175,11 @@ describe("Item 140: target business pages read URL query deep-link parameters", 
           highlighted
         />
       </NextIntlClientProvider>,
+    );
+    expect(container.querySelector('[data-deep-link-focused="true"]')).toHaveClass(
+      "ring-2",
+      "ring-inset",
+      "ring-ring",
     );
     expect(dataMocks.usePaceDistanceCurve).toHaveBeenCalledWith(
       [
@@ -192,8 +200,14 @@ describe("Item 140: target business pages read URL query deep-link parameters", 
           initialFrom="2026-10-01"
           initialTo="2026-11-15"
           sportOverride="CYCLING"
+          highlighted
         />
       </NextIntlClientProvider>,
+    );
+    expect(container.querySelector('[data-deep-link-focused="true"]')).toHaveClass(
+      "ring-2",
+      "ring-inset",
+      "ring-ring",
     );
     expect(dataMocks.usePowerDurationCurve).toHaveBeenCalledWith(
       [expect.objectContaining({ mode: "range" })],
@@ -208,8 +222,14 @@ describe("Item 140: target business pages read URL query deep-link parameters", 
           initialFrom="2026-10-01"
           initialTo="2026-11-15"
           sportOverride="RUN"
+          highlighted
         />
       </NextIntlClientProvider>,
+    );
+    expect(container.querySelector('[data-deep-link-focused="true"]')).toHaveClass(
+      "ring-2",
+      "ring-inset",
+      "ring-ring",
     );
     expect(dataMocks.useHeartRateDurationCurve).toHaveBeenCalledWith(
       [expect.objectContaining({ mode: "range" })],
@@ -260,6 +280,7 @@ describe("Item 140: target business pages read URL query deep-link parameters", 
     await waitFor(() => {
       expect(targetBtn).toHaveAttribute("data-highlighted-event", "true");
       expect(targetBtn).toHaveAttribute("aria-current", "true");
+      expect(targetBtn).toHaveClass("ring-2", "ring-inset", "ring-ring");
     });
   });
 

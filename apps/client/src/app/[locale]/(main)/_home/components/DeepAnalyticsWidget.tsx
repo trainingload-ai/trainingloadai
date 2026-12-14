@@ -313,7 +313,7 @@ function AnalyticsCardShell({
       data-deep-link-range={customRangeLabel ?? undefined}
       className={cn(
         "flex flex-col rounded-card bg-card p-3 shadow-card",
-        highlighted && "ring-2 ring-ring",
+        highlighted && "ring-2 ring-inset ring-ring",
         containerHeightClassName,
       )}
     >
