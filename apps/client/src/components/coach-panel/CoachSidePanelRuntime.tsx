@@ -73,7 +73,7 @@ export function resolveSidePanelChartHref(view: {
     .trim()
     .toUpperCase();
   if (source === "HEALTH") {
-    return "/";
+    return buildHomeSectionHref("health", { date: view.date, metric: view.measure });
   }
   const measure = String(view.measure ?? "")
     .trim()
@@ -131,7 +131,7 @@ export function resolveSidePanelMetricCardHref(
     case "activities_stats":
       return { href: `/activities/stats${suffix}` };
     case "health":
-      return { href: "/" };
+      return { href: buildHomeSectionHref("health", deepLink.params) };
     case "fitness_metric": {
       const zoneTab = deepLink.params?.zoneTab ?? (deepLink.params?.tab === "zones" ? "pace" : undefined);
       if (zoneTab) {
@@ -140,7 +140,7 @@ export function resolveSidePanelMetricCardHref(
         if (deepLink.params?.sport) zoneParams.set("sport", deepLink.params.sport);
         return { href: `/account?${zoneParams.toString()}#zones` };
       }
-      return { href: "/" };
+      return { href: buildHomeSectionHref("fitness-metric", deepLink.params) };
     }
     case "analysis":
       return { href: `/dashboard${suffix}` };
@@ -184,9 +184,9 @@ export function resolveSidePanelLocalHref(
         }),
       };
     case "health":
-      return { href: "/" };
+      return { href: buildHomeSectionHref("health", { date: target.date }) };
     case "fitness_metrics":
-      return { href: "/" };
+      return { href: buildHomeSectionHref("fitness-metric") };
     case "training_zones": {
       const params = new URLSearchParams();
       if (target.tab) params.set("zoneTab", target.tab);
@@ -452,4 +452,21 @@ export default function CoachSidePanelRuntime({
     </CoachMarkdownSessionIdContext.Provider>
     </CoachDetailHostContext.Provider>
   );
+}
+
+function buildHomeSectionHref(
+  section: "health" | "fitness-metric",
+  extraParams?: Record<string, string | undefined>,
+): string {
+  const params = new URLSearchParams();
+  params.set("section", section);
+  if (extraParams) {
+    for (const [key, value] of Object.entries(extraParams)) {
+      if (key === "section") continue;
+      if (typeof value === "string" && value.trim()) {
+        params.set(key, value.trim());
+      }
+    }
+  }
+  return `/?${params.toString()}`;
 }

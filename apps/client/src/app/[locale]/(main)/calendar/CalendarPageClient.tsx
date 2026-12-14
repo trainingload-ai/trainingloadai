@@ -324,6 +324,37 @@ function CalendarInitialSurface({
   );
 }
 
+function MobileTodayDayBadge() {
+  const [todayDayOfMonth, setTodayDayOfMonth] = React.useState<number | null>(
+    null,
+  );
+
+  React.useEffect(() => {
+    const syncToday = () => {
+      setTodayDayOfMonth(dayjs().date());
+    };
+    syncToday();
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === "visible") {
+        syncToday();
+      }
+    };
+    document.addEventListener("visibilitychange", handleVisibilityChange);
+    return () => {
+      document.removeEventListener("visibilitychange", handleVisibilityChange);
+    };
+  }, []);
+
+  return (
+    <span
+      aria-hidden="true"
+      className="grid size-6 place-items-center rounded-control bg-muted text-caption font-semibold tabular-nums leading-none"
+    >
+      {todayDayOfMonth ?? ""}
+    </span>
+  );
+}
+
 export function CalendarPageClient({
   initialAnchorDate,
   initialWindow,
@@ -755,12 +786,7 @@ export function CalendarPageClient({
         aria-label={tHeader("today")}
         edge="trailing"
       >
-        <span
-          aria-hidden="true"
-          className="grid size-6 place-items-center rounded-control bg-muted text-caption font-semibold tabular-nums leading-none"
-        >
-          {initialDateRef.current.date()}
-        </span>
+        <MobileTodayDayBadge />
       </MobileTopBarAction>
     ),
   });

@@ -66,7 +66,9 @@ async function AiCoachWithServerData({
       { updatedAt },
     );
   }
-  if (serverData.sid && serverData.messages !== undefined) {
+  const hasAiDataConsent = serverData.aiDataConsent?.granted === true;
+
+  if (hasAiDataConsent && serverData.sid && serverData.messages !== undefined) {
     queryClient.setQueryData(
       queryKeys.aiCoach.messages(serverData.sid),
       serverData.messages,
@@ -75,7 +77,7 @@ async function AiCoachWithServerData({
   }
 
   const initialPreviewMessages =
-    serverData.aiDataConsent?.granted !== false &&
+    hasAiDataConsent &&
     Array.isArray(serverData.messages) &&
     serverData.messages.length > 0
       ? serverData.messages

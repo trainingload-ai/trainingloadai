@@ -63,6 +63,7 @@ export default defineConfig({
         __dirname,
         "node_modules/next/navigation.js",
       ),
+      "server-only": path.resolve(__dirname, "vitest.server-only.ts"),
     },
   },
   ssr: { noExternal: ["next-intl"] },

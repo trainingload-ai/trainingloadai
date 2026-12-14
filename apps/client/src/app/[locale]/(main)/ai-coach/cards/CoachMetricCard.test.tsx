@@ -133,13 +133,29 @@ describe("CoachMetricCard", () => {
         target: "health",
         params: { date: "2026-12-09" },
       }),
-    ).toEqual({ href: "/" });
+    ).toEqual({ href: "/?section=health&date=2026-12-09" });
+    expect(
+      resolveSidePanelMetricCardHref({
+        target: "health",
+        params: { metric: "sleep", from: "2026-12-01", to: "2026-12-09" },
+      }),
+    ).toEqual({
+      href: "/?section=health&metric=sleep&from=2026-12-01&to=2026-12-09",
+    });
     expect(
       resolveSidePanelMetricCardHref({
         target: "fitness_metric",
         params: { metric: "vo2Max" },
       }),
-    ).toEqual({ href: "/" });
+    ).toEqual({ href: "/?section=fitness-metric&metric=vo2Max" });
+    expect(
+      resolveSidePanelMetricCardHref({
+        target: "fitness_metric",
+        params: { metric: "ftp", sport: "CYCLING", from: "2026-11-01", to: "2026-12-09" },
+      }),
+    ).toEqual({
+      href: "/?section=fitness-metric&metric=ftp&sport=CYCLING&from=2026-11-01&to=2026-12-09",
+    });
     expect(
       resolveSidePanelMetricCardHref({
         target: "fitness_metric",

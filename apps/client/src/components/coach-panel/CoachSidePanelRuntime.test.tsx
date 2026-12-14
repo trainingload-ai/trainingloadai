@@ -283,7 +283,17 @@ describe("CoachSidePanelRuntime dual-container routing (G5 + G10)", () => {
     expect(resolveSidePanelChartHref({ measure: "LTHR" })).toBe("/metrics/hr");
     expect(
       resolveSidePanelChartHref({ source: "HEALTH", date: "2026-12-09" }),
-    ).toBe("/");
+    ).toBe("/?section=health&date=2026-12-09");
+    expect(resolveSidePanelChartHref({ source: "HEALTH" })).toBe(
+      "/?section=health",
+    );
+    expect(
+      resolveSidePanelChartHref({
+        source: "HEALTH",
+        measure: "hrv",
+        date: "2026-12-09",
+      }),
+    ).toBe("/?section=health&date=2026-12-09&metric=hrv");
     expect(resolveSidePanelChartHref({})).toBe("/dashboard");
     expect(
       resolveSidePanelLocalHref({
@@ -295,9 +305,12 @@ describe("CoachSidePanelRuntime dual-container routing (G5 + G10)", () => {
 
     expect(
       resolveSidePanelLocalHref({ kind: "health", date: "2026-12-09" }),
-    ).toEqual({ href: "/" });
+    ).toEqual({ href: "/?section=health&date=2026-12-09" });
+    expect(resolveSidePanelLocalHref({ kind: "health" })).toEqual({
+      href: "/?section=health",
+    });
     expect(resolveSidePanelLocalHref({ kind: "fitness_metrics" })).toEqual({
-      href: "/",
+      href: "/?section=fitness-metric",
     });
     expect(
       resolveSidePanelLocalHref({
@@ -365,7 +378,7 @@ describe("CoachSidePanelRuntime dual-container routing (G5 + G10)", () => {
     expect(routerPush).toHaveBeenCalledWith("/dashboard");
 
     fireEvent.click(screen.getByRole("button", { name: "Open health chart" }));
-    expect(routerPush).toHaveBeenCalledWith("/");
+    expect(routerPush).toHaveBeenCalledWith("/?section=health&date=2026-12-09");
 
     fireEvent.click(screen.getByRole("button", { name: "Open competitions" }));
     expect(routerPush).toHaveBeenCalledWith("/competitions");
