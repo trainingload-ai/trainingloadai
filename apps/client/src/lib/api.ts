@@ -9,6 +9,10 @@ import { ApiFetchError, payloadTooLargeMessage } from "./api-error";
 import { getPendingAuthFailure, handleUnauthorized } from "./auth-failure";
 import { notifyAiDataConsentRequired } from "./ai-data-consent-events";
 import { isPublicDemoBrowser } from "@/public-demo/public-demo-runtime";
+import {
+  getPublicDemoSessionGeneration,
+  renewPublicDemoSession,
+} from "./public-demo-session";
 
 export { ApiFetchError } from "./api-error";
 
@@ -60,20 +64,6 @@ function getApiFetchBaseUrl(): string {
   // getApiBaseUrl() selects the private/public server origin during SSR and
   // the same-origin Next.js BFF in a browser.
   return getApiBaseUrl();
-}
-
-async function renewPublicDemoSession() {
-  if (!isPublicDemoBrowser()) return false;
-  try {
-    const response = await fetch("/api/public-demo/session", {
-      method: "POST",
-      cache: "no-store",
-      credentials: "same-origin",
-    });
-    return response.ok;
-  } catch {
-    return false;
-  }
 }
 
 async function readApiEnvelope<T>(
@@ -157,8 +147,15 @@ export const apiFetch = async <T = unknown>(
         },
         credentials: "include",
       });
+    const startedDemoGeneration = getPublicDemoSessionGeneration();
     response = await executeRequest();
-    if (response.status === 401 && (await renewPublicDemoSession())) {
+    if (
+      response.status === 401 &&
+      (await renewPublicDemoSession({
+        failedGeneration: startedDemoGeneration,
+        signal: requestOptions.signal ?? undefined,
+      }))
+    ) {
       response = await executeRequest();
     }
   } catch (error) {
@@ -242,8 +239,15 @@ export const apiDownloadFetch = async (url: string, options?: RequestInit) => {
         },
         credentials: "include",
       });
+    const startedDemoGeneration = getPublicDemoSessionGeneration();
     response = await executeRequest();
-    if (response.status === 401 && (await renewPublicDemoSession())) {
+    if (
+      response.status === 401 &&
+      (await renewPublicDemoSession({
+        failedGeneration: startedDemoGeneration,
+        signal: options?.signal ?? undefined,
+      }))
+    ) {
       response = await executeRequest();
     }
   } catch (error) {

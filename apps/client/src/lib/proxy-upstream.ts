@@ -5,6 +5,13 @@ import {
   gzip,
 } from "node:zlib";
 import { NextRequest, NextResponse } from "next/server";
+import { isPublicDemoRequestHeaders } from "@/public-demo/public-demo-runtime";
+import {
+  buildPublicDemoSetCookieHeader,
+  invalidateCoalescedPublicDemoSession,
+  mintPublicDemoSessionServer,
+  replacePublicDemoCookieHeader,
+} from "@/server/public-demo-session-server";
 import { getServerApiBaseUrl } from "./server-api-base-url";
 import {
   buildBffProxyHeaders,
@@ -222,9 +229,53 @@ export async function proxyUpstream(request: NextRequest, segments: string[]) {
       options.duplex = "half";
     }
   }
+  const canRetryAfterDemoRenewal =
+    !process.env.NEXT_PUBLIC_SELF_HOST_MODE &&
+    segments[0] !== "demo" &&
+    segments[0] !== "auth" &&
+    (method === "GET" ||
+      method === "HEAD" ||
+      !request.body ||
+      options.body instanceof ArrayBuffer) &&
+    isPublicDemoRequestHeaders(request.headers);
+
   try {
-    const upstream = await fetch(url, options);
+    let upstream = await fetch(url, options);
+    let renewedDemoSetCookie: string | null = null;
+
+    if (upstream.status === 401 && canRetryAfterDemoRenewal) {
+      const renewal = await mintPublicDemoSessionServer(request.headers, {
+        allowCooldownSkip: true,
+      });
+      if (renewal.ok) {
+        await upstream.body?.cancel().catch(() => undefined);
+        const retryHeaders = new Headers(options.headers);
+        retryHeaders.set(
+          "cookie",
+          replacePublicDemoCookieHeader(
+            retryHeaders.get("cookie"),
+            renewal.session.token,
+          ),
+        );
+        upstream = await fetch(url, {
+          ...options,
+          headers: retryHeaders,
+        });
+        if (upstream.status === 401) {
+          invalidateCoalescedPublicDemoSession(request.headers);
+        } else {
+          renewedDemoSetCookie = buildPublicDemoSetCookieHeader(
+            renewal.session.token,
+            renewal.session.expiresAt,
+          );
+        }
+      }
+    }
+
     const responseHeaders = buildBffProxyResponseHeaders(upstream.headers);
+    if (renewedDemoSetCookie) {
+      responseHeaders.append("set-cookie", renewedDemoSetCookie);
+    }
     const compressionEncoding = resolveResponseCompressionEncoding(
       request,
       upstream,

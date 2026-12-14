@@ -2,6 +2,7 @@ import { ExecutionContext, Injectable } from '@nestjs/common';
 import { ThrottlerGuard } from '@nestjs/throttler';
 import {
   deploymentThrottlingPolicy,
+  resolveRequestClientIp,
   type ThrottlingRequest,
 } from './deployment-throttling-policy';
 
@@ -36,11 +37,12 @@ export class ApiThrottlerGuard extends ThrottlerGuard {
   }
 
   /**
-   * 获取限流 key（用于区分不同请求来源）
+   * Resolve the rate-limit bucket key for the incoming request.
    *
-   * 规则：
-   * - `/ai`、数据导出和部署扩展接口：优先按用户维度限流
-   * - `/public`、`/demo`：回退使用 Throttler 默认策略（通常是 IP）
+   * Rules:
+   * - `/demo` and authenticated Public Demo requests: bucket by verified visitor IP.
+   * - `/ai`, data exports, and registered deployment policies: prefer authenticated user ID, else verified visitor IP.
+   * - `/public` and other globally throttled anonymous routes: bucket by verified visitor IP.
    */
   protected async getTracker(
     req: Record<string, unknown> & {
@@ -48,6 +50,8 @@ export class ApiThrottlerGuard extends ThrottlerGuard {
       url?: string;
       ip?: string;
       headers?: Record<string, unknown>;
+      socket?: { remoteAddress?: string | null };
+      connection?: { remoteAddress?: string | null };
       session?: { user?: { id?: unknown } };
       user?: { id?: unknown };
       auth?: { user?: { id?: unknown } };
@@ -55,9 +59,8 @@ export class ApiThrottlerGuard extends ThrottlerGuard {
     },
   ): Promise<string> {
     const url = String(req?.originalUrl || req?.url || '');
-    if (req?.publicDemo?.subject === 'demo_guest') {
-      const ip = req?.ip ?? req?.headers?.['x-forwarded-for'] ?? 'unknown';
-      return `demo-ip:${String(ip)}`;
+    if (req?.publicDemo?.subject === 'demo_guest' || url.startsWith('/demo')) {
+      return `demo-ip:${resolveRequestClientIp(req)}`;
     }
     const deploymentPolicy = deploymentThrottlingPolicy(url);
     const deploymentTracker = deploymentPolicy?.tracker?.(
@@ -73,10 +76,8 @@ export class ApiThrottlerGuard extends ThrottlerGuard {
       const userId =
         req?.session?.user?.id ?? req?.user?.id ?? req?.auth?.user?.id ?? null;
       if (userId) return `u:${String(userId)}`;
-      // 理论上 `/ai` 需要登录，这里只是兜底，避免返回空 key
-      const ip = req?.ip ?? req?.headers?.['x-forwarded-for'] ?? 'unknown';
-      return `ip:${String(ip)}`;
+      return `ip:${resolveRequestClientIp(req)}`;
     }
-    return super.getTracker(req);
+    return `ip:${resolveRequestClientIp(req)}`;
   }
 }
