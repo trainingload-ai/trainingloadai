@@ -8055,6 +8055,7 @@
       "legendDelete": "删除：原位标记待删除",
       "legendSkip": "跳过：保留课程与日期",
       "undo": "撤销这项变更",
+      "undoShort": "撤销",
       "courseDay": "第 {week} 周 · 第 {day} 天",
       "block": "第 {from}–{to} 周",
       "save": "保存",

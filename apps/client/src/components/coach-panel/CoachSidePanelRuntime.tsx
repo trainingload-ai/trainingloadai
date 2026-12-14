@@ -400,6 +400,15 @@ export default function CoachSidePanelRuntime({
     void invalidateAfterPlanMutation(queryClient);
   }, [queryClient]);
 
+  useEffect(() => {
+    if (!visible) {
+      panel.setRunning?.(false);
+    }
+    return () => {
+      panel.setRunning?.(false);
+    };
+  }, [panel, visible]);
+
   if (!visible) {
     return null;
   }
@@ -439,6 +448,7 @@ export default function CoachSidePanelRuntime({
                         entry={entry}
                         onConsumeEntry={panel.clearEntry}
                         onPlanApplied={handlePlanApplied}
+                        onRunningChange={panel.setRunning}
                       />
                     </div>
                   </CoachLocalPreviewContext.Provider>

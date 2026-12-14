@@ -428,12 +428,18 @@ export function CalendarMovePreviewCalendar({
           createWorkoutOnly: true,
           presentWorkout: (workout) => {
             const mark = projected.marks.get(workout.id);
+            const isDraftAddition = mark?.action === "add";
+            const isPendingDelete = mark?.action === "delete";
             const editable = Boolean(
               draft && !draft.disabled && canEdit?.(workout),
             );
             const deletable = Boolean(
-              editable && draft?.remove && workout.capabilities?.delete !== false,
+              editable &&
+                draft?.remove &&
+                !isDraftAddition &&
+                workout.capabilities?.delete !== false,
             );
+            const hideDelete = isDraftAddition || isPendingDelete;
             const isOriginalPreview =
               mark?.side === "before" || workout.id.startsWith("original:");
             return {
@@ -442,6 +448,10 @@ export function CalendarMovePreviewCalendar({
               readOnly: isOriginalPreview || !draft,
               inspector: {
                 readOnly: isOriginalPreview || !draft,
+                preferInitialWorkout: Boolean(mark),
+                isDraftAddition,
+                hideDelete,
+                confirmDelete: false,
                 canEdit: editable,
                 canDelete: deletable,
                 onOpen: (trigger) => openWorkout(workout, trigger ?? null),
@@ -467,7 +477,8 @@ export function CalendarMovePreviewCalendar({
                   mark && draft?.undo
                     ? () => draft.undo?.(workout)
                     : undefined,
-                undoLabel: tm("workingDraft.undo"),
+                undoLabel: tm("workingDraft.undoShort"),
+                undoAriaLabel: tm("workingDraft.undo"),
                 undoDisabled: draft?.disabled,
               },
               contextMenu:
@@ -506,8 +517,7 @@ export function CalendarMovePreviewCalendar({
                               >
                                 {tm("editWorkout")}
                               </ContextMenuItem>
-                              {draft.remove &&
-                              workout.capabilities?.delete !== false ? (
+                              {deletable ? (
                                 <ContextMenuItem
                                   onSelect={() => {
                                     draft.remove?.(workout);
@@ -533,28 +543,38 @@ export function CalendarMovePreviewCalendar({
       />
       {renderActions?.(reloadSchedule)}
       {renderScheduleOverlay?.(reloadSchedule)}
-      {activeSelectedWorkout ? (
+      {activeSelectedWorkout ? (() => {
+        const selectedMark = projected.marks.get(activeSelectedWorkout.id);
+        const selectedIsDraftAddition = selectedMark?.action === "add";
+        const selectedIsPendingDelete = selectedMark?.action === "delete";
+        const selectedCanDelete = Boolean(
+          draft &&
+            !draft.disabled &&
+            canEdit?.(activeSelectedWorkout) &&
+            draft.remove &&
+            !selectedIsDraftAddition &&
+            activeSelectedWorkout.capabilities?.delete !== false,
+        );
+        return (
         <CalendarWorkoutDialog
           open
           onOpenChange={closeWorkout}
           workout={activeSelectedWorkout}
+          preferInitialWorkout={Boolean(selectedMark)}
+          isDraftAddition={selectedIsDraftAddition}
+          hideDelete={selectedIsDraftAddition || selectedIsPendingDelete}
+          confirmDelete={false}
           editing={editing}
           onEditingChange={setEditing}
           readOnly={
             !draft ||
-            projected.marks.get(activeSelectedWorkout.id)?.side === "before" ||
+            selectedMark?.side === "before" ||
             activeSelectedWorkout.id.startsWith("original:")
           }
           canEditOverride={Boolean(
             draft && !draft.disabled && canEdit?.(activeSelectedWorkout),
           )}
-          canDeleteOverride={Boolean(
-            draft &&
-              !draft.disabled &&
-              canEdit?.(activeSelectedWorkout) &&
-              draft.remove &&
-              activeSelectedWorkout.capabilities?.delete !== false,
-          )}
+          canDeleteOverride={selectedCanDelete}
           onSaveEdit={
             draft && !draft.disabled && canEdit?.(activeSelectedWorkout)
               ? async (target, update) => {
@@ -565,13 +585,9 @@ export function CalendarMovePreviewCalendar({
           closeOnSaveEdit
           saveLabel={saveLabel ?? tm(draft ? "stageEdit" : "updateDraft")}
           onDeleteWorkout={
-            draft &&
-            !draft.disabled &&
-            canEdit?.(activeSelectedWorkout) &&
-            draft.remove &&
-            activeSelectedWorkout.capabilities?.delete !== false
+            selectedCanDelete
               ? () => {
-                  draft.remove?.(activeSelectedWorkout);
+                  draft?.remove?.(activeSelectedWorkout);
                   closeWorkout(false);
                 }
               : undefined
@@ -589,18 +605,20 @@ export function CalendarMovePreviewCalendar({
               : undefined
           }
           onUndoWorkout={
-            draft?.undo && projected.marks.has(activeSelectedWorkout.id)
+            draft?.undo && selectedMark
               ? () => {
                   draft.undo?.(activeSelectedWorkout);
                   closeWorkout(false);
                 }
               : undefined
           }
-          undoLabel={tm("workingDraft.undo")}
+          undoLabel={tm("workingDraft.undoShort")}
+          undoAriaLabel={tm("workingDraft.undo")}
           undoDisabled={draft?.disabled}
           onDeleted={() => closeWorkout(false)}
         />
-      ) : null}
+        );
+      })() : null}
       {creatingDate && draft?.add ? (
         <LazyWorkoutEditorSheet
           open

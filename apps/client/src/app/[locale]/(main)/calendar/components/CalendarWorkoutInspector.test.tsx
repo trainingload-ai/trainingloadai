@@ -472,6 +472,7 @@ it("delegates edit, delete, and undo actions to embedded draft callbacks without
   expect(onEditWorkout).toHaveBeenCalledTimes(1);
   expect(screen.queryByRole("region", { name: "Workout editor" })).toBeNull();
 
+  expect(screen.getByRole("button", { name: "Undo change" })).toBeVisible();
   fireEvent.click(screen.getByRole("button", { name: "Undo change" }));
   expect(onUndoWorkout).toHaveBeenCalledTimes(1);
 
@@ -483,6 +484,46 @@ it("delegates edit, delete, and undo actions to embedded draft callbacks without
   );
   await waitFor(() => expect(onDeleteWorkout).toHaveBeenCalledTimes(1));
   expect(state.deleteWorkout).not.toHaveBeenCalled();
+});
+
+it("uses brand green Ask AI button, short undo label with full aria-label/title, and hides delete when hideDelete is true (Item 268)", () => {
+  const onUndoWorkout = vi.fn();
+  const view = renderInspector(workout, {
+    canEditOverride: true,
+    canDeleteOverride: true,
+    onEditWorkout: vi.fn(),
+    onDeleteWorkout: vi.fn(),
+    confirmDelete: false,
+    onUndoWorkout,
+    undoLabel: "Undo",
+    undoAriaLabel: "Undo this change",
+  });
+
+  const undoBtn = screen.getByRole("button", { name: "Undo this change" });
+  expect(undoBtn).toHaveTextContent("Undo");
+  expect(undoBtn).toHaveAttribute("title", "Undo this change");
+
+  const askBtn = screen.getByRole("button", { name: /Ask AI/i });
+  expect(askBtn.className).toContain("bg-brand");
+  expect(askBtn.className).toContain("text-brand-foreground");
+
+  const footer = document.querySelector("[data-inspector-footer]")!;
+  expect(footer.className).toContain("min-w-0");
+  expect(undoBtn.className).toContain("shrink-0");
+  expect(askBtn.className).toContain("shrink-0");
+
+  view.unmount();
+
+  renderInspector(workout, {
+    canEditOverride: true,
+    canDeleteOverride: false,
+    hideDelete: true,
+    onUndoWorkout,
+    undoLabel: "Undo",
+    undoAriaLabel: "Undo this change",
+  });
+  expect(screen.queryByRole("button", { name: "actionDelete" })).toBeNull();
+  expect(screen.getByRole("button", { name: "Undo this change" })).toBeVisible();
 });
 
 it("hides Ask AI inside AI Coach hosts, routes linked activity tab to host openActivity, and keeps Ask AI on standalone /calendar", () => {

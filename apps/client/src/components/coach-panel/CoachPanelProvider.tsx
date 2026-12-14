@@ -32,6 +32,13 @@ export type CoachPanelPromptRequest = {
   sessionId?: string;
   resumeExisting?: boolean;
   todaySuggestionId?: string;
+  calendarDraftSaved?: {
+    planId: string;
+    draftId: string;
+    revision: number;
+    title: string;
+    changes: number;
+  };
   openReason?: string;
   navigationMode?: "push" | "replace";
   branchContext?: CoachRuntimeEntry["branchContext"];
@@ -46,12 +53,14 @@ export type CoachPanelContextValue = {
   open: boolean;
   isStandaloneCoachRoute: boolean;
   visible: boolean;
+  isSending: boolean;
   sessionReady: boolean;
   sid: string;
   runtimeRevision: number;
   entry: CoachRuntimeEntry | undefined;
   pendingRouteHandoff: PendingCoachRouteHandoff | undefined;
   setOpen: (next: boolean) => void;
+  setRunning: (running: boolean) => void;
   toggle: () => void;
   setSid: (sid: string) => void;
   openNewChat: () => void;
@@ -63,6 +72,7 @@ export type CoachPanelContextValue = {
 
 type PanelStoreState = {
   open: boolean;
+  running: boolean;
   sessionReady: boolean;
   sid: string;
   runtimeRevision: number;
@@ -82,6 +92,7 @@ function createSidePanelSid(): string {
 
 let storeState: PanelStoreState = {
   open: false,
+  running: false,
   sessionReady: false,
   sid: createSidePanelSid(),
   runtimeRevision: 0,
@@ -124,11 +135,28 @@ function persistOpen(next: boolean) {
 }
 
 function setPanelOpen(next: boolean) {
-  if (storeState.open === next && storeState.entry === undefined) return;
+  if (
+    storeState.open === next &&
+    storeState.entry === undefined &&
+    (next || !storeState.running)
+  ) {
+    return;
+  }
   // Closing the panel or opening it via the global toggle must never carry or
   // replay a prior contextual entry.
-  storeState = { ...storeState, open: next, entry: undefined };
+  storeState = {
+    ...storeState,
+    open: next,
+    running: next ? storeState.running : false,
+    entry: undefined,
+  };
   persistOpen(next);
+  emit();
+}
+
+function setPanelRunning(running: boolean) {
+  if (storeState.running === running) return;
+  storeState = { ...storeState, running };
   emit();
 }
 
@@ -175,6 +203,7 @@ function buildCoachRuntimeEntry(
   const timestamp = Date.now();
   const key = `${sidScope}:${timestamp}:${entrySequence}`;
   const todaySuggestionId = request.todaySuggestionId?.trim();
+  const calendarDraftSaved = request.calendarDraftSaved;
   const parts: CoachUiMessage["parts"] = [
     { type: "text", text: request.prompt },
     ...(todaySuggestionId
@@ -188,6 +217,21 @@ function buildCoachRuntimeEntry(
                 kind: "today_suggestion_context",
                 version: 2,
                 suggestionId: todaySuggestionId,
+              },
+            },
+          },
+        ]
+      : []),
+    ...(calendarDraftSaved
+      ? [
+          {
+            type: "data-coach-user-tool-result" as const,
+            id: "client:calendar_draft_saved",
+            data: {
+              toolUseId: "client:calendar_draft_saved",
+              content: {
+                kind: "calendar_draft_saved",
+                ...calendarDraftSaved,
               },
             },
           },
@@ -213,12 +257,22 @@ function buildCoachRuntimeEntry(
 
 function openPanelWithPrompt(request: CoachPanelPromptRequest) {
   const nextSid = request.sessionId?.trim() || createSidePanelSid();
+  // Guard against rapid duplicate clicks sending into an already in-flight session.
+  if (
+    storeState.open &&
+    nextSid === storeState.sid &&
+    request.resumeExisting !== false &&
+    (storeState.running || Boolean(storeState.entry))
+  ) {
+    return;
+  }
   const entry = buildCoachRuntimeEntry(request, nextSid);
   const shouldForceFreshRuntime =
     request.resumeExisting === false && storeState.sid === nextSid;
   storeState = {
     ...storeState,
     open: true,
+    running: nextSid === storeState.sid ? storeState.running : false,
     sid: nextSid,
     runtimeRevision: shouldForceFreshRuntime
       ? storeState.runtimeRevision + 1
@@ -308,6 +362,7 @@ export function resetCoachPanelStoreForTests() {
   resetConsumedCoachRuntimeEntriesForTests();
   storeState = {
     open: false,
+    running: false,
     sessionReady: false,
     sid: createSidePanelSid(),
     runtimeRevision: 0,
@@ -339,6 +394,7 @@ export function CoachPanelProvider({ children }: { children: ReactNode }) {
     }
     storeState = {
       ...storeState,
+      running: false,
       sessionReady: true,
       sid: sid || createSidePanelSid(),
       entry: undefined,
@@ -366,8 +422,13 @@ export function useCoachPanel(): CoachPanelContextValue {
   const isStandaloneCoachRoute =
     pathname === "/ai-coach" || pathname.startsWith("/ai-coach/");
   const visible = snapshot.open && !isStandaloneCoachRoute;
+  const isSending = visible && (snapshot.running || Boolean(snapshot.entry));
 
   const setOpen = useCallback((next: boolean) => setPanelOpen(next), []);
+  const setRunning = useCallback(
+    (running: boolean) => setPanelRunning(running),
+    [],
+  );
   const toggle = useCallback(() => togglePanelOpen(), []);
   const setSid = useCallback((sid: string) => setPanelSid(sid), []);
   const openNewChat = useCallback(() => openPanelNewChat(), []);
@@ -419,12 +480,14 @@ export function useCoachPanel(): CoachPanelContextValue {
       open: snapshot.open,
       isStandaloneCoachRoute,
       visible,
+      isSending,
       sessionReady: snapshot.sessionReady,
       sid: snapshot.sid,
       runtimeRevision: snapshot.runtimeRevision,
       entry: snapshot.entry,
       pendingRouteHandoff: snapshot.pendingRouteHandoff,
       setOpen,
+      setRunning,
       toggle,
       setSid,
       openNewChat,
@@ -437,10 +500,12 @@ export function useCoachPanel(): CoachPanelContextValue {
       clearEntry,
       clearPendingRouteHandoff,
       handleSessionDeleted,
+      isSending,
       isStandaloneCoachRoute,
       openNewChat,
       openWithPrompt,
       setOpen,
+      setRunning,
       setSid,
       snapshot.entry,
       snapshot.open,

@@ -111,12 +111,11 @@ export function CoachSidePanelToggleButton({
   return (
     <Button
       type="button"
-      variant="default"
+      variant="brand"
       size="sm"
       data-coach-surface-control=""
       className={cn(
         "h-8 shrink-0 gap-2 whitespace-nowrap rounded-control px-3 text-caption font-medium shadow-none",
-        "bg-primary text-primary-foreground hover:bg-primary/90",
         className,
       )}
       aria-label={label}
@@ -231,6 +230,12 @@ export function CoachSidePanel() {
       setHistoryOpen(false);
     }
   }, [visible]);
+
+  useEffect(() => {
+    if (visible && panel?.entry) {
+      setHistoryOpen(false);
+    }
+  }, [visible, panel?.entry]);
 
   useEffect(() => {
     try {

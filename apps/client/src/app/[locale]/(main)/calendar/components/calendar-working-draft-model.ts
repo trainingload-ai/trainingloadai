@@ -39,7 +39,19 @@ export function calendarWorkingProjection(
               kind: "UPDATE",
               before,
               intent: edit.intent,
-              after: { ...before, ...preview, scheduledDate: edit.targetDate },
+              after: preview
+                ? {
+                    ...before,
+                    ...preview,
+                    blocks:
+                      preview.structure?.kind === "ENDURANCE"
+                        ? (preview.structure.blocks as PlanWorkout["blocks"])
+                        : preview.structure
+                          ? undefined
+                          : before.blocks,
+                    scheduledDate: edit.targetDate,
+                  }
+                : { ...before, scheduledDate: edit.targetDate },
             };
   }
   return { batchId: draft.id, entries };

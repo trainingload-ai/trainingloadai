@@ -7438,6 +7438,7 @@
       "legendDelete": "Delete: marked at original date",
       "legendSkip": "Skip: retain course and date",
       "undo": "Desfazer esta alteração",
+      "undoShort": "Desfazer",
       "courseDay": "Week {week} · day {day}",
       "block": "Weeks {from}–{to}",
       "save": "Save",

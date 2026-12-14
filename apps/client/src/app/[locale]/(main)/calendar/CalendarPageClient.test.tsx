@@ -17,6 +17,8 @@ const {
   mockWorkingDraftState,
   mockCalendarMonthViewProps,
   mockCoachOpenWithPrompt,
+  mockCoachPanelState,
+  mockPublicDemoState,
 } = vi.hoisted(() => ({
   mockSearchParams: { value: new URLSearchParams() },
   mockSetSelectedDate: vi.fn(),
@@ -37,6 +39,16 @@ const {
   },
   mockCalendarMonthViewProps: { current: null as any },
   mockCoachOpenWithPrompt: vi.fn(),
+  mockCoachPanelState: {
+    open: false,
+    visible: false,
+    isSending: false,
+    sid: "side-session-existing",
+  },
+  mockPublicDemoState: {
+    active: false,
+    loading: false,
+  },
 }));
 
 vi.mock("next/navigation", () => ({
@@ -134,10 +146,16 @@ vi.mock("./components/use-calendar-working-draft", () => ({
 
 vi.mock("@/components/coach-panel/CoachPanelProvider", () => ({
   useCoachPanel: () => ({
-    open: false,
-    visible: false,
+    open: mockCoachPanelState.open,
+    visible: mockCoachPanelState.visible,
+    isSending: mockCoachPanelState.isSending,
+    sid: mockCoachPanelState.sid,
     openWithPrompt: mockCoachOpenWithPrompt,
   }),
+}));
+
+vi.mock("@/public-demo/public-demo-provider", () => ({
+  usePublicDemo: () => mockPublicDemoState,
 }));
 
 vi.mock("./components/calendar-editing", () => ({
@@ -212,6 +230,12 @@ describe("CalendarPageClient narrow-screen Today button badge (ST-5)", () => {
     mockWorkingDraftState.mutateAsync.mockReset().mockResolvedValue(undefined);
     mockCalendarMonthViewProps.current = null;
     mockCoachOpenWithPrompt.mockClear();
+    mockCoachPanelState.open = false;
+    mockCoachPanelState.visible = false;
+    mockCoachPanelState.isSending = false;
+    mockCoachPanelState.sid = "side-session-existing";
+    mockPublicDemoState.active = false;
+    mockPublicDemoState.loading = false;
   });
 
   afterEach(() => {
@@ -345,6 +369,12 @@ describe("CalendarPageClient multi-edit accumulation with active working draft (
     mockWorkingDraftState.mutateAsync.mockReset().mockResolvedValue(undefined);
     mockCalendarMonthViewProps.current = null;
     mockCoachOpenWithPrompt.mockClear();
+    mockCoachPanelState.open = false;
+    mockCoachPanelState.visible = false;
+    mockCoachPanelState.isSending = false;
+    mockCoachPanelState.sid = "side-session-existing";
+    mockPublicDemoState.active = false;
+    mockPublicDemoState.loading = false;
   });
 
   afterEach(() => {
@@ -473,6 +503,12 @@ describe("Item 266: /calendar bottom floating draft action bar (Cancel / Save / 
     mockWorkingDraftState.mutateAsync.mockReset().mockResolvedValue(undefined);
     mockCalendarMonthViewProps.current = null;
     mockCoachOpenWithPrompt.mockClear();
+    mockCoachPanelState.open = false;
+    mockCoachPanelState.visible = false;
+    mockCoachPanelState.isSending = false;
+    mockCoachPanelState.sid = "side-session-existing";
+    mockPublicDemoState.active = false;
+    mockPublicDemoState.loading = false;
     mockWorkingDraftState.draft = {
       id: "draft-cal-1",
       planId: "plan-1",
@@ -542,8 +578,165 @@ describe("Item 266: /calendar bottom floating draft action bar (Cancel / Save / 
     expect(mockCoachOpenWithPrompt).toHaveBeenCalledWith(
       expect.objectContaining({
         intent: "plan-followup",
+        sessionId: undefined,
+        prompt: expect.stringContaining("2026-12-16 → 2026-12-18"),
+        calendarDraftSaved: expect.objectContaining({
+          planId: "plan-1",
+          draftId: "draft-cal-1",
+          revision: 2,
+          changes: 1,
+        }),
+      }),
+    );
+  });
+
+  it("targets the active open side-panel session when CoachSidePanel is already open and disables Ask AI while sending or in demo mode (Item 268)", () => {
+    mockCoachPanelState.open = true;
+    mockCoachPanelState.visible = true;
+    mockCoachPanelState.sid = "open-side-session-42";
+
+    const view = render(
+      <MobileNavigationProvider>
+        <CalendarPageClient initialAnchorDate="2026-12-14" />
+      </MobileNavigationProvider>,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "askCoach" }));
+    expect(mockCoachOpenWithPrompt).toHaveBeenCalledWith(
+      expect.objectContaining({
+        intent: "plan-followup",
+        sessionId: "open-side-session-42",
         prompt: expect.stringContaining("2026-12-16 → 2026-12-18"),
       }),
     );
+
+    mockCoachOpenWithPrompt.mockClear();
+    mockCoachPanelState.isSending = true;
+    view.rerender(
+      <MobileNavigationProvider>
+        <CalendarPageClient initialAnchorDate="2026-12-14" />
+      </MobileNavigationProvider>,
+    );
+    const sendingAskBtn = screen.getByRole("button", { name: "askCoach" });
+    expect(sendingAskBtn).toBeDisabled();
+    fireEvent.click(sendingAskBtn);
+    expect(mockCoachOpenWithPrompt).not.toHaveBeenCalled();
+
+    mockCoachPanelState.isSending = false;
+    mockPublicDemoState.active = true;
+    view.rerender(
+      <MobileNavigationProvider>
+        <CalendarPageClient initialAnchorDate="2026-12-14" />
+      </MobileNavigationProvider>,
+    );
+    const demoAskBtn = screen.getByRole("button", { name: "askCoach" });
+    expect(demoAskBtn).toBeDisabled();
+    fireEvent.click(demoAskBtn);
+    expect(mockCoachOpenWithPrompt).not.toHaveBeenCalled();
+  });
+
+  it("stages active-plan workout deletion into working draft even before any draft exists, and hides delete for pending ADD/DELETE items (Item 268)", () => {
+    mockUsePcViewport.value = true;
+    mockViewModelState.activePlanId = "plan-1";
+    const publishedWorkout = {
+      id: "wk-pub-1",
+      planId: "plan-1",
+      revision: 4,
+      scheduledDate: "2099-12-20",
+      name: "门槛巡航间歇",
+      sportType: "RUN",
+      status: "PLANNED",
+      links: [],
+    };
+    mockViewModelState.workoutsByDate = { "2099-12-20": [publishedWorkout] };
+    mockWorkingDraftState.draft = null;
+
+    const view = render(
+      <MobileNavigationProvider>
+        <CalendarPageClient initialAnchorDate="2099-12-14" />
+      </MobileNavigationProvider>,
+    );
+
+    const gridBeforeDraft = mockCalendarMonthViewProps.current?.grid;
+    const pubPres = gridBeforeDraft.presentWorkout(publishedWorkout);
+    expect(pubPres.inspector?.confirmDelete).toBe(false);
+    expect(pubPres.inspector?.canDelete).toBe(true);
+    pubPres.inspector?.onDelete?.();
+    expect(mockWorkingDraftState.mutate).toHaveBeenCalledWith({
+      action: "patch",
+      edits: [
+        {
+          kind: "DELETE",
+          workoutId: "wk-pub-1",
+          expectedRevision: 4,
+        },
+      ],
+    });
+
+    // Now test active draft containing a pending ADD and a pending DELETE
+    mockWorkingDraftState.mutate.mockClear();
+    const addKey = "c84c14f5-1098-49bf-afeb-15db12c175b3";
+    mockWorkingDraftState.draft = {
+      id: "draft-2",
+      planId: "plan-1",
+      title: "半马备赛计划",
+      revision: 3,
+      stage: "READY",
+      edits: [
+        {
+          kind: "ADD",
+          candidateKey: addKey,
+          targetDate: "2099-12-21",
+          workout: {
+            sportType: "RUN",
+            name: "草稿新增跑",
+            definition: {
+              kind: "ENDURANCE",
+              version: 1,
+              source: "TEXT",
+              text: "work 20m",
+            },
+          },
+        },
+        {
+          kind: "DELETE",
+          workoutId: "wk-pub-1",
+          expectedRevision: 4,
+        },
+      ],
+      workouts: { "wk-pub-1": publishedWorkout },
+      afterWorkouts: {
+        [addKey]: {
+          ...publishedWorkout,
+          id: addKey,
+          name: "草稿新增跑",
+          scheduledDate: "2099-12-21",
+        },
+      },
+      progress: { completed: 2, total: 2 },
+      updatedAt: "2099-12-14T08:00:00.000Z",
+    };
+
+    view.rerender(
+      <MobileNavigationProvider>
+        <CalendarPageClient initialAnchorDate="2099-12-14" />
+      </MobileNavigationProvider>,
+    );
+
+    const gridWithDraft = mockCalendarMonthViewProps.current?.grid;
+    const addedWorkout = gridWithDraft.workoutsByDate["2099-12-21"][0];
+    const addPres = gridWithDraft.presentWorkout(addedWorkout);
+    expect(addPres.inspector?.isDraftAddition).toBe(true);
+    expect(addPres.inspector?.preferInitialWorkout).toBe(true);
+    expect(addPres.inspector?.hideDelete).toBe(true);
+    expect(addPres.inspector?.canDelete).toBe(false);
+    expect(addPres.inspector?.undoLabel).toBe("undoShort");
+    expect(addPres.inspector?.undoAriaLabel).toBe("undo");
+
+    const deletedWorkout = gridWithDraft.workoutsByDate["2099-12-20"][0];
+    const delPres = gridWithDraft.presentWorkout(deletedWorkout);
+    expect(delPres.inspector?.hideDelete).toBe(true);
+    expect(delPres.inspector?.canDelete).toBe(false);
+    expect(typeof delPres.inspector?.onUndo).toBe("function");
   });
 });

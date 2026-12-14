@@ -89,6 +89,8 @@ const CalendarWorkoutDialog = dynamic(
 
 export type CalendarWorkoutInspectorConfig = {
   readOnly?: boolean;
+  preferInitialWorkout?: boolean;
+  isDraftAddition?: boolean;
   canEdit?: boolean;
   canDelete?: boolean;
   onOpen?: (trigger?: HTMLElement | null) => void;
@@ -100,9 +102,12 @@ export type CalendarWorkoutInspectorConfig = {
   closeOnSaveEdit?: boolean;
   saveLabel?: string;
   onDelete?: () => void | Promise<void | boolean>;
+  confirmDelete?: boolean;
+  hideDelete?: boolean;
   onMove?: (trigger?: HTMLElement | null) => void;
   onUndo?: () => void;
   undoLabel?: string;
+  undoAriaLabel?: string;
   undoDisabled?: boolean;
   onAskCoach?: (prompt: string) => void;
 };
@@ -330,6 +335,8 @@ function WorkoutDialogCard({
     <CalendarWorkoutContextMenu
       workout={workout}
       onMove={onMove}
+      onDelete={inspector?.onDelete}
+      confirmDelete={inspector?.confirmDelete}
       trigger={interactiveTrigger}
     />
   );
@@ -346,6 +353,8 @@ function WorkoutDialogCard({
           open
           onOpenChange={setOpen}
           workout={workout}
+          preferInitialWorkout={inspector?.preferInitialWorkout}
+          isDraftAddition={inspector?.isDraftAddition}
           activity={activity}
           readOnly={inspector?.readOnly ?? readOnly}
           canEditOverride={inspector?.canEdit}
@@ -354,6 +363,8 @@ function WorkoutDialogCard({
           closeOnSaveEdit={inspector?.closeOnSaveEdit}
           saveLabel={inspector?.saveLabel}
           onDeleteWorkout={inspector?.onDelete}
+          confirmDelete={inspector?.confirmDelete}
+          hideDelete={inspector?.hideDelete}
           onMoveWorkout={
             inspector?.onMove
               ? () => {
@@ -378,6 +389,7 @@ function WorkoutDialogCard({
               : undefined
           }
           undoLabel={inspector?.undoLabel}
+          undoAriaLabel={inspector?.undoAriaLabel}
           undoDisabled={inspector?.undoDisabled}
           onAskCoach={inspector?.onAskCoach}
           onDeleted={() => setOpen(false)}

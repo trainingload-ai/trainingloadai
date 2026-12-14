@@ -67,9 +67,27 @@ export type CalendarWorkoutLinkedActivityMeta = {
   title?: string;
 };
 
+function mergeDraftWorkoutWithPublished(
+  liveWorkout: PlanWorkout,
+  draftWorkout: PlanWorkout,
+): PlanWorkout {
+  return {
+    ...liveWorkout,
+    ...draftWorkout,
+    blocks:
+      draftWorkout.structure?.kind === "ENDURANCE"
+        ? (draftWorkout.structure.blocks as PlanWorkout["blocks"])
+        : draftWorkout.structure
+          ? undefined
+          : (draftWorkout.blocks ?? liveWorkout.blocks),
+  };
+}
+
 export function CalendarWorkoutInspector({
   workout: initialWorkout,
   previewWorkout,
+  preferInitialWorkout = false,
+  isDraftAddition = false,
   activity,
   showHeader = true,
   readOnly = false,
@@ -81,10 +99,13 @@ export function CalendarWorkoutInspector({
   onInlineEditorOpenChange,
   onEditWorkout,
   onDeleteWorkout,
+  confirmDelete = true,
+  hideDelete = false,
   canEditOverride,
   canDeleteOverride,
   onUndoWorkout,
   undoLabel,
+  undoAriaLabel,
   undoDisabled = false,
   onMoveWorkout,
   onAskCoach,
@@ -95,6 +116,8 @@ export function CalendarWorkoutInspector({
 }: {
   workout: PlanWorkout;
   previewWorkout?: PlanWorkout | null;
+  preferInitialWorkout?: boolean;
+  isDraftAddition?: boolean;
   activity?: Activity;
   showHeader?: boolean;
   readOnly?: boolean;
@@ -106,10 +129,13 @@ export function CalendarWorkoutInspector({
   onInlineEditorOpenChange?: (open: boolean) => void;
   onEditWorkout?: () => void;
   onDeleteWorkout?: () => void | Promise<void | boolean>;
+  confirmDelete?: boolean;
+  hideDelete?: boolean;
   canEditOverride?: boolean;
   canDeleteOverride?: boolean;
   onUndoWorkout?: () => void;
   undoLabel?: string;
+  undoAriaLabel?: string;
   undoDisabled?: boolean;
   onMoveWorkout?: () => void;
   onAskCoach?: (prompt: string) => void;
@@ -120,18 +146,22 @@ export function CalendarWorkoutInspector({
   hasExternalFooter?: boolean;
   reserveCloseSpace?: boolean;
 }) {
-  const isSyntheticId = /^(original:|candidate:|independent-draft:)/.test(
-    initialWorkout.id,
-  );
+  const isSyntheticId =
+    isDraftAddition ||
+    /^(original:|candidate:|independent-draft:)/.test(initialWorkout.id);
   const fetchPublishedDetails = !readOnly && !isSyntheticId;
   const { data: liveWorkout } = usePlanWorkoutDetail(
     initialWorkout.planId ?? undefined,
     initialWorkout.id,
     fetchPublishedDetails,
   );
-  const resolvedWorkout = fetchPublishedDetails
-    ? (liveWorkout ?? initialWorkout)
-    : initialWorkout;
+  const resolvedWorkout = !fetchPublishedDetails
+    ? initialWorkout
+    : preferInitialWorkout
+      ? liveWorkout
+        ? mergeDraftWorkoutWithPublished(liveWorkout, initialWorkout)
+        : initialWorkout
+      : (liveWorkout ?? initialWorkout);
   const workout = previewWorkout ?? resolvedWorkout;
   const activityQuery = useCalendarWorkoutActivity(resolvedWorkout, activity);
   const ts = useTranslations("CalendarWorkoutSession");
@@ -188,10 +218,27 @@ export function CalendarWorkoutInspector({
   const [inlineEditorReady, setInlineEditorReady] = useState(false);
   const editorId = useId();
   const [deleteOpen, setDeleteOpen] = useState(false);
+  const [deletingDraft, setDeletingDraft] = useState(false);
   const deleteTrigger = useRef<HTMLButtonElement>(null);
   const changeDeleteOpen = (next: boolean) => {
     setDeleteOpen(next);
     onEditorOpenChange?.(next);
+  };
+  const handleDeleteClick = async () => {
+    if (commands.pending || deletingDraft || !canDelete) return;
+    if (onDeleteWorkout && !confirmDelete) {
+      setDeletingDraft(true);
+      try {
+        const result = await onDeleteWorkout();
+        if (result !== false) {
+          onDeleted?.();
+        }
+      } finally {
+        setDeletingDraft(false);
+      }
+      return;
+    }
+    changeDeleteOpen(true);
   };
   const [commentDraft, setCommentDraft] = useState("");
 
@@ -732,49 +779,53 @@ export function CalendarWorkoutInspector({
         <div
           data-inspector-footer
           className={cn(
-            "relative z-10 flex shrink-0 items-center justify-between gap-2 bg-popover px-3 py-2 transition-shadow duration-150",
+            "relative z-10 flex min-w-0 shrink-0 flex-wrap items-center justify-between gap-1 bg-popover px-2 py-2 transition-shadow duration-150",
             scrollEdge.bottom
               ? "shadow-[0_-6px_14px_-6px_hsl(var(--black)/0.14)] dark:shadow-[0_-6px_14px_-6px_hsl(var(--black)/0.42)]"
               : "shadow-[0_-4px_12px_-6px_hsl(var(--black)/0.08)] dark:shadow-[0_-4px_12px_-6px_hsl(var(--black)/0.32)]",
           )}
         >
-          <div className="flex items-center gap-1">
+          <div className="flex min-w-0 shrink-0 items-center gap-1">
             {onUndoWorkout && undoLabel ? (
               <Button
                 type="button"
                 variant="ghost"
                 size="sm"
                 disabled={undoDisabled}
+                title={undoAriaLabel ?? undoLabel}
+                aria-label={undoAriaLabel ?? undoLabel}
                 onClick={onUndoWorkout}
-                className="px-2 text-caption text-muted-foreground hover:text-foreground"
+                className="shrink-0 whitespace-nowrap px-2 text-caption text-muted-foreground hover:text-foreground"
               >
                 <span>{undoLabel}</span>
               </Button>
             ) : null}
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              ref={deleteTrigger}
-              disabled={commands.pending || !canDelete}
-              onClick={() => changeDeleteOpen(true)}
-              className="gap-1 px-2 text-caption text-destructive hover:bg-destructive-soft hover:text-destructive"
-            >
-              {commands.pending ? (
-                <HugeIcon icon={Loading03Icon} className="size-3 animate-spin" />
-              ) : (
-                <HugeIcon icon={Delete02Icon} className="size-3" />
-              )}
-              <span>{tActions("actionDelete")}</span>
-            </Button>
+            {!hideDelete ? (
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                ref={deleteTrigger}
+                disabled={commands.pending || deletingDraft || !canDelete}
+                onClick={() => void handleDeleteClick()}
+                className="shrink-0 gap-1 whitespace-nowrap px-2 text-caption text-destructive hover:bg-destructive-soft hover:text-destructive"
+              >
+                {commands.pending || deletingDraft ? (
+                  <HugeIcon icon={Loading03Icon} className="size-3 animate-spin" />
+                ) : (
+                  <HugeIcon icon={Delete02Icon} className="size-3" />
+                )}
+                <span>{tActions("actionDelete")}</span>
+              </Button>
+            ) : null}
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex min-w-0 shrink-0 items-center gap-1">
             {onMoveWorkout && !readOnly ? (
               <Button
                 variant="ghost"
                 size="icon-sm"
-                className="size-10 pc:size-7"
+                className="size-10 shrink-0 pc:size-7"
                 aria-label={tMove("moveWorkout")}
                 onClick={onMoveWorkout}
               >
@@ -796,7 +847,7 @@ export function CalendarWorkoutInspector({
               aria-controls={inlineEditing ? editorId : undefined}
               disabled={!canEdit}
               onClick={() => changeEditorOpen(true)}
-              className="gap-1 px-3 text-caption dark:bg-muted dark:text-foreground dark:hover:bg-surface-pressed"
+              className="shrink-0 gap-1 whitespace-nowrap px-2 text-caption dark:bg-muted dark:text-foreground dark:hover:bg-surface-pressed"
             >
               <HugeIcon icon={PencilEdit02Icon} className="size-3" />
               <span>{zh ? "手动编辑" : "Edit"}</span>
@@ -804,9 +855,10 @@ export function CalendarWorkoutInspector({
             {detailHost.showAskCoach ? (
               <Button
                 type="button"
+                variant="brand"
                 size="sm"
                 onClick={handleAskCoachEdit}
-                className="gap-1 px-3 text-caption"
+                className="shrink-0 gap-1 whitespace-nowrap px-2 text-caption"
               >
                 <HugeIcon icon={BubbleChatIcon} className="size-3" />
                 <span>{zh ? "问 Trainingload AI" : "Ask AI"}</span>
@@ -825,7 +877,7 @@ export function CalendarWorkoutInspector({
                     linkedActivityTitle,
                   );
                 }}
-                className="gap-1 px-3 text-caption"
+                className="shrink-0 gap-1 whitespace-nowrap px-2 text-caption"
               >
                 <HugeIcon icon={ArrowUpRight01Icon} className="size-3" aria-hidden="true" />
                 <span>{tMobile("viewFullActivity")}</span>

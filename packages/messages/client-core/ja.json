@@ -7437,6 +7437,7 @@
       "legendDelete": "Delete: marked at original date",
       "legendSkip": "Skip: retain course and date",
       "undo": "この変更を取り消す",
+      "undoShort": "取り消す",
       "courseDay": "Week {week} · day {day}",
       "block": "Weeks {from}–{to}",
       "save": "Save",

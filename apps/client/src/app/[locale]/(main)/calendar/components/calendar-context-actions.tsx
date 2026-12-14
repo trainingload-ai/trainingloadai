@@ -108,10 +108,14 @@ export function CalendarWorkoutContextMenu({
   workout,
   trigger,
   onMove,
+  onDelete,
+  confirmDelete,
 }: {
   workout: PlanWorkout;
   trigger: ReactElement;
   onMove?: (workout: PlanWorkout, trigger?: HTMLElement | null) => void;
+  onDelete?: () => void | Promise<boolean | void>;
+  confirmDelete?: boolean;
 }) {
   const locale = useLocale();
   const zh = locale.startsWith("zh");
@@ -128,6 +132,8 @@ export function CalendarWorkoutContextMenu({
   return (
     <WorkoutDetailActions
       {...commands}
+      onDelete={onDelete ?? commands.onDelete}
+      confirmDelete={confirmDelete ?? true}
       contextTrigger={trigger}
       onContextOpenChange={setOpen}
       onMove={

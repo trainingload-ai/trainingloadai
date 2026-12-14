@@ -31,6 +31,8 @@ const state = vi.hoisted(() => ({
   invalidateAfterPlanMutation: vi.fn(),
   toastSuccess: vi.fn(),
   toastError: vi.fn(),
+  liveWorkoutDetail: undefined as PlanWorkout | undefined,
+  usePlanWorkoutDetailSpy: vi.fn(),
 }));
 
 vi.mock("sonner", () => ({
@@ -85,7 +87,14 @@ vi.mock("@/api/sports", async (importOriginal) => {
 });
 
 vi.mock("@/api/usePlans", () => ({
-  usePlanWorkoutDetail: () => ({ data: undefined }),
+  usePlanWorkoutDetail: (
+    planId?: string,
+    workoutId?: string,
+    enabled?: boolean,
+  ) => {
+    state.usePlanWorkoutDetailSpy(planId, workoutId, enabled);
+    return { data: enabled ? state.liveWorkoutDetail : undefined };
+  },
 }));
 
 vi.mock("@/api/plans", async (importOriginal) => {
@@ -648,12 +657,14 @@ describe("Item 266: Desktop non-blocking draggable floating workout dialog", () 
       });
       const closeButtons = dialog.querySelectorAll('[data-slot="dialog-close"]');
       expect(closeButtons).toHaveLength(1);
-      // Top bar provides clean "返回详情" button to collapse edit column
-      fireEvent.click(
-        within(handle).getByRole("button", {
+      // Wide dual-pane desktop edit mode does NOT render redundant "返回详情" in the top drag bar (Item 268)
+      expect(
+        within(handle).queryByRole("button", {
           name: zh.WorkoutEditor.buttons.backToDetails,
         }),
-      );
+      ).toBeNull();
+      // Clicking "手动编辑" in the adjacent details pane toggles back to detail mode cleanly
+      fireEvent.click(within(dialog).getByRole("button", { name: "手动编辑" }));
       await waitFor(() => {
         expect(dialog).toHaveAttribute("data-workout-dialog-mode", "detail");
       });
@@ -755,5 +766,186 @@ describe("Item 266: Desktop non-blocking draggable floating workout dialog", () 
         configurable: true,
       });
     }
+  });
+});
+
+describe("Item 268: Draft preview fidelity, draft-first delete, and pending ADD/DELETE footer rules", () => {
+  beforeEach(() => {
+    state.liveWorkoutDetail = undefined;
+    state.usePlanWorkoutDetailSpy.mockClear();
+  });
+
+  afterEach(() => {
+    state.liveWorkoutDetail = undefined;
+  });
+
+  it("renders updated 35m draft workout steps immediately in view mode even when live published detail is stale 40m (Bug #4)", async () => {
+    const publishedOld40m: PlanWorkout = {
+      ...sampleWorkout,
+      id: "wk-draft-1",
+      name: "旧版有氧跑",
+      notes: "旧备注 40m",
+      text: "warmup 5m pace z1\nwork 30m pace z1\ncooldown 5m pace z1",
+      estimatedLoad: 48,
+      summary: {
+        kind: "ENDURANCE",
+        durationSeconds: 2400,
+        stepCount: 3,
+        hardSession: false,
+      },
+      structure: {
+        kind: "ENDURANCE",
+        version: 1,
+        blocks: [
+          { type: "work", steps: [{ duration: 300 }] },
+          { type: "work", steps: [{ duration: 1800 }] },
+          { type: "work", steps: [{ duration: 300 }] },
+        ],
+      },
+    } as unknown as PlanWorkout;
+    const draftUpdated35m: PlanWorkout = {
+      ...publishedOld40m,
+      name: "新版调整跑",
+      notes: "删掉热身 5m",
+      text: "work 30m pace z1\ncooldown 5m pace z1",
+      estimatedLoad: 41,
+      summary: {
+        kind: "ENDURANCE",
+        durationSeconds: 2100,
+        stepCount: 2,
+        hardSession: false,
+      },
+      structure: {
+        kind: "ENDURANCE",
+        version: 1,
+        blocks: [
+          { type: "work", steps: [{ duration: 1800 }] },
+          { type: "work", steps: [{ duration: 300 }] },
+        ],
+      },
+    } as unknown as PlanWorkout;
+    state.liveWorkoutDetail = publishedOld40m;
+
+    renderWithProviders(
+      <CalendarWorkoutDialog
+        open
+        onOpenChange={vi.fn()}
+        workout={draftUpdated35m}
+        preferInitialWorkout
+        undoLabel={zh.CalendarMove.workingDraft.undoShort}
+        undoAriaLabel={zh.CalendarMove.workingDraft.undo}
+        onUndoWorkout={vi.fn()}
+        onDeleteWorkout={vi.fn()}
+        confirmDelete={false}
+        canEditOverride
+        canDeleteOverride
+      />,
+    );
+
+    const dialog = await screen.findByRole("dialog");
+    expect(dialog).toHaveAttribute("data-workout-dialog-mode", "detail");
+    // Overview tab immediately reflects the 35m draft workout (name, notes, 35m duration)
+    const header = dialog.querySelector("[data-inspector-header]") as HTMLElement;
+    expect(within(header).getByText("新版调整跑")).toBeVisible();
+    expect(within(dialog).getByText("删掉热身 5m")).toBeVisible();
+    expect(within(dialog).getByText("35m")).toBeVisible();
+    expect(within(dialog).queryByText("40m")).toBeNull();
+
+    // Switching to Workout tab in view mode (without clicking Edit) immediately shows the new 2-step 35m prescription
+    const workoutTab = within(dialog).getByRole("tab", {
+      name: zh.CalendarWorkoutSession.workout,
+    });
+    fireEvent.mouseDown(workoutTab);
+    fireEvent.click(workoutTab);
+
+    await waitFor(() => {
+      expect(
+        within(dialog).getByTestId("mock-workout-renderer"),
+      ).toHaveTextContent("work 30m pace z1");
+    });
+    expect(
+      within(dialog).getByTestId("mock-workout-renderer"),
+    ).toHaveTextContent("cooldown 5m pace z1");
+    expect(within(dialog).queryByText(/warmup 5m pace z1/)).toBeNull();
+  });
+
+  it("skips published detail fetch and hides Delete button for pending draft ADD workouts", async () => {
+    const draftAddedUuid: PlanWorkout = {
+      ...sampleWorkout,
+      id: "c84c14f5-1098-49bf-afeb-15db12c175b3",
+      name: "新增恢复跑",
+      text: "work 25m pace z1",
+      summary: {
+        kind: "ENDURANCE",
+        durationSeconds: 1500,
+        stepCount: 1,
+        hardSession: false,
+      },
+    } as unknown as PlanWorkout;
+    state.liveWorkoutDetail = sampleWorkout;
+
+    renderWithProviders(
+      <CalendarWorkoutDialog
+        open
+        onOpenChange={vi.fn()}
+        workout={draftAddedUuid}
+        preferInitialWorkout
+        isDraftAddition
+        hideDelete
+        undoLabel={zh.CalendarMove.workingDraft.undoShort}
+        undoAriaLabel={zh.CalendarMove.workingDraft.undo}
+        onUndoWorkout={vi.fn()}
+        canEditOverride
+        canDeleteOverride={false}
+      />,
+    );
+
+    const dialog = await screen.findByRole("dialog");
+    const header = dialog.querySelector("[data-inspector-header]") as HTMLElement;
+    expect(within(header).getByText("新增恢复跑")).toBeVisible();
+    expect(
+      within(dialog).getByRole("button", {
+        name: zh.CalendarMove.workingDraft.undo,
+      }),
+    ).toHaveTextContent(zh.CalendarMove.workingDraft.undoShort);
+    expect(
+      within(dialog).queryByRole("button", {
+        name: zh.ViewWorkoutDialog.actionDelete,
+      }),
+    ).toBeNull();
+    // Never issues a published workout detail fetch for a draft ADD UUID
+    expect(state.usePlanWorkoutDetailSpy).toHaveBeenCalledWith(
+      "plan-1",
+      "c84c14f5-1098-49bf-afeb-15db12c175b3",
+      false,
+    );
+  });
+
+  it("stages deletion into draft directly without permanent-delete confirmation when confirmDelete is false", async () => {
+    const onDeleteWorkout = vi.fn();
+    const onOpenChange = vi.fn();
+    renderWithProviders(
+      <CalendarWorkoutDialog
+        open
+        onOpenChange={onOpenChange}
+        workout={sampleWorkout}
+        canDeleteOverride
+        onDeleteWorkout={onDeleteWorkout}
+        confirmDelete={false}
+      />,
+    );
+
+    const dialog = await screen.findByRole("dialog");
+    fireEvent.click(
+      within(dialog).getByRole("button", {
+        name: zh.ViewWorkoutDialog.actionDelete,
+      }),
+    );
+
+    expect(screen.queryByRole("alertdialog")).toBeNull();
+    await waitFor(() => {
+      expect(onDeleteWorkout).toHaveBeenCalledTimes(1);
+    });
+    expect(onOpenChange).toHaveBeenCalledWith(false);
   });
 });

@@ -202,6 +202,8 @@ export type CalendarWorkoutDialogProps = {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   workout: PlanWorkout | null;
+  preferInitialWorkout?: boolean;
+  isDraftAddition?: boolean;
   activity?: Activity;
   readOnly?: boolean;
   /** Controlled edit mode; omit for uncontrolled toggling inside the dialog. */
@@ -218,9 +220,12 @@ export type CalendarWorkoutDialogProps = {
   canEditOverride?: boolean;
   canDeleteOverride?: boolean;
   onDeleteWorkout?: () => void | Promise<void | boolean>;
+  confirmDelete?: boolean;
+  hideDelete?: boolean;
   onMoveWorkout?: () => void;
   onUndoWorkout?: () => void;
   undoLabel?: string;
+  undoAriaLabel?: string;
   undoDisabled?: boolean;
   onAskCoach?: (prompt: string) => void;
   onDeleted?: () => void;
@@ -240,6 +245,8 @@ export function CalendarWorkoutDialog({
   open,
   onOpenChange,
   workout,
+  preferInitialWorkout = false,
+  isDraftAddition = false,
   activity,
   readOnly = false,
   editing: controlledEditing,
@@ -250,9 +257,12 @@ export function CalendarWorkoutDialog({
   canEditOverride,
   canDeleteOverride,
   onDeleteWorkout,
+  confirmDelete,
+  hideDelete,
   onMoveWorkout,
   onUndoWorkout,
   undoLabel,
+  undoAriaLabel,
   undoDisabled = false,
   onAskCoach,
   onDeleted,
@@ -721,24 +731,7 @@ export function CalendarWorkoutDialog({
               isDragging ? "cursor-grabbing" : "cursor-grab",
             )}
           >
-            <div className="flex min-w-7 items-center">
-              {editing ? (
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="compact"
-                  onClick={() => setEditing(false)}
-                  className="gap-1 px-2 text-caption font-medium text-muted-foreground hover:text-foreground"
-                >
-                  <HugeIcon
-                    icon={ArrowLeft02Icon}
-                    className="size-3.5"
-                    aria-hidden="true"
-                  />
-                  <span>{tEditor("buttons.backToDetails")}</span>
-                </Button>
-              ) : null}
-            </div>
+            <div className="min-w-7 shrink-0" aria-hidden="true" />
             <button
               type="button"
               data-workout-dialog-drag-grip=""
@@ -843,7 +836,7 @@ export function CalendarWorkoutDialog({
               className={cn(
                 "flex min-h-0 min-w-0 flex-col overflow-hidden bg-popover",
                 editing
-                  ? "hidden pc:flex pc:w-[360px] xl:w-[380px] pc:shrink-0 pc:border-l pc:border-divider"
+                  ? "hidden pc:flex pc:w-[380px] pc:shrink-0 pc:border-l pc:border-divider"
                   : "flex-1",
               )}
             >
@@ -852,6 +845,8 @@ export function CalendarWorkoutDialog({
                   key={inspectorKey ?? workout.id}
                   workout={workout}
                   previewWorkout={previewWorkout}
+                  preferInitialWorkout={preferInitialWorkout}
+                  isDraftAddition={isDraftAddition}
                   activity={activity}
                   readOnly={readOnly}
                   editing={editing}
@@ -861,9 +856,12 @@ export function CalendarWorkoutDialog({
                   canDeleteOverride={canDeleteOverride}
                   onEditWorkout={() => setEditing(!editing)}
                   onDeleteWorkout={onDeleteWorkout}
+                  confirmDelete={confirmDelete}
+                  hideDelete={hideDelete}
                   onMoveWorkout={onMoveWorkout}
                   onUndoWorkout={onUndoWorkout}
                   undoLabel={undoLabel}
+                  undoAriaLabel={undoAriaLabel}
                   undoDisabled={undoDisabled}
                   onAskCoach={onAskCoach}
                   onTabChange={onTabChange}

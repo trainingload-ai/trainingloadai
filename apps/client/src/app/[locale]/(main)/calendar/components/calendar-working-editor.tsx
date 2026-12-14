@@ -28,6 +28,7 @@ export function CalendarWorkingEditor({
   hideConfirmActions = false,
   onSaveDraft,
   onAskCoach,
+  askCoachDisabled = false,
   coachRunning = false,
   followDate,
   followDateSeq,
@@ -41,6 +42,7 @@ export function CalendarWorkingEditor({
   hideConfirmActions?: boolean;
   onSaveDraft?: (draft: CalendarWorkingDraft) => Promise<void>;
   onAskCoach?: (draft: CalendarWorkingDraft) => void;
+  askCoachDisabled?: boolean;
   coachRunning?: boolean;
   followDate?: string;
   followDateSeq?: number;
@@ -158,7 +160,7 @@ export function CalendarWorkingEditor({
                     }
                     cancelDisabled={pending || evaluating}
                     saveDisabled={busy || evaluating || revealed.pending}
-                    askCoachDisabled={busy || evaluating}
+                    askCoachDisabled={busy || evaluating || askCoachDisabled}
                     saving={busy || evaluating}
                     conflictContext={conflictContext}
                     onDismissConflict={() => setConflictContext(null)}

@@ -34,6 +34,7 @@ import { coachRunRequest } from "./coach-run-request";
 import { useLocale, useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { useQueryClient } from "@tanstack/react-query";
+import { usePublicDemo } from "@/public-demo/public-demo-provider";
 import { useViewerSession } from "@/public-demo/use-viewer-session";
 import { getLoginHrefWithCallback } from "@/lib/auth-callback";
 import { useRouter } from "@/i18n/navigation";
@@ -132,6 +133,7 @@ export type CoachConversationRuntimeProps = {
   onConsumeEntry?: (entryKey: string) => void;
   onPlanApplied?: (decisionId: string) => void;
   onTurnFinished?: () => void;
+  onRunningChange?: (running: boolean) => void;
   prepareOutgoingUserMessage?: (
     message: CoachUiMessage,
     messages: CoachUiMessage[],
@@ -154,6 +156,7 @@ export function CoachRuntimeProvider({
   onConsumeEntry,
   onPlanApplied,
   onTurnFinished,
+  onRunningChange,
   prepareOutgoingUserMessage,
 }: CoachConversationRuntimeProps) {
   const locale = useLocale();
@@ -169,6 +172,7 @@ export function CoachRuntimeProvider({
   );
   useEffect(() => () => courseChangeRefresh.cancel(), [courseChangeRefresh]);
   const { data: session } = useViewerSession();
+  const publicDemo = usePublicDemo();
   const [creatingSession, setCreatingSession] = useState(false);
   const [thinkingEnabled, setThinkingEnabled] = useState(false);
   const [turnError, setTurnError] = useState<string | null>(null);
@@ -213,7 +217,9 @@ export function CoachRuntimeProvider({
   const onConsumeEntryRef = useRef(onConsumeEntry);
   const onPlanAppliedRef = useRef(onPlanApplied);
   const onTurnFinishedRef = useRef(onTurnFinished);
+  const onRunningChangeRef = useRef(onRunningChange);
   onTurnFinishedRef.current = onTurnFinished;
+  onRunningChangeRef.current = onRunningChange;
   entryRef.current = entry;
   onConsumeEntryRef.current = onConsumeEntry;
   onPlanAppliedRef.current = onPlanApplied;
@@ -1019,6 +1025,22 @@ export function CoachRuntimeProvider({
 
   chatRef.current = runtime;
 
+  const activeServerRun = hasRunningCoachRun(runtime.messages);
+  const isRuntimeRunning =
+    runtime.status === "submitted" ||
+    runtime.status === "streaming" ||
+    activeServerRun;
+
+  useEffect(() => {
+    onRunningChangeRef.current?.(isRuntimeRunning);
+  }, [isRuntimeRunning]);
+
+  useEffect(() => {
+    return () => {
+      onRunningChangeRef.current?.(false);
+    };
+  }, []);
+
   useEffect(() => {
     if (
       runtime.status === "streaming" &&
@@ -1260,7 +1282,12 @@ export function CoachRuntimeProvider({
       <CoachRuntimeEntryStarter
         entry={entry}
         chat={runtime}
-        ready={Boolean(session?.user?.id) && !aiConsentBlocked}
+        ready={
+          Boolean(session?.user?.id) &&
+          !aiConsentBlocked &&
+          !publicDemo.active
+        }
+        busy={activeServerRun}
         onDispatchEntry={handleDispatchEntry}
         onConsumeEntry={handleConsumeEntry}
       />

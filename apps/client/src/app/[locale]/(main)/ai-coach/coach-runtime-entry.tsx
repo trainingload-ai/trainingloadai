@@ -37,12 +37,14 @@ export function CoachRuntimeEntryStarter({
   entry,
   chat,
   ready,
+  busy = false,
   onDispatchEntry,
   onConsumeEntry,
 }: {
   entry?: CoachRuntimeEntry;
   chat: UseChatHelpers<CoachUiMessage>;
   ready: boolean;
+  busy?: boolean;
   onDispatchEntry?: (entry: CoachRuntimeEntry) => void;
   onConsumeEntry?: (entryKey: string) => void;
 }) {
@@ -65,7 +67,7 @@ export function CoachRuntimeEntryStarter({
       onConsumeEntry?.(entry.key);
       return;
     }
-    if (chat.status !== "ready") return;
+    if (chat.status !== "ready" || busy) return;
     consumed.current = entry.key;
     markCoachRuntimeEntryConsumed(entry.key);
     onDispatchEntry?.(entry);
@@ -73,6 +75,6 @@ export function CoachRuntimeEntryStarter({
     void Promise.resolve(chat.sendMessage(entry.firstMessage)).catch(
       () => undefined,
     );
-  }, [entry, chat, ready, onDispatchEntry, onConsumeEntry]);
+  }, [busy, entry, chat, ready, onDispatchEntry, onConsumeEntry]);
   return null;
 }

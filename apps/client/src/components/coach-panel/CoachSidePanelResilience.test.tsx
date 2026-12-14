@@ -438,6 +438,105 @@ describe("Item 126 coach side panel resilience", () => {
     expect(consoleErrorSpy).toHaveBeenCalled();
   });
 
+  it("renders CoachSidePanelToggleButton with brand green styling in both closed and open states (Item 268)", () => {
+    render(
+      <NextIntlClientProvider locale="zh" messages={messages}>
+        <CoachPanelProvider>
+          <CoachSidePanelToggleButton />
+        </CoachPanelProvider>
+      </NextIntlClientProvider>,
+    );
+
+    const openBtn = screen.getByRole("button", {
+      name: messages.topBar.askCoach,
+    });
+    expect(openBtn.className).toContain("bg-brand");
+    expect(openBtn.className).toContain("text-brand-foreground");
+    expect(openBtn.className).not.toContain("bg-primary");
+
+    fireEvent.click(openBtn);
+
+    const closeBtn = screen.getByRole("button", {
+      name: messages.topBar.closeCoach,
+    });
+    expect(closeBtn.className).toContain("bg-brand");
+    expect(closeBtn.className).toContain("text-brand-foreground");
+    expect(closeBtn.className).not.toContain("bg-primary");
+  });
+
+  it("opens a new session and auto-sends when side panel is closed, and sends into the active session when already open (Item 268)", async () => {
+    function CalendarDraftAskHarness() {
+      const panel = useCoachPanel();
+      return (
+        <div>
+          <span data-testid="panel-sid">{panel.sid}</span>
+          <span data-testid="panel-visible">{String(panel.visible)}</span>
+          <button
+            type="button"
+            onClick={() =>
+              panel.openWithPrompt({
+                prompt: "请评估本次日历草稿调整",
+                intent: "plan-followup",
+                sessionId: panel.visible ? panel.sid : undefined,
+                calendarDraftSaved: {
+                  planId: "plan-1",
+                  draftId: "draft-1",
+                  revision: 2,
+                  title: "半马备赛计划",
+                  changes: 1,
+                },
+              })
+            }
+          >
+            Draft Ask AI
+          </button>
+          <CoachSidePanel />
+        </div>
+      );
+    }
+
+    render(
+      <NextIntlClientProvider locale="zh" messages={messages}>
+        <CoachPanelProvider>
+          <CalendarDraftAskHarness />
+        </CoachPanelProvider>
+      </NextIntlClientProvider>,
+    );
+
+    const initialSid = screen.getByTestId("panel-sid").textContent;
+    expect(screen.getByTestId("panel-visible")).toHaveTextContent("false");
+
+    // 1. Side panel closed -> opens panel, starts a NEW session, and auto-sends immediately.
+    fireEvent.click(screen.getByRole("button", { name: "Draft Ask AI" }));
+    await waitFor(() => {
+      expect(mockRuntimeBehavior.sendMessage).toHaveBeenCalledTimes(1);
+    });
+    expect(screen.getByTestId("panel-visible")).toHaveTextContent("true");
+    const firstOpenedSid = screen.getByTestId("panel-sid").textContent;
+    expect(firstOpenedSid).not.toBe(initialSid);
+    expect(mockRuntimeBehavior.sendMessage.mock.calls[0]?.[0]?.parts).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          type: "text",
+          text: "请评估本次日历草稿调整",
+        }),
+        expect.objectContaining({
+          type: "data-coach-user-tool-result",
+          data: expect.objectContaining({
+            toolUseId: "client:calendar_draft_saved",
+          }),
+        }),
+      ]),
+    );
+
+    // 2. Side panel already open -> reuses the CURRENTLY OPEN session and auto-sends directly into it.
+    fireEvent.click(screen.getByRole("button", { name: "Draft Ask AI" }));
+    await waitFor(() => {
+      expect(mockRuntimeBehavior.sendMessage).toHaveBeenCalledTimes(2);
+    });
+    expect(screen.getByTestId("panel-sid").textContent).toBe(firstOpenedSid);
+  });
+
   it("renders CoachSidePanel and toggle button from message catalogs in ja and zh-hant (Standards:S13)", async () => {
     const { unmount } = render(
       <NextIntlClientProvider locale="ja" messages={jaMessages}>

@@ -7535,6 +7535,7 @@
       "legendDelete": "刪除：原位標記待刪除",
       "legendSkip": "略過：保留課程與日期",
       "undo": "復原這項變更",
+      "undoShort": "復原",
       "courseDay": "Week {week} · day {day}",
       "block": "Weeks {from}–{to}",
       "save": "保存",

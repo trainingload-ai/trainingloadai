@@ -3,7 +3,6 @@
 import dynamic from "next/dynamic";
 import {
   useCallback,
-  useContext,
   useEffect,
   useMemo,
   useRef,
@@ -30,7 +29,6 @@ import type { CalendarEditor as CalendarEditorType } from "../calendar/component
 import { buildCalendarDraftCoachPrompt } from "../calendar/components/CalendarDraftActionBar";
 import { calendarToday } from "../calendar/components/calendar-move-model";
 import {
-  CoachComposerPrefillContext,
   CoachConversationLayout,
   CoachDetailHostContext,
   CoachInternalLinkContext,
@@ -54,7 +52,8 @@ import {
   type CoachScheduleArtifact,
 } from "./coach-calendar-artifact";
 import { useCoachCalendarMovePreview } from "./coach-calendar-move-recovery-card";
-import { useCoachThread } from "./coach-chat-provider";
+import { usePublicDemo } from "@/public-demo/public-demo-provider";
+import { useCoachActions, useCoachThread } from "./coach-chat-provider";
 
 import {
   CoachReadViewProvider,
@@ -117,7 +116,8 @@ export function CoachEditableCalendar({
   onFocusConversation?: () => void;
 }) {
   const coachRunning = useCoachThread((state) => state.isRunning);
-  const composerPrefill = useContext(CoachComposerPrefillContext);
+  const coachActions = useCoachActions();
+  const publicDemo = usePublicDemo();
   const locale = useLocale();
   const workingT = useTranslations("CalendarMove.workingDraft");
   const initialDate =
@@ -132,7 +132,9 @@ export function CoachEditableCalendar({
       {...editor}
       hideConfirmActions
       coachRunning={coachRunning}
+      askCoachDisabled={publicDemo.active}
       onAskCoach={(draft) => {
+        if (publicDemo.active || coachRunning) return;
         const prompt = buildCalendarDraftCoachPrompt(
           draft,
           locale,
@@ -141,15 +143,26 @@ export function CoachEditableCalendar({
             count: draft.edits.length,
           }),
         );
-        composerPrefill?.prefill({
-          text: prompt,
-          calendarDraftSaved: {
-            planId: draft.planId,
-            draftId: draft.id,
-            revision: draft.revision,
-            title: draft.title,
-            changes: draft.edits.length,
-          },
+        void coachActions.append({
+          role: "user",
+          content: [
+            { type: "text", text: prompt },
+            {
+              type: "data",
+              name: "coach-user-tool-result",
+              data: {
+                toolUseId: "client:calendar_draft_saved",
+                content: {
+                  kind: "calendar_draft_saved",
+                  planId: draft.planId,
+                  draftId: draft.id,
+                  revision: draft.revision,
+                  title: draft.title,
+                  changes: draft.edits.length,
+                },
+              },
+            },
+          ],
         });
         onFocusConversation?.();
       }}

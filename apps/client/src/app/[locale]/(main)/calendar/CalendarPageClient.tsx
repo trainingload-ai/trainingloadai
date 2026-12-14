@@ -49,6 +49,7 @@ import { requestCalendarDateCenter } from "./components/use-calendar-week-scroll
 import { toast } from "sonner";
 import type { CalendarDateContext } from "@shared/plan-calendar-draft";
 import { useCoachPanel } from "@/components/coach-panel/CoachPanelProvider";
+import { usePublicDemo } from "@/public-demo/public-demo-provider";
 import {
   buildCalendarDraftCoachPrompt,
   CalendarDraftActionBar,
@@ -410,6 +411,7 @@ export function CalendarPageClient({
   const tWorkingDraft = useTranslations("CalendarMove.workingDraft");
   const locale = useLocale();
   const coachPanel = useCoachPanel();
+  const publicDemo = usePublicDemo();
   const searchParams = useSearchParams();
   const rawDateParam = searchParams?.get("date") ?? null;
   const urlDateParam = isCalendarDate(rawDateParam) ? rawDateParam : null;
@@ -1061,12 +1063,32 @@ export function CalendarPageClient({
         revealedWorkout.date === workout.scheduledDate &&
         (!mark || revealedWorkout.side === mark.side);
       if (!projection) {
-        return { revealed };
+        const belongsToActivePlan = Boolean(
+          activePlanId && workout.planId === activePlanId,
+        );
+        const stageableDelete =
+          belongsToActivePlan &&
+          canEditInDraft(workout) &&
+          workout.capabilities?.delete !== false;
+        return stageableDelete
+          ? {
+              revealed,
+              inspector: {
+                canDelete: true,
+                onDelete: () => removeWorkoutInDraft(workout),
+                confirmDelete: false,
+              },
+            }
+          : { revealed };
       }
       const isOriginalPreview =
         mark?.side === "before" || workout.id.startsWith("original:");
+      const isDraftAddition = mark?.action === "add";
+      const isPendingDelete = mark?.action === "delete";
       const editable = !isOriginalPreview && canEditInDraft(workout);
-      const deletable = editable && workout.capabilities?.delete !== false;
+      const deletable =
+        editable && !isDraftAddition && workout.capabilities?.delete !== false;
+      const hideDelete = isDraftAddition || isPendingDelete;
       return {
         ...(mark
           ? { mark, caption: calendarChangeLabel(mark, tMove) }
@@ -1075,6 +1097,10 @@ export function CalendarPageClient({
         readOnly: isOriginalPreview,
         inspector: {
           readOnly: isOriginalPreview,
+          preferInitialWorkout: Boolean(mark),
+          isDraftAddition,
+          hideDelete,
+          confirmDelete: false,
           canEdit: editable,
           canDelete: deletable,
           onSaveEdit: editable ? saveWorkoutEditInDraft : undefined,
@@ -1082,7 +1108,8 @@ export function CalendarPageClient({
           saveLabel: tMove("stageEdit"),
           onDelete: deletable ? () => removeWorkoutInDraft(workout) : undefined,
           onUndo: mark ? () => undoWorkoutInDraft(workout) : undefined,
-          undoLabel: tWorkingDraft("undo"),
+          undoLabel: tWorkingDraft("undoShort"),
+          undoAriaLabel: tWorkingDraft("undo"),
           undoDisabled: draftBusy,
         },
         contextMenu: !isOriginalPreview
@@ -1122,6 +1149,7 @@ export function CalendarPageClient({
       };
     },
     [
+      activePlanId,
       canEditInDraft,
       draftBusy,
       projection,
@@ -1359,6 +1387,9 @@ export function CalendarPageClient({
           onCancel={() => workingDraft.mutation.mutate({ action: "discard" })}
           onSave={() => workingDraft.mutation.mutate({ action: "apply" })}
           onAskCoach={() => {
+            if (publicDemo.active || workingDraft.busy || coachPanel.isSending) {
+              return;
+            }
             const prompt = buildCalendarDraftCoachPrompt(
               activeWorkingDraft,
               locale,
@@ -1370,11 +1401,23 @@ export function CalendarPageClient({
             coachPanel.openWithPrompt({
               prompt,
               intent: "plan-followup",
+              sessionId: coachPanel.visible ? coachPanel.sid : undefined,
+              calendarDraftSaved: {
+                planId: activeWorkingDraft.planId,
+                draftId: activeWorkingDraft.id,
+                revision: activeWorkingDraft.revision,
+                title: activeWorkingDraft.title,
+                changes: activeWorkingDraft.edits.length,
+              },
             });
           }}
           cancelDisabled={workingDraft.pending}
           saveDisabled={workingDraft.busy}
-          askCoachDisabled={workingDraft.busy}
+          askCoachDisabled={
+            workingDraft.busy ||
+            Boolean(coachPanel.isSending) ||
+            publicDemo.active
+          }
           saving={workingDraft.busy}
           conflictContext={draftConflictContext}
           onDismissConflict={() => setDraftConflictContext(null)}

@@ -539,6 +539,7 @@ export function CalendarEditor(
     onAskCoach?: (
       draft: import("@shared/plan-calendar-draft").CalendarWorkingDraft,
     ) => void;
+    askCoachDisabled?: boolean;
     coachRunning?: boolean;
   },
 ) {
