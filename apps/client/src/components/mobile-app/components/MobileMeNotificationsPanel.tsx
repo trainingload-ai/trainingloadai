@@ -32,6 +32,7 @@ import { MobileSheet } from "./MobileSheet";
 import { ManagedExternalExportFailureActions } from "@deployment/managed-ui";
 import { isThirdPartyExportFailureNotification } from "@/lib/notification-display";
 import { usePublicDemo } from "@/public-demo/public-demo-provider";
+import { PUBLIC_DEMO_CAPABILITIES } from "@shared/public-demo-policy";
 
 type Tab = "all" | "unread";
 
@@ -89,7 +90,9 @@ export function MobileNotificationsPanel() {
     queryKey,
     queryFn: () =>
       listNotifications({ offset: 0, limit, unread: tab === "unread" }),
-    enabled: !publicDemo.active,
+    enabled:
+      !publicDemo.active ||
+      publicDemo.can(PUBLIC_DEMO_CAPABILITIES.NOTIFICATIONS_READ),
   });
   const items = notifications.data?.items ?? [];
   const total = notifications.data?.total ?? 0;

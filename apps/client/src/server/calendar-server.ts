@@ -35,7 +35,6 @@ const CALENDAR_SERVER_TIMEOUT_MS = 3_500;
 function normalizeHeaders(
   input: Headers | Pick<Headers, "get"> | null,
 ): Headers {
-  if (input instanceof Headers) return input;
   const headers = new Headers();
   if (!input) return headers;
   const forwardedKeys = [
@@ -137,9 +136,14 @@ export async function prefetchCalendarServerState(
   options?: {
     urlDateParam?: string | null;
     timeoutMs?: number;
+    locale?: string | null;
   },
 ): Promise<CalendarServerPrefetchResult> {
   const sourceHeaders = normalizeHeaders(requestHeaders);
+  const explicitLocale = options?.locale?.trim();
+  if (explicitLocale) {
+    sourceHeaders.set("x-lang", explicitLocale);
+  }
   const timeoutMs = options?.timeoutMs ?? CALENDAR_SERVER_TIMEOUT_MS;
   const rawDate = options?.urlDateParam?.trim() ?? null;
   const validUrlDate = rawDate && isCalendarDate(rawDate) ? rawDate : null;

@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import { headers } from "next/headers";
+import { getLocale } from "next-intl/server";
 import { HydrationBoundary } from "@tanstack/react-query";
 import { prefetchCalendarServerState } from "@/server/calendar-server";
 import { CalendarPageClient } from "./CalendarPageClient";
@@ -20,9 +21,15 @@ async function CalendarWithServerData({
 }: {
   urlDateParam: string | null;
 }) {
-  const requestHeaders = await headers();
+  const [requestHeaders, locale] = await Promise.all([
+    headers(),
+    getLocale(),
+  ]);
   const { dehydratedState, anchorDate, initialWindow } =
-    await prefetchCalendarServerState(requestHeaders, { urlDateParam });
+    await prefetchCalendarServerState(requestHeaders, {
+      urlDateParam,
+      locale,
+    });
 
   return (
     <HydrationBoundary state={dehydratedState}>

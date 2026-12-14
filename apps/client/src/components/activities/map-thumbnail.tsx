@@ -9,6 +9,12 @@ import {
 } from "@/lib/map-thumbnail";
 import { cn } from "@/lib/utils";
 
+const LOCAL_HTTP_IMAGE_URL = /^http:\/\/(?:localhost|127\.0\.0\.1)(?::\d+)?\//i;
+
+function isLocalHttpImageUrl(url: string): boolean {
+  return LOCAL_HTTP_IMAGE_URL.test(url);
+}
+
 export function MapThumbnail({
   className,
   darkUrl,
@@ -65,6 +71,7 @@ export function MapThumbnail({
           fill
           priority={priority}
           sizes={sizes}
+          unoptimized={isLocalHttpImageUrl(sharedCandidate)}
           onError={() => markFailed(sharedCandidate)}
           className="object-cover"
         />
@@ -78,6 +85,7 @@ export function MapThumbnail({
               fill
               priority={priority}
               sizes={sizes}
+              unoptimized={isLocalHttpImageUrl(candidates.light)}
               onError={() => markFailed(candidates.light!)}
               className="object-cover dark:hidden"
             />
@@ -90,6 +98,7 @@ export function MapThumbnail({
               fill
               priority={priority}
               sizes={sizes}
+              unoptimized={isLocalHttpImageUrl(candidates.dark)}
               onError={() => markFailed(candidates.dark!)}
               className="hidden object-cover dark:block"
             />

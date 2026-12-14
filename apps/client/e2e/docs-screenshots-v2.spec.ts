@@ -37,6 +37,21 @@ const CLEAN_CAPTURE_CSS = [
   'body > div > div[role="status"]',
 ].join(",") + "{display:none!important}*,*::before,*::after{animation-duration:0s!important;transition-duration:0s!important}";
 
+async function assertNoRawLocalizedJson(page: Page, relativePath: string) {
+  const errorCheck = await page.evaluate(() => {
+    const text = document.body?.innerText ?? "";
+    if (/500\s*\/\s*(恢复模式|RECOVERY MODE)/i.test(text)) {
+      return "500_ERROR_PAGE";
+    }
+    const match = text.match(/\{\s*"(?:zh|en)"\s*:[^}\n]{0,80}/);
+    return match ? match[0] : null;
+  });
+  expect(
+    errorCheck,
+    `Invalid page content (${errorCheck}) before capturing ${relativePath}`,
+  ).toBeNull();
+}
+
 async function saveCapture(
   page: Page,
   relativePath: string,
@@ -48,6 +63,7 @@ async function saveCapture(
     await document.fonts.ready;
   });
   await page.waitForTimeout(250);
+  await assertNoRawLocalizedJson(page, relativePath);
   const rawPng = await page.screenshot({
     fullPage: false,
     animations: "disabled",
@@ -88,12 +104,15 @@ async function applyThemeAndNavigate(
 ) {
   const viewport = options?.viewport ?? { width: 1280, height: 960 };
   await page.setViewportSize(viewport);
-  await page.clock.setFixedTime(new Date("2026-12-13T10:00:00+08:00"));
+  await page.clock.setFixedTime(new Date("2026-12-14T10:00:00+08:00"));
   await page.addInitScript((selectedTheme: ThemeMode) => {
     window.localStorage.setItem("theme", selectedTheme);
   }, theme);
 
   const origin = options?.baseUrl ?? BASE_URL;
+  if (!options?.baseUrl) {
+    await page.request.post(`${origin}/api/public-demo/session`).catch(() => {});
+  }
   await page.goto(`${origin}${urlPath}`, {
     waitUntil: "domcontentloaded",
     timeout: 60_000,
@@ -151,7 +170,7 @@ async function waitNoMainSkeleton(page: Page) {
         return skeletons.length === 0;
       },
       undefined,
-      { timeout: 6_000 },
+      { timeout: 20_000 },
     )
     .catch(() => {});
 }
@@ -329,14 +348,17 @@ test.describe("Group A1: Live Public Demo v2 Docs Web Captures (45 unique sets =
         await waitNoMainSkeleton(page);
         await saveCapture(page, `docs/captures/${locale}/power-analysis-tabs${suffix}.webp`);
 
-        // 9. effective-vo2max-trend (/dashboard/fitness-metric?metricKey=vo2Max)
+        // 9. effective-vo2max-trend (AI Coach fitness assessment & VO2max / 90d pace curve — /dashboard/fitness-metric retired)
         await applyThemeAndNavigate(
           page,
-          `/${locale}/dashboard/fitness-metric?metricKey=vo2Max`,
+          `/${locale}/ai-coach?sid=demo-fitness-assessment`,
           theme,
-          { extraWaitMs: 1500 },
+          { extraWaitMs: 1800 },
         );
         await waitNoMainSkeleton(page);
+        await expect(
+          page.locator("main").getByText(/VO2max|VO₂\s*Max|最大摄氧量/i).first(),
+        ).toBeVisible({ timeout: 15_000 });
         await saveCapture(page, `docs/analysis/${locale}/effective-vo2max-trend${suffix}.webp`);
       });
 
@@ -346,6 +368,16 @@ test.describe("Group A1: Live Public Demo v2 Docs Web Captures (45 unique sets =
         });
         await centerCalendarOnToday(page, locale);
         await waitNoMainSkeleton(page);
+        await expect(
+          page
+            .locator("main button:visible")
+            .filter({
+              hasText: isZh
+                ? /赛前完整休息日|周末短途出行/
+                : /Planned full rest|Short weekend trip/i,
+            })
+            .first(),
+        ).toBeVisible({ timeout: 15_000 });
 
         // 10. calendar-plan-actual
         await saveCapture(page, `docs/daily/${locale}/calendar-plan-actual${suffix}.webp`);
@@ -386,19 +418,19 @@ test.describe("Group A1: Live Public Demo v2 Docs Web Captures (45 unique sets =
         await saveCapture(page, `docs/captures/${locale}/primary-plan-calendar-execution${suffix}.webp`);
         await dismissOverlays();
 
-        // Re-center calendar on today week before triggering Dec 14 menu
+        // Re-center calendar on today week before triggering Dec 15 menu
         await centerCalendarOnToday(page, locale);
-        const add14 = page
+        const add15 = page
           .locator(
             isZh
-              ? 'button[aria-label="添加到 2026-12-14"]'
-              : 'button[aria-label="Add to 2026-12-14"]',
+              ? 'button[aria-label="添加到 2026-12-15"]'
+              : 'button[aria-label="Add to 2026-12-15"]',
           )
           .first();
 
         // 14. calendar-add-workout-entry & 15. calendar-adjustment-entry
-        if (await add14.count()) {
-          await add14.click({ force: true });
+        if (await add15.count()) {
+          await add15.click({ force: true });
           await page.waitForTimeout(500);
         }
         await saveCapture(page, `docs/captures/${locale}/calendar-add-workout-entry${suffix}.webp`);
@@ -446,8 +478,8 @@ test.describe("Group A1: Live Public Demo v2 Docs Web Captures (45 unique sets =
         await dismissOverlays();
 
         // 19. calendar-day-markers (open Rest Day marker dialog from Add menu -> Rest Day)
-        if (await add14.count()) {
-          await add14.click({ force: true });
+        if (await add15.count()) {
+          await add15.click({ force: true });
           await page.waitForTimeout(400);
           const restMenuItem = page
             .getByRole("menuitem", { name: isZh ? /休息日/ : /Rest Day/i })
@@ -538,9 +570,32 @@ test.describe("Group A1: Live Public Demo v2 Docs Web Captures (45 unique sets =
       test(`A1-Activities, Detail & History Insights · ${locale} · ${theme}`, async ({ page }) => {
         // 25 & 26. activities-feed-review & activity-upload-location
         await applyThemeAndNavigate(page, `/${locale}/activities`, theme, {
-          extraWaitMs: 1600,
+          extraWaitMs: 1800,
         });
         await waitNoMainSkeleton(page);
+        await expect
+          .poll(
+            async () =>
+              page.evaluate(() => {
+                const main = document.querySelector("main");
+                const text = main?.innerText ?? "";
+                if (/DEV ·|卡闻马拉松/.test(text)) return "dev-fixture";
+                if (/No activity data yet|暂无活动数据/.test(text)) return "empty";
+                const links = Array.from(
+                  main?.querySelectorAll('a[href*="/activities/"]') ?? [],
+                ).filter((el) => {
+                  const href = el.getAttribute("href") ?? "";
+                  return !href.includes("/stats") && !href.includes("/search");
+                }).length;
+                return links >= 3 ? "ready" : `links=${links}`;
+              }),
+            {
+              timeout: 20_000,
+              message: "Expected >= 3 real activities and no DEV fixture cards on /activities",
+            },
+          )
+          .toBe("ready");
+        await page.waitForTimeout(800);
         await saveCapture(page, `docs/captures/${locale}/activities-feed-review${suffix}.webp`);
         await saveCapture(page, `docs/daily/${locale}/activity-upload-location${suffix}.webp`);
 
@@ -665,10 +720,17 @@ test.describe("Group A1: Live Public Demo v2 Docs Web Captures (45 unique sets =
           `docs/captures/${locale}/plan-templates-lightweight-import${suffix}.webp`,
         );
 
-        // 39. health-records-overview
-        await applyThemeAndNavigate(page, `/${locale}/health`, theme, {
-          extraWaitMs: 1600,
-        });
+        // 39. health-records-overview (AI Coach recovery & 7-day sleep stages / HRV card — /health retired)
+        await applyThemeAndNavigate(
+          page,
+          `/${locale}/ai-coach?sid=demo-sleep-recovery`,
+          theme,
+          { extraWaitMs: 1800 },
+        );
+        await waitNoMainSkeleton(page);
+        await expect(
+          page.locator("main").getByText(/HRV|睡眠|Sleep/i).first(),
+        ).toBeVisible({ timeout: 15_000 });
         await saveCapture(page, `docs/captures/${locale}/health-records-overview${suffix}.webp`);
 
         // 40. exercise-library-web
@@ -695,10 +757,31 @@ test.describe("Group A1: Live Public Demo v2 Docs Web Captures (45 unique sets =
         );
         await saveCapture(page, `docs/captures/${locale}/privacy-ai-consent${suffix}.webp`);
 
-        // 43. notifications-inbox-web
+        // 43. notifications-inbox-web (Item 227 borderless card + compact tabs + >= 2 real notifications)
         await applyThemeAndNavigate(page, `/${locale}/notifications`, theme, {
-          extraWaitMs: 1200,
+          extraWaitMs: 1400,
         });
+        await waitNoMainSkeleton(page);
+        const unreadRows = page.locator('main ul[role="list"] li button');
+        await expect
+          .poll(async () => unreadRows.count(), {
+            timeout: 15_000,
+            message: "Expected at least 2 unread notifications in Public Demo v2",
+          })
+          .toBeGreaterThanOrEqual(2);
+        const allTab = page
+          .getByRole("tab", { name: isZh ? /^全部$/ : /^All$/i })
+          .first();
+        if (await allTab.isVisible().catch(() => false)) {
+          await allTab.click();
+          await expect
+            .poll(async () => unreadRows.count(), {
+              timeout: 10_000,
+              message: "Expected at least 4 notifications in All tab",
+            })
+            .toBeGreaterThanOrEqual(4);
+          await page.waitForTimeout(300);
+        }
         await saveCapture(page, `docs/captures/${locale}/notifications-inbox-web${suffix}.webp`);
       });
     }

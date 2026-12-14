@@ -39,6 +39,7 @@ import {
 } from "./activity-stats-preview-model";
 import { cn } from "@/lib/utils";
 import { useSportCatalog } from "@/api/sports";
+import { usePublicDemo } from "@/public-demo/public-demo-provider";
 import {
   DEV_EXTERNAL_ACTIVITY_MIRROR,
   DEV_EXTERNAL_ACTIVITY_MIRROR_ID,
@@ -130,8 +131,11 @@ function appendUniqueTimelineItems(
   return merged;
 }
 
-function injectDevelopmentTimelineFixture(items: ActivityTimelineItem[]) {
-  if (process.env.NODE_ENV !== "development") return items;
+function injectDevelopmentTimelineFixture(
+  items: ActivityTimelineItem[],
+  publicDemoActive = false,
+) {
+  if (process.env.NODE_ENV !== "development" || publicDemoActive) return items;
   const activities = items.flatMap((item) =>
     item.kind === "activity" ? [item.activity] : [],
   );
@@ -174,6 +178,7 @@ export function ActivitiesPageClient({
   // Server-seeded timeline with virtualized scroll when the main container is wide enough for 2 columns.
   const t = useTranslations("V2ActivitiesPage");
   useSetPageTitle(t("feed.title"));
+  const publicDemo = usePublicDemo();
   const router = useRouter();
   const isMobile = useIsMobile();
   const isPcViewport = usePcViewport();
@@ -208,7 +213,7 @@ export function ActivitiesPageClient({
       : isPcViewport === true;
   const { data: sportCatalog = [] } = useSportCatalog();
   const [items, setItems] = React.useState<ActivityTimelineItem[]>(() =>
-    injectDevelopmentTimelineFixture(initialItems),
+    injectDevelopmentTimelineFixture(initialItems, publicDemo.active),
   );
   const [nextCursor, setNextCursor] = React.useState<string | null>(
     initialNextCursor,
@@ -326,13 +331,27 @@ export function ActivitiesPageClient({
         ),
         refetchStatsPreview().catch(() => undefined),
       ]);
-      setItems(injectDevelopmentTimelineFixture(res.items));
+      setItems(injectDevelopmentTimelineFixture(res.items, publicDemo.active));
       setNextCursor(res.nextCursor);
       getFeedScrollElement()?.scrollTo({ top: 0 });
     } finally {
       setIsRefreshing(false);
     }
-  }, [getFeedScrollElement, isRefreshing, refetchStatsPreview]);
+  }, [getFeedScrollElement, isRefreshing, publicDemo.active, refetchStatsPreview]);
+
+  const demoHydratedRef = React.useRef(false);
+  React.useEffect(() => {
+    if (
+      !publicDemo.active ||
+      publicDemo.loading ||
+      demoHydratedRef.current ||
+      initialItems.length > 0
+    ) {
+      return;
+    }
+    demoHydratedRef.current = true;
+    void refreshFeed();
+  }, [initialItems.length, publicDemo.active, publicDemo.loading, refreshFeed]);
 
   const loadMore = React.useCallback(async () => {
     if (!nextCursor || isFetchingMore) return;

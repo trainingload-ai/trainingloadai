@@ -20,10 +20,10 @@
         "zh": "docs/daily/zh/getting-started-home.webp"
       },
       "viewport": "1280x960",
-      "capturedAt": "2026-12-13",
+      "capturedAt": "2026-12-14",
       "sourceVersion": "1.3.4",
       "aspectRatio": "1280 / 960",
-      "dataSource": "Local Public Demo v2 (local-v2-20261213-r4) rendered in Chrome via Playwright docs-screenshots-v2",
+      "dataSource": "Local Public Demo v2 (local-v2-20261214-r11) rendered in Chrome via Playwright docs-screenshots-v2",
       "darkAsset": "docs/daily/en/getting-started-home-dark.webp",
       "localizedDarkAssets": {
         "en": "docs/daily/en/getting-started-home-dark.webp",
@@ -117,11 +117,11 @@
         "en": "docs/daily/en/getting-started-home.webp",
         "zh": "docs/daily/zh/getting-started-home.webp"
       },
-      "capturedAt": "2026-12-13",
+      "capturedAt": "2026-12-14",
       "sourceVersion": "1.3.4",
       "viewport": "1280x960",
       "aspectRatio": "1280 / 960",
-      "dataSource": "Local Public Demo v2 (local-v2-20261213-r4) rendered in Chrome via Playwright docs-screenshots-v2",
+      "dataSource": "Local Public Demo v2 (local-v2-20261214-r11) rendered in Chrome via Playwright docs-screenshots-v2",
       "darkAsset": "docs/daily/en/getting-started-home-dark.webp",
       "localizedDarkAssets": {
         "en": "docs/daily/en/getting-started-home-dark.webp",
@@ -213,11 +213,11 @@
         "en": "docs/captures/en/integrations-connections.webp",
         "zh": "docs/captures/zh/integrations-connections.webp"
       },
-      "capturedAt": "2026-12-13",
+      "capturedAt": "2026-12-14",
       "sourceVersion": "1.3.4",
       "viewport": "1280x960",
       "aspectRatio": "1280 / 960",
-      "dataSource": "Local Public Demo v2 (local-v2-20261213-r4) rendered in Chrome via Playwright docs-screenshots-v2",
+      "dataSource": "Local Public Demo v2 (local-v2-20261214-r11) rendered in Chrome via Playwright docs-screenshots-v2",
       "darkAsset": "docs/captures/en/integrations-connections-dark.webp",
       "localizedDarkAssets": {
         "en": "docs/captures/en/integrations-connections-dark.webp",
@@ -246,10 +246,10 @@
         "zh": "docs/activities/zh/activity-timeline-selection.webp"
       },
       "viewport": "1280x1200",
-      "capturedAt": "2026-12-13",
+      "capturedAt": "2026-12-14",
       "sourceVersion": "1.3.4",
       "aspectRatio": "1280 / 1200",
-      "dataSource": "Local Public Demo v2 (local-v2-20261213-r4) rendered in Chrome via Playwright docs-screenshots-v2",
+      "dataSource": "Local Public Demo v2 (local-v2-20261214-r11) rendered in Chrome via Playwright docs-screenshots-v2",
       "darkAsset": "docs/activities/en/activity-timeline-selection-dark.webp",
       "localizedDarkAssets": {
         "en": "docs/activities/en/activity-timeline-selection-dark.webp",
@@ -277,10 +277,10 @@
         "zh": "docs/activities/zh/activity-timeline-full.webp"
       },
       "viewport": "1280x1200",
-      "capturedAt": "2026-12-13",
+      "capturedAt": "2026-12-14",
       "sourceVersion": "1.3.4",
       "aspectRatio": "1280 / 1200",
-      "dataSource": "Local Public Demo v2 (local-v2-20261213-r4) rendered in Chrome via Playwright docs-screenshots-v2",
+      "dataSource": "Local Public Demo v2 (local-v2-20261214-r11) rendered in Chrome via Playwright docs-screenshots-v2",
       "darkAsset": "docs/activities/en/activity-timeline-full-dark.webp",
       "localizedDarkAssets": {
         "en": "docs/activities/en/activity-timeline-full-dark.webp",
@@ -307,11 +307,11 @@
         "en": "docs/captures/en/manual-workout-editor.webp",
         "zh": "docs/captures/zh/manual-workout-editor.webp"
       },
-      "capturedAt": "2026-12-13",
+      "capturedAt": "2026-12-14",
       "sourceVersion": "1.3.4",
       "viewport": "1280x960",
       "aspectRatio": "1280 / 960",
-      "dataSource": "Local Public Demo v2 (local-v2-20261213-r4) rendered in Chrome via Playwright docs-screenshots-v2",
+      "dataSource": "Local Public Demo v2 (local-v2-20261214-r11) rendered in Chrome via Playwright docs-screenshots-v2",
       "darkAsset": "docs/captures/en/manual-workout-editor-dark.webp",
       "localizedDarkAssets": {
         "en": "docs/captures/en/manual-workout-editor-dark.webp",
@@ -339,10 +339,10 @@
         "zh": "docs/activities/zh/activity-detail-review.webp"
       },
       "viewport": "1280x1200",
-      "capturedAt": "2026-12-13",
+      "capturedAt": "2026-12-14",
       "sourceVersion": "1.3.4",
       "aspectRatio": "1280 / 1200",
-      "dataSource": "Local Public Demo v2 (local-v2-20261213-r4) rendered in Chrome via Playwright docs-screenshots-v2",
+      "dataSource": "Local Public Demo v2 (local-v2-20261214-r11) rendered in Chrome via Playwright docs-screenshots-v2",
       "darkAsset": "docs/activities/en/activity-detail-review-dark.webp",
       "localizedDarkAssets": {
         "en": "docs/activities/en/activity-detail-review-dark.webp",
@@ -370,11 +370,11 @@
         "en": "docs/captures/en/activities-feed-review.webp",
         "zh": "docs/captures/zh/activities-feed-review.webp"
       },
-      "capturedAt": "2026-12-13",
+      "capturedAt": "2026-12-14",
       "sourceVersion": "1.3.4",
       "viewport": "1280x960",
       "aspectRatio": "1280 / 960",
-      "dataSource": "Local Public Demo v2 (local-v2-20261213-r4) rendered in Chrome via Playwright docs-screenshots-v2",
+      "dataSource": "Local Public Demo v2 (local-v2-20261214-r11) rendered in Chrome via Playwright docs-screenshots-v2",
       "darkAsset": "docs/captures/en/activities-feed-review-dark.webp",
       "localizedDarkAssets": {
         "en": "docs/captures/en/activities-feed-review-dark.webp",
@@ -403,10 +403,10 @@
         "zh": "docs/daily/zh/getting-started-home.webp"
       },
       "viewport": "1280x960",
-      "capturedAt": "2026-12-13",
+      "capturedAt": "2026-12-14",
       "sourceVersion": "1.3.4",
       "aspectRatio": "1280 / 960",
-      "dataSource": "Local Public Demo v2 (local-v2-20261213-r4) rendered in Chrome via Playwright docs-screenshots-v2",
+      "dataSource": "Local Public Demo v2 (local-v2-20261214-r11) rendered in Chrome via Playwright docs-screenshots-v2",
       "darkAsset": "docs/daily/en/getting-started-home-dark.webp",
       "localizedDarkAssets": {
         "en": "docs/daily/en/getting-started-home-dark.webp",
@@ -435,10 +435,10 @@
         "zh": "docs/daily/zh/calendar-plan-actual.webp"
       },
       "viewport": "1280x960",
-      "capturedAt": "2026-12-13",
+      "capturedAt": "2026-12-14",
       "sourceVersion": "1.3.4",
       "aspectRatio": "1280 / 960",
-      "dataSource": "Local Public Demo v2 (local-v2-20261213-r4) rendered in Chrome via Playwright docs-screenshots-v2",
+      "dataSource": "Local Public Demo v2 (local-v2-20261214-r11) rendered in Chrome via Playwright docs-screenshots-v2",
       "darkAsset": "docs/daily/en/calendar-plan-actual-dark.webp",
       "localizedDarkAssets": {
         "en": "docs/daily/en/calendar-plan-actual-dark.webp",
@@ -466,11 +466,11 @@
         "en": "docs/analysis/en/dashboard-trend-review.webp",
         "zh": "docs/analysis/zh/dashboard-trend-review.webp"
       },
-      "capturedAt": "2026-12-13",
+      "capturedAt": "2026-12-14",
       "sourceVersion": "1.3.4",
       "viewport": "1280x960",
       "aspectRatio": "1280 / 960",
-      "dataSource": "Local Public Demo v2 (local-v2-20261213-r4) rendered in Chrome via Playwright docs-screenshots-v2",
+      "dataSource": "Local Public Demo v2 (local-v2-20261214-r11) rendered in Chrome via Playwright docs-screenshots-v2",
       "darkAsset": "docs/analysis/en/dashboard-trend-review-dark.webp",
       "localizedDarkAssets": {
         "en": "docs/analysis/en/dashboard-trend-review-dark.webp",
@@ -498,10 +498,10 @@
         "en": "docs/captures/en/profile-thresholds-calibration.webp",
         "zh": "docs/captures/zh/profile-thresholds-calibration.webp"
       },
-      "capturedAt": "2026-12-13",
+      "capturedAt": "2026-12-14",
       "sourceVersion": "1.3.4",
       "viewport": "1280x960",
-      "dataSource": "Local Public Demo v2 (local-v2-20261213-r4) rendered in Chrome via Playwright docs-screenshots-v2",
+      "dataSource": "Local Public Demo v2 (local-v2-20261214-r11) rendered in Chrome via Playwright docs-screenshots-v2",
       "darkAsset": "docs/captures/en/profile-thresholds-calibration-dark.webp",
       "localizedDarkAssets": {
         "en": "docs/captures/en/profile-thresholds-calibration-dark.webp",
@@ -529,11 +529,11 @@
         "en": "docs/captures/en/ai-coach-contextual-review.webp",
         "zh": "docs/captures/zh/ai-coach-contextual-review.webp"
       },
-      "capturedAt": "2026-12-13",
+      "capturedAt": "2026-12-14",
       "sourceVersion": "1.3.4",
       "viewport": "1280x960",
       "aspectRatio": "1280 / 960",
-      "dataSource": "Local Public Demo v2 (local-v2-20261213-r4) rendered in Chrome via Playwright docs-screenshots-v2",
+      "dataSource": "Local Public Demo v2 (local-v2-20261214-r11) rendered in Chrome via Playwright docs-screenshots-v2",
       "darkAsset": "docs/captures/en/ai-coach-contextual-review-dark.webp",
       "localizedDarkAssets": {
         "en": "docs/captures/en/ai-coach-contextual-review-dark.webp",
@@ -561,11 +561,11 @@
         "en": "docs/captures/en/strength-workout-builder.webp",
         "zh": "docs/captures/zh/strength-workout-builder.webp"
       },
-      "capturedAt": "2026-12-13",
+      "capturedAt": "2026-12-14",
       "sourceVersion": "1.3.4",
       "viewport": "1280x960",
       "aspectRatio": "1280 / 960",
-      "dataSource": "Local Public Demo v2 (local-v2-20261213-r4) rendered in Chrome via Playwright docs-screenshots-v2",
+      "dataSource": "Local Public Demo v2 (local-v2-20261214-r11) rendered in Chrome via Playwright docs-screenshots-v2",
       "darkAsset": "docs/captures/en/strength-workout-builder-dark.webp",
       "localizedDarkAssets": {
         "en": "docs/captures/en/strength-workout-builder-dark.webp",
@@ -592,11 +592,11 @@
         "en": "docs/analysis/en/pmc-forecast-overview.webp",
         "zh": "docs/analysis/zh/pmc-forecast-overview.webp"
       },
-      "capturedAt": "2026-12-13",
+      "capturedAt": "2026-12-14",
       "sourceVersion": "1.3.4",
       "viewport": "1280x960",
       "aspectRatio": "1280 / 960",
-      "dataSource": "Local Public Demo v2 (local-v2-20261213-r4) rendered in Chrome via Playwright docs-screenshots-v2",
+      "dataSource": "Local Public Demo v2 (local-v2-20261214-r11) rendered in Chrome via Playwright docs-screenshots-v2",
       "darkAsset": "docs/analysis/en/pmc-forecast-overview-dark.webp",
       "localizedDarkAssets": {
         "en": "docs/analysis/en/pmc-forecast-overview-dark.webp",
@@ -625,10 +625,10 @@
         "zh": "docs/analysis/zh/pmc-forecast-overview.webp"
       },
       "viewport": "1280x960",
-      "capturedAt": "2026-12-13",
+      "capturedAt": "2026-12-14",
       "sourceVersion": "1.3.4",
       "aspectRatio": "1280 / 960",
-      "dataSource": "Local Public Demo v2 (local-v2-20261213-r4) rendered in Chrome via Playwright docs-screenshots-v2",
+      "dataSource": "Local Public Demo v2 (local-v2-20261214-r11) rendered in Chrome via Playwright docs-screenshots-v2",
       "darkAsset": "docs/analysis/en/pmc-forecast-overview-dark.webp",
       "localizedDarkAssets": {
         "en": "docs/analysis/en/pmc-forecast-overview-dark.webp",
@@ -656,10 +656,10 @@
         "zh": "docs/analysis/zh/pmc-forecast-date.webp"
       },
       "viewport": "1280x960",
-      "capturedAt": "2026-12-13",
+      "capturedAt": "2026-12-14",
       "sourceVersion": "1.3.4",
       "aspectRatio": "1280 / 960",
-      "dataSource": "Local Public Demo v2 (local-v2-20261213-r4) rendered in Chrome via Playwright docs-screenshots-v2",
+      "dataSource": "Local Public Demo v2 (local-v2-20261214-r11) rendered in Chrome via Playwright docs-screenshots-v2",
       "darkAsset": "docs/analysis/en/pmc-forecast-date-dark.webp",
       "localizedDarkAssets": {
         "en": "docs/analysis/en/pmc-forecast-date-dark.webp",
@@ -687,10 +687,10 @@
         "zh": "docs/analysis/zh/pmc-forecast-unavailable.webp"
       },
       "viewport": "1280x960",
-      "capturedAt": "2026-12-13",
+      "capturedAt": "2026-12-14",
       "sourceVersion": "1.3.4",
       "aspectRatio": "1280 / 960",
-      "dataSource": "Local Public Demo v2 (local-v2-20261213-r4) rendered in Chrome via Playwright docs-screenshots-v2",
+      "dataSource": "Local Public Demo v2 (local-v2-20261214-r11) rendered in Chrome via Playwright docs-screenshots-v2",
       "darkAsset": "docs/analysis/en/pmc-forecast-unavailable-dark.webp",
       "localizedDarkAssets": {
         "en": "docs/analysis/en/pmc-forecast-unavailable-dark.webp",
@@ -718,10 +718,10 @@
         "zh": "docs/analysis/zh/pmc-forecast-overview.webp"
       },
       "viewport": "1280x960",
-      "capturedAt": "2026-12-13",
+      "capturedAt": "2026-12-14",
       "sourceVersion": "1.3.4",
       "aspectRatio": "1280 / 960",
-      "dataSource": "Local Public Demo v2 (local-v2-20261213-r4) rendered in Chrome via Playwright docs-screenshots-v2",
+      "dataSource": "Local Public Demo v2 (local-v2-20261214-r11) rendered in Chrome via Playwright docs-screenshots-v2",
       "darkAsset": "docs/analysis/en/pmc-forecast-overview-dark.webp",
       "localizedDarkAssets": {
         "en": "docs/analysis/en/pmc-forecast-overview-dark.webp",
@@ -741,18 +741,18 @@
       "article": "guide/effective-vo2max-for-endurance",
       "platform": "web",
       "status": "ready",
-      "route": "/dashboard/fitness-metric?metricKey=vo2Max",
-      "state": "Dedicated VO₂ Max fitness metric history page displaying 90-day running effective VO₂ Max trend",
+      "route": "/ai-coach?sid=demo-fitness-assessment",
+      "state": "AI Coach fitness assessment displaying effective VO₂ Max progression (52.6 → 53.6 ml/kg/min), LTHR/threshold pace calibration, and 90-day running best pace curve",
       "asset": "docs/analysis/en/effective-vo2max-trend.webp",
       "localizedAssets": {
         "en": "docs/analysis/en/effective-vo2max-trend.webp",
         "zh": "docs/analysis/zh/effective-vo2max-trend.webp"
       },
       "viewport": "1280x960",
-      "capturedAt": "2026-12-13",
+      "capturedAt": "2026-12-14",
       "sourceVersion": "1.3.4",
       "aspectRatio": "1280 / 960",
-      "dataSource": "Local Public Demo v2 (local-v2-20261213-r4) rendered in Chrome via Playwright docs-screenshots-v2",
+      "dataSource": "Local Public Demo v2 (local-v2-20261214-r11) rendered in Chrome via Playwright docs-screenshots-v2",
       "darkAsset": "docs/analysis/en/effective-vo2max-trend-dark.webp",
       "localizedDarkAssets": {
         "en": "docs/analysis/en/effective-vo2max-trend-dark.webp",
@@ -763,8 +763,8 @@
         "dark"
       ],
       "navigation": {
-        "en": "Overview → Current State → VO₂ Max",
-        "zh": "概览 → 当前状态 → VO₂ Max"
+        "en": "AI Coach → Fitness assessment & VO₂ Max",
+        "zh": "AI 教练 → 体能评估与有效 VO₂ Max"
       }
     },
     {
@@ -779,11 +779,11 @@
         "en": "docs/captures/en/ai-adjustment-confirmation.webp",
         "zh": "docs/captures/zh/ai-adjustment-confirmation.webp"
       },
-      "capturedAt": "2026-12-13",
+      "capturedAt": "2026-12-14",
       "sourceVersion": "1.3.4",
       "viewport": "1280x960",
       "aspectRatio": "1280 / 960",
-      "dataSource": "Local Public Demo v2 (local-v2-20261213-r4) rendered in Chrome via Playwright docs-screenshots-v2",
+      "dataSource": "Local Public Demo v2 (local-v2-20261214-r11) rendered in Chrome via Playwright docs-screenshots-v2",
       "darkAsset": "docs/captures/en/ai-adjustment-confirmation-dark.webp",
       "localizedDarkAssets": {
         "en": "docs/captures/en/ai-adjustment-confirmation-dark.webp",
@@ -810,11 +810,11 @@
         "en": "docs/captures/en/competition-event-details.webp",
         "zh": "docs/captures/zh/competition-event-details.webp"
       },
-      "capturedAt": "2026-12-13",
+      "capturedAt": "2026-12-14",
       "sourceVersion": "1.3.4",
       "viewport": "1280x960",
       "aspectRatio": "1280 / 960",
-      "dataSource": "Local Public Demo v2 (local-v2-20261213-r4) rendered in Chrome via Playwright docs-screenshots-v2",
+      "dataSource": "Local Public Demo v2 (local-v2-20261214-r11) rendered in Chrome via Playwright docs-screenshots-v2",
       "darkAsset": "docs/captures/en/competition-event-details-dark.webp",
       "localizedDarkAssets": {
         "en": "docs/captures/en/competition-event-details-dark.webp",
@@ -841,11 +841,11 @@
         "en": "docs/captures/en/analysis-hub-tools.webp",
         "zh": "docs/captures/zh/analysis-hub-tools.webp"
       },
-      "capturedAt": "2026-12-13",
+      "capturedAt": "2026-12-14",
       "sourceVersion": "1.3.4",
       "viewport": "1280x960",
       "aspectRatio": "1280 / 960",
-      "dataSource": "Local Public Demo v2 (local-v2-20261213-r4) rendered in Chrome via Playwright docs-screenshots-v2",
+      "dataSource": "Local Public Demo v2 (local-v2-20261214-r11) rendered in Chrome via Playwright docs-screenshots-v2",
       "darkAsset": "docs/captures/en/analysis-hub-tools-dark.webp",
       "localizedDarkAssets": {
         "en": "docs/captures/en/analysis-hub-tools-dark.webp",
@@ -872,11 +872,11 @@
         "en": "docs/captures/en/power-analysis-tabs.webp",
         "zh": "docs/captures/zh/power-analysis-tabs.webp"
       },
-      "capturedAt": "2026-12-13",
+      "capturedAt": "2026-12-14",
       "sourceVersion": "1.3.4",
       "viewport": "1280x960",
       "aspectRatio": "1280 / 960",
-      "dataSource": "Local Public Demo v2 (local-v2-20261213-r4) rendered in Chrome via Playwright docs-screenshots-v2",
+      "dataSource": "Local Public Demo v2 (local-v2-20261214-r11) rendered in Chrome via Playwright docs-screenshots-v2",
       "darkAsset": "docs/captures/en/power-analysis-tabs-dark.webp",
       "localizedDarkAssets": {
         "en": "docs/captures/en/power-analysis-tabs-dark.webp",
@@ -903,11 +903,11 @@
         "en": "docs/captures/en/activity-stats-year.webp",
         "zh": "docs/captures/zh/activity-stats-year.webp"
       },
-      "capturedAt": "2026-12-13",
+      "capturedAt": "2026-12-14",
       "sourceVersion": "1.3.4",
       "viewport": "1280x960",
       "aspectRatio": "1280 / 960",
-      "dataSource": "Local Public Demo v2 (local-v2-20261213-r4) rendered in Chrome via Playwright docs-screenshots-v2",
+      "dataSource": "Local Public Demo v2 (local-v2-20261214-r11) rendered in Chrome via Playwright docs-screenshots-v2",
       "darkAsset": "docs/captures/en/activity-stats-year-dark.webp",
       "localizedDarkAssets": {
         "en": "docs/captures/en/activity-stats-year-dark.webp",
@@ -934,11 +934,11 @@
         "en": "docs/captures/en/best-distance-records.webp",
         "zh": "docs/captures/zh/best-distance-records.webp"
       },
-      "capturedAt": "2026-12-13",
+      "capturedAt": "2026-12-14",
       "sourceVersion": "1.3.4",
       "viewport": "1280x960",
       "aspectRatio": "1280 / 960",
-      "dataSource": "Local Public Demo v2 (local-v2-20261213-r4) rendered in Chrome via Playwright docs-screenshots-v2",
+      "dataSource": "Local Public Demo v2 (local-v2-20261214-r11) rendered in Chrome via Playwright docs-screenshots-v2",
       "darkAsset": "docs/captures/en/best-distance-records-dark.webp",
       "localizedDarkAssets": {
         "en": "docs/captures/en/best-distance-records-dark.webp",
@@ -965,11 +965,11 @@
         "en": "docs/captures/en/activity-history-map.webp",
         "zh": "docs/captures/zh/activity-history-map.webp"
       },
-      "capturedAt": "2026-12-13",
+      "capturedAt": "2026-12-14",
       "sourceVersion": "1.3.4",
       "viewport": "1280x960",
       "aspectRatio": "1280 / 960",
-      "dataSource": "Local Public Demo v2 (local-v2-20261213-r4) rendered in Chrome via Playwright docs-screenshots-v2",
+      "dataSource": "Local Public Demo v2 (local-v2-20261214-r11) rendered in Chrome via Playwright docs-screenshots-v2",
       "darkAsset": "docs/captures/en/activity-history-map-dark.webp",
       "localizedDarkAssets": {
         "en": "docs/captures/en/activity-history-map-dark.webp",
@@ -996,11 +996,11 @@
         "en": "docs/captures/en/account-security-status.webp",
         "zh": "docs/captures/zh/account-security-status.webp"
       },
-      "capturedAt": "2026-12-13",
+      "capturedAt": "2026-12-14",
       "sourceVersion": "1.3.4",
       "viewport": "1280x960",
       "aspectRatio": "1280 / 960",
-      "dataSource": "Local Public Demo v2 (local-v2-20261213-r4) rendered in Chrome via Playwright docs-screenshots-v2",
+      "dataSource": "Local Public Demo v2 (local-v2-20261214-r11) rendered in Chrome via Playwright docs-screenshots-v2",
       "darkAsset": "docs/captures/en/account-security-status-dark.webp",
       "localizedDarkAssets": {
         "en": "docs/captures/en/account-security-status-dark.webp",
@@ -1060,11 +1060,11 @@
         "en": "docs/captures/en/ai-usage-ledger.webp",
         "zh": "docs/captures/zh/ai-usage-ledger.webp"
       },
-      "capturedAt": "2026-12-13",
+      "capturedAt": "2026-12-14",
       "sourceVersion": "1.3.4",
       "viewport": "1280x960",
       "aspectRatio": "1280 / 960",
-      "dataSource": "Local Public Demo v2 (local-v2-20261213-r4) rendered in Chrome via Playwright docs-screenshots-v2",
+      "dataSource": "Local Public Demo v2 (local-v2-20261214-r11) rendered in Chrome via Playwright docs-screenshots-v2",
       "darkAsset": "docs/captures/en/ai-usage-ledger-dark.webp",
       "localizedDarkAssets": {
         "en": "docs/captures/en/ai-usage-ledger-dark.webp",
@@ -1221,11 +1221,11 @@
         "en": "docs/captures/en/strength-dsl-rules-input.webp",
         "zh": "docs/captures/zh/strength-dsl-rules-input.webp"
       },
-      "capturedAt": "2026-12-13",
+      "capturedAt": "2026-12-14",
       "sourceVersion": "1.3.4",
       "viewport": "1280x960",
       "aspectRatio": "1280 / 960",
-      "dataSource": "Local Public Demo v2 (local-v2-20261213-r4) rendered in Chrome via Playwright docs-screenshots-v2",
+      "dataSource": "Local Public Demo v2 (local-v2-20261214-r11) rendered in Chrome via Playwright docs-screenshots-v2",
       "darkAsset": "docs/captures/en/strength-dsl-rules-input-dark.webp",
       "localizedDarkAssets": {
         "en": "docs/captures/en/strength-dsl-rules-input-dark.webp",
@@ -1253,10 +1253,10 @@
         "zh": "docs/daily/zh/today-suggestion-details.webp"
       },
       "viewport": "1280x960",
-      "capturedAt": "2026-12-13",
+      "capturedAt": "2026-12-14",
       "sourceVersion": "1.3.4",
       "aspectRatio": "1280 / 960",
-      "dataSource": "Local Public Demo v2 (local-v2-20261213-r4) rendered in Chrome via Playwright docs-screenshots-v2",
+      "dataSource": "Local Public Demo v2 (local-v2-20261214-r11) rendered in Chrome via Playwright docs-screenshots-v2",
       "darkAsset": "docs/daily/en/today-suggestion-details-dark.webp",
       "localizedDarkAssets": {
         "en": "docs/daily/en/today-suggestion-details-dark.webp",
@@ -1284,10 +1284,10 @@
         "zh": "docs/daily/zh/today-workout-preview.webp"
       },
       "viewport": "1280x960",
-      "capturedAt": "2026-12-13",
+      "capturedAt": "2026-12-14",
       "sourceVersion": "1.3.4",
       "aspectRatio": "1280 / 960",
-      "dataSource": "Local Public Demo v2 (local-v2-20261213-r4) rendered in Chrome via Playwright docs-screenshots-v2",
+      "dataSource": "Local Public Demo v2 (local-v2-20261214-r11) rendered in Chrome via Playwright docs-screenshots-v2",
       "darkAsset": "docs/daily/en/today-workout-preview-dark.webp",
       "localizedDarkAssets": {
         "en": "docs/daily/en/today-workout-preview-dark.webp",
@@ -1315,10 +1315,10 @@
         "zh": "docs/daily/zh/calendar-activity-details.webp"
       },
       "viewport": "1280x960",
-      "capturedAt": "2026-12-13",
+      "capturedAt": "2026-12-14",
       "sourceVersion": "1.3.4",
       "aspectRatio": "1280 / 960",
-      "dataSource": "Local Public Demo v2 (local-v2-20261213-r4) rendered in Chrome via Playwright docs-screenshots-v2",
+      "dataSource": "Local Public Demo v2 (local-v2-20261214-r11) rendered in Chrome via Playwright docs-screenshots-v2",
       "darkAsset": "docs/daily/en/calendar-activity-details-dark.webp",
       "localizedDarkAssets": {
         "en": "docs/daily/en/calendar-activity-details-dark.webp",
@@ -1354,12 +1354,12 @@
         "light",
         "dark"
       ],
-      "capturedAt": "2026-12-13",
+      "capturedAt": "2026-12-14",
       "sourceVersion": "1.3.4",
       "viewport": "1280x960",
       "aspectRatio": "1280 / 960",
       "state": "Calendar alongside expanded Coach side panel displaying pending schedule edits and grouped confirmation controls",
-      "dataSource": "Local Public Demo v2 (local-v2-20261213-r4) rendered in Chrome via Playwright docs-screenshots-v2",
+      "dataSource": "Local Public Demo v2 (local-v2-20261214-r11) rendered in Chrome via Playwright docs-screenshots-v2",
       "navigation": {
         "en": "Calendar → Ask Trainingload AI → Pending changes",
         "zh": "日历 → 问 Trainingload AI → 待确认变更"
@@ -1385,12 +1385,12 @@
         "light",
         "dark"
       ],
-      "capturedAt": "2026-12-13",
+      "capturedAt": "2026-12-14",
       "sourceVersion": "1.3.4",
       "viewport": "1280x960",
       "aspectRatio": "1280 / 960",
       "state": "Calendar day menu showing Add workout, Race, day markers (Sick/Injured/Rest Day/Vacation/Note), and card density options",
-      "dataSource": "Local Public Demo v2 (local-v2-20261213-r4) rendered in Chrome via Playwright docs-screenshots-v2",
+      "dataSource": "Local Public Demo v2 (local-v2-20261214-r11) rendered in Chrome via Playwright docs-screenshots-v2",
       "navigation": {
         "en": "Calendar → Date menu",
         "zh": "日历 → 日期菜单"
@@ -1471,11 +1471,11 @@
         "en": "docs/daily/en/activity-upload-location.webp",
         "zh": "docs/daily/zh/activity-upload-location.webp"
       },
-      "capturedAt": "2026-12-13",
+      "capturedAt": "2026-12-14",
       "sourceVersion": "1.3.4",
       "viewport": "1280x960",
       "aspectRatio": "1280 / 960",
-      "dataSource": "Local Public Demo v2 (local-v2-20261213-r4) rendered in Chrome via Playwright docs-screenshots-v2",
+      "dataSource": "Local Public Demo v2 (local-v2-20261214-r11) rendered in Chrome via Playwright docs-screenshots-v2",
       "darkAsset": "docs/daily/en/activity-upload-location-dark.webp",
       "localizedDarkAssets": {
         "en": "docs/daily/en/activity-upload-location-dark.webp",
@@ -1862,10 +1862,10 @@
         "zh": "docs/captures/zh/coach-side-panel-calendar-sync.webp"
       },
       "viewport": "1280x960",
-      "capturedAt": "2026-12-13",
+      "capturedAt": "2026-12-14",
       "sourceVersion": "1.3.4",
       "aspectRatio": "1280 / 960",
-      "dataSource": "Local Public Demo v2 (local-v2-20261213-r4) rendered in Chrome via Playwright docs-screenshots-v2",
+      "dataSource": "Local Public Demo v2 (local-v2-20261214-r11) rendered in Chrome via Playwright docs-screenshots-v2",
       "darkAsset": "docs/captures/en/coach-side-panel-calendar-sync-dark.webp",
       "localizedDarkAssets": {
         "en": "docs/captures/en/coach-side-panel-calendar-sync-dark.webp",
@@ -1893,10 +1893,10 @@
         "zh": "docs/captures/zh/coach-pending-changes-grouped.webp"
       },
       "viewport": "1280x960",
-      "capturedAt": "2026-12-13",
+      "capturedAt": "2026-12-14",
       "sourceVersion": "1.3.4",
       "aspectRatio": "1280 / 960",
-      "dataSource": "Local Public Demo v2 (local-v2-20261213-r4) rendered in Chrome via Playwright docs-screenshots-v2",
+      "dataSource": "Local Public Demo v2 (local-v2-20261214-r11) rendered in Chrome via Playwright docs-screenshots-v2",
       "darkAsset": "docs/captures/en/coach-pending-changes-grouped-dark.webp",
       "localizedDarkAssets": {
         "en": "docs/captures/en/coach-pending-changes-grouped-dark.webp",
@@ -1925,10 +1925,10 @@
         "zh": "docs/captures/zh/coach-preview-panel-split.webp"
       },
       "viewport": "1280x960",
-      "capturedAt": "2026-12-13",
+      "capturedAt": "2026-12-14",
       "sourceVersion": "1.3.4",
       "aspectRatio": "1280 / 960",
-      "dataSource": "Local Public Demo v2 (local-v2-20261213-r4) rendered in Chrome via Playwright docs-screenshots-v2",
+      "dataSource": "Local Public Demo v2 (local-v2-20261214-r11) rendered in Chrome via Playwright docs-screenshots-v2",
       "darkAsset": "docs/captures/en/coach-preview-panel-split-dark.webp",
       "localizedDarkAssets": {
         "en": "docs/captures/en/coach-preview-panel-split-dark.webp",
@@ -1956,10 +1956,10 @@
         "zh": "docs/daily/zh/calendar-day-markers.webp"
       },
       "viewport": "1280x960",
-      "capturedAt": "2026-12-13",
+      "capturedAt": "2026-12-14",
       "sourceVersion": "1.3.4",
       "aspectRatio": "1280 / 960",
-      "dataSource": "Local Public Demo v2 (local-v2-20261213-r4) rendered in Chrome via Playwright docs-screenshots-v2",
+      "dataSource": "Local Public Demo v2 (local-v2-20261214-r11) rendered in Chrome via Playwright docs-screenshots-v2",
       "darkAsset": "docs/daily/en/calendar-day-markers-dark.webp",
       "localizedDarkAssets": {
         "en": "docs/daily/en/calendar-day-markers-dark.webp",
@@ -1987,10 +1987,10 @@
         "zh": "docs/captures/zh/calendar-add-workout-entry.webp"
       },
       "viewport": "1280x960",
-      "capturedAt": "2026-12-13",
+      "capturedAt": "2026-12-14",
       "sourceVersion": "1.3.4",
       "aspectRatio": "1280 / 960",
-      "dataSource": "Local Public Demo v2 (local-v2-20261213-r4) rendered in Chrome via Playwright docs-screenshots-v2",
+      "dataSource": "Local Public Demo v2 (local-v2-20261214-r11) rendered in Chrome via Playwright docs-screenshots-v2",
       "darkAsset": "docs/captures/en/calendar-add-workout-entry-dark.webp",
       "localizedDarkAssets": {
         "en": "docs/captures/en/calendar-add-workout-entry-dark.webp",
@@ -2018,10 +2018,10 @@
         "zh": "docs/captures/zh/plan-templates-lightweight-import.webp"
       },
       "viewport": "1280x960",
-      "capturedAt": "2026-12-13",
+      "capturedAt": "2026-12-14",
       "sourceVersion": "1.3.4",
       "aspectRatio": "1280 / 960",
-      "dataSource": "Local Public Demo v2 (local-v2-20261213-r4) rendered in Chrome via Playwright docs-screenshots-v2",
+      "dataSource": "Local Public Demo v2 (local-v2-20261214-r11) rendered in Chrome via Playwright docs-screenshots-v2",
       "darkAsset": "docs/captures/en/plan-templates-lightweight-import-dark.webp",
       "localizedDarkAssets": {
         "en": "docs/captures/en/plan-templates-lightweight-import-dark.webp",
@@ -2049,10 +2049,10 @@
         "zh": "docs/captures/zh/primary-plan-calendar-execution.webp"
       },
       "viewport": "1280x960",
-      "capturedAt": "2026-12-13",
+      "capturedAt": "2026-12-14",
       "sourceVersion": "1.3.4",
       "aspectRatio": "1280 / 960",
-      "dataSource": "Local Public Demo v2 (local-v2-20261213-r4) rendered in Chrome via Playwright docs-screenshots-v2",
+      "dataSource": "Local Public Demo v2 (local-v2-20261214-r11) rendered in Chrome via Playwright docs-screenshots-v2",
       "darkAsset": "docs/captures/en/primary-plan-calendar-execution-dark.webp",
       "localizedDarkAssets": {
         "en": "docs/captures/en/primary-plan-calendar-execution-dark.webp",
@@ -2081,10 +2081,10 @@
         "zh": "docs/captures/zh/primary-plan-lifecycle-flow.webp"
       },
       "viewport": "1280x960",
-      "capturedAt": "2026-12-13",
+      "capturedAt": "2026-12-14",
       "sourceVersion": "1.3.4",
       "aspectRatio": "1280 / 960",
-      "dataSource": "Local Public Demo v2 (local-v2-20261213-r4) rendered in Chrome via Playwright docs-screenshots-v2",
+      "dataSource": "Local Public Demo v2 (local-v2-20261214-r11) rendered in Chrome via Playwright docs-screenshots-v2",
       "darkAsset": "docs/captures/en/primary-plan-lifecycle-flow-dark.webp",
       "localizedDarkAssets": {
         "en": "docs/captures/en/primary-plan-lifecycle-flow-dark.webp",
@@ -2104,18 +2104,18 @@
       "article": "guide/health-records",
       "platform": "web",
       "status": "ready",
-      "route": "/health",
-      "state": "Health records page showing daily nutrition, hydration, skin temperature delta, and 1d/7d/30d selector",
+      "route": "/ai-coach?sid=demo-sleep-recovery",
+      "state": "AI Coach recovery conversation displaying 7-day sleep stage visualization card, HRV baseline badge, and resting heart rate recovery analysis",
       "asset": "docs/captures/en/health-records-overview.webp",
       "localizedAssets": {
         "en": "docs/captures/en/health-records-overview.webp",
         "zh": "docs/captures/zh/health-records-overview.webp"
       },
       "viewport": "1280x960",
-      "capturedAt": "2026-12-13",
+      "capturedAt": "2026-12-14",
       "sourceVersion": "1.3.4",
       "aspectRatio": "1280 / 960",
-      "dataSource": "Local Public Demo v2 (local-v2-20261213-r4) rendered in Chrome via Playwright docs-screenshots-v2",
+      "dataSource": "Local Public Demo v2 (local-v2-20261214-r11) rendered in Chrome via Playwright docs-screenshots-v2",
       "darkAsset": "docs/captures/en/health-records-overview-dark.webp",
       "localizedDarkAssets": {
         "en": "docs/captures/en/health-records-overview-dark.webp",
@@ -2126,8 +2126,8 @@
         "dark"
       ],
       "navigation": {
-        "en": "Overview → Health",
-        "zh": "概览 → 健康"
+        "en": "AI Coach → Recovery & sleep stages",
+        "zh": "AI 教练 → 恢复状态与睡眠分期"
       },
       "companionId": "health-records-mobile"
     },
@@ -2144,10 +2144,10 @@
         "zh": "docs/captures/zh/exercise-library-web.webp"
       },
       "viewport": "1280x960",
-      "capturedAt": "2026-12-13",
+      "capturedAt": "2026-12-14",
       "sourceVersion": "1.3.4",
       "aspectRatio": "1280 / 960",
-      "dataSource": "Local Public Demo v2 (local-v2-20261213-r4) rendered in Chrome via Playwright docs-screenshots-v2",
+      "dataSource": "Local Public Demo v2 (local-v2-20261214-r11) rendered in Chrome via Playwright docs-screenshots-v2",
       "darkAsset": "docs/captures/en/exercise-library-web-dark.webp",
       "localizedDarkAssets": {
         "en": "docs/captures/en/exercise-library-web-dark.webp",
@@ -2176,10 +2176,10 @@
         "zh": "docs/captures/zh/athlete-memory-doc.webp"
       },
       "viewport": "1280x960",
-      "capturedAt": "2026-12-13",
+      "capturedAt": "2026-12-14",
       "sourceVersion": "1.3.4",
       "aspectRatio": "1280 / 960",
-      "dataSource": "Local Public Demo v2 (local-v2-20261213-r4) rendered in Chrome via Playwright docs-screenshots-v2",
+      "dataSource": "Local Public Demo v2 (local-v2-20261214-r11) rendered in Chrome via Playwright docs-screenshots-v2",
       "darkAsset": "docs/captures/en/athlete-memory-doc-dark.webp",
       "localizedDarkAssets": {
         "en": "docs/captures/en/athlete-memory-doc-dark.webp",
@@ -2207,10 +2207,10 @@
         "zh": "docs/captures/zh/privacy-ai-consent.webp"
       },
       "viewport": "1280x960",
-      "capturedAt": "2026-12-13",
+      "capturedAt": "2026-12-14",
       "sourceVersion": "1.3.4",
       "aspectRatio": "1280 / 960",
-      "dataSource": "Local Public Demo v2 (local-v2-20261213-r4) rendered in Chrome via Playwright docs-screenshots-v2",
+      "dataSource": "Local Public Demo v2 (local-v2-20261214-r11) rendered in Chrome via Playwright docs-screenshots-v2",
       "darkAsset": "docs/captures/en/privacy-ai-consent-dark.webp",
       "localizedDarkAssets": {
         "en": "docs/captures/en/privacy-ai-consent-dark.webp",
@@ -2262,17 +2262,17 @@
       "platform": "web",
       "status": "ready",
       "route": "/notifications",
-      "state": "Notifications inbox page listing import, workout sync, and review notifications with read actions",
+      "state": "Notifications inbox with borderless centered card, compact Unread/All tabs, unread count badge, and populated watch-sync, AI review, Garmin import, and RHR baseline notifications",
       "asset": "docs/captures/en/notifications-inbox-web.webp",
       "localizedAssets": {
         "en": "docs/captures/en/notifications-inbox-web.webp",
         "zh": "docs/captures/zh/notifications-inbox-web.webp"
       },
       "viewport": "1280x960",
-      "capturedAt": "2026-12-13",
+      "capturedAt": "2026-12-14",
       "sourceVersion": "1.3.4",
       "aspectRatio": "1280 / 960",
-      "dataSource": "Local Public Demo v2 (local-v2-20261213-r4) rendered in Chrome via Playwright docs-screenshots-v2",
+      "dataSource": "Local Public Demo v2 (local-v2-20261214-r11) rendered in Chrome via Playwright docs-screenshots-v2",
       "darkAsset": "docs/captures/en/notifications-inbox-web-dark.webp",
       "localizedDarkAssets": {
         "en": "docs/captures/en/notifications-inbox-web-dark.webp",

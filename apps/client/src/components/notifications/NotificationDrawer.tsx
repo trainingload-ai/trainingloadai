@@ -15,6 +15,7 @@ import { Button } from "@/components/ui/button";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { useViewerSession } from "@/public-demo/use-viewer-session";
 import { usePublicDemo } from "@/public-demo/public-demo-provider";
+import { PUBLIC_DEMO_CAPABILITIES } from "@shared/public-demo-policy";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   Dialog,
@@ -195,12 +196,16 @@ export function NotificationDrawer({
     null,
   );
 
+  const canReadNotifications =
+    !publicDemo.active ||
+    publicDemo.can(PUBLIC_DEMO_CAPABILITIES.NOTIFICATIONS_READ);
+
   const unreadQuery = useQuery({
     queryKey: queryKeys.notifications.unread(),
     queryFn: ({ signal }) =>
       listNotifications({ unread: true, limit: 50, offset: 0, signal }),
     enabled:
-      !publicDemo.active &&
+      canReadNotifications &&
       !!session &&
       !isPending &&
       !!open &&
@@ -212,7 +217,7 @@ export function NotificationDrawer({
     queryFn: ({ signal }) =>
       listNotifications({ limit: 50, offset: 0, signal }),
     enabled:
-      !publicDemo.active && !!session && !isPending && !!open && tab === "all",
+      canReadNotifications && !!session && !isPending && !!open && tab === "all",
   });
 
   const summaryQuery = useQuery({
@@ -223,7 +228,7 @@ export function NotificationDrawer({
       ? false
       : NOTIFICATION_SUMMARY_REFETCH_INTERVAL_MS,
     refetchOnWindowFocus: true,
-    enabled: !publicDemo.active && !!session && !isPending,
+    enabled: canReadNotifications && !!session && !isPending,
   });
 
   const unreadCount = summaryQuery.data?.unreadCount ?? 0;

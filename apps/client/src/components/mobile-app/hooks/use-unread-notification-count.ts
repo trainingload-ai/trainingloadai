@@ -8,22 +8,29 @@ import {
 } from "@/api/notifications";
 import { useViewerSession } from "@/public-demo/use-viewer-session";
 import { usePublicDemo } from "@/public-demo/public-demo-provider";
+import { PUBLIC_DEMO_CAPABILITIES } from "@shared/public-demo-policy";
 import { queryKeys } from "@/lib/query-keys";
 
 export function useUnreadNotificationCount(options?: { enabled?: boolean }) {
   const { data: session, isPending } = useViewerSession();
   const publicDemo = usePublicDemo();
+  const canReadNotifications =
+    !publicDemo.active ||
+    publicDemo.can(PUBLIC_DEMO_CAPABILITIES.NOTIFICATIONS_READ);
   const enabled =
     (options?.enabled ?? true) &&
     Boolean(session) &&
     !isPending &&
-    !publicDemo.active;
+    canReadNotifications;
   const query = useQuery({
     queryKey: queryKeys.notifications.summary(),
     queryFn: ({ signal }) => listNotifications({ limit: 1, offset: 0, signal }),
     enabled,
     staleTime: NOTIFICATION_SUMMARY_STALE_TIME_MS,
-    refetchInterval: enabled ? NOTIFICATION_SUMMARY_REFETCH_INTERVAL_MS : false,
+    refetchInterval:
+      enabled && !publicDemo.active
+        ? NOTIFICATION_SUMMARY_REFETCH_INTERVAL_MS
+        : false,
     refetchOnWindowFocus: true,
   });
   return {

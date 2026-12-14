@@ -162,4 +162,27 @@ describe("calendar-server prefetch (Item 231 B2)", () => {
     expect(result.anchorDate).toBe("2026-12-14");
     expect(result.dehydratedState.queries).toEqual([]);
   });
+
+  it("forwards explicit locale as x-lang without mutating read-only request headers", async () => {
+    const seenLangs: string[] = [];
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (_input, init) => {
+      const h = new Headers(init?.headers);
+      seenLangs.push(h.get("x-lang") ?? "");
+      return jsonResponse({ markers: [] });
+    });
+    const readOnlyHeaders = new Headers({
+      cookie: "better-auth.session_token=test-session",
+    });
+    readOnlyHeaders.set = () => {
+      throw new Error("Headers cannot be modified.");
+    };
+
+    await prefetchCalendarServerState(readOnlyHeaders, {
+      urlDateParam: "2026-12-14",
+      locale: "zh",
+    });
+
+    expect(seenLangs.length).toBeGreaterThan(0);
+    expect(seenLangs.every((lang) => lang === "zh")).toBe(true);
+  });
 });

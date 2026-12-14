@@ -5,6 +5,8 @@ import { NotificationService } from './notification.service';
 import { ListNotificationsDto } from './dto/list-notifications.dto';
 import { I18nService } from 'nestjs-i18n';
 import { CurrentUserId } from '@/utils/decorators/current-user-id.decorator';
+import { AllowPublicDemo } from '@/public-demo/allow-public-demo.decorator';
+import { PUBLIC_DEMO_CAPABILITIES } from '@shared/public-demo-policy';
 
 @Controller('notifications')
 export class NotificationController {
@@ -14,6 +16,7 @@ export class NotificationController {
   ) {}
 
   @Get()
+  @AllowPublicDemo(PUBLIC_DEMO_CAPABILITIES.NOTIFICATIONS_READ)
   async list(
     @CurrentUserId() userId: string,
     @Query() q?: ListNotificationsDto,

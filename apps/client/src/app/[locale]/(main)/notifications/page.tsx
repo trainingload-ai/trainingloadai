@@ -33,6 +33,7 @@ import { useMobileViewport } from "@/hooks/use-mobile";
 import { queryKeys } from "@/lib/query-keys";
 import { cn } from "@/lib/utils";
 import { usePublicDemo } from "@/public-demo/public-demo-provider";
+import { PUBLIC_DEMO_CAPABILITIES } from "@shared/public-demo-policy";
 
 const PAGE_SIZE = 30;
 
@@ -90,6 +91,10 @@ function DesktopNotificationsPage() {
   );
   const loadMoreRef = React.useRef<HTMLDivElement>(null);
 
+  const canReadNotifications =
+    !publicDemo.active ||
+    publicDemo.can(PUBLIC_DEMO_CAPABILITIES.NOTIFICATIONS_READ);
+
   const infinite = useInfiniteQuery({
     queryKey: queryKeys.notifications.infinite(tab),
     queryFn: async ({ pageParam }) =>
@@ -99,7 +104,7 @@ function DesktopNotificationsPage() {
         unread: tab === "unread",
       }),
     initialPageParam: 0,
-    enabled: !publicDemo.active,
+    enabled: canReadNotifications,
     placeholderData: keepPreviousData,
     getNextPageParam: (lastPage) => {
       const nextOffset = lastPage.offset + lastPage.items.length;
