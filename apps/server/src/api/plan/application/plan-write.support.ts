@@ -3396,7 +3396,7 @@ export class PlanWriteSupport {
         constraints,
         qualityContract: contract,
         scheduleRuleMetadata: plan.generationMetadata,
-        projectDates: Boolean(startDate),
+        projectDates: Boolean(startDate || !plan.startDate),
         validationRange,
       };
       await this.calendarValidation.assertCandidate(input, tx);
@@ -3903,6 +3903,7 @@ export class PlanWriteSupport {
           tx,
         );
         for (const row of candidates) {
+          if (changedPlan.startDate && !row.scheduledDate) continue;
           if (
             row.scheduledDate &&
             row.scheduledDate.toISOString().slice(0, 10) <
@@ -4141,6 +4142,7 @@ export class PlanWriteSupport {
       );
       const mutableIds: string[] = [];
       for (const row of candidates) {
+        if (plan.status === 'PAUSED' && !row.scheduledDate) continue;
         const input = this.resolveWorkoutMutability(
           { ...row, plan },
           preferredTimezone,
@@ -4156,7 +4158,7 @@ export class PlanWriteSupport {
           tx,
           planId,
           mutableIds,
-          normalizePlanDate(start)!,
+          plan.status === 'DRAFT' ? normalizePlanDate(start)! : undefined,
           { ...plan, validationRows: candidates },
         );
       const end =
@@ -5415,10 +5417,13 @@ export class PlanWriteSupport {
     } catch {
       throw new UnprocessableEntityException('Invalid plan quality contract');
     }
+    const qualityWorkouts = (normalized?.workouts ?? []).filter(
+      (w) => !plan.startDate || Boolean(w.scheduledDate),
+    );
     const report =
       plan.planningMode === 'ROLLING'
         ? assessRollingPlanQuality(
-            (normalized?.workouts ?? []).map((w) => ({
+            qualityWorkouts.map((w) => ({
               ...w,
               durationSeconds: w.summary?.durationSeconds,
             })),
@@ -5427,7 +5432,7 @@ export class PlanWriteSupport {
         : await this.planLoadEstimator.assessPlanQualityForViewer(
             userId,
             plan.periodWeeks ?? 0,
-            (normalized?.workouts ?? []).map((workout) => {
+            qualityWorkouts.map((workout) => {
               const definition = this.resolveWorkoutDefinitionInput(workout);
               return {
                 ...workout,

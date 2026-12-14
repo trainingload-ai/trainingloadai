@@ -566,10 +566,12 @@ export function assessPlanSchedule(input: {
 }) {
   const issues: Array<{ code: string; date?: string; workoutId?: string }> = [];
   const touched = new Set(input.changedWorkoutIds);
-  const dateOf = (w: ScheduledPlanWorkout) =>
-    input.projectDates || !w.scheduledDate
+  const scheduledWorkouts = input.workouts.flatMap((w) => {
+    const date = input.projectDates
       ? addCalendarDays(input.startDate, w.dayOffset)
-      : w.scheduledDate;
+      : (w.scheduledDate ?? null);
+    return date ? [{ ...w, resolvedDate: date }] : [];
+  });
   const rulesAt = input.scheduleRuleMetadata
     ? createScheduleRuleResolver(input.scheduleRuleMetadata)
     : (_date: string) => ({
@@ -578,13 +580,13 @@ export function assessPlanSchedule(input: {
       });
   const dates = new Set<string>();
   const planWeeks = new Map<string, Set<string>>();
-  const weekOf = (w: ScheduledPlanWorkout) =>
+  const weekOf = (w: ScheduledPlanWorkout & { resolvedDate: string }) =>
     input.planningMode === "ROLLING"
-      ? addCalendarDays(dateOf(w), 1 - calendarIsoWeekday(dateOf(w)))
+      ? addCalendarDays(w.resolvedDate, 1 - calendarIsoWeekday(w.resolvedDate))
       : String(Math.floor(w.dayOffset / 7));
-  for (const w of input.workouts) {
+  for (const w of scheduledWorkouts) {
     if (!touched.has(w.id)) continue;
-    const date = dateOf(w);
+    const date = w.resolvedDate;
     dates.add(date);
     const week = weekOf(w);
     if (!planWeeks.has(week)) planWeeks.set(week, new Set());
@@ -609,8 +611,8 @@ export function assessPlanSchedule(input: {
   }
   for (const date of dates) {
     const contract = rulesAt(date).qualityContract;
-    const daily = input.workouts.filter(
-      (w) => !["MOVED", "SKIPPED"].includes(w.status) && dateOf(w) === date,
+    const daily = scheduledWorkouts.filter(
+      (w) => !["MOVED", "SKIPPED"].includes(w.status) && w.resolvedDate === date,
     );
     const limit = planRaceWeekAt(contract, input.startDate, date)
       ? undefined
@@ -624,7 +626,7 @@ export function assessPlanSchedule(input: {
   }
   for (const [week, changedDates] of planWeeks) {
     const days = new Set(
-      input.workouts
+      scheduledWorkouts
         .filter(
           (w) => !["MOVED", "SKIPPED"].includes(w.status) && weekOf(w) === week,
         )

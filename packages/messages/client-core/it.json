@@ -7507,6 +7507,7 @@
       "planChanged": "Il calendario pubblicato è cambiato dopo la preparazione della bozza. Scartala o chiedi al coach di aggiornarla.",
       "operationInProgress": "Un'altra operazione sul calendario è ancora in corso. Attendi un momento e riprova.",
       "conflictRefreshNeeded": "Alcune date si sovrappongono a giorni di riposo o gare. I conflitti aggiornati sono stati caricati; controllali prima di confermare.",
+      "scheduleInvalid": "Queste modifiche sono in conflitto con le regole del tuo calendario. Modifica le sessioni in conflitto prima di confermare.",
       "zoneImpactPower": "Ricalcola le zone di potenza",
       "zoneImpactHr": "Ricalcola le zone di frequenza cardiaca",
       "zoneImpactPace": "Ricalcola le zone di passo",

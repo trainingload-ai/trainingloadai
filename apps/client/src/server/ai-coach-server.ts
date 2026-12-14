@@ -4,6 +4,12 @@ import type { RuntimeCapabilitySnapshot } from "@/api/runtime-capabilities";
 import { normalizeCoachSid } from "@/app/[locale]/(main)/ai-coach/coach-sid-model";
 import { buildBffServiceHeaders } from "@/lib/bff-upstream-headers";
 import { getServerApiBaseUrl } from "@/lib/server-api-base-url";
+import { isPublicDemoRequestHeaders } from "@/public-demo/public-demo-runtime";
+import {
+  invalidateCoalescedPublicDemoSession,
+  mintPublicDemoSessionServer,
+  replacePublicDemoCookieHeader,
+} from "./public-demo-session-server";
 import { hasSupportedSessionCookie } from "./v2-home-server";
 
 const DEFAULT_PREFETCH_TIMEOUT_MS = 2_500;
@@ -44,6 +50,7 @@ async function fetchJsonWithTimeout<T>(
     timeoutMs: number;
     rawJson?: boolean;
     notFoundValue?: T;
+    onUnauthorized?: () => void;
   },
 ): Promise<T | undefined> {
   const controller =
@@ -61,6 +68,10 @@ async function fetchJsonWithTimeout<T>(
       signal: controller?.signal,
     });
 
+    if (response.status === 401) {
+      options.onUnauthorized?.();
+      return undefined;
+    }
     if (response.status === 404 && options.notFoundValue !== undefined) {
       return options.notFoundValue;
     }
@@ -101,10 +112,22 @@ export async function fetchAiCoachPageServerData(
   requestHeaders: Headers | null,
   options?: FetchAiCoachPageServerDataOptions,
 ): Promise<AiCoachPageServerData> {
+  return executeFetchAiCoachPageServerData(requestHeaders, options, true);
+}
+
+async function executeFetchAiCoachPageServerData(
+  requestHeaders: Headers | null,
+  options: FetchAiCoachPageServerDataOptions | undefined,
+  allowDemoSessionRenewal: boolean,
+): Promise<AiCoachPageServerData> {
   const sid = normalizeCoachSid(options?.sid);
   const timeoutMs = options?.timeoutMs ?? DEFAULT_PREFETCH_TIMEOUT_MS;
   const upstreamHeaders = buildUpstreamHeaders(requestHeaders, options?.locale);
   const canFetchAuthenticated = hasSupportedSessionCookie(requestHeaders);
+  let sawUnauthorized = false;
+  const markUnauthorized = () => {
+    sawUnauthorized = true;
+  };
 
   const [runtimeCapabilities, aiDataConsent, sessions, messages] =
     await Promise.all([
@@ -117,24 +140,53 @@ export async function fetchAiCoachPageServerData(
         ? fetchJsonWithTimeout<AiDataConsentStatus>(
             "/ai/data-consent",
             upstreamHeaders,
-            { timeoutMs },
+            { timeoutMs, onUnauthorized: markUnauthorized },
           )
         : Promise.resolve(undefined),
       canFetchAuthenticated
         ? fetchJsonWithTimeout<CoachSessionsPage>(
             `/ai/coach/sessions?take=${SIDEBAR_SESSIONS_TAKE}&offset=0&kind=chat`,
             upstreamHeaders,
-            { timeoutMs },
+            { timeoutMs, onUnauthorized: markUnauthorized },
           )
         : Promise.resolve(undefined),
       canFetchAuthenticated && sid
         ? fetchJsonWithTimeout<CoachMessageRow[]>(
             `/ai/coach/sessions/${encodeURIComponent(sid)}/messages?protocolVersion=2`,
             upstreamHeaders,
-            { timeoutMs, notFoundValue: [] },
+            {
+              timeoutMs,
+              notFoundValue: [],
+              onUnauthorized: markUnauthorized,
+            },
           )
         : Promise.resolve(undefined),
     ]);
+
+  if (
+    sawUnauthorized &&
+    allowDemoSessionRenewal &&
+    requestHeaders &&
+    !process.env.NEXT_PUBLIC_SELF_HOST_MODE &&
+    isPublicDemoRequestHeaders(requestHeaders)
+  ) {
+    const renewal = await mintPublicDemoSessionServer(requestHeaders, {
+      allowCooldownSkip: true,
+    });
+    if (renewal.ok) {
+      const retriedHeaders = new Headers(requestHeaders);
+      retriedHeaders.set(
+        "cookie",
+        replacePublicDemoCookieHeader(
+          retriedHeaders.get("cookie"),
+          renewal.session.token,
+        ),
+      );
+      return executeFetchAiCoachPageServerData(retriedHeaders, options, false);
+    }
+  } else if (sawUnauthorized && !allowDemoSessionRenewal && requestHeaders) {
+    invalidateCoalescedPublicDemoSession(requestHeaders);
+  }
 
   return {
     sid,

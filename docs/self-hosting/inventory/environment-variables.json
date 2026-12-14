@@ -4368,8 +4368,24 @@
           "line": 57
         },
         {
+          "file": "apps/client/src/lib/proxy-upstream.ts",
+          "line": 233
+        },
+        {
           "file": "apps/client/src/middleware.ts",
           "line": 81
+        },
+        {
+          "file": "apps/client/src/server/ai-coach-server.ts",
+          "line": 170
+        },
+        {
+          "file": "apps/client/src/server/calendar-server.ts",
+          "line": 285
+        },
+        {
+          "file": "apps/client/src/server/v2-home-server.ts",
+          "line": 201
         },
         {
           "file": "apps/docs/src/lib/telemetry-config.mjs",
@@ -4440,6 +4456,10 @@
         {
           "file": "apps/client/src/lib/config.ts",
           "line": 59
+        },
+        {
+          "file": "apps/client/src/server/public-demo-session-server.ts",
+          "line": 167
         },
         {
           "file": "apps/docs/next.config.mjs",
@@ -5312,7 +5332,7 @@
       "mode": "core-or-feature",
       "sensitive": false,
       "documented": true,
-      "exampleDefault": "trainingload-selfhost-client:1.4.0",
+      "exampleDefault": "trainingload-selfhost-client:1.4.1",
       "owners": [
         "compose.yml"
       ],
@@ -5538,7 +5558,7 @@
       "mode": "core-or-feature",
       "sensitive": false,
       "documented": true,
-      "exampleDefault": "trainingload-selfhost-migrate:1.4.0",
+      "exampleDefault": "trainingload-selfhost-migrate:1.4.1",
       "owners": [
         "compose.yml"
       ],
@@ -5605,6 +5625,14 @@
         {
           "file": "apps/server/src/config/config.ts",
           "line": 308
+        },
+        {
+          "file": "apps/server/src/guard/request-client-ip.ts",
+          "line": 162
+        },
+        {
+          "file": "apps/server/src/guard/request-client-ip.ts",
+          "line": 199
         },
         {
           "file": "apps/server/src/importing/fit-release-corpus.command.ts",
@@ -5722,7 +5750,7 @@
       "mode": "core-or-feature",
       "sensitive": false,
       "documented": true,
-      "exampleDefault": "trainingload-selfhost-server:1.4.0",
+      "exampleDefault": "trainingload-selfhost-server:1.4.1",
       "owners": [
         "compose.yml"
       ],
@@ -5843,7 +5871,7 @@
       "mode": "core-or-feature",
       "sensitive": false,
       "documented": true,
-      "exampleDefault": "1.4.0",
+      "exampleDefault": "1.4.1",
       "owners": [
         "compose.build.yml",
         "compose.yml"
@@ -6171,6 +6199,23 @@
         {
           "file": "apps/server/src/importing/fit-release-corpus.command.ts",
           "line": 454
+        }
+      ]
+    },
+    {
+      "name": "TRUSTED_PROXY_CIDRS",
+      "capability": "core-runtime",
+      "mode": "core-or-feature",
+      "sensitive": false,
+      "documented": false,
+      "exampleDefault": null,
+      "owners": [
+        "apps"
+      ],
+      "references": [
+        {
+          "file": "apps/server/src/guard/request-client-ip.ts",
+          "line": 166
         }
       ]
     },

@@ -1,6 +1,11 @@
 import { ApiFetchError } from "@/lib/api-error";
 import { apiFetch } from "@/lib/api";
 import { getPendingAuthFailure, handleUnauthorized } from "@/lib/auth-failure";
+import {
+  getPublicDemoSessionGeneration,
+  renewPublicDemoSession,
+} from "@/lib/public-demo-session";
+import { isPublicDemoBrowser } from "@/public-demo/public-demo-runtime";
 import { mapV2ActivityListItem } from "./activity-feed-mapper";
 
 export type V2ActivitySourceProvider = string;
@@ -378,15 +383,31 @@ export async function getActivityTimeline(
     }
   }
 
-  const request = fetch(`${ACTIVITY_TIMELINE_API_PATH}${queryString}`, {
-    method: "GET",
-    credentials: "include",
-    cache: "no-store",
-    signal,
-  }).then(async (response) => {
+  const startedDemoGeneration = getPublicDemoSessionGeneration();
+  const executeRequest = () =>
+    fetch(`${ACTIVITY_TIMELINE_API_PATH}${queryString}`, {
+      method: "GET",
+      credentials: "include",
+      cache: "no-store",
+      signal,
+    });
+
+  const request = (async () => {
+    let response = await executeRequest();
+    if (
+      response.status === 401 &&
+      (await renewPublicDemoSession({
+        failedGeneration: startedDemoGeneration,
+        signal,
+      }))
+    ) {
+      response = await executeRequest();
+    }
     if (response.status === 401) {
       const error = new ApiFetchError("Unauthorized", 401, "UNAUTHORIZED");
-      if (typeof window !== "undefined") return handleUnauthorized(error);
+      if (typeof window !== "undefined" && !isPublicDemoBrowser()) {
+        return handleUnauthorized(error);
+      }
       throw error;
     }
     if (!response.ok) {
@@ -400,7 +421,7 @@ export async function getActivityTimeline(
       return { items: [], nextCursor: null, totalActivities: 0 };
     }
     return JSON.parse(raw) as ActivityTimelineResponse;
-  });
+  })();
 
   if (
     !forceRefresh &&
@@ -480,18 +501,31 @@ export async function getV2ActivitiesFeed(
     }
   }
 
-  const request = fetch(
-    `${V2_ACTIVITIES_FEED_API_PATH}${buildQueryString(effectiveQuery)}`,
-    {
+  const startedDemoGeneration = getPublicDemoSessionGeneration();
+  const executeRequest = () =>
+    fetch(`${V2_ACTIVITIES_FEED_API_PATH}${buildQueryString(effectiveQuery)}`, {
       method: "GET",
       credentials: "include",
       cache: "no-store",
       signal,
-    },
-  ).then(async (response) => {
+    });
+
+  const request = (async () => {
+    let response = await executeRequest();
+    if (
+      response.status === 401 &&
+      (await renewPublicDemoSession({
+        failedGeneration: startedDemoGeneration,
+        signal,
+      }))
+    ) {
+      response = await executeRequest();
+    }
     if (response.status === 401) {
       const error = new ApiFetchError("Unauthorized", 401, "UNAUTHORIZED");
-      if (typeof window !== "undefined") return handleUnauthorized(error);
+      if (typeof window !== "undefined" && !isPublicDemoBrowser()) {
+        return handleUnauthorized(error);
+      }
       throw error;
     }
     if (!response.ok) {
@@ -510,7 +544,7 @@ export async function getV2ActivitiesFeed(
       };
     }
     return JSON.parse(raw) as V2ActivitiesFeedResponse;
-  });
+  })();
 
   if (
     !forceRefresh &&

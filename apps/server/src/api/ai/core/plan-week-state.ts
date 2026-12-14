@@ -352,6 +352,7 @@ export function validateWeekSessions(
     constraints: binding.scheduleConstraints,
     workouts: scheduled,
     changedWorkoutIds: scheduled.map((s) => s.id),
+    projectDates: true,
   });
   if (calendar.issues.length)
     return `Allocate available dates before generating courses: ${calendar.issues.map((i) => `${i.code}:${i.date ?? ''}`).join(', ')}. ${describeUnavailableDays(ctx, weekIndex, sessions)}`;

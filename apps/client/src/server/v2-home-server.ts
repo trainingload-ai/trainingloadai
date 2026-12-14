@@ -17,8 +17,15 @@ import type { V2ActivityListItem } from "@/api/v2-activities";
 import { isBetterAuthSessionCookieName } from "@/lib/auth-cookie-name";
 import { buildBffServiceHeaders } from "@/lib/bff-upstream-headers";
 import { getServerApiBaseUrl } from "@/lib/server-api-base-url";
+import { isPublicDemoRequestHeaders } from "@/public-demo/public-demo-runtime";
 import { PUBLIC_DEMO_TOKEN_COOKIE } from "@shared/public-demo-policy";
 import { fetchActivitiesFeedDirect } from "./activities-server";
+import {
+  invalidateCoalescedPublicDemoSession,
+  mintPublicDemoSessionServer,
+  replacePublicDemoCookieHeader,
+  type MintedPublicDemoSession,
+} from "./public-demo-session-server";
 
 type ApiEnvelope<T> = { data?: T; message?: string };
 type HomeSportType = "RUN" | "CYCLING" | "SWIM";
@@ -91,6 +98,8 @@ type FetchResult<T> =
 export type FetchV2HomeDirectOptions = {
   criticalTimeoutMs?: number;
   nonCriticalTimeoutMs?: number;
+  allowDemoSessionRenewal?: boolean;
+  onDemoSessionRenewed?: (session: MintedPublicDemoSession) => void;
 };
 
 async function fetchServerResult<T>(
@@ -170,6 +179,8 @@ function normalizeHeaders(
     "cookie",
     "x-lang",
     "x-region",
+    "host",
+    "x-forwarded-host",
     "x-trainingload-ingress-client-ip",
   ];
   for (const key of forwardedKeys) {
@@ -185,6 +196,57 @@ export async function fetchV2HomeDirect(
   options?: FetchV2HomeDirectOptions,
 ): Promise<V2HomeResponse> {
   const sourceHeaders = normalizeHeaders(requestHeaders);
+  const canRenewPublicDemo =
+    options?.allowDemoSessionRenewal !== false &&
+    !process.env.NEXT_PUBLIC_SELF_HOST_MODE &&
+    hasPublicDemoCookie(sourceHeaders) &&
+    isPublicDemoRequestHeaders(sourceHeaders);
+
+  try {
+    return await executeFetchV2HomeDirect(sourceHeaders, explicitLocale, options);
+  } catch (error) {
+    if (!(error instanceof UpstreamUnauthorizedError) || !canRenewPublicDemo) {
+      throw error;
+    }
+    const renewal = await mintPublicDemoSessionServer(sourceHeaders, {
+      allowCooldownSkip: true,
+    });
+    if (!renewal.ok) {
+      throw error;
+    }
+    const retriedHeaders = new Headers(sourceHeaders);
+    retriedHeaders.set(
+      "cookie",
+      replacePublicDemoCookieHeader(
+        retriedHeaders.get("cookie"),
+        renewal.session.token,
+      ),
+    );
+    try {
+      const response = await executeFetchV2HomeDirect(
+        retriedHeaders,
+        explicitLocale,
+        {
+          ...options,
+          allowDemoSessionRenewal: false,
+        },
+      );
+      options?.onDemoSessionRenewed?.(renewal.session);
+      return response;
+    } catch (retryError) {
+      if (retryError instanceof UpstreamUnauthorizedError) {
+        invalidateCoalescedPublicDemoSession(sourceHeaders);
+      }
+      throw retryError;
+    }
+  }
+}
+
+async function executeFetchV2HomeDirect(
+  sourceHeaders: Headers,
+  explicitLocale?: string | null,
+  options?: FetchV2HomeDirectOptions,
+): Promise<V2HomeResponse> {
   if (!hasSupportedSessionCookie(sourceHeaders)) {
     throw new UpstreamUnauthorizedError();
   }

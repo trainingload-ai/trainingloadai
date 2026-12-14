@@ -216,4 +216,76 @@ describe('plan calendar projection', () => {
       ['2026-11-23', 6],
     ]);
   });
+
+  it('skips historical unscheduled workouts when projectDates is false while preserving projectDates=true validation', () => {
+    // 2099-11-23 is Monday; dayOffset 1 is Tuesday (2099-11-24), dayOffset 6 is Sunday (2099-11-29).
+    const constraints = {
+      version: 1 as const,
+      revision: 1,
+      calendarTimeZone: 'Asia/Shanghai',
+      fixedRestWeekdays: [7],
+      unavailableDates: [],
+      availableDateOverrides: [],
+      effectiveFrom: '2099-11-23',
+      confirmation: { source: 'USER' as const, reference: 'item-273' },
+    };
+    const qualityContract = { maxDailyMinutes: 70 };
+    const workouts = [
+      {
+        id: 'active-tue',
+        dayOffset: 1,
+        scheduledDate: '2099-11-24',
+        status: 'PLANNED',
+        durationSeconds: 45 * 60,
+      },
+      {
+        id: 'legacy-unscheduled-overlap',
+        dayOffset: 1,
+        scheduledDate: null,
+        status: 'PLANNED',
+        durationSeconds: 60 * 60,
+      },
+      {
+        id: 'legacy-unscheduled-sunday',
+        dayOffset: 6,
+        scheduledDate: null,
+        status: 'PLANNED',
+        durationSeconds: 50 * 60,
+      },
+    ];
+
+    expect(
+      assessPlanSchedule({
+        startDate: '2099-11-23',
+        periodWeeks: 2,
+        workouts,
+        changedWorkoutIds: ['active-tue'],
+        constraints,
+        qualityContract,
+        projectDates: false,
+      }),
+    ).toEqual({ valid: true, issues: [] });
+
+    expect(
+      assessPlanSchedule({
+        startDate: '2099-11-23',
+        periodWeeks: 2,
+        workouts,
+        changedWorkoutIds: ['active-tue', 'legacy-unscheduled-sunday'],
+        constraints,
+        qualityContract,
+        projectDates: true,
+      }).issues,
+    ).toEqual([
+      {
+        code: 'FIXED_REST_DAY',
+        date: '2099-11-29',
+        workoutId: 'legacy-unscheduled-sunday',
+      },
+      {
+        code: 'DAILY_TIME_BUDGET',
+        date: '2099-11-24',
+      },
+    ]);
+  });
 });
