@@ -1,11 +1,11 @@
 ---
 title: Account, Permissions, Exports, and AI Usage
-description: Verify account security, manage mobile permissions, Athlete Memory, and AI data privacy, export account data, review membership and AI usage, and delete an account safely.
+description: Check account security, manage mobile permissions, Athlete Memory, and AI privacy, understand membership credits, export your data, or delete your account safely.
 keywords:
   [
     "Trainingload.ai account",
     "mobile permissions",
-    "AI usage",
+    "AI usage credits",
     "change password",
     "automatic threshold updates",
     "export Trainingload data",
@@ -15,156 +15,158 @@ keywords:
 
 # Account, Permissions, Exports, and AI Usage
 
-Account settings control your identity, security, Athlete Memory, and AI data privacy; permissions control which device and provider data can enter Trainingload.ai; usage explains membership and AI credit consumption. Review them together when setting up a new device or checking why a feature is unavailable.
+Use your account settings to manage sign-in security, mobile data permissions, AI privacy, membership perks, and AI Coach credits in one place. Whenever you switch to a new phone or wonder why a feature is unavailable, this is the fastest checklist to walk through.
 
-This page covers Cloud accounts. Self-hosting uses a local owner account and BYOK AI settings; see [Self-host Configuration](/docs/self-host/configuration).
+This guide covers Cloud accounts. If you self-host Trainingload.ai, see [Self-host Configuration](/docs/self-host/configuration) for local account and model setup.
 
 ## Before you begin
 
 - Sign in to the same Trainingload.ai account on web and mobile.
-- Keep access to your account email for verification codes.
-- On mobile, know whether the operating system has already denied Health, Bluetooth, or Location access.
-- Decide which thresholds may update automatically before enabling any switch.
-- Never share verification codes, passwords, connection credentials, or screenshots containing private account identifiers.
+- Make sure you can check your account email for verification codes.
+- On iPhone, check whether you previously denied Health, Bluetooth, or Location access in iOS Settings.
+- Never share verification codes, passwords, platform credentials, or screenshots with private account details.
 
-## 1. Verify identity and password status
+## 1. Check your sign-in details and password
 
 On web, open **Account**. On mobile, open **Me → Menu → Account**.
 
-You can review:
+Here you can check:
 
-- Display name.
-- Account email and verification status.
-- Whether a password has been set.
-- Linked **Login Accounts** (Google, Apple, GitHub—used for sign-in only, separate from training platform connections).
+- Your display name;
+- Your account email and whether it is verified;
+- Whether a password is set;
+- Connected **Login Accounts** (Google, Apple, or GitHub—used only for signing in, separate from fitness platforms where your workouts live).
 
-The current email field is read-only. If the account is unverified, request a six-digit verification code and enter it before it expires (valid for five minutes on web). Use **Set password** when the account has no password, or **Change password** when one already exists.
+Your account email cannot be edited directly from this page right now. If your email is not verified yet, request a six-digit code and enter it within five minutes (wait for the countdown before requesting another). Choose **Set password** if you have not created one yet, or **Change password** to update an existing one.
 
-### Recover access and finish sign-in
+### Reset a password or approve another app
 
-From the login page, use **Forgot password** to request a reset email and open only the newest reset link. When another application requests access to Trainingload.ai, the OAuth consent page lists the requesting application, signed-in account, scopes, and return destination—approve only when all four match your intent.
+Use **Forgot password** on the sign-in screen and open only the newest reset email. If another app asks to connect to your Trainingload.ai account, the approval screen shows which app is asking, which account you are signed into, what access it wants, and where it will send you back—only approve when all four look right.
 
 <DocsScreenshot
   id="account-security-status"
   title="Account identity and security status"
-  description="Confirm email verification, password status, data export, and quick links to Athlete Memory and Privacy & AI under Account."
+  description="Check email verification, password status, data export, and quick links to Athlete Memory and Privacy & AI under Account."
+  imageAlt="Web Account screen showing email verification, password controls, data export, and links to Privacy & AI and Athlete Memory"
   route="Account → Identity and security"
 />
 
 ## 2. Manage Athlete Memory and AI Data Privacy
 
-Two dedicated subpages under **Account** govern AI personalization and consent across web and mobile:
+Two settings under **Account** stay in sync across web and mobile:
 
-- **Athlete Memory** (`/account/athlete-memory` on web, **Me → Menu → Account → Athlete Memory** on mobile): inspect, edit, pause, download, or clear your single-document `athlete.md` memory used by AI Coach.
-- **Privacy & AI** (`/account/privacy-ai` on web, **Me → Menu → Account → Privacy & AI** on mobile): enable or withdraw AI data sharing consent, view the configured AI recipient and decision timestamp, or (on Self-host) configure BYOK AI credentials.
+- **Athlete Memory** (**Account → Athlete Memory** on web, **Me → Menu → Account → Athlete Memory** on mobile): view, edit, pause, download, or clear the long-term training habits AI Coach remembers.
+- **Privacy & AI** (**Account → Privacy & AI** on web, **Me → Menu → Account → Privacy & AI** on mobile): turn AI data sharing on or off, see the active AI provider and your last decision date, or (on Self-host) enter your own AI credentials.
 
-Read [Athlete Memory and AI Data Privacy](/docs/guide/athlete-memory-and-ai-privacy) for the full workflow, confirmation bar rules, and what stays available when AI consent is turned off.
+Read [Athlete Memory and AI Data Privacy](/docs/guide/athlete-memory-and-ai-privacy) for the full walkthrough and what stays available when AI sharing is off.
 
-## 3. Review mobile permissions and data sources
+## 3. Check mobile permissions and connected platforms
 
-Open **Me → Menu → Data authorization** (or **Permissions**) on mobile. Sources are grouped into local device sources and third-party services:
+On mobile, open **Me → Menu → Data authorization** (or **Permissions**). Local iPhone permissions and third-party services are listed separately:
 
-- **Health**: authorize Apple Health reads, review granted or partial status, request historical sync, or open iOS Health settings.
-- **Location**: allow outdoor GPS route recording, or open system settings if previously denied.
-- **Third-party platforms**: Strava, Polar, COROS, Suunto, Wahoo, Intervals.icu, and Garmin (including Garmin history import).
+- **Health**: allow Apple Health reads, see whether access is full or partial, sync past data, or jump straight to iOS Health settings.
+- **Location**: allow GPS tracking for outdoor recordings, or jump to iOS Settings if access was previously denied.
+- **Third-party platforms**: connect and manage Strava, Polar, COROS, Suunto, Wahoo, Intervals.icu, and Garmin (including Garmin history import).
 
 <DocsScreenshot
   id="mobile-permission-sources"
-  title="Mobile permission and connection sources"
-  description="Device permissions and third-party provider connections are managed separately. Open any row to view its supported actions."
+  title="Mobile permissions and connected platforms"
+  description="Phone permissions and third-party fitness platforms are managed separately—tap any row to see its status and actions."
+  imageAlt="Mobile Data authorization screen listing Apple Health, Location, and third-party fitness connections"
   route="Me → Menu → Data authorization"
   platform="mobile"
 />
 
-Device permission and server connection are separate states. After changing permissions in iOS Settings, return to the source detail screen so the app refreshes both states.
+Phone permissions and cloud sync status are tracked separately. After changing a permission in iOS Settings, go back into that row inside Trainingload.ai so the app refreshes both states.
 
-## 4. Control automatic metric updates
+## 4. Choose which thresholds update automatically
 
-Open **Account → Auto update** on web or mobile to choose which performance thresholds may update automatically from qualifying evidence:
+Open **Account → Auto update** on web or mobile to decide which fitness thresholds Trainingload.ai may update automatically when you record a strong qualifying effort:
 
 | Group | Metrics |
 | --- | --- |
 | Power | FTP, CP, W′, Pmax |
-| Pace | TP, CS |
+| Pace | Threshold Pace (TP), Critical Speed (CS) |
 | Heart rate | LTHR, Max HR |
 
-Enabling a switch authorizes automatic updates when sufficient qualifying data arrives; it does not immediately invent a new value. Monthly resting heart rate and body weight baseline calibration from 24/7 health records is covered in [Profile, Thresholds, and Zones](/docs/guide/profile-thresholds-zones) and [Health Records](/docs/guide/health-records).
+Turning a switch on simply permits future updates when enough solid training data comes in—it does not change your current numbers right away. Monthly resting heart rate and body weight baseline updates from daily health data are covered in [Profile, Thresholds, and Zones](/docs/guide/profile-thresholds-zones) and [Health Records](/docs/guide/health-records).
 
-## 5. Review membership and AI usage
+## 5. Understand membership and AI Coach credits
 
-The Account membership card shows your current plan, active period or expiry, billing source, and whether cancellation is scheduled at period end. Only supported active subscription billing sources expose in-app subscription management.
+The membership card on **Account** shows your current plan, renewal or expiry date, billing provider, and whether cancellation is scheduled for the end of the period. Subscriptions billed through supported channels include an in-app management link.
 
-Open **Usage** (`/usage` on web, **Me → Usage** on mobile) to inspect:
+Open **Usage** from the membership card on web—or **Me → Usage** on mobile—to check:
 
-- Current plan and available credits (including any negative balance if the last completed operation exceeded prior credits).
-- Monthly subscription credits used, remaining, and expiry.
-- Credit-pack balances and nearest expiry.
-- Consumption trends over 1 day, 7 days, 30 days, month to date, or last month, plus individual signed ledger entries (Standard 1×, Deep 3×, mixed-mode operations, grants, packs, gifts, refunds, and debt offsets).
+- Your current plan and available credit balance;
+- How many monthly subscription credits you have used, how many remain, and when they expire;
+- Any extra credit packs and their earliest expiration date;
+- Usage trends over 1 day, 7 days, 30 days, this month, or last month, along with an itemized credit history (Standard chats, Deep chats, monthly grants, credit packs, bonuses, refunds, and automatic balance adjustments).
 
-One credit represents 1,000 equivalent tokens after cached input, uncached input, output, mode, and global multipliers are applied; it is not a fixed number of messages.
+**How credits work**: credits are based on the amount of text and training data processed in each conversation or analysis plus the mode you pick, rather than a flat count of messages. Short questions use very few credits, while deep multi-week reviews use more—**Standard mode** runs at 1×, while **Deep mode** thinks more thoroughly at 3×. If a reply finishes just above your remaining balance, Trainingload.ai still completes that answer; your balance temporarily shows negative and settles automatically the next time credits are added.
 
 <DocsScreenshot
   id="ai-usage-ledger"
-  title="AI usage summary and ledger"
-  description="Compare plan status, remaining grants, period consumption, selected-range trends, and the signed event ledger."
+  title="AI usage summary and credit history"
+  description="Check your plan, remaining credits, usage trends over time, and every credit addition or deduction in one view."
+  imageAlt="Web Usage screen showing plan credits, usage trend chart, and itemized credit history"
   route="Account → Usage"
 />
 
-## 6. Set application preferences
+## 6. Set display preferences
 
-Open **Settings** (`/settings`) on web to choose:
+On web, open **Settings** to customize:
 
-- light, dark, or system theme;
+- light, dark, or system appearance;
 - metric or imperial units;
-- chart x-axis behavior;
-- 12-hour or 24-hour time display;
-- preferred interface language.
+- how chart horizontal axes are displayed;
+- 12-hour or 24-hour clock format;
+- your preferred interface language.
 
-Press **Save** to persist changes. Units and time format change presentation only; they do not rewrite underlying activity records.
+Click **Save** when done. Changing units or time format only changes how numbers are displayed—it never alters your original workout files.
 
 ## 7. Export your account data
 
-On web, open **Account → Data export** (`/account/data-export`), or **Me → Data export** on mobile. Choose the export format that fits your task:
+On web, open **Account → Data export**; on mobile, open **Me → Data export**. Pick the package that fits what you need:
 
-- **AI analysis**: creates a compact analysis-oriented package without original uploaded files.
-- **Full backup**: creates a broader archive and can include original activity files when exact location data is retained.
+- **AI analysis**: a lighter package structured for analysis, without original uploaded files.
+- **Full backup**: a comprehensive archive that can also include your original workout files when you keep exact GPS locations.
 
-Choose location handling before requesting the archive:
+Before starting the export, choose how to handle route locations:
 
-- redact frequently visited locations;
-- remove GPS data;
-- retain exact locations (required when including original uploaded files).
+- hide frequently visited places (such as home or work);
+- remove all GPS location data;
+- keep exact locations (required if you include original workout files).
 
-Exports run asynchronously. Refresh the page and download the archive once its status shows **Ready** before the expiration timestamp. Treat an exact-location archive as sensitive personal data.
+Packaging runs in the background, so you do not need to keep the page open. Refresh the list after a short wait and download your archive once it shows **Ready**, before the download link expires. Treat any archive with exact GPS locations as private personal data.
 
 ## 8. Delete an account safely
 
-Account deletion is permanent and asynchronous. Before starting deletion on mobile:
+Deleting your account is permanent and cannot be undone. Before starting deletion on mobile:
 
-1. Export any data you want to keep.
-2. Check your displayed membership and billing provider, and cancel active renewal when required (Apple subscriptions are managed through Apple and must be canceled there separately).
-3. Read and select every final acknowledgement, then submit and wait for the confirmation screen.
+1. Export any training or health data you want to keep.
+2. Check your active membership and cancel renewal if needed (Apple subscriptions are billed by Apple and must be canceled separately in your iPhone's Apple Subscriptions settings—deleting your Trainingload.ai account will not cancel Apple billing).
+3. Read and check every final confirmation box, then submit and wait for the confirmation screen before leaving.
 
-Deletion signs you out immediately while background cleanup finishes (typically within 24 hours, up to 7 days). Deleting an account does not automatically issue a refund or allow later recovery of deleted data.
+You are signed out right away while background cleanup finishes (typically within 24 hours, and at most 7 days). Deleting an account does not automatically trigger a refund, and re-subscribing later will not restore deleted data.
 
 ## Verify the setup
 
-- Web and mobile sessions display the same account email and password status.
-- Health, Location, and third-party providers reflect the expected device and server states.
-- **Athlete Memory** and **Privacy & AI** reflect your intended memory and AI consent preferences.
-- Only intended automatic metric switches are enabled.
-- Membership status and the Usage ledger match recent grants or AI actions.
-- A requested data export reaches Ready and downloads cleanly with your chosen location-privacy setting.
+- Web and mobile show the same account email and password status.
+- Health, Location, and third-party platforms show the expected connected status after refreshing.
+- **Athlete Memory** and **Privacy & AI** match your preferences.
+- Only the thresholds you want updated automatically are turned on.
+- Your membership status, remaining credits, and recent AI Coach usage match up.
+- A requested data export reaches **Ready** and downloads cleanly with your chosen location privacy setting.
 
 ## Troubleshooting
 
-- **The verification code does not work:** enter all six digits, confirm the email address, check the five-minute expiry, and wait for the resend countdown before requesting a new code.
-- **The email cannot be edited:** the email field is intentionally read-only in the current Account UI.
-- **Health is authorized in iOS but shows disconnected:** reopen the Health row under Data authorization and reconnect the server/device link if prompted.
-- **Location remains denied:** open iOS Settings for Trainingload.ai; a previously denied permission will not re-prompt automatically.
-- **An export request cannot start or expired:** wait for any active job to finish, or remove an expired entry and request a fresh archive.
-- **Account deletion is blocked by an active subscription:** follow the billing-provider cancellation step shown in the flow (cancel Apple billing separately in Apple Subscriptions), then refresh.
-- **A preference appears unchanged:** press **Save** and reopen Settings.
+- **The verification code does not work:** double-check all six digits and your email address, make sure the five-minute window has not expired, and wait for the countdown before requesting a new code.
+- **I cannot edit my email address:** changing your account email directly from the Account page is not supported right now.
+- **Apple Health is turned on in iOS, but the app still shows disconnected:** reopen **Health** under **Data authorization** and reconnect when prompted.
+- **Location still shows denied:** open iOS Settings for Trainingload.ai and enable Location manually—iOS will not show the prompt a second time after a denial.
+- **I cannot start a new export, or an old one expired:** wait for an in-progress export to finish, or remove the expired entry and request a new one.
+- **An active subscription blocks account deletion:** follow the cancellation prompt for your billing provider (cancel Apple billing separately in Apple Subscriptions), then refresh and try again.
+- **Display preferences did not stick:** make sure you clicked **Save**, then reopen Settings to check.
 
 ## Next steps
 
