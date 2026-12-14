@@ -1,12 +1,12 @@
 ---
 title: Plans and Workouts
-description: Understand how Trainingload.ai organizes your single primary training plan on Calendar—official templates, AI Coach two-week drafts, manual endurance and strength editors, the Exercise Library, and Workout DSL.
-seoTitle: "Plans & Workouts Overview: Single Plan, Editors & DSL"
-seoDescription: Learn how Trainingload.ai's single primary plan works across Calendar, official templates, AI Coach working drafts, endurance and strength editors, Exercise Library, and DSL.
+description: Organize every session on one continuous training plan in Trainingload.ai—append official running templates, add workouts manually on Calendar, draft two-week blocks with AI Coach, and use visual editors or Workout DSL.
+seoTitle: "Plans & Workouts Overview: Scheduling, Editors & DSL"
+seoDescription: Learn how to plan endurance and strength training on one continuous calendar in Trainingload.ai using official templates, manual editors, Exercise Library, DSL, and AI Coach.
 keywords:
   [
     "Trainingload.ai plans",
-    "single primary training plan",
+    "training schedule",
     "structured workouts",
     "workout DSL",
     "strength exercise library",
@@ -15,68 +15,68 @@ keywords:
 
 # Plans and Workouts
 
-Trainingload.ai models planning as one living, continuous **single primary training plan** anchored directly to **Calendar** (`/calendar`). Instead of juggling separate draft, active, and paused plan files, every scheduled workout lives on one timeline where it can carry structured steps, coaching notes, expected load, device sync, execution status, and links to completed activities.
+All of your scheduled training in Trainingload.ai lives on one continuous training plan on **Calendar** (or the **Plan** tab on iPhone), so you never have to juggle multiple plan files. Fill your schedule using official running templates, direct manual entry on any date, or two-week drafts from AI Coach.
 
-## The single-primary-plan model
+## How a workout moves from plan to log
 
 <Mermaid
   chart={`flowchart TD
-  Inputs["Templates · Manual Calendar · AI Coach 2-Week Draft"] --> Draft["Working Draft (when AI or batch edited)"]
-  Draft --> Confirm["Explicit UI Confirmation"]
-  Confirm --> Primary["Single Primary Plan on Calendar"]
+  Inputs["Official Templates · Manual Calendar Entry · AI Coach Draft"] --> Draft["Pending Draft (for AI or batch edits)"]
+  Draft --> Confirm["Confirm in UI"]
+  Confirm --> Primary["Published Schedule on Calendar"]
   Inputs --> Primary
-  Primary --> Structure["Endurance or Strength Structure + Exercise Library"]
-  Structure --> Expected["Expected Load & 7-Day Device Push"]
+  Primary --> Structure["Endurance Steps or Strength Sets + Exercise Library"]
+  Structure --> Expected["Expected Load & 7-Day Watch Sync"]
   Primary --> Activity["Linked Completed Activity"]
   Activity --> Actual["Actual Load & Execution"]
-  Expected --> Review["Proactive Review (Home / Calendar / AI Coach)"]
+  Expected --> Review["Review (Home / Calendar / AI Coach)"]
   Actual --> Review
   Review --> Draft`}
 />
 
-## Single primary plan vs working draft
+## Published schedule vs. pending drafts
 
-- **Single primary plan (always active)**: your published training timeline on Calendar, visible identically across web **Home**, web **Calendar**, and the mobile **Plan** tab. Off-days, illness, injury, or travel are handled with **Day Markers** (`REST`, `SICK`, `INJURED`, `VACATION`, `NOTE`) rather than pausing a plan.
-- **Working draft (`PlanCalendarDraft`)**: a shared staging layer whenever AI Coach proposes schedule edits or you batch changes in Calendar. Drafts validate automatically (`READY` or `NEEDS_ATTENTION`), flag Day Marker or competition conflicts, and write to your primary plan only when you click confirm.
+- **Published schedule**: your live training timeline, kept in sync across web **Home**, web and iPad **Calendar**, and the iPhone **Plan** tab. When life interrupts training with illness, injury, travel, or rest days, tag those dates with **Day Markers** (Rest, Sick, Injured, Vacation, or Note) instead of stopping your plan.
+- **Pending drafts**: whenever AI Coach proposes schedule edits or you adjust several sessions at once in Calendar, changes collect in one reviewable draft first. Trainingload.ai automatically checks for formatting issues and flags any overlap with Day Markers or races, and nothing touches your calendar until you click confirm.
 
-Read [Primary Plan Lifecycle](/docs/planning/plan-lifecycle) for draft states, concurrent edit protection, and import boundaries.
+See [Primary Plan Lifecycle and Imports](/docs/planning/plan-lifecycle) for details on draft validation, conflict warnings, and imports.
 
-## Three ways to schedule workouts
+## Three ways to add workouts
 
-1. **Official running templates (`/plans/templates`)**: 12 reviewed 5K, 10K, half-marathon, and marathon templates that preview for free and append straight into your primary plan with zero AI credits and no overwrites.
-2. **AI Coach two-week working drafts**: opens from the right-side **Trainingload AI** panel or `/ai-coach`, reads your `athlete.md` memory and Day Markers, and stages append-only workouts across the default 8–14 day window (or any explicit horizon you ask for).
-3. **Direct manual entry on Calendar**: click **+ Add workout** on any date to build structured endurance or strength sessions directly—no separate plan creation wizard.
+1. **Official running templates**: browse 12 reviewed 5K, 10K, half-marathon, and marathon plans for free, pick your start date and training days, and add the full schedule without spending AI credits or overwriting existing workouts.
+2. **AI Coach two-week drafts**: open the right-side **Trainingload AI** panel from Calendar (or open the full AI Coach page), describe your goals and constraints, and let Coach draft sessions across open dates for the next two weeks—or a longer block if you ask.
+3. **Direct manual scheduling**: click **+ Add workout** on any date in Calendar to build a structured endurance or strength session right away.
 
-## Workout structure types
+## Supported workout types
 
-### Endurance and recovery (`RUN`, `CYCLING`, `SWIM`, `STRETCHING`)
+### Endurance and recovery (Running, Cycling, Swimming, Stretching)
 
-Endurance workouts support warm-up, work, recovery, cool-down, and repeat steps using time or distance prescriptions with intensity targets (zones, pace, speed, power, cadence, or heart rate):
+Build warm-up, work, recovery, cool-down, and repeat steps by time or distance, with zone, pace, speed, power, cadence, or heart-rate targets:
 
-- **Swimming** honors your saved default pool length (`25m`, `50m`, or `25yd`), keeping non-rest swim distances exact multiples of pool length.
-- **Cycling** supports combined `power + cadence` dual targets on individual steps.
-- **Light recovery / mobility** uses the dedicated `STRETCHING` type.
-- Expanded workouts stay within clean step limits (60 recommended, 100 hard ceiling) for reliable device pushing.
+- **Swimming** uses your saved default pool length (`25m`, `50m`, or `25yd`) and ensures every non-rest swim distance is an exact multiple of that length.
+- **Cycling** lets you set both a primary power target and a secondary cadence target on the same step.
+- **Stretching and mobility** has its own **Stretching** sport type for foam rolling, mobility, and light recovery.
+- **Watch-friendly step counts**: keep expanded steps at or below 60 (hard cap 100) so watches and bike computers execute the workout smoothly.
 
-Use the [Manual Workout Editor](/docs/planning/manual-workout-editor) for in-app visual editing on Calendar, try the public [Workout Editor & Builder](/workout-editor) in your browser, or use [Workout DSL](/docs/planning/workout-dsl) for compact text rules.
+For in-app visual editing, read [Manual Workout Editor](/docs/planning/manual-workout-editor). To try building a workout and exporting Garmin FIT or text rules without signing in, open the public [Workout Editor & Builder](/workout-editor), or read [Endurance Workout DSL](/docs/planning/workout-dsl) to author sessions in plain text.
 
-### Strength (`STRENGTH`) and the Exercise Library
+### Strength training and the Exercise Library
 
-Strength workouts organize exercises into warm-up and working set groups by reps or time, supporting open load, fixed weight (`kg`/`lb`), percent of 1RM, bodyweight offsets, RPE/RIR cues, and rest timers.
+Strength sessions organize exercises into warm-up and work set groups by reps or time, supporting open load, fixed weight (`kg`/`lb`), percent of 1RM, bodyweight offsets, RPE/RIR effort cues, and rest timers:
 
-- Browse built-in standard movements and manage your own custom exercises in **Calendar → Exercise Library** (`/exercise-library`, or `account/strength-exercises` on mobile).
-- Built-in movements map cleanly to Garmin's standard strength catalog during 7-day device sync, and on mobile you can also log free-form strength sessions directly.
+- Browse built-in standard exercises and manage your own custom movements in **Calendar → Exercise Library** on web (or **Me → Menu → Strength exercises** on mobile).
+- Built-in movements map cleanly to Garmin's native strength exercise catalog during 7-day device sync, and on iPhone you can also log unscheduled gym sessions on the fly.
 
-Use [Strength Workouts](/docs/planning/strength-workouts) for visual editing or [Strength Workout DSL](/docs/planning/strength-workout-dsl) for rule-based authoring.
+Read [Strength Workouts](/docs/planning/strength-workouts) for the visual builder or [Strength Workout DSL](/docs/planning/strength-workout-dsl) for text authoring.
 
 ## Expected versus actual load
 
-Expected load is computed only when workout structure, targets, and your saved thresholds supply enough signal. Actual load comes from the completed activity under your configured load-source priority:
+Trainingload.ai estimates **expected load** when a workout has structured steps, targets, and saved thresholds for that sport. **Actual load** comes from your completed activity recording:
 
-- **Expected load**: *"What training dose did the scheduled workout intend?"*
-- **Actual load**: *"What training dose did the completed activity actually produce?"*
+- **Expected load** helps you see how demanding a planned session should be before you do it.
+- **Actual load** shows the stress your recorded workout actually produced.
 
-Never invent a threshold just to force an expected-load number—an explicit blank is far more trustworthy than false precision.
+If you have not tested a threshold yet, leave it blank rather than guessing a number just to fill in an estimate.
 
 ## Recommended reading order
 
@@ -84,6 +84,6 @@ Never invent a threshold just to force an expected-load number—an explicit bla
 2. [Calendar](/docs/guide/calendar)
 3. [Manual Workout Editor](/docs/planning/manual-workout-editor)
 4. [Strength Workouts](/docs/planning/strength-workouts) and [Strength Workout DSL](/docs/planning/strength-workout-dsl)
-5. [Primary Plan Lifecycle](/docs/planning/plan-lifecycle)
+5. [Primary Plan Lifecycle and Imports](/docs/planning/plan-lifecycle)
 6. [Manage Your Primary Plan](/docs/guide/manage-active-plan)
 7. [AI Coach](/docs/guide/ai-coach)

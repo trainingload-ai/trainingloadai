@@ -1,92 +1,82 @@
 ---
 title: Competitions
-description: Add races and competition events, set their importance and goal, review plan impact, and manage cancellation or restoration without turning the event into a workout.
+description: Add target races in Trainingload.ai, set priority and goals, see how a race interacts with nearby workouts, and handle race-day conflicts, cancellation, or restoration.
 keywords: ["race calendar", "competition planning", "training plan race impact"]
 ---
 
 # Competitions
 
-Competition events remain independent from training plans. This lets one event influence plan decisions without pretending the event itself is an ordinary scheduled workout.
+Save your upcoming races in **Calendar → Competitions** so race countdowns sit right on your timeline and help both you and AI Coach plan tapers and avoid race-day clashes. Races stay separate from regular workouts—you never need to fake a race as a scheduled training session.
 
 ## Before you begin
 
-- Confirm the official event date, local start time, and time zone.
-- Decide whether it is a low-priority practice event or a protected key race.
-- Keep the event separate from any planned workout that happens on the same day.
-- Add a target time only when it is a real goal rather than an unsupported prediction.
+- Confirm the official race date, local start time, and time zone.
+- Decide whether it is a low-key tune-up race or a key A-race that deserves a dedicated taper.
+- Add a target finish time only when you have a genuine goal; leave it blank if you are still deciding.
 
-## Add a competition
+## 1. Add a competition manually
 
-Open **Calendar → Competitions** (`/competitions`) and select **Add Competition**. Enter:
+Open **Calendar → Competitions**, click **Add Competition**, and fill in:
 
-- Competition name.
-- Date or date range.
-- Start time and time zone together when a timed start matters.
-- Sport and optional sport definition.
-- Distance when relevant.
-- Importance: low, medium, high, or critical.
-- Goal type, including target time when selected.
-- Location and notes.
+- Race name and date (or date range).
+- Start time and time zone together when the exact start clock matters.
+- Sport and optional subtype.
+- Distance, importance (low, medium, high, or critical), goal type, and optional target time.
+- Location and personal notes.
 
-Use importance to express how much the plan should protect the event. Do not mark every race critical; multiple critical events close together create a real planning conflict rather than extra priority.
+Importance signals how much recovery and taper protection a race deserves. Avoid marking every event critical—two critical races back to back create a real trade-off that you should resolve up front.
 
 <DocsScreenshot
   id="competition-event-details"
   title="Competition detail and plan impact"
-  description="The event stays independent while its timing, importance, and goal inform primary plan review."
+  description="The race stays separate from regular workouts while displaying its countdown, priority, and goal to guide pre-race planning."
   route="Calendar → Competitions → Competition details"
 />
 
-## Create or update competitions with AI Coach
+## 2. Add or update races with AI Coach
 
-You can also tell **AI Coach** (in the right-hand side panel or on `/ai-coach`) about an upcoming race—for example, its date, distance, importance, or target time—or ask to update or cancel an existing event.
+You can also tell **AI Coach** (in the right-hand side panel or on the full AI Coach page) about a new race—its date, distance, importance, and goal—or ask Coach to update or cancel an existing one:
 
-- AI Coach stages the race change as a proposal under the **Competitions** group in the unified confirmation bar above the message composer.
-- Review the date, priority, and goal (you can click the row to inspect details or withdraw an individual item with `×`), then click **Confirm Changes** to save it.
-- Whenever a drafted workout lands on a competition date, the confirmation bar flags a **Competition** conflict badge and shows a secondary confirmation dialog listing the conflicting dates before applying.
+- AI Coach stages the race change under the **Competitions** group in the **Pending changes** bar above the input box.
+- Check the date, priority, and goal (click `×` to drop an item you do not want), then click **Confirm Changes** to save.
+- If a drafted workout lands on race day, the bar highlights the conflict and pops up a second confirmation listing those overlapping dates so you never schedule over a race by accident.
 
-## Review the event
+## 3. Review countdowns and plan impact
 
-After saving, verify the countdown, date, sport, goal, and importance. The event also appears in relevant calendar and day views.
+Once saved, the race shows its countdown, date, sport, goal, and importance right on Calendar and in day details. Trainingload.ai also highlights how the race sits against nearby scheduled sessions—as guidance for your review, without automatically deleting conflicting workouts behind your back.
 
-Trainingload.ai can evaluate current plan impact using the event window and nearby planned training. The impact is decision support, not an automatic guarantee that every conflicting workout should be removed.
+## 4. Resolve a competition-day conflict
 
-## Resolve a competition-day conflict
+When a race and a planned workout fall on the same date:
 
-When a planned workout and competition share a day:
+1. Double-check the race date and time zone.
+2. Decide whether the race replaces the workout or sits alongside a short shakeout.
+3. Explicitly move, edit, or delete the conflicting workout on Calendar.
+4. Check the days immediately before and after race day to make sure taper and recovery look right.
+5. Once your priority is set, ask AI Coach to draft a race-week or taper adjustment for your review.
 
-1. Confirm that the event date and time zone are correct.
-2. Decide whether the competition replaces the workout, fulfills similar intent, or coexists with a separate easy session.
-3. Edit, skip, or move the planned workout explicitly.
-4. Review surrounding intensity and recovery days.
-5. Ask AI Coach to draft a taper or race-week adjustment in the confirmation bar once the competition priority is clear.
+## 5. Cancel, restore, or delete a race
 
-## Update safely
+- **Cancel**: keeps the race record for reference while removing it from active upcoming competitions.
+- **Restore**: brings a canceled race back onto your schedule.
+- **Delete**: removes the entry permanently—best reserved for typos or duplicates.
 
-Competition records use version-aware updates. If another request changed the event, refresh and review the latest copy before saving again.
+If another device updated the same race while you had it open, you will be asked to refresh before saving so newer edits are never overwritten.
 
-## Cancel, restore, or delete
+## Verify your competition setup
 
-- **Cancel** preserves the event record but removes it from planned competition status.
-- **Restore** returns a canceled event when it is relevant again.
-- **Delete** removes the record and should be reserved for accidental or disposable entries.
-
-## Verify success
-
-- The event appears in the correct year and calendar day.
-- Countdown and local time are correct.
-- The goal distance, date, and finish time are correct.
-- The current plan impact can be loaded when a plan is in scope.
-- Competition-day workout conflicts are visible rather than silently resolved.
+- The race sits on the right year and calendar date with an accurate countdown and local start time.
+- Distance, importance, and target finish time match your plans.
+- Any overlap with a scheduled workout is clearly visible on Calendar so you can adjust it on purpose.
 
 ## Troubleshooting
 
-- **The countdown is wrong:** check event date, start time, time zone, and account time zone together.
-- **The event is absent from the calendar:** confirm that it is not cancelled and that the visible date range includes it.
-- **Plan impact cannot load:** verify that a current plan overlaps the event window and refresh any stale plan or event version.
-- **A conflict appears unresolved:** explicitly move, skip, or edit the planned workout; the event should not silently mutate the plan.
-- **An update conflicts:** refresh the event and reapply the change to the latest version.
+- **The countdown is off by hours or a day:** check the race date, start time, race time zone, and your account time zone together.
+- **The race does not show on Calendar:** make sure it was not canceled and that you scrolled to the right date range.
+- **Plan impact is not showing:** confirm you have workouts scheduled around the race dates, and refresh if you recently edited your calendar on another device.
+- **A race-day workout is still sitting on Calendar:** adding a race never removes existing workouts automatically—move, edit, or delete that session directly on Calendar.
+- **Saving says the race changed elsewhere:** refresh to load the latest details and reapply your edit.
 
-## Next step
+## Next steps
 
-Review [Create a Training Plan](/docs/guide/create-training-plan) or ask [AI Coach](/docs/guide/ai-coach) to prepare a race-aware draft for confirmation.
+- Populate your build in [Build Your Training Plan](/docs/guide/create-training-plan), or ask [AI Coach](/docs/guide/ai-coach) to draft a race-aware taper block for your confirmation.

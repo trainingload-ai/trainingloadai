@@ -1,6 +1,6 @@
 ---
 title: Strength Workouts
-description: Build structured strength workouts from Calendar using the Strength Exercise Library, warm-up and work sets, load and effort cues, mobile free logging, and 55+ Garmin strength exercise mappings.
+description: Build structured strength sessions on Calendar with the Exercise Library, warm-up and work sets, load and effort cues, mobile set-by-set logging, and 55+ Garmin exercise mappings.
 keywords:
   [
     "strength workout builder",
@@ -12,31 +12,31 @@ keywords:
 
 # Strength Workouts
 
-Strength workouts require exercises, warm-up and work set groups, reps or time, load, effort, and rest rather than endurance time/distance intervals. Trainingload.ai integrates a dedicated strength builder directly inside **Calendar** (`/calendar`), connects it to your [Strength Exercise Library](/docs/guide/exercise-library), supports set-by-set logging on iPhone, and maps 55+ built-in exercises automatically when pushing workouts to Garmin.
+Strength training is built around exercises, warm-up and work sets, reps or holds, load, effort, and rest—not endurance time or distance intervals. Trainingload.ai puts a dedicated strength builder right inside **Calendar**, connected to your [Strength Exercise Library](/docs/guide/exercise-library), set-by-set mobile logging, and automatic mapping for 55+ Garmin standard strength exercises.
 
 ## Before you begin
 
-- Open **Calendar** (`/calendar`) and choose an upcoming date in your single primary plan (do not rewrite a completed strength activity as a new prescription).
+- Open **Calendar** and pick an upcoming date (past completed strength activities remain untouched).
 - Confirm your preferred weight unit (`kg` or `lb`) in [Profile, Thresholds, and Zones](/docs/guide/profile-thresholds-zones).
-- Review or add recurring movements in [Strength Exercise Library](/docs/guide/exercise-library) (`/exercise-library`) so you can pick them in one click.
-- Decide whether to author in **Manual** (visual form) or **Rules** (Strength DSL) mode—both compile to the exact same workout structure.
+- Review or add your go-to movements in [Strength Exercise Library](/docs/guide/exercise-library) so you can drop them in with one click.
+- Choose between **Manual** (visual form) and **Rules** (Strength DSL)—both save the exact same structured workout.
 
 ## Structure at a glance
 
 <Mermaid
   chart={`flowchart TD
-  Session[Strength session] --> Exercise[Exercise from Library or Custom]
+  Session[Strength session] --> Exercise[Built-in or Custom Exercise]
   Exercise --> Warmup[Warm-up set group]
   Exercise --> Work[Work set group]
-  Work --> Prescription[Repetitions or time]
+  Work --> Prescription[Reps or time]
   Work --> Load[Open, fixed weight, percent 1RM, or bodyweight]
   Work --> Effort[RPE or RIR]
   Work --> Rest[Rest duration]`}
 />
 
-## 1. Open Strength Training from Calendar
+## 1. Open the strength builder from Calendar
 
-On **Calendar** (`/calendar`), click **+ Add workout** on your target date (or edit an existing future workout) and choose **Strength Training**. The editor switches automatically to the strength builder.
+On **Calendar**, click **+ Add workout** on your target date (or open an existing upcoming session) and choose **Strength Training**. The editor switches automatically to the strength builder.
 
 <DocsScreenshot
   id="strength-workout-builder"
@@ -45,16 +45,16 @@ On **Calendar** (`/calendar`), click **+ Add workout** on your target date (or e
   route="Calendar → + Add workout → Strength Training"
 />
 
-## 2. Set session guidance
+## 2. Set overall session guidance
 
-Add planned duration and overall session RPE only when useful for your plan. Overall session RPE reflects the intended difficulty of the whole gym session rather than each individual set.
+Fill in planned duration and overall session RPE when helpful. Overall session RPE describes how demanding the whole gym session should feel, separate from individual set RPE or RIR cues.
 
 ## 3. Pick exercises from the Exercise Library
 
-Every exercise requires a non-empty name. Select directly from your [Strength Exercise Library](/docs/guide/exercise-library) whenever possible:
+Every exercise needs a name. Choose directly from your [Strength Exercise Library](/docs/guide/exercise-library) whenever possible:
 
-- **Built-in movements** localize cleanly across languages, keep history grouped consistently, and unlock native **55+ Garmin strength exercise mapping** when syncing to watches.
-- **Custom movements** save with your chosen equipment and muscle group tags and stay synced with mobile (`account/strength-exercises`).
+- **Built-in movements** stay localized across languages, group cleanly in history, and unlock **55+ native Garmin strength exercise mappings** when synced to your watch.
+- **Custom movements** save your equipment and muscle-group tags and stay synced with mobile (**Me → Menu → Strength exercises**).
 
 Examples:
 
@@ -65,25 +65,25 @@ Examples:
 
 ## 4. Add warm-up and work set groups
 
-A set group describes repeated sets sharing one prescription:
+Each set group describes repeated sets with the same prescription:
 
-- **Warm-up**: optional preparation sets.
-- **Work**: main training sets; required for every exercise.
+- **Warm-up**: optional ramp-up sets.
+- **Work**: main training sets—every exercise must include at least one work set group.
 
-Use repetitions (or a rep range like `8-12`, minimum ≤ maximum) for rep-based work, or time for isometric and timed holds.
+Use fixed reps or a rep range (such as `8-12`, lower number first) for rep-based lifts, or time for isometric and timed holds like planks.
 
 ## 5. Choose load, effort, and rest
 
-- **Open load**: no fixed weight prescribed—recommended default when equipment or current strength is unknown.
-- **Fixed weight**: numeric load in `kg` or `lb` (converted accurately to Garmin `KILOGRAM` / `POUND` on watch sync).
-- **Bodyweight / Bodyweight offset**: bodyweight alone or plus/minus added load.
-- **Percent of 1RM**: use only when a current, tested 1RM is known. AI-generated strength workouts default to built-in exercises with concrete weights, bodyweight, or open load rather than guessing `% 1RM`.
+- **Open load**: leaves weight flexible—the best default when gym equipment or day-to-day strength varies.
+- **Fixed weight**: numeric load in `kg` or `lb`, converted cleanly to match your watch unit on Garmin sync.
+- **Bodyweight / Bodyweight offset**: bodyweight alone, added weight, or assisted bodyweight.
+- **Percent of 1RM**: use only when you have a recent, tested 1RM. When AI Coach drafts strength workouts, it sticks to built-in exercises with concrete weights, bodyweight, or open load rather than guessing `% 1RM`.
 
-Pair loads with **RPE** or **RIR** (pick one per set group, not both) and set realistic rest intervals per set group.
+Pair each set group with **RPE** or **RIR** (pick one, not both) and set realistic rest intervals.
 
-## 6. Author the same workout with Strength DSL
+## 6. Write the same workout in Strength DSL
 
-In **Rules** mode, write compact repeatable prescriptions:
+In **Rules** mode, you can type or paste a clean, repeatable strength workout:
 
 ```text
 duration 50m
@@ -99,36 +99,36 @@ exercise "Pull Up" equipment bodyweight {
 }
 ```
 
-See [Strength Workout DSL](/docs/planning/strength-workout-dsl) for the full grammar and validation rules. Strength DSL is a static prescription and does not run executable logic or multi-week progression scripts.
+See [Strength Workout DSL](/docs/planning/strength-workout-dsl) for the complete grammar and validation guide. Strength DSL describes one static session and does not run conditional logic or multi-week progression scripts.
 
-## 7. Execute on mobile or sync to Garmin
+## 7. Log on mobile or sync to Garmin
 
-Once saved to your primary plan on **Calendar**, you can execute the session in two ways:
+Once your strength workout is saved on **Calendar**, you can follow it in two ways:
 
-- **On iPhone**: tap **Start as planned** from Today, Plan, or Calendar to record actual weight, reps, and RIR set by set—or use the mobile free strength logger (`strength/log`) for unscheduled gym days and link it afterward. See [Mobile Plans and Strength](/docs/guide/mobile-plans-and-strength).
-- **On Garmin watches**: with **Export planned workouts** enabled, planned strength sessions inside the next 7 days sync automatically. **55+ built-in exercises** map to native Garmin strength movements; repetition ranges (such as `8-12`) send the minimum rep target and preserve the full range (`8-12 reps`) in step notes; unmapped custom movements fall back cleanly to a generic movement (`TOTAL_BODY`) with the full exercise name in step notes (`DEGRADED`). See [Sync Planned Workouts to Watches and Bike Computers](/docs/guide/workout-sync-to-devices).
+- **Log set by set on mobile**: open the scheduled session from **Overview (Today)**, **Plan**, or **Week** on iPhone (or **Calendar** on iPad) and tap **Start as planned** to log actual weight, reps, and RIR set by set. For unplanned gym days, use the mobile **Free strength logger** and optionally link the finished workout to a scheduled day afterward. See [Manage Your Plan and Complete Strength Workouts on Mobile](/docs/guide/mobile-plans-and-strength).
+- **Auto-sync to Garmin watches**: with planned-workout sync enabled, upcoming strength workouts within the next 7 days sync automatically. **55+ built-in exercises** map to native Garmin movements; rep ranges (like `8-12`) send the minimum rep target while preserving the full range (`8-12 reps`) in step notes; unmapped custom exercises fall back smoothly to a generic strength movement with your full custom exercise name in the step notes. See [Sync Planned Workouts to Watches and Bike Computers](/docs/guide/workout-sync-to-devices).
 
 ## Verify the workout
 
-Before and after saving:
+Check these points before and after saving:
 
-- Confirm at least one exercise exists and every exercise has a non-empty name and at least one work set group.
-- Confirm rep ranges, duration, load units (`kg`/`lb`), and RPE/RIR are valid.
-- Reopen the saved session on **Calendar** and verify the exercise count, set count, and preview match.
-- If Garmin workout sync is enabled for the next 7 days, confirm the session arrives in Garmin Connect with expected exercise names or step notes.
+- At least one exercise is present, with a non-empty name and at least one work set group.
+- Rep ranges, durations, weight units (`kg`/`lb`), and RPE/RIR values are valid.
+- Reopening the session on **Calendar** shows the same exercises, set counts, and preview.
+- If Garmin 7-day watch sync is on, the workout appears in Garmin Connect with clear movement names or step notes.
 
 ## Troubleshooting
 
-- **“Enter a name for every exercise”:** select a movement from the Exercise Library or enter a non-empty name before saving.
-- **“Each exercise needs at least one work set”:** a warm-up-only exercise is invalid; add at least one work set group.
-- **A repetition range fails validation:** place the minimum value before the maximum (for example, `3x8-12`).
-- **Load or effort fails validation:** choose either RPE or RIR per set group, not both.
-- **A custom movement appears as generic strength on Garmin:** Garmin's Training API only accepts Garmin's built-in exercise catalog; check the watch step notes for your full custom name, or pick a matching built-in exercise from the Exercise Library.
-- **Switching from Strength Training to an endurance sport clears the editor:** structures are incompatible; save or copy your DSL before switching sports.
+- **“Enter a name for every exercise”:** pick an exercise from the library or type a name before saving.
+- **“Each exercise needs at least one work set”:** an exercise with only warm-up sets cannot be saved—add at least one work set group.
+- **A repetition range fails validation:** put the smaller number first (for example, `3x8-12`).
+- **Load or effort fails validation:** choose either RPE or RIR on a set group, not both.
+- **A custom exercise shows as a generic movement on Garmin:** Garmin only supports movements in its built-in exercise catalog; check the watch step notes for your full custom name, or choose the closest built-in exercise in your Exercise Library.
+- **Switching from Strength Training to an endurance sport clears the editor:** strength and endurance use different structures—save or copy your text before switching.
 
 ## Next steps
 
-- Organize standard and custom movements in [Strength Exercise Library](/docs/guide/exercise-library).
+- Organize standard and custom exercises in [Strength Exercise Library](/docs/guide/exercise-library).
 - Master text authoring in [Strength Workout DSL](/docs/planning/strength-workout-dsl).
-- Log planned and unscheduled gym sessions on iPhone in [Manage Your Plan and Complete Strength Workouts on Mobile](/docs/guide/mobile-plans-and-strength).
-- Configure watch delivery in [Sync Planned Workouts to Watches and Bike Computers](/docs/guide/workout-sync-to-devices).
+- Log planned and unscheduled gym sessions on mobile in [Manage Your Plan and Complete Strength Workouts on Mobile](/docs/guide/mobile-plans-and-strength).
+- Set up watch sync in [Sync Planned Workouts to Watches and Bike Computers](/docs/guide/workout-sync-to-devices).

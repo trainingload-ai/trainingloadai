@@ -11,14 +11,14 @@ keywords:
 
 # Strength Workout DSL
 
-Strength DSL is the text form of the strength workout builder. Use it when copying a session from a coach, editing several set groups quickly, or reviewing the exact structure that Trainingload.ai will save. It describes one static session; each exercise contains one or more warm-up or work set groups.
+Strength DSL is the plain-text form of the strength workout builder. Use it when pasting a gym session from a coach, editing several set groups quickly, or checking the exact structure Trainingload.ai saves. One DSL document describes one static session, with one or more warm-up or work set groups inside each exercise.
 
 ## Before you begin
 
-- Open **Calendar** (`/calendar`), select **+ Add Workout** on the target date (or edit an existing session in your primary plan), and choose **Strength Training** as the sport.
-- Select the **Rules** tab. The **Manual** tab edits the same workout structure visually and lets you pick exercises from your exercise library.
-- Decide which loads are known. Use `open` instead of inventing weight or percentage values.
-- Keep coaching explanations in workout notes. DSL contains the prescription, not free-form prose.
+- Open **Calendar**, click **+ Add workout** on your target date (or open an existing strength workout), and choose **Strength Training** as the sport.
+- Switch to the **Rules** tab. The **Manual** tab edits the same workout visually and lets you pick movements from your Exercise Library.
+- Know which weights are solid. Use `open` whenever you do not have a reliable weight or 1RM instead of guessing.
+- Keep coaching cues in workout **Notes**—DSL holds the sets and reps, not free-form paragraphs.
 
 ## Start with the smallest valid workout
 
@@ -39,7 +39,7 @@ Then select **Validate Input**. This example means:
 - three repetitions in reserve;
 - 90 seconds of rest after each set.
 
-Every valid workout needs at least one exercise. Every exercise needs a non-empty quoted name and at least one `work` line.
+Every valid workout needs at least one exercise, and every exercise needs a non-empty quoted name plus at least one `work` line.
 
 <DocsScreenshot
   id="strength-dsl-rules-input"
@@ -50,7 +50,7 @@ Every valid workout needs at least one exercise. Every exercise needs a non-empt
 
 ## Understand the document shape
 
-A complete session has three levels:
+A complete session has three layers:
 
 ```text
 duration 50m
@@ -62,24 +62,24 @@ exercise "Back Squat" equipment barbell {
 }
 ```
 
-1. `duration` and `session rpe` describe the whole session. Both are optional and may appear only once.
-2. `exercise "…" {` starts an exercise block. The closing `}` ends it.
-3. `warmup` and `work` lines describe groups of sets inside that exercise.
+1. `duration` and `session rpe` describe the whole session. Both are optional and may appear at most once.
+2. `exercise "…" {` opens an exercise block and `}` closes it.
+3. `warmup` and `work` lines inside the block describe your set groups.
 
-Blank lines are allowed. Comments and ordinary prose are not part of the grammar.
+Blank lines are fine; comments and ordinary prose are not part of the grammar.
 
 ## Add session settings
 
-Use these lines before the first exercise:
+Place optional session-level lines before the first exercise:
 
 ```text
 duration 50m
 session rpe 6
 ```
 
-`duration` accepts seconds, minutes, or hours, such as `45s`, `50m`, or `1.5h`. It is the planned duration of the complete workout, not one set.
+`duration` accepts seconds, minutes, or hours, such as `45s`, `50m`, or `1.5h`. It covers the full workout, not a single set.
 
-`session rpe` accepts a number from 1 to 10. It is the planned overall session difficulty. It is different from `rpe` on a set-group line, which describes the effort target for those sets.
+`session rpe` takes a number from 1 to 10 for the overall difficulty of the workout, separate from `rpe` on an individual set group.
 
 ## Add an exercise
 
@@ -91,7 +91,7 @@ exercise "Romanian Deadlift" {
 }
 ```
 
-The exercise name must be inside double quotes and cannot be empty. Names can use the athlete's language. Escape a double quote inside a name as `\"` and a literal backslash as `\\`.
+The exercise name must sit inside double quotes and cannot be empty. You can write names in your own language. Escape a double quote inside a name as `\"` and a literal backslash as `\\`.
 
 Equipment is optional:
 
@@ -99,17 +99,17 @@ Equipment is optional:
 exercise "Romanian Deadlift" equipment barbell {
 ```
 
-An equipment code may contain lowercase or uppercase letters, digits, hyphens, and underscores. Saved DSL normalizes the code to lowercase. Prefer stable codes such as `barbell`, `dumbbell`, `bodyweight`, `cable`, or `machine`.
+An equipment code accepts letters, digits, hyphens, and underscores, and normalizes to lowercase when saved. Prefer clear, consistent codes such as `barbell`, `dumbbell`, `bodyweight`, `cable`, or `machine`.
 
 ## Write a set group
 
-Use the following order for readable, canonical DSL:
+Write set-group lines in this order so they stay easy to read:
 
 ```text
 work PRESCRIPTION LOAD EFFORT rest DURATION
 ```
 
-Only `warmup` or `work` and the prescription are required. Load defaults to open when omitted, but writing `open` makes the intent clear. Effort and rest are optional.
+Only `warmup` or `work` plus the prescription are required. Omitting load defaults to `open`, though writing `open` makes your intent obvious. Effort and rest are optional.
 
 | Part         | Accepted form                            | Example                                              |
 | ------------ | ---------------------------------------- | ---------------------------------------------------- |
@@ -119,7 +119,7 @@ Only `warmup` or `work` and the prescription are required. Load defaults to open
 | Effort       | RPE or RIR                               | `rpe 7`, `rir 2`                                     |
 | Rest         | time after `rest`                        | `rest 90s`, `rest 3m`                                |
 
-An exercise may contain several set groups:
+An exercise can hold multiple set groups:
 
 ```text
 exercise "Back Squat" equipment barbell {
@@ -129,19 +129,19 @@ exercise "Back Squat" equipment barbell {
 }
 ```
 
-Warm-up groups are optional. At least one work group is required, so an exercise containing only `warmup` lines will not validate.
+Warm-up groups are optional, while at least one `work` group is required—an exercise with only `warmup` lines will not validate.
 
 ## Choose a repetition or time prescription
 
-| Goal                 | Syntax   | Meaning                                               |
-| -------------------- | -------- | ----------------------------------------------------- |
-| Fixed repetitions    | `3x5`    | 3 sets of 5                                           |
-| Repetition range     | `3x8-12` | 3 sets, 8 to 12 repetitions each                      |
-| AMRAP                | `1x5+`   | 1 set with the AMRAP flag and a base of 5 repetitions |
-| Timed set            | `3x45s`  | 3 sets of 45 seconds                                  |
-| Timed set in minutes | `2x1.5m` | 2 sets of 90 seconds                                  |
+| Goal                 | Syntax   | Meaning                                        |
+| -------------------- | -------- | ---------------------------------------------- |
+| Fixed repetitions    | `3x5`    | 3 sets of 5                                    |
+| Repetition range     | `3x8-12` | 3 sets, 8 to 12 reps each                      |
+| AMRAP                | `1x5+`   | 1 set with a base of 5 reps, as many as able   |
+| Timed set            | `3x45s`  | 3 sets of 45 seconds                           |
+| Timed set in minutes | `2x1.5m` | 2 sets of 90 seconds                           |
 
-The set count and repetition values must be positive. In a range, write the smaller value first.
+Set counts and reps must be positive whole numbers, and rep ranges must put the smaller number first.
 
 ## Choose a load
 
@@ -151,7 +151,7 @@ The set count and repetition values must be positive. In a range, write the smal
 work 3x10 open rir 3 rest 90s
 ```
 
-Use `open` when the athlete should choose the load on the day, or when no reliable load history is available.
+Use `open` when you want to pick the weight by feel on the day or have no reliable load history yet.
 
 ### Fixed weight
 
@@ -160,7 +160,7 @@ work 3x5 weight 80kg rpe 7 rest 3m
 work 3x5 weight 175lb rpe 7 rest 3m
 ```
 
-Write the number and `kg` or `lb` without a space.
+Write the number and `kg` or `lb` with no space between them.
 
 ### Percentage of 1RM
 
@@ -168,7 +168,7 @@ Write the number and `kg` or `lb` without a space.
 work 4x4 weight 80%1rm rest 3m
 ```
 
-Use this only when the exercise has a known, current 1RM. The accepted percentage is greater than 0 and no more than 100.
+Use `%1rm` only when you have a current, tested 1RM for that lift. Accepted values are greater than 0 and up to 100.
 
 ### Bodyweight and bodyweight offset
 
@@ -178,11 +178,11 @@ work 3x6 bodyweight +10kg rpe 8 rest 2m
 work 3x8 bodyweight -20kg rir 2 rest 2m
 ```
 
-`+10kg` means added weight. `-20kg` means assistance that reduces the effective bodyweight load.
+`+10kg` adds external weight; `-20kg` represents assistance that reduces the effective bodyweight load.
 
 ## Choose RPE or RIR
 
-Use only one effort model on a set-group line:
+Use only one effort cue per set-group line:
 
 ```text
 work 3x5 weight 80kg rpe 7 rest 3m
@@ -193,11 +193,11 @@ work 3x8 open rir 2 rest 2m
 - `rir` accepts 0–10.
 - Do not put both on the same line.
 
-RPE and RIR are cues, not automatic load calculations. `rpe 7` does not cause Trainingload.ai to invent or adjust a weight.
+RPE and RIR are cues, not automatic load calculations. Writing `rpe 7` does not make Trainingload.ai invent or adjust a weight.
 
 ## Build a complete localized session
 
-Exercise names are user content, so they do not have to be English. The DSL keywords remain English because they are the grammar.
+Exercise names are your own content, so they can be written in any language. The DSL keywords stay in English because they are the grammar.
 
 ```text
 duration 45m
@@ -218,41 +218,37 @@ exercise "Plank" equipment bodyweight {
 }
 ```
 
-This produces three exercises: a loaded repetition exercise, a bodyweight repetition range, and a timed bodyweight hold.
+This combines a loaded barbell lift, a bodyweight rep range, and a timed bodyweight hold.
 
 ## Validate, compare, and save
 
 1. Select **Validate Input**.
-2. Read the first reported line error before changing other lines.
-3. Compare the strength preview with the intended exercise count and work-set count.
-4. Switch to **Manual** if you want to inspect the parsed fields visually.
-5. Return to **Rules** and confirm the normalized DSL still has the same meaning.
-6. Save the workout to your calendar, reopen it, and verify it again.
+2. If you see an error, fix the first reported line and re-validate before rewriting everything else.
+3. Check the preview to verify the exercise count and work-set count.
+4. Switch to **Manual** anytime if you want to inspect the parsed fields visually.
+5. Return to **Rules**, confirm the meaning matches, then save to Calendar and reopen once to double-check.
 
-Normalization may lowercase keywords, equipment codes, and units or insert an explicit `open`. Those changes do not alter the workout. A changed exercise, set count, prescription, load, effort, or rest does.
+When saved, keywords, equipment codes, and units may normalize to lowercase, and an omitted load may expand to `open`. That cleanup is normal and never changes the workout itself.
 
 ## What the DSL does not support
 
-Strength DSL is a static session prescription. Do not put these in the text:
+Strength DSL is a static session prescription. Keep these out of the text:
 
-- `if/else` or executable logic;
+- `if/else` or conditional logic;
 - weekly progression or deload rules;
 - nested exercise blocks;
 - comma-separated attributes;
 - executable progression scripts;
 - notes or coaching paragraphs.
 
-Put human guidance in workout notes. Keep unsupported external scripts in their original system rather than translating them into a different prescription.
+Put athlete cues in workout **Notes**, and keep dynamic progression scripts in whatever external tool you use—enter only the concrete session you plan to lift today.
 
 ## Verify the workout
 
-- The workout uses **Strength Training**, not an endurance sport.
-- Every exercise has a quoted, non-empty name.
-- Every exercise contains at least one `work` group.
-- Repetition ranges are ordered from low to high.
-- Each set group uses no more than one load and one effort model.
-- The preview shows the intended exercises and work sets.
-- Reopening the saved workout preserves the same meaning.
+- The sport is **Strength Training**, not an endurance sport.
+- Every exercise has a quoted, non-empty name and at least one `work` group.
+- Rep ranges go from low to high, with at most one load and one effort cue per line.
+- The preview matches your intended exercises and work sets, and reopening the saved session preserves the same workout.
 
 ## Troubleshooting
 
@@ -263,14 +259,14 @@ Put human guidance in workout notes. Keep unsupported external scripts in their 
 | Exercise requires at least one work set                    | Add a `work` line; warm-up groups alone are not a valid exercise.                                |
 | Invalid set prescription                                   | Use `3x5`, `3x8-12`, `1x5+`, or a timed form such as `3x45s`.                                    |
 | Maximum reps must be greater than or equal to minimum reps | Change `3x12-8` to `3x8-12`.                                                                     |
-| Use either RPE or RIR, not both                            | Remove one effort target from the set-group line.                                                |
-| Invalid weight                                             | Write `weight 80kg`, `weight 175lb`, or `weight 80%1rm`; do not insert a space inside the value. |
+| Use either RPE or RIR, not both                            | Keep either `rpe` or `rir` on that set-group line.                                               |
+| Invalid weight                                             | Write `weight 80kg`, `weight 175lb`, or `weight 80%1rm` with no space before the unit.           |
 | Unsupported set attribute                                  | Remove prose, commas, unknown keywords, or dynamic logic from the set line.                      |
 | Exercise is missing a closing brace                        | Add one `}` after the final set group for that exercise.                                         |
 | Switching sport clears or replaces the editor              | Copy or save the DSL before switching because endurance and strength use different structures.   |
 
 ## Next steps
 
-- Use [Strength Workouts](/docs/planning/strength-workouts) for the visual builder and programming decisions.
+- Use [Strength Workouts](/docs/planning/strength-workouts) for the visual builder and gym programming tips.
 - Read [Manual Workout Editor](/docs/planning/manual-workout-editor) to compare Rules and Manual modes.
-- Add the workout to a plan with [Create a Training Plan](/docs/guide/create-training-plan).
+- Add the workout to your schedule in [Build Your Training Plan](/docs/guide/create-training-plan).
