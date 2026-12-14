@@ -90,15 +90,21 @@ test("repository migrations are frozen behind the self-host v1 baseline", async 
   assert.match(inventory.migrationInventorySha256, /^[a-f0-9]{64}$/);
   assert.equal(inventory.migrations[0].phase, "baseline");
   assert.deepEqual(inventory.migrations.map(item => ({ id: item.id, sha256: item.checksum })), coreManifest.migrations.map(({ id, sha256 }) => ({ id, sha256 })));
-  assert.ok(
-    inventory.migrations.slice(1).every(
-      (item) =>
-        item.phase === "expand" &&
-        item.releaseVersion ===
-          releasePolicy.database.postBaselineMigrations[item.id]
-            ?.releaseVersion,
-    ),
-  );
+  const phases = new Map([
+    ["0053_sport_type_strength_backfill", "backfill"],
+    ["0055_single_primary_plan", "contract"],
+    ["0058_athlete_memory_document", "contract"],
+    ["0059_athlete_memory_english_headings", "backfill"],
+    ["0060_fk_indexes_orphan_backfill_and_retired_tables", "contract"],
+  ]);
+  for (const item of inventory.migrations.slice(1)) {
+    assert.equal(item.phase, phases.get(item.id) ?? "expand", item.id);
+    assert.equal(
+      item.releaseVersion,
+      releasePolicy.database.postBaselineMigrations[item.id].releaseVersion,
+      item.id,
+    );
+  }
 });
 
 test("post-baseline migrations require complete expand-contract metadata", async () => {

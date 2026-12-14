@@ -274,7 +274,7 @@
     {
       "id": "0055_single_primary_plan",
       "file": "0055_single_primary_plan/migration.sql",
-      "sha256": "d0ce69d4a4eda850d62bbc3de872c88e19280d2bc6a76470617be2419a467b4b"
+      "sha256": "c80af67b338f4438d0df73ae348ccc9accfd49a8a3e7cdc57a3dbf4e50de8929"
     },
     {
       "id": "0056_home_workbench_layout",
@@ -299,7 +299,7 @@
     {
       "id": "0060_fk_indexes_orphan_backfill_and_retired_tables",
       "file": "0060_fk_indexes_orphan_backfill_and_retired_tables/migration.sql",
-      "sha256": "ba711691cf4f20741a60a7d3c2a967e0a530c9a79e8bed7caca6530022a1f45b"
+      "sha256": "294188eba4d992daa7a5b5bcdc0f6683771991cb40f914d550d66a0cc1ec1268"
     },
     {
       "id": "0061_external_plan_sync_state_and_mapping_fields",

@@ -18,8 +18,8 @@ DROP TABLE IF EXISTS "t_rolling_week_generation";
 DROP TABLE IF EXISTS "t_rolling_month_strategy";
 DROP TABLE IF EXISTS "t_plan_automation_policy";
 
--- Drop obsolete fixed-plan completion policy and sharing tables
-DROP TABLE IF EXISTS "t_plan_fixed_completion_policy";
+-- Keep the retired 1.3.0 fixed completion table through the two-minor window.
+-- Only the older sharing tables can be removed in 1.4.0.
 DROP TABLE IF EXISTS "t_plan_share";
 DROP TABLE IF EXISTS "t_plan_share_lineage";
 

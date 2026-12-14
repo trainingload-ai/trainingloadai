@@ -533,14 +533,11 @@ test("0060 backfills orphan workouts, creates all 22 FK indexes, drops retired t
       assert.ok(presentIndexes.has(indexName), `Missing FK index ${indexName}`);
     }
 
-    // 2. Verify the 6 retired tables are dropped and core tables remain intact.
+    // 2. Only baseline tables are eligible for removal in 0060.
     for (const dropped of [
       "t_activity_merge_audit",
       "t_review_digest_trend_point",
       "t_review_digest_warning",
-      "t_coach_cycle_review_job",
-      "t_coach_plan_validation_rejection",
-      "t_independent_workout_draft",
     ]) {
       const reg = await query(
         databaseUrl,
@@ -549,6 +546,11 @@ test("0060 backfills orphan workouts, creates all 22 FK indexes, drops retired t
       assert.equal(reg.rows[0]?.rel, null, `Expected ${dropped} to be dropped`);
     }
     for (const preserved of [
+      // Tables introduced in 1.3.0 must survive the 1.4.0 upgrade.
+      "t_plan_fixed_completion_policy",
+      "t_coach_cycle_review_job",
+      "t_coach_plan_validation_rejection",
+      "t_independent_workout_draft",
       "t_ai_coach_session",
       "t_ai_coach_message",
       "t_coach_run",

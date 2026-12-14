@@ -3,7 +3,7 @@
 --    each user's unique active primary plan and normalize legacy SKIPPED/MOVED rows.
 -- 2. Add 22 missing foreign-key indexes to prevent sequential scans and lock
 --    amplification / deadlocks on parent deletes or updates.
--- 3. Safely drop 6 retired / zero-consumer tables while preserving all chat
+-- 3. Drop three retired baseline tables while preserving all chat
 --    history (t_ai_coach_session / t_ai_coach_message / t_coach_run),
 --    activities, primary plans, memory documents, markers, competitions, and
 --    today suggestions.
@@ -208,10 +208,8 @@ CREATE INDEX IF NOT EXISTS "t_provider_sport_mapping_sport_code_idx"
 CREATE INDEX IF NOT EXISTS "t_saved_route_version_sport_code_idx"
   ON "t_saved_route_version"("sport_code");
 
--- 3. Safely drop 6 zero-consumer / retired tables.
+-- 3. Keep the retired 1.3.0 review job, rejection and independent draft tables
+-- until at least 1.5.0 under the two-minor compatibility window.
 DROP TABLE IF EXISTS "t_activity_merge_audit" CASCADE;
 DROP TABLE IF EXISTS "t_review_digest_trend_point" CASCADE;
 DROP TABLE IF EXISTS "t_review_digest_warning" CASCADE;
-DROP TABLE IF EXISTS "t_coach_cycle_review_job" CASCADE;
-DROP TABLE IF EXISTS "t_coach_plan_validation_rejection" CASCADE;
-DROP TABLE IF EXISTS "t_independent_workout_draft" CASCADE;
