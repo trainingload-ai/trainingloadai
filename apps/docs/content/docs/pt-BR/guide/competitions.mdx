@@ -1,92 +1,82 @@
 ---
 title: Competições
-description: Adicione provas e eventos competitivos, defina importância e meta, avalie o impacto no plano e gerencie cancelamentos ou restaurações sem transformar o evento em um treino comum.
-keywords: ["calendário de provas", "planejamento de competições", "impacto da prova no plano de treino"]
+description: Adicione provas alvo no Trainingload.ai, defina prioridade e metas, veja como uma prova interage com os treinos próximos e resolva conflitos no dia da prova, cancelamento ou restauração.
+keywords: ["calendário de provas", "planejamento de competições", "impacto de prova no plano de treino"]
 ---
 
 # Competições
 
-Eventos competitivos permanecem independentes dos planos de treino. Isso permite que uma prova oriente as decisões do plano sem tratá-la como um treino comum agendado.
+Salve suas próximas provas em **Calendário → Competições** para que as contagens regressivas apareçam direto na sua linha do tempo e ajudem tanto você quanto o Treinador IA a planejar o polimento e evitar conflitos no dia da prova. As provas ficam separadas dos treinos comuns — você nunca precisa simular uma prova como se fosse uma sessão normal de treino.
 
 ## Antes de começar
 
-- Confirme a data oficial do evento, o horário local de largada e o fuso horário.
-- Decida se é uma prova preparatória de baixa prioridade ou uma competição-alvo protegida.
-- Mantenha o evento separado de qualquer treino planejado que aconteça no mesmo dia.
-- Adicione um tempo-alvo apenas quando representar uma meta real, e não uma previsão sem base.
+- Confirme a data oficial da prova, o horário local de largada e o fuso horário.
+- Decida se é uma prova preparatória mais leve ou uma prova principal (prova A) que merece um polimento dedicado.
+- Informe um tempo alvo apenas quando tiver uma meta real; deixe em branco se ainda estiver decidindo.
 
-## Adicione uma competição
+## 1. Adicione uma competição manualmente
 
-Abra **Calendário → Competições** (`/competitions`) e selecione **Adicionar competição**. Informe:
+Abra **Calendário → Competições**, clique em **Adicionar competição** e preencha:
 
-- Nome da competição.
-- Data ou intervalo de datas.
-- Horário de início e fuso horário juntos quando a hora de largada importar.
-- Esporte e definição opcional de esporte.
-- Distância quando relevante.
-- Importância: baixa, média, alta ou crítica.
-- Tipo de meta, incluindo tempo-alvo quando selecionado.
-- Local e anotações.
+- Nome da prova e data (ou intervalo de datas).
+- Horário de largada e fuso horário juntos quando o horário exato importa.
+- Modalidade e subtipo opcional.
+- Distância, importância (baixa, média, alta ou crítica), tipo de meta e tempo alvo opcional.
+- Local e notas pessoais.
 
-Use a importância para indicar o quanto o plano deve proteger o evento. Evite marcar todas as provas como críticas; vários eventos críticos próximos criam um conflito real de planejamento em vez de prioridade extra.
+A importância sinaliza quanta proteção de recuperação e polimento a prova merece. Evite marcar todo evento como crítico — duas provas críticas seguidas criam uma escolha real que vale resolver com antecedência.
 
 <DocsScreenshot
   id="competition-event-details"
   title="Detalhes da competição e impacto no plano"
-  description="O evento continua independente enquanto data, importância e meta orientam a revisão do plano principal."
+  description="A prova fica separada dos treinos regulares enquanto exibe contagem regressiva, prioridade e meta para orientar o planejamento pré-prova."
   route="Calendário → Competições → Detalhes da competição"
 />
 
-## Crie ou atualize competições com o Treinador IA
+## 2. Adicione ou atualize provas com o Treinador IA
 
-Você também pode informar ao **Treinador IA** (no painel lateral direito ou em `/ai-coach`) uma prova futura — por exemplo, data, distância, importância ou tempo-alvo — ou pedir para atualizar ou cancelar um evento existente.
+Você também pode contar ao **Treinador IA** (no painel lateral direito ou na página completa do Treinador IA) sobre uma nova prova — data, distância, importância e meta — ou pedir que ele atualize ou cancele uma prova existente:
 
-- O Treinador IA prepara a alteração da prova como uma proposta no grupo **Competições** na barra unificada de confirmação acima do campo de mensagem.
-- Revise data, prioridade e meta (você pode clicar na linha para conferir detalhes ou descartar um item específico com `×`) e clique em **Confirmar alterações** para salvar.
-- Sempre que um rascunho de treino cair na data de uma competição, a barra de confirmação exibe um selo de conflito **Competição** e abre um diálogo de confirmação secundário listando as datas em conflito antes de aplicar.
+- O Treinador IA coloca a alteração em espera no grupo **Competições** da barra **Alterações pendentes** acima da caixa de texto.
+- Confira data, prioridade e meta (clique em `×` para descartar um item que não queira) e clique em **Confirmar alterações** para salvar.
+- Se um treino sugerido cair no dia da prova, a barra destaca o conflito e abre uma segunda confirmação listando as datas sobrepostas, para que você nunca agende por cima de uma prova sem querer.
 
-## Revise o evento
+## 3. Revise contagens regressivas e impacto no plano
 
-Depois de salvar, confira a contagem regressiva, a data, o esporte, a meta e a importância. O evento também aparece nas visualizações relevantes do calendário e do dia.
+Depois de salva, a prova mostra contagem regressiva, data, modalidade, meta e importância diretamente no Calendário e nos detalhes do dia. O Trainingload.ai também destaca como a prova se posiciona em relação às sessões agendadas por perto — como orientação para sua revisão, sem apagar automaticamente treinos conflitantes pelas suas costas.
 
-O Trainingload.ai pode avaliar o impacto no plano atual usando a janela do evento e os treinos planejados próximos. Esse impacto serve como apoio à decisão, não como garantia automática de que todo treino conflitante deva ser removido.
+## 4. Resolva um conflito no dia da prova
 
-## Resolva um conflito no dia da prova
+Quando uma prova e um treino planejado caem na mesma data:
 
-Quando um treino planejado e uma competição caem no mesmo dia:
+1. Confira novamente a data da prova e o fuso horário.
+2. Decida se a prova substitui o treino ou fica ao lado de uma soltura curta.
+3. Mova, edite ou exclua explicitamente o treino conflitante no Calendário.
+4. Confira os dias imediatamente antes e depois da prova para garantir que o polimento e a recuperação façam sentido.
+5. Com a prioridade definida, peça ao Treinador IA para sugerir um ajuste para a semana da prova ou o polimento para sua revisão.
 
-1. Confirme se a data e o fuso horário do evento estão corretos.
-2. Decida se a competição substitui o treino, cumpre objetivo semelhante ou coexiste com uma sessão leve separada.
-3. Edite, pule ou mova o treino planejado de forma explícita.
-4. Revise os dias de intensidade e recuperação ao redor.
-5. Peça ao Treinador IA para preparar um ajuste de polimento ou semana de prova na barra de confirmação assim que a prioridade da competição estiver clara.
+## 5. Cancele, restaure ou exclua uma prova
 
-## Atualize com segurança
+- **Cancelar**: mantém o registro da prova como histórico enquanto a remove das competições futuras ativas.
+- **Restaurar**: devolve uma prova cancelada para sua programação.
+- **Excluir**: apaga o registro permanentemente — melhor usar apenas para erros de digitação ou duplicatas.
 
-Registros de competição usam atualizações com controle de versão. Se outra requisição alterou o evento, atualize a página e revise a versão mais recente antes de salvar novamente.
+Se outro dispositivo atualizou a mesma prova enquanto você estava com ela aberta, o sistema pedirá que você atualize antes de salvar para não sobrescrever edições mais novas.
 
-## Cancelar, restaurar ou excluir
+## Valide sua configuração de competições
 
-- **Cancelar** preserva o registro do evento, mas o retira do status de competição planejada.
-- **Restaurar** devolve um evento cancelado quando ele volta a ser relevante.
-- **Excluir** remove o registro e deve ficar restrito a cadastros acidentais ou descartáveis.
-
-## Confirme o resultado
-
-- O evento aparece no ano e no dia corretos do calendário.
-- A contagem regressiva e o horário local estão corretos.
-- A distância da meta, a data e o tempo-alvo estão corretos.
-- O impacto no plano atual carrega normalmente quando há um plano no período.
-- Conflitos com treinos no dia da competição ficam visíveis em vez de serem resolvidos silenciosamente.
+- A prova aparece no ano e na data corretos com contagem regressiva e horário local precisos.
+- Distância, importância e tempo alvo refletem seus planos.
+- Qualquer sobreposição com um treino agendado aparece claramente no Calendário para você ajustar de forma intencional.
 
 ## Solução de problemas
 
-- **A contagem regressiva está errada:** confira juntos data do evento, horário de início, fuso horário do evento e fuso horário da conta.
-- **O evento não aparece no calendário:** confirme que ele não está cancelado e que o intervalo de datas visível o inclui.
-- **O impacto no plano não carrega:** verifique se existe um plano atual sobreposto à janela do evento e atualize versões desatualizadas do plano ou do evento.
-- **Um conflito continua sem solução:** mova, pule ou edite explicitamente o treino planejado; o evento não deve alterar o plano silenciosamente.
-- **Uma atualização gera conflito:** atualize o evento e reaplique a mudança sobre a versão mais recente.
+- **A contagem regressiva está adiantada ou atrasada em horas ou um dia:** verifique juntos a data da prova, o horário de largada, o fuso da prova e o fuso da sua conta.
+- **A prova não aparece no Calendário:** confirme se ela não foi cancelada e se você navegou até o intervalo de datas certo.
+- **O impacto no plano não aparece:** confirme se há treinos agendados perto das datas da prova e atualize caso tenha editado o calendário recentemente em outro dispositivo.
+- **Ainda há um treino no dia da prova no Calendário:** adicionar uma prova nunca apaga treinos existentes automaticamente — mova, edite ou exclua aquela sessão diretamente no Calendário.
+- **Ao salvar, o sistema diz que a prova mudou em outro lugar:** atualize para carregar os detalhes mais recentes e refaça sua edição.
 
-## Próximo passo
+## Próximos passos
 
-Consulte [Criar um plano de treino](/pt-BR/docs/guide/create-training-plan) ou peça ao [Treinador de IA](/pt-BR/docs/guide/ai-coach) para preparar um rascunho considerando suas provas para confirmação.
+- Preencha sua preparação em [Monte seu plano de treino](/pt-BR/docs/guide/create-training-plan), ou peça ao [Treinador IA](/pt-BR/docs/guide/ai-coach) para propor um bloco de polimento alinhado à prova para sua confirmação.

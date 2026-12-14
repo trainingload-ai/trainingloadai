@@ -1,85 +1,82 @@
 ---
-title: DSL de Treinos de Resistência
-description: Escreva e valide etapas, metas, repetições e zonas específicas por modalidade em treinos de resistência no modo texto/regras do Trainingload.ai.
+title: DSL de treinos de endurance
+description: Escreva e valide treinos estruturados de corrida, ciclismo, natação e alongamento em texto simples usando o modo Regras do Trainingload.ai.
 ---
 
-# DSL de Treinos de Resistência
+# DSL de treinos de endurance
 
-Use esta DSL para descrever um treino estruturado de resistência no modo **Regras**. Um plano de treino pode conter vários treinos; cada treino é interpretado e validado separadamente. **Cada linha representa uma etapa**, e as etapas são executadas de cima para baixo.
+A DSL de treinos de endurance permite escrever uma sessão estruturada em texto simples dentro do modo **Regras**. **Cada linha é uma etapa**, executada de cima para baixo.
 
-Esta página cobre etapas de resistência para corrida, ciclismo, natação e alongamento/mobilidade. Para sessões de exercícios e séries, use a estrutura de [Treinos de Força](/pt-BR/docs/planning/strength-workouts).
+Use esta sintaxe para corrida, ciclismo, natação e sessões de alongamento/mobilidade. Para séries e repetições na academia, use a [DSL de treinos de força](/pt-BR/docs/planning/strength-workout-dsl).
 
 ## Antes de começar
 
-- Escolha a modalidade exata antes de escrever o treino; a modalidade define a interpretação das zonas e unidades.
-- Configure as zonas de ritmo, potência ou frequência cardíaca do atleta antes de usar `z1`, `z2` e referências semelhantes.
-- Decida se cada etapa termina por tempo, distância, energia ou condição de sensor.
-- Use o construtor visual quando não precisar editar em texto.
+- Selecione primeiro a modalidade exata (como Corrida de rua, Ciclismo indoor ou Natação em piscina), pois a modalidade define como zonas e unidades são interpretadas.
+- Configure suas zonas de ritmo, potência ou frequência cardíaca em [Perfil, limiares e zonas](/pt-BR/docs/guide/profile-thresholds-zones) antes de usar `z1`, `z2` e assim por diante.
+- Prefere formulários visuais? Você pode montar exatamente os mesmos treinos no modo **Manual** sem aprender sintaxe em texto.
 
 ---
 
 ## Escreva cada linha da esquerda para a direita
 
-Cada linha contém até três partes separadas por espaço, nesta ordem:
+Cada linha tem até três partes separadas por espaço, nesta ordem:
 
-| Parte                                | Finalidade                                                                   | Exemplos                                         |
-| ------------------------------------ | ---------------------------------------------------------------------------- | ------------------------------------------------ |
-| ① O que é esta etapa                 | Aquecimento, trabalho principal, giro leve, descanso, desaquecimento…        | `warmup`, `work`, `recovery`, `rest`, `cooldown` |
-| ② Quanto dura / como termina         | **Apenas uma** medida “número + unidade” primeiro: tempo, distância, kJ ou FC | `5m`, `3km`, `500kj`, `hr<150bpm`                |
-| ③ Qual meta seguir (opcional)        | Ritmo, potência, FC, cadência…                                               | `pace …`, `power …`, `hr …`                      |
+| Parte | Finalidade | Exemplos |
+| --- | --- | --- |
+| ① Tipo de etapa | Aquecimento, esforço, recuperação, descanso ou desaquecimento | `warmup`, `work`, `recovery`, `rest`, `cooldown` |
+| ② Condição de término | Como esta etapa termina (apenas uma por linha) | `5m`, `3km`, `500kj`, `hr<150bpm` |
+| ③ Alvo de intensidade (opcional) | Ritmo, potência, frequência cardíaca, cadência ou inclinação | `pace …`, `power …`, `hr …` |
 
-Use **no máximo uma meta** em ③ para corrida, natação e outros esportes que não sejam ciclismo. O **Ciclismo (`CYCLING`)** oferece suporte exclusivo a uma meta dupla combinando `power` principal com `cadence` secundária na mesma etapa (por exemplo, `work 10m power 180-210W cadence 85-95rpm`). Para todos os demais esportes, divida objetivos múltiplos em etapas separadas ou mantenha orientações secundárias nas notas do treino. `work: 20m` e `work 20m` são equivalentes; os dois-pontos são opcionais.
+Para corrida, natação e demais esportes fora do ciclismo, adicione **no máximo um alvo de intensidade** em ③. O **Ciclismo** suporta exclusivamente um alvo duplo combinando `power` primário com `cadence` secundário na mesma linha (por exemplo, `work 10m power 180-210W cadence 85-95rpm`). Para outros esportes, divida objetivos extras em etapas separadas ou coloque orientações secundárias nas Notas do treino. `work: 20m` e `work 20m` significam a mesma coisa; os dois-pontos são opcionais.
 
 ---
 
 ## ① Escolha o tipo de etapa
 
-Escreva uma destas palavras-chave primeiro. Elas não diferenciam maiúsculas de minúsculas:
+Comece cada linha com uma destas palavras-chave (não diferencia maiúsculas de minúsculas):
 
-| Palavra-chave      | Significado                                            |
-| ------------------ | ------------------------------------------------------ |
-| `warmup` / `wu`    | Aquecimento inicial                                    |
-| `work`             | Trabalho principal                                     |
-| `recovery` / `rec` | Recuperação ativa entre etapas de trabalho             |
-| `rest`             | Etapa de descanso                                      |
-| `cooldown` / `cd`  | Desaquecimento final                                   |
-| `other`            | Etapa que não se encaixa nos rótulos padrão            |
+| Palavra-chave | Significado |
+| --- | --- |
+| `warmup` / `wu` | Aquecimento inicial |
+| `work` | Bloco principal de esforço |
+| `recovery` / `rec` | Recuperação ativa leve entre intervalos |
+| `rest` | Descanso completo / parado |
+| `cooldown` / `cd` | Desaquecimento final |
+| `other` | Etapa especial fora dos rótulos acima |
 
-Use `recovery` para um trecho leve ativo e `rest` quando a instrução for descansar. O tipo salvo preserva essa distinção na exibição e na exportação.
+Use `recovery` quando continuar se movendo leve e `rest` quando parar completamente; essa diferença se mantém na exibição e na exportação para o relógio.
 
 ---
 
 ## ② Adicione a condição de término
 
-Ela define **quando a etapa termina** — por tempo, distância, energia ou condição de sensor. Use apenas uma condição principal de término por linha. Um valor de `power` ou `hr` colocado depois é uma meta de intensidade, e não outra duração.
+A condição de término define quando a etapa avança—por tempo, distância, energia ou regra de sensor. **Escreva apenas uma condição de término por linha.** Qualquer `power`, `pace` ou `hr` que venha depois é um alvo de intensidade.
 
-| Formato                         | Em resumo                                            |
-| ------------------------------- | ---------------------------------------------------- |
-| `30s`, `5m`, `25min`, `1h`      | Tempo no relógio (`50m` significa 50 minutos, não 50 metros) |
-| `5km`, `5mi`, `400meters`, `100yd` | Distância (`3km` são três km; use `meters` ou `yd` para distâncias curtas e natação) |
-| `500kj`                         | Quilojoules na bicicleta                             |
-| `hr<150bpm`, `power>250W`, etc. | Encerra a etapa quando a FC ou potência atinge a regra |
+| Forma | Significado |
+| --- | --- |
+| `30s`, `5m`, `25min`, `1h` | Tempo (`50m` significa 50 minutos, não 50 metros) |
+| `5km`, `5mi`, `400meters`, `100yd` | Distância (use sempre `meters` ou `yd` para distâncias curtas e natação) |
+| `500kj` | Energia em quilojoules na bicicleta |
+| `hr<150bpm`, `power>250W`, etc. | Encerra a etapa quando FC, potência ou cadência cruza um limite |
 
 ---
 
-## ③ Adicione uma meta opcional
+## ③ Adicione um alvo de intensidade opcional
 
-Tudo após a primeira medida, separado por espaços:
+Coloque o alvo após a condição de término, separado por espaço:
 
-| Palavra-chave | Para                                                                                                                                   |
-| ------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
-| `pace`        | Ritmo de corrida                                                                                                                       |
-| `speed`       | Velocidade (o app mostra ritmo ou km/h)                                                                                                |
-| `power`       | Potência: prefira **watts** (`250W`); número puro como `250` é lido como **watts**; o formato legado `%FTP` (`85%`) ainda funciona     |
-| `cadence`     | Cadência                                                                                                                               |
-| `hr`          | Frequência cardíaca: **bpm** (`150bpm`, `150-160bpm`, `<150bpm`, ou número puro como `150`) ou referência de zona como `hr z2`         |
-| `grade`       | Inclinação                                                                                                                             |
+| Palavra-chave | Uso |
+| --- | --- |
+| `pace` | Ritmo na corrida ou na natação |
+| `speed` | Velocidade (exibida como ritmo ou `km/h` conforme a modalidade) |
+| `power` | Potência: prefira watts como `250W` (um número solto como `250` também é lido como watts); o formato legado `%FTP` como `85%` continua funcionando |
+| `cadence` | Cadência no ciclismo ou cadência de passada na corrida |
+| `hr` | Frequência cardíaca em bpm (`150bpm`, `150-160bpm`, `<150bpm` ou `150`) ou por zona (`hr z2`) |
+| `grade` | Inclinação / aclive |
 
-Os apelidos legados `pwr`, `cad` e `rpm` ainda são aceitos na leitura, mas a DSL recém-gerada usa as palavras completas.
+Abreviações legadas `pwr`, `cad` e `rpm` ainda são aceitas e normalizadas para as palavras-chave completas em minúsculas ao salvar. Palavras-chave, unidades e zonas não diferenciam maiúsculas de minúsculas (`WORK 25M HR Z2` é interpretado igual a `work 25m hr z2`).
 
-Palavras-chave, unidades e tokens de zona não diferenciam maiúsculas de minúsculas: `WORK 25M HR Z2` é interpretado da mesma forma que `work 25m hr z2`. O texto salvo ou regenerado é normalizado para palavras-chave em minúsculas.
-
-Se você quiser referenciar as zonas atuais do atleta em vez de travar valores exatos, use:
+Use referências às suas zonas dinâmicas atuais em vez de números fixos sempre que quiser que os treinos acompanhem a evolução do seu condicionamento:
 
 ```text
 work 25m hr z2
@@ -87,20 +84,22 @@ work 10m power z4
 work 20m pace z2
 ```
 
-Isso significa “executar dentro da faixa atual de Z2 / Z4 do atleta”. Se as zonas mudarem no futuro, o sistema interpreta o treino com as novas faixas. Use valores explícitos como `hr 140-150bpm`, `power 220-250W` ou `pace 4:30-4:45` quando quiser travar a meta.
+Quando quiser travar alvos exatos, escreva valores explícitos como `hr 140-150bpm`, `power 220-250W` ou `pace 4:30-4:45/km`.
 
-Mantenha a primeira regra de duração separada das metas:
+Separe uma condição de término por sensor de uma etapa por tempo com alvo:
 
 ```text
 work hr<150bpm
 work 25m hr <150bpm
 ```
 
-A primeira linha termina quando a FC cruza a regra e não pode receber outra meta. A segunda linha dura 25 minutos e usa 150 bpm como teto de frequência cardíaca.
+A primeira linha termina assim que a frequência cardíaca cai abaixo de 150 bpm e não aceita um alvo adicional. A segunda dura 25 minutos mantendo a frequência cardíaca abaixo de 150 bpm.
 
 ---
 
-## `repeat`: o mesmo minibloco, várias vezes
+## Repita um grupo de etapas com `repeat`
+
+Agrupe intervalos repetidos dentro de um bloco `repeat`:
 
 ```text
 repeat 4 {
@@ -109,15 +108,20 @@ repeat 4 {
 }
 ```
 
-- `repeat 4` executa as etapas internas **quatro vezes**.
-- As duas linhas dentro das chaves formam uma série. Este exemplo cria quatro blocos de 4 minutos a 270 W seguidos de 2 minutos de recuperação. Algumas versões também permitem fechar com `end` / `endrepeat` em vez de `}` — use o formato aceito pelo editor atual.
+- `repeat 4` executa as etapas internas quatro vezes (quatro blocos de 4 minutos a 270 W seguidos de 2 minutos de recuperação).
+- Dependendo da versão do editor, `end` ou `endrepeat` também podem fechar um bloco—valide no editor para confirmar.
 
-Você também pode repetir até que uma condição seja atingida:
+Você também pode repetir até atingir uma condição:
 
 ```text
 repeat until 30m {
   work 4m power 270W
   recovery 2m
+}
+
+repeat until 5km {
+  work 400meters pace 4:00-4:15/km
+  recovery 200meters
 }
 
 repeat until cadence<80rpm {
@@ -126,11 +130,13 @@ repeat until cadence<80rpm {
 }
 ```
 
-`repeat until` aceita condições de tempo, distância, calorias, frequência cardíaca, potência e cadência. Repetições aninhadas são rejeitadas intencionalmente. Mantenha o **total de etapas expandidas ≤ 60** (limite rígido de **100** etapas em todas as repetições expandidas), título ≤ 160 caracteres e notas ≤ 800 caracteres. Uma integração que não consiga representar uma condição ou exceda os limites do dispositivo relata `UNSUPPORTED` ou explicitamente `DEGRADED`, em vez de alterar o treino silenciosamente.
+`repeat until` aceita condições de tempo, distância, calorias, frequência cardíaca, potência e cadência (como `30m`, `5km`, `500kj`, `hr<140bpm`, `power>250W` ou `cadence<80rpm`). Repare que distâncias curtas continuam usando `400meters` e `200meters`, nunca `400m` (que é interpretado como 400 minutos).
+
+Repetições aninhadas não são permitidas, e mantenha o total de etapas expandidas em até **60 etapas recomendadas** (limite máximo de **100 etapas**). Se um relógio conectado não suportar repetição condicional ou essa contagem de etapas, o status de sincronização avisa claramente em vez de reescrever seu treino silenciosamente.
 
 ---
 
-## Exemplo 1: corrida
+## Exemplo 1: treino de corrida
 
 ```text
 warmup 5m
@@ -140,17 +146,15 @@ work 3km
 cooldown 5m
 ```
 
-- `warmup 5m`: cinco minutos leves.
-- `work 20m pace …`: vinte minutos de trabalho principal, ~7:20–8:20/km.
-- `recovery 90s`: noventa segundos leves.
-- `work 3km`: três **km** de trabalho, não outros 20 minutos.
-- `cooldown 5m`: cinco minutos leves para encerrar.
-
-De cima para baixo = ordem da sessão.
+- `warmup 5m`: aquecimento de 5 minutos.
+- `work 20m pace …`: 20 minutos de bloco principal entre 7:20 e 8:20/km.
+- `recovery 90s`: 90 segundos leves.
+- `work 3km`: 3 km de esforço por distância.
+- `cooldown 5m`: desaquecimento de 5 minutos.
 
 ---
 
-## Exemplo 2: ciclismo (incluindo meta dupla de potência + cadência)
+## Exemplo 2: treino de ciclismo (alvo duplo potência + cadência)
 
 ```text
 work 10m power 180-210W cadence 85-95rpm
@@ -158,13 +162,13 @@ recovery 2m
 work 5m hr 150-160bpm
 ```
 
-- Linha 1: dez minutos entre 180 e 210 W com meta de cadência de 85–95 rpm (metas duplas `power` + `cadence` são aceitas em etapas de **Ciclismo**).
-- Linha 2: dois minutos leves, sem meta extra.
-- Linha 3: cinco minutos com FC entre 150 e 160 bpm.
+- Linha 1: 10 minutos entre 180 e 210 W mantendo cadência de 85 a 95 rpm.
+- Linha 2: 2 minutos leves sem alvo.
+- Linha 3: 5 minutos com frequência cardíaca entre 150 e 160 bpm.
 
 ---
 
-## Exemplo 3: natação em piscina (regra do múltiplo do comprimento da piscina)
+## Exemplo 3: natação em piscina (regra de múltiplos da piscina)
 
 ```text
 warmup 200meters freestyle
@@ -175,12 +179,12 @@ repeat 4 {
 cooldown 100meters freestyle
 ```
 
-- Escreva distâncias de natação com `meters` ou `yd` (lembre-se de que `50m` significa 50 minutos, não 50 metros).
-- Toda distância de natação que não seja descanso **deve ser um múltiplo inteiro exato do comprimento de piscina configurado no treino** (por exemplo, `50meters`, `100meters`, `150meters`, `200meters` em piscina de `50m`, ou `25yd`, `50yd`, `100yd` em piscina de `25yd`). Valores que não sejam múltiplos falham na validação de sincronização da Garmin.
+- Escreva sempre distâncias de natação com `meters` ou `yd` (`50m` significa 50 minutos, não 50 metros).
+- Toda distância de natação que não seja descanso **deve ser um múltiplo inteiro exato do comprimento de piscina configurado** (por exemplo, `50meters`, `100meters`, `150meters`, `200meters` em piscina de `50m`, ou `25yd`, `50yd`, `100yd` em piscina de `25yd`) para que a sincronização com o relógio valide sem erro.
 
 ---
 
-## Exemplo 4: quatro intervalados
+## Exemplo 4: quatro intervalos fixos
 
 ```text
 repeat 4 {
@@ -189,64 +193,59 @@ repeat 4 {
 }
 ```
 
-Quatro vezes: 4 min forte a ~270 W e depois 2 min leve. Sem `repeat`, você precisaria colar essas duas linhas quatro vezes.
+Colocar as duas linhas dentro de `repeat 4` evita colá-las quatro vezes e facilita ajustar o número de repetições.
 
 ---
 
 ## Valide e salve
 
-1. Selecione **Regras** no editor de treinos.
-2. Digite ou cole a DSL.
-3. Use a ação de interpretar/pré-visualizar antes de salvar, quando disponível.
-4. Compare o texto normalizado e a prévia visual com a ordem de etapas desejada.
-5. Salve o treino, reabra-o e confirme modalidade, duração, contagem de repetições e meta.
+1. Mude para **Regras** no editor de treinos.
+2. Digite ou cole sua DSL.
+3. Execute a validação/prévia e confira se a ordem das etapas e os alvos estão corretos.
+4. Salve e reabra o treino uma vez para confirmar que modalidade, durações, repetições e alvos batem.
 
-O texto salvo pode ser normalizado para palavras-chave em minúsculas e unidades canônicas. A normalização é esperada; qualquer alteração no significado do treino, não.
+O texto salvo pode ser normalizado para palavras-chave em minúsculas e unidades padrão—essa limpeza é normal desde que o significado do treino continue idêntico.
 
 ---
 
-## Modalidades e recursos da DSL
+## Modalidades e limites de etapas
 
-Treinos planejados mantêm a modalidade exata, como corrida de rua, corrida em trilha, corrida na esteira, ciclismo de estrada, mountain bike, ciclismo indoor, natação em piscina, natação em águas abertas e **alongamento / mobilidade (`STRETCHING`)**. Modalidades relacionadas compartilham zonas e análise de carga de corrida, ciclismo ou natação, enquanto exportações para Garmin, Suunto, Intervals.icu, Wahoo, COROS e Apple Watch WorkoutKit priorizam o mapeamento exato da modalidade.
+Cada treino planejado preserva sua modalidade exata—como corrida de rua, trail running, esteira, ciclismo de estrada, mountain bike, ciclismo indoor, natação em piscina, natação em águas abertas ou alongamento. Modalidades relacionadas compartilham suas zonas e configurações de carga de corrida, ciclismo ou natação, enquanto a exportação para Garmin, Suunto, Intervals.icu, Wahoo, COROS e Apple Watch usa o mapeamento esportivo mais fiel possível.
 
-Na API, `sportType` é a família ampla (`RUN`, `CYCLING`, `SWIM`, `STRENGTH`, `STRETCHING`), enquanto `subSportType` é o subtipo canônico, como `TRAIL_RUNNING` ou `INDOOR_CYCLING`.
+### Limites em resumo
 
-### Limites de etapas e comprimento
-
-- **Número de etapas expandidas**: mantenha o total após expandir repetições **≤ 60** (limite rígido **100** etapas).
+- **Total de etapas expandidas**: mantenha o total após expandir repetições **≤ 60** (limite máximo **100**).
 - **Sem repetições aninhadas**: um bloco `repeat` não pode conter outro `repeat`.
-- **Comprimento de piscina na natação**: distâncias fora de descanso devem ser múltiplos inteiros exatos do comprimento de piscina selecionado (`25m`, `50m`, `25yd` ou personalizado).
-- **Comprimento dos textos**: título do treino ≤ 160 caracteres; notas do treino ≤ 800 caracteres.
+- **Múltiplos do comprimento da piscina**: distâncias de natação em piscina (exceto descanso) devem ser múltiplos exatos do comprimento configurado (`25m`, `50m`, `25yd` ou personalizado).
+- **Limites de texto**: título do treino ≤ 160 caracteres; notas do treino ≤ 800 caracteres.
 
-Uma modalidade desabilitada no seletor indica que o editor estruturado ainda não consegue representá-la sem perda de significado. Ela ainda pode ser usada como tipo de atividade, e o app não converte silenciosamente uma estrutura sem suporte em um treino diferente.
+Se uma modalidade estiver desabilitada no seletor do planejador, a edição estruturada ainda não consegue representá-la de forma limpa—o app não a converterá silenciosamente para outro esporte.
 
 ---
 
 ## Verifique o treino
 
-- Cada etapa aparece na prévia na ordem em que foi digitada.
-- Cada linha tem uma condição principal de término e no máximo uma meta (ou `power` principal + `cadence` secundária em etapas de ciclismo).
-- O total de etapas expandidas permanece dentro da recomendação de 60 etapas (máximo rígido 100), sem repetições aninhadas.
-- Na natação em piscina, toda distância fora de descanso é um múltiplo inteiro do comprimento de piscina configurado.
-- As referências de zona correspondem à modalidade e ao perfil de atleta esperados.
-- Blocos de repetição contêm as etapas e a contagem ou condição de término corretas.
-- Reabrir o treino preserva a mesma estrutura e o mesmo subtipo de modalidade.
+- Todas as etapas aparecem na prévia exatamente na ordem em que você escreveu.
+- Cada linha tem uma condição de término e no máximo um alvo de intensidade (ou `power` primário + `cadence` secundário no ciclismo).
+- O total de etapas expandidas permanece até 60 (limite máximo 100), sem repetições aninhadas.
+- Toda distância de natação em piscina (exceto descanso) é múltiplo exato do comprimento selecionado.
+- Referências de zona (como `z2`) correspondem à modalidade escolhida e às zonas salvas no perfil.
 
 ## Solução de problemas
 
-- **Uma linha relata palavra-chave desconhecida:** use um tipo de etapa ou nome de meta suportado e remova pontuações que não aparecem na gramática.
-- **Duração ou distância incorretas:** verifique a unidade e a posição. A primeira medida após o tipo de etapa é a condição de término.
-- **O interpretador rejeita várias metas:** apenas o **Ciclismo** aceita `power` principal + `cadence` secundária na mesma linha; para demais esportes ou combinações, mantenha uma única meta por linha e mova orientações secundárias para as notas ou para outra etapa.
-- **Distância de natação rejeitada ou falha na sincronização com a Garmin:** use `meters` ou `yd` (não `m`, que significa minutos) e garanta que toda distância fora de descanso seja múltiplo inteiro exato do comprimento de piscina selecionado.
-- **Etapas demais:** simplifique ou encurte repetições para manter o total de etapas expandidas ≤ 60 (limite rígido 100).
-- **Uma linha com duração por limiar rejeita uma meta:** `work hr<150bpm` já usa frequência cardíaca como condição de término; use `work 25m hr <150bpm` para uma etapa com duração fixa e teto de FC.
-- **Uma repetição falha:** feche as chaves, evite repetições aninhadas e verifique a condição de `repeat until`.
-- **A prévia muda após trocar a modalidade:** o significado de zonas e unidades depende da modalidade. Selecione novamente a modalidade correta e revise todas as metas.
-- **A exportação relata degradação ou estrutura sem suporte:** simplifique apenas após ler o aviso do provedor; não presuma que todo dispositivo suporta repetições condicionais.
+- **Erro de palavra-chave desconhecida:** siga os tipos de etapa e palavras-chave de alvo listados acima e remova pontuação extra ou prosa.
+- **Distância interpretada como minutos:** lembre-se de que `m` significa minutos; use `meters` para distâncias curtas (como `400meters`) e `km` ou `mi` para distâncias maiores.
+- **Múltiplos alvos rejeitados:** apenas **Ciclismo** aceita `power` primário + `cadence` secundário na mesma linha; mantenha um único alvo por linha nos demais esportes e mova orientações extras para as Notas.
+- **Distância de natação rejeitada ou erro na Garmin:** troque `m` por `meters` ou `yd` e confirme que toda distância de natação (exceto descanso) é múltiplo exato do comprimento da piscina.
+- **Etapas demais:** simplifique as etapas ou reduza repetições para ficar em até 60 etapas expandidas (limite máximo 100).
+- **Etapa encerrada por sensor rejeita alvo:** `work hr<150bpm` já usa a FC para encerrar a etapa; para uma etapa de 25 minutos com teto de FC, escreva `work 25m hr <150bpm`.
+- **Bloco repeat falha na validação:** confira se as chaves estão fechadas, remova qualquer `repeat` aninhado e verifique a sintaxe da condição `repeat until`.
+- **A prévia mudou após trocar a modalidade:** zonas e unidades dependem da modalidade escolhida—confirme o esporte e revise o alvo de cada linha.
+- **A sincronização no relógio indica simplificação parcial ou etapa não suportada:** leia a nota de sincronização para ver qual etapa disparou o aviso antes de simplificar; nem todo relógio suporta repetições condicionais.
 
 ## Próximos passos
 
-- [Rascunhe um treino estruturado no editor de treinos](/pt-BR/workout-editor) e depois cole a DSL aqui.
-- Use o [guia do editor manual de treinos](/pt-BR/docs/planning/manual-workout-editor) para os fluxos visual e de texto no aplicativo.
-- Crie sessões baseadas em exercícios com [Treinos de Força](/pt-BR/docs/planning/strength-workouts).
-- Adicione o treino salvo a um plano em [Criar um Plano de Treino](/pt-BR/docs/guide/create-training-plan).
+- [Rascunhe e visualize um treino no editor público](/pt-BR/workout-editor) e depois cole a DSL no Calendário.
+- Compare edição visual e em texto em [Editor manual de treinos](/pt-BR/docs/planning/manual-workout-editor).
+- Monte sessões de academia com [Treinos de força](/pt-BR/docs/planning/strength-workouts) e [DSL de treinos de força](/pt-BR/docs/planning/strength-workout-dsl).
+- Adicione seus treinos ao Calendário em [Monte seu plano de treino](/pt-BR/docs/guide/create-training-plan).

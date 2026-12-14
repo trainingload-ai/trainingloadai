@@ -1,129 +1,123 @@
 ---
-title: Visões de análise de desempenho
-description: Abra PMC, Potência, Ritmo, Frequência cardíaca, Registros de saúde e histórico de Métricas de condicionamento na bancada analítica do Início ou no celular, mantenha filtros consistentes e rastreie cada tendência até atividades reais.
+title: Visualizações de análise de desempenho
+description: Alterne entre PMC, Potência, Ritmo, Frequência cardíaca, Registros de saúde e histórico de Métricas de condicionamento pela Visão geral ou no celular, mantendo filtros consistentes e rastreando tendências até os treinos reais.
 keywords:
   [
-    "análise desempenho treino",
+    "análise de desempenho de treino",
     "curva de potência",
     "curva de ritmo",
-    "zonas frequência cardíaca",
+    "zonas de frequência cardíaca",
     "análise Trainingload.ai",
   ]
 ---
 
-# Visões de análise de desempenho
+# Visualizações de análise de desempenho
 
-O Trainingload.ai reúne seus módulos centrais de desempenho diretamente na bancada analítica do **Início** na web (`/?section=pmc`, `/?section=power`, `/?section=pace`, `/?section=hr`), junto com cartões integrados de **Saúde** e **Métricas de condicionamento** e cartões do **Treinador IA** (as rotas independentes anteriores `/health` e `/dashboard/fitness-metric` redirecionam para `/`). No celular, abra **Eu → Análise**, **Eu → Registros de saúde** (`account/health-records`) ou toque em qualquer cartão de métrica na **Visão geral**.
-
-> **Nota de migração:** A antiga página de diretório `/analysis` e o cartão provisório de Progressão foram aposentados; acessar `/analysis` redireciona para a bancada analítica do Início.
+Na Web, todos os quatro módulos principais de análise — **PMC**, **Potência**, **Ritmo** e **Frequência cardíaca** — ficam integrados diretamente na **Visão geral**, ao lado dos cards clicáveis de **Saúde** e **Métricas de condicionamento** (além dos cards dentro do **Treinador IA**). No celular, abra **Perfil → Análise**, **Perfil → Registros de saúde**, ou toque em qualquer card de métrica na **Visão geral**.
 
 ## Antes de começar
 
-- Aguarde atividades relevantes terminarem o processamento para que gráficos e carga estejam completos.
-- Revise seus limiares e zonas por modalidade em [Perfil, limiares e zonas](/pt-BR/docs/guide/profile-thresholds-zones) antes de interpretar distribuições por zonas.
-- Escolha uma modalidade e uma janela de decisão antes de alternar entre abas.
-- Confirme que as atividades contêm o fluxo de sensor exigido pela visão: potência, frequência cardíaca ou distância e tempo válidos.
-- Mantenha o mesmo sistema de unidades e fuso horário ao comparar visões entre web e celular.
+- Aguarde treinos recentes terminarem o processamento para que gráficos e totais de carga estejam completos.
+- Confira seus limiares e zonas por modalidade em [Perfil, limiares e zonas](/pt-BR/docs/guide/profile-thresholds-zones) antes de ler distribuições por zona.
+- Escolha uma modalidade e um período no início e mantenha-os fixos ao alternar entre abas.
+- Confirme que as atividades analisadas trazem o sensor exigido por cada tela (potência, frequência cardíaca ou distância e tempo limpos) e mantenha unidades e fuso horário consistentes entre Web e celular.
 
-## 1. Escolha a visão de análise certa pelo Início
+## 1. Escolha a visualização que responde à sua pergunta
 
-Na bancada analítica do **Início** (ou pelas subpáginas de trilha sob **Início** e **Atividades**), escolha a visão correspondente à sua pergunta:
-
-| Pergunta | Visão e entrada web | O que mostra |
+| O que você quer saber | Onde abrir | O que você verá |
 | --- | --- | --- |
-| Como minha carga recente mudou? | **PMC** (`/?section=pmc`) | CTL, ATL, TSB, barras de carga diária e previsão de 21 dias do plano principal |
-| Como minha capacidade de potência mudou? | **Potência** (`/?section=power`) | Curva potência-duração, potência máxima, distribuição de zonas e perfil de potência |
-| Como o ritmo mudou em uma modalidade? | **Ritmo** (`/?section=pace`) | Curva de ritmo por distâncias e distribuição em zonas de ritmo |
-| Quais esforços cardíacos e tempos em zona aparecem? | **Frequência cardíaca** (`/?section=hr`) | Curva de FC sustentada e distribuição em zonas de FC |
-| Como evoluem sono, VFC e linhas de base de repouso? | Cartões de saúde no **Início** e Treinador IA (celular: `account/health-records`) | Métricas de recuperação 24/7, fases do sono e observações de saúde |
-| Como evolui o VO2max efetivo ou outra métrica de forma? | Cartões de métricas no **Início** e Treinador IA | Séries históricas de métricas (incluindo tendências e projeção de VO2max efetivo) |
-| Quanto treinei e quais são meus melhores esforços? | **Estatísticas de atividade** (`/activities/stats`), **Melhor Distância** (`/pace/best-distance`), **Mapa** (`/map`) | Mapa de calor anual, recordes classificados por distância/tempo e cobertura de trajetos |
+| Como estão evoluindo carga de treino e forma? | **Visão geral → PMC** | CTL, ATL, TSB, barras de carga diária e projeção de 28 dias |
+| Como mudou a potência entregue? | **Visão geral → Potência** | Curva potência-duração, picos de potência, divisão por zonas e perfil de potência |
+| Como o ritmo está progredindo em uma modalidade? | **Visão geral → Ritmo** | Curva de melhor ritmo nas distâncias padrão e divisão por zonas de ritmo |
+| Como está evoluindo a resposta cardíaca? | **Visão geral → Frequência cardíaca** | Curva de frequência cardíaca sustentada e distribuição por zonas cardíacas |
+| Sono, HRV e referências em repouso estão estáveis? | **Cards de saúde na Visão geral** (celular: **Perfil → Registros de saúde**) | Métricas de recuperação 24×7, estágios do sono e tendências de saúde |
+| O condicionamento na corrida está subindo ao longo do tempo? | **Cards de Métricas de condicionamento na Visão geral** (como VO2Max) | Estimativas históricas e perspectiva de quatro semanas |
+| Quais são meus totais anuais, recordes e percursos? | **Estatísticas de atividades**, **Melhor distância** e **Mapa** | Mapa de calor anual, ranking por distância/tempo e cobertura de percursos |
 
 <DocsScreenshot
   id="analysis-hub-tools"
-  title="Bancada de análise aprofundada no Início"
-  description="Alterne entre PMC, Potência, Ritmo e Frequência cardíaca diretamente dentro da bancada analítica do Início, ou abra Registros de saúde e histórico de Métricas de condicionamento."
-  route="Início → Análise de desempenho"
+  title="Painel de análise aprofundada na Visão geral"
+  description="Alterne entre PMC, Potência, Ritmo e Frequência cardíaca direto na Visão geral, ou abra Registros de saúde e o histórico de Métricas de condicionamento."
+  route="Visão geral → Análise de desempenho"
 />
 
-## 2. Defina filtros antes de ler um gráfico
+## 2. Trave os filtros antes de ler os gráficos
 
-Em **Potência**, **Ritmo** e **Frequência cardíaca**, trave primeiro modalidade e intervalo de datas e mantenha-os fixos ao trocar de aba:
+Dentro de **Potência**, **Ritmo** e **Frequência cardíaca**, defina primeiro a modalidade e o período e mantenha ambos fixos ao trocar de aba:
 
-- Use um único período para inspecionar o estado atual.
-- Adicione vários períodos somente ao comparar dois blocos iguais (por exemplo, últimos 90 dias vs. 90 dias anteriores).
-- **Ritmo** exige uma modalidade específica (corrida, ciclismo ou natação) e não oferece visão de todos os esportes.
-- **Potência** e **Frequência cardíaca** aceitam visão de todos os esportes, mas filtrar um único esporte costuma ser mais claro.
-- Um gráfico vazio normalmente indica ausência de fluxo de sensor elegível na janela selecionada.
+- Use um único período quando quiser verificar onde está hoje.
+- Adicione um segundo período apenas ao comparar blocos equivalentes (como os últimos 90 dias contra os 90 dias anteriores).
+- **Ritmo** exige uma modalidade específica (corrida, ciclismo ou natação) e não mistura modalidades.
+- **Potência** e **Frequência cardíaca** permitem visão de todas as modalidades, mas filtrar por uma única modalidade costuma ser muito mais limpo.
+- Um gráfico vazio normalmente indica que não há séries de sensor compatíveis naquele período.
 
-## 3. Use as abas de Potência
+## 3. Leia as quatro abas de Potência
 
-O módulo **Potência** (`/?section=power`) oferece quatro abas complementares:
+**Visão geral → Potência** oferece quatro ângulos complementares:
 
-- **Curva**: melhor potência sustentada por duração, com comparação entre períodos.
-- **Máxima**: picos históricos de potência para o esporte e período escolhidos.
-- **Zonas**: distribuição de tempo ou trabalho nas zonas de potência configuradas.
-- **Perfil**: contexto do perfil de potência em durações curtas, médias e sustentadas.
+- **Curva:** melhor potência sustentada por duração, com comparação entre períodos.
+- **Máxima:** picos de potência na modalidade e janela selecionadas.
+- **Zonas:** tempo ou trabalho acumulado em cada zona de potência configurada.
+- **Perfil:** entrega de curta, média e longa duração lado a lado para destacar pontos fortes e limitadores.
 
-Use **Curva** para capacidade por duração, **Zonas** para distribuição do treino e **Perfil** para formato geral — sem resumir tudo a uma única nota genérica.
+Use **Curva** para identificar recordes de duração, **Zonas** para avaliar o equilíbrio de intensidade e **Perfil** para enxergar o desenho geral — juntos eles dizem muito mais do que a potência média isolada.
 
 <DocsScreenshot
   id="power-analysis-tabs"
   title="Análise de potência com filtros consistentes"
-  description="Mantenha a modalidade fixa ao alternar entre Curva, Máxima, Zonas e Perfil no módulo Potência do Início."
-  route="Início → Potência"
+  description="Mantenha a modalidade fixa ao alternar entre Curva, Máxima, Zonas e Perfil em Visão geral → Potência."
+  route="Visão geral → Potência"
 />
 
 ## 4. Use Ritmo e Frequência cardíaca
 
-O módulo **Ritmo** (`/?section=pace`) inclui:
+**Visão geral → Ritmo** inclui:
 
-- **Curva**: melhor ritmo sustentado em distâncias padrão.
-- **Zonas**: tempo ou trabalho distribuído nas zonas de ritmo configuradas.
+- **Curva:** melhor ritmo sustentado nas distâncias padrão.
+- **Zonas:** tempo ou trabalho distribuído nas zonas de ritmo configuradas.
 
-A natação usa unidades próprias (`min/100m` ou `min/100yd`), enquanto a corrida usa `min/km` ou `min/mi` — nunca compare valores brutos de ritmo entre modalidades diferentes.
+A natação usa `min/100m` ou `min/100yd`, enquanto a corrida usa `min/km` ou `min/mi`, então mantenha as modalidades separadas ao comparar números de ritmo.
 
-O módulo **Frequência cardíaca** (`/?section=hr`) inclui:
+**Visão geral → Frequência cardíaca** inclui:
 
-- **Curva**: curva de frequência cardíaca sustentada.
-- **Zonas**: tempo nas zonas de frequência cardíaca configuradas.
+- **Curva:** curva de frequência cardíaca sustentada em diferentes durações.
+- **Zonas:** tempo passado em cada zona cardíaca.
 
-A frequência cardíaca é um sinal de resposta fisiológica. Interprete-a sempre junto com duração, ritmo ou potência, clima, fadiga, recuperação 24/7 em [Registros de saúde](/pt-BR/docs/guide/health-records) e qualidade do sensor.
+Como a frequência cardíaca reage rápido a calor, umidade, cafeína, sono e fadiga, leia-a em conjunto com ritmo ou potência, clima e recuperação 24×7 em [Registros de saúde](/pt-BR/docs/guide/health-records).
 
 ## 5. Combine carga PMC, Métricas de condicionamento e Registros de saúde
 
-- Abra **PMC** (`/?section=pmc`) para revisar CTL, ATL, TSB, barras diárias de carga e projeções do plano principal; siga [Ler histórico e previsões PMC](/pt-BR/docs/guide/pmc-forecast).
-- Clique em um cartão de **Métricas de condicionamento** no **Início** (ou consulte os cartões do **Treinador IA**) para tendências de capacidade de longo prazo como [Entenda o VO2max efetivo](/pt-BR/docs/guide/effective-vo2max-for-endurance).
-- Consulte os cartões de saúde 24/7 no **Início** (ou **Eu → Registros de saúde** no celular) para cruzar fases do sono, VFC e FC de repouso com picos de carga; veja [Registros de saúde e métricas de recuperação 24/7](/pt-BR/docs/guide/health-records).
+- Abra **Visão geral → PMC** para unir a carga de longo prazo à projeção de 28 dias; veja [Ler histórico e previsões do PMC](/pt-BR/docs/guide/pmc-forecast).
+- Clique em um card de **Métrica de condicionamento** na **Visão geral** (ou nos cards integrados do Treinador IA) para acompanhar evoluções de longo prazo como [Entenda o VO2max efetivo no treino de resistência](/pt-BR/docs/guide/effective-vo2max-for-endurance).
+- Cruce com os cards de saúde 24×7 na **Visão geral** (ou **Perfil → Registros de saúde** no celular) para observar estágios do sono, HRV e FC de repouso junto a picos de carga; veja [Registros de saúde e métricas de recuperação 24/7](/pt-BR/docs/guide/health-records).
 
-## 6. Rastreie cada ponto do gráfico até as atividades de origem
+## 6. Rastreie pontos de destaque até os treinos reais
 
-Sempre que um salto na curva, mudança de zona ou pico de carga importar para uma decisão de treino:
+Sempre que um salto na curva, mudança de zona ou pico de carga for influenciar uma decisão de treino:
 
-1. Anote modalidade, intervalo de datas, aba, duração e valor.
-2. Abra a sessão de origem em [Detalhes da atividade](/pt-BR/docs/guide/activity-detail) ou [Feed e busca de atividades](/pt-BR/docs/guide/activity-feed-search).
-3. Verifique cobertura de sensores, limiares e quedas ou picos óbvios de GPS/potência/FC.
-4. Separe números observados da interpretação e faça o menor ajuste sustentado por evidências.
+1. Anote modalidade, período, aba, duração e valor.
+2. Encontre o treino correspondente em [Detalhes da atividade](/pt-BR/docs/guide/activity-detail) ou [Lista de atividades e busca](/pt-BR/docs/guide/activity-feed-search).
+3. Verifique cobertura dos sensores, limiares e eventuais desvios de GPS, picos de potenciômetro ou quedas de FC.
+4. Só depois de confirmar que a mudança é real, faça o menor ajuste prático no plano.
 
-## Verifique a análise
+## Valide a análise
 
-- A visão escolhida (`/?section=pmc|power|pace|hr`, cartões de saúde no Início ou histórico de métricas no Início) responde à sua pergunta.
-- Modalidade, janela de datas, sistema de unidades e zonas permanecem consistentes entre abas.
-- Os resultados refletem atividades totalmente processadas com fluxos de sensores válidos.
-- Qualquer lacuna ou anomalia de sensor é anotada em vez de diluída silenciosamente.
+- A tela escolhida responde à sua pergunta e modalidade, período e unidades permanecem iguais entre as abas.
+- Os treinos de origem terminaram de processar e contêm séries válidas de sensores.
+- Lacunas de sensor ou picos óbvios são verificados diretamente em vez de confundidos com saltos reais de condicionamento.
 
 ## Solução de problemas
 
-- **Um favorito antigo para `/analysis` me redirecionou:** o diretório legado `/analysis` foi aposentado e agora redireciona para a bancada analítica do Início; use os controles PMC, Potência, Ritmo e Frequência cardíaca no Início.
-- **Uma curva ou gráfico de zonas está vazio:** amplie o período, selecione a modalidade específica (obrigatória em Ritmo) e confirme que atividades recentes contêm o fluxo de sensor necessário.
-- **Totais de zonas mudaram após editar limiares:** atualizar FTP, LTHR ou limiares de ritmo recalcula limites de zonas; anote a data da mudança antes de comparar períodos.
-- **Potência, ritmo e frequência cardíaca divergem:** eles medem entradas e respostas fisiológicas diferentes; verifique condições, terreno, dados de recuperação 24/7 no Início e atividades originais em vez de escolher apenas o gráfico mais favorável.
-- **Gráficos de todos os esportes parecem ruidosos:** filtre para uma única modalidade antes de comparar blocos de tempo.
+- **Um marcador antigo redirecionou para a Visão geral:** as antigas páginas separadas de análise, saúde e métricas de condicionamento agora vivem dentro da Visão geral — alterne direto para PMC, Potência, Ritmo, Frequência cardíaca ou clique no card correspondente na Visão geral.
+- **Uma curva ou gráfico de zonas está vazio:** amplie o período, escolha uma modalidade específica (obrigatória em Ritmo) e confirme se os treinos recentes contêm dados de potência ou frequência cardíaca.
+- **Os totais por zona mudaram depois de editar limiares:** atualizar FTP, LTHR ou limiares de ritmo recalcula as faixas das zonas — anote a data da edição antes de comparar blocos.
+- **Potência, ritmo e frequência cardíaca divergem:** eles medem entrega externa versus resposta fisiológica interna; verifique clima, terreno, cards de recuperação 24×7 e treinos de origem em vez de escolher o gráfico mais animador.
+- **Gráficos de todas as modalidades parecem confusos:** filtre para uma única modalidade antes de comparar blocos de treino.
 
 ## Próximos passos
 
 - [Registros de saúde e métricas de recuperação 24/7](/pt-BR/docs/guide/health-records)
 - [Histórico de atividades e melhores esforços](/pt-BR/docs/guide/activity-history-insights)
 - [Fluxo de análise de treino](/pt-BR/docs/guide/training-analysis-workflow)
-- [Entenda o VO2max efetivo](/pt-BR/docs/guide/effective-vo2max-for-endurance)
+- [Entenda o VO2max efetivo no treino de resistência](/pt-BR/docs/guide/effective-vo2max-for-endurance)
 - [Perfil, limiares e zonas](/pt-BR/docs/guide/profile-thresholds-zones)

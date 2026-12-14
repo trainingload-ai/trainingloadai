@@ -25,7 +25,7 @@ import { DocsToolCtaCard } from "@/components/DocsToolCtaCard";
 
 # VO2 Max (Consumo Máximo de Oxigênio)
 
-> Nota de terminologia: este documento usa **VO2 Max** (em vez de VO2 max / eVO2 Max / VO2 Max estimado) como termo guarda-chuva para facilitar a leitura e a busca. Quando a precisão importar, faremos a distinção explícita entre **VO2 Max medido em laboratório** e **VO2 Max estimado**.
+> Nota: as leituras de VO2 Max em relógios e plataformas são estimativas de modelo, e não medições laboratoriais por análise de gases. Este guia usa **VO2 Max** de forma uniforme e especifica **medido em laboratório** vs. **estimado** quando a distinção importa.
 
 O **VO2 Max** é a taxa máxima com que o seu corpo consegue **captar, transportar e utilizar oxigênio** durante um exercício intenso. Ele costuma ser expresso em `ml · kg⁻¹ · min⁻¹`.
 
@@ -71,7 +71,7 @@ Para cada corrida válida, o Trainingload.ai busca manter três estimativas por 
 - **Corrigido (FACTOR)**: `estimativa por frequência cardíaca × fator de correção pessoal`. Quando você altera o fator, a exibição aplica o fator atual sobre a estimativa por FC, para que corridas antigas não fiquem presas a um fator desatualizado.
 - **Resultado de prova (STANDARD / Race VDOT)**: utiliza a melhor janela válida de desempenho entre 4 minutos e 4 horas; se não houver janela adequada, recorre à distância efetiva e ao tempo total decorrido.
 
-A estimativa bruta por frequência cardíaca é um valor diagnóstico intermediário, não o VO2 Max final. Os recursos do produto sempre aplicam primeiro o fator de correção atual do atleta. A ordem selecionável de valor efetivo é:
+A estimativa bruta por frequência cardíaca é um valor diagnóstico intermediário, não o VO2 Max final. O Trainingload.ai sempre aplica primeiro o seu fator de correção atual. A ordem selecionável de valor efetivo é:
 
 > **Corrigido → resultado de prova**
 
@@ -215,6 +215,15 @@ Mesmo com o mesmo VO2 Max de laboratório, dois atletas podem ter resultados mui
 - **Leia junto com a carga e o contexto do atleta**: o VO2 Max é um indicador de fundo — combine-o com [ATL](/pt-BR/docs/metrics/pmc/acute-training-load), [CTL](/pt-BR/docs/metrics/pmc/chronic-training-load), [TSB](/pt-BR/docs/metrics/pmc/training-stress-balance), qualidade dos treinos, fadiga subjetiva, sono e sinais de dor.
 - **Use para guiar o treino, não para perseguir um número**: um VO2 Max estimado em alta geralmente reflete “mais rápido na mesma FC” ou “o mesmo ritmo parecendo mais fácil”.
 
+## Como melhorar o VO2 Max
+
+Melhorar o VO2 Max geralmente vem de combinar **intervalos de alta intensidade** com uma boa **base aeróbica**:
+
+- **Intervalos de VO2 Max**: repetições de 3–8 minutos perto do máximo rendimento aeróbico, com recuperação parcial que preserve a qualidade das séries.
+- **Base em Zona 2**: volume leve e constante que permite absorver sessões fortes e recuperar entre elas.
+
+O objetivo é uma progressão constante e repetível—aumentando gradualmente o volume de intervalos, ajustando a recuperação ou elevando levemente o ritmo/potência alvo—em vez de se esgotar em uma única sessão heroica.
+
 ## Para corredores: o que o VO2 Max significa na prática?
 
 Intervalados de VO2 Max costumam ser usados para desenvolver a produção aeróbica alta e também podem contribuir para a economia e a técnica de corrida. O peso da sua importância varia conforme a prova: distâncias mais curtas dependem mais da capacidade em intensidade de VO2, enquanto no treino de maratona o trabalho de VO2 não é o prato principal — embora blocos periódicos ajudem a preservar velocidade e mecânica de corrida.
@@ -223,10 +232,12 @@ Intervalados de VO2 Max costumam ser usados para desenvolver a produção aerób
 
 - **Tratar uma estimativa como laudo médico**: o VO2 Max da plataforma é a saída de um modelo — use-o como tendência.
 - **Ignorar limiar e durabilidade**: muitos atletas estagnam por limitações de limiar, durabilidade, nutrição ou estratégia, e não por falta de VO2 Max.
+- **Intensidade demais, base de menos**: sem volume leve regular e recuperação, a qualidade dos intervalos cai e a evolução trava.
+- **Misturar métodos diferentes**: comparar uma estimativa do relógio hoje com uma estimativa de prova amanhã gera ruído. Escolha um único método para acompanhar no longo prazo.
 
 ## Níveis de VO2 Max
 
-Para facilitar a leitura do VO2 Max, classificamos o valor em 5 níveis com código de cores. Há duas abordagens disponíveis:
+Para facilitar a leitura do VO2 Max, classificamos o valor em 5 níveis (Excelente / Muito Bom / Bom / Regular / Baixo) com código de cores. Há duas abordagens disponíveis:
 
 - **Sem idade/sexo**: um conjunto geral de faixas.
 - **Com idade/sexo**: faixas específicas por sexo e faixa etária.
@@ -235,21 +246,21 @@ Veja **[Níveis de VO2 Max](/pt-BR/docs/metrics/maximal-oxygen-uptake/levels)**.
 
 ## Perguntas frequentes (VO2 Max)
 
-### Qual é um bom VO2 Max?
+### Os números de VO2 Max de relógios e plataformas são precisos?
 
-Depende de idade e sexo, e a melhor referência é sempre a sua **própria tendência** ao longo do tempo. Se quiser uma visão por faixas, consulte nossos **[Níveis de VO2 Max](/pt-BR/docs/metrics/maximal-oxygen-uptake/levels)**.
+Funcionam bem para acompanhar tendências, mas dependem do algoritmo e da qualidade das entradas (frequência cardíaca, ritmo ou potência, GPS e tipo de treino). Para comparações mais precisas, use uma prova ou contra-relógio máximo repetível ou condições estáveis de percurso e sensores.
 
-### Por que o VO2 Max do meu relógio caiu de repente?
+### Por que meu VO2 Max na corrida é diferente do meu VO2 Max no ciclismo?
 
-Motivos comuns incluem calor, subidas/vento, fadiga, FCmáx configurada errada, sinal de FC ruim ou estratégia de ritmo incomum. Observe médias semanais e compare com a percepção de esforço e a carga de treino.
+Corrida e ciclismo recrutam músculos diferentes e têm economia mecânica distinta, portanto é normal que os dois valores difiram. A calibração dos sensores (medidor de potência e cinta cardíaca) também afeta a estabilidade.
 
-### O VO2 Max consegue prever tempo de prova?
+### Com que frequência devo testar?
 
-Não sozinho. O desempenho em prova também depende de capacidade no limiar, economia, durabilidade, ritmo e nutrição. O VO2 Max é um “teto” útil, não a história inteira.
+Para estimativas baseadas em prova (como 5K), retestar a cada 4–8 semanas costuma bastar. Para estimativas diárias de treino, observe tendências semanais ou mensais em vez de oscilações de um único dia.
 
-### Como posso melhorar meu VO2 Max?
+### Posso definir zonas de treino diretamente pelo VO2 Max?
 
-A maioria dos atletas evolui combinando volume aeróbico consistente com blocos periódicos de intervalados em intensidade de VO2 (e recuperação adequada). As melhorias ficam mais claras quando os dados de entrada são estáveis e você acompanha tendências.
+Ele pode ser uma boa referência, especialmente para intervalos de alta intensidade, mas zonas aeróbicas e de limiar costumam ficar mais bem ancoradas em marcadores de limiar (LTHR, FTP, CP ou ritmo de limiar) combinados ao feedback dos treinos.
 
 ## Referências
 
@@ -263,8 +274,8 @@ A maioria dos atletas evolui combinando volume aeróbico consistente com blocos 
     <>
       Se você ainda não estimou seu VO2 Max, comece pela página da ferramenta.
       Os resultados também mostram o seu <b>nível de VO2 Max</b> e uma breve
-      explicação para interpretar seu número em uma faixa prática (Regular / Bom
-      / Muito Bom / Excelente).
+      explicação para interpretar seu número em uma faixa prática (Baixo /
+      Regular / Bom / Muito Bom / Excelente).
     </>
   }
   primary={{
@@ -272,7 +283,7 @@ A maioria dos atletas evolui combinando volume aeróbico consistente com blocos 
     label: "Abrir a Calculadora de VO2 Max →",
   }}
   secondary={{
-    href: "/pt-BR/docs/metrics/maximal-oxygen-uptake",
-    label: "Ler o guia de VO2 Max primeiro",
+    href: "/pt-BR/docs/metrics/maximal-oxygen-uptake/levels",
+    label: "Ver a tabela de níveis de VO2 Max",
   }}
 />

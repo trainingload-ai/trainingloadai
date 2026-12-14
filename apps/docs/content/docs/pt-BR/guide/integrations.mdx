@@ -1,9 +1,9 @@
 ---
-title: "Integrações com apps de treino: sincronização Strava, Garmin e COROS"
-description: "Compare as integrações do Trainingload.ai para Strava, Garmin, COROS, Polar, Suunto, Wahoo, Intervals.icu e Apple Watch em importação de atividades, saúde 24/7 e envio de treinos planejados para 7 dias."
+title: "Integrações com apps de treino: sync Strava, Garmin, COROS"
+description: "Compare integrações com Strava, Garmin, COROS, Polar, Suunto, Wahoo, Intervals.icu e Apple Watch para importação de atividades, dados diários de saúde e envio automático de 7 dias de treinos planejados."
 keywords:
   [
-    "integrações apps treino",
+    "integrações apps de treino",
     "integração Strava",
     "integração Garmin",
     "sincronização COROS",
@@ -11,160 +11,160 @@ keywords:
   ]
 ---
 
-# Integrações com apps de treino: sincronização Strava, Garmin e COROS
+# Integrações com apps de treino: sync Strava, Garmin, COROS
 
-Escolha de onde importar suas atividades concluídas e dados de saúde 24/7, e decida quais plataformas conectadas devem receber treinos planejados do seu plano principal único. Esta página compara conexões Cloud; siga [Conectar Strava, Garmin e COROS](/pt-BR/docs/guide/connect-third-party-platforms) para o passo a passo de configuração e [Sincronizar treinos planejados com relógios e ciclocomputadores](/pt-BR/docs/guide/workout-sync-to-devices) para as regras de entrega em via dupla para 7 dias.
+Escolha a plataforma principal onde ficam seus treinos e dados diários de saúde e decida quais relógios ou ciclocomputadores devem receber automaticamente os treinos planejados do seu Calendário. Esta página compara conexões no Cloud; siga [Conectar Strava, Garmin e COROS](/pt-BR/docs/guide/connect-third-party-platforms) para o passo a passo e [Sincronizar treinos planejados para relógios e ciclocomputadores](/pt-BR/docs/guide/workout-sync-to-devices) para os detalhes de entrega nos dispositivos.
 
-Para Self-host, use as [configurações do Intervals.icu](/pt-BR/docs/self-host/configuration#connect-intervalsicu) e o [guia Garmin Personal API](/pt-BR/docs/self-host/garmin-personal-api), ou envie arquivos FIT/TCX/GPX diretamente.
+Para auto-hospedagem, consulte [Configurações do Intervals.icu](/pt-BR/docs/self-host/configuration#connect-intervalsicu) e o [guia da Garmin Personal API](/pt-BR/docs/self-host/garmin-personal-api), ou envie arquivos FIT, TCX e GPX diretamente.
 
-A disponibilidade de provedores e as direções suportadas podem mudar. Considere sempre os controles exibidos na caixa de conexão como referência final.
+Os recursos dos provedores podem mudar ao longo do tempo, portanto considere sempre as opções exibidas na sua janela de conexão como referência final.
 
 <DocsScreenshot
   id="integrations-connections"
   title="Conexões de terceiros"
-  description="Cada cartão de provedor exibe seu ícone oficial arredondado, status atual de conexão e os controles suportados de importação ou sincronização de treinos."
-  route="Menu de conta lateral → Conta → Conexões de terceiros"
+  description="Cada cartão de provedor mostra o status atual da conexão junto das opções suportadas para importação e envio de treinos planejados."
+  route="Menu da conta na barra lateral → Conta → Conexões de terceiros"
 />
 
 ## Antes de conectar
 
-- Entre na conta do provedor proprietária dos dados de treino que você deseja importar.
-- Decida qual plataforma será a fonte principal de cada atividade. Evite encaminhar o mesmo treino por dois serviços conectados.
-- Verifique se você precisa de sincronização contínua de atividades, dados de saúde 24/7, envio automático de treinos planejados para 7 dias, importação pontual de histórico ou envio manual de arquivos.
-- Mantenha credenciais e chaves de API em sigilo e insira-as apenas dentro da janela oficial de conexão.
-- Anote a atividade mais recente já visível no Trainingload.ai para reconhecer a primeira importação bem-sucedida.
+- Entre na conta do provedor que realmente guarda seus registros de treino.
+- Escolha um único caminho principal de importação por relógio ou ciclocomputador para evitar repasse duplicado do mesmo treino.
+- Decida se você precisa de sincronização contínua de atividades, dados diários de saúde, envio automático de 7 dias de treinos, importação pontual de histórico ou upload manual de arquivos.
+- Mantenha senhas e chaves de API privadas e digite-as apenas na janela oficial de conexão.
+- Anote a atividade mais recente já existente no Trainingload.ai para identificar facilmente o primeiro treino importado.
 
-## Compare importação de atividades, saúde e sincronização de treinos planejados
+## Compare importação de atividades, saúde e envio de treinos planejados
 
-| Plataforma | Importação de atividades | Sincronização saúde 24/7 | Sincronização de treinos planejados (saída) | Modelo de conexão |
+| Plataforma | Importação de atividades | Saúde diária | Envio de treinos planejados | Método de conexão |
 | --- | --- | --- | --- | --- |
-| **Garmin** | Novas atividades via OAuth; histórico antigo via ZIP / link | Sono, VFC, FC repouso, estresse, Body Battery, SpO2, passos | Sincronização automática em via dupla 7 dias (`exportPlannedWorkouts`, apenas Internacional `connect.garmin.com`) | Conexão OAuth + importação de arquivo |
-| **Intervals.icu** | Sincronização contínua + exportação | Sono, VFC, FC repouso (quando habilitado) | Sincronização automática 7 dias + sincronização bidirecional opcional de treinos planejados | OAuth ou chave de API (Cloud e Self-host) |
-| **COROS** | Sincronização contínua | Sono, VFC, FC repouso, passos (sincronização de saúde separada) | Sincronização automática em via dupla 7 dias (`exportPlannedWorkouts`) | Conexão OAuth |
-| **Suunto** | Sincronização contínua + exportação | Sono, FC, passos, recuperação | Sincronização automática em via dupla 7 dias via SuuntoPlus Guides (endurance) | Conexão OAuth |
-| **Wahoo** | Sincronização contínua + exportação | — | Sincronização automática em via dupla 7 dias (Corrida e Ciclismo) | Conexão OAuth |
-| **Apple Watch / Apple Saúde** | Importação de treinos HealthKit no iOS | Sono, VFC, FC repouso, SpO2, passos via iOS | Agendamento nativo iOS **WorkoutKit** no Apple Watch | Permissões no app iPhone |
-| **Strava** | Sincronização contínua (opção inicial 60 dias) + exportação | — | Não suportado pela API do Strava | Conexão OAuth |
-| **Polar** | Sincronização contínua (opção inicial 30 dias) | Atividade diária, FC, sono | Não suportado pela API Polar AccessLink | Conexão OAuth |
-| **FIT / TCX / GPX** | Envio manual de arquivos | — | Exportação FIT manual do treino ou do [Editor de treinos](/pt-BR/workout-editor) | Envio direto de arquivo |
+| **Garmin** | Novas atividades via OAuth; histórico antigo via ZIP ou link temporário | Sono, HRV, FC de repouso, estresse, Body Battery, SpO2, passos | Envio automático de 7 dias (apenas Internacional `connect.garmin.com`) | OAuth + importação de arquivos |
+| **Intervals.icu** | Importação e exportação contínuas | Sono, HRV, FC de repouso (quando habilitados) | Envio automático de 7 dias + sync bidirecional opcional de plano | OAuth ou chave de API (Cloud e Self-host) |
+| **COROS** | Importação contínua | Sono, HRV, FC de repouso, passos (sync de saúde separada) | Envio automático de 7 dias | OAuth |
+| **Suunto** | Importação e exportação contínuas | Sono, FC, passos, recuperação | Envio automático de 7 dias via SuuntoPlus Guides (endurance) | OAuth |
+| **Wahoo** | Importação e exportação contínuas | — | Envio automático de 7 dias (apenas Corrida e Ciclismo) | OAuth |
+| **Apple Watch / Apple Saúde** | Importação de treinos pelo Apple Saúde no iPhone | Sono, HRV, FC de repouso, SpO2, passos via iPhone | Agendado no Apple Watch pelo app de iPhone | Permissões do app no iPhone |
+| **Strava** | Importação contínua (últimos 60 dias opcionais) e exportação | — | Não suportado pela API do Strava | OAuth |
+| **Polar** | Importação contínua (últimos 30 dias opcionais) | Atividade diária, FC, sono | Não suportado pela API da Polar | OAuth |
+| **FIT / TCX / GPX** | Envio manual de arquivo | — | Exportação manual em FIT pelos detalhes do treino ou pelo [Editor de treinos](/pt-BR/workout-editor) | Envio direto |
 
-O Liftosaur também oferece envio manual individual de treinos de força quando configurado.
+Quando o Liftosaur está conectado, você também pode enviar manualmente sessões individuais de força.
 
-## Conecte um provedor
+## Conectar um provedor
 
-1. Abra **Conta → Conexões de terceiros** na web (ou **Eu → Menu → Autorização de dados** no celular) e selecione o cartão do provedor.
-2. Revise as direções de dados solicitadas: importação/exportação de atividades, sincronização de saúde e **Exportar treinos planejados** quando disponível.
-3. Autorize via OAuth ou informe a chave de API exigida.
-4. Salve as preferências de sincronização.
-5. Execute a sincronização inicial uma vez se a caixa oferecer essa opção.
-6. Abra **Atividades** para conferir o treino mais recente importado ou verifique o calendário do fabricante se ativou a sincronização de treinos planejados.
+1. Na web, abra **Conta → Conexões de terceiros** (no celular, **Eu → Menu → Autorização de dados**) e escolha um cartão de plataforma.
+2. Marque as direções desejadas: importação/exportação de atividades, sincronização de saúde e **Exportar treinos planejados** quando disponível.
+3. Autorize por OAuth ou informe sua chave de API.
+4. Salve as configurações.
+5. Rode a sincronização inicial uma vez se oferecida.
+6. Abra **Atividades** para confirmar que o treino mais recente chegou, ou verifique o calendário da plataforma externa se ativou o envio de treinos planejados.
 
-Nunca cole uma chave de API de provedor no Treinador IA, em notas de plano ou em capturas de suporte. Segredos salvos nunca voltam a ser exibidos ao cliente.
+Nunca cole uma chave de API no Treinador IA, em notas de treino ou em capturas de tela de suporte. Chaves salvas nunca voltam a ser exibidas por completo.
 
-## Sincronização inicial versus sincronização automática
+## Sincronização inicial, automática e envio de treinos
 
-A sincronização inicial importa uma janela recente elegível ou dispara um processo histórico. A sincronização automática acompanha eventos futuros do provedor, enquanto alguns provedores oferecem também uma reconciliação manual para notificações perdidas.
+A sincronização inicial busca uma janela recente elegível ou inicia uma importação histórica. A sincronização automática traz treinos futuros assim que você os conclui, e várias plataformas também oferecem o botão **Sincronizar agora** para uma atualização manual rápida.
 
-Na **entrega de treinos planejados**, ativar **Exportar treinos planejados** habilita tanto envios quase em tempo real a cada edição quanto a janela móvel diária de 7 dias por volta das 02:00 no horário local. Leia [Sincronizar treinos planejados com relógios e ciclocomputadores](/pt-BR/docs/guide/workout-sync-to-devices) para regras `LOSSLESS`/`DEGRADED`/`UNSUPPORTED`, mapeamento dos mais de 55 exercícios de força da Garmin e detalhes da reconciliação unidirecional.
+Para o **envio de treinos planejados**, ativar **Exportar treinos planejados** envia mudanças dos próximos 7 dias em segundos e completa de madrugada os novos dias que entram na janela. Veja [Sincronizar treinos planejados para relógios e ciclocomputadores](/pt-BR/docs/guide/workout-sync-to-devices) para entender como limitações de dispositivos viram notas de etapa, os mais de 55 exercícios de força mapeados na Garmin e as regras de edição.
 
-Durante uma importação grande de histórico:
+Durante uma importação histórica grande:
 
-- Aguarde o lote atual terminar antes de iniciar novamente.
-- Espere que as atividades apareçam aos poucos conforme cada item é processado.
-- Revise avisos de duplicidade em vez de reconectar repetidamente.
-- Verifique os dados na origem se algum fluxo de sensor estiver ausente.
+- Espere o lote atual terminar antes de iniciar outro.
+- As atividades podem aparecer aos poucos conforme os arquivos terminam de processar.
+- Confira os avisos de duplicidade em vez de desconectar e reconectar repetidas vezes.
+- Confira o registro original no app do fabricante sempre que algum sensor parecer ausente.
 
-## Importação de histórico Garmin e notas regionais
+## Importação histórica Garmin e observações regionais
 
-**O Trainingload.ai atualmente não consegue recuperar atividades gravadas antes da autorização pela conexão oficial Garmin OAuth. Desconectar e reconectar não preenche esse histórico.** Importe um ZIP de exportação completa da Garmin (ou seu link temporário de download), ou envie arquivos FIT, TCX ou GPX individuais para registros anteriores. Essa limitação não se aplica à Garmin Personal API em Self-host; siga o guia separado dela.
+**O OAuth oficial da Garmin não puxa atividades gravadas antes da autorização, e reconectar não recupera histórico antigo.** Use um ZIP exportado da Garmin (ou seu link temporário de exportação), ou envie arquivos FIT, TCX ou GPX individuais para sessões antigas. (Quem usa auto-hospedagem com a Garmin Personal API segue o guia próprio.)
 
-Na caixa da Garmin, **OAuth** recebe novas atividades, resumos autorizados de saúde 24/7 e (em contas **Garmin Connect International** `connect.garmin.com`) envia treinos planejados. **Importação de arquivo** fornece o histórico mais antigo. Contas da região China (`connect.garmin.cn`) não expõem a Training API da Garmin para envio automático de treinos.
+Na janela da Garmin, **OAuth** recebe novas atividades, resumos diários de saúde autorizados e (para **Garmin Connect International** `connect.garmin.com`) envia automaticamente os próximos 7 dias de treinos. **Importar arquivos** preenche o histórico anterior. Contas da região China (`connect.garmin.cn`) não expõem a Training API na nuvem da Garmin para envio automático de treinos.
 
 ## Como os treinos planejados sincronizam com o Intervals.icu?
 
-Tratam-se dos treinos agendados no calendário, não de atividades concluídas. Nas configurações de conexão do Intervals.icu, você pode ligar **Importar treinos planejados** e **Exportar treinos planejados** separadamente.
+Isso vale para treinos agendados no calendário, não para gravações concluídas. Nas configurações do Intervals.icu, você pode ativar **Importar treinos planejados** e **Exportar treinos planejados** separadamente.
 
-- **Importar treinos planejados** traz inclusões, edições e exclusões do Intervals.icu para seu plano principal no Trainingload.ai.
+- **Importar treinos planejados** traz inclusões, edições e exclusões do Intervals.icu para o Calendário do Trainingload.ai.
 - **Exportar treinos planejados** envia inclusões, edições e exclusões do Trainingload.ai para o Intervals.icu.
 
-**Com ambas as direções ligadas, exclusões também sincronizam.** Se a outra cópia não tiver sido alterada desde a última sincronização, excluir uma cópia também exclui a outra.
+**Com as duas direções ativadas, exclusões também sincronizam.** Se a outra cópia não mudou desde a última sincronização, apagar de um lado remove do outro.
 
-### O que acontece quando adiciono, edito ou excluo um treino?
+### O que acontece ao adicionar, editar ou excluir um treino?
 
-Esta tabela considera ambas as direções ativadas:
+Com ambas as direções ligadas:
 
 | O que você faz | O que acontece do outro lado |
 | --- | --- |
-| Adiciona um treino no Trainingload.ai | Um novo treino correspondente aparece no Intervals.icu. |
-| Adiciona um treino no Intervals.icu | Um novo treino correspondente aparece no Trainingload.ai. |
-| Altera apenas data, nome ou prescrição no Trainingload.ai | O treino correspondente no Intervals.icu é atualizado. |
-| Altera apenas data, nome ou prescrição no Intervals.icu | O treino correspondente no Trainingload.ai é atualizado. |
-| Exclui um treino no Trainingload.ai | A cópia do Intervals.icu é excluída se não mudou. Se mudou, a cópia editada é mantida. |
-| Exclui um treino no Intervals.icu | A cópia do Trainingload.ai é excluída se não mudou. Se mudou, a cópia editada é mantida. |
+| Adiciona um treino no Trainingload.ai | Um treino correspondente aparece no Intervals.icu. |
+| Adiciona um treino no Intervals.icu | Um treino correspondente aparece no Trainingload.ai. |
+| Edita data, nome ou etapas no Trainingload.ai | O treino correspondente no Intervals.icu é atualizado. |
+| Edita data, nome ou etapas no Intervals.icu | O treino correspondente no Trainingload.ai é atualizado. |
+| Exclui um treino no Trainingload.ai | A cópia no Intervals.icu é excluída, salvo se foi editada desde a última sync; se foi editada, é mantida. |
+| Exclui um treino no Intervals.icu | A cópia no Trainingload.ai é excluída, salvo se foi editada desde a última sync; se foi editada, é mantida. |
 
-### Qual versão prevalece se eu editar ambas as cópias?
+### Qual versão prevalece se eu editar as duas cópias?
 
-Depende da direção sincronizada naquele momento:
+Depende da direção que rodar:
 
 - Importar do Intervals.icu usa a versão do Intervals.icu.
 - Exportar para o Intervals.icu usa a versão do Trainingload.ai.
 
-A sincronização automática diária importa antes de exportar. Se ambas as cópias já tiverem sido editadas quando essa execução começar, a versão do Intervals.icu tem prioridade. Para não sobrescrever alterações, termine de editar de um lado, deixe sincronizar e só depois continue do outro.
+A sincronização automática diária importa antes de exportar; logo, se os dois lados mudaram antes dessa execução, o Intervals.icu prevalece. Para evitar sobrescrever edições, edite de um lado, espere a sincronização terminar e só então continue no outro.
 
-### Por que uma cópia ainda existe depois de eu excluir a outra?
+### Por que uma cópia continua lá depois que apaguei a outra?
 
-A cópia restante foi editada após a última sincronização. Essas edições são preservadas, os dois treinos param de atualizar um ao outro e a sincronização não recria imediatamente a cópia excluída. Treinos concluídos ou vinculados a uma atividade real também mantêm seu histórico.
+Porque a cópia restante foi editada depois da última sincronização. O Trainingload.ai preserva essas edições, encerra o vínculo entre as duas cópias e não recria imediatamente o item apagado. Sessões concluídas e treinos já vinculados a uma atividade também preservam seu histórico.
 
 ## Desconectar
 
-Desconectar interrompe futuras sincronizações e remove a credencial ativa. Normalmente não apaga atividades já importadas. Exclua uma atividade separadamente apenas após verificar que ela não é a única cópia que deseja manter.
+Desconectar interrompe sincronizações futuras e remove credenciais salvas, mantendo intactas as atividades já importadas. Só exclua uma atividade individual se tiver certeza de que não precisa mais dela.
 
 ## Verifique a conexão
 
-- O cartão do provedor exibe **Conectado** com seu ícone oficial arredondado.
-- Reabrir a janela exibe suas configurações salvas de importação, saúde e sincronização de treinos planejados.
-- Uma sincronização manual retorna resultado concluído ou enfileirado em vez de erro de autorização.
-- As atividades importadas mostram o selo de origem esperado em **Atividades**.
+- O cartão do provedor mostra **Conectado**.
+- Reabrir a janela exibe suas opções salvas de importação, saúde e treinos planejados.
+- Uma sincronização manual entra na fila ou termina sem erro de autorização.
+- Treinos importados exibem o selo esperado da plataforma em **Atividades**.
 
 ## Solução de problemas
 
-### A autorização volta com o cartão desconectado
+### A autorização volta para um cartão desconectado
 
-Confirme que você aprovou todas as permissões solicitadas e que o navegador retornou para a mesma conta Trainingload.ai. Tente novamente a partir do cartão do provedor em vez de reutilizar uma URL antiga. Em conexões por chave de API, substitua uma chave expirada ou revogada na janela.
+Confirme que aprovou todas as permissões solicitadas e que o navegador voltou para a mesma conta Trainingload.ai. Recomece pelo cartão do provedor em vez de reaproveitar um link antigo. Se usa chave de API, substitua uma chave expirada ou revogada dentro da janela.
 
-### A conexão funciona mas nenhuma atividade aparece
+### Conectado, mas não aparecem atividades
 
-Verifique a janela elegível de datas e o tipo de atividade indicados pelo provedor. Execute uma vez a sincronização inicial ou manual disponível e aguarde o processamento. Se a origem estiver fora da janela suportada, exporte como FIT, TCX ou GPX e envie o arquivo manualmente.
+Verifique a janela inicial e as modalidades suportadas pela plataforma, rode uma sincronização inicial ou manual e aguarde o processamento. Para treinos antigos fora da janela, exporte arquivos FIT, TCX ou GPX e envie manualmente.
 
 ### O mesmo treino aparece mais de uma vez
 
-Identifique o ícone de origem em cada atividade. Mantenha uma única rota principal — por exemplo, importação direta do COROS ou COROS encaminhado via Strava — e desative a rota duplicada antes de importar mais histórico.
+Confira os selos de origem nas cópias duplicadas, mantenha uma única rota principal por relógio (por exemplo, COROS direto em vez de COROS mais Strava) e desative o caminho extra antes de importar mais histórico.
 
 ### Faltam frequência cardíaca, potência, GPS ou detalhes de força
 
-Abra o treino primeiro na plataforma de origem. O Trainingload.ai não pode importar um fluxo que o provedor não disponibilizou. Se o dado existir na origem, aguarde o fim do processamento e tente uma reconciliação quando disponível.
+Confira primeiro o treino original no app do fabricante. Séries não gravadas ou não compartilhadas pela plataforma de origem não podem ser importadas; se os dados estiverem lá, espere o processamento e rode uma sincronização manual.
 
-### Os treinos planejados não aparecem no meu relógio
+### Treinos planejados não aparecem no relógio
 
-Verifique se **Exportar treinos planejados** está ativado, se o treino está publicado nos próximos 7 dias no **Calendário** e se o relógio sincronizou com o aplicativo do fabricante. Veja [Sincronizar treinos planejados com relógios e ciclocomputadores](/pt-BR/docs/guide/workout-sync-to-devices).
+Confirme que **Exportar treinos planejados** está ligado, que a sessão está publicada no **Calendário** nos próximos 7 dias e que seu relógio sincronizou com o app do fabricante. Veja [Sincronizar treinos planejados para relógios e ciclocomputadores](/pt-BR/docs/guide/workout-sync-to-devices).
 
 ## Perguntas frequentes
 
-### Quais integrações com apps de treino o Trainingload.ai suporta?
+### Quais plataformas de treino o Trainingload.ai suporta?
 
-Strava, Polar, COROS, Intervals.icu, Suunto, Wahoo e Garmin (OAuth + importação de histórico) são suportados no Cloud, além de Apple Saúde / Apple Watch WorkoutKit pelo app de iPhone e envio manual de arquivos FIT/TCX/GPX.
+O Cloud suporta Strava, Polar, COROS, Intervals.icu, Suunto, Wahoo e Garmin (OAuth mais importação histórica), além de Apple Saúde / Apple Watch pelo app de iPhone e uploads manuais de FIT, TCX e GPX.
 
 ### Quais plataformas suportam envio automático de treinos planejados?
 
-Garmin Connect International, Intervals.icu, Wahoo, COROS e Suunto suportam sincronização em nuvem em via dupla de 7 dias via `exportPlannedWorkouts`, enquanto o Apple Watch recebe treinos agendados nativamente via WorkoutKit no app de iPhone.
+Garmin Connect International, Intervals.icu, Wahoo, COROS e Suunto suportam envio automático de 7 dias via **Exportar treinos planejados**, e o Apple Watch recebe os próximos treinos pelo app de iPhone do Trainingload.ai.
 
-### Posso ativar duas integrações para o mesmo relógio?
+### Posso conectar duas plataformas para o mesmo relógio?
 
-Pode, mas evite importar duas vezes a mesma gravação concluída. Escolha uma única rota principal de importação — por exemplo, Garmin direto, não Garmin mais encaminhamento via Strava — antes de importar histórico.
+Sim, apenas evite importar a mesma sessão concluída duas vezes. Escolha uma rota principal de importação—como Garmin direto em vez de Garmin mais Strava—antes de importar o histórico.
 
 ## Próximos passos
 
-- Siga [Conectar Strava, Garmin e COROS](/pt-BR/docs/guide/connect-third-party-platforms) para autorização, primeira sincronização e importação de histórico Garmin.
-- Configure a entrega de 7 dias nos dispositivos em [Sincronizar treinos planejados com relógios e ciclocomputadores](/pt-BR/docs/guide/workout-sync-to-devices).
-- Leia [Conectar dados](/pt-BR/docs/guide/connect-data) para entender ingestão, processamento, duplicidades e identidade de origem.
-- [Explore todos os conversores GPX, FIT e TCX](/pt-BR/converter) se precisar de um arquivo portátil antes do envio.
+- Siga [Conectar Strava, Garmin e COROS](/pt-BR/docs/guide/connect-third-party-platforms) para autorização, primeira sincronização e importação histórica da Garmin.
+- Configure o envio de 7 dias para o relógio em [Sincronizar treinos planejados para relógios e ciclocomputadores](/pt-BR/docs/guide/workout-sync-to-devices).
+- Leia [Conectar dados de treino](/pt-BR/docs/guide/connect-data) para verificar processamento, duplicatas e selos de origem.
+- [Explore todos os conversores de GPX, FIT e TCX](/pt-BR/converter) se precisar converter arquivos antes do envio.

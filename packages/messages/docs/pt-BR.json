@@ -3678,7 +3678,7 @@
             "Treino de hoje",
             "Feedback recente"
           ],
-          "preview": "Prévia da home e do plano"
+          "preview": "Prévia da visão geral e do plano"
         },
         "context": {
           "title": "Calendário, carga e revisão com AI",
@@ -3813,8 +3813,8 @@
           "icon": "Bot",
           "summary": "A AI lê o plano, workouts reais, carga e sinais de prontidão antes de explicar o que deveria mudar.",
           "bullets": [
-            "Revisão diária",
-            "Revisão semanal",
+            "Análise do treino",
+            "Check-in semanal de tendência",
             "Evidência explicada"
           ],
           "cta": "Usar AI para ajustar carga"
@@ -4066,7 +4066,7 @@
             "Dados não anexados pelo Trainingload.ai: seu nome, endereço de e-mail, ID da conta, trilha GPS completa e amostras brutas do HealthKit. Seu próprio texto ainda pode conter informações identificáveis ou sensíveis, portanto não inclua dados desnecessários para a solicitação.",
             "Finalidade e uso pelo provedor: os dados são enviados para gerar a resposta do Treinador, o plano, o ajuste ou a revisão solicitados por você. Os termos públicos atuais do DeepSeek informam que, após criptografia segura e desidentificação estrita e irreversível, ele pode usar entradas e saídas em extensão mínima para fornecer, manter, operar, desenvolver ou aprimorar seus serviços. Não afirmamos que o DeepSeek ofereça retenção zero ou treinamento zero.",
             "Armazenamento: o Trainingload.ai armazena comandos enviados, transcrições, respostas geradas, planos e revisões na sua conta para fornecer o recurso e o histórico. Conversas com o Treinador permanecem até que você exclua a conversa ou a conta; revisões e planos permanecem vinculados ao respectivo registro até que esse registro ou a conta sejam excluídos, observados os requisitos legais de retenção.",
-            "Controle: você pode recusar a IA e continuar usando recursos sem IA. É possível revogar a permissão em App Móvel: Eu > Privacidade e IA ou Web: Configurações da conta > Privacidade e IA; isso bloqueia novas solicitações de IA e revisões automáticas, mas não apaga resultados já existentes. Uma mudança de provedor ou alteração relevante no aviso exige nova permissão.",
+            "Controle: você pode recusar a IA e continuar usando recursos sem IA. É possível revogar a permissão em App Móvel: Eu > Privacidade e IA ou Web: Configurações da conta > Privacidade e IA; isso bloqueia novas solicitações de IA, mas não apaga resultados já existentes. Uma mudança de provedor ou alteração relevante no aviso exige nova permissão.",
             "Salvaguardas e limites: as solicitações usam transporte criptografado, identificadores diretos de conta são removidos do contexto de treino gerado e o conteúdo de IA não é copiado para um provedor separado de observabilidade de IA. As respostas de IA podem conter imprecisões e têm caráter informativo e de apoio ao treino, não substituindo diagnóstico ou orientação médica."
           ],
           "note": "Para solicitar exclusão junto ao provedor referente a uma requisição de IA, entre em contato com support@trainingload.ai. Avaliaremos e encaminharemos as solicitações aplicáveis conforme o processo do provedor e a legislação vigente."
@@ -6290,7 +6290,7 @@
     "pricingPreview": {
       "eyebrow": "Grátis e assinaturas",
       "title": "Comece grátis, assine quando precisar do treinador de IA",
-      "subtitle": "Planos oficiais, calendário e análises básicas são grátis. Conclua a conta para receber {days} dias de PLUS e {credits} créditos. PLUS e PRO incluem exatamente os mesmos recursos; apenas a cota mensal muda para 4.000 ou 10.000 créditos."
+      "subtitle": "Planos oficiais, calendário e análises básicas são grátis. Conclua a conta para receber {days} dias de PLUS e {credits} créditos. PLUS e PRO incluem exatamente os mesmos recursos; apenas os créditos mensais mudam para 4.000 ou 10.000 créditos."
     },
     "sections": {
       "coreFeatures": "Recursos principais",
@@ -8200,7 +8200,7 @@
     }
   },
   "commonLinks": {
-    "demoOverviewBack": "Voltar ao início",
+    "demoOverviewBack": "Voltar à Visão geral",
     "home": "Início",
     "tools": "Ferramentas",
     "allTools": "Todas as ferramentas",
@@ -8430,7 +8430,7 @@
     "ui": {
       "eyebrow": "Coach AI",
       "title": "Um coach AI deve entender seu plano, não apenas responder perguntas.",
-      "subtitle": "Trainingload.ai é construído ao redor do plano de treino. A AI revisa treinos reais, carga e sinais de prontidão para apoiar revisões diárias, semanais e ajustes que você confirma.",
+      "subtitle": "Trainingload.ai é construído ao redor do plano de treino. A IA analisa treinos reais, carga e sinais de prontidão para apoiar feedback dos treinos, check-ins semanais e ajustes que você confirma.",
       "primary": "Começar com o coach AI",
       "secondary": "Entender carga de treino",
       "workflowTitle": "Um ciclo de planejamento em que pessoas e AI colaboram",
@@ -8806,9 +8806,9 @@
         "items": [
           "Todos os recursos básicos do plano gratuito",
           "{credits} créditos de assinatura por mês",
-          "Conversas com o coach de IA e acesso somente leitura às revisões anteriores",
+          "Conversas com o Treinador IA sobre treinos e tendências de carga",
           "Treinador de IA ao seu lado, com sugestões dinâmicas de ajuste",
-          "Análise de atividade por IA sob demanda",
+          "Análise de atividade individual no chat do Treinador IA",
           "Análises mais profundas de condicionamento e zonas"
         ]
       },
@@ -8948,13 +8948,13 @@
           "pro": "y"
         },
         {
-          "label": "Acesso somente leitura às revisões anteriores",
+          "label": "Memória do atleta e histórico de conversas do Treinador IA",
           "free": "n",
           "plus": "y",
           "pro": "y"
         },
         {
-          "label": "Análise AI para uma única atividade",
+          "label": "Análise de atividade individual no chat do Treinador IA",
           "free": "n",
           "plus": "y",
           "pro": "y"
@@ -8985,7 +8985,7 @@
         }
       ]
     },
-    "creditNote": "Os créditos dependem da entrada, cache e saída reais. O modo padrão usa 1× e o profundo 3×. Análises de atividades sob demanda e conversas com o coach de IA consomem créditos conforme o uso real; revisões anteriores permanecem disponíveis para leitura.",
+    "creditNote": "Os créditos dependem da entrada, cache e saída reais. O modo padrão usa 1× e o profundo 3×. As conversas com o Treinador IA consomem créditos conforme o uso real e nunca gastam créditos automaticamente em segundo plano.",
     "creditPacks": {
       "title": "Pacotes de créditos",
       "subtitle": "Adicione créditos quando precisar sem mudar sua assinatura.",

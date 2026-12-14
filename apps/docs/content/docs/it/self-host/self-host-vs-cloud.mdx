@@ -1,68 +1,68 @@
 ---
-title: Self-host vs Cloud
-description: Confronta configurazione, archiviazione dei dati, importazione delle attività, costi AI e manutenzione per scegliere la versione più adatta a te.
-seoTitle: "Trainingload.ai self-host vs Cloud: quale versione scegliere?"
-seoDescription: "Confronta Trainingload.ai Cloud e self-hosting per configurazione, posizione dei dati, file locali, AI BYOK, integrazioni, backup, aggiornamenti e gestione."
+title: Self-hosted vs Cloud
+description: Confronta impegno di configurazione, archiviazione dati, importazione attività, costi AI e manutenzione per scegliere la versione giusta per te.
+seoTitle: "Trainingload.ai Self-Hosted vs Cloud: Quale Scegliere?"
+seoDescription: Confronta Trainingload.ai Cloud e self-hosting per configurazione, sede dei dati, file locali, AI BYOK, integrazioni, backup, aggiornamenti e disponibilità.
 keywords:
   [
-    "self-host vs cloud",
-    "distribuzione Trainingload.ai",
-    "dati di allenamento locali",
-    "AI BYOK",
+    "self-hosted vs cloud",
+    "deploy Trainingload.ai",
+    "dati allenamento locali",
+    "BYOK AI",
   ]
 ---
 
-# Self-host vs Cloud
+# Self-hosted vs Cloud
 
-Scegli Cloud per iniziare subito a usare Trainingload.ai. Scegli il self-hosting se vuoi conservare i tuoi dati di allenamento sul tuo computer o server e sei disposto a installare e mantenere l'applicazione.
+Scegli Cloud se vuoi aprire l’app e iniziare subito ad allenarti. Scegli il self-hosting se vuoi conservare i tuoi dati di allenamento sul tuo computer o server e sei a tuo agio nel gestire in autonomia aggiornamenti e backup.
 
 ## Confronto rapido
 
-| Cosa conta per te | Cloud | Self-host |
+| Cosa conta per te | Cloud | Self-hosted |
 | --- | --- | --- |
-| Per iniziare | Apri l'app e crea un account | Scarica un pacchetto di release e segui la guida di installazione sul tuo dispositivo |
-| Dove risiedono i dati | Servizio Cloud di Trainingload.ai | Il tuo dispositivo, inclusi attività, piani e file caricati |
-| Importare e inviare allenamenti | Collega le piattaforme supportate (OAuth) per sync attività/salute più invio automatico su 7 giorni degli allenamenti pianificati a 6 piattaforme (Garmin, Intervals.icu, Wahoo, COROS, Suunto e Apple Watch WorkoutKit via iOS), oppure carica file attività | Carica file FIT/GPX/TCX, collega **Intervals.icu** (chiave API personale, inclusa sync allenamenti pianificati) oppure collega **Garmin Personal API** (attività e dati salute in sola lettura) |
-| Usare il Coach AI | Coach AI a doppio contenitore (pannello laterale + `/ai-coach`), memoria `athlete.md` e revisione AI on-demand delle attività inclusi nel tuo piano account | Disattivata per impostazione predefinita; configura il tuo provider BYOK compatibile OpenAI per sbloccare lo stesso Coach AI a doppio contenitore, memoria `athlete.md` e revisione AI on-demand |
-| Account | Usa il tuo account Cloud | Una sola persona per istanza in self-host |
-| Backup e ripristino | Trainingload.ai gestisce il servizio Cloud | Salvi tu i backup e li ripristini quando necessario |
-| Aggiornamenti software | Trainingload.ai aggiorna il servizio | Segui la guida di aggiornamento per installare una nuova release |
+| Per iniziare | Apri l’app e crea un account | Scarica un pacchetto release firmato e installalo sul tuo dispositivo |
+| Dove risiedono i dati | Trainingload.ai Cloud | Il tuo dispositivo, incluse attività, piani e file caricati |
+| Importazione allenamenti e invio sessioni | Sincronizzazione OAuth per attività e metriche salute, invio automatico a 7 giorni degli allenamenti pianificati verso 6 piattaforme (Garmin, Intervals.icu, Wahoo, COROS, Suunto e Apple Watch via iOS), più caricamento file | Carica file FIT/GPX/TCX, collega **Intervals.icu** con chiave API personale (inclusa la sincronizzazione degli allenamenti pianificati), oppure collega **Garmin Personal API** (attività e dati salute in sola lettura) |
+| Uso del Coach AI | Coach AI (pannello laterale e spazio `/ai-coach`), memoria atleta a lungo termine e suggerimenti AI di Oggi inclusi nel tuo piano | Disattivato per impostazione predefinita; configura il tuo provider compatibile OpenAI per usare lo stesso Coach AI, memoria atleta a lungo termine e suggerimenti AI di Oggi |
+| Account | Account Cloud su web e mobile | Una sola persona per istanza self-hosted, accessibile via app web locale |
+| Backup e ripristino | Gestiti da Trainingload.ai | Li crei, li conservi fuori dall’host e li ripristini tu |
+| Aggiornamenti software | Gestiti automaticamente da Trainingload.ai | Verifichi e applichi le nuove release seguendo la guida di aggiornamento |
 
 ## Quale si adatta alle tue esigenze?
 
-**Scegli Cloud** se vuoi dedicare il tuo tempo ad allenarti e analizzare le sessioni, senza installare software, eseguire aggiornamenti o gestire i backup manualmente.
+**Scegli Cloud** se vuoi dedicare il tempo ad allenarti e analizzare le sessioni senza occuparti di Docker, aggiornamenti o backup esterni—oppure se fai affidamento sulle app mobile e sull’invio OAuth degli allenamenti agli orologi.
 
-**Scegli il self-hosting** se vuoi archiviare in autonomia i tuoi dati di allenamento, puoi mantenere un dispositivo su cui eseguire l'applicazione e ti occupi di aggiornamenti e backup. Il self-hosting è per uso personale; una singola istanza non può ospitare più utenti.
+**Scegli self-hosting** se vuoi il controllo locale dei tuoi dati di allenamento, hai una macchina che puoi tenere in ordine e sei disposto a eseguire backup e aggiornamenti periodici. Il self-hosting è progettato per uso personale e supporta un solo utente per istanza.
 
 ## Verifica come importerai gli allenamenti
 
-Il self-hosting attualmente supporta:
+Il self-hosting supporta tre modi per importare dati:
 
-- caricamento di file attività **FIT, GPX e TCX**;
-- collegamento a **Intervals.icu** tramite chiave API personale (attività, wellness e sincronizzazione allenamenti pianificati);
-- collegamento a **Garmin Personal API** tramite chiave API personale (attività completate in sola lettura e metriche salute/recupero 24×7 mostrate nelle schede salute della Home e nel Coach AI; non invia allenamenti pianificati a Garmin).
+- caricare file di attività **FIT, GPX e TCX**;
+- collegare **Intervals.icu** con una chiave API personale (attività, metriche di benessere e sincronizzazione degli allenamenti pianificati);
+- collegare **Garmin Personal API** con una chiave API personale (attività completate in sola lettura più sonno, HRV e metriche di recupero 24×7 mostrate nelle schede salute della Panoramica e nel Coach AI; non invia allenamenti pianificati verso Garmin).
 
-Se fai affidamento su una specifica piattaforma di allenamento — in particolare l’invio di allenamenti pianificati solo OAuth verso Garmin, Wahoo, COROS o Suunto —, controlla prima [Collegare i dati](/it/docs/guide/connect-data) e le [impostazioni di connessione self-host](/it/docs/self-host/configuration#connect-intervalsicu). Cloud e self-hosting offrono metodi di connessione diversi. Se un'altra piattaforma consente di esportare un file attività supportato, puoi caricarlo manualmente.
+Se conti sull’invio OAuth degli allenamenti pianificati verso Garmin, Wahoo, COROS o Suunto, controlla [Collega dati](/it/docs/guide/connect-data) e le [impostazioni di connessione self-host](/it/docs/self-host/configuration#connect-intervalsicu) prima di decidere. Le piattaforme prive di connettore diretto su self-host—come COROS—possono comunque essere importate tramite file FIT/GPX/TCX esportati o passando da Intervals.icu.
 
-**Il self-hosting è solo web/desktop e non include un’app Apple Watch autonoma.** Su Cloud, l’app mobile iOS supporta la sincronizzazione degli allenamenti pianificati su Apple Watch tramite WorkoutKit.
+**Il self-hosting è solo web e non include un’app autonoma per Apple Watch.** Per sincronizzare gli allenamenti pianificati su Apple Watch tramite WorkoutKit, usa Cloud con l’app iOS.
 
-## Come funziona l'AI e quanto costa
+## Come funziona l’AI e quanto costa
 
-L'AI è disattivata per impostazione predefinita. Puoi usare tutte le funzionalità non AI senza configurarla. Per usare il Coach AI, scegli un provider nelle impostazioni e inserisci la tua chiave API; consulta [Configura l'AI nel client](/it/docs/self-host/configuration#configure-ai-in-the-client).
+L’AI è disattivata per impostazione predefinita e tutte le funzioni non AI funzionano senza di essa. Per attivare il Coach AI, scegli un provider nelle impostazioni e inserisci la tua chiave API; vedi [Configura l’AI nell’app](/it/docs/self-host/configuration#configure-ai-in-the-app).
 
-Il self-hosting non utilizza abbonamenti né crediti AI di Trainingload.ai Cloud. Il provider AI che scegli ti addebita direttamente l'uso delle API.
+Il self-hosting non utilizza abbonamenti Cloud o crediti AI di Trainingload.ai. Il provider AI che scegli ti addebita direttamente l’utilizzo API.
 
-Quando usi un servizio AI esterno, le informazioni di allenamento necessarie per quella richiesta vengono inviate a quel provider. Installare l'applicazione in locale non fa eseguire in locale un servizio AI esterno. Anche la sincronizzazione con una piattaforma di allenamento richiede una connessione internet.
+Quando attivi un provider AI esterno, il contesto di allenamento necessario per rispondere alla tua domanda viene inviato a quel provider—ospitare l’app in locale non fa girare in locale un modello AI esterno. Anche la sincronizzazione con Intervals.icu o Garmin richiede una connessione internet.
 
-## Cosa dovrai gestire
+## Cosa dovrai mantenere
 
-- Mantenere spazio libero sufficiente sul dispositivo e avviare l'applicazione quando ti serve.
-- Eseguire un backup prima di ogni aggiornamento e conservarne una copia fuori dal dispositivo su cui gira l'applicazione.
-- Verificare che i backup siano ripristinabili, così da avere una copia funzionante in caso di guasto.
-- Seguire la [guida alla gestione e agli aggiornamenti](/it/docs/self-host/operations) per aggiornare l'applicazione.
+- Mantieni spazio su disco libero sull’host e avvia l’istanza quando ti serve.
+- Esegui un backup prima di ogni aggiornamento e conserva una copia fuori dalla macchina host.
+- Prova periodicamente a ripristinare un backup per essere certo che funzioni prima che serva davvero.
+- Segui la [guida di gestione e aggiornamento](/it/docs/self-host/operations) per applicare gli aggiornamenti.
 
-## Prossimo passo
+## Passo successivo
 
-Per Cloud, [apri l'app](https://app.trainingload.ai/en) e segui [Per iniziare](/it/docs/guide/getting-started) per importare la tua prima attività.
+Per Cloud, [apri l’app](https://app.trainingload.ai/en) e segui [Primi passi](/it/docs/guide/getting-started) per importare la tua prima attività.
 
-Per il self-hosting, inizia dalla [guida all'installazione](/it/docs/self-host/installation). Installazione, backup e aggiornamento sono trattati ciascuno nella propria guida dedicata.
+Per il self-hosting, inizia dalla [guida all’installazione](/it/docs/self-host/installation). Installazione, configurazione, backup e aggiornamento hanno ciascuno una guida dedicata.

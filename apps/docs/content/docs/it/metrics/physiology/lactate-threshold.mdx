@@ -13,11 +13,15 @@ keywords:
   - "passo di soglia"
 ---
 
+import { DocsToolCtaCard } from "@/components/DocsToolCtaCard";
+
 # Soglia lattacida (LT)
 
-Nell'allenamento quotidiano molti atleti considerano la **soglia lattacida (LT)** una parente stretta della **[soglia anaerobica (AnT)](/it/docs/metrics/physiology/anaerobic-threshold)**. Più precisamente: spesso indicano una fascia di intensità simile, ma **definizione e metodo di misura differiscono**, quindi i numeri non coincidono sempre.
+Nell’allenamento quotidiano molti atleti considerano la **soglia lattacida (LT)** una parente stretta della **[soglia anaerobica (AnT)](/it/docs/metrics/physiology/anaerobic-threshold)**. Più precisamente: spesso indicano una fascia di intensità simile, ma **definizione e metodo di misura differiscono**, quindi i numeri non coincidono sempre.
 
 ## Definizione e test
+
+Hai misurato il lattato ematico a ogni step di un test incrementale? Usa il [Calcolatore curva del lattato](/it/lactate-curve-calculator) per confrontare i metodi ed esportare un report. Per stime da gara e test sul campo, usa il separato [Calcolatore soglia lattacida](/it/lactate-threshold-calculator).
 
 - **LT**: spesso determinata tramite **prelievi di lattato ematico** durante un test incrementale.
   - Si raccolgono piccoli campioni ogni pochi minuti.
@@ -28,9 +32,54 @@ Nell'allenamento quotidiano molti atleti considerano la **soglia lattacida (LT)*
 
 Anche se la terminologia varia (LT, AnT, OBLA, ecc.), il messaggio pratico più utile per allenarti è:
 
-- È un riferimento concreto per la **massima intensità costante che riesci a sostenere a lungo** (spesso descritta come «circa un'ora», ma con ampia variabilità individuale).
+- È un riferimento concreto per la **massima intensità costante che riesci a sostenere a lungo** (spesso descritta come «circa un’ora», ma con ampia variabilità individuale).
 - È un ottimo ancoraggio per gli **allenamenti di soglia** (ripetute regolari, blocchi tempo/soglia, ecc.).
 - Aiuta a impostare le **zone di frequenza cardiaca, passo e potenza**, purché tu mantenga costante nel tempo lo stesso protocollo di test.
+
+Se ti alleni già con FTP, frequenza cardiaca di soglia o passo di soglia, pensa alla soglia lattacida come alla lente fisiologica dietro quegli stessi riferimenti.
+
+<DocsToolCtaCard
+  title="Ancora le tue zone di allenamento alla soglia attuale"
+  description={
+    <>
+      La misura diretta del lattato ematico richiede in genere un laboratorio o un
+      protocollo a step, ma puoi stimare FTP, CP, passo di soglia e zone di
+      allenamento dalle prestazioni recenti e rifinirli con il feedback delle sessioni.
+    </>
+  }
+  primary={{
+    href: "/it/lactate-threshold-calculator",
+    label: "Stima la soglia lattacida →",
+  }}
+  secondary={{
+    href: "/it/heart-rate-zones-calculator",
+    label: "Calcola le zone cardio →",
+  }}
+/>
+
+## Soglia lattacida vs. soglia anaerobica vs. FTP
+
+Questi termini vengono spesso confusi perché descrivono tutti il margine superiore dell’intensità sostenibile, pur partendo da dati diversi:
+
+| Concetto | Prospettiva principale | Input tipico | Uso principale in allenamento |
+| :--- | :--- | :--- | :--- |
+| Soglia lattacida (LT) | Risposta del lattato ematico | Test incrementale + prelievo ematico | Individuare dove il lattato inizia ad accumularsi costantemente |
+| Soglia anaerobica (AnT) | Punto di svolta ventilatorio / metabolico | Scambi gassosi o test lattato | Individuare il confine tra lavoro stazionario e non stazionario |
+| FTP / CP | Modello di prestazione | Test di potenza o file attività | Impostare le zone di potenza e valutare lo sforzo sostenibile |
+| Passo di soglia / VDOT | Prestazione di corsa | Risultati gara o test da campo | Impostare i passi di allenamento e i riferimenti gara |
+
+Nell’allenamento quotidiano non serve ossessionarsi sull’etichetta più pura. Scegli un **riferimento di soglia ripetibile e tracciabile** che guidi le tue sessioni e aggiornalo nel tempo con lo stesso metodo.
+
+## Come stimare la soglia lattacida
+
+Dal metodo più diretto al più pratico, gli approcci comuni includono:
+
+- **Test del lattato ematico in laboratorio**: misura diretta, ma richiede strumentazione e prelievi.
+- **Test degli scambi gassosi**: individua le soglie ventilatorie, spesso abbinato al test del VO₂max.
+- **Test sul campo**: prove a cronometro da 30 minuti, gare recenti o stime del passo di soglia per la corsa; test potenza da 20 o 30 minuti o modello CP per il ciclismo.
+- **Calibrazione continua in allenamento**: combina frequenza cardiaca, passo/potenza, RPE e fatica per confermare se un’intensità obiettivo è davvero sostenibile.
+
+Quando rivedi i blocchi di allenamento in Trainingload.ai, leggi le variazioni della soglia insieme a [CTL](/it/docs/metrics/pmc/chronic-training-load), [ATL](/it/docs/metrics/pmc/acute-training-load), [TSB](/it/docs/metrics/pmc/training-stress-balance), fatica percepita ed esecuzione delle sessioni: una soglia più alta accompagnata da fatica crescente non indica automaticamente migliore prontezza, mentre una soglia stabile con passo più veloce a parità di battiti può segnalare maggiore economia e durabilità aerobica.
 
 ## Come Trainingload.ai utilizza la soglia lattacida
 
@@ -41,17 +90,23 @@ Trainingload.ai usa la soglia lattacida come riferimento pratico, non come un si
 - **Monitoraggio del trend**: i progressi nella soglia hanno più senso quando li leggi insieme a CTL, ATL, TSB e a sforzi recenti confrontabili.
 - **Prima la costanza**: un test da campo ripetibile è spesso più utile di una stima perfetta ma isolata.
 
+## Come usarla in allenamento
+
+- **Allenamenti di soglia**: mantieni sforzi regolari attorno a LT, FTP o passo di soglia per aumentare la frazione di capacità aerobica sostenibile.
+- **Impostazione delle zone**: costruisci le zone di potenza, frequenza cardiaca e passo attorno a una soglia attuale anziché lasciare vecchi riferimenti.
+- **Strategia di gara**: la gestione del ritmo su 10K, mezza maratona e triathlon dipende strettamente dalla tenuta in soglia.
+- **Evita di sovrainterpretare un singolo test**: sonno, caldo, vento, alimentazione e fatica pre-test spostano il risultato di una singola giornata—affidati ai trend su più prove.
+
 ## Perché il lattato conta
 
-Il lattato in sé non è una «tossina»: è un sottoprodotto della glicolisi ed è anche un carburante. Quando l'intensità sale, i processi fisiologici che accompagnano l'accumulo di lattato si associano però alla sensazione di bruciore e al calo di forza. La LT è preziosa perché collega l'**intensità** alla sua **sostenibilità**, non solo alla fatica percepita.
+Il lattato in sé non è una «tossina»: è un sottoprodotto della glicolisi ed è anche un carburante. Quando l’intensità sale, i processi fisiologici che accompagnano l’accumulo di lattato si associano però alla sensazione di bruciore e al calo di forza. La LT è preziosa perché collega l’**intensità** alla sua **sostenibilità**, non solo alla fatica percepita.
 
 ## Strumenti e documentazione correlata
 
-Hai misurato il lattato ematico a ogni step di un test incrementale? Usa il [Calcolatore curva del lattato](/it/lactate-curve-calculator) per confrontare i metodi ed esportare un report. Le stime da gara e da test sul campo restano disponibili nel [calcolatore della soglia lattacida](/it/lactate-threshold-calculator).
-
-- [Stima la soglia lattacida per le decisioni sul carico di allenamento](/it/lactate-threshold-calculator)
-- [Calcola le zone di carico basate sulla frequenza cardiaca](/it/heart-rate-zones-calculator)
-- [Calcola le zone di carico basate sulla potenza](/it/power-zones-calculator)
+- [Calcolatore curva del lattato](/it/lactate-curve-calculator)
+- [Calcolatore soglia lattacida](/it/lactate-threshold-calculator)
+- [Calcolatore zone di frequenza cardiaca](/it/heart-rate-zones-calculator)
+- [Calcolatore zone di potenza](/it/power-zones-calculator)
 - [Zone di passo](/it/docs/metrics/pace/zones)
 
 ## Riferimenti

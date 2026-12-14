@@ -1,92 +1,82 @@
 ---
 title: Gare
-description: Aggiungi gare ed eventi competitivi, imposta importanza e obiettivo, valuta l'impatto sul piano e gestisci annullamento o ripristino senza trasformare la gara in un semplice allenamento.
-keywords: ["calendario gare", "pianificazione competizioni", "impatto gara piano allenamento"]
+description: Aggiungi le gare obiettivo su Trainingload.ai, imposta priorità e traguardi, osserva come una gara interagisce con gli allenamenti vicini e gestisci conflitti del giorno gara, annullamento o ripristino.
+keywords: ["calendario gare", "pianificazione competizioni", "impatto gara sul piano di allenamento"]
 ---
 
 # Gare
 
-Gli eventi competitivi restano indipendenti dai piani di allenamento. In questo modo una gara può guidare le decisioni sul piano senza fingere di essere una normale sessione programmata.
+Salva le gare in programma in **Calendario → Gare** affinché i conti alla rovescia compaiano direttamente sulla tua linea temporale e aiutino sia te sia il Coach AI a pianificare lo scarico ed evitare sovrapposizioni il giorno della gara. Le gare restano separate dagli allenamenti normali: non serve mai fingere una gara inserendola come seduta ordinaria.
 
 ## Prima di iniziare
 
-- Verifica la data ufficiale dell'evento, l'orario di partenza locale e il fuso orario.
-- Decidi se si tratta di una gara test a bassa priorità o di una gara obiettivo chiave da proteggere.
-- Tieni l'evento distinto da eventuali allenamenti pianificati nello stesso giorno.
-- Inserisci un tempo obiettivo solo se è un traguardo reale e non una previsione priva di basi.
+- Verifica la data ufficiale della gara, l'orario di partenza locale e il fuso orario.
+- Decidi se si tratta di una gara di passaggio o di una gara chiave (A-race) che merita uno scarico dedicato.
+- Inserisci un tempo obiettivo solo quando hai un traguardo concreto; lascialo vuoto se stai ancora decidendo.
 
-## Aggiungere una gara
+## 1. Aggiungi una gara manualmente
 
-Apri **Calendario → Gare** (`/competitions`) e seleziona **Aggiungi gara**. Inserisci:
+Apri **Calendario → Gare**, fai clic su **Aggiungi gara** e compila:
 
-- Nome della gara.
-- Data o intervallo di date.
-- Orario di inizio e fuso orario insieme quando conta l'ora esatta di partenza.
-- Sport e definizione facoltativa dello sport.
-- Distanza quando pertinente.
-- Importanza: bassa, media, alta o critica.
-- Tipo di obiettivo, incluso il tempo obiettivo se selezionato.
-- Località e note.
+- Nome della gara e data (o intervallo di date).
+- Orario di partenza e fuso orario insieme quando conta l'ora esatta dello start.
+- Sport e sottotipo opzionale.
+- Distanza, importanza (bassa, media, alta o critica), tipo di obiettivo e tempo obiettivo opzionale.
+- Luogo e note personali.
 
-Usa l'importanza per esprimere quanto il piano deve proteggere quell'evento. Non contrassegnare ogni gara come critica: più eventi critici ravvicinati creano un conflitto reale di pianificazione, non una priorità maggiore.
+L'importanza segnala quanta protezione di recupero e scarico merita quella gara. Evita di segnare ogni evento come critico: due gare critiche ravvicinate creano un compromesso reale che conviene chiarire in anticipo.
 
 <DocsScreenshot
   id="competition-event-details"
   title="Dettaglio gara e impatto sul piano"
-  description="L'evento rimane indipendente mentre tempistica, importanza e obiettivo orientano la revisione del piano principale."
+  description="La gara resta separata dagli allenamenti ordinari mostrando conto alla rovescia, priorità e obiettivo per guidare la preparazione pre-gara."
   route="Calendario → Gare → Dettagli gara"
 />
 
-## Crea o aggiorna gare con il Coach AI
+## 2. Aggiungi o aggiorna gare con il Coach AI
 
-Puoi anche comunicare al **Coach AI** (nel pannello laterale destro o su `/ai-coach`) i dettagli di una prossima gara — ad esempio data, distanza, importanza o tempo obiettivo — oppure chiedergli di aggiornare o annullare un evento esistente.
+Puoi anche segnalare una nuova gara al **Coach AI** (nel pannello laterale destro o nella pagina completa del Coach AI) — con data, distanza, importanza e obiettivo — oppure chiedergli di aggiornare o annullare una gara esistente:
 
-- Il Coach AI prepara la modifica della gara come proposta sotto il gruppo **Gare** nella barra di conferma unificata sopra il campo di testo.
-- Controlla data, priorità e obiettivo (puoi cliccare la riga per esaminare i dettagli o rimuovere un singolo elemento con `×`), poi clicca **Conferma modifiche** per salvare.
-- Ogni volta che una bozza di allenamento cade nella data di una gara, la barra di conferma segnala un badge di conflitto **Gara** e apre una finestra di conferma secondaria con le date in conflitto prima di applicare.
+- Il Coach AI mette in attesa la modifica nel gruppo **Gare** della barra **Modifiche in sospeso** sopra la casella di testo.
+- Controlla data, priorità e obiettivo (fai clic su `×` per scartare ciò che non vuoi), poi fai clic su **Conferma modifiche** per salvare.
+- Se una bozza di allenamento cade nel giorno della gara, la barra evidenzia il conflitto e apre una seconda conferma con l'elenco delle date sovrapposte, così non pianifichi mai sopra una gara per errore.
 
-## Controllare l'evento
+## 3. Controlla conti alla rovescia e impatto sul piano
 
-Dopo il salvataggio verifica conto alla rovescia, data, sport, obiettivo e importanza. La gara compare anche nel calendario e nelle viste giornaliere corrispondenti.
+Una volta salvata, la gara mostra conto alla rovescia, data, sport, obiettivo e importanza direttamente nel Calendario e nei dettagli del giorno. Trainingload.ai evidenzia inoltre come la gara si colloca rispetto alle sedute pianificate vicine — come guida per la tua revisione, senza mai eliminare automaticamente gli allenamenti in conflitto alle tue spalle.
 
-Trainingload.ai può valutare l'impatto sul piano attuale in base alla finestra dell'evento e agli allenamenti programmati nei giorni vicini. Questa valutazione è un supporto decisionale, non una garanzia automatica che ogni sessione in conflitto debba essere rimossa.
+## 4. Risolvi un conflitto nel giorno della gara
 
-## Risolvere un conflitto nel giorno di gara
+Quando una gara e un allenamento pianificato cadono nella stessa data:
 
-Quando un allenamento pianificato e una gara cadono nello stesso giorno:
+1. Ricontrolla la data della gara e il fuso orario.
+2. Decidi se la gara sostituisce l'allenamento o si affianca a una breve sgambata.
+3. Sposta, modifica o elimina esplicitamente l'allenamento in conflitto nel Calendario.
+4. Verifica i giorni immediatamente prima e dopo la gara per assicurarti che scarico e recupero siano coerenti.
+5. Una volta chiarita la priorità, chiedi al Coach AI di preparare una proposta per la settimana di gara o lo scarico da confermare.
 
-1. Verifica che data e fuso orario dell'evento siano corretti.
-2. Decidi se la gara sostituisce l'allenamento, copre uno stimolo simile o convive con una sessione leggera separata.
-3. Modifica, salta o sposta esplicitamente l'allenamento pianificato.
-4. Controlla l'intensità e i giorni di recupero nei giorni adiacenti.
-5. Chiedi al Coach AI di preparare nella barra di conferma un adattamento di scarico o della settimana di gara una volta chiarita la priorità della competizione.
+## 5. Annulla, ripristina o elimina una gara
 
-## Aggiornare in sicurezza
+- **Annulla**: conserva il record della gara come riferimento rimuovendola dalle gare attive in programma.
+- **Ripristina**: riporta nel calendario una gara precedentemente annullata.
+- **Elimina**: rimuove definitivamente la voce — utile soprattutto per refusi o duplicati.
 
-I record delle gare utilizzano aggiornamenti con controllo di versione. Se un'altra richiesta ha modificato l'evento, aggiorna la pagina e controlla la versione più recente prima di salvare nuovamente.
+Se un altro dispositivo ha aggiornato la stessa gara mentre la tenevi aperta, ti verrà chiesto di aggiornare prima di salvare affinché le modifiche più recenti non vadano sovrascritte.
 
-## Annullare, ripristinare o eliminare
+## Verifica la configurazione della gara
 
-- **Annulla (Cancel)** conserva il record dell'evento ma lo rimuove dallo stato di gara pianificata.
-- **Ripristina (Restore)** riattiva un evento annullato quando torna rilevante.
-- **Elimina (Delete)** rimuove definitivamente il record e va riservato a inserimenti errati o temporanei.
-
-## Verifica il risultato
-
-- L'evento compare nell'anno e nel giorno di calendario corretti.
-- Conto alla rovescia e ora locale sono esatti.
-- Distanza obiettivo, data e tempo target sono corretti.
-- L'impatto sul piano corrente si carica quando esiste un piano nell'intervallo.
-- I conflitti con gli allenamenti del giorno di gara risultano visibili anziché risolti silenziosamente.
+- La gara appare nell'anno e nella data corretti con conto alla rovescia e orario di partenza locale accurati.
+- Distanza, importanza e tempo obiettivo corrispondono ai tuoi piani.
+- Eventuali sovrapposizioni con allenamenti pianificati sono ben visibili sul Calendario così da poterle risolvere consapevolmente.
 
 ## Risoluzione dei problemi
 
-- **Il conto alla rovescia è sbagliato:** verifica insieme data evento, ora di inizio, fuso orario dell'evento e fuso orario dell'account.
-- **L'evento non compare nel calendario:** assicurati che non sia annullato e che l'intervallo di date visibile lo includa.
-- **L'impatto sul piano non si carica:** verifica che un piano corrente si sovrapponga alla finestra dell'evento e aggiorna eventuali versioni non aggiornate di piano o gara.
-- **Un conflitto sembra irrisolto:** sposta, salta o modifica esplicitamente l'allenamento pianificato; l'evento non modifica silenziosamente il piano.
-- **Un aggiornamento genera conflitto:** ricarica l'evento e riapplica la modifica sull'ultima versione.
+- **Il conto alla rovescia è sfasato di ore o di un giorno:** verifica insieme data della gara, orario di partenza, fuso orario della gara e fuso orario dell'account.
+- **La gara non compare nel Calendario:** assicurati che non sia stata annullata e di aver scorso fino all'intervallo di date corretto.
+- **L'impatto sul piano non viene mostrato:** verifica di avere allenamenti programmati vicino alle date della gara e aggiorna se hai appena modificato il calendario da un altro dispositivo.
+- **Sul giorno di gara compare ancora un allenamento pianificato:** aggiungere una gara non elimina mai automaticamente gli allenamenti esistenti — sposta, modifica o elimina quella seduta direttamente dal Calendario.
+- **Il salvataggio segnala che la gara è cambiata altrove:** aggiorna per caricare i dettagli più recenti e riapplica la tua modifica.
 
-## Prossimo passo
+## Prossimi passi
 
-Consulta [Creare un piano di allenamento](/it/docs/guide/create-training-plan) oppure chiedi al [Coach AI](/it/docs/guide/ai-coach) di preparare una bozza tarata sulla gara da confermare.
+- Popola la tua preparazione in [Costruisci il tuo piano di allenamento](/it/docs/guide/create-training-plan), oppure chiedi al [Coach AI](/it/docs/guide/ai-coach) di preparare uno scarico su misura prima della gara per la tua conferma.

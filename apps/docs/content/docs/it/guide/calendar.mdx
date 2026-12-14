@@ -1,139 +1,139 @@
 ---
-title: "Calendario: lo spazio del tuo piano principale unico"
-description: Gestisci il tuo piano principale unico sul Calendario — imposta Marcatori giornalieri, aggiungi o sposta allenamenti sul posto, collega attività completate e rivedi dal vivo le proposte del Coach AI con evidenziazione pulsante.
-seoTitle: "Calendario allenamenti: piano principale, Marcatori giornalieri e sync"
-seoDescription: Usa il Calendario come spazio centrale del tuo piano principale unico — scorrimento infinito, Marcatori giornalieri, modifiche dirette degli allenamenti, collegamento attività e sync con il pannello laterale AI.
+title: "Calendario: programma, segnala e segui i tuoi allenamenti"
+description: Gestisci il programma sul Calendario—aggiungi Marcatori giornalieri per riposo o viaggi, crea o sposta allenamenti sul posto, collega attività completate e rivedi fianco a fianco i suggerimenti del Coach AI.
+seoTitle: "Guida al Calendario Allenamenti: Marcatori e Coach AI"
+seoDescription: Usa il Calendario di Trainingload.ai per scorrere settimane passate e future, segnare riposo o malattia con i Marcatori giornalieri, collegare attività e confermare modifiche AI.
 keywords:
   [
     "calendario allenamenti",
-    "calendario piano principale unico",
+    "programma allenamento calendario",
     "marcatori giornalieri calendario",
-    "collegare attività allenamento",
-    "sync calendario coach AI",
+    "collega attività allenamento",
+    "sync calendario Coach AI",
   ]
 ---
 
-# Calendario: lo spazio del tuo piano principale unico
+# Calendario: programma, segnala e segui i tuoi allenamenti
 
-Il **Calendario** (`/calendar`) è lo spazio principale del tuo piano di allenamento continuo unico. Allenamenti pianificati, attività completate, **Marcatori giornalieri** e gare obiettivo convivono sulla stessa linea temporale per programmare, adattare e confrontare piano e realtà in un unico posto.
+Il **Calendario** è il punto in cui si riunisce l’intera timeline dei tuoi allenamenti. Sessioni pianificate, attività completate, **Marcatori giornalieri** e gare obiettivo convivono sulla stessa griglia così puoi programmare, spostare e confrontare piano e svolto senza saltare da una schermata all’altra.
 
-[Apri il Calendario nella Demo](https://demo.trainingload.ai/en/calendar) per consultare allenamenti di esempio, Marcatori giornalieri e attività collegate. Salvare modifiche, collegamenti o Marcatori giornalieri richiede il tuo account.
+Vuoi prima guardare dati di esempio? [Apri il Calendario nella Demo](https://demo.trainingload.ai/en/calendar). Per salvare modifiche, Marcatori giornalieri o collegamenti attività serve il tuo account.
 
 ## Prima di iniziare
 
-- Verifica il fuso orario del tuo account in [Profilo, soglie e zone](/it/docs/guide/profile-thresholds-zones) affinché allenamenti e attività sincronizzate cadano nelle date locali corrette.
-- Attendi che le attività appena importate o sincronizzate completino l’elaborazione (**Ready**) prima di collegarle o confrontare il carico settimanale.
-- Apri **Calendario** dalla barra laterale sinistra su web, macOS Personal e iPad in orizzontale, oppure tocca la scheda **Settimana** su iPhone.
+- Controlla il fuso orario dell’account in [Profilo, soglie e zone](/it/docs/guide/profile-thresholds-zones) affinché allenamenti pianificati e registrazioni sincronizzate cadano nelle date locali giuste.
+- Lascia terminare l’elaborazione (**Pronta**) delle attività appena sincronizzate o caricate prima di collegarle o leggere i totali settimanali di carico.
+- Apri **Calendario** dalla navigazione principale su web, macOS Personal e iPad; su iPhone usa le schede **Piano** o **Settimana**.
 
-## 1. Naviga la linea temporale a scorrimento infinito
+## 1. Scorri le settimane passate e future
 
-Sul web, il Calendario si apre ancorato alla **settimana odierna** con scorrimento verticale continuo lungo settimane passate e future:
+Su web e iPad, il Calendario si apre centrato su **questa settimana** e scorre fluidamente verso lo storico in alto e verso le settimane di gara future in basso:
 
-- **Indicatori visivi delle date**: giorni passati, oggi e giorni futuri utilizzano sfondi distinti, mentre i badge di inizio mese mantengono l’orientamento durante lo scorrimento su lunghi orizzonti.
-- **Ritorno rapido**: clicca **Oggi** in qualsiasi momento per tornare subito alla settimana corrente.
-- **Pannello del giorno selezionato**: clicca qualsiasi cella di data per aprire l’ispettore destro del giorno, passando da **Allenamento** (sessioni pianificate e Marcatori giornalieri) ad **Attività** (sessioni registrate), oppure apri la pagina completa del giorno (`/day/[date]`).
+- **Passato, oggi e futuro a colpo d’occhio**: una sfumatura discreta separa giorni passati, oggi e giorni futuri, con etichette chiare a ogni cambio mese.
+- **Torna subito a oggi**: clicca **Oggi** in qualsiasi momento per rientrare sulla settimana corrente.
+- **Pannello dettagli giorno**: clicca qualsiasi casella data per aprire il pannello a destra e alternare tra **Allenamento** (sessioni pianificate e Marcatori giornalieri) e **Attività** (sessioni registrate), oppure aprire la vista completa del giorno.
 
 <DocsScreenshot
   id="calendar-plan-actual"
-  title="Visualizza insieme sessioni pianificate, attività completate e contesto settimanale"
-  description="Calendario a scorrimento infinito ancorato alla settimana odierna, che distingue giorni passati, oggi e futuri accanto al pannello Allenamento del giorno selezionato."
-  imageAlt="Griglia del Calendario con sfondi per passato, oggi e futuro, allenamenti del piano principale, attività completate e pannello Allenamento del giorno"
+  title="Vedi insieme sessioni pianificate, attività completate e contesto della settimana"
+  description="Il Calendario si apre sulla settimana corrente, distinguendo giorni passati, oggi e futuri accanto al pannello Allenamento del giorno selezionato."
+  imageAlt="Griglia Calendario con sfumatura passato, oggi e futuro, allenamenti pianificati, attività completate e pannello Allenamento del giorno"
   route="Calendario → Seleziona un giorno"
-  demoLabel="Apri il calendario Demo"
+  demoLabel="Apri il calendario della Demo"
 />
 
-## 2. Esamina e collega le attività completate
+## 2. Controlla e collega le attività completate
 
-Un allenamento pianificato e un’attività completata nella stessa data restano record distinti finché non vengono collegati. Passa il pannello del giorno su **Attività** per controllare durata, distanza, sport e carico, poi apri l’allenamento pianificato e scegli **Collega attività** quando rappresentano la stessa sessione:
+Un allenamento pianificato e un’attività registrata nello stesso giorno restano separati finché non li colleghi. Passa il pannello del giorno su **Attività** per verificare durata, distanza, sport e carico, poi apri la sessione pianificata e clicca **Collega attività**:
 
-1. Controlla orario di inizio, sport e durata in [Dettaglio attività](/it/docs/guide/activity-detail) se sono presenti più registrazioni lo stesso giorno.
-2. Seleziona la registrazione corrispondente e attendi la conferma. Se era già associata a un altro allenamento, leggi l’avviso **Sostituire il collegamento?** prima di proseguire.
-3. Lascia scollegate le attività extra o non pianificate così restano visibili sia l’esecuzione del piano sia il lavoro aggiuntivo.
-4. Per annullare un collegamento errato, scegli **Rimuovi collegamento** — scollega la sessione senza eliminare l’attività registrata.
+1. Se hai registrato più sessioni nello stesso giorno, controlla prima ora di inizio, sport e durata in [Dettaglio attività](/it/docs/guide/activity-detail).
+2. Seleziona la registrazione corrispondente e attendi la conferma. Se quella registrazione è già collegata a un altro allenamento, leggi l’avviso **Sostituire collegamento?** prima di procedere.
+3. Lascia non collegate le sessioni extra o fuori programma così restano chiari sia l’aderenza al piano sia il volume bonus.
+4. Per annullare un collegamento errato clicca **Rimuovi collegamento**—la tua attività registrata resta intatta.
 
 <DocsScreenshot
   id="calendar-activity-details"
-  title="Passa ad Attività per verificare la registrazione prima di collegarla"
-  description="Il pannello del giorno selezionato sulla scheda Attività mostra metriche e carico registrati per confermare l’identità prima di collegare la sessione pianificata."
-  imageAlt="Pannello del giorno selezionato nel Calendario sulla scheda Attività con il riepilogo di un allenamento completato"
+  title="Passa ad Attività per controllare lo svolto prima di collegarlo"
+  description="Il pannello del giorno selezionato passato su Attività mostra metriche registrate e carico per confermare la registrazione giusta prima del collegamento."
+  imageAlt="Pannello del giorno sul Calendario nella scheda Attività con il riepilogo di un allenamento completato"
   route="Calendario → Giorno selezionato → Attività"
-  demoLabel="Apri il calendario Demo"
+  demoLabel="Apri il calendario della Demo"
 />
 
-## 3. Segnala i vincoli con i Marcatori giornalieri
+## 3. Segna riposo, malattia o viaggi con i Marcatori giornalieri
 
-Anziché mettere in pausa un intero piano quando imprevisti interrompono l’allenamento, etichetta direttamente le date interessate sul Calendario con i **Marcatori giornalieri**:
+Quando malattia, infortunio, viaggi o un giorno di riposo interrompono la settimana, non serve fermare il piano—segna semplicemente quelle date con i **Marcatori giornalieri**:
 
-- Apri il menu di una data (o il controllo Marcatore giornaliero nel pannello del giorno) e scegli **`REST`**, **`SICK`**, **`INJURED`**, **`VACATION`** o **`NOTE`**, aggiungendo una breve nota facoltativa.
-- I marcatori compaiono direttamente sulla griglia e si sincronizzano automaticamente con **Home** (Suggerimento di oggi) e **Coach AI**.
-- Il Coach AI legge i tuoi Marcatori giornalieri prima di proporre nuove sessioni, evita di programmare su quelle date per impostazione predefinita e mostra un avviso esplicito di conflitto se uno spostamento cade su un giorno marcato.
+- Apri il menu di una data (o il selettore Marcatori nel pannello giorno) e scegli **Riposo**, **Malato**, **Infortunato**, **Vacanza** o **Nota**, con una breve nota facoltativa.
+- I marcatori compaiono direttamente sulla griglia del calendario e si sincronizzano in automatico con la **Panoramica** (Suggerimento di oggi) e il **Coach AI**.
+- Il Coach AI evita per impostazione predefinita di inserire allenamenti su date marcate e mostra un chiaro avviso di conflitto se una modifica proposta ci finisce sopra.
 
 <DocsScreenshot
   id="calendar-day-markers"
-  title="Aggiungi e visualizza Marcatori giornalieri direttamente sulla griglia"
-  description="Il Calendario mostra marcatori REST, SICK, INJURED, VACATION e NOTE sulla griglia con un selettore diretto per aggiungerli, modificarli o rimuoverli."
-  imageAlt="Griglia del Calendario con Marcatori giornalieri REST e VACATION e selettore aperto"
+  title="Aggiungi e consulta i Marcatori giornalieri direttamente sul calendario"
+  description="Il Calendario mostra i marcatori Riposo, Malato, Infortunato, Vacanza e Nota sulla griglia con un selettore diretto per aggiungerli, modificarli o rimuoverli."
+  imageAlt="Griglia Calendario con marcatori Riposo e Vacanza e selettore Marcatori giornalieri aperto"
   route="Calendario → Marcatori giornalieri"
-  demoLabel="Apri il calendario Demo"
+  demoLabel="Apri il calendario della Demo"
 />
 
-## 4. Aggiungi, modifica e riprogramma i prossimi allenamenti [#adjust-upcoming-workouts]
+## 4. Aggiungi, modifica e sposta gli allenamenti futuri [#adjust-upcoming-workouts]
 
-Ogni modifica agisce direttamente sul tuo piano principale unico — senza procedure guidate separate per costruire piani:
+Ogni modifica al programma avviene direttamente sul Calendario:
 
-- **Aggiungi un allenamento sul posto**: clicca **+ Aggiungi allenamento** su una data oppure fai clic destro sulla cella per aprire l’editor visuale endurance o forza (vedi [Editor manuale allenamenti](/it/docs/planning/manual-workout-editor) e [Allenamenti di forza](/it/docs/planning/strength-workouts)).
-- **Aggiungi un template ufficiale**: apri **Calendario → Template ufficiali** (`/plans/templates`) per vedere l’anteprima e inserire un intero template di corsa nei giorni liberi o scelti con zero crediti AI.
-- **Sposta o modifica un singolo allenamento**: trascina una sessione futura su un’altra data oppure apri il suo menu per **Sposta allenamento**, **Modifica allenamento** o eliminarlo. Gli allenamenti passati completati o collegati ad attività restano protetti da sovrascritture massive accidentali.
-- **Raggruppa più modifiche in una bozza**: apri **Adatta programma** dal menu di una data per spostare, modificare, aggiungere o rimuovere più sessioni future insieme in un’unica bozza verificabile. Confronta date originali e proposte fianco a fianco, salva la bozza se vuoi completarla dopo e clicca **Conferma modifiche al piano** quando sei pronto.
+- **Aggiungi un allenamento sul posto**: clicca **+ Aggiungi allenamento** su una casella data (oppure apri il menu data) per aprire l’editor endurance o forza (vedi [Editor manuale allenamenti](/it/docs/planning/manual-workout-editor) e [Allenamenti di forza](/it/docs/planning/strength-workouts)).
+- **Aggiungi un template ufficiale**: apri **Calendario → Template ufficiali** per guardare l’anteprima e aggiungere un piano completo di corsa a zero crediti AI e senza sovrascrivere le sessioni esistenti.
+- **Sposta o modifica una sessione**: trascina un allenamento futuro su un’altra data, oppure apri il suo menu per **Sposta allenamento**, **Modifica allenamento** o eliminarlo. Le sessioni passate completate o collegate ad attività restano protette da modifiche accidentali in blocco.
+- **Raggruppa più modifiche in una bozza**: scegli **Adatta calendario** dal menu di una data per raccogliere spostamenti, modifiche, aggiunte o rimozioni in un’unica bozza revisionabile. Confronta date originali e nuove fianco a fianco, salva per finire dopo se serve e clicca **Conferma modifiche al piano** quando sei pronto.
 
 <DocsScreenshot
   id="calendar-adjustment-entry"
-  title="Apri creazione allenamenti, Marcatori giornalieri e azioni di programma da qualsiasi data"
-  description="Fai clic destro o apri il menu su una data del calendario per aggiungere un allenamento, impostare un Marcatore giornaliero o modificare in blocco le prossime sessioni."
-  imageAlt="Menu di data del Calendario con opzioni per aggiungere allenamento, Marcatore giornaliero e adattare il programma"
+  title="Apri creazione allenamento, Marcatori giornalieri e azioni calendario da qualsiasi data"
+  description="Fai clic destro o apri il menu di una data per aggiungere un allenamento, impostare un Marcatore giornaliero o spostare in blocco le prossime sessioni."
+  imageAlt="Menu data del Calendario con opzioni per aggiungere allenamento, Marcatore giornaliero e adattamento programma"
   route="Calendario → Menu data"
-  demoLabel="Apri il calendario Demo"
+  demoLabel="Apri il calendario della Demo"
 />
 
 <DocsScreenshot
   id="calendar-adjustment-draft"
-  title="Rivedi le modifiche al programma in sospeso prima di confermare"
-  description="Spostamenti e modifiche preparati evidenziano date originali e proposte per verificare ritmo settimanale e carico prima dell’applicazione."
-  imageAlt="Calendario con una bozza di adattamento programma in sospeso e date originali e proposte evidenziate"
-  route="Calendario → Bozza programma in sospeso"
-  demoLabel="Apri il calendario Demo"
+  title="Rivedi le modifiche in sospeso prima di confermare"
+  description="Gli spostamenti e le modifiche in sospeso evidenziano date originali rispetto a quelle proposte per controllare ritmo e carico settimanale prima di applicarli."
+  imageAlt="Calendario con bozza di adattamento in sospeso che evidenzia date originali e proposte"
+  route="Calendario → Bozza modifiche calendario"
+  demoLabel="Apri il calendario della Demo"
 />
 
-### Sincronizzazione live con evidenziazione pulsante dal pannello laterale Coach AI
+### Rivedi fianco a fianco i suggerimenti del Coach AI sul Calendario
 
-Mentre consulti il Calendario su desktop, apri il pannello destro **Trainingload AI** per discutere e rimodellare le prossime settimane senza perdere di vista la griglia:
+Su desktop, apri il pannello laterale destro **Trainingload AI** mentre guardi il Calendario per discutere gli adattamenti senza lasciare la griglia:
 
-- Chiedi al Coach AI di spostare, aggiungere, accorciare o rimandare sessioni — le modifiche vengono raccolte nella barra **Modifiche in sospeso** in fondo al pannello laterale.
-- Clicca qualsiasi modifica di allenamento proposta o scheda calendario nel pannello laterale: il Calendario scorre automaticamente a quella data ed **evidenzia in modo pulsante** il giorno e la sessione di destinazione affinché tu possa verificare conflitti e carico circostante prima di cliccare **Conferma modifiche**.
+- Chiedi al Coach AI di aggiungere, spostare, accorciare o rimandare sessioni—le modifiche proposte si raccolgono nella barra **Modifiche in sospeso** in fondo al pannello laterale.
+- Clicca su qualsiasi allenamento o scheda calendario suggerita nel pannello: il Calendario scorre automaticamente a quella data ed **evidenzia** giorno e sessione interessati così puoi controllare il carico circostante prima di cliccare **Conferma modifiche**.
 
-Su iPad in orizzontale, usa **Adatta programma** nella barra degli strumenti del calendario per rivedere bozze multi-allenamento, oppure tocca **Sposta allenamento** su una singola scheda per spostarla direttamente o passare la domanda al Coach AI.
+Su iPad usa **Adatta calendario** nella barra del calendario per rivedere bozze in blocco, oppure tocca **Sposta allenamento** su una singola scheda per spostarla direttamente o chiedere aiuto al Coach AI.
 
-## 5. Controlla i riepiloghi di carico settimanale e mensile
+## 5. Controlla i riepiloghi di carico settimanali e mensili
 
-Confronta durata, distanza e carico pianificati rispetto a quelli effettivi nella settimana o nel mese visibile prima di decidere se modificare le prossime sessioni. Verifica sempre quale ambito rappresenta il riepilogo (settimana corrente vs mese visibile) e controlla se un carico previsto o effettivo mancante dipende da soglie mancanti o elaborazione incompleta anziché da zero allenamento.
+Prima di aggiungere o tagliare sessioni future, consulta il riepilogo settimanale o mensile sul Calendario per confrontare durata, distanza e carico pianificati vs reali. Se il carico previsto o reale è vuoto, controlla le soglie salvate o lo stato di elaborazione dell’attività anziché leggere un dato mancante come carico zero.
 
 ## Verifica lo stato del calendario
 
-- La settimana odierna è ancorata correttamente e gli allenamenti pianificati corrispondono a **Home** e alla scheda **Piano** su mobile.
-- Riposo, malattia, infortunio o viaggi mostrano **Marcatori giornalieri** accurati.
-- Le attività completate sono collegate solo alle sessioni pianificate che hanno davvero eseguito.
-- Ogni allenamento aggiunto, spostato o confermato tramite Coach AI compare nelle date locali attese senza alterare lo storico completato.
+- Il Calendario si apre su questa settimana e mostra gli stessi allenamenti futuri di **Panoramica** web, **Calendario** iPad e scheda **Piano** su iPhone.
+- I giorni di riposo, malattia, infortunio o viaggio correnti riportano i **Marcatori giornalieri** giusti.
+- Le attività completate sono collegate solo alle sessioni pianificate che hanno effettivamente svolto.
+- Gli allenamenti aggiunti, spostati o confermati dal Coach AI compaiono sulle date locali corrette mentre le sessioni passate completate restano intatte.
 
 ## Risoluzione dei problemi
 
-- **Un’attività compare nella data sbagliata:** confronta orario registrato e fuso orario dell’attività con il fuso orario di visualizzazione dell’account prima di spostare un allenamento pianificato.
-- **Un allenamento non può essere spostato o modificato in blocco:** gli allenamenti completati, passati o collegati ad attività sono protetti da modifiche massive silenziose; scollega o ispeziona singolarmente la sessione se occorre una correzione.
-- **Una conferma del programma fallisce con conflitto di versione (`409`):** un’altra scheda, dispositivo o azione del Coach AI ha aggiornato il piano principale dopo il caricamento della pagina. Aggiorna per caricare lo stato più recente e ricontrolla le modifiche rimanenti.
-- **Il carico atteso o effettivo è vuoto:** controlla le soglie dello sport in [Profilo, soglie e zone](/it/docs/guide/profile-thresholds-zones) e verifica che l’attività abbia raggiunto **Ready**.
-- **Le modifiche sono disabilitate nella Demo:** la Demo è in sola lettura; accedi al tuo account per aggiungere allenamenti, impostare Marcatori giornalieri o collegare attività.
+- **Un’attività compare sulla data sbagliata:** confronta l’orario registrato dell’attività con il fuso orario dell’account prima di spostare un allenamento pianificato.
+- **Un allenamento non si può spostare o eliminare in blocco:** le sessioni completate, passate o collegate a un’attività sono protette dalle modifiche in blocco per preservare lo storico; apri o scollega singolarmente quella sessione se richiede una correzione.
+- **La conferma segnala che il programma è stato aggiornato altrove:** un’altra scheda, dispositivo o sessione del Coach AI ha salvato prima sul calendario. Aggiorna per caricare la versione più recente, verifica le modifiche rimaste e conferma di nuovo.
+- **Carico previsto o reale vuoto:** verifica le soglie dello sport in [Profilo, soglie e zone](/it/docs/guide/profile-thresholds-zones) e controlla che l’attività abbia terminato l’elaborazione (**Pronta**).
+- **Le modifiche sono disabilitate nella Demo:** la Demo è in sola lettura; accedi con il tuo account per salvare allenamenti, Marcatori o collegamenti.
 
 ## Prossimi passi
 
-- Scopri come funzionano il pannello laterale e la barra di conferma in 6 gruppi in [Coach AI](/it/docs/guide/ai-coach).
+- Scopri come collaborare con il pannello laterale in [Coach AI](/it/docs/guide/ai-coach).
 - Costruisci sessioni strutturate di endurance o forza con [Editor manuale allenamenti](/it/docs/planning/manual-workout-editor).
-- Segui l’esecuzione quotidiana e il carico settimanale in [Gestisci il tuo piano principale](/it/docs/guide/manage-active-plan).
+- Segui esecuzione giornaliera e carico settimanale in [Gestisci il tuo piano principale](/it/docs/guide/manage-active-plan).

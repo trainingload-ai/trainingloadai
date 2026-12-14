@@ -1,36 +1,37 @@
 ---
-title: Diagnosticare problemi con attività, carico e dati di recupero
-description: Parti dal sintomo visibile per risalire al dato mancante o allo stato di elaborazione prima di modificare soglie, sorgenti del carico o decisioni di allenamento.
-seoTitle: "Attività o carico di allenamento mancanti? Guida alla diagnosi"
-seoDescription: "Diagnostica attività mancanti, carico di allenamento assente, dati di recupero ed errori di elaborazione risalendo dal sintomo alla sorgente dati."
-keywords: ["dati attività mancanti", "carico di allenamento mancante", "problemi sincronizzazione attività", "dati di recupero"]
+title: Risolvi problemi di attività, carico e dati di recupero
+description: Risali alla causa reale di allenamenti mancanti, carico vuoto, sonno o HRV assenti e problemi di sincronizzazione con l’orologio prima di modificare le impostazioni.
+seoTitle: "Attività o Carico Mancanti? Guida alla Risoluzione"
+seoDescription: Diagnostica passo dopo passo attività mancanti, carico di allenamento vuoto, dati di recupero assenti e sincronizzazione sull’orologio prima di cambiare soglie o connessioni.
+keywords: ["dati attività mancanti", "carico allenamento mancante", "problemi sincronizzazione attività", "dati recupero"]
 ---
 
-# Diagnosticare problemi con attività, carico e dati di recupero
+# Risolvi problemi di attività, carico e dati di recupero
 
-## Parti dal sintomo
+Quando un allenamento non compare, il carico resta vuoto, sonno o HRV sono assenti o una sessione pianificata non arriva sull’orologio, evita di modificare subito le soglie o scollegare tutto. Parti dal sintomo qui sotto per individuare la causa reale in pochi minuti.
 
-| Sintomo | Cosa controllare per prima cosa | Guida successiva probabile |
+## Parti da ciò che vedi sullo schermo
+
+| Cosa vedi | Controlla prima questo | Guida dettagliata |
 | --- | --- | --- |
-| L'attività manca | Connessione al provider, intervallo di importazione e stato del file | [Collegare i dati](/it/docs/guide/connect-data) |
-| L'attività è duplicata | Più percorsi di importazione e identificativi della sorgente | [Integrazioni](/it/docs/guide/integrations) |
-| L'attività esiste ma non ha carico | Stato di elaborazione, durata, frequenza cardiaca, potenza, passo e soglie del profilo | [Dettaglio attività](/it/docs/guide/activity-detail) |
-| Grafici o giri non si caricano | Se il file sorgente contiene campioni e giri | [Caricare file attività](/it/docs/guide/upload-activity-files) |
-| Sonno, HRV o frequenza cardiaca a riposo sono vuoti | Permessi salute, copertura del provider nelle schede salute della Home (o su mobile `account/health-records`), data e fuso orario | [Account, permessi e utilizzo](/it/docs/guide/account-permissions-and-usage) |
-| Un allenamento pianificato non è stato inviato a orologio/ciclocomputer (`DEGRADED` / `UNSUPPORTED`) | Interruttore `exportPlannedWorkouts`, finestra di sincronizzazione su 7 giorni, multiplo della lunghezza vasca o numero di step | [Risoluzione dei problemi](/it/docs/guide/troubleshooting) |
-| La PMC sembra insolitamente bassa o alta | Duplicati, giorni mancanti, sport selezionato, sorgente del carico e cambi di soglia | [Flusso di analisi dell'allenamento](/it/docs/guide/training-analysis-workflow) |
+| Manca un allenamento | Se la piattaforma è ancora collegata, l’intervallo di sincronizzazione e se il file è ancora in elaborazione | [Collega dati](/it/docs/guide/connect-data) |
+| Lo stesso allenamento compare due volte | Se più piattaforme hanno sincronizzato la stessa sessione, oppure se hai caricato anche un file manualmente | [Integrazioni](/it/docs/guide/integrations) |
+| L’allenamento c’è, ma il carico è vuoto | Se l’elaborazione è terminata e se la registrazione include durata più frequenza cardiaca, potenza o passo insieme alle relative soglie | [Dettaglio attività](/it/docs/guide/activity-detail) |
+| Mancano grafici o giri | Se il file originale ha effettivamente registrato le tracce dei sensori e i marcatori di giro | [Carica file di attività](/it/docs/guide/upload-activity-files) |
+| Sonno, HRV o frequenza cardiaca a riposo sono vuoti | I permessi salute di quella piattaforma, se la piattaforma fornisce quella metrica e il fuso orario dell’account (controlla le schede salute nella Panoramica o su mobile in **Io → Schede salute**) | [Account, permessi e utilizzo](/it/docs/guide/account-permissions-and-usage) |
+| L’allenamento pianificato non è arrivato sull’orologio o ciclocomputer, oppure appare semplificato / saltato | Se **Sincronizza allenamenti pianificati** è attivo in **Impostazioni**, se la sessione rientra nei prossimi 7 giorni, i multipli della lunghezza vasca nel nuoto o i limiti di fasi del dispositivo | [Risoluzione dei problemi](/it/docs/guide/troubleshooting) |
+| La curva PMC ha fatto un salto improvviso in alto o in basso | Allenamenti duplicati, giorni mancanti, filtro sport attivo, priorità della fonte di carico o una recente modifica delle soglie | [Flusso di analisi dell’allenamento](/it/docs/guide/training-analysis-workflow) |
 
-## Diagnostica in ordine
+## Cinque passaggi per isolare il problema
 
-1. Conferma la sorgente prevista e l'intervallo temporale.
-2. Verifica se la sorgente ha fornito il flusso sensori richiesto.
-3. Controlla lo stato di importazione ed elaborazione.
-4. Verifica le soglie del profilo e la priorità della sorgente del carico.
-5. Confronta un'attività interessata dal problema con un'attività sicuramente corretta.
-6. Solo dopo modifica la configurazione o contatta il supporto.
+1. **Controlla prima fonte e fuso orario**: conferma quale piattaforma o orologio ha registrato l’allenamento e verifica il fuso orario dell’account, così una sessione a tarda sera o all’alba non finisce sul giorno accanto.
+2. **Assicurati che l’elaborazione sia conclusa**: controlla in Attività se la sessione risulta **Pronta**. Se è ancora in elaborazione, attendi un momento e aggiorna; se non è riuscita, leggi prima il messaggio di errore sullo schermo.
+3. **Verifica la copertura dei sensori in Dettaglio attività**: controlla se frequenza cardiaca, potenza, passo o GPS sono stati effettivamente registrati. Le metriche che dipendono da un sensore mancante restano vuote.
+4. **Controlla soglie e priorità della fonte di carico**: apri [Profilo, soglie e zone](/it/docs/guide/profile-thresholds-zones) per verificare di avere soglie realistiche per quello sport (come passo di soglia, LTHR o FTP) e che la fonte di carico preferita corrisponda ai sensori che usi davvero.
+5. **Confronta con un allenamento recente andato a buon fine**: apri una sessione simile recente visualizzata correttamente e confronta piattaforma di origine, sensori indossati e metodo di registrazione. Cambia impostazioni o contatta l’assistenza solo dopo aver capito cosa differisce.
 
-## Raccogli evidenze sicure per il supporto
+## Cosa includere se contatti l’assistenza
 
-Includi data dell'attività, sport, sorgente, stato visibile, risultato atteso rispetto a quello effettivo e se il problema è riproducibile. Rimuovi indirizzi email, token OAuth, chiavi API, posizioni precise di casa e identificativi privati dei provider.
+Indica data dell’attività, sport, fonte dati, stato visibile, cosa ti aspettavi rispetto a ciò che è successo e se il problema si ripete. Prima di inviare screenshot o file, rimuovi indirizzi email, credenziali di accesso, token, chiavi API, posizioni GPS di casa e ID privati di account di terze parti.
 
-Non modificare le soglie solo per ottenere un valore di carico che preferisci. Un cambio di configurazione influisce sulle interpretazioni successive e può alterare lo storico derivato.
+> Suggerimento: mantieni le soglie allineate alla tua forma attuale reale invece di ritoccarle per ottenere un punteggio di carico più piacevole—le modifiche alle soglie influiscono sulle zone e sul confronto tra i trend futuri e il tuo storico.

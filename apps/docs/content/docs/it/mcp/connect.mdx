@@ -1,17 +1,17 @@
 ---
-title: Connetti un client AI
-description: Scegli la guida di connessione per ChatGPT, Codex, Claude Code, Claude Desktop, Cursor, VS Code o opencode.
+title: Collega un client AI
+description: Scegli la guida di collegamento per ChatGPT, Codex, Claude Code, Claude Desktop, Cursor, VS Code o opencode.
 ---
 
-# Connetti un client AI
+# Collega un client AI
 
-Ogni client utilizza lo stesso endpoint remoto Streamable HTTP:
+Ogni client si collega allo stesso endpoint remoto Streamable HTTP:
 
 ```text
 https://api.trainingload.ai/mcp
 ```
 
-TrainingLoad utilizza discovery OAuth 2.1, PKCE S256, rotazione dei refresh token e token di accesso vincolati alla risorsa. Non inserire mai una chiave API o un token di accesso in un file di configurazione.
+Trainingload.ai usa OAuth 2.1 con rilevamento automatico, PKCE S256, rotazione dei refresh token e token di accesso vincolati alla risorsa. Non inserire mai una chiave API o un token di accesso in un file di configurazione.
 
 ## Scegli il tuo client
 
@@ -21,30 +21,30 @@ TrainingLoad utilizza discovery OAuth 2.1, PKCE S256, rotazione dei refresh toke
 | Codex | `codex mcp add trainingload --url https://api.trainingload.ai/mcp` | [Codex](/it/docs/mcp/clients/codex) |
 | Claude Code | `claude mcp add --transport http --scope user trainingload https://api.trainingload.ai/mcp` | [Claude Code](/it/docs/mcp/clients/claude-code) |
 | Claude Desktop | Customize → Connectors → Add custom connector | [Claude Desktop](/it/docs/mcp/clients/claude-desktop) |
-| Cursor | Aggiungi il server remoto a `~/.cursor/mcp.json` | [Cursor](/it/docs/mcp/clients/cursor) |
-| VS Code | MCP: Add Server → HTTP | [VS Code](/it/docs/mcp/clients/vscode) |
+| Cursor | Aggiungi il server remoto in `~/.cursor/mcp.json` | [Cursor](/it/docs/mcp/clients/cursor) |
+| VS Code | Esegui `MCP: Add Server` → HTTP | [VS Code](/it/docs/mcp/clients/vscode) |
 | opencode | Aggiungi una voce `remote` in `opencode.json` | [opencode](/it/docs/mcp/clients/opencode) |
 
 ## Permessi predefiniti
 
-Autorizzazione iniziale consigliata:
+Autorizzazione iniziale consigliata in sola lettura:
 
 ```text
 openid profile email offline_access profile:read activity:read training:read plan:read competition:read
 ```
 
-`health:read` è escluso deliberatamente. Aggiungilo solo quando vuoi che il client legga il riepilogo giornaliero ridotto della salute.
+`health:read` è escluso volutamente. Approvalo solo quando vuoi che il client legga il tuo riepilogo giornaliero ridotto dei dati salute.
 
-## Verifica di accettazione per ogni client
+## Controllo di verifica per ogni client [#acceptance-check-for-every-client]
 
-1. Il catalogo deve contenere 24 strumenti, 3 risorse e 3 prompt. Senza `health:read`, lo strumento salute può rimanere visibile come punto di ingresso per il consenso incrementale.
-2. Chiedi: «Usa TrainingLoad per riepilogare il mio stato di allenamento attuale indicando la data e il fuso orario utilizzati.»
-3. Il client deve eseguire la chiamata allo strumento `get_training_snapshot` e non deve chiederti di incollare un token.
-4. Il risultato deve distinguere i valori mancanti dallo zero e mostrare la chiamata allo strumento TrainingLoad.
-5. Fai una domanda di confronto tra periodi e conferma che il client riesca a chiamare `compare_training_periods`.
+1. Il catalogo delle capacità deve elencare **25 strumenti in sola lettura**, **3 risorse** e **3 prompt**. Anche prima che `health:read` venga concesso, lo strumento salute resta visibile come punto di ingresso per il consenso incrementale.
+2. Chiedi: “Usa Trainingload.ai per riassumere il mio stato di allenamento attuale e indica la data e il fuso orario utilizzati.”
+3. Il client dovrebbe chiamare `get_training_snapshot` senza chiederti di incollare un token.
+4. La risposta dovrebbe distinguere i valori mancanti dallo zero e mostrare la chiamata allo strumento di Trainingload.ai.
+5. Fai una domanda di confronto tra periodi e verifica che il client riesca a chiamare `compare_training_periods`.
 
-## Revocare o riconnettere
+## Revoca o ricollega
 
-Apri la pagina delle autorizzazioni del tuo account TrainingLoad per esaminare gli scope e gli utilizzi recenti oppure per revocare il client. Se dopo la revoca il client mostra ancora uno stato non aggiornato, disconnetti o cancella la sessione OAuth di quel server MCP nel client, quindi riconnettiti.
+Apri la pagina delle autorizzazioni del tuo account Trainingload.ai per controllare i permessi concessi, verificare l’uso recente o revocare un client. Se il client continua a mostrare uno stato obsoleto dopo la revoca, scollega o azzera la sessione OAuth di quel server MCP all’interno del client e ricollegalo.
 
-Consulta [Risoluzione dei problemi](/it/docs/mcp/troubleshooting) se la connessione o l'autorizzazione non riesce.
+Consulta [Risoluzione problemi MCP](/it/docs/mcp/troubleshooting) se connessione o autorizzazione non vanno a buon fine.

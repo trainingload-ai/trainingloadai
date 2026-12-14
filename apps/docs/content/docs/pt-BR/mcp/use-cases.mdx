@@ -1,72 +1,72 @@
 ---
 title: Casos de uso do MCP
-description: Prompts prontos para copiar, o caminho esperado de ferramentas e as evidências que uma boa resposta deve incluir.
+description: Prompts prontos para copiar, caminho esperado das ferramentas e as evidências que uma boa resposta deve trazer.
 ---
 
 # Casos de uso do MCP
 
-Cole qualquer prompt abaixo em um cliente de IA conectado ao TrainingLoad. O cliente não precisa usar todas as ferramentas listadas; ele deve escolher a menor combinação capaz de responder à pergunta.
+Cole qualquer um dos prompts abaixo em um cliente de IA conectado ao Trainingload.ai. O cliente não precisa chamar todas as ferramentas listadas—deve usar a menor combinação que responda à sua pergunta com precisão.
 
 ## Estado atual e fadiga percebida
 
-> Use o TrainingLoad para resumir meu estado de treino na data de hoje. Compare os últimos 7 dias com os 7 anteriores, inclua a forma e meus próximos três treinos planejados, e separe fatos de inferências.
+> Use o Trainingload.ai para resumir meu estado de treino até hoje. Compare os últimos 7 dias com os 7 anteriores, inclua minha forma e meus próximos três treinos planejados e separe fatos de inferências.
 
 Caminho esperado: `get_training_snapshot` → `get_training_readiness` → `list_planned_workouts` quando necessário.
 
-A resposta deve informar `asOf`, o fuso horário, a diferença de carga, se ATL/CTL/TSB estão disponíveis e deixar claro que o resultado de prontidão é um sinal observacional de carga — não um veredito médico nem uma liberação de “seguro para treinar”.
+A resposta deve informar `asOf`, fuso horário, diferença de carga, se há valores de ATL/CTL/TSB disponíveis e deixar claro que os indicadores de prontidão são sinais baseados em carga, não um parecer médico ou liberação para treinar.
 
 ## Comparar dois blocos de treino
 
-> Compare 1º a 28 de setembro de 2026 com 1º a 28 de outubro de 2026. Separe a carga por corrida, ciclismo e natação e aponte apenas as mudanças sustentadas pelos dados.
+> Compare 1 a 28 de setembro de 2026 com 1 a 28 de outubro de 2026. Divida a carga entre corrida, ciclismo e natação e destaque apenas as mudanças sustentadas pelos dados.
 
 Caminho esperado: `compare_training_periods` + `get_training_breakdown`.
 
-Para uma versão reutilizável, selecione o prompt nativo `compare-training-blocks`. Adicione `get_activity_statistics` quando o número de sessões, a duração ou a distância mudaram independentemente da carga, e `get_training_consistency` quando frequência, sequências de dias ativos ou variabilidade importarem.
+Para um fluxo repetível, selecione o prompt integrado `compare-training-blocks`. Adicione `get_activity_statistics` quando número de sessões, duração ou distância variarem de modo diferente da carga, e `get_training_consistency` quando frequência, sequências ou variabilidade diária forem importantes.
 
 ## Inspecionar uma atividade concluída
 
-> Mostre a distribuição de tempo em zonas e o resumo de voltas ou parciais desta atividade. Destaque irregularidades no ritmo usando apenas os campos agregados armazenados; não solicite o trajeto bruto nem o fluxo de sensores.
+> Mostre a distribuição de tempo nas zonas e o resumo de voltas ou parciais desta atividade. Destaque ritmo irregular usando apenas os campos agregados armazenados; não solicite o trajeto bruto nem o fluxo de sensores.
 
 Caminho esperado: `get_activity` → `get_activity_zones` + `get_activity_splits`.
 
 ## Tendências de condicionamento e recordes pessoais
 
-> Mostre minha tendência estimada de VO2_MAX na corrida neste ano, minhas zonas de treino atuais e meus melhores desempenhos nos 5 km e 10 km. Não descreva uma estimativa como medição de laboratório.
+> Mostre a tendência do meu VO2_MAX estimado na corrida neste ano, minhas zonas de treino atuais e meus melhores tempos nos 5 km e 10 km. Não descreva uma estimativa como medição de laboratório.
 
 Caminho esperado: `get_fitness_trends` + `get_training_zones` + `get_personal_bests`.
 
-## Execução do plano de treino
+## Execução do plano
 
-> Resuma a execução do plano de treino nas últimas 8 semanas: treinos concluídos, pulados e ainda pendentes. Depois liste os treinos da próxima semana e explique o denominador da taxa de conclusão.
+> Resuma as últimas 8 semanas de execução do plano: treinos concluídos, pulados e ainda pendentes. Depois liste os treinos da próxima semana e explique o denominador da taxa de conclusão.
 
 Caminho esperado: `get_plan_adherence` + `list_planned_workouts`.
 
-`get_plan_adherence` usa o status do treino em vez de tentar adivinhar se uma atividade corresponde a uma sessão planejada. Apenas `DONE` conta como concluído; treinos futuros com status `PLANNED` permanecem no denominador do intervalo selecionado.
+`get_plan_adherence` usa o status do treino em vez de tentar adivinhar se uma atividade corresponde a uma sessão planejada. Apenas treinos marcados como `DONE` contam como concluídos; treinos futuros `PLANNED` dentro da janela escolhida continuam no denominador.
 
-Para o plano principal contínuo do atleta, use `list_training_plans` para descobrir seu ID opaco (planos contínuos retornam `null` em `periodWeeks` e `endDate`, com `generatedThrough` mostrando a data publicada mais recente em vez de uma data fixa de término) e depois chame `get_plan_summary` para ver conclusão na janela, carga real versus estimada, progresso semanal e distribuição por modalidade (totais de `workoutWindow` em vez de totais acumulados). Observe que rascunhos interativos de prévia de plano no ChatGPT / MCP permanecem isolados no DTO de prévia do Managed MCP até serem salvos explicitamente.
+Para revisar seu plano principal contínuo de treino, o cliente consulta o plano com `list_training_plans` e depois chama `get_plan_summary` para obter taxas de conclusão, carga planejada versus realizada, progresso semanal e divisão por modalidade no período solicitado (limitado a essa janela, e não a totais acumulados de todo o histórico). Em clientes que suportam prévias interativas de plano, os rascunhos permanecem separados do calendário publicado até que você confirme e salve explicitamente.
 
 ## Preparação para prova
 
-> Encontre minha próxima competição e revise o plano relacionado, os sinais recentes de carga/forma e os próximos treinos. Aponte evidências ausentes e não transforme prontidão em decisão médica ou liberação para competir.
+> Encontre minha próxima competição e revise o plano correspondente, os sinais recentes de carga/forma e os próximos treinos. Informe dados ausentes e não transforme prontidão em decisão médica ou liberação para competir.
 
 Caminho esperado: `list_competitions` → `get_competition` → `list_training_plans` / `get_plan_summary` → `get_training_readiness` → `list_planned_workouts`.
 
-Clientes compatíveis com prompts MCP podem selecionar `race-preparation-check` em vez de copiar o texto completo.
+Clientes compatíveis com prompts MCP podem escolher diretamente `race-preparation-check` em vez de copiar o prompt completo.
 
 ## Diagnóstico de sincronização
 
-> Verifique minha conexão com o Strava. Informe se a importação e a exportação de atividades concluídas estão disponíveis e automáticas, e se a sincronização mais recente apresentou erro. Não exponha IDs de conta nem texto bruto de erro.
+> Verifique minha conexão com o Strava. Diga se a importação e a exportação de atividades concluídas estão disponíveis e automáticas, e se a última sincronização apresentou erro. Não exponha IDs de conta nem texto bruto de erro.
 
 Caminho esperado: `get_integration_status`.
 
 ## Contexto de saúde (consentimento separado)
 
-> Depois que eu autorizar o acesso aos dados de saúde, resuma as mudanças de bem-estar disponíveis nos últimos 14 dias. Sinalize valores ausentes e não faça diagnósticos.
+> Depois que eu autorizar o acesso à saúde, resuma as mudanças disponíveis de sono, HRV e recuperação nos últimos 14 dias. Indique claramente os valores ausentes e não faça diagnósticos.
 
-Caminho esperado: `get_health_summary`. Se `health:read` ainda não tiver sido concedido, o cliente deve exibir o consentimento incremental em vez de pedir um token.
+Caminho esperado: `get_health_summary`. Se `health:read` ainda não foi concedido, o cliente deve acionar o consentimento incremental em vez de pedir um token.
 
-## Torne qualquer resposta mais fácil de verificar
+## Deixe qualquer resposta mais fácil de verificar
 
-Adicione isto ao final de um prompt:
+Adicione esta frase ao final de qualquer prompt:
 
-> Liste as ferramentas do TrainingLoad que você realmente chamou, cada intervalo de datas e os campos retornados que sustentam a conclusão. Não preencha valores ausentes.
+> Liste as ferramentas do Trainingload.ai que você realmente chamou, cada intervalo de datas e os campos retornados que sustentam a conclusão. Não preencha valores ausentes.

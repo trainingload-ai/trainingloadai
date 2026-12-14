@@ -1,118 +1,108 @@
 ---
 title: Flusso di analisi dell'allenamento
-description: Trasforma l'esecuzione del piano, i dati delle attività completate, il carico di allenamento, gli andamenti di risposta e la revisione AI in una sola decisione di allenamento prudente.
+description: Trasforma esecuzione del piano, allenamenti completati, trend di carico PMC, segnali di recupero e revisione del Coach AI in un'unica scelta di allenamento lucida e prudente.
 keywords:
   [
     "app analisi allenamento",
-    "analisi allenamento endurance",
-    "piano vs reale",
+    "analisi sport di resistenza",
+    "piano vs eseguito",
     "flusso carico di allenamento",
   ]
 ---
 
 # Flusso di analisi dell'allenamento
 
-L'analisi dell'allenamento è utile solo quando migliora una decisione concreta. Questo flusso evita che una dashboard piena di metriche si trasformi in una raccolta di punteggi scollegati tra loro.
+Ha senso aprire i dati di allenamento solo quando ti aiutano a rispondere a una domanda concreta — ad esempio se correre domani la seduta prevista così com'è oppure alleggerirla. Segui questi sei passaggi in pochi minuti per collegare piano, sedute completate, trend di carico e sensazioni fisiche in una decisione chiara.
 
 ## Prima di iniziare
 
-- Scegli una sola decisione e una sola finestra temporale, ad esempio se mantenere l'allenamento chiave di domani.
-- Attendi che le attività pertinenti raggiungano lo stato Ready.
-- Verifica soglie, fuso orario, filtro sport e priorità delle fonti di carico.
-- Collega le attività completate agli allenamenti pianificati quando il piano fa parte della domanda.
-- Registra il contesto soggettivo come RPE di sessione, marcatori giornalieri del calendario (riposo, malato, infortunato, vacanza) e andamenti salute 24×7 nella Home (o su mobile in `account/health-records`) quando disponibili.
+- Scegli una decisione concreta e una finestra temporale — ad esempio se confermare la seduta di soglia di domani.
+- Attendi che le attività recenti completino l'elaborazione e controlla soglie, fuso orario, filtro sport e priorità della fonte di carico.
+- Collega gli allenamenti completati alle rispettive sedute pianificate ogni volta che il piano rientra nella revisione.
+- Tieni a portata di mano il contesto soggettivo e di recupero: RPE della seduta, marcatori giornalieri sul calendario (riposo, malato, infortunato, vacanza) e schede salute 24×7 in Panoramica (o **Io → Registri salute** su mobile).
 
-## 1. Definisci la domanda
+## 1. Parti da una domanda, non da un grafico
 
-Parti da una decisione, non da una metrica:
+Definisci prima la decisione di allenamento che devi prendere davvero, ancora prima di scorrere le metriche:
 
-- Il prossimo allenamento chiave deve restare come previsto?
-- Questa settimana ha prodotto lo stimolo di allenamento previsto?
-- Un problema di esecuzione ripetuto dipende da incastri di calendario, carico eccessivo o struttura della sessione?
+- La seduta chiave di domani resta come prevista o va ridimensionata?
+- Questa settimana ha costruito il carico di lavoro che cercavo?
+- Le ultime sedute pesanti dipendono da un'agenda fitta, da fatica accumulata o da un allenamento troppo ambizioso?
 
-Imposta sport e intervallo di date pertinenti. Non mescolare una decisione di esecuzione su sette giorni con un grafico sull'intero storico.
+Allinea filtro sport e intervallo di date a quella domanda: evita di guardare un grafico di tutto l'anno per decidere sugli ultimi sette giorni.
 
-## 2. Confronta piano e realtà
+## 2. Controlla prima il confronto piano vs. eseguito
 
-Prima di leggere qualsiasi punteggio, rispondi a queste domande:
+Prima di entrare nei punteggi, apri il **Calendario** e guarda come si è svolta davvero la settimana:
 
-- Cosa era pianificato?
-- Cosa è stato completato, saltato, spostato o lasciato non collegato?
-- Quali sessioni chiave si sono discostate per durata, intensità, struttura o carico?
-- La differenza era intenzionale?
+- Che cosa era programmato?
+- Quali sedute sono state completate, saltate, spostate o lasciate scollegate?
+- Le sedute chiave hanno rispettato durata, passo/potenza e struttura previsti?
+- Le variazioni sono state intenzionali oppure imposte da fatica e impegni?
 
-Se salti questo passaggio, le metriche di carico di allenamento perdono il loro scopo pratico.
+Senza il contesto del piano, i numeri del carico perdono il loro significato allenante.
 
-## 3. Valida i dati
+## 3. Controlla gli allenamenti dietro i numeri
 
-Apri le attività dietro ai totali e verifica:
+Apri le sedute che stanno muovendo i totali settimanali o le curve e fai una rapida verifica di qualità:
 
-- Stato di elaborazione e provider di origine.
-- Disponibilità dei sensori ed errori evidenti nei dati.
-- Contesto di soglie e zone.
-- Quale fonte ha generato il carico dell'attività.
-- Terreno, meteo, attrezzatura o altri fattori di contesto che cambiano l'interpretazione.
+- Conferma che l'elaborazione sia completata e che la piattaforma di origine sia corretta.
+- Scorri i grafici di frequenza cardiaca, potenza o GPS per escludere vuoti o picchi evidenti.
+- Controlla che soglie, zone e fonte di carico selezionata siano aggiornate.
+- Tieni conto di caldo, vento, salite o cambi di attrezzatura che spostano naturalmente passo e battito.
 
-Un dato mancante dichiarato esplicitamente è sempre meglio che colmare il vuoto con una stima dall'aria precisa ma infondata.
+Se i dati sono incompleti o rumorosi, annota il limite invece di forzare una conclusione da numeri sporchi.
 
-## 4. Leggi insieme carico e risposta
+## 4. Leggi fianco a fianco carico e risposta
 
-Usa i segnali del PMC come un insieme coerente:
+Esamina insieme i tre segnali del PMC:
 
-- [CTL](/it/docs/metrics/pmc/chronic-training-load) descrive l'andamento del carico di lungo periodo.
-- [ATL](/it/docs/metrics/pmc/acute-training-load) descrive la pressione di allenamento recente.
-- [TSB](/it/docs/metrics/pmc/training-stress-balance) mostra la differenza tra carico modellato di lungo periodo e carico recente.
+- [CTL](/it/docs/metrics/pmc/chronic-training-load) segue l'andamento del carico su più settimane.
+- [ATL](/it/docs/metrics/pmc/acute-training-load) mostra se la pressione recente è salita nell'ultima settimana o due.
+- [TSB](/it/docs/metrics/pmc/training-stress-balance) mostra quanto il carico recente si trova sopra o sotto la tua base più lunga.
 
-Confrontali poi con qualità dell'esecuzione, fatica percepita e un andamento di risposta pertinente. Il carico descrive lo stimolo applicato: da solo non dimostra che l'adattamento sia avvenuto.
+Abbina queste curve all'esecuzione delle sedute, ai trend 24×7 di sonno e HRV e a come senti le gambe. Un carico in salita con esecuzione brillante e buon sonno indica di solito che stai assorbendo bene il blocco; un carico piatto con gambe pesanti e sonno scarso punta invece verso più recupero.
 
 <DocsScreenshot
   id="training-analysis-decision"
   title="Carico di allenamento nel contesto decisionale"
-  description="Usa un unico intervallo temporale nella Home per collegare CTL, ATL e TSB alle attività e al programma del piano principale che hanno prodotto l'andamento."
-  route="Home → PMC"
+  description="Usa un unico intervallo temporale in Panoramica per collegare CTL, ATL e TSB alle attività e al calendario del piano principale che hanno prodotto quel trend."
+  route="Panoramica → PMC"
 />
 
-## 5. Imposta una sola modifica prudente
+## 5. Applica un piccolo aggiustamento prudente
 
-Cambia prima una sola variabile principale:
+Quando serve una modifica, cambia una sola variabile per volta invece di riscrivere l'intero mese:
 
-- Mantieni la frequenza e riduci l'intensità di una sessione.
-- Mantieni lo scopo della sessione e accorcia la durata.
-- Sposta una sessione chiave di 24–48 ore.
-- Lascia invariato il piano e raccogli il risultato della prossima sessione chiave.
+- Mantieni il ritmo settimanale e sostituisci una seduta di qualità con un'uscita aerobica facile.
+- Conserva lo scopo dell'allenamento accorciando la durata totale o togliendo una ripetuta.
+- Sposta indietro di 24–48 ore una seduta chiave inserendo un giorno facile o di riposo.
+- Lascia intatto il piano e ricontrolla dopo la prossima seduta chiave.
 
-Dichiara sempre cosa deve restare invariato, così l'adattamento non riscrive silenziosamente l'intero blocco di allenamento.
+Stabilisci subito qual è l'allenamento cardine della settimana da proteggere (come il lungo del weekend), affinché un piccolo ritocco non smonti l'intero blocco.
 
-## 6. Conferma e annota la motivazione
+## 6. Conferma la modifica e fissa un punto di verifica
 
-Prima di applicare una modifica al piano, registra:
+Prima di applicare una modifica al calendario, chiarisci quattro elementi: che cosa ha motivato la revisione, quale allenamento futuro stai modificando, quale obiettivo settimanale resta protetto e quale prossima seduta verificherà se l'aggiustamento ha funzionato.
 
-- **Fattore scatenante:** lo schema di esecuzione o di carico che ha motivato la revisione.
-- **Decisione:** l'allenamento esatto e il campo che cambia.
-- **Intento protetto:** ciò che il piano deve comunque ottenere.
-- **Risultato atteso:** ciò che dovrebbe migliorare o stabilizzarsi.
-- **Punto di verifica:** la prossima attività o data che metterà alla prova la decisione.
-
-Quando è il Coach AI a preparare l'adattamento, esamina l'allenamento proposto nella barra di conferma raggruppata e confermalo solo dopo aver chiarito questi cinque punti.
+Se è il **Coach AI** a preparare la modifica per te, controlla ogni data e variazione proposta nella barra di conferma prima di cliccare su conferma.
 
 ## Verifica la decisione
 
-- Ogni conclusione è riconducibile a un piano, un'attività, un'impostazione o una tendenza visibili in Trainingload.ai.
-- I dati osservati sono distinti da interpretazioni e incertezze.
-- Cambia solo l'allenamento futuro voluto.
-- Lo storico degli allenamenti completati e saltati resta intatto.
-- È definito un punto di verifica preciso.
+- Il ragionamento si appoggia direttamente ad allenamenti visibili, sedute di calendario o trend PMC e non a sensazioni vaghe.
+- È cambiato soltanto l'allenamento futuro previsto; lo storico completato e saltato è rimasto intatto.
+- Hai scelto una prossima seduta precisa per valutare l'effetto del ritocco.
 
 ## Risoluzione dei problemi
 
-- **Le metriche non concordano:** confronta intervallo di date, sport, soglie e fonti di carico prima di eleggere un segnale come «quello giusto».
-- **Il grafico è cambiato dopo una modifica alle impostazioni:** individua quale soglia o priorità di fonte è cambiata e reinterpreta lo storico in modo coerente.
-- **Impossibile confrontare piano e realtà:** collega l'attività corretta e verifica che l'allenamento pianificato abbia una struttura sufficiente a stimare il carico previsto.
-- **L'AI propone una riscrittura ampia:** chiedi una sola modifica prudente con vincoli protetti e richiesta di conferma.
-- **Non ci sono abbastanza dati:** lascia il piano invariato oppure fai la modifica più sicura e reversibile, poi raccogli la prossima sessione significativa.
+- **Le metriche sembrano in disaccordo:** controlla prima intervallo di date, filtro sport, soglie e fonte di carico, poi pesa come ti senti davvero.
+- **I grafici sono cambiati dopo una modifica alle impostazioni:** annota la data in cui sono cambiate soglie o priorità della fonte di carico e rileggi lo storico rispetto alla nuova base.
+- **Piano ed eseguito non si allineano:** collega l'attività completata alla seduta pianificata e verifica che gli allenamenti futuri abbiano abbastanza struttura per calcolare il carico previsto.
+- **Il Coach AI propone una riscrittura drastica:** chiedi un solo aggiustamento prudente, indica quali allenamenti devono restare intatti e verifica prima di confermare.
+- **Le prove restano deboli:** lascia il piano così com'è — oppure fai il più piccolo ritocco reversibile — e rivaluta dopo la prossima seduta chiave.
 
 ## Prossimi passi
 
-- [Gestire un piano attivo](/it/docs/guide/manage-active-plan)
+- [Gestire il piano principale](/it/docs/guide/manage-active-plan)
 - [Dettaglio attività](/it/docs/guide/activity-detail)
 - [Coach AI](/it/docs/guide/ai-coach)

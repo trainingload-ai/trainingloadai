@@ -1,39 +1,33 @@
 ---
-title: Registro de alterações do MCP
-description: Alterações públicas de compatibilidade e capacidades do TrainingLoad MCP.
+title: Changelog do MCP
+description: Atualizações públicas de capacidades e mudanças de compatibilidade do Trainingload.ai MCP.
 ---
 
-# Registro de alterações do MCP
+# Changelog do MCP
 
-## 2026-12 — Janelas de leitura do plano principal contínuo e isolamento do DTO de prévia
+## 2026-12 — Janelas do plano principal contínuo e prévias isoladas de plano
 
-- Alinhados `list_training_plans`, `get_training_plan` e `get_plan_summary` ao modelo de plano principal contínuo único do Trainingload.ai: planos contínuos retornam `null` em `periodWeeks` e `endDate`, expõem `generatedThrough` como a data publicada mais recente e restringem explicitamente os totais de `get_plan_summary` a `workoutWindow` em vez de totais acumulados.
-- Isolado o DTO de prévia de plano do Managed MCP (`McpPlanPreviewDraft`) do runtime principal de plano único para manter prévias interativas desacopladas do calendário real do atleta até a confirmação explícita.
-- Mantido verificado o contrato público do catálogo somente leitura em relação a `tools.mdx` (25 ferramentas somente leitura) e `resources-and-prompts.mdx` (3 recursos, 3 prompts).
+- **Alinhado ao plano principal contínuo:** atualizamos `list_training_plans`, `get_training_plan` e `get_plan_summary` para o plano principal contínuo de treino do Trainingload.ai. Os resumos de plano agora limitam os totais estritamente à janela de datas solicitada (em vez de totais acumulados de todo o histórico) e informam claramente a data do último treino publicado.
+- **Prévias interativas isoladas de plano:** em clientes que suportam prévias interativas de plano, os rascunhos permanecem separados do calendário publicado até você confirmar e salvar explicitamente.
+- **25 ferramentas somente leitura:** o catálogo público somente leitura agora expõe 25 ferramentas, 3 recursos integrados e 3 prompts reutilizáveis. Veja [Referência de ferramentas](/pt-BR/docs/mcp/tools) e [Recursos e prompts](/pt-BR/docs/mcp/resources-and-prompts).
 
-## 2026-10-15 — Superfície completa de treino somente leitura
+## 2026-10-15 — Análises completas somente leitura, recursos integrados e guias de clientes
 
-- Catálogo expandido de 17 para 24 ferramentas.
-- Adicionadas estatísticas agregadas de atividades e análise de consistência de treino com semântica explícita de cobertura e truncamento.
-- Adicionados detalhes com privacidade reduzida de zonas e voltas/parciais de atividades.
-- Adicionadas descoberta de planos de treino, resumo de conclusão/carga no nível do plano e detalhes de uma competição específica.
-- Adicionados três recursos MCP nativos e três prompts reutilizáveis, com documentação de referência multilíngue gerada automaticamente e validação de release gate.
+- **Catálogo de ferramentas ampliado (de 9 para 24 ferramentas):**
+  - Adicionamos comparação de períodos de treino, divisão de carga por modalidade e indicadores de prontidão.
+  - Adicionamos tendências de métricas de condicionamento, zonas de treino atuais e recordes pessoais.
+  - Adicionamos estatísticas agregadas de atividades e análise de consistência de treino com relato explícito de cobertura e truncamento.
+  - Adicionamos distribuições por zona com privacidade reduzida e resumos de voltas/parciais por atividade.
+  - Adicionamos descoberta de plano, resumos de conclusão e carga no nível do plano, aderência por status, detalhes de competição individual e checagem de status de sincronização com terceiros.
+- **Recursos e prompts nativos:** adicionamos 3 recursos MCP integrados e 3 prompts reutilizáveis de análise com documentação de referência bilíngue.
+- **Documentação e integração de clientes:** adicionamos guia de funcionamento, prompts de casos de uso e 7 guias dedicados de configuração de clientes de IA.
 
-## 2026-10-15 — Análise avançada somente leitura e onboarding completo (marco anterior)
+## 2026-10-14 — Lançamento inicial somente leitura
 
-- Catálogo expandido de 9 para 17 ferramentas.
-- Adicionados comparação de períodos, detalhamento da carga por modalidade e indicadores de prontidão de treino.
-- Adicionados tendências de condicionamento, zonas de treino e recordes pessoais.
-- Adicionados aderência ao plano baseada em status e prontidão de integração/sincronização.
-- Adicionados guias de funcionamento, casos de uso e sete guias dedicados de clientes.
-- Página de recursos expandida, cobrindo desde a conexão OAuth até chamadas transparentes e respostas sustentadas por evidências.
+- Lançamos as 9 primeiras ferramentas somente leitura cobrindo panorama de treino, atividades, planos, competições, perfil do atleta e resumos diários de saúde.
+- Adicionamos instruções de servidor voltadas a consultas agregadas primeiro e validação rigorosa de esquema de entrada/saída.
+- Adicionamos filtragem de escopos OAuth, consentimento incremental separado para `health:read`, revogação pela conta, limites de taxa e registros de diagnóstico.
+- Entregamos transporte stateless Streamable HTTP no MCP SDK v2 com compatibilidade para as versões de protocolo `2025-11-25` e `2026-07-28`.
+- Publicamos a documentação gerada de referência de ferramentas e os primeiros guias de conexão de clientes.
 
-## 2026-10-14 — Superfície inicial do produto somente leitura
-
-- Adicionadas nove capacidades somente leitura de treino, atividades, planos, competições, perfil e saúde.
-- Adicionadas instruções de servidor com prioridade para consultas agregadas e contratos de entrada/saída validados com Zod.
-- Adicionados filtragem por escopo (scope) OAuth, autorização separada para `health:read`, visibilidade de revogação, limites, registros de auditoria e instrumentação OpenTelemetry.
-- Adicionado transporte stateless do MCP SDK v2 com compatibilidade para `2025-11-25` e `2026-07-28`.
-- Adicionados referência de ferramentas gerada automaticamente e guias de conexão de clientes.
-
-Não há ferramentas de escrita nesta versão.
+Todas as ferramentas públicas do MCP continuam somente leitura; nenhuma ferramenta de escrita está incluída nesta versão.

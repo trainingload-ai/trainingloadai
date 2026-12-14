@@ -1,143 +1,139 @@
 ---
 title: Coach AI
-description: Lavora con il Coach AI nel pannello laterale desktop, nello spazio completo /ai-coach a doppio contenitore o nel BottomSheet mobile — con memoria athlete.md, pianificazione predefinita di 2 settimane solo aggiunta, schede metriche ricche e barra di conferma unificata in 6 gruppi.
-seoTitle: "Guida al Coach AI: interfaccia a doppio contenitore e conferma unificata"
-seoDescription: Scopri come usare il pannello laterale Coach AI, l’anteprima affiancata /ai-coach, la barra modifiche in sospeso in 6 gruppi, i dialoghi di conflitto, la memoria athlete.md e la pianificazione a 2 settimane.
+description: Usa il Coach AI per rivedere gli allenamenti, preparare le prossime sedute e adattare il calendario in sicurezza — accanto al calendario o a schermo intero, con conferma chiara prima di qualsiasi modifica.
+seoTitle: "Guida Coach AI: revisioni e modifiche al piano"
+seoDescription: "Scopri come rivedere allenamenti, consultare grafici, preparare le prossime due settimane e controllare ogni modifica proposta prima di applicarla al calendario."
 keywords:
   [
-    "coach AI",
-    "pannello laterale coach AI",
-    "barra conferma modifiche unificata",
-    "memoria athlete.md",
-    "bozza piano allenamento AI",
+    "Coach AI",
+    "revisione allenamento AI",
+    "pianificazione allenamenti AI",
+    "modifiche al calendario",
+    "memoria atleta",
   ]
 ---
 
 # Coach AI
 
-Il Coach AI collega il tuo piano principale unico di allenamento, i Marcatori giornalieri del Calendario, le attività completate, i segnali salute 24×7, le soglie e la tua memoria duratura `athlete.md` in un’unica conversazione verificabile. Ogni modifica rilevante viene raccolta in una sola barra **Modifiche in sospeso** sopra la casella di testo — nulla cambia nel programma o nel profilo finché non clicchi **Conferma modifiche**.
+Il Coach AI riunisce il tuo piano di allenamento, le attività completate, i dati quotidiani di salute e le tue preferenze personali in un'unica conversazione, così puoi rivedere le sedute, preparare nuovi allenamenti e adattare il programma con parole semplici. Ogni proposta che modifica il calendario o le impostazioni resta in attesa nella barra **Modifiche in sospeso** sopra la casella del messaggio: nulla cambia finché non fai clic su **Conferma modifiche**.
 
 ## Prima di iniziare
 
-- Attiva la condivisione dei dati AI in **Impostazioni → Privacy e AI** (`/account/privacy-ai`) e verifica che il tuo account o la configurazione AI self-hosted sia attiva.
-- Attendi che le attività recenti completino l’elaborazione (**Ready**) e collega le sessioni svolte ai rispettivi allenamenti pianificati nel [Calendario](/it/docs/guide/calendar).
-- Rivedi le tue preferenze ricorrenti in **Impostazioni → Memoria atleta** (`/account/athlete-memory`) affinché il Coach AI parta da orari e vincoli reali.
+- Apri **Impostazioni → Privacy e AI** per assicurarti che la condivisione dei dati AI sia attiva (oppure verifica la configurazione del modello self-hosted).
+- Attendi che gli allenamenti recenti completino sincronizzazione ed elaborazione, poi collega le attività concluse alle rispettive sedute pianificate sul [Calendario](/it/docs/guide/calendar).
+- Inserisci i tuoi giorni abituali di allenamento e i limiti di tempo in **Impostazioni → Memoria atleta**, così il Coach AI parte dalla tua routine reale.
 
-## Spazio desktop a doppio contenitore ed esperienza mobile
+## Dove aprire il Coach AI
 
-Il Coach AI opera su un unico runtime di sessione condiviso tra tutti i dispositivi, così conversazione, cronologia e modifiche in sospeso restano sincronizzate ovunque.
+Conversazioni, cronologia e modifiche in sospeso restano sincronizzate tra Web desktop, iPhone e iPad, così puoi cambiare vista senza perdere il filo.
 
-| Superficie | Ideale per | Layout e comportamento al clic |
+| Dove lo usi | Ideale per | Come funziona |
 | --- | --- | --- |
-| **Pannello laterale desktop** | Adattamenti quotidiani mentre consulti **Home**, **Calendario**, **Attività** o **Salute** | Ancorato a destra (`420px` predefiniti, ridimensionabile `320px–680px`). Cliccare su una sessione proposta o una scheda calendario scorre ed **evidenzia in modo pulsante** quella data sul Calendario (o apre `/calendar?date=...`). Cliccare su schede non di calendario apre la pagina operativa corrispondente lasciando aperto il pannello su desktop (si richiude automaticamente su schermi stretti). Un clic espande la sessione esatta (`?sid=...`) in `/ai-coach`. |
-| **Spazio completo `/ai-coach`** | Revisioni settimanali/stagionali approfondite, confronti multi-grafico e pianificazione su più settimane | Flusso conversazione a sinistra + **Pannello anteprima** multi-scheda ridimensionabile a destra (`CoachPreviewPanel`) a 3 livelli: (1) viste ricche — dettaglio attività, calendario modificabile, grafici e tabelle completi — si aprono in schede affiancate a destra con **Apri a pagina intera**; (2) diff leggeri, tabelle zone e proposte di entità si aprono in dialoghi centrati compatti; (3) schede riepilogative compatte navigano direttamente al clic. |
-| **Mobile (iPhone e iPad)** | Revisioni in mobilità e ritocchi rapidi | iPhone usa la scheda **Coach** con anteprima unificata **BottomSheet** e barra inferiore delle modifiche in sospeso; iPad in orizzontale offre uno spazio a doppia barra laterale accanto a Calendario e Home. |
+| **Pannello laterale desktop** | Ritocchi rapidi al programma mentre guardi **Panoramica**, **Calendario** o **Attività** | Si apre accanto alla pagina corrente e può essere allargato o ristretto trascinando il bordo. Fare clic su un allenamento proposto porta subito il Calendario su quel giorno evidenziandolo; fare clic sulle altre schede apre la pagina relativa mantenendo aperta la chat su desktop. Premi il pulsante di espansione in qualsiasi momento per continuare la stessa conversazione a schermo intero. |
+| **Coach AI a schermo intero** | Revisioni settimanali o di lungo periodo, confronto di grafici e pianificazione su più settimane | Offre la conversazione completa a sinistra; quando fai clic su una scheda di attività, grafico o calendario, i dettagli si aprono in un riquadro diviso a destra così puoi leggere i dati senza lasciare la chat. |
+| **iPhone e iPad** | Controlli veloci e aggiustamenti del calendario in mobilità | Su iPhone apri la scheda **Coach**: anteprime e modifiche in sospeso scorrono in modo pulito dal basso per una revisione comoda con una mano. Su iPad in orizzontale, navigazione e chat stanno fianco a fianco. |
 
 <DocsScreenshot
   id="ai-coach-contextual-review"
-  title="Conversazione a schermo intero Coach AI con schede di allenamento arricchite"
-  description="Lo spazio /ai-coach mostra le sessioni salvate a sinistra e schede integrate di PMC, distribuzione zone e metriche salute nel flusso della conversazione."
-  imageAlt="Conversazione completa Coach AI con thread salvati e schede integrate di PMC e distribuzione zone"
+  title="Coach AI a schermo intero con schede di allenamento in linea"
+  description="Sfoglia le conversazioni salvate a sinistra mentre consulti schede di carico di allenamento, distribuzione delle zone e riepilogo salute direttamente nella chat."
+  imageAlt="Vista Coach AI a schermo intero con conversazioni salvate a sinistra e schede di carico di allenamento e zone nella chat"
   route="Coach AI"
 />
 
 <DocsScreenshot
   id="coach-side-panel-calendar-sync"
-  title="Pannello laterale sincronizzato con il Calendario"
-  description="Tieni aperto il Calendario a sinistra mentre adatti le sessioni nel pannello destro da 420px; cliccare su una sessione proposta scorre ed evidenzia con impulso la data di destinazione."
-  imageAlt="Pagina Calendario con il pannello laterale Coach AI da 420px aperto a destra e una data di destinazione evidenziata con impulso"
+  title="Modifica gli allenamenti nel pannello laterale accanto al Calendario"
+  description="Tieni visibile il Calendario a sinistra mentre chatti con il Coach AI a destra; fare clic su una seduta proposta scorre direttamente a quella data evidenziandola."
+  imageAlt="Pagina Calendario con il pannello laterale Coach AI aperto a destra e la data obiettivo evidenziata"
   route="Calendario → Pannello laterale Coach AI"
 />
 
 <DocsScreenshot
   id="coach-preview-panel-split"
-  title="Pannello anteprima affiancato in /ai-coach"
-  description="Nello spazio completo /ai-coach, cliccare su un grafico, un’attività o un’anteprima calendario apre una scheda ridimensionabile a destra senza uscire dalla conversazione."
-  imageAlt="Spazio completo Coach AI diviso tra conversazione a sinistra e scheda Pannello anteprima a destra"
-  route="Coach AI → Pannello anteprima"
+  title="Esamina attività e grafici in vista divisa"
+  description="Nel Coach AI a schermo intero, fare clic su una scheda di attività, grafico o calendario apre i dettagli sulla destra senza interrompere la conversazione."
+  imageAlt="Vista divisa del Coach AI a schermo intero con conversazione a sinistra e scheda di dettaglio a destra"
+  route="Coach AI → Anteprima a destra"
 />
 
-## Barra unificata Modifiche in sospeso in 6 gruppi e conferma solo via UI
+## Come vengono confermate le modifiche
 
-Il Coach AI applica un rigoroso modello a due livelli affinché le modifiche di alto impatto non vengano mai applicate silenziosamente:
+Il Coach AI separa le modifiche rilevanti dalle note rapide affinché nulla di importante avvenga alle tue spalle:
 
-### Livello 1: Conferma esplicita via UI (barra Modifiche in sospeso)
+### Le modifiche rilevanti attendono in Modifiche in sospeso
 
-Fissata subito sopra la casella di messaggio — identica nel pannello laterale e in `/ai-coach` — la barra **Modifiche in sospeso** raccoglie ogni proposta rilevante in righe pulite a larghezza piena:
+Sei tipi di modifiche si fermano sempre nella barra **Modifiche in sospeso** subito sopra la casella del messaggio affinché tu possa controllarle riga per riga:
 
-1. **Modifiche calendario**: operazioni `ADD`, `MOVE`, `UPDATE` e `DELETE` preparate nella bozza condivisa del piano principale unico (`PlanCalendarDraft`).
-2. **Marcatori giornalieri**: proporre, aggiornare o rimuovere marcatori `REST`, `SICK`, `INJURED`, `VACATION` o `NOTE`.
-3. **Metriche fitness**: modifiche manuali di soglie (come FTP, LTHR, passo di soglia, CSS) e stime di valutazione fitness adottate.
-4. **Gare**: aggiungere, aggiornare, annullare o eliminare gare obiettivo.
-5. **Memoria**: aggiornamenti o rimozioni esplicite nel documento `athlete.md`.
-6. **Attività**: collegare un’attività a un allenamento pianificato, scollegarla o eliminare un’attività in modo irreversibile.
+1. **Modifiche al calendario**: aggiungere, spostare, modificare o eliminare allenamenti pianificati.
+2. **Marcatori giornalieri**: aggiungere, aggiornare o rimuovere marcatori di riposo, malattia, infortunio, vacanza o nota.
+3. **Metriche di forma fisica**: aggiornare soglie di potenza, passo o frequenza cardiaca, oppure adottare una nuova stima ricavata dai tuoi allenamenti.
+4. **Gare**: aggiungere, modificare, annullare o eliminare gare obiettivo.
+5. **Memoria atleta**: salvare o dimenticare una preferenza di lungo periodo che hai chiesto al Coach di aggiornare.
+6. **Attività**: collegare o scollegare un'attività da un allenamento pianificato, oppure eliminare un'attività.
 
-Quando ha elementi in sospeso una sola categoria, la barra mostra un elenco compatto; quando un turno combina più azioni (come segnare un giorno di infortunio **ed** eliminare una corsa di soglia), le voci vengono raggruppate nell’ordine sopra sotto un controllo condiviso **Scarta** e **Conferma modifiche**. Ogni riga include una `×` finale per rimuovere quel singolo elemento senza perdere il resto.
+Se una risposta tocca una sola categoria vedi un elenco compatto; se la richiesta combina più azioni (ad esempio segnare un giorno di viaggio **e** rimuovere una seduta di soglia), le modifiche vengono raggruppate ordinatamente. Fai clic sulla `×` in fondo a qualsiasi riga per scartare quel singolo elemento, poi fai clic su **Conferma modifiche** per applicare il resto — oppure fai clic su **Scarta** per annullare tutto.
 
-- **Regola di conferma solo via UI**: scrivere «sì, conferma» in chat non applicherà **mai** le modifiche. Il Coach AI non dispone di alcuno strumento di conferma testuale e ti indicherà cortesemente il pulsante **Conferma modifiche** subito sotto.
-- **Intestazione di stato unica**: la barra mostra sempre lo stato della bozza (`Modifiche in sospeso (N)`, `Modifiche in sospeso (N) · K conflitti` con indicatore ambra, `Verifica modifiche` o `Richiede attenzione` con il motivo bloccante).
-- **Finestra secondaria di conferma conflitti**: se un allenamento proposto cade su una data marcata `REST`, `SICK`, `INJURED`, `VACATION` o su una gara obiettivo, la riga mostra un avviso ambra. Cliccare **Conferma modifiche** apre un dialogo che elenca ogni data interessata e il motivo prima dell’applicazione.
+- **Scrivere "conferma" in chat non applica mai le modifiche**: rispondere *"perfetto, procedi"* non cambierà il calendario. Il Coach AI ti indicherà semplicemente il pulsante **Conferma modifiche** qui sotto, così un messaggio informale non sovrascrive mai il tuo piano.
+- **Stato chiaro a colpo d'occhio**: l'intestazione mostra quante modifiche sono in attesa, se alcune date presentano conflitti o se un elemento richiede un rapido ritocco prima del salvataggio.
+- **Controllo aggiuntivo su giorni di riposo o gare**: se un allenamento proposto cade su un giorno di riposo, malattia, infortunio, vacanza o gara, quella riga mostra un avviso ambra. Fare clic su **Conferma modifiche** apre una seconda finestra di conferma con l'elenco di ogni data in conflitto, così puoi ritoccare la bozza o confermare consapevolmente.
 
 <DocsScreenshot
   id="coach-pending-changes-grouped"
-  title="Barra unificata Modifiche in sospeso in 6 gruppi sopra il campo di testo"
-  description="Modifiche al calendario, Marcatori giornalieri, aggiornamenti alla memoria e avvisi di conflitto si raccolgono sopra la casella di inserimento con rimozione singola e conferma UI esplicita."
-  imageAlt="Casella di testo Coach AI con la barra Modifiche in sospeso espansa, proposte raggruppate di allenamenti, Marcatore giornaliero e memoria più indicatore di conflitto"
+  title="Elenco Modifiche in sospeso sopra la casella del messaggio"
+  description="Modifiche al calendario, marcatori giornalieri, aggiornamenti di memoria e avvisi di conflitto si raccolgono sopra la casella di testo così puoi rimuovere singole righe e confermare con un clic."
+  imageAlt="Casella del Coach AI con l'elenco Modifiche in sospeso espanso con proposte raggruppate di allenamenti, marcatori giornalieri e memoria più un avviso di conflitto"
   route="Coach AI → Modifiche in sospeso"
 />
 
-### Livello 2: Scheda ricevuta immediata + annulla in un clic
+### Le note rapide si salvano subito con Annulla in un clic
 
-Gli aggiornamenti a basso rischio — registrare il peso corporeo (che richiede rigorosamente l’unità esplicita `kg` o `lb` nel messaggio), aggiornare descrizione o sforzo percepito di un’attività e l’affinamento asincrono della memoria in background — si applicano subito e mostrano una chiara **scheda ricevuta** con azione **Annulla** in un clic.
+Gli aggiornamenti a basso rischio — registrare il peso corporeo (includi `kg` o `lb` nel messaggio), aggiornare una nota di un'attività o segnare quanto è risultata dura una seduta — si applicano subito e mostrano una scheda di conferma in chat con il pulsante **Annulla** nel caso tu voglia tornare indietro.
 
-## Memoria atleta (`athlete.md`) e pianificazione predefinita a 2 settimane
+## Ricorda la tua routine e pianifica due settimane alla volta
 
-- **Nessun questionario statico iniziale**: prima di preparare gli allenamenti, il Coach AI legge il tuo documento `athlete.md` insieme al calendario aggiornato, alle soglie del profilo e alle attività recenti. Se manca un vincolo critico, pone solo 1–2 domande mirate.
-- **Ordine di autorità dei fatti**: ciò che dichiari nel turno corrente prevale sui dati strutturati (Piano, Attività, Marcatori giornalieri, Profilo), che a loro volta prevalgono su note più datate in `athlete.md`.
-- **Finestra predefinita di 2 settimane solo aggiunta**: quando chiedi al Coach AI di programmare nuovi allenamenti senza indicare una durata personalizzata, pianifica sulla **finestra predefinita** — da oggi fino alla fine della settimana di calendario completa successiva (8–14 giorni) — in modalità **solo aggiunta** sulle date libere, senza mai sovrascrivere allenamenti pubblicati o bozze non correlate. Se chiedi esplicitamente un blocco più lungo (ad esempio 4 settimane) o di riorganizzare sessioni esistenti, il Coach segue il tuo perimetro esplicito.
+- **Nessun lungo modulo iniziale**: prima di preparare allenamenti, il Coach AI legge [Memoria atleta](/it/docs/guide/athlete-memory-and-ai-privacy), calendario attivo, soglie e attività recenti, facendo solo 1–2 domande rapide se manca un dettaglio essenziale.
+- **Il tuo ultimo messaggio viene prima**: se la richiesta di oggi entra in conflitto con una vecchia nota, il Coach AI segue sempre per primo ciò che hai appena scritto, poi i dati reali di calendario e attività e infine le preferenze salvate di lungo periodo.
+- **Finestra predefinita di due settimane**: salvo diversa richiesta, il Coach AI propone nuove sedute da oggi fino alla fine della settimana prossima (circa 8–14 giorni) riempiendo solo le date libere senza sovrascrivere gli allenamenti già pianificati. Se vuoi un blocco di quattro settimane o vuoi riorganizzare sedute esistenti, basta dirlo.
 
-## 9 domini mirati e 6 scheletri di schede metriche
+## Cosa puoi chiedere al Coach AI
 
-Dietro le quinte, il Coach AI instrada la tua richiesta su 9 domini specializzati affinché le risposte restino fondate e misurate:
+Tratta il Coach AI come un compagno di allenamento che conosce già il tuo diario:
 
-1. **Costruzione piano**: preparare nuove sessioni sulle date libere del piano principale.
-2. **Gestione calendario**: spostare, modificare, eliminare, scambiare o rimandare in blocco gli allenamenti.
-3. **Revisione settimanale e del piano**: revisioni proattive piano vs reale combinando esecuzione, carico, PMC e recupero (sostituendo le revisioni automatiche periodiche ritirate).
-4. **Valutazione fitness**: stima delle soglie basata su evidenze proposta nella barra Modifiche in sospeso.
-5. **Spiegazione metriche**: spiegazioni chiare su PMC, zone e differenze metodologiche.
-6. **Controllo prontezza**: valutazione dell’idoneità dell’allenamento odierno rispetto a Marcatori giornalieri, fatica e recupero.
-7. **Revisione prestazioni lungo periodo**: progressione multistagionale su PMC di lungo periodo e migliori sforzi.
-8. **Analisi allenamento**: visualizzazioni di trend, distribuzioni e confronti tra attività.
-9. **Supporto integrazioni**: diagnosi dello stato di sincronizzazione e dell’invio di allenamenti ai dispositivi.
+- **Preparare e adattare allenamenti**: riempire date libere, spostare sedute attorno a un viaggio, ridurre il volume o scambiare giorni di allenamento.
+- **Rivedere qualsiasi seduta o blocco di allenamento**: confrontare pianificato ed eseguito insieme a trend di carico, sonno e HRV ogni volta che lo chiedi.
+- **Valutare la forma fisica e spiegare le metriche**: stimare soglie aggiornate di potenza, passo o frequenza cardiaca dagli sforzi recenti, oppure spiegare grafici di carico e zone in modo semplice.
+- **Valutare la prontezza di oggi**: pesare fatica recente, segnali di recupero e marcatori giornalieri per decidere se allenarti come previsto o alleggerire.
+- **Monitorare trend di lungo periodo e problemi di sincronizzazione**: rivedere i progressi su più mesi, confrontare allenamenti o verificare perché una seduta non si è sincronizzata sull'orologio.
 
-Quando un grafico aiuta a rispondere, il Coach AI mostra fino a 3 **schede metriche** compatte integrate costruite sugli stessi componenti visivi della Home: **PMC a doppio pannello**, **serie temporali e salute 24×7** (fasi sonno, HRV, FC a riposo, FC sonno, stress, Body Battery, SpO2, passi), **profili di curve**, **distribuzioni di zone**, **confronti tra periodi** e **istantanee KPI**. Le schede vengono salvate come snapshot leggeri (zero ricaricamenti API scorrendo la cronologia). Per archi temporali molto lunghi (`> 365 giorni` per PMC/volume o `> 90 giorni` per salute), il Coach AI riassume il periodo in testo pulito anziché mostrare grafici affollati o errori.
+Quando un supporto visivo aiuta a chiarire un punto, il Coach AI inserisce nella chat fino a tre schede grafiche pulite — come curve di carico di allenamento, trend di sonno e HRV, distribuzioni nelle zone o confronti tra periodi. Queste schede restano salvate nella cronologia della chat per rivederle in seguito. Su archi molto lunghi (come un riepilogo annuale), il Coach offre una sintesi scritta chiara invece di stipare grafici illeggibili nella conversazione.
 
-## Scrivere richieste efficaci
+## Consigli per richieste più efficaci
 
-Collega ogni domanda a una decisione concreta, un intervallo temporale e un vincolo:
+Includi **decisione, periodo e vincoli reali** in un unico messaggio chiaro:
 
-- *«Rivedi questa settimana rispetto al mio piano principale e a sonno/HRV recenti. Tengo la prossima settimana o adatto una sessione?»*
-- *«Giovedì e venerdì sono in viaggio. Segna entrambi i giorni come vacanza e sposta il medio di giovedì a sabato se il recupero è buono.»*
-- *«La mia nuova FTP in bici è 260 W — prepara l’aggiornamento della soglia e verifica se gli intervalli della prossima settimana vanno riscalati.»*
-- *«Pianifica le prossime due settimane di preparazione mezza maratona secondo le mie preferenze salvate, lasciando i lunghi la domenica.»*
+- *"Rivedi la mia settimana rispetto al piano insieme a sonno e HRV recenti. Tengo la prossima settimana così com'è o conviene modificare un allenamento?"*
+- *"Giovedì e venerdì sono in viaggio. Segna entrambi i giorni come vacanza e valuta se spostare il medio di giovedì a sabato ha senso."*
+- *"Ho appena testato una nuova FTP bici da 260 W: prepara l'aggiornamento della soglia e dimmi se le ripetute della prossima settimana vanno adattate."*
+- *"Pianifica le mie prossime due settimane verso la mezza maratona seguendo la mia solita routine e tenendo i lunghi di domenica."*
 
-## Verifica una risposta affidabile
+## Come riconoscere una risposta affidabile
 
-- Il Coach AI ha citato le date corrette, le sessioni del piano principale, le attività e la finestra salute 24×7 o carico.
-- I fatti osservati sono tenuti distinti da interpretazione e incertezza.
-- Le modifiche rilevanti sono comparse nella barra **Modifiche in sospeso** — senza essere applicate in silenzio — e cliccare su una riga del calendario ha evidenziato la data corrispondente.
-- Eventuali conflitti con Marcatori giornalieri o gare sono stati segnalati chiaramente prima della conferma.
+- Date, sedute pianificate, attività completate e finestra salute citate dal Coach corrispondono al tuo calendario reale.
+- I fatti del diario sono chiaramente separati da stime o consigli.
+- Ogni modifica a allenamenti, marcatori giornalieri, soglie o gare attende in **Modifiche in sospeso**, e fare clic su una riga del calendario evidenzia il giorno corretto.
+- Qualsiasi sovrapposizione con riposo, malattia, infortunio, viaggio o gara obiettivo viene segnalata prima della conferma.
 
 ## Risoluzione dei problemi
 
-- **Il Coach AI dice che non può confermare quando scrivo «OK, applica»:** per scelta progettuale, le modifiche di livello 1 si confermano solo cliccando **Conferma modifiche** nella barra sopra la casella di testo.
-- **La barra Modifiche in sospeso mostra «Richiede attenzione»:** leggi il messaggio di validazione in cima alla barra (come conflitto di versione o struttura di fasi non supportata), rimuovi la riga bloccata con `×` o chiedi al Coach di correggerla, poi conferma.
-- **Il Coach AI rifà domande a cui avevo già risposto:** aggiorna **Impostazioni → Memoria atleta** (`/account/athlete-memory`) oppure chiedi al Coach di proporre un aggiornamento della memoria affinché le sessioni future ricordino quei vincoli automaticamente.
-- **Nessuna risposta o funzioni AI non disponibili:** verifica che il consenso dati AI sia attivo in **Impostazioni → Privacy e AI** (`/account/privacy-ai`) e controlla quota AI disponibile o configurazione del modello self-host.
-- **Una modifica di livello 2 (come peso o note) è stata registrata per errore:** clicca subito **Annulla** sulla scheda ricevuta oppure modifica direttamente il record nella sua pagina di dettaglio.
+- **Ho scritto "OK, applica" in chat ma non è cambiato nulla:** è voluto — le modifiche rilevanti si salvano solo quando fai clic su **Conferma modifiche** sopra la casella del messaggio.
+- **Modifiche in sospeso indica "Richiede attenzione":** controlla il motivo mostrato in alto (ad esempio un altro dispositivo ha appena modificato il calendario o uno step dell'allenamento va sistemato), rimuovi la riga bloccata con `×` o chiedi al Coach di rivederla, poi conferma di nuovo.
+- **Il Coach AI continua a chiedere abitudini che ho già spiegato:** aggiungi la tua routine ricorrente in **Impostazioni → Memoria atleta**, oppure chiedi al Coach di ricordarla e conferma l'aggiornamento della memoria affinché resti salvato tra una chat e l'altra.
+- **Nessuna risposta o funzioni AI non disponibili:** verifica che la condivisione dei dati AI sia attiva in **Impostazioni → Privacy e AI** e controlla i crediti disponibili o la configurazione del modello self-hosted.
+- **Un peso o una nota di attività è stato registrato per sbaglio:** fai clic subito su **Annulla** nella scheda di conferma, oppure modifica direttamente la voce nella sua pagina.
 
 ## Prossimi passi
 
-- Consulta avvisi e flussi di revisione proattiva in [Notifiche e revisioni proattive](/it/docs/guide/notifications-and-reviews).
-- Applica adattamenti prudenti nei blocchi gara con [Adattamenti piano maratona con AI](/it/docs/guide/ai-marathon-plan-adjustments).
-- Scopri tutti e tre i modi per popolare il calendario in [Costruisci il tuo piano di allenamento](/it/docs/guide/create-training-plan).
+- Scopri come funzionano avvisi di importazione e sincronizzazione in [Notifiche](/it/docs/guide/notifications-and-reviews).
+- Vedi come gestire aggiustamenti controllati nella settimana di gara in [Adattamenti AI al piano maratona](/it/docs/guide/ai-marathon-plan-adjustments).
+- Esplora tutti e tre i modi per aggiungere allenamenti al calendario in [Costruisci il tuo piano di allenamento](/it/docs/guide/create-training-plan).

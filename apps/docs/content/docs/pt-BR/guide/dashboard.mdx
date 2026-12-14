@@ -1,127 +1,112 @@
 ---
 title: Painel
-description: Use o painel do Trainingload.ai para acompanhar tendências de treino, filtrar por período e esporte, personalizar cartões e conectar sinais de resumo a páginas de métricas mais detalhadas.
+description: Use o painel Visão geral do Trainingload.ai para conferir volume recente, tendências de carga e cartões de resumo personalizáveis, filtrar por período e modalidade e acessar PMC, Potência, Ritmo e Frequência cardíaca.
 keywords:
   [
     "painel Trainingload.ai",
     "painel de treino",
     "status de condicionamento",
-    "painel de carga de treino",
+    "painel carga de treino",
   ]
 ---
 
 # Painel
 
-Na Web, as seções do painel ficam diretamente no **Início** (`/` — o caminho legado `/dashboard` redireciona para cá). O Início é a forma mais rápida de entender seu padrão recente de treinos, reunindo o contexto de hoje do plano principal, cartões de status de condicionamento, métricas configuráveis de visão geral e seções de análise aprofundada (`PMC`, `Potência`, `Ritmo` e `Frequência cardíaca`).
+Na web, a **Visão geral** é o seu painel completo de treino. Ela reúne o contexto da sessão de hoje, o status recente de carga, cartões de resumo personalizáveis e módulos de análise aprofundada (**PMC**, **Potência**, **Ritmo** e **Frequência cardíaca**) em uma só tela para você enxergar em segundos o quanto treinou, para onde a carga está indo e o que merece atenção.
 
-Use-o quando quiser responder:
+Use-o para responder a quatro perguntas do dia a dia:
 
-- Quanto eu treinei recentemente?
-- Minha carga de treino está subindo, estável ou caindo?
-- Qual esporte está puxando essa tendência?
-- Preciso olhar mais a fundo atividades, cartões de saúde 24×7 no Início, PMC, potência, ritmo ou frequência cardíaca?
+- Quanto eu treinei na última semana ou no último mês?
+- Minha carga de treino está subindo, estável ou baixando?
+- Qual modalidade está puxando a tendência?
+- Devo inspecionar um treino específico, os cartões de saúde 24×7, PMC, potência, ritmo ou frequência cardíaca agora?
 
 ## Antes de começar
 
-- Importe atividades recentes suficientes para que o período selecionado faça sentido.
-- Configure limiares e prioridade de fonte de carga antes de comparar métricas baseadas em intensidade.
-- Analise um esporte por vez quando corrida, ciclismo e natação dependem de limiares diferentes.
+- Importe atividades recentes suficientes no período selecionado para formar uma tendência útil.
+- Defina seus limiares e prioridade de fonte de carga no perfil antes de comparar métricas de intensidade.
+- Se você corre, pedala e nada, filtre uma modalidade por vez para não misturar limiares e escalas de carga diferentes.
 
-## Fluxo de revisão de tendências
+## Ordem sugerida de revisão
 
-1. Selecione o período e o esporte desejados.
-2. Leia o status de condicionamento como tendência, não como diagnóstico nem veredicto de prontidão.
-3. Identifique qual cartão ou gráfico mudou.
-4. Abra as atividades por trás dessa mudança.
-5. Avance para a página relevante de PMC, potência, ritmo ou frequência cardíaca antes de alterar o plano.
+1. Escolha primeiro o **período** e a **modalidade** no topo.
+2. Olhe rapidamente os cartões de status de condicionamento para ver a direção geral da carga recente.
+3. Identifique qualquer cartão ou gráfico que mudou de forma visível.
+4. Abra os treinos daquela data para ver o que causou o movimento.
+5. Aprofunde em **PMC**, **Potência**, **Ritmo** ou **Frequência cardíaca** logo abaixo antes de ajustar seu plano de treino.
 
 <DocsScreenshot
   id="dashboard-trend-review"
-  title="Revisão de tendências no painel"
-  description="Confirme filtros de período e esporte no Início antes de comparar status de condicionamento e cartões de visão geral com as atividades que os originaram."
-  route="Início"
+  title="Revisão de tendências no Painel"
+  description="Confirme os filtros de período e modalidade na Visão geral antes de comparar status de condicionamento e cartões de resumo com as atividades de origem."
+  route="Visão geral"
 />
 
 ## Filtros
 
-O painel oferece filtros globais:
+Os filtros globais no topo atualizam juntos todos os cartões e gráficos da tela:
 
-- **Período**: alterne entre janelas recentes.
-- **Tipo de esporte**: foque em corrida, ciclismo, natação ou todas as atividades.
-
-Ao alterar os filtros, cartões e gráficos são atualizados para refletir o contexto selecionado.
+- **Período:** alterne rapidamente entre janelas recentes.
+- **Modalidade:** foque em corrida, ciclismo, natação ou todas as atividades.
 
 ## Status de condicionamento
 
-Os cartões de status de condicionamento resumem o quadro atual de treino. Eles servem para uma leitura rápida, não para decisões finais.
+Os cartões de status de condicionamento agrupam seus sinais centrais de carga no topo para um check-in diário de dez segundos:
 
-Sinais comuns incluem:
+- Tendência de carga de longo prazo ([Fitness / CTL](/pt-BR/docs/metrics/pmc/chronic-training-load))
+- Pressão de carga de curto prazo ([Fadiga / ATL](/pt-BR/docs/metrics/pmc/acute-training-load))
+- Equilíbrio entre carga de longo prazo e carga recente ([Forma / TSB](/pt-BR/docs/metrics/pmc/training-stress-balance))
+- Consistência de treino e estimativas de condicionamento
 
-- Carga de longo prazo e tendência de condicionamento.
-- Fadiga recente.
-- Contexto de prontidão/forma.
-- Consistência nos treinos.
+Sempre que um cartão mudar bruscamente, clique na sua visão detalhada e nos treinos de origem em vez de reagir a um único número isolado.
 
-Para conhecer o modelo por trás desses valores, leia:
+## Cartões da Visão geral e módulos aprofundados
 
-- [Carga Crônica de Treino (CTL)](/pt-BR/docs/metrics/pmc/chronic-training-load)
-- [Carga Aguda de Treino (ATL)](/pt-BR/docs/metrics/pmc/acute-training-load)
-- [Balanço de Estresse de Treino (TSB)](/pt-BR/docs/metrics/pmc/training-stress-balance)
+Os cartões da Visão geral resumem métricas de volume e desempenho—distância, duração, elevação, frequência cardíaca, potência, cadência e mais—com base nos seus dados. Quando algo chamar atenção, vá direto ao módulo correspondente:
 
-## Cartões de visão geral
+- **Atividades:** confira os treinos exatos por trás dos totais.
+- **Cartões de saúde na Visão geral** (celular: **Eu → Registros de saúde**): veja fases do sono 24×7, HRV, FC de repouso, estresse, Body Battery, SpO2 e passos.
+- **Visão geral → PMC:** examine o histórico de CTL, ATL, TSB e sua previsão de carga de 28 dias.
+- **Visão geral → Potência:** confira FTP, Potência Crítica (CP), Potência Normalizada (NP), Índice de Variabilidade (VI) e curva potência-duração.
+- **Visão geral → Ritmo:** revise curvas de ritmo na corrida, GAP, NGP e melhores marcas por distância.
+- **Visão geral → Frequência cardíaca:** examine curvas de FC sustentada, distribuição por zonas, Fator de Eficiência (EF) e desacoplamento aeróbico.
 
-Os cartões de visão geral resumem o volume de atividades e métricas relacionadas ao desempenho. Conforme seus dados, eles podem mostrar distância, duração, elevação, frequência cardíaca, potência, cadência e outros campos de treino.
+## Personalize o layout no computador
 
-Use os cartões de visão geral para notar variações e depois abra a seção ou página correspondente para investigar em detalhes:
+No computador, reorganize as seções principais da Visão geral para manter no topo as métricas mais importantes da sua fase atual:
 
-- **Atividades** (`/activities`) para ver os treinos por trás dos números.
-- **Cartões de saúde no Início e Treinador IA** (celular: `account/health-records`) para fases do sono 24×7, VFC, frequência cardíaca de repouso, estresse, Body Battery, SpO2 e passos (a rota anterior `/health` redireciona para `/`).
-- **PMC** (`/?section=pmc`) para a tendência de carga e previsão.
-- **Potência** (`/?section=power`) para contexto de FTP, CP, NP, VI e curva de potência.
-- **Ritmo** (`/?section=pace`) para pace de corrida, GAP, NGP e melhores distâncias (`/pace/best-distance`).
-- **Frequência cardíaca** (`/?section=hr`) para resposta cardíaca, zonas, EF e desacoplamento.
+- **Construção de base:** mantenha carga e consistência em destaque.
+- **Bloco específico de prova:** suba os cartões de potência ou ritmo.
+- **Semanas de pico ou regenerativas:** deixe fadiga e cartões de recuperação 24×7 bem visíveis.
 
-## Editar layout
+Clique em **Salvar** depois de reorganizar para que a Visão geral abra na mesma ordem da próxima vez.
 
-No desktop, o painel permite editar o layout das seções principais. Use esse recurso para alinhar o painel ao foco atual do seu treino.
+## Como lidar com uma mudança brusca
 
-Exemplos:
+Evite reescrever o plano por causa de um salto de um único dia. Faça quatro checagens rápidas primeiro:
 
-- Coloque carga e consistência em destaque durante o período de base.
-- Destaque métricas de potência ou ritmo em um bloco específico de prova.
-- Mantenha recuperação e fadiga visíveis ao voltar de uma semana de carga alta.
+1. Confirme se o período e o filtro de modalidade correspondem ao que você queria verificar.
+2. Abra os treinos recentes por trás do movimento.
+3. Pese a mudança de carga junto com sono, dor muscular e sensações do corpo.
+4. Abra o painel lateral direito do **Treinador IA** (ou a tela cheia do Treinador IA) se quiser ajuda para interpretar a tendência junto ao plano principal e aos dados de saúde.
 
-Depois de editar, salve o layout para que o painel abra com a mesma organização na próxima vez.
+## Verifique o resultado
 
-## Como interpretar mudanças no painel
-
-Não reaja de forma exagerada a uma mudança isolada em um único dia. Um fluxo melhor:
-
-1. Confirme se o filtro de período e esporte está correto.
-2. Abra as atividades recentes que explicam a variação.
-3. Compare a carga com sua fadiga subjetiva.
-4. Abra o painel lateral direito do **Treinador IA** (ou `/ai-coach`) quando quiser uma interpretação considerando o plano ao lado da visualização atual.
-
-O painel é o ponto de partida. A decisão ainda deve considerar o plano, os treinos recentes e como você se sente.
-
-## Confirme o resultado
-
-- Os filtros ativos correspondem à pergunta que você queria responder.
-- As atividades visíveis e os totais cobrem o mesmo período e esporte.
-- Uma tendência pode ser rastreada até atividades concluídas específicas.
-- Métricas dependentes de limiar usam os valores atuais do perfil.
-- Um layout salvo no desktop permanece igual ao reabrir o painel.
+- Os filtros ativos de tempo e modalidade batem com a pergunta que você está checando.
+- Os totais e a lista de atividades cobrem exatamente as mesmas datas.
+- As métricas baseadas em limiares refletem suas configurações atuais do perfil.
+- As alterações salvas no layout do computador continuam aplicadas após recarregar a Visão geral.
 
 ## Solução de problemas
 
-- **Os cartões estão vazios:** amplie o período, limpe o filtro de esporte e confirme se as atividades estão com status Pronto.
-- **Um total difere da lista de atividades:** compare fuso horário, intervalo de datas, filtro de esporte e status de processamento.
-- **Carga ou status mudou inesperadamente:** verifique o histórico de limiares e a prioridade da fonte de carga antes de concluir que o treino mudou.
-- **O layout não ficou salvo:** salve a edição e confirme que a conta está autenticada antes de atualizar a página.
-- **Um cartão mostra um valor extremo:** abra a atividade subjacente e cheque a qualidade dos sensores antes de agir com base no valor fora da curva.
+- **Os cartões parecem vazios:** amplie o período, volte para Todas as modalidades e confirme se as atividades recentes terminaram de processar.
+- **Os totais diferem da lista de atividades:** confira fuso horário, intervalo de datas, filtro de modalidade e se há envios ainda em processamento.
+- **Carga ou status deram um salto inesperado:** verifique se limiares ou prioridade de fonte de carga foram editados recentemente.
+- **As mudanças de layout não salvaram:** clique em Salvar após editar e confirme que está conectado antes de atualizar.
+- **Um cartão mostra valor extremo:** abra o treino de origem e verifique se houve pico no sensor de FC, potência ou GPS.
 
 ## Próximos passos
 
 - [Fluxo de análise de treino](/pt-BR/docs/guide/training-analysis-workflow)
 - [Detalhes da atividade](/pt-BR/docs/guide/activity-detail)
-- [Carga de treino](/pt-BR/docs/metrics/training-load)
+- [O que é carga de treino?](/pt-BR/docs/metrics/training-load)

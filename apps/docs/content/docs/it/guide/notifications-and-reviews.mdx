@@ -1,90 +1,78 @@
 ---
-title: Notifiche e revisioni on-demand
-description: Gestisci la posta in arrivo delle notifiche di Trainingload.ai su web e mobile ed esegui spiegazioni AI on-demand delle attività o revisioni settimanali e mensili direttamente con il Coach AI.
+title: Notifiche
+description: Controlla risultati di importazione attività, avvisi di sincronizzazione e comunicazioni dell'account su Web e mobile con stato letto e non letto sincronizzato tra dispositivi.
 keywords:
   [
     "notifiche Trainingload.ai",
-    "revisione allenamento on-demand",
-    "spiegazione AI attività",
-    "revisione settimanale allenamento",
+    "posta notifiche",
+    "avvisi importazione attività",
+    "notifiche sincronizzazione allenamenti",
   ]
 ---
 
-# Notifiche e revisioni on-demand
+# Notifiche
 
-Usa **Notifiche** per seguire gli esiti delle importazioni in background, gli avvisi di sincronizzazione degli allenamenti sui dispositivi e gli aggiornamenti di sistema tra web e mobile. Le revisioni dell’allenamento sono ora **on-demand**: richiedi una spiegazione AI su qualsiasi attività completata oppure avvia una revisione giornaliera, settimanale o mensile direttamente nel **Coach AI** quando preferisci.
-
-> **Nota di migrazione:** I job periodici programmati di revisione e la vecchia schermata `/review/schedules` sono stati ritirati. Le revisioni storiche esistenti restano leggibili, mentre le nuove revisioni vengono richieste su domanda così mantieni pieno controllo su tempistiche e consumo di crediti AI.
+**Notifiche** raccoglie in un unico posto i riepiloghi delle importazioni di file in background, gli avvisi di sincronizzazione o esportazione verso terze parti e le comunicazioni dell'account, così non devi restare in attesa davanti a una finestra di avanzamento. Gli avvisi sono collegati al tuo account e lo stato letto o non letto resta sincronizzato tra Web e mobile.
 
 ## Prima di iniziare
 
-- Conferma il fuso orario del tuo account in [Profilo, soglie e zone](/it/docs/guide/profile-thresholds-zones), perché le finestre di revisione giornaliera, settimanale e mensile seguono i tuoi confini locali di calendario.
-- Importa con regolarità le attività completate e collega le sessioni chiave al tuo piano principale unico nel [Calendario](/it/docs/guide/calendar).
-- Assicurati che il consenso ai dati AI sia attivo in [Memoria atleta e privacy dei dati AI](/it/docs/guide/athlete-memory-and-ai-privacy) e verifica i crediti AI disponibili in [Account, permessi, esportazioni e utilizzo AI](/it/docs/guide/account-permissions-and-usage) prima di richiedere revisioni AI.
+- Accedi allo stesso account Trainingload.ai sia su Web sia su mobile.
+- Se hai appena avviato un caricamento multiplo o un'importazione da piattaforma, lascia un attimo al sistema per completare l'operazione in background e controlla il riepilogo in Notifiche.
 
-## 1. Apri e gestisci la posta in arrivo delle Notifiche
+## 1. Apri e gestisci la posta delle Notifiche
 
-- **Web**: apri **Home → Notifiche** (`/notifications`) dalla navigazione superiore o dalla campanella delle notifiche.
-- **Mobile**: apri **Profilo → Notifiche** (`notifications`).
+- **Web**: fai clic sull'icona della campanella nella barra in alto per aprire il menu a comparsa delle notifiche (o il pannello inferiore sui browser mobile) e fai clic su **Vedi tutto** per aprire la posta completa in **Panoramica → Notifiche**.
+- **Mobile**: apri **Io → Notifiche**.
 
-Dentro **Notifiche** puoi:
+All'interno di **Notifiche** puoi:
 
-- Passare tra le schede **Non lette** e **Tutte**.
-- Aprire qualsiasi notifica per ispezionarne i dettagli o saltare direttamente all’attività, all’esito di importazione o alla vista piano collegata.
-- Contrassegnare una singola notifica come letta oppure selezionare **Segna tutte come lette**.
+- passare tra le schede **Non lette** e **Tutte**, con il conteggio delle non lette visibile accanto alla scheda;
+- fare clic su qualsiasi avviso per leggere tutti i dettagli — gli avvisi con azione rapida (come i riepiloghi di importazione) portano subito ad **Attività** o alla pagina corrispondente;
+- aprire un singolo avviso per segnarlo come letto, oppure fare clic su **Segna tutte come lette** per azzerare in un colpo solo tutti i badge non letti.
 
-Contrassegnare una notifica come letta non elimina mai l’attività sottostante, l’allenamento del piano principale o la conversazione del Coach.
+Segnare una notifica come letta rimuove soltanto il badge di non letto — non elimina mai le tue attività, il piano di allenamento o le conversazioni con il Coach AI.
 
 <DocsScreenshot
   id="notifications-inbox-web"
-  title="Posta in arrivo Notifiche sul web"
-  description="Passa tra notifiche Non lette e Tutte, consulta avvisi di importazione o sincronizzazione in background e segna gli elementi come letti."
-  route="Home → Notifiche"
+  title="Posta delle notifiche su Web"
+  description="Passa tra le schede Non lette e Tutte, controlla gli avvisi di importazione o sincronizzazione in background e segna gli elementi come letti."
+  imageAlt="Posta delle notifiche Web con schede Non lette e Tutte, avvisi di importazione e pulsante Segna tutte come lette"
+  route="Panoramica → Notifiche"
 />
 
-## 2. Cosa genera le notifiche
+## 2. Cosa invia una notifica
 
-Le notifiche ti aggiornano sulle attività in background evitando di dover lasciare aperte le finestre di dialogo:
+Le notifiche tengono traccia delle operazioni in background e dei cambi di stato rilevanti senza costringerti a lasciare aperte le finestre di dialogo:
 
-- **Importazioni di attività e recuperi storici**: riepiloghi di completamento o errori parziali per caricamenti FIT/TCX/GPX e importazioni di archivi storici Garmin.
-- **Sincronizzazione allenamenti pianificati ed eventi account**: avvisi di sistema importanti e aggiornamenti dell’account.
-- **Revisioni storiche o completate**: link diretti ai record di revisione completati quando disponibili.
+- **Caricamenti multipli e importazioni di storico**: riepiloghi di completamento, elementi saltati o fallimenti parziali per upload FIT / TCX / GPX e archivi storici Garmin, con collegamento diretto ad **Attività**.
+- **Avvisi di sincronizzazione ed esportazione verso terze parti**: segnalazioni quando l'esportazione o la sincronizzazione di un'attività verso un servizio esterno non va a buon fine, così puoi controllare e risolvere.
+- **Avvisi di account e di sistema**: comunicazioni importanti sullo stato dell'account, insieme a eventuali notifiche storiche conservate in **Tutte** come riferimento.
 
-## 3. Richiedi una spiegazione AI on-demand dell’attività
+## 3. Vuoi rivedere gli allenamenti recenti o il carico di allenamento?
 
-Importare o ricalcolare un’attività non consuma automaticamente crediti AI. Quando desideri un riscontro tecnico su una sessione specifica:
+Notifiche gestisce gli avvisi di importazione e sincronizzazione e non consuma mai crediti automaticamente in background. Ogni volta che desideri un feedback su una seduta completata o un punto più ampio su carico recente e recupero, fai clic sul pulsante **Coach AI** in alto a destra per aprire il pannello laterale destro (oppure passa a **Coach AI** a schermo intero o alla scheda **Coach** su mobile) e chiedi direttamente in chat.
 
-1. Apri la sessione completata in [Dettaglio attività](/it/docs/guide/activity-detail).
-2. Verifica che l’attività abbia terminato l’elaborazione e contenga i flussi dei sensori attesi (frequenza cardiaca, passo, potenza o serie di forza).
-3. Clicca l’azione on-demand **Spiegazione AI** nella pagina dell’attività per generare una revisione strutturata basata su parziali, zone e collegamento al piano di quella sessione.
+Ad esempio:
 
-Se le evidenze sottostanti non sono cambiate, Trainingload.ai riutilizza la spiegazione già fornita anziché rigenerarla inutilmente.
+- **Feedback su una singola seduta**: *"Come hanno tenuto il passo e la frequenza cardiaca nel medio da 10 km di ieri rispetto all'obiettivo pianificato?"*
+- **Controllo del trend recente**: *"Rivedi il mio volume di allenamento, il trend del carico PMC, il sonno e l'HRV di questa settimana: dovrei ritoccare qualcosa la prossima settimana?"*
 
-## 4. Esegui revisioni giornaliere, settimanali o mensili nel Coach AI
-
-Invece di attendere una pianificazione fissa, apri il **pannello laterale Coach** sul web, lo spazio completo `/ai-coach` oppure la scheda **Coach** su mobile ogni volta che concludi un blocco:
-
-- **Revisione settimanale**: chiedi *«Rivedi la mia settimana»* oppure *«Com’è andata la mia settimana rispetto al piano?»*. Il Coach AI confronta sessioni pianificate ed effettive, volume settimanale, carico (CTL/ATL/TSB) e trend di recupero 24/7, consigliando **MANTIENI** (proseguire come previsto) o preparando una piccola bozza **ADATTA** nella barra di conferma se fatica o giorni saltati giustificano un ritocco.
-- **Controllo giornaliero**: chiedi informazioni sulla sessione di ieri o sulla prontezza odierna accanto ai Marcatori giornalieri (`REST`, `SICK`, `INJURED`, `VACATION`, `NOTE`).
-- **Revisione su periodo esteso**: richiedi una revisione mensile o plurimensile combinando andamenti PMC, migliori sforzi e costanza del recupero.
-
-Tutte le modifiche al piano proposte durante una revisione restano nella barra di conferma finché non clicchi esplicitamente **Conferma modifiche**.
+Ogni modifica proposta dal Coach AI su allenamenti, Marcatori giornalieri o soglie resta in attesa nella barra **Modifiche in sospeso** sopra la casella del messaggio finché non fai clic su **Conferma modifiche**.
 
 ## Verifica il flusso
 
-- Aprire **Home → Notifiche** sul web e **Profilo → Notifiche** su mobile mostra lo stesso stato letto/non letto dopo l’aggiornamento.
-- Contrassegnare le notifiche come lette azzera il badge non lette senza eliminare attività o sessioni.
-- Avviare una spiegazione on-demand su un’attività completata o chiedere una revisione settimanale al Coach AI cita le date locali, le attività e le sessioni del piano principale corrette.
+- Segnare gli avvisi come letti in **Panoramica → Notifiche** su Web aggiorna **Io → Notifiche** su mobile dopo l'aggiornamento della schermata.
+- Azzerare gli avvisi non letti non elimina mai attività, allenamenti pianificati o chat.
+- Completare un caricamento multiplo di attività aggiunge una notifica di riepilogo con il conteggio di file importati, saltati o falliti e un link ad **Attività**.
 
 ## Risoluzione dei problemi
 
-- **La posta Notifiche sembra vuota:** passa dalla scheda **Non lette** a **Tutte** per visualizzare le voci già lette.
-- **Un’attività non ha una revisione AI automatica dopo l’importazione:** è il comportamento previsto — le spiegazioni AI delle attività sono avviate su richiesta dall’utente in Dettaglio attività affinché le importazioni in background non spendano mai crediti AI inattesi.
-- **La revisione AI segnala che servono consenso o crediti:** attiva il consenso dati AI in [Memoria atleta e privacy dei dati AI](/it/docs/guide/athlete-memory-and-ai-privacy) e verifica il saldo residuo in [Account, permessi, esportazioni e utilizzo AI](/it/docs/guide/account-permissions-and-usage).
-- **Una revisione settimanale non include allenamenti recenti:** conferma che le attività abbiano completato l’importazione e verifica il fuso orario dell’account prima di chiedere nuovamente al Coach AI.
+- **Notifiche sembra vuota:** controlla se sei nella scheda **Non lette** e passa a **Tutte** per visualizzare i messaggi precedenti.
+- **Dopo l'importazione di un allenamento non è comparso alcun report AI automatico:** è il comportamento previsto — le importazioni inviano solo notifiche di stato quando serve e non consumano mai crediti in automatico. Apri **Coach AI** quando vuoi per chiedere di una seduta o di un blocco di allenamento recente.
+- **I conteggi non letti non coincidono tra Web e mobile:** scorri verso il basso per aggiornare su mobile o ricarica su Web, e verifica che entrambi i dispositivi usino lo stesso account.
 
 ## Prossimi passi
 
-- Scopri come funzionano il pannello laterale Coach, `/ai-coach` e la barra di conferma in 6 gruppi in [Coach AI](/it/docs/guide/ai-coach).
-- Segui la routine strutturata nel [Flusso di revisione settimanale](/it/docs/workflow/weekly-review).
-- Ispeziona parziali individuali e spiegazioni on-demand in [Dettaglio attività](/it/docs/guide/activity-detail).
+- Scopri come chiedere analisi su singole sedute, trend di carico e modifiche al calendario in [Coach AI](/it/docs/guide/ai-coach).
+- Costruisci un'abitudine semplice da 15 minuti con la [Revisione settimanale dell'allenamento](/it/docs/workflow/weekly-review).
+- Esamina parziali, grafici dei sensori e confronti con il piano in [Dettaglio attività](/it/docs/guide/activity-detail).

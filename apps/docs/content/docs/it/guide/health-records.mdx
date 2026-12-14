@@ -1,105 +1,105 @@
 ---
-title: Dati salute e metriche di recupero 24/7
-description: Monitora fasi del sonno 24/7, HRV, frequenza cardiaca a riposo, stress, Body Battery, SpO2, passi e osservazioni sanitarie in Trainingload.ai, con priorità delle fonti e calibrazione mensile della linea di base.
-seoTitle: "Dati salute 24/7, sonno, HRV e linee di base | Trainingload.ai"
-seoDescription: "Consulta fasi del sonno 24/7, HRV, frequenza cardiaca a riposo, stress, Body Battery, SpO2, passi e osservazioni sanitarie in Trainingload.ai con calibrazione mensile."
+title: Schede salute e metriche di recupero 24/7
+description: Monitora fasi del sonno, HRV, frequenza cardiaca a riposo, stress, Body Battery, SpO2, passi e osservazioni salute in Trainingload.ai, con priorità delle fonti e calibrazione mensile della linea di base.
+seoTitle: "Schede Salute 24/7, Sonno, HRV e Linee di Base | Trainingload.ai"
+seoDescription: "Consulta fasi del sonno, HRV, FC a riposo, stress, Body Battery, SpO2, passi e osservazioni salute in Trainingload.ai con calibrazione mensile automatica."
 keywords:
   [
-    "dati salute 24/7",
+    "schede salute 24/7",
     "fasi del sonno e HRV",
-    "linea di base frequenza cardiaca a riposo",
+    "linea di base FC a riposo",
     "dati salute Trainingload.ai",
-    "monitoraggio metriche di recupero",
+    "monitoraggio metriche recupero",
   ]
 ---
 
-# Dati salute e metriche di recupero 24/7
+# Schede salute e metriche di recupero 24/7
 
-Trainingload.ai riunisce i dati giornalieri di recupero e benessere accanto al carico di allenamento, così puoi valutare sonno, variabilità della frequenza cardiaca (HRV) e trend a riposo nello stesso giorno di calendario dei tuoi allenamenti. I dati salute in Trainingload.ai servono per il contesto di allenamento e l’automonitoraggio, non per diagnosi mediche.
+Trainingload.ai affianca gli andamenti giornalieri di sonno, variabilità della frequenza cardiaca (HRV) e frequenza cardiaca a riposo al tuo carico di allenamento nello stesso giorno di calendario, così puoi valutare il recupero prima di ritoccare gli allenamenti. Le metriche salute qui servono come contesto di allenamento e automonitoraggio, non come diagnosi medica.
 
 ## Prima di iniziare
 
-- Verifica il fuso orario del tuo account in [Profilo, soglie e zone](/it/docs/guide/profile-thresholds-zones), poiché i confini giornalieri dei dati salute seguono il tuo giorno di calendario locale.
-- Collega almeno una fonte di dati salute come Apple Health (tramite l’app mobile), Garmin, COROS, Polar, Suunto o Intervals.icu.
-- Consenti i permessi salute su mobile in **Profilo → Menu → Autorizzazione dati** oppure attiva la sincronizzazione benessere/salute nella finestra del provider sul web.
+- Conferma il fuso orario dell’account in [Profilo, soglie e zone](/it/docs/guide/profile-thresholds-zones), poiché i riepiloghi salute giornalieri seguono il tuo giorno locale.
+- Collega almeno una fonte salute come Apple Salute (tramite l’app iPhone), Garmin, COROS, Polar, Suunto o Intervals.icu.
+- Concedi i permessi salute in **Io → Menu → Autorizzazione dati** su mobile, oppure attiva la sincronizzazione salute/benessere nella finestra del provider sul web.
 
-## 1. Apri Dati salute su web e mobile
+## 1. Apri le Schede salute su web e mobile
 
-- **Web**: consulta le schede salute e recupero 24/7 direttamente nella workbench della **Home** e nelle conversazioni del **Coach AI** (la precedente route autonoma `/health` è stata ritirata e reindirizza a `/`).
-- **Mobile**: apri **Profilo → Dati salute** (`account/health-records`) per consultare i registri giornalieri, le osservazioni e l’attribuzione delle fonti sullo stesso account.
+- **Web**: consulta le schede di recupero giornaliere direttamente nella **Panoramica** e dentro le conversazioni del **Coach AI**.
+- **Mobile**: apri **Io → Schede salute** per esaminare riepiloghi giornalieri, osservazioni corporee e nutrizionali e la piattaforma di origine di ogni dato.
 
-La panoramica 24/7 nella **Home** mette in evidenza i trend giornalieri di recupero su 1, 3 o 7 giorni con confronti rispetto al periodo precedente, mentre **Dati salute** consente di consultare log su 1, 7 o 30 giorni inclusi quantità giornaliere, misurazioni della pressione arteriosa, variazioni respiratorie e report della fonte quando forniti dalle piattaforme collegate.
+Il riepilogo del recupero nella **Panoramica** consente di confrontare gli andamenti su 1, 3 o 7 giorni rispetto al periodo precedente di pari durata. Abbinalo alle schede del **Coach AI** o a **Schede salute** su mobile per consultare gli storici a 1, 7 e 30 giorni inclusi nutrizione e idratazione, variazioni di temperatura cutanea, pressione arteriosa, variazioni respiratorie notturne ed etichette di origine.
 
 <DocsScreenshot
   id="health-records-overview"
-  title="Panoramica Dati salute 24/7"
-  description="Consulta i trend giornalieri di recupero, le fasi del sonno e le osservazioni salute attribuite per provider su finestre di 1, 7 e 30 giorni."
-  route="Home"
+  title="Panoramica Schede salute 24/7"
+  description="Consulta andamenti giornalieri di recupero, fasi del sonno e osservazioni salute con indicazione della fonte su finestre di 1, 7 e 30 giorni."
+  route="Panoramica"
 />
 
-## 2. Comprendi le 7+1 metriche salute 24/7 e le osservazioni
+## 2. Metriche salute giornaliere e osservazioni supportate
 
-Trainingload.ai normalizza le metriche giornaliere indipendenti dal dispositivo in un unico livello salute:
+Trainingload.ai riunisce le letture giornaliere provenienti da piattaforme diverse in un’unica vista coerente su 8 metriche principali:
 
-| Metrica | Cosa viene mostrato | Fonti tipiche |
+| Metrica | Cosa viene mostrato | Fonti comuni |
 | --- | --- | --- |
-| **Sonno (4 fasi)** | Sonno totale più ripartizione Sveglio, REM, Leggero e Profondo (torna al solo totale se la fonte non invia le fasi) | Garmin, COROS, Polar, Suunto, Apple Health, Intervals.icu |
-| **HRV** | Trend notturno o giornaliero della variabilità della frequenza cardiaca rispetto al periodo equivalente precedente | Garmin, COROS, Apple Health, Intervals.icu |
-| **Frequenza cardiaca a riposo** | Trend giornaliero della FC a riposo in bpm | Garmin, COROS, Apple Health, Intervals.icu |
-| **FC nel sonno** | Riepilogo della frequenza cardiaca notturna quando rilevato dal dispositivo | Garmin, COROS, Polar, Suunto |
-| **Stress** | Riepilogo giornaliero dello stress dove supportato | Garmin (e feed provider supportati) |
-| **Body Battery** | Riepilogo della riserva energetica rilevata dal dispositivo | Garmin |
-| **SpO2** | Riepilogo della saturazione di ossigeno nel sangue quando registrata | Garmin, COROS, Apple Health |
-| **Passi** | Conteggio giornaliero dei passi | Garmin, COROS, Polar, Suunto, Apple Health |
+| **Sonno (4 fasi)** | Sonno totale più barre impilate Sveglio, REM, Leggero e Profondo (mostra solo il totale se la fonte non invia le fasi) | Garmin, COROS, Polar, Suunto, Apple Salute, Intervals.icu |
+| **HRV** | Andamento notturno o giornaliero della variabilità cardiaca rispetto al periodo precedente | Garmin, COROS, Apple Salute, Intervals.icu |
+| **Frequenza cardiaca a riposo** | Andamento giornaliero della FC a riposo (`bpm`) | Garmin, COROS, Apple Salute, Intervals.icu |
+| **FC nel sonno** | Riepilogo della frequenza cardiaca notturna rilevata dal dispositivo | Garmin, COROS, Polar, Suunto |
+| **Stress** | Riepilogo giornaliero dello stress dove supportato | Garmin (e altri feed supportati) |
+| **Body Battery** | Riepilogo della riserva energetica | Garmin |
+| **SpO2** | Riepilogo saturazione ossigeno nel sangue quando registrata | Garmin, COROS, Apple Salute |
+| **Passi** | Totale giornaliero dei passi | Garmin, COROS, Polar, Suunto, Apple Salute |
 
-Quando le fonti collegate forniscono osservazioni cliniche o di benessere aggiuntive, **Dati salute** mostra anche quantità giornaliere di nutrizione/idratazione, deviazione della temperatura cutanea, misurazioni della pressione arteriosa e riepiloghi delle variazioni respiratorie notturne — ciascuno etichettato con il provider di origine.
+Quando le piattaforme collegate forniscono osservazioni aggiuntive—come calorie e macronutrienti giornalieri, idratazione, variazione di temperatura cutanea, pressione arteriosa o variazioni respiratorie notturne—**Schede salute** le elenca tutte, ciascuna con la propria piattaforma di origine.
 
-I giorni privi di dati restano vuoti anziché essere riempiti con zeri artificiali o linee interpolate.
+I giorni privi di registrazioni restano vuoti invece di essere riempiti con zeri o collegati con linee inventate.
 
-## 3. Come funziona la priorità delle fonti tra più piattaforme
+## 3. Quale fonte prevale quando più piattaforme riportano lo stesso giorno
 
-Se più piattaforme collegate riportano la stessa metrica nella stessa data locale, Trainingload.ai seleziona un unico valore autorevole per metrica e data nel livello salute unificato mantenendo visibile l’attribuzione della fonte:
+Se due piattaforme collegate inviano la stessa metrica nella stessa data locale, Trainingload.ai seleziona il valore primario più affidabile mantenendo visibile l’attribuzione della fonte:
 
-- Le sincronizzazioni dirette da wearable o hub salute (come Garmin, COROS o Apple Health) hanno la precedenza sui riepiloghi inoltrati a valle.
-- Le letture alternative (ad esempio da un misuratore di pressione secondario o un altro dispositivo) restano chiaramente etichettate per verificare l’origine di ogni dato.
-- Evita di collegare catene di inoltro ridondanti per lo stesso wearable, salvo voler configurare intenzionalmente una fonte di riserva.
+- Le connessioni dirette a wearable o hub salute (come Garmin, COROS o Apple Salute) hanno priorità rispetto a riepiloghi inoltrati da terzi.
+- Letture alternative (ad esempio pressione arteriosa o misure corporee da un secondo dispositivo) restano etichettate così puoi sempre sapere da dove proviene ogni numero.
+- Per l’orologio che indossi ogni giorno, mantieni un solo percorso principale di sincronizzazione salute a meno che non desideri espressamente una fonte di riserva.
 
-## 4. Calibrazione mensile della linea di base di FC a riposo e peso
+## 4. Calibrazione mensile di FC a riposo e peso
 
-Per evitare che valori di profilo obsoleti falsino le zone di frequenza cardiaca di riserva o la potenza relativa (`W/kg`), Trainingload.ai può calibrare automaticamente le linee di base di **frequenza cardiaca a riposo** e **peso corporeo** con ciclo mensile a partire da dati salute idonei:
+Affinché valori vecchi del profilo non falsino le zone di riserva cardiaca o la potenza relativa (`W/kg`), Trainingload.ai può calibrare automaticamente una volta al mese le linee di base di **frequenza cardiaca a riposo** e **peso corporeo** dai dati salute validi:
 
-- La calibrazione valuta i campioni giornalieri recenti validi, filtra gli outlier statistici ed esclude i giorni contrassegnati come **Malato** nei Marcatori giornalieri del calendario affinché una malattia temporanea non alteri la tua linea di base.
-- Un inserimento manuale attiva una finestra di raffreddamento affinché la calibrazione automatica non sovrascriva subito un valore appena inserito manualmente.
-- Piccole oscillazioni entro la banda morta, campioni insufficienti o salti fisiologicamente implausibili vengono saltati automaticamente.
-- Le misurazioni salute dello stesso giorno vengono conservate insieme agli aggiornamenti mensili calcolati dal sistema.
+- Esamina campioni giornalieri validi recenti, ignora i valori anomali e salta i giorni segnati **Malato** sul Calendario così un malanno passeggero non alza la tua FC a riposo di base.
+- Rispetta un periodo di attesa dopo modifiche manuali per non sovrascrivere subito un numero che hai appena inserito.
+- Salta variazioni giornaliere minime, settimane con troppi pochi campioni o salti fisiologicamente irrealistici.
+- Mantiene intatte le misurazioni salute dello stesso giorno accanto agli aggiornamenti mensili.
 
-Puoi rivedere le linee di base attuali e il comportamento di aggiornamento automatico in [Profilo, soglie e zone](/it/docs/guide/profile-thresholds-zones) e [Account, permessi, esportazioni e utilizzo AI](/it/docs/guide/account-permissions-and-usage).
+Puoi controllare le tue linee di base attuali in [Profilo, soglie e zone](/it/docs/guide/profile-thresholds-zones) e [Account, permessi, esportazioni e utilizzo AI](/it/docs/guide/account-permissions-and-usage).
 
 ## 5. Usa i dati salute con il Coach AI
 
-Il Coach AI può generare schede salute dettagliate che coprono tutte le 7+1 metriche (granularità giornaliera fino a 30 giorni con sonno impilato in 4 fasi fino a 14 giorni e medie settimanali da 31 a 90 giorni) quando chiedi informazioni su recupero, debito di sonno o prontezza.
+Chiedi al Coach AI del tuo recupero recente, debito di sonno o stato generale: mostrerà schede riepilogative salute con tutte e 8 le metriche principali (dettaglio giornaliero fino a 30 giorni con barre del sonno a 4 fasi fino a 14 giorni, e medie settimanali da 31 a 90 giorni).
 
-- Sul web, nel pannello laterale destro del Coach, le schede salute sono già renderizzate in linea e riportano alla **Home** (`/`) quando vengono aperte nell’area principale.
-- Nell’area completa `/ai-coach`, cliccare una scheda salute apre una scheda di dettaglio persistente nel pannello di anteprima senza lasciare la conversazione, con un link di ritorno alla **Home**.
-- I dati salute orientano i consigli di oggi e le discussioni sull’allenamento insieme al carico e ai Marcatori giornalieri del calendario: non sostituiscono mai il tuo giudizio medico e non modificano il piano automaticamente senza conferma.
+- Nel pannello laterale destro del Coach sul web, le schede salute compaiono direttamente in chat e rimandano alla **Panoramica** quando vuoi una vista più ampia.
+- Nella pagina completa del Coach AI, cliccare una scheda salute apre una scheda di dettaglio sulla destra senza interrompere la conversazione, con collegamento rapido alla **Panoramica**.
+- Il Coach AI valuta i dati salute insieme al carico di allenamento e ai marcatori del calendario, ma non sostituisce mai un parere medico e non cambia il tuo piano senza conferma.
 
 ## Verifica la configurazione
 
-- Le schede salute nella **Home** (o **Profilo → Dati salute** su mobile) mostrano date recenti allineate al tuo fuso orario locale.
-- Ogni riga di metrica o osservazione riporta il nome del provider atteso.
-- Il sonno mostra le fasi impilate quando la fonte fornisce il dettaglio delle fasi, e i giorni mancanti mostrano spazi vuoti invece di zeri.
-- Chiedere al Coach AI informazioni su sonno o HRV recenti restituisce le stesse date e valori mostrati nella pagina Salute.
+- Aprire le schede salute nella **Panoramica** web (o **Io → Schede salute** su mobile) mostra date recenti allineate al tuo fuso orario locale.
+- Ogni metrica e osservazione riporta il nome atteso della piattaforma di origine.
+- Il sonno mostra le fasi impilate quando il dispositivo le registra, e i giorni senza dati restano vuoti invece di mostrare zero.
+- Chiedendo al Coach AI del tuo sonno o HRV recenti ottieni le stesse date e gli stessi valori mostrati nella Panoramica e nelle Schede salute su mobile.
 
 ## Risoluzione dei problemi
 
-- **Dati salute è vuoto dopo aver collegato una piattaforma:** verifica che l’interruttore di sincronizzazione salute/benessere sia attivo in **Account → Connessioni di terze parti** (o **Profilo → Menu → Autorizzazione dati** su mobile), poi avvia una sincronizzazione salute manuale se il provider separa attività e salute (come COROS).
-- **Il sonno mostra la durata totale senza fasi:** la piattaforma di origine ha esposto solo un totale giornaliero invece degli intervalli di fase. Controlla che l’orologio abbia registrato le fasi nell’app del produttore.
-- **FC a riposo o peso non si sono autocalibrati questo mese:** verifica di avere abbastanza campioni giornalieri validi, controlla se un aggiornamento manuale recente ha attivato il periodo di raffreddamento e assicurati che i giorni non siano stati esclusi da marcatori di malattia o controlli sugli outlier.
-- **Una lettura appare nella data sbagliata:** controlla il fuso orario dell’account in [Profilo, soglie e zone](/it/docs/guide/profile-thresholds-zones) prima di confrontare i confini del sonno notturno.
-- **Due dispositivi mostrano valori leggermente diversi:** controlla l’etichetta della fonte su ogni riga e mantieni un solo wearable principale per le metriche salute 24/7.
+- **Le schede salute sono vuote dopo aver collegato una piattaforma:** verifica che l’interruttore di sincronizzazione salute/benessere sia attivo in **Account → Connessioni di terze parti** (o **Io → Menu → Autorizzazione dati** su mobile). Se la piattaforma separa attività e salute (come COROS), avvia una sincronizzazione salute manuale.
+- **Il sonno mostra solo la durata totale senza fasi:** la piattaforma di origine ha condiviso solo il totale giornaliero senza intervalli di fase. Controlla nell’app del produttore se l’orologio ha registrato le fasi del sonno.
+- **FC a riposo o peso non si sono calibrati questo mese:** controlla che siano sincronizzate abbastanza letture giornaliere valide, di non trovarti nel periodo di attesa dopo una modifica manuale e che non ci siano giorni saltati per marcatori malattia o filtro anomalie.
+- **Una lettura compare sulla data sbagliata:** controlla il fuso orario dell’account in [Profilo, soglie e zone](/it/docs/guide/profile-thresholds-zones) e verifica le date del sonno notturno.
+- **Due dispositivi mostrano numeri leggermente diversi:** controlla l’etichetta fonte su ogni riga e mantieni un solo dispositivo principale per le metriche salute giornaliere.
 
 ## Prossimi passi
 
-- Calibra soglie e impostazioni di linea di base in [Profilo, soglie e zone](/it/docs/guide/profile-thresholds-zones).
-- Collega o verifica i provider salute in [Collega Strava, Garmin e COROS](/it/docs/guide/connect-third-party-platforms).
-- Combina il contesto di recupero con il programma in [Oggi e stato attuale](/it/docs/guide/today-and-current-state) e [Coach AI](/it/docs/guide/ai-coach).
+- Rivedi soglie e linee di base in [Profilo, soglie e zone](/it/docs/guide/profile-thresholds-zones).
+- Verifica gli interruttori salute in [Collega Strava, Garmin e COROS](/it/docs/guide/connect-third-party-platforms).
+- Combina il contesto di recupero con la pianificazione quotidiana in [Oggi e stato attuale](/it/docs/guide/today-and-current-state) e [Coach AI](/it/docs/guide/ai-coach).

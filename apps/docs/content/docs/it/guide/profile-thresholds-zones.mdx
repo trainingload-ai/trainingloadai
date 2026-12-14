@@ -1,12 +1,12 @@
 ---
 title: Profilo, soglie e zone
-description: Configura i dati base del profilo atleta, la lunghezza vasca predefinita, le soglie, le zone orientate al passo con controlli salvavita, la priorità della fonte di carico e la calibrazione mensile di riferimento.
+description: Imposta dati base del profilo, lunghezza predefinita della vasca, soglie di allenamento, controlli di sicurezza delle zone di passo, priorità della fonte di carico e calibrazione mensile di FC a riposo e peso.
 keywords:
   [
     "profilo atleta",
-    "soglie di allenamento",
-    "zone di allenamento",
-    "priorità fonte di carico",
+    "soglie allenamento",
+    "zone allenamento",
+    "priorità fonte carico",
     "lunghezza vasca predefinita",
     "impostazioni Trainingload.ai",
   ]
@@ -14,136 +14,135 @@ keywords:
 
 # Profilo, soglie e zone
 
-Configura profilo, soglie, lunghezza vasca predefinita e zone specifiche per sport in modo che le stime del carico, gli allenamenti strutturati, la sincronizzazione con gli orologi e il contesto di Coach AI rispecchino le tue reali capacità.
+Configura profilo, soglie, lunghezza predefinita della vasca e zone per ogni sport affinché le stime del carico di allenamento, gli allenamenti strutturati, la sincronizzazione sull’orologio e i consigli del Coach AI rispecchino la tua forma reale.
 
-Non serve compilare ogni campo il primo giorno. Parti dai valori di cui ti fidi, poi affinali dopo test, gare o settimane di allenamento costante. Sul web puoi andare subito alle zone da **Account → Zone** (`/account#zones`), oppure aprire **Profilo → Menu → Account → Personale / Zone** su mobile.
+Non devi compilare ogni campo il primo giorno. Parti dai numeri che conosci, poi aggiornali man mano che fai test, gare o raccogli dati costanti. Sul web vai in **Account → Zone**; su mobile apri **Io → Menu → Account → Personale / Zone**.
 
 ## Prima di iniziare
 
-- Usa valori attuali ottenuti da un test recente affidabile, una gara, un dispositivo o un allenatore.
-- Verifica quali sport, sensori e lunghezza vasca (`25m`, `50m` o `25yd`) usi realmente.
+- Usa numeri attuali ricavati da un test recente, una gara, un dispositivo affidabile o un allenatore.
+- Tieni presenti gli sport, i sensori e la lunghezza vasca (`25m`, `50m` o `25yd`) con cui ti alleni.
 - Non copiare soglie o zone di un altro atleta.
-- Annota data e metodo alla base di un valore quando la sua storia è importante.
+- Annota data e metodo del test quando vuoi confrontare blocchi di allenamento nel tempo.
 
-## Flusso di calibrazione
+## Ordine di configurazione consigliato
 
-1. Imposta fuso orario, sistema di unità (`metric` o `imperial`), lunghezza vasca predefinita e dati base del profilo.
-2. Inserisci solo soglie attuali supportate da dati reali.
-3. Imposta la priorità della fonte di carico in base all’affidabilità dei sensori.
-4. Scegli o definisci le zone separatamente per ciascuno sport rilevante in `/account#zones`.
-5. Salva, poi controlla un’attività recente completata per verificare unità, zone e contesto di carico.
+1. Imposta fuso orario, sistema di unità (metrico o imperiale), lunghezza predefinita della vasca e dati base del profilo.
+2. Inserisci solo le soglie attuali per cui hai riscontri affidabili.
+3. Ordina la priorità della fonte di carico partendo dal tuo sensore più affidabile.
+4. Scegli o personalizza le zone per ogni sport in **Account → Zone**.
+5. Salva, poi apri un allenamento recente completato per confermare che unità, zone e fonte di carico siano corrette.
 
 <DocsScreenshot
   id="profile-thresholds-calibration"
   title="Calibrazione di profilo e soglie"
-  description="Configura fuso orario, unità, lunghezza vasca predefinita, soglie, calibrazione mensile di riferimento e zone specifiche per sport in Account."
+  description="Configura fuso orario, unità, lunghezza predefinita della vasca, soglie, calibrazione mensile della linea di base e zone per sport in Account."
   route="Account → Profilo e zone"
 />
 
-## Profilo base e lunghezza vasca predefinita
+## Profilo base e lunghezza predefinita della vasca
 
-I valori base del profilo determinano date del calendario, unità visualizzate e precisione dell’esportazione degli allenamenti:
+Queste impostazioni controllano date del calendario, unità visualizzate e conversione degli allenamenti per l’orologio:
 
-- **Fuso orario**: regola i giorni locali del calendario, la finestra mobile di 7 giorni per la sincronizzazione con i dispositivi e i confini delle revisioni.
+- **Fuso orario**: stabilisce i giorni locali del calendario, la finestra di sincronizzazione orologio a 7 giorni e i confini delle revisioni.
 - **Sistema di unità**: alterna tra metrico (`km`, `kg`, `m`, `min/km`) e imperiale (`mi`, `lb`, `yd`, `min/mi`).
-- **Lunghezza vasca predefinita (`25m`, `50m` o `25yd`)**: applicata automaticamente quando crei o generi con AI sedute di nuoto in vasca e quando le sincronizzi su orologi come Garmin. Ogni frazione di nuoto non di recupero deve essere un multiplo intero della lunghezza vasca (per esempio multipli di 50 m in vasca da 50 m).
-- **Peso corporeo**: usato per la potenza relativa (`W/kg`) e le metriche legate al peso.
-- **Altezza, data di nascita e sesso**: usati quando conta il contesto demografico o anagrafico.
-- **Sport principale**: guida i valori predefiniti per disciplina.
+- **Lunghezza predefinita della vasca (`25m`, `50m` o `25yd`)**: usata quando crei o fai generare all’AI allenamenti di nuoto in piscina e li sincronizzi su orologi come Garmin. Gli intervalli nuotati (non di riposo) devono essere multipli interi della lunghezza vasca (ad esempio multipli di 50m in vasca da 50m).
+- **Peso corporeo**: alimenta la potenza relativa (`W/kg`) e le metriche legate al peso.
+- **Altezza, data di nascita e sesso**: usati quando si applicano fasce di riferimento per età o sesso.
+- **Sport principale**: imposta le viste sportive predefinite.
 
-Se il fuso orario è sbagliato, un allenamento può finire sul giorno di calendario errato. Correggilo prima di valutare l’allineamento del calendario o i riepiloghi di revisione.
+Se il fuso orario è errato, gli allenamenti possono finire sul giorno sbagliato. Controllalo per primo ogni volta che le date del calendario sembrano spostate.
 
 ## Soglie principali
 
-Le soglie traducono i flussi grezzi delle attività in zone di intensità, obiettivi strutturati e carico di allenamento:
+Le soglie trasformano le registrazioni grezze in zone di intensità, target strutturati e carico di allenamento:
 
-- **FTP**: potenza di soglia funzionale, soprattutto per zone e carico di potenza nel ciclismo.
-- **CP, W' (W Prime) e Pmax**: potenza critica, capacità di lavoro anaerobico sopra CP e potenza di picco per il profilo potenza.
-- **LTHR e FC max**: frequenza cardiaca di soglia del lattato e frequenza cardiaca massima per le zone cardio.
-- **Frequenza cardiaca a riposo**: usata insieme alla FC max per i calcoli di riserva cardiaca.
-- **CS e TP**: velocità critica e passo di soglia (`min/km` o `min/mi` nella corsa; `min/100m` o `min/100yd` nel nuoto).
+- **FTP**: functional threshold power, soprattutto per zone di potenza e carico nel ciclismo.
+- **CP, W' e Pmax**: potenza critica, capacità di lavoro anaerobica sopra CP e potenza di picco.
+- **LTHR e frequenza cardiaca massima**: frequenza cardiaca alla soglia lattacida e FC massima per le zone cardio.
+- **Frequenza cardiaca a riposo**: abbinata alla FC massima per le zone basate sulla riserva cardiaca.
+- **CS e TP**: velocità critica e passo di soglia (corsa in `min/km` o `min/mi`, nuoto in `min/100m` o `min/100yd`).
 
-Inserisci il tuo riferimento affidabile **attuale**, non un primato storico assoluto. Puoi anche chiedere a Coach AI di proporre l’aggiornamento di una soglia: ogni modifica proposta passa dal gruppo **Metriche fitness** nella barra di conferma e ricalcola le zone solo dopo la conferma.
+Inserisci il tuo livello affidabile **attuale**, non il record personale di sempre. Puoi anche chiedere al Coach AI di proporre aggiornamenti alle soglie—ogni modifica proposta resta in attesa nel gruppo **Metriche di forma** della barra Modifiche in sospeso finché non la confermi.
 
-## Calibrazione mensile della linea base di FC a riposo e peso
+## Calibrazione mensile della linea di base di FC a riposo e peso
 
-Quando sono connessi i dati salute 24/7 (vedi [Dati salute e metriche di recupero 24/7](/it/docs/guide/health-records)), Trainingload.ai può calibrare automaticamente le linee base di **frequenza cardiaca a riposo** e **peso corporeo** una volta per ciclo mensile:
+Quando i dati salute giornalieri sono collegati (vedi [Schede salute e metriche di recupero 24/7](/it/docs/guide/health-records)), Trainingload.ai può calibrare automaticamente una volta al mese le linee di base di **frequenza cardiaca a riposo** e **peso corporeo**:
 
-- Valuta i campioni giornalieri validi recenti scartando i valori anomali statistici.
-- Esclude i giorni contrassegnati come **Malato** nei Marcatori giornalieri del calendario, così i picchi dovuti a malattia non alzano la FC a riposo di riferimento.
-- Rispetta un periodo di raffreddamento dopo una modifica manuale per non sovrascrivere subito un valore inserito a mano.
-- Conserva le misurazioni salute dello stesso giorno accanto alle calibrazioni mensili calcolate dal sistema.
+- Esamina le letture giornaliere valide recenti e ignora i valori anomali.
+- Esclude i giorni segnati **Malato** sul Calendario, così i rialzi temporanei dovuti a malessere non alterano la tua FC a riposo di base.
+- Rispetta un periodo di attesa dopo ogni modifica manuale per non sovrascrivere subito un valore che hai appena inserito.
+- Conserva intatte le letture salute registrate nello stesso giorno accanto all’aggiornamento mensile.
 
 ## Priorità della fonte di carico
 
-Quando un’attività contiene più flussi di sensori, la priorità della fonte di carico stabilisce quale segnale guida per primo il calcolo del carico:
+Quando un allenamento include più flussi di sensori, la priorità della fonte di carico sceglie quale segnale guida per primo il carico di allenamento:
 
 - **Potenza**
 - **Frequenza cardiaca**
 - **Passo**
-- **RPE di seduta**
+- **RPE di sessione**
 
-Metti al primo posto il segnale più affidabile:
+Metti in cima il tuo sensore più affidabile:
 
-- Ciclismo con misuratore di potenza calibrato: **Potenza** per prima.
-- Corsa senza potenza podistica: **Passo** o **Frequenza cardiaca** per primi, secondo terreno e qualità GPS.
-- Sedute indoor o con sensori limitati: **Frequenza cardiaca** o **RPE di seduta**.
+- Ciclismo con misuratore di potenza calibrato: prima **Potenza**.
+- Corsa senza potenza di corsa: prima **Passo** o **Frequenza cardiaca**, in base al terreno e alla qualità GPS.
+- Sessioni indoor o con sensori limitati: **Frequenza cardiaca** o **RPE di sessione**.
 
-Cambiare priorità può modificare il modo in cui viene interpretato il carico storico: fallo solo se cambia davvero il tuo set di sensori.
+Cambiare priorità può modificare la lettura dello storico di carico, quindi aggiornarla solo quando cambia davvero la tua configurazione di misura.
 
-## Modelli di zone e strategia basata sul passo
+## Modelli di zone e target basati prima sul passo
 
-Trainingload.ai supporta zone basate su modelli e zone personalizzate per ciascuno sport in **Account → Zone** (`/account#zones`):
+In **Account → Zone**, scegli zone da modello o personalizzate per ogni sport:
 
-- **Zone di frequenza cardiaca**: FC max, riserva cardiaca, LTHR o intervalli personalizzati in `bpm`.
+- **Zone di frequenza cardiaca**: FC massima, riserva cardiaca, LTHR o intervalli personalizzati in `bpm`.
 - **Zone di potenza**: FTP, CP o intervalli personalizzati in watt.
-- **Zone di passo**: CS/TP o intervalli personalizzati di passo (corsa per `km`/`mi`, nuoto per `100m`/`100yd`).
+- **Zone di passo**: CS/TP o intervalli personalizzati (corsa al km/mi, nuoto ai 100m/100yd).
 
-**Strategia allenamento orientata al passo**: per corsa e nuoto, Trainingload.ai ancora prima di tutto gli obiettivi strutturati al passo. Se le zone di passo sono valide, le sedute si risolvono in obiettivi di passo precisi; se le zone di passo non sono configurate, Coach AI prescrive intervalli fissi concreti di passo (per esempio `6:30–7:00/km` o `1:55–2:05/100m`) invece di ripiegare su testo vago basato solo sullo sforzo.
+**Target basati prima sul passo**: per corsa e nuoto, Trainingload.ai ancora prima i target strutturati al passo. Se hai impostato le zone di passo, gli allenamenti si mappano direttamente su quelle; anche se non le hai ancora configurate, il Coach AI fornisce intervalli di passo concreti (come `6:30–7:00/km` o `1:55–2:05/100m`) anziché descrizioni vaghe solo a sensazione.
 
-### Protezione a tre livelli contro zone di passo corrotte
+### Controlli automatici di sicurezza sulle zone di passo
 
-Percentuali di zone di passo corrotte o digitate male (per esempio limiti invertiti o velocità impossibili) potrebbero produrre target non sicuri sull’orologio. Trainingload.ai protegge le zone di passo su tre livelli:
+Zone di passo invertite o scritte male possono inviare target irrealistici all’orologio. Trainingload.ai controlla automaticamente le zone di passo quando modifichi, salvi e prepari gli allenamenti:
 
-1. **Validazione nell’editor**: blocca limiti min/max invertiti e unità non valide durante la modifica in `/account#zones`.
-2. **Validazione in scrittura**: rifiuta intervalli percentuali malformati al salvataggio (`INVALID_ZONE_PERCENT_RANGE`).
-3. **Interruttore di sicurezza in parsing ed export**: verifica le velocità risolte entro limiti fisiologici (`0.8–8.5 m/s` per la corsa, `0.25–3.0 m/s` per il nuoto) e attiva il blocco `DIRTY_ZONE_CONFIG` invece di inviare velocità insensate all’orologio o agli allenamenti AI.
+- **Blocco in modifica e salvataggio**: limiti lento/veloce invertiti, intervalli percentuali non validi o unità mescolate vengono segnalati subito con un avviso per correggerli.
+- **Verifica prima dell’invio all’orologio o dal Coach**: qualsiasi passo risultante fuori da limiti umani realistici (`0,8–8,5 m/s` nella corsa, `0,25–3,0 m/s` nel nuoto) mostra un avviso di sicurezza invece di inviare velocità errate all’orologio o agli allenamenti del Coach AI.
 
 ## Zone personalizzate
 
-Usa zone personalizzate quando allenatore, test di laboratorio o test da campo ti forniscono limiti precisi. Inserisci valori assoluti:
+Usa le zone personalizzate quando un allenatore o un test di laboratorio/campo ti fornisce limiti esatti:
 
 - Potenza in watt (`W`)
 - Frequenza cardiaca in `bpm`
-- Passo di corsa in secondi per km (o unità di passo configurata)
-- Passo di nuoto in secondi per 100 m (o 100 yd)
+- Passo nella corsa in secondi al km (o nella tua unità di passo configurata)
+- Passo nel nuoto in secondi ai 100m (o 100yd)
 
-Mantieni le etichette brevi e ordinate così grafici, target sull’orologio e spiegazioni di Coach AI restano chiari.
+Mantieni nomi di zona brevi e ordinati così grafici, avvisi sull’orologio e riferimenti del Coach AI restano chiari.
 
 ## Quando aggiornare le soglie
 
-Aggiorna le soglie solo quando evidenze sostenute mostrano un cambio reale della tua base: un test affidabile da campo o laboratorio, una gara rappresentativa, diverse settimane di trend coerente, un cambio sensore o il rientro da malattia o infortunio. Evita di inseguire una singola seduta insolitamente brillante o sottotono.
+Aggiorna le soglie solo quando evidenze costanti mostrano che la tua forma è cambiata—un test affidabile, una gara rappresentativa, diverse settimane di progressi stabili, un nuovo sensore o il rientro da una pausa. Evita di cambiare i numeri dopo una singola giornata eccezionalmente brillante o stanca.
 
 ## Verifica la configurazione
 
-- Le date del calendario corrispondono al tuo giorno locale di allenamento.
-- Distanza, passo, lunghezza vasca (`25m`/`50m`/`25yd`) e peso usano le unità previste.
-- Aprire `/account#zones` mostra zone ordinate e valide per sport senza avvisi sui limiti.
-- La fonte di carico di un’attività recente segue il tuo ordine di priorità quando i dati sensore sono presenti.
-- Chiedendo a Coach AI le tue zone o soglie, vengono citati gli stessi valori salvati.
+- Le date del calendario coincidono con i tuoi giorni locali di allenamento.
+- Distanza, passo, lunghezza predefinita della vasca (`25m`/`50m`/`25yd`) e peso corrispondono al tuo sistema di unità preferito.
+- Aprire **Account → Zone** mostra zone pulite e ordinate senza banner di avviso.
+- Un allenamento recente con dati sensore utilizza la fonte di carico in cima alla tua lista di priorità.
+- Chiedendo al Coach AI le tue soglie o zone ricevi gli stessi valori che hai salvato.
 
 ## Risoluzione dei problemi
 
-- **Un’attività è finita su un altro giorno:** correggi il fuso orario dell’account, poi controlla l’orario di inizio originale dell’attività.
-- **Le zone di passo non si salvano o generano un avviso:** controlla che i limiti più lenti non siano invertiti rispetto a quelli più veloci e di non aver mescolato unità di corsa e nuoto (`min/km` vs `min/100m`).
-- **Un allenamento di nuoto è respinto dalla validazione vasca:** imposta la **lunghezza vasca predefinita** (`25m`, `50m` o `25yd`) e assicurati che ogni frazione nuotata non di riposo sia un multiplo intero di tale lunghezza.
-- **Il carico è cambiato dopo aver modificato le soglie:** aggiornare una soglia o la priorità della fonte cambia l’interpretazione dell’intensità; annota la data del cambio prima di confrontare blocchi vecchi e nuovi.
-- **FC a riposo o peso non si sono calibrati automaticamente:** verifica che la sincronizzazione salute 24/7 disponga di campioni giornalieri validi sufficienti e di non essere nel periodo di raffreddamento dopo una modifica manuale.
+- **Un allenamento è finito sul giorno sbagliato:** correggi il fuso orario dell’account, poi verifica l’orario di inizio originale dell’allenamento.
+- **Le zone di passo non si salvano o mostrano un avviso:** assicurati di non aver invertito limite lento e limite veloce e di non aver mescolato passo corsa (`min/km`) e passo nuoto (`min/100m`).
+- **Un allenamento di nuoto non supera la verifica vasca:** imposta la **lunghezza predefinita della vasca** (`25m`, `50m` o `25yd`) e controlla che ogni distanza nuotata (non di riposo) ne sia un multiplo intero.
+- **Il carico di allenamento è cambiato dopo aver modificato le soglie:** nuove soglie o priorità di fonte aggiornano il calcolo dell’intensità; annota la data prima di confrontare blocchi diversi.
+- **FC a riposo o peso non si sono calibrati questo mese:** controlla che siano arrivate abbastanza letture salute giornaliere valide e di non essere nella finestra di attesa dopo una modifica manuale.
 
-## Passi successivi
+## Prossimi passi
 
-- [Dati salute e metriche di recupero 24/7](/it/docs/guide/health-records)
-- [Sincronizza gli allenamenti pianificati su orologi e ciclocomputer](/it/docs/guide/workout-sync-to-devices)
-- [Account, autorizzazioni, esportazioni e utilizzo AI](/it/docs/guide/account-permissions-and-usage)
+- [Schede salute e metriche di recupero 24/7](/it/docs/guide/health-records)
+- [Sincronizza allenamenti pianificati su orologi e ciclocomputer](/it/docs/guide/workout-sync-to-devices)
+- [Account, permessi, esportazioni e utilizzo AI](/it/docs/guide/account-permissions-and-usage)
 - [Coach AI](/it/docs/guide/ai-coach)
-- [Calcolatore gratuito di frequenza cardiaca massima](/it/max-heart-rate-calculator)
+- [Calcolatore gratuito frequenza cardiaca massima](/it/max-heart-rate-calculator)

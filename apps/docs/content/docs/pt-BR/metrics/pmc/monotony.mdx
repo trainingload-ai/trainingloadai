@@ -1,42 +1,42 @@
 ---
-title: "Monotonia de treino: fórmula de Foster vs. pontuação limitada"
-description: "A monotonia de treino mede o quão parecidas são as suas sete últimas cargas diárias. Compare a fórmula de Foster com a pontuação limitada do Trainingload.ai e o desgaste de treino."
+title: Monotonia de treino
+description: "A monotonia de treino mede o quão parecidas foram suas últimas sete cargas diárias. Compare a pontuação limitada do Trainingload.ai com a fórmula clássica de Foster e aprenda a ler a variedade semanal."
+seoTitle: "Monotonia de Treino e Training Strain | Trainingload.ai"
+seoDescription: "Veja como o Trainingload.ai calcula a Monotonia limitada e o Training Strain, em que difere da fórmula clássica de Foster e como revisar a variedade semanal de carga."
 keywords:
   [
     "monotonia de treino",
-    "monotonia de Foster",
-    "desgaste de treino",
-    "variabilidade da carga diária",
-    "fórmula de monotonia",
+    "monotonia Foster",
+    "training strain",
+    "variabilidade de carga diária",
+    "fórmula monotonia",
   ]
 ---
 
 import { DocsToolCtaCard } from "@/components/DocsToolCtaCard";
 
-# Monotonia de treino: fórmula de Foster vs. pontuação limitada
+# Monotonia de treino
 
-A **monotonia de treino** descreve o quão parecidas estão as cargas diárias ao longo dos últimos sete dias corridos. Dias muito parecidos produzem um valor mais alto; uma combinação mais clara de dias fortes, leves e sem carga costuma gerar um valor mais baixo.
-
-O Trainingload.ai exibe uma versão normalizada e limitada — não o valor clássico de Foster. Ela descreve a distribuição dos números de carga; não mede diretamente fadiga, recuperação, sobretreinamento, probabilidade de lesão ou qualidade do treino.
+A **monotonia de treino** mede o quão parecidas foram suas cargas diárias ao longo dos últimos sete dias corridos. Repetir a mesma carga todo dia empurra a pontuação para cima; alternar dias duros, dias leves e dias de descanso a traz para baixo. O Trainingload.ai usa uma pontuação limitada entre 0 e 1 para mostrar de imediato se a semana ficou uniforme demais.
 
 <div className="my-6 max-w-sm w-full mx-auto">
   <MonotonyStatPreviewCard
     value="0.72"
-    metricLabel="Monotonia"
-    valuePopoverTitle="Valor de monotonia"
-    valuePopoverBody="Calculado a partir da média e do desvio-padrão populacional das cargas dos últimos sete dias corridos; dias sem atividade contam como zero."
+    metricLabel="Monotony"
+    valuePopoverTitle="Valor de Monotonia"
+    valuePopoverBody="Calculado pela média e pelo desvio-padrão populacional das cargas dos últimos sete dias corridos; dias de descanso contam como zero."
     rangePopoverTitle="Faixas da interface"
-    rangePopoverBody="A interface usa <0.6, 0.6–0.8 e >0.8 como referências de revisão — não como limites de saúde ou risco de lesão."
-    helpTitle="Variação da carga"
-    details="Revise todas as sete cargas diárias e a carga total para explicar o valor."
+    rangePopoverBody="A interface destaca <0,6, 0,6–0,8 e >0,8 para ajudar a perceber o quanto sua carga diária variou na semana."
+    helpTitle="Variação de carga"
+    details="Revise todas as sete cargas diárias junto com o total semanal para ver se o padrão combina com seu plano."
   />
 </div>
 
-_Valores de exemplo apenas para pré-visualização da interface._
+_Valores de exemplo servem apenas para visualização da interface._
 
-## Dados e fórmula
+## Fórmula e Training Strain
 
-O Trainingload.ai inclui o dia de hoje e os seis dias corridos anteriores. Múltiplas atividades no mesmo dia são somadas; um dia sem carga registrada contribui com zero.
+O Trainingload.ai considera hoje e os seis dias corridos anteriores. Múltiplas sessões no mesmo dia são somadas, e dias sem carga registrada contam como `0`:
 
 ```text
 mean_load = sum(loads) / 7
@@ -44,51 +44,58 @@ sd_load = sqrt(sum((load − mean_load)²) / 7)
 monotony = mean_load / (sd_load + mean_load)
 ```
 
-Se `sd_load + mean_load = 0`, todas as sete cargas são zero e o produto retorna `monotony = 0`.
-
-O Desgaste de Treino (*Training Strain*) utiliza a mesma janela:
+Se todos os sete dias forem zero, o produto retorna `monotony = 0`. Usando a mesma janela de sete dias, o Trainingload.ai também calcula o **Training Strain**:
 
 ```text
 total_load = sum(loads)
 training_strain = total_load × monotony / 0.5
 ```
 
-## Diferença em relação à métrica clássica de Foster
+Uma semana pesada cheia de cargas diárias quase idênticas eleva o Training Strain, enquanto a mesma carga total distribuída entre dias fortes, leves e de descanso o mantém mais baixo.
+
+## Diferença em relação à fórmula clássica de Foster
+
+A monotonia clássica de Foster é escrita assim:
 
 ```text
 foster_monotony = mean_load / sd_load
 foster_strain = total_load × foster_monotony
 ```
 
-O valor clássico não tem limite superior e tende ao infinito quando todas as cargas diárias são idênticas. Em vez disso, o Trainingload.ai usa `mean_load / (sd_load + mean_load)`, mantendo qualquer semana com carga diferente de zero entre 0 e 1.
-
-Quando tanto a média quanto o desvio-padrão são positivos:
+Como essa versão não tem teto, sete dias idênticos a levam ao infinito. O Trainingload.ai usa `mean_load / (sd_load + mean_load)`, mantendo qualquer semana com carga entre `0` e `1`. Quando média e desvio-padrão são positivos:
 
 ```text
 trainingload_monotony = foster_monotony / (1 + foster_monotony)
 ```
 
-Portanto, um valor `0.8` no Trainingload.ai não é comparável a um valor clássico de Foster de `2.0`; as duas fórmulas de *Training Strain* também diferem.
+Isso significa que uma pontuação de `0,8` no Trainingload.ai **não** equivale a uma pontuação clássica de Foster de `2,0`, e as duas fórmulas de Training Strain também usam escalas diferentes.
 
-## Como ler o valor
+## Como ler a pontuação e as faixas da interface
 
-- Sete dias com carga zero retornam 0.
-- Um dia com carga mais seis dias zerados produzem cerca de 0,29.
-- Sete dias idênticos com carga positiva produzem 1.
-- Entre esses casos, um valor mais alto geralmente significa cargas diárias mais parecidas.
+Pontos de referência úteis:
 
-Um valor baixo não é automaticamente melhor: um pico enorme de carga somado a seis dias de descanso também gera baixa monotonia. Um valor alto não diagnostica lesão nem sobretreinamento; apenas indica que os sete números de carga diária estão parecidos.
+- **Sete dias com carga zero:** retorna `0` (nenhuma carga registrada na janela).
+- **Um dia com carga mais seis dias zero:** cerca de `0,29` (carga concentrada em um único dia).
+- **Sete dias idênticos com carga positiva:** `1,00` (variação diária zero).
 
-As faixas da interface são `<0.6`, `0.6–0.8` e `>0.8`. São regras visuais, não limiares de segurança validados. O valor especial zero de uma semana inteira de descanso não significa "estrutura excelente".
+A interface agrupa a monotonia em três faixas visuais:
 
-## Revisão prática
+| Faixa | Intervalo | Padrão de carga em sete dias |
+| --- | ---: | --- |
+| Mais baixa | `< 0.6` | Contraste claro entre os dias, ou carga concentrada em poucos dias. |
+| Moderada | `0.6–0.8` | Variação moderada dia a dia ao longo da semana. |
+| Mais alta | `> 0.8` | As cargas diárias estão bem parecidas ao longo da semana. |
 
-Analise todas as sete cargas diárias em conjunto com a carga total. Identifique se o padrão vem do plano de treino, de dias reais de descanso, de um único pico, de atividades ausentes ou de uma alteração de limiar/fonte de carga. Depois, considere modalidade, conteúdo das sessões, desempenho, sono, dor, doença e fadiga subjetiva.
+## Como usar nas revisões semanais
+
+- **Não persiga um número baixo isoladamente:** um único pico enorme cercado por seis dias zerados também dá pontuação baixa, mas raramente reflete um treino equilibrado.
+- **Combine com a carga total de sete dias:** uma semana regenerativa suave de trotes leves parecidos pode ficar acima de `0,8` sem problema, enquanto uma semana pesada acima de `0,8` é um ótimo sinal para checar se os dias leves deslizaram para a zona cinzenta.
+- **Confira a semana de base:** uploads ausentes, duplicatas ou mudanças de limiar alteram os números dos sete dias. Olhe as sessões reais e considere sono, dor muscular e percepção antes de remodelar o ritmo da próxima semana.
 
 <DocsToolCtaCard
   title="Revise a distribuição diária de carga"
-  description="Analise em conjunto a carga total de sete dias, a variação diária e as atividades de origem."
-  primary={{ href: "/pt-BR/training-load", label: "Gerencie a carga de treino com CTL, ATL e TSB no seu plano" }}
+  description="Use juntos o total de sete dias, a variação diária e as atividades de origem."
+  primary={{ href: "/pt-BR/training-load", label: "Gerencie carga de treino com CTL, ATL e TSB no seu plano" }}
   secondary={{ href: "/pt-BR/docs/metrics/training-load/training-stress-score", label: "Veja como o TSS vira carga diária" }}
 />
 
@@ -97,30 +104,30 @@ Analise todas as sete cargas diárias em conjunto com a carga total. Identifique
 - [Foster (1998): Monitoring training with reference to overtraining syndrome](https://doi.org/10.1097/00005768-199807000-00023)
 - [Haddad et al. (2017): Review of the session-RPE method](https://pmc.ncbi.nlm.nih.gov/articles/PMC5673663/)
 - [Jones et al. (2017): Systematic review of training load, fatigue markers, injury, and illness](https://doi.org/10.1007/s40279-016-0619-5)
-- [Fellrnr: Training Monotony and the bounded modification](https://fellrnr.com/wiki/Training_Monotony)
+- [Fellrnr: Training Monotony e a modificação limitada](https://fellrnr.com/wiki/Training_Monotony)
 
 ## Perguntas frequentes
 
 ### O que é monotonia de treino?
 
-Monotonia de treino é uma pontuação de similaridade de sete dias para a carga diária. Dias parecidos elevam o valor; uma combinação de dias fortes, leves e de descanso costuma reduzi-lo. Ela descreve os números, não o risco de lesão.
+Ela mede o quão parecidas foram suas cargas diárias de treino nos últimos sete dias corridos. Dias semelhantes puxam a pontuação para cima; alternar dias fortes, leves e descanso geralmente a reduz.
 
-### Como a fórmula de monotonia de Foster é diferente?
+### Em que a fórmula de Foster é diferente?
 
-A monotonia clássica de Foster é carga média ÷ desvio-padrão e não tem teto superior. Dias idênticos levam o valor ao infinito. O Trainingload.ai usa `mean / (sd + mean)`, mantendo uma semana com carga entre 0 e 1. Um valor de 0,8 no produto não equivale a 2,0 na fórmula de Foster.
+A monotonia clássica de Foster é média ÷ desvio-padrão e não tem limite superior, disparando ao infinito quando todos os dias são iguais. O Trainingload.ai usa `mean / (sd + mean)` para manter uma semana com carga entre `0` e `1`—um `0,8` aqui não equivale ao `2,0` de Foster.
 
-### O que é desgaste de treino (*training strain*)?
+### O que é training strain?
 
-O desgaste de treino multiplica a carga total de sete dias pela monotonia (neste produto, dividido por 0,5). Carga total alta somada a dias parecidos eleva o desgaste. Leia-o junto com os sete valores diários, não como um alerta isolado.
+`Training Strain = carga total em sete dias × monotonia ÷ 0,5`. Alto volume semanal combinado com cargas diárias muito parecidas eleva o strain; leia sempre junto das sete sessões reais e de como você se sente.
 
-### Baixa monotonia é sempre melhor?
+### Monotonia baixa é sempre melhor?
 
-Não. Um pico muito alto somado a seis zeros também resulta em baixa monotonia. Use a pontuação para perceber uma semana uniforme demais e depois verifique o plano, arquivos ausentes e como as sessões foram sentidas.
+Não. Um único pico enorme com seis dias zerados também produz monotonia baixa. Use a pontuação para detectar semanas uniformes demais e confira sua agenda, uploads ausentes e sensação subjetiva.
 
 ## Páginas relacionadas
 
 - [O que é carga de treino?](/pt-BR/docs/metrics/training-load)
-- [Carga Crônica de Treino (CTL)](/pt-BR/docs/metrics/pmc/chronic-training-load)
+- [Fitness (CTL)](/pt-BR/docs/metrics/pmc/chronic-training-load)
 - [Fadiga (ATL)](/pt-BR/docs/metrics/pmc/acute-training-load)
 - [ACWR](/pt-BR/docs/metrics/pmc/acute-to-chronic-workload-ratio)
-- [Use a revisão do Treinador de IA para ajustar a carga de treino com segurança](/pt-BR/ai-training-plan)
+- [Usar revisão do Treinador IA para ajustar carga com segurança](/pt-BR/ai-training-plan)

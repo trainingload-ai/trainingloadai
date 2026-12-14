@@ -1,26 +1,26 @@
 ---
-title: Configurare un'istanza self-host
-description: Scegli il percorso dati locale, controlla l'esposizione di rete e configura un provider AI compatibile con OpenAI gestito dall'Owner.
+title: Configura un’istanza self-host
+description: Scegli il percorso locale dei dati, controlla l’accesso sulla rete locale e collega Intervals.icu o il tuo provider AI compatibile OpenAI.
 ---
 
-# Configurare un'istanza self-host
+# Configura un’istanza self-host
 
-Scegli la posizione dei dati e la porta di accesso locale prima dell'installazione. Dopo l'installazione, puoi selezionare o cambiare provider AI direttamente nelle impostazioni dell'applicazione.
+Imposta la cartella dati e la porta locale prima dell’installazione. Quando l’istanza è attiva, collega le piattaforme di allenamento e configura un provider AI direttamente dalle impostazioni dell’app web.
 
 ## Prima di iniziare
 
-- Usa solo le impostazioni dichiarate nel file `.env.example` del pacchetto di release e nello schema dell'istanza.
-- Esegui sempre il corrispondente comando con `--dry-run --json` prima di qualsiasi modifica al ciclo di vita.
-- Non incollare `.env.selfhost`, password, chiavi API o token in chat, issue o trascrizioni di terminale condivise.
-- La directory dati esistente contiene le tue registrazioni di allenamento. Non sostituirla né svuotarla manualmente.
+- Usa solo le impostazioni dichiarate nel file `.env.example` del pacchetto release.
+- Esegui il comando corrispondente con `--dry-run --json` prima di riavviare o modificare lo stato dell’istanza.
+- Non incollare mai `.env.selfhost`, chiavi API, password o token in chat, issue o trascrizioni di terminale condivise.
+- Una cartella dati esistente contiene il tuo storico di allenamento—non sovrascriverla né svuotarla mai manualmente.
 
-## Scegli il percorso dati locale [#choose-the-local-data-path]
+## Scegli il percorso locale dei dati [#choose-the-local-data-path]
 
-Il percorso predefinito è `./data` dentro la directory della release. Contiene dati PostgreSQL, file caricati, registri operativi, backup e cache. L'applicazione monta i caricamenti da quel percorso dell'host in `/data/uploads`; non serve un servizio separato di object storage.
+Per impostazione predefinita, i dati risiedono in `./data` dentro la cartella estratta della release e comprendono database PostgreSQL, file di attività caricati, registri operativi, backup e cache. I file caricati vengono montati direttamente in `/data/uploads`, quindi non serve uno storage oggetti separato.
 
-Per scegliere un altro percorso prima della prima installazione:
+Per usare un disco dedicato o un percorso personalizzato prima della prima installazione:
 
-1. Nella directory della release estratta e verificata, crea una configurazione privata dell'istanza dal modello incluso:
+1. Nella cartella della release estratta e verificata, crea un file di configurazione privato dal modello:
 
    ```bash
    umask 077
@@ -28,27 +28,27 @@ Per scegliere un altro percorso prima della prima installazione:
    chmod 600 .env.selfhost
    ```
 
-2. Genera in locale tre valori diversi da 32 byte con `openssl rand -hex 32`, quindi sostituisci i tre segnaposto dei secret in `.env.selfhost`. L'installer normale esegue automaticamente questo passaggio.
-3. Rimuovi il commento da `SELF_HOST_DATA_ROOT` e impostalo su un percorso dedicato, ad esempio:
+2. Esegui `openssl rand -hex 32` tre volte in locale per generare tre segreti distinti da 32 byte e sostituisci i tre segnaposto in `.env.selfhost`. (Se avvii l’installer senza creare prima `.env.selfhost`, i segreti vengono generati automaticamente.)
+3. Decommenta `SELF_HOST_DATA_ROOT` e puntalo alla tua cartella dedicata, per esempio:
 
    ```dotenv
    SELF_HOST_DATA_ROOT=/srv/trainingload-data
    ```
 
-4. Esegui la simulazione (`--dry-run`) dell'installer e prosegui solo se restituisce `"ok": true`:
+4. Esegui la prova a vuoto dell’installer e procedi solo quando restituisce `"ok": true`:
 
    ```bash
    ./install.sh --dry-run --json
    ./install.sh --json
    ```
 
-La destinazione può non esistere ancora oppure essere dedicata a questa istanza. La CLI di gestione rifiuta radici del filesystem, directory padre della release, sottodirectory della release firmata, link simbolici non sicuri e file esistenti non correlati.
+La cartella di destinazione può essere un nuovo percorso o una cartella vuota dedicata a questa istanza. La CLI di gestione rifiuta radici del filesystem, cartelle superiori alla directory della release, sottocartelle interne al pacchetto release firmato, collegamenti simbolici non sicuri e cartelle con file non correlati.
 
-Non cambiare `SELF_HOST_DATA_ROOT` su un'istanza già in esecuzione come scorciatoia per spostare i file. Spostare un'istanza esistente richiede un backup verificato e un ripristino su una nuova destinazione inizializzata.
+Non modificare `SELF_HOST_DATA_ROOT` su un’istanza in esecuzione come scorciatoia per spostare i file. Per trasferire un’istanza esistente, crea un backup verificato e ripristinalo in una nuova istanza appena inizializzata.
 
-## Controlla l'esposizione di rete
+## Controlla l’esposizione di rete
 
-Per impostazione predefinita viene pubblicata solo la porta HTTP del Client su loopback:
+Per impostazione predefinita, solo la porta HTTP web viene pubblicata su loopback:
 
 ```dotenv
 SELF_HOST_SITE_ADDRESS=http://localhost:43210
@@ -56,9 +56,9 @@ SELF_HOST_HTTP_BIND=127.0.0.1
 SELF_HOST_HTTP_PORT=43210
 ```
 
-Per scegliere un'altra porta libera, modifica sia l'indirizzo del sito sia la porta HTTP. Mantieni PostgreSQL e il Server nella rete privata di Compose. Per accedere da un altro computer, usa un tunnel SSH mantenendo locale l'origine nel browser. Il pacchetto dell'applicazione non include Caddy, porte HTTPS o un profilo Docs.
+Se la porta `43210` è occupata, aggiorna sia `SELF_HOST_SITE_ADDRESS` sia `SELF_HOST_HTTP_PORT`. PostgreSQL e il server backend restano sulla rete privata di Compose. Per raggiungere l’app da un altro computer, usa un tunnel SSH così il browser si collega comunque a un indirizzo locale. Il pacchetto release non include Caddy, porte HTTPS né il sito della documentazione.
 
-Valida le modifiche a livello host tramite il comando del ciclo di vita:
+Dopo aver modificato `.env.selfhost`, valida e riavvia tramite la CLI di gestione:
 
 ```bash
 ./self-host start --dry-run --json
@@ -68,91 +68,90 @@ Valida le modifiche a livello host tramite il comando del ciclo di vita:
 
 ### Percorso delle richieste locali
 
-Accedi all'applicazione nel browser all'indirizzo locale configurato. Il database e i servizi interni dell'applicazione non richiedono porte pubbliche. Non esporli mai su internet per aggirare un problema di connessione.
+Apri l’app nel browser al tuo indirizzo locale configurato. Il database e i servizi interni non hanno bisogno di porte pubbliche; non esporli mai su internet per aggirare un problema di connessione.
 
 ## Il tuo account personale
 
-Inserisci un nome utente alla prima apertura, poi segui la configurazione guidata. Un'istanza è destinata a una sola persona; non supporta la registrazione pubblica né più account.
+Inserisci un nome utente al primo avvio e segui i passaggi iniziali. Ogni istanza è strettamente monoutente—non esistono registrazione pubblica o modalità multi-account.
 
-Il self-hosting utilizza un account locale invece della registrazione Cloud o del login tramite social. Una sessione locale scaduta viene ripristinata automaticamente. Confermare l'eliminazione dell'account rimuove i dati di quell'account e, al termine, riporta l'istanza alla configurazione del nome utente. Gestisci separatamente backup e configurazione dell'istanza: eliminare un account non rimuove quei file.
+Il self-hosting usa un account locale la cui sessione si ripristina automaticamente alla scadenza. Confermare l’eliminazione dell’account cancella i dati di quell’account dal database e riporta l’istanza alla schermata iniziale del nome utente. Eliminare un account non cancella i backup offline né `.env.selfhost`; gestisci quei file separatamente.
 
 ## Collega Intervals.icu [#connect-intervalsicu]
 
-In self-host, Intervals.icu si collega tramite la **chiave API personale** dell'Owner. Non sono richiesti né supportati client OAuth, redirect URI o webhook di Intervals.icu.
+Il self-host si collega a Intervals.icu con la tua **chiave API personale**. Non è richiesta né supportata alcuna app OAuth, URI di reindirizzamento o webhook.
 
-Il self-host supporta anche [Garmin Personal API](/it/docs/self-host/garmin-personal-api). COROS MCP non è abilitato. Nessuna delle due connessioni personali richiede secret aggiuntivi sull'host.
+Il self-host supporta anche [Garmin Personal API](/it/docs/self-host/garmin-personal-api). Per gli allenamenti COROS, vedi [Importa dati COROS su self-host](/it/docs/self-host/coros-mcp). Nessuna delle due connessioni personali richiede variabili d’ambiente extra in `.env.selfhost`.
 
 Per collegare Intervals.icu:
 
-1. Apri [Impostazioni di Intervals.icu](https://intervals.icu/settings) e copia la chiave API personale in fondo alla pagina. Il pulsante **Ottieni chiave API** nella finestra di connessione del Client apre direttamente questa pagina.
-2. Scegli **Intervals.icu** nel passaggio di importazione attività della configurazione iniziale, oppure apri in seguito **Account → Connessioni di terze parti → Intervals.icu**.
-3. Inserisci la chiave API, scegli le direzioni di sincronizzazione necessarie per attività, allenamenti pianificati (`exportPlannedWorkouts`, su una finestra scorrevole di 7 giorni), wellness e impostazioni sport, poi salva.
-4. Esegui una sincronizzazione manuale e verifica l'ora dell'ultima sincronizzazione e il risultato importato.
+1. Apri le [Impostazioni di Intervals.icu](https://intervals.icu/settings) e copia la tua chiave API personale in fondo alla pagina. Il pulsante **Ottieni chiave API** dentro la finestra di connessione dell’app apre direttamente questa pagina.
+2. Scegli **Intervals.icu** durante la configurazione iniziale, oppure apri in seguito **Account → Connessioni di terze parti → Intervals.icu**.
+3. Incolla la tua chiave API, scegli le direzioni di sincronizzazione desiderate per attività, allenamenti pianificati (finestra scorrevole di 7 giorni), metriche di benessere e impostazioni sport, poi salva.
+4. Avvia una sincronizzazione manuale e verifica l’orario dell’ultima sincronizzazione e le attività importate.
 
-La [documentazione Open API di Intervals.icu](https://www.intervals.icu/features/open-api/) indica che ogni utente può chiamare l'API REST con una chiave API personale, includendo caricamento/download di attività, dati wellness e allenamenti pianificati. La chiave viene inviata solo al tuo Server locale. Il Server la cifra con AES-256-GCM usando un secret di integrazione dedicato generato durante l'installazione, salva il testo cifrato in PostgreSQL e non restituisce mai la chiave in chiaro nelle risposte API successive.
+Come documentato nella [Intervals.icu Open API](https://www.intervals.icu/features/open-api/), una chiave API personale garantisce accesso REST ad attività, dati di benessere e allenamenti pianificati. La tua chiave viene inviata solo al server locale, cifrata con AES-256-GCM mediante un segreto di integrazione dedicato generato in fase di installazione, salvata in PostgreSQL e mai restituita in chiaro.
 
-Non si tratta di una funzionalità offline. Una volta abilitata, il Server locale si collega direttamente a `intervals.icu` e legge o invia dati secondo le direzioni selezionate. La chiave appartiene al singolo utente Intervals.icu: non inserirla in variabili d'ambiente condivise e non incollarla in log, issue o chat.
+La sincronizzazione con Intervals.icu richiede accesso a internet. Una volta attiva, il tuo server locale comunica direttamente con `intervals.icu` secondo le opzioni che hai scelto. Tieni la tua chiave API personale fuori da configurazioni condivise, log, issue e chat.
 
-I backup contengono il testo cifrato della chiave API, ma i secret dell'istanza devono essere conservati separatamente in un luogo sicuro. Ripristina i secret originali di autenticazione e integrazione insieme al database affinché le credenziali salvate restino decifrabili. Gli strumenti di gestione non stampano né esportano questi secret. Consulta `BACKUP_RESTORE.md` nel pacchetto di release per la procedura completa.
+I backup conservano la chiave cifrata, mentre i segreti dell’istanza vanno custoditi separatamente. Quando ripristini un backup del database, ripristina insieme i segreti originali di autenticazione e integrazione affinché le credenziali salvate restino decifrabili. La CLI di gestione non stampa né esporta mai questi segreti; consulta `BACKUP_RESTORE.md` nel pacchetto release per tutti i passaggi.
 
-## Configura l'AI nel Client [#configure-ai-in-the-client]
+## Configura l’AI nell’app [#configure-ai-in-the-app]
 
-L'AI è disattivata per impostazione predefinita. L'ultimo passaggio della configurazione iniziale propone direttamente la configurazione AI BYOK invece della schermata di consenso del provider Cloud di Trainingload.ai; puoi anche saltarlo e configurare l'AI in seguito:
+L’AI è disattivata per impostazione predefinita. L’ultimo passaggio dell’onboarding ti consente di configurare subito il tuo provider AI, oppure puoi saltarlo e farlo in seguito:
 
-1. Apri il Client locale.
-2. Apri **Configura il tuo servizio AI** durante la configurazione iniziale, oppure in seguito **Impostazioni → AI self-hosted**.
-3. Scegli OpenAI, DeepSeek, OpenRouter, DashScope oppure **Custom OpenAI-compatible**.
-4. Inserisci la chiave API del provider quando configuri o cambi provider e compila sia il modello standard sia il modello di ragionamento. La Base URL può restare vuota per i provider integrati così da usare il loro endpoint predefinito, ma è obbligatoria per un provider custom OpenAI-compatible.
-5. Salva, poi apri il pannello laterale del Coach AI, `/ai-coach` oppure una Revisione AI on-demand dell’attività per verificare una richiesta. (Una volta configurata l’AI BYOK, entrambi i contenitori del Coach AI, la memoria `athlete.md` e le revisioni on-demand usano il provider scelto; non vengono usati worker automatici pianificati di revisione in background.)
+1. Apri l’app web locale.
+2. Scegli **Configura il tuo servizio AI** durante l’onboarding, oppure apri in seguito **Impostazioni → AI self-hosted**.
+3. Seleziona OpenAI, DeepSeek, OpenRouter, DashScope oppure **Custom OpenAI-compatible**.
+4. Inserisci la tua chiave API del provider quando configuri o cambi provider e indica sia il modello standard sia il modello di ragionamento. Per i provider integrati puoi lasciare vuoto il Base URL per usare l’endpoint predefinito; i provider compatibili OpenAI personalizzati richiedono un Base URL completo.
+5. Salva, quindi invia un messaggio di prova nel pannello laterale del Coach AI o su `/ai-coach` per verificare che le risposte funzionino. (Una volta configurato, conversazioni del Coach AI, memoria atleta a lungo termine e suggerimenti AI di Oggi chiamano tutti direttamente il provider scelto.)
 
-Usa identificativi di modello supportati dal tuo provider. Le Base URL remote devono usare HTTPS. Un endpoint locale in LAN può usare HTTP solo se conosci e controlli direttamente quel percorso di rete.
+Assicurati che gli ID dei modelli corrispondano a ciò che il provider supporta davvero. Usa HTTPS per i Base URL remoti; usa HTTP solo per un endpoint di modello locale su una rete che controlli completamente.
 
-Una chiave API di OpenAI è distinta da un abbonamento ChatGPT Plus o Pro. Un abbonamento ChatGPT non può essere inserito come chiave API e non include l'uso delle API per questa istanza.
+Una chiave API di OpenAI è separata da un abbonamento ChatGPT Plus o Pro. Un abbonamento ChatGPT non può essere usato come chiave API e non include l’utilizzo API per questa istanza.
 
-### Come viene conservata la chiave
+### Come viene archiviata la chiave
 
-- Il browser invia la chiave solo al tuo `server` locale.
-- Il server deriva una chiave di cifratura dal secret di autenticazione dell'istanza e salva la chiave del provider in PostgreSQL con AES-256-GCM.
-- Le risposte API successive indicano solo se una chiave è configurata e non restituiscono mai la chiave in chiaro.
-- Le impostazioni AI salvate nell'applicazione si applicano subito e hanno priorità sulle impostazioni tramite variabili d'ambiente.
-- Selezionare **Nessuno** elimina la credenziale del provider salvata e disattiva l'AI.
+- Il browser invia la chiave API solo al tuo server locale.
+- Il server deriva una chiave di cifratura dal segreto di autenticazione dell’istanza e cifra la chiave del provider con AES-256-GCM prima di salvarla in PostgreSQL.
+- Le risposte successive indicano soltanto che una chiave è configurata—la chiave in chiaro non viene mai più mostrata.
+- Le impostazioni AI salvate nell’app web hanno effetto immediato e prevalgono sui valori predefiniti da variabili d’ambiente.
+- Scegliere **Nessuno** elimina le credenziali salvate e disattiva l’AI.
 
-Ripristina il secret di autenticazione originale dell'istanza insieme al database. Un secret diverso non può decifrare credenziali AI o stati di autenticazione esistenti; verifica la configurazione originale prima del riavvio.
+Quando ripristini un backup del database, ripristina insieme il segreto di autenticazione originale dell’istanza. Avviare con un segreto diverso impedisce di decifrare le credenziali AI salvate; reinserisci la chiave API se ruoti i segreti.
 
-### Dati che lasciano l'host
+### Dati che lasciano l’host
 
-Puoi usare attività, piani e analisi con l'AI disattivata. Quando abiliti un provider AI esterno, la domanda e le informazioni di allenamento necessarie per rispondere vengono inviate a quel provider. Verifica prima i suoi termini di conservazione, privacy, localizzazione e fatturazione.
+Con l’AI disattivata, attività, pianificazione e analisi del carico funzionano tutte in locale. Quando attivi un provider AI esterno, la tua domanda e il contesto di allenamento necessario per rispondere vengono inviati a quel provider. Consulta i suoi termini di privacy, conservazione e fatturazione prima di attivarlo.
 
-Il self-hosting non utilizza abbonamenti né crediti AI di Trainingload.ai Cloud. La sezione **Utilizzo AI** spiega come viene fatturato l'uso del tuo provider. Controlla il consumo API reale, il saldo e le fatture nella dashboard di quel provider.
+Il self-hosting non usa abbonamenti Cloud né crediti AI di Trainingload.ai. La pagina **Utilizzo AI** riassume come funziona la fatturazione BYOK; controlla utilizzo reale, saldo e fatture nella dashboard del tuo provider.
 
-## Diagnostica facoltativa per gli strumenti file pubblici
+## Diagnostica opzionale per strumenti file pubblici
 
-Imposta `PUBLIC_FAILED_UPLOAD_CAPTURE_ENABLED=true` in `.env.selfhost` per conservare i file originali quando uno strumento file pubblico incontra un errore server. Il valore predefinito è `false`. I file acquisiti possono contenere dati GPS o altri dati personali. Restano in `data/operations/public-upload-failures`, sono esclusi dai backup e vengono eliminati dopo 72 ore o prima se viene raggiunto il limite di spazio o di numero di file.
+Disattivata per impostazione predefinita. Impostare `PUBLIC_FAILED_UPLOAD_CAPTURE_ENABLED=true` in `.env.selfhost` conserva i file originali caricati quando uno strumento file pubblico incontra un errore del server. Le acquisizioni vengono salvate in `data/operations/public-upload-failures`, possono contenere tracce GPS o altri dati personali, sono escluse dai backup e vengono eliminate automaticamente dopo 72 ore o prima se vengono raggiunti i limiti di spazio/numero.
 
-## Fallback tramite variabili d'ambiente per provisioning automatico
+## Variabili d’ambiente per provisioning automatico (opzionale)
 
-Lo schema della release accetta comunque gruppi completi di provider in `.env.selfhost` per il provisioning non presidiato. Si tratta di un fallback, non del percorso interattivo consigliato. Il Client non rivela mai una chiave definita nell'ambiente e l'Owner deve inserire una nuova chiave quando passa dalla configurazione gestita da ambiente a quella gestita dal Client.
+Per installazioni automatizzate, `.env.selfhost` supporta ancora un gruppo completo di variabili di configurazione del provider AI come fallback iniziale. Per configurazioni interattive si consiglia di configurare l’AI dall’app web. L’app web non mostra mai le chiavi caricate da variabili d’ambiente, e passare all’AI gestita via web richiede di inserire una nuova chiave.
 
 ## Verifica
 
-- `./self-host doctor --json` restituisce `"ok": true` dopo le modifiche a livello host.
-- La directory dati contiene il marcatore dell'istanza e le sottodirectory attese, senza file non correlati.
-- La pagina delle impostazioni AI è visibile solo all'Owner dell'istanza.
-- Dopo aver salvato le impostazioni AI, il campo viene svuotato e la pagina mostra solo che una chiave è configurata.
-- La pagina delle connessioni di terze parti in self-host mostra Intervals.icu e Garmin Personal API (flussi tramite chiave API, senza OAuth). COROS MCP non compare come disponibile.
-- La pagina **Utilizzo AI** non mostra checkout di abbonamento, saldi crediti o pacchetti crediti e non richiama endpoint `/billing/*`.
-- Dopo aver salvato una chiave Intervals.icu, il campo viene svuotato, compaiono solo gli ultimi quattro caratteri e la sincronizzazione manuale va a buon fine.
-- Disattivare l'AI impedisce nuove chiamate al provider senza influire sulle funzionalità non AI del prodotto.
+Dopo aver applicato la configurazione, controlla che:
+
+- `./self-host doctor --json` restituisca `"ok": true` dopo le modifiche a `.env.selfhost` e l’app si apra normalmente all’indirizzo locale configurato;
+- la cartella dati sia montata al percorso previsto e contenga solo i dati e i registri operativi di questa istanza;
+- dopo il salvataggio delle impostazioni AI, il campo chiave si svuoti indicando solo che una chiave è configurata e un messaggio di prova nel Coach AI restituisca risposta; impostare l’AI su **Nessuno** interrompa le chiamate al provider mentre le funzioni non AI continuano a funzionare normalmente;
+- dopo il salvataggio di una chiave API di Intervals.icu, il campo si svuoti lasciando visibili solo gli ultimi quattro caratteri e una sincronizzazione manuale importi attività e dati di benessere senza errori;
+- la pagina **Utilizzo AI** mostri le note sulla fatturazione BYOK e tu abbia verificato i limiti di spesa nella dashboard del tuo provider AI.
 
 ## Risoluzione dei problemi
 
-- **La directory dati viene rifiutata:** scegli un percorso vuoto e dedicato fuori dall'albero della release; non aggirare i controlli su marcatori o link simbolici.
-- **La sezione impostazioni AI non compare:** verifica che l'istanza sia in self-host e di aver effettuato l'accesso come Owner configurato.
-- **Un nuovo provider richiede nuovamente la chiave:** il cambio di provider richiede intenzionalmente una credenziale nuova.
-- **L'AI ha smesso di funzionare dopo il ripristino:** ripristina il secret di autenticazione originale dell'istanza prima di riavviare.
-- **Intervals.icu ha smesso di funzionare dopo il ripristino:** verifica che il secret di integrazione originale sia stato ripristinato insieme al database.
-- **Il modello viene rifiutato dal provider:** copia l'identificativo esatto del modello dall'account del provider e verifica che la chiave abbia accesso a quel modello.
+- **La cartella dati viene rifiutata:** scegli una cartella vuota dedicata fuori dal pacchetto release; non aggirare i controlli su directory o symlink.
+- **Le impostazioni AI self-hosted non compaiono:** verifica di accedere alla tua istanza self-hosted come account Owner configurato.
+- **Cambiare provider richiede di nuovo la chiave:** è intenzionale affinché le credenziali non vengano mai trasferite tra provider diversi.
+- **L’AI smette di funzionare dopo un ripristino:** verifica che il segreto di autenticazione originale dell’istanza sia stato ripristinato insieme al database (oppure reinserisci la chiave API), poi riesegui `doctor`.
+- **Intervals.icu smette di sincronizzare dopo un ripristino:** verifica che il segreto di integrazione originale sia stato ripristinato insieme al database, oppure reinserisci la tua chiave API di Intervals.icu.
+- **Il provider rifiuta il modello:** copia l’identificativo esatto del modello dalla dashboard del provider e verifica che la chiave abbia accesso a quel modello.
 
-## Prossimo passo
+## Passo successivo
 
-Leggi [Gestione dell'istanza](/it/docs/self-host/operations) e pianifica un backup verificato. In caso di errori, prosegui con [Risoluzione dei problemi](/it/docs/self-host/troubleshooting).
+Leggi [Gestione dell’istanza](/it/docs/self-host/operations) per impostare controlli regolari e backup esterni all’host. Se qualcosa non funziona, vai a [Risoluzione dei problemi](/it/docs/self-host/troubleshooting).

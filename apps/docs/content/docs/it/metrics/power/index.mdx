@@ -41,9 +41,9 @@ La potenza da sola non racconta comunque tutta la storia: qualità del sensore, 
 
 ## Potenza stimata
 
-Non tutti possiedono un misuratore di potenza. Trainingload.ai può stimare la potenza mediante un modello fisico. Le stime vengono salvate in una serie separata `calculatedPower` e non vengono mai presentate come potenza misurata da dispositivo (`power`).
+Non tutti possiedono un misuratore di potenza. Trainingload.ai può stimare la potenza mediante un modello fisico. Le stime sono mantenute separate dalle registrazioni del misuratore di potenza e non vengono mai presentate come potenza misurata da dispositivo.
 
-La versione 1 è esplicitamente un modello in piano: utilizza velocità, massa corporea e parametri fissi versionati, ignorando la pendenza. Quando almeno il 50% dei campioni contiene potenza misurata valida, la potenza misurata prevale sempre.
+Il modello attuale assume terreno pianeggiante: utilizza velocità, massa corporea e parametri fissi standard, ignorando la pendenza. Quando almeno il 50% dei campioni contiene potenza misurata valida, la potenza misurata prevale sempre.
 
 ### Principi di stima
 
@@ -55,7 +55,7 @@ $$
 P_{calculated} = (P_{rolling} + P_{air}) / (1 - drivetrainLoss)
 $$
 
-La versione 1 utilizza una struttura Gribble stazionaria in piano che combina resistenza al rotolamento, resistenza aerodinamica e perdite della trasmissione. Massa della bici, Crr, CdA, densità dell'aria e perdite usano valori predefiniti versionati. Pendenza, accelerazione e vento in tempo reale sono esclusi intenzionalmente.
+Il modello attuale utilizza una formulazione Gribble stazionaria in piano che combina resistenza al rotolamento, resistenza aerodinamica e perdite della trasmissione, impiegando valori predefiniti standard per massa della bici, Crr, CdA, densità dell’aria e perdite della trasmissione. Pendenza, accelerazione e vento in tempo reale sono esclusi intenzionalmente.
 
 ### Prerequisiti per stime utili
 
@@ -70,7 +70,7 @@ La potenza stimata va usata soprattutto per seguire i trend all'interno dello st
 
 La stima della potenza nella corsa funziona diversamente dal ciclismo: non esiste un lavoro meccanico misurato alla trasmissione, ma una stima modellata dell'impegno metabolico necessario a mantenere una certa velocità.
 
-Quando una corsa non dispone di potenza misurata affidabile, Trainingload.ai crea una stima separata a partire da **velocità, peso corporeo e altezza**. La versione 1 usa il costo in piano e non legge la pendenza.
+Quando una corsa non dispone di potenza misurata affidabile, Trainingload.ai crea una stima separata a partire da **velocità, peso corporeo e altezza**. Il modello attuale usa il costo energetico in piano e non legge la pendenza.
 
 Un approccio diffuso consiste nello stimare un «costo energetico per unità di distanza» a una data pendenza (`J/kg/m`), moltiplicandolo poi per velocità e peso per ottenere i watt:
 
@@ -78,7 +78,7 @@ $$
 Power(W) = Cost(J/kg/m) * Speed(m/s) * Weight(kg)
 $$
 
-La versione 1 utilizza un costo in piano di `3.6 J/kg/m`, più un termine di efficienza dipendente dalla velocità e il costo aerodinamico.
+Utilizza un costo energetico in piano di `3.6 J/kg/m`, combinato con efficienza dipendente dalla velocità e resistenza aerodinamica.
 
 **Prerequisiti per stime utili** (validi anche nella corsa):
 

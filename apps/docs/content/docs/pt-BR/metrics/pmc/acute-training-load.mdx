@@ -1,14 +1,12 @@
 ---
-title: "Fadiga (ATL)"
-description: "Saiba como o Trainingload.ai modela a Fadiga (ATL) a partir da carga diária de treino e como interpretar a tendência sem tratá-la como medida direta de fadiga."
-keywords: ["fadiga", "carga aguda de treino", "ATL", "fórmula ATL", "carga de treino recente", "como ler ATL"]
+title: Fadiga (ATL)
+description: "A Acute Training Load (ATL) usa média exponencial de 7 dias para acompanhar a pressão recente dos treinos. Conheça a fórmula e veja como identificar dias duros empilhados ou confirmar semanas leves."
+keywords: ["fadiga", "acute training load", "ATL", "fórmula ATL", "carga recente", "como ler ATL"]
 ---
 
-# O que é Fadiga (ATL)?
+# Fadiga (ATL)
 
-**Fadiga (ATL)**, ou *Acute Training Load* (Carga Aguda de Treino), é uma média exponencial rápida da carga diária de treino. Ela dá mais peso aos dias recentes e reage mais depressa do que o Condicionamento (CTL). Por padrão, o Trainingload.ai usa uma constante de tempo de sete dias.
-
-"Fadiga" é um rótulo legível na interface. O ATL resume a carga recente modelada; ele não mede diretamente fadiga fisiológica ou subjetiva, recuperação, saúde ou adaptação.
+**Fadiga (ATL, Acute Training Load)** é a linha rápida do seu PMC. Ela calcula uma média exponencial da carga diária usando uma constante de tempo padrão de 7 dias, destacando o quanto você treinou na última semana ou duas, junto com o percentual em relação ao seu pico histórico de ATL. “Fadiga” é um rótulo prático no gráfico: o ATL resume a carga recente modelada e não mede diretamente fadiga fisiológica ou subjetiva.
 
 <div className="my-6 max-w-sm w-full mx-auto">
   <AtlStatPreviewCard
@@ -16,61 +14,65 @@ keywords: ["fadiga", "carga aguda de treino", "ATL", "fórmula ATL", "carga de t
     percent={72}
     metricLabel="ATL"
     valuePopoverTitle="Valor de ATL"
-    valuePopoverBody="Média exponencial rápida calculada a partir das cargas diárias selecionadas pelas suas configurações de fonte de carga."
+    valuePopoverBody="Média exponencial rápida de 7 dias da carga diária conforme sua prioridade de fonte de carga."
     percentPopoverTitle="Percentual de ATL"
-    percentPopoverBody="Seu ATL atual em relação ao seu máximo histórico; não é um percentil universal de fadiga."
+    percentPopoverBody="ATL de hoje em relação ao seu maior ATL histórico, útil para comparar com blocos pesados anteriores."
     helpTitle="Carga recente"
-    details="Use o ATL para ver como a carga modelada mudou nos últimos dias e depois avalie as sessões e o contexto de recuperação por trás dela."
+    details="Use o ATL para acompanhar como o volume mudou na última semana e confira as sessões e a recuperação por trás dele."
   />
 </div>
 
-_Valores de exemplo apenas para pré-visualização da interface._
+_Valores de exemplo servem apenas para visualização da interface._
 
 ## De onde vem o valor
 
-O Trainingload.ai seleciona um valor de carga disponível para cada atividade conforme a sua prioridade de fonte de carga. Dependendo da atividade e das configurações, esse valor pode vir de potência, frequência cardíaca, ritmo ou RPE da sessão. As cargas de múltiplas atividades no mesmo dia são somadas como `daily_load`.
+O Trainingload.ai seleciona um valor de carga disponível por atividade de acordo com sua prioridade de fonte de carga—potência, frequência cardíaca, ritmo ou RPE da sessão—e soma múltiplas sessões do mesmo dia em `daily_load`.
 
-Atividades ausentes ou duplicadas, alterações de limiar e mudanças na fonte de carga podem alterar o ATL. Um dia sem carga registrada contribui com zero; o ATL anterior então decai gradualmente em vez de cair imediatamente para zero.
+- Atividades ausentes, editadas ou duplicadas alteram o ATL recente imediatamente.
+- Mudar limiares ou prioridade de fonte recalcula a carga das atividades e atualiza a linha do ATL.
+- Dias de descanso contribuem com `0`, então o ATL cai de forma visível em poucos dias leves sem zerar de um dia para o outro.
 
 ## Fórmula
+
+O Trainingload.ai usa decaimento exponencial com constante de tempo padrão de 7 dias para o ATL:
 
 ```text
 decay_ATL = exp(-1 / 7)
 ATL_today = ATL_yesterday × decay_ATL + daily_load × (1 − decay_ATL)
 ```
 
-Aqui, `exp` é a função exponencial natural. Com a constante de tempo padrão, `decay_ATL ≈ 0.866878`, de modo que a carga de hoje recebe um peso de cerca de `0.133122`.
+Aqui `exp` é a função exponencial natural. Com o padrão de 7 dias, `decay_ATL ≈ 0.866878`, dando à carga de hoje um peso aproximado de `13,31%`.
 
-Sete dias é uma **constante de tempo**, não uma média simples ou soma dos últimos sete dias corridos. Treinos mais antigos continuam contribuindo com peso progressivamente menor. Após uma mudança em degrau para uma carga diária constante, o ATL completa cerca de 63,2% da variação em uma constante de tempo e cerca de 95,0% em três.
+Sete dias é uma **constante de tempo**, não uma média simples dos últimos sete dias—treinos anteriores continuam perdendo peso aos poucos em segundo plano. Se você passar para uma nova carga diária constante, o ATL percorre cerca de 63,2% da mudança em uma constante de tempo (7 dias) e cerca de 95,0% em três (21 dias).
 
-## Como ler a tendência
+## Como ler a tendência do ATL
 
-- **ATL em alta:** a carga diária recente está, em geral, acima do ATL atual.
-- **ATL estável:** a carga recente está mantendo de forma geral o nível modelado.
-- **ATL em queda:** a carga recente está abaixo do nível modelado, como ocorre durante descanso, recuperação ou polimento (*taper*).
+- **ATL subindo:** as cargas diárias recentes estão acima do seu ATL atual—comum em fins de semana pesados, sessões-chave em sequência ou semanas de construção.
+- **ATL estável:** os últimos dias acompanham o ritmo da semana anterior.
+- **ATL caindo:** as cargas recentes estão mais leves—comum em dias de descanso, semanas regenerativas ou polimento de prova.
 
-Como o ATL reage rapidamente, um único dia pesado pode movimentá-lo de forma perceptível. Uma alta mostra apenas que a carga recente modelada aumentou; ela não indica se essa carga foi absorvida com sucesso.
+Como o ATL reage rápido, um longo puxado ou uma prova gera um pico claro, enquanto alguns dias realmente leves o trazem para baixo bem mais rápido do que o CTL.
 
-## O que o ATL consegue — e não consegue — responder
+## Como usar o ATL nos treinos
 
-O ATL ajuda você a identificar sessões de alta carga empilhadas, confirmar se uma semana de recuperação está reduzindo a carga recente e explicar desvios em relação ao plano de treino.
+- **Identifique dias duros empilhados:** se as pernas estiverem pesadas ou a FC derivar, confira se você acumulou mais dias de carga alta na última semana do que planejava.
+- **Confirme semanas leves e polimento:** verifique se o ATL realmente está caindo nos períodos leves planejados em vez de continuar alto sem querer.
+- **Leia junto com CTL e TSB:** em fases de construção, o ATL costuma subir acima do [Fitness (CTL)](/pt-BR/docs/metrics/pmc/chronic-training-load); no polimento, ele cai abaixo do CTL mais depressa. A diferença no mesmo dia entre os dois é a [Forma (TSB)](/pt-BR/docs/metrics/pmc/training-stress-balance).
 
-O ATL sozinho não consegue dizer se você está fisiologicamente fatigado, se um valor é seguro, se a próxima sessão deve ser cancelada ou se você está recuperado e pronto para competir.
-
-Analise-o junto com o [Condicionamento (CTL)](/pt-BR/docs/metrics/pmc/chronic-training-load), a [Forma (TSB)](/pt-BR/docs/metrics/pmc/training-stress-balance), a qualidade das sessões concluídas, sono, dor, sinais de doença, RPE da sessão e percepção subjetiva.
+Sempre que o ATL mudar bruscamente, abra os treinos desse período para conferir duração, intensidade e qualidade dos sensores, e considere sono, dor muscular, mal-estar e execução antes de ajustar os próximos dias.
 
 ## Referências
 
 - [Explicação do desenvolvedor do Intervals.icu sobre as fórmulas de Fitness, Fatigue e Form](https://forum.intervals.icu/t/done-horisontal-line-in-trainingload/292/9)
 - [Glossário RUNALYZE: Acute Training Load (ATL)](https://runalyze.com/glossary/atl)
 - [TrainingPeaks: Performance Management Chart](https://www.trainingpeaks.com/learn/articles/what-is-the-performance-management-chart/)
-- [Código-fonte GoldenCheetah: PMCData.cpp](https://github.com/GoldenCheetah/GoldenCheetah/blob/master/src/Metrics/PMCData.cpp)
+- [Código GoldenCheetah: PMCData.cpp](https://github.com/GoldenCheetah/GoldenCheetah/blob/master/src/Metrics/PMCData.cpp)
 - [Calvert et al. (1976): A Systems Model of the Effects of Training on Physical Performance](https://doi.org/10.1109/TSMC.1976.5409179)
-- [Clarke and Skiba (2013): Mathematical modeling of athletic training and performance](https://doi.org/10.1152/advan.00078.2011)
+- [Clarke e Skiba (2013): Mathematical modeling of athletic training and performance](https://doi.org/10.1152/advan.00078.2011)
 
 ## Páginas relacionadas
 
-- [Condicionamento (CTL)](/pt-BR/docs/metrics/pmc/chronic-training-load)
+- [Fitness (CTL)](/pt-BR/docs/metrics/pmc/chronic-training-load)
 - [Forma (TSB)](/pt-BR/docs/metrics/pmc/training-stress-balance)
-- [Projete CTL, ATL e TSB a partir do TSS diário](/pt-BR/training-load-calculator)
+- [Projetar CTL, ATL e TSB a partir do TSS diário](/pt-BR/training-load-calculator)
 - [Fluxo de análise de treino](/pt-BR/docs/guide/training-analysis-workflow)

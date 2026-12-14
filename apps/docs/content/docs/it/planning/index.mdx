@@ -1,82 +1,82 @@
 ---
 title: Piani e allenamenti
-description: Scopri come Trainingload.ai organizza il tuo piano principale unico sul Calendario — template ufficiali, bozze di due settimane del Coach AI, editor manuali di endurance e forza, Libreria esercizi e DSL.
-seoTitle: "Piani e allenamenti: piano unico, editor e DSL"
-seoDescription: Scopri come funziona il piano principale unico Trainingload.ai tra Calendario, template ufficiali, bozze Coach AI, editor endurance e forza, Libreria esercizi e DSL.
+description: Organizza ogni sessione in un unico piano di allenamento continuo su Trainingload.ai—aggiungi template ufficiali di corsa, crea allenamenti manualmente sul Calendario, prepara blocchi di due settimane con il Coach AI e usa gli editor visuali o il DSL allenamenti.
+seoTitle: "Piani e Allenamenti: Calendario, Editor e DSL"
+seoDescription: Scopri come pianificare allenamenti di endurance e forza su un unico calendario continuo in Trainingload.ai con template ufficiali, editor manuali, Libreria esercizi, DSL e Coach AI.
 keywords:
   [
     "piani Trainingload.ai",
-    "piano principale unico allenamento",
+    "calendario allenamento",
     "allenamenti strutturati",
-    "DSL allenamenti",
-    "libreria esercizi di forza",
+    "workout DSL",
+    "libreria esercizi forza",
   ]
 ---
 
 # Piani e allenamenti
 
-Trainingload.ai modella la pianificazione come un unico **piano principale di allenamento continuo** ancorato direttamente al **Calendario** (`/calendar`). Anziché destreggiarti tra bozze separate, piani attivi e piani in pausa, ogni allenamento programmato vive su una sola linea temporale dove include fasi strutturate, note, carico atteso, sync su dispositivo, stato di esecuzione e collegamenti alle attività completate.
+Tutti i tuoi allenamenti programmati su Trainingload.ai vivono in un unico piano di allenamento continuo sul **Calendario** (o nella scheda **Piano** su iPhone), così non devi mai destreggiarti tra più file di piano. Riempi la tua settimana usando i template ufficiali di corsa, l’inserimento manuale su qualsiasi data oppure bozze di due settimane del Coach AI.
 
-## Il modello del piano principale unico
+## Come un allenamento passa dal piano al registro
 
 <Mermaid
   chart={`flowchart TD
-  Inputs["Template · Calendario manuale · Bozza 2 settimane Coach AI"] --> Draft["Bozza di lavoro (AI o modifica in blocco)"]
-  Draft --> Confirm["Conferma UI esplicita"]
-  Confirm --> Primary["Piano principale unico sul Calendario"]
+  Inputs["Template ufficiali · Inserimento manuale · Bozza Coach AI"] --> Draft["Bozza in sospeso (per AI o modifiche multiple)"]
+  Draft --> Confirm["Conferma nell'interfaccia"]
+  Confirm --> Primary["Programma pubblicato sul Calendario"]
   Inputs --> Primary
-  Primary --> Structure["Struttura endurance o forza + Libreria esercizi"]
-  Structure --> Expected["Carico atteso e invio dispositivi 7 giorni"]
+  Primary --> Structure["Fasi endurance o serie di forza + Libreria esercizi"]
+  Structure --> Expected["Carico previsto e sync orologio a 7 giorni"]
   Primary --> Activity["Attività completata collegata"]
-  Activity --> Actual["Carico effettivo ed esecuzione"]
-  Expected --> Review["Revisione proattiva (Home / Calendario / Coach AI)"]
+  Activity --> Actual["Carico reale ed esecuzione"]
+  Expected --> Review["Revisione (Panoramica / Calendario / Coach AI)"]
   Actual --> Review
   Review --> Draft`}
 />
 
-## Piano principale unico vs bozza di lavoro
+## Programma pubblicato vs. bozze in sospeso
 
-- **Piano principale unico (sempre attivo)**: la tua linea temporale pubblicata sul Calendario, identica su **Home** web, **Calendario** web e scheda **Piano** mobile. Giorni liberi, malattia, infortunio o viaggi si gestiscono con i **Marcatori giornalieri** (`REST`, `SICK`, `INJURED`, `VACATION`, `NOTE`) invece di mettere in pausa un piano.
-- **Bozza di lavoro (`PlanCalendarDraft`)**: livello condiviso di preparazione quando il Coach AI propone modifiche al calendario o raggruppi modifiche nel Calendario. Le bozze vengono validate automaticamente (`READY` o `NEEDS_ATTENTION`), segnalano conflitti con Marcatori giornalieri o gare e scrivono sul piano principale solo quando confermi.
+- **Programma pubblicato**: la tua timeline di allenamento attiva, sincronizzata tra **Panoramica** web, **Calendario** su web e iPad e scheda **Piano** su iPhone. Quando imprevisti come malattia, infortunio, viaggi o giorni di riposo interrompono il ritmo, segna quelle date con i **Marcatori giornalieri** (Riposo, Malato, Infortunato, Vacanza o Nota) invece di fermare il piano.
+- **Bozze in sospeso**: ogni volta che il Coach AI propone modifiche o sposti più sessioni insieme sul Calendario, le variazioni si raccolgono prima in un’unica bozza revisionabile. Trainingload.ai controlla automaticamente eventuali errori di formato e segnala sovrapposizioni con Marcatori giornalieri o gare, e nulla tocca il calendario finché non clicchi conferma.
 
-Leggi [Ciclo di vita del piano principale](/it/docs/planning/plan-lifecycle) per stati di bozza, protezione da modifiche concorrenti e limiti di importazione.
+Consulta [Ciclo di vita del piano principale e importazioni](/it/docs/planning/plan-lifecycle) per i dettagli su validazione delle bozze, avvisi di conflitto e importazioni.
 
-## Tre modi per programmare allenamenti
+## Tre modi per aggiungere allenamenti
 
-1. **Template ufficiali di corsa (`/plans/templates`)**: 12 template verificati per 5K, 10K, mezza maratona e maratona visualizzabili gratis e aggiunti direttamente al piano principale con zero crediti AI e senza sovrascritture.
-2. **Bozze di due settimane del Coach AI**: si aprono dal pannello destro **Trainingload AI** o da `/ai-coach`, leggono la memoria `athlete.md` e i Marcatori giornalieri e preparano allenamenti solo in aggiunta sulla finestra predefinita di 8–14 giorni (o su qualsiasi orizzonte richiesto esplicitamente).
-3. **Inserimento manuale diretto sul Calendario**: clicca **+ Aggiungi allenamento** su qualsiasi data per creare direttamente sessioni strutturate di endurance o forza — senza wizard separati.
+1. **Template ufficiali di corsa**: sfoglia gratuitamente 12 piani verificati per 5K, 10K, mezza maratona e maratona, scegli data di inizio e giorni di allenamento e aggiungi l’intero programma senza spendere crediti AI e senza sovrascrivere gli allenamenti esistenti.
+2. **Bozze di due settimane del Coach AI**: apri il pannello laterale destro **Trainingload AI** dal Calendario (o la pagina completa Coach AI), descrivi obiettivi e vincoli e lascia che il Coach prepari le sessioni nelle date libere delle prossime due settimane—o su un blocco più lungo se glielo chiedi.
+3. **Inserimento manuale diretto**: clicca **+ Aggiungi allenamento** su qualsiasi data del Calendario per creare subito una sessione strutturata di endurance o forza.
 
-## Tipi di struttura degli allenamenti
+## Tipi di allenamento supportati
 
-### Endurance e recupero (`RUN`, `CYCLING`, `SWIM`, `STRETCHING`)
+### Endurance e recupero (Corsa, Ciclismo, Nuoto, Stretching)
 
-Gli allenamenti di endurance supportano riscaldamento, lavoro, recupero, defaticamento e blocchi ripetuti con durata o distanza e target di intensità (zone, passo, velocità, potenza, cadenza o frequenza cardiaca):
+Crea fasi di riscaldamento, lavoro, recupero, defaticamento e blocchi di ripetute a tempo o distanza, con target per zona, passo, velocità, potenza, cadenza o frequenza cardiaca:
 
-- **Nuoto** rispetta la lunghezza vasca predefinita (`25m`, `50m` o `25yd`), mantenendo le distanze non di recupero multipli esatti della lunghezza vasca.
-- **Ciclismo** supporta doppi target combinati `power + cadence` sui singoli step.
-- **Recupero leggero / mobilità** utilizza il tipo dedicato `STRETCHING`.
-- Gli allenamenti espansi restano entro limiti chiari di step (60 consigliati, 100 tetto massimo) per un invio affidabile ai dispositivi.
+- **Nuoto**: usa la lunghezza vasca predefinita salvata (`25m`, `50m` o `25yd`) e verifica che ogni distanza nuotata (escluso il riposo) sia un multiplo esatto di quella lunghezza.
+- **Ciclismo**: consente di impostare sia un target primario di potenza sia un target secondario di cadenza nella stessa fase.
+- **Stretching e mobilità**: ha uno sport dedicato **Stretching** per foam rolling, mobilità e recupero leggero.
+- **Numero di fasi adatto agli orologi**: mantieni le fasi espanse entro 60 (limite massimo 100) così orologi e ciclocomputer eseguono la sessione senza problemi.
 
-Usa l’[Editor manuale allenamenti](/it/docs/planning/manual-workout-editor) per l’editing visuale sul Calendario, prova l’[Editor e costruttore allenamenti](/it/workout-editor) pubblico nel browser oppure usa il [DSL allenamenti](/it/docs/planning/workout-dsl) per regole testuali compatte.
+Per la modifica visuale nell’app, leggi [Editor manuale allenamenti](/it/docs/planning/manual-workout-editor). Per provare a costruire un allenamento ed esportare Garmin FIT o regole testuali senza accedere, apri l’[Editor e costruttore allenamenti](/it/workout-editor) pubblico, oppure leggi [DSL allenamenti endurance](/it/docs/planning/workout-dsl) per scrivere sessioni in testo semplice.
 
-### Forza (`STRENGTH`) e Libreria esercizi
+### Allenamento di forza e Libreria esercizi
 
-Gli allenamenti di forza organizzano gli esercizi in gruppi di serie di riscaldamento e di lavoro per ripetizioni o tempo, supportando carico aperto, peso fisso (`kg`/`lb`), percentuale di 1RM, zavorre a corpo libero, indicazioni RPE/RIR e tempi di recupero.
+Le sessioni di forza organizzano gli esercizi in gruppi di serie di riscaldamento e di lavoro per ripetizioni o tempo, supportando carico aperto, peso fisso (`kg`/`lb`), percentuale di 1RM, zavorra/assistenza a corpo libero, indicazioni di sforzo RPE/RIR e timer di recupero:
 
-- Esplora i movimenti standard integrati e gestisci i tuoi esercizi personalizzati in **Calendario → Libreria esercizi** (`/exercise-library`, o `account/strength-exercises` su mobile).
-- I movimenti integrati si mappano in modo pulito sul catalogo forza Garmin durante la sincronizzazione su 7 giorni, e su mobile puoi anche registrare direttamente sessioni libere di forza.
+- Sfoglia gli esercizi standard integrati e gestisci i tuoi movimenti personalizzati in **Calendario → Libreria esercizi** su web (o **Io → Menu → Esercizi di forza** su mobile).
+- I movimenti integrati si mappano in modo pulito sul catalogo nativo degli esercizi di forza Garmin durante la sincronizzazione a 7 giorni, e su iPhone puoi anche registrare al volo sessioni in palestra non pianificate.
 
-Usa [Allenamenti di forza](/it/docs/planning/strength-workouts) per l’editing visuale oppure [DSL allenamenti di forza](/it/docs/planning/strength-workout-dsl) per la scrittura a regole.
+Leggi [Allenamenti di forza](/it/docs/planning/strength-workouts) per l’editor visuale o [DSL allenamenti di forza](/it/docs/planning/strength-workout-dsl) per la scrittura testuale.
 
-## Carico atteso vs carico effettivo
+## Carico previsto vs. carico reale
 
-Il carico atteso viene calcolato solo quando struttura dell’allenamento, target e soglie salvate forniscono abbastanza segnale. Il carico effettivo proviene dall’attività completata in base alla tua priorità delle fonti di carico:
+Trainingload.ai stima il **carico previsto** quando un allenamento ha fasi strutturate, target e soglie salvate per quello sport. Il **carico reale** deriva invece dalla registrazione della tua attività completata:
 
-- **Carico atteso**: *«Quale dose di allenamento intendeva applicare la sessione programmata?»*
-- **Carico effettivo**: *«Quale dose di allenamento ha effettivamente prodotto l’attività completata?»*
+- Il **carico previsto** ti aiuta a capire quanto sarà impegnativa una sessione prima di farla.
+- Il **carico reale** mostra lo stress effettivamente prodotto dall’allenamento registrato.
 
-Non inventare mai una soglia solo per forzare un numero di carico atteso: uno spazio vuoto esplicito è molto più affidabile di una falsa precisione.
+Se non hai ancora testato una soglia, lasciala vuota invece di inserire un numero a caso solo per ottenere una stima.
 
 ## Ordine di lettura consigliato
 
@@ -84,6 +84,6 @@ Non inventare mai una soglia solo per forzare un numero di carico atteso: uno sp
 2. [Calendario](/it/docs/guide/calendar)
 3. [Editor manuale allenamenti](/it/docs/planning/manual-workout-editor)
 4. [Allenamenti di forza](/it/docs/planning/strength-workouts) e [DSL allenamenti di forza](/it/docs/planning/strength-workout-dsl)
-5. [Ciclo di vita del piano principale](/it/docs/planning/plan-lifecycle)
+5. [Ciclo di vita del piano principale e importazioni](/it/docs/planning/plan-lifecycle)
 6. [Gestisci il tuo piano principale](/it/docs/guide/manage-active-plan)
 7. [Coach AI](/it/docs/guide/ai-coach)

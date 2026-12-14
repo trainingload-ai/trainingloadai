@@ -1,6 +1,6 @@
 ---
 title: Solução de problemas
-description: Diagnostique problemas comuns no Trainingload.ai ligados a login, sincronização, processamento de atividades, planos, gravação no celular, Treinador de IA e métricas ausentes.
+description: Resolva problemas comuns no Trainingload.ai envolvendo login, sincronização de plataformas, gráficos incompletos, salvamento de treinos, envio para relógios, gravação no celular e Treinador IA.
 keywords:
   [
     "solução de problemas Trainingload.ai",
@@ -11,104 +11,103 @@ keywords:
 
 # Solução de problemas
 
-Comece pelo sintoma observável. Evite reconectar provedores, excluir atividades ou recriar planos antes de saber em qual etapa ocorreu a falha.
+Comece pelo que você vê na tela. Evite desconectar plataformas repetidamente, excluir treinos ou refazer seu plano até saber exatamente qual etapa falhou.
 
-## Loops de login ou autorização
+## Problemas de login ou loops de autorização
 
-1. Confirme se o navegador ou aplicativo móvel consegue acessar o serviço.
-2. Conclua o fluxo OAuth na mesma sessão de navegador em que ele foi iniciado.
-3. Verifique se a conta possui outro método de login disponível antes de desconectar um existente.
-4. Atualize a página de login e tente novamente uma vez.
+1. Confirme que seu navegador ou aplicativo móvel consegue acessar o Trainingload.ai.
+2. Conclua o login ou o fluxo OAuth na mesma sessão do navegador em que começou.
+3. Garanta que sua conta tenha senha ou outro método de acesso antes de desconectar um método existente.
+4. Atualize a página de login e tente mais uma vez.
 
-Se a autorização no provedor for concluída, mas o Trainingload.ai ainda exibir o status desconectado, reabra o diálogo do provedor e verifique se há erro de callback ou de permissão.
+Se uma plataforma indicar que a autorização deu certo mas o Trainingload.ai continuar mostrando desconectado, reabra a janela da plataforma e verifique se há algum aviso de permissão ou callback.
 
 ## Uma atividade sincronizada está faltando
 
-1. Confirme se o treino existe no provedor de origem.
-2. Verifique o estado da conexão com o provedor.
-3. Execute uma sincronização manual ou ação de reconciliação se disponível.
-4. Aguarde o lote de importação terminar.
-5. Busque em Atividades por data e esporte.
+1. Confirme que o treino realmente existe na plataforma de origem (Garmin, Strava, COROS etc.).
+2. Verifique se a plataforma continua como **Conectada** em **Conta → Conexões de terceiros** (ou **Perfil → Menu → Autorização de dados** no celular).
+3. Execute **Sincronizar agora** uma vez se a plataforma oferecer sincronização manual.
+4. Aguarde o lote atual de importação terminar.
+5. Busque em **Atividades** por data e modalidade caso algum filtro ativo esteja ocultando a sessão.
 
-Não desconecte e reconecte repetidamente; isso pode criar tarefas de importação sobrepostas sem resolver um problema de permissão na origem.
+Evite desconectar e reconectar repetidamente — isso pode enfileirar tarefas duplicadas sem resolver uma permissão ausente.
 
-## A atividade aparece, mas a análise está incompleta
+## A atividade aparece, mas gráficos ou métricas estão incompletos
 
-Uma atividade pode aparecer antes que todos os gráficos derivados fiquem prontos. Atualize após o término do processamento. Se apenas uma família de métricas estiver ausente, inspecione os fluxos de origem:
+Muitas vezes a atividade aparece alguns segundos antes de os gráficos e a carga de treino terminarem o cálculo. Aguarde um instante e atualize. Se apenas uma família de métricas faltar, confira se o arquivo original gravou aquele sensor:
 
-- Análise de frequência cardíaca precisa de amostras de frequência cardíaca.
-- Análise de potência precisa de amostras de potência e de um contexto adequado de esporte/perfil.
-- Visualizações de trajeto e elevação precisam de dados de GPS/elevação.
-- Análise de ritmo e distância precisa de dados válidos de distância e tempo.
+- Gráficos de frequência cardíaca exigem amostras de FC.
+- Gráficos de potência exigem dados de medidor de potência (e modalidade/perfil compatíveis).
+- Mapas e altimetria exigem dados de GPS.
+- Gráficos de ritmo e distância exigem amostras utilizáveis de tempo e distância.
 
 ## Uma métrica parece errada
 
-Verifique, nesta ordem:
+Confira estes itens nesta ordem antes de mudar qualquer coisa:
 
-1. Tipo de esporte e definição de esporte.
-2. Unidades e fuso horário.
-3. Valor do limiar e data de vigência.
-4. Modelo de zonas e limites personalizados.
-5. Prioridade selecionada da fonte de carga.
-6. Fluxos brutos da atividade.
+1. Modalidade atribuída à atividade.
+2. Unidades da conta (métrico/imperial) e fuso horário.
+3. Valores dos limiares e quando passaram a valer.
+4. Modelo de zonas e faixas personalizadas.
+5. Ordem de prioridade da fonte de carga.
+6. Séries brutas dos sensores em busca de picos ou quedas de sinal.
 
-Alterar um limiar pode afetar a interpretação de cálculos posteriores. Registre o motivo da mudança em vez de ajustar o valor até que um único treino pareça ideal.
+Evite mexer nos limiares apenas para deixar o número de um único treino mais agradável.
 
 ## Não consigo salvar um treino
 
-Para treinos de resistência, verifique se cada etapa estruturada tem duração ou distância válida, usa um alvo compatível (o ciclismo suporta `power` principal + `cadence` secundária), respeita o limite de etapas (etapas expandidas ≤ 60 recomendadas, limite rígido 100, sem repetições aninhadas) e, na natação, utiliza distâncias fora de descanso que sejam múltiplos inteiros exatos do comprimento de piscina selecionado. Para treinos de força, verifique se:
+Em treinos de resistência, verifique se cada bloco tem duração ou distância válida e uma meta compatível (ciclismo aceita potência principal mais cadência secundária), mantenha os blocos expandidos dentro do limite (até 60 recomendados, máximo de 100, sem repetições aninhadas) e confira se blocos de natação em piscina são múltiplos inteiros do comprimento padrão da piscina. Em treinos de força, confirme:
 
-- Existe ao menos um exercício.
-- Todo exercício tem um nome.
-- Todo exercício tem ao menos um grupo de séries.
-- Todo exercício inclui ao menos uma série de trabalho.
+- há pelo menos um exercício;
+- todo exercício tem nome;
+- todo exercício tem pelo menos um grupo de séries;
+- todo exercício inclui pelo menos uma série de trabalho.
 
-O editor exibe uma mensagem de validação no seu idioma e mantém o rascunho inválido aberto para correção.
+O editor mantém seu rascunho não salvo aberto e destaca o que precisa ser corrigido.
 
-## Conflito de rascunho 409 ou plano alterado em outro lugar
+## Calendário ou rascunho mudou em outro dispositivo
 
-Como o Trainingload.ai utiliza um único plano principal contínuo no **Calendário**, editar o calendário em outra aba do navegador, no app móvel ou em uma sessão separada do Treinador IA pode avançar a revisão do plano ou do rascunho. Quando o app retornar um conflito de versão ou rascunho `409`:
+Como Web e app móvel compartilham o mesmo Calendário em tempo real, editar a agenda em outra aba, no celular ou em outra conversa do Treinador IA pode deixar uma tela aberta anteriormente desatualizada:
 
-1. Atualize o **Calendário** (ou recarregue a barra de confirmação pendente no Treinador IA) para buscar o estado mais recente.
-2. Verifique quais treinos já mudaram.
-3. Reaplique apenas as edições restantes — não repita às cegas uma exclusão ou sobrescrita desatualizada.
+1. Atualize o **Calendário** (ou recarregue a barra Alterações pendentes no Treinador IA) para puxar a versão mais recente.
+2. Confira quais treinos já foram salvos.
+3. Reaplique apenas as edições restantes em vez de sobrescrever mudanças mais novas.
 
-## Conflitos com Marcadores de dia do calendário ou competições
+## Treinos entram em conflito com marcador de dia ou prova
 
-Se um rascunho de treino cair em uma data marcada com um **Marcador de dia** (`REST`, `SICK`, `INJURED` ou `VACATION`) ou com um evento de **Competição**:
+Quando um treino em rascunho cai em um dia marcado como **Descanso, Doente, Lesionado, Férias** ou em uma **Competição**:
 
-- A barra unificada de confirmação destaca a linha afetada com um alerta de conflito em âmbar.
-- Clicar em **Confirmar alterações** abre um diálogo secundário listando todas as datas conflitantes e o motivo.
-- Mova ou remova o treino conflitante primeiro (ou descarte a linha com `×`), ou confirme explicitamente **Aplicar mesmo assim** quando a sobreposição for intencional.
+- A barra Alterações pendentes destaca aquela linha com um alerta âmbar de conflito.
+- Clicar em **Confirmar alterações** abre uma janela de confirmação listando cada data conflitante e o motivo.
+- Mova ou remova o treino conflitante (clique no `×` naquela linha), ou confirme **Aplicar mesmo assim** se realmente quiser ambos nesse dia.
 
-## A sincronização de treinos planejados exibe `DEGRADED` ou `UNSUPPORTED`
+## Treino planejado sincronizado com notas ou ignorado no relógio
 
-O envio automático de treinos planejados cobre as plataformas compatíveis (Garmin, Intervals.icu, Wahoo, COROS, Suunto e Apple Watch WorkoutKit) em uma janela móvel de 7 dias quando o interruptor de sincronização de treinos planejados (`exportPlannedWorkouts`) está ativado.
+Quando **Exportar treinos planejados** está ativado para Garmin, Intervals.icu, Wahoo, COROS, Suunto ou via aplicativo iPhone para Apple Watch, os próximos 7 dias de treinos publicados sincronizam automaticamente.
 
-- **`DEGRADED`**: o treino foi exportado usando um fallback compatível com a plataforma (por exemplo, simplificando uma meta, preservando orientações de RPE nas notas ou recorrendo a um movimento genérico para um exercício de força sem mapeamento). Confira os detalhes da sincronização e ajuste a etapa apenas se precisar de fidelidade nativa exata da meta.
-- **`UNSUPPORTED`**: a plataforma de destino rejeitou ou não consegue representar a estrutura do treino — causas comuns incluem distância de etapa de natação que não é múltiplo inteiro do comprimento de piscina configurado (na Garmin), combinação de esporte/meta sem suporte ou excesso de etapas para o dispositivo. Edite o treino no **Calendário** para corrigir o ponto sinalizado e salve para acionar uma nova sincronização quase em tempo real.
-- **Nenhum treino enviado**: confirme que a plataforma está conectada, que `exportPlannedWorkouts` está ativado em **Conta → Conexões** e que a data do treino está dentro dos próximos 7 dias.
+- **Sincronizado com notas de bloco**: o treino está no relógio com seus blocos centrais e metas principais intactos, enquanto detalhes sem suporte nativo no relógio (como orientações de RPE, faixas de repetições ou exercícios de força personalizados não mapeados) foram colocados nas notas do bloco. Abra as notas do bloco no relógio ou no app do fabricante para visualizá-los.
+- **Ignorado por falta de suporte**: a plataforma não consegue representar aquela modalidade ou estrutura — causas comuns incluem enviar natação ou força para a Wahoo, blocos de natação que não são múltiplos inteiros da piscina na Garmin ou ultrapassar limites de blocos do dispositivo. Edite e salve o treino no **Calendário** para disparar nova sincronização em segundos.
+- **Nada sincronizou**: confira se a plataforma está conectada, se **Exportar treinos planejados** está ativado em **Conta → Conexões de terceiros**, se o treino está publicado nos próximos 7 dias e se o relógio sincronizou com o app do fabricante.
 
 ## A gravação no celular não terminou de sincronizar
 
-Mantenha o aplicativo instalado e evite limpar o armazenamento local enquanto a recuperação for possível. Reabra a tela de gravação, deixe o aplicativo restaurar a sessão e reconecte-se à rede. Veja [Gravação no celular](/pt-BR/docs/guide/mobile-recording).
+**Não** desinstale o app nem limpe os dados locais enquanto a recuperação ainda for possível. Reabra a tela de gravação, deixe o app restaurar a sessão salva e conecte-se à internet para concluir o envio. Veja [Gravação no celular](/pt-BR/docs/guide/mobile-recording).
 
-## O Treinador IA ou a revisão de IA da atividade não está disponível
+## O Treinador IA não está disponível
 
-- **Consentimento de dados de IA desativado**: tanto o Treinador IA quanto a Revisão de IA sob demanda exigem consentimento explícito para compartilhamento de dados com IA. Abra **Conta → Privacidade e IA** (`/account/privacy-ai`), ative o consentimento de dados de IA e tente novamente. (As revisões de IA das atividades são disparadas sob demanda na página de detalhes da atividade; revisões automáticas agendadas em segundo plano foram aposentadas.)
-- **Solicitação grande demais ou falha de validação**: encurte pedidos muito extensos ou divida-os em janelas menores (o Treinador IA planeja por padrão em janelas de 8 a 14 dias). Se uma proposta estruturada exibir **Requer atenção** (`NEEDS_ATTENTION`), leia o motivo bloqueador no topo da barra de confirmação e peça ao Treinador IA para corrigi-lo.
-- **Contexto ou cota ausente**: confirme que a atividade ou treino do calendário ainda existe e confira os limites de uso de IA em `/usage`.
-- **Confirmação obrigatória**: o Treinador IA nunca grava mudanças em plano, marcadores de dia, métricas, competições, memória ou atividades apenas a partir do texto — revise a barra de confirmação agrupada e clique em **Confirmar alterações**.
+- **Consentimento de dados de IA desligado**: o Treinador IA exige sua permissão de compartilhamento de dados de IA. Ative em **Conta → Privacidade e IA** e tente novamente.
+- **Pedido grande demais ou bloqueado por validações**: divida pedidos muito longos em janelas menores (o Treinador IA monta 8 a 14 dias à frente por padrão). Se a barra Alterações pendentes mostrar um aviso vermelho **Precisa de atenção**, leia o motivo no topo e peça ao Treinador IA para corrigir.
+- **Item ausente ou sem créditos**: confirme que a atividade ou treino ainda existe e verifique os créditos restantes em **Conta → Uso de IA**.
+- **Confirmação pelo botão obrigatória**: digitar "sim" no chat nunca edita Calendário, limiares, competições, memória ou atividades — revise sempre a barra Alterações pendentes e clique em **Confirmar alterações**.
 
-## Colete evidências úteis
+## Detalhes úteis ao contatar o suporte
 
-Ao reportar um problema, inclua:
+Se precisar relatar um problema, inclua:
 
-- Horário aproximado e fuso horário.
+- Horário aproximado e seu fuso horário.
 - Web ou celular, sistema operacional e versão do app ou navegador.
-- A página ou fluxo afetado — nunca credenciais.
-- Hash ID da atividade, ID do plano ou nome do provedor quando seguro.
-- Texto exato da mensagem de erro exibida.
-- Uma captura de tela com dados pessoais ocultados.
+- A página e a etapa em que o problema ocorreu.
+- O nome da plataforma ou referência da atividade (sem credenciais privadas).
+- A mensagem de erro exata exibida na tela e uma captura com dados pessoais ocultados.
 
-Não inclua senhas, tokens OAuth, chaves de API nem coordenadas exatas da sua residência.
+Nunca compartilhe senhas, tokens OAuth, chaves de API nem seu endereço residencial exato.

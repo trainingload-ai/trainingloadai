@@ -1,85 +1,85 @@
 ---
 title: Ciclo de vida do plano principal e importações
-description: Entenda o ciclo de vida completo do seu plano principal único — linha do tempo sempre ativa, rascunhos PlanCalendarDraft, confirmação explícita, Marcadores de dia, vínculos de atividades e anexação leve de modelos ou links VDOT legados.
-seoTitle: "Ciclo de vida do plano principal: rascunhos, confirmação e importações"
-seoDescription: Saiba como o plano principal único do Trainingload.ai evolui de rascunhos de trabalho para treinos publicados confirmados, protege o histórico concluído e anexa modelos ou links VDOT.
+description: Entenda como os treinos passam de rascunhos pendentes para o calendário publicado, como o histórico concluído fica protegido e como adicionar modelos oficiais ou links VDOT antigos.
+seoTitle: "Ciclo de Vida do Plano: Rascunhos, Confirmação e Importações"
+seoDescription: Veja como o Trainingload.ai leva treinos de rascunhos pendentes ao calendário ativo, protege o histórico concluído e adiciona modelos oficiais ou links VDOT existentes.
 keywords:
   [
-    "ciclo de vida plano principal",
-    "rascunho PlanCalendarDraft",
+    "ciclo de vida do plano",
+    "rascunho pendente calendário",
     "confirmar alterações do plano",
-    "anexar modelo oficial",
-    "importação plano VDOT",
+    "importar modelos oficiais",
+    "importar plano VDOT",
   ]
 ---
 
 # Ciclo de vida do plano principal e importações
 
-Cada conta do Trainingload.ai mantém um único **plano principal de treino contínuo** sempre ativo no Calendário. A antiga criação de rascunhos multi-plano, ativação separada, pausa e troca entre planos foram aposentadas. Em vez disso, as alterações seguem um único ciclo limpo: **Rascunho de trabalho (`PlanCalendarDraft`) → Confirmação explícita na interface → Plano principal publicado → Execução, vínculo de atividades e ajuste**.
+Seu plano de treino no Trainingload.ai permanece ativo continuamente no Calendário—você nunca precisa criar, ativar ou pausar arquivos de plano separados. Toda atualização segue um único caminho simples: **preparar rascunho → revisar e confirmar → publicar no Calendário → treinar e vincular a atividade**.
 
 ## Antes de começar
 
-- Abra o [Calendário](/pt-BR/docs/guide/calendar) (web) ou a aba **Plano** (celular) para conferir as próximas sessões publicadas.
-- Verifique se já existe um rascunho de trabalho não confirmado aberto no Treinador IA ou no Calendário em outro dispositivo para não editar sobre um estado desatualizado.
-- Lembre-se de que treinos concluídos e vinculados a atividades são protegidos contra sobrescritas silenciosas em lote.
+- Abra o [Calendário](/pt-BR/docs/guide/calendar) na web ou no iPad (ou a aba **Plano** no iPhone) para conferir seus próximos treinos.
+- Verifique se já existe um rascunho não confirmado aberto em outro dispositivo para trabalhar sempre sobre a agenda mais recente.
+- Lembre-se de que treinos concluídos e vinculados a atividades são protegidos e não serão sobrescritos por edições em lote.
 
-## 1. Plano principal sempre ativo (sem pausar nem alternar planos)
+## 1. Uma agenda contínua que acompanha a vida real
 
-Seu plano principal é inicializado automaticamente e permanece ativo indefinidamente:
+Seu plano principal fica pronto assim que a conta é criada e segue ativo conforme suas metas evoluem:
 
-- **Sem fluxo separado de ativar/pausar**: você nunca precisa ativar um rascunho nem pausar um ciclo quando a rotina aperta.
-- **Use Marcadores de dia para pausas**: marque doença (`SICK`), lesão (`INJURED`), viagem (`VACATION`) ou folgas (`REST`) diretamente no Calendário e reagende ou reduza os próximos treinos mantendo intactas as atividades concluídas e seus vínculos.
+- **Sem ritual de iniciar ou pausar**: quando o trabalho aperta ou sua prova-alvo muda, basta ajustar os próximos dias no Calendário em vez de começar um plano novo do zero.
+- **Marque pausas com Marcadores de dia**: sinalize doença, lesão, viagem ou descanso direto no Calendário com **Marcadores de dia** (Descanso, Doente, Lesionado, Férias ou Nota) e ajuste ou desloque os treinos futuros mantendo o histórico passado e as atividades vinculadas intactos.
 
-## 2. De rascunhos de trabalho (`PlanCalendarDraft`) a treinos publicados [#activate]
+## 2. Do rascunho pendente ao treino publicado [#activate]
 
-Sempre que o Treinador IA propõe edições de agenda (`ADD`, `MOVE`, `UPDATE`, `DELETE`) ou você agrupa várias movimentações no Calendário, as alterações ficam em um único **rascunho de trabalho** compartilhado (`PlanCalendarDraft`) que convive visualmente com a agenda publicada até a confirmação:
+Sempre que o Treinador IA propõe adicionar, mover, editar ou remover treinos—ou quando você agrupa várias trocas de datas no Calendário—essas edições ficam reunidas em um único **rascunho pendente** exibido ao lado da agenda publicada:
 
-- **Validação automática**: cada edição do rascunho passa imediatamente pela validação no servidor, resultando em **`READY`** (confirmável, com selos em âmbar caso alguma data coincida com um Marcador de dia ou competição) ou **`NEEDS_ATTENTION`** (bloqueado até você descartar ou corrigir o item inválido).
-- **Confirmação somente pela interface**: os treinos só são publicados no plano principal quando você clica em **Confirmar alterações** na barra Alterações pendentes (ou **Confirmar alterações do plano** no Calendário). Digitar confirmação no chat nunca publica um rascunho.
-- **Controle por linha e expiração automática**: remova qualquer item individual com `×` ou descarte o rascunho inteiro quando quiser. Como o rascunho é compartilhado entre sessões e dispositivos, itens com datas que já passaram expiram automaticamente após a meia-noite para não manter propostas obsoletas.
+- **Validação automática antes de gravar**: todo rascunho é verificado automaticamente. Alterações válidas ficam prontas para confirmar na hora (com alerta âmbar se algo coincidir com um Marcador de dia ou prova), enquanto qualquer problema de formato ou agenda exibe uma explicação clara do que corrigir.
+- **Nada é salvo até você clicar em confirmar**: os treinos só vão para o calendário quando você clica em **Confirmar alterações** na barra Alterações pendentes (ou **Confirmar alterações no plano** no Calendário). Responder "pode fazer" no chat nunca altera seu calendário.
+- **Controle item por item e limpeza noturna**: remova qualquer item individual com `×` ou descarte o rascunho inteiro quando quiser. Rascunhos pendentes sincronizam entre seus dispositivos, e itens não confirmados cujas datas já passaram são limpos automaticamente após a meia-noite para não deixar sugestões vencidas.
 
 <DocsScreenshot
   id="primary-plan-lifecycle-flow"
-  title="Treinos publicados do plano principal ao lado de um rascunho não confirmado"
-  description="O Calendário exibe treinos publicados (sólidos) e propostas pendentes do rascunho de IA no mesmo horizonte de duas semanas até você confirmar ou descartar."
-  imageAlt="Visão de duas semanas do Calendário mostrando treinos publicados do plano principal ao lado de sessões pendentes aguardando confirmação"
-  route="Calendário → Plano principal e rascunho de trabalho"
+  title="Agenda publicada ao lado de um rascunho pendente"
+  description="O Calendário exibe treinos publicados (sólidos) ao lado das propostas do rascunho pendente no mesmo horizonte de duas semanas até você confirmar ou descartar."
+  imageAlt="Visão de duas semanas do Calendário mostrando treinos publicados ao lado de sessões em rascunho aguardando confirmação"
+  route="Calendário → Plano principal e rascunho pendente"
   demoLabel="Explorar Calendário na Demo"
 />
 
-## 3. Execução publicada, vínculo de atividades e sincronização com dispositivos
+## 3. Após publicar: envio ao relógio, execução e histórico protegido
 
-Depois de publicados no plano principal:
+Assim que um treino é confirmado no Calendário:
 
-- **Envio de treinos para dispositivos**: se você ativou a sincronização de treinos planejados (`exportPlannedWorkouts`) em **Configurações** (`/account`), as sessões na janela móvel de 7 dias entram automaticamente na fila para suas plataformas conectadas.
-- **Estados de execução fiéis**: treinos individuais acompanham `Planejado`, `Em andamento`, `Concluído` ou `Movido`, enquanto o **vínculo plano-atividade** registra separadamente a evidência da atividade real.
-- **Histórico protegido**: sessões passadas concluídas ou vinculadas a atividades ficam travadas contra reagendamentos silenciosos em lote para manter confiáveis os registros históricos de planejado vs. real.
+- **Envio automático de 7 dias ao relógio**: se a sincronização de treinos planejados estiver ativada em **Configurações** para sua plataforma conectada, os treinos dos próximos 7 dias entram automaticamente na fila para seu relógio ou ciclocomputador.
+- **Estados claros de execução e vínculo de atividades**: cada treino acompanha se está planejado, em andamento, concluído ou movido, enquanto a gravação vinculada fica como registro separado do que você realmente fez.
+- **Sessões passadas protegidas**: treinos concluídos ou vinculados a uma atividade ficam bloqueados em reagendamentos em lote e ajustes da IA, mantendo seu histórico fiel.
 
-## 4. Anexação de modelos oficiais e limites de links VDOT legados
+## 4. Importação de modelos oficiais e links VDOT existentes
 
-- **Modelos oficiais de corrida (`/plans/templates`)**: anexação leve pura — escolha data de início e dias de treino, veja a prévia grátis e anexe todas as sessões diretamente ao seu plano principal com **zero créditos de IA**. Treinos existentes em datas coincidentes são preservados sem sobrescrita e você pode ajustar semanas específicas depois com o Treinador IA.
-- **Links de importação VDOT existentes**: o gerador público de planos VDOT não é mais oferecido. Se você ainda tiver um token de importação válido e não utilizado (`/plans/import/[token]`), confira primeiro datas e ritmos-alvo; confirmar anexa essas sessões diretamente ao plano principal preservando treinos já existentes nas mesmas datas. Se um link expirou, agende por modelos oficiais, entrada manual ou Treinador IA em [Monte seu plano de treino](/pt-BR/docs/guide/create-training-plan).
+- **Modelos oficiais de corrida**: abra **Calendário → Modelos oficiais**, escolha a data de início e os dias de treino, veja a prévia de graça e adicione direto ao calendário. Treinos já existentes em datas sobrepostas permanecem intactos, e importar modelos consome **zero créditos de IA**. Se quiser ajustar semanas específicas depois, abra o painel lateral direito do Treinador IA direto no Calendário.
+- **Links de importação VDOT existentes**: o gerador público de planos VDOT não é mais oferecido. Se você ainda tiver um link de importação válido e não utilizado, ainda pode visualizar as datas e ritmos-alvo e adicionar essas sessões ao calendário sem sobrescrever treinos existentes. Se o link expirou, use modelos oficiais, criação manual ou o Treinador IA em [Monte seu plano de treino](/pt-BR/docs/guide/create-training-plan).
 
-## 5. Edições simultâneas e verificação otimista de versão
+## 5. Atualizações seguras em vários dispositivos
 
-Tanto edições no Calendário quanto confirmações de rascunho aplicam verificação de versão (`revision`). Se outra aba do navegador, dispositivo móvel ou ação do Treinador IA alterar seu plano principal depois que a tela carregou, o servidor bloqueia a gravação desatualizada (conflito de versão `409`) em vez de sobrescrever silenciosamente decisões mais novas. Atualize para conferir a agenda atual antes de reaplicar as alterações restantes.
+Se outra aba do navegador, seu celular ou outra sessão do Treinador IA atualizar a agenda depois que sua página carregou, o Trainingload.ai bloqueia o salvamento desatualizado e pede que você atualize a tela em vez de sobrescrever decisões mais novas silenciosamente. Recarregue o calendário mais recente, confira as edições restantes e confirme novamente.
 
-## Verifique o estado do ciclo de vida
+## Verifique o estado da agenda
 
-- Treinos publicados aparecem de forma idêntica no **Início**, no **Calendário** e na aba **Plano** do celular.
-- Rascunhos confirmados são limpos da barra **Alterações pendentes** e viram sessões publicadas sólidas no Calendário.
-- Treinos concluídos existentes, vínculos de atividades e Marcadores de dia permanecem intactos após anexar modelos ou reagendar o futuro.
+- Os treinos publicados aparecem iguais na **Visão geral** web, no **Calendário** web e iPad e na aba **Plano** no iPhone.
+- Confirmar um rascunho limpa a barra **Alterações pendentes** e transforma essas sessões em treinos publicados normais no Calendário.
+- Treinos passados concluídos, vínculos de atividades e Marcadores de dia continuam intactos após importar um modelo ou mover sessões futuras.
 
 ## Solução de problemas
 
-- **Treinos caíram em datas inesperadas após importação ou confirmação de rascunho:** confira data de início escolhida, fuso horário da conta e data local no Calendário antes de arrastar ou reagendar.
-- **A confirmação falha com conflito de versão (`409`):** recarregue a versão mais recente da agenda ou rascunho, confira quais edições ainda se aplicam e confirme novamente.
-- **O rascunho mostra `NEEDS_ATTENTION`:** leia a mensagem de validação no topo da barra Alterações pendentes, remova o item bloqueado com `×` ou peça ao Treinador IA para corrigir a estrutura e verifique novamente.
-- **Um item antigo do rascunho sumiu durante a noite:** itens não confirmados agendados para datas que já passaram expiram automaticamente à meia-noite para evitar aplicar propostas antigas por acidente.
-- **Um link legado de importação VDOT falha:** confira se a URL completa está intacta; se expirou ou já foi resgatado, use um modelo oficial, entrada manual ou o Treinador IA.
+- **Os treinos caíram nas datas erradas após importar ou confirmar:** confira a data de início escolhida e o fuso horário da conta nas configurações e arraste as sessões para as datas certas no Calendário.
+- **A confirmação informa que a agenda mudou em outro dispositivo:** atualize a página para carregar o calendário e o rascunho mais novos, revise o que ainda se aplica e confirme novamente.
+- **Um rascunho diz que precisa de atenção e não pode ser confirmado:** leia o aviso no topo da barra Alterações pendentes, remova o item bloqueado com `×` ou peça ao Treinador IA para corrigir e confirme.
+- **Um item não confirmado sumiu durante a noite:** itens não confirmados de datas passadas são limpos automaticamente após a meia-noite para evitar aplicar sugestões vencidas por engano.
+- **Um link antigo de importação VDOT não abre:** confira se a URL completa foi copiada; se expirou ou já foi usado, monte sua agenda com modelos oficiais, criação manual ou Treinador IA.
 
 ## Próximos passos
 
-- Acompanhe a execução diária e a comparação de carga em [Gerencie seu plano principal](/pt-BR/docs/guide/manage-active-plan).
-- Domine Marcadores de dia e edição em lote no [Calendário](/pt-BR/docs/guide/calendar).
-- Revise o fluxo unificado de confirmação em 6 grupos em [Treinador IA](/pt-BR/docs/guide/ai-coach).
+- Acompanhe a execução diária e compare carga prevista vs. real em [Gerencie seu plano principal](/pt-BR/docs/guide/manage-active-plan).
+- Domine Marcadores de dia e edição por arrastar e soltar no [Calendário](/pt-BR/docs/guide/calendar).
+- Veja como revisar e confirmar sugestões do treinador em [Treinador IA](/pt-BR/docs/guide/ai-coach).

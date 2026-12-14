@@ -1,6 +1,6 @@
 ---
 title: Viste di analisi delle prestazioni
-description: Apri PMC, Potenza, Passo, Frequenza cardiaca, Dati salute e storico delle Metriche fitness dall’area analitica della Home o da mobile, mantieni filtri coerenti e risali sempre alle attività reali.
+description: Passa tra PMC, Potenza, Passo, Frequenza cardiaca, Registri salute e storico delle Metriche di forma fisica da Panoramica o mobile, mantieni coerenti i filtri e risali sempre agli allenamenti reali.
 keywords:
   [
     "analisi prestazioni allenamento",
@@ -13,117 +13,111 @@ keywords:
 
 # Viste di analisi delle prestazioni
 
-Trainingload.ai colloca i moduli principali di prestazione direttamente nell’area analitica della **Home** sul web (`/?section=pmc`, `/?section=power`, `/?section=pace`, `/?section=hr`), insieme alle schede integrate di **Salute** e **Metriche fitness** e alle schede del **Coach AI** (le precedenti route autonome `/health` e `/dashboard/fitness-metric` reindirizzano a `/`). Su mobile apri **Profilo → Analisi**, **Profilo → Dati salute** (`account/health-records`) oppure tocca qualsiasi scheda metrica nella **Panoramica**.
-
-> **Nota di migrazione:** La vecchia pagina directory `/analysis` e la scheda segnaposto Progressione sono state ritirate; visitare `/analysis` reindirizza all’area analitica della Home.
+Su Web tutti e quattro i moduli principali di analisi — **PMC**, **Potenza**, **Passo** e **Frequenza cardiaca** — vivono direttamente in **Panoramica**, accanto alle schede cliccabili **Salute** e **Metriche di forma fisica** (oltre alle schede in linea dentro il **Coach AI**). Su mobile apri **Io → Analisi**, **Io → Registri salute**, oppure tocca qualsiasi scheda metrica in **Panoramica**.
 
 ## Prima di iniziare
 
-- Attendi che le attività pertinenti completino l’elaborazione affinché grafici e valori di carico siano completi.
-- Verifica soglie e zone per sport in [Profilo, soglie e zone](/it/docs/guide/profile-thresholds-zones) prima di leggere le distribuzioni in zone.
-- Scegli uno sport e una finestra decisionale prima di cambiare scheda.
-- Conferma che le attività contengano il flusso sensori richiesto dalla vista: potenza, frequenza cardiaca oppure distanza e tempo validi.
-- Mantieni lo stesso sistema di unità e fuso orario quando confronti web e mobile.
+- Attendi che gli allenamenti recenti terminino l'elaborazione affinché grafici e totali di carico siano completi.
+- Controlla soglie e zone specifiche per sport in [Profilo, soglie e zone](/it/docs/guide/profile-thresholds-zones) prima di leggere la distribuzione nelle zone.
+- Scegli uno sport e un intervallo di date all'inizio e mantienili fissi mentre passi da una scheda all'altra.
+- Assicurati che le attività esaminate contengano i sensori richiesti da ciascuna vista (potenza, frequenza cardiaca oppure distanza e tempo puliti) e mantieni coerenti unità di misura e fusi orari tra Web e mobile.
 
-## 1. Scegli la vista di analisi giusta dalla Home
+## 1. Scegli la vista adatta alla tua domanda
 
-Dall’area analitica della **Home** (oppure dalle sottopagine breadcrumb sotto **Home** e **Attività**), scegli la vista adatta alla tua domanda:
-
-| Domanda | Vista e accesso web | Cosa mostra |
+| Cosa vuoi capire | Dove aprirla | Cosa vedrai |
 | --- | --- | --- |
-| Come è cambiato il carico recente? | **PMC** (`/?section=pmc`) | CTL, ATL, TSB, barre di carico giornaliero e proiezione a 21 giorni del piano principale |
-| Come è cambiata la mia capacità di potenza? | **Potenza** (`/?section=power`) | Curva potenza-durata, potenza massima, distribuzione zone di potenza e profilo potenza |
-| Come è cambiato il passo in uno sport? | **Passo** (`/?section=pace`) | Curva di passo sulle distanze e distribuzione in zone di passo |
-| Quali sforzi cardiaci e tempi in zona emergono? | **Frequenza cardiaca** (`/?section=hr`) | Curva di frequenza cardiaca sostenuta e distribuzione in zone cardiache |
-| Come evolvono sonno, HRV e linee di base a riposo? | Schede salute nella **Home** e Coach AI (mobile: `account/health-records`) | Metriche di recupero 24/7, fasi del sonno e osservazioni salute |
-| Come evolve il VO2max effettivo o un’altra metrica fitness? | Schede metriche fitness nella **Home** e Coach AI | Serie storiche delle metriche (inclusi trend e proiezione VO2max effettivo) |
-| Quanto mi sono allenato e quali sono i migliori sforzi? | **Statistiche attività** (`/activities/stats`), **Migliori distanze** (`/pace/best-distance`), **Mappa** (`/map`) | Heatmap annuale, classifiche per distanza/tempo e copertura percorsi |
+| Come stanno evolvendo carico di allenamento e forma? | **Panoramica → PMC** | CTL, ATL, TSB, barre del carico giornaliero e proiezione a 28 giorni |
+| Come è cambiata la potenza espressa? | **Panoramica → Potenza** | Curva potenza-durata, picchi di potenza, ripartizione zone di potenza e profilo potenza |
+| Come progredisce il passo in un singolo sport? | **Panoramica → Passo** | Curva del miglior passo sulle distanze standard e ripartizione zone di passo |
+| Come evolve la risposta cardiaca? | **Panoramica → Frequenza cardiaca** | Curva cardio sostenuta e ripartizione nelle zone cardiache |
+| Sonno, HRV e valori a riposo sono stabili? | **Schede salute in Panoramica** (mobile: **Io → Registri salute**) | Metriche di recupero 24×7, fasi del sonno e trend salute |
+| La forma nella corsa sta crescendo nel tempo? | **Schede Metriche di forma fisica in Panoramica** (come VO2Max) | Stime storiche e proiezione a quattro settimane |
+| Quali sono i miei totali annuali, primati e percorsi? | **Statistiche attività**, **Migliore distanza** e **Mappa** | Mappa di calore annuale, classifiche per distanza/tempo e copertura dei percorsi |
 
 <DocsScreenshot
   id="analysis-hub-tools"
-  title="Area di analisi approfondita nella Home"
-  description="Passa tra PMC, Potenza, Passo e Frequenza cardiaca direttamente nell’area analitica della Home, oppure apri Dati salute e storico Metriche fitness."
-  route="Home → Analisi prestazioni"
+  title="Area di analisi approfondita in Panoramica"
+  description="Passa tra PMC, Potenza, Passo e Frequenza cardiaca direttamente in Panoramica, oppure apri i Registri salute e lo storico delle Metriche di forma fisica."
+  route="Panoramica → Analisi prestazioni"
 />
 
-## 2. Imposta i filtri prima di leggere un grafico
+## 2. Blocca i filtri prima di leggere i grafici
 
-In **Potenza**, **Passo** e **Frequenza cardiaca**, blocca prima sport e intervallo di date, poi mantienili fissi passando tra le schede:
+In **Potenza**, **Passo** e **Frequenza cardiaca**, imposta subito sport e intervallo di date e mantienili invariati tra una scheda e l'altra:
 
-- Usa un unico intervallo di date per leggere lo stato attuale.
-- Aggiungi più intervalli solo per confrontare due blocchi equivalenti (ad esempio ultimi 90 giorni vs 90 giorni precedenti).
-- **Passo** richiede uno sport specifico (corsa, ciclismo o nuoto) e non offre una vista tutti gli sport.
-- **Potenza** e **Frequenza cardiaca** supportano la vista tutti gli sport, ma filtrare su un singolo sport è di solito più chiaro.
-- Un grafico vuoto indica in genere che nella finestra scelta non esiste alcun flusso sensore idoneo.
+- Usa un unico intervallo di date quando vuoi vedere a che punto sei oggi.
+- Aggiungi un secondo intervallo solo per confrontare blocchi equivalenti (come gli ultimi 90 giorni contro i 90 giorni precedenti).
+- **Passo** richiede uno sport specifico (corsa, ciclismo o nuoto) e non mescola sport diversi.
+- **Potenza** e **Frequenza cardiaca** consentono viste multisport, anche se filtrare un solo sport offre di solito una lettura più pulita.
+- Un grafico vuoto indica in genere che in quella finestra non esistono serie di sensori compatibili.
 
-## 3. Usa le schede di Potenza
+## 3. Leggi le quattro schede di Potenza
 
-Il modulo **Potenza** (`/?section=power`) offre quattro schede complementari:
+**Panoramica → Potenza** offre quattro prospettive complementari:
 
-- **Curva**: miglior potenza sostenuta per durata, con confronto multi-periodo.
-- **Massima**: picchi storici di potenza per sport e finestra scelti.
-- **Zone**: distribuzione di tempo o lavoro nelle zone di potenza configurate.
-- **Profilo**: contesto del profilo di potenza su durate brevi, medie e prolungate.
+- **Curva:** migliore potenza sostenuta sulle diverse durate, con confronto multi-periodo.
+- **Massimi:** picchi di potenza nello sport e nell'intervallo selezionati.
+- **Zone:** tempo o lavoro trascorso in ciascuna zona di potenza configurata.
+- **Profilo:** sforzi brevi, medi e lunghi affiancati per evidenziare punti di forza e margini di miglioramento.
 
-Usa **Curva** per la capacità per durata, **Zone** per la distribuzione dell’allenamento e **Profilo** per la forma complessiva — senza appiattirli in un solo punteggio generico.
+Usa **Curva** per individuare nuovi primati di durata, **Zone** per verificare l'equilibrio di intensità e **Profilo** per cogliere la forma complessiva: insieme raccontano molto di più della sola potenza media.
 
 <DocsScreenshot
   id="power-analysis-tabs"
-  title="Analisi potenza con filtri coerenti"
-  description="Mantieni fisso lo sport mentre ti sposti tra Curva, Massima, Zone e Profilo dentro il modulo Potenza nella Home."
-  route="Home → Potenza"
+  title="Analisi della potenza con filtri coerenti"
+  description="Mantieni fisso lo sport mentre ti sposti tra Curva, Massimi, Zone e Profilo dentro Panoramica → Potenza."
+  route="Panoramica → Potenza"
 />
 
 ## 4. Usa Passo e Frequenza cardiaca
 
-Il modulo **Passo** (`/?section=pace`) include:
+**Panoramica → Passo** include:
 
-- **Curva**: miglior passo sostenuto sulle distanze standard.
-- **Zone**: tempo o lavoro distribuito nelle zone di passo configurate.
+- **Curva:** miglior passo sostenuto sulle distanze standard.
+- **Zone:** tempo o lavoro distribuito nelle zone di passo configurate.
 
-Il nuoto usa unità dedicate (`min/100m` o `min/100yd`), mentre la corsa usa `min/km` o `min/mi` — non confrontare mai numeri grezzi di passo tra sport diversi.
+Il nuoto usa `min/100m` o `min/100yd`, mentre la corsa usa `min/km` o `min/mi`, quindi tieni sempre separati gli sport quando confronti i numeri del passo.
 
-Il modulo **Frequenza cardiaca** (`/?section=hr`) include:
+**Panoramica → Frequenza cardiaca** include:
 
-- **Curva**: curva di frequenza cardiaca sostenuta.
-- **Zone**: tempo trascorso nelle zone cardiache configurate.
+- **Curva:** curva di frequenza cardiaca sostenuta sulle diverse durate.
+- **Zone:** tempo trascorso in ogni zona cardiaca.
 
-La frequenza cardiaca è un segnale di risposta fisiologica. Interpretala sempre insieme a durata, passo o potenza, meteo, fatica, recupero 24/7 in [Dati salute](/it/docs/guide/health-records) e qualità del sensore.
+Poiché la frequenza cardiaca reagisce rapidamente a caldo, umidità, caffeina, sonno e stanchezza, leggila insieme a passo o potenza, meteo e recupero 24×7 nei [Registri salute](/it/docs/guide/health-records).
 
-## 5. Combina carico PMC, Metriche fitness e Dati salute
+## 5. Combina carico PMC, Metriche di forma fisica e Registri salute
 
-- Apri **PMC** (`/?section=pmc`) per consultare CTL, ATL, TSB, barre del carico giornaliero e proiezioni del piano principale; segui [Leggere storico e previsioni PMC](/it/docs/guide/pmc-forecast).
-- Clicca una scheda **Metriche fitness** nella **Home** (o consulta le schede del **Coach AI**) per trend di capacità sul lungo periodo come [Comprendere il VO2max effettivo](/it/docs/guide/effective-vo2max-for-endurance).
-- Consulta le schede salute 24/7 nella **Home** (o **Profilo → Dati salute** su mobile) per incrociare fasi del sonno, HRV e FC a riposo con i picchi di carico; vedi [Dati salute e metriche di recupero 24/7](/it/docs/guide/health-records).
+- Apri **Panoramica → PMC** per affiancare il carico di lungo periodo alla proiezione a 28 giorni; vedi [Leggere storico e previsioni PMC](/it/docs/guide/pmc-forecast).
+- Fai clic su una scheda **Metriche di forma fisica** in **Panoramica** (o sulle schede in linea nel Coach AI) per seguire i trend di capacità nel medio-lungo periodo, come spiegato in [Capire il VO2max effettivo negli sport di resistenza](/it/docs/guide/effective-vo2max-for-endurance).
+- Confronta le schede salute 24×7 di **Panoramica** (o **Io → Registri salute** su mobile) per vedere fasi del sonno, HRV e battito a riposo accanto ai picchi di carico; vedi [Registri salute e metriche di recupero 24/7](/it/docs/guide/health-records).
 
-## 6. Risali sempre dal punto del grafico alle attività di origine
+## 6. Risali sempre dagli spunti notevoli agli allenamenti reali
 
-Quando uno scatto della curva, uno spostamento di zona o un picco di carico incide su una decisione di allenamento:
+Ogni volta che un salto nella curva, uno spostamento di zona o un picco di carico sta per orientare una scelta di allenamento:
 
 1. Annota sport, intervallo di date, scheda, durata e valore.
-2. Apri la sessione di origine tramite [Dettaglio attività](/it/docs/guide/activity-detail) o [Feed e ricerca attività](/it/docs/guide/activity-feed-search).
-3. Controlla copertura dei sensori, soglie ed eventuali cali o picchi evidenti di GPS/potenza/FC.
-4. Separa numeri osservati da interpretazione e fai il più piccolo adattamento supportato dai dati.
+2. Apri l'allenamento alla base del dato da [Dettaglio attività](/it/docs/guide/activity-detail) o [Elenco attività e ricerca](/it/docs/guide/activity-feed-search).
+3. Controlla copertura dei sensori, soglie ed eventuali derive GPS, picchi del misuratore di potenza o cali del sensore cardio.
+4. Solo dopo aver confermato che il cambiamento è reale, applica l'aggiustamento minimo sensato al piano.
 
-## Verifica l’analisi
+## Verifica l'analisi
 
-- La vista scelta (`/?section=pmc|power|pace|hr`, schede salute nella Home o storico metriche nella Home) risponde alla tua domanda.
-- Sport, finestra temporale, sistema di unità e zone restano coerenti tra le schede.
-- I risultati derivano da attività completamente elaborate con flussi sensori validi.
-- Eventuali lacune o outlier dei sensori sono annotati anziché mediati silenziosamente.
+- La vista scelta risponde alla tua domanda e sport, intervallo di date e unità restano coerenti tra le schede.
+- Gli allenamenti sottostanti hanno terminato l'elaborazione e contengono serie valide dei sensori.
+- Vuoti dei sensori o valori anomali evidenti sono verificati direttamente invece di essere scambiati per veri miglioramenti.
 
 ## Risoluzione dei problemi
 
-- **Un vecchio segnalibro `/analysis` mi ha reindirizzato:** la vecchia directory `/analysis` è stata ritirata e reindirizza all’area analitica della Home; usa i controlli PMC, Potenza, Passo e Frequenza cardiaca nella Home.
-- **Una curva o un grafico a zone è vuoto:** amplia l’intervallo di date, scegli uno sport specifico (obbligatorio per Passo) e verifica che le attività recenti contengano il flusso sensore richiesto.
-- **I totali delle zone sono cambiati dopo la modifica delle soglie:** aggiornare FTP, LTHR o soglie di passo ricalcola i confini delle zone; annota la data dell’aggiornamento prima di confrontare periodi.
-- **Potenza, passo e frequenza cardiaca divergono:** rilevano input e risposte fisiologiche differenti; esamina condizioni, terreno, dati recupero 24/7 nella Home e attività sorgenti anziché scegliere solo il grafico più rassicurante.
-- **I grafici tutti gli sport sembrano rumorosi:** filtra su un singolo sport prima di confrontare blocchi temporali.
+- **Un vecchio segnalibro mi ha riportato a Panoramica:** le precedenti pagine indipendenti di analisi, salute e metriche di forma fisica vivono ora direttamente nello spazio di lavoro di Panoramica — passa subito a PMC, Potenza, Passo, Frequenza cardiaca oppure fai clic sulla relativa scheda in Panoramica.
+- **Una curva o un grafico a zone è vuoto:** amplia l'intervallo di date, seleziona uno sport specifico (obbligatorio per Passo) e verifica che gli allenamenti recenti contengano dati di potenza o frequenza cardiaca.
+- **I totali delle zone sono cambiati dopo aver aggiornato le soglie:** modificare FTP, LTHR o soglie di passo ricalcola i confini delle zone — annota la data della modifica prima di confrontare due blocchi.
+- **Potenza, passo e frequenza cardiaca raccontano storie diverse:** catturano rispettivamente il lavoro esterno e la risposta fisiologica interna; controlla meteo, percorso, schede recupero 24×7 e attività sorgenti invece di scegliere il grafico più lusinghiero.
+- **I grafici multisport sembrano confusi:** filtra su un singolo sport prima di confrontare i blocchi di allenamento.
 
 ## Prossimi passi
 
-- [Dati salute e metriche di recupero 24/7](/it/docs/guide/health-records)
-- [Storico attività e migliori sforzi](/it/docs/guide/activity-history-insights)
-- [Flusso di analisi dell’allenamento](/it/docs/guide/training-analysis-workflow)
-- [Comprendere il VO2max effettivo](/it/docs/guide/effective-vo2max-for-endurance)
+- [Registri salute e metriche di recupero 24/7](/it/docs/guide/health-records)
+- [Storico attività e migliori prestazioni](/it/docs/guide/activity-history-insights)
+- [Flusso di analisi dell'allenamento](/it/docs/guide/training-analysis-workflow)
+- [Capire il VO2max effettivo negli sport di resistenza](/it/docs/guide/effective-vo2max-for-endurance)
 - [Profilo, soglie e zone](/it/docs/guide/profile-thresholds-zones)

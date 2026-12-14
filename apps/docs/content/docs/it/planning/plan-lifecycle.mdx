@@ -1,85 +1,85 @@
 ---
 title: Ciclo di vita del piano principale e importazioni
-description: Comprendi l’intero ciclo di vita del piano principale unico — linea temporale sempre attiva, bozze di lavoro PlanCalendarDraft, conferma esplicita, Marcatori giornalieri, collegamenti attività e importazioni leggere di template o link VDOT esistenti.
-seoTitle: "Ciclo di vita del piano principale: bozze, conferma e importazioni"
-seoDescription: Scopri come il piano principale unico di Trainingload.ai passa dalle bozze di lavoro agli allenamenti pubblicati confermati, protegge lo storico completato e aggiunge template o link VDOT.
+description: Scopri come gli allenamenti passano dalle bozze in sospeso al calendario pubblicato, come resta protetto lo storico completato e come aggiungere template ufficiali o vecchi link VDOT.
+seoTitle: "Ciclo di Vita del Piano: Bozze, Conferma e Importazioni"
+seoDescription: Scopri come Trainingload.ai porta gli allenamenti dalle bozze in sospeso al calendario attivo, protegge lo storico completato e importa template ufficiali o link VDOT esistenti.
 keywords:
   [
-    "ciclo di vita piano principale",
-    "bozza di lavoro PlanCalendarDraft",
+    "ciclo di vita piano allenamento",
+    "bozza calendario in sospeso",
     "conferma modifiche piano",
-    "aggiunta template ufficiale",
+    "importazione template ufficiali",
     "importazione piano VDOT",
   ]
 ---
 
 # Ciclo di vita del piano principale e importazioni
 
-Ogni account Trainingload.ai mantiene un unico **piano principale di allenamento continuo** sempre attivo sul Calendario. La vecchia creazione di bozze multi-piano, l’attivazione separata, la messa in pausa e il cambio piano sono stati ritirati. Le modifiche seguono invece un unico ciclo pulito: **Bozza di lavoro (`PlanCalendarDraft`) → Conferma UI esplicita → Piano principale pubblicato → Esecuzione, collegamento attività e adattamento**.
+Il tuo piano di allenamento su Trainingload.ai resta sempre attivo sul Calendario—non devi mai creare, attivare o mettere in pausa file di piano separati. Ogni aggiornamento segue un solo percorso lineare: **prepara una bozza → rivedi e conferma → pubblica sul Calendario → allenati e collega l’attività**.
 
 ## Prima di iniziare
 
-- Apri il [Calendario](/it/docs/guide/calendar) (web) o la scheda **Piano** (mobile) per controllare le prossime sessioni pubblicate.
-- Verifica se una bozza di lavoro non confermata è già aperta nel Coach AI o nel Calendario su un altro dispositivo per non lavorare su uno stato obsoleto.
-- Ricorda che gli allenamenti completati e collegati ad attività sono protetti da sovrascritture massive silenziose.
+- Apri il [Calendario](/it/docs/guide/calendar) su web o iPad (o la scheda **Piano** su iPhone) per controllare i prossimi allenamenti.
+- Verifica se hai già una bozza non confermata aperta da un altro dispositivo, così lavori sempre sul programma più aggiornato.
+- Ricorda che gli allenamenti completati e quelli collegati a un’attività sono protetti e non vengono sovrascritti dalle modifiche in blocco.
 
-## 1. Piano principale sempre attivo (senza pausa o cambio piano)
+## 1. Un unico programma continuo che si adatta alla vita reale
 
-Il tuo piano principale viene inizializzato automaticamente e resta attivo a tempo indeterminato:
+Il tuo piano principale è pronto appena crei l’account e rimane attivo mentre i tuoi obiettivi evolvono:
 
-- **Nessun flusso separato di avvio/pausa**: non devi mai attivare una bozza o sospendere un ciclo quando gli impegni aumentano.
-- **Usa i Marcatori giornalieri per le pause**: segna malattia (`SICK`), infortunio (`INJURED`), viaggio (`VACATION`) o giorni di riposo (`REST`) direttamente sul Calendario, poi riprogramma o riduci i prossimi allenamenti mantenendo intatti attività completate e collegamenti.
+- **Nessuna procedura di avvio o pausa**: quando il lavoro si fa intenso o cambia la gara obiettivo, ritocca semplicemente i giorni futuri sul Calendario invece di ricominciare da capo un nuovo piano.
+- **Segna le pause con i Marcatori giornalieri**: indica malattia, infortunio, viaggi o giorni di riposo direttamente sul Calendario con i **Marcatori giornalieri** (Riposo, Malato, Infortunato, Vacanza o Nota), poi sposta o alleggerisci gli allenamenti futuri lasciando intatti gli allenamenti passati e le attività collegate.
 
-## 2. Dalle bozze di lavoro (`PlanCalendarDraft`) agli allenamenti pubblicati [#activate]
+## 2. Dalla bozza in sospeso all’allenamento pubblicato [#activate]
 
-Ogni volta che il Coach AI propone modifiche al programma (`ADD`, `MOVE`, `UPDATE`, `DELETE`) o raggruppi più spostamenti sul Calendario, le modifiche entrano in un’unica **bozza di lavoro** condivisa (`PlanCalendarDraft`) che convive visivamente con il programma pubblicato fino alla conferma:
+Ogni volta che il Coach AI propone di aggiungere, spostare, modificare o rimuovere allenamenti—oppure quando raggruppi più cambi di data sul Calendario—le modifiche confluiscono in un’unica **bozza in sospeso** mostrata accanto al programma pubblicato:
 
-- **Validazione automatica**: ogni modifica della bozza viene validata subito dal server, passando a **`READY`** (confermabile, con badge ambra se una data coincide con un Marcatore giornaliero o una gara) oppure **`NEEDS_ATTENTION`** (bloccata finché non rimuovi o correggi la voce non valida).
-- **Conferma solo via UI**: gli allenamenti vengono pubblicati nel piano principale solo quando clicchi **Conferma modifiche** nella barra Modifiche in sospeso (o **Conferma modifiche al piano** nel Calendario). Scrivere una conferma in chat non pubblica mai una bozza.
-- **Controllo per riga e scadenza automatica**: rimuovi qualsiasi singola voce con `×` oppure scarta l’intera bozza in qualsiasi momento. Poiché la bozza è condivisa tra sessioni e dispositivi, le voci con data ormai passata vengono rimosse automaticamente dopo mezzanotte per evitare che restino proposte superate.
+- **Controlli automatici prima di confermare**: ogni bozza viene validata automaticamente. Le modifiche valide sono subito pronte per la conferma (con un avviso ambra se qualcosa si sovrappone a un Marcatore giornaliero o a una gara), mentre eventuali problemi di formato o pianificazione mostrano una spiegazione chiara su cosa correggere.
+- **Nulla si salva finché non clicchi conferma**: gli allenamenti vengono pubblicati sul calendario solo quando clicchi **Conferma modifiche** nella barra Modifiche in sospeso (o **Conferma modifiche al piano** nel Calendario). Scrivere "va bene" in chat non modifica mai il calendario.
+- **Controllo riga per riga e pulizia notturna**: rimuovi una singola voce con `×` o scarta l’intera bozza quando vuoi. Le bozze in sospeso si sincronizzano tra i tuoi dispositivi, e le voci non confermate riferite a date ormai passate vengono rimosse automaticamente dopo mezzanotte così non restano proposte scadute.
 
 <DocsScreenshot
   id="primary-plan-lifecycle-flow"
-  title="Allenamenti pubblicati del piano principale accanto a una bozza non confermata"
-  description="Il Calendario mostra gli allenamenti pubblicati (pieni) e le proposte della bozza AI in sospeso sullo stesso orizzonte di due settimane fino a conferma o scarto."
-  imageAlt="Vista di due settimane del Calendario con allenamenti pubblicati del piano principale accanto a sessioni in bozza in attesa di conferma"
-  route="Calendario → Piano principale e bozza di lavoro"
+  title="Programma pubblicato accanto a una bozza in sospeso"
+  description="Il Calendario mostra gli allenamenti pubblicati (pieni) accanto alle proposte della bozza in sospeso sullo stesso orizzonte di due settimane finché non confermi o scarti."
+  imageAlt="Vista Calendario a due settimane con allenamenti pubblicati accanto a sessioni in bozza in attesa di conferma"
+  route="Calendario → Piano principale e bozza in sospeso"
   demoLabel="Esplora il Calendario nella Demo"
 />
 
-## 3. Esecuzione pubblicata, collegamento attività e sync dispositivi
+## 3. Dopo la pubblicazione: sincronizzazione orologio, esecuzione e storico protetto
 
-Una volta pubblicati nel piano principale:
+Una volta confermato un allenamento sul Calendario:
 
-- **Invio allenamenti ai dispositivi**: se hai attivato la sincronizzazione degli allenamenti pianificati (`exportPlannedWorkouts`) in **Impostazioni** (`/account`), le sessioni nella finestra scorrevole di 7 giorni entrano automaticamente in coda verso le piattaforme collegate.
-- **Stati di esecuzione veritieri**: i singoli allenamenti tracciano `Pianificato`, `In corso`, `Completato` o `Spostato`, mentre il **collegamento piano-attività** registra separatamente l’evidenza dell’attività reale.
-- **Storico protetto**: le sessioni passate completate o collegate ad attività restano bloccate contro riprogrammazioni massive silenziose per mantenere affidabile lo storico piano vs reale.
+- **Sincronizzazione automatica a 7 giorni sull’orologio**: se la sincronizzazione degli allenamenti pianificati è attiva in **Impostazioni** per la tua piattaforma collegata, gli allenamenti dei prossimi 7 giorni vengono accodati automaticamente al tuo orologio o ciclocomputer.
+- **Stati di esecuzione chiari e collegamenti attività**: ogni allenamento indica se è pianificato, in corso, completato o spostato, mentre la registrazione collegata resta il documento separato di ciò che hai svolto davvero.
+- **Sessioni passate protette**: le sessioni completate o collegate a un’attività restano bloccate durante gli spostamenti multipli e gli adattamenti AI, preservando l’accuratezza del tuo storico.
 
-## 4. Aggiunta di template ufficiali e limiti dei link VDOT legacy
+## 4. Importazione template ufficiali e link VDOT esistenti
 
-- **Template ufficiali di corsa (`/plans/templates`)**: pura aggiunta leggera — scegli data di inizio e giorni di allenamento, guarda l’anteprima gratis e aggiungi tutte le sessioni direttamente al piano principale con **zero crediti AI**. Gli allenamenti già presenti sulle stesse date vengono preservati senza sovrascritture e puoi rifinire singole settimane in seguito con il Coach AI.
-- **Link di importazione VDOT esistenti**: il generatore pubblico di piani VDOT non è più offerto. Se possiedi ancora un token di importazione non scaduto e non usato (`/plans/import/[token]`), verifica prima date e passi target; la conferma aggiunge quelle sessioni direttamente al piano principale preservando gli allenamenti già presenti nelle stesse date. Se un link è scaduto, programma tramite template ufficiali, inserimento manuale o Coach AI in [Costruisci il tuo piano di allenamento](/it/docs/guide/create-training-plan).
+- **Template ufficiali di corsa**: apri **Calendario → Template ufficiali**, scegli data di inizio e giorni di allenamento, guarda l’anteprima gratuitamente e aggiungili direttamente al calendario. Gli allenamenti già presenti nelle date sovrapposte restano intatti, e l’importazione dei template usa **zero crediti AI**. Se vuoi ritoccare alcune settimane in seguito, apri il pannello laterale destro del Coach AI direttamente dal Calendario.
+- **Link di importazione VDOT esistenti**: il generatore pubblico di piani VDOT non è più disponibile. Se possiedi ancora un link di importazione non scaduto e non ancora utilizzato, puoi comunque vedere l’anteprima delle date e dei passi target e aggiungere quelle sessioni al calendario senza sovrascrivere gli allenamenti esistenti. Se il link è scaduto, usa i template ufficiali, l’inserimento manuale o il Coach AI in [Costruisci il tuo piano di allenamento](/it/docs/guide/create-training-plan).
 
-## 5. Modifiche concorrenti e controlli ottimistici di versione
+## 5. Aggiornamenti sicuri su più dispositivi
 
-Sia le modifiche dal Calendario sia le conferme delle bozze applicano controlli di versione (`revision`). Se un’altra scheda del browser, un dispositivo mobile o un’azione del Coach AI modifica il piano principale dopo il caricamento della schermata, il server blocca la scrittura obsoleta (conflitto di versione `409`) invece di sovrascrivere silenziosamente decisioni più recenti. Aggiorna per vedere il programma più recente prima di riapplicare le modifiche rimaste.
+Se un’altra scheda del browser, il telefono o un’altra sessione del Coach AI aggiorna il programma dopo il caricamento della pagina, Trainingload.ai blocca il salvataggio obsoleto e ti chiede di aggiornare invece di sovrascrivere in silenzio decisioni più recenti. Ricarica il calendario aggiornato, controlla le modifiche rimaste e conferma di nuovo.
 
-## Verifica lo stato del ciclo di vita
+## Verifica lo stato del programma
 
-- Gli allenamenti pubblicati appaiono identici su **Home**, **Calendario** e scheda **Piano** mobile.
-- Le bozze confermate scompaiono dalla barra **Modifiche in sospeso** e diventano sessioni pubblicate solide sul Calendario.
-- Allenamenti completati esistenti, collegamenti attività e Marcatori giornalieri restano intatti dopo aggiunte di template o spostamenti futuri.
+- Gli allenamenti pubblicati coincidono su **Panoramica** web, **Calendario** web e iPad e scheda **Piano** su iPhone.
+- Confermare una bozza svuota la barra **Modifiche in sospeso** e trasforma quelle sessioni in normali allenamenti pubblicati sul Calendario.
+- Allenamenti passati completati, collegamenti attività e Marcatori giornalieri restano intatti dopo l’importazione di un template o lo spostamento di sessioni future.
 
 ## Risoluzione dei problemi
 
-- **Gli allenamenti sono finiti in date impreviste dopo un’importazione o conferma di bozza:** controlla data di inizio scelta, fuso orario dell’account e data locale del Calendario prima di trascinarli o spostarli.
-- **La conferma fallisce con conflitto di versione (`409`):** ricarica l’ultima revisione del programma o della bozza, verifica quali modifiche restano valide e conferma di nuovo.
-- **La bozza mostra `NEEDS_ATTENTION`:** leggi il messaggio di validazione in cima alla barra Modifiche in sospeso, rimuovi la voce bloccata con `×` oppure chiedi al Coach AI di correggerne la struttura, poi riverifica.
-- **Una vecchia voce in bozza è scomparsa durante la notte:** le voci non confermate su date ormai passate scadono automaticamente a mezzanotte per evitare che proposte obsolete vengano applicate per errore.
-- **Un link legacy di importazione VDOT fallisce:** controlla che l’URL completo sia integro; se è scaduto o già riscattato, usa un template ufficiale, l’inserimento manuale o il Coach AI.
+- **Gli allenamenti sono finiti sulle date sbagliate dopo un’importazione o una conferma:** ricontrolla la data di inizio scelta e il fuso orario dell’account nelle impostazioni, poi trascina le sessioni sulle date corrette nel Calendario.
+- **La conferma dice che il programma è cambiato su un altro dispositivo:** aggiorna la pagina per caricare calendario e bozza più recenti, verifica quali modifiche sono ancora valide e conferma di nuovo.
+- **Una bozza segnala che richiede attenzione e non si può confermare:** leggi l’avviso in cima alla barra Modifiche in sospeso, rimuovi la riga bloccata con `×` o chiedi al Coach AI di sistemarla, poi conferma.
+- **Una voce di bozza non confermata è sparita durante la notte:** le voci non confermate relative a date passate vengono eliminate automaticamente dopo mezzanotte per evitare che vengano applicati per errore suggerimenti scaduti.
+- **Un vecchio link di importazione VDOT non si apre:** verifica di aver copiato l’URL completo; se è scaduto o già utilizzato, costruisci il programma con template ufficiali, inserimento manuale o Coach AI.
 
 ## Prossimi passi
 
-- Segui l’esecuzione giornaliera e il confronto del carico in [Gestisci il tuo piano principale](/it/docs/guide/manage-active-plan).
-- Padroneggia Marcatori giornalieri e modifiche in blocco in [Calendario](/it/docs/guide/calendar).
-- Rivedi il flusso unificato di conferma in 6 gruppi in [Coach AI](/it/docs/guide/ai-coach).
+- Monitora l’esecuzione quotidiana e confronta carico previsto e carico reale in [Gestisci il tuo piano principale](/it/docs/guide/manage-active-plan).
+- Padroneggia Marcatori giornalieri e spostamenti drag-and-drop nel [Calendario](/it/docs/guide/calendar).
+- Scopri come rivedere e confermare le proposte del coach in [Coach AI](/it/docs/guide/ai-coach).
