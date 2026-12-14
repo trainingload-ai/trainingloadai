@@ -1,13 +1,13 @@
 "use client";
 
 import React from "react";
+import dynamic from "next/dynamic";
 import type { Dayjs } from "dayjs";
 import {
   Activity01Icon,
   Add01Icon,
   BandageIcon,
   Bicycle01Icon,
-  Cancel01Icon,
   Clock01Icon,
   Dumbbell01Icon,
   Moon02Icon,
@@ -26,7 +26,6 @@ import {
 import { getActivitySportVisual } from "@shared/activity-visual";
 import { useLocale, useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
-import { Button } from "@/components/ui/button";
 import {
   Popover,
   PopoverContent,
@@ -34,8 +33,6 @@ import {
 } from "@/components/ui/popover";
 import { CalendarActivityInspector } from "./CalendarActivityInspector";
 import { groupCalendarDaySessions } from "./calendar-workout-session";
-import { CalendarWorkoutInspector } from "./CalendarWorkoutInspector";
-import { CalendarWorkoutPreviewDetails } from "./CalendarWorkoutPreviewDetails";
 import type { Activity } from "@/api/activities";
 import type { PlanWorkout } from "@/api/plans";
 import type {
@@ -81,10 +78,19 @@ import {
 } from "./calendar-colors";
 import { calendarMonthFirstDayLabel } from "./calendar-weekday-labels";
 
+const CalendarWorkoutDialog = dynamic(
+  () =>
+    import("./CalendarWorkoutDialog").then(
+      (module) => module.CalendarWorkoutDialog,
+    ),
+  { ssr: false },
+);
+
 export type CalendarWorkoutInspectorConfig = {
   readOnly?: boolean;
   canEdit?: boolean;
   canDelete?: boolean;
+  onOpen?: (trigger?: HTMLElement | null) => void;
   onEdit?: (trigger?: HTMLElement | null) => void;
   onDelete?: () => void | Promise<void | boolean>;
   onMove?: (trigger?: HTMLElement | null) => void;
@@ -277,7 +283,7 @@ function useCalendarPopoverFocus() {
   };
 }
 
-function WorkoutPopoverCard({
+function WorkoutDialogCard({
   workout,
   activity,
   trigger,
@@ -288,172 +294,92 @@ function WorkoutPopoverCard({
 }: {
   workout: PlanWorkout;
   activity?: Activity;
-  trigger: React.ReactElement;
+  trigger: React.ReactElement<React.HTMLAttributes<HTMLElement>>;
   onMove?: (workout: PlanWorkout, trigger?: HTMLElement | null) => void;
   readOnly?: boolean;
   contextMenu?: (trigger: React.ReactElement) => React.ReactElement;
   inspector?: CalendarWorkoutInspectorConfig;
 }) {
-  const tShared = useTranslations("SharedUI");
   const [open, setOpen] = React.useState(false);
-  const [editorOpen, setEditorOpen] = React.useState(false);
-  const [expanded, setExpanded] = React.useState(false);
-  const contentRef = React.useRef<HTMLDivElement>(null);
-  React.useLayoutEffect(() => {
-    const content = contentRef.current;
-    if (
-      !expanded ||
-      !content ||
-      window.matchMedia("(prefers-reduced-motion: reduce)").matches
-    )
-      return;
-    // Reveal the final layout without resizing every field on every frame.
-    const hiddenInset = "max(0px, calc(100% - 380px))";
-    const from =
-      content.dataset.side === "left"
-        ? `inset(0 0 0 ${hiddenInset})`
-        : `inset(0 ${hiddenInset} 0 0)`;
-    const animation = content.animate(
-      [{ clipPath: from }, { clipPath: "inset(0 0 0 0)" }],
-      { duration: 200, easing: "cubic-bezier(0.2, 0.8, 0.2, 1)" },
-    );
-    return () => animation.cancel();
-  }, [expanded]);
-  const {
-    triggerRef,
-    onPointerDownOutside,
-    onFocusOutside,
-    onInteractOutside,
-    onCloseAutoFocus,
-  } = useCalendarPopoverFocus();
-  const collisionBoundary = useCalendarPopoverBoundary(open, triggerRef);
+  const triggerRef = React.useRef<HTMLElement | null>(null);
 
-  const popoverTrigger = (
-    <PopoverTrigger ref={triggerRef} asChild>
-      {trigger}
-    </PopoverTrigger>
+  const interactiveTrigger = React.cloneElement(trigger, {
+    onClick: (event: React.MouseEvent<HTMLElement>) => {
+      trigger.props.onClick?.(event);
+      triggerRef.current = event.currentTarget;
+      if (inspector?.onOpen) {
+        inspector.onOpen(event.currentTarget);
+        return;
+      }
+      setOpen(true);
+    },
+  });
+
+  const wrappedTrigger = contextMenu ? (
+    contextMenu(interactiveTrigger)
+  ) : readOnly ? (
+    interactiveTrigger
+  ) : (
+    <CalendarWorkoutContextMenu
+      workout={workout}
+      onMove={onMove}
+      trigger={interactiveTrigger}
+    />
   );
 
+  if (inspector?.onOpen) {
+    return wrappedTrigger;
+  }
+
   return (
-    <Popover
-      open={open}
-      onOpenChange={(next) => {
-        if (!next && editorOpen) return;
-        if (!next) setExpanded(false);
-        setOpen(next);
-      }}
-    >
-      {contextMenu ? (
-        contextMenu(popoverTrigger)
-      ) : readOnly ? (
-        popoverTrigger
-      ) : (
-        <CalendarWorkoutContextMenu
+    <>
+      {wrappedTrigger}
+      {open ? (
+        <CalendarWorkoutDialog
+          open
+          onOpenChange={setOpen}
           workout={workout}
-          onMove={onMove}
-          trigger={popoverTrigger}
+          activity={activity}
+          readOnly={inspector?.readOnly ?? readOnly}
+          canEditOverride={inspector?.canEdit}
+          canDeleteOverride={inspector?.canDelete}
+          onDeleteWorkout={inspector?.onDelete}
+          onMoveWorkout={
+            inspector?.onMove
+              ? () => {
+                  const triggerEl = triggerRef.current;
+                  setOpen(false);
+                  inspector.onMove?.(triggerEl);
+                }
+              : onMove
+                ? () => {
+                    const triggerEl = triggerRef.current;
+                    setOpen(false);
+                    onMove(workout, triggerEl);
+                  }
+                : undefined
+          }
+          onUndoWorkout={
+            inspector?.onUndo
+              ? () => {
+                  inspector.onUndo?.();
+                  setOpen(false);
+                }
+              : undefined
+          }
+          undoLabel={inspector?.undoLabel}
+          undoDisabled={inspector?.undoDisabled}
+          onAskCoach={inspector?.onAskCoach}
+          onDeleted={() => setOpen(false)}
+          onCloseAutoFocus={(event) => {
+            if (triggerRef.current?.isConnected) {
+              event.preventDefault();
+              triggerRef.current.focus({ preventScroll: true });
+            }
+          }}
         />
-      )}
-      <PopoverContent
-        ref={contentRef}
-        animated={false}
-        style={{
-          width: expanded
-            ? "min(1140px, calc(100vw - 2rem))"
-            : "min(380px, calc(100vw - 2rem))",
-        }}
-        side="right"
-        align="start"
-        sideOffset={8}
-        collisionBoundary={collisionBoundary}
-        collisionPadding={16}
-        sticky="always"
-        onPointerDownOutside={onPointerDownOutside}
-        onFocusOutside={(event) => {
-          onFocusOutside(event);
-          if (expanded) event.preventDefault();
-        }}
-        onInteractOutside={onInteractOutside}
-        onCloseAutoFocus={onCloseAutoFocus}
-        onClick={(e) => e.stopPropagation()}
-        className={cn(
-          "@container/workout-inspector group/workout-inspector relative flex w-[min(380px,calc(100vw-2rem))] max-w-[min(calc(100vw-2rem),var(--radix-popover-content-available-width))] flex-col overflow-hidden rounded-popover bg-popover p-0 text-popover-foreground shadow-popover",
-          expanded
-            ? "h-[46rem] max-h-[min(80dvh,var(--radix-popover-content-available-height))]"
-            : "h-auto max-h-[min(620px,80dvh,var(--radix-popover-content-available-height))]",
-        )}
-      >
-        {readOnly && !inspector ? (
-          <CalendarWorkoutPreviewDetails
-            workout={workout}
-            onClose={() => setOpen(false)}
-          />
-        ) : (
-          <div className="relative flex min-h-0 flex-1 flex-col">
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon-compact"
-              className="absolute end-3 top-3 z-20 text-muted-foreground hover:text-foreground"
-              aria-label={tShared("close")}
-              onClick={() => setOpen(false)}
-            >
-              <HugeIcon icon={Cancel01Icon} aria-hidden className="size-4" />
-            </Button>
-            <CalendarWorkoutInspector
-              workout={workout}
-              activity={activity}
-              reserveCloseSpace
-              readOnly={inspector?.readOnly ?? readOnly}
-              canEditOverride={inspector?.canEdit}
-              canDeleteOverride={inspector?.canDelete}
-              onEditWorkout={
-                inspector?.onEdit
-                  ? () => {
-                      const triggerEl = triggerRef.current;
-                      setOpen(false);
-                      inspector.onEdit?.(triggerEl);
-                    }
-                  : undefined
-              }
-              onDeleteWorkout={inspector?.onDelete}
-              onMoveWorkout={
-                inspector?.onMove
-                  ? () => {
-                      const triggerEl = triggerRef.current;
-                      setOpen(false);
-                      inspector.onMove?.(triggerEl);
-                    }
-                  : onMove
-                    ? () => {
-                        const triggerEl = triggerRef.current;
-                        setOpen(false);
-                        onMove(workout, triggerEl);
-                      }
-                    : undefined
-              }
-              onUndoWorkout={
-                inspector?.onUndo
-                  ? () => {
-                      inspector.onUndo?.();
-                      setOpen(false);
-                    }
-                  : undefined
-              }
-              undoLabel={inspector?.undoLabel}
-              undoDisabled={inspector?.undoDisabled}
-              onAskCoach={inspector?.onAskCoach}
-              onClose={() => setOpen(false)}
-              onDeleted={() => setOpen(false)}
-              onInlineEditorOpenChange={setExpanded}
-              onEditorOpenChange={(next) => {
-                setEditorOpen(next);
-              }}
-            />
-          </div>
-        )}
-      </PopoverContent>
-    </Popover>
+      ) : null}
+    </>
   );
 }
 
@@ -704,7 +630,7 @@ export function CalendarDayButton({
       </button>
     );
     return (
-      <WorkoutPopoverCard
+      <WorkoutDialogCard
         workout={workout}
         activity={activity}
         trigger={card}

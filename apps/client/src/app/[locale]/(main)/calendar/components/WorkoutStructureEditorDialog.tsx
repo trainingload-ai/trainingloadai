@@ -3,13 +3,17 @@
 import { useMemo } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
+import { toast } from "sonner";
 import {
   updateIndependentWorkout,
   updatePlanWorkout,
   type PlanWorkout,
 } from "@/api/plans";
 import type { ParsedPlan } from "@/api/workout";
-import { WorkoutEditorSheet } from "@/components/plan/WorkoutEditorSheet";
+import {
+  WorkoutEditorSheet,
+  type WorkoutEditorPreviewState,
+} from "@/components/plan/WorkoutEditorSheet";
 import { invalidateAfterPlanMutation } from "@/lib/query-invalidation";
 
 export function WorkoutStructureEditorDialog({
@@ -18,16 +22,23 @@ export function WorkoutStructureEditorDialog({
   workout,
   onSaved,
   inline = false,
+  hideInlineCloseButton = false,
+  escapeClosesInline = true,
+  onDraftPreviewChange,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   workout: PlanWorkout;
   onSaved?: () => void;
   inline?: boolean;
+  hideInlineCloseButton?: boolean;
+  escapeClosesInline?: boolean;
+  onDraftPreviewChange?: (preview: WorkoutEditorPreviewState) => void;
 }) {
   const queryClient = useQueryClient();
   const tEditor = useTranslations("WorkoutEditor");
   const t = useTranslations("ViewWorkoutDialog");
+  const tMutations = useTranslations("PlanMutations");
 
   const initialValue = useMemo(
     () => ({
@@ -44,6 +55,9 @@ export function WorkoutStructureEditorDialog({
     <WorkoutEditorSheet
       inline={inline}
       inlineLayout={inline ? "panel" : "workspace"}
+      hideInlineCloseButton={hideInlineCloseButton}
+      escapeClosesInline={escapeClosesInline}
+      onDraftPreviewChange={onDraftPreviewChange}
       editScope="content"
       open={open}
       onOpenChange={onOpenChange}
@@ -82,6 +96,7 @@ export function WorkoutStructureEditorDialog({
         await invalidateAfterPlanMutation(queryClient, {
           planId: workout.planId ?? undefined,
         });
+        toast.success(tMutations("success.updated"));
         onSaved?.();
       }}
     />

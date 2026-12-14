@@ -97,6 +97,7 @@ export function CalendarCreateWorkoutSheet({
     <WorkoutEditorSheet
       open={open}
       inline={inline}
+      dialogPresentation={inline ? "adaptive" : "centered"}
       mobilePlanLayout
       onOpenChange={onOpenChange}
       title={t("title")}

@@ -70,7 +70,6 @@ function VersionedCalendarEditor({
   onClose,
   showInitialControls,
   instanceId,
-  inlineWorkoutEditor,
   followDate,
   followDateSeq,
 }: {
@@ -87,7 +86,6 @@ function VersionedCalendarEditor({
   onClose?: () => void;
   showInitialControls?: boolean;
   instanceId?: string;
-  inlineWorkoutEditor?: boolean;
   followDate?: string;
   followDateSeq?: number;
 }) {
@@ -330,7 +328,6 @@ function VersionedCalendarEditor({
           followDateSeq={followDateSeq}
           instanceId={adjustmentId ?? instanceId}
           planId={planId}
-          inlineWorkoutEditor={inlineWorkoutEditor}
           presentation={presentation}
           renderScheduleOverlay={
             showReloadOverlay

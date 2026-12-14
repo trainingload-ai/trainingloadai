@@ -5160,6 +5160,7 @@
     },
     "buttons": {
       "close": "关闭",
+      "backToDetails": "返回详情",
       "delete": "删除",
       "uploadFit": "上传 FIT",
       "validate": "校验输入",

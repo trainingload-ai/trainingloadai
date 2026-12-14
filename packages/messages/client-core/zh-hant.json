@@ -4864,6 +4864,7 @@
     },
     "buttons": {
       "close": "關閉",
+      "backToDetails": "返回詳情",
       "delete": "刪除",
       "uploadFit": "上載 FIT",
       "validate": "校驗輸入",

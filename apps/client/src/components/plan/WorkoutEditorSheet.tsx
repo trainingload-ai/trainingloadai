@@ -122,10 +122,28 @@ export type WorkoutEditorInitialValue = {
   poolLengthUnit?: "METER" | "YARD" | null;
 };
 
+export type WorkoutEditorPreviewState = {
+  name: string | null;
+  notes: string;
+  sportType: PlanSportType;
+  sportDefinitionCode: string;
+  text: string;
+  blocks: ParsedPlan | null;
+  structureKind: WorkoutStructureKind;
+  structure: WorkoutStructure;
+  summary?: WorkoutSummary | null;
+  poolLength: number | null;
+  poolLengthUnit: "METER" | "YARD" | null;
+};
+
 type WorkoutEditorSheetProps = {
   open: boolean;
   inline?: boolean;
   inlineLayout?: "workspace" | "panel";
+  dialogPresentation?: "adaptive" | "centered";
+  hideInlineCloseButton?: boolean;
+  escapeClosesInline?: boolean;
+  onDraftPreviewChange?: (preview: WorkoutEditorPreviewState) => void;
   onOpenChange: (open: boolean) => void;
   title: string;
   mobileTitle?: string;
@@ -166,6 +184,10 @@ export function WorkoutEditorSheet({
   open,
   inline = false,
   inlineLayout = "workspace",
+  dialogPresentation = "adaptive",
+  hideInlineCloseButton = false,
+  escapeClosesInline = true,
+  onDraftPreviewChange,
   onOpenChange,
   title,
   mobileTitle,
@@ -401,6 +423,57 @@ export function WorkoutEditorSheet({
     );
     setError(null);
   }, [open, resetKey, initialValue, mobilePlanLayout]);
+
+  React.useEffect(() => {
+    if (!open || !onDraftPreviewChange) return;
+    const activeBlocks =
+      structureKind === "ENDURANCE"
+        ? mode === "manual"
+          ? (structureModulesToBlocks(structure, sportType, zoneResolution, {
+              systemUnit,
+            }) ?? parsedPlan)
+          : parsedPlan
+        : null;
+    const nextStructure: WorkoutStructure =
+      structureKind === "STRENGTH"
+        ? strengthStructure
+        : {
+            kind: "ENDURANCE",
+            version: 1,
+            blocks: activeBlocks ?? [],
+          };
+    onDraftPreviewChange({
+      name: name.trim() || null,
+      notes,
+      sportType,
+      sportDefinitionCode,
+      text: raw,
+      blocks: activeBlocks,
+      structureKind,
+      structure: nextStructure,
+      summary: workoutSummary,
+      poolLength: sportType === "SWIM" ? poolLength : null,
+      poolLengthUnit: sportType === "SWIM" ? poolLengthUnit : null,
+    });
+  }, [
+    mode,
+    name,
+    notes,
+    onDraftPreviewChange,
+    open,
+    parsedPlan,
+    poolLength,
+    poolLengthUnit,
+    raw,
+    sportDefinitionCode,
+    sportType,
+    strengthStructure,
+    structure,
+    structureKind,
+    systemUnit,
+    workoutSummary,
+    zoneResolution,
+  ]);
 
   const handleSave = async () => {
     if (!sportType) {
@@ -783,12 +856,12 @@ export function WorkoutEditorSheet({
           className={cn(
             "shrink-0 space-y-3 px-4 pb-4 pt-2 pc:space-y-2 pc:px-4 pc:pb-3 pc:pt-4",
             mobilePlanLayout && "hidden pc:block",
-            panelLayout && "py-4 pc:pb-2 pc:pt-4",
+            panelLayout && "py-3 pc:pb-2 pc:pt-4",
           )}
         >
           {headerExtra}
           {syncCompatibilityNotice}
-          <div className={cn(panelLayout && "grid grid-cols-[minmax(0,1fr)_minmax(0,2.5fr)] gap-4")}>
+          <div className={cn(panelLayout && "grid grid-cols-1 gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] sm:gap-4")}>
           <div className={cn("flex gap-3", panelLayout ? "min-w-0 flex-col" : "flex-wrap items-center")}>
             {showNameField ? (
               <div className={cn("flex-1 space-y-1", panelLayout ? "min-w-0" : "min-w-[180px]")}>
@@ -1103,8 +1176,10 @@ export function WorkoutEditorSheet({
 
         <div
           className={cn(
-            "min-h-0 flex-1 overflow-y-auto pc:grid pc:items-stretch pc:overflow-hidden",
-            panelLayout ? "pc:grid-cols-1" : "pc:grid-cols-5",
+            "min-h-0 flex-1",
+            panelLayout
+              ? "flex flex-col overflow-hidden"
+              : "overflow-y-auto pc:grid pc:grid-cols-5 pc:items-stretch pc:overflow-hidden",
             mobilePlanLayout && "hidden pc:grid",
           )}
           style={inline && !panelLayout ? { paddingBottom } : undefined}
@@ -1153,7 +1228,15 @@ export function WorkoutEditorSheet({
           </div>
           ) : null}
 
-          <div data-testid="workout-editor-main" className={cn("flex min-h-[52dvh] min-w-0 flex-col overflow-hidden pc:h-full pc:min-h-0", panelLayout ? "pc:col-span-1" : "pc:col-span-3")}>
+          <div
+            data-testid="workout-editor-main"
+            className={cn(
+              "flex min-w-0 flex-col overflow-hidden",
+              panelLayout
+                ? "h-full min-h-0 flex-1"
+                : "min-h-[52dvh] pc:col-span-3 pc:h-full pc:min-h-0",
+            )}
+          >
             {structureKind === "STRENGTH" ? (
               <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-4" style={panelLayout ? { paddingBottom } : undefined}>
                 <StrengthWorkoutBuilder
@@ -1180,7 +1263,10 @@ export function WorkoutEditorSheet({
               </div>
               <TabsContent
                 value="rules"
-                className="mt-0 flex min-h-[44dvh] flex-1 flex-col overflow-hidden px-4 pb-4 pt-3 pc:min-h-0"
+                className={cn(
+                  "mt-0 flex flex-1 flex-col overflow-hidden px-4 pb-4 pt-3",
+                  panelLayout ? "min-h-0" : "min-h-[44dvh] pc:min-h-0",
+                )}
               >
                 <div className="mb-2 shrink-0 text-body font-medium">
                   {t("fields.rules.label")}
@@ -1202,13 +1288,16 @@ export function WorkoutEditorSheet({
               </TabsContent>
               <TabsContent
                 value="manual"
-                className="mt-0 flex min-h-[44dvh] flex-1 flex-col overflow-hidden px-4 pb-4 pt-3 pc:min-h-0"
+                className={cn(
+                  "mt-0 flex flex-1 flex-col overflow-hidden px-4 pb-4 pt-3",
+                  panelLayout ? "min-h-0" : "min-h-[44dvh] pc:min-h-0",
+                )}
               >
                 <div className="mb-2 shrink-0 text-body font-medium pc:hidden">
                   {t("manual.title")}
                 </div>
                 <div className="min-h-0 flex-1 overflow-hidden rounded-control bg-surface pc:bg-transparent">
-                  <div className={cn("h-full max-h-full overscroll-contain", panelLayout ? "overflow-hidden p-0" : "overflow-y-auto p-2 pr-1")}>
+                  <div className={cn("h-full max-h-full overscroll-contain", panelLayout ? "overflow-y-auto p-0 pc:overflow-hidden" : "overflow-y-auto p-2 pr-1")}>
                       <StructuredWorkoutBuilder
                         compact={panelLayout}
                         bottomInset={panelLayout ? paddingBottom : undefined}
@@ -1245,18 +1334,27 @@ export function WorkoutEditorSheet({
       >
         {inline ? errorMessage : null}
           {readOnly ? footerActions : null}
-          {!panelLayout ? <Button
-            size={readOnly && !inline ? "touch-sm" : "sm"}
-            variant="outline"
-            onClick={() => onOpenChange(false)}
-            className={
-              readOnly
-                ? footerActions ? "ml-auto w-auto" : "w-full pc:w-auto"
-                : inline ? "w-auto" : DESKTOP_FOOTER_BUTTON_LAYOUT_CLASS
-            }
-          >
-            {t("buttons.close")}
-          </Button> : null}
+          {!panelLayout || hideInlineCloseButton ? (
+            <Button
+              type="button"
+              size={panelLayout ? "compact" : readOnly && !inline ? "touch-sm" : "sm"}
+              variant={panelLayout ? "ghost" : "outline"}
+              onClick={() => onOpenChange(false)}
+              className={
+                panelLayout
+                  ? "w-auto"
+                  : readOnly
+                    ? footerActions
+                      ? "ml-auto w-auto"
+                      : "w-full pc:w-auto"
+                    : inline
+                      ? "w-auto"
+                      : DESKTOP_FOOTER_BUTTON_LAYOUT_CLASS
+              }
+            >
+              {t("buttons.close")}
+            </Button>
+          ) : null}
           {!readOnly ? (
             <>
               {showDelete && onDelete ? (
@@ -1337,7 +1435,9 @@ export function WorkoutEditorSheet({
                   }
                 }}
                 disabled={validating || !raw.trim()}
-                className={DESKTOP_FOOTER_BUTTON_LAYOUT_CLASS}
+                className={
+                  panelLayout ? "inline-flex" : DESKTOP_FOOTER_BUTTON_LAYOUT_CLASS
+                }
               >
                 {validating ? t("buttons.validating") : t("buttons.validate")}
               </Button> : null}
@@ -1355,18 +1455,19 @@ export function WorkoutEditorSheet({
         </Footer>
     </>
   );
-  const content = structureKind === "STRENGTH" && !readOnly && !isPc ? (
-    <StrengthCourseEditor
-      Title={Title} titleId={titleId} title={mobileTitle ?? title}
-      name={name} notes={notes} value={strengthStructure}
-      scheduleLabel={mobileScheduleLabel} headerExtra={headerExtra} editScope={editScope}
-      saving={validating} saveLabel={saveLabel} error={errorMessage}
-      onNameChange={setName} onNotesChange={setNotes}
-      onChange={(next) => { setError(null); setStrengthStructure(next); setWorkoutSummary(null); }}
-      onKindChange={handleStructureKindChange} onClose={() => onOpenChange(false)}
-      onSave={() => void handleSave()} onDelete={showDelete && onDelete ? () => void handleDelete() : undefined} canDelete={canDelete}
-    />
-  ) : legacyContent;
+  const content =
+    structureKind === "STRENGTH" && !readOnly && !isPc && !panelLayout ? (
+      <StrengthCourseEditor
+        Title={Title} titleId={titleId} title={mobileTitle ?? title}
+        name={name} notes={notes} value={strengthStructure}
+        scheduleLabel={mobileScheduleLabel} headerExtra={headerExtra} editScope={editScope}
+        saving={validating} saveLabel={saveLabel} error={errorMessage}
+        onNameChange={setName} onNotesChange={setNotes}
+        onChange={(next) => { setError(null); setStrengthStructure(next); setWorkoutSummary(null); }}
+        onKindChange={handleStructureKindChange} onClose={() => onOpenChange(false)}
+        onSave={() => void handleSave()} onDelete={showDelete && onDelete ? () => void handleDelete() : undefined} canDelete={canDelete}
+      />
+    ) : legacyContent;
   if (inline) return open ? (
     <section
       ref={inlinePanel}
@@ -1376,13 +1477,13 @@ export function WorkoutEditorSheet({
       style={panelLayout ? { backgroundColor: "var(--background)", backdropFilter: "none" } : undefined}
       className="relative flex h-full min-h-0 flex-col overflow-hidden bg-background"
       onKeyDown={(event) => {
-        if (event.key === "Escape" && !event.defaultPrevented) {
+        if (escapeClosesInline && event.key === "Escape" && !event.defaultPrevented) {
           event.stopPropagation();
           onOpenChange(false);
         }
       }}
     >
-      {panelLayout ? (
+      {panelLayout && !hideInlineCloseButton ? (
         <Button
           type="button"
           size="icon-compact"
@@ -1399,24 +1500,42 @@ export function WorkoutEditorSheet({
     </section>
   ) : null;
 
+  const isCenteredDialog = dialogPresentation === "centered";
+  const usesCustomNarrowHeader =
+    (mobilePlanLayout && !isPc) ||
+    (structureKind === "STRENGTH" && !readOnly && !isPc);
+
   return (
-    <AdaptiveDialog open={open} onOpenChange={onOpenChange}
+    <AdaptiveDialog
+      variant={isCenteredDialog ? "dialog" : "auto"}
+      open={open}
+      onOpenChange={onOpenChange}
       shouldScaleBackground={false}
     >
       <AdaptiveDialogContent
         desktopProps={{
           "aria-labelledby": titleId,
           desktopLayout: "workspace",
-          ...(structureKind === "STRENGTH" && !readOnly && !isPc
-            ? { showCloseButton: false, showFallbackTitle: false }
-            : {}),
+          ...(isCenteredDialog
+            ? {
+                showCloseButton: !usesCustomNarrowHeader,
+                showFallbackTitle: false,
+                "data-workout-create-dialog": "",
+              }
+            : structureKind === "STRENGTH" && !readOnly && !isPc
+              ? { showCloseButton: false, showFallbackTitle: false }
+              : {}),
         }}
         className="flex flex-col gap-0 overflow-hidden p-0"
         mobileClassName={cn(
           "h-[96dvh] max-h-[96dvh] rounded-t-overlay",
           "bg-background text-foreground",
         )}
-        desktopClassName="h-[min(90vh,760px)] max-h-[90vh] w-[min(92vw,900px)] max-w-none sm:max-w-none pc:max-h-[90vh] pc:max-w-none pc:p-0"
+        desktopClassName={
+          isCenteredDialog
+            ? "inset-x-auto left-1/2 top-1/2 bottom-auto h-[min(46rem,90dvh)] max-h-[90dvh] w-[min(780px,calc(100vw-1rem))] max-w-none -translate-x-1/2 -translate-y-1/2 rounded-popover bg-background p-0 text-foreground sm:max-w-none pc:h-[min(46rem,88dvh)] pc:max-h-[88dvh] pc:w-[min(860px,calc(100vw-2rem))] pc:max-w-none pc:p-0"
+            : "h-[min(90vh,760px)] max-h-[90vh] w-[min(92vw,900px)] max-w-none sm:max-w-none pc:max-h-[90vh] pc:max-w-none pc:p-0"
+        }
       >
         {content}
       </AdaptiveDialogContent>

@@ -25,7 +25,6 @@ export function CalendarWorkingEditor({
   initialDate,
   onClose,
   closeRef,
-  inlineWorkoutEditor,
   showStatus = true,
   hideConfirmActions = false,
   onSaveDraft,
@@ -37,7 +36,6 @@ export function CalendarWorkingEditor({
   initialDate: string;
   onClose?: () => void;
   closeRef?: Ref<() => void>;
-  inlineWorkoutEditor?: boolean;
   showStatus?: boolean;
   /** When hosted inside /ai-coach split view, hide duplicate confirm/discard actions so confirmation stays exclusively in the left confirmation bar (Spec:S09). */
   hideConfirmActions?: boolean;
@@ -129,7 +127,6 @@ export function CalendarWorkingEditor({
           followDateSeq={followDateSeq}
           instanceId={`working:${planId}`}
           presentation={null}
-          inlineWorkoutEditor={inlineWorkoutEditor}
           renderActions={
             draft && accepted > 0 && (!hideConfirmActions || !canConfirm)
               ? () => (

@@ -69,9 +69,11 @@ export type CalendarWorkoutLinkedActivityMeta = {
 
 export function CalendarWorkoutInspector({
   workout: initialWorkout,
+  previewWorkout,
   activity,
   showHeader = true,
   readOnly = false,
+  editing: controlledEditing,
   onBack,
   onDeleted,
   onClose,
@@ -92,9 +94,11 @@ export function CalendarWorkoutInspector({
   reserveCloseSpace = false,
 }: {
   workout: PlanWorkout;
+  previewWorkout?: PlanWorkout | null;
   activity?: Activity;
   showHeader?: boolean;
   readOnly?: boolean;
+  editing?: boolean;
   onBack?: () => void;
   onDeleted?: () => void;
   onClose?: () => void;
@@ -125,13 +129,15 @@ export function CalendarWorkoutInspector({
     initialWorkout.id,
     fetchPublishedDetails,
   );
-  const workout = fetchPublishedDetails
+  const resolvedWorkout = fetchPublishedDetails
     ? (liveWorkout ?? initialWorkout)
     : initialWorkout;
-  const activityQuery = useCalendarWorkoutActivity(workout, activity);
+  const workout = previewWorkout ?? resolvedWorkout;
+  const activityQuery = useCalendarWorkoutActivity(resolvedWorkout, activity);
   const ts = useTranslations("CalendarWorkoutSession");
   const tActions = useTranslations("ViewWorkoutDialog");
   const tMove = useTranslations("CalendarMove");
+  const tEditor = useTranslations("WorkoutEditor");
   const locale = useLocale();
   const zh = locale.startsWith("zh");
   const t = useTranslations("CalendarExperience");
@@ -190,13 +196,13 @@ export function CalendarWorkoutInspector({
   const [commentDraft, setCommentDraft] = useState("");
 
   const commands = useWorkoutDetailCommands(
-    fetchPublishedDetails ? workout : undefined,
+    fetchPublishedDetails ? resolvedWorkout : undefined,
     onDeleted,
   );
   const historical = Boolean(
-    workout.scheduledDate &&
-    workout.scheduledDate.slice(0, 10) <
-      (workout.calendarTodayYmd ?? calendarToday()),
+    resolvedWorkout.scheduledDate &&
+    resolvedWorkout.scheduledDate.slice(0, 10) <
+      (resolvedWorkout.calendarTodayYmd ?? calendarToday()),
   );
   const canDelete =
     canDeleteOverride !== undefined
@@ -207,9 +213,9 @@ export function CalendarWorkoutInspector({
       ? canEditOverride
       : !readOnly &&
         !historical &&
-        (workout.capabilities?.edit ??
-          (!workout.planId && commands.capabilities.delete));
-  const inlineEditing = desktop && editorOpen;
+        (resolvedWorkout.capabilities?.edit ??
+          (!resolvedWorkout.planId && commands.capabilities.delete));
+  const inlineEditing = editorOpen;
   useEffect(() => {
     if (!inlineEditing) {
       setInlineEditorReady(false);
@@ -336,7 +342,51 @@ export function CalendarWorkoutInspector({
       : [];
 
   return (
-    <div className="flex min-h-0 min-w-0 flex-1 overflow-hidden group-data-[side=left]/workout-inspector:flex-row-reverse">
+    <div className="flex min-h-0 min-w-0 flex-1 overflow-hidden">
+      {inlineEditing ? (
+        <div
+          id={editorId}
+          className="flex min-w-0 flex-1 flex-col overflow-hidden bg-surface/50"
+        >
+          {!desktop ? (
+            <div className="flex shrink-0 items-center border-b border-divider bg-popover px-3 py-2">
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                onClick={() => changeEditorOpen(false)}
+                className="gap-2 px-2 text-body font-medium text-foreground"
+              >
+                <HugeIcon icon={ArrowLeft02Icon} className="size-4" aria-hidden="true" />
+                <span>{tEditor("buttons.backToDetails")}</span>
+              </Button>
+            </div>
+          ) : null}
+          <div className="min-h-0 flex-1 overflow-hidden">
+            {inlineEditorReady ? (
+              <WorkoutStructureEditorDialog
+                inline
+                open
+                hideInlineCloseButton={!desktop}
+                onOpenChange={changeEditorOpen}
+                workout={resolvedWorkout}
+              />
+            ) : (
+              <div
+                role="status"
+                className="flex h-full items-center justify-center text-muted-foreground"
+              >
+                <HugeIcon
+                  icon={Loading03Icon}
+                  aria-hidden="true"
+                  className="size-4 animate-spin motion-reduce:animate-none"
+                />
+                <span className="sr-only">{tActions("actionPending")}</span>
+              </div>
+            )}
+          </div>
+        </div>
+      ) : null}
       <Tabs
         value={tab}
         onValueChange={(value) => {
@@ -347,7 +397,9 @@ export function CalendarWorkoutInspector({
         className={cn(
           "flex min-h-0 min-w-0 flex-1 flex-col bg-transparent text-popover-foreground",
           inlineEditing &&
-            "w-[380px] flex-none shrink-0 @max-[50rem]/workout-inspector:hidden",
+            (desktop
+              ? "w-[380px] flex-none shrink-0 border-l border-divider @max-[50rem]/workout-inspector:hidden"
+              : "hidden"),
         )}
       >
         {/* Sticky Header */}
@@ -734,7 +786,13 @@ export function CalendarWorkoutInspector({
               variant="secondary"
               size="sm"
               ref={editTrigger}
-              aria-expanded={desktop ? inlineEditing : undefined}
+              aria-expanded={
+                controlledEditing !== undefined
+                  ? controlledEditing
+                  : desktop
+                    ? inlineEditing
+                    : undefined
+              }
               aria-controls={inlineEditing ? editorId : undefined}
               disabled={!canEdit}
               onClick={() => changeEditorOpen(true)}
@@ -804,41 +862,7 @@ export function CalendarWorkoutInspector({
             if ((await commands.onDelete()) !== false) changeDeleteOpen(false);
           }}
         />
-        {editorOpen && !desktop ? (
-          <WorkoutStructureEditorDialog
-            open
-            onOpenChange={changeEditorOpen}
-            workout={workout}
-          />
-        ) : null}
       </Tabs>
-      {inlineEditing ? (
-        <div
-          id={editorId}
-          className="min-w-0 flex-1 overflow-hidden bg-surface/50"
-        >
-          {inlineEditorReady ? (
-            <WorkoutStructureEditorDialog
-              inline
-              open
-              onOpenChange={changeEditorOpen}
-              workout={workout}
-            />
-          ) : (
-            <div
-              role="status"
-              className="flex h-full items-center justify-center text-muted-foreground"
-            >
-              <HugeIcon
-                icon={Loading03Icon}
-                aria-hidden="true"
-                className="size-4 animate-spin motion-reduce:animate-none"
-              />
-              <span className="sr-only">{tActions("actionPending")}</span>
-            </div>
-          )}
-        </div>
-      ) : null}
     </div>
   );
 }

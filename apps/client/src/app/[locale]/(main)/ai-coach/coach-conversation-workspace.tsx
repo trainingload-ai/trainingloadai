@@ -160,7 +160,6 @@ export function CoachEditableCalendar({
           toast.error(workingT("reviewFailed"));
         }
       }}
-      inlineWorkoutEditor
       showStatus={false}
       planId={artifact.planId}
       instanceId={artifact.id}

@@ -1,5 +1,6 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import {
   useEffect,
   useId,
@@ -13,7 +14,6 @@ import { useLocale, useTranslations } from "next-intl";
 import { useQueryClient } from "@tanstack/react-query";
 import type { PlanProposalPresentation } from "@shared/plan-proposal";
 import { getScheduledWorkouts, type PlanWorkout } from "@/api/plans";
-import type { ParsedPlan } from "@/api/workout";
 import { Add01Icon } from "@hugeicons/core-free-icons";
 import { HugeIcon } from "@/components/ui/huge-icon";
 import { Button } from "@/components/ui/button";
@@ -32,13 +32,11 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { queryKeys } from "@/lib/query-keys";
-import {
-  WorkoutEditorSheet,
-  type WorkoutEditorInitialValue,
-  type WorkoutEditorPayload,
+import type {
+  WorkoutEditorInitialValue,
+  WorkoutEditorPayload,
 } from "@/components/plan/WorkoutEditorSheet";
 import { CalendarMonthView } from "./CalendarMonthView";
-import { CalendarWorkoutInspector } from "./CalendarWorkoutInspector";
 import { canDropCalendarWorkout } from "./calendar-workout-drop";
 import { CalendarMoveDatePicker } from "./calendar-move-date-picker";
 import { MobileCalendarMonthPanel } from "./MobileCalendarMonthPanel";
@@ -54,6 +52,22 @@ import { calendarScrollFetchRange } from "./utils";
 import { useCalendarScrollPosition } from "./use-calendar-scroll-position";
 import { calendarChangeLabel } from "./calendar-change-label";
 import { cn } from "@/lib/utils";
+
+const CalendarWorkoutDialog = dynamic(
+  () =>
+    import("./CalendarWorkoutDialog").then(
+      (module) => module.CalendarWorkoutDialog,
+    ),
+  { ssr: false },
+);
+
+const LazyWorkoutEditorSheet = dynamic(
+  () =>
+    import("@/components/plan/WorkoutEditorSheet").then(
+      (module) => module.WorkoutEditorSheet,
+    ),
+  { ssr: false },
+);
 
 const newWorkout: WorkoutEditorInitialValue = {
   text: "work 45m",
@@ -73,7 +87,6 @@ export function CalendarMovePreviewCalendar({
   saveLabel,
   renderActions,
   renderScheduleOverlay,
-  inlineWorkoutEditor = false,
   followDate,
   followDateSeq,
   onBrowse,
@@ -104,7 +117,6 @@ export function CalendarMovePreviewCalendar({
   renderScheduleOverlay?: (
     reloadSchedule: () => Promise<Map<string, PlanWorkout>>,
   ) => ReactNode;
-  inlineWorkoutEditor?: boolean;
   followDate?: string;
   followDateSeq?: number;
   onBrowse?: () => void;
@@ -147,26 +159,6 @@ export function CalendarMovePreviewCalendar({
   const detailsTrigger = useRef<HTMLElement | null>(null);
   const moveTrigger = useRef<HTMLElement | null>(null);
   const calendar = useRef<HTMLDivElement | null>(null);
-  const initialValue = useMemo(
-    () =>
-      selectedWorkout
-        ? {
-            name: selectedWorkout.name,
-            text: selectedWorkout.text,
-            notes: selectedWorkout.notes ?? undefined,
-            sportType: selectedWorkout.sportType,
-            sportDefinitionCode: selectedWorkout.sportDefinitionCode,
-            structureKind: selectedWorkout.structureKind,
-            structure: selectedWorkout.structure,
-            summary: selectedWorkout.summary,
-            blocks:
-              selectedWorkout.structure.kind === "ENDURANCE"
-                ? (selectedWorkout.structure.blocks as ParsedPlan)
-                : null,
-          }
-        : undefined,
-    [selectedWorkout],
-  );
   const { weeks, workoutsByDate, fetchStart, fetchEnd, scheduleQuery } =
     useCalendarSchedule(
       currentMonth,
@@ -270,6 +262,7 @@ export function CalendarMovePreviewCalendar({
       : undefined;
   const closeWorkout = (open: boolean) => {
     if (open) return;
+    setEditing(false);
     setSelectedWorkout(null);
     requestAnimationFrame(() => {
       if (detailsTrigger.current?.getClientRects().length)
@@ -309,13 +302,18 @@ export function CalendarMovePreviewCalendar({
       }
     : undefined;
 
-  const editingInPanel =
-    inlineWorkoutEditor &&
-    Boolean(creatingDate || (editing && selectedWorkout));
+  const activeSelectedWorkout = useMemo(() => {
+    if (!selectedWorkout) return null;
+    for (const dayWorkouts of Object.values(projected.workoutsByDate)) {
+      const match = dayWorkouts.find((item) => item.id === selectedWorkout.id);
+      if (match) return match;
+    }
+    return selectedWorkout;
+  }, [projected.workoutsByDate, selectedWorkout]);
+
   if (
     !schedule &&
     scheduleQuery.isLoadingError &&
-    !editingInPanel &&
     !renderScheduleOverlay
   ) {
     return (
@@ -350,7 +348,7 @@ export function CalendarMovePreviewCalendar({
       data-calendar-proposal
     >
       <CalendarMonthView
-        className={cn("gap-2", editingInPanel && "hidden")}
+        className="gap-2"
         inert={Boolean(renderScheduleOverlay)}
         header={{
           monthLabel: new Intl.DateTimeFormat(locale, {
@@ -446,6 +444,7 @@ export function CalendarMovePreviewCalendar({
                 readOnly: isOriginalPreview || !draft,
                 canEdit: editable,
                 canDelete: deletable,
+                onOpen: (trigger) => openWorkout(workout, trigger ?? null),
                 onEdit: editable
                   ? (trigger) => {
                       openWorkout(workout, trigger ?? null);
@@ -532,100 +531,91 @@ export function CalendarMovePreviewCalendar({
           },
         }}
       />
-      {!editingInPanel && renderActions?.(reloadSchedule)}
+      {renderActions?.(reloadSchedule)}
       {renderScheduleOverlay?.(reloadSchedule)}
-      {selectedWorkout && editing ? (
-        <WorkoutEditorSheet
-          editScope={"content"}
+      {activeSelectedWorkout ? (
+        <CalendarWorkoutDialog
           open
-          inline={inlineWorkoutEditor && editing}
           onOpenChange={closeWorkout}
-          title={selectedWorkout.name || t("plannedTraining")}
-          readOnly={!canEdit?.(selectedWorkout)}
-          initialValue={initialValue}
-          showNameField
+          workout={activeSelectedWorkout}
+          editing={editing}
+          onEditingChange={setEditing}
+          readOnly={
+            !draft ||
+            projected.marks.get(activeSelectedWorkout.id)?.side === "before" ||
+            activeSelectedWorkout.id.startsWith("original:")
+          }
+          canEditOverride={Boolean(
+            draft && !draft.disabled && canEdit?.(activeSelectedWorkout),
+          )}
+          canDeleteOverride={Boolean(
+            draft &&
+              !draft.disabled &&
+              canEdit?.(activeSelectedWorkout) &&
+              draft.remove &&
+              activeSelectedWorkout.capabilities?.delete !== false,
+          )}
+          onSaveEdit={
+            draft && !draft.disabled && canEdit?.(activeSelectedWorkout)
+              ? async (target, update) => {
+                  await onEdit?.(target, update);
+                }
+              : undefined
+          }
+          closeOnSaveEdit
           saveLabel={saveLabel ?? tm(draft ? "stageEdit" : "updateDraft")}
-          onSave={async (update) => onEdit?.(selectedWorkout, update)}
+          onDeleteWorkout={
+            draft &&
+            !draft.disabled &&
+            canEdit?.(activeSelectedWorkout) &&
+            draft.remove &&
+            activeSelectedWorkout.capabilities?.delete !== false
+              ? () => {
+                  draft.remove?.(activeSelectedWorkout);
+                  closeWorkout(false);
+                }
+              : undefined
+          }
+          onMoveWorkout={
+            stageMove &&
+            draft &&
+            !draft.disabled &&
+            canEdit?.(activeSelectedWorkout)
+              ? () => {
+                  requestMove(activeSelectedWorkout, detailsTrigger.current);
+                  setEditing(false);
+                  setSelectedWorkout(null);
+                }
+              : undefined
+          }
+          onUndoWorkout={
+            draft?.undo && projected.marks.has(activeSelectedWorkout.id)
+              ? () => {
+                  draft.undo?.(activeSelectedWorkout);
+                  closeWorkout(false);
+                }
+              : undefined
+          }
+          undoLabel={tm("workingDraft.undo")}
+          undoDisabled={draft?.disabled}
+          onDeleted={() => closeWorkout(false)}
         />
-      ) : selectedWorkout ? (
-        <Dialog open onOpenChange={closeWorkout}>
-          <DialogContent className="flex h-[46rem] max-h-[min(80dvh,46rem)] w-[min(380px,calc(100vw-2rem))] max-w-[min(380px,calc(100vw-2rem))] flex-col gap-0 overflow-hidden rounded-popover bg-popover p-0 text-popover-foreground shadow-popover">
-            <DialogTitle className="sr-only">
-              {selectedWorkout.name || t("plannedTraining")}
-            </DialogTitle>
-            <DialogDescription className="sr-only">
-              {t("workoutDetails")}
-            </DialogDescription>
-            <CalendarWorkoutInspector
-              workout={selectedWorkout}
-              readOnly={
-                !draft ||
-                projected.marks.get(selectedWorkout.id)?.side === "before" ||
-                selectedWorkout.id.startsWith("original:")
-              }
-              canEditOverride={Boolean(
-                draft && !draft.disabled && canEdit?.(selectedWorkout),
-              )}
-              canDeleteOverride={Boolean(
-                draft &&
-                  !draft.disabled &&
-                  canEdit?.(selectedWorkout) &&
-                  draft.remove &&
-                  selectedWorkout.capabilities?.delete !== false,
-              )}
-              onEditWorkout={
-                draft && !draft.disabled && canEdit?.(selectedWorkout)
-                  ? () => setEditing(true)
-                  : undefined
-              }
-              onDeleteWorkout={
-                draft &&
-                !draft.disabled &&
-                canEdit?.(selectedWorkout) &&
-                draft.remove &&
-                selectedWorkout.capabilities?.delete !== false
-                  ? () => {
-                      draft.remove?.(selectedWorkout);
-                      closeWorkout(false);
-                    }
-                  : undefined
-              }
-              onMoveWorkout={
-                stageMove && draft && !draft.disabled && canEdit?.(selectedWorkout)
-                  ? () => {
-                      requestMove(selectedWorkout, detailsTrigger.current);
-                      setSelectedWorkout(null);
-                    }
-                  : undefined
-              }
-              onUndoWorkout={
-                draft?.undo && projected.marks.has(selectedWorkout.id)
-                  ? () => {
-                      draft.undo?.(selectedWorkout);
-                      closeWorkout(false);
-                    }
-                  : undefined
-              }
-              undoLabel={tm("workingDraft.undo")}
-              undoDisabled={draft?.disabled}
-              onClose={() => closeWorkout(false)}
-              onDeleted={() => closeWorkout(false)}
-            />
-          </DialogContent>
-        </Dialog>
       ) : null}
       {creatingDate && draft?.add ? (
-        <WorkoutEditorSheet
+        <LazyWorkoutEditorSheet
           open
-          inline={inlineWorkoutEditor}
+          dialogPresentation="centered"
+          mobilePlanLayout
           title={tc("title")}
+          headerExtra={
+            <p className="text-mobile-caption text-muted-foreground pc:text-xs">
+              {tc("dateLabel", { date: creatingDate })}
+            </p>
+          }
+          resetKey={creatingDate}
           onOpenChange={(open) => {
             if (open) return;
             setCreatingDate(null);
-            if (inlineWorkoutEditor)
-              requestAnimationFrame(() =>
-                calendar.current?.focus({ preventScroll: true }),
-              );
           }}
           initialValue={newWorkout}
           showNameField

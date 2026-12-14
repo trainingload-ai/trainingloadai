@@ -5179,6 +5179,7 @@
     },
     "buttons": {
       "close": "Close",
+      "backToDetails": "Back to details",
       "delete": "Delete",
       "uploadFit": "Upload FIT",
       "validate": "Validate Input",

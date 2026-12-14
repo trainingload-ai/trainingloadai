@@ -1,0 +1,538 @@
+import React from "react";
+import dayjs from "dayjs";
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { NextIntlClientProvider } from "next-intl";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import zh from "../../../../../../../../packages/messages/client-core/zh.json";
+import type { PlanWorkout } from "@/api/plans";
+import { CalendarDayButton } from "./CalendarDayButton";
+import { CalendarWorkoutDialog } from "./CalendarWorkoutDialog";
+import { CalendarWorkoutInspector } from "./CalendarWorkoutInspector";
+import { CalendarMovePreviewCalendar } from "./calendar-move-preview-calendar";
+import { CalendarCreateWorkoutSheet } from "./calendar-create-workout-sheet";
+
+const state = vi.hoisted(() => ({
+  pc: true,
+  isMobile: false,
+  updatePlanWorkout: vi.fn(),
+  createPlanWorkout: vi.fn(),
+  getActivePlan: vi.fn(),
+  parseWorkoutDefinition: vi.fn(),
+  invalidateAfterPlanMutation: vi.fn(),
+  toastSuccess: vi.fn(),
+  toastError: vi.fn(),
+}));
+
+vi.mock("sonner", () => ({
+  toast: {
+    success: (...args: unknown[]) => state.toastSuccess(...args),
+    error: (...args: unknown[]) => state.toastError(...args),
+    info: vi.fn(),
+  },
+}));
+
+vi.mock("@/hooks/use-mobile", () => ({
+  usePcViewport: () => state.pc,
+  useIsMobile: () => state.isMobile,
+  useMobileViewport: () => state.isMobile,
+}));
+
+vi.mock("@/i18n/navigation", () => ({
+  Link: ({ children, ...props }: React.AnchorHTMLAttributes<HTMLAnchorElement>) => (
+    <a {...props}>{children}</a>
+  ),
+}));
+
+vi.mock("@/lib/calendar-week-start", () => ({
+  useCalendarWeekStartsOn: () => 1,
+}));
+
+vi.mock("@/lib/store", () => ({
+  useStore: (selector?: (store: Record<string, unknown>) => unknown) => {
+    const store = {
+      systemUnit: "metric",
+      swimPoolLength: null,
+      swimPoolLengthUnit: null,
+    };
+    return selector ? selector(store) : store;
+  },
+}));
+
+vi.mock("@/hooks/useUserZones", () => ({
+  useUserZones: () => ({ data: [] }),
+}));
+
+vi.mock("@/hooks/useUserProfile", () => ({
+  useUserProfile: () => ({ data: undefined }),
+}));
+
+vi.mock("@/api/sports", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/api/sports")>();
+  return {
+    ...actual,
+    usePlanningSportCatalog: () => ({ data: [] }),
+  };
+});
+
+vi.mock("@/api/usePlans", () => ({
+  usePlanWorkoutDetail: () => ({ data: undefined }),
+}));
+
+vi.mock("@/api/plans", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/api/plans")>();
+  return {
+    ...actual,
+    updatePlanWorkout: (...args: unknown[]) => state.updatePlanWorkout(...args),
+    createPlanWorkout: (...args: unknown[]) => state.createPlanWorkout(...args),
+    getActivePlan: (...args: unknown[]) => state.getActivePlan(...args),
+    getScheduledWorkouts: vi.fn().mockResolvedValue({ inPlan: [], outOfPlan: [] }),
+  };
+});
+
+vi.mock("@/api/workout", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/api/workout")>();
+  return {
+    ...actual,
+    parseWorkoutDefinition: (...args: unknown[]) =>
+      state.parseWorkoutDefinition(...args),
+  };
+});
+
+vi.mock("@/api/calendar-markers", () => ({
+  useCalendarDayMarkers: () => ({ data: [] }),
+  useBatchUpsertCalendarDayMarkers: () => ({ mutate: vi.fn() }),
+  useReplaceCalendarDayMarkersRange: () => ({
+    mutateAsync: vi.fn(),
+    isPending: false,
+  }),
+  useWorkoutComments: () => ({ data: [], isLoading: false }),
+  useCreateWorkoutComment: () => ({ mutate: vi.fn(), isPending: false }),
+  useDeleteWorkoutComment: () => ({ mutate: vi.fn(), isPending: false }),
+}));
+
+vi.mock("@/api/plan-workout-external-sync", () => ({
+  usePlanWorkoutExternalSyncStatus: () => ({ data: undefined }),
+  useTriggerPlanWorkoutExternalSync: () => ({
+    isPending: false,
+    mutateAsync: vi.fn(),
+  }),
+}));
+
+vi.mock("@/hooks/useActivities", () => ({
+  useGetActivity: () => ({ data: undefined, refetch: vi.fn() }),
+}));
+
+vi.mock("@/components/coach-panel/CoachPanelProvider", () => ({
+  useCoachPanel: () => ({ openWithPrompt: vi.fn() }),
+}));
+
+vi.mock("@/components/plan/use-workout-detail-commands", () => ({
+  useWorkoutDetailCommands: () => ({
+    pending: false,
+    capabilities: { delete: true, edit: true, postpone: false, skip: false },
+    onDelete: vi.fn(),
+  }),
+}));
+
+vi.mock("@/lib/query-invalidation", () => ({
+  invalidateAfterPlanMutation: (...args: unknown[]) =>
+    state.invalidateAfterPlanMutation(...args),
+  invalidateActivityDerivedCaches: vi.fn(),
+}));
+
+vi.mock("@/components/workout/WorkoutPlanChart", () => ({
+  WorkoutPlanChart: () => <div data-testid="mock-plan-chart" />,
+}));
+
+vi.mock("@/components/workout/WorkoutRenderer", () => ({
+  WorkoutRenderer: ({ workout }: { workout: { text?: string } }) => (
+    <div data-testid="mock-workout-renderer">{workout.text}</div>
+  ),
+  formatStrengthPrescription: () => "3x10",
+}));
+
+vi.mock("@/components/plan/StructuredWorkoutBuilder", () => ({
+  StructuredWorkoutBuilder: () => <div data-testid="mock-endurance-builder" />,
+}));
+
+vi.mock("@/components/plan/StrengthWorkoutBuilder", () => ({
+  createDefaultStrengthWorkout: () => ({
+    kind: "STRENGTH",
+    version: 1,
+    durationSeconds: 2700,
+    plannedSessionRpe: 6,
+    exercises: [],
+  }),
+  StrengthWorkoutBuilder: () => <div data-testid="mock-strength-builder" />,
+}));
+
+vi.mock("./calendar-move-model", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("./calendar-move-model")>();
+  return {
+    ...actual,
+    calendarToday: () => "2026-12-08",
+  };
+});
+
+const sampleWorkout: PlanWorkout = {
+  id: "wk-tempo-1",
+  planId: "plan-1",
+  revision: 3,
+  weekIndex: 1,
+  dayIndex: 3,
+  sessionIndex: 1,
+  dayOffset: 2,
+  scheduledDate: "2026-12-10",
+  name: "阈值节奏跑",
+  sportType: "RUN",
+  sportDefinitionCode: "ROAD_RUNNING",
+  status: "PLANNED",
+  text: "warmup 10m\nwork 20m\ncooldown 10m",
+  notes: "保持稳定配速",
+  estimatedLoad: 58,
+  dslVersion: 1,
+  structureKind: "ENDURANCE",
+  structure: {
+    kind: "ENDURANCE",
+    version: 1,
+    blocks: [{ type: "work", steps: [{ duration: 2400 }] }],
+  },
+  summary: {
+    kind: "ENDURANCE",
+    durationSeconds: 2400,
+    stepCount: 3,
+    hardSession: true,
+  },
+  capabilities: {
+    edit: true,
+    delete: true,
+    postpone: false,
+    skip: false,
+  },
+  links: [],
+} as unknown as PlanWorkout;
+
+function renderWithProviders(ui: React.ReactElement) {
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
+  });
+  return render(
+    <QueryClientProvider client={client}>
+      <NextIntlClientProvider locale="zh" messages={zh}>
+        {ui}
+      </NextIntlClientProvider>
+    </QueryClientProvider>,
+  );
+}
+
+beforeEach(() => {
+  state.pc = true;
+  state.isMobile = false;
+  vi.clearAllMocks();
+  if (typeof globalThis.ResizeObserver === "undefined") {
+    globalThis.ResizeObserver = class {
+      observe() {}
+      unobserve() {}
+      disconnect() {}
+    } as unknown as typeof ResizeObserver;
+  }
+  state.getActivePlan.mockResolvedValue({ plan: { id: "plan-1" } });
+  state.updatePlanWorkout.mockResolvedValue({ ...sampleWorkout, revision: 4 });
+  state.createPlanWorkout.mockResolvedValue({ ...sampleWorkout, id: "wk-new" });
+  state.parseWorkoutDefinition.mockResolvedValue({
+    kind: "ENDURANCE",
+    version: 1,
+    text: "warmup 10m\nwork 25m\ncooldown 10m",
+    structure: {
+      kind: "ENDURANCE",
+      version: 1,
+      blocks: [{ type: "work", steps: [{ duration: 2700 }] }],
+    },
+    summary: {
+      kind: "ENDURANCE",
+      durationSeconds: 2700,
+      stepCount: 3,
+      hardSession: true,
+    },
+    warnings: [],
+  });
+  state.invalidateAfterPlanMutation.mockResolvedValue(undefined);
+});
+
+afterEach(() => {
+  cleanup();
+});
+
+describe("Item 264: Unified centered workout detail, manual editor, and create dialogs", () => {
+  it("opens a centered Dialog from /calendar CalendarDayButton and expands to left-editor + right-details dual column with live preview and published save", async () => {
+    renderWithProviders(
+      <CalendarDayButton
+        date={dayjs("2026-12-10")}
+        isPast={false}
+        isToday={false}
+        isSelected={false}
+        planWorkouts={[sampleWorkout]}
+        onSelect={vi.fn()}
+      />,
+    );
+
+    const card = screen.getByRole("button", { name: /阈值节奏跑/ });
+    fireEvent.click(card);
+
+    const dialog = await screen.findByRole("dialog");
+    expect(dialog).toHaveAttribute("data-workout-dialog");
+    expect(dialog).toHaveAttribute("data-workout-dialog-mode", "detail");
+    expect(dialog.className).toContain("left-1/2");
+    expect(dialog.className).toContain("top-1/2");
+
+    // Click manual edit -> expands in the SAME centered Dialog to dual column (left editor + right details)
+    fireEvent.click(within(dialog).getByRole("button", { name: "手动编辑" }));
+    await waitFor(() => {
+      expect(dialog).toHaveAttribute("data-workout-dialog-mode", "edit");
+    });
+    expect(dialog.className).toContain("pc:w-[min(1120px,calc(100vw-2rem))]");
+
+    const editorPane = dialog.querySelector("[data-workout-dialog-editor]")!;
+    const detailsPane = dialog.querySelector("[data-workout-dialog-details]")!;
+    expect(editorPane).not.toBeNull();
+    expect(detailsPane).not.toBeNull();
+    // Editor is on the LEFT (precedes details in DOM order)
+    expect(
+      editorPane.compareDocumentPosition(detailsPane) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+
+    // Live edit in left editor updates right details heading in real time
+    const nameInput = await within(editorPane as HTMLElement).findByDisplayValue(
+      "阈值节奏跑",
+    );
+    fireEvent.change(nameInput, { target: { value: "间歇阈值跑 Pro" } });
+    await waitFor(() => {
+      expect(
+        within(detailsPane as HTMLElement).getByRole("heading", {
+          name: "间歇阈值跑 Pro",
+        }),
+      ).toBeInTheDocument();
+    });
+
+    // Save calls published updatePlanWorkout + query invalidation + toast and returns to detail mode
+    fireEvent.click(
+      within(editorPane as HTMLElement).getByRole("button", {
+        name: zh.ViewWorkoutDialog.saveWorkout,
+      }),
+    );
+    await waitFor(() => {
+      expect(state.updatePlanWorkout).toHaveBeenCalledWith(
+        "plan-1",
+        "wk-tempo-1",
+        expect.objectContaining({
+          name: "间歇阈值跑 Pro",
+          expectedRevision: 3,
+        }),
+      );
+    });
+    expect(state.invalidateAfterPlanMutation).toHaveBeenCalledWith(
+      expect.anything(),
+      { planId: "plan-1" },
+    );
+    expect(state.toastSuccess).toHaveBeenCalledWith(
+      zh.PlanMutations.success.updated,
+    );
+    await waitFor(() => {
+      expect(dialog).toHaveAttribute("data-workout-dialog-mode", "detail");
+    });
+  });
+
+  it("opens centered Dialog in /ai-coach preview calendar (both wide and compact views) without replacing the calendar, and stages edits into the draft", async () => {
+    const onEdit = vi.fn().mockResolvedValue(undefined);
+    const onAdd = vi.fn();
+    renderWithProviders(
+      <CalendarMovePreviewCalendar
+        planId="plan-1"
+        initialDate="2026-12-10"
+        presentation={null}
+        schedule={{ "2026-12-10": [sampleWorkout] }}
+        canEdit={() => true}
+        onEdit={onEdit}
+        draft={{
+          value: null,
+          disabled: false,
+          move: vi.fn(),
+          add: onAdd,
+          remove: vi.fn(),
+        }}
+      />,
+    );
+
+    const calendarContainer = document.querySelector("[data-calendar-proposal]")!;
+    expect(calendarContainer).not.toBeNull();
+
+    // 1) Wide month view card opens the unified centered Dialog
+    const wideCard = calendarContainer.querySelector<HTMLButtonElement>(
+      '[data-calendar-workout="wk-tempo-1"]',
+    )!;
+    fireEvent.click(wideCard);
+
+    const dialog = await screen.findByRole("dialog");
+    expect(dialog).toHaveAttribute("data-workout-dialog-mode", "detail");
+
+    fireEvent.click(within(dialog).getByRole("button", { name: "手动编辑" }));
+    await waitFor(() => {
+      expect(dialog).toHaveAttribute("data-workout-dialog-mode", "edit");
+    });
+
+    // Underlying calendar preview MUST stay mounted and visible (never hidden/replaced!)
+    const monthView = calendarContainer.firstElementChild as HTMLElement;
+    expect(monthView).not.toHaveClass("hidden");
+
+    // Draft save button stages edit into draft and closes dialog
+    const stageButton = await within(dialog).findByRole("button", {
+      name: zh.CalendarMove.stageEdit,
+    });
+    fireEvent.click(stageButton);
+    await waitFor(() => {
+      expect(onEdit).toHaveBeenCalledWith(
+        sampleWorkout,
+        expect.objectContaining({ sportType: "RUN" }),
+      );
+    });
+    await waitFor(() => {
+      expect(screen.queryByRole("dialog")).toBeNull();
+    });
+    expect(monthView).not.toHaveClass("hidden");
+
+    // 2) Compact narrow calendar view workout item opens the SAME centered Dialog
+    const compactSection = calendarContainer.querySelector("section[aria-label]")!;
+    const compactWorkoutButton = within(compactSection as HTMLElement).getByRole(
+      "button",
+      { name: /阈值节奏跑/ },
+    );
+    fireEvent.click(compactWorkoutButton);
+    const compactDialog = await screen.findByRole("dialog");
+    expect(compactDialog).toHaveAttribute("data-workout-dialog-mode", "detail");
+    fireEvent.click(
+      within(compactDialog).getByRole("button", { name: "手动编辑" }),
+    );
+    await waitFor(() => {
+      expect(compactDialog).toHaveAttribute("data-workout-dialog-mode", "edit");
+    });
+    expect(monthView).not.toHaveClass("hidden");
+    fireEvent.keyDown(compactDialog, { key: "Escape" });
+    await waitFor(() => {
+      expect(screen.queryByRole("dialog")).toBeNull();
+    });
+
+    // 3) Compact narrow calendar view (+) opens centered create Dialog without hiding calendar
+    const addButton = screen.getByRole("button", {
+      name: zh.CalendarExperience.createWorkoutButton,
+    });
+    fireEvent.click(addButton);
+    const createDialog = await screen.findByRole("dialog");
+    expect(createDialog).toHaveAttribute("data-workout-create-dialog");
+    expect(monthView).not.toHaveClass("hidden");
+  });
+
+  it("switches to single-column editor with a Back to details button on narrow viewports (< 1024px)", async () => {
+    state.pc = false;
+    state.isMobile = true;
+
+    renderWithProviders(
+      <CalendarWorkoutDialog
+        open
+        onOpenChange={vi.fn()}
+        workout={sampleWorkout}
+      />,
+    );
+
+    const dialog = await screen.findByRole("dialog");
+    expect(dialog).toHaveAttribute("data-workout-dialog-mode", "detail");
+
+    fireEvent.click(within(dialog).getByRole("button", { name: "手动编辑" }));
+    await waitFor(() => {
+      expect(dialog).toHaveAttribute("data-workout-dialog-mode", "edit");
+    });
+
+    // Details column is hidden on narrow screens (hidden pc:flex)
+    const detailsPane = dialog.querySelector("[data-workout-dialog-details]")!;
+    expect(detailsPane).toHaveClass("hidden", "pc:flex");
+
+    // Top bar shows clear "返回详情" button that returns to detail mode inside the same dialog
+    const backButton = within(dialog).getByRole("button", {
+      name: zh.WorkoutEditor.buttons.backToDetails,
+    });
+    expect(backButton).toBeVisible();
+    fireEvent.click(backButton);
+
+    await waitFor(() => {
+      expect(dialog).toHaveAttribute("data-workout-dialog-mode", "detail");
+    });
+    expect(detailsPane).not.toHaveClass("hidden");
+  });
+
+  it("switches standalone narrow CalendarWorkoutInspector to inline single-column editor with Back to details", async () => {
+    state.pc = false;
+    state.isMobile = true;
+
+    renderWithProviders(<CalendarWorkoutInspector workout={sampleWorkout} />);
+
+    fireEvent.click(screen.getByRole("button", { name: "手动编辑" }));
+    const backButton = await screen.findByRole("button", {
+      name: zh.WorkoutEditor.buttons.backToDetails,
+    });
+    expect(backButton).toBeVisible();
+
+    fireEvent.click(backButton);
+    await waitFor(() => {
+      expect(
+        screen.queryByRole("button", {
+          name: zh.WorkoutEditor.buttons.backToDetails,
+        }),
+      ).toBeNull();
+    });
+  });
+
+  it("opens /calendar CalendarCreateWorkoutSheet as a centered single-column Dialog and preserves published creation", async () => {
+    const onOpenChange = vi.fn();
+    renderWithProviders(
+      <CalendarCreateWorkoutSheet
+        open
+        onOpenChange={onOpenChange}
+        scheduledDate="2026-12-12"
+        activePlanId="plan-1"
+      />,
+    );
+
+    const dialog = await screen.findByRole("dialog");
+    expect(dialog).toHaveAttribute("data-workout-create-dialog");
+    expect(dialog.className).toContain("left-1/2");
+    expect(dialog.className).toContain("top-1/2");
+
+    const saveButton = dialog.querySelector<HTMLButtonElement>(
+      '[data-primary-action="save"]',
+    )!;
+    fireEvent.click(saveButton);
+
+    await waitFor(() => {
+      expect(state.createPlanWorkout).toHaveBeenCalledWith(
+        "plan-1",
+        expect.objectContaining({
+          scheduledDate: "2026-12-12",
+          sportType: "RUN",
+          idempotencyKey: expect.any(String),
+        }),
+      );
+    });
+    expect(state.toastSuccess).toHaveBeenCalledWith(
+      zh.CalendarExperience.createWorkout.success,
+    );
+    expect(onOpenChange).toHaveBeenCalledWith(false);
+  });
+});

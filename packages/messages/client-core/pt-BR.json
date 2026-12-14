@@ -4771,6 +4771,7 @@
     },
     "buttons": {
       "close": "Fechar",
+      "backToDetails": "Voltar aos detalhes",
       "delete": "Excluir",
       "uploadFit": "Carregar FIT",
       "validate": "Validar entrada",
