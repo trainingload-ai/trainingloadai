@@ -95,14 +95,8 @@ vi.mock("@/components/activities/ActivityUploadCard", () => ({
 }));
 
 vi.mock("./DeferredActivitiesMiniMap", () => ({
-  DeferredActivitiesMiniMap: ({
-    actionLabel,
-  }: {
-    actionLabel?: string;
-  }) => (
-    <button type="button" data-testid="mock-minimap-activate">
-      {actionLabel}
-    </button>
+  DeferredActivitiesMiniMap: ({ title }: { title?: string }) => (
+    <div data-testid="mock-deferred-minimap" aria-label={title} />
   ),
 }));
 
@@ -170,9 +164,9 @@ describe("ActivitiesPageClient", () => {
     expect(mocks.routerPrefetch).toHaveBeenCalledWith("/activities/search");
     expect(mocks.warmV2ActivitiesFeed).not.toHaveBeenCalled();
 
-    // Map card keeps /map link separate from the interactive map button (valid HTML).
-    const activateButton = screen.getByTestId("mock-minimap-activate");
-    expect(activateButton.closest("a")).toBeNull();
+    // Map card keeps /map link separate from the interactive mini-map slot (valid HTML).
+    const miniMapSlot = screen.getByTestId("mock-deferred-minimap");
+    expect(miniMapSlot.closest("a")).toBeNull();
     expect(container.querySelector('a[href="/map"]')).not.toBeNull();
   });
 

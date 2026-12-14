@@ -2,15 +2,26 @@
 
 import * as React from "react";
 import dynamic from "next/dynamic";
-import { MapsLocation01Icon } from "@hugeicons/core-free-icons";
-import { HugeIcon } from "@/components/ui/huge-icon";
+import { Skeleton } from "@/components/ui/skeleton";
+
+type IdleWindow = Window & {
+  requestIdleCallback?: (
+    callback: IdleRequestCallback,
+    options?: IdleRequestOptions,
+  ) => number;
+  cancelIdleCallback?: (handle: number) => void;
+};
+
+export const ACTIVITIES_MINIMAP_IDLE_DELAY_MS = 1_000;
+export const ACTIVITIES_MINIMAP_IDLE_TIMEOUT_MS = 2_000;
+export const ACTIVITIES_MINIMAP_IDLE_FALLBACK_MS = 200;
 
 export function ActivitiesMiniMapFallback() {
   return (
-    <div
+    <Skeleton
       aria-hidden="true"
       data-testid="activities-minimap-placeholder"
-      className="h-full w-full animate-pulse rounded-control bg-muted/70"
+      className="h-full w-full rounded-control bg-muted/40"
     />
   );
 }
@@ -24,113 +35,112 @@ const ActivitiesMiniMap = dynamic(
   },
 );
 
-function StaticRoutePreviewSvg() {
-  return (
-    <svg
-      viewBox="0 0 320 144"
-      preserveAspectRatio="xMidYMid slice"
-      aria-hidden="true"
-      className="h-full w-full select-none"
-    >
-      {/* Subtle topographic grid using semantic divider tokens */}
-      <g className="stroke-divider/60" strokeWidth="1" fill="none">
-        <path d="M0 32 H320 M0 72 H320 M0 112 H320" />
-        <path d="M64 0 V144 M160 0 V144 M256 0 V144" />
-      </g>
-      {/* Secondary terrain contour lines */}
-      <g
-        className="stroke-muted-foreground/20"
-        strokeWidth="1.25"
-        fill="none"
-        strokeLinecap="round"
-      >
-        <path d="M-12 118 C 36 92, 74 106, 120 80 C 166 54, 212 72, 262 42 C 288 26, 308 24, 332 18" />
-        <path d="M-10 46 C 34 38, 72 62, 118 50 C 162 38, 206 16, 258 28 C 284 34, 306 50, 330 56" />
-      </g>
-      {/* Primary vector route silhouette */}
-      <path
-        d="M36 108 C 58 88, 74 62, 108 66 C 142 70, 152 38, 190 42 C 224 46, 232 82, 266 72 C 280 68, 290 56, 296 44"
-        fill="none"
-        className="stroke-primary/80"
-        strokeWidth="2.5"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-      <circle
-        cx="36"
-        cy="108"
-        r="3.5"
-        className="fill-background stroke-primary"
-        strokeWidth="2"
-      />
-      <circle cx="296" cy="44" r="3.5" className="fill-primary" />
-    </svg>
-  );
-}
-
 /**
- * Renders a zero-WebGL static vector route preview by default so the activities
- * page avoids loading ~468KB gz Mapbox GL JS and blocking main-thread TBT on
- * initial load. The interactive Mapbox GL mini-map is dynamically imported and
- * mounted only when the user explicitly activates it.
+ * Automatically mounts the interactive mini-map after the slot intersects the
+ * viewport, an initial ~1000ms settle delay elapses, and the browser reaches
+ * an idle period so Mapbox/MapLibre JS never competes with first-paint FCP/LCP
+ * or initial page-load bandwidth. User intent (pointer enter, click, or focus)
+ * activates mounting immediately, while a fixed-size slot prevents CLS.
  */
 export function DeferredActivitiesMiniMap({
   ready = true,
   title,
-  actionLabel = "Open interactive map",
-  routeSummary,
+  delayMs = ACTIVITIES_MINIMAP_IDLE_DELAY_MS,
+  idleTimeoutMs = ACTIVITIES_MINIMAP_IDLE_TIMEOUT_MS,
 }: {
   ready?: boolean;
   title?: string;
-  actionLabel?: string;
-  routeSummary?: string;
+  delayMs?: number;
+  idleTimeoutMs?: number;
 }) {
-  const [interactiveRequested, setInteractiveRequested] = React.useState(false);
-  const shouldMountMap = ready && interactiveRequested;
+  const slotRef = React.useRef<HTMLDivElement>(null);
+  const [isInViewport, setIsInViewport] = React.useState(false);
+  const [shouldMountMap, setShouldMountMap] = React.useState(false);
+
+  const activateImmediately = React.useCallback(() => {
+    if (!ready || shouldMountMap) return;
+    setShouldMountMap(true);
+  }, [ready, shouldMountMap]);
+
+  React.useEffect(() => {
+    if (shouldMountMap || isInViewport) return;
+    const node = slotRef.current;
+    if (!node || typeof IntersectionObserver === "undefined") {
+      setIsInViewport(true);
+      return;
+    }
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          setIsInViewport(true);
+          observer.disconnect();
+        }
+      },
+      { rootMargin: "120px" },
+    );
+
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [isInViewport, shouldMountMap]);
+
+  React.useEffect(() => {
+    if (!ready || !isInViewport || shouldMountMap) return;
+
+    const idleWindow = window as IdleWindow;
+    let delayTimer: number | null = null;
+    let fallbackTimer: number | null = null;
+    let idleHandle: number | null = null;
+
+    const scheduleIdleMount = () => {
+      if (typeof idleWindow.requestIdleCallback === "function") {
+        idleHandle = idleWindow.requestIdleCallback(
+          () => {
+            idleHandle = null;
+            setShouldMountMap(true);
+          },
+          { timeout: idleTimeoutMs },
+        );
+        return;
+      }
+
+      fallbackTimer = window.setTimeout(() => {
+        fallbackTimer = null;
+        setShouldMountMap(true);
+      }, ACTIVITIES_MINIMAP_IDLE_FALLBACK_MS);
+    };
+
+    delayTimer = window.setTimeout(() => {
+      delayTimer = null;
+      scheduleIdleMount();
+    }, delayMs);
+
+    return () => {
+      if (delayTimer !== null) {
+        window.clearTimeout(delayTimer);
+      }
+      if (fallbackTimer !== null) {
+        window.clearTimeout(fallbackTimer);
+      }
+      if (idleHandle !== null) {
+        idleWindow.cancelIdleCallback?.(idleHandle);
+      }
+    };
+  }, [delayMs, idleTimeoutMs, isInViewport, ready, shouldMountMap]);
 
   return (
-    <div className="relative h-[200px] overflow-hidden rounded-control bg-surface pc:h-[144px]">
-      {shouldMountMap ? (
-        <ActivitiesMiniMap />
-      ) : (
-        <div
-          data-testid="activities-minimap-placeholder"
-          className="relative h-full w-full overflow-hidden rounded-control bg-surface"
-        >
-          <StaticRoutePreviewSvg />
-          {title ? (
-            <div className="pointer-events-none absolute left-3 top-2 flex items-center gap-2 pc:hidden">
-              <span className="rounded-control bg-card/90 px-2 py-1 text-caption font-medium text-foreground shadow-card">
-                {title}
-              </span>
-            </div>
-          ) : null}
-          {routeSummary ? (
-            <div className="pointer-events-none absolute bottom-2 left-3 hidden pc:block">
-              <span className="rounded-control bg-card/90 px-2 py-1 text-caption text-muted-foreground shadow-card">
-                {routeSummary}
-              </span>
-            </div>
-          ) : null}
-          <div className="absolute bottom-2 right-2">
-            <button
-              type="button"
-              data-testid="activities-minimap-activate"
-              aria-label={actionLabel}
-              disabled={!ready}
-              onClick={() => setInteractiveRequested(true)}
-              className="inline-flex h-7 items-center gap-2 rounded-control bg-card/95 px-3 text-caption font-medium text-foreground shadow-card transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60"
-            >
-              <HugeIcon
-                icon={MapsLocation01Icon}
-                className="h-3.5 w-3.5 text-muted-foreground"
-                aria-hidden="true"
-              />
-              <span>{actionLabel}</span>
-            </button>
-          </div>
-        </div>
-      )}
+    <div
+      ref={slotRef}
+      data-testid="activities-minimap-slot"
+      tabIndex={shouldMountMap ? undefined : 0}
+      aria-label={!shouldMountMap ? title : undefined}
+      onPointerEnter={activateImmediately}
+      onClick={activateImmediately}
+      onFocus={activateImmediately}
+      style={{ contain: "layout style paint" }}
+      className="relative h-[200px] overflow-hidden rounded-control bg-muted/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring pc:h-[144px]"
+    >
+      {shouldMountMap ? <ActivitiesMiniMap /> : <ActivitiesMiniMapFallback />}
     </div>
   );
 }

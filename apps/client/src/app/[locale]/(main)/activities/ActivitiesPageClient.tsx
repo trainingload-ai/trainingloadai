@@ -366,11 +366,6 @@ export function ActivitiesPageClient({
     }
   };
 
-  const activityCount = React.useMemo(
-    () => items.filter((item) => item.kind === "activity").length,
-    [items],
-  );
-
   React.useEffect(() => {
     if (!nextCursor || isFetchingMore || isRefreshing) return;
     const scrollElement = getFeedScrollElement();
@@ -613,12 +608,6 @@ export function ActivitiesPageClient({
               <DeferredActivitiesMiniMap
                 ready={!isRefreshing}
                 title={t("map.description")}
-                actionLabel={t("map.open")}
-                routeSummary={
-                  activityCount > 0
-                    ? t("statsCard.subtitle", { count: activityCount })
-                    : undefined
-                }
               />
             </div>
           </Panel>
