@@ -16,6 +16,8 @@ const mocks = vi.hoisted(() => ({
   routerPrefetch: vi.fn(),
   getActivityTimeline: vi.fn(),
   warmV2ActivitiesFeed: vi.fn(),
+  virtualizerMeasure: vi.fn(),
+  lastVirtualizerOptions: null as Record<string, any> | null,
 }));
 
 vi.mock("@/i18n/navigation", () => ({
@@ -63,17 +65,34 @@ vi.mock("@/hooks/use-mobile", () => ({
 }));
 
 vi.mock("@tanstack/react-virtual", () => ({
-  useVirtualizer: ({ count }: { count: number }) => ({
-    getVirtualItems: () =>
-      Array.from({ length: count }, (_, index) => ({
+  useVirtualizer: (options: {
+    count: number;
+    estimateSize?: (index: number) => number;
+    gap?: number;
+    getItemKey?: (index: number) => string | number;
+  }) => {
+    mocks.lastVirtualizerOptions = options;
+    const gap = options.gap ?? 0;
+    let cursor = 0;
+    const items = Array.from({ length: options.count }, (_, index) => {
+      const size = options.estimateSize ? options.estimateSize(index) : 112;
+      const start = cursor;
+      cursor += size + gap;
+      return {
         index,
-        start: index * 162,
-        size: 162,
-      })),
-    getTotalSize: () => count * 162,
-    measure: vi.fn(),
-    measureElement: vi.fn(),
-  }),
+        key: options.getItemKey ? options.getItemKey(index) : index,
+        start,
+        size,
+      };
+    });
+    const totalSize = items.length > 0 ? cursor - gap : 0;
+    return {
+      getVirtualItems: () => items,
+      getTotalSize: () => totalSize,
+      measure: mocks.virtualizerMeasure,
+      measureElement: vi.fn(),
+    };
+  },
 }));
 
 vi.mock("./components/ActivityFeedCard", () => ({
@@ -209,5 +228,43 @@ describe("ActivitiesPageClient", () => {
         limit: 10,
       }),
     );
+  });
+
+  it("configures useVirtualizer with a 12px gap, stable item keys, accurate estimates, and never wipes caches via measure()", () => {
+    const items: ActivityTimelineItem[] = [
+      {
+        kind: "external_activity_mirror",
+        mirror: {
+          id: "mirror-1",
+          kind: "external_activity_mirror",
+          title: "Shadow Run",
+          startTime: "2026-12-10T07:00:00.000Z",
+          discoveredVia: "intervals_icu",
+          originProvider: "garmin",
+          status: "BLOCKED",
+          reason: "ORIGIN_CONNECTION_REQUIRED",
+          action: "MANAGE_CONNECTION",
+        },
+      },
+      ...makeItems(3),
+    ];
+
+    render(
+      <NextIntlClientProvider locale="zh" messages={zhMessages}>
+        <ActivitiesPageClient
+          initialItems={items}
+          initialNextCursor={null}
+          initialStatsPreview={{ rows: [] } as any}
+          statsPreviewRange={{ start: "2026-11-01", end: "2026-12-14" }}
+        />
+      </NextIntlClientProvider>,
+    );
+
+    expect(mocks.virtualizerMeasure).not.toHaveBeenCalled();
+    expect(mocks.lastVirtualizerOptions?.gap).toBe(12);
+    expect(mocks.lastVirtualizerOptions?.estimateSize(0)).toBe(148);
+    expect(mocks.lastVirtualizerOptions?.estimateSize(1)).toBe(112);
+    expect(mocks.lastVirtualizerOptions?.getItemKey(0)).toBe("mirror:mirror-1");
+    expect(mocks.lastVirtualizerOptions?.getItemKey(1)).toBe("activity:1:hash-1");
   });
 });

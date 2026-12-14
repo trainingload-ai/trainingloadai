@@ -156,6 +156,9 @@ function injectDevelopmentTimelineFixture(items: ActivityTimelineItem[]) {
 }
 
 const ACTIVITIES_TWO_COLUMN_MIN_WIDTH = 860;
+const ACTIVITIES_FEED_CARD_GAP_PX = 12;
+const ACTIVITY_CARD_ESTIMATED_HEIGHT_PX = 112;
+const MIRROR_CARD_ESTIMATED_HEIGHT_PX = 148;
 
 export function ActivitiesPageClient({
   initialItems,
@@ -268,23 +271,47 @@ export function ActivitiesPageClient({
     },
     [],
   );
+  const getVirtualItemKey = React.useCallback(
+    (index: number) => {
+      const item = items[index];
+      return item ? timelineItemKey(item) : index;
+    },
+    [items],
+  );
+
+  const estimateVirtualItemSize = React.useCallback(
+    (index: number) =>
+      items[index]?.kind === "external_activity_mirror"
+        ? MIRROR_CARD_ESTIMATED_HEIGHT_PX
+        : ACTIVITY_CARD_ESTIMATED_HEIGHT_PX,
+    [items],
+  );
+
   const virtualizer = useVirtualizer({
     enabled: isDesktopFeed,
     count: items.length,
     getScrollElement: () => feedScrollRef.current,
-    estimateSize: () => 162,
+    getItemKey: getVirtualItemKey,
+    estimateSize: estimateVirtualItemSize,
+    gap: ACTIVITIES_FEED_CARD_GAP_PX,
     overscan: 8,
     measureElement:
       typeof window !== "undefined" && "HTMLElement" in window
-        ? (el) => el.getBoundingClientRect().height
+        ? (el, entry, instance) => {
+            const borderBlockSize = entry?.borderBoxSize?.[0]?.blockSize;
+            const rawHeight =
+              typeof borderBlockSize === "number" && borderBlockSize > 0
+                ? borderBlockSize
+                : el.getBoundingClientRect().height;
+            if (rawHeight > 0) {
+              return Math.ceil(rawHeight);
+            }
+            const index = instance.indexFromElement(el);
+            return instance.options.estimateSize(index >= 0 ? index : 0);
+          }
         : undefined,
   });
   const virtualItems = virtualizer.getVirtualItems();
-
-  React.useEffect(() => {
-    if (!isDesktopFeed) return;
-    virtualizer.measure();
-  }, [isDesktopFeed, mainContainerWidth, virtualizer]);
 
   const refreshFeed = React.useCallback(async () => {
     if (isRefreshing) return;
@@ -502,17 +529,17 @@ export function ActivitiesPageClient({
                         : t("feed.pullToRefresh")}
                   </div>
                   {!isDesktopFeed ? (
-                    <div className="space-y-2">
+                    <div className="space-y-3">
                       {items.map((item, index) =>
                         item.kind === "external_activity_mirror" ? (
                           <ExternalActivityMirrorCard
-                            key={`mirror-${item.mirror.id}`}
+                            key={timelineItemKey(item)}
                             mirror={item.mirror}
                             t={t}
                             onRetried={() => void refreshFeed()}
                           />
                         ) : (
-                          <div key={`activity-${item.activity.id}`}>
+                          <div key={timelineItemKey(item)}>
                             <ActivityFeedCard
                               sportCatalog={sportCatalog}
                               activity={item.activity}
@@ -538,14 +565,10 @@ export function ActivitiesPageClient({
                         if (!item) return null;
                         return (
                           <div
-                            key={
-                              item.kind === "activity"
-                                ? `activity-${item.activity.id}`
-                                : `mirror-${item.mirror.id}`
-                            }
+                            key={timelineItemKey(item)}
                             data-index={vi.index}
                             ref={virtualizer.measureElement}
-                            className="absolute left-0 top-0 w-full pb-2"
+                            className="absolute left-0 top-0 w-full"
                             style={{ transform: `translateY(${vi.start}px)` }}
                           >
                             {item.kind === "external_activity_mirror" ? (

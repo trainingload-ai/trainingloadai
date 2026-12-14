@@ -95,7 +95,7 @@ export default function V2ActivitiesLoading() {
               <Skeleton className="h-4 w-20" />
               <Skeleton className="h-4 w-16" />
             </div>
-            <div className="space-y-2 pc:flex-1 pc:overflow-clip">
+            <div className="space-y-3 pc:flex-1 pc:overflow-clip">
               {Array.from({ length: 5 }).map((_, index) => (
                 <ActivityCardSkeleton key={index} />
               ))}
