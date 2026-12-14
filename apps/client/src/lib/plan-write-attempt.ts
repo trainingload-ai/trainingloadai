@@ -26,7 +26,6 @@ type StoredTemplateAttempt = {
 };
 
 const STORAGE_PREFIX = "tl:web:template-import-attempt:v1:";
-const ATTEMPT_TTL_MS = 23 * 60 * 60 * 1000;
 const memoryAttempts = new Map<string, StoredTemplateAttempt>();
 
 export function generateIdempotencyKey(): string {
@@ -68,8 +67,9 @@ export function buildTemplateImportAttemptKey(
   input: TemplateImportAttemptInput,
 ): string {
   const sortedDays = [...input.preferredWeekdays].sort((a, b) => a - b);
+  const scope = input.accountScope?.trim() || "default";
   return `${STORAGE_PREFIX}${JSON.stringify({
-    scope: input.accountScope ?? "default",
+    scope,
     slug: input.slug,
     variantId: input.variantId ?? null,
     startDate: input.startDate,
@@ -82,11 +82,7 @@ export function buildTemplateImportAttemptKey(
 function readStoredAttempt(key: string): StoredTemplateAttempt | null {
   const fromMemory = memoryAttempts.get(key);
   if (fromMemory) {
-    if (Date.now() - fromMemory.createdAt > ATTEMPT_TTL_MS) {
-      memoryAttempts.delete(key);
-    } else {
-      return fromMemory;
-    }
+    return fromMemory;
   }
   const storage = getStorage();
   if (!storage) return null;
@@ -94,11 +90,7 @@ function readStoredAttempt(key: string): StoredTemplateAttempt | null {
     const raw = storage.getItem(key);
     if (!raw) return null;
     const parsed = JSON.parse(raw) as StoredTemplateAttempt;
-    if (
-      !parsed?.previewToken ||
-      typeof parsed.createdAt !== "number" ||
-      Date.now() - parsed.createdAt > ATTEMPT_TTL_MS
-    ) {
+    if (!parsed?.previewToken || typeof parsed.createdAt !== "number") {
       storage.removeItem(key);
       return null;
     }
@@ -150,12 +142,8 @@ export function clearPendingTemplateImportAttempts() {
 
 function isPreviewGoneError(err: unknown): boolean {
   if (!err || typeof err !== "object") return false;
-  const record = err as { status?: number; statusCode?: number; message?: string };
-  if (record.status === 410 || record.statusCode === 410) return true;
-  if (typeof record.message === "string") {
-    return /no longer available|expired|410/i.test(record.message);
-  }
-  return false;
+  const record = err as { status?: number; statusCode?: number };
+  return record.status === 410 || record.statusCode === 410;
 }
 
 export async function executeIdempotentTemplateImport(

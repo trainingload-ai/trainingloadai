@@ -1261,4 +1261,368 @@ describe("CoachPendingChangesBar grouped entity proposals (G7 + G10)", () => {
 
     unmount();
   });
+
+  it("blocks confirmation and reopens details when draft revision drifts during conflict token refresh (A-P1-2 / R4)", async () => {
+    const reviewedDraft = {
+      id: "draft-r4-1",
+      planId: "plan-r4",
+      title: "Primary Plan",
+      stage: "READY" as const,
+      revision: 5,
+      review: {
+        adjustmentId: "draft-r4-1",
+        versionId: "ver-5",
+        revision: 5,
+      },
+      updatedAt: "2026-12-14T08:00:00.000Z",
+      progress: { completed: 1, total: 1 },
+      edits: [
+        {
+          kind: "ADD" as const,
+          candidateKey: "cand-18",
+          targetDate: "2026-12-18",
+          workout: {
+            sportType: "RUN",
+            name: "Threshold Run",
+            definition: {
+              kind: "ENDURANCE" as const,
+              version: 1 as const,
+              source: "TEXT" as const,
+              text: "30m tempo",
+            },
+          },
+        },
+      ],
+      workouts: {},
+      afterWorkouts: {
+        "cand-18": {
+          id: "cand-18",
+          name: "Threshold Run",
+          sportType: "RUN",
+          scheduledDate: "2026-12-18",
+        },
+      },
+      calendarContext: { markers: [], competitions: [], conflicts: [] },
+    };
+    const mutatedDraft = {
+      ...reviewedDraft,
+      revision: 7,
+      review: {
+        adjustmentId: "draft-r4-1",
+        versionId: "ver-7",
+        revision: 7,
+      },
+      edits: [
+        ...reviewedDraft.edits,
+        {
+          kind: "DELETE" as const,
+          workoutId: "wk-unseen-delete",
+          expectedRevision: 2,
+        },
+      ],
+      workouts: {
+        "wk-unseen-delete": {
+          id: "wk-unseen-delete",
+          name: "Long Run To Delete",
+          sportType: "RUN",
+          scheduledDate: "2026-12-20",
+        },
+      },
+      calendarContext: {
+        markers: [],
+        competitions: [],
+        conflicts: [{ date: "2026-12-18", kind: "INJURED" as const }],
+        confirmationToken: "token-for-v7-must-never-be-submitted",
+      },
+    };
+    const injuredMarker: CoachPendingEntityProposal = {
+      id: "prop-injured-r4",
+      category: "dayMarkers",
+      decisionType: "ENTITY_DAY_MARKER_UPDATE",
+      state: "PROPOSED",
+      summary: "Mark 2026-12-18 as INJURED",
+      payload: {
+        kind: "day_marker_update",
+        dates: ["2026-12-18"],
+        type: "INJURED",
+        note: "Left knee",
+      },
+      createdAt: "2026-12-14T08:00:00.000Z",
+    };
+
+    mocks.fetchPendingEntityProposals.mockResolvedValue([injuredMarker]);
+    mocks.listCalendarWorkingDrafts.mockResolvedValue([
+      {
+        id: reviewedDraft.id,
+        planId: reviewedDraft.planId,
+        title: reviewedDraft.title,
+        stage: reviewedDraft.stage,
+        revision: reviewedDraft.revision,
+        updatedAt: reviewedDraft.updatedAt,
+      },
+    ]);
+    mocks.getCalendarWorkingDraft
+      .mockResolvedValueOnce(reviewedDraft)
+      .mockResolvedValue(mutatedDraft);
+
+    const { container } = renderBar();
+
+    await screen.findByText(/1 conflicts/i);
+    fireEvent.click(screen.getByRole("button", { name: /Confirm changes/i }));
+
+    await screen.findByRole("alertdialog");
+    fireEvent.click(
+      screen.getByRole("button", { name: /Accept conflicts and confirm/i }),
+    );
+
+    await waitFor(() => {
+      expect(toast.error).toHaveBeenCalledWith(
+        "The draft changed elsewhere. The latest version has been loaded.",
+      );
+    });
+    expect(mocks.writeCalendarWorkingDraft).not.toHaveBeenCalled();
+    expect(mocks.confirmPendingEntityProposals).not.toHaveBeenCalled();
+    await waitFor(() => {
+      expect(container.querySelector("[data-coach-pending-popover]")).not.toBeNull();
+    });
+    expect(await screen.findByText(/Long Run To Delete/i)).toBeTruthy();
+  });
+
+  it("blocks confirmation when same-revision draft edits fingerprint changes during conflict token refresh (A-P1-2 / R4)", async () => {
+    const reviewedDraft = {
+      id: "draft-r4-edits",
+      planId: "plan-r4-edits",
+      title: "Primary Plan",
+      stage: "READY" as const,
+      revision: 5,
+      review: {
+        adjustmentId: "draft-r4-edits",
+        versionId: "ver-5",
+        revision: 5,
+      },
+      updatedAt: "2026-12-14T08:00:00.000Z",
+      progress: { completed: 1, total: 1 },
+      edits: [
+        {
+          kind: "ADD" as const,
+          candidateKey: "cand-18",
+          targetDate: "2026-12-18",
+          workout: {
+            sportType: "RUN",
+            name: "Easy Run",
+            definition: {
+              kind: "ENDURANCE" as const,
+              version: 1 as const,
+              source: "TEXT" as const,
+              text: "30m easy",
+            },
+          },
+        },
+      ],
+      workouts: {},
+      afterWorkouts: {
+        "cand-18": {
+          id: "cand-18",
+          name: "Easy Run",
+          sportType: "RUN",
+          scheduledDate: "2026-12-18",
+        },
+      },
+      calendarContext: { markers: [], competitions: [], conflicts: [] },
+    };
+    const tamperedSameRevisionDraft = {
+      ...reviewedDraft,
+      edits: [
+        {
+          kind: "ADD" as const,
+          candidateKey: "cand-18",
+          targetDate: "2026-12-18",
+          workout: {
+            sportType: "RUN",
+            name: "Unexpected All-Out Intervals",
+            definition: {
+              kind: "ENDURANCE" as const,
+              version: 1 as const,
+              source: "TEXT" as const,
+              text: "10x1000m max",
+            },
+          },
+        },
+      ],
+      calendarContext: {
+        markers: [],
+        competitions: [],
+        conflicts: [{ date: "2026-12-18", kind: "INJURED" as const }],
+        confirmationToken: "token-for-tampered-edits",
+      },
+    };
+    const injuredMarker: CoachPendingEntityProposal = {
+      id: "prop-injured-edits",
+      category: "dayMarkers",
+      decisionType: "ENTITY_DAY_MARKER_UPDATE",
+      state: "PROPOSED",
+      summary: "Mark 2026-12-18 as INJURED",
+      payload: {
+        kind: "day_marker_update",
+        dates: ["2026-12-18"],
+        type: "INJURED",
+        note: null,
+      },
+      createdAt: "2026-12-14T08:00:00.000Z",
+    };
+
+    mocks.fetchPendingEntityProposals.mockResolvedValue([injuredMarker]);
+    mocks.listCalendarWorkingDrafts.mockResolvedValue([
+      {
+        id: reviewedDraft.id,
+        planId: reviewedDraft.planId,
+        title: reviewedDraft.title,
+        stage: reviewedDraft.stage,
+        revision: reviewedDraft.revision,
+        updatedAt: reviewedDraft.updatedAt,
+      },
+    ]);
+    mocks.getCalendarWorkingDraft
+      .mockResolvedValueOnce(reviewedDraft)
+      .mockResolvedValue(tamperedSameRevisionDraft);
+
+    renderBar();
+
+    await screen.findByText(/1 conflicts/i);
+    fireEvent.click(screen.getByRole("button", { name: /Confirm changes/i }));
+    await screen.findByRole("alertdialog");
+    fireEvent.click(
+      screen.getByRole("button", { name: /Accept conflicts and confirm/i }),
+    );
+
+    await waitFor(() => {
+      expect(toast.error).toHaveBeenCalledWith(
+        "The draft changed elsewhere. The latest version has been loaded.",
+      );
+    });
+    expect(mocks.writeCalendarWorkingDraft).not.toHaveBeenCalled();
+    expect(mocks.confirmPendingEntityProposals).not.toHaveBeenCalled();
+  });
+
+  it("proceeds with refreshed conflict confirmation token when id, revision, edits, and conflicts match exactly", async () => {
+    const reviewedDraft = {
+      id: "draft-r4-ok",
+      planId: "plan-r4-ok",
+      title: "Primary Plan",
+      stage: "READY" as const,
+      revision: 5,
+      review: {
+        adjustmentId: "draft-r4-ok",
+        versionId: "ver-5",
+        revision: 5,
+      },
+      updatedAt: "2026-12-14T08:00:00.000Z",
+      progress: { completed: 1, total: 1 },
+      edits: [
+        {
+          kind: "ADD" as const,
+          candidateKey: "cand-18",
+          targetDate: "2026-12-18",
+          workout: {
+            sportType: "RUN",
+            name: "Threshold Run",
+            definition: {
+              kind: "ENDURANCE" as const,
+              version: 1 as const,
+              source: "TEXT" as const,
+              text: "30m tempo",
+            },
+          },
+        },
+      ],
+      workouts: {},
+      afterWorkouts: {
+        "cand-18": {
+          id: "cand-18",
+          name: "Threshold Run",
+          sportType: "RUN",
+          scheduledDate: "2026-12-18",
+        },
+      },
+      calendarContext: { markers: [], competitions: [], conflicts: [] },
+    };
+    const refreshedSameDraft = {
+      ...reviewedDraft,
+      calendarContext: {
+        markers: [],
+        competitions: [],
+        conflicts: [{ date: "2026-12-18", kind: "INJURED" as const }],
+        confirmationToken: "valid-token-for-v5",
+      },
+    };
+    const injuredMarker: CoachPendingEntityProposal = {
+      id: "prop-injured-ok",
+      category: "dayMarkers",
+      decisionType: "ENTITY_DAY_MARKER_UPDATE",
+      state: "PROPOSED",
+      summary: "Mark 2026-12-18 as INJURED",
+      payload: {
+        kind: "day_marker_update",
+        dates: ["2026-12-18"],
+        type: "INJURED",
+        note: null,
+      },
+      createdAt: "2026-12-14T08:00:00.000Z",
+    };
+
+    mocks.fetchPendingEntityProposals
+      .mockResolvedValueOnce([injuredMarker])
+      .mockResolvedValue([]);
+    mocks.listCalendarWorkingDrafts
+      .mockResolvedValueOnce([
+        {
+          id: reviewedDraft.id,
+          planId: reviewedDraft.planId,
+          title: reviewedDraft.title,
+          stage: reviewedDraft.stage,
+          revision: reviewedDraft.revision,
+          updatedAt: reviewedDraft.updatedAt,
+        },
+      ])
+      .mockResolvedValue([]);
+    mocks.getCalendarWorkingDraft
+      .mockResolvedValueOnce(reviewedDraft)
+      .mockResolvedValueOnce(refreshedSameDraft)
+      .mockResolvedValue(null);
+    mocks.writeCalendarWorkingDraft.mockResolvedValueOnce({
+      ...refreshedSameDraft,
+      stage: "APPLIED",
+      revision: 6,
+    });
+    mocks.confirmPendingEntityProposals.mockResolvedValueOnce({
+      appliedIds: [injuredMarker.id],
+      failed: [],
+    });
+
+    renderBar();
+
+    await screen.findByText(/1 conflicts/i);
+    fireEvent.click(screen.getByRole("button", { name: /Confirm changes/i }));
+    await screen.findByRole("alertdialog");
+    fireEvent.click(
+      screen.getByRole("button", { name: /Accept conflicts and confirm/i }),
+    );
+
+    await waitFor(() => {
+      expect(mocks.writeCalendarWorkingDraft).toHaveBeenCalledWith(
+        expect.objectContaining({
+          id: "draft-r4-ok",
+          revision: 5,
+        }),
+        "confirm",
+        undefined,
+        undefined,
+        "valid-token-for-v5",
+        [injuredMarker.id],
+      );
+      expect(mocks.confirmPendingEntityProposals).toHaveBeenCalledWith([
+        injuredMarker.id,
+      ]);
+    });
+  });
 });

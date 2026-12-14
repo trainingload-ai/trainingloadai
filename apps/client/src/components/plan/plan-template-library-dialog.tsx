@@ -29,6 +29,7 @@ import {
   type RunPlanTemplateGoal,
 } from "@/api/plan-templates";
 import { executeIdempotentTemplateImport } from "@/lib/plan-write-attempt";
+import { useViewerSession } from "@/public-demo/use-viewer-session";
 import { useCoachPanel } from "@/components/coach-panel/CoachPanelProvider";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -166,6 +167,7 @@ export function PlanTemplateLibraryDialog({
   const t = useTranslations("V2PlansPage.templateLibraryDialog");
   const isMobile = useIsMobile();
   const queryClient = useQueryClient();
+  const { data: session } = useViewerSession();
   const coachPanel = useCoachPanel();
 
   const [goal, setGoal] = useState<RunPlanTemplateGoal>("5K");
@@ -288,6 +290,7 @@ export function PlanTemplateLibraryDialog({
           locale,
           variantId,
           longRunWeekday: Math.max(...sortedDays),
+          accountScope: session?.user?.id,
         });
       } catch (err) {
         if (

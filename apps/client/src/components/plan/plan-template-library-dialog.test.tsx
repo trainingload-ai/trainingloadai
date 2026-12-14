@@ -15,12 +15,23 @@ import zhHantMessages from "../../../../../packages/messages/client-core/zh-hant
 import type { PlanTemplateCard, PlanTemplateDetail } from "@/api/plan-templates";
 import { formatTemplateWeekTitle } from "./plan-template-dialog-model";
 import { PlanTemplateLibraryDialog } from "./plan-template-library-dialog";
+import { clearPendingTemplateImportAttempts } from "@/lib/plan-write-attempt";
 
 const listPlanTemplatesMock = vi.fn();
 const getPlanTemplateMock = vi.fn();
 const createPlanTemplatePreviewMock = vi.fn();
 const instantiatePlanTemplateMock = vi.fn();
 const openWithPromptMock = vi.fn();
+const viewerSessionState = { userId: "user-a" as string | undefined };
+
+vi.mock("@/public-demo/use-viewer-session", () => ({
+  useViewerSession: () => ({
+    data: viewerSessionState.userId
+      ? { user: { id: viewerSessionState.userId } }
+      : null,
+    isPending: false,
+  }),
+}));
 
 vi.mock("@/components/coach-panel/CoachPanelProvider", () => ({
   useCoachPanel: () => ({ openWithPrompt: openWithPromptMock }),
@@ -43,6 +54,8 @@ vi.mock("@/api/plan-templates", () => ({
 
 afterEach(() => {
   cleanup();
+  clearPendingTemplateImportAttempts();
+  viewerSessionState.userId = "user-a";
   vi.clearAllMocks();
 });
 
@@ -457,5 +470,64 @@ describe("PlanTemplateLibraryDialog", () => {
         name: zhHantMessages.V2PlansPage.templateLibraryDialog.goalHalfMarathon,
       }),
     ).toBeInTheDocument();
+  });
+
+  it("isolates template import preview tokens per signed-in user across same-tab account switches (A-P2-1 / ST-3)", async () => {
+    const detail8w = makeTemplateDetail(
+      "8w",
+      8,
+      "第 1 周：基础",
+      "对话强度轻松跑 · 30 分钟",
+    );
+    listPlanTemplatesMock.mockResolvedValue({ templates: [SAMPLE_CARD] });
+    getPlanTemplateMock.mockResolvedValue({ template: detail8w });
+    createPlanTemplatePreviewMock
+      .mockResolvedValueOnce({
+        previewToken: "tok_dialog_user_a",
+        startDate: "2026-12-21",
+        calendar: [{ date: "2026-12-22" }],
+      })
+      .mockResolvedValueOnce({
+        previewToken: "tok_dialog_user_b",
+        startDate: "2026-12-21",
+        calendar: [{ date: "2026-12-22" }],
+      });
+    instantiatePlanTemplateMock
+      .mockRejectedValueOnce(new Error("Temporary failure for user A"))
+      .mockResolvedValueOnce({
+        plan: { id: "plan-user-b", title: "Primary", status: "ACTIVE" },
+        reused: false,
+      });
+
+    // Account A attempts import and fails after preview creation.
+    viewerSessionState.userId = "user-a";
+    const firstRender = renderDialog();
+    fireEvent.click(await screen.findByText(SAMPLE_CARD.title));
+    await screen.findByText("第 1 周 · 基础");
+    fireEvent.click(screen.getByRole("button", { name: "直接导入到我的计划" }));
+
+    await waitFor(() => {
+      expect(instantiatePlanTemplateMock).toHaveBeenCalledWith(
+        "first-5k",
+        "tok_dialog_user_a",
+      );
+    });
+    firstRender.unmount();
+
+    // Same tab switches to Account B and imports the same template -> must NOT reuse user A's token.
+    viewerSessionState.userId = "user-b";
+    renderDialog();
+    fireEvent.click(await screen.findByText(SAMPLE_CARD.title));
+    await screen.findByText("第 1 周 · 基础");
+    fireEvent.click(screen.getByRole("button", { name: "直接导入到我的计划" }));
+
+    await waitFor(() => {
+      expect(createPlanTemplatePreviewMock).toHaveBeenCalledTimes(2);
+      expect(instantiatePlanTemplateMock).toHaveBeenNthCalledWith(
+        2,
+        "first-5k",
+        "tok_dialog_user_b",
+      );
+    });
   });
 });

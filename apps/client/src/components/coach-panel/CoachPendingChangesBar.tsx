@@ -126,6 +126,62 @@ type PendingChangeCategoryGroup = {
   content: ReactNode;
 };
 
+function canonicalizeEditValue(value: unknown): unknown {
+  if (Array.isArray(value)) {
+    return value.map(canonicalizeEditValue);
+  }
+  if (value && typeof value === "object") {
+    const record = value as Record<string, unknown>;
+    const sorted: Record<string, unknown> = {};
+    for (const key of Object.keys(record).sort()) {
+      const next = record[key];
+      if (next !== undefined) {
+        sorted[key] = canonicalizeEditValue(next);
+      }
+    }
+    return sorted;
+  }
+  return value;
+}
+
+export function calendarWorkingDraftEditsFingerprint(
+  edits: CalendarWorkingDraft["edits"],
+): string {
+  return JSON.stringify(
+    edits.map((edit) => JSON.stringify(canonicalizeEditValue(edit))).sort(),
+  );
+}
+
+function isSameReviewedCalendarDraft(
+  reviewed: CalendarWorkingDraft,
+  refreshed: CalendarWorkingDraft | null,
+): refreshed is CalendarWorkingDraft {
+  if (!refreshed) return false;
+  if (refreshed.id !== reviewed.id) return false;
+  if (refreshed.revision !== reviewed.revision) return false;
+  if (refreshed.stage !== reviewed.stage) return false;
+  if (!canConfirmCalendarWorkingDraft(refreshed)) return false;
+  return (
+    calendarWorkingDraftEditsFingerprint(refreshed.edits) ===
+    calendarWorkingDraftEditsFingerprint(reviewed.edits)
+  );
+}
+
+function conflictIdentityKey(conflict: CalendarDateConflict): string {
+  return `${conflict.date}:${conflict.kind}:${conflict.title ?? ""}`;
+}
+
+function hasUnreviewedCalendarConflicts(
+  reviewedConflicts: CalendarDateConflict[],
+  refreshedConflicts: CalendarDateConflict[] | undefined,
+): boolean {
+  if (!refreshedConflicts?.length) return false;
+  const reviewedKeys = new Set(reviewedConflicts.map(conflictIdentityKey));
+  return refreshedConflicts.some(
+    (conflict) => !reviewedKeys.has(conflictIdentityKey(conflict)),
+  );
+}
+
 function groupConflictsByDate(
   conflicts: CalendarDateConflict[],
 ): Record<string, CalendarDateConflict[]> {
@@ -388,7 +444,10 @@ export function CoachPendingChangesBar({
 
   const currentBatchSignature = JSON.stringify({
     drafts: working
-      .map((d) => `${d.id}:${d.revision}:${d.edits.length}`)
+      .map(
+        (d) =>
+          `${d.id}:${d.revision}:${calendarWorkingDraftEditsFingerprint(d.edits)}`,
+      )
       .sort(),
     proposals: pendingProposals
       .map((p) => pendingEntityProposalFingerprint(p))
@@ -584,8 +643,9 @@ export function CoachPendingChangesBar({
           if (
             action === "confirm" &&
             !targetDraft.calendarContext?.confirmationToken &&
-            batchProposalIds.length > 0 &&
-            overlayBatchCalendarConflicts({
+            batchProposalIds.length > 0
+          ) {
+            const reviewedConflicts = overlayBatchCalendarConflicts({
               targetDates: targetDraft.edits.flatMap((e) =>
                 e.kind === "ADD" || e.kind === "UPDATE" ? [e.targetDate] : [],
               ),
@@ -593,11 +653,68 @@ export function CoachPendingChangesBar({
               baseCompetitions: targetDraft.calendarContext?.competitions,
               baseConflicts: targetDraft.calendarContext?.conflicts,
               proposals: selection.proposals,
-            }).length > 0
-          ) {
-            const refreshed = await getCalendarWorkingDraft(targetDraft.planId);
-            if (refreshed && refreshed.id === targetDraft.id) {
-              targetDraft = refreshed;
+            });
+            if (reviewedConflicts.length > 0) {
+              const refreshed = await getCalendarWorkingDraft(
+                targetDraft.planId,
+              );
+              if (
+                !isSameReviewedCalendarDraft(targetDraft, refreshed) ||
+                hasUnreviewedCalendarConflicts(
+                  reviewedConflicts,
+                  refreshed.calendarContext?.conflicts,
+                )
+              ) {
+                const finalized =
+                  !refreshed ||
+                  refreshed.edits.length === 0 ||
+                  ["APPLIED", "DISCARDED"].includes(refreshed.stage);
+                queryClient.setQueryData(
+                  calendarWorkingDraftKey(targetDraft.planId),
+                  finalized ? null : refreshed,
+                );
+                if (finalized) {
+                  queryClient.setQueryData<Array<{ id: string }>>(
+                    ["calendar-working-drafts"],
+                    (current) =>
+                      current?.filter((item) => item.id !== targetDraft.id) ??
+                      current,
+                  );
+                } else {
+                  queryClient.setQueryData<
+                    Array<{
+                      id: string;
+                      planId: string;
+                      title: string;
+                      stage: CalendarWorkingDraft["stage"];
+                      revision: number;
+                      updatedAt: string;
+                    }>
+                  >(["calendar-working-drafts"], (current) =>
+                    current?.map((item) =>
+                      item.planId === targetDraft.planId
+                        ? {
+                            ...item,
+                            id: refreshed.id,
+                            title: refreshed.title,
+                            stage: refreshed.stage,
+                            revision: refreshed.revision,
+                            updatedAt: refreshed.updatedAt,
+                          }
+                        : item,
+                    ) ?? current,
+                  );
+                }
+                throw new ApiFetchError(
+                  "Draft changed before conflict confirmation token refresh",
+                  409,
+                  "CALENDAR_DRAFT_CHANGED",
+                );
+              }
+              targetDraft = {
+                ...targetDraft,
+                calendarContext: refreshed.calendarContext,
+              };
             }
           }
           const next =
@@ -747,6 +864,12 @@ export function CoachPendingChangesBar({
         });
         return;
       }
+      if (classified.kind === "draft_changed") {
+        setConflictReview(null);
+        setDestructiveReview(null);
+        lastReviewedSignatureRef.current = null;
+        setExpanded(true);
+      }
       toast.error(t(workingDraftErrorMessageKey(classified.kind)));
     },
     onSettled: invalidatePendingQueries,
@@ -807,6 +930,12 @@ export function CoachPendingChangesBar({
         error instanceof ApiFetchError
           ? classifyCalendarDraftError(error)
           : { kind: "other" as const };
+      if (classified.kind === "draft_changed") {
+        setConflictReview(null);
+        setDestructiveReview(null);
+        lastReviewedSignatureRef.current = null;
+        setExpanded(true);
+      }
       toast.error(t(workingDraftErrorMessageKey(classified.kind)));
     },
     onSettled: invalidatePendingQueries,

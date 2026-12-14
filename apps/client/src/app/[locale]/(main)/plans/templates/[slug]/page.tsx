@@ -58,6 +58,7 @@ import { invalidateAfterPlanMutation } from "@/lib/query-invalidation";
 import { buildCalendarDateHref } from "@/lib/calendar-navigation";
 import { workoutDefinitionStepLines } from "@shared/plan-templates/workout-step-display";
 import { usePublicDemo } from "@/public-demo/public-demo-provider";
+import { useViewerSession } from "@/public-demo/use-viewer-session";
 
 const PlanTemplateWorkoutChart = dynamic(
   () =>
@@ -141,6 +142,7 @@ export default function PlanTemplateDetailPage() {
   const detailT = useTranslations("PlanTemplateDetail");
   const demoText = useGuestAccessText();
   const publicDemo = usePublicDemo();
+  const { data: session } = useViewerSession();
   const zh = locale.startsWith("zh");
   const router = useRouter();
   const queryClient = useQueryClient();
@@ -200,6 +202,7 @@ export default function PlanTemplateDetailPage() {
             ? (targetRaceWeekday ?? Math.max(...effectiveDays))
             : Math.max(...effectiveDays),
         targetRaceEventId: targetRaceEventId || undefined,
+        accountScope: session?.user?.id,
       });
     },
     onSuccess: async (value) => {
