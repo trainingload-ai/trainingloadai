@@ -6,7 +6,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 
 import { Button } from "@/components/ui/button";
-import { LOCALE_OPTIONS } from "@/lib/locale-options";
+import { isEnglishOnlyArticle, LOCALE_OPTIONS } from "@/lib/locale-options";
 import {
   dismissLocaleSuggestion,
   hasDismissedLocaleSuggestion,
@@ -46,6 +46,7 @@ export function LocaleSuggestion() {
 
   if (
     !suggestion ||
+    isEnglishOnlyArticle(pathname) ||
     suggestion.locale === locale ||
     suggestion.pathname !== pathname
   ) {

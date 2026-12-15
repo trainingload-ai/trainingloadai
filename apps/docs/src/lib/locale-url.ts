@@ -68,6 +68,7 @@ export const ENGLISH_ONLY_INDEXED_PATHS = [
   "/watts-per-kg-calculator",
   "/ironman-training-plan",
   "/triathlon-training-plan",
+  "/blog/hrv-numbers-by-age",
   "/blog/running-electrolytes",
 ] as const;
 

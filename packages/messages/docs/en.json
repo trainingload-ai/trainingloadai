@@ -1,4 +1,142 @@
 {
+  "hrvNumbersByAge": {
+    "metadata": {
+      "title": "HRV Chart by Age: RMSSD Ranges and Your Personal Baseline",
+      "description": "See HRV numbers by age from 10-second ECGs, compare a reading with your own 30-day baseline, and learn how Garmin, WHOOP, Oura and Apple Watch measure HRV.",
+      "keywords": [
+        "HRV chart by age",
+        "good HRV by age",
+        "average HRV by age",
+        "RMSSD",
+        "SDNN",
+        "heart rate variability"
+      ]
+    },
+    "title": "HRV chart by age: What’s a good number for you?",
+    "author": "Trainingload.ai Team",
+    "home": "Home",
+    "blog": "Blog",
+    "backlink": "HRV chart by age and personal baseline calculator",
+    "intro": "At ages 35–39, median HRV was 37.9 ms for women and 32.8 ms for men in a Dutch study of 10-second resting ECGs. For heart rate variability from a watch, use your own history.",
+    "jump": "See the full age chart",
+    "checker": {
+      "title": "Compare your HRV with your baseline",
+      "guide": "Use the example or enter your own readings. For the baseline, average the prior 30 days, excluding today.",
+      "age": "Age in years",
+      "today": "Today’s HRV (ms)",
+      "baseline": "30-day mean (ms, optional)",
+      "method": "Today’s measurement",
+      "ecg": "10-second resting ECG · RMSSD",
+      "wearable": "Wearable · RMSSD",
+      "sdnn": "Apple Health · SDNN",
+      "ageError": "Enter a whole number from 18 to 95.",
+      "readingError": "Enter a number from 5 to 250 ms.",
+      "baselineError": "Use 5 to 250 ms or leave this field blank.",
+      "same": "Both readings use the same metric, device, timing and recording length.",
+      "noMatch": "Confirm that both readings match before comparing them. If you’re unsure, leave the mean blank.",
+      "noBaseline": "Add your 30-day mean to see the difference.",
+      "delta": "Change from your 30-day mean",
+      "difference": "{value} ms",
+      "percent": "{value}%",
+      "ecgTitle": "Resting ECG reference · ages {band}",
+      "ecgResult": "Median RMSSD for women was {women} ms and for men was {men} ms.",
+      "outside": "The study’s oldest participant was 91. No age comparison is available.",
+      "wearableNote": "Wearable RMSSD uses a different recording window. Compare readings from the same feature on the same device.",
+      "sdnnNote": "Apple Health reports SDNN. Compare it only with your own matching SDNN readings. The age chart uses RMSSD.",
+      "privacy": "Your entries stay in this tab. A single change cannot diagnose illness or decide whether you should train.",
+      "reset": "Restore example",
+      "invalid": "Enter valid values to compare."
+    },
+    "age": {
+      "title": "HRV numbers by age from a 10-second ECG",
+      "study": "The Lifelines study in the northern Netherlands included 84,772 people aged 13–91 after excluding certain conditions, medications and unreliable recordings. The table shows the original age groups that include adults. The 15–19 group includes teenagers, and the 75+ group extends only to 91.",
+      "source": "Tegegne et al., Lifelines Cohort Study, Table 1",
+      "explanation": "The bold number is the median, the midpoint of the group. The numbers below it mark the 2nd and 98th percentiles. They describe how widely readings varied in this sample. They don’t define a healthy range or tell you your exact percentile.",
+      "caption": "Resting RMSSD in milliseconds (ms). Median and 2nd–98th percentiles by sex.",
+      "age": "Age",
+      "women": "Women",
+      "men": "Men",
+      "range": "{low}–{high}",
+      "band": "{min}–{max}",
+      "oldest": "{min}+",
+      "caution": "The oldest group had just 172 women and 140 men. Estimates near the ends of the distribution are especially uncertain in small groups. The study did not set separate targets for endurance athletes.",
+      "alt": "Median RMSSD from 10-second resting ECGs generally fell with age in both groups and changed less after 60. The table gives all values.",
+      "full": "Open the full-size chart",
+      "definition": "RMSSD measures how much the interval between heartbeats changes from one beat to the next. These readings come from 10-second resting electrocardiograms (ECGs)."
+    },
+    "chart": {
+      "title": "HRV chart by age",
+      "subtitle": "Median RMSSD (ms)  ·  10-second resting ECG",
+      "source": "Tegegne et al.  ·  Lifelines Cohort Study  ·  Table 1",
+      "brand": "Trainingload.ai",
+      "note": "These figures describe resting ECGs. Overnight wearable readings use a different method.",
+      "age": "Age (years)"
+    },
+    "baseline": {
+      "title": "What does normal HRV by age mean for you?",
+      "text": "A population average can’t show what’s usual for you. Imagine two runners who both record 58 ms overnight. For one, the last month averaged 64 ms, so today is 9.4% lower. For the other, it averaged 50 ms, so today is 16% higher. Neither percentage tells you how much the runner’s HRV usually fluctuates.",
+      "how": "To calculate the change, subtract your 30-day mean from today’s value, divide by the mean and multiply by 100. We use 30 days as a convenient window. Your device may define its baseline differently.",
+      "trend": "Compare several days of readings taken under similar conditions. A seven-day average can help you see whether a change persists. If you switch devices, start a new series."
+    },
+    "devices": {
+      "title": "Why Garmin, Apple Watch, WHOOP and Oura can differ",
+      "text": "RMSSD stands for root mean square of successive differences. It emphasizes changes between consecutive normal beat intervals. SDNN is the standard deviation of all normal beat intervals in a recording. Both use milliseconds, but there’s no fixed conversion.",
+      "caption": "How each device summarizes HRV",
+      "device": "Device or feature",
+      "measurement": "What the value represents",
+      "rows": {
+        "garmin": {
+          "name": "Garmin",
+          "detail": "Health Snapshot reports RMSSD and SDRR separately. HRV Status compares a seven-day average of overnight readings with a personal range.",
+          "more": "HRV Status"
+        },
+        "apple": {
+          "name": "Apple Watch",
+          "detail": "Apple Health stores automatic Apple Watch HRV samples as SDNN. Check the metric label before comparing another app’s reading."
+        },
+        "whoop": {
+          "name": "WHOOP",
+          "detail": "WHOOP measures RMSSD during sleep. Compare the HRV value in ms, separate from the Recovery score."
+        },
+        "oura": {
+          "name": "Oura",
+          "detail": "Oura averages five-minute RMSSD samples taken during sleep. The nightly maximum is a separate value.",
+          "more": "Oura’s RMSSD method"
+        }
+      }
+    },
+    "training": {
+      "title": "How to read HRV alongside training load",
+      "health": "Check your <records>health records</records> for sleep and resting heart rate. Did a shift start after a late night, a harder week or a change in how you took the reading? HRV alone can’t identify the cause.",
+      "load": "Look at <load>training load</load> over the same dates. <metrics>ATL and CTL</metrics> summarize recent and longer-term load. <balance>Training stress balance</balance> compares the two. The <form>fitness, fatigue and form view</form> helps you put a change in context.",
+      "effort": "For a familiar route, compare your <rpe>perceived effort</rpe> at similar <zones>heart rate zones</zones>. Feeling unusually tired or unwell matters even when your HRV looks familiar. Seek medical advice for concerning symptoms.",
+      "review": "Review of HRV monitoring in training",
+      "aging": "Research on age and autonomic regulation"
+    },
+    "faqTitle": "Frequently asked questions",
+    "faq": [
+      {
+        "question": "What is a good HRV for my age?",
+        "answer": "There’s no universal target. At ages 40–44, for example, median resting ECG RMSSD was 33.9 ms for women and 29.0 ms for men in Lifelines. Your own repeated measurements are more useful for tracking changes."
+      },
+      {
+        "question": "Why does HRV decrease with age?",
+        "answer": "The nervous system’s beat-to-beat influence on heart rate tends to change with age. Lifelines compared different people at different ages, so its chart cannot predict your own trajectory."
+      },
+      {
+        "question": "Is higher HRV always better for runners and cyclists?",
+        "answer": "No. A higher value may reflect your usual variation or a different measurement window. It cannot rank your fitness against another athlete’s."
+      },
+      {
+        "question": "Why does my Apple Watch HRV differ from Garmin or WHOOP?",
+        "answer": "Apple Health records SDNN. WHOOP and the RMSSD field in Garmin Health Snapshot use successive differences between beats. Recording length and sleep timing can also change the result."
+      },
+      {
+        "question": "What does a sudden drop in HRV mean for today’s workout?",
+        "answer": "One reading cannot establish whether you’re ready for a workout or predict illness. Check the measurement conditions, recent trend, sleep, symptoms and how you feel before making a decision."
+      }
+    ]
+  },
   "danielsRunningFormula": {
     "content": {
       "metadataTitle": "Daniels' Running Formula: VDOT and E/M/T/I/R Guide | Trainingload.ai",

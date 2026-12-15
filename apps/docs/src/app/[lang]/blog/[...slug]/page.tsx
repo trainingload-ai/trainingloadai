@@ -1,3 +1,6 @@
+import en from "@trainingloadai/messages/docs/en.json";
+import { HrvNumbersByAge } from "@/components/HrvNumbersByAge";
+import { HrvGuideLink } from "@/components/HrvGuideLink";
 import { notFound } from "next/navigation";
 import {
   blogAlternatesForSlug,
@@ -117,14 +120,15 @@ export async function generateMetadata(props: {
       description: page.data.description,
       images: [ogImage],
     },
-    keywords: page.data.tags
-      ? [
-          ...page.data.tags,
-          "endurance training",
-          "training analytics",
-          "Trainingload.ai",
-        ]
-      : ["endurance training", "training analytics", "Trainingload.ai"],
+    keywords:
+      slugPath === "hrv-numbers-by-age"
+        ? en.hrvNumbersByAge.metadata.keywords
+        : [
+            ...(page.data.tags ?? []),
+            "endurance training",
+            "training analytics",
+            "Trainingload.ai",
+          ],
     authors: page.data.author ? [{ name: page.data.author }] : undefined,
     robots: isFallback ? { index: false, follow: true } : undefined,
   };
@@ -152,8 +156,10 @@ export default async function BlogPostPage(props: {
   const canonicalPrefix = localePrefix(contentLanguage);
   const url = `${siteUrl}${canonicalPrefix}/blog/${slugPath}`;
 
+  const isHrv = slugPath === "hrv-numbers-by-age";
   const isRunningElectrolytes = slugPath === "running-electrolytes";
   const isCompactToolBlog =
+    isHrv ||
     slugPath === "how-many-miles-is-10000-steps" ||
     slugPath === "how-many-steps-in-a-mile" ||
     slugPath === "what-to-eat-before-running" ||
@@ -297,7 +303,27 @@ export default async function BlogPostPage(props: {
     keywords: page.data.tags?.join(", "),
   };
 
-  const singleGraphStructuredData = isRunningElectrolytes
+  const singleGraphStructuredData = isHrv
+    ? schemaGraph([
+        {
+          ...structuredData,
+          "@type": "Article",
+          "@id": schemaId(url, "article"),
+        },
+        breadcrumbSchema({
+          id: schemaId(url, "breadcrumb"),
+          items: [
+            { name: en.hrvNumbersByAge.home, item: `${siteUrl}/` },
+            { name: en.hrvNumbersByAge.blog, item: `${siteUrl}/blog` },
+            { name: page.data.title, item: url },
+          ],
+        }),
+        faqPageSchema({
+          id: schemaId(url, "faq"),
+          mainEntity: normalizeSchemaFaqItems(en.hrvNumbersByAge.faq),
+        }),
+      ])
+    : isRunningElectrolytes
     ? schemaGraph([
         webPageSchema({
           id: schemaId(url, "webpage"),
@@ -362,6 +388,8 @@ export default async function BlogPostPage(props: {
   const mdxElement = (
     <MDXContent
       components={getMDXComponents({
+        HrvGuideLink: () => <HrvGuideLink lang={lang} />,
+        HrvNumbersByAge,
         ...(isRunningElectrolytes
           ? {
               SweatSodiumCalculator,
@@ -500,7 +528,7 @@ export default async function BlogPostPage(props: {
           )}
 
           <div
-            className={`${isCompactToolBlog ? "mt-4 pt-3" : "mt-8 pt-5"} flex flex-wrap items-center gap-x-3 gap-y-2 border-t border-neutral-300 font-mono text-xs uppercase tracking-[0.07em] text-muted-foreground dark:border-neutral-700`}
+            className={`${isCompactToolBlog ? "mt-4 pt-3" : "mt-8 pt-5"} flex flex-wrap items-center gap-x-3 gap-y-2 ${isHrv ? "" : "border-t border-neutral-300 dark:border-neutral-700"} font-mono text-xs uppercase tracking-[0.07em] text-muted-foreground`}
           >
             {date && (
               <time className="whitespace-nowrap" dateTime={date.toISOString()}>
@@ -534,14 +562,21 @@ export default async function BlogPostPage(props: {
         )}
 
         <div
-          className="prose prose-lg prose-neutral mx-auto max-w-4xl dark:prose-invert
+          className={isHrv ? "max-w-4xl" : `prose prose-lg prose-neutral mx-auto max-w-4xl dark:prose-invert
         prose-code:before:content-none prose-code:after:content-none
         prose-p:leading-8 prose-li:leading-8 prose-headings:scroll-mt-40 prose-headings:tracking-[-0.025em]
         prose-h2:mt-10 prose-h2:text-3xl prose-h2:font-bold prose-h2:leading-tight
         prose-blockquote:border-emerald-600 prose-blockquote:text-xl prose-blockquote:font-medium prose-blockquote:not-italic dark:prose-blockquote:border-emerald-400
-        [&_pre]:my-5 [&_pre]:overflow-x-auto [&_table]:w-full [&_table]:min-w-[42rem]"
+        [&_pre]:my-5 [&_pre]:overflow-x-auto [&_table]:w-full [&_table]:min-w-[42rem]`}
         >
-          {isRunningElectrolytes ? (
+          {isHrv ? (
+            <ClientMessages
+              locale="en"
+              namespaces={["hrvNumbersByAge.checker", "hrvNumbersByAge.age"]}
+            >
+              {mdxElement}
+            </ClientMessages>
+          ) : isRunningElectrolytes ? (
             <ClientMessages
               locale="en"
               namespaces={["docsScreenshot", "runningElectrolytesCalculator"]}
@@ -553,7 +588,7 @@ export default async function BlogPostPage(props: {
           )}
         </div>
       </article>
-      {isCompactToolBlog ? (
+      {isCompactToolBlog && !isHrv ? (
         <ClientMessages
           locale="en"
           namespaces={["runningPaceCalculator", "calculatorProduct"]}

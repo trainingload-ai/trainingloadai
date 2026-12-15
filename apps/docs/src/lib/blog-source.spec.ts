@@ -1,9 +1,15 @@
+import en from "@trainingloadai/messages/docs/en.json";
 import { describe, expect, it, vi } from "vitest";
 
 const { pages, source } = vi.hoisted(() => {
   const articleSlug = ["what-are-ctl-atl-tsb"];
   const englishOnlySlug = ["running-electrolytes"];
   const nativePages = [
+    {
+      path: "en/hrv-numbers-by-age",
+      slugs: ["hrv-numbers-by-age"],
+      data: { title: "hrvNumbersByAge" },
+    },
     {
       path: "en/what-are-ctl-atl-tsb",
       slugs: articleSlug,
@@ -79,7 +85,34 @@ describe("blog localization and SEO", () => {
     expect(fallback?.contentLanguage).toBe("en");
     expect(fallback?.isFallback).toBe(true);
     expect(fallback?.page.data.title).toContain("CTL");
-    expect(pages).toHaveLength(3);
+    expect(pages).toHaveLength(4);
+  });
+
+  it("resolves the HRV listing and article from one English message namespace", () => {
+    const slug = ["hrv-numbers-by-age"];
+    const path = "en/hrv-numbers-by-age";
+    const url = "https://www.trainingload.ai/blog/hrv-numbers-by-age";
+    const copy = en.hrvNumbersByAge;
+    expect(
+      getBlogPagesWithFallback("en").find((item) => item.path === path)?.data
+        .title,
+    ).toBe(copy.title);
+    expect(getBlogPageWithFallback(slug, "en")?.page.data).toMatchObject({
+      title: copy.title,
+      seoTitle: copy.metadata.title,
+      description: copy.metadata.description,
+    });
+    expect(
+      getBlogPagesWithFallback("de").some((item) => item.path === path),
+    ).toBe(false);
+    expect(getBlogPageWithFallback(slug, "de")).toBeUndefined();
+    expect(
+      generateBlogParamsWithFallback().filter((p) => p.slug[0] === slug[0]),
+    ).toEqual([{ lang: "en", slug }]);
+    expect(blogAlternatesForSlug("https://www.trainingload.ai", slug)).toEqual({
+      en: url,
+      "x-default": url,
+    });
   });
 
   it("keeps fallback locales out of hreflang and sitemap locale sets", () => {

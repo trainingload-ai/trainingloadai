@@ -171,6 +171,7 @@ export default function proxy(request: NextRequest, event: NextFetchEvent) {
         pathname !== "/blog/how-many-miles-is-10000-steps" &&
         pathname !== "/blog/how-many-steps-in-a-mile" &&
         pathname !== "/blog/what-to-eat-before-running" &&
+        pathname !== "/blog/hrv-numbers-by-age" &&
         pathname !== "/blog/running-electrolytes" &&
         !isPrefetch
       ) {

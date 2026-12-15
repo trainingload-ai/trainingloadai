@@ -1,3 +1,4 @@
+import { HrvGuideLink } from "@/components/HrvGuideLink";
 import { ToolFaqList, ToolFaqItem } from "@/components/ToolPageLayout";
 import { ProductPreview } from "@/components/calculators/product-preview";
 import type { Metadata } from "next";
@@ -449,6 +450,7 @@ export default async function HeartRateZonesCalculatorPage({
 
           <Section id="related" title={ui.related}>
             <div className={styles.relatedGrid}>
+              <HrvGuideLink lang={lang} className={styles.relatedLink} />
               {relatedLinks.map(([href, label]) => (
                 <TrackedLink
                   key={href}

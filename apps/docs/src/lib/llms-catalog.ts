@@ -1,3 +1,4 @@
+import en from "@trainingloadai/messages/docs/en.json";
 import { localePrefix, seoIndexedLanguagesForPath } from "@/lib/locale-url";
 
 export type LlmToolPage = {
@@ -540,6 +541,11 @@ export const llmFreeToolPages: LlmToolPage[] = [
     path: "/walking-calorie-calculator",
     description:
       "Calculate gross and net calories burned walking by distance, duration, or steps using the ACSM metabolic walking equation. Adjusts for walking speed, 0%–15% incline grade, and 0–40 lbs (0–18 kg) rucking backpack weight, with an 8-row body-weight chart and printable PNG.",
+  },
+  {
+    title: en.hrvNumbersByAge.metadata.title,
+    path: "/blog/hrv-numbers-by-age",
+    description: en.hrvNumbersByAge.metadata.description,
   },
   {
     title: "Running Electrolytes Guide & Sweat Sodium Calculator",

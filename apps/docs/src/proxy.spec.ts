@@ -530,6 +530,20 @@ describe("locale proxy", () => {
     }
   });
 
+  it("keeps the HRV guide in English with a saved non-English locale", () => {
+    for (const locale of ["zh", "de", "pt-BR"]) {
+      const url = "https://www.trainingload.ai/blog/hrv-numbers-by-age";
+      const response = proxy(new NextRequest(url, {
+        headers: { cookie: `NEXT_LOCALE=${locale}` },
+      }), event) as Response;
+      expect(response.status).toBe(200);
+      expect(response.headers.get("location")).toBeNull();
+      expect(response.headers.get("x-middleware-rewrite")).toBe(
+        "https://www.trainingload.ai/en/blog/hrv-numbers-by-age",
+      );
+    }
+  });
+
   it("serves /blog/running-electrolytes in English with HTTP 200 despite a non-English NEXT_LOCALE cookie", () => {
     for (const locale of ["zh", "ja", "de"]) {
       const response = proxy(

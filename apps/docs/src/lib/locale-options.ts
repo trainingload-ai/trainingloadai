@@ -1,5 +1,5 @@
 import { LOCALE_NATIVE_LABELS } from "@shared/locale-display-names";
-import { withLocalePath } from "@/lib/locale-url";
+import { isEnglishOnlyIndexedPath, withLocalePath } from "@/lib/locale-url";
 import type { DocsLocale } from "@/lib/locale-preference";
 
 export type LocaleOption = {
@@ -27,11 +27,18 @@ export function isDocsLocale(value: string): value is DocsLocale {
   return localeKeys.has(value);
 }
 
+export function isEnglishOnlyArticle(pathname: string) {
+  return pathname.startsWith("/blog/") && isEnglishOnlyIndexedPath(pathname);
+}
+
 export function buildLocalePathname(pathname: string, target: DocsLocale) {
   const segments = pathname.split("/").filter(Boolean);
   const restSegments =
     segments[0] && isDocsLocale(segments[0]) ? segments.slice(1) : segments;
   const restPath = restSegments.length > 0 ? `/${restSegments.join("/")}` : "/";
 
+  if (target !== "en" && isEnglishOnlyArticle(restPath)) {
+    return withLocalePath(target, "/blog");
+  }
   return withLocalePath(target, restPath);
 }
