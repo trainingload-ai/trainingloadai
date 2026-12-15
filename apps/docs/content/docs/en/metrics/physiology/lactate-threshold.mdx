@@ -1,9 +1,10 @@
 ---
 title: Lactate Threshold (LT)
 description: Lactate threshold is the intensity range where lactate begins to accumulate more steadily, used to anchor threshold training, heart-rate zones, pace zones, and power zones.
+seoTitle: "What Is Lactate Threshold? Testing, Pace and Heart Rate"
+seoDescription: "Learn what lactate threshold means, how to test it and how to use it in training. Estimate your threshold pace and heart rate or analyze a blood lactate curve."
 keywords:
   - "lactate threshold"
-  - "lactate threshold calculator"
   - "LT"
   - "anaerobic threshold"
   - "AnT"
@@ -17,14 +18,26 @@ import { DocsToolCtaCard } from "@/components/DocsToolCtaCard";
 
 # Lactate Threshold (LT)
 
+<DocsToolCtaCard
+  title="Calculate your lactate threshold"
+  description="Use a race time, field test or lab data."
+  primary={{
+    href: "/lactate-threshold-calculator",
+    label: "Pace & heart rate",
+  }}
+  secondary={{
+    href: "/lactate-curve-calculator",
+    label: "Lactate curve",
+  }}
+/>
+
 In day-to-day training, many athletes treat **Lactate Threshold (LT)** as a close cousin of **[Anaerobic Threshold (AnT)](./anaerobic-threshold)**. More precisely: they often point to a similar intensity range, but the **definition and measurement method differ**, so the numbers won’t always match.
 
 ## Definition and testing
 
-Have measured blood lactate for each exercise stage? Use the [Lactate Curve Calculator](/lactate-curve-calculator) to compare methods and export a report. For race and field-test estimates, use the separate [Lactate Threshold Calculator](/lactate-threshold-calculator).
-
 - **LT**: often determined via **blood lactate measurement** during a graded test.
   - Small samples are taken every few minutes.
+  - With readings from each stage, you can compare methods and export a report in the [Lactate Curve Calculator](/lactate-curve-calculator).
   - Some systems use a fixed reference point (commonly 4 mmol/L), but that doesn’t mean everyone’s true threshold is “exactly 4”.
 - **AnT**: can be determined via **gas exchange testing** or lactate breakpoints, depending on the definition used.
 
@@ -37,25 +50,6 @@ Even though terminology varies (LT, AnT, OBLA, etc.), the most useful training t
 - It can help set **heart-rate, pace, and power zones**, as long as you keep the testing method consistent over time.
 
 If you already train with FTP, threshold heart rate, or threshold pace, think of lactate threshold as the physiological lens behind those same anchors.
-
-<DocsToolCtaCard
-  title="Anchor your training zones to your current threshold"
-  description={
-    <>
-      Direct blood-lactate testing usually requires a lab or staged protocol,
-      but you can estimate FTP, CP, threshold pace, and training zones from
-      recent performances and refine them with workout feedback.
-    </>
-  }
-  primary={{
-    href: "/lactate-threshold-calculator",
-    label: "Estimate Lactate Threshold →",
-  }}
-  secondary={{
-    href: "/heart-rate-zones-calculator",
-    label: "Calculate Heart Rate Zones →",
-  }}
-/>
 
 ## Lactate threshold vs. anaerobic threshold vs. FTP
 

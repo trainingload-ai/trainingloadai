@@ -172,9 +172,8 @@ describe("/running-times/3k page & SEO contract", () => {
     expect(html).toContain("1:20/lap");
     expect(html).toContain("55.8");
 
-    // Do NOT link to unmerged sibling pages yet
-    expect(html).not.toContain("/cooper-test-calculator");
-    expect(html).not.toContain("/running-times/3-mile");
+    expect(html.match(/href="\/cooper-test-calculator"/g)).toHaveLength(1);
+    expect(html.match(/href="\/running-times\/3-mile"/g)).toHaveLength(1);
 
     // Single @graph JSON-LD with WebPage, WebApplication, FAQPage (5 Q&As), BreadcrumbList
     const ldMatches = [
@@ -210,6 +209,8 @@ describe("/running-times/3k page & SEO contract", () => {
   it("verifies bidirectional EN-only links, zero broken internal links, and zero hardcoded prose in TS/TSX", () => {
     const requiredOutbound = [
       "/running-times/1-mile",
+      "/running-times/3-mile",
+      "/cooper-test-calculator",
       "/running-times/5k",
       "/running-times/10k",
       "/running-times/half-marathon",
@@ -226,13 +227,12 @@ describe("/running-times/3k page & SEO contract", () => {
 
     for (const item of copy.related.items) {
       expect(routeExistsOnDisk(item.href)).toBe(true);
-      expect(item.href).not.toBe("/cooper-test-calculator");
-      expect(item.href).not.toBe("/running-times/3-mile");
     }
 
     // Reciprocal links from all EN-only sibling /running-times/* pages and /age-grading-calculator
     for (const dist of [
       "1-mile",
+      "3-mile",
       "5k",
       "10k",
       "half-marathon",

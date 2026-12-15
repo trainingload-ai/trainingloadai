@@ -38,6 +38,7 @@ export const ENGLISH_ONLY_ROUTES = [
   "/running-times/marathon",
   "/cooper-test-calculator",
   "/swimming-calorie-calculator",
+  "/stationary-bike-calorie-calculator",
   "/pace-band-generator",
   "/grade-adjusted-pace-calculator",
 ] as const;
@@ -49,7 +50,6 @@ export const ENGLISH_ONLY_INDEXED_PATHS = [
   "/combine-gpx-files",
   "/fit-file-repair",
   "/cycling-calorie-calculator",
-  "/stationary-bike-calorie-calculator",
   "/altitude-pace-calculator",
   "/heat-adjusted-pace-calculator",
   "/race-pace-conversion-chart",

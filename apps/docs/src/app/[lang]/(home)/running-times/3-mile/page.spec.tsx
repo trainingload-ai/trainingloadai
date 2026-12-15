@@ -171,6 +171,8 @@ describe("/running-times/3-mile page & SEO contract", () => {
       "Popular 3-Mile Benchmarks: Sub-30, Sub-24, Sub-21 &amp; USMC PFT (18:00)",
     );
     expect(html).toContain("Frequently Asked Questions");
+    expect(html.match(/href="\/running-times\/3k"/g)).toHaveLength(1);
+    expect(html.match(/href="\/cooper-test-calculator"/g)).toHaveLength(1);
 
     // Quick Facts & 5K comparison + USMC PFT benchmarks
     expect(html).toContain("3.00 miles (4.83 km)");
@@ -237,10 +239,12 @@ describe("/running-times/3-mile page & SEO contract", () => {
     ]);
   });
 
-  it("verifies bidirectional EN-only sibling links, zero broken links, no unshipped /running-times/3k link, and zero hardcoded prose in TS/TSX", () => {
+  it("verifies bidirectional EN-only sibling links, zero broken links and zero hardcoded prose in TS/TSX", () => {
     const relatedHrefs = copy.related.items.map((item) => item.href);
     for (const required of [
       "/running-times/1-mile",
+      "/running-times/3k",
+      "/cooper-test-calculator",
       "/running-times/5k",
       "/running-times/10k",
       "/running-times/half-marathon",
@@ -255,18 +259,15 @@ describe("/running-times/3-mile page & SEO contract", () => {
       expect(relatedHrefs).toContain(required);
     }
 
-    // Never link to unshipped /running-times/3k
-    expect(relatedHrefs).not.toContain("/running-times/3k");
-    expect(pageSource).not.toContain("/running-times/3k");
-
     // All outbound related links resolve on disk
     for (const href of relatedHrefs) {
       expect(routeExistsOnDisk(href), `Expected ${href} to exist`).toBe(true);
     }
 
-    // Reciprocal links from all 5 sibling /running-times/* pages and /age-grading-calculator
+    // Reciprocal links from sibling /running-times/* pages and /age-grading-calculator
     for (const sibling of [
       "1-mile",
+      "3k",
       "5k",
       "10k",
       "half-marathon",

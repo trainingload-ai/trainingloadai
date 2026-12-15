@@ -72,6 +72,7 @@ it.each([
   "/running-times/3-mile",
   "/cooper-test-calculator",
   "/swimming-calorie-calculator",
+  "/stationary-bike-calorie-calculator",
   "/pace-band-generator",
   "/grade-adjusted-pace-calculator",
 ])(

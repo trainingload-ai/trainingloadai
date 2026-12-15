@@ -111,7 +111,9 @@ describe("swimming calculator landing page", () => {
       });
       expect(html).toContain("<h3>" + question + "</h3>");
     });
-    expect(html).not.toContain("/stationary-bike-calorie-calculator");
+    expect(
+      html.match(/href="\/stationary-bike-calorie-calculator"/g),
+    ).toHaveLength(1);
     for (const slug of [
       "css-calculator",
       "swim-training-plan",

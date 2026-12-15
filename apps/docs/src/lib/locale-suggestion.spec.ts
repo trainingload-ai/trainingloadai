@@ -67,6 +67,7 @@ describe("browser language suggestions", () => {
     "/running-times/marathon",
     "/cooper-test-calculator",
     "/swimming-calorie-calculator",
+    "/stationary-bike-calorie-calculator",
     "/pace-band-generator",
     "/grade-adjusted-pace-calculator",
   ])("does not suggest a missing translation of %s", (path) => {
@@ -79,12 +80,14 @@ describe("browser language suggestions", () => {
     expect(buildLocaleSuggestionHref(`/en${path}/`, "zh")).toBeNull();
   });
 
-  it.each(["/pace-charts/5k", "/running-pace-calculator", "/docs/metrics"])(
-    "keeps available translations of %s regardless of indexing",
-    (path) => {
-      expect(buildLocaleSuggestionHref(path, "zh", "?q=1", "#faq")).toBe(
-        `/zh${path}?q=1#faq`,
-      );
-    },
-  );
+  it.each([
+    "/pace-charts/5k",
+    "/fit-to-csv",
+    "/running-pace-calculator",
+    "/docs/metrics",
+  ])("keeps available translations of %s regardless of indexing", (path) => {
+    expect(buildLocaleSuggestionHref(path, "zh", "?q=1", "#faq")).toBe(
+      `/zh${path}?q=1#faq`,
+    );
+  });
 });

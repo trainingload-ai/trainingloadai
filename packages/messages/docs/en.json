@@ -20570,6 +20570,10 @@
               "label": "Average Mile Time by Age & Gender (1-Mile Standards)"
             },
             {
+              "href": "/running-times/3-mile",
+              "label": "Average 3-Mile Run Time by Age & Gender"
+            },
+            {
               "href": "/running-times/5k",
               "label": "Average 5K Time by Age & Gender (Good & Fast 5K Standards)"
             },
@@ -20596,6 +20600,10 @@
             {
               "href": "/vo2-max-calculator",
               "label": "VO2 Max Calculator — Estimate Aerobic Capacity from 3K & Cooper"
+            },
+            {
+              "href": "/cooper-test-calculator",
+              "label": "Cooper Test Calculator (12-Minute Run)"
             },
             {
               "href": "/race-time-predictor",
@@ -20830,6 +20838,10 @@
               "label": "Average Mile Time by Age & Gender — 1-Mile Standards"
             },
             {
+              "href": "/running-times/3k",
+              "label": "Average 3K Time by Age & Gender"
+            },
+            {
               "href": "/running-times/10k",
               "label": "Average 10K Time by Age & Gender — 6.21-Mile Standards"
             },
@@ -20860,6 +20872,10 @@
             {
               "href": "/vdot-calculator",
               "label": "VDOT Calculator — Convert 3-Mile Time to Training Paces"
+            },
+            {
+              "href": "/cooper-test-calculator",
+              "label": "Cooper Test Calculator (12-Minute Run)"
             },
             {
               "href": "/race-time-predictor",
@@ -25333,6 +25349,14 @@
             "label": "Average 1-Mile Time by Age & Gender"
           },
           {
+            "href": "/running-times/3k",
+            "label": "Average 3K Time by Age & Gender"
+          },
+          {
+            "href": "/running-times/3-mile",
+            "label": "Average 3-Mile Run Time by Age & Gender"
+          },
+          {
             "href": "/running-times/5k",
             "label": "Average 5K Time by Age & Gender"
           },
@@ -25766,6 +25790,10 @@
             "label": "Cycling Calorie Calculator"
           },
           {
+            "href": "/stationary-bike-calorie-calculator",
+            "label": "Stationary Bike Calorie Calculator"
+          },
+          {
             "href": "/walking-calorie-calculator",
             "label": "Walking Calorie Calculator"
           },
@@ -26181,6 +26209,10 @@
           {
             "href": "/treadmill-calorie-calculator",
             "label": "Treadmill Calorie Calculator (Incline Walk & Run)"
+          },
+          {
+            "href": "/swimming-calorie-calculator",
+            "label": "Swimming Calorie Calculator"
           },
           {
             "href": "/watts-per-kg-calculator",
