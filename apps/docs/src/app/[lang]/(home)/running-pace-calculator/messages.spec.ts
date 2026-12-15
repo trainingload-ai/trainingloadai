@@ -69,6 +69,7 @@ describe("running pace calculator messages", () => {
       const seo = optimizeSeoText({
         locale: lang,
         context: "calculator",
+        optimizeShortDescription: lang === "en",
         title: copy.metadata.title,
         description: copy.metadata.description,
       });
