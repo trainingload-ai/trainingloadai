@@ -25,6 +25,8 @@ function normalizeSitePath(path: string) {
   return withLeadingSlash === "/" ? "/" : withLeadingSlash.replace(/\/+$/, "");
 }
 
+export const ZONE_2_GUIDE_PATH = "/blog/zone-2-training-guide";
+
 /** English-only SEO pages that should not be indexed or listed in non-English locales yet. */
 export const ENGLISH_ONLY_INDEXED_PATHS = [
   "/fit-to-csv",
@@ -69,6 +71,7 @@ export const ENGLISH_ONLY_INDEXED_PATHS = [
   "/ironman-training-plan",
   "/triathlon-training-plan",
   "/blog/running-electrolytes",
+  ZONE_2_GUIDE_PATH,
 ] as const;
 
 const englishOnlyIndexedPaths = new Set<string>(ENGLISH_ONLY_INDEXED_PATHS);

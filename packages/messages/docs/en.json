@@ -24824,5 +24824,323 @@
         ]
       }
     }
+  },
+  "zone2TrainingGuide": {
+    "post": {
+      "title": "Zone 2 Training Guide: How to Build Your Aerobic Base for Running & Cycling",
+      "seoTitle": "Zone 2 Training Guide: Running, Cycling, Heart Rate & Benefits",
+      "description": "Learn what Zone 2 training is, how to find your true Zone 2 heart rate or power for running and cycling, how many hours per week you need, and avoid mistakes.",
+      "author": "Trainingload.ai",
+      "tags": [
+        "zone 2 running",
+        "zone 2 training",
+        "zone 2 cycling",
+        "zone 2 heart rate training",
+        "what is zone 2 training"
+      ]
+    },
+    "home": "Home",
+    "blog": "Blog",
+    "publisher": "Trainingload.ai",
+    "related": {
+      "label": "Zone 2 training guide for runners and cyclists",
+      "description": "Check an easy effort, plan your week and spot heart rate drift."
+    },
+    "intro": "Zone 2 training is a steady aerobic effort. You should be able to speak in full sentences while you run or ride.",
+    "quick": {
+      "title": "Zone 2 Quick-Check",
+      "sport": "Sport",
+      "running": "Running",
+      "cycling": "Cycling",
+      "method": "Estimate from",
+      "lthr": "LTHR",
+      "maxHr": "Max HR",
+      "ftp": "FTP",
+      "field": {
+        "lthr": "Lactate threshold heart rate (bpm)",
+        "maxHr": "Maximum heart rate (bpm)",
+        "ftp": "Functional threshold power (W)"
+      },
+      "range": "Estimated Zone 2",
+      "bpm": "{low}–{high} bpm",
+      "watts": "{low}–{high} W",
+      "pending": "Enter a value",
+      "invalid": "Enter a whole number from {min} to {max}.",
+      "bikeLthr": "81–89% of cycling LTHR",
+      "runLthr": "85–89% of running LTHR",
+      "maxHrRange": "60% to just below 70% of max HR",
+      "ftpRange": "56–75% of cycling FTP",
+      "talk": "Talk test.",
+      "cue": "Describe your route out loud. If a full sentence takes several breaths, ease off and try again.",
+      "hrLink": "Open the full Zone 2 heart rate calculator",
+      "powerLink": "Open the full cycling power zones calculator",
+      "hrNote": "Compare maximum HR, heart rate reserve, threshold and age estimates in the full tool.",
+      "runNote": "The full tool uses Friel’s cycling band for LTHR, so its lower limit starts at 81%. Use the running estimate here for a run.",
+      "powerNote": "This preview rounds the printed percentages. The full tool assigns every watt to a zone, starting Zone 2 at the rounded 55% boundary."
+    },
+    "definition": {
+      "title": "What is Zone 2 training?",
+      "body": "Picture two runners on the same flat path. Both can chat, but one wears a watch that says Zone 1 and the other sees Zone 2. Check their settings first. A three-zone system labels the work below the first threshold Zone 1. This guide uses the common five-zone meaning of Zone 2, an easy endurance effort just below the first lactate or ventilatory threshold.",
+      "physiology": "With regular endurance training, muscles can build more capacity to use oxygen in their mitochondria and burn more fat at the same workload. They still use carbohydrate. Lactate enters the blood and other tissues take it up, so its concentration can stay fairly steady even while you produce it.",
+      "takeaway": "The practical benefit is repeatability. You can accumulate time on your feet or on the bike and still have energy for the next session. Several intensities can improve aerobic fitness."
+    },
+    "methods": {
+      "title": "How to find your Zone 2 heart rate or power",
+      "body": "Use one of four numerical methods to set a starting range. Check the effort against conversation or a measured lactate curve. Each method uses a different reference, so averaging the results can hide a bad estimate.",
+      "caption": "Four ways to estimate Zone 2 and two ways to check it",
+      "headings": [
+        "Method",
+        "Starting point",
+        "How to use it"
+      ],
+      "rows": [
+        [
+          "Maximum HR",
+          "60–70% of max HR",
+          "Use a recent sport-specific maximum if you have one. The calculator assigns the rounded 70% boundary to Zone 3."
+        ],
+        [
+          "Heart rate reserve (HRR)",
+          "60–70% of reserve",
+          "With the Karvonen method, subtract resting HR from max HR, multiply by the fraction, then add resting HR back."
+        ],
+        [
+          "Threshold HR (LTHR)",
+          "85–89% running, 81–89% cycling",
+          "Friel uses separate thresholds for each sport. The next band begins at the rounded 90% mark."
+        ],
+        [
+          "Cycling power",
+          "56–75% of FTP",
+          "Coggan’s endurance range uses cycling functional threshold power. A stale FTP can make an easy ride feel hard."
+        ],
+        [
+          "Blood lactate",
+          "First sustained rise from baseline",
+          "Use the shape of your own graded test. A single value below 2 mmol/L cannot establish your personal threshold."
+        ],
+        [
+          "Talk test and perceived effort",
+          "Full sentences, roughly 2–3 out of 10",
+          "Try speaking at a natural pace. If your replies shrink to a few words, back off even if the watch still says Zone 2."
+        ]
+      ],
+      "example": "For a maximum of 185 bpm and resting rate of 55 bpm, 60% of max is 111 bpm. At 60% of reserve, the result is 55 + 0.60 × (185 − 55) = 133 bpm. That 22 bpm gap comes from the formulas alone. The shortcut 220 minus age adds another source of error because people of the same age can have different maximum heart rates.",
+      "tools": [
+        {
+          "href": "/zone-2-heart-rate-calculator",
+          "label": "Compare Zone 2 heart rate estimates"
+        },
+        {
+          "href": "/heart-rate-zones-calculator",
+          "label": "See all heart rate zones"
+        },
+        {
+          "href": "/power-zones-calculator",
+          "label": "Calculate cycling power zones"
+        },
+        {
+          "href": "/lactate-threshold-calculator",
+          "label": "Analyze a lactate test"
+        }
+      ]
+    },
+    "chart": {
+      "alt": "Zone 2 training heart rate, FTP power percentage, and blood lactate curve chart for endurance athletes",
+      "caption": "Each band uses its own reference. The curve sketches a graded test in which blood lactate starts rising as effort increases. Only individual measurements can locate that turn for you.",
+      "title": "Zone 2 estimates",
+      "labels": [
+        "Run · LTHR",
+        "Bike · LTHR",
+        "Max HR",
+        "Bike · FTP"
+      ],
+      "bands": [
+        "85–89%",
+        "81–89%",
+        "60–70%",
+        "56–75%"
+      ],
+      "axis": [
+        "50%",
+        "75%",
+        "100%"
+      ],
+      "lactate": "Blood lactate",
+      "illustration": "Illustrative curve",
+      "turn": "First rise",
+      "effort": "Increasing effort",
+      "ogTitle": "Zone 2 training",
+      "ogSubtitle": "Running and cycling",
+      "ogFooter": "Heart rate, power and the talk test"
+    },
+    "execution": {
+      "title": "Zone 2 running vs. Zone 2 cycling",
+      "running": "Zone 2 running on flat roads and hills",
+      "runBody": "Pick a flat loop and start with a walk. Try two minutes of easy jogging and one minute of walking. Repeat while you can talk comfortably. Walk a climb before you start gasping, then jog again when your breathing settles. Extend the jogging intervals as the same loop gets easier.",
+      "drift": "On a hot day, heart rate can rise even at a constant pace. This is cardiac drift. Slow down if the run starts to feel harder, and compare your pace with runs in similar weather.",
+      "cycling": "Zone 2 cycling at 56–75% of FTP",
+      "bikeBody": "For a rider with a 250 W FTP, the rounded band is 140–188 W. Try settling near 150 W after warming up. Shift into an easier gear before a climb so you can keep a comfortable cadence without a big power spike.",
+      "steady": "On a trainer, use a fan and check how the effort feels after 15 minutes. Outdoors, a ride averaging 150 W can include hard surges and long coasts. Look at the power trace to see how steady the ride really was."
+    },
+    "weekly": {
+      "title": "How much Zone 2 training per week?",
+      "intro": "Start with time you already train comfortably. If you have three half-hour slots, use two for easy sessions and keep the third flexible. If you finish the week feeling fresh, try adding a few minutes to one outing before adding another day.",
+      "rule": "The 80/20 idea comes from observing endurance athletes who did about four out of five sessions at low intensity. A session with intervals includes easy minutes too. Counting entire sessions and counting minutes can give very different splits.",
+      "caption": "Sample weeks for athletes already comfortable with these hours",
+      "headings": [
+        "Weekly volume",
+        "Easy sessions",
+        "Remaining training"
+      ],
+      "rows": [
+        [
+          "4–6 h · runner",
+          "Two 45 min runs, one 60 min run and a 90 min long run (4 h)",
+          "One 60 min session with short faster efforts. Total 5 h."
+        ],
+        [
+          "7–10 h · cyclist",
+          "A 60 min spin, two 90 min rides and a 150 min long ride (6 h 30 min)",
+          "One 90 min session including intervals and recovery. Total 8 h."
+        ],
+        [
+          "12+ h · mixed",
+          "Two 60 min runs and rides of 120, 150 and 210 min (10 h)",
+          "Two 60 min sessions with faster work on separate days. Total 12 h."
+        ]
+      ],
+      "note": "Easy sessions include warm-ups and any walking or coasting. Leave room for rest, especially after the longest session. If you’re just starting, it’s fine to keep every outing easy.",
+      "links": [
+        {
+          "href": "/blog/what-is-training-load",
+          "label": "How to measure training load"
+        },
+        {
+          "href": "/blog/what-are-ctl-atl-tsb",
+          "label": "How CTL, ATL and TSB change through the week"
+        }
+      ]
+    },
+    "progress": {
+      "title": "How to track Zone 2 progress with aerobic decoupling",
+      "intro": "Use a steady stretch of a familiar route after warming up. Split it into equal halves. Efficiency Factor (EF) compares output with heart rate. For cycling, divide normalized power by average heart rate. For running, use grade-adjusted speed so that a faster pace gives a higher value.",
+      "example": "Suppose you hold 160 W of normalized power for each half of a ride. Average heart rate rises from 130 to 136 bpm. EF drops from about 1.23 to 1.18 W/bpm. Using the unrounded ratios, the drop is 100 × (1 − 130 ÷ 136), or 4.4%.",
+      "interpretation": "That percentage is aerobic decoupling, often labeled Pw:Hr for power or Pa:Hr for running pace. Coaches sometimes use less than 5% as a sign of steady efficiency over that duration. One result cannot prove you trained below your first threshold.",
+      "next": "Repeat the same effort in similar conditions. If drift increases, check heat, hills, fueling, sensor readings and fatigue before changing your zones. If EF gradually rises while drift stays low, you may be sustaining more output for the same effort.",
+      "links": [
+        {
+          "href": "/docs/metrics/heart-rate/aerobic-decoupling",
+          "label": "Read the aerobic decoupling formula"
+        },
+        {
+          "href": "/docs/metrics/heart-rate/efficiency-factor",
+          "label": "Compare Efficiency Factor across sessions"
+        },
+        {
+          "href": "/features/fitness-fatigue-form",
+          "label": "Review fitness, fatigue and form in Trainingload.ai"
+        }
+      ]
+    },
+    "mistakes": {
+      "title": "Five common Zone 2 mistakes",
+      "items": [
+        [
+          "Chasing the upper limit.",
+          "Leave room for a rise in effort. Racing the last hill can turn an easy day into a moderate one."
+        ],
+        [
+          "Copying bike settings to a run.",
+          "Use a threshold measured in the sport you’re doing."
+        ],
+        [
+          "Ignoring heat or hills.",
+          "Let pace fall as the road rises or the day heats up."
+        ],
+        [
+          "Judging drift too soon.",
+          "A short outing still counts. Use a longer steady segment to assess decoupling once you can comfortably sustain it."
+        ],
+        [
+          "Changing the test every week.",
+          "Repeat a familiar route with the same sensor and compare similar conditions."
+        ]
+      ]
+    },
+    "faqTitle": "Frequently asked questions",
+    "faq": [
+      {
+        "question": "What heart rate is Zone 2 for my age?",
+        "answer": "Age alone can only give a starting estimate. For example, 220 minus 40 gives a predicted maximum of 180 bpm. The max HR method puts Zone 2 at 108–125 bpm with 126 assigned to Zone 3. Check it against comfortable speech and your own measurements."
+      },
+      {
+        "question": "How long should a Zone 2 workout be to see aerobic benefits?",
+        "answer": "Choose a duration you can repeat consistently. Try 20–30 minutes of easy movement, including walking breaks if needed. Build toward a longer steady session as your schedule and recovery allow. There is no single minute when the benefits switch on."
+      },
+      {
+        "question": "Is 30 minutes of Zone 2 running or cycling enough?",
+        "answer": "Yes, a 30-minute session can contribute to your weekly aerobic training. Three of those sessions give you 90 minutes of practice. For a longer event, gradually extend one outing to practice holding the effort."
+      },
+      {
+        "question": "Why is my heart rate jumping into Zone 3 even when I run very slowly?",
+        "answer": "Check the watch’s zone method and sensor contact. Even a slow jog may be demanding on a hill, in the heat or early in training. Walk until you can speak easily, then try a shorter jog on level ground."
+      },
+      {
+        "question": "How many days a week should I do Zone 2 training?",
+        "answer": "Two or three easy days with rest between them can be a starting point. If you already train five days a week, you might keep four easy and use one for faster work. Adjust to how you recover."
+      }
+    ],
+    "sourcesTitle": "Sources and methods",
+    "sources": [
+      {
+        "href": "https://pubmed.ncbi.nlm.nih.gov/40010355/",
+        "label": "Expert consensus on the definition of Zone 2"
+      },
+      {
+        "href": "https://pubmed.ncbi.nlm.nih.gov/40225831/",
+        "label": "Individual variation in heart rate and lactate markers"
+      },
+      {
+        "href": "https://pubmed.ncbi.nlm.nih.gov/17991697/",
+        "label": "Muscle adaptations and fuel use after endurance training"
+      },
+      {
+        "href": "https://pubmed.ncbi.nlm.nih.gov/23558389/",
+        "label": "Lactate production and clearance during exercise"
+      },
+      {
+        "href": "https://www.trainingpeaks.com/learn/articles/joe-friel-s-quick-guide-to-setting-zones/",
+        "label": "Joe Friel’s running and cycling heart rate tables"
+      },
+      {
+        "href": "https://www.trainingpeaks.com/blog/power-training-levels/",
+        "label": "Andrew Coggan’s cycling power levels"
+      },
+      {
+        "href": "https://pubmed.ncbi.nlm.nih.gov/15354048/",
+        "label": "Talk test measurements on treadmills and bikes"
+      },
+      {
+        "href": "https://pubmed.ncbi.nlm.nih.gov/32102057/",
+        "label": "Cardiovascular drift in the heat"
+      },
+      {
+        "href": "https://pubmed.ncbi.nlm.nih.gov/20861519/",
+        "label": "Stephen Seiler on intensity distribution in endurance sport"
+      },
+      {
+        "href": "https://joefrieltraining.com/workout-analysis/",
+        "label": "Joe Friel’s example of heart rate decoupling"
+      },
+      {
+        "href": "https://pubmed.ncbi.nlm.nih.gov/42088591/",
+        "label": "Age formulas and maximum heart rate in endurance athletes"
+      },
+      {
+        "href": "https://pubmed.ncbi.nlm.nih.gov/13470504/",
+        "label": "Karvonen and colleagues on training heart rate"
+      }
+    ]
   }
 }
