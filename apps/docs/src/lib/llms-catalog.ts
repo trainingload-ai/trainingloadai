@@ -1,3 +1,4 @@
+import en from "@trainingloadai/messages/docs/en.json";
 import { zone2Guide } from "@/lib/zone-2-guide";
 import { localePrefix, seoIndexedLanguagesForPath } from "@/lib/locale-url";
 
@@ -471,6 +472,16 @@ export const llmFreeToolPages: LlmToolPage[] = [
       "Check all-out 1-mile running time standards by age (15–70+) and gender across Beginner to Elite levels, with instant age-graded score, equivalent Daniels VDOT, and Riegel 5K/10K/half/marathon predictions.",
   },
   {
+    title: en.runningStandards.distances["3k"].metadata.title,
+    path: "/running-times/3k",
+    description: en.runningStandards.distances["3k"].metadata.description,
+  },
+  {
+    title: en.runningStandards.distances["3-mile"].metadata.title,
+    path: "/running-times/3-mile",
+    description: en.runningStandards.distances["3-mile"].metadata.description,
+  },
+  {
     title: "Average 5K Time by Age & Gender (Good & Fast 5K Standards)",
     path: "/running-times/5k",
     description:
@@ -588,6 +599,11 @@ export const llmFreeToolPages: LlmToolPage[] = [
     path: "/cycling-calorie-calculator",
     description:
       "Calculate calories burned cycling by road speed, MTB trail, stationary bike intensity (Compendium METs), or power meter watts (kJ with 22%–25% gross mechanical efficiency). Includes gross vs. net calories, carbohydrate fueling guidance, and a printable weight-by-speed chart.",
+  },
+  {
+    title: en.swimmingCalorieCalculator.hub.title,
+    path: "/swimming-calorie-calculator",
+    description: en.swimmingCalorieCalculator.metadata.description,
   },
   {
     title: "Stationary Bike Calorie Calculator (Exercise & Spin Bike)",

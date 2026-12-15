@@ -1,5 +1,7 @@
 import { LOCALE_NATIVE_LABELS } from "@shared/locale-display-names";
 import {
+  ENGLISH_ONLY_ROUTES,
+  isDefaultLocale,
   isEnglishOnlyIndexedPath,
   withLocalePath,
   ZONE_2_GUIDE_PATH,
@@ -31,19 +33,30 @@ export function isDocsLocale(value: string): value is DocsLocale {
   return localeKeys.has(value);
 }
 
+const englishOnlyRoutes = new Set<string>(ENGLISH_ONLY_ROUTES);
+
+function pathWithoutLocale(pathname: string) {
+  const segments = pathname.split(/[?#]/, 1)[0].split("/").filter(Boolean);
+  const restSegments =
+    segments[0] && isDocsLocale(segments[0]) ? segments.slice(1) : segments;
+  return `/${restSegments.join("/")}`;
+}
+
+export function canSwitchLocale(pathname: string) {
+  return !englishOnlyRoutes.has(pathWithoutLocale(pathname));
+}
+
 // The guide has no translated article. A deliberate language switch can
 // still take the reader to the blog index in their selected language.
 export function usesBlogIndexForLocaleSwitch(pathname: string) {
-  return pathname === ZONE_2_GUIDE_PATH && isEnglishOnlyIndexedPath(pathname);
+  const path = pathWithoutLocale(pathname);
+  return path === ZONE_2_GUIDE_PATH && isEnglishOnlyIndexedPath(path);
 }
 
 export function buildLocalePathname(pathname: string, target: DocsLocale) {
-  const segments = pathname.split("/").filter(Boolean);
-  const restSegments =
-    segments[0] && isDocsLocale(segments[0]) ? segments.slice(1) : segments;
-  const restPath = restSegments.length > 0 ? `/${restSegments.join("/")}` : "/";
-
-  if (target !== "en" && usesBlogIndexForLocaleSwitch(restPath)) {
+  const restPath = pathWithoutLocale(pathname);
+  if (!isDefaultLocale(target) && englishOnlyRoutes.has(restPath)) return null;
+  if (!isDefaultLocale(target) && usesBlogIndexForLocaleSwitch(restPath)) {
     return withLocalePath(target, "/blog");
   }
   return withLocalePath(target, restPath);

@@ -4,7 +4,12 @@ import { readPowerZonesInputs } from "@/app/[lang]/(home)/power-zones-calculator
 import { zone2Preview } from "./zone-2-training";
 import { zone2GuideLink } from "./zone-2-guide";
 import { llmFreeToolPages } from "./llms-catalog";
-import { buildLocalePathname } from "./locale-options";
+import {
+  buildLocalePathname,
+  canSwitchLocale,
+  usesBlogIndexForLocaleSwitch,
+} from "./locale-options";
+import { buildLocaleSuggestionHref } from "./locale-suggestion";
 import { seoIndexedLanguagesForPath } from "./locale-url";
 
 describe("Zone 2 guide", () => {
@@ -70,6 +75,18 @@ describe("Zone 2 guide", () => {
       expect(zone2Preview("running", "lthr", text)).toBeNull();
     }
     expect(zone2Preview("cycling", "ftp", "2001")).toBeNull();
+  });
+
+  it("keeps manual language switches available with a translated blog index fallback", () => {
+    for (const path of [
+      "/blog/zone-2-training-guide",
+      "/en/blog/zone-2-training-guide/",
+    ]) {
+      expect(canSwitchLocale(path)).toBe(true);
+      expect(usesBlogIndexForLocaleSwitch(path)).toBe(true);
+      expect(buildLocaleSuggestionHref(path, "ja")).toBe("/ja/blog");
+    }
+    expect(usesBlogIndexForLocaleSwitch("/pace-charts/5k")).toBe(false);
   });
 
   it("keeps calculator links and the catalog entry English-only", () => {
