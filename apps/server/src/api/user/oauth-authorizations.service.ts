@@ -32,6 +32,7 @@ export class OAuthAuthorizationsService {
       orderBy: { updatedAt: 'desc' },
       select: {
         clientId: true,
+        resources: true,
         scopes: true,
         createdAt: true,
         updatedAt: true,
@@ -41,16 +42,14 @@ export class OAuthAuthorizationsService {
             uri: true,
             icon: true,
             accessTokens: {
-              where: { userId, expiresAt: { gt: now } },
+              where: { userId, revoked: null, expiresAt: { gt: now } },
               orderBy: { expiresAt: 'desc' },
-              take: 1,
-              select: { expiresAt: true },
+              select: { expiresAt: true, resources: true },
             },
             refreshTokens: {
               where: { userId, revoked: null, expiresAt: { gt: now } },
               orderBy: { expiresAt: 'desc' },
-              take: 1,
-              select: { expiresAt: true },
+              select: { expiresAt: true, resources: true },
             },
           },
         },
@@ -59,18 +58,21 @@ export class OAuthAuthorizationsService {
 
     const grouped = new Map<string, OAuthAuthorizationView>();
     for (const consent of consents) {
-      const accessTokenExpiresAt =
-        consent.client.accessTokens[0]?.expiresAt ?? null;
-      const refreshTokenExpiresAt =
-        consent.client.refreshTokens[0]?.expiresAt ?? null;
+      const { accessTokenExpiresAt, refreshTokenExpiresAt, mcp } = credentialStatus(consent);
       const existing = grouped.get(consent.clientId);
       if (existing) {
         existing.scopes = Array.from(
           new Set([...existing.scopes, ...consent.scopes]),
         ).sort();
-        existing.isMcpClient = existing.scopes.some((scope) =>
-          MCP_READ_SCOPES.includes(scope as (typeof MCP_READ_SCOPES)[number]),
+        existing.isMcpClient ||= mcp;
+        existing.active ||= Boolean(
+          accessTokenExpiresAt || refreshTokenExpiresAt,
         );
+        existing.renewable ||= Boolean(refreshTokenExpiresAt);
+        existing.accessTokenExpiresAt ??=
+          accessTokenExpiresAt?.toISOString() ?? null;
+        existing.refreshTokenExpiresAt ??=
+          refreshTokenExpiresAt?.toISOString() ?? null;
         continue;
       }
 
@@ -82,9 +84,7 @@ export class OAuthAuthorizationsService {
         scopes: [...consent.scopes].sort(),
         authorizedAt: consent.createdAt.toISOString(),
         updatedAt: consent.updatedAt.toISOString(),
-        isMcpClient: consent.scopes.some((scope) =>
-          MCP_READ_SCOPES.includes(scope as (typeof MCP_READ_SCOPES)[number]),
-        ),
+        isMcpClient: mcp,
         lastMcpUsedAt: null,
         accessTokenExpiresAt: accessTokenExpiresAt?.toISOString() ?? null,
         refreshTokenExpiresAt: refreshTokenExpiresAt?.toISOString() ?? null,
@@ -138,22 +138,16 @@ export class OAuthAuthorizationsService {
       throw new NotFoundException('OAuth authorization not found');
 
     await this.prisma.$transaction(async (tx) => {
-      const consentCount = await tx.oauthConsent.count({
+      // Serialize with scoped credential issuance before clearing both chains.
+      const removed = await tx.oauthConsent.deleteMany({
         where: { userId, clientId: normalizedClientId },
       });
-      if (consentCount === 0) {
+      if (!removed.count)
         throw new NotFoundException('OAuth authorization not found');
-      }
-
-      // Delete active access first, then refresh grants and consent. This makes
-      // revocation immediate and prevents the client from minting new tokens.
       await tx.oauthAccessToken.deleteMany({
         where: { userId, clientId: normalizedClientId },
       });
       await tx.oauthRefreshToken.deleteMany({
-        where: { userId, clientId: normalizedClientId },
-      });
-      await tx.oauthConsent.deleteMany({
         where: { userId, clientId: normalizedClientId },
       });
     });
@@ -164,4 +158,34 @@ export class OAuthAuthorizationsService {
   private fingerprint(value: string, secret: string) {
     return createHmac('sha256', secret).update(value).digest('hex');
   }
+}
+
+type Credential = { resources: string[]; expiresAt: Date };
+
+function credentialStatus(consent: {
+  resources: string[];
+  scopes: string[];
+  client: { accessTokens: Credential[]; refreshTokens: Credential[] };
+}) {
+  const resources = consent.resources ?? [];
+  const applies = (token: { resources: string[] }) =>
+    resources.length
+      ? token.resources?.some((r) => resources.includes(r))
+      : !token.resources?.length;
+  const accessTokenExpiresAt =
+    consent.client.accessTokens.find(applies)?.expiresAt ?? null;
+  const refreshTokenExpiresAt =
+    consent.client.refreshTokens.find(applies)?.expiresAt ?? null;
+  const mcp = resources.length
+    ? resources.some((resource) => {
+        try {
+          return new URL(resource).pathname === '/mcp';
+        } catch {
+          return false;
+        }
+      })
+    : consent.scopes.some((scope) =>
+        MCP_READ_SCOPES.includes(scope as (typeof MCP_READ_SCOPES)[number]),
+      );
+  return { accessTokenExpiresAt, refreshTokenExpiresAt, mcp };
 }
