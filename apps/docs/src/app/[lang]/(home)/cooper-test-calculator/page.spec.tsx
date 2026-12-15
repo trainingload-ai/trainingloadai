@@ -186,6 +186,8 @@ describe("/cooper-test-calculator page, SEO, i18n, and style contract", () => {
       "How to Run an Accurate 12-Minute Cooper Test (Pacing &amp; Track Lap Strategy)",
     );
     expect(html).toContain("Frequently Asked Questions");
+    expect(html.match(/href="\/running-times\/3k"/g)).toHaveLength(1);
+    expect(html.match(/href="\/running-times\/3-mile"/g)).toHaveLength(1);
 
     // Verify all Male & Female age norm rows, Experienced rows, and Track Pacing rows render in SSR
     for (const bracket of COOPER_AGE_BRACKET_IDS) {
@@ -241,6 +243,8 @@ describe("/cooper-test-calculator page, SEO, i18n, and style contract", () => {
       "/race-time-predictor",
       "/age-grading-calculator",
       "/running-times/1-mile",
+      "/running-times/3k",
+      "/running-times/3-mile",
       "/running-times/5k",
       "/docs/metrics/maximal-oxygen-uptake",
       "/features/effective-vo2max-trend",

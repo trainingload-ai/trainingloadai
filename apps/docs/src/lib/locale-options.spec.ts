@@ -61,6 +61,7 @@ it.each([
   "/running-times/marathon",
   "/cooper-test-calculator",
   "/swimming-calorie-calculator",
+  "/stationary-bike-calorie-calculator",
   "/pace-band-generator",
   "/grade-adjusted-pace-calculator",
 ])("keeps the language switch disabled for %s", (path) => {

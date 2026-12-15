@@ -147,6 +147,7 @@ describe("/stationary-bike-calorie-calculator page, SEO, i18n, style, and ecosys
     expect(html).toContain("343 kcal");
     expect(html).toContain("536 kcal/hr");
     expect(html).toContain("8.9 kcal/min");
+    expect(html.match(/href="\/swimming-calorie-calculator"/g)).toHaveLength(1);
 
     // Complete 15-row SSR 30/45/60-min chart across 60/70/80/95 kg
     const chartRows = buildStationaryBikeChartRows();
@@ -223,6 +224,7 @@ describe("/stationary-bike-calorie-calculator page, SEO, i18n, style, and ecosys
     for (const required of [
       "/cycling-calorie-calculator",
       "/treadmill-calorie-calculator",
+      "/swimming-calorie-calculator",
       "/watts-per-kg-calculator",
       "/ftp-calculator",
       "/power-zones-calculator",
