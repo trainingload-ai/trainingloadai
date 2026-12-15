@@ -55,21 +55,22 @@ function BandPreview({ strips, copy }: { strips: Strips; copy: ToolCopy }) {
               </tr>
             </thead>
             <tbody>
-              {strip.rows.map(([marker, ...values], index) => (
-                <tr
-                  key={index}
-                  className={
-                    strip.last && index === strip.rows.length - 1
-                      ? styles.finish
-                      : undefined
-                  }
-                >
-                  <th scope="row">{marker}</th>
-                  {values.map((value, i) => (
-                    <td key={i}>{value}</td>
-                  ))}
-                </tr>
-              ))}
+              {strip.rows.map(
+                ({ cells: [marker, ...values], finishLabel }, index) => (
+                  <tr
+                    key={index}
+                    className={finishLabel ? styles.finish : undefined}
+                  >
+                    <th scope="row">
+                      {finishLabel && <span>{finishLabel}</span>}
+                      {marker}
+                    </th>
+                    {values.map((value, i) => (
+                      <td key={i}>{value}</td>
+                    ))}
+                  </tr>
+                ),
+              )}
             </tbody>
           </table>
           <div className={styles.tab}>

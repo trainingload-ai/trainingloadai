@@ -216,6 +216,11 @@
     sans-serif;
   font-variant-numeric: tabular-nums;
 }
+@media screen {
+  .strip:has(td:nth-child(3)) {
+    width: min(100%, 14.5rem);
+  }
+}
 .bandHead,
 .tab {
   display: grid;
@@ -256,6 +261,10 @@
 .finish {
   background: black;
   color: white;
+  vertical-align: bottom;
+}
+.finish th span {
+  display: block;
 }
 .tab {
   margin-top: auto;

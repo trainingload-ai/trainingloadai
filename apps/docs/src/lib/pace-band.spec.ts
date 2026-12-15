@@ -93,3 +93,50 @@ it.each([-8, -1.5, 0, 2, 8])(
     }
   },
 );
+
+it.each([
+  [-7, 1553],
+  [-6.999999999999999, 1552],
+  [-7.000000000000001, 1553],
+  [7, 1448],
+  [7.000000000000001, 1447],
+  [6.999999999999999, 1448],
+])(
+  "rounds half seconds up without moving nearby targets at %s%%",
+  (splitPct, first) => {
+    for (const cushionSec of [0, 30]) {
+      const band = buildPaceBand({
+        distanceKm: 10,
+        intervalKm: 1,
+        goalSec: 3000 + cushionSec,
+        splitPct,
+        cushionSec,
+      })!;
+      expect(band.firstHalfSec).toBe(first);
+      expect(band.rows[4].elapsedSec).toBe(first);
+      expect(band.secondHalfSec).toBe(3000 - first);
+      expect(band.rows.at(-1)?.elapsedSec).toBe(3000);
+      expect(band.rows.reduce((sum, row) => sum + row.splitSec, 0)).toBe(3000);
+    }
+  },
+);
+
+it.each([
+  [9.999999, 1553],
+  [10, 1553],
+  [10.000001, 1552],
+])(
+  "resolves the 5 km rounding threshold on a %s km course",
+  (distanceKm, elapsed) => {
+    const band = buildPaceBand({
+      distanceKm,
+      goalSec: 3000,
+      splitPct: -7,
+      intervalKm: 5,
+      cushionSec: 0,
+    })!;
+    expect(band.rows[0].elapsedSec).toBe(elapsed);
+    expect(band.firstHalfSec).toBe(1553);
+    expect(band.rows.at(-1)?.km).toBe(distanceKm);
+  },
+);

@@ -52,21 +52,35 @@ export function buildPaceBand({
   )
     return null;
 
-  // Integrating the linear pace to x gives the exact sum of the
-  // distance-weighted midpoint terms, normalized by the total distance.
   const effectiveGoalSec = Math.max(60, goalSec - cushionSec);
-  function elapsedAt(x: number) {
-    return Math.round(effectiveGoalSec * x * (1 + (splitPct / 100) * (x - 1)));
+  // Both the mile constant and the six-decimal distance input are exact in mm.
+  const distance = BigInt(Math.round(distanceKm * 1e6));
+  const interval = BigInt(Math.round(intervalKm * 1e6));
+  const count = Number((distance + interval - 1n) / interval);
+
+  // Keep the decimal pacing factor as a fraction, including values near a tie.
+  const [mantissa, exponent = "0"] = String(splitPct).split("e");
+  const [whole, fraction = ""] = mantissa.split(".");
+  const slope = BigInt(whole + fraction);
+  const scale = 100n * 10n ** BigInt(fraction.length - Number(exponent));
+
+  // Integrate the linear pace to x = part / total. Round the exact cumulative
+  // value goal * x * (1 + slope/scale * (x - 1)) half up, only once.
+  function elapsedAt(part: bigint, total: bigint) {
+    const weight = part * (scale * total + slope * (part - total));
+    const denominator = scale * total * total;
+    return Number(
+      (BigInt(effectiveGoalSec) * weight + denominator / 2n) / denominator,
+    );
   }
 
-  const firstHalfSec = elapsedAt(0.5);
-  const count = Math.ceil(distanceKm / intervalKm - 1e-10);
+  const firstHalfSec = elapsedAt(1n, 2n);
   let previous = 0;
   const rows = Array.from({ length: count }, (_, index) => {
     const finish = index === count - 1;
-    const km = finish ? distanceKm : (index + 1) * intervalKm;
-    const elapsedSec = finish ? effectiveGoalSec : elapsedAt(km / distanceKm);
-    // Round cumulative targets just once, including the partial last interval.
+    const marker = finish ? distance : BigInt(index + 1) * interval;
+    const km = finish ? distanceKm : Number(marker) / 1e6;
+    const elapsedSec = finish ? effectiveGoalSec : elapsedAt(marker, distance);
     const splitSec = elapsedSec - previous;
     previous = elapsedSec;
     return { km, elapsedSec, splitSec };

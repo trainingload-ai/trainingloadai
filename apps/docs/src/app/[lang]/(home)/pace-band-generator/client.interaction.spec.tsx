@@ -88,3 +88,39 @@ it("restores all 200 markers, offers a copy fallback, then loads a sub target", 
   expect(container.querySelector("input[readonly]")).toBeNull();
   expect(document.activeElement).toBe(container.querySelector("select"));
 });
+
+it.each([
+  ["16.1", "1:20:30", "mi", 11, "10", "1:20:28"],
+  ["10.000001", "50:00", "km", 11, "10", "50:00"],
+  ["10.000001", "50:00", "2km", 6, "10", "50:00"],
+  ["10.000001", "50:00", "both", 3, "10", "50:00"],
+  ["16.09344", "1:20:30", "mi", 10, "9", "1:12:27"],
+  ["43", "3:35:00", "km", 43, "42", "3:30:00"],
+  ["43.000001", "3:35:00", "km", 44, "43", "3:35:00"],
+] as const)(
+  "identifies the finish exactly once for %s km in %s (%s)",
+  async (km, goal, interval, count, previous, elapsed) => {
+    await render(
+      `?race=custom&km=${km}&goal=${goal}&interval=${interval}&split=0`,
+    );
+    const headers = [
+      ...container.querySelectorAll('tbody th[scope="row"]'),
+    ].map((th) => th.textContent!);
+    const clocks = [...container.querySelectorAll("tbody td:last-child")].map(
+      (td) => td.textContent,
+    );
+    expect(container.querySelectorAll("table")).toHaveLength(
+      Math.ceil(count / 43),
+    );
+    expect(headers).toHaveLength(count);
+    expect(headers.at(-2)).toBe(previous);
+    expect(clocks.slice(-2)).toEqual([elapsed, goal]);
+    expect(headers.filter((label) => label.includes(copy.band.finish))).toEqual(
+      [headers.at(-1)],
+    );
+    expect(new Set(headers).size).toBe(count);
+    expect(
+      container.querySelector("table")?.previousElementSibling?.textContent,
+    ).toContain(km + " " + copy.band.km);
+  },
+);

@@ -21,23 +21,25 @@ export function makeStrips(band: Band, fields: BandSettings, copy: ToolCopy) {
   const miles = fields.interval === "mi";
   const headers = both ? [km, mi, elapsed] : [miles ? mi : km, elapsed];
   const distance = band.rows.at(-1)!.km;
-  const distanceText = [
-    Number(distance.toFixed(4)),
-    km,
-    "/",
-    Number((distance / KM_PER_MILE).toFixed(2)),
-    mi,
-  ].join(" ");
+  const milePrecision = miles && fields.race === "custom" ? 4 : 2;
+  const mileMarker = (km: number) =>
+    String(Number((km / KM_PER_MILE).toFixed(milePrecision)));
+  const distanceText = [distance, km, "/", mileMarker(distance), mi].join(" ");
   const title =
     fields.title.trim() ||
     (fields.race === "custom" ? distance + " " + km : copy.races[fields.race]);
-  const rows = band.rows.map((row) => {
-    const kmText = String(Number(row.km.toFixed(4)));
-    const miText = String(Number((row.km / KM_PER_MILE).toFixed(2)));
-    return [
-      ...(both ? [kmText, miText] : [miles ? miText : kmText]),
-      formatClock(row.elapsedSec),
-    ];
+  const rows = band.rows.map((row, index) => {
+    const kmText = String(row.km);
+    const miText = mileMarker(row.km);
+    return {
+      // A short last fraction can round to the previous marker and time.
+      // Mark the finish before pagination so only one row gets this label.
+      finishLabel: index === band.rows.length - 1 ? finish : null,
+      cells: [
+        ...(both ? [kmText, miText] : [miles ? miText : kmText]),
+        formatClock(row.elapsedSec),
+      ],
+    };
   });
   const count = Math.ceil(rows.length / MAX_ROWS);
   const length = Math.ceil(rows.length / count);
@@ -49,7 +51,6 @@ export function makeStrips(band: Band, fields: BandSettings, copy: ToolCopy) {
     headers,
     rows: rows.slice(index * length, (index + 1) * length),
     number: count > 1 ? index + 1 + " / " + count : "",
-    last: index === count - 1,
   }));
 }
 
@@ -107,7 +108,7 @@ export function downloadStrips(strips: Strips, copy: ToolCopy) {
     const columns = strip.headers.length;
     function cells(values: string[], y: number) {
       const dual = columns === 3;
-      text(values[0], 19, y, dual ? 27 : 35, dual ? 91 : 143, "left");
+      text(values[0], 19, y, dual ? 27 : 35, dual ? 85 : 143, "left");
       if (dual) text(values[1], 199, y, 26, 92, "right");
       text(
         values[columns - 1],
@@ -120,14 +121,17 @@ export function downloadStrips(strips: Strips, copy: ToolCopy) {
     }
     ctx.fillStyle = "black";
     cells(strip.headers, 259);
-    const step = Math.min(96, 1820 / strip.rows.length);
-    strip.rows.forEach((values, index) => {
+    const labelHeight = 34;
+    const step = Math.min(96, (1820 - labelHeight) / strip.rows.length);
+    strip.rows.forEach(({ cells: values, finishLabel }, index) => {
       const y = 292 + step * index;
-      const final = strip.last && index === strip.rows.length - 1;
       ctx.fillStyle = "black";
-      ctx.fillRect(15, y, width - 30, final ? step : 1);
-      if (final) ctx.fillStyle = "white";
-      cells(values, y + step / 2 + 1);
+      ctx.fillRect(15, y, width - 30, finishLabel ? step + labelHeight : 1);
+      if (finishLabel) {
+        ctx.fillStyle = "white";
+        text(finishLabel, 19, y + labelHeight / 2 + 1, 28, 143, "left");
+      }
+      cells(values, y + (finishLabel ? labelHeight : 0) + step / 2 + 1);
     });
     ctx.fillStyle = "black";
     text(copy.band.tape + " " + strip.number, 189, 2220, 32, 338);
