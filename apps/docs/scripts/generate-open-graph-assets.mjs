@@ -14,6 +14,10 @@ const brandIconCardDataUri = `data:image/png;base64,${(
 ).toString("base64")}`;
 const brandIconSquareDataUri = `data:image/png;base64,${brandIconSource.toString("base64")}`;
 
+const enMessages = JSON.parse(
+  await readFile(resolve(currentDir, "../../../packages/messages/docs/en.json"), "utf8"),
+);
+
 const assets = {
   "lactate-curve-calculator": {
     kicker: "MEASURED TEST DATA",
@@ -531,6 +535,10 @@ const assets = {
     detail: "180 W = 648 kJ · Gross, Net & Carbs",
     preview: "power",
     tabs: ["SPEED", "STATIONARY", "WATTS (KJ)"],
+  },
+  "swimming-calorie-calculator": {
+    ...enMessages.swimmingCalorieCalculator.og,
+    preview: "power",
   },
   "stationary-bike-calorie-calculator": {
     kicker: "INDOOR CYCLING TOOL",

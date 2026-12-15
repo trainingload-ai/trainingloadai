@@ -1,3 +1,4 @@
+import en from "@trainingloadai/messages/docs/en.json";
 import { localePrefix, seoIndexedLanguagesForPath } from "@/lib/locale-url";
 
 export type LlmToolPage = {
@@ -582,6 +583,11 @@ export const llmFreeToolPages: LlmToolPage[] = [
     path: "/cycling-calorie-calculator",
     description:
       "Calculate calories burned cycling by road speed, MTB trail, stationary bike intensity (Compendium METs), or power meter watts (kJ with 22%–25% gross mechanical efficiency). Includes gross vs. net calories, carbohydrate fueling guidance, and a printable weight-by-speed chart.",
+  },
+  {
+    title: en.swimmingCalorieCalculator.hub.title,
+    path: "/swimming-calorie-calculator",
+    description: en.swimmingCalorieCalculator.metadata.description,
   },
   {
     title: "Stationary Bike Calorie Calculator (Exercise & Spin Bike)",

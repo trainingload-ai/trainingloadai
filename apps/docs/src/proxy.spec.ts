@@ -215,6 +215,24 @@ describe("locale proxy", () => {
     );
   });
 
+  it.each(["zh", "ja", "de"])(
+    "rewrites the swimming calculator to English for a %s cookie",
+    (locale) => {
+      const response = proxy(
+        new NextRequest(
+          "https://www.trainingload.ai/swimming-calorie-calculator",
+          { headers: { cookie: `NEXT_LOCALE=${locale}` } },
+        ),
+        event,
+      ) as Response;
+      expect(response.status).toBe(200);
+      expect(response.headers.get("location")).toBeNull();
+      expect(response.headers.get("x-middleware-rewrite")).toBe(
+        "https://www.trainingload.ai/en/swimming-calorie-calculator",
+      );
+    },
+  );
+
   it("serves /stationary-bike-calorie-calculator in English with HTTP 200 despite a non-English NEXT_LOCALE cookie", () => {
     for (const locale of ["zh", "ja", "de"]) {
       const response = proxy(

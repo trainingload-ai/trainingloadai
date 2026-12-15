@@ -776,15 +776,15 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/tools/page.tsx",
-          "line": 646
+          "line": 673
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/tools/page.tsx",
-          "line": 664
+          "line": 691
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/tools/page.tsx",
-          "line": 702
+          "line": 729
         }
       ],
       "capability": "web-asset-or-tooling",
@@ -1363,6 +1363,20 @@
       ]
     },
     {
+      "host": "ijass.sports.re.kr",
+      "url": "https://ijass.sports.re.kr/v.30/1/80/808",
+      "references": [
+        {
+          "file": "apps/docs/src/app/[lang]/(home)/swimming-calorie-calculator/page.tsx",
+          "line": 316
+        }
+      ],
+      "capability": "web-asset-or-tooling",
+      "owners": [
+        "apps"
+      ]
+    },
+    {
       "host": "internal.local",
       "url": "http://internal.local",
       "references": [
@@ -1927,6 +1941,20 @@
       ]
     },
     {
+      "host": "pacompendium.com",
+      "url": "https://pacompendium.com/water-activities/",
+      "references": [
+        {
+          "file": "apps/docs/src/app/[lang]/(home)/swimming-calorie-calculator/page.tsx",
+          "line": 311
+        }
+      ],
+      "capability": "web-asset-or-tooling",
+      "owners": [
+        "apps"
+      ]
+    },
+    {
       "host": "perfprostudio.com",
       "url": "https://perfprostudio.com/Help/BikeScore.htm",
       "references": [
@@ -2096,7 +2124,7 @@
       "references": [
         {
           "file": "apps/docs/src/app/[lang]/(home)/css-calculator/page.tsx",
-          "line": 371
+          "line": 381
         }
       ],
       "capability": "web-asset-or-tooling",
@@ -3281,7 +3309,7 @@
       "references": [
         {
           "file": "apps/docs/src/app/[lang]/(home)/css-calculator/page.tsx",
-          "line": 379
+          "line": 389
         }
       ],
       "capability": "web-asset-or-tooling",
@@ -3340,7 +3368,7 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/tools/page.tsx",
-          "line": 682
+          "line": 709
         }
       ],
       "capability": "web-asset-or-tooling",
@@ -3715,6 +3743,10 @@
         {
           "file": "apps/docs/src/app/[lang]/(home)/swim-training-plan/page.tsx",
           "line": 14
+        },
+        {
+          "file": "apps/docs/src/app/[lang]/(home)/swimming-calorie-calculator/page.tsx",
+          "line": 38
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/terms-and-conditions/page.tsx",

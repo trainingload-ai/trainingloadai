@@ -185,6 +185,13 @@ export default async function ToolsPage({
           namespace: "stationaryBikeCalorieCalculator.hub",
         })
       : null;
+  const tSwimmingCalorie =
+    lang === "en"
+      ? await getTranslations({
+          locale: "en",
+          namespace: "swimmingCalorieCalculator.hub",
+        })
+      : null;
   const tAltitudePace =
     lang === "en"
       ? await getTranslations({
@@ -458,6 +465,26 @@ export default async function ToolsPage({
             question: tStationaryBikeCalorie("question"),
             docsHref: "/cycling-calorie-calculator",
             docsLabel: tStationaryBikeCalorie("docsLabel"),
+            featured: false,
+          },
+        ]
+      : []),
+    ...(tSwimmingCalorie
+      ? [
+          {
+            key: "swimmingCalorieCalculator",
+            title: tSwimmingCalorie("title"),
+            description: tSwimmingCalorie("description"),
+            href: "/swimming-calorie-calculator",
+            icon: Waves,
+            tone: toolTones.swim,
+            signal: tSwimmingCalorie("signal"),
+            type: ui.training,
+            bestFor: tSwimmingCalorie("bestFor"),
+            output: tSwimmingCalorie("output"),
+            question: tSwimmingCalorie("question"),
+            docsHref: "/css-calculator",
+            docsLabel: tSwimmingCalorie("docsLabel"),
             featured: false,
           },
         ]
