@@ -69,7 +69,7 @@ it.each([
 it.each([
   "/blog/what-is-training-load",
   "/pace-charts/5k",
-  "/stationary-bike-calorie-calculator",
+  "/fit-to-csv",
 ])("keeps available translations reachable for %s", (path) => {
   expect(canSwitchLocale(path)).toBe(true);
   expect(usesBlogIndexForLocaleSwitch(path)).toBe(false);
