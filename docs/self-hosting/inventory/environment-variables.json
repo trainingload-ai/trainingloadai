@@ -3792,11 +3792,11 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/heart-rate-zones-calculator/page.tsx",
-          "line": 97
+          "line": 99
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/heart-rate-zones-calculator/page.tsx",
-          "line": 152
+          "line": 154
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/heat-adjusted-pace-calculator/page.tsx",
@@ -3892,11 +3892,11 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/power-zones-calculator/page.tsx",
-          "line": 125
+          "line": 126
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/power-zones-calculator/page.tsx",
-          "line": 177
+          "line": 178
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/pricing/page.tsx",
@@ -3928,7 +3928,7 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/rpe-scale/page.tsx",
-          "line": 67
+          "line": 68
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/running-calorie-calculator/page.tsx",
@@ -3949,6 +3949,14 @@
         {
           "file": "apps/docs/src/app/[lang]/(home)/running-times/10k/page.tsx",
           "line": 37
+        },
+        {
+          "file": "apps/docs/src/app/[lang]/(home)/running-times/3-mile/page.tsx",
+          "line": 41
+        },
+        {
+          "file": "apps/docs/src/app/[lang]/(home)/running-times/3k/page.tsx",
+          "line": 39
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/running-times/5k/page.tsx",
@@ -3977,6 +3985,10 @@
         {
           "file": "apps/docs/src/app/[lang]/(home)/swim-training-plan/page.tsx",
           "line": 14
+        },
+        {
+          "file": "apps/docs/src/app/[lang]/(home)/swimming-calorie-calculator/page.tsx",
+          "line": 38
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/terms-and-conditions/page.tsx",
@@ -4068,15 +4080,15 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/zone-2-heart-rate-calculator/page.tsx",
-          "line": 126
+          "line": 127
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/zone-2-heart-rate-calculator/page.tsx",
-          "line": 175
+          "line": 176
         },
         {
           "file": "apps/docs/src/app/[lang]/blog/[...slug]/page.tsx",
-          "line": 38
+          "line": 42
         },
         {
           "file": "apps/docs/src/app/[lang]/blog/page.tsx",
@@ -4084,7 +4096,7 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/docs/[[...slug]]/page.tsx",
-          "line": 36
+          "line": 37
         },
         {
           "file": "apps/docs/src/app/[lang]/layout.tsx",

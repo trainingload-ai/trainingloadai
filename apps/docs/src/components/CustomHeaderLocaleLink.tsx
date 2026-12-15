@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Suspense } from "react";
 import { HeaderLocaleSwitcher } from "./HeaderLocaleSwitcher";
-import { buildLocalePathname } from "@/lib/locale-options";
+import { buildLocalePathname, canSwitchLocale } from "@/lib/locale-options";
 import {
   persistLocalePreference,
   type DocsLocale,
@@ -77,6 +77,7 @@ function buildTargetHref(
   query: string,
 ) {
   const nextPath = buildLocalePathname(pathname, targetLang);
+  if (!nextPath) return null;
   return query ? `${nextPath}?${query}` : nextPath;
 }
 
@@ -93,7 +94,11 @@ function CustomHeaderLocaleLinkContent({
       href={href}
       prefetch={false}
       aria-current={active ? "true" : undefined}
-      onClick={() => {
+      onClick={(event) => {
+        if (!canSwitchLocale(window.location.pathname)) {
+          event.preventDefault();
+          return;
+        }
         persistLocalePreference(targetLang);
         onSelect();
       }}
@@ -115,11 +120,12 @@ function CustomHeaderLocaleLinkWithQuery({
     searchParams.toString(),
   );
 
-  return <CustomHeaderLocaleLinkContent {...rest} href={href} />;
+  return href ? <CustomHeaderLocaleLinkContent {...rest} href={href} /> : null;
 }
 
 export function CustomHeaderLocaleLink(props: CustomHeaderLocaleLinkProps) {
   const fallbackHref = buildTargetHref(props.pathname, props.targetLang, "");
+  if (!fallbackHref) return null;
 
   return (
     <Suspense

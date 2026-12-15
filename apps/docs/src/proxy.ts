@@ -140,6 +140,7 @@ export default function proxy(request: NextRequest, event: NextFetchEvent) {
         pathname !== "/fit-file-repair" &&
         pathname !== "/cycling-calorie-calculator" &&
         pathname !== "/stationary-bike-calorie-calculator" &&
+        pathname !== "/swimming-calorie-calculator" &&
         pathname !== "/altitude-pace-calculator" &&
         pathname !== "/heat-adjusted-pace-calculator" &&
         pathname !== "/race-pace-conversion-chart" &&
@@ -157,6 +158,8 @@ export default function proxy(request: NextRequest, event: NextFetchEvent) {
         pathname !== "/pace-charts/marathon/3-45" &&
         pathname !== "/pace-charts/marathon/4-00" &&
         pathname !== "/running-times/1-mile" &&
+        pathname !== "/running-times/3k" &&
+        pathname !== "/running-times/3-mile" &&
         pathname !== "/running-times/5k" &&
         pathname !== "/running-times/10k" &&
         pathname !== "/running-times/half-marathon" &&
@@ -172,7 +175,9 @@ export default function proxy(request: NextRequest, event: NextFetchEvent) {
         pathname !== "/blog/how-many-miles-is-10000-steps" &&
         pathname !== "/blog/how-many-steps-in-a-mile" &&
         pathname !== "/blog/what-to-eat-before-running" &&
+        pathname !== "/blog/hrv-numbers-by-age" &&
         pathname !== "/blog/running-electrolytes" &&
+        pathname !== "/blog/zone-2-training-guide" &&
         !isPrefetch
       ) {
         const url = request.nextUrl.clone();

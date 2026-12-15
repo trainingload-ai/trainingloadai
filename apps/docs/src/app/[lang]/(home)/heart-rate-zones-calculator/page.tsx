@@ -1,3 +1,5 @@
+import { HrvGuideLink } from "@/components/HrvGuideLink";
+import { zone2GuideLink } from "@/lib/zone-2-guide";
 import { ToolFaqList, ToolFaqItem } from "@/components/ToolPageLayout";
 import { ProductPreview } from "@/components/calculators/product-preview";
 import type { Metadata } from "next";
@@ -237,7 +239,9 @@ export default async function HeartRateZonesCalculatorPage({
     },
   };
 
+  const guide = zone2GuideLink(lang);
   const relatedLinks = [
+    ...(guide ? [[guide.href, guide.label] as const] : []),
     [`${prefix}/max-heart-rate-calculator`, tPage("links.estimateHrmax")],
     [`${prefix}/zone-2-heart-rate-calculator`, tPage("links.zone2")],
     [
@@ -449,6 +453,7 @@ export default async function HeartRateZonesCalculatorPage({
 
           <Section id="related" title={ui.related}>
             <div className={styles.relatedGrid}>
+              <HrvGuideLink lang={lang} className={styles.relatedLink} />
               {relatedLinks.map(([href, label]) => (
                 <TrackedLink
                   key={href}

@@ -279,7 +279,17 @@ export default async function CssCalculatorPage({
     }),
   ]);
 
+  const swimTool =
+    lang === "en"
+      ? await getTranslations({
+          locale: "en",
+          namespace: "swimmingCalorieCalculator.hub",
+        })
+      : null;
   const relatedLinks = [
+    ...(swimTool
+      ? [["/swimming-calorie-calculator", swimTool("title")] as const]
+      : []),
     [`${prefix}/swim-training-plan`, pageLinks.swimPlan],
     [`${prefix}/tss-calculator`, pageLinks.tss],
     [`${prefix}/training-load-calculator`, pageLinks.trainingLoad],

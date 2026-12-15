@@ -77,7 +77,7 @@ export type RunningStandardsResultTier =
   | "below_beginner"
   | RunningStandardsTier;
 
-export const RIEGEL_TARGET_KEYS = ["5k", "10k", "half", "marathon"] as const;
+export const RIEGEL_TARGET_KEYS = ["5k", "10k", "half", "marathon", "mile"] as const;
 export type RiegelTargetKey = (typeof RIEGEL_TARGET_KEYS)[number];
 
 export const RIEGEL_EXPONENT = 1.06;
@@ -91,6 +91,11 @@ export const RIEGEL_TARGETS: ReadonlyArray<{
   { key: "half", distanceMeters: 21097.5 },
   { key: "marathon", distanceMeters: 42195 },
 ];
+
+const THREE_MILE_TARGETS = [
+  ...RIEGEL_TARGETS.filter(({ key }) => key === "5k" || key === "10k"),
+  { key: "mile", distanceMeters: RUNNING_STANDARDS_DISTANCES["1-mile"].distanceMeters },
+] as const;
 
 export const TIER_PERCENTILE_ANCHORS: Readonly<
   Record<RunningStandardsTier, number>
@@ -252,7 +257,11 @@ export function predictRiegelRaceTimes(
   sourceMeters: number,
   sourceSeconds: number,
 ): RiegelPredictionRow[] {
-  return RIEGEL_TARGETS.flatMap((target) => {
+  const targets =
+    sourceMeters === RUNNING_STANDARDS_DISTANCES["3-mile"].distanceMeters
+      ? THREE_MILE_TARGETS
+      : RIEGEL_TARGETS;
+  return targets.flatMap((target) => {
     if (Math.abs(target.distanceMeters - sourceMeters) < 1) return [];
     const predicted = predictRiegelSeconds(
       sourceMeters,
@@ -408,7 +417,11 @@ export function buildRacePredictorHrefForStandard(
   const seconds = rounded % 60;
   const hourPart = hours > 0 ? `&h=${hours}` : "";
   if (config.racePredictorPreset === "custom") {
-    return `/race-time-predictor?mode=race&race=custom&unit=${config.defaultPaceUnit}&d=${config.distanceMiles}${hourPart}&m=${minutes}&s=${seconds}`;
+    const customDistance =
+      config.defaultPaceUnit === "km"
+        ? config.distanceKm
+        : config.distanceMiles;
+    return `/race-time-predictor?mode=race&race=custom&unit=${config.defaultPaceUnit}&d=${customDistance}${hourPart}&m=${minutes}&s=${seconds}`;
   }
   return `/race-time-predictor?mode=race&race=${config.racePredictorPreset}&unit=${config.defaultPaceUnit}${hourPart}&m=${minutes}&s=${seconds}`;
 }
@@ -438,6 +451,7 @@ export type MilestonePaceRow = {
   timeSeconds: number;
   paceSecPerKm: number;
   paceSecPerMile: number;
+  paceSecPer400m: number;
   vdot: number | null;
   splitsHref?: string;
 };
@@ -452,6 +466,9 @@ export function buildMilestonePaceRows(
     timeSeconds: milestone.timeSeconds,
     paceSecPerKm: Math.round(milestone.timeSeconds / config.distanceKm),
     paceSecPerMile: Math.round(milestone.timeSeconds / config.distanceMiles),
+    paceSecPer400m: Math.round(
+      (milestone.timeSeconds / config.distanceMeters) * 400,
+    ),
     vdot: vdotFromRace(config.distanceMeters, milestone.timeSeconds),
     ...(milestone.splitsHref ? { splitsHref: milestone.splitsHref } : {}),
   }));
@@ -464,6 +481,7 @@ export type RunningStandardEvaluation = {
   timeSeconds: number;
   paceSecPerKm: number;
   paceSecPerMile: number;
+  paceSecPer400m: number;
   ageFactor: number;
   benchmarks: TierBenchmarksSeconds;
   tier: RunningStandardsResultTier;
@@ -478,7 +496,7 @@ export type RunningStandardEvaluation = {
   vdot: number | null;
   bostonQualifying: BostonQualifyingEvaluation | null;
   riegelPredictions: RiegelPredictionRow[];
-  highlightedTableAge: StandardsTableAge;
+  highlightedTableAge: StandardsTableAge | null;
   paceChartHref: string | null;
   trainingPlanHref: string | null;
   vdotHref: string;
@@ -542,6 +560,7 @@ export function evaluateRunningStandard(input: {
     timeSeconds,
     paceSecPerKm: timeSeconds / config.distanceKm,
     paceSecPerMile: timeSeconds / config.distanceMiles,
+    paceSecPer400m: (timeSeconds / config.distanceMeters) * 400,
     ageFactor,
     benchmarks,
     ...classification,
@@ -553,7 +572,9 @@ export function evaluateRunningStandard(input: {
     vdot,
     bostonQualifying,
     riegelPredictions,
-    highlightedTableAge: nearestTableAge(safeAge, distanceId),
+    highlightedTableAge: config.exactTableAges
+      ? getTableAgesForDistance(distanceId).find((age) => age === safeAge) ?? null
+      : nearestTableAge(safeAge, distanceId),
     paceChartHref: buildPaceChartHrefForStandard(distanceId, ctaTargetSeconds),
     trainingPlanHref: buildTrainingPlanHrefForStandard(
       distanceId,

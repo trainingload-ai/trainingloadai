@@ -172,6 +172,7 @@ function getChangeFreqAndPriority(pathname: string) {
     pathname === "/race-pace-conversion-chart" ||
     pathname === "/cycling-calorie-calculator" ||
     pathname === "/stationary-bike-calorie-calculator" ||
+    pathname === "/swimming-calorie-calculator" ||
     pathname === "/steps-to-miles-calculator" ||
     pathname === "/treadmill-pace-calculator" ||
     pathname === "/treadmill-calorie-calculator" ||
@@ -193,6 +194,8 @@ function getChangeFreqAndPriority(pathname: string) {
     pathname === "/pace-charts/marathon/3-45" ||
     pathname === "/pace-charts/marathon/4-00" ||
     pathname === "/running-times/1-mile" ||
+    pathname === "/running-times/3k" ||
+    pathname === "/running-times/3-mile" ||
     pathname === "/running-times/5k" ||
     pathname === "/running-times/10k" ||
     pathname === "/running-times/half-marathon" ||
@@ -257,6 +260,7 @@ const STATIC_LAST_MODIFIED: Partial<Record<string, string>> = {
   "/race-pace-conversion-chart": "2026-12-05",
   "/cycling-calorie-calculator": "2026-12-09",
   "/stationary-bike-calorie-calculator": "2026-12-15",
+  "/swimming-calorie-calculator": "2026-12-15",
   "/treadmill-pace-calculator": "2026-12-04",
   "/treadmill-calorie-calculator": "2026-12-09",
   "/running-calorie-calculator": "2026-12-10",
@@ -276,6 +280,8 @@ const STATIC_LAST_MODIFIED: Partial<Record<string, string>> = {
   "/combine-gpx-files": "2026-12-12",
   "/fit-file-repair": "2026-12-12",
   "/running-times/1-mile": "2026-12-09",
+  "/running-times/3k": "2026-12-15",
+  "/running-times/3-mile": "2026-12-15",
   "/running-times/5k": "2026-12-09",
   "/running-times/10k": "2026-12-09",
   "/running-times/half-marathon": "2026-12-10",
@@ -288,7 +294,9 @@ const STATIC_LAST_MODIFIED: Partial<Record<string, string>> = {
   "/watts-per-kg-calculator": "2026-12-10",
   "/ironman-training-plan": "2026-12-12",
   "/triathlon-training-plan": "2026-12-12",
+  "/blog/hrv-numbers-by-age": "2026-12-15",
   "/blog/running-electrolytes": "2026-12-12",
+  "/blog/zone-2-training-guide": "2026-12-15",
 };
 
 async function safeStatMtimeMs(filePath: string) {
