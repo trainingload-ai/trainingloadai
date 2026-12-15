@@ -776,15 +776,15 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/tools/page.tsx",
-          "line": 619
+          "line": 646
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/tools/page.tsx",
-          "line": 637
+          "line": 664
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/tools/page.tsx",
-          "line": 675
+          "line": 702
         }
       ],
       "capability": "web-asset-or-tooling",
@@ -3340,7 +3340,7 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/tools/page.tsx",
-          "line": 655
+          "line": 682
         }
       ],
       "capability": "web-asset-or-tooling",
@@ -3699,6 +3699,10 @@
         {
           "file": "apps/docs/src/app/[lang]/(home)/running-times/marathon/page.tsx",
           "line": 40
+        },
+        {
+          "file": "apps/docs/src/app/[lang]/(home)/stationary-bike-calorie-calculator/page.tsx",
+          "line": 61
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/steps-to-miles-calculator/page.tsx",

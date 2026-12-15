@@ -584,6 +584,12 @@ export const llmFreeToolPages: LlmToolPage[] = [
       "Calculate calories burned cycling by road speed, MTB trail, stationary bike intensity (Compendium METs), or power meter watts (kJ with 22%–25% gross mechanical efficiency). Includes gross vs. net calories, carbohydrate fueling guidance, and a printable weight-by-speed chart.",
   },
   {
+    title: "Stationary Bike Calorie Calculator (Exercise & Spin Bike)",
+    path: "/stationary-bike-calorie-calculator",
+    description:
+      "Calculate calories burned on a stationary, exercise, spin, Peloton, recumbent, or air/assault bike using 12 2024 Compendium MET tiers or direct power meter watts (kJ with 18%–28% efficiency, default 23.9% where 1 kJ ≈ 1 kcal). Includes 20/30/45/60-min class presets, gross vs. net calories, fat vs. carb substrate split, and a 30/45/60-min weight chart.",
+  },
+  {
     title: "Cycling Power Zone Calculator",
     path: "/power-zones-calculator",
     description:

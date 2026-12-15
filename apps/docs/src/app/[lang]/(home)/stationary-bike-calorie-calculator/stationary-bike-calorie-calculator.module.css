@@ -1,0 +1,902 @@
+.page {
+  background: var(--background);
+  color: var(--foreground);
+  min-width: 0;
+}
+
+.shell {
+  width: min(100%, 1180px);
+  margin-inline: auto;
+  padding: clamp(1.75rem, 3.2vw, 2.75rem) 1rem 4.5rem;
+  display: grid;
+  gap: clamp(2.5rem, 4.5vw, 3.75rem);
+  min-width: 0;
+}
+
+@media (min-width: 1024px) {
+  .shell {
+    padding-inline: 1.5rem;
+  }
+}
+
+.header {
+  display: grid;
+  gap: 0.85rem;
+}
+
+.header h1 {
+  font-family: var(--tl-font-display);
+  font-size: clamp(2.05rem, 3.8vw, 3rem);
+  font-weight: 700;
+  line-height: 1.08;
+  letter-spacing: -0.032em;
+  max-width: 54rem;
+  text-wrap: balance;
+}
+
+.header p {
+  max-width: 52rem;
+  font-size: 0.98rem;
+  line-height: 1.68;
+  color: var(--muted-foreground);
+  text-wrap: pretty;
+}
+
+.breadcrumb,
+.jumpLinks,
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem 1rem;
+}
+
+.breadcrumb {
+  font-size: 0.8rem;
+  color: var(--muted-foreground);
+}
+
+.jumpLinks {
+  font-size: 0.85rem;
+}
+
+.shell a {
+  text-underline-offset: 0.2em;
+}
+
+.breadcrumb a,
+.jumpLinks a {
+  text-decoration: none;
+}
+
+.shell a:not([data-slot="button"]):hover {
+  text-decoration: underline;
+}
+
+.shell a:not([data-slot="button"]):focus-visible,
+.tableScroll:focus-visible,
+.tabButton:focus-visible,
+.unitToggle:focus-visible,
+.presetPill:focus-visible,
+.tierCard:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 3px;
+}
+
+.calculator,
+.section {
+  scroll-margin-top: 8rem;
+}
+
+/* Borderless tonal calculator workbench */
+.calculator {
+  display: grid;
+  gap: 1.5rem;
+  padding: clamp(1.25rem, 2.8vw, 1.85rem);
+  background: var(--secondary);
+  border: 0;
+  border-radius: var(--tl-radius-surface);
+}
+
+.calculatorTop {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1rem;
+  border-bottom: 1px solid color-mix(in srgb, var(--border) 50%, transparent);
+  padding-bottom: 0;
+}
+
+.tablist {
+  display: flex;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  gap: 0.25rem;
+  max-inline-size: 100%;
+  margin-bottom: -1px;
+}
+
+.tabButton {
+  position: relative;
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.75rem 1.05rem 0.9rem;
+  border: 0;
+  background: transparent;
+  color: var(--muted-foreground);
+  font-size: 0.92rem;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: color 140ms ease;
+}
+
+.tabButton:hover {
+  color: var(--foreground);
+}
+
+.tabButton[aria-selected="true"] {
+  color: var(--foreground);
+}
+
+/* Non-color-only active tab underline that survives forced-colors without shifting layout */
+.tabButton[aria-selected="true"]::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  border-block-end: 3px solid currentColor;
+}
+
+.tabBadge {
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  padding: 0.16rem 0.5rem;
+  border-radius: var(--tl-radius-full);
+  border: 0;
+  background: var(--card);
+  color: var(--foreground);
+}
+
+.toolbarActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  padding-bottom: 0.65rem;
+}
+
+.tabPanelWrapper {
+  display: grid;
+  gap: 1.25rem;
+}
+
+.controlRow {
+  display: grid;
+  gap: 0.6rem;
+}
+
+.controlLabel {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--foreground);
+}
+
+.tierGrid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.6rem;
+}
+
+.tierCard {
+  display: grid;
+  gap: 0.22rem;
+  align-content: start;
+  padding: 0.72rem 0.9rem;
+  border: 0;
+  border-radius: var(--tl-radius-control);
+  background: var(--card);
+  color: var(--foreground);
+  text-align: left;
+  cursor: pointer;
+  transition:
+    background-color 140ms ease,
+    box-shadow 140ms ease;
+}
+
+.tierCard:hover {
+  background: color-mix(in srgb, var(--foreground) 5%, var(--card));
+}
+
+.tierCard[aria-pressed="true"] {
+  background: var(--card);
+  box-shadow: inset 3px 0 0 var(--foreground);
+}
+
+.tierName {
+  font-size: 0.86rem;
+  font-weight: 700;
+  color: var(--foreground);
+  font-variant-numeric: tabular-nums;
+}
+
+.tierDetail {
+  font-size: 0.75rem;
+  line-height: 1.4;
+  color: var(--muted-foreground);
+  font-variant-numeric: tabular-nums;
+}
+
+.inputGridTwo {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.25rem;
+  align-items: start;
+}
+
+.inputGridThree {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1.25rem;
+  align-items: start;
+}
+
+.inputWithUnit {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.5rem;
+  align-items: stretch;
+}
+
+.inputWithUnit input,
+.inputGridTwo input,
+.inputGridThree input {
+  font-variant-numeric: tabular-nums;
+}
+
+.unitSwitch {
+  display: inline-flex;
+  border: 0;
+  border-radius: var(--tl-radius-control, 0.5rem);
+  background: var(--card);
+  padding: 3px;
+  gap: 2px;
+}
+
+.unitToggle {
+  border: 0;
+  background: transparent;
+  color: var(--muted-foreground);
+  font-size: 0.78rem;
+  font-weight: 650;
+  padding: 0.35rem 0.7rem;
+  border-radius: calc(var(--tl-radius-control, 0.5rem) - 2px);
+  cursor: pointer;
+  min-height: 2rem;
+}
+
+.unitToggle[aria-pressed="true"] {
+  background: var(--primary);
+  color: var(--primary-foreground);
+}
+
+.presetPillRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+  margin-top: 0.35rem;
+}
+
+.presetPill {
+  border: 0;
+  border-radius: var(--tl-radius-full);
+  background: var(--card);
+  color: var(--muted-foreground);
+  font-size: 0.76rem;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  padding: 0.3rem 0.72rem;
+  cursor: pointer;
+  transition:
+    background-color 140ms ease,
+    color 140ms ease;
+}
+
+.presetPill:hover {
+  color: var(--foreground);
+  background: color-mix(in srgb, var(--foreground) 8%, var(--card));
+}
+
+.presetPill[aria-pressed="true"] {
+  background: var(--primary);
+  color: var(--primary-foreground);
+}
+
+.fieldError {
+  margin-top: 0.25rem;
+  font-size: 0.8rem;
+  line-height: 1.45;
+  font-weight: 500;
+  color: var(--destructive, #dc2626);
+}
+
+/* Result panel */
+.resultPanel {
+  display: grid;
+  gap: 1.25rem;
+  padding: clamp(1.15rem, 2.5vw, 1.5rem);
+  background: var(--card);
+  border: 0;
+  border-radius: var(--tl-radius-surface);
+}
+
+.resultHeader {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+}
+
+.resultHeader h2 {
+  font-family: var(--tl-font-display);
+  font-size: 1.12rem;
+  font-weight: 700;
+}
+
+.resultContext {
+  font-size: 0.82rem;
+  color: var(--muted-foreground);
+  font-variant-numeric: tabular-nums;
+}
+
+.metricGrid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.85rem;
+}
+
+.metricCard {
+  display: grid;
+  gap: 0.3rem;
+  align-content: start;
+  padding: 0.92rem 1rem;
+  border: 0;
+  border-radius: var(--tl-radius-control);
+  background: var(--secondary);
+}
+
+.metricCardPrimary {
+  box-shadow: inset 3px 0 0 var(--foreground);
+}
+
+.metricCard dt {
+  font-size: 0.76rem;
+  font-weight: 650;
+  color: var(--muted-foreground);
+}
+
+.metricCard dd {
+  margin: 0;
+  font-family: var(--tl-font-display);
+  font-size: clamp(1.35rem, 2.6vw, 1.9rem);
+  font-weight: 700;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+  color: var(--foreground);
+}
+
+.metricSub {
+  font-size: 0.76rem;
+  line-height: 1.45;
+  color: var(--muted-foreground);
+  font-variant-numeric: tabular-nums;
+}
+
+.fuelingBar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem 1.5rem;
+  padding: 0.9rem 1.05rem;
+  border-radius: var(--tl-radius-control);
+  background: var(--secondary);
+  border: 0;
+}
+
+.fuelingStats {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.35rem 0.9rem;
+}
+
+.fuelingLabel {
+  font-size: 0.8rem;
+  font-weight: 650;
+  color: var(--muted-foreground);
+}
+
+.fuelingValue {
+  font-family: var(--tl-font-display);
+  font-size: 1.05rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--foreground);
+}
+
+.fuelingGuide {
+  font-size: 0.83rem;
+  line-height: 1.5;
+  color: var(--foreground);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+.consoleNotice {
+  display: grid;
+  gap: 0.25rem;
+  padding: 0.9rem 1.05rem;
+  border: 0;
+  border-radius: var(--tl-radius-control);
+  background: var(--secondary);
+  box-shadow: inset 3px 0 0 var(--muted-foreground);
+}
+
+.consoleNoticeTitle {
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: var(--foreground);
+}
+
+.consoleNoticeBody {
+  font-size: 0.82rem;
+  line-height: 1.55;
+  color: var(--muted-foreground);
+}
+
+.resultCtas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+}
+
+.resultCtaLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.6rem 0.95rem;
+  border: 0;
+  border-radius: var(--tl-radius-control);
+  background: var(--secondary);
+  color: var(--foreground);
+  font-size: 0.84rem;
+  font-weight: 600;
+  text-decoration: none;
+  transition: background-color 140ms ease;
+}
+
+.resultCtaLink:hover {
+  background: var(--muted);
+  text-decoration: none !important;
+}
+
+.resultCtaPrimary {
+  background: var(--primary);
+  color: var(--primary-foreground);
+}
+
+.resultCtaPrimary:hover {
+  opacity: 0.92;
+  background: var(--primary);
+}
+
+.invalidNotice {
+  padding: 1rem;
+  border: 0;
+  border-radius: var(--tl-radius-control);
+  background: var(--secondary);
+  font-size: 0.88rem;
+  color: var(--muted-foreground);
+}
+
+/* Content sections */
+.section {
+  display: grid;
+  gap: 1rem;
+  min-width: 0;
+}
+
+.section h2 {
+  font-family: var(--tl-font-display);
+  font-size: clamp(1.45rem, 2.6vw, 1.95rem);
+  font-weight: 700;
+  line-height: 1.18;
+  letter-spacing: -0.028em;
+  text-wrap: balance;
+}
+
+.section > p,
+.formulaCard p,
+.comparisonCard p,
+.faqItem p {
+  font-size: 0.94rem;
+  line-height: 1.7;
+  color: var(--muted-foreground);
+  max-width: 58rem;
+}
+
+.section > p a,
+.faqItem a,
+.formulaCard a {
+  color: var(--foreground);
+  font-weight: 600;
+  text-decoration: underline;
+}
+
+.sectionHeading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.textLink {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--foreground);
+}
+
+/* Responsive table with opaque sticky headers & :not(...) highlight exclusions */
+.tableScroll {
+  overflow: auto;
+  border: 0;
+  border-radius: var(--tl-radius-surface);
+  background: var(--card);
+  min-width: 0;
+  max-inline-size: 100%;
+  container-type: inline-size;
+}
+
+.table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: 0.88rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.table :is(th, td) {
+  padding: 0.72rem 0.95rem;
+  border-bottom: 1px solid color-mix(in srgb, var(--border) 48%, transparent);
+  white-space: nowrap;
+  text-align: right;
+  background: var(--card);
+}
+
+.table thead {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 2;
+}
+
+.table thead th {
+  background: var(--secondary);
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--foreground);
+  text-wrap: balance;
+}
+
+.table thead th:first-child {
+  position: sticky;
+  inset-inline-start: 0;
+  z-index: 3;
+  text-align: left;
+}
+
+.table tbody th {
+  position: sticky;
+  inset-inline-start: 0;
+  z-index: 1;
+  text-align: left;
+  font-weight: 650;
+  background: var(--card);
+}
+
+.table tbody tr:nth-child(even):not([data-highlight="true"]) > * {
+  background: color-mix(in srgb, var(--secondary) 42%, var(--card));
+}
+
+.table tbody tr:not([data-highlight="true"]):hover > * {
+  background: color-mix(in srgb, var(--secondary) 82%, var(--card));
+}
+
+.table tbody tr[data-highlight="true"] > * {
+  background: var(--secondary);
+  color: var(--foreground);
+  font-weight: 700;
+}
+
+.table tbody tr[data-highlight="true"] th {
+  box-shadow: inset 3px 0 0 var(--foreground);
+}
+
+.table tbody tr:last-child > * {
+  border-bottom: 0;
+}
+
+.rowMeta {
+  display: block;
+  font-size: 0.74rem;
+  font-weight: 500;
+  color: var(--muted-foreground);
+}
+
+.note {
+  color: var(--muted-foreground);
+  font-size: 0.84rem;
+  line-height: 1.65;
+}
+
+/* Formula & bike comparison cards */
+.formulaGrid,
+.comparisonGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.25rem;
+}
+
+.formulaCard,
+.comparisonCard {
+  display: grid;
+  align-content: start;
+  gap: 0.75rem;
+  padding: 1.35rem;
+  border: 0;
+  border-radius: var(--tl-radius-surface);
+  background: var(--secondary);
+}
+
+.formulaCard h3,
+.comparisonCard h3 {
+  font-family: var(--tl-font-display);
+  font-size: 1.08rem;
+  font-weight: 700;
+  line-height: 1.35;
+}
+
+.formulaBlock {
+  padding: 0.8rem 0.95rem;
+  border-radius: var(--tl-radius-control);
+  background: var(--card);
+  border: 0;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 0.82rem;
+  line-height: 1.65;
+  color: var(--foreground);
+  overflow-x: auto;
+}
+
+.comparisonStats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+
+.statChip {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.24rem 0.65rem;
+  border-radius: var(--tl-radius-full);
+  background: var(--card);
+  color: var(--foreground);
+  font-size: 0.76rem;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+
+.muscleNote {
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--foreground);
+}
+
+/* Printable PNG figure */
+.chartFigure {
+  display: grid;
+  justify-items: center;
+  gap: 0.9rem;
+  padding: 1.25rem;
+  border-radius: var(--tl-radius-surface);
+  background: var(--secondary);
+}
+
+.chartImage {
+  width: min(100%, 780px);
+  height: auto;
+  border: 0;
+  border-radius: var(--tl-radius-control);
+  background: #ffffff;
+}
+
+.chartFigure figcaption {
+  max-width: 780px;
+  font-size: 0.84rem;
+  line-height: 1.6;
+  color: var(--muted-foreground);
+}
+
+/* FAQ grid */
+.faqGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+}
+
+.faqItem {
+  display: grid;
+  align-content: start;
+  gap: 0.55rem;
+  padding: 1.25rem;
+  border-radius: var(--tl-radius-surface);
+  background: var(--secondary);
+}
+
+.faqItem h3 {
+  font-size: 1rem;
+  font-weight: 650;
+  line-height: 1.45;
+  color: var(--foreground);
+}
+
+/* Related tools */
+.relatedGrid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+
+.relatedLink {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  padding: 1rem 1.15rem;
+  border: 0;
+  border-radius: var(--tl-radius-control);
+  background: var(--secondary);
+  font-size: 0.88rem;
+  font-weight: 600;
+  text-decoration: none;
+  color: var(--foreground);
+  transition: background-color 150ms ease;
+}
+
+.relatedLink:hover {
+  background: var(--muted);
+  text-decoration: none !important;
+}
+
+/* Print-only summary sheet */
+.printSheet {
+  display: none;
+}
+
+@media (max-width: 960px) {
+  .metricGrid,
+  .inputGridThree {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .tierGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .formulaGrid,
+  .comparisonGrid,
+  .relatedGrid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 600px) {
+  .shell {
+    padding-top: 1.25rem;
+  }
+
+  .inputGridTwo,
+  .inputGridThree,
+  .tierGrid,
+  .faqGrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .metricGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .table :is(th, td) {
+    padding: 0.58rem 0.68rem;
+  }
+}
+
+@media (pointer: coarse) {
+  .actions [data-slot="button"],
+  .unitToggle,
+  .tabButton,
+  .presetPill {
+    min-height: 2.75rem;
+  }
+}
+
+@media print {
+  @page {
+    size: A4 portrait;
+    margin: 12mm;
+  }
+
+  :global(body):has(.page) {
+    background: white !important;
+  }
+
+  :global(body):has(.page) * {
+    visibility: hidden;
+  }
+
+  :global(body):has(.page) :is(header, footer, nav),
+  .shell {
+    display: none !important;
+  }
+
+  .page {
+    background: white;
+    color: black;
+  }
+
+  .printSheet {
+    display: block;
+    position: absolute;
+    inset: 0 auto auto 0;
+    width: 186mm;
+    color: black;
+    background: white;
+  }
+
+  .printSheet,
+  .printSheet * {
+    visibility: visible !important;
+  }
+
+  .printSheetTitle {
+    font-size: 16pt;
+    font-weight: 700;
+    margin-bottom: 2mm;
+  }
+
+  .printSheet p {
+    font-size: 8.5pt;
+    line-height: 1.45;
+    margin-block: 2mm;
+  }
+
+  .printSheet .table {
+    font-size: 8.5pt;
+    line-height: 1.25;
+  }
+
+  .printSheet .table :is(th, td),
+  .printSheet .table tbody tr:nth-child(even):not([data-highlight="true"]) > * {
+    position: static;
+    padding: 1.7mm 2.2mm;
+    background: white;
+    color: black;
+  }
+}
