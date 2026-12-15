@@ -66,6 +66,7 @@ describe("browser language suggestions", () => {
     "/running-times/half-marathon",
     "/running-times/marathon",
     "/cooper-test-calculator",
+    "/swimming-calorie-calculator",
   ])("does not suggest a missing translation of %s", (path) => {
     for (const locale of i18n.languages) {
       if (locale === "en") continue;

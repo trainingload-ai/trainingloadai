@@ -71,6 +71,7 @@ it.each([
   "/running-times/3k",
   "/running-times/3-mile",
   "/cooper-test-calculator",
+  "/swimming-calorie-calculator",
 ])(
   "keeps %s in English without changing the visitor's language preference",
   async (path) => {

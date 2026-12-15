@@ -1,6 +1,6 @@
 import { LOCALE_NATIVE_LABELS } from "@shared/locale-display-names";
 import {
-  ENGLISH_ONLY_RUNNING_ROUTES,
+  ENGLISH_ONLY_ROUTES,
   isDefaultLocale,
   withLocalePath,
 } from "@/lib/locale-url";
@@ -31,7 +31,7 @@ export function isDocsLocale(value: string): value is DocsLocale {
   return localeKeys.has(value);
 }
 
-const englishOnlyRoutes = new Set<string>(ENGLISH_ONLY_RUNNING_ROUTES);
+const englishOnlyRoutes = new Set<string>(ENGLISH_ONLY_ROUTES);
 
 function pathWithoutLocale(pathname: string) {
   const segments = pathname.split(/[?#]/, 1)[0].split("/").filter(Boolean);
