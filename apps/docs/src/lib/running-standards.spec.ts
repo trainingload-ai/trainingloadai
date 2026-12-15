@@ -941,7 +941,51 @@ describe("running-standards math engine", () => {
     );
   });
 
-  it("matches adult 3-mile benchmarks, scales monotonically from age 20 to 70+, and enforces range bounds", () => {
+  it.each([
+    [68, "31:30", "31:07", "novice", null],
+    [70, "31:58", "31:58", "intermediate", 70],
+    [80, "35:00", "37:36", "intermediate", null],
+  ] as const)(
+    "grades 3 miles at age %i without selecting a different age",
+    (age, time, threshold, tier, highlightedTableAge) => {
+      const result = evaluateRunningStandard({
+        distanceId: "3-mile",
+        gender: "male",
+        age,
+        timeSeconds: parseTimeToSeconds(time)!,
+      });
+      expect(result?.tier).toBe(tier);
+      expect(formatDurationClock(result!.benchmarks.intermediate)).toBe(
+        threshold,
+      );
+      expect(result?.highlightedTableAge).toBe(highlightedTableAge);
+    },
+  );
+
+  it("retains the existing reference rows for other running distances", () => {
+    for (const distanceId of [
+      "1-mile",
+      "5k",
+      "10k",
+      "half-marathon",
+      "marathon",
+    ] as const) {
+      const { defaultInput } = getDistanceConfig(distanceId);
+      const result = evaluateRunningStandard({
+        ...defaultInput,
+        distanceId,
+        age: 80,
+      });
+      const lastAge = distanceId === "marathon" ? 75 : 70;
+      expect(result?.highlightedTableAge).toBe(lastAge);
+      expect(buildStandardsTableRows(distanceId, "male").at(-1)).toMatchObject({
+        age: lastAge,
+        isPlusBracket: true,
+      });
+    }
+  });
+
+  it("matches adult 3-mile benchmarks, scales monotonically from age 20 to 70, and enforces range bounds", () => {
     const male30 = getAgeTierBenchmarks("3-mile", "male", 30);
     expect({
       beginner: formatTimeMMSS(male30.beginner),
@@ -978,9 +1022,10 @@ describe("running-standards math engine", () => {
     expect(femaleRows).toHaveLength(12);
     expect(maleRows[0].age).toBe(15);
     expect(maleRows[11].age).toBe(70);
-    expect(maleRows[11].isPlusBracket).toBe(true);
+    expect(maleRows[11].isPlusBracket).toBe(false);
+    expect(femaleRows[11].isPlusBracket).toBe(false);
 
-    // Monotonically non-decreasing from age 20 through 70+ for every tier
+    // Monotonically non-decreasing from age 20 through 70 for every tier
     for (const rows of [maleRows, femaleRows]) {
       const adultRows = rows.filter((r) => r.age >= 20);
       for (let i = 1; i < adultRows.length; i += 1) {

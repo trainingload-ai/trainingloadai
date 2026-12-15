@@ -20144,15 +20144,17 @@
         },
         "standardsSection": {
           "h2": "3 Mile Run Time Standards by Age & Gender",
-          "intro": "Find your age row and read across to the fastest standard you've met. The tables use a flat, measured course and a hard, evenly paced effort. A hilly cross-country course can take longer.",
-          "maleHeading": "Male 3 Mile Run Times by Age (15–70+)",
-          "maleCaption": "Male 3-mile running time standards (MM:SS) by age bracket from Beginner to Elite",
-          "femaleHeading": "Female 3 Mile Run Times by Age (15–70+)",
-          "femaleCaption": "Female 3-mile running time standards (MM:SS) by age bracket from Beginner to Elite",
-          "tableFootnote": "The averages above are our Intermediate benchmarks for ages 20–35. We estimate other ages using WMA-style factors. The age-graded score uses a 3-mile reference time projected from our 5K standard with the Riegel formula. The tiers and percentiles are estimates, separate from official PFT scoring.",
-          "chartHeading": "Printable 3 Mile Run Time Standards Chart (15–70+)",
+          "intro": "The calculator uses your exact age from 15 to 80. The tables show reference times every five years from 15 to 70. Only a row matching your age and gender is highlighted. The last row applies to age 70 alone.",
+          "exactAgeNote": "{gender}, age {age} · Intermediate standard {time}",
+          "selectedRowBadge": "Your age",
+          "maleHeading": "Male 3 Mile Run Times by Age (15–70)",
+          "maleCaption": "Male 3-mile reference times (MM:SS) for the ages shown, from Beginner to Elite",
+          "femaleHeading": "Female 3 Mile Run Times by Age (15–70)",
+          "femaleCaption": "Female 3-mile reference times (MM:SS) for the ages shown, from Beginner to Elite",
+          "tableFootnote": "These times assume a hard, evenly paced effort on a flat, measured course. The averages above are our Intermediate benchmarks for ages 20–35. We estimate other ages using WMA-style factors. The age-graded score uses a 3-mile reference time projected from our 5K standard with the Riegel formula. The tiers and percentiles are estimates, separate from official PFT scoring.",
+          "chartHeading": "Printable 3 Mile Run Time Standards Chart (15–70)",
           "chartAlt": "Average 3 mile run time chart by age and gender from beginner to elite",
-          "chartCaption": "Compare men's and women's 3-mile times from Beginner to Elite, ages 15–70+.",
+          "chartCaption": "The printable chart shows reference times at five-year intervals from age 15 to 70, with age 30 highlighted as an example. Use the calculator for other ages up to 80.",
           "chartDownload": "Download 3-Mile Chart PNG (1200 × 900)"
         },
         "milestonesSection": {
@@ -20201,7 +20203,7 @@
           "items": [
             {
               "question": "What is a good 3-mile run time for a beginner?",
-              "answer": "Finishing three miles at a steady effort is a useful first goal. For ages 20–35, our Beginner benchmarks are 32:00 for men (10:40/mi) and 37:15 for women (12:25/mi). Use your age row for a more specific target."
+              "answer": "Finishing three miles at a steady effort is a useful first goal. For ages 20–35, our Beginner benchmarks are 32:00 for men (10:40/mi) and 37:15 for women (12:25/mi). Enter your exact age in the calculator for a personal target."
             },
             {
               "question": "How long does it take the average person to run 3 miles?",
@@ -20288,7 +20290,7 @@
           "chart": {
             "kicker": "3 MILES · 4.83 KM · 96.6% OF A 5K",
             "title": "Average 3 Mile Run Time by Age & Gender",
-            "subtitle": "Illustrative 3-mile training benchmarks (MM:SS) from Beginner to Elite · Ages 15–70+",
+            "subtitle": "Illustrative 3-mile benchmarks (MM:SS) from Beginner to Elite · Reference ages 15–70 · Age 30 highlighted as an example",
             "banner": "Intermediate targets for ages 20–35 · Men 23:30 (7:50/mi) · Women 27:25 (9:08/mi) · WMA-style age adjustments",
             "maleTitle": "MALE 3-MILE STANDARDS (MM:SS)",
             "femaleTitle": "FEMALE 3-MILE STANDARDS (MM:SS)"

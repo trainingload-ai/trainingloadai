@@ -160,8 +160,13 @@ describe("/running-times/3-mile page & SEO contract", () => {
       "How Long Does It Take to Run 3 Miles? (By Fitness Level)",
     );
     expect(html).toContain("3 Mile Run Time Standards by Age &amp; Gender");
-    expect(html).toContain("Male 3 Mile Run Times by Age (15–70+)");
-    expect(html).toContain("Female 3 Mile Run Times by Age (15–70+)");
+    expect(html).toContain("Male 3 Mile Run Times by Age (15–70)");
+    expect(html).toContain("Female 3 Mile Run Times by Age (15–70)");
+    expect(html).toContain("Male, age 30 · Intermediate standard 23:30");
+    expect(html).toContain("your exact age");
+    expect(html).not.toContain("70+");
+    expect(html).not.toContain("age bracket");
+    expect(html).not.toContain("Use your age row");
     expect(html).toContain(
       "Popular 3-Mile Benchmarks: Sub-30, Sub-24, Sub-21 &amp; USMC PFT (18:00)",
     );
