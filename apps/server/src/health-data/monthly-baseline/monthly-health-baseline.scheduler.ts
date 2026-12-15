@@ -84,10 +84,10 @@ export class MonthlyHealthBaselineSchedulerService
       const rows = await this.prisma.$queryRaw<Array<{ user_id: string }>>(
         Prisma.sql`
           SELECT DISTINCT user_id
-          FROM t_health_daily_metric
+          FROM t_user_daily_health_metric
           WHERE metric_type IN (
-            ${HealthMetricType.RESTING_HEART_RATE_BPM}::"HealthMetricType",
-            ${HealthMetricType.BODY_MASS_KG}::"HealthMetricType"
+            ${HealthMetricType.RESTING_HEART_RATE_BPM}::"enum_health_metric_type",
+            ${HealthMetricType.BODY_MASS_KG}::"enum_health_metric_type"
           )
             AND date >= ${args.cutoffDate}
             AND value IS NOT NULL

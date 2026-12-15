@@ -678,4 +678,34 @@ describe('PlanLinkMatcherService.tryAutoLinkForActivity', () => {
       select: { value: true },
     });
   });
+
+  it('passes explicit maxWait and timeout options to both registration and reconcile transactions', async () => {
+    const { prisma } = createPrisma();
+    prisma.activity.findUnique.mockResolvedValue({
+      id: 101,
+      userId: 'user-1',
+      sportType: SportType.RUN,
+      startTime: new Date('2026-06-29T10:00:00.000Z'),
+      timerTime: 1800,
+      elapsedTime: null,
+      state: 1,
+      timezone: 'UTC',
+    });
+    prisma.planWorkoutActivityLink.findFirst.mockResolvedValue(null);
+    prisma.plan.findFirst.mockResolvedValue({ id: 'plan-1' });
+    prisma.userBodyMetric.findFirst.mockResolvedValue(null);
+    prisma.planWorkout.findMany.mockResolvedValue([]);
+
+    await createService(prisma).tryAutoLinkForActivity(101);
+
+    expect(prisma.$transaction.mock.calls.length).toBeGreaterThanOrEqual(2);
+    for (const call of prisma.$transaction.mock.calls) {
+      expect(call[1]).toEqual(
+        expect.objectContaining({
+          maxWait: 10_000,
+          timeout: 30_000,
+        }),
+      );
+    }
+  });
 });

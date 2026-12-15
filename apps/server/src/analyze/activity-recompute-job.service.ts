@@ -218,7 +218,8 @@ export class ActivityRecomputeJobService {
   async scheduleFitnessMetricChangeRecompute(
     args: ScheduleFitnessMetricChangeArgs,
   ) {
-    if (args.changedTimes.length === 0) {
+    const changedTimes = args.changedTimes.filter(Number.isFinite);
+    if (changedTimes.length === 0) {
       return { scheduled: false, reason: 'no_changes' as const };
     }
 
@@ -229,11 +230,15 @@ export class ActivityRecomputeJobService {
     const now = new Date();
     // 套餐 lookback 只保留为主动增强能力与审计信息。已接受的 MANUAL
     // 指标变更必须从其真实生效时刻重放，否则会制造同一用户时间线不一致。
-    const recomputeFrom = new Date(Math.min(...args.changedTimes));
+    const recomputeFrom = new Date(Math.min(...changedTimes));
     // Cross-metric projections can propagate past a later same-type MANUAL
     // point (for example MAX_HR affects VO2Max and load). Scan the complete
     // suffix; dependency fingerprints prevent unnecessary Parquet reads.
-    const recomputeTo = now;
+    // Clamp recomputeTo >= recomputeFrom so future-dated or east-of-UTC local-day
+    // midnight metrics never persist an inverted range.
+    const recomputeTo = new Date(
+      Math.max(now.getTime(), recomputeFrom.getTime()),
+    );
 
     const timezoneName = await this.getUserTimezone(args.userId);
     const availableAt = this.nextNightlyAvailableAt(now, timezoneName);
@@ -252,7 +257,7 @@ export class ActivityRecomputeJobService {
     const payload = {
       schemaVersion: 1,
       originalType: args.originalType,
-      changedInstants: args.changedTimes
+      changedInstants: [...changedTimes]
         .sort((a, b) => a - b)
         .map((t) => new Date(t).toISOString()),
       timezone: timezoneName,
@@ -333,6 +338,10 @@ export class ActivityRecomputeJobService {
             'FITNESS_SNAPSHOT',
           ]
         : zonePipelines[args.contextType];
+    const recomputeFrom = new Date(Math.min(...changedTimes));
+    const recomputeTo = new Date(
+      Math.max(now.getTime(), recomputeFrom.getTime()),
+    );
     const data: Prisma.ActivityRecomputeJobUncheckedCreateInput = {
       dedupeKey,
       userId: args.userId,
@@ -340,8 +349,8 @@ export class ActivityRecomputeJobService {
       metricType: args.contextType,
       sportType: args.sportType,
       affectedPipelines,
-      recomputeFrom: new Date(Math.min(...changedTimes)),
-      recomputeTo: now,
+      recomputeFrom,
+      recomputeTo,
       lookbackDays: policy.lookbackDays,
       status: 'SCHEDULED',
       availableAt,

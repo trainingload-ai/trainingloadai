@@ -5,6 +5,7 @@ import {
   ChangeSource,
   HealthMetricType,
   MetricSource,
+  Prisma,
   SportType,
   UserFitnessMetricType,
 } from '@prisma/client';
@@ -213,6 +214,78 @@ describe('Codex Batch 3B — Monthly Health Baseline & Replay (MB01–MB10)', ()
   });
 
   describe('MB03: scheduler advances cursor across capped runs so 1,001+ users are calibrated', () => {
+    it('emits raw SQL matching UserDailyHealthMetric and HealthMetricType Prisma DMMF mappings', async () => {
+      const model = Prisma.dmmf.datamodel.models.find(
+        (m) => m.name === 'UserDailyHealthMetric',
+      );
+      const metricEnum = Prisma.dmmf.datamodel.enums.find(
+        (e) => e.name === 'HealthMetricType',
+      );
+      expect(model?.dbName).toBe('t_user_daily_health_metric');
+      expect(metricEnum?.dbName).toBe('enum_health_metric_type');
+
+      const colName = (fieldName: string) => {
+        const field = model?.fields.find((f) => f.name === fieldName);
+        expect(field).toBeDefined();
+        return field?.dbName ?? field?.name;
+      };
+      const userIdCol = colName('userId');
+      const metricTypeCol = colName('metricType');
+      const dateCol = colName('date');
+      const valueCol = colName('value');
+
+      const capturedQueries: Array<{ sql: string; values: unknown[] }> = [];
+      const prisma = {
+        $queryRaw: jest.fn(
+          async (sqlObj: { sql: string; values: unknown[] }) => {
+            capturedQueries.push({ sql: sqlObj.sql, values: sqlObj.values });
+            return capturedQueries.length === 1
+              ? [{ user_id: 'u-001' }, { user_id: 'u-002' }]
+              : [{ user_id: 'u-003' }];
+          },
+        ),
+      };
+      const scheduler = new MonthlyHealthBaselineSchedulerService(
+        { dailyMetrics: () => ({ findMany: jest.fn() }) } as never,
+        {
+          resolve: jest.fn(async ({ userId }: { userId: string }) => ({
+            userId,
+            timezone: 'Asia/Shanghai',
+            localDate: '2026-12-01',
+            instant: new Date('2026-12-01T03:15:00.000Z'),
+          })),
+        } as never,
+        {
+          getLastCalibrationLocalDates: jest.fn(async () => []),
+          calibrateUser: jest.fn(async () => ({ updatedMetrics: [] })),
+        } as never,
+        prisma as never,
+      );
+
+      const now = new Date('2026-12-01T03:15:00.000Z');
+      await scheduler.runBatch(now, { maxUsers: 2, batchSize: 2 });
+      await scheduler.runBatch(now, { maxUsers: 2, batchSize: 2 });
+
+      expect(capturedQueries).toHaveLength(2);
+      for (const q of capturedQueries) {
+        expect(q.sql).toContain(`FROM ${model!.dbName}`);
+        expect(q.sql).toContain(`SELECT DISTINCT ${userIdCol}`);
+        expect(q.sql).toContain(`WHERE ${metricTypeCol} IN`);
+        expect(q.sql).toContain(`::"${metricEnum!.dbName}"`);
+        expect(q.sql).toContain(`AND ${dateCol} >=`);
+        expect(q.sql).toContain(`AND ${valueCol} IS NOT NULL`);
+        expect(q.sql).toContain(`ORDER BY ${userIdCol} ASC`);
+        expect(q.sql).not.toContain('t_health_daily_metric');
+        expect(q.sql).not.toContain('::"HealthMetricType"');
+      }
+      expect(capturedQueries[0].values.slice(0, 2)).toEqual([
+        HealthMetricType.RESTING_HEART_RATE_BPM,
+        HealthMetricType.BODY_MASS_KG,
+      ]);
+      expect(capturedQueries[1].sql).toContain(`AND ${userIdCol} >`);
+      expect(capturedQueries[1].values).toContain('u-002');
+    });
+
     it('scans users beyond maxUsers across consecutive runs using window cursor and SQL distinct pagination', async () => {
       const allUsers = ['u-001', 'u-002', 'u-003'];
       const calibrated: string[] = [];

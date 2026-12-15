@@ -847,11 +847,37 @@ describe('ChronologicalActivityReplayService', () => {
         effectiveAt: manual.recordedAt,
       }),
     );
-    expect(
-      warn.mock.calls.filter((call) =>
-        String(call[0]).includes('忽略非因果 AUTO 日历日零点投影'),
-      ),
-    ).toHaveLength(midnightBatch.length);
+    const nonCausalWarns = warn.mock.calls.filter((call) =>
+      String(call[0]).includes('Ignored non-causal AUTO midnight projections'),
+    );
+    expect(nonCausalWarns).toHaveLength(1);
+    const payloadJson = String(nonCausalWarns[0][0]).replace(
+      /^.*Ignored non-causal AUTO midnight projections\s*/,
+      '',
+    );
+    const parsed = JSON.parse(payloadJson) as {
+      userId: string;
+      ignoredCount: number;
+      types: Record<string, number>;
+      sports: Record<string, number>;
+      samples: Array<{ id: string; type: string; sport: string; recordedAt: string }>;
+    };
+    expect(parsed.userId).toBe('legacy-athlete');
+    expect(parsed.ignoredCount).toBe(midnightBatch.length);
+    expect(parsed.types).toEqual({
+      [UserFitnessMetricType.LTHR]: midnightBatch.length,
+    });
+    expect(parsed.sports).toEqual({
+      [SportType.RUN]: 3,
+      [SportType.CYCLING]: 3,
+    });
+    expect(parsed.samples).toHaveLength(Math.min(3, midnightBatch.length));
+    expect(parsed.samples[0]).toMatchObject({
+      id: midnightBatch[0].id,
+      type: UserFitnessMetricType.LTHR,
+      sport: SportType.RUN,
+      recordedAt: midnightBatch[0].recordedAt.toISOString(),
+    });
     expect(harness.users.applyTimelineProjectionBatch).toHaveBeenCalledWith(
       expect.objectContaining({
         userId: 'legacy-athlete',
@@ -859,6 +885,61 @@ describe('ChronologicalActivityReplayService', () => {
       }),
       harness.tx,
     );
+  });
+
+  it('safely skips empty inverted replay windows without calling applyTimelineProjectionBatch', async () => {
+    const harness = replayHarness();
+    const warn = jest.spyOn(
+      (
+        harness.service as unknown as {
+          logger: { warn: (message: string) => void };
+        }
+      ).logger,
+      'warn',
+    );
+
+    const result = await harness.service.replay({
+      userId: 'athlete-1',
+      sourceJobType: 'ACTIVITY_RECOMPUTE',
+      sourceJobId: 'recompute-mhr-inverted',
+      effectiveFrom: new Date('2026-12-15T00:00:00.000Z'),
+      effectiveTo: new Date('2026-12-14T16:45:00.000Z'),
+    });
+
+    expect(result).toMatchObject({
+      processedActivities: 0,
+      projectionChanges: 0,
+      estimatedOnlyChanges: 0,
+      completed: true,
+      nextCheckpoint: null,
+    });
+    expect(harness.users.applyTimelineProjectionBatch).not.toHaveBeenCalled();
+    expect(harness.users.saveTimelineEstimatesBatch).not.toHaveBeenCalled();
+    expect(
+      warn.mock.calls.some((call) =>
+        String(call[0]).includes('Skipping empty inverted replay window'),
+      ),
+    ).toBe(true);
+  });
+
+  it('clears evidenceDriftDeferrals from checkpoint after committing a replay page', async () => {
+    const harness = replayHarness();
+    harness.replayCheckpoint.value = {
+      evidenceDriftDeferrals: 3,
+    };
+
+    await harness.service.replay({
+      userId: 'athlete-1',
+      sourceJobType: 'USER_POST_PROCESS',
+      sourceJobId: 'post-1',
+      effectiveFrom: new Date('2026-01-01T00:00:00.000Z'),
+      effectiveTo: new Date('2026-01-02T00:00:00.000Z'),
+    });
+
+    expect(
+      (harness.replayCheckpoint.value as Record<string, unknown>)
+        .evidenceDriftDeferrals,
+    ).toBeUndefined();
   });
 });
 

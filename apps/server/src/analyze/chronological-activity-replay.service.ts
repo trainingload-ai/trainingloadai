@@ -329,8 +329,15 @@ export class ChronologicalActivityReplayService {
             userId: request.userId,
             sourceJobType: request.sourceJobType,
             sourceJobId: request.sourceJobId,
-            effectiveFrom: request.effectiveFrom.toISOString(),
-            effectiveTo: request.effectiveTo?.toISOString() ?? null,
+            effectiveFrom: Number.isFinite(request.effectiveFrom.getTime())
+              ? request.effectiveFrom.toISOString()
+              : 'INVALID_DATE',
+            effectiveTo:
+              request.effectiveTo == null
+                ? null
+                : Number.isFinite(request.effectiveTo.getTime())
+                  ? request.effectiveTo.toISOString()
+                  : 'INVALID_DATE',
             includeActivityCount: request.includeActivityIds?.length ?? 0,
             maxActivities: request.maxActivities ?? 100,
           })}`,
@@ -417,6 +424,61 @@ export class ChronologicalActivityReplayService {
     const runId = randomUUID();
     const replayTo = request.effectiveTo ?? new Date();
     const initialRevision = await this.readRevision(request.userId);
+    const hasInvalidDates =
+      !Number.isFinite(request.effectiveFrom.getTime()) ||
+      !Number.isFinite(replayTo.getTime());
+    if (hasInvalidDates || replayTo < request.effectiveFrom) {
+      this.logger.warn(
+        `[activity-replay] Skipping empty inverted replay window ${JSON.stringify({
+          userId: request.userId,
+          sourceJobType: request.sourceJobType,
+          sourceJobId: request.sourceJobId,
+          effectiveFrom: Number.isFinite(request.effectiveFrom.getTime())
+            ? request.effectiveFrom.toISOString()
+            : 'INVALID_DATE',
+          effectiveTo: Number.isFinite(replayTo.getTime())
+            ? replayTo.toISOString()
+            : 'INVALID_DATE',
+          includeActivityCount: request.includeActivityIds?.length ?? 0,
+        })}`,
+      );
+      const pmcRecomputeFrom = request.forcePmcRecomputeFrom ?? null;
+      const pmcRecomputeTo =
+        request.forcePmcRecomputeTo ??
+        (Number.isFinite(request.effectiveFrom.getTime())
+          ? request.effectiveFrom
+          : new Date());
+      await this.commitProjections({
+        request,
+        runId,
+        projections: [],
+        estimatedOnly: [],
+        expectedRevision: initialRevision,
+        lease,
+        replayTo,
+        skipProjectionWrite: true,
+        pageStats: {
+          processedActivities: 0,
+          highFrequencyReads: 0,
+          fingerprintHits: 0,
+        },
+        nextCheckpoint: null,
+        pmcRecomputeFrom,
+        pmcRecomputeTo,
+      });
+      await this.drainPendingPmcInvalidation(request, lease);
+      return {
+        runId,
+        processedActivities: 0,
+        highFrequencyReads: 0,
+        fingerprintHits: 0,
+        projectionChanges: 0,
+        estimatedOnlyChanges: 0,
+        pmcRecomputeFrom,
+        completed: true,
+        nextCheckpoint: null,
+      };
+    }
     const evidenceLookbackStart = new Date(
       request.effectiveFrom.getTime() - 180 * 86_400_000,
     );
@@ -487,21 +549,40 @@ export class ChronologicalActivityReplayService {
       })}`,
     );
 
-    const causalMetricRows = metricRows.filter((row) => {
-      if (isCausalTimelineFitnessMetric(row)) return true;
+    const causalMetricRows: UserFitnessMetric[] = [];
+    const ignoredNonCausalRows: UserFitnessMetric[] = [];
+    for (const row of metricRows) {
+      if (isCausalTimelineFitnessMetric(row)) {
+        causalMetricRows.push(row);
+      } else {
+        ignoredNonCausalRows.push(row);
+      }
+    }
+    if (ignoredNonCausalRows.length > 0) {
+      const types: Record<string, number> = {};
+      const sports: Record<string, number> = {};
+      for (const row of ignoredNonCausalRows) {
+        types[row.type] = (types[row.type] ?? 0) + 1;
+        sports[row.sport] = (sports[row.sport] ?? 0) + 1;
+      }
       this.logger.warn(
-        `[activity-replay] 忽略非因果 AUTO 日历日零点投影 ${JSON.stringify({
+        `[activity-replay] Ignored non-causal AUTO midnight projections ${JSON.stringify({
           userId: request.userId,
           sourceJobType: request.sourceJobType,
+          sourceJobId: request.sourceJobId,
           dataRepair: request.dataRepair ?? false,
-          id: row.id,
-          type: row.type,
-          sport: row.sport,
-          recordedAt: row.recordedAt.toISOString(),
+          ignoredCount: ignoredNonCausalRows.length,
+          types,
+          sports,
+          samples: ignoredNonCausalRows.slice(0, 3).map((row) => ({
+            id: row.id,
+            type: row.type,
+            sport: row.sport,
+            recordedAt: row.recordedAt.toISOString(),
+          })),
         })}`,
       );
-      return false;
-    });
+    }
     const seeds = causalMetricRows
       .filter(
         (row) =>
@@ -1215,6 +1296,7 @@ export class ChronologicalActivityReplayService {
     expectedRevision: bigint;
     lease: ActivityAnalysisLeaseHandle;
     replayTo: Date;
+    skipProjectionWrite?: boolean;
     nextCheckpoint: ChronologicalReplayResult['nextCheckpoint'];
     pmcRecomputeFrom: Date | null;
     pmcRecomputeTo: Date;
@@ -1228,34 +1310,59 @@ export class ChronologicalActivityReplayService {
       await lockFitnessUser(tx, args.request.userId);
       await this.leases.assertOwned(tx, args.lease);
       await this.assertRevision(tx, args.request.userId, args.expectedRevision);
-      await this.users.applyTimelineProjectionBatch(
-        {
-          userId: args.request.userId,
-          projectionRunId: args.runId,
-          replacementReason: args.request.dataRepair
-            ? 'DATA_REPAIR_REPLAY'
-            : 'CHRONOLOGICAL_REPLAY',
-          replaceFrom: args.request.effectiveFrom,
-          replaceTo: args.replayTo,
-          scopes: this.projectionScopes(),
-          projections: args.projections,
-        },
-        tx,
-      );
-      await this.users.saveTimelineEstimatesBatch(
-        {
-          userId: args.request.userId,
-          projectionRunId: args.runId,
-          replacementReason: args.request.dataRepair
-            ? 'DATA_REPAIR_REPLAY'
-            : 'CHRONOLOGICAL_REPLAY',
-          replaceFrom: args.request.effectiveFrom,
-          replaceTo: args.replayTo,
-          scopes: this.projectionScopes(),
-          projections: args.estimatedOnly,
-        },
-        tx,
-      );
+      const hasValidProjectionRange =
+        Number.isFinite(args.request.effectiveFrom.getTime()) &&
+        Number.isFinite(args.replayTo.getTime()) &&
+        args.replayTo >= args.request.effectiveFrom;
+      const shouldWriteProjections =
+        !args.skipProjectionWrite &&
+        (hasValidProjectionRange ||
+          args.projections.length > 0 ||
+          args.estimatedOnly.length > 0);
+      if (shouldWriteProjections) {
+        await this.users.applyTimelineProjectionBatch(
+          {
+            userId: args.request.userId,
+            projectionRunId: args.runId,
+            replacementReason: args.request.dataRepair
+              ? 'DATA_REPAIR_REPLAY'
+              : 'CHRONOLOGICAL_REPLAY',
+            replaceFrom: args.request.effectiveFrom,
+            replaceTo: args.replayTo,
+            scopes: this.projectionScopes(),
+            projections: args.projections,
+          },
+          tx,
+        );
+        await this.users.saveTimelineEstimatesBatch(
+          {
+            userId: args.request.userId,
+            projectionRunId: args.runId,
+            replacementReason: args.request.dataRepair
+              ? 'DATA_REPAIR_REPLAY'
+              : 'CHRONOLOGICAL_REPLAY',
+            replaceFrom: args.request.effectiveFrom,
+            replaceTo: args.replayTo,
+            scopes: this.projectionScopes(),
+            projections: args.estimatedOnly,
+          },
+          tx,
+        );
+      } else if (!args.skipProjectionWrite && !hasValidProjectionRange) {
+        this.logger.warn(
+          `[activity-replay] Skipping empty timeline projection batch for inverted range ${JSON.stringify({
+            userId: args.request.userId,
+            sourceJobType: args.request.sourceJobType,
+            sourceJobId: args.request.sourceJobId,
+            replaceFrom: Number.isFinite(args.request.effectiveFrom.getTime())
+              ? args.request.effectiveFrom.toISOString()
+              : 'INVALID_DATE',
+            replaceTo: Number.isFinite(args.replayTo.getTime())
+              ? args.replayTo.toISOString()
+              : 'INVALID_DATE',
+          })}`,
+        );
+      }
       // Persist both the bounded-page cursor and pending PMC work in the same
       // transaction as activity loads/projections. A crash may repeat PMC,
       // which is idempotent, but can no longer lose the invalidation window.
@@ -1266,12 +1373,17 @@ export class ChronologicalActivityReplayService {
       const currentWindow = pendingPmcWindow(currentCheckpoint);
       const checkpoint = withoutPendingPmc(currentCheckpoint);
       const pageStats = replayCheckpointRecord(checkpoint.pageStats);
-      pageStats[args.request.effectiveFrom.toISOString()] = args.pageStats;
+      const pageKey = Number.isFinite(args.request.effectiveFrom.getTime())
+        ? args.request.effectiveFrom.toISOString()
+        : 'invalid-effective-from';
+      pageStats[pageKey] = args.pageStats;
       checkpoint.pageStats = pageStats;
       delete checkpoint.nextEffectiveFrom;
       delete checkpoint.lastActivityId;
       delete checkpoint.completedAt;
       delete checkpoint.runId;
+      // Clear per-page evidence drift deferral budget once forward progress commits.
+      delete checkpoint.evidenceDriftDeferrals;
       Object.assign(
         checkpoint,
         args.nextCheckpoint ?? {

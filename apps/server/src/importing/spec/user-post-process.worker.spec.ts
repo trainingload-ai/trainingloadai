@@ -11,6 +11,7 @@ import {
   importPostProcessPolicy,
   UserPostProcessWorkerService,
 } from '../user-post-process.worker';
+import { FitnessEvidenceRevisionDriftError } from '@/analyze/chronological-activity-replay.service';
 import { ImportingJobService } from '../importing-job.service';
 
 function createImportingJobs(prisma: unknown) {
@@ -1084,6 +1085,93 @@ describe('UserPostProcessWorkerService', () => {
         }),
       }),
       prisma,
+    );
+  });
+
+  it('logs retryable FITNESS_EVIDENCE_REVISION_DRIFT at WARN and exhausted DEAD drift at ERROR', async () => {
+    const runCase = async (attempts: number) => {
+      const recomputeFrom = new Date('2026-12-14T00:00:00.000Z');
+      const logger = { log: jest.fn(), warn: jest.fn(), error: jest.fn() };
+      const tx = {
+        $executeRaw: jest.fn(async () => 1),
+        $queryRaw: jest.fn(async () => []),
+        userPostProcessJob: {
+          findFirst: jest.fn(async () => ({ attempts })),
+          updateMany: jest.fn(async () => ({ count: 1 })),
+        },
+        importBatchJob: {
+          findUnique: jest.fn(async () => null),
+        },
+        activity: {
+          findMany: jest.fn(async () => []),
+          updateMany: jest.fn(async () => ({ count: 0 })),
+        },
+      };
+      const prisma = {
+        $transaction: jest.fn(async (fn: (client: typeof tx) => Promise<unknown>) =>
+          fn(tx),
+        ),
+        userPostProcessJob: {
+          findUnique: jest.fn(async () => ({
+            recomputeFrom,
+            recomputeTo: recomputeFrom,
+            affectedSportTypes: ['RUN'],
+            replayCheckpoint: { evidenceDriftDeferrals: 3 },
+          })),
+          findFirst: jest.fn(async () => ({
+            replayCheckpoint: { evidenceDriftDeferrals: 3 },
+          })),
+          findMany: jest.fn(async () => []),
+          updateMany: jest.fn(async () => ({ count: 1 })),
+        },
+        importItemJob: { findMany: jest.fn(async () => [{ activityId: 77 }]) },
+        activity: {
+          aggregate: jest.fn(async () => ({
+            _min: { startTime: recomputeFrom },
+            _max: { startTime: recomputeFrom },
+          })),
+        },
+        importBatchJob: {
+          findUnique: jest.fn(async () => ({ requestContext: {} })),
+        },
+      };
+      const service = new UserPostProcessWorkerService(
+        prisma as never,
+        { get: jest.fn(() => undefined) } as never,
+        {
+          replay: jest.fn(async () => {
+            throw new FitnessEvidenceRevisionDriftError();
+          }),
+        } as never,
+        { emitAsync: jest.fn(async () => []) } as never,
+        {} as never,
+        {} as never,
+        undefined,
+        undefined,
+        createImportingJobs(prisma),
+        userQueries(prisma) as never,
+      );
+      Object.assign(service as object, { logger });
+      await (
+        service as unknown as { processJob: (job: Record<string, unknown>) => Promise<void> }
+      ).processJob({
+        id: 'post-drift-1',
+        batchJobId: 'batch-drift-1',
+        userId: 'user-1',
+        lockToken: 'token-1',
+      });
+      return logger;
+    };
+
+    const retryableLogger = await runCase(0);
+    expect(retryableLogger.warn).toHaveBeenCalledWith(
+      expect.stringContaining('FITNESS_EVIDENCE_REVISION_DRIFT'),
+    );
+    expect(retryableLogger.error).not.toHaveBeenCalled();
+
+    const exhaustedLogger = await runCase(5);
+    expect(exhaustedLogger.error).toHaveBeenCalledWith(
+      expect.stringContaining('FITNESS_EVIDENCE_REVISION_DRIFT'),
     );
   });
 });
