@@ -233,6 +233,54 @@ describe("running pace math", () => {
     expect(formatPaceClock(pace)).toBe("5:01");
   });
 
+  it.each([
+    ["marathon", 12628.5, 12629],
+    ["half", 12628.5, 12629],
+    ["marathon", 29476.5, 29477],
+    ["marathon", 12628.499999, 12628],
+  ] as const)(
+    "keeps the exact half-second target for %s at %s seconds",
+    (race, timeSec, finish) => {
+      const distanceKm = RACE_DISTANCES_KM[race];
+      const target = { distanceKm, timeSec };
+      const paceSecPerKm = timeSec / distanceKm;
+      const matrix = buildPaceMatrix(paceSecPerKm, "min_per_km", "km", target)!;
+      const row = matrix.rows.find((point) => point.id === race)!;
+      expect(row.times[2]).toBe(timeSec);
+      expect(row.times[3]).toBe((paceSecPerKm + 5) * distanceKm);
+      expect(matrix.rows.find((point) => point.id === "km-10")!.times[2]).toBe(
+        paceSecPerKm * 10,
+      );
+
+      for (const splitStrategyPercent of [-2, 0, 2]) {
+        const raw = buildSplitChart({
+          distanceKm,
+          paceSecPerKm,
+          unit: "km",
+          splitStrategyPercent,
+          target,
+        })!;
+        expect(raw.at(-1)!.elapsedSec).toBe(timeSec);
+        expect(raw.at(-1)!.splitSec).toBe(timeSec - raw.at(-2)!.elapsedSec);
+        const rows = formatSplitTable(raw);
+        expect(rows.at(-1)!.displayElapsedSec).toBe(finish);
+        expect(rows.at(-1)!.displaySplitSec).toBe(
+          finish - rows.at(-2)!.displayElapsedSec,
+        );
+        expect(rows.reduce((sum, item) => sum + item.displaySplitSec, 0)).toBe(
+          finish,
+        );
+      }
+      const other = buildSplitChart({
+        distanceKm: 10,
+        paceSecPerKm,
+        unit: "km",
+        target,
+      })!;
+      expect(other.at(-1)!.elapsedSec).toBe(paceSecPerKm * 10);
+    },
+  );
+
   it("keeps even-split totals equal to the finish, with a partial last kilometer", () => {
     const paceSecPerKm = 5 * 60;
     const distanceKm = RACE_DISTANCES_KM.marathon;
