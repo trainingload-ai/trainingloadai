@@ -54,12 +54,7 @@ export function zone2Preview(
   const query = new URLSearchParams({ model: method, [method]: String(value) });
   return {
     low,
-    // Multiply whole numbers first. At 165 or 175 bpm, 0.7 × max HR
-    // would otherwise land just below the exact half-beat boundary.
-    high:
-      method === "maxHr"
-        ? Math.round((value * zone.percentMax) / 100) - 1
-        : zone.bpmMax,
+    high: zone.bpmMax,
     href: `/zone-2-heart-rate-calculator?${query}`,
   };
 }

@@ -119,10 +119,15 @@ export function buildFrielZones(lthr: number): HeartRateZone[] | null {
   return zonesFromMins(FRIEL_STEPS, mins, null, false);
 }
 
+export function maxHrZoneBoundary(maxHr: number, percent: number) {
+  // Multiply before dividing so 70% of 165 rounds from exactly 115.5.
+  return roundBpm((maxHr * percent) / 100);
+}
+
 export function buildMhrZones(maxHr: number): HeartRateZone[] | null {
   if (!usableBpm(maxHr)) return null;
   const mins = FIVE_ZONE_STEPS.map((step) =>
-    roundBpm((step.minPct / 100) * maxHr),
+    maxHrZoneBoundary(maxHr, step.minPct),
   );
   return zonesFromMins(FIVE_ZONE_STEPS, mins, roundBpm(maxHr), true);
 }

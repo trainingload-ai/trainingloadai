@@ -126,13 +126,16 @@ describe("max heart rate %HRmax zones", () => {
     }
   });
 
-  it("matches the zone-2 page Zone 2 range and gives the shared edge to the next zone", () => {
-    const zone2 = calculateZone2FromMaxHr(180)!;
-    const zones = calculateMhrZones(180)!;
-    expect(zones[1].bpmMin).toBe(zone2.bpmMin);
-    expect(zones[1].bpmMax).toBe(zone2.bpmMax);
-    expect(zones[2].bpmMin).toBe(zone2.bpmMax + 1);
-  });
+  it.each([45, 85, 165, 175, 180])(
+    "matches the Zone 2 calculator and the start of Z3 at %i bpm",
+    (maxHr) => {
+      const zone2 = calculateZone2FromMaxHr(maxHr)!;
+      const zones = calculateMhrZones(maxHr)!;
+      expect(zones[1].bpmMin).toBe(zone2.bpmMin);
+      expect(zones[1].bpmMax).toBe(zone2.bpmMax);
+      expect(zones[2].bpmMin).toBe(zone2.bpmMax + 1);
+    },
+  );
 
   it("limits the ±10 bpm band to Tanaka 2001 SEE", () => {
     expect(TANAKA_SEE_BPM).toBe(10);

@@ -2,9 +2,12 @@
 
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
+import { renderToStaticMarkup } from "react-dom/server";
 import { NextIntlClientProvider } from "next-intl";
-import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import en from "@trainingloadai/messages/docs/en.json";
+import { Zone2HeartRateCalculatorClient } from "@/app/[lang]/(home)/zone-2-heart-rate-calculator/client";
+import { readZone2Inputs } from "@/app/[lang]/(home)/zone-2-heart-rate-calculator/share-inputs";
 import { Zone2QuickCheck } from "./Zone2QuickCheck";
 
 let root: Root;
@@ -72,6 +75,41 @@ it("keeps separate sport inputs and only offers FTP for cycling", async () => {
   await choose("cycling");
   await choose("lthr");
   expect(input().value).toBe("170");
+});
+
+describe.each(["cycling", "running"])("%s max HR", (sport) => {
+  it.each([
+    ["85", "51–59"],
+    ["165", "99–115"],
+    ["175", "105–122"],
+  ])(
+    "preserves the range for %s bpm in the linked calculator",
+    async (maxHr, range) => {
+      await choose(sport);
+      await choose("maxHr");
+      await edit(maxHr);
+      expect(output()).toBe(`${range} bpm`);
+      const link = href()!;
+      expect(link).toBe(
+        `/zone-2-heart-rate-calculator?model=maxHr&maxHr=${maxHr}`,
+      );
+
+      const { searchParams } = new URL(link, document.baseURI);
+      const initial = readZone2Inputs(Object.fromEntries(searchParams));
+      const calculator = document.createElement("div");
+      calculator.innerHTML = renderToStaticMarkup(
+        <NextIntlClientProvider locale="en" messages={en} timeZone="UTC">
+          <Zone2HeartRateCalculatorClient initial={initial} hero={null} />
+        </NextIntlClientProvider>,
+      );
+      expect(
+        calculator.querySelector<HTMLInputElement>("#zone2-maxHr")?.value,
+      ).toBe(maxHr);
+      expect(
+        calculator.querySelector('[data-zone="z2"]')?.textContent,
+      ).toContain(range);
+    },
+  );
 });
 
 it("removes invalid parameters immediately and reports errors after blur", async () => {
