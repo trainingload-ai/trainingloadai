@@ -100,6 +100,7 @@
 
 .calculatorTop {
   display: flex;
+  min-inline-size: 0;
   flex-wrap: wrap;
   align-items: flex-end;
   justify-content: space-between;
