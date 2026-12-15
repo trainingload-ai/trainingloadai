@@ -1,3 +1,4 @@
+import { paceBandLink } from "@/lib/pace-band-link";
 import type { Metadata } from "next";
 import { i18n } from "@/lib/i18n";
 import { setRequestLocale } from "next-intl/server";
@@ -190,6 +191,10 @@ export default async function PaceChartsIndexPage({
   setRequestLocale(lang);
   const copy = HUB_COPY.en;
   const prefix = "";
+  const band = paceBandLink(lang);
+  const cards = band
+    ? [{ ...band, body: band.description }, ...copy.cards]
+    : copy.cards;
   const siteUrl = (
     process.env.NEXT_PUBLIC_BASE_URL ?? "https://www.trainingload.ai"
   ).replace(/\/+$/, "");
@@ -231,7 +236,7 @@ export default async function PaceChartsIndexPage({
           </header>
 
           <div className={styles.hubGrid}>
-            {copy.cards.map((card) => (
+            {cards.map((card) => (
               <TrackedLink
                 key={card.href}
                 href={`${prefix}${card.href}`}

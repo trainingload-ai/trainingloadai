@@ -1,3 +1,4 @@
+import { paceBandLink } from "@/lib/pace-band-link";
 import { notFound } from "next/navigation";
 import {
   blogAlternatesForSlug,
@@ -153,6 +154,7 @@ export default async function BlogPostPage(props: {
   const url = `${siteUrl}${canonicalPrefix}/blog/${slugPath}`;
 
   const isRunningElectrolytes = slugPath === "running-electrolytes";
+  const band = isRunningElectrolytes ? paceBandLink(lang) : null;
   const isCompactToolBlog =
     slugPath === "how-many-miles-is-10000-steps" ||
     slugPath === "how-many-steps-in-a-mile" ||
@@ -547,6 +549,9 @@ export default async function BlogPostPage(props: {
               namespaces={["docsScreenshot", "runningElectrolytesCalculator"]}
             >
               {mdxElement}
+              {band && (
+                <p><Link href={band.href}>{band.label}</Link></p>
+              )}
             </ClientMessages>
           ) : (
             mdxElement

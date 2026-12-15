@@ -1,3 +1,4 @@
+import { paceBandLink } from "@/lib/pace-band-link";
 import Link from "next/link";
 import { i18n } from "@/lib/i18n";
 import type { Metadata } from "next";
@@ -185,6 +186,7 @@ export default async function ToolsPage({
           namespace: "stationaryBikeCalorieCalculator.hub",
         })
       : null;
+  const band = paceBandLink(lang);
   const tAltitudePace =
     lang === "en"
       ? await getTranslations({
@@ -314,6 +316,26 @@ export default async function ToolsPage({
       docsLabel: toolDetails.runningPaceCalculator.docsLabel,
       featured: false,
     },
+    ...(band
+      ? [
+          {
+            key: "paceBandGenerator",
+            title: band.title,
+            description: band.description,
+            href: band.href,
+            icon: Target,
+            tone: toolTones.running,
+            signal: band.signal,
+            type: ui.training,
+            bestFor: band.bestFor,
+            output: band.output,
+            question: band.question,
+            docsHref: "/pace-charts",
+            docsLabel: band.docsLabel,
+            featured: false,
+          },
+        ]
+      : []),
     ...(tAltitudePace
       ? [
           {

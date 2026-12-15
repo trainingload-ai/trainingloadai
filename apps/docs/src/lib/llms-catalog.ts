@@ -1,3 +1,4 @@
+import messages from "@trainingloadai/messages/docs/en.json";
 import { localePrefix, seoIndexedLanguagesForPath } from "@/lib/locale-url";
 
 export type LlmToolPage = {
@@ -373,6 +374,11 @@ export const llmGuidePages: LlmToolPage[] = [
 ];
 
 export const llmFreeToolPages: LlmToolPage[] = [
+  {
+    title: messages.paceBandGenerator.name,
+    path: "/pace-band-generator",
+    description: messages.paceBandGenerator.metadata.description,
+  },
   {
     title: "Lactate Curve Calculator",
     path: "/lactate-curve-calculator",
