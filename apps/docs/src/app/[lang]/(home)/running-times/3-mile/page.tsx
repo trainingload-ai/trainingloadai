@@ -230,7 +230,7 @@ export default async function RunningTimesThreeMilePage({
   );
 
   return (
-    <div className={styles.page}>
+    <div className={styles.page} data-distance={DISTANCE_ID}>
       <JsonLd id="running-times-3-mile-structured-data" data={jsonLd} />
 
       <div className={styles.shell}>
@@ -275,7 +275,7 @@ export default async function RunningTimesThreeMilePage({
                     <span className={styles.quickAnswerLabel}>
                       {item.label}
                     </span>
-                    <span className={styles.quickAnswerValue}>
+                    <span className={`${styles.quickAnswerValue} text-balance`}>
                       {item.value}
                     </span>
                     <span className={styles.quickAnswerDetail}>
@@ -329,7 +329,7 @@ export default async function RunningTimesThreeMilePage({
                     <th scope="col">
                       {tDistance("milestonesSection.colVdot")}
                     </th>
-                    <th scope="col">
+                    <th scope="col" className="min-w-56">
                       {tDistance("milestonesSection.colLevel")}
                     </th>
                   </tr>
