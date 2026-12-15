@@ -61,6 +61,10 @@ export const activityByHashIdTool: AiToolDef<
     sportType: output.sportType,
     start_time: output.start_time,
     duration_min: output.duration_min,
+    ...(output.session_rpe !== undefined
+      ? { session_rpe: output.session_rpe }
+      : {}),
+    ...(output.fit_context ? { fit_context: output.fit_context } : {}),
     distance_km: output.distance_km,
     ascent_m: output.ascent_m,
     descent_m: output.descent_m,

@@ -1,5 +1,9 @@
 import { CoachActionType, type Prisma } from '@prisma/client';
-import { aiToolError, requireSignedInUser } from '../tool.types';
+import {
+  aiToolError,
+  requireSignedInUser,
+  type AiToolContext,
+} from '../tool.types';
 import { mutationToolFactory } from '../mutation-tool.factory';
 import { CoachActionUndoError } from '../coach-action.service';
 import { readyActivityWhere } from '@/utils/activity-ready-where';
@@ -15,7 +19,22 @@ type UiPayload = {
   hashId: string;
   activityId: number;
   sessionRpe: number | null;
+  activityName: string | null;
+  sportType: string | null;
+  unchanged: boolean;
 };
+
+function translateSummary(
+  ctx: AiToolContext,
+  key: string,
+  args: Record<string, unknown>,
+  fallback: string,
+): string {
+  const value = ctx.i18n?.t?.(key, { lang: ctx.lang, args });
+  return typeof value === 'string' && value.trim() && value !== key
+    ? value
+    : fallback;
+}
 
 function normalizeSessionRpe(value: unknown): number | null | 'invalid' {
   if (value === null) return null;
@@ -91,6 +110,7 @@ export const activitySessionRpeMutationBundle = mutationToolFactory<
         startTime: true,
         sessionRpe: true,
         activityName: true,
+        sportType: true,
         updatedAt: true,
       },
     });
@@ -144,6 +164,27 @@ export const activitySessionRpeMutationBundle = mutationToolFactory<
       });
     }
 
+    const summary = same
+      ? translateSummary(
+          ctx,
+          'common.aiCoach.mutation.activitySessionRpe.unchanged',
+          { title },
+          `Session RPE unchanged for "${title}".`,
+        )
+      : newRpe === null
+        ? translateSummary(
+            ctx,
+            'common.aiCoach.mutation.activitySessionRpe.cleared',
+            { title },
+            `Cleared session RPE on "${title}".`,
+          )
+        : translateSummary(
+            ctx,
+            'common.aiCoach.mutation.activitySessionRpe.saved',
+            { rpe: newRpe, title },
+            `Saved session RPE ${newRpe} on "${title}".`,
+          );
+
     return {
       forwardData: {
         hashId,
@@ -157,15 +198,14 @@ export const activitySessionRpeMutationBundle = mutationToolFactory<
         ...(writtenUpdatedAt ? { writtenUpdatedAt } : {}),
       } as Prisma.InputJsonValue,
       undoable: !same,
-      summary: same
-        ? `Session RPE unchanged for "${title}".`
-        : newRpe === null
-          ? `Cleared session RPE on "${title}".`
-          : `Saved session RPE ${newRpe} on "${title}".`,
+      summary,
       payloadForUi: {
         hashId,
         activityId: activity.id,
         sessionRpe: newRpe,
+        activityName: activity.activityName ?? null,
+        sportType: activity.sportType ? String(activity.sportType) : null,
+        unchanged: same,
       },
     };
   },

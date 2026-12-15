@@ -679,7 +679,23 @@
         "USER_BODY_METRIC_UPDATE": "Poids enregistré",
         "COMPETITION_EVENT_MUTATION": "Compétition mise à jour"
       },
-      "viewEntity": "Voir les détails"
+      "viewEntity": "Voir les détails",
+      "summary": {
+        "activitySessionRpeSaved": "RPE de séance {rpe} enregistré pour « {title} ».",
+        "activitySessionRpeSavedNoTitle": "RPE de séance {rpe} enregistré.",
+        "activitySessionRpeCleared": "RPE de séance effacé pour « {title} ».",
+        "activitySessionRpeClearedNoTitle": "RPE de séance effacé.",
+        "activitySessionRpeUnchanged": "Le RPE de séance pour « {title} » est inchangé.",
+        "activitySessionRpeUnchangedNoTitle": "Le RPE de séance est inchangé.",
+        "activityNotesUpdated": "Notes mises à jour pour « {title} ».",
+        "activityNotesUpdatedNoTitle": "Notes de l'activité mises à jour.",
+        "activityNotesCleared": "Notes effacées pour « {title} ».",
+        "activityNotesClearedNoTitle": "Notes de l'activité effacées.",
+        "activityNotesUnchanged": "Les notes pour « {title} » sont inchangées.",
+        "activityNotesUnchangedNoTitle": "Les notes de l'activité sont inchangées.",
+        "userBodyWeightSaved": "{weightKg} kg enregistrés pour le {effectiveDate}.",
+        "userBodyWeightUnchanged": "Le poids du {effectiveDate} était déjà de {weightKg} kg."
+      }
     },
     "decision": {
       "rejectedTitle": "Non retenu",

@@ -11,12 +11,17 @@ import type {
   SportType,
   ThirdPartyProvider,
 } from '@prisma/client';
-import type {
-  CanonicalActivityPayload,
-  CanonicalLap,
-  CanonicalLength,
-  CanonicalRecord,
-  CanonicalStrengthSet,
+import {
+  normalizeCanonicalSessionRpe,
+  type ActivityFitContext,
+  type CanonicalActivityPayload,
+  type CanonicalHrSourceKind,
+  type CanonicalJson,
+  type CanonicalLap,
+  type CanonicalLength,
+  type CanonicalRecord,
+  type CanonicalStrengthSet,
+  type CanonicalWorkoutFeel,
 } from '../canonical-activity.types';
 import { fitSegmentChecksum } from '../raw-file-checksum';
 
@@ -277,6 +282,101 @@ function finiteNumber(value: unknown) {
     : undefined;
 }
 
+const VALID_TRACKSWAP_FEELS = new Set<string>([
+  'very_weak',
+  'weak',
+  'normal',
+  'strong',
+  'very_strong',
+]);
+
+const VALID_TRACKSWAP_HR_SOURCES = new Set<string>([
+  'chest_strap',
+  'optical',
+  'unknown',
+]);
+
+function formatTrackSwapDeviceName(
+  deviceSummary: ActivityType['deviceSummary'],
+): string | undefined {
+  if (!deviceSummary) return undefined;
+  const productName =
+    typeof deviceSummary.productName === 'string'
+      ? deviceSummary.productName.trim()
+      : '';
+  if (productName) return productName.slice(0, 80);
+
+  const manufacturer =
+    typeof deviceSummary.manufacturer === 'string'
+      ? deviceSummary.manufacturer.trim()
+      : '';
+  const product =
+    deviceSummary.product !== undefined && deviceSummary.product !== null
+      ? String(deviceSummary.product).trim()
+      : '';
+
+  if (manufacturer && product) {
+    if (product.toLowerCase().startsWith(manufacturer.toLowerCase())) {
+      return product.slice(0, 80);
+    }
+    return `${manufacturer} ${product}`.slice(0, 80);
+  }
+  const single = product || manufacturer;
+  return single ? single.slice(0, 80) : undefined;
+}
+
+function extractTrackSwapFitSignals(activity: ActivityType): {
+  sessionRpe?: number;
+  fitContext?: ActivityFitContext;
+} {
+  const sessionRpe = normalizeCanonicalSessionRpe(activity.normalizedRpe);
+  const workoutFeel =
+    typeof activity.normalizedFeel === 'string' &&
+    VALID_TRACKSWAP_FEELS.has(activity.normalizedFeel)
+      ? (activity.normalizedFeel as CanonicalWorkoutFeel)
+      : undefined;
+  const avgTemperatureC = finiteNumber(activity.temperatureSummary?.avg);
+  const maxTemperatureC = finiteNumber(activity.temperatureSummary?.max);
+  const minTemperatureC = finiteNumber(activity.temperatureSummary?.min);
+  const aerobicTrainingEffect = finiteNumber(activity.trainingEffect?.aerobic);
+  const anaerobicTrainingEffect = finiteNumber(
+    activity.trainingEffect?.anaerobic,
+  );
+  const recoveryHrBpm = finiteNumber(activity.recoveryHeartRate?.bpm);
+  const recoveryHrDropBpm = finiteNumber(activity.recoveryHeartRate?.dropBpm);
+  const hrSourceKind =
+    typeof activity.deviceSummary?.heartRateSource === 'string' &&
+    VALID_TRACKSWAP_HR_SOURCES.has(activity.deviceSummary.heartRateSource)
+      ? (activity.deviceSummary.heartRateSource as CanonicalHrSourceKind)
+      : undefined;
+  const deviceName = formatTrackSwapDeviceName(activity.deviceSummary);
+  const hasPowerMeter =
+    typeof activity.deviceSummary?.hasPowerMeter === 'boolean'
+      ? activity.deviceSummary.hasPowerMeter
+      : undefined;
+
+  const fitContext: ActivityFitContext = {
+    ...(workoutFeel !== undefined ? { workoutFeel } : {}),
+    ...(avgTemperatureC !== undefined ? { avgTemperatureC } : {}),
+    ...(maxTemperatureC !== undefined ? { maxTemperatureC } : {}),
+    ...(minTemperatureC !== undefined ? { minTemperatureC } : {}),
+    ...(aerobicTrainingEffect !== undefined ? { aerobicTrainingEffect } : {}),
+    ...(anaerobicTrainingEffect !== undefined
+      ? { anaerobicTrainingEffect }
+      : {}),
+    ...(recoveryHrBpm !== undefined ? { recoveryHrBpm } : {}),
+    ...(recoveryHrDropBpm !== undefined ? { recoveryHrDropBpm } : {}),
+    ...(hrSourceKind !== undefined ? { hrSourceKind } : {}),
+    ...(deviceName !== undefined ? { deviceName } : {}),
+    ...(hasPowerMeter !== undefined ? { hasPowerMeter } : {}),
+  };
+
+  return {
+    ...(sessionRpe !== undefined ? { sessionRpe } : {}),
+    ...(Object.keys(fitContext).length > 0 ? { fitContext } : {}),
+  };
+}
+
 function mapStrengthSets(activity: ActivityType): CanonicalStrengthSet[] {
   const sets = (
     activity as ActivityType & {
@@ -408,6 +508,8 @@ export function mapTrackSwapActivityToCanonicalPayload(args: {
     (lap.lengths ?? []).map(mapLength),
   );
   const strengthSets = mapStrengthSets(activity);
+  const fitSignals = extractTrackSwapFitSignals(activity);
+  const fitContext = fitSignals.fitContext;
   const startCoordinate =
     coordinate(activity.startPositionLat, activity.startPositionLong) ??
     recordCoordinate(records, 'first');
@@ -494,6 +596,10 @@ export function mapTrackSwapActivityToCanonicalPayload(args: {
       numLaps: activity.numLaps ?? undefined,
       numLengths: activity.numLengths ?? undefined,
       numActiveLengths: activity.numActiveLengths ?? undefined,
+      ...(fitSignals.sessionRpe !== undefined
+        ? { sessionRpe: fitSignals.sessionRpe }
+        : {}),
+      ...(fitContext ?? {}),
     },
     laps,
     records,
@@ -503,6 +609,9 @@ export function mapTrackSwapActivityToCanonicalPayload(args: {
       ...(args.metadata ?? {}),
       ...(args.sourceChecksum && args.activityCount && args.activityCount > 1
         ? { containerChecksum: args.sourceChecksum }
+        : {}),
+      ...(fitContext
+        ? { fitContext: fitContext as Record<string, CanonicalJson> }
         : {}),
       trackswapSport: activity.sport ?? null,
       trackswapSubSport: subSport ?? null,

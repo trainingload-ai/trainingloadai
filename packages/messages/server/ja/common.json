@@ -288,5 +288,19 @@
       "bodyBatchSummary": "ソースオブジェクト {totalCount} 件を処理しました。\n\n- 成功：{successCount}\n- 失敗：{failedCount}\n- スキップ：{skippedCount}",
       "bodyThirdPartyExportFailures": "\n\n{providers} へのアップロードが {failedCount} 件のアクティビティで失敗しました。接続設定を確認するか、アクティビティ画面から再試行してください。"
     }
+  },
+  "aiCoach": {
+    "mutation": {
+      "activitySessionRpe": {
+        "saved": "「{title}」のセッションRPEを {rpe} として記録しました。",
+        "cleared": "「{title}」のセッションRPEをクリアしました。",
+        "unchanged": "「{title}」のセッションRPEは変更されていません。"
+      },
+      "activityDescription": {
+        "updated": "「{title}」のメモを更新しました。",
+        "cleared": "「{title}」のメモをクリアしました。",
+        "unchanged": "「{title}」のメモは変更されていません。"
+      }
+    }
   }
 }
