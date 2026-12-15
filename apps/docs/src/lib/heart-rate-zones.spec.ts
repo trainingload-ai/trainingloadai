@@ -92,6 +92,13 @@ describe("heart-rate zone tables", () => {
     },
   );
 
+  it("rejects oversized max HR before applying percentage boundaries", () => {
+    for (const maxHr of [251, 1e307, Number.MAX_VALUE]) {
+      expect(buildMhrZones(maxHr)).toBeNull();
+      expect(calculateZone2FromMaxHr(maxHr)).toBeNull();
+    }
+  });
+
   it("keeps adjacent zones continuous across the full integer max-HR prefill range", () => {
     for (let maxHr = 1; maxHr <= 250; maxHr++) {
       const zones = buildMhrZones(maxHr)!;

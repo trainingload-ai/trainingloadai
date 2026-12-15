@@ -1,4 +1,4 @@
-import { maxHrZoneBoundary } from "./heart-rate-zones";
+import { maxHrZoneBoundary, MEASURED_MAX_HR_LIMIT } from "./heart-rate-zones";
 import { estimateMaxHrFromAge } from "./zone-2-heart-rate";
 
 /**
@@ -29,8 +29,7 @@ export type MaxHrFormulaChoice = "default" | MaxHrFormulaKey;
 
 export const TANAKA_SEE_BPM = 10;
 
-/** Shared with heart-rate zone prefill (`maxHr` ≤ 250). */
-export const MEASURED_MAX_HR_LIMIT = 250;
+export { MEASURED_MAX_HR_LIMIT };
 
 const MHR_ZONE_STEPS = [
   { key: "z1", minPct: 50, nextPct: 60 },
@@ -121,7 +120,7 @@ export function parseMeasuredMaxHr(value: string) {
  * The anchor is rounded once; percentages are applied to that integer.
  */
 export function calculateMhrZones(maxHr: number): MaxHrZone[] | null {
-  if (!positiveFinite(maxHr)) return null;
+  if (!positiveFinite(maxHr) || maxHr > MEASURED_MAX_HR_LIMIT) return null;
   const anchor = roundBpm(maxHr);
   if (!positiveFinite(anchor)) return null;
 

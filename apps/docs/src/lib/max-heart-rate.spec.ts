@@ -66,6 +66,7 @@ describe("max heart rate formulas", () => {
     expect(parseMeasuredMaxHr("-8")).toBeNull();
     expect(parseMeasuredMaxHr("Infinity")).toBeNull();
     expect(parseMeasuredMaxHr("251")).toBeNull();
+    expect(calculateMhrZones(1e307)).toBeNull();
     expect(parseMeasuredMaxHr("186")).toBe(186);
   });
 

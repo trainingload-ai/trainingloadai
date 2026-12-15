@@ -21,6 +21,9 @@
 
 export type HeartRateZoneModel = "KARVONEN" | "FRIEL" | "MHR";
 
+/** Upper bound for measured max HR and heart-rate zone prefills. */
+export const MEASURED_MAX_HR_LIMIT = 250;
+
 export type HeartRateZone = {
   order: number;
   code: string;
@@ -125,7 +128,7 @@ export function maxHrZoneBoundary(maxHr: number, percent: number) {
 }
 
 export function buildMhrZones(maxHr: number): HeartRateZone[] | null {
-  if (!usableBpm(maxHr)) return null;
+  if (!usableBpm(maxHr) || maxHr > MEASURED_MAX_HR_LIMIT) return null;
   const mins = FIVE_ZONE_STEPS.map((step) =>
     maxHrZoneBoundary(maxHr, step.minPct),
   );
