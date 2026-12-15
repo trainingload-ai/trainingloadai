@@ -48,6 +48,11 @@ import {
 import { PaceBandExporter } from "@/components/calculators/pace-band-exporter";
 import { hasPaceReferences } from "./reference-locales";
 import { PaceReferenceTables } from "./reference-tables";
+import {
+  buildReferenceSearch,
+  readGpsBuffer,
+  type SharedPaceInputs,
+} from "./share-inputs";
 import { ReferenceInputs } from "./reference-inputs";
 import referenceStyles from "./references.module.css";
 import styles from "./running-pace-calculator.module.css";
@@ -106,7 +111,7 @@ export function RunningPaceCalculatorClient({
   hero?: ReactNode;
   method?: ReactNode;
   lang: string;
-  initialInputs: PaceCalculatorState;
+  initialInputs: SharedPaceInputs;
   lockDistance?: boolean;
   showSplitStrategy?: boolean;
   onResultChange?: (result: PaceResult | null) => void;
@@ -117,14 +122,13 @@ export function RunningPaceCalculatorClient({
     references ? "paceReferenceTables.client" : undefined,
   );
   const calculator = useRef<HTMLFormElement>(null);
-  const [buffer, setBuffer] = useState(0);
+  const edited = useRef(false);
   const locale = useLocale();
   const prefix = localePrefix(locale);
-  const [state, setState] = useState<PaceCalculatorState>(() => {
+  const [state, setState] = useState<SharedPaceInputs>(() => {
     const restored = changePaceSolveFor(initialInputs, "time");
     return {
       ...restored,
-      ...(references && { chart: restored.preset }),
       paceMinutes: restored.paceMinutes || "5",
       paceSeconds: restored.paceSeconds || "00",
     };
@@ -138,15 +142,6 @@ export function RunningPaceCalculatorClient({
   const matrixRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => () => clearTimeout(shareTimer.current), []);
-
-  useEffect(() => {
-    const nextSearch = buildPaceCalculatorSearch(window.location.search, state);
-    const nextUrl = `${window.location.pathname}${nextSearch}${window.location.hash}`;
-    const currentUrl = `${window.location.pathname}${window.location.search}${window.location.hash}`;
-    if (nextUrl !== currentUrl) {
-      window.history.replaceState(window.history.state, "", nextUrl);
-    }
-  }, [state]);
 
   useEffect(() => {
     trackToolEvent("tool_viewed", "running_pace_calculator", { lang });
@@ -168,21 +163,27 @@ export function RunningPaceCalculatorClient({
 
   const edit = (
     patch:
-      | Partial<PaceCalculatorState>
-      | ((current: PaceCalculatorState) => PaceCalculatorState),
+      | Partial<SharedPaceInputs>
+      | ((current: SharedPaceInputs) => SharedPaceInputs),
   ) => {
-    if (
-      typeof patch !== "function" &&
-      ("paceMinutes" in patch || "preset" in patch)
-    ) {
-      setBuffer(0);
-    }
+    edited.current = true;
     setShareCopied(false);
     setShareError(false);
     setState((current) => {
       const next =
         typeof patch === "function" ? patch(current) : { ...current, ...patch };
-      return { ...next, solveFor: "time", example: false };
+      const resetsGoal =
+        typeof patch !== "function" &&
+        ("paceMinutes" in patch || "preset" in patch);
+      return {
+        ...next,
+        ...(references && resetsGoal && !("hours" in patch)
+          ? { hours: "", minutes: "", seconds: "" }
+          : {}),
+        gps: resetsGoal ? undefined : next.gps,
+        solveFor: "time",
+        example: false,
+      };
     });
   };
 
@@ -208,7 +209,37 @@ export function RunningPaceCalculatorClient({
     });
   };
 
-  const result = useMemo(() => calculatePace(state), [state]);
+  const goal = useMemo(
+    () =>
+      calculatePace(
+        references && state.chart !== "custom"
+          ? { ...state, preset: state.chart }
+          : state,
+      ),
+    [references, state],
+  );
+  const canBuffer =
+    references &&
+    goal &&
+    solvePaceSecPerKm(goal.distanceKm, goal.timeSec - 60) != null;
+  const buffer = canBuffer ? (state.gps ?? 0) : 0;
+  const result = useMemo(() => {
+    if (!goal || !buffer) return goal;
+    const timeSec = goal.timeSec - buffer;
+    return { ...goal, timeSec, secPerKm: timeSec / goal.distanceKm };
+  }, [goal, buffer]);
+
+  useEffect(() => {
+    if (references && !edited.current) return;
+    const nextSearch = references
+      ? buildReferenceSearch(window.location.search, state, buffer)
+      : buildPaceCalculatorSearch(window.location.search, state);
+    if (nextSearch !== window.location.search) {
+      const url = `${window.location.pathname}${nextSearch}${window.location.hash}`;
+      window.history.replaceState(window.history.state, "", url);
+    }
+  }, [references, state, buffer]);
+
   const matrix = result
     ? buildPaceMatrix(result.secPerKm, state.paceUnit, state.distanceUnit)
     : null;
@@ -263,7 +294,9 @@ export function RunningPaceCalculatorClient({
   };
 
   const displayPace = secondsToPaceParts(
-    Number(state.paceMinutes || 5) * 60 + Number(state.paceSeconds || 0),
+    buffer && result
+      ? secPerKmToPace(result.secPerKm, state.paceUnit)
+      : Number(state.paceMinutes || 5) * 60 + Number(state.paceSeconds || 0),
   );
   const currentMinutesValue = String(displayPace.minutes);
   const currentSecondsValue = String(displayPace.seconds);
@@ -285,9 +318,11 @@ export function RunningPaceCalculatorClient({
     if (!result) return;
     setShareError(false);
     const url = new URL(window.location.href);
-    url.search = buildPaceCalculatorSearch(window.location.search, state, {
-      full: true,
-    });
+    url.search = references
+      ? buildReferenceSearch(window.location.search, state, buffer, true)
+      : buildPaceCalculatorSearch(window.location.search, state, {
+          full: true,
+        });
     url.hash = activeTab === "splits" ? "splits" : "result";
     const href = url.toString();
     window.history.replaceState(
@@ -454,7 +489,12 @@ export function RunningPaceCalculatorClient({
                 />
               </Field>
               {result && (
-                <ReferenceInputs result={result} onPace={setMetricPace} />
+                <ReferenceInputs
+                  result={result}
+                  onPace={(pace, target) =>
+                    setMetricPace(pace, state.chart, target)
+                  }
+                />
               )}
             </>
           )}
@@ -659,36 +699,25 @@ export function RunningPaceCalculatorClient({
                         </div>
                       )}
                     </div>
-                    {references &&
-                      solvePaceSecPerKm(
-                        result.distanceKm,
-                        result.timeSec + buffer - 60,
-                      ) && (
-                        <div className={referenceStyles.buffer}>
-                          <span>{tRef("gps")}</span>
-                          <ToolChoiceGroup
-                            label={tRef("gps")}
-                            value={String(buffer)}
-                            options={[0, 30, 60].map((seconds) => ({
-                              value: String(seconds),
-                              label: tRef("seconds", { seconds }),
-                            }))}
-                            onValueChange={(value) => {
-                              const time =
-                                result.timeSec + buffer - Number(value);
-                              setMetricPace(
-                                time / result.distanceKm,
-                                state.preset,
-                                time,
-                              );
-                              setBuffer(Number(value));
-                            }}
-                          />
-                          <p className={styles.strategySummary}>
-                            {tRef("bufferNote")}
-                          </p>
-                        </div>
-                      )}
+                    {canBuffer && (
+                      <div className={referenceStyles.buffer}>
+                        <span>{tRef("gps")}</span>
+                        <ToolChoiceGroup
+                          label={tRef("gps")}
+                          value={String(buffer)}
+                          options={[0, 30, 60].map((seconds) => ({
+                            value: String(seconds),
+                            label: tRef("seconds", { seconds }),
+                          }))}
+                          onValueChange={(value) => {
+                            edit({ gps: readGpsBuffer(value) });
+                          }}
+                        />
+                        <p className={styles.strategySummary}>
+                          {tRef("bufferNote")}
+                        </p>
+                      </div>
+                    )}
                     {showSplitStrategy ? (
                       <div className={styles.strategyControls}>
                         <input

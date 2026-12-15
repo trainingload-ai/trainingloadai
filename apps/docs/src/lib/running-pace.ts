@@ -681,7 +681,7 @@ const PACE_QUERY_KEYS = [
 ] as const;
 
 const MAX_PARAM_LENGTH = 32;
-const MAX_QUERY_LENGTH = 512;
+export const MAX_PACE_QUERY_LENGTH = 512;
 
 function searchParamsFrom(search: string): URLSearchParams {
   const raw = search.startsWith("?") ? search.slice(1) : search;
@@ -775,7 +775,7 @@ function readPreset(
   return null;
 }
 
-function readChart(value: string | null): PaceCalculatorState["chart"] | null {
+export function readPaceChart(value: string | null): PaceCalculatorState["chart"] | null {
   return readPreset(value);
 }
 
@@ -800,7 +800,7 @@ export function paceStateFromParams(
   read: (key: string) => string | null,
   totalLength = 0,
 ): PaceCalculatorState {
-  if (totalLength > MAX_QUERY_LENGTH) return { ...DEFAULT_PACE_CALCULATOR };
+  if (totalLength > MAX_PACE_QUERY_LENGTH) return { ...DEFAULT_PACE_CALCULATOR };
 
   const raw = (key: string) => {
     const value = read(key);
@@ -820,7 +820,7 @@ export function paceStateFromParams(
   const preset = readPreset(raw("race"));
   const distanceUnit = readDistanceUnit(raw("unit"));
   const paceUnit = readPaceUnit(raw("pu"));
-  const chart = readChart(raw("chart"));
+  const chart = readPaceChart(raw("chart"));
   const splitStrategy = readSplitStrategy(raw("split"));
 
   const distance = raw("d");

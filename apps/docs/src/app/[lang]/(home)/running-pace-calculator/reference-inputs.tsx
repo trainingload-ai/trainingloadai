@@ -26,7 +26,7 @@ export function ReferenceInputs({
   onPace,
 }: {
   result: PaceResult;
-  onPace: (secPerKm: number) => void;
+  onPace: (secPerKm: number, targetSec?: number) => void;
 }) {
   const t = useTranslations("paceReferenceTables.client");
   const [draft, setDraft] = useState<{ field: string; text: string } | null>(
@@ -36,15 +36,17 @@ export function ReferenceInputs({
   function field(name: "timeInput" | "speed", value: string) {
     const id = `pace-${name}`;
     const text = draft?.field === name ? draft.text : value;
-    function parse(input: string) {
-      if (name === "timeInput") {
-        return solvePaceSecPerKm(result.distanceKm, parseClock(input) ?? 0);
-      }
-      const speed = parsePositiveNumber(input);
-      if (!speed || !solveTimeSec(result.distanceKm, 3600 / speed)) return null;
-      return 3600 / speed;
-    }
-    const invalid = draft?.field === name && parse(text) === null;
+    const editing = draft?.field === name;
+    const targetSec = editing && name === "timeInput" ? parseClock(text) : null;
+    const speed =
+      editing && name === "speed" ? parsePositiveNumber(text) : null;
+    const pace =
+      targetSec != null
+        ? solvePaceSecPerKm(result.distanceKm, targetSec)
+        : speed && solveTimeSec(result.distanceKm, 3600 / speed)
+          ? 3600 / speed
+          : null;
+    const invalid = editing && pace === null;
     return (
       <Field className="gap-1.5">
         <FieldLabel htmlFor={id}>{t(name)}</FieldLabel>
@@ -55,13 +57,21 @@ export function ReferenceInputs({
           aria-invalid={invalid}
           aria-describedby={invalid ? `${id}-error` : undefined}
           onFocus={(event) => event.currentTarget.select()}
-          onChange={(event) => {
-            const text = event.currentTarget.value;
-            setDraft({ field: name, text });
-            const pace = parse(text);
-            if (pace != null) onPace(pace);
+          onChange={(event) =>
+            setDraft({ field: name, text: event.currentTarget.value })
+          }
+          onKeyDown={(event) => {
+            if (event.key !== "Enter" || event.nativeEvent.isComposing) return;
+            event.preventDefault();
+            const form = event.currentTarget.form;
+            event.currentTarget.blur();
+            if (!invalid) form?.requestSubmit();
           }}
-          onBlur={() => setDraft(null)}
+          onBlur={() => {
+            // A valid prefix (e.g. 5 in 50) must never replace the last committed result.
+            if (pace != null) onPace(pace, targetSec ?? undefined);
+            setDraft(null);
+          }}
         />
         {invalid && (
           <FieldError id={`${id}-error`}>

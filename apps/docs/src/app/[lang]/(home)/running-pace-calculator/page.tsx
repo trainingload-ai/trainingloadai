@@ -86,8 +86,8 @@ export default async function RunningPaceCalculatorPage({
   params: Promise<{ lang: string }>;
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
-  const initialInputs = readPaceCalculatorInputs(await searchParams);
   const { lang } = await params;
+  const initialInputs = readPaceCalculatorInputs(await searchParams, lang);
   const rawSiteUrl =
     process.env.NEXT_PUBLIC_BASE_URL ?? "https://www.trainingload.ai";
   const siteUrl = rawSiteUrl.replace(/\/+$/, "");
