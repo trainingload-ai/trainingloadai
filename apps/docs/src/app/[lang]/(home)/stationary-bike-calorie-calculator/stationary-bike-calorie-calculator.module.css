@@ -813,6 +813,14 @@
     padding-top: 1.25rem;
   }
 
+  .tabButton {
+    flex: 1 1 auto;
+    flex-wrap: wrap;
+    justify-content: center;
+    padding-inline: 0.5rem;
+    white-space: normal;
+  }
+
   .inputGridTwo,
   .inputGridThree,
   .tierGrid,

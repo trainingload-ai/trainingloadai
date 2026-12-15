@@ -190,6 +190,9 @@ describe("/stationary-bike-calorie-calculator page, SEO, i18n, style, and ecosys
   it("keeps wide tabs from expanding the related links on narrow screens", () => {
     expect(cssSource).toMatch(/\.calculatorTop\s*\{[^}]*min-inline-size:\s*0;/);
     expect(cssSource).toMatch(/\.tablist\s*\{[^}]*overflow-x:\s*auto;/);
+    const mobileStyles = cssSource.split("@media (max-width: 600px)")[1];
+    expect(mobileStyles).toMatch(/\.tabButton\s*\{[^}]*flex-wrap:\s*wrap;/);
+    expect(mobileStyles).toMatch(/\.tabButton\s*\{[^}]*white-space:\s*normal;/);
   });
 
   it("keeps math engine prose-free, verifies static assets, borderless CSS guardrails, and bidirectional cross-links", () => {
