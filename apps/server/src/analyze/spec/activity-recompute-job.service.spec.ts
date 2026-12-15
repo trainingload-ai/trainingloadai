@@ -217,4 +217,65 @@ describe('ActivityRecomputeJobService', () => {
       }),
     });
   });
+
+  it('clamps recomputeTo >= recomputeFrom when MHR/RHR effective date is ahead of current UTC time', async () => {
+    jest.useFakeTimers();
+    try {
+      jest.setSystemTime(new Date('2026-12-14T16:45:00.000Z'));
+      const futureUtcMidnight = new Date('2026-12-15T00:00:00.000Z');
+      const update = jest.fn(
+        async ({ data }: { data: Record<string, unknown> }) => ({
+          id: 'job-rhr',
+          ...data,
+        }),
+      );
+      const transaction = {
+        $executeRaw: jest.fn(async () => 1),
+        $queryRaw: jest.fn(async () => [
+          {
+            id: 'job-rhr',
+            status: 'SCHEDULED',
+            recomputeFrom: futureUtcMidnight,
+            recomputeTo: futureUtcMidnight,
+          },
+        ]),
+        activityRecomputeJob: { update },
+      };
+      const prisma = {
+        $transaction: jest.fn(
+          async (work: (tx: typeof transaction) => Promise<unknown>) =>
+            work(transaction),
+        ),
+      };
+      const service = new ActivityRecomputeJobService(
+        prisma as never,
+        { get: jest.fn(() => undefined) } as never,
+        {
+          getActivityRecomputePolicyForUser: jest.fn(async () => ({
+            lookbackDays: 30,
+            entitlement: 'PRO',
+          })),
+          getPreferredTimezone: jest.fn(async () => 'Asia/Shanghai'),
+        } as never,
+      );
+
+      const result = await service.scheduleFitnessMetricChangeRecompute({
+        userId: 'user-1',
+        metricType: 'RHR',
+        originalType: 'RESTING_HR' as never,
+        changedTimes: [Number.NaN, futureUtcMidnight.getTime()],
+      });
+
+      expect(result.scheduled).toBe(true);
+      expect(update).toHaveBeenCalledWith({
+        where: { id: 'job-rhr' },
+        data: expect.objectContaining({
+          recomputeFrom: futureUtcMidnight,
+          recomputeTo: futureUtcMidnight,
+        }),
+      });
+    } finally {
+      jest.useRealTimers();
+    }
+  });
 });

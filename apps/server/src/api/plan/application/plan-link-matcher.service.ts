@@ -75,6 +75,11 @@ const WORKOUT_INCLUDE = {
   },
 } satisfies Prisma.PlanWorkoutInclude;
 const MATCH_REGISTRATION_LOOKBACK_MS = 24 * 60 * 60 * 1000;
+const PLAN_LINK_MATCHER_TX_OPTIONS = {
+  maxWait: 10_000,
+  timeout: 30_000,
+  isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted,
+} as const;
 function expected(workout: {
   plannedDurationSeconds: number | null;
   steps: Parameters<typeof plannedStepTotal>[0];
@@ -169,27 +174,30 @@ export class PlanLinkMatcherService {
     if (!activity?.startTime) return;
     // Match the association lock order before the state's foreign-key write.
     const persisted = await withSerializableRetry(() =>
-      this.prisma.$transaction(async (tx) => {
-        await acquireHashtextAdvisoryXactLock(tx, activity.userId);
-        await lockFitnessUser(tx, activity.userId);
-        if (!(await this.links.lockLinkTargets(activityId, null, tx)))
-          return false;
-        await this.links.putMatchState(
-          {
-            where: { activityId },
-            create: {
-              activityId,
-              userId: activity.userId,
-              outcome: 'NO_MATCH',
-              reason: 'PENDING',
-              candidateWorkoutIds: [],
+      this.prisma.$transaction(
+        async (tx) => {
+          await acquireHashtextAdvisoryXactLock(tx, activity.userId);
+          await lockFitnessUser(tx, activity.userId);
+          if (!(await this.links.lockLinkTargets(activityId, null, tx)))
+            return false;
+          await this.links.putMatchState(
+            {
+              where: { activityId },
+              create: {
+                activityId,
+                userId: activity.userId,
+                outcome: 'NO_MATCH',
+                reason: 'PENDING',
+                candidateWorkoutIds: [],
+              },
+              update: {},
             },
-            update: {},
-          },
-          tx,
-        );
-        return true;
-      }),
+            tx,
+          );
+          return true;
+        },
+        PLAN_LINK_MATCHER_TX_OPTIONS,
+      ),
     );
     if (!persisted) return;
     const timezone = await this.timezone(activity.userId);
@@ -533,10 +541,7 @@ export class PlanLinkMatcherService {
             reviews: decision.reviews.length,
           };
         },
-        {
-          timeout: 30_000,
-          isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted,
-        },
+        PLAN_LINK_MATCHER_TX_OPTIONS,
       ),
     );
     if (result.changed) {
