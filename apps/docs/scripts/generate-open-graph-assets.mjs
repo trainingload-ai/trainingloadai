@@ -246,6 +246,17 @@ const assets = {
     preview: "pace",
     tabs: ["WMA %", "OPEN TIME", "COMPARE"],
   },
+  "cooper-test-calculator": {
+    kicker: "COOPER 12-MINUTE RUN",
+    title: ["Cooper Test", "Calculator"],
+    description: "12-minute & 1.5-mile VO2 max, MAS & age norms",
+    screenTitle: "Male · Age 30 · 2,400 m (6.0 laps)",
+    metric: "42.4",
+    unit: "VO2 MAX · GOOD",
+    detail: "5:00/km · MAS 12.0 km/h · 2:00 / 400m lap",
+    preview: "pace",
+    tabs: ["12-MIN RUN", "TARGET VO2", "1.5-MILE"],
+  },
   "running-times-half-marathon": {
     kicker: "RUNNING STANDARDS",
     title: ["Average Half Marathon", "Time by Age & Gender"],

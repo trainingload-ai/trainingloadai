@@ -164,6 +164,7 @@ function getChangeFreqAndPriority(pathname: string) {
     pathname === "/zone-2-heart-rate-calculator" ||
     pathname === "/css-calculator" ||
     pathname === "/vo2-max-calculator" ||
+    pathname === "/cooper-test-calculator" ||
     pathname === "/vdot-calculator" ||
     pathname === "/running-pace-calculator" ||
     pathname === "/altitude-pace-calculator" ||
@@ -279,6 +280,7 @@ const STATIC_LAST_MODIFIED: Partial<Record<string, string>> = {
   "/docs/guide/strava-alternative-for-training-load": "2026-12-10",
   "/docs/guide/chatgpt-and-claude-alternative-for-training-load": "2026-12-12",
   "/age-grading-calculator": "2026-12-10",
+  "/cooper-test-calculator": "2026-12-15",
   "/watts-per-kg-calculator": "2026-12-10",
   "/ironman-training-plan": "2026-12-12",
   "/triathlon-training-plan": "2026-12-12",

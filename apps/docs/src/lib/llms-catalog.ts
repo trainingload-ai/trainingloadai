@@ -572,6 +572,12 @@ export const llmFreeToolPages: LlmToolPage[] = [
       "Estimate VO2 max from distance, time, pace, resting heart rate, or fitness data.",
   },
   {
+    title: "Cooper Test Calculator (12-Minute Run VO2 Max & Age Standards)",
+    path: "/cooper-test-calculator",
+    description:
+      "Calculate estimated VO2 max, Cooper Institute fitness rating by age and gender (13–50+ and Experienced Athletes), average pace, maximal aerobic speed (MAS), 400m track lap splits, and equivalent 5K/10K times from the Cooper 12-minute run test, target VO2 max planner, or Cooper 1.5-mile run test.",
+  },
+  {
     title: "Cycling Calorie Calculator",
     path: "/cycling-calorie-calculator",
     description:

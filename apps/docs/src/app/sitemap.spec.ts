@@ -517,5 +517,21 @@ describe("sitemap", () => {
         entry.url.endsWith("/zh/blog/running-electrolytes"),
       ),
     ).toBe(false);
+
+    const cooperTestEntry = entries.find(
+      (entry) =>
+        entry.url === "https://www.trainingload.ai/cooper-test-calculator",
+    );
+    expect(cooperTestEntry).toBeDefined();
+    expect(cooperTestEntry?.priority).toBe(0.8);
+    expect(cooperTestEntry?.alternates?.languages).toEqual({
+      en: "https://www.trainingload.ai/cooper-test-calculator",
+      "x-default": "https://www.trainingload.ai/cooper-test-calculator",
+    });
+    expect(
+      entries.some((entry) =>
+        entry.url.endsWith("/zh/cooper-test-calculator"),
+      ),
+    ).toBe(false);
   });
 });

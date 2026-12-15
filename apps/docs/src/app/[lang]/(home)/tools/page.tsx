@@ -185,6 +185,13 @@ export default async function ToolsPage({
           namespace: "altitudePaceCalculator.hub",
         })
       : null;
+  const tCooperTest =
+    lang === "en"
+      ? await getTranslations({
+          locale: "en",
+          namespace: "cooperTestCalculator.hub",
+        })
+      : null;
   const tHubs = await getTranslations({
     locale: lang,
     namespace: "endurancePlanHubs",
@@ -372,6 +379,26 @@ export default async function ToolsPage({
       docsLabel: toolDetails.vo2MaxCalculator.docsLabel,
       featured: true,
     },
+    ...(tCooperTest
+      ? [
+          {
+            key: "cooperTestCalculator",
+            title: tCooperTest("title"),
+            description: tCooperTest("description"),
+            href: "/cooper-test-calculator",
+            icon: Wind,
+            tone: toolTones.physiology,
+            signal: tCooperTest("signal"),
+            type: ui.training,
+            bestFor: tCooperTest("bestFor"),
+            output: tCooperTest("output"),
+            question: tCooperTest("question"),
+            docsHref: "/docs/metrics/maximal-oxygen-uptake",
+            docsLabel: tCooperTest("docsLabel"),
+            featured: false,
+          },
+        ]
+      : []),
     {
       key: "estimateCp",
       title: t("estimateCp.title"),
