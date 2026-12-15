@@ -39,11 +39,78 @@ import { cn } from "@/lib/utils";
 
 type AnalyticsRange = "30d" | "90d" | "ytd";
 
-const RANGE_OPTIONS = [
-  { id: "30d" as const, labelKey: "range30d" as const },
-  { id: "90d" as const, labelKey: "range90d" as const },
-  { id: "ytd" as const, labelKey: "rangeYtd" as const },
-] as const;
+export type PmcRange = "7d" | "14d" | "30d";
+
+export const DEFAULT_PMC_RANGE: PmcRange = "30d";
+
+type DeepAnalyticsRangeLabelKey =
+  | "range7d"
+  | "range14d"
+  | "range30d"
+  | "range90d"
+  | "rangeYtd";
+
+type RangeOption<T extends string> = {
+  readonly id: T;
+  readonly labelKey: DeepAnalyticsRangeLabelKey;
+};
+
+const RANGE_OPTIONS: ReadonlyArray<RangeOption<AnalyticsRange>> = [
+  { id: "30d", labelKey: "range30d" },
+  { id: "90d", labelKey: "range90d" },
+  { id: "ytd", labelKey: "rangeYtd" },
+];
+
+export const PMC_RANGE_OPTIONS: ReadonlyArray<RangeOption<PmcRange>> = [
+  { id: "7d", labelKey: "range7d" },
+  { id: "14d", labelKey: "range14d" },
+  { id: "30d", labelKey: "range30d" },
+];
+
+export function normalizePmcRange(
+  raw: unknown,
+  fallback: PmcRange = DEFAULT_PMC_RANGE,
+): PmcRange {
+  if (raw === "7d" || raw === "14d" || raw === "30d") {
+    return raw;
+  }
+  return fallback;
+}
+
+export function inferPmcRangeFromDates(
+  from: string | undefined,
+  to: string | undefined,
+  fallback: PmcRange = DEFAULT_PMC_RANGE,
+): PmcRange {
+  if (!from || !to || !isCalendarDate(from) || !isCalendarDate(to) || from > to) {
+    return fallback;
+  }
+  const span = Math.round((Date.parse(to) - Date.parse(from)) / 86_400_000) + 1;
+  if (!Number.isFinite(span)) return fallback;
+  if (span <= 7) return "7d";
+  if (span <= 14) return "14d";
+  return "30d";
+}
+
+export function buildPmcDateWindow(
+  range: PmcRange,
+  today: string,
+  customRange?: { from: string; to: string } | null,
+): { startDate: string; endDate: string } {
+  if (customRange) {
+    return {
+      startDate: customRange.from,
+      endDate: customRange.to,
+    };
+  }
+  const safeRange = normalizePmcRange(range);
+  const days = safeRange === "7d" ? 7 : safeRange === "14d" ? 14 : 30;
+  const end = dayjs(today);
+  return {
+    startDate: end.subtract(days - 1, "day").format("YYYY-MM-DD"),
+    endDate: today,
+  };
+}
 
 export function extractPmcCalendarDateKey(raw: string | undefined): string | null {
   if (!raw || typeof raw !== "string") return null;
@@ -222,6 +289,69 @@ function useAnalyticsDateRange(
   };
 }
 
+function usePmcDateRange(
+  initialRange?: string,
+  initialFrom?: string,
+  initialTo?: string,
+) {
+  const fallbackRange = normalizePmcRange(initialRange, DEFAULT_PMC_RANGE);
+  const validCustom = useMemo(
+    () =>
+      initialFrom &&
+      initialTo &&
+      isCalendarDate(initialFrom) &&
+      isCalendarDate(initialTo) &&
+      initialFrom <= initialTo
+        ? { from: initialFrom, to: initialTo }
+        : null,
+    [initialFrom, initialTo],
+  );
+  const resolveInitialRange = () =>
+    validCustom
+      ? inferPmcRangeFromDates(validCustom.from, validCustom.to, fallbackRange)
+      : fallbackRange;
+
+  const [range, setRangeState] = useState<PmcRange>(resolveInitialRange);
+  const [customRange, setCustomRange] = useState<{
+    from: string;
+    to: string;
+  } | null>(validCustom);
+  const prevKeyRef = useRef(
+    `${initialRange ?? ""}|${initialFrom ?? ""}|${initialTo ?? ""}`,
+  );
+
+  useEffect(() => {
+    const nextKey = `${initialRange ?? ""}|${initialFrom ?? ""}|${initialTo ?? ""}`;
+    if (prevKeyRef.current !== nextKey) {
+      prevKeyRef.current = nextKey;
+      setCustomRange(validCustom);
+      setRangeState(
+        validCustom
+          ? inferPmcRangeFromDates(
+              validCustom.from,
+              validCustom.to,
+              fallbackRange,
+            )
+          : fallbackRange,
+      );
+    }
+  }, [fallbackRange, initialFrom, initialRange, initialTo, validCustom]);
+
+  const setRange = (next: PmcRange) => {
+    setCustomRange(null);
+    setRangeState(normalizePmcRange(next, DEFAULT_PMC_RANGE));
+  };
+
+  return {
+    range,
+    setRange,
+    customRange,
+    customRangeLabel: customRange
+      ? `${customRange.from} – ${customRange.to}`
+      : undefined,
+  };
+}
+
 function formatPaceSec(sec: number): string {
   if (!Number.isFinite(sec) || sec <= 0) return "--";
   const rounded = Math.round(sec);
@@ -230,20 +360,23 @@ function formatPaceSec(sec: number): string {
   return `${mins}:${rem < 10 ? "0" : ""}${rem}`;
 }
 
-function RangePills({
+function RangePills<T extends string>({
   value,
   onChange,
+  options = RANGE_OPTIONS as ReadonlyArray<RangeOption<T>>,
 }: {
-  value: AnalyticsRange;
-  onChange: (next: AnalyticsRange) => void;
+  value: T;
+  onChange: (next: T) => void;
+  options?: ReadonlyArray<RangeOption<T>>;
 }) {
   const t = useTranslations("V2HomePage.deepAnalytics");
   return (
     <div className="inline-flex shrink-0 items-center rounded-control bg-muted p-1 text-caption">
-      {RANGE_OPTIONS.map((opt) => (
+      {options.map((opt) => (
         <button
           key={opt.id}
           type="button"
+          aria-pressed={value === opt.id}
           onClick={() => onChange(opt.id)}
           className={cn(
             "rounded-control px-2 py-1 transition-all",
@@ -265,10 +398,11 @@ interface SummaryItem {
   dotColor?: string;
 }
 
-function AnalyticsCardShell({
+function AnalyticsCardShell<T extends string = AnalyticsRange>({
   title,
   range,
   onRangeChange,
+  rangeOptions,
   customRangeLabel,
   highlighted,
   onDismissFocus,
@@ -284,8 +418,9 @@ function AnalyticsCardShell({
   children,
 }: {
   title: string;
-  range: AnalyticsRange;
-  onRangeChange: (next: AnalyticsRange) => void;
+  range: T;
+  onRangeChange: (next: T) => void;
+  rangeOptions?: ReadonlyArray<RangeOption<T>>;
   customRangeLabel?: string;
   highlighted?: boolean;
   onDismissFocus?: () => void;
@@ -329,7 +464,11 @@ function AnalyticsCardShell({
           ) : null}
         </div>
         <div className="flex shrink-0 items-center gap-2">
-          <RangePills value={range} onChange={onRangeChange} />
+          <RangePills
+            value={range}
+            onChange={onRangeChange}
+            options={rangeOptions}
+          />
           {onDismissFocus ? (
             <Button
               type="button"
@@ -415,6 +554,7 @@ function AnalyticsCardShell({
 function PmcCombinedWidget({
   title,
   zh,
+  initialRange,
   initialFrom,
   initialTo,
   highlighted,
@@ -422,6 +562,7 @@ function PmcCombinedWidget({
 }: {
   title: string;
   zh: boolean;
+  initialRange?: string;
   initialFrom?: string;
   initialTo?: string;
   highlighted?: boolean;
@@ -429,27 +570,14 @@ function PmcCombinedWidget({
 }) {
   const t = useTranslations("V2HomePage.deepAnalytics");
   const { range, setRange, customRange, customRangeLabel } =
-    useAnalyticsDateRange("30d", initialFrom, initialTo);
+    usePmcDateRange(initialRange, initialFrom, initialTo);
   const { colors } = useChartPalette();
 
   const today = dayjs().format("YYYY-MM-DD");
-  const { startDate, endDate } = useMemo(() => {
-    if (customRange) {
-      return {
-        startDate: customRange.from,
-        endDate: customRange.to,
-      };
-    }
-    const end = dayjs(today);
-    const start =
-      range === "ytd"
-        ? end.startOf("year")
-        : end.subtract(range === "90d" ? 89 : 29, "day");
-    return {
-      startDate: start.format("YYYY-MM-DD"),
-      endDate: today,
-    };
-  }, [customRange, range, today]);
+  const { startDate, endDate } = useMemo(
+    () => buildPmcDateWindow(range, today, customRange),
+    [customRange, range, today],
+  );
 
   const { data, isLoading, isError, refetch } = usePMCData({
     startDate,
@@ -508,6 +636,7 @@ function PmcCombinedWidget({
       title={title}
       range={range}
       onRangeChange={setRange}
+      rangeOptions={PMC_RANGE_OPTIONS}
       customRangeLabel={customRangeLabel}
       highlighted={highlighted}
       onDismissFocus={onDismissFocus}
@@ -1137,6 +1266,7 @@ export function DeepAnalyticsWidget({
   metricKey,
   sportType,
   title,
+  initialRange,
   initialFrom,
   initialTo,
   sportOverride,
@@ -1146,6 +1276,7 @@ export function DeepAnalyticsWidget({
   metricKey: string;
   sportType?: HomeWidgetSportFilter;
   title: string;
+  initialRange?: string;
   initialFrom?: string;
   initialTo?: string;
   sportOverride?: SportType;
@@ -1162,6 +1293,7 @@ export function DeepAnalyticsWidget({
         <PmcCombinedWidget
           title={title}
           zh={zh}
+          initialRange={initialRange}
           initialFrom={initialFrom}
           initialTo={initialTo}
           highlighted={highlighted}

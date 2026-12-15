@@ -1471,6 +1471,7 @@ function HomeTwoColumnSection({
             metricKey={metricDeepLink.widgetKey}
             sportType={metricDeepLink.sport}
             sportOverride={metricDeepLink.sport}
+            initialRange={metricDeepLink.range}
             initialFrom={metricDeepLink.from}
             initialTo={metricDeepLink.to}
             highlighted
