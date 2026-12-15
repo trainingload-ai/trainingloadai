@@ -1,3 +1,4 @@
+import en from "@trainingloadai/messages/docs/en.json" with { type: "json" };
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -214,15 +215,8 @@ const assets = {
     tabs: ["STANDARDS", "VDOT", "5K PRED"],
   },
   "running-times-3-mile": {
-    kicker: "RUNNING STANDARDS",
-    title: ["Average 3 Mile Time", "By Age & Gender"],
-    description: "4.83 km · Good 3-mile times, USMC PFT & VDOT",
-    screenTitle: "3-mile standards · Beginner to Elite",
-    metric: "23:30",
-    unit: "AVG 3 MILE",
-    detail: "Men 23:30 · Women 27:25 · USMC PFT 18:00",
+    ...en.runningStandards.distances["3-mile"].assets.og,
     preview: "pace",
-    tabs: ["STANDARDS", "USMC PFT", "VDOT"],
   },
   "running-times-5k": {
     kicker: "RUNNING STANDARDS",
@@ -652,13 +646,14 @@ const text = (value, x, y, options = {}) => {
   return `<text x="${x}" y="${y}" fill="${fill}" fill-opacity="${opacity}" font-family="Inter, ui-sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans SC', 'Noto Sans JP', Arial, sans-serif" font-size="${size}" font-weight="${weight}" text-anchor="${anchor}" letter-spacing="${spacing}">${escapeXml(value)}</text>`;
 };
 
-function barsPreview(type) {
+function barsPreview(type, paceRows) {
   if (type === "pace") {
-    return [
+    const rows = paceRows ?? [
       ["5K", "18:42", 0.88],
       ["10K", "38:52", 0.76],
       ["21K", "1:26", 0.64],
-    ]
+    ];
+    return rows
       .map(([label, value, width], index) => {
         const y = 120 + index * 55;
         return `<rect x="28" y="${y}" width="430" height="38" rx="12" fill="#F1F5F4"/>
@@ -722,7 +717,7 @@ function mainVisualization(asset) {
         .join("")}`;
   }
   if (["zones", "pace"].includes(asset.preview))
-    return barsPreview(asset.preview);
+    return barsPreview(asset.preview, asset.paceRows);
 
   if (asset.preview === "route") {
     return `<rect x="28" y="110" width="430" height="152" rx="18" fill="#E7F1EE"/>

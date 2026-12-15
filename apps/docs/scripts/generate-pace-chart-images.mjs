@@ -1,3 +1,4 @@
+import en from "@trainingloadai/messages/docs/en.json" with { type: "json" };
 import fs from "node:fs";
 import path from "node:path";
 import sharp from "sharp";
@@ -1051,14 +1052,7 @@ if (
     : isThreeMile
       ? {
           fileName: "average-3-mile-run-time-by-age-chart.png",
-          kicker: "3 MILES · 4.83 KM (96.6% OF A 5K) · RUNNING TIME STANDARDS",
-          title: "Average 3 Mile Run Time by Age & Gender",
-          subtitle:
-            "3-mile run standards (MM:SS) from Beginner to Elite · USMC PFT 100-pt perfect: 18:00 men / 21:00 women",
-          banner:
-            "Adult 20–35 intermediate average: Men 23:30 (7:50/mi) · Women 27:25 (9:08/mi)   |   WMA-style age progression 15–70+",
-          maleTitle: "MALE 3-MILE STANDARDS (MM:SS)",
-          femaleTitle: "FEMALE 3-MILE STANDARDS (MM:SS)",
+          ...en.runningStandards.distances["3-mile"].assets.chart,
           footerPath: "trainingload.ai/running-times/3-mile",
         }
       : {

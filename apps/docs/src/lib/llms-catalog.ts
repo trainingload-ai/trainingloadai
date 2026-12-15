@@ -1,3 +1,4 @@
+import en from "@trainingloadai/messages/docs/en.json";
 import { localePrefix, seoIndexedLanguagesForPath } from "@/lib/locale-url";
 
 export type LlmToolPage = {
@@ -470,10 +471,9 @@ export const llmFreeToolPages: LlmToolPage[] = [
       "Check all-out 1-mile running time standards by age (15–70+) and gender across Beginner to Elite levels, with instant age-graded score, equivalent Daniels VDOT, and Riegel 5K/10K/half/marathon predictions.",
   },
   {
-    title: "Average 3 Mile Run Time by Age & Gender (Good 3-Mile Times)",
+    title: en.runningStandards.distances["3-mile"].metadata.title,
     path: "/running-times/3-mile",
-    description:
-      "Check how long it takes to run 3 miles (4.83 km, 96.6% of a 5K) and compare 3-mile run times by age (15–70+) and gender from Beginner to Elite (23:30 men / 27:25 women prime adult intermediate), with live pace, USMC PFT benchmarks (18:00 men / 21:00 women), Daniels VDOT, and 5K/10K/half/marathon predictions.",
+    description: en.runningStandards.distances["3-mile"].metadata.description,
   },
   {
     title: "Average 5K Time by Age & Gender (Good & Fast 5K Standards)",

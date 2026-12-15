@@ -9,6 +9,7 @@ import {
   ENGLISH_ONLY_INDEXED_PATHS,
   isEnglishOnlyIndexedPath,
 } from "@/lib/locale-url";
+import { llmFreeToolPages } from "@/lib/llms-catalog";
 import { isPaceChartSlug } from "@/lib/pace-charts";
 import {
   SEO_METADATA_LIMITS,
@@ -109,6 +110,11 @@ describe("/running-times/3-mile page & SEO contract", () => {
   it("enforces English-only indexing, emits EN-only static params, returns notFound for non-EN locales, and renders full SSR HTML + @graph JSON-LD", async () => {
     expect(ENGLISH_ONLY_INDEXED_PATHS).toContain("/running-times/3-mile");
     expect(isEnglishOnlyIndexedPath("/running-times/3-mile")).toBe(true);
+    expect(llmFreeToolPages).toContainEqual({
+      path: "/running-times/3-mile",
+      title: copy.metadata.title,
+      description: copy.metadata.description,
+    });
     expect(generateStaticParams()).toEqual([{ lang: "en" }]);
     expect(pageSource).toContain('if (lang !== "en") notFound();');
 
@@ -181,7 +187,12 @@ describe("/running-times/3-mile page & SEO contract", () => {
     expect(html).toContain("4:21/km");
     expect(html).toContain("6:00/mi");
     expect(html).toContain("3:44/km");
-    expect(html).toContain("USMC PFT");
+    expect(html).toContain("21:00 earns 100 points");
+    expect(html).toContain("18:00 earns 100 points");
+    expect(html).toContain("ages 17–40 at standard altitude");
+    expect(html).toContain("combat arms specialties");
+    expect(html).toContain("www.fitness.marines.mil");
+    expect(html).toContain("www.marines.mil");
     expect(html).toContain("24:54");
 
     // Verify single @graph JSON-LD with WebPage, WebApplication, BreadcrumbList, FAQPage (5 Q&As)
@@ -202,6 +213,12 @@ describe("/running-times/3-mile page & SEO contract", () => {
     ]);
     const faqNode = graph.find((node) => node["@type"] === "FAQPage");
     expect(faqNode?.mainEntity).toHaveLength(5);
+    expect(faqNode?.mainEntity).toMatchObject(
+      copy.faq.items.map(({ question, answer }) => ({
+        name: question,
+        acceptedAnswer: { text: answer },
+      })),
+    );
     const breadcrumbNode = graph.find(
       (node) => node["@type"] === "BreadcrumbList",
     );

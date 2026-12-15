@@ -272,6 +272,7 @@ export const RUNNING_STANDARDS_DISTANCES: Readonly<
       timeSeconds: 1440,
       timeText: "24:00",
     },
+    // Model the age-grading reference with the 5K anchors × (4828.032 / 5000)^1.06.
     worldRecordSeconds: {
       male: 727.85,
       female: 807.54,

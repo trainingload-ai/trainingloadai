@@ -36,7 +36,7 @@ import {
 const DISTANCE_ID = "3-mile" as const;
 const CONFIG = getDistanceConfig(DISTANCE_ID);
 const TOOL_ID = runningStandardsToolId(DISTANCE_ID);
-const FIVE_K_METERS = 5000;
+const FIVE_K_METERS = getDistanceConfig("5k").distanceMeters;
 const SITE_URL = (
   process.env.NEXT_PUBLIC_BASE_URL ?? "https://www.trainingload.ai"
 ).replace(/\/+$/, "");
@@ -372,6 +372,22 @@ export default async function RunningTimesThreeMilePage({
                 </tbody>
               </table>
             </div>
+            <p className={styles.footnote}>
+              {tDistance("milestonesSection.scoringNote")}{" "}
+              <a
+                href="https://www.fitness.marines.mil/Portals/211/Docs/PFT_CFT/PFT_CFT%20Standards/Table%202-4-%20PFT%203%20Mile%20Run%20Scoring%20Tables.pdf"
+                className={styles.inlineLink}
+              >
+                {tDistance("milestonesSection.scoringLink")}
+              </a>
+              {" · "}
+              <a
+                href="https://www.marines.mil/News/Press-Releases/Press-Release-Display/Article/4363803/marine-corps-announces-updated-physical-fitness-standards/"
+                className={styles.inlineLink}
+              >
+                {tDistance("milestonesSection.policyLink")}
+              </a>
+            </p>
             <p className={styles.inlinePrompt}>
               <span>{tDistance("milestonesSection.paceChartPrompt")}</span>
               <TrackedLink

@@ -672,7 +672,7 @@ describe("<RunningStandards />", () => {
     }
   });
 
-  it("renders default Male / 30 / 24:00 3-mile profile with imperial primary pace, VDOT, 4 Riegel predictions, and 12-row tables", () => {
+  it("renders default Male / 30 / 24:00 3-mile profile with imperial primary pace, VDOT, 3 Riegel predictions, and 12-row tables", () => {
     const html = renderToStaticMarkup(
       wrap(<RunningStandards distanceId="3-mile" />),
     );
@@ -697,18 +697,14 @@ describe("<RunningStandards />", () => {
     const predictionLabels = [
       ...doc.querySelectorAll('[data-testid="riegel-predictions"] dt'),
     ].map((el) => el.textContent);
-    expect(predictionLabels).toEqual([
-      "5K",
-      "10K",
-      "Half Marathon",
-      "Marathon",
-    ]);
+    expect(predictionLabels).toEqual(["5K", "10K", "1 Mile"]);
 
     const predictionsText =
       doc.querySelector('[data-testid="riegel-predictions"]')?.textContent ??
       "";
     expect(predictionsText).toContain("24:54");
     expect(predictionsText).toContain("51:56");
+    expect(predictionsText).toContain("7:29");
 
     const maleRows = doc.querySelectorAll(
       'table[data-gender-table="male"] tbody tr',

@@ -4,6 +4,7 @@ import {
   BOSTON_QUALIFYING_2026_STANDARDS,
   MARATHON_TABLE_AGES,
   TABLE_AGES,
+  RUNNING_STANDARDS_TIERS,
   buildMilestonePaceRows,
   buildPaceChartHrefForStandard,
   buildRacePredictorHrefForStandard,
@@ -15,6 +16,7 @@ import {
   formatDurationClock,
   formatTimeMMSS,
   getAgeFactor,
+  getDistanceConfig,
   getAgeTierBenchmarks,
   getBostonQualifyingBracket,
   nearestTableAge,
@@ -888,13 +890,21 @@ describe("running-standards math engine", () => {
   });
 
   it("evaluates the default Male / Age 30 / 24:00 3-mile profile accurately with VDOT, pace, and Riegel predictions", () => {
-    const result = evaluateRunningStandard({
-      distanceId: "3-mile",
+    const config = getDistanceConfig("3-mile");
+    expect(config.distanceMeters).toBe(4828.032);
+    expect(config.distanceMiles).toBe(3);
+    expect(config.distanceKm).toBe(4.828032);
+    expect(config.defaultInput).toEqual({
+      timeText: "24:00",
       gender: "male",
       age: 30,
       timeSeconds: 1440,
     });
 
+    const result = evaluateRunningStandard({
+      ...config.defaultInput,
+      distanceId: config.id,
+    });
     expect(result).not.toBeNull();
     expect(result!.tier).toBe("novice");
     expect(result!.nextTier).toBe("intermediate");
@@ -917,8 +927,7 @@ describe("running-standards math engine", () => {
     expect(byKey).toEqual({
       "5k": "24:54",
       "10k": "51:56",
-      half: "1:54:35",
-      marathon: "3:58:53",
+      mile: "7:29",
     });
 
     expect(runningStandardsToolId("3-mile")).toBe("running_standards_3_mile");
@@ -975,15 +984,11 @@ describe("running-standards math engine", () => {
     for (const rows of [maleRows, femaleRows]) {
       const adultRows = rows.filter((r) => r.age >= 20);
       for (let i = 1; i < adultRows.length; i += 1) {
-        expect(adultRows[i].benchmarks.beginner).toBeGreaterThanOrEqual(
-          adultRows[i - 1].benchmarks.beginner,
-        );
-        expect(adultRows[i].benchmarks.intermediate).toBeGreaterThanOrEqual(
-          adultRows[i - 1].benchmarks.intermediate,
-        );
-        expect(adultRows[i].benchmarks.elite).toBeGreaterThanOrEqual(
-          adultRows[i - 1].benchmarks.elite,
-        );
+        for (const tier of RUNNING_STANDARDS_TIERS) {
+          expect(adultRows[i].benchmarks[tier]).toBeGreaterThanOrEqual(
+            adultRows[i - 1].benchmarks[tier],
+          );
+        }
       }
     }
 
