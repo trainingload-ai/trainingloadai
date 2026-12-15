@@ -578,10 +578,22 @@ export const llmFreeToolPages: LlmToolPage[] = [
       "Estimate VO2 max from distance, time, pace, resting heart rate, or fitness data.",
   },
   {
+    title: "Cooper Test Calculator (12-Minute Run VO2 Max & Age Standards)",
+    path: "/cooper-test-calculator",
+    description:
+      "Calculate estimated VO2 max, Cooper Institute fitness rating by age and gender (13–50+ and Experienced Athletes), average pace, maximal aerobic speed (MAS), 400m track lap splits, and equivalent 5K/10K times from the Cooper 12-minute run test, target VO2 max planner, or Cooper 1.5-mile run test.",
+  },
+  {
     title: "Cycling Calorie Calculator",
     path: "/cycling-calorie-calculator",
     description:
       "Calculate calories burned cycling by road speed, MTB trail, stationary bike intensity (Compendium METs), or power meter watts (kJ with 22%–25% gross mechanical efficiency). Includes gross vs. net calories, carbohydrate fueling guidance, and a printable weight-by-speed chart.",
+  },
+  {
+    title: "Stationary Bike Calorie Calculator (Exercise & Spin Bike)",
+    path: "/stationary-bike-calorie-calculator",
+    description:
+      "Calculate calories burned on a stationary, exercise, spin, Peloton, recumbent, or air/assault bike using 12 2024 Compendium MET tiers or direct power meter watts (kJ with 18%–28% efficiency, default 23.9% where 1 kJ ≈ 1 kcal). Includes 20/30/45/60-min class presets, gross vs. net calories, fat vs. carb substrate split, and a 30/45/60-min weight chart.",
   },
   {
     title: "Cycling Power Zone Calculator",

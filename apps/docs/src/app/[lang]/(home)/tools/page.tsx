@@ -178,11 +178,25 @@ export default async function ToolsPage({
           namespace: "wattsPerKgCalculator.hub",
         })
       : null;
+  const tStationaryBikeCalorie =
+    lang === "en"
+      ? await getTranslations({
+          locale: "en",
+          namespace: "stationaryBikeCalorieCalculator.hub",
+        })
+      : null;
   const tAltitudePace =
     lang === "en"
       ? await getTranslations({
           locale: "en",
           namespace: "altitudePaceCalculator.hub",
+        })
+      : null;
+  const tCooperTest =
+    lang === "en"
+      ? await getTranslations({
+          locale: "en",
+          namespace: "cooperTestCalculator.hub",
         })
       : null;
   const tHubs = await getTranslations({
@@ -372,6 +386,26 @@ export default async function ToolsPage({
       docsLabel: toolDetails.vo2MaxCalculator.docsLabel,
       featured: true,
     },
+    ...(tCooperTest
+      ? [
+          {
+            key: "cooperTestCalculator",
+            title: tCooperTest("title"),
+            description: tCooperTest("description"),
+            href: "/cooper-test-calculator",
+            icon: Wind,
+            tone: toolTones.physiology,
+            signal: tCooperTest("signal"),
+            type: ui.training,
+            bestFor: tCooperTest("bestFor"),
+            output: tCooperTest("output"),
+            question: tCooperTest("question"),
+            docsHref: "/docs/metrics/maximal-oxygen-uptake",
+            docsLabel: tCooperTest("docsLabel"),
+            featured: false,
+          },
+        ]
+      : []),
     {
       key: "estimateCp",
       title: t("estimateCp.title"),
@@ -404,6 +438,26 @@ export default async function ToolsPage({
             question: tWattsPerKg("question"),
             docsHref: "/ftp-calculator",
             docsLabel: tWattsPerKg("docsLabel"),
+            featured: false,
+          },
+        ]
+      : []),
+    ...(tStationaryBikeCalorie
+      ? [
+          {
+            key: "stationaryBikeCalorieCalculator",
+            title: tStationaryBikeCalorie("title"),
+            description: tStationaryBikeCalorie("description"),
+            href: "/stationary-bike-calorie-calculator",
+            icon: Bike,
+            tone: toolTones.power,
+            signal: tStationaryBikeCalorie("signal"),
+            type: ui.training,
+            bestFor: tStationaryBikeCalorie("bestFor"),
+            output: tStationaryBikeCalorie("output"),
+            question: tStationaryBikeCalorie("question"),
+            docsHref: "/cycling-calorie-calculator",
+            docsLabel: tStationaryBikeCalorie("docsLabel"),
             featured: false,
           },
         ]

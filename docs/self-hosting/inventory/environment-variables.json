@@ -3695,6 +3695,10 @@
           "line": 92
         },
         {
+          "file": "apps/docs/src/app/[lang]/(home)/cooper-test-calculator/page.tsx",
+          "line": 48
+        },
+        {
           "file": "apps/docs/src/app/[lang]/(home)/couch-to-5k-training-plan/page.tsx",
           "line": 11
         },
@@ -3957,6 +3961,10 @@
         {
           "file": "apps/docs/src/app/[lang]/(home)/running-times/marathon/page.tsx",
           "line": 40
+        },
+        {
+          "file": "apps/docs/src/app/[lang]/(home)/stationary-bike-calorie-calculator/page.tsx",
+          "line": 61
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/steps-to-miles-calculator/page.tsx",

@@ -18913,7 +18913,8 @@
           "paceConversion": "Race Pace Conversion Chart",
           "zone2": "Zone 2 Heart Rate Calculator",
           "vo2Max": "VO2 Max Calculator",
-          "allTools": "All Free Training Tools"
+          "allTools": "All Free Training Tools",
+          "stationaryBikeCalorie": "Stationary Bike Calorie Calculator"
         }
       },
       "promo": {
@@ -19233,7 +19234,9 @@
           },
           {
             "question": "How accurate are indoor / stationary bike calorie counters?",
-            "answer": "Console displays on gym spin bikes and basic stationary bikes without a direct-force power meter commonly overestimate calorie burn by 20% to 40% because they infer output from flywheel speed and generic resistance tables. Smart trainers and dual-sided power meters measure mechanical work directly in watts and kJ, typically staying within ~5% to 10% of laboratory indirect calorimetry."
+            "answer": "Console displays on gym spin bikes and basic stationary bikes without a direct-force power meter commonly overestimate calorie burn by 20% to 40% because they infer output from flywheel speed and generic resistance tables. Smart trainers and dual-sided power meters measure mechanical work directly in watts and kJ, typically staying within ~5% to 10% of laboratory indirect calorimetry.",
+            "linkHref": "/stationary-bike-calorie-calculator",
+            "linkLabel": "Use our dedicated Stationary Bike Calorie Calculator for indoor spin, Peloton, recumbent & air bikes"
           },
           {
             "question": "Why is 1 kJ roughly equal to 1 kcal in cycling?",
@@ -19244,6 +19247,10 @@
       "related": {
         "title": "Related Cycling & Training Calculators",
         "items": [
+          {
+            "href": "/stationary-bike-calorie-calculator",
+            "label": "Stationary Bike Calorie Calculator (Exercise, Spin, Peloton & Air Bike)"
+          },
           {
             "href": "/ftp-calculator",
             "label": "FTP Calculator (20-min, Ramp & eFTP)"
@@ -22519,6 +22526,10 @@
             "label": "Cycling Calorie Calculator (Watts & Speed)"
           },
           {
+            "href": "/stationary-bike-calorie-calculator",
+            "label": "Stationary Bike Calorie Calculator (Indoor Watts & Spin Bike)"
+          },
+          {
             "href": "/tss-calculator",
             "label": "Cycling TSS & Intensity Factor Calculator"
           },
@@ -24243,6 +24254,824 @@
           "fluid": "600–850 mL/h",
           "carbs": "60–90 g/h"
         }
+      }
+    }
+  },
+  "cooperTestCalculator": {
+    "metadata": {
+      "title": "Cooper Test Calculator — 12-Minute Run VO2 Max & Age Norms",
+      "description": "Calculate your VO2 max, fitness rating by age and gender, average pace, and MAS from the Cooper 12-minute run test or 1.5-mile run. Free instant calculator.",
+      "keywords": [
+        "cooper test calculator",
+        "cooper test vo2 max calculator",
+        "cooper test standards by age",
+        "cooper 12 minute run test calculator",
+        "cooper test norms chart",
+        "cooper 1.5 mile run test"
+      ],
+      "openGraph": {
+        "title": "Cooper Test Calculator — 12-Minute Run VO2 Max & Age Norms",
+        "description": "Instant Cooper 12-minute run and 1.5-mile run VO2 max calculator with Cooper Institute standards by age and gender, MAS, 400m lap splits, and race equivalents.",
+        "imageAlt": "Cooper 12-minute run test VO2 max and distance standards chart by age and gender"
+      }
+    },
+    "hub": {
+      "title": "Cooper Test Calculator",
+      "description": "Calculate VO2 max, Cooper Institute fitness rating by age and gender, average pace, MAS, and 400m lap splits from a 12-minute run or 1.5-mile test.",
+      "signal": "COOPER 12M",
+      "bestFor": "Runners, military/police fitness tests, coaches, and aerobic health checks",
+      "output": "VO2 max, age-and-sex rating, MAS, 400m lap split, and 5K/10K estimates",
+      "question": "What VO2 max and Cooper age rating does my 12-minute run distance represent?",
+      "docsLabel": "VO2max metric guide"
+    },
+    "reciprocal": {
+      "title": "Cooper Test Calculator (12-Minute & 1.5-Mile Run)",
+      "description": "Dedicated Cooper 12-minute run VO2 max calculator with full age-and-gender norms tables, target VO2 max distance planner, MAS, and 400m track lap pacing."
+    },
+    "jsonLd": {
+      "description": "Calculate estimated VO2 max, Cooper Institute fitness rating by age and gender, average running pace, maximal aerobic speed (MAS), 400m track lap splits, and equivalent 5K/10K race times from the Cooper 12-minute run test or Cooper 1.5-mile run test.",
+      "applicationCategory": "HealthApplication",
+      "featureList": [
+        "Cooper (1968) 12-minute run VO2 max calculator in meters, kilometers, miles, and 400m track laps",
+        "Reverse target VO2 max to required 12-minute distance and 400m lap pace planner",
+        "Cooper 1.5-mile run test (2,414 m) VO2 max and fitness rating calculator",
+        "Complete Cooper Institute age and gender standards tables (ages 13–50+ and Experienced Athletes)",
+        "Maximal Aerobic Speed (MAS), average min/km and min/mi pace, and equivalent 5K/10K race time estimates",
+        "Shareable URL parameters and downloadable Cooper test norms chart PNG"
+      ],
+      "breadcrumb": {
+        "home": "Home",
+        "tools": "Tools",
+        "current": "Cooper Test Calculator"
+      }
+    },
+    "page": {
+      "breadcrumbAria": "Breadcrumb",
+      "jumpLinksAria": "Page sections",
+      "h1": "Cooper Test Calculator (12-Minute Run VO2 Max & Age Standards)",
+      "subtitleBefore": "Estimate your ",
+      "subtitleHighlight": "Cooper test VO2 max, age-and-gender fitness rating, maximal aerobic speed (MAS), and 400m lap pace",
+      "subtitleAfter": " from a 12-minute run test, target VO2 max goal, or classic Cooper 1.5-mile run. Prefilled and instant—no sign-up required.",
+      "jumpLinks": {
+        "calculator": "Calculator",
+        "standards": "Age & Gender Norms",
+        "formula": "Cooper Formula",
+        "pacing": "400m Track Pacing",
+        "faq": "FAQ",
+        "related": "Related Tools"
+      },
+      "standards": {
+        "title": "Cooper Test Standards by Age and Gender (12-Minute Run Norms Chart)",
+        "intro": "Compare your 12-minute run distance against the Cooper Institute norms chart across ages 13 to 50+ for men, women, and experienced endurance athletes. Your active age bracket from the calculator is highlighted automatically.",
+        "downloadPng": "Download Chart (PNG)",
+        "maleTitle": "Male Cooper Test Distance Norms (Ages 13–50+)",
+        "maleCaption": "Cooper Institute 12-minute run distance standards for men ages 13 to 50 and older in meters",
+        "femaleTitle": "Female Cooper Test Distance Norms (Ages 13–50+)",
+        "femaleCaption": "Cooper Institute 12-minute run distance standards for women ages 13 to 50 and older in meters",
+        "experiencedTitle": "Experienced Athletes Standards (Track & Endurance Benchmarks)",
+        "experiencedCaption": "Cooper 12-minute run distance standards for experienced male and female endurance athletes in meters",
+        "columns": {
+          "ageGroup": "Age Group",
+          "sex": "Athlete Group",
+          "veryPoor": "Very Poor",
+          "poor": "Poor",
+          "fair": "Fair",
+          "good": "Good",
+          "excellent": "Excellent"
+        },
+        "ageGroups": {
+          "13-14": "13–14",
+          "15-16": "15–16",
+          "17-19": "17–19",
+          "20-29": "20–29",
+          "30-39": "30–39",
+          "40-49": "40–49",
+          "50+": "50+"
+        },
+        "experiencedLabels": {
+          "male": "Experienced Male Athletes",
+          "female": "Experienced Female Athletes"
+        },
+        "rangeUnder": "< {min} m",
+        "rangeBetween": "{min}–{max} m",
+        "rangeOver": "> {max} m",
+        "activeBadge": "Your bracket",
+        "note": "All Cooper test standards by age above are reported in meters covered during an all-out, evenly paced 12-minute run on a flat 400m track or measured course. Looking to compare other protocols like Rockport Walk, Beep Test, or cycling power? Open our full ",
+        "vo2HubLink": "multi-protocol VO2 Max Calculator",
+        "noteAfter": ".",
+        "chartAlt": "Cooper 12-minute run test VO2 max and distance standards chart by age and gender",
+        "chartCaption": "Printable Cooper 12-minute run test norms chart covering Male (13–50+), Female (13–50+), Experienced Athletes, and 400m track lap VO2 max benchmarks."
+      },
+      "formulaSection": {
+        "title": "How the Cooper Test VO2 Max Formula Works",
+        "intro": "Developed by Dr. Kenneth H. Cooper in 1968 for U.S. Air Force personnel, the Cooper 12-minute run test converts total distance covered in 12 minutes into an estimated maximal oxygen uptake (VO2 max) and Maximal Aerobic Speed (MAS).",
+        "cards": {
+          "twelveMin": {
+            "title": "Cooper (1968) 12-Minute Run Formula",
+            "body": "Use the metric equation for meters or the equivalent imperial equation for miles. Solving in reverse gives the exact distance needed to hit any target VO2 max:",
+            "eq1": "Metric:   VO2 max = (Distance in meters − 504.9) / 44.73",
+            "eq2": "Imperial: VO2 max = (35.97 × Distance in miles) − 11.29",
+            "eq3": "Reverse:  Distance (m) = (Target VO2 max × 44.73) + 504.9"
+          },
+          "masAndMile": {
+            "title": "MAS, Pace & Cooper 1.5-Mile Run Formula",
+            "body": "Maximal Aerobic Speed (MAS) is your average velocity over the 12-minute effort. When testing over a fixed 1.5 miles (2,414 m), use the Cooper 1.5-mile equation:",
+            "eq1": "MAS (m/s) = Distance (m) / 720   |   MAS (km/h) = MAS (m/s) × 3.6",
+            "eq2": "400m Lap Split (s) = 720 / (Distance (m) / 400)",
+            "eq3": "1.5-Mile Run: VO2 max = 3.5 + (483 / Time in minutes)"
+          }
+        },
+        "varianceNoteBefore": "Laboratory accuracy note: Cooper (1968) reported a correlation of r = 0.897 against treadmill gas-exchange testing, but individual field estimates carry roughly ±5–10% variance depending on pacing discipline, running economy, wind, temperature, and surface. Read our ",
+        "vo2MetricLink": "VO2 max physiology guide",
+        "varianceNoteMid": " or track longitudinal progress in ",
+        "trendFeatureLink": "Effective VO2max Trend",
+        "varianceNoteAfter": "."
+      },
+      "pacingSection": {
+        "title": "How to Run an Accurate 12-Minute Cooper Test (Pacing & Track Lap Strategy)",
+        "intro": "A reliable Cooper 12-minute run test depends on even pacing rather than a fast first lap. Follow this simple track protocol and use the 400m lap split table below to lock in your target distance.",
+        "steps": [
+          {
+            "title": "1. Warm up 10–15 minutes",
+            "body": "Jog easily for 10 minutes, add dynamic mobility drills, and run 3–4 short 15-second strides at goal test pace before resting 2–3 minutes at the start line."
+          },
+          {
+            "title": "2. Pace evenly on a flat 400m track",
+            "body": "Run in lane 1 (400 m per lap) with a watch or lap timer. Aim for steady 400m splits through minutes 0–9, then empty the tank in the final 3 minutes."
+          },
+          {
+            "title": "3. Measure exact distance and cool down",
+            "body": "Record completed full laps plus partial meters at the 12:00 buzzer (use standard track markings every 50–100 m), then walk or jog 5–10 minutes to cool down."
+          }
+        ],
+        "tableTitle": "400m Track Pacing & VO2 Max Reference Table",
+        "tableCaption": "Cooper 12-minute run 400m track lap splits, average pace per km and mile, MAS, and estimated VO2 max for 2,000 m to 3,200 m",
+        "columns": {
+          "distance": "12-Min Distance",
+          "laps": "400m Laps",
+          "lapSplit": "Per 400m Lap",
+          "paceKm": "Pace (/km)",
+          "paceMi": "Pace (/mi)",
+          "mas": "MAS (km/h)",
+          "vo2Max": "Est. VO2 max"
+        },
+        "distanceCell": "{meters} m",
+        "lapsCell": "{laps} laps",
+        "lapSplitCell": "{pace} / lap",
+        "paceKmCell": "{pace} /km",
+        "paceMiCell": "{pace} /mi",
+        "masCell": "{kmh} km/h",
+        "vo2Cell": "{vo2} mL/kg/min",
+        "footnoteBefore": "Want to convert your Cooper fitness into realistic race goals or age-adjusted benchmarks? Check our ",
+        "racePredictorLink": "Race Time Predictor",
+        "footnoteMid": " or compare ",
+        "mileStandardsLink": "1-Mile Running Standards",
+        "footnoteAfter": "."
+      },
+      "faq": {
+        "title": "Frequently Asked Questions",
+        "items": [
+          {
+            "question": "What is a good Cooper test score for my age?",
+            "answer": "According to the Cooper Institute 12-minute run norms chart, a Good score for men is 2,400–2,800 m at ages 20–29, 2,300–2,700 m at ages 30–39, 2,100–2,500 m at ages 40–49, and 2,000–2,400 m at age 50+. For women, a Good score is 2,200–2,700 m at ages 20–29, 2,000–2,500 m at ages 30–39, 1,900–2,300 m at ages 40–49, and 1,700–2,200 m at age 50+. Anything above the upper end of your age bracket earns an Excellent rating."
+          },
+          {
+            "question": "How accurate is the Cooper 12-minute run test for estimating VO2 max?",
+            "answer": "In Dr. Kenneth Cooper's original 1968 validation study, 12-minute run distance correlated strongly with laboratory treadmill VO2 max (r = 0.897). For most healthy runners, the estimate lands within about ±5–10% of lab gas-exchange testing. Because running economy, wind, heat, and uneven pacing affect distance covered, repeating the test on the same flat 400m track every 8–12 weeks gives the clearest picture of aerobic improvement."
+          },
+          {
+            "question": "How many laps around a 400m track is a good Cooper test?",
+            "answer": "Covering 6.0 full laps (2,400 m, or 2:00 per 400m lap) yields an estimated VO2 max of 42.4 mL/kg/min, which rates as Good for men ages 20–39 and Good to Excellent for women ages 30–50+. Reaching 7.0 laps (2,800 m, or 1:43 per lap) equals a 51.3 mL/kg/min VO2 max—an Excellent score for almost every adult age group—while 5.0 laps (2,000 m at 2:24 per lap) corresponds to 33.4 mL/kg/min."
+          },
+          {
+            "question": "What is the Cooper test formula in meters and miles?",
+            "answer": "For the 12-minute run in meters, the Cooper (1968) formula is VO2 max = (distance in meters − 504.9) / 44.73. In miles, the equivalent equation is VO2 max = (35.97 × distance in miles) − 11.29. For the classic Cooper 1.5-mile run test (2,414 m), the formula is VO2 max = 3.5 + (483 / time in minutes)."
+          },
+          {
+            "question": "Can I do the Cooper 12-minute run test on a treadmill?",
+            "answer": "Yes—you can run the Cooper 12-minute test on a treadmill by setting the incline to 1.0% to approximate outdoor air resistance and warming up for 10–15 minutes first. Keep in mind that treadmill belt speed calibration, indoor heat buildup, and manual speed adjustments can skew results slightly compared to a flat outdoor 400m track, so always compare treadmill tests against future tests on the same machine."
+          }
+        ]
+      },
+      "related": {
+        "title": "Related Running & VO2 Max Tools",
+        "items": [
+          {
+            "href": "/vo2-max-calculator",
+            "label": "VO2 Max Calculator (All Protocols)"
+          },
+          {
+            "href": "/vdot-calculator",
+            "label": "VDOT Calculator & Training Paces"
+          },
+          {
+            "href": "/race-time-predictor",
+            "label": "Race Time Predictor (5K to Marathon)"
+          },
+          {
+            "href": "/age-grading-calculator",
+            "label": "Age Grading Calculator (WMA)"
+          },
+          {
+            "href": "/running-times/1-mile",
+            "label": "Average 1-Mile Time by Age & Gender"
+          },
+          {
+            "href": "/running-times/5k",
+            "label": "Average 5K Time by Age & Gender"
+          },
+          {
+            "href": "/docs/metrics/maximal-oxygen-uptake",
+            "label": "VO2 Max Metric Documentation"
+          },
+          {
+            "href": "/features/effective-vo2max-trend",
+            "label": "Effective VO2max Trend in TrainingLoad"
+          },
+          {
+            "href": "/tools",
+            "label": "Browse All Free Training Tools"
+          }
+        ]
+      }
+    },
+    "client": {
+      "tablistAria": "Cooper test calculator modes",
+      "errorPrefix": "Error:",
+      "tabs": {
+        "12min": "12-Minute Run → VO2 max",
+        "target": "Target VO2 max → Distance",
+        "mile15": "Cooper 1.5-Mile Run"
+      },
+      "actions": {
+        "shareLink": "Copy Share Link",
+        "copiedLink": "Link Copied",
+        "reset": "Reset",
+        "printPdf": "Print / Save PDF"
+      },
+      "sexes": {
+        "male": "Male",
+        "female": "Female"
+      },
+      "units": {
+        "m": "Meters (m)",
+        "km": "Kilometers (km)",
+        "mi": "Miles (mi)",
+        "laps": "400m Track Laps"
+      },
+      "unitShort": {
+        "m": "m",
+        "km": "km",
+        "mi": "mi",
+        "laps": "laps"
+      },
+      "ratings": {
+        "very_poor": "Very Poor",
+        "poor": "Poor",
+        "fair": "Fair",
+        "good": "Good",
+        "excellent": "Excellent"
+      },
+      "fields": {
+        "sex": {
+          "label": "Sex"
+        },
+        "age": {
+          "label": "Age",
+          "hint": "13–100 years (Cooper age norms)",
+          "placeholder": "30",
+          "error": "Enter a whole age between 13 and 100."
+        },
+        "unit": {
+          "label": "Distance Unit",
+          "hint": "Auto-converts your distance safely"
+        },
+        "distance": {
+          "label": "12-Minute Distance",
+          "hint": "Valid range: {min}–{max} {unit}",
+          "placeholder": "2400",
+          "error": "Enter a distance between {min} and {max} {unit}."
+        },
+        "targetVo2": {
+          "label": "Target VO2 max (mL/kg/min)",
+          "hint": "Valid range: 15–90 mL/kg/min",
+          "placeholder": "50",
+          "error": "Enter a target VO2 max between 15 and 90 mL/kg/min."
+        },
+        "mile15Time": {
+          "label": "1.5-Mile Run Time (MM:SS)",
+          "hint": "2,414 m · Valid range: 6:00–30:00",
+          "placeholder": "12:00",
+          "errorFormat": "Use MM:SS format (for example, 12:00 or 10:45).",
+          "errorBounds": "Enter a 1.5-mile time between 6:00 and 30:00."
+        }
+      },
+      "mode12Min": {
+        "panelTitle": "Cooper 12-Minute Run Results",
+        "context": "{sex} · Age {age} ({bracket}) · {meters} m ({laps} laps · {miles} mi)",
+        "badgeText": "{rating} · {bracket} ({goodRange})",
+        "metrics": {
+          "vo2Label": "Estimated VO2 max",
+          "vo2Unit": "mL/kg/min",
+          "vo2Meta": "Cooper (1968) 12-min equation",
+          "ratingLabel": "Cooper Age Rating",
+          "ratingMeta": "{sex} {bracket}: Good is {goodRange}",
+          "paceLabel": "Average Pace",
+          "paceValue": "{paceKm}/km",
+          "paceMeta": "{paceMi}/mi",
+          "masLabel": "Maximal Aerobic Speed",
+          "masValue": "{masKmh} km/h",
+          "masMeta": "{masMps} m/s (vVO2max proxy)",
+          "lapLabel": "400m Track Lap Split",
+          "lapValue": "{lapPace} / lap",
+          "lapMeta": "{laps} laps in 12:00"
+        },
+        "equivalents": {
+          "title": "Estimated Equivalent Race Times (VDOT {vdot})",
+          "label5k": "Est. 5K Time",
+          "label10k": "Est. 10K Time",
+          "unavailable": "Out of VDOT prediction range",
+          "note": "Race equivalents assume aerobic endurance preparation for 5K and 10K distances."
+        },
+        "ctas": {
+          "racePredictor": "Predict Full 5K–Marathon Times",
+          "vdot": "Get VDOT Training Paces",
+          "vo2Hub": "Compare All VO2 Max Tests"
+        }
+      },
+      "modeTarget": {
+        "panelTitle": "Required 12-Minute Run Target",
+        "context": "Goal {vo2} mL/kg/min · {sex} · Age {age} ({bracket})",
+        "badgeText": "{rating} · {bracket}",
+        "metrics": {
+          "distanceLabel": "Required 12-Min Distance",
+          "distanceValue": "{meters} m",
+          "distanceMeta": "{km} km · {miles} mi",
+          "lapsLabel": "400m Track Laps Needed",
+          "lapsValue": "{laps} laps",
+          "lapsMeta": "{lapPace} per 400m lap",
+          "paceLabel": "Target Average Pace",
+          "paceValue": "{paceKm}/km",
+          "paceMeta": "{paceMi}/mi",
+          "masLabel": "Required MAS",
+          "masValue": "{masKmh} km/h",
+          "masMeta": "{masMps} m/s",
+          "ratingLabel": "Cooper Rating at Goal",
+          "ratingMeta": "{sex} {bracket} norms"
+        },
+        "ctas": {
+          "racePredictor": "Project Race Times at This Fitness",
+          "vo2Hub": "Compare All VO2 Max Tests"
+        }
+      },
+      "modeMile15": {
+        "panelTitle": "Cooper 1.5-Mile Run (2,414 m) Results",
+        "context": "{sex} · Age {age} ({bracket}) · 1.5 miles in {time}",
+        "badgeText": "{rating} · {bracket}",
+        "metrics": {
+          "vo2Label": "Estimated VO2 max",
+          "vo2Unit": "mL/kg/min",
+          "vo2Meta": "Cooper 1.5-mile formula (3.5 + 483 / min)",
+          "ratingLabel": "Cooper Age Rating",
+          "ratingMeta": "Eq. 12-min distance: {eqMeters} m",
+          "paceLabel": "Average Pace",
+          "paceValue": "{paceKm}/km",
+          "paceMeta": "{paceMi}/mi",
+          "masLabel": "Average Speed (MAS)",
+          "masValue": "{masKmh} km/h",
+          "masMeta": "{masMps} m/s",
+          "lapLabel": "400m Track Lap Split",
+          "lapValue": "{lapPace} / lap",
+          "lapMeta": "6.04 laps total (2,414 m)"
+        },
+        "equivalents": {
+          "title": "Estimated Equivalent Race Times (VDOT {vdot})",
+          "label5k": "Est. 5K Time",
+          "label10k": "Est. 10K Time",
+          "unavailable": "Out of VDOT prediction range"
+        },
+        "ctas": {
+          "racePredictor": "Predict Full 5K–Marathon Times",
+          "vdot": "Get VDOT Training Paces",
+          "vo2Hub": "Compare All VO2 Max Tests"
+        }
+      },
+      "invalidNotice": "Adjust the highlighted input above to compute your Cooper test VO2 max and fitness rating."
+    }
+  },
+  "stationaryBikeCalorieCalculator": {
+    "metadata": {
+      "title": "Stationary Bike Calorie Calculator — Exercise Bike & Watts",
+      "description": "Calculate calories burned on a stationary, exercise, spin, Peloton, or recumbent bike by weight, time, intensity (METs), or power (watts). Free instant tool.",
+      "keywords": [
+        "stationary bike calorie calculator",
+        "exercise bike calorie calculator",
+        "indoor cycling calorie calculator",
+        "spin bike calorie calculator",
+        "peloton calorie calculator",
+        "recumbent bike calories burned",
+        "air bike calorie calculator",
+        "stationary bike calories by watts"
+      ],
+      "openGraph": {
+        "title": "Stationary Bike Calorie Calculator — Exercise Bike & Watts",
+        "description": "Calculate indoor cycling calories burned on an upright, spin, Peloton, recumbent, or air bike using 2024 Compendium METs or direct power (watts / kJ).",
+        "imageAlt": "Stationary Bike Calorie Calculator for exercise, spin, Peloton, recumbent, and air bikes using METs or power meter watts"
+      }
+    },
+    "hub": {
+      "title": "Stationary Bike Calorie Calculator",
+      "description": "Calculate calories burned on an upright, spin, Peloton, recumbent, or air bike using 2024 Compendium METs or direct power meter watts (kJ).",
+      "signal": "INDOOR BIKE",
+      "bestFor": "Peloton, Zwift, spin class, recumbent & air bike riders",
+      "output": "Gross/net kcal, kJ work, kcal/hr & fat/carb fuel split",
+      "question": "How many calories do I burn on a stationary bike?",
+      "docsLabel": "Outdoor cycling calories"
+    },
+    "jsonLd": {
+      "description": "Calculate calories burned on a stationary, exercise, spin, Peloton, or recumbent bike by weight, time, intensity (METs), or power (watts). Free instant tool.",
+      "applicationCategory": "HealthApplication",
+      "featureList": [
+        "12 indoor cycling 2024 Compendium MET tiers across Upright/Spin, Recumbent, and Air/Assault bikes",
+        "Direct Power / Watts (kJ) calculator for Peloton, Zwift, Concept2 BikeErg, and smart trainers",
+        "Adjustable gross mechanical efficiency (18%–28%, default 23.9% where 1 kJ ≈ 1 kcal)",
+        "Quick 20, 30, 45, and 60-minute indoor class duration presets",
+        "Gross (total) vs. Net (active) calories, resting BMR breakdown, and Fat vs. Carb substrate guidance",
+        "Complete 30, 45, and 60-minute reference chart across 60–95 kg (132–209 lb) plus printable PNG"
+      ],
+      "breadcrumb": {
+        "home": "Home",
+        "tools": "Tools",
+        "current": "Stationary Bike Calorie Calculator"
+      }
+    },
+    "client": {
+      "regionLabel": "Stationary bike calorie calculator",
+      "tablistLabel": "Stationary bike calorie calculation method",
+      "tabs": {
+        "effort": "By Effort & Bike Type",
+        "power": "By Power / Watts",
+        "powerBadge": "Peloton · Zwift"
+      },
+      "actions": {
+        "copyLink": "Copy link",
+        "linkCopied": "Link copied",
+        "reset": "Reset",
+        "printPdf": "Print / Save PDF"
+      },
+      "bikeTypes": {
+        "label": "Indoor bike type",
+        "upright": "Upright / Spin Bike",
+        "recumbent": "Recumbent Bike",
+        "airbike": "Air / Assault Bike"
+      },
+      "effort": {
+        "label": "Effort & resistance tier",
+        "hint": "~{wattsMin}–{wattsMax} W · RPE {rpeMin}–{rpeMax} · {met} MET"
+      },
+      "tiers": {
+        "upright_very_light": {
+          "label": "Very Light (3.5 MET)",
+          "detail": "30–50 W · Easy spin warm-up · RPE 2–3"
+        },
+        "upright_light": {
+          "label": "Light (4.8 MET)",
+          "detail": "51–89 W · Conversational Zone 2 · RPE 3–4"
+        },
+        "upright_moderate": {
+          "label": "Moderate (6.8 MET)",
+          "detail": "90–100 W · Steady aerobic / endurance class · RPE 5–6"
+        },
+        "upright_vigorous": {
+          "label": "Vigorous (8.8 MET)",
+          "detail": "101–160 W · Tempo / Peloton climb · RPE 7–8"
+        },
+        "upright_very_vigorous": {
+          "label": "Very Vigorous (11.0 MET)",
+          "detail": "161–200 W · Hard threshold intervals · RPE 8–9"
+        },
+        "upright_max": {
+          "label": "Max / HIIT (14.0 MET)",
+          "detail": "201–270 W · All-out spin sprints & Tabata · RPE 9–10"
+        },
+        "recumbent_light": {
+          "label": "Light (4.0 MET)",
+          "detail": "35–65 W · Low-impact recovery pedal · RPE 2–4"
+        },
+        "recumbent_moderate": {
+          "label": "Moderate (5.5 MET)",
+          "detail": "66–105 W · Steady reclined cardio · RPE 5–6"
+        },
+        "recumbent_vigorous": {
+          "label": "Vigorous (7.5 MET)",
+          "detail": "106–160 W · High-resistance seated climbs · RPE 7–8"
+        },
+        "airbike_moderate": {
+          "label": "Moderate (7.0 MET)",
+          "detail": "95–150 W · Steady push-pull aerobic pace · RPE 5–6"
+        },
+        "airbike_hard": {
+          "label": "Hard (10.5 MET)",
+          "detail": "151–240 W · Sustained full-body threshold · RPE 7–8"
+        },
+        "airbike_hiit": {
+          "label": "HIIT (14.0 MET)",
+          "detail": "241–400 W · Assault / Echo bike sprint intervals · RPE 9–10"
+        }
+      },
+      "durationPresets": {
+        "label": "Quick class duration",
+        "pill": "{min} min"
+      },
+      "fields": {
+        "weight": {
+          "label": "Body weight",
+          "labelOptional": "Body weight (optional for gross kcal)",
+          "rangeKg": "30–250 kg",
+          "rangeLbs": "66–551 lb",
+          "equivLbs": " · ≈ {value} lb",
+          "equivKg": " · ≈ {value} kg",
+          "powerHint": "Adds resting BMR (~{bmr} kcal) to Active Cycling Calories",
+          "powerEmptyHint": "Leave blank for Active Cycling Calories only",
+          "unitGroupLabel": "Body weight unit",
+          "unitKg": "kg",
+          "unitLbs": "lb",
+          "errorKg": "Enter a body weight between 30 and 250 kg.",
+          "errorLbs": "Enter a body weight between 66 and 551 lb."
+        },
+        "duration": {
+          "label": "Duration (minutes)",
+          "hint": "1–600 min",
+          "error": "Enter a duration between 1 and 600 minutes."
+        },
+        "watts": {
+          "label": "Average power (watts)",
+          "hint": "20–800 W · Peloton, Zwift, BikeErg, or smart trainer",
+          "error": "Enter an average power between 20 and 800 watts."
+        },
+        "efficiency": {
+          "label": "Gross mechanical efficiency (%)",
+          "hint": "18%–28% · Default 23.9% (1 kJ ≈ 1 kcal)",
+          "presetsLabel": "Gross efficiency presets",
+          "presetOption": "{pct}%",
+          "presetDefault": "{pct}% (1 kJ ≈ 1 kcal)",
+          "error": "Enter a gross efficiency between 18% and 28%."
+        }
+      },
+      "results": {
+        "headingEffort": "Estimated Indoor Cycling Burn",
+        "headingPower": "Power-Meter Cycling Burn (kJ → kcal)",
+        "contextEffort": "{bike} · {tier} · {weight} · {duration} min",
+        "contextPower": "{watts} W avg · {duration} min · {eff}% efficiency",
+        "grossLabel": "Total (Gross) Calories",
+        "grossSubEffort": "Includes ~{bmr} kcal resting BMR",
+        "grossSubPower": "Active {active} + ~{bmr} kcal resting BMR",
+        "grossSubPowerNoWeight": "Enter weight above to include resting BMR",
+        "netLabel": "Active (Net) Calories",
+        "netSubEffort": "Exercise burn above resting (1.0 MET)",
+        "activePowerLabel": "Active Cycling Calories",
+        "activePowerSub": "{low}–{high} kcal across 25%–20% efficiency",
+        "workKjLabel": "Mechanical Work",
+        "workKjSub": "{watts} W × {duration} min · {kcalPerKj} kcal/kJ",
+        "rateLabel": "Burn Rate",
+        "rateSubEffort": "{perMin} kcal/min",
+        "rateSubPower": "{perMin} kcal/min active",
+        "metLabel": "Equivalent MET",
+        "metSub": "~{wattsMin}–{wattsMax} W · RPE {rpeMin}–{rpeMax}",
+        "kcalUnit": "kcal",
+        "kcalPerHourUnit": "kcal/hr",
+        "kjUnit": "kJ",
+        "empty": "—",
+        "substrateLabel": "Estimated Fuel Mix (Carbs vs. Fat)",
+        "substrateValue": "{carbPct}% Carbs / {fatPct}% Fat",
+        "substrateDetail": "~{carbGrams} g carbs + ~{fatGrams} g fat · ",
+        "fuelingShort": "Under 45 min: water and electrolytes are usually sufficient.",
+        "fuelingOneGel": "Target ~{gramsPerHour} g carbs/hr (about 1 energy gel or drink mix).",
+        "fuelingMultiGels": "Target ~{gramsPerHour} g carbs/hr (about {gels} × 25 g gels or equivalent drink mix).",
+        "consoleWarningTitle": "Why gym bike consoles often read 20–40% higher",
+        "consoleWarningBody": "Exercise and spin bikes without a direct strain-gauge power meter estimate calories from flywheel speed and generic resistance tables. Switch to Power / Watts mode whenever you have real average watts from Peloton Bike+, Zwift, Concept2 BikeErg, or a smart trainer.",
+        "invalidNotice": "Correct the highlighted input bounds above to recalculate your stationary bike calories.",
+        "ctaOutdoor": "Outdoor Cycling Calculator (Road & MTB)",
+        "ctaFtp": "Calculate Cycling FTP",
+        "ctaZones": "Cycling Power Zones"
+      }
+    },
+    "page": {
+      "breadcrumbLabel": "Breadcrumb",
+      "jumpLinksLabel": "On this page",
+      "jumpLinks": {
+        "calculator": "Calculator",
+        "chart": "30/45/60-Min Chart",
+        "formulas": "METs vs. Watts",
+        "bikeTypes": "Bike Comparison",
+        "printable": "Printable PNG",
+        "faq": "FAQ"
+      },
+      "title": "Stationary Bike Calorie Calculator (Exercise & Spin Bike)",
+      "subtitleBefore": "Calculate indoor cycling calories burned on an upright exercise bike, spin or Peloton bike, recumbent bike, or air bike using ",
+      "subtitleHighlight": "2024 Compendium METs or direct Power (Watts / kJ)",
+      "subtitleAfter": "—because indoor bike console speed has no air resistance, effort or watts gives a far more accurate burn estimate.",
+      "chart": {
+        "title": "Calories Burned on a Stationary Bike: 30, 45 & 60-Minute Chart",
+        "leadBefore": "Reference total (gross) calories burned using the 2024 Compendium formula ",
+        "leadHighlight": "(MET × 3.5 × weight_kg / 200) × minutes",
+        "leadAfter": " across 60 to 95 kg (132 to 209 lb) for common 30-, 45-, and 60-minute exercise bike and spin workouts.",
+        "caption": "Gross calories burned on a stationary bike in 30, 45, and 60 minutes by bike type, intensity, and body weight",
+        "columns": {
+          "profile": "Bike Type & Intensity",
+          "met": "MET",
+          "duration": "Duration",
+          "weight": "{kg} kg ({lbs} lb)",
+          "weightShort": "{kg} kg"
+        },
+        "durationCell": "{min} min",
+        "cellKcal": "{kcal} kcal",
+        "rows": {
+          "upright_light": {
+            "label": "Upright / Exercise Bike — Light",
+            "detail": "51–89 W · Easy Zone 2 spin · RPE 3–4"
+          },
+          "recumbent_moderate": {
+            "label": "Recumbent Bike — Moderate",
+            "detail": "66–105 W · Reclined steady cardio · RPE 5–6"
+          },
+          "upright_moderate": {
+            "label": "Upright / Spin Bike — Moderate",
+            "detail": "90–100 W · Endurance class · RPE 5–6"
+          },
+          "upright_vigorous": {
+            "label": "Upright / Spin Bike — Vigorous",
+            "detail": "101–160 W · Peloton climbs / tempo · RPE 7–8"
+          },
+          "upright_max": {
+            "label": "Spin / Air Bike — HIIT / Max",
+            "detail": "201–270+ W · All-out intervals · RPE 9–10"
+          }
+        },
+        "noteBefore": "Need exact numbers for your own watts, weight, or a 20-minute ride? Use the ",
+        "noteLink": "interactive stationary bike calculator above",
+        "noteAfter": ". Riding outdoors on a road or mountain bike with wind resistance? Switch to our ",
+        "outdoorLink": "Outdoor Cycling Calorie Calculator",
+        "outdoorAfter": "."
+      },
+      "formulas": {
+        "title": "Stationary Bike Calorie Formulas: METs vs. Power (Watts / kJ)",
+        "lead": "Unlike outdoor road cycling where speed correlates with aerodynamic drag, indoor stationary bike speed is a virtual flywheel number. Sports science relies on two validated methods for indoor cycling energy expenditure:",
+        "metCard": {
+          "title": "Method 1: 2024 Compendium MET Formula (No Power Meter)",
+          "intro": "When your exercise bike only shows resistance levels or perceived effort, estimate energy cost from the 2024 Adult Compendium of Physical Activities:",
+          "grossFormula": "Gross kcal = (MET × 3.5 × weight_kg / 200) × minutes",
+          "netFormula": "Net kcal = ((MET − 1.0) × 3.5 × weight_kg / 200) × minutes",
+          "note": "Example: 75 kg rider at Moderate Upright / Spin (6.8 MET) for 45 min = 402 gross kcal (343 net kcal, 536 kcal/hr, 8.9 kcal/min). Subtracting 1.0 MET removes the ~59 kcal resting BMR you would burn sitting still."
+        },
+        "powerCard": {
+          "title": "Method 2: Direct Power / Watts (kJ ≈ kcal Gold Standard)",
+          "intro": "If your Peloton Bike+, Concept2 BikeErg, Zwift smart trainer, or power-meter pedals report average watts, you can measure actual mechanical work in kilojoules (kJ) directly:",
+          "kjFormula": "Work (kJ) = (Average Watts × Minutes × 60) / 1,000",
+          "activeFormula": "Active kcal = Work (kJ) / (4.184 × Gross Efficiency)",
+          "grossFormula": "Total Gross kcal = Active kcal + (3.5 × weight_kg / 200) × minutes",
+          "explanation": "Human cycling efficiency typically falls between 20% and 25% (default 23.9%, where 4.184 × 0.239 ≈ 1.00, so 1 kJ of pedal work ≈ 1 active kcal). At 160 W for 45 minutes you perform 432 kJ of work ≈ 432 active kcal (576 kcal/hr) plus ~59 kcal resting BMR = 491 total gross kcal.",
+          "consoleTitle": "Why gym bike consoles overestimate by 20–40%",
+          "consoleBody": "Many club spin bikes and entry-level home exercise bikes lack a true strain gauge and infer calories from flywheel RPM, generic friction curves, or an assumed 75–85 kg rider—often inflating totals by 20% to 40%. Always trust measured watts (kJ) over virtual mph or console calories.",
+          "ctaBefore": "Training with indoor power? Pair your ride burn with our ",
+          "ctaFtp": "FTP Calculator",
+          "ctaMid": " and ",
+          "ctaZones": "Cycling Power Zones Calculator",
+          "ctaAfter": "."
+        }
+      },
+      "bikeComparison": {
+        "title": "Upright vs. Spin (Peloton) vs. Recumbent vs. Air Bike Calorie Burn",
+        "lead": "Every indoor bike changes posture, muscle recruitment, and upper-body involvement. Here is how the four major exercise bike styles compare for a 75 kg (165 lb) rider over a 45-minute session:",
+        "cards": [
+          {
+            "id": "upright",
+            "title": "Upright Exercise Bike",
+            "metRange": "3.5–11.0 MET",
+            "kcal45": "~284–520 kcal / 45 min",
+            "muscles": "Quads, glutes, hamstrings, calves & stabilizing core",
+            "summary": "Classic gym or home upright bikes place your torso upright over the pedals. Ideal for steady Zone 2 aerobic sessions and moderate-intensity fat oxidation without heavy handlebar load."
+          },
+          {
+            "id": "spin",
+            "title": "Spin / Peloton Indoor Cycle",
+            "metRange": "6.8–14.0 MET",
+            "kcal45": "~402–827 kcal / 45 min",
+            "muscles": "Full lower body + core & upper-body isometric support out of the saddle",
+            "summary": "Heavy weighted flywheels and out-of-the-saddle climbs let riders sustain high average watts and HIIT surges. On a calibrated Peloton Bike+ or smart trainer, Total Output in kJ is nearly 1:1 with active calories."
+          },
+          {
+            "id": "recumbent",
+            "title": "Recumbent Bike",
+            "metRange": "4.0–7.5 MET",
+            "kcal45": "~236–443 kcal / 45 min",
+            "muscles": "Quads & glutes with minimal core or upper-body demand",
+            "summary": "A reclined backrest removes postural stabilization work and limits out-of-saddle sprints, reducing burn by roughly 15%–25% at similar perceived effort while protecting the lower back and knees."
+          },
+          {
+            "id": "airbike",
+            "title": "Air / Assault / Echo Bike",
+            "metRange": "7.0–14.0 MET",
+            "kcal45": "~413–827 kcal / 45 min",
+            "muscles": "Full-body dual-action legs + arms, chest, back & shoulders",
+            "summary": "Fan resistance scales exponentially with cadence (air drag ∝ speed³) while moving handles recruit upper-body pushing and pulling. Unmatched for short 15–30 minute HIIT conditioning and maximum kcal/min."
+          }
+        ]
+      },
+      "printable": {
+        "title": "Printable Stationary Bike Calories Burned Chart (PNG & PDF)",
+        "lead": "Save the 30- and 60-minute indoor cycling reference table to your phone or print a clean sheet for your home pain cave or spin studio.",
+        "downloadPng": "Download PNG (1200×900)",
+        "imageAlt": "Calories burned on a stationary bike in 30 and 60 minutes by intensity and body weight",
+        "figcaption": "30- and 60-minute stationary bike calorie burn across 60, 70, 80, and 95 kg (132–209 lb) using 2024 Compendium METs plus the 1 kJ ≈ 1 kcal power-meter rule.",
+        "png": {
+          "kicker": "2024 COMPENDIUM METS · GROSS KCAL · 30 MIN / 60 MIN",
+          "title": "Stationary Bike Calories Burned Chart",
+          "subtitle": "30- and 60-minute gross calories burned by indoor bike type, effort tier, and body weight",
+          "colProfile": "BIKE TYPE & EFFORT",
+          "colMet": "MET",
+          "colWeight": "{kg} KG ({lbs} LB)",
+          "colSub": "30m / 60m",
+          "powerBannerTitle": "HAVE PELOTON, ZWIFT, OR SMART TRAINER WATTS? USE 1 kJ ≈ 1 KCAL",
+          "powerBannerDetail": "120 W × 45 min = 324 kJ (≈324 kcal)  ·  160 W × 45 min = 432 kJ (≈432 kcal)  ·  200 W × 45 min = 540 kJ (≈540 kcal)",
+          "footerPath": "trainingload.ai/stationary-bike-calorie-calculator",
+          "footerNote": "2024 Compendium METs & Power (Watts / kJ) · Free printable chart"
+        },
+        "printSheet": {
+          "title": "Stationary Bike Calories Burned Chart (30, 45 & 60 Min)",
+          "subtitle": "Gross kcal burned using (MET × 3.5 × weight_kg / 200) × minutes across 60–95 kg (132–209 lb).",
+          "footerLine1": "Power Meter Rule: Work (kJ) = avg watts × minutes × 60 / 1,000 · Active kcal ≈ kJ / (4.184 × 0.239) ≈ 1 kJ per 1 kcal.",
+          "footerLine2": "Net (Active) Calories = Gross kcal − Resting BMR ((3.5 × weight_kg / 200) × minutes).",
+          "footerLine3": "Generated by trainingload.ai/stationary-bike-calorie-calculator"
+        }
+      },
+      "faq": {
+        "title": "Frequently Asked Questions",
+        "items": [
+          {
+            "question": "How many calories do you burn in 30 minutes on a stationary bike?",
+            "answer": "Most riders burn between 175 and 380 gross calories in 30 minutes on an upright or spin bike depending on body weight and resistance. For a 70 kg (154 lb) rider, 30 minutes burns about 176 kcal at Light effort (4.8 MET), 250 kcal at Moderate effort (6.8 MET), 323 kcal at Vigorous tempo (8.8 MET), and up to 515 kcal during maximal HIIT intervals (14.0 MET). On a recumbent bike at moderate effort (5.5 MET), 30 minutes burns roughly 202 kcal."
+          },
+          {
+            "question": "Why is my stationary bike console calorie readout higher than this calculator?",
+            "answer": "Most gym exercise bikes and non-calibrated spin bikes do not have a direct strain-gauge power meter. Instead, they estimate calories from flywheel speed, approximate magnet/friction knob position, and a generic default body weight—which routinely overestimates calorie burn by 20% to 40%. Some consoles also include generous resting metabolism or fail to account for coasting and zero-torque inertia."
+          },
+          {
+            "question": "Is watts (kJ) or heart rate more accurate for indoor cycling calories?",
+            "answer": "Direct power in watts (kilojoules) is substantially more accurate than heart rate. Heart rate drifts upward with indoor heat, dehydration, caffeine, and fatigue even when actual mechanical work stays flat, whereas a calibrated power meter or smart trainer measures real energy delivered to the drivetrain. Because human cycling gross efficiency averages ~23.9% (4.184 × 0.239 ≈ 1.00), 1 kJ of mechanical work closely equals 1 active kcal.",
+            "linkHref": "/watts-per-kg-calculator",
+            "linkLabel": "Benchmark your cycling watts per kg (W/kg)"
+          },
+          {
+            "question": "Does a recumbent bike burn fewer calories than an upright or spin bike?",
+            "answer": "Yes, at the same perceived effort a recumbent bike typically burns 15% to 25% fewer calories than an upright or spin bike. Supporting your back on a reclined seat reduces core and upper-body stabilization demand and prevents standing hill climbs, which lowers MET intensity (5.5 MET moderate recumbent vs. 6.8 MET moderate upright). However, if you hold the exact same measured watts on both bikes, mechanical calorie burn is virtually identical."
+          },
+          {
+            "question": "What is the difference between gross (total) and net (active) calories burned?",
+            "answer": "Gross (total) calories include both the extra energy required to pedal and your resting basal metabolic rate (1.0 MET, roughly 1.0–1.5 kcal/min depending on body weight) that you would have burned sitting on the couch. Net (active) calories subtract that resting baseline so you can see the true additional calorie deficit created by the workout—for example, 402 gross kcal minus 59 kcal resting BMR equals 343 net active kcal."
+          }
+        ]
+      },
+      "related": {
+        "title": "Related Indoor Cardio & Cycling Calculators",
+        "items": [
+          {
+            "href": "/cycling-calorie-calculator",
+            "label": "Outdoor Cycling Calorie Calculator (Road Speed & MTB)"
+          },
+          {
+            "href": "/treadmill-calorie-calculator",
+            "label": "Treadmill Calorie Calculator (Incline Walk & Run)"
+          },
+          {
+            "href": "/watts-per-kg-calculator",
+            "label": "Watts per Kg (W/kg) Calculator & Coggan Chart"
+          },
+          {
+            "href": "/ftp-calculator",
+            "label": "FTP Calculator (20-Min, Ramp & eFTP)"
+          },
+          {
+            "href": "/power-zones-calculator",
+            "label": "Cycling Power Zones Calculator"
+          },
+          {
+            "href": "/zone-2-heart-rate-calculator",
+            "label": "Zone 2 Heart Rate Calculator"
+          },
+          {
+            "href": "/tss-calculator",
+            "label": "Cycling TSS & Intensity Factor Calculator"
+          },
+          {
+            "href": "/cycling-training-plan",
+            "label": "Cycling Training Plan Hub"
+          },
+          {
+            "href": "/tools",
+            "label": "All Free Endurance Training Tools"
+          }
+        ]
       }
     }
   }

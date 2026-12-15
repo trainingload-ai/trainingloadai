@@ -776,15 +776,15 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/tools/page.tsx",
-          "line": 592
+          "line": 646
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/tools/page.tsx",
-          "line": 610
+          "line": 664
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/tools/page.tsx",
-          "line": 648
+          "line": 702
         }
       ],
       "capability": "web-asset-or-tooling",
@@ -3340,7 +3340,7 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/tools/page.tsx",
-          "line": 628
+          "line": 682
         }
       ],
       "capability": "web-asset-or-tooling",
@@ -3435,6 +3435,10 @@
         {
           "file": "apps/docs/src/app/[lang]/(home)/converter/page.tsx",
           "line": 92
+        },
+        {
+          "file": "apps/docs/src/app/[lang]/(home)/cooper-test-calculator/page.tsx",
+          "line": 48
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/couch-to-5k-training-plan/page.tsx",
@@ -3699,6 +3703,10 @@
         {
           "file": "apps/docs/src/app/[lang]/(home)/running-times/marathon/page.tsx",
           "line": 40
+        },
+        {
+          "file": "apps/docs/src/app/[lang]/(home)/stationary-bike-calorie-calculator/page.tsx",
+          "line": 61
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/steps-to-miles-calculator/page.tsx",
@@ -4182,7 +4190,7 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/vo2-max-calculator/page.tsx",
-          "line": 474
+          "line": 481
         }
       ],
       "capability": "web-asset-or-tooling",

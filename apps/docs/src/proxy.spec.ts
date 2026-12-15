@@ -215,6 +215,25 @@ describe("locale proxy", () => {
     );
   });
 
+  it("serves /stationary-bike-calorie-calculator in English with HTTP 200 despite a non-English NEXT_LOCALE cookie", () => {
+    for (const locale of ["zh", "ja", "de"]) {
+      const response = proxy(
+        new NextRequest(
+          "https://www.trainingload.ai/stationary-bike-calorie-calculator",
+          {
+            headers: { cookie: `NEXT_LOCALE=${locale}` },
+          },
+        ),
+        event,
+      ) as Response;
+      expect(response.status).toBe(200);
+      expect(response.headers.get("location")).toBeNull();
+      expect(response.headers.get("x-middleware-rewrite")).toBe(
+        "https://www.trainingload.ai/en/stationary-bike-calorie-calculator",
+      );
+    }
+  });
+
   it("serves /altitude-pace-calculator in English with HTTP 200 despite a non-English NEXT_LOCALE cookie", () => {
     for (const locale of ["zh", "ja", "de"]) {
       const response = proxy(
@@ -424,6 +443,22 @@ describe("locale proxy", () => {
       expect(response.headers.get("location")).toBeNull();
       expect(response.headers.get("x-middleware-rewrite")).toBe(
         "https://www.trainingload.ai/en/age-grading-calculator",
+      );
+    }
+  });
+
+  it("serves /cooper-test-calculator in English with HTTP 200 despite a non-English NEXT_LOCALE cookie", () => {
+    for (const locale of ["zh", "ja", "de"]) {
+      const response = proxy(
+        new NextRequest("https://www.trainingload.ai/cooper-test-calculator", {
+          headers: { cookie: `NEXT_LOCALE=${locale}` },
+        }),
+        event,
+      ) as Response;
+      expect(response.status).toBe(200);
+      expect(response.headers.get("location")).toBeNull();
+      expect(response.headers.get("x-middleware-rewrite")).toBe(
+        "https://www.trainingload.ai/en/cooper-test-calculator",
       );
     }
   });
