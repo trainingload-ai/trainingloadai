@@ -15998,6 +15998,11 @@
             "Project CTL, ATL, and TSB from daily TSS",
             "/training-load-calculator",
             "See how a hard swim week moves fitness, fatigue, and form."
+          ],
+          [
+            "Swimming Calorie Calculator",
+            "/swimming-calorie-calculator",
+            "Estimate active and total calories by stroke, time or pool distance."
           ]
         ],
         "faqTitle": "FAQ",
@@ -19428,6 +19433,10 @@
           {
             "href": "/running-calorie-calculator",
             "label": "Running Calorie Calculator (5K, 10K, Marathon & Pace Burn)"
+          },
+          {
+            "href": "/swimming-calorie-calculator",
+            "label": "Swimming Calorie Calculator"
           }
         ]
       }
@@ -19948,6 +19957,7 @@
       "paceLabel": "Average pace",
       "pacePerKm": "{pace}/km",
       "pacePerMi": "{pace}/mi",
+      "pacePer400m": "{pace} / 400m lap",
       "ageGradedLabel": "Age-graded score",
       "ageGradedMeta": "Age factor {factor}×",
       "percentileLabel": "Estimated peer percentile",
@@ -19958,6 +19968,7 @@
       "vdotMeta": "Daniels-Gilbert model",
       "predictionsHeading": "Riegel race time predictions",
       "predictionsNote": "Projected with Riegel's exponent (1.06) assuming specific endurance preparation for each distance.",
+      "raceMile": "1 Mile",
       "race5k": "5K",
       "race10k": "10K",
       "raceHalf": "Half Marathon",
@@ -20137,6 +20148,14 @@
           "title": "Related Running Tools & Guides",
           "items": [
             {
+              "href": "/running-times/3k",
+              "label": "Average 3K Time by Age & Gender (1.86 Miles / 7.5 Track Laps)"
+            },
+            {
+              "href": "/running-times/3-mile",
+              "label": "Average 3 Mile Run Time by Age & Gender — 3-Mile & USMC PFT Standards"
+            },
+            {
               "href": "/running-times/5k",
               "label": "Average 5K Time by Age & Gender — Good & Fast 5K Standards"
             },
@@ -20187,6 +20206,551 @@
             "Project equivalent 5K, 10K, half marathon, and marathon times with Riegel",
             "Browse full SSR Male and Female 1-mile time tables from age 15 to 70+"
           ]
+        }
+      },
+      "3k": {
+        "metadata": {
+          "title": "Average 3K Run Time by Age & Gender (Good 3K / 3000m Times)",
+          "description": "A 3K is 1.86 miles (7.5 track laps) and takes an average runner 14–16 minutes. Check good 3K & 3000m run times by age & gender, plus instant percentile & VDOT.",
+          "ogAlt": "Average 3K and 3000m running time standards by age and gender from Beginner to Elite",
+          "keywords": [
+            "3k in miles",
+            "3k to miles",
+            "how long is a 3k",
+            "average 3k run time",
+            "good 3k time",
+            "3k run time by age",
+            "3000m run time",
+            "3k running standards"
+          ]
+        },
+        "breadcrumbCurrent": "3K Running Times",
+        "calculator": {
+          "heading": "Check your 3K (3000m) time standard",
+          "timeLabel": "3K time (MM:SS)",
+          "timeHint": "Format: MM:SS (for example 14:00 or 16:15).",
+          "timeError": "Enter a valid MM:SS time between {min} and {max}.",
+          "ctaTrainingPlan": "Build Speed with 5K Plan"
+        },
+        "jump": {
+          "calculator": "Self-test calculator",
+          "distance": "3K in miles & laps",
+          "tables": "Age & gender charts",
+          "benchmarks": "Sub-18 to Sub-10 & laps",
+          "faq": "FAQ"
+        },
+        "hero": {
+          "h1": "Average 3K Time by Age & Gender (How Long Is a 3K Run?)",
+          "subtitle": "A 3K run is 3,000 meters—1.86 miles (1.864 miles exact), or 7.5 laps around a standard 400-meter track—and takes an average adult runner roughly 14 to 16 minutes. Enter your gender, age, and 3K time below to check your fitness tier, per-km and per-mile pace, 400m track lap split, age-graded score, Daniels VDOT, and predicted 5K to marathon times.",
+          "quickAnswerTitle": "Quick facts: 3K distance, track laps & average time",
+          "quickAnswerItems": [
+            {
+              "label": "3K distance",
+              "value": "1.86 miles",
+              "detail": "3,000 m = 1.86 miles (1.864 mi exact) · 7.5 laps on a 400 m track"
+            },
+            {
+              "label": "Average Men",
+              "value": "13:55",
+              "detail": "Intermediate adult (20–35) · 4:38/km · 7:28/mi · 1:51/lap"
+            },
+            {
+              "label": "Average Women",
+              "value": "16:15",
+              "detail": "Intermediate adult (20–35) · 5:25/km · 8:43/mi · 2:10/lap"
+            },
+            {
+              "label": "Beginner 3K range",
+              "value": "19–22 min",
+              "detail": "Men 18:55 (6:18/km) · Women 22:05 (7:22/km)"
+            }
+          ]
+        },
+        "distanceSection": {
+          "h2": "How Long Is a 3K in Miles & How Long Does It Take?",
+          "intro": "When converting 3K to miles, 3 kilometers equals 1.86 miles (1.8641 miles exact, or 3,000 meters)—which is exactly 7.5 laps around a standard 400-meter outdoor track. Sitting between a 1-mile speed test and a 5K race, the 3,000m distance is widely used for track time trials, school and military fitness checks, and aerobic power (VO2max) pacing.",
+          "colContext": "Effort & runner profile",
+          "colTypicalTime": "Typical 3K time",
+          "colPaceKm": "Pace (/km)",
+          "colPaceMi": "Pace (/mile)",
+          "colLap400m": "400m lap split",
+          "rows": [
+            {
+              "context": "Brisk walk (3.5–4.0 mph)",
+              "time": "28:00 – 32:00",
+              "paceKm": "9:20 – 10:40",
+              "paceMi": "15:01 – 17:10",
+              "lap400m": "3:44 – 4:16"
+            },
+            {
+              "context": "Beginner / easy 3K jog",
+              "time": "18:55 – 22:05",
+              "paceKm": "6:18 – 7:22",
+              "paceMi": "10:09 – 11:51",
+              "lap400m": "2:31 – 2:57"
+            },
+            {
+              "context": "Average regular runner",
+              "time": "13:55 – 16:15",
+              "paceKm": "4:38 – 5:25",
+              "paceMi": "7:28 – 8:43",
+              "lap400m": "1:51 – 2:10"
+            },
+            {
+              "context": "Competitive club / Advanced",
+              "time": "12:05 – 14:05",
+              "paceKm": "4:02 – 4:42",
+              "paceMi": "6:29 – 7:33",
+              "lap400m": "1:37 – 1:53"
+            },
+            {
+              "context": "Elite track / road 3000m",
+              "time": "10:30 – 12:20",
+              "paceKm": "3:30 – 4:07",
+              "paceMi": "5:38 – 6:37",
+              "lap400m": "1:24 – 1:39"
+            }
+          ],
+          "paceToolPrompt": "Want custom splits for any 3,000m finish goal in min/km, min/mile, or track laps?",
+          "paceToolLink": "Use the Running Pace Calculator"
+        },
+        "standardsSection": {
+          "h2": "3K (3000m) Running Time Standards by Age & Gender",
+          "intro": "The calculator grades your 3K using your exact age from 15 to 80. The tables show reference times every five years from 15 to 70. Only a row matching your age and gender is highlighted. The last row applies to age 70 alone.",
+          "exactAgeNote": "{gender}, age {age} · Intermediate standard {time}",
+          "selectedRowBadge": "Your age",
+          "maleHeading": "Male 3K Times by Age (15–70)",
+          "maleCaption": "Male 3K reference times (MM:SS) for the ages shown, from Beginner to Elite",
+          "femaleHeading": "Female 3K Times by Age (15–70)",
+          "femaleCaption": "Female 3K reference times (MM:SS) for the ages shown, from Beginner to Elite",
+          "tableFootnote": "Beginner means completing a steady 3K without walking. Novice reflects regular recreational running. For ages 20–35, the Intermediate benchmarks are 13:55 for men and 16:15 for women. Advanced and Elite reflect competitive club and regional racing. We estimate times for other ages using WMA-style age factors.",
+          "chartHeading": "Printable 3K (3000m) Time Standards Chart (15–70)",
+          "chartAlt": "Average 3K and 3000m running time chart by age and gender from beginner to elite",
+          "chartCaption": "The printable chart shows reference times at five-year intervals from age 15 to 70. Age 30 is highlighted as an example. Use the calculator for other ages up to 80.",
+          "chartDownload": "Download 3K standards chart PNG (1200 × 900)"
+        },
+        "milestonesSection": {
+          "h2": "Popular 3K Benchmarks: Sub-18, Sub-15, Sub-12 & Sub-10 (Plus 400m Lap Splits)",
+          "intro": "On a 400-meter track, pacing a 3,000m run by even lap splits keeps you from blowing up after the first 800 meters. Match each popular 3K milestone below to its exact per-kilometer pace, per-mile pace, 400m lap split, and equivalent Daniels VDOT.",
+          "tableCaption": "Popular 3K running benchmarks with exact min/km pace, min/mile pace, 400m track lap split, equivalent VDOT, and runner tier context",
+          "colMilestone": "3K milestone",
+          "colPaceKm": "Pace (/km)",
+          "colPaceMi": "Pace (/mile)",
+          "colLap400m": "400m lap split",
+          "colVdot": "VDOT",
+          "colContext": "Typical adult tier",
+          "lapUnit": "{pace}/lap",
+          "rows": {
+            "sub18": {
+              "label": "Sub-18 3K",
+              "context": "Strong first-time benchmark; beats adult male Beginner (18:55) and sits between Beginner and Novice for women."
+            },
+            "sub15": {
+              "label": "Sub-15 3K",
+              "context": "Classic 2:00 per 400m lap goal; Novice-to-Intermediate for men and Intermediate-to-Advanced for women."
+            },
+            "sub12": {
+              "label": "Sub-12 3K",
+              "context": "Fast club benchmark; beats male Advanced (12:05) and surpasses female Elite (12:20)."
+            },
+            "sub10": {
+              "label": "Sub-10 3K",
+              "context": "High-performance regional and collegiate 3,000m speed; surpasses both male (10:30) and female (12:20) Elite."
+            }
+          },
+          "cooperNote": "Aerobic fitness benchmark: running a Sub-12 3K means covering 3,000 meters in 12 minutes—which corresponds to an estimated VO2max of roughly 55.8 ml/kg/min on the classic Cooper 12-minute run test scale (Daniels VDOT 47.9).",
+          "vo2Prompt": "Want to estimate your VO2max directly from a 12-minute run or timed 3K effort?",
+          "vo2Link": "Open the VO2 Max Calculator",
+          "planPrompt": "Building aerobic strength and leg speed toward your next 3K or 5K personal best?",
+          "planLink": "Follow the 8-Week 5K Training Plan"
+        },
+        "faq": {
+          "h2": "Frequently Asked Questions",
+          "items": [
+            {
+              "question": "How many miles is a 3K run?",
+              "answer": "A 3K run is 1.86 miles (1.8641 miles exact), which equals 3,000 meters or 3 kilometers. Because 1 kilometer is 0.621371 miles, multiplying 3 × 0.621371 gives 1.864 miles—just under two miles and 60% of the distance of a 5K."
+            },
+            {
+              "question": "What is a good 3K run time for beginners and intermediate runners?",
+              "answer": "For prime adult runners (ages 20–35), a good beginner 3K time is roughly 18:55 for men (6:18/km) and 22:05 for women (7:22/km). Intermediate regular runners average about 13:55 for men (4:38/km) and 16:15 for women (5:25/km), while breaking 12:00 (4:00/km) places most adult runners in the Advanced-to-Elite bracket."
+            },
+            {
+              "question": "How many laps around a standard track is 3,000 meters?",
+              "answer": "A 3,000-meter (3K) run is exactly 7.5 laps in lane 1 of a standard 400-meter outdoor track. On an official track, runners start at the 200-meter curved start line, run half a lap to cross the finish line, and then complete seven full 400-meter laps. At 14:00 pace, each 400m lap takes 1:52."
+            },
+            {
+              "question": "What is a good 3K time for VO2 max and 5K race prediction?",
+              "answer": "A 3K race lasts roughly 10 to 16 minutes—right at the physiological duration of velocity at VO2max (vVO2max)—making it one of the sharpest predictors of aerobic fitness and 5K potential. For example, a 14:00 3K (4:40/km) yields a Daniels VDOT of 40.1 and predicts roughly a 24:04 5K (and a ~7:14 1-mile equivalent via Riegel), while a Sub-12 3K (3,000 m in 12 minutes) aligns with roughly 55.8 ml/kg/min VO2max on the Cooper 12-minute scale."
+            },
+            {
+              "question": "How long does it take to walk or jog 3K?",
+              "answer": "Walking 3K (1.86 miles) at a brisk 3.5 to 4.0 mph pace typically takes 28 to 32 minutes. Jogging 3K at an easy conversational pace takes most beginners 19 to 22 minutes (around 6:20–7:20/km or 10:10–11:50/mi), whereas trained runners racing 3,000 meters finish in roughly 12 to 16 minutes."
+            }
+          ]
+        },
+        "related": {
+          "title": "Related Running Standards, Calculators & Plans",
+          "items": [
+            {
+              "href": "/running-times/1-mile",
+              "label": "Average Mile Time by Age & Gender (1-Mile Standards)"
+            },
+            {
+              "href": "/running-times/5k",
+              "label": "Average 5K Time by Age & Gender (Good & Fast 5K Standards)"
+            },
+            {
+              "href": "/running-times/10k",
+              "label": "Average 10K Time by Age & Gender (6.21 Miles)"
+            },
+            {
+              "href": "/running-times/half-marathon",
+              "label": "Average Half Marathon Time by Age & Gender (13.1 Miles)"
+            },
+            {
+              "href": "/running-times/marathon",
+              "label": "Average Marathon Time by Age & Gender (26.2 Standards & BQ)"
+            },
+            {
+              "href": "/age-grading-calculator",
+              "label": "Age Grading Calculator — WMA Age-Graded Score & Equivalent Time"
+            },
+            {
+              "href": "/vdot-calculator",
+              "label": "VDOT Calculator — Convert 3K Time to Training Paces"
+            },
+            {
+              "href": "/vo2-max-calculator",
+              "label": "VO2 Max Calculator — Estimate Aerobic Capacity from 3K & Cooper"
+            },
+            {
+              "href": "/race-time-predictor",
+              "label": "Race Time Predictor — Predict 5K, 10K & Marathon from 3K"
+            },
+            {
+              "href": "/5k-training-plan",
+              "label": "8-Week 5K Training Plan — Build 3K Speed & 5K Endurance"
+            },
+            {
+              "href": "/running-pace-calculator",
+              "label": "Running Pace Calculator — Track Splits & min/km to min/mi"
+            }
+          ]
+        },
+        "schema": {
+          "appName": "3K (3000m) Running Time Standards Calculator",
+          "featureList": [
+            "Check your 3K (3000m) tier by exact age (15–80) and gender, from Beginner to Elite",
+            "Calculate instant per-km pace, per-mile pace, and 400m track lap split for a 3K run",
+            "Compute WMA-style age-graded percentage, peer percentile, and next-tier gap",
+            "Calculate equivalent Daniels-Gilbert VDOT score from a 3,000m finish time",
+            "Project equivalent 5K, 10K, half marathon, and marathon times with Riegel's formula",
+            "Browse full SSR Male and Female 3K standards tables and Sub-18 to Sub-10 track lap benchmarks"
+          ]
+        },
+        "assets": {
+          "chart": {
+            "kicker": "3K · 3,000 METERS (1.86 MILES · 7.5 LAPS) · RUNNING TIME STANDARDS",
+            "title": "Average 3K (3000m) Time by Age & Gender",
+            "subtitle": "3K benchmarks (MM:SS) from Beginner to Elite · Reference ages 15–70 · Age 30 highlighted as an example",
+            "banner": "Intermediate times for ages 20–35 · Men 13:55 (4:38/km) · Women 16:15 (5:25/km) · Beginner range 19–22 min",
+            "maleTitle": "MALE 3K STANDARDS (MM:SS)",
+            "femaleTitle": "FEMALE 3K STANDARDS (MM:SS)",
+            "headers": ["AGE", "BEG", "NOV", "INT", "ADV", "ELITE"],
+            "legend": "BEG = Beginner · NOV = Novice · INT = Intermediate · ADV = Advanced · Free printable reference"
+          },
+          "og": {
+            "kicker": "RUNNING STANDARDS",
+            "title": ["Average 3K Time", "By Age & Gender"],
+            "description": "1.86 miles (7.5 laps) · Good 3000m times & VDOT",
+            "screenTitle": "400m lap pace and 3K finish time",
+            "resultLabel": "INTERMEDIATE STANDARD",
+            "metric": "13:55",
+            "unit": "MEN · 20–35",
+            "detail": "Women 16:15 · 7.5 laps on a 400m track",
+            "tabs": ["1.86 MI", "400M LAPS", "VDOT"],
+            "paceRows": [
+              ["2:24/lap", "18:00", 0.81],
+              ["2:00/lap", "15:00", 0.675],
+              ["1:36/lap", "12:00", 0.54]
+            ]
+          }
+        }
+      },
+      "3-mile": {
+        "metadata": {
+          "title": "Average 3 Mile Run Time by Age & Gender (Good 3-Mile Times)",
+          "description": "Running 3 miles (4.83 km) takes an average runner 23–28 minutes. Check good 3-mile run times by age & gender (Beginner to Elite), USMC PFT benchmarks & VDOT.",
+          "ogAlt": "Average 3 mile run time by age and gender from Beginner to Elite",
+          "keywords": [
+            "how long does it take to run 3 miles",
+            "average 3 mile run time",
+            "good 3 mile run time",
+            "3 mile run times",
+            "3 mile run time by age",
+            "3 miles in km",
+            "usmc 3 mile run time",
+            "usmc pft 3 mile run"
+          ]
+        },
+        "breadcrumbCurrent": "3-Mile Running Times",
+        "calculator": {
+          "heading": "Check your 3-mile run time standard",
+          "timeLabel": "3-mile time (MM:SS or H:MM:SS)",
+          "timeHint": "Format: MM:SS or H:MM:SS (for example 24:00).",
+          "timeError": "Enter a valid MM:SS or H:MM:SS time between {min} and {max}.",
+          "ctaPaceChart": "Open 5K Pace Chart",
+          "ctaTrainingPlan": "Start 5K Training Plan"
+        },
+        "hero": {
+          "h1": "Average 3 Mile Run Time by Age & Gender (How Long Does It Take?)",
+          "subtitle": "Allow about 23–28 minutes for an intermediate 3-mile run or 30–37 minutes if you're starting out. These estimates use our training benchmarks. Enter a recent time to see how close you are to the next level and compare your pace with the USMC 3-Mile PFT.",
+          "quickAnswerTitle": "How long does it take to run 3 miles?",
+          "quickAnswerItems": [
+            {
+              "label": "Distance",
+              "value": "3.00 miles (4.83 km)",
+              "detail": "96.6% of a 5K · about 172 m shorter"
+            },
+            {
+              "label": "Average Men",
+              "value": "23:30",
+              "detail": "7:50/mi (4:52/km) · Intermediate, ages 20–35"
+            },
+            {
+              "label": "Average Women",
+              "value": "27:25",
+              "detail": "9:08/mi (5:41/km) · Intermediate, ages 20–35"
+            },
+            {
+              "label": "Beginner",
+              "value": "30–37 min",
+              "detail": "32:00 men (10:40/mi) · 37:15 women (12:25/mi)"
+            }
+          ]
+        },
+        "jump": {
+          "calculator": "3-mile calculator",
+          "duration": "How long to run 3 miles",
+          "tables": "Age & gender tables",
+          "milestones": "USMC PFT & benchmarks",
+          "faq": "FAQ"
+        },
+        "durationSection": {
+          "h2": "How Long Does It Take to Run 3 Miles? (By Fitness Level)",
+          "intro": "A good 3 mile run time depends on your starting point. For example, running three 10-minute miles gets you to 30:00. Cut one minute from each mile and you'll finish in 27:00.",
+          "cards": [
+            {
+              "badge": "Beginner",
+              "range": "30–37 min",
+              "pace": "10:00–12:20/mi · 6:13–7:40/km",
+              "body": "Try a steady pace you can hold for the full distance. If you mix running and walking, include the walking breaks in your finish time."
+            },
+            {
+              "badge": "Recreational runner",
+              "range": "23–28 min",
+              "pace": "7:40–9:20/mi · 4:46–5:48/km",
+              "body": "At 8:00 per mile, you'll finish in 24:00. To reach the men's Intermediate benchmark of 23:30 for ages 20–35, aim for 7:50 per mile."
+            },
+            {
+              "badge": "Faster targets",
+              "range": "18–21 min",
+              "pace": "6:00–7:00/mi · 3:44–4:21/km",
+              "body": "At 7:00 per mile, aim to reach the two-mile mark in 14:00. For an 18:00 finish, that same checkpoint comes at 12:00."
+            }
+          ],
+          "fiveKComparisonNote": "How far is 3 miles in km? It’s 4.828032 km, or about 4.83 km (96.6% of a 5K). At 8:00 per mile, the extra 172 meters in a 5K take about 51 seconds at the same pace.",
+          "fiveKPrompt": "Running a full 5K?",
+          "fiveKLink": "Compare 5K times by age and gender"
+        },
+        "standardsSection": {
+          "h2": "3 Mile Run Time Standards by Age & Gender",
+          "intro": "The calculator uses your exact age from 15 to 80. The tables show reference times every five years from 15 to 70. Only a row matching your age and gender is highlighted. The last row applies to age 70 alone.",
+          "exactAgeNote": "{gender}, age {age} · Intermediate standard {time}",
+          "selectedRowBadge": "Your age",
+          "maleHeading": "Male 3 Mile Run Times by Age (15–70)",
+          "maleCaption": "Male 3-mile reference times (MM:SS) for the ages shown, from Beginner to Elite",
+          "femaleHeading": "Female 3 Mile Run Times by Age (15–70)",
+          "femaleCaption": "Female 3-mile reference times (MM:SS) for the ages shown, from Beginner to Elite",
+          "tableFootnote": "These times assume a hard, evenly paced effort on a flat, measured course. The averages above are our Intermediate benchmarks for ages 20–35. We estimate other ages using WMA-style factors. The age-graded score uses a 3-mile reference time projected from our 5K standard with the Riegel formula. The tiers and percentiles are estimates, separate from official PFT scoring.",
+          "chartHeading": "Printable 3 Mile Run Time Standards Chart (15–70)",
+          "chartAlt": "Average 3 mile run time chart by age and gender from beginner to elite",
+          "chartCaption": "The printable chart shows reference times at five-year intervals from age 15 to 70, with age 30 highlighted as an example. Use the calculator for other ages up to 80.",
+          "chartDownload": "Download 3-Mile Chart PNG (1200 × 900)"
+        },
+        "milestonesSection": {
+          "h2": "Popular 3-Mile Benchmarks: Sub-30, Sub-24, Sub-21 & USMC PFT (18:00)",
+          "intro": "Each row shows the pace for the exact time, rounded to the nearest second. To run under that time, go slightly faster. The 5K column estimates an equivalent race effort using the Riegel formula.",
+          "tableCaption": "Popular 3-mile run benchmarks with required per-mile pace, per-km pace, Riegel equivalent 5K time, Daniels VDOT, and USMC PFT context",
+          "colMilestone": "3-Mile Benchmark",
+          "colPaceMi": "Pace (/mi)",
+          "colPaceKm": "Pace (/km)",
+          "colEquivalent5k": "5K Equivalent",
+          "colVdot": "VDOT",
+          "colLevel": "What the time means",
+          "rows": {
+            "sub30": {
+              "label": "Sub-30",
+              "level": "A steady 10:00 per mile brings you in at exactly 30:00."
+            },
+            "sub27": {
+              "label": "Sub-27",
+              "level": "At 9:00 per mile, pass two miles in 18:00."
+            },
+            "sub24": {
+              "label": "Sub-24",
+              "level": "At 8:00 per mile, pass two miles in 16:00."
+            },
+            "sub21": {
+              "label": "Sub-21",
+              "level": "21:00 earns 100 points on the women's USMC PFT run table for ages 17–40 at standard altitude."
+            },
+            "sub18": {
+              "label": "Sub-18",
+              "level": "18:00 earns 100 points on the men's USMC PFT run table for ages 17–40 at standard altitude."
+            }
+          },
+          "paceChartPrompt": "Planning your splits?",
+          "paceChartLink": "Open the 5K Pace Chart",
+          "planPrompt": "Choose a training plan",
+          "planLink": "8-Week 5K Training Plan",
+          "c25kLink": "Start the Couch to 5K Plan",
+          "scoringNote": "Only the 21:00 and 18:00 rows reference USMC scoring. The other times are training examples. The Marine Corps uses separate tables for high altitude and adjusts the maximum times after age 40. Since January 2026, Marines in combat arms specialties use the men's age-based scoring table regardless of sex.",
+          "scoringLink": "USMC 3-mile run scoring tables",
+          "policyLink": "2026 USMC scoring update"
+        },
+        "faq": {
+          "h2": "Frequently Asked Questions",
+          "items": [
+            {
+              "question": "What is a good 3-mile run time for a beginner?",
+              "answer": "Finishing three miles at a steady effort is a useful first goal. For ages 20–35, our Beginner benchmarks are 32:00 for men (10:40/mi) and 37:15 for women (12:25/mi). Enter your exact age in the calculator for a personal target."
+            },
+            {
+              "question": "How long does it take the average person to run 3 miles?",
+              "answer": "Our average 3 mile run time estimate is 23–28 minutes for an intermediate runner. At ages 20–35, the reference times are 23:30 for men and 27:25 for women. These estimates describe runners at that level. A beginner might take closer to 30–37 minutes."
+            },
+            {
+              "question": "How does a 3-mile run compare to a 5K?",
+              "answer": "Three miles is about 4.83 km, or 96.6% of a 5K. The Riegel formula predicts a 24:54 5K from a 24:00 three-mile effort, allowing for a small slowdown over the extra distance."
+            },
+            {
+              "question": "What is a perfect 3-mile run time on the USMC PFT?",
+              "answer": "For ages 17–40 at standard altitude, 18:00 or faster on the men's table and 21:00 or faster on the women's table earn all 100 points for the run event alone. Times vary by age and altitude. Since January 2026, all Marines in combat arms specialties use the men's age-based table."
+            },
+            {
+              "question": "How can I lower my 3-mile run time?",
+              "answer": "Start by checking your mile splits. If your last mile is the slowest, try a more even start. To improve from 24:00 to 23:30, aim for 7:50 at one mile and 15:40 at two miles, then hold that pace to the finish."
+            }
+          ]
+        },
+        "related": {
+          "title": "Related Running Standards, Pace Charts & Training Plans",
+          "items": [
+            {
+              "href": "/running-times/5k",
+              "label": "Average 5K Time by Age & Gender — Good & Fast 5K Standards"
+            },
+            {
+              "href": "/running-times/1-mile",
+              "label": "Average Mile Time by Age & Gender — 1-Mile Standards"
+            },
+            {
+              "href": "/running-times/10k",
+              "label": "Average 10K Time by Age & Gender — 6.21-Mile Standards"
+            },
+            {
+              "href": "/running-times/half-marathon",
+              "label": "Average Half Marathon Time by Age & Gender — 13.1-Mile Standards"
+            },
+            {
+              "href": "/running-times/marathon",
+              "label": "Average Marathon Time by Age & Gender — 26.2-Mile & BQ Standards"
+            },
+            {
+              "href": "/age-grading-calculator",
+              "label": "Age Grading Calculator — WMA Age-Graded Score & Equivalent Time"
+            },
+            {
+              "href": "/5k-training-plan",
+              "label": "8-Week 5K Training Plan — Build Speed & 3-Mile Endurance"
+            },
+            {
+              "href": "/couch-to-5k-training-plan",
+              "label": "Couch to 5K Training Plan — Beginner Run-Walk Progression"
+            },
+            {
+              "href": "/pace-charts/5k",
+              "label": "5K Pace Chart — Mile & Kilometer Race Splits"
+            },
+            {
+              "href": "/vdot-calculator",
+              "label": "VDOT Calculator — Convert 3-Mile Time to Training Paces"
+            },
+            {
+              "href": "/race-time-predictor",
+              "label": "Race Time Predictor — Predict 5K, 10K & Marathon from 3 Miles"
+            },
+            {
+              "href": "/running-pace-calculator",
+              "label": "Running Pace Calculator — Splits & min/mi to min/km"
+            }
+          ]
+        },
+        "schema": {
+          "appName": "3-Mile Running Time Standards Calculator",
+          "featureList": [
+            "Check 3-mile (4.83 km) ability tier by age and gender from Beginner to Elite",
+            "Calculate live per-mile and per-kilometer pace with next-tier gap in seconds",
+            "Estimate your age-graded score, peer percentile and Daniels VDOT",
+            "Compare training milestones with 5K equivalents and USMC PFT run scoring tables",
+            "Predict 5K, 10K and 1-mile race times from a 3-mile effort"
+          ]
+        },
+        "assets": {
+          "chart": {
+            "kicker": "3 MILES · 4.83 KM · 96.6% OF A 5K",
+            "title": "Average 3 Mile Run Time by Age & Gender",
+            "subtitle": "Illustrative 3-mile benchmarks (MM:SS) from Beginner to Elite · Reference ages 15–70 · Age 30 highlighted as an example",
+            "banner": "Intermediate targets for ages 20–35 · Men 23:30 (7:50/mi) · Women 27:25 (9:08/mi) · WMA-style age adjustments",
+            "maleTitle": "MALE 3-MILE STANDARDS (MM:SS)",
+            "femaleTitle": "FEMALE 3-MILE STANDARDS (MM:SS)"
+          },
+          "og": {
+            "kicker": "RUNNING STANDARDS",
+            "title": [
+              "Average 3 Mile Time",
+              "By Age & Gender"
+            ],
+            "description": "4.83 km · Age benchmarks, USMC PFT & VDOT",
+            "screenTitle": "3-mile training benchmarks",
+            "metric": "23:30",
+            "unit": "MEN · 20–35",
+            "detail": "Intermediate · Men 23:30 · Women 27:25",
+            "tabs": [
+              "STANDARDS",
+              "PACE",
+              "VDOT"
+            ],
+            "paceRows": [
+              [
+                "10:00/mi",
+                "30:00",
+                0.8
+              ],
+              [
+                "9:00/mi",
+                "27:00",
+                0.72
+              ],
+              [
+                "8:00/mi",
+                "24:00",
+                0.64
+              ]
+            ]
+          }
         }
       },
       "5k": {
@@ -20384,6 +20948,14 @@
             {
               "href": "/running-times/1-mile",
               "label": "Average Mile Time by Age & Gender — 1-Mile Standards"
+            },
+            {
+              "href": "/running-times/3k",
+              "label": "Average 3K Time by Age & Gender — 1.86-Mile & 3000m Standards"
+            },
+            {
+              "href": "/running-times/3-mile",
+              "label": "Average 3 Mile Run Time by Age & Gender — 3-Mile & USMC PFT Standards"
             },
             {
               "href": "/age-grading-calculator",
@@ -20646,6 +21218,14 @@
             {
               "href": "/running-times/1-mile",
               "label": "Average Mile Time by Age & Gender (1-Mile Standards)"
+            },
+            {
+              "href": "/running-times/3k",
+              "label": "Average 3K Time by Age & Gender (1.86 Miles / 7.5 Laps)"
+            },
+            {
+              "href": "/running-times/3-mile",
+              "label": "Average 3 Mile Run Time by Age & Gender (USMC PFT & 4.83 km)"
             },
             {
               "href": "/running-times/marathon",
@@ -20919,6 +21499,14 @@
               "label": "Average Mile Time by Age & Gender (1-Mile Standards)"
             },
             {
+              "href": "/running-times/3k",
+              "label": "Average 3K Time by Age & Gender (1.86 Miles / 3000m)"
+            },
+            {
+              "href": "/running-times/3-mile",
+              "label": "Average 3 Mile Run Time by Age & Gender (USMC PFT & 4.83 km)"
+            },
+            {
               "href": "/running-times/marathon",
               "label": "Average Marathon Time by Age & Gender (26.2 Standards & BQ)"
             },
@@ -21167,6 +21755,14 @@
             {
               "href": "/running-times/1-mile",
               "label": "Average Mile Time by Age & Gender (1-Mile Standards)"
+            },
+            {
+              "href": "/running-times/3k",
+              "label": "Average 3K Time by Age & Gender (1.86 Miles / 3000m)"
+            },
+            {
+              "href": "/running-times/3-mile",
+              "label": "Average 3 Mile Run Time by Age & Gender (USMC PFT & 4.83 km)"
             },
             {
               "href": "/age-grading-calculator",
@@ -21701,6 +22297,14 @@
             "label": "Average Mile Time by Age & Gender — 1-Mile Standards"
           },
           {
+            "href": "/running-times/3k",
+            "label": "Average 3K Time by Age & Gender — 1.86-Mile & 3000m Standards"
+          },
+          {
+            "href": "/running-times/3-mile",
+            "label": "Average 3 Mile Run Time by Age & Gender — 3-Mile & USMC PFT Standards"
+          },
+          {
             "href": "/running-times/5k",
             "label": "Average 5K Time by Age & Gender — Good & Fast 5K Standards"
           },
@@ -22039,6 +22643,10 @@
           {
             "href": "/blog/what-to-eat-before-running",
             "label": "What to Eat Before Running — Pre-Run Carb Calculator & Timing"
+          },
+          {
+            "href": "/swimming-calorie-calculator",
+            "label": "Swimming Calorie Calculator"
           }
         ]
       },
@@ -23496,6 +24104,10 @@
           {
             "href": "/blog/running-electrolytes",
             "label": "Running Electrolytes & Sweat Sodium Calculator (Race Fueling)"
+          },
+          {
+            "href": "/swimming-calorie-calculator",
+            "label": "Swimming Calorie Calculator"
           }
         ]
       }
@@ -23883,7 +24495,8 @@
           "pmc": "PMC Fitness Chart (CTL / ATL / TSB)",
           "wattsPerKg": "Cycling Watts per Kg (W/kg) Calculator",
           "css": "Critical Swim Speed (CSS) Calculator",
-          "electrolytes": "Running Electrolytes Guide & Sweat Sodium Calculator"
+          "electrolytes": "Running Electrolytes Guide & Sweat Sodium Calculator",
+          "swimmingCalories": "Swimming Calorie Calculator"
         }
       },
       "promo": {
@@ -24547,6 +25160,289 @@
       "invalidNotice": "Adjust the highlighted input above to compute your Cooper test VO2 max and fitness rating."
     }
   },
+  "swimmingCalorieCalculator": {
+    "metadata": {
+      "title": "Swimming Calorie Calculator — Calories Burned by Stroke/Laps",
+      "description": "Calculate calories burned swimming by stroke (freestyle, breaststroke, backstroke, butterfly), pool laps, distance, and body weight. Free MET-based calculator.",
+      "keywords": [
+        "swimming calorie calculator",
+        "calories burned swimming calculator",
+        "lap swimming calorie calculator"
+      ]
+    },
+    "hub": {
+      "title": "Swimming Calorie Calculator",
+      "description": "Estimate total and active calories from your stroke, weight and swim time, or enter pool lengths and pace.",
+      "signal": "SWIMMING",
+      "bestFor": "Pool swimmers and triathletes",
+      "output": "Gross and net kcal, kcal per length and per 100 m or yd",
+      "question": "How many calories did I burn swimming laps?",
+      "docsLabel": "Critical Swim Speed Calculator"
+    },
+    "jsonLd": {
+      "applicationCategory": "HealthApplication",
+      "featureList": [
+        "Time and stroke estimates",
+        "Pool lengths or distance with pace per 100 meters or yards",
+        "Gross and net calories",
+        "Printable stroke and weight chart"
+      ],
+      "breadcrumb": {
+        "home": "Home",
+        "tools": "Tools",
+        "current": "Swimming Calorie Calculator"
+      }
+    },
+    "client": {
+      "tabs": {
+        "label": "Calculate swimming calories",
+        "time": "By Time & Stroke",
+        "laps": "By Laps / Pool Distance"
+      },
+      "stroke": "Stroke and effort",
+      "option": "{stroke} ({met} MET)",
+      "strokes": {
+        "freestyle_moderate": {
+          "label": "Freestyle — Moderate",
+          "detail": "Steady, relaxed laps at a pace you can sustain."
+        },
+        "freestyle_vigorous": {
+          "label": "Freestyle — Vigorous",
+          "detail": "Fast laps with a hard, sustained effort."
+        },
+        "freestyle_sprint": {
+          "label": "Freestyle — Sprint",
+          "detail": "Fast front crawl. Count only the work intervals."
+        },
+        "breaststroke_rec": {
+          "label": "Breaststroke — Recreational",
+          "detail": "Easy lengths with a relaxed glide."
+        },
+        "breaststroke_train": {
+          "label": "Breaststroke — Training",
+          "detail": "A hard training set or competition."
+        },
+        "backstroke_rec": {
+          "label": "Backstroke — Recreational",
+          "detail": "Relaxed lengths on your back."
+        },
+        "backstroke_train": {
+          "label": "Backstroke — Training",
+          "detail": "A hard training set or competition."
+        },
+        "butterfly": {
+          "label": "Butterfly",
+          "detail": "Count only the minutes you spend swimming butterfly."
+        },
+        "sidestroke": {
+          "label": "Sidestroke",
+          "detail": "Swimming on your side with a scissor kick."
+        },
+        "leisure_general": {
+          "label": "Leisure swimming",
+          "detail": "Casual swimming outside a structured lap set."
+        },
+        "open_water_triathlon": {
+          "label": "Open water — Triathlon",
+          "detail": "8.5 MET is an illustrative estimate for the swim leg. It is not a Compendium entry."
+        }
+      },
+      "fields": {
+        "weight": "Body weight",
+        "unit": "Weight unit",
+        "kg": "kg",
+        "lbs": "lb",
+        "minutes": "Swim time (minutes)",
+        "pool": "Pool length",
+        "pools": {
+          "25m": "25 m",
+          "25yd": "25 yd",
+          "50m": "50 m"
+        },
+        "measure": "Enter swim by",
+        "lengths": "Lengths",
+        "distance": "Distance",
+        "lengthLabel": "Lengths (one way)",
+        "distanceLabel": "Total distance ({unit})",
+        "m": "m",
+        "yd": "yd",
+        "pace": "Pace per 100 {unit}",
+        "paceHint": "Use m:ss or seconds.",
+        "lapHint": "One lap here means one length. A round trip counts as two.",
+        "wholeLengthsHint": "Enter whole lengths or switch back to Distance to keep your original swim.",
+        "weightError": "Enter a weight from {min} to {max} {unit}.",
+        "minutesError": "Enter {min} to {max} minutes.",
+        "lengthsError": "Enter {min} to {max} whole lengths.",
+        "distanceError": "Enter a distance from {min} to {max} {unit}.",
+        "paceError": "Enter a pace from 0:50 to 6:00 per 100 {unit}.",
+        "durationError": "Adjust distance or pace for a swim lasting 1 to 480 minutes."
+      },
+      "result": {
+        "label": "Estimated swimming calories",
+        "gross": "Gross (total)",
+        "net": "Net (active)",
+        "hour": "Per hour",
+        "minute": "Per minute",
+        "hundred": "Per 100 {unit}",
+        "length": "Per length / lap",
+        "kcal": "{value} kcal",
+        "perHour": "{value} kcal/hr",
+        "perMinute": "{value} kcal/min",
+        "met": "{value} MET",
+        "summary": "{distance} {unit} · {lengths} lengths · {minutes} min",
+        "invalid": "Complete the swim details to see your estimate."
+      },
+      "actions": {
+        "share": "Copy link",
+        "copied": "Link copied",
+        "failed": "Copy the link from your address bar.",
+        "reset": "Reset"
+      }
+    },
+    "page": {
+      "title": "Swimming Calorie Calculator (Calories Burned Swimming by Stroke & Laps)",
+      "subtitle": "Choose your stroke and enter your moving time, or use pool lengths and pace. Leave out rest breaks to estimate calories for the swim itself.",
+      "breadcrumbLabel": "Breadcrumb",
+      "jumpLabel": "On this page",
+      "jump": {
+        "chart": "Stroke chart",
+        "laps": "Calories per lap",
+        "formula": "Formula",
+        "faq": "FAQ"
+      },
+      "chart": {
+        "title": "Calories Burned Swimming by Stroke: 30, 45 & 60-Minute Chart",
+        "lead": "At 70 kg, a 45-minute moderate freestyle swim burns about 320 total calories. Find your stroke and swim time below, then read across to your body weight.",
+        "caption": "Estimated gross calories (kcal) by stroke, swim time and body weight",
+        "stroke": "Stroke",
+        "met": "MET",
+        "time": "Minutes",
+        "weight": "{kg} kg",
+        "alt": "Calories burned swimming in 30 and 60 minutes by stroke and body weight",
+        "download": "Download the 30- and 60-minute chart (PNG)",
+        "preview": "View printable chart",
+        "png": {
+          "kicker": "Swimming · Gross calories in kcal",
+          "title": "Calories burned swimming by stroke",
+          "subtitle": "Read the top number for 30 minutes and the bottom number for 60 minutes of swimming.",
+          "colProfile": "STROKE & EFFORT",
+          "colMet": "MET",
+          "colWeight": "{kg} KG ({lbs} LB)",
+          "colSub": "30 / 60 MIN",
+          "hourSuffix": " / 60 min",
+          "bannerTitle": "EXAMPLE · 70 KG · MODERATE FREESTYLE",
+          "bannerDetail": "30 min ≈ 213 kcal     /     45 min ≈ 320 kcal     /     60 min ≈ 426 kcal",
+          "footerPath": "trainingload.ai/swimming-calorie-calculator",
+          "footerNote": "2024 Adult Compendium · Water Activities"
+        }
+      },
+      "pool": {
+        "title": "Calories Burned per 1,000 Meters & per Lap (25m / 25yd / 50m Pools)",
+        "lead": "A 70 kg swimmer doing moderate freestyle at 2:00 per 100 m takes 20 minutes to swim 1,000 m. The same pace is about 1:50 per 100 yd. These estimates hold speed and effort constant across pools.",
+        "caption": "Moderate freestyle at 5.8 MET and 2:00 per 100 m, in gross kcal",
+        "thousand": "1,000 m",
+        "weight": "Weight",
+        "lap": "{pool} lap",
+        "note": "One lap means one trip across the pool. A kilometer takes 40 lengths in a 25 m pool or 20 in a 50 m pool. In a 25 yd pool, 44 lengths cover about 1,006 m."
+      },
+      "formula": {
+        "title": "How Swimming Calories Are Calculated (Compendium MET Formula & Why Technique Matters)",
+        "gross": "Gross calories",
+        "equation": "kcal = MET × 3.5 × weight (kg) ÷ 200 × minutes",
+        "grossText": "One metabolic equivalent (MET) represents a standard resting oxygen uptake of 3.5 mL/kg/min. Gross calories include the energy you would use at rest.",
+        "net": "Net calories",
+        "netEquation": "active kcal = max(0, MET − 1) × 3.5 × kg ÷ 200 × minutes",
+        "netText": "Subtracting one resting MET leaves the extra energy used to swim. For 45 minutes of moderate freestyle at 70 kg, about 55 of the 320 total kcal are resting calories, leaving 265 active kcal.",
+        "technique": "Two swimmers can hold the same pace with different effort. Body position changes drag, and a more efficient pull can move you farther per stroke. Choose the effort that fits your swim. In pool mode, pace determines time and your stroke choice determines MET.",
+        "source": "2024 Adult Compendium of Physical Activities — Water Activities",
+        "sourceNote": "The moderate and vigorous freestyle options use 5.8 and 9.8 MET. Sprint uses the 10.5 MET fast crawl entry. The 8.5 MET triathlon preset is an estimate for this calculator. The Compendium lists 10.5 MET for a 5 km open-water swim.",
+        "watches": "Study of swimming watch calorie estimates"
+      },
+      "faq": {
+        "title": "Frequently Asked Questions",
+        "items": [
+          {
+            "question": "How many calories do you burn swimming for 30 minutes?",
+            "answer": "At 70 kg, 30 minutes of moderate freestyle burns about 213 gross kcal. Vigorous freestyle raises that estimate to 360 kcal. For a mixed session, calculate each set separately and add the results."
+          },
+          {
+            "question": "Which swimming stroke burns the most calories?",
+            "answer": "Butterfly has the highest MET value among these choices. At 70 kg it burns about 169 kcal in 10 minutes. A longer freestyle set can burn more total calories than a short butterfly set."
+          },
+          {
+            "question": "How many calories does swimming 1,000 meters (or 1 mile) burn?",
+            "answer": "At 70 kg and a moderate freestyle effort of 5.8 MET, a pace of 2:00 per 100 m gives about 142 gross kcal per 1,000 m or 229 kcal per mile (1,609 m). A pool mile of 1,650 yd is shorter than a statute mile."
+          },
+          {
+            "question": "Does swimming burn more calories than running or cycling?",
+            "answer": "It depends on effort and moving time. At the same weight and duration, the activity with the higher MET estimate burns more calories. Compare gross calories across all three activities, or use net calories for all three."
+          },
+          {
+            "question": "Why do smartwatches sometimes overestimate calories burned swimming?",
+            "answer": "Watches infer energy use from signals such as wrist movement. A study of two watches found errors varied with swim speed. Check whether your watch includes breaks or reports total calories when you are comparing active calories."
+          }
+        ]
+      },
+      "related": {
+        "title": "Related calculators and training plans",
+        "items": [
+          {
+            "href": "/css-calculator",
+            "label": "Critical Swim Speed (CSS) Calculator"
+          },
+          {
+            "href": "/swim-training-plan",
+            "label": "Swim Training Plan"
+          },
+          {
+            "href": "/triathlon-training-plan",
+            "label": "Triathlon Training Plans"
+          },
+          {
+            "href": "/ironman-training-plan",
+            "label": "Ironman Training Plan"
+          },
+          {
+            "href": "/running-calorie-calculator",
+            "label": "Running Calorie Calculator"
+          },
+          {
+            "href": "/cycling-calorie-calculator",
+            "label": "Cycling Calorie Calculator"
+          },
+          {
+            "href": "/walking-calorie-calculator",
+            "label": "Walking Calorie Calculator"
+          },
+          {
+            "href": "/treadmill-calorie-calculator",
+            "label": "Treadmill Calorie Calculator"
+          },
+          {
+            "href": "/tools",
+            "label": "All Training Tools"
+          }
+        ]
+      }
+    },
+    "og": {
+      "kicker": "SWIMMING TOOL",
+      "title": [
+        "Swimming",
+        "Calorie Calculator"
+      ],
+      "description": "Estimate calories by stroke, time, laps or distance.",
+      "screenTitle": "Moderate freestyle · 5.8 MET · 70 kg",
+      "metric": "320",
+      "unit": "KCAL · 45 MIN",
+      "detail": "265 active kcal · 426 kcal/hr · 7.1 kcal/min",
+      "tabs": [
+        "STROKE",
+        "POOL LENGTHS",
+        "DISTANCE"
+      ]
+    }
+  },
   "stationaryBikeCalorieCalculator": {
     "metadata": {
       "title": "Stationary Bike Calorie Calculator — Exercise Bike & Watts",
@@ -24962,5 +25858,323 @@
         ]
       }
     }
+  },
+  "zone2TrainingGuide": {
+    "post": {
+      "title": "Zone 2 Training Guide: How to Build Your Aerobic Base for Running & Cycling",
+      "seoTitle": "Zone 2 Training Guide: Running, Cycling, Heart Rate & Benefits",
+      "description": "Learn what Zone 2 training is, how to find your true Zone 2 heart rate or power for running and cycling, how many hours per week you need, and avoid mistakes.",
+      "author": "Trainingload.ai",
+      "tags": [
+        "zone 2 running",
+        "zone 2 training",
+        "zone 2 cycling",
+        "zone 2 heart rate training",
+        "what is zone 2 training"
+      ]
+    },
+    "home": "Home",
+    "blog": "Blog",
+    "publisher": "Trainingload.ai",
+    "related": {
+      "label": "Zone 2 training guide for runners and cyclists",
+      "description": "Check an easy effort, plan your week and spot heart rate drift."
+    },
+    "intro": "Zone 2 training is a steady aerobic effort. You should be able to speak in full sentences while you run or ride.",
+    "quick": {
+      "title": "Zone 2 Quick-Check",
+      "sport": "Sport",
+      "running": "Running",
+      "cycling": "Cycling",
+      "method": "Estimate from",
+      "lthr": "LTHR",
+      "maxHr": "Max HR",
+      "ftp": "FTP",
+      "field": {
+        "lthr": "Lactate threshold heart rate (bpm)",
+        "maxHr": "Maximum heart rate (bpm)",
+        "ftp": "Functional threshold power (W)"
+      },
+      "range": "Estimated Zone 2",
+      "bpm": "{low}–{high} bpm",
+      "watts": "{low}–{high} W",
+      "pending": "Enter a value",
+      "invalid": "Enter a whole number from {min} to {max}.",
+      "bikeLthr": "81–89% of cycling LTHR",
+      "runLthr": "85–89% of running LTHR",
+      "maxHrRange": "60% to just below 70% of max HR",
+      "ftpRange": "56–75% of cycling FTP",
+      "talk": "Talk test.",
+      "cue": "Describe your route out loud. If a full sentence takes several breaths, ease off and try again.",
+      "hrLink": "Open the full Zone 2 heart rate calculator",
+      "powerLink": "Open the full cycling power zones calculator",
+      "hrNote": "Compare maximum HR, heart rate reserve, threshold and age estimates in the full tool.",
+      "runNote": "The full tool uses Friel’s cycling band for LTHR, so its lower limit starts at 81%. Use the running estimate here for a run.",
+      "powerNote": "This preview rounds the printed percentages. The full tool assigns every watt to a zone, starting Zone 2 at the rounded 55% boundary."
+    },
+    "definition": {
+      "title": "What is Zone 2 training?",
+      "body": "Picture two runners on the same flat path. Both can chat, but one wears a watch that says Zone 1 and the other sees Zone 2. Check their settings first. A three-zone system labels the work below the first threshold Zone 1. This guide uses the common five-zone meaning of Zone 2, an easy endurance effort just below the first lactate or ventilatory threshold.",
+      "physiology": "With regular endurance training, muscles can build more capacity to use oxygen in their mitochondria and burn more fat at the same workload. They still use carbohydrate. Lactate enters the blood and other tissues take it up, so its concentration can stay fairly steady even while you produce it.",
+      "takeaway": "The practical benefit is repeatability. You can accumulate time on your feet or on the bike and still have energy for the next session. Several intensities can improve aerobic fitness."
+    },
+    "methods": {
+      "title": "How to find your Zone 2 heart rate or power",
+      "body": "Use one of four numerical methods to set a starting range. Check the effort against conversation or a measured lactate curve. Each method uses a different reference, so averaging the results can hide a bad estimate.",
+      "caption": "Four ways to estimate Zone 2 and two ways to check it",
+      "headings": [
+        "Method",
+        "Starting point",
+        "How to use it"
+      ],
+      "rows": [
+        [
+          "Maximum HR",
+          "60–70% of max HR",
+          "Use a recent sport-specific maximum if you have one. The calculator assigns the rounded 70% boundary to Zone 3."
+        ],
+        [
+          "Heart rate reserve (HRR)",
+          "60–70% of reserve",
+          "With the Karvonen method, subtract resting HR from max HR, multiply by the fraction, then add resting HR back."
+        ],
+        [
+          "Threshold HR (LTHR)",
+          "85–89% running, 81–89% cycling",
+          "Friel uses separate thresholds for each sport. The next band begins at the rounded 90% mark."
+        ],
+        [
+          "Cycling power",
+          "56–75% of FTP",
+          "Coggan’s endurance range uses cycling functional threshold power. A stale FTP can make an easy ride feel hard."
+        ],
+        [
+          "Blood lactate",
+          "First sustained rise from baseline",
+          "Use the shape of your own graded test. A single value below 2 mmol/L cannot establish your personal threshold."
+        ],
+        [
+          "Talk test and perceived effort",
+          "Full sentences, roughly 2–3 out of 10",
+          "Try speaking at a natural pace. If your replies shrink to a few words, back off even if the watch still says Zone 2."
+        ]
+      ],
+      "example": "For a maximum of 185 bpm and resting rate of 55 bpm, 60% of max is 111 bpm. At 60% of reserve, the result is 55 + 0.60 × (185 − 55) = 133 bpm. That 22 bpm gap comes from the formulas alone. The shortcut 220 minus age adds another source of error because people of the same age can have different maximum heart rates.",
+      "tools": [
+        {
+          "href": "/zone-2-heart-rate-calculator",
+          "label": "Compare Zone 2 heart rate estimates"
+        },
+        {
+          "href": "/heart-rate-zones-calculator",
+          "label": "See all heart rate zones"
+        },
+        {
+          "href": "/power-zones-calculator",
+          "label": "Calculate cycling power zones"
+        },
+        {
+          "href": "/lactate-threshold-calculator",
+          "label": "Analyze a lactate test"
+        }
+      ]
+    },
+    "chart": {
+      "alt": "Zone 2 training heart rate, FTP power percentage, and blood lactate curve chart for endurance athletes",
+      "caption": "Each band uses its own reference. The curve sketches a graded test in which blood lactate starts rising as effort increases. Only individual measurements can locate that turn for you.",
+      "title": "Zone 2 estimates",
+      "labels": [
+        "Run · LTHR",
+        "Bike · LTHR",
+        "Max HR",
+        "Bike · FTP"
+      ],
+      "bands": [
+        "85–89%",
+        "81–89%",
+        "60–70%",
+        "56–75%"
+      ],
+      "axis": [
+        "50%",
+        "75%",
+        "100%"
+      ],
+      "lactate": "Blood lactate",
+      "illustration": "Illustrative curve",
+      "turn": "First rise",
+      "effort": "Increasing effort",
+      "ogTitle": "Zone 2 training",
+      "ogSubtitle": "Running and cycling",
+      "ogFooter": "Heart rate, power and the talk test"
+    },
+    "execution": {
+      "title": "Zone 2 running vs. Zone 2 cycling",
+      "running": "Zone 2 running on flat roads and hills",
+      "runBody": "Pick a flat loop and start with a walk. Try two minutes of easy jogging and one minute of walking. Repeat while you can talk comfortably. Walk a climb before you start gasping, then jog again when your breathing settles. Extend the jogging intervals as the same loop gets easier.",
+      "drift": "On a hot day, heart rate can rise even at a constant pace. This is cardiac drift. Slow down if the run starts to feel harder, and compare your pace with runs in similar weather.",
+      "cycling": "Zone 2 cycling at 56–75% of FTP",
+      "bikeBody": "For a rider with a 250 W FTP, the rounded band is 140–188 W. Try settling near 150 W after warming up. Shift into an easier gear before a climb so you can keep a comfortable cadence without a big power spike.",
+      "steady": "On a trainer, use a fan and check how the effort feels after 15 minutes. Outdoors, a ride averaging 150 W can include hard surges and long coasts. Look at the power trace to see how steady the ride really was."
+    },
+    "weekly": {
+      "title": "How much Zone 2 training per week?",
+      "intro": "Start with time you already train comfortably. If you have three half-hour slots, use two for easy sessions and keep the third flexible. If you finish the week feeling fresh, try adding a few minutes to one outing before adding another day.",
+      "rule": "The 80/20 idea comes from observing endurance athletes who did about four out of five sessions at low intensity. A session with intervals includes easy minutes too. Counting entire sessions and counting minutes can give very different splits.",
+      "caption": "Sample weeks for athletes already comfortable with these hours",
+      "headings": [
+        "Weekly volume",
+        "Easy sessions",
+        "Remaining training"
+      ],
+      "rows": [
+        [
+          "4–6 h · runner",
+          "Two 45 min runs, one 60 min run and a 90 min long run (4 h)",
+          "One 60 min session with short faster efforts. Total 5 h."
+        ],
+        [
+          "7–10 h · cyclist",
+          "A 60 min spin, two 90 min rides and a 150 min long ride (6 h 30 min)",
+          "One 90 min session including intervals and recovery. Total 8 h."
+        ],
+        [
+          "12+ h · mixed",
+          "Two 60 min runs and rides of 120, 150 and 210 min (10 h)",
+          "Two 60 min sessions with faster work on separate days. Total 12 h."
+        ]
+      ],
+      "note": "Easy sessions include warm-ups and any walking or coasting. Leave room for rest, especially after the longest session. If you’re just starting, it’s fine to keep every outing easy.",
+      "links": [
+        {
+          "href": "/blog/what-is-training-load",
+          "label": "How to measure training load"
+        },
+        {
+          "href": "/blog/what-are-ctl-atl-tsb",
+          "label": "How CTL, ATL and TSB change through the week"
+        }
+      ]
+    },
+    "progress": {
+      "title": "How to track Zone 2 progress with aerobic decoupling",
+      "intro": "Use a steady stretch of a familiar route after warming up. Split it into equal halves. Efficiency Factor (EF) compares output with heart rate. For cycling, divide normalized power by average heart rate. For running, use grade-adjusted speed so that a faster pace gives a higher value.",
+      "example": "Suppose you hold 160 W of normalized power for each half of a ride. Average heart rate rises from 130 to 136 bpm. EF drops from about 1.23 to 1.18 W/bpm. Using the unrounded ratios, the drop is 100 × (1 − 130 ÷ 136), or 4.4%.",
+      "interpretation": "That percentage is aerobic decoupling, often labeled Pw:Hr for power or Pa:Hr for running pace. Coaches sometimes use less than 5% as a sign of steady efficiency over that duration. One result cannot prove you trained below your first threshold.",
+      "next": "Repeat the same effort in similar conditions. If drift increases, check heat, hills, fueling, sensor readings and fatigue before changing your zones. If EF gradually rises while drift stays low, you may be sustaining more output for the same effort.",
+      "links": [
+        {
+          "href": "/docs/metrics/heart-rate/aerobic-decoupling",
+          "label": "Read the aerobic decoupling formula"
+        },
+        {
+          "href": "/docs/metrics/heart-rate/efficiency-factor",
+          "label": "Compare Efficiency Factor across sessions"
+        },
+        {
+          "href": "/features/fitness-fatigue-form",
+          "label": "Review fitness, fatigue and form in Trainingload.ai"
+        }
+      ]
+    },
+    "mistakes": {
+      "title": "Five common Zone 2 mistakes",
+      "items": [
+        [
+          "Chasing the upper limit.",
+          "Leave room for a rise in effort. Racing the last hill can turn an easy day into a moderate one."
+        ],
+        [
+          "Copying bike settings to a run.",
+          "Use a threshold measured in the sport you’re doing."
+        ],
+        [
+          "Ignoring heat or hills.",
+          "Let pace fall as the road rises or the day heats up."
+        ],
+        [
+          "Judging drift too soon.",
+          "A short outing still counts. Use a longer steady segment to assess decoupling once you can comfortably sustain it."
+        ],
+        [
+          "Changing the test every week.",
+          "Repeat a familiar route with the same sensor and compare similar conditions."
+        ]
+      ]
+    },
+    "faqTitle": "Frequently asked questions",
+    "faq": [
+      {
+        "question": "What heart rate is Zone 2 for my age?",
+        "answer": "Age alone can only give a starting estimate. For example, 220 minus 40 gives a predicted maximum of 180 bpm. The max HR method puts Zone 2 at 108–125 bpm with 126 assigned to Zone 3. Check it against comfortable speech and your own measurements."
+      },
+      {
+        "question": "How long should a Zone 2 workout be to see aerobic benefits?",
+        "answer": "Choose a duration you can repeat consistently. Try 20–30 minutes of easy movement, including walking breaks if needed. Build toward a longer steady session as your schedule and recovery allow. There is no single minute when the benefits switch on."
+      },
+      {
+        "question": "Is 30 minutes of Zone 2 running or cycling enough?",
+        "answer": "Yes, a 30-minute session can contribute to your weekly aerobic training. Three of those sessions give you 90 minutes of practice. For a longer event, gradually extend one outing to practice holding the effort."
+      },
+      {
+        "question": "Why is my heart rate jumping into Zone 3 even when I run very slowly?",
+        "answer": "Check the watch’s zone method and sensor contact. Even a slow jog may be demanding on a hill, in the heat or early in training. Walk until you can speak easily, then try a shorter jog on level ground."
+      },
+      {
+        "question": "How many days a week should I do Zone 2 training?",
+        "answer": "Two or three easy days with rest between them can be a starting point. If you already train five days a week, you might keep four easy and use one for faster work. Adjust to how you recover."
+      }
+    ],
+    "sourcesTitle": "Sources and methods",
+    "sources": [
+      {
+        "href": "https://pubmed.ncbi.nlm.nih.gov/40010355/",
+        "label": "Expert consensus on the definition of Zone 2"
+      },
+      {
+        "href": "https://pubmed.ncbi.nlm.nih.gov/40225831/",
+        "label": "Individual variation in heart rate and lactate markers"
+      },
+      {
+        "href": "https://pubmed.ncbi.nlm.nih.gov/17991697/",
+        "label": "Muscle adaptations and fuel use after endurance training"
+      },
+      {
+        "href": "https://pubmed.ncbi.nlm.nih.gov/23558389/",
+        "label": "Lactate production and clearance during exercise"
+      },
+      {
+        "href": "https://www.trainingpeaks.com/learn/articles/joe-friel-s-quick-guide-to-setting-zones/",
+        "label": "Joe Friel’s running and cycling heart rate tables"
+      },
+      {
+        "href": "https://www.trainingpeaks.com/blog/power-training-levels/",
+        "label": "Andrew Coggan’s cycling power levels"
+      },
+      {
+        "href": "https://pubmed.ncbi.nlm.nih.gov/15354048/",
+        "label": "Talk test measurements on treadmills and bikes"
+      },
+      {
+        "href": "https://pubmed.ncbi.nlm.nih.gov/32102057/",
+        "label": "Cardiovascular drift in the heat"
+      },
+      {
+        "href": "https://pubmed.ncbi.nlm.nih.gov/20861519/",
+        "label": "Stephen Seiler on intensity distribution in endurance sport"
+      },
+      {
+        "href": "https://joefrieltraining.com/workout-analysis/",
+        "label": "Joe Friel’s example of heart rate decoupling"
+      },
+      {
+        "href": "https://pubmed.ncbi.nlm.nih.gov/42088591/",
+        "label": "Age formulas and maximum heart rate in endurance athletes"
+      },
+      {
+        "href": "https://pubmed.ncbi.nlm.nih.gov/13470504/",
+        "label": "Karvonen and colleagues on training heart rate"
+      }
+    ]
   }
 }

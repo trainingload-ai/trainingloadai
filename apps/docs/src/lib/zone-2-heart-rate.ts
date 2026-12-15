@@ -24,7 +24,8 @@ export type Zone2Range = {
 /**
  * Zone 2 heart-rate bands for a general audience.
  *
- * A positive finite anchor is enough to calculate. A lab max test or a
+ * Anchors must be positive and finite. The max-HR model also uses the
+ * measured heart-rate limit shared by the linked tools. A lab max test or a
  * 30-minute LTHR protocol makes the number more representative; neither is a
  * gate, and this module does not invent an effort-correction factor. The
  * caller shows the estimate next to the anchor the user already had. Whether

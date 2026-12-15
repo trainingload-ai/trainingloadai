@@ -9,7 +9,11 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "fumadocs-ui/components/ui/popover";
-import { buildLocalePathname, LOCALE_OPTIONS } from "@/lib/locale-options";
+import {
+  buildLocalePathname,
+  canSwitchLocale,
+  LOCALE_OPTIONS,
+} from "@/lib/locale-options";
 import { persistLocalePreference } from "@/lib/locale-preference";
 
 export function HeaderLocaleSwitcher({
@@ -25,6 +29,7 @@ export function HeaderLocaleSwitcher({
 }) {
   const [open, setOpen] = useState(false);
   const t = useTranslations("header");
+  if (!canSwitchLocale(pathname)) return null;
   const current =
     LOCALE_OPTIONS.find((option) => option.key === lang) ?? LOCALE_OPTIONS[0];
 
@@ -48,6 +53,7 @@ export function HeaderLocaleSwitcher({
       >
         {LOCALE_OPTIONS.map((option) => {
           const nextPath = buildLocalePathname(pathname, option.key);
+          if (!nextPath) return null;
           return (
             <Link
               key={option.key}
@@ -56,7 +62,11 @@ export function HeaderLocaleSwitcher({
               lang={option.key}
               prefetch={false}
               aria-current={option.key === lang ? "page" : undefined}
-              onClick={() => {
+              onClick={(event) => {
+                if (!canSwitchLocale(window.location.pathname)) {
+                  event.preventDefault();
+                  return;
+                }
                 persistLocalePreference(option.key);
                 setOpen(false);
               }}

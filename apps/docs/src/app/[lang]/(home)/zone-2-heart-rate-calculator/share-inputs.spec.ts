@@ -11,6 +11,44 @@ import {
 } from "./share-inputs";
 
 describe("zone 2 shared inputs", () => {
+  it.each(["1e307", "1e309", "Infinity", "NaN", "251"])(
+    "drops invalid max HR %s from both prefill and sharing",
+    (maxHr) => {
+      expect(readZone2Inputs({ model: "maxHr", maxHr, example: "1" })).toEqual(
+        EMPTY_ZONE2_INPUTS,
+      );
+      expect(
+        buildZone2ShareSearch("?utm_source=test&maxHr=165", {
+          ...ZONE2_EXAMPLE,
+          maxHr,
+        }),
+      ).toBe("?utm_source=test");
+    },
+  );
+
+  it.each([
+    ["45", 27, 31],
+    ["85", 51, 59],
+    ["165", 99, 115],
+    ["175", 105, 122],
+    ["180.5", 108, 125],
+    ["250", 150, 174],
+  ] as const)(
+    "round-trips max HR %s without changing its bounds",
+    (maxHr, bpmMin, bpmMax) => {
+      const state = { ...EMPTY_ZONE2_INPUTS, maxHr };
+      const search = buildZone2ShareSearch("", state);
+      const inputs = readZone2Inputs(
+        Object.fromEntries(new URLSearchParams(search)),
+      );
+      expect(inputs).toEqual(state);
+      expect(calculateZone2FromMaxHr(Number(inputs.maxHr))).toMatchObject({
+        bpmMin,
+        bpmMax,
+      });
+    },
+  );
+
   it("round-trips the active anchor and unrelated query params", () => {
     const state = {
       method: "lthr" as const,

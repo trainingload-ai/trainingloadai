@@ -71,6 +71,7 @@ export function DocsHeader() {
 
   const buildLangHref = (targetLang: DocsLocale) => {
     const nextPath = buildLocalePathname(pathname, targetLang);
+    if (!nextPath) return null;
     const query = searchParams.toString();
     return query ? `${nextPath}?${query}` : nextPath;
   };
@@ -274,25 +275,29 @@ export function DocsHeader() {
               id="docs-mobile-languages"
               className="mt-2 grid grid-cols-2 gap-1"
             >
-              {LOCALE_OPTIONS.map((option) => (
-                <Link
-                  key={option.key}
-                  href={buildLangHref(option.key)}
-                  prefetch={false}
-                  onClick={() => {
-                    persistLocalePreference(option.key);
-                    closeMenu();
-                  }}
-                  className={[
-                    "rounded-compact px-3 py-2 text-sm",
-                    option.key === lang
-                      ? "bg-secondary font-semibold text-foreground"
-                      : "text-muted-foreground hover:bg-secondary/70 hover:text-foreground",
-                  ].join(" ")}
-                >
-                  {option.label}
-                </Link>
-              ))}
+              {LOCALE_OPTIONS.map((option) => {
+                const href = buildLangHref(option.key);
+                if (!href) return null;
+                return (
+                  <Link
+                    key={option.key}
+                    href={href}
+                    prefetch={false}
+                    onClick={() => {
+                      persistLocalePreference(option.key);
+                      closeMenu();
+                    }}
+                    className={[
+                      "rounded-compact px-3 py-2 text-sm",
+                      option.key === lang
+                        ? "bg-secondary font-semibold text-foreground"
+                        : "text-muted-foreground hover:bg-secondary/70 hover:text-foreground",
+                    ].join(" ")}
+                  >
+                    {option.label}
+                  </Link>
+                );
+              })}
             </div>
           ) : null}
         </div>

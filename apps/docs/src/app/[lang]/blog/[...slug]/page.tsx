@@ -1,6 +1,7 @@
 import en from "@trainingloadai/messages/docs/en.json";
 import { HrvNumbersByAge } from "@/components/HrvNumbersByAge";
 import { HrvGuideLink } from "@/components/HrvGuideLink";
+import { zone2Guide } from "@/lib/zone-2-guide";
 import { notFound } from "next/navigation";
 import {
   blogAlternatesForSlug,
@@ -121,8 +122,8 @@ export async function generateMetadata(props: {
       images: [ogImage],
     },
     keywords:
-      slugPath === "hrv-numbers-by-age"
-        ? en.hrvNumbersByAge.metadata.keywords
+      slugPath === "zone-2-training-guide" || slugPath === "hrv-numbers-by-age"
+        ? page.data.tags
         : [
             ...(page.data.tags ?? []),
             "endurance training",
@@ -157,13 +158,26 @@ export default async function BlogPostPage(props: {
   const url = `${siteUrl}${canonicalPrefix}/blog/${slugPath}`;
 
   const isHrv = slugPath === "hrv-numbers-by-age";
+  const guide = slugPath === "zone-2-training-guide" ? zone2Guide : null;
   const isRunningElectrolytes = slugPath === "running-electrolytes";
   const isCompactToolBlog =
     isHrv ||
     slugPath === "how-many-miles-is-10000-steps" ||
     slugPath === "how-many-steps-in-a-mile" ||
     slugPath === "what-to-eat-before-running" ||
-    isRunningElectrolytes;
+    isRunningElectrolytes ||
+    guide !== null;
+
+  const headingSize = guide
+    ? "text-2xl leading-[1.08] sm:text-4xl"
+    : isCompactToolBlog
+      ? "text-3xl leading-[1.08] sm:text-4xl"
+      : "text-4xl leading-[1.02] sm:text-5xl md:text-6xl";
+  const bylineStyle = guide
+    ? "mt-3"
+    : isHrv
+      ? "mt-4 pt-3"
+      : `${isCompactToolBlog ? "mt-4 pt-3" : "mt-8 pt-5"} border-t border-neutral-300 dark:border-neutral-700`;
 
   const blogFaqItems: ReadonlyArray<{ question: string; answer: string }> =
     slugPath === "how-many-steps-in-a-mile"
@@ -323,9 +337,9 @@ export default async function BlogPostPage(props: {
           mainEntity: normalizeSchemaFaqItems(en.hrvNumbersByAge.faq),
         }),
       ])
-    : isRunningElectrolytes
+    : isRunningElectrolytes || guide
     ? schemaGraph([
-        webPageSchema({
+        guide ? null : webPageSchema({
           id: schemaId(url, "webpage"),
           url,
           name: page.data.title,
@@ -338,10 +352,10 @@ export default async function BlogPostPage(props: {
           ),
         }),
         {
-          "@type": "BlogPosting",
+          "@type": guide ? "Article" : "BlogPosting",
           "@id": schemaId(url, "article"),
           mainEntityOfPage: {
-            "@id": schemaId(url, "webpage"),
+            "@id": guide ? url : schemaId(url, "webpage"),
           },
           headline: page.data.title,
           description: page.data.description,
@@ -355,7 +369,7 @@ export default async function BlogPostPage(props: {
           },
           publisher: {
             "@type": "Organization",
-            name: "Trainingload.ai",
+            name: guide?.publisher ?? "Trainingload.ai",
             logo: {
               "@type": "ImageObject",
               url: `${siteUrl}/LOGO_LIGHT.svg`,
@@ -373,14 +387,14 @@ export default async function BlogPostPage(props: {
         breadcrumbSchema({
           id: schemaId(url, "breadcrumb"),
           items: [
-            { name: "Home", item: `${siteUrl}/` },
-            { name: "Blog", item: `${siteUrl}/blog` },
+            { name: guide?.home ?? "Home", item: `${siteUrl}/` },
+            { name: guide?.blog ?? "Blog", item: `${siteUrl}/blog` },
             { name: page.data.title, item: url },
           ],
         }),
         faqPageSchema({
           id: schemaId(url, "faq"),
-          mainEntity: normalizeSchemaFaqItems(blogFaqItems),
+          mainEntity: normalizeSchemaFaqItems(guide?.faq ?? blogFaqItems),
         }),
       ])
     : null;
@@ -516,7 +530,7 @@ export default async function BlogPostPage(props: {
             )}
 
           <h1
-            className={`max-w-4xl text-balance font-black tracking-[-0.04em] text-neutral-950 dark:text-white ${isCompactToolBlog ? "text-3xl leading-[1.08] sm:text-4xl" : "text-4xl leading-[1.02] sm:text-5xl md:text-6xl"}`}
+            className={`max-w-4xl text-balance font-black tracking-[-0.04em] text-neutral-950 dark:text-white ${headingSize}`}
           >
             {page.data.title}
           </h1>
@@ -528,7 +542,7 @@ export default async function BlogPostPage(props: {
           )}
 
           <div
-            className={`${isCompactToolBlog ? "mt-4 pt-3" : "mt-8 pt-5"} flex flex-wrap items-center gap-x-3 gap-y-2 ${isHrv ? "" : "border-t border-neutral-300 dark:border-neutral-700"} font-mono text-xs uppercase tracking-[0.07em] text-muted-foreground`}
+            className={`${bylineStyle} flex flex-wrap items-center gap-x-3 gap-y-2 font-mono text-xs uppercase tracking-[0.07em] text-muted-foreground`}
           >
             {date && (
               <time className="whitespace-nowrap" dateTime={date.toISOString()}>
@@ -588,7 +602,7 @@ export default async function BlogPostPage(props: {
           )}
         </div>
       </article>
-      {isCompactToolBlog && !isHrv ? (
+      {isCompactToolBlog && !guide && !isHrv ? (
         <ClientMessages
           locale="en"
           namespaces={["runningPaceCalculator", "calculatorProduct"]}

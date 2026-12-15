@@ -1,4 +1,5 @@
 import en from "@trainingloadai/messages/docs/en.json";
+import { zone2Guide } from "@/lib/zone-2-guide";
 import { loader } from "fumadocs-core/source";
 import { blog } from "@/.source";
 import { i18n, SEO_INDEXED_LANGUAGES } from "@/lib/i18n";
@@ -18,9 +19,11 @@ export const blogSource = loader({
   source: blog.toFumadocsSource?.() ?? blog,
 });
 
-// The MDX title identifies the message namespace for this interactive guide.
-// Resolve the same copy for the article, metadata and blog listings.
-function withBlogCopy(page: ReturnType<typeof blogSource.getPages>[number]) {
+// Resolve message-backed frontmatter for both the article and the blog index.
+function resolveBlogCopy(page: ReturnType<typeof blogSource.getPages>[number]) {
+  if (page.data.title === "zone2TrainingGuide.post.title") {
+    return { ...page, data: { ...page.data, ...zone2Guide.post } };
+  }
   if (page.data.title !== "hrvNumbersByAge") return page;
   const { title, metadata, author } = en.hrvNumbersByAge;
   return {
@@ -38,7 +41,7 @@ function withBlogCopy(page: ReturnType<typeof blogSource.getPages>[number]) {
 
 export function getNativeBlogPage(slug: string[], lang: string) {
   const page = blogSource.getPage(slug, lang);
-  return page?.path.startsWith(`${lang}/`) ? withBlogCopy(page) : undefined;
+  return page?.path.startsWith(`${lang}/`) ? resolveBlogCopy(page) : undefined;
 }
 
 export function getBlogPageWithFallback(slug: string[], lang: string) {
@@ -68,7 +71,7 @@ export function getBlogPageWithFallback(slug: string[], lang: string) {
 export function getNativeBlogPages(lang: string) {
   return [...blogSource.getPages(lang)]
     .filter((page) => page.path.startsWith(`${lang}/`))
-    .map(withBlogCopy);
+    .map(resolveBlogCopy);
 }
 
 export function getNativeBlogLanguages() {
