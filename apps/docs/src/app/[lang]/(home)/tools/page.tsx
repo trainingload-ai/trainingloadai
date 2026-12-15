@@ -1,3 +1,4 @@
+import { paceBandLink } from "@/lib/pace-band-link";
 import Link from "next/link";
 import { i18n } from "@/lib/i18n";
 import type { Metadata } from "next";
@@ -34,6 +35,7 @@ import {
 } from "lucide-react";
 import {
   absoluteAlternatesForPath,
+  isEnglishOnlyIndexedPath,
   localePrefix,
   withLocalePath,
   robotsForPublicPath,
@@ -185,6 +187,18 @@ export default async function ToolsPage({
           namespace: "stationaryBikeCalorieCalculator.hub",
         })
       : null;
+  const tGradePace =
+    lang === "en" && isEnglishOnlyIndexedPath("/grade-adjusted-pace-calculator")
+      ? await getTranslations({ locale: lang, namespace: "gradeAdjustedPaceCalculator.hub" })
+      : null;
+  const band = paceBandLink(lang);
+  const tSwimmingCalorie =
+    lang === "en"
+      ? await getTranslations({
+          locale: "en",
+          namespace: "swimmingCalorieCalculator.hub",
+        })
+      : null;
   const tAltitudePace =
     lang === "en"
       ? await getTranslations({
@@ -314,6 +328,26 @@ export default async function ToolsPage({
       docsLabel: toolDetails.runningPaceCalculator.docsLabel,
       featured: false,
     },
+    ...(band
+      ? [
+          {
+            key: "paceBandGenerator",
+            title: band.title,
+            description: band.description,
+            href: band.href,
+            icon: Target,
+            tone: toolTones.running,
+            signal: band.signal,
+            type: ui.training,
+            bestFor: band.bestFor,
+            output: band.output,
+            question: band.question,
+            docsHref: "/pace-charts",
+            docsLabel: band.docsLabel,
+            featured: false,
+          },
+        ]
+      : []),
     ...(tAltitudePace
       ? [
           {
@@ -330,6 +364,26 @@ export default async function ToolsPage({
             question: tAltitudePace("question"),
             docsHref: "/docs/metrics/pace/grade-adjusted-pace",
             docsLabel: tAltitudePace("docsLabel"),
+            featured: false,
+          },
+        ]
+      : []),
+    ...(tGradePace
+      ? [
+          {
+            key: "gradeAdjustedPaceCalculator",
+            title: tGradePace("title"),
+            description: tGradePace("description"),
+            href: "/grade-adjusted-pace-calculator",
+            icon: Mountain,
+            tone: toolTones.running,
+            signal: tGradePace("signal"),
+            type: ui.training,
+            bestFor: tGradePace("bestFor"),
+            output: tGradePace("output"),
+            question: tGradePace("question"),
+            docsHref: "/docs/metrics/pace/grade-adjusted-pace",
+            docsLabel: tGradePace("docsLabel"),
             featured: false,
           },
         ]
@@ -458,6 +512,26 @@ export default async function ToolsPage({
             question: tStationaryBikeCalorie("question"),
             docsHref: "/cycling-calorie-calculator",
             docsLabel: tStationaryBikeCalorie("docsLabel"),
+            featured: false,
+          },
+        ]
+      : []),
+    ...(tSwimmingCalorie
+      ? [
+          {
+            key: "swimmingCalorieCalculator",
+            title: tSwimmingCalorie("title"),
+            description: tSwimmingCalorie("description"),
+            href: "/swimming-calorie-calculator",
+            icon: Waves,
+            tone: toolTones.swim,
+            signal: tSwimmingCalorie("signal"),
+            type: ui.training,
+            bestFor: tSwimmingCalorie("bestFor"),
+            output: tSwimmingCalorie("output"),
+            question: tSwimmingCalorie("question"),
+            docsHref: "/css-calculator",
+            docsLabel: tSwimmingCalorie("docsLabel"),
             featured: false,
           },
         ]

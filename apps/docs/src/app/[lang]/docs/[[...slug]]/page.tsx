@@ -1,3 +1,5 @@
+import { GradePaceLink } from "@/components/GradePaceLink";
+import { HrvGuideLink } from "@/components/HrvGuideLink";
 import { getDocsPageTree, source } from "@/lib/source";
 import {
   DocsPage,
@@ -293,6 +295,9 @@ export default async function Page(props: {
       <DocsDescription className="max-w-3xl text-[15px] leading-7 text-muted-foreground md:text-base">
         {page.data.description}
       </DocsDescription>
+      {lang === "en" && docsPath === "/docs/metrics/pace/grade-adjusted-pace" && (
+        <GradePaceLink lang={lang} guide className="w-fit font-medium underline underline-offset-4" />
+      )}
       <div className="flex flex-wrap items-center gap-2 border-b border-border pb-6 pt-2">
         <LLMCopyButton key={markdownUrl} markdownUrl={markdownUrl} />
         <ViewOptions markdownUrl={`${getSiteUrl()}${markdownUrl}`} />
@@ -303,6 +308,7 @@ export default async function Page(props: {
             // DocsTitle already renders the page's single h1. Every docs MDX
             // file repeats its document title as a Markdown h1, so omit that
             // duplicate from the rendered article body.
+            HrvGuideLink: () => <HrvGuideLink lang={lang} />,
             h1: OmitDuplicateDocsTitle,
             // this allows you to link to other pages with relative file paths
             a: createRelativeLink(source, page),

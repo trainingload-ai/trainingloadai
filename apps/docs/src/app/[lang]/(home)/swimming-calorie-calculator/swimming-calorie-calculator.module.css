@@ -1,0 +1,46 @@
+.calculator,
+.calculator [role="tabpanel"] {
+  min-width: 0;
+}
+
+.calculator input,
+.select {
+  min-height: 2.625rem;
+}
+
+.select {
+  min-width: 0;
+  padding-inline: 0.65rem;
+  border-radius: var(--tl-radius-control);
+  background: var(--card);
+  color: var(--foreground);
+  font-size: 0.9rem;
+}
+
+.select:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+@media (max-width: 600px) {
+  .calculator [role="tab"] {
+    flex: 1;
+    padding-inline: 0.5rem;
+    white-space: normal;
+    justify-content: center;
+    text-wrap: balance;
+  }
+
+  .calculator [role="tablist"] {
+    width: 100%;
+  }
+
+  .calculator dd {
+    font-size: 1.15rem;
+    overflow-wrap: anywhere;
+  }
+
+  .calculator dl > div {
+    padding: 0.75rem;
+  }
+}

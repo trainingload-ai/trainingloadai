@@ -1,3 +1,4 @@
+import { paceBandLink } from "@/lib/pace-band-link";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -394,7 +395,9 @@ export default async function RaceTargetPacePage({
       }),
     ]);
 
+    const band = paceBandLink(lang);
     const relatedLinks: Array<readonly [string, string]> = [
+      ...(band ? ([[band.href, band.label]] as const) : []),
       ["/pace-charts/marathon", t("ui.relatedSection.links.marathonChart")],
       ...(cfg.slug === "3-45"
         ? ([
@@ -726,9 +729,11 @@ export default async function RaceTargetPacePage({
       : [];
     const tips = Array.isArray(tipsRaw) ? (tipsRaw as TargetTipCopy[]) : [];
     const faqs = Array.isArray(faqsRaw) ? (faqsRaw as TargetFaqCopy[]) : [];
-    const relatedLinks = Array.isArray(relatedRaw)
-      ? (relatedRaw as RelatedLinkItem[])
-      : [];
+    const band = paceBandLink(lang);
+    const relatedLinks = [
+      ...(band ? [{ href: band.href, label: band.label }] : []),
+      ...(Array.isArray(relatedRaw) ? (relatedRaw as RelatedLinkItem[]) : []),
+    ];
 
     const clientContent: HalfMarathonTargetClientContent = {
       shortLabel,

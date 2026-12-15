@@ -1,4 +1,5 @@
 import { ScrollableRegion } from "@/components/ScrollableRegion";
+import { zone2GuideLink } from "@/lib/zone-2-guide";
 import { ToolFaqList, ToolFaqItem } from "@/components/ToolPageLayout";
 import { ProductPreview } from "@/components/calculators/product-preview";
 import type { Metadata } from "next";
@@ -266,7 +267,9 @@ export default async function PowerZonesCalculatorPage({
     }),
   ]);
 
+  const guide = zone2GuideLink(lang);
   const relatedLinks = [
+    ...(guide ? [guide] : []),
     {
       href: `${prefix}/ftp-calculator`,
       label: tCommon("ftpCalculatorAction"),
