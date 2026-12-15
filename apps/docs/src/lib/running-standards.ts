@@ -487,7 +487,7 @@ export type RunningStandardEvaluation = {
   vdot: number | null;
   bostonQualifying: BostonQualifyingEvaluation | null;
   riegelPredictions: RiegelPredictionRow[];
-  highlightedTableAge: StandardsTableAge;
+  highlightedTableAge: StandardsTableAge | null;
   paceChartHref: string | null;
   trainingPlanHref: string | null;
   vdotHref: string;
@@ -563,7 +563,9 @@ export function evaluateRunningStandard(input: {
     vdot,
     bostonQualifying,
     riegelPredictions,
-    highlightedTableAge: nearestTableAge(safeAge, distanceId),
+    highlightedTableAge: config.exactTableAges
+      ? getTableAgesForDistance(distanceId).find((age) => age === safeAge) ?? null
+      : nearestTableAge(safeAge, distanceId),
     paceChartHref: buildPaceChartHrefForStandard(distanceId, ctaTargetSeconds),
     trainingPlanHref: buildTrainingPlanHrefForStandard(
       distanceId,

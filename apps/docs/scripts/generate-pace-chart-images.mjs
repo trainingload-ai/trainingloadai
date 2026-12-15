@@ -1,3 +1,4 @@
+import en from "@trainingloadai/messages/docs/en.json" with { type: "json" };
 import fs from "node:fs";
 import path from "node:path";
 import sharp from "sharp";
@@ -1051,28 +1052,21 @@ if (
     : isThreeK
       ? {
           fileName: "average-3k-time-by-age-chart.png",
-          kicker: "3K · 3,000 METERS (1.86 MILES · 7.5 LAPS) · RUNNING TIME STANDARDS",
-          title: "Average 3K (3000m) Time by Age & Gender",
-          subtitle:
-            "Good 3K and 3,000m run times (MM:SS) from Beginner to Elite · Sub-15 = 5:00/km (2:00/lap) · Sub-12 = 4:00/km (1:36/lap)",
-          banner:
-            "Adult 20–35 intermediate average: Men 13:55 (4:38/km) · Women 16:15 (5:25/km)   |   Beginner: 19–22 min   |   Ages 15–70+",
-          maleTitle: "MALE 3K STANDARDS (MM:SS)",
-          femaleTitle: "FEMALE 3K STANDARDS (MM:SS)",
+          ...en.runningStandards.distances["3k"].assets.chart,
           footerPath: "trainingload.ai/running-times/3k",
         }
       : {
-        fileName: "average-mile-time-by-age-chart.png",
-        kicker: "1 MILE · 1,609.344 METERS · ALL-OUT TIME STANDARDS",
-        title: "Average Mile Time by Age & Gender",
-        subtitle:
-          "All-out 1-mile standards (MM:SS) from Beginner to Elite · Everyday jogging pace averages 9:00–11:00 /mi",
-        banner:
-          "Adult 20–35 intermediate average: Men 6:38 · Women 7:44   |   WMA-style age progression across ages 15–70+",
-        maleTitle: "MALE 1-MILE STANDARDS (MM:SS)",
-        femaleTitle: "FEMALE 1-MILE STANDARDS (MM:SS)",
-        footerPath: "trainingload.ai/running-times/1-mile",
-      };
+          fileName: "average-mile-time-by-age-chart.png",
+          kicker: "1 MILE · 1,609.344 METERS · ALL-OUT TIME STANDARDS",
+          title: "Average Mile Time by Age & Gender",
+          subtitle:
+            "All-out 1-mile standards (MM:SS) from Beginner to Elite · Everyday jogging pace averages 9:00–11:00 /mi",
+          banner:
+            "Adult 20–35 intermediate average: Men 6:38 · Women 7:44   |   WMA-style age progression across ages 15–70+",
+          maleTitle: "MALE 1-MILE STANDARDS (MM:SS)",
+          femaleTitle: "FEMALE 1-MILE STANDARDS (MM:SS)",
+          footerPath: "trainingload.ai/running-times/1-mile",
+        };
   const maleRows = buildStandardsTableRows(distanceId, "male");
   const femaleRows = buildStandardsTableRows(distanceId, "female");
   const width = 1200;
@@ -1089,7 +1083,7 @@ if (
     "Inter, ui-sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif";
   const mono =
     "ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace";
-  const headers = ["AGE", "BEG", "NOV", "INT", "ADV", "ELITE"];
+  const headers = chartSpec.headers ?? ["AGE", "BEG", "NOV", "INT", "ADV", "ELITE"];
   const colOffsets = [20, 146, 232, 318, 404, 524];
 
   const renderPanel = (title, rows, startX, clipId) => {
@@ -1168,7 +1162,7 @@ if (
       "femaleClip",
     ),
     `<text x="${padX}" y="${height - 26}" font-family="${sans}" font-size="13.5" font-weight="600" fill="#52525B">${escapeXml(chartSpec.footerPath)}</text>`,
-    `<text x="${width - padX}" y="${height - 26}" text-anchor="end" font-family="${sans}" font-size="13.5" font-weight="500" fill="#71717A">BEG = Beginner · NOV = Novice · INT = Intermediate · ADV = Advanced · Free printable reference</text>`,
+    `<text x="${width - padX}" y="${height - 26}" text-anchor="end" font-family="${sans}" font-size="13.5" font-weight="500" fill="#71717A">${escapeXml(chartSpec.legend ?? "BEG = Beginner · NOV = Novice · INT = Intermediate · ADV = Advanced · Free printable reference")}</text>`,
     `</svg>`,
   ].join("\n");
 

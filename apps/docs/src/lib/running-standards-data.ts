@@ -209,6 +209,7 @@ export type RunningStandardsDistanceConfig = {
   >;
   milestones?: ReadonlyArray<RunningStandardsMilestone>;
   tableAges?: readonly StandardsTableAge[];
+  exactTableAges?: boolean;
 };
 
 export const RUNNING_STANDARDS_DISTANCES: Readonly<
@@ -258,6 +259,7 @@ export const RUNNING_STANDARDS_DISTANCES: Readonly<
     path: "/running-times/3k",
     chartImagePath: "/images/charts/average-3k-time-by-age-chart.png",
     ogImagePath: "/og/running-times-3k.png",
+    exactTableAges: true,
     distanceMeters: 3000,
     distanceMiles: 3000 / 1609.344,
     distanceKm: 3,
@@ -589,10 +591,11 @@ export function buildStandardsTableRows(
   gender: RunningStandardsGender,
 ): StandardsTableRow[] {
   const ages = getTableAgesForDistance(distanceId);
+  const { exactTableAges } = getDistanceConfig(distanceId);
   const lastAge = ages[ages.length - 1];
   return ages.map((age) => ({
     age,
-    isPlusBracket: age === lastAge,
+    isPlusBracket: !exactTableAges && age === lastAge,
     benchmarks: getAgeTierBenchmarks(distanceId, gender, age),
   }));
 }

@@ -20164,15 +20164,17 @@
         },
         "standardsSection": {
           "h2": "3K (3000m) Running Time Standards by Age & Gender",
-          "intro": "These 3K and 3,000m time standards cover five ability levels from Beginner to Elite across ages 15 to 70+. Prime adult baselines apply through ages 20–35 and scale smoothly by age using WMA-style progression factors.",
-          "maleHeading": "Male 3K Times by Age (15–70+)",
-          "maleCaption": "Male 3K and 3000m running time standards in minutes and seconds by age bracket across Beginner, Novice, Intermediate, Advanced, and Elite levels.",
-          "femaleHeading": "Female 3K Times by Age (15–70+)",
-          "femaleCaption": "Female 3K and 3000m running time standards in minutes and seconds by age bracket across Beginner, Novice, Intermediate, Advanced, and Elite levels.",
-          "tableFootnote": "Beginner reflects newer runners completing a steady 3K without walking; Novice represents regular recreational runners; Intermediate marks consistent multi-day training (13:55 men / 16:15 women); Advanced indicates competitive club speed; Elite reflects strong regional or collegiate 3,000m standards.",
-          "chartHeading": "Printable 3K (3000m) Time Standards Chart (15–70+)",
+          "intro": "The calculator grades your 3K using your exact age from 15 to 80. The tables show reference times every five years from 15 to 70. Only a row matching your age and gender is highlighted. The last row applies to age 70 alone.",
+          "exactAgeNote": "{gender}, age {age} · Intermediate standard {time}",
+          "selectedRowBadge": "Your age",
+          "maleHeading": "Male 3K Times by Age (15–70)",
+          "maleCaption": "Male 3K reference times (MM:SS) for the ages shown, from Beginner to Elite",
+          "femaleHeading": "Female 3K Times by Age (15–70)",
+          "femaleCaption": "Female 3K reference times (MM:SS) for the ages shown, from Beginner to Elite",
+          "tableFootnote": "Beginner means completing a steady 3K without walking. Novice reflects regular recreational running. For ages 20–35, the Intermediate benchmarks are 13:55 for men and 16:15 for women. Advanced and Elite reflect competitive club and regional racing. We estimate times for other ages using WMA-style age factors.",
+          "chartHeading": "Printable 3K (3000m) Time Standards Chart (15–70)",
           "chartAlt": "Average 3K and 3000m running time chart by age and gender from beginner to elite",
-          "chartCaption": "Side-by-side Male and Female 3K (3000m) running time standards from age 15 to 70+ across Beginner, Novice, Intermediate, Advanced, and Elite tiers.",
+          "chartCaption": "The printable chart shows reference times at five-year intervals from age 15 to 70. Age 30 is highlighted as an example. Use the calculator for other ages up to 80.",
           "chartDownload": "Download 3K standards chart PNG (1200 × 900)"
         },
         "milestonesSection": {
@@ -20287,13 +20289,41 @@
         "schema": {
           "appName": "3K (3000m) Running Time Standards Calculator",
           "featureList": [
-            "Check 3K and 3000m running ability tier by age (15–70+) and gender from Beginner to Elite",
+            "Check your 3K (3000m) tier by exact age (15–80) and gender, from Beginner to Elite",
             "Calculate instant per-km pace, per-mile pace, and 400m track lap split for a 3K run",
             "Compute WMA-style age-graded percentage, peer percentile, and next-tier gap",
             "Calculate equivalent Daniels-Gilbert VDOT score from a 3,000m finish time",
             "Project equivalent 5K, 10K, half marathon, and marathon times with Riegel's formula",
             "Browse full SSR Male and Female 3K standards tables and Sub-18 to Sub-10 track lap benchmarks"
           ]
+        },
+        "assets": {
+          "chart": {
+            "kicker": "3K · 3,000 METERS (1.86 MILES · 7.5 LAPS) · RUNNING TIME STANDARDS",
+            "title": "Average 3K (3000m) Time by Age & Gender",
+            "subtitle": "3K benchmarks (MM:SS) from Beginner to Elite · Reference ages 15–70 · Age 30 highlighted as an example",
+            "banner": "Intermediate times for ages 20–35 · Men 13:55 (4:38/km) · Women 16:15 (5:25/km) · Beginner range 19–22 min",
+            "maleTitle": "MALE 3K STANDARDS (MM:SS)",
+            "femaleTitle": "FEMALE 3K STANDARDS (MM:SS)",
+            "headers": ["AGE", "BEG", "NOV", "INT", "ADV", "ELITE"],
+            "legend": "BEG = Beginner · NOV = Novice · INT = Intermediate · ADV = Advanced · Free printable reference"
+          },
+          "og": {
+            "kicker": "RUNNING STANDARDS",
+            "title": ["Average 3K Time", "By Age & Gender"],
+            "description": "1.86 miles (7.5 laps) · Good 3000m times & VDOT",
+            "screenTitle": "400m lap pace and 3K finish time",
+            "resultLabel": "INTERMEDIATE STANDARD",
+            "metric": "13:55",
+            "unit": "MEN · 20–35",
+            "detail": "Women 16:15 · 7.5 laps on a 400m track",
+            "tabs": ["1.86 MI", "400M LAPS", "VDOT"],
+            "paceRows": [
+              ["2:24/lap", "18:00", 0.81],
+              ["2:00/lap", "15:00", 0.675],
+              ["1:36/lap", "12:00", 0.54]
+            ]
+          }
         }
       },
       "5k": {

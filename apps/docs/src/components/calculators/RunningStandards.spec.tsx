@@ -672,6 +672,88 @@ describe("<RunningStandards />", () => {
     }
   });
 
+  it.each([
+    ["58", "16:30", "16:22", "Novice → Intermediate"],
+    ["68", "18:30", "18:26", "Novice → Intermediate"],
+    ["70", "18:56", "18:56", "Intermediate → Advanced"],
+    ["75", "20:00", "20:27", "Intermediate → Advanced"],
+  ])(
+    "shows the exact 3K standard for age %s and marks only a matching reference row",
+    async (age, time, standard, tier) => {
+      vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+      const container = document.createElement("div");
+      const root = createRoot(container);
+      try {
+        await act(async () =>
+          root.render(wrap(<RunningStandards distanceId="3k" />)),
+        );
+        const ageInput = container.querySelector<HTMLInputElement>(
+          'input[name="running-standards-age"]',
+        )!;
+        const timeInput = container.querySelector<HTMLInputElement>(
+          'input[name="running-standards-time"]',
+        )!;
+        await act(async () => {
+          setInputValue(ageInput, age);
+          setInputValue(timeInput, time);
+        });
+        expect(
+          container.querySelector('[data-testid="tier-summary"]')?.textContent,
+        ).toBe(tier);
+        const tables = container.querySelector("#standards-tables")!;
+        const active = () =>
+          tables.querySelectorAll('[data-active-age="true"]');
+        expect(
+          [...active()].map((row) => row.getAttribute("data-age-row")),
+        ).toEqual(age === "70" ? ["70"] : []);
+        const note = tables.querySelector('[aria-live="polite"]');
+        expect(note?.textContent).toBe(
+          `Male, age ${age} · Intermediate standard ${standard}`,
+        );
+        expect(tables.textContent).not.toContain("Your bracket");
+        expect(tables.textContent).not.toContain("70+");
+        if (age === "70") {
+          const row = active()[0];
+          expect(row.closest("table")?.getAttribute("data-gender-table")).toBe(
+            "male",
+          );
+          expect(row.querySelector('th[scope="row"]')?.textContent).toContain(
+            "Your age",
+          );
+          expect(row.querySelectorAll("td")[2].textContent).toBe("18:56");
+          const femaleButton = [
+            ...container.querySelectorAll<HTMLButtonElement>(
+              '[data-slot="tool-choice-group"] button',
+            ),
+          ].find((button) => button.textContent?.includes("Female"))!;
+          await act(async () => femaleButton.click());
+          expect(note?.textContent).toBe(
+            "Female, age 70 · Intermediate standard 22:06",
+          );
+          expect(active()).toHaveLength(1);
+          const femaleRow = active()[0];
+          expect(
+            femaleRow.closest("table")?.getAttribute("data-gender-table"),
+          ).toBe("female");
+          expect(femaleRow.getAttribute("data-age-row")).toBe("70");
+          expect(femaleRow.querySelectorAll("td")[2].textContent).toBe("22:06");
+        }
+        await act(async () => setInputValue(timeInput, "99:99"));
+        expect(active()).toHaveLength(0);
+        expect(note?.textContent).toBe("");
+        await act(async () => {
+          setInputValue(timeInput, time);
+          setInputValue(ageInput, "");
+        });
+        expect(active()).toHaveLength(0);
+        expect(note?.textContent).toBe("");
+      } finally {
+        await act(async () => root.unmount());
+        vi.unstubAllGlobals();
+      }
+    },
+  );
+
   it("renders default 3K Male / 30 / 14:00 profile with 400m lap split, 12-row tables, and custom km predictor CTA", () => {
     const html = renderToStaticMarkup(
       wrap(<RunningStandards distanceId="3k" />),
@@ -716,6 +798,11 @@ describe("<RunningStandards />", () => {
     expect(
       decodeURIComponent(chartImg?.getAttribute("src") ?? ""),
     ).toContain("/images/charts/average-3k-time-by-age-chart.png");
+    const captions = doc.querySelectorAll("table[data-gender-table] caption");
+    expect(captions).toHaveLength(2);
+    for (const caption of captions) {
+      expect(caption.textContent).toContain("for the ages shown");
+    }
     expect(chartImg?.getAttribute("alt")).toBe(
       "Average 3K and 3000m running time chart by age and gender from beginner to elite",
     );

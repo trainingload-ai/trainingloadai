@@ -1,3 +1,4 @@
+import en from "@trainingloadai/messages/docs/en.json";
 import { localePrefix, seoIndexedLanguagesForPath } from "@/lib/locale-url";
 
 export type LlmToolPage = {
@@ -470,10 +471,9 @@ export const llmFreeToolPages: LlmToolPage[] = [
       "Check all-out 1-mile running time standards by age (15–70+) and gender across Beginner to Elite levels, with instant age-graded score, equivalent Daniels VDOT, and Riegel 5K/10K/half/marathon predictions.",
   },
   {
-    title: "Average 3K Run Time by Age & Gender (Good 3K / 3000m Times)",
+    title: en.runningStandards.distances["3k"].metadata.title,
     path: "/running-times/3k",
-    description:
-      "Learn how long a 3K is in miles (1.86 miles / 3,000 meters / 7.5 laps on a 400m track) and check good 3K & 3000m running time standards by age (15–70+) and gender from Beginner to Elite, with per-km, per-mile, and 400m lap splits, Sub-18 to Sub-10 benchmarks, equivalent Daniels VDOT, and Riegel race predictions.",
+    description: en.runningStandards.distances["3k"].metadata.description,
   },
   {
     title: "Average 5K Time by Age & Gender (Good & Fast 5K Standards)",

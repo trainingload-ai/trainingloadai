@@ -5,6 +5,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { NextIntlClientProvider } from "next-intl";
 import { describe, expect, it, vi } from "vitest";
 import en from "@trainingloadai/messages/docs/en.json";
+import { llmFreeToolPages } from "@/lib/llms-catalog";
 import {
   ENGLISH_ONLY_INDEXED_PATHS,
   isEnglishOnlyIndexedPath,
@@ -90,6 +91,11 @@ describe("/running-times/3k page & SEO contract", () => {
   it("enforces English-only indexing, returns notFound for non-EN locales, and renders full SSR HTML + @graph JSON-LD", async () => {
     expect(ENGLISH_ONLY_INDEXED_PATHS).toContain("/running-times/3k");
     expect(isEnglishOnlyIndexedPath("/running-times/3k")).toBe(true);
+    expect(llmFreeToolPages).toContainEqual({
+      path: "/running-times/3k",
+      title: copy.metadata.title,
+      description: copy.metadata.description,
+    });
     expect(pageSource).toContain('if (lang !== "en") notFound();');
 
     for (const nonEn of ["zh", "ja", "de"]) {
@@ -139,8 +145,12 @@ describe("/running-times/3k page & SEO contract", () => {
       "How Long Is a 3K in Miles &amp; How Long Does It Take?",
     );
     expect(html).toContain("3K (3000m) Running Time Standards by Age &amp; Gender");
-    expect(html).toContain("Male 3K Times by Age (15–70+)");
-    expect(html).toContain("Female 3K Times by Age (15–70+)");
+    expect(html).toContain("Male 3K Times by Age (15–70)");
+    expect(html).toContain("Female 3K Times by Age (15–70)");
+    expect(html).toContain("your exact age");
+    expect(html).toContain("Male, age 30 · Intermediate standard 13:55");
+    expect(html).not.toContain("70+");
+    expect(html).not.toContain("Your bracket");
     expect(html).toContain(
       "Popular 3K Benchmarks: Sub-18, Sub-15, Sub-12 &amp; Sub-10 (Plus 400m Lap Splits)",
     );
@@ -250,6 +260,15 @@ describe("/running-times/3k page & SEO contract", () => {
   });
 
   it("ships both the 1200x900 chart PNG and 1200x630 OG PNG on disk", () => {
+    expect(copy.assets.chart.subtitle).toContain("Reference ages 15–70");
+    expect(JSON.stringify(copy.assets.chart)).not.toContain("70+");
+    const svg = readFileSync(
+      resolve(process.cwd(), "public/og/running-times-3k.svg"),
+      "utf8",
+    );
+    expect(svg).toContain(copy.assets.og.screenTitle);
+    expect(svg).toContain("2:00/lap");
+    expect(svg).toContain("15:00");
     const chartPath = resolve(
       process.cwd(),
       "public/images/charts/average-3k-time-by-age-chart.png",

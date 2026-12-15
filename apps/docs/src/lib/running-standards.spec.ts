@@ -17,6 +17,7 @@ import {
   getAgeFactor,
   getAgeTierBenchmarks,
   getBostonQualifyingBracket,
+  getDistanceConfig,
   nearestTableAge,
   parseTimeToSeconds,
   predictRiegelRaceTimes,
@@ -940,7 +941,53 @@ describe("running-standards math engine", () => {
     expect(intermediate?.nextTier).toBe("advanced");
   });
 
-  it("matches adult 20-35 baseline 3K standards and preserves age-curve monotonicity across 15-70+", () => {
+  it.each([
+    [58, "16:30", "16:22", "novice", null],
+    [68, "18:30", "18:26", "novice", null],
+    [70, "18:57", "18:56", "novice", 70],
+    [70, "18:56", "18:56", "intermediate", 70],
+    [75, "20:00", "20:27", "intermediate", null],
+  ] as const)(
+    "grades a %i-year-old's %s 3K using only their own age",
+    (age, time, threshold, tier, highlightedTableAge) => {
+      const result = evaluateRunningStandard({
+        distanceId: "3k",
+        gender: "male",
+        age,
+        timeSeconds: parseTimeToSeconds(time)!,
+      });
+      expect(result?.tier).toBe(tier);
+      expect(formatDurationClock(result!.benchmarks.intermediate)).toBe(
+        threshold,
+      );
+      expect(result?.highlightedTableAge).toBe(highlightedTableAge);
+    },
+  );
+
+  it("retains the existing reference rows for other running distances", () => {
+    for (const distanceId of [
+      "1-mile",
+      "5k",
+      "10k",
+      "half-marathon",
+      "marathon",
+    ] as const) {
+      const { defaultInput } = getDistanceConfig(distanceId);
+      const result = evaluateRunningStandard({
+        ...defaultInput,
+        distanceId,
+        age: 80,
+      });
+      const lastAge = distanceId === "marathon" ? 75 : 70;
+      expect(result?.highlightedTableAge).toBe(lastAge);
+      expect(buildStandardsTableRows(distanceId, "male").at(-1)).toMatchObject({
+        age: lastAge,
+        isPlusBracket: true,
+      });
+    }
+  });
+
+  it("matches adult 20-35 baseline 3K standards and preserves age-curve monotonicity across 15-70", () => {
     const male30 = getAgeTierBenchmarks("3k", "male", 30);
     expect({
       beginner: formatTimeMMSS(male30.beginner),
@@ -975,7 +1022,7 @@ describe("running-standards math engine", () => {
       const rows = buildStandardsTableRows("3k", gender);
       expect(rows).toHaveLength(TABLE_AGES.length);
       expect(rows.map((r) => r.age)).toEqual([...TABLE_AGES]);
-      expect(rows[rows.length - 1].isPlusBracket).toBe(true);
+      expect(rows.at(-1)).toMatchObject({ age: 70, isPlusBracket: false });
 
       // Every row has strictly faster tiers from beginner -> elite
       for (const row of rows) {
