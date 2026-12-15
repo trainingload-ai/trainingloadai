@@ -41,7 +41,7 @@ type AnalyticsRange = "30d" | "90d" | "ytd";
 
 export type PmcRange = "7d" | "14d" | "30d";
 
-export const DEFAULT_PMC_RANGE: PmcRange = "30d";
+export const DEFAULT_PMC_RANGE: PmcRange = "7d";
 
 type DeepAnalyticsRangeLabelKey =
   | "range7d"

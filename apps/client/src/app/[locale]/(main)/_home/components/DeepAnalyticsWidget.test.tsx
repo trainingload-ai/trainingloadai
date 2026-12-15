@@ -117,6 +117,7 @@ describe("DeepAnalyticsWidget i18n (Standards:S13)", () => {
       }),
     ];
     expect(pmcRangeButtons).toHaveLength(3);
+    expect(pmcRangeButtons[0]).toHaveAttribute("aria-pressed", "true");
     expect(
       screen.queryByRole("button", {
         name: jaMessages.V2HomePage.deepAnalytics.range90d,
@@ -222,7 +223,7 @@ describe("DeepAnalyticsWidget i18n (Standards:S13)", () => {
 });
 
 describe("Item 283: PMC curve 7d / 14d / 30d time range alignment", () => {
-  it("renders 7天 / 14天 / 30天 in fixed order, defaults to 30天, and queries exact windows on switch", () => {
+  it("renders 7天 / 14天 / 30天 in fixed order, defaults to 7天, and queries exact windows on switch", () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date("2026-12-15T08:00:00Z"));
 
@@ -270,27 +271,18 @@ describe("Item 283: PMC curve 7d / 14d / 30d time range alignment", () => {
 
     const buttons = screen.getAllByRole("button");
     expect(buttons.map((b) => b.textContent)).toEqual(["7天", "14天", "30天"]);
-    expect(buttons[0]).toHaveAttribute("aria-pressed", "false");
-    expect(buttons[1]).toHaveAttribute("aria-pressed", "false");
-    expect(buttons[2]).toHaveAttribute("aria-pressed", "true");
-    expect(dataMocks.usePMCData).toHaveBeenLastCalledWith({
-      startDate: "2026-11-16",
-      endDate: "2026-12-15",
-    });
-    expect(screen.getByText("51.8")).toBeInTheDocument();
-    expect(screen.getByTestId("pure-pmc-chart")).toHaveAttribute(
-      "data-point-count",
-      "2",
-    );
-
-    fireEvent.click(buttons[0]);
     expect(buttons[0]).toHaveAttribute("aria-pressed", "true");
+    expect(buttons[1]).toHaveAttribute("aria-pressed", "false");
     expect(buttons[2]).toHaveAttribute("aria-pressed", "false");
     expect(dataMocks.usePMCData).toHaveBeenLastCalledWith({
       startDate: "2026-12-09",
       endDate: "2026-12-15",
     });
     expect(screen.getByText("54.2")).toBeInTheDocument();
+    expect(screen.getByTestId("pure-pmc-chart")).toHaveAttribute(
+      "data-point-count",
+      "2",
+    );
 
     fireEvent.click(buttons[1]);
     expect(buttons[1]).toHaveAttribute("aria-pressed", "true");
@@ -303,25 +295,36 @@ describe("Item 283: PMC curve 7d / 14d / 30d time range alignment", () => {
 
     fireEvent.click(buttons[2]);
     expect(buttons[2]).toHaveAttribute("aria-pressed", "true");
+    expect(buttons[1]).toHaveAttribute("aria-pressed", "false");
     expect(dataMocks.usePMCData).toHaveBeenLastCalledWith({
       startDate: "2026-11-16",
       endDate: "2026-12-15",
     });
     expect(screen.getByText("51.8")).toBeInTheDocument();
+
+    fireEvent.click(buttons[0]);
+    expect(buttons[0]).toHaveAttribute("aria-pressed", "true");
+    expect(buttons[2]).toHaveAttribute("aria-pressed", "false");
+    expect(dataMocks.usePMCData).toHaveBeenLastCalledWith({
+      startDate: "2026-12-09",
+      endDate: "2026-12-15",
+    });
+    expect(screen.getByText("54.2")).toBeInTheDocument();
   });
 
-  it("smoothly falls back legacy 90d/ytd/invalid range values to 30d without unselected state or crash", () => {
+  it("smoothly falls back legacy 90d/ytd/invalid range values to 7d without unselected state or crash", () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date("2026-12-15T08:00:00Z"));
 
     expect(normalizePmcRange("7d")).toBe("7d");
     expect(normalizePmcRange("14d")).toBe("14d");
     expect(normalizePmcRange("30d")).toBe("30d");
-    expect(normalizePmcRange("90d")).toBe("30d");
-    expect(normalizePmcRange("ytd")).toBe("30d");
-    expect(normalizePmcRange("invalid")).toBe("30d");
-    expect(normalizePmcRange(undefined)).toBe("30d");
+    expect(normalizePmcRange("90d")).toBe("7d");
+    expect(normalizePmcRange("ytd")).toBe("7d");
+    expect(normalizePmcRange("invalid")).toBe("7d");
+    expect(normalizePmcRange(undefined)).toBe("7d");
 
+    expect(inferPmcRangeFromDates(undefined, undefined)).toBe("7d");
     expect(inferPmcRangeFromDates("2026-12-09", "2026-12-15")).toBe("7d");
     expect(inferPmcRangeFromDates("2026-12-02", "2026-12-15")).toBe("14d");
     expect(inferPmcRangeFromDates("2026-11-16", "2026-12-15")).toBe("30d");
@@ -362,12 +365,12 @@ describe("Item 283: PMC curve 7d / 14d / 30d time range alignment", () => {
         </NextIntlClientProvider>,
       );
 
-      expect(screen.getByRole("button", { name: "30d" })).toHaveAttribute(
+      expect(screen.getByRole("button", { name: "7d" })).toHaveAttribute(
         "aria-pressed",
         "true",
       );
       expect(dataMocks.usePMCData).toHaveBeenLastCalledWith({
-        startDate: "2026-11-16",
+        startDate: "2026-12-09",
         endDate: "2026-12-15",
       });
       unmount();
@@ -378,16 +381,16 @@ describe("Item 283: PMC curve 7d / 14d / 30d time range alignment", () => {
         <DeepAnalyticsWidget
           metricKey="pmcCombined"
           title="PMC"
-          initialRange="7d"
+          initialRange="30d"
         />
       </NextIntlClientProvider>,
     );
-    expect(screen.getByRole("button", { name: "7d" })).toHaveAttribute(
+    expect(screen.getByRole("button", { name: "30d" })).toHaveAttribute(
       "aria-pressed",
       "true",
     );
     expect(dataMocks.usePMCData).toHaveBeenLastCalledWith({
-      startDate: "2026-12-09",
+      startDate: "2026-11-16",
       endDate: "2026-12-15",
     });
   });
