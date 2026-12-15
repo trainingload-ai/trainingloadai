@@ -776,15 +776,15 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/tools/page.tsx",
-          "line": 592
+          "line": 619
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/tools/page.tsx",
-          "line": 610
+          "line": 637
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/tools/page.tsx",
-          "line": 648
+          "line": 675
         }
       ],
       "capability": "web-asset-or-tooling",
@@ -3340,7 +3340,7 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/tools/page.tsx",
-          "line": 628
+          "line": 655
         }
       ],
       "capability": "web-asset-or-tooling",
@@ -3435,6 +3435,10 @@
         {
           "file": "apps/docs/src/app/[lang]/(home)/converter/page.tsx",
           "line": 92
+        },
+        {
+          "file": "apps/docs/src/app/[lang]/(home)/cooper-test-calculator/page.tsx",
+          "line": 48
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/couch-to-5k-training-plan/page.tsx",
@@ -4178,7 +4182,7 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/vo2-max-calculator/page.tsx",
-          "line": 474
+          "line": 481
         }
       ],
       "capability": "web-asset-or-tooling",

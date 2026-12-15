@@ -428,6 +428,22 @@ describe("locale proxy", () => {
     }
   });
 
+  it("serves /cooper-test-calculator in English with HTTP 200 despite a non-English NEXT_LOCALE cookie", () => {
+    for (const locale of ["zh", "ja", "de"]) {
+      const response = proxy(
+        new NextRequest("https://www.trainingload.ai/cooper-test-calculator", {
+          headers: { cookie: `NEXT_LOCALE=${locale}` },
+        }),
+        event,
+      ) as Response;
+      expect(response.status).toBe(200);
+      expect(response.headers.get("location")).toBeNull();
+      expect(response.headers.get("x-middleware-rewrite")).toBe(
+        "https://www.trainingload.ai/en/cooper-test-calculator",
+      );
+    }
+  });
+
   it("serves /running-times/half-marathon in English with HTTP 200 despite a non-English NEXT_LOCALE cookie", () => {
     for (const locale of ["de", "zh", "ja"]) {
       const response = proxy(

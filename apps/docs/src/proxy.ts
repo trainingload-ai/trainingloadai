@@ -163,6 +163,7 @@ export default function proxy(request: NextRequest, event: NextFetchEvent) {
         pathname !== "/docs/guide/strava-alternative-for-training-load" &&
         pathname !== "/docs/guide/chatgpt-and-claude-alternative-for-training-load" &&
         pathname !== "/age-grading-calculator" &&
+        pathname !== "/cooper-test-calculator" &&
         pathname !== "/watts-per-kg-calculator" &&
         pathname !== "/ironman-training-plan" &&
         pathname !== "/triathlon-training-plan" &&
