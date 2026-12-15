@@ -61,10 +61,13 @@ async function type(name: string, value: string) {
     el.dispatchEvent(new Event("input", { bubbles: true }));
   });
 }
-async function click(label: string) {
-  const button = Array.from(container.querySelectorAll("button")).find(
+function buttonNamed(label: string) {
+  return Array.from(container.querySelectorAll("button")).find(
     (el) => el.textContent === label,
   )!;
+}
+async function click(label: string) {
+  const button = buttonNamed(label);
   await act(async () => {
     button.dispatchEvent(
       new MouseEvent("mousedown", { bubbles: true, button: 0 }),
@@ -108,6 +111,124 @@ describe("swim inputs", () => {
     expect(window.location.hash).toBe("#calculator");
     expect(window.history.state).toEqual(historyState);
   });
+  it.each([
+    ["50m", "75", "75 m · 1.5 lengths · 1.5 min", "11 kcal", "9 kcal"],
+    [
+      "25yd",
+      "1760",
+      "1,760 yd · 70.4 lengths · 35.2 min",
+      "250 kcal",
+      "207 kcal",
+    ],
+  ])(
+    "keeps the exact %s pool distance until the swimmer enters whole lengths",
+    async (pool, distance, summary, gross, net) => {
+      await render(`?mode=laps&pool=${pool}&utm_source=swim#calculator`);
+      await click("Distance");
+      await type("amount", distance);
+      const shared = window.location.href;
+      expect(shared).toContain(`distance=${distance}`);
+      for (let i = 0; i < 2; i++) {
+        expect(container.textContent).toContain(summary);
+        expect(container.querySelector("dd")?.textContent).toBe(gross);
+        expect(container.querySelectorAll("dd")[1].textContent).toBe(net);
+        await click("Lengths");
+        expect(field("amount").value).toBe("");
+        expect(container.querySelector("dl")).toBeNull();
+        expect(buttonNamed("Copy link").disabled).toBe(true);
+        expect(window.location.href).toBe(shared);
+        const hint = field("amount").getAttribute("aria-describedby")!;
+        expect(document.getElementById(hint)?.textContent).toContain(
+          "whole lengths",
+        );
+        await click("Distance");
+        expect(field("amount").value).toBe(distance);
+        expect(window.location.href).toBe(shared);
+        expect(buttonNamed("Copy link").disabled).toBe(false);
+      }
+      await click("Lengths");
+      await type("amount", "1.5");
+      await act(async () => field("amount").blur());
+      expect(field("amount").getAttribute("aria-invalid")).toBe("true");
+      expect(buttonNamed("Copy link").disabled).toBe(true);
+      expect(window.location.href).toBe(shared);
+      await type("amount", "4");
+      expect(buttonNamed("Copy link").disabled).toBe(false);
+      expect(window.location.search).toContain("lengths=4");
+      expect(window.location.search).not.toContain("distance=");
+      await click("Distance");
+      expect(field("amount").value).toBe(pool === "50m" ? "200" : "100");
+      expect(container.querySelector("dd")?.textContent).toBe(
+        pool === "50m" ? "28 kcal" : "14 kcal",
+      );
+    },
+  );
+
+  it("clears a pending distance on reset and never invents a swim from empty lengths", async () => {
+    await render("?mode=laps&pool=50m&distance=75");
+    await click("Lengths");
+    await click("Reset");
+    await click("By Laps / Pool Distance");
+    expect(field("amount").value).toBe("60");
+    await type("amount", "");
+    await click("Distance");
+    expect(field("amount").value).toBe("");
+    expect(buttonNamed("Copy link").disabled).toBe(true);
+    expect(container.querySelector("dl")).toBeNull();
+  });
+
+  it.each(["75.50", "150.00"])(
+    "restores the literal shared distance %s after reloading and changing entry modes",
+    async (distance) => {
+      const search = `?mode=laps&pool=50m&distance=${distance}&pace=2%3A00`;
+      await render(search);
+      const metrics = container.querySelector("dl")!.textContent;
+      expect(window.location.search).toBe(search);
+      await click("Lengths");
+      expect(field("amount").value).toBe(distance === "150.00" ? "3" : "");
+      if (distance === "150.00") {
+        expect(container.querySelector("dl")!.textContent).toBe(metrics);
+        expect(window.location.search).toContain("lengths=3");
+      }
+      await click("Distance");
+      expect(field("amount").value).toBe(distance);
+      expect(container.querySelector("dl")!.textContent).toBe(metrics);
+      expect(window.location.search).toBe(search);
+    },
+  );
+
+  it.each([
+    ["", "lb", "kg", "70", "154.324"],
+    ["?unit=lbs&weight=160", "kg", "lb", "160", "72.575"],
+  ])(
+    "preserves a cleared weight through both unit switches from %s",
+    async (search, other, original, weight, converted) => {
+      await render(search);
+      const initial = window.location.search;
+      const calories = container.querySelector("dd")!.textContent;
+      await type("weight", "");
+      await act(async () => field("weight").blur());
+      for (const unit of [other, original]) {
+        await click(unit);
+        expect(field("weight").value).toBe("");
+        expect(field("weight").getAttribute("aria-invalid")).toBe("true");
+        expect(container.querySelector("dl")).toBeNull();
+        expect(buttonNamed("Copy link").disabled).toBe(true);
+        expect(window.location.search).toBe(initial);
+      }
+      await type("weight", weight);
+      expect(field("weight").getAttribute("aria-invalid")).toBe("false");
+      expect(container.querySelector("dd")!.textContent).toBe(calories);
+      expect(buttonNamed("Copy link").disabled).toBe(false);
+      await click(other);
+      expect(field("weight").value).toBe(converted);
+      expect(container.querySelector("dd")!.textContent).toBe(calories);
+      expect(new URLSearchParams(window.location.search).get("weight")).toBe(
+        converted,
+      );
+    },
+  );
+
   it("uses identical numeric bounds for conversion, error text and native range validation", async () => {
     await render();
     await type("weight", "29");

@@ -19,6 +19,7 @@ export type SwimInputs = {
   pool: Pool;
   measure: "lengths" | "distance";
   amount: string;
+  originalDistance: string;
   pace: string;
 };
 
@@ -31,10 +32,12 @@ export const defaults: SwimInputs = {
   pool: "25m",
   measure: "lengths",
   amount: "60",
+  originalDistance: "",
   pace: "2:00",
 };
 
 type Bounds = readonly [number, number];
+const DECIMAL = /^\d+(?:\.\d+)?$/;
 
 function inRange(value: number, [min, max]: Bounds) {
   return value >= min && value <= max;
@@ -51,6 +54,7 @@ function paceSeconds(value: string) {
 }
 
 export function changeWeight(inputs: SwimInputs, unit: WeightUnit) {
+  if (!inputs.weight.trim()) return { unit, weight: "" };
   const kg = weightToKg(Number(inputs.weight), inputs.unit);
   const next = unit === "kg" ? kg : kgToLbs(kg);
   const bounds = SWIM_LIMITS[unit];
@@ -70,12 +74,32 @@ export function changeMeasure(
 ) {
   const length = inputs.pool === "25yd" ? 25 : POOL_METERS[inputs.pool];
   const value = Number(inputs.amount);
-  const lengths = measure === "lengths";
-  const amount = clamp(
-    lengths ? Math.round(value / length) : value * length,
-    poolLimits(inputs.pool, lengths),
-  );
-  return { measure, amount };
+  const lengthBounds = poolLimits(inputs.pool, true);
+  if (measure === "lengths") {
+    const count = value / length;
+    return {
+      measure,
+      amount: validAmount(count, lengthBounds, true) ? String(count) : "",
+      originalDistance: inputs.amount,
+    };
+  }
+
+  // A partial length has no exact whole-length representation. Keep the
+  // swimmer's text until a different, valid length count replaces it.
+  const distance = value * length;
+  const original = inputs.originalDistance;
+  return {
+    measure,
+    amount:
+      validAmount(value, lengthBounds, true) && distance !== Number(original)
+        ? String(distance)
+        : original,
+    originalDistance: "",
+  };
+}
+
+function validAmount(value: number, bounds: Bounds, whole: boolean) {
+  return inRange(value, bounds) && (!whole || Number.isInteger(value));
 }
 
 export function evaluateSwim(input: SwimInputs) {
@@ -89,10 +113,7 @@ export function evaluateSwim(input: SwimInputs) {
   const invalid = {
     weight: !inRange(weight, SWIM_LIMITS[unit]),
     minutes: mode === "time" && !inRange(minutes, SWIM_LIMITS.minutes),
-    amount:
-      mode === "laps" &&
-      (!inRange(amount, amountBounds) ||
-        (lengths && !Number.isInteger(amount))),
+    amount: mode === "laps" && !validAmount(amount, amountBounds, lengths),
     pace: mode === "laps" && !inRange(pace, SWIM_LIMITS.paceSeconds),
   };
   const kg = weightToKg(weight, unit);
@@ -132,7 +153,7 @@ export function readSwimInputs(params: URLSearchParams): SwimInputs {
   };
   const readNumber = (key: string, fallback: string) => {
     const raw = params.get(key);
-    return raw && /^\d+(?:\.\d+)?$/.test(raw) ? raw : fallback;
+    return raw && DECIMAL.test(raw) ? raw : fallback;
   };
   input.weight = readNumber(
     "weight",
@@ -169,7 +190,10 @@ export function swimSearch(input: SwimInputs, current: string) {
   if (input.mode === "laps") {
     params.set("mode", "laps");
     params.set("pool", input.pool);
-    params.set(input.measure, String(Number(input.amount)));
+    params.set(
+      input.measure,
+      DECIMAL.test(input.amount) ? input.amount : String(Number(input.amount)),
+    );
     params.set("pace", input.pace);
   } else if (input.minutes !== defaults.minutes)
     params.set("minutes", String(Number(input.minutes)));

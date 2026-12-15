@@ -322,7 +322,9 @@ export function SwimmingCalorieCalculatorClient() {
               amountBounds,
               amountError,
               undefined,
-              t("fields.lapHint"),
+              lengths && !input.amount && input.originalDistance
+                ? t("fields.wholeLengthsHint")
+                : t("fields.lapHint"),
             )}
           </div>
           {field(

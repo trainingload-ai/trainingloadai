@@ -24536,6 +24536,7 @@
         "pace": "Pace per 100 {unit}",
         "paceHint": "Use m:ss or seconds.",
         "lapHint": "One lap here means one length. A round trip counts as two.",
+        "wholeLengthsHint": "Enter whole lengths or switch back to Distance to keep your original swim.",
         "weightError": "Enter a weight from {min} to {max} {unit}.",
         "minutesError": "Enter {min} to {max} minutes.",
         "lengthsError": "Enter {min} to {max} whole lengths.",
