@@ -16,6 +16,37 @@ import {
 import { SEO_METADATA_LIMITS, seoDisplayUnits } from "./seo-metadata";
 
 describe("marathon-target-paces", () => {
+  it("computes exact 2:55:00 paces, safe sub-2:55 buffers, and key checkpoints", () => {
+    const cfg = MARATHON_TARGET_CONFIGS["2-55"];
+    const metrics = getMarathonTargetMetrics(cfg.targetSeconds);
+
+    expect(metrics.finishClock).toBe("2:55:00");
+    expect(metrics.exactPacePerKm).toBe("4:08.8");
+    expect(metrics.exactPacePerMile).toBe("6:40.5");
+    expect(metrics.roundedPacePerKm).toBe("4:09");
+    expect(metrics.roundedPacePerMile).toBe("6:40");
+    expect(metrics.speedKph).toBe("14.47");
+    expect(metrics.speedMph).toBe("8.99");
+    expect(metrics.halfwayClock).toBe("1:27:30");
+    expect(cfg.vdotApprox).toBe(55.4);
+    expect(
+      metrics.checkpoints.map(({ key, elapsed }) => ({ key, elapsed })),
+    ).toEqual([
+      { key: "5k", elapsed: "20:44" },
+      { key: "10k", elapsed: "41:28" },
+      { key: "half", elapsed: "1:27:30" },
+      { key: "30k", elapsed: "2:04:25" },
+      { key: "40k", elapsed: "2:45:54" },
+      { key: "finish", elapsed: "2:55:00" },
+    ]);
+    expect(formatClock(metrics.secPerKm * 15)).toBe("1:02:13");
+    expect(formatClock(metrics.secPerKm * 25)).toBe("1:43:41");
+    expect(formatClock(metrics.secPerKm * 35)).toBe("2:25:10");
+    // Safe buffers: 4:08/km (248s) -> 2:54:24 (10464s, 36s cushion); 6:40/mi (400s) -> 2:54:47 (10487s floor, 13s cushion)
+    expect(Math.round(248 * MARATHON_KM)).toBe(10464);
+    expect(Math.floor(400 * MARATHON_MILES)).toBe(10487);
+  });
+
   it("computes exact Sub-3 (2:59:59) paces without premature rounding", () => {
     const cfg = MARATHON_TARGET_CONFIGS["3-00"];
     const metrics = getMarathonTargetMetrics(cfg.targetSeconds);
@@ -110,6 +141,30 @@ describe("marathon-target-paces", () => {
   });
 
   it("computes strategy-aware halfway times so negative split summary matches first half", () => {
+    expect(
+      formatClock(
+        getMarathonTargetHalfwaySeconds(
+          MARATHON_TARGET_CONFIGS["2-55"],
+          "even",
+        ),
+      ),
+    ).toBe("1:27:30");
+    expect(
+      formatClock(
+        getMarathonTargetHalfwaySeconds(
+          MARATHON_TARGET_CONFIGS["2-55"],
+          "negative",
+        ),
+      ),
+    ).toBe("1:28:15");
+    expect(
+      formatClock(
+        getMarathonTargetHalfwaySeconds(
+          MARATHON_TARGET_CONFIGS["2-55"],
+          "buffer",
+        ),
+      ),
+    ).toBe("1:27:12");
     expect(
       formatClock(
         getMarathonTargetHalfwaySeconds(
@@ -219,6 +274,36 @@ describe("marathon-target-paces", () => {
     expect(bufferKm.at(-1)?.displayElapsedSec).toBe(14346);
   });
 
+  it("generates 2-55 even (2:55:00), negative (1:28:15 / 1:26:35 -> 2:54:50), and buffer (2:54:24) splits", () => {
+    const cfg = MARATHON_TARGET_CONFIGS["2-55"];
+    const evenMiles = buildMarathonTargetSplits(cfg, "mi", "even");
+    const evenKm = buildMarathonTargetSplits(cfg, "km", "even");
+    const negKm = buildMarathonTargetSplits(cfg, "km", "negative");
+    const bufferKm = buildMarathonTargetSplits(cfg, "km", "buffer");
+
+    expect(evenMiles).toHaveLength(27);
+    expect(evenMiles.at(-1)?.displayElapsedSec).toBe(10500);
+    expect(evenKm).toHaveLength(43);
+    expect(formatClock(evenKm[4].displayElapsedSec)).toBe("20:44");
+    expect(formatClock(evenKm[9].displayElapsedSec)).toBe("41:28");
+    expect(formatClock(evenKm[14].displayElapsedSec)).toBe("1:02:13");
+    expect(formatClock(evenKm[24].displayElapsedSec)).toBe("1:43:41");
+    expect(formatClock(evenKm[29].displayElapsedSec)).toBe("2:04:25");
+    expect(formatClock(evenKm[34].displayElapsedSec)).toBe("2:25:10");
+    expect(formatClock(evenKm[39].displayElapsedSec)).toBe("2:45:54");
+    expect(formatClock(evenKm.at(-1)!.displayElapsedSec)).toBe("2:55:00");
+
+    expect(negKm).toHaveLength(43);
+    expect(negKm.at(-1)?.displayElapsedSec).toBe(10490);
+    expect(cfg.negativeFirstHalfSec).toBe(5295);
+    expect(
+      getMarathonTargetTotalSeconds(cfg, "negative") - cfg.negativeFirstHalfSec,
+    ).toBe(5195);
+    expect(negKm[20].elapsedSec).toBeGreaterThan(evenKm[20].elapsedSec);
+
+    expect(bufferKm.at(-1)?.displayElapsedSec).toBe(10464);
+  });
+
   it("generates 3-45 even (3:45:00), negative (1:53:30 / 1:51:20 -> 3:44:50), and buffer (3:44:20) splits", () => {
     const cfg = MARATHON_TARGET_CONFIGS["3-45"];
     const evenMiles = buildMarathonTargetSplits(cfg, "mi", "even");
@@ -281,6 +366,11 @@ describe("marathon-target-paces", () => {
       expect(existsSync(resolve(publicDir, cfg.ogImage.slice(1)))).toBe(true);
     }
 
+    expect(MARATHON_TARGET_CONFIGS["2-55"].siblingSlugs).toEqual(["3-00"]);
+    expect(MARATHON_TARGET_CONFIGS["3-00"].siblingSlugs).toEqual([
+      "2-55",
+      "3-30",
+    ]);
     expect(MARATHON_TARGET_CONFIGS["3-30"].siblingSlugs).toEqual([
       "3-00",
       "3-45",

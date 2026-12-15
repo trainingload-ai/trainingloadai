@@ -2218,6 +2218,11 @@ if (process.argv.includes("--marathon-targets")) {
 
   const targets = [
     {
+      slug: "2-55",
+      file: "2-55-marathon-pace-chart-quick.png",
+      title: "2:55 MARATHON",
+    },
+    {
       slug: "3-00",
       file: "sub-3-marathon-pace-chart-quick.png",
       title: "SUB-3 MARATHON",

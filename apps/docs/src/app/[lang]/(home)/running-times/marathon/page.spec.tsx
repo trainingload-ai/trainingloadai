@@ -235,6 +235,11 @@ describe("/running-times/marathon page & SEO contract", () => {
   it("verifies zero broken internal links and zero hardcoded prose in TS/TSX", () => {
     expect(
       copy.related.items.some(
+        (item) => item.href === "/pace-charts/marathon/2-55",
+      ),
+    ).toBe(true);
+    expect(
+      copy.related.items.some(
         (item) => item.href === "/pace-charts/marathon/3-45",
       ),
     ).toBe(true);

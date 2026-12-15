@@ -210,6 +210,22 @@ describe("sitemap", () => {
       ),
     ).toBe(false);
 
+    const marathon255 = entries.find(
+      (entry) =>
+        entry.url === "https://www.trainingload.ai/pace-charts/marathon/2-55",
+    );
+    expect(marathon255).toBeDefined();
+    expect(marathon255?.priority).toBe(0.8);
+    expect(marathon255?.alternates?.languages).toEqual({
+      en: "https://www.trainingload.ai/pace-charts/marathon/2-55",
+      "x-default": "https://www.trainingload.ai/pace-charts/marathon/2-55",
+    });
+    expect(
+      entries.some((entry) =>
+        entry.url.endsWith("/zh/pace-charts/marathon/2-55"),
+      ),
+    ).toBe(false);
+
     const marathon345 = entries.find(
       (entry) =>
         entry.url === "https://www.trainingload.ai/pace-charts/marathon/3-45",
