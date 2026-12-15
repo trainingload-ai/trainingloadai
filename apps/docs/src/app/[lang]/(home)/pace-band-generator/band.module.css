@@ -354,9 +354,10 @@
   }
 }
 @media print {
+  /* Other calculator stylesheets can add global landscape rules after this one. */
   @page paceWristband {
-    size: A4 portrait;
-    margin: 10mm;
+    size: A4 portrait !important;
+    margin: 10mm !important;
   }
   :global(body):has(.sheets) {
     page: paceWristband;
