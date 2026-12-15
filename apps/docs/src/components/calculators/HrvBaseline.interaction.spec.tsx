@@ -42,18 +42,79 @@ afterEach(() => {
 });
 
 it("labels the example and compares only matching readings", () => {
+  expect(
+    document.querySelector('[role="status"]')?.getAttribute("aria-atomic"),
+  ).toBe("true");
   expect(result()).toContain("-9.4%");
   expect(result()).toContain("37.9");
   for (const control of document.querySelectorAll("input,select")) {
     expect((control as HTMLInputElement).labels?.length).toBe(1);
   }
   act(() => input("matched").click());
+  enter("today", "60");
+  enter("today", "58");
+  expect(input("matched").checked).toBe(false);
   expect(result()).not.toContain("%");
   expect(result()).toContain(copy.noMatch);
   enter("baseline", "");
   expect(result()).toContain(copy.noBaseline);
   expect(input("baseline").required).toBe(false);
 });
+
+it.each(["initial", "restored"])(
+  "does not reconfirm retyped readings from the %s example",
+  (start) => {
+    if (start === "restored") {
+      enter("today", "42");
+      act(() => document.querySelector("button")!.click());
+    }
+    const checkbox = input("matched");
+    expect(checkbox.checked).toBe(true);
+    expect(result()).toContain("-9.4%");
+    enter("age", "64");
+    expect(checkbox.checked).toBe(false);
+    expect(result()).not.toContain("%");
+    enter("today", "");
+    enter("baseline", "");
+    enter("today", "58");
+    for (const value of ["63", "64", "64.0"]) {
+      enter("baseline", value);
+      expect(checkbox.checked, value).toBe(false);
+      expect(result(), value).toContain(copy.noMatch);
+      expect(result(), value).not.toContain("%");
+      expect(result(), value).not.toContain("-6 ms");
+    }
+    act(() => checkbox.click());
+    expect(result()).toContain("-9.4%");
+    expect(result()).toContain("-6 ms");
+    enter("today", "");
+    expect(checkbox.checked).toBe(false);
+    expect(result()).not.toContain("%");
+    enter("baseline", "");
+    enter("today", "60");
+    enter("baseline", "50");
+    expect(checkbox.checked).toBe(false);
+    expect(result()).toContain(copy.noMatch);
+    expect(result()).not.toContain("%");
+  },
+);
+
+it.each([
+  ["today", "60"],
+  ["baseline", "64.0"],
+])(
+  "requires fresh confirmation when replacing %s in a confirmed pair",
+  (name, value) => {
+    enter("baseline", "50");
+    act(() => input("matched").click());
+    expect(result()).toContain("+16%");
+    enter(name, value);
+    expect(input("matched").checked).toBe(false);
+    expect(result()).toContain(copy.noMatch);
+    expect(result()).not.toContain("%");
+    expect(result()).not.toContain("+8 ms");
+  },
+);
 
 it.each([
   ["age", "35.5", copy.ageError],
@@ -70,6 +131,9 @@ it.each([
     document.getElementById(field.getAttribute("aria-describedby")!)
       ?.textContent,
   ).toBe(error);
+  act(() => input("matched").click());
+  expect(result()).toContain(copy.invalid);
+  expect(result()).not.toContain("%");
   enter(name, "30");
   expect(field.getAttribute("aria-invalid")).toBe("false");
   expect(field.hasAttribute("aria-describedby")).toBe(false);
@@ -81,6 +145,9 @@ it.each([
 ])(
   "clears readings on switching to %s and suppresses ECG comparisons",
   (method, note) => {
+    enter("today", "60");
+    act(() => input("matched").click());
+    expect(result()).toContain("-6.3%");
     const select = document.querySelector("select")!;
     act(() => {
       select.value = method;
@@ -88,6 +155,7 @@ it.each([
     });
     expect(input("today").value).toBe("");
     expect(input("baseline").value).toBe("");
+    expect(input("matched").checked).toBe(false);
     enter("today", "58");
     enter("baseline", "50");
     expect(result()).toContain(note);
@@ -97,6 +165,8 @@ it.each([
     expect(result()).toContain("+16%");
     expect(location.search).toBe("");
     act(() => document.querySelector("button")!.click());
+    expect(select.value).toBe("ecg");
+    expect(input("matched").checked).toBe(true);
     expect(result()).toContain("-9.4%");
   },
 );

@@ -19,10 +19,10 @@ export function HrvBaseline() {
   const ageLabel = useTranslations("hrvNumbersByAge.age");
   const [method, setMethod] = useState("ecg");
   const [values, setValues] = useState(example);
-  const [confirmed, setMatched] = useState<boolean>();
-  const matched =
-    confirmed ??
-    (values.today === example.today && values.baseline === example.baseline);
+  const [confirmation, setConfirmation] = useState<
+    "example" | "unconfirmed" | "confirmed"
+  >("example");
+  const matched = confirmation !== "unconfirmed";
   const [blurred, setBlurred] = useState<
     Partial<Record<keyof typeof example, boolean>>
   >({});
@@ -59,6 +59,9 @@ export function HrvBaseline() {
           onBlur={() => setBlurred({ ...blurred, [name]: true })}
           onChange={(event) => {
             setValues({ ...values, [name]: event.target.value });
+            if (name !== "age" || confirmation === "example") {
+              setConfirmation("unconfirmed");
+            }
           }}
           className={control + " tabular-nums"}
         />
@@ -95,7 +98,7 @@ export function HrvBaseline() {
               setMethod(event.target.value);
               setValues({ ...values, today: "", baseline: "" });
               setBlurred({ age: blurred.age });
-              setMatched(false);
+              setConfirmation("unconfirmed");
             }}
           >
             {methods.map((key) => (
@@ -120,7 +123,11 @@ export function HrvBaseline() {
             name="matched"
             className="size-5 shrink-0 accent-foreground focus-visible:outline-2 focus-visible:outline-offset-2"
             checked={matched}
-            onChange={(event) => setMatched(event.target.checked)}
+            onChange={(event) =>
+              setConfirmation(
+                event.target.checked ? "confirmed" : "unconfirmed",
+              )
+            }
           />
           {t("same")}
         </label>
@@ -130,7 +137,7 @@ export function HrvBaseline() {
           onClick={() => {
             setMethod("ecg");
             setValues(example);
-            setMatched(undefined);
+            setConfirmation("example");
             setBlurred({});
           }}
         >
