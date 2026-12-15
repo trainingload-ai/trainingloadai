@@ -13,7 +13,13 @@ function createService() {
   const prisma = {
     oauthConsent: { findMany: jest.fn<() => Promise<unknown[]>>() },
     mcpCapabilityAudit: {
-      findMany: jest.fn<() => Promise<unknown[]>>().mockResolvedValue([]),
+      findMany: jest
+        .fn<
+          (args: {
+            where: { clientFingerprint: { in: string[] } };
+          }) => Promise<unknown[]>
+        >()
+        .mockResolvedValue([]),
     },
     $transaction: jest.fn(async (callback: (client: typeof tx) => unknown) =>
       callback(tx),
@@ -64,6 +70,41 @@ describe('OAuthAuthorizationsService', () => {
         },
       ],
     });
+  });
+
+  it('shows only usage since the current consent, including before a scope change', async () => {
+    const { service, prisma } = createService();
+    const createdAt = new Date('2026-12-15T14:30:00Z');
+    const updatedAt = new Date('2026-12-15T14:34:00Z');
+    prisma.oauthConsent.findMany.mockResolvedValue(
+      ['reconnected', 'reduced', 'at-boundary'].map((clientId) => ({
+        clientId,
+        scopes: ['activity:read'],
+        createdAt,
+        updatedAt,
+        client: { name: 'Google', accessTokens: [], refreshTokens: [] },
+      })),
+    );
+    prisma.mcpCapabilityAudit.findMany.mockImplementation(async ({ where }) => {
+      const [old, reduced, boundary] = where.clientFingerprint.in;
+      return [
+        {
+          clientFingerprint: old,
+          occurredAt: new Date('2026-12-15T12:46:00Z'),
+        },
+        {
+          clientFingerprint: reduced,
+          occurredAt: new Date('2026-12-15T14:32:00Z'),
+        },
+        { clientFingerprint: boundary, occurredAt: createdAt },
+      ];
+    });
+
+    expect((await service.list('user-1')).authorizations).toMatchObject([
+      { clientId: 'reconnected', lastMcpUsedAt: null },
+      { clientId: 'reduced', lastMcpUsedAt: '2026-12-15T14:32:00.000Z' },
+      { clientId: 'at-boundary', lastMcpUsedAt: '2026-12-15T14:30:00.000Z' },
+    ]);
   });
 
   it('does not mix API credentials into a resource-specific consent', async () => {

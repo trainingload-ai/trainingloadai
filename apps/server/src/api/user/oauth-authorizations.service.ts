@@ -123,7 +123,11 @@ export class OAuthAuthorizationsService {
         });
         for (const audit of latest) {
           const authorization = byFingerprint.get(audit.clientFingerprint);
-          if (authorization) {
+          // A client ID can survive revocation and a new consent.
+          if (
+            authorization &&
+            audit.occurredAt.getTime() >= Date.parse(authorization.authorizedAt)
+          ) {
             authorization.lastMcpUsedAt = audit.occurredAt.toISOString();
           }
         }
