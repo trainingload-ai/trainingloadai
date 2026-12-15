@@ -1,3 +1,4 @@
+import en from "@trainingloadai/messages/docs/en.json" with { type: "json" };
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -13,6 +14,10 @@ const brandIconCardDataUri = `data:image/png;base64,${(
     .toBuffer()
 ).toString("base64")}`;
 const brandIconSquareDataUri = `data:image/png;base64,${brandIconSource.toString("base64")}`;
+
+const enMessages = JSON.parse(
+  await readFile(resolve(currentDir, "../../../packages/messages/docs/en.json"), "utf8"),
+);
 
 const assets = {
   "lactate-curve-calculator": {
@@ -212,6 +217,14 @@ const assets = {
     detail: "Men 6:38 · Women 7:44 · Ages 15–70+",
     preview: "pace",
     tabs: ["STANDARDS", "VDOT", "5K PRED"],
+  },
+  "running-times-3k": {
+    ...en.runningStandards.distances["3k"].assets.og,
+    preview: "pace",
+  },
+  "running-times-3-mile": {
+    ...en.runningStandards.distances["3-mile"].assets.og,
+    preview: "pace",
   },
   "running-times-5k": {
     kicker: "RUNNING STANDARDS",
@@ -532,6 +545,10 @@ const assets = {
     preview: "power",
     tabs: ["SPEED", "STATIONARY", "WATTS (KJ)"],
   },
+  "swimming-calorie-calculator": {
+    ...enMessages.swimmingCalorieCalculator.og,
+    preview: "power",
+  },
   "stationary-bike-calorie-calculator": {
     kicker: "INDOOR CYCLING TOOL",
     title: ["Stationary Bike", "Calorie Calculator"],
@@ -641,13 +658,14 @@ const text = (value, x, y, options = {}) => {
   return `<text x="${x}" y="${y}" fill="${fill}" fill-opacity="${opacity}" font-family="Inter, ui-sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans SC', 'Noto Sans JP', Arial, sans-serif" font-size="${size}" font-weight="${weight}" text-anchor="${anchor}" letter-spacing="${spacing}">${escapeXml(value)}</text>`;
 };
 
-function barsPreview(type) {
+function barsPreview(type, paceRows) {
   if (type === "pace") {
-    return [
+    const rows = paceRows ?? [
       ["5K", "18:42", 0.88],
       ["10K", "38:52", 0.76],
       ["21K", "1:26", 0.64],
-    ]
+    ];
+    return rows
       .map(([label, value, width], index) => {
         const y = 120 + index * 55;
         return `<rect x="28" y="${y}" width="430" height="38" rx="12" fill="#F1F5F4"/>
@@ -711,7 +729,7 @@ function mainVisualization(asset) {
         .join("")}`;
   }
   if (["zones", "pace"].includes(asset.preview))
-    return barsPreview(asset.preview);
+    return barsPreview(asset.preview, asset.paceRows);
 
   if (asset.preview === "route") {
     return `<rect x="28" y="110" width="430" height="152" rx="18" fill="#E7F1EE"/>
@@ -772,7 +790,7 @@ function miniPanel(asset) {
         ${text(label, x + 72.5, 213, { size: label.length > 8 ? 11 : 13, weight: 900, fill: "#0B241E", anchor: "middle" })}`;
     })
     .join("");
-  return `${text("RESULT", 28, 48, { size: 12, weight: 900, fill: "#64748B", spacing: 2 })}
+  return `${text(asset.resultLabel ?? "RESULT", 28, 48, { size: 12, weight: 900, fill: "#64748B", spacing: 2 })}
     ${text(asset.metric, 28, 105, { size: asset.metric.length > 4 ? 42 : 52, weight: 900 })}
     ${text(asset.unit, 180, 102, { size: 14, weight: 850, fill: "#0F766E" })}
     ${text(asset.detail, 28, 143, { size: 15, fill: "#64748B" })}

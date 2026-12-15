@@ -1,3 +1,4 @@
+import { paceBandLink } from "@/lib/pace-band-link";
 import { ToolFaqItem } from "@/components/ToolPageLayout";
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
@@ -9,6 +10,7 @@ import {
   robotsForPublicPath,
 } from "@/lib/locale-url";
 import { TrackedLink } from "@/components/TrackedLink";
+import { hasPaceReferences } from "./reference-locales";
 import { RunningPaceCalculatorClient } from "./client";
 import { RunningPaceAppPromo } from "./promo";
 import { PaceEducation } from "./education";
@@ -48,6 +50,7 @@ export async function generateMetadata({
   const seo = optimizeSeoText({
     locale: lang,
     context: "calculator",
+    optimizeShortDescription: !hasPaceReferences(lang),
     title: t("title"),
     description: t("description"),
   });
@@ -84,8 +87,8 @@ export default async function RunningPaceCalculatorPage({
   params: Promise<{ lang: string }>;
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
-  const initialInputs = readPaceCalculatorInputs(await searchParams);
   const { lang } = await params;
+  const initialInputs = readPaceCalculatorInputs(await searchParams, lang);
   const rawSiteUrl =
     process.env.NEXT_PUBLIC_BASE_URL ?? "https://www.trainingload.ai";
   const siteUrl = rawSiteUrl.replace(/\/+$/, "");
@@ -170,6 +173,17 @@ export default async function RunningPaceCalculatorPage({
         })
         .filter((group) => group.items.length > 0)
     : [];
+  // These four plain-text answers keep the same order in the HTML and FAQPage.
+  if (hasPaceReferences(lang)) {
+    const marathon = faqGroups.find((group) => group.id === "marathon");
+    const half = faqGroups.find((group) => group.id === "half-marathon");
+    if (marathon?.items[2] && half?.items[2] && pageFaq[3]) {
+      const [subFour] = marathon.items.splice(2, 1);
+      const [subTwo] = half.items.splice(2, 1);
+      const [speed] = pageFaq.splice(3, 1);
+      pageFaq.unshift(subFour, subTwo, speed);
+    }
+  }
   const allFaqItems = [
     ...pageFaq,
     ...faqGroups.flatMap((group) =>
@@ -268,7 +282,9 @@ export default async function RunningPaceCalculatorPage({
         })
       : null;
 
+  const band = paceBandLink(lang);
   const related: readonly (readonly [string, string])[] = [
+    ...(band ? ([[band.href, band.label]] as const) : []),
     [`${prefix}/5k-training-plan`, tPage("related.fiveK")],
     [`${prefix}/10k-training-plan`, tPage("related.tenK")],
     [`${prefix}/half-marathon-training-plan`, tPage("related.half")],

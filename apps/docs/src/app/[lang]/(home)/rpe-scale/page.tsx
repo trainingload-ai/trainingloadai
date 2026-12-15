@@ -1,3 +1,4 @@
+import { HrvGuideLink } from "@/components/HrvGuideLink";
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
@@ -716,6 +717,7 @@ export default async function RpeScalePage({
                     </Link>
                   ))}
                 </div>
+                <HrvGuideLink lang={lang} className="mt-5 inline-block font-medium underline underline-offset-4" />
               </section>
             </article>
           </div>

@@ -37,6 +37,7 @@ import {
 import { heartRateZonesHref } from "@/lib/zone-tool-links";
 import {
   buildZone2ShareSearch,
+  parseZone2Input,
   ZONE2_EXAMPLE,
   type Zone2Inputs,
 } from "./share-inputs";
@@ -83,7 +84,10 @@ export function Zone2HeartRateCalculatorClient({
     example,
   };
 
-  const maxHr = useMemo(() => parsePositiveNumber(maxHrText), [maxHrText]);
+  const maxHr = useMemo(
+    () => parseZone2Input(maxHrText, method),
+    [maxHrText, method],
+  );
   const restHr = useMemo(() => parsePositiveNumber(restHrText), [restHrText]);
   const lthr = useMemo(() => parsePositiveNumber(lthrText), [lthrText]);
   const age = useMemo(() => parsePositiveNumber(ageText), [ageText]);
