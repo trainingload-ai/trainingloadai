@@ -1,0 +1,123 @@
+// @vitest-environment jsdom
+
+import { act } from "react";
+import { createRoot, type Root } from "react-dom/client";
+import { NextIntlClientProvider } from "next-intl";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import en from "@trainingloadai/messages/docs/en.json";
+import { CustomHeader } from "./CustomHeader";
+import { LocalePreferenceSync } from "./LocalePreferenceSync";
+import { LocaleSuggestion } from "./LocaleSuggestion";
+
+const push = vi.fn();
+vi.mock("next/navigation", () => ({
+  useParams: () => ({ lang: "en" }),
+  usePathname: () => location.pathname,
+  useSearchParams: () => new URLSearchParams(location.search),
+  useRouter: () => ({ push }),
+}));
+
+let root: Root;
+beforeEach(() => {
+  vi.useFakeTimers();
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  vi.stubGlobal("matchMedia", () => ({
+    matches: false,
+    addEventListener() {},
+    removeEventListener() {},
+  }));
+  vi.spyOn(navigator, "languages", "get").mockReturnValue(["zh-CN"]);
+  localStorage.setItem("preferred-locale", "ja");
+  document.cookie = "NEXT_LOCALE=ja; Path=/";
+  root = createRoot(document.body.appendChild(document.createElement("div")));
+});
+
+afterEach(async () => {
+  await act(async () => root.unmount());
+  document.body.replaceChildren();
+  history.replaceState(null, "", "/");
+  localStorage.clear();
+  document.cookie = "NEXT_LOCALE=; Max-Age=0; Path=/";
+  push.mockClear();
+  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
+  vi.useRealTimers();
+});
+
+async function visit(path: string) {
+  history.replaceState(null, "", path + "?q=1#faq");
+  await act(async () => {
+    root.render(
+      <NextIntlClientProvider locale="en" messages={en} timeZone="UTC">
+        <LocalePreferenceSync />
+        <LocaleSuggestion />
+        <CustomHeader />
+      </NextIntlClientProvider>,
+    );
+  });
+  await act(async () => {
+    vi.advanceTimersByTime(1000);
+  });
+}
+
+const desktop = 'button[aria-label="Language: EN"]';
+const mobile = 'button[aria-controls="mobile-language-options"]';
+const button = (selector: string) =>
+  document.querySelector<HTMLButtonElement>(selector);
+const click = async (selector: string) =>
+  act(async () => button(selector)!.click());
+
+it.each([
+  "/running-times/3k",
+  "/running-times/3-mile",
+  "/cooper-test-calculator",
+])(
+  "keeps %s in English without changing the visitor's language preference",
+  async (path) => {
+    await visit(path);
+    await click('[aria-controls="site-mobile-menu"]');
+    expect.soft(button(desktop)).toBeNull();
+    expect.soft(button(mobile)).toBeNull();
+    expect.soft(document.querySelector("aside [role=status]")).toBeNull();
+    expect.soft(localStorage.getItem("preferred-locale")).toBe("ja");
+    expect.soft(document.cookie).toContain("NEXT_LOCALE=ja");
+    expect(push).not.toHaveBeenCalled();
+  },
+);
+
+it("restores the menu and browser suggestion on an available non-indexed translation", async () => {
+  await visit("/running-times/3k");
+  await visit("/pace-charts/5k");
+  expect(button(desktop)).not.toBeNull();
+  await click('[aria-controls="site-mobile-menu"]');
+  await click(mobile);
+  expect(
+    document.querySelector(
+      '#mobile-language-options a[href="/zh/pace-charts/5k?q=1"]',
+    ),
+  ).not.toBeNull();
+  await click("aside button");
+  expect(push).toHaveBeenCalledWith("/zh/pace-charts/5k?q=1#faq", {
+    scroll: false,
+  });
+  expect(localStorage.getItem("preferred-locale")).toBe("zh");
+});
+
+it("ignores a stale suggestion if navigation reached an English-only page before the next render", async () => {
+  await visit("/running-pace-calculator");
+  await click('[aria-controls="site-mobile-menu"]');
+  await click(mobile);
+  const link = document.querySelector<HTMLAnchorElement>(
+    '#mobile-language-options a[href="/zh/running-pace-calculator?q=1"]',
+  )!;
+  history.pushState(null, "", "/running-times/3k?q=1#faq");
+  const event = new MouseEvent("click", { bubbles: true, cancelable: true });
+  await act(async () => {
+    link.dispatchEvent(event);
+  });
+  expect(event.defaultPrevented).toBe(true);
+  await click("aside button");
+  expect(push).not.toHaveBeenCalled();
+  expect(localStorage.getItem("preferred-locale")).toBe("en");
+  expect(document.cookie).toContain("NEXT_LOCALE=en");
+});

@@ -1,5 +1,9 @@
 import { LOCALE_NATIVE_LABELS } from "@shared/locale-display-names";
-import { withLocalePath } from "@/lib/locale-url";
+import {
+  ENGLISH_ONLY_RUNNING_ROUTES,
+  isDefaultLocale,
+  withLocalePath,
+} from "@/lib/locale-url";
 import type { DocsLocale } from "@/lib/locale-preference";
 
 export type LocaleOption = {
@@ -27,11 +31,21 @@ export function isDocsLocale(value: string): value is DocsLocale {
   return localeKeys.has(value);
 }
 
-export function buildLocalePathname(pathname: string, target: DocsLocale) {
-  const segments = pathname.split("/").filter(Boolean);
+const englishOnlyRoutes = new Set<string>(ENGLISH_ONLY_RUNNING_ROUTES);
+
+function pathWithoutLocale(pathname: string) {
+  const segments = pathname.split(/[?#]/, 1)[0].split("/").filter(Boolean);
   const restSegments =
     segments[0] && isDocsLocale(segments[0]) ? segments.slice(1) : segments;
-  const restPath = restSegments.length > 0 ? `/${restSegments.join("/")}` : "/";
+  return `/${restSegments.join("/")}`;
+}
 
+export function canSwitchLocale(pathname: string) {
+  return !englishOnlyRoutes.has(pathWithoutLocale(pathname));
+}
+
+export function buildLocalePathname(pathname: string, target: DocsLocale) {
+  const restPath = pathWithoutLocale(pathname);
+  if (!isDefaultLocale(target) && englishOnlyRoutes.has(restPath)) return null;
   return withLocalePath(target, restPath);
 }
