@@ -311,6 +311,71 @@ describe('Coach runtime batch 2B (CR03, CR07, CR08)', () => {
       expect(h.replayJobs).toHaveLength(jobsBeforeUndo);
       expect(h.actions.get(res6.actionId)?.undoneAt).toBeNull();
     });
+
+    it('localizes session RPE and activity notes summaries using ctx.lang and returns structured payload fields', async () => {
+      const h = createInMemoryHarness({ description: null, sessionRpe: null });
+      h.activity.activityName = 'Evening Run';
+      (h.activity as any).sportType = 'RUN';
+      h.ctx.lang = 'zh';
+      h.ctx.i18n = {
+        t: jest.fn(
+          (
+            key: string,
+            options?: { lang?: string; args?: Record<string, unknown> },
+          ) => {
+            if (key === 'common.aiCoach.mutation.activitySessionRpe.saved') {
+              return `已为「${options?.args?.title}」记录主观疲劳 RPE ${options?.args?.rpe}。`;
+            }
+            if (key === 'common.aiCoach.mutation.activitySessionRpe.cleared') {
+              return `已清除「${options?.args?.title}」的主观疲劳记录。`;
+            }
+            if (key === 'common.aiCoach.mutation.activityDescription.updated') {
+              return `已更新「${options?.args?.title}」的活动备注。`;
+            }
+            return key;
+          },
+        ),
+      };
+
+      const rpeSaved = await activitySessionRpeMutationBundle.tool.execute(
+        h.ctx,
+        { hashId: 'act-hash-42', sessionRpe: 1 },
+      );
+      expect(rpeSaved.summary).toBe('已为「Evening Run」记录主观疲劳 RPE 1。');
+      expect(rpeSaved.summary).not.toContain('Saved session RPE');
+      expect(rpeSaved.payload).toMatchObject({
+        hashId: 'act-hash-42',
+        sessionRpe: 1,
+        activityName: 'Evening Run',
+        sportType: 'RUN',
+        unchanged: false,
+      });
+
+      const rpeCleared = await activitySessionRpeMutationBundle.tool.execute(
+        h.ctx,
+        { hashId: 'act-hash-42', sessionRpe: null },
+      );
+      expect(rpeCleared.summary).toBe('已清除「Evening Run」的主观疲劳记录。');
+      expect(rpeCleared.payload).toMatchObject({
+        sessionRpe: null,
+        activityName: 'Evening Run',
+        unchanged: false,
+      });
+
+      const notesUpdated = await activityDescriptionMutationBundle.tool.execute(
+        h.ctx,
+        { hashId: 'act-hash-42', description: '腿部轻松' },
+      );
+      expect(notesUpdated.summary).toBe('已更新「Evening Run」的活动备注。');
+      expect(notesUpdated.summary).not.toContain('Updated notes');
+      expect(notesUpdated.payload).toMatchObject({
+        hashId: 'act-hash-42',
+        description: '腿部轻松',
+        activityName: 'Evening Run',
+        sportType: 'RUN',
+        unchanged: false,
+      });
+    });
   });
 
   describe('CR07: consistent effective attempt selection in provider history', () => {

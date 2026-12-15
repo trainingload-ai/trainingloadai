@@ -679,7 +679,23 @@
         "USER_BODY_METRIC_UPDATE": "已記錄體重",
         "COMPETITION_EVENT_MUTATION": "已更新賽事"
       },
-      "viewEntity": "查看詳情"
+      "viewEntity": "查看詳情",
+      "summary": {
+        "activitySessionRpeSaved": "已為「{title}」記錄主觀疲勞 RPE {rpe}",
+        "activitySessionRpeSavedNoTitle": "已記錄主觀疲勞 RPE {rpe}",
+        "activitySessionRpeCleared": "已清除「{title}」的主觀疲勞記錄",
+        "activitySessionRpeClearedNoTitle": "已清除主觀疲勞記錄",
+        "activitySessionRpeUnchanged": "「{title}」的主觀疲勞未變更",
+        "activitySessionRpeUnchangedNoTitle": "主觀疲勞未變更",
+        "activityNotesUpdated": "已更新「{title}」的活動備註",
+        "activityNotesUpdatedNoTitle": "已更新活動備註",
+        "activityNotesCleared": "已清空「{title}」的活動備註",
+        "activityNotesClearedNoTitle": "已清空活動備註",
+        "activityNotesUnchanged": "「{title}」的活動備註未變更",
+        "activityNotesUnchangedNoTitle": "活動備註未變更",
+        "userBodyWeightSaved": "已記錄 {effectiveDate} 的體重：{weightKg} kg",
+        "userBodyWeightUnchanged": "{effectiveDate} 的體重已經是 {weightKg} kg"
+      }
     },
     "decision": {
       "rejectedTitle": "未採用",

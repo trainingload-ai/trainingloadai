@@ -1,5 +1,9 @@
 import { CoachActionType, type Prisma } from '@prisma/client';
-import { aiToolError, requireSignedInUser } from '../tool.types';
+import {
+  aiToolError,
+  requireSignedInUser,
+  type AiToolContext,
+} from '../tool.types';
 import { mutationToolFactory } from '../mutation-tool.factory';
 import { CoachActionUndoError } from '../coach-action.service';
 import { readyActivityWhere } from '@/utils/activity-ready-where';
@@ -16,7 +20,22 @@ type UiPayload = {
   hashId: string;
   activityId: number;
   description: string | null;
+  activityName: string | null;
+  sportType: string | null;
+  unchanged: boolean;
 };
+
+function translateSummary(
+  ctx: AiToolContext,
+  key: string,
+  args: Record<string, unknown>,
+  fallback: string,
+): string {
+  const value = ctx.i18n?.t?.(key, { lang: ctx.lang, args });
+  return typeof value === 'string' && value.trim() && value !== key
+    ? value
+    : fallback;
+}
 
 /**
  * 将单次室外/跑步机等活动的人类可读备注写入 Activity.description（LOW / 30s 内可撤销）。
@@ -81,6 +100,7 @@ export const activityDescriptionMutationBundle = mutationToolFactory<
         id: true,
         description: true,
         activityName: true,
+        sportType: true,
         updatedAt: true,
       },
     });
@@ -113,6 +133,27 @@ export const activityDescriptionMutationBundle = mutationToolFactory<
     const title =
       String(activity.activityName ?? '').trim() || hashId.slice(0, 8);
 
+    const summary = same
+      ? translateSummary(
+          ctx,
+          'common.aiCoach.mutation.activityDescription.unchanged',
+          { title },
+          `Notes unchanged for "${title}".`,
+        )
+      : newDescription === null
+        ? translateSummary(
+            ctx,
+            'common.aiCoach.mutation.activityDescription.cleared',
+            { title },
+            `Cleared notes on "${title}".`,
+          )
+        : translateSummary(
+            ctx,
+            'common.aiCoach.mutation.activityDescription.updated',
+            { title },
+            `Updated notes on "${title}".`,
+          );
+
     return {
       forwardData: {
         hashId,
@@ -126,15 +167,14 @@ export const activityDescriptionMutationBundle = mutationToolFactory<
         ...(writtenUpdatedAt ? { writtenUpdatedAt } : {}),
       } as Prisma.InputJsonValue,
       undoable: !same,
-      summary: same
-        ? `Notes unchanged for "${title}".`
-        : newDescription === null
-          ? `Cleared notes on "${title}".`
-          : `Updated notes on "${title}".`,
+      summary,
       payloadForUi: {
         hashId,
         activityId: activity.id,
         description: newDescription,
+        activityName: activity.activityName ?? null,
+        sportType: activity.sportType ? String(activity.sportType) : null,
+        unchanged: same,
       },
     };
   },

@@ -288,5 +288,19 @@
       "bodyBatchSummary": "已處理 {totalCount} 個來源物件。\n\n- 成功：{successCount}\n- 失敗：{failedCount}\n- 跳過：{skippedCount}",
       "bodyThirdPartyExportFailures": "\n\n向 {providers} 上傳失敗（{failedCount} 個活動）。請開啟連線設定檢查授權，或從活動頁面重試。"
     }
+  },
+  "aiCoach": {
+    "mutation": {
+      "activitySessionRpe": {
+        "saved": "已為「{title}」記錄主觀疲勞 RPE {rpe}。",
+        "cleared": "已清除「{title}」的主觀疲勞記錄。",
+        "unchanged": "「{title}」的主觀疲勞未變更。"
+      },
+      "activityDescription": {
+        "updated": "已更新「{title}」的活動備註。",
+        "cleared": "已清空「{title}」的活動備註。",
+        "unchanged": "「{title}」的活動備註未變更。"
+      }
+    }
   }
 }

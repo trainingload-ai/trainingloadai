@@ -679,7 +679,23 @@
         "USER_BODY_METRIC_UPDATE": "体重を記録しました",
         "COMPETITION_EVENT_MUTATION": "大会を更新しました"
       },
-      "viewEntity": "詳細を見る"
+      "viewEntity": "詳細を見る",
+      "summary": {
+        "activitySessionRpeSaved": "「{title}」のセッションRPEを {rpe} として記録しました",
+        "activitySessionRpeSavedNoTitle": "セッションRPE {rpe} を記録しました",
+        "activitySessionRpeCleared": "「{title}」のセッションRPEをクリアしました",
+        "activitySessionRpeClearedNoTitle": "セッションRPEをクリアしました",
+        "activitySessionRpeUnchanged": "「{title}」のセッションRPEは変更されていません",
+        "activitySessionRpeUnchangedNoTitle": "セッションRPEは変更されていません",
+        "activityNotesUpdated": "「{title}」のメモを更新しました",
+        "activityNotesUpdatedNoTitle": "アクティビティのメモを更新しました",
+        "activityNotesCleared": "「{title}」のメモをクリアしました",
+        "activityNotesClearedNoTitle": "アクティビティのメモをクリアしました",
+        "activityNotesUnchanged": "「{title}」のメモは変更されていません",
+        "activityNotesUnchangedNoTitle": "アクティビティのメモは変更されていません",
+        "userBodyWeightSaved": "{effectiveDate} の体重を {weightKg} kg で記録しました",
+        "userBodyWeightUnchanged": "{effectiveDate} の体重はすでに {weightKg} kg です"
+      }
     },
     "decision": {
       "rejectedTitle": "不採用",

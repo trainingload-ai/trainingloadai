@@ -679,7 +679,23 @@
         "USER_BODY_METRIC_UPDATE": "체중이 기록되었습니다.",
         "COMPETITION_EVENT_MUTATION": "대회가 업데이트되었습니다."
       },
-      "viewEntity": "자세히 보기"
+      "viewEntity": "자세히 보기",
+      "summary": {
+        "activitySessionRpeSaved": "\"{title}\"의 세션 RPE를 {rpe}(으)로 기록했습니다",
+        "activitySessionRpeSavedNoTitle": "세션 RPE {rpe}을(를) 기록했습니다",
+        "activitySessionRpeCleared": "\"{title}\"의 세션 RPE를 지웠습니다",
+        "activitySessionRpeClearedNoTitle": "세션 RPE를 지웠습니다",
+        "activitySessionRpeUnchanged": "\"{title}\"의 세션 RPE는 변경되지 않았습니다",
+        "activitySessionRpeUnchangedNoTitle": "세션 RPE는 변경되지 않았습니다",
+        "activityNotesUpdated": "\"{title}\"의 메모를 업데이트했습니다",
+        "activityNotesUpdatedNoTitle": "활동 메모를 업데이트했습니다",
+        "activityNotesCleared": "\"{title}\"의 메모를 지웠습니다",
+        "activityNotesClearedNoTitle": "활동 메모를 지웠습니다",
+        "activityNotesUnchanged": "\"{title}\"의 메모는 변경되지 않았습니다",
+        "activityNotesUnchangedNoTitle": "활동 메모는 변경되지 않았습니다",
+        "userBodyWeightSaved": "{effectiveDate} 체중 {weightKg} kg을(를) 기록했습니다",
+        "userBodyWeightUnchanged": "{effectiveDate} 체중이 이미 {weightKg} kg입니다"
+      }
     },
     "decision": {
       "rejectedTitle": "미채택",

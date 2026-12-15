@@ -679,7 +679,23 @@
         "USER_BODY_METRIC_UPDATE": "Gewicht erfasst",
         "COMPETITION_EVENT_MUTATION": "Wettkampf aktualisiert"
       },
-      "viewEntity": "Details anzeigen"
+      "viewEntity": "Details anzeigen",
+      "summary": {
+        "activitySessionRpeSaved": "Session-RPE {rpe} für „{title}“ gespeichert.",
+        "activitySessionRpeSavedNoTitle": "Session-RPE {rpe} gespeichert.",
+        "activitySessionRpeCleared": "Session-RPE für „{title}“ gelöscht.",
+        "activitySessionRpeClearedNoTitle": "Session-RPE gelöscht.",
+        "activitySessionRpeUnchanged": "Session-RPE für „{title}“ ist unverändert.",
+        "activitySessionRpeUnchangedNoTitle": "Session-RPE ist unverändert.",
+        "activityNotesUpdated": "Notizen für „{title}“ aktualisiert.",
+        "activityNotesUpdatedNoTitle": "Aktivitätsnotizen aktualisiert.",
+        "activityNotesCleared": "Notizen für „{title}“ gelöscht.",
+        "activityNotesClearedNoTitle": "Aktivitätsnotizen gelöscht.",
+        "activityNotesUnchanged": "Notizen für „{title}“ sind unverändert.",
+        "activityNotesUnchangedNoTitle": "Aktivitätsnotizen sind unverändert.",
+        "userBodyWeightSaved": "{weightKg} kg für {effectiveDate} erfasst.",
+        "userBodyWeightUnchanged": "Das Gewicht für {effectiveDate} war bereits {weightKg} kg."
+      }
     },
     "decision": {
       "rejectedTitle": "Nicht übernommen",

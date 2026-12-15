@@ -355,6 +355,16 @@
       "userBodyWeight": {
         "summary": "已记录 {effectiveDate} 的体重：{weightKg} kg。",
         "unchanged": "{effectiveDate} 的体重已经是 {weightKg} kg。"
+      },
+      "activitySessionRpe": {
+        "saved": "已为「{title}」记录主观疲劳 RPE {rpe}。",
+        "cleared": "已清除「{title}」的主观疲劳记录。",
+        "unchanged": "「{title}」的主观疲劳未变化。"
+      },
+      "activityDescription": {
+        "updated": "已更新「{title}」的活动备注。",
+        "cleared": "已清空「{title}」的活动备注。",
+        "unchanged": "「{title}」的活动备注未变化。"
       }
     }
   },

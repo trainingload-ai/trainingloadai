@@ -355,6 +355,16 @@
       "userBodyWeight": {
         "summary": "Recorded {weightKg} kg for {effectiveDate}.",
         "unchanged": "Weight was already {weightKg} kg for {effectiveDate}."
+      },
+      "activitySessionRpe": {
+        "saved": "RPE de séance {rpe} enregistré pour « {title} ».",
+        "cleared": "RPE de séance effacé pour « {title} ».",
+        "unchanged": "Le RPE de séance pour « {title} » est inchangé."
+      },
+      "activityDescription": {
+        "updated": "Notes mises à jour pour « {title} ».",
+        "cleared": "Notes effacées pour « {title} ».",
+        "unchanged": "Les notes pour « {title} » sont inchangées."
       }
     }
   },
