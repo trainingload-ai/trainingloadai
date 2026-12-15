@@ -5229,6 +5229,8 @@
       "steps": "pas"
     },
     "deepAnalytics": {
+      "range7d": "7j",
+      "range14d": "14j",
       "range30d": "30j",
       "range90d": "90j",
       "rangeYtd": "Année",
