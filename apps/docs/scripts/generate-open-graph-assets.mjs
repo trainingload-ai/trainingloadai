@@ -214,6 +214,10 @@ const assets = {
     preview: "pace",
     tabs: ["STANDARDS", "VDOT", "5K PRED"],
   },
+  "running-times-3k": {
+    ...en.runningStandards.distances["3k"].assets.og,
+    preview: "pace",
+  },
   "running-times-3-mile": {
     ...en.runningStandards.distances["3-mile"].assets.og,
     preview: "pace",
@@ -778,7 +782,7 @@ function miniPanel(asset) {
         ${text(label, x + 72.5, 213, { size: label.length > 8 ? 11 : 13, weight: 900, fill: "#0B241E", anchor: "middle" })}`;
     })
     .join("");
-  return `${text("RESULT", 28, 48, { size: 12, weight: 900, fill: "#64748B", spacing: 2 })}
+  return `${text(asset.resultLabel ?? "RESULT", 28, 48, { size: 12, weight: 900, fill: "#64748B", spacing: 2 })}
     ${text(asset.metric, 28, 105, { size: asset.metric.length > 4 ? 42 : 52, weight: 900 })}
     ${text(asset.unit, 180, 102, { size: 14, weight: 850, fill: "#0F766E" })}
     ${text(asset.detail, 28, 143, { size: 15, fill: "#64748B" })}

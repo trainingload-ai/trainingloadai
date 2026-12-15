@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { i18n } from "@/lib/i18n";
 
 import {
   buildLocaleSuggestionHref,
@@ -55,4 +56,32 @@ describe("browser language suggestions", () => {
     );
     expect(buildLocaleSuggestionHref("/", "ja")).toBe("/ja");
   });
+
+  it.each([
+    "/running-times/1-mile",
+    "/running-times/3k",
+    "/running-times/3-mile",
+    "/running-times/5k",
+    "/running-times/10k",
+    "/running-times/half-marathon",
+    "/running-times/marathon",
+    "/cooper-test-calculator",
+  ])("does not suggest a missing translation of %s", (path) => {
+    for (const locale of i18n.languages) {
+      if (locale === "en") continue;
+      expect(
+        buildLocaleSuggestionHref(path, locale, "?q=1", "#faq"),
+      ).toBeNull();
+    }
+    expect(buildLocaleSuggestionHref(`/en${path}/`, "zh")).toBeNull();
+  });
+
+  it.each(["/pace-charts/5k", "/running-pace-calculator", "/docs/metrics"])(
+    "keeps available translations of %s regardless of indexing",
+    (path) => {
+      expect(buildLocaleSuggestionHref(path, "zh", "?q=1", "#faq")).toBe(
+        `/zh${path}?q=1#faq`,
+      );
+    },
+  );
 });

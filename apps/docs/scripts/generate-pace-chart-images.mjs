@@ -1029,14 +1029,22 @@ if (process.argv.includes("--running-calories")) {
 if (
   process.argv.includes("--running-standards-mile") ||
   process.argv.includes("--running-standards-3-mile") ||
+  process.argv.includes("--running-standards-3k") ||
   process.argv.includes("--running-standards-5k")
 ) {
   const { buildStandardsTableRows, formatTimeMMSS, RUNNING_STANDARDS_TIERS } =
     await import("../src/lib/running-standards-data.ts");
   const isFiveK = process.argv.includes("--running-standards-5k");
+  const isThreeK = process.argv.includes("--running-standards-3k");
   const isThreeMile = process.argv.includes("--running-standards-3-mile");
-  const distanceId = isFiveK ? "5k" : isThreeMile ? "3-mile" : "1-mile";
-  const chartSpec = isFiveK
+  const distanceId = isFiveK
+    ? "5k"
+    : isThreeK
+      ? "3k"
+      : isThreeMile
+        ? "3-mile"
+        : "1-mile";
+  const chartSpec = distanceId === "5k"
     ? {
         fileName: "average-5k-time-by-age-chart.png",
         kicker: "5K · 5 KILOMETERS (3.11 MILES) · RUNNING TIME STANDARDS",
@@ -1049,11 +1057,14 @@ if (
         femaleTitle: "FEMALE 5K STANDARDS (MM:SS)",
         footerPath: "trainingload.ai/running-times/5k",
       }
-    : isThreeMile
+    : distanceId === "3k" || distanceId === "3-mile"
       ? {
-          fileName: "average-3-mile-run-time-by-age-chart.png",
-          ...en.runningStandards.distances["3-mile"].assets.chart,
-          footerPath: "trainingload.ai/running-times/3-mile",
+          fileName:
+            distanceId === "3k"
+              ? "average-3k-time-by-age-chart.png"
+              : "average-3-mile-run-time-by-age-chart.png",
+          ...en.runningStandards.distances[distanceId].assets.chart,
+          footerPath: `trainingload.ai/running-times/${distanceId}`,
         }
       : {
           fileName: "average-mile-time-by-age-chart.png",
@@ -1083,7 +1094,7 @@ if (
     "Inter, ui-sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif";
   const mono =
     "ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace";
-  const headers = ["AGE", "BEG", "NOV", "INT", "ADV", "ELITE"];
+  const headers = chartSpec.headers ?? ["AGE", "BEG", "NOV", "INT", "ADV", "ELITE"];
   const colOffsets = [20, 146, 232, 318, 404, 524];
 
   const renderPanel = (title, rows, startX, clipId) => {
@@ -1162,7 +1173,7 @@ if (
       "femaleClip",
     ),
     `<text x="${padX}" y="${height - 26}" font-family="${sans}" font-size="13.5" font-weight="600" fill="#52525B">${escapeXml(chartSpec.footerPath)}</text>`,
-    `<text x="${width - padX}" y="${height - 26}" text-anchor="end" font-family="${sans}" font-size="13.5" font-weight="500" fill="#71717A">BEG = Beginner · NOV = Novice · INT = Intermediate · ADV = Advanced · Free printable reference</text>`,
+    `<text x="${width - padX}" y="${height - 26}" text-anchor="end" font-family="${sans}" font-size="13.5" font-weight="500" fill="#71717A">${escapeXml(chartSpec.legend ?? "BEG = Beginner · NOV = Novice · INT = Intermediate · ADV = Advanced · Free printable reference")}</text>`,
     `</svg>`,
   ].join("\n");
 

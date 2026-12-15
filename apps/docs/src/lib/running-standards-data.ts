@@ -12,6 +12,7 @@ export type RunningStandardsTier = (typeof RUNNING_STANDARDS_TIERS)[number];
 
 export const RUNNING_STANDARDS_DISTANCE_IDS = [
   "1-mile",
+  "3k",
   "3-mile",
   "5k",
   "10k",
@@ -193,6 +194,7 @@ export type RunningStandardsDistanceConfig = {
   paceChartHref?: string;
   parameterizePaceChartHref?: boolean;
   trainingPlanHref?: string;
+  showTrackLapSplit?: boolean;
   minAge?: number;
   minTimeSeconds: number;
   maxTimeSeconds: number;
@@ -252,6 +254,54 @@ export const RUNNING_STANDARDS_DISTANCES: Readonly<
         elite: 366,
       },
     },
+  },
+  "3k": {
+    id: "3k",
+    path: "/running-times/3k",
+    chartImagePath: "/images/charts/average-3k-time-by-age-chart.png",
+    ogImagePath: "/og/running-times-3k.png",
+    exactTableAges: true,
+    distanceMeters: 3000,
+    distanceMiles: 3000 / 1609.344,
+    distanceKm: 3,
+    defaultPaceUnit: "km",
+    racePredictorPreset: "custom",
+    trainingPlanHref: "/5k-training-plan",
+    showTrackLapSplit: true,
+    minTimeSeconds: 420,
+    maxTimeSeconds: 3600,
+    defaultInput: {
+      gender: "male",
+      age: 30,
+      timeSeconds: 840,
+      timeText: "14:00",
+    },
+    worldRecordSeconds: {
+      male: 437.55,
+      female: 486.11,
+    },
+    baselineAdultSeconds: {
+      male: {
+        beginner: 1135,
+        novice: 970,
+        intermediate: 835,
+        advanced: 725,
+        elite: 630,
+      },
+      female: {
+        beginner: 1325,
+        novice: 1130,
+        intermediate: 975,
+        advanced: 845,
+        elite: 740,
+      },
+    },
+    milestones: [
+      { id: "sub18", timeSeconds: 1080 },
+      { id: "sub15", timeSeconds: 900 },
+      { id: "sub12", timeSeconds: 720 },
+      { id: "sub10", timeSeconds: 600 },
+    ],
   },
   "3-mile": {
     id: "3-mile",

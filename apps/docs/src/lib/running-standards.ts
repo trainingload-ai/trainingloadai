@@ -417,7 +417,11 @@ export function buildRacePredictorHrefForStandard(
   const seconds = rounded % 60;
   const hourPart = hours > 0 ? `&h=${hours}` : "";
   if (config.racePredictorPreset === "custom") {
-    return `/race-time-predictor?mode=race&race=custom&unit=${config.defaultPaceUnit}&d=${config.distanceMiles}${hourPart}&m=${minutes}&s=${seconds}`;
+    const customDistance =
+      config.defaultPaceUnit === "km"
+        ? config.distanceKm
+        : config.distanceMiles;
+    return `/race-time-predictor?mode=race&race=custom&unit=${config.defaultPaceUnit}&d=${customDistance}${hourPart}&m=${minutes}&s=${seconds}`;
   }
   return `/race-time-predictor?mode=race&race=${config.racePredictorPreset}&unit=${config.defaultPaceUnit}${hourPart}&m=${minutes}&s=${seconds}`;
 }
@@ -447,6 +451,7 @@ export type MilestonePaceRow = {
   timeSeconds: number;
   paceSecPerKm: number;
   paceSecPerMile: number;
+  paceSecPer400m: number;
   vdot: number | null;
   splitsHref?: string;
 };
@@ -461,6 +466,9 @@ export function buildMilestonePaceRows(
     timeSeconds: milestone.timeSeconds,
     paceSecPerKm: Math.round(milestone.timeSeconds / config.distanceKm),
     paceSecPerMile: Math.round(milestone.timeSeconds / config.distanceMiles),
+    paceSecPer400m: Math.round(
+      (milestone.timeSeconds / config.distanceMeters) * 400,
+    ),
     vdot: vdotFromRace(config.distanceMeters, milestone.timeSeconds),
     ...(milestone.splitsHref ? { splitsHref: milestone.splitsHref } : {}),
   }));
@@ -473,6 +481,7 @@ export type RunningStandardEvaluation = {
   timeSeconds: number;
   paceSecPerKm: number;
   paceSecPerMile: number;
+  paceSecPer400m: number;
   ageFactor: number;
   benchmarks: TierBenchmarksSeconds;
   tier: RunningStandardsResultTier;
@@ -551,6 +560,7 @@ export function evaluateRunningStandard(input: {
     timeSeconds,
     paceSecPerKm: timeSeconds / config.distanceKm,
     paceSecPerMile: timeSeconds / config.distanceMiles,
+    paceSecPer400m: (timeSeconds / config.distanceMeters) * 400,
     ageFactor,
     benchmarks,
     ...classification,

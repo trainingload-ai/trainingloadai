@@ -471,6 +471,11 @@ export const llmFreeToolPages: LlmToolPage[] = [
       "Check all-out 1-mile running time standards by age (15–70+) and gender across Beginner to Elite levels, with instant age-graded score, equivalent Daniels VDOT, and Riegel 5K/10K/half/marathon predictions.",
   },
   {
+    title: en.runningStandards.distances["3k"].metadata.title,
+    path: "/running-times/3k",
+    description: en.runningStandards.distances["3k"].metadata.description,
+  },
+  {
     title: en.runningStandards.distances["3-mile"].metadata.title,
     path: "/running-times/3-mile",
     description: en.runningStandards.distances["3-mile"].metadata.description,

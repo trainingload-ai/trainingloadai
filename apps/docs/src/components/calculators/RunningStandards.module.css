@@ -6,6 +6,7 @@
 }
 
 /* Leave space for the sticky site header and announcement on anchor jumps. */
+.page[data-distance="3k"] section[id],
 .page[data-distance="3-mile"] section[id] {
   scroll-margin-top: 9rem;
 }
