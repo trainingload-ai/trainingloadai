@@ -5228,6 +5228,8 @@
       "steps": "걸음"
     },
     "deepAnalytics": {
+      "range7d": "7일",
+      "range14d": "14일",
       "range30d": "30일",
       "range90d": "90일",
       "rangeYtd": "올해",
