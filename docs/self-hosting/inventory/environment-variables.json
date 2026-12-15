@@ -3839,28 +3839,32 @@
           "line": 14
         },
         {
-          "file": "apps/docs/src/app/[lang]/(home)/pace-charts/[distance]/[target]/page.tsx",
-          "line": 125
+          "file": "apps/docs/src/app/[lang]/(home)/pace-band-generator/page.tsx",
+          "line": 29
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/pace-charts/[distance]/[target]/page.tsx",
-          "line": 331
+          "line": 126
+        },
+        {
+          "file": "apps/docs/src/app/[lang]/(home)/pace-charts/[distance]/[target]/page.tsx",
+          "line": 332
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/pace-charts/[distance]/page.tsx",
-          "line": 53
+          "line": 54
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/pace-charts/[distance]/page.tsx",
-          "line": 110
+          "line": 111
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/pace-charts/page.tsx",
-          "line": 156
+          "line": 157
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/pace-charts/page.tsx",
-          "line": 194
+          "line": 199
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/page.tsx",
@@ -3916,11 +3920,11 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/race-time-predictor/page.tsx",
-          "line": 45
+          "line": 46
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/race-time-predictor/page.tsx",
-          "line": 97
+          "line": 98
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/rpe-scale/page.tsx",
@@ -3932,11 +3936,11 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/running-pace-calculator/page.tsx",
-          "line": 39
+          "line": 40
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/running-pace-calculator/page.tsx",
-          "line": 92
+          "line": 93
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/running-times/1-mile/page.tsx",
@@ -3996,11 +4000,11 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/tools/page.tsx",
-          "line": 81
+          "line": 82
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/tools/page.tsx",
-          "line": 136
+          "line": 137
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/training-analysis/page.tsx",
@@ -4084,7 +4088,7 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/blog/[...slug]/page.tsx",
-          "line": 41
+          "line": 42
         },
         {
           "file": "apps/docs/src/app/[lang]/blog/page.tsx",

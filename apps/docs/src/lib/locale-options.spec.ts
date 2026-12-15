@@ -61,6 +61,7 @@ it.each([
   "/running-times/marathon",
   "/cooper-test-calculator",
   "/swimming-calorie-calculator",
+  "/pace-band-generator",
 ])("keeps the language switch disabled for %s", (path) => {
   expect(canSwitchLocale(path)).toBe(false);
   expect(buildLocalePathname(`/en${path}/?source=blog`, "ja")).toBeNull();

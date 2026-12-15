@@ -1,3 +1,4 @@
+import { paceBandLink } from "@/lib/pace-band-link";
 import { ToolFaqList, ToolFaqItem } from "@/components/ToolPageLayout";
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
@@ -184,7 +185,9 @@ export default async function RaceTimePredictorPage({
       )
     : tCommon("runningPaceCalculatorAction");
 
+  const band = paceBandLink(lang);
   const relatedLinks: Array<readonly [string, string]> = [
+    ...(band ? ([[band.href, band.label]] as const) : []),
     [`${prefix}/vdot-calculator`, tCommon("vdotCalculatorAction")],
     [`${prefix}/running-pace-calculator`, paceLabel],
     [`${prefix}/10k-training-plan`, tPage("links.tenK")],

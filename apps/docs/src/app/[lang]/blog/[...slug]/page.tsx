@@ -1,3 +1,4 @@
+import { paceBandLink } from "@/lib/pace-band-link";
 import en from "@trainingloadai/messages/docs/en.json";
 import { HrvNumbersByAge } from "@/components/HrvNumbersByAge";
 import { HrvGuideLink } from "@/components/HrvGuideLink";
@@ -160,6 +161,7 @@ export default async function BlogPostPage(props: {
   const isHrv = slugPath === "hrv-numbers-by-age";
   const guide = slugPath === "zone-2-training-guide" ? zone2Guide : null;
   const isRunningElectrolytes = slugPath === "running-electrolytes";
+  const band = isRunningElectrolytes ? paceBandLink(lang) : null;
   const isCompactToolBlog =
     isHrv ||
     slugPath === "how-many-miles-is-10000-steps" ||
@@ -596,6 +598,9 @@ export default async function BlogPostPage(props: {
               namespaces={["docsScreenshot", "runningElectrolytesCalculator"]}
             >
               {mdxElement}
+              {band && (
+                <p><Link href={band.href}>{band.label}</Link></p>
+              )}
             </ClientMessages>
           ) : (
             mdxElement

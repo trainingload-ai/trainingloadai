@@ -1,3 +1,4 @@
+import { paceBandLink } from "@/lib/pace-band-link";
 import { ToolFaqItem } from "@/components/ToolPageLayout";
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
@@ -281,7 +282,9 @@ export default async function RunningPaceCalculatorPage({
         })
       : null;
 
+  const band = paceBandLink(lang);
   const related: readonly (readonly [string, string])[] = [
+    ...(band ? ([[band.href, band.label]] as const) : []),
     [`${prefix}/5k-training-plan`, tPage("related.fiveK")],
     [`${prefix}/10k-training-plan`, tPage("related.tenK")],
     [`${prefix}/half-marathon-training-plan`, tPage("related.half")],

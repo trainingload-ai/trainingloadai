@@ -178,6 +178,7 @@ function getChangeFreqAndPriority(pathname: string) {
     pathname === "/treadmill-calorie-calculator" ||
     pathname === "/walking-calorie-calculator" ||
     pathname === "/running-calorie-calculator" ||
+    pathname === "/pace-band-generator" ||
     pathname === "/pace-charts" ||
     pathname === "/pace-charts/5k" ||
     pathname === "/pace-charts/10k" ||
@@ -263,6 +264,7 @@ const STATIC_LAST_MODIFIED: Partial<Record<string, string>> = {
   "/treadmill-pace-calculator": "2026-12-04",
   "/treadmill-calorie-calculator": "2026-12-09",
   "/running-calorie-calculator": "2026-12-10",
+  "/pace-band-generator": "2026-12-15",
   "/pace-charts": "2026-12-04",
   "/pace-charts/5k": "2026-12-04",
   "/pace-charts/10k": "2026-12-04",

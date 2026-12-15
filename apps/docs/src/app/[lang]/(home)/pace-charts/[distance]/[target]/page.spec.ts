@@ -272,7 +272,7 @@ describe("Marathon target pace route (/pace-charts/marathon/4-00)", () => {
     expect(html).toContain('href="/vdot-calculator"');
     expect(html).toContain('href="/marathon-training-plan"');
     expect(html).toContain('href="/blog/running-electrolytes"');
-    expect(html).not.toContain("/pace-band-generator");
+    expect(html).toContain('href="/pace-band-generator"');
   });
 
   it("renders /pace-charts/marathon/3-45 with canonical EN-only metadata, full mile & km SSR splits, single @graph JSON-LD, and bidirectional links", async () => {

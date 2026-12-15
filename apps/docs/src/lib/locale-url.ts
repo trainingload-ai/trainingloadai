@@ -38,6 +38,7 @@ export const ENGLISH_ONLY_ROUTES = [
   "/running-times/marathon",
   "/cooper-test-calculator",
   "/swimming-calorie-calculator",
+  "/pace-band-generator",
 ] as const;
 
 /** English-only SEO pages that should not be indexed or listed in non-English locales yet. */

@@ -376,6 +376,11 @@ export const llmGuidePages: LlmToolPage[] = [
 
 export const llmFreeToolPages: LlmToolPage[] = [
   {
+    title: en.paceBandGenerator.name,
+    path: "/pace-band-generator",
+    description: en.paceBandGenerator.metadata.description,
+  },
+  {
     title: "Lactate Curve Calculator",
     path: "/lactate-curve-calculator",
     description:

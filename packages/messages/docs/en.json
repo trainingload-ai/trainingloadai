@@ -17274,6 +17274,179 @@
       }
     }
   },
+  "paceBandGenerator": {
+    "metadata": {
+      "title": "Pace Band Generator — Free Printable Marathon & Race Bands",
+      "description": "Create a free printable marathon, half marathon, 10K, or 5K pace band in miles or km. Customize even or negative splits, GPS cushion & print or download PNG.",
+      "keywords": [
+        "marathon pace band",
+        "pace band generator",
+        "marathon pace band generator",
+        "printable pace band",
+        "half marathon pace band"
+      ]
+    },
+    "name": "Pace Band Generator",
+    "h1": "Pace Band Generator (Free Printable Marathon & Race Wristbands)",
+    "intro": "Pick your race and goal time. The band shows the elapsed time to look for on your watch at each course marker.",
+    "breadcrumb": "Breadcrumb",
+    "home": "Home",
+    "tool": {
+      "settings": "Race settings",
+      "race": "Race distance",
+      "races": {
+        "5k": "5K",
+        "10k": "10K",
+        "15k": "15K",
+        "10mi": "10 miles",
+        "half": "Half marathon",
+        "marathon": "Marathon",
+        "50k": "50K",
+        "custom": "Custom distance"
+      },
+      "distance": "Custom distance (km)",
+      "goal": "Goal time",
+      "goalHint": "H:MM:SS or M:SS",
+      "title": "Band title (optional)",
+      "titleHint": "Chicago Marathon 2026",
+      "units": "Checkpoints",
+      "intervals": {
+        "mi": "Miles · every mile",
+        "km": "Kilometers · every km",
+        "2km": "Kilometers · every 2 km",
+        "both": "Both units · every 5 km"
+      },
+      "factor": "Pacing strategy",
+      "strategy": {
+        "even": "Even split",
+        "negative": "Negative split",
+        "positive": "Positive split"
+      },
+      "choices": [
+        "Even 0%",
+        "Gentle −1.5%",
+        "Strong −3%",
+        "Positive +2%"
+      ],
+      "factorHint": "This percentage sets a gradual change in pace. The half times show how much time you’ll gain or lose.",
+      "cushion": "GPS cushion (seconds)",
+      "cushionHint": "The cushion comes off your goal time. The minimum finish target is one minute.",
+      "seconds": "s",
+      "titleError": "Use up to 24 characters. Omit angle brackets and control characters.",
+      "distanceError": "Enter a distance from 1 to 200 km with up to 6 decimal places.",
+      "goalError": "Enter a time such as 3:30:00 or 25:00, at a pace of 2:30 to 15:00 per km.",
+      "cushionError": "Enter a whole number of seconds from 0 to 600.",
+      "first": "First half",
+      "second": "Second half",
+      "target": "Finish target",
+      "preview": "Live pace band",
+      "invalid": "The preview will update when your settings are valid.",
+      "multi": "For a long race, cut out the numbered strips and switch bands in order. Choose 5 km checkpoints to fit the race on one strip.",
+      "print": "Print Pace Band",
+      "download": "Download PNG",
+      "share": "Copy Share Link",
+      "copied": "Share link copied.",
+      "fallback": "Copy this link manually",
+      "downloadError": "Couldn’t create the PNG. Try printing your band instead.",
+      "filename": "trainingload-pace-band.png",
+      "band": {
+        "km": "km",
+        "mi": "mi",
+        "elapsed": "Elapsed",
+        "tape": "Tape tab",
+        "brand": "trainingload.ai",
+        "finish": "Finish",
+        "percentage": "%",
+        "table": "Cumulative race targets"
+      },
+      "titleLength": "Up to 24 characters",
+      "printHint": "Print at 100% · 32 × 200 mm",
+      "linkHint": "The share link includes the band title.",
+      "presetsHeading": "Popular Printable Marathon & Half Marathon Pace Bands (One-Click Presets)",
+      "presetsIntro": "Load a goal below, or open its pace chart for detailed splits. Sub targets include a one-second cushion.",
+      "presets": [
+        "Sub-2:55",
+        "Sub-3:00",
+        "Sub-3:30",
+        "Sub-3:45",
+        "Sub-4:00",
+        "Half 1:45",
+        "Half 2:00"
+      ],
+      "chartLink": "pace chart"
+    },
+    "strategyHeading": "Even Splits vs. Negative Splits: Choosing Your Race Pacing Strategy",
+    "strategyText": [
+      "With even splits, each full mile or kilometer takes the same time before rounding. A negative split starts slower and finishes faster. A positive split reverses that pattern. Pick a strategy you’ve rehearsed on a similar course.",
+      "For a 3:30 marathon at −2%, the first half takes 1:46:03 and the second takes 1:43:57. The factor sets the opening pace 2% slower than average and the finishing pace 2% faster. It doesn’t specify the exact percentage difference between halves.",
+      "Each time is measured from the start, rounded to the nearest second. The final row includes any partial mile or kilometer. Use the course markers to compare elapsed time, especially when your watch records a slightly different distance."
+    ],
+    "guideHeading": "How to Print, Waterproof & Wear Your Race-Day Pace Band (4-Step DIY Guide)",
+    "guide": [
+      "Print at actual size (100%). Turn off fit-to-page and browser headers and footers. Check the 32 mm width and 200 mm length with a ruler.",
+      "Cut along the dashed outline. Keep the tape tab at the end and try the strip around your wrist before sealing it.",
+      "Lay clear packing tape across both faces. Press out bubbles and trim the edges, leaving a narrow sealed margin to keep sweat off the paper.",
+      "Wrap the strip loosely enough to slide a finger underneath. Secure the overlap with tape, keeping the finish row visible. Try reading it on an easy run."
+    ],
+    "imageAlt": "Printable marathon pace band generator preview with mile splits and negative split strategy",
+    "faqHeading": "Frequently Asked Questions",
+    "faqs": [
+      {
+        "question": "How do I print a pace band at the right wrist size?",
+        "answer": "Select Print Pace Band and print at 100% scale. Each strip is about 32 × 200 mm. Adjust the overlap at the tape tab, or extend it with a strip of tape if you need more room."
+      },
+      {
+        "question": "How do I make a paper marathon pace band waterproof and sweat-proof?",
+        "answer": "Cover both sides with clear packing tape and seal the edges to each other. Leave a narrow rim of tape around the paper. This helps keep sweat and rain out, but gaps in the seal can still let water in."
+      },
+      {
+        "question": "Should I choose even splits or negative splits on my pace band?",
+        "answer": "Even splits give you a steady target on a flat course. A gentle negative split can help you hold back early if you’ve practiced speeding up later. Check the two half times against your training before printing."
+      },
+      {
+        "question": "Why should I add a 30–60 second GPS cushion to my marathon pace band?",
+        "answer": "Your watch may record extra distance around turns or between aid stations. A 30-second cushion changes a 3:30:00 goal to a 3:29:30 target. It’s optional and can’t predict your GPS error or guarantee a finish time."
+      },
+      {
+        "question": "Can I make a pace band in kilometers or every 5K instead of every mile?",
+        "answer": "Yes. Choose every kilometer or every 2 km for a shorter table. Both units shows kilometers and miles at each 5 km marker, plus the finish even if it falls between markers."
+      }
+    ],
+    "relatedHeading": "Race planning tools",
+    "related": [
+      "Running pace charts",
+      "Marathon pace chart",
+      "Half marathon pace chart",
+      "Running pace calculator",
+      "Race time predictor",
+      "Marathon training plan",
+      "Running electrolytes guide",
+      "All tools"
+    ],
+    "backlink": "Create a printable pace band",
+    "graphic": {
+      "heading": "Marathon pace band",
+      "subtitle": "Mile markers and elapsed time",
+      "checkpoints": "Race checkpoints",
+      "goal": "Goal time",
+      "strategy": "Negative split",
+      "first": "First half",
+      "second": "Second half"
+    },
+    "hub": {
+      "title": "Pace Band Generator",
+      "description": "Print a wristband with custom race splits, or save the checkpoints as a PNG.",
+      "signal": "Race day",
+      "bestFor": "Planning race-day splits",
+      "output": "Printable band, PNG or share link",
+      "question": "What should my watch show at each marker?",
+      "docsLabel": "Pace charts",
+      "badge": "Print & PNG",
+      "action": "Make a pace band"
+    },
+    "applicationCategory": "SportsApplication",
+    "tools": "Tools"
+  },
   "marathonTargetPace": {
     "ui": {
       "breadcrumb": {
