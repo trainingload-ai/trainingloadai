@@ -37,5 +37,6 @@ export function buildLocaleSuggestionHref(
   search = "",
   hash = "",
 ) {
-  return `${buildLocalePathname(pathname, locale)}${search}${hash}`;
+  const target = buildLocalePathname(pathname, locale);
+  return target && `${target}${search}${hash}`;
 }

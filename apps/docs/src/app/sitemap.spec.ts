@@ -289,6 +289,39 @@ describe("sitemap", () => {
       "x-default",
     ]);
 
+    const threeKEntry = entries.find(
+      (entry) => entry.url === "https://www.trainingload.ai/running-times/3k",
+    );
+    expect(threeKEntry).toBeDefined();
+    expect(threeKEntry?.priority).toBe(0.8);
+    expect(threeKEntry?.lastModified).toEqual(
+      new Date("2026-12-15T00:00:00.000Z"),
+    );
+    expect(Object.keys(threeKEntry?.alternates?.languages ?? {})).toEqual([
+      "en",
+      "x-default",
+    ]);
+    expect(
+      entries.some((entry) => entry.url.endsWith("/zh/running-times/3k")),
+    ).toBe(false);
+
+    const threeMileEntry = entries.find(
+      (entry) =>
+        entry.url === "https://www.trainingload.ai/running-times/3-mile",
+    );
+    expect(threeMileEntry).toBeDefined();
+    expect(threeMileEntry?.priority).toBe(0.8);
+    expect(threeMileEntry?.lastModified).toEqual(
+      new Date("2026-12-15T00:00:00.000Z"),
+    );
+    expect(Object.keys(threeMileEntry?.alternates?.languages ?? {})).toEqual([
+      "en",
+      "x-default",
+    ]);
+    expect(
+      entries.some((entry) => entry.url.endsWith("/zh/running-times/3-mile")),
+    ).toBe(false);
+
     const fiveKEntry = entries.find(
       (entry) => entry.url === "https://www.trainingload.ai/running-times/5k",
     );

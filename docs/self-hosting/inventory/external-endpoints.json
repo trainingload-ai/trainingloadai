@@ -420,11 +420,11 @@
         },
         {
           "file": "apps/docs/src/components/DocsHeader.tsx",
-          "line": 159
+          "line": 160
         },
         {
           "file": "apps/docs/src/components/DocsHeader.tsx",
-          "line": 250
+          "line": 251
         },
         {
           "file": "apps/docs/src/components/EndurancePlanHubPage.tsx",
@@ -2839,7 +2839,7 @@
       "references": [
         {
           "file": "apps/docs/src/app/[lang]/(home)/race-time-predictor/page.tsx",
-          "line": 281
+          "line": 285
         }
       ],
       "capability": "web-asset-or-tooling",
@@ -3020,6 +3020,20 @@
       ]
     },
     {
+      "host": "www.fitness.marines.mil",
+      "url": "https://www.fitness.marines.mil/Portals/211/Docs/PFT_CFT/PFT_CFT%20Standards/Table%202-4-%20PFT%203%20Mile%20Run%20Scoring%20Tables.pdf",
+      "references": [
+        {
+          "file": "apps/docs/src/app/[lang]/(home)/running-times/3-mile/page.tsx",
+          "line": 378
+        }
+      ],
+      "capability": "web-asset-or-tooling",
+      "owners": [
+        "apps"
+      ]
+    },
+    {
       "host": "www.garmin.com",
       "url": "http://www.garmin.com/xmlschemas/GpxExtensions/v3",
       "references": [
@@ -3112,6 +3126,20 @@
         {
           "file": "apps/docs/src/lib/running-plan-schedules.ts",
           "line": 257
+        }
+      ],
+      "capability": "web-asset-or-tooling",
+      "owners": [
+        "apps"
+      ]
+    },
+    {
+      "host": "www.marines.mil",
+      "url": "https://www.marines.mil/News/Press-Releases/Press-Release-Display/Article/4363803/marine-corps-announces-updated-physical-fitness-standards/",
+      "references": [
+        {
+          "file": "apps/docs/src/app/[lang]/(home)/running-times/3-mile/page.tsx",
+          "line": 385
         }
       ],
       "capability": "web-asset-or-tooling",
@@ -3686,11 +3714,11 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/race-time-predictor/page.tsx",
-          "line": 44
+          "line": 45
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/race-time-predictor/page.tsx",
-          "line": 96
+          "line": 97
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/rpe-scale/page.tsx",
@@ -3702,11 +3730,11 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/running-pace-calculator/page.tsx",
-          "line": 38
+          "line": 39
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/running-pace-calculator/page.tsx",
-          "line": 90
+          "line": 92
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/running-times/1-mile/page.tsx",
@@ -3715,6 +3743,14 @@
         {
           "file": "apps/docs/src/app/[lang]/(home)/running-times/10k/page.tsx",
           "line": 37
+        },
+        {
+          "file": "apps/docs/src/app/[lang]/(home)/running-times/3-mile/page.tsx",
+          "line": 41
+        },
+        {
+          "file": "apps/docs/src/app/[lang]/(home)/running-times/3k/page.tsx",
+          "line": 39
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/running-times/5k/page.tsx",

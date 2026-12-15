@@ -12,6 +12,8 @@ export type RunningStandardsTier = (typeof RUNNING_STANDARDS_TIERS)[number];
 
 export const RUNNING_STANDARDS_DISTANCE_IDS = [
   "1-mile",
+  "3k",
+  "3-mile",
   "5k",
   "10k",
   "half-marathon",
@@ -192,6 +194,7 @@ export type RunningStandardsDistanceConfig = {
   paceChartHref?: string;
   parameterizePaceChartHref?: boolean;
   trainingPlanHref?: string;
+  showTrackLapSplit?: boolean;
   minAge?: number;
   minTimeSeconds: number;
   maxTimeSeconds: number;
@@ -207,6 +210,7 @@ export type RunningStandardsDistanceConfig = {
   >;
   milestones?: ReadonlyArray<RunningStandardsMilestone>;
   tableAges?: readonly StandardsTableAge[];
+  exactTableAges?: boolean;
 };
 
 export const RUNNING_STANDARDS_DISTANCES: Readonly<
@@ -250,6 +254,104 @@ export const RUNNING_STANDARDS_DISTANCES: Readonly<
         elite: 366,
       },
     },
+  },
+  "3k": {
+    id: "3k",
+    path: "/running-times/3k",
+    chartImagePath: "/images/charts/average-3k-time-by-age-chart.png",
+    ogImagePath: "/og/running-times-3k.png",
+    exactTableAges: true,
+    distanceMeters: 3000,
+    distanceMiles: 3000 / 1609.344,
+    distanceKm: 3,
+    defaultPaceUnit: "km",
+    racePredictorPreset: "custom",
+    trainingPlanHref: "/5k-training-plan",
+    showTrackLapSplit: true,
+    minTimeSeconds: 420,
+    maxTimeSeconds: 3600,
+    defaultInput: {
+      gender: "male",
+      age: 30,
+      timeSeconds: 840,
+      timeText: "14:00",
+    },
+    worldRecordSeconds: {
+      male: 437.55,
+      female: 486.11,
+    },
+    baselineAdultSeconds: {
+      male: {
+        beginner: 1135,
+        novice: 970,
+        intermediate: 835,
+        advanced: 725,
+        elite: 630,
+      },
+      female: {
+        beginner: 1325,
+        novice: 1130,
+        intermediate: 975,
+        advanced: 845,
+        elite: 740,
+      },
+    },
+    milestones: [
+      { id: "sub18", timeSeconds: 1080 },
+      { id: "sub15", timeSeconds: 900 },
+      { id: "sub12", timeSeconds: 720 },
+      { id: "sub10", timeSeconds: 600 },
+    ],
+  },
+  "3-mile": {
+    id: "3-mile",
+    path: "/running-times/3-mile",
+    chartImagePath: "/images/charts/average-3-mile-run-time-by-age-chart.png",
+    ogImagePath: "/og/running-times-3-mile.png",
+    exactTableAges: true,
+    distanceMeters: 4828.032,
+    distanceMiles: 3,
+    distanceKm: 4.828032,
+    defaultPaceUnit: "mi",
+    racePredictorPreset: "custom",
+    paceChartHref: "/pace-charts/5k",
+    trainingPlanHref: "/5k-training-plan",
+    minTimeSeconds: 720,
+    maxTimeSeconds: 5400,
+    defaultInput: {
+      gender: "male",
+      age: 30,
+      timeSeconds: 1440,
+      timeText: "24:00",
+    },
+    // Model the age-grading reference with the 5K anchors × (4828.032 / 5000)^1.06.
+    worldRecordSeconds: {
+      male: 727.85,
+      female: 807.54,
+    },
+    baselineAdultSeconds: {
+      male: {
+        beginner: 1920,
+        novice: 1635,
+        intermediate: 1410,
+        advanced: 1225,
+        elite: 1075,
+      },
+      female: {
+        beginner: 2235,
+        novice: 1905,
+        intermediate: 1645,
+        advanced: 1435,
+        elite: 1270,
+      },
+    },
+    milestones: [
+      { id: "sub30", timeSeconds: 1800 },
+      { id: "sub27", timeSeconds: 1620 },
+      { id: "sub24", timeSeconds: 1440 },
+      { id: "sub21", timeSeconds: 1260 },
+      { id: "sub18", timeSeconds: 1080 },
+    ],
   },
   "5k": {
     id: "5k",
@@ -540,10 +642,11 @@ export function buildStandardsTableRows(
   gender: RunningStandardsGender,
 ): StandardsTableRow[] {
   const ages = getTableAgesForDistance(distanceId);
+  const { exactTableAges } = getDistanceConfig(distanceId);
   const lastAge = ages[ages.length - 1];
   return ages.map((age) => ({
     age,
-    isPlusBracket: age === lastAge,
+    isPlusBracket: !exactTableAges && age === lastAge,
     benchmarks: getAgeTierBenchmarks(distanceId, gender, age),
   }));
 }

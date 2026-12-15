@@ -6,7 +6,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 
 import { Button } from "@/components/ui/button";
-import { LOCALE_OPTIONS } from "@/lib/locale-options";
+import { canSwitchLocale, LOCALE_OPTIONS } from "@/lib/locale-options";
 import {
   dismissLocaleSuggestion,
   hasDismissedLocaleSuggestion,
@@ -29,6 +29,7 @@ export function LocaleSuggestion() {
   } | null>(null);
 
   useEffect(() => {
+    if (!canSwitchLocale(pathname)) return;
     const timer = window.setTimeout(() => {
       const preferred = hasDismissedLocaleSuggestion()
         ? null
@@ -62,7 +63,7 @@ export function LocaleSuggestion() {
   }
 
   function switchLanguage() {
-    if (!suggestion) return;
+    if (!suggestion || suggestion.pathname !== window.location.pathname) return;
 
     const href = buildLocaleSuggestionHref(
       pathname,
@@ -70,6 +71,7 @@ export function LocaleSuggestion() {
       window.location.search,
       window.location.hash,
     );
+    if (!href) return;
     persistLocalePreference(suggestion.locale);
     setSuggestion(null);
     router.push(href, { scroll: false });
