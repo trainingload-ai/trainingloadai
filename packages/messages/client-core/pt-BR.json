@@ -5229,6 +5229,8 @@
       "steps": "passos"
     },
     "deepAnalytics": {
+      "range7d": "7d",
+      "range14d": "14d",
       "range30d": "30d",
       "range90d": "90d",
       "rangeYtd": "Ano",
