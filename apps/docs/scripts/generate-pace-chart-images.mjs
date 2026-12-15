@@ -719,6 +719,106 @@ if (process.argv.includes("--cycling-calories")) {
   process.exit(0);
 }
 
+if (process.argv.includes("--stationary-bike-calories")) {
+  const {
+    buildStationaryBikePngRows,
+    kgToRoundedLbs,
+    REFERENCE_WEIGHTS_KG,
+  } = await import("../src/lib/stationary-bike-calories.ts");
+  const enMessages = JSON.parse(
+    fs.readFileSync(
+      path.resolve(process.cwd(), "../../packages/messages/docs/en.json"),
+      "utf8",
+    ),
+  );
+  const copy = enMessages.stationaryBikeCalorieCalculator.page;
+  const pngCopy = copy.printable.png;
+  const rows = buildStationaryBikePngRows();
+
+  const width = 1200;
+  const height = 900;
+  const padX = 48;
+  const tableTop = 166;
+  const tableHeadH = 60;
+  const rowH = 92;
+  const tableW = width - padX * 2;
+  const tableH = tableHeadH + rows.length * rowH;
+  const bannerY = tableTop + tableH + 26;
+  const bannerH = 96;
+  const sans =
+    "Inter, ui-sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif";
+  const mono =
+    "ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace";
+  const colXs = [74, 476, 636, 800, 964, 1126];
+
+  const lines = [
+    `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" fill="none">`,
+    `<defs>`,
+    `  <clipPath id="stationaryTableClip"><rect x="${padX}" y="${tableTop}" width="${tableW}" height="${tableH}" rx="12"/></clipPath>`,
+    `</defs>`,
+    `<rect width="${width}" height="${height}" fill="#FFFFFF"/>`,
+    `<text x="${padX}" y="52" font-family="${sans}" font-size="13" font-weight="700" letter-spacing="1.6" fill="#71717A">${escapeXml(pngCopy.kicker.toUpperCase())}</text>`,
+    `<text x="${padX}" y="98" font-family="${sans}" font-size="36" font-weight="800" letter-spacing="-0.8" fill="#09090B">${escapeXml(pngCopy.title)}</text>`,
+    `<text x="${padX}" y="132" font-family="${sans}" font-size="17" font-weight="500" fill="#52525B">${escapeXml(pngCopy.subtitle)}</text>`,
+    `<g transform="translate(${width - padX - 204} 38) scale(0.34)">`,
+    `  <path d="M20 18H76L72 30H64L60 42H56L40 82H18L22 70H26L30 58H34L38 46H42L46 34H14L16 28H20Z" fill="#09090B"/>`,
+    `  <path d="M68 42H74V50H72V58H68V66H64V70H88L86 76H82L80 82H46L50 70H54V62H58V54H62V46H68Z" fill="#09090B"/>`,
+    `</g>`,
+    `<text x="${width - padX}" y="62" text-anchor="end" font-family="${sans}" font-size="20" font-weight="800" letter-spacing="-0.4" fill="#09090B">TrainingLoad.ai</text>`,
+    `<g clip-path="url(#stationaryTableClip)">`,
+    `  <rect x="${padX}" y="${tableTop}" width="${tableW}" height="${tableH}" fill="#FFFFFF"/>`,
+    `  <rect x="${padX}" y="${tableTop}" width="${tableW}" height="${tableHeadH}" fill="#F4F4F5"/>`,
+    `  <line x1="${padX}" y1="${tableTop + tableHeadH}" x2="${padX + tableW}" y2="${tableTop + tableHeadH}" stroke="#D4D4D8" stroke-width="1.25"/>`,
+    `  <text x="${colXs[0]}" y="${tableTop + 36}" text-anchor="start" font-family="${sans}" font-size="13.5" font-weight="700" letter-spacing="0.5" fill="#3F3F46">${escapeXml(pngCopy.colProfile)}</text>`,
+    `  <text x="${colXs[1]}" y="${tableTop + 36}" text-anchor="end" font-family="${sans}" font-size="13.5" font-weight="700" letter-spacing="0.5" fill="#3F3F46">${escapeXml(pngCopy.colMet)}</text>`,
+    ...REFERENCE_WEIGHTS_KG.flatMap((kg, index) => {
+      const label = pngCopy.colWeight
+        .replace("{kg}", String(kg))
+        .replace("{lbs}", String(kgToRoundedLbs(kg)));
+      return [
+        `  <text x="${colXs[index + 2]}" y="${tableTop + 26}" text-anchor="end" font-family="${sans}" font-size="13" font-weight="700" letter-spacing="0.4" fill="#3F3F46">${escapeXml(label)}</text>`,
+        `  <text x="${colXs[index + 2]}" y="${tableTop + 46}" text-anchor="end" font-family="${mono}" font-size="11.5" font-weight="600" fill="#71717A">${escapeXml(pngCopy.colSub)}</text>`,
+      ];
+    }),
+    ...rows.flatMap((row, idx) => {
+      const y = tableTop + tableHeadH + idx * rowH;
+      const rowCopy = copy.chart.rows[row.tierId];
+      const bg = row.highlight
+        ? "#F4F4F5"
+        : idx % 2 === 1
+          ? "#FAFAFA"
+          : "#FFFFFF";
+      return [
+        `  <rect x="${padX}" y="${y}" width="${tableW}" height="${rowH}" fill="${bg}"/>`,
+        `  <line x1="${padX}" y1="${y + rowH}" x2="${padX + tableW}" y2="${y + rowH}" stroke="#E4E4E7" stroke-width="1"/>`,
+        ...(row.highlight
+          ? [
+              `  <rect x="${padX}" y="${y}" width="5" height="${rowH}" fill="#18181B"/>`,
+            ]
+          : []),
+        `  <text x="${colXs[0]}" y="${y + 40}" text-anchor="start" font-family="${sans}" font-size="17" font-weight="700" fill="#09090B">${escapeXml(rowCopy.label)}</text>`,
+        `  <text x="${colXs[0]}" y="${y + 64}" text-anchor="start" font-family="${sans}" font-size="13" font-weight="500" fill="#71717A">${escapeXml(rowCopy.detail)}</text>`,
+        `  <text x="${colXs[1]}" y="${y + 52}" text-anchor="end" font-family="${mono}" font-size="17" font-weight="700" fill="#52525B">${row.met.toFixed(1)}</text>`,
+        ...REFERENCE_WEIGHTS_KG.flatMap((kg, weightIdx) => [
+          `  <text x="${colXs[weightIdx + 2]}" y="${y + 40}" text-anchor="end" font-family="${mono}" font-size="18.5" font-weight="${row.highlight ? "800" : "700"}" fill="#09090B">${escapeXml(row.kcal30ByWeightKg[kg].toLocaleString("en-US"))}</text>`,
+          `  <text x="${colXs[weightIdx + 2]}" y="${y + 66}" text-anchor="end" font-family="${mono}" font-size="15" font-weight="600" fill="#52525B">${escapeXml(row.kcal60ByWeightKg[kg].toLocaleString("en-US"))} / 60m</text>`,
+        ]),
+      ];
+    }),
+    `</g>`,
+    `<rect x="${padX}" y="${tableTop}" width="${tableW}" height="${tableH}" rx="12" stroke="#D4D4D8" stroke-width="1.25"/>`,
+    `<rect x="${padX}" y="${bannerY}" width="${tableW}" height="${bannerH}" rx="12" fill="#18181B"/>`,
+    `<text x="${padX + 24}" y="${bannerY + 38}" font-family="${sans}" font-size="13.5" font-weight="800" letter-spacing="1.2" fill="#34D399">${escapeXml(pngCopy.powerBannerTitle)}</text>`,
+    `<text x="${padX + 24}" y="${bannerY + 70}" font-family="${mono}" font-size="13.5" font-weight="600" fill="#F4F4F5">${escapeXml(pngCopy.powerBannerDetail)}</text>`,
+    `<text x="${padX}" y="${height - 24}" font-family="${sans}" font-size="14" font-weight="700" fill="#3F3F46">${escapeXml(pngCopy.footerPath)}</text>`,
+    `<text x="${width - padX}" y="${height - 24}" text-anchor="end" font-family="${sans}" font-size="13.5" font-weight="500" fill="#71717A">${escapeXml(pngCopy.footerNote)}</text>`,
+    `</svg>`,
+  ];
+
+  await writePng("stationary-bike-calories-burned-chart.png", lines.join("\n"));
+  process.exit(0);
+}
+
 if (process.argv.includes("--walking-calories")) {
   const {
     buildWalkingCalorieReferenceTable,

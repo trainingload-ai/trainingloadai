@@ -532,6 +532,17 @@ const assets = {
     preview: "power",
     tabs: ["SPEED", "STATIONARY", "WATTS (KJ)"],
   },
+  "stationary-bike-calorie-calculator": {
+    kicker: "INDOOR CYCLING TOOL",
+    title: ["Stationary Bike", "Calorie Calculator"],
+    description: "Exercise, spin, Peloton, recumbent & air bike (METs & Watts)",
+    screenTitle: "Upright / Spin · Moderate (6.8 MET) · 75 kg",
+    metric: "402",
+    unit: "KCAL · 45 MIN",
+    detail: "343 net kcal · 536 kcal/hr · 160 W = 432 kJ",
+    preview: "power",
+    tabs: ["SPIN / PELOTON", "RECUMBENT", "WATTS (KJ)"],
+  },
   "altitude-pace-calculator": {
     kicker: "RUNNING TOOL",
     title: ["Altitude Pace", "Calculator"],

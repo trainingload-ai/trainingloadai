@@ -533,5 +533,23 @@ describe("sitemap", () => {
         entry.url.endsWith("/zh/cooper-test-calculator"),
       ),
     ).toBe(false);
+
+    const stationaryBikeEntry = entries.find(
+      (entry) =>
+        entry.url ===
+        "https://www.trainingload.ai/stationary-bike-calorie-calculator",
+    );
+    expect(stationaryBikeEntry).toBeDefined();
+    expect(stationaryBikeEntry?.priority).toBe(0.8);
+    expect(stationaryBikeEntry?.alternates?.languages).toEqual({
+      en: "https://www.trainingload.ai/stationary-bike-calorie-calculator",
+      "x-default":
+        "https://www.trainingload.ai/stationary-bike-calorie-calculator",
+    });
+    expect(
+      entries.some((entry) =>
+        entry.url.endsWith("/zh/stationary-bike-calorie-calculator"),
+      ),
+    ).toBe(false);
   });
 });

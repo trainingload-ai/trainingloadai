@@ -462,6 +462,7 @@ export const TREADMILL_CALORIE_RELATED_HREFS = [
   { key: "runningCalorie", href: "/running-calorie-calculator" },
   { key: "walkingCalorie", href: "/walking-calorie-calculator" },
   { key: "cyclingCalorie", href: "/cycling-calorie-calculator" },
+  { key: "stationaryBikeCalorie", href: "/stationary-bike-calorie-calculator" },
   { key: "runningPace", href: "/running-pace-calculator" },
   { key: "stepsToMiles", href: "/steps-to-miles-calculator" },
   { key: "paceConversion", href: "/race-pace-conversion-chart" },

@@ -32,6 +32,7 @@ export const ENGLISH_ONLY_INDEXED_PATHS = [
   "/combine-gpx-files",
   "/fit-file-repair",
   "/cycling-calorie-calculator",
+  "/stationary-bike-calorie-calculator",
   "/altitude-pace-calculator",
   "/heat-adjusted-pace-calculator",
   "/race-pace-conversion-chart",

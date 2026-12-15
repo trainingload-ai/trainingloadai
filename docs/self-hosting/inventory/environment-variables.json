@@ -3959,6 +3959,10 @@
           "line": 40
         },
         {
+          "file": "apps/docs/src/app/[lang]/(home)/stationary-bike-calorie-calculator/page.tsx",
+          "line": 61
+        },
+        {
           "file": "apps/docs/src/app/[lang]/(home)/steps-to-miles-calculator/page.tsx",
           "line": 110
         },
