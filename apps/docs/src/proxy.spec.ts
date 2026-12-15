@@ -564,24 +564,24 @@ describe("locale proxy", () => {
     }
   });
 
-  it("serves /blog/running-electrolytes in English with HTTP 200 despite a non-English NEXT_LOCALE cookie", () => {
-    for (const locale of ["zh", "ja", "de"]) {
-      const response = proxy(
-        new NextRequest(
-          "https://www.trainingload.ai/blog/running-electrolytes",
-          {
+  it.each(["running-electrolytes", "zone-2-training-guide"])(
+    "serves /blog/%s in English with HTTP 200 despite a non-English NEXT_LOCALE cookie",
+    (slug) => {
+      for (const locale of ["zh", "ja", "de"]) {
+        const response = proxy(
+          new NextRequest(`https://www.trainingload.ai/blog/${slug}`, {
             headers: { cookie: `NEXT_LOCALE=${locale}` },
-          },
-        ),
-        event,
-      ) as Response;
-      expect(response.status).toBe(200);
-      expect(response.headers.get("location")).toBeNull();
-      expect(response.headers.get("x-middleware-rewrite")).toBe(
-        "https://www.trainingload.ai/en/blog/running-electrolytes",
-      );
-    }
-  });
+          }),
+          event,
+        ) as Response;
+        expect(response.status).toBe(200);
+        expect(response.headers.get("location")).toBeNull();
+        expect(response.headers.get("x-middleware-rewrite")).toBe(
+          `https://www.trainingload.ai/en/blog/${slug}`,
+        );
+      }
+    },
+  );
   it("suggests browser languages on the client without redirecting an English URL", () => {
     const response = proxy(
       new NextRequest("https://www.trainingload.ai/docs", {

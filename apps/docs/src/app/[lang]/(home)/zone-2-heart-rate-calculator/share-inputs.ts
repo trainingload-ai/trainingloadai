@@ -1,3 +1,4 @@
+import { parseMeasuredMaxHr } from "@/lib/max-heart-rate";
 import {
   parsePositiveNumber,
   type AgeFormulaKey,
@@ -49,10 +50,17 @@ const ZONE2_KEYS = [
   "example",
 ] as const;
 
-function readField(value: string | string[] | undefined) {
+export function parseZone2Input(value: string, method?: Zone2Method) {
+  return method === "maxHr"
+    ? parseMeasuredMaxHr(value)
+    : parsePositiveNumber(value);
+}
+
+function readField(value: string | string[] | undefined, method?: Zone2Method) {
   if (typeof value !== "string") return "";
   const text = value.trim();
-  if (text.length > FIELD_LIMIT || parsePositiveNumber(text) == null) return "";
+  if (text.length > FIELD_LIMIT || parseZone2Input(text, method) == null)
+    return "";
   return text;
 }
 
@@ -75,7 +83,7 @@ export function readZone2Inputs(
       : EMPTY_ZONE2_INPUTS.method;
   const inputs: Zone2Inputs = {
     method,
-    maxHr: readField(params.maxHr),
+    maxHr: readField(params.maxHr, method),
     restHr: readField(params.restHr),
     lthr: readField(params.lthr),
     age: readField(params.age),
@@ -114,7 +122,9 @@ export function buildZone2ShareSearch(
               ? state.lthr.trim()
               : state.age.trim(),
         ];
-  if (activeValues.some((value) => parsePositiveNumber(value) == null)) {
+  if (
+    activeValues.some((value) => parseZone2Input(value, state.method) == null)
+  ) {
     const query = params.toString();
     return query ? `?${query}` : "";
   }

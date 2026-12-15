@@ -25,6 +25,8 @@ function normalizeSitePath(path: string) {
   return withLeadingSlash === "/" ? "/" : withLeadingSlash.replace(/\/+$/, "");
 }
 
+export const ZONE_2_GUIDE_PATH = "/blog/zone-2-training-guide";
+
 // These routes reject non-English requests. Other noindex translations can still render.
 export const ENGLISH_ONLY_ROUTES = [
   "/running-times/1-mile",
@@ -77,6 +79,7 @@ export const ENGLISH_ONLY_INDEXED_PATHS = [
   "/ironman-training-plan",
   "/triathlon-training-plan",
   "/blog/running-electrolytes",
+  ZONE_2_GUIDE_PATH,
 ] as const;
 
 const englishOnlyIndexedPaths = new Set<string>(ENGLISH_ONLY_INDEXED_PATHS);

@@ -293,6 +293,7 @@ const STATIC_LAST_MODIFIED: Partial<Record<string, string>> = {
   "/ironman-training-plan": "2026-12-12",
   "/triathlon-training-plan": "2026-12-12",
   "/blog/running-electrolytes": "2026-12-12",
+  "/blog/zone-2-training-guide": "2026-12-15",
 };
 
 async function safeStatMtimeMs(filePath: string) {

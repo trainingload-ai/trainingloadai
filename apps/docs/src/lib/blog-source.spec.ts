@@ -15,6 +15,11 @@ const { pages, source } = vi.hoisted(() => {
       data: { title: "什么是 CTL、ATL、TSB？" },
     },
     {
+      path: "en/zone-2-training-guide",
+      slugs: ["zone-2-training-guide"],
+      data: { title: "zone2TrainingGuide.post.title" },
+    },
+    {
       path: "en/running-electrolytes",
       slugs: englishOnlySlug,
       data: {
@@ -63,6 +68,30 @@ const ARTICLE_SLUG = ["what-are-ctl-atl-tsb"];
 const ENGLISH_ONLY_SLUG = ["running-electrolytes"];
 
 describe("blog localization and SEO", () => {
+  it("resolves Zone 2 metadata for the article and English blog index only", () => {
+    const slug = ["zone-2-training-guide"];
+    const article = getBlogPageWithFallback(slug, "en")?.page;
+    const listed = getBlogPagesWithFallback("en").find(
+      (page) => page.slugs[0] === slug[0],
+    );
+    expect(article?.data.title).toMatch(/^Zone 2 Training Guide/);
+    expect(listed?.data.title).toBe(article?.data.title);
+    expect(getBlogPageWithFallback(slug, "ja")).toBeUndefined();
+    expect(
+      getBlogPagesWithFallback("zh").some((page) => page.slugs[0] === slug[0]),
+    ).toBe(false);
+    expect(
+      generateBlogParamsWithFallback().filter(
+        (item) => item.slug[0] === slug[0],
+      ),
+    ).toEqual([{ lang: "en", slug }]);
+    const url = "https://www.trainingload.ai/blog/zone-2-training-guide";
+    expect(blogAlternatesForSlug("https://www.trainingload.ai", slug)).toEqual({
+      en: url,
+      "x-default": url,
+    });
+  });
+
   it("serves native English and Chinese articles", () => {
     const english = getBlogPageWithFallback(ARTICLE_SLUG, "en");
     const chinese = getBlogPageWithFallback(ARTICLE_SLUG, "zh");
@@ -79,7 +108,7 @@ describe("blog localization and SEO", () => {
     expect(fallback?.contentLanguage).toBe("en");
     expect(fallback?.isFallback).toBe(true);
     expect(fallback?.page.data.title).toContain("CTL");
-    expect(pages).toHaveLength(3);
+    expect(pages).toHaveLength(4);
   });
 
   it("keeps fallback locales out of hreflang and sitemap locale sets", () => {

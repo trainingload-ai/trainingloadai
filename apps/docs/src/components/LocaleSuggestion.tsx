@@ -6,7 +6,11 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 
 import { Button } from "@/components/ui/button";
-import { canSwitchLocale, LOCALE_OPTIONS } from "@/lib/locale-options";
+import {
+  canSwitchLocale,
+  LOCALE_OPTIONS,
+  usesBlogIndexForLocaleSwitch,
+} from "@/lib/locale-options";
 import {
   dismissLocaleSuggestion,
   hasDismissedLocaleSuggestion,
@@ -47,6 +51,7 @@ export function LocaleSuggestion() {
 
   if (
     !suggestion ||
+    usesBlogIndexForLocaleSwitch(pathname) ||
     suggestion.locale === locale ||
     suggestion.pathname !== pathname
   ) {

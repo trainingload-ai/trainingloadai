@@ -2,7 +2,9 @@ import { LOCALE_NATIVE_LABELS } from "@shared/locale-display-names";
 import {
   ENGLISH_ONLY_ROUTES,
   isDefaultLocale,
+  isEnglishOnlyIndexedPath,
   withLocalePath,
+  ZONE_2_GUIDE_PATH,
 } from "@/lib/locale-url";
 import type { DocsLocale } from "@/lib/locale-preference";
 
@@ -44,8 +46,18 @@ export function canSwitchLocale(pathname: string) {
   return !englishOnlyRoutes.has(pathWithoutLocale(pathname));
 }
 
+// The guide has no translated article. A deliberate language switch can
+// still take the reader to the blog index in their selected language.
+export function usesBlogIndexForLocaleSwitch(pathname: string) {
+  const path = pathWithoutLocale(pathname);
+  return path === ZONE_2_GUIDE_PATH && isEnglishOnlyIndexedPath(path);
+}
+
 export function buildLocalePathname(pathname: string, target: DocsLocale) {
   const restPath = pathWithoutLocale(pathname);
   if (!isDefaultLocale(target) && englishOnlyRoutes.has(restPath)) return null;
+  if (!isDefaultLocale(target) && usesBlogIndexForLocaleSwitch(restPath)) {
+    return withLocalePath(target, "/blog");
+  }
   return withLocalePath(target, restPath);
 }
