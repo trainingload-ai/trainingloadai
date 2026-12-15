@@ -16,9 +16,10 @@ import {
 } from '@prisma/client';
 import type { PrismaTx } from '@/prisma/prisma-db';
 import { importJsonValue } from './import-item-job.types';
-import type {
-  CanonicalActivityPayload,
-  CanonicalLap,
+import {
+  normalizeCanonicalSessionRpe,
+  type CanonicalActivityPayload,
+  type CanonicalLap,
 } from './canonical-activity.types';
 import type { StagedActivityParquetFile } from '@/sensor/sensor-data.service';
 import { SportCatalogService } from '@/sports/sport-catalog.service';
@@ -895,6 +896,9 @@ export class CanonicalActivityMaterializer {
         },
       });
 
+      const incomingSessionRpe = normalizeCanonicalSessionRpe(
+        args.payload.summary.sessionRpe,
+      );
       const updated = await this.ingest.activity(tx).update({
         where: { id: args.token.activityId },
         data: {
@@ -905,6 +909,10 @@ export class CanonicalActivityMaterializer {
             args.token.provider,
             resolvedMaxSpeeds.activity,
           ),
+          // Preserve manual or AI Coach edits; only backfill sessionRpe when currently null.
+          ...(activity.sessionRpe == null && incomingSessionRpe !== undefined
+            ? { sessionRpe: incomingSessionRpe }
+            : {}),
           ...(preserveSport
             ? {
                 sportType: activity.sportType,
@@ -1551,11 +1559,44 @@ export class CanonicalActivityMaterializer {
       // 同来源重复 item 可以在当前数据集分析期间成功去重，但不能把 primary
       // source 的 snapshot 指针改到另一个 item，否则原提交 item 崩溃恢复时会
       // 失去“这是我提交的数据集”这一 fencing token。
+      // Preserve manual or AI Coach edits; only backfill sessionRpe when null.
+      const incomingSessionRpe = normalizeCanonicalSessionRpe(
+        args.payload.summary.sessionRpe,
+      );
+      let resolvedActivity = activity;
       const bind = async (client?: PrismaTx) => {
         const boundSource =
           preserveInFlightPrimarySnapshot || preserveRicherPrimary
             ? currentPrimary!
             : await this.bindSource({ ...bindArgs, client });
+        if (activity.sessionRpe == null && incomingSessionRpe !== undefined) {
+          const activityModel = this.ingest.activity(client);
+          if (typeof activityModel.updateMany === 'function') {
+            const backfilled = await activityModel.updateMany({
+              where: {
+                id: activity.id,
+                userId: args.userId,
+                sessionRpe: null,
+              },
+              data: { sessionRpe: incomingSessionRpe },
+            });
+            if (backfilled.count === 1) {
+              resolvedActivity = {
+                ...activity,
+                sessionRpe: incomingSessionRpe,
+              };
+            }
+          } else {
+            await activityModel.update({
+              where: { id: activity.id },
+              data: { sessionRpe: incomingSessionRpe },
+            });
+            resolvedActivity = {
+              ...activity,
+              sessionRpe: incomingSessionRpe,
+            };
+          }
+        }
         await this.upsertThirdPartyMapping({
           client,
           activityId: activity.id,
@@ -1573,7 +1614,7 @@ export class CanonicalActivityMaterializer {
       if (args.itemLockToken) await this.publishImport(args, bind);
       else await bind();
       return {
-        activity,
+        activity: resolvedActivity,
         created: false,
         reusedReason: association.reason === 'new' ? null : association.reason,
         shouldRebuild,
@@ -1633,6 +1674,9 @@ export class CanonicalActivityMaterializer {
           return { activity: concurrentAssociation.activity, created: false };
         }
 
+        const incomingSessionRpe = normalizeCanonicalSessionRpe(
+          args.payload.summary.sessionRpe,
+        );
         const created = await this.ingest.activity(tx).create({
           data: {
             hashId: generateRandomDights(),
@@ -1686,6 +1730,9 @@ export class CanonicalActivityMaterializer {
             numLengths: args.payload.summary.numLengths ?? undefined,
             numActiveLengths:
               args.payload.summary.numActiveLengths ?? undefined,
+            ...(incomingSessionRpe !== undefined
+              ? { sessionRpe: incomingSessionRpe }
+              : {}),
             thirdPartyProvider: provider ?? undefined,
             thirdPartyActivityId: args.payload.source.externalId ?? undefined,
             processingStatus: ActivityProcessingStatus.MATERIALIZED,

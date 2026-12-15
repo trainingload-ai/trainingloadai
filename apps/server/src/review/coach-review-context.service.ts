@@ -21,6 +21,11 @@ import type { WorkoutSummary } from '@shared/workout-summary';
 import type { WorkoutStructureKind } from '@shared/workout-structure';
 import { athleteTodayFromPeriodEnd } from '@/api/ai/core/athlete-relative-day';
 import { PLAN_REVIEW_JUDGMENT_PROMPT_VERSION } from '@/api/ai/core/prompt-contracts/plan-review-judgment.contract';
+import {
+  readPrimaryActivityFitContext,
+  toCoachActivityFitContext,
+  type CoachActivityFitContext,
+} from '@/importing/canonical-activity.types';
 
 export type CoachReviewScale = 'daily' | 'weekly' | 'monthly';
 
@@ -60,6 +65,7 @@ export type CoachReviewActivityEvidence = {
   avgHeartRate: number | null;
   avgPower: number | null;
   linkedWorkoutId: string | null;
+  fitContext?: CoachActivityFitContext;
 };
 
 export type CoachReviewContext = {
@@ -213,6 +219,12 @@ export class CoachReviewContextService {
               planWorkout: { select: { planId: true } },
             },
           },
+          activitySources: {
+            where: { isActive: true },
+            orderBy: [{ isPrimary: 'desc' }, { lastImportedAt: 'desc' }],
+            take: 2,
+            select: { isPrimary: true, metadata: true },
+          },
         },
         orderBy: [{ startTime: 'asc' }, { id: 'asc' }],
       }),
@@ -247,6 +259,9 @@ export class CoachReviewContextService {
       const linked = row.planWorkoutLinks.find(
         (link) => link.planWorkout?.planId === args.context.plan?.id,
       );
+      const fitContext = toCoachActivityFitContext(
+        readPrimaryActivityFitContext(row.activitySources),
+      );
       return [
         {
           id: row.id,
@@ -272,6 +287,7 @@ export class CoachReviewContextService {
               : null,
           avgPower: round(row.avgPower),
           linkedWorkoutId: linked?.planWorkoutId ?? null,
+          ...(fitContext ? { fitContext } : {}),
         },
       ];
     });

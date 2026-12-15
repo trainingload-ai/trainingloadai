@@ -1,4 +1,5 @@
 import { SportType } from '@prisma/client';
+import type { CoachActivityFitContext } from '@/importing/canonical-activity.types';
 import type { ActivityCoachSportContext } from '../activity-coach-sport-context';
 
 export default interface ComposedProfile {
@@ -170,6 +171,7 @@ export interface UnifiedActivityAnalysisInput {
   };
   duration_min?: number;
   session_rpe?: number;
+  fit_context?: CoachActivityFitContext;
   distance_km?: number;
   ascent_m?: number;
   descent_m?: number;

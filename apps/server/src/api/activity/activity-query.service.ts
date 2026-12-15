@@ -271,6 +271,15 @@ const ACTIVITY_FOR_AI_INCLUDE = {
   coggan: true,
   bikeScore: true,
   fitnessMetricsSnapshot: true,
+  activitySources: {
+    where: { isActive: true },
+    orderBy: [
+      { isPrimary: 'desc' as const },
+      { lastImportedAt: 'desc' as const },
+    ],
+    take: 2,
+    select: { isPrimary: true, metadata: true },
+  },
 } satisfies Prisma.ActivityInclude;
 
 const ACTIVITY_METRIC_BASE_SELECT = {
