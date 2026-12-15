@@ -1,3 +1,4 @@
+import { HrvGuideLink } from "@/components/HrvGuideLink";
 import Link from "next/link";
 import { JsonLd } from "@/components/JsonLd";
 import type { ReactNode } from "react";
@@ -483,6 +484,9 @@ export function FeatureIntentPage({
             >
               {copy.productAction}
             </Link>
+            {pageKey === "fitness-fatigue-form" && (
+              <HrvGuideLink lang={lang} className="self-center text-sm font-medium underline underline-offset-4" />
+            )}
           </div>
         </div>
       </section>

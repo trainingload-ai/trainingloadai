@@ -292,6 +292,7 @@ const STATIC_LAST_MODIFIED: Partial<Record<string, string>> = {
   "/watts-per-kg-calculator": "2026-12-10",
   "/ironman-training-plan": "2026-12-12",
   "/triathlon-training-plan": "2026-12-12",
+  "/blog/hrv-numbers-by-age": "2026-12-15",
   "/blog/running-electrolytes": "2026-12-12",
   "/blog/zone-2-training-guide": "2026-12-15",
 };

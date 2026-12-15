@@ -4,7 +4,6 @@ import {
   isDefaultLocale,
   isEnglishOnlyIndexedPath,
   withLocalePath,
-  ZONE_2_GUIDE_PATH,
 } from "@/lib/locale-url";
 import type { DocsLocale } from "@/lib/locale-preference";
 
@@ -46,11 +45,10 @@ export function canSwitchLocale(pathname: string) {
   return !englishOnlyRoutes.has(pathWithoutLocale(pathname));
 }
 
-// The guide has no translated article. A deliberate language switch can
-// still take the reader to the blog index in their selected language.
+// English-only articles have no translated slug. Offer the localized blog index.
 export function usesBlogIndexForLocaleSwitch(pathname: string) {
   const path = pathWithoutLocale(pathname);
-  return path === ZONE_2_GUIDE_PATH && isEnglishOnlyIndexedPath(path);
+  return path.startsWith("/blog/") && isEnglishOnlyIndexedPath(path);
 }
 
 export function buildLocalePathname(pathname: string, target: DocsLocale) {

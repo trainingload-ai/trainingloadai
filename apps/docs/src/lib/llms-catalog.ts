@@ -554,6 +554,11 @@ export const llmFreeToolPages: LlmToolPage[] = [
       "Calculate gross and net calories burned walking by distance, duration, or steps using the ACSM metabolic walking equation. Adjusts for walking speed, 0%–15% incline grade, and 0–40 lbs (0–18 kg) rucking backpack weight, with an 8-row body-weight chart and printable PNG.",
   },
   {
+    title: en.hrvNumbersByAge.metadata.title,
+    path: "/blog/hrv-numbers-by-age",
+    description: en.hrvNumbersByAge.metadata.description,
+  },
+  {
     title: zone2Guide.post.seoTitle,
     path: "/blog/zone-2-training-guide",
     description: zone2Guide.post.description,

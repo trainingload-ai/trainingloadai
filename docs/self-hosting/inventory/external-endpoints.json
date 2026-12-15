@@ -751,6 +751,20 @@
       ]
     },
     {
+      "host": "developer.apple.com",
+      "url": "https://developer.apple.com/documentation/healthkit/hkquantitytypeidentifier/heartratevariabilitysdnn",
+      "references": [
+        {
+          "file": "apps/docs/src/components/HrvNumbersByAge.tsx",
+          "line": 21
+        }
+      ],
+      "capability": "auth",
+      "owners": [
+        "apps"
+      ]
+    },
+    {
       "host": "developer.garmin.com",
       "url": "https://developer.garmin.com/fit/",
       "references": [
@@ -911,6 +925,20 @@
         {
           "file": "apps/docs/src/lib/lactate-method-context.ts",
           "line": 36
+        }
+      ],
+      "capability": "web-asset-or-tooling",
+      "owners": [
+        "apps"
+      ]
+    },
+    {
+      "host": "doi.org",
+      "url": "https://doi.org/10.1177/2047487319872567",
+      "references": [
+        {
+          "file": "apps/docs/src/lib/hrv-norms.ts",
+          "line": 2
         }
       ],
       "capability": "web-asset-or-tooling",
@@ -1905,6 +1933,20 @@
       ]
     },
     {
+      "host": "ouraring.com",
+      "url": "https://ouraring.com/blog/west-virginia-university-validates-oura/",
+      "references": [
+        {
+          "file": "apps/docs/src/components/HrvNumbersByAge.tsx",
+          "line": 29
+        }
+      ],
+      "capability": "web-asset-or-tooling",
+      "owners": [
+        "apps"
+      ]
+    },
+    {
       "host": "pacompendium.com",
       "url": "https://pacompendium.com/running/",
       "references": [
@@ -2023,6 +2065,34 @@
       ]
     },
     {
+      "host": "pmc.ncbi.nlm.nih.gov",
+      "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC11204851/",
+      "references": [
+        {
+          "file": "apps/docs/src/components/HrvNumbersByAge.tsx",
+          "line": 186
+        }
+      ],
+      "capability": "web-asset-or-tooling",
+      "owners": [
+        "apps"
+      ]
+    },
+    {
+      "host": "pmc.ncbi.nlm.nih.gov",
+      "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC7734556/#table1-2047487319872567",
+      "references": [
+        {
+          "file": "apps/docs/src/components/HrvNumbersByAge.tsx",
+          "line": 13
+        }
+      ],
+      "capability": "web-asset-or-tooling",
+      "owners": [
+        "apps"
+      ]
+    },
+    {
       "host": "policies.google.com",
       "url": "https://policies.google.com/privacy",
       "references": [
@@ -2064,7 +2134,7 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/rpe-scale/page.tsx",
-          "line": 45
+          "line": 46
         },
         {
           "file": "apps/docs/src/lib/heart-rate-llm.ts",
@@ -2082,7 +2152,21 @@
       "references": [
         {
           "file": "apps/docs/src/app/[lang]/(home)/rpe-scale/page.tsx",
-          "line": 53
+          "line": 54
+        }
+      ],
+      "capability": "web-asset-or-tooling",
+      "owners": [
+        "apps"
+      ]
+    },
+    {
+      "host": "pubmed.ncbi.nlm.nih.gov",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/12890036/",
+      "references": [
+        {
+          "file": "apps/docs/src/components/HrvNumbersByAge.tsx",
+          "line": 191
         }
       ],
       "capability": "web-asset-or-tooling",
@@ -2096,7 +2180,7 @@
       "references": [
         {
           "file": "apps/docs/src/app/[lang]/(home)/heart-rate-zones-calculator/page.tsx",
-          "line": 261
+          "line": 262
         }
       ],
       "capability": "web-asset-or-tooling",
@@ -2212,7 +2296,7 @@
       "references": [
         {
           "file": "apps/docs/src/app/[lang]/(home)/heart-rate-zones-calculator/page.tsx",
-          "line": 279
+          "line": 280
         }
       ],
       "capability": "web-asset-or-tooling",
@@ -2300,7 +2384,7 @@
       "references": [
         {
           "file": "apps/docs/src/app/[lang]/(home)/rpe-scale/page.tsx",
-          "line": 61
+          "line": 62
         }
       ],
       "capability": "web-asset-or-tooling",
@@ -2342,7 +2426,7 @@
       "references": [
         {
           "file": "apps/docs/src/app/[lang]/(home)/rpe-scale/page.tsx",
-          "line": 57
+          "line": 58
         }
       ],
       "capability": "web-asset-or-tooling",
@@ -2400,19 +2484,19 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/blog/[...slug]/page.tsx",
-          "line": 279
+          "line": 286
         },
         {
           "file": "apps/docs/src/app/[lang]/blog/[...slug]/page.tsx",
-          "line": 438
+          "line": 467
         },
         {
           "file": "apps/docs/src/app/[lang]/blog/[...slug]/page.tsx",
-          "line": 455
+          "line": 484
         },
         {
           "file": "apps/docs/src/app/[lang]/docs/[[...slug]]/page.tsx",
-          "line": 235
+          "line": 236
         },
         {
           "file": "apps/docs/src/lib/seo-schema.ts",
@@ -2626,6 +2710,34 @@
       ]
     },
     {
+      "host": "support.garmin.com",
+      "url": "https://support.garmin.com/en-US/?faq=PB1duL5p6V64IQwhNvcRK9",
+      "references": [
+        {
+          "file": "apps/docs/src/components/HrvNumbersByAge.tsx",
+          "line": 16
+        }
+      ],
+      "capability": "web-asset-or-tooling",
+      "owners": [
+        "apps"
+      ]
+    },
+    {
+      "host": "support.ouraring.com",
+      "url": "https://support.ouraring.com/hc/en-us/articles/360025441974-Heart-Rate-Variability",
+      "references": [
+        {
+          "file": "apps/docs/src/components/HrvNumbersByAge.tsx",
+          "line": 27
+        }
+      ],
+      "capability": "web-asset-or-tooling",
+      "owners": [
+        "apps"
+      ]
+    },
+    {
       "host": "support.vdoto2.com",
       "url": "https://support.vdoto2.com/v-o2-faq/",
       "references": [
@@ -2636,6 +2748,20 @@
         {
           "file": "apps/server/src/fitness-calculation/fitness-methods.ts",
           "line": 194
+        }
+      ],
+      "capability": "web-asset-or-tooling",
+      "owners": [
+        "apps"
+      ]
+    },
+    {
+      "host": "support.whoop.com",
+      "url": "https://support.whoop.com/s/article/Heart-Rate-Variability-HRV-Insights-WHOOP-Metrics?language=en_US",
+      "references": [
+        {
+          "file": "apps/docs/src/components/HrvNumbersByAge.tsx",
+          "line": 24
         }
       ],
       "capability": "web-asset-or-tooling",
@@ -2969,7 +3095,7 @@
       "references": [
         {
           "file": "apps/docs/src/app/[lang]/(home)/rpe-scale/page.tsx",
-          "line": 49
+          "line": 50
         }
       ],
       "capability": "web-asset-or-tooling",
@@ -3080,6 +3206,20 @@
         {
           "file": "apps/docs/src/lib/race-time-education.ts",
           "line": 57
+        }
+      ],
+      "capability": "web-asset-or-tooling",
+      "owners": [
+        "apps"
+      ]
+    },
+    {
+      "host": "www.garmin.com",
+      "url": "https://www.garmin.com/en-NZ/garmin-technology/health-science/hrv-status/",
+      "references": [
+        {
+          "file": "apps/docs/src/components/HrvNumbersByAge.tsx",
+          "line": 18
         }
       ],
       "capability": "web-asset-or-tooling",
@@ -3590,11 +3730,11 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/heart-rate-zones-calculator/page.tsx",
-          "line": 98
+          "line": 99
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/heart-rate-zones-calculator/page.tsx",
-          "line": 153
+          "line": 154
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/heat-adjusted-pace-calculator/page.tsx",
@@ -3722,7 +3862,7 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/rpe-scale/page.tsx",
-          "line": 67
+          "line": 68
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/running-calorie-calculator/page.tsx",
@@ -3882,7 +4022,7 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/blog/[...slug]/page.tsx",
-          "line": 38
+          "line": 41
         },
         {
           "file": "apps/docs/src/app/[lang]/blog/page.tsx",
@@ -3890,7 +4030,7 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/docs/[[...slug]]/page.tsx",
-          "line": 36
+          "line": 37
         },
         {
           "file": "apps/docs/src/app/[lang]/layout.tsx",
@@ -4054,7 +4194,7 @@
       "references": [
         {
           "file": "apps/docs/src/app/[lang]/(home)/heart-rate-zones-calculator/page.tsx",
-          "line": 270
+          "line": 271
         }
       ],
       "capability": "web-asset-or-tooling",

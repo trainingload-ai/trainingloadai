@@ -1,3 +1,4 @@
+import { HrvGuideLink } from "@/components/HrvGuideLink";
 import { zone2GuideLink } from "@/lib/zone-2-guide";
 import { ToolFaqList, ToolFaqItem } from "@/components/ToolPageLayout";
 import { ProductPreview } from "@/components/calculators/product-preview";
@@ -452,6 +453,7 @@ export default async function HeartRateZonesCalculatorPage({
 
           <Section id="related" title={ui.related}>
             <div className={styles.relatedGrid}>
+              <HrvGuideLink lang={lang} className={styles.relatedLink} />
               {relatedLinks.map(([href, label]) => (
                 <TrackedLink
                   key={href}

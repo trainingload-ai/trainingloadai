@@ -564,10 +564,10 @@ describe("locale proxy", () => {
     }
   });
 
-  it.each(["running-electrolytes", "zone-2-training-guide"])(
+  it.each(["running-electrolytes", "zone-2-training-guide", "hrv-numbers-by-age"])(
     "serves /blog/%s in English with HTTP 200 despite a non-English NEXT_LOCALE cookie",
     (slug) => {
-      for (const locale of ["zh", "ja", "de"]) {
+      for (const locale of ["zh", "ja", "de", "pt-BR"]) {
         const response = proxy(
           new NextRequest(`https://www.trainingload.ai/blog/${slug}`, {
             headers: { cookie: `NEXT_LOCALE=${locale}` },

@@ -1,3 +1,4 @@
+import en from "@trainingloadai/messages/docs/en.json";
 import { zone2Guide } from "@/lib/zone-2-guide";
 import { loader } from "fumadocs-core/source";
 import { blog } from "@/.source";
@@ -20,8 +21,22 @@ export const blogSource = loader({
 
 // Resolve message-backed frontmatter for both the article and the blog index.
 function resolveBlogCopy(page: ReturnType<typeof blogSource.getPages>[number]) {
-  if (page.data.title !== "zone2TrainingGuide.post.title") return page;
-  return { ...page, data: { ...page.data, ...zone2Guide.post } };
+  if (page.data.title === "zone2TrainingGuide.post.title") {
+    return { ...page, data: { ...page.data, ...zone2Guide.post } };
+  }
+  if (page.data.title !== "hrvNumbersByAge") return page;
+  const { title, metadata, author } = en.hrvNumbersByAge;
+  return {
+    ...page,
+    data: {
+      ...page.data,
+      title,
+      author,
+      description: metadata.description,
+      seoTitle: metadata.title,
+      tags: metadata.keywords,
+    },
+  };
 }
 
 export function getNativeBlogPage(slug: string[], lang: string) {
