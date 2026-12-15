@@ -886,4 +886,141 @@ describe("running-standards math engine", () => {
       },
     ]);
   });
+
+  it("evaluates the default Male / Age 30 / 24:00 3-mile profile accurately with VDOT, pace, and Riegel predictions", () => {
+    const result = evaluateRunningStandard({
+      distanceId: "3-mile",
+      gender: "male",
+      age: 30,
+      timeSeconds: 1440,
+    });
+
+    expect(result).not.toBeNull();
+    expect(result!.tier).toBe("novice");
+    expect(result!.nextTier).toBe("intermediate");
+    expect(result!.nextTierTargetSeconds).toBe(1410);
+    expect(result!.secondsToNextTier).toBe(30);
+    expect(formatDurationClock(result!.paceSecPerMile)).toBe("8:00");
+    expect(formatDurationClock(result!.paceSecPerKm)).toBe("4:58");
+    expect(result!.ageFactor).toBe(1);
+    expect(result!.ageGradedPercent).toBe(50.5);
+    expect(result!.vdot).toBe(38.5);
+    expect(result!.bostonQualifying).toBeNull();
+    expect(result!.highlightedTableAge).toBe(30);
+
+    const byKey = Object.fromEntries(
+      result!.riegelPredictions.map((row) => [
+        row.key,
+        formatDurationClock(row.timeSeconds),
+      ]),
+    );
+    expect(byKey).toEqual({
+      "5k": "24:54",
+      "10k": "51:56",
+      half: "1:54:35",
+      marathon: "3:58:53",
+    });
+
+    expect(runningStandardsToolId("3-mile")).toBe("running_standards_3_mile");
+    expect(result!.vdotHref).toBe("/vdot-calculator?d=4828.032&t=1440&unit=mi");
+    expect(result!.racePredictorHref).toBe(
+      "/race-time-predictor?mode=race&race=custom&unit=mi&d=3&m=24&s=0",
+    );
+    expect(result!.paceChartHref).toBe("/pace-charts/5k");
+    expect(result!.trainingPlanHref).toBe(
+      "/5k-training-plan?source=running-times-3-mile&tier=novice&target=1410",
+    );
+  });
+
+  it("matches adult 3-mile benchmarks, scales monotonically from age 20 to 70+, and enforces range bounds", () => {
+    const male30 = getAgeTierBenchmarks("3-mile", "male", 30);
+    expect({
+      beginner: formatTimeMMSS(male30.beginner),
+      novice: formatTimeMMSS(male30.novice),
+      intermediate: formatTimeMMSS(male30.intermediate),
+      advanced: formatTimeMMSS(male30.advanced),
+      elite: formatTimeMMSS(male30.elite),
+    }).toEqual({
+      beginner: "32:00",
+      novice: "27:15",
+      intermediate: "23:30",
+      advanced: "20:25",
+      elite: "17:55",
+    });
+
+    const female30 = getAgeTierBenchmarks("3-mile", "female", 30);
+    expect({
+      beginner: formatTimeMMSS(female30.beginner),
+      novice: formatTimeMMSS(female30.novice),
+      intermediate: formatTimeMMSS(female30.intermediate),
+      advanced: formatTimeMMSS(female30.advanced),
+      elite: formatTimeMMSS(female30.elite),
+    }).toEqual({
+      beginner: "37:15",
+      novice: "31:45",
+      intermediate: "27:25",
+      advanced: "23:55",
+      elite: "21:10",
+    });
+
+    const maleRows = buildStandardsTableRows("3-mile", "male");
+    const femaleRows = buildStandardsTableRows("3-mile", "female");
+    expect(maleRows).toHaveLength(12);
+    expect(femaleRows).toHaveLength(12);
+    expect(maleRows[0].age).toBe(15);
+    expect(maleRows[11].age).toBe(70);
+    expect(maleRows[11].isPlusBracket).toBe(true);
+
+    // Monotonically non-decreasing from age 20 through 70+ for every tier
+    for (const rows of [maleRows, femaleRows]) {
+      const adultRows = rows.filter((r) => r.age >= 20);
+      for (let i = 1; i < adultRows.length; i += 1) {
+        expect(adultRows[i].benchmarks.beginner).toBeGreaterThanOrEqual(
+          adultRows[i - 1].benchmarks.beginner,
+        );
+        expect(adultRows[i].benchmarks.intermediate).toBeGreaterThanOrEqual(
+          adultRows[i - 1].benchmarks.intermediate,
+        );
+        expect(adultRows[i].benchmarks.elite).toBeGreaterThanOrEqual(
+          adultRows[i - 1].benchmarks.elite,
+        );
+      }
+    }
+
+    // Range bounds
+    expect(
+      evaluateRunningStandard({
+        distanceId: "3-mile",
+        gender: "male",
+        age: 30,
+        timeSeconds: 600,
+      }),
+    ).toBeNull();
+    expect(
+      evaluateRunningStandard({
+        distanceId: "3-mile",
+        gender: "male",
+        age: 30,
+        timeSeconds: 6000,
+      }),
+    ).toBeNull();
+  });
+
+  it("computes 3-mile milestone pace rows accurately including Women's (21:00) and Men's (18:00) USMC PFT benchmarks", () => {
+    const rows = buildMilestonePaceRows("3-mile");
+    expect(
+      rows.map((row) => ({
+        id: row.id,
+        paceMi: formatDurationClock(row.paceSecPerMile),
+        paceKm: formatDurationClock(row.paceSecPerKm),
+        vdot: row.vdot,
+      })),
+    ).toEqual([
+      { id: "sub30", paceMi: "10:00", paceKm: "6:13", vdot: 29.5 },
+      { id: "sub27", paceMi: "9:00", paceKm: "5:36", vdot: 33.5 },
+      { id: "sub24", paceMi: "8:00", paceKm: "4:58", vdot: 38.5 },
+      { id: "sub21", paceMi: "7:00", paceKm: "4:21", vdot: 45.1 },
+      { id: "sub18", paceMi: "6:00", paceKm: "3:44", vdot: 53.9 },
+    ]);
+  });
 });

@@ -19992,6 +19992,10 @@
           "title": "Related Running Tools & Guides",
           "items": [
             {
+              "href": "/running-times/3-mile",
+              "label": "Average 3 Mile Run Time by Age & Gender — 3-Mile & USMC PFT Standards"
+            },
+            {
               "href": "/running-times/5k",
               "label": "Average 5K Time by Age & Gender — Good & Fast 5K Standards"
             },
@@ -20041,6 +20045,232 @@
             "Calculate equivalent Daniels-Gilbert VDOT score from a 1-mile time",
             "Project equivalent 5K, 10K, half marathon, and marathon times with Riegel",
             "Browse full SSR Male and Female 1-mile time tables from age 15 to 70+"
+          ]
+        }
+      },
+      "3-mile": {
+        "metadata": {
+          "title": "Average 3 Mile Run Time by Age & Gender (Good 3-Mile Times)",
+          "description": "Running 3 miles (4.83 km) takes an average runner 23–28 minutes. Check good 3-mile run times by age & gender (Beginner to Elite), USMC PFT benchmarks & VDOT.",
+          "ogAlt": "Average 3 mile run time by age and gender from Beginner to Elite",
+          "keywords": [
+            "how long does it take to run 3 miles",
+            "average 3 mile run time",
+            "good 3 mile run time",
+            "3 mile run times",
+            "3 mile run time by age",
+            "3 miles in km",
+            "usmc 3 mile run time",
+            "usmc pft 3 mile run"
+          ]
+        },
+        "breadcrumbCurrent": "3-Mile Running Times",
+        "calculator": {
+          "heading": "Check your 3-mile run time standard",
+          "timeLabel": "3-mile time (MM:SS or H:MM:SS)",
+          "timeHint": "Format: MM:SS or H:MM:SS (for example 24:00).",
+          "timeError": "Enter a valid MM:SS or H:MM:SS time between {min} and {max}.",
+          "ctaPaceChart": "Open 5K Pace Chart",
+          "ctaTrainingPlan": "Start 5K Training Plan"
+        },
+        "hero": {
+          "h1": "Average 3 Mile Run Time by Age & Gender (How Long Does It Take?)",
+          "subtitle": "Running 3 miles (4.83 km, or 96.6% of a 5K) is a staple distance for daily training, high school cross country, and the USMC 3-Mile PFT. Compare your 3-mile run time by age and gender from Beginner to Elite, inspect live per-mile and per-km pace, and calculate your equivalent Daniels VDOT and 5K/10K race predictions.",
+          "quickAnswerTitle": "Quick facts: how long does it take to run 3 miles?",
+          "quickAnswerItems": [
+            {
+              "label": "Distance",
+              "value": "3.00 miles (4.83 km)",
+              "detail": "4,828 m — 96.6% of a 5K (0.17 km / 0.11 mi shorter)"
+            },
+            {
+              "label": "Average Men",
+              "value": "23:30",
+              "detail": "7:50/mi (4:52/km) prime adult (20–35) intermediate standard"
+            },
+            {
+              "label": "Average Women",
+              "value": "27:25",
+              "detail": "9:08/mi (5:41/km) prime adult (20–35) intermediate standard"
+            },
+            {
+              "label": "Beginner",
+              "value": "30–37 min",
+              "detail": "32:00 men (10:40/mi) · 37:15 women (12:25/mi)"
+            }
+          ]
+        },
+        "jump": {
+          "calculator": "3-mile calculator",
+          "duration": "How long to run 3 miles",
+          "tables": "Age & gender tables",
+          "milestones": "USMC PFT & benchmarks",
+          "faq": "FAQ"
+        },
+        "durationSection": {
+          "h2": "How Long Does It Take to Run 3 Miles? (By Fitness Level)",
+          "intro": "How long it takes to run 3 miles depends on experience, pacing, and whether you are jogging aerobically or testing all-out for a cross-country race or USMC PFT. Most regular adult runners finish 3 miles in 23 to 28 minutes, while newer runners typically finish in 30 to 37 minutes.",
+          "cards": [
+            {
+              "badge": "Beginner · First 3 Miles",
+              "range": "30–37 min",
+              "pace": "10:00–12:25/mi · 6:13–7:43/km",
+              "body": "Covers conversational aerobic jogging and early run-walk progression. Finishing 3 continuous miles under 32:00 (men) or 37:15 (women) meets the adult Beginner standard."
+            },
+            {
+              "badge": "Novice to Intermediate",
+              "range": "23–28 min",
+              "pace": "7:40–9:20/mi · 4:46–5:48/km",
+              "body": "Where most consistent 3–4 day/week recreational runners land, spanning adult Novice (27:15 men / 31:45 women) through Intermediate (23:30 men / 27:25 women)."
+            },
+            {
+              "badge": "Advanced, XC & USMC PFT",
+              "range": "18–21 min",
+              "pace": "6:00–7:00/mi · 3:44–4:21/km",
+              "body": "Reflects structured speed and threshold work: 21:00 (7:00/mi) earns a perfect 100 on the women's USMC 3-Mile PFT, while 18:00 (6:00/mi) earns a perfect 100 for men."
+            }
+          ],
+          "fiveKComparisonNote": "3 miles in km is 4.83 km (4,828.032 meters)—exactly 96.6% of a 5K (5,000 m / 3.11 miles). Because a 5K adds 172 meters (0.11 miles), your 5K finish time at the same fitness level is roughly 45 to 75 seconds slower than your 3-mile time.",
+          "fiveKPrompt": "Training for an official 5,000-meter road race instead of a 3-mile loop?",
+          "fiveKLink": "Compare Average 5K Times by Age & Gender"
+        },
+        "standardsSection": {
+          "h2": "3 Mile Run Time Standards by Age & Gender",
+          "intro": "Every row below is pre-rendered for ages 15 through 70+ using WMA-style age progression from the prime adult (20–35) baseline. Adjust your gender and age above to highlight your exact bracket.",
+          "maleHeading": "Male 3 Mile Run Times by Age (15–70+)",
+          "maleCaption": "Male 3-mile running time standards (MM:SS) by age bracket from Beginner to Elite",
+          "femaleHeading": "Female 3 Mile Run Times by Age (15–70+)",
+          "femaleCaption": "Female 3-mile running time standards (MM:SS) by age bracket from Beginner to Elite",
+          "tableFootnote": "Standards benchmark an all-out 3.00-mile (4.83 km) run on a flat road, track, or measured course. Prime adult standards apply across ages 20–35 (age factor 1.00) and scale smoothly from age 40 upward as well as the age-15 youth bracket.",
+          "chartHeading": "Printable 3 Mile Run Time Standards Chart (15–70+)",
+          "chartAlt": "Average 3 mile run time chart by age and gender from beginner to elite",
+          "chartCaption": "Side-by-side Male and Female 3-mile run time standards (Beginner to Elite) across ages 15–70+.",
+          "chartDownload": "Download 3-Mile Chart PNG (1200 × 900)"
+        },
+        "milestonesSection": {
+          "h2": "Popular 3-Mile Benchmarks: Sub-30, Sub-24, Sub-21 & USMC PFT (18:00)",
+          "intro": "Whether you are targeting your first sub-30 three-mile run, chasing an 8:00/mi sub-24, or preparing for the Marine Corps Physical Fitness Test (USMC PFT), here are the exact per-mile and per-km splits, equivalent 5K times, and Daniels VDOT scores for the five major 3-mile milestones.",
+          "tableCaption": "Popular 3-mile run benchmarks with required per-mile pace, per-km pace, Riegel equivalent 5K time, Daniels VDOT, and USMC PFT context",
+          "colMilestone": "3-Mile Benchmark",
+          "colPaceMi": "Pace (/mi)",
+          "colPaceKm": "Pace (/km)",
+          "colEquivalent5k": "5K Equivalent",
+          "colVdot": "VDOT",
+          "colLevel": "Benchmark & USMC PFT Context",
+          "rows": {
+            "sub30": {
+              "label": "Sub-30 3-Mile",
+              "level": "First major beginner milestone; steady 10:00/mi conversational-to-moderate run."
+            },
+            "sub27": {
+              "label": "Sub-27 3-Mile",
+              "level": "Solid novice benchmark; beats the adult male Novice standard (27:15) and adult female Intermediate standard (27:25)."
+            },
+            "sub24": {
+              "label": "Sub-24 3-Mile",
+              "level": "Strong everyday runner target at 8:00/mi; right near adult male Intermediate (23:30) and adult female Advanced (23:55)."
+            },
+            "sub21": {
+              "label": "Sub-21 3-Mile (Women's USMC PFT 100)",
+              "level": "Perfect 100-point women's USMC 3-Mile PFT standard (21:00); faster than adult female Elite (21:10) and near male Advanced (20:25)."
+            },
+            "sub18": {
+              "label": "Sub-18 3-Mile (Men's USMC PFT 100)",
+              "level": "Perfect 100-point men's USMC 3-Mile PFT standard (18:00); right on the adult male Elite threshold (17:55) at 6:00/mi."
+            }
+          },
+          "paceChartPrompt": "Need kilometer and mile splits for a nearby 5K race pace band?",
+          "paceChartLink": "Open the 5K Pace Chart",
+          "planPrompt": "Ready to drop your 3-mile time with a structured weekly schedule?",
+          "planLink": "Follow the 8-Week 5K Training Plan",
+          "c25kLink": "Start the Couch to 5K Plan"
+        },
+        "faq": {
+          "h2": "Frequently Asked Questions",
+          "items": [
+            {
+              "question": "What is a good 3-mile run time for a beginner?",
+              "answer": "A good beginner 3-mile run time is roughly 30 to 34 minutes for adult men (standard 32:00 at 10:40/mi) and 35 to 39 minutes for adult women (standard 37:15 at 12:25/mi). Completing 3 miles nonstop at a comfortable, controlled pace is the key first milestone before aiming for a sub-30 3-mile run."
+            },
+            {
+              "question": "How long does it take the average person to run 3 miles?",
+              "answer": "Among regular runners ages 20–35, the average intermediate 3-mile run time is 23:30 for men (7:50/mi or 4:52/km) and 27:25 for women (9:08/mi or 5:41/km). Casual runners or beginners jogging 3 miles typically finish in 30 to 37 minutes, while walking 3 miles takes about 45 to 55 minutes."
+            },
+            {
+              "question": "How does a 3-mile run compare to a 5K?",
+              "answer": "Three miles equals 4.83 kilometers (4,828.032 meters), which is 96.6% of a 5K (5,000 meters or 3.11 miles). Because a 5K is 0.17 km (0.11 miles) longer, running a 24:00 3-mile (8:00/mi, VDOT 38.5) translates to roughly a 24:54 5K at the same effort."
+            },
+            {
+              "question": "What is a perfect 3-mile run time on the USMC PFT?",
+              "answer": "On the U.S. Marine Corps Physical Fitness Test (USMC PFT), a perfect 100-point 3-mile run score for the peak adult bracket is 18:00 (6:00/mi, VDOT 53.9) for men and 21:00 (7:00/mi, VDOT 45.1) for women. Minimum passing cutoffs are slower and adjust by age group and gender."
+            },
+            {
+              "question": "How can I lower my 3-mile run time?",
+              "answer": "Run 3 to 5 days per week with roughly 80% of your mileage at an easy conversational pace to build aerobic capacity, then add one weekly threshold tempo run (15–20 minutes comfortably hard) and one interval session such as 4–6 × 800 m at target 3-mile pace. Pairing structured 5K training blocks with VDOT-calibrated paces is the most reliable way to break 30, 24, 21, or 18 minutes."
+            }
+          ]
+        },
+        "related": {
+          "title": "Related Running Standards, Pace Charts & Training Plans",
+          "items": [
+            {
+              "href": "/running-times/5k",
+              "label": "Average 5K Time by Age & Gender — Good & Fast 5K Standards"
+            },
+            {
+              "href": "/running-times/1-mile",
+              "label": "Average Mile Time by Age & Gender — 1-Mile Standards"
+            },
+            {
+              "href": "/running-times/10k",
+              "label": "Average 10K Time by Age & Gender — 6.21-Mile Standards"
+            },
+            {
+              "href": "/running-times/half-marathon",
+              "label": "Average Half Marathon Time by Age & Gender — 13.1-Mile Standards"
+            },
+            {
+              "href": "/running-times/marathon",
+              "label": "Average Marathon Time by Age & Gender — 26.2-Mile & BQ Standards"
+            },
+            {
+              "href": "/age-grading-calculator",
+              "label": "Age Grading Calculator — WMA Age-Graded Score & Equivalent Time"
+            },
+            {
+              "href": "/5k-training-plan",
+              "label": "8-Week 5K Training Plan — Build Speed & 3-Mile Endurance"
+            },
+            {
+              "href": "/couch-to-5k-training-plan",
+              "label": "Couch to 5K Training Plan — Beginner Run-Walk Progression"
+            },
+            {
+              "href": "/pace-charts/5k",
+              "label": "5K Pace Chart — Mile & Kilometer Race Splits"
+            },
+            {
+              "href": "/vdot-calculator",
+              "label": "VDOT Calculator — Convert 3-Mile Time to Training Paces"
+            },
+            {
+              "href": "/race-time-predictor",
+              "label": "Race Time Predictor — Predict 5K, 10K & Marathon from 3 Miles"
+            },
+            {
+              "href": "/running-pace-calculator",
+              "label": "Running Pace Calculator — Splits & min/mi to min/km"
+            }
+          ]
+        },
+        "schema": {
+          "appName": "3-Mile Running Time Standards Calculator",
+          "featureList": [
+            "Check 3-mile (4.83 km) ability tier by age and gender from Beginner to Elite",
+            "Calculate live per-mile and per-kilometer pace with next-tier gap in seconds",
+            "Compute WMA-style age-graded score, peer percentile, and equivalent Daniels VDOT",
+            "Compare Sub-30, Sub-27, Sub-24, Sub-21, and USMC PFT 18:00 3-mile benchmarks with 5K equivalents",
+            "Browse full SSR Male and Female 3-mile run time tables from age 15 to 70+"
           ]
         }
       },
@@ -20239,6 +20469,10 @@
             {
               "href": "/running-times/1-mile",
               "label": "Average Mile Time by Age & Gender — 1-Mile Standards"
+            },
+            {
+              "href": "/running-times/3-mile",
+              "label": "Average 3 Mile Run Time by Age & Gender — 3-Mile & USMC PFT Standards"
             },
             {
               "href": "/age-grading-calculator",
@@ -20501,6 +20735,10 @@
             {
               "href": "/running-times/1-mile",
               "label": "Average Mile Time by Age & Gender (1-Mile Standards)"
+            },
+            {
+              "href": "/running-times/3-mile",
+              "label": "Average 3 Mile Run Time by Age & Gender (USMC PFT & 4.83 km)"
             },
             {
               "href": "/running-times/marathon",
@@ -20774,6 +21012,10 @@
               "label": "Average Mile Time by Age & Gender (1-Mile Standards)"
             },
             {
+              "href": "/running-times/3-mile",
+              "label": "Average 3 Mile Run Time by Age & Gender (USMC PFT & 4.83 km)"
+            },
+            {
               "href": "/running-times/marathon",
               "label": "Average Marathon Time by Age & Gender (26.2 Standards & BQ)"
             },
@@ -21022,6 +21264,10 @@
             {
               "href": "/running-times/1-mile",
               "label": "Average Mile Time by Age & Gender (1-Mile Standards)"
+            },
+            {
+              "href": "/running-times/3-mile",
+              "label": "Average 3 Mile Run Time by Age & Gender (USMC PFT & 4.83 km)"
             },
             {
               "href": "/age-grading-calculator",
@@ -21554,6 +21800,10 @@
           {
             "href": "/running-times/1-mile",
             "label": "Average Mile Time by Age & Gender — 1-Mile Standards"
+          },
+          {
+            "href": "/running-times/3-mile",
+            "label": "Average 3 Mile Run Time by Age & Gender — 3-Mile & USMC PFT Standards"
           },
           {
             "href": "/running-times/5k",

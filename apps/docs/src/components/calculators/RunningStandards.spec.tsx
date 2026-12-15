@@ -671,4 +671,60 @@ describe("<RunningStandards />", () => {
       vi.unstubAllGlobals();
     }
   });
+
+  it("renders default Male / 30 / 24:00 3-mile profile with imperial primary pace, VDOT, 4 Riegel predictions, and 12-row tables", () => {
+    const html = renderToStaticMarkup(
+      wrap(<RunningStandards distanceId="3-mile" />),
+    );
+    const doc = new DOMParser().parseFromString(html, "text/html");
+
+    expect(
+      doc.querySelector('[data-testid="tier-summary"]')?.textContent,
+    ).toBe("Novice → Intermediate");
+    expect(
+      doc.querySelector('[data-testid="next-tier-gap"]')?.textContent,
+    ).toContain("0:30 away from Intermediate (23:30)");
+    expect(
+      doc.querySelector('[data-testid="average-pace"]')?.textContent,
+    ).toBe("8:00/mi");
+    expect(
+      doc.querySelector('[data-testid="average-pace-secondary"]')?.textContent,
+    ).toBe("4:58/km");
+    expect(
+      doc.querySelector('[data-testid="vdot-score"]')?.textContent,
+    ).toBe("38.5");
+
+    const predictionLabels = [
+      ...doc.querySelectorAll('[data-testid="riegel-predictions"] dt'),
+    ].map((el) => el.textContent);
+    expect(predictionLabels).toEqual([
+      "5K",
+      "10K",
+      "Half Marathon",
+      "Marathon",
+    ]);
+
+    const predictionsText =
+      doc.querySelector('[data-testid="riegel-predictions"]')?.textContent ??
+      "";
+    expect(predictionsText).toContain("24:54");
+    expect(predictionsText).toContain("51:56");
+
+    const maleRows = doc.querySelectorAll(
+      'table[data-gender-table="male"] tbody tr',
+    );
+    const femaleRows = doc.querySelectorAll(
+      'table[data-gender-table="female"] tbody tr',
+    );
+    expect(maleRows).toHaveLength(12);
+    expect(femaleRows).toHaveLength(12);
+
+    const chartImg = doc.querySelector("img");
+    expect(
+      decodeURIComponent(chartImg?.getAttribute("src") ?? ""),
+    ).toContain("/images/charts/average-3-mile-run-time-by-age-chart.png");
+    expect(chartImg?.getAttribute("alt")).toBe(
+      "Average 3 mile run time chart by age and gender from beginner to elite",
+    );
+  });
 });

@@ -927,12 +927,14 @@ if (process.argv.includes("--running-calories")) {
 
 if (
   process.argv.includes("--running-standards-mile") ||
+  process.argv.includes("--running-standards-3-mile") ||
   process.argv.includes("--running-standards-5k")
 ) {
   const { buildStandardsTableRows, formatTimeMMSS, RUNNING_STANDARDS_TIERS } =
     await import("../src/lib/running-standards-data.ts");
   const isFiveK = process.argv.includes("--running-standards-5k");
-  const distanceId = isFiveK ? "5k" : "1-mile";
+  const isThreeMile = process.argv.includes("--running-standards-3-mile");
+  const distanceId = isFiveK ? "5k" : isThreeMile ? "3-mile" : "1-mile";
   const chartSpec = isFiveK
     ? {
         fileName: "average-5k-time-by-age-chart.png",
@@ -946,18 +948,31 @@ if (
         femaleTitle: "FEMALE 5K STANDARDS (MM:SS)",
         footerPath: "trainingload.ai/running-times/5k",
       }
-    : {
-        fileName: "average-mile-time-by-age-chart.png",
-        kicker: "1 MILE · 1,609.344 METERS · ALL-OUT TIME STANDARDS",
-        title: "Average Mile Time by Age & Gender",
-        subtitle:
-          "All-out 1-mile standards (MM:SS) from Beginner to Elite · Everyday jogging pace averages 9:00–11:00 /mi",
-        banner:
-          "Adult 20–35 intermediate average: Men 6:38 · Women 7:44   |   WMA-style age progression across ages 15–70+",
-        maleTitle: "MALE 1-MILE STANDARDS (MM:SS)",
-        femaleTitle: "FEMALE 1-MILE STANDARDS (MM:SS)",
-        footerPath: "trainingload.ai/running-times/1-mile",
-      };
+    : isThreeMile
+      ? {
+          fileName: "average-3-mile-run-time-by-age-chart.png",
+          kicker: "3 MILES · 4.83 KM (96.6% OF A 5K) · RUNNING TIME STANDARDS",
+          title: "Average 3 Mile Run Time by Age & Gender",
+          subtitle:
+            "3-mile run standards (MM:SS) from Beginner to Elite · USMC PFT 100-pt perfect: 18:00 men / 21:00 women",
+          banner:
+            "Adult 20–35 intermediate average: Men 23:30 (7:50/mi) · Women 27:25 (9:08/mi)   |   WMA-style age progression 15–70+",
+          maleTitle: "MALE 3-MILE STANDARDS (MM:SS)",
+          femaleTitle: "FEMALE 3-MILE STANDARDS (MM:SS)",
+          footerPath: "trainingload.ai/running-times/3-mile",
+        }
+      : {
+          fileName: "average-mile-time-by-age-chart.png",
+          kicker: "1 MILE · 1,609.344 METERS · ALL-OUT TIME STANDARDS",
+          title: "Average Mile Time by Age & Gender",
+          subtitle:
+            "All-out 1-mile standards (MM:SS) from Beginner to Elite · Everyday jogging pace averages 9:00–11:00 /mi",
+          banner:
+            "Adult 20–35 intermediate average: Men 6:38 · Women 7:44   |   WMA-style age progression across ages 15–70+",
+          maleTitle: "MALE 1-MILE STANDARDS (MM:SS)",
+          femaleTitle: "FEMALE 1-MILE STANDARDS (MM:SS)",
+          footerPath: "trainingload.ai/running-times/1-mile",
+        };
   const maleRows = buildStandardsTableRows(distanceId, "male");
   const femaleRows = buildStandardsTableRows(distanceId, "female");
   const width = 1200;

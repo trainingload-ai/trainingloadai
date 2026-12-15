@@ -213,6 +213,17 @@ const assets = {
     preview: "pace",
     tabs: ["STANDARDS", "VDOT", "5K PRED"],
   },
+  "running-times-3-mile": {
+    kicker: "RUNNING STANDARDS",
+    title: ["Average 3 Mile Time", "By Age & Gender"],
+    description: "4.83 km · Good 3-mile times, USMC PFT & VDOT",
+    screenTitle: "3-mile standards · Beginner to Elite",
+    metric: "23:30",
+    unit: "AVG 3 MILE",
+    detail: "Men 23:30 · Women 27:25 · USMC PFT 18:00",
+    preview: "pace",
+    tabs: ["STANDARDS", "USMC PFT", "VDOT"],
+  },
   "running-times-5k": {
     kicker: "RUNNING STANDARDS",
     title: ["Average 5K Time", "By Age & Gender"],
