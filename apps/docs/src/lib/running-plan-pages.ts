@@ -1,3 +1,4 @@
+import { paceBandLink } from "@/lib/pace-band-link";
 import { getTranslations } from "next-intl/server";
 import {
   getRunPlanTemplate,
@@ -377,6 +378,8 @@ export async function getRunningPlan(
       return createRacePlan(basePlan, slug, locale, messages);
     case "marathon-training-plan": {
       const englishOnlyExtras: Array<[string, string, string]> = [];
+      const band = paceBandLink(locale);
+      if (band) englishOnlyExtras.push([band.title, band.href, band.description]);
       if (locale === "en") {
         const tStandards = await getTranslations({
           locale: "en",

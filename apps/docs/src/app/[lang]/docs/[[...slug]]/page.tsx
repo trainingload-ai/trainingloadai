@@ -1,4 +1,5 @@
 import { GradePaceLink } from "@/components/GradePaceLink";
+import { HrvGuideLink } from "@/components/HrvGuideLink";
 import { getDocsPageTree, source } from "@/lib/source";
 import {
   DocsPage,
@@ -307,6 +308,7 @@ export default async function Page(props: {
             // DocsTitle already renders the page's single h1. Every docs MDX
             // file repeats its document title as a Markdown h1, so omit that
             // duplicate from the rendered article body.
+            HrvGuideLink: () => <HrvGuideLink lang={lang} />,
             h1: OmitDuplicateDocsTitle,
             // this allows you to link to other pages with relative file paths
             a: createRelativeLink(source, page),

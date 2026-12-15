@@ -1,3 +1,4 @@
+import { maxHrZoneBoundary, MEASURED_MAX_HR_LIMIT } from "./heart-rate-zones";
 import { estimateMaxHrFromAge } from "./zone-2-heart-rate";
 
 /**
@@ -6,8 +7,8 @@ import { estimateMaxHrFromAge } from "./zone-2-heart-rate";
  * Tanaka and Fox match `estimateMaxHrFromAge` in zone-2-heart-rate.ts.
  * Zone bounds match the heart-rate zones page MHR model (`buildMhrZones`):
  * each closed zone ends one bpm before the next zone starts, and Z5 is
- * capped at the rounded HRmax. PR #60 owns extracting that shared zones
- * module; keep this copy aligned until that lands.
+ * capped at the rounded HRmax. This calculator rounds the anchor before
+ * applying the shared percentage boundaries.
  *
  * Tanaka SEE: Tanaka, Monahan & Seals, J Am Coll Cardiol. 2001;37(1):153-156
  * (PMID 11153730). Later reviews summarize that paper's standard error of
@@ -28,8 +29,7 @@ export type MaxHrFormulaChoice = "default" | MaxHrFormulaKey;
 
 export const TANAKA_SEE_BPM = 10;
 
-/** Shared with heart-rate zone prefill (`maxHr` ≤ 250). */
-export const MEASURED_MAX_HR_LIMIT = 250;
+export { MEASURED_MAX_HR_LIMIT };
 
 const MHR_ZONE_STEPS = [
   { key: "z1", minPct: 50, nextPct: 60 },
@@ -120,16 +120,16 @@ export function parseMeasuredMaxHr(value: string) {
  * The anchor is rounded once; percentages are applied to that integer.
  */
 export function calculateMhrZones(maxHr: number): MaxHrZone[] | null {
-  if (!positiveFinite(maxHr)) return null;
+  if (!positiveFinite(maxHr) || maxHr > MEASURED_MAX_HR_LIMIT) return null;
   const anchor = roundBpm(maxHr);
   if (!positiveFinite(anchor)) return null;
 
   return MHR_ZONE_STEPS.map((step) => {
-    const bpmMin = roundBpm((step.minPct / 100) * anchor);
+    const bpmMin = maxHrZoneBoundary(anchor, step.minPct);
     const bpmMax =
       step.nextPct == null
         ? anchor
-        : roundBpm((step.nextPct / 100) * anchor) - 1;
+        : maxHrZoneBoundary(anchor, step.nextPct) - 1;
     const min = Math.max(0, bpmMin);
     const max = Math.max(min, bpmMax);
     const maxPct = step.nextPct ?? 100;

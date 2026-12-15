@@ -408,11 +408,11 @@
         },
         {
           "file": "apps/docs/src/components/CustomHeader.tsx",
-          "line": 276
+          "line": 273
         },
         {
           "file": "apps/docs/src/components/CustomHeader.tsx",
-          "line": 407
+          "line": 404
         },
         {
           "file": "apps/docs/src/components/DistancePlanExperience.tsx",
@@ -420,11 +420,11 @@
         },
         {
           "file": "apps/docs/src/components/DocsHeader.tsx",
-          "line": 159
+          "line": 160
         },
         {
           "file": "apps/docs/src/components/DocsHeader.tsx",
-          "line": 250
+          "line": 251
         },
         {
           "file": "apps/docs/src/components/EndurancePlanHubPage.tsx",
@@ -751,6 +751,20 @@
       ]
     },
     {
+      "host": "developer.apple.com",
+      "url": "https://developer.apple.com/documentation/healthkit/hkquantitytypeidentifier/heartratevariabilitysdnn",
+      "references": [
+        {
+          "file": "apps/docs/src/components/HrvNumbersByAge.tsx",
+          "line": 21
+        }
+      ],
+      "capability": "auth",
+      "owners": [
+        "apps"
+      ]
+    },
+    {
       "host": "developer.garmin.com",
       "url": "https://developer.garmin.com/fit/",
       "references": [
@@ -776,15 +790,15 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/tools/page.tsx",
-          "line": 671
+          "line": 720
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/tools/page.tsx",
-          "line": 689
+          "line": 738
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/tools/page.tsx",
-          "line": 727
+          "line": 776
         }
       ],
       "capability": "web-asset-or-tooling",
@@ -911,6 +925,20 @@
         {
           "file": "apps/docs/src/lib/lactate-method-context.ts",
           "line": 36
+        }
+      ],
+      "capability": "web-asset-or-tooling",
+      "owners": [
+        "apps"
+      ]
+    },
+    {
+      "host": "doi.org",
+      "url": "https://doi.org/10.1177/2047487319872567",
+      "references": [
+        {
+          "file": "apps/docs/src/lib/hrv-norms.ts",
+          "line": 2
         }
       ],
       "capability": "web-asset-or-tooling",
@@ -1363,6 +1391,20 @@
       ]
     },
     {
+      "host": "ijass.sports.re.kr",
+      "url": "https://ijass.sports.re.kr/v.30/1/80/808",
+      "references": [
+        {
+          "file": "apps/docs/src/app/[lang]/(home)/swimming-calorie-calculator/page.tsx",
+          "line": 316
+        }
+      ],
+      "capability": "web-asset-or-tooling",
+      "owners": [
+        "apps"
+      ]
+    },
+    {
       "host": "internal.local",
       "url": "http://internal.local",
       "references": [
@@ -1510,7 +1552,7 @@
       "references": [
         {
           "file": "apps/docs/src/app/[lang]/(home)/power-zones-calculator/page.tsx",
-          "line": 478
+          "line": 481
         }
       ],
       "capability": "web-asset-or-tooling",
@@ -1905,6 +1947,20 @@
       ]
     },
     {
+      "host": "ouraring.com",
+      "url": "https://ouraring.com/blog/west-virginia-university-validates-oura/",
+      "references": [
+        {
+          "file": "apps/docs/src/components/HrvNumbersByAge.tsx",
+          "line": 29
+        }
+      ],
+      "capability": "web-asset-or-tooling",
+      "owners": [
+        "apps"
+      ]
+    },
+    {
       "host": "pacompendium.com",
       "url": "https://pacompendium.com/running/",
       "references": [
@@ -1933,6 +1989,20 @@
         {
           "file": "apps/docs/src/lib/steps-to-miles.ts",
           "line": 44
+        }
+      ],
+      "capability": "web-asset-or-tooling",
+      "owners": [
+        "apps"
+      ]
+    },
+    {
+      "host": "pacompendium.com",
+      "url": "https://pacompendium.com/water-activities/",
+      "references": [
+        {
+          "file": "apps/docs/src/app/[lang]/(home)/swimming-calorie-calculator/page.tsx",
+          "line": 311
         }
       ],
       "capability": "web-asset-or-tooling",
@@ -2009,6 +2079,34 @@
       ]
     },
     {
+      "host": "pmc.ncbi.nlm.nih.gov",
+      "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC11204851/",
+      "references": [
+        {
+          "file": "apps/docs/src/components/HrvNumbersByAge.tsx",
+          "line": 186
+        }
+      ],
+      "capability": "web-asset-or-tooling",
+      "owners": [
+        "apps"
+      ]
+    },
+    {
+      "host": "pmc.ncbi.nlm.nih.gov",
+      "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC7734556/#table1-2047487319872567",
+      "references": [
+        {
+          "file": "apps/docs/src/components/HrvNumbersByAge.tsx",
+          "line": 13
+        }
+      ],
+      "capability": "web-asset-or-tooling",
+      "owners": [
+        "apps"
+      ]
+    },
+    {
       "host": "policies.google.com",
       "url": "https://policies.google.com/privacy",
       "references": [
@@ -2050,7 +2148,7 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/rpe-scale/page.tsx",
-          "line": 45
+          "line": 46
         },
         {
           "file": "apps/docs/src/lib/heart-rate-llm.ts",
@@ -2068,7 +2166,21 @@
       "references": [
         {
           "file": "apps/docs/src/app/[lang]/(home)/rpe-scale/page.tsx",
-          "line": 53
+          "line": 54
+        }
+      ],
+      "capability": "web-asset-or-tooling",
+      "owners": [
+        "apps"
+      ]
+    },
+    {
+      "host": "pubmed.ncbi.nlm.nih.gov",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/12890036/",
+      "references": [
+        {
+          "file": "apps/docs/src/components/HrvNumbersByAge.tsx",
+          "line": 191
         }
       ],
       "capability": "web-asset-or-tooling",
@@ -2082,7 +2194,7 @@
       "references": [
         {
           "file": "apps/docs/src/app/[lang]/(home)/heart-rate-zones-calculator/page.tsx",
-          "line": 258
+          "line": 262
         }
       ],
       "capability": "web-asset-or-tooling",
@@ -2110,7 +2222,7 @@
       "references": [
         {
           "file": "apps/docs/src/app/[lang]/(home)/css-calculator/page.tsx",
-          "line": 371
+          "line": 381
         }
       ],
       "capability": "web-asset-or-tooling",
@@ -2198,7 +2310,7 @@
       "references": [
         {
           "file": "apps/docs/src/app/[lang]/(home)/heart-rate-zones-calculator/page.tsx",
-          "line": 276
+          "line": 280
         }
       ],
       "capability": "web-asset-or-tooling",
@@ -2286,7 +2398,7 @@
       "references": [
         {
           "file": "apps/docs/src/app/[lang]/(home)/rpe-scale/page.tsx",
-          "line": 61
+          "line": 62
         }
       ],
       "capability": "web-asset-or-tooling",
@@ -2328,7 +2440,7 @@
       "references": [
         {
           "file": "apps/docs/src/app/[lang]/(home)/rpe-scale/page.tsx",
-          "line": 57
+          "line": 58
         }
       ],
       "capability": "web-asset-or-tooling",
@@ -2386,19 +2498,19 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/blog/[...slug]/page.tsx",
-          "line": 266
+          "line": 288
         },
         {
           "file": "apps/docs/src/app/[lang]/blog/[...slug]/page.tsx",
-          "line": 425
+          "line": 469
         },
         {
           "file": "apps/docs/src/app/[lang]/blog/[...slug]/page.tsx",
-          "line": 442
+          "line": 486
         },
         {
           "file": "apps/docs/src/app/[lang]/docs/[[...slug]]/page.tsx",
-          "line": 236
+          "line": 237
         },
         {
           "file": "apps/docs/src/lib/seo-schema.ts",
@@ -2612,6 +2724,34 @@
       ]
     },
     {
+      "host": "support.garmin.com",
+      "url": "https://support.garmin.com/en-US/?faq=PB1duL5p6V64IQwhNvcRK9",
+      "references": [
+        {
+          "file": "apps/docs/src/components/HrvNumbersByAge.tsx",
+          "line": 16
+        }
+      ],
+      "capability": "web-asset-or-tooling",
+      "owners": [
+        "apps"
+      ]
+    },
+    {
+      "host": "support.ouraring.com",
+      "url": "https://support.ouraring.com/hc/en-us/articles/360025441974-Heart-Rate-Variability",
+      "references": [
+        {
+          "file": "apps/docs/src/components/HrvNumbersByAge.tsx",
+          "line": 27
+        }
+      ],
+      "capability": "web-asset-or-tooling",
+      "owners": [
+        "apps"
+      ]
+    },
+    {
       "host": "support.strava.com",
       "url": "https://support.strava.com/en-us/articles/15402117-what-is-grade-adjusted-pace-gap-on-strava",
       "references": [
@@ -2636,6 +2776,20 @@
         {
           "file": "apps/server/src/fitness-calculation/fitness-methods.ts",
           "line": 194
+        }
+      ],
+      "capability": "web-asset-or-tooling",
+      "owners": [
+        "apps"
+      ]
+    },
+    {
+      "host": "support.whoop.com",
+      "url": "https://support.whoop.com/s/article/Heart-Rate-Variability-HRV-Insights-WHOOP-Metrics?language=en_US",
+      "references": [
+        {
+          "file": "apps/docs/src/components/HrvNumbersByAge.tsx",
+          "line": 24
         }
       ],
       "capability": "web-asset-or-tooling",
@@ -2839,7 +2993,7 @@
       "references": [
         {
           "file": "apps/docs/src/app/[lang]/(home)/race-time-predictor/page.tsx",
-          "line": 281
+          "line": 288
         }
       ],
       "capability": "web-asset-or-tooling",
@@ -2969,7 +3123,7 @@
       "references": [
         {
           "file": "apps/docs/src/app/[lang]/(home)/rpe-scale/page.tsx",
-          "line": 49
+          "line": 50
         }
       ],
       "capability": "web-asset-or-tooling",
@@ -3012,6 +3166,20 @@
         {
           "file": "apps/client/src/app/[locale]/(main)/activities/[activityId]/components/heartRate/components/TrimpInfo.tsx",
           "line": 90
+        }
+      ],
+      "capability": "web-asset-or-tooling",
+      "owners": [
+        "apps"
+      ]
+    },
+    {
+      "host": "www.fitness.marines.mil",
+      "url": "https://www.fitness.marines.mil/Portals/211/Docs/PFT_CFT/PFT_CFT%20Standards/Table%202-4-%20PFT%203%20Mile%20Run%20Scoring%20Tables.pdf",
+      "references": [
+        {
+          "file": "apps/docs/src/app/[lang]/(home)/running-times/3-mile/page.tsx",
+          "line": 378
         }
       ],
       "capability": "web-asset-or-tooling",
@@ -3075,6 +3243,20 @@
     },
     {
       "host": "www.garmin.com",
+      "url": "https://www.garmin.com/en-NZ/garmin-technology/health-science/hrv-status/",
+      "references": [
+        {
+          "file": "apps/docs/src/components/HrvNumbersByAge.tsx",
+          "line": 18
+        }
+      ],
+      "capability": "web-asset-or-tooling",
+      "owners": [
+        "apps"
+      ]
+    },
+    {
+      "host": "www.garmin.com",
       "url": "https://www.garmin.com/en-US/privacy/connect/policy/",
       "references": [
         {
@@ -3112,6 +3294,20 @@
         {
           "file": "apps/docs/src/lib/running-plan-schedules.ts",
           "line": 257
+        }
+      ],
+      "capability": "web-asset-or-tooling",
+      "owners": [
+        "apps"
+      ]
+    },
+    {
+      "host": "www.marines.mil",
+      "url": "https://www.marines.mil/News/Press-Releases/Press-Release-Display/Article/4363803/marine-corps-announces-updated-physical-fitness-standards/",
+      "references": [
+        {
+          "file": "apps/docs/src/app/[lang]/(home)/running-times/3-mile/page.tsx",
+          "line": 385
         }
       ],
       "capability": "web-asset-or-tooling",
@@ -3281,7 +3477,7 @@
       "references": [
         {
           "file": "apps/docs/src/app/[lang]/(home)/power-zones-calculator/page.tsx",
-          "line": 494
+          "line": 497
         }
       ],
       "capability": "web-asset-or-tooling",
@@ -3309,7 +3505,7 @@
       "references": [
         {
           "file": "apps/docs/src/app/[lang]/(home)/css-calculator/page.tsx",
-          "line": 379
+          "line": 389
         }
       ],
       "capability": "web-asset-or-tooling",
@@ -3368,7 +3564,7 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/tools/page.tsx",
-          "line": 707
+          "line": 756
         }
       ],
       "capability": "web-asset-or-tooling",
@@ -3566,11 +3762,11 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/heart-rate-zones-calculator/page.tsx",
-          "line": 97
+          "line": 99
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/heart-rate-zones-calculator/page.tsx",
-          "line": 152
+          "line": 154
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/heat-adjusted-pace-calculator/page.tsx",
@@ -3613,28 +3809,32 @@
           "line": 14
         },
         {
-          "file": "apps/docs/src/app/[lang]/(home)/pace-charts/[distance]/[target]/page.tsx",
-          "line": 125
+          "file": "apps/docs/src/app/[lang]/(home)/pace-band-generator/page.tsx",
+          "line": 29
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/pace-charts/[distance]/[target]/page.tsx",
-          "line": 331
+          "line": 126
+        },
+        {
+          "file": "apps/docs/src/app/[lang]/(home)/pace-charts/[distance]/[target]/page.tsx",
+          "line": 332
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/pace-charts/[distance]/page.tsx",
-          "line": 53
+          "line": 54
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/pace-charts/[distance]/page.tsx",
-          "line": 110
+          "line": 111
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/pace-charts/page.tsx",
-          "line": 156
+          "line": 157
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/pace-charts/page.tsx",
-          "line": 194
+          "line": 199
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/page.tsx",
@@ -3662,11 +3862,11 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/power-zones-calculator/page.tsx",
-          "line": 125
+          "line": 126
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/power-zones-calculator/page.tsx",
-          "line": 177
+          "line": 178
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/pricing/page.tsx",
@@ -3690,15 +3890,15 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/race-time-predictor/page.tsx",
-          "line": 44
+          "line": 46
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/race-time-predictor/page.tsx",
-          "line": 96
+          "line": 98
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/rpe-scale/page.tsx",
-          "line": 67
+          "line": 68
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/running-calorie-calculator/page.tsx",
@@ -3706,11 +3906,11 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/running-pace-calculator/page.tsx",
-          "line": 38
+          "line": 40
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/running-pace-calculator/page.tsx",
-          "line": 90
+          "line": 93
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/running-times/1-mile/page.tsx",
@@ -3719,6 +3919,14 @@
         {
           "file": "apps/docs/src/app/[lang]/(home)/running-times/10k/page.tsx",
           "line": 37
+        },
+        {
+          "file": "apps/docs/src/app/[lang]/(home)/running-times/3-mile/page.tsx",
+          "line": 41
+        },
+        {
+          "file": "apps/docs/src/app/[lang]/(home)/running-times/3k/page.tsx",
+          "line": 39
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/running-times/5k/page.tsx",
@@ -3749,6 +3957,10 @@
           "line": 14
         },
         {
+          "file": "apps/docs/src/app/[lang]/(home)/swimming-calorie-calculator/page.tsx",
+          "line": 38
+        },
+        {
           "file": "apps/docs/src/app/[lang]/(home)/terms-and-conditions/page.tsx",
           "line": 21
         },
@@ -3758,11 +3970,11 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/tools/page.tsx",
-          "line": 82
+          "line": 83
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/tools/page.tsx",
-          "line": 137
+          "line": 138
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/training-analysis/page.tsx",
@@ -3838,15 +4050,15 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/zone-2-heart-rate-calculator/page.tsx",
-          "line": 126
+          "line": 127
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/zone-2-heart-rate-calculator/page.tsx",
-          "line": 175
+          "line": 176
         },
         {
           "file": "apps/docs/src/app/[lang]/blog/[...slug]/page.tsx",
-          "line": 37
+          "line": 42
         },
         {
           "file": "apps/docs/src/app/[lang]/blog/page.tsx",
@@ -3854,7 +4066,7 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/docs/[[...slug]]/page.tsx",
-          "line": 37
+          "line": 38
         },
         {
           "file": "apps/docs/src/app/[lang]/layout.tsx",
@@ -3982,11 +4194,11 @@
       "references": [
         {
           "file": "apps/docs/src/app/[lang]/(home)/power-zones-calculator/page.tsx",
-          "line": 376
+          "line": 379
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/power-zones-calculator/page.tsx",
-          "line": 470
+          "line": 473
         }
       ],
       "capability": "web-asset-or-tooling",
@@ -4018,7 +4230,7 @@
       "references": [
         {
           "file": "apps/docs/src/app/[lang]/(home)/heart-rate-zones-calculator/page.tsx",
-          "line": 267
+          "line": 271
         }
       ],
       "capability": "web-asset-or-tooling",
@@ -4082,7 +4294,7 @@
       "references": [
         {
           "file": "apps/docs/src/app/[lang]/(home)/power-zones-calculator/page.tsx",
-          "line": 486
+          "line": 489
         }
       ],
       "capability": "web-asset-or-tooling",

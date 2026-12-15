@@ -1,3 +1,4 @@
+import en from "@trainingloadai/messages/docs/en.json" with { type: "json" };
 import fs from "node:fs";
 import path from "node:path";
 import sharp from "sharp";
@@ -719,6 +720,41 @@ if (process.argv.includes("--cycling-calories")) {
   process.exit(0);
 }
 
+if (process.argv.includes("--swimming-calories")) {
+  const { CHART_STROKES, CHART_WEIGHTS, SWIM_MET, swimCalories } =
+    await import("../src/lib/swimming-calories.ts");
+  const { kgToLbs } = await import("../src/lib/calorie-calculator.ts");
+  const copy = JSON.parse(
+    fs.readFileSync(
+      path.resolve(process.cwd(), "../../packages/messages/docs/en.json"),
+      "utf8",
+    ),
+  ).swimmingCalorieCalculator;
+  const rows = CHART_STROKES.map((stroke) => {
+    const byWeight = (minutes) => Object.fromEntries(
+      CHART_WEIGHTS.map((kg) => [
+        kg, Math.round(swimCalories(stroke, kg, minutes).kcalGross),
+      ]),
+    );
+    return {
+      tierId: stroke,
+      met: SWIM_MET[stroke],
+      highlight: stroke === "freestyle_moderate",
+      kcal30ByWeightKg: byWeight(30),
+      kcal60ByWeightKg: byWeight(60),
+    };
+  });
+  await writeCalorieChart({
+    fileName: "swimming-calories-burned-by-stroke-chart.png",
+    pngCopy: copy.page.chart.png,
+    labels: copy.client.strokes,
+    rows,
+    weights: CHART_WEIGHTS,
+    kgToRoundedLbs: (kg) => Math.round(kgToLbs(kg)),
+  });
+  process.exit(0);
+}
+
 if (process.argv.includes("--stationary-bike-calories")) {
   const {
     buildStationaryBikePngRows,
@@ -732,15 +768,27 @@ if (process.argv.includes("--stationary-bike-calories")) {
     ),
   );
   const copy = enMessages.stationaryBikeCalorieCalculator.page;
-  const pngCopy = copy.printable.png;
-  const rows = buildStationaryBikePngRows();
+  await writeCalorieChart({
+    fileName: "stationary-bike-calories-burned-chart.png",
+    pngCopy: copy.printable.png,
+    labels: copy.chart.rows,
+    rows: buildStationaryBikePngRows(),
+    weights: REFERENCE_WEIGHTS_KG,
+    kgToRoundedLbs,
+  });
+  process.exit(0);
+}
+
+async function writeCalorieChart({
+  fileName, pngCopy, labels, rows, weights, kgToRoundedLbs,
+}) {
 
   const width = 1200;
   const height = 900;
   const padX = 48;
   const tableTop = 166;
   const tableHeadH = 60;
-  const rowH = 92;
+  const rowH = Math.min(92, Math.floor(480 / rows.length));
   const tableW = width - padX * 2;
   const tableH = tableHeadH + rows.length * rowH;
   const bannerY = tableTop + tableH + 26;
@@ -771,7 +819,7 @@ if (process.argv.includes("--stationary-bike-calories")) {
     `  <line x1="${padX}" y1="${tableTop + tableHeadH}" x2="${padX + tableW}" y2="${tableTop + tableHeadH}" stroke="#D4D4D8" stroke-width="1.25"/>`,
     `  <text x="${colXs[0]}" y="${tableTop + 36}" text-anchor="start" font-family="${sans}" font-size="13.5" font-weight="700" letter-spacing="0.5" fill="#3F3F46">${escapeXml(pngCopy.colProfile)}</text>`,
     `  <text x="${colXs[1]}" y="${tableTop + 36}" text-anchor="end" font-family="${sans}" font-size="13.5" font-weight="700" letter-spacing="0.5" fill="#3F3F46">${escapeXml(pngCopy.colMet)}</text>`,
-    ...REFERENCE_WEIGHTS_KG.flatMap((kg, index) => {
+    ...weights.flatMap((kg, index) => {
       const label = pngCopy.colWeight
         .replace("{kg}", String(kg))
         .replace("{lbs}", String(kgToRoundedLbs(kg)));
@@ -782,7 +830,7 @@ if (process.argv.includes("--stationary-bike-calories")) {
     }),
     ...rows.flatMap((row, idx) => {
       const y = tableTop + tableHeadH + idx * rowH;
-      const rowCopy = copy.chart.rows[row.tierId];
+      const rowCopy = labels[row.tierId];
       const bg = row.highlight
         ? "#F4F4F5"
         : idx % 2 === 1
@@ -799,24 +847,23 @@ if (process.argv.includes("--stationary-bike-calories")) {
         `  <text x="${colXs[0]}" y="${y + 40}" text-anchor="start" font-family="${sans}" font-size="17" font-weight="700" fill="#09090B">${escapeXml(rowCopy.label)}</text>`,
         `  <text x="${colXs[0]}" y="${y + 64}" text-anchor="start" font-family="${sans}" font-size="13" font-weight="500" fill="#71717A">${escapeXml(rowCopy.detail)}</text>`,
         `  <text x="${colXs[1]}" y="${y + 52}" text-anchor="end" font-family="${mono}" font-size="17" font-weight="700" fill="#52525B">${row.met.toFixed(1)}</text>`,
-        ...REFERENCE_WEIGHTS_KG.flatMap((kg, weightIdx) => [
+        ...weights.flatMap((kg, weightIdx) => [
           `  <text x="${colXs[weightIdx + 2]}" y="${y + 40}" text-anchor="end" font-family="${mono}" font-size="18.5" font-weight="${row.highlight ? "800" : "700"}" fill="#09090B">${escapeXml(row.kcal30ByWeightKg[kg].toLocaleString("en-US"))}</text>`,
-          `  <text x="${colXs[weightIdx + 2]}" y="${y + 66}" text-anchor="end" font-family="${mono}" font-size="15" font-weight="600" fill="#52525B">${escapeXml(row.kcal60ByWeightKg[kg].toLocaleString("en-US"))} / 60m</text>`,
+          `  <text x="${colXs[weightIdx + 2]}" y="${y + 66}" text-anchor="end" font-family="${mono}" font-size="15" font-weight="600" fill="#52525B">${escapeXml(row.kcal60ByWeightKg[kg].toLocaleString("en-US"))}${escapeXml(pngCopy.hourSuffix ?? " / 60m")}</text>`,
         ]),
       ];
     }),
     `</g>`,
     `<rect x="${padX}" y="${tableTop}" width="${tableW}" height="${tableH}" rx="12" stroke="#D4D4D8" stroke-width="1.25"/>`,
     `<rect x="${padX}" y="${bannerY}" width="${tableW}" height="${bannerH}" rx="12" fill="#18181B"/>`,
-    `<text x="${padX + 24}" y="${bannerY + 38}" font-family="${sans}" font-size="13.5" font-weight="800" letter-spacing="1.2" fill="#34D399">${escapeXml(pngCopy.powerBannerTitle)}</text>`,
-    `<text x="${padX + 24}" y="${bannerY + 70}" font-family="${mono}" font-size="13.5" font-weight="600" fill="#F4F4F5">${escapeXml(pngCopy.powerBannerDetail)}</text>`,
+    `<text x="${padX + 24}" y="${bannerY + 38}" font-family="${sans}" font-size="13.5" font-weight="800" letter-spacing="1.2" fill="#34D399">${escapeXml(pngCopy.bannerTitle ?? pngCopy.powerBannerTitle)}</text>`,
+    `<text x="${padX + 24}" y="${bannerY + 70}" font-family="${mono}" font-size="13.5" font-weight="600" fill="#F4F4F5">${escapeXml(pngCopy.bannerDetail ?? pngCopy.powerBannerDetail)}</text>`,
     `<text x="${padX}" y="${height - 24}" font-family="${sans}" font-size="14" font-weight="700" fill="#3F3F46">${escapeXml(pngCopy.footerPath)}</text>`,
     `<text x="${width - padX}" y="${height - 24}" text-anchor="end" font-family="${sans}" font-size="13.5" font-weight="500" fill="#71717A">${escapeXml(pngCopy.footerNote)}</text>`,
     `</svg>`,
   ];
 
-  await writePng("stationary-bike-calories-burned-chart.png", lines.join("\n"));
-  process.exit(0);
+  await writePng(fileName, lines.join("\n"));
 }
 
 if (process.argv.includes("--walking-calories")) {
@@ -1027,13 +1074,23 @@ if (process.argv.includes("--running-calories")) {
 
 if (
   process.argv.includes("--running-standards-mile") ||
+  process.argv.includes("--running-standards-3-mile") ||
+  process.argv.includes("--running-standards-3k") ||
   process.argv.includes("--running-standards-5k")
 ) {
   const { buildStandardsTableRows, formatTimeMMSS, RUNNING_STANDARDS_TIERS } =
     await import("../src/lib/running-standards-data.ts");
   const isFiveK = process.argv.includes("--running-standards-5k");
-  const distanceId = isFiveK ? "5k" : "1-mile";
-  const chartSpec = isFiveK
+  const isThreeK = process.argv.includes("--running-standards-3k");
+  const isThreeMile = process.argv.includes("--running-standards-3-mile");
+  const distanceId = isFiveK
+    ? "5k"
+    : isThreeK
+      ? "3k"
+      : isThreeMile
+        ? "3-mile"
+        : "1-mile";
+  const chartSpec = distanceId === "5k"
     ? {
         fileName: "average-5k-time-by-age-chart.png",
         kicker: "5K · 5 KILOMETERS (3.11 MILES) · RUNNING TIME STANDARDS",
@@ -1046,18 +1103,27 @@ if (
         femaleTitle: "FEMALE 5K STANDARDS (MM:SS)",
         footerPath: "trainingload.ai/running-times/5k",
       }
-    : {
-        fileName: "average-mile-time-by-age-chart.png",
-        kicker: "1 MILE · 1,609.344 METERS · ALL-OUT TIME STANDARDS",
-        title: "Average Mile Time by Age & Gender",
-        subtitle:
-          "All-out 1-mile standards (MM:SS) from Beginner to Elite · Everyday jogging pace averages 9:00–11:00 /mi",
-        banner:
-          "Adult 20–35 intermediate average: Men 6:38 · Women 7:44   |   WMA-style age progression across ages 15–70+",
-        maleTitle: "MALE 1-MILE STANDARDS (MM:SS)",
-        femaleTitle: "FEMALE 1-MILE STANDARDS (MM:SS)",
-        footerPath: "trainingload.ai/running-times/1-mile",
-      };
+    : distanceId === "3k" || distanceId === "3-mile"
+      ? {
+          fileName:
+            distanceId === "3k"
+              ? "average-3k-time-by-age-chart.png"
+              : "average-3-mile-run-time-by-age-chart.png",
+          ...en.runningStandards.distances[distanceId].assets.chart,
+          footerPath: `trainingload.ai/running-times/${distanceId}`,
+        }
+      : {
+          fileName: "average-mile-time-by-age-chart.png",
+          kicker: "1 MILE · 1,609.344 METERS · ALL-OUT TIME STANDARDS",
+          title: "Average Mile Time by Age & Gender",
+          subtitle:
+            "All-out 1-mile standards (MM:SS) from Beginner to Elite · Everyday jogging pace averages 9:00–11:00 /mi",
+          banner:
+            "Adult 20–35 intermediate average: Men 6:38 · Women 7:44   |   WMA-style age progression across ages 15–70+",
+          maleTitle: "MALE 1-MILE STANDARDS (MM:SS)",
+          femaleTitle: "FEMALE 1-MILE STANDARDS (MM:SS)",
+          footerPath: "trainingload.ai/running-times/1-mile",
+        };
   const maleRows = buildStandardsTableRows(distanceId, "male");
   const femaleRows = buildStandardsTableRows(distanceId, "female");
   const width = 1200;
@@ -1074,7 +1140,7 @@ if (
     "Inter, ui-sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif";
   const mono =
     "ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace";
-  const headers = ["AGE", "BEG", "NOV", "INT", "ADV", "ELITE"];
+  const headers = chartSpec.headers ?? ["AGE", "BEG", "NOV", "INT", "ADV", "ELITE"];
   const colOffsets = [20, 146, 232, 318, 404, 524];
 
   const renderPanel = (title, rows, startX, clipId) => {
@@ -1153,7 +1219,7 @@ if (
       "femaleClip",
     ),
     `<text x="${padX}" y="${height - 26}" font-family="${sans}" font-size="13.5" font-weight="600" fill="#52525B">${escapeXml(chartSpec.footerPath)}</text>`,
-    `<text x="${width - padX}" y="${height - 26}" text-anchor="end" font-family="${sans}" font-size="13.5" font-weight="500" fill="#71717A">BEG = Beginner · NOV = Novice · INT = Intermediate · ADV = Advanced · Free printable reference</text>`,
+    `<text x="${width - padX}" y="${height - 26}" text-anchor="end" font-family="${sans}" font-size="13.5" font-weight="500" fill="#71717A">${escapeXml(chartSpec.legend ?? "BEG = Beginner · NOV = Novice · INT = Intermediate · ADV = Advanced · Free printable reference")}</text>`,
     `</svg>`,
   ].join("\n");
 

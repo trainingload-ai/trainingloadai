@@ -78,6 +78,36 @@ describe("heart-rate zone tables", () => {
     expect(formatZoneBpm(zone2.bpmMin, zone2.bpmMax)).toBe("114–132");
   });
 
+  it.each([
+    [45, 27, 31, 32],
+    [85, 51, 59, 60],
+    [165, 99, 115, 116],
+    [175, 105, 122, 123],
+  ])(
+    "rounds the half-beat Z3 boundary up at a max HR of %i bpm",
+    (maxHr, bpmMin, bpmMax, z3Start) => {
+      const zones = buildMhrZones(maxHr)!;
+      expect(zones[1]).toMatchObject({ code: "Z2", bpmMin, bpmMax });
+      expect(zones[2]).toMatchObject({ code: "Z3", bpmMin: z3Start });
+    },
+  );
+
+  it("rejects oversized max HR before applying percentage boundaries", () => {
+    for (const maxHr of [251, 1e307, Number.MAX_VALUE]) {
+      expect(buildMhrZones(maxHr)).toBeNull();
+      expect(calculateZone2FromMaxHr(maxHr)).toBeNull();
+    }
+  });
+
+  it("keeps adjacent zones continuous across the full integer max-HR prefill range", () => {
+    for (let maxHr = 1; maxHr <= 250; maxHr++) {
+      const zones = buildMhrZones(maxHr)!;
+      expectAbutting(zones);
+      const { bpmMin, bpmMax } = zones[1];
+      expect(calculateZone2FromMaxHr(maxHr)).toMatchObject({ bpmMin, bpmMax });
+    }
+  });
+
   it("builds Karvonen zones from heart-rate reserve and rejects rest >= max", () => {
     const zones = buildKarvonenZones(190, 50)!;
     expect(zones.map((zone) => [zone.bpmMin, zone.bpmMax])).toEqual([

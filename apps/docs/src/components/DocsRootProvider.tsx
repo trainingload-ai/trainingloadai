@@ -1,7 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { usePathname, useRouter } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { RootProvider } from "fumadocs-ui/provider/next";
 import type { I18nProviderProps } from "fumadocs-ui/i18n";
 import { buildLocalePathname, isDocsLocale } from "@/lib/locale-options";
@@ -14,14 +14,14 @@ export function DocsRootProvider({
   children: ReactNode;
   i18n: I18nProviderProps;
 }) {
-  const pathname = usePathname();
   const router = useRouter();
 
   const changeLocale = (locale: string) => {
     if (!isDocsLocale(locale)) return;
 
+    const nextPath = buildLocalePathname(window.location.pathname, locale);
+    if (!nextPath) return;
     persistLocalePreference(locale);
-    const nextPath = buildLocalePathname(pathname, locale);
     router.push(`${nextPath}${window.location.search}`);
   };
 

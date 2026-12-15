@@ -147,7 +147,6 @@ export function CustomHeader({
     headerRef,
     triggerRef: menuTriggerRef,
   });
-  const showLanguages = canSwitchLocale(pathname);
   const currentLocale =
     LOCALE_OPTIONS.find((option) => option.key === lang) ?? LOCALE_OPTIONS[0];
 
@@ -258,13 +257,11 @@ export function CustomHeader({
 
         {/* Right side - Icons and Login */}
         <div className="hidden lg:flex lg:items-center lg:gap-x-1.5">
-          {showLanguages && (
-            <CustomHeaderLocaleSwitcher
-              lang={lang}
-              pathname={pathname}
-              showIcon
-            />
-          )}
+          <CustomHeaderLocaleSwitcher
+            lang={lang}
+            pathname={pathname}
+            showIcon
+          />
 
           <SocialLinks />
 
@@ -424,54 +421,56 @@ export function CustomHeader({
                 />
               </div>
 
-              <div className="space-y-2" hidden={!showLanguages}>
-                <p className="text-xs font-medium text-neutral-500 dark:text-neutral-400">
-                  {tHeader("language")}
-                </p>
-                <button
-                  type="button"
-                  aria-expanded={mobileLanguagesOpen}
-                  aria-controls="mobile-language-options"
-                  onClick={() => setMobileLanguagesOpen((open) => !open)}
-                  className="flex min-h-10 w-full items-center justify-between rounded-compact bg-secondary px-3 text-sm font-medium text-neutral-950 transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60 dark:text-white"
-                >
-                  <span>{currentLocale.label}</span>
-                  <ChevronDown
-                    aria-hidden="true"
-                    className={`size-4 opacity-50 transition-transform motion-reduce:transition-none ${
-                      mobileLanguagesOpen ? "rotate-180" : ""
-                    }`}
-                  />
-                </button>
-                {mobileLanguagesOpen ? (
-                  <div
-                    id="mobile-language-options"
-                    className="grid grid-cols-2 gap-1"
+              {canSwitchLocale(pathname) && (
+                <div className="space-y-2">
+                  <p className="text-xs font-medium text-neutral-500 dark:text-neutral-400">
+                    {tHeader("language")}
+                  </p>
+                  <button
+                    type="button"
+                    aria-expanded={mobileLanguagesOpen}
+                    aria-controls="mobile-language-options"
+                    onClick={() => setMobileLanguagesOpen((open) => !open)}
+                    className="flex min-h-10 w-full items-center justify-between rounded-compact bg-secondary px-3 text-sm font-medium text-neutral-950 transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60 dark:text-white"
                   >
-                    {LOCALE_OPTIONS.map((opt) => {
-                      const active = lang === opt.key;
+                    <span>{currentLocale.label}</span>
+                    <ChevronDown
+                      aria-hidden="true"
+                      className={`size-4 opacity-50 transition-transform motion-reduce:transition-none ${
+                        mobileLanguagesOpen ? "rotate-180" : ""
+                      }`}
+                    />
+                  </button>
+                  {mobileLanguagesOpen ? (
+                    <div
+                      id="mobile-language-options"
+                      className="grid grid-cols-2 gap-1"
+                    >
+                      {LOCALE_OPTIONS.map((opt) => {
+                        const active = lang === opt.key;
 
-                      return (
-                        <CustomHeaderLocaleLink
-                          key={opt.key}
-                          targetLang={opt.key}
-                          pathname={pathname}
-                          active={active}
-                          label={opt.label}
-                          onSelect={closeMobileMenu}
-                          className={[
-                            "flex min-h-10 items-center rounded-compact px-3 text-sm transition-colors",
-                            "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60",
-                            active
-                              ? "bg-secondary font-semibold text-neutral-950 dark:text-white"
-                              : "text-neutral-600 hover:bg-secondary/70 hover:text-neutral-900 dark:text-neutral-300 dark:hover:text-white",
-                          ].join(" ")}
-                        />
-                      );
-                    })}
-                  </div>
-                ) : null}
-              </div>
+                        return (
+                          <CustomHeaderLocaleLink
+                            key={opt.key}
+                            targetLang={opt.key}
+                            pathname={pathname}
+                            active={active}
+                            label={opt.label}
+                            onSelect={closeMobileMenu}
+                            className={[
+                              "flex min-h-10 items-center rounded-compact px-3 text-sm transition-colors",
+                              "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60",
+                              active
+                                ? "bg-secondary font-semibold text-neutral-950 dark:text-white"
+                                : "text-neutral-600 hover:bg-secondary/70 hover:text-neutral-900 dark:text-neutral-300 dark:hover:text-white",
+                            ].join(" ")}
+                          />
+                        );
+                      })}
+                    </div>
+                  ) : null}
+                </div>
+              )}
             </div>
           </div>
         </div>
