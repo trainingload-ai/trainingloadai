@@ -34,6 +34,7 @@ import {
 } from "lucide-react";
 import {
   absoluteAlternatesForPath,
+  isEnglishOnlyIndexedPath,
   localePrefix,
   withLocalePath,
   robotsForPublicPath,
@@ -185,6 +186,10 @@ export default async function ToolsPage({
           namespace: "stationaryBikeCalorieCalculator.hub",
         })
       : null;
+  const tGradePace =
+    lang === "en" && isEnglishOnlyIndexedPath("/grade-adjusted-pace-calculator")
+      ? await getTranslations({ locale: lang, namespace: "gradeAdjustedPaceCalculator.hub" })
+      : null;
   const tAltitudePace =
     lang === "en"
       ? await getTranslations({
@@ -330,6 +335,26 @@ export default async function ToolsPage({
             question: tAltitudePace("question"),
             docsHref: "/docs/metrics/pace/grade-adjusted-pace",
             docsLabel: tAltitudePace("docsLabel"),
+            featured: false,
+          },
+        ]
+      : []),
+    ...(tGradePace
+      ? [
+          {
+            key: "gradeAdjustedPaceCalculator",
+            title: tGradePace("title"),
+            description: tGradePace("description"),
+            href: "/grade-adjusted-pace-calculator",
+            icon: Mountain,
+            tone: toolTones.running,
+            signal: tGradePace("signal"),
+            type: ui.training,
+            bestFor: tGradePace("bestFor"),
+            output: tGradePace("output"),
+            question: tGradePace("question"),
+            docsHref: "/docs/metrics/pace/grade-adjusted-pace",
+            docsLabel: tGradePace("docsLabel"),
             featured: false,
           },
         ]

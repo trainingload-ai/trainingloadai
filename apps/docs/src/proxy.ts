@@ -141,6 +141,7 @@ export default function proxy(request: NextRequest, event: NextFetchEvent) {
         pathname !== "/cycling-calorie-calculator" &&
         pathname !== "/stationary-bike-calorie-calculator" &&
         pathname !== "/altitude-pace-calculator" &&
+        pathname !== "/grade-adjusted-pace-calculator" &&
         pathname !== "/heat-adjusted-pace-calculator" &&
         pathname !== "/race-pace-conversion-chart" &&
         pathname !== "/treadmill-calorie-calculator" &&

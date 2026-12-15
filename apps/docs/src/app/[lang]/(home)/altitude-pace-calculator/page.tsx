@@ -4,6 +4,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowRight, Download } from "lucide-react";
 import { getTranslations } from "next-intl/server";
+import { GradePaceLink } from "@/components/GradePaceLink";
 import { JsonLd } from "@/components/JsonLd";
 import { ToolFaqItem } from "@/components/ToolPageLayout";
 import { TrackedLink } from "@/components/TrackedLink";
@@ -448,6 +449,7 @@ export default async function AltitudePaceCalculatorPage({
               {tPage("related.title")}
             </h2>
             <div className={styles.relatedGrid}>
+              <GradePaceLink lang={lang} className={styles.relatedCard} />
               {ALTITUDE_PACE_RELATED_HREFS.map(({ key, href }) => {
                 const label = tPage(`related.items.${key}`);
                 return (

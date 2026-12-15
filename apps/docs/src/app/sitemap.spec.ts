@@ -381,6 +381,15 @@ describe("sitemap", () => {
       ),
     ).toBe(false);
 
+    const gradePaceUrl = "https://www.trainingload.ai/grade-adjusted-pace-calculator";
+    const hillPages = entries.filter(({ url }) => url.endsWith("/grade-adjusted-pace-calculator"));
+    expect(hillPages).toHaveLength(1);
+    expect(hillPages[0]).toMatchObject({ url: gradePaceUrl, priority: 0.8 });
+    expect(hillPages[0].alternates?.languages).toEqual({
+      en: gradePaceUrl,
+      "x-default": gradePaceUrl,
+    });
+
     const altitudePaceEntry = entries.find(
       (entry) =>
         entry.url === "https://www.trainingload.ai/altitude-pace-calculator",

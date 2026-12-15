@@ -34,6 +34,7 @@ export const ENGLISH_ONLY_INDEXED_PATHS = [
   "/cycling-calorie-calculator",
   "/stationary-bike-calorie-calculator",
   "/altitude-pace-calculator",
+  "/grade-adjusted-pace-calculator",
   "/heat-adjusted-pace-calculator",
   "/race-pace-conversion-chart",
   "/steps-to-miles-calculator",

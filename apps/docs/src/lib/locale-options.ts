@@ -35,3 +35,11 @@ export function buildLocalePathname(pathname: string, target: DocsLocale) {
 
   return withLocalePath(target, restPath);
 }
+
+// Some English-only index entries have translations. Only suppress controls
+// for pages whose locale-prefixed alternatives are intentionally unavailable.
+export function canSwitchLocale(pathname: string) {
+  return (
+    buildLocalePathname(pathname, "en") !== "/grade-adjusted-pace-calculator"
+  );
+}

@@ -1,0 +1,32 @@
+.scroll {
+  overflow-x: auto;
+  border-radius: var(--radius);
+  font-variant-numeric: tabular-nums;
+}
+.scroll table {
+  width: 100%;
+  font-size: 0.9rem;
+  white-space: nowrap;
+}
+.scroll th,
+.scroll td {
+  padding: 0.65rem 1rem;
+  text-align: center;
+}
+.scroll thead,
+.scroll tbody tr:nth-child(even) {
+  background: var(--muted);
+}
+.scroll tbody tr:nth-child(odd) {
+  background: var(--background);
+}
+.scroll tbody th,
+.scroll th[rowspan] {
+  position: sticky;
+  inset-inline-start: 0;
+  background: inherit;
+  text-align: start;
+}
+.scroll th[rowspan] {
+  background: var(--muted);
+}

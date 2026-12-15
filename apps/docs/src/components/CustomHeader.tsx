@@ -16,7 +16,7 @@ import { ReleaseBanner } from "./ReleaseBanner";
 import { useParams, usePathname } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { localePrefix } from "@/lib/locale-url";
-import { LOCALE_OPTIONS } from "@/lib/locale-options";
+import { canSwitchLocale, LOCALE_OPTIONS } from "@/lib/locale-options";
 import type { NewUserGiftValues } from "@/lib/offer-content";
 
 const DISCORD_INVITE_URL = "https://discord.gg/m3asfGU7G";
@@ -147,6 +147,7 @@ export function CustomHeader({
     headerRef,
     triggerRef: menuTriggerRef,
   });
+  const showLanguages = canSwitchLocale(pathname);
   const currentLocale =
     LOCALE_OPTIONS.find((option) => option.key === lang) ?? LOCALE_OPTIONS[0];
 
@@ -257,11 +258,13 @@ export function CustomHeader({
 
         {/* Right side - Icons and Login */}
         <div className="hidden lg:flex lg:items-center lg:gap-x-1.5">
-          <CustomHeaderLocaleSwitcher
-            lang={lang}
-            pathname={pathname}
-            showIcon
-          />
+          {showLanguages && (
+            <CustomHeaderLocaleSwitcher
+              lang={lang}
+              pathname={pathname}
+              showIcon
+            />
+          )}
 
           <SocialLinks />
 
@@ -421,7 +424,7 @@ export function CustomHeader({
                 />
               </div>
 
-              <div className="space-y-2">
+              <div className="space-y-2" hidden={!showLanguages}>
                 <p className="text-xs font-medium text-neutral-500 dark:text-neutral-400">
                   {tHeader("language")}
                 </p>

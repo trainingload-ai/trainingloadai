@@ -1,3 +1,4 @@
+import en from "@trainingloadai/messages/docs/en.json";
 import { localePrefix, seoIndexedLanguagesForPath } from "@/lib/locale-url";
 
 export type LlmToolPage = {
@@ -516,6 +517,11 @@ export const llmFreeToolPages: LlmToolPage[] = [
     path: "/running-pace-calculator",
     description:
       "Calculate running pace, time, or distance; convert min/km, min/mile, km/h, and mph; and use goal-time pace charts and even splits for 5K, 10K, half marathon, and marathon. Times at the same pace are arithmetic conversions, not fitness-based race predictions. Includes formulas, examples, and print/share results.",
+  },
+  {
+    title: en.gradeAdjustedPaceCalculator.page.name,
+    path: "/grade-adjusted-pace-calculator",
+    description: en.gradeAdjustedPaceCalculator.metadata.description,
   },
   {
     title: "Altitude Pace Calculator (Elevation & Sea-Level Race Converter)",

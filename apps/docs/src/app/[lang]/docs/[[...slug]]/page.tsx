@@ -1,3 +1,4 @@
+import { GradePaceLink } from "@/components/GradePaceLink";
 import { getDocsPageTree, source } from "@/lib/source";
 import {
   DocsPage,
@@ -293,6 +294,9 @@ export default async function Page(props: {
       <DocsDescription className="max-w-3xl text-[15px] leading-7 text-muted-foreground md:text-base">
         {page.data.description}
       </DocsDescription>
+      {lang === "en" && docsPath === "/docs/metrics/pace/grade-adjusted-pace" && (
+        <GradePaceLink lang={lang} guide className="w-fit font-medium underline underline-offset-4" />
+      )}
       <div className="flex flex-wrap items-center gap-2 border-b border-border pb-6 pt-2">
         <LLMCopyButton key={markdownUrl} markdownUrl={markdownUrl} />
         <ViewOptions markdownUrl={`${getSiteUrl()}${markdownUrl}`} />
