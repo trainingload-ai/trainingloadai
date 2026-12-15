@@ -2,7 +2,7 @@
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { NextIntlClientProvider } from "next-intl";
-import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import en from "@trainingloadai/messages/docs/en.json";
 import { HrvBaseline } from "./HrvBaseline";
 
@@ -22,6 +22,31 @@ function enter(name: string, value: string) {
     )!.set!.call(field, value);
     field.dispatchEvent(new Event("input", { bubbles: true }));
   });
+}
+
+function overwriteSameText(name: string, text: string) {
+  const field = input(name);
+  const original = field.value;
+  act(() => {
+    field.focus();
+    field.setSelectionRange(original.length - text.length, original.length);
+  });
+  expect(input("matched").checked).toBe(true);
+  act(() => {
+    field.setRangeText(text);
+    field.dispatchEvent(
+      new InputEvent("input", {
+        bubbles: true,
+        inputType: "insertText",
+        data: text,
+      }),
+    );
+  });
+  expect(field.value).toBe(original);
+  expect(input("matched").checked).toBe(false);
+  expect(result()).toContain(copy.noMatch);
+  expect(result()).not.toContain("%");
+  expect(result()).not.toMatch(/[+-]\d+(?:\.\d+)? ms/);
 }
 
 beforeEach(() => {
@@ -61,6 +86,42 @@ it("labels the example and compares only matching readings", () => {
   expect(input("baseline").required).toBe(false);
 });
 
+describe.each(["initial", "restored"])("%s example", (start) => {
+  it.each([
+    ["today", "58"],
+    ["baseline", "64"],
+    ["today", "8"],
+    ["baseline", "4"],
+  ])("requires confirmation after overwriting %s with %s", (name, text) => {
+    if (start === "restored") {
+      enter("today", "42");
+      act(() => document.querySelector("button")!.click());
+    }
+    expect(input("age").value).toBe("35");
+    overwriteSameText(name, text);
+    act(() => input("matched").click());
+    expect(result()).toContain("-9.4%");
+    expect(result()).toContain("-6 ms");
+  });
+});
+
+it.each([
+  ["today", "5"],
+  ["baseline", "6"],
+])("revokes manual confirmation after identical input in %s", (name, text) => {
+  enter("today", "5");
+  enter("baseline", "6");
+  act(() => input("matched").click());
+  expect(result()).toContain("-16.7%");
+  enter("age", "64");
+  expect(input("matched").checked).toBe(true);
+  expect(result()).toContain("-16.7%");
+  overwriteSameText(name, text);
+  act(() => input("matched").click());
+  expect(result()).toContain("-16.7%");
+  expect(result()).toContain("-1 ms");
+});
+
 it.each(["initial", "restored"])(
   "does not reconfirm retyped readings from the %s example",
   (start) => {
@@ -72,9 +133,11 @@ it.each(["initial", "restored"])(
     expect(checkbox.checked).toBe(true);
     expect(result()).toContain("-9.4%");
     enter("age", "64");
+    expect(checkbox.checked).toBe(true);
+    expect(result()).toContain("-9.4%");
+    enter("today", "");
     expect(checkbox.checked).toBe(false);
     expect(result()).not.toContain("%");
-    enter("today", "");
     enter("baseline", "");
     enter("today", "58");
     for (const value of ["63", "64", "64.0"]) {
@@ -131,7 +194,7 @@ it.each([
     document.getElementById(field.getAttribute("aria-describedby")!)
       ?.textContent,
   ).toBe(error);
-  act(() => input("matched").click());
+  if (!input("matched").checked) act(() => input("matched").click());
   expect(result()).toContain(copy.invalid);
   expect(result()).not.toContain("%");
   enter(name, "30");

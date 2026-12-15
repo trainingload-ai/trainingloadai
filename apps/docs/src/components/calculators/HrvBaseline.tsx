@@ -57,11 +57,12 @@ export function HrvBaseline() {
           aria-describedby={error ? inputId + "-error" : undefined}
           value={values[name]}
           onBlur={() => setBlurred({ ...blurred, [name]: true })}
-          onChange={(event) => {
-            setValues({ ...values, [name]: event.target.value });
-            if (name !== "age" || confirmation === "example") {
-              setConfirmation("unconfirmed");
-            }
+          onChange={(event) =>
+            setValues({ ...values, [name]: event.target.value })
+          }
+          onInput={() => {
+            // React skips onChange when a replacement leaves the text identical.
+            if (name !== "age") setConfirmation("unconfirmed");
           }}
           className={control + " tabular-nums"}
         />
