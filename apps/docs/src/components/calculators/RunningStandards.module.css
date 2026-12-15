@@ -155,6 +155,11 @@
   min-width: 0;
 }
 
+/* Leave space for the sticky site header and announcement on anchor jumps. */
+.page[data-distance="3k"] section[id] {
+  scroll-margin-top: 9rem;
+}
+
 .sectionTitle {
   font-family: var(--tl-font-display);
   font-size: clamp(1.45rem, 2.6vw, 1.95rem);

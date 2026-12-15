@@ -246,7 +246,7 @@ export default async function RunningTimesThreeKPage({
   );
 
   return (
-    <div className={styles.page}>
+    <div className={styles.page} data-distance={DISTANCE_ID}>
       <JsonLd id="running-times-3k-structured-data" data={jsonLd} />
 
       <div className={styles.shell}>
@@ -346,7 +346,7 @@ export default async function RunningTimesThreeKPage({
                     <th scope="col">
                       {tDistance("milestonesSection.colVdot")}
                     </th>
-                    <th scope="col">
+                    <th scope="col" className="min-w-56">
                       {tDistance("milestonesSection.colContext")}
                     </th>
                   </tr>
