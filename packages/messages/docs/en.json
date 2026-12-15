@@ -15860,6 +15860,11 @@
             "Project CTL, ATL, and TSB from daily TSS",
             "/training-load-calculator",
             "See how a hard swim week moves fitness, fatigue, and form."
+          ],
+          [
+            "Swimming Calorie Calculator",
+            "/swimming-calorie-calculator",
+            "Estimate active and total calories by stroke, time or pool distance."
           ]
         ],
         "faqTitle": "FAQ",
@@ -19290,6 +19295,10 @@
           {
             "href": "/running-calorie-calculator",
             "label": "Running Calorie Calculator (5K, 10K, Marathon & Pace Burn)"
+          },
+          {
+            "href": "/swimming-calorie-calculator",
+            "label": "Swimming Calorie Calculator"
           }
         ]
       }
@@ -22496,6 +22505,10 @@
           {
             "href": "/blog/what-to-eat-before-running",
             "label": "What to Eat Before Running — Pre-Run Carb Calculator & Timing"
+          },
+          {
+            "href": "/swimming-calorie-calculator",
+            "label": "Swimming Calorie Calculator"
           }
         ]
       },
@@ -23953,6 +23966,10 @@
           {
             "href": "/blog/running-electrolytes",
             "label": "Running Electrolytes & Sweat Sodium Calculator (Race Fueling)"
+          },
+          {
+            "href": "/swimming-calorie-calculator",
+            "label": "Swimming Calorie Calculator"
           }
         ]
       }
@@ -24340,7 +24357,8 @@
           "pmc": "PMC Fitness Chart (CTL / ATL / TSB)",
           "wattsPerKg": "Cycling Watts per Kg (W/kg) Calculator",
           "css": "Critical Swim Speed (CSS) Calculator",
-          "electrolytes": "Running Electrolytes Guide & Sweat Sodium Calculator"
+          "electrolytes": "Running Electrolytes Guide & Sweat Sodium Calculator",
+          "swimmingCalories": "Swimming Calorie Calculator"
         }
       },
       "promo": {
@@ -25002,6 +25020,289 @@
         }
       },
       "invalidNotice": "Adjust the highlighted input above to compute your Cooper test VO2 max and fitness rating."
+    }
+  },
+  "swimmingCalorieCalculator": {
+    "metadata": {
+      "title": "Swimming Calorie Calculator — Calories Burned by Stroke/Laps",
+      "description": "Calculate calories burned swimming by stroke (freestyle, breaststroke, backstroke, butterfly), pool laps, distance, and body weight. Free MET-based calculator.",
+      "keywords": [
+        "swimming calorie calculator",
+        "calories burned swimming calculator",
+        "lap swimming calorie calculator"
+      ]
+    },
+    "hub": {
+      "title": "Swimming Calorie Calculator",
+      "description": "Estimate total and active calories from your stroke, weight and swim time, or enter pool lengths and pace.",
+      "signal": "SWIMMING",
+      "bestFor": "Pool swimmers and triathletes",
+      "output": "Gross and net kcal, kcal per length and per 100 m or yd",
+      "question": "How many calories did I burn swimming laps?",
+      "docsLabel": "Critical Swim Speed Calculator"
+    },
+    "jsonLd": {
+      "applicationCategory": "HealthApplication",
+      "featureList": [
+        "Time and stroke estimates",
+        "Pool lengths or distance with pace per 100 meters or yards",
+        "Gross and net calories",
+        "Printable stroke and weight chart"
+      ],
+      "breadcrumb": {
+        "home": "Home",
+        "tools": "Tools",
+        "current": "Swimming Calorie Calculator"
+      }
+    },
+    "client": {
+      "tabs": {
+        "label": "Calculate swimming calories",
+        "time": "By Time & Stroke",
+        "laps": "By Laps / Pool Distance"
+      },
+      "stroke": "Stroke and effort",
+      "option": "{stroke} ({met} MET)",
+      "strokes": {
+        "freestyle_moderate": {
+          "label": "Freestyle — Moderate",
+          "detail": "Steady, relaxed laps at a pace you can sustain."
+        },
+        "freestyle_vigorous": {
+          "label": "Freestyle — Vigorous",
+          "detail": "Fast laps with a hard, sustained effort."
+        },
+        "freestyle_sprint": {
+          "label": "Freestyle — Sprint",
+          "detail": "Fast front crawl. Count only the work intervals."
+        },
+        "breaststroke_rec": {
+          "label": "Breaststroke — Recreational",
+          "detail": "Easy lengths with a relaxed glide."
+        },
+        "breaststroke_train": {
+          "label": "Breaststroke — Training",
+          "detail": "A hard training set or competition."
+        },
+        "backstroke_rec": {
+          "label": "Backstroke — Recreational",
+          "detail": "Relaxed lengths on your back."
+        },
+        "backstroke_train": {
+          "label": "Backstroke — Training",
+          "detail": "A hard training set or competition."
+        },
+        "butterfly": {
+          "label": "Butterfly",
+          "detail": "Count only the minutes you spend swimming butterfly."
+        },
+        "sidestroke": {
+          "label": "Sidestroke",
+          "detail": "Swimming on your side with a scissor kick."
+        },
+        "leisure_general": {
+          "label": "Leisure swimming",
+          "detail": "Casual swimming outside a structured lap set."
+        },
+        "open_water_triathlon": {
+          "label": "Open water — Triathlon",
+          "detail": "8.5 MET is an illustrative estimate for the swim leg. It is not a Compendium entry."
+        }
+      },
+      "fields": {
+        "weight": "Body weight",
+        "unit": "Weight unit",
+        "kg": "kg",
+        "lbs": "lb",
+        "minutes": "Swim time (minutes)",
+        "pool": "Pool length",
+        "pools": {
+          "25m": "25 m",
+          "25yd": "25 yd",
+          "50m": "50 m"
+        },
+        "measure": "Enter swim by",
+        "lengths": "Lengths",
+        "distance": "Distance",
+        "lengthLabel": "Lengths (one way)",
+        "distanceLabel": "Total distance ({unit})",
+        "m": "m",
+        "yd": "yd",
+        "pace": "Pace per 100 {unit}",
+        "paceHint": "Use m:ss or seconds.",
+        "lapHint": "One lap here means one length. A round trip counts as two.",
+        "wholeLengthsHint": "Enter whole lengths or switch back to Distance to keep your original swim.",
+        "weightError": "Enter a weight from {min} to {max} {unit}.",
+        "minutesError": "Enter {min} to {max} minutes.",
+        "lengthsError": "Enter {min} to {max} whole lengths.",
+        "distanceError": "Enter a distance from {min} to {max} {unit}.",
+        "paceError": "Enter a pace from 0:50 to 6:00 per 100 {unit}.",
+        "durationError": "Adjust distance or pace for a swim lasting 1 to 480 minutes."
+      },
+      "result": {
+        "label": "Estimated swimming calories",
+        "gross": "Gross (total)",
+        "net": "Net (active)",
+        "hour": "Per hour",
+        "minute": "Per minute",
+        "hundred": "Per 100 {unit}",
+        "length": "Per length / lap",
+        "kcal": "{value} kcal",
+        "perHour": "{value} kcal/hr",
+        "perMinute": "{value} kcal/min",
+        "met": "{value} MET",
+        "summary": "{distance} {unit} · {lengths} lengths · {minutes} min",
+        "invalid": "Complete the swim details to see your estimate."
+      },
+      "actions": {
+        "share": "Copy link",
+        "copied": "Link copied",
+        "failed": "Copy the link from your address bar.",
+        "reset": "Reset"
+      }
+    },
+    "page": {
+      "title": "Swimming Calorie Calculator (Calories Burned Swimming by Stroke & Laps)",
+      "subtitle": "Choose your stroke and enter your moving time, or use pool lengths and pace. Leave out rest breaks to estimate calories for the swim itself.",
+      "breadcrumbLabel": "Breadcrumb",
+      "jumpLabel": "On this page",
+      "jump": {
+        "chart": "Stroke chart",
+        "laps": "Calories per lap",
+        "formula": "Formula",
+        "faq": "FAQ"
+      },
+      "chart": {
+        "title": "Calories Burned Swimming by Stroke: 30, 45 & 60-Minute Chart",
+        "lead": "At 70 kg, a 45-minute moderate freestyle swim burns about 320 total calories. Find your stroke and swim time below, then read across to your body weight.",
+        "caption": "Estimated gross calories (kcal) by stroke, swim time and body weight",
+        "stroke": "Stroke",
+        "met": "MET",
+        "time": "Minutes",
+        "weight": "{kg} kg",
+        "alt": "Calories burned swimming in 30 and 60 minutes by stroke and body weight",
+        "download": "Download the 30- and 60-minute chart (PNG)",
+        "preview": "View printable chart",
+        "png": {
+          "kicker": "Swimming · Gross calories in kcal",
+          "title": "Calories burned swimming by stroke",
+          "subtitle": "Read the top number for 30 minutes and the bottom number for 60 minutes of swimming.",
+          "colProfile": "STROKE & EFFORT",
+          "colMet": "MET",
+          "colWeight": "{kg} KG ({lbs} LB)",
+          "colSub": "30 / 60 MIN",
+          "hourSuffix": " / 60 min",
+          "bannerTitle": "EXAMPLE · 70 KG · MODERATE FREESTYLE",
+          "bannerDetail": "30 min ≈ 213 kcal     /     45 min ≈ 320 kcal     /     60 min ≈ 426 kcal",
+          "footerPath": "trainingload.ai/swimming-calorie-calculator",
+          "footerNote": "2024 Adult Compendium · Water Activities"
+        }
+      },
+      "pool": {
+        "title": "Calories Burned per 1,000 Meters & per Lap (25m / 25yd / 50m Pools)",
+        "lead": "A 70 kg swimmer doing moderate freestyle at 2:00 per 100 m takes 20 minutes to swim 1,000 m. The same pace is about 1:50 per 100 yd. These estimates hold speed and effort constant across pools.",
+        "caption": "Moderate freestyle at 5.8 MET and 2:00 per 100 m, in gross kcal",
+        "thousand": "1,000 m",
+        "weight": "Weight",
+        "lap": "{pool} lap",
+        "note": "One lap means one trip across the pool. A kilometer takes 40 lengths in a 25 m pool or 20 in a 50 m pool. In a 25 yd pool, 44 lengths cover about 1,006 m."
+      },
+      "formula": {
+        "title": "How Swimming Calories Are Calculated (Compendium MET Formula & Why Technique Matters)",
+        "gross": "Gross calories",
+        "equation": "kcal = MET × 3.5 × weight (kg) ÷ 200 × minutes",
+        "grossText": "One metabolic equivalent (MET) represents a standard resting oxygen uptake of 3.5 mL/kg/min. Gross calories include the energy you would use at rest.",
+        "net": "Net calories",
+        "netEquation": "active kcal = max(0, MET − 1) × 3.5 × kg ÷ 200 × minutes",
+        "netText": "Subtracting one resting MET leaves the extra energy used to swim. For 45 minutes of moderate freestyle at 70 kg, about 55 of the 320 total kcal are resting calories, leaving 265 active kcal.",
+        "technique": "Two swimmers can hold the same pace with different effort. Body position changes drag, and a more efficient pull can move you farther per stroke. Choose the effort that fits your swim. In pool mode, pace determines time and your stroke choice determines MET.",
+        "source": "2024 Adult Compendium of Physical Activities — Water Activities",
+        "sourceNote": "The moderate and vigorous freestyle options use 5.8 and 9.8 MET. Sprint uses the 10.5 MET fast crawl entry. The 8.5 MET triathlon preset is an estimate for this calculator. The Compendium lists 10.5 MET for a 5 km open-water swim.",
+        "watches": "Study of swimming watch calorie estimates"
+      },
+      "faq": {
+        "title": "Frequently Asked Questions",
+        "items": [
+          {
+            "question": "How many calories do you burn swimming for 30 minutes?",
+            "answer": "At 70 kg, 30 minutes of moderate freestyle burns about 213 gross kcal. Vigorous freestyle raises that estimate to 360 kcal. For a mixed session, calculate each set separately and add the results."
+          },
+          {
+            "question": "Which swimming stroke burns the most calories?",
+            "answer": "Butterfly has the highest MET value among these choices. At 70 kg it burns about 169 kcal in 10 minutes. A longer freestyle set can burn more total calories than a short butterfly set."
+          },
+          {
+            "question": "How many calories does swimming 1,000 meters (or 1 mile) burn?",
+            "answer": "At 70 kg and a moderate freestyle effort of 5.8 MET, a pace of 2:00 per 100 m gives about 142 gross kcal per 1,000 m or 229 kcal per mile (1,609 m). A pool mile of 1,650 yd is shorter than a statute mile."
+          },
+          {
+            "question": "Does swimming burn more calories than running or cycling?",
+            "answer": "It depends on effort and moving time. At the same weight and duration, the activity with the higher MET estimate burns more calories. Compare gross calories across all three activities, or use net calories for all three."
+          },
+          {
+            "question": "Why do smartwatches sometimes overestimate calories burned swimming?",
+            "answer": "Watches infer energy use from signals such as wrist movement. A study of two watches found errors varied with swim speed. Check whether your watch includes breaks or reports total calories when you are comparing active calories."
+          }
+        ]
+      },
+      "related": {
+        "title": "Related calculators and training plans",
+        "items": [
+          {
+            "href": "/css-calculator",
+            "label": "Critical Swim Speed (CSS) Calculator"
+          },
+          {
+            "href": "/swim-training-plan",
+            "label": "Swim Training Plan"
+          },
+          {
+            "href": "/triathlon-training-plan",
+            "label": "Triathlon Training Plans"
+          },
+          {
+            "href": "/ironman-training-plan",
+            "label": "Ironman Training Plan"
+          },
+          {
+            "href": "/running-calorie-calculator",
+            "label": "Running Calorie Calculator"
+          },
+          {
+            "href": "/cycling-calorie-calculator",
+            "label": "Cycling Calorie Calculator"
+          },
+          {
+            "href": "/walking-calorie-calculator",
+            "label": "Walking Calorie Calculator"
+          },
+          {
+            "href": "/treadmill-calorie-calculator",
+            "label": "Treadmill Calorie Calculator"
+          },
+          {
+            "href": "/tools",
+            "label": "All Training Tools"
+          }
+        ]
+      }
+    },
+    "og": {
+      "kicker": "SWIMMING TOOL",
+      "title": [
+        "Swimming",
+        "Calorie Calculator"
+      ],
+      "description": "Estimate calories by stroke, time, laps or distance.",
+      "screenTitle": "Moderate freestyle · 5.8 MET · 70 kg",
+      "metric": "320",
+      "unit": "KCAL · 45 MIN",
+      "detail": "265 active kcal · 426 kcal/hr · 7.1 kcal/min",
+      "tabs": [
+        "STROKE",
+        "POOL LENGTHS",
+        "DISTANCE"
+      ]
     }
   },
   "stationaryBikeCalorieCalculator": {
