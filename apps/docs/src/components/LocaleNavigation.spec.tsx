@@ -73,6 +73,7 @@ it.each([
   "/cooper-test-calculator",
   "/swimming-calorie-calculator",
   "/pace-band-generator",
+  "/grade-adjusted-pace-calculator",
 ])(
   "keeps %s in English without changing the visitor's language preference",
   async (path) => {
@@ -105,21 +106,24 @@ it("restores the menu and browser suggestion on an available non-indexed transla
   expect(localStorage.getItem("preferred-locale")).toBe("zh");
 });
 
-it("ignores a stale suggestion if navigation reached an English-only page before the next render", async () => {
-  await visit("/running-pace-calculator");
-  await click('[aria-controls="site-mobile-menu"]');
-  await click(mobile);
-  const link = document.querySelector<HTMLAnchorElement>(
-    '#mobile-language-options a[href="/zh/running-pace-calculator?q=1"]',
-  )!;
-  history.pushState(null, "", "/running-times/3k?q=1#faq");
-  const event = new MouseEvent("click", { bubbles: true, cancelable: true });
-  await act(async () => {
-    link.dispatchEvent(event);
-  });
-  expect(event.defaultPrevented).toBe(true);
-  await click("aside button");
-  expect(push).not.toHaveBeenCalled();
-  expect(localStorage.getItem("preferred-locale")).toBe("en");
-  expect(document.cookie).toContain("NEXT_LOCALE=en");
-});
+it.each(["/running-times/3k", "/grade-adjusted-pace-calculator"])(
+  "ignores stale locale controls after navigating to %s before the next render",
+  async (path) => {
+    await visit("/running-pace-calculator");
+    await click('[aria-controls="site-mobile-menu"]');
+    await click(mobile);
+    const link = document.querySelector<HTMLAnchorElement>(
+      '#mobile-language-options a[href="/zh/running-pace-calculator?q=1"]',
+    )!;
+    history.pushState(null, "", path + "?q=1#faq");
+    const event = new MouseEvent("click", { bubbles: true, cancelable: true });
+    await act(async () => {
+      link.dispatchEvent(event);
+    });
+    expect(event.defaultPrevented).toBe(true);
+    await click("aside button");
+    expect(push).not.toHaveBeenCalled();
+    expect(localStorage.getItem("preferred-locale")).toBe("en");
+    expect(document.cookie).toContain("NEXT_LOCALE=en");
+  },
+);

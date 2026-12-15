@@ -68,6 +68,7 @@ describe("browser language suggestions", () => {
     "/cooper-test-calculator",
     "/swimming-calorie-calculator",
     "/pace-band-generator",
+    "/grade-adjusted-pace-calculator",
   ])("does not suggest a missing translation of %s", (path) => {
     for (const locale of i18n.languages) {
       if (locale === "en") continue;

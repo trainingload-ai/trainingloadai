@@ -62,6 +62,7 @@ it.each([
   "/cooper-test-calculator",
   "/swimming-calorie-calculator",
   "/pace-band-generator",
+  "/grade-adjusted-pace-calculator",
 ])("keeps the language switch disabled for %s", (path) => {
   expect(canSwitchLocale(path)).toBe(false);
   expect(buildLocalePathname(`/en${path}/?source=blog`, "ja")).toBeNull();
@@ -71,6 +72,7 @@ it.each([
   "/blog/what-is-training-load",
   "/pace-charts/5k",
   "/fit-to-csv",
+  "/docs/metrics/pace/grade-adjusted-pace",
 ])("keeps available translations reachable for %s", (path) => {
   expect(canSwitchLocale(path)).toBe(true);
   expect(usesBlogIndexForLocaleSwitch(path)).toBe(false);

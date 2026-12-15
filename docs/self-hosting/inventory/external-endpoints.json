@@ -790,15 +790,15 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/tools/page.tsx",
-          "line": 695
+          "line": 720
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/tools/page.tsx",
-          "line": 713
+          "line": 738
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/tools/page.tsx",
-          "line": 751
+          "line": 776
         }
       ],
       "capability": "web-asset-or-tooling",
@@ -1528,6 +1528,20 @@
         }
       ],
       "capability": "third-party-sync",
+      "owners": [
+        "apps"
+      ]
+    },
+    {
+      "host": "iris.unibs.it",
+      "url": "https://iris.unibs.it/bitstream/11379/540545/1/Minetti%20JAP%202002.pdf",
+      "references": [
+        {
+          "file": "apps/docs/src/app/[lang]/(home)/grade-adjusted-pace-calculator/page.tsx",
+          "line": 236
+        }
+      ],
+      "capability": "web-asset-or-tooling",
       "owners": [
         "apps"
       ]
@@ -2496,7 +2510,7 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/docs/[[...slug]]/page.tsx",
-          "line": 236
+          "line": 237
         },
         {
           "file": "apps/docs/src/lib/seo-schema.ts",
@@ -2733,6 +2747,20 @@
         }
       ],
       "capability": "web-asset-or-tooling",
+      "owners": [
+        "apps"
+      ]
+    },
+    {
+      "host": "support.strava.com",
+      "url": "https://support.strava.com/en-us/articles/15402117-what-is-grade-adjusted-pace-gap-on-strava",
+      "references": [
+        {
+          "file": "apps/docs/src/app/[lang]/(home)/grade-adjusted-pace-calculator/page.tsx",
+          "line": 233
+        }
+      ],
+      "capability": "third-party-sync",
       "owners": [
         "apps"
       ]
@@ -3536,7 +3564,7 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/tools/page.tsx",
-          "line": 731
+          "line": 756
         }
       ],
       "capability": "web-asset-or-tooling",
@@ -3594,7 +3622,7 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/altitude-pace-calculator/page.tsx",
-          "line": 39
+          "line": 40
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/best-efforts/page.tsx",
@@ -3725,6 +3753,10 @@
           "line": 226
         },
         {
+          "file": "apps/docs/src/app/[lang]/(home)/grade-adjusted-pace-calculator/page.tsx",
+          "line": 39
+        },
+        {
           "file": "apps/docs/src/app/[lang]/(home)/half-marathon-training-plan/page.tsx",
           "line": 10
         },
@@ -3738,7 +3770,7 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/heat-adjusted-pace-calculator/page.tsx",
-          "line": 40
+          "line": 41
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/ironman-70-3-training-plan/page.tsx",
@@ -3938,11 +3970,11 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/tools/page.tsx",
-          "line": 82
+          "line": 83
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/tools/page.tsx",
-          "line": 137
+          "line": 138
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/training-analysis/page.tsx",
@@ -4034,7 +4066,7 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/docs/[[...slug]]/page.tsx",
-          "line": 37
+          "line": 38
         },
         {
           "file": "apps/docs/src/app/[lang]/layout.tsx",

@@ -23360,6 +23360,188 @@
       }
     }
   },
+  "gradeAdjustedPaceCalculator": {
+    "metadata": {
+      "title": "Grade Adjusted Pace (GAP) Calculator — Hill & Trail Pace",
+      "description": "Convert hill or treadmill pace to flat-equivalent Grade Adjusted Pace (GAP), set an uphill target, or estimate a hilly race time. Compare two pace models.",
+      "keywords": [
+        "grade adjusted pace calculator",
+        "GAP pace calculator",
+        "hill pace calculator",
+        "uphill running pace calculator",
+        "treadmill incline equivalent pace"
+      ],
+      "imageAlt": "A 6:00/km climb at +6% gives an estimated flat pace of 4:31/km on the independent curve."
+    },
+    "page": {
+      "title": "Grade Adjusted Pace (GAP) Calculator for Hills, Trails & Treadmill Incline",
+      "subtitle": "Convert a hill split to flat pace, set a target for the next climb or compare a hilly finish with a flat course.",
+      "home": "Home",
+      "tools": "Tools",
+      "breadcrumb": "Breadcrumb",
+      "name": "Grade Adjusted Pace Calculator",
+      "guideLink": "Try the grade adjusted pace calculator",
+      "chart": {
+        "title": "Grade adjusted pace chart from −15% to +15%",
+        "lead": "Read across from your grade to see the equivalent flat pace. The two starting paces are separate examples. A 5:00/km split is about 8:03/mi, so the 8:00/mi columns use their own starting value.",
+        "caption": "Flat equivalents for two hill paces by grade and model",
+        "grade": "Grade",
+        "empirical": "Independent curve",
+        "minetti": "Minetti (2002)",
+        "factor": "Factor",
+        "km": "5:00/km",
+        "mi": "8:00/mi",
+        "alt": "Grade adjusted pace multipliers from −20% to +20%. The independent curve turns near −9%, while Minetti predicts a larger downhill benefit.",
+        "download": "Download the multiplier chart (PNG)"
+      },
+      "models": {
+        "title": "Strava GAP and Minetti (2002) on steep downhills",
+        "comparison": "Strava reports that the downhill adjustment peaks around −10% and that GAP does not account for trail conditions. Its help page gives no coefficients. Our empirical curve is an independent approximation using straight lines between fixed points, with a low of 0.88× at −9%. It cannot reproduce an activity’s Strava GAP.",
+        "example": "Divide hill pace in seconds by the factor to get flat pace. For a 6:00/km climb at +6%, 360 ÷ 1.33 gives 4:31/km, or 7:16/mi. Multiply to go the other way. At +5%, halfway between 1.20× and 1.33×, a 5:00/km flat pace becomes 379.5 seconds, rounded to 6:20/km.",
+        "lab": "Minetti and colleagues measured the energy cost of treadmill running. We use the running equation in Figure 1B, with i equal to grade divided by 100. Dividing cost by the level value of 3.6 gives the multiplier. This estimates 4:23/km for the same +6% climb.",
+        "formula": "C(i) = 155.4i⁵ − 30.4i⁴ − 43.3i³ + 46.3i² + 19.5i + 3.6",
+        "strava": "Strava’s explanation of GAP",
+        "minetti": "Minetti et al., 2002, Figure 1B (PDF)"
+      },
+      "use": {
+        "title": "How to use GAP for races and treadmill workouts",
+        "hills": "Hilly marathons",
+        "split": "Use a steady section of the climb. Divide the change in elevation by the horizontal distance and multiply by 100. A drop of 60 m over 1,000 m is −6%. On a rolling route, calculate separate splits so climbs and descents don’t cancel out.",
+        "trail": "Trail races",
+        "course": "Use total ascent, even on a loop. The 8× and 10× heuristics add 800 or 1,000 m of flat distance per 100 m climbed. At 8×, 21.1 km with 400 m of ascent becomes 24.3 km. Multiply a 1:45:00 finish by 21.1 ÷ 24.3 for a flat 21.1 km estimate of 1:31:10. Neither shortcut accounts for descent, footing or fatigue.",
+        "treadmill": "Treadmill incline",
+        "incline": "Enter the incline percentage shown on the console. Use Flat to hill to pick a starting belt speed, then adjust to how the effort feels. These estimates cannot predict your heart rate."
+      },
+      "faqTitle": "Frequently asked questions",
+      "faq": [
+        {
+          "question": "What is Grade Adjusted Pace (GAP) in running?",
+          "answer": "GAP estimates how fast you might run on level ground for the effort of a hill split. For a climb the flat pace is usually faster, while for a gentle descent it is slower."
+        },
+        {
+          "question": "How much does a 1% or 5% incline slow down running pace?",
+          "answer": "On the independent curve, a flat 5:00/km becomes about 5:14/km at +1% and 6:20/km at +5%. That adds roughly 14 and 80 seconds per kilometre respectively. Your own response can differ."
+        },
+        {
+          "question": "Why doesn’t running downhill speed you up as much as uphill slows you down?",
+          "answer": "On steeper descents you may need to brake and shorten your stride to stay in control. A lower energy cost alone does not tell you how quickly you can place your feet."
+        },
+        {
+          "question": "What is the difference between Strava GAP and the Minetti formula?",
+          "answer": "Strava describes an adjustment based on athlete data. Minetti’s equation fits the measured energy cost of treadmill running. This calculator compares the laboratory estimate with its own piecewise curve, so the figures can differ from Strava."
+        },
+        {
+          "question": "How accurate is GAP for technical trail running?",
+          "answer": "Grade alone cannot measure the time lost on rocks, mud, tight turns or hiking sections. Compare similar stretches of trail and use the whole-course estimate only as a rough reference."
+        }
+      ],
+      "related": {
+        "title": "Related running tools and guides",
+        "gap": "Grade Adjusted Pace (GAP) guide",
+        "heat": "Heat adjusted pace calculator",
+        "altitude": "Altitude pace calculator",
+        "treadmill": "Treadmill pace calculator",
+        "pace": "Running pace calculator",
+        "ngp": "Normalized Graded Pace (NGP) guide",
+        "race": "Race time predictor",
+        "all": "All training tools"
+      }
+    },
+    "calculator": {
+      "mode": "Hill pace calculator",
+      "hill": "Hill to flat",
+      "flat": "Flat to hill",
+      "course": "Hilly course",
+      "unit": "Measurement units",
+      "km": "km / m",
+      "mi": "mi / ft",
+      "model": "Pace model",
+      "empirical": "Independent curve",
+      "minetti": "Minetti (2002)",
+      "method": "Enter slope by",
+      "percent": "Grade %",
+      "elevation": "Elevation change",
+      "weight": "Climb heuristic",
+      "road": "Road (8×)",
+      "trail": "Technical trail (10×)",
+      "hint": "The empirical curve is an independent approximation. Both models estimate effort and can differ from Strava GAP.",
+      "courseHint": "These heuristics add 8 or 10 metres of flat distance per metre climbed. Use total ascent, without subtracting descents.",
+      "fields": {
+        "hill": "Hill pace ({unit}, m:ss)",
+        "flat": "Flat pace ({unit}, m:ss)",
+        "grade": "Grade (%)",
+        "rise": "Elevation change ({unit})",
+        "run": "Horizontal distance ({unit})",
+        "distance": "Course distance ({unit})",
+        "gain": "Total ascent ({unit})",
+        "time": "Finish time (h:mm:ss)"
+      },
+      "errors": {
+        "pace": "Enter 2:30–20:00/km or 4:02–32:11/mi in m:ss.",
+        "grade": "Enter a grade from −30% to +30%.",
+        "rise": "Enter the signed change in elevation, up to 15,000 m in either direction.",
+        "run": "Enter a positive horizontal distance up to 200 km.",
+        "steep": "Adjust the elevation change or distance to keep the grade between −30% and +30%.",
+        "distance": "Enter 0.5–200 km (about 0.311–124.274 mi).",
+        "gain": "Enter total ascent from 0 to 15,000 m (about 49,213 ft).",
+        "time": "Use h:mm:ss with a positive duration, such as 1:45:00."
+      },
+      "metric": {
+        "pace": "min/km",
+        "distance": "km",
+        "height": "m",
+        "speed": "km/h",
+        "suffix": "/km"
+      },
+      "imperial": {
+        "pace": "min/mi",
+        "distance": "mi",
+        "height": "ft",
+        "speed": "mph",
+        "suffix": "/mi"
+      },
+      "sign": "Use a minus sign for a descent.",
+      "result": {
+        "hill": "Flat-equivalent GAP",
+        "flat": "Target hill pace",
+        "course": "Flat time for the same distance",
+        "empty": "Complete the inputs to see an estimate.",
+        "grade": "Grade",
+        "speed": "Equivalent speed",
+        "factor": "Effort multiplier",
+        "km": "Equivalent flat distance",
+        "pace": "Equivalent flat pace",
+        "difference": "Model difference",
+        "delta": "{seconds} s{unit}",
+        "downhill": "On steep descents, braking and footing can limit your speed even when the measured energy cost falls.",
+        "percent": "{grade}%",
+        "multiple": "{value}×"
+      },
+      "share": "Copy link",
+      "copied": "Link copied",
+      "manual": "Select and copy this link"
+    },
+    "graphic": {
+      "brand": "Trainingload.ai",
+      "title": "Grade adjusted pace",
+      "subtitle": "Effort multiplier by running grade",
+      "axis": "Grade (%)",
+      "note": "Divide hill pace by the multiplier to estimate flat pace.",
+      "example": "6:00/km at +6%",
+      "answer": "4:31/km",
+      "label": "Estimated flat pace",
+      "ogTitle": "Grade Adjusted Pace Calculator"
+    },
+    "hub": {
+      "title": "Grade Adjusted Pace Calculator",
+      "description": "Convert a hill split to flat pace, set a target for the next climb or compare a hilly finish with a flat course.",
+      "signal": "GAP",
+      "bestFor": "Runners comparing hill splits or planning a hilly race",
+      "output": "Equivalent flat pace, target hill pace and flat-course time",
+      "question": "How fast would this hill split be on level ground?",
+      "docsLabel": "Grade adjusted pace guide"
+    }
+  },
   "altitudePaceCalculator": {
     "metadata": {
       "title": "Altitude Pace Calculator — Convert Running Pace & Race Time",

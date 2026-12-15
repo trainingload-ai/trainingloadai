@@ -535,6 +535,11 @@ export const llmFreeToolPages: LlmToolPage[] = [
       "Calculate running pace, time, or distance; convert min/km, min/mile, km/h, and mph; and use goal-time pace charts and even splits for 5K, 10K, half marathon, and marathon. Times at the same pace are arithmetic conversions, not fitness-based race predictions. Includes formulas, examples, and print/share results.",
   },
   {
+    title: en.gradeAdjustedPaceCalculator.page.name,
+    path: "/grade-adjusted-pace-calculator",
+    description: en.gradeAdjustedPaceCalculator.metadata.description,
+  },
+  {
     title: "Altitude Pace Calculator (Elevation & Sea-Level Race Converter)",
     path: "/altitude-pace-calculator",
     description:

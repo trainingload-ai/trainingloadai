@@ -39,6 +39,7 @@ export const ENGLISH_ONLY_ROUTES = [
   "/cooper-test-calculator",
   "/swimming-calorie-calculator",
   "/pace-band-generator",
+  "/grade-adjusted-pace-calculator",
 ] as const;
 
 /** English-only SEO pages that should not be indexed or listed in non-English locales yet. */
