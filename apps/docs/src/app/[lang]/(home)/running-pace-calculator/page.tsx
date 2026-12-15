@@ -9,6 +9,7 @@ import {
   robotsForPublicPath,
 } from "@/lib/locale-url";
 import { TrackedLink } from "@/components/TrackedLink";
+import { hasPaceReferences } from "./reference-locales";
 import { RunningPaceCalculatorClient } from "./client";
 import { RunningPaceAppPromo } from "./promo";
 import { PaceEducation } from "./education";
@@ -48,6 +49,7 @@ export async function generateMetadata({
   const seo = optimizeSeoText({
     locale: lang,
     context: "calculator",
+    optimizeShortDescription: !hasPaceReferences(lang),
     title: t("title"),
     description: t("description"),
   });
@@ -170,6 +172,17 @@ export default async function RunningPaceCalculatorPage({
         })
         .filter((group) => group.items.length > 0)
     : [];
+  // These four plain-text answers keep the same order in the HTML and FAQPage.
+  if (hasPaceReferences(lang)) {
+    const marathon = faqGroups.find((group) => group.id === "marathon");
+    const half = faqGroups.find((group) => group.id === "half-marathon");
+    if (marathon?.items[2] && half?.items[2] && pageFaq[3]) {
+      const [subFour] = marathon.items.splice(2, 1);
+      const [subTwo] = half.items.splice(2, 1);
+      const [speed] = pageFaq.splice(3, 1);
+      pageFaq.unshift(subFour, subTwo, speed);
+    }
+  }
   const allFaqItems = [
     ...pageFaq,
     ...faqGroups.flatMap((group) =>
