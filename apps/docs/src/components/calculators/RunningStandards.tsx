@@ -69,7 +69,8 @@ function formatBqBracket(
 
 function riegelLabelKey(
   key: RiegelTargetKey,
-): "race5k" | "race10k" | "raceHalf" | "raceMarathon" {
+): "raceMile" | "race5k" | "race10k" | "raceHalf" | "raceMarathon" {
+  if (key === "mile") return "raceMile";
   if (key === "5k") return "race5k";
   if (key === "10k") return "race10k";
   if (key === "half") return "raceHalf";
@@ -124,10 +125,9 @@ export function RunningStandards({
         })
       : null;
 
-  const highlightedAge = nearestTableAge(
-    parsedAge ?? config.defaultInput.age,
-    distanceId,
-  );
+  const highlightedAge = config.exactTableAges
+    ? evaluation?.highlightedTableAge
+    : nearestTableAge(parsedAge ?? config.defaultInput.age, distanceId);
   const maleRows = useMemo(
     () => buildStandardsTableRows(distanceId, "male"),
     [distanceId],
@@ -219,10 +219,20 @@ export function RunningStandards({
 
   const genderLabel =
     gender === "male" ? tCommon("genderMale") : tCommon("genderFemale");
-  const highlightedAgeLabel =
-    highlightedAge === plusBracketAge
-      ? tCommon("tableAgePlus", { age: plusBracketAge })
-      : String(highlightedAge);
+  const ageNote = config.exactTableAges
+    ? evaluation &&
+      tDistance("standardsSection.exactAgeNote", {
+        gender: genderLabel,
+        age: evaluation.age,
+        time: formatDurationClock(evaluation.benchmarks.intermediate),
+      })
+    : tCommon("highlightedNote", {
+        ageLabel:
+          highlightedAge === plusBracketAge
+            ? tCommon("tableAgePlus", { age: plusBracketAge })
+            : String(highlightedAge),
+        gender: genderLabel,
+      });
 
   return (
     <div className={styles.stack}>
@@ -636,11 +646,11 @@ export function RunningStandards({
         <p className={styles.sectionIntro}>
           {tDistance("standardsSection.intro")}
         </p>
-        <p className={styles.highlightBanner}>
-          {tCommon("highlightedNote", {
-            ageLabel: highlightedAgeLabel,
-            gender: genderLabel,
-          })}
+        <p
+          className={ageNote ? styles.highlightBanner : styles.visuallyHidden}
+          aria-live={config.exactTableAges ? "polite" : undefined}
+        >
+          {ageNote}
         </p>
 
         <div className={styles.tablesStack}>
@@ -704,7 +714,11 @@ export function RunningStandards({
                               <span>{ageLabel}</span>
                               {isActive ? (
                                 <span className={styles.selectedRowBadge}>
-                                  {tCommon("selectedRowBadge")}
+                                  {config.exactTableAges
+                                    ? tDistance(
+                                        "standardsSection.selectedRowBadge",
+                                      )
+                                    : tCommon("selectedRowBadge")}
                                 </span>
                               ) : null}
                             </span>
