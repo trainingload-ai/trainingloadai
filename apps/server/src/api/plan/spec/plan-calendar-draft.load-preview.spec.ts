@@ -253,8 +253,25 @@ const makeAddEdit = (
   },
 });
 
+const FROZEN_SYSTEM_TIME = new Date('2026-12-14T12:00:00.000Z');
+
 describe('PlanCalendarDraftService loadPreview freshness & explicit skipLoadPreview (DC02)', () => {
+  beforeEach(() => {
+    jest.useFakeTimers({
+      doNotFake: [
+        'nextTick',
+        'setImmediate',
+        'setTimeout',
+        'clearTimeout',
+        'setInterval',
+        'clearInterval',
+      ],
+    });
+    jest.setSystemTime(FROZEN_SYSTEM_TIME);
+  });
+
   afterEach(() => {
+    jest.useRealTimers();
     jest.restoreAllMocks();
   });
 
