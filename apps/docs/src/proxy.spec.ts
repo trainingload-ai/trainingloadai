@@ -44,6 +44,25 @@ describe("locale proxy", () => {
       "https://www.trainingload.ai/en/race-pace-conversion-chart",
     );
   });
+  it("serves the English 2:55 marathon pace chart directly with HTTP 200 despite a non-EN NEXT_LOCALE cookie", () => {
+    for (const locale of ["zh", "ja", "de"]) {
+      const response = proxy(
+        new NextRequest(
+          "https://www.trainingload.ai/pace-charts/marathon/2-55",
+          {
+            headers: { cookie: `NEXT_LOCALE=${locale}` },
+          },
+        ),
+        event,
+      ) as Response;
+      expect(response.status).toBe(200);
+      expect(response.headers.get("location")).toBeNull();
+      expect(response.headers.get("x-middleware-rewrite")).toBe(
+        "https://www.trainingload.ai/en/pace-charts/marathon/2-55",
+      );
+    }
+  });
+
   it("serves the English 3:45 marathon pace chart directly with HTTP 200 despite a non-EN NEXT_LOCALE cookie", () => {
     for (const locale of ["zh", "ja", "de"]) {
       const response = proxy(

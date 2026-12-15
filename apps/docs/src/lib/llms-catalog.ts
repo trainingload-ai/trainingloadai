@@ -500,6 +500,12 @@ export const llmFreeToolPages: LlmToolPage[] = [
       "Exact 1:45 half marathon pace chart (8:00.6/mile or 4:58.6/km; hold 8:00/mi for 1:44:53 or 4:58/km for a 1:44:47 cushion) with full 13.1-mile and 21.1-km splits, a 50:15 / 54:35 negative split plan, VDOT ~42.5 training paces, and a printable race wristband.",
   },
   {
+    title: "2:55 Marathon Pace Chart (Mile & KM Splits)",
+    path: "/pace-charts/marathon/2-55",
+    description:
+      "Exact 2:55 marathon pace chart (6:40.5/mile or 4:08.8/km; 4:08/km for a 2:54:24 36s buffer; Men 18–34 BQ standard) with full 26.2-mile and 42.2-km splits, a 1:28:15 / 1:26:35 negative split strategy, VDOT ~55.4 training paces, and a printable race wristband.",
+  },
+  {
     title: "3:45 Marathon Pace Chart (Mile & KM Splits)",
     path: "/pace-charts/marathon/3-45",
     description:

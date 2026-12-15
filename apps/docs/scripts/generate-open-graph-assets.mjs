@@ -389,6 +389,17 @@ const assets = {
     preview: "pace",
     tabs: ["MILES", "KM", "BAND"],
   },
+  "2-55-marathon-pace-chart": {
+    kicker: "MARATHON GOAL · BQ",
+    title: ["2:55 Marathon", "Pace Chart"],
+    description: "2:55:00 exact mile & km splits, BQ & wristband",
+    screenTitle: "2:55 marathon splits",
+    metric: "6:40.5",
+    unit: "/MILE",
+    detail: "4:08.8 /km · Half 1:27:30 · VDOT ~55.4",
+    preview: "pace",
+    tabs: ["EVEN", "NEG SPLIT", "BAND"],
+  },
   "sub-3-marathon-pace-chart": {
     kicker: "MARATHON GOAL",
     title: ["Sub-3 Hour", "Marathon Pace"],
