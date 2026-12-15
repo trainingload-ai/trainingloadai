@@ -1027,12 +1027,14 @@ if (process.argv.includes("--running-calories")) {
 
 if (
   process.argv.includes("--running-standards-mile") ||
+  process.argv.includes("--running-standards-3k") ||
   process.argv.includes("--running-standards-5k")
 ) {
   const { buildStandardsTableRows, formatTimeMMSS, RUNNING_STANDARDS_TIERS } =
     await import("../src/lib/running-standards-data.ts");
   const isFiveK = process.argv.includes("--running-standards-5k");
-  const distanceId = isFiveK ? "5k" : "1-mile";
+  const isThreeK = process.argv.includes("--running-standards-3k");
+  const distanceId = isFiveK ? "5k" : isThreeK ? "3k" : "1-mile";
   const chartSpec = isFiveK
     ? {
         fileName: "average-5k-time-by-age-chart.png",
@@ -1046,7 +1048,20 @@ if (
         femaleTitle: "FEMALE 5K STANDARDS (MM:SS)",
         footerPath: "trainingload.ai/running-times/5k",
       }
-    : {
+    : isThreeK
+      ? {
+          fileName: "average-3k-time-by-age-chart.png",
+          kicker: "3K · 3,000 METERS (1.86 MILES · 7.5 LAPS) · RUNNING TIME STANDARDS",
+          title: "Average 3K (3000m) Time by Age & Gender",
+          subtitle:
+            "Good 3K and 3,000m run times (MM:SS) from Beginner to Elite · Sub-15 = 5:00/km (2:00/lap) · Sub-12 = 4:00/km (1:36/lap)",
+          banner:
+            "Adult 20–35 intermediate average: Men 13:55 (4:38/km) · Women 16:15 (5:25/km)   |   Beginner: 19–22 min   |   Ages 15–70+",
+          maleTitle: "MALE 3K STANDARDS (MM:SS)",
+          femaleTitle: "FEMALE 3K STANDARDS (MM:SS)",
+          footerPath: "trainingload.ai/running-times/3k",
+        }
+      : {
         fileName: "average-mile-time-by-age-chart.png",
         kicker: "1 MILE · 1,609.344 METERS · ALL-OUT TIME STANDARDS",
         title: "Average Mile Time by Age & Gender",

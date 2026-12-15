@@ -671,4 +671,54 @@ describe("<RunningStandards />", () => {
       vi.unstubAllGlobals();
     }
   });
+
+  it("renders default 3K Male / 30 / 14:00 profile with 400m lap split, 12-row tables, and custom km predictor CTA", () => {
+    const html = renderToStaticMarkup(
+      wrap(<RunningStandards distanceId="3k" />),
+    );
+    const doc = new DOMParser().parseFromString(html, "text/html");
+
+    expect(
+      doc.querySelector('[data-testid="tier-summary"]')?.textContent,
+    ).toBe("Novice → Intermediate");
+    expect(
+      doc.querySelector('[data-testid="next-tier-gap"]')?.textContent,
+    ).toContain("0:05 away from Intermediate (13:55)");
+    expect(
+      doc.querySelector('[data-testid="average-pace"]')?.textContent,
+    ).toBe("4:40/km");
+    expect(
+      doc.querySelector('[data-testid="average-pace-secondary"]')?.textContent,
+    ).toBe("7:31/mi");
+    expect(
+      doc.querySelector('[data-testid="lap-400m-split"]')?.textContent,
+    ).toBe("1:52 / 400m lap");
+    expect(
+      doc.querySelector('[data-testid="vdot-score"]')?.textContent,
+    ).toBe("40.1");
+    expect(
+      doc.querySelector('[data-testid="cta-vdot"]')?.getAttribute("href"),
+    ).toBe("/vdot-calculator?d=3000&t=840&unit=km");
+    expect(
+      doc.querySelector('[data-testid="cta-predictor"]')?.getAttribute("href"),
+    ).toBe("/race-time-predictor?mode=race&race=custom&unit=km&d=3&m=14&s=0");
+
+    const maleRows = doc.querySelectorAll(
+      'table[data-gender-table="male"] tbody tr',
+    );
+    const femaleRows = doc.querySelectorAll(
+      'table[data-gender-table="female"] tbody tr',
+    );
+    expect(maleRows).toHaveLength(12);
+    expect(femaleRows).toHaveLength(12);
+
+    const chartImg = doc.querySelector("img");
+    expect(
+      decodeURIComponent(chartImg?.getAttribute("src") ?? ""),
+    ).toContain("/images/charts/average-3k-time-by-age-chart.png");
+    expect(chartImg?.getAttribute("alt")).toBe(
+      "Average 3K and 3000m running time chart by age and gender from beginner to elite",
+    );
+    expect(chartImg?.getAttribute("loading")).toBe("lazy");
+  });
 });

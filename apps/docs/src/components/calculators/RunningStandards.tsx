@@ -414,6 +414,16 @@ export function RunningStandards({
                           pace: formatDurationClock(evaluation.paceSecPerKm),
                         })}
                   </span>
+                  {config.showTrackLapSplit ? (
+                    <span
+                      className={styles.metricMeta}
+                      data-testid="lap-400m-split"
+                    >
+                      {tCommon("pacePer400m", {
+                        pace: formatDurationClock(evaluation.paceSecPer400m),
+                      })}
+                    </span>
+                  ) : null}
                 </div>
 
                 <div className={styles.metricBox}>

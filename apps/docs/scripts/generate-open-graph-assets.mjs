@@ -213,6 +213,17 @@ const assets = {
     preview: "pace",
     tabs: ["STANDARDS", "VDOT", "5K PRED"],
   },
+  "running-times-3k": {
+    kicker: "RUNNING STANDARDS",
+    title: ["Average 3K Time", "By Age & Gender"],
+    description: "1.86 miles (7.5 laps) · Good 3000m times & VDOT",
+    screenTitle: "3K (3000m) standards · Beginner to Elite",
+    metric: "13:55",
+    unit: "AVG 3K",
+    detail: "Men 13:55 · Women 16:15 · 7.5 track laps",
+    preview: "pace",
+    tabs: ["1.86 MI", "400M LAPS", "VDOT"],
+  },
   "running-times-5k": {
     kicker: "RUNNING STANDARDS",
     title: ["Average 5K Time", "By Age & Gender"],
