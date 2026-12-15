@@ -7,6 +7,28 @@ Under each date, use level-three headings for language tags (such as en and zh-H
 Write short paragraphs or flat bullet lists about user-visible changes.
 -->
 
+## 2026-12-15
+
+### en
+
+Version 1.4.2.
+
+- **Calendar, RPE, and AI Coach polish**: Restored the 5-star RPE rating selector on workout and activity detail views, anchored the activity-linking popover cleanly to its trigger, and localized AI Coach change receipts across all 10 supported languages.
+- **Richer FIT activity context**: Upgraded FIT file parsing (`trackswap` 0.3.0) to capture workout feel, normalized session RPE, temperature summaries, aerobic and anaerobic training effect, recovery heart rate, and sensor/device metadata—and pass these signals directly into AI Coach activity reviews.
+- **PMC chart range**: Unified the Performance Management Chart (PMC) range selector to **7d / 14d / 30d** with **7d** as the default view.
+- **Apple Health & sync reliability**: Added daily step deduplication to prevent double-counting, a 90-day resting heart rate historical guardrail, localized throttled sync notices across all 10 languages, and stronger backend sync, baseline calibration, chronological replay, and workout-matching stability.
+- **New training calculators and guides**: Published new tools and guides including the Grade Adjusted Pace (GAP) calculator, printable race pace band generator, HRV age chart and baseline comparison, Zone 2 training guide, swimming and stationary bike calorie calculators, Cooper test calculator, 3K and 3-mile running standards, Marathon 2:55 pace chart, and interactive pace and marathon split tables for Japanese and Chinese runners.
+
+### zh-Hans
+
+1.4.2 版本更新。
+
+- **日历、星级 RPE 与智能教练多语言优化**：恢复活动与课表详情中的 5 星 RPE 评分选择器，修复「管理关联」浮层锚点定位，并将智能教练变更回执完整本地化至全部 10 种支持语言。
+- **更丰富的 FIT 活动指标与教练上下文**：升级 FIT 解析引擎至 `trackswap` 0.3.0，完整提取体感评分、标准化课次 RPE、温度摘要、有氧/无氧训练效果、恢复心率与心率传感器/设备元数据，并同步注入智能教练复盘上下文。
+- **PMC 曲线时间范围统一**：将训练负荷（PMC）曲线时间范围统一为 **7 天 / 14 天 / 30 天**，默认展示 **7 天**视图。
+- **Apple Health 与后台同步稳定性**：新增 Apple Health 日步数去重防双算、90 天静息心率历史护栏与 10 语种节流同步提示，并加固同步事务、月度健康基线计算、按时间重放与计划自动匹配稳定性。
+- **新增免费训练计算器与指南**：上线坡度调整配速（GAP）计算器、可打印比赛配速手环生成器、HRV 年龄对照与基线对比、Zone 2 训练指南、游泳与动感单车卡路里计算器、库珀测试计算器、3 公里与 3 英里跑步标准、马拉松 2:55 配速表，以及面向日语与中文跑者的交互式配速与马拉松分段表。
+
 ## 2026-12-14
 
 ### en
