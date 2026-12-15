@@ -359,7 +359,7 @@ export function PurePmcDualPanelChart({
             xValues={xValues}
             xLabels={xLabels}
             xAxisSize={22}
-            xAxisSpace={isCompact ? 56 : 44}
+            xAxisSpace={isCompact ? 60 : 56}
             series={bottomSeries}
             yBands={bottomYBands}
             refLines={bottomRefLines}

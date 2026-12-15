@@ -5229,6 +5229,8 @@
       "steps": "passi"
     },
     "deepAnalytics": {
+      "range7d": "7g",
+      "range14d": "14g",
       "range30d": "30g",
       "range90d": "90g",
       "rangeYtd": "Anno",

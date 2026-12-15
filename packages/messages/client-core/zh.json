@@ -5624,6 +5624,8 @@
       "steps": "步"
     },
     "deepAnalytics": {
+      "range7d": "7天",
+      "range14d": "14天",
       "range30d": "30天",
       "range90d": "90天",
       "rangeYtd": "今年",

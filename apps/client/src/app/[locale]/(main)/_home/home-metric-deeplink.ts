@@ -14,6 +14,7 @@ export interface HomeMetricDeepLink {
   widgetKey: HomeMetricDeepLinkWidgetKey;
   from?: string;
   to?: string;
+  range?: string;
   sport?: SportType;
 }
 
@@ -52,6 +53,8 @@ export function parseHomeMetricDeepLink(
 
   const from = normalizeDateParam(searchParams.get("from"));
   const to = normalizeDateParam(searchParams.get("to"));
+  const rawRange = (searchParams.get("range") ?? "").trim().toLowerCase();
+  const range = rawRange || undefined;
   const rawSport = (searchParams.get("sport") ?? "").trim().toUpperCase();
   const sport =
     rawSport === "ALL"
@@ -65,6 +68,7 @@ export function parseHomeMetricDeepLink(
     widgetKey: SECTION_TO_WIDGET[section],
     from: from && (!to || from <= to) ? from : undefined,
     to: to && (!from || from <= to) ? to : undefined,
+    ...(range ? { range } : {}),
     sport,
   };
 }

@@ -509,6 +509,7 @@ export function HomeWorkbenchSections({
             metricKey={widget.metricKey}
             sportType={widget.sportType}
             title={widgetTitle}
+            initialRange={isDeepLinkMatch ? metricDeepLink?.range : undefined}
             initialFrom={isDeepLinkMatch ? metricDeepLink?.from : undefined}
             initialTo={isDeepLinkMatch ? metricDeepLink?.to : undefined}
             sportOverride={isDeepLinkMatch ? metricDeepLink?.sport : undefined}
