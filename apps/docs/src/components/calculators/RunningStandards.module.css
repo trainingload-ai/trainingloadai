@@ -5,6 +5,12 @@
   color: var(--foreground);
 }
 
+/* Leave space for the sticky site header and announcement on anchor jumps. */
+.page[data-distance="3k"] section[id],
+.page[data-distance="3-mile"] section[id] {
+  scroll-margin-top: 9rem;
+}
+
 .shell {
   width: min(100%, 1180px);
   margin-inline: auto;
@@ -153,11 +159,6 @@
   gap: 1.15rem;
   scroll-margin-top: 6rem;
   min-width: 0;
-}
-
-/* Leave space for the sticky site header and announcement on anchor jumps. */
-.page[data-distance="3k"] section[id] {
-  scroll-margin-top: 9rem;
 }
 
 .sectionTitle {

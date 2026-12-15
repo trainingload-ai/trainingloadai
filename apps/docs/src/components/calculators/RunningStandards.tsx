@@ -69,7 +69,8 @@ function formatBqBracket(
 
 function riegelLabelKey(
   key: RiegelTargetKey,
-): "race5k" | "race10k" | "raceHalf" | "raceMarathon" {
+): "raceMile" | "race5k" | "race10k" | "raceHalf" | "raceMarathon" {
+  if (key === "mile") return "raceMile";
   if (key === "5k") return "race5k";
   if (key === "10k") return "race10k";
   if (key === "half") return "raceHalf";

@@ -1028,6 +1028,7 @@ if (process.argv.includes("--running-calories")) {
 
 if (
   process.argv.includes("--running-standards-mile") ||
+  process.argv.includes("--running-standards-3-mile") ||
   process.argv.includes("--running-standards-3k") ||
   process.argv.includes("--running-standards-5k")
 ) {
@@ -1035,8 +1036,15 @@ if (
     await import("../src/lib/running-standards-data.ts");
   const isFiveK = process.argv.includes("--running-standards-5k");
   const isThreeK = process.argv.includes("--running-standards-3k");
-  const distanceId = isFiveK ? "5k" : isThreeK ? "3k" : "1-mile";
-  const chartSpec = isFiveK
+  const isThreeMile = process.argv.includes("--running-standards-3-mile");
+  const distanceId = isFiveK
+    ? "5k"
+    : isThreeK
+      ? "3k"
+      : isThreeMile
+        ? "3-mile"
+        : "1-mile";
+  const chartSpec = distanceId === "5k"
     ? {
         fileName: "average-5k-time-by-age-chart.png",
         kicker: "5K · 5 KILOMETERS (3.11 MILES) · RUNNING TIME STANDARDS",
@@ -1049,11 +1057,14 @@ if (
         femaleTitle: "FEMALE 5K STANDARDS (MM:SS)",
         footerPath: "trainingload.ai/running-times/5k",
       }
-    : isThreeK
+    : distanceId === "3k" || distanceId === "3-mile"
       ? {
-          fileName: "average-3k-time-by-age-chart.png",
-          ...en.runningStandards.distances["3k"].assets.chart,
-          footerPath: "trainingload.ai/running-times/3k",
+          fileName:
+            distanceId === "3k"
+              ? "average-3k-time-by-age-chart.png"
+              : "average-3-mile-run-time-by-age-chart.png",
+          ...en.runningStandards.distances[distanceId].assets.chart,
+          footerPath: `trainingload.ai/running-times/${distanceId}`,
         }
       : {
           fileName: "average-mile-time-by-age-chart.png",

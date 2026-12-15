@@ -808,4 +808,136 @@ describe("<RunningStandards />", () => {
     );
     expect(chartImg?.getAttribute("loading")).toBe("lazy");
   });
+
+  it.each([
+    ["68", "31:30", "31:07", "Novice → Intermediate"],
+    ["70", "31:58", "31:58", "Intermediate → Advanced"],
+    ["80", "35:00", "37:36", "Intermediate → Advanced"],
+  ])(
+    "shows the exact 3-mile standard for age %s and marks only a matching reference row",
+    async (age, time, standard, tier) => {
+      vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+      const container = document.createElement("div");
+      const root = createRoot(container);
+      try {
+        await act(async () =>
+          root.render(wrap(<RunningStandards distanceId="3-mile" />)),
+        );
+        const ageInput = container.querySelector<HTMLInputElement>(
+          'input[name="running-standards-age"]',
+        )!;
+        const timeInput = container.querySelector<HTMLInputElement>(
+          'input[name="running-standards-time"]',
+        )!;
+        await act(async () => {
+          setInputValue(ageInput, age);
+          setInputValue(timeInput, time);
+        });
+        expect(
+          container.querySelector('[data-testid="tier-summary"]')?.textContent,
+        ).toBe(tier);
+        const tables = container.querySelector("#standards-tables")!;
+        const active = tables.querySelectorAll('[data-active-age="true"]');
+        expect(
+          [...active].map((row) => row.getAttribute("data-age-row")),
+        ).toEqual(age === "70" ? ["70"] : []);
+        const note = tables.querySelector('[aria-live="polite"]');
+        expect(note?.textContent).toBe(
+          `Male, age ${age} · Intermediate standard ${standard}`,
+        );
+        expect(tables.querySelectorAll("caption")).toHaveLength(2);
+        for (const caption of tables.querySelectorAll("caption")) {
+          expect(caption.textContent).toContain("for the ages shown");
+        }
+        expect(tables.textContent).not.toContain("Your bracket");
+        expect(tables.textContent).not.toContain("70+");
+        if (age === "70") {
+          expect(
+            active[0].closest("table")?.getAttribute("data-gender-table"),
+          ).toBe("male");
+          expect(
+            active[0].querySelector('th[scope="row"]')?.textContent,
+          ).toContain("Your age");
+          expect(active[0].querySelectorAll("td")[2].textContent).toBe("31:58");
+          const femaleBtn = [
+            ...container.querySelectorAll<HTMLButtonElement>(
+              '[data-slot="tool-choice-group"] button',
+            ),
+          ].find((btn) => btn.textContent?.includes("Female"))!;
+          await act(async () => femaleBtn.click());
+          expect(note?.textContent).toBe(
+            "Female, age 70 · Intermediate standard 37:17",
+          );
+          expect(
+            tables.querySelectorAll('[data-active-age="true"]'),
+          ).toHaveLength(1);
+          expect(
+            tables
+              .querySelector(
+                'table[data-gender-table="female"] [data-active-age="true"]',
+              )
+              ?.getAttribute("data-age-row"),
+          ).toBe("70");
+        }
+        await act(async () => setInputValue(ageInput, ""));
+        expect(tables.querySelector('[data-active-age="true"]')).toBeNull();
+        expect(note?.textContent).toBe("");
+      } finally {
+        await act(async () => root.unmount());
+        vi.unstubAllGlobals();
+      }
+    },
+  );
+
+  it("renders default Male / 30 / 24:00 3-mile profile with imperial primary pace, VDOT, 3 Riegel predictions, and 12-row tables", () => {
+    const html = renderToStaticMarkup(
+      wrap(<RunningStandards distanceId="3-mile" />),
+    );
+    const doc = new DOMParser().parseFromString(html, "text/html");
+
+    expect(
+      doc.querySelector('[data-testid="tier-summary"]')?.textContent,
+    ).toBe("Novice → Intermediate");
+    expect(
+      doc.querySelector('[data-testid="next-tier-gap"]')?.textContent,
+    ).toContain("0:30 away from Intermediate (23:30)");
+    expect(
+      doc.querySelector('[data-testid="average-pace"]')?.textContent,
+    ).toBe("8:00/mi");
+    expect(
+      doc.querySelector('[data-testid="average-pace-secondary"]')?.textContent,
+    ).toBe("4:58/km");
+    expect(
+      doc.querySelector('[data-testid="vdot-score"]')?.textContent,
+    ).toBe("38.5");
+
+    const predictionLabels = [
+      ...doc.querySelectorAll('[data-testid="riegel-predictions"] dt'),
+    ].map((el) => el.textContent);
+    expect(predictionLabels).toEqual(["5K", "10K", "1 Mile"]);
+
+    const predictionsText =
+      doc.querySelector('[data-testid="riegel-predictions"]')?.textContent ??
+      "";
+    expect(predictionsText).toContain("24:54");
+    expect(predictionsText).toContain("51:56");
+    expect(predictionsText).toContain("7:29");
+
+    const maleRows = doc.querySelectorAll(
+      'table[data-gender-table="male"] tbody tr',
+    );
+    const femaleRows = doc.querySelectorAll(
+      'table[data-gender-table="female"] tbody tr',
+    );
+    expect(maleRows).toHaveLength(12);
+    expect(femaleRows).toHaveLength(12);
+
+    const chartImg = doc.querySelector("img");
+    expect(
+      decodeURIComponent(chartImg?.getAttribute("src") ?? ""),
+    ).toContain("/images/charts/average-3-mile-run-time-by-age-chart.png");
+    expect(chartImg?.getAttribute("alt")).toBe(
+      "Average 3 mile run time chart by age and gender from beginner to elite",
+    );
+  });
 });

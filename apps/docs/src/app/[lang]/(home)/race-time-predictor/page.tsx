@@ -2,6 +2,7 @@ import { ToolFaqList, ToolFaqItem } from "@/components/ToolPageLayout";
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 import { optimizeSeoText } from "@/lib/seo-metadata";
+import { hasPaceReferences } from "../running-pace-calculator/reference-locales";
 import { RaceTimePredictorClient } from "./client";
 import { RaceAppPromo } from "./promo";
 import { RaceEducation, RaceSources } from "./education";
@@ -177,12 +178,15 @@ export default async function RaceTimePredictorPage({
         })
       : null;
 
+  const paceLabel = hasPaceReferences(lang)
+    ? (await getTranslations({ locale: lang, namespace: "paceReferenceTables" }))(
+        "predictorLink",
+      )
+    : tCommon("runningPaceCalculatorAction");
+
   const relatedLinks: Array<readonly [string, string]> = [
     [`${prefix}/vdot-calculator`, tCommon("vdotCalculatorAction")],
-    [
-      `${prefix}/running-pace-calculator`,
-      tCommon("runningPaceCalculatorAction"),
-    ],
+    [`${prefix}/running-pace-calculator`, paceLabel],
     [`${prefix}/10k-training-plan`, tPage("links.tenK")],
     [`${prefix}/half-marathon-training-plan`, tPage("links.half")],
     [`${prefix}/marathon-training-plan`, tPage("links.marathon")],

@@ -476,6 +476,11 @@ export const llmFreeToolPages: LlmToolPage[] = [
     description: en.runningStandards.distances["3k"].metadata.description,
   },
   {
+    title: en.runningStandards.distances["3-mile"].metadata.title,
+    path: "/running-times/3-mile",
+    description: en.runningStandards.distances["3-mile"].metadata.description,
+  },
+  {
     title: "Average 5K Time by Age & Gender (Good & Fast 5K Standards)",
     path: "/running-times/5k",
     description:

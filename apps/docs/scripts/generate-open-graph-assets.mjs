@@ -218,6 +218,10 @@ const assets = {
     ...en.runningStandards.distances["3k"].assets.og,
     preview: "pace",
   },
+  "running-times-3-mile": {
+    ...en.runningStandards.distances["3-mile"].assets.og,
+    preview: "pace",
+  },
   "running-times-5k": {
     kicker: "RUNNING STANDARDS",
     title: ["Average 5K Time", "By Age & Gender"],
