@@ -240,8 +240,14 @@ export function RunningPaceCalculatorClient({
     }
   }, [references, state, buffer]);
 
+  const target = references && result ? result : undefined;
   const matrix = result
-    ? buildPaceMatrix(result.secPerKm, state.paceUnit, state.distanceUnit)
+    ? buildPaceMatrix(
+        result.secPerKm,
+        state.paceUnit,
+        state.distanceUnit,
+        target,
+      )
     : null;
 
   useEffect(() => {
@@ -267,6 +273,7 @@ export function RunningPaceCalculatorClient({
     result == null || chartDistanceKm == null
       ? null
       : buildSplitChart({
+          target,
           distanceKm: chartDistanceKm,
           paceSecPerKm: result.secPerKm,
           unit: state.distanceUnit,

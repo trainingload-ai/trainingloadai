@@ -406,6 +406,20 @@ export type PaceMatrix = {
   rows: PaceMatrixRow[];
 };
 
+type PaceTarget = Pick<PaceResult, "distanceKm" | "timeSec">;
+
+// Dividing the target by distance and multiplying back can move an exact
+// half-second below the rounding boundary. Keep the original elapsed value.
+function elapsedAtDistance(
+  secPerKm: number,
+  distanceKm: number,
+  target?: PaceTarget,
+): number {
+  return target?.distanceKm === distanceKm
+    ? target.timeSec
+    : secPerKm * distanceKm;
+}
+
 /**
  * Build a Runna-style distance x nearby-pace matrix (-10s, -5s, current, +5s, +10s)
  * from 1 km to Marathon (or 1 mi to 26.2 mi), highlighting key race milestones.
@@ -414,6 +428,7 @@ export function buildPaceMatrix(
   secPerKm: number,
   paceUnit: PaceUnit,
   distanceUnit: DistanceUnit,
+  target?: PaceTarget,
 ): PaceMatrix | null {
   if (!isValidPaceSecPerKm(secPerKm)) return null;
   const current = secPerKmToPace(secPerKm, paceUnit);
@@ -513,7 +528,13 @@ export function buildPaceMatrix(
 
   const rows: PaceMatrixRow[] = checkpoints.map((point) => ({
     ...point,
-    times: columns.map((col) => col.secPerKm * point.distanceKm),
+    times: columns.map((col) =>
+      elapsedAtDistance(
+        col.secPerKm,
+        point.distanceKm,
+        col.offset === 0 ? target : undefined,
+      ),
+    ),
   }));
 
   return { columns, rows };
@@ -594,7 +615,9 @@ export function buildSplitChart({
   paceSecPerKm,
   unit,
   splitStrategyPercent = 0,
+  target,
 }: {
+  target?: PaceTarget;
   distanceKm: number;
   paceSecPerKm: number;
   unit: DistanceUnit;
@@ -633,7 +656,7 @@ export function buildSplitChart({
     previousSec = elapsedSec;
   }
 
-  const finishSec = paceSecPerKm * distanceKm;
+  const finishSec = elapsedAtDistance(paceSecPerKm, distanceKm, target);
   rows.push({
     label: formatDistance(distanceKm, unit, 4),
     distanceKm,

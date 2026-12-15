@@ -263,3 +263,57 @@ it("shares the original manually entered goal even after a margin change", async
   await click(gpsOption(0));
   expect(finish()).toBe("4:00:00");
 });
+
+it.each([
+  ["marathon", "5", "00", 30, "3:30:29"],
+  ["half", "10", "00", 30, "3:30:29"],
+  ["marathon", "11", "40", 60, "8:11:17"],
+] as const)(
+  "rounds the half-second GPS target consistently for %s at %s:%s",
+  async (chart, pm, ps, gps, expected) => {
+    await load(
+      `?solve=time&race=${chart}&chart=${chart}&pm=${pm}&ps=${ps}&gps=${gps}#splits`,
+    );
+    expect(input("timeInput").value).toBe(expected);
+    expect.soft(finish()).toBe(expected);
+    await click(button(copy.comparison.tabMatrix));
+    const table = document.querySelector<HTMLTableElement>(
+      "#pace-comparison table",
+    )!;
+    const current = table.querySelector<HTMLTableCellElement>(
+      "th[data-current-pace]",
+    )!.cellIndex;
+    const row = Array.from(table.tBodies[0].rows).find(
+      (row) => row.cells[0].textContent === copy.presets[chart],
+    )!;
+    expect.soft(row.cells[current].textContent).toBe(expected);
+    await click(button(copy.comparison.tabSplits));
+    await shareAndReload();
+    expectPrintedSplits(copy.presets[chart], expected);
+  },
+);
+
+it("keeps a legacy half-second chart through margin, strategy and invalid speed edits", async () => {
+  await load(legacy);
+  const strategy = copy.chart.strategy;
+  for (const [margin, preset, expected] of [
+    [30, strategy.presetNegative, "3:30:29"],
+    [60, strategy.presetPositive, "3:29:59"],
+    [0, strategy.presetEven, "3:30:59"],
+  ] as const) {
+    await click(gpsOption(margin));
+    await click(button(preset));
+    expect(finish()).toBe(expected);
+    const previous = location.href;
+    const field = await typeField("speed", "", "5", "50");
+    await act(async () => field.blur());
+    expect(location.href).toBe(previous);
+    await shareAndReload();
+    const params = new URLSearchParams(location.search);
+    expect(params.get("race")).toBe("half");
+    expect(params.get("chart")).toBe("marathon");
+    expect(input("timeInput").value).toBe(expected);
+    expect(finish()).toBe(expected);
+    expectPrintedSplits(copy.presets.marathon, expected);
+  }
+});
