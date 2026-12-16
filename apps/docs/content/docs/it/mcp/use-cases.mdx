@@ -11,7 +11,7 @@ Incolla uno qualsiasi dei prompt qui sotto in un client AI collegato a Trainingl
 
 > Usa Trainingload.ai per riassumere il mio stato di allenamento a oggi. Confronta gli ultimi 7 giorni con i 7 precedenti, includi la forma e i miei prossimi tre allenamenti pianificati e separa i fatti dalle deduzioni.
 
-Percorso atteso: `get_training_snapshot` → `get_training_readiness` → `list_planned_workouts` se necessario.
+Percorso atteso: `review_training` → `get_training_day` → `read_calendar` se necessario.
 
 La risposta dovrebbe indicare `asOf`, fuso orario, differenza di carico, disponibilità dei valori ATL/CTL/TSB e chiarire che gli indicatori di prontezza sono segnali basati sul carico e non un parere medico o un via libera all’allenamento.
 
@@ -19,37 +19,37 @@ La risposta dovrebbe indicare `asOf`, fuso orario, differenza di carico, disponi
 
 > Confronta dal 1 al 28 settembre 2026 con dal 1 al 28 ottobre 2026. Suddividi il carico tra corsa, ciclismo e nuoto ed evidenzia solo i cambiamenti supportati dai dati.
 
-Percorso atteso: `compare_training_periods` + `get_training_breakdown`.
+Percorso atteso: `review_training`.
 
-Per un flusso ripetibile, seleziona il prompt integrato `compare-training-blocks`. Aggiungi `get_activity_statistics` quando numero di sessioni, durata o distanza cambiano in modo diverso dal carico, e `get_training_consistency` quando contano frequenza, serie consecutive o variabilità giornaliera.
+Per un flusso ripetibile, seleziona il prompt integrato `weekly-training-review`. Aggiungi `review_training` quando numero di sessioni, durata o distanza cambiano in modo diverso dal carico, e `review_training` quando contano frequenza, serie consecutive o variabilità giornaliera.
 
 ## Esamina una singola attività completata
 
 > Mostra la distribuzione del tempo nelle zone e il riepilogo di giri o parziali per questa attività. Evidenzia eventuali irregolarità di passo usando solo i campi aggregati archiviati; non richiedere la traccia grezza o lo stream dei sensori.
 
-Percorso atteso: `get_activity` → `get_activity_zones` + `get_activity_splits`.
+Percorso atteso: `find_activities` → `inspect_activity`.
 
 ## Andamenti di forma e record personali
 
 > Mostra l’andamento del mio VO2_MAX stimato nella corsa quest’anno, le zone di allenamento attuali e le migliori prestazioni sui 5 km e 10 km. Non descrivere una stima come una misura di laboratorio.
 
-Percorso atteso: `get_fitness_trends` + `get_training_zones` + `get_personal_bests`.
+Percorso atteso: `get_athlete_profile` + `get_fitness_trends` + `get_personal_bests`.
 
 ## Esecuzione del piano
 
 > Riassumi le ultime 8 settimane di esecuzione del piano: allenamenti completati, saltati e ancora in sospeso. Poi elenca gli allenamenti della prossima settimana e spiega il denominatore del tasso di completamento.
 
-Percorso atteso: `get_plan_adherence` + `list_planned_workouts`.
+Percorso atteso: `review_training` + `read_calendar`.
 
-`get_plan_adherence` si basa sullo stato dell’allenamento invece di tirare a indovinare se un’attività corrisponda a una sessione pianificata. Solo gli allenamenti segnati `DONE` contano come completati; gli allenamenti futuri `PLANNED` dentro la finestra selezionata restano nel denominatore.
+`review_training` si basa sullo stato dell’allenamento invece di tirare a indovinare se un’attività corrisponda a una sessione pianificata. Solo gli allenamenti segnati `DONE` contano come completati; gli allenamenti futuri `PLANNED` dentro la finestra selezionata restano nel denominatore.
 
-Per rivedere il tuo piano di allenamento principale continuo, il client individua il piano con `list_training_plans` e poi chiama `get_plan_summary` per ottenere tassi di completamento, carico pianificato vs svolto, avanzamento settimanale e mix di sport sulla finestra temporale richiesta (limitata a quella finestra e non ai totali storici complessivi). Nei client che supportano anteprime interattive del piano, le bozze restano separate dal calendario attivo finché non le confermi e salvi esplicitamente.
+Per rivedere il tuo piano di allenamento principale continuo, il client individua il piano con `read_calendar` e poi chiama `review_training` per ottenere tassi di completamento, carico pianificato vs svolto, avanzamento settimanale e mix di sport sulla finestra temporale richiesta (limitata a quella finestra e non ai totali storici complessivi). Nei client che supportano anteprime interattive del piano, le bozze restano separate dal calendario attivo finché non le confermi e salvi esplicitamente.
 
 ## Preparazione gara
 
 > Trova la mia prossima gara e rivedi il piano pertinente, i segnali recenti di carico/forma e i prossimi allenamenti. Indica eventuali dati mancanti e non trasformare la prontezza in un giudizio medico o di idoneità alla gara.
 
-Percorso atteso: `list_competitions` → `get_competition` → `list_training_plans` / `get_plan_summary` → `get_training_readiness` → `list_planned_workouts`.
+Percorso atteso: `read_calendar` + `get_athlete_profile` + `review_training`.
 
 I client che supportano i prompt MCP possono selezionare direttamente `race-preparation-check` invece di copiare l’intero prompt.
 
@@ -57,7 +57,7 @@ I client che supportano i prompt MCP possono selezionare direttamente `race-prep
 
 > Controlla la mia connessione Strava. Dimmi se importazione ed esportazione delle attività completate sono disponibili e automatiche, e se l’ultima sincronizzazione riporta un errore. Non mostrare ID account o testi grezzi di errore.
 
-Percorso atteso: `get_integration_status`.
+Percorso atteso: `get_connection_status`.
 
 ## Contesto salute (consenso separato)
 

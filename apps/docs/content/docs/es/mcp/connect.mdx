@@ -39,9 +39,9 @@ openid profile email offline_access profile:read activity:read training:read pla
 
 1. El catálogo de capacidades debe listar **25 herramientas de solo lectura**, **3 recursos** y **3 prompts**. Incluso antes de conceder `health:read`, la herramienta de salud permanece visible como punto de entrada para el consentimiento incremental.
 2. Pregunta: «Usa Trainingload.ai para resumir mi estado actual de entrenamiento e indica la fecha y zona horaria utilizadas.»
-3. El cliente debe llamar a `get_training_snapshot` sin pedirte pegar un token.
+3. El cliente debe llamar a `review_training` sin pedirte pegar un token.
 4. La respuesta debe distinguir valores ausentes de cero y mostrar la llamada a Trainingload.ai.
-5. Haz una pregunta de comparación entre periodos y confirma que el cliente puede llamar a `compare_training_periods`.
+5. Haz una pregunta de comparación entre periodos y confirma que el cliente puede llamar a `review_training`.
 
 ## Revocar o reconectar
 

@@ -11,7 +11,7 @@ description: Adicione o Trainingload.ai como servidor MCP personalizado no ChatG
 4. Confira o nome do cliente e os escopos somente leitura e aprove.
 5. Ative o Trainingload.ai em um novo chat e pergunte: “Resuma meu estado de treino atual e liste as ferramentas e o período usados.”
 
-A primeira chamada deve ser `get_training_snapshot`. Solicite `get_health_summary` depois para acionar o consentimento separado de `health:read`.
+A primeira chamada deve ser `review_training`. Solicite `get_health_summary` depois para acionar o consentimento separado de `health:read`.
 
 Se as ferramentas não atualizarem, remova e reative o Trainingload.ai no chat. Em caso de falha no OAuth, revogue a conexão antiga na sua conta Trainingload.ai e conecte novamente.
 

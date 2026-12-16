@@ -11,7 +11,7 @@ description: Ajoutez Trainingload.ai comme serveur MCP personnalisé dans ChatGP
 4. Vérifiez le nom du client et les portées en lecture seule, puis approuvez.
 5. Activez Trainingload.ai dans une nouvelle discussion et demandez : « Résume mon état d’entraînement actuel et liste les outils ainsi que la plage de dates utilisés. »
 
-Le premier appel doit être `get_training_snapshot`. Demandez `get_health_summary` ensuite pour déclencher le consentement distinct `health:read`.
+Le premier appel doit être `review_training`. Demandez `get_health_summary` ensuite pour déclencher le consentement distinct `health:read`.
 
 Si les outils ne se rafraîchissent pas, désactivez puis réactivez Trainingload.ai dans la discussion. En cas d’échec OAuth, révoquez l’ancienne connexion depuis votre compte Trainingload.ai puis reconnectez.
 

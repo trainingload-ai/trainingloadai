@@ -11,7 +11,7 @@ description: 바로 복사해 쓸 수 있는 프롬프트, 예상 도구 호출 
 
 > Trainingload.ai를 사용해 오늘 기준 내 훈련 상태를 요약해 줘. 최근 7일과 그 이전 7일을 비교하고, 현재 폼(TSB)과 다가올 예정 워크아웃 3개를 포함하되 사실과 추론을 구분해서 설명해 줘.
 
-예상 경로: 필요에 따라 `get_training_snapshot` → `get_training_readiness` → `list_planned_workouts`.
+예상 경로: 필요에 따라 `review_training` → `get_training_day` → `read_calendar`.
 
 답변에는 `asOf` 날짜, 시간대, 부하 차이, ATL/CTL/TSB 제공 여부가 명시되어야 하며 준비도 지표가 의학적 판단이나 “훈련 가능 여부 확정”이 아니라 부하 기반 신호라는 점이 드러나야 합니다.
 
@@ -19,37 +19,37 @@ description: 바로 복사해 쓸 수 있는 프롬프트, 예상 도구 호출 
 
 > 2026년 9월 1~28일과 10월 1~28일을 비교해 줘. 러닝, 사이클링, 수영별 부하를 나누고 데이터가 뒷받침하는 변화만 짚어 줘.
 
-예상 경로: `compare_training_periods` + `get_training_breakdown`.
+예상 경로: `review_training`.
 
-반복 가능한 워크플로를 원한다면 내장 프롬프트 `compare-training-blocks`를 선택하세요. 세션 수·시간·거리가 부하와 다르게 움직였을 때는 `get_activity_statistics`를, 빈도·연속 일수·일별 변동성이 중요할 때는 `get_training_consistency`를 함께 활용합니다.
+반복 가능한 워크플로를 원한다면 내장 프롬프트 `weekly-training-review`를 선택하세요. 세션 수·시간·거리가 부하와 다르게 움직였을 때는 `review_training`를, 빈도·연속 일수·일별 변동성이 중요할 때는 `review_training`를 함께 활용합니다.
 
 ## 완료된 활동 하나 자세히 보기
 
 > 이 활동의 존별 시간 분포와 랩 또는 구간 요약을 보여 줘. 저장된 집계 필드만 사용해 페이스가 고르지 않은 구간을 짚어 주고, 원시 경로 나 센서 스트림은 요청하지 마.
 
-예상 경로: `get_activity` → `get_activity_zones` + `get_activity_splits`.
+예상 경로: `find_activities` → `inspect_activity`.
 
 ## 피트니스 추세와 개인 최고 기록
 
 > 올해 내 러닝 추정 VO2_MAX 추세, 현재 훈련 존, 5km·10km 최고 기록을 보여 줘. 추정치를 실험실 측정값처럼 표현하지 마.
 
-예상 경로: `get_fitness_trends` + `get_training_zones` + `get_personal_bests`.
+예상 경로: `get_athlete_profile` + `get_fitness_trends` + `get_personal_bests`.
 
 ## 계획 이행 점검
 
 > 최근 8주간의 계획 이행 현황을 완료, 건너뜀, 아직 예정됨으로 요약해 줘. 그다음 다음 주 워크아웃 목록을 보여 주고 완료율 분모가 어떻게 계산되는지 설명해 줘.
 
-예상 경로: `get_plan_adherence` + `list_planned_workouts`.
+예상 경로: `review_training` + `read_calendar`.
 
-`get_plan_adherence`는 활동이 예정 워크아웃과 일치하는지 추측하지 않고 워크아웃 상태를 기준으로 집계합니다. `DONE`으로 표시된 워크아웃만 완료로 계산되며 선택한 기간 안의 미래 `PLANNED` 워크아웃도 분모에 포함됩니다.
+`review_training`는 활동이 예정 워크아웃과 일치하는지 추측하지 않고 워크아웃 상태를 기준으로 집계합니다. `DONE`으로 표시된 워크아웃만 완료로 계산되며 선택한 기간 안의 미래 `PLANNED` 워크아웃도 분모에 포함됩니다.
 
-연속적인 주 훈련 계획을 점검할 때 클라이언트는 `list_training_plans`로 계획을 찾은 뒤 `get_plan_summary`를 호출해 요청한 기간(누적 전체가 아니라 지정된 날짜 범위)의 완료율, 계획 대비 실제 부하, 주간 진행 상황, 종목 구성을 확인합니다. 대화형 계획 미리보기를 지원하는 클라이언트에서도 미리보기 초안은 사용자가 명시적으로 확인해 저장하기 전까지 실제 캘린더와 분리되어 유지됩니다.
+연속적인 주 훈련 계획을 점검할 때 클라이언트는 `read_calendar`로 계획을 찾은 뒤 `review_training`를 호출해 요청한 기간(누적 전체가 아니라 지정된 날짜 범위)의 완료율, 계획 대비 실제 부하, 주간 진행 상황, 종목 구성을 확인합니다. 대화형 계획 미리보기를 지원하는 클라이언트에서도 미리보기 초안은 사용자가 명시적으로 확인해 저장하기 전까지 실제 캘린더와 분리되어 유지됩니다.
 
 ## 대회 준비 점검
 
 > 다음 대회를 찾아 관련 훈련 계획, 최근 부하·폼 신호, 예정 워크아웃을 점검해 줘. 빠진 근거를 명시하고 준비도 지표를 의학적 판단이나 출전 안전 판정으로 바꾸지 마.
 
-예상 경로: `list_competitions` → `get_competition` → `list_training_plans` / `get_plan_summary` → `get_training_readiness` → `list_planned_workouts`.
+예상 경로: `read_calendar` + `get_athlete_profile` + `review_training`.
 
 MCP 프롬프트를 지원하는 클라이언트에서는 전체 문장을 복사하는 대신 `race-preparation-check`를 바로 선택할 수 있습니다.
 
@@ -57,7 +57,7 @@ MCP 프롬프트를 지원하는 클라이언트에서는 전체 문장을 복�
 
 > 내 Strava 연결 상태를 확인해 줘. 완료 활동 가져오기와 내보내기가 지원되고 자동 실행 중인지, 최근 동기화에 오류가 있는지 알려 줘. 계정 ID나 원시 오류 원문은 노출하지 마.
 
-예상 경로: `get_integration_status`.
+예상 경로: `get_connection_status`.
 
 ## 건강 맥락 (별도 동의)
 

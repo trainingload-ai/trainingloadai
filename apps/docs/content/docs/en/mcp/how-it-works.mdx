@@ -19,7 +19,7 @@ Trainingload.ai MCP is a remote Streamable HTTP service hosted alongside the Tra
 
 ## Why aggregate tools come first
 
-Broad questions should start with `get_training_snapshot`. It combines recent load, current ATL/CTL/TSB, recent activities, and upcoming workouts under one timezone and `asOf` date. The client should call narrower tools only when it needs a longer history series, a two-period comparison, or single-workout details.
+Broad questions should start with `review_training`. It combines recent load, current ATL/CTL/TSB, recent activities, and upcoming workouts under one timezone and `asOf` date. The client should call narrower tools only when it needs a longer history series, a two-period comparison, or single-workout details.
 
 This cuts down tool round-trips and avoids mixing numbers calculated across different date boundaries.
 
@@ -27,7 +27,7 @@ This cuts down tool round-trips and avoids mixing numbers calculated across diff
 
 Default read scopes are `profile:read`, `activity:read`, `training:read`, `plan:read`, and `competition:read`. They separately govern profile and fitness context, completed activities, training load, training plans, and competitions.
 
-`health:read` is excluded from the default grant. The first `get_health_summary` call returns a scope challenge so a compatible client can prompt for incremental consent. Declining health access does not affect the other **24 tools**.
+`health:read` is excluded from the default grant. The first `get_health_summary` call returns a scope challenge so a compatible client can prompt for incremental consent. Declining health access does not affect the other authorized tools.
 
 ## Tools, resources, and prompts
 

@@ -1,27 +1,89 @@
 ---
 title: MCP Resources 与 Prompts
-description: TrainingLoad MCP 原生参考资源与可复用训练分析提示模板。
+description: TrainingLoad MCP 原生参考资源（6 项）与可复用提示模板（5 项）。
 ---
 
 # MCP Resources 与 Prompts
 
-本页由 server MCP content catalog 自动生成。不要直接编辑；请运行 `pnpm --dir apps/server mcp:reference`。
+本页由 Managed 服务端 MCP 内容目录自动生成。资源与提示仅作为辅助参考，不会绕过 OAuth 授权或站内本人审批。
 
-Resources 为客户端提供稳定的指标、安全边界和当前授权能力说明，不会读取额外的运动员数据。Prompts 只生成结构化的问题模板；真正的数据仍由受 OAuth scope 保护的 tools 读取。
+> **部署边界**：远程 MCP 桥接器（`https://api.trainingload.ai/mcp`）与 Custom GPT Actions 属于 Trainingload.ai Managed Cloud 托管能力；开源自托管版本不暴露外部 MCP 接口。
 
 ## Resources
 
 | URI | 名称 | 用途 |
 | --- | --- | --- |
-| `trainingload://guide/training-metrics` | TrainingLoad metric interpretation guide | Definitions and interpretation boundaries for load, ATL, CTL, TSB, readiness bands, coverage, and missing data. |
-| `trainingload://guide/privacy-and-safety` | TrainingLoad privacy and safety guide | Read-only boundaries, untrusted-text handling, health limits, and excluded data classes. |
-| `trainingload://catalog/capabilities` | Authorized TrainingLoad capability catalog | The currently authorized read-only tool names, descriptions, and OAuth scopes. |
+| `trainingload://guide/training-metrics` | TrainingLoad metric interpretation guide | Definitions and interpretation boundaries for load, ATL, CTL, TSB, coverage, and missing data. |
+| `trainingload://guide/privacy-and-safety` | TrainingLoad privacy and safety guide | Read/write scope boundaries, athlete memory governance, untrusted-text handling, health limits, and excluded data classes. |
+| `trainingload://guide/athlete-memory` | TrainingLoad athlete memory (athlete.md) guide | Reading sensitive memory safely across connected clients. |
+| `trainingload://guide/workout-dsl` | TrainingLoad workout DSL syntax guide | Platform-agnostic endurance and strength workout text syntax for discussion. |
+| `trainingload://guide/plan-sync` | TrainingLoad single primary plan and watch sync guide | Calendar and device delivery limitations. |
+| `trainingload://catalog/capabilities` | TrainingLoad MCP capability catalog | Live list of registered TrainingLoad MCP tools, required OAuth scopes, and read/write annotations. |
 
 ## Prompts
 
+## `onboarding-interview`
+
+Draft goals, weekly availability, injury history, gear, and red-line never-do rules for discussion.
+
+<details>
+<summary>参数 JSON Schema</summary>
+
+```json
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "properties": {
+    "focusSport": {
+      "type": "string",
+      "enum": [
+        "RUN",
+        "CYCLING",
+        "SWIM",
+        "STRENGTH"
+      ]
+    }
+  },
+  "additionalProperties": false
+}
+```
+
+</details>
+
+## `daily-check-in`
+
+Discuss recent training using the available weekly evidence.
+
+<details>
+<summary>参数 JSON Schema</summary>
+
+```json
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "properties": {
+    "days": {
+      "default": "7",
+      "type": "string",
+      "enum": [
+        "3",
+        "7",
+        "14"
+      ]
+    }
+  },
+  "required": [
+    "days"
+  ],
+  "additionalProperties": false
+}
+```
+
+</details>
+
 ## `weekly-training-review`
 
-Build an evidence-based review of recent load, consistency, activities, and upcoming workouts.
+Review activity totals, matched-period changes, load coverage and assessable plan completion when available.
 
 <details>
 <summary>参数 JSON Schema</summary>
@@ -45,7 +107,8 @@ Build an evidence-based review of recent load, consistency, activities, and upco
       "enum": [
         "RUN",
         "CYCLING",
-        "SWIM"
+        "SWIM",
+        "STRENGTH"
       ]
     }
   },
@@ -58,62 +121,9 @@ Build an evidence-based review of recent load, consistency, activities, and upco
 
 </details>
 
-## `compare-training-blocks`
-
-Compare two bounded periods using load, sport mix, activity totals, and consistency.
-
-<details>
-<summary>参数 JSON Schema</summary>
-
-```json
-{
-  "$schema": "http://json-schema.org/draft-07/schema#",
-  "type": "object",
-  "properties": {
-    "periodAFrom": {
-      "type": "string",
-      "format": "date",
-      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
-    },
-    "periodATo": {
-      "type": "string",
-      "format": "date",
-      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
-    },
-    "periodBFrom": {
-      "type": "string",
-      "format": "date",
-      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
-    },
-    "periodBTo": {
-      "type": "string",
-      "format": "date",
-      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
-    },
-    "sportType": {
-      "type": "string",
-      "enum": [
-        "RUN",
-        "CYCLING",
-        "SWIM"
-      ]
-    }
-  },
-  "required": [
-    "periodAFrom",
-    "periodATo",
-    "periodBFrom",
-    "periodBTo"
-  ],
-  "additionalProperties": false
-}
-```
-
-</details>
-
 ## `race-preparation-check`
 
-Review a competition, plan execution, recent load, and upcoming workouts without making a medical claim.
+Discuss user-provided race details with available training evidence.
 
 <details>
 <summary>参数 JSON Schema</summary>
@@ -141,6 +151,35 @@ Review a competition, plan execution, recent load, and upcoming workouts without
   "required": [
     "horizonDays"
   ],
+  "additionalProperties": false
+}
+```
+
+</details>
+
+## `discuss-workouts`
+
+Discuss workouts without saving or sending them.
+
+<details>
+<summary>参数 JSON Schema</summary>
+
+```json
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "properties": {
+    "provider": {
+      "type": "string",
+      "enum": [
+        "garmin",
+        "suunto",
+        "wahoo",
+        "coros",
+        "intervals_icu"
+      ]
+    }
+  },
   "additionalProperties": false
 }
 ```

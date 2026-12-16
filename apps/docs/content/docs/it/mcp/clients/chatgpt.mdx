@@ -11,7 +11,7 @@ description: Aggiungi Trainingload.ai come server MCP personalizzato in ChatGPT 
 4. Controlla il nome del client e i permessi in sola lettura, quindi approva.
 5. Attiva Trainingload.ai in una nuova chat e chiedi: “Riassumi il mio stato di allenamento attuale ed elenca gli strumenti e l’intervallo di date utilizzati.”
 
-La prima chiamata dovrebbe essere `get_training_snapshot`. Richiedi `get_health_summary` in seguito per attivare il consenso separato `health:read`.
+La prima chiamata dovrebbe essere `review_training`. Richiedi `get_health_summary` in seguito per attivare il consenso separato `health:read`.
 
 Se gli strumenti non si aggiornano, rimuovi e riattiva Trainingload.ai nella chat. In caso di errore OAuth, revoca la vecchia connessione dal tuo account Trainingload.ai e ricollegati.
 

@@ -39,9 +39,9 @@ openid profile email offline_access profile:read activity:read training:read pla
 
 1. 機能カタログに **25 個の読み取り専用ツール**、**3 個のリソース**、**3 個のプロンプト**が並ぶことを確認します。`health:read` 未許可でも健康ツールは追加同意の入口として表示されます。
 2. 「Trainingload.ai を使って現在のトレーニング状態を要約し、使った日付とタイムゾーンを教えて」と質問します。
-3. トークン貼り付けを求められず、クライアントが `get_training_snapshot` を呼び出すことを確認します。
+3. トークン貼り付けを求められず、クライアントが `review_training` を呼び出すことを確認します。
 4. 回答が欠損値と 0 を区別し、Trainingload.ai ツールの呼び出しが表示されることを確認します。
-5. 期間比較の質問を送り、`compare_training_periods` を呼び出せることを確認します。
+5. 期間比較の質問を送り、`review_training` を呼び出せることを確認します。
 
 ## 取り消しと再接続
 

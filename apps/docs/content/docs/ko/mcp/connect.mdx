@@ -39,9 +39,9 @@ openid profile email offline_access profile:read activity:read training:read pla
 
 1. 기능 목록에 **읽기 전용 도구 25개**, **리소스 3개**, **프롬프트 3개**가 표시되어야 합니다. `health:read`를 아직 승인하지 않아도 건강 도구는 단계적 동의 진입점으로 목록에 남아 있습니다.
 2. 이렇게 물어보세요. “Trainingload.ai를 사용해 현재 훈련 상태를 요약하고, 사용한 날짜와 시간대를 함께 알려 줘.”
-3. 클라이언트가 토큰 붙여 넣기를 요구하지 않고 `get_training_snapshot`을 호출해야 합니다.
+3. 클라이언트가 토큰 붙여 넣기를 요구하지 않고 `review_training`을 호출해야 합니다.
 4. 답변은 누락 값과 0을 구분해야 하며 Trainingload.ai 도구 호출 내역이 표시되어야 합니다.
-5. 기간 비교 질문을 던져 클라이언트가 `compare_training_periods`를 호출할 수 있는지 확인합니다.
+5. 기간 비교 질문을 던져 클라이언트가 `review_training`를 호출할 수 있는지 확인합니다.
 
 ## 권한 철회 또는 재연결
 

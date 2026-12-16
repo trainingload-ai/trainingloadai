@@ -11,7 +11,7 @@ description: 在 ChatGPT 中添加 Trainingload.ai 自定义 MCP 服务并完成
 4. 核对客户端名称和只读权限范围，然后点击批准。
 5. 在新对话中启用 Trainingload.ai，发送提问：“总结我当前的训练状态，并列出使用的工具和日期范围。”
 
-首次调用应优先出现 `get_training_snapshot`。需要读取健康数据时，再请求 `get_health_summary` 并完成单独的 `health:read` 增量授权。
+首次调用应优先出现 `review_training`。需要读取健康数据时，再请求 `get_health_summary` 并完成单独的 `health:read` 增量授权。
 
 如果工具列表没有刷新，先在当前对话中移除并重新启用 Trainingload.ai；如果 OAuth 报错，先到 Trainingload.ai 账号授权页面撤销旧连接，再重新连接。
 
