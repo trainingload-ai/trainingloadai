@@ -182,7 +182,8 @@ export function AthleteMemorySettings() {
             <p className="mt-1 text-sm leading-6 text-muted-foreground">
               {t("documentDescription")}
             </p>
-            {current ? (
+            {/* A document that has never been saved has the Unix epoch as its timestamp. */}
+            {current && Date.parse(current.updatedAt) > 0 ? (
               <p className="mt-1 text-xs text-muted-foreground">
                 {t("updatedAt", {
                   date: new Intl.DateTimeFormat(locale, {

@@ -29,9 +29,18 @@ beforeEach(() => {
   mocks.update.mockReset().mockResolvedValue(mocks.preference);
 });
 describe("athlete.md settings", () => {
+  it("omits the placeholder timestamp until the athlete saves a document", async () => {
+    mocks.document = { ...mocks.document, markdown: "", updatedAt: new Date(0).toISOString() };
+    show();
+    expect(await screen.findByText("emptyDescription")).toBeInTheDocument();
+    expect(screen.queryByText("updatedAt")).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "edit" })).toBeEnabled();
+    expect(mocks.save).not.toHaveBeenCalled();
+  });
   it("shows the exact document source and opens the full text for editing", async () => {
     const user = userEvent.setup(); show();
     expect((await screen.findByRole("article", { name: "athlete.md" })).textContent).toBe(mocks.document.markdown);
+    expect(screen.getByText("updatedAt")).toBeInTheDocument();
     expect(screen.queryByText("SUPERSEDED")).not.toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "edit" }));
     expect(screen.getByRole("textbox", { name: "documentLabel" })).toHaveValue(mocks.document.markdown);
