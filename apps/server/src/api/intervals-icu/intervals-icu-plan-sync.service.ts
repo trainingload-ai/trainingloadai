@@ -1,5 +1,5 @@
 import { effectiveTimezoneQuery } from '@/api/user/effective-timezone-query';
-import { Injectable, Logger, OnModuleInit, Optional } from '@nestjs/common';
+import { Inject, Injectable, Logger, OnModuleInit, Optional } from '@nestjs/common';
 import { ExternalProviderConnectionService } from '@/integrations/external-provider/external-provider-connection.service';
 import { SportCatalogService } from '@/sports/sport-catalog.service';
 import type {
@@ -29,6 +29,11 @@ import {
   PlanExternalSyncService,
   PlanWorkoutExternalSyncDispatcher,
 } from '@/api/plan/application/plan-external-sync.service';
+import {
+  WORKOUT_DELIVERY_POLICY,
+  type WorkoutDeliveryPolicyPort,
+  type WorkoutDeliveryTrigger,
+} from '@/api/plan/application/workout-delivery-policy.port';
 import {
   PlanDeliveryReadService,
   type PlanDeliverySnapshot,
@@ -468,6 +473,9 @@ export class IntervalsIcuPlanSyncService implements OnModuleInit {
     @Optional() private readonly userQuery?: UserQueryService,
     @Optional()
     private readonly externalSyncDispatcher?: PlanWorkoutExternalSyncDispatcher,
+    @Optional()
+    @Inject(WORKOUT_DELIVERY_POLICY)
+    private readonly deliveryPolicy?: WorkoutDeliveryPolicyPort,
   ) {
     this.registerExternalSyncAdapter();
   }
@@ -784,6 +792,35 @@ export class IntervalsIcuPlanSyncService implements OnModuleInit {
             mapping = null;
           } else {
             claimedMappingIds.add(mapping.id);
+          }
+        }
+
+        if (this.deliveryPolicy) {
+          const policyTrigger: WorkoutDeliveryTrigger =
+            args.trigger === 'manual'
+              ? 'explicit'
+              : args.trigger === 'near_term'
+                ? 'near_term'
+                : args.trigger === 'scheduled'
+                  ? 'scheduled'
+                  : args.trigger === 'initial'
+                    ? 'reconnect'
+                    : 'retry';
+          const policyDecision = await this.deliveryPolicy.evaluate({
+            userId: args.userId,
+            workoutId: workout.id,
+            lineageWorkoutIds: lineageIds,
+            workoutRevision: workout.revision ?? null,
+            provider: PROVIDER,
+            connectionId: args.connection.id,
+            externalAthleteId: args.connection.externalAthleteId ?? null,
+            action: 'SEND',
+            trigger: policyTrigger,
+            mappingOrigin: mapping?.origin ?? null,
+          });
+          if (policyDecision.decision !== 'ALLOW_SEND') {
+            counters.skipped += 1;
+            continue;
           }
         }
 
@@ -1321,6 +1358,23 @@ export class IntervalsIcuPlanSyncService implements OnModuleInit {
           localDate >= args.window.oldest &&
           localDate <= args.window.newest
         ) {
+          continue;
+        }
+      }
+
+      if (this.deliveryPolicy) {
+        const policyDecision = await this.deliveryPolicy.evaluate({
+          userId: args.userId,
+          workoutId: mapping.planWorkoutId ?? null,
+          workoutRevision: local?.revision ?? null,
+          provider: PROVIDER,
+          connectionId: args.connection.id,
+          externalAthleteId: args.connection.externalAthleteId ?? null,
+          action: 'WITHDRAW',
+          trigger: 'cleanup',
+          mappingOrigin: mapping.origin ?? null,
+        });
+        if (policyDecision.decision !== 'ALLOW_WITHDRAW') {
           continue;
         }
       }

@@ -947,6 +947,10 @@
       "types": "./src/api/plan/application/plan-delivery-window.service.ts",
       "default": "./src/api/plan/application/plan-delivery-window.service.ts"
     },
+    "./api/plan/application/workout-delivery-policy.port": {
+      "types": "./src/api/plan/application/workout-delivery-policy.port.ts",
+      "default": "./src/api/plan/application/workout-delivery-policy.port.ts"
+    },
     "./routes/routes.module": {
       "types": "./src/routes/routes.module.ts",
       "default": "./src/routes/routes.module.ts"
@@ -978,6 +982,18 @@
     "./api/plan/application/plan-external-sync.service": {
       "types": "./src/api/plan/application/plan-external-sync.service.ts",
       "default": "./src/api/plan/application/plan-external-sync.service.ts"
+    },
+    "./api/plan/application/plan-workout-external-sync.service": {
+      "types": "./src/api/plan/application/plan-workout-external-sync.service.ts",
+      "default": "./src/api/plan/application/plan-workout-external-sync.service.ts"
+    },
+    "./api/plan/application/calendar-adjustment-sync.worker": {
+      "types": "./src/api/plan/application/calendar-adjustment-sync.worker.ts",
+      "default": "./src/api/plan/application/calendar-adjustment-sync.worker.ts"
+    },
+    "./api/plan/events/plan.events": {
+      "types": "./src/api/plan/events/plan.events.ts",
+      "default": "./src/api/plan/events/plan.events.ts"
     },
     "./athlete-memory/application/athlete-memory-document.service": {
       "types": "./src/athlete-memory/application/athlete-memory-document.service.ts",
