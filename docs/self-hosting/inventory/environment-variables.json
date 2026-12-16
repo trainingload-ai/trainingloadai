@@ -3505,7 +3505,7 @@
       "references": [
         {
           "file": "apps/client/src/components/layout/MainAppShell.tsx",
-          "line": 299
+          "line": 304
         },
         {
           "file": "apps/client/src/lib/tiptap-utils.ts",
@@ -4409,7 +4409,7 @@
         },
         {
           "file": "apps/client/src/server/calendar-server.ts",
-          "line": 285
+          "line": 278
         },
         {
           "file": "apps/client/src/server/v2-home-server.ts",

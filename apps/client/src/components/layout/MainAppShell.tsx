@@ -21,6 +21,7 @@ import { SIDEBAR_WIDTH_LIMITS } from "@/hooks/use-persisted-sidebar-width";
 import { MainContentContainer } from "@/components/layout/MainContentContainer";
 import { DesktopWorkspaceTitleBar } from "@/components/layout/DesktopWindowFrame";
 import { MainScrollRecovery } from "@/components/layout/MainScrollRecovery";
+import { CalendarToolbarSkeleton } from "@/components/layout/MainPageSkeleton";
 import { SidebarToggleIcon } from "@/components/layout/SidebarToggleIcon";
 import { WorkspaceBreadcrumb } from "@/components/layout/WorkspaceBreadcrumb";
 import { MobileNavigationHeader } from "@/components/mobile-app/components/MobileNavigationHeader";
@@ -120,8 +121,10 @@ function subscribeToNavigation(callback: () => void) {
 
 function WorkspaceToolbar({
   toolbarRef,
+  isCalendar,
   disableCoachSidePanel = false,
 }: {
+  isCalendar: boolean;
   toolbarRef: React.RefObject<HTMLDivElement | null>;
   disableCoachSidePanel?: boolean;
 }) {
@@ -188,7 +191,9 @@ function WorkspaceToolbar({
       <div
         id="workspace-toolbar-slot"
         className="ms-1 flex min-w-0 flex-1 items-center gap-2 overflow-x-clip px-1"
-      />
+      >
+        {isCalendar ? <CalendarToolbarSkeleton /> : null}
+      </div>
       {!disableCoachSidePanel ? (
         <div className="flex shrink-0 items-center">
           <CoachSidePanelToggleButton />
@@ -352,6 +357,7 @@ export function MainAppShell({
                   {!usesDesktopTitleBar ? (
                     <WorkspaceToolbar
                       toolbarRef={toolbarRef}
+                      isCalendar={isCalendar}
                       disableCoachSidePanel={disableCoachSidePanel}
                     />
                   ) : null}

@@ -3,16 +3,8 @@ import { headers } from "next/headers";
 import { getLocale } from "next-intl/server";
 import { HydrationBoundary } from "@tanstack/react-query";
 import { prefetchCalendarServerState } from "@/server/calendar-server";
+import { CalendarPageSkeleton } from "@/components/layout/MainPageSkeleton";
 import { CalendarPageClient } from "./CalendarPageClient";
-
-function CalendarPageFallback() {
-  return (
-    <div
-      aria-hidden="true"
-      className="h-full min-h-80 flex-1 animate-pulse rounded-surface bg-surface"
-    />
-  );
-}
 
 type CalendarSearchParams = Record<string, string | string[] | undefined>;
 
@@ -51,7 +43,7 @@ export default async function CalendarPage({
   const urlDateParam = Array.isArray(rawDate) ? (rawDate[0] ?? null) : (rawDate ?? null);
 
   return (
-    <Suspense fallback={<CalendarPageFallback />}>
+    <Suspense fallback={<CalendarPageSkeleton />}>
       <CalendarWithServerData urlDateParam={urlDateParam} />
     </Suspense>
   );
