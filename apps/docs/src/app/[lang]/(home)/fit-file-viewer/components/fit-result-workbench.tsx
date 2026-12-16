@@ -260,7 +260,7 @@ function MessageTable({
   }
 
   return (
-    <div className="max-h-[34rem] w-full overflow-x-auto overflow-y-auto border-y border-neutral-200/75 dark:border-white/[0.08]">
+    <div className="max-h-[38rem] w-full overflow-x-auto overflow-y-auto border-y border-neutral-200/75 dark:border-white/[0.08]">
       <table className="w-max min-w-full border-collapse text-left text-xs">
         <caption className="sr-only">{caption}</caption>
         <thead className="sticky top-0 z-20 bg-neutral-100/95 text-neutral-700 backdrop-blur-xs dark:bg-neutral-900/95 dark:text-neutral-200">
@@ -271,24 +271,30 @@ function MessageTable({
             >
               #
             </th>
-            {result.fields.map((field) => (
-              <th
-                key={field.key}
-                scope="col"
-                className="min-w-[8.5rem] whitespace-nowrap px-4 py-2.5 font-mono font-semibold last:pr-6"
-              >
-                <span className="block text-neutral-900 dark:text-neutral-100">
-                  {fieldLabel(field, copy)}
-                </span>
-                {field.number != null || field.units ? (
-                  <span className="mt-0.5 block whitespace-nowrap text-[10px] font-normal text-neutral-500 dark:text-neutral-400">
-                    {[idLabel(field.number), fieldUnits(field)]
-                      .filter(Boolean)
-                      .join(" · ")}
+            {result.fields.map((field) => {
+              const units = fieldUnits(field);
+              const unknownId =
+                field.source === "unknown" ? idLabel(field.number) : null;
+              const suffix = [unknownId, units].filter(Boolean).join(" · ");
+              return (
+                <th
+                  key={field.key}
+                  scope="col"
+                  className="min-w-[7.5rem] whitespace-nowrap px-4 py-2.5 font-mono font-semibold last:pr-6"
+                >
+                  <span className="inline-flex items-baseline gap-1.5">
+                    <span className="text-neutral-900 dark:text-neutral-100">
+                      {fieldLabel(field, copy)}
+                    </span>
+                    {suffix ? (
+                      <span className="text-[10px] font-normal text-neutral-500 dark:text-neutral-400">
+                        {suffix}
+                      </span>
+                    ) : null}
                   </span>
-                ) : null}
-              </th>
-            ))}
+                </th>
+              );
+            })}
           </tr>
         </thead>
         <tbody className="divide-y divide-neutral-200/60 dark:divide-white/[0.06]">
@@ -468,7 +474,6 @@ function FitMessageBrowser({
   );
   const [appliedRequestSeq, setAppliedRequestSeq] = useState(0);
   const [groupQuery, setGroupQuery] = useState("");
-  const [query, setQuery] = useState("");
   const [page, setPage] = useState(1);
   const [result, setResult] = useState<FitPageResult | null>(null);
   const [isLoading, setIsLoading] = useState(false);
@@ -485,7 +490,6 @@ function FitMessageBrowser({
     }
     setActiveGroupKey(requestedGroupKey);
     setGroupQuery("");
-    setQuery("");
     setPage(1);
     setResult(null);
     setError(null);
@@ -512,31 +516,28 @@ function FitMessageBrowser({
   useEffect(() => {
     if (!active || !activeGroup) return;
     let cancelled = false;
-    const timeout = window.setTimeout(
-      async () => {
-        setIsLoading(true);
-        setError(null);
-        try {
-          const nextResult = await loadRows(
-            activeGroup.key,
-            query,
-            page,
-            MESSAGE_PAGE_SIZE,
-            includeUnknownData,
-          );
-          if (!cancelled) setResult(nextResult);
-        } catch {
-          if (!cancelled) setError(copy.errors.parse);
-        } finally {
-          if (!cancelled) setIsLoading(false);
-        }
-      },
-      query ? 180 : 0,
-    );
+    const load = async () => {
+      setIsLoading(true);
+      setError(null);
+      try {
+        const nextResult = await loadRows(
+          activeGroup.key,
+          "",
+          page,
+          MESSAGE_PAGE_SIZE,
+          includeUnknownData,
+        );
+        if (!cancelled) setResult(nextResult);
+      } catch {
+        if (!cancelled) setError(copy.errors.parse);
+      } finally {
+        if (!cancelled) setIsLoading(false);
+      }
+    };
+    void load();
 
     return () => {
       cancelled = true;
-      window.clearTimeout(timeout);
     };
   }, [
     active,
@@ -545,14 +546,12 @@ function FitMessageBrowser({
     includeUnknownData,
     loadRows,
     page,
-    query,
   ]);
 
   if (!activeGroup) return null;
 
   const selectGroup = (groupKey: string) => {
     setActiveGroupKey(groupKey);
-    setQuery("");
     setPage(1);
     setResult(null);
     setError(null);
@@ -568,7 +567,6 @@ function FitMessageBrowser({
     ) {
       setActiveGroupKey(standardGroups[0]?.key ?? "");
     }
-    setQuery("");
     setPage(1);
     setResult(null);
     setError(null);
@@ -602,11 +600,7 @@ function FitMessageBrowser({
     (group) => group.key === activeGroup.key,
   );
   const currentResult =
-    result?.group === activeGroup.key &&
-    result.query === query &&
-    result.page === page
-      ? result
-      : null;
+    result?.group === activeGroup.key && result.page === page ? result : null;
   const showLoading = isLoading || (!currentResult && !error);
   const pageCount = currentResult
     ? Math.max(1, Math.ceil(currentResult.total / currentResult.pageSize))
@@ -689,91 +683,64 @@ function FitMessageBrowser({
         </div>
 
         <section className="min-w-0">
-          <div className="p-4 sm:p-5">
-            <div className="flex flex-col gap-4 xl:flex-row xl:items-center xl:justify-between">
-              <div className="min-w-0">
-                <div className="lg:hidden">
-                  <label
-                    htmlFor="fit-message-group-select"
-                    className="mb-1.5 block text-xs font-semibold text-neutral-500 dark:text-neutral-400"
-                  >
-                    {r.messageType}
-                  </label>
-                  <select
-                    id="fit-message-group-select"
-                    value={activeGroup.key}
-                    onChange={(event) => selectGroup(event.target.value)}
-                    className="h-11 w-full rounded-compact border border-neutral-300 bg-white px-3 font-mono text-base font-semibold text-neutral-900 outline-none focus-visible:border-emerald-500 focus-visible:ring-2 focus-visible:ring-emerald-500/20 dark:border-border dark:bg-neutral-950 dark:text-white sm:h-10 sm:text-sm"
-                  >
-                    {visibleGroups.map((group) => (
-                      <option key={group.key} value={group.key}>
-                        {messageLabel(group, r)} {idLabel(group.messageNumber)}{" "}
-                        · {new Intl.NumberFormat(lang).format(group.count)}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-                <div className="hidden lg:block">
-                  <div className="flex min-w-0 items-baseline gap-2">
-                    <h3 className="truncate font-mono text-base font-bold text-neutral-950 dark:text-white">
-                      {messageLabel(activeGroup, r)}
-                    </h3>
-                    {activeGroup.messageNumber != null ? (
-                      <span className="shrink-0 font-mono text-[11px] text-neutral-500 dark:text-neutral-400">
-                        {idLabel(activeGroup.messageNumber)}
-                      </span>
-                    ) : null}
-                  </div>
-                  <p className="mt-1 text-xs text-neutral-500 dark:text-neutral-400">
-                    {r.rows.replace(
-                      "{count}",
-                      new Intl.NumberFormat(lang).format(activeGroup.count),
-                    )}
-                  </p>
-                </div>
+          <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-2.5">
+            <div className="min-w-0 flex-1">
+              <div className="lg:hidden">
+                <label htmlFor="fit-message-group-select" className="sr-only">
+                  {r.messageType}
+                </label>
+                <select
+                  id="fit-message-group-select"
+                  value={activeGroup.key}
+                  onChange={(event) => selectGroup(event.target.value)}
+                  className="h-9 w-full max-w-xs rounded-compact border-0 bg-neutral-100 px-3 font-mono text-sm font-semibold text-neutral-900 outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/40 dark:bg-white/[0.08] dark:text-white"
+                >
+                  {visibleGroups.map((group) => (
+                    <option key={group.key} value={group.key}>
+                      {messageLabel(group, r)}
+                      {!group.profileDefined && group.messageNumber != null
+                        ? ` ${idLabel(group.messageNumber)}`
+                        : ""}{" "}
+                      · {new Intl.NumberFormat(lang).format(group.count)}
+                    </option>
+                  ))}
+                </select>
               </div>
-              <ToolActionButton
-                intent="secondary"
-                type="button"
-                disabled={isExporting}
-                aria-busy={isExporting}
-                onClick={() => exportCsv(activeGroup.key)}
-              >
-                {isExporting ? (
-                  <Loader2
-                    aria-hidden="true"
-                    className="size-3.5 animate-spin motion-reduce:animate-none"
-                  />
-                ) : (
-                  <Download aria-hidden="true" className="size-3.5" />
-                )}
-                {copy.buttons.exportCsv}
-              </ToolActionButton>
+              <div className="hidden min-w-0 items-baseline gap-2.5 lg:flex">
+                <h3 className="truncate font-mono text-sm font-bold text-neutral-950 dark:text-white">
+                  {messageLabel(activeGroup, r)}
+                </h3>
+                {!activeGroup.profileDefined &&
+                activeGroup.messageNumber != null ? (
+                  <span className="shrink-0 font-mono text-[11px] text-neutral-500 dark:text-neutral-400">
+                    {idLabel(activeGroup.messageNumber)}
+                  </span>
+                ) : null}
+                <span className="shrink-0 text-xs tabular-nums text-neutral-500 dark:text-neutral-400">
+                  {r.rows.replace(
+                    "{count}",
+                    new Intl.NumberFormat(lang).format(activeGroup.count),
+                  )}
+                </span>
+              </div>
             </div>
-
-            <label className="mt-4 block max-w-xl">
-              <span className="sr-only">{r.search}</span>
-              <span className="relative block">
-                <Search
+            <ToolActionButton
+              intent="secondary"
+              type="button"
+              disabled={isExporting}
+              aria-busy={isExporting}
+              onClick={() => exportCsv(activeGroup.key)}
+            >
+              {isExporting ? (
+                <Loader2
                   aria-hidden="true"
-                  className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-neutral-400"
+                  className="size-3.5 animate-spin motion-reduce:animate-none"
                 />
-                <input
-                  type="search"
-                  name={`fit-message-search-${activeGroup.key}`}
-                  autoComplete="off"
-                  value={query}
-                  onChange={(event) => {
-                    setQuery(event.target.value);
-                    setPage(1);
-                    setError(null);
-                    setIsLoading(true);
-                  }}
-                  placeholder={r.searchPlaceholder}
-                  className="h-9 w-full rounded-compact border-0 bg-neutral-100 pl-9 pr-3 text-sm text-neutral-900 placeholder:text-neutral-500 outline-none transition focus-visible:bg-white focus-visible:ring-2 focus-visible:ring-emerald-500/40 dark:bg-white/[0.07] dark:text-white dark:placeholder:text-neutral-400 dark:focus-visible:bg-white/[0.1]"
-                />
-              </span>
-            </label>
+              ) : (
+                <Download aria-hidden="true" className="size-3.5" />
+              )}
+              {copy.buttons.exportCsv}
+            </ToolActionButton>
           </div>
 
           {error ? (
@@ -801,7 +768,7 @@ function FitMessageBrowser({
               result={currentResult}
               lang={lang}
               noRows={r.noRows}
-              caption={`${messageLabel(activeGroup, r)} ${idLabel(activeGroup.messageNumber) ?? ""} · ${pageLabel}`}
+              caption={`${messageLabel(activeGroup, r)} · ${pageLabel}`}
               copy={r}
             />
           )}

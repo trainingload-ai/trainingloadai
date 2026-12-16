@@ -36,6 +36,9 @@ import {
 } from "./fit-view-model";
 import { createScenicSampleFitFile } from "./sample-fit-generator";
 
+const SAMPLE_FIT_PUBLIC_PATH = "/samples/utmb-mont-blanc-176km.fit";
+const SAMPLE_FIT_DISPLAY_NAME = "UTMB_2026_176km.fit";
+
 type PendingWorkerRequest = {
   resolve: (response: FitWorkerResponse) => void;
   reject: (error: Error) => void;
@@ -504,10 +507,30 @@ export function FitFileViewerClient({ lang }: { lang: string }) {
     [copy.errors.extension, copy.errors.tooLarge, inspectTargetFile, stopWorker],
   );
 
-  const trySampleFile = useCallback(() => {
-    const sample = createScenicSampleFitFile();
+  const trySampleFile = useCallback(async () => {
+    const loadVersion = ++requestVersion.current;
+    setError(null);
+    setModel(null);
+    setIsParsing(true);
+    let sample: File;
+    try {
+      const response = await fetch(SAMPLE_FIT_PUBLIC_PATH);
+      if (!response.ok) {
+        throw new Error(`HTTP_${response.status}`);
+      }
+      const buffer = await response.arrayBuffer();
+      sample = new File([buffer], SAMPLE_FIT_DISPLAY_NAME, {
+        type: "application/octet-stream",
+      });
+    } catch {
+      sample = createScenicSampleFitFile();
+    }
+    if (requestVersion.current !== loadVersion) return;
     setFile(sample);
-    void inspectTargetFile(sample, { action: "try_sample_fit", defaultTab: "map" });
+    await inspectTargetFile(sample, {
+      action: "try_sample_fit",
+      defaultTab: "map",
+    });
   }, [inspectTargetFile]);
 
   const loadMessageRows = useCallback(

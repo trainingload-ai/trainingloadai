@@ -1,3 +1,5 @@
+import fs from "node:fs";
+import path from "node:path";
 import { describe, expect, it } from "vitest";
 import {
   computeRouteMetricScale,
@@ -72,6 +74,31 @@ describe("FIT-to-RouteTerrainTrack adapter & sample FIT pipeline", () => {
     expect(formatPaceSecPerKm(paceScale.lowValue)).toMatch(/^\d+:\d{2}\/km$/);
     expect(formatPaceSecPerKm(paceScale.highValue)).toMatch(/^\d+:\d{2}\/km$/);
     expect(detectClimbs(track!.points)).toEqual([]);
+  });
+
+  it("parses the bundled public UTMB 176km sample FIT asset cleanly", () => {
+    const samplePath = path.resolve(
+      process.cwd(),
+      "public/samples/utmb-mont-blanc-176km.fit",
+    );
+    const bytes = fs.readFileSync(samplePath);
+    const model = parseFitFileForTest(
+      "UTMB_2026_176km.fit",
+      bytes.byteLength,
+      toArrayBuffer(bytes),
+    );
+
+    expect(model.diagnostics.integrityPassed).toBe(true);
+    const track = fitViewModelToRouteTerrainTrack(model);
+    expect(track).not.toBeNull();
+    expect(track!.summary.totalDistanceM).toBeGreaterThan(150_000);
+    expect(track!.summary.totalAscentM).toBeGreaterThan(9_000);
+
+    const projected = projectTrackToLocal(track!.points);
+    expect(projected).not.toBeNull();
+    expect(projected!.isFlat).toBe(false);
+    expect(projected!.defaultExaggeration).toBeGreaterThanOrEqual(1.3);
+    expect(projected!.defaultExaggeration).toBeLessThanOrEqual(1.6);
   });
 
   it("returns null when a FIT file contains no GPS coordinates", () => {
