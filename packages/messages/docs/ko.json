@@ -17092,8 +17092,8 @@
   "routeTerrainStudio": {
     "unavailable": "3D 지형 스튜디오를 렌더링하려면 GPS 경로 좌표가 필요합니다.",
     "themes": {
-      "animeCel": "애니 셀화",
-      "mangaInk": "만화 잉크"
+      "animeCel": "인디고 지형",
+      "mangaInk": "모노크롬 잉크"
     },
     "metrics": {
       "route": "경로",

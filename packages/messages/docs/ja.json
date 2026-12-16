@@ -16778,8 +16778,8 @@
   "routeTerrainStudio": {
     "unavailable": "3D 地形スタジオを表示するには GPS 座標データが必要です。",
     "themes": {
-      "animeCel": "アニメセル画",
-      "mangaInk": "漫画ペン画"
+      "animeCel": "インディゴ地形",
+      "mangaInk": "モノクロ墨線"
     },
     "metrics": {
       "route": "ルート",

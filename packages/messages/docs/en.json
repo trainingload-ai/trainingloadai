@@ -26594,8 +26594,8 @@
   "routeTerrainStudio": {
     "unavailable": "GPS track coordinates are required to render the 3D terrain studio.",
     "themes": {
-      "animeCel": "Anime Cel",
-      "mangaInk": "Manga Ink"
+      "animeCel": "Indigo Relief",
+      "mangaInk": "Monochrome Ink"
     },
     "metrics": {
       "route": "Route",

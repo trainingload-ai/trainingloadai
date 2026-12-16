@@ -17089,8 +17089,8 @@
   "routeTerrainStudio": {
     "unavailable": "Für das 3D-Geländestudio sind GPS-Trackkoordinaten erforderlich.",
     "themes": {
-      "animeCel": "Anime-Cel",
-      "mangaInk": "Manga-Tusche"
+      "animeCel": "Indigo-Relief",
+      "mangaInk": "Monochrom-Tusche"
     },
     "metrics": {
       "route": "Route",

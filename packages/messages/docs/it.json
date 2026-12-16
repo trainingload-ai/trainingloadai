@@ -17089,8 +17089,8 @@
   "routeTerrainStudio": {
     "unavailable": "Sono necessarie coordinate GPS per visualizzare lo studio terreno 3D.",
     "themes": {
-      "animeCel": "Cel Anime",
-      "mangaInk": "Inchiostro Manga"
+      "animeCel": "Rilievo Indaco",
+      "mangaInk": "Inchiostro Monocromo"
     },
     "metrics": {
       "route": "Percorso",

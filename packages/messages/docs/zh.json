@@ -16795,8 +16795,8 @@
   "routeTerrainStudio": {
     "unavailable": "需要 GPS 轨迹坐标才能渲染 3D 地形路线工作室。",
     "themes": {
-      "animeCel": "赛璐璐动漫",
-      "mangaInk": "日漫墨线"
+      "animeCel": "深蓝山影",
+      "mangaInk": "黑白墨线"
     },
     "metrics": {
       "route": "经典路线",

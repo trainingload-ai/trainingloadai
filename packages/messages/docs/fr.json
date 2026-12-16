@@ -17089,8 +17089,8 @@
   "routeTerrainStudio": {
     "unavailable": "Des coordonnées GPS sont requises pour afficher le studio terrain 3D.",
     "themes": {
-      "animeCel": "Cel Anime",
-      "mangaInk": "Encre Manga"
+      "animeCel": "Relief Indigo",
+      "mangaInk": "Encre Monochrome"
     },
     "metrics": {
       "route": "Tracé",

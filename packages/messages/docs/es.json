@@ -17091,8 +17091,8 @@
   "routeTerrainStudio": {
     "unavailable": "Se necesitan coordenadas GPS para mostrar el estudio de terreno 3D.",
     "themes": {
-      "animeCel": "Cel Anime",
-      "mangaInk": "Tinta Manga"
+      "animeCel": "Relieve Índigo",
+      "mangaInk": "Tinta Monocroma"
     },
     "metrics": {
       "route": "Ruta",

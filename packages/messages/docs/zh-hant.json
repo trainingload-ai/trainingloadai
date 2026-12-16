@@ -16778,8 +16778,8 @@
   "routeTerrainStudio": {
     "unavailable": "需要 GPS 軌跡座標才能渲染 3D 地形路線工作室。",
     "themes": {
-      "animeCel": "賽璐璐動漫",
-      "mangaInk": "日漫墨線"
+      "animeCel": "深藍山影",
+      "mangaInk": "黑白墨線"
     },
     "metrics": {
       "route": "經典路線",

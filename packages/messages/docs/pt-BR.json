@@ -17090,8 +17090,8 @@
   "routeTerrainStudio": {
     "unavailable": "Coordenadas GPS são necessárias para renderizar o estúdio de terreno 3D.",
     "themes": {
-      "animeCel": "Cel Anime",
-      "mangaInk": "Nanquim Mangá"
+      "animeCel": "Relevo Índigo",
+      "mangaInk": "Tinta Monocromática"
     },
     "metrics": {
       "route": "Rota",
