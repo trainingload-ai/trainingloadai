@@ -58,6 +58,7 @@ export interface AthleteMemoryDocumentStore {
       userId: string;
       expectedVersion: number;
       preserveProvenance?: boolean;
+      reviewed?: MemoryDocumentContent;
     },
     tx?: Prisma.TransactionClient,
   ): Promise<MemoryDocumentRecord>;

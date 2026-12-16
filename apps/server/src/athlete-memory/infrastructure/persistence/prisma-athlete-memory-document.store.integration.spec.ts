@@ -732,4 +732,65 @@ describe('Current athlete.md persistence', () => {
       }),
     ).rejects.toThrow('version conflict');
   });
+
+  it('does not restore a line that expired before the section write acquired its lock', async () => {
+    const userId = 'athlete';
+    const reviewed = await service.save({
+      userId,
+      expectedVersion: 1,
+      markdown: '## Goals\n- old\n- temporary',
+    });
+    await prisma.athleteMemoryDocument.update({
+      where: { userId },
+      data: {
+        timing: [{ text: '- temporary', validUntil: '2001-01-01T00:00:00Z' }],
+      },
+    });
+    const save = {
+      userId,
+      expectedVersion: reviewed.version,
+      reviewed,
+      markdown: '## Goals\n- new\n- temporary',
+      timing: [],
+      preserveProvenance: true,
+    };
+    await expect(store.save(save)).rejects.toThrow(/version conflict/);
+    expect((await service.read(userId)).version).toBe(reviewed.version);
+  });
+
+  it('commits a section and its timing only in the caller transaction and rejects stale retries', async () => {
+    const userId = 'athlete';
+    const original = await service.save({
+      userId,
+      expectedVersion: 1,
+      markdown: '## Goals\n- old',
+    });
+    const validUntil = '2099-01-01T00:00:00.000Z';
+    const commit = async (rollback = false) =>
+      prisma.$transaction(async (tx) => {
+        const saved = await service.saveSection(
+          original,
+          'Goals',
+          {
+            op: 'replace',
+            before: '- old',
+            after: '- new',
+            timing: { validUntil },
+          },
+          tx,
+        );
+        if (rollback) throw new Error('cancel');
+        return saved;
+      });
+    enabled = false;
+    await expect(commit()).rejects.toThrow(/version conflict/);
+    enabled = true;
+    await expect(commit(true)).rejects.toThrow('cancel');
+    expect(await service.read(userId)).toMatchObject(original);
+    await expect(commit()).resolves.toMatchObject({
+      version: original.version + 1,
+      timing: [{ text: '- new', validUntil }],
+    });
+    await expect(commit()).rejects.toThrow(/version conflict/);
+  });
 });

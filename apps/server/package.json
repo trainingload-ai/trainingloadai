@@ -999,6 +999,14 @@
       "types": "./src/athlete-memory/application/athlete-memory-document.service.ts",
       "default": "./src/athlete-memory/application/athlete-memory-document.service.ts"
     },
+    "./athlete-memory/domain/memory-section": {
+      "types": "./src/athlete-memory/domain/memory-section.ts",
+      "default": "./src/athlete-memory/domain/memory-section.ts"
+    },
+    "./athlete-memory/athlete-memory.module": {
+      "types": "./src/athlete-memory/athlete-memory.module.ts",
+      "default": "./src/athlete-memory/athlete-memory.module.ts"
+    },
     "./athlete-memory/domain/memory-document": {
       "types": "./src/athlete-memory/domain/memory-document.ts",
       "default": "./src/athlete-memory/domain/memory-document.ts"
