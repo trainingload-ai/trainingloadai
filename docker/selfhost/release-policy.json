@@ -271,6 +271,10 @@
       "0063_user_swim_pool_settings": {
         "phase": "expand",
         "releaseVersion": "1.4.0"
+      },
+      "0064_athlete_domain_change_log": {
+        "phase": "expand",
+        "releaseVersion": "1.4.0"
       }
     }
   }

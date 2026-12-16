@@ -1224,6 +1224,8 @@ model T_user {
   userZoneSettings                  UserZoneSetting[]
   aiCoachSessions                   AiCoachSession[]
   athleteMemoryDocument             AthleteMemoryDocument?
+  athleteChangeSequence             AthleteChangeSequence?
+  athleteChangeLogs                 AthleteChangeLog[]
   aiCoachMemoryExtractionJobs       AiCoachMemoryExtractionJob[]
   athleteStateUpdates               AthleteStateUpdate?
   athleteStateAssessments           AthleteStateAssessment[]
@@ -6332,4 +6334,34 @@ model AthleteMemoryDocument {
   updatedAt    DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   @@map("t_athlete_memory_document")
+}
+
+/// Per-athlete serialized sequence and retention floor for incremental domain change logs.
+model AthleteChangeSequence {
+  userId            String   @id @map("user_id")
+  user              T_user   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  lastSeq           BigInt   @default(0) @map("last_seq")
+  retentionFloorSeq BigInt   @default(0) @map("retention_floor_seq")
+  updatedAt         DateTime @default(now()) @map("updated_at") @db.Timestamptz(3)
+
+  @@map("t_athlete_change_sequence")
+}
+
+/// Minimal transactional domain change record ordered by per-user commit sequence.
+model AthleteChangeLog {
+  userId      String    @map("user_id")
+  user        T_user    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  seq         BigInt
+  domain      String
+  entityType  String    @map("entity_type")
+  entityId    String    @map("entity_id")
+  changeType  String    @map("change_type")
+  occurredAt  DateTime? @map("occurred_at") @db.Timestamptz(3)
+  committedAt DateTime  @default(now()) @map("committed_at") @db.Timestamptz(3)
+  metadata    Json?
+
+  @@id([userId, seq])
+  @@index([userId, domain, seq], map: "idx_athlete_change_log_user_domain_seq")
+  @@index([userId, committedAt, seq], map: "idx_athlete_change_log_user_committed_seq")
+  @@map("t_athlete_change_log")
 }

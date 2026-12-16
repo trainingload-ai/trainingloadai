@@ -15,3 +15,13 @@ export {
   readPersonalBests,
   readAnalysisSource,
 } from './activity/training-analytics.query';
+export {
+  ATHLETE_CHANGE_DOMAINS,
+  readAthleteChanges,
+  type AthleteChangeDomain,
+  type AthleteChangeItem,
+  type AthleteChangeSummary,
+  type AthleteChangeType,
+  type ReadAthleteChangesOptions,
+  type ReadAthleteChangesResult,
+} from './athlete-changes.query';
