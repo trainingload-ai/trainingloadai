@@ -390,6 +390,7 @@ describe('strength.summary & P1 metric card tools', () => {
           autoUpdate: { supported: true, enabled: true, behavior: 'auto' },
         }),
         trainingWeekSummary: async () => ({
+          plan: {completed: 2, assessableDue: 4, linked: ['w1'], manual:['w2'], unknown:['w5']},
           sportType: 'RUN',
           loadField: 'runningValue' as const,
           anchorDate: '2026-12-10',
@@ -530,6 +531,9 @@ describe('strength.summary & P1 metric card tools', () => {
 
     const wk = await trainingWeekSummaryTool.execute(ctx, {
       presentCard: true,
+    });
+    expect(await trainingWeekSummaryTool.summarizeForModel!({ input: {}, output: wk, ctx, maxChars: 4096 })).toMatchObject({
+      plan: {completed: 2, assessableDue: 4, linked: ['w1'], manual:['w2'], unknown:['w5']},
     });
     expect(isCoachMetricCardPayload(wk.metricCard)).toBe(true);
     expect(wk.metricCard?.archetype).toBe('period_comparison');
