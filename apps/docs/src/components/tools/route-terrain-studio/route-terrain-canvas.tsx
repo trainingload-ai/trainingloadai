@@ -232,6 +232,8 @@ export function RouteTerrainCanvas({
         if (cameraSnapshotRef) {
           cameraSnapshotRef.current = null;
         }
+        lastFrameKeyRef.current = "";
+        framedDemSourceRef.current = "";
         renderer.setAnimationLoop(null);
         resizeObserver.disconnect();
         intersectionObserver.disconnect();
@@ -419,20 +421,18 @@ export function RouteTerrainCanvas({
             <span className="inline-flex items-center gap-1.5">
               <span
                 aria-hidden="true"
-                className="inline-block size-2.5 rounded-full border-2"
-                style={{
-                  borderColor: theme.startStrokeHex,
-                  backgroundColor: theme.startFillHex,
-                }}
+                className="inline-block size-2.5 rounded-full border-2 border-white bg-emerald-500 ring-1 ring-black/25 dark:ring-white/30"
               />
               {labels.markerStartFinish}
             </span>
 
             {summitElevationLabel ? (
-              <span className="inline-flex items-center gap-1">
-                <span aria-hidden="true" style={{ color: theme.summitFillHex }}>
-                  ▲
-                </span>
+              <span className="inline-flex items-center gap-1.5">
+                <span
+                  aria-hidden="true"
+                  className="inline-block size-2 rotate-45 rounded-[1px]"
+                  style={{ backgroundColor: theme.summitFillHex }}
+                />
                 {labels.markerSummit} {summitElevationLabel}
               </span>
             ) : null}

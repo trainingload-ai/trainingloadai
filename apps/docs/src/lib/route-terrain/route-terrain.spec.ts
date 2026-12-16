@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   buildSyntheticHeightfield,
+  chooseOptimalCameraAzimuth,
   computeCameraFraming,
   computeDefaultExaggeration,
   computeRouteMetricScale,
@@ -131,23 +132,94 @@ describe("route-terrain core module", () => {
     });
   });
 
-  describe("flat vs mountain exaggeration adaptation", () => {
-    it("caps default exaggeration between 1x and 2x on flat routes (< 20m range)", () => {
-      expect(computeDefaultExaggeration(0, 5000)).toBe(1);
-      expect(computeDefaultExaggeration(3.5, 5000)).toBe(1);
+  describe("adaptive relief exaggeration across flat, hilly, and alpine routes", () => {
+    it("boosts default exaggeration to 2.5x–4.0x on low-elevation / gentle routes (< 20m range)", () => {
+      const zero = computeDefaultExaggeration(0, 5000);
+      expect(zero).toBeGreaterThanOrEqual(2.5);
+      expect(zero).toBeLessThanOrEqual(4.0);
+
+      const flatUrban = computeDefaultExaggeration(4, 1400);
+      expect(flatUrban).toBeGreaterThanOrEqual(2.5);
+      expect(flatUrban).toBeLessThanOrEqual(4.0);
+
       const gentle = computeDefaultExaggeration(14, 10000);
-      expect(gentle).toBeGreaterThanOrEqual(1);
-      expect(gentle).toBeLessThanOrEqual(2);
+      expect(gentle).toBeGreaterThanOrEqual(2.5);
+      expect(gentle).toBeLessThanOrEqual(4.0);
     });
 
-    it("uses balanced 1.5x–2.5x oblique relief on hilly/mountain routes (>= 20m range)", () => {
-      const alpine = computeDefaultExaggeration(650, 12000);
-      expect(alpine).toBeGreaterThanOrEqual(1.5);
-      expect(alpine).toBeLessThanOrEqual(2.5);
+    it("uses moderate 1.8x–2.5x default relief on medium hilly routes (20m–200m)", () => {
+      const rolling = computeDefaultExaggeration(85, 8000);
+      expect(rolling).toBeGreaterThanOrEqual(1.8);
+      expect(rolling).toBeLessThanOrEqual(2.5);
+    });
+
+    it("keeps natural 1.3x–1.6x relief on steep alpine routes (> 200m)", () => {
+      const alpine = computeDefaultExaggeration(850, 12000);
+      expect(alpine).toBeGreaterThanOrEqual(1.3);
+      expect(alpine).toBeLessThanOrEqual(1.6);
 
       const ultraRide = computeDefaultExaggeration(2400, 100000);
-      expect(ultraRide).toBeGreaterThanOrEqual(1.5);
-      expect(ultraRide).toBeLessThanOrEqual(2.5);
+      expect(ultraRide).toBeGreaterThanOrEqual(1.3);
+      expect(ultraRide).toBeLessThanOrEqual(1.6);
+    });
+  });
+
+  describe("terrain-aware auto camera azimuth", () => {
+    it("places the camera on the low-elevation valley side looking toward rising backdrop peaks", () => {
+      const points = buildTrackPoints({
+        count: 40,
+        startLat: 45.92,
+        startLon: 6.86,
+        stepLatDeg: 0.0002,
+        stepLonDeg: 0.0002,
+        elevationAt: () => 1200,
+      });
+      const projected = projectTrackToLocal(points)!;
+      const { terrainBounds } = projected;
+      const cols = 32;
+      const rows = 32;
+
+      // Case A: High peaks to the North (minZ), low valley to the South (maxZ)
+      const northPeakHeights = new Float32Array(cols * rows);
+      for (let r = 0; r < rows; r += 1) {
+        const v = r / (rows - 1); // 0 = North, 1 = South
+        const elev = 2000 - v * 900;
+        for (let c = 0; c < cols; c += 1) {
+          northPeakHeights[r * cols + c] = elev;
+        }
+      }
+      const northField = {
+        cols,
+        rows,
+        minX: terrainBounds.minX,
+        maxX: terrainBounds.maxX,
+        minZ: terrainBounds.minZ,
+        maxZ: terrainBounds.maxZ,
+        minElevationM: 1100,
+        maxElevationM: 2000,
+        heights: northPeakHeights,
+        source: "terrarium" as const,
+      };
+      const southView = chooseOptimalCameraAzimuth(projected, northField);
+      // Camera should sit on +Z (South valley) side: cos(azimuth) > 0.5
+      expect(Math.cos(southView.azimuthRad)).toBeGreaterThan(0.5);
+
+      // Case B: High peaks to the South (maxZ), low valley to the North (minZ)
+      const southPeakHeights = new Float32Array(cols * rows);
+      for (let r = 0; r < rows; r += 1) {
+        const v = r / (rows - 1);
+        const elev = 1100 + v * 900;
+        for (let c = 0; c < cols; c += 1) {
+          southPeakHeights[r * cols + c] = elev;
+        }
+      }
+      const southField = {
+        ...northField,
+        heights: southPeakHeights,
+      };
+      const northView = chooseOptimalCameraAzimuth(projected, southField);
+      // Camera should flip to -Z (North valley) side: cos(azimuth) < -0.5
+      expect(Math.cos(northView.azimuthRad)).toBeLessThan(-0.5);
     });
   });
 

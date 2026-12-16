@@ -6,7 +6,6 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import {
   CircleAlert,
   ExternalLink,
-  FileSearch,
   Github,
   Loader2,
   Mountain,
@@ -53,13 +52,95 @@ function downloadText(content: string, mimeType: string, fileName: string) {
   URL.revokeObjectURL(url);
 }
 
+function TopographicToolBanner({
+  badge,
+  title,
+  subtitle,
+}: {
+  badge: string;
+  title: string;
+  subtitle: string;
+}) {
+  const atmosphereMask = {
+    maskImage:
+      "linear-gradient(to bottom, transparent 0%, black 16%, black 54%, transparent 100%)",
+    WebkitMaskImage:
+      "linear-gradient(to bottom, transparent 0%, black 16%, black 54%, transparent 100%)",
+  } as const;
+
+  return (
+    <header className={cn(layout.bleed, "relative overflow-visible")}>
+      {/* Seamless atmospheric backdrop layer extending smoothly past the banner with zero hard seam */}
+      <div
+        aria-hidden="true"
+        style={atmosphereMask}
+        className="pointer-events-none absolute -top-6 right-0 -bottom-24 left-0 overflow-hidden"
+      >
+        {/* Whisper-soft emerald radial ambient glow */}
+        <div className="absolute inset-0 bg-[radial-gradient(ellipse_62%_72%_at_50%_18%,rgba(16,185,129,0.085),transparent_72%)] dark:bg-[radial-gradient(ellipse_62%_72%_at_50%_18%,rgba(16,185,129,0.14),transparent_72%)]" />
+
+        {/* Delicate topographic contour-line SVG background texture on left & right flanks */}
+        <svg
+          viewBox="0 0 1440 420"
+          preserveAspectRatio="xMidYMid slice"
+          className="absolute inset-0 size-full text-neutral-900/[0.055] dark:text-white/[0.055]"
+        >
+          <g fill="none" stroke="currentColor" strokeWidth="1.25">
+            {/* Left alpine contour rings */}
+            <path d="M-80 310 C 30 245, 85 138, 175 90 C 260 44, 330 78, 365 152 C 400 226, 345 322, 250 370" />
+            <path d="M-100 278 C 5 208, 65 104, 165 54 C 265 4, 355 46, 398 134 C 440 222, 380 332, 275 390" />
+            <path d="M-60 338 C 52 280, 108 178, 188 132 C 258 92, 308 122, 332 180 C 355 238, 312 316, 225 356" />
+            <path d="M-30 362 C 75 312, 134 218, 200 178 C 255 146, 286 168, 300 214 C 314 258, 276 314, 200 345" />
+            <path d="M12 378 C 98 340, 158 258, 212 226 C 250 204, 266 220, 270 250 C 274 282, 244 318, 184 342" />
+            {/* Right alpine contour rings */}
+            <path d="M1070 382 C 1020 288, 1065 166, 1155 104 C 1245 42, 1365 66, 1490 144" />
+            <path d="M1030 398 C 975 290, 1025 152, 1130 78 C 1235 4, 1375 32, 1515 120" />
+            <path d="M1112 368 C 1068 286, 1106 186, 1184 134 C 1262 84, 1365 104, 1475 174" />
+            <path d="M1156 356 C 1118 288, 1148 210, 1212 168 C 1276 126, 1362 142, 1456 202" />
+            <path d="M1204 346 C 1172 294, 1196 234, 1244 202 C 1292 170, 1358 184, 1435 232" />
+          </g>
+        </svg>
+      </div>
+
+      <div className="relative z-10 mx-auto max-w-[1132px] px-4 pt-8 pb-6 text-center sm:px-6 sm:pt-11 sm:pb-8">
+        <div className="inline-flex items-center gap-2 rounded-full border border-emerald-500/20 bg-emerald-500/[0.08] px-3 py-1 font-mono text-[11px] font-semibold uppercase tracking-[0.12em] text-emerald-700 dark:border-emerald-400/20 dark:bg-emerald-400/10 dark:text-emerald-300">
+          <span
+            aria-hidden="true"
+            className="size-1.5 rounded-full bg-emerald-500 dark:bg-emerald-400"
+          />
+          {badge}
+        </div>
+
+        <h1 className="mt-3.5 font-display text-3xl font-bold tracking-tight text-neutral-950 sm:text-5xl dark:text-white">
+          {title}
+        </h1>
+
+        <p className="mx-auto mt-3 max-w-2xl text-sm leading-relaxed text-neutral-600 sm:text-base dark:text-neutral-300">
+          {subtitle}
+        </p>
+
+        <div className="mt-4 flex flex-wrap items-center justify-center gap-x-3 gap-y-1 font-mono text-[11px] text-neutral-500 dark:text-neutral-400">
+          <span>Garmin · Coros · Wahoo · Suunto</span>
+          <span aria-hidden="true" className="opacity-40">
+            /
+          </span>
+          <span>.fit</span>
+          <span aria-hidden="true" className="opacity-40">
+            /
+          </span>
+          <span>≤ 25 MB</span>
+        </div>
+      </div>
+    </header>
+  );
+}
+
 function UploadWorkspace({
   file,
   error,
   isParsing,
   copy,
   onFileChange,
-  onInspect,
   onTrySample,
   onReset,
 }: {
@@ -68,7 +149,6 @@ function UploadWorkspace({
   isParsing: boolean;
   copy: FitFileViewerPageMessages;
   onFileChange: (file: File | null) => void;
-  onInspect: () => void;
   onTrySample: () => void;
   onReset: () => void;
 }) {
@@ -76,16 +156,25 @@ function UploadWorkspace({
     <div className="space-y-4">
       <div className="overflow-hidden rounded-surface border border-neutral-200/80 bg-secondary dark:border-border">
         <div className="p-5 sm:p-6">
-          <div className="mb-4">
+          <div className="mb-3.5 flex flex-wrap items-center justify-between gap-2">
             <h2
               id="fit-upload-title"
-              className="text-lg font-black text-neutral-950 dark:text-white"
+              className="text-base font-bold text-neutral-950 dark:text-white"
             >
               {copy.upload.label}
             </h2>
-            <p className="mt-1 text-sm text-neutral-500 dark:text-neutral-400">
-              {copy.upload.supported}
-            </p>
+            {isParsing ? (
+              <span
+                aria-live="polite"
+                className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/10 px-3 py-1 text-xs font-semibold text-emerald-700 dark:bg-emerald-400/15 dark:text-emerald-300"
+              >
+                <Loader2
+                  aria-hidden="true"
+                  className="size-3.5 animate-spin motion-reduce:animate-none"
+                />
+                {copy.buttons.inspecting}
+              </span>
+            ) : null}
           </div>
 
           <ToolFileDropzone
@@ -116,7 +205,7 @@ function UploadWorkspace({
             </div>
           ) : null}
 
-          <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
+          <div className="mt-3.5 flex flex-wrap items-center justify-between gap-2">
             <ToolActionButton
               intent="quiet"
               type="button"
@@ -126,44 +215,27 @@ function UploadWorkspace({
               <Mountain aria-hidden="true" className="size-3.5" />
               {copy.buttons.trySample}
             </ToolActionButton>
-            <div className="flex flex-wrap items-center justify-end gap-1.5">
-              {file ? (
-                <ToolActionButton
-                  intent="quiet"
-                  type="button"
-                  onClick={onReset}
-                  disabled={isParsing}
-                >
-                  <RotateCcw aria-hidden="true" className="size-3.5" />
-                  {copy.buttons.reset}
-                </ToolActionButton>
-              ) : null}
+            {file || error ? (
               <ToolActionButton
-                intent="primary"
+                intent="quiet"
                 type="button"
-                disabled={!file || isParsing}
-                aria-busy={isParsing}
-                onClick={onInspect}
+                onClick={onReset}
+                disabled={isParsing}
               >
-                {isParsing ? (
-                  <Loader2 aria-hidden="true" className="size-3.5 animate-spin" />
-                ) : (
-                  <FileSearch aria-hidden="true" className="size-3.5" />
-                )}
-                {isParsing ? copy.buttons.inspecting : copy.buttons.inspect}
+                <RotateCcw aria-hidden="true" className="size-3.5" />
+                {copy.buttons.reset}
               </ToolActionButton>
-            </div>
+            ) : null}
           </div>
         </div>
 
         {isParsing ? (
           <div
-            aria-live="polite"
-            className="border-t border-neutral-200 bg-neutral-50 px-5 py-3 dark:border-border dark:bg-white/[0.02]"
+            aria-hidden="true"
+            className="border-t border-neutral-200 bg-neutral-50 px-5 py-2.5 dark:border-border dark:bg-white/[0.02]"
           >
-            <span className="sr-only">{copy.buttons.inspecting}</span>
             <div className="h-1.5 overflow-hidden rounded-xs bg-neutral-200 dark:bg-white/[0.08]">
-              <div className="h-full w-1/3 animate-pulse rounded-xs bg-emerald-500 motion-reduce:animate-none dark:bg-emerald-400" />
+              <div className="h-full w-2/5 animate-pulse rounded-xs bg-emerald-500 motion-reduce:animate-none dark:bg-emerald-400" />
             </div>
           </div>
         ) : null}
@@ -323,43 +395,6 @@ export function FitFileViewerClient({ lang }: { lang: string }) {
     stopWorker("RESET");
   }, [stopWorker]);
 
-  const onFileChange = useCallback(
-    (nextFile: File | null) => {
-      requestVersion.current += 1;
-      setModel(null);
-      setError(null);
-      setIsParsing(false);
-      setIsExporting(false);
-      stopWorker("FILE_CHANGED");
-      if (!nextFile) {
-        setFile(null);
-        return;
-      }
-      if (!nextFile.name.toLocaleLowerCase().endsWith(".fit")) {
-        setFile(null);
-        setError(copy.errors.extension);
-        trackToolEvent("tool_failed", "fit_file_viewer", {
-          action: "select_file",
-          error_code: "file_type_unsupported",
-          ...fileAnalyticsProperties(nextFile),
-        });
-        return;
-      }
-      if (nextFile.size > MAX_FIT_FILE_BYTES) {
-        setFile(null);
-        setError(copy.errors.tooLarge);
-        trackToolEvent("tool_failed", "fit_file_viewer", {
-          action: "select_file",
-          error_code: "file_too_large",
-          ...fileAnalyticsProperties(nextFile),
-        });
-        return;
-      }
-      setFile(nextFile);
-    },
-    [copy.errors.extension, copy.errors.tooLarge, stopWorker],
-  );
-
   const inspectTargetFile = useCallback(
     async (
       targetFile: File | null,
@@ -427,9 +462,46 @@ export function FitFileViewerClient({ lang }: { lang: string }) {
     [copy.errors, requestWorker],
   );
 
-  const inspectFile = useCallback(
-    () => inspectTargetFile(file, { action: "inspect_file", defaultTab: "overview" }),
-    [file, inspectTargetFile],
+  const onFileChange = useCallback(
+    (nextFile: File | null) => {
+      requestVersion.current += 1;
+      setModel(null);
+      setError(null);
+      setIsParsing(false);
+      setIsExporting(false);
+      stopWorker("FILE_CHANGED");
+      if (!nextFile) {
+        setFile(null);
+        return;
+      }
+      if (!nextFile.name.toLocaleLowerCase().endsWith(".fit")) {
+        setFile(null);
+        setError(copy.errors.extension);
+        trackToolEvent("tool_failed", "fit_file_viewer", {
+          action: "select_file",
+          error_code: "file_type_unsupported",
+          ...fileAnalyticsProperties(nextFile),
+        });
+        return;
+      }
+      if (nextFile.size > MAX_FIT_FILE_BYTES) {
+        setFile(null);
+        setError(copy.errors.tooLarge);
+        trackToolEvent("tool_failed", "fit_file_viewer", {
+          action: "select_file",
+          error_code: "file_too_large",
+          ...fileAnalyticsProperties(nextFile),
+        });
+        return;
+      }
+      setFile(nextFile);
+      // Immediately decode and open the selected/dropped FIT file — zero extra button click!
+      void inspectTargetFile(nextFile, {
+        action: "inspect_file",
+        defaultTab: "overview",
+      });
+    },
+    [copy.errors.extension, copy.errors.tooLarge, inspectTargetFile, stopWorker],
   );
 
   const trySampleFile = useCallback(() => {
@@ -503,50 +575,53 @@ export function FitFileViewerClient({ lang }: { lang: string }) {
   );
 
   return (
-    <div className={layout.page}>
-      <div className="mx-auto w-full max-w-[1132px] space-y-16 pt-6 sm:pt-8">
-        <div className="space-y-6">
-          <header className="space-y-2">
-            <h1 className="text-2xl font-black tracking-tight text-neutral-950 sm:text-3xl dark:text-white">
-              {copy.title}
-            </h1>
-            <p className="max-w-3xl text-sm leading-relaxed text-neutral-600 sm:text-base dark:text-neutral-300">
-              {copy.subtitle}
-            </p>
-          </header>
+    <div className={cn(layout.page, "!pt-0")}>
+      <TopographicToolBanner
+        badge={copy.badge}
+        title={copy.title}
+        subtitle={copy.subtitle}
+      />
 
-          <section
-            id="viewer"
-            aria-label={copy.jump.viewer}
-            className="scroll-mt-24"
-          >
-            {model ? (
-              <FitResultWorkbench
-                key={`${model.fileName}-${model.fileSize}-${initialTab}`}
-                model={model}
-                lang={lang}
-                copy={copy}
-                isExporting={isExporting}
-                loadRows={loadMessageRows}
-                exportFile={exportFile}
-                onReset={reset}
-                error={error}
-                initialTab={initialTab}
-              />
-            ) : (
-              <UploadWorkspace
-                file={file}
-                error={error}
-                isParsing={isParsing}
-                copy={copy}
-                onFileChange={onFileChange}
-                onInspect={inspectFile}
-                onTrySample={trySampleFile}
-                onReset={reset}
-              />
-            )}
-          </section>
-        </div>
+      <div className="relative z-10 mx-auto w-full max-w-[1132px] space-y-16 pt-2 sm:pt-4">
+        <section
+          id="viewer"
+          aria-label={copy.jump.viewer}
+          className="scroll-mt-24"
+          onDragOver={(event) => {
+            if (model) event.preventDefault();
+          }}
+          onDrop={(event) => {
+            if (!model) return;
+            event.preventDefault();
+            const dropped = event.dataTransfer.files?.[0];
+            if (dropped) onFileChange(dropped);
+          }}
+        >
+          {model ? (
+            <FitResultWorkbench
+              key={`${model.fileName}-${model.fileSize}-${initialTab}`}
+              model={model}
+              lang={lang}
+              copy={copy}
+              isExporting={isExporting}
+              loadRows={loadMessageRows}
+              exportFile={exportFile}
+              onReset={reset}
+              error={error}
+              initialTab={initialTab}
+            />
+          ) : (
+            <UploadWorkspace
+              file={file}
+              error={error}
+              isParsing={isParsing}
+              copy={copy}
+              onFileChange={onFileChange}
+              onTrySample={trySampleFile}
+              onReset={reset}
+            />
+          )}
+        </section>
 
         <ToolSection
           id="about"

@@ -14,12 +14,17 @@ import {
   Database,
   Download,
   FileSearch,
+  Gauge,
+  Heart,
   Loader2,
   Map as MapIcon,
+  Mountain,
   RotateCcw,
+  Route,
   Search,
   ShieldCheck,
   Timer,
+  Zap,
 } from "lucide-react";
 import { ToolTabsList } from "@/components/ToolTabsList";
 import { Tabs, TabsContent } from "@/components/ui/tabs";
@@ -29,6 +34,8 @@ import type { FitFileViewerPageMessages } from "../fit-view-copy";
 import {
   fitDisplayUnits,
   formatSemicircleCoordinate,
+  metersPerSecondToKilometersPerHour,
+  metersPerSecondToPaceSecondsPerKilometer,
 } from "../fit-value-format";
 import type {
   FitFieldDescriptor,
@@ -137,6 +144,56 @@ function idLabel(value: number | null) {
   return value == null ? null : `#${value}`;
 }
 
+function formatIdentifierLabel(value: string | null | undefined): string | null {
+  if (!value) return null;
+  const cleaned = value.trim();
+  if (!cleaned) return null;
+  const spaced = cleaned
+    .replace(/[_-]+/g, " ")
+    .replace(/([a-z])([A-Z])/g, "$1 $2")
+    .replace(/([a-zA-Z])(\d)/g, "$1 $2")
+    .replace(/(\d)([a-zA-Z])/g, "$1 $2")
+    .replace(/\s+/g, " ")
+    .trim();
+  const uppercaseAcronyms = new Set(["gps", "hr", "fit", "ant", "ble", "usb", "utmb"]);
+  return spaced
+    .split(" ")
+    .map((word) => {
+      const lower = word.toLowerCase();
+      if (uppercaseAcronyms.has(lower)) return lower.toUpperCase();
+      return lower.charAt(0).toUpperCase() + lower.slice(1);
+    })
+    .join(" ");
+}
+
+function formatSportDisplay(
+  sport: string | null,
+  subSport: string | null,
+  fallback: string,
+): string {
+  const s = formatIdentifierLabel(sport);
+  const sub = formatIdentifierLabel(subSport);
+  if (s && sub && sub.toLowerCase() !== "generic" && sub.toLowerCase() !== s.toLowerCase()) {
+    if (s.toLowerCase() === "running" && sub.toLowerCase() === "trail") {
+      return "Trail Running";
+    }
+    if (s.toLowerCase() === "cycling" && sub.toLowerCase() === "mountain") {
+      return "Mountain Cycling";
+    }
+    return `${s} · ${sub}`;
+  }
+  return s ?? sub ?? fallback;
+}
+
+function formatPaceDisplay(speedMps: number): string {
+  const secPerKm = metersPerSecondToPaceSecondsPerKilometer(speedMps);
+  if (secPerKm === undefined || !Number.isFinite(secPerKm)) return "—";
+  const rounded = Math.round(secPerKm);
+  const mins = Math.floor(rounded / 60);
+  const secs = rounded % 60;
+  return `${mins}:${String(secs).padStart(2, "0")} /km`;
+}
+
 function Metric({
   icon: Icon,
   label,
@@ -149,15 +206,14 @@ function Metric({
   detail?: string;
 }) {
   return (
-    <div className="min-w-0 bg-white px-4 py-4 dark:bg-card sm:px-5">
-      <div className="flex items-center gap-2 text-xs font-semibold text-neutral-500 dark:text-neutral-400">
-        <Icon
-          aria-hidden="true"
-          className="size-3.5 text-emerald-600 dark:text-emerald-300"
-        />
-        {label}
+    <div className="min-w-0 rounded-2xl bg-neutral-100/80 p-4 sm:p-5 dark:bg-white/[0.04]">
+      <div className="flex items-center gap-2 text-xs font-medium text-neutral-500 dark:text-neutral-400">
+        <span className="grid size-6 shrink-0 place-items-center rounded-lg bg-emerald-500/12 text-emerald-700 dark:bg-emerald-400/12 dark:text-emerald-300">
+          <Icon aria-hidden="true" className="size-3.5" />
+        </span>
+        <span className="truncate">{label}</span>
       </div>
-      <div className="mt-2 truncate text-xl font-black tabular-nums text-neutral-950 dark:text-white">
+      <div className="mt-3 truncate text-2xl font-bold tracking-tight tabular-nums text-neutral-950 dark:text-white">
         {value}
       </div>
       {detail ? (
@@ -171,11 +227,11 @@ function Metric({
 
 function DetailRow({ label, value }: { label: string; value: string }) {
   return (
-    <div className="grid gap-1 border-t border-neutral-200 px-4 py-3 first:border-t-0 dark:border-border sm:grid-cols-[9rem_minmax(0,1fr)] sm:items-baseline sm:gap-4 sm:px-5">
-      <dt className="text-xs font-semibold text-neutral-500 dark:text-neutral-400">
+    <div className="flex items-baseline justify-between gap-4 py-2.5 text-sm">
+      <dt className="shrink-0 text-xs font-medium text-neutral-500 dark:text-neutral-400">
         {label}
       </dt>
-      <dd className="min-w-0 break-words text-sm font-medium text-neutral-900 dark:text-neutral-100 sm:text-right">
+      <dd className="min-w-0 truncate text-right font-mono text-xs font-medium tabular-nums text-neutral-900 dark:text-neutral-100">
         {value}
       </dd>
     </div>
@@ -378,6 +434,8 @@ function FitMessageBrowser({
   isExporting,
   active,
   profileVersion,
+  requestedGroupKey,
+  requestedGroupSeq,
 }: {
   groups: FitMessageGroup[];
   lang: string;
@@ -393,6 +451,8 @@ function FitMessageBrowser({
   isExporting: boolean;
   active: boolean;
   profileVersion: string;
+  requestedGroupKey?: string | null;
+  requestedGroupSeq?: number;
 }) {
   const r = copy.results;
   const standardGroups = useMemo(
@@ -406,12 +466,31 @@ function FitMessageBrowser({
   const [activeGroupKey, setActiveGroupKey] = useState(
     visibleGroups[0]?.key ?? "",
   );
+  const [appliedRequestSeq, setAppliedRequestSeq] = useState(0);
   const [groupQuery, setGroupQuery] = useState("");
   const [query, setQuery] = useState("");
   const [page, setPage] = useState(1);
   const [result, setResult] = useState<FitPageResult | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  if (
+    requestedGroupKey &&
+    requestedGroupSeq &&
+    requestedGroupSeq !== appliedRequestSeq
+  ) {
+    setAppliedRequestSeq(requestedGroupSeq);
+    if (!groups.find((g) => g.key === requestedGroupKey)?.profileDefined) {
+      setIncludeUnknownData(true);
+    }
+    setActiveGroupKey(requestedGroupKey);
+    setGroupQuery("");
+    setQuery("");
+    setPage(1);
+    setResult(null);
+    setError(null);
+    setIsLoading(true);
+  }
 
   const activeGroup =
     visibleGroups.find((group) => group.key === activeGroupKey) ??
@@ -789,122 +868,297 @@ function Overview({
   model,
   lang,
   copy,
+  onSelectMessageGroup,
 }: {
   model: FitViewModel;
   lang: string;
   copy: FitFileViewerPageMessages;
+  onSelectMessageGroup: (groupKey: string) => void;
 }) {
   const r = copy.results;
   const unknown = r.unknown;
-  const sport =
-    [model.identity.sport, model.identity.subSport]
-      .filter(Boolean)
-      .join(" / ") ||
-    model.identity.type ||
-    unknown;
-  const heartRate =
-    model.summary.averageHeartRate == null && model.summary.maxHeartRate == null
-      ? unknown
-      : `${model.summary.averageHeartRate ?? "—"} / ${model.summary.maxHeartRate ?? "—"} bpm`;
-  const power =
-    model.summary.averagePower == null && model.summary.maxPower == null
-      ? unknown
-      : `${model.summary.averagePower ?? "—"} / ${model.summary.maxPower ?? "—"} W`;
-  const topGroups = model.groups.slice(0, 6);
+  const numFmt = useMemo(() => new Intl.NumberFormat(lang), [lang]);
+  const sportDisplay = formatSportDisplay(
+    model.identity.sport,
+    model.identity.subSport,
+    formatIdentifierLabel(model.identity.type) ?? unknown,
+  );
+  const activityTypeLabel = formatIdentifierLabel(model.identity.type);
+  const manufacturerLabel = formatIdentifierLabel(model.identity.manufacturer);
+  const productLabel = formatIdentifierLabel(model.identity.product);
+
+  const isRunningSport =
+    model.identity.sport?.toLowerCase().includes("run") ||
+    model.identity.sport?.toLowerCase().includes("walk") ||
+    model.identity.sport?.toLowerCase().includes("hik");
+
+  const avgSpeedMps =
+    model.summary.averageSpeedMps != null && model.summary.averageSpeedMps >= 0.45
+      ? model.summary.averageSpeedMps
+      : model.summary.distanceMeters != null &&
+          model.summary.timerSeconds != null &&
+          model.summary.timerSeconds > 0
+        ? model.summary.distanceMeters / model.summary.timerSeconds
+        : null;
+
+  const maxAltitudeM = useMemo(() => {
+    let maxAlt = -Infinity;
+    for (const pt of model.visualization.route3d) {
+      if (typeof pt.altitudeM === "number" && Number.isFinite(pt.altitudeM)) {
+        if (pt.altitudeM > maxAlt) maxAlt = pt.altitudeM;
+      }
+    }
+    return Number.isFinite(maxAlt) ? Math.round(maxAlt) : null;
+  }, [model.visualization.route3d]);
+
+  const distanceDetail =
+    model.summary.totalAscentMeters != null && model.summary.totalAscentMeters >= 1
+      ? `+${numFmt.format(Math.round(model.summary.totalAscentMeters))} m`
+      : model.summary.laps > 0
+        ? `${numFmt.format(model.summary.laps)} ${r.laps}`
+        : undefined;
+
+  // Conditional telemetry highlights — gracefully omit metrics missing from the file (no "Not in file" clutter)
+  const telemetryHighlights: Array<{
+    key: string;
+    icon: typeof Heart;
+    iconClass: string;
+    label: string;
+    value: string;
+    sub?: string;
+  }> = [];
+
+  if (
+    model.summary.totalAscentMeters != null &&
+    model.summary.totalAscentMeters >= 1
+  ) {
+    telemetryHighlights.push({
+      key: "ascent",
+      icon: Mountain,
+      iconClass: "text-orange-600 dark:text-orange-400",
+      label: r.elevationMetric,
+      value: `+${numFmt.format(Math.round(model.summary.totalAscentMeters))} m`,
+      sub: maxAltitudeM != null ? `${r.maximum} ${numFmt.format(maxAltitudeM)} m` : undefined,
+    });
+  }
+
+  if (avgSpeedMps != null && avgSpeedMps >= 0.45) {
+    telemetryHighlights.push({
+      key: "speedOrPace",
+      icon: Gauge,
+      iconClass: "text-emerald-600 dark:text-emerald-400",
+      label: isRunningSport ? r.paceMetric : r.speedMetric,
+      value: isRunningSport
+        ? formatPaceDisplay(avgSpeedMps)
+        : `${metersPerSecondToKilometersPerHour(avgSpeedMps).toFixed(1)} km/h`,
+    });
+  }
+
+  if (
+    model.summary.averageHeartRate != null ||
+    model.summary.maxHeartRate != null
+  ) {
+    telemetryHighlights.push({
+      key: "hr",
+      icon: Heart,
+      iconClass: "text-rose-600 dark:text-rose-400",
+      label: r.heartRate,
+      value:
+        model.summary.averageHeartRate != null && model.summary.maxHeartRate != null
+          ? `${model.summary.averageHeartRate} / ${model.summary.maxHeartRate} bpm`
+          : `${model.summary.averageHeartRate ?? model.summary.maxHeartRate} bpm`,
+    });
+  }
+
+  if (model.summary.averagePower != null || model.summary.maxPower != null) {
+    telemetryHighlights.push({
+      key: "power",
+      icon: Zap,
+      iconClass: "text-amber-600 dark:text-amber-400",
+      label: r.power,
+      value:
+        model.summary.averagePower != null && model.summary.maxPower != null
+          ? `${model.summary.averagePower} / ${model.summary.maxPower} W`
+          : `${model.summary.averagePower ?? model.summary.maxPower} W`,
+    });
+  }
+
+  const fileDetailRows: Array<{ label: string; value: string }> = [
+    { label: r.file, value: model.fileName },
+    { label: r.size, value: formatBytes(model.fileSize) },
+    ...(activityTypeLabel ? [{ label: r.type, value: activityTypeLabel }] : []),
+    ...(manufacturerLabel
+      ? [{ label: r.manufacturer, value: manufacturerLabel }]
+      : []),
+    ...(productLabel ? [{ label: r.product, value: productLabel }] : []),
+    ...(model.identity.createdAt
+      ? [
+          {
+            label: r.created,
+            value: formatDate(model.identity.createdAt, lang, unknown),
+          },
+        ]
+      : []),
+    ...(model.summary.laps > 0
+      ? [{ label: r.laps, value: numFmt.format(model.summary.laps) }]
+      : []),
+  ];
+
+  const displayGroups = useMemo(() => {
+    const standard = model.groups.filter((g) => g.profileDefined);
+    const source = standard.length > 0 ? standard : model.groups;
+    return source.slice(0, 8);
+  }, [model.groups]);
+  const maxGroupCount = Math.max(1, ...displayGroups.map((g) => g.count));
 
   return (
-    <div className="space-y-5">
-      <div className="grid gap-px overflow-hidden rounded-compact border border-neutral-200 bg-neutral-200 dark:border-border dark:bg-border sm:grid-cols-2 xl:grid-cols-4">
+    <div className="space-y-4">
+      {/* 1. Top KPI Bento Grid (4 crisp borderless surface cards) */}
+      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <Metric
           icon={Activity}
           label={r.sport}
-          value={sport}
-          detail={model.identity.type ?? undefined}
+          value={sportDisplay}
+          detail={activityTypeLabel ?? undefined}
         />
         <Metric
           icon={Timer}
           label={r.elapsed}
           value={formatDuration(model.summary.elapsedSeconds, unknown)}
-          detail={formatDate(model.summary.startedAt, lang, unknown)}
+          detail={
+            model.summary.startedAt
+              ? formatDate(model.summary.startedAt, lang, unknown)
+              : undefined
+          }
         />
         <Metric
-          icon={Activity}
+          icon={Route}
           label={r.distance}
           value={formatDistance(model.summary.distanceMeters, unknown)}
-          detail={`${new Intl.NumberFormat(lang).format(model.summary.laps)} ${r.laps}`}
+          detail={distanceDetail}
         />
         <Metric
           icon={Database}
           label={r.records}
-          value={new Intl.NumberFormat(lang).format(model.summary.records)}
-          detail={r.groupCount.replace(
-            "{count}",
-            new Intl.NumberFormat(lang).format(model.groups.length),
-          )}
+          value={numFmt.format(model.summary.records)}
+          detail={r.groupCount.replace("{count}", numFmt.format(model.groups.length))}
         />
       </div>
 
-      <div className="grid gap-5 xl:grid-cols-[minmax(0,1.25fr)_minmax(17rem,0.75fr)]">
-        <section className="overflow-hidden rounded-compact border border-neutral-200 bg-white dark:border-border dark:bg-card">
-          <div className="flex items-center justify-between gap-4 border-b border-neutral-200 px-4 py-3 dark:border-border sm:px-5">
+      {/* 2. Conditional Telemetry Highlights Strip (only populated metrics, zero empty clutter) */}
+      {telemetryHighlights.length > 0 ? (
+        <div
+          className={cn(
+            "grid gap-3",
+            telemetryHighlights.length === 1
+              ? "grid-cols-1 sm:grid-cols-2"
+              : telemetryHighlights.length === 2
+                ? "grid-cols-2"
+                : telemetryHighlights.length === 3
+                  ? "grid-cols-2 sm:grid-cols-3"
+                  : "grid-cols-2 xl:grid-cols-4",
+          )}
+        >
+          {telemetryHighlights.map((item) => {
+            const Icon = item.icon;
+            return (
+              <div
+                key={item.key}
+                className="flex items-center gap-3 rounded-2xl bg-neutral-100/65 px-4 py-3.5 dark:bg-white/[0.03]"
+              >
+                <Icon
+                  aria-hidden="true"
+                  className={cn("size-4 shrink-0", item.iconClass)}
+                />
+                <div className="min-w-0">
+                  <div className="truncate text-[11px] font-medium text-neutral-500 dark:text-neutral-400">
+                    {item.label}
+                  </div>
+                  <div className="mt-0.5 truncate font-mono text-sm font-bold tabular-nums text-neutral-950 dark:text-white">
+                    {item.value}
+                  </div>
+                  {item.sub ? (
+                    <div className="truncate font-mono text-[10px] tabular-nums text-neutral-500 dark:text-neutral-400">
+                      {item.sub}
+                    </div>
+                  ) : null}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      ) : null}
+
+      {/* 3. Two Structured Bento Cards: File Details (left) + Interactive Message Breakdown (right) */}
+      <div className="grid gap-4 xl:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)]">
+        <section className="rounded-2xl bg-neutral-100/75 p-5 dark:bg-white/[0.035]">
+          <div className="flex items-center justify-between gap-4 pb-3">
             <h3 className="text-sm font-bold text-neutral-950 dark:text-white">
               {r.overview}
             </h3>
-            <span className="font-mono text-[11px] text-neutral-500 dark:text-neutral-400">
-              {model.header.signature || unknown}
+            <span className="rounded-full bg-neutral-200/80 px-2.5 py-0.5 font-mono text-[11px] font-medium text-neutral-600 dark:bg-white/[0.08] dark:text-neutral-300">
+              {model.header.signature || ".FIT"}
             </span>
           </div>
-          <dl>
-            <DetailRow label={r.file} value={model.fileName} />
-            <DetailRow label={r.size} value={formatBytes(model.fileSize)} />
-            <DetailRow label={r.type} value={model.identity.type ?? unknown} />
-            <DetailRow
-              label={r.manufacturer}
-              value={model.identity.manufacturer ?? unknown}
-            />
-            <DetailRow
-              label={r.product}
-              value={model.identity.product ?? unknown}
-            />
-            <DetailRow
-              label={r.created}
-              value={formatDate(model.identity.createdAt, lang, unknown)}
-            />
-            <DetailRow label={r.heartRate} value={heartRate} />
-            <DetailRow label={r.power} value={power} />
+          <dl className="divide-y divide-neutral-200/70 dark:divide-white/[0.06]">
+            {fileDetailRows.map((row) => (
+              <DetailRow key={row.label} label={row.label} value={row.value} />
+            ))}
           </dl>
         </section>
 
-        <section className="rounded-compact border border-neutral-200 bg-white p-4 dark:border-border dark:bg-card sm:p-5">
-          <div className="flex items-baseline justify-between gap-4">
+        <section className="rounded-2xl bg-neutral-100/75 p-5 dark:bg-white/[0.035]">
+          <div className="flex items-center justify-between gap-4 pb-3">
             <h3 className="text-sm font-bold text-neutral-950 dark:text-white">
               {r.messages}
             </h3>
-            <span className="font-mono text-xs tabular-nums text-neutral-500 dark:text-neutral-400">
-              {new Intl.NumberFormat(lang).format(
-                model.diagnostics.totalMessages,
-              )}
+            <span className="rounded-full bg-neutral-200/80 px-2.5 py-0.5 font-mono text-[11px] font-semibold tabular-nums text-neutral-700 dark:bg-white/[0.08] dark:text-neutral-200">
+              {numFmt.format(model.diagnostics.totalMessages)}
             </span>
           </div>
-          <div className="mt-4 divide-y divide-neutral-200 border-y border-neutral-200 dark:divide-border dark:border-border">
-            {topGroups.map((group) => (
-              <div
-                key={group.key}
-                className="flex items-center justify-between gap-3 py-2.5 text-xs"
-              >
-                <span className="truncate font-mono font-semibold text-neutral-700 dark:text-neutral-200">
-                  {messageLabel(group, r)}
-                  {group.messageNumber != null ? (
-                    <span className="ml-1.5 font-normal text-neutral-500 dark:text-neutral-400">
-                      {idLabel(group.messageNumber)}
+          <div className="space-y-1.5">
+            {displayGroups.map((group) => {
+              const barPct = Math.max(
+                5,
+                Math.round(Math.sqrt(group.count / maxGroupCount) * 100),
+              );
+              return (
+                <button
+                  key={group.key}
+                  type="button"
+                  onClick={() => onSelectMessageGroup(group.key)}
+                  className="group block w-full rounded-xl px-3 py-2 text-left transition-colors hover:bg-white/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/50 dark:hover:bg-white/[0.06]"
+                >
+                  <div className="flex items-center justify-between gap-3">
+                    <span className="flex min-w-0 items-baseline gap-1.5">
+                      <span className="truncate font-mono text-xs font-semibold text-neutral-800 group-hover:text-neutral-950 dark:text-neutral-200 dark:group-hover:text-white">
+                        {messageLabel(group, r)}
+                      </span>
+                      {group.messageNumber != null ? (
+                        <span className="shrink-0 font-mono text-[10px] text-neutral-400 dark:text-neutral-500">
+                          {idLabel(group.messageNumber)}
+                        </span>
+                      ) : null}
                     </span>
-                  ) : null}
-                </span>
-                <span className="shrink-0 font-mono tabular-nums text-neutral-500 dark:text-neutral-400">
-                  {new Intl.NumberFormat(lang).format(group.count)}
-                </span>
-              </div>
-            ))}
+                    <span className="flex shrink-0 items-center gap-1.5">
+                      <span className="rounded-xs bg-neutral-200/80 px-1.5 py-0.5 font-mono text-[10px] font-semibold tabular-nums text-neutral-700 dark:bg-white/[0.08] dark:text-neutral-200">
+                        {numFmt.format(group.count)}
+                      </span>
+                      <ChevronRight
+                        aria-hidden="true"
+                        className="size-3.5 text-neutral-400 transition-transform group-hover:translate-x-0.5 group-hover:text-neutral-700 dark:text-neutral-500 dark:group-hover:text-neutral-200"
+                      />
+                    </span>
+                  </div>
+                  <div className="mt-1.5 h-1 w-full overflow-hidden rounded-full bg-neutral-200/80 dark:bg-white/[0.07]">
+                    <div
+                      className="h-full rounded-full bg-emerald-500/75 transition-all group-hover:bg-emerald-500 dark:bg-emerald-400/70 dark:group-hover:bg-emerald-400"
+                      style={{ width: `${barPct}%` }}
+                    />
+                  </div>
+                </button>
+              );
+            })}
           </div>
         </section>
       </div>
@@ -1067,7 +1321,19 @@ export function FitResultWorkbench({
   const r = copy.results;
   const passed = model.diagnostics.integrityPassed;
   const [activeTab, setActiveTab] = useState<string>(initialTab);
+  const [messageGroupRequest, setMessageGroupRequest] = useState<{
+    key: string;
+    seq: number;
+  } | null>(null);
   const workbenchRef = useRef<HTMLElement>(null);
+
+  const handleOpenMessageGroup = (groupKey: string) => {
+    setMessageGroupRequest((prev) => ({
+      key: groupKey,
+      seq: (prev?.seq ?? 0) + 1,
+    }));
+    setActiveTab("messages");
+  };
 
   useEffect(() => {
     workbenchRef.current?.focus();
@@ -1212,7 +1478,12 @@ export function FitResultWorkbench({
           value="overview"
           className="m-0 p-4 focus-visible:ring-inset sm:p-5"
         >
-          <Overview model={model} lang={lang} copy={copy} />
+          <Overview
+            model={model}
+            lang={lang}
+            copy={copy}
+            onSelectMessageGroup={handleOpenMessageGroup}
+          />
         </TabsContent>
         <TabsContent
           value="map"
@@ -1240,6 +1511,8 @@ export function FitResultWorkbench({
             isExporting={isExporting}
             active={activeTab === "messages"}
             profileVersion={model.diagnostics.sdkProfileVersion}
+            requestedGroupKey={messageGroupRequest?.key}
+            requestedGroupSeq={messageGroupRequest?.seq}
           />
         </TabsContent>
         <TabsContent

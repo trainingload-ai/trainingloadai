@@ -329,25 +329,50 @@ function createMarkerSpriteTexture(
   return texture;
 }
 
-function buildStartRingSprite(theme: RouteStudioTheme): THREE.Sprite | null {
-  const texture = createMarkerSpriteTexture((ctx, w, h) => {
-    const cx = w / 2;
-    const cy = h / 2;
-    ctx.clearRect(0, 0, w, h);
-    ctx.beginPath();
-    ctx.arc(cx, cy, 38, 0, Math.PI * 2);
-    ctx.fillStyle = theme.isDark
-      ? "rgba(15, 23, 34, 0.9)"
-      : "rgba(255, 255, 255, 0.96)";
-    ctx.fill();
-    ctx.beginPath();
-    ctx.arc(cx, cy, 28, 0, Math.PI * 2);
-    ctx.fillStyle = theme.startFillHex;
-    ctx.fill();
-    ctx.lineWidth = 12;
-    ctx.strokeStyle = theme.startStrokeHex;
-    ctx.stroke();
-  });
+function buildStartBeaconSprite(theme: RouteStudioTheme): THREE.Sprite | null {
+  const texture = createMarkerSpriteTexture(
+    (ctx, w, h) => {
+      const cx = w / 2;
+      const baseY = h - 22;
+      const headY = h / 2 - 14;
+      ctx.clearRect(0, 0, w, h);
+
+      // Subtle soft ground anchor ring
+      ctx.beginPath();
+      ctx.ellipse(cx, baseY, 15, 6.5, 0, 0, Math.PI * 2);
+      ctx.fillStyle = theme.isDark
+        ? "rgba(0, 0, 0, 0.45)"
+        : "rgba(15, 23, 42, 0.18)";
+      ctx.fill();
+
+      // Delicate vertical pin stem
+      ctx.beginPath();
+      ctx.moveTo(cx, baseY);
+      ctx.lineTo(cx, headY + 18);
+      ctx.lineWidth = 4.5;
+      ctx.lineCap = "round";
+      ctx.strokeStyle = theme.isDark ? "#F8FAFC" : theme.startStrokeHex;
+      ctx.stroke();
+
+      // Sleek minimalist beacon head: crisp outer ring -> white rim -> vibrant emerald core
+      ctx.beginPath();
+      ctx.arc(cx, headY, 22, 0, Math.PI * 2);
+      ctx.fillStyle = theme.isDark ? "#0F1722" : theme.startStrokeHex;
+      ctx.fill();
+
+      ctx.beginPath();
+      ctx.arc(cx, headY, 17.5, 0, Math.PI * 2);
+      ctx.fillStyle = "#FFFFFF";
+      ctx.fill();
+
+      ctx.beginPath();
+      ctx.arc(cx, headY, 10.5, 0, Math.PI * 2);
+      ctx.fillStyle = "#10B981";
+      ctx.fill();
+    },
+    128,
+    160,
+  );
   if (!texture) return null;
   const material = new THREE.SpriteMaterial({
     map: texture,
@@ -356,29 +381,133 @@ function buildStartRingSprite(theme: RouteStudioTheme): THREE.Sprite | null {
     sizeAttenuation: false,
   });
   const sprite = new THREE.Sprite(material);
-  sprite.scale.set(0.036, 0.036, 1);
+  sprite.center.set(0.5, 0.14);
+  sprite.scale.set(0.024, 0.03, 1);
+  sprite.renderOrder = 24;
+  return sprite;
+}
+
+function buildFinishPinSprite(theme: RouteStudioTheme): THREE.Sprite | null {
+  const texture = createMarkerSpriteTexture(
+    (ctx, w, h) => {
+      const cx = w / 2;
+      const baseY = h - 22;
+      const headY = h / 2 - 14;
+      ctx.clearRect(0, 0, w, h);
+
+      // Subtle ground anchor shadow
+      ctx.beginPath();
+      ctx.ellipse(cx, baseY, 14, 6, 0, 0, Math.PI * 2);
+      ctx.fillStyle = theme.isDark
+        ? "rgba(0, 0, 0, 0.45)"
+        : "rgba(15, 23, 42, 0.18)";
+      ctx.fill();
+
+      // Crisp pin stem
+      ctx.beginPath();
+      ctx.moveTo(cx, baseY);
+      ctx.lineTo(cx, headY + 18);
+      ctx.lineWidth = 4.5;
+      ctx.lineCap = "round";
+      ctx.strokeStyle = theme.isDark ? "#F8FAFC" : theme.startStrokeHex;
+      ctx.stroke();
+
+      // Refined double-ring accent finish beacon (distinct coral/crimson target)
+      ctx.beginPath();
+      ctx.arc(cx, headY, 22, 0, Math.PI * 2);
+      ctx.fillStyle = theme.routeOuterInkHex;
+      ctx.fill();
+
+      ctx.beginPath();
+      ctx.arc(cx, headY, 17.5, 0, Math.PI * 2);
+      ctx.fillStyle = "#FFFFFF";
+      ctx.fill();
+
+      ctx.beginPath();
+      ctx.arc(cx, headY, 12.5, 0, Math.PI * 2);
+      ctx.fillStyle = theme.routeDefaultHex;
+      ctx.fill();
+
+      ctx.beginPath();
+      ctx.arc(cx, headY, 5.2, 0, Math.PI * 2);
+      ctx.fillStyle = "#FFFFFF";
+      ctx.fill();
+    },
+    128,
+    160,
+  );
+  if (!texture) return null;
+  const material = new THREE.SpriteMaterial({
+    map: texture,
+    transparent: true,
+    depthTest: false,
+    sizeAttenuation: false,
+  });
+  const sprite = new THREE.Sprite(material);
+  sprite.center.set(0.5, 0.14);
+  sprite.scale.set(0.024, 0.03, 1);
   sprite.renderOrder = 24;
   return sprite;
 }
 
 function buildSummitSprite(theme: RouteStudioTheme): THREE.Sprite | null {
-  const texture = createMarkerSpriteTexture((ctx, w, h) => {
-    const cx = w / 2;
-    const cy = h / 2 + 8;
-    const size = 34;
-    ctx.clearRect(0, 0, w, h);
-    ctx.beginPath();
-    ctx.moveTo(cx, cy - size * 1.15);
-    ctx.lineTo(cx + size, cy + size * 0.72);
-    ctx.lineTo(cx - size, cy + size * 0.72);
-    ctx.closePath();
-    ctx.lineJoin = "miter";
-    ctx.lineWidth = 14;
-    ctx.strokeStyle = theme.summitOutlineHex;
-    ctx.stroke();
-    ctx.fillStyle = theme.summitFillHex;
-    ctx.fill();
-  });
+  const texture = createMarkerSpriteTexture(
+    (ctx, w, h) => {
+      const cx = w / 2;
+      const baseY = h - 22;
+      const headY = h / 2 - 14;
+      const r = 21;
+      ctx.clearRect(0, 0, w, h);
+
+      // Subtle ground anchor dot
+      ctx.beginPath();
+      ctx.ellipse(cx, baseY, 13, 5.5, 0, 0, Math.PI * 2);
+      ctx.fillStyle = theme.isDark
+        ? "rgba(0, 0, 0, 0.45)"
+        : "rgba(15, 23, 42, 0.16)";
+      ctx.fill();
+
+      // Delicate vertical stem
+      ctx.beginPath();
+      ctx.moveTo(cx, baseY);
+      ctx.lineTo(cx, headY + r);
+      ctx.lineWidth = 4;
+      ctx.lineCap = "round";
+      ctx.strokeStyle = theme.isDark ? "#F8FAFC" : theme.summitFillHex;
+      ctx.stroke();
+
+      // Sleek compact alpine peak diamond with clean mountain chevron inside
+      const traceDiamond = (radius: number) => {
+        ctx.beginPath();
+        ctx.moveTo(cx, headY - radius);
+        ctx.lineTo(cx + radius, headY);
+        ctx.lineTo(cx, headY + radius);
+        ctx.lineTo(cx - radius, headY);
+        ctx.closePath();
+      };
+
+      traceDiamond(r + 4);
+      ctx.fillStyle = theme.summitOutlineHex;
+      ctx.fill();
+
+      traceDiamond(r);
+      ctx.fillStyle = theme.summitFillHex;
+      ctx.fill();
+
+      // Crisp minimalist mountain-peak chevron inside diamond
+      ctx.beginPath();
+      ctx.moveTo(cx - 8.5, headY + 4.5);
+      ctx.lineTo(cx, headY - 6);
+      ctx.lineTo(cx + 8.5, headY + 4.5);
+      ctx.lineWidth = 3.8;
+      ctx.lineCap = "round";
+      ctx.lineJoin = "round";
+      ctx.strokeStyle = theme.summitOutlineHex;
+      ctx.stroke();
+    },
+    128,
+    160,
+  );
   if (!texture) return null;
   const material = new THREE.SpriteMaterial({
     map: texture,
@@ -387,7 +516,8 @@ function buildSummitSprite(theme: RouteStudioTheme): THREE.Sprite | null {
     sizeAttenuation: false,
   });
   const sprite = new THREE.Sprite(material);
-  sprite.scale.set(0.044, 0.044, 1);
+  sprite.center.set(0.5, 0.14);
+  sprite.scale.set(0.025, 0.031, 1);
   sprite.renderOrder = 25;
   return sprite;
 }
@@ -398,15 +528,15 @@ function buildScrubDotSprite(theme: RouteStudioTheme): THREE.Sprite {
     const cy = h / 2;
     ctx.clearRect(0, 0, w, h);
     ctx.beginPath();
-    ctx.arc(cx, cy, 38, 0, Math.PI * 2);
+    ctx.arc(cx, cy, 34, 0, Math.PI * 2);
     ctx.fillStyle = theme.routeOuterInkHex;
     ctx.fill();
     ctx.beginPath();
-    ctx.arc(cx, cy, 32, 0, Math.PI * 2);
+    ctx.arc(cx, cy, 28, 0, Math.PI * 2);
     ctx.fillStyle = theme.scrubRingHex;
     ctx.fill();
     ctx.beginPath();
-    ctx.arc(cx, cy, 20, 0, Math.PI * 2);
+    ctx.arc(cx, cy, 18, 0, Math.PI * 2);
     ctx.fillStyle = theme.scrubFillHex;
     ctx.fill();
   });
@@ -418,7 +548,7 @@ function buildScrubDotSprite(theme: RouteStudioTheme): THREE.Sprite {
     sizeAttenuation: false,
   });
   const sprite = new THREE.Sprite(material);
-  sprite.scale.set(0.036, 0.036, 1);
+  sprite.scale.set(0.024, 0.024, 1);
   sprite.renderOrder = 30;
   sprite.visible = false;
   return sprite;
@@ -633,15 +763,36 @@ export function buildRouteTerrainScene(options: {
   lineMaterials.push(routeMat);
   disposables.push(routeGeo, routeMat);
 
-  // 3. Semantic Markers: Start Ring (○), Summit Triangle (▲), Scrub Dot (●)
-  const markerLift = Math.max(2.4, projected.bounds.horizontalExtentM * 0.0042);
-  const startSprite = buildStartRingSprite(theme);
+  // 3. Sleek Refined Map Pins: Start Beacon, optional Finish Beacon (> 80m apart), Summit Diamond Pin, Scrub Dot
+  const markerLift = Math.max(1.2, projected.bounds.horizontalExtentM * 0.0018);
+  const startSprite = buildStartBeaconSprite(theme);
   if (startSprite && routeWorldPositions.length > 0) {
     const [sx, sy, sz] = routeWorldPositions[0];
     startSprite.position.set(sx, sy + markerLift, sz);
     scene.add(startSprite);
     if (startSprite.material.map) disposables.push(startSprite.material.map);
     disposables.push(startSprite.material);
+  }
+
+  if (projected.points.length >= 2 && routeWorldPositions.length >= 2) {
+    const firstPt = projected.points[0];
+    const lastPt = projected.points[projected.points.length - 1];
+    const startToEndDist = Math.hypot(
+      lastPt.xM - firstPt.xM,
+      lastPt.zM - firstPt.zM,
+    );
+    if (startToEndDist > 80) {
+      const finishSprite = buildFinishPinSprite(theme);
+      if (finishSprite) {
+        const [ex, ey, ez] = routeWorldPositions[routeWorldPositions.length - 1];
+        finishSprite.position.set(ex, ey + markerLift, ez);
+        scene.add(finishSprite);
+        if (finishSprite.material.map) {
+          disposables.push(finishSprite.material.map);
+        }
+        disposables.push(finishSprite.material);
+      }
+    }
   }
 
   if (
@@ -652,7 +803,7 @@ export function buildRouteTerrainScene(options: {
     const summitSprite = buildSummitSprite(theme);
     if (summitSprite) {
       const [px, py, pz] = routeWorldPositions[projected.summitIndex];
-      summitSprite.position.set(px, py + markerLift * 1.35, pz);
+      summitSprite.position.set(px, py + markerLift, pz);
       scene.add(summitSprite);
       if (summitSprite.material.map) disposables.push(summitSprite.material.map);
       disposables.push(summitSprite.material);

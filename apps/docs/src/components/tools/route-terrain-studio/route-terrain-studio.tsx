@@ -211,7 +211,7 @@ export function RouteTerrainStudio({
     fetchTerrariumHeightfield(projected, {
       resolution: 144,
       maxTiles: 16,
-      timeoutMs: 7_500,
+      timeoutMs: 15_000,
       signal: controller.signal,
     }).then((field) => {
       if (!active) return;
@@ -281,7 +281,7 @@ export function RouteTerrainStudio({
   }
 
   const theme = resolveRouteStudioTheme(themeId, colorScheme);
-  const maxExaggeration = projected.isFlat ? 2.5 : 4.5;
+  const maxExaggeration = projected.isFlat ? 6.0 : 4.5;
   const minExaggeration = 1;
   const clampedExaggeration = Math.min(
     maxExaggeration,

@@ -42,8 +42,8 @@ describe("FIT-to-RouteTerrainTrack adapter & sample FIT pipeline", () => {
     const projected = projectTrackToLocal(track!.points);
     expect(projected).not.toBeNull();
     expect(projected!.isFlat).toBe(false);
-    expect(projected!.defaultExaggeration).toBeGreaterThanOrEqual(1.5);
-    expect(projected!.defaultExaggeration).toBeLessThanOrEqual(2.5);
+    expect(projected!.defaultExaggeration).toBeGreaterThanOrEqual(1.3);
+    expect(projected!.defaultExaggeration).toBeLessThanOrEqual(1.6);
 
     const climbs = detectClimbs(track!.points);
     expect(climbs.length).toBeGreaterThanOrEqual(2);
@@ -62,8 +62,10 @@ describe("FIT-to-RouteTerrainTrack adapter & sample FIT pipeline", () => {
     const projected = projectTrackToLocal(track!.points);
     expect(projected).not.toBeNull();
     expect(projected!.isFlat).toBe(true);
-    expect(projected!.defaultExaggeration).toBe(1);
-    expect(model.visualization.verticalExaggeration).toBeLessThanOrEqual(2);
+    expect(projected!.defaultExaggeration).toBeGreaterThanOrEqual(2.5);
+    expect(projected!.defaultExaggeration).toBeLessThanOrEqual(4.0);
+    expect(model.visualization.verticalExaggeration).toBeGreaterThanOrEqual(2.5);
+    expect(model.visualization.verticalExaggeration).toBeLessThanOrEqual(4.0);
 
     const paceScale = computeRouteMetricScale(track!.points, "pace");
     expect(paceScale.available).toBe(true);

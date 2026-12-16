@@ -38,19 +38,32 @@ export function computeDefaultExaggeration(
   elevationRangeM: number,
   horizontalExtentM: number,
 ): number {
-  if (!Number.isFinite(elevationRangeM) || elevationRangeM <= 0.5) {
-    return 1;
-  }
-  // Flat routes (< 20m total relief) stay tightly capped in [1.0, 2.0] so GPS/barometer jitter never looks jagged.
-  if (elevationRangeM < FLAT_ELEVATION_THRESHOLD_M) {
-    if (elevationRangeM < 5) return 1;
-    const ratio = (elevationRangeM - 5) / (FLAT_ELEVATION_THRESHOLD_M - 5);
-    return round(clamp(1 + ratio * 0.8, 1, 2), 1);
-  }
   const safeExtent = Math.max(horizontalExtentM, 200);
-  const targetReliefRatio = 0.14;
-  const computed = (safeExtent * targetReliefRatio) / elevationRangeM;
-  return round(clamp(computed, 1.5, 2.5), 1);
+  if (!Number.isFinite(elevationRangeM) || elevationRangeM <= 0.5) {
+    return 3.5;
+  }
+
+  const reliefRatio = elevationRangeM / safeExtent;
+
+  // Low / gentle terrain (< 20m range): boost exaggeration (2.5x–4.0x)
+  // so subtle valleys, embankments, and contours show crisp sculptural depth on smooth Terrarium DEMs.
+  if (elevationRangeM < FLAT_ELEVATION_THRESHOLD_M) {
+    const t = clamp(elevationRangeM / FLAT_ELEVATION_THRESHOLD_M, 0, 1);
+    return round(clamp(3.8 - t * 1.2, 2.5, 4.0), 1);
+  }
+
+  // Medium hilly routes (20m–200m): balanced sculptural relief (1.8x–2.5x), nudging
+  // slightly higher when horizontal span is wide relative to climb height.
+  if (elevationRangeM <= 200) {
+    const t = clamp((elevationRangeM - 20) / 180, 0, 1);
+    const shallowBoost = clamp((0.025 - reliefRatio) * 8, 0, 0.25);
+    return round(clamp(2.45 - t * 0.65 + shallowBoost, 1.8, 2.5), 1);
+  }
+
+  // Steep alpine / mountain routes (> 200m): majestic natural proportion (1.3x–1.6x).
+  const t = clamp((elevationRangeM - 200) / 1000, 0, 1);
+  const ratioPenalty = clamp((reliefRatio - 0.12) * 1.5, 0, 0.2);
+  return round(clamp(1.6 - t * 0.25 - ratioPenalty, 1.3, 1.6), 1);
 }
 
 function buildBounds(xValues: number[], zValues: number[]): RouteBounds2D {
