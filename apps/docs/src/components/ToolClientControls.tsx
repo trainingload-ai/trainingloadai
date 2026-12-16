@@ -65,9 +65,7 @@ export function ToolFileDropzone({
   return (
     <div className="space-y-3">
       {label ? (
-        <div className="text-sm font-medium text-neutral-900 dark:text-white">
-          {label}
-        </div>
+        <div className="text-sm font-medium text-foreground">{label}</div>
       ) : null}
       <input
         ref={fileInputRef}
@@ -100,8 +98,10 @@ export function ToolFileDropzone({
         aria-label={dropzoneAria ?? label ?? pickStrong}
         aria-describedby={supportedId}
         className={cn(
-          "flex w-full cursor-pointer flex-col items-center justify-center gap-4 rounded-surface border border-transparent p-6 text-center transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring",
-          isDragging ? "border-brand bg-brand-soft" : "bg-card hover:bg-muted",
+          "flex w-full cursor-pointer flex-col items-center justify-center gap-3.5 rounded-surface border-0 p-6 text-center transition-[background-color,box-shadow] duration-150 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring",
+          isDragging
+            ? "bg-brand-soft ring-2 ring-brand/60"
+            : "bg-surface hover:bg-muted",
         )}
         data-dragging={isDragging}
       >
@@ -113,19 +113,19 @@ export function ToolFileDropzone({
           >
             <span
               data-slot="dropzone-icon"
-              className="grid size-12 place-items-center rounded-full bg-brand-soft text-ring"
+              className="grid size-11 place-items-center rounded-full bg-brand-soft text-brand-text"
             >
               <FileText className="size-5" />
             </span>
-            <span className="max-w-full break-all text-sm font-bold text-neutral-900 dark:text-white">
+            <span className="max-w-full break-all text-sm font-semibold text-foreground">
               {file.name}
             </span>
-            <span className="text-xs text-neutral-500 dark:text-neutral-400">
+            <span className="text-xs tabular-nums text-muted-foreground">
               {(file.size / 1024 / 1024).toFixed(2)} MB
             </span>
             <span
               data-slot="dropzone-action"
-              className="inline-flex min-h-10 items-center justify-center rounded-control bg-secondary px-3 text-sm font-semibold text-foreground"
+              className="inline-flex min-h-9 items-center justify-center rounded-control bg-card px-3.5 text-sm font-medium text-foreground shadow-card"
             >
               {replaceFileLabel ?? pickStrong}
             </span>
@@ -134,14 +134,19 @@ export function ToolFileDropzone({
           <>
             <span
               data-slot="dropzone-icon"
-              className="grid size-12 place-items-center rounded-full bg-brand-soft text-ring"
+              className={cn(
+                "grid size-11 place-items-center rounded-full transition-colors duration-150",
+                isDragging
+                  ? "bg-brand-soft text-brand-text"
+                  : "bg-card text-foreground shadow-card",
+              )}
             >
               <Upload className="size-5" />
             </span>
-            <span className="flex flex-col items-center gap-2 text-sm text-neutral-600 dark:text-neutral-300 sm:flex-row sm:flex-wrap sm:justify-center">
+            <span className="flex flex-col items-center gap-2 text-sm text-muted-foreground sm:flex-row sm:flex-wrap sm:justify-center">
               <span
                 data-slot="dropzone-action"
-                className="inline-flex min-h-10 items-center justify-center rounded-control bg-secondary px-3 text-sm font-semibold text-foreground"
+                className="inline-flex min-h-9 items-center justify-center rounded-control bg-primary px-3.5 text-sm font-medium text-primary-foreground shadow-card"
               >
                 {pickStrong}
               </span>
@@ -149,7 +154,7 @@ export function ToolFileDropzone({
             </span>
             <span
               id={supportedId}
-              className="block text-xs text-neutral-500 dark:text-neutral-400"
+              className="block text-xs text-muted-foreground"
             >
               {supported}
             </span>
@@ -159,14 +164,14 @@ export function ToolFileDropzone({
 
       {file && selectedLayout === "below" ? (
         <div className="motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-top-2">
-          <div className="flex items-center justify-between gap-3 rounded-control bg-card px-4 py-3">
+          <div className="flex items-center justify-between gap-3 rounded-card bg-card px-4 py-3 shadow-card">
             <div className="flex min-w-0 items-center gap-3">
               <FileText className="size-4 shrink-0 text-muted-foreground" />
               <div className="min-w-0">
-                <div className="break-all text-sm font-medium text-neutral-900 dark:text-white">
+                <div className="break-all text-sm font-medium text-foreground">
                   {file.name}
                 </div>
-                <div className="text-xs text-neutral-500 dark:text-neutral-400">
+                <div className="text-xs tabular-nums text-muted-foreground">
                   {(file.size / 1024 / 1024).toFixed(2)} MB
                 </div>
               </div>
@@ -178,7 +183,7 @@ export function ToolFileDropzone({
                   variant: "ghost",
                   size: "sm",
                   className:
-                    "h-8 w-8 shrink-0 p-0 text-muted-foreground hover:bg-destructive/10 hover:text-destructive pointer-coarse:min-h-12 pointer-coarse:min-w-12",
+                    "h-9 w-9 shrink-0 p-0 text-muted-foreground hover:bg-destructive/10 hover:text-destructive pointer-coarse:min-h-11 pointer-coarse:min-w-11",
                 }),
               )}
               onClick={(event) => {

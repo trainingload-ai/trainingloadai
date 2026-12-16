@@ -125,7 +125,7 @@ export function ToolSection({
       <div className="space-y-2">
         <h2 className={styles.sectionTitle}>{title}</h2>
         {description && (
-          <p className="text-sm leading-relaxed text-neutral-600 dark:text-neutral-400">
+          <p className="text-sm leading-relaxed text-muted-foreground">
             {description}
           </p>
         )}
@@ -161,13 +161,13 @@ export function ToolHowToSection({
       <div className="grid gap-3 md:grid-cols-3">
         {steps.map((step, index) => (
           <ToolCard key={`${index}-${step.title}`}>
-            <div className="mb-3 grid size-8 place-items-center rounded-compact bg-neutral-950 font-mono text-sm font-black text-white dark:bg-white dark:text-neutral-950">
+            <div className="mb-3 grid size-8 place-items-center rounded-compact bg-primary font-mono text-sm font-bold text-primary-foreground tabular-nums">
               {index + 1}
             </div>
-            <h3 className="text-base font-bold text-neutral-950 dark:text-white">
+            <h3 className="text-base font-semibold text-foreground">
               {step.title}
             </h3>
-            <p className="mt-2 text-sm leading-relaxed text-neutral-700 dark:text-neutral-300">
+            <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
               {step.body}
             </p>
           </ToolCard>
@@ -275,12 +275,12 @@ export function ToolRelatedCards({
   if (items.length === 0) return null;
 
   return (
-    <div
-      className={cn(
-        styles.bleed,
-        "bg-secondary/55 px-4 py-12 dark:bg-background md:px-6 md:py-16",
-      )}
-    >
+      <div
+        className={cn(
+          styles.bleed,
+          "bg-surface px-4 py-12 md:px-6 md:py-16",
+        )}
+      >
       <div className={styles.shell}>
         <section id={id} className={styles.section}>
           <div className="flex flex-wrap items-end justify-between gap-4">
