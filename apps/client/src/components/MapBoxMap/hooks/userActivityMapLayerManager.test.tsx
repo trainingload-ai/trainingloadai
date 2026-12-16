@@ -71,6 +71,7 @@ vi.mock("@deployment/map-engine", () => {
     getContainer() {
       return document.createElement("div");
     }
+    isSourceLoaded(id: string) { return this.ready && this.sources.has(id); }
     isStyleLoaded() {
       return this.ready;
     }
@@ -191,6 +192,20 @@ beforeEach(() => {
 });
 
 describe("activity map lifetime and route updates", () => {
+  it("reports readiness only on a rendered frame with a loaded activity source", () => {
+    state.ready = false;
+    const onRouteReady = vi.fn();
+    const props = { ...options(), onRouteReady };
+    renderHook(useActivityLayerManager, { initialProps: props });
+    const map = state.maps[0];
+    act(() => map.fire("render"));
+    act(() => map.fire("style.load"));
+    expect(onRouteReady).not.toHaveBeenCalled();
+    act(() => map.fire("render"));
+    act(() => map.fire("render"));
+    expect(onRouteReady).toHaveBeenCalledTimes(1);
+  });
+
   it("fits the complete route with a closer detail zoom while respecting provider limits", () => {
     const { rerender } = renderHook(useActivityLayerManager, {
       initialProps: { ...options(), fitBoundsMaxZoom: 17 },

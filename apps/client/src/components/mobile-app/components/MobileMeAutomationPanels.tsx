@@ -2,7 +2,7 @@
 
 import { sectionHeaderClassName } from "@/components/ui/section-header";
 
-import { useMemo, type ReactNode } from "react";
+import { useId, useMemo, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -69,24 +69,32 @@ function MobileToggle({
   detail: ReactNode;
   onCheckedChange: (checked: boolean) => void;
 }) {
+  const switchId = useId();
+  const labelId = useId();
+  const detailId = useId();
   return (
-    <div className="flex min-h-[58px] items-center gap-3 bg-card px-4 py-3">
+    <label
+      htmlFor={switchId}
+      className="flex min-h-[58px] w-full cursor-pointer items-center gap-3 bg-card px-4 py-3 active:bg-muted/65 has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-60"
+    >
       <div className="min-w-0 flex-1">
-        <div className="truncate text-mobile-headline leading-5 text-foreground">
+        <div id={labelId} className="truncate text-mobile-headline leading-5 text-foreground">
           {label}
         </div>
-        <div className="mt-1 truncate text-mobile-caption leading-4 text-muted-foreground">
+        <div id={detailId} className="mt-1 truncate text-mobile-caption leading-4 text-muted-foreground">
           {detail}
         </div>
       </div>
       <Switch
-        aria-label={typeof label === "string" ? label : undefined}
+        id={switchId}
+        aria-labelledby={labelId}
+        aria-describedby={detailId}
         checked={checked}
         disabled={disabled}
         onCheckedChange={onCheckedChange}
-        className="h-[31px] w-[51px] [&_[data-slot=switch-thumb]]:size-[27px] [&_[data-slot=switch-thumb]]:data-[state=checked]:translate-x-5"
+        className="h-[31px] w-[51px] shrink-0 [&_[data-slot=switch-thumb]]:size-[27px] [&_[data-slot=switch-thumb]]:data-[state=checked]:translate-x-5"
       />
-    </div>
+    </label>
   );
 }
 
@@ -169,7 +177,7 @@ export function MobileAutoUpdatePanel() {
         <button
           type="button"
           onClick={() => void refetch()}
-          className="min-h-24 w-full px-5 text-mobile-control text-red-500"
+          className="min-h-24 w-full px-5 text-mobile-body text-destructive"
         >
           {t("toast.updateFailed")}
         </button>

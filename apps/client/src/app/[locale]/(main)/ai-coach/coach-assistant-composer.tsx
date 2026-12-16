@@ -294,7 +294,7 @@ export function CoachComposer({
                     ? demoText("aiReadOnly")
                     : t("composer.placeholder")
                 }
-                className="max-h-28 min-h-6 min-w-0 flex-1 resize-none overflow-y-auto bg-transparent px-0 py-1 text-base leading-6 text-foreground shadow-none outline-none focus-visible:ring-0 placeholder:text-muted-foreground sm:min-h-[72px] sm:w-full sm:p-0 sm:text-sm"
+                className="max-h-28 min-h-6 min-w-0 flex-1 resize-none overflow-y-auto bg-transparent px-0 py-1 text-base leading-6 text-foreground shadow-none outline-none focus-visible:ring-0 placeholder:text-muted-foreground sm:min-h-[72px] sm:w-full sm:p-0 pc:text-sm"
               />
               <div className="flex min-w-0 items-center justify-between gap-2 sm:pt-2">
                 <div className="flex min-w-0 items-center gap-2">
@@ -327,7 +327,7 @@ export function CoachComposer({
                 placeholder={
                   demoReadOnly ? demoText("aiReadOnly") : t("chatPlaceholder")
                 }
-                className="max-h-28 min-h-6 min-w-0 w-full resize-none overflow-y-auto bg-transparent px-0 py-1 text-base leading-6 text-foreground shadow-none outline-none focus-visible:ring-0 placeholder:text-muted-foreground sm:max-h-[200px] sm:p-1 sm:text-sm"
+                className="max-h-28 min-h-6 min-w-0 w-full resize-none overflow-y-auto bg-transparent px-0 py-1 text-base leading-6 text-foreground shadow-none outline-none focus-visible:ring-0 placeholder:text-muted-foreground sm:max-h-[200px] sm:p-1 pc:text-sm"
               />
               <div className="flex min-w-0 w-full items-center justify-between gap-2">
                 <div className="flex min-w-0 items-center gap-1">

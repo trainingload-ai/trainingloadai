@@ -157,9 +157,22 @@ describe("activity analysis tab loading boundary", () => {
     expect(screen.getByRole("tab", { name: "tabs.bestIntervals" })).toBeVisible();
     expect(screen.getByRole("group", { name: "PaceChart.title" })).toBeVisible();
 
+    const power = screen.getByRole("tab", { name: "tabs.power" });
+    const scroller = screen.getByRole("tablist").parentElement!;
+    scroller.scrollLeft = 25;
+    scroller.scrollTo = vi.fn();
+    power.scrollIntoView = vi.fn();
+    vi.spyOn(scroller, "getBoundingClientRect").mockReturnValue(new DOMRect(20, 100, 300, 52));
+    vi.spyOn(power, "getBoundingClientRect").mockReturnValue(new DOMRect(300, 104, 90, 44));
+
     // Switching tabs updates active panel
     fireEvent.mouseDown(screen.getByRole("tab", { name: "tabs.power" }), { button: 0 });
     expect(screen.getByRole("tab", { name: "tabs.power" })).toHaveAttribute("aria-selected", "true");
+
+    expect(power.scrollIntoView).not.toHaveBeenCalled();
+    expect(scroller.scrollTo).toHaveBeenCalledWith({ left: 95 });
+    expect(power).toHaveClass("min-h-11", "text-mobile-body");
+    expect(screen.getByRole("tabpanel")).toHaveClass("min-h-[65dvh]");
 
     // Switching to another activity resets back to overview
     rerender(

@@ -2080,8 +2080,8 @@
       "128": "Tall",
       "180": "Extra tall"
     },
-    "moveUp": "Move up",
-    "moveDown": "Move down",
+    "moveUp": "Mover para cima",
+    "moveDown": "Mover para baixo",
     "removeChart": "Remove chart",
     "addChart": "Add chart",
     "expandChart": "Expand {metric}",

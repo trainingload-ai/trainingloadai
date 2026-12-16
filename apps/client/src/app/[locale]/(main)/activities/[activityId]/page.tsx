@@ -19,6 +19,7 @@ import {
 } from "@hugeicons/core-free-icons";
 import { HugeIcon } from "@/components/ui/huge-icon";
 import { getActivityDetailState } from "@shared/activity-detail";
+import { MobileActivitySkeleton } from "../../calendar/components/MobileActivitySkeleton";
 import { ActivityHeader } from "./components/ActivityHeader";
 import { useMobileNavigation } from "@/components/mobile-app/components/MobileNavigationProvider";
 import {
@@ -46,12 +47,15 @@ const MobileActivityDetailPageContent = dynamic(
 function ActivityDetailLoading() {
   const t = useTranslations("ActivityDetail");
   return (
-    <div className="flex min-h-[55dvh] items-center justify-center">
-      <div className="text-center">
-        <HugeIcon icon={Loading03Icon} className="mx-auto mb-4 h-8 w-8 animate-spin text-foreground" aria-hidden="true" />
-        <p className="text-sm text-muted-foreground">{t("loading")}</p>
+    <>
+      <div className="md:hidden"><MobileActivitySkeleton fullPage /></div>
+      <div className="hidden min-h-[55dvh] items-center justify-center md:flex">
+        <div className="text-center">
+          <HugeIcon icon={Loading03Icon} className="mx-auto mb-4 h-8 w-8 animate-spin text-foreground" aria-hidden="true" />
+          <p className="text-sm text-muted-foreground">{t("loading")}</p>
+        </div>
       </div>
-    </div>
+    </>
   );
 }
 

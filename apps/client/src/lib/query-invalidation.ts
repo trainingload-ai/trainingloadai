@@ -1,7 +1,42 @@
-import type { QueryClient } from "@tanstack/react-query";
+import type { QueryClient, QueryKey } from "@tanstack/react-query";
+import type { BodyMetricType } from "@/api/settings";
 import { clearActivityFeedCaches } from "@/api/v2-activities";
 import { queryKeys } from "./query-keys";
 import { invalidateActivityDetailAndAnalysisCaches } from "./activity-analysis-cache";
+
+export function invalidateProfileAndZones(client: QueryClient) {
+  return Promise.all([
+    queryKeys.root.userProfile,
+    queryKeys.root.userZones,
+    queryKeys.pace.zonesRoot(),
+    queryKeys.heartRate.zonesRoot(),
+    queryKeys.power.zonesRoot(),
+  ].map(queryKey => client.invalidateQueries({ queryKey })));
+}
+
+export async function invalidateUserMetricCaches(client: QueryClient, bodyType?: BodyMetricType) {
+  // Default metrics can feed estimates and zones across multiple sports.
+  const keys: QueryKey[] = [
+    queryKeys.root.userFitnessMetricPairs,
+    queryKeys.root.fitnessStatusMetricPair,
+    queryKeys.root.userFitnessMetricDialog,
+    queryKeys.root.userFitnessMetricEffectiveHistory,
+    queryKeys.root.userCriticalPowerHistory,
+    ["fitness-metric-manual-history"],
+    ["threshold-historical-max"],
+    queryKeys.home.v2(),
+  ];
+  if (bodyType) keys.push(queryKeys.user.bodyMetrics(bodyType));
+  if (bodyType === "WEIGHT") keys.push(["health-data"]);
+  await Promise.all([
+    invalidateProfileAndZones(client),
+    ...keys.map(queryKey => client.invalidateQueries({ queryKey })),
+    client.invalidateQueries({
+      predicate: ({ queryKey: [root] }) =>
+        typeof root === "string" && root.startsWith("metric-history-"),
+    }),
+  ]);
+}
 
 /**
  * 活动入库 / PMC 依赖侧缓存（不含导入批次自身 query）。

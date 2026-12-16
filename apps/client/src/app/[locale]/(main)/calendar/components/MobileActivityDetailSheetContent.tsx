@@ -29,6 +29,7 @@ import { queryKeys } from "@/lib/query-keys";
 import { useStore } from "@/lib/store";
 import { resolveActivityDisplayTimezone } from "@/lib/user-timezone";
 import { getLocalizedActivityTitle } from "@/lib/activity-title";
+import { MobileActivitySkeleton } from "./MobileActivitySkeleton";
 import { MobileActivityMapHero } from "./MobileActivityMapHero";
 import { getActivityDetailState } from "@shared/activity-detail";
 import { getThirdPartyProviderName } from "@deployment/provider-presentation";
@@ -41,12 +42,7 @@ const ActivityDetailAnalysis = dynamic(
       (module) => module.ActivityDetailContent,
     ),
   {
-    loading: () => (
-      <div
-        role="status"
-        className="h-24 animate-pulse rounded-control bg-surface"
-      />
-    ),
+    loading: () => <MobileActivitySkeleton />,
   },
 );
 const RPE_STARS = [2, 4, 6, 8, 10] as const;
@@ -185,7 +181,7 @@ export function MobileActivityRpeSection({ activity }: { activity: Activity }) {
                 setHoveredRpe(null);
                 mutation.mutate(null);
               }}
-              className="text-caption text-muted-foreground transition-colors hover:text-foreground disabled:opacity-40"
+              className="min-h-11 min-w-11 rounded-control px-3 text-mobile-control font-medium text-muted-foreground transition-colors hover:text-foreground active:bg-muted disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
               {t("clear")}
             </button>
@@ -222,7 +218,7 @@ export function MobileActivityRpeSection({ activity }: { activity: Activity }) {
                 mutation.mutate(value);
               }}
               aria-label={`${t("label")} ${value}/10`}
-              className="grid min-h-10 place-items-center rounded-md transition-colors hover:bg-muted/70 disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              className="grid min-h-11 place-items-center rounded-md transition-colors hover:bg-muted/70 disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
               <span className="relative inline-flex size-6 items-center justify-center">
                 {starState === "full" ? (
@@ -514,14 +510,7 @@ export function MobileActivityDetailSheetContent({
         <GenericActivityDataNotice activity={activity} />
 
         {showAnalysis && getActivityDetailState(activity).canShowEnhancedDetail ? (
-          <Suspense
-            fallback={
-              <div
-                role="status"
-                className="h-24 animate-pulse rounded-control bg-surface"
-              />
-            }
-          >
+          <Suspense fallback={<MobileActivitySkeleton />}>
             <ActivityDetailAnalysis
               key={activityId}
               activity={activity}

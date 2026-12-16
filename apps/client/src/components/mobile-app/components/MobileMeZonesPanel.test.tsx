@@ -1,5 +1,5 @@
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createDefaultZoneTemplate } from "@shared/zone-validation";
 import { BenchmarkType } from "@/api/settings";
 import { MobileZonesPanel } from "./MobileMeZonesPanel";
@@ -42,6 +42,10 @@ vi.mock("@/hooks/useUserZones", () => ({
   }),
 }));
 
+beforeEach(() => {
+  vi.stubGlobal("IntersectionObserver", class { observe() {} disconnect() {} });
+});
+
 afterEach(() => {
   cleanup();
   mocks.zonesData = [];
@@ -53,6 +57,12 @@ afterEach(() => {
 describe("MobileZonesPanel default templates and validation", () => {
   it("loads type-specific default templates for POWER, HEART_RATE, and PACE when no zones are saved", async () => {
     render(<MobileZonesPanel />);
+
+    // Segmented control uses compact iOS height with concentric radii and aria-pressed
+    const powerBtn = screen.getByRole("button", { name: "ZoneSettings.power" });
+    expect(powerBtn.parentElement).toHaveClass("h-9", "p-1", "rounded-control");
+    expect(powerBtn).toHaveClass("h-7", "text-mobile-control", "rounded-xs");
+    expect(powerBtn).toHaveAttribute("aria-pressed", "true");
 
     // Default POWER/FTP uses 0-55%
     await waitFor(() => {
@@ -86,6 +96,45 @@ describe("MobileZonesPanel default templates and validation", () => {
     });
   });
 
+  it("edits a zone in MobileFieldSheet with linked min/max wheels, color presets, keyboard name, and focus return", async () => {
+    mocks.zonesData = [
+      {
+        sportType: "CYCLING",
+        zoneType: "POWER",
+        benchmark: BenchmarkType.FTP,
+        zones: [{ name: "Z1 Recovery", min: 50, max: 52 }],
+      },
+    ];
+    render(<MobileZonesPanel />);
+
+    const rowTrigger = (await screen.findByText("Z1 Recovery")).closest("button")!;
+    fireEvent.click(rowTrigger);
+    const dialog = within(screen.getByRole("dialog"));
+
+    // Default uses wheels without number spinbuttons
+    expect(dialog.queryByRole("spinbutton")).toBeNull();
+    expect(dialog.getAllByRole("listbox")).toHaveLength(2);
+
+    // Raising min past max links max upward so min <= max always holds
+    fireEvent.click(dialog.getByRole("button", { name: "+1 Min" }));
+    fireEvent.click(dialog.getByRole("button", { name: "+1 Min" }));
+    fireEvent.click(dialog.getByRole("button", { name: "+1 Min" }));
+    expect(dialog.getByText("53 – 53 %")).toBeVisible();
+
+    // Color preset + name edit
+    fireEvent.click(dialog.getByRole("button", { name: "Color 3" }));
+    expect(dialog.getByRole("button", { name: "Color 3" })).toHaveAttribute("aria-pressed", "true");
+    fireEvent.change(dialog.getByRole("textbox", { name: "Name" }), {
+      target: { value: "Z1 Easy" },
+    });
+
+    // Save edit closes sheet and restores focus to row trigger
+    fireEvent.click(dialog.getByRole("button", { name: "UserProfile.save" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(await screen.findByText("Z1 Easy")).toBeVisible();
+    expect(screen.getAllByText("53").length).toBeGreaterThanOrEqual(2);
+  });
+
   it("validates zone bounds via validateZoneSettingInput before saving", async () => {
     mocks.zonesData = [
       {
@@ -108,10 +157,13 @@ describe("MobileZonesPanel default templates and validation", () => {
       expect(screen.getByText("0")).toBeInTheDocument();
     });
 
-    // Add a row so Save becomes enabled, while Z1 still violates PACE min >= 30%
+    // Add a row, confirm its sheet, then click the panel Save button while Z1 still violates PACE min >= 30%
     fireEvent.click(screen.getByRole("button", { name: "Add zone" }));
-    const saveButtons = screen.getAllByRole("button", { name: "Save" });
-    fireEvent.click(saveButtons[0]);
+    const sheetDialog = within(screen.getByRole("dialog"));
+    fireEvent.click(sheetDialog.getByRole("button", { name: "UserProfile.save" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
 
     expect(mocks.mutateAsync).not.toHaveBeenCalled();
     expect(mocks.toastError).toHaveBeenCalledWith(
