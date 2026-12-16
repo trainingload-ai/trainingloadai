@@ -1,32 +1,44 @@
 .scroll {
   overflow-x: auto;
-  border-radius: var(--radius);
+  border-radius: var(--tl-radius-surface);
+  background: var(--card);
+  box-shadow: var(--tl-shadow-card);
   font-variant-numeric: tabular-nums;
 }
 .scroll table {
   width: 100%;
-  font-size: 0.9rem;
+  border-collapse: collapse;
+  font-size: 0.875rem;
   white-space: nowrap;
 }
 .scroll th,
 .scroll td {
   padding: 0.65rem 1rem;
   text-align: center;
+  border-bottom: 1px solid var(--divider);
 }
-.scroll thead,
-.scroll tbody tr:nth-child(even) {
-  background: var(--muted);
+.scroll thead {
+  background: var(--surface);
+  color: var(--muted-foreground);
+  font-size: 0.8rem;
+  font-weight: 600;
 }
-.scroll tbody tr:nth-child(odd) {
-  background: var(--background);
+.scroll tbody tr:last-child :is(th, td) {
+  border-bottom: 0;
+}
+.scroll tbody tr:hover {
+  background: color-mix(in srgb, var(--foreground) 3%, transparent);
 }
 .scroll tbody th,
 .scroll th[rowspan] {
   position: sticky;
   inset-inline-start: 0;
-  background: inherit;
   text-align: start;
+  font-weight: 600;
+}
+.scroll tbody th {
+  background: var(--card);
 }
 .scroll th[rowspan] {
-  background: var(--muted);
+  background: var(--surface);
 }

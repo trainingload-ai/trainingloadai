@@ -132,10 +132,10 @@ export default async function GradePacePage({ params }: Props) {
   return (
     <ToolPageMain>
       <JsonLd id="grade-pace-structured-data" data={graph} />
-      <header className="grid gap-3">
+      <header className="mx-auto grid max-w-3xl justify-items-center gap-3 text-center">
         <nav
           aria-label={t("page.breadcrumb")}
-          className="flex flex-wrap gap-2 text-sm text-muted-foreground"
+          className="flex flex-wrap justify-center gap-2 text-xs text-muted-foreground"
         >
           <Link href="/" className="hover:underline">
             {crumbs[0].name}
@@ -150,7 +150,7 @@ export default async function GradePacePage({ params }: Props) {
         <h1 className="font-display text-3xl font-bold tracking-tight text-balance sm:text-5xl">
           {name}
         </h1>
-        <p className="max-w-3xl leading-relaxed text-muted-foreground">
+        <p className="max-w-2xl leading-relaxed text-muted-foreground">
           {t("page.subtitle")}
         </p>
       </header>
