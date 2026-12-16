@@ -13209,7 +13209,8 @@
         "reset": "Réinitialiser",
         "exportJson": "Exporter en JSON",
         "exportCsv": "Exporter le groupe en CSV",
-        "loadMore": "Afficher 100 éléments de plus"
+        "loadMore": "Afficher 100 éléments de plus",
+        "trySample": "Essayer un FIT exemple"
       },
       "errors": {
         "noFile": "Choisissez d’abord un fichier FIT.",
@@ -17083,6 +17084,97 @@
         "restHr": "Cette FC au repos sort de la plage habituelle chez l'adulte. Vérifiez la mesure avant d'utiliser le résultat.",
         "reserve": "La FC max doit être supérieure à la FC au repos pour la méthode de Karvonen."
       }
+    }
+  },
+  "routeTerrainStudio": {
+    "unavailable": "Des coordonnées GPS sont requises pour afficher le studio terrain 3D.",
+    "themes": {
+      "emeraldRidge": "Crête Émeraude",
+      "alpinePaper": "Papier Alpin",
+      "topoSurvey": "Relevé Topo"
+    },
+    "metrics": {
+      "pace": "Allure",
+      "heartRate": "Fréquence cardiaque",
+      "power": "Puissance",
+      "grade": "Pente"
+    },
+    "controls": {
+      "themeLabel": "Thème terrain",
+      "viewModeLabel": "Mode caméra",
+      "view3d": "3D Oblique",
+      "view2d": "2D Zénith",
+      "colorByLabel": "Colorer le tracé par métrique",
+      "reliefLabel": "Relief",
+      "resetView": "Réinitialiser",
+      "exportPoster": "Exporter le poster"
+    },
+    "canvas": {
+      "interactiveLabel": "Visualiseur 3D de terrain et tracé. Glissez pour pivoter, faites défiler pour zoomer.",
+      "webglUnavailable": "WebGL est indisponible dans cette session. Activez l'accélération matérielle.",
+      "terrainLoading": "Chargement DEM",
+      "terrainDemBadge": "DEM Terrarium",
+      "terrainFallbackBadge": "Grille topo locale",
+      "exaggerationBadge": "Relief ×{scale}"
+    },
+    "legend": {
+      "slow": "Lent",
+      "fast": "Rapide",
+      "low": "Bas",
+      "high": "Élevé",
+      "downhill": "Descente",
+      "steep": "Montée",
+      "uniform": "Uniforme",
+      "unavailable": "Métrique indisponible"
+    },
+    "markers": {
+      "start": "Départ",
+      "summit": "Sommet",
+      "cursor": "Curseur"
+    },
+    "profile": {
+      "title": "Profil altimétrique & télémétrie",
+      "scrubHint": "Glissez ou utilisez les flèches pour parcourir le tracé",
+      "sliderAriaLabel": "Déplacer le curseur le long du profil altimétrique",
+      "overlayLabel": "Superposition",
+      "overlayNone": "Aucune",
+      "overlayHeartRate": "FC",
+      "overlayPace": "Allure",
+      "climbBadge": "Côte #{id}",
+      "climbTooltip": "Côte #{id} : +{gain}, moy. {avgGrade}, max {maxGrade}",
+      "readoutDistance": "Distance",
+      "readoutElevation": "Altitude",
+      "readoutGrade": "Pente",
+      "readoutPace": "Allure",
+      "readoutHeartRate": "FC",
+      "readoutPower": "Puissance"
+    },
+    "poster": {
+      "modalTitle": "Exporter le poster de parcours",
+      "closeLabel": "Fermer le studio d'export",
+      "themeLabel": "Thème",
+      "aspectLabel": "Format",
+      "aspect16x9": "Paysage",
+      "aspect4x5": "Portrait",
+      "aspect9x16": "Stories",
+      "privacyTrimLabel": "Masquage vie privée",
+      "privacyTrimValue": "{meters} m à chaque bout",
+      "privacyTrimHint": "Masque les abords du départ et de l'arrivée sans modifier le fichier source.",
+      "titleLabel": "Titre du poster",
+      "titlePlaceholder": "Sortie Trail Matinale",
+      "subtitleLabel": "Sous-titre",
+      "subtitlePlaceholder": "Sport · Lieu ou date",
+      "statsLabel": "Statistiques",
+      "statsLimitHint": "Jusqu'à 4",
+      "statDistance": "Distance",
+      "statAscent": "Dénivelé +",
+      "statAvgPace": "Allure moy.",
+      "statAvgHeartRate": "FC moy.",
+      "statAvgPower": "Puiss. moy.",
+      "footerText": "Rendu en local · trainingload.ai",
+      "downloadButton": "Télécharger PNG ({width}×{height})",
+      "downloadingButton": "Rendu PNG haute résolution…",
+      "previewAlt": "Aperçu en direct du poster de parcours"
     }
   }
 }

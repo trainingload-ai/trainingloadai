@@ -31,6 +31,7 @@ export function createSiteSecurityHeaders({
   ];
   const connectSources = [
     "connect-src 'self'",
+    "https://s3.amazonaws.com/elevation-tiles-prod/terrarium/",
     ...(allowManagedApi ? ["https://api.trainingload.ai"] : []),
     ...(allowTelemetry
       ? [

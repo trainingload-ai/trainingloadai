@@ -13210,7 +13210,8 @@
         "reset": "Redefinir",
         "exportJson": "Exportar JSON",
         "exportCsv": "Exportar CSV do grupo",
-        "loadMore": "Mostrar mais 100"
+        "loadMore": "Mostrar mais 100",
+        "trySample": "Testar FIT de exemplo"
       },
       "errors": {
         "noFile": "Escolha um arquivo FIT primeiro.",
@@ -17084,6 +17085,97 @@
         "restHr": "Esta FC de repouso está fora da faixa habitual de adultos. Confira a medição antes de usar o resultado.",
         "reserve": "A FC máxima precisa ser maior que a FC de repouso no método de Karvonen."
       }
+    }
+  },
+  "routeTerrainStudio": {
+    "unavailable": "Coordenadas GPS são necessárias para renderizar o estúdio de terreno 3D.",
+    "themes": {
+      "emeraldRidge": "Crista Esmeralda",
+      "alpinePaper": "Papel Alpino",
+      "topoSurvey": "Carta Topo"
+    },
+    "metrics": {
+      "pace": "Ritmo",
+      "heartRate": "Freq. cardíaca",
+      "power": "Potência",
+      "grade": "Inclinação"
+    },
+    "controls": {
+      "themeLabel": "Tema do terreno",
+      "viewModeLabel": "Modo de câmera",
+      "view3d": "3D Oblíquo",
+      "view2d": "2D Superior",
+      "colorByLabel": "Colorir rota por métrica",
+      "reliefLabel": "Relevo",
+      "resetView": "Redefinir",
+      "exportPoster": "Exportar pôster"
+    },
+    "canvas": {
+      "interactiveLabel": "Visualizador interativo de rota em terreno 3D. Arraste para girar e role para ampliar.",
+      "webglUnavailable": "WebGL indisponível nesta sessão. Ative a aceleração de hardware para ver o terreno 3D.",
+      "terrainLoading": "Carregando DEM",
+      "terrainDemBadge": "Terrarium DEM",
+      "terrainFallbackBadge": "Grade de curvas local",
+      "exaggerationBadge": "Relevo ×{scale}"
+    },
+    "legend": {
+      "slow": "Lento",
+      "fast": "Rápido",
+      "low": "Baixo",
+      "high": "Alto",
+      "downhill": "Descida",
+      "steep": "Subida",
+      "uniform": "Uniforme",
+      "unavailable": "Métrica indisponível"
+    },
+    "markers": {
+      "start": "Início",
+      "summit": "Cume",
+      "cursor": "Cursor"
+    },
+    "profile": {
+      "title": "Perfil de elevação e telemetria",
+      "scrubHint": "Arraste ou use as setas para percorrer a rota",
+      "sliderAriaLabel": "Mover posição ao longo do perfil de elevação",
+      "overlayLabel": "Sobreposição",
+      "overlayNone": "Nenhuma",
+      "overlayHeartRate": "FC",
+      "overlayPace": "Ritmo",
+      "climbBadge": "Subida #{id}",
+      "climbTooltip": "Subida #{id}: +{gain}, média {avgGrade}, máx {maxGrade}",
+      "readoutDistance": "Distância",
+      "readoutElevation": "Elevação",
+      "readoutGrade": "Inclinação",
+      "readoutPace": "Ritmo",
+      "readoutHeartRate": "FC",
+      "readoutPower": "Potência"
+    },
+    "poster": {
+      "modalTitle": "Exportar pôster da rota",
+      "closeLabel": "Fechar estúdio de pôster",
+      "themeLabel": "Tema",
+      "aspectLabel": "Proporção",
+      "aspect16x9": "Paisagem",
+      "aspect4x5": "Retrato",
+      "aspect9x16": "Stories",
+      "privacyTrimLabel": "Recorte de privacidade",
+      "privacyTrimValue": "{meters} m por ponta",
+      "privacyTrimHint": "Oculta as áreas de início e fim sem modificar o arquivo original.",
+      "titleLabel": "Título do pôster",
+      "titlePlaceholder": "Corrida em trilha",
+      "subtitleLabel": "Subtítulo",
+      "subtitlePlaceholder": "Esporte · Local ou data",
+      "statsLabel": "Métricas resumidas",
+      "statsLimitHint": "Até 4",
+      "statDistance": "Distância",
+      "statAscent": "Ganho elev.",
+      "statAvgPace": "Ritmo médio",
+      "statAvgHeartRate": "FC média",
+      "statAvgPower": "Potência média",
+      "footerText": "Renderizado localmente · trainingload.ai",
+      "downloadButton": "Baixar PNG ({width}×{height})",
+      "downloadingButton": "Renderizando PNG em alta resolução…",
+      "previewAlt": "Pré-visualização ao vivo do pôster da rota"
     }
   }
 }

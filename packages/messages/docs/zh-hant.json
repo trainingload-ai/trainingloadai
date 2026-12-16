@@ -12906,7 +12906,8 @@
         "reset": "重設",
         "exportJson": "匯出 JSON",
         "exportCsv": "匯出此群組 CSV",
-        "loadMore": "再顯示 100 筆"
+        "loadMore": "再顯示 100 筆",
+        "trySample": "體驗範例 FIT"
       },
       "errors": {
         "noFile": "請先選擇 FIT 檔案。",
@@ -16773,5 +16774,96 @@
     "health": "{count} 筆健康記錄",
     "network": "無法連線至檔案處理服務，請稍後重試。",
     "failed": "無法讀取檔案（{status}）。"
+  },
+  "routeTerrainStudio": {
+    "unavailable": "需要 GPS 軌跡座標才能渲染 3D 地形路線工作室。",
+    "themes": {
+      "emeraldRidge": "翠影山脊",
+      "alpinePaper": "阿爾卑斯紙感",
+      "topoSurvey": "等高線測繪"
+    },
+    "metrics": {
+      "pace": "配速",
+      "heartRate": "心率",
+      "power": "功率",
+      "grade": "坡度"
+    },
+    "controls": {
+      "themeLabel": "地形主題",
+      "viewModeLabel": "相機視角",
+      "view3d": "3D 斜視",
+      "view2d": "2D 俯視",
+      "colorByLabel": "依指標著色路線",
+      "reliefLabel": "起伏",
+      "resetView": "重設視角",
+      "exportPoster": "匯出海報"
+    },
+    "canvas": {
+      "interactiveLabel": "互動式 3D 地形路線檢視。拖曳旋轉、滾輪縮放、右鍵平移。",
+      "webglUnavailable": "目前瀏覽器環境無法使用 WebGL，請啟用硬體加速後檢視 3D 地形。",
+      "terrainLoading": "載入 DEM 地形",
+      "terrainDemBadge": "Terrarium 真實地形",
+      "terrainFallbackBadge": "本機等高線網格",
+      "exaggerationBadge": "起伏 ×{scale}"
+    },
+    "legend": {
+      "slow": "慢",
+      "fast": "快",
+      "low": "低",
+      "high": "高",
+      "downhill": "下坡",
+      "steep": "爬坡",
+      "uniform": "均勻",
+      "unavailable": "無指標資料"
+    },
+    "markers": {
+      "start": "起點",
+      "summit": "最高點",
+      "cursor": "目前位置"
+    },
+    "profile": {
+      "title": "海拔與遙測剖面",
+      "scrubHint": "拖曳或按方向鍵沿路線連動檢視",
+      "sliderAriaLabel": "沿海拔剖面拖動檢視路線位置",
+      "overlayLabel": "疊加指標",
+      "overlayNone": "無疊加",
+      "overlayHeartRate": "心率",
+      "overlayPace": "配速",
+      "climbBadge": "爬坡 #{id}",
+      "climbTooltip": "爬坡 #{id}：爬升 +{gain}，均坡 {avgGrade}，最陡 {maxGrade}",
+      "readoutDistance": "距離",
+      "readoutElevation": "海拔",
+      "readoutGrade": "坡度",
+      "readoutPace": "配速",
+      "readoutHeartRate": "心率",
+      "readoutPower": "功率"
+    },
+    "poster": {
+      "modalTitle": "匯出路線海報",
+      "closeLabel": "關閉海報匯出視窗",
+      "themeLabel": "主題風格",
+      "aspectLabel": "畫面比例",
+      "aspect16x9": "橫向分享",
+      "aspect4x5": "直式貼文",
+      "aspect9x16": "限時動態",
+      "privacyTrimLabel": "隱私裁切",
+      "privacyTrimValue": "首尾各隱藏 {meters} 公尺",
+      "privacyTrimHint": "自動隱藏起終點附近軌跡，不修改原始檔案。",
+      "titleLabel": "海報標題",
+      "titlePlaceholder": "山地越野跑",
+      "subtitleLabel": "副標題",
+      "subtitlePlaceholder": "運動類型 · 地點或日期",
+      "statsLabel": "摘要數據",
+      "statsLimitHint": "最多 4 項",
+      "statDistance": "距離",
+      "statAscent": "總爬升",
+      "statAvgPace": "平均配速",
+      "statAvgHeartRate": "平均心率",
+      "statAvgPower": "平均功率",
+      "footerText": "本機離線渲染 · trainingload.ai",
+      "downloadButton": "下載高畫質 PNG ({width}×{height})",
+      "downloadingButton": "正在渲染高畫質 PNG…",
+      "previewAlt": "路線海報即時預覽"
+    }
   }
 }

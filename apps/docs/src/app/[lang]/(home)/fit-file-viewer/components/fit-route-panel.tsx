@@ -1,27 +1,24 @@
 "use client";
 
 import dynamic from "next/dynamic";
+import { useMemo } from "react";
 import { Map as MapIcon, Mountain } from "lucide-react";
+import { fitViewModelToRouteTerrainTrack } from "../fit-route-adapter";
 import type { FitFileViewerPageMessages } from "../fit-view-copy";
 import type { FitViewModel } from "../fit-view-model";
 
-const ActivityRoute3D = dynamic(
+const RouteTerrainStudio = dynamic(
   () =>
-    import("@/components/tools/activity-route-3d").then(
-      (module) => module.ActivityRoute3D,
+    import("@/components/tools/route-terrain-studio").then(
+      (module) => module.RouteTerrainStudio,
     ),
   {
     ssr: false,
     loading: () => (
-      <div className="h-[320px] animate-pulse rounded-compact border border-neutral-200 bg-neutral-100 motion-reduce:animate-none dark:border-border dark:bg-white/[0.035] sm:h-[460px]" />
+      <div className="h-[460px] animate-pulse rounded-compact border border-neutral-200 bg-neutral-100 motion-reduce:animate-none dark:border-border dark:bg-white/[0.035] sm:h-[620px]" />
     ),
   },
 );
-
-function routeSport(model: FitViewModel) {
-  const sport = model.identity.sport?.toLowerCase() ?? "";
-  return sport.includes("run") ? "RUN" : sport.toUpperCase();
-}
 
 function elevationRange(model: FitViewModel, lang: string, unknown: string) {
   const altitudes = model.visualization.route3d
@@ -42,9 +39,9 @@ export function FitRoutePanel({
   copy: FitFileViewerPageMessages;
 }) {
   const r = copy.results;
-  const points = model.visualization.route3d;
+  const track = useMemo(() => fitViewModelToRouteTerrainTrack(model), [model]);
 
-  if (points.length < 2) {
+  if (!track || track.points.length < 2) {
     return (
       <section className="grid min-h-80 place-items-center rounded-compact border border-dashed border-neutral-300 bg-neutral-50/50 p-8 text-center dark:border-border dark:bg-white/[0.02]">
         <div className="max-w-md">
@@ -83,7 +80,7 @@ export function FitRoutePanel({
               {r.routePoints}
             </dt>
             <dd className="mt-1 font-mono font-semibold tabular-nums text-neutral-900 dark:text-neutral-100">
-              {new Intl.NumberFormat(lang).format(points.length)}
+              {new Intl.NumberFormat(lang).format(track.points.length)}
             </dd>
           </div>
           <div>
@@ -98,21 +95,7 @@ export function FitRoutePanel({
         </dl>
       </div>
 
-      <ActivityRoute3D
-        points={points}
-        sport={routeSport(model)}
-        verticalExaggeration={model.visualization.verticalExaggeration}
-        labels={{
-          reset: r.resetView,
-          slow: r.slow,
-          fast: r.fast,
-          unavailable: r.mapUnavailable,
-          elevationScale: r.elevationScale,
-          interactiveLabel: r.mapInteractive,
-          speedUnavailable: r.speedUnavailable,
-          speedUniform: r.speedUniform,
-        }}
-      />
+      <RouteTerrainStudio track={track} lang={lang} />
     </section>
   );
 }

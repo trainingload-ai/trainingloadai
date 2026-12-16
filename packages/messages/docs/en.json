@@ -13129,7 +13129,8 @@
         "reset": "Reset",
         "exportJson": "Export JSON",
         "exportCsv": "Export group CSV",
-        "loadMore": "Show 100 more"
+        "loadMore": "Show 100 more",
+        "trySample": "Try sample FIT"
       },
       "errors": {
         "noFile": "Choose a FIT file first.",
@@ -20638,23 +20639,49 @@
             "banner": "Intermediate times for ages 20–35 · Men 13:55 (4:38/km) · Women 16:15 (5:25/km) · Beginner range 19–22 min",
             "maleTitle": "MALE 3K STANDARDS (MM:SS)",
             "femaleTitle": "FEMALE 3K STANDARDS (MM:SS)",
-            "headers": ["AGE", "BEG", "NOV", "INT", "ADV", "ELITE"],
+            "headers": [
+              "AGE",
+              "BEG",
+              "NOV",
+              "INT",
+              "ADV",
+              "ELITE"
+            ],
             "legend": "BEG = Beginner · NOV = Novice · INT = Intermediate · ADV = Advanced · Free printable reference"
           },
           "og": {
             "kicker": "RUNNING STANDARDS",
-            "title": ["Average 3K Time", "By Age & Gender"],
+            "title": [
+              "Average 3K Time",
+              "By Age & Gender"
+            ],
             "description": "1.86 miles (7.5 laps) · Good 3000m times & VDOT",
             "screenTitle": "400m lap pace and 3K finish time",
             "resultLabel": "INTERMEDIATE STANDARD",
             "metric": "13:55",
             "unit": "MEN · 20–35",
             "detail": "Women 16:15 · 7.5 laps on a 400m track",
-            "tabs": ["1.86 MI", "400M LAPS", "VDOT"],
+            "tabs": [
+              "1.86 MI",
+              "400M LAPS",
+              "VDOT"
+            ],
             "paceRows": [
-              ["2:24/lap", "18:00", 0.81],
-              ["2:00/lap", "15:00", 0.675],
-              ["1:36/lap", "12:00", 0.54]
+              [
+                "2:24/lap",
+                "18:00",
+                0.81
+              ],
+              [
+                "2:00/lap",
+                "15:00",
+                0.675
+              ],
+              [
+                "1:36/lap",
+                "12:00",
+                0.54
+              ]
             ]
           }
         }
@@ -26563,5 +26590,96 @@
         "label": "Karvonen and colleagues on training heart rate"
       }
     ]
+  },
+  "routeTerrainStudio": {
+    "unavailable": "GPS track coordinates are required to render the 3D terrain studio.",
+    "themes": {
+      "emeraldRidge": "Emerald Ridge",
+      "alpinePaper": "Alpine Paper",
+      "topoSurvey": "Topo Survey"
+    },
+    "metrics": {
+      "pace": "Pace",
+      "heartRate": "Heart Rate",
+      "power": "Power",
+      "grade": "Grade"
+    },
+    "controls": {
+      "themeLabel": "Terrain theme",
+      "viewModeLabel": "Camera view mode",
+      "view3d": "3D Oblique",
+      "view2d": "2D Top-Down",
+      "colorByLabel": "Color route by metric",
+      "reliefLabel": "Relief",
+      "resetView": "Reset view",
+      "exportPoster": "Export Poster"
+    },
+    "canvas": {
+      "interactiveLabel": "Interactive 3D topographic terrain route viewer. Drag to orbit, scroll to zoom, and right-drag to pan.",
+      "webglUnavailable": "WebGL is unavailable in this browser session. Enable hardware acceleration to inspect the 3D terrain view.",
+      "terrainLoading": "Loading DEM",
+      "terrainDemBadge": "Terrarium DEM",
+      "terrainFallbackBadge": "Local Contour Grid",
+      "exaggerationBadge": "Relief ×{scale}"
+    },
+    "legend": {
+      "slow": "Slow",
+      "fast": "Fast",
+      "low": "Low",
+      "high": "High",
+      "downhill": "Descent",
+      "steep": "Climb",
+      "uniform": "Uniform",
+      "unavailable": "Metric unavailable"
+    },
+    "markers": {
+      "start": "Start",
+      "summit": "Summit",
+      "cursor": "Cursor"
+    },
+    "profile": {
+      "title": "Elevation & telemetry profile",
+      "scrubHint": "Drag or use arrow keys to inspect along route",
+      "sliderAriaLabel": "Scrub route position along elevation profile",
+      "overlayLabel": "Telemetry overlay",
+      "overlayNone": "None",
+      "overlayHeartRate": "Heart Rate",
+      "overlayPace": "Pace",
+      "climbBadge": "Climb #{id}",
+      "climbTooltip": "Climb #{id}: +{gain}, avg {avgGrade}, max {maxGrade}",
+      "readoutDistance": "Distance",
+      "readoutElevation": "Elevation",
+      "readoutGrade": "Grade",
+      "readoutPace": "Pace",
+      "readoutHeartRate": "Heart Rate",
+      "readoutPower": "Power"
+    },
+    "poster": {
+      "modalTitle": "Export Route Poster",
+      "closeLabel": "Close poster export studio",
+      "themeLabel": "Theme",
+      "aspectLabel": "Aspect ratio",
+      "aspect16x9": "Landscape",
+      "aspect4x5": "Portrait",
+      "aspect9x16": "Stories",
+      "privacyTrimLabel": "Privacy trim",
+      "privacyTrimValue": "{meters} m each end",
+      "privacyTrimHint": "Hides start and finish neighborhoods without modifying your source file.",
+      "titleLabel": "Poster title",
+      "titlePlaceholder": "Morning Ridge Run",
+      "subtitleLabel": "Subtitle",
+      "subtitlePlaceholder": "Trail Running · Location or date",
+      "statsLabel": "Summary stats",
+      "statsLimitHint": "Up to 4",
+      "statDistance": "Distance",
+      "statAscent": "Elev Gain",
+      "statAvgPace": "Avg Pace",
+      "statAvgHeartRate": "Avg HR",
+      "statAvgPower": "Avg Power",
+      "footerText": "Rendered locally · trainingload.ai",
+      "downloadButton": "Download PNG ({width}×{height})",
+      "downloadingButton": "Rendering high-res PNG…",
+      "previewAlt": "Live preview of the exported route poster"
+    }
   }
 }

@@ -12920,7 +12920,8 @@
         "reset": "重置",
         "exportJson": "导出 JSON",
         "exportCsv": "导出该分组 CSV",
-        "loadMore": "再显示 100 条"
+        "loadMore": "再显示 100 条",
+        "trySample": "体验示例 FIT"
       },
       "errors": {
         "noFile": "请先选择一个 FIT 文件。",
@@ -16790,5 +16791,96 @@
     "health": "{count} 条健康记录",
     "network": "无法连接文件处理服务，请稍后重试。",
     "failed": "无法读取文件（{status}）。"
+  },
+  "routeTerrainStudio": {
+    "unavailable": "需要 GPS 轨迹坐标才能渲染 3D 地形路线工作室。",
+    "themes": {
+      "emeraldRidge": "翠影山脊",
+      "alpinePaper": "阿尔卑斯纸感",
+      "topoSurvey": "等高线测绘"
+    },
+    "metrics": {
+      "pace": "配速",
+      "heartRate": "心率",
+      "power": "功率",
+      "grade": "坡度"
+    },
+    "controls": {
+      "themeLabel": "地形主题",
+      "viewModeLabel": "相机视角",
+      "view3d": "3D 斜视",
+      "view2d": "2D 俯视",
+      "colorByLabel": "按指标着色路线",
+      "reliefLabel": "起伏",
+      "resetView": "重置视角",
+      "exportPoster": "导出海报"
+    },
+    "canvas": {
+      "interactiveLabel": "交互式 3D 地形路线视图。拖拽旋转，滚轮缩放，右键平移。",
+      "webglUnavailable": "当前浏览器环境不可用 WebGL，请启用硬件加速后查看 3D 地形。",
+      "terrainLoading": "加载 DEM 地形",
+      "terrainDemBadge": "Terrarium 真实地形",
+      "terrainFallbackBadge": "本地等高线网格",
+      "exaggerationBadge": "起伏 ×{scale}"
+    },
+    "legend": {
+      "slow": "慢",
+      "fast": "快",
+      "low": "低",
+      "high": "高",
+      "downhill": "下坡",
+      "steep": "爬坡",
+      "uniform": "均匀",
+      "unavailable": "暂无指标数据"
+    },
+    "markers": {
+      "start": "起点",
+      "summit": "最高点",
+      "cursor": "当前位置"
+    },
+    "profile": {
+      "title": "海拔与遥测剖面",
+      "scrubHint": "拖拽或按方向键沿路线联动查看",
+      "sliderAriaLabel": "沿海拔剖面拖动查看路线位置",
+      "overlayLabel": "叠加指标",
+      "overlayNone": "无叠加",
+      "overlayHeartRate": "心率",
+      "overlayPace": "配速",
+      "climbBadge": "爬坡 #{id}",
+      "climbTooltip": "爬坡 #{id}：爬升 +{gain}，均坡 {avgGrade}，最陡 {maxGrade}",
+      "readoutDistance": "距离",
+      "readoutElevation": "海拔",
+      "readoutGrade": "坡度",
+      "readoutPace": "配速",
+      "readoutHeartRate": "心率",
+      "readoutPower": "功率"
+    },
+    "poster": {
+      "modalTitle": "导出路线海报",
+      "closeLabel": "关闭海报导出窗口",
+      "themeLabel": "主题风格",
+      "aspectLabel": "画面比例",
+      "aspect16x9": "横屏分享",
+      "aspect4x5": "竖版图文",
+      "aspect9x16": "快拍竖屏",
+      "privacyTrimLabel": "隐私裁剪",
+      "privacyTrimValue": "首尾各隐藏 {meters} 米",
+      "privacyTrimHint": "自动隐藏起终点附近轨迹，不修改原始活动文件。",
+      "titleLabel": "海报标题",
+      "titlePlaceholder": "山地越野跑",
+      "subtitleLabel": "副标题",
+      "subtitlePlaceholder": "运动类型 · 地点或日期",
+      "statsLabel": "核心数据",
+      "statsLimitHint": "最多 4 项",
+      "statDistance": "距离",
+      "statAscent": "累计爬升",
+      "statAvgPace": "平均配速",
+      "statAvgHeartRate": "平均心率",
+      "statAvgPower": "平均功率",
+      "footerText": "本地离线渲染 · trainingload.ai",
+      "downloadButton": "下载高清 PNG ({width}×{height})",
+      "downloadingButton": "正在渲染高清 PNG…",
+      "previewAlt": "路线海报实时预览"
+    }
   }
 }

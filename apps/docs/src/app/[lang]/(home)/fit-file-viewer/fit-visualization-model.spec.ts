@@ -27,10 +27,13 @@ describe("FIT viewer visualization model", () => {
     const result = buildFitVisualization(records);
 
     expect(result.route3d).toHaveLength(2);
+    expect(result.route3d[0].lat).toBeCloseTo(31.2304, 4);
+    expect(result.route3d[0].lon).toBeCloseTo(121.4737, 4);
     expect(result.route3d[1].xM).toBeGreaterThan(result.route3d[0].xM);
     expect(result.route3d[1].zM).toBeLessThan(result.route3d[0].zM);
     expect(result.route3d.map((point) => point.speedMps)).toEqual([2, 2]);
-    expect(result.verticalExaggeration).toBeGreaterThanOrEqual(2);
+    // 4m flat elevation range stays capped at 1x instead of jagged 8x exaggeration
+    expect(result.verticalExaggeration).toBe(1);
   });
 
   it("exposes available record metrics and falls back without a route", () => {

@@ -12862,7 +12862,8 @@
         "reset": "リセット",
         "exportJson": "JSONを書き出す",
         "exportCsv": "このグループをCSVで書き出す",
-        "loadMore": "さらに100件表示"
+        "loadMore": "さらに100件表示",
+        "trySample": "サンプル FIT を試す"
       },
       "errors": {
         "noFile": "先にFITファイルを選択してください。",
@@ -16772,6 +16773,97 @@
       "CYCLING": "バイク",
       "SWIM": "スイム",
       "STRETCHING": "モビリティ"
+    }
+  },
+  "routeTerrainStudio": {
+    "unavailable": "3D 地形スタジオを表示するには GPS 座標データが必要です。",
+    "themes": {
+      "emeraldRidge": "エメラルド稜線",
+      "alpinePaper": "アルパイン紙面",
+      "topoSurvey": "等高線測量図"
+    },
+    "metrics": {
+      "pace": "ペース",
+      "heartRate": "心拍数",
+      "power": "パワー",
+      "grade": "勾配"
+    },
+    "controls": {
+      "themeLabel": "地形テーマ",
+      "viewModeLabel": "カメラ視点",
+      "view3d": "3D 斜視",
+      "view2d": "2D 真上",
+      "colorByLabel": "指標でルートを色分け",
+      "reliefLabel": "起伏",
+      "resetView": "視点をリセット",
+      "exportPoster": "ポスター出力"
+    },
+    "canvas": {
+      "interactiveLabel": "インタラクティブ 3D 地形ルートビュー。ドラッグで回転、スクロールで拡大縮小できます。",
+      "webglUnavailable": "このブラウザ環境では WebGL を利用できません。ハードウェアアクセラレーションを有効にしてください。",
+      "terrainLoading": "DEM 読込中",
+      "terrainDemBadge": "Terrarium DEM",
+      "terrainFallbackBadge": "ローカル等高線グリッド",
+      "exaggerationBadge": "起伏 ×{scale}"
+    },
+    "legend": {
+      "slow": "遅い",
+      "fast": "速い",
+      "low": "低",
+      "high": "高",
+      "downhill": "下り",
+      "steep": "登り",
+      "uniform": "一定",
+      "unavailable": "データなし"
+    },
+    "markers": {
+      "start": "スタート",
+      "summit": "最高地点",
+      "cursor": "現在位置"
+    },
+    "profile": {
+      "title": "標高・テレメトリプロファイル",
+      "scrubHint": "ドラッグまたは矢印キーでルート上を移動",
+      "sliderAriaLabel": "標高プロファイルに沿ってルート位置を操作",
+      "overlayLabel": "オーバーレイ指標",
+      "overlayNone": "なし",
+      "overlayHeartRate": "心拍数",
+      "overlayPace": "ペース",
+      "climbBadge": "登坂 #{id}",
+      "climbTooltip": "登坂 #{id}: 獲得 +{gain}、平均 {avgGrade}、最大 {maxGrade}",
+      "readoutDistance": "距離",
+      "readoutElevation": "標高",
+      "readoutGrade": "勾配",
+      "readoutPace": "ペース",
+      "readoutHeartRate": "心拍数",
+      "readoutPower": "パワー"
+    },
+    "poster": {
+      "modalTitle": "ルートポスターを書き出す",
+      "closeLabel": "ポスター作成モーダルを閉じる",
+      "themeLabel": "テーマ",
+      "aspectLabel": "アスペクト比",
+      "aspect16x9": "横長",
+      "aspect4x5": "縦長投稿",
+      "aspect9x16": "ストーリーズ",
+      "privacyTrimLabel": "プライバシー保護トリム",
+      "privacyTrimValue": "前後各 {meters} m 非表示",
+      "privacyTrimHint": "元ファイルを変更せず、発着地点付近を非表示にします。",
+      "titleLabel": "タイトル",
+      "titlePlaceholder": "モーニング・トレイルラン",
+      "subtitleLabel": "サブタイトル",
+      "subtitlePlaceholder": "種目・場所または日付",
+      "statsLabel": "サマリー指標",
+      "statsLimitHint": "最大 4 項目",
+      "statDistance": "距離",
+      "statAscent": "獲得標高",
+      "statAvgPace": "平均ペース",
+      "statAvgHeartRate": "平均心拍",
+      "statAvgPower": "平均パワー",
+      "footerText": "ローカル生成 · trainingload.ai",
+      "downloadButton": "PNG をダウンロード ({width}×{height})",
+      "downloadingButton": "高解像度 PNG を生成中…",
+      "previewAlt": "ルートポスターのライブプレビュー"
     }
   }
 }

@@ -10,6 +10,7 @@ import {
   Github,
   Loader2,
   Map as MapIcon,
+  Mountain,
   RotateCcw,
   ShieldCheck,
 } from "lucide-react";
@@ -37,6 +38,7 @@ import {
   type FitWorkerRequestPayload,
   type FitWorkerResponse,
 } from "./fit-view-model";
+import { createScenicSampleFitFile } from "./sample-fit-generator";
 
 type PendingWorkerRequest = {
   resolve: (response: FitWorkerResponse) => void;
@@ -61,6 +63,7 @@ function UploadWorkspace({
   copy,
   onFileChange,
   onInspect,
+  onTrySample,
   onReset,
 }: {
   file: File | null;
@@ -69,6 +72,7 @@ function UploadWorkspace({
   copy: FitFileViewerPageMessages;
   onFileChange: (file: File | null) => void;
   onInspect: () => void;
+  onTrySample: () => void;
   onReset: () => void;
 }) {
   return (
@@ -115,32 +119,43 @@ function UploadWorkspace({
             </div>
           ) : null}
 
-          <div className="mt-3 flex flex-wrap items-center justify-end gap-1.5">
-            {file ? (
-              <ToolActionButton
-                intent="quiet"
-                type="button"
-                onClick={onReset}
-                disabled={isParsing}
-              >
-                <RotateCcw aria-hidden="true" className="size-3.5" />
-                {copy.buttons.reset}
-              </ToolActionButton>
-            ) : null}
+          <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
             <ToolActionButton
-              intent="primary"
+              intent="quiet"
               type="button"
-              disabled={!file || isParsing}
-              aria-busy={isParsing}
-              onClick={onInspect}
+              onClick={onTrySample}
+              disabled={isParsing}
             >
-              {isParsing ? (
-                <Loader2 aria-hidden="true" className="size-3.5 animate-spin" />
-              ) : (
-                <FileSearch aria-hidden="true" className="size-3.5" />
-              )}
-              {isParsing ? copy.buttons.inspecting : copy.buttons.inspect}
+              <Mountain aria-hidden="true" className="size-3.5" />
+              {copy.buttons.trySample}
             </ToolActionButton>
+            <div className="flex flex-wrap items-center justify-end gap-1.5">
+              {file ? (
+                <ToolActionButton
+                  intent="quiet"
+                  type="button"
+                  onClick={onReset}
+                  disabled={isParsing}
+                >
+                  <RotateCcw aria-hidden="true" className="size-3.5" />
+                  {copy.buttons.reset}
+                </ToolActionButton>
+              ) : null}
+              <ToolActionButton
+                intent="primary"
+                type="button"
+                disabled={!file || isParsing}
+                aria-busy={isParsing}
+                onClick={onInspect}
+              >
+                {isParsing ? (
+                  <Loader2 aria-hidden="true" className="size-3.5 animate-spin" />
+                ) : (
+                  <FileSearch aria-hidden="true" className="size-3.5" />
+                )}
+                {isParsing ? copy.buttons.inspecting : copy.buttons.inspect}
+              </ToolActionButton>
+            </div>
           </div>
         </div>
 
@@ -202,6 +217,7 @@ export function FitFileViewerClient({ lang }: { lang: string }) {
   const copy = t.raw("page") as FitFileViewerPageMessages;
   const [file, setFile] = useState<File | null>(null);
   const [model, setModel] = useState<FitViewModel | null>(null);
+  const [initialTab, setInitialTab] = useState<"overview" | "map">("overview");
   const [isParsing, setIsParsing] = useState(false);
   const [isExporting, setIsExporting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -304,6 +320,7 @@ export function FitFileViewerClient({ lang }: { lang: string }) {
     requestVersion.current += 1;
     setFile(null);
     setModel(null);
+    setInitialTab("overview");
     setError(null);
     setIsParsing(false);
     setIsExporting(false);
@@ -347,64 +364,83 @@ export function FitFileViewerClient({ lang }: { lang: string }) {
     [copy.errors.extension, copy.errors.tooLarge, stopWorker],
   );
 
-  const inspectFile = useCallback(async () => {
-    const startedAt = performance.now();
-    const version = requestVersion.current + 1;
-    requestVersion.current = version;
-    trackToolEvent("tool_started", "fit_file_viewer", {
-      action: "inspect_file",
-      ...fileAnalyticsProperties(file),
-    });
-    if (!file) {
-      setError(copy.errors.noFile);
-      trackToolEvent("tool_failed", "fit_file_viewer", {
-        action: "inspect_file",
-        error_code: "file_missing",
+  const inspectTargetFile = useCallback(
+    async (
+      targetFile: File | null,
+      options: { action?: string; defaultTab?: "overview" | "map" } = {},
+    ) => {
+      const action = options.action ?? "inspect_file";
+      const startedAt = performance.now();
+      const version = requestVersion.current + 1;
+      requestVersion.current = version;
+      trackToolEvent("tool_started", "fit_file_viewer", {
+        action,
+        ...fileAnalyticsProperties(targetFile),
       });
-      return;
-    }
-    setError(null);
-    setIsParsing(true);
-    setModel(null);
-    try {
-      const buffer = await file.arrayBuffer();
-      if (requestVersion.current !== version) return;
-      const response = await requestWorker<
-        Extract<FitWorkerResponse, { type: "parsed" }>
-      >(
-        {
-          type: "parse",
-          fileName: file.name,
-          fileSize: file.size,
-          buffer,
-        },
-        [buffer],
-      );
-      if (requestVersion.current !== version) return;
-      setModel(response.model);
-      trackToolEvent("tool_completed", "fit_file_viewer", {
-        action: "inspect_file",
-        duration_ms: elapsedMilliseconds(startedAt),
-        ...fileAnalyticsProperties(file),
-      });
-    } catch (cause) {
-      if (requestVersion.current !== version) return;
-      const message = cause instanceof Error ? cause.message : "";
-      const errorCode =
-        message === "INVALID_FIT" ? "invalid_file" : "parse_failed";
-      setError(
-        message === "INVALID_FIT" ? copy.errors.invalid : copy.errors.parse,
-      );
-      trackToolEvent("tool_failed", "fit_file_viewer", {
-        action: "inspect_file",
-        duration_ms: elapsedMilliseconds(startedAt),
-        error_code: errorCode,
-        ...fileAnalyticsProperties(file),
-      });
-    } finally {
-      if (requestVersion.current === version) setIsParsing(false);
-    }
-  }, [copy.errors, file, requestWorker]);
+      if (!targetFile) {
+        setError(copy.errors.noFile);
+        trackToolEvent("tool_failed", "fit_file_viewer", {
+          action,
+          error_code: "file_missing",
+        });
+        return;
+      }
+      setError(null);
+      setIsParsing(true);
+      setModel(null);
+      setInitialTab(options.defaultTab ?? "overview");
+      try {
+        const buffer = await targetFile.arrayBuffer();
+        if (requestVersion.current !== version) return;
+        const response = await requestWorker<
+          Extract<FitWorkerResponse, { type: "parsed" }>
+        >(
+          {
+            type: "parse",
+            fileName: targetFile.name,
+            fileSize: targetFile.size,
+            buffer,
+          },
+          [buffer],
+        );
+        if (requestVersion.current !== version) return;
+        setModel(response.model);
+        trackToolEvent("tool_completed", "fit_file_viewer", {
+          action,
+          duration_ms: elapsedMilliseconds(startedAt),
+          ...fileAnalyticsProperties(targetFile),
+        });
+      } catch (cause) {
+        if (requestVersion.current !== version) return;
+        const message = cause instanceof Error ? cause.message : "";
+        const errorCode =
+          message === "INVALID_FIT" ? "invalid_file" : "parse_failed";
+        setError(
+          message === "INVALID_FIT" ? copy.errors.invalid : copy.errors.parse,
+        );
+        trackToolEvent("tool_failed", "fit_file_viewer", {
+          action,
+          duration_ms: elapsedMilliseconds(startedAt),
+          error_code: errorCode,
+          ...fileAnalyticsProperties(targetFile),
+        });
+      } finally {
+        if (requestVersion.current === version) setIsParsing(false);
+      }
+    },
+    [copy.errors, requestWorker],
+  );
+
+  const inspectFile = useCallback(
+    () => inspectTargetFile(file, { action: "inspect_file", defaultTab: "overview" }),
+    [file, inspectTargetFile],
+  );
+
+  const trySampleFile = useCallback(() => {
+    const sample = createScenicSampleFitFile();
+    setFile(sample);
+    void inspectTargetFile(sample, { action: "try_sample_fit", defaultTab: "map" });
+  }, [inspectTargetFile]);
 
   const loadMessageRows = useCallback(
     async (
@@ -491,7 +527,7 @@ export function FitFileViewerClient({ lang }: { lang: string }) {
         >
           {model ? (
             <FitResultWorkbench
-              key={`${model.fileName}-${model.fileSize}`}
+              key={`${model.fileName}-${model.fileSize}-${initialTab}`}
               model={model}
               lang={lang}
               copy={copy}
@@ -500,6 +536,7 @@ export function FitFileViewerClient({ lang }: { lang: string }) {
               exportFile={exportFile}
               onReset={reset}
               error={error}
+              initialTab={initialTab}
             />
           ) : (
             <UploadWorkspace
@@ -509,6 +546,7 @@ export function FitFileViewerClient({ lang }: { lang: string }) {
               copy={copy}
               onFileChange={onFileChange}
               onInspect={inspectFile}
+              onTrySample={trySampleFile}
               onReset={reset}
             />
           )}

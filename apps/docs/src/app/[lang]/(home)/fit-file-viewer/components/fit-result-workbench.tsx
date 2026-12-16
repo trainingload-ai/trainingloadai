@@ -1025,6 +1025,7 @@ export function FitResultWorkbench({
   exportFile,
   onReset,
   error,
+  initialTab = "overview",
 }: {
   model: FitViewModel;
   lang: string;
@@ -1040,10 +1041,11 @@ export function FitResultWorkbench({
   exportFile: (format: "csv" | "json", group?: string) => Promise<void>;
   onReset: () => void;
   error: string | null;
+  initialTab?: "overview" | "map" | "chart" | "messages" | "diagnostics";
 }) {
   const r = copy.results;
   const passed = model.diagnostics.integrityPassed;
-  const [activeTab, setActiveTab] = useState("overview");
+  const [activeTab, setActiveTab] = useState<string>(initialTab);
   const workbenchRef = useRef<HTMLElement>(null);
 
   useEffect(() => {

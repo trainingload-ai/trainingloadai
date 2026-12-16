@@ -13209,7 +13209,8 @@
         "reset": "Reimposta",
         "exportJson": "Esporta JSON",
         "exportCsv": "Esporta CSV del gruppo",
-        "loadMore": "Mostra altri 100"
+        "loadMore": "Mostra altri 100",
+        "trySample": "Prova FIT di esempio"
       },
       "errors": {
         "noFile": "Scegli prima un file FIT.",
@@ -17083,6 +17084,97 @@
         "restHr": "Questa FC a riposo è fuori dall’intervallo abituale per adulti. Controlla la misurazione prima di usare il risultato.",
         "reserve": "Per il metodo Karvonen la FC massima deve essere superiore alla FC a riposo."
       }
+    }
+  },
+  "routeTerrainStudio": {
+    "unavailable": "Sono necessarie coordinate GPS per visualizzare lo studio terreno 3D.",
+    "themes": {
+      "emeraldRidge": "Cresta Smeraldo",
+      "alpinePaper": "Carta Alpina",
+      "topoSurvey": "Rilievo Topo"
+    },
+    "metrics": {
+      "pace": "Passo",
+      "heartRate": "Frequenza cardiaca",
+      "power": "Potenza",
+      "grade": "Pendenza"
+    },
+    "controls": {
+      "themeLabel": "Tema terreno",
+      "viewModeLabel": "Vista fotocamera",
+      "view3d": "3D Obliqua",
+      "view2d": "2D Dall'alto",
+      "colorByLabel": "Colora percorso per metrica",
+      "reliefLabel": "Rilievo",
+      "resetView": "Ripristina",
+      "exportPoster": "Esporta poster"
+    },
+    "canvas": {
+      "interactiveLabel": "Visualizzatore 3D interattivo del percorso su terreno. Trascina per ruotare e scorri per lo zoom.",
+      "webglUnavailable": "WebGL non è disponibile in questa sessione. Attiva l'accelerazione hardware.",
+      "terrainLoading": "Caricamento DEM",
+      "terrainDemBadge": "Terrarium DEM",
+      "terrainFallbackBadge": "Griglia curve locale",
+      "exaggerationBadge": "Rilievo ×{scale}"
+    },
+    "legend": {
+      "slow": "Lento",
+      "fast": "Veloce",
+      "low": "Basso",
+      "high": "Alto",
+      "downhill": "Discesa",
+      "steep": "Salita",
+      "uniform": "Uniforme",
+      "unavailable": "Metrica non disponibile"
+    },
+    "markers": {
+      "start": "Partenza",
+      "summit": "Cima",
+      "cursor": "Cursore"
+    },
+    "profile": {
+      "title": "Profilo altimetrico e telemetria",
+      "scrubHint": "Trascina o usa le frecce per scorrere il percorso",
+      "sliderAriaLabel": "Scorri la posizione lungo il profilo altimetrico",
+      "overlayLabel": "Sovrapposizione",
+      "overlayNone": "Nessuna",
+      "overlayHeartRate": "FC",
+      "overlayPace": "Passo",
+      "climbBadge": "Salita #{id}",
+      "climbTooltip": "Salita #{id}: +{gain}, media {avgGrade}, max {maxGrade}",
+      "readoutDistance": "Distanza",
+      "readoutElevation": "Quota",
+      "readoutGrade": "Pendenza",
+      "readoutPace": "Passo",
+      "readoutHeartRate": "FC",
+      "readoutPower": "Potenza"
+    },
+    "poster": {
+      "modalTitle": "Esporta poster del percorso",
+      "closeLabel": "Chiudi studio esportazione poster",
+      "themeLabel": "Tema",
+      "aspectLabel": "Formato",
+      "aspect16x9": "Orizzontale",
+      "aspect4x5": "Verticale",
+      "aspect9x16": "Storie",
+      "privacyTrimLabel": "Taglio privacy",
+      "privacyTrimValue": "{meters} m per lato",
+      "privacyTrimHint": "Nasconde partenza e arrivo senza modificare il file originale.",
+      "titleLabel": "Titolo poster",
+      "titlePlaceholder": "Corsa in cresta",
+      "subtitleLabel": "Sottotitolo",
+      "subtitlePlaceholder": "Sport · Luogo o data",
+      "statsLabel": "Statistiche",
+      "statsLimitHint": "Fino a 4",
+      "statDistance": "Distanza",
+      "statAscent": "Dislivello +",
+      "statAvgPace": "Passo medio",
+      "statAvgHeartRate": "FC media",
+      "statAvgPower": "Potenza media",
+      "footerText": "Elaborato in locale · trainingload.ai",
+      "downloadButton": "Scarica PNG ({width}×{height})",
+      "downloadingButton": "Rendering PNG alta risoluzione…",
+      "previewAlt": "Anteprima dal vivo del poster del percorso"
     }
   }
 }
