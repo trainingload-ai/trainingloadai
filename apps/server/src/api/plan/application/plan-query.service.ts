@@ -1,4 +1,5 @@
 import { previewCalendar } from './calendar-preview.query';
+import { readProjection } from './load-projection.query';
 import { readCalendar, readTrainingDay } from './training-context.query';
 import {readReviewPlan,readTrainingReview,type ReviewRequest} from './training-review.query';
 import { acquireHashtextAdvisoryXactLock } from '@/prisma/hashtext-advisory-lock';
@@ -55,6 +56,14 @@ export class PlanQueryService {
     tx: Prisma.TransactionClient,
   ) {
     return previewCalendar(tx, userId, options);
+  }
+
+  loadAlternatives(
+    userId: string,
+    options: Parameters<typeof readProjection>[2],
+    tx: Prisma.TransactionClient,
+  ) {
+    return readProjection(tx, userId, options);
   }
 
   trainingDay(

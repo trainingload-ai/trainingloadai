@@ -315,7 +315,12 @@
       "id": "0063_user_swim_pool_settings",
       "file": "0063_user_swim_pool_settings/migration.sql",
       "sha256": "f5d6615c56cf631c3d5cb89ec53b6b144ed5a1a6a40d9bb59ddd65aabf151ced"
+    },
+    {
+      "id": "0064_athlete_domain_change_log",
+      "file": "0064_athlete_domain_change_log/migration.sql",
+      "sha256": "94febc93c945ea08591f5c1c286b2eb02b3b9fdac16da76c9b12683121ed8930"
     }
   ],
-  "schemaChecksum": "080efd99246f9459c973f1a4c5091bb258644f1ee380af1e0a49c8246a60e342"
+  "schemaChecksum": "ab8a02082b557336e3587a83cdf4f7fd97a7fef0ce6ef073afe2e2072e261c77"
 }

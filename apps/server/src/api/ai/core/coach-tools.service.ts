@@ -1,3 +1,4 @@
+import {setVolumeKg} from '@/api/activity/strength-volume';
 import { readActivityActualLoad, resolveReviewPeriod, reviewActivityTotals } from '@/api/plan/application/training-review.query';
 import { Injectable, Optional } from '@nestjs/common';
 import { CompetitionEventService } from '@/api/competition/competition-event.service';
@@ -3977,6 +3978,7 @@ export class CoachToolsService {
               select: {
                 setType: true,
                 completedReps: true,
+                loadType: true,
                 loadValue: true,
                 loadUnit: true,
                 actualRpe: true,
@@ -4044,12 +4046,7 @@ export class CoachToolsService {
           else workingCount += 1;
           const reps = Number(set.completedReps ?? 0) || 0;
           repsCount += reps;
-          const rawWeight = Number(set.loadValue ?? 0) || 0;
-          if (rawWeight > 0 && reps > 0) {
-            const weightKg =
-              set.loadUnit === 'LB' ? rawWeight * 0.45359237 : rawWeight;
-            volumeKg += weightKg * reps;
-          }
+          volumeKg += setVolumeKg(set) ?? 0;
         }
       }
 
