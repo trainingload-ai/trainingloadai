@@ -34,12 +34,17 @@ export type RouteMetricMode = "pace" | "heartRate" | "power" | "grade";
 
 export type RouteColorMode = "route" | RouteMetricMode;
 
-export type RouteStudioThemeId =
-  | "trailSign"
-  | "nightRidge"
-  | "surveyQuad"
-  | "mangaInk"
-  | "animeCel";
+export type RouteStudioThemeId = "animeCel" | "mangaInk";
+
+export type RouteStudioColorScheme = "light" | "dark";
+
+export type LiveCameraSnapshot = {
+  position: [number, number, number];
+  target: [number, number, number];
+  up: [number, number, number];
+  fov: number;
+  aspect: number;
+};
 
 export type RouteCameraViewMode = "oblique3d" | "topDown2d";
 

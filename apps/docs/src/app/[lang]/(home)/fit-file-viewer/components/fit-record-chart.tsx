@@ -277,57 +277,84 @@ export function FitRecordChart({
 
   return (
     <section aria-labelledby="fit-chart-title" className="space-y-4">
-      <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
-        <div className="max-w-2xl">
-          <h3
-            id="fit-chart-title"
-            className="text-sm font-bold text-neutral-950 dark:text-white"
-          >
-            {r.chartTitle}
-          </h3>
-          <p className="mt-1 text-xs leading-relaxed text-neutral-500 dark:text-neutral-400 sm:text-sm">
-            {r.chartDescription}
-          </p>
-        </div>
-        <div className="flex flex-col gap-2 sm:flex-row sm:items-end">
-          <label className="grid gap-1 text-xs font-semibold text-neutral-600 dark:text-neutral-300">
-            {r.metric}
-            <select
-              value={activeMetric.key}
-              onChange={(event) =>
-                setSelectedMetric(event.target.value as MetricKey)
-              }
-              className="h-11 min-w-44 rounded-compact border border-neutral-300 bg-white px-3 text-sm font-medium text-neutral-900 outline-none transition-colors focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 dark:border-border dark:bg-neutral-950 dark:text-white sm:h-9 sm:text-xs"
-            >
-              {metrics.map((metric) => (
-                <option key={metric.key} value={metric.key}>
-                  {metric.label} · {metric.unit}
-                </option>
-              ))}
-            </select>
-          </label>
+      <div className="flex flex-col gap-3">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+          <div className="max-w-2xl">
+            <div className="flex flex-wrap items-baseline gap-2">
+              <h3
+                id="fit-chart-title"
+                className="text-sm font-bold text-neutral-950 dark:text-white"
+              >
+                {r.chartTitle}
+              </h3>
+              <span className="font-mono text-xs text-neutral-500 dark:text-neutral-400">
+                {activeMetric.label} · {activeMetric.unit}
+              </span>
+            </div>
+            <p className="mt-1 text-xs leading-relaxed text-neutral-500 dark:text-neutral-400 sm:text-sm">
+              {r.chartDescription}
+            </p>
+          </div>
+
           {axes.length > 1 ? (
-            <div className="grid gap-1 text-xs font-semibold text-neutral-600 dark:text-neutral-300">
-              <span>{r.horizontalAxis}</span>
-              <div className="inline-flex h-11 rounded-compact border border-neutral-300 bg-white p-0.5 dark:border-border dark:bg-neutral-950 sm:h-9">
-                {axes.map((axis) => (
+            <div
+              role="group"
+              aria-label={r.horizontalAxis}
+              className="inline-flex h-9 shrink-0 items-center self-start rounded-compact bg-neutral-100 p-1 dark:bg-white/[0.06]"
+            >
+              {axes.map((axis) => {
+                const active = axis === activeAxis;
+                return (
                   <button
                     key={axis}
                     type="button"
+                    aria-pressed={active}
                     onClick={() => setSelectedAxis(axis)}
                     className={cn(
-                      "rounded-[4px] px-2.5 text-xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/40",
-                      axis === activeAxis
-                        ? "bg-neutral-900 font-semibold text-white dark:bg-white dark:text-neutral-950"
-                        : "text-neutral-500 hover:bg-neutral-100 hover:text-neutral-900 dark:text-neutral-400 dark:hover:bg-white/10 dark:hover:text-white",
+                      "inline-flex h-7 items-center rounded-[5px] px-3 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/50",
+                      active
+                        ? "bg-white font-semibold text-neutral-950 shadow-xs dark:bg-white dark:text-neutral-950"
+                        : "text-neutral-600 hover:text-neutral-950 dark:text-neutral-300 dark:hover:text-white",
                     )}
                   >
                     {axisLabel(axis, r)}
                   </button>
-                ))}
-              </div>
+                );
+              })}
             </div>
           ) : null}
+        </div>
+
+        {/* Clean segmented metric selector matching the axis toggle (no raw native <select>) */}
+        <div
+          role="group"
+          aria-label={r.metric}
+          className="inline-flex flex-wrap items-center gap-1 self-start rounded-compact bg-neutral-100 p-1 dark:bg-white/[0.06]"
+        >
+          {metrics.map((metric) => {
+            const active = metric.key === activeMetric.key;
+            return (
+              <button
+                key={metric.key}
+                type="button"
+                aria-pressed={active}
+                onClick={() => setSelectedMetric(metric.key)}
+                className={cn(
+                  "inline-flex h-7 items-center gap-1.5 rounded-[5px] px-2.5 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/50",
+                  active
+                    ? "bg-white font-semibold text-neutral-950 shadow-xs dark:bg-white dark:text-neutral-950"
+                    : "text-neutral-600 hover:text-neutral-950 dark:text-neutral-300 dark:hover:text-white",
+                )}
+              >
+                <span
+                  aria-hidden="true"
+                  className="size-2 shrink-0 rounded-full"
+                  style={{ backgroundColor: metric.color }}
+                />
+                <span>{metric.label}</span>
+              </button>
+            );
+          })}
         </div>
       </div>
 

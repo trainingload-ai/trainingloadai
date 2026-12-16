@@ -204,14 +204,14 @@ function MessageTable({
   }
 
   return (
-    <div className="max-h-[34rem] overflow-auto border-y border-neutral-200 dark:border-border">
-      <table className="w-full min-w-max border-collapse text-left text-xs">
+    <div className="max-h-[34rem] w-full overflow-x-auto overflow-y-auto border-y border-neutral-200/75 dark:border-white/[0.08]">
+      <table className="w-max min-w-full border-collapse text-left text-xs">
         <caption className="sr-only">{caption}</caption>
-        <thead className="sticky top-0 z-20 bg-neutral-100 text-neutral-700 dark:bg-neutral-900 dark:text-neutral-200">
-          <tr>
+        <thead className="sticky top-0 z-20 bg-neutral-100/95 text-neutral-700 backdrop-blur-xs dark:bg-neutral-900/95 dark:text-neutral-200">
+          <tr className="border-b border-neutral-200/80 dark:border-white/[0.08]">
             <th
               scope="col"
-              className="sticky left-0 z-30 border-b border-r border-neutral-200 bg-neutral-100 px-3 py-2 font-semibold dark:border-border dark:bg-neutral-900"
+              className="sticky left-0 z-30 min-w-[3.25rem] bg-neutral-100/95 px-3.5 py-2.5 text-right font-mono font-semibold text-neutral-500 backdrop-blur-xs after:pointer-events-none after:absolute after:inset-y-0 after:right-0 after:w-px after:bg-neutral-200/80 dark:bg-neutral-900/95 dark:text-neutral-400 dark:after:bg-white/[0.08]"
             >
               #
             </th>
@@ -219,9 +219,11 @@ function MessageTable({
               <th
                 key={field.key}
                 scope="col"
-                className="max-w-72 border-b border-r border-neutral-200 px-3 py-2 font-mono font-semibold last:border-r-0 dark:border-border"
+                className="min-w-[8.5rem] whitespace-nowrap px-4 py-2.5 font-mono font-semibold last:pr-6"
               >
-                <span className="block">{fieldLabel(field, copy)}</span>
+                <span className="block text-neutral-900 dark:text-neutral-100">
+                  {fieldLabel(field, copy)}
+                </span>
                 {field.number != null || field.units ? (
                   <span className="mt-0.5 block whitespace-nowrap text-[10px] font-normal text-neutral-500 dark:text-neutral-400">
                     {[idLabel(field.number), fieldUnits(field)]
@@ -233,28 +235,42 @@ function MessageTable({
             ))}
           </tr>
         </thead>
-        <tbody>
+        <tbody className="divide-y divide-neutral-200/60 dark:divide-white/[0.06]">
           {result.rows.map((row: FitMessage, rowIndex) => (
             <tr
               key={`${result.page}-${rowIndex}`}
-              className="align-top odd:bg-white even:bg-neutral-50/70 hover:bg-emerald-50/50 dark:odd:bg-card dark:even:bg-white/[0.025] dark:hover:bg-emerald-400/[0.05]"
+              className="group align-top transition-colors odd:bg-white even:bg-neutral-50/45 hover:bg-emerald-500/[0.06] dark:odd:bg-card dark:even:bg-white/[0.02] dark:hover:bg-emerald-400/[0.07]"
             >
               <th
                 scope="row"
-                className="sticky left-0 border-b border-r border-neutral-200 bg-inherit px-3 py-2 font-mono font-normal tabular-nums text-neutral-500 dark:border-border dark:text-neutral-400"
+                className="sticky left-0 z-10 min-w-[3.25rem] bg-white px-3.5 py-2.5 text-right font-mono font-normal tabular-nums text-neutral-400 group-even:bg-neutral-50 group-hover:bg-emerald-50/80 after:pointer-events-none after:absolute after:inset-y-0 after:right-0 after:w-px after:bg-neutral-200/70 dark:bg-card dark:text-neutral-500 dark:group-even:bg-[#17191d] dark:group-hover:bg-[#16221f] dark:after:bg-white/[0.08]"
               >
                 {(result.page - 1) * result.pageSize + rowIndex + 1}
               </th>
-              {result.fields.map((field) => (
-                <td
-                  key={field.key}
-                  className="max-w-80 border-b border-r border-neutral-200 px-3 py-2 font-mono text-neutral-800 last:border-r-0 dark:border-border dark:text-neutral-200"
-                >
-                  <span className="block max-h-24 overflow-auto whitespace-pre-wrap break-all">
-                    {formatValue(row[field.key], lang, field)}
-                  </span>
-                </td>
-              ))}
+              {result.fields.map((field) => {
+                const rawVal = row[field.key];
+                const isComplex = rawVal !== null && typeof rawVal === "object";
+                return (
+                  <td
+                    key={field.key}
+                    className={cn(
+                      "px-4 py-2.5 font-mono tabular-nums text-neutral-800 last:pr-6 dark:text-neutral-200",
+                      isComplex ? "max-w-72" : "whitespace-nowrap",
+                    )}
+                  >
+                    <span
+                      className={cn(
+                        "block",
+                        isComplex
+                          ? "max-h-24 overflow-auto whitespace-pre-wrap break-all"
+                          : "whitespace-nowrap",
+                      )}
+                    >
+                      {formatValue(rawVal, lang, field)}
+                    </span>
+                  </td>
+                );
+              })}
             </tr>
           ))}
         </tbody>
@@ -312,24 +328,31 @@ function MessageGroupButton({
       aria-selected={active}
       tabIndex={tabbable ? 0 : -1}
       className={cn(
-        "w-full border-l-2 px-3 py-2.5 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-emerald-500/60",
+        "w-full rounded-compact px-3 py-2.5 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/60",
         active
-          ? "border-emerald-500 bg-emerald-50 text-neutral-950 dark:bg-emerald-400/[0.08] dark:text-white"
-          : "border-transparent text-neutral-700 hover:bg-neutral-100 dark:text-neutral-300 dark:hover:bg-white/[0.04]",
+          ? "bg-white text-neutral-950 shadow-xs ring-1 ring-neutral-200/80 dark:bg-white/[0.1] dark:text-white dark:ring-white/10"
+          : "text-neutral-600 hover:bg-neutral-200/50 hover:text-neutral-950 dark:text-neutral-300 dark:hover:bg-white/[0.05] dark:hover:text-white",
       )}
     >
-      <span className="flex items-baseline justify-between gap-3">
+      <span className="flex items-center justify-between gap-2.5">
         <span className="flex min-w-0 items-baseline gap-1.5">
           <span className="truncate font-mono text-xs font-semibold">
             {messageLabel(group, copy)}
           </span>
           {group.messageNumber != null ? (
-            <span className="shrink-0 font-mono text-[10px] font-normal text-neutral-500 dark:text-neutral-400">
+            <span className="shrink-0 font-mono text-[10px] font-normal text-neutral-400 dark:text-neutral-500">
               {idLabel(group.messageNumber)}
             </span>
           ) : null}
         </span>
-        <span className="shrink-0 font-mono text-[11px] tabular-nums text-neutral-500 dark:text-neutral-400">
+        <span
+          className={cn(
+            "shrink-0 rounded-xs px-1.5 py-0.5 font-mono text-[10px] font-medium tabular-nums",
+            active
+              ? "bg-emerald-500/12 text-emerald-700 dark:bg-emerald-400/15 dark:text-emerald-300"
+              : "bg-neutral-200/70 text-neutral-600 dark:bg-white/[0.07] dark:text-neutral-400",
+          )}
+        >
           {new Intl.NumberFormat(lang).format(group.count)}
         </span>
       </span>
@@ -514,8 +537,8 @@ function FitMessageBrowser({
     .replace("{pages}", new Intl.NumberFormat(lang).format(pageCount));
 
   return (
-    <div className="overflow-hidden rounded-compact border border-neutral-200 bg-white dark:border-border dark:bg-card">
-      <div className="flex flex-col gap-2 border-b border-neutral-200 bg-neutral-50/60 px-3 py-2.5 dark:border-border dark:bg-white/[0.02] sm:flex-row sm:items-center sm:justify-between sm:px-4">
+    <div className="overflow-hidden rounded-surface border border-neutral-200/80 bg-white dark:border-white/[0.08] dark:bg-card">
+      <div className="flex flex-col gap-2 border-b border-neutral-200/75 bg-neutral-50/70 px-4 py-3 dark:border-white/[0.08] dark:bg-white/[0.02] sm:flex-row sm:items-center sm:justify-between">
         <div className="min-w-0">
           <div className="text-xs font-semibold text-neutral-800 dark:text-neutral-200">
             {includeUnknownData ? r.rawView : r.standardView}
@@ -531,14 +554,14 @@ function FitMessageBrowser({
           type="button"
           aria-pressed={includeUnknownData}
           onClick={toggleUnknownData}
-          className="inline-flex h-10 shrink-0 items-center justify-center rounded-compact border border-neutral-300 bg-white px-3 text-xs font-semibold text-neutral-700 transition-colors hover:bg-neutral-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/50 dark:border-border dark:bg-card dark:text-neutral-200 dark:hover:bg-accent sm:h-8"
+          className="inline-flex h-9 shrink-0 items-center justify-center rounded-compact bg-neutral-200/70 px-3 text-xs font-semibold text-neutral-800 transition-colors hover:bg-neutral-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/50 dark:bg-white/[0.08] dark:text-neutral-100 dark:hover:bg-white/[0.14] sm:h-8"
         >
           {includeUnknownData ? r.hideUnprofiled : r.showUnprofiled}
         </button>
       </div>
-      <div className="grid min-h-[36rem] lg:grid-cols-[17rem_minmax(0,1fr)]">
-        <div className="hidden border-r border-neutral-200 bg-neutral-50/70 dark:border-border dark:bg-white/[0.02] lg:flex lg:min-h-0 lg:flex-col">
-          <div className="border-b border-neutral-200 p-3 dark:border-border">
+      <div className="grid min-h-[36rem] lg:grid-cols-[17.5rem_minmax(0,1fr)]">
+        <div className="hidden border-r border-neutral-200/75 bg-neutral-50/70 dark:border-white/[0.08] dark:bg-white/[0.02] lg:flex lg:min-h-0 lg:flex-col">
+          <div className="p-3">
             <label className="relative block">
               <span className="sr-only">{r.messageType}</span>
               <Search
@@ -552,14 +575,14 @@ function FitMessageBrowser({
                 value={groupQuery}
                 onChange={(event) => setGroupQuery(event.target.value)}
                 placeholder={r.messageType}
-                className="h-9 w-full rounded-compact border border-neutral-300 bg-white pl-9 pr-3 text-sm text-neutral-900 outline-none transition focus-visible:border-emerald-500 focus-visible:ring-2 focus-visible:ring-emerald-500/20 dark:border-border dark:bg-neutral-950 dark:text-white"
+                className="h-9 w-full rounded-compact border-0 bg-neutral-200/60 pl-9 pr-3 text-sm text-neutral-900 placeholder:text-neutral-500 outline-none transition focus-visible:bg-white focus-visible:ring-2 focus-visible:ring-emerald-500/40 dark:bg-white/[0.07] dark:text-white dark:placeholder:text-neutral-400 dark:focus-visible:bg-white/[0.1]"
               />
             </label>
           </div>
           <div
             role="listbox"
             aria-label={r.messageType}
-            className="min-h-0 flex-1 overflow-y-auto py-1"
+            className="min-h-0 flex-1 space-y-1 overflow-y-auto px-2 pb-3"
           >
             {filteredGroups.length > 0 ? (
               filteredGroups.map((group, index) => (
@@ -587,8 +610,8 @@ function FitMessageBrowser({
         </div>
 
         <section className="min-w-0">
-          <div className="border-b border-neutral-200 p-4 dark:border-border sm:p-5">
-            <div className="flex flex-col gap-4 xl:flex-row xl:items-end xl:justify-between">
+          <div className="p-4 sm:p-5">
+            <div className="flex flex-col gap-4 xl:flex-row xl:items-center xl:justify-between">
               <div className="min-w-0">
                 <div className="lg:hidden">
                   <label
@@ -650,9 +673,7 @@ function FitMessageBrowser({
             </div>
 
             <label className="mt-4 block max-w-xl">
-              <span className="mb-1.5 block text-xs font-semibold text-neutral-500 dark:text-neutral-400">
-                {r.search}
-              </span>
+              <span className="sr-only">{r.search}</span>
               <span className="relative block">
                 <Search
                   aria-hidden="true"
@@ -670,7 +691,7 @@ function FitMessageBrowser({
                     setIsLoading(true);
                   }}
                   placeholder={r.searchPlaceholder}
-                  className="h-11 w-full rounded-compact border border-neutral-300 bg-white pl-9 pr-3 text-base text-neutral-900 outline-none transition focus-visible:border-emerald-500 focus-visible:ring-2 focus-visible:ring-emerald-500/20 dark:border-border dark:bg-neutral-950 dark:text-white sm:h-10 sm:text-sm"
+                  className="h-9 w-full rounded-compact border-0 bg-neutral-100 pl-9 pr-3 text-sm text-neutral-900 placeholder:text-neutral-500 outline-none transition focus-visible:bg-white focus-visible:ring-2 focus-visible:ring-emerald-500/40 dark:bg-white/[0.07] dark:text-white dark:placeholder:text-neutral-400 dark:focus-visible:bg-white/[0.1]"
                 />
               </span>
             </label>

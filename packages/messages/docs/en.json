@@ -13141,12 +13141,12 @@
         "worker": "This browser could not start the local file reader. Try a current version of Chrome, Safari, Edge, or Firefox."
       },
       "privacy": {
-        "title": "Runs locally. No upload. No network.",
-        "body": "The FIT file is read and decoded entirely on this device. Its location, health data, messages, and device identifiers never leave your device."
+        "title": "100% local FIT parsing — never uploaded",
+        "body": "Your .fit file is read and decoded entirely in this browser. Activity tracks, health metrics, messages, and device identifiers never leave your device."
       },
       "limitations": {
-        "title": "Local visualizations, no online map tiles",
-        "body": "The 3D route and Record charts are generated on this device. The route uses origin-free local coordinates and does not request third-party map tiles."
+        "title": "Local 3D terrain, charts & poster rendering",
+        "body": "3D terrain, telemetry charts, and share posters are rendered locally in your browser. Your FIT file and exact coordinates stay on-device; optional public elevation tiles may be fetched by coarse tile coordinates with automatic local fallback."
       },
       "empty": {
         "title": "Drop a .fit file to begin",
@@ -26594,11 +26594,8 @@
   "routeTerrainStudio": {
     "unavailable": "GPS track coordinates are required to render the 3D terrain studio.",
     "themes": {
-      "trailSign": "Trail Sign",
-      "nightRidge": "Night Ridge",
-      "surveyQuad": "Survey Quad",
-      "mangaInk": "Manga Ink",
-      "animeCel": "Anime Cel"
+      "animeCel": "Anime Cel",
+      "mangaInk": "Manga Ink"
     },
     "metrics": {
       "route": "Route",
@@ -26630,8 +26627,7 @@
       "terrainLoading": "Loading DEM",
       "terrainDemBadge": "Terrarium DEM",
       "terrainFallbackBadge": "Local grid",
-      "exaggerationBadge": "Vertical ×{scale}",
-      "contourIntervalShort": "Contours {meters} m"
+      "exaggerationBadge": "Vertical ×{scale}"
     },
     "legend": {
       "slow": "Slow",
@@ -26679,13 +26675,7 @@
       "statAvgHeartRate": "Avg HR",
       "statAvgPower": "Avg Power",
       "eyebrow": "TRAININGLOAD.AI",
-      "quadrangleEyebrow": "TRAININGLOAD.AI · TRAIL QUADRANGLE",
       "elevationScale": "Elevation ×{scale}",
-      "contourInterval": "Contour interval {meters} metres",
-      "legendRoute": "Route",
-      "legendIndexContour": "Index contour",
-      "legendIntermediateContour": "Intermediate contour",
-      "legendStartFinish": "Start / finish",
       "footerText": "Rendered locally · trainingload.ai",
       "downloadButton": "Download PNG ({width}×{height})",
       "downloadingButton": "Rendering high-res PNG…",

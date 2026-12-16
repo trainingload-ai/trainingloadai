@@ -1,11 +1,10 @@
 /**
- * Three.js 3D terrain & route scene builder.
+ * Three.js 3D terrain & route scene builder for the 2 signature Japanese styles:
+ * - Anime Cel (smooth-normal 3-band stepped cel shading + indigo/twilight keylines)
+ * - Manga Ink (smooth-normal 3-step G-pen cel hatching/halftone + bold ink strokes)
  *
- * The architectural slab skirt, fwidth anti-aliased parallel ridge-line shader,
- * and gamma-space ink blending are adapted from geekplux/vert (MIT License,
- * https://github.com/geekplux/vert). Extended here with Japanese Manga Ink
- * (3-step cel + screen-space G-pen hatching/halftone) and Anime Cel (3-band
- * stepped sage/ivory/indigo cel shading + indigo keylines) styles.
+ * The fwidth anti-aliased parallel ridge-line shader & gamma-space ink blending
+ * technique is adapted from geekplux/vert (MIT License, https://github.com/geekplux/vert).
  */
 import * as THREE from "three";
 import { Line2 } from "three/examples/jsm/lines/Line2.js";
@@ -14,7 +13,7 @@ import { LineMaterial } from "three/examples/jsm/lines/LineMaterial.js";
 import { sampleHeightfield, smoothHeightfield } from "./terrarium";
 import {
   hexToRgbTuple,
-  ROUTE_STUDIO_THEMES,
+  resolveRouteStudioTheme,
   sampleThemeMetricRgb,
   type RouteStudioTheme,
 } from "./themes";
@@ -22,6 +21,7 @@ import type {
   MetricScale,
   ProjectedTrack,
   RouteColorMode,
+  RouteStudioColorScheme,
   RouteStudioThemeId,
   TerrainHeightfield,
 } from "./types";
@@ -38,17 +38,10 @@ export type BuiltRouteScene = {
 
 const TERRAIN_VERTEX_SHADER = /* glsl */ `
   attribute float aRow;
-  attribute float aBase;
-  attribute float aWall;
   attribute float aElevNorm;
   attribute vec2 aNormXZ;
 
-  uniform float uBaseY;
-  uniform float uBaseDepth;
-
   varying float vRow;
-  varying float vBase;
-  varying float vWall;
   varying float vElevNorm;
   varying float vWorldY;
   varying vec2 vNormXZ;
@@ -56,16 +49,10 @@ const TERRAIN_VERTEX_SHADER = /* glsl */ `
   varying vec3 vSmoothNormal;
 
   void main() {
-    vec3 pos = position;
-    if (aBase > 0.5) {
-      pos.y = min(uBaseY, pos.y - uBaseDepth);
-    }
-    vec4 mvPosition = modelViewMatrix * vec4(pos, 1.0);
+    vec4 mvPosition = modelViewMatrix * vec4(position, 1.0);
     vRow = aRow;
-    vBase = aBase;
-    vWall = aWall;
     vElevNorm = aElevNorm;
-    vWorldY = pos.y;
+    vWorldY = position.y;
     vNormXZ = aNormXZ;
     vViewPosition = mvPosition.xyz;
     vSmoothNormal = normalize(normalMatrix * normal);
@@ -73,26 +60,20 @@ const TERRAIN_VERTEX_SHADER = /* glsl */ `
   }
 `;
 
-// Style codes: 0 = Trail Sign, 1 = Night Ridge, 2 = Manga Ink, 3 = Anime Cel
+// Style codes: 0 = Anime Cel, 1 = Manga Ink
 const TERRAIN_FRAGMENT_SHADER = /* glsl */ `
   uniform int uStyle;
-  uniform vec3 uSurface;
+  uniform float uIsDark;
   uniform vec3 uInk;
   uniform vec3 uHorizonColor;
-  uniform float uLandscapeMode;
   uniform float uRowStep;
   uniform float uFrontRow;
-  uniform float uLineWidth;
   uniform float uPixelRatio;
   uniform vec2 uDepthRange;
   uniform vec3 uLightDirection;
-  uniform float uShade;
-  uniform float uWallShade;
   uniform float uContourStep;
 
   varying float vRow;
-  varying float vBase;
-  varying float vWall;
   varying float vElevNorm;
   varying float vWorldY;
   varying vec2 vNormXZ;
@@ -128,10 +109,8 @@ const TERRAIN_FRAGMENT_SHADER = /* glsl */ `
   }
 
   void main() {
-    vec3 flatNormal = normalize(cross(dFdx(vViewPosition), dFdy(vViewPosition)));
     vec3 smoothNormal = normalize(vSmoothNormal);
     vec3 lightDir = normalize(uLightDirection);
-    float flatLight = clamp(dot(flatNormal, lightDir), 0.0, 1.0);
     float celLight = clamp(dot(smoothNormal, lightDir), 0.0, 1.0);
     float depth = clamp(
       (-vViewPosition.z - uDepthRange.x) / max(uDepthRange.y - uDepthRange.x, 1e-6),
@@ -141,119 +120,116 @@ const TERRAIN_FRAGMENT_SHADER = /* glsl */ `
 
     float rowCoord = (uFrontRow - vRow) / uRowStep;
     float contourCoord = vWorldY / max(uContourStep, 1e-4);
+    vec3 viewDir = normalize(-vViewPosition);
+    float rim = 1.0 - abs(dot(smoothNormal, viewDir));
 
     vec3 inkGamma = pow(uInk, vec3(1.0 / 2.2));
-    vec3 outGamma = pow(uSurface, vec3(1.0 / 2.2));
-
-    if (vWall > 0.5) {
-      float widthPx = uLineWidth * uPixelRatio;
-      float border = max(edgeLine(vBase, 0.0, widthPx * 1.15), edgeLine(vBase, 1.0, widthPx * 1.15));
-      if (uStyle == 3) {
-        // Anime Cel cool shaded architectural side wall
-        vec3 wallColor = vec3(0.62, 0.72, 0.81);
-        outGamma = mix(wallColor, inkGamma, border * 0.85);
-      } else if (uStyle == 2) {
-        // Manga Ink hatched side wall with bold black borders
-        float wallHatch = mangaHatch(gl_FragCoord.xy, 6.0 * uPixelRatio, 1.05 * uPixelRatio, 0.7854) * 0.32;
-        vec3 wallPaper = mix(vec3(0.95), inkGamma, wallHatch);
-        outGamma = mix(wallPaper, inkGamma, border * 0.92);
-      } else {
-        // Trail Sign crisp light-gray architectural slab wall
-        vec3 baseWall = mix(outGamma, inkGamma, uWallShade);
-        outGamma = mix(baseWall, inkGamma, border * 0.65);
-      }
-      gl_FragColor = vec4(pow(outGamma, vec3(2.2)), 1.0);
-      #include <colorspace_fragment>
-      return;
-    }
+    vec3 horizonGamma = pow(uHorizonColor, vec3(1.0 / 2.2));
+    vec3 outGamma = horizonGamma;
 
     if (uStyle == 0) {
-      // Trail Sign: crisp matte light paper slab + anti-aliased parallel ink ridge lines
-      vec3 fill = uSurface * (1.0 - uShade * (1.0 - flatLight));
-      vec3 base = pow(fill, vec3(1.0 / 2.2));
-      float widthPx = uLineWidth * uPixelRatio * mix(1.18, 0.82, depth);
-      float strength = mix(0.92, 0.30, depth);
-      float line = gridLine(rowCoord, widthPx, 4.2 * uPixelRatio);
-      outGamma = mix(base, inkGamma, line * strength);
-    } else if (uStyle == 1) {
-      // Night Ridge: deep navy depth-occluding fill + glowing ice-blue ridge lines fading back
-      vec3 base = pow(uSurface, vec3(1.0 / 2.2));
-      float widthPx = uLineWidth * uPixelRatio * mix(1.25, 0.85, depth);
-      float strength = mix(0.90, 0.16, depth);
-      float line = gridLine(rowCoord, widthPx, 3.8 * uPixelRatio);
-      outGamma = mix(base, inkGamma, line * strength);
-    } else if (uStyle == 2) {
-      // Manga Ink: smooth-normal 3-step Japanese G-pen cel + halftone/hatching + bold ink ridge & contour strokes
-      vec3 paper = vec3(0.992, 0.992, 0.992);
-      float tone = 0.0;
-      if (celLight < 0.45) {
-        // Deep shadow slope: dense cross-hatching + rich ink
-        float h1 = mangaHatch(gl_FragCoord.xy, 4.2 * uPixelRatio, 1.45 * uPixelRatio, 0.7854);
-        float h2 = mangaHatch(gl_FragCoord.xy, 4.6 * uPixelRatio, 1.15 * uPixelRatio, -0.7854);
-        tone = max(max(h1, h2) * 0.90, 0.56);
-      } else if (celLight < 0.70) {
-        // Mid-shadow slope: crisp diagonal G-pen hatching + subtle halftone screentone
-        float h1 = mangaHatch(gl_FragCoord.xy, 5.2 * uPixelRatio, 1.15 * uPixelRatio, 0.7854);
-        float dots = mangaDots(gl_FragCoord.xy, 5.5 * uPixelRatio, 0.23);
-        tone = max(h1 * 0.58, dots * 0.20);
-      } else {
-        // Lit slope: clean pure manga paper with faint screentone in low valleys
-        float valleyDots = mangaDots(gl_FragCoord.xy, 6.2 * uPixelRatio, 0.17) * (1.0 - smoothstep(0.15, 0.55, vElevNorm));
-        tone = valleyDots * 0.13;
-      }
-
-      // Crisp G-pen shadow-band edge keyline where shadow meets lit paper
-      float bandEdge1 = edgeLine(celLight, 0.70, 1.1 * uPixelRatio) * 0.65;
-      float bandEdge2 = edgeLine(celLight, 0.45, 1.15 * uPixelRatio) * 0.75;
-
-      // Bold ink ridge & topographic contour lines
-      float ridge = gridLine(rowCoord, 1.1 * uPixelRatio * mix(1.18, 0.82, depth), 4.8 * uPixelRatio);
-      float contour = gridLine(contourCoord, 1.05 * uPixelRatio, 5.2 * uPixelRatio);
-      vec3 viewDir = normalize(-vViewPosition);
-      float rim = 1.0 - abs(dot(smoothNormal, viewDir));
-      float silhouette = smoothstep(0.74, 0.89, rim) * 0.94;
-
-      float inkAmount = clamp(
-        max(tone, max(max(ridge * mix(0.84, 0.32, depth), contour * 0.72), max(silhouette, max(bandEdge1, bandEdge2)))),
-        0.0,
-        1.0
-      );
-      outGamma = mix(paper, inkGamma, inkAmount);
-    } else {
-      // Anime Cel: Studio Ghibli / Yuru Camp smooth-boundary 3-band crisp stepped cel shading + deep-indigo keylines
-      vec3 sunlitValley = vec3(0.780, 0.847, 0.737); // #C7D8BC warm sage
-      vec3 sunlitPeak = vec3(0.914, 0.933, 0.863);   // #E9EEDC warm sunlit alpine ivory
-      vec3 litBand = mix(sunlitValley, sunlitPeak, smoothstep(0.18, 0.82, vElevNorm));
-      vec3 midBand = vec3(0.494, 0.608, 0.710);      // #7E9BB5 clear anime slate-indigo
-      vec3 shadowBand = vec3(0.263, 0.353, 0.459);   // #435A75 clean anime shadow indigo
-
-      // Smooth-normal razor-sharp cel band transitions (zero triangle sawteeth!)
+      // Anime Cel: smooth-normal 3-band crisp stepped cel shading + refined linework
       float litMix = smoothstep(0.655, 0.675, celLight);
       float midMix = smoothstep(0.425, 0.445, celLight);
-      vec3 celColor = mix(shadowBand, midBand, midMix);
-      celColor = mix(celColor, litBand, litMix);
-
-      // Subtle deep-indigo contour + ridge + cel-rim linework
       float contour = gridLine(contourCoord, 1.0 * uPixelRatio, 5.4 * uPixelRatio);
       float ridge = gridLine(rowCoord, 0.85 * uPixelRatio * mix(1.12, 0.72, depth), 5.2 * uPixelRatio);
-      vec3 viewDir = normalize(-vViewPosition);
-      float rim = 1.0 - abs(dot(smoothNormal, viewDir));
-      float silhouette = smoothstep(0.77, 0.91, rim) * 0.85;
+      float silhouette = smoothstep(0.77, 0.91, rim);
 
-      float lineInk = clamp(max(max(contour * 0.50, ridge * mix(0.36, 0.12, depth)), silhouette), 0.0, 1.0);
-      outGamma = mix(celColor, inkGamma, lineInk);
+      if (uIsDark < 0.5) {
+        // Light mode: sunlit alpine sage/ivory -> slate-indigo -> deep indigo shadow
+        vec3 sunlitValley = vec3(0.780, 0.847, 0.737); // #C7D8BC
+        vec3 sunlitPeak = vec3(0.914, 0.933, 0.863);   // #E9EEDC
+        vec3 litBand = mix(sunlitValley, sunlitPeak, smoothstep(0.18, 0.82, vElevNorm));
+        vec3 midBand = vec3(0.494, 0.608, 0.710);      // #7E9BB5
+        vec3 shadowBand = vec3(0.263, 0.353, 0.459);   // #435A75
+
+        vec3 celColor = mix(shadowBand, midBand, midMix);
+        celColor = mix(celColor, litBand, litMix);
+
+        float lineInk = clamp(max(max(contour * 0.50, ridge * mix(0.36, 0.12, depth)), silhouette * 0.85), 0.0, 1.0);
+        outGamma = mix(celColor, inkGamma, lineInk);
+      } else {
+        // Dark mode: atmospheric twilight anime cel (moonlit sage-teal peaks -> twilight slate -> deep night indigo)
+        vec3 moonValley = vec3(0.275, 0.412, 0.451);   // #466973
+        vec3 moonPeak = vec3(0.494, 0.643, 0.651);     // #7EA4A6
+        vec3 litBand = mix(moonValley, moonPeak, smoothstep(0.16, 0.84, vElevNorm));
+        vec3 midBand = vec3(0.165, 0.255, 0.353);      // #2A415A
+        vec3 shadowBand = vec3(0.086, 0.137, 0.204);   // #162334
+
+        vec3 celColor = mix(shadowBand, midBand, midMix);
+        celColor = mix(celColor, litBand, litMix);
+
+        vec3 deepKeyline = vec3(0.039, 0.067, 0.110);  // #0A111C
+        float lightLine = clamp(max(contour * 0.42, ridge * mix(0.28, 0.09, depth)), 0.0, 1.0);
+        outGamma = mix(celColor, inkGamma, lightLine);
+        outGamma = mix(outGamma, deepKeyline, silhouette * 0.82);
+      }
+    } else {
+      // Manga Ink: smooth-normal 3-step Japanese G-pen cel + hatching/halftone + bold ink strokes
+      float bandEdge1 = edgeLine(celLight, 0.70, 1.1 * uPixelRatio) * 0.68;
+      float bandEdge2 = edgeLine(celLight, 0.45, 1.15 * uPixelRatio) * 0.78;
+      float ridge = gridLine(rowCoord, 1.1 * uPixelRatio * mix(1.18, 0.82, depth), 4.8 * uPixelRatio);
+      float contour = gridLine(contourCoord, 1.05 * uPixelRatio, 5.2 * uPixelRatio);
+      float silhouette = smoothstep(0.74, 0.89, rim) * 0.94;
+
+      if (uIsDark < 0.5) {
+        // Light mode: crisp pure white manga paper + black G-pen ink
+        vec3 paper = vec3(0.992, 0.992, 0.992);
+        float tone = 0.0;
+        if (celLight < 0.45) {
+          float h1 = mangaHatch(gl_FragCoord.xy, 4.2 * uPixelRatio, 1.45 * uPixelRatio, 0.7854);
+          float h2 = mangaHatch(gl_FragCoord.xy, 4.6 * uPixelRatio, 1.15 * uPixelRatio, -0.7854);
+          tone = max(max(h1, h2) * 0.90, 0.56);
+        } else if (celLight < 0.70) {
+          float h1 = mangaHatch(gl_FragCoord.xy, 5.2 * uPixelRatio, 1.15 * uPixelRatio, 0.7854);
+          float dots = mangaDots(gl_FragCoord.xy, 5.5 * uPixelRatio, 0.23);
+          tone = max(h1 * 0.58, dots * 0.20);
+        } else {
+          float valleyDots = mangaDots(gl_FragCoord.xy, 6.2 * uPixelRatio, 0.17) * (1.0 - smoothstep(0.15, 0.55, vElevNorm));
+          tone = valleyDots * 0.13;
+        }
+        float inkAmount = clamp(
+          max(tone, max(max(ridge * mix(0.84, 0.32, depth), contour * 0.72), max(silhouette, max(bandEdge1, bandEdge2)))),
+          0.0,
+          1.0
+        );
+        outGamma = mix(paper, inkGamma, inkAmount);
+      } else {
+        // Dark mode: Manga Nocturne (deep charcoal ink paper + chalk-silver lit ridges + crisp G-pen hatching)
+        vec3 nightPaper = vec3(0.067, 0.082, 0.106);   // #11151B
+        vec3 chalkLight = vec3(0.820, 0.855, 0.902);   // #D1DAE6
+        vec3 chalkMid = vec3(0.455, 0.510, 0.588);     // #748296
+        vec3 deepInk = vec3(0.039, 0.047, 0.063);      // #0A0C10
+
+        vec3 baseShade = nightPaper;
+        if (celLight >= 0.70) {
+          float valleyDots = mangaDots(gl_FragCoord.xy, 6.0 * uPixelRatio, 0.19) * (1.0 - smoothstep(0.15, 0.55, vElevNorm));
+          baseShade = mix(chalkLight, nightPaper, valleyDots * 0.36);
+        } else if (celLight >= 0.45) {
+          float h1 = mangaHatch(gl_FragCoord.xy, 5.0 * uPixelRatio, 1.2 * uPixelRatio, 0.7854);
+          float dots = mangaDots(gl_FragCoord.xy, 5.6 * uPixelRatio, 0.21);
+          baseShade = mix(nightPaper, chalkMid, max(h1 * 0.72, dots * 0.28));
+        } else {
+          float h1 = mangaHatch(gl_FragCoord.xy, 4.8 * uPixelRatio, 1.0 * uPixelRatio, 0.7854);
+          float h2 = mangaHatch(gl_FragCoord.xy, 5.2 * uPixelRatio, 0.9 * uPixelRatio, -0.7854);
+          baseShade = mix(nightPaper, vec3(0.24, 0.28, 0.34), max(h1, h2) * 0.36);
+        }
+
+        // Crisp luminous silver-ink ridges/contours + deep black cel shadow-band borders
+        float lineLight = clamp(max(ridge * mix(0.62, 0.18, depth), contour * 0.55), 0.0, 1.0);
+        outGamma = mix(baseShade, inkGamma, lineLight);
+        outGamma = mix(outGamma, deepInk, clamp(max(silhouette, max(bandEdge1, bandEdge2)), 0.0, 1.0));
+      }
     }
 
-    if (uLandscapeMode > 0.5) {
-      vec3 horizonGamma = pow(uHorizonColor, vec3(1.0 / 2.2));
-      float radialDist = length(vNormXZ);
-      float boxDist = max(abs(vNormXZ.x), abs(vNormXZ.y));
-      float edgeMetric = mix(radialDist, boxDist, 0.32);
-      float edgeFade = smoothstep(0.58, 0.96, edgeMetric);
-      float aerialFade = smoothstep(0.56, 1.0, depth) * 0.42;
-      float horizonMix = clamp(max(edgeFade, aerialFade), 0.0, 1.0);
-      outGamma = mix(outGamma, horizonGamma, horizonMix);
-    }
+    // Seamless elliptical perimeter + aerial perspective horizon fade into canvas background
+    float radialDist = length(vNormXZ);
+    float boxDist = max(abs(vNormXZ.x), abs(vNormXZ.y));
+    float edgeMetric = mix(radialDist, boxDist, 0.32);
+    float edgeFade = smoothstep(0.58, 0.96, edgeMetric);
+    float aerialFade = smoothstep(0.56, 1.0, depth) * 0.42;
+    float horizonMix = clamp(max(edgeFade, aerialFade), 0.0, 1.0);
+    outGamma = mix(outGamma, horizonGamma, horizonMix);
 
     gl_FragColor = vec4(pow(outGamma, vec3(2.2)), 1.0);
     #include <colorspace_fragment>
@@ -261,142 +237,78 @@ const TERRAIN_FRAGMENT_SHADER = /* glsl */ `
 `;
 
 function styleToInt(id: RouteStudioThemeId): number {
-  switch (id) {
-    case "trailSign":
-      return 0;
-    case "nightRidge":
-      return 1;
-    case "mangaInk":
-      return 2;
-    case "animeCel":
-      return 3;
-    case "surveyQuad":
-      return 0;
-  }
+  return id === "mangaInk" ? 1 : 0;
 }
 
-function buildSlabGeometry(
+function buildTerrainGeometry(
   field: TerrainHeightfield,
   exaggeration: number,
-  hasSkirt: boolean,
-): { geometry: THREE.BufferGeometry; minEdgeY: number; worldBounds: THREE.Box3 } {
+): { geometry: THREE.BufferGeometry; worldBounds: THREE.Box3 } {
   const { cols: w, rows: h, heights, minX, maxX, minZ, maxZ, minElevationM } = field;
   const elevSpan = Math.max(field.maxElevationM - minElevationM, 1);
   const spanX = maxX - minX;
   const spanZ = maxZ - minZ;
 
-  const xAt = (i: number) => minX + (i / (w - 1)) * spanX;
-  const zAt = (j: number) => minZ + (j / (h - 1)) * spanZ;
-  const yAt = (i: number, j: number) =>
-    ((heights[j * w + i] ?? minElevationM) - minElevationM) * exaggeration;
-  const elevNormAt = (i: number, j: number) =>
-    Math.min(1, Math.max(0, ((heights[j * w + i] ?? minElevationM) - minElevationM) / elevSpan));
-
-  let minEdgeY = Infinity;
-  for (let i = 0; i < w; i += 1) {
-    minEdgeY = Math.min(minEdgeY, yAt(i, 0), yAt(i, h - 1));
-  }
-  for (let j = 0; j < h; j += 1) {
-    minEdgeY = Math.min(minEdgeY, yAt(0, j), yAt(w - 1, j));
-  }
-  if (!Number.isFinite(minEdgeY)) minEdgeY = 0;
-
-  const edgeVerts = hasSkirt ? 2 * (w + h) : 0;
-  const vertexCount = w * h + edgeVerts * 2;
+  const vertexCount = w * h;
   const positions = new Float32Array(vertexCount * 3);
   const rows = new Float32Array(vertexCount);
-  const bases = new Float32Array(vertexCount);
-  const walls = new Float32Array(vertexCount);
   const elevNorms = new Float32Array(vertexCount);
   const normXZs = new Float32Array(vertexCount * 2);
 
-  const triangleCount =
-    (w - 1) * (h - 1) * 2 + (hasSkirt ? 2 * ((w - 1) * 2 + (h - 1) * 2) : 0);
+  const triangleCount = (w - 1) * (h - 1) * 2;
   const IndexArray = vertexCount > 65535 ? Uint32Array : Uint16Array;
   const indices = new IndexArray(triangleCount * 3);
 
-  let v = 0;
   const worldBounds = new THREE.Box3();
   const tmpVec = new THREE.Vector3();
 
-  const addVertex = (i: number, j: number, base: number, wall: number) => {
-    const x = xAt(i);
-    const y = yAt(i, j);
-    const z = zAt(j);
-    positions[v * 3] = x;
-    positions[v * 3 + 1] = y;
-    positions[v * 3 + 2] = z;
-    rows[v] = j;
-    bases[v] = base;
-    walls[v] = wall;
-    elevNorms[v] = elevNormAt(i, j);
-    normXZs[v * 2] = (i / Math.max(1, w - 1)) * 2 - 1;
-    normXZs[v * 2 + 1] = (j / Math.max(1, h - 1)) * 2 - 1;
-    if (wall < 0.5) {
+  let v = 0;
+  for (let j = 0; j < h; j += 1) {
+    const z = minZ + (j / (h - 1)) * spanZ;
+    const normZ = (j / Math.max(1, h - 1)) * 2 - 1;
+    for (let i = 0; i < w; i += 1) {
+      const x = minX + (i / (w - 1)) * spanX;
+      const elev = heights[j * w + i] ?? minElevationM;
+      const y = (elev - minElevationM) * exaggeration;
+      positions[v * 3] = x;
+      positions[v * 3 + 1] = y;
+      positions[v * 3 + 2] = z;
+      rows[v] = j;
+      elevNorms[v] = Math.min(1, Math.max(0, (elev - minElevationM) / elevSpan));
+      normXZs[v * 2] = (i / Math.max(1, w - 1)) * 2 - 1;
+      normXZs[v * 2 + 1] = normZ;
       tmpVec.set(x, y, z);
       worldBounds.expandByPoint(tmpVec);
-    }
-    return v++;
-  };
-
-  let t = 0;
-  const addQuad = (a: number, b: number, c: number, d: number) => {
-    indices[t] = a;
-    indices[t + 1] = d;
-    indices[t + 2] = b;
-    indices[t + 3] = b;
-    indices[t + 4] = d;
-    indices[t + 5] = c;
-    t += 6;
-  };
-
-  for (let j = 0; j < h; j += 1) {
-    for (let i = 0; i < w; i += 1) {
-      addVertex(i, j, 0, 0);
+      v += 1;
     }
   }
+
+  let t = 0;
   for (let j = 0; j < h - 1; j += 1) {
     for (let i = 0; i < w - 1; i += 1) {
       const a = j * w + i;
-      addQuad(a, a + 1, a + 1 + w, a + w);
+      const b = a + 1;
+      const c = a + 1 + w;
+      const d = a + w;
+      indices[t] = a;
+      indices[t + 1] = d;
+      indices[t + 2] = b;
+      indices[t + 3] = b;
+      indices[t + 4] = d;
+      indices[t + 5] = c;
+      t += 6;
     }
-  }
-
-  if (hasSkirt) {
-    const addWall = (points: Array<[number, number]>, flip: boolean) => {
-      const start = v;
-      for (const [i, j] of points) {
-        addVertex(i, j, 0, 1);
-        addVertex(i, j, 1, 1);
-      }
-      for (let k = 0; k < points.length - 1; k += 1) {
-        const top0 = start + k * 2;
-        const top1 = top0 + 2;
-        if (flip) addQuad(top1, top0, top0 + 1, top1 + 1);
-        else addQuad(top0, top1, top1 + 1, top0 + 1);
-      }
-    };
-    const south = Array.from({ length: w }, (_, i): [number, number] => [i, h - 1]);
-    const north = Array.from({ length: w }, (_, i): [number, number] => [i, 0]);
-    const east = Array.from({ length: h }, (_, j): [number, number] => [w - 1, j]);
-    const west = Array.from({ length: h }, (_, j): [number, number] => [0, j]);
-    addWall(south, false);
-    addWall(north, true);
-    addWall(east, true);
-    addWall(west, false);
   }
 
   const geometry = new THREE.BufferGeometry();
   geometry.setAttribute("position", new THREE.BufferAttribute(positions, 3));
   geometry.setAttribute("aRow", new THREE.BufferAttribute(rows, 1));
-  geometry.setAttribute("aBase", new THREE.BufferAttribute(bases, 1));
-  geometry.setAttribute("aWall", new THREE.BufferAttribute(walls, 1));
   geometry.setAttribute("aElevNorm", new THREE.BufferAttribute(elevNorms, 1));
   geometry.setAttribute("aNormXZ", new THREE.BufferAttribute(normXZs, 2));
   geometry.setIndex(new THREE.BufferAttribute(indices, 1));
   geometry.computeVertexNormals();
 
-  return { geometry, minEdgeY, worldBounds };
+  return { geometry, worldBounds };
 }
 
 function createMarkerSpriteTexture(
@@ -422,17 +334,12 @@ function buildStartRingSprite(theme: RouteStudioTheme): THREE.Sprite | null {
     const cx = w / 2;
     const cy = h / 2;
     ctx.clearRect(0, 0, w, h);
-    if (theme.id === "nightRidge") {
-      ctx.beginPath();
-      ctx.arc(cx, cy, 42, 0, Math.PI * 2);
-      ctx.fillStyle = "rgba(255, 217, 160, 0.25)";
-      ctx.fill();
-    } else {
-      ctx.beginPath();
-      ctx.arc(cx, cy, 38, 0, Math.PI * 2);
-      ctx.fillStyle = "rgba(255, 255, 255, 0.96)";
-      ctx.fill();
-    }
+    ctx.beginPath();
+    ctx.arc(cx, cy, 38, 0, Math.PI * 2);
+    ctx.fillStyle = theme.isDark
+      ? "rgba(15, 23, 34, 0.9)"
+      : "rgba(255, 255, 255, 0.96)";
+    ctx.fill();
     ctx.beginPath();
     ctx.arc(cx, cy, 28, 0, Math.PI * 2);
     ctx.fillStyle = theme.startFillHex;
@@ -460,7 +367,6 @@ function buildSummitSprite(theme: RouteStudioTheme): THREE.Sprite | null {
     const cy = h / 2 + 8;
     const size = 34;
     ctx.clearRect(0, 0, w, h);
-
     ctx.beginPath();
     ctx.moveTo(cx, cy - size * 1.15);
     ctx.lineTo(cx + size, cy + size * 0.72);
@@ -491,12 +397,10 @@ function buildScrubDotSprite(theme: RouteStudioTheme): THREE.Sprite {
     const cx = w / 2;
     const cy = h / 2;
     ctx.clearRect(0, 0, w, h);
-    if (theme.routeOuterInkHex) {
-      ctx.beginPath();
-      ctx.arc(cx, cy, 38, 0, Math.PI * 2);
-      ctx.fillStyle = theme.routeOuterInkHex;
-      ctx.fill();
-    }
+    ctx.beginPath();
+    ctx.arc(cx, cy, 38, 0, Math.PI * 2);
+    ctx.fillStyle = theme.routeOuterInkHex;
+    ctx.fill();
     ctx.beginPath();
     ctx.arc(cx, cy, 32, 0, Math.PI * 2);
     ctx.fillStyle = theme.scrubRingHex;
@@ -525,61 +429,51 @@ export function buildRouteTerrainScene(options: {
   heightfield: TerrainHeightfield;
   exaggeration: number;
   themeId: RouteStudioThemeId;
+  colorScheme?: RouteStudioColorScheme;
   colorMode: RouteColorMode;
   metricScale: MetricScale | null;
   viewportWidth: number;
   viewportHeight: number;
   pixelRatio?: number;
   routeLineWidth?: number;
-  transparentBackground?: boolean;
-  /** "landscape" fades seamlessly into the horizon with no cut-out walls (live viewer); "slab" renders the cut-out museum block (posters). */
-  surfaceMode?: "landscape" | "slab";
 }): BuiltRouteScene {
   const {
     projected,
     heightfield: rawHeightfield,
     exaggeration,
     themeId,
+    colorScheme = "light",
     colorMode,
     metricScale,
     viewportWidth,
     viewportHeight,
     pixelRatio = 1,
     routeLineWidth = 4.0,
-    transparentBackground = false,
-    surfaceMode = "landscape",
   } = options;
 
-  const theme = ROUTE_STUDIO_THEMES[themeId];
+  const theme = resolveRouteStudioTheme(themeId, colorScheme);
   const heightfield = smoothHeightfield(rawHeightfield, 2);
   const scene = new THREE.Scene();
-  if (!transparentBackground) {
-    scene.background = new THREE.Color(theme.canvasBgHex);
-  }
+  scene.background = new THREE.Color(theme.canvasBgHex);
 
   const disposables: Array<{ dispose: () => void }> = [];
   const lineMaterials: LineMaterial[] = [];
 
-  // 1. Custom GLSL Terrain Surface (expansive horizon-faded landscape OR sculptural poster slab)
-  const isLandscape = surfaceMode === "landscape";
-  const { geometry: terrainGeo, minEdgeY, worldBounds } = buildSlabGeometry(
+  // 1. Expansive Horizon-Faded Japanese Anime Cel / Manga Ink Terrain
+  const { geometry: terrainGeo, worldBounds } = buildTerrainGeometry(
     heightfield,
     exaggeration,
-    !isLandscape && theme.hasSkirt,
   );
   const longestSide = Math.max(
     heightfield.maxX - heightfield.minX,
     heightfield.maxZ - heightfield.minZ,
   );
-  const baseDepth = Math.max(longestSide * 0.022, 16);
   const spanRatio =
     longestSide / Math.max(projected.bounds.horizontalExtentM, 120);
-  const effectiveRidgeLines = isLandscape
-    ? Math.min(
-        heightfield.rows * 1.6,
-        theme.ridgeLineCount * Math.min(3.4, Math.max(1.45, spanRatio * 0.58)),
-      )
-    : theme.ridgeLineCount;
+  const effectiveRidgeLines = Math.min(
+    heightfield.rows * 1.6,
+    theme.ridgeLineCount * Math.min(3.4, Math.max(1.45, spanRatio * 0.58)),
+  );
   const rowStep = Math.max(
     0.6,
     (heightfield.rows - 1) / Math.max(12, effectiveRidgeLines),
@@ -592,34 +486,19 @@ export function buildRouteTerrainScene(options: {
     projected.elevationRangeM > 1
       ? Math.min(fieldElevSpan, Math.max(projected.elevationRangeM * 1.8, 28))
       : fieldElevSpan;
-  const elevSpanWorld = Math.max(
-    (isLandscape ? routeRelativeSpan : fieldElevSpan) * exaggeration,
-    12,
-  );
+  const elevSpanWorld = Math.max(routeRelativeSpan * exaggeration, 12);
   const contourStepWorld = Math.max(elevSpanWorld / 14, 3.5);
 
   const terrainUniforms = {
     uStyle: { value: styleToInt(themeId) },
-    uBaseY: { value: minEdgeY - baseDepth },
-    uBaseDepth: { value: baseDepth },
-    uSurface: { value: new THREE.Color(theme.surfaceHex) },
+    uIsDark: { value: theme.isDark ? 1.0 : 0.0 },
     uInk: { value: new THREE.Color(theme.inkHex) },
     uHorizonColor: { value: new THREE.Color(theme.canvasBgHex) },
-    uLandscapeMode: { value: isLandscape ? 1.0 : 0.0 },
     uRowStep: { value: rowStep },
     uFrontRow: { value: heightfield.rows - 1 },
-    uLineWidth: { value: themeId === "nightRidge" ? 1.15 : 1.0 },
     uPixelRatio: { value: pixelRatio },
     uDepthRange: { value: new THREE.Vector2(100, 10000) },
-    uLightDirection: {
-      value: new THREE.Vector3(
-        themeId === "mangaInk" || themeId === "animeCel" ? -0.58 : -0.3,
-        themeId === "mangaInk" || themeId === "animeCel" ? 0.56 : 0.36,
-        themeId === "mangaInk" || themeId === "animeCel" ? 0.6 : 0.88,
-      ).normalize(),
-    },
-    uShade: { value: theme.slopeShade },
-    uWallShade: { value: theme.wallShade },
+    uLightDirection: { value: new THREE.Vector3(-0.58, 0.56, 0.6).normalize() },
     uContourStep: { value: contourStepWorld },
   };
 
@@ -634,7 +513,7 @@ export function buildRouteTerrainScene(options: {
   scene.add(terrainMesh);
   disposables.push(terrainGeo, terrainMat);
 
-  // Depth-range updater for front-to-back line strength fade
+  // Depth-range updater for front-to-back aerial perspective & line fade
   const corners = [
     new THREE.Vector3(worldBounds.min.x, worldBounds.min.y, worldBounds.min.z),
     new THREE.Vector3(worldBounds.max.x, worldBounds.min.y, worldBounds.min.z),
@@ -662,7 +541,7 @@ export function buildRouteTerrainScene(options: {
     }
   };
 
-  // 2. Crisp Cartographic / Cel-Inked Route Ribbon Stack
+  // 2. Crisp 3-Layer Cel-Inked Route Stack (Outer Ink -> White Halo -> Vibrant Core)
   const baseElevation = heightfield.minElevationM;
   const routeLift = Math.max(2.2, projected.bounds.horizontalExtentM * 0.0038);
   const haloLift = Math.max(1.4, routeLift * 0.72);
@@ -691,83 +570,51 @@ export function buildRouteTerrainScene(options: {
 
     const [r, g, b] =
       useMetricColors && metricScale
-        ? sampleThemeMetricRgb(metricScale.normalized[i] ?? null, themeId, colorMode)
+        ? sampleThemeMetricRgb(
+            metricScale.normalized[i] ?? null,
+            themeId,
+            colorMode,
+            colorScheme,
+          )
         : defaultRgb;
     routeColorsFlat.push(r, g, b);
   }
 
-  if (themeId === "nightRidge") {
-    // Soft multi-pass warm amber glow halo for Night Ridge
-    const glowWideGeo = new LineGeometry();
-    glowWideGeo.setPositions(outerPositionsFlat);
-    const glowWideMat = new LineMaterial({
-      color: theme.routeHaloHex,
-      linewidth: routeLineWidth * 3.4,
-      transparent: true,
-      opacity: 0.16,
-      depthWrite: false,
-      resolution: new THREE.Vector2(viewportWidth, viewportHeight),
-    });
-    const glowWide = new Line2(glowWideGeo, glowWideMat);
-    glowWide.renderOrder = 6;
-    scene.add(glowWide);
-    lineMaterials.push(glowWideMat);
-    disposables.push(glowWideGeo, glowWideMat);
+  // Outer crisp cel/manga ink outline
+  const outerGeo = new LineGeometry();
+  outerGeo.setPositions(outerPositionsFlat);
+  const outerMat = new LineMaterial({
+    color: theme.routeOuterInkHex,
+    linewidth: routeLineWidth + 4.8,
+    transparent: true,
+    opacity: 0.96,
+    depthWrite: false,
+    resolution: new THREE.Vector2(viewportWidth, viewportHeight),
+  });
+  const outerLine = new Line2(outerGeo, outerMat);
+  outerLine.renderOrder = 6;
+  scene.add(outerLine);
+  lineMaterials.push(outerMat);
+  disposables.push(outerGeo, outerMat);
 
-    const glowMidGeo = new LineGeometry();
-    glowMidGeo.setPositions(haloPositionsFlat);
-    const glowMidMat = new LineMaterial({
-      color: theme.routeHaloHex,
-      linewidth: routeLineWidth * 1.9,
-      transparent: true,
-      opacity: 0.36,
-      depthWrite: false,
-      resolution: new THREE.Vector2(viewportWidth, viewportHeight),
-    });
-    const glowMid = new Line2(glowMidGeo, glowMidMat);
-    glowMid.renderOrder = 8;
-    scene.add(glowMid);
-    lineMaterials.push(glowMidMat);
-    disposables.push(glowMidGeo, glowMidMat);
-  } else {
-    // Optional sharp dark outer ink outline for Manga Ink & Anime Cel
-    if (theme.routeOuterInkHex) {
-      const outerGeo = new LineGeometry();
-      outerGeo.setPositions(outerPositionsFlat);
-      const outerMat = new LineMaterial({
-        color: theme.routeOuterInkHex,
-        linewidth: routeLineWidth + 4.8,
-        transparent: true,
-        opacity: 0.96,
-        depthWrite: false,
-        resolution: new THREE.Vector2(viewportWidth, viewportHeight),
-      });
-      const outerLine = new Line2(outerGeo, outerMat);
-      outerLine.renderOrder = 6;
-      scene.add(outerLine);
-      lineMaterials.push(outerMat);
-      disposables.push(outerGeo, outerMat);
-    }
+  // Crisp inner white highlight halo
+  const haloGeo = new LineGeometry();
+  haloGeo.setPositions(haloPositionsFlat);
+  const haloMat = new LineMaterial({
+    color: theme.routeHaloHex,
+    linewidth: routeLineWidth + 2.8,
+    transparent: true,
+    opacity: 0.98,
+    depthWrite: false,
+    resolution: new THREE.Vector2(viewportWidth, viewportHeight),
+  });
+  const haloLine = new Line2(haloGeo, haloMat);
+  haloLine.renderOrder = 8;
+  scene.add(haloLine);
+  lineMaterials.push(haloMat);
+  disposables.push(haloGeo, haloMat);
 
-    // Crisp white paper halo (never a muddy black tube!)
-    const haloGeo = new LineGeometry();
-    haloGeo.setPositions(haloPositionsFlat);
-    const haloMat = new LineMaterial({
-      color: theme.routeHaloHex,
-      linewidth: routeLineWidth + 2.8,
-      transparent: true,
-      opacity: 0.98,
-      depthWrite: false,
-      resolution: new THREE.Vector2(viewportWidth, viewportHeight),
-    });
-    const haloLine = new Line2(haloGeo, haloMat);
-    haloLine.renderOrder = 8;
-    scene.add(haloLine);
-    lineMaterials.push(haloMat);
-    disposables.push(haloGeo, haloMat);
-  }
-
-  // Main crisp route line (strictly on top of halo via renderOrder 10)
+  // Vibrant core route line
   const routeGeo = new LineGeometry();
   routeGeo.setPositions(routePositionsFlat);
   routeGeo.setColors(routeColorsFlat);
@@ -786,7 +633,7 @@ export function buildRouteTerrainScene(options: {
   lineMaterials.push(routeMat);
   disposables.push(routeGeo, routeMat);
 
-  // 3. Clean Semantic Markers: Start Ring (○), Summit Triangle (▲), Scrub Dot (●)
+  // 3. Semantic Markers: Start Ring (○), Summit Triangle (▲), Scrub Dot (●)
   const markerLift = Math.max(2.4, projected.bounds.horizontalExtentM * 0.0042);
   const startSprite = buildStartRingSprite(theme);
   if (startSprite && routeWorldPositions.length > 0) {

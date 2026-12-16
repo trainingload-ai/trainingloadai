@@ -12932,12 +12932,12 @@
         "worker": "当前浏览器无法启动本地文件读取功能，请尝试最新版 Chrome、Safari、Edge 或 Firefox。"
       },
       "privacy": {
-        "title": "完全本地运行，不上传，不联网",
-        "body": "FIT 文件只在你的设备上读取和解析。位置、健康数据、消息内容和设备标识都不会离开你的设备。"
+        "title": "100% 本地解析，文件永不上传",
+        "body": "你的 .fit 文件完全在当前浏览器内读取与解码。运动轨迹、健康指标、消息记录与设备标识均不会离开你的设备。"
       },
       "limitations": {
-        "title": "本地生成可视化，不加载在线底图",
-        "body": "3D 路线和 Record 图表均在当前设备生成。路线使用无地理原点的本地坐标，不请求第三方地图瓦片。"
+        "title": "本地渲染 3D 地形、图表与分享海报",
+        "body": "3D 地形、遥测图表与分享海报均在浏览器本地渲染。你的 FIT 文件与精确坐标不会离开设备；系统仅按粗粒度公开瓦片编号按需获取公开高程地形，离线时自动回退本地网格。"
       },
       "empty": {
         "title": "拖入 .fit 文件开始查看",
@@ -16795,11 +16795,8 @@
   "routeTerrainStudio": {
     "unavailable": "需要 GPS 轨迹坐标才能渲染 3D 地形路线工作室。",
     "themes": {
-      "trailSign": "山野标牌",
-      "nightRidge": "夜色山脊",
-      "surveyQuad": "测绘等高线",
-      "mangaInk": "日漫墨线",
-      "animeCel": "赛璐璐动漫"
+      "animeCel": "赛璐璐动漫",
+      "mangaInk": "日漫墨线"
     },
     "metrics": {
       "route": "经典路线",
@@ -16831,8 +16828,7 @@
       "terrainLoading": "加载 DEM",
       "terrainDemBadge": "Terrarium 地形",
       "terrainFallbackBadge": "本地网格",
-      "exaggerationBadge": "起伏 ×{scale}",
-      "contourIntervalShort": "等高距 {meters} 米"
+      "exaggerationBadge": "起伏 ×{scale}"
     },
     "legend": {
       "slow": "慢",
@@ -16880,13 +16876,7 @@
       "statAvgHeartRate": "平均心率",
       "statAvgPower": "平均功率",
       "eyebrow": "TRAININGLOAD.AI",
-      "quadrangleEyebrow": "TRAININGLOAD.AI · 地形测绘图幅",
       "elevationScale": "垂直起伏 ×{scale}",
-      "contourInterval": "等高距 {meters} 米",
-      "legendRoute": "运动轨迹",
-      "legendIndexContour": "计曲线",
-      "legendIntermediateContour": "首曲线",
-      "legendStartFinish": "起终点",
       "footerText": "本地离线渲染 · trainingload.ai",
       "downloadButton": "下载高清 PNG ({width}×{height})",
       "downloadingButton": "正在渲染高清 PNG…",

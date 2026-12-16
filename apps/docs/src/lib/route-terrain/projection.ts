@@ -111,6 +111,7 @@ export function latLonToLocalMeters(
 
 export function projectTrackToLocal(
   rawPoints: readonly RouteTerrainPoint[],
+  origin?: { centerLat: number; centerLon: number },
 ): ProjectedTrack | null {
   const valid = rawPoints.filter(
     (point) =>
@@ -131,8 +132,8 @@ export function projectTrackToLocal(
     if (point.lon < minLon) minLon = point.lon;
     if (point.lon > maxLon) maxLon = point.lon;
   }
-  const centerLat = (minLat + maxLat) / 2;
-  const centerLon = (minLon + maxLon) / 2;
+  const centerLat = origin ? origin.centerLat : (minLat + maxLat) / 2;
+  const centerLon = origin ? origin.centerLon : (minLon + maxLon) / 2;
 
   const finiteElevations = valid
     .map((point) => point.elevationM)

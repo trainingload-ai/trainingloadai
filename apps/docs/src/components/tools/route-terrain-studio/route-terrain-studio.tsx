@@ -19,12 +19,14 @@ import {
   fetchTerrariumHeightfield,
   getAvailableMetricModes,
   projectTrackToLocal,
+  resolveRouteStudioTheme,
   ROUTE_STUDIO_THEME_ORDER,
-  ROUTE_STUDIO_THEMES,
+  type LiveCameraSnapshot,
   type RouteCameraViewMode,
   type RouteColorMode,
   type RouteMetricMode,
   type RouteProfileOverlayMode,
+  type RouteStudioColorScheme,
   type RouteStudioThemeId,
   type RouteTerrainTrack,
   type TerrainHeightfield,
@@ -46,6 +48,28 @@ export type RouteTerrainStudioProps = {
   showClimbsPopover?: boolean;
   className?: string;
 };
+
+/**
+ * Reactively mirrors the active light/dark site theme (`html.dark`) so the
+ * 3D terrain canvas, horizon fog, floating HUD pills, and posters blend
+ * seamlessly into both light and dark pages.
+ */
+function useSiteColorScheme(): RouteStudioColorScheme {
+  const [scheme, setScheme] = useState<RouteStudioColorScheme>("light");
+
+  useEffect(() => {
+    const root = document.documentElement;
+    const sync = () => {
+      setScheme(root.classList.contains("dark") ? "dark" : "light");
+    };
+    sync();
+    const observer = new MutationObserver(sync);
+    observer.observe(root, { attributes: true, attributeFilter: ["class"] });
+    return () => observer.disconnect();
+  }, []);
+
+  return scheme;
+}
 
 /**
  * Fallback placement for browsers lacking CSS Anchor Positioning (`position-area`).
@@ -79,13 +103,14 @@ function positionPopoverFallback(
 export function RouteTerrainStudio({
   track,
   lang,
-  initialTheme = "trailSign",
-  initialViewMode,
+  initialTheme = "animeCel",
+  initialViewMode = "oblique3d",
   allowPosterExport = true,
   showClimbsPopover = false,
   className,
 }: RouteTerrainStudioProps) {
   const t = useTranslations("routeTerrainStudio");
+  const colorScheme = useSiteColorScheme();
   const exaggerationId = useId();
   const stylePopoverId = useId();
   const colorPopoverId = useId();
@@ -97,10 +122,15 @@ export function RouteTerrainStudio({
   const colorPopoverRef = useRef<HTMLDivElement>(null);
   const climbsTriggerRef = useRef<HTMLButtonElement>(null);
   const climbsPopoverRef = useRef<HTMLDivElement>(null);
+  const cameraSnapshotRef = useRef<(() => LiveCameraSnapshot | null) | null>(
+    null,
+  );
 
   const [styleOpen, setStyleOpen] = useState(false);
   const [colorOpen, setColorOpen] = useState(false);
   const [climbsOpen, setClimbsOpen] = useState(false);
+  const [capturedCamera, setCapturedCamera] =
+    useState<LiveCameraSnapshot | null>(null);
 
   const projected = useMemo(
     () => projectTrackToLocal(track.points),
@@ -134,9 +164,7 @@ export function RouteTerrainStudio({
   }, [climbs]);
 
   const [themeId, setThemeId] = useState<RouteStudioThemeId>(initialTheme);
-  const [viewMode, setViewMode] = useState<RouteCameraViewMode>(
-    () => initialViewMode ?? ROUTE_STUDIO_THEMES[initialTheme].defaultViewMode,
-  );
+  const [viewMode, setViewMode] = useState<RouteCameraViewMode>(initialViewMode);
   // Default to clean cartographic "route" mode; FIT telemetry modes are 1 click away.
   const [preferredColorMode, setPreferredColorMode] =
     useState<RouteColorMode>("route");
@@ -215,14 +243,10 @@ export function RouteTerrainStudio({
 
   const activeHeightfield = demField ?? fallbackField;
 
-  const handleThemeSelect = (nextTheme: RouteStudioThemeId) => {
-    setThemeId(nextTheme);
-    if (nextTheme === "surveyQuad") {
-      setViewMode("topDown2d");
-    } else if (themeId === "surveyQuad") {
-      setViewMode("oblique3d");
-    }
-  };
+  const handleOpenPoster = useCallback(() => {
+    setCapturedCamera(cameraSnapshotRef.current?.() ?? null);
+    setPosterOpen(true);
+  }, []);
 
   const handleStyleToggle = useCallback((event: ToggleEvent<HTMLDivElement>) => {
     const isOpen = event.newState === "open";
@@ -256,7 +280,7 @@ export function RouteTerrainStudio({
     );
   }
 
-  const theme = ROUTE_STUDIO_THEMES[themeId];
+  const theme = resolveRouteStudioTheme(themeId, colorScheme);
   const maxExaggeration = projected.isFlat ? 2.5 : 4.5;
   const minExaggeration = 1;
   const clampedExaggeration = Math.min(
@@ -282,11 +306,8 @@ export function RouteTerrainStudio({
     };
 
   const themeLabels: Record<RouteStudioThemeId, string> = {
-    trailSign: t("themes.trailSign"),
-    nightRidge: t("themes.nightRidge"),
-    surveyQuad: t("themes.surveyQuad"),
-    mangaInk: t("themes.mangaInk"),
     animeCel: t("themes.animeCel"),
+    mangaInk: t("themes.mangaInk"),
   };
 
   const sliderVars = {
@@ -298,21 +319,21 @@ export function RouteTerrainStudio({
   const activeEndpoint =
     activeColorMode !== "route" ? legendEndpoints[activeColorMode] : null;
 
-  // Map-theme-adaptive floating control styling (crisp on light paper AND deep navy Night Ridge)
+  // Light/dark adaptive floating glass HUD styling
   const pillBaseClass = theme.isDark
-    ? "border-white/18 bg-[#0F2233]/88 text-[#E5EFF5] hover:bg-[#19354D] shadow-sm"
+    ? "border-white/12 bg-zinc-900/85 text-zinc-100 hover:bg-zinc-800 shadow-sm"
     : "border-[#1B2A3A]/16 bg-white/92 text-[#1B2A3A] hover:bg-white shadow-sm";
   const popoverPanelClass = theme.isDark
     ? cn(
         styles.hudDarkSurface,
-        "border border-white/18 bg-[#0F2233]/96 text-[#E5EFF5] shadow-lg backdrop-blur-md",
+        "border border-white/14 bg-zinc-900/95 text-zinc-100 shadow-lg backdrop-blur-md",
       )
     : cn(
         styles.hudLightSurface,
         "border border-[#1B2A3A]/15 bg-white/96 text-[#1B2A3A] shadow-lg backdrop-blur-md",
       );
   const posterPillClass = theme.isDark
-    ? "border-[#FFD9A0]/35 bg-[#FFD9A0] text-[#0F2233] hover:bg-[#FFE4BC] shadow-sm"
+    ? "border-white/15 bg-zinc-100 text-zinc-950 hover:bg-white shadow-sm"
     : "border-[#1B2A3A] bg-[#1B2A3A] text-white hover:bg-[#273B50] shadow-sm";
 
   const topLeftClimbsControl =
@@ -324,7 +345,7 @@ export function RouteTerrainStudio({
           popoverTarget={climbsPopoverId}
           aria-expanded={climbsOpen}
           className={cn(
-            "inline-flex h-8 items-center gap-1.5 rounded-xs border px-2.5 text-[11px] font-semibold backdrop-blur-xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D9480F]/60",
+            "inline-flex h-8 items-center gap-1.5 rounded-xs border px-2.5 text-[11px] font-semibold backdrop-blur-xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F05A28]/60",
             pillBaseClass,
           )}
         >
@@ -380,7 +401,7 @@ export function RouteTerrainStudio({
                           {startKm}→{endKm} km
                         </span>
                         {isSteepest ? (
-                          <span className="ml-1.5 text-[9px] font-bold uppercase tracking-wider text-[#D9480F]">
+                          <span className="ml-1.5 text-[9px] font-bold uppercase tracking-wider text-[#F05A28]">
                             {t("sidebar.steepest")}
                           </span>
                         ) : null}
@@ -400,7 +421,7 @@ export function RouteTerrainStudio({
 
   const topRightControls = (
     <>
-      {/* 1. Style ▾ (5 Themes + Vertical Exaggeration slider tucked neatly inside) */}
+      {/* 1. Style ▾ (2 Signature Japanese Themes + Vertical Exaggeration slider tucked inside) */}
       <button
         ref={styleTriggerRef}
         type="button"
@@ -408,7 +429,7 @@ export function RouteTerrainStudio({
         aria-expanded={styleOpen}
         aria-label={`${t("controls.themeLabel")}: ${themeLabels[themeId]}`}
         className={cn(
-          "inline-flex h-8 items-center gap-1.5 rounded-xs border px-2.5 text-[11px] font-semibold backdrop-blur-xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D9480F]/60",
+          "inline-flex h-8 items-center gap-1.5 rounded-xs border px-2.5 text-[11px] font-semibold backdrop-blur-xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F05A28]/60",
           pillBaseClass,
         )}
       >
@@ -452,21 +473,21 @@ export function RouteTerrainStudio({
           >
             {ROUTE_STUDIO_THEME_ORDER.map((id) => {
               const active = themeId === id;
-              const meta = ROUTE_STUDIO_THEMES[id];
+              const meta = resolveRouteStudioTheme(id, colorScheme);
               return (
                 <button
                   key={id}
                   type="button"
                   aria-pressed={active}
-                  onClick={() => handleThemeSelect(id)}
+                  onClick={() => setThemeId(id)}
                   className={cn(
-                    "flex w-full items-center justify-between gap-2 rounded-xs px-2 py-1.5 text-left text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D9480F]/60",
+                    "flex w-full items-center justify-between gap-2 rounded-xs px-2 py-1.5 text-left text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F05A28]/60",
                     active
                       ? theme.isDark
                         ? "bg-white/14 text-white"
                         : "bg-[#1B2A3A]/10 text-[#1B2A3A]"
                       : theme.isDark
-                        ? "text-[#E5EFF5]/85 hover:bg-white/8"
+                        ? "text-zinc-200 hover:bg-white/8"
                         : "text-[#1B2A3A]/85 hover:bg-[#1B2A3A]/6",
                   )}
                 >
@@ -496,39 +517,38 @@ export function RouteTerrainStudio({
             })}
           </div>
 
-          {themeId !== "surveyQuad" ? (
-            <div
-              className={cn(
-                "mt-2 border-t px-2 pt-2.5",
-                theme.isDark ? "border-white/14" : "border-[#1B2A3A]/12",
-              )}
-            >
-              <div className="flex items-center justify-between gap-2 text-[11px]">
-                <label htmlFor={exaggerationId} className="font-medium opacity-85">
-                  {t("controls.reliefLabel")}
-                </label>
-                <span className="font-mono font-semibold tabular-nums">
-                  {clampedExaggeration.toFixed(1)}×
-                </span>
-              </div>
-              <input
-                id={exaggerationId}
-                type="range"
-                min={minExaggeration}
-                max={maxExaggeration}
-                step={0.1}
-                value={clampedExaggeration}
-                aria-valuetext={`${clampedExaggeration.toFixed(1)}x`}
-                onChange={(event) => setExaggeration(Number(event.target.value))}
-                style={sliderVars}
-                className={styles.rangeSlider}
-              />
+          {/* Vertical exaggeration slider tucked cleanly inside Style popover */}
+          <div
+            className={cn(
+              "mt-2 border-t px-2 pt-2.5",
+              theme.isDark ? "border-white/12" : "border-[#1B2A3A]/12",
+            )}
+          >
+            <div className="flex items-center justify-between gap-2 text-[11px]">
+              <label htmlFor={exaggerationId} className="font-medium opacity-85">
+                {t("controls.reliefLabel")}
+              </label>
+              <span className="font-mono font-semibold tabular-nums">
+                {clampedExaggeration.toFixed(1)}×
+              </span>
             </div>
-          ) : null}
+            <input
+              id={exaggerationId}
+              type="range"
+              min={minExaggeration}
+              max={maxExaggeration}
+              step={0.1}
+              value={clampedExaggeration}
+              aria-valuetext={`${clampedExaggeration.toFixed(1)}x`}
+              onChange={(event) => setExaggeration(Number(event.target.value))}
+              style={sliderVars}
+              className={styles.rangeSlider}
+            />
+          </div>
         </div>
       </div>
 
-      {/* 2. Color ▾ (Cartographic Route default + available FIT telemetry color modes) */}
+      {/* 2. Color ▾ (Route default + available FIT telemetry color modes) */}
       {colorModeOptions.length > 1 ? (
         <>
           <button
@@ -538,7 +558,7 @@ export function RouteTerrainStudio({
             aria-expanded={colorOpen}
             aria-label={`${t("controls.colorByLabel")}: ${colorModeLabels[activeColorMode]}`}
             className={cn(
-              "inline-flex h-8 items-center gap-1.5 rounded-xs border px-2.5 text-[11px] font-semibold backdrop-blur-xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D9480F]/60",
+              "inline-flex h-8 items-center gap-1.5 rounded-xs border px-2.5 text-[11px] font-semibold backdrop-blur-xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F05A28]/60",
               pillBaseClass,
             )}
           >
@@ -549,7 +569,7 @@ export function RouteTerrainStudio({
                 backgroundColor:
                   activeColorMode === "route"
                     ? theme.swatchAccentHex
-                    : "#D9480F",
+                    : theme.posterAccentHex,
               }}
             />
             <span>{colorModeLabels[activeColorMode]}</span>
@@ -590,13 +610,13 @@ export function RouteTerrainStudio({
                         colorPopoverRef.current?.hidePopover?.();
                       }}
                       className={cn(
-                        "flex w-full items-center justify-between gap-2 rounded-xs px-2 py-1.5 text-left text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D9480F]/60",
+                        "flex w-full items-center justify-between gap-2 rounded-xs px-2 py-1.5 text-left text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F05A28]/60",
                         active
                           ? theme.isDark
                             ? "bg-white/14 text-white"
                             : "bg-[#1B2A3A]/10 text-[#1B2A3A]"
                           : theme.isDark
-                            ? "text-[#E5EFF5]/85 hover:bg-white/8"
+                            ? "text-zinc-200 hover:bg-white/8"
                             : "text-[#1B2A3A]/85 hover:bg-[#1B2A3A]/6",
                       )}
                     >
@@ -620,9 +640,9 @@ export function RouteTerrainStudio({
       {allowPosterExport ? (
         <button
           type="button"
-          onClick={() => setPosterOpen(true)}
+          onClick={handleOpenPoster}
           className={cn(
-            "inline-flex h-8 items-center gap-1.5 rounded-xs border px-3 text-[11px] font-bold tracking-wide transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D9480F]/60",
+            "inline-flex h-8 items-center gap-1.5 rounded-xs border px-3 text-[11px] font-bold tracking-wide transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F05A28]/60",
             posterPillClass,
           )}
         >
@@ -642,10 +662,12 @@ export function RouteTerrainStudio({
     >
       {/* Full-Width Immersive Terrain Stage with Floating HUD Controls */}
       <RouteTerrainCanvas
+        trackKey={trackKey}
         projected={projected}
         heightfield={activeHeightfield}
         isLoadingDem={isLoadingDem}
         themeId={themeId}
+        colorScheme={colorScheme}
         viewMode={viewMode}
         onToggleViewMode={() =>
           setViewMode((prev) =>
@@ -662,6 +684,7 @@ export function RouteTerrainStudio({
         scrubIndex={scrubIndex}
         resetCounter={resetCounter}
         lang={lang}
+        cameraSnapshotRef={cameraSnapshotRef}
         topLeftExtra={topLeftClimbsControl}
         topRightControls={topRightControls}
         labels={{
@@ -679,7 +702,6 @@ export function RouteTerrainStudio({
           exaggerationBadge: t.raw("canvas.exaggerationBadge") as string,
           resetView: t("controls.resetView"),
           toggle2d3d: t("controls.viewModeLabel"),
-          contourIntervalShort: t.raw("canvas.contourIntervalShort") as string,
         }}
       />
 
@@ -706,7 +728,7 @@ export function RouteTerrainStudio({
         />
       </div>
 
-      {/* Museum-Print Poster Export Modal */}
+      {/* WYSIWYG Full-Bleed Poster Export Modal */}
       {allowPosterExport ? (
         <RoutePosterDialog
           key={`${track.summary.title ?? ""}-${track.points.length}`}
@@ -714,8 +736,14 @@ export function RouteTerrainStudio({
           onClose={() => setPosterOpen(false)}
           track={track}
           heightfield={activeHeightfield}
+          origin={{
+            centerLat: projected.centerLat,
+            centerLon: projected.centerLon,
+          }}
+          liveCamera={capturedCamera}
           themeId={themeId}
-          onThemeChange={handleThemeSelect}
+          onThemeChange={setThemeId}
+          colorScheme={colorScheme}
           viewMode={viewMode}
           colorMode={activeColorMode}
           exaggeration={clampedExaggeration}
@@ -743,13 +771,7 @@ export function RouteTerrainStudio({
             statAvgHeartRate: t("poster.statAvgHeartRate"),
             statAvgPower: t("poster.statAvgPower"),
             eyebrow: t("poster.eyebrow"),
-            quadrangleEyebrow: t("poster.quadrangleEyebrow"),
             elevationScale: t.raw("poster.elevationScale") as string,
-            contourInterval: t.raw("poster.contourInterval") as string,
-            legendRoute: t("poster.legendRoute"),
-            legendIndexContour: t("poster.legendIndexContour"),
-            legendIntermediateContour: t("poster.legendIntermediateContour"),
-            legendStartFinish: t("poster.legendStartFinish"),
             footerText: t("poster.footerText"),
             downloadButton: t.raw("poster.downloadButton") as string,
             downloadingButton: t("poster.downloadingButton"),

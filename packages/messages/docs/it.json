@@ -13221,12 +13221,12 @@
         "worker": "Il browser non è riuscito ad avviare il lettore locale. Prova una versione recente di Chrome, Safari, Edge o Firefox."
       },
       "privacy": {
-        "title": "Funziona localmente. Nessun caricamento. Nessuna rete.",
-        "body": "Il file FIT viene letto e decodificato interamente su questo dispositivo. Posizione, dati sanitari, messaggi e identificativi del dispositivo non lasciano mai il dispositivo."
+        "title": "Analisi FIT 100% locale, nessun caricamento",
+        "body": "Il file .fit viene letto e decodificato interamente nel browser. Tracce, dati sanitari, messaggi e identificativi del dispositivo non lasciano mai il tuo dispositivo."
       },
       "limitations": {
-        "title": "Visualizzazioni locali, senza mappe online",
-        "body": "Il percorso 3D e i grafici Record vengono generati su questo dispositivo. Il percorso usa coordinate locali prive di origine e non richiede mappe a riquadri di terze parti."
+        "title": "Rendering locale di terreno 3D, grafici e poster",
+        "body": "Terreno 3D, grafici di telemetria e poster vengono renderizzati localmente nel browser. Il file FIT e le coordinate esatte restano sul dispositivo; eventuali tile pubblici di elevazione vengono richiesti solo per indice approssimativo con fallback locale automatico."
       },
       "empty": {
         "title": "Trascina un file .fit per iniziare",
@@ -17089,11 +17089,8 @@
   "routeTerrainStudio": {
     "unavailable": "Sono necessarie coordinate GPS per visualizzare lo studio terreno 3D.",
     "themes": {
-      "trailSign": "Segnavia Trail",
-      "nightRidge": "Cresta Notturna",
-      "surveyQuad": "Carta Topo",
-      "mangaInk": "Inchiostro Manga",
-      "animeCel": "Cel Anime"
+      "animeCel": "Cel Anime",
+      "mangaInk": "Inchiostro Manga"
     },
     "metrics": {
       "route": "Percorso",
@@ -17125,8 +17122,7 @@
       "terrainLoading": "Caricamento DEM",
       "terrainDemBadge": "Terrarium DEM",
       "terrainFallbackBadge": "Griglia locale",
-      "exaggerationBadge": "Verticale ×{scale}",
-      "contourIntervalShort": "Isoipse {meters} m"
+      "exaggerationBadge": "Verticale ×{scale}"
     },
     "legend": {
       "slow": "Lento",
@@ -17174,13 +17170,7 @@
       "statAvgHeartRate": "FC media",
       "statAvgPower": "Potenza media",
       "eyebrow": "TRAININGLOAD.AI",
-      "quadrangleEyebrow": "TRAININGLOAD.AI · TAVOLETTA TOPO",
       "elevationScale": "Elevazione ×{scale}",
-      "contourInterval": "Equidistanza {meters} metri",
-      "legendRoute": "Percorso",
-      "legendIndexContour": "Curva direttrice",
-      "legendIntermediateContour": "Curva intermedia",
-      "legendStartFinish": "Partenza / arrivo",
       "footerText": "Elaborato in locale · trainingload.ai",
       "downloadButton": "Scarica PNG ({width}×{height})",
       "downloadingButton": "Rendering PNG alta risoluzione…",

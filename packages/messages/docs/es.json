@@ -13223,12 +13223,12 @@
         "worker": "Este navegador no pudo iniciar el lector de archivos local. Prueba una versión reciente de Chrome, Safari, Edge o Firefox."
       },
       "privacy": {
-        "title": "Funciona localmente. Sin subidas. Sin red.",
-        "body": "El archivo FIT se lee y decodifica por completo en este dispositivo. Su ubicación, datos de salud, mensajes e identificadores del dispositivo nunca salen de él."
+        "title": "Análisis FIT 100 % local, sin subidas",
+        "body": "Tu archivo .fit se lee y decodifica por completo en este navegador. Tus rutas, métricas de salud, mensajes e identificadores del dispositivo nunca salen de tu equipo."
       },
       "limitations": {
-        "title": "Visualizaciones locales, sin teselas de mapas online",
-        "body": "La ruta 3D y las gráficas Record se generan en este dispositivo. La ruta utiliza coordenadas locales sin origen geográfico y no solicita teselas de mapas a terceros."
+        "title": "Renderizado local de terreno 3D, gráficos y pósteres",
+        "body": "El terreno 3D, los gráficos de telemetría y los pósteres se renderizan localmente en tu navegador. Tu archivo FIT y coordenadas exactas nunca salen del dispositivo; las teselas públicas de elevación son opcionales por índice de tesela con respaldo local automático."
       },
       "empty": {
         "title": "Suelta un archivo .fit para empezar",
@@ -17091,11 +17091,8 @@
   "routeTerrainStudio": {
     "unavailable": "Se necesitan coordenadas GPS para mostrar el estudio de terreno 3D.",
     "themes": {
-      "trailSign": "Señal Trail",
-      "nightRidge": "Cresta Nocturna",
-      "surveyQuad": "Mapa Topo",
-      "mangaInk": "Tinta Manga",
-      "animeCel": "Cel Anime"
+      "animeCel": "Cel Anime",
+      "mangaInk": "Tinta Manga"
     },
     "metrics": {
       "route": "Ruta",
@@ -17127,8 +17124,7 @@
       "terrainLoading": "Cargando DEM",
       "terrainDemBadge": "Terrarium DEM",
       "terrainFallbackBadge": "Malla local",
-      "exaggerationBadge": "Vertical ×{scale}",
-      "contourIntervalShort": "Curvas {meters} m"
+      "exaggerationBadge": "Vertical ×{scale}"
     },
     "legend": {
       "slow": "Lento",
@@ -17176,13 +17172,7 @@
       "statAvgHeartRate": "FC media",
       "statAvgPower": "Potencia media",
       "eyebrow": "TRAININGLOAD.AI",
-      "quadrangleEyebrow": "TRAININGLOAD.AI · CUADRÁNGULO TOPO",
       "elevationScale": "Elevación ×{scale}",
-      "contourInterval": "Equidistancia {meters} metros",
-      "legendRoute": "Ruta",
-      "legendIndexContour": "Curva maestra",
-      "legendIntermediateContour": "Curva intermedia",
-      "legendStartFinish": "Inicio / fin",
       "footerText": "Renderizado localmente · trainingload.ai",
       "downloadButton": "Descargar PNG ({width}×{height})",
       "downloadingButton": "Renderizando PNG en alta resolución…",

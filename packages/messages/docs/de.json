@@ -13221,12 +13221,12 @@
         "worker": "Dieser Browser konnte den lokalen Dateileser nicht starten. Verwende eine aktuelle Version von Chrome, Safari, Edge oder Firefox."
       },
       "privacy": {
-        "title": "Läuft lokal. Kein Upload. Kein Netzwerk.",
-        "body": "Die FIT-Datei wird vollständig auf diesem Gerät gelesen und dekodiert. Standort-, Gesundheits- und Nachrichtendaten sowie Gerätekennungen verlassen dein Gerät nicht."
+        "title": "100 % lokales FIT-Parsing – kein Upload",
+        "body": "Deine .fit-Datei wird vollständig lokal im Browser gelesen und dekodiert. Routen, Gesundheitsdaten, Nachrichten und Geräte-IDs verlassen dein Gerät nie."
       },
       "limitations": {
-        "title": "Lokale Visualisierungen ohne Online-Kartenkacheln",
-        "body": "Die 3D-Route und die Record-Diagramme werden auf diesem Gerät erzeugt. Die Route verwendet lokale Koordinaten ohne geografischen Ursprung und lädt keine Kartenkacheln von Drittanbietern."
+        "title": "Lokales 3D-Gelände-, Diagramm- & Poster-Rendering",
+        "body": "3D-Gelände, Telemetrie-Diagramme und Poster werden lokal im Browser gerendert. Deine FIT-Datei und exakten Koordinaten bleiben auf dem Gerät; optionale öffentliche Höhendaten-Kacheln werden nur über grobe Kachelkoordinaten geladen, mit lokalem Fallback."
       },
       "empty": {
         "title": ".fit-Datei ablegen, um zu beginnen",
@@ -17089,11 +17089,8 @@
   "routeTerrainStudio": {
     "unavailable": "Für das 3D-Geländestudio sind GPS-Trackkoordinaten erforderlich.",
     "themes": {
-      "trailSign": "Wegschild",
-      "nightRidge": "Nachtgrat",
-      "surveyQuad": "Topo-Blatt",
-      "mangaInk": "Manga-Tusche",
-      "animeCel": "Anime-Cel"
+      "animeCel": "Anime-Cel",
+      "mangaInk": "Manga-Tusche"
     },
     "metrics": {
       "route": "Route",
@@ -17125,8 +17122,7 @@
       "terrainLoading": "Lade DEM",
       "terrainDemBadge": "Terrarium DEM",
       "terrainFallbackBadge": "Lokales Raster",
-      "exaggerationBadge": "Vertikal ×{scale}",
-      "contourIntervalShort": "Höhenlinien {meters} m"
+      "exaggerationBadge": "Vertikal ×{scale}"
     },
     "legend": {
       "slow": "Langsam",
@@ -17174,13 +17170,7 @@
       "statAvgHeartRate": "Ø HF",
       "statAvgPower": "Ø Leistung",
       "eyebrow": "TRAININGLOAD.AI",
-      "quadrangleEyebrow": "TRAININGLOAD.AI · TOPOGRAPHISCHES BLATT",
       "elevationScale": "Überhöhung ×{scale}",
-      "contourInterval": "Äquidistanz {meters} Meter",
-      "legendRoute": "Route",
-      "legendIndexContour": "Haupthöhenlinie",
-      "legendIntermediateContour": "Zwischenhöhenlinie",
-      "legendStartFinish": "Start / Ziel",
       "footerText": "Lokal gerendert · trainingload.ai",
       "downloadButton": "PNG herunterladen ({width}×{height})",
       "downloadingButton": "Hochauflösendes PNG wird gerendert…",

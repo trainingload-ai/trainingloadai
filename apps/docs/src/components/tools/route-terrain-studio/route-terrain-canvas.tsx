@@ -1,6 +1,13 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type MutableRefObject,
+  type ReactNode,
+} from "react";
 import { Box, Map as MapIcon, RotateCcw } from "lucide-react";
 import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
@@ -10,13 +17,14 @@ import {
   computeCameraFraming,
   formatElevationM,
   formatMetricValue,
-  renderSurveyQuadToContext,
-  ROUTE_STUDIO_THEMES,
+  resolveRouteStudioTheme,
   type BuiltRouteScene,
+  type LiveCameraSnapshot,
   type MetricScale,
   type ProjectedTrack,
   type RouteCameraViewMode,
   type RouteColorMode,
+  type RouteStudioColorScheme,
   type RouteStudioThemeId,
   type TerrainHeightfield,
 } from "@/lib/route-terrain";
@@ -37,14 +45,15 @@ export type RouteTerrainCanvasLabels = {
   exaggerationBadge: string;
   resetView: string;
   toggle2d3d: string;
-  contourIntervalShort: string;
 };
 
 type RouteTerrainCanvasProps = {
+  trackKey: string;
   projected: ProjectedTrack;
   heightfield: TerrainHeightfield;
   isLoadingDem: boolean;
   themeId: RouteStudioThemeId;
+  colorScheme: RouteStudioColorScheme;
   viewMode: RouteCameraViewMode;
   onToggleViewMode: () => void;
   onResetView: () => void;
@@ -55,15 +64,20 @@ type RouteTerrainCanvasProps = {
   resetCounter: number;
   lang: string;
   labels: RouteTerrainCanvasLabels;
+  cameraSnapshotRef?: MutableRefObject<(() => LiveCameraSnapshot | null) | null>;
   topLeftExtra?: ReactNode;
   topRightControls?: ReactNode;
 };
 
+const CAMERA_FOV = 36;
+
 export function RouteTerrainCanvas({
+  trackKey,
   projected,
   heightfield,
   isLoadingDem,
   themeId,
+  colorScheme,
   viewMode,
   onToggleViewMode,
   onResetView,
@@ -74,111 +88,44 @@ export function RouteTerrainCanvas({
   resetCounter,
   lang,
   labels,
+  cameraSnapshotRef,
   topLeftExtra,
   topRightControls,
 }: RouteTerrainCanvasProps) {
   const hostRef = useRef<HTMLDivElement>(null);
-  const quadCanvasRef = useRef<HTMLCanvasElement>(null);
+  const rendererRef = useRef<THREE.WebGLRenderer | null>(null);
+  const cameraRef = useRef<THREE.PerspectiveCamera | null>(null);
+  const controlsRef = useRef<OrbitControls | null>(null);
   const builtSceneRef = useRef<BuiltRouteScene | null>(null);
   const scrubIndexRef = useRef<number | null>(scrubIndex);
-  const renderOnceRef = useRef<(() => void) | null>(null);
+  const needsRenderRef = useRef(true);
+  const userInteractedRef = useRef(false);
+  const lastFrameKeyRef = useRef<string>("");
+  const framedDemSourceRef = useRef<string>("");
   const [webglFailed, setWebglFailed] = useState(false);
 
-  // Interactive 2D pan/zoom state for Survey Quad
-  const [quadView, setQuadView] = useState({ zoom: 1, panX: 0, panY: 0, resetKey: 0 });
-  const dragRef = useRef<{ active: boolean; x: number; y: number }>({
-    active: false,
-    x: 0,
-    y: 0,
-  });
-  const [contourStepM, setContourStepM] = useState<number>(20);
-
-  const effectiveQuadView =
-    quadView.resetKey === resetCounter
-      ? quadView
-      : { zoom: 1, panX: 0, panY: 0, resetKey: resetCounter };
-
-  const isSurveyQuad = themeId === "surveyQuad";
-  const theme = ROUTE_STUDIO_THEMES[themeId];
+  const theme = resolveRouteStudioTheme(themeId, colorScheme);
   const summitElevationLabel = useMemo(
     () =>
       projected.elevationAvailable && projected.elevationRangeM >= 15
         ? formatElevationM(projected.maxElevationM, lang)
         : null,
-    [lang, projected.elevationAvailable, projected.elevationRangeM, projected.maxElevationM],
+    [
+      lang,
+      projected.elevationAvailable,
+      projected.elevationRangeM,
+      projected.maxElevationM,
+    ],
   );
 
-  // Sync scrub marker instantaneously in WebGL without rebuilding scene
+  // 1. Mount persistent WebGLRenderer + PerspectiveCamera + OrbitControls ONCE
+  //    so switching Style / Color / Relief NEVER recreates or resets the camera!
   useEffect(() => {
-    scrubIndexRef.current = scrubIndex;
-    builtSceneRef.current?.setScrubIndex(scrubIndex);
-    renderOnceRef.current?.();
-  }, [scrubIndex]);
-
-  // 2D Survey Quad Canvas Renderer
-  useEffect(() => {
-    if (!isSurveyQuad) return;
-    const canvas = quadCanvasRef.current;
-    if (!canvas) return;
-
-    const render2d = () => {
-      const parent = canvas.parentElement;
-      if (!parent) return;
-      const cssW = Math.max(1, parent.clientWidth);
-      const cssH = Math.max(360, parent.clientHeight);
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      canvas.width = Math.round(cssW * dpr);
-      canvas.height = Math.round(cssH * dpr);
-      canvas.style.width = `${cssW}px`;
-      canvas.style.height = `${cssH}px`;
-
-      const ctx = canvas.getContext("2d");
-      if (!ctx) return;
-      ctx.save();
-      ctx.scale(dpr, dpr);
-      const result = renderSurveyQuadToContext(ctx, {
-        projected,
-        heightfield,
-        colorMode,
-        metricScale,
-        scrubIndex,
-        width: cssW,
-        height: cssH,
-        lineScale: 1,
-        zoom: effectiveQuadView.zoom,
-        panX: effectiveQuadView.panX,
-        panY: effectiveQuadView.panY,
-      });
-      ctx.restore();
-      setContourStepM(result.minorIntervalM);
-    };
-
-    render2d();
-    const ro = new ResizeObserver(render2d);
-    if (canvas.parentElement) ro.observe(canvas.parentElement);
-    return () => ro.disconnect();
-  }, [
-    colorMode,
-    effectiveQuadView.panX,
-    effectiveQuadView.panY,
-    effectiveQuadView.zoom,
-    heightfield,
-    isSurveyQuad,
-    metricScale,
-    projected,
-    scrubIndex,
-  ]);
-
-  // 3D WebGL Slab / Ridge Renderer (Trail Sign, Night Ridge, Manga Ink, Anime Cel)
-  useEffect(() => {
-    if (isSurveyQuad) return;
     const host = hostRef.current;
     if (!host) return;
 
     let disposed = false;
     let visible = true;
-    let needsRender = true;
-    const fov = 36;
 
     try {
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -199,63 +146,46 @@ export function RouteTerrainCanvas({
       renderer.setSize(initialWidth, initialHeight, false);
 
       const camera = new THREE.PerspectiveCamera(
-        fov,
+        CAMERA_FOV,
         initialWidth / initialHeight,
         0.5,
-        200_000,
+        250_000,
       );
-
-      const built = buildRouteTerrainScene({
-        projected,
-        heightfield,
-        exaggeration,
-        themeId,
-        colorMode,
-        metricScale,
-        viewportWidth: initialWidth,
-        viewportHeight: initialHeight,
-        pixelRatio: dpr,
-        surfaceMode: "landscape",
-      });
-      built.setScrubIndex(scrubIndexRef.current);
-      builtSceneRef.current = built;
 
       const controls = new OrbitControls(camera, renderer.domElement);
       controls.enableDamping = true;
       controls.dampingFactor = 0.08;
       controls.enablePan = true;
       controls.screenSpacePanning = true;
-      controls.maxPolarAngle =
-        viewMode === "topDown2d" ? Math.PI * 0.22 : Math.PI * 0.48;
-      controls.minPolarAngle = viewMode === "topDown2d" ? 0 : 0.08;
+      controls.maxPolarAngle = Math.PI * 0.48;
+      controls.minPolarAngle = 0.08;
 
-      const applyFraming = (width: number, height: number) => {
-        const framing = computeCameraFraming(
-          projected,
-          exaggeration,
-          width / Math.max(1, height),
-          fov,
-          viewMode,
-          heightfield,
-        );
-        camera.near = framing.near;
-        camera.far = framing.far;
-        camera.position.set(...framing.position);
-        camera.updateProjectionMatrix();
-        controls.target.set(...framing.target);
-        controls.minDistance = framing.minDistance;
-        controls.maxDistance = framing.maxDistance;
-        controls.update();
-        built.updateCameraDepthRange(camera);
-        needsRender = true;
-      };
+      rendererRef.current = renderer;
+      cameraRef.current = camera;
+      controlsRef.current = controls;
 
-      applyFraming(initialWidth, initialHeight);
-
-      controls.addEventListener("change", () => {
-        built.updateCameraDepthRange(camera);
-        needsRender = true;
+      controls.addEventListener("start", () => {
+        userInteractedRef.current = true;
       });
+      controls.addEventListener("change", () => {
+        builtSceneRef.current?.updateCameraDepthRange(camera);
+        needsRenderRef.current = true;
+      });
+
+      if (cameraSnapshotRef) {
+        cameraSnapshotRef.current = () => {
+          const cam = cameraRef.current;
+          const ctrl = controlsRef.current;
+          if (!cam || !ctrl) return null;
+          return {
+            position: [cam.position.x, cam.position.y, cam.position.z],
+            target: [ctrl.target.x, ctrl.target.y, ctrl.target.z],
+            up: [cam.up.x, cam.up.y, cam.up.z],
+            fov: cam.fov,
+            aspect: cam.aspect,
+          };
+        };
+      }
 
       const resize = () => {
         const width = Math.max(1, host.clientWidth);
@@ -263,11 +193,13 @@ export function RouteTerrainCanvas({
         renderer.setSize(width, height, false);
         camera.aspect = width / height;
         camera.updateProjectionMatrix();
-        for (const mat of built.lineMaterials) {
-          mat.resolution.set(width, height);
+        if (builtSceneRef.current) {
+          for (const mat of builtSceneRef.current.lineMaterials) {
+            mat.resolution.set(width, height);
+          }
+          builtSceneRef.current.updateCameraDepthRange(camera);
         }
-        built.updateCameraDepthRange(camera);
-        needsRender = true;
+        needsRenderRef.current = true;
       };
 
       const resizeObserver = new ResizeObserver(resize);
@@ -275,61 +207,157 @@ export function RouteTerrainCanvas({
 
       const intersectionObserver = new IntersectionObserver(([entry]) => {
         visible = entry.isIntersecting;
-        if (visible) needsRender = true;
+        if (visible) needsRenderRef.current = true;
       });
       intersectionObserver.observe(host);
 
       const onVisibility = () => {
         visible = document.visibilityState === "visible";
-        if (visible) needsRender = true;
+        if (visible) needsRenderRef.current = true;
       };
       document.addEventListener("visibilitychange", onVisibility);
-
-      renderOnceRef.current = () => {
-        needsRender = true;
-      };
 
       renderer.setAnimationLoop(() => {
         if (disposed || !visible) return;
         const moved = controls.update();
-        if (moved || needsRender) {
-          built.updateCameraDepthRange(camera);
-          renderer.render(built.scene, camera);
-          needsRender = false;
+        if ((moved || needsRenderRef.current) && builtSceneRef.current) {
+          builtSceneRef.current.updateCameraDepthRange(camera);
+          renderer.render(builtSceneRef.current.scene, camera);
+          needsRenderRef.current = false;
         }
       });
 
       return () => {
         disposed = true;
-        builtSceneRef.current = null;
-        renderOnceRef.current = null;
+        if (cameraSnapshotRef) {
+          cameraSnapshotRef.current = null;
+        }
         renderer.setAnimationLoop(null);
         resizeObserver.disconnect();
         intersectionObserver.disconnect();
         document.removeEventListener("visibilitychange", onVisibility);
         controls.dispose();
-        built.dispose();
+        builtSceneRef.current?.dispose();
+        builtSceneRef.current = null;
         renderer.dispose();
         renderer.domElement.remove();
+        rendererRef.current = null;
+        cameraRef.current = null;
+        controlsRef.current = null;
       };
     } catch {
       const timer = window.setTimeout(() => setWebglFailed(true), 0);
       return () => window.clearTimeout(timer);
     }
+  }, [cameraSnapshotRef]);
+
+  // 2. Rebuild 3D Scene on Style / ColorScheme / ColorMode / Relief / Heightfield updates
+  //    WITHOUT touching camera.position or controls.target!
+  useEffect(() => {
+    const host = hostRef.current;
+    const camera = cameraRef.current;
+    const renderer = rendererRef.current;
+    if (!host || !camera || !renderer) return;
+
+    const width = Math.max(1, host.clientWidth);
+    const height = Math.max(360, host.clientHeight);
+    const dpr = renderer.getPixelRatio();
+
+    const built = buildRouteTerrainScene({
+      projected,
+      heightfield,
+      exaggeration,
+      themeId,
+      colorScheme,
+      colorMode,
+      metricScale,
+      viewportWidth: width,
+      viewportHeight: height,
+      pixelRatio: dpr,
+    });
+    built.setScrubIndex(scrubIndexRef.current);
+    built.updateCameraDepthRange(camera);
+
+    const prev = builtSceneRef.current;
+    builtSceneRef.current = built;
+    prev?.dispose();
+
+    needsRenderRef.current = true;
   }, [
     colorMode,
+    colorScheme,
     exaggeration,
     heightfield,
-    isSurveyQuad,
     metricScale,
     projected,
-    resetCounter,
     themeId,
-    viewMode,
   ]);
 
-  const showMetricBar =
-    colorMode !== "route" && metricScale !== null;
+  // 3. Apply Camera Framing ONLY on new track, 2D/3D view toggle, explicit Reset View,
+  //    or initial DEM arrival before the user has moved the camera.
+  useEffect(() => {
+    const host = hostRef.current;
+    const camera = cameraRef.current;
+    const controls = controlsRef.current;
+    if (!host || !camera || !controls) return;
+
+    const frameKey = `${trackKey}:${viewMode}:${resetCounter}`;
+    const isExplicitFrame = lastFrameKeyRef.current !== frameKey;
+    const isInitialDemUpgrade =
+      !isExplicitFrame &&
+      !userInteractedRef.current &&
+      heightfield.source === "terrarium" &&
+      framedDemSourceRef.current !== `${trackKey}:terrarium`;
+
+    if (!isExplicitFrame && !isInitialDemUpgrade) {
+      return;
+    }
+
+    if (isExplicitFrame) {
+      lastFrameKeyRef.current = frameKey;
+      userInteractedRef.current = false;
+    }
+    if (heightfield.source === "terrarium") {
+      framedDemSourceRef.current = `${trackKey}:terrarium`;
+    }
+
+    controls.maxPolarAngle =
+      viewMode === "topDown2d" ? Math.PI * 0.22 : Math.PI * 0.48;
+    controls.minPolarAngle = viewMode === "topDown2d" ? 0 : 0.08;
+
+    const width = Math.max(1, host.clientWidth);
+    const height = Math.max(360, host.clientHeight);
+    const framing = computeCameraFraming(
+      projected,
+      exaggeration,
+      width / height,
+      CAMERA_FOV,
+      viewMode,
+      heightfield,
+    );
+    camera.near = framing.near;
+    camera.far = framing.far;
+    camera.up.set(0, 1, 0);
+    camera.position.set(...framing.position);
+    camera.updateProjectionMatrix();
+    controls.target.set(...framing.target);
+    controls.minDistance = framing.minDistance;
+    controls.maxDistance = framing.maxDistance;
+    controls.update();
+    builtSceneRef.current?.updateCameraDepthRange(camera);
+    needsRenderRef.current = true;
+    // Deliberately omit `exaggeration` so moving the Relief slider never jumps the user's camera.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [heightfield, projected, resetCounter, trackKey, viewMode]);
+
+  // 4. Sync scrub marker instantaneously without rebuilding scene or camera
+  useEffect(() => {
+    scrubIndexRef.current = scrubIndex;
+    builtSceneRef.current?.setScrubIndex(scrubIndex);
+    needsRenderRef.current = true;
+  }, [scrubIndex]);
+
+  const showMetricBar = colorMode !== "route" && metricScale !== null;
   const legendLowFormatted = useMemo(
     () =>
       colorMode !== "route" && metricScale?.available
@@ -345,7 +373,7 @@ export function RouteTerrainCanvas({
     [colorMode, lang, metricScale],
   );
 
-  if (webglFailed && !isSurveyQuad) {
+  if (webglFailed) {
     return (
       <div className="grid min-h-[380px] place-items-center rounded-compact border border-dashed border-neutral-300 bg-neutral-50 p-6 text-center text-sm text-neutral-500 dark:border-border dark:bg-white/[0.02] dark:text-neutral-400">
         {labels.webglUnavailable}
@@ -354,87 +382,32 @@ export function RouteTerrainCanvas({
   }
 
   const hudSurfaceClass = theme.isDark
-    ? "border-white/15 bg-[#0F2233]/85 text-[#E5EFF5] shadow-sm"
+    ? "border-white/12 bg-zinc-900/85 text-zinc-100 shadow-sm"
     : "border-[#1B2A3A]/14 bg-white/90 text-[#1B2A3A] shadow-sm";
   const iconButtonClass = theme.isDark
-    ? "border-white/20 bg-[#0F2233]/88 text-[#E5EFF5] hover:bg-[#19354D] shadow-sm"
+    ? "border-white/14 bg-zinc-900/88 text-zinc-100 hover:bg-zinc-800 shadow-sm"
     : "border-[#1B2A3A]/16 bg-white/92 text-[#1B2A3A] hover:bg-white shadow-sm";
 
   return (
     <div
       className={cn(
-        "relative overflow-hidden transition-colors",
-        isSurveyQuad
-          ? "border-b-2 border-[#1E1B18] bg-[#F2EFE6]"
+        "relative overflow-hidden border-b transition-colors",
+        theme.isDark
+          ? "border-white/10"
           : themeId === "mangaInk"
-            ? "border-b-2 border-[#111318] bg-[#FAFAFA]"
-            : themeId === "animeCel"
-              ? "border-b border-[#1E2E42]/18 bg-[#EEF4F8]"
-              : theme.isDark
-                ? "border-b border-[#2C4C63] bg-[#0F2233]"
-                : "border-b border-[#1B2A3A]/12 bg-[#E6EAEE]",
+            ? "border-[#111318]"
+            : "border-[#1E2E42]/16",
       )}
+      style={{ backgroundColor: theme.canvasBgHex }}
     >
-      {isSurveyQuad ? (
-        <div
-          className="h-[420px] w-full cursor-grab active:cursor-grabbing sm:h-[520px] lg:h-[570px]"
-          onPointerDown={(event) => {
-            dragRef.current = { active: true, x: event.clientX, y: event.clientY };
-            event.currentTarget.setPointerCapture(event.pointerId);
-          }}
-          onPointerMove={(event) => {
-            if (!dragRef.current.active) return;
-            const dx = event.clientX - dragRef.current.x;
-            const dy = event.clientY - dragRef.current.y;
-            dragRef.current.x = event.clientX;
-            dragRef.current.y = event.clientY;
-            setQuadView((prev) => ({
-              zoom: prev.resetKey === resetCounter ? prev.zoom : 1,
-              panX: (prev.resetKey === resetCounter ? prev.panX : 0) + dx,
-              panY: (prev.resetKey === resetCounter ? prev.panY : 0) + dy,
-              resetKey: resetCounter,
-            }));
-          }}
-          onPointerUp={(event) => {
-            dragRef.current.active = false;
-            if (event.currentTarget.hasPointerCapture(event.pointerId)) {
-              event.currentTarget.releasePointerCapture(event.pointerId);
-            }
-          }}
-          onWheel={(event) => {
-            event.preventDefault();
-            const factor = event.deltaY < 0 ? 1.12 : 0.89;
-            setQuadView((prev) => ({
-              zoom: Math.min(
-                5,
-                Math.max(
-                  0.65,
-                  (prev.resetKey === resetCounter ? prev.zoom : 1) * factor,
-                ),
-              ),
-              panX: prev.resetKey === resetCounter ? prev.panX : 0,
-              panY: prev.resetKey === resetCounter ? prev.panY : 0,
-              resetKey: resetCounter,
-            }));
-          }}
-        >
-          <canvas
-            ref={quadCanvasRef}
-            role="img"
-            aria-label={labels.interactiveLabel}
-            className="block size-full"
-          />
-        </div>
-      ) : (
-        <div
-          ref={hostRef}
-          className="h-[420px] w-full cursor-grab active:cursor-grabbing sm:h-[520px] lg:h-[570px]"
-          role="img"
-          aria-label={labels.interactiveLabel}
-        />
-      )}
+      <div
+        ref={hostRef}
+        className="h-[420px] w-full cursor-grab active:cursor-grabbing sm:h-[520px] lg:h-[570px]"
+        role="img"
+        aria-label={labels.interactiveLabel}
+      />
 
-      {/* Responsive floating top HUD bar: legend on left, compact action pills on right */}
+      {/* Responsive floating top HUD bar: legend on left, at most 3 compact action pills on right */}
       <div className="pointer-events-none absolute inset-x-3 top-3 z-10 flex flex-wrap items-start justify-between gap-2">
         <div className="flex flex-wrap items-center gap-1.5">
           <div
@@ -465,9 +438,10 @@ export function RouteTerrainCanvas({
             ) : null}
 
             <span className="tabular-nums opacity-80">
-              {isSurveyQuad
-                ? labels.contourIntervalShort.replace("{meters}", String(contourStepM))
-                : labels.exaggerationBadge.replace("{scale}", exaggeration.toFixed(1))}
+              {labels.exaggerationBadge.replace(
+                "{scale}",
+                exaggeration.toFixed(1),
+              )}
             </span>
 
             <span className="inline-flex items-center gap-1 opacity-75">
@@ -478,7 +452,7 @@ export function RouteTerrainCanvas({
                   isLoadingDem
                     ? "animate-pulse bg-amber-500 motion-reduce:animate-none"
                     : heightfield.source === "terrarium"
-                      ? "bg-emerald-600"
+                      ? "bg-emerald-500"
                       : "bg-neutral-400",
                 )}
               />
@@ -519,7 +493,11 @@ export function RouteTerrainCanvas({
                 aria-hidden="true"
                 className="h-2 w-24 rounded-full sm:w-32"
                 style={{
-                  background: buildMetricGradientCss(themeId, colorMode),
+                  background: buildMetricGradientCss(
+                    themeId,
+                    colorMode,
+                    colorScheme,
+                  ),
                 }}
               />
               <span className="whitespace-nowrap tabular-nums">
@@ -544,32 +522,30 @@ export function RouteTerrainCanvas({
           aria-label={labels.resetView}
           title={labels.resetView}
           className={cn(
-            "inline-flex size-9 items-center justify-center rounded-xs border shadow-xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D9480F]/60",
+            "inline-flex size-9 items-center justify-center rounded-xs border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F05A28]/60",
             iconButtonClass,
           )}
         >
           <RotateCcw aria-hidden="true" className="size-4" />
         </button>
 
-        {!isSurveyQuad ? (
-          <button
-            type="button"
-            onClick={onToggleViewMode}
-            aria-label={labels.toggle2d3d}
-            aria-pressed={viewMode === "topDown2d"}
-            title={labels.toggle2d3d}
-            className={cn(
-              "inline-flex size-9 items-center justify-center rounded-xs border shadow-xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D9480F]/60",
-              iconButtonClass,
-            )}
-          >
-            {viewMode === "topDown2d" ? (
-              <Box aria-hidden="true" className="size-4" />
-            ) : (
-              <MapIcon aria-hidden="true" className="size-4" />
-            )}
-          </button>
-        ) : null}
+        <button
+          type="button"
+          onClick={onToggleViewMode}
+          aria-label={labels.toggle2d3d}
+          aria-pressed={viewMode === "topDown2d"}
+          title={labels.toggle2d3d}
+          className={cn(
+            "inline-flex size-9 items-center justify-center rounded-xs border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F05A28]/60",
+            iconButtonClass,
+          )}
+        >
+          {viewMode === "topDown2d" ? (
+            <Box aria-hidden="true" className="size-4" />
+          ) : (
+            <MapIcon aria-hidden="true" className="size-4" />
+          )}
+        </button>
       </div>
     </div>
   );

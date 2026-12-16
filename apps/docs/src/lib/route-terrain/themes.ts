@@ -1,41 +1,30 @@
-import type { RouteMetricMode, RouteStudioThemeId } from "./types";
+import type {
+  RouteMetricMode,
+  RouteStudioColorScheme,
+  RouteStudioThemeId,
+} from "./types";
 
 export type RgbTuple = [number, number, number];
 
-export type TerrainRenderStyle =
-  | "trailSign"
-  | "nightRidge"
-  | "surveyQuad"
-  | "mangaInk"
-  | "animeCel";
-
 export type RouteStudioTheme = {
   id: RouteStudioThemeId;
-  renderStyle: TerrainRenderStyle;
+  colorScheme: RouteStudioColorScheme;
   isDark: boolean;
   defaultViewMode: "oblique3d" | "topDown2d";
-  /** Canvas & paper background color. */
+  /** Canvas & atmospheric horizon fog background color. */
   canvasBgHex: string;
-  /** Terrain slab top surface fill (lit tone). */
+  /** Terrain top surface base tone. */
   surfaceHex: string;
-  /** Primary cartographic ink / ridge line / cel outline color. */
+  /** Primary ink / contour / cel keyline color. */
   inkHex: string;
-  /** How far side walls blend from surface toward ink (0..1). */
-  wallShade: number;
-  /** Directional slope shade intensity. */
-  slopeShade: number;
-  /** Whether to extrude architectural cut-out side skirts around the slab. */
-  hasSkirt: boolean;
-  /** Approximate number of ridge-slice lines across the terrain grid. */
+  /** Approximate number of ridge lines across the terrain grid. */
   ridgeLineCount: number;
   /** Default classic route color (when colorMode === "route"). */
   routeDefaultHex: string;
   /** Clean inner halo behind route line. */
   routeHaloHex: string;
-  /** Optional thin outer ink outline around the white halo (Manga Ink & Anime Cel). */
-  routeOuterInkHex: string | null;
-  /** Whether classic route renders dashed (Survey Quad). */
-  routeDashed: boolean;
+  /** Crisp thin outer ink outline around the inner halo. */
+  routeOuterInkHex: string;
   /** Start ring stroke color & fill color. */
   startStrokeHex: string;
   startFillHex: string;
@@ -45,9 +34,6 @@ export type RouteStudioTheme = {
   /** Interactive scrub marker fill & ring colors. */
   scrubFillHex: string;
   scrubRingHex: string;
-  /** Contour line colors for 2D Survey Quad / fallback contours. */
-  minorContourHex: string;
-  majorContourHex: string;
   /** Poster typography & layout tokens. */
   posterBgHex: string;
   posterBorderHex: string;
@@ -57,157 +43,66 @@ export type RouteStudioTheme = {
   /** Swatch preview colors for UI theme buttons. */
   swatchBgHex: string;
   swatchAccentHex: string;
-  /** Muted editorial cartographic ramps for optional FIT telemetry color modes. */
+  /** Refined cartographic ramps for optional FIT telemetry color modes. */
   metricRamps: Record<RouteMetricMode, string[]>;
 };
 
 export const ROUTE_STUDIO_THEME_ORDER: readonly RouteStudioThemeId[] = [
-  "trailSign",
-  "nightRidge",
-  "surveyQuad",
-  "mangaInk",
   "animeCel",
+  "mangaInk",
 ];
 
-export const ROUTE_STUDIO_THEMES: Record<RouteStudioThemeId, RouteStudioTheme> = {
-  trailSign: {
-    id: "trailSign",
-    renderStyle: "trailSign",
+const LIGHT_THEMES: Record<RouteStudioThemeId, RouteStudioTheme> = {
+  animeCel: {
+    id: "animeCel",
+    colorScheme: "light",
     isDark: false,
     defaultViewMode: "oblique3d",
-    canvasBgHex: "#E6EAEE",
-    surfaceHex: "#EEF1F5",
-    inkHex: "#1B2A3A",
-    wallShade: 0.11,
-    slopeShade: 0.14,
-    hasSkirt: true,
-    ridgeLineCount: 48,
-    routeDefaultHex: "#D9480F",
-    routeHaloHex: "#FFFFFF",
-    routeOuterInkHex: null,
-    routeDashed: false,
-    startStrokeHex: "#1B2A3A",
-    startFillHex: "#FFFFFF",
-    summitFillHex: "#1B2A3A",
-    summitOutlineHex: "#FFFFFF",
-    scrubFillHex: "#D9480F",
-    scrubRingHex: "#FFFFFF",
-    minorContourHex: "#5B6B7A",
-    majorContourHex: "#1B2A3A",
-    posterBgHex: "#E6EAEE",
-    posterBorderHex: "#1B2A3A",
-    posterTitleHex: "#1B2A3A",
-    posterMutedHex: "#5B6875",
-    posterAccentHex: "#C2410C",
-    swatchBgHex: "#E6EAEE",
-    swatchAccentHex: "#D9480F",
-    metricRamps: {
-      pace: ["#3B6E8C", "#2A8A7D", "#C77D20", "#C2410C"],
-      heartRate: ["#2E7D6B", "#7C9A32", "#D97706", "#B91C1C"],
-      power: ["#35658A", "#2B857B", "#C87D1D", "#B83B1D"],
-      grade: ["#3B6E8C", "#4A7C59", "#C77D20", "#B91C1C"],
-    },
-  },
-  nightRidge: {
-    id: "nightRidge",
-    renderStyle: "nightRidge",
-    isDark: true,
-    defaultViewMode: "oblique3d",
-    canvasBgHex: "#0F2233",
-    surfaceHex: "#0F2233",
-    inkHex: "#8EC5DA",
-    wallShade: 0,
-    slopeShade: 0,
-    hasSkirt: false,
-    ridgeLineCount: 64,
-    routeDefaultHex: "#FFD9A0",
-    routeHaloHex: "#FFD9A0",
-    routeOuterInkHex: null,
-    routeDashed: false,
-    startStrokeHex: "#FFD9A0",
-    startFillHex: "#0F2233",
-    summitFillHex: "#FFD9A0",
-    summitOutlineHex: "#0F2233",
-    scrubFillHex: "#FFD9A0",
-    scrubRingHex: "#0F2233",
-    minorContourHex: "#5B8DA3",
-    majorContourHex: "#8EC5DA",
-    posterBgHex: "#0F2233",
-    posterBorderHex: "#2C4C63",
-    posterTitleHex: "#F4F7FA",
-    posterMutedHex: "#8BA6BA",
-    posterAccentHex: "#FFD9A0",
-    swatchBgHex: "#0F2233",
-    swatchAccentHex: "#FFD9A0",
-    metricRamps: {
-      pace: ["#67A8C9", "#7EC8C3", "#E6C77E", "#F59E6C"],
-      heartRate: ["#6EC4B4", "#BBD37B", "#F2C472", "#EB7A6A"],
-      power: ["#73B0D4", "#7CC8BA", "#EBC475", "#F0836B"],
-      grade: ["#67A8C9", "#7BC2A8", "#ECC678", "#E87A64"],
-    },
-  },
-  surveyQuad: {
-    id: "surveyQuad",
-    renderStyle: "surveyQuad",
-    isDark: false,
-    defaultViewMode: "topDown2d",
-    canvasBgHex: "#F2EFE6",
-    surfaceHex: "#F2EFE6",
-    inkHex: "#1E1B18",
-    wallShade: 0.08,
-    slopeShade: 0.08,
-    hasSkirt: false,
+    canvasBgHex: "#EAF2F8",
+    surfaceHex: "#E6ECD9",
+    inkHex: "#1E2E42",
     ridgeLineCount: 44,
-    routeDefaultHex: "#1E1B18",
-    routeHaloHex: "#F7F4EC",
-    routeOuterInkHex: null,
-    routeDashed: true,
-    startStrokeHex: "#1E1B18",
-    startFillHex: "#F2EFE6",
-    summitFillHex: "#1E1B18",
-    summitOutlineHex: "#F2EFE6",
-    scrubFillHex: "#C2410C",
+    routeDefaultHex: "#F05A28",
+    routeHaloHex: "#FFFFFF",
+    routeOuterInkHex: "#1E2E42",
+    startStrokeHex: "#1E2E42",
+    startFillHex: "#FFFFFF",
+    summitFillHex: "#1E2E42",
+    summitOutlineHex: "#FFFFFF",
+    scrubFillHex: "#F05A28",
     scrubRingHex: "#FFFFFF",
-    minorContourHex: "#A4693D",
-    majorContourHex: "#8D4D20",
-    posterBgHex: "#F2EFE6",
-    posterBorderHex: "#1E1B18",
-    posterTitleHex: "#1E1B18",
-    posterMutedHex: "#665E54",
-    posterAccentHex: "#8D4D20",
-    swatchBgHex: "#F2EFE6",
-    swatchAccentHex: "#9A5B2E",
+    posterBgHex: "#EAF2F8",
+    posterBorderHex: "#1E2E42",
+    posterTitleHex: "#1E2E42",
+    posterMutedHex: "#4D6278",
+    posterAccentHex: "#F05A28",
+    swatchBgHex: "#C7D8BC",
+    swatchAccentHex: "#F05A28",
     metricRamps: {
-      pace: ["#2E5F7A", "#2C7A68", "#B4691E", "#A63218"],
-      heartRate: ["#2B705D", "#6F8A2E", "#B86B1A", "#A62828"],
-      power: ["#2D5B80", "#2A786D", "#B86E1A", "#A33122"],
-      grade: ["#2E5F7A", "#3D704C", "#B4691E", "#9F2A1F"],
+      pace: ["#3D7094", "#2E8A7A", "#DF8A24", "#F05A28"],
+      heartRate: ["#32826B", "#7FA03B", "#E08E24", "#D94436"],
+      power: ["#3B6994", "#2B867D", "#DF8A24", "#E6522C"],
+      grade: ["#3D7094", "#558B5E", "#DF8A24", "#D94436"],
     },
   },
   mangaInk: {
     id: "mangaInk",
-    renderStyle: "mangaInk",
+    colorScheme: "light",
     isDark: false,
     defaultViewMode: "oblique3d",
     canvasBgHex: "#FAFAFA",
     surfaceHex: "#FFFFFF",
     inkHex: "#111318",
-    wallShade: 0.16,
-    slopeShade: 0.25,
-    hasSkirt: true,
-    ridgeLineCount: 44,
+    ridgeLineCount: 46,
     routeDefaultHex: "#E11D48",
     routeHaloHex: "#FFFFFF",
     routeOuterInkHex: "#111318",
-    routeDashed: false,
     startStrokeHex: "#111318",
     startFillHex: "#FFFFFF",
     summitFillHex: "#111318",
     summitOutlineHex: "#FFFFFF",
     scrubFillHex: "#E11D48",
     scrubRingHex: "#FFFFFF",
-    minorContourHex: "#4B505A",
-    majorContourHex: "#111318",
     posterBgHex: "#FAFAFA",
     posterBorderHex: "#111318",
     posterTitleHex: "#111318",
@@ -222,45 +117,84 @@ export const ROUTE_STUDIO_THEMES: Record<RouteStudioThemeId, RouteStudioTheme> =
       grade: ["#2B5D7C", "#3A744B", "#D97706", "#BE123C"],
     },
   },
+};
+
+const DARK_THEMES: Record<RouteStudioThemeId, RouteStudioTheme> = {
   animeCel: {
     id: "animeCel",
-    renderStyle: "animeCel",
-    isDark: false,
+    colorScheme: "dark",
+    isDark: true,
     defaultViewMode: "oblique3d",
-    canvasBgHex: "#EEF4F8",
-    surfaceHex: "#E6ECD9",
-    inkHex: "#1E2E42",
-    wallShade: 0.22,
-    slopeShade: 0.22,
-    hasSkirt: true,
-    ridgeLineCount: 42,
-    routeDefaultHex: "#F05A28",
-    routeHaloHex: "#FFFFFF",
-    routeOuterInkHex: "#1E2E42",
-    routeDashed: false,
-    startStrokeHex: "#1E2E42",
-    startFillHex: "#FFFFFF",
-    summitFillHex: "#1E2E42",
-    summitOutlineHex: "#FFFFFF",
-    scrubFillHex: "#F05A28",
-    scrubRingHex: "#FFFFFF",
-    minorContourHex: "#4E6882",
-    majorContourHex: "#1E2E42",
-    posterBgHex: "#EEF4F8",
-    posterBorderHex: "#1E2E42",
-    posterTitleHex: "#1E2E42",
-    posterMutedHex: "#53687E",
-    posterAccentHex: "#F05A28",
-    swatchBgHex: "#C7D8BC",
-    swatchAccentHex: "#F05A28",
+    canvasBgHex: "#0F1722",
+    surfaceHex: "#54767E",
+    inkHex: "#8EB2CC",
+    ridgeLineCount: 44,
+    routeDefaultHex: "#FF7442",
+    routeHaloHex: "#F8FAFC",
+    routeOuterInkHex: "#0B121D",
+    startStrokeHex: "#F8FAFC",
+    startFillHex: "#0F1722",
+    summitFillHex: "#F8FAFC",
+    summitOutlineHex: "#0F1722",
+    scrubFillHex: "#FF7442",
+    scrubRingHex: "#F8FAFC",
+    posterBgHex: "#0F1722",
+    posterBorderHex: "#334A63",
+    posterTitleHex: "#F1F5F9",
+    posterMutedHex: "#94A8BE",
+    posterAccentHex: "#FF7442",
+    swatchBgHex: "#3E5D6B",
+    swatchAccentHex: "#FF7442",
     metricRamps: {
-      pace: ["#3D7094", "#2E8A7A", "#DF8A24", "#F05A28"],
-      heartRate: ["#32826B", "#7FA03B", "#E08E24", "#D94436"],
-      power: ["#3B6994", "#2B867D", "#DF8A24", "#E6522C"],
-      grade: ["#3D7094", "#558B5E", "#DF8A24", "#D94436"],
+      pace: ["#60A5D0", "#5CC2AE", "#F0B654", "#FF7442"],
+      heartRate: ["#5CC2A8", "#B2CF6A", "#F2B857", "#F26B5B"],
+      power: ["#64A3D4", "#5CC2B5", "#F0B654", "#FA7550"],
+      grade: ["#60A5D0", "#76BF8E", "#F0B654", "#F26B5B"],
+    },
+  },
+  mangaInk: {
+    id: "mangaInk",
+    colorScheme: "dark",
+    isDark: true,
+    defaultViewMode: "oblique3d",
+    canvasBgHex: "#11151B",
+    surfaceHex: "#DCE3EE",
+    inkHex: "#E2E8F0",
+    ridgeLineCount: 46,
+    routeDefaultHex: "#FB3767",
+    routeHaloHex: "#FFFFFF",
+    routeOuterInkHex: "#0B0E14",
+    startStrokeHex: "#F8FAFC",
+    startFillHex: "#11151B",
+    summitFillHex: "#F8FAFC",
+    summitOutlineHex: "#11151B",
+    scrubFillHex: "#FB3767",
+    scrubRingHex: "#FFFFFF",
+    posterBgHex: "#11151B",
+    posterBorderHex: "#E2E8F0",
+    posterTitleHex: "#F8FAFC",
+    posterMutedHex: "#94A3B8",
+    posterAccentHex: "#FB3767",
+    swatchBgHex: "#1E242E",
+    swatchAccentHex: "#FB3767",
+    metricRamps: {
+      pace: ["#60A5FA", "#4FD1C5", "#F5B942", "#FB3767"],
+      heartRate: ["#4FD1B8", "#B6D957", "#F5B942", "#F85C68"],
+      power: ["#64A3E8", "#4FD1C5", "#F5B942", "#FB3767"],
+      grade: ["#60A5FA", "#68C78D", "#F5B942", "#FB3767"],
     },
   },
 };
+
+export const ROUTE_STUDIO_THEMES: Record<RouteStudioThemeId, RouteStudioTheme> =
+  LIGHT_THEMES;
+
+export function resolveRouteStudioTheme(
+  themeId: RouteStudioThemeId,
+  colorScheme: RouteStudioColorScheme = "light",
+): RouteStudioTheme {
+  return colorScheme === "dark" ? DARK_THEMES[themeId] : LIGHT_THEMES[themeId];
+}
 
 export function hexToRgbTuple(hex: string): RgbTuple {
   const clean = hex.replace("#", "");
@@ -298,8 +232,9 @@ export function sampleThemeMetricRgb(
   normalized: number | null,
   themeId: RouteStudioThemeId,
   mode: RouteMetricMode,
+  colorScheme: RouteStudioColorScheme = "light",
 ): RgbTuple {
-  const theme = ROUTE_STUDIO_THEMES[themeId];
+  const theme = resolveRouteStudioTheme(themeId, colorScheme);
   if (normalized === null || !Number.isFinite(normalized)) {
     return hexToRgbTuple(theme.routeDefaultHex);
   }
@@ -309,7 +244,8 @@ export function sampleThemeMetricRgb(
 export function buildMetricGradientCss(
   themeId: RouteStudioThemeId,
   mode: RouteMetricMode,
+  colorScheme: RouteStudioColorScheme = "light",
 ): string {
-  const stops = ROUTE_STUDIO_THEMES[themeId].metricRamps[mode];
+  const stops = resolveRouteStudioTheme(themeId, colorScheme).metricRamps[mode];
   return `linear-gradient(90deg, ${stops.join(", ")})`;
 }

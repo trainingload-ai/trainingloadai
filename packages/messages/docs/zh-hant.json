@@ -12918,12 +12918,12 @@
         "worker": "目前的瀏覽器無法啟動本機檔案讀取功能，請嘗試最新版 Chrome、Safari、Edge 或 Firefox。"
       },
       "privacy": {
-        "title": "完全本機運行，不上傳，不連線",
-        "body": "FIT 檔案只在你的裝置內讀取及解析。位置、健康資料、訊息內容及裝置識別資料都不會離開你的裝置。"
+        "title": "100% 本機解析，檔案永不上傳",
+        "body": "你的 .fit 檔案完全在目前瀏覽器內讀取與解碼。運動軌跡、健康數據、訊息紀錄與裝置識別碼都不會離開你的裝置。"
       },
       "limitations": {
-        "title": "在本機產生視覺化，不載入線上底圖",
-        "body": "3D 路線及 Record 圖表都在目前裝置內產生。路線使用無地理原點的本機座標，不會請求第三方地圖圖磚。"
+        "title": "本機渲染 3D 地形、圖表與分享海報",
+        "body": "3D 地形、遙測圖表與分享海報皆於瀏覽器本機渲染。你的 FIT 檔案與精確座標不會離開裝置；系統僅依粗粒度公開圖磚編號按需載入公開高程地形，離線時自動回退本機網格。"
       },
       "empty": {
         "title": "拖入 .fit 檔案開始查看",
@@ -16778,11 +16778,8 @@
   "routeTerrainStudio": {
     "unavailable": "需要 GPS 軌跡座標才能渲染 3D 地形路線工作室。",
     "themes": {
-      "trailSign": "山野標牌",
-      "nightRidge": "夜色山脊",
-      "surveyQuad": "測繪等高線",
-      "mangaInk": "日漫墨線",
-      "animeCel": "賽璐璐動漫"
+      "animeCel": "賽璐璐動漫",
+      "mangaInk": "日漫墨線"
     },
     "metrics": {
       "route": "經典路線",
@@ -16814,8 +16811,7 @@
       "terrainLoading": "載入 DEM",
       "terrainDemBadge": "Terrarium 地形",
       "terrainFallbackBadge": "本機網格",
-      "exaggerationBadge": "起伏 ×{scale}",
-      "contourIntervalShort": "等高距 {meters} 公尺"
+      "exaggerationBadge": "起伏 ×{scale}"
     },
     "legend": {
       "slow": "慢",
@@ -16863,13 +16859,7 @@
       "statAvgHeartRate": "平均心率",
       "statAvgPower": "平均功率",
       "eyebrow": "TRAININGLOAD.AI",
-      "quadrangleEyebrow": "TRAININGLOAD.AI · 地形測繪圖幅",
       "elevationScale": "垂直起伏 ×{scale}",
-      "contourInterval": "等高距 {meters} 公尺",
-      "legendRoute": "運動軌跡",
-      "legendIndexContour": "計曲線",
-      "legendIntermediateContour": "首曲線",
-      "legendStartFinish": "起終點",
       "footerText": "本機離線渲染 · trainingload.ai",
       "downloadButton": "下載高畫質 PNG ({width}×{height})",
       "downloadingButton": "正在渲染高畫質 PNG…",

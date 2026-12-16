@@ -320,12 +320,7 @@ export function RouteElevationProfile({
     ? `${formatDistanceM(activePoint.distanceM, lang)} · ${formatElevationM(activePoint.elevationM, lang)}`
     : "";
 
-  const accentHex =
-    themeId === "mangaInk"
-      ? "#E11D48"
-      : themeId === "animeCel"
-        ? "#F05A28"
-        : "#D9480F";
+  const accentHex = themeId === "mangaInk" ? "#E11D48" : "#F05A28";
 
   return (
     <div className="pt-1">

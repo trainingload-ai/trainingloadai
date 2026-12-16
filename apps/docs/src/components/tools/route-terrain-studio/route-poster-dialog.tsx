@@ -20,14 +20,16 @@ import {
   MAX_PRIVACY_TRIM_M,
   POSTER_DIMENSIONS,
   renderRoutePosterCanvas,
+  resolveRouteStudioTheme,
   ROUTE_STUDIO_THEME_ORDER,
-  ROUTE_STUDIO_THEMES,
+  type LiveCameraSnapshot,
   type PosterAspectRatio,
   type PosterLegendLabels,
   type PosterStatDisplay,
   type PosterStatKey,
   type RouteCameraViewMode,
   type RouteColorMode,
+  type RouteStudioColorScheme,
   type RouteStudioThemeId,
   type RouteTerrainTrack,
   type TerrainHeightfield,
@@ -58,13 +60,7 @@ export type RoutePosterDialogLabels = {
   statAvgHeartRate: string;
   statAvgPower: string;
   eyebrow: string;
-  quadrangleEyebrow: string;
   elevationScale: string;
-  contourInterval: string;
-  legendRoute: string;
-  legendIndexContour: string;
-  legendIntermediateContour: string;
-  legendStartFinish: string;
   footerText: string;
   downloadButton: string;
   downloadingButton: string;
@@ -77,8 +73,11 @@ type RoutePosterDialogProps = {
   onClose: () => void;
   track: RouteTerrainTrack;
   heightfield: TerrainHeightfield;
+  origin: { centerLat: number; centerLon: number };
+  liveCamera: LiveCameraSnapshot | null;
   themeId: RouteStudioThemeId;
   onThemeChange: (themeId: RouteStudioThemeId) => void;
+  colorScheme: RouteStudioColorScheme;
   viewMode: RouteCameraViewMode;
   colorMode: RouteColorMode;
   exaggeration: number;
@@ -109,8 +108,11 @@ export function RoutePosterDialog({
   onClose,
   track,
   heightfield,
+  origin,
+  liveCamera,
   themeId,
   onThemeChange,
+  colorScheme,
   viewMode,
   colorMode,
   exaggeration,
@@ -260,35 +262,36 @@ export function RoutePosterDialog({
   const posterLegendLabels = useMemo<PosterLegendLabels>(
     () => ({
       eyebrow: labels.eyebrow,
-      quadrangleEyebrow: labels.quadrangleEyebrow,
       elevationScale: labels.elevationScale.replace(
         "{scale}",
         exaggeration.toFixed(1),
       ),
-      contourInterval: labels.contourInterval,
-      legendRoute: labels.legendRoute,
-      legendIndexContour: labels.legendIndexContour,
-      legendIntermediateContour: labels.legendIntermediateContour,
-      legendStartFinish: labels.legendStartFinish,
       footerText: labels.footerText,
     }),
     [exaggeration, labels],
   );
-
-  const effectiveViewMode: RouteCameraViewMode =
-    themeId === "surveyQuad" ? "topDown2d" : viewMode;
 
   useEffect(() => {
     if (!open) return;
     const host = previewContainerRef.current;
     if (!host) return;
 
-    const timer = window.setTimeout(() => {
+    let cancelled = false;
+    const timer = window.setTimeout(async () => {
+      try {
+        await document.fonts?.ready;
+      } catch {
+        // Proceed with fallback system fonts if font readiness fails.
+      }
+      if (cancelled) return;
       const previewCanvas = renderRoutePosterCanvas({
         track,
         heightfield,
+        origin,
+        liveCamera,
         themeId,
-        viewMode: effectiveViewMode,
+        colorScheme,
+        viewMode,
         colorMode,
         exaggeration,
         aspectRatio,
@@ -300,7 +303,7 @@ export function RoutePosterDialog({
         lang,
         scale: 0.42,
       });
-      if (previewCanvas) {
+      if (previewCanvas && !cancelled) {
         previewCanvas.setAttribute("aria-label", labels.previewAlt);
         previewCanvas.style.maxWidth = "100%";
         previewCanvas.style.maxHeight = "100%";
@@ -312,23 +315,29 @@ export function RoutePosterDialog({
       }
     }, 55);
 
-    return () => window.clearTimeout(timer);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
   }, [
     activeStats,
     aspectRatio,
     colorMode,
-    effectiveViewMode,
+    colorScheme,
     exaggeration,
     heightfield,
     labels.previewAlt,
     lang,
+    liveCamera,
     open,
+    origin,
     posterLegendLabels,
     privacyTrimMeters,
     subtitle,
     themeId,
     title,
     track,
+    viewMode,
   ]);
 
   const toggleStat = useCallback((key: PosterStatKey) => {
@@ -346,11 +355,19 @@ export function RoutePosterDialog({
     setIsExporting(true);
     await new Promise((resolve) => window.requestAnimationFrame(resolve));
     try {
+      await document.fonts?.ready;
+    } catch {
+      // Proceed with fallback fonts if font loading fails.
+    }
+    try {
       const canvas = renderRoutePosterCanvas({
         track,
         heightfield,
+        origin,
+        liveCamera,
         themeId,
-        viewMode: effectiveViewMode,
+        colorScheme,
+        viewMode,
         colorMode,
         exaggeration,
         aspectRatio,
@@ -381,17 +398,20 @@ export function RoutePosterDialog({
     activeStats,
     aspectRatio,
     colorMode,
-    effectiveViewMode,
+    colorScheme,
     exaggeration,
     heightfield,
     isExporting,
     lang,
+    liveCamera,
+    origin,
     posterLegendLabels,
     privacyTrimMeters,
     subtitle,
     themeId,
     title,
     track,
+    viewMode,
   ]);
 
   const dims = POSTER_DIMENSIONS[aspectRatio];
@@ -446,15 +466,15 @@ export function RoutePosterDialog({
 
           {/* Controls sidebar */}
           <div className="space-y-4 border-t border-neutral-200 p-5 dark:border-border lg:overflow-y-auto lg:border-l lg:border-t-0">
-            {/* 5-Style Theme Picker */}
+            {/* 2-Style Theme Picker (Anime Cel & Manga Ink) */}
             <div>
               <span className="block text-[11px] font-bold uppercase tracking-[0.08em] text-neutral-500 dark:text-neutral-400">
                 {labels.themeLabel}
               </span>
-              <div className="mt-2 grid grid-cols-2 gap-1.5 sm:grid-cols-3 lg:grid-cols-2">
+              <div className="mt-2 grid grid-cols-2 gap-1.5">
                 {ROUTE_STUDIO_THEME_ORDER.map((id) => {
                   const active = themeId === id;
-                  const t = ROUTE_STUDIO_THEMES[id];
+                  const t = resolveRouteStudioTheme(id, colorScheme);
                   return (
                     <button
                       key={id}

@@ -778,7 +778,7 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/fit-file-viewer/client.tsx",
-          "line": 630
+          "line": 626
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/fit-file-viewer/page.tsx",
@@ -1231,7 +1231,7 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/fit-file-viewer/client.tsx",
-          "line": 617
+          "line": 613
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/fit-file-viewer/page.tsx",
@@ -1253,7 +1253,7 @@
       "references": [
         {
           "file": "apps/docs/src/lib/route-terrain/scene-builder.ts",
-          "line": 6
+          "line": 7
         }
       ],
       "capability": "auth",

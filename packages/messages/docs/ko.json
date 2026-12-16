@@ -13224,12 +13224,12 @@
         "worker": "이 브라우저에서 로컬 파일 리더를 시작할 수 없습니다. 최신 버전의 Chrome, Safari, Edge 또는 Firefox를 사용해 보세요."
       },
       "privacy": {
-        "title": "로컬에서 실행됩니다. 업로드도, 네트워크 연결도 없습니다.",
-        "body": "FIT 파일은 이 기기에서만 읽고 디코딩됩니다. 위치, 건강 데이터, 메시지와 기기 식별 정보는 기기 밖으로 전송되지 않습니다."
+        "title": "100% 로컬 FIT 파싱 · 업로드 없음",
+        "body": ".fit 파일은 이 브라우저 안에서만 읽고 디코딩됩니다. 이동 경로, 건강 지표, 메시지 및 기기 식별자는 기기 밖으로 전송되지 않습니다."
       },
       "limitations": {
-        "title": "로컬 시각화, 온라인 지도 타일 없음",
-        "body": "3D 경로와 Record 차트는 이 기기에서 생성됩니다. 경로는 실제 원점을 제거한 로컬 좌표를 사용하며 타사 지도 타일을 요청하지 않습니다."
+        "title": "로컬 3D 지형, 차트 및 포스터 렌더링",
+        "body": "3D 지형, 텔레메트리 차트, 공유 포스터는 브라우저에서 로컬로 렌더링됩니다. FIT 파일과 정확한 좌표는 기기를 떠나지 않으며, 공개 고도 타일만 대략적인 타일 좌표로 선택 조회되고 오프라인 시 로컬 그리드로 자동 전환됩니다."
       },
       "empty": {
         "title": "시작하려면 .fit 파일을 놓으세요",
@@ -17092,11 +17092,8 @@
   "routeTerrainStudio": {
     "unavailable": "3D 지형 스튜디오를 렌더링하려면 GPS 경로 좌표가 필요합니다.",
     "themes": {
-      "trailSign": "트레일 표지",
-      "nightRidge": "나이트 리지",
-      "surveyQuad": "지형 측량도",
-      "mangaInk": "만화 잉크",
-      "animeCel": "애니 셀화"
+      "animeCel": "애니 셀화",
+      "mangaInk": "만화 잉크"
     },
     "metrics": {
       "route": "경로",
@@ -17128,8 +17125,7 @@
       "terrainLoading": "DEM 로드 중",
       "terrainDemBadge": "Terrarium DEM",
       "terrainFallbackBadge": "로컬 격자",
-      "exaggerationBadge": "수직 ×{scale}",
-      "contourIntervalShort": "등고선 {meters} m"
+      "exaggerationBadge": "수직 ×{scale}"
     },
     "legend": {
       "slow": "느림",
@@ -17177,13 +17173,7 @@
       "statAvgHeartRate": "평균 심박",
       "statAvgPower": "평균 파워",
       "eyebrow": "TRAININGLOAD.AI",
-      "quadrangleEyebrow": "TRAININGLOAD.AI · 지형 측량도",
       "elevationScale": "수직 강조 ×{scale}",
-      "contourInterval": "등고선 간격 {meters} m",
-      "legendRoute": "경로",
-      "legendIndexContour": "계곡선",
-      "legendIntermediateContour": "주곡선",
-      "legendStartFinish": "출발 / 도착",
       "footerText": "로컬 렌더링 · trainingload.ai",
       "downloadButton": "PNG 다운로드 ({width}×{height})",
       "downloadingButton": "고해상도 PNG 렌더링 중…",

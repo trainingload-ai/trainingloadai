@@ -9,7 +9,6 @@ import {
   FileSearch,
   Github,
   Loader2,
-  Map as MapIcon,
   Mountain,
   RotateCcw,
   ShieldCheck,
@@ -19,12 +18,10 @@ import { FitResultWorkbench } from "./components/fit-result-workbench";
 import type { FitFileViewerPageMessages } from "./fit-view-copy";
 import {
   ToolFaqSection,
-  ToolHero,
   ToolRelatedLinks,
   ToolSection,
 } from "@/components/ToolPageLayout";
 import { CalculatorPromo } from "@/components/calculators/app-promo";
-import { ToolProductPreview } from "@/components/calculators/tool-product-preview";
 import layout from "@/components/calculators/tool-page.module.css";
 import { ToolFileDropzone } from "@/components/ToolClientControls";
 import { cn } from "@/lib/cn";
@@ -76,8 +73,8 @@ function UploadWorkspace({
   onReset: () => void;
 }) {
   return (
-    <div className="overflow-hidden rounded-surface bg-secondary">
-      <div className="grid lg:grid-cols-[minmax(0,1fr)_21rem]">
+    <div className="space-y-4">
+      <div className="overflow-hidden rounded-surface border border-neutral-200/80 bg-secondary dark:border-border">
         <div className="p-5 sm:p-6">
           <div className="mb-4">
             <h2
@@ -159,52 +156,51 @@ function UploadWorkspace({
           </div>
         </div>
 
-        <div className="border-t border-border p-5 sm:p-6 lg:border-t-0 lg:border-l">
-          <div className="flex gap-3">
-            <ShieldCheck
-              aria-hidden="true"
-              className="mt-0.5 size-5 shrink-0 text-emerald-700 dark:text-emerald-300"
-            />
-            <div>
-              <h3 className="text-sm font-bold text-neutral-950 dark:text-white">
-                {copy.privacy.title}
-              </h3>
-              <p className="mt-1 text-sm leading-relaxed text-neutral-600 dark:text-neutral-300">
-                {copy.privacy.body}
-              </p>
+        {isParsing ? (
+          <div
+            aria-live="polite"
+            className="border-t border-neutral-200 bg-neutral-50 px-5 py-3 dark:border-border dark:bg-white/[0.02]"
+          >
+            <span className="sr-only">{copy.buttons.inspecting}</span>
+            <div className="h-1.5 overflow-hidden rounded-xs bg-neutral-200 dark:bg-white/[0.08]">
+              <div className="h-full w-1/3 animate-pulse rounded-xs bg-emerald-500 motion-reduce:animate-none dark:bg-emerald-400" />
             </div>
           </div>
+        ) : null}
+      </div>
 
-          <div className="mt-5 border-t border-neutral-200 pt-5 dark:border-border">
-            <div className="flex gap-3">
-              <MapIcon
-                aria-hidden="true"
-                className="mt-0.5 size-5 shrink-0 text-neutral-500 dark:text-neutral-400"
-              />
-              <div>
-                <h3 className="text-sm font-bold text-neutral-950 dark:text-white">
-                  {copy.limitations.title}
-                </h3>
-                <p className="mt-1 text-sm leading-relaxed text-neutral-600 dark:text-neutral-300">
-                  {copy.limitations.body}
-                </p>
-              </div>
-            </div>
+      {/* Two clean horizontal trust cards directly below the upload box */}
+      <div className="grid gap-4 md:grid-cols-2">
+        <div className="flex gap-3 rounded-surface border border-neutral-200/80 bg-secondary/70 p-4 sm:p-5 dark:border-border dark:bg-secondary/60">
+          <ShieldCheck
+            aria-hidden="true"
+            className="mt-0.5 size-5 shrink-0 text-emerald-700 dark:text-emerald-300"
+          />
+          <div>
+            <h3 className="text-sm font-bold text-neutral-950 dark:text-white">
+              {copy.privacy.title}
+            </h3>
+            <p className="mt-1 text-sm leading-relaxed text-neutral-600 dark:text-neutral-300">
+              {copy.privacy.body}
+            </p>
+          </div>
+        </div>
+
+        <div className="flex gap-3 rounded-surface border border-neutral-200/80 bg-secondary/70 p-4 sm:p-5 dark:border-border dark:bg-secondary/60">
+          <Mountain
+            aria-hidden="true"
+            className="mt-0.5 size-5 shrink-0 text-neutral-600 dark:text-neutral-300"
+          />
+          <div>
+            <h3 className="text-sm font-bold text-neutral-950 dark:text-white">
+              {copy.limitations.title}
+            </h3>
+            <p className="mt-1 text-sm leading-relaxed text-neutral-600 dark:text-neutral-300">
+              {copy.limitations.body}
+            </p>
           </div>
         </div>
       </div>
-
-      {isParsing ? (
-        <div
-          aria-live="polite"
-          className="border-t border-neutral-200 bg-neutral-50 px-5 py-3 dark:border-border dark:bg-white/[0.02]"
-        >
-          <span className="sr-only">{copy.buttons.inspecting}</span>
-          <div className="h-1.5 overflow-hidden rounded-xs bg-neutral-200 dark:bg-white/[0.08]">
-            <div className="h-full w-1/3 animate-pulse rounded-xs bg-emerald-500 motion-reduce:animate-none dark:bg-emerald-400" />
-          </div>
-        </div>
-      ) : null}
     </div>
   );
 }
@@ -508,49 +504,49 @@ export function FitFileViewerClient({ lang }: { lang: string }) {
 
   return (
     <div className={layout.page}>
-      <div className={layout.shell}>
-        <ToolHero
-          badge={copy.badge}
-          title={copy.title}
-          subtitle={copy.subtitle}
-          primary={{ href: "#viewer", label: copy.primary }}
-          secondary={{ href: "#about", label: copy.secondary }}
-          visual={<ToolProductPreview lang={lang} kind="files" />}
-        />
-      </div>
+      <div className="mx-auto w-full max-w-[1132px] space-y-16 pt-6 sm:pt-8">
+        <div className="space-y-6">
+          <header className="space-y-2">
+            <h1 className="text-2xl font-black tracking-tight text-neutral-950 sm:text-3xl dark:text-white">
+              {copy.title}
+            </h1>
+            <p className="max-w-3xl text-sm leading-relaxed text-neutral-600 sm:text-base dark:text-neutral-300">
+              {copy.subtitle}
+            </p>
+          </header>
 
-      <div className="mx-auto w-full max-w-[1132px] space-y-16 pt-12 md:pt-16">
-        <section
-          id="viewer"
-          aria-label={copy.jump.viewer}
-          className="scroll-mt-24"
-        >
-          {model ? (
-            <FitResultWorkbench
-              key={`${model.fileName}-${model.fileSize}-${initialTab}`}
-              model={model}
-              lang={lang}
-              copy={copy}
-              isExporting={isExporting}
-              loadRows={loadMessageRows}
-              exportFile={exportFile}
-              onReset={reset}
-              error={error}
-              initialTab={initialTab}
-            />
-          ) : (
-            <UploadWorkspace
-              file={file}
-              error={error}
-              isParsing={isParsing}
-              copy={copy}
-              onFileChange={onFileChange}
-              onInspect={inspectFile}
-              onTrySample={trySampleFile}
-              onReset={reset}
-            />
-          )}
-        </section>
+          <section
+            id="viewer"
+            aria-label={copy.jump.viewer}
+            className="scroll-mt-24"
+          >
+            {model ? (
+              <FitResultWorkbench
+                key={`${model.fileName}-${model.fileSize}-${initialTab}`}
+                model={model}
+                lang={lang}
+                copy={copy}
+                isExporting={isExporting}
+                loadRows={loadMessageRows}
+                exportFile={exportFile}
+                onReset={reset}
+                error={error}
+                initialTab={initialTab}
+              />
+            ) : (
+              <UploadWorkspace
+                file={file}
+                error={error}
+                isParsing={isParsing}
+                copy={copy}
+                onFileChange={onFileChange}
+                onInspect={inspectFile}
+                onTrySample={trySampleFile}
+                onReset={reset}
+              />
+            )}
+          </section>
+        </div>
 
         <ToolSection
           id="about"

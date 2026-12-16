@@ -6,6 +6,4 @@ export * from "./terrarium";
 export * from "./camera";
 export * from "./format";
 export * from "./scene-builder";
-export * from "./survey-quad-renderer";
-export * from "./night-ridge-2d";
 export * from "./poster-renderer";

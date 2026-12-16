@@ -13221,12 +13221,12 @@
         "worker": "Ce navigateur n’a pas pu démarrer le lecteur de fichiers local. Essayez une version récente de Chrome, Safari, Edge ou Firefox."
       },
       "privacy": {
-        "title": "Exécution locale. Aucun envoi. Aucun réseau.",
-        "body": "Le fichier FIT est lu et décodé entièrement sur cet appareil. Sa localisation, ses données de santé, ses messages et les identifiants de l’appareil ne quittent jamais votre appareil."
+        "title": "Analyse FIT 100 % locale, sans envoi",
+        "body": "Votre fichier .fit est lu et décodé entièrement dans ce navigateur. Vos tracés, données de santé, messages et identifiants d’appareil ne quittent jamais votre appareil."
       },
       "limitations": {
-        "title": "Visualisations locales, sans tuiles cartographiques en ligne",
-        "body": "Le parcours 3D et les graphiques Record sont générés sur cet appareil. Le parcours utilise des coordonnées locales sans origine géographique et ne charge aucune tuile cartographique tierce."
+        "title": "Rendu local 3D, graphiques et affiches",
+        "body": "Le relief 3D, les graphiques de télémétrie et les affiches sont rendus localement dans votre navigateur. Votre fichier FIT et vos coordonnées exactes restent sur l’appareil ; des tuiles d’altitude publiques peuvent être chargées par index grossier avec repli local automatique."
       },
       "empty": {
         "title": "Déposez un fichier .fit pour commencer",
@@ -17089,11 +17089,8 @@
   "routeTerrainStudio": {
     "unavailable": "Des coordonnées GPS sont requises pour afficher le studio terrain 3D.",
     "themes": {
-      "trailSign": "Panneau Trail",
-      "nightRidge": "Crête Nocturne",
-      "surveyQuad": "Carte Topo",
-      "mangaInk": "Encre Manga",
-      "animeCel": "Cel Anime"
+      "animeCel": "Cel Anime",
+      "mangaInk": "Encre Manga"
     },
     "metrics": {
       "route": "Tracé",
@@ -17125,8 +17122,7 @@
       "terrainLoading": "Chargement DEM",
       "terrainDemBadge": "DEM Terrarium",
       "terrainFallbackBadge": "Grille locale",
-      "exaggerationBadge": "Vertical ×{scale}",
-      "contourIntervalShort": "Courbes {meters} m"
+      "exaggerationBadge": "Vertical ×{scale}"
     },
     "legend": {
       "slow": "Lent",
@@ -17174,13 +17170,7 @@
       "statAvgHeartRate": "FC moy.",
       "statAvgPower": "Puiss. moy.",
       "eyebrow": "TRAININGLOAD.AI",
-      "quadrangleEyebrow": "TRAININGLOAD.AI · QUADRANGLE TOPO",
       "elevationScale": "Élévation ×{scale}",
-      "contourInterval": "Équidistance {meters} mètres",
-      "legendRoute": "Tracé",
-      "legendIndexContour": "Courbe maîtresse",
-      "legendIntermediateContour": "Courbe normale",
-      "legendStartFinish": "Départ / arrivée",
       "footerText": "Rendu en local · trainingload.ai",
       "downloadButton": "Télécharger PNG ({width}×{height})",
       "downloadingButton": "Rendu PNG haute résolution…",

@@ -12874,12 +12874,12 @@
         "worker": "このブラウザではローカルファイルリーダーを開始できません。最新版のChrome、Safari、Edge、Firefoxをお試しください。"
       },
       "privacy": {
-        "title": "端末内で処理。アップロードなし。通信なし。",
-        "body": "FITファイルの読み取りと解析はすべてこの端末内で行われます。位置情報、健康データ、メッセージ、端末識別子が外部へ送信されることはありません。"
+        "title": "100% ローカル解析・アップロード不要",
+        "body": ".fit ファイルはこのブラウザ内のみで読み取り・デコードされます。軌跡、健康データ、メッセージ、デバイス識別子が端末外へ送信されることはありません。"
       },
       "limitations": {
-        "title": "端末内で可視化、オンライン地図タイルは不使用",
-        "body": "3DルートとRecordグラフはこの端末内で生成されます。ルートは地理的な原点を持たないローカル座標を使用し、外部の地図タイルを読み込みません。"
+        "title": "3D 地形・チャート・ポスターをローカル描画",
+        "body": "3D 地形、テレメトリチャート、共有ポスターはすべてブラウザ内で描画されます。FIT ファイルと正確な座標は端末外へ送られず、公開標高タイルのみ粗いタイル座標で任意取得（オフライン時はローカル自動フォールバック）します。"
       },
       "empty": {
         "title": ".fitファイルをドロップして開始",
@@ -16778,11 +16778,8 @@
   "routeTerrainStudio": {
     "unavailable": "3D 地形スタジオを表示するには GPS 座標データが必要です。",
     "themes": {
-      "trailSign": "トレイル標柱",
-      "nightRidge": "夜稜線",
-      "surveyQuad": "地形測量図",
-      "mangaInk": "漫画ペン画",
-      "animeCel": "アニメセル画"
+      "animeCel": "アニメセル画",
+      "mangaInk": "漫画ペン画"
     },
     "metrics": {
       "route": "ルート",
@@ -16814,8 +16811,7 @@
       "terrainLoading": "DEM 読込中",
       "terrainDemBadge": "Terrarium DEM",
       "terrainFallbackBadge": "ローカル格子",
-      "exaggerationBadge": "垂直 ×{scale}",
-      "contourIntervalShort": "等高線 {meters} m"
+      "exaggerationBadge": "垂直 ×{scale}"
     },
     "legend": {
       "slow": "遅い",
@@ -16863,13 +16859,7 @@
       "statAvgHeartRate": "平均心拍",
       "statAvgPower": "平均パワー",
       "eyebrow": "TRAININGLOAD.AI",
-      "quadrangleEyebrow": "TRAININGLOAD.AI · 地形図幅",
       "elevationScale": "垂直強調 ×{scale}",
-      "contourInterval": "等高線間隔 {meters} m",
-      "legendRoute": "ルート",
-      "legendIndexContour": "計曲線",
-      "legendIntermediateContour": "主曲線",
-      "legendStartFinish": "発着点",
       "footerText": "ローカル生成 · trainingload.ai",
       "downloadButton": "PNG をダウンロード ({width}×{height})",
       "downloadingButton": "高解像度 PNG を生成中…",
