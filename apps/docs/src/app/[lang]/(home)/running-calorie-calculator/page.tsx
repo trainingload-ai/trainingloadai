@@ -5,6 +5,7 @@ import { getTranslations } from "next-intl/server";
 import { CalculatorPromo } from "@/components/calculators/app-promo";
 import { JsonLd } from "@/components/JsonLd";
 import { ScrollableRegion } from "@/components/ScrollableRegion";
+import { ToolIntroToggle } from "@/components/ToolIntroToggle";
 import { ToolFaqItem } from "@/components/ToolPageLayout";
 import { TrackedLink } from "@/components/TrackedLink";
 import {
@@ -161,6 +162,10 @@ export default async function RunningCalorieCalculatorPage({
     locale: "en",
     namespace: "runningCalorieCalculator.client",
   });
+  const tIntro = await getTranslations({
+    locale: "en",
+    namespace: "toolIntro",
+  });
 
   const faqs = normalizeFaqItems(tPage.raw("faqSection.items"));
   const schemaFaqs = normalizeSchemaFaqItems(faqs);
@@ -227,7 +232,14 @@ export default async function RunningCalorieCalculatorPage({
               <span>{tPage("breadcrumb.current")}</span>
             </nav>
             <h1 className={styles.heroTitle}>{tPage("h1")}</h1>
-            <p className={styles.heroSubtitle}>{tPage("subtitle")}</p>
+            <ToolIntroToggle
+              align="center"
+              className={styles.heroSubtitle}
+              expandLabel={tIntro("expand")}
+              collapseLabel={tIntro("collapse")}
+            >
+              {tPage("subtitle")}
+            </ToolIntroToggle>
           </header>
 
           <RunningCalorieClient />

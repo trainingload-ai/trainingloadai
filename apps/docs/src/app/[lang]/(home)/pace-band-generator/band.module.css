@@ -36,7 +36,22 @@
   text-wrap: balance;
 }
 .page h1 {
-  font-size: clamp(2rem, 3.8vw, 3rem);
+  font-size: clamp(1.45rem, 3.2vw, 2.5rem);
+}
+
+@media (max-width: 640px) {
+  .page {
+    padding: 0.85rem 0.9rem 3.5rem;
+    gap: 1.25rem;
+  }
+
+  .header {
+    gap: 0.35rem;
+  }
+
+  .settings {
+    padding: 0.95rem;
+  }
 }
 .page h2 {
   font-size: clamp(1.4rem, 2.5vw, 2rem);

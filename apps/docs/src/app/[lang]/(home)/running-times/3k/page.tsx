@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { ArrowRight } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 import { JsonLd } from "@/components/JsonLd";
+import { ToolIntroToggle } from "@/components/ToolIntroToggle";
 import { ToolFaqItem, ToolFaqList } from "@/components/ToolPageLayout";
 import { TrackedLink } from "@/components/TrackedLink";
 import { RunningStandards } from "@/components/calculators/RunningStandards";
@@ -141,6 +142,10 @@ export default async function RunningTimesThreeKPage({
     locale: lang,
     namespace: `runningStandards.distances.${DISTANCE_ID}`,
   });
+  const tIntro = await getTranslations({
+    locale: lang,
+    namespace: "toolIntro",
+  });
 
   const quickAnswerItems = tDistance.raw(
     "hero.quickAnswerItems",
@@ -264,29 +269,45 @@ export default async function RunningTimesThreeKPage({
             </nav>
 
             <h1 className={styles.heroTitle}>{tDistance("hero.h1")}</h1>
-            <p className={styles.heroSubtitle}>
+            <ToolIntroToggle
+              align="center"
+              className={styles.heroSubtitle}
+              expandLabel={tIntro("expand")}
+              collapseLabel={tIntro("collapse")}
+            >
               {tDistance("hero.subtitle")}
-            </p>
+            </ToolIntroToggle>
 
             <div className={styles.quickAnswer}>
-              <p className={styles.quickAnswerTitle}>
-                {tDistance("hero.quickAnswerTitle")}
-              </p>
               <div className={styles.quickAnswerGrid}>
                 {quickAnswerItems.map((item) => (
-                  <div key={item.label} className={styles.quickAnswerItem}>
+                  <div
+                    key={item.label}
+                    className={styles.quickAnswerItem}
+                    title={item.detail}
+                  >
                     <span className={styles.quickAnswerLabel}>
                       {item.label}
                     </span>
                     <span className={styles.quickAnswerValue}>
                       {item.value}
                     </span>
-                    <span className={styles.quickAnswerDetail}>
-                      {item.detail}
-                    </span>
                   </div>
                 ))}
               </div>
+              <details className={styles.quickAnswerDetails}>
+                <summary className={styles.quickAnswerSummary}>
+                  {tDistance("hero.quickAnswerTitle")}
+                </summary>
+                <dl className={styles.quickAnswerDetailList}>
+                  {quickAnswerItems.map((item) => (
+                    <div key={item.label} className={styles.quickAnswerDetailRow}>
+                      <dt>{item.label}</dt>
+                      <dd>{item.detail}</dd>
+                    </div>
+                  ))}
+                </dl>
+              </details>
             </div>
           </header>
 

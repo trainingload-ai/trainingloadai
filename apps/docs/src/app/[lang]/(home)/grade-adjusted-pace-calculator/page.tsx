@@ -4,6 +4,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { JsonLd } from "@/components/JsonLd";
+import { ToolIntroToggle } from "@/components/ToolIntroToggle";
 import {
   ToolFaqSection,
   ToolPageMain,
@@ -96,6 +97,7 @@ export default async function GradePacePage({ params }: Props) {
   const { lang } = await params;
   if (lang !== "en") notFound();
   const t = await getTranslations({ locale: lang, namespace });
+  const tIntro = await getTranslations({ locale: lang, namespace: "toolIntro" });
   const name = t("page.title");
   const description = t("metadata.description");
   const appId = schemaId(url, "app");
@@ -132,7 +134,7 @@ export default async function GradePacePage({ params }: Props) {
   return (
     <ToolPageMain>
       <JsonLd id="grade-pace-structured-data" data={graph} />
-      <header className="mx-auto grid max-w-3xl justify-items-center gap-3 text-center">
+      <header className="mx-auto grid max-w-3xl justify-items-center gap-2 text-center sm:gap-3">
         <nav
           aria-label={t("page.breadcrumb")}
           className="flex flex-wrap justify-center gap-2 text-xs text-muted-foreground"
@@ -147,12 +149,16 @@ export default async function GradePacePage({ params }: Props) {
           <span aria-hidden>/</span>
           <span>{crumbs[2].name}</span>
         </nav>
-        <h1 className="font-display text-3xl font-bold tracking-tight text-balance sm:text-5xl">
+        <h1 className="font-display text-2xl font-bold tracking-tight text-balance sm:text-4xl">
           {name}
         </h1>
-        <p className="max-w-2xl leading-relaxed text-muted-foreground">
+        <ToolIntroToggle
+          align="center"
+          expandLabel={tIntro("expand")}
+          collapseLabel={tIntro("collapse")}
+        >
           {t("page.subtitle")}
-        </p>
+        </ToolIntroToggle>
       </header>
 
       <GradePaceClient />

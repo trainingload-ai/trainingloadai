@@ -6,6 +6,7 @@ import { getTranslations } from "next-intl/server";
 import type messages from "../../../../../../../packages/messages/docs/en.json";
 import { CalculatorPromo } from "@/components/calculators/app-promo";
 import { JsonLd } from "@/components/JsonLd";
+import { ToolIntroToggle } from "@/components/ToolIntroToggle";
 import { ToolFaqItem, ToolFaqList } from "@/components/ToolPageLayout";
 import { TrackedLink } from "@/components/TrackedLink";
 import {
@@ -114,6 +115,10 @@ export default async function FitFileRepairPage({
     locale: "en",
     namespace: "fitFileRepair",
   });
+  const tIntro = await getTranslations({
+    locale: "en",
+    namespace: "toolIntro",
+  });
   const siteUrl = getSiteUrl();
   const pageUrl = `${siteUrl}${FIT_REPAIR_PATH}`;
   const appId = schemaId(pageUrl, "application");
@@ -189,7 +194,14 @@ export default async function FitFileRepairPage({
 
             <h1 className={styles.heroTitle}>{t("page.title")}</h1>
 
-            <p className={styles.heroSubtitle}>{t("page.subtitle")}</p>
+            <ToolIntroToggle
+              align="center"
+              className={styles.heroSubtitle}
+              expandLabel={tIntro("expand")}
+              collapseLabel={tIntro("collapse")}
+            >
+              {t("page.subtitle")}
+            </ToolIntroToggle>
 
             <span className={styles.privacyPill}>
               <ShieldCheck aria-hidden="true" className="size-3.5" />

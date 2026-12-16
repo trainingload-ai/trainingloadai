@@ -481,8 +481,9 @@ export function StationaryBikeCalorieCalculatorClient() {
         aria-labelledby={effortTabId}
         hidden={mode !== "effort"}
       >
-        <div className={styles.tabPanelWrapper}>
-          <div className={styles.controlRow}>
+        <div className={styles.bikeSplit}>
+          <div className={styles.bikeInputsCol}>
+            <div className={styles.controlRow}>
             <span className={styles.controlLabel}>{t("bikeTypes.label")}</span>
             <ToolChoiceGroup
               value={bikeType}
@@ -641,7 +642,9 @@ export function StationaryBikeCalorieCalculatorClient() {
               ) : null}
             </Field>
           </FieldGroup>
+          </div>
 
+          <div className={styles.bikeResultCol}>
           {effortResult ? (
             <div className={styles.resultPanel} aria-live="polite">
               <div className={styles.resultHeader}>
@@ -792,6 +795,7 @@ export function StationaryBikeCalorieCalculatorClient() {
               {t("results.invalidNotice")}
             </div>
           )}
+          </div>
         </div>
       </div>
 
@@ -801,7 +805,8 @@ export function StationaryBikeCalorieCalculatorClient() {
         aria-labelledby={powerTabId}
         hidden={mode !== "power"}
       >
-        <div className={styles.tabPanelWrapper}>
+        <div className={styles.bikeSplit}>
+          <div className={styles.bikeInputsCol}>
           <FieldGroup className={styles.inputGridThree}>
             <Field data-invalid={Boolean(wattsError) || undefined}>
               <FieldLabel htmlFor="stationary-watts">
@@ -1038,7 +1043,9 @@ export function StationaryBikeCalorieCalculatorClient() {
               ) : null}
             </Field>
           </FieldGroup>
+          </div>
 
+          <div className={styles.bikeResultCol}>
           {powerResult ? (
             <div className={styles.resultPanel} aria-live="polite">
               <div className={styles.resultHeader}>
@@ -1184,6 +1191,7 @@ export function StationaryBikeCalorieCalculatorClient() {
               {t("results.invalidNotice")}
             </div>
           )}
+          </div>
         </div>
       </div>
     </section>

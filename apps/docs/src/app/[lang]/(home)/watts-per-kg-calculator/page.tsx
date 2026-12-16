@@ -5,6 +5,7 @@ import { notFound } from "next/navigation";
 import { ArrowRight } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 import { JsonLd } from "@/components/JsonLd";
+import { ToolIntroToggle } from "@/components/ToolIntroToggle";
 import { ToolFaqItem, ToolFaqList } from "@/components/ToolPageLayout";
 import { TrackedLink } from "@/components/TrackedLink";
 import { CalculatorPromo } from "@/components/calculators/app-promo";
@@ -143,6 +144,10 @@ export default async function WattsPerKgCalculatorPage({
     locale: "en",
     namespace: "wattsPerKgCalculator.page",
   });
+  const tIntro = await getTranslations({
+    locale: "en",
+    namespace: "toolIntro",
+  });
 
   const faqItems = normalizeFaqItems(tPage.raw("faq.items"));
   const relatedItems = (tPage.raw("related.items") as RelatedToolItem[]) ?? [];
@@ -259,11 +264,16 @@ export default async function WattsPerKgCalculatorPage({
 
           <h1 className={styles.heroTitle}>{h1}</h1>
 
-          <p className={styles.heroSubtitle}>
+          <ToolIntroToggle
+            align="center"
+            className={styles.heroSubtitle}
+            expandLabel={tIntro("expand")}
+            collapseLabel={tIntro("collapse")}
+          >
             {tPage("subtitleBefore")}
             <strong>{tPage("subtitleHighlight")}</strong>
             {tPage("subtitleAfter")}
-          </p>
+          </ToolIntroToggle>
         </header>
 
         <WattsPerKgCalculatorClient />

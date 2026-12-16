@@ -64,11 +64,25 @@
 
 .heroTitle {
   font-family: var(--tl-font-display);
-  font-size: clamp(1.75rem, 3vw, 2.35rem);
+  font-size: clamp(1.45rem, 3vw, 2.35rem);
   font-weight: 700;
   letter-spacing: -0.028em;
   line-height: 1.12;
   text-wrap: balance;
+}
+
+@media (max-width: 640px) {
+  .shell {
+    padding: 0.85rem 0.9rem 3.5rem;
+  }
+
+  .stack {
+    gap: 1.2rem;
+  }
+
+  .header {
+    gap: 0.35rem;
+  }
 }
 
 .privacyPill {

@@ -5,6 +5,7 @@ import Link from "next/link";
 import { ArrowRight, Download, TriangleAlert } from "lucide-react";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { ScrollableRegion } from "@/components/ScrollableRegion";
+import { ToolIntroToggle } from "@/components/ToolIntroToggle";
 import { ToolFaqItem } from "@/components/ToolPageLayout";
 import { TrackedLink } from "@/components/TrackedLink";
 import { i18n } from "@/lib/i18n";
@@ -129,6 +130,10 @@ export default async function RpeScalePage({
   const tZones = await getTranslations({
     locale: lang,
     namespace: "rpeScale.calculator.zones",
+  });
+  const tIntro = await getTranslations({
+    locale: lang,
+    namespace: "toolIntro",
   });
   const prefix = localePrefix(lang);
   const siteUrl = getSiteUrl();
@@ -257,7 +262,14 @@ export default async function RpeScalePage({
 
             <p className={styles.eyebrow}>{copy.eyebrow}</p>
             <h1 className={styles.heroTitle}>{copy.title}</h1>
-            <p className={styles.heroSubtitle}>{copy.subtitle}</p>
+            <ToolIntroToggle
+              align="center"
+              className={styles.heroSubtitle}
+              expandLabel={tIntro("expand")}
+              collapseLabel={tIntro("collapse")}
+            >
+              {copy.subtitle}
+            </ToolIntroToggle>
 
             <div className={styles.meaningBox} data-testid="rpe-meaning-box">
               <p className={styles.meaningBoxText}>
