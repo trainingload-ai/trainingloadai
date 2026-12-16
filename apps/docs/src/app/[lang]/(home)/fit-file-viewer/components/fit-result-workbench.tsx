@@ -155,7 +155,7 @@ function formatIdentifierLabel(value: string | null | undefined): string | null 
     .replace(/(\d)([a-zA-Z])/g, "$1 $2")
     .replace(/\s+/g, " ")
     .trim();
-  const uppercaseAcronyms = new Set(["gps", "hr", "fit", "ant", "ble", "usb", "utmb"]);
+  const uppercaseAcronyms = new Set(["gps", "hr", "fit", "ant", "ble", "usb"]);
   return spaced
     .split(" ")
     .map((word) => {

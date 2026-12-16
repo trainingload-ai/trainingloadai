@@ -76,14 +76,14 @@ describe("FIT-to-RouteTerrainTrack adapter & sample FIT pipeline", () => {
     expect(detectClimbs(track!.points)).toEqual([]);
   });
 
-  it("parses the bundled public UTMB 176km sample FIT asset cleanly", () => {
+  it("parses the bundled public Tour du Mont-Blanc 170K sample FIT asset cleanly", () => {
     const samplePath = path.resolve(
       process.cwd(),
-      "public/samples/utmb-mont-blanc-176km.fit",
+      "public/samples/tour-du-mont-blanc-170k-sample.fit",
     );
     const bytes = fs.readFileSync(samplePath);
     const model = parseFitFileForTest(
-      "UTMB_2026_176km.fit",
+      "Tour-du-Mont-Blanc-170K-sample.fit",
       bytes.byteLength,
       toArrayBuffer(bytes),
     );

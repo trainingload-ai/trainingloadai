@@ -36,8 +36,8 @@ import {
 } from "./fit-view-model";
 import { createScenicSampleFitFile } from "./sample-fit-generator";
 
-const SAMPLE_FIT_PUBLIC_PATH = "/samples/utmb-mont-blanc-176km.fit";
-const SAMPLE_FIT_DISPLAY_NAME = "UTMB_2026_176km.fit";
+const SAMPLE_FIT_PUBLIC_PATH = "/samples/tour-du-mont-blanc-170k-sample.fit";
+const SAMPLE_FIT_DISPLAY_NAME = "Tour-du-Mont-Blanc-170K-sample.fit";
 
 type PendingWorkerRequest = {
   resolve: (response: FitWorkerResponse) => void;
