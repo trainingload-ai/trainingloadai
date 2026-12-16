@@ -123,6 +123,10 @@
     "@nestjs/core": "^11.1.0"
   },
   "exports": {
+    "./api/training-evidence": {
+      "types": "./src/api/training-evidence.ts",
+      "default": "./src/api/training-evidence.ts"
+    },
     "./health-data/sleep/sleep-classifier": {
       "types": "./src/health-data/sleep/sleep-classifier.ts",
       "default": "./src/health-data/sleep/sleep-classifier.ts"

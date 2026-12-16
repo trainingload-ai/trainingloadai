@@ -1,3 +1,4 @@
+import { readCalendar, readTrainingDay } from './training-context.query';
 import {readReviewPlan,readTrainingReview,type ReviewRequest} from './training-review.query';
 import { acquireHashtextAdvisoryXactLock } from '@/prisma/hashtext-advisory-lock';
 import { ActivityReadService } from '@/api/activity/activity-read.service';
@@ -46,6 +47,22 @@ export class PlanQueryService {
     private readonly workoutTargetResolver?: PlanWorkoutTargetResolver,
     @Optional() private readonly activityRead?: ActivityReadService,
   ) {}
+
+  trainingDay(
+    userId: string,
+    options: Parameters<typeof readTrainingDay>[2],
+    tx: Prisma.TransactionClient,
+  ) {
+    return readTrainingDay(tx, userId, options);
+  }
+
+  calendar(
+    userId: string,
+    options: Parameters<typeof readCalendar>[2],
+    tx: Prisma.TransactionClient,
+  ) {
+    return readCalendar(tx, userId, options);
+  }
 
   reviewTraining(userId: string, options: ReviewRequest) {
     return this.prisma.$transaction(

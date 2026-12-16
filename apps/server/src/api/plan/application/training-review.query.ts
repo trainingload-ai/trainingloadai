@@ -1,66 +1,16 @@
 import type { Prisma, SportType } from '@prisma/client';
-import { effectiveTimezoneQuery } from '@/api/user/effective-timezone-query';
-import { normalizeIanaTimezone } from '@/timezone/athlete-timezone';
 import { readyActivityWhere } from '@/utils/activity-ready-where';
-
-import {
-  calendarWeekRange,
-  type CalendarWeekStart,
-} from '@shared/calendar-week';
-import { addCalendarDays, isCalendarDate } from '@shared/plan-calendar';
+import { addCalendarDays } from '@shared/plan-calendar';
 import dayjs = require('dayjs');
-import utc = require('dayjs/plugin/utc');
-import timezonePlugin = require('dayjs/plugin/timezone');
-dayjs.extend(utc);
-dayjs.extend(timezonePlugin);
-
-export type ReviewPeriod =
-  | { weekOf: string }
-  | { from: string; through: string };
-
-// Compare civil dates and wall-clock time, including across a DST change.
-// Each midnight is localized separately. Adding 168 hours would shift it.
-export function resolveReviewPeriod(
-  period: ReviewPeriod,
-  timezone: string,
-  first: CalendarWeekStart = 'monday',
-  asOf: Date,
-) {
-  const { from, to: through } =
-    'weekOf' in period
-      ? calendarWeekRange(period.weekOf, first)
-      : { from: period.from, to: period.through };
-  const range = { from, through };
-  if (
-    !isCalendarDate(range.from) ||
-    !isCalendarDate(range.through) ||
-    range.from > range.through
-  )
-    throw new RangeError('Invalid review period');
-  const days = dayjs.utc(range.through).diff(dayjs.utc(range.from), 'day') + 1;
-  const local = (date: string) => dayjs.tz(date, timezone).toDate();
-  const start = local(range.from),
-    end = local(addCalendarDays(range.through, 1));
-  const until = new Date(Math.min(end.valueOf(), asOf.valueOf()));
-  const previousStart = local(addCalendarDays(range.from, -days));
-  const clock = dayjs(until).tz(timezone);
-  const previousEnd =
-    asOf >= end
-      ? start
-      : asOf <= start
-        ? previousStart
-        : local(
-            addCalendarDays(clock.format('YYYY-MM-DD'), -days) +
-              clock.format('[T]HH:mm:ss.SSS'),
-          );
-  return {
-    range,
-    timezone,
-    asOf,
-    current: { gte: start, lt: until },
-    previous: { gte: previousStart, lt: previousEnd },
-  };
-}
+import {
+  resolveReviewPeriod,
+  type ReviewPeriod,
+  accountZone,
+} from '@/timezone/training-period';
+export {
+  resolveReviewPeriod,
+  type ReviewPeriod,
+} from '@/timezone/training-period';
 
 type Period = ReturnType<typeof resolveReviewPeriod>;
 type Session = {
@@ -224,14 +174,13 @@ export async function readTrainingReview(
   options: ReviewRequest,
 ) {
   const { asOf, sport, training } = options;
-  const [zone, first] = await Promise.all([
-    db.userBodyMetric.findFirst(effectiveTimezoneQuery(userId, asOf)),
+  const [timezone, first] = await Promise.all([
+    accountZone(db, userId, asOf),
     db.userSetting.findUnique({
       where: { userId_category: { userId, category: 'CALENDAR_WEEK_START' } },
       select: { value: true },
     }),
   ]);
-  const timezone = normalizeIanaTimezone(zone?.value) ?? 'UTC';
   const period = resolveReviewPeriod(
     options.period,
     timezone,
@@ -399,17 +348,10 @@ async function coveredReviewDays(
   return covered;
 }
 
-export async function readReviewPlan(
-  db: Db,
-  userId: string,
-  period: Period,
-  sport?: SportType,
+export function workoutDates(
+  primary: { id: string; startDate: Date | null } | null,
+  { from, through }: { from: string; through: string },
 ) {
-  const primary = await db.plan.findFirst({
-    where: { userId, status: 'ACTIVE' },
-    select: { id: true, startDate: true },
-  });
-  const { from, through } = period.range;
   const days = [
     { scheduledDate: { gte: new Date(from), lte: new Date(through) } },
   ] as Prisma.PlanWorkoutWhereInput[];
@@ -422,6 +364,19 @@ export async function readReviewPlan(
       dayOffset: { gte: offset(from), lte: offset(through) },
     });
   }
+  return { OR: days };
+}
+
+export async function readReviewPlan(
+  db: Db,
+  userId: string,
+  period: Period,
+  sport?: SportType,
+) {
+  const primary = await db.plan.findFirst({
+    where: { userId, status: 'ACTIVE' },
+    select: { id: true, startDate: true },
+  });
   const rows = await db.planWorkout.findMany({
     where: {
       userId,
@@ -430,7 +385,7 @@ export async function readReviewPlan(
         {
           OR: [{ planId: null }, ...(primary ? [{ planId: primary.id }] : [])],
         },
-        { OR: days },
+        workoutDates(primary, period.range),
       ],
     },
     orderBy: [{ scheduledDate: 'asc' }, { sessionIndex: 'asc' }, { id: 'asc' }],
