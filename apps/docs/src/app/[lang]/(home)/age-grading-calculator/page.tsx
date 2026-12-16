@@ -193,18 +193,6 @@ export default async function AgeGradingCalculatorPage({
             <strong>{tPage("subtitleHighlight")}</strong>
             {tPage("subtitleAfter")}
           </p>
-
-          <nav
-            className={styles.jumpLinks}
-            aria-label={tPage("jumpLinksAria")}
-          >
-            <a href="#calculator">{tPage("jumpLinks.calculator")}</a>
-            <a href="#score-chart">{tPage("jumpLinks.scoreChart")}</a>
-            <a href="#formula">{tPage("jumpLinks.formula")}</a>
-            <a href="#age-reference">{tPage("jumpLinks.ageReference")}</a>
-            <a href="#faq">{tPage("jumpLinks.faq")}</a>
-            <a href="#related">{tPage("jumpLinks.related")}</a>
-          </nav>
         </header>
 
         <AgeGradingCalculatorClient />

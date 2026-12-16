@@ -264,18 +264,6 @@ export default async function WattsPerKgCalculatorPage({
             <strong>{tPage("subtitleHighlight")}</strong>
             {tPage("subtitleAfter")}
           </p>
-
-          <nav
-            className={styles.jumpLinks}
-            aria-label={tPage("jumpLinksAria")}
-          >
-            <a href="#calculator">{tPage("jumpLinks.calculator")}</a>
-            <a href="#coggan-chart">{tPage("jumpLinks.cogganChart")}</a>
-            <a href="#zwift-categories">{tPage("jumpLinks.zwift")}</a>
-            <a href="#improve-wkg">{tPage("jumpLinks.improve")}</a>
-            <a href="#faq">{tPage("jumpLinks.faq")}</a>
-            <a href="#related">{tPage("jumpLinks.related")}</a>
-          </nav>
         </header>
 
         <WattsPerKgCalculatorClient />

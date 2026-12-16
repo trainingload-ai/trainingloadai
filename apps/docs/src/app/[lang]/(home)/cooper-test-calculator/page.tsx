@@ -197,18 +197,6 @@ export default async function CooperTestCalculatorPage({
             <strong>{tPage("subtitleHighlight")}</strong>
             {tPage("subtitleAfter")}
           </p>
-
-          <nav
-            className={styles.jumpLinks}
-            aria-label={tPage("jumpLinksAria")}
-          >
-            <a href="#calculator">{tPage("jumpLinks.calculator")}</a>
-            <a href="#standards">{tPage("jumpLinks.standards")}</a>
-            <a href="#formula">{tPage("jumpLinks.formula")}</a>
-            <a href="#pacing">{tPage("jumpLinks.pacing")}</a>
-            <a href="#faq">{tPage("jumpLinks.faq")}</a>
-            <a href="#related">{tPage("jumpLinks.related")}</a>
-          </nav>
         </header>
 
         <CooperTestCalculatorClient />

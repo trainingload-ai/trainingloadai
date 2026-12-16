@@ -8,7 +8,7 @@
 .shell {
   width: min(100%, 1180px);
   margin-inline: auto;
-  padding: clamp(1.75rem, 3.2vw, 2.75rem) 1rem 4.5rem;
+  padding: clamp(1.25rem, 2.5vw, 2rem) 1rem 4.5rem;
 }
 
 @media (min-width: 1024px) {
@@ -19,7 +19,7 @@
 
 .stack {
   display: grid;
-  gap: clamp(2.5rem, 4.5vw, 3.75rem);
+  gap: clamp(2rem, 4vw, 3.25rem);
   min-width: 0;
 }
 
@@ -27,15 +27,20 @@
   min-width: 0;
 }
 
-/* Above-the-fold hero + 40-word Featured Snippet box */
+/* Above-the-fold hero + compact Featured Snippet strip */
 .hero {
   display: grid;
-  gap: 0.9rem;
+  justify-items: center;
+  text-align: center;
+  gap: 0.6rem;
+  max-width: 52rem;
+  margin-inline: auto;
 }
 
 .breadcrumb {
   display: flex;
   flex-wrap: wrap;
+  justify-content: center;
   align-items: center;
   gap: 0.45rem;
   font-size: 0.82rem;
@@ -63,41 +68,44 @@
   font-weight: 700;
   letter-spacing: 0.1em;
   text-transform: uppercase;
-  color: var(--brand);
+  color: var(--brand-text);
 }
 
 .heroTitle {
   font-family: var(--tl-font-display);
-  font-size: clamp(2.05rem, 3.8vw, 3rem);
+  font-size: clamp(1.9rem, 3.4vw, 2.65rem);
   font-weight: 700;
-  letter-spacing: -0.032em;
+  letter-spacing: -0.03em;
   line-height: 1.08;
   text-wrap: balance;
 }
 
 .heroSubtitle {
-  max-width: 56rem;
+  max-width: 46rem;
+  margin-inline: auto;
   color: var(--muted-foreground);
-  font-size: 0.98rem;
-  line-height: 1.68;
+  font-size: 0.94rem;
+  line-height: 1.58;
   text-wrap: pretty;
 }
 
 .meaningBox {
   display: grid;
-  gap: 0.35rem;
-  max-width: 60rem;
-  padding: 1.05rem 1.25rem;
+  gap: 0.25rem;
+  width: 100%;
+  max-width: 52rem;
+  margin-top: 0.2rem;
+  padding: 0.72rem 1.05rem;
   border: 0;
-  border-radius: var(--tl-radius-surface);
-  background: var(--secondary);
-  box-shadow: inset 3px 0 0 var(--brand);
+  border-radius: var(--tl-radius-control);
+  background: var(--surface);
+  text-align: left;
 }
 
 .meaningBoxText {
-  font-size: 0.95rem;
-  line-height: 1.68;
-  color: var(--foreground);
+  font-size: 0.88rem;
+  line-height: 1.55;
+  color: var(--muted-foreground);
   text-wrap: pretty;
 }
 
@@ -122,11 +130,11 @@
 
 .panel {
   display: grid;
-  gap: 1.2rem;
-  padding: 1.35rem;
+  gap: 1rem;
+  padding: 1.25rem;
   border: 0;
   border-radius: var(--tl-radius-surface);
-  background: var(--secondary);
+  background: var(--surface);
 }
 
 .panelHead {
@@ -193,7 +201,7 @@
   --slider-track-radius: 999px;
   --slider-thumb-radius: 50%;
   --slider-track-color: color-mix(in srgb, var(--foreground) 18%, var(--card));
-  --slider-fill-color: var(--brand);
+  --slider-fill-color: var(--foreground);
   --slider-thumb-color: var(--foreground);
   --slider-direction: to right;
   --slider-progress: calc(
@@ -302,7 +310,7 @@
 }
 
 .pillButton:hover {
-  background: color-mix(in srgb, var(--foreground) 8%, var(--card));
+  background: var(--muted);
 }
 
 .pillButton:focus-visible {
@@ -311,8 +319,14 @@
 }
 
 .pillButton[aria-pressed="true"] {
-  background: var(--brand);
-  color: var(--brand-foreground);
+  background: var(--primary);
+  color: var(--primary-foreground);
+}
+
+@media (pointer: coarse) {
+  .pillButton {
+    min-block-size: 2.75rem;
+  }
 }
 
 .durationRow {
@@ -347,8 +361,8 @@
   padding: 1.25rem 1.35rem;
   border: 0;
   border-radius: var(--tl-radius-surface);
-  background: var(--secondary);
-  box-shadow: inset 4px 0 0 var(--brand);
+  background: var(--card);
+  box-shadow: var(--tl-shadow-card);
 }
 
 .heroMetricTop {
@@ -365,6 +379,10 @@
   letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--muted-foreground);
+}
+
+.heroMetricCard .metricLabel {
+  color: var(--brand-text);
 }
 
 .tierBadge {
@@ -394,8 +412,8 @@
 }
 
 .tierVeryHigh {
-  background: color-mix(in srgb, var(--destructive) 16%, var(--card));
-  color: var(--destructive);
+  background: color-mix(in srgb, var(--destructive) 20%, var(--card));
+  color: var(--foreground);
 }
 
 .heroMetricValueRow {
@@ -445,14 +463,14 @@
   gap: 0.1rem;
   padding: 0.45rem 0.6rem;
   border-radius: var(--tl-radius-control);
-  background: var(--card);
+  background: var(--surface);
   font-size: 0.75rem;
   font-variant-numeric: tabular-nums;
   color: var(--muted-foreground);
 }
 
 .tierChip[data-active="true"] {
-  box-shadow: inset 3px 0 0 var(--brand);
+  background: var(--brand-soft);
   color: var(--foreground);
 }
 
@@ -469,7 +487,13 @@
 .effortGrid {
   display: grid;
   gap: 0.75rem;
-  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  grid-template-columns: minmax(0, 1fr);
+}
+
+@media (min-width: 540px) {
+  .effortGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
 .effortCard {
@@ -479,7 +503,8 @@
   padding: 1rem 1.1rem;
   border: 0;
   border-radius: var(--tl-radius-surface);
-  background: var(--secondary);
+  background: var(--card);
+  box-shadow: var(--tl-shadow-card);
 }
 
 .effortValue {
@@ -507,7 +532,7 @@
   padding: 0.9rem 1.1rem;
   border: 0;
   border-radius: var(--tl-radius-surface);
-  background: var(--secondary);
+  background: var(--surface);
 }
 
 .actionGroup {
@@ -568,7 +593,7 @@
   padding: 1rem 1.15rem;
   border: 0;
   border-radius: var(--tl-radius-surface);
-  background: var(--secondary);
+  background: var(--surface);
 }
 
 @media (min-width: 1024px) {
@@ -576,7 +601,7 @@
     padding: 0 0 0 1rem;
     border-radius: 0;
     background: transparent;
-    box-shadow: inset 1px 0 0 var(--border);
+    box-shadow: inset 1px 0 0 var(--divider);
   }
 }
 
@@ -680,6 +705,7 @@
   border: 0;
   border-radius: var(--tl-radius-surface);
   background: var(--card);
+  box-shadow: var(--tl-shadow-card);
 }
 
 .tableWrap:focus-visible {
@@ -706,12 +732,12 @@
 
 .table thead th {
   padding: 0.78rem 1rem;
-  background: var(--secondary);
-  border-bottom: 1px solid color-mix(in srgb, var(--border) 55%, transparent);
+  background: var(--surface);
+  border-bottom: 1px solid var(--divider);
   font-size: 0.76rem;
   font-weight: 700;
   letter-spacing: 0.03em;
-  color: var(--foreground);
+  color: var(--muted-foreground);
   white-space: nowrap;
 }
 
@@ -724,7 +750,7 @@
 .table tbody th,
 .table tbody td {
   padding: 0.85rem 1rem;
-  border-bottom: 1px solid color-mix(in srgb, var(--border) 48%, transparent);
+  border-bottom: 1px solid var(--divider);
   background: var(--card);
   vertical-align: top;
 }
@@ -747,21 +773,17 @@
 
 .table tbody tr:nth-child(even):not([data-active="true"]) th,
 .table tbody tr:nth-child(even):not([data-active="true"]) td {
-  background: color-mix(in srgb, var(--secondary) 45%, var(--card));
+  background: color-mix(in srgb, var(--surface) 45%, var(--card));
 }
 
 .table tbody tr:not([data-active="true"]):hover th,
 .table tbody tr:not([data-active="true"]):hover td {
-  background: color-mix(in srgb, var(--secondary) 82%, var(--card));
+  background: var(--surface);
 }
 
 .table tbody tr[data-active="true"] th,
 .table tbody tr[data-active="true"] td {
-  background: color-mix(in srgb, var(--brand) 12%, var(--card));
-}
-
-.table tbody tr[data-active="true"] th {
-  box-shadow: inset 4px 0 0 var(--brand);
+  background: var(--brand-soft);
 }
 
 .activeTag {
@@ -769,8 +791,8 @@
   margin-inline-start: 0.45rem;
   padding: 0.1rem 0.42rem;
   border-radius: var(--tl-radius-compact);
-  background: var(--brand);
-  color: var(--brand-foreground);
+  background: var(--primary);
+  color: var(--primary-foreground);
   font-family: inherit;
   font-size: 0.68rem;
   font-weight: 700;
@@ -819,8 +841,7 @@
   padding: 1.15rem 1.25rem;
   border: 0;
   border-radius: var(--tl-radius-surface);
-  background: var(--secondary);
-  box-shadow: inset 3px 0 0 var(--foreground);
+  background: var(--surface);
 }
 
 .formulaCalloutTitle {
@@ -856,7 +877,7 @@
   padding: 1rem 1.15rem;
   border: 0;
   border-radius: var(--tl-radius-surface);
-  background: var(--secondary);
+  background: var(--surface);
   font-size: 0.88rem;
   line-height: 1.65;
   color: var(--muted-foreground);
@@ -869,7 +890,7 @@
   padding: 1.15rem;
   border: 0;
   border-radius: var(--tl-radius-surface);
-  background: var(--secondary);
+  background: var(--surface);
 }
 
 .chartImage {
@@ -878,7 +899,7 @@
   height: auto;
   border-radius: var(--tl-radius-control);
   border: 0;
-  background: #ffffff;
+  background: var(--card);
 }
 
 .chartFooter {
@@ -932,7 +953,7 @@
   padding: 1.15rem 1.25rem;
   border: 0;
   border-radius: var(--tl-radius-surface);
-  background: var(--secondary);
+  background: var(--surface);
   color: var(--foreground);
   text-decoration: none;
   transition: background-color 140ms ease;
@@ -961,7 +982,7 @@
   padding: 1.15rem 1.25rem;
   border: 0;
   border-radius: var(--tl-radius-surface);
-  background: var(--secondary);
+  background: var(--surface);
   color: var(--foreground);
   text-decoration: none;
   transition: background-color 140ms ease;
@@ -1005,7 +1026,7 @@ a.tonalRowItem:focus-visible {
   padding: 1.2rem;
   border: 0;
   border-radius: var(--tl-radius-surface);
-  background: var(--secondary);
+  background: var(--surface);
 }
 
 .tonalCardTitle {
@@ -1031,8 +1052,7 @@ a.tonalRowItem:focus-visible {
   padding: 0.95rem 1.15rem;
   border: 0;
   border-radius: var(--tl-radius-surface);
-  background: var(--secondary);
-  box-shadow: inset 3px 0 0 var(--brand);
+  background: var(--surface);
   font-size: 0.9rem;
   line-height: 1.68;
   color: var(--muted-foreground);
@@ -1046,7 +1066,7 @@ a.tonalRowItem:focus-visible {
   padding: 1.15rem 1.25rem;
   border: 0;
   border-radius: var(--tl-radius-surface);
-  background: var(--secondary);
+  background: var(--surface);
   color: var(--foreground);
   text-decoration: none;
   transition: background-color 140ms ease;
@@ -1088,9 +1108,10 @@ a.tonalRowItem:focus-visible {
 
 .faqGrid [data-slot="tool-faq-item"] {
   border: 0;
-  border-radius: var(--tl-radius-surface);
-  background: var(--secondary);
-  padding: 0.9rem 1.15rem;
+  border-bottom: 1px solid var(--divider);
+  border-radius: 0;
+  background: transparent;
+  padding: 0.75rem 0;
 }
 
 .faqGrid [data-slot="tool-faq-item"] summary {

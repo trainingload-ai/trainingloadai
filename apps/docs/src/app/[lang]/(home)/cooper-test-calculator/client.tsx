@@ -22,6 +22,13 @@ import {
 } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
   COOPER_AGE_NORMS,
   COOPER_DISTANCE_UNITS,
   COOPER_EXPERIENCED_NORMS,
@@ -572,24 +579,30 @@ export function CooperTestCalculatorClient() {
                 <FieldDescription id={unitHintId}>
                   {t("fields.unit.hint")}
                 </FieldDescription>
-                <select
-                  id={unitId}
-                  className={styles.selectControl}
+                <Select
                   value={state.unit}
-                  aria-describedby={unitHintId}
-                  onChange={(event) => {
-                    const next = event.target.value;
+                  onValueChange={(next) => {
+                    if (!next || next === state.unit) return;
                     if (isCooperDistanceUnit(next)) {
                       handleUnitChange(next);
                     }
                   }}
                 >
-                  {COOPER_DISTANCE_UNITS.map((unit) => (
-                    <option key={unit} value={unit}>
-                      {t(`units.${unit}`)}
-                    </option>
-                  ))}
-                </select>
+                  <SelectTrigger
+                    id={unitId}
+                    className="w-full"
+                    aria-describedby={unitHintId}
+                  >
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {COOPER_DISTANCE_UNITS.map((unit) => (
+                      <SelectItem key={unit} value={unit} data-value={unit}>
+                        {t(`units.${unit}`)}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
               </Field>
 
               {renderSexAndAgeFields("12min")}
