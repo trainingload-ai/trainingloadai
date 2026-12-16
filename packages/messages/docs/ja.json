@@ -16778,33 +16778,44 @@
   "routeTerrainStudio": {
     "unavailable": "3D 地形スタジオを表示するには GPS 座標データが必要です。",
     "themes": {
-      "emeraldRidge": "エメラルド稜線",
-      "alpinePaper": "アルパイン紙面",
-      "topoSurvey": "等高線測量図"
+      "trailSign": "トレイル標柱",
+      "nightRidge": "夜稜線",
+      "surveyQuad": "地形測量図",
+      "mangaInk": "漫画ペン画",
+      "animeCel": "アニメセル画"
     },
     "metrics": {
+      "route": "ルート",
       "pace": "ペース",
       "heartRate": "心拍数",
       "power": "パワー",
       "grade": "勾配"
     },
     "controls": {
-      "themeLabel": "地形テーマ",
-      "viewModeLabel": "カメラ視点",
+      "themeLabel": "スタイル",
+      "viewModeLabel": "2D / 3D 視点切替",
       "view3d": "3D 斜視",
       "view2d": "2D 真上",
-      "colorByLabel": "指標でルートを色分け",
-      "reliefLabel": "起伏",
+      "colorByLabel": "カラー表示",
+      "reliefLabel": "垂直強調",
       "resetView": "視点をリセット",
-      "exportPoster": "ポスター出力"
+      "exportPoster": "ポスター作成"
+    },
+    "sidebar": {
+      "movingTime": "移動時間",
+      "highPoint": "最高標高",
+      "climbsTitle": "主な登坂",
+      "steepest": "最急勾配",
+      "privacyHint": "ドラッグで地形を回転、標高プロファイル操作で位置を連動表示。ファイルはブラウザ内で処理されます。"
     },
     "canvas": {
       "interactiveLabel": "インタラクティブ 3D 地形ルートビュー。ドラッグで回転、スクロールで拡大縮小できます。",
       "webglUnavailable": "このブラウザ環境では WebGL を利用できません。ハードウェアアクセラレーションを有効にしてください。",
       "terrainLoading": "DEM 読込中",
       "terrainDemBadge": "Terrarium DEM",
-      "terrainFallbackBadge": "ローカル等高線グリッド",
-      "exaggerationBadge": "起伏 ×{scale}"
+      "terrainFallbackBadge": "ローカル格子",
+      "exaggerationBadge": "垂直 ×{scale}",
+      "contourIntervalShort": "等高線 {meters} m"
     },
     "legend": {
       "slow": "遅い",
@@ -16817,31 +16828,22 @@
       "unavailable": "データなし"
     },
     "markers": {
-      "start": "スタート",
-      "summit": "最高地点",
-      "cursor": "現在位置"
+      "startFinish": "発着点",
+      "summit": "最高地点"
     },
     "profile": {
-      "title": "標高・テレメトリプロファイル",
-      "scrubHint": "ドラッグまたは矢印キーでルート上を移動",
+      "title": "標高",
       "sliderAriaLabel": "標高プロファイルに沿ってルート位置を操作",
-      "overlayLabel": "オーバーレイ指標",
-      "overlayNone": "なし",
-      "overlayHeartRate": "心拍数",
+      "overlayLabel": "オーバーレイ",
+      "overlayNone": "オフ",
+      "overlayHeartRate": "心拍",
       "overlayPace": "ペース",
-      "climbBadge": "登坂 #{id}",
-      "climbTooltip": "登坂 #{id}: 獲得 +{gain}、平均 {avgGrade}、最大 {maxGrade}",
-      "readoutDistance": "距離",
-      "readoutElevation": "標高",
-      "readoutGrade": "勾配",
-      "readoutPace": "ペース",
-      "readoutHeartRate": "心拍数",
-      "readoutPower": "パワー"
+      "readoutGrade": "勾配"
     },
     "poster": {
       "modalTitle": "ルートポスターを書き出す",
       "closeLabel": "ポスター作成モーダルを閉じる",
-      "themeLabel": "テーマ",
+      "themeLabel": "ポスタースタイル",
       "aspectLabel": "アスペクト比",
       "aspect16x9": "横長",
       "aspect4x5": "縦長投稿",
@@ -16850,7 +16852,7 @@
       "privacyTrimValue": "前後各 {meters} m 非表示",
       "privacyTrimHint": "元ファイルを変更せず、発着地点付近を非表示にします。",
       "titleLabel": "タイトル",
-      "titlePlaceholder": "モーニング・トレイルラン",
+      "titlePlaceholder": "アルパイン・トレイル",
       "subtitleLabel": "サブタイトル",
       "subtitlePlaceholder": "種目・場所または日付",
       "statsLabel": "サマリー指標",
@@ -16860,6 +16862,14 @@
       "statAvgPace": "平均ペース",
       "statAvgHeartRate": "平均心拍",
       "statAvgPower": "平均パワー",
+      "eyebrow": "TRAININGLOAD.AI",
+      "quadrangleEyebrow": "TRAININGLOAD.AI · 地形図幅",
+      "elevationScale": "垂直強調 ×{scale}",
+      "contourInterval": "等高線間隔 {meters} m",
+      "legendRoute": "ルート",
+      "legendIndexContour": "計曲線",
+      "legendIntermediateContour": "主曲線",
+      "legendStartFinish": "発着点",
       "footerText": "ローカル生成 · trainingload.ai",
       "downloadButton": "PNG をダウンロード ({width}×{height})",
       "downloadingButton": "高解像度 PNG を生成中…",

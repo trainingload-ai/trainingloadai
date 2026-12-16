@@ -32,7 +32,14 @@ export type RouteTerrainTrack = {
 
 export type RouteMetricMode = "pace" | "heartRate" | "power" | "grade";
 
-export type RouteStudioThemeId = "emeraldRidge" | "alpinePaper" | "topoSurvey";
+export type RouteColorMode = "route" | RouteMetricMode;
+
+export type RouteStudioThemeId =
+  | "trailSign"
+  | "nightRidge"
+  | "surveyQuad"
+  | "mangaInk"
+  | "animeCel";
 
 export type RouteCameraViewMode = "oblique3d" | "topDown2d";
 

@@ -23,7 +23,7 @@ describe("FIT-to-RouteTerrainTrack adapter & sample FIT pipeline", () => {
   it("parses the scenic sample FIT through the real worker pipeline and adapts all telemetry", () => {
     const bytes = buildScenicSampleFitBytes();
     const model = parseFitFileForTest(
-      "chamonix-ridge-trail.fit",
+      "aiguilles-rouges-loop.fit",
       bytes.byteLength,
       toArrayBuffer(bytes),
     );
@@ -31,10 +31,10 @@ describe("FIT-to-RouteTerrainTrack adapter & sample FIT pipeline", () => {
     expect(model.diagnostics.integrityPassed).toBe(true);
     const track = fitViewModelToRouteTerrainTrack(model);
     expect(track).not.toBeNull();
-    expect(track!.summary.title).toBe("Chamonix Ridge Trail");
+    expect(track!.summary.title).toBe("Aiguilles Rouges Loop");
     expect(track!.summary.sport).toBe("Running");
-    expect(track!.summary.totalDistanceM).toBeGreaterThan(5_000);
-    expect(track!.summary.totalAscentM).toBeGreaterThan(400);
+    expect(track!.summary.totalDistanceM).toBeGreaterThan(10_000);
+    expect(track!.summary.totalAscentM).toBeGreaterThan(700);
     expect(track!.summary.avgPaceSecPerKm).toBeGreaterThan(180);
     expect(track!.summary.avgHeartRateBpm).toBeGreaterThan(120);
     expect(track!.summary.avgPowerW).toBeGreaterThan(150);

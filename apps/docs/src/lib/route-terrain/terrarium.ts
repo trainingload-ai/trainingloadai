@@ -448,11 +448,73 @@ export function chooseContourIntervals(elevationRangeM: number): {
   majorM: number;
 } {
   if (elevationRangeM <= 12) return { minorM: 2, majorM: 10 };
-  if (elevationRangeM <= 40) return { minorM: 5, majorM: 20 };
-  if (elevationRangeM <= 120) return { minorM: 10, majorM: 50 };
-  if (elevationRangeM <= 350) return { minorM: 20, majorM: 100 };
-  if (elevationRangeM <= 900) return { minorM: 40, majorM: 200 };
-  return { minorM: 80, majorM: 400 };
+  if (elevationRangeM <= 40) return { minorM: 5, majorM: 25 };
+  if (elevationRangeM <= 140) return { minorM: 10, majorM: 50 };
+  if (elevationRangeM <= 520) return { minorM: 20, majorM: 100 };
+  if (elevationRangeM <= 1100) return { minorM: 25, majorM: 125 };
+  return { minorM: 50, majorM: 250 };
+}
+
+/**
+ * Separable binomial smoothing pass over a TerrainHeightfield to remove raw DEM
+ * quantization steps while preserving major ridges and valleys.
+ */
+export function smoothHeightfield(
+  field: TerrainHeightfield,
+  passes = 2,
+): TerrainHeightfield {
+  const { cols, rows } = field;
+  if (passes <= 0 || cols < 3 || rows < 3) return field;
+
+  let src = new Float32Array(field.heights);
+  const tmp = new Float32Array(cols * rows);
+  let dst = new Float32Array(cols * rows);
+
+  for (let pass = 0; pass < passes; pass += 1) {
+    // Horizontal [1, 2, 1] / 4
+    for (let r = 0; r < rows; r += 1) {
+      const rowOff = r * cols;
+      tmp[rowOff] = (src[rowOff] * 3 + src[rowOff + 1]) * 0.25;
+      for (let c = 1; c < cols - 1; c += 1) {
+        tmp[rowOff + c] =
+          (src[rowOff + c - 1] + src[rowOff + c] * 2 + src[rowOff + c + 1]) *
+          0.25;
+      }
+      tmp[rowOff + cols - 1] =
+        (src[rowOff + cols - 2] + src[rowOff + cols - 1] * 3) * 0.25;
+    }
+    // Vertical [1, 2, 1] / 4
+    for (let c = 0; c < cols; c += 1) {
+      dst[c] = (tmp[c] * 3 + tmp[cols + c]) * 0.25;
+      for (let r = 1; r < rows - 1; r += 1) {
+        dst[r * cols + c] =
+          (tmp[(r - 1) * cols + c] +
+            tmp[r * cols + c] * 2 +
+            tmp[(r + 1) * cols + c]) *
+          0.25;
+      }
+      const last = (rows - 1) * cols + c;
+      dst[last] = (tmp[(rows - 2) * cols + c] + tmp[last] * 3) * 0.25;
+    }
+    const swap = src;
+    src = dst;
+    dst = swap;
+  }
+
+  let minElevationM = Infinity;
+  let maxElevationM = -Infinity;
+  for (let i = 0; i < src.length; i += 1) {
+    const h = src[i];
+    if (h < minElevationM) minElevationM = h;
+    if (h > maxElevationM) maxElevationM = h;
+  }
+
+  return {
+    ...field,
+    minElevationM,
+    maxElevationM,
+    heights: src,
+  };
 }
 
 /**
@@ -461,6 +523,7 @@ export function chooseContourIntervals(elevationRangeM: number): {
  */
 export function extractContourSegments(
   field: TerrainHeightfield,
+  overrideMinorM?: number,
 ): {
   minor: ContourSegment[];
   major: ContourSegment[];
@@ -468,20 +531,22 @@ export function extractContourSegments(
   majorStepM: number;
 } {
   const rangeM = Math.max(0, field.maxElevationM - field.minElevationM);
-  const { minorM, majorM } = chooseContourIntervals(rangeM);
+  const auto = chooseContourIntervals(rangeM);
+  const minorM = overrideMinorM ?? auto.minorM;
+  const majorM = minorM * 5;
   if (rangeM < 0.5) {
     return { minor: [], major: [], minorStepM: minorM, majorStepM: majorM };
   }
 
   const startLevel = Math.ceil(field.minElevationM / minorM) * minorM;
   const endLevel = Math.floor(field.maxElevationM / minorM) * minorM;
-  const maxLevels = 60;
+  const maxLevels = 85;
   const levelCount = Math.max(0, Math.floor((endLevel - startLevel) / minorM) + 1);
   const effectiveMinor =
     levelCount > maxLevels
       ? minorM * Math.ceil(levelCount / maxLevels)
       : minorM;
-  const effectiveMajor = Math.max(majorM, effectiveMinor * 4);
+  const effectiveMajor = Math.max(majorM, effectiveMinor * 5);
 
   const minor: ContourSegment[] = [];
   const major: ContourSegment[] = [];

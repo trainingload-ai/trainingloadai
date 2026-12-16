@@ -1249,6 +1249,20 @@
     },
     {
       "host": "github.com",
+      "url": "https://github.com/geekplux/vert",
+      "references": [
+        {
+          "file": "apps/docs/src/lib/route-terrain/scene-builder.ts",
+          "line": 6
+        }
+      ],
+      "capability": "auth",
+      "owners": [
+        "apps"
+      ]
+    },
+    {
+      "host": "github.com",
       "url": "https://github.com/GoldenCheetah/GoldenCheetah",
       "references": [
         {

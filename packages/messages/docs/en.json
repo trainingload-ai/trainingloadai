@@ -26594,33 +26594,44 @@
   "routeTerrainStudio": {
     "unavailable": "GPS track coordinates are required to render the 3D terrain studio.",
     "themes": {
-      "emeraldRidge": "Emerald Ridge",
-      "alpinePaper": "Alpine Paper",
-      "topoSurvey": "Topo Survey"
+      "trailSign": "Trail Sign",
+      "nightRidge": "Night Ridge",
+      "surveyQuad": "Survey Quad",
+      "mangaInk": "Manga Ink",
+      "animeCel": "Anime Cel"
     },
     "metrics": {
+      "route": "Route",
       "pace": "Pace",
       "heartRate": "Heart Rate",
       "power": "Power",
       "grade": "Grade"
     },
     "controls": {
-      "themeLabel": "Terrain theme",
-      "viewModeLabel": "Camera view mode",
+      "themeLabel": "Style",
+      "viewModeLabel": "Toggle 2D / 3D view",
       "view3d": "3D Oblique",
       "view2d": "2D Top-Down",
-      "colorByLabel": "Color route by metric",
-      "reliefLabel": "Relief",
+      "colorByLabel": "Color by",
+      "reliefLabel": "Vertical exaggeration",
       "resetView": "Reset view",
-      "exportPoster": "Export Poster"
+      "exportPoster": "Make a poster"
+    },
+    "sidebar": {
+      "movingTime": "Moving time",
+      "highPoint": "High point",
+      "climbsTitle": "Climbs",
+      "steepest": "Steepest",
+      "privacyHint": "Drag the terrain to orbit. Scrub the profile to move along the route. Your file stays in this browser."
     },
     "canvas": {
       "interactiveLabel": "Interactive 3D topographic terrain route viewer. Drag to orbit, scroll to zoom, and right-drag to pan.",
       "webglUnavailable": "WebGL is unavailable in this browser session. Enable hardware acceleration to inspect the 3D terrain view.",
       "terrainLoading": "Loading DEM",
       "terrainDemBadge": "Terrarium DEM",
-      "terrainFallbackBadge": "Local Contour Grid",
-      "exaggerationBadge": "Relief ×{scale}"
+      "terrainFallbackBadge": "Local grid",
+      "exaggerationBadge": "Vertical ×{scale}",
+      "contourIntervalShort": "Contours {meters} m"
     },
     "legend": {
       "slow": "Slow",
@@ -26633,31 +26644,22 @@
       "unavailable": "Metric unavailable"
     },
     "markers": {
-      "start": "Start",
-      "summit": "Summit",
-      "cursor": "Cursor"
+      "startFinish": "Start / finish",
+      "summit": "Summit"
     },
     "profile": {
-      "title": "Elevation & telemetry profile",
-      "scrubHint": "Drag or use arrow keys to inspect along route",
+      "title": "Elevation",
       "sliderAriaLabel": "Scrub route position along elevation profile",
       "overlayLabel": "Telemetry overlay",
-      "overlayNone": "None",
-      "overlayHeartRate": "Heart Rate",
+      "overlayNone": "Off",
+      "overlayHeartRate": "HR",
       "overlayPace": "Pace",
-      "climbBadge": "Climb #{id}",
-      "climbTooltip": "Climb #{id}: +{gain}, avg {avgGrade}, max {maxGrade}",
-      "readoutDistance": "Distance",
-      "readoutElevation": "Elevation",
-      "readoutGrade": "Grade",
-      "readoutPace": "Pace",
-      "readoutHeartRate": "Heart Rate",
-      "readoutPower": "Power"
+      "readoutGrade": "grade"
     },
     "poster": {
       "modalTitle": "Export Route Poster",
       "closeLabel": "Close poster export studio",
-      "themeLabel": "Theme",
+      "themeLabel": "Poster style",
       "aspectLabel": "Aspect ratio",
       "aspect16x9": "Landscape",
       "aspect4x5": "Portrait",
@@ -26666,16 +26668,24 @@
       "privacyTrimValue": "{meters} m each end",
       "privacyTrimHint": "Hides start and finish neighborhoods without modifying your source file.",
       "titleLabel": "Poster title",
-      "titlePlaceholder": "Morning Ridge Run",
+      "titlePlaceholder": "Alpine Ridge Loop",
       "subtitleLabel": "Subtitle",
       "subtitlePlaceholder": "Trail Running · Location or date",
       "statsLabel": "Summary stats",
       "statsLimitHint": "Up to 4",
       "statDistance": "Distance",
-      "statAscent": "Elev Gain",
+      "statAscent": "Vert",
       "statAvgPace": "Avg Pace",
       "statAvgHeartRate": "Avg HR",
       "statAvgPower": "Avg Power",
+      "eyebrow": "TRAININGLOAD.AI",
+      "quadrangleEyebrow": "TRAININGLOAD.AI · TRAIL QUADRANGLE",
+      "elevationScale": "Elevation ×{scale}",
+      "contourInterval": "Contour interval {meters} metres",
+      "legendRoute": "Route",
+      "legendIndexContour": "Index contour",
+      "legendIntermediateContour": "Intermediate contour",
+      "legendStartFinish": "Start / finish",
       "footerText": "Rendered locally · trainingload.ai",
       "downloadButton": "Download PNG ({width}×{height})",
       "downloadingButton": "Rendering high-res PNG…",

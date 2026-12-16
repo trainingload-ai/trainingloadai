@@ -3,9 +3,9 @@
   padding: 0;
   border: 0;
   margin: auto;
-  max-width: min(96vw, 72rem);
-  max-height: min(92dvh, 56rem);
-  width: min(96vw, 72rem);
+  max-width: min(96vw, 74rem);
+  max-height: min(92dvh, 58rem);
+  width: min(96vw, 74rem);
   background: transparent;
   color: inherit;
   overflow: visible;
@@ -23,19 +23,19 @@
 .posterDialog::backdrop {
   overflow: hidden;
   overscroll-behavior: contain;
-  background-color: rgba(5, 11, 9, 0.72);
+  background-color: rgba(15, 23, 32, 0.7);
   backdrop-filter: blur(4px);
 }
 
-/* Native <input type="range"> per Modern Web Guidance slider guide */
+/* Native <input type="range"> per Modern Web Guidance slider guide (minimal editorial ink track) */
 .rangeSlider {
-  --slider-track-size: 0.375rem;
-  --slider-thumb-size: 1rem;
+  --slider-track-size: 0.25rem;
+  --slider-thumb-size: 0.95rem;
   --slider-track-radius: 999px;
   --slider-thumb-radius: 50%;
-  --slider-track-color: color-mix(in srgb, currentColor 24%, transparent);
-  --slider-fill-color: #10b981;
-  --slider-thumb-color: #10b981;
+  --slider-track-color: color-mix(in srgb, currentColor 22%, transparent);
+  --slider-fill-color: #1b2a3a;
+  --slider-thumb-color: #1b2a3a;
   --slider-direction: to right;
   --slider-progress: calc(
     progress(var(--control-value, 0), var(--attr-min, 0), var(--attr-max, 100)) * 100%
@@ -50,6 +50,11 @@
   border-radius: 0;
   background: transparent;
   cursor: pointer;
+}
+
+:global(.dark) .rangeSlider {
+  --slider-fill-color: #e6eaee;
+  --slider-thumb-color: #e6eaee;
 }
 
 .rangeSlider:dir(rtl) {
@@ -88,7 +93,7 @@
   border: 2px solid #ffffff;
   border-radius: var(--slider-thumb-radius);
   background: var(--slider-thumb-color);
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
 }
 
 /* Firefox pseudo-elements */
@@ -111,7 +116,7 @@
   border: 2px solid #ffffff;
   border-radius: var(--slider-thumb-radius);
   background: var(--slider-thumb-color);
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
 }
 
 .rangeSlider:focus-visible {

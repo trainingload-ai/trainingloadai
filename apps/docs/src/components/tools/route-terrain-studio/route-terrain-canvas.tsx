@@ -1,23 +1,22 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import { Box, Map as MapIcon, RotateCcw } from "lucide-react";
 import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import {
   buildMetricGradientCss,
   buildRouteTerrainScene,
-  chooseScaleBarMeters,
   computeCameraFraming,
   formatElevationM,
   formatMetricValue,
-  formatScaleBarMeters,
+  renderSurveyQuadToContext,
   ROUTE_STUDIO_THEMES,
   type BuiltRouteScene,
-  type DetectedClimb,
   type MetricScale,
   type ProjectedTrack,
   type RouteCameraViewMode,
-  type RouteMetricMode,
+  type RouteColorMode,
   type RouteStudioThemeId,
   type TerrainHeightfield,
 } from "@/lib/route-terrain";
@@ -33,10 +32,12 @@ export type RouteTerrainCanvasLabels = {
   legendUnavailable: string;
   legendLow: string;
   legendHigh: string;
-  markerStart: string;
+  markerStartFinish: string;
   markerSummit: string;
-  markerCursor: string;
   exaggerationBadge: string;
+  resetView: string;
+  toggle2d3d: string;
+  contourIntervalShort: string;
 };
 
 type RouteTerrainCanvasProps = {
@@ -45,9 +46,10 @@ type RouteTerrainCanvasProps = {
   isLoadingDem: boolean;
   themeId: RouteStudioThemeId;
   viewMode: RouteCameraViewMode;
-  metricMode: RouteMetricMode;
-  metricScale: MetricScale;
-  climbs: DetectedClimb[];
+  onToggleViewMode: () => void;
+  onResetView: () => void;
+  colorMode: RouteColorMode;
+  metricScale: MetricScale | null;
   exaggeration: number;
   scrubIndex: number | null;
   resetCounter: number;
@@ -61,9 +63,10 @@ export function RouteTerrainCanvas({
   isLoadingDem,
   themeId,
   viewMode,
-  metricMode,
+  onToggleViewMode,
+  onResetView,
+  colorMode,
   metricScale,
-  climbs,
   exaggeration,
   scrubIndex,
   resetCounter,
@@ -71,53 +74,124 @@ export function RouteTerrainCanvas({
   labels,
 }: RouteTerrainCanvasProps) {
   const hostRef = useRef<HTMLDivElement>(null);
+  const quadCanvasRef = useRef<HTMLCanvasElement>(null);
   const builtSceneRef = useRef<BuiltRouteScene | null>(null);
   const scrubIndexRef = useRef<number | null>(scrubIndex);
   const renderOnceRef = useRef<(() => void) | null>(null);
   const [webglFailed, setWebglFailed] = useState(false);
 
+  // Interactive 2D pan/zoom state for Survey Quad
+  const [quadView, setQuadView] = useState({ zoom: 1, panX: 0, panY: 0, resetKey: 0 });
+  const dragRef = useRef<{ active: boolean; x: number; y: number }>({
+    active: false,
+    x: 0,
+    y: 0,
+  });
+  const [contourStepM, setContourStepM] = useState<number>(20);
+
+  const effectiveQuadView =
+    quadView.resetKey === resetCounter
+      ? quadView
+      : { zoom: 1, panX: 0, panY: 0, resetKey: resetCounter };
+
+  const isSurveyQuad = themeId === "surveyQuad";
   const theme = ROUTE_STUDIO_THEMES[themeId];
   const summitElevationLabel = useMemo(
     () =>
-      projected.elevationAvailable && projected.elevationRangeM >= 10
+      projected.elevationAvailable && projected.elevationRangeM >= 15
         ? formatElevationM(projected.maxElevationM, lang)
         : null,
     [lang, projected.elevationAvailable, projected.elevationRangeM, projected.maxElevationM],
   );
 
-  // Sync scrub marker instantaneously without rebuilding Three.js scene
+  // Sync scrub marker instantaneously in WebGL without rebuilding scene
   useEffect(() => {
     scrubIndexRef.current = scrubIndex;
     builtSceneRef.current?.setScrubIndex(scrubIndex);
     renderOnceRef.current?.();
   }, [scrubIndex]);
 
+  // 2D Survey Quad Canvas Renderer
   useEffect(() => {
+    if (!isSurveyQuad) return;
+    const canvas = quadCanvasRef.current;
+    if (!canvas) return;
+
+    const render2d = () => {
+      const parent = canvas.parentElement;
+      if (!parent) return;
+      const cssW = Math.max(1, parent.clientWidth);
+      const cssH = Math.max(360, parent.clientHeight);
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = Math.round(cssW * dpr);
+      canvas.height = Math.round(cssH * dpr);
+      canvas.style.width = `${cssW}px`;
+      canvas.style.height = `${cssH}px`;
+
+      const ctx = canvas.getContext("2d");
+      if (!ctx) return;
+      ctx.save();
+      ctx.scale(dpr, dpr);
+      const result = renderSurveyQuadToContext(ctx, {
+        projected,
+        heightfield,
+        colorMode,
+        metricScale,
+        scrubIndex,
+        width: cssW,
+        height: cssH,
+        lineScale: 1,
+        zoom: effectiveQuadView.zoom,
+        panX: effectiveQuadView.panX,
+        panY: effectiveQuadView.panY,
+      });
+      ctx.restore();
+      setContourStepM(result.minorIntervalM);
+    };
+
+    render2d();
+    const ro = new ResizeObserver(render2d);
+    if (canvas.parentElement) ro.observe(canvas.parentElement);
+    return () => ro.disconnect();
+  }, [
+    colorMode,
+    effectiveQuadView.panX,
+    effectiveQuadView.panY,
+    effectiveQuadView.zoom,
+    heightfield,
+    isSurveyQuad,
+    metricScale,
+    projected,
+    scrubIndex,
+  ]);
+
+  // 3D WebGL Slab / Ridge Renderer (Trail Sign, Night Ridge, Manga Ink, Anime Cel)
+  useEffect(() => {
+    if (isSurveyQuad) return;
     const host = hostRef.current;
     if (!host) return;
 
     let disposed = false;
     let visible = true;
     let needsRender = true;
-    const fov = 40;
+    const fov = 36;
 
     try {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
       const renderer = new THREE.WebGLRenderer({
         antialias: true,
         alpha: false,
         powerPreference: "high-performance",
       });
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      renderer.setPixelRatio(dpr);
       renderer.outputColorSpace = THREE.SRGBColorSpace;
-      renderer.toneMapping = THREE.ACESFilmicToneMapping;
-      renderer.toneMappingExposure = 1.06;
       renderer.domElement.style.display = "block";
       renderer.domElement.style.width = "100%";
       renderer.domElement.style.height = "100%";
       host.replaceChildren(renderer.domElement);
 
       const initialWidth = Math.max(1, host.clientWidth);
-      const initialHeight = Math.max(320, host.clientHeight);
+      const initialHeight = Math.max(360, host.clientHeight);
       renderer.setSize(initialWidth, initialHeight, false);
 
       const camera = new THREE.PerspectiveCamera(
@@ -132,13 +206,11 @@ export function RouteTerrainCanvas({
         heightfield,
         exaggeration,
         themeId,
-        metricMode,
+        colorMode,
         metricScale,
-        climbs,
-        summitElevationLabel,
         viewportWidth: initialWidth,
         viewportHeight: initialHeight,
-        showClimbBadges: themeId === "topoSurvey" && climbs.length > 0,
+        pixelRatio: dpr,
       });
       built.setScrubIndex(scrubIndexRef.current);
       builtSceneRef.current = built;
@@ -149,8 +221,8 @@ export function RouteTerrainCanvas({
       controls.enablePan = true;
       controls.screenSpacePanning = true;
       controls.maxPolarAngle =
-        viewMode === "topDown2d" ? Math.PI * 0.22 : Math.PI * 0.485;
-      controls.minPolarAngle = viewMode === "topDown2d" ? 0 : 0.06;
+        viewMode === "topDown2d" ? Math.PI * 0.22 : Math.PI * 0.48;
+      controls.minPolarAngle = viewMode === "topDown2d" ? 0 : 0.08;
 
       const applyFraming = (width: number, height: number) => {
         const framing = computeCameraFraming(
@@ -169,24 +241,27 @@ export function RouteTerrainCanvas({
         controls.minDistance = framing.minDistance;
         controls.maxDistance = framing.maxDistance;
         controls.update();
+        built.updateCameraDepthRange(camera);
         needsRender = true;
       };
 
       applyFraming(initialWidth, initialHeight);
 
       controls.addEventListener("change", () => {
+        built.updateCameraDepthRange(camera);
         needsRender = true;
       });
 
       const resize = () => {
         const width = Math.max(1, host.clientWidth);
-        const height = Math.max(320, host.clientHeight);
+        const height = Math.max(360, host.clientHeight);
         renderer.setSize(width, height, false);
         camera.aspect = width / height;
         camera.updateProjectionMatrix();
         for (const mat of built.lineMaterials) {
           mat.resolution.set(width, height);
         }
+        built.updateCameraDepthRange(camera);
         needsRender = true;
       };
 
@@ -213,6 +288,7 @@ export function RouteTerrainCanvas({
         if (disposed || !visible) return;
         const moved = controls.update();
         if (moved || needsRender) {
+          built.updateCameraDepthRange(camera);
           renderer.render(built.scene, camera);
           needsRender = false;
         }
@@ -236,86 +312,169 @@ export function RouteTerrainCanvas({
       return () => window.clearTimeout(timer);
     }
   }, [
-    climbs,
+    colorMode,
     exaggeration,
     heightfield,
-    metricMode,
+    isSurveyQuad,
     metricScale,
     projected,
     resetCounter,
-    summitElevationLabel,
     themeId,
     viewMode,
   ]);
 
-  const scaleBarMeters = useMemo(
-    () => chooseScaleBarMeters(projected.bounds.horizontalExtentM * 1.45),
-    [projected.bounds.horizontalExtentM],
-  );
-
+  const showMetricBar =
+    colorMode !== "route" && metricScale !== null;
   const legendLowFormatted = useMemo(
     () =>
-      metricScale.available
-        ? formatMetricValue(metricMode, metricScale.lowValue, lang)
+      colorMode !== "route" && metricScale?.available
+        ? formatMetricValue(colorMode, metricScale.lowValue, lang)
         : "",
-    [lang, metricMode, metricScale.available, metricScale.lowValue],
+    [colorMode, lang, metricScale],
   );
   const legendHighFormatted = useMemo(
     () =>
-      metricScale.available
-        ? formatMetricValue(metricMode, metricScale.highValue, lang)
+      colorMode !== "route" && metricScale?.available
+        ? formatMetricValue(colorMode, metricScale.highValue, lang)
         : "",
-    [lang, metricMode, metricScale.available, metricScale.highValue],
+    [colorMode, lang, metricScale],
   );
 
-  if (webglFailed) {
+  if (webglFailed && !isSurveyQuad) {
     return (
-      <div className="grid min-h-[340px] place-items-center rounded-compact border border-dashed border-neutral-300 bg-neutral-50 p-6 text-center text-sm text-neutral-500 dark:border-border dark:bg-white/[0.02] dark:text-neutral-400">
+      <div className="grid min-h-[380px] place-items-center rounded-compact border border-dashed border-neutral-300 bg-neutral-50 p-6 text-center text-sm text-neutral-500 dark:border-border dark:bg-white/[0.02] dark:text-neutral-400">
         {labels.webglUnavailable}
       </div>
     );
   }
 
-  const overlaySurfaceClass = theme.isDark
-    ? "border-white/12 bg-[#0B1210]/78 text-neutral-100"
-    : "border-black/12 bg-white/86 text-neutral-900";
-  const mutedOverlayText = theme.isDark ? "text-neutral-300" : "text-neutral-600";
+  const hudSurfaceClass = theme.isDark
+    ? "border-white/15 bg-[#0F2233]/85 text-[#E5EFF5]"
+    : "border-[#1B2A3A]/12 bg-white/88 text-[#1B2A3A]";
+  const iconButtonClass = theme.isDark
+    ? "border-white/20 bg-[#0F2233]/88 text-[#E5EFF5] hover:bg-[#19354D]"
+    : "border-[#1B2A3A]/18 bg-white/94 text-[#1B2A3A] hover:bg-white";
 
   return (
     <div
       className={cn(
-        "relative overflow-hidden rounded-compact border transition-colors",
-        theme.isDark
-          ? "border-emerald-400/20 bg-[#0B1210]"
-          : "border-neutral-300 bg-[#F6F5F0] dark:border-border",
+        "relative overflow-hidden transition-colors",
+        isSurveyQuad
+          ? "border-2 border-[#1E1B18] bg-[#F2EFE6]"
+          : themeId === "mangaInk"
+            ? "rounded-xs border-2 border-[#111318] bg-[#FAFAFA]"
+            : themeId === "animeCel"
+              ? "rounded-compact border border-[#1E2E42]/25 bg-[#EEF4F8]"
+              : theme.isDark
+                ? "rounded-compact border border-[#2C4C63] bg-[#0F2233]"
+                : "rounded-compact border border-[#1B2A3A]/12 bg-[#E6EAEE]",
       )}
     >
-      <div
-        ref={hostRef}
-        className="h-[340px] w-full cursor-grab active:cursor-grabbing sm:h-[470px]"
-        role="img"
-        aria-label={labels.interactiveLabel}
-      />
+      {isSurveyQuad ? (
+        <div
+          className="h-[380px] w-full cursor-grab active:cursor-grabbing sm:h-[490px]"
+          onPointerDown={(event) => {
+            dragRef.current = { active: true, x: event.clientX, y: event.clientY };
+            event.currentTarget.setPointerCapture(event.pointerId);
+          }}
+          onPointerMove={(event) => {
+            if (!dragRef.current.active) return;
+            const dx = event.clientX - dragRef.current.x;
+            const dy = event.clientY - dragRef.current.y;
+            dragRef.current.x = event.clientX;
+            dragRef.current.y = event.clientY;
+            setQuadView((prev) => ({
+              zoom: prev.resetKey === resetCounter ? prev.zoom : 1,
+              panX: (prev.resetKey === resetCounter ? prev.panX : 0) + dx,
+              panY: (prev.resetKey === resetCounter ? prev.panY : 0) + dy,
+              resetKey: resetCounter,
+            }));
+          }}
+          onPointerUp={(event) => {
+            dragRef.current.active = false;
+            if (event.currentTarget.hasPointerCapture(event.pointerId)) {
+              event.currentTarget.releasePointerCapture(event.pointerId);
+            }
+          }}
+          onWheel={(event) => {
+            event.preventDefault();
+            const factor = event.deltaY < 0 ? 1.12 : 0.89;
+            setQuadView((prev) => ({
+              zoom: Math.min(
+                5,
+                Math.max(
+                  0.8,
+                  (prev.resetKey === resetCounter ? prev.zoom : 1) * factor,
+                ),
+              ),
+              panX: prev.resetKey === resetCounter ? prev.panX : 0,
+              panY: prev.resetKey === resetCounter ? prev.panY : 0,
+              resetKey: resetCounter,
+            }));
+          }}
+        >
+          <canvas
+            ref={quadCanvasRef}
+            role="img"
+            aria-label={labels.interactiveLabel}
+            className="block size-full"
+          />
+        </div>
+      ) : (
+        <div
+          ref={hostRef}
+          className="h-[380px] w-full cursor-grab active:cursor-grabbing sm:h-[490px]"
+          role="img"
+          aria-label={labels.interactiveLabel}
+        />
+      )}
 
-      {/* Top-left subtle DEM source indicator */}
+      {/* Top-left crisp minimal cartographic HUD pill (matching Vert view.png) */}
       <div
         className={cn(
-          "pointer-events-none absolute left-3 top-3 inline-flex items-center gap-1.5 rounded-xs border px-2 py-1 font-mono text-[11px] font-medium backdrop-blur-sm",
-          overlaySurfaceClass,
+          "pointer-events-none absolute left-3 top-3 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xs border px-2.5 py-1.5 font-mono text-[11px] font-medium backdrop-blur-xs",
+          hudSurfaceClass,
         )}
       >
-        <span
-          aria-hidden="true"
-          className={cn(
-            "size-1.5 rounded-full",
-            isLoadingDem
-              ? "animate-pulse bg-amber-400 motion-reduce:animate-none"
-              : heightfield.source === "terrarium"
-                ? "bg-emerald-500"
-                : "bg-neutral-400",
-          )}
-        />
-        <span>
+        <span className="inline-flex items-center gap-1.5">
+          <span
+            aria-hidden="true"
+            className="inline-block size-2.5 rounded-full border-2"
+            style={{
+              borderColor: theme.startStrokeHex,
+              backgroundColor: theme.startFillHex,
+            }}
+          />
+          {labels.markerStartFinish}
+        </span>
+
+        {summitElevationLabel ? (
+          <span className="inline-flex items-center gap-1">
+            <span aria-hidden="true" style={{ color: theme.summitFillHex }}>
+              ▲
+            </span>
+            {labels.markerSummit} {summitElevationLabel}
+          </span>
+        ) : null}
+
+        <span className="tabular-nums opacity-80">
+          {isSurveyQuad
+            ? labels.contourIntervalShort.replace("{meters}", String(contourStepM))
+            : labels.exaggerationBadge.replace("{scale}", exaggeration.toFixed(1))}
+        </span>
+
+        <span className="inline-flex items-center gap-1 opacity-75">
+          <span
+            aria-hidden="true"
+            className={cn(
+              "size-1.5 rounded-full",
+              isLoadingDem
+                ? "animate-pulse bg-amber-500 motion-reduce:animate-none"
+                : heightfield.source === "terrarium"
+                  ? "bg-emerald-600"
+                  : "bg-neutral-400",
+            )}
+          />
           {isLoadingDem
             ? labels.terrainLoading
             : heightfield.source === "terrarium"
@@ -324,93 +483,74 @@ export function RouteTerrainCanvas({
         </span>
       </div>
 
-      {/* Top-right cartographic scale bar (always crisp in Topo Survey and useful in all views) */}
-      <div
-        className={cn(
-          "pointer-events-none absolute right-3 top-3 flex flex-col items-end gap-1 rounded-xs border px-2.5 py-1.5 font-mono text-[11px] font-semibold tabular-nums backdrop-blur-sm",
-          overlaySurfaceClass,
-        )}
-      >
-        <span>{formatScaleBarMeters(scaleBarMeters, lang)}</span>
-        <span
-          aria-hidden="true"
-          className={cn(
-            "block h-1.5 w-16 border-x border-b",
-            theme.isDark ? "border-neutral-200" : "border-neutral-800",
-          )}
-        />
-      </div>
-
-      {/* Bottom compact legend bar */}
-      <div
-        className={cn(
-          "pointer-events-none absolute bottom-3 left-3 right-3 flex flex-wrap items-center gap-x-3 gap-y-1.5 rounded-compact border px-3 py-2 text-[11px] font-semibold backdrop-blur-sm",
-          overlaySurfaceClass,
-        )}
-      >
-        {metricScale.variable ? (
-          <div className="flex min-w-[13rem] flex-1 items-center gap-2">
-            <span className="whitespace-nowrap font-mono tabular-nums">
-              {labels.legendLow} · {legendLowFormatted}
-            </span>
-            <span
-              aria-hidden="true"
-              className="h-2 min-w-16 flex-1 rounded-full"
-              style={{
-                background: buildMetricGradientCss(themeId, metricMode),
-              }}
-            />
-            <span className="whitespace-nowrap font-mono tabular-nums">
-              {labels.legendHigh} · {legendHighFormatted}
-            </span>
-          </div>
-        ) : (
-          <span className={mutedOverlayText}>
-            {metricScale.available
-              ? `${labels.legendUniform}${legendLowFormatted ? ` · ${legendLowFormatted}` : ""}`
-              : labels.legendUnavailable}
-          </span>
-        )}
-
-        {/* Semantic shape legend (not color-only) */}
+      {/* Bottom-left compact metric color scale ONLY when a FIT telemetry mode is active */}
+      {showMetricBar && metricScale ? (
         <div
           className={cn(
-            "flex flex-wrap items-center gap-2.5 font-mono text-[10px]",
-            mutedOverlayText,
+            "pointer-events-none absolute bottom-3 left-3 flex items-center gap-2 rounded-xs border px-2.5 py-1.5 font-mono text-[11px] font-medium backdrop-blur-xs",
+            hudSurfaceClass,
           )}
         >
-          <span className="inline-flex items-center gap-1">
-            <span aria-hidden="true" style={{ color: theme.startMarkerHex }}>
-              ○
-            </span>
-            {labels.markerStart}
-          </span>
-          {summitElevationLabel ? (
-            <span className="inline-flex items-center gap-1">
-              <span aria-hidden="true" style={{ color: theme.summitMarkerHex }}>
-                ▲
+          {metricScale.variable ? (
+            <>
+              <span className="whitespace-nowrap tabular-nums">
+                {labels.legendLow} {legendLowFormatted}
               </span>
-              {labels.markerSummit}
+              <span
+                aria-hidden="true"
+                className="h-2 w-24 rounded-full sm:w-32"
+                style={{
+                  background: buildMetricGradientCss(themeId, colorMode),
+                }}
+              />
+              <span className="whitespace-nowrap tabular-nums">
+                {labels.legendHigh} {legendHighFormatted}
+              </span>
+            </>
+          ) : (
+            <span className="opacity-80">
+              {metricScale.available
+                ? `${labels.legendUniform}${legendLowFormatted ? ` · ${legendLowFormatted}` : ""}`
+                : labels.legendUnavailable}
             </span>
-          ) : null}
-          <span className="inline-flex items-center gap-1">
-            <span aria-hidden="true" style={{ color: theme.scrubMarkerHex }}>
-              ●
-            </span>
-            {labels.markerCursor}
-          </span>
-          <span
+          )}
+        </div>
+      ) : null}
+
+      {/* Bottom-right compact square icon buttons (Reset View, 2D/3D toggle) matching Vert view.png */}
+      <div className="absolute bottom-3 right-3 flex items-center gap-1.5">
+        <button
+          type="button"
+          onClick={onResetView}
+          aria-label={labels.resetView}
+          title={labels.resetView}
+          className={cn(
+            "inline-flex size-9 items-center justify-center rounded-xs border shadow-xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D9480F]/60",
+            iconButtonClass,
+          )}
+        >
+          <RotateCcw aria-hidden="true" className="size-4" />
+        </button>
+
+        {!isSurveyQuad ? (
+          <button
+            type="button"
+            onClick={onToggleViewMode}
+            aria-label={labels.toggle2d3d}
+            aria-pressed={viewMode === "topDown2d"}
+            title={labels.toggle2d3d}
             className={cn(
-              "rounded px-1.5 py-0.5 tabular-nums",
-              theme.isDark ? "bg-white/10 text-white" : "bg-black/8 text-neutral-900",
+              "inline-flex size-9 items-center justify-center rounded-xs border shadow-xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D9480F]/60",
+              iconButtonClass,
             )}
           >
-            {labels.exaggerationBadge.replace(
-              "{scale}",
-              exaggeration.toFixed(1),
+            {viewMode === "topDown2d" ? (
+              <Box aria-hidden="true" className="size-4" />
+            ) : (
+              <MapIcon aria-hidden="true" className="size-4" />
             )}
-          </span>
-        </div>
+          </button>
+        ) : null}
       </div>
     </div>
   );

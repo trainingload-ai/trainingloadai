@@ -17089,33 +17089,44 @@
   "routeTerrainStudio": {
     "unavailable": "Sono necessarie coordinate GPS per visualizzare lo studio terreno 3D.",
     "themes": {
-      "emeraldRidge": "Cresta Smeraldo",
-      "alpinePaper": "Carta Alpina",
-      "topoSurvey": "Rilievo Topo"
+      "trailSign": "Segnavia Trail",
+      "nightRidge": "Cresta Notturna",
+      "surveyQuad": "Carta Topo",
+      "mangaInk": "Inchiostro Manga",
+      "animeCel": "Cel Anime"
     },
     "metrics": {
+      "route": "Percorso",
       "pace": "Passo",
-      "heartRate": "Frequenza cardiaca",
+      "heartRate": "FC",
       "power": "Potenza",
       "grade": "Pendenza"
     },
     "controls": {
-      "themeLabel": "Tema terreno",
-      "viewModeLabel": "Vista fotocamera",
+      "themeLabel": "Stile",
+      "viewModeLabel": "Alterna vista 2D / 3D",
       "view3d": "3D Obliqua",
       "view2d": "2D Dall'alto",
-      "colorByLabel": "Colora percorso per metrica",
-      "reliefLabel": "Rilievo",
+      "colorByLabel": "Colore",
+      "reliefLabel": "Esagerazione verticale",
       "resetView": "Ripristina",
-      "exportPoster": "Esporta poster"
+      "exportPoster": "Crea poster"
+    },
+    "sidebar": {
+      "movingTime": "Tempo attivo",
+      "highPoint": "Quota max",
+      "climbsTitle": "Salite",
+      "steepest": "Più ripida",
+      "privacyHint": "Trascina il terreno per ruotare. Scorri il profilo per muoverti sul percorso. Il file resta nel browser."
     },
     "canvas": {
       "interactiveLabel": "Visualizzatore 3D interattivo del percorso su terreno. Trascina per ruotare e scorri per lo zoom.",
       "webglUnavailable": "WebGL non è disponibile in questa sessione. Attiva l'accelerazione hardware.",
       "terrainLoading": "Caricamento DEM",
       "terrainDemBadge": "Terrarium DEM",
-      "terrainFallbackBadge": "Griglia curve locale",
-      "exaggerationBadge": "Rilievo ×{scale}"
+      "terrainFallbackBadge": "Griglia locale",
+      "exaggerationBadge": "Verticale ×{scale}",
+      "contourIntervalShort": "Isoipse {meters} m"
     },
     "legend": {
       "slow": "Lento",
@@ -17128,31 +17139,22 @@
       "unavailable": "Metrica non disponibile"
     },
     "markers": {
-      "start": "Partenza",
-      "summit": "Cima",
-      "cursor": "Cursore"
+      "startFinish": "Partenza / arrivo",
+      "summit": "Cima"
     },
     "profile": {
-      "title": "Profilo altimetrico e telemetria",
-      "scrubHint": "Trascina o usa le frecce per scorrere il percorso",
+      "title": "Quota",
       "sliderAriaLabel": "Scorri la posizione lungo il profilo altimetrico",
       "overlayLabel": "Sovrapposizione",
-      "overlayNone": "Nessuna",
+      "overlayNone": "No",
       "overlayHeartRate": "FC",
       "overlayPace": "Passo",
-      "climbBadge": "Salita #{id}",
-      "climbTooltip": "Salita #{id}: +{gain}, media {avgGrade}, max {maxGrade}",
-      "readoutDistance": "Distanza",
-      "readoutElevation": "Quota",
-      "readoutGrade": "Pendenza",
-      "readoutPace": "Passo",
-      "readoutHeartRate": "FC",
-      "readoutPower": "Potenza"
+      "readoutGrade": "pendenza"
     },
     "poster": {
       "modalTitle": "Esporta poster del percorso",
       "closeLabel": "Chiudi studio esportazione poster",
-      "themeLabel": "Tema",
+      "themeLabel": "Stile poster",
       "aspectLabel": "Formato",
       "aspect16x9": "Orizzontale",
       "aspect4x5": "Verticale",
@@ -17161,7 +17163,7 @@
       "privacyTrimValue": "{meters} m per lato",
       "privacyTrimHint": "Nasconde partenza e arrivo senza modificare il file originale.",
       "titleLabel": "Titolo poster",
-      "titlePlaceholder": "Corsa in cresta",
+      "titlePlaceholder": "Anello Alpino",
       "subtitleLabel": "Sottotitolo",
       "subtitlePlaceholder": "Sport · Luogo o data",
       "statsLabel": "Statistiche",
@@ -17171,6 +17173,14 @@
       "statAvgPace": "Passo medio",
       "statAvgHeartRate": "FC media",
       "statAvgPower": "Potenza media",
+      "eyebrow": "TRAININGLOAD.AI",
+      "quadrangleEyebrow": "TRAININGLOAD.AI · TAVOLETTA TOPO",
+      "elevationScale": "Elevazione ×{scale}",
+      "contourInterval": "Equidistanza {meters} metri",
+      "legendRoute": "Percorso",
+      "legendIndexContour": "Curva direttrice",
+      "legendIntermediateContour": "Curva intermedia",
+      "legendStartFinish": "Partenza / arrivo",
       "footerText": "Elaborato in locale · trainingload.ai",
       "downloadButton": "Scarica PNG ({width}×{height})",
       "downloadingButton": "Rendering PNG alta risoluzione…",

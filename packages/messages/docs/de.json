@@ -17089,33 +17089,44 @@
   "routeTerrainStudio": {
     "unavailable": "Für das 3D-Geländestudio sind GPS-Trackkoordinaten erforderlich.",
     "themes": {
-      "emeraldRidge": "Smaragdgrat",
-      "alpinePaper": "Alpenpapier",
-      "topoSurvey": "Topo-Karte"
+      "trailSign": "Wegschild",
+      "nightRidge": "Nachtgrat",
+      "surveyQuad": "Topo-Blatt",
+      "mangaInk": "Manga-Tusche",
+      "animeCel": "Anime-Cel"
     },
     "metrics": {
+      "route": "Route",
       "pace": "Pace",
       "heartRate": "Herzfrequenz",
       "power": "Leistung",
       "grade": "Steigung"
     },
     "controls": {
-      "themeLabel": "Geländethema",
-      "viewModeLabel": "Kameraansicht",
+      "themeLabel": "Stil",
+      "viewModeLabel": "2D / 3D Ansicht wechseln",
       "view3d": "3D Schräg",
       "view2d": "2D Draufsicht",
-      "colorByLabel": "Route nach Messwert einfärben",
-      "reliefLabel": "Relief",
+      "colorByLabel": "Färbung",
+      "reliefLabel": "Überhöhung",
       "resetView": "Ansicht zurücksetzen",
-      "exportPoster": "Poster exportieren"
+      "exportPoster": "Poster erstellen"
+    },
+    "sidebar": {
+      "movingTime": "Bewegungszeit",
+      "highPoint": "Höchster Punkt",
+      "climbsTitle": "Anstiege",
+      "steepest": "Steilster",
+      "privacyHint": "Ziehen zum Drehen. Im Profil wischen, um die Position zu bewegen. Deine Datei bleibt lokal im Browser."
     },
     "canvas": {
       "interactiveLabel": "Interaktive 3D-Geländeroute. Ziehen zum Drehen, Scrollen zum Zoomen.",
       "webglUnavailable": "WebGL ist in dieser Browsersitzung nicht verfügbar. Aktiviere die Hardwarebeschleunigung.",
       "terrainLoading": "Lade DEM",
       "terrainDemBadge": "Terrarium DEM",
-      "terrainFallbackBadge": "Lokales Höhenlinienraster",
-      "exaggerationBadge": "Relief ×{scale}"
+      "terrainFallbackBadge": "Lokales Raster",
+      "exaggerationBadge": "Vertikal ×{scale}",
+      "contourIntervalShort": "Höhenlinien {meters} m"
     },
     "legend": {
       "slow": "Langsam",
@@ -17128,31 +17139,22 @@
       "unavailable": "Wert nicht verfügbar"
     },
     "markers": {
-      "start": "Start",
-      "summit": "Gipfel",
-      "cursor": "Position"
+      "startFinish": "Start / Ziel",
+      "summit": "Gipfel"
     },
     "profile": {
-      "title": "Höhen- & Telemetrieprofil",
-      "scrubHint": "Ziehen oder Pfeiltasten nutzen, um die Route abzufahren",
+      "title": "Höhe",
       "sliderAriaLabel": "Routenposition entlang des Höhenprofils wählen",
-      "overlayLabel": "Telemetrie-Overlay",
-      "overlayNone": "Keins",
-      "overlayHeartRate": "Herzfrequenz",
+      "overlayLabel": "Overlay",
+      "overlayNone": "Aus",
+      "overlayHeartRate": "HF",
       "overlayPace": "Pace",
-      "climbBadge": "Anstieg #{id}",
-      "climbTooltip": "Anstieg #{id}: +{gain}, Ø {avgGrade}, max {maxGrade}",
-      "readoutDistance": "Distanz",
-      "readoutElevation": "Höhe",
-      "readoutGrade": "Steigung",
-      "readoutPace": "Pace",
-      "readoutHeartRate": "Herzfrequenz",
-      "readoutPower": "Leistung"
+      "readoutGrade": "Steigung"
     },
     "poster": {
       "modalTitle": "Routenposter exportieren",
       "closeLabel": "Poster-Export schließen",
-      "themeLabel": "Thema",
+      "themeLabel": "Poster-Stil",
       "aspectLabel": "Seitenverhältnis",
       "aspect16x9": "Querformat",
       "aspect4x5": "Hochformat",
@@ -17161,7 +17163,7 @@
       "privacyTrimValue": "{meters} m je Ende",
       "privacyTrimHint": "Verbirgt Start- und Zielumgebung, ohne die Originaldatei zu verändern.",
       "titleLabel": "Postertitel",
-      "titlePlaceholder": "Morgen-Traillauf",
+      "titlePlaceholder": "Alpen-Traillauf",
       "subtitleLabel": "Untertitel",
       "subtitlePlaceholder": "Sportart · Ort oder Datum",
       "statsLabel": "Kennzahlen",
@@ -17171,6 +17173,14 @@
       "statAvgPace": "Ø Pace",
       "statAvgHeartRate": "Ø HF",
       "statAvgPower": "Ø Leistung",
+      "eyebrow": "TRAININGLOAD.AI",
+      "quadrangleEyebrow": "TRAININGLOAD.AI · TOPOGRAPHISCHES BLATT",
+      "elevationScale": "Überhöhung ×{scale}",
+      "contourInterval": "Äquidistanz {meters} Meter",
+      "legendRoute": "Route",
+      "legendIndexContour": "Haupthöhenlinie",
+      "legendIntermediateContour": "Zwischenhöhenlinie",
+      "legendStartFinish": "Start / Ziel",
       "footerText": "Lokal gerendert · trainingload.ai",
       "downloadButton": "PNG herunterladen ({width}×{height})",
       "downloadingButton": "Hochauflösendes PNG wird gerendert…",

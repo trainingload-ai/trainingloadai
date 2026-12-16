@@ -17089,33 +17089,44 @@
   "routeTerrainStudio": {
     "unavailable": "Des coordonnées GPS sont requises pour afficher le studio terrain 3D.",
     "themes": {
-      "emeraldRidge": "Crête Émeraude",
-      "alpinePaper": "Papier Alpin",
-      "topoSurvey": "Relevé Topo"
+      "trailSign": "Panneau Trail",
+      "nightRidge": "Crête Nocturne",
+      "surveyQuad": "Carte Topo",
+      "mangaInk": "Encre Manga",
+      "animeCel": "Cel Anime"
     },
     "metrics": {
+      "route": "Tracé",
       "pace": "Allure",
-      "heartRate": "Fréquence cardiaque",
+      "heartRate": "FC",
       "power": "Puissance",
       "grade": "Pente"
     },
     "controls": {
-      "themeLabel": "Thème terrain",
-      "viewModeLabel": "Mode caméra",
+      "themeLabel": "Style",
+      "viewModeLabel": "Basculer vue 2D / 3D",
       "view3d": "3D Oblique",
       "view2d": "2D Zénith",
-      "colorByLabel": "Colorer le tracé par métrique",
-      "reliefLabel": "Relief",
+      "colorByLabel": "Couleur",
+      "reliefLabel": "Exagération verticale",
       "resetView": "Réinitialiser",
-      "exportPoster": "Exporter le poster"
+      "exportPoster": "Créer un poster"
+    },
+    "sidebar": {
+      "movingTime": "Temps actif",
+      "highPoint": "Point haut",
+      "climbsTitle": "Ascensions",
+      "steepest": "Plus raide",
+      "privacyHint": "Glissez le terrain pour pivoter. Parcourez le profil pour suivre le tracé. Votre fichier reste local."
     },
     "canvas": {
       "interactiveLabel": "Visualiseur 3D de terrain et tracé. Glissez pour pivoter, faites défiler pour zoomer.",
       "webglUnavailable": "WebGL est indisponible dans cette session. Activez l'accélération matérielle.",
       "terrainLoading": "Chargement DEM",
       "terrainDemBadge": "DEM Terrarium",
-      "terrainFallbackBadge": "Grille topo locale",
-      "exaggerationBadge": "Relief ×{scale}"
+      "terrainFallbackBadge": "Grille locale",
+      "exaggerationBadge": "Vertical ×{scale}",
+      "contourIntervalShort": "Courbes {meters} m"
     },
     "legend": {
       "slow": "Lent",
@@ -17128,31 +17139,22 @@
       "unavailable": "Métrique indisponible"
     },
     "markers": {
-      "start": "Départ",
-      "summit": "Sommet",
-      "cursor": "Curseur"
+      "startFinish": "Départ / arrivée",
+      "summit": "Sommet"
     },
     "profile": {
-      "title": "Profil altimétrique & télémétrie",
-      "scrubHint": "Glissez ou utilisez les flèches pour parcourir le tracé",
+      "title": "Altitude",
       "sliderAriaLabel": "Déplacer le curseur le long du profil altimétrique",
       "overlayLabel": "Superposition",
-      "overlayNone": "Aucune",
+      "overlayNone": "Non",
       "overlayHeartRate": "FC",
       "overlayPace": "Allure",
-      "climbBadge": "Côte #{id}",
-      "climbTooltip": "Côte #{id} : +{gain}, moy. {avgGrade}, max {maxGrade}",
-      "readoutDistance": "Distance",
-      "readoutElevation": "Altitude",
-      "readoutGrade": "Pente",
-      "readoutPace": "Allure",
-      "readoutHeartRate": "FC",
-      "readoutPower": "Puissance"
+      "readoutGrade": "pente"
     },
     "poster": {
       "modalTitle": "Exporter le poster de parcours",
       "closeLabel": "Fermer le studio d'export",
-      "themeLabel": "Thème",
+      "themeLabel": "Style du poster",
       "aspectLabel": "Format",
       "aspect16x9": "Paysage",
       "aspect4x5": "Portrait",
@@ -17161,7 +17163,7 @@
       "privacyTrimValue": "{meters} m à chaque bout",
       "privacyTrimHint": "Masque les abords du départ et de l'arrivée sans modifier le fichier source.",
       "titleLabel": "Titre du poster",
-      "titlePlaceholder": "Sortie Trail Matinale",
+      "titlePlaceholder": "Boucle Alpine",
       "subtitleLabel": "Sous-titre",
       "subtitlePlaceholder": "Sport · Lieu ou date",
       "statsLabel": "Statistiques",
@@ -17171,6 +17173,14 @@
       "statAvgPace": "Allure moy.",
       "statAvgHeartRate": "FC moy.",
       "statAvgPower": "Puiss. moy.",
+      "eyebrow": "TRAININGLOAD.AI",
+      "quadrangleEyebrow": "TRAININGLOAD.AI · QUADRANGLE TOPO",
+      "elevationScale": "Élévation ×{scale}",
+      "contourInterval": "Équidistance {meters} mètres",
+      "legendRoute": "Tracé",
+      "legendIndexContour": "Courbe maîtresse",
+      "legendIntermediateContour": "Courbe normale",
+      "legendStartFinish": "Départ / arrivée",
       "footerText": "Rendu en local · trainingload.ai",
       "downloadButton": "Télécharger PNG ({width}×{height})",
       "downloadingButton": "Rendu PNG haute résolution…",

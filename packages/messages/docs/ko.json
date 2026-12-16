@@ -17092,33 +17092,44 @@
   "routeTerrainStudio": {
     "unavailable": "3D 지형 스튜디오를 렌더링하려면 GPS 경로 좌표가 필요합니다.",
     "themes": {
-      "emeraldRidge": "에메랄드 능선",
-      "alpinePaper": "알파인 페이퍼",
-      "topoSurvey": "등고선 측량도"
+      "trailSign": "트레일 표지",
+      "nightRidge": "나이트 리지",
+      "surveyQuad": "지형 측량도",
+      "mangaInk": "만화 잉크",
+      "animeCel": "애니 셀화"
     },
     "metrics": {
+      "route": "경로",
       "pace": "페이스",
       "heartRate": "심박수",
       "power": "파워",
       "grade": "경사도"
     },
     "controls": {
-      "themeLabel": "지형 테마",
-      "viewModeLabel": "카메라 보기 모드",
+      "themeLabel": "스타일",
+      "viewModeLabel": "2D / 3D 시점 전환",
       "view3d": "3D 사선",
       "view2d": "2D 평면",
-      "colorByLabel": "지표별 경로 색상",
-      "reliefLabel": "기복",
+      "colorByLabel": "색상 기준",
+      "reliefLabel": "수직 강조",
       "resetView": "시점 초기화",
-      "exportPoster": "포스터 내보내기"
+      "exportPoster": "포스터 만들기"
+    },
+    "sidebar": {
+      "movingTime": "이동 시간",
+      "highPoint": "최고 고도",
+      "climbsTitle": "주요 오르막",
+      "steepest": "가장 가파름",
+      "privacyHint": "지형을 드래그해 회전하고 고도 프로필을 움직여 경로를 확인하세요. 파일은 브라우저 안에서만 처리됩니다."
     },
     "canvas": {
       "interactiveLabel": "인터랙티브 3D 지형 경로 뷰어. 드래그하여 회전하고 스크롤하여 확대/축소할 수 있습니다.",
       "webglUnavailable": "현재 브라우저 세션에서 WebGL을 사용할 수 없습니다. 하드웨어 가속을 활성화해 주세요.",
-      "terrainLoading": "DEM 불러오는 중",
+      "terrainLoading": "DEM 로드 중",
       "terrainDemBadge": "Terrarium DEM",
-      "terrainFallbackBadge": "로컬 등고선 그리드",
-      "exaggerationBadge": "기복 ×{scale}"
+      "terrainFallbackBadge": "로컬 격자",
+      "exaggerationBadge": "수직 ×{scale}",
+      "contourIntervalShort": "등고선 {meters} m"
     },
     "legend": {
       "slow": "느림",
@@ -17131,31 +17142,22 @@
       "unavailable": "지표 없음"
     },
     "markers": {
-      "start": "출발",
-      "summit": "최고점",
-      "cursor": "선택 위치"
+      "startFinish": "출발 / 도착",
+      "summit": "최고점"
     },
     "profile": {
-      "title": "고도 및 텔레메트리 프로필",
-      "scrubHint": "드래그하거나 방향키로 경로를 따라 탐색",
+      "title": "고도",
       "sliderAriaLabel": "고도 프로필을 따라 경로 위치 탐색",
-      "overlayLabel": "오버레이 지표",
-      "overlayNone": "없음",
-      "overlayHeartRate": "심박수",
+      "overlayLabel": "오버레이",
+      "overlayNone": "끄기",
+      "overlayHeartRate": "심박",
       "overlayPace": "페이스",
-      "climbBadge": "업힐 #{id}",
-      "climbTooltip": "업힐 #{id}: 상승 +{gain}, 평균 {avgGrade}, 최대 {maxGrade}",
-      "readoutDistance": "거리",
-      "readoutElevation": "고도",
-      "readoutGrade": "경사도",
-      "readoutPace": "페이스",
-      "readoutHeartRate": "심박수",
-      "readoutPower": "파워"
+      "readoutGrade": "경사"
     },
     "poster": {
       "modalTitle": "경로 포스터 내보내기",
       "closeLabel": "포스터 내보내기 창 닫기",
-      "themeLabel": "테마",
+      "themeLabel": "포스터 스타일",
       "aspectLabel": "화면 비율",
       "aspect16x9": "가로형",
       "aspect4x5": "세로형",
@@ -17164,7 +17166,7 @@
       "privacyTrimValue": "양 끝 {meters} m 숨김",
       "privacyTrimHint": "원본 파일을 수정하지 않고 출발·도착 주변 구간을 숨깁니다.",
       "titleLabel": "포스터 제목",
-      "titlePlaceholder": "모닝 트레일 런",
+      "titlePlaceholder": "알파인 트레일 루프",
       "subtitleLabel": "부제목",
       "subtitlePlaceholder": "종목 · 위치 또는 날짜",
       "statsLabel": "요약 지표",
@@ -17174,6 +17176,14 @@
       "statAvgPace": "평균 페이스",
       "statAvgHeartRate": "평균 심박",
       "statAvgPower": "평균 파워",
+      "eyebrow": "TRAININGLOAD.AI",
+      "quadrangleEyebrow": "TRAININGLOAD.AI · 지형 측량도",
+      "elevationScale": "수직 강조 ×{scale}",
+      "contourInterval": "등고선 간격 {meters} m",
+      "legendRoute": "경로",
+      "legendIndexContour": "계곡선",
+      "legendIntermediateContour": "주곡선",
+      "legendStartFinish": "출발 / 도착",
       "footerText": "로컬 렌더링 · trainingload.ai",
       "downloadButton": "PNG 다운로드 ({width}×{height})",
       "downloadingButton": "고해상도 PNG 렌더링 중…",

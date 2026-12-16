@@ -1,7 +1,6 @@
 "use client";
 
-import { useCallback, useId, useMemo, useRef } from "react";
-import { Mountain } from "lucide-react";
+import { useCallback, useMemo, useRef } from "react";
 import {
   deriveSmoothedGrades,
   formatDistanceM,
@@ -10,7 +9,6 @@ import {
   formatHeartRateBpm,
   formatPaceSecPerKm,
   formatPowerW,
-  ROUTE_STUDIO_THEMES,
   type DetectedClimb,
   type ProjectedTrack,
   type RouteProfileOverlayMode,
@@ -20,20 +18,12 @@ import { cn } from "@/lib/cn";
 
 export type RouteElevationProfileLabels = {
   title: string;
-  scrubHint: string;
   sliderAriaLabel: string;
   overlayLabel: string;
   overlayNone: string;
   overlayHeartRate: string;
   overlayPace: string;
-  climbBadge: string;
-  climbTooltip: string;
-  readoutDistance: string;
-  readoutElevation: string;
   readoutGrade: string;
-  readoutPace: string;
-  readoutHeartRate: string;
-  readoutPower: string;
 };
 
 type RouteElevationProfileProps = {
@@ -49,11 +39,11 @@ type RouteElevationProfileProps = {
 };
 
 const VIEWBOX_W = 920;
-const VIEWBOX_H = 152;
-const PAD_LEFT = 46;
-const PAD_RIGHT = 14;
-const PAD_TOP = 18;
-const PAD_BOTTOM = 24;
+const VIEWBOX_H = 128;
+const PAD_LEFT = 4;
+const PAD_RIGHT = 4;
+const PAD_TOP = 14;
+const PAD_BOTTOM = 20;
 const PLOT_W = VIEWBOX_W - PAD_LEFT - PAD_RIGHT;
 const PLOT_H = VIEWBOX_H - PAD_TOP - PAD_BOTTOM;
 
@@ -68,10 +58,8 @@ export function RouteElevationProfile({
   lang,
   labels,
 }: RouteElevationProfileProps) {
-  const gradientId = useId();
   const svgRef = useRef<SVGSVGElement>(null);
   const draggingRef = useRef(false);
-  const theme = ROUTE_STUDIO_THEMES[themeId];
 
   const points = projected.points;
   const grades = useMemo(() => deriveSmoothedGrades(points), [points]);
@@ -116,9 +104,8 @@ export function RouteElevationProfile({
   const endDist = points[points.length - 1]?.distanceM ?? 1;
   const distSpan = Math.max(1, endDist - startDist);
 
-  // Pad elevation scale nicely so flat runs stay readable instead of amplifying 1m noise
-  const elevPadding = Math.max(4, projected.elevationRangeM * 0.12);
-  const minElevPlot = projected.minElevationM - elevPadding * 0.4;
+  const elevPadding = Math.max(4, projected.elevationRangeM * 0.14);
+  const minElevPlot = projected.minElevationM - elevPadding * 0.45;
   const maxElevPlot = projected.maxElevationM + elevPadding;
   const elevPlotSpan = Math.max(8, maxElevPlot - minElevPlot);
 
@@ -190,7 +177,6 @@ export function RouteElevationProfile({
             open = false;
             continue;
           }
-          // For pace, faster (smaller sec/km) plots higher on chart
           const norm =
             overlayMode === "pace"
               ? Math.min(1, Math.max(0, (hi - val) / span))
@@ -217,7 +203,6 @@ export function RouteElevationProfile({
       const clampedPlot = Math.min(PLOT_W, Math.max(0, relX - PAD_LEFT));
       const targetDist = startDist + (clampedPlot / PLOT_W) * distSpan;
 
-      // Binary search nearest point by cumulative distance
       let lo = 0;
       let hi = points.length - 1;
       while (lo < hi) {
@@ -314,116 +299,86 @@ export function RouteElevationProfile({
   ];
   const overlayOptions = overlayCandidates.filter((item) => item.available);
 
+  const readoutTokens = [
+    formatDistanceM(activePoint?.distanceM, lang),
+    projected.elevationAvailable
+      ? formatElevationM(activePoint?.elevationM, lang)
+      : null,
+    activeGrade !== null
+      ? `${labels.readoutGrade} ${formatGradePct(activeGrade, lang)}`
+      : null,
+    hasPace && activePace !== null ? formatPaceSecPerKm(activePace) : null,
+    hasHeartRate && activePoint?.heartRateBpm
+      ? formatHeartRateBpm(activePoint.heartRateBpm, lang)
+      : null,
+    hasPower && activePoint?.powerW
+      ? formatPowerW(activePoint.powerW, lang)
+      : null,
+  ].filter(Boolean);
+
   const sliderValueText = activePoint
     ? `${formatDistanceM(activePoint.distanceM, lang)} · ${formatElevationM(activePoint.elevationM, lang)}`
     : "";
 
+  const accentHex =
+    themeId === "mangaInk"
+      ? "#E11D48"
+      : themeId === "animeCel"
+        ? "#F05A28"
+        : "#D9480F";
+
   return (
-    <div className="rounded-compact border border-neutral-200 bg-white p-3.5 dark:border-border dark:bg-card sm:p-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-2">
-          <Mountain
-            aria-hidden="true"
-            className="size-4 text-emerald-600 dark:text-emerald-400"
-          />
-          <span className="text-xs font-bold text-neutral-900 dark:text-white">
+    <div className="pt-1">
+      {/* Crisp editorial header strip matching Vert view.png */}
+      <div className="flex flex-wrap items-center justify-between gap-2 pb-1.5 font-mono text-[11px]">
+        <div className="flex flex-wrap items-center gap-2 text-neutral-500 dark:text-neutral-400">
+          <span className="font-semibold uppercase tracking-[0.08em] text-[#1B2A3A] dark:text-neutral-200">
             {labels.title}
           </span>
-          <span className="hidden text-[11px] text-neutral-500 dark:text-neutral-400 sm:inline">
-            {labels.scrubHint}
-          </span>
+          {projected.elevationAvailable ? (
+            <span className="tabular-nums">
+              {formatElevationM(projected.minElevationM, lang)}–
+              {formatElevationM(projected.maxElevationM, lang)}
+            </span>
+          ) : null}
         </div>
 
-        {overlayOptions.length > 1 ? (
-          <div
-            role="group"
-            aria-label={labels.overlayLabel}
-            className="inline-flex items-center rounded-compact border border-neutral-200 bg-neutral-100/80 p-0.5 dark:border-border dark:bg-white/[0.04]"
-          >
-            {overlayOptions.map((item) => {
-              const active = overlayMode === item.mode;
-              return (
-                <button
-                  key={item.mode}
-                  type="button"
-                  aria-pressed={active}
-                  onClick={() => onOverlayChange(item.mode)}
-                  className={cn(
-                    "rounded-xs px-2.5 py-1 text-[11px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/60",
-                    active
-                      ? "bg-white text-neutral-950 shadow-xs dark:bg-neutral-800 dark:text-white"
-                      : "text-neutral-600 hover:text-neutral-900 dark:text-neutral-400 dark:hover:text-white",
-                  )}
-                >
-                  {item.label}
-                </button>
-              );
-            })}
-          </div>
-        ) : null}
+        <div className="flex flex-wrap items-center gap-2.5">
+          <span className="font-medium tabular-nums text-[#1B2A3A] dark:text-neutral-100">
+            {readoutTokens.join(" · ")}
+          </span>
+
+          {overlayOptions.length > 1 ? (
+            <div
+              role="group"
+              aria-label={labels.overlayLabel}
+              className="inline-flex items-center rounded-xs border border-neutral-200 bg-neutral-100/70 p-0.5 dark:border-border dark:bg-white/[0.04]"
+            >
+              {overlayOptions.map((item) => {
+                const active = overlayMode === item.mode;
+                return (
+                  <button
+                    key={item.mode}
+                    type="button"
+                    aria-pressed={active}
+                    onClick={() => onOverlayChange(item.mode)}
+                    className={cn(
+                      "rounded-xs px-2 py-0.5 font-sans text-[10px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1B2A3A]/50",
+                      active
+                        ? "bg-white text-[#1B2A3A] shadow-xs dark:bg-neutral-800 dark:text-white"
+                        : "text-neutral-500 hover:text-neutral-900 dark:text-neutral-400 dark:hover:text-white",
+                    )}
+                  >
+                    {item.label}
+                  </button>
+                );
+              })}
+            </div>
+          ) : null}
+        </div>
       </div>
 
-      {/* Live telemetry readout strip */}
-      <dl className="mt-3 grid grid-cols-3 gap-2 rounded-xs border border-neutral-200/80 bg-neutral-50/80 px-3 py-2 text-xs dark:border-border dark:bg-white/[0.025] sm:flex sm:flex-wrap sm:items-center sm:gap-x-5 sm:gap-y-1.5">
-        <div>
-          <dt className="text-[10px] font-semibold uppercase tracking-wide text-neutral-500 dark:text-neutral-400">
-            {labels.readoutDistance}
-          </dt>
-          <dd className="font-mono font-bold tabular-nums text-neutral-950 dark:text-white">
-            {formatDistanceM(activePoint?.distanceM, lang)}
-          </dd>
-        </div>
-        <div>
-          <dt className="text-[10px] font-semibold uppercase tracking-wide text-neutral-500 dark:text-neutral-400">
-            {labels.readoutElevation}
-          </dt>
-          <dd className="font-mono font-bold tabular-nums text-neutral-950 dark:text-white">
-            {projected.elevationAvailable
-              ? formatElevationM(activePoint?.elevationM, lang)
-              : "--"}
-          </dd>
-        </div>
-        <div>
-          <dt className="text-[10px] font-semibold uppercase tracking-wide text-neutral-500 dark:text-neutral-400">
-            {labels.readoutGrade}
-          </dt>
-          <dd className="font-mono font-bold tabular-nums text-neutral-950 dark:text-white">
-            {formatGradePct(activeGrade, lang)}
-          </dd>
-        </div>
-        {hasPace ? (
-          <div>
-            <dt className="text-[10px] font-semibold uppercase tracking-wide text-neutral-500 dark:text-neutral-400">
-              {labels.readoutPace}
-            </dt>
-            <dd className="font-mono font-bold tabular-nums text-neutral-950 dark:text-white">
-              {formatPaceSecPerKm(activePace)}
-            </dd>
-          </div>
-        ) : null}
-        {hasHeartRate ? (
-          <div>
-            <dt className="text-[10px] font-semibold uppercase tracking-wide text-neutral-500 dark:text-neutral-400">
-              {labels.readoutHeartRate}
-            </dt>
-            <dd className="font-mono font-bold tabular-nums text-rose-600 dark:text-rose-400">
-              {formatHeartRateBpm(activePoint?.heartRateBpm, lang)}
-            </dd>
-          </div>
-        ) : null}
-        {hasPower ? (
-          <div>
-            <dt className="text-[10px] font-semibold uppercase tracking-wide text-neutral-500 dark:text-neutral-400">
-              {labels.readoutPower}
-            </dt>
-            <dd className="font-mono font-bold tabular-nums text-amber-600 dark:text-amber-400">
-              {formatPowerW(activePoint?.powerW, lang)}
-            </dd>
-          </div>
-        ) : null}
-      </dl>
-
-      {/* Keyboard-accessible interactive scrubbing canvas */}
+      {/* Monochrome crisp SVG elevation strip */}
       <div
         role="slider"
         tabIndex={0}
@@ -433,59 +388,31 @@ export function RouteElevationProfile({
         aria-valuenow={activeIndex}
         aria-valuetext={sliderValueText}
         onKeyDown={handleKeyDown}
-        className="mt-2.5 rounded-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/70"
+        className="rounded-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1B2A3A]/60 dark:focus-visible:ring-white/50"
       >
         <svg
           ref={svgRef}
           viewBox={`0 0 ${VIEWBOX_W} ${VIEWBOX_H}`}
-          className="h-[144px] w-full touch-none select-none overflow-visible"
+          className="h-[118px] w-full touch-none select-none overflow-visible"
           onPointerDown={handlePointerDown}
           onPointerMove={handlePointerMove}
           onPointerUp={handlePointerUp}
           onPointerCancel={handlePointerUp}
         >
-          <defs>
-            <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor={theme.profileStroke} stopOpacity="0.32" />
-              <stop offset="100%" stopColor={theme.profileStroke} stopOpacity="0.02" />
-            </linearGradient>
-          </defs>
+          {/* Subtle base paper strip */}
+          <rect
+            x={PAD_LEFT}
+            y={PAD_TOP}
+            width={PLOT_W}
+            height={PLOT_H}
+            className="fill-[#EEF1F5]/75 dark:fill-white/[0.03]"
+          />
 
-          {/* Horizontal reference gridlines */}
-          {[0, 0.5, 1].map((ratio) => {
-            const y = PAD_TOP + ratio * PLOT_H;
-            const elevVal = maxElevPlot - ratio * elevPlotSpan;
-            return (
-              <g key={ratio}>
-                <line
-                  x1={PAD_LEFT}
-                  x2={PAD_LEFT + PLOT_W}
-                  y1={y}
-                  y2={y}
-                  className="stroke-neutral-200 dark:stroke-white/10"
-                  strokeDasharray="3 4"
-                  strokeWidth="1"
-                />
-                <text
-                  x={PAD_LEFT - 6}
-                  y={y + 3}
-                  textAnchor="end"
-                  className="fill-neutral-400 font-mono text-[10px]"
-                >
-                  {projected.elevationAvailable
-                    ? `${Math.round(elevVal)}m`
-                    : ""}
-                </text>
-              </g>
-            );
-          })}
-
-          {/* Shaded numbered climbs */}
+          {/* Shaded numbered climb columns (matching Vert view.png) */}
           {climbs.map((climb) => {
             const x1 = xForDistance(climb.startDistanceM);
             const x2 = xForDistance(climb.endDistanceM);
             const w = Math.max(4, x2 - x1);
-            const midX = x1 + w / 2;
             return (
               <g key={climb.id}>
                 <rect
@@ -493,60 +420,64 @@ export function RouteElevationProfile({
                   y={PAD_TOP}
                   width={w}
                   height={PLOT_H}
-                  fill={theme.profileClimbFill}
+                  className="fill-[#1B2A3A]/[0.07] dark:fill-white/[0.07]"
                 />
                 <text
-                  x={midX}
-                  y={PAD_TOP + 11}
-                  textAnchor="middle"
-                  fill={theme.profileClimbStroke}
-                  className="font-mono text-[10px] font-bold"
+                  x={x1 + 5}
+                  y={PAD_TOP + 12}
+                  textAnchor="start"
+                  className="fill-[#5B6875] font-mono text-[10px] font-semibold dark:fill-neutral-400"
                 >
-                  #{climb.id}
+                  {climb.id}
                 </text>
               </g>
             );
           })}
 
-          {/* Elevation area & curve */}
-          {areaPath ? <path d={areaPath} fill={`url(#${gradientId})`} /> : null}
+          {/* Crisp monochrome ink fill (~11% ink) & 2px elevation stroke */}
+          {areaPath ? (
+            <path
+              d={areaPath}
+              className="fill-[#1B2A3A]/[0.11] dark:fill-white/[0.12]"
+            />
+          ) : null}
           {linePath ? (
             <path
               d={linePath}
               fill="none"
-              stroke={theme.profileStroke}
-              strokeWidth="2"
+              className="stroke-[#1B2A3A] dark:stroke-neutral-200"
+              strokeWidth="1.9"
               strokeLinejoin="round"
             />
           ) : null}
 
-          {/* Optional Heart Rate or Pace overlay line */}
+          {/* Optional Heart Rate or Pace telemetry overlay */}
           {overlayPath ? (
             <path
               d={overlayPath}
               fill="none"
-              stroke={overlayMode === "heartRate" ? "#F43F5E" : "#38BDF8"}
-              strokeWidth="1.6"
-              strokeOpacity="0.88"
+              stroke={overlayMode === "heartRate" ? "#C2410C" : "#3B6E8C"}
+              strokeWidth="1.4"
+              strokeOpacity="0.82"
+              strokeDasharray="4 2.5"
               strokeLinejoin="round"
             />
           ) : null}
 
-          {/* Active scrub hairline & dot */}
+          {/* Sharp vermilion vertical scrub line + white-ringed dot */}
           <line
             x1={activeX}
             x2={activeX}
             y1={PAD_TOP}
             y2={PAD_TOP + PLOT_H}
-            stroke={theme.scrubMarkerHex}
+            stroke={accentHex}
             strokeWidth="1.5"
-            strokeDasharray="3 3"
           />
           <circle
             cx={activeX}
             cy={activeY}
-            r="5.5"
-            fill={theme.scrubMarkerHex}
+            r="4.8"
+            fill={accentHex}
             stroke="#FFFFFF"
             strokeWidth="2.2"
           />
@@ -556,7 +487,7 @@ export function RouteElevationProfile({
             <text
               key={idx}
               x={tick.x}
-              y={VIEWBOX_H - 5}
+              y={VIEWBOX_H - 3}
               textAnchor={
                 idx === 0
                   ? "start"
@@ -564,39 +495,13 @@ export function RouteElevationProfile({
                     ? "end"
                     : "middle"
               }
-              className="fill-neutral-400 font-mono text-[10px]"
+              className="fill-[#64717F] font-mono text-[10px] dark:fill-neutral-400"
             >
               {tick.label}
             </text>
           ))}
         </svg>
       </div>
-
-      {/* Clickable numbered climb pills when climbs exist */}
-      {climbs.length > 0 ? (
-        <div className="mt-2.5 flex flex-wrap gap-1.5">
-          {climbs.map((climb) => (
-            <button
-              key={climb.id}
-              type="button"
-              onClick={() => onScrubChange(climb.endIndex)}
-              title={labels.climbTooltip
-                .replace("{id}", String(climb.id))
-                .replace("{gain}", formatElevationM(climb.gainM, lang))
-                .replace("{avgGrade}", formatGradePct(climb.avgGradePct, lang))
-                .replace("{maxGrade}", formatGradePct(climb.maxGradePct, lang))}
-              className="inline-flex items-center gap-1.5 rounded-xs border border-amber-500/25 bg-amber-500/10 px-2 py-1 font-mono text-[11px] font-semibold text-amber-800 transition-colors hover:bg-amber-500/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500/60 dark:text-amber-200"
-            >
-              <span>
-                {labels.climbBadge.replace("{id}", String(climb.id))}
-              </span>
-              <span className="opacity-80">
-                +{climb.gainM}m · {climb.avgGradePct.toFixed(1)}%
-              </span>
-            </button>
-          ))}
-        </div>
-      ) : null}
     </div>
   );
 }

@@ -17090,33 +17090,44 @@
   "routeTerrainStudio": {
     "unavailable": "Coordenadas GPS são necessárias para renderizar o estúdio de terreno 3D.",
     "themes": {
-      "emeraldRidge": "Crista Esmeralda",
-      "alpinePaper": "Papel Alpino",
-      "topoSurvey": "Carta Topo"
+      "trailSign": "Placa de Trilha",
+      "nightRidge": "Crista Noturna",
+      "surveyQuad": "Carta Topo",
+      "mangaInk": "Nanquim Mangá",
+      "animeCel": "Cel Anime"
     },
     "metrics": {
+      "route": "Rota",
       "pace": "Ritmo",
-      "heartRate": "Freq. cardíaca",
+      "heartRate": "FC",
       "power": "Potência",
       "grade": "Inclinação"
     },
     "controls": {
-      "themeLabel": "Tema do terreno",
-      "viewModeLabel": "Modo de câmera",
+      "themeLabel": "Estilo",
+      "viewModeLabel": "Alternar vista 2D / 3D",
       "view3d": "3D Oblíquo",
       "view2d": "2D Superior",
-      "colorByLabel": "Colorir rota por métrica",
-      "reliefLabel": "Relevo",
+      "colorByLabel": "Cor por",
+      "reliefLabel": "Exagero vertical",
       "resetView": "Redefinir",
-      "exportPoster": "Exportar pôster"
+      "exportPoster": "Criar pôster"
+    },
+    "sidebar": {
+      "movingTime": "Tempo ativo",
+      "highPoint": "Ponto mais alto",
+      "climbsTitle": "Subidas",
+      "steepest": "Mais íngreme",
+      "privacyHint": "Arraste o terreno para girar. Deslize o perfil para percorrer a rota. Seu arquivo permanece no navegador."
     },
     "canvas": {
       "interactiveLabel": "Visualizador interativo de rota em terreno 3D. Arraste para girar e role para ampliar.",
       "webglUnavailable": "WebGL indisponível nesta sessão. Ative a aceleração de hardware para ver o terreno 3D.",
       "terrainLoading": "Carregando DEM",
       "terrainDemBadge": "Terrarium DEM",
-      "terrainFallbackBadge": "Grade de curvas local",
-      "exaggerationBadge": "Relevo ×{scale}"
+      "terrainFallbackBadge": "Grade local",
+      "exaggerationBadge": "Vertical ×{scale}",
+      "contourIntervalShort": "Curvas {meters} m"
     },
     "legend": {
       "slow": "Lento",
@@ -17129,31 +17140,22 @@
       "unavailable": "Métrica indisponível"
     },
     "markers": {
-      "start": "Início",
-      "summit": "Cume",
-      "cursor": "Cursor"
+      "startFinish": "Início / fim",
+      "summit": "Cume"
     },
     "profile": {
-      "title": "Perfil de elevação e telemetria",
-      "scrubHint": "Arraste ou use as setas para percorrer a rota",
+      "title": "Elevação",
       "sliderAriaLabel": "Mover posição ao longo do perfil de elevação",
       "overlayLabel": "Sobreposição",
-      "overlayNone": "Nenhuma",
+      "overlayNone": "Off",
       "overlayHeartRate": "FC",
       "overlayPace": "Ritmo",
-      "climbBadge": "Subida #{id}",
-      "climbTooltip": "Subida #{id}: +{gain}, média {avgGrade}, máx {maxGrade}",
-      "readoutDistance": "Distância",
-      "readoutElevation": "Elevação",
-      "readoutGrade": "Inclinação",
-      "readoutPace": "Ritmo",
-      "readoutHeartRate": "FC",
-      "readoutPower": "Potência"
+      "readoutGrade": "incl."
     },
     "poster": {
       "modalTitle": "Exportar pôster da rota",
       "closeLabel": "Fechar estúdio de pôster",
-      "themeLabel": "Tema",
+      "themeLabel": "Estilo do pôster",
       "aspectLabel": "Proporção",
       "aspect16x9": "Paisagem",
       "aspect4x5": "Retrato",
@@ -17162,7 +17164,7 @@
       "privacyTrimValue": "{meters} m por ponta",
       "privacyTrimHint": "Oculta as áreas de início e fim sem modificar o arquivo original.",
       "titleLabel": "Título do pôster",
-      "titlePlaceholder": "Corrida em trilha",
+      "titlePlaceholder": "Circuito Alpino",
       "subtitleLabel": "Subtítulo",
       "subtitlePlaceholder": "Esporte · Local ou data",
       "statsLabel": "Métricas resumidas",
@@ -17172,6 +17174,14 @@
       "statAvgPace": "Ritmo médio",
       "statAvgHeartRate": "FC média",
       "statAvgPower": "Potência média",
+      "eyebrow": "TRAININGLOAD.AI",
+      "quadrangleEyebrow": "TRAININGLOAD.AI · CARTA TOPOGRÁFICA",
+      "elevationScale": "Elevação ×{scale}",
+      "contourInterval": "Equidistância {meters} metros",
+      "legendRoute": "Rota",
+      "legendIndexContour": "Curva mestra",
+      "legendIntermediateContour": "Curva intermediária",
+      "legendStartFinish": "Início / fim",
       "footerText": "Renderizado localmente · trainingload.ai",
       "downloadButton": "Baixar PNG ({width}×{height})",
       "downloadingButton": "Renderizando PNG em alta resolução…",
