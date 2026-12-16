@@ -190,15 +190,14 @@ export default async function CombineGpxFilesPage({
               <span aria-current="page">{t("page.title")}</span>
             </nav>
 
-            <div className={styles.titleRow}>
-              <h1 className={styles.heroTitle}>{t("page.title")}</h1>
-              <span className={styles.privacyPill}>
-                <ShieldCheck aria-hidden="true" className="size-4" />
-                {t("page.privacyBadge")}
-              </span>
-            </div>
+            <h1 className={styles.heroTitle}>{t("page.title")}</h1>
 
             <p className={styles.heroSubtitle}>{t("page.subtitle")}</p>
+
+            <span className={styles.privacyPill}>
+              <ShieldCheck aria-hidden="true" className="size-3.5" />
+              {t("page.privacyBadge")}
+            </span>
           </header>
 
           <CombineGpxFilesClient />

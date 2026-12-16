@@ -50,13 +50,6 @@ function formatDuration(seconds: number): string {
   return `${mins}m ${String(secs).padStart(2, "0")}s`;
 }
 
-function formatDistance(meters: number): string {
-  if (!Number.isFinite(meters) || meters <= 0) return "0.00 km";
-  const km = meters / 1000;
-  const mi = meters / 1609.344;
-  return `${km.toFixed(2)} km (${mi.toFixed(2)} mi)`;
-}
-
 function formatBytes(bytes: number): string {
   if (bytes < 1024) return `${bytes} B`;
   if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
@@ -444,171 +437,188 @@ export function FitFileRepairClient() {
           ) : null}
         </div>
 
-        <div className={styles.panel}>
-          <div className={styles.panelHead}>
+        <details className={styles.disclosurePanel}>
+          <summary className={styles.disclosureSummary}>
             <h2 className={styles.panelTitle}>{t("options.title")}</h2>
-          </div>
+            <span className={styles.disclosureCaret} aria-hidden="true">
+              +
+            </span>
+          </summary>
 
-          <div className={styles.alwaysOnCard}>
-            <div className={styles.alwaysOnHead}>
-              <Wrench aria-hidden="true" className="size-4" />
-              <span>{t("options.alwaysOnBadge")}</span>
+          <div className={styles.disclosureBody}>
+            <div className={styles.alwaysOnCard}>
+              <div className={styles.alwaysOnHead}>
+                <Wrench aria-hidden="true" className="size-4" />
+                <span>{t("options.alwaysOnBadge")}</span>
+              </div>
+              <p className={styles.alwaysOnDesc}>{t("options.alwaysOnDesc")}</p>
             </div>
-            <p className={styles.alwaysOnDesc}>{t("options.alwaysOnDesc")}</p>
+
+            <div className={styles.optionsForm}>
+              <label htmlFor="opt-remove-timestamps" className={styles.choiceCard}>
+                <input
+                  id="opt-remove-timestamps"
+                  type="checkbox"
+                  checked={options.removeInvalidTimestamps}
+                  onChange={() => handleToggleOption("removeInvalidTimestamps")}
+                  className={styles.choiceInput}
+                />
+                <span className={styles.choiceText}>
+                  <span className={styles.choiceTitle}>
+                    {t("options.removeInvalidTimestampsTitle")}
+                  </span>
+                  <span className={styles.choiceDesc}>
+                    {t("options.removeInvalidTimestampsDesc")}
+                  </span>
+                </span>
+              </label>
+
+              <label htmlFor="opt-remove-gps-spikes" className={styles.choiceCard}>
+                <input
+                  id="opt-remove-gps-spikes"
+                  type="checkbox"
+                  checked={options.removeGpsSpikes}
+                  onChange={() => handleToggleOption("removeGpsSpikes")}
+                  className={styles.choiceInput}
+                />
+                <span className={styles.choiceText}>
+                  <span className={styles.choiceTitle}>
+                    {t("options.removeGpsSpikesTitle")}
+                  </span>
+                  <span className={styles.choiceDesc}>
+                    {t("options.removeGpsSpikesDesc")}
+                  </span>
+                </span>
+              </label>
+
+              <label htmlFor="opt-strip-sensor-spikes" className={styles.choiceCard}>
+                <input
+                  id="opt-strip-sensor-spikes"
+                  type="checkbox"
+                  checked={options.stripSensorSpikes}
+                  onChange={() => handleToggleOption("stripSensorSpikes")}
+                  className={styles.choiceInput}
+                />
+                <span className={styles.choiceText}>
+                  <span className={styles.choiceTitle}>
+                    {t("options.stripSensorSpikesTitle")}
+                  </span>
+                  <span className={styles.choiceDesc}>
+                    {t("options.stripSensorSpikesDesc")}
+                  </span>
+                </span>
+              </label>
+            </div>
           </div>
-
-          <div className={styles.optionsForm}>
-            <label htmlFor="opt-remove-timestamps" className={styles.choiceCard}>
-              <input
-                id="opt-remove-timestamps"
-                type="checkbox"
-                checked={options.removeInvalidTimestamps}
-                onChange={() => handleToggleOption("removeInvalidTimestamps")}
-                className={styles.choiceInput}
-              />
-              <span className={styles.choiceText}>
-                <span className={styles.choiceTitle}>
-                  {t("options.removeInvalidTimestampsTitle")}
-                </span>
-                <span className={styles.choiceDesc}>
-                  {t("options.removeInvalidTimestampsDesc")}
-                </span>
-              </span>
-            </label>
-
-            <label htmlFor="opt-remove-gps-spikes" className={styles.choiceCard}>
-              <input
-                id="opt-remove-gps-spikes"
-                type="checkbox"
-                checked={options.removeGpsSpikes}
-                onChange={() => handleToggleOption("removeGpsSpikes")}
-                className={styles.choiceInput}
-              />
-              <span className={styles.choiceText}>
-                <span className={styles.choiceTitle}>
-                  {t("options.removeGpsSpikesTitle")}
-                </span>
-                <span className={styles.choiceDesc}>
-                  {t("options.removeGpsSpikesDesc")}
-                </span>
-              </span>
-            </label>
-
-            <label htmlFor="opt-strip-sensor-spikes" className={styles.choiceCard}>
-              <input
-                id="opt-strip-sensor-spikes"
-                type="checkbox"
-                checked={options.stripSensorSpikes}
-                onChange={() => handleToggleOption("stripSensorSpikes")}
-                className={styles.choiceInput}
-              />
-              <span className={styles.choiceText}>
-                <span className={styles.choiceTitle}>
-                  {t("options.stripSensorSpikesTitle")}
-                </span>
-                <span className={styles.choiceDesc}>
-                  {t("options.stripSensorSpikesDesc")}
-                </span>
-              </span>
-            </label>
-          </div>
-        </div>
+        </details>
 
         {summary ? (
-          <div className={styles.panel} data-testid="diagnostic-report">
-            <div className={styles.panelHead}>
-              <h2 className={styles.panelTitle}>{t("diagnostics.title")}</h2>
-              <span
-                className={styles.statusPill}
-                data-tone={
-                  summary.totalIssueCount === 0 || unfixedCount === 0
-                    ? "healthy"
-                    : "warning"
-                }
-              >
-                {summary.totalIssueCount === 0 ? (
-                  <>
-                    <CheckCircle2 aria-hidden="true" className="size-3.5" />
-                    {t("diagnostics.healthyBadge")}
-                  </>
-                ) : unfixedCount === 0 ? (
-                  <>
-                    <CheckCircle2 aria-hidden="true" className="size-3.5" />
-                    {t("diagnostics.allFixedBadge", {
-                      fixed: summary.fixedIssueCount,
-                      total: summary.totalIssueCount,
-                    })}
-                  </>
-                ) : (
-                  <>
-                    <FileWarning aria-hidden="true" className="size-3.5" />
-                    {t("diagnostics.partialFixedBadge", {
-                      fixed: summary.fixedIssueCount,
-                      total: summary.totalIssueCount,
-                      remaining: unfixedCount,
-                    })}
-                  </>
-                )}
-              </span>
-            </div>
-
-            {summary.issues.length === 0 ? (
-              <div className={styles.issueCard}>
-                <p className={styles.issueBody}>{t("diagnostics.noIssuesBody")}</p>
+          <details
+            className={styles.disclosurePanel}
+            data-testid="diagnostic-report"
+          >
+            <summary className={styles.disclosureSummary}>
+              <div className={styles.panelHead}>
+                <h2 className={styles.panelTitle}>{t("diagnostics.title")}</h2>
+                <span
+                  className={styles.statusPill}
+                  data-tone={
+                    summary.totalIssueCount === 0 || unfixedCount === 0
+                      ? "healthy"
+                      : "warning"
+                  }
+                >
+                  {summary.totalIssueCount === 0 ? (
+                    <>
+                      <CheckCircle2 aria-hidden="true" className="size-3.5" />
+                      {t("diagnostics.healthyBadge")}
+                    </>
+                  ) : unfixedCount === 0 ? (
+                    <>
+                      <CheckCircle2 aria-hidden="true" className="size-3.5" />
+                      {t("diagnostics.allFixedBadge", {
+                        fixed: summary.fixedIssueCount,
+                        total: summary.totalIssueCount,
+                      })}
+                    </>
+                  ) : (
+                    <>
+                      <FileWarning aria-hidden="true" className="size-3.5" />
+                      {t("diagnostics.partialFixedBadge", {
+                        fixed: summary.fixedIssueCount,
+                        total: summary.totalIssueCount,
+                        remaining: unfixedCount,
+                      })}
+                    </>
+                  )}
+                </span>
               </div>
-            ) : (
-              <ul role="list" className={styles.issueList}>
-                {summary.issues.map((issue) => (
-                  <li
-                    key={issue.code}
-                    className={styles.issueCard}
-                    data-issue-code={issue.code}
-                  >
-                    <div className={styles.issueHeader}>
-                      <div className={styles.issueTitleRow}>
-                        <span className={styles.issueTitle}>
-                          {t(`diagnostics.issues.${issue.code}.label`)}
-                        </span>
-                        <span className={styles.issueTag}>
-                          {issue.count === 1
-                            ? t("diagnostics.issueCountSingular")
-                            : t("diagnostics.issueCountPlural", {
-                                count: issue.count,
-                              })}
-                        </span>
+              <span className={styles.disclosureCaret} aria-hidden="true">
+                +
+              </span>
+            </summary>
+
+            <div className={styles.disclosureBody}>
+              {summary.issues.length === 0 ? (
+                <div className={styles.issueCard}>
+                  <p className={styles.issueBody}>
+                    {t("diagnostics.noIssuesBody")}
+                  </p>
+                </div>
+              ) : (
+                <ul role="list" className={styles.issueList}>
+                  {summary.issues.map((issue) => (
+                    <li
+                      key={issue.code}
+                      className={styles.issueCard}
+                      data-issue-code={issue.code}
+                    >
+                      <div className={styles.issueHeader}>
+                        <div className={styles.issueTitleRow}>
+                          <span className={styles.issueTitle}>
+                            {t(`diagnostics.issues.${issue.code}.label`)}
+                          </span>
+                          <span className={styles.issueTag}>
+                            {issue.count === 1
+                              ? t("diagnostics.issueCountSingular")
+                              : t("diagnostics.issueCountPlural", {
+                                  count: issue.count,
+                                })}
+                          </span>
+                        </div>
+                        <div className={styles.issueBadgeGroup}>
+                          <span
+                            className={styles.issueTag}
+                            data-severity={issue.severity}
+                          >
+                            {issue.severity === "critical"
+                              ? t("diagnostics.severityCritical")
+                              : t("diagnostics.severityWarning")}
+                          </span>
+                          <span
+                            className={styles.issueTag}
+                            data-state={issue.fixed ? "fixed" : "skipped"}
+                          >
+                            {issue.fixed
+                              ? t("diagnostics.statusFixed")
+                              : t("diagnostics.statusSkipped")}
+                          </span>
+                        </div>
                       </div>
-                      <div className={styles.issueBadgeGroup}>
-                        <span
-                          className={styles.issueTag}
-                          data-severity={issue.severity}
-                        >
-                          {issue.severity === "critical"
-                            ? t("diagnostics.severityCritical")
-                            : t("diagnostics.severityWarning")}
-                        </span>
-                        <span
-                          className={styles.issueTag}
-                          data-state={issue.fixed ? "fixed" : "skipped"}
-                        >
-                          {issue.fixed
-                            ? t("diagnostics.statusFixed")
-                            : t("diagnostics.statusSkipped")}
-                        </span>
-                      </div>
-                    </div>
-                    <p className={styles.issueBody}>
-                      {renderIssueExplanation(issue)}
-                    </p>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </div>
+                      <p className={styles.issueBody}>
+                        {renderIssueExplanation(issue)}
+                      </p>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          </details>
         ) : null}
       </div>
 
       <aside className={styles.rightColumn} aria-label={t("summary.title")}>
-        <div className={styles.panel}>
+        <div className={styles.summaryShell}>
           {summary ? (
             <div className={styles.summaryCard} data-testid="repaired-summary">
               <div className={styles.summaryHead}>
@@ -624,77 +634,30 @@ export function FitFileRepairClient() {
               <div className={styles.heroMetricStrip}>
                 <div className={styles.heroMetricCell}>
                   <span className={styles.metricLabel}>
-                    {t("summary.recoveryRate")}
-                  </span>
-                  <span className={styles.heroMetricValue}>
-                    {summary.recoveryRatePct.toFixed(1)}%
-                  </span>
-                </div>
-                <div className={styles.heroMetricCell}>
-                  <span className={styles.metricLabel}>
                     {t("summary.rescuedRecords")}
                   </span>
                   <span className={styles.heroMetricValue}>
                     {summary.repairedRecordCount.toLocaleString()}
                   </span>
+                  <span className={styles.heroMetricSub}>
+                    {t("summary.recoveryRate")}: {summary.recoveryRatePct.toFixed(1)}%
+                  </span>
                 </div>
-              </div>
-
-              <div className={styles.metricGrid}>
-                <div className={styles.metricCell}>
-                  <span className={styles.metricLabel}>{t("summary.sport")}</span>
-                  <span className={styles.metricValue}>{summary.sport}</span>
-                </div>
-                <div className={styles.metricCell}>
+                <div className={styles.heroMetricCell}>
                   <span className={styles.metricLabel}>
                     {t("summary.distance")}
                   </span>
-                  <span className={styles.metricValue}>
-                    {formatDistance(summary.totalDistanceMeters)}
+                  <span className={styles.heroMetricValue}>
+                    {summary.totalDistanceMeters > 0
+                      ? `${(summary.totalDistanceMeters / 1000).toFixed(2)} km`
+                      : "0.00 km"}
+                  </span>
+                  <span className={styles.heroMetricSub}>
+                    {summary.totalDistanceMeters > 0
+                      ? `${(summary.totalDistanceMeters / 1609.344).toFixed(2)} mi`
+                      : formatDuration(summary.totalTimerSeconds)}
                   </span>
                 </div>
-                <div className={styles.metricCell}>
-                  <span className={styles.metricLabel}>
-                    {t("summary.duration")}
-                  </span>
-                  <span className={styles.metricValue}>
-                    {formatDuration(summary.totalTimerSeconds)} /{" "}
-                    {formatDuration(summary.totalElapsedSeconds)}
-                  </span>
-                </div>
-                <div className={styles.metricCell}>
-                  <span className={styles.metricLabel}>{t("summary.laps")}</span>
-                  <span className={styles.metricValue}>{summary.lapCount}</span>
-                </div>
-                <div className={styles.metricCell}>
-                  <span className={styles.metricLabel}>
-                    {t("summary.avgMaxHr")}
-                  </span>
-                  <span className={styles.metricValue}>
-                    {summary.avgHeartRate != null && summary.maxHeartRate != null
-                      ? `${summary.avgHeartRate} / ${summary.maxHeartRate} bpm`
-                      : "—"}
-                  </span>
-                </div>
-                <div className={styles.metricCell}>
-                  <span className={styles.metricLabel}>
-                    {t("summary.avgMaxPower")}
-                  </span>
-                  <span className={styles.metricValue}>
-                    {summary.avgPower != null && summary.maxPower != null
-                      ? `${summary.avgPower} / ${summary.maxPower} W`
-                      : "—"}
-                  </span>
-                </div>
-              </div>
-
-              <div className={styles.noticeStrip}>
-                {t("summary.cleanedSummary", {
-                  gps: summary.cleanedGpsSpikes,
-                  hr: summary.cleanedHrSpikes,
-                  power: summary.cleanedPowerSpikes,
-                  ts: summary.removedTimestampRecords,
-                })}
               </div>
 
               <ToolActionButton
@@ -713,6 +676,59 @@ export function FitFileRepairClient() {
                   size: formatBytes(summary.repairedByteLength),
                 })}
               </p>
+
+              <div className={styles.metricGrid}>
+                <div className={styles.metricCell}>
+                  <span className={styles.metricLabel}>{t("summary.sport")}</span>
+                  <span className={`${styles.metricValue} ${styles.sportValue}`}>
+                    {summary.sport}
+                  </span>
+                </div>
+                <div className={styles.metricCell}>
+                  <span className={styles.metricLabel}>
+                    {t("summary.duration")}
+                  </span>
+                  <span className={styles.metricValue}>
+                    {formatDuration(summary.totalTimerSeconds)} /{" "}
+                    {formatDuration(summary.totalElapsedSeconds)}
+                  </span>
+                </div>
+                {summary.lapCount > 0 ? (
+                  <div className={styles.metricCell}>
+                    <span className={styles.metricLabel}>{t("summary.laps")}</span>
+                    <span className={styles.metricValue}>{summary.lapCount}</span>
+                  </div>
+                ) : null}
+                {summary.avgHeartRate != null && summary.maxHeartRate != null ? (
+                  <div className={styles.metricCell}>
+                    <span className={styles.metricLabel}>
+                      {t("summary.avgMaxHr")}
+                    </span>
+                    <span className={styles.metricValue}>
+                      {summary.avgHeartRate} / {summary.maxHeartRate} bpm
+                    </span>
+                  </div>
+                ) : null}
+                {summary.avgPower != null && summary.maxPower != null ? (
+                  <div className={styles.metricCell}>
+                    <span className={styles.metricLabel}>
+                      {t("summary.avgMaxPower")}
+                    </span>
+                    <span className={styles.metricValue}>
+                      {summary.avgPower} / {summary.maxPower} W
+                    </span>
+                  </div>
+                ) : null}
+              </div>
+
+              <div className={styles.noticeStrip}>
+                {t("summary.cleanedSummary", {
+                  gps: summary.cleanedGpsSpikes,
+                  hr: summary.cleanedHrSpikes,
+                  power: summary.cleanedPowerSpikes,
+                  ts: summary.removedTimestampRecords,
+                })}
+              </div>
             </div>
           ) : (
             <div className={styles.emptyState}>

@@ -187,26 +187,14 @@ export default async function FitFileRepairPage({
               <span aria-current="page">{t("page.title")}</span>
             </nav>
 
-            <div className={styles.titleRow}>
-              <h1 className={styles.heroTitle}>{t("page.title")}</h1>
-              <span className={styles.privacyPill}>
-                <ShieldCheck aria-hidden="true" className="size-4" />
-                {t("page.privacyBadge")}
-              </span>
-            </div>
+            <h1 className={styles.heroTitle}>{t("page.title")}</h1>
 
             <p className={styles.heroSubtitle}>{t("page.subtitle")}</p>
 
-            <nav
-              aria-label={t("page.jumpLinksAria")}
-              className={styles.jumpLinks}
-            >
-              <a href="#repair-tool">{t("page.jumpLinks.tool")}</a>
-              <a href="#how-it-works">{t("page.jumpLinks.howItWorks")}</a>
-              <a href="#common-errors">{t("page.jumpLinks.commonErrors")}</a>
-              <a href="#faq">{t("page.jumpLinks.faq")}</a>
-              <a href="#related">{t("page.jumpLinks.related")}</a>
-            </nav>
+            <span className={styles.privacyPill}>
+              <ShieldCheck aria-hidden="true" className="size-3.5" />
+              {t("page.privacyBadge")}
+            </span>
           </header>
 
           <FitFileRepairClient />
