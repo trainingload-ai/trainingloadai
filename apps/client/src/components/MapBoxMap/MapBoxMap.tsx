@@ -23,6 +23,7 @@ interface MapBoxMapProps {
   focusCoordinate?: RouteCoordinate | null;
   focusTracks?: RouteCoordinate[][] | null;
   autoFitFocus?: boolean;
+  onRouteReady?: () => void;
 }
 
 const MapBoxMap = ({
@@ -40,6 +41,7 @@ const MapBoxMap = ({
   focusCoordinate,
   focusTracks,
   autoFitFocus = true,
+  onRouteReady,
 }: MapBoxMapProps) => {
   // 地图实例和图层生命周期都由 hook 管理，组件只提供容器和交互遮罩。
   const { isMapConfigLoading } = useActivityLayerManager({
@@ -54,6 +56,7 @@ const MapBoxMap = ({
     focusCoordinate,
     focusTracks,
     autoFitFocus,
+    onRouteReady,
   });
   return (
     <div

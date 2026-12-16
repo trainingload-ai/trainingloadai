@@ -2,13 +2,14 @@
 
 import { sectionHeaderClassName } from "@/components/ui/section-header";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useId, useMemo, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { ArrowRight01Icon, Tick02Icon } from "@hugeicons/core-free-icons";
 import { HugeIcon } from "@/components/ui/huge-icon";
 import type { UserProfile } from "@/api/settings";
-import type { SportType } from "@/api/activities";
+import { SportType } from "@/api/activities";
 import { useUpdateUserProfile, useUserProfile } from "@/hooks/useUserProfile";
+import { isProfileMetric, useMobileProfileMetric } from "../hooks/use-mobile-profile-metric";
 import { cn } from "@/lib/utils";
 import { MobileGroupedList } from "./MobileGroupedList";
 import { MobileSheet } from "./MobileSheet";
@@ -74,14 +75,18 @@ function ProfileSection({ title, fields, notSet, onOpen }: { title: string; fiel
 }
 
 export function MobileProfilePanel() {
+  const inputId = useId();
   const locale = useLocale();
   const t = useTranslations("UserProfile");
   const [sport, setSport] = useState<SportTab>("DEFAULT");
   const [editing, setEditing] = useState<FieldConfig | null>(null);
   const [draft, setDraft] = useState<string>("");
   const [multiDraft, setMultiDraft] = useState<string[]>([]);
-  const profileQuery = useUserProfile(sport === "DEFAULT" ? undefined : sport as SportType);
+  const sportType = sport === "DEFAULT" ? SportType.UNKNOWN : SportType[sport];
+  const profileQuery = useUserProfile(sport === "DEFAULT" ? undefined : sportType);
+  const metric = useMobileProfileMetric(sportType, profileQuery.data?.timezone);
   const update = useUpdateUserProfile();
+  const pending = update.isPending || metric.isPending;
   const profile = profileQuery.data ?? {};
   const zh = locale === "zh" || locale === "zh-hant";
   const labels = {
@@ -111,7 +116,7 @@ export function MobileProfilePanel() {
   const option = (key: string, value: string) => t(`fields.${key}.options.${value}`);
   const fieldGroups = useMemo(() => {
     const basic: FieldConfig[] = sport === "DEFAULT" ? [
-      { key: "weight", label: t("fields.weight.label"), value: profile.weight, kind: "number", unit: "kg", min: 20, max: 400, step: 0.1 },
+      { key: "weight", label: t("fields.weight.label"), value: profile.weight, kind: "number", unit: "kg", min: 20, max: 300, step: 0.1 },
       { key: "height", label: t("fields.height.label"), value: profile.height, kind: "number", unit: "cm", min: 80, max: 260, step: 0.1 },
       { key: "birthDate", label: t("fields.birthDate.label"), value: profile.birthDate, kind: "date" },
       { key: "gender", label: t("fields.gender.label"), value: profile.gender, kind: "single", options: ["male", "female", "other"].map((value) => ({ value, label: option("gender", value) })) },
@@ -128,9 +133,12 @@ export function MobileProfilePanel() {
       { key: "wPrime", label: "W′", value: profile.wPrime, kind: "number", unit: "J", min: 1, max: 200000 },
       { key: "Pmax", label: "Pmax", value: profile.Pmax, kind: "number", unit: "W", min: 1, max: 5000 },
     ] : [];
+    // The composed profile returns m/s. The history API accepts pace seconds.
+    const paceSeconds = (speed?: number) =>
+      speed && speed > 0 ? Math.round((sport === "SWIM" ? 100 : 1000) / speed) : undefined;
     const pace: FieldConfig[] = sport === "RUN" || sport === "SWIM" ? [
-      { key: "cs", label: `CS /${sport === "SWIM" ? "100m" : "km"}`, value: profile.cs, kind: "number", unit: "s", min: 1 },
-      { key: "tp", label: `TP /${sport === "SWIM" ? "100m" : "km"}`, value: profile.tp, kind: "number", unit: "s", min: 1 },
+      { key: "cs", label: `CS /${sport === "SWIM" ? "100m" : "km"}`, value: paceSeconds(profile.cs), kind: "number", unit: "s", min: 1 },
+      { key: "tp", label: `TP /${sport === "SWIM" ? "100m" : "km"}`, value: paceSeconds(profile.tp), kind: "number", unit: "s", min: 1 },
     ] : [];
     const models: FieldConfig[] = [
       { key: "heartRateZoneModel", label: t("fields.heartRateZoneModel.label"), value: profile.heartRateZoneModel ?? "MHR", kind: "single", options: [
@@ -155,20 +163,25 @@ export function MobileProfilePanel() {
     return { basic, heart, power, pace, models };
   }, [profile, sport, t]);
 
-  const save = async () => {
-    if (!editing) return;
+  const canSave = !pending && (editing?.kind === "multi" || Boolean(draft.trim()));
+  const save = () => {
+    if (!editing || !canSave) return;
+    const onSuccess = () => setEditing(current => current === editing ? null : current);
+    if (isProfileMetric(editing.key)) {
+      metric.mutate({ key: editing.key, value: draft.trim() }, { onSuccess });
+      return;
+    }
     let value: string | number | string[] = draft.trim();
     if (editing.kind === "number") value = Number(draft);
     if (editing.kind === "multi") value = multiDraft;
-    await update.mutateAsync({ [editing.key]: value } as Partial<UserProfile>);
-    setEditing(null);
+    update.mutate({ [editing.key]: value }, { onSuccess });
   };
 
   if (profileQuery.isLoading) {
     return <div className="mx-4 h-[420px] animate-pulse rounded-surface bg-muted" />;
   }
   if (profileQuery.isError) {
-    return <button type="button" onClick={() => void profileQuery.refetch()} className="min-h-[260px] w-full px-6 text-mobile-body text-red-500">{t("loadError")}</button>;
+    return <button type="button" onClick={() => void profileQuery.refetch()} className="min-h-[260px] w-full px-6 text-mobile-body text-destructive">{t("loadError")}</button>;
   }
 
   return (
@@ -199,23 +212,26 @@ export function MobileProfilePanel() {
         title={editing?.label ?? ""}
       >
         {editing ? (
-          <div className="flex min-h-[calc(96dvh-5rem)] flex-col pb-6">
+          <form onSubmit={(event) => { event.preventDefault(); save(); }} className="flex min-h-[calc(96dvh-5rem)] flex-col pb-6">
             {editing.kind === "single" || editing.kind === "multi" ? (
               <MobileGroupedList>
                 {editing.options?.map((item) => {
                   const selected = editing.kind === "multi" ? multiDraft.includes(item.value) : draft === item.value;
                   return (
-                    <button key={item.value} type="button" onClick={() => editing.kind === "multi" ? setMultiDraft((current) => current.includes(item.value) ? current.filter((value) => value !== item.value) : [...current, item.value]) : setDraft(item.value)} className="flex min-h-[52px] w-full items-center gap-3 px-4 text-left">
-                      <span className="flex-1 text-mobile-subtitle">{item.label}</span>{selected ? <HugeIcon icon={Tick02Icon} className="size-4 text-emerald-600" /> : <span className="size-4" />}
+                    <button key={item.value} type="button" disabled={pending} onClick={() => editing.kind === "multi" ? setMultiDraft((current) => current.includes(item.value) ? current.filter((value) => value !== item.value) : [...current, item.value]) : setDraft(item.value)} className="flex min-h-[52px] w-full items-center gap-3 px-4 text-left">
+                      <span className="flex-1 text-mobile-subtitle">{item.label}</span>{selected ? <HugeIcon icon={Tick02Icon} className="size-4 text-primary" /> : <span className="size-4" />}
                     </button>
                   );
                 })}
               </MobileGroupedList>
             ) : (
               <section className="space-y-2">
-                <label className="px-1 text-mobile-caption font-medium text-muted-foreground">{editing.label}</label>
+                <label htmlFor={inputId} className="px-1 text-mobile-caption font-medium text-muted-foreground">{editing.label}</label>
                 <div className="flex min-h-[58px] items-center rounded-surface bg-card px-4">
                   <input
+                    id={inputId}
+                    disabled={pending}
+                    required
                     autoFocus
                     type={editing.kind === "number" ? "number" : editing.kind === "date" ? "date" : "text"}
                     value={draft}
@@ -229,10 +245,10 @@ export function MobileProfilePanel() {
                 </div>
               </section>
             )}
-            <button type="button" disabled={update.isPending || (editing.kind === "multi" ? false : !draft.trim())} onClick={() => void save()} className="mt-auto min-h-12 w-full rounded-control-lg bg-zinc-900 text-mobile-subtitle font-semibold text-white disabled:opacity-45 dark:bg-zinc-100 dark:text-zinc-900">
-              {update.isPending ? labels.saving : labels.save}
+            <button type="submit" disabled={!canSave} className="mt-auto min-h-12 w-full rounded-control-lg bg-primary text-mobile-subtitle font-semibold text-primary-foreground disabled:opacity-45">
+              {pending ? labels.saving : labels.save}
             </button>
-          </div>
+          </form>
         ) : null}
       </MobileSheet>
     </>

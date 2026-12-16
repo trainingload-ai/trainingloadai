@@ -29,6 +29,7 @@ import { queryKeys } from "@/lib/query-keys";
 import { useStore } from "@/lib/store";
 import { resolveActivityDisplayTimezone } from "@/lib/user-timezone";
 import { getLocalizedActivityTitle } from "@/lib/activity-title";
+import { MobileActivitySkeleton } from "./MobileActivitySkeleton";
 import { MobileActivityMapHero } from "./MobileActivityMapHero";
 import { getActivityDetailState } from "@shared/activity-detail";
 import { getThirdPartyProviderName } from "@deployment/provider-presentation";
@@ -41,12 +42,7 @@ const ActivityDetailAnalysis = dynamic(
       (module) => module.ActivityDetailContent,
     ),
   {
-    loading: () => (
-      <div
-        role="status"
-        className="h-24 animate-pulse rounded-control bg-surface"
-      />
-    ),
+    loading: () => <MobileActivitySkeleton />,
   },
 );
 const RPE_STARS = [2, 4, 6, 8, 10] as const;
@@ -514,14 +510,7 @@ export function MobileActivityDetailSheetContent({
         <GenericActivityDataNotice activity={activity} />
 
         {showAnalysis && getActivityDetailState(activity).canShowEnhancedDetail ? (
-          <Suspense
-            fallback={
-              <div
-                role="status"
-                className="h-24 animate-pulse rounded-control bg-surface"
-              />
-            }
-          >
+          <Suspense fallback={<MobileActivitySkeleton />}>
             <ActivityDetailAnalysis
               key={activityId}
               activity={activity}

@@ -327,7 +327,7 @@ export function CoachHistoryFullPage({
               placeholder={sidebarT("searchChatsPlaceholder")}
               aria-label={sidebarT("searchChats")}
               maxLength={120}
-              className="min-w-0 flex-1 bg-transparent text-sm text-foreground outline-none placeholder:text-muted-foreground [&::-webkit-search-cancel-button]:hidden"
+              className="min-w-0 flex-1 bg-transparent text-base pc:text-sm text-foreground outline-none placeholder:text-muted-foreground [&::-webkit-search-cancel-button]:hidden"
             />
             {searchInput ? (
               <button

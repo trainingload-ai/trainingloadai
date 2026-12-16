@@ -1987,7 +1987,7 @@ export function StructuredWorkoutBuilder({
                   });
                 }
               }}
-              className="h-8 w-20 rounded-control bg-card text-body tabular-nums"
+              className="h-8 w-20 rounded-control bg-card tabular-nums"
             />
             <Select
               value={resolvedPoolUnit}

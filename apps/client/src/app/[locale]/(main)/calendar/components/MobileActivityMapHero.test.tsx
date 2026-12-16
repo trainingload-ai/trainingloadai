@@ -1,24 +1,32 @@
 import React from "react";
-import { render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { MobileActivityMapHero } from "./MobileActivityMapHero";
 
 const layerState = vi.hoisted(() => ({
   value: {
-    data: undefined as
-      | undefined
-      | { center: [number, number]; maps: Array<{ polyline: string }> },
+    data: undefined as undefined | { center: [number, number]; maps: Array<{ polyline: string }> },
     isLoading: false,
   },
 }));
 const useActivityLayerMock = vi.hoisted(() => vi.fn());
 
+vi.mock("next-intl", () => ({ useTranslations: () => (key: string) => key }));
+
 vi.mock("@/lib/api", () => ({ apiFetch: vi.fn() }));
 
 vi.mock("next/dynamic", () => ({
   default: () =>
-    function MockMap({ containerId }: { containerId: string }) {
-      return <div data-testid="pc-route-map" data-container-id={containerId} />;
+    function MockMap({
+      containerId,
+      onRouteReady,
+    }: {
+      containerId: string;
+      onRouteReady: () => void;
+    }) {
+      return (
+        <div onClick={onRouteReady} data-testid="pc-route-map" data-container-id={containerId} />
+      );
     },
 }));
 
@@ -51,16 +59,15 @@ describe("MobileActivityMapHero", () => {
       <MobileActivityMapHero
         activity={{ ...activity, mapThumbnailUrl: "https://example.test/map" }}
         activityId="other-one"
-        metadata={{date:"Jul 18",source:"Source · Garmin"}} sportLabel="Other"
+        metadata={{ date: "Jul 18", source: "Source · Garmin" }}
+        sportLabel="Other"
         showMap={false}
         title="Generic workout"
       />,
     );
 
     expect(useActivityLayerMock).toHaveBeenCalledWith("other-one", false);
-    expect(screen.getByTestId("mobile-activity-map-hero")).toHaveClass(
-      "h-[180px]",
-    );
+    expect(screen.getByTestId("mobile-activity-map-hero")).toHaveClass("h-[180px]");
     expect(screen.queryByTestId("map-thumbnail")).not.toBeInTheDocument();
   });
 
@@ -69,15 +76,89 @@ describe("MobileActivityMapHero", () => {
       <MobileActivityMapHero
         activity={activity}
         activityId="run-one"
-        metadata={{date:"Jul 18",source:"Source · Garmin"}} sportLabel="Run"
+        metadata={{ date: "Jul 18", source: "Source · Garmin" }}
+        sportLabel="Run"
         title="Evening Run"
       />,
     );
 
-    expect(screen.getByTestId("mobile-activity-map-hero")).toHaveClass(
-      "h-[180px]",
-    );
+    expect(screen.getByTestId("mobile-activity-map-hero")).toHaveClass("h-[180px]");
     expect(screen.queryByTestId("pc-route-map")).not.toBeInTheDocument();
+  });
+
+  it("keeps the thumbnail until the route frame and resets on a different activity", () => {
+    const hero = (id: string) => (
+      <MobileActivityMapHero
+        activity={{ ...activity, mapThumbnailUrl: "https://example.test/map" }}
+        activityId={id}
+        metadata={{ date: "Jul 18", source: "Garmin" }}
+        sportLabel="Run"
+        title="Run"
+      />
+    );
+    layerState.value.isLoading = true;
+    const { rerender } = render(hero("one"));
+    expect(screen.getByTestId("map-thumbnail")).toBeVisible();
+    layerState.value = { data: { center: [1, 2], maps: [{ polyline: "abc" }] }, isLoading: false };
+    rerender(hero("one"));
+    expect(screen.getByTestId("map-thumbnail")).toBeVisible();
+    fireEvent.click(screen.getByTestId("pc-route-map"));
+    expect(screen.queryByTestId("map-thumbnail")).toBeNull();
+    rerender(hero("two"));
+    expect(screen.getByTestId("map-thumbnail")).toBeVisible();
+  });
+
+  it("distinguishes a pending layer, an empty result and a failed request", () => {
+    const hero = () => (
+      <MobileActivityMapHero
+        activity={activity}
+        activityId="one"
+        metadata={{ date: "Jul 18", source: "Garmin" }}
+        sportLabel="Run"
+        title="Run"
+      />
+    );
+    layerState.value.isLoading = true;
+    const { rerender } = render(hero());
+    const section = screen.getByTestId("mobile-activity-map-hero");
+    expect(section).toHaveAttribute("data-map-state", "loading");
+    expect(section.querySelector('[data-slot="skeleton"]')).toBeVisible();
+    layerState.value.isLoading = false;
+    rerender(hero());
+    expect(section).toHaveAttribute("data-map-state", "empty");
+    expect(screen.getByText("map · noData")).toBeVisible();
+    const refetch = vi.fn();
+    Object.assign(layerState.value, { isError: true, refetch });
+    rerender(hero());
+    fireEvent.click(screen.getByRole("button", { name: /retry/ }));
+    expect(refetch).toHaveBeenCalled();
+  });
+
+  it("offers a compact retry if the renderer never paints and can recover", () => {
+    vi.useFakeTimers();
+    try {
+      layerState.value = {
+        data: { center: [1, 2], maps: [{ polyline: "abc" }] },
+        isLoading: false,
+      };
+      render(
+        <MobileActivityMapHero
+          activity={activity}
+          activityId="run-one"
+          metadata={{ date: "Jul 18", source: "Garmin" }}
+          sportLabel="Run"
+          title="Run"
+        />,
+      );
+      const section = screen.getByTestId("mobile-activity-map-hero");
+      act(() => { vi.advanceTimersByTime(15_000); });
+      expect(section).toHaveClass("h-[180px]");
+      fireEvent.click(screen.getByRole("button", { name: /retry/ }));
+      fireEvent.click(screen.getByTestId("pc-route-map"));
+      expect(section).toHaveAttribute("data-map-state", "ready");
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("renders the reusable PC route map in the tall mobile hero", () => {
@@ -93,7 +174,8 @@ describe("MobileActivityMapHero", () => {
       <MobileActivityMapHero
         activity={activity}
         activityId="run-one"
-        metadata={{date:"Jul 18",source:"Source · Garmin"}} sportLabel="Run"
+        metadata={{ date: "Jul 18", source: "Source · Garmin" }}
+        sportLabel="Run"
         title="Evening Run"
       />,
     );
@@ -116,7 +198,8 @@ it("keeps an embedded activity header concise when no route exists", () => {
     <MobileActivityMapHero
       activity={activity}
       activityId="run-one"
-      metadata={{date:"Jul 18",source:"Source · Garmin"}} sportLabel="Run"
+      metadata={{ date: "Jul 18", source: "Source · Garmin" }}
+      sportLabel="Run"
       title="Evening Run"
       compact
     />,

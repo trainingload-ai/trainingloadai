@@ -38,7 +38,7 @@ export function PromptInputTextarea({
   return (
     <textarea
       name="message"
-      className={cn("field-sizing-content max-h-48 min-h-6", className)}
+      className={cn("field-sizing-content max-h-48 min-h-6 text-base pc:text-body", className)}
       {...props}
       onCompositionStart={(event) => {
         composing.current = true;

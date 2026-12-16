@@ -169,7 +169,7 @@ export function MobileBestDistancePanel() {
               aria-label={t("title")}
               value={sport}
               onChange={(event) => selectSport(event.target.value as MetricsSport)}
-              className="absolute inset-0 opacity-0"
+              className="absolute inset-0 text-base opacity-0"
             >
               <option value="RUN">{activityT("run")}</option>
               <option value="CYCLING">{activityT("cycling")}</option>
@@ -210,7 +210,7 @@ export function MobileBestDistancePanel() {
         </MobileGroupedList>
       ) : performance.isError ? (
         <MobileGroupedList>
-          <button type="button" onClick={() => void performance.refetch()} className="min-h-[180px] w-full text-mobile-body text-red-500">{t("loading")}</button>
+          <button type="button" onClick={() => void performance.refetch()} className="min-h-[180px] w-full text-mobile-body text-destructive">{t("loading")}</button>
         </MobileGroupedList>
       ) : records.length && active ? (
         <>
@@ -222,10 +222,10 @@ export function MobileBestDistancePanel() {
               <div className="p-4">
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0 flex-1">
-                    <p className="text-mobile-caption font-medium text-emerald-600">{labelFor(active)} · {mode === "time" ? labels.completedDistance : labels.completedTime}</p>
+                    <p className="text-mobile-caption font-medium text-brand-text">{labelFor(active)} · {mode === "time" ? labels.completedDistance : labels.completedTime}</p>
                     <p className="mt-2 text-metric font-semibold tabular-nums">{mode === "time" ? formatDistance(records[0].distanceM) : formatDuration(records[0].timeSec)}</p>
                   </div>
-                  <span className="grid size-12 place-items-center rounded-full bg-emerald-500/10"><HugeIcon icon={TrophyIcon} className="size-[22px] text-emerald-600" /></span>
+                  <span className="grid size-12 place-items-center rounded-full bg-muted"><HugeIcon icon={TrophyIcon} className="size-[22px] text-brand-text" /></span>
                 </div>
                 <div className="mt-4 flex items-center justify-between gap-3 pt-3 text-mobile-control text-muted-foreground">
                   <span>{records[0].activityTime ? new Intl.DateTimeFormat(locale, { year: "numeric", month: "short", day: "numeric" }).format(new Date(records[0].activityTime)) : "--"}</span>
@@ -258,7 +258,7 @@ export function MobileBestDistancePanel() {
                     {record.activityId ? <HugeIcon icon={ArrowRight01Icon} className="size-[13px] text-muted-foreground/45" /> : null}
                   </div>
                 );
-                return record.activityId ? <Link key={`${record.rank}-${record.activityId}`} href={`/activities/${record.activityId}`}>{row}</Link> : <div key={`${record.rank}-${record.activityTime}`}>{row}</div>;
+                return record.activityId ? <Link key={`${record.rank}-${record.activityId}`} href={`/activities/${record.activityId}`} data-tap-feedback="false" className="block w-full active:bg-muted">{row}</Link> : <div key={`${record.rank}-${record.activityTime}`}>{row}</div>;
               })}
             </MobileGroupedList>
           </section>

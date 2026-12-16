@@ -777,7 +777,7 @@ export function WorkoutEditorSheet({
         }}
         placeholder={t("fields.notes.placeholder")}
         className={cn(
-          "min-h-0 w-full resize-none overflow-y-auto rounded-control bg-input-surface px-3 py-2 text-body focus-visible:ring-2 focus-visible:ring-ring",
+          "min-h-0 w-full resize-none overflow-y-auto rounded-control bg-input-surface px-3 py-2 focus-visible:ring-2 focus-visible:ring-ring",
           panelLayout ? "h-24 flex-1" : "h-28 pc:h-32",
         )}
         readOnly={readOnly}
@@ -1163,7 +1163,7 @@ export function WorkoutEditorSheet({
                           spellCheck={false}
                           autoCapitalize="none"
                           autoCorrect="off"
-                          className="min-h-48 resize-none rounded-none bg-transparent px-4 py-3 font-mono text-body leading-6 shadow-none placeholder:font-mono focus-visible:ring-0 dark:bg-transparent"
+                          className="min-h-48 resize-none rounded-none bg-transparent px-4 py-3 font-mono leading-6 shadow-none placeholder:font-mono focus-visible:ring-0 dark:bg-transparent"
                         />
                       </div>
                     </section>
@@ -1280,7 +1280,7 @@ export function WorkoutEditorSheet({
                     }}
                     placeholder={t("fields.rules.placeholder")}
                     style={panelLayout ? { paddingBottom } : undefined}
-                    className="box-border h-full min-h-0 w-full flex-1 resize-none rounded-none bg-transparent px-3 py-3 text-body shadow-none placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-0 disabled:opacity-50"
+                    className="box-border h-full min-h-0 w-full flex-1 resize-none rounded-none bg-transparent px-3 py-3 shadow-none placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-0 disabled:opacity-50"
                     readOnly={readOnly}
                     disabled={readOnly}
                   />

@@ -270,7 +270,7 @@ function CompactSortableSectionCard({
               onChange={(event) =>
                 workbench.renameSection(column, section.id, event.target.value)
               }
-              className="h-9 min-w-0 flex-1 rounded-control bg-transparent px-1 text-body font-semibold text-foreground placeholder:text-muted-foreground transition-colors hover:bg-card/60 focus:bg-card focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              className="h-9 min-w-0 flex-1 rounded-control bg-transparent px-1 text-base pc:text-body font-semibold text-foreground placeholder:text-muted-foreground transition-colors hover:bg-card/60 focus:bg-card focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             />
 
             <div className="flex shrink-0 items-center gap-1">
@@ -407,7 +407,7 @@ function MobileEditorColumnPane({
           onChange={(event) => setNewSectionTitle(event.target.value)}
           placeholder={t("newSectionPlaceholder")}
           aria-label={t("newSectionPlaceholder")}
-          className="h-10 min-w-0 flex-1 rounded-control bg-card px-3 text-body text-foreground placeholder:text-muted-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className="h-10 min-w-0 flex-1 rounded-control bg-card px-3 text-base pc:text-body text-foreground placeholder:text-muted-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         />
         <Button
           type="submit"

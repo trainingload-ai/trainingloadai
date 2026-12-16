@@ -2,6 +2,7 @@
 
 import {
   Bicycle01Icon,
+  Delete02Icon,
   Dumbbell01Icon,
   Route02Icon,
   RunningShoesIcon,
@@ -195,77 +196,36 @@ function ActivityMasonryTile({
 }) {
   const t = useTranslations("MobileApp.meDashboard");
   const tActivityTitle = useTranslations("ActivityTitle");
-  const press = useRef<{
-    timer: ReturnType<typeof setTimeout>;
-    x: number;
-    y: number;
-  } | null>(null);
-  const suppressClick = useRef(false);
-  useEffect(
-    () => () => {
-      if (press.current) clearTimeout(press.current.timer);
-    },
-    [],
-  );
-  const clearPress = () => {
-    if (press.current) clearTimeout(press.current.timer);
-    press.current = null;
-  };
-  const onPointerDown = (event: ReactPointerEvent<HTMLAnchorElement>) => {
-    clearPress();
-    suppressClick.current = false;
-    press.current = {
-      x: event.clientX,
-      y: event.clientY,
-      timer: setTimeout(() => {
-        suppressClick.current = true;
-        onDeleteRequest(activity);
-      }, 360),
-    };
-  };
-  const onPointerMove = (event: ReactPointerEvent<HTMLAnchorElement>) => {
-    if (
-      press.current &&
-      (Math.abs(event.clientX - press.current.x) > 10 ||
-        Math.abs(event.clientY - press.current.y) > 10)
-    ) {
-      clearPress();
-    }
-  };
-
+  const title = getLocalizedActivityTitle(activity, tActivityTitle, t("untitled"));
   return (
-    <Link
-      href={`/activities/${activity.hashId || activity.id}`}
-      onPointerDown={onPointerDown}
-      onPointerMove={onPointerMove}
-      onPointerUp={clearPress}
-      onPointerCancel={clearPress}
-      onContextMenu={(event) => {
-        event.preventDefault();
-        clearPress();
-        suppressClick.current = true;
-        onDeleteRequest(activity);
-      }}
-      onClick={(event) => {
-        if (!suppressClick.current) return;
-        event.preventDefault();
-        suppressClick.current = false;
-      }}
-      className="mb-3 block touch-pan-y rounded-surface bg-muted/85 p-2 transition-opacity active:opacity-70"
-    >
-      <ActivityThumbnail activity={activity} masonry tall={tall} />
-      <span className="mt-2 line-clamp-2 block text-mobile-control font-semibold leading-5">
-        {getLocalizedActivityTitle(activity, tActivityTitle, t("untitled"))}
-      </span>
-      <span className="mt-1 line-clamp-2 block text-mobile-caption text-muted-foreground">
-        <ActivityMeta activity={activity} date={date} sportLabel={sportLabel} />
-      </span>
-      {isThirdPartyProviderLogo(activity.primaryProvider) ? (
-        <span className="mt-1 flex min-w-0 items-center">
-          <ActivityProviderIcon provider={activity.primaryProvider} />
+    <div className="relative mb-3 rounded-surface bg-card text-card-foreground">
+      <Link
+        href={`/activities/${activity.hashId || activity.id}`}
+        className="block rounded-surface p-2 active:bg-muted"
+        data-tap-feedback="false"
+      >
+        <ActivityThumbnail activity={activity} masonry tall={tall} />
+        <span className="mt-2 line-clamp-2 block text-mobile-control font-semibold leading-5">
+          {title}
         </span>
-      ) : null}
-    </Link>
+        <span className="mt-1 line-clamp-2 block text-mobile-caption text-muted-foreground">
+          <ActivityMeta activity={activity} date={date} sportLabel={sportLabel} />
+        </span>
+        {isThirdPartyProviderLogo(activity.primaryProvider) ? (
+          <span className="mt-1 flex min-w-0 items-center">
+            <ActivityProviderIcon provider={activity.primaryProvider} />
+          </span>
+        ) : null}
+      </Link>
+      <button
+        type="button"
+        aria-label={`${t("delete")} · ${title}`}
+        onClick={() => onDeleteRequest(activity)}
+        className="absolute right-2 top-2 grid size-11 place-items-center rounded-full bg-card text-destructive active:bg-muted"
+      >
+        <HugeIcon icon={Delete02Icon} className="size-5" aria-hidden="true" />
+      </button>
+    </div>
   );
 }
 
@@ -284,6 +244,7 @@ export function ActivityList({
   onDeleteRequest: (activity: V2ActivityListItem) => void;
   sportLabel: (activity: V2ActivityListItem) => string;
 }) {
+  const [openId, setOpenId] = useState<V2ActivityListItem["id"] | null>(null);
   return (
     <div className="space-y-2">
       {items.map((activity) => (
@@ -291,6 +252,8 @@ export function ActivityList({
           key={`${activity.id}-${activity.hashId}`}
           activity={activity}
           date={date}
+          open={openId === activity.id}
+          setOpenId={setOpenId}
           loadLabel={loadLabel}
           number={number}
           onDeleteRequest={onDeleteRequest}
@@ -301,8 +264,12 @@ export function ActivityList({
   );
 }
 
+const DELETE_WIDTH = 80;
+
 function ActivityListRow({
   activity,
+  open,
+  setOpenId,
   date,
   loadLabel,
   number,
@@ -310,6 +277,8 @@ function ActivityListRow({
   sportLabel,
 }: {
   activity: V2ActivityListItem;
+  open: boolean;
+  setOpenId: (id: V2ActivityListItem["id"] | null) => void;
   date: Intl.DateTimeFormat;
   loadLabel: string;
   number: Intl.NumberFormat;
@@ -318,65 +287,101 @@ function ActivityListRow({
 }) {
   const t = useTranslations("MobileApp.meDashboard");
   const tActivityTitle = useTranslations("ActivityTitle");
-  const [offset, setOffset] = useState(0);
+  const [dragOffset, setDragOffset] = useState<number | null>(null);
+  const offset = dragOffset ?? (open ? -DELETE_WIDTH : 0);
+  const suppressClick = useRef(false);
   const swipe = useRef<{
     id: number;
     x: number;
     y: number;
-    moved: boolean;
+    initial: number;
+    current: number;
   } | null>(null);
+
   const onPointerDown = (event: ReactPointerEvent<HTMLAnchorElement>) => {
+    if (event.isPrimary === false || event.button !== 0) return;
+    suppressClick.current = false;
+    if (!open) setOpenId(null);
     swipe.current = {
       id: event.pointerId,
       x: event.clientX,
       y: event.clientY,
-      moved: false,
+      initial: offset,
+      current: offset,
     };
   };
   const onPointerMove = (event: ReactPointerEvent<HTMLAnchorElement>) => {
     const start = swipe.current;
     if (!start || start.id !== event.pointerId) return;
     const dx = event.clientX - start.x;
-    const dy = Math.abs(event.clientY - start.y);
-    if (dy > Math.abs(dx)) return;
-    if (Math.abs(dx) > 6) start.moved = true;
-    setOffset(Math.max(-80, Math.min(0, dx)));
+    const dy = event.clientY - start.y;
+    if (!suppressClick.current) {
+      if (Math.max(Math.abs(dx), Math.abs(dy)) < 6) return;
+      if (Math.abs(dy) > Math.abs(dx)) {
+        swipe.current = null;
+        return;
+      }
+      event.currentTarget.setPointerCapture(event.pointerId);
+      suppressClick.current = true;
+    }
+    start.current = Math.max(-DELETE_WIDTH, Math.min(0, start.initial + dx));
+    setDragOffset(start.current);
   };
-  const finishSwipe = () => {
-    const moved = swipe.current?.moved === true;
-    swipe.current = moved ? { ...swipe.current!, moved: true } : null;
-    setOffset((current) => (current < -42 ? -80 : 0));
+  const finishSwipe = (event: ReactPointerEvent<HTMLAnchorElement>) => {
+    const start = swipe.current;
+    if (!start || start.id !== event.pointerId) return;
+    if (event.type === "pointerup" && suppressClick.current) {
+      setOpenId(start.current < -DELETE_WIDTH / 2 ? activity.id : null);
+    }
+    swipe.current = null;
+    setDragOffset(null);
   };
 
   return (
-    <div className="relative overflow-hidden rounded-surface bg-red-500">
+    <div className="relative overflow-hidden rounded-surface bg-card">
       <button
         type="button"
         onClick={() => {
-          setOffset(0);
+          setOpenId(null);
           onDeleteRequest(activity);
         }}
         aria-label={t("delete")}
-        aria-hidden={offset === 0}
-        tabIndex={offset < 0 ? 0 : -1}
-        className="absolute inset-y-0 right-0 flex w-20 items-center justify-center text-mobile-body font-semibold text-white active:bg-red-600"
+        aria-hidden={!open}
+        tabIndex={open ? 0 : -1}
+        data-tap-feedback="false"
+        className={cn(
+          "absolute inset-y-0 right-0 flex w-20 items-center justify-center bg-destructive text-mobile-body font-semibold text-destructive-foreground active:opacity-80",
+          offset === 0 && "invisible pointer-events-none motion-safe:transition-[visibility] motion-safe:duration-200",
+        )}
       >
         {t("delete")}
       </button>
       <Link
         href={`/activities/${activity.hashId || activity.id}`}
+        data-tap-feedback="false"
+        draggable={false}
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
         onPointerUp={finishSwipe}
         onPointerCancel={finishSwipe}
-        onClick={(event) => {
-          if (swipe.current?.moved || offset < 0) {
-            event.preventDefault();
-            setOffset(0);
-          }
-          swipe.current = null;
+        onKeyDown={(event) => {
+          suppressClick.current = false;
+          if (event.key === "Delete") onDeleteRequest(activity);
+          if (event.key === "Escape") setOpenId(null);
         }}
-        className="relative flex min-h-[82px] touch-pan-y items-center gap-3 bg-white px-3 py-3 transition-transform duration-200 active:bg-zinc-100 dark:bg-zinc-900 dark:active:bg-zinc-800"
+        onClick={(event) => {
+          if (suppressClick.current) {
+            event.preventDefault();
+            suppressClick.current = false;
+          } else if (open) {
+            event.preventDefault();
+            setOpenId(null);
+          }
+        }}
+        className={cn(
+          "relative flex min-h-[82px] touch-pan-y touch-pinch-zoom items-center gap-3 bg-card px-3 py-3 text-card-foreground active:bg-muted",
+          dragOffset === null && "transition-transform duration-200 motion-reduce:transition-none",
+        )}
         style={{ transform: `translate3d(${offset}px, 0, 0)` }}
       >
         <ActivityThumbnail activity={activity} />

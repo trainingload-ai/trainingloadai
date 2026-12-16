@@ -756,7 +756,7 @@ export function CalendarWorkoutInspector({
                       rows={2}
                       aria-label={t("writeComment")}
                       placeholder={zh ? "写评论…" : "Write a comment…"}
-                      className="min-h-[38px] flex-1 resize-none bg-transparent px-1 text-xs text-foreground placeholder:text-muted-foreground focus:outline-none"
+                      className="min-h-[38px] flex-1 resize-none bg-transparent px-1 text-base pc:text-xs text-foreground placeholder:text-muted-foreground focus:outline-none"
                     />
                     <Button
                       type="button"

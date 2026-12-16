@@ -71,7 +71,6 @@ export function MobileMeDashboard() {
     overviewLoading,
     refresh,
     requestDelete,
-    requestDeleteMenu,
     setLayout,
     setMetric,
     setSport,
@@ -258,7 +257,7 @@ export function MobileMeDashboard() {
                 <ActivityMasonry
                   items={feedItems}
                   date={date}
-                  onDeleteRequest={requestDeleteMenu}
+                  onDeleteRequest={requestDelete}
                   sportLabel={sportLabel}
                 />
               ) : (
