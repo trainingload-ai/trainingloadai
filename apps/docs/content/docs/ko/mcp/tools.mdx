@@ -23,10 +23,10 @@ Managed 서버 기능 카탈로그에서 자동 생성되었습니다. 모든 �
 | `get_connection_status` | 기본 | List this connection’s scopes and catalog version. Provider details require profile:read. | — |
 | `get_updates` | 기본 | Read committed changes in order across authorized sections. Pass cursor to continue a page or resume from the final checkpointCursor, or pass since for a baseline window summary. Sections default to all authorized scopes; delivery requires both plan:read and profile:read. Deleted records omit private text. Follow nextCursor until null, then store checkpointCursor for the next check-in. On RESET_REQUIRED, restart without a cursor. | `activity:read` 또는 `training:read` 또는 `plan:read` 또는 `health:read` 또는 `memory:read` 또는 `competition:read` |
 | `preview_workouts` | 기본 | Read only. Use typed workout IDs and revisions from read_calendar. For an ambiguous move supply fromDate and optionally name, then ask which candidate. Add or replace a full prescription with workoutText. Ask local or only before any change. Only requires profile:read and exact connection IDs, never provider names. Read all pages with unchanged filters. No approval, save or delivery. | `plan:read` |
-| `propose_calendar_change` | 기본 | Submit a reviewable batch of workout moves, updates, additions, or day markers with explicit delivery intent (local or only exact connection IDs). Server recomputes conflicts and conversion losses. Reuse requestKey only for identical retries. Show reviewUrl to the user. Only the signed-in athlete can approve on site. Pending means unsaved. | `plan:read` `plan:propose` |
-| `propose_memory_change` | 기본 | Read athlete memory first. Request a one-line edit in a unique section. Use the exact original line for before. Reuse requestKey only for identical retries. Show reviewUrl to the user. Only the signed-in athlete can approve on site. Pending means unsaved. | `memory:read` `memory:propose` |
-| `propose_delivery` | 기본 | Submit a reviewable send or withdraw request for existing saved workouts using exact workoutIds, matching revisions, and exact connection IDs (never provider names). Send and withdraw are reviewed separately. Withdraw keeps the local workout and suppresses automatic re-sync. Reuse requestKey only for identical retries. Show reviewUrl to the user. Only the signed-in athlete can approve on site. | `plan:read` `profile:read` `delivery:propose` |
-| `get_change_status` | 기본 | Check a memory, calendar, or delivery change from this same authorization. Only applied with a receipt means saved; platform acceptance never confirms watch receipt without device evidence. | `memory:read` 또는 `plan:read` |
+| `apply_calendar_change` | 기본 | Show the exact diff and targets in chat and get explicit user confirmation first. Applies a batch of workout moves, updates, additions, or day markers in one transaction with explicit delivery intent (local or only exact connection IDs). Server recomputes conflicts and conversion losses. Reuse requestKey only for identical retries. | `plan:read` `plan:propose` |
+| `apply_memory_change` | 기본 | Read athlete memory first, show the exact one-line diff in chat, and get explicit user confirmation before calling. Applies a version-checked one-line section edit directly to athlete.md and returns a receipt with the new version. Use the exact original line for before. Reuse requestKey only for identical retries. | `memory:read` `memory:propose` |
+| `apply_delivery` | 기본 | Confirm target workouts and exact connection IDs (never provider names) with the user in chat first. Directly queues send or withdraw for existing saved workouts using matching revisions. Withdraw keeps the local workout and suppresses automatic re-sync. Reuse requestKey only for identical retries. Platform acceptance never confirms watch receipt. | `plan:read` `profile:read` `delivery:propose` |
+| `get_change_status` | 기본 | Check a memory, calendar, or delivery change receipt from this same authorization. Only applied with a receipt means saved; platform acceptance never confirms watch receipt without device evidence. | `memory:read` 또는 `plan:read` |
 | `analyze_intervals` | 확장 | Use original non-GPS samples in non-overlapping elapsed-second windows. Metric power (W), heartRate (bpm) or pace (s/km). Rules above or below a threshold for minSeconds count whole events by start. Drift is second-half minus first-half mean. Partial coverage cannot establish total event counts. Continue nextCursor without changing filters. | `activity:read` |
 | `compare_activities` | 확장 | Compare indexed laps, matched distances in meters within 3%, or linked plan steps (also needs plan:read). Explicit exclusions remove groups. Check missing laps, targets and comparableGroups before comparing pace standard deviations. Continue nextCursor without changing filters. | `activity:read` |
 | `get_strength_summary` | 확장 | Group actual sets by exercise or local week. Optional exact name or code filter. Includes warmups. Only known absolute loads contribute to volumeKg. Evidence rows explain summaries and must not be added twice. Continue nextCursor without changing filters. | `activity:read` |
@@ -4550,9 +4550,9 @@ Read only. Use typed workout IDs and revisions from read_calendar. For an ambigu
 
 </details>
 
-## `propose_calendar_change`
+## `apply_calendar_change`
 
-Submit a reviewable batch of workout moves, updates, additions, or day markers with explicit delivery intent (local or only exact connection IDs). Server recomputes conflicts and conversion losses. Reuse requestKey only for identical retries. Show reviewUrl to the user. Only the signed-in athlete can approve on site. Pending means unsaved.
+Show the exact diff and targets in chat and get explicit user confirmation first. Applies a batch of workout moves, updates, additions, or day markers in one transaction with explicit delivery intent (local or only exact connection IDs). Server recomputes conflicts and conversion losses. Reuse requestKey only for identical retries.
 
 - **카탈로그:** 기본
 - **필수 권한:** `plan:read`, `plan:propose`
@@ -5248,8 +5248,6 @@ Submit a reviewable batch of workout moves, updates, additions, or day markers w
     "deliveryMode",
     "editCount",
     "previewDigest",
-    "expiresAt",
-    "reviewUrl",
     "warnings"
   ],
   "additionalProperties": false
@@ -5258,9 +5256,9 @@ Submit a reviewable batch of workout moves, updates, additions, or day markers w
 
 </details>
 
-## `propose_memory_change`
+## `apply_memory_change`
 
-Read athlete memory first. Request a one-line edit in a unique section. Use the exact original line for before. Reuse requestKey only for identical retries. Show reviewUrl to the user. Only the signed-in athlete can approve on site. Pending means unsaved.
+Read athlete memory first, show the exact one-line diff in chat, and get explicit user confirmation before calling. Applies a version-checked one-line section edit directly to athlete.md and returns a receipt with the new version. Use the exact original line for before. Reuse requestKey only for identical retries.
 
 - **카탈로그:** 기본
 - **필수 권한:** `memory:read`, `memory:propose`
@@ -5519,9 +5517,7 @@ Read athlete memory first. Request a one-line edit in a unique section. Use the 
     "changeId",
     "status",
     "operation",
-    "baseVersion",
-    "expiresAt",
-    "reviewUrl"
+    "baseVersion"
   ],
   "additionalProperties": false
 }
@@ -5529,9 +5525,9 @@ Read athlete memory first. Request a one-line edit in a unique section. Use the 
 
 </details>
 
-## `propose_delivery`
+## `apply_delivery`
 
-Submit a reviewable send or withdraw request for existing saved workouts using exact workoutIds, matching revisions, and exact connection IDs (never provider names). Send and withdraw are reviewed separately. Withdraw keeps the local workout and suppresses automatic re-sync. Reuse requestKey only for identical retries. Show reviewUrl to the user. Only the signed-in athlete can approve on site.
+Confirm target workouts and exact connection IDs (never provider names) with the user in chat first. Directly queues send or withdraw for existing saved workouts using matching revisions. Withdraw keeps the local workout and suppresses automatic re-sync. Reuse requestKey only for identical retries. Platform acceptance never confirms watch receipt.
 
 - **카탈로그:** 기본
 - **필수 권한:** `plan:read`, `profile:read`, `delivery:propose`
@@ -5879,8 +5875,6 @@ Submit a reviewable send or withdraw request for existing saved workouts using e
     "status",
     "workoutCount",
     "targetCount",
-    "reviewUrl",
-    "expiresAt",
     "warnings"
   ],
   "additionalProperties": false
@@ -5891,7 +5885,7 @@ Submit a reviewable send or withdraw request for existing saved workouts using e
 
 ## `get_change_status`
 
-Check a memory, calendar, or delivery change from this same authorization. Only applied with a receipt means saved; platform acceptance never confirms watch receipt without device evidence.
+Check a memory, calendar, or delivery change receipt from this same authorization. Only applied with a receipt means saved; platform acceptance never confirms watch receipt without device evidence.
 
 - **카탈로그:** 기본
 - **필수 권한:** `memory:read` 또는 `plan:read`
@@ -5993,9 +5987,7 @@ Check a memory, calendar, or delivery change from this same authorization. Only 
         "changeId",
         "status",
         "operation",
-        "baseVersion",
-        "expiresAt",
-        "reviewUrl"
+        "baseVersion"
       ],
       "additionalProperties": false
     },
@@ -6342,8 +6334,6 @@ Check a memory, calendar, or delivery change from this same authorization. Only 
         "deliveryMode",
         "editCount",
         "previewDigest",
-        "expiresAt",
-        "reviewUrl",
         "warnings"
       ],
       "additionalProperties": false
@@ -6619,8 +6609,6 @@ Check a memory, calendar, or delivery change from this same authorization. Only 
         "status",
         "workoutCount",
         "targetCount",
-        "reviewUrl",
-        "expiresAt",
         "warnings"
       ],
       "additionalProperties": false
