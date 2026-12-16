@@ -7,7 +7,13 @@ import { EmailOff } from "@/components/EmailOff";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { useCallback, useRef, useState } from "react";
-import { AlertCircle, ArrowRight, Download, Loader2 } from "lucide-react";
+import {
+  AlertCircle,
+  ArrowRight,
+  CheckCircle2,
+  Download,
+  Loader2,
+} from "lucide-react";
 import type { ConverterDirection } from "@/lib/converter-directions";
 import { ConverterRelatedTools } from "@/components/ConverterRelatedTools";
 import { withLocalePath } from "@/lib/locale-url";
@@ -46,7 +52,20 @@ import {
   ConversionReviewNotice,
 } from "@/components/ConversionQualityNotice";
 import { useConversionDownload } from "@/hooks/use-conversion-download";
-import { conversionHasNoGps } from "@/lib/conversion-download";
+import {
+  conversionHasNoGps,
+  downloadConversionBlob,
+} from "@/lib/conversion-download";
+import {
+  TimelessGpxPacePanel,
+  type TimelessGpxCopy,
+} from "@/components/TimelessGpxPacePanel";
+import {
+  convertParsedTimelessGpxToFit,
+  DEFAULT_FLAT_PACE_SEC_PER_KM,
+  parseGpxForTimelessFit,
+  type ParsedTimelessGpx,
+} from "@/lib/timeless-gpx-to-fit";
 
 function parseFilenameFromContentDisposition(
   value: string | null,
@@ -71,20 +90,35 @@ export function ConverterDirectionClient({
   direction,
   relatedDirections,
   lang,
+  timelessGpxCopy,
 }: {
   direction: ConverterDirection;
   relatedDirections: ConverterDirection[];
   lang: string;
+  timelessGpxCopy?: TimelessGpxCopy;
 }) {
   const convertButtonRef = useRef<HTMLButtonElement>(null);
+  const timelessCheckIdRef = useRef(0);
   const [file, setFile] = useState<File | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [downloadName, setDownloadName] = useState<string | null>(null);
   const [trainingPlanPromptOpen, setTrainingPlanPromptOpen] = useState(false);
+  const [timelessGpx, setTimelessGpx] = useState<ParsedTimelessGpx | null>(
+    null,
+  );
+  const [isCheckingTimeless, setIsCheckingTimeless] = useState(false);
+  const [flatPaceSecPerKm, setFlatPaceSecPerKm] = useState<number>(
+    DEFAULT_FLAT_PACE_SEC_PER_KM,
+  );
+  const [paceInvalid, setPaceInvalid] = useState(false);
   const { inspection, isInspecting, inspectionError, inspectFile } =
     useTrackFileInspection();
   const tQuality = useTranslations("conversionQuality");
+  const tInspection = useTranslations("fileInspection");
+  const isGpxToFit = direction.slug === "gpx-to-fit";
+  const isTimelessGpxMode =
+    isGpxToFit && Boolean(timelessGpx?.needsSyntheticTimestamps);
   const noGps = conversionHasNoGps(inspection, direction.target);
   const {
     pending,
@@ -127,7 +161,64 @@ export function ConverterDirectionClient({
       return;
     }
 
-    if (isInspecting) return;
+    if (isTimelessGpxMode && timelessGpx) {
+      if (paceInvalid) return;
+      resetDownload();
+      setError(null);
+      setDownloadName(null);
+      setIsSubmitting(true);
+      try {
+        const result = convertParsedTimelessGpxToFit(timelessGpx, {
+          flatPaceSecPerKm,
+        });
+        const filename = `${file.name.replace(/\.[^.]+$/, "")}.fit`;
+        const blob = new Blob([result.bytes.slice().buffer], {
+          type: "application/octet-stream",
+        });
+        downloadConversionBlob(blob, filename);
+        setDownloadName(filename);
+        const successProperties = {
+          action: "convert_file",
+          conversion: direction.slug,
+          source_format: direction.source,
+          target_format: direction.target,
+          tool: "activity_file_direction_converter",
+          ...fileAnalyticsProperties(file),
+        };
+        trackToolEvent("tool_completed", toolId, {
+          action: "convert_file",
+          duration_ms: elapsedMilliseconds(startedAt),
+          source_format: direction.source,
+          output_format: direction.target,
+          ...fileAnalyticsProperties(file),
+        });
+        trackToolEvent("tool_exported", toolId, {
+          action: "convert_file",
+          export_format: direction.target,
+        });
+        trackMarketingEvent("converter_training_plan_prompt_shown", {
+          ...successProperties,
+          filename_extension: direction.target,
+        });
+        setTrainingPlanPromptOpen(true);
+      } catch (e) {
+        const message = e instanceof Error ? e.message : ui.convertFailed;
+        setError(message);
+        trackToolEvent("tool_failed", toolId, {
+          action: "convert_file",
+          duration_ms: elapsedMilliseconds(startedAt),
+          error_code: "response_invalid",
+          source_format: direction.source,
+          output_format: direction.target,
+          ...fileAnalyticsProperties(file),
+        });
+      } finally {
+        setIsSubmitting(false);
+      }
+      return;
+    }
+
+    if (isInspecting || isCheckingTimeless) return;
     if (inspectionError) {
       setError(inspectionError);
       return;
@@ -264,9 +355,14 @@ export function ConverterDirectionClient({
   }, [
     direction,
     file,
+    flatPaceSecPerKm,
     inspectionError,
+    isCheckingTimeless,
     isInspecting,
+    isTimelessGpxMode,
     lang,
+    paceInvalid,
+    timelessGpx,
     toolId,
     ui,
     noGps,
@@ -342,12 +438,40 @@ export function ConverterDirectionClient({
                     : undefined
                 }
                 onFileChange={(nextFile) => {
+                  const checkId = timelessCheckIdRef.current + 1;
+                  timelessCheckIdRef.current = checkId;
                   resetDownload();
                   setIsSubmitting(false);
                   setFile(nextFile);
                   setError(null);
                   setDownloadName(null);
                   setTrainingPlanPromptOpen(false);
+                  setTimelessGpx(null);
+                  setPaceInvalid(false);
+                  setFlatPaceSecPerKm(DEFAULT_FLAT_PACE_SEC_PER_KM);
+                  if (isGpxToFit && nextFile) {
+                    setIsCheckingTimeless(true);
+                    void nextFile
+                      .text()
+                      .then((text) => {
+                        if (timelessCheckIdRef.current !== checkId) return;
+                        const parsed = parseGpxForTimelessFit(text);
+                        setTimelessGpx(
+                          parsed?.needsSyntheticTimestamps ? parsed : null,
+                        );
+                      })
+                      .catch(() => {
+                        if (timelessCheckIdRef.current !== checkId) return;
+                        setTimelessGpx(null);
+                      })
+                      .finally(() => {
+                        if (timelessCheckIdRef.current === checkId) {
+                          setIsCheckingTimeless(false);
+                        }
+                      });
+                  } else {
+                    setIsCheckingTimeless(false);
+                  }
                   void inspectFile(nextFile);
                 }}
               />
@@ -357,13 +481,41 @@ export function ConverterDirectionClient({
                 </p>
               ) : null}
 
-              <TrackFileInspectionStatus
-                inspection={inspection}
-                isInspecting={isInspecting}
-                error={inspectionError}
-              />
+              {isTimelessGpxMode &&
+              timelessGpx &&
+              (inspectionError || (!inspection && !isInspecting)) ? (
+                <div className="flex flex-wrap items-center gap-2 text-xs">
+                  <span className="inline-flex items-center gap-1 rounded border border-emerald-300 bg-emerald-50 px-2 py-1 font-semibold text-emerald-700 dark:border-emerald-800 dark:bg-emerald-950/30 dark:text-emerald-300">
+                    <CheckCircle2 className="size-3.5" aria-hidden="true" />
+                    {tInspection("recognized", { format: "GPX" })}
+                  </span>
+                  <span className="font-mono text-neutral-500 dark:text-neutral-400">
+                    {tInspection("activity", {
+                      activities: 1,
+                      laps: 1,
+                      points: timelessGpx.pointCount,
+                    })}
+                  </span>
+                </div>
+              ) : (
+                <TrackFileInspectionStatus
+                  inspection={inspection}
+                  isInspecting={isInspecting}
+                  error={inspectionError}
+                />
+              )}
 
-              {!report ? (
+              {isTimelessGpxMode && timelessGpx && timelessGpxCopy ? (
+                <TimelessGpxPacePanel
+                  copy={timelessGpxCopy}
+                  parsed={timelessGpx}
+                  flatPaceSecPerKm={flatPaceSecPerKm}
+                  onFlatPaceChange={setFlatPaceSecPerKm}
+                  onPaceValidityChange={setPaceInvalid}
+                />
+              ) : null}
+
+              {!report && !isTimelessGpxMode ? (
                 <ConversionInputNotice
                   inspection={inspection}
                   targetFormat={direction.target}
@@ -397,11 +549,14 @@ export function ConverterDirectionClient({
                     fullWidth
                     type="button"
                     disabled={
-                      isSubmitting ||
-                      isInspecting ||
-                      Boolean(inspectionError) ||
-                      noGps ||
-                      Boolean(pending)
+                      isTimelessGpxMode
+                        ? isSubmitting || paceInvalid
+                        : isSubmitting ||
+                          isInspecting ||
+                          isCheckingTimeless ||
+                          Boolean(inspectionError) ||
+                          noGps ||
+                          Boolean(pending)
                     }
                     ref={convertButtonRef}
                     onClick={onSubmit}

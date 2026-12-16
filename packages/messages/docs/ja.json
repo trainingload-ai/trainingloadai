@@ -16773,5 +16773,19 @@
       "SWIM": "スイム",
       "STRETCHING": "モビリティ"
     }
+  },
+  "gpxToFit": {
+    "timelessNoticeTitle": "タイムスタンプのないルート GPX を検出しました",
+    "timelessNoticeBody": "このルート GPX には時刻情報が含まれていません。ウォッチやビューアーで FIT ファイルを読み込めるよう、距離と勾配に応じた現実的なペースを自動推定します。",
+    "paceLabel": "目標フラットペース",
+    "paceHint": "任意。上り・下りの現実的な通過タイムを推定するために使用します（2:30〜20:00 /km）。",
+    "paceUnitLabel": "ペース単位",
+    "unitKm": "/km",
+    "unitMi": "/mi",
+    "presetsLabel": "ペースプリセット",
+    "estimatedDuration": "推定タイム {duration}",
+    "routePoints": "{points} ポイント",
+    "invalidPace": "{min}〜{max} の範囲で M:SS 形式で入力してください。",
+    "recognizedLocal": "GPX を認識しました"
   }
 }

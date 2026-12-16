@@ -17087,5 +17087,19 @@
         "reserve": "카보넨 방식에서는 최대 심박수가 안정시 심박수보다 높아야 합니다."
       }
     }
+  },
+  "gpxToFit": {
+    "timelessNoticeTitle": "타임스탬프가 없는 경로 GPX 감지됨",
+    "timelessNoticeBody": "이 경로 GPX에는 시간 정보가 없습니다. 워치와 뷰어에서 FIT 파일을 정상적으로 불러올 수 있도록 거리와 경사도를 반영한 현실적인 페이스를 자동으로 추정합니다.",
+    "paceLabel": "목표 평지 페이스",
+    "paceHint": "선택 사항. 오르막과 내리막 구간 시간을 현실적으로 추정하는 데 사용됩니다 (2:30–20:00 /km).",
+    "paceUnitLabel": "페이스 단위",
+    "unitKm": "/km",
+    "unitMi": "/mi",
+    "presetsLabel": "빠른 페이스 프리셋",
+    "estimatedDuration": "예상 시간 {duration}",
+    "routePoints": "{points}개 포인트",
+    "invalidPace": "{min}에서 {max} 사이의 M:SS 형식으로 페이스를 입력하세요.",
+    "recognizedLocal": "GPX 인식됨"
   }
 }

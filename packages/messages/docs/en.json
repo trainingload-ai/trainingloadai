@@ -26563,5 +26563,19 @@
         "label": "Karvonen and colleagues on training heart rate"
       }
     ]
+  },
+  "gpxToFit": {
+    "timelessNoticeTitle": "Route GPX without timestamps detected",
+    "timelessNoticeBody": "No timestamps were found in this route GPX — we'll estimate realistic grade-adjusted pacing automatically so your watch and viewer accept the FIT file.",
+    "paceLabel": "Target flat pace",
+    "paceHint": "Optional. Used to estimate realistic uphill and downhill split times (2:30–20:00 /km).",
+    "paceUnitLabel": "Pace unit",
+    "unitKm": "/km",
+    "unitMi": "/mi",
+    "presetsLabel": "Quick pace presets",
+    "estimatedDuration": "Est. time {duration}",
+    "routePoints": "{points, plural, one {# point} other {# points}}",
+    "invalidPace": "Enter a pace as M:SS between {min} and {max}.",
+    "recognizedLocal": "GPX recognized"
   }
 }
