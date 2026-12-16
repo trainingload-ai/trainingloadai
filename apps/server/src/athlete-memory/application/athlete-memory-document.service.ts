@@ -5,9 +5,11 @@ import {
   ATHLETE_MEMORY_DOCUMENT_STORE,
   type AthleteMemoryDocumentStore,
   type ClearMemoryDocumentResult,
+  type MemoryDocumentRecord,
 } from './ports/athlete-memory-document-store';
 import { AthleteMemoryPreferenceService } from './athlete-memory-preference.service';
-import { validateMemoryDocument } from '../domain/memory-document';
+import { editMemorySection, type MemoryLineEdit } from '../domain/memory-section';
+import { MemoryDocumentConflictError, validateMemoryDocument } from '../domain/memory-document';
 import { emitAthleteMemoryChanged } from '../domain/athlete-memory.events';
 import type { Prisma } from '@prisma/client';
 
@@ -20,9 +22,38 @@ export class AthleteMemoryDocumentService {
     @Optional() private readonly preferences?: AthleteMemoryPreferenceService,
   ) {}
 
-  read(userId: string) {
-    return this.store.read(userId);
+  read(userId: string, tx?: Prisma.TransactionClient) {
+    return this.store.read(userId, tx);
   }
+
+  // Expiration can change the visible document without advancing its version.
+  async saveSection(
+    reviewed: MemoryDocumentRecord,
+    section: string,
+    edit: MemoryLineEdit,
+    tx: Prisma.TransactionClient,
+  ) {
+    const { userId, version } = reviewed;
+    const current = await this.read(userId, tx);
+    if (
+      version !== current.version ||
+      current.markdown !== reviewed.markdown ||
+      JSON.stringify(current.timing) !== JSON.stringify(reviewed.timing) ||
+      !(await this.isEnabled(userId, tx))
+    ) {
+      throw new MemoryDocumentConflictError('Memory document version conflict');
+    }
+    return this.store.save(
+      {
+        userId,
+        expectedVersion: version,
+        ...editMemorySection(current, section, edit),
+        preserveProvenance: true,
+      },
+      tx,
+    );
+  }
+
   pending(userId: string, excludeSourceMessageId?: string) {
     return this.store.pending(userId, excludeSourceMessageId);
   }

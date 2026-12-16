@@ -732,4 +732,37 @@ describe('Current athlete.md persistence', () => {
       }),
     ).rejects.toThrow('version conflict');
   });
+
+  it('commits a section and its timing only in the caller transaction and rejects stale retries', async () => {
+    const userId = 'athlete';
+    const original = await service.save({
+      userId,
+      expectedVersion: 1,
+      markdown: '## Goals\n- old',
+    });
+    const validUntil = '2099-01-01T00:00:00.000Z';
+    const commit = async (rollback = false) =>
+      prisma.$transaction(async (tx) => {
+        const saved = await service.saveSection(
+          original,
+          'Goals',
+          {
+            op: 'replace',
+            before: '- old',
+            after: '- new',
+            timing: { validUntil },
+          },
+          tx,
+        );
+        if (rollback) throw new Error('cancel');
+        return saved;
+      });
+    await expect(commit(true)).rejects.toThrow('cancel');
+    expect(await service.read(userId)).toMatchObject(original);
+    await expect(commit()).resolves.toMatchObject({
+      version: original.version + 1,
+      timing: [{ text: '- new', validUntil }],
+    });
+    await expect(commit()).rejects.toThrow(/version conflict/);
+  });
 });
