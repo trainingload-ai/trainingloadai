@@ -12,7 +12,10 @@ import type { Time } from "@/components/DateSelector/types";
 import { Link } from "@/i18n/navigation";
 import type { SportType } from "@/lib/store";
 import { cn } from "@/lib/utils";
+import { MobileFieldSheet } from "./MobileFieldSheet";
 import { MobileGroupedList } from "./MobileGroupedList";
+import { ProfileChoice } from "./MobileProfileChoices";
+import { MobileSegmentedControl } from "./MobileSegmentedControl";
 
 type MetricsSport = Extract<SportType, "RUN" | "CYCLING" | "SWIM">;
 type Mode = "distance" | "time";
@@ -89,7 +92,7 @@ function recordsFor(
 ): RecordItem[] {
   const normalized = String(parseTarget(option.value));
   const records: Omit<RecordItem, "rank">[] = [];
-  for (const row of data ?? []) {
+  for (const row of Array.isArray(data) ? data : []) {
     const values = row.topValues?.[option.value]
       ?? row.topValues?.[normalized]
       ?? row.topValues?.[`${normalized}s`]
@@ -133,6 +136,8 @@ export function MobileBestDistancePanel() {
   const activityT = useTranslations("activityFilter");
   const dateT = useTranslations("dateSelector");
   const [sport, setSport] = useState<MetricsSport>("RUN");
+  const [sportPickerTrigger, setSportPickerTrigger] = useState<HTMLButtonElement | null>(null);
+  const [sportDraft, setSportDraft] = useState<MetricsSport>("RUN");
   const [mode, setMode] = useState<Mode>("distance");
   const [preset, setPreset] = useState<Preset>("last60");
   const options = mode === "distance" ? DISTANCES[sport] : TIMES[sport];
@@ -156,53 +161,106 @@ export function MobileBestDistancePanel() {
     ? { current: "当前最佳", history: "历史记录", completedTime: "完成用时", completedDistance: "完成距离", emptyTitle: "暂无最佳表现", emptyDetail: `还没有 ${active ? labelFor(active) : ""} 的有效记录。`, loading: "正在加载最佳表现" }
     : { current: "Current best", history: "History", completedTime: "Completed time", completedDistance: "Completed distance", emptyTitle: "No best performance", emptyDetail: `No valid record for ${active ? labelFor(active) : ""} yet.`, loading: "Loading best performance" };
 
+  const sportOptions = useMemo(
+    () => [
+      { value: "RUN" as const, label: activityT("run") },
+      { value: "CYCLING" as const, label: activityT("cycling") },
+      { value: "SWIM" as const, label: activityT("swim") },
+    ],
+    [activityT],
+  );
+  const currentSportLabel =
+    sport === "RUN"
+      ? activityT("run")
+      : sport === "CYCLING"
+        ? activityT("cycling")
+        : activityT("swim");
+
   return (
     <div>
-      <section className="space-y-2">
-        <div className="flex items-center px-1 py-1">
-          <label className="relative min-h-[74px] w-[116px]">
-            <span className="flex h-[74px] items-center text-metric font-semibold text-visual-system-blue">
-              {sport === "RUN" ? activityT("run") : sport === "CYCLING" ? activityT("cycling") : activityT("swim")}
-              <span className="ml-1 text-mobile-control">⌃⌄</span>
-            </span>
-            <select
-              aria-label={t("title")}
-              value={sport}
-              onChange={(event) => selectSport(event.target.value as MetricsSport)}
-              className="absolute inset-0 text-base opacity-0"
-            >
-              <option value="RUN">{activityT("run")}</option>
-              <option value="CYCLING">{activityT("cycling")}</option>
-              <option value="SWIM">{activityT("swim")}</option>
-            </select>
-          </label>
-          <div className="ml-auto space-y-3">
-            <div className="grid h-8 w-[146px] grid-cols-2 rounded-control bg-muted p-1 text-mobile-control">
-              {(["distance", "time"] as Mode[]).map((value) => (
-                <button key={value} type="button" onClick={() => selectMode(value)} className={cn("rounded-xs", mode === value && "bg-background font-medium shadow-sm")}>
-                  {value === "distance" ? t("byDistance") : t("byTime")}
-                </button>
-              ))}
-            </div>
-            <div className="grid h-8 w-[204px] grid-cols-3 rounded-control bg-muted p-1 text-mobile-control">
-              {(["last60", "year", "allTime"] as Preset[]).map((value) => (
-                <button key={value} type="button" onClick={() => setPreset(value)} className={cn("rounded-xs", preset === value && "bg-background font-medium shadow-sm")}>
-                  {value === "last60" ? dateT("last60Days") : value === "year" ? dateT("thisYear") : dateT("allTime")}
-                </button>
-              ))}
-            </div>
+      <section className="space-y-3">
+        <div className="flex items-center justify-between gap-3 px-1">
+          <button
+            type="button"
+            aria-haspopup="dialog"
+            aria-label={`${t("title")} · ${currentSportLabel}`}
+            onClick={(event) => {
+              setSportDraft(sport);
+              setSportPickerTrigger(event.currentTarget);
+            }}
+            className="inline-flex min-h-11 items-center gap-1 rounded-control px-2 text-metric font-semibold text-visual-system-blue active:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            <span>{currentSportLabel}</span>
+            <span aria-hidden="true" className="text-mobile-control">⌃⌄</span>
+          </button>
+          <div className="w-[176px] shrink-0">
+            <MobileSegmentedControl<Mode>
+              label={t("byDistance")}
+              value={mode}
+              onChange={selectMode}
+              options={[
+                { value: "distance", label: t("byDistance") },
+                { value: "time", label: t("byTime") },
+              ]}
+            />
           </div>
         </div>
+        <MobileSegmentedControl<Preset>
+          label={dateT("allTime")}
+          value={preset}
+          onChange={setPreset}
+          options={[
+            { value: "last60", label: dateT("last60Days") },
+            { value: "year", label: dateT("thisYear") },
+            { value: "allTime", label: dateT("allTime") },
+          ]}
+        />
         <div className="overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           <div className="flex w-max gap-1 rounded-control bg-muted p-1">
-            {options.map((option) => (
-              <button key={option.value} type="button" onClick={() => setActiveValue(option.value)} className={cn("h-8 whitespace-nowrap rounded-xs px-3 text-mobile-caption", active?.value === option.value && "bg-background font-medium shadow-sm")}>
-                {labelFor(option)}
-              </button>
-            ))}
+            {options.map((option) => {
+              const selected = active?.value === option.value;
+              return (
+                <button
+                  key={option.value}
+                  type="button"
+                  data-tap-feedback="false"
+                  aria-pressed={selected}
+                  onClick={() => setActiveValue(option.value)}
+                  className={cn(
+                    "h-11 min-w-11 whitespace-nowrap rounded-xs px-4 text-mobile-control transition-colors motion-reduce:transition-none active:bg-primary active:text-primary-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
+                    selected
+                      ? "bg-card font-medium text-card-foreground shadow-sm dark:bg-background dark:text-foreground"
+                      : "text-muted-foreground",
+                  )}
+                >
+                  {labelFor(option)}
+                </button>
+              );
+            })}
           </div>
         </div>
       </section>
+
+      {sportPickerTrigger ? (
+        <MobileFieldSheet
+          title={t("title")}
+          trigger={sportPickerTrigger}
+          pending={false}
+          valid={Boolean(sportDraft)}
+          onCancel={() => setSportPickerTrigger(null)}
+          onSave={() => {
+            selectSport(sportDraft);
+            setSportPickerTrigger(null);
+          }}
+        >
+          <ProfileChoice
+            label={t("title")}
+            value={sportDraft}
+            options={sportOptions}
+            onChange={(next) => setSportDraft(next as MetricsSport)}
+          />
+        </MobileFieldSheet>
+      ) : null}
 
       {performance.isLoading ? (
         <MobileGroupedList>

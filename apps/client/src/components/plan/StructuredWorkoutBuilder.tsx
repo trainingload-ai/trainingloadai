@@ -48,7 +48,7 @@ import {
   SnowflakeIcon,
 } from "@hugeicons/core-free-icons";
 import { HugeIcon } from "@/components/ui/huge-icon";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import {
   countExpandedWorkoutSteps,
   createEmptyTarget,
@@ -75,7 +75,18 @@ import {
   type WorkoutSystemUnit,
 } from "@/components/plan/workout-expression-codec";
 import { useStore } from "@/lib/store";
-import { resolveUserDefaultSwimPool } from "@shared/swim-pool";
+import {
+  formatSwimPoolShortLabel,
+  parseSwimPoolLength,
+  resolveUserDefaultSwimPool,
+  SWIM_POOL_LENGTH_MAX,
+  SWIM_POOL_LENGTH_MIN,
+  SWIM_POOL_PRESETS,
+  type SwimPoolLengthUnit,
+} from "@shared/swim-pool";
+import { WheelColumn } from "@/components/ui/wheel-column";
+import { MobileFieldSheet } from "@/components/mobile-app/components/MobileFieldSheet";
+import { MobileSegmentedControl } from "@/components/mobile-app/components/MobileSegmentedControl";
 import {
   type ZoneOption,
   useStructuredWorkoutBuilderModel,
@@ -1873,6 +1884,162 @@ const RepeatCard = React.memo(function RepeatCard({
   );
 });
 
+const SWIM_POOL_WHEEL_OPTIONS = Array.from({ length: 91 }, (_, index) => 10 + index);
+
+function MobileWorkoutSwimPoolControl({
+  length,
+  unit,
+  readOnly,
+  label,
+  customLabel,
+  unitLabel,
+  onChange,
+}: {
+  length: number;
+  unit: SwimPoolLengthUnit;
+  readOnly: boolean;
+  label: string;
+  customLabel: string;
+  unitLabel: string;
+  onChange: (next: { poolLength: number; poolLengthUnit: SwimPoolLengthUnit }) => void;
+}) {
+  const locale = useLocale();
+  const zh = locale.startsWith("zh");
+  const [trigger, setTrigger] = React.useState<HTMLButtonElement | null>(null);
+  const [draftLength, setDraftLength] = React.useState(String(length));
+  const [draftUnit, setDraftUnit] = React.useState<SwimPoolLengthUnit>(unit);
+  const [manual, setManual] = React.useState(false);
+
+  const openPicker = (button: HTMLButtonElement) => {
+    setDraftLength(String(length));
+    setDraftUnit(unit);
+    setManual(!Number.isInteger(length) || length < 10 || length > 100);
+    setTrigger(button);
+  };
+
+  const parsed = parseSwimPoolLength(draftLength);
+  const wheelValue =
+    parsed !== null && Number.isInteger(parsed) && parsed >= 10 && parsed <= 100
+      ? parsed
+      : Math.max(10, Math.min(100, Math.round(parsed ?? length)));
+  const unitSuffix = draftUnit === "YARD" ? "yd" : "m";
+
+  return (
+    <>
+      <div
+        data-slot="swim-pool-length-mobile"
+        className="flex pc:hidden"
+      >
+        <button
+          type="button"
+          disabled={readOnly}
+          aria-haspopup="dialog"
+          onClick={(event) => openPicker(event.currentTarget)}
+          className="flex min-h-[52px] w-full items-center justify-between gap-3 rounded-control bg-surface px-4 py-2 text-left active:bg-muted disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        >
+          <span className="text-mobile-subtitle font-medium text-foreground">
+            {label}
+          </span>
+          <span className="inline-flex items-center gap-2 text-mobile-body font-medium tabular-nums text-muted-foreground">
+            <span>{formatSwimPoolShortLabel(length, unit)}</span>
+            <HugeIcon icon={ArrowRight01Icon} className="size-4 text-muted-foreground" aria-hidden="true" />
+          </span>
+        </button>
+      </div>
+
+      {trigger ? (
+        <MobileFieldSheet
+          title={label}
+          trigger={trigger}
+          pending={false}
+          valid={parsed !== null}
+          onCancel={() => setTrigger(null)}
+          onSave={() => {
+            if (parsed === null) return;
+            onChange({ poolLength: parsed, poolLengthUnit: draftUnit });
+            setTrigger(null);
+          }}
+        >
+          <div className="grid grid-cols-3 gap-2">
+            {SWIM_POOL_PRESETS.map((preset) => {
+              const active = parsed === preset.length && draftUnit === preset.unit;
+              return (
+                <button
+                  key={preset.label}
+                  type="button"
+                  data-tap-feedback="false"
+                  aria-pressed={active}
+                  onClick={() => {
+                    setDraftLength(String(preset.length));
+                    setDraftUnit(preset.unit);
+                    setManual(false);
+                  }}
+                  className={cn(
+                    "min-h-11 rounded-control text-mobile-body font-medium tabular-nums transition-colors motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                    active
+                      ? "bg-primary text-primary-foreground"
+                      : "bg-card text-foreground active:bg-muted",
+                  )}
+                >
+                  {preset.label}
+                </button>
+              );
+            })}
+          </div>
+          <MobileSegmentedControl<SwimPoolLengthUnit>
+            label={unitLabel}
+            value={draftUnit}
+            onChange={setDraftUnit}
+            options={[
+              { value: "METER", label: "m" },
+              { value: "YARD", label: "yd" },
+            ]}
+          />
+          <div className="space-y-2 rounded-surface bg-card px-3 py-3">
+            <div className="flex items-center justify-between gap-2 px-1">
+              <span className="text-mobile-body font-semibold tabular-nums text-foreground">
+                {parsed !== null ? formatSwimPoolShortLabel(parsed, draftUnit) : "—"}
+              </span>
+              <button
+                type="button"
+                onClick={() => setManual((current) => !current)}
+                className="min-h-11 rounded-control px-3 text-mobile-control font-medium text-foreground active:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                {manual ? (zh ? "使用滚轮" : "Use wheel") : (zh ? "自定义输入" : "Custom input")}
+              </button>
+            </div>
+            {manual ? (
+              <div className="flex items-center gap-2 rounded-control bg-muted px-3">
+                <input
+                  aria-label={customLabel}
+                  aria-invalid={parsed === null}
+                  type="number"
+                  inputMode="decimal"
+                  min={SWIM_POOL_LENGTH_MIN}
+                  max={SWIM_POOL_LENGTH_MAX}
+                  step="any"
+                  value={draftLength}
+                  onChange={(event) => setDraftLength(event.target.value)}
+                  className="h-12 min-w-0 flex-1 bg-transparent text-base tabular-nums text-foreground focus-visible:outline-none"
+                />
+                <span className="text-mobile-body text-muted-foreground">{unitSuffix}</span>
+              </div>
+            ) : (
+              <WheelColumn
+                label={customLabel}
+                value={wheelValue}
+                options={SWIM_POOL_WHEEL_OPTIONS}
+                format={(v) => `${v}${unitSuffix}`}
+                onChange={(next) => setDraftLength(String(next))}
+              />
+            )}
+          </div>
+        </MobileFieldSheet>
+      ) : null}
+    </>
+  );
+}
+
 export function StructuredWorkoutBuilder({
   sportType,
   value,
@@ -1934,10 +2101,20 @@ export function StructuredWorkoutBuilder({
       </p>
 
       {isSwimSport(sportType) && onPoolLengthChange ? (
-        <div
-          data-slot="swim-pool-length-bar"
-          className="flex flex-wrap items-center gap-2 rounded-control bg-surface px-3 py-2"
-        >
+        <>
+          <MobileWorkoutSwimPoolControl
+            length={resolvedPoolLength}
+            unit={resolvedPoolUnit}
+            readOnly={readOnly}
+            label={t("swim.poolLengthLabel")}
+            customLabel={t("swim.poolLengthCustom")}
+            unitLabel={t("swim.poolLengthUnit")}
+            onChange={onPoolLengthChange}
+          />
+          <div
+            data-slot="swim-pool-length-bar"
+            className="hidden flex-wrap items-center gap-2 rounded-control bg-surface px-3 py-2 pc:flex"
+          >
           <span className="text-caption font-medium text-muted-foreground">
             {t("swim.poolLengthLabel")}
           </span>
@@ -2013,6 +2190,7 @@ export function StructuredWorkoutBuilder({
             </Select>
           </div>
         </div>
+        </>
       ) : null}
 
       <div data-slot="workout-builder-toolbar" className="hidden shrink-0 flex-wrap items-center gap-2 pc:flex">

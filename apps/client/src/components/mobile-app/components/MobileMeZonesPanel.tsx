@@ -5,7 +5,7 @@ import { sectionHeaderClassName } from "@/components/ui/section-header";
 import { palette as tokenPalette } from '@trainingloadai/design-tokens/colors';
 
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import {
   AddCircleIcon,
@@ -24,8 +24,11 @@ import {
 } from "@shared/zone-validation";
 import { BenchmarkType, type ZoneBenchmark, type ZoneSetting } from "@/api/settings";
 import { useUpdateUserZone, useUserZones } from "@/hooks/useUserZones";
+import { WheelColumn } from "@/components/ui/wheel-column";
 import { cn } from "@/lib/utils";
+import { MobileFieldSheet } from "./MobileFieldSheet";
 import { MobileGroupedList } from "./MobileGroupedList";
+import { MobileSegmentedControl } from "./MobileSegmentedControl";
 import { MobileSheet } from "./MobileSheet";
 
 type ZoneType = "POWER" | "HEART_RATE" | "PACE";
@@ -76,7 +79,298 @@ function serialize(benchmark: ZoneBenchmark, rows: ZoneRow[]) {
   return JSON.stringify({ benchmark, rows: rows.map(({ id: _id, ...row }) => row) });
 }
 
-function ZoneRowItem({ row, index, description, deleteLabel, onEdit, onDelete, onMove }: { row: ZoneRow; index: number; description: string; deleteLabel: string; onEdit: () => void; onDelete: () => void; onMove: (from: number, to: number) => void }) {
+function zoneBoundRange(zoneType: ZoneType, benchmark: ZoneBenchmark, row: ZoneRow) {
+  const base =
+    benchmark === BenchmarkType.CUSTOM
+      ? zoneType === "HEART_RATE"
+        ? { min: 30, max: 240, step: 1, unit: "bpm" }
+        : zoneType === "POWER"
+          ? { min: 0, max: 2000, step: 5, unit: "W" }
+          : { min: 0, max: 3600, step: 5, unit: "s" }
+      : {
+          ...(zoneType === "POWER"
+            ? ZONE_PERCENT_BOUNDS.POWER
+            : zoneType === "HEART_RATE"
+              ? ZONE_PERCENT_BOUNDS.HEART_RATE
+              : ZONE_PERCENT_BOUNDS.PACE),
+          step: 1,
+          unit: "%",
+        };
+  const safeMin = Number.isFinite(row.min) ? Math.floor(row.min) : base.min;
+  const safeMax = Number.isFinite(row.max) ? Math.ceil(row.max) : base.max;
+  return {
+    min: Math.min(base.min, safeMin),
+    max: Math.max(base.max, safeMax),
+    step: base.step,
+    unit: base.unit,
+  };
+}
+
+function rangeValues(min: number, max: number, step = 1, include?: number) {
+  const values: number[] = [];
+  for (let v = min; v <= max; v += step) values.push(v);
+  if (include !== undefined && Number.isFinite(include) && !values.includes(include)) {
+    values.push(include);
+    values.sort((a, b) => a - b);
+  }
+  return values;
+}
+
+function ZoneRowEditor({
+  row,
+  trigger,
+  zoneType,
+  benchmark,
+  labels,
+  zh,
+  onCancel,
+  onSave,
+  onDelete,
+}: {
+  row: ZoneRow;
+  trigger: HTMLButtonElement;
+  zoneType: ZoneType;
+  benchmark: ZoneBenchmark;
+  labels: {
+    edit: string;
+    name: string;
+    color: string;
+    min: string;
+    max: string;
+    delete: string;
+    custom: string;
+  };
+  zh: boolean;
+  onCancel: () => void;
+  onSave: (next: ZoneRow) => void;
+  onDelete: () => void;
+}) {
+  const nameId = useId();
+  const minId = useId();
+  const maxId = useId();
+  const colorId = useId();
+  const [draft, setDraft] = useState<ZoneRow>(() => ({ ...row }));
+  const [manual, setManual] = useState(false);
+  const bounds = useMemo(() => zoneBoundRange(zoneType, benchmark, draft), [benchmark, draft, zoneType]);
+  const valid =
+    Boolean(draft.name.trim()) &&
+    Number.isFinite(draft.min) &&
+    Number.isFinite(draft.max) &&
+    draft.min <= draft.max;
+  const minOptions = useMemo(
+    () => rangeValues(bounds.min, bounds.max, bounds.step, Math.round(draft.min)),
+    [bounds.max, bounds.min, bounds.step, draft.min],
+  );
+  const maxOptions = useMemo(
+    () => rangeValues(bounds.min, bounds.max, bounds.step, Math.round(draft.max)),
+    [bounds.max, bounds.min, bounds.step, draft.max],
+  );
+  const updateMin = (nextMin: number) => {
+    const clamped = Math.max(bounds.min, Math.min(bounds.max, nextMin));
+    setDraft((current) => ({
+      ...current,
+      min: clamped,
+      max: Math.max(current.max, clamped),
+    }));
+  };
+  const updateMax = (nextMax: number) => {
+    const clamped = Math.max(bounds.min, Math.min(bounds.max, nextMax));
+    setDraft((current) => ({
+      ...current,
+      min: Math.min(current.min, clamped),
+      max: clamped,
+    }));
+  };
+  const selectedColor = draft.color ?? COLORS[0];
+
+  return (
+    <MobileFieldSheet
+      title={labels.edit}
+      trigger={trigger}
+      pending={false}
+      valid={valid}
+      onCancel={onCancel}
+      onSave={() => onSave(draft)}
+    >
+      <div className="rounded-surface bg-card px-4 py-2">
+        <label htmlFor={nameId} className="block text-mobile-caption font-medium text-muted-foreground">
+          {labels.name}
+        </label>
+        <input
+          id={nameId}
+          type="text"
+          value={draft.name}
+          onChange={(event) => setDraft({ ...draft, name: event.target.value })}
+          className="h-11 w-full bg-transparent text-base font-medium text-foreground focus-visible:outline-none"
+        />
+      </div>
+
+      <div className="space-y-2 rounded-surface bg-card px-4 py-3">
+        <div className="flex items-center justify-between gap-2">
+          <span className="text-mobile-caption font-medium text-muted-foreground">{labels.color}</span>
+          <label
+            htmlFor={colorId}
+            className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-control bg-muted px-3 text-mobile-control font-medium text-foreground"
+          >
+            <span className="size-4 rounded-full" style={{ backgroundColor: selectedColor }} />
+            <span>{labels.custom}</span>
+            <input
+              id={colorId}
+              type="color"
+              aria-label={`${labels.color} ${labels.custom}`}
+              value={selectedColor}
+              onChange={(event) => setDraft({ ...draft, color: event.target.value })}
+              className="sr-only"
+            />
+          </label>
+        </div>
+        <div className="flex flex-wrap items-center gap-2" role="group" aria-label={labels.color}>
+          {COLORS.map((swatch, index) => {
+            const active = selectedColor.toLowerCase() === swatch.toLowerCase();
+            return (
+              <button
+                key={swatch}
+                type="button"
+                data-tap-feedback="false"
+                aria-pressed={active}
+                aria-label={`${labels.color} ${index + 1}`}
+                onClick={() => setDraft({ ...draft, color: swatch })}
+                className={cn(
+                  "grid size-11 place-items-center rounded-full transition-shadow focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                  active && "ring-2 ring-ring ring-offset-2 ring-offset-card",
+                )}
+              >
+                <span className="size-7 rounded-full" style={{ backgroundColor: swatch }} />
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      <div className="space-y-3 rounded-surface bg-card px-3 py-3">
+        <div className="flex items-center justify-between gap-2 px-1">
+          <span className="text-mobile-body font-medium tabular-nums text-foreground">
+            {draft.min} – {draft.max} {bounds.unit}
+          </span>
+          <button
+            type="button"
+            onClick={() => setManual((current) => !current)}
+            className="min-h-11 rounded-control px-3 text-mobile-control font-medium text-foreground active:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            {manual ? (zh ? "使用滚轮" : "Use wheel") : (zh ? "手动输入" : "Manual input")}
+          </button>
+        </div>
+
+        {manual ? (
+          <div className="grid grid-cols-2 gap-3">
+            <label htmlFor={minId} className="space-y-1">
+              <span className="block px-1 text-mobile-caption text-muted-foreground">{labels.min}</span>
+              <input
+                id={minId}
+                type="number"
+                inputMode="numeric"
+                value={Number.isFinite(draft.min) ? draft.min : ""}
+                onChange={(event) =>
+                  setDraft({ ...draft, min: Number(event.target.value) })
+                }
+                className="h-12 w-full rounded-control bg-muted px-3 text-base tabular-nums text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              />
+            </label>
+            <label htmlFor={maxId} className="space-y-1">
+              <span className="block px-1 text-mobile-caption text-muted-foreground">{labels.max}</span>
+              <input
+                id={maxId}
+                type="number"
+                inputMode="numeric"
+                value={Number.isFinite(draft.max) ? draft.max : ""}
+                onChange={(event) =>
+                  setDraft({ ...draft, max: Number(event.target.value) })
+                }
+                className="h-12 w-full rounded-control bg-muted px-3 text-base tabular-nums text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              />
+            </label>
+          </div>
+        ) : (
+          <div className="grid grid-cols-2 gap-3">
+            <div className="space-y-2">
+              <div className="text-center text-mobile-caption text-muted-foreground">{labels.min}</div>
+              <WheelColumn
+                key={`min-${bounds.min}-${bounds.max}-${bounds.step}`}
+                label={labels.min}
+                value={Math.round(draft.min)}
+                options={minOptions}
+                format={(v) => `${v}${bounds.unit}`}
+                onChange={updateMin}
+              />
+              <div className="flex items-center justify-center gap-2">
+                <button
+                  type="button"
+                  aria-label={`-1 ${labels.min}`}
+                  disabled={draft.min <= bounds.min}
+                  onClick={() => updateMin(draft.min - 1)}
+                  className="min-h-11 min-w-11 rounded-control bg-muted px-3 text-mobile-body font-medium active:bg-primary active:text-primary-foreground disabled:opacity-45"
+                >
+                  −1
+                </button>
+                <button
+                  type="button"
+                  aria-label={`+1 ${labels.min}`}
+                  disabled={draft.min >= bounds.max}
+                  onClick={() => updateMin(draft.min + 1)}
+                  className="min-h-11 min-w-11 rounded-control bg-muted px-3 text-mobile-body font-medium active:bg-primary active:text-primary-foreground disabled:opacity-45"
+                >
+                  +1
+                </button>
+              </div>
+            </div>
+            <div className="space-y-2">
+              <div className="text-center text-mobile-caption text-muted-foreground">{labels.max}</div>
+              <WheelColumn
+                key={`max-${bounds.min}-${bounds.max}-${bounds.step}`}
+                label={labels.max}
+                value={Math.round(draft.max)}
+                options={maxOptions}
+                format={(v) => `${v}${bounds.unit}`}
+                onChange={updateMax}
+              />
+              <div className="flex items-center justify-center gap-2">
+                <button
+                  type="button"
+                  aria-label={`-1 ${labels.max}`}
+                  disabled={draft.max <= bounds.min}
+                  onClick={() => updateMax(draft.max - 1)}
+                  className="min-h-11 min-w-11 rounded-control bg-muted px-3 text-mobile-body font-medium active:bg-primary active:text-primary-foreground disabled:opacity-45"
+                >
+                  −1
+                </button>
+                <button
+                  type="button"
+                  aria-label={`+1 ${labels.max}`}
+                  disabled={draft.max >= bounds.max}
+                  onClick={() => updateMax(draft.max + 1)}
+                  className="min-h-11 min-w-11 rounded-control bg-muted px-3 text-mobile-body font-medium active:bg-primary active:text-primary-foreground disabled:opacity-45"
+                >
+                  +1
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+      </div>
+
+      <button
+        type="button"
+        onClick={onDelete}
+        className="flex min-h-12 w-full items-center justify-center gap-2 rounded-control-lg bg-destructive-soft text-mobile-subtitle font-medium text-destructive active:opacity-80"
+      >
+        <HugeIcon icon={Delete02Icon} className="size-[18px]" aria-hidden />
+        {labels.delete}
+      </button>
+    </MobileFieldSheet>
+  );
+}
+
+function ZoneRowItem({ row, index, description, deleteLabel, onEdit, onDelete, onMove }: { row: ZoneRow; index: number; description: string; deleteLabel: string; onEdit: (trigger: HTMLButtonElement) => void; onDelete: () => void; onMove: (from: number, to: number) => void }) {
   const [offset, setOffset] = useState(0);
   const [dragY, setDragY] = useState(0);
   const [dragging, setDragging] = useState(false);
@@ -92,12 +386,13 @@ function ZoneRowItem({ row, index, description, deleteLabel, onEdit, onDelete, o
 
   return (
     <div className={cn("relative overflow-hidden", dragging && "z-20 overflow-visible")}>
-      <button type="button" onClick={onDelete} className="absolute inset-y-0 right-0 w-[76px] bg-red-500 text-mobile-body font-semibold text-white">{deleteLabel}</button>
+      <button type="button" onClick={onDelete} className="absolute inset-y-0 right-0 w-[76px] bg-destructive text-mobile-body font-semibold text-destructive-foreground">{deleteLabel}</button>
       <button
         type="button"
-        onClick={() => {
+        aria-haspopup="dialog"
+        onClick={(event) => {
           if (suppressClick.current) { suppressClick.current = false; return; }
-          if (offset === 0) onEdit(); else setOffset(0);
+          if (offset === 0) onEdit(event.currentTarget); else setOffset(0);
         }}
         onPointerDown={(event) => {
           gesture.current = { x: event.clientX, y: event.clientY };
@@ -182,8 +477,8 @@ export function MobileZonesPanel() {
   );
   const [loadedSignature, setLoadedSignature] = useState("");
   const [selector, setSelector] = useState<Selector>(null);
-  const [editingId, setEditingId] = useState<string | null>(null);
-  const [editDraft, setEditDraft] = useState<ZoneRow | null>(null);
+  const [editing, setEditing] = useState<{ id: string; trigger: HTMLButtonElement } | null>(null);
+  const addButtonRef = useRef<HTMLButtonElement>(null);
   const zh = locale === "zh" || locale === "zh-hant";
   const labels = {
     benchmarkSection: zh ? "基准" : "Benchmark",
@@ -241,15 +536,10 @@ export function MobileZonesPanel() {
       setBenchmark(nextBenchmark);
       setRows(nextRows);
       setLoadedSignature(serialize(nextBenchmark, nextRows));
-      setEditingId(null);
+      setEditing(null);
     }, 0);
     return () => clearTimeout(timer);
   }, [effectiveSetting, sport, zoneType, zonesQuery.isLoading]);
-
-  useEffect(() => {
-    const row = rows.find((item) => item.id === editingId) ?? null;
-    setEditDraft(row ? { ...row } : null);
-  }, [editingId, rows]);
 
   const changeWithGuard = (action: () => void) => {
     if (!dirty || window.confirm(t("unsavedChanges.description"))) action();
@@ -266,11 +556,11 @@ export function MobileZonesPanel() {
       : t(`editor.sports.${value.toLowerCase()}`);
   const benchmarkLabel = (value: ZoneBenchmark) => value === BenchmarkType.CUSTOM ? labels.custom : value === BenchmarkType.MHR ? t("benchmark.maxHr") : value === BenchmarkType.HRR ? t("benchmark.hrr") : value;
   const description = zoneType === "POWER" ? t("power") : zoneType === "HEART_RATE" ? t("heartRate") : t("pace");
-  const addRow = () => {
+  const addRow = (trigger: HTMLButtonElement) => {
     const last = rows.at(-1)?.max ?? rows.length * 10;
     const row: ZoneRow = { id: newId(), name: `Z${rows.length + 1}`, color: COLORS[rows.length % COLORS.length], min: last, max: last + 10 };
     setRows((current) => [...current, row]);
-    setEditingId(row.id);
+    setEditing({ id: row.id, trigger });
   };
   const saveZones = async () => {
     const cleanRows = rows.map(({ id: _id, ...row }) => row);
@@ -310,11 +600,12 @@ export function MobileZonesPanel() {
     setLoadedSignature(serialize(benchmark, rows));
     toast.success(labels.saved);
   };
-  const saveEdit = () => {
-    if (!editDraft || !editDraft.name.trim() || editDraft.min > editDraft.max) return;
-    setRows((current) => current.map((row) => row.id === editDraft.id ? editDraft : row));
-    setEditingId(null);
+  const saveEdit = (next: ZoneRow) => {
+    if (!next.name.trim() || next.min > next.max) return;
+    setRows((current) => current.map((row) => row.id === next.id ? next : row));
+    setEditing(null);
   };
+  const editingRow = editing ? rows.find((item) => item.id === editing.id) ?? null : null;
   const moveRow = (from: number, requestedTo: number) => {
     setRows((current) => {
       const to = Math.max(0, Math.min(requestedTo, current.length - 1));
@@ -327,33 +618,31 @@ export function MobileZonesPanel() {
   };
 
   if (zonesQuery.isLoading) return <div className="mx-4 h-[360px] animate-pulse rounded-surface bg-muted" />;
-  if (zonesQuery.isError) return <button type="button" onClick={() => void zonesQuery.refetch()} className="min-h-[260px] w-full px-6 text-red-500">{t("editor.loadError")}</button>;
+  if (zonesQuery.isError) return <button type="button" onClick={() => void zonesQuery.refetch()} className="min-h-[260px] w-full px-6 text-mobile-body text-destructive">{t("editor.loadError")}</button>;
 
   return (
     <>
       <div>
         <div className="flex flex-col space-y-4">
-          <div className="grid h-9 grid-cols-3 rounded-control bg-muted p-1 text-mobile-control">
-            {(["POWER", "HEART_RATE", "PACE"] as ZoneType[]).map((value) => (
-              <button
-                key={value}
-                type="button"
-                onClick={() =>
-                  changeWithGuard(() => {
-                    setZoneType(value);
-                    if (value !== "HEART_RATE" && sport === "UNKNOWN") {
-                      setSport("CYCLING");
-                    } else if (value === "POWER" && sport === "SWIM") {
-                      setSport("CYCLING");
-                    }
-                  })
+          <MobileSegmentedControl<ZoneType>
+            label={labels.ranges}
+            value={zoneType}
+            onChange={(value) =>
+              changeWithGuard(() => {
+                setZoneType(value);
+                if (value !== "HEART_RATE" && sport === "UNKNOWN") {
+                  setSport("CYCLING");
+                } else if (value === "POWER" && sport === "SWIM") {
+                  setSport("CYCLING");
                 }
-                className={cn("rounded-xs", zoneType === value && "bg-background font-medium shadow-sm")}
-              >
-                {value === "POWER" ? t("power") : value === "HEART_RATE" ? t("heartRate") : t("pace")}
-              </button>
-            ))}
-          </div>
+              })
+            }
+            options={[
+              { value: "POWER", label: t("power") },
+              { value: "HEART_RATE", label: t("heartRate") },
+              { value: "PACE", label: t("pace") },
+            ]}
+          />
         </div>
         <section>
           <header className={`${sectionHeaderClassName} px-1`}>
@@ -378,14 +667,14 @@ export function MobileZonesPanel() {
               <span className="w-8 text-center">{labels.order}</span><span className="w-7 text-center">{labels.color}</span><span className="flex-1">{labels.name}</span><span className="w-[46px] text-right">{labels.min}</span><span className="w-[46px] text-right">{labels.max}</span><span className="w-[13px]" />
             </div>
             <MobileGroupedList>
-              {rows.map((row, index) => <ZoneRowItem key={row.id} row={row} index={index} description={description} deleteLabel={labels.delete} onEdit={() => setEditingId(row.id)} onDelete={() => setRows((current) => current.filter((item) => item.id !== row.id))} onMove={moveRow} />)}
+              {rows.map((row, index) => <ZoneRowItem key={row.id} row={row} index={index} description={description} deleteLabel={labels.delete} onEdit={(trigger) => setEditing({ id: row.id, trigger })} onDelete={() => setRows((current) => current.filter((item) => item.id !== row.id))} onMove={moveRow} />)}
             </MobileGroupedList>
-            <button type="button" onClick={addRow} className="flex min-h-12 w-full items-center justify-center gap-2 rounded-control-lg bg-card text-mobile-subtitle font-medium active:bg-muted"><HugeIcon icon={AddCircleIcon} className="size-[18px] text-muted-foreground" />{labels.add}</button>
+            <button ref={addButtonRef} type="button" onClick={(event) => addRow(event.currentTarget)} className="flex min-h-12 w-full items-center justify-center gap-2 rounded-control-lg bg-card text-mobile-subtitle font-medium active:bg-muted"><HugeIcon icon={AddCircleIcon} className="size-[18px] text-muted-foreground" />{labels.add}</button>
                     </div>
         </section>
         <div className="flex flex-col space-y-4 mt-4">
           <p className="px-1 text-mobile-control leading-5 text-muted-foreground">{labels.hint}</p>
-          <button type="button" disabled={!dirty || update.isPending} onClick={() => void saveZones()} className="min-h-12 w-full rounded-control-lg bg-zinc-200 text-mobile-subtitle font-semibold text-zinc-800 disabled:opacity-45 dark:bg-zinc-700 dark:text-zinc-100">{update.isPending ? labels.saving : labels.save}</button>
+          <button type="button" disabled={!dirty || update.isPending} onClick={() => void saveZones()} className="min-h-12 w-full rounded-control-lg bg-primary text-mobile-subtitle font-semibold text-primary-foreground active:opacity-80 disabled:opacity-45">{update.isPending ? labels.saving : labels.save}</button>
         </div>
       </div>
 
@@ -432,31 +721,27 @@ export function MobileZonesPanel() {
                 setBenchmark(nextBenchmark);
               }
               setSelector(null);
-            }} className="flex min-h-[52px] w-full items-center gap-3 px-4 text-left"><span className="flex-1 text-mobile-subtitle">{selector === "sport" ? sportLabel(value as Sport) : benchmarkLabel(value as ZoneBenchmark)}</span>{selected ? <HugeIcon icon={Tick02Icon} className="size-4 text-emerald-600" /> : <span className="size-4" />}</button>;
+            }} className="flex min-h-[52px] w-full items-center gap-3 px-4 text-left"><span className="flex-1 text-mobile-subtitle">{selector === "sport" ? sportLabel(value as Sport) : benchmarkLabel(value as ZoneBenchmark)}</span>{selected ? <HugeIcon icon={Tick02Icon} className="size-4 text-primary" /> : <span className="size-4" />}</button>;
           })}
         </MobileGroupedList>
       </MobileSheet>
 
-      <MobileSheet
-        open={editingId != null}
-        onOpenChange={(open) => { if (!open) setEditingId(null); }}
-        backgroundVariant="grouped"
-        fullScreen
-        title={labels.edit}
-      >
-        {editDraft ? (
-          <div className="flex min-h-[calc(96dvh-5rem)] flex-col space-y-4 pb-6">
-            <MobileGroupedList>
-              <label className="flex min-h-[58px] items-center gap-3 px-4"><span className="w-20 text-mobile-body text-muted-foreground">{labels.name}</span><input value={editDraft.name} onChange={(event) => setEditDraft({ ...editDraft, name: event.target.value })} className="min-w-0 flex-1 bg-transparent text-mobile-headline outline-none" /></label>
-              <label className="flex min-h-[58px] items-center gap-3 px-4"><span className="w-20 text-mobile-body text-muted-foreground">{labels.color}</span><input type="color" value={editDraft.color ?? COLORS[0]} onChange={(event) => setEditDraft({ ...editDraft, color: event.target.value })} className="h-8 w-14 bg-transparent" /></label>
-              <label className="flex min-h-[58px] items-center gap-3 px-4"><span className="w-20 text-mobile-body text-muted-foreground">{labels.min}</span><input type="number" value={editDraft.min} onChange={(event) => setEditDraft({ ...editDraft, min: Number(event.target.value) })} className="min-w-0 flex-1 bg-transparent text-mobile-headline outline-none" /></label>
-              <label className="flex min-h-[58px] items-center gap-3 px-4"><span className="w-20 text-mobile-body text-muted-foreground">{labels.max}</span><input type="number" value={editDraft.max} onChange={(event) => setEditDraft({ ...editDraft, max: Number(event.target.value) })} className="min-w-0 flex-1 bg-transparent text-mobile-headline outline-none" /></label>
-            </MobileGroupedList>
-            <button type="button" onClick={() => { setRows((current) => current.filter((row) => row.id !== editDraft.id)); setEditingId(null); }} className="flex min-h-12 items-center justify-center gap-2 rounded-control-lg bg-red-500/10 text-mobile-subtitle font-medium text-red-500"><HugeIcon icon={Delete02Icon} className="size-[18px]" />{labels.delete}</button>
-            <button type="button" onClick={saveEdit} className="mt-auto min-h-12 rounded-control-lg bg-zinc-900 text-mobile-subtitle font-semibold text-white dark:bg-zinc-100 dark:text-zinc-900">{labels.save}</button>
-          </div>
-        ) : null}
-      </MobileSheet>
+      {editing && editingRow ? (
+        <ZoneRowEditor
+          row={editingRow}
+          trigger={editing.trigger}
+          zoneType={zoneType}
+          benchmark={benchmark}
+          labels={labels}
+          zh={zh}
+          onCancel={() => setEditing(null)}
+          onSave={saveEdit}
+          onDelete={() => {
+            setRows((current) => current.filter((row) => row.id !== editingRow.id));
+            setEditing(null);
+          }}
+        />
+      ) : null}
     </>
   );
 }

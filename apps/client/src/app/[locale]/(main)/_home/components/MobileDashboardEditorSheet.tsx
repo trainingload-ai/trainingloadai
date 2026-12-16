@@ -270,7 +270,7 @@ function CompactSortableSectionCard({
               onChange={(event) =>
                 workbench.renameSection(column, section.id, event.target.value)
               }
-              className="h-9 min-w-0 flex-1 rounded-control bg-transparent px-1 text-base pc:text-body font-semibold text-foreground placeholder:text-muted-foreground transition-colors hover:bg-card/60 focus:bg-card focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              className="h-11 min-w-0 flex-1 rounded-control bg-transparent px-1 text-base pc:h-9 pc:text-body font-semibold text-foreground placeholder:text-muted-foreground transition-colors hover:bg-card/60 focus:bg-card focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             />
 
             <div className="flex shrink-0 items-center gap-1">
@@ -279,7 +279,7 @@ function CompactSortableSectionCard({
                 aria-label={t("addMetricAria", { title: accessibleTitle })}
                 title={t("addMetricAria", { title: accessibleTitle })}
                 onClick={() => onOpenAddMetric(column, section.id)}
-                className="tap-feedback flex size-8 shrink-0 items-center justify-center rounded-control text-muted-foreground transition-colors hover:bg-card hover:text-foreground active:bg-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                className="tap-feedback flex size-11 shrink-0 items-center justify-center rounded-control text-muted-foreground transition-colors hover:bg-card hover:text-foreground active:bg-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring pc:size-8"
               >
                 <HugeIcon icon={Add01Icon} className="size-4" aria-hidden="true" />
               </button>
@@ -289,7 +289,7 @@ function CompactSortableSectionCard({
                 aria-label={t("deleteSectionAria", { title: accessibleTitle })}
                 title={t("deleteSectionAria", { title: accessibleTitle })}
                 onClick={() => workbench.removeSection(column, section.id)}
-                className="tap-feedback flex size-8 shrink-0 items-center justify-center rounded-control text-muted-foreground transition-colors hover:bg-destructive-soft hover:text-destructive active:bg-destructive-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                className="tap-feedback flex size-11 shrink-0 items-center justify-center rounded-control text-muted-foreground transition-colors hover:bg-destructive-soft hover:text-destructive active:bg-destructive-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring pc:size-8"
               >
                 <HugeIcon icon={Cancel01Icon} className="size-4" aria-hidden="true" />
               </button>
@@ -407,7 +407,7 @@ function MobileEditorColumnPane({
           onChange={(event) => setNewSectionTitle(event.target.value)}
           placeholder={t("newSectionPlaceholder")}
           aria-label={t("newSectionPlaceholder")}
-          className="h-10 min-w-0 flex-1 rounded-control bg-card px-3 text-base pc:text-body text-foreground placeholder:text-muted-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className="h-11 min-w-0 flex-1 rounded-control bg-card px-3 text-base pc:h-10 pc:text-body text-foreground placeholder:text-muted-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         />
         <Button
           type="submit"

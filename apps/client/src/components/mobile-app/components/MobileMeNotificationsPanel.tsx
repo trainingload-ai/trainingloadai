@@ -152,7 +152,7 @@ export function MobileNotificationsPanel() {
                 <Button
                   type="button"
                   variant="secondary"
-                  size="compact"
+                  size="touch-sm"
                   disabled={markAll.isPending}
                   onClick={() => markAll.mutate()}
                 >
@@ -161,13 +161,13 @@ export function MobileNotificationsPanel() {
               ) : null}
             </div>
           </div>
-          <TabsList aria-label={labels.inbox} className="h-8 w-fit">
-            <TabsTrigger value="all" className="h-6 px-3 py-1 text-caption">
+          <TabsList aria-label={labels.inbox} className="h-[52px] w-fit rounded-control p-1">
+            <TabsTrigger value="all" className="h-11 min-w-[72px] rounded-xs px-4 py-1 text-mobile-body">
               {labels.all}
             </TabsTrigger>
             <TabsTrigger
               value="unread"
-              className="h-6 gap-2 px-3 py-1 text-caption"
+              className="h-11 min-w-[72px] gap-2 rounded-xs px-4 py-1 text-mobile-body"
             >
               <span>{labels.unread}</span>
               {unreadCount > 0 ? (

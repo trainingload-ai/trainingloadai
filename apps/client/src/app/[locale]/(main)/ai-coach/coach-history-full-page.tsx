@@ -312,7 +312,7 @@ export function CoachHistoryFullPage({
         <div className={cn(historyColumnClass, "pb-1 pt-2")}>
           <div
             data-coach-history-search=""
-            className="flex h-9 items-center gap-2 rounded-control bg-input-surface px-3 transition-shadow focus-within:ring-2 focus-within:ring-ring/40"
+            className="flex min-h-11 items-center gap-2 rounded-control bg-input-surface px-3 transition-shadow focus-within:ring-2 focus-within:ring-ring/40 pc:h-9 pc:min-h-0"
           >
             <HugeIcon
               icon={Search01Icon}
@@ -340,7 +340,7 @@ export function CoachHistoryFullPage({
                   setDebouncedQuery("");
                   searchInputRef.current?.focus();
                 }}
-                className="inline-flex size-6 shrink-0 items-center justify-center rounded-control text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                className="inline-flex size-11 shrink-0 items-center justify-center rounded-control text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring pc:size-6"
               >
                 <HugeIcon
                   icon={Cancel01Icon}

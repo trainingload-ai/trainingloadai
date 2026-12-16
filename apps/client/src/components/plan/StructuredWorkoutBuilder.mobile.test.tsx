@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createStepModule, createRepeatModule } from "@/components/plan/plan-workout-builder-model";
 import { StructuredWorkoutBuilder } from "./StructuredWorkoutBuilder";
@@ -180,6 +180,41 @@ describe("StructuredWorkoutBuilder mobile cards", () => {
     fireEvent.click(screen.getByRole("button", { name: "PlanCreatePage.fields.repeatCount" }));
     fireEvent.click(screen.getByRole("button", { name: "Done" }));
     expect(onChange.mock.lastCall?.[0][0].count).toBe(100);
+  });
+
+  it("edits swim pool length and unit on mobile via presets, wheel, and custom input without disturbing desktop bar", () => {
+    vi.stubGlobal("IntersectionObserver", class { observe() {} disconnect() {} });
+    const onPoolLengthChange = vi.fn();
+    const { container } = render(
+      <StructuredWorkoutBuilder
+        sportType="SWIM"
+        value={[createStepModule()]}
+        onChange={vi.fn()}
+        poolLength={25}
+        poolLengthUnit="METER"
+        onPoolLengthChange={onPoolLengthChange}
+      />,
+    );
+
+    expect(container.querySelector('[data-slot="swim-pool-length-bar"]')).toHaveClass("hidden", "pc:flex");
+    const mobileBar = container.querySelector('[data-slot="swim-pool-length-mobile"]')!;
+    expect(mobileBar).toHaveClass("flex", "pc:hidden");
+
+    fireEvent.click(within(mobileBar as HTMLElement).getByRole("button"));
+    const dialog = within(screen.getByRole("dialog"));
+    expect(dialog.getByRole("listbox")).toBeVisible();
+    fireEvent.click(dialog.getByRole("button", { name: "25yd" }));
+    expect(dialog.getByRole("button", { name: "yd" })).toHaveAttribute("aria-pressed", "true");
+    fireEvent.click(dialog.getByRole("button", { name: "Custom input" }));
+    const input = dialog.getByLabelText("PlanCreatePage.swim.poolLengthCustom");
+    expect(input).toHaveClass("text-base");
+    fireEvent.change(input, { target: { value: "33.3" } });
+    fireEvent.click(dialog.getByRole("button", { name: "UserProfile.save" }));
+
+    expect(onPoolLengthChange).toHaveBeenCalledWith({
+      poolLength: 33.3,
+      poolLengthUnit: "YARD",
+    });
   });
 
 });

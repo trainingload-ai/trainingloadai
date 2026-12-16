@@ -28,6 +28,7 @@ describe("MobileHorizontalSegmentedControl", () => {
       "aria-pressed",
       "true",
     );
+    expect(distance).toHaveClass("h-11", "text-mobile-body", "rounded-xs");
     fireEvent.click(distance);
     expect(onValueChange).toHaveBeenCalledWith("distance");
     expect(scrollTo).toHaveBeenCalledWith(

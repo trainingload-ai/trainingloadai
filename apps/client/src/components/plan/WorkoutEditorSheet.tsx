@@ -963,17 +963,18 @@ export function WorkoutEditorSheet({
                 <div className="px-1 text-caption font-medium text-muted-foreground">
                   {t("mobile.workoutType")}
                 </div>
-                <div className="grid grid-cols-2 rounded-control bg-surface p-1">
+                <div className="grid h-[52px] grid-cols-2 rounded-control bg-surface p-1">
                   {(["STRENGTH", "ENDURANCE"] as const).map((kind) => (
                     <button
                       key={kind}
                       type="button"
+                      data-tap-feedback="false"
                       data-testid={`mobile-workout-kind-${kind.toLowerCase()}`}
                       aria-pressed={structureKind === kind}
                       onClick={() => handleStructureKindChange(kind)}
                       disabled={readOnly}
                       className={cn(
-                        "h-9 rounded-control px-3 text-body font-semibold transition-colors pc:h-8 pc:text-xs",
+                        "h-11 rounded-xs px-3 text-mobile-body font-semibold transition-colors pc:h-8 pc:text-xs",
                         structureKind === kind
                           ? "bg-primary text-primary-foreground shadow-card"
                           : "text-foreground",
@@ -1080,7 +1081,7 @@ export function WorkoutEditorSheet({
                             onClick={() => handleMobileSportChange(option)}
                           disabled={readOnly || editScope === "content"}
                           className={cn(
-                              "min-h-[42px] rounded-control px-3 text-body font-medium",
+                              "min-h-11 rounded-control px-3 text-mobile-body font-medium",
                               sportType === option
                                 ? "bg-brand-soft font-semibold text-brand-text"
                                 : "bg-card text-foreground",
@@ -1097,17 +1098,18 @@ export function WorkoutEditorSheet({
                     <div className="px-1 text-caption font-medium text-muted-foreground">
                       {t("mobile.editMode")}
                     </div>
-                    <div className="grid grid-cols-2 rounded-control bg-surface p-1">
+                    <div className="grid h-[52px] grid-cols-2 rounded-control bg-surface p-1">
                       {(["manual", "rules"] as const).map((option) => (
                         <button
                           key={option}
                           type="button"
+                          data-tap-feedback="false"
                           data-testid={`mobile-workout-mode-${option}`}
                           aria-pressed={mode === option}
                           onClick={() => setMode(option)}
                           disabled={readOnly}
                           className={cn(
-                            "h-9 rounded-control px-3 text-body font-semibold transition-colors pc:h-8 pc:text-xs",
+                            "h-11 rounded-xs px-3 text-mobile-body font-semibold transition-colors pc:h-8 pc:text-xs",
                             mode === option
                               ? "bg-primary text-primary-foreground shadow-card"
                               : "text-foreground",
