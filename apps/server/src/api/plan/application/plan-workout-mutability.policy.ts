@@ -93,3 +93,24 @@ export class PlanWorkoutMutabilityPolicy {
     return null;
   }
 }
+
+/** Identical source protection for adjustment validation and read-only previews. */
+export function calendarWorkoutProtection(
+  row: {
+    status: string;
+    scheduledDate: Date | null;
+    links: readonly unknown[];
+  },
+  planStatus: string,
+  today: string,
+  successorStart?: Date | null,
+) {
+  return workoutImmutabilityReason({
+    planStatus,
+    workoutStatus: row.status,
+    scheduledDateYmd: row.scheduledDate?.toISOString().slice(0, 10),
+    athleteTodayYmd: today,
+    activeActivityLinkCount: row.links.length,
+    pendingSupersessionYmd: successorStart?.toISOString().slice(0, 10),
+  });
+}

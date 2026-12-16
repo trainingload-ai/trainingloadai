@@ -80,7 +80,7 @@ import { activityCalendarYmdInZone } from '../plan-link-calendar.util';
 import { BusinessException } from '@/filters/business-exception/business.exception';
 import { BUSINESS_ERROR_CODE } from '@/filters/business-exception/business-exception.error.codes';
 import { PlanCalendarValidationService } from './plan-calendar-validation.service';
-import { workoutImmutabilityReason } from './plan-workout-mutability.policy';
+import { calendarWorkoutProtection, workoutImmutabilityReason } from './plan-workout-mutability.policy';
 import type { UpdatePlanDto } from '../dto/update-plan.dto';
 import type { ReviseCalendarAdjustmentDto, SaveCalendarAdjustmentDto, RebaseCalendarAdjustmentDto } from '../dto/apply-calendar-edits.dto';
 import type { CalendarWorkingDraft } from '@shared/plan-calendar-draft';
@@ -3196,18 +3196,7 @@ export class PlanStartService {
               : null;
           const protectedReason = (row: Source['workouts'][number]) =>
             schedule
-              ? workoutImmutabilityReason({
-                    planStatus: source.status,
-                    workoutStatus: row.status,
-                    scheduledDateYmd: row.scheduledDate
-                      ?.toISOString()
-                      .slice(0, 10),
-                    athleteTodayYmd: today,
-                    activeActivityLinkCount: row.links.length,
-                    pendingSupersessionYmd: successor?.startDate
-                      ?.toISOString()
-                      .slice(0, 10),
-                  })
+              ? calendarWorkoutProtection(row, source.status, today, successor?.startDate)
                 : row.status !== 'PLANNED' || row.links.length
                   ? 'WORKOUT_STATUS'
                   : null;

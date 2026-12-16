@@ -1,3 +1,4 @@
+import type { PlanDb } from '../persistence/plan-db';
 import { Injectable, Optional } from '@nestjs/common';
 import { createHash } from 'node:crypto';
 import type { WorkoutStructure } from '../../../../../../packages/shared/workout-structure';
@@ -40,6 +41,7 @@ export class PlanDeliveryReadService {
   async snapshot(
     userId: string,
     workoutId: string,
+    tx?: PlanDb,
   ): Promise<PlanDeliverySnapshot | null> {
     const stored = await this.workouts.findFirst({
       where: {
@@ -56,9 +58,9 @@ export class PlanDeliveryReadService {
           include: { setGroups: { orderBy: { orderIndex: 'asc' } } },
         },
       },
-    });
+    }, tx);
     if (!stored) return null;
-    const row = await this.targets.resolveWorkout(userId, stored);
+    const row = await this.targets.resolveWorkout(userId, stored, tx);
     // The definition resolver below validates JSON-backed annotations after hydration.
     const flat = Array.isArray(row.steps) ? row.steps : [];
     if (flat.length > 10000) throw new Error('WORKOUT_DELIVERY_STEP_LIMIT');
@@ -127,7 +129,7 @@ export class PlanDeliveryReadService {
       if (hasExplicitPoolUnit) {
         poolLengthUnit = row.poolLengthUnit as 'METER' | 'YARD';
       } else if (row.sportType === 'SWIM' && this.userQuery) {
-        const userDefault = await this.userQuery.getDefaultSwimPool(userId);
+        const userDefault = await this.userQuery.getDefaultSwimPool(userId, tx);
         poolLengthUnit = userDefault.poolLengthUnit;
       }
       resolvedPool = {
@@ -139,7 +141,7 @@ export class PlanDeliveryReadService {
       row.sportType === 'SWIM' &&
       this.userQuery
     ) {
-      const userDefault = await this.userQuery.getDefaultSwimPool(userId);
+      const userDefault = await this.userQuery.getDefaultSwimPool(userId, tx);
       resolvedPool = {
         poolLength: userDefault.poolLength,
         poolLengthUnit: userDefault.poolLengthUnit,
