@@ -20638,23 +20638,49 @@
             "banner": "Intermediate times for ages 20–35 · Men 13:55 (4:38/km) · Women 16:15 (5:25/km) · Beginner range 19–22 min",
             "maleTitle": "MALE 3K STANDARDS (MM:SS)",
             "femaleTitle": "FEMALE 3K STANDARDS (MM:SS)",
-            "headers": ["AGE", "BEG", "NOV", "INT", "ADV", "ELITE"],
+            "headers": [
+              "AGE",
+              "BEG",
+              "NOV",
+              "INT",
+              "ADV",
+              "ELITE"
+            ],
             "legend": "BEG = Beginner · NOV = Novice · INT = Intermediate · ADV = Advanced · Free printable reference"
           },
           "og": {
             "kicker": "RUNNING STANDARDS",
-            "title": ["Average 3K Time", "By Age & Gender"],
+            "title": [
+              "Average 3K Time",
+              "By Age & Gender"
+            ],
             "description": "1.86 miles (7.5 laps) · Good 3000m times & VDOT",
             "screenTitle": "400m lap pace and 3K finish time",
             "resultLabel": "INTERMEDIATE STANDARD",
             "metric": "13:55",
             "unit": "MEN · 20–35",
             "detail": "Women 16:15 · 7.5 laps on a 400m track",
-            "tabs": ["1.86 MI", "400M LAPS", "VDOT"],
+            "tabs": [
+              "1.86 MI",
+              "400M LAPS",
+              "VDOT"
+            ],
             "paceRows": [
-              ["2:24/lap", "18:00", 0.81],
-              ["2:00/lap", "15:00", 0.675],
-              ["1:36/lap", "12:00", 0.54]
+              [
+                "2:24/lap",
+                "18:00",
+                0.81
+              ],
+              [
+                "2:00/lap",
+                "15:00",
+                0.675
+              ],
+              [
+                "1:36/lap",
+                "12:00",
+                0.54
+              ]
             ]
           }
         }
@@ -26563,5 +26589,9 @@
         "label": "Karvonen and colleagues on training heart rate"
       }
     ]
+  },
+  "toolIntro": {
+    "expand": "Read more",
+    "collapse": "Show less"
   }
 }

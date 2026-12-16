@@ -16773,5 +16773,9 @@
       "SWIM": "スイム",
       "STRETCHING": "モビリティ"
     }
+  },
+  "toolIntro": {
+    "expand": "続きを読む",
+    "collapse": "閉じる"
   }
 }

@@ -17084,5 +17084,9 @@
         "reserve": "Per il metodo Karvonen la FC massima deve essere superiore alla FC a riposo."
       }
     }
+  },
+  "toolIntro": {
+    "expand": "Mostra di più",
+    "collapse": "Mostra meno"
   }
 }

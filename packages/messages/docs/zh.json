@@ -16790,5 +16790,9 @@
     "health": "{count} 条健康记录",
     "network": "无法连接文件处理服务，请稍后重试。",
     "failed": "无法读取文件（{status}）。"
+  },
+  "toolIntro": {
+    "expand": "展开全文",
+    "collapse": "收起"
   }
 }

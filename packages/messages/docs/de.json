@@ -17084,5 +17084,9 @@
         "reserve": "Für die Karvonen-Methode muss die maximale Herzfrequenz höher sein als die Ruheherzfrequenz."
       }
     }
+  },
+  "toolIntro": {
+    "expand": "Mehr anzeigen",
+    "collapse": "Weniger anzeigen"
   }
 }

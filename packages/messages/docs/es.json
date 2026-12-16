@@ -17086,5 +17086,9 @@
         "reserve": "La FC máx. debe ser mayor que la FC en reposo para aplicar el método de Karvonen."
       }
     }
+  },
+  "toolIntro": {
+    "expand": "Leer más",
+    "collapse": "Mostrar menos"
   }
 }
