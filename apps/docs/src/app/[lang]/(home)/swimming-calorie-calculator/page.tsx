@@ -161,12 +161,6 @@ export default async function SwimmingCalorieCalculatorPage({ params }: Props) {
           </nav>
           <h1>{t("title")}</h1>
           <p>{t("subtitle")}</p>
-          <nav className={styles.jumpLinks} aria-label={t("jumpLabel")}>
-            <a href="#calorie-chart">{t("jump.chart")}</a>
-            <a href="#calories-per-lap">{t("jump.laps")}</a>
-            <a href="#formulas">{t("jump.formula")}</a>
-            <a href="#faq">{t("jump.faq")}</a>
-          </nav>
         </header>
         <SwimmingCalorieCalculatorClient />
         <section id="calorie-chart" className={styles.section}>

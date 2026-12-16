@@ -210,17 +210,6 @@ export default async function StationaryBikeCalorieCalculatorPage({
             <strong>{tPage("subtitleHighlight")}</strong>
             {tPage("subtitleAfter")}
           </p>
-          <nav
-            className={styles.jumpLinks}
-            aria-label={tPage("jumpLinksLabel")}
-          >
-            <a href="#calculator">{tPage("jumpLinks.calculator")}</a>
-            <a href="#calorie-chart">{tPage("jumpLinks.chart")}</a>
-            <a href="#formulas">{tPage("jumpLinks.formulas")}</a>
-            <a href="#bike-comparison">{tPage("jumpLinks.bikeTypes")}</a>
-            <a href="#printable-chart">{tPage("jumpLinks.printable")}</a>
-            <a href="#faq">{tPage("jumpLinks.faq")}</a>
-          </nav>
         </header>
 
         <StationaryBikeCalorieCalculatorClient />

@@ -228,16 +228,6 @@ export default async function RunningCalorieCalculatorPage({
             </nav>
             <h1 className={styles.heroTitle}>{tPage("h1")}</h1>
             <p className={styles.heroSubtitle}>{tPage("subtitle")}</p>
-            <nav
-              aria-label={tPage("jumpLinks.ariaLabel")}
-              className={styles.jumpLinks}
-            >
-              <a href="#calculator">{tPage("jumpLinks.calculator")}</a>
-              <a href="#calorie-chart">{tPage("jumpLinks.chart")}</a>
-              <a href="#pace-vs-burn">{tPage("jumpLinks.paceVsBurn")}</a>
-              <a href="#fueling">{tPage("jumpLinks.fueling")}</a>
-              <a href="#faq">{tPage("jumpLinks.faq")}</a>
-            </nav>
           </header>
 
           <RunningCalorieClient />

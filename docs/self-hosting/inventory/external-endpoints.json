@@ -1396,7 +1396,7 @@
       "references": [
         {
           "file": "apps/docs/src/app/[lang]/(home)/swimming-calorie-calculator/page.tsx",
-          "line": 316
+          "line": 310
         }
       ],
       "capability": "web-asset-or-tooling",
@@ -2002,7 +2002,7 @@
       "references": [
         {
           "file": "apps/docs/src/app/[lang]/(home)/swimming-calorie-calculator/page.tsx",
-          "line": 311
+          "line": 305
         }
       ],
       "capability": "web-asset-or-tooling",

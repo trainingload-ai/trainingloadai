@@ -14,6 +14,13 @@ import { ToolChoiceGroup } from "@/components/ToolChoiceGroup";
 import { Button } from "@/components/ui/button";
 import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { trackMarketingEvent } from "@/lib/analytics";
 import {
   POOL_METERS,
@@ -167,23 +174,31 @@ export function SwimmingCalorieCalculatorClient() {
     <>
       <Field className="min-w-0 gap-2">
         <FieldLabel htmlFor={id + "-stroke"}>{t("stroke")}</FieldLabel>
-        <select
-          id={id + "-stroke"}
-          name="stroke"
-          className={local.select}
+        <Select
           value={stroke}
-          aria-describedby={id + "-detail"}
-          onChange={(event) => update({ stroke: event.target.value as Stroke })}
+          onValueChange={(next) => {
+            if (!next || next === stroke) return;
+            update({ stroke: next as Stroke });
+          }}
         >
-          {(Object.keys(SWIM_MET) as Stroke[]).map((key) => (
-            <option key={key} value={key}>
-              {t("option", {
-                stroke: t(`strokes.${key}.label`),
-                met: SWIM_MET[key].toFixed(1),
-              })}
-            </option>
-          ))}
-        </select>
+          <SelectTrigger
+            id={id + "-stroke"}
+            className="w-full"
+            aria-describedby={id + "-detail"}
+          >
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            {(Object.keys(SWIM_MET) as Stroke[]).map((key) => (
+              <SelectItem key={key} value={key}>
+                {t("option", {
+                  stroke: t(`strokes.${key}.label`),
+                  met: SWIM_MET[key].toFixed(1),
+                })}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
         <FieldDescription id={id + "-detail"}>
           {t(`strokes.${stroke}.detail`)}
         </FieldDescription>
