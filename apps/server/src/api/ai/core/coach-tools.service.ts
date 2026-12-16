@@ -1,3 +1,4 @@
+import { readActivityActualLoad, resolveReviewPeriod, reviewActivityTotals } from '@/api/plan/application/training-review.query';
 import { Injectable, Optional } from '@nestjs/common';
 import { CompetitionEventService } from '@/api/competition/competition-event.service';
 import { CompetitionImpactService } from '@/api/competition/competition-impact.service';
@@ -3161,15 +3162,14 @@ export class CoachToolsService {
     const weekEnd = weekStart.add(6, 'day').endOf('day');
     const previousWeekStart = weekStart.subtract(1, 'week');
     const previousWeekEnd = weekStart.subtract(1, 'day').endOf('day');
-    const activityWeekBounds = (from: dayjs.Dayjs, to: dayjs.Dayjs) => ({
-      gte: dayjs.tz(from.format('YYYY-MM-DD'), athleteTimezone).toDate(),
-      lte: dayjs
-        .tz(to.format('YYYY-MM-DD'), athleteTimezone)
-        .endOf('day')
-        .toDate(),
-    });
+    const period = resolveReviewPeriod(
+      { weekOf: weekStart.format('YYYY-MM-DD') },
+      athleteTimezone,
+      ctx.calendarWeekStart,
+      ctx.currentTurnStartedAt ?? new Date(),
+    );
 
-    const [pmcRows, activities, previousPmcRows, previousActivities] =
+    const [pmcRows, activities, previousPmcRows, previousActivities, plan] =
       await Promise.all([
         ctx.pmc.listRange(userId, weekStart.toDate(), weekEnd.toDate(), {
           orderBy: 'asc',
@@ -3177,14 +3177,15 @@ export class CoachToolsService {
         this.activities(ctx).findMany({
           where: readyActivityWhere({
             userId,
-            startTime: activityWeekBounds(weekStart, weekEnd),
+            startTime: period.current,
             ...(sportType ? { sportType } : {}),
           }),
           orderBy: { startTime: 'desc' },
-          take: 50,
-          include: {
-            trimp: true,
-            coggan: true,
+          select: {
+            hashId: true, activityName: true, sportType: true, startTime: true,
+            timerTime: true, elapsedTime: true, distance: true, avgHeartRate: true, avgPower: true,
+            trimp: {select:{trimp100:true}},
+            coggan: {select:{bikeStress:true}},
             fitnessMetricsSnapshot: {
               select: { actualLoad: true, actualLoadSource: true },
             },
@@ -3199,49 +3200,22 @@ export class CoachToolsService {
         this.activities(ctx).findMany({
           where: readyActivityWhere({
             userId,
-            startTime: activityWeekBounds(previousWeekStart, previousWeekEnd),
+            startTime: period.previous,
             ...(sportType ? { sportType } : {}),
           }),
           orderBy: { startTime: 'desc' },
-          take: 50,
-          include: {
-            trimp: true,
-            coggan: true,
+          select: {
+            hashId: true, activityName: true, sportType: true, startTime: true,
+            timerTime: true, elapsedTime: true, distance: true, avgHeartRate: true, avgPower: true,
+            trimp: {select:{trimp100:true}},
+            coggan: {select:{bikeStress:true}},
             fitnessMetricsSnapshot: {
               select: { actualLoad: true, actualLoadSource: true },
             },
           },
         }),
+        ctx.planQuery.reviewPlan(userId, period, sportType),
       ]);
-
-    const readActivityActualLoad = (row: {
-      fitnessMetricsSnapshot?: {
-        actualLoad?: number | null;
-        actualLoadSource?: string | null;
-      } | null;
-      coggan?: { bikeStress?: number | null } | null;
-      trimp?: { trimp100?: number | null } | null;
-    }): number | null => {
-      if (
-        typeof row.fitnessMetricsSnapshot?.actualLoad === 'number' &&
-        Number.isFinite(row.fitnessMetricsSnapshot.actualLoad)
-      ) {
-        return row.fitnessMetricsSnapshot.actualLoad;
-      }
-      if (
-        typeof row.coggan?.bikeStress === 'number' &&
-        Number.isFinite(row.coggan.bikeStress)
-      ) {
-        return row.coggan.bikeStress;
-      }
-      if (
-        typeof row.trimp?.trimp100 === 'number' &&
-        Number.isFinite(row.trimp.trimp100)
-      ) {
-        return row.trimp.trimp100;
-      }
-      return null;
-    };
 
     const summarizePmcRows = (rows: PMCData[], days = 7) => {
       const totalLoad = rows.reduce(
@@ -3280,35 +3254,15 @@ export class CoachToolsService {
         }
       >,
     ) => {
-      const totalDurationMin = rows.reduce((sum, row) => {
-        const seconds =
-          typeof row?.timerTime === 'number'
-            ? row.timerTime
-            : typeof row?.elapsedTime === 'number'
-              ? row.elapsedTime
-              : 0;
-        return sum + seconds / 60;
-      }, 0);
+      const totals = reviewActivityTotals(rows);
+      const totalDurationMin = totals.durationMinutes;
+      const loadSamples = totals.covered;
+      const missingLoadCount = rows.length - loadSamples;
+      const recordedLoad = totals.total;
       const totalDistanceKm = rows.reduce(
         (sum, row) => sum + Number(row?.distance ?? 0) / 1000,
         0,
       );
-      let recordedLoadSum = 0;
-      let loadSamples = 0;
-      for (const row of rows) {
-        const load = readActivityActualLoad(row);
-        if (load !== null) {
-          recordedLoadSum += load;
-          loadSamples += 1;
-        }
-      }
-      const missingLoadCount = Math.max(rows.length - loadSamples, 0);
-      const recordedLoad =
-        rows.length === 0
-          ? 0
-          : loadSamples > 0
-            ? round(recordedLoadSum, 2)
-            : null;
       return {
         activityCount: rows.length,
         totalLoad: recordedLoad,
@@ -3356,6 +3310,7 @@ export class CoachToolsService {
       sportType,
       loadField,
       anchorDate,
+      plan,
       week: {
         from: weekStart.format('YYYY-MM-DD'),
         to: weekEnd.format('YYYY-MM-DD'),

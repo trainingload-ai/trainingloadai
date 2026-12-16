@@ -1,3 +1,4 @@
+import {readReviewPlan,readTrainingReview,type ReviewRequest} from './training-review.query';
 import { acquireHashtextAdvisoryXactLock } from '@/prisma/hashtext-advisory-lock';
 import { ActivityReadService } from '@/api/activity/activity-read.service';
 import { activityCalendarYmdInZone } from '../plan-link-calendar.util';
@@ -45,6 +46,17 @@ export class PlanQueryService {
     private readonly workoutTargetResolver?: PlanWorkoutTargetResolver,
     @Optional() private readonly activityRead?: ActivityReadService,
   ) {}
+
+  reviewTraining(userId: string, options: ReviewRequest) {
+    return this.prisma.$transaction(
+      tx => readTrainingReview(tx, userId, options),
+      { isolationLevel: 'RepeatableRead' },
+    );
+  }
+
+  reviewPlan(userId: string, period: Parameters<typeof readReviewPlan>[2], sport?: SportType) {
+    return readReviewPlan(this.prisma, userId, period, sport);
+  }
 
   /** A dated share/export artifact, deliberately distinct from the finite v1 reusable template. */
   async windowSnapshot(
