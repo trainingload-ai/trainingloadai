@@ -1,9 +1,10 @@
 import { readyActivityWhere } from '@/utils/activity-ready-where';
-import type { Prisma } from '@prisma/client';
+import type { CalendarDayMarkerType, Prisma } from '@prisma/client';
 import { accountZone } from '@/timezone/training-period';
 import {
   addCalendarDays,
   assessPlanSchedule,
+  isCalendarDate,
   parseScheduleConstraints,
 } from '@shared/plan-calendar';
 import { isoWeekStart } from '@shared/rolling-plan';
@@ -38,13 +39,25 @@ type Edit =
       | Source
       | { fromDate: string; name?: string }
     ));
+type MarkerEdit = {
+  date: string;
+  expectedType: CalendarDayMarkerType | null;
+  nextType: CalendarDayMarkerType | null;
+};
 type Options = {
   asOf: Date;
   markers: boolean;
   competitions: boolean;
   activities: boolean;
   edits: Edit[];
+  markerEdits?: MarkerEdit[];
 };
+const BLOCKING_MARKER_TYPES = new Set<string>([
+  'REST',
+  'SICK',
+  'INJURED',
+  'VACATION',
+]);
 const courseFields = {
   id: true,
   name: true,
@@ -241,123 +254,170 @@ export async function previewCalendar(
       neighbors: [] as ReturnType<typeof summary>[],
     };
   });
+  const markerEdits = options.markerEdits ?? [];
+  const markerDates = markerEdits.map((m) => m.date).filter(isCalendarDate);
   const dates = [
-    ...new Set(
-      edits.flatMap((e) =>
+    ...new Set([
+      ...edits.flatMap((e) =>
         e.after
           ? [e.after.date, ...(e.before?.date ? [e.before.date] : [])]
           : [],
       ),
-    ),
+      ...markerDates,
+    ]),
   ];
-  if (!dates.length || !plan || !start) return { timezone, today, edits };
-  const weeks = [
-    ...new Set(
-      dates.map((date) =>
-        plan.planningMode === 'FIXED'
-          ? addCalendarDays(start, Math.floor(offset(start, date) / 7) * 7)
-          : isoWeekStart(date),
-      ),
-    ),
-  ];
-  const [rows, working, markers, races, activities] = await Promise.all([
-    db.planWorkout.findMany({
-      where: {
-        userId,
-        OR: [{ planId: plan.id }, { planId: null }],
-        AND: [
-          {
-            OR: weeks.map((day) => ({
-              scheduledDate: {
-                gte: new Date(day),
-                lte: new Date(addCalendarDays(day, 6)),
-              },
-            })),
-          },
-        ],
-      },
-      select: courseFields,
-      orderBy: [
-        { scheduledDate: 'asc' },
-        { sessionIndex: 'asc' },
-        { id: 'asc' },
+  const emptyMarkerResults = () =>
+    markerEdits.map((m, index) => ({
+      index,
+      date: m.date,
+      currentType: null as CalendarDayMarkerType | null,
+      expectedType: m.expectedType,
+      nextType: m.nextType,
+      blockers: [
+        ...(!isCalendarDate(m.date) ? ['INVALID_DATE'] : []),
+        ...(isCalendarDate(m.date) && m.date < today ? ['HISTORY'] : []),
+        ...(m.expectedType === m.nextType ? ['UNCHANGED'] : []),
       ],
-    }),
-    draftProjection(db, userId, plan.id),
-    db.calendarDayMarker.findMany({
-      where: {
-        userId,
-        date: { in: dates.map((d) => new Date(d)) },
-        type: { in: ['REST', 'SICK', 'INJURED', 'VACATION'] },
-      },
-      select: { date: true, ...(options.markers ? { type: true } : {}) },
-      orderBy: [{ date: 'asc' }, { id: 'asc' }],
-    }),
-    db.competitionEvent.findMany({
-      where: {
-        userId,
-        deletedAt: null,
-        status: { not: 'CANCELLED' },
-        OR: dates.map((d) => ({
-          startDate: { lte: new Date(d) },
-          OR: [
-            { endDate: { gte: new Date(d) } },
-            { endDate: null, startDate: new Date(d) },
-          ],
-        })),
-      },
-      select: { startDate: true, endDate: true },
-    }),
-    options.activities
-      ? db.activity.findMany({
-          where: readyActivityWhere({
-            userId,
-            planWorkoutLinks: { none: { unlinkedAt: null } },
-            startTime: { lt: options.asOf },
-            OR: dates.map((d) => ({
-              startTime: {
-                gte: dayjs.tz(d, timezone).toDate(),
-                lt: dayjs.tz(addCalendarDays(d, 1), timezone).toDate(),
-              },
-            })),
-          }),
-          select: { startTime: true, hashId: true },
-          orderBy: [{ startTime: 'asc' }, { id: 'asc' }],
-        })
-      : [],
-  ]);
+    }));
+  if (!dates.length || (!plan && !markerEdits.length) || (edits.length && !start)) {
+    return {
+      timezone,
+      today,
+      planId: plan?.id ?? null,
+      edits,
+      weeklyLoad: [] as Array<{
+        weekStart: string;
+        beforeDurationSeconds: number;
+        afterDurationSeconds: number;
+        deltaDurationSeconds: number;
+        beforeCount: number;
+        afterCount: number;
+      }>,
+      markerResults: emptyMarkerResults(),
+    };
+  }
+  const weekOf = (date: string) =>
+    plan && start && plan.planningMode === 'FIXED'
+      ? addCalendarDays(start, Math.floor(offset(start, date) / 7) * 7)
+      : isoWeekStart(date);
+  const weeks = [...new Set(dates.map(weekOf))].sort();
+  const [rows, working, markers, allMarkerRows, races, activities] =
+    await Promise.all([
+      plan
+        ? db.planWorkout.findMany({
+            where: {
+              userId,
+              OR: [{ planId: plan.id }, { planId: null }],
+              AND: [
+                {
+                  OR: weeks.map((day) => ({
+                    scheduledDate: {
+                      gte: new Date(day),
+                      lte: new Date(addCalendarDays(day, 6)),
+                    },
+                  })),
+                },
+              ],
+            },
+            select: courseFields,
+            orderBy: [
+              { scheduledDate: 'asc' },
+              { sessionIndex: 'asc' },
+              { id: 'asc' },
+            ],
+          })
+        : [],
+      plan ? draftProjection(db, userId, plan.id) : undefined,
+      db.calendarDayMarker.findMany({
+        where: {
+          userId,
+          date: { in: dates.map((d) => new Date(d)) },
+          type: { in: ['REST', 'SICK', 'INJURED', 'VACATION'] },
+        },
+        select: { date: true, ...(options.markers ? { type: true } : {}) },
+        orderBy: [{ date: 'asc' }, { id: 'asc' }],
+      }),
+      markerDates.length
+        ? db.calendarDayMarker.findMany({
+            where: {
+              userId,
+              date: { in: [...new Set(markerDates)].map((d) => new Date(d)) },
+            },
+            select: { date: true, type: true },
+            orderBy: [{ date: 'asc' }, { id: 'asc' }],
+          })
+        : [],
+      db.competitionEvent.findMany({
+        where: {
+          userId,
+          deletedAt: null,
+          status: { not: 'CANCELLED' },
+          OR: dates.map((d) => ({
+            startDate: { lte: new Date(d) },
+            OR: [
+              { endDate: { gte: new Date(d) } },
+              { endDate: null, startDate: new Date(d) },
+            ],
+          })),
+        },
+        select: { startDate: true, endDate: true },
+      }),
+      options.activities
+        ? db.activity.findMany({
+            where: readyActivityWhere({
+              userId,
+              planWorkoutLinks: { none: { unlinkedAt: null } },
+              startTime: { lt: options.asOf },
+              OR: dates.map((d) => ({
+                startTime: {
+                  gte: dayjs.tz(d, timezone).toDate(),
+                  lt: dayjs.tz(addCalendarDays(d, 1), timezone).toDate(),
+                },
+              })),
+            }),
+            select: { startTime: true, hashId: true },
+            orderBy: [{ startTime: 'asc' }, { id: 'asc' }],
+          })
+        : [],
+    ]);
   const originals = new Set(edits.map((e) => e.before?.id));
   const unchanged = rows.filter((row) => !originals.has(row.id));
-  const proposed = edits.flatMap(({ after, index }) =>
-    after
-      ? [
-          {
-            id: 'edit:' + index,
-            scheduledDate: after.date,
-            dayOffset: offset(start, after.date),
-            durationSeconds: after.durationSeconds,
-            status: 'PLANNED',
-          },
-        ]
-      : [],
-  );
-  const { issues } = assessPlanSchedule({
-    startDate: start,
-    planningMode: plan.planningMode,
-    periodWeeks: plan.periodWeeks,
-    scheduleRuleMetadata: plan.generationMetadata,
-    changedWorkoutIds: proposed.map((p) => p.id),
-    workouts: [
-      ...unchanged.map((row) => ({
-        id: row.id,
-        status: row.status,
-        scheduledDate: ymd(row.scheduledDate),
-        dayOffset: offset(start, ymd(row.scheduledDate)),
-        durationSeconds: row.plannedDurationSeconds,
-      })),
-      ...proposed,
-    ],
-  });
+  const proposed =
+    plan && start
+      ? edits.flatMap(({ after, index }) =>
+          after
+            ? [
+                {
+                  id: 'edit:' + index,
+                  scheduledDate: after.date,
+                  dayOffset: offset(start, after.date),
+                  durationSeconds: after.durationSeconds,
+                  status: 'PLANNED',
+                },
+              ]
+            : [],
+        )
+      : [];
+  const { issues } =
+    plan && start && proposed.length
+      ? assessPlanSchedule({
+          startDate: start,
+          planningMode: plan.planningMode,
+          periodWeeks: plan.periodWeeks,
+          scheduleRuleMetadata: plan.generationMetadata,
+          changedWorkoutIds: proposed.map((p) => p.id),
+          workouts: [
+            ...unchanged.map((row) => ({
+              id: row.id,
+              status: row.status,
+              scheduledDate: ymd(row.scheduledDate),
+              dayOffset: offset(start, ymd(row.scheduledDate)),
+              durationSeconds: row.plannedDurationSeconds,
+            })),
+            ...proposed,
+          ],
+        })
+      : { issues: [] };
   for (const item of edits) {
     if (!item.after) continue;
     const { date } = item.after;
@@ -410,7 +470,92 @@ export async function previewCalendar(
         );
     item.blockers = [...new Set(item.blockers)];
   }
-  return { timezone, today, edits };
+  const activeStatuses = (status: string) =>
+    !['MOVED', 'SKIPPED'].includes(status);
+  const activeDatesAfter = new Set<string>([
+    ...unchanged
+      .filter((row) => activeStatuses(row.status) && ymd(row.scheduledDate))
+      .map((row) => ymd(row.scheduledDate)!),
+    ...proposed.map((p) => p.scheduledDate),
+  ]);
+  const currentMarkerByDate = new Map<string, CalendarDayMarkerType>(
+    allMarkerRows.map((m) => [ymd(m.date)!, m.type] as const),
+  );
+  const markerResults = markerEdits.map((edit, index) => {
+    const mBlockers: string[] = [];
+    const currentType = isCalendarDate(edit.date)
+      ? (currentMarkerByDate.get(edit.date) ?? null)
+      : null;
+    if (!isCalendarDate(edit.date)) mBlockers.push('INVALID_DATE');
+    else {
+      if (edit.date < today) mBlockers.push('HISTORY');
+      if (
+        markerEdits.some(
+          (other, otherIdx) => otherIdx !== index && other.date === edit.date,
+        )
+      ) {
+        mBlockers.push('DUPLICATE_EDIT');
+      }
+      if (currentType !== edit.expectedType) {
+        mBlockers.push('MARKER_MISMATCH');
+      }
+      if (edit.expectedType === edit.nextType) {
+        mBlockers.push('UNCHANGED');
+      }
+      if (
+        edit.nextType &&
+        BLOCKING_MARKER_TYPES.has(edit.nextType) &&
+        activeDatesAfter.has(edit.date)
+      ) {
+        mBlockers.push('MARKER_CONFLICT');
+      }
+    }
+    return {
+      index,
+      date: edit.date,
+      currentType,
+      expectedType: edit.expectedType,
+      nextType: edit.nextType,
+      blockers: [...new Set(mBlockers)],
+    };
+  });
+  const weeklyLoad = weeks.map((weekStart) => {
+    const weekEnd = addCalendarDays(weekStart, 6);
+    const inWeek = (d: string | null) =>
+      d !== null && d >= weekStart && d <= weekEnd;
+    const beforeRows = rows.filter(
+      (r) => activeStatuses(r.status) && inWeek(ymd(r.scheduledDate)),
+    );
+    const afterRows = [
+      ...unchanged
+        .filter((r) => activeStatuses(r.status) && inWeek(ymd(r.scheduledDate)))
+        .map((r) => r.plannedDurationSeconds ?? 0),
+      ...proposed
+        .filter((p) => inWeek(p.scheduledDate))
+        .map((p) => p.durationSeconds ?? 0),
+    ];
+    const beforeDurationSeconds = beforeRows.reduce(
+      (sum, r) => sum + (r.plannedDurationSeconds ?? 0),
+      0,
+    );
+    const afterDurationSeconds = afterRows.reduce((sum, d) => sum + d, 0);
+    return {
+      weekStart,
+      beforeDurationSeconds,
+      afterDurationSeconds,
+      deltaDurationSeconds: afterDurationSeconds - beforeDurationSeconds,
+      beforeCount: beforeRows.length,
+      afterCount: afterRows.length,
+    };
+  });
+  return {
+    timezone,
+    today,
+    planId: plan?.id ?? null,
+    edits,
+    weeklyLoad,
+    markerResults,
+  };
 }
 
 // A working draft embeds private marker notes, before/after prescriptions and

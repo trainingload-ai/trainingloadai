@@ -987,6 +987,10 @@
       "types": "./src/api/plan/application/plan-workout-external-sync.service.ts",
       "default": "./src/api/plan/application/plan-workout-external-sync.service.ts"
     },
+    "./api/plan/application/plan-start.service": {
+      "types": "./src/api/plan/application/plan-start.service.ts",
+      "default": "./src/api/plan/application/plan-start.service.ts"
+    },
     "./api/plan/application/calendar-adjustment-sync.worker": {
       "types": "./src/api/plan/application/calendar-adjustment-sync.worker.ts",
       "default": "./src/api/plan/application/calendar-adjustment-sync.worker.ts"
