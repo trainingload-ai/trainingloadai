@@ -2,44 +2,184 @@
 
 import { sectionHeaderClassName } from "@/components/ui/section-header";
 
-import { useEffect, useId, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { ArrowRight01Icon, Tick02Icon } from "@hugeicons/core-free-icons";
+import { useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
+import { ArrowRight01Icon } from "@hugeicons/core-free-icons";
+import {
+  formatSwimPoolShortLabel,
+  parseSwimPoolLength,
+  resolveUserDefaultSwimPool,
+  type ResolvedUserDefaultSwimPool,
+  type SwimPoolLengthUnit,
+} from "@shared/swim-pool";
 import { HugeIcon } from "@/components/ui/huge-icon";
-import type { UserProfile } from "@/api/settings";
+import { useUserSettingsQuery, type UserProfile, type UserSettings } from "@/api/settings";
 import { SportType } from "@/api/activities";
 import { useUpdateUserProfile, useUserProfile } from "@/hooks/useUserProfile";
 import { isProfileMetric, useMobileProfileMetric } from "../hooks/use-mobile-profile-metric";
+import { queryKeys } from "@/lib/query-keys";
+import { useStore } from "@/lib/store";
 import { cn } from "@/lib/utils";
 import { MobileGroupedList } from "./MobileGroupedList";
-import { MobileSheet } from "./MobileSheet";
+import { MobileSegmentedControl } from "./MobileSegmentedControl";
+import { MobileFieldSheet } from "./MobileFieldSheet";
+import { resolveLocalTodayDateKey } from "@/lib/linked-workout-metrics";
+import { UserZonePreviewTable } from "@/app/[locale]/(main)/account/component/UserZonePreviewTable";
+import {
+  getCurrentHeartRateZoneModel,
+  getCurrentPaceZoneModel,
+  getCurrentPowerZoneModel,
+  getHeartRateZoneModelOptions,
+  getPowerZoneModelOptions,
+  getPaceZoneModelOptions,
+  getLoadSourceOptions,
+  normalizeLoadSources,
+} from "@/app/[locale]/(main)/account/component/user-profile-sport-fields-model";
+import { toPaceSeconds } from "@/app/[locale]/(main)/account/component/user-profile-metric-model";
+import { BirthDatePicker, ProfileNumberPicker, type NumericField, formatProfileNumber, validProfileNumber } from "./MobileProfilePickers";
+import { LoadSourceChoice, ProfileChoice, SwimPoolChoice, TimezoneChoice } from "./MobileProfileChoices";
 
 type SportTab = "DEFAULT" | "RUN" | "CYCLING" | "SWIM";
-type EditorKind = "number" | "date" | "text" | "single" | "multi";
-type FieldConfig = {
+type SwimPoolField = {
+  key: "swimPoolLength";
+  label: string;
+  kind: "swimPool";
+  resolved: ResolvedUserDefaultSwimPool;
+  defaultTag: string;
+};
+type ProfileFieldConfig = NumericField | {
   key: keyof UserProfile;
   label: string;
-  value?: UserProfile[keyof UserProfile];
-  kind: EditorKind;
-  unit?: string;
-  min?: number;
-  max?: number;
-  step?: number;
-  options?: Array<{ value: string; label: string }>;
+  value?: string;
+  kind: "date" | "text";
+} | {
+  key: keyof UserProfile;
+  label: string;
+  value?: string;
+  kind: "single";
+  options: readonly { value: string; label: string }[];
+} | {
+  key: "loadSources";
+  label: string;
+  kind: "multi";
+  value: UserProfile["loadSources"];
+  options: ReturnType<typeof getLoadSourceOptions>;
 };
+type FieldConfig = ProfileFieldConfig | SwimPoolField;
+type OpenField = { field: FieldConfig; trigger: HTMLButtonElement };
+type ProfileSport = SportType.UNKNOWN | SportType.CYCLING | SportType.RUN | SportType.SWIM;
 
 function displayValue(field: FieldConfig, notSet: string) {
-  const value = field.value;
-  if (Array.isArray(value)) {
-    if (!value.length) return notSet;
-    return value.map((item) => field.options?.find((option) => option.value === item)?.label ?? item).join(" · ");
+  if (field.kind === "swimPool") {
+    const label = formatSwimPoolShortLabel(field.resolved.poolLength, field.resolved.poolLengthUnit);
+    return field.resolved.isCustomConfigured ? label : `${label} · ${field.defaultTag}`;
   }
-  if (value == null || value === "") return notSet;
-  const option = field.options?.find((item) => item.value === String(value));
-  return `${option?.label ?? String(value)}${field.unit ? ` ${field.unit}` : ""}`;
+  if (field.kind === "multi") {
+    if (!field.value?.length) return notSet;
+    return field.value.map(item => field.options.find(option => option.value === item)?.label ?? item).join(" › ");
+  }
+  if (field.value == null || field.value === "") return notSet;
+  if (field.kind === "number") return formatProfileNumber(field, field.value);
+  if (field.kind === "single") return field.options.find(item => item.value === field.value)?.label ?? field.value;
+  return field.value;
 }
 
-function ProfileSection({ title, fields, notSet, onOpen }: { title: string; fields: FieldConfig[]; notSet: string; onOpen: (field: FieldConfig) => void }) {
+function SwimPoolEditor({ field, trigger, onClose }: {
+  field: SwimPoolField;
+  trigger: HTMLButtonElement;
+  onClose: () => void;
+}) {
+  const t = useTranslations("UserProfile");
+  const queryClient = useQueryClient();
+  const updateSwimPoolSettings = useStore((state) => state.updateSwimPoolSettings);
+  const [length, setLength] = useState(String(field.resolved.poolLength));
+  const [unit, setUnit] = useState<SwimPoolLengthUnit>(field.resolved.poolLengthUnit);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | undefined>();
+  const parsed = parseSwimPoolLength(length);
+  const save = async () => {
+    if (parsed === null || saving) return;
+    setSaving(true);
+    setError(undefined);
+    try {
+      await updateSwimPoolSettings(parsed, unit);
+      queryClient.setQueryData<UserSettings>(queryKeys.user.settings(), (prev) => ({
+        ...(prev ?? {}),
+        SWIM_POOL_LENGTH: String(parsed),
+        SWIM_POOL_LENGTH_UNIT: unit,
+      }));
+      toast.success(t("fields.swimPoolLength.saved"));
+      onClose();
+    } catch (err) {
+      const message =
+        err instanceof Error && err.message
+          ? err.message
+          : t("fields.swimPoolLength.saveFailed");
+      setError(message);
+      toast.error(message);
+    } finally {
+      setSaving(false);
+    }
+  };
+  return (
+    <MobileFieldSheet
+      title={field.label}
+      trigger={trigger}
+      onCancel={onClose}
+      onSave={() => void save()}
+      valid={parsed !== null}
+      pending={saving}
+      error={error}
+    >
+      <SwimPoolChoice
+        length={length}
+        unit={unit}
+        onLengthChange={setLength}
+        onUnitChange={setUnit}
+      />
+    </MobileFieldSheet>
+  );
+}
+
+function ProfileEditor({ field, trigger, sport, timezone, onClose }: {
+  field: ProfileFieldConfig;
+  trigger: HTMLButtonElement;
+  sport: ProfileSport;
+  timezone?: string;
+  onClose: () => void;
+}) {
+  const [draft, setDraft] = useState(field.kind === "multi" ? "" : String(field.value ?? ""));
+  const [sources, setSources] = useState(() => normalizeLoadSources(field.kind === "multi" ? field.value ?? [] : []));
+  const metric = useMobileProfileMetric(sport, timezone);
+  const update = useUpdateUserProfile();
+  const pending = update.isPending || metric.isPending;
+  const today = resolveLocalTodayDateKey(timezone);
+  const valid = field.kind === "multi" || (field.kind === "number" ? validProfileNumber(field, draft) :
+    Boolean(draft) && (field.kind !== "date" || draft <= today));
+  const save = () => {
+    if (isProfileMetric(field.key)) {
+      metric.mutate({ key: field.key, value: draft }, { onSuccess: onClose });
+    } else {
+      const value = field.kind === "multi" ? sources : field.kind === "number" ? Number(draft) : draft;
+      update.mutate({ [field.key]: value }, { onSuccess: onClose });
+    }
+  };
+  return (
+    <MobileFieldSheet title={field.label} trigger={trigger} onCancel={onClose} onSave={save}
+      valid={valid} pending={pending} error={(metric.error ?? update.error)?.message}>
+      {field.kind === "multi" && <LoadSourceChoice value={sources} onChange={setSources} />}
+      {field.kind === "single" && <ProfileChoice label={field.label} options={field.options} value={draft} onChange={setDraft} />}
+      {field.key === "heartRateZoneModel" && <UserZonePreviewTable sport={sport} zoneType="HEART_RATE" model={getCurrentHeartRateZoneModel(draft)} />}
+      {field.kind === "number" && <ProfileNumberPicker field={field} sport={sport} value={draft} onChange={setDraft} />}
+      {field.kind === "date" && <BirthDatePicker label={field.label} savedValue={field.value} today={today} value={draft} onChange={setDraft} />}
+      {field.kind === "text" && <TimezoneChoice label={field.label} value={draft} onChange={setDraft} />}
+    </MobileFieldSheet>
+  );
+}
+
+function ProfileSection({ title, fields, notSet, onOpen }: { title: string; fields: FieldConfig[]; notSet: string; onOpen: (field: OpenField) => void }) {
   if (!fields.length) return null;
   return (
     <section>
@@ -53,7 +193,7 @@ function ProfileSection({ title, fields, notSet, onOpen }: { title: string; fiel
             <button
               key={field.key}
               type="button"
-              onClick={() => onOpen(field)}
+              aria-haspopup="dialog" onClick={event => onOpen({field,trigger:event.currentTarget})}
               className="flex min-h-[50px] w-full items-center gap-3 px-4 text-left active:bg-muted/65"
             >
               <span className="min-w-0 flex-1 truncate text-mobile-subtitle">{field.label}</span>
@@ -75,19 +215,30 @@ function ProfileSection({ title, fields, notSet, onOpen }: { title: string; fiel
 }
 
 export function MobileProfilePanel() {
-  const inputId = useId();
   const locale = useLocale();
   const t = useTranslations("UserProfile");
   const [sport, setSport] = useState<SportTab>("DEFAULT");
-  const [editing, setEditing] = useState<FieldConfig | null>(null);
-  const [draft, setDraft] = useState<string>("");
-  const [multiDraft, setMultiDraft] = useState<string[]>([]);
+  const [editing, setEditing] = useState<OpenField | null>(null);
   const sportType = sport === "DEFAULT" ? SportType.UNKNOWN : SportType[sport];
   const profileQuery = useUserProfile(sport === "DEFAULT" ? undefined : sportType);
-  const metric = useMobileProfileMetric(sportType, profileQuery.data?.timezone);
-  const update = useUpdateUserProfile();
-  const pending = update.isPending || metric.isPending;
   const profile = profileQuery.data ?? {};
+  const systemUnit = useStore((state) => state.systemUnit);
+  const swimPoolLength = useStore((state) => state.swimPoolLength);
+  const swimPoolLengthUnit = useStore((state) => state.swimPoolLengthUnit);
+  const settingsQuery = useUserSettingsQuery({ enabled: sport === "SWIM" });
+  const resolvedSwimPool = useMemo(
+    () =>
+      resolveUserDefaultSwimPool({
+        swimPoolLength: swimPoolLength ?? settingsQuery.data?.SWIM_POOL_LENGTH,
+        swimPoolLengthUnit:
+          swimPoolLengthUnit ?? settingsQuery.data?.SWIM_POOL_LENGTH_UNIT,
+        unitSystem:
+          swimPoolLength != null
+            ? systemUnit
+            : (settingsQuery.data?.UNIT_SYSTEM ?? systemUnit),
+      }),
+    [swimPoolLength, swimPoolLengthUnit, systemUnit, settingsQuery.data],
+  );
   const zh = locale === "zh" || locale === "zh-hant";
   const labels = {
     hint: zh ? "管理基础资料、区间模型与负荷来源优先级。" : "Manage basic profile data, zone models, and load-source priority.",
@@ -97,85 +248,59 @@ export function MobileProfilePanel() {
     pace: zh ? "配速" : "Pace",
     models: zh ? "模型与负荷" : "Models and load",
     notSet: zh ? "未设置" : "Not set",
-    save: zh ? "保存" : "Save",
-    saving: zh ? "保存中…" : "Saving…",
   };
-
-  useEffect(() => {
-    if (!editing) return;
-    const value = editing.value;
-    if (Array.isArray(value)) {
-      setMultiDraft(value.map(String));
-      setDraft("");
-    } else {
-      setDraft(value == null ? "" : String(value));
-      setMultiDraft([]);
-    }
-  }, [editing]);
 
   const option = (key: string, value: string) => t(`fields.${key}.options.${value}`);
   const fieldGroups = useMemo(() => {
+    const normalizedBirthDate =
+      typeof profile.birthDate === "string" && /^\d{4}-\d{2}-\d{2}/.test(profile.birthDate)
+        ? profile.birthDate.slice(0, 10)
+        : undefined;
+    const normalizedGender =
+      typeof profile.gender === "string" ? profile.gender.toLowerCase() : undefined;
     const basic: FieldConfig[] = sport === "DEFAULT" ? [
       { key: "weight", label: t("fields.weight.label"), value: profile.weight, kind: "number", unit: "kg", min: 20, max: 300, step: 0.1 },
-      { key: "height", label: t("fields.height.label"), value: profile.height, kind: "number", unit: "cm", min: 80, max: 260, step: 0.1 },
-      { key: "birthDate", label: t("fields.birthDate.label"), value: profile.birthDate, kind: "date" },
-      { key: "gender", label: t("fields.gender.label"), value: profile.gender, kind: "single", options: ["male", "female", "other"].map((value) => ({ value, label: option("gender", value) })) },
+      { key: "height", label: t("fields.height.label"), value: profile.height, kind: "number", unit: "cm", min: 50, max: 260, step: 0.1 },
+      { key: "birthDate", label: t("fields.birthDate.label"), value: normalizedBirthDate, kind: "date" },
+      { key: "gender", label: t("fields.gender.label"), value: normalizedGender, kind: "single", options: ["male", "female", "other"].map((value) => ({ value, label: option("gender", value) })) },
       { key: "timezone", label: t("fields.timezone.label"), value: profile.timezone, kind: "text" },
     ] : [];
     const heart: FieldConfig[] = [
-      { key: "maxHeartRate", label: t("fields.maxHeartRate.label"), value: profile.maxHeartRate, kind: "number", unit: "bpm", min: 30, max: 255 },
-      { key: "restingHeartRate", label: t("fields.restingHeartRate.label"), value: profile.restingHeartRate, kind: "number", unit: "bpm", min: 20, max: 200 },
-      { key: "lthr", label: t("fields.lactateThresholdHeartRate.label"), value: profile.lthr, kind: "number", unit: "bpm", min: 30, max: 255 },
+      { key: "maxHeartRate", label: t("fields.maxHeartRate.label"), value: profile.maxHeartRate, kind: "number", unit: "bpm", min: 80, max: 240 },
+      { key: "restingHeartRate", label: t("fields.restingHeartRate.label"), value: profile.restingHeartRate, kind: "number", unit: "bpm", min: 25, max: 120 },
+      { key: "lthr", label: t("fields.lactateThresholdHeartRate.label"), value: profile.lthr, kind: "number", unit: "bpm", min: 70, max: 230 },
     ];
     const power: FieldConfig[] = sport === "RUN" || sport === "CYCLING" ? [
-      { key: "ftp", label: "FTP", value: profile.ftp, kind: "number", unit: "W", min: 1, max: 2500 },
-      { key: "cp", label: "CP", value: profile.cp, kind: "number", unit: "W", min: 1, max: 2500 },
-      { key: "wPrime", label: "W′", value: profile.wPrime, kind: "number", unit: "J", min: 1, max: 200000 },
-      { key: "Pmax", label: "Pmax", value: profile.Pmax, kind: "number", unit: "W", min: 1, max: 5000 },
+      { key: "ftp", label: "FTP", value: profile.ftp, kind: "number", unit: "W", min: 30, max: 2000 },
+      { key: "cp", label: "CP", value: profile.cp, kind: "number", unit: "W", min: 30, max: 2000 },
+      { key: "wPrime", label: "W′", value: profile.wPrime, kind: "number", unit: "J", min: 500, max: 100000 },
+      { key: "Pmax", label: "Pmax", value: profile.Pmax, kind: "number", unit: "W", min: 50, max: 3000 },
     ] : [];
     // The composed profile returns m/s. The history API accepts pace seconds.
-    const paceSeconds = (speed?: number) =>
-      speed && speed > 0 ? Math.round((sport === "SWIM" ? 100 : 1000) / speed) : undefined;
-    const pace: FieldConfig[] = sport === "RUN" || sport === "SWIM" ? [
-      { key: "cs", label: `CS /${sport === "SWIM" ? "100m" : "km"}`, value: paceSeconds(profile.cs), kind: "number", unit: "s", min: 1 },
-      { key: "tp", label: `TP /${sport === "SWIM" ? "100m" : "km"}`, value: paceSeconds(profile.tp), kind: "number", unit: "s", min: 1 },
-    ] : [];
+    const distance = sport === "SWIM" ? 100 : 1000;
+    const unit = sport === "SWIM" ? "/100m" : "/km";
+    const pace: FieldConfig[] = sport === "RUN" || sport === "SWIM" ? (["cs", "tp"] as const).map(key => ({
+      key, label: `${key.toUpperCase()} ${unit}`, value: toPaceSeconds(profile[key], distance), kind: "number", unit,
+      min: Math.ceil(distance / (sport === "SWIM" ? 3 : 12)), max: Math.floor(distance / 0.3),
+    })) : [];
     const models: FieldConfig[] = [
-      { key: "heartRateZoneModel", label: t("fields.heartRateZoneModel.label"), value: profile.heartRateZoneModel ?? "MHR", kind: "single", options: [
-        { value: "MHR", label: option("heartRateZoneModel", "mhr") },
-        { value: "FRIEL", label: option("heartRateZoneModel", "friel") },
-        { value: "KARVONEN", label: option("heartRateZoneModel", "karvonen") },
-      ] },
-      ...(sport === "DEFAULT" || sport === "RUN" || sport === "CYCLING" ? [{ key: "powerZoneModel" as const, label: t("fields.powerZoneModel.label"), value: profile.powerZoneModel, kind: "single" as const, options: [
-        { value: "FRIEL", label: option("powerZoneModel", "friel") },
-        { value: "VANCE", label: option("powerZoneModel", "vance") },
-        { value: "STRYD", label: option("powerZoneModel", "stryd") },
-      ] }] : []),
-      ...(sport === "DEFAULT" || sport === "RUN" || sport === "SWIM" ? [{ key: "paceZoneModel" as const, label: t("fields.paceZoneModel.label"), value: profile.paceZoneModel, kind: "single" as const, options: [
-        { value: "FRIEL", label: option("paceZoneModel", "friel") },
-        { value: "DANIELS", label: option("paceZoneModel", "daniels") },
-      ] }] : []),
-      ...(sport === "RUN" ? [
-        { key: "vo2maxCorrectionFactor" as const, label: t("fields.vo2maxCorrectionFactor.label"), value: profile.vo2maxCorrectionFactor ?? 1, kind: "number" as const, unit: "×", min: 0.01, max: 1.2, step: 0.01 },
-      ] : []),
-      { key: "loadSources", label: t("fields.loadSources.label"), value: profile.loadSources, kind: "multi", options: ["HEART_RATE", "POWER", "PACE", "SESSIONRPE"].map((value) => ({ value, label: option("loadSources", value) })) },
+      { key: "heartRateZoneModel", label: t("fields.heartRateZoneModel.label"), value: getCurrentHeartRateZoneModel(profile.heartRateZoneModel), kind: "single", options: getHeartRateZoneModelOptions(t) },
     ];
-    return { basic, heart, power, pace, models };
-  }, [profile, sport, t]);
-
-  const canSave = !pending && (editing?.kind === "multi" || Boolean(draft.trim()));
-  const save = () => {
-    if (!editing || !canSave) return;
-    const onSuccess = () => setEditing(current => current === editing ? null : current);
-    if (isProfileMetric(editing.key)) {
-      metric.mutate({ key: editing.key, value: draft.trim() }, { onSuccess });
-      return;
+    if (sport !== "SWIM") models.push({ key: "powerZoneModel", label: t("fields.powerZoneModel.label"), value: getCurrentPowerZoneModel(profile.powerZoneModel), kind: "single", options: getPowerZoneModelOptions(t) });
+    if (sport !== "CYCLING") models.push({ key: "paceZoneModel", label: t("fields.paceZoneModel.label"), value: getCurrentPaceZoneModel(profile.paceZoneModel), kind: "single", options: getPaceZoneModelOptions(t) });
+    if (sport === "RUN") models.push({ key: "vo2maxCorrectionFactor", label: t("fields.vo2maxCorrectionFactor.label"), value: profile.vo2maxCorrectionFactor ?? 1, kind: "number", unit: "×", min: 0.01, max: 1.2, step: 0.01 });
+    if (sport === "SWIM") {
+      models.push({
+        key: "swimPoolLength",
+        label: t("fields.swimPoolLength.label"),
+        kind: "swimPool",
+        resolved: resolvedSwimPool,
+        defaultTag: t("fields.swimPoolLength.defaultTag"),
+      });
     }
-    let value: string | number | string[] = draft.trim();
-    if (editing.kind === "number") value = Number(draft);
-    if (editing.kind === "multi") value = multiDraft;
-    update.mutate({ [editing.key]: value }, { onSuccess });
-  };
+    models.push({ key: "loadSources", label: t("fields.loadSources.label"), value: profile.loadSources, kind: "multi", options: getLoadSourceOptions(t) });
+    return { basic, heart, power, pace, models };
+  }, [profile, resolvedSwimPool, sport, t]);
 
   if (profileQuery.isLoading) {
     return <div className="mx-4 h-[420px] animate-pulse rounded-surface bg-muted" />;
@@ -189,11 +314,15 @@ export function MobileProfilePanel() {
       <div>
         <div className="space-y-4">
         <p className="px-1 text-mobile-caption text-muted-foreground">{labels.hint}</p>
-        <div className="grid h-9 grid-cols-4 rounded-control bg-muted p-1 text-mobile-control">
-          {(["DEFAULT", "RUN", "CYCLING", "SWIM"] as SportTab[]).map((value) => (
-            <button key={value} type="button" onClick={() => setSport(value)} className={cn("rounded-xs", sport === value && "bg-background font-medium shadow-sm")}>{t(`tabs.${value === "DEFAULT" ? "default" : value.toLowerCase()}`)}</button>
-          ))}
-        </div>
+        <MobileSegmentedControl<SportTab>
+          label={t("title")}
+          value={sport}
+          onChange={setSport}
+          options={(["DEFAULT", "RUN", "CYCLING", "SWIM"] as const).map((value) => ({
+            value,
+            label: t(`tabs.${value.toLowerCase()}`),
+          }))}
+        />
         </div>
         <div>
           <ProfileSection title={labels.basic} fields={fieldGroups.basic} notSet={labels.notSet} onOpen={setEditing} />
@@ -204,53 +333,13 @@ export function MobileProfilePanel() {
         </div>
       </div>
 
-      <MobileSheet
-        open={editing != null}
-        onOpenChange={(open) => { if (!open) setEditing(null); }}
-        backgroundVariant="grouped"
-        fullScreen
-        title={editing?.label ?? ""}
-      >
-        {editing ? (
-          <form onSubmit={(event) => { event.preventDefault(); save(); }} className="flex min-h-[calc(96dvh-5rem)] flex-col pb-6">
-            {editing.kind === "single" || editing.kind === "multi" ? (
-              <MobileGroupedList>
-                {editing.options?.map((item) => {
-                  const selected = editing.kind === "multi" ? multiDraft.includes(item.value) : draft === item.value;
-                  return (
-                    <button key={item.value} type="button" disabled={pending} onClick={() => editing.kind === "multi" ? setMultiDraft((current) => current.includes(item.value) ? current.filter((value) => value !== item.value) : [...current, item.value]) : setDraft(item.value)} className="flex min-h-[52px] w-full items-center gap-3 px-4 text-left">
-                      <span className="flex-1 text-mobile-subtitle">{item.label}</span>{selected ? <HugeIcon icon={Tick02Icon} className="size-4 text-primary" /> : <span className="size-4" />}
-                    </button>
-                  );
-                })}
-              </MobileGroupedList>
-            ) : (
-              <section className="space-y-2">
-                <label htmlFor={inputId} className="px-1 text-mobile-caption font-medium text-muted-foreground">{editing.label}</label>
-                <div className="flex min-h-[58px] items-center rounded-surface bg-card px-4">
-                  <input
-                    id={inputId}
-                    disabled={pending}
-                    required
-                    autoFocus
-                    type={editing.kind === "number" ? "number" : editing.kind === "date" ? "date" : "text"}
-                    value={draft}
-                    min={editing.min}
-                    max={editing.max}
-                    step={editing.step}
-                    onChange={(event) => setDraft(event.target.value)}
-                    className="min-w-0 flex-1 bg-transparent text-mobile-headline outline-none"
-                  />
-                  {editing.unit ? <span className="text-mobile-body text-muted-foreground">{editing.unit}</span> : null}
-                </div>
-              </section>
-            )}
-            <button type="submit" disabled={!canSave} className="mt-auto min-h-12 w-full rounded-control-lg bg-primary text-mobile-subtitle font-semibold text-primary-foreground disabled:opacity-45">
-              {pending ? labels.saving : labels.save}
-            </button>
-          </form>
-        ) : null}
-      </MobileSheet>
+      {editing ? (
+        editing.field.kind === "swimPool" ? (
+          <SwimPoolEditor field={editing.field} trigger={editing.trigger} onClose={() => setEditing(null)} />
+        ) : (
+          <ProfileEditor field={editing.field} trigger={editing.trigger} sport={sportType} timezone={profile.timezone} onClose={() => setEditing(null)} />
+        )
+      ) : null}
     </>
   );
 }

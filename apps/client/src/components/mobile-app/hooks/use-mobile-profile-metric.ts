@@ -19,7 +19,7 @@ const bodyMetrics: Partial<Record<keyof UserProfile, BodyMetricType>> = {
   gender: "GENDER",
 };
 
-const fitnessMetrics: Partial<Record<keyof UserProfile, UserFitnessMetricType>> = {
+export const fitnessMetrics: Partial<Record<keyof UserProfile, UserFitnessMetricType>> = {
   maxHeartRate: "MAX_HR",
   restingHeartRate: "RESTING_HR",
   lthr: "LTHR",
