@@ -245,18 +245,6 @@ export default async function RunningTimesFiveKPage({
               {tDistance("hero.subtitle")}
             </p>
 
-            <nav
-              className={styles.jumpLinks}
-              aria-label={tCommon("onThisPageAria")}
-            >
-              <a href="#calculator">{tDistance("jump.calculator")}</a>
-              <a href="#walk-jog-race">{tDistance("jump.duration")}</a>
-              <a href="#standards-tables">{tDistance("jump.tables")}</a>
-              <a href="#good-fast-5k">{tDistance("jump.milestones")}</a>
-              <a href="#next-step">{tDistance("jump.nextStep")}</a>
-              <a href="#faq">{tDistance("jump.faq")}</a>
-            </nav>
-
             <div className={styles.quickAnswer}>
               <p className={styles.quickAnswerTitle}>
                 {tDistance("hero.quickAnswerTitle")}

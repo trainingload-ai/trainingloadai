@@ -252,19 +252,6 @@ export default async function RunningTimesThreeMilePage({
               {tDistance("hero.subtitle")}
             </p>
 
-            <nav
-              className={styles.jumpLinks}
-              aria-label={tCommon("onThisPageAria")}
-            >
-              <a href="#calculator">{tDistance("jump.calculator")}</a>
-              <a href="#how-long-3-miles">{tDistance("jump.duration")}</a>
-              <a href="#standards-tables">{tDistance("jump.tables")}</a>
-              <a href="#three-mile-benchmarks">
-                {tDistance("jump.milestones")}
-              </a>
-              <a href="#faq">{tDistance("jump.faq")}</a>
-            </nav>
-
             <div className={styles.quickAnswer}>
               <p className={styles.quickAnswerTitle}>
                 {tDistance("hero.quickAnswerTitle")}

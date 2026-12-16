@@ -274,24 +274,6 @@ export default async function RunningTimesHalfMarathonPage({
               {tDistance("hero.subtitle")}
             </p>
 
-            <nav
-              className={styles.jumpLinks}
-              aria-label={tCommon("onThisPageAria")}
-            >
-              <a href="#calculator">{tDistance("jump.calculator")}</a>
-              <a href="#how-long-is-a-half-marathon">
-                {tDistance("jump.distance")}
-              </a>
-              <a href="#standards-tables">{tDistance("jump.tables")}</a>
-              <a href="#half-marathon-milestones">
-                {tDistance("jump.milestones")}
-              </a>
-              <a href="#predict-full-marathon">
-                {tDistance("jump.prediction")}
-              </a>
-              <a href="#faq">{tDistance("jump.faq")}</a>
-            </nav>
-
             <div className={styles.quickAnswer}>
               <p className={styles.quickAnswerTitle}>
                 {tDistance("hero.quickAnswerTitle")}

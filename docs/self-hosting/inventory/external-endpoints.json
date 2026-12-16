@@ -3179,7 +3179,7 @@
       "references": [
         {
           "file": "apps/docs/src/app/[lang]/(home)/running-times/3-mile/page.tsx",
-          "line": 378
+          "line": 365
         }
       ],
       "capability": "web-asset-or-tooling",
@@ -3307,7 +3307,7 @@
       "references": [
         {
           "file": "apps/docs/src/app/[lang]/(home)/running-times/3-mile/page.tsx",
-          "line": 385
+          "line": 372
         }
       ],
       "capability": "web-asset-or-tooling",
