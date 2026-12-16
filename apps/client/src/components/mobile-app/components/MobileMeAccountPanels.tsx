@@ -11,7 +11,6 @@ function MobileAccountField({
   value,
   onChange,
   type = "text",
-  last = false,
   maxLength,
   disabled = false,
 }: {
@@ -19,19 +18,12 @@ function MobileAccountField({
   value: string;
   onChange: (value: string) => void;
   type?: "text" | "password";
-  last?: boolean;
   maxLength?: number;
   disabled?: boolean;
 }) {
   return (
-    <label
-      className={`flex min-h-[52px] items-center gap-3 bg-card px-4 ${
-        last ? "" : ""
-      }`}
-    >
-      <span className="w-[92px] shrink-0 text-mobile-subtitle text-foreground/80">
-        {label}
-      </span>
+    <label className="flex min-h-[52px] items-center gap-3 bg-card px-4">
+      <span className="w-[92px] shrink-0 text-mobile-subtitle text-foreground/80">{label}</span>
       <input
         value={value}
         onChange={(event) => onChange(event.target.value)}
@@ -61,7 +53,7 @@ function MobileAccountAction({
       type="button"
       disabled={disabled}
       onClick={onClick}
-      className="min-h-12 w-full rounded-xl bg-zinc-200 px-4 text-mobile-subtitle font-medium text-zinc-800 active:bg-zinc-300 disabled:opacity-45 dark:bg-zinc-700 dark:text-zinc-100 dark:active:bg-zinc-600"
+      className="h-12 w-full rounded-control-lg bg-primary px-4 text-mobile-subtitle font-medium text-primary-foreground active:bg-primary/90 disabled:opacity-45"
     >
       {children}
     </button>
@@ -102,7 +94,7 @@ export function MobileNicknamePanel({ onSaved }: { onSaved: () => void }) {
   };
 
   return (
-    <div className="flex min-h-[68dvh] flex-col justify-between gap-5 pb-3">
+    <div className="flex flex-col gap-4 pb-3">
       <div className="space-y-2">
         <div className="overflow-hidden rounded-surface bg-card">
           <MobileAccountField
@@ -110,8 +102,7 @@ export function MobileNicknamePanel({ onSaved }: { onSaved: () => void }) {
             value={name}
             onChange={setName}
             maxLength={20}
-            disabled={publicDemo.active}
-            last
+            disabled={publicDemo.active || saving}
           />
         </div>
         <p className="px-1 text-mobile-caption leading-5 text-muted-foreground">
@@ -119,7 +110,9 @@ export function MobileNicknamePanel({ onSaved }: { onSaved: () => void }) {
         </p>
       </div>
       <MobileAccountAction
-        disabled={publicDemo.active || saving}
+        disabled={
+          publicDemo.active || saving || name.trim() === (session.data?.user?.name ?? "").trim()
+        }
         onClick={() => void save()}
       >
         {saving ? t("name.updating") : t("name.updateButton")}
@@ -127,4 +120,3 @@ export function MobileNicknamePanel({ onSaved }: { onSaved: () => void }) {
     </div>
   );
 }
-

@@ -296,7 +296,7 @@ export function CoachQuestionCard({
             className="min-h-11 max-h-32 resize-y leading-5 sm:min-h-9"
           />
         </div>
-        <div className="ml-auto flex min-h-9 items-center gap-2">
+        <div className="ml-auto flex min-h-11 items-center gap-2 pc:min-h-9">
           {multi && !isFirstQuestion ? (
             <Button
               type="button"
@@ -304,11 +304,11 @@ export function CoachQuestionCard({
               size="icon-sm"
               aria-label={t("back")}
               title={t("back")}
-              className="rounded-full text-muted-foreground"
+              className="size-11 rounded-full text-muted-foreground pc:size-8"
               disabled={disabled}
               onClick={() => setActiveIndex((current) => current - 1)}
             >
-              <HugeIcon icon={ArrowLeft01Icon} aria-hidden className="size-3.5" />
+              <HugeIcon icon={ArrowLeft01Icon} aria-hidden className="size-4 pc:size-3.5" />
             </Button>
           ) : null}
           <Button
@@ -317,7 +317,7 @@ export function CoachQuestionCard({
             size="sm"
             disabled={disabled}
             onClick={handleSkipCurrent}
-            className="rounded-full bg-card px-4 text-xs font-normal shadow-none"
+            className="min-h-11 rounded-full bg-card px-4 text-mobile-control font-normal shadow-none pc:h-8 pc:min-h-0 pc:text-xs"
           >
             {t("skip")}
           </Button>
@@ -326,7 +326,7 @@ export function CoachQuestionCard({
             <Button
               type="button"
               size="sm"
-              className="rounded-full px-4 text-xs font-normal"
+              className="min-h-11 rounded-full px-4 text-mobile-control font-normal pc:h-8 pc:min-h-0 pc:text-xs"
               disabled={disabled || !canAdvance}
               onClick={() => setActiveIndex((current) => current + 1)}
             >
@@ -336,7 +336,7 @@ export function CoachQuestionCard({
             <Button
               type="button"
               size="sm"
-              className="rounded-full px-4 text-xs font-normal"
+              className="min-h-11 rounded-full px-4 text-mobile-control font-normal pc:h-8 pc:min-h-0 pc:text-xs"
               disabled={disabled || !canSubmit}
               onClick={handleSubmit}
             >

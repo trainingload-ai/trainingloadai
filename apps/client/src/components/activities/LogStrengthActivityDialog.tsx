@@ -1789,7 +1789,7 @@ function LogNumberInput({
           {...props}
           data-slot="input-group-control"
           className={cn(
-            "h-full min-w-0 flex-1 bg-transparent text-sm font-medium text-foreground tabular-nums placeholder:font-normal placeholder:text-muted-foreground focus:outline-none [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none",
+            "h-full min-w-0 flex-1 bg-transparent text-base pc:text-sm font-medium text-foreground tabular-nums placeholder:font-normal placeholder:text-muted-foreground focus:outline-none [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none",
             alignClass,
           )}
         />
@@ -1806,7 +1806,7 @@ function LogNumberInput({
     <input
       {...props}
       className={cn(
-        "h-9 w-full min-w-0 rounded-control bg-card! px-3 text-sm font-medium text-foreground tabular-nums transition-shadow placeholder:font-normal placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none",
+        "h-9 w-full min-w-0 rounded-control bg-card! px-3 text-base pc:text-sm font-medium text-foreground tabular-nums transition-shadow placeholder:font-normal placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none",
         alignClass,
       )}
     />

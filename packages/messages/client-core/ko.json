@@ -2079,8 +2079,8 @@
       "128": "Tall",
       "180": "Extra tall"
     },
-    "moveUp": "Move up",
-    "moveDown": "Move down",
+    "moveUp": "위로 이동",
+    "moveDown": "아래로 이동",
     "removeChart": "Remove chart",
     "addChart": "Add chart",
     "expandChart": "Expand {metric}",

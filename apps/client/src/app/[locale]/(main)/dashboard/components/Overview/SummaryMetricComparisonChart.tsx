@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useState } from "react";
+import { Fragment, useId, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import {
   palette as tokenPalette,
@@ -77,17 +77,159 @@ function formatPaceFromSpeed(
   return null;
 }
 
-function formatCompactDuration(seconds: number): { value: string; unit: string } {
+export type FormattedMetricPart = {
+  value: string;
+  unit?: string;
+};
+
+export type FormattedMetricDisplay = {
+  value: string;
+  unit: string;
+  parts?: FormattedMetricPart[];
+  accessibleLabel?: string;
+};
+
+function formatAccessibleDuration(
+  hours: number,
+  minutes: number,
+  locale?: string,
+): string {
+  const safeLocale = locale || "en";
+  try {
+    const DurationFormatCtor = (
+      Intl as typeof Intl & {
+        DurationFormat?: new (
+          loc: string,
+          opts?: {
+            style?: "long" | "short" | "narrow" | "digital";
+            minutesDisplay?: "auto" | "always";
+          },
+        ) => { format: (input: { hours?: number; minutes?: number }) => string };
+      }
+    ).DurationFormat;
+    if (typeof DurationFormatCtor === "function") {
+      const formatter = new DurationFormatCtor(safeLocale, {
+        style: "long",
+        minutesDisplay: hours === 0 && minutes === 0 ? "always" : "auto",
+      });
+      const result =
+        hours > 0 && minutes > 0
+          ? formatter.format({ hours, minutes })
+          : hours > 0
+            ? formatter.format({ hours })
+            : formatter.format({ minutes });
+      if (result) return result;
+    }
+  } catch {
+    // Fallback to clean localized text below when Intl.DurationFormat is unavailable.
+  }
+  const zh = safeLocale.toLowerCase().startsWith("zh");
+  if (zh) {
+    if (hours > 0 && minutes > 0) return `${hours}小时${minutes}分钟`;
+    if (hours > 0) return `${hours}小时`;
+    return `${minutes}分钟`;
+  }
+  const hLabel = hours === 1 ? "hour" : "hours";
+  const mLabel = minutes === 1 ? "minute" : "minutes";
+  if (hours > 0 && minutes > 0) return `${hours} ${hLabel} ${minutes} ${mLabel}`;
+  if (hours > 0) return `${hours} ${hLabel}`;
+  return `${minutes} ${mLabel}`;
+}
+
+function formatCompactDuration(
+  seconds: number,
+  locale?: string,
+): FormattedMetricDisplay {
   if (!Number.isFinite(seconds) || seconds <= 0) {
-    return { value: "0m", unit: "" };
+    return {
+      value: "0m",
+      unit: "",
+      parts: [{ value: "0", unit: "m" }],
+      accessibleLabel: formatAccessibleDuration(0, 0, locale),
+    };
   }
   const totalMin = Math.round(seconds / 60);
   const hours = Math.floor(totalMin / 60);
   const mins = totalMin % 60;
-  if (hours > 0) {
-    return { value: `${hours}h ${mins}m`, unit: "" };
+  if (hours > 0 && mins > 0) {
+    return {
+      value: `${hours}h ${mins}m`,
+      unit: "",
+      parts: [
+        { value: String(hours), unit: "h" },
+        { value: String(mins), unit: "m" },
+      ],
+      accessibleLabel: formatAccessibleDuration(hours, mins, locale),
+    };
   }
-  return { value: `${mins}m`, unit: "" };
+  if (hours > 0) {
+    return {
+      value: `${hours}h`,
+      unit: "",
+      parts: [{ value: String(hours), unit: "h" }],
+      accessibleLabel: formatAccessibleDuration(hours, 0, locale),
+    };
+  }
+  return {
+    value: `${mins}m`,
+    unit: "",
+    parts: [{ value: String(mins), unit: "m" }],
+    accessibleLabel: formatAccessibleDuration(0, mins, locale),
+  };
+}
+
+export function MetricPrimaryValue({
+  formatted,
+  as = "span",
+  className,
+  unitClassName,
+}: {
+  formatted: FormattedMetricDisplay | null;
+  as?: "span" | "p";
+  className: string;
+  unitClassName: string;
+}) {
+  const Tag = as;
+  if (formatted?.parts?.length) {
+    return (
+      <Tag
+        data-testid="summary-metric-primary-value"
+        aria-label={formatted.accessibleLabel}
+        className={cn("inline-flex items-baseline", className)}
+      >
+        {formatted.parts.map((part, index) => (
+          <Fragment key={`${part.unit ?? "val"}-${index}`}>
+            {index > 0 ? <span aria-hidden="true" className="whitespace-pre">{" "}</span> : null}
+            <span aria-hidden="true">{part.value}</span>
+            {part.unit ? (
+              <span
+                aria-hidden="true"
+                data-testid="summary-metric-unit"
+                className={cn("ml-1", unitClassName)}
+              >
+                {part.unit}
+              </span>
+            ) : null}
+          </Fragment>
+        ))}
+      </Tag>
+    );
+  }
+  return (
+    <>
+      <Tag data-testid="summary-metric-primary-value" className={className}>
+        {formatted?.value ?? "—"}
+      </Tag>
+      {formatted?.unit ? (
+        <span
+          data-testid="summary-metric-unit"
+          className={cn("shrink-0 whitespace-nowrap", unitClassName)}
+        >
+          {formatted.unit}
+        </span>
+      ) : null}
+    </>
+  );
 }
 
 export function formatMetricDisplay(
@@ -95,7 +237,8 @@ export function formatMetricDisplay(
   value: number,
   systemUnit: "metric" | "imperial",
   sportType?: ChartSportType,
-): { value: string; unit: string } {
+  locale?: string,
+): FormattedMetricDisplay {
   if (!Number.isFinite(value)) return { value: "—", unit: "" };
 
   if (metricKey === "speed") {
@@ -108,7 +251,7 @@ export function formatMetricDisplay(
   }
 
   if (metricKey === "duration") {
-    return formatCompactDuration(value);
+    return formatCompactDuration(value, locale);
   }
 
   if (metricKey === "distance") {
@@ -372,11 +515,11 @@ export function SummaryMetricComparisonChart({
   const currentFormatted =
     currentSummary == null
       ? null
-      : formatMetricDisplay(metricKey, currentSummary, systemUnit, sportType);
+      : formatMetricDisplay(metricKey, currentSummary, systemUnit, sportType, locale);
   const previousFormatted =
     previousSummary == null
       ? null
-      : formatMetricDisplay(metricKey, previousSummary, systemUnit, sportType);
+      : formatMetricDisplay(metricKey, previousSummary, systemUnit, sportType, locale);
   const deltaBadge = formatDeltaBadge(
     metricKey,
     currentSummary,
@@ -466,17 +609,11 @@ export function SummaryMetricComparisonChart({
           className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 px-1 pb-2 pt-1"
         >
           <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
-            <span
-              data-testid="summary-metric-primary-value"
+            <MetricPrimaryValue
+              formatted={currentFormatted}
               className="shrink-0 whitespace-nowrap text-xl font-bold tracking-tight tabular-nums text-foreground md:text-2xl"
-            >
-              {currentFormatted?.value ?? "—"}
-            </span>
-            {currentFormatted?.unit ? (
-              <span className="shrink-0 whitespace-nowrap text-xs font-medium text-muted-foreground">
-                {currentFormatted.unit}
-              </span>
-            ) : null}
+              unitClassName="text-xs font-medium text-muted-foreground"
+            />
             {deltaBadge ? (
               <span
                 className={cn(

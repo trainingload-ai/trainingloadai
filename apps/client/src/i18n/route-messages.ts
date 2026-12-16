@@ -166,6 +166,9 @@ export const ME_INTL_PATHS = withDeploymentPaths("me", [
   "dateSelector",
   "activityFilter",
   "V2HomePage",
+  "ActivityTimeline.moveUp",
+  "ActivityTimeline.moveDown",
+  "CalendarSettings.view",
 ]);
 
 export const SETTINGS_INTL_PATHS = withDeploymentPaths("settings", [

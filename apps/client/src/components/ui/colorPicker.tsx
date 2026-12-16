@@ -121,7 +121,7 @@ export function ColorPicker({
             if (/^#[0-9a-f]{6}$/i.test(next)) onChange(next);
           }}
           onBlur={() => setHex(value ?? "")}
-          className="h-8 text-mobile-caption pc:text-xs"
+          className="h-8 pc:text-xs"
           placeholder={tokenPalette["black"]}
         />
       </div>

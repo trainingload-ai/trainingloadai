@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import zh from "../../../../../../../../packages/messages/client-core/zh.json";
 import type { Activity } from "@/api/activities";
 import { queryKeys } from "@/lib/query-keys";
+import { MobileActivitySkeleton } from "./MobileActivitySkeleton";
 import { MobileActivityRpeSection } from "./MobileActivityDetailSheetContent";
 
 const mocks = vi.hoisted(() => ({
@@ -160,4 +161,17 @@ describe("MobileActivityRpeSection star rating control", () => {
     });
     expect(mocks.toastSuccess).toHaveBeenCalledWith("已清除主观强度");
   });
+});
+
+it("reserves the hero, tab strip and first plot before activity analysis mounts", () => {
+  const { container } = render(
+    <NextIntlClientProvider locale="zh" messages={zh}>
+      <MobileActivitySkeleton fullPage />
+    </NextIntlClientProvider>,
+  );
+  expect(screen.getByRole("status")).toHaveAttribute("aria-busy", "true");
+  expect(container.querySelectorAll(".h-11")).toHaveLength(4);
+  const blocks = container.querySelectorAll('[data-slot="skeleton"]');
+  expect(blocks[0]).toHaveClass("h-[clamp(360px,44dvh,410px)]");
+  expect(blocks[blocks.length - 1]).toHaveClass("h-[232px]");
 });

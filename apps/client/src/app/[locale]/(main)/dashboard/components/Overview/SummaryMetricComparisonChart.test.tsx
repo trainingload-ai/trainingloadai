@@ -103,4 +103,40 @@ describe("SummaryMetricComparisonChart KPI header", () => {
     expect(container.querySelectorAll("svg path").length).toBeGreaterThanOrEqual(2);
     expect(container.querySelectorAll("svg circle").length).toBe(2);
   });
+
+  it.each([
+    { seconds: 0, text: "0m", units: ["m"], accessible: /0.*分/ },
+    { seconds: 1200, text: "20m", units: ["m"], accessible: /20.*分/ },
+    { seconds: 7200, text: "2h", units: ["h"], accessible: /2.*小时/ },
+    { seconds: 4800, text: "1h 20m", units: ["h", "m"], accessible: /1.*小时.*20.*分/ },
+  ])(
+    "splits duration ($text) into primary numbers and muted unit spans with accessible label",
+    ({ seconds, text, units, accessible }) => {
+      render(
+        <SummaryMetricComparisonChart
+          metricKey="duration"
+          sportType="RUN"
+          primaryColor="#6366f1"
+          comparisonColor="#94a3b8"
+          data={[
+            {
+              time: "2026-12-03T00:00:00.000Z",
+              previousTime: "2026-11-26T00:00:00.000Z",
+              current: seconds,
+              previous: 600,
+            },
+          ]}
+        />,
+      );
+
+      const primary = screen.getByTestId("summary-metric-primary-value");
+      expect(primary.textContent).toBe(text);
+      expect(primary).toHaveAttribute("aria-label", expect.stringMatching(accessible));
+      const unitEls = screen.getAllByTestId("summary-metric-unit");
+      expect(unitEls.map((el) => el.textContent)).toEqual(units);
+      unitEls.forEach((el) => {
+        expect(el).toHaveClass("text-xs", "text-muted-foreground");
+      });
+    },
+  );
 });

@@ -719,9 +719,9 @@ export function CalendarWorkoutInspector({
                               type="button"
                               onClick={() => deleteComment.mutate(comment.id)}
                               aria-label={zh ? "删除评论" : "Delete comment"}
-                              className="rounded p-1 text-muted-foreground opacity-0 transition-opacity hover:text-destructive group-hover:opacity-100"
+                              className="grid min-h-11 min-w-11 place-items-center rounded-control text-muted-foreground opacity-100 transition-opacity hover:text-destructive active:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring pc:min-h-0 pc:min-w-0 pc:rounded pc:p-1 pc:opacity-0 pc:group-hover:opacity-100 pc:focus-visible:opacity-100"
                             >
-                              <HugeIcon icon={Delete02Icon} className="size-3" />
+                              <HugeIcon icon={Delete02Icon} className="size-4 pc:size-3" />
                             </button>
                           </div>
                         </div>
@@ -756,7 +756,7 @@ export function CalendarWorkoutInspector({
                       rows={2}
                       aria-label={t("writeComment")}
                       placeholder={zh ? "写评论…" : "Write a comment…"}
-                      className="min-h-[38px] flex-1 resize-none bg-transparent px-1 text-xs text-foreground placeholder:text-muted-foreground focus:outline-none"
+                      className="min-h-[38px] flex-1 resize-none bg-transparent px-1 text-base pc:text-xs text-foreground placeholder:text-muted-foreground focus:outline-none"
                     />
                     <Button
                       type="button"
@@ -764,9 +764,9 @@ export function CalendarWorkoutInspector({
                       disabled={!commentDraft.trim() || createComment.isPending}
                       onClick={handleSubmitComment}
                       aria-label={t("sendComment")}
-                      className="size-7 shrink-0 rounded-full"
+                      className="size-11 shrink-0 rounded-full pc:size-7"
                     >
-                      <HugeIcon icon={ArrowUp02Icon} className="size-3.5" />
+                      <HugeIcon icon={ArrowUp02Icon} className="size-4 pc:size-3.5" />
                     </Button>
                   </div>
                 </div>
