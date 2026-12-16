@@ -198,15 +198,17 @@ export function MobileMeActivityProvider({ children }: { children: ReactNode }) 
               {t("deleteConfirmDescription")}
             </AlertDialogDescription>
           </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel disabled={deleting}>{t("cancel")}</AlertDialogCancel>
+          <AlertDialogFooter className="grid grid-cols-2 gap-2 sm:flex sm:flex-row sm:justify-end">
+            <AlertDialogCancel disabled={deleting} className="mt-0 h-10 w-full sm:w-auto">
+              {t("cancel")}
+            </AlertDialogCancel>
             <AlertDialogAction
               disabled={deleting}
               onClick={(event) => {
                 event.preventDefault();
                 void confirmDelete();
               }}
-              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              className="h-10 w-full bg-destructive text-destructive-foreground hover:bg-destructive/90 sm:w-auto"
             >
               {deleting ? t("deleting") : t("delete")}
             </AlertDialogAction>

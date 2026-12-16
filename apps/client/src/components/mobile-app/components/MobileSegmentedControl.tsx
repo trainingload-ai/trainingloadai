@@ -14,7 +14,7 @@ export function MobileSegmentedControl<T extends string>({
   onChange: (next: T) => void;
 }) {
   return (
-    <div role="group" aria-label={label} className="flex h-[52px] rounded-control bg-muted p-1">
+    <div role="group" aria-label={label} className="flex h-9 rounded-control bg-muted p-1">
       {options.map((option) => (
         <button
           key={option.value}
@@ -23,7 +23,7 @@ export function MobileSegmentedControl<T extends string>({
           aria-pressed={value === option.value}
           onClick={() => onChange(option.value)}
           className={cn(
-            "h-11 min-w-0 flex-1 touch-manipulation truncate rounded-xs px-1 text-mobile-body transition-colors motion-reduce:transition-none active:bg-primary active:text-primary-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
+            "h-7 min-w-0 flex-1 touch-manipulation truncate rounded-xs px-2 text-mobile-control transition-colors motion-reduce:transition-none active:bg-primary active:text-primary-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
             value === option.value
               ? "bg-card font-medium text-card-foreground shadow-sm dark:bg-background dark:text-foreground"
               : "text-muted-foreground",

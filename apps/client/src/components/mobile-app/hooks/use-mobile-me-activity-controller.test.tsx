@@ -65,6 +65,10 @@ it("keeps failed deletes retryable, then bypasses the 8s feed cache for both pag
   expect(get).toHaveBeenCalledTimes(4);
   fireEvent.click(screen.getByText("remove"));
   const confirm = await screen.findByRole("button", { name: "delete" });
+  const cancel = screen.getByRole("button", { name: "cancel" });
+  expect(confirm.parentElement).toHaveClass("grid-cols-2");
+  expect(cancel).toHaveClass("h-10");
+  expect(confirm).toHaveClass("h-10", "bg-destructive", "text-destructive-foreground");
   fireEvent.click(confirm);
   await waitFor(() => expect(toast.error).toHaveBeenCalledWith("deleteFailed"));
   expect(screen.getByText("1/1")).toBeInTheDocument();

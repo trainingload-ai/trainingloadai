@@ -193,7 +193,7 @@ export function MobileBestDistancePanel() {
             <span>{currentSportLabel}</span>
             <span aria-hidden="true" className="text-mobile-control">⌃⌄</span>
           </button>
-          <div className="w-[176px] shrink-0">
+          <div className="w-[156px] shrink-0">
             <MobileSegmentedControl<Mode>
               label={t("byDistance")}
               value={mode}
@@ -227,7 +227,7 @@ export function MobileBestDistancePanel() {
                   aria-pressed={selected}
                   onClick={() => setActiveValue(option.value)}
                   className={cn(
-                    "h-11 min-w-11 whitespace-nowrap rounded-xs px-4 text-mobile-control transition-colors motion-reduce:transition-none active:bg-primary active:text-primary-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
+                    "h-7 min-w-11 whitespace-nowrap rounded-xs px-3 text-mobile-control transition-colors motion-reduce:transition-none active:bg-primary active:text-primary-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
                     selected
                       ? "bg-card font-medium text-card-foreground shadow-sm dark:bg-background dark:text-foreground"
                       : "text-muted-foreground",

@@ -2,7 +2,6 @@
 
 import {
   Bicycle01Icon,
-  Delete02Icon,
   Dumbbell01Icon,
   Route02Icon,
   RunningShoesIcon,
@@ -197,35 +196,83 @@ function ActivityMasonryTile({
   const t = useTranslations("MobileApp.meDashboard");
   const tActivityTitle = useTranslations("ActivityTitle");
   const title = getLocalizedActivityTitle(activity, tActivityTitle, t("untitled"));
+  const press = useRef<{
+    timer: ReturnType<typeof setTimeout>;
+    x: number;
+    y: number;
+  } | null>(null);
+  const suppressClick = useRef(false);
+
+  useEffect(
+    () => () => {
+      if (press.current) clearTimeout(press.current.timer);
+    },
+    [],
+  );
+
+  const clearPress = () => {
+    if (press.current) clearTimeout(press.current.timer);
+    press.current = null;
+  };
+
+  const onPointerDown = (event: ReactPointerEvent<HTMLAnchorElement>) => {
+    if (event.isPrimary === false || event.button !== 0) return;
+    clearPress();
+    suppressClick.current = false;
+    press.current = {
+      x: event.clientX,
+      y: event.clientY,
+      timer: setTimeout(() => {
+        suppressClick.current = true;
+        onDeleteRequest(activity);
+      }, 360),
+    };
+  };
+
+  const onPointerMove = (event: ReactPointerEvent<HTMLAnchorElement>) => {
+    if (
+      press.current &&
+      (Math.abs(event.clientX - press.current.x) > 10 ||
+        Math.abs(event.clientY - press.current.y) > 10)
+    ) {
+      clearPress();
+    }
+  };
+
   return (
-    <div className="relative mb-3 rounded-surface bg-card text-card-foreground">
-      <Link
-        href={`/activities/${activity.hashId || activity.id}`}
-        className="block rounded-surface p-2 active:bg-muted"
-        data-tap-feedback="false"
-      >
-        <ActivityThumbnail activity={activity} masonry tall={tall} />
-        <span className="mt-2 line-clamp-2 block text-mobile-control font-semibold leading-5">
-          {title}
+    <Link
+      href={`/activities/${activity.hashId || activity.id}`}
+      data-tap-feedback="false"
+      onPointerDown={onPointerDown}
+      onPointerMove={onPointerMove}
+      onPointerUp={clearPress}
+      onPointerCancel={clearPress}
+      onContextMenu={(event) => {
+        event.preventDefault();
+        clearPress();
+        suppressClick.current = true;
+        onDeleteRequest(activity);
+      }}
+      onClick={(event) => {
+        if (!suppressClick.current) return;
+        event.preventDefault();
+        suppressClick.current = false;
+      }}
+      className="mb-3 block select-none touch-pan-y rounded-surface bg-card p-2 text-card-foreground active:bg-muted"
+    >
+      <ActivityThumbnail activity={activity} masonry tall={tall} />
+      <span className="mt-2 line-clamp-2 block text-mobile-control font-semibold leading-5">
+        {title}
+      </span>
+      <span className="mt-1 line-clamp-2 block text-mobile-caption text-muted-foreground">
+        <ActivityMeta activity={activity} date={date} sportLabel={sportLabel} />
+      </span>
+      {isThirdPartyProviderLogo(activity.primaryProvider) ? (
+        <span className="mt-1 flex min-w-0 items-center">
+          <ActivityProviderIcon provider={activity.primaryProvider} />
         </span>
-        <span className="mt-1 line-clamp-2 block text-mobile-caption text-muted-foreground">
-          <ActivityMeta activity={activity} date={date} sportLabel={sportLabel} />
-        </span>
-        {isThirdPartyProviderLogo(activity.primaryProvider) ? (
-          <span className="mt-1 flex min-w-0 items-center">
-            <ActivityProviderIcon provider={activity.primaryProvider} />
-          </span>
-        ) : null}
-      </Link>
-      <button
-        type="button"
-        aria-label={`${t("delete")} · ${title}`}
-        onClick={() => onDeleteRequest(activity)}
-        className="absolute right-2 top-2 grid size-11 place-items-center rounded-full bg-card text-destructive active:bg-muted"
-      >
-        <HugeIcon icon={Delete02Icon} className="size-5" aria-hidden="true" />
-      </button>
-    </div>
+      ) : null}
+    </Link>
   );
 }
 

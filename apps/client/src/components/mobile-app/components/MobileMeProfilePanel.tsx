@@ -38,8 +38,23 @@ import {
   normalizeLoadSources,
 } from "@/app/[locale]/(main)/account/component/user-profile-sport-fields-model";
 import { toPaceSeconds } from "@/app/[locale]/(main)/account/component/user-profile-metric-model";
-import { BirthDatePicker, ProfileNumberPicker, type NumericField, formatProfileNumber, validProfileNumber } from "./MobileProfilePickers";
-import { LoadSourceChoice, ProfileChoice, SwimPoolChoice, TimezoneChoice } from "./MobileProfileChoices";
+import {
+  BirthDatePicker,
+  ProfileMetricHistoryView,
+  ProfileMetricInputFooter,
+  ProfileNumberPicker,
+  type NumericField,
+  formatProfileNumber,
+  getBodyMeasurementKind,
+  validProfileNumber,
+} from "./MobileProfilePickers";
+import {
+  LoadSourceChoice,
+  ProfileChoice,
+  SwimPoolChoice,
+  SwimPoolHero,
+  TimezoneChoice,
+} from "./MobileProfileChoices";
 
 type SportTab = "DEFAULT" | "RUN" | "CYCLING" | "SWIM";
 type SwimPoolField = {
@@ -132,12 +147,20 @@ function SwimPoolEditor({ field, trigger, onClose }: {
       valid={parsed !== null}
       pending={saving}
       error={error}
+      footerContent={
+        <SwimPoolChoice
+          length={length}
+          unit={unit}
+          disabled={saving}
+          onLengthChange={setLength}
+          onUnitChange={setUnit}
+        />
+      }
     >
-      <SwimPoolChoice
+      <SwimPoolHero
         length={length}
+        fallbackLength={field.resolved.poolLength}
         unit={unit}
-        onLengthChange={setLength}
-        onUnitChange={setUnit}
       />
     </MobileFieldSheet>
   );
@@ -150,12 +173,25 @@ function ProfileEditor({ field, trigger, sport, timezone, onClose }: {
   timezone?: string;
   onClose: () => void;
 }) {
-  const [draft, setDraft] = useState(field.kind === "multi" ? "" : String(field.value ?? ""));
+  const locale = useLocale();
+  const zh = locale.startsWith("zh");
+  const t = useTranslations("UserProfile");
+  const [page, setPage] = useState<"edit" | "history">("edit");
+  const measurementKind = field.kind === "number" ? getBodyMeasurementKind(field.key) : undefined;
+  const [draft, setDraft] = useState(() => {
+    if (field.kind === "multi") return "";
+    if (field.value != null && field.value !== "") return String(field.value);
+    if (measurementKind === "weight") return "70";
+    if (measurementKind === "height") return "175";
+    return "";
+  });
   const [sources, setSources] = useState(() => normalizeLoadSources(field.kind === "multi" ? field.value ?? [] : []));
   const metric = useMobileProfileMetric(sport, timezone);
   const update = useUpdateUserProfile();
   const pending = update.isPending || metric.isPending;
   const today = resolveLocalTodayDateKey(timezone);
+  const hasHistory =
+    field.kind === "number" && (isProfileMetric(field.key) || Boolean(measurementKind));
   const valid = field.kind === "multi" || (field.kind === "number" ? validProfileNumber(field, draft) :
     Boolean(draft) && (field.kind !== "date" || draft <= today));
   const save = () => {
@@ -166,15 +202,81 @@ function ProfileEditor({ field, trigger, sport, timezone, onClose }: {
       update.mutate({ [field.key]: value }, { onSuccess: onClose });
     }
   };
+  const historyLabel = zh ? "历史记录" : "History";
+  const todayFooter = zh ? "将作为今日生效值保存" : "Saved as today's effective value";
+  const currentSingleDisplay =
+    field.kind === "single"
+      ? (field.options.find((item) => item.value === field.value)?.label ?? "—")
+      : undefined;
+
   return (
-    <MobileFieldSheet title={field.label} trigger={trigger} onCancel={onClose} onSave={save}
-      valid={valid} pending={pending} error={(metric.error ?? update.error)?.message}>
-      {field.kind === "multi" && <LoadSourceChoice value={sources} onChange={setSources} />}
-      {field.kind === "single" && <ProfileChoice label={field.label} options={field.options} value={draft} onChange={setDraft} />}
-      {field.key === "heartRateZoneModel" && <UserZonePreviewTable sport={sport} zoneType="HEART_RATE" model={getCurrentHeartRateZoneModel(draft)} />}
-      {field.kind === "number" && <ProfileNumberPicker field={field} sport={sport} value={draft} onChange={setDraft} />}
-      {field.kind === "date" && <BirthDatePicker label={field.label} savedValue={field.value} today={today} value={draft} onChange={setDraft} />}
-      {field.kind === "text" && <TimezoneChoice label={field.label} value={draft} onChange={setDraft} />}
+    <MobileFieldSheet
+      title={page === "history" ? historyLabel : field.label}
+      trigger={trigger}
+      onBack={page === "history" ? () => setPage("edit") : undefined}
+      backLabel={zh ? "返回" : "Back"}
+      onCancel={onClose}
+      onSave={save}
+      showSave={page === "edit"}
+      valid={valid}
+      pending={pending}
+      error={(metric.error ?? update.error)?.message}
+      footerContent={
+        page === "edit" && field.kind === "number" && !measurementKind ? (
+          <ProfileMetricInputFooter
+            field={field}
+            value={draft}
+            disabled={pending}
+            footnote={todayFooter}
+            onChange={setDraft}
+          />
+        ) : undefined
+      }
+      secondaryAction={
+        page === "edit" && hasHistory
+          ? {
+              label: historyLabel,
+              disabled: pending,
+              onPress: () => setPage("history"),
+            }
+          : undefined
+      }
+    >
+      {page === "history" && field.kind === "number" ? (
+        <ProfileMetricHistoryView field={field} sport={sport} />
+      ) : (
+        <>
+          {field.kind === "multi" && <LoadSourceChoice value={sources} onChange={setSources} />}
+          {field.kind === "single" && (
+            <ProfileChoice
+              label={field.label}
+              options={field.options}
+              value={draft}
+              onChange={setDraft}
+              currentValue={field.key === "heartRateZoneModel" ? undefined : currentSingleDisplay}
+              currentCaption={t("fitnessMetricDialog.sections.active")}
+            />
+          )}
+          {field.key === "heartRateZoneModel" && (
+            <UserZonePreviewTable sport={sport} zoneType="HEART_RATE" model={getCurrentHeartRateZoneModel(draft)} />
+          )}
+          {field.kind === "number" && (
+            <ProfileNumberPicker field={field} sport={sport} value={draft} onChange={setDraft} />
+          )}
+          {field.kind === "date" && (
+            <BirthDatePicker
+              label={field.label}
+              savedValue={field.value}
+              today={today}
+              value={draft}
+              onChange={setDraft}
+            />
+          )}
+          {field.kind === "text" && (
+            <TimezoneChoice label={field.label} value={draft} onChange={setDraft} />
+          )}
+        </>
+      )}
     </MobileFieldSheet>
   );
 }

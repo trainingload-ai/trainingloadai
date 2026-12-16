@@ -93,20 +93,35 @@ describe("MobileMeActivityFeed activity list", () => {
     expect(screen.getAllByRole("link")[0]).toHaveStyle({ transform: "translate3d(0px, 0, 0)" });
   });
 
-  it("offers a visible masonry delete button outside the navigation link", () => {
-    const onDeleteRequest = vi.fn();
-    render(
-      <ActivityMasonry
-        items={[activity]}
-        date={new Intl.DateTimeFormat("zh")}
-        onDeleteRequest={onDeleteRequest}
-        sportLabel={() => "跑步"}
-      />,
-    );
-    const action = screen.getByRole("button", { name: /删除.*晨跑/ });
-    expect(action.closest("a")).toBeNull();
-    fireEvent.click(action);
-    expect(onDeleteRequest).toHaveBeenCalledWith(activity);
+  it("keeps masonry cards clean without a permanent trash button and triggers delete via long-press or context menu", () => {
+    vi.useFakeTimers();
+    try {
+      const onDeleteRequest = vi.fn();
+      render(
+        <ActivityMasonry
+          items={[activity]}
+          date={new Intl.DateTimeFormat("zh")}
+          onDeleteRequest={onDeleteRequest}
+          sportLabel={() => "跑步"}
+        />,
+      );
+      expect(screen.queryByRole("button", { name: /删除/ })).toBeNull();
+      const card = screen.getByRole("link", { name: /晨跑/ });
+
+      // Long-press triggers delete confirmation directly and suppresses link navigation click
+      fireEvent(card, new MouseEvent("pointerdown", { bubbles: true, button: 0, clientX: 50, clientY: 50 }));
+      vi.advanceTimersByTime(360);
+      expect(onDeleteRequest).toHaveBeenCalledTimes(1);
+      expect(onDeleteRequest).toHaveBeenCalledWith(activity);
+      expect(fireEvent.click(card)).toBe(false);
+
+      // Context menu also triggers delete confirmation directly
+      fireEvent.contextMenu(card);
+      expect(onDeleteRequest).toHaveBeenCalledTimes(2);
+      expect(onDeleteRequest).toHaveBeenLastCalledWith(activity);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("renders activity sync source as icon-only with accessible platform label", () => {

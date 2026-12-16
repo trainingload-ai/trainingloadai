@@ -66,7 +66,7 @@ export function MobileHorizontalSegmentedControl<T extends SegmentValue>({
 
   return (
     <div
-      className={cn("min-h-[52px] overflow-hidden rounded-control bg-muted p-1", className)}
+      className={cn("min-h-9 overflow-hidden rounded-control bg-muted p-1", className)}
     >
       <div
         ref={scrollerRef}
@@ -89,7 +89,7 @@ export function MobileHorizontalSegmentedControl<T extends SegmentValue>({
                 aria-pressed={selected}
                 onClick={() => selectOption(option.value)}
                 className={cn(
-                  "h-11 min-w-[72px] shrink-0 touch-manipulation whitespace-nowrap rounded-xs px-3 text-mobile-body font-medium outline-none transition-[background-color,color,box-shadow] motion-reduce:transition-none active:bg-primary active:text-primary-foreground focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
+                  "h-7 min-w-[60px] shrink-0 touch-manipulation whitespace-nowrap rounded-xs px-3 text-mobile-control font-medium outline-none transition-[background-color,color,box-shadow] motion-reduce:transition-none active:bg-primary active:text-primary-foreground focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
                   selected
                     ? "bg-card text-card-foreground shadow-sm dark:bg-background dark:text-foreground"
                     : "text-muted-foreground hover:text-foreground",

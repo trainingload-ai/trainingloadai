@@ -58,10 +58,10 @@ describe("MobileZonesPanel default templates and validation", () => {
   it("loads type-specific default templates for POWER, HEART_RATE, and PACE when no zones are saved", async () => {
     render(<MobileZonesPanel />);
 
-    // Segmented control meets 52px/44px touch standards with aria-pressed
+    // Segmented control uses compact iOS height with concentric radii and aria-pressed
     const powerBtn = screen.getByRole("button", { name: "ZoneSettings.power" });
-    expect(powerBtn.parentElement).toHaveClass("h-[52px]", "p-1", "rounded-control");
-    expect(powerBtn).toHaveClass("h-11", "text-mobile-body", "rounded-xs");
+    expect(powerBtn.parentElement).toHaveClass("h-9", "p-1", "rounded-control");
+    expect(powerBtn).toHaveClass("h-7", "text-mobile-control", "rounded-xs");
     expect(powerBtn).toHaveAttribute("aria-pressed", "true");
 
     // Default POWER/FTP uses 0-55%

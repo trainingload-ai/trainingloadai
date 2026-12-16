@@ -1,14 +1,26 @@
 "use client";
 
-import { useId, useMemo, useState } from "react";
+import { useId, useMemo } from "react";
+import { CancelCircleIcon } from "@hugeicons/core-free-icons";
 import { useLocale, useTranslations } from "next-intl";
 import { useQuery } from "@tanstack/react-query";
 import type { SportType } from "@/api/activities";
-import { getUserEstimatedFitnessMetric, getUserFitnessMetricEffectiveHistory, type UserFitnessMetricType, type UserProfile } from "@/api/settings";
+import {
+  BodyMetricTypes,
+  getUserEstimatedFitnessMetric,
+  getUserFitnessMetricEffectiveHistory,
+  type BodyMetricType,
+  type UserFitnessMetricType,
+  type UserProfile,
+} from "@/api/settings";
+import { HugeIcon } from "@/components/ui/huge-icon";
 import { WheelColumn } from "@/components/ui/wheel-column";
+import { useUserBodyMetrics } from "@/hooks/useUserProfile";
 import { queryKeys } from "@/lib/query-keys";
+import { cn } from "@/lib/utils";
 import { formatPaceSeconds } from "@/app/[locale]/(main)/account/component/user-profile-metric-model";
 import { fitnessMetrics } from "../hooks/use-mobile-profile-metric";
+import { MobileBodyMeasurementRuler, type BodyMeasurementKind } from "./MobileBodyMeasurementRuler";
 
 export type NumericField = {
   kind: "number";
@@ -32,14 +44,19 @@ function range(min: number, max: number, step = 1) {
 }
 
 const pad = (value: number) => String(value).padStart(2, "0");
-const clamp = (value: number, min: number, max: number) => Math.max(min, Math.min(max, value));
 
-function isPace(field: NumericField) {
+export function isPaceField(field: NumericField) {
   return field.key === "cs" || field.key === "tp";
 }
 
+export function getBodyMeasurementKind(key: keyof UserProfile): BodyMeasurementKind | undefined {
+  if (key === "height") return "height";
+  if (key === "weight") return "weight";
+  return undefined;
+}
+
 export function formatProfileNumber(field: NumericField, value: number) {
-  const formatted = isPace(field)
+  const formatted = isPaceField(field)
     ? formatPaceSeconds(value)
     : field.step === 0.01
       ? value.toFixed(2)
@@ -59,20 +76,6 @@ export function validProfileNumber(field: NumericField, draft: string) {
   return Math.abs(steps - Math.round(steps)) < 1e-7;
 }
 
-function ManualToggle({ manual, onToggle }: { manual: boolean; onToggle: () => void }) {
-  const t = useTranslations("UserProfile");
-  const zh = useLocale().startsWith("zh");
-  return (
-    <button
-      type="button"
-      className="min-h-11 rounded-control px-3 text-mobile-body font-medium active:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-      onClick={onToggle}
-    >
-      {manual ? (zh ? "使用滚轮" : "Use wheel") : t("fitnessMetricDialog.manualInput")}
-    </button>
-  );
-}
-
 function parseIsoDateParts(raw: string, fallback: [number, number, number]): [number, number, number] {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(raw)) return fallback;
   const [y, m, d] = raw.split("-").map(Number);
@@ -81,208 +84,407 @@ function parseIsoDateParts(raw: string, fallback: [number, number, number]): [nu
   return [y, m, d];
 }
 
-export function BirthDatePicker({ label, value, savedValue, onChange, today }: PickerProps & { savedValue?: string; today: string }) {
-  const [manual, setManual] = useState(false);
+export function ProfileSheetCurrentValue({
+  value,
+  detail,
+  caption,
+}: {
+  value: string;
+  detail?: string;
+  caption?: string;
+}) {
+  const empty = !value || value === "—";
+  return (
+    <div className="flex flex-col items-center gap-2 py-6 text-center">
+      <p
+        className={cn(
+          "text-display font-semibold tabular-nums",
+          empty ? "text-muted-foreground" : "text-foreground",
+        )}
+      >
+        {value || "—"}
+      </p>
+      {detail ? <p className="text-mobile-body text-muted-foreground">{detail}</p> : null}
+      {caption ? <p className="text-mobile-caption text-muted-foreground">{caption}</p> : null}
+    </div>
+  );
+}
+
+export function ProfileSheetHero({
+  value,
+  unit,
+  caption,
+}: {
+  value: string;
+  unit?: string;
+  caption?: string | null;
+}) {
+  const empty = !value || value === "—";
+  return (
+    <div className="flex flex-col items-center py-6 text-center">
+      <div className="flex max-w-full items-end justify-center gap-2">
+        <span
+          className={cn(
+            "font-semibold tabular-nums",
+            empty ? "text-muted-foreground" : "text-foreground",
+          )}
+          style={{ fontSize: 64, lineHeight: "72px" }}
+        >
+          {empty ? "—" : value}
+        </span>
+        {unit && !empty ? (
+          <span className="mb-2 text-xl text-muted-foreground">{unit}</span>
+        ) : null}
+      </div>
+      {caption ? (
+        <p className="mt-2 text-mobile-caption text-muted-foreground">{caption}</p>
+      ) : null}
+    </div>
+  );
+}
+
+/** Mirrors apps/mobile BaseMetricField BIRTHDAY: centered current value + rounded 3-column wheel card. */
+export function BirthDatePicker({
+  label,
+  value,
+  savedValue,
+  onChange,
+  today,
+}: PickerProps & { savedValue?: string; today: string }) {
   const tProfile = useTranslations("UserProfile");
   const t = useTranslations("CalendarSettings.view");
   const [currentYear, currentMonth, currentDay] = today.split("-").map(Number);
   const fallback: [number, number, number] = [currentYear - 30, 1, 1];
   const [year, month, day] = parseIsoDateParts(value, fallback);
-  const monthLimit = (y: number) => y === currentYear ? currentMonth : 12;
-  const dayLimit = (y: number, m: number) => y === currentYear && m === currentMonth ? currentDay : new Date(y, m, 0).getDate();
+  const monthLimit = (y: number) => (y === currentYear ? currentMonth : 12);
+  const dayLimit = (y: number, m: number) =>
+    y === currentYear && m === currentMonth ? currentDay : new Date(y, m, 0).getDate();
   const clampedMonth = Math.min(month, monthLimit(year));
   const clampedDay = Math.min(day, dayLimit(year, clampedMonth));
-  const formattedSelection = `${year}-${pad(clampedMonth)}-${pad(clampedDay)}`;
   const choose = (y: number, m: number, d: number) => {
     const mm = Math.min(m, monthLimit(y));
     onChange(`${y}-${pad(mm)}-${pad(Math.min(d, dayLimit(y, mm)))}`);
   };
+
   return (
-    <div className="rounded-surface bg-card px-3 pb-2 text-center">
-      <div className="flex min-h-12 items-center justify-between gap-2 text-mobile-body">
-        <span className="text-muted-foreground">{tProfile("fitnessMetricDialog.sections.active")}</span>
-        <span className="tabular-nums">{savedValue || "—"}</span>
-        <ManualToggle manual={manual} onToggle={() => setManual(!manual)} />
-      </div>
-      {manual ? (
-        <div className="rounded-control bg-muted px-3">
-          <input type="date" required aria-label={label} value={value} max={today} onChange={event => onChange(event.target.value)} className="h-12 w-full bg-transparent text-base tabular-nums focus-visible:outline-none" />
+    <div className="flex flex-1 flex-col gap-4">
+      <ProfileSheetCurrentValue
+        value={value || savedValue || "—"}
+        caption={tProfile("fitnessMetricDialog.sections.active")}
+      />
+      <div className="mt-auto overflow-hidden rounded-surface bg-card px-2 py-1" aria-label={label}>
+        <div className="flex items-center gap-2">
+          <WheelColumn
+            label={t("year")}
+            value={year}
+            options={range(Math.min(1900, year), currentYear)}
+            onChange={(y) => choose(y, clampedMonth, clampedDay)}
+          />
+          <WheelColumn
+            key={monthLimit(year)}
+            label={t("month")}
+            value={clampedMonth}
+            options={range(1, monthLimit(year))}
+            format={pad}
+            onChange={(m) => choose(year, m, clampedDay)}
+          />
+          <WheelColumn
+            key={dayLimit(year, clampedMonth)}
+            label={t("day")}
+            value={clampedDay}
+            options={range(1, dayLimit(year, clampedMonth))}
+            format={pad}
+            onChange={(d) => choose(year, clampedMonth, d)}
+          />
         </div>
-      ) : (
-        <>
-          <div className="flex items-center gap-2">
-            <WheelColumn label={t("year")} value={year} options={range(Math.min(1900, year), currentYear)} onChange={y => choose(y, clampedMonth, clampedDay)} />
-            <WheelColumn key={monthLimit(year)} label={t("month")} value={clampedMonth} options={range(1, monthLimit(year))} format={pad} onChange={m => choose(year, m, clampedDay)} />
-            <WheelColumn key={dayLimit(year, clampedMonth)} label={t("day")} value={clampedDay} options={range(1, dayLimit(year, clampedMonth))} format={pad} onChange={d => choose(year, clampedMonth, d)} />
-          </div>
-          <button
-            type="button"
-            disabled={Boolean(value)}
-            onClick={() => onChange(formattedSelection)}
-            className="min-h-11 rounded-control px-3 text-mobile-headline font-semibold tabular-nums focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-          >
-            {!value && <span className="mr-1 text-mobile-body">{tProfile("fitnessMetricDialog.actions.apply")}</span>}
-            {formattedSelection}
-          </button>
-        </>
-      )}
+      </div>
     </div>
   );
 }
 
-function NumberWheels({ field, value, onChange }: { field: NumericField; value: number; onChange: (n: number) => void }) {
-  const { min, max, label, step } = field;
+/** Mirrors apps/mobile ProfileSheetValueInputRow anchored in the sheet footer. */
+export function ProfileMetricInputFooter({
+  field,
+  value,
+  onChange,
+  disabled,
+  footnote,
+}: {
+  field: NumericField;
+  value: string;
+  onChange: (value: string) => void;
+  disabled?: boolean;
+  footnote: string;
+}) {
   const locale = useLocale();
   const zh = locale.startsWith("zh");
-  if (isPace(field)) {
-    const minutes = Math.floor(value / 60);
-    const firstSecond = Math.max(0, min - minutes * 60);
-    const lastSecond = Math.min(59, max - minutes * 60);
-    return (
-      <>
-        <WheelColumn label={zh ? "分钟" : "Minutes"} value={minutes} options={range(Math.floor(min / 60), Math.floor(max / 60))} format={pad} onChange={n => onChange(n * 60 + value % 60)} />
-        <span aria-hidden>:</span>
-        <WheelColumn key={`${firstSecond}-${lastSecond}`} label={zh ? "秒" : "Seconds"} value={value % 60} options={range(firstSecond, lastSecond)} format={pad} onChange={n => onChange(minutes * 60 + n)} />
-      </>
-    );
-  }
-  if (step === 0.1) {
-    const whole = Math.floor(value);
-    const tenth = Math.round(value * 10) % 10;
-    return (
-      <>
-        <WheelColumn label={label} value={whole} options={range(min, max)} onChange={n => onChange(n + tenth / 10)} />
-        <span aria-hidden>.</span>
-        <WheelColumn key={String(whole === max)} label={zh ? "十分位" : "Tenths"} value={tenth} options={range(0, whole === max ? 0 : 9)} onChange={n => onChange(whole + n / 10)} />
-      </>
-    );
-  }
-  if (step === 0.01) {
-    return <WheelColumn label={label} options={range(Math.round(min * 100), Math.round(max * 100))} value={Math.round(value * 100)} format={n => (n / 100).toFixed(2)} onChange={n => onChange(n / 100)} />;
-  }
-  // Keep power wheels short. Fine adjustments retain the ones digit across 10 W jumps.
-  if (field.unit === "W") {
-    const offset = value % 10;
-    return <WheelColumn key={offset} label={label} options={range(min + offset, max, 10)} value={value} onChange={onChange} />;
-  }
-  return <WheelColumn label={label} options={range(min, max)} value={value} onChange={onChange} />;
+  const id = useId();
+  const unit = isPaceField(field) ? "s" : field.unit;
+  const step = field.step ?? 1;
+  const valid = validProfileNumber(field, value);
+  const showInvalid = Boolean(value.trim() && !valid);
+
+  return (
+    <div className="space-y-2 pb-1">
+      <div className="flex min-h-[50px] items-center rounded-surface bg-muted px-4">
+        <input
+          aria-label={field.label}
+          aria-describedby={id}
+          aria-invalid={showInvalid}
+          disabled={disabled}
+          type="number"
+          inputMode={step < 1 ? "decimal" : "numeric"}
+          required
+          min={field.min}
+          max={field.max}
+          step={step === 0.1 ? "0.01" : step}
+          placeholder={field.value != null ? String(field.value) : `${field.min}–${field.max}`}
+          value={value}
+          onChange={(event) => onChange(event.target.value)}
+          className="h-11 min-w-0 flex-1 bg-transparent text-base tabular-nums text-foreground placeholder:text-muted-foreground focus-visible:outline-none disabled:opacity-50"
+        />
+        <span className="ml-2 shrink-0 text-base text-muted-foreground">{unit}</span>
+        {value ? (
+          <button
+            type="button"
+            disabled={disabled}
+            aria-label={zh ? "清除" : "Clear"}
+            onClick={() => onChange("")}
+            className="ml-2 grid size-8 shrink-0 place-items-center text-muted-foreground active:opacity-55 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            <HugeIcon icon={CancelCircleIcon} className="size-[18px]" aria-hidden="true" />
+          </button>
+        ) : null}
+      </div>
+      <p
+        id={id}
+        className={cn(
+          "px-1 text-mobile-caption",
+          showInvalid ? "text-destructive" : "text-muted-foreground",
+        )}
+      >
+        {showInvalid ? `${field.min}–${field.max} ${unit}` : footnote}
+      </p>
+    </div>
+  );
 }
 
-function MetricContext({ field, sport, type, onApply }: {
-  field: NumericField; sport: SportType; type: UserFitnessMetricType; onApply: (n: number) => void;
+function MetricEstimateSection({
+  field,
+  sport,
+  type,
+  onApply,
+}: {
+  field: NumericField;
+  sport: SportType;
+  type: UserFitnessMetricType;
+  onApply: (n: number) => void;
 }) {
   const t = useTranslations("UserProfile");
-  const locale = useLocale();
+  const zh = useLocale().startsWith("zh");
   const estimate = useQuery({
     queryKey: queryKeys.user.fitnessMetricDialog(type, sport),
     queryFn: () => getUserEstimatedFitnessMetric(type, sport),
     refetchOnWindowFocus: false,
   });
-  const history = useQuery({
-    queryKey: queryKeys.user.fitnessMetricEffectiveHistory(type, sport),
-    queryFn: () => getUserFitnessMetricEffectiveHistory(type, sport),
-    refetchOnWindowFocus: false,
-  });
-  const rows = useMemo(() => [...(history.data ?? [])].sort((a,b) => b.effectiveDate.localeCompare(a.effectiveDate)), [history.data]);
   const rawEstimated = estimate.data;
   const estimated = rawEstimated != null && rawEstimated !== "" ? Number(rawEstimated) : Number.NaN;
   const hasEstimated = Number.isFinite(estimated) && validProfileNumber(field, String(estimated));
+
+  if (!hasEstimated && !estimate.isError) return null;
+
   return (
-    <div className="rounded-surface bg-card px-4 text-mobile-body tabular-nums">
-      <div className="flex min-h-11 items-center justify-between gap-2">
-        <span className="text-muted-foreground">{t("fitnessMetricDialog.sections.proposed")}</span>
+    <section className="space-y-2">
+      <h3 className="px-1 text-mobile-caption font-medium text-muted-foreground">
+        {t("fitnessMetricDialog.sections.proposed")}
+      </h3>
+      <div className="flex min-h-[54px] items-center gap-3 rounded-surface bg-card px-4">
+        <span className="min-w-0 flex-1 truncate text-mobile-body text-muted-foreground">
+          {zh ? "基于近期训练数据" : "Based on recent training data"}
+        </span>
         {estimate.isError ? (
-          <button type="button" className="min-h-11 rounded-control px-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" onClick={() => void estimate.refetch()}>
+          <button
+            type="button"
+            onClick={() => void estimate.refetch()}
+            className="h-9 rounded-control bg-secondary px-3 text-mobile-control font-medium text-secondary-foreground active:opacity-75"
+          >
             {t("zonePreview.retry")}
           </button>
-        ) : hasEstimated ? (
-          <button type="button" className="flex min-h-11 items-center gap-3 rounded-control px-2 active:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" onClick={() => onApply(estimated)}>
-            <span>{formatProfileNumber(field, estimated)}</span>
-            <span className="font-medium">{t("fitnessMetricDialog.actions.apply")}</span>
-          </button>
-        ) : estimate.isPending ? t("loading") : "—"}
-      </div>
-      <details>
-        <summary className="cursor-pointer py-3">{locale.startsWith("zh") ? "历史记录" : "History"} ({rows.length})</summary>
-        {history.isError ? (
-          <button type="button" className="min-h-11 rounded-control px-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" onClick={() => void history.refetch()}>
-            {t("zonePreview.retry")}
-          </button>
-        ) : history.isPending ? t("loading") : !rows.length ? t("empty") : (
-          <ul>
-            {rows.map(row => (
-              <li key={row.id} className="flex min-h-11 items-center justify-between gap-2">
-                <time className="text-muted-foreground">{row.effectiveDate}</time>
-                <span>{formatProfileNumber(field, row.value)}</span>
-              </li>
-            ))}
-          </ul>
+        ) : (
+          <>
+            <span className="shrink-0 text-mobile-headline tabular-nums text-muted-foreground">
+              {formatProfileNumber(field, estimated)}
+            </span>
+            <button
+              type="button"
+              onClick={() => onApply(estimated)}
+              className="h-9 min-w-16 shrink-0 rounded-control bg-secondary px-3 text-mobile-control font-medium text-secondary-foreground active:opacity-75 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              {t("fitnessMetricDialog.actions.apply")}
+            </button>
+          </>
         )}
-      </details>
+      </div>
+    </section>
+  );
+}
+
+/** Mirrors apps/mobile MetricValueSheet: BodyMeasurementEditor for height/weight, Hero + Estimate for physiological metrics. */
+export function ProfileNumberPicker({
+  field,
+  sport,
+  value,
+  onChange,
+}: Omit<PickerProps, "label"> & { field: NumericField; sport: SportType }) {
+  const t = useTranslations("UserProfile");
+  const zh = useLocale().startsWith("zh");
+  const measurementKind = getBodyMeasurementKind(field.key);
+  const type = fitnessMetrics[field.key];
+  const todayFooter = zh ? "将作为今日生效值保存" : "Saved as today's effective value";
+
+  if (measurementKind) {
+    return (
+      <MobileBodyMeasurementRuler
+        kind={measurementKind}
+        label={field.label}
+        unit={field.unit}
+        min={field.min}
+        max={field.max}
+        value={value}
+        currentValue={field.value}
+        currentLabel={t("fitnessMetricDialog.sections.active")}
+        todayFooter={todayFooter}
+        onChange={onChange}
+      />
+    );
+  }
+
+  const valid = validProfileNumber(field, value);
+  const numericDraft = valid ? Number(value) : field.value;
+  const heroValue =
+    numericDraft == null
+      ? "—"
+      : isPaceField(field)
+        ? formatPaceSeconds(numericDraft)
+        : field.step === 0.01
+          ? numericDraft.toFixed(2)
+          : String(numericDraft);
+
+  return (
+    <div className="flex flex-1 flex-col justify-center gap-6">
+      <ProfileSheetHero
+        value={heroValue}
+        unit={field.unit}
+        caption={t("fitnessMetricDialog.sections.active")}
+      />
+      {type ? (
+        <MetricEstimateSection
+          field={field}
+          sport={sport}
+          type={type}
+          onApply={(next) => onChange(String(next))}
+        />
+      ) : null}
     </div>
   );
 }
 
-export function ProfileNumberPicker({ field, sport, value, onChange }: Omit<PickerProps,"label"> & { field: NumericField; sport: SportType }) {
-  const { key, label, min, max, step = 1 } = field;
-  const manualOnly = key === "wPrime";
-  const [manual, setManual] = useState(manualOnly);
+/** Mirrors apps/mobile MetricHistoryPage inside the same ProfileSheet navigation stack. */
+export function ProfileMetricHistoryView({
+  field,
+  sport,
+}: {
+  field: NumericField;
+  sport: SportType;
+}) {
   const t = useTranslations("UserProfile");
-  const id = useId();
-  const type = fitnessMetrics[key];
-  const unit = isPace(field) ? "s" : field.unit;
-  const valid = validProfileNumber(field, value);
-  const initial = key === "weight" ? 70 : key === "height" ? 170 : isPace(field) ? (sport === "SWIM" ? 100 : 300) : unit === "W" ? 200 : Math.round((min + max) / 2);
-  const wheelSelected = valid
-    ? step === 0.1
-      ? clamp(Number(Number(value).toFixed(1)), min, max)
-      : Number(value)
-    : initial;
-  const displaySelected = valid ? Number(value) : initial;
-  const choose = (n: number) => onChange(String(clamp(Number(n.toFixed(2)), min, max)));
-  return (
-    <>
-      <div className="rounded-surface bg-card px-3 pb-2">
-        <div className="flex min-h-12 items-center justify-between gap-2 text-mobile-body">
-          <span className="text-muted-foreground">{t("fitnessMetricDialog.sections.active")}</span>
-          <span className="tabular-nums">{field.value == null ? "—" : formatProfileNumber(field, field.value)}</span>
-          {!manualOnly ? <ManualToggle manual={manual} onToggle={() => setManual(!manual)} /> : null}
-        </div>
-        {manual ? (
-          <div className="flex items-center gap-2 rounded-control bg-muted px-3">
-            <input
-              aria-label={label} aria-describedby={id} aria-invalid={Boolean(value && !valid)}
-              type="number" inputMode={step < 1 ? "decimal" : "numeric"} required
-              min={min} max={max} step={step === 0.1 ? "0.01" : step} value={value} onChange={event => onChange(event.target.value)}
-              className="h-12 min-w-0 flex-1 bg-transparent text-mobile-headline tabular-nums focus-visible:outline-none"
-            />
-            <span>{unit}</span>
-          </div>
-        ) : (
-          <>
-            <div className="flex items-center gap-2">
-              <NumberWheels field={field} value={wheelSelected} onChange={choose} />
-            </div>
-            <div className="flex items-center justify-between gap-2">
-              {[-1, 0, 1].map(direction => direction === 0 ? (
-                <button type="button" key={direction} disabled={valid} onClick={() => choose(wheelSelected)} className="min-h-11 rounded-control px-2 text-mobile-headline font-semibold tabular-nums focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
-                  {!valid && <span className="mr-1 text-mobile-body">{t("fitnessMetricDialog.actions.apply")}</span>}
-                  {formatProfileNumber(field, displaySelected)}
-                </button>
-              ) : (
-                <button type="button" key={direction} disabled={direction < 0 ? wheelSelected <= min : wheelSelected >= max}
-                  aria-label={`${direction < 0 ? "-" : "+"}${step} ${unit}`}
-                  onClick={() => choose(wheelSelected + direction * step)}
-                  className="min-h-11 min-w-14 rounded-control bg-muted px-2 text-mobile-body font-medium active:bg-primary active:text-primary-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-45">
-                  {direction < 0 ? "−" : "+"}{step}
-                </button>
-              ))}
-            </div>
-          </>
-        )}
-        {manual && <p id={id} className="pt-2 text-center text-mobile-body text-muted-foreground">{min}–{max} {unit}</p>}
+  const fitnessType = fitnessMetrics[field.key];
+  const bodyType: BodyMetricType | undefined =
+    field.key === "weight"
+      ? BodyMetricTypes.WEIGHT
+      : field.key === "height"
+        ? BodyMetricTypes.HEIGHT
+        : undefined;
+
+  const fitnessHistory = useQuery({
+    queryKey: fitnessType
+      ? queryKeys.user.fitnessMetricEffectiveHistory(fitnessType, sport)
+      : ["mobile-profile-history-disabled", field.key],
+    queryFn: () => getUserFitnessMetricEffectiveHistory(fitnessType!, sport),
+    enabled: Boolean(fitnessType),
+    refetchOnWindowFocus: false,
+  });
+
+  const bodyHistory = useUserBodyMetrics(bodyType ?? BodyMetricTypes.WEIGHT, Boolean(bodyType));
+
+  const rows = useMemo(() => {
+    if (fitnessType) {
+      return [...(fitnessHistory.data ?? [])]
+        .sort((a, b) => b.effectiveDate.localeCompare(a.effectiveDate))
+        .map((row) => ({
+          id: String(row.id ?? row.effectiveDate),
+          date: row.effectiveDate,
+          display: formatProfileNumber(field, row.value),
+        }));
+    }
+    if (bodyType) {
+      return [...(bodyHistory.data ?? [])]
+        .sort((a, b) => b.effectiveDate.localeCompare(a.effectiveDate))
+        .map((row) => {
+          const parsed = Number(row.value);
+          return {
+            id: `${row.effectiveDate}-${row.value}`,
+            date: row.effectiveDate,
+            display: Number.isFinite(parsed) ? formatProfileNumber(field, parsed) : `${row.value} ${field.unit}`,
+          };
+        });
+    }
+    return [];
+  }, [bodyHistory.data, bodyType, field, fitnessHistory.data, fitnessType]);
+
+  const isLoading = fitnessType ? fitnessHistory.isPending : bodyHistory.isPending;
+  const isError = fitnessType ? fitnessHistory.isError : bodyHistory.isError;
+  const retry = () => {
+    if (fitnessType) void fitnessHistory.refetch();
+    else if (bodyType) void bodyHistory.refetch();
+  };
+
+  if (isLoading) {
+    return (
+      <div className="flex min-h-[160px] items-center justify-center rounded-surface bg-card px-4 text-mobile-body text-muted-foreground">
+        {t("loading")}
       </div>
-      {type && <MetricContext field={field} type={type} sport={sport} onApply={choose} />}
-    </>
+    );
+  }
+  if (isError) {
+    return (
+      <div className="flex min-h-[160px] flex-col items-center justify-center gap-3 rounded-surface bg-card px-4">
+        <button
+          type="button"
+          onClick={retry}
+          className="h-10 rounded-control bg-secondary px-4 text-mobile-control font-medium text-secondary-foreground"
+        >
+          {t("zonePreview.retry")}
+        </button>
+      </div>
+    );
+  }
+  if (!rows.length) {
+    return (
+      <div className="flex min-h-[140px] items-center justify-center rounded-surface bg-card px-4 text-mobile-body text-muted-foreground">
+        {t("empty")}
+      </div>
+    );
+  }
+
+  return (
+    <ul className="divide-y divide-divider overflow-hidden rounded-surface bg-card">
+      {rows.map((row) => (
+        <li key={row.id} className="flex min-h-[52px] items-center justify-between gap-3 px-4">
+          <time className="text-mobile-subtitle tabular-nums text-foreground">{row.date}</time>
+          <span className="text-mobile-subtitle tabular-nums text-muted-foreground">{row.display}</span>
+        </li>
+      ))}
+    </ul>
   );
 }

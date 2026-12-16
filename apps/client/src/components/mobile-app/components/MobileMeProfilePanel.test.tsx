@@ -33,12 +33,12 @@ function showProfile() {
 async function edit(label: string, value: string) {
   fireEvent.click(await screen.findByText(label));
   const dialog = within(screen.getByRole("dialog"));
-  const manual = dialog.queryByText("fitnessMetricDialog.manualInput");
-  if (manual) fireEvent.click(manual);
-  const input = dialog.getByLabelText(label, { selector: "input" });
-  fireEvent.change(input, { target: { value } });
-  if (label === "fields.timezone.label") fireEvent.click(dialog.getByText(value, { exact: false }));
-  fireEvent.click(dialog.getByText("save"));
+  const input = dialog.queryByLabelText(label, { selector: "input" });
+  if (input) {
+    fireEvent.change(input, { target: { value } });
+    if (label === "fields.timezone.label") fireEvent.click(dialog.getByText(value, { exact: false }));
+  }
+  fireEvent.click(dialog.getByRole("button", { name: "save" }));
 }
 
 describe("mobile profile writes", () => {
@@ -57,18 +57,18 @@ describe("mobile profile writes", () => {
     });
   });
 
-  it("keeps the four sport buttons at full touch height and identifies the active sport", async () => {
+  it("uses compact iOS segmented height with concentric radii and identifies the active sport", async () => {
     showProfile();
     const initial = await screen.findByRole("button", { name: "tabs.default" });
-    expect(initial.parentElement).toHaveClass("h-[52px]", "p-1", "rounded-control");
-    expect(initial).toHaveClass("h-11", "text-mobile-body", "rounded-xs");
+    expect(initial.parentElement).toHaveClass("h-9", "p-1", "rounded-control");
+    expect(initial).toHaveClass("h-7", "text-mobile-control", "rounded-xs");
     expect(initial).toHaveAttribute("aria-pressed", "true");
     fireEvent.click(screen.getByText("tabs.swim"));
     expect(await screen.findByText("tabs.swim")).toHaveAttribute("aria-pressed", "true");
     expect(screen.getByText("tabs.default")).toHaveAttribute("aria-pressed", "false");
   });
 
-  it("opens without a keyboard, shows estimates and history, restores focus and discards edits", async () => {
+  it("matches Mobile MetricValueSheet layout with hero, estimate apply, history subpage, focus return and discard", async () => {
     request.mockImplementation(async (url) => {
       if (url.startsWith("/users/estimate-fitness-metric")) return 184;
       if (url.startsWith("/users/fitness-metrics")) return [{ recordedAt: "2025-12-09", value: 177 }];
@@ -79,54 +79,63 @@ describe("mobile profile writes", () => {
     fireEvent.click(trigger);
     const dialogEl = screen.getByRole("dialog");
     const dialog = within(dialogEl);
-    expect(dialog.queryByRole("spinbutton")).toBeNull();
+
+    // Estimate card renders with apply button; applying updates footer input
     expect(await dialog.findByText("184 bpm")).toBeVisible();
-    expect(await dialog.findByText("177 bpm")).toBeInTheDocument();
-    expect(dialog.getByText("2025-12-09")).toBeInTheDocument();
-    expect(dialog.getByRole("option", { selected: true })).toHaveTextContent("180");
-    fireEvent.click(dialog.getByRole("button", { name: "+1 bpm" }));
-    expect(dialog.getByRole("option", { selected: true })).toHaveTextContent("181");
-    // Toggle manual input and back to wheel picker
-    fireEvent.click(dialog.getByRole("button", { name: "fitnessMetricDialog.manualInput" }));
-    expect(dialog.getByRole("spinbutton")).toHaveValue(181);
-    fireEvent.click(dialog.getByRole("button", { name: "Use wheel" }));
-    expect(dialog.queryByRole("spinbutton")).toBeNull();
-    // Footer lives outside the scrollable body
+    fireEvent.click(dialog.getByRole("button", { name: "fitnessMetricDialog.actions.apply" }));
+    expect(dialog.getByLabelText("fields.maxHeartRate.label", { selector: "input" })).toHaveValue(184);
+
+    // Footer contains full-width primary Save and secondary History button
     const footer = dialogEl.querySelector("footer");
     expect(footer).not.toBeNull();
-    expect(within(footer!).getByRole("button", { name: "common.cancel" })).toBeVisible();
     expect(within(footer!).getByRole("button", { name: "save" })).toBeVisible();
-    fireEvent.click(dialog.getByText("common.cancel"));
+    const historyBtn = within(footer!).getByRole("button", { name: "History" });
+    expect(historyBtn).toBeVisible();
+
+    // Opening History switches the sheet in-place to history rows and back arrow
+    fireEvent.click(historyBtn);
+    expect(await dialog.findByText("177 bpm")).toBeVisible();
+    expect(dialog.getByText("2025-12-09")).toBeVisible();
+    fireEvent.click(dialog.getByRole("button", { name: "Back" }));
+
+    // Closing via top-right close button restores focus and discards unsaved draft
+    fireEvent.click(dialog.getByRole("button", { name: "common.cancel" }));
     await waitFor(() => expect(trigger).toHaveFocus());
     fireEvent.click(trigger);
-    expect(screen.getByRole("option", { selected: true })).toHaveTextContent("180");
+    expect(
+      within(screen.getByRole("dialog")).getByLabelText("fields.maxHeartRate.label", { selector: "input" }),
+    ).toHaveValue(180);
     expect(writes()).toHaveLength(0);
   });
 
-  it("does not silently apply onboarding defaults for unset heart rate and aligns weight max to 300 kg", async () => {
+  it("does not silently apply defaults for unset heart rate and edits height/weight via Mobile ruler", async () => {
     request.mockImplementation(async (url, init) => {
       if (init?.method === "PUT") return true;
       if (url.startsWith("/users/estimate-fitness-metric")) return null;
       if (url.startsWith("/users/fitness-metrics")) return [];
-      return { timezone: "UTC", weight: 65.25 };
+      if (url.startsWith("/users/body-metrics")) return [];
+      return { timezone: "UTC", weight: 65.2, height: 175 };
     });
     showProfile();
+
+    // Unset resting HR keeps Save disabled until user types a valid value
     fireEvent.click(await screen.findByText("fields.restingHeartRate.label"));
     let dialog = within(screen.getByRole("dialog"));
     expect(dialog.getByRole("button", { name: "save" })).toBeDisabled();
-    fireEvent.click(dialog.getByRole("button", { name: "+1 bpm" }));
+    fireEvent.change(dialog.getByLabelText("fields.restingHeartRate.label", { selector: "input" }), {
+      target: { value: "52" },
+    });
     expect(dialog.getByRole("button", { name: "save" })).toBeEnabled();
-    fireEvent.click(dialog.getByText("common.cancel"));
+    fireEvent.click(dialog.getByRole("button", { name: "common.cancel" }));
 
+    // Weight uses horizontal ruler slider with 0.1 kg step and max 300 kg
     fireEvent.click(await screen.findByText("fields.weight.label"));
     dialog = within(screen.getByRole("dialog"));
-    expect(dialog.getByRole("button", { name: "save" })).toBeEnabled();
-    fireEvent.click(dialog.getByRole("button", { name: "fitnessMetricDialog.manualInput" }));
-    const weightInput = dialog.getByLabelText("fields.weight.label", { selector: "input" });
-    fireEvent.change(weightInput, { target: { value: "300.1" } });
-    expect(dialog.getByRole("button", { name: "save" })).toBeDisabled();
-    fireEvent.change(weightInput, { target: { value: "300" } });
-    expect(dialog.getByRole("button", { name: "save" })).toBeEnabled();
+    const weightSlider = dialog.getByRole("slider", { name: "fields.weight.label" });
+    expect(weightSlider).toHaveAttribute("aria-orientation", "horizontal");
+    expect(weightSlider).toHaveAttribute("aria-valuemax", "300");
+    fireEvent.keyDown(weightSlider, { key: "End" });
+    expect(weightSlider).toHaveAttribute("aria-valuenow", "300");
     fireEvent.click(dialog.getByRole("button", { name: "save" }));
     await waitFor(() => expect(toast.success).toHaveBeenCalled());
     expect(writes()).toEqual([
@@ -196,19 +205,54 @@ describe("mobile profile writes", () => {
     });
   });
 
-  it.each([
-    ["fields.weight.label", "WEIGHT", "65.5"],
-    ["fields.height.label", "HEIGHT", "178"],
-    ["fields.birthDate.label", "BIRTHDAY", "1995-02-23"],
-  ])("writes %s through the body history endpoint", async (label, type, value) => {
+  it("writes weight, height, and birthDate through the body history endpoint", async () => {
     showProfile();
-    await edit(label, value);
-    await waitFor(() => expect(toast.success).toHaveBeenCalled());
+
+    // Weight via horizontal ruler slider
+    fireEvent.click(await screen.findByText("fields.weight.label"));
+    let dialog = within(screen.getByRole("dialog"));
+    const weightSlider = dialog.getByRole("slider", { name: "fields.weight.label" });
+    fireEvent.keyDown(weightSlider, { key: "ArrowRight", shiftKey: true });
+    fireEvent.click(dialog.getByRole("button", { name: "save" }));
+    await waitFor(() => expect(toast.success).toHaveBeenCalledTimes(1));
+
+    // Height via vertical ruler slider
+    fireEvent.click(screen.getByText("fields.height.label"));
+    dialog = within(screen.getByRole("dialog"));
+    const heightSlider = dialog.getByRole("slider", { name: "fields.height.label" });
+    expect(heightSlider).toHaveAttribute("aria-orientation", "vertical");
+    fireEvent.keyDown(heightSlider, { key: "ArrowUp" });
+    fireEvent.click(dialog.getByRole("button", { name: "save" }));
+    await waitFor(() => expect(toast.success).toHaveBeenCalledTimes(2));
+
+    // BirthDate via wheel columns
+    fireEvent.click(screen.getByText("fields.birthDate.label"));
+    dialog = within(screen.getByRole("dialog"));
+    fireEvent.click(within(dialog.getByRole("listbox", { name: "year" })).getByRole("option", { name: "1995" }));
+    fireEvent.click(within(dialog.getByRole("listbox", { name: "month" })).getByRole("option", { name: "02" }));
+    fireEvent.click(within(dialog.getByRole("listbox", { name: "day" })).getByRole("option", { name: "23" }));
+    fireEvent.click(dialog.getByRole("button", { name: "save" }));
+    await waitFor(() => expect(toast.success).toHaveBeenCalledTimes(3));
+
     expect(writes()).toEqual([
       [
-        `/users/body-metrics?type=${type}`,
+        "/users/body-metrics?type=WEIGHT",
         {
-          metrics: [{ effectiveDate: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/), value }],
+          metrics: [{ effectiveDate: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/), value: "71" }],
+          preserveOtherDates: true,
+        },
+      ],
+      [
+        "/users/body-metrics?type=HEIGHT",
+        {
+          metrics: [{ effectiveDate: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/), value: "176" }],
+          preserveOtherDates: true,
+        },
+      ],
+      [
+        "/users/body-metrics?type=BIRTHDAY",
+        {
+          metrics: [{ effectiveDate: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/), value: "1995-02-23" }],
           preserveOtherDates: true,
         },
       ],

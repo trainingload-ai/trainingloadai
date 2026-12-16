@@ -161,13 +161,13 @@ export function MobileNotificationsPanel() {
               ) : null}
             </div>
           </div>
-          <TabsList aria-label={labels.inbox} className="h-[52px] w-fit rounded-control p-1">
-            <TabsTrigger value="all" className="h-11 min-w-[72px] rounded-xs px-4 py-1 text-mobile-body">
+          <TabsList aria-label={labels.inbox} className="h-9 w-fit rounded-control p-1">
+            <TabsTrigger value="all" className="h-7 min-w-[64px] rounded-xs px-3 py-0 text-mobile-control">
               {labels.all}
             </TabsTrigger>
             <TabsTrigger
               value="unread"
-              className="h-11 min-w-[72px] gap-2 rounded-xs px-4 py-1 text-mobile-body"
+              className="h-7 min-w-[64px] gap-2 rounded-xs px-3 py-0 text-mobile-control"
             >
               <span>{labels.unread}</span>
               {unreadCount > 0 ? (

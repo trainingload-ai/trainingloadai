@@ -65,15 +65,15 @@ it("keeps all 800m rankings in block rows and opts out of global press scaling",
   expect(screen.getAllByText(/^#\d+$/)).toHaveLength(10);
 });
 
-it("replaces transparent sport select with a single-choice sheet and 44px touch controls in best distance", async () => {
+it("replaces transparent sport select with a single-choice sheet and compact segmented controls in best distance", async () => {
   render(<MobileBestDistancePanel />);
   expect(screen.queryByRole("combobox")).toBeNull();
   const sportBtn = screen.getByRole("button", { name: "title · run" });
   expect(sportBtn).toHaveAttribute("aria-haspopup", "dialog");
   expect(sportBtn).toHaveClass("min-h-11");
-  expect(screen.getByRole("button", { name: "byDistance" })).toHaveClass("h-11");
-  expect(screen.getByRole("button", { name: "last60Days" })).toHaveClass("h-11");
-  expect(screen.getByRole("button", { name: "800m" })).toHaveClass("h-11");
+  expect(screen.getByRole("button", { name: "byDistance" })).toHaveClass("h-7", "rounded-xs");
+  expect(screen.getByRole("button", { name: "last60Days" })).toHaveClass("h-7", "rounded-xs");
+  expect(screen.getByRole("button", { name: "800m" })).toHaveClass("h-7", "rounded-xs");
 
   fireEvent.click(sportBtn);
   const dialog = within(screen.getByRole("dialog"));
