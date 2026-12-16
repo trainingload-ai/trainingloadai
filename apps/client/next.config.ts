@@ -93,6 +93,10 @@ const imageHostnames = Array.from(
 
 const nextConfig: NextConfig = {
   productionBrowserSourceMaps: false,
+  // Prevent Next.js middleware URL normalization from rewriting loopback hosts
+  // (127.0.0.1 / [::1]) to "localhost" inside signed OAuth redirect_uri query
+  // parameters for RFC 8252 native clients.
+  skipMiddlewareUrlNormalize: true,
   // Signed desktop resources are immutable. Keep Next's bounded default
   // memory cache there; ordinary Self-host instances retain disk caching.
   cacheMaxMemorySize: isDesktopBuild

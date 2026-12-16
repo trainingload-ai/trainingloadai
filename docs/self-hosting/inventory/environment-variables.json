@@ -1542,7 +1542,7 @@
       "references": [
         {
           "file": "apps/client/next.config.ts",
-          "line": 210
+          "line": 214
         },
         {
           "file": "apps/server/src/config/config.ts",
@@ -4369,7 +4369,7 @@
         },
         {
           "file": "apps/client/src/middleware.ts",
-          "line": 81
+          "line": 93
         },
         {
           "file": "apps/docs/src/lib/telemetry-config.mjs",
@@ -4415,7 +4415,7 @@
         },
         {
           "file": "apps/client/next.config.ts",
-          "line": 125
+          "line": 129
         },
         {
           "file": "apps/client/src/app/[locale]/(main)/activities/ActivitiesPageClient.tsx",
