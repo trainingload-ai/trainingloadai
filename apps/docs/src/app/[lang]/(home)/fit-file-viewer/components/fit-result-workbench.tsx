@@ -225,13 +225,26 @@ function Metric({
   );
 }
 
-function DetailRow({ label, value }: { label: string; value: string }) {
+function DetailRow({
+  label,
+  value,
+  mono = false,
+}: {
+  label: string;
+  value: string;
+  mono?: boolean;
+}) {
   return (
     <div className="flex items-baseline justify-between gap-4 py-2.5 text-body">
       <dt className="shrink-0 text-caption text-muted-foreground">
         {label}
       </dt>
-      <dd className="min-w-0 truncate text-right font-mono text-caption font-medium tabular-nums text-foreground">
+      <dd
+        className={cn(
+          "min-w-0 truncate text-right text-caption font-medium tabular-nums text-foreground",
+          mono && "font-mono",
+        )}
+      >
         {value}
       </dd>
     </div>
@@ -956,8 +969,8 @@ function Overview({
     });
   }
 
-  const fileDetailRows: Array<{ label: string; value: string }> = [
-    { label: r.file, value: model.fileName },
+  const fileDetailRows: Array<{ label: string; value: string; mono?: boolean }> = [
+    { label: r.file, value: model.fileName, mono: true },
     { label: r.size, value: formatBytes(model.fileSize) },
     ...(activityTypeLabel ? [{ label: r.type, value: activityTypeLabel }] : []),
     ...(manufacturerLabel
@@ -1047,11 +1060,11 @@ function Overview({
                   <div className="truncate text-caption text-muted-foreground">
                     {item.label}
                   </div>
-                  <div className="mt-0.5 truncate font-mono text-body font-semibold tabular-nums text-foreground">
+                  <div className="mt-0.5 truncate text-body font-semibold tabular-nums text-foreground">
                     {item.value}
                   </div>
                   {item.sub ? (
-                    <div className="mt-0.5 truncate font-mono text-caption font-normal tabular-nums text-muted-foreground">
+                    <div className="mt-0.5 truncate text-caption font-normal tabular-nums text-muted-foreground">
                       {item.sub}
                     </div>
                   ) : null}
@@ -1075,7 +1088,12 @@ function Overview({
           </div>
           <dl className="divide-y divide-divider">
             {fileDetailRows.map((row) => (
-              <DetailRow key={row.label} label={row.label} value={row.value} />
+              <DetailRow
+                key={row.label}
+                label={row.label}
+                value={row.value}
+                mono={row.mono}
+              />
             ))}
           </dl>
         </section>
@@ -1085,7 +1103,7 @@ function Overview({
             <h3 className="text-subheading text-foreground">
               {r.messages}
             </h3>
-            <span className="rounded-badge bg-card px-2.5 py-0.5 font-mono text-caption font-semibold tabular-nums text-foreground">
+            <span className="rounded-badge bg-card px-2.5 py-0.5 text-caption font-semibold tabular-nums text-foreground">
               {numFmt.format(model.diagnostics.totalMessages)}
             </span>
           </div>
@@ -1103,18 +1121,11 @@ function Overview({
                   className="group block w-full rounded-control px-3 py-2.5 text-left transition-colors hover:bg-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 >
                   <div className="flex items-center justify-between gap-3">
-                    <span className="flex min-w-0 items-baseline gap-1.5">
-                      <span className="truncate font-mono text-caption font-semibold text-foreground">
-                        {messageLabel(group, r)}
-                      </span>
-                      {group.messageNumber != null ? (
-                        <span className="shrink-0 font-mono text-caption font-normal text-muted-foreground">
-                          {idLabel(group.messageNumber)}
-                        </span>
-                      ) : null}
+                    <span className="min-w-0 truncate text-caption font-semibold text-foreground">
+                      {messageLabel(group, r)}
                     </span>
                     <span className="flex shrink-0 items-center gap-1.5">
-                      <span className="rounded-xs bg-card px-1.5 py-0.5 font-mono text-caption font-medium tabular-nums text-foreground">
+                      <span className="rounded-xs bg-card px-1.5 py-0.5 text-caption font-medium tabular-nums text-foreground">
                         {numFmt.format(group.count)}
                       </span>
                       <ChevronRight
@@ -1349,8 +1360,11 @@ export function FitResultWorkbench({
                   {passed ? r.passed : r.failed}
                 </span>
               </div>
-              <p className="mt-1 truncate text-caption text-muted-foreground">
-                {[model.identity.type, formatBytes(model.fileSize)]
+              <p className="mt-1 truncate text-caption tabular-nums text-muted-foreground">
+                {[
+                  formatIdentifierLabel(model.identity.type),
+                  formatBytes(model.fileSize),
+                ]
                   .filter(Boolean)
                   .join(" · ")}
               </p>
