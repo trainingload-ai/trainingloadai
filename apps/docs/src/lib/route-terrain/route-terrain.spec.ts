@@ -4,6 +4,7 @@ import {
   computeCameraFraming,
   computeDefaultExaggeration,
   computeRouteMetricScale,
+  cropHeightfield,
   decodeTerrariumRgb,
   decodeTerrariumRgbaBuffer,
   detectClimbs,
@@ -367,20 +368,39 @@ describe("route-terrain core module", () => {
     });
   });
 
-  describe("synthetic heightfield sanity", () => {
-    it("produces finite heights aligned to terrainBounds", () => {
+  describe("synthetic heightfield sanity & expansive terrain bounds", () => {
+    it("produces finite heights aligned to terrainBounds and expands short runs to >= 3.4km landscape", () => {
       const points = buildTrackPoints({
         count: 40,
         startLat: 45.92,
         startLon: 6.86,
-        stepLatDeg: 0.0003,
-        stepLonDeg: 0.0003,
-        elevationAt: (i) => 1200 + i * 10,
+        stepLatDeg: 0.00012,
+        stepLonDeg: 0.00012,
+        elevationAt: (i) => 1200 + i * 0.1,
       });
       const projected = projectTrackToLocal(points)!;
+      // Short ~750m span still gets a broad >= 3.4km surrounding terrain field (no floating square patch).
+      expect(projected.terrainBounds.horizontalExtentM).toBeGreaterThanOrEqual(3400);
+
       const field = buildSyntheticHeightfield(projected, 32);
       expect(field.heights.length).toBe(32 * 32);
       expect(field.heights.every((v) => Number.isFinite(v))).toBe(true);
+
+      // Poster slab crop resamples cleanly to a tighter corridor around the route.
+      const cropped = cropHeightfield(
+        field,
+        {
+          minX: projected.bounds.minX - 250,
+          maxX: projected.bounds.maxX + 250,
+          minZ: projected.bounds.minZ - 250,
+          maxZ: projected.bounds.maxZ + 250,
+        },
+        24,
+      );
+      expect(cropped.cols).toBe(24);
+      expect(cropped.rows).toBe(24);
+      expect(cropped.maxX - cropped.minX).toBeLessThan(field.maxX - field.minX);
+      expect(cropped.heights.every((v) => Number.isFinite(v))).toBe(true);
     });
   });
 });

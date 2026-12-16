@@ -98,7 +98,7 @@ export function latLonToTileXY(
 
 export function selectTerrariumTiles(
   projected: ProjectedTrack,
-  maxTiles = 9,
+  maxTiles = 16,
 ): { zoom: number; tiles: TileCoord[] } {
   const { terrainBounds, centerLat, centerLon } = projected;
   const nw = localMetersToLatLon(
@@ -293,8 +293,8 @@ export function buildSyntheticHeightfield(
   const last = points[points.length - 1];
   if (samples[samples.length - 1] !== last) samples.push(last);
 
-  const extent = Math.max(terrainBounds.horizontalExtentM, 100);
-  const influenceRadiusSq = (extent * 0.22) ** 2;
+  const extent = Math.max(projected.bounds.horizontalExtentM, 260);
+  const influenceRadiusSq = (extent * 0.45) ** 2;
   const baseElevation = minElevationM;
 
   let fieldMin = Infinity;
@@ -363,8 +363,8 @@ export async function fetchTerrariumHeightfield(
     fetchTile?: TileFetcher;
   } = {},
 ): Promise<TerrainHeightfield> {
-  const resolution = options.resolution ?? 96;
-  const maxTiles = options.maxTiles ?? 9;
+  const resolution = options.resolution ?? 128;
+  const maxTiles = options.maxTiles ?? 16;
   const timeoutMs = options.timeoutMs ?? 6_500;
   const fetchTile = options.fetchTile ?? fetchTerrariumTileDefault;
 
@@ -514,6 +514,55 @@ export function smoothHeightfield(
     minElevationM,
     maxElevationM,
     heights: src,
+  };
+}
+
+/**
+ * Bilinearly resamples a TerrainHeightfield onto a tighter local bounding box
+ * (used by museum-print posters so a route framed inside a wide landscape DEM
+ * still exports as a bold, well-proportioned sculptural slab without extra fetches).
+ */
+export function cropHeightfield(
+  field: TerrainHeightfield,
+  bounds: { minX: number; maxX: number; minZ: number; maxZ: number },
+  resolution = 104,
+): TerrainHeightfield {
+  const cols = Math.max(16, resolution);
+  const rows = Math.max(16, resolution);
+  const minX = Math.max(field.minX, bounds.minX);
+  const maxX = Math.min(field.maxX, bounds.maxX);
+  const minZ = Math.max(field.minZ, bounds.minZ);
+  const maxZ = Math.min(field.maxZ, bounds.maxZ);
+  if (maxX <= minX || maxZ <= minZ) return field;
+
+  const heights = new Float32Array(cols * rows);
+  let minElevationM = Infinity;
+  let maxElevationM = -Infinity;
+
+  for (let r = 0; r < rows; r += 1) {
+    const v = r / (rows - 1);
+    const zM = minZ + v * (maxZ - minZ);
+    for (let c = 0; c < cols; c += 1) {
+      const u = c / (cols - 1);
+      const xM = minX + u * (maxX - minX);
+      const h = sampleHeightfield(field, xM, zM);
+      heights[r * cols + c] = h;
+      if (h < minElevationM) minElevationM = h;
+      if (h > maxElevationM) maxElevationM = h;
+    }
+  }
+
+  return {
+    cols,
+    rows,
+    minX,
+    maxX,
+    minZ,
+    maxZ,
+    minElevationM,
+    maxElevationM,
+    heights,
+    source: field.source,
   };
 }
 

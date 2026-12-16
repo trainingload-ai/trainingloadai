@@ -64,15 +64,18 @@ export function computeCameraFraming(
       position: [targetX, targetY + distance, targetZ + zEpsilon],
       target: [targetX, targetY, targetZ],
       near: Math.max(0.5, distance * 0.002),
-      far: Math.max(distance * 14, bounds.horizontalExtentM * 16),
+      far: Math.max(
+        distance * 18,
+        projected.terrainBounds.horizontalExtentM * 6,
+      ),
       minDistance: Math.max(15, distance * 0.18),
       maxDistance: Math.max(distance * 4.5, bounds.horizontalExtentM * 6),
     };
   }
 
-  // Oblique 3D camera: pick a pleasing azimuth (~35° off the broader axis) and ~38° pitch.
+  // Oblique 3D camera: pick a pleasing azimuth (~35° off the broader axis) and immersive pitch.
   const azimuthRad = sizeX >= sizeZ ? Math.PI * 0.19 : Math.PI * 0.34;
-  const elevationRad = projected.isFlat ? (46 * Math.PI) / 180 : (36 * Math.PI) / 180;
+  const elevationRad = projected.isFlat ? (39 * Math.PI) / 180 : (34 * Math.PI) / 180;
 
   const cosAz = Math.cos(azimuthRad);
   const sinAz = Math.sin(azimuthRad);
@@ -98,7 +101,10 @@ export function computeCameraFraming(
     position: [targetX + offsetX, targetY + offsetY, targetZ + offsetZ],
     target: [targetX, targetY, targetZ],
     near: Math.max(0.5, distance * 0.002),
-    far: Math.max(distance * 14, bounds.horizontalExtentM * 16),
+    far: Math.max(
+      distance * 18,
+      projected.terrainBounds.horizontalExtentM * 6,
+    ),
     minDistance: Math.max(15, distance * 0.2),
     maxDistance: Math.max(distance * 4.5, bounds.horizontalExtentM * 6),
   };

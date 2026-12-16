@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Box, Map as MapIcon, RotateCcw } from "lucide-react";
 import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
@@ -55,6 +55,8 @@ type RouteTerrainCanvasProps = {
   resetCounter: number;
   lang: string;
   labels: RouteTerrainCanvasLabels;
+  topLeftExtra?: ReactNode;
+  topRightControls?: ReactNode;
 };
 
 export function RouteTerrainCanvas({
@@ -72,6 +74,8 @@ export function RouteTerrainCanvas({
   resetCounter,
   lang,
   labels,
+  topLeftExtra,
+  topRightControls,
 }: RouteTerrainCanvasProps) {
   const hostRef = useRef<HTMLDivElement>(null);
   const quadCanvasRef = useRef<HTMLCanvasElement>(null);
@@ -211,6 +215,7 @@ export function RouteTerrainCanvas({
         viewportWidth: initialWidth,
         viewportHeight: initialHeight,
         pixelRatio: dpr,
+        surfaceMode: "landscape",
       });
       built.setScrubIndex(scrubIndexRef.current);
       builtSceneRef.current = built;
@@ -349,30 +354,30 @@ export function RouteTerrainCanvas({
   }
 
   const hudSurfaceClass = theme.isDark
-    ? "border-white/15 bg-[#0F2233]/85 text-[#E5EFF5]"
-    : "border-[#1B2A3A]/12 bg-white/88 text-[#1B2A3A]";
+    ? "border-white/15 bg-[#0F2233]/85 text-[#E5EFF5] shadow-sm"
+    : "border-[#1B2A3A]/14 bg-white/90 text-[#1B2A3A] shadow-sm";
   const iconButtonClass = theme.isDark
-    ? "border-white/20 bg-[#0F2233]/88 text-[#E5EFF5] hover:bg-[#19354D]"
-    : "border-[#1B2A3A]/18 bg-white/94 text-[#1B2A3A] hover:bg-white";
+    ? "border-white/20 bg-[#0F2233]/88 text-[#E5EFF5] hover:bg-[#19354D] shadow-sm"
+    : "border-[#1B2A3A]/16 bg-white/92 text-[#1B2A3A] hover:bg-white shadow-sm";
 
   return (
     <div
       className={cn(
         "relative overflow-hidden transition-colors",
         isSurveyQuad
-          ? "border-2 border-[#1E1B18] bg-[#F2EFE6]"
+          ? "border-b-2 border-[#1E1B18] bg-[#F2EFE6]"
           : themeId === "mangaInk"
-            ? "rounded-xs border-2 border-[#111318] bg-[#FAFAFA]"
+            ? "border-b-2 border-[#111318] bg-[#FAFAFA]"
             : themeId === "animeCel"
-              ? "rounded-compact border border-[#1E2E42]/25 bg-[#EEF4F8]"
+              ? "border-b border-[#1E2E42]/18 bg-[#EEF4F8]"
               : theme.isDark
-                ? "rounded-compact border border-[#2C4C63] bg-[#0F2233]"
-                : "rounded-compact border border-[#1B2A3A]/12 bg-[#E6EAEE]",
+                ? "border-b border-[#2C4C63] bg-[#0F2233]"
+                : "border-b border-[#1B2A3A]/12 bg-[#E6EAEE]",
       )}
     >
       {isSurveyQuad ? (
         <div
-          className="h-[380px] w-full cursor-grab active:cursor-grabbing sm:h-[490px]"
+          className="h-[420px] w-full cursor-grab active:cursor-grabbing sm:h-[520px] lg:h-[570px]"
           onPointerDown={(event) => {
             dragRef.current = { active: true, x: event.clientX, y: event.clientY };
             event.currentTarget.setPointerCapture(event.pointerId);
@@ -403,7 +408,7 @@ export function RouteTerrainCanvas({
               zoom: Math.min(
                 5,
                 Math.max(
-                  0.8,
+                  0.65,
                   (prev.resetKey === resetCounter ? prev.zoom : 1) * factor,
                 ),
               ),
@@ -423,71 +428,85 @@ export function RouteTerrainCanvas({
       ) : (
         <div
           ref={hostRef}
-          className="h-[380px] w-full cursor-grab active:cursor-grabbing sm:h-[490px]"
+          className="h-[420px] w-full cursor-grab active:cursor-grabbing sm:h-[520px] lg:h-[570px]"
           role="img"
           aria-label={labels.interactiveLabel}
         />
       )}
 
-      {/* Top-left crisp minimal cartographic HUD pill (matching Vert view.png) */}
-      <div
-        className={cn(
-          "pointer-events-none absolute left-3 top-3 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xs border px-2.5 py-1.5 font-mono text-[11px] font-medium backdrop-blur-xs",
-          hudSurfaceClass,
-        )}
-      >
-        <span className="inline-flex items-center gap-1.5">
-          <span
-            aria-hidden="true"
-            className="inline-block size-2.5 rounded-full border-2"
-            style={{
-              borderColor: theme.startStrokeHex,
-              backgroundColor: theme.startFillHex,
-            }}
-          />
-          {labels.markerStartFinish}
-        </span>
-
-        {summitElevationLabel ? (
-          <span className="inline-flex items-center gap-1">
-            <span aria-hidden="true" style={{ color: theme.summitFillHex }}>
-              ▲
-            </span>
-            {labels.markerSummit} {summitElevationLabel}
-          </span>
-        ) : null}
-
-        <span className="tabular-nums opacity-80">
-          {isSurveyQuad
-            ? labels.contourIntervalShort.replace("{meters}", String(contourStepM))
-            : labels.exaggerationBadge.replace("{scale}", exaggeration.toFixed(1))}
-        </span>
-
-        <span className="inline-flex items-center gap-1 opacity-75">
-          <span
-            aria-hidden="true"
+      {/* Responsive floating top HUD bar: legend on left, compact action pills on right */}
+      <div className="pointer-events-none absolute inset-x-3 top-3 z-10 flex flex-wrap items-start justify-between gap-2">
+        <div className="flex flex-wrap items-center gap-1.5">
+          <div
             className={cn(
-              "size-1.5 rounded-full",
-              isLoadingDem
-                ? "animate-pulse bg-amber-500 motion-reduce:animate-none"
-                : heightfield.source === "terrarium"
-                  ? "bg-emerald-600"
-                  : "bg-neutral-400",
+              "flex flex-wrap items-center gap-x-2.5 gap-y-1 rounded-xs border px-2.5 py-1.5 font-mono text-[11px] font-medium backdrop-blur-xs",
+              hudSurfaceClass,
             )}
-          />
-          {isLoadingDem
-            ? labels.terrainLoading
-            : heightfield.source === "terrarium"
-              ? labels.terrainDemBadge
-              : labels.terrainFallbackBadge}
-        </span>
+          >
+            <span className="inline-flex items-center gap-1.5">
+              <span
+                aria-hidden="true"
+                className="inline-block size-2.5 rounded-full border-2"
+                style={{
+                  borderColor: theme.startStrokeHex,
+                  backgroundColor: theme.startFillHex,
+                }}
+              />
+              {labels.markerStartFinish}
+            </span>
+
+            {summitElevationLabel ? (
+              <span className="inline-flex items-center gap-1">
+                <span aria-hidden="true" style={{ color: theme.summitFillHex }}>
+                  ▲
+                </span>
+                {labels.markerSummit} {summitElevationLabel}
+              </span>
+            ) : null}
+
+            <span className="tabular-nums opacity-80">
+              {isSurveyQuad
+                ? labels.contourIntervalShort.replace("{meters}", String(contourStepM))
+                : labels.exaggerationBadge.replace("{scale}", exaggeration.toFixed(1))}
+            </span>
+
+            <span className="inline-flex items-center gap-1 opacity-75">
+              <span
+                aria-hidden="true"
+                className={cn(
+                  "size-1.5 rounded-full",
+                  isLoadingDem
+                    ? "animate-pulse bg-amber-500 motion-reduce:animate-none"
+                    : heightfield.source === "terrarium"
+                      ? "bg-emerald-600"
+                      : "bg-neutral-400",
+                )}
+              />
+              {isLoadingDem
+                ? labels.terrainLoading
+                : heightfield.source === "terrarium"
+                  ? labels.terrainDemBadge
+                  : labels.terrainFallbackBadge}
+            </span>
+          </div>
+
+          {topLeftExtra ? (
+            <div className="pointer-events-auto">{topLeftExtra}</div>
+          ) : null}
+        </div>
+
+        {topRightControls ? (
+          <div className="pointer-events-auto flex flex-wrap items-center justify-end gap-1.5">
+            {topRightControls}
+          </div>
+        ) : null}
       </div>
 
       {/* Bottom-left compact metric color scale ONLY when a FIT telemetry mode is active */}
       {showMetricBar && metricScale ? (
         <div
           className={cn(
-            "pointer-events-none absolute bottom-3 left-3 flex items-center gap-2 rounded-xs border px-2.5 py-1.5 font-mono text-[11px] font-medium backdrop-blur-xs",
+            "pointer-events-none absolute bottom-3 left-3 z-10 flex items-center gap-2 rounded-xs border px-2.5 py-1.5 font-mono text-[11px] font-medium backdrop-blur-xs",
             hudSurfaceClass,
           )}
         >
@@ -517,8 +536,8 @@ export function RouteTerrainCanvas({
         </div>
       ) : null}
 
-      {/* Bottom-right compact square icon buttons (Reset View, 2D/3D toggle) matching Vert view.png */}
-      <div className="absolute bottom-3 right-3 flex items-center gap-1.5">
+      {/* Bottom-right compact square icon buttons (Reset View, 2D/3D toggle) */}
+      <div className="absolute bottom-3 right-3 z-10 flex items-center gap-1.5">
         <button
           type="button"
           onClick={onResetView}

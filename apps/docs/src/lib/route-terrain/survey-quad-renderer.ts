@@ -90,8 +90,12 @@ export function renderSurveyQuadToContext(
   const toCanvasY = (zM: number) =>
     height / 2 + (zM - projected.bounds.centerZ) * pxPerM + panY;
 
-  // Choose dense USGS contour interval so contours look richly textured like a 1:24,000 quadrangle
-  const elevRange = Math.max(0, field.maxElevationM - field.minElevationM);
+  // Choose dense USGS contour interval scaled to the visible route corridor so contours stay rich even on flat runs inside wide DEMs
+  const fieldRange = Math.max(0, field.maxElevationM - field.minElevationM);
+  const elevRange =
+    projected.elevationAvailable && projected.elevationRangeM > 0.5
+      ? Math.min(fieldRange, Math.max(projected.elevationRangeM * 2.2, 8))
+      : fieldRange;
   let targetMinorM = 20;
   if (elevRange <= 10) targetMinorM = 2;
   else if (elevRange <= 35) targetMinorM = 5;

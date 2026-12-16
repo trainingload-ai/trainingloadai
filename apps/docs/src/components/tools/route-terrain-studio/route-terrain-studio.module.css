@@ -124,3 +124,55 @@
   outline-offset: 3px;
   border-radius: 4px;
 }
+
+/* Explicit light/dark map-theme slider tokens inside floating HUD popovers
+   so slider contrast stays crisp regardless of host page dark mode */
+.hudLightSurface .rangeSlider {
+  --slider-track-color: rgba(27, 42, 58, 0.2);
+  --slider-fill-color: #1b2a3a;
+  --slider-thumb-color: #1b2a3a;
+}
+
+.hudDarkSurface .rangeSlider {
+  --slider-track-color: rgba(229, 239, 245, 0.24);
+  --slider-fill-color: #ffd9a0;
+  --slider-thumb-color: #ffd9a0;
+}
+
+/* Native Popover API + CSS Anchor Positioning per Modern Web Guidance (viewport-aware-dropdowns) */
+.floatingPopover {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  overflow: visible;
+}
+
+@supports not selector(:popover-open) {
+  .floatingPopover:not(.\:popover-open) {
+    display: none;
+  }
+}
+
+@supports (position-area: block-end) {
+  .floatingPopover {
+    inset: auto;
+    margin: 0;
+    margin-block-start: 0.4rem;
+    position-area: block-end span-inline-start;
+    position-try-fallbacks: flip-block, flip-inline, flip-block flip-inline;
+  }
+
+  .floatingPopoverStart {
+    position-area: block-end span-inline-end;
+    position-try-fallbacks: flip-block, flip-inline, flip-block flip-inline;
+  }
+}
+
+@supports not (position-area: block-end) {
+  .floatingPopover {
+    position: fixed;
+    inset: auto;
+    margin: 0;
+  }
+}

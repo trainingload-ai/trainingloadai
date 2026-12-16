@@ -11,6 +11,7 @@ import { renderNightRidgeVectorToContext } from "./night-ridge-2d";
 import { projectTrackToLocal, trimTrackForPrivacy } from "./projection";
 import { buildRouteTerrainScene } from "./scene-builder";
 import { renderSurveyQuadToContext } from "./survey-quad-renderer";
+import { cropHeightfield } from "./terrarium";
 import { ROUTE_STUDIO_THEMES } from "./themes";
 import type {
   PosterAspectRatio,
@@ -109,6 +110,31 @@ function formatDmsCoord(deg: number, posHem: string, negHem: string): string {
   return `${d}°${String(m).padStart(2, "0")}' ${hem}`;
 }
 
+function buildPosterSlabHeightfield(
+  projected: ProjectedTrack,
+  heightfield: TerrainHeightfield,
+): {
+  posterField: TerrainHeightfield;
+  slabBounds: ProjectedTrack["terrainBounds"];
+} {
+  const { bounds } = projected;
+  const pad = Math.max(bounds.horizontalExtentM * 0.54, 220);
+  const half = Math.max(bounds.widthM, bounds.depthM) / 2 + pad;
+  const slabBounds = {
+    minX: bounds.centerX - half,
+    maxX: bounds.centerX + half,
+    minZ: bounds.centerZ - half,
+    maxZ: bounds.centerZ + half,
+    widthM: half * 2,
+    depthM: half * 2,
+    centerX: bounds.centerX,
+    centerZ: bounds.centerZ,
+    horizontalExtentM: half * 2,
+  };
+  const posterField = cropHeightfield(heightfield, slabBounds, 104);
+  return { posterField, slabBounds };
+}
+
 function renderWebGLSlabSnapshot(options: {
   track: RouteTerrainTrack;
   heightfield: TerrainHeightfield;
@@ -147,9 +173,14 @@ function renderWebGLSlabSnapshot(options: {
     200_000,
   );
 
+  const { posterField, slabBounds } = buildPosterSlabHeightfield(
+    projected,
+    options.heightfield,
+  );
+
   const built = buildRouteTerrainScene({
     projected,
-    heightfield: options.heightfield,
+    heightfield: posterField,
     exaggeration: options.exaggeration,
     themeId: options.themeId,
     colorMode: options.colorMode,
@@ -159,12 +190,14 @@ function renderWebGLSlabSnapshot(options: {
     pixelRatio: Math.max(1, Math.round(options.scale * 2)),
     routeLineWidth: Math.max(3.4, Math.round(options.width * 0.0048)),
     transparentBackground: true,
+    surfaceMode: "slab",
   });
 
-  // Frame the FULL terrain slab cleanly so all 4 sculpted corners float with breathing room above the divider
+  // Frame the FULL sculptural poster slab cleanly so all 4 corners float with breathing room above the divider
   const slabProjected = {
     ...projected,
-    bounds: projected.terrainBounds,
+    bounds: slabBounds,
+    terrainBounds: slabBounds,
   };
   const framing = computeCameraFraming(
     slabProjected,
@@ -172,7 +205,7 @@ function renderWebGLSlabSnapshot(options: {
     options.width / Math.max(1, options.height),
     fov,
     options.viewMode,
-    options.heightfield,
+    posterField,
   );
   // Pull slightly further back (1.12x) so oblique slab corners never touch the poster divider
   const dx = framing.position[0] - framing.target[0];
@@ -637,9 +670,14 @@ export function renderRoutePosterCanvas(
     const bottomStripH = Math.round(height * (isLandscape ? 0.16 : 0.15));
     const ridgeH = Math.max(180, height - ridgeTop - bottomStripH - pad);
 
+    const { posterField } = buildPosterSlabHeightfield(
+      projected,
+      options.heightfield,
+    );
+
     renderNightRidgeVectorToContext(ctx, {
       projected,
-      heightfield: options.heightfield,
+      heightfield: posterField,
       exaggeration: options.exaggeration,
       colorMode: options.colorMode,
       metricScale,

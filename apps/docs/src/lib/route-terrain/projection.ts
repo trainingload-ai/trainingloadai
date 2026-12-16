@@ -183,9 +183,9 @@ export function projectTrackToLocal(
   const bounds = buildBounds(xValues, zValues);
   if (bounds.horizontalExtentM < 1) return null;
 
-  // Pad terrain stage generously around the route so ridges and contours frame the track edge-to-edge.
-  const pad = Math.max(bounds.horizontalExtentM * 0.58, 220);
-  const halfSquare = Math.max(bounds.widthM, bounds.depthM) / 2 + pad;
+  // Expand terrain extent generously (~3.4x route span, minimum 1.7km half-extent)
+  // so short 1-2km runs sit naturally inside a sweeping landscape instead of a small floating square tile.
+  const halfSquare = Math.max(bounds.horizontalExtentM * 1.7, 1700);
   const terrainBounds: RouteBounds2D = {
     minX: bounds.centerX - halfSquare,
     maxX: bounds.centerX + halfSquare,

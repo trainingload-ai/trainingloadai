@@ -1,24 +1,22 @@
 "use client";
 
 import {
+  useCallback,
   useEffect,
   useId,
   useMemo,
+  useRef,
   useState,
   type CSSProperties,
+  type ToggleEvent,
 } from "react";
-import { ImageDown } from "lucide-react";
+import { Check, ChevronDown, ImageDown, Mountain } from "lucide-react";
 import { useTranslations } from "next-intl";
 import {
   buildSyntheticHeightfield,
   computeRouteMetricScale,
   detectClimbs,
   fetchTerrariumHeightfield,
-  formatDistanceM,
-  formatElevationM,
-  formatHeartRateBpm,
-  formatPaceSecPerKm,
-  formatPowerW,
   getAvailableMetricModes,
   projectTrackToLocal,
   ROUTE_STUDIO_THEME_ORDER,
@@ -42,20 +40,40 @@ export type RouteTerrainStudioProps = {
   lang: string;
   initialTheme?: RouteStudioThemeId;
   initialViewMode?: RouteCameraViewMode;
+  /** Show the Export Poster trigger pill (default true). */
+  allowPosterExport?: boolean;
+  /** Show an optional floating Climbs popover next to the legend (default false for minimal viewer HUD). */
+  showClimbsPopover?: boolean;
   className?: string;
 };
 
-function formatMovingTime(seconds: number | undefined): string | null {
-  if (typeof seconds !== "number" || !Number.isFinite(seconds) || seconds <= 0) {
-    return null;
+/**
+ * Fallback placement for browsers lacking CSS Anchor Positioning (`position-area`).
+ * Supporting browsers position natively via CSS inside `@supports (position-area: block-end)`.
+ */
+function positionPopoverFallback(
+  trigger: HTMLElement | null,
+  popover: HTMLElement | null,
+  alignEnd: boolean,
+) {
+  if (!trigger || !popover || typeof window === "undefined") return;
+  if (typeof CSS !== "undefined" && CSS.supports("position-area", "block-end")) {
+    return;
   }
-  const total = Math.round(seconds);
-  const h = Math.floor(total / 3600);
-  const m = Math.floor((total % 3600) / 60);
-  const s = total % 60;
-  return h > 0
-    ? `${h}:${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`
-    : `${m}:${String(s).padStart(2, "0")}`;
+  const tRect = trigger.getBoundingClientRect();
+  const pRect = popover.getBoundingClientRect();
+  const gap = 6;
+  const below = tRect.bottom + gap + pRect.height <= window.innerHeight - 8;
+  const top = below
+    ? tRect.bottom + gap
+    : Math.max(8, tRect.top - gap - pRect.height);
+  const rawLeft = alignEnd ? tRect.right - pRect.width : tRect.left;
+  const left = Math.max(
+    8,
+    Math.min(rawLeft, window.innerWidth - pRect.width - 8),
+  );
+  popover.style.top = `${top}px`;
+  popover.style.left = `${left}px`;
 }
 
 export function RouteTerrainStudio({
@@ -63,10 +81,26 @@ export function RouteTerrainStudio({
   lang,
   initialTheme = "trailSign",
   initialViewMode,
+  allowPosterExport = true,
+  showClimbsPopover = false,
   className,
 }: RouteTerrainStudioProps) {
   const t = useTranslations("routeTerrainStudio");
   const exaggerationId = useId();
+  const stylePopoverId = useId();
+  const colorPopoverId = useId();
+  const climbsPopoverId = useId();
+
+  const styleTriggerRef = useRef<HTMLButtonElement>(null);
+  const stylePopoverRef = useRef<HTMLDivElement>(null);
+  const colorTriggerRef = useRef<HTMLButtonElement>(null);
+  const colorPopoverRef = useRef<HTMLDivElement>(null);
+  const climbsTriggerRef = useRef<HTMLButtonElement>(null);
+  const climbsPopoverRef = useRef<HTMLDivElement>(null);
+
+  const [styleOpen, setStyleOpen] = useState(false);
+  const [colorOpen, setColorOpen] = useState(false);
+  const [climbsOpen, setClimbsOpen] = useState(false);
 
   const projected = useMemo(
     () => projectTrackToLocal(track.points),
@@ -133,7 +167,7 @@ export function RouteTerrainStudio({
   };
 
   const fallbackField = useMemo(
-    () => (projected ? buildSyntheticHeightfield(projected, 72) : null),
+    () => (projected ? buildSyntheticHeightfield(projected, 80) : null),
     [projected],
   );
   const [demResult, setDemResult] = useState<{
@@ -147,9 +181,9 @@ export function RouteTerrainStudio({
     let active = true;
 
     fetchTerrariumHeightfield(projected, {
-      resolution: 112,
-      maxTiles: 9,
-      timeoutMs: 6_500,
+      resolution: 144,
+      maxTiles: 16,
+      timeoutMs: 7_500,
       signal: controller.signal,
     }).then((field) => {
       if (!active) return;
@@ -190,6 +224,30 @@ export function RouteTerrainStudio({
     }
   };
 
+  const handleStyleToggle = useCallback((event: ToggleEvent<HTMLDivElement>) => {
+    const isOpen = event.newState === "open";
+    setStyleOpen(isOpen);
+    if (isOpen) {
+      positionPopoverFallback(styleTriggerRef.current, stylePopoverRef.current, true);
+    }
+  }, []);
+
+  const handleColorToggle = useCallback((event: ToggleEvent<HTMLDivElement>) => {
+    const isOpen = event.newState === "open";
+    setColorOpen(isOpen);
+    if (isOpen) {
+      positionPopoverFallback(colorTriggerRef.current, colorPopoverRef.current, true);
+    }
+  }, []);
+
+  const handleClimbsToggle = useCallback((event: ToggleEvent<HTMLDivElement>) => {
+    const isOpen = event.newState === "open";
+    setClimbsOpen(isOpen);
+    if (isOpen) {
+      positionPopoverFallback(climbsTriggerRef.current, climbsPopoverRef.current, false);
+    }
+  }, []);
+
   if (!projected || !activeHeightfield) {
     return (
       <div className="grid min-h-80 place-items-center rounded-compact border border-dashed border-neutral-300 bg-neutral-50/60 p-8 text-center text-sm text-neutral-500 dark:border-border dark:bg-white/[0.02] dark:text-neutral-400">
@@ -198,6 +256,7 @@ export function RouteTerrainStudio({
     );
   }
 
+  const theme = ROUTE_STUDIO_THEMES[themeId];
   const maxExaggeration = projected.isFlat ? 2.5 : 4.5;
   const minExaggeration = 1;
   const clampedExaggeration = Math.min(
@@ -236,200 +295,288 @@ export function RouteTerrainStudio({
     "--control-value": clampedExaggeration,
   } as CSSProperties;
 
-  const formattedDate = (() => {
-    if (!track.summary.dateIso) return null;
-    const d = new Date(track.summary.dateIso);
-    if (Number.isNaN(d.getTime())) return null;
-    return new Intl.DateTimeFormat(lang, {
-      weekday: "short",
-      year: "numeric",
-      month: "2-digit",
-      day: "2-digit",
-    }).format(d);
-  })();
-
-  const movingTime = formatMovingTime(track.summary.durationSec);
   const activeEndpoint =
     activeColorMode !== "route" ? legendEndpoints[activeColorMode] : null;
 
-  return (
-    <div
-      className={cn(
-        "overflow-hidden rounded-compact border border-[#1B2A3A]/12 bg-[#FAFBFD] dark:border-border dark:bg-card",
-        className,
-      )}
-    >
-      {/* Crisp 2-Column Editorial Studio Layout matching Vert view.png */}
-      <div className="grid lg:grid-cols-[17.75rem_minmax(0,1fr)]">
-        {/* Left Editorial Sidebar */}
-        <aside className="flex flex-col justify-between gap-5 border-b border-[#1B2A3A]/10 bg-white p-5 dark:border-border dark:bg-card lg:border-b-0 lg:border-r">
-          <div className="space-y-5">
-            {/* Eyebrow + Route Display Title */}
-            <div>
-              <div className="font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-[#5B6875] dark:text-neutral-400">
-                {[formattedDate, track.summary.sport].filter(Boolean).join(" · ")}
-              </div>
-              <h4 className="mt-1.5 text-2xl font-black leading-[1.06] tracking-tight text-[#1B2A3A] dark:text-white">
-                {track.summary.title || t("poster.titlePlaceholder")}
-              </h4>
+  // Map-theme-adaptive floating control styling (crisp on light paper AND deep navy Night Ridge)
+  const pillBaseClass = theme.isDark
+    ? "border-white/18 bg-[#0F2233]/88 text-[#E5EFF5] hover:bg-[#19354D] shadow-sm"
+    : "border-[#1B2A3A]/16 bg-white/92 text-[#1B2A3A] hover:bg-white shadow-sm";
+  const popoverPanelClass = theme.isDark
+    ? cn(
+        styles.hudDarkSurface,
+        "border border-white/18 bg-[#0F2233]/96 text-[#E5EFF5] shadow-lg backdrop-blur-md",
+      )
+    : cn(
+        styles.hudLightSurface,
+        "border border-[#1B2A3A]/15 bg-white/96 text-[#1B2A3A] shadow-lg backdrop-blur-md",
+      );
+  const posterPillClass = theme.isDark
+    ? "border-[#FFD9A0]/35 bg-[#FFD9A0] text-[#0F2233] hover:bg-[#FFE4BC] shadow-sm"
+    : "border-[#1B2A3A] bg-[#1B2A3A] text-white hover:bg-[#273B50] shadow-sm";
+
+  const topLeftClimbsControl =
+    showClimbsPopover && climbs.length > 0 ? (
+      <>
+        <button
+          ref={climbsTriggerRef}
+          type="button"
+          popoverTarget={climbsPopoverId}
+          aria-expanded={climbsOpen}
+          className={cn(
+            "inline-flex h-8 items-center gap-1.5 rounded-xs border px-2.5 text-[11px] font-semibold backdrop-blur-xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D9480F]/60",
+            pillBaseClass,
+          )}
+        >
+          <Mountain aria-hidden="true" className="size-3.5 opacity-80" />
+          <span>{t("sidebar.climbsTitle")}</span>
+          <span className="font-mono text-[10px] opacity-75">
+            {climbs.length}
+          </span>
+          <ChevronDown
+            aria-hidden="true"
+            className={cn(
+              "size-3 opacity-70 transition-transform",
+              climbsOpen && "rotate-180",
+            )}
+          />
+        </button>
+
+        <div
+          ref={climbsPopoverRef}
+          id={climbsPopoverId}
+          popover="auto"
+          onToggle={handleClimbsToggle}
+          className={cn(styles.floatingPopover, styles.floatingPopoverStart)}
+        >
+          <div className={cn("w-60 rounded-xs p-2", popoverPanelClass)}>
+            <div className="px-2 pb-1.5 font-mono text-[10px] font-bold uppercase tracking-[0.1em] opacity-65">
+              {t("sidebar.climbsTitle")}
             </div>
-
-            {/* Clean 2x2 Tabular Stats Grid (Vert highlighted in vermilion) */}
-            <dl className="grid grid-cols-2 gap-x-4 gap-y-3.5">
-              <div>
-                <dt className="font-mono text-[10px] font-semibold uppercase tracking-[0.08em] text-[#64717F] dark:text-neutral-400">
-                  {t("poster.statDistance")}
-                </dt>
-                <dd className="mt-0.5 text-lg font-black tabular-nums tracking-tight text-[#1B2A3A] dark:text-white">
-                  {formatDistanceM(track.summary.totalDistanceM, lang)}
-                </dd>
-              </div>
-              <div>
-                <dt className="font-mono text-[10px] font-semibold uppercase tracking-[0.08em] text-[#64717F] dark:text-neutral-400">
-                  {t("poster.statAscent")}
-                </dt>
-                <dd className="mt-0.5 text-lg font-black tabular-nums tracking-tight text-[#D9480F] dark:text-orange-400">
-                  {typeof track.summary.totalAscentM === "number"
-                    ? `+${formatElevationM(track.summary.totalAscentM, lang)}`
-                    : "--"}
-                </dd>
-              </div>
-              <div>
-                <dt className="font-mono text-[10px] font-semibold uppercase tracking-[0.08em] text-[#64717F] dark:text-neutral-400">
-                  {movingTime ? t("sidebar.movingTime") : t("poster.statAvgPace")}
-                </dt>
-                <dd className="mt-0.5 text-lg font-black tabular-nums tracking-tight text-[#1B2A3A] dark:text-white">
-                  {movingTime ?? formatPaceSecPerKm(track.summary.avgPaceSecPerKm)}
-                </dd>
-              </div>
-              <div>
-                <dt className="font-mono text-[10px] font-semibold uppercase tracking-[0.08em] text-[#64717F] dark:text-neutral-400">
-                  {t("sidebar.highPoint")}
-                </dt>
-                <dd className="mt-0.5 text-lg font-black tabular-nums tracking-tight text-[#1B2A3A] dark:text-white">
-                  {projected.elevationAvailable
-                    ? formatElevationM(projected.maxElevationM, lang)
-                    : "--"}
-                </dd>
-              </div>
-            </dl>
-
-            {/* Compact FIT Telemetry Strip (Avg Pace / HR / Power when present) */}
-            {(track.summary.avgPaceSecPerKm ||
-              track.summary.avgHeartRateBpm ||
-              track.summary.avgPowerW) ? (
-              <div className="flex flex-wrap gap-x-3 gap-y-1 border-t border-[#1B2A3A]/10 pt-3 font-mono text-[11px] tabular-nums text-[#5B6875] dark:border-border dark:text-neutral-400">
-                {track.summary.avgPaceSecPerKm ? (
-                  <span>{formatPaceSecPerKm(track.summary.avgPaceSecPerKm)}</span>
-                ) : null}
-                {track.summary.avgHeartRateBpm ? (
-                  <span>{formatHeartRateBpm(track.summary.avgHeartRateBpm, lang)}</span>
-                ) : null}
-                {track.summary.avgPowerW ? (
-                  <span>{formatPowerW(track.summary.avgPowerW, lang)}</span>
-                ) : null}
-              </div>
-            ) : null}
-
-            {/* Climbs Editorial List (matching Vert view.png with STEEPEST highlight) */}
-            {climbs.length > 0 ? (
-              <div className="border-t border-[#1B2A3A]/10 pt-3.5 dark:border-border">
-                <div className="border-b border-[#1B2A3A] pb-1 font-mono text-[10px] font-bold uppercase tracking-[0.1em] text-[#1B2A3A] dark:border-neutral-400 dark:text-neutral-200">
-                  {t("sidebar.climbsTitle")}
-                </div>
-                <ul className="mt-1.5 space-y-1">
-                  {climbs.map((climb) => {
-                    const isSteepest = climb.id === steepestClimbId && climbs.length > 1;
-                    const startKm = (climb.startDistanceM / 1000).toFixed(1);
-                    const endKm = (climb.endDistanceM / 1000).toFixed(1);
-                    return (
-                      <li key={climb.id}>
-                        <button
-                          type="button"
-                          onClick={() => setScrubIndex(climb.endIndex)}
-                          className={cn(
-                            "flex w-full items-baseline justify-between gap-2 rounded-xs px-2 py-1.5 text-left font-mono text-[11px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1B2A3A]/50",
-                            isSteepest
-                              ? "bg-[#E6EAEE]/75 text-[#1B2A3A] dark:bg-white/[0.08] dark:text-white"
-                              : "text-[#1B2A3A] hover:bg-[#E6EAEE]/45 dark:text-neutral-200 dark:hover:bg-white/[0.04]",
-                          )}
-                        >
-                          <span className="min-w-0">
-                            <span className="mr-2 font-bold">{climb.id}</span>
-                            <span className="tabular-nums opacity-85">
-                              {startKm}→{endKm} km
-                            </span>
-                            {isSteepest ? (
-                              <span className="mt-0.5 block pl-4 text-[9px] font-bold uppercase tracking-[0.1em] text-[#5B6875] dark:text-neutral-400">
-                                {t("sidebar.steepest")}
-                              </span>
-                            ) : null}
-                          </span>
-                          <span className="shrink-0 font-bold tabular-nums">
-                            +{climb.gainM} m
-                          </span>
-                        </button>
-                      </li>
-                    );
-                  })}
-                </ul>
-              </div>
-            ) : null}
-
-            {/* 5-Theme Visual Style Picker */}
-            <div className="border-t border-[#1B2A3A]/10 pt-3.5 dark:border-border">
-              <span className="block font-mono text-[10px] font-bold uppercase tracking-[0.1em] text-[#64717F] dark:text-neutral-400">
-                {t("controls.themeLabel")}
-              </span>
-              <div
-                role="group"
-                aria-label={t("controls.themeLabel")}
-                className="mt-2 grid grid-cols-2 gap-1.5"
-              >
-                {ROUTE_STUDIO_THEME_ORDER.map((id) => {
-                  const active = themeId === id;
-                  const meta = ROUTE_STUDIO_THEMES[id];
-                  return (
+            <ul className="space-y-1">
+              {climbs.map((climb) => {
+                const isSteepest =
+                  climb.id === steepestClimbId && climbs.length > 1;
+                const startKm = (climb.startDistanceM / 1000).toFixed(1);
+                const endKm = (climb.endDistanceM / 1000).toFixed(1);
+                return (
+                  <li key={climb.id}>
                     <button
-                      key={id}
                       type="button"
-                      aria-pressed={active}
-                      onClick={() => handleThemeSelect(id)}
+                      onClick={() => {
+                        setScrubIndex(climb.endIndex);
+                        climbsPopoverRef.current?.hidePopover?.();
+                      }}
                       className={cn(
-                        "flex items-center gap-1.5 rounded-xs border px-2 py-1.5 text-left text-[11px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1B2A3A]/50",
-                        active
-                          ? "border-[#1B2A3A] bg-[#1B2A3A] text-white dark:border-white dark:bg-white dark:text-neutral-950"
-                          : "border-[#1B2A3A]/15 bg-white text-[#1B2A3A] hover:bg-[#E6EAEE]/55 dark:border-border dark:bg-neutral-900 dark:text-neutral-200 dark:hover:bg-white/[0.06]",
+                        "flex w-full items-baseline justify-between gap-2 rounded-xs px-2 py-1.5 text-left font-mono text-[11px] transition-colors",
+                        theme.isDark
+                          ? "hover:bg-white/10"
+                          : "hover:bg-[#E6EAEE]/70",
                       )}
                     >
-                      <span className="flex shrink-0 items-center -space-x-1">
-                        <span
-                          aria-hidden="true"
-                          className="size-2.5 rounded-full border border-black/25"
-                          style={{ backgroundColor: meta.swatchBgHex }}
-                        />
-                        <span
-                          aria-hidden="true"
-                          className="size-2.5 rounded-full border border-black/25"
-                          style={{ backgroundColor: meta.swatchAccentHex }}
-                        />
+                      <span className="min-w-0">
+                        <span className="mr-1.5 font-bold">{climb.id}</span>
+                        <span className="tabular-nums opacity-85">
+                          {startKm}→{endKm} km
+                        </span>
+                        {isSteepest ? (
+                          <span className="ml-1.5 text-[9px] font-bold uppercase tracking-wider text-[#D9480F]">
+                            {t("sidebar.steepest")}
+                          </span>
+                        ) : null}
                       </span>
-                      <span className="truncate">{themeLabels[id]}</span>
+                      <span className="shrink-0 font-bold tabular-nums">
+                        +{climb.gainM} m
+                      </span>
                     </button>
-                  );
-                })}
-              </div>
-            </div>
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+        </div>
+      </>
+    ) : null;
 
-            {/* Route Color Mode (Cartographic Route default + FIT telemetry modes) */}
-            <div>
-              <span className="block font-mono text-[10px] font-bold uppercase tracking-[0.1em] text-[#64717F] dark:text-neutral-400">
+  const topRightControls = (
+    <>
+      {/* 1. Style ▾ (5 Themes + Vertical Exaggeration slider tucked neatly inside) */}
+      <button
+        ref={styleTriggerRef}
+        type="button"
+        popoverTarget={stylePopoverId}
+        aria-expanded={styleOpen}
+        aria-label={`${t("controls.themeLabel")}: ${themeLabels[themeId]}`}
+        className={cn(
+          "inline-flex h-8 items-center gap-1.5 rounded-xs border px-2.5 text-[11px] font-semibold backdrop-blur-xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D9480F]/60",
+          pillBaseClass,
+        )}
+      >
+        <span className="flex shrink-0 items-center -space-x-1">
+          <span
+            aria-hidden="true"
+            className="size-2.5 rounded-full border border-black/25"
+            style={{ backgroundColor: theme.swatchBgHex }}
+          />
+          <span
+            aria-hidden="true"
+            className="size-2.5 rounded-full border border-black/25"
+            style={{ backgroundColor: theme.swatchAccentHex }}
+          />
+        </span>
+        <span>{themeLabels[themeId]}</span>
+        <ChevronDown
+          aria-hidden="true"
+          className={cn(
+            "size-3.5 opacity-70 transition-transform",
+            styleOpen && "rotate-180",
+          )}
+        />
+      </button>
+
+      <div
+        ref={stylePopoverRef}
+        id={stylePopoverId}
+        popover="auto"
+        onToggle={handleStyleToggle}
+        className={styles.floatingPopover}
+      >
+        <div className={cn("w-56 rounded-xs p-2", popoverPanelClass)}>
+          <div className="px-2 pb-1.5 font-mono text-[10px] font-bold uppercase tracking-[0.1em] opacity-65">
+            {t("controls.themeLabel")}
+          </div>
+          <div
+            role="group"
+            aria-label={t("controls.themeLabel")}
+            className="space-y-0.5"
+          >
+            {ROUTE_STUDIO_THEME_ORDER.map((id) => {
+              const active = themeId === id;
+              const meta = ROUTE_STUDIO_THEMES[id];
+              return (
+                <button
+                  key={id}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => handleThemeSelect(id)}
+                  className={cn(
+                    "flex w-full items-center justify-between gap-2 rounded-xs px-2 py-1.5 text-left text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D9480F]/60",
+                    active
+                      ? theme.isDark
+                        ? "bg-white/14 text-white"
+                        : "bg-[#1B2A3A]/10 text-[#1B2A3A]"
+                      : theme.isDark
+                        ? "text-[#E5EFF5]/85 hover:bg-white/8"
+                        : "text-[#1B2A3A]/85 hover:bg-[#1B2A3A]/6",
+                  )}
+                >
+                  <span className="flex min-w-0 items-center gap-2">
+                    <span className="flex shrink-0 items-center -space-x-1">
+                      <span
+                        aria-hidden="true"
+                        className="size-3 rounded-full border border-black/25"
+                        style={{ backgroundColor: meta.swatchBgHex }}
+                      />
+                      <span
+                        aria-hidden="true"
+                        className="size-3 rounded-full border border-black/25"
+                        style={{ backgroundColor: meta.swatchAccentHex }}
+                      />
+                    </span>
+                    <span className="truncate">{themeLabels[id]}</span>
+                  </span>
+                  {active ? (
+                    <Check
+                      aria-hidden="true"
+                      className="size-3.5 shrink-0 opacity-90"
+                    />
+                  ) : null}
+                </button>
+              );
+            })}
+          </div>
+
+          {themeId !== "surveyQuad" ? (
+            <div
+              className={cn(
+                "mt-2 border-t px-2 pt-2.5",
+                theme.isDark ? "border-white/14" : "border-[#1B2A3A]/12",
+              )}
+            >
+              <div className="flex items-center justify-between gap-2 text-[11px]">
+                <label htmlFor={exaggerationId} className="font-medium opacity-85">
+                  {t("controls.reliefLabel")}
+                </label>
+                <span className="font-mono font-semibold tabular-nums">
+                  {clampedExaggeration.toFixed(1)}×
+                </span>
+              </div>
+              <input
+                id={exaggerationId}
+                type="range"
+                min={minExaggeration}
+                max={maxExaggeration}
+                step={0.1}
+                value={clampedExaggeration}
+                aria-valuetext={`${clampedExaggeration.toFixed(1)}x`}
+                onChange={(event) => setExaggeration(Number(event.target.value))}
+                style={sliderVars}
+                className={styles.rangeSlider}
+              />
+            </div>
+          ) : null}
+        </div>
+      </div>
+
+      {/* 2. Color ▾ (Cartographic Route default + available FIT telemetry color modes) */}
+      {colorModeOptions.length > 1 ? (
+        <>
+          <button
+            ref={colorTriggerRef}
+            type="button"
+            popoverTarget={colorPopoverId}
+            aria-expanded={colorOpen}
+            aria-label={`${t("controls.colorByLabel")}: ${colorModeLabels[activeColorMode]}`}
+            className={cn(
+              "inline-flex h-8 items-center gap-1.5 rounded-xs border px-2.5 text-[11px] font-semibold backdrop-blur-xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D9480F]/60",
+              pillBaseClass,
+            )}
+          >
+            <span
+              aria-hidden="true"
+              className="size-2 rounded-full"
+              style={{
+                backgroundColor:
+                  activeColorMode === "route"
+                    ? theme.swatchAccentHex
+                    : "#D9480F",
+              }}
+            />
+            <span>{colorModeLabels[activeColorMode]}</span>
+            <ChevronDown
+              aria-hidden="true"
+              className={cn(
+                "size-3.5 opacity-70 transition-transform",
+                colorOpen && "rotate-180",
+              )}
+            />
+          </button>
+
+          <div
+            ref={colorPopoverRef}
+            id={colorPopoverId}
+            popover="auto"
+            onToggle={handleColorToggle}
+            className={styles.floatingPopover}
+          >
+            <div className={cn("w-44 rounded-xs p-2", popoverPanelClass)}>
+              <div className="px-2 pb-1.5 font-mono text-[10px] font-bold uppercase tracking-[0.1em] opacity-65">
                 {t("controls.colorByLabel")}
-              </span>
+              </div>
               <div
                 role="group"
                 aria-label={t("controls.colorByLabel")}
-                className="mt-1.5 flex flex-wrap gap-1"
+                className="space-y-0.5"
               >
                 {colorModeOptions.map((mode) => {
                   const active = activeColorMode === mode;
@@ -438,181 +585,179 @@ export function RouteTerrainStudio({
                       key={mode}
                       type="button"
                       aria-pressed={active}
-                      onClick={() => setPreferredColorMode(mode)}
+                      onClick={() => {
+                        setPreferredColorMode(mode);
+                        colorPopoverRef.current?.hidePopover?.();
+                      }}
                       className={cn(
-                        "rounded-xs border px-2 py-1 text-[11px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1B2A3A]/50",
+                        "flex w-full items-center justify-between gap-2 rounded-xs px-2 py-1.5 text-left text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D9480F]/60",
                         active
-                          ? "border-[#D9480F] bg-[#D9480F] text-white"
-                          : "border-[#1B2A3A]/15 bg-white text-[#1B2A3A] hover:bg-[#E6EAEE]/55 dark:border-border dark:bg-neutral-900 dark:text-neutral-300 dark:hover:bg-white/[0.06]",
+                          ? theme.isDark
+                            ? "bg-white/14 text-white"
+                            : "bg-[#1B2A3A]/10 text-[#1B2A3A]"
+                          : theme.isDark
+                            ? "text-[#E5EFF5]/85 hover:bg-white/8"
+                            : "text-[#1B2A3A]/85 hover:bg-[#1B2A3A]/6",
                       )}
                     >
-                      {colorModeLabels[mode]}
+                      <span>{colorModeLabels[mode]}</span>
+                      {active ? (
+                        <Check
+                          aria-hidden="true"
+                          className="size-3.5 shrink-0 opacity-90"
+                        />
+                      ) : null}
                     </button>
                   );
                 })}
               </div>
             </div>
-
-            {/* Vertical Exaggeration Slider (hidden in 2D Survey Quad) */}
-            {themeId !== "surveyQuad" ? (
-              <div>
-                <div className="flex items-center justify-between gap-2 text-xs">
-                  <label
-                    htmlFor={exaggerationId}
-                    className="font-medium text-[#1B2A3A] dark:text-neutral-200"
-                  >
-                    {t("controls.reliefLabel")}
-                  </label>
-                  <span className="font-mono text-xs font-semibold tabular-nums text-[#1B2A3A] dark:text-white">
-                    {clampedExaggeration.toFixed(1)}×
-                  </span>
-                </div>
-                <input
-                  id={exaggerationId}
-                  type="range"
-                  min={minExaggeration}
-                  max={maxExaggeration}
-                  step={0.1}
-                  value={clampedExaggeration}
-                  aria-valuetext={`${clampedExaggeration.toFixed(1)}x`}
-                  onChange={(event) => setExaggeration(Number(event.target.value))}
-                  style={sliderVars}
-                  className={styles.rangeSlider}
-                />
-              </div>
-            ) : null}
           </div>
+        </>
+      ) : null}
 
-          {/* Bottom Poster CTA + Privacy Note */}
-          <div className="space-y-2.5 pt-2">
-            <button
-              type="button"
-              onClick={() => setPosterOpen(true)}
-              className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-xs bg-[#1B2A3A] px-4 text-xs font-bold tracking-wide text-white transition-colors hover:bg-[#273B50] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1B2A3A] focus-visible:ring-offset-1 dark:bg-white dark:text-neutral-950 dark:hover:bg-neutral-200"
-            >
-              <ImageDown aria-hidden="true" className="size-4" />
-              {t("controls.exportPoster")}
-            </button>
-            <p className="text-[11px] leading-relaxed text-[#64717F] dark:text-neutral-400">
-              {t("sidebar.privacyHint")}
-            </p>
-          </div>
-        </aside>
+      {/* 3. Export Poster pill button */}
+      {allowPosterExport ? (
+        <button
+          type="button"
+          onClick={() => setPosterOpen(true)}
+          className={cn(
+            "inline-flex h-8 items-center gap-1.5 rounded-xs border px-3 text-[11px] font-bold tracking-wide transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D9480F]/60",
+            posterPillClass,
+          )}
+        >
+          <ImageDown aria-hidden="true" className="size-3.5" />
+          <span>{t("controls.exportPoster")}</span>
+        </button>
+      ) : null}
+    </>
+  );
 
-        {/* Right Main Column: Spacious Terrain Stage + Clean Elevation Strip */}
-        <div className="flex min-w-0 flex-col gap-3 p-4 sm:p-5">
-          <RouteTerrainCanvas
-            projected={projected}
-            heightfield={activeHeightfield}
-            isLoadingDem={isLoadingDem}
-            themeId={themeId}
-            viewMode={viewMode}
-            onToggleViewMode={() =>
-              setViewMode((prev) =>
-                prev === "oblique3d" ? "topDown2d" : "oblique3d",
-              )
-            }
-            onResetView={() => {
-              setExaggeration(projected.defaultExaggeration);
-              setResetCounter((c) => c + 1);
-            }}
-            colorMode={activeColorMode}
-            metricScale={metricScale}
-            exaggeration={clampedExaggeration}
-            scrubIndex={scrubIndex}
-            resetCounter={resetCounter}
-            lang={lang}
-            labels={{
-              interactiveLabel: t("canvas.interactiveLabel"),
-              webglUnavailable: t("canvas.webglUnavailable"),
-              terrainLoading: t("canvas.terrainLoading"),
-              terrainDemBadge: t("canvas.terrainDemBadge"),
-              terrainFallbackBadge: t("canvas.terrainFallbackBadge"),
-              legendUniform: t("legend.uniform"),
-              legendUnavailable: t("legend.unavailable"),
-              legendLow: activeEndpoint?.low ?? "",
-              legendHigh: activeEndpoint?.high ?? "",
-              markerStartFinish: t("markers.startFinish"),
-              markerSummit: t("markers.summit"),
-              exaggerationBadge: t.raw("canvas.exaggerationBadge") as string,
-              resetView: t("controls.resetView"),
-              toggle2d3d: t("controls.viewModeLabel"),
-              contourIntervalShort: t.raw("canvas.contourIntervalShort") as string,
-            }}
-          />
+  return (
+    <div
+      className={cn(
+        "overflow-hidden rounded-compact border border-[#1B2A3A]/14 bg-white dark:border-border dark:bg-card",
+        className,
+      )}
+    >
+      {/* Full-Width Immersive Terrain Stage with Floating HUD Controls */}
+      <RouteTerrainCanvas
+        projected={projected}
+        heightfield={activeHeightfield}
+        isLoadingDem={isLoadingDem}
+        themeId={themeId}
+        viewMode={viewMode}
+        onToggleViewMode={() =>
+          setViewMode((prev) =>
+            prev === "oblique3d" ? "topDown2d" : "oblique3d",
+          )
+        }
+        onResetView={() => {
+          setExaggeration(projected.defaultExaggeration);
+          setResetCounter((c) => c + 1);
+        }}
+        colorMode={activeColorMode}
+        metricScale={metricScale}
+        exaggeration={clampedExaggeration}
+        scrubIndex={scrubIndex}
+        resetCounter={resetCounter}
+        lang={lang}
+        topLeftExtra={topLeftClimbsControl}
+        topRightControls={topRightControls}
+        labels={{
+          interactiveLabel: t("canvas.interactiveLabel"),
+          webglUnavailable: t("canvas.webglUnavailable"),
+          terrainLoading: t("canvas.terrainLoading"),
+          terrainDemBadge: t("canvas.terrainDemBadge"),
+          terrainFallbackBadge: t("canvas.terrainFallbackBadge"),
+          legendUniform: t("legend.uniform"),
+          legendUnavailable: t("legend.unavailable"),
+          legendLow: activeEndpoint?.low ?? "",
+          legendHigh: activeEndpoint?.high ?? "",
+          markerStartFinish: t("markers.startFinish"),
+          markerSummit: t("markers.summit"),
+          exaggerationBadge: t.raw("canvas.exaggerationBadge") as string,
+          resetView: t("controls.resetView"),
+          toggle2d3d: t("controls.viewModeLabel"),
+          contourIntervalShort: t.raw("canvas.contourIntervalShort") as string,
+        }}
+      />
 
-          <RouteElevationProfile
-            projected={projected}
-            climbs={climbs}
-            themeId={themeId}
-            overlayMode={profileOverlay}
-            onOverlayChange={setProfileOverlay}
-            scrubIndex={scrubIndex}
-            onScrubChange={setScrubIndex}
-            lang={lang}
-            labels={{
-              title: t("profile.title"),
-              sliderAriaLabel: t("profile.sliderAriaLabel"),
-              overlayLabel: t("profile.overlayLabel"),
-              overlayNone: t("profile.overlayNone"),
-              overlayHeartRate: t("profile.overlayHeartRate"),
-              overlayPace: t("profile.overlayPace"),
-              readoutGrade: t("profile.readoutGrade"),
-            }}
-          />
-        </div>
+      {/* Full-Width Compact Elevation & Telemetry Scrubber */}
+      <div className="px-4 py-3 sm:px-5">
+        <RouteElevationProfile
+          projected={projected}
+          climbs={climbs}
+          themeId={themeId}
+          overlayMode={profileOverlay}
+          onOverlayChange={setProfileOverlay}
+          scrubIndex={scrubIndex}
+          onScrubChange={setScrubIndex}
+          lang={lang}
+          labels={{
+            title: t("profile.title"),
+            sliderAriaLabel: t("profile.sliderAriaLabel"),
+            overlayLabel: t("profile.overlayLabel"),
+            overlayNone: t("profile.overlayNone"),
+            overlayHeartRate: t("profile.overlayHeartRate"),
+            overlayPace: t("profile.overlayPace"),
+            readoutGrade: t("profile.readoutGrade"),
+          }}
+        />
       </div>
 
       {/* Museum-Print Poster Export Modal */}
-      <RoutePosterDialog
-        key={`${track.summary.title ?? ""}-${track.points.length}`}
-        open={posterOpen}
-        onClose={() => setPosterOpen(false)}
-        track={track}
-        heightfield={activeHeightfield}
-        themeId={themeId}
-        onThemeChange={handleThemeSelect}
-        viewMode={viewMode}
-        colorMode={activeColorMode}
-        exaggeration={clampedExaggeration}
-        lang={lang}
-        labels={{
-          modalTitle: t("poster.modalTitle"),
-          closeLabel: t("poster.closeLabel"),
-          themeLabel: t("poster.themeLabel"),
-          aspectLabel: t("poster.aspectLabel"),
-          aspect16x9: t("poster.aspect16x9"),
-          aspect4x5: t("poster.aspect4x5"),
-          aspect9x16: t("poster.aspect9x16"),
-          privacyTrimLabel: t("poster.privacyTrimLabel"),
-          privacyTrimValue: t.raw("poster.privacyTrimValue") as string,
-          privacyTrimHint: t("poster.privacyTrimHint"),
-          titleLabel: t("poster.titleLabel"),
-          titlePlaceholder: t("poster.titlePlaceholder"),
-          subtitleLabel: t("poster.subtitleLabel"),
-          subtitlePlaceholder: t("poster.subtitlePlaceholder"),
-          statsLabel: t("poster.statsLabel"),
-          statsLimitHint: t("poster.statsLimitHint"),
-          statDistance: t("poster.statDistance"),
-          statAscent: t("poster.statAscent"),
-          statAvgPace: t("poster.statAvgPace"),
-          statAvgHeartRate: t("poster.statAvgHeartRate"),
-          statAvgPower: t("poster.statAvgPower"),
-          eyebrow: t("poster.eyebrow"),
-          quadrangleEyebrow: t("poster.quadrangleEyebrow"),
-          elevationScale: t.raw("poster.elevationScale") as string,
-          contourInterval: t.raw("poster.contourInterval") as string,
-          legendRoute: t("poster.legendRoute"),
-          legendIndexContour: t("poster.legendIndexContour"),
-          legendIntermediateContour: t("poster.legendIntermediateContour"),
-          legendStartFinish: t("poster.legendStartFinish"),
-          footerText: t("poster.footerText"),
-          downloadButton: t.raw("poster.downloadButton") as string,
-          downloadingButton: t("poster.downloadingButton"),
-          previewAlt: t("poster.previewAlt"),
-          themes: themeLabels,
-        }}
-      />
+      {allowPosterExport ? (
+        <RoutePosterDialog
+          key={`${track.summary.title ?? ""}-${track.points.length}`}
+          open={posterOpen}
+          onClose={() => setPosterOpen(false)}
+          track={track}
+          heightfield={activeHeightfield}
+          themeId={themeId}
+          onThemeChange={handleThemeSelect}
+          viewMode={viewMode}
+          colorMode={activeColorMode}
+          exaggeration={clampedExaggeration}
+          lang={lang}
+          labels={{
+            modalTitle: t("poster.modalTitle"),
+            closeLabel: t("poster.closeLabel"),
+            themeLabel: t("poster.themeLabel"),
+            aspectLabel: t("poster.aspectLabel"),
+            aspect16x9: t("poster.aspect16x9"),
+            aspect4x5: t("poster.aspect4x5"),
+            aspect9x16: t("poster.aspect9x16"),
+            privacyTrimLabel: t("poster.privacyTrimLabel"),
+            privacyTrimValue: t.raw("poster.privacyTrimValue") as string,
+            privacyTrimHint: t("poster.privacyTrimHint"),
+            titleLabel: t("poster.titleLabel"),
+            titlePlaceholder: t("poster.titlePlaceholder"),
+            subtitleLabel: t("poster.subtitleLabel"),
+            subtitlePlaceholder: t("poster.subtitlePlaceholder"),
+            statsLabel: t("poster.statsLabel"),
+            statsLimitHint: t("poster.statsLimitHint"),
+            statDistance: t("poster.statDistance"),
+            statAscent: t("poster.statAscent"),
+            statAvgPace: t("poster.statAvgPace"),
+            statAvgHeartRate: t("poster.statAvgHeartRate"),
+            statAvgPower: t("poster.statAvgPower"),
+            eyebrow: t("poster.eyebrow"),
+            quadrangleEyebrow: t("poster.quadrangleEyebrow"),
+            elevationScale: t.raw("poster.elevationScale") as string,
+            contourInterval: t.raw("poster.contourInterval") as string,
+            legendRoute: t("poster.legendRoute"),
+            legendIndexContour: t("poster.legendIndexContour"),
+            legendIntermediateContour: t("poster.legendIntermediateContour"),
+            legendStartFinish: t("poster.legendStartFinish"),
+            footerText: t("poster.footerText"),
+            downloadButton: t.raw("poster.downloadButton") as string,
+            downloadingButton: t("poster.downloadingButton"),
+            previewAlt: t("poster.previewAlt"),
+            themes: themeLabels,
+          }}
+        />
+      ) : null}
     </div>
   );
 }

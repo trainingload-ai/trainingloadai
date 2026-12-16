@@ -41,6 +41,7 @@ const TERRAIN_VERTEX_SHADER = /* glsl */ `
   attribute float aBase;
   attribute float aWall;
   attribute float aElevNorm;
+  attribute vec2 aNormXZ;
 
   uniform float uBaseY;
   uniform float uBaseDepth;
@@ -50,6 +51,7 @@ const TERRAIN_VERTEX_SHADER = /* glsl */ `
   varying float vWall;
   varying float vElevNorm;
   varying float vWorldY;
+  varying vec2 vNormXZ;
   varying vec3 vViewPosition;
   varying vec3 vSmoothNormal;
 
@@ -64,6 +66,7 @@ const TERRAIN_VERTEX_SHADER = /* glsl */ `
     vWall = aWall;
     vElevNorm = aElevNorm;
     vWorldY = pos.y;
+    vNormXZ = aNormXZ;
     vViewPosition = mvPosition.xyz;
     vSmoothNormal = normalize(normalMatrix * normal);
     gl_Position = projectionMatrix * mvPosition;
@@ -75,6 +78,8 @@ const TERRAIN_FRAGMENT_SHADER = /* glsl */ `
   uniform int uStyle;
   uniform vec3 uSurface;
   uniform vec3 uInk;
+  uniform vec3 uHorizonColor;
+  uniform float uLandscapeMode;
   uniform float uRowStep;
   uniform float uFrontRow;
   uniform float uLineWidth;
@@ -90,6 +95,7 @@ const TERRAIN_FRAGMENT_SHADER = /* glsl */ `
   varying float vWall;
   varying float vElevNorm;
   varying float vWorldY;
+  varying vec2 vNormXZ;
   varying vec3 vViewPosition;
   varying vec3 vSmoothNormal;
 
@@ -238,6 +244,17 @@ const TERRAIN_FRAGMENT_SHADER = /* glsl */ `
       outGamma = mix(celColor, inkGamma, lineInk);
     }
 
+    if (uLandscapeMode > 0.5) {
+      vec3 horizonGamma = pow(uHorizonColor, vec3(1.0 / 2.2));
+      float radialDist = length(vNormXZ);
+      float boxDist = max(abs(vNormXZ.x), abs(vNormXZ.y));
+      float edgeMetric = mix(radialDist, boxDist, 0.32);
+      float edgeFade = smoothstep(0.58, 0.96, edgeMetric);
+      float aerialFade = smoothstep(0.56, 1.0, depth) * 0.42;
+      float horizonMix = clamp(max(edgeFade, aerialFade), 0.0, 1.0);
+      outGamma = mix(outGamma, horizonGamma, horizonMix);
+    }
+
     gl_FragColor = vec4(pow(outGamma, vec3(2.2)), 1.0);
     #include <colorspace_fragment>
   }
@@ -291,6 +308,7 @@ function buildSlabGeometry(
   const bases = new Float32Array(vertexCount);
   const walls = new Float32Array(vertexCount);
   const elevNorms = new Float32Array(vertexCount);
+  const normXZs = new Float32Array(vertexCount * 2);
 
   const triangleCount =
     (w - 1) * (h - 1) * 2 + (hasSkirt ? 2 * ((w - 1) * 2 + (h - 1) * 2) : 0);
@@ -312,6 +330,8 @@ function buildSlabGeometry(
     bases[v] = base;
     walls[v] = wall;
     elevNorms[v] = elevNormAt(i, j);
+    normXZs[v * 2] = (i / Math.max(1, w - 1)) * 2 - 1;
+    normXZs[v * 2 + 1] = (j / Math.max(1, h - 1)) * 2 - 1;
     if (wall < 0.5) {
       tmpVec.set(x, y, z);
       worldBounds.expandByPoint(tmpVec);
@@ -372,6 +392,7 @@ function buildSlabGeometry(
   geometry.setAttribute("aBase", new THREE.BufferAttribute(bases, 1));
   geometry.setAttribute("aWall", new THREE.BufferAttribute(walls, 1));
   geometry.setAttribute("aElevNorm", new THREE.BufferAttribute(elevNorms, 1));
+  geometry.setAttribute("aNormXZ", new THREE.BufferAttribute(normXZs, 2));
   geometry.setIndex(new THREE.BufferAttribute(indices, 1));
   geometry.computeVertexNormals();
 
@@ -511,6 +532,8 @@ export function buildRouteTerrainScene(options: {
   pixelRatio?: number;
   routeLineWidth?: number;
   transparentBackground?: boolean;
+  /** "landscape" fades seamlessly into the horizon with no cut-out walls (live viewer); "slab" renders the cut-out museum block (posters). */
+  surfaceMode?: "landscape" | "slab";
 }): BuiltRouteScene {
   const {
     projected,
@@ -524,6 +547,7 @@ export function buildRouteTerrainScene(options: {
     pixelRatio = 1,
     routeLineWidth = 4.0,
     transparentBackground = false,
+    surfaceMode = "landscape",
   } = options;
 
   const theme = ROUTE_STUDIO_THEMES[themeId];
@@ -536,26 +560,43 @@ export function buildRouteTerrainScene(options: {
   const disposables: Array<{ dispose: () => void }> = [];
   const lineMaterials: LineMaterial[] = [];
 
-  // 1. Custom GLSL Terrain Slab + Ridge Lines + Architectural Skirt
+  // 1. Custom GLSL Terrain Surface (expansive horizon-faded landscape OR sculptural poster slab)
+  const isLandscape = surfaceMode === "landscape";
   const { geometry: terrainGeo, minEdgeY, worldBounds } = buildSlabGeometry(
     heightfield,
     exaggeration,
-    theme.hasSkirt,
+    !isLandscape && theme.hasSkirt,
   );
   const longestSide = Math.max(
     heightfield.maxX - heightfield.minX,
     heightfield.maxZ - heightfield.minZ,
   );
   const baseDepth = Math.max(longestSide * 0.022, 16);
+  const spanRatio =
+    longestSide / Math.max(projected.bounds.horizontalExtentM, 120);
+  const effectiveRidgeLines = isLandscape
+    ? Math.min(
+        heightfield.rows * 1.6,
+        theme.ridgeLineCount * Math.min(3.4, Math.max(1.45, spanRatio * 0.58)),
+      )
+    : theme.ridgeLineCount;
   const rowStep = Math.max(
-    1,
-    (heightfield.rows - 1) / Math.max(12, theme.ridgeLineCount),
+    0.6,
+    (heightfield.rows - 1) / Math.max(12, effectiveRidgeLines),
   );
+  const fieldElevSpan = Math.max(
+    heightfield.maxElevationM - heightfield.minElevationM,
+    4,
+  );
+  const routeRelativeSpan =
+    projected.elevationRangeM > 1
+      ? Math.min(fieldElevSpan, Math.max(projected.elevationRangeM * 1.8, 28))
+      : fieldElevSpan;
   const elevSpanWorld = Math.max(
-    (heightfield.maxElevationM - heightfield.minElevationM) * exaggeration,
+    (isLandscape ? routeRelativeSpan : fieldElevSpan) * exaggeration,
     12,
   );
-  const contourStepWorld = Math.max(elevSpanWorld / 14, 4);
+  const contourStepWorld = Math.max(elevSpanWorld / 14, 3.5);
 
   const terrainUniforms = {
     uStyle: { value: styleToInt(themeId) },
@@ -563,6 +604,8 @@ export function buildRouteTerrainScene(options: {
     uBaseDepth: { value: baseDepth },
     uSurface: { value: new THREE.Color(theme.surfaceHex) },
     uInk: { value: new THREE.Color(theme.inkHex) },
+    uHorizonColor: { value: new THREE.Color(theme.canvasBgHex) },
+    uLandscapeMode: { value: isLandscape ? 1.0 : 0.0 },
     uRowStep: { value: rowStep },
     uFrontRow: { value: heightfield.rows - 1 },
     uLineWidth: { value: themeId === "nightRidge" ? 1.15 : 1.0 },
@@ -613,8 +656,9 @@ export function buildRouteTerrainScene(options: {
       if (z < near) near = z;
       if (z > far) far = z;
     }
-    if (Number.isFinite(near) && Number.isFinite(far) && far > near) {
-      terrainUniforms.uDepthRange.value.set(near, far);
+    const clampedNear = Math.max(1, near);
+    if (Number.isFinite(clampedNear) && Number.isFinite(far) && far > clampedNear) {
+      terrainUniforms.uDepthRange.value.set(clampedNear, far);
     }
   };
 
