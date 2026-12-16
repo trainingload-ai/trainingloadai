@@ -19,6 +19,10 @@ import type {
   WorkoutEditorPayload,
 } from "@/components/plan/WorkoutEditorSheet";
 import { Button } from "@/components/ui/button";
+import { CalendarGridPreview } from "@/components/layout/MainPageSkeleton";
+import { todayColumnBgClassName } from "@/components/ui/today-highlight";
+import { calendarWeekLabel } from "@/lib/calendar-week-label";
+import { cn } from "@/lib/utils";
 import {
   ContextMenu,
   ContextMenuContent,
@@ -42,6 +46,7 @@ import { useCalendarViewModel } from "./components/useCalendarViewModel";
 import {
   calendarInitialFetchRange,
   calendarScrollFetchRange,
+  startOfCalendarWeek,
   type CalendarDateWindowYmd,
 } from "./components/utils";
 import { useCalendarScrollPosition } from "./components/use-calendar-scroll-position";
@@ -81,30 +86,14 @@ import {
 import { calendarWeekdayLabels } from "./components/calendar-weekday-labels";
 import { useCalendarWeekStartsOn } from "@/lib/calendar-week-start";
 
-function CalendarSurfaceFallback() {
-  return (
-    <div
-      aria-hidden="true"
-      className="h-full min-h-80 animate-pulse rounded-surface bg-surface"
-    />
-  );
-}
+const CalendarMonthView = React.lazy(async () => ({
+  default: (await import("./components/CalendarMonthView")).CalendarMonthView,
+}));
 
-const CalendarMonthView = dynamic(
-  () =>
-    import("./components/CalendarMonthView").then(
-      (module) => module.CalendarMonthView,
-    ),
-  { loading: CalendarSurfaceFallback, ssr: false },
-);
-
-const MobileCalendarTimeline = dynamic(
-  () =>
-    import("./components/MobileCalendarTimeline").then(
-      (module) => module.MobileCalendarTimeline,
-    ),
-  { ssr: false },
-);
+const MobileCalendarTimeline = React.lazy(async () => ({
+  default: (await import("./components/MobileCalendarTimeline"))
+    .MobileCalendarTimeline,
+}));
 
 const MobileCalendarMonthPanel = dynamic(
   () =>
@@ -153,8 +142,7 @@ const NEW_DRAFT_WORKOUT_INITIAL: WorkoutEditorInitialValue = {
 };
 
 const MOBILE_AGENDA_EXTENSION_MONTHS = 2;
-const INITIAL_MOBILE_PREVIEW_BEFORE_DAYS = 2;
-const INITIAL_MOBILE_PREVIEW_DAYS = 10;
+const INITIAL_MOBILE_PREVIEW_BEFORE_DAYS = 7;
 
 function formatUtcCalendarDate(
   ymd: string,
@@ -189,7 +177,8 @@ function summarizeInitialDayItem(
 function CalendarInitialSurface({
   anchorDate,
   locale,
-  weeks,
+  centered,
+  today,
   workoutsByDate,
   activitiesByDate,
   competitionEventsByDate,
@@ -197,7 +186,8 @@ function CalendarInitialSurface({
 }: {
   anchorDate: Dayjs;
   locale: string;
-  weeks: Dayjs[][];
+  centered: boolean;
+  today?: string;
   workoutsByDate: Record<string, PlanWorkout[]>;
   activitiesByDate: Record<string, Activity[]>;
   competitionEventsByDate: Record<string, CompetitionEvent[]>;
@@ -205,7 +195,8 @@ function CalendarInitialSurface({
 }) {
   const weekStartsOn = useCalendarWeekStartsOn();
   const anchorKey = anchorDate.format("YYYY-MM-DD");
-  const anchorMonth = anchorDate.month();
+  const u = useTranslations();
+  const firstWeek = startOfCalendarWeek(anchorDate, weekStartsOn);
   const monthHeaderLabel = formatUtcCalendarDate(anchorKey, locale, {
     year: "numeric",
     month: "short",
@@ -219,8 +210,9 @@ function CalendarInitialSurface({
     const start = anchorDate
       .startOf("day")
       .subtract(INITIAL_MOBILE_PREVIEW_BEFORE_DAYS, "day");
-    return Array.from({ length: INITIAL_MOBILE_PREVIEW_DAYS }, (_, index) =>
-      start.add(index, "day"),
+    return Array.from(
+      { length: INITIAL_MOBILE_PREVIEW_BEFORE_DAYS * 2 + 1 },
+      (_, index) => start.add(index, "day"),
     );
   }, [anchorDate]);
 
@@ -281,86 +273,80 @@ function CalendarInitialSurface({
     >
       {/* Mobile SSR first-paint timeline shell (exact 90px row geometry) */}
       <section className="relative flex min-h-0 flex-1 flex-col overflow-hidden bg-background pc:hidden">
-        <div className="flex shrink-0 items-center justify-between border-b border-divider bg-surface px-3 py-2">
+        <div className="flex shrink-0 items-center justify-between bg-surface px-3 py-2">
           <span className="text-xs font-semibold tracking-tight text-brand-text">
             {monthHeaderLabel}
           </span>
         </div>
         <div className="min-h-0 flex-1 overflow-hidden">
-          {previewDays.map((day) => {
-            const key = day.format("YYYY-MM-DD");
-            const weekday = formatUtcCalendarDate(key, locale, {
-              weekday: "short",
-            });
-            const items = collectDayItems(key);
-            const isAnchor = key === anchorKey;
-            return (
-              <div
-                key={key}
-                className="flex h-[90px] w-full items-stretch text-left"
-              >
-                <div className="flex w-14 shrink-0 flex-col items-center justify-center border-b border-e border-divider px-2">
-                  <span className="text-caption text-muted-foreground">
-                    {weekday}
-                  </span>
-                  <span
-                    className={
-                      isAnchor
-                        ? "mt-1 inline-flex size-6 items-center justify-center rounded-full bg-brand text-caption font-semibold tabular-nums text-brand-foreground"
-                        : "mt-1 text-body font-semibold tabular-nums text-foreground"
-                    }
-                  >
-                    {day.date()}
-                  </span>
-                </div>
-                <div className="flex min-w-0 flex-1 flex-col justify-center gap-1 border-b border-divider px-3 py-2">
-                  {items.map(summarizeInitialDayItem)}
-                </div>
-              </div>
-            );
-          })}
-        </div>
-      </section>
-
-      {/* Desktop SSR first-paint month grid shell */}
-      <section className="hidden min-h-0 flex-1 flex-col overflow-hidden pc:flex">
-        <div className="grid grid-cols-7 border-b border-divider bg-surface px-2 py-2 text-caption font-medium text-muted-foreground">
-          {weekdayLabels.map((label) => (
-            <div key={label} className="px-2">
-              {label}
-            </div>
-          ))}
-        </div>
-        <div className="grid min-h-0 flex-1 grid-cols-7">
-          {weeks.flat().map((day) => {
-            const key = day.format("YYYY-MM-DD");
-            const isCurrentMonth = day.month() === anchorMonth;
-            const isAnchor = key === anchorKey;
-            const items = collectDayItems(key);
-            return (
-              <div
-                key={key}
-                className="flex min-h-28 flex-col gap-1 border-b border-e border-divider p-2"
-              >
-                <span
-                  className={
-                    isAnchor
-                      ? "inline-flex size-6 items-center justify-center rounded-full bg-brand text-caption font-semibold tabular-nums text-brand-foreground"
-                      : isCurrentMonth
-                        ? "text-caption font-medium tabular-nums text-foreground"
-                        : "text-caption tabular-nums text-muted-foreground"
-                  }
+          <div className="relative top-1/2 -translate-y-1/2">
+            {previewDays.map((day) => {
+              const key = day.format("YYYY-MM-DD");
+              const weekday = formatUtcCalendarDate(key, locale, {
+                weekday: "short",
+              });
+              const items = collectDayItems(key);
+              const isAnchor = key === anchorKey;
+              return (
+                <div
+                  key={key}
+                  className="grid h-[90px] grid-cols-[86px_minmax(0,1fr)]"
                 >
-                  {day.date()}
-                </span>
-                <div className="flex min-w-0 flex-col gap-1">
-                  {items.map(summarizeInitialDayItem)}
+                  <div
+                    className={cn(
+                      "px-3 py-3",
+                      isAnchor ? "bg-brand-soft" : "bg-secondary",
+                    )}
+                  >
+                    <div className="text-caption font-semibold uppercase text-muted-foreground">
+                      {weekday}
+                    </div>
+                    <div className="mt-1 text-display font-semibold leading-none tabular-nums">
+                      {day.date()}
+                    </div>
+                  </div>
+                  <div className="flex min-w-0 items-start gap-2 overflow-hidden p-3">
+                    {items.map(summarizeInitialDayItem)}
+                  </div>
                 </div>
-              </div>
-            );
-          })}
+              );
+            })}
+          </div>
         </div>
       </section>
+      <CalendarGridPreview
+        weekdays={weekdayLabels}
+        summaryLabel={u("dashboard.overview.groups.weeklySummary")}
+        centered={centered}
+        renderWeekLabel={(offset) =>
+          calendarWeekLabel(
+            firstWeek.add(offset + (weekStartsOn === 0 ? 1 : 0), "day"),
+          )
+        }
+        renderDay={(offset) => {
+          const day = firstWeek.add(offset, "day");
+          const key = day.format("YYYY-MM-DD");
+          const selected = key === anchorKey;
+          return (
+            <div
+              className={cn(
+                "flex h-full flex-col gap-1 overflow-hidden rounded-control p-2",
+                key === today
+                  ? todayColumnBgClassName
+                  : today && key < today
+                    ? "bg-background dark:bg-card/55"
+                    : "bg-card",
+                selected && "ring-2 ring-inset ring-brand/70",
+              )}
+            >
+              <span className="text-body font-medium tabular-nums">
+                {day.date()}
+              </span>
+              {collectDayItems(key).map(summarizeInitialDayItem)}
+            </div>
+          );
+        }}
+      />
     </div>
   );
 }
@@ -482,26 +468,23 @@ export function CalendarPageClient({
     }),
     [mobileAgendaWindow],
   );
+  const isInitialDesktopWindow =
+    !desktopWindowExpanded &&
+    currentMonth.format("YYYY-MM") === initialMonthKeyRef.current;
   const requestedCalendarRange = React.useMemo(() => {
     if (!isPc) return mobileAgendaRange;
-    if (
-      !desktopWindowExpanded &&
-      currentMonth.format("YYYY-MM") === initialMonthKeyRef.current
-    ) {
-      return resolvedInitialWindow;
-    }
+    if (isInitialDesktopWindow) return resolvedInitialWindow;
     return calendarScrollFetchRange(currentMonth);
   }, [
     currentMonth,
-    desktopWindowExpanded,
+    isInitialDesktopWindow,
     isPc,
     mobileAgendaRange,
     resolvedInitialWindow,
   ]);
   useSetPageTitle(t("page.title"));
 
-  // Never gate core queries behind usePcViewport(): SSR prefetches the exact
-  // initial window into HydrationBoundary so frame 1 is hydrated immediately.
+  // Reuse the hydrated window immediately. Only load metrics need a client fetch.
   const {
     weeks,
     selectedDate,
@@ -1203,157 +1186,169 @@ export function CalendarPageClient({
       : createOnDateInDraft
     : editing.createOnDate;
 
+  // A deep link gives the server an anchor, but not the user's local date.
+  const initialToday = urlDateParam ? undefined : resolvedInitialAnchorYmd;
+  const initialSurface = (
+    <CalendarInitialSurface
+      anchorDate={initialDateRef.current}
+      locale={locale}
+      centered={Boolean(urlDateParam)}
+      today={pcViewport === undefined ? initialToday : calendarToday()}
+      workoutsByDate={workoutsByDate}
+      activitiesByDate={activitiesByDate}
+      competitionEventsByDate={competitionEventsByDate}
+      markersByDate={mobileMarkersByDate}
+    />
+  );
+
   return (
     <div
       data-testid="calendar-page"
       className="relative flex h-full min-h-0 min-w-0 flex-1 flex-col overflow-hidden"
     >
-      <div className="flex h-full min-h-0 min-w-0 flex-1 flex-col pc:overflow-hidden">
-        {pcViewport === undefined ? (
-          <CalendarInitialSurface
-            anchorDate={initialDateRef.current}
-            locale={locale}
-            weeks={weeks}
-            workoutsByDate={workoutsByDate}
-            activitiesByDate={activitiesByDate}
-            competitionEventsByDate={competitionEventsByDate}
-            markersByDate={mobileMarkersByDate}
-          />
-        ) : isPc ? (
-          <CalendarMonthView
-            portalHeaderToToolbar
-            header={{
-              monthLabel,
-              displayMode: effectiveDisplayMode,
-              showDisplayModeToggle: false,
-              onPrev: handlePrev,
-              onNext: handleNext,
-              onToday: handleToday,
-              currentMonthDate: displayedMonth.toDate(),
-              onMonthChange: (date) => {
-                setDesktopWindowExpanded(true);
-                const nextMonth = dayjs(date).startOf("month");
-                const targetDate = nextMonth.date(
-                  Math.min(selectedDate.date(), nextMonth.daysInMonth()),
-                );
-                resetScrollAnchor(targetDate);
-                setCurrentMonth(nextMonth);
-                setSelectedDate(targetDate);
-              },
-              trailingAction: (
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="sm"
-                  className="h-7 gap-1 rounded-control px-2 text-caption font-medium text-muted-foreground hover:text-foreground"
-                  onClick={() => setTemplatesOpen(true)}
-                >
-                  <HugeIcon
-                    icon={Layers01Icon}
-                    className="size-3.5"
-                    aria-hidden="true"
-                  />
-                  <span>{tHeader("templates")}</span>
-                </Button>
-              ),
-            }}
-            grid={{
-              currentMonth,
-              visibleMonth: displayedMonth,
-              weeks,
-              selectedWeek,
-              selectedDate,
-              displayMode: effectiveDisplayMode,
-              navigationDirection,
-              onSelectDate: handlePcSelectDate,
-              showWeekSummary: true,
-              scrollMaxHeight: "100%",
-              onSelectCompetition: setSelectedCompetitionEvent,
-              onSelectWorkout: handlePcSelectWorkout,
-              onSelectActivity: handlePcSelectActivity,
-              onMoveWorkout: effectiveMoveWorkout,
-              getMoveWorkout: getCalendarMoveWorkout,
-              ...scroll,
-              onScrollWeek: handleScrollWeek,
-              onScrollMonth: navigateMonth,
-              onCreateOnDate: effectiveCreateOnDate,
-              onRequestMove: projection ? undefined : editing.requestMove,
-              onPrev: handlePrev,
-              onNext: handleNext,
-              activitiesByDate,
-              workoutsByDate,
-              presentWorkout: presentCalendarWorkout,
-              competitionEventsByDate,
-              tssByDate,
-              range,
-              planEndDate:
-                activePlan && !isRollingPlan(activePlan)
-                  ? range?.end
+      {pcViewport === undefined ? (
+        initialSurface
+      ) : (
+        <React.Suspense fallback={initialSurface}>
+          {isPc ? (
+            <CalendarMonthView
+              portalHeaderToToolbar
+              header={{
+                monthLabel,
+                displayMode: effectiveDisplayMode,
+                showDisplayModeToggle: false,
+                onPrev: handlePrev,
+                onNext: handleNext,
+                onToday: handleToday,
+                currentMonthDate: displayedMonth.toDate(),
+                onMonthChange: (date) => {
+                  setDesktopWindowExpanded(true);
+                  const nextMonth = dayjs(date).startOf("month");
+                  const targetDate = nextMonth.date(
+                    Math.min(selectedDate.date(), nextMonth.daysInMonth()),
+                  );
+                  resetScrollAnchor(targetDate);
+                  setCurrentMonth(nextMonth);
+                  setSelectedDate(targetDate);
+                },
+                trailingAction: (
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    className="h-7 gap-1 rounded-control px-2 text-caption font-medium text-muted-foreground hover:text-foreground"
+                    onClick={() => setTemplatesOpen(true)}
+                  >
+                    <HugeIcon
+                      icon={Layers01Icon}
+                      className="size-3.5"
+                      aria-hidden="true"
+                    />
+                    <span>{tHeader("templates")}</span>
+                  </Button>
+                ),
+              }}
+              grid={{
+                currentMonth,
+                initialMarkerWindow: isInitialDesktopWindow
+                  ? initialWindow
                   : undefined,
-            }}
-          />
-        ) : (
-          <>
-            <MobileSidePage
-              open={monthOpen}
-              onOpenChange={setMonthOpen}
-              title={tHeader("calendarLabel")}
-              contentClassName="p-0"
-            >
-              {monthOpen ? (
-                <MobileCalendarMonthPanel
-                  currentMonth={currentMonth}
-                  weeks={weeks}
-                  selectedDate={selectedDate}
-                  onSelectDate={applySelectedDate}
-                  onCreateOnDate={effectiveCreateOnDate}
-                  onMoveWorkout={effectiveMoveWorkout}
-                  getMoveWorkout={getCalendarMoveWorkout}
-                  onRequestMoveWorkout={
-                    projection ? undefined : editing.requestMove
-                  }
-                  workoutActions={
-                    projection
-                      ? { disabled: draftBusy, undo: undoWorkoutInDraft }
-                      : undefined
-                  }
-                  onNavigateMonth={navigateMonth}
-                  onSelectActivity={handleMobileActivity}
-                  onSelectCompetition={(event) => {
-                    setSelectedCompetitionEvent(event);
-                    openMobileSheet({ kind: "competition", event });
-                  }}
-                  onSelectWorkout={(workout, date) => {
-                    applySelectedDate(date);
-                    openMobileSheet({ kind: "workout", workout });
-                  }}
-                  activitiesByDate={activitiesByDate}
-                  workoutsByDate={workoutsByDate}
-                  workoutChangeMarks={projection?.marks}
-                  competitionEventsByDate={competitionEventsByDate}
-                  tssByDate={tssByDate}
-                  activePlan={activePlan}
-                  range={range}
-                />
-              ) : null}
-            </MobileSidePage>
-            <MobileCalendarTimeline
-              activePlan={activePlan}
-              days={mobileAgendaDays}
-              selectedDate={selectedDate}
-              onRequestEarlier={extendMobileAgendaEarlier}
-              onRequestLater={extendMobileAgendaLater}
-              onSelectDate={handleMobileDayPress}
-              activitiesByDate={activitiesByDate}
-              workoutsByDate={workoutsByDate}
-              proposalMarks={projection?.marks}
-              competitionEventsByDate={competitionEventsByDate}
-              markersByDate={mobileMarkersByDate}
-              tssByDate={tssByDate}
+                visibleMonth: displayedMonth,
+                weeks,
+                selectedWeek,
+                selectedDate,
+                displayMode: effectiveDisplayMode,
+                navigationDirection,
+                onSelectDate: handlePcSelectDate,
+                showWeekSummary: true,
+                scrollMaxHeight: "100%",
+                onSelectCompetition: setSelectedCompetitionEvent,
+                onSelectWorkout: handlePcSelectWorkout,
+                onSelectActivity: handlePcSelectActivity,
+                onMoveWorkout: effectiveMoveWorkout,
+                getMoveWorkout: getCalendarMoveWorkout,
+                ...scroll,
+                onScrollWeek: handleScrollWeek,
+                onScrollMonth: navigateMonth,
+                onCreateOnDate: effectiveCreateOnDate,
+                onRequestMove: projection ? undefined : editing.requestMove,
+                onPrev: handlePrev,
+                onNext: handleNext,
+                activitiesByDate,
+                workoutsByDate,
+                presentWorkout: presentCalendarWorkout,
+                competitionEventsByDate,
+                tssByDate,
+                range,
+                planEndDate:
+                  activePlan && !isRollingPlan(activePlan)
+                    ? range?.end
+                    : undefined,
+              }}
             />
-          </>
-        )}
-      </div>
+          ) : (
+            <>
+              <MobileSidePage
+                open={monthOpen}
+                onOpenChange={setMonthOpen}
+                title={tHeader("calendarLabel")}
+                contentClassName="p-0"
+              >
+                {monthOpen ? (
+                  <MobileCalendarMonthPanel
+                    currentMonth={currentMonth}
+                    weeks={weeks}
+                    selectedDate={selectedDate}
+                    onSelectDate={applySelectedDate}
+                    onCreateOnDate={effectiveCreateOnDate}
+                    onMoveWorkout={effectiveMoveWorkout}
+                    getMoveWorkout={getCalendarMoveWorkout}
+                    onRequestMoveWorkout={
+                      projection ? undefined : editing.requestMove
+                    }
+                    workoutActions={
+                      projection
+                        ? { disabled: draftBusy, undo: undoWorkoutInDraft }
+                        : undefined
+                    }
+                    onNavigateMonth={navigateMonth}
+                    onSelectActivity={handleMobileActivity}
+                    onSelectCompetition={(event) => {
+                      setSelectedCompetitionEvent(event);
+                      openMobileSheet({ kind: "competition", event });
+                    }}
+                    onSelectWorkout={(workout, date) => {
+                      applySelectedDate(date);
+                      openMobileSheet({ kind: "workout", workout });
+                    }}
+                    activitiesByDate={activitiesByDate}
+                    workoutsByDate={workoutsByDate}
+                    workoutChangeMarks={projection?.marks}
+                    competitionEventsByDate={competitionEventsByDate}
+                    tssByDate={tssByDate}
+                    activePlan={activePlan}
+                    range={range}
+                  />
+                ) : null}
+              </MobileSidePage>
+              <MobileCalendarTimeline
+                activePlan={activePlan}
+                days={mobileAgendaDays}
+                selectedDate={selectedDate}
+                onRequestEarlier={extendMobileAgendaEarlier}
+                onRequestLater={extendMobileAgendaLater}
+                onSelectDate={handleMobileDayPress}
+                activitiesByDate={activitiesByDate}
+                workoutsByDate={workoutsByDate}
+                proposalMarks={projection?.marks}
+                competitionEventsByDate={competitionEventsByDate}
+                markersByDate={mobileMarkersByDate}
+                tssByDate={tssByDate}
+              />
+            </>
+          )}
+        </React.Suspense>
+      )}
 
       {isMobileLayout && daySheetOpen ? (
         <MobileCalendarDaySheet

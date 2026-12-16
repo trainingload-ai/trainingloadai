@@ -21,8 +21,6 @@ import { deleteActivity } from "@/api/activity";
 import type { PlanWorkout } from "@/api/plans";
 import {
   useBatchUpsertCalendarDayMarkers,
-  useCalendarDayMarkers,
-  type CalendarDayMarker,
   type CalendarDayMarkerType,
 } from "@/api/calendar-markers";
 import {
@@ -38,7 +36,8 @@ import {
 import { resolveEditableMarkerRange } from "@/components/calendar/calendar-schedule-model";
 import { cn } from "@/lib/utils";
 import { useCalendarWeekStartsOn } from "@/lib/calendar-week-start";
-import { startOfCalendarWeek } from "./utils";
+import { startOfCalendarWeek, type CalendarDateWindowYmd } from "./utils";
+import { useCalendarStageMarkers } from "./use-calendar-stage-markers";
 import type { CalendarWorkoutPresentation } from "./CalendarDayButton";
 import {
   calendarToday,
@@ -113,6 +112,7 @@ function buildDayMask(dayKeys: string[], set: ReadonlySet<string>): string {
 
 type CalendarStageProps = {
   currentMonth: Dayjs;
+  initialMarkerWindow?: CalendarDateWindowYmd;
   visibleMonth?: Dayjs;
   weeks: Dayjs[][];
   selectedWeek: Dayjs[];
@@ -169,6 +169,7 @@ const stageVariants = {
 export function CalendarStage({
   scrollMaxHeight = SCROLL_WINDOW_WEEKS * 176 - 4,
   currentMonth,
+  initialMarkerWindow,
   visibleMonth = currentMonth,
   weeks,
   selectedWeek,
@@ -298,40 +299,7 @@ export function CalendarStage({
   }, [pendingBatch]);
 
   const desktopScroll = Boolean(onScrollMonth);
-  const markerRangeStart = React.useMemo(
-    () =>
-      desktopScroll
-        ? currentMonth
-            .startOf("month")
-            .subtract(12, "week")
-            .format("YYYY-MM-DD")
-        : (weeks[0]?.[0] ?? currentMonth.startOf("month"))
-            .subtract(42, "day")
-            .format("YYYY-MM-DD"),
-    [currentMonth, desktopScroll, weeks],
-  );
-  const markerRangeEnd = React.useMemo(
-    () =>
-      desktopScroll
-        ? currentMonth.endOf("month").add(14, "week").format("YYYY-MM-DD")
-        : (weeks[weeks.length - 1]?.[6] ?? currentMonth.endOf("month"))
-            .add(42, "day")
-            .format("YYYY-MM-DD"),
-    [currentMonth, desktopScroll, weeks],
-  );
-  const { data: dayMarkers = [] } = useCalendarDayMarkers(
-    markerRangeStart,
-    markerRangeEnd,
-    true,
-  );
   const batchMarkerMutation = useBatchUpsertCalendarDayMarkers();
-  const markersByDate = React.useMemo(() => {
-    const map: Record<string, CalendarDayMarker> = {};
-    for (const m of dayMarkers) {
-      map[m.date] = m;
-    }
-    return map;
-  }, [dayMarkers]);
 
   const applyMarkerToDates = React.useCallback(
     (dates: string[], type: CalendarDayMarkerType | null) => {
@@ -589,6 +557,13 @@ export function CalendarStage({
     Boolean(draggedDate),
     scrollRequest,
     windowActions,
+  );
+  const markersByDate = useCalendarStageMarkers(
+    scroll.viewport,
+    currentMonth,
+    weeks,
+    desktopScroll,
+    initialMarkerWindow,
   );
   const endDrag = React.useCallback(() => {
     setDragged(null);

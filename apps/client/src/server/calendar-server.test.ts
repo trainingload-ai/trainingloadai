@@ -69,9 +69,6 @@ describe("calendar-server prefetch (Item 231 B2)", () => {
       if (url.includes("/competition-events")) {
         return jsonResponse({ events: [{ id: "ev-1", title: "10K Race", startDate: "2026-12-20" }] });
       }
-      if (url.includes("/pmc/data")) {
-        return jsonResponse([{ date: "2026-12-14", value: 65 }]);
-      }
       if (url.includes("/activities?")) {
         return jsonResponse({ activities: [{ id: 101, startTime: "2026-12-14T07:00:00Z" }], total: 1 });
       }
@@ -131,7 +128,8 @@ describe("calendar-server prefetch (Item 231 B2)", () => {
       client.getQueryData(
         queryKeys.pmc.series({ startDate: "2026-11-25", endDate: "2027-01-11" }),
       ),
-    ).toHaveLength(1);
+    ).toBeUndefined();
+    expect(requestedUrls.some((url) => url.includes("/pmc/data"))).toBe(false);
     expect(
       client.getQueryData(
         queryKeys.activity.monthly(

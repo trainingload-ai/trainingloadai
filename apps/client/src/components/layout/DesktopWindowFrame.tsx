@@ -11,6 +11,7 @@ import {
 import { createPortal } from "react-dom";
 import { ArrowLeft02Icon, ArrowRight02Icon } from "@hugeicons/core-free-icons";
 import { HugeIcon } from "@/components/ui/huge-icon";
+import { CalendarToolbarSkeleton } from "@/components/layout/MainPageSkeleton";
 import { SidebarToggleIcon } from "@/components/layout/SidebarToggleIcon";
 import {
   getTrainingSection,
@@ -198,7 +199,9 @@ function DesktopTitleBar({
           id="workspace-toolbar-slot"
           className="mx-2 flex min-w-0 flex-1 items-center gap-2"
           style={interactive}
-        />
+        >
+          {route === "calendar" ? <CalendarToolbarSkeleton /> : null}
+        </div>
       ) : null}
       {workspace ? (
         <div className="ms-auto flex shrink-0 items-center" style={interactive}>

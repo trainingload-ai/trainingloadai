@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, type ComponentProps, type ReactNode } from "react";
+import { useLayoutEffect, useState, type ComponentProps, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { cn } from "@/lib/utils";
 import CalendarHeader from "./CalendarHeader";
@@ -24,7 +24,7 @@ export function CalendarMonthView({
   const [slotEl, setSlotEl] = useState<HTMLElement | null>(null);
   const [checkedSlot, setCheckedSlot] = useState(false);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!portalHeaderToToolbar) return;
     const find = () => {
       const el = document.getElementById("workspace-toolbar-slot");

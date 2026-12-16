@@ -10,7 +10,6 @@ import type {
   ScheduledWorkoutsResponse,
   TrainingPlanDetail,
 } from "@/api/plans";
-import type { PMCData } from "@/api/usePMC";
 import type { UserProfile } from "@/api/settings";
 import type { CalendarWorkingDraft } from "@shared/plan-calendar-draft";
 import { buildBffServiceHeaders } from "@/lib/bff-upstream-headers";
@@ -239,10 +238,6 @@ async function executePrefetchCalendarServerState(
     endDate: end,
     includeCancelled: "true",
   }).toString();
-  const pmcParams = new URLSearchParams({
-    startDate: start,
-    endDate: end,
-  }).toString();
   const activitiesParams = new URLSearchParams({
     startDate: start,
     endDate: end,
@@ -255,7 +250,6 @@ async function executePrefetchCalendarServerState(
     planAndDraft,
     scheduledRes,
     competitionsRes,
-    pmcRes,
     activitiesRes,
     markersRes,
   ] = await Promise.all([
@@ -268,7 +262,6 @@ async function executePrefetchCalendarServerState(
       `/competition-events?${competitionParams}`,
       timeoutMs,
     ),
-    fetchTracked<PMCData[]>(`/pmc/data?${pmcParams}`, timeoutMs),
     fetchTracked<{ activities?: Activity[]; total?: number }>(
       `/activities?${activitiesParams}`,
       timeoutMs,
@@ -333,14 +326,6 @@ async function executePrefetchCalendarServerState(
     queryClient.setQueryData(
       queryKeys.competitionEvents.range(start, end, "ALL_WITH_CANCELLED"),
       competitionsRes.data?.events ?? [],
-      { updatedAt },
-    );
-  }
-
-  if (pmcRes.ok && Array.isArray(pmcRes.data)) {
-    queryClient.setQueryData(
-      queryKeys.pmc.series({ startDate: start, endDate: end }),
-      pmcRes.data,
       { updatedAt },
     );
   }
