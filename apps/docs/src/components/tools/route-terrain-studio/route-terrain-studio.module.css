@@ -23,19 +23,29 @@
 .posterDialog::backdrop {
   overflow: hidden;
   overscroll-behavior: contain;
-  background-color: rgba(15, 23, 32, 0.7);
+  background-color: rgba(9, 9, 11, 0.65);
   backdrop-filter: blur(4px);
 }
 
-/* Native <input type="range"> per Modern Web Guidance slider guide (minimal editorial ink track) */
+/* Override host tool-form-controls unlayered input/label defaults inside the poster modal */
+.posterDialog .posterInput {
+  background: var(--surface);
+}
+
+.posterDialog .posterLabel {
+  font-size: 0.75rem;
+  line-height: 1rem;
+}
+
+/* Native <input type="range"> per Modern Web Guidance slider guide using design-tokens */
 .rangeSlider {
   --slider-track-size: 0.25rem;
   --slider-thumb-size: 0.95rem;
   --slider-track-radius: 999px;
   --slider-thumb-radius: 50%;
-  --slider-track-color: color-mix(in srgb, currentColor 22%, transparent);
-  --slider-fill-color: #1b2a3a;
-  --slider-thumb-color: #1b2a3a;
+  --slider-track-color: var(--track);
+  --slider-fill-color: var(--primary);
+  --slider-thumb-color: var(--primary);
   --slider-direction: to right;
   --slider-progress: calc(
     progress(var(--control-value, 0), var(--attr-min, 0), var(--attr-max, 100)) * 100%
@@ -50,11 +60,6 @@
   border-radius: 0;
   background: transparent;
   cursor: pointer;
-}
-
-:global(.dark) .rangeSlider {
-  --slider-fill-color: #e6eaee;
-  --slider-thumb-color: #e6eaee;
 }
 
 .rangeSlider:dir(rtl) {
@@ -90,7 +95,7 @@
   margin-block-start: calc(
     (var(--slider-track-size) - var(--slider-thumb-size)) / 2
   );
-  border: 2px solid #ffffff;
+  border: 2px solid var(--card);
   border-radius: var(--slider-thumb-radius);
   background: var(--slider-thumb-color);
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
@@ -113,30 +118,29 @@
 .rangeSlider::-moz-range-thumb {
   inline-size: var(--slider-thumb-size);
   block-size: var(--slider-thumb-size);
-  border: 2px solid #ffffff;
+  border: 2px solid var(--card);
   border-radius: var(--slider-thumb-radius);
   background: var(--slider-thumb-color);
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
 }
 
 .rangeSlider:focus-visible {
-  outline: 2px solid var(--slider-fill-color);
+  outline: 2px solid var(--ring);
   outline-offset: 3px;
   border-radius: 4px;
 }
 
-/* Explicit light/dark map-theme slider tokens inside floating HUD popovers
-   so slider contrast stays crisp regardless of host page dark mode */
+/* Explicit light/dark HUD slider tokens inside floating popovers */
 .hudLightSurface .rangeSlider {
-  --slider-track-color: rgba(27, 42, 58, 0.2);
-  --slider-fill-color: #1b2a3a;
-  --slider-thumb-color: #1b2a3a;
+  --slider-track-color: var(--track);
+  --slider-fill-color: var(--primary);
+  --slider-thumb-color: var(--primary);
 }
 
 .hudDarkSurface .rangeSlider {
-  --slider-track-color: rgba(229, 239, 245, 0.24);
-  --slider-fill-color: #ffd9a0;
-  --slider-thumb-color: #ffd9a0;
+  --slider-track-color: var(--track);
+  --slider-fill-color: var(--primary);
+  --slider-thumb-color: var(--primary);
 }
 
 /* Native Popover API + CSS Anchor Positioning per Modern Web Guidance (viewport-aware-dropdowns) */

@@ -13228,7 +13228,7 @@
       },
       "limitations": {
         "title": "Renderizado local de terreno 3D, gráficos y pósteres",
-        "body": "El terreno 3D, los gráficos de telemetría y los pósteres se renderizan localmente en tu navegador. Tu archivo FIT y coordenadas exactas nunca salen del dispositivo; las teselas públicas de elevación son opcionales por índice de tesela con respaldo local automático."
+        "body": "El terreno 3D, los gráficos y los pósteres se renderizan en local. Las teselas públicas de elevación son opcionales y tienen respaldo sin conexión."
       },
       "empty": {
         "title": "Suelta un archivo .fit para empezar",

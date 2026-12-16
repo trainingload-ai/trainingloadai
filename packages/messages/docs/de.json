@@ -13226,7 +13226,7 @@
       },
       "limitations": {
         "title": "Lokales 3D-Gelände-, Diagramm- & Poster-Rendering",
-        "body": "3D-Gelände, Telemetrie-Diagramme und Poster werden lokal im Browser gerendert. Deine FIT-Datei und exakten Koordinaten bleiben auf dem Gerät; optionale öffentliche Höhendaten-Kacheln werden nur über grobe Kachelkoordinaten geladen, mit lokalem Fallback."
+        "body": "3D-Gelände, Diagramme und Poster werden lokal gerendert. Optionale Höhendaten-Kacheln laden grob nach Region mit lokalem Fallback."
       },
       "empty": {
         "title": ".fit-Datei ablegen, um zu beginnen",

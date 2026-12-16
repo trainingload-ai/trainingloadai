@@ -13227,7 +13227,7 @@
       },
       "limitations": {
         "title": "Renderização local de terreno 3D, gráficos e pôsteres",
-        "body": "Terreno 3D, gráficos de telemetria e pôsteres são renderizados localmente no navegador. Seu arquivo FIT e coordenadas exatas permanecem no dispositivo; tiles públicos de elevação opcionais usam apenas coordenadas grossas de tile com fallback local automático."
+        "body": "Terreno 3D, gráficos e pôsteres são renderizados localmente no navegador. Tiles públicos de elevação carregam por área aproximada com fallback offline."
       },
       "empty": {
         "title": "Solte um arquivo .fit para começar",

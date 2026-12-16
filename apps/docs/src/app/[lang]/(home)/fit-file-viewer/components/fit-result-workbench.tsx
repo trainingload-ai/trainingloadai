@@ -51,7 +51,7 @@ const FitRecordChart = dynamic(
   {
     ssr: false,
     loading: () => (
-      <div className="min-h-80 animate-pulse rounded-compact border border-neutral-200 bg-neutral-50/60 motion-reduce:animate-none dark:border-border dark:bg-white/[0.025]" />
+      <div className="min-h-80 animate-pulse rounded-card bg-surface motion-reduce:animate-none" />
     ),
   },
 );
@@ -206,18 +206,18 @@ function Metric({
   detail?: string;
 }) {
   return (
-    <div className="min-w-0 rounded-2xl bg-neutral-100/80 p-4 sm:p-5 dark:bg-white/[0.04]">
-      <div className="flex items-center gap-2 text-xs font-medium text-neutral-500 dark:text-neutral-400">
-        <span className="grid size-6 shrink-0 place-items-center rounded-lg bg-emerald-500/12 text-emerald-700 dark:bg-emerald-400/12 dark:text-emerald-300">
+    <div className="min-w-0 rounded-card bg-surface p-4 sm:p-5">
+      <div className="flex items-center gap-2 text-caption text-muted-foreground">
+        <span className="grid size-6 shrink-0 place-items-center rounded-compact bg-brand-soft text-brand-text">
           <Icon aria-hidden="true" className="size-3.5" />
         </span>
         <span className="truncate">{label}</span>
       </div>
-      <div className="mt-3 truncate text-2xl font-bold tracking-tight tabular-nums text-neutral-950 dark:text-white">
+      <div className="mt-3 truncate text-display font-semibold tracking-tight tabular-nums text-foreground">
         {value}
       </div>
       {detail ? (
-        <div className="mt-1 truncate text-xs text-neutral-500 dark:text-neutral-400">
+        <div className="mt-1 truncate text-caption text-muted-foreground">
           {detail}
         </div>
       ) : null}
@@ -227,11 +227,11 @@ function Metric({
 
 function DetailRow({ label, value }: { label: string; value: string }) {
   return (
-    <div className="flex items-baseline justify-between gap-4 py-2.5 text-sm">
-      <dt className="shrink-0 text-xs font-medium text-neutral-500 dark:text-neutral-400">
+    <div className="flex items-baseline justify-between gap-4 py-2.5 text-body">
+      <dt className="shrink-0 text-caption text-muted-foreground">
         {label}
       </dt>
-      <dd className="min-w-0 truncate text-right font-mono text-xs font-medium tabular-nums text-neutral-900 dark:text-neutral-100">
+      <dd className="min-w-0 truncate text-right font-mono text-caption font-medium tabular-nums text-foreground">
         {value}
       </dd>
     </div>
@@ -253,21 +253,26 @@ function MessageTable({
 }) {
   if (!result || result.rows.length === 0) {
     return (
-      <div className="grid min-h-40 place-items-center border-y border-dashed border-neutral-200 px-6 py-10 text-center text-sm text-neutral-500 dark:border-border dark:text-neutral-400">
+      <div className="grid min-h-48 place-items-center bg-card px-6 py-10 text-center text-body text-muted-foreground">
         {noRows}
       </div>
     );
   }
 
   return (
-    <div className="max-h-[38rem] w-full overflow-x-auto overflow-y-auto border-y border-neutral-200/75 dark:border-white/[0.08]">
-      <table className="w-max min-w-full border-collapse text-left text-xs">
+    <div
+      tabIndex={0}
+      role="region"
+      aria-label={caption}
+      className="max-h-[38rem] w-full overflow-x-auto overflow-y-auto border-y border-divider focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+    >
+      <table className="w-max min-w-full border-collapse text-left text-caption">
         <caption className="sr-only">{caption}</caption>
-        <thead className="sticky top-0 z-20 bg-neutral-100/95 text-neutral-700 backdrop-blur-xs dark:bg-neutral-900/95 dark:text-neutral-200">
-          <tr className="border-b border-neutral-200/80 dark:border-white/[0.08]">
+        <thead className="sticky top-0 z-20 bg-surface text-foreground">
+          <tr className="border-b border-divider">
             <th
               scope="col"
-              className="sticky left-0 z-30 min-w-[3.25rem] bg-neutral-100/95 px-3.5 py-2.5 text-right font-mono font-semibold text-neutral-500 backdrop-blur-xs after:pointer-events-none after:absolute after:inset-y-0 after:right-0 after:w-px after:bg-neutral-200/80 dark:bg-neutral-900/95 dark:text-neutral-400 dark:after:bg-white/[0.08]"
+              className="sticky left-0 z-30 min-w-[3.25rem] bg-surface px-3.5 py-2.5 text-right font-mono font-semibold text-muted-foreground after:pointer-events-none after:absolute after:inset-y-0 after:right-0 after:w-px after:bg-divider"
             >
               #
             </th>
@@ -283,11 +288,11 @@ function MessageTable({
                   className="min-w-[7.5rem] whitespace-nowrap px-4 py-2.5 font-mono font-semibold last:pr-6"
                 >
                   <span className="inline-flex items-baseline gap-1.5">
-                    <span className="text-neutral-900 dark:text-neutral-100">
+                    <span className="text-foreground">
                       {fieldLabel(field, copy)}
                     </span>
                     {suffix ? (
-                      <span className="text-[10px] font-normal text-neutral-500 dark:text-neutral-400">
+                      <span className="text-caption font-normal text-muted-foreground">
                         {suffix}
                       </span>
                     ) : null}
@@ -297,15 +302,15 @@ function MessageTable({
             })}
           </tr>
         </thead>
-        <tbody className="divide-y divide-neutral-200/60 dark:divide-white/[0.06]">
+        <tbody className="divide-y divide-divider">
           {result.rows.map((row: FitMessage, rowIndex) => (
             <tr
               key={`${result.page}-${rowIndex}`}
-              className="group align-top transition-colors odd:bg-white even:bg-neutral-50/45 hover:bg-emerald-500/[0.06] dark:odd:bg-card dark:even:bg-white/[0.02] dark:hover:bg-emerald-400/[0.07]"
+              className="group align-top transition-colors odd:bg-card even:bg-surface/45 hover:bg-muted/60"
             >
               <th
                 scope="row"
-                className="sticky left-0 z-10 min-w-[3.25rem] bg-white px-3.5 py-2.5 text-right font-mono font-normal tabular-nums text-neutral-400 group-even:bg-neutral-50 group-hover:bg-emerald-50/80 after:pointer-events-none after:absolute after:inset-y-0 after:right-0 after:w-px after:bg-neutral-200/70 dark:bg-card dark:text-neutral-500 dark:group-even:bg-[#17191d] dark:group-hover:bg-[#16221f] dark:after:bg-white/[0.08]"
+                className="sticky left-0 z-10 min-w-[3.25rem] bg-card px-3.5 py-2.5 text-right font-mono font-normal tabular-nums text-muted-foreground group-even:bg-surface group-hover:bg-muted after:pointer-events-none after:absolute after:inset-y-0 after:right-0 after:w-px after:bg-divider"
               >
                 {(result.page - 1) * result.pageSize + rowIndex + 1}
               </th>
@@ -316,7 +321,7 @@ function MessageTable({
                   <td
                     key={field.key}
                     className={cn(
-                      "px-4 py-2.5 font-mono tabular-nums text-neutral-800 last:pr-6 dark:text-neutral-200",
+                      "px-4 py-2.5 font-mono tabular-nums text-foreground last:pr-6",
                       isComplex ? "max-w-72" : "whitespace-nowrap",
                     )}
                   >
@@ -390,35 +395,35 @@ function MessageGroupButton({
       aria-selected={active}
       tabIndex={tabbable ? 0 : -1}
       className={cn(
-        "w-full rounded-compact px-3 py-2.5 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/60",
+        "w-full rounded-control px-3 py-2.5 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
         active
-          ? "bg-white text-neutral-950 shadow-xs ring-1 ring-neutral-200/80 dark:bg-white/[0.1] dark:text-white dark:ring-white/10"
-          : "text-neutral-600 hover:bg-neutral-200/50 hover:text-neutral-950 dark:text-neutral-300 dark:hover:bg-white/[0.05] dark:hover:text-white",
+          ? "bg-card text-foreground shadow-card"
+          : "text-foreground/85 hover:bg-muted/70 hover:text-foreground",
       )}
     >
       <span className="flex items-center justify-between gap-2.5">
         <span className="flex min-w-0 items-baseline gap-1.5">
-          <span className="truncate font-mono text-xs font-semibold">
+          <span className="truncate font-mono text-caption font-semibold">
             {messageLabel(group, copy)}
           </span>
           {group.messageNumber != null ? (
-            <span className="shrink-0 font-mono text-[10px] font-normal text-neutral-400 dark:text-neutral-500">
+            <span className="shrink-0 font-mono text-caption font-normal text-muted-foreground">
               {idLabel(group.messageNumber)}
             </span>
           ) : null}
         </span>
         <span
           className={cn(
-            "shrink-0 rounded-xs px-1.5 py-0.5 font-mono text-[10px] font-medium tabular-nums",
+            "shrink-0 rounded-xs px-1.5 py-0.5 font-mono text-caption font-medium tabular-nums",
             active
-              ? "bg-emerald-500/12 text-emerald-700 dark:bg-emerald-400/15 dark:text-emerald-300"
-              : "bg-neutral-200/70 text-neutral-600 dark:bg-white/[0.07] dark:text-neutral-400",
+              ? "bg-brand-soft text-brand-text"
+              : "bg-muted text-muted-foreground",
           )}
         >
           {new Intl.NumberFormat(lang).format(group.count)}
         </span>
       </span>
-      <span className="mt-1 block truncate font-mono text-[10px] text-neutral-500 dark:text-neutral-400">
+      <span className="mt-1 block truncate font-mono text-caption font-normal text-muted-foreground">
         {previewFields
           .slice(0, 5)
           .map((field) =>
@@ -610,13 +615,13 @@ function FitMessageBrowser({
     .replace("{pages}", new Intl.NumberFormat(lang).format(pageCount));
 
   return (
-    <div className="overflow-hidden rounded-surface border border-neutral-200/80 bg-white dark:border-white/[0.08] dark:bg-card">
-      <div className="flex flex-col gap-2 border-b border-neutral-200/75 bg-neutral-50/70 px-4 py-3 dark:border-white/[0.08] dark:bg-white/[0.02] sm:flex-row sm:items-center sm:justify-between">
+    <div className="overflow-hidden rounded-card bg-surface">
+      <div className="flex flex-col gap-3 border-b border-divider bg-surface px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between sm:px-5">
         <div className="min-w-0">
-          <div className="text-xs font-semibold text-neutral-800 dark:text-neutral-200">
+          <div className="text-body font-semibold text-foreground">
             {includeUnknownData ? r.rawView : r.standardView}
           </div>
-          <p className="mt-0.5 text-[11px] leading-relaxed text-neutral-500 dark:text-neutral-400">
+          <p className="mt-0.5 text-caption text-muted-foreground">
             {(includeUnknownData
               ? r.rawViewDetail
               : r.standardViewDetail
@@ -627,19 +632,19 @@ function FitMessageBrowser({
           type="button"
           aria-pressed={includeUnknownData}
           onClick={toggleUnknownData}
-          className="inline-flex h-9 shrink-0 items-center justify-center rounded-compact bg-neutral-200/70 px-3 text-xs font-semibold text-neutral-800 transition-colors hover:bg-neutral-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/50 dark:bg-white/[0.08] dark:text-neutral-100 dark:hover:bg-white/[0.14] sm:h-8"
+          className="inline-flex h-9 shrink-0 items-center justify-center rounded-control bg-card px-3.5 text-caption font-semibold text-foreground shadow-card transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
           {includeUnknownData ? r.hideUnprofiled : r.showUnprofiled}
         </button>
       </div>
-      <div className="grid min-h-[36rem] lg:grid-cols-[17.5rem_minmax(0,1fr)]">
-        <div className="hidden border-r border-neutral-200/75 bg-neutral-50/70 dark:border-white/[0.08] dark:bg-white/[0.02] lg:flex lg:min-h-0 lg:flex-col">
+      <div className="grid min-h-[36rem] lg:grid-cols-[18rem_minmax(0,1fr)]">
+        <div className="hidden bg-surface lg:flex lg:min-h-0 lg:flex-col">
           <div className="p-3">
             <label className="relative block">
               <span className="sr-only">{r.messageType}</span>
               <Search
                 aria-hidden="true"
-                className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-neutral-400"
+                className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
               />
               <input
                 type="search"
@@ -648,14 +653,14 @@ function FitMessageBrowser({
                 value={groupQuery}
                 onChange={(event) => setGroupQuery(event.target.value)}
                 placeholder={r.messageType}
-                className="h-9 w-full rounded-compact border-0 bg-neutral-200/60 pl-9 pr-3 text-sm text-neutral-900 placeholder:text-neutral-500 outline-none transition focus-visible:bg-white focus-visible:ring-2 focus-visible:ring-emerald-500/40 dark:bg-white/[0.07] dark:text-white dark:placeholder:text-neutral-400 dark:focus-visible:bg-white/[0.1]"
+                className="h-9 w-full rounded-control border-0 bg-input-surface pl-9 pr-3 text-body text-foreground placeholder:text-muted-foreground outline-none transition focus-visible:bg-card focus-visible:ring-2 focus-visible:ring-ring"
               />
             </label>
           </div>
           <div
             role="listbox"
             aria-label={r.messageType}
-            className="min-h-0 flex-1 space-y-1 overflow-y-auto px-2 pb-3"
+            className="min-h-0 flex-1 space-y-1 overflow-y-auto px-2.5 pb-3"
           >
             {filteredGroups.length > 0 ? (
               filteredGroups.map((group, index) => (
@@ -675,15 +680,15 @@ function FitMessageBrowser({
                 />
               ))
             ) : (
-              <p className="px-4 py-8 text-center text-xs text-neutral-500 dark:text-neutral-400">
+              <div className="grid min-h-36 place-items-center px-4 text-center text-caption text-muted-foreground">
                 {r.noRows}
-              </p>
+              </div>
             )}
           </div>
         </div>
 
-        <section className="min-w-0">
-          <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-2.5">
+        <section className="min-w-0 bg-card">
+          <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-5">
             <div className="min-w-0 flex-1">
               <div className="lg:hidden">
                 <label htmlFor="fit-message-group-select" className="sr-only">
@@ -693,7 +698,8 @@ function FitMessageBrowser({
                   id="fit-message-group-select"
                   value={activeGroup.key}
                   onChange={(event) => selectGroup(event.target.value)}
-                  className="h-9 w-full max-w-xs rounded-compact border-0 bg-neutral-100 px-3 font-mono text-sm font-semibold text-neutral-900 outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/40 dark:bg-white/[0.08] dark:text-white"
+                  style={{ backgroundColor: "var(--surface)" }}
+                  className="h-9 w-full max-w-xs rounded-control border-0 bg-surface px-3 font-mono text-body font-semibold text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 >
                   {visibleGroups.map((group) => (
                     <option key={group.key} value={group.key}>
@@ -707,16 +713,16 @@ function FitMessageBrowser({
                 </select>
               </div>
               <div className="hidden min-w-0 items-baseline gap-2.5 lg:flex">
-                <h3 className="truncate font-mono text-sm font-bold text-neutral-950 dark:text-white">
+                <h3 className="truncate font-mono text-subheading text-foreground">
                   {messageLabel(activeGroup, r)}
                 </h3>
                 {!activeGroup.profileDefined &&
                 activeGroup.messageNumber != null ? (
-                  <span className="shrink-0 font-mono text-[11px] text-neutral-500 dark:text-neutral-400">
+                  <span className="shrink-0 font-mono text-caption text-muted-foreground">
                     {idLabel(activeGroup.messageNumber)}
                   </span>
                 ) : null}
-                <span className="shrink-0 text-xs tabular-nums text-neutral-500 dark:text-neutral-400">
+                <span className="shrink-0 text-caption tabular-nums text-muted-foreground">
                   {r.rows.replace(
                     "{count}",
                     new Intl.NumberFormat(lang).format(activeGroup.count),
@@ -746,7 +752,7 @@ function FitMessageBrowser({
           {error ? (
             <div
               role="alert"
-              className="px-5 py-4 text-sm text-red-600 dark:text-red-400"
+              className="bg-destructive-soft px-5 py-3 text-body text-destructive"
             >
               {error}
             </div>
@@ -759,7 +765,7 @@ function FitMessageBrowser({
                 <div
                   key={index}
                   aria-hidden="true"
-                  className="h-9 animate-pulse rounded-xs bg-neutral-100 motion-reduce:animate-none dark:bg-white/[0.05]"
+                  className="h-9 animate-pulse rounded-control bg-surface motion-reduce:animate-none"
                 />
               ))}
             </div>
@@ -774,7 +780,7 @@ function FitMessageBrowser({
           )}
 
           {currentResult && !showLoading ? (
-            <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 text-xs text-neutral-500 dark:text-neutral-400 sm:px-5">
+            <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 text-caption text-muted-foreground sm:px-5">
               <span>
                 {r.showing
                   .replace(
@@ -800,11 +806,11 @@ function FitMessageBrowser({
                   aria-label={r.page
                     .replace("{page}", String(Math.max(1, page - 1)))
                     .replace("{pages}", String(pageCount))}
-                  className="grid size-11 place-items-center rounded-compact border border-neutral-300 bg-white text-neutral-700 transition-colors hover:bg-neutral-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/50 disabled:pointer-events-none disabled:opacity-40 dark:border-border dark:bg-card dark:text-neutral-200 dark:hover:bg-accent sm:size-9"
+                  className="grid size-10 place-items-center rounded-control bg-surface text-foreground transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-40 sm:size-9"
                 >
                   <ChevronLeft aria-hidden="true" className="size-4" />
                 </button>
-                <span className="min-w-24 text-center font-mono text-[11px] tabular-nums">
+                <span className="min-w-24 text-center font-mono text-caption tabular-nums text-muted-foreground">
                   {pageLabel}
                 </span>
                 <button
@@ -818,7 +824,7 @@ function FitMessageBrowser({
                   aria-label={r.page
                     .replace("{page}", String(Math.min(pageCount, page + 1)))
                     .replace("{pages}", String(pageCount))}
-                  className="grid size-11 place-items-center rounded-compact border border-neutral-300 bg-white text-neutral-700 transition-colors hover:bg-neutral-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/50 disabled:pointer-events-none disabled:opacity-40 dark:border-border dark:bg-card dark:text-neutral-200 dark:hover:bg-accent sm:size-9"
+                  className="grid size-10 place-items-center rounded-control bg-surface text-foreground transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-40 sm:size-9"
                 >
                   <ChevronRight aria-hidden="true" className="size-4" />
                 </button>
@@ -902,7 +908,7 @@ function Overview({
     telemetryHighlights.push({
       key: "ascent",
       icon: Mountain,
-      iconClass: "text-orange-600 dark:text-orange-400",
+      iconClass: "text-warning",
       label: r.elevationMetric,
       value: `+${numFmt.format(Math.round(model.summary.totalAscentMeters))} m`,
       sub: maxAltitudeM != null ? `${r.maximum} ${numFmt.format(maxAltitudeM)} m` : undefined,
@@ -913,7 +919,7 @@ function Overview({
     telemetryHighlights.push({
       key: "speedOrPace",
       icon: Gauge,
-      iconClass: "text-emerald-600 dark:text-emerald-400",
+      iconClass: "text-brand-text",
       label: isRunningSport ? r.paceMetric : r.speedMetric,
       value: isRunningSport
         ? formatPaceDisplay(avgSpeedMps)
@@ -928,7 +934,7 @@ function Overview({
     telemetryHighlights.push({
       key: "hr",
       icon: Heart,
-      iconClass: "text-rose-600 dark:text-rose-400",
+      iconClass: "text-destructive",
       label: r.heartRate,
       value:
         model.summary.averageHeartRate != null && model.summary.maxHeartRate != null
@@ -941,7 +947,7 @@ function Overview({
     telemetryHighlights.push({
       key: "power",
       icon: Zap,
-      iconClass: "text-amber-600 dark:text-amber-400",
+      iconClass: "text-info",
       label: r.power,
       value:
         model.summary.averagePower != null && model.summary.maxPower != null
@@ -1031,21 +1037,21 @@ function Overview({
             return (
               <div
                 key={item.key}
-                className="flex items-center gap-3 rounded-2xl bg-neutral-100/65 px-4 py-3.5 dark:bg-white/[0.03]"
+                className="flex items-center gap-3 rounded-card bg-surface px-4 py-3.5"
               >
                 <Icon
                   aria-hidden="true"
                   className={cn("size-4 shrink-0", item.iconClass)}
                 />
                 <div className="min-w-0">
-                  <div className="truncate text-[11px] font-medium text-neutral-500 dark:text-neutral-400">
+                  <div className="truncate text-caption text-muted-foreground">
                     {item.label}
                   </div>
-                  <div className="mt-0.5 truncate font-mono text-sm font-bold tabular-nums text-neutral-950 dark:text-white">
+                  <div className="mt-0.5 truncate font-mono text-body font-semibold tabular-nums text-foreground">
                     {item.value}
                   </div>
                   {item.sub ? (
-                    <div className="truncate font-mono text-[10px] tabular-nums text-neutral-500 dark:text-neutral-400">
+                    <div className="mt-0.5 truncate font-mono text-caption font-normal tabular-nums text-muted-foreground">
                       {item.sub}
                     </div>
                   ) : null}
@@ -1056,30 +1062,30 @@ function Overview({
         </div>
       ) : null}
 
-      {/* 3. Two Structured Bento Cards: File Details (left) + Interactive Message Breakdown (right) */}
+      {/* 3. Two Structured Bento Cards with distinct left/right surface hierarchy */}
       <div className="grid gap-4 xl:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)]">
-        <section className="rounded-2xl bg-neutral-100/75 p-5 dark:bg-white/[0.035]">
+        <section className="rounded-card bg-surface p-5">
           <div className="flex items-center justify-between gap-4 pb-3">
-            <h3 className="text-sm font-bold text-neutral-950 dark:text-white">
+            <h3 className="text-subheading text-foreground">
               {r.overview}
             </h3>
-            <span className="rounded-full bg-neutral-200/80 px-2.5 py-0.5 font-mono text-[11px] font-medium text-neutral-600 dark:bg-white/[0.08] dark:text-neutral-300">
+            <span className="rounded-badge bg-muted px-2.5 py-0.5 font-mono text-caption font-medium text-foreground">
               {model.header.signature || ".FIT"}
             </span>
           </div>
-          <dl className="divide-y divide-neutral-200/70 dark:divide-white/[0.06]">
+          <dl className="divide-y divide-divider">
             {fileDetailRows.map((row) => (
               <DetailRow key={row.label} label={row.label} value={row.value} />
             ))}
           </dl>
         </section>
 
-        <section className="rounded-2xl bg-neutral-100/75 p-5 dark:bg-white/[0.035]">
+        <section className="rounded-card bg-muted/65 p-5 dark:bg-surface-strong/75">
           <div className="flex items-center justify-between gap-4 pb-3">
-            <h3 className="text-sm font-bold text-neutral-950 dark:text-white">
+            <h3 className="text-subheading text-foreground">
               {r.messages}
             </h3>
-            <span className="rounded-full bg-neutral-200/80 px-2.5 py-0.5 font-mono text-[11px] font-semibold tabular-nums text-neutral-700 dark:bg-white/[0.08] dark:text-neutral-200">
+            <span className="rounded-badge bg-card px-2.5 py-0.5 font-mono text-caption font-semibold tabular-nums text-foreground">
               {numFmt.format(model.diagnostics.totalMessages)}
             </span>
           </div>
@@ -1094,32 +1100,32 @@ function Overview({
                   key={group.key}
                   type="button"
                   onClick={() => onSelectMessageGroup(group.key)}
-                  className="group block w-full rounded-xl px-3 py-2 text-left transition-colors hover:bg-white/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/50 dark:hover:bg-white/[0.06]"
+                  className="group block w-full rounded-control px-3 py-2.5 text-left transition-colors hover:bg-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 >
                   <div className="flex items-center justify-between gap-3">
                     <span className="flex min-w-0 items-baseline gap-1.5">
-                      <span className="truncate font-mono text-xs font-semibold text-neutral-800 group-hover:text-neutral-950 dark:text-neutral-200 dark:group-hover:text-white">
+                      <span className="truncate font-mono text-caption font-semibold text-foreground">
                         {messageLabel(group, r)}
                       </span>
                       {group.messageNumber != null ? (
-                        <span className="shrink-0 font-mono text-[10px] text-neutral-400 dark:text-neutral-500">
+                        <span className="shrink-0 font-mono text-caption font-normal text-muted-foreground">
                           {idLabel(group.messageNumber)}
                         </span>
                       ) : null}
                     </span>
                     <span className="flex shrink-0 items-center gap-1.5">
-                      <span className="rounded-xs bg-neutral-200/80 px-1.5 py-0.5 font-mono text-[10px] font-semibold tabular-nums text-neutral-700 dark:bg-white/[0.08] dark:text-neutral-200">
+                      <span className="rounded-xs bg-card px-1.5 py-0.5 font-mono text-caption font-medium tabular-nums text-foreground">
                         {numFmt.format(group.count)}
                       </span>
                       <ChevronRight
                         aria-hidden="true"
-                        className="size-3.5 text-neutral-400 transition-transform group-hover:translate-x-0.5 group-hover:text-neutral-700 dark:text-neutral-500 dark:group-hover:text-neutral-200"
+                        className="size-3.5 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:text-foreground"
                       />
                     </span>
                   </div>
-                  <div className="mt-1.5 h-1 w-full overflow-hidden rounded-full bg-neutral-200/80 dark:bg-white/[0.07]">
+                  <div className="mt-1.5 h-1 w-full overflow-hidden rounded-full bg-track">
                     <div
-                      className="h-full rounded-full bg-emerald-500/75 transition-all group-hover:bg-emerald-500 dark:bg-emerald-400/70 dark:group-hover:bg-emerald-400"
+                      className="h-full rounded-full bg-brand transition-all"
                       style={{ width: `${barPct}%` }}
                     />
                   </div>
@@ -1145,42 +1151,45 @@ function Diagnostics({
   const r = copy.results;
   const passed = model.diagnostics.integrityPassed;
   return (
-    <div className="grid gap-5 xl:grid-cols-[minmax(17rem,0.7fr)_minmax(0,1.3fr)]">
+    <div className="grid gap-4 xl:grid-cols-[minmax(17rem,0.7fr)_minmax(0,1.3fr)]">
       <section
         className={cn(
-          "rounded-compact border p-5",
-          passed
-            ? "border-emerald-200 bg-emerald-50/70 dark:border-emerald-400/20 dark:bg-emerald-400/[0.06]"
-            : "border-amber-300 bg-amber-50/70 dark:border-amber-400/25 dark:bg-amber-400/[0.06]",
+          "rounded-card p-5 sm:p-6",
+          passed ? "bg-success-soft" : "bg-warning-soft",
         )}
       >
         <div className="flex items-start gap-3">
           {passed ? (
             <ShieldCheck
               aria-hidden="true"
-              className="mt-0.5 size-5 shrink-0 text-emerald-700 dark:text-emerald-300"
+              className="mt-0.5 size-5 shrink-0 text-success"
             />
           ) : (
             <CircleAlert
               aria-hidden="true"
-              className="mt-0.5 size-5 shrink-0 text-amber-700 dark:text-amber-300"
+              className="mt-0.5 size-5 shrink-0 text-warning"
             />
           )}
           <div>
-            <div className="text-xs font-semibold uppercase tracking-[0.14em] text-neutral-500 dark:text-neutral-400">
+            <div
+              className={cn(
+                "text-caption font-semibold uppercase tracking-[0.1em]",
+                passed ? "text-success" : "text-warning",
+              )}
+            >
               {r.integrity}
             </div>
-            <h3 className="mt-1 text-xl font-black text-neutral-950 dark:text-white">
+            <h3 className="mt-1.5 text-display font-semibold text-foreground">
               {passed ? r.passed : r.failed}
             </h3>
-            <p className="mt-2 text-sm leading-relaxed text-neutral-700 dark:text-neutral-300">
+            <p className="mt-2 text-body leading-6 text-foreground/85">
               {passed ? r.passedDetail : r.failedDetail}
             </p>
           </div>
         </div>
       </section>
 
-      <section className="overflow-hidden rounded-compact border border-neutral-200 bg-white dark:border-border dark:bg-card">
+      <section className="overflow-hidden rounded-card bg-surface">
         <dl className="grid sm:grid-cols-2">
           {[
             [r.signature, model.header.signature || r.unknown],
@@ -1208,39 +1217,39 @@ function Diagnostics({
             <div
               key={label}
               className={cn(
-                "border-neutral-200 px-4 py-3 dark:border-border sm:px-5",
+                "border-divider px-5 py-4",
                 index > 0 && "border-t",
                 index === 1 && "sm:border-t-0 sm:border-l",
                 index > 1 && index % 2 === 1 && "sm:border-l",
                 index === 4 && "sm:col-span-2",
               )}
             >
-              <dt className="text-xs font-semibold text-neutral-500 dark:text-neutral-400">
+              <dt className="text-caption text-muted-foreground">
                 {label}
               </dt>
-              <dd className="mt-1 break-words font-mono text-sm font-semibold tabular-nums text-neutral-900 dark:text-neutral-100">
+              <dd className="mt-1 break-words font-mono text-body font-semibold tabular-nums text-foreground">
                 {value}
               </dd>
             </div>
           ))}
         </dl>
-        <div className="border-t border-neutral-200 px-4 py-4 dark:border-border sm:px-5">
-          <div className="flex items-center gap-2 text-sm font-semibold text-neutral-900 dark:text-white">
+        <div className="border-t border-divider px-5 py-4">
+          <div className="flex items-center gap-2 text-body font-semibold text-foreground">
             {model.diagnostics.decoderErrors.length > 0 ? (
               <CircleAlert
                 aria-hidden="true"
-                className="size-4 text-amber-600"
+                className="size-4 text-warning"
               />
             ) : (
               <CheckCircle2
                 aria-hidden="true"
-                className="size-4 text-emerald-600 dark:text-emerald-300"
+                className="size-4 text-success"
               />
             )}
             {r.decoderErrors}
           </div>
           {model.diagnostics.decoderErrors.length > 0 ? (
-            <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-amber-800 dark:text-amber-200">
+            <ul className="mt-2 list-disc space-y-1 pl-5 text-body text-warning">
               {model.diagnostics.decoderErrors.map((warning, index) => (
                 <li key={`${index}-${warning}`} className="break-words">
                   {warning}
@@ -1248,7 +1257,7 @@ function Diagnostics({
               ))}
             </ul>
           ) : (
-            <p className="mt-1 text-sm text-neutral-500 dark:text-neutral-400">
+            <p className="mt-1 text-body text-muted-foreground">
               {r.noWarnings}
             </p>
           )}
@@ -1311,36 +1320,36 @@ export function FitResultWorkbench({
       ref={workbenchRef}
       tabIndex={-1}
       aria-label={`${copy.title}: ${model.fileName}`}
-      className="overflow-hidden rounded-surface bg-card outline-none"
+      className="overflow-hidden rounded-surface bg-card shadow-card outline-none"
     >
-      <header className="border-b border-neutral-200 bg-neutral-50/70 px-4 py-4 dark:border-border dark:bg-white/[0.025] sm:px-5">
+      <header className="px-4 pt-5 pb-4 sm:px-6">
         <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
           <div className="flex min-w-0 items-start gap-3">
-            <div className="grid size-10 shrink-0 place-items-center rounded-compact bg-neutral-950 text-white dark:bg-white dark:text-neutral-950">
+            <div className="grid size-10 shrink-0 place-items-center rounded-control bg-primary text-primary-foreground">
               <FileSearch aria-hidden="true" className="size-5" />
             </div>
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">
-                <h2 className="max-w-full truncate text-base font-black text-neutral-950 dark:text-white">
+                <h2 className="max-w-full truncate text-subheading font-semibold text-foreground sm:text-title">
                   {model.fileName}
                 </h2>
                 <span
                   className={cn(
-                    "inline-flex items-center gap-1 rounded-xs border px-1.5 py-0.5 text-[11px] font-semibold",
+                    "inline-flex items-center gap-1 rounded-badge px-2.5 py-0.5 text-caption font-semibold",
                     passed
-                      ? "border-emerald-200 bg-emerald-50 text-emerald-800 dark:border-emerald-400/25 dark:bg-emerald-400/10 dark:text-emerald-200"
-                      : "border-amber-300 bg-amber-50 text-amber-800 dark:border-amber-400/25 dark:bg-amber-400/10 dark:text-amber-200",
+                      ? "bg-success-soft text-success"
+                      : "bg-warning-soft text-warning",
                   )}
                 >
                   {passed ? (
-                    <CheckCircle2 aria-hidden="true" className="size-3" />
+                    <CheckCircle2 aria-hidden="true" className="size-3.5" />
                   ) : (
-                    <CircleAlert aria-hidden="true" className="size-3" />
+                    <CircleAlert aria-hidden="true" className="size-3.5" />
                   )}
                   {passed ? r.passed : r.failed}
                 </span>
               </div>
-              <p className="mt-1 truncate text-xs text-neutral-500 dark:text-neutral-400">
+              <p className="mt-1 truncate text-caption text-muted-foreground">
                 {[model.identity.type, formatBytes(model.fileSize)]
                   .filter(Boolean)
                   .join(" · ")}
@@ -1376,7 +1385,7 @@ export function FitResultWorkbench({
       {error ? (
         <div
           role="alert"
-          className="flex items-start gap-2 border-b border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700 dark:border-red-900 dark:bg-red-950/30 dark:text-red-300 sm:px-5"
+          className="flex items-start gap-2 bg-destructive-soft px-4 py-3 text-body text-destructive sm:px-6"
         >
           <CircleAlert aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
           {error}
@@ -1384,7 +1393,7 @@ export function FitResultWorkbench({
       ) : null}
 
       <Tabs value={activeTab} onValueChange={setActiveTab}>
-        <div className="min-w-0 px-4 sm:px-5">
+        <div className="min-w-0 border-b border-divider px-4 sm:px-6">
           <ToolTabsList
             value={activeTab}
             label={copy.title}
@@ -1443,7 +1452,7 @@ export function FitResultWorkbench({
 
         <TabsContent
           value="overview"
-          className="m-0 p-4 focus-visible:ring-inset sm:p-5"
+          className="m-0 p-4 focus-visible:ring-inset sm:p-6"
         >
           <Overview
             model={model}
@@ -1454,20 +1463,20 @@ export function FitResultWorkbench({
         </TabsContent>
         <TabsContent
           value="map"
-          className="m-0 p-4 focus-visible:ring-inset sm:p-5"
+          className="m-0 p-4 focus-visible:ring-inset sm:p-6"
         >
           <FitRoutePanel model={model} lang={lang} copy={copy} />
         </TabsContent>
         <TabsContent
           value="chart"
-          className="m-0 p-4 focus-visible:ring-inset sm:p-5"
+          className="m-0 p-4 focus-visible:ring-inset sm:p-6"
         >
           <FitRecordChart model={model} copy={copy} />
         </TabsContent>
         <TabsContent
           value="messages"
           forceMount
-          className="m-0 p-4 focus-visible:ring-inset data-[state=inactive]:hidden sm:p-5"
+          className="m-0 p-4 focus-visible:ring-inset data-[state=inactive]:hidden sm:p-6"
         >
           <FitMessageBrowser
             groups={model.groups}
@@ -1484,7 +1493,7 @@ export function FitResultWorkbench({
         </TabsContent>
         <TabsContent
           value="diagnostics"
-          className="m-0 p-4 focus-visible:ring-inset sm:p-5"
+          className="m-0 p-4 focus-visible:ring-inset sm:p-6"
         >
           <Diagnostics model={model} lang={lang} copy={copy} />
         </TabsContent>

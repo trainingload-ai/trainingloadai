@@ -1,28 +1,25 @@
 "use client";
 
-import { ToolActionButton } from "@/components/ToolActionButton";
-
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import {
+  ArrowRight,
   CircleAlert,
   ExternalLink,
+  FileText,
   Github,
   Loader2,
   Mountain,
+  Plus,
   RotateCcw,
   ShieldCheck,
+  Upload,
 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { FitResultWorkbench } from "./components/fit-result-workbench";
 import type { FitFileViewerPageMessages } from "./fit-view-copy";
-import {
-  ToolFaqSection,
-  ToolRelatedLinks,
-  ToolSection,
-} from "@/components/ToolPageLayout";
 import { CalculatorPromo } from "@/components/calculators/app-promo";
 import layout from "@/components/calculators/tool-page.module.css";
-import { ToolFileDropzone } from "@/components/ToolClientControls";
+import { TrackedLink } from "@/components/TrackedLink";
 import { cn } from "@/lib/cn";
 import { fileAnalyticsProperties } from "@/lib/analytics";
 import { elapsedMilliseconds, trackToolEvent } from "@/lib/tool-analytics";
@@ -79,14 +76,20 @@ function TopographicToolBanner({
         style={atmosphereMask}
         className="pointer-events-none absolute -top-6 right-0 -bottom-24 left-0 overflow-hidden"
       >
-        {/* Whisper-soft emerald radial ambient glow */}
-        <div className="absolute inset-0 bg-[radial-gradient(ellipse_62%_72%_at_50%_18%,rgba(16,185,129,0.085),transparent_72%)] dark:bg-[radial-gradient(ellipse_62%_72%_at_50%_18%,rgba(16,185,129,0.14),transparent_72%)]" />
+        {/* Subtle brand radial accent keeping neutral zinc dominant */}
+        <div
+          className="absolute inset-0"
+          style={{
+            background:
+              "radial-gradient(ellipse 58% 68% at 50% 18%, color-mix(in srgb, var(--brand) 7%, transparent), transparent 72%)",
+          }}
+        />
 
         {/* Delicate topographic contour-line SVG background texture on left & right flanks */}
         <svg
           viewBox="0 0 1440 420"
           preserveAspectRatio="xMidYMid slice"
-          className="absolute inset-0 size-full text-neutral-900/[0.055] dark:text-white/[0.055]"
+          className="absolute inset-0 size-full text-foreground/[0.045]"
         >
           <g fill="none" stroke="currentColor" strokeWidth="1.25">
             {/* Left alpine contour rings */}
@@ -105,34 +108,26 @@ function TopographicToolBanner({
         </svg>
       </div>
 
-      <div className="relative z-10 mx-auto max-w-[1132px] px-4 pt-8 pb-6 text-center sm:px-6 sm:pt-11 sm:pb-8">
-        <div className="inline-flex items-center gap-2 rounded-full border border-emerald-500/20 bg-emerald-500/[0.08] px-3 py-1 font-mono text-[11px] font-semibold uppercase tracking-[0.12em] text-emerald-700 dark:border-emerald-400/20 dark:bg-emerald-400/10 dark:text-emerald-300">
+      <div className="relative z-10 mx-auto max-w-[1132px] px-4 pt-8 pb-6 text-center sm:px-6 sm:pt-12 sm:pb-8">
+        <div className="inline-flex items-center gap-2 rounded-badge bg-brand-soft px-3 py-1 text-caption font-semibold text-brand-text">
           <span
             aria-hidden="true"
-            className="size-1.5 rounded-full bg-emerald-500 dark:bg-emerald-400"
+            className="size-1.5 rounded-full bg-brand"
           />
           {badge}
         </div>
 
-        <h1 className="mt-3.5 font-display text-3xl font-bold tracking-tight text-neutral-950 sm:text-5xl dark:text-white">
+        <h1 className="mt-4 font-display text-3xl font-bold tracking-tight text-foreground sm:text-5xl">
           {title}
         </h1>
 
-        <p className="mx-auto mt-3 max-w-2xl text-sm leading-relaxed text-neutral-600 sm:text-base dark:text-neutral-300">
+        <p className="mx-auto mt-3.5 max-w-2xl text-[15px] leading-7 text-muted-foreground sm:text-base">
           {subtitle}
         </p>
 
-        <div className="mt-4 flex flex-wrap items-center justify-center gap-x-3 gap-y-1 font-mono text-[11px] text-neutral-500 dark:text-neutral-400">
-          <span>Garmin · Coros · Wahoo · Suunto</span>
-          <span aria-hidden="true" className="opacity-40">
-            /
-          </span>
-          <span>.fit</span>
-          <span aria-hidden="true" className="opacity-40">
-            /
-          </span>
-          <span>≤ 25 MB</span>
-        </div>
+        <p className="mt-3 text-caption text-muted-foreground">
+          Garmin · Coros · Wahoo · Suunto
+        </p>
       </div>
     </header>
   );
@@ -155,128 +150,244 @@ function UploadWorkspace({
   onTrySample: () => void;
   onReset: () => void;
 }) {
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const [isDragging, setIsDragging] = useState(false);
+
+  const openFilePicker = useCallback(() => {
+    if (isParsing) return;
+    trackToolEvent("tool_file_picker_opened", "fit_file_viewer");
+    fileInputRef.current?.click();
+  }, [isParsing]);
+
+  const pickFirstFile = useCallback(
+    (files: FileList | File[], method: "drop" | "picker") => {
+      const [nextFile] = Array.from(files);
+      if (!nextFile) return;
+      trackToolEvent("tool_file_selected", "fit_file_viewer", {
+        input_method: method,
+        ...fileAnalyticsProperties(nextFile),
+      });
+      onFileChange(nextFile);
+    },
+    [onFileChange],
+  );
+
   return (
-    <div className="space-y-4">
-      <div className="overflow-hidden rounded-surface border border-neutral-200/80 bg-secondary dark:border-border">
-        <div className="p-5 sm:p-6">
-          <div className="mb-3.5 flex flex-wrap items-center justify-between gap-2">
-            <h2
-              id="fit-upload-title"
-              className="text-base font-bold text-neutral-950 dark:text-white"
-            >
-              {copy.upload.label}
-            </h2>
+    <div className="space-y-5">
+      <div
+        data-slot="file-dropzone"
+        data-has-file={file ? "true" : "false"}
+        data-dragging={isDragging}
+        onDragEnter={(event) => {
+          event.preventDefault();
+          setIsDragging(true);
+        }}
+        onDragOver={(event) => {
+          event.preventDefault();
+          setIsDragging(true);
+        }}
+        onDragLeave={(event) => {
+          if (!event.currentTarget.contains(event.relatedTarget as Node | null)) {
+            setIsDragging(false);
+          }
+        }}
+        onDrop={(event) => {
+          event.preventDefault();
+          setIsDragging(false);
+          if (!isParsing) {
+            pickFirstFile(event.dataTransfer.files || [], "drop");
+          }
+        }}
+        className={cn(
+          "relative overflow-hidden rounded-surface transition-colors duration-200",
+          isDragging
+            ? "bg-brand-soft ring-2 ring-brand"
+            : "bg-card shadow-card",
+        )}
+      >
+        <input
+          ref={fileInputRef}
+          type="file"
+          accept=".fit,application/octet-stream"
+          aria-label={copy.upload.aria}
+          className="hidden"
+          onChange={(event) => {
+            if (event.target.files) {
+              pickFirstFile(event.target.files, "picker");
+            }
+            event.target.value = "";
+          }}
+        />
+
+        <div className="flex flex-col items-center justify-center px-5 py-9 text-center sm:px-10 sm:py-12">
+          <div className="grid size-12 place-items-center rounded-full bg-brand-soft text-brand-text">
             {isParsing ? (
-              <span
-                aria-live="polite"
-                className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/10 px-3 py-1 text-xs font-semibold text-emerald-700 dark:bg-emerald-400/15 dark:text-emerald-300"
+              <Loader2
+                aria-hidden="true"
+                className="size-5 animate-spin motion-reduce:animate-none"
+              />
+            ) : file ? (
+              <FileText aria-hidden="true" className="size-5" />
+            ) : (
+              <Upload aria-hidden="true" className="size-5" />
+            )}
+          </div>
+
+          {isParsing ? (
+            <p
+              aria-live="polite"
+              className="mt-4 text-subheading text-foreground"
+            >
+              {copy.buttons.inspecting}
+            </p>
+          ) : file ? (
+            <div className="mt-4 space-y-1">
+              <p className="max-w-full break-all text-subheading text-foreground">
+                {file.name}
+              </p>
+              <p className="font-mono text-caption tabular-nums text-muted-foreground">
+                {(file.size / 1024 / 1024).toFixed(2)} MB
+              </p>
+            </div>
+          ) : null}
+
+          <div className="mt-5 flex flex-wrap items-center justify-center gap-3">
+            <button
+              type="button"
+              disabled={isParsing}
+              aria-describedby="fit-file-viewer-supported"
+              onClick={openFilePicker}
+              className="inline-flex h-10 items-center justify-center gap-2 rounded-control bg-primary px-5 text-body font-semibold text-primary-foreground transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card disabled:pointer-events-none disabled:opacity-50"
+            >
+              <Upload aria-hidden="true" className="size-4" />
+              {copy.upload.pickStrong}
+            </button>
+
+            <button
+              type="button"
+              disabled={isParsing}
+              onClick={onTrySample}
+              className="inline-flex h-10 items-center justify-center gap-2 rounded-control bg-muted px-4 text-body font-medium text-foreground transition-colors hover:bg-surface-pressed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card disabled:pointer-events-none disabled:opacity-50"
+            >
+              <Mountain aria-hidden="true" className="size-4 text-muted-foreground" />
+              {copy.buttons.trySample}
+            </button>
+
+            {file || error ? (
+              <button
+                type="button"
+                disabled={isParsing}
+                onClick={onReset}
+                className="inline-flex h-10 items-center justify-center gap-1.5 rounded-control px-3 text-body font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50"
               >
-                <Loader2
-                  aria-hidden="true"
-                  className="size-3.5 animate-spin motion-reduce:animate-none"
-                />
-                {copy.buttons.inspecting}
-              </span>
+                <RotateCcw aria-hidden="true" className="size-4" />
+                {copy.buttons.reset}
+              </button>
             ) : null}
           </div>
 
-          <ToolFileDropzone
-            pickStrong={copy.upload.pickStrong}
-            pickRest={copy.upload.pickRest}
-            supported={copy.upload.supported}
-            file={file}
-            accept=".fit,application/octet-stream"
-            dropzoneAria={copy.upload.aria}
-            removeFileAria={copy.upload.remove}
-            supportedId="fit-file-viewer-supported"
-            trackingTool="fit_file_viewer"
-            selectedLayout="inside"
-            onFileChange={onFileChange}
-          />
+          {!isParsing && !file ? (
+            <p className="mt-4 text-body text-muted-foreground">
+              {copy.upload.pickRest}
+            </p>
+          ) : null}
+
+          <p
+            id="fit-file-viewer-supported"
+            className="mt-1.5 text-caption text-muted-foreground"
+          >
+            {copy.upload.supported}
+          </p>
 
           {error ? (
             <div
               role="alert"
               aria-live="assertive"
-              className="mt-4 flex items-start gap-2 rounded-compact border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700 dark:border-red-900 dark:bg-red-950/30 dark:text-red-300"
+              className="mt-5 flex w-full max-w-lg items-start gap-2.5 rounded-card bg-destructive-soft px-4 py-3 text-left text-body text-destructive"
             >
               <CircleAlert
                 aria-hidden="true"
                 className="mt-0.5 size-4 shrink-0"
               />
-              {error}
+              <span>{error}</span>
             </div>
           ) : null}
-
-          <div className="mt-3.5 flex flex-wrap items-center justify-between gap-2">
-            <ToolActionButton
-              intent="quiet"
-              type="button"
-              onClick={onTrySample}
-              disabled={isParsing}
-            >
-              <Mountain aria-hidden="true" className="size-3.5" />
-              {copy.buttons.trySample}
-            </ToolActionButton>
-            {file || error ? (
-              <ToolActionButton
-                intent="quiet"
-                type="button"
-                onClick={onReset}
-                disabled={isParsing}
-              >
-                <RotateCcw aria-hidden="true" className="size-3.5" />
-                {copy.buttons.reset}
-              </ToolActionButton>
-            ) : null}
-          </div>
         </div>
 
         {isParsing ? (
-          <div
-            aria-hidden="true"
-            className="border-t border-neutral-200 bg-neutral-50 px-5 py-2.5 dark:border-border dark:bg-white/[0.02]"
-          >
-            <div className="h-1.5 overflow-hidden rounded-xs bg-neutral-200 dark:bg-white/[0.08]">
-              <div className="h-full w-2/5 animate-pulse rounded-xs bg-emerald-500 motion-reduce:animate-none dark:bg-emerald-400" />
+          <div aria-hidden="true" className="bg-surface px-6 py-2.5">
+            <div className="h-1.5 overflow-hidden rounded-full bg-track">
+              <div className="h-full w-2/5 animate-pulse rounded-full bg-brand motion-reduce:animate-none" />
             </div>
           </div>
         ) : null}
       </div>
 
-      {/* Two clean horizontal trust cards directly below the upload box */}
+      {/* Two balanced borderless trust cards directly below the dropzone */}
       <div className="grid gap-4 md:grid-cols-2">
-        <div className="flex gap-3 rounded-surface border border-neutral-200/80 bg-secondary/70 p-4 sm:p-5 dark:border-border dark:bg-secondary/60">
-          <ShieldCheck
+        <div className="flex h-full items-start gap-3.5 rounded-surface bg-surface p-5 sm:p-6">
+          <span
             aria-hidden="true"
-            className="mt-0.5 size-5 shrink-0 text-emerald-700 dark:text-emerald-300"
-          />
-          <div>
-            <h3 className="text-sm font-bold text-neutral-950 dark:text-white">
+            className="grid size-9 shrink-0 place-items-center rounded-control bg-brand-soft text-brand-text"
+          >
+            <ShieldCheck className="size-4" />
+          </span>
+          <div className="min-w-0">
+            <h2 className="text-subheading text-foreground">
               {copy.privacy.title}
-            </h3>
-            <p className="mt-1 text-sm leading-relaxed text-neutral-600 dark:text-neutral-300">
+            </h2>
+            <p className="mt-1.5 text-body leading-6 text-muted-foreground">
               {copy.privacy.body}
             </p>
           </div>
         </div>
 
-        <div className="flex gap-3 rounded-surface border border-neutral-200/80 bg-secondary/70 p-4 sm:p-5 dark:border-border dark:bg-secondary/60">
-          <Mountain
+        <div className="flex h-full items-start gap-3.5 rounded-surface bg-surface p-5 sm:p-6">
+          <span
             aria-hidden="true"
-            className="mt-0.5 size-5 shrink-0 text-neutral-600 dark:text-neutral-300"
-          />
-          <div>
-            <h3 className="text-sm font-bold text-neutral-950 dark:text-white">
+            className="grid size-9 shrink-0 place-items-center rounded-control bg-muted text-foreground"
+          >
+            <Mountain className="size-4" />
+          </span>
+          <div className="min-w-0">
+            <h2 className="text-subheading text-foreground">
               {copy.limitations.title}
-            </h3>
-            <p className="mt-1 text-sm leading-relaxed text-neutral-600 dark:text-neutral-300">
+            </h2>
+            <p className="mt-1.5 text-body leading-6 text-muted-foreground">
               {copy.limitations.body}
             </p>
           </div>
         </div>
       </div>
     </div>
+  );
+}
+
+function ViewerInfoSection({
+  id,
+  title,
+  description,
+  children,
+}: {
+  id?: string;
+  title: string;
+  description?: string;
+  children: ReactNode;
+}) {
+  return (
+    <section id={id} className="scroll-mt-24 space-y-6">
+      <div className="space-y-2.5">
+        <h2 className="font-display text-display font-semibold tracking-tight text-foreground sm:text-[1.75rem] sm:leading-9">
+          {title}
+        </h2>
+        {description ? (
+          <p className="max-w-3xl text-[15px] leading-7 text-muted-foreground">
+            {description}
+          </p>
+        ) : null}
+      </div>
+      {children}
+    </section>
   );
 }
 
@@ -646,103 +757,113 @@ export function FitFileViewerClient({ lang }: { lang: string }) {
           )}
         </section>
 
-        <ToolSection
+        <ViewerInfoSection
           id="about"
           title={copy.about.title}
           description={copy.about.description}
         >
-          <div className="grid border-y border-neutral-200 dark:border-border md:grid-cols-3">
+          <div className="grid gap-4 md:grid-cols-3">
             {copy.about.cards.map((card, index) => (
               <article
                 key={card.title}
-                className={cn(
-                  "py-5 md:px-5",
-                  index > 0 &&
-                    "border-t border-neutral-200 dark:border-border md:border-t-0 md:border-l",
-                  index === 0 && "md:pl-0",
-                  index === copy.about.cards.length - 1 && "md:pr-0",
-                )}
+                className="rounded-surface bg-surface p-6"
               >
-                <div className="font-mono text-xs font-semibold tabular-nums text-emerald-700 dark:text-emerald-300">
+                <div className="font-mono text-caption font-semibold tabular-nums text-brand-text">
                   0{index + 1}
                 </div>
-                <h3 className="mt-3 text-base font-bold text-neutral-950 dark:text-white">
+                <h3 className="mt-3 text-subheading text-foreground">
                   {card.title}
                 </h3>
-                <p className="mt-2 text-sm leading-relaxed text-neutral-600 dark:text-neutral-300">
+                <p className="mt-2 text-[15px] leading-7 text-muted-foreground">
                   {card.body}
                 </p>
               </article>
             ))}
           </div>
-        </ToolSection>
+        </ViewerInfoSection>
 
-        <ToolSection id="how-to" title={copy.howTo.title}>
-          <ol className="divide-y divide-neutral-200 border-y border-neutral-200 dark:divide-border dark:border-border">
+        <ViewerInfoSection id="how-to" title={copy.howTo.title}>
+          <ol className="divide-y divide-divider rounded-surface bg-surface px-6 py-1">
             {copy.howTo.steps.map((step, index) => (
               <li
                 key={step.title}
-                className="grid gap-3 py-5 sm:grid-cols-[3rem_14rem_minmax(0,1fr)] sm:items-baseline sm:gap-5"
+                className="grid gap-2 py-5 sm:grid-cols-[2.5rem_13rem_minmax(0,1fr)] sm:items-baseline sm:gap-6"
               >
-                <span className="font-mono text-xs font-bold tabular-nums text-emerald-700 dark:text-emerald-300">
+                <span className="font-mono text-caption font-semibold tabular-nums text-brand-text">
                   0{index + 1}
                 </span>
-                <h3 className="text-sm font-bold text-neutral-950 dark:text-white">
+                <h3 className="text-subheading text-foreground">
                   {step.title}
                 </h3>
-                <p className="text-sm leading-relaxed text-neutral-600 dark:text-neutral-300">
+                <p className="text-[15px] leading-7 text-muted-foreground">
                   {step.body}
                 </p>
               </li>
             ))}
           </ol>
-        </ToolSection>
+        </ViewerInfoSection>
 
-        <ToolFaqSection title={copy.faqTitle} items={[...copy.faq]} />
+        <ViewerInfoSection id="faq" title={copy.faqTitle}>
+          <div className="divide-y divide-divider border-y border-divider">
+            {copy.faq.map((item, idx) => (
+              <details key={`${idx}-${item.question}`} className="group py-4 sm:py-5">
+                <summary className="flex cursor-pointer list-none items-center justify-between gap-4 rounded-control text-subheading text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
+                  <span className="min-w-0">{item.question}</span>
+                  <Plus
+                    aria-hidden="true"
+                    className="size-4 shrink-0 text-muted-foreground transition-transform duration-200 group-open:rotate-45 group-open:text-foreground"
+                  />
+                </summary>
+                <p className="mt-3 max-w-3xl text-[15px] leading-7 text-muted-foreground">
+                  {item.answer}
+                </p>
+              </details>
+            ))}
+          </div>
+        </ViewerInfoSection>
 
-        <ToolSection title={copy.source.title}>
-          <div className="border-y border-neutral-200 py-5 dark:border-border">
-            <p className="text-sm leading-relaxed text-neutral-700 dark:text-neutral-300">
+        <ViewerInfoSection title={copy.source.title}>
+          <div className="rounded-surface bg-surface p-6">
+            <p className="max-w-3xl text-[15px] leading-7 text-muted-foreground">
               {copy.source.body}
             </p>
-            <div className="mt-4 flex flex-wrap items-center justify-between gap-4 text-sm">
-              <div className="flex flex-wrap gap-x-5 gap-y-2">
+            <div className="mt-5 flex flex-wrap items-center justify-between gap-4">
+              <div className="flex flex-wrap gap-x-6 gap-y-2">
                 <a
                   href="https://github.com/garmin/fit-javascript-sdk"
                   target="_blank"
                   rel="noreferrer"
-                  className="inline-flex min-h-9 items-center gap-2 font-semibold text-neutral-800 underline decoration-neutral-300 underline-offset-4 hover:text-emerald-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/50 dark:text-neutral-100 dark:decoration-neutral-600 dark:hover:text-emerald-300"
+                  className="inline-flex min-h-9 items-center gap-2 text-body font-semibold text-foreground underline decoration-divider underline-offset-4 transition-colors hover:text-brand-text focus-visible:rounded-control focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 >
                   <Github aria-hidden="true" className="size-4" />
                   {copy.source.githubLink}
                   <ExternalLink
                     aria-hidden="true"
-                    className="size-3.5 opacity-60"
+                    className="size-3.5 text-muted-foreground"
                   />
                 </a>
                 <a
                   href="https://developer.garmin.com/fit/"
                   target="_blank"
                   rel="noreferrer"
-                  className="inline-flex min-h-9 items-center gap-2 font-semibold text-neutral-800 underline decoration-neutral-300 underline-offset-4 hover:text-emerald-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/50 dark:text-neutral-100 dark:decoration-neutral-600 dark:hover:text-emerald-300"
+                  className="inline-flex min-h-9 items-center gap-2 text-body font-semibold text-foreground underline decoration-divider underline-offset-4 transition-colors hover:text-brand-text focus-visible:rounded-control focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 >
                   {copy.source.link}
                   <ExternalLink
                     aria-hidden="true"
-                    className="size-3.5 opacity-60"
+                    className="size-3.5 text-muted-foreground"
                   />
                 </a>
               </div>
-              <span className="text-xs text-neutral-500 dark:text-neutral-400">
+              <span className="text-caption text-muted-foreground">
                 {copy.source.updated}
               </span>
             </div>
           </div>
-        </ToolSection>
+        </ViewerInfoSection>
 
-        <ToolRelatedLinks
-          title={copy.related.title}
-          links={[
+        {(() => {
+          const relatedLinks = [
             ...(lang === "en"
               ? [
                   {
@@ -787,8 +908,40 @@ export function FitFileViewerClient({ lang }: { lang: string }) {
               href: withLocalePath(lang, "/tools"),
               label: copy.related.allTools,
             },
-          ]}
-        />
+          ];
+          return (
+            <ViewerInfoSection title={copy.related.title}>
+              <div
+                className={cn(
+                  "grid gap-3",
+                  relatedLinks.length % 3 === 0
+                    ? "sm:grid-cols-2 lg:grid-cols-3"
+                    : "sm:grid-cols-2",
+                )}
+              >
+                {relatedLinks.map((link) => (
+                  <TrackedLink
+                    key={link.href}
+                    href={link.href}
+                    eventName="related_tool_clicked"
+                    eventProperties={{
+                      href: link.href,
+                      label: link.label,
+                      location: "tool_related_links",
+                    }}
+                    className="group flex min-h-[4.25rem] items-center justify-between gap-4 rounded-card bg-surface px-5 py-4 text-body font-medium text-foreground transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  >
+                    <span className="min-w-0 leading-6">{link.label}</span>
+                    <ArrowRight
+                      aria-hidden="true"
+                      className="size-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:text-foreground"
+                    />
+                  </TrackedLink>
+                ))}
+              </div>
+            </ViewerInfoSection>
+          );
+        })()}
 
         <div className={layout.bleed}>
           <CalculatorPromo

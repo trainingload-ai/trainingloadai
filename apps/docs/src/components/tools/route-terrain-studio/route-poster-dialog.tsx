@@ -440,24 +440,24 @@ export function RoutePosterDialog({
       }}
       className={styles.posterDialog}
     >
-      <div className="flex max-h-[min(92dvh,58rem)] flex-col overflow-hidden rounded-surface border border-neutral-200 bg-white text-neutral-900 shadow-2xl dark:border-border dark:bg-neutral-950 dark:text-neutral-100">
-        <header className="flex items-center justify-between gap-4 border-b border-neutral-200 px-5 py-3.5 dark:border-border">
-          <h1 id={titleId} className="text-base font-black tracking-tight">
+      <div className="flex max-h-[min(92dvh,58rem)] flex-col overflow-hidden rounded-surface bg-card text-card-foreground shadow-popover">
+        <header className="flex items-center justify-between gap-4 border-b border-divider px-5 py-4 sm:px-6">
+          <h1 id={titleId} className="text-subheading font-semibold tracking-tight text-foreground">
             {labels.modalTitle}
           </h1>
           <button
             type="button"
             onClick={() => dialogRef.current?.close()}
             aria-label={labels.closeLabel}
-            className="inline-flex size-9 items-center justify-center rounded-compact border border-neutral-200 text-neutral-600 transition-colors hover:bg-neutral-100 hover:text-neutral-950 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1B2A3A]/60 dark:border-border dark:text-neutral-300 dark:hover:bg-white/10 dark:hover:text-white"
+            className="inline-flex size-9 items-center justify-center rounded-control bg-surface text-foreground transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
             <X aria-hidden="true" className="size-4" />
           </button>
         </header>
 
         <div className="grid min-h-0 flex-1 overflow-y-auto lg:grid-cols-[minmax(0,1fr)_23rem]">
-          {/* Preview stage */}
-          <div className="flex min-h-[20rem] items-center justify-center bg-[#DFE4E9] p-5 dark:bg-[#0A1118] sm:p-6 lg:min-h-[34rem]">
+          {/* Preview stage (distinct surface layer from controls column) */}
+          <div className="flex min-h-[20rem] items-center justify-center bg-surface p-5 sm:p-6 lg:min-h-[34rem]">
             <div
               ref={previewContainerRef}
               className="flex h-full max-h-[28rem] w-full items-center justify-center lg:max-h-[40rem]"
@@ -465,13 +465,13 @@ export function RoutePosterDialog({
           </div>
 
           {/* Controls sidebar */}
-          <div className="space-y-4 border-t border-neutral-200 p-5 dark:border-border lg:overflow-y-auto lg:border-l lg:border-t-0">
-            {/* 2-Style Theme Picker (Anime Cel & Manga Ink) */}
+          <div className="space-y-5 bg-card p-5 sm:p-6 lg:overflow-y-auto">
+            {/* 2-Style Theme Picker */}
             <div>
-              <span className="block text-[11px] font-bold uppercase tracking-[0.08em] text-neutral-500 dark:text-neutral-400">
+              <span className="block text-caption font-semibold text-muted-foreground">
                 {labels.themeLabel}
               </span>
-              <div className="mt-2 grid grid-cols-2 gap-1.5">
+              <div className="mt-2 grid grid-cols-2 gap-2">
                 {ROUTE_STUDIO_THEME_ORDER.map((id) => {
                   const active = themeId === id;
                   const t = resolveRouteStudioTheme(id, colorScheme);
@@ -482,21 +482,21 @@ export function RoutePosterDialog({
                       aria-pressed={active}
                       onClick={() => onThemeChange(id)}
                       className={cn(
-                        "flex items-center gap-2 rounded-compact border px-2.5 py-2 text-left text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1B2A3A]/60",
+                        "flex items-center gap-2 rounded-control px-3 py-2.5 text-left text-caption font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
                         active
-                          ? "border-[#1B2A3A] bg-[#1B2A3A]/[0.06] text-[#1B2A3A] dark:border-white dark:bg-white/10 dark:text-white"
-                          : "border-neutral-200 text-neutral-700 hover:bg-neutral-50 dark:border-border dark:text-neutral-300 dark:hover:bg-white/[0.04]",
+                          ? "bg-primary text-primary-foreground"
+                          : "bg-surface text-foreground hover:bg-muted",
                       )}
                     >
                       <span className="flex shrink-0 items-center -space-x-1">
                         <span
                           aria-hidden="true"
-                          className="size-3.5 rounded-full border border-black/20"
+                          className="size-3.5 rounded-full ring-1 ring-black/20"
                           style={{ backgroundColor: t.swatchBgHex }}
                         />
                         <span
                           aria-hidden="true"
-                          className="size-3.5 rounded-full border border-black/20"
+                          className="size-3.5 rounded-full ring-1 ring-black/20"
                           style={{ backgroundColor: t.swatchAccentHex }}
                         />
                       </span>
@@ -509,10 +509,10 @@ export function RoutePosterDialog({
 
             {/* Aspect ratio presets */}
             <div>
-              <span className="block text-[11px] font-bold uppercase tracking-[0.08em] text-neutral-500 dark:text-neutral-400">
+              <span className="block text-caption font-semibold text-muted-foreground">
                 {labels.aspectLabel}
               </span>
-              <div className="mt-2 grid grid-cols-3 gap-1.5">
+              <div className="mt-2 grid grid-cols-3 gap-2">
                 {ASPECT_OPTIONS.map((ratio) => {
                   const active = aspectRatio === ratio;
                   return (
@@ -522,16 +522,23 @@ export function RoutePosterDialog({
                       aria-pressed={active}
                       onClick={() => setAspectRatio(ratio)}
                       className={cn(
-                        "rounded-compact border px-2 py-2 text-center transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1B2A3A]/60",
+                        "rounded-control px-2 py-2.5 text-center transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
                         active
-                          ? "border-[#1B2A3A] bg-[#1B2A3A]/[0.06] text-[#1B2A3A] dark:border-white dark:bg-white/10 dark:text-white"
-                          : "border-neutral-200 text-neutral-700 hover:bg-neutral-50 dark:border-border dark:text-neutral-300 dark:hover:bg-white/[0.04]",
+                          ? "bg-primary text-primary-foreground"
+                          : "bg-surface text-foreground hover:bg-muted",
                       )}
                     >
-                      <span className="block font-mono text-xs font-bold">
+                      <span className="block font-mono text-caption font-semibold">
                         {ratio}
                       </span>
-                      <span className="mt-0.5 block text-[10px] text-neutral-500 dark:text-neutral-400">
+                      <span
+                        className={cn(
+                          "mt-0.5 block text-caption font-normal",
+                          active
+                            ? "text-primary-foreground/80"
+                            : "text-muted-foreground",
+                        )}
+                      >
                         {aspectLabels[ratio]}
                       </span>
                     </button>
@@ -545,12 +552,15 @@ export function RoutePosterDialog({
               <div className="flex items-center justify-between gap-2">
                 <label
                   htmlFor={trimInputId}
-                  className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.08em] text-neutral-500 dark:text-neutral-400"
+                  className={cn(
+                    styles.posterLabel,
+                    "inline-flex items-center gap-1.5 text-caption font-semibold text-muted-foreground",
+                  )}
                 >
                   <Shield aria-hidden="true" className="size-3.5" />
                   {labels.privacyTrimLabel}
                 </label>
-                <span className="font-mono text-xs font-semibold tabular-nums text-neutral-900 dark:text-white">
+                <span className="font-mono text-caption font-semibold tabular-nums text-foreground">
                   {labels.privacyTrimValue.replace(
                     "{meters}",
                     String(privacyTrimMeters),
@@ -574,17 +584,20 @@ export function RoutePosterDialog({
                 style={sliderVars}
                 className={cn(styles.rangeSlider, "mt-1")}
               />
-              <p className="text-[11px] leading-relaxed text-neutral-500 dark:text-neutral-400">
+              <p className="text-caption font-normal text-muted-foreground">
                 {labels.privacyTrimHint}
               </p>
             </div>
 
             {/* Editable Title & Subtitle */}
-            <div className="space-y-2.5">
+            <div className="space-y-3">
               <div>
                 <label
                   htmlFor={titleInputId}
-                  className="block text-[11px] font-bold uppercase tracking-[0.08em] text-neutral-500 dark:text-neutral-400"
+                  className={cn(
+                    styles.posterLabel,
+                    "block text-caption font-semibold text-muted-foreground",
+                  )}
                 >
                   {labels.titleLabel}
                 </label>
@@ -595,13 +608,19 @@ export function RoutePosterDialog({
                   value={title}
                   placeholder={labels.titlePlaceholder}
                   onChange={(event) => setTitle(event.target.value)}
-                  className="mt-1 h-9 w-full rounded-compact border border-neutral-300 bg-white px-3 text-sm text-neutral-950 outline-none focus-visible:border-[#1B2A3A] focus-visible:ring-2 focus-visible:ring-[#1B2A3A]/20 dark:border-border dark:bg-neutral-900 dark:text-white"
+                  className={cn(
+                    styles.posterInput,
+                    "mt-1.5 h-10 w-full rounded-control border-0 px-3 text-body text-foreground placeholder:text-muted-foreground outline-none transition focus-visible:ring-2 focus-visible:ring-ring",
+                  )}
                 />
               </div>
               <div>
                 <label
                   htmlFor={subtitleInputId}
-                  className="block text-[11px] font-bold uppercase tracking-[0.08em] text-neutral-500 dark:text-neutral-400"
+                  className={cn(
+                    styles.posterLabel,
+                    "block text-caption font-semibold text-muted-foreground",
+                  )}
                 >
                   {labels.subtitleLabel}
                 </label>
@@ -612,7 +631,10 @@ export function RoutePosterDialog({
                   value={subtitle}
                   placeholder={labels.subtitlePlaceholder}
                   onChange={(event) => setSubtitle(event.target.value)}
-                  className="mt-1 h-9 w-full rounded-compact border border-neutral-300 bg-white px-3 text-sm text-neutral-950 outline-none focus-visible:border-[#1B2A3A] focus-visible:ring-2 focus-visible:ring-[#1B2A3A]/20 dark:border-border dark:bg-neutral-900 dark:text-white"
+                  className={cn(
+                    styles.posterInput,
+                    "mt-1.5 h-10 w-full rounded-control border-0 px-3 text-body text-foreground placeholder:text-muted-foreground outline-none transition focus-visible:ring-2 focus-visible:ring-ring",
+                  )}
                 />
               </div>
             </div>
@@ -621,14 +643,14 @@ export function RoutePosterDialog({
             {availableStats.length > 0 ? (
               <div>
                 <div className="flex items-baseline justify-between gap-2">
-                  <span className="text-[11px] font-bold uppercase tracking-[0.08em] text-neutral-500 dark:text-neutral-400">
+                  <span className="text-caption font-semibold text-muted-foreground">
                     {labels.statsLabel}
                   </span>
-                  <span className="text-[11px] text-neutral-500 dark:text-neutral-400">
+                  <span className="text-caption font-normal text-muted-foreground">
                     {labels.statsLimitHint}
                   </span>
                 </div>
-                <div className="mt-1.5 flex flex-wrap gap-1.5">
+                <div className="mt-2 flex flex-wrap gap-1.5">
                   {availableStats.map((stat) => {
                     const checked = selectedStatKeys.includes(stat.key);
                     const disabled = !checked && selectedStatKeys.length >= 4;
@@ -640,10 +662,12 @@ export function RoutePosterDialog({
                         disabled={disabled}
                         onClick={() => toggleStat(stat.key)}
                         className={cn(
-                          "rounded-xs border px-2.5 py-1 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1B2A3A]/60 disabled:cursor-not-allowed disabled:opacity-45",
+                          "rounded-control px-3 py-1.5 text-caption font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
                           checked
-                            ? "border-[#1B2A3A] bg-[#1B2A3A] text-white dark:border-white dark:bg-white dark:text-neutral-950"
-                            : "border-neutral-200 bg-white text-neutral-700 hover:bg-neutral-50 dark:border-border dark:bg-neutral-900 dark:text-neutral-300",
+                            ? "bg-primary text-primary-foreground"
+                            : disabled
+                              ? "cursor-not-allowed bg-surface text-muted-foreground"
+                              : "bg-surface text-foreground hover:bg-muted",
                         )}
                       >
                         {stat.label}
@@ -662,7 +686,7 @@ export function RoutePosterDialog({
                 disabled={isExporting}
                 aria-busy={isExporting}
                 onClick={handleDownload}
-                className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-compact bg-[#1B2A3A] px-4 text-sm font-bold text-white transition-colors hover:bg-[#273B50] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1B2A3A] focus-visible:ring-offset-2 disabled:opacity-60 dark:bg-white dark:text-neutral-950 dark:hover:bg-neutral-200"
+                className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-control bg-primary px-4 text-body font-semibold text-primary-foreground transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card disabled:opacity-60"
               >
                 {isExporting ? (
                   <Loader2 aria-hidden="true" className="size-4 animate-spin" />

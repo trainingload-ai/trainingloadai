@@ -324,10 +324,10 @@ export function RouteElevationProfile({
 
   return (
     <div className="pt-1">
-      {/* Crisp editorial header strip matching Vert view.png */}
-      <div className="flex flex-wrap items-center justify-between gap-2 pb-1.5 font-mono text-[11px]">
-        <div className="flex flex-wrap items-center gap-2 text-neutral-500 dark:text-neutral-400">
-          <span className="font-semibold uppercase tracking-[0.08em] text-[#1B2A3A] dark:text-neutral-200">
+      {/* Crisp editorial header strip */}
+      <div className="flex flex-wrap items-center justify-between gap-2 pb-2 font-mono text-caption">
+        <div className="flex flex-wrap items-center gap-2 text-muted-foreground">
+          <span className="font-sans text-caption font-semibold text-foreground">
             {labels.title}
           </span>
           {projected.elevationAvailable ? (
@@ -339,7 +339,7 @@ export function RouteElevationProfile({
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5">
-          <span className="font-medium tabular-nums text-[#1B2A3A] dark:text-neutral-100">
+          <span className="font-medium tabular-nums text-foreground">
             {readoutTokens.join(" · ")}
           </span>
 
@@ -347,7 +347,7 @@ export function RouteElevationProfile({
             <div
               role="group"
               aria-label={labels.overlayLabel}
-              className="inline-flex items-center rounded-xs border border-neutral-200 bg-neutral-100/70 p-0.5 dark:border-border dark:bg-white/[0.04]"
+              className="inline-flex items-center gap-0.5 rounded-control bg-muted p-0.5"
             >
               {overlayOptions.map((item) => {
                 const active = overlayMode === item.mode;
@@ -358,10 +358,10 @@ export function RouteElevationProfile({
                     aria-pressed={active}
                     onClick={() => onOverlayChange(item.mode)}
                     className={cn(
-                      "rounded-xs px-2 py-0.5 font-sans text-[10px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1B2A3A]/50",
+                      "rounded-compact px-2.5 py-1 font-sans text-caption font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
                       active
-                        ? "bg-white text-[#1B2A3A] shadow-xs dark:bg-neutral-800 dark:text-white"
-                        : "text-neutral-500 hover:text-neutral-900 dark:text-neutral-400 dark:hover:text-white",
+                        ? "bg-primary text-primary-foreground"
+                        : "text-muted-foreground hover:text-foreground",
                     )}
                   >
                     {item.label}
@@ -383,7 +383,7 @@ export function RouteElevationProfile({
         aria-valuenow={activeIndex}
         aria-valuetext={sliderValueText}
         onKeyDown={handleKeyDown}
-        className="rounded-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1B2A3A]/60 dark:focus-visible:ring-white/50"
+        className="rounded-control focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
       >
         <svg
           ref={svgRef}
@@ -394,16 +394,17 @@ export function RouteElevationProfile({
           onPointerUp={handlePointerUp}
           onPointerCancel={handlePointerUp}
         >
-          {/* Subtle base paper strip */}
+          {/* Subtle base strip */}
           <rect
             x={PAD_LEFT}
             y={PAD_TOP}
             width={PLOT_W}
             height={PLOT_H}
-            className="fill-[#EEF1F5]/75 dark:fill-white/[0.03]"
+            rx={6}
+            className="fill-card"
           />
 
-          {/* Shaded numbered climb columns (matching Vert view.png) */}
+          {/* Shaded numbered climb columns */}
           {climbs.map((climb) => {
             const x1 = xForDistance(climb.startDistanceM);
             const x2 = xForDistance(climb.endDistanceM);
@@ -415,13 +416,13 @@ export function RouteElevationProfile({
                   y={PAD_TOP}
                   width={w}
                   height={PLOT_H}
-                  className="fill-[#1B2A3A]/[0.07] dark:fill-white/[0.07]"
+                  className="fill-foreground/[0.06]"
                 />
                 <text
                   x={x1 + 5}
                   y={PAD_TOP + 12}
                   textAnchor="start"
-                  className="fill-[#5B6875] font-mono text-[10px] font-semibold dark:fill-neutral-400"
+                  className="fill-muted-foreground font-mono text-[11px] font-semibold"
                 >
                   {climb.id}
                 </text>
@@ -429,18 +430,18 @@ export function RouteElevationProfile({
             );
           })}
 
-          {/* Crisp monochrome ink fill (~11% ink) & 2px elevation stroke */}
+          {/* Crisp monochrome ink fill & 2px elevation stroke */}
           {areaPath ? (
             <path
               d={areaPath}
-              className="fill-[#1B2A3A]/[0.11] dark:fill-white/[0.12]"
+              className="fill-foreground/[0.11]"
             />
           ) : null}
           {linePath ? (
             <path
               d={linePath}
               fill="none"
-              className="stroke-[#1B2A3A] dark:stroke-neutral-200"
+              className="stroke-foreground"
               strokeWidth="1.9"
               strokeLinejoin="round"
             />
@@ -451,15 +452,19 @@ export function RouteElevationProfile({
             <path
               d={overlayPath}
               fill="none"
-              stroke={overlayMode === "heartRate" ? "#C2410C" : "#3B6E8C"}
-              strokeWidth="1.4"
-              strokeOpacity="0.82"
+              stroke={
+                overlayMode === "heartRate"
+                  ? "var(--chart-danger)"
+                  : "var(--chart-fitness)"
+              }
+              strokeWidth="1.5"
+              strokeOpacity="0.88"
               strokeDasharray="4 2.5"
               strokeLinejoin="round"
             />
           ) : null}
 
-          {/* Sharp vermilion vertical scrub line + white-ringed dot */}
+          {/* Sharp accent vertical scrub line + ringed dot */}
           <line
             x1={activeX}
             x2={activeX}
@@ -473,7 +478,7 @@ export function RouteElevationProfile({
             cy={activeY}
             r="4.8"
             fill={accentHex}
-            stroke="#FFFFFF"
+            stroke="var(--card)"
             strokeWidth="2.2"
           />
 
@@ -490,7 +495,7 @@ export function RouteElevationProfile({
                     ? "end"
                     : "middle"
               }
-              className="fill-[#64717F] font-mono text-[10px] dark:fill-neutral-400"
+              className="fill-muted-foreground font-mono text-[11px]"
             >
               {tick.label}
             </text>

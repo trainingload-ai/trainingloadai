@@ -377,29 +377,20 @@ export function RouteTerrainCanvas({
 
   if (webglFailed) {
     return (
-      <div className="grid min-h-[380px] place-items-center rounded-compact border border-dashed border-neutral-300 bg-neutral-50 p-6 text-center text-sm text-neutral-500 dark:border-border dark:bg-white/[0.02] dark:text-neutral-400">
+      <div className="grid min-h-[380px] place-items-center rounded-card bg-surface p-6 text-center text-body text-muted-foreground">
         {labels.webglUnavailable}
       </div>
     );
   }
 
-  const hudSurfaceClass = theme.isDark
-    ? "border-white/12 bg-zinc-900/85 text-zinc-100 shadow-sm"
-    : "border-[#1B2A3A]/14 bg-white/90 text-[#1B2A3A] shadow-sm";
-  const iconButtonClass = theme.isDark
-    ? "border-white/14 bg-zinc-900/88 text-zinc-100 hover:bg-zinc-800 shadow-sm"
-    : "border-[#1B2A3A]/16 bg-white/92 text-[#1B2A3A] hover:bg-white shadow-sm";
+  const hudSurfaceClass =
+    "bg-popover/92 text-popover-foreground shadow-popover backdrop-blur-md";
+  const iconButtonClass =
+    "bg-popover/92 text-popover-foreground hover:bg-popover shadow-popover backdrop-blur-md";
 
   return (
     <div
-      className={cn(
-        "relative overflow-hidden border-b transition-colors",
-        theme.isDark
-          ? "border-white/10"
-          : themeId === "mangaInk"
-            ? "border-[#111318]"
-            : "border-[#1E2E42]/16",
-      )}
+      className="relative overflow-hidden transition-colors"
       style={{ backgroundColor: theme.canvasBgHex }}
     >
       <div
@@ -410,18 +401,18 @@ export function RouteTerrainCanvas({
       />
 
       {/* Responsive floating top HUD bar: legend on left, at most 3 compact action pills on right */}
-      <div className="pointer-events-none absolute inset-x-3 top-3 z-10 flex flex-wrap items-start justify-between gap-2">
+      <div className="pointer-events-none absolute inset-x-2.5 top-2.5 z-10 flex flex-wrap items-start justify-between gap-2 sm:inset-x-3 sm:top-3">
         <div className="flex flex-wrap items-center gap-1.5">
           <div
             className={cn(
-              "flex flex-wrap items-center gap-x-2.5 gap-y-1 rounded-xs border px-2.5 py-1.5 font-mono text-[11px] font-medium backdrop-blur-xs",
+              "flex flex-wrap items-center gap-x-2.5 gap-y-1 rounded-control px-3 py-1.5 font-mono text-caption font-medium",
               hudSurfaceClass,
             )}
           >
             <span className="inline-flex items-center gap-1.5">
               <span
                 aria-hidden="true"
-                className="inline-block size-2.5 rounded-full border-2 border-white bg-emerald-500 ring-1 ring-black/25 dark:ring-white/30"
+                className="inline-block size-2.5 rounded-full border-2 border-white bg-brand ring-1 ring-black/25 dark:ring-white/30"
               />
               {labels.markerStartFinish}
             </span>
@@ -437,23 +428,23 @@ export function RouteTerrainCanvas({
               </span>
             ) : null}
 
-            <span className="tabular-nums opacity-80">
+            <span className="tabular-nums text-muted-foreground">
               {labels.exaggerationBadge.replace(
                 "{scale}",
                 exaggeration.toFixed(1),
               )}
             </span>
 
-            <span className="inline-flex items-center gap-1 opacity-75">
+            <span className="inline-flex items-center gap-1 text-muted-foreground">
               <span
                 aria-hidden="true"
                 className={cn(
                   "size-1.5 rounded-full",
                   isLoadingDem
-                    ? "animate-pulse bg-amber-500 motion-reduce:animate-none"
+                    ? "animate-pulse bg-warning motion-reduce:animate-none"
                     : heightfield.source === "terrarium"
-                      ? "bg-emerald-500"
-                      : "bg-neutral-400",
+                      ? "bg-brand"
+                      : "bg-muted-foreground",
                 )}
               />
               {isLoadingDem
@@ -480,7 +471,7 @@ export function RouteTerrainCanvas({
       {showMetricBar && metricScale ? (
         <div
           className={cn(
-            "pointer-events-none absolute bottom-3 left-3 z-10 flex items-center gap-2 rounded-xs border px-2.5 py-1.5 font-mono text-[11px] font-medium backdrop-blur-xs",
+            "pointer-events-none absolute bottom-3 left-3 z-10 flex items-center gap-2 rounded-control px-3 py-1.5 font-mono text-caption font-medium",
             hudSurfaceClass,
           )}
         >
@@ -505,7 +496,7 @@ export function RouteTerrainCanvas({
               </span>
             </>
           ) : (
-            <span className="opacity-80">
+            <span className="text-muted-foreground">
               {metricScale.available
                 ? `${labels.legendUniform}${legendLowFormatted ? ` · ${legendLowFormatted}` : ""}`
                 : labels.legendUnavailable}
@@ -522,7 +513,7 @@ export function RouteTerrainCanvas({
           aria-label={labels.resetView}
           title={labels.resetView}
           className={cn(
-            "inline-flex size-9 items-center justify-center rounded-xs border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F05A28]/60",
+            "inline-flex size-9 items-center justify-center rounded-control transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
             iconButtonClass,
           )}
         >
@@ -536,7 +527,7 @@ export function RouteTerrainCanvas({
           aria-pressed={viewMode === "topDown2d"}
           title={labels.toggle2d3d}
           className={cn(
-            "inline-flex size-9 items-center justify-center rounded-xs border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F05A28]/60",
+            "inline-flex size-9 items-center justify-center rounded-control transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
             iconButtonClass,
           )}
         >

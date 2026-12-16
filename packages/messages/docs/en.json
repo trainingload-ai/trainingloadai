@@ -13146,7 +13146,7 @@
       },
       "limitations": {
         "title": "Local 3D terrain, charts & poster rendering",
-        "body": "3D terrain, telemetry charts, and share posters are rendered locally in your browser. Your FIT file and exact coordinates stay on-device; optional public elevation tiles may be fetched by coarse tile coordinates with automatic local fallback."
+        "body": "3D terrain, telemetry charts, and posters render locally in your browser. Optional public elevation tiles load by coarse region with offline fallback."
       },
       "empty": {
         "title": "Drop a .fit file to begin",

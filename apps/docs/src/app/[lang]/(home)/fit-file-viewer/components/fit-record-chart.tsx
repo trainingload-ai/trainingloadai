@@ -71,7 +71,7 @@ function metricDefinitions(
       key: "pace",
       label: r.paceMetric,
       unit: "min/km",
-      color: "#059669",
+      color: "var(--chart-recovery)",
       reversed: true,
       value: (point) =>
         point.speedMps === undefined
@@ -84,7 +84,7 @@ function metricDefinitions(
       key: "speed",
       label: r.speedMetric,
       unit: "km/h",
-      color: "#059669",
+      color: "var(--chart-planned)",
       value: (point) =>
         point.speedMps === undefined
           ? undefined
@@ -96,7 +96,7 @@ function metricDefinitions(
       key: "altitude",
       label: r.elevationMetric,
       unit: "m",
-      color: "#2563eb",
+      color: "var(--chart-fitness)",
       value: (point) => point.altitudeM,
       format: (value) => `${value.toFixed(1)} m`,
       tick: (value) => Math.round(value).toString(),
@@ -105,7 +105,7 @@ function metricDefinitions(
       key: "heartRate",
       label: r.heartRateMetric,
       unit: "bpm",
-      color: "#e11d48",
+      color: "var(--chart-danger)",
       value: (point) => point.heartRateBpm,
       format: (value) => `${Math.round(value)} bpm`,
       tick: (value) => Math.round(value).toString(),
@@ -114,7 +114,7 @@ function metricDefinitions(
       key: "power",
       label: r.powerMetric,
       unit: "W",
-      color: "#d97706",
+      color: "var(--chart-form)",
       value: (point) => point.powerW,
       format: (value) => `${Math.round(value)} W`,
       tick: (value) => Math.round(value).toString(),
@@ -123,7 +123,7 @@ function metricDefinitions(
       key: "cadence",
       label: r.cadenceMetric,
       unit: "rpm",
-      color: "#7c3aed",
+      color: "var(--chart-actual)",
       value: (point) => point.cadenceRpm,
       format: (value) => `${value.toFixed(1)} rpm`,
       tick: (value) => Math.round(value).toString(),
@@ -132,7 +132,7 @@ function metricDefinitions(
       key: "grade",
       label: r.gradeMetric,
       unit: "%",
-      color: "#c2410c",
+      color: "var(--chart-warning)",
       value: (point) => point.gradePercent,
       format: (value) => `${value.toFixed(1)}%`,
       tick: (value) => `${Math.round(value)}%`,
@@ -141,7 +141,7 @@ function metricDefinitions(
       key: "temperature",
       label: r.temperatureMetric,
       unit: "°C",
-      color: "#0891b2",
+      color: "var(--chart-fatigue)",
       value: (point) => point.temperatureC,
       format: (value) => `${value.toFixed(1)} °C`,
       tick: (value) => Math.round(value).toString(),
@@ -257,13 +257,13 @@ export function FitRecordChart({
 
   if (!activeMetric || data.length < 2) {
     return (
-      <section className="grid min-h-80 place-items-center rounded-compact border border-dashed border-neutral-300 bg-neutral-50/50 p-8 text-center dark:border-border dark:bg-white/[0.025]">
+      <section className="grid min-h-80 place-items-center rounded-card bg-surface p-8 text-center">
         <div>
           <ChartNoAxesCombined
             aria-hidden="true"
-            className="mx-auto size-5 text-neutral-400"
+            className="mx-auto size-5 text-muted-foreground"
           />
-          <p className="mt-3 text-sm text-neutral-500 dark:text-neutral-400">
+          <p className="mt-3 text-body text-muted-foreground">
             {r.chartUnavailable}
           </p>
         </div>
@@ -283,15 +283,15 @@ export function FitRecordChart({
             <div className="flex flex-wrap items-baseline gap-2">
               <h3
                 id="fit-chart-title"
-                className="text-sm font-bold text-neutral-950 dark:text-white"
+                className="text-subheading text-foreground"
               >
                 {r.chartTitle}
               </h3>
-              <span className="font-mono text-xs text-neutral-500 dark:text-neutral-400">
+              <span className="font-mono text-caption text-muted-foreground">
                 {activeMetric.label} · {activeMetric.unit}
               </span>
             </div>
-            <p className="mt-1 text-xs leading-relaxed text-neutral-500 dark:text-neutral-400 sm:text-sm">
+            <p className="mt-1 text-body leading-6 text-muted-foreground">
               {r.chartDescription}
             </p>
           </div>
@@ -300,7 +300,7 @@ export function FitRecordChart({
             <div
               role="group"
               aria-label={r.horizontalAxis}
-              className="inline-flex h-9 shrink-0 items-center self-start rounded-compact bg-neutral-100 p-1 dark:bg-white/[0.06]"
+              className="inline-flex h-9 shrink-0 items-center gap-0.5 self-start rounded-control bg-surface p-1"
             >
               {axes.map((axis) => {
                 const active = axis === activeAxis;
@@ -311,10 +311,10 @@ export function FitRecordChart({
                     aria-pressed={active}
                     onClick={() => setSelectedAxis(axis)}
                     className={cn(
-                      "inline-flex h-7 items-center rounded-[5px] px-3 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/50",
+                      "inline-flex h-7 items-center rounded-compact px-3 text-caption font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
                       active
-                        ? "bg-white font-semibold text-neutral-950 shadow-xs dark:bg-white dark:text-neutral-950"
-                        : "text-neutral-600 hover:text-neutral-950 dark:text-neutral-300 dark:hover:text-white",
+                        ? "bg-primary font-semibold text-primary-foreground"
+                        : "text-muted-foreground hover:text-foreground",
                     )}
                   >
                     {axisLabel(axis, r)}
@@ -329,7 +329,7 @@ export function FitRecordChart({
         <div
           role="group"
           aria-label={r.metric}
-          className="inline-flex flex-wrap items-center gap-1 self-start rounded-compact bg-neutral-100 p-1 dark:bg-white/[0.06]"
+          className="inline-flex flex-wrap items-center gap-1 self-start rounded-control bg-surface p-1"
         >
           {metrics.map((metric) => {
             const active = metric.key === activeMetric.key;
@@ -340,10 +340,10 @@ export function FitRecordChart({
                 aria-pressed={active}
                 onClick={() => setSelectedMetric(metric.key)}
                 className={cn(
-                  "inline-flex h-7 items-center gap-1.5 rounded-[5px] px-2.5 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/50",
+                  "inline-flex h-7 items-center gap-1.5 rounded-compact px-2.5 text-caption font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
                   active
-                    ? "bg-white font-semibold text-neutral-950 shadow-xs dark:bg-white dark:text-neutral-950"
-                    : "text-neutral-600 hover:text-neutral-950 dark:text-neutral-300 dark:hover:text-white",
+                    ? "bg-primary font-semibold text-primary-foreground"
+                    : "text-muted-foreground hover:text-foreground",
                 )}
               >
                 <span
@@ -358,10 +358,10 @@ export function FitRecordChart({
         </div>
       </div>
 
-      <div className="rounded-compact border border-neutral-200 bg-neutral-50/35 px-2 py-3 dark:border-border dark:bg-white/[0.02] sm:px-4 sm:py-4">
+      <div className="rounded-card bg-surface px-2 py-4 sm:px-5 sm:py-5">
         <ChartContainer
           config={chartConfig}
-          className="h-[280px] w-full min-w-0 text-neutral-500 sm:h-[360px]"
+          className="h-[280px] w-full min-w-0 text-muted-foreground sm:h-[360px]"
           initialDimension={{ width: 900, height: 360 }}
           aria-label={`${r.chartTitle}: ${activeMetric.label}`}
         >
@@ -369,11 +369,12 @@ export function FitRecordChart({
             data={data}
             margin={{ top: 8, right: 12, left: 0, bottom: 0 }}
           >
-            <CartesianGrid vertical={false} stroke="var(--border)" />
+            <CartesianGrid vertical={false} stroke="var(--chart-grid)" />
             <XAxis
               dataKey="x"
               axisLine={false}
               tickLine={false}
+              tick={{ fill: "var(--muted-foreground)", fontSize: 12 }}
               minTickGap={36}
               tickFormatter={(value: number) =>
                 formatAxisValue(activeAxis, value)
@@ -382,13 +383,14 @@ export function FitRecordChart({
             <YAxis
               axisLine={false}
               tickLine={false}
+              tick={{ fill: "var(--muted-foreground)", fontSize: 12 }}
               width={56}
               reversed={activeMetric.reversed}
               domain={["auto", "auto"]}
               tickFormatter={activeMetric.tick}
             />
             <ChartTooltip
-              cursor={{ stroke: "var(--border)", strokeDasharray: "3 3" }}
+              cursor={{ stroke: "var(--divider)", strokeDasharray: "3 3" }}
               content={
                 <ChartTooltipContent
                   labelFormatter={(_, payload) => {
@@ -426,7 +428,7 @@ export function FitRecordChart({
       </div>
 
       {stats ? (
-        <dl className="grid grid-cols-3 divide-x divide-neutral-200 rounded-compact border border-neutral-200 bg-white py-3 text-center dark:divide-border dark:border-border dark:bg-card">
+        <dl className="grid grid-cols-3 divide-x divide-divider rounded-card bg-surface py-3.5 text-center">
           {(
             [
               [r.minimum, stats.minimum],
@@ -435,10 +437,10 @@ export function FitRecordChart({
             ] as const
           ).map(([label, value]) => (
             <div key={label} className="min-w-0 px-2 sm:px-4">
-              <dt className="truncate text-[11px] font-semibold text-neutral-500 dark:text-neutral-400">
+              <dt className="truncate text-caption text-muted-foreground">
                 {label}
               </dt>
-              <dd className="mt-1 truncate font-mono text-xs font-bold tabular-nums text-neutral-950 dark:text-white sm:text-sm">
+              <dd className="mt-1 truncate font-mono text-body font-semibold tabular-nums text-foreground">
                 {activeMetric.format(value)}
               </dd>
             </div>

@@ -13226,7 +13226,7 @@
       },
       "limitations": {
         "title": "Rendering locale di terreno 3D, grafici e poster",
-        "body": "Terreno 3D, grafici di telemetria e poster vengono renderizzati localmente nel browser. Il file FIT e le coordinate esatte restano sul dispositivo; eventuali tile pubblici di elevazione vengono richiesti solo per indice approssimativo con fallback locale automatico."
+        "body": "Terreno 3D, grafici e poster vengono renderizzati in locale. Eventuali tile pubblici di elevazione si caricano per area con fallback offline."
       },
       "empty": {
         "title": "Trascina un file .fit per iniziare",

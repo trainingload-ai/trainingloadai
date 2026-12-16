@@ -15,7 +15,7 @@ const RouteTerrainStudio = dynamic(
   {
     ssr: false,
     loading: () => (
-      <div className="h-[460px] animate-pulse rounded-compact border border-neutral-200 bg-neutral-100 motion-reduce:animate-none dark:border-border dark:bg-white/[0.035] sm:h-[620px]" />
+      <div className="h-[460px] animate-pulse rounded-card bg-surface motion-reduce:animate-none sm:h-[620px]" />
     ),
   },
 );
@@ -43,16 +43,16 @@ export function FitRoutePanel({
 
   if (!track || track.points.length < 2) {
     return (
-      <section className="grid min-h-80 place-items-center rounded-compact border border-dashed border-neutral-300 bg-neutral-50/50 p-8 text-center dark:border-border dark:bg-white/[0.02]">
+      <section className="grid min-h-80 place-items-center rounded-card bg-surface p-8 text-center">
         <div className="max-w-md">
           <MapIcon
             aria-hidden="true"
-            className="mx-auto size-6 text-neutral-400"
+            className="mx-auto size-6 text-muted-foreground"
           />
-          <h3 className="mt-3 text-sm font-bold text-neutral-950 dark:text-white">
+          <h3 className="mt-3 text-subheading text-foreground">
             {r.mapUnavailable}
           </h3>
-          <p className="mt-1.5 text-sm leading-relaxed text-neutral-500 dark:text-neutral-400">
+          <p className="mt-1.5 text-body leading-6 text-muted-foreground">
             {r.mapDescription}
           </p>
         </div>
@@ -66,29 +66,29 @@ export function FitRoutePanel({
         <div className="max-w-2xl">
           <h3
             id="fit-route-heading"
-            className="text-sm font-bold text-neutral-950 dark:text-white"
+            className="text-subheading text-foreground"
           >
             {r.mapTitle}
           </h3>
-          <p className="mt-1 text-sm leading-relaxed text-neutral-500 dark:text-neutral-400">
+          <p className="mt-1 text-body leading-6 text-muted-foreground">
             {r.mapDescription}
           </p>
         </div>
-        <dl className="flex gap-5 text-xs">
+        <dl className="flex gap-5 text-caption">
           <div>
-            <dt className="text-neutral-500 dark:text-neutral-400">
+            <dt className="text-muted-foreground">
               {r.routePoints}
             </dt>
-            <dd className="mt-1 font-mono font-semibold tabular-nums text-neutral-900 dark:text-neutral-100">
+            <dd className="mt-1 font-mono text-body font-semibold tabular-nums text-foreground">
               {new Intl.NumberFormat(lang).format(track.points.length)}
             </dd>
           </div>
           <div>
-            <dt className="flex items-center gap-1 text-neutral-500 dark:text-neutral-400">
+            <dt className="flex items-center gap-1 text-muted-foreground">
               <Mountain aria-hidden="true" className="size-3.5" />
               {r.elevationRange}
             </dt>
-            <dd className="mt-1 font-mono font-semibold tabular-nums text-neutral-900 dark:text-neutral-100">
+            <dd className="mt-1 font-mono text-body font-semibold tabular-nums text-foreground">
               {elevationRange(model, lang, r.unknown)}
             </dd>
           </div>

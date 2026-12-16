@@ -13226,7 +13226,7 @@
       },
       "limitations": {
         "title": "Rendu local 3D, graphiques et affiches",
-        "body": "Le relief 3D, les graphiques de télémétrie et les affiches sont rendus localement dans votre navigateur. Votre fichier FIT et vos coordonnées exactes restent sur l’appareil ; des tuiles d’altitude publiques peuvent être chargées par index grossier avec repli local automatique."
+        "body": "Le relief 3D, les graphiques et les affiches sont rendus localement. Des tuiles d’altitude publiques se chargent par zone avec repli hors ligne."
       },
       "empty": {
         "title": "Déposez un fichier .fit pour commencer",

@@ -274,7 +274,7 @@ export function RouteTerrainStudio({
 
   if (!projected || !activeHeightfield) {
     return (
-      <div className="grid min-h-80 place-items-center rounded-compact border border-dashed border-neutral-300 bg-neutral-50/60 p-8 text-center text-sm text-neutral-500 dark:border-border dark:bg-white/[0.02] dark:text-neutral-400">
+      <div className="grid min-h-80 place-items-center rounded-card bg-surface p-8 text-center text-body text-muted-foreground">
         {t("unavailable")}
       </div>
     );
@@ -319,22 +319,15 @@ export function RouteTerrainStudio({
   const activeEndpoint =
     activeColorMode !== "route" ? legendEndpoints[activeColorMode] : null;
 
-  // Light/dark adaptive floating glass HUD styling
-  const pillBaseClass = theme.isDark
-    ? "border-white/12 bg-zinc-900/85 text-zinc-100 hover:bg-zinc-800 shadow-sm"
-    : "border-[#1B2A3A]/16 bg-white/92 text-[#1B2A3A] hover:bg-white shadow-sm";
-  const popoverPanelClass = theme.isDark
-    ? cn(
-        styles.hudDarkSurface,
-        "border border-white/14 bg-zinc-900/95 text-zinc-100 shadow-lg backdrop-blur-md",
-      )
-    : cn(
-        styles.hudLightSurface,
-        "border border-[#1B2A3A]/15 bg-white/96 text-[#1B2A3A] shadow-lg backdrop-blur-md",
-      );
-  const posterPillClass = theme.isDark
-    ? "border-white/15 bg-zinc-100 text-zinc-950 hover:bg-white shadow-sm"
-    : "border-[#1B2A3A] bg-[#1B2A3A] text-white hover:bg-[#273B50] shadow-sm";
+  // Scheme A borderless floating HUD styling using semantic zinc tokens
+  const pillBaseClass =
+    "bg-popover/92 text-popover-foreground hover:bg-popover shadow-popover backdrop-blur-md";
+  const popoverPanelClass = cn(
+    theme.isDark ? styles.hudDarkSurface : styles.hudLightSurface,
+    "bg-popover/96 text-popover-foreground shadow-popover backdrop-blur-md",
+  );
+  const posterPillClass =
+    "bg-primary text-primary-foreground hover:opacity-90 shadow-popover";
 
   const topLeftClimbsControl =
     showClimbsPopover && climbs.length > 0 ? (
@@ -345,19 +338,19 @@ export function RouteTerrainStudio({
           popoverTarget={climbsPopoverId}
           aria-expanded={climbsOpen}
           className={cn(
-            "inline-flex h-8 items-center gap-1.5 rounded-xs border px-2.5 text-[11px] font-semibold backdrop-blur-xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F05A28]/60",
+            "inline-flex h-8 items-center gap-1.5 rounded-control px-3 text-caption font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
             pillBaseClass,
           )}
         >
-          <Mountain aria-hidden="true" className="size-3.5 opacity-80" />
+          <Mountain aria-hidden="true" className="size-3.5 text-muted-foreground" />
           <span>{t("sidebar.climbsTitle")}</span>
-          <span className="font-mono text-[10px] opacity-75">
+          <span className="font-mono text-caption text-muted-foreground">
             {climbs.length}
           </span>
           <ChevronDown
             aria-hidden="true"
             className={cn(
-              "size-3 opacity-70 transition-transform",
+              "size-3.5 text-muted-foreground transition-transform",
               climbsOpen && "rotate-180",
             )}
           />
@@ -370,8 +363,8 @@ export function RouteTerrainStudio({
           onToggle={handleClimbsToggle}
           className={cn(styles.floatingPopover, styles.floatingPopoverStart)}
         >
-          <div className={cn("w-60 rounded-xs p-2", popoverPanelClass)}>
-            <div className="px-2 pb-1.5 font-mono text-[10px] font-bold uppercase tracking-[0.1em] opacity-65">
+          <div className={cn("w-60 rounded-popover p-2", popoverPanelClass)}>
+            <div className="px-2 pb-1.5 text-caption font-semibold text-muted-foreground">
               {t("sidebar.climbsTitle")}
             </div>
             <ul className="space-y-1">
@@ -388,25 +381,20 @@ export function RouteTerrainStudio({
                         setScrubIndex(climb.endIndex);
                         climbsPopoverRef.current?.hidePopover?.();
                       }}
-                      className={cn(
-                        "flex w-full items-baseline justify-between gap-2 rounded-xs px-2 py-1.5 text-left font-mono text-[11px] transition-colors",
-                        theme.isDark
-                          ? "hover:bg-white/10"
-                          : "hover:bg-[#E6EAEE]/70",
-                      )}
+                      className="flex w-full items-baseline justify-between gap-2 rounded-control px-2.5 py-1.5 text-left font-mono text-caption text-foreground transition-colors hover:bg-muted"
                     >
                       <span className="min-w-0">
-                        <span className="mr-1.5 font-bold">{climb.id}</span>
-                        <span className="tabular-nums opacity-85">
+                        <span className="mr-1.5 font-semibold">{climb.id}</span>
+                        <span className="tabular-nums text-muted-foreground">
                           {startKm}→{endKm} km
                         </span>
                         {isSteepest ? (
-                          <span className="ml-1.5 text-[9px] font-bold uppercase tracking-wider text-[#F05A28]">
+                          <span className="ml-1.5 text-caption font-semibold text-warning">
                             {t("sidebar.steepest")}
                           </span>
                         ) : null}
                       </span>
-                      <span className="shrink-0 font-bold tabular-nums">
+                      <span className="shrink-0 font-semibold tabular-nums">
                         +{climb.gainM} m
                       </span>
                     </button>
@@ -421,7 +409,7 @@ export function RouteTerrainStudio({
 
   const topRightControls = (
     <>
-      {/* 1. Style ▾ (2 Signature Japanese Themes + Vertical Exaggeration slider tucked inside) */}
+      {/* 1. Style ▾ (2 Signature Themes + Vertical Exaggeration slider tucked inside) */}
       <button
         ref={styleTriggerRef}
         type="button"
@@ -429,19 +417,19 @@ export function RouteTerrainStudio({
         aria-expanded={styleOpen}
         aria-label={`${t("controls.themeLabel")}: ${themeLabels[themeId]}`}
         className={cn(
-          "inline-flex h-8 items-center gap-1.5 rounded-xs border px-2.5 text-[11px] font-semibold backdrop-blur-xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F05A28]/60",
+          "inline-flex h-8 items-center gap-1.5 rounded-control px-2.5 text-caption font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
           pillBaseClass,
         )}
       >
         <span className="flex shrink-0 items-center -space-x-1">
           <span
             aria-hidden="true"
-            className="size-2.5 rounded-full border border-black/25"
+            className="size-2.5 rounded-full ring-1 ring-black/20"
             style={{ backgroundColor: theme.swatchBgHex }}
           />
           <span
             aria-hidden="true"
-            className="size-2.5 rounded-full border border-black/25"
+            className="size-2.5 rounded-full ring-1 ring-black/20"
             style={{ backgroundColor: theme.swatchAccentHex }}
           />
         </span>
@@ -449,7 +437,7 @@ export function RouteTerrainStudio({
         <ChevronDown
           aria-hidden="true"
           className={cn(
-            "size-3.5 opacity-70 transition-transform",
+            "size-3.5 text-muted-foreground transition-transform",
             styleOpen && "rotate-180",
           )}
         />
@@ -462,8 +450,8 @@ export function RouteTerrainStudio({
         onToggle={handleStyleToggle}
         className={styles.floatingPopover}
       >
-        <div className={cn("w-56 rounded-xs p-2", popoverPanelClass)}>
-          <div className="px-2 pb-1.5 font-mono text-[10px] font-bold uppercase tracking-[0.1em] opacity-65">
+        <div className={cn("w-56 rounded-popover p-2", popoverPanelClass)}>
+          <div className="px-2 pb-1.5 text-caption font-semibold text-muted-foreground">
             {t("controls.themeLabel")}
           </div>
           <div
@@ -481,26 +469,22 @@ export function RouteTerrainStudio({
                   aria-pressed={active}
                   onClick={() => setThemeId(id)}
                   className={cn(
-                    "flex w-full items-center justify-between gap-2 rounded-xs px-2 py-1.5 text-left text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F05A28]/60",
+                    "flex w-full items-center justify-between gap-2 rounded-control px-2.5 py-2 text-left text-caption font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
                     active
-                      ? theme.isDark
-                        ? "bg-white/14 text-white"
-                        : "bg-[#1B2A3A]/10 text-[#1B2A3A]"
-                      : theme.isDark
-                        ? "text-zinc-200 hover:bg-white/8"
-                        : "text-[#1B2A3A]/85 hover:bg-[#1B2A3A]/6",
+                      ? "bg-muted text-foreground"
+                      : "text-foreground/85 hover:bg-muted/70 hover:text-foreground",
                   )}
                 >
                   <span className="flex min-w-0 items-center gap-2">
                     <span className="flex shrink-0 items-center -space-x-1">
                       <span
                         aria-hidden="true"
-                        className="size-3 rounded-full border border-black/25"
+                        className="size-3 rounded-full ring-1 ring-black/20"
                         style={{ backgroundColor: meta.swatchBgHex }}
                       />
                       <span
                         aria-hidden="true"
-                        className="size-3 rounded-full border border-black/25"
+                        className="size-3 rounded-full ring-1 ring-black/20"
                         style={{ backgroundColor: meta.swatchAccentHex }}
                       />
                     </span>
@@ -509,7 +493,7 @@ export function RouteTerrainStudio({
                   {active ? (
                     <Check
                       aria-hidden="true"
-                      className="size-3.5 shrink-0 opacity-90"
+                      className="size-3.5 shrink-0 text-foreground"
                     />
                   ) : null}
                 </button>
@@ -518,17 +502,12 @@ export function RouteTerrainStudio({
           </div>
 
           {/* Vertical exaggeration slider tucked cleanly inside Style popover */}
-          <div
-            className={cn(
-              "mt-2 border-t px-2 pt-2.5",
-              theme.isDark ? "border-white/12" : "border-[#1B2A3A]/12",
-            )}
-          >
-            <div className="flex items-center justify-between gap-2 text-[11px]">
-              <label htmlFor={exaggerationId} className="font-medium opacity-85">
+          <div className="mt-2 border-t border-divider px-2 pt-2.5">
+            <div className="flex items-center justify-between gap-2 text-caption">
+              <label htmlFor={exaggerationId} className="font-medium text-muted-foreground">
                 {t("controls.reliefLabel")}
               </label>
-              <span className="font-mono font-semibold tabular-nums">
+              <span className="font-mono font-semibold tabular-nums text-foreground">
                 {clampedExaggeration.toFixed(1)}×
               </span>
             </div>
@@ -558,7 +537,7 @@ export function RouteTerrainStudio({
             aria-expanded={colorOpen}
             aria-label={`${t("controls.colorByLabel")}: ${colorModeLabels[activeColorMode]}`}
             className={cn(
-              "inline-flex h-8 items-center gap-1.5 rounded-xs border px-2.5 text-[11px] font-semibold backdrop-blur-xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F05A28]/60",
+              "inline-flex h-8 items-center gap-1.5 rounded-control px-2.5 text-caption font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
               pillBaseClass,
             )}
           >
@@ -576,7 +555,7 @@ export function RouteTerrainStudio({
             <ChevronDown
               aria-hidden="true"
               className={cn(
-                "size-3.5 opacity-70 transition-transform",
+                "size-3.5 text-muted-foreground transition-transform",
                 colorOpen && "rotate-180",
               )}
             />
@@ -589,8 +568,8 @@ export function RouteTerrainStudio({
             onToggle={handleColorToggle}
             className={styles.floatingPopover}
           >
-            <div className={cn("w-44 rounded-xs p-2", popoverPanelClass)}>
-              <div className="px-2 pb-1.5 font-mono text-[10px] font-bold uppercase tracking-[0.1em] opacity-65">
+            <div className={cn("w-44 rounded-popover p-2", popoverPanelClass)}>
+              <div className="px-2 pb-1.5 text-caption font-semibold text-muted-foreground">
                 {t("controls.colorByLabel")}
               </div>
               <div
@@ -610,21 +589,17 @@ export function RouteTerrainStudio({
                         colorPopoverRef.current?.hidePopover?.();
                       }}
                       className={cn(
-                        "flex w-full items-center justify-between gap-2 rounded-xs px-2 py-1.5 text-left text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F05A28]/60",
+                        "flex w-full items-center justify-between gap-2 rounded-control px-2.5 py-2 text-left text-caption font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
                         active
-                          ? theme.isDark
-                            ? "bg-white/14 text-white"
-                            : "bg-[#1B2A3A]/10 text-[#1B2A3A]"
-                          : theme.isDark
-                            ? "text-zinc-200 hover:bg-white/8"
-                            : "text-[#1B2A3A]/85 hover:bg-[#1B2A3A]/6",
+                          ? "bg-muted text-foreground"
+                          : "text-foreground/85 hover:bg-muted/70 hover:text-foreground",
                       )}
                     >
                       <span>{colorModeLabels[mode]}</span>
                       {active ? (
                         <Check
                           aria-hidden="true"
-                          className="size-3.5 shrink-0 opacity-90"
+                          className="size-3.5 shrink-0 text-foreground"
                         />
                       ) : null}
                     </button>
@@ -642,7 +617,7 @@ export function RouteTerrainStudio({
           type="button"
           onClick={handleOpenPoster}
           className={cn(
-            "inline-flex h-8 items-center gap-1.5 rounded-xs border px-3 text-[11px] font-bold tracking-wide transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F05A28]/60",
+            "inline-flex h-8 items-center gap-1.5 rounded-control px-3 text-caption font-semibold transition-opacity focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
             posterPillClass,
           )}
         >
@@ -656,7 +631,7 @@ export function RouteTerrainStudio({
   return (
     <div
       className={cn(
-        "overflow-hidden rounded-compact border border-[#1B2A3A]/14 bg-white dark:border-border dark:bg-card",
+        "overflow-hidden rounded-card bg-surface",
         className,
       )}
     >
@@ -706,7 +681,7 @@ export function RouteTerrainStudio({
       />
 
       {/* Full-Width Compact Elevation & Telemetry Scrubber */}
-      <div className="px-4 py-3 sm:px-5">
+      <div className="bg-surface px-4 py-3.5 sm:px-5">
         <RouteElevationProfile
           projected={projected}
           climbs={climbs}
