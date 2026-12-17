@@ -2959,7 +2959,18 @@
         "empty": "Enter a record to create your threshold scorecard.",
         "also": "Also",
         "switchZones": "Switch zones",
-        "evidence": "Method and evidence"
+        "evidence": "Method and evidence",
+        "lt2Kpi": "LT2 · Anaerobic Threshold",
+        "lthrKpi": "LTHR · Threshold HR",
+        "lt1Kpi": "LT1 · Zone 2 Ceiling",
+        "lthrEmpty": "Add LTHR for bpm",
+        "lt2PaceEmpty": "Add pace (optional)",
+        "z2Ceiling": "Z2 ceiling {value} bpm",
+        "copyZones": "Copy zones table",
+        "zonesCopied": "Zones copied",
+        "copyFailed": "Copy failed",
+        "copyLinkLabel": "Copy share link",
+        "zonesTableCaption": "Lactate threshold training zones"
       },
       "source": {
         "label": "Data source",
@@ -2992,7 +3003,58 @@
           "PACE": "Check the time range. This segment needs valid, increasing distance data.",
           "HEART_RATE": "Select at least 20 minutes with 95% heart-rate coverage. Gaps longer than 10 seconds are not filled.",
           "POWER": "Select at least 20 minutes with 95% power coverage. Gaps longer than 10 seconds are not filled."
+        },
+        "autoDetected": "Auto-detected best threshold effort ({start}–{end} min). Adjust range below if needed."
+      },
+      "optionalLthr": {
+        "label": "LTHR (optional)",
+        "placeholder": "e.g. 172"
+      },
+      "optionalPace": {
+        "labelKm": "LT2 pace (optional)",
+        "labelMi": "LT2 pace (optional)",
+        "placeholderKm": "e.g. 4:22",
+        "placeholderMi": "e.g. 7:02"
+      },
+      "zoneTable": {
+        "modelLabel": "Zone model",
+        "models": {
+          "fiveZone": "5-Zone (Garmin / Friel)",
+          "threeZone": "3-Zone Polarized"
+        },
+        "headers": {
+          "zone": "Zone",
+          "heartRate": "Heart rate (%LTHR)",
+          "pace": "Pace",
+          "power": "Power (%FTP)",
+          "purpose": "Training purpose"
+        },
+        "names": {
+          "recovery": "Recovery",
+          "aerobic": "Aerobic (LT1)",
+          "tempo": "Tempo",
+          "threshold": "Threshold (LT2)",
+          "vo2max": "VO₂max",
+          "lowIntensity": "Low intensity (≤ LT1)",
+          "moderate": "Tempo / Threshold (LT1–LT2)",
+          "highIntensity": "High intensity (≥ LT2)"
+        },
+        "purposes": {
+          "recovery": "Active recovery & warm-up",
+          "aerobic": "Aerobic base, fat oxidation & Zone 2 endurance",
+          "tempo": "Aerobic stamina & steady marathon pace",
+          "threshold": "Lactate clearance & sustained cruise intervals",
+          "vo2max": "Maximal aerobic power & short intervals",
+          "lowIntensity": "~80% of volume: easy aerobic base below LT1",
+          "moderate": "Controlled marathon & tempo work between LT1 and LT2",
+          "highIntensity": "~20% of volume: threshold intervals & VO₂max above LT2"
         }
+      },
+      "relay": {
+        "label": "Next step",
+        "zone2": "Check precise Zone 2 HR",
+        "lactateCurve": "Plot blood lactate curve",
+        "racePredictor": "Predict race finish times"
       }
     }
   },

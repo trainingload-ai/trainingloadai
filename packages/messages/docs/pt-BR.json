@@ -3024,7 +3024,18 @@
         "empty": "Informe um registro para gerar seu cartão de limiar.",
         "also": "Também",
         "switchZones": "Trocar zonas",
-        "evidence": "Método e evidências"
+        "evidence": "Método e evidências",
+        "lt2Kpi": "LT2 · Limiar anaeróbico",
+        "lthrKpi": "LTHR · FC de limiar",
+        "lt1Kpi": "LT1 · Teto da Zona 2",
+        "lthrEmpty": "Informe LTHR para bpm",
+        "lt2PaceEmpty": "Adicionar ritmo (opcional)",
+        "z2Ceiling": "Teto Z2 {value} bpm",
+        "copyZones": "Copiar tabela de zonas",
+        "zonesCopied": "Zonas copiadas",
+        "copyFailed": "Falha ao copiar",
+        "copyLinkLabel": "Copiar link",
+        "zonesTableCaption": "Zonas de treino pelo limiar de lactato"
       },
       "source": {
         "label": "Fonte dos dados",
@@ -3057,7 +3068,58 @@
           "PACE": "Verifique o intervalo de tempo. Este segmento precisa de dados válidos e crescentes de distância.",
           "HEART_RATE": "Selecione pelo menos 20 minutos com 95% de cobertura de frequência cardíaca. Lacunas acima de 10 segundos não são preenchidas.",
           "POWER": "Selecione pelo menos 20 minutos com 95% de cobertura de potência. Lacunas acima de 10 segundos não são preenchidas."
+        },
+        "autoDetected": "Melhor esforço de limiar detectado automaticamente ({start}–{end} min). Ajuste o intervalo abaixo se quiser."
+      },
+      "optionalLthr": {
+        "label": "LTHR (opcional)",
+        "placeholder": "ex.: 172"
+      },
+      "optionalPace": {
+        "labelKm": "Ritmo LT2 (opcional)",
+        "labelMi": "Ritmo LT2 (opcional)",
+        "placeholderKm": "ex.: 4:22",
+        "placeholderMi": "ex.: 7:02"
+      },
+      "zoneTable": {
+        "modelLabel": "Modelo de zonas",
+        "models": {
+          "fiveZone": "5 zonas (Garmin / Friel)",
+          "threeZone": "3 zonas polarizado"
+        },
+        "headers": {
+          "zone": "Zona",
+          "heartRate": "Frequência cardíaca (%LTHR)",
+          "pace": "Ritmo",
+          "power": "Potência (%FTP)",
+          "purpose": "Objetivo"
+        },
+        "names": {
+          "recovery": "Recuperação",
+          "aerobic": "Aeróbico (LT1)",
+          "tempo": "Tempo",
+          "threshold": "Limiar (LT2)",
+          "vo2max": "VO₂máx",
+          "lowIntensity": "Baixa intensidade (≤ LT1)",
+          "moderate": "Tempo / Limiar (LT1–LT2)",
+          "highIntensity": "Alta intensidade (≥ LT2)"
+        },
+        "purposes": {
+          "recovery": "Recuperação ativa e aquecimento",
+          "aerobic": "Base aeróbica, oxidação de gordura e resistência Zona 2",
+          "tempo": "Resistência sustentada e ritmo de maratona",
+          "threshold": "Remoção de lactato e intervalos no limiar",
+          "vo2max": "Potência aeróbica máxima e tiros curtos",
+          "lowIntensity": "~80% do volume: base aeróbica leve abaixo do LT1",
+          "moderate": "Treino tempo e maratona controlado entre LT1 e LT2",
+          "highIntensity": "~20% do volume: limiar e VO₂máx acima do LT2"
         }
+      },
+      "relay": {
+        "label": "Próximo passo",
+        "zone2": "Calcular FC precisa da Zona 2",
+        "lactateCurve": "Traçar curva de lactato",
+        "racePredictor": "Prever tempos de prova"
       }
     }
   },

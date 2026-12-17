@@ -3024,7 +3024,18 @@
         "empty": "Inserisci un dato per creare la tua scheda della soglia.",
         "also": "Inoltre",
         "switchZones": "Cambia zone",
-        "evidence": "Metodo ed evidenze"
+        "evidence": "Metodo ed evidenze",
+        "lt2Kpi": "LT2 · Soglia anaerobica",
+        "lthrKpi": "LTHR · FC di soglia",
+        "lt1Kpi": "LT1 · Limite Zona 2",
+        "lthrEmpty": "Inserisci LTHR per bpm",
+        "lt2PaceEmpty": "Aggiungi passo (opzionale)",
+        "z2Ceiling": "Limite Z2 {value} bpm",
+        "copyZones": "Copia tabella zone",
+        "zonesCopied": "Zone copiate",
+        "copyFailed": "Copia non riuscita",
+        "copyLinkLabel": "Copia link",
+        "zonesTableCaption": "Zone di allenamento alla soglia del lattato"
       },
       "source": {
         "label": "Fonte dati",
@@ -3057,7 +3068,58 @@
           "PACE": "Controlla l’intervallo temporale. Questo segmento richiede dati di distanza validi e crescenti.",
           "HEART_RATE": "Seleziona almeno 20 minuti con il 95% di copertura della frequenza cardiaca. I vuoti oltre 10 secondi non vengono colmati.",
           "POWER": "Seleziona almeno 20 minuti con il 95% di copertura della potenza. I vuoti oltre 10 secondi non vengono colmati."
+        },
+        "autoDetected": "Miglior sforzo di soglia rilevato automaticamente ({start}–{end} min). Regola l’intervallo sotto se necessario."
+      },
+      "optionalLthr": {
+        "label": "LTHR (opzionale)",
+        "placeholder": "es. 172"
+      },
+      "optionalPace": {
+        "labelKm": "Passo LT2 (opzionale)",
+        "labelMi": "Passo LT2 (opzionale)",
+        "placeholderKm": "es. 4:22",
+        "placeholderMi": "es. 7:02"
+      },
+      "zoneTable": {
+        "modelLabel": "Modello di zone",
+        "models": {
+          "fiveZone": "5 zone (Garmin / Friel)",
+          "threeZone": "3 zone polarizzato"
+        },
+        "headers": {
+          "zone": "Zona",
+          "heartRate": "Frequenza cardiaca (%LTHR)",
+          "pace": "Passo",
+          "power": "Potenza (%FTP)",
+          "purpose": "Obiettivo"
+        },
+        "names": {
+          "recovery": "Recupero",
+          "aerobic": "Aerobico (LT1)",
+          "tempo": "Tempo",
+          "threshold": "Soglia (LT2)",
+          "vo2max": "VO₂max",
+          "lowIntensity": "Bassa intensità (≤ LT1)",
+          "moderate": "Tempo / Soglia (LT1–LT2)",
+          "highIntensity": "Alta intensità (≥ LT2)"
+        },
+        "purposes": {
+          "recovery": "Recupero attivo e riscaldamento",
+          "aerobic": "Base aerobica, ossidazione lipidica e resistenza Zona 2",
+          "tempo": "Tenuta aerobica e ritmo maratona costante",
+          "threshold": "Smaltimento del lattato e ripetute in soglia",
+          "vo2max": "Massima potenza aerobica e intervalli brevi",
+          "lowIntensity": "~80% del volume: base aerobica facile sotto LT1",
+          "moderate": "Lavoro medio e maratona controllato tra LT1 e LT2",
+          "highIntensity": "~20% del volume: ripetute di soglia e VO₂max oltre LT2"
         }
+      },
+      "relay": {
+        "label": "Passo successivo",
+        "zone2": "Calcola la FC precisa in Zona 2",
+        "lactateCurve": "Traccia la curva del lattato",
+        "racePredictor": "Stima i tempi di gara"
       }
     }
   },

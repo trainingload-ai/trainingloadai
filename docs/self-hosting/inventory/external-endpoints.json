@@ -1580,7 +1580,7 @@
       "references": [
         {
           "file": "apps/docs/src/app/[lang]/(home)/lactate-threshold-calculator/page.tsx",
-          "line": 542
+          "line": 484
         },
         {
           "file": "apps/server/src/fitness-calculation/fitness-methods.ts",
@@ -2278,7 +2278,7 @@
       "references": [
         {
           "file": "apps/docs/src/app/[lang]/(home)/lactate-threshold-calculator/page.tsx",
-          "line": 549
+          "line": 491
         }
       ],
       "capability": "web-asset-or-tooling",
@@ -3828,11 +3828,11 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/lactate-threshold-calculator/page.tsx",
-          "line": 131
+          "line": 123
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/lactate-threshold-calculator/page.tsx",
-          "line": 184
+          "line": 176
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/marathon-training-plan/page.tsx",

@@ -3024,7 +3024,18 @@
         "empty": "Introduce un registro para crear tu tarjeta de umbral.",
         "also": "También",
         "switchZones": "Cambiar zonas",
-        "evidence": "Método y fundamento"
+        "evidence": "Método y fundamento",
+        "lt2Kpi": "LT2 · Umbral anaeróbico",
+        "lthrKpi": "LTHR · FC de umbral",
+        "lt1Kpi": "LT1 · Techo Zona 2",
+        "lthrEmpty": "Añade LTHR para bpm",
+        "lt2PaceEmpty": "Añade ritmo (opcional)",
+        "z2Ceiling": "Techo Z2 {value} bpm",
+        "copyZones": "Copiar tabla de zonas",
+        "zonesCopied": "Zonas copiadas",
+        "copyFailed": "Error al copiar",
+        "copyLinkLabel": "Copiar enlace",
+        "zonesTableCaption": "Zonas de entrenamiento por umbral de lactato"
       },
       "source": {
         "label": "Fuente de datos",
@@ -3057,7 +3068,58 @@
           "PACE": "Revisa el intervalo de tiempo. Este segmento necesita datos de distancia válidos y crecientes.",
           "HEART_RATE": "Selecciona al menos 20 minutos con un 95 % de cobertura de frecuencia cardíaca. Los huecos de más de 10 segundos no se rellenan.",
           "POWER": "Selecciona al menos 20 minutos con un 95 % de cobertura de potencia. Los huecos de más de 10 segundos no se rellenan."
+        },
+        "autoDetected": "Mejor esfuerzo de umbral detectado automáticamente ({start}–{end} min). Ajusta el rango abajo si lo necesitas."
+      },
+      "optionalLthr": {
+        "label": "LTHR (opcional)",
+        "placeholder": "p. ej. 172"
+      },
+      "optionalPace": {
+        "labelKm": "Ritmo LT2 (opcional)",
+        "labelMi": "Ritmo LT2 (opcional)",
+        "placeholderKm": "p. ej. 4:22",
+        "placeholderMi": "p. ej. 7:02"
+      },
+      "zoneTable": {
+        "modelLabel": "Modelo de zonas",
+        "models": {
+          "fiveZone": "5 zonas (Garmin / Friel)",
+          "threeZone": "3 zonas polarizado"
+        },
+        "headers": {
+          "zone": "Zona",
+          "heartRate": "Frecuencia cardíaca (%LTHR)",
+          "pace": "Ritmo",
+          "power": "Potencia (%FTP)",
+          "purpose": "Propósito"
+        },
+        "names": {
+          "recovery": "Recuperación",
+          "aerobic": "Aeróbico (LT1)",
+          "tempo": "Tempo",
+          "threshold": "Umbral (LT2)",
+          "vo2max": "VO₂max",
+          "lowIntensity": "Baja intensidad (≤ LT1)",
+          "moderate": "Tempo / Umbral (LT1–LT2)",
+          "highIntensity": "Alta intensidad (≥ LT2)"
+        },
+        "purposes": {
+          "recovery": "Recuperación activa y calentamiento",
+          "aerobic": "Base aeróbica, oxidación de grasas y resistencia Zona 2",
+          "tempo": "Resistencia sostenida y ritmo de maratón",
+          "threshold": "Aclaramiento de lactato e intervalos de umbral",
+          "vo2max": "Potencia aeróbica máxima e intervalos cortos",
+          "lowIntensity": "~80 % del volumen: base aeróbica suave bajo LT1",
+          "moderate": "Trabajo tempo y maratón controlado entre LT1 y LT2",
+          "highIntensity": "~20 % del volumen: series de umbral y VO₂max sobre LT2"
         }
+      },
+      "relay": {
+        "label": "Siguiente paso",
+        "zone2": "Calcular FC exacta de Zona 2",
+        "lactateCurve": "Graficar curva de lactato",
+        "racePredictor": "Predecir tiempos de carrera"
       }
     }
   },

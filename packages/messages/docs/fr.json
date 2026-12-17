@@ -3024,7 +3024,18 @@
         "empty": "Saisissez vos données pour créer votre fiche de seuil.",
         "also": "Également",
         "switchZones": "Changer de zones",
-        "evidence": "Méthode et données"
+        "evidence": "Méthode et données",
+        "lt2Kpi": "LT2 · Seuil anaérobie",
+        "lthrKpi": "LTHR · FC au seuil",
+        "lt1Kpi": "LT1 · Plafond Zone 2",
+        "lthrEmpty": "Ajouter LTHR pour bpm",
+        "lt2PaceEmpty": "Ajouter allure (optionnel)",
+        "z2Ceiling": "Plafond Z2 {value} bpm",
+        "copyZones": "Copier les zones",
+        "zonesCopied": "Zones copiées",
+        "copyFailed": "Échec de la copie",
+        "copyLinkLabel": "Copier le lien",
+        "zonesTableCaption": "Zones d’entraînement au seuil lactique"
       },
       "source": {
         "label": "Source des données",
@@ -3057,7 +3068,58 @@
           "PACE": "Vérifiez la plage horaire. Ce segment nécessite des données de distance valides et croissantes.",
           "HEART_RATE": "Sélectionnez au moins 20 minutes avec 95 % de couverture cardiaque. Les coupures de plus de 10 secondes ne sont pas comblées.",
           "POWER": "Sélectionnez au moins 20 minutes avec 95 % de couverture de puissance. Les coupures de plus de 10 secondes ne sont pas comblées."
+        },
+        "autoDetected": "Meilleur effort au seuil détecté automatiquement ({start}–{end} min). Ajustez ci-dessous si besoin."
+      },
+      "optionalLthr": {
+        "label": "FCSA / LTHR (optionnel)",
+        "placeholder": "ex. 172"
+      },
+      "optionalPace": {
+        "labelKm": "Allure LT2 (optionnel)",
+        "labelMi": "Allure LT2 (optionnel)",
+        "placeholderKm": "ex. 4:22",
+        "placeholderMi": "ex. 7:02"
+      },
+      "zoneTable": {
+        "modelLabel": "Modèle de zones",
+        "models": {
+          "fiveZone": "5 zones (Garmin / Friel)",
+          "threeZone": "3 zones polarisé"
+        },
+        "headers": {
+          "zone": "Zone",
+          "heartRate": "Fréquence cardiaque (%LTHR)",
+          "pace": "Allure",
+          "power": "Puissance (%FTP)",
+          "purpose": "Objectif"
+        },
+        "names": {
+          "recovery": "Récupération",
+          "aerobic": "Aérobie (LT1)",
+          "tempo": "Tempo",
+          "threshold": "Seuil (LT2)",
+          "vo2max": "VO₂max",
+          "lowIntensity": "Basse intensité (≤ LT1)",
+          "moderate": "Tempo / Seuil (LT1–LT2)",
+          "highIntensity": "Haute intensité (≥ LT2)"
+        },
+        "purposes": {
+          "recovery": "Récupération active & échauffement",
+          "aerobic": "Base aérobie, oxydation des lipides & endurance Zone 2",
+          "tempo": "Endurance soutenue & allure marathon",
+          "threshold": "Clairance du lactate & intervalles au seuil",
+          "vo2max": "Puissance aérobie maximale & fractionné court",
+          "lowIntensity": "~80 % du volume : base aérobie facile sous LT1",
+          "moderate": "Travail tempo et marathon contrôlé entre LT1 et LT2",
+          "highIntensity": "~20 % du volume : seuil et VO₂max au-dessus de LT2"
         }
+      },
+      "relay": {
+        "label": "Étape suivante",
+        "zone2": "Calculer la FC Zone 2 précise",
+        "lactateCurve": "Tracer une courbe de lactate",
+        "racePredictor": "Prédire vos temps de course"
       }
     }
   },

@@ -123,6 +123,13 @@ describe("zone 2 shared inputs", () => {
     });
   });
 
+  it("switches to lthr mode when only ?lthr is passed from sibling tools", () => {
+    expect(readZone2Inputs({ lthr: "172" })).toMatchObject({
+      method: "lthr",
+      lthr: "172",
+    });
+  });
+
   it("round-trips max and resting heart rate for Karvonen HRR", () => {
     const state = {
       ...EMPTY_ZONE2_INPUTS,

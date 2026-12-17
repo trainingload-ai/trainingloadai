@@ -2,7 +2,6 @@ import { ScrollableRegion } from "@/components/ScrollableRegion";
 import { i18n } from "@/lib/i18n";
 import { ToolFaqList, ToolFaqItem } from "@/components/ToolPageLayout";
 import type { Metadata } from "next";
-import Image from "next/image";
 import type { ReactNode } from "react";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { optimizeSeoText } from "@/lib/seo-metadata";
@@ -77,13 +76,6 @@ function readProtocolRows(raw: unknown): ProtocolRow[] {
       typeof (row as ProtocolRow).bestFor === "string" &&
       typeof (row as ProtocolRow).risk === "string" &&
       typeof (row as ProtocolRow).notes === "string",
-  );
-}
-
-function readProof(raw: unknown): string[] {
-  if (!Array.isArray(raw)) return [];
-  return raw.filter(
-    (item): item is string => typeof item === "string" && item.length > 0,
   );
 }
 
@@ -206,9 +198,6 @@ export default async function LactateThresholdCalculatorPage({
     jump: Record<string, string>;
     related: string;
   };
-  const phoneLocale = ["en", "zh", "zh-hant", "ja"].includes(lang)
-    ? lang
-    : "en";
 
   const pageUrl = `${siteUrl}${prefix}/lactate-threshold-calculator`;
   const appId = schemaId(pageUrl, "app");
@@ -314,81 +303,34 @@ export default async function LactateThresholdCalculatorPage({
       />
       <div className={styles.shell}>
         <div className={styles.stack}>
-          <LactateThresholdCalculatorClient
-            hero={
-              <div>
-                <p className={styles.kicker}>{ui.badge}</p>
-                <h1 className={styles.heroTitle}>{tPage("title")}</h1>
-                <p className={styles.heroSubtitle}>{tPage("subtitle")}</p>
-                <ul className={styles.proofList}>
-                  {readProof(tPage.raw("proof")).map((item) => (
-                    <li key={item}>{item}</li>
-                  ))}
-                </ul>
-                <div className={styles.heroProduct}>
-                  <div className={styles.heroDevices}>
-                    <div className={styles.heroPhone}>
-                      <Image
-                        src={`/ftp-calculator/recording-${phoneLocale}.png`}
-                        alt={tPage("heroProduct.phoneAlt")}
-                        width={786}
-                        height={1704}
-                        sizes="172px"
-                        loading="eager"
-                        fetchPriority="high"
-                        decoding="async"
-                      />
-                    </div>
-                  </div>
-                  <div className={styles.heroProductCopy}>
-                    <p className={styles.kicker}>Trainingload.ai</p>
-                    <h2>{tPage("heroProduct.title")}</h2>
-                    <p>{tPage("heroProduct.body")}</p>
-                    <ul>
-                      {readProof(tPage.raw("heroProduct.benefits")).map(
-                        (item) => (
-                          <li key={item}>{item}</li>
-                        ),
-                      )}
-                    </ul>
-                    <TrackedLink
-                      href={`${prefix}/ai-coach`}
-                      eventName="related_tool_clicked"
-                      eventProperties={{
-                        href: `${prefix}/ai-coach`,
-                        location: "lactate_threshold_calculator_hero",
-                      }}
-                      className={styles.heroProductLink}
-                    >
-                      {tPage("heroProduct.cta")}{" "}
-                      <span aria-hidden="true">→</span>
-                    </TrackedLink>
-                  </div>
-                </div>
-                <nav aria-label="On this page" className={styles.jumpList}>
-                  {(
-                    [
-                      ["#calculator", ui.jump.calculator],
-                      ["#result", ui.jump.result],
-                      [
-                        "#what-is-lactate-threshold",
-                        definitionFaq?.question ?? ui.jump.explained,
-                      ],
-                      ["#explained", ui.jump.explained],
-                      ["#pace-chart", ui.jump.chart],
-                      ["#protocols", ui.jump.protocols],
-                      ["#workouts", ui.jump.workouts],
-                      ["#faq", ui.jump.faq],
-                    ] as const
-                  ).map(([href, label]) => (
-                    <a key={href} href={href} className={styles.jumpItem}>
-                      {label}
-                    </a>
-                  ))}
-                </nav>
-              </div>
-            }
-          />
+          <header className={styles.header}>
+            <h1 className={styles.heroTitle}>{tPage("title")}</h1>
+            <p className={styles.heroSubtitle}>{tPage("subtitle")}</p>
+          </header>
+
+          <LactateThresholdCalculatorClient />
+
+          <nav aria-label="On this page" className={styles.jumpList}>
+            {(
+              [
+                ["#calculator", ui.jump.calculator],
+                ["#result", ui.jump.result],
+                [
+                  "#what-is-lactate-threshold",
+                  definitionFaq?.question ?? ui.jump.explained,
+                ],
+                ["#explained", ui.jump.explained],
+                ["#pace-chart", ui.jump.chart],
+                ["#protocols", ui.jump.protocols],
+                ["#workouts", ui.jump.workouts],
+                ["#faq", ui.jump.faq],
+              ] as const
+            ).map(([href, label]) => (
+              <a key={href} href={href} className={styles.jumpItem}>
+                {label}
+              </a>
+            ))}
+          </nav>
 
           {definitionFaq ? (
             <Section
