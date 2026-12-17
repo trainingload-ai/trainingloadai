@@ -15571,6 +15571,7 @@
       "presets": {
         "5k": "5K",
         "10k": "10K",
+        "15k": "15K",
         "half": "Mezza maratona",
         "marathon": "Maratona",
         "custom": "Personalizzata"
@@ -15605,13 +15606,23 @@
           "positiveSummary": "Positive split (+{percent}%): partenza più veloce e leggero calo nel finale sullo stesso tempo.",
           "presetNegative": "-2% Negativo",
           "presetEven": "0% Costante",
-          "presetPositive": "+2% Positivo"
+          "presetPositive": "+2% Positivo",
+          "presetMildNegative": "Negativo lieve (-1,5%)",
+          "presetStrongNegative": "Negativo forte (-3%)"
         },
         "band": {
           "title": "Braccialetto passo gara",
           "downloadPng": "Scarica braccialetto PNG",
           "printBand": "Stampa braccialetto",
-          "cutLine": "Ritaglia lungo la linea tratteggiata"
+          "cutLine": "Ritaglia lungo la linea tratteggiata",
+          "customize": "Personalizza braccialetto stampabile"
+        },
+        "pace": "Ritmo parziale",
+        "step": {
+          "label": "Intervallo passaggi",
+          "km1": "Ogni 1 km",
+          "km5": "Ogni 5 km",
+          "mi1": "Ogni 1 miglio"
         }
       },
       "example": {
@@ -15631,7 +15642,16 @@
         "shareCopied": "Link copiato",
         "predict": "Prevedi un tempo di gara",
         "shareError": "Copia il link dalla barra degli indirizzi del browser.",
-        "vdot": "Calcola ritmi VDOT"
+        "vdot": "Calcola ritmi VDOT",
+        "eyebrowPace": "Ritmo obiettivo",
+        "eyebrowTime": "Tempo stimato",
+        "eyebrowDistance": "Distanza calcolata",
+        "copySplits": "Copia passaggi",
+        "splitsCopied": "Passaggi copiati",
+        "copyError": "Impossibile copiare negli appunti.",
+        "printSplits": "Stampa passaggi",
+        "copyLink": "Copia link",
+        "equivalentsHeading": "Tempi equivalenti al ritmo attuale"
       },
       "invalid": "Controlla distanza, ritmo e tempo. I secondi possono includere decimali e devono restare sotto 60.",
       "unusable": "Questa combinazione è fuori dall'intervallo di ritmo che la tabella può disegnare. Modifica distanza o tempo.",
@@ -15652,7 +15672,16 @@
         "slower": "{seconds}s più lento",
         "scrollHint": "Scorri lateralmente per confrontare tutti e cinque i ritmi.",
         "tabMatrix": "Tempo stimato",
-        "tabSplits": "Passaggi e braccialetto"
+        "tabSplits": "Passaggi e braccialetto",
+        "tabsLabel": "Viste risultati"
+      },
+      "presetsShort": {
+        "5k": "5K",
+        "10k": "10K",
+        "15k": "15K",
+        "half": "Mezza (21,1K)",
+        "marathon": "Maratona (42,2K)",
+        "custom": "Personalizzata"
       }
     }
   },

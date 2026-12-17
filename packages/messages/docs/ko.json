@@ -15574,6 +15574,7 @@
       "presets": {
         "5k": "5K",
         "10k": "10K",
+        "15k": "15K",
         "half": "하프 마라톤",
         "marathon": "마라톤",
         "custom": "직접 입력"
@@ -15608,13 +15609,23 @@
           "positiveSummary": "포지티브 스플릿 (+{percent}%): 전반을 빠르게 달리고 후반에 페이스를 조절하는 동일한 목표 기록 배분입니다.",
           "presetNegative": "-2% 네거티브",
           "presetEven": "0% 이븐",
-          "presetPositive": "+2% 포지티브"
+          "presetPositive": "+2% 포지티브",
+          "presetMildNegative": "완만한 네거티브 (-1.5%)",
+          "presetStrongNegative": "강한 네거티브 (-3%)"
         },
         "band": {
           "title": "레이스 페이스 밴드",
           "downloadPng": "페이스 밴드 PNG 저장",
           "printBand": "손목 밴드 인쇄",
-          "cutLine": "점선을 따라 잘라 사용하세요"
+          "cutLine": "점선을 따라 잘라 사용하세요",
+          "customize": "인쇄용 페이스 밴드 맞춤 설정"
+        },
+        "pace": "구간 페이스",
+        "step": {
+          "label": "스플릿 간격",
+          "km1": "1 km마다",
+          "km5": "5 km마다",
+          "mi1": "1 마일마다"
         }
       },
       "example": {
@@ -15634,7 +15645,16 @@
         "shareCopied": "링크 복사됨",
         "predict": "완주 기록 예측하기",
         "shareError": "브라우저 주소창에서 링크를 직접 복사하세요.",
-        "vdot": "VDOT 훈련 페이스 계산"
+        "vdot": "VDOT 훈련 페이스 계산",
+        "eyebrowPace": "목표 페이스",
+        "eyebrowTime": "예상 완주 시간",
+        "eyebrowDistance": "계산 거리",
+        "copySplits": "스플릿 복사",
+        "splitsCopied": "스플릿이 복사되었습니다",
+        "copyError": "클립보드에 복사할 수 없습니다.",
+        "printSplits": "스플릿 인쇄",
+        "copyLink": "공유 링크 복사",
+        "equivalentsHeading": "현재 페이스 기준 거리별 완주 시간"
       },
       "invalid": "거리, 페이스, 시간을 확인해 주세요. 초는 소수를 포함할 수 있으며 60 미만이어야 합니다.",
       "unusable": "이 조합은 차트로 표시할 수 있는 페이스 범위를 벗어납니다. 거리나 시간을 조정해 주세요.",
@@ -15655,7 +15675,16 @@
         "slower": "{seconds}초 느림",
         "scrollHint": "좌우로 스와이프해 5개 페이스를 모두 비교하세요.",
         "tabMatrix": "예상 완주 기록표",
-        "tabSplits": "스플릿 · 페이스 밴드"
+        "tabSplits": "스플릿 · 페이스 밴드",
+        "tabsLabel": "결과 보기 전환"
+      },
+      "presetsShort": {
+        "5k": "5K",
+        "10k": "10K",
+        "15k": "15K",
+        "half": "하프 (21.1K)",
+        "marathon": "풀 (42.2K)",
+        "custom": "직접 입력"
       }
     }
   },

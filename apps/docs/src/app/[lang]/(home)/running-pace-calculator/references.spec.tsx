@@ -160,7 +160,7 @@ it.each(expected)(
       ...page.faq,
       ...page.faqGroups.flatMap((group) => group.items),
     ].map((item) => item.question);
-    expect(doc.querySelector("#pace-comparison table")).toBeTruthy();
+    expect(doc.querySelector("#splits table")).toBeTruthy();
     if (!("targets" in spec)) {
       expect(doc.querySelectorAll("table")).toHaveLength(1);
       expect(

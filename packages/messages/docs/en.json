@@ -13805,6 +13805,7 @@
       "presets": {
         "5k": "5K",
         "10k": "10K",
+        "15k": "15K",
         "half": "Half marathon",
         "marathon": "Marathon",
         "custom": "Custom"
@@ -13839,13 +13840,23 @@
           "positiveSummary": "Positive split (+{percent}%): start slightly faster and ease into the finish on the same goal time.",
           "presetNegative": "-2% Negative",
           "presetEven": "0% Even",
-          "presetPositive": "+2% Positive"
+          "presetPositive": "+2% Positive",
+          "presetMildNegative": "Mild Negative (-1.5%)",
+          "presetStrongNegative": "Strong Negative (-3%)"
         },
         "band": {
           "title": "Race Pace Band",
           "downloadPng": "Download Pace Band PNG",
           "printBand": "Print Wristband",
-          "cutLine": "Cut along dashed line"
+          "cutLine": "Cut along dashed line",
+          "customize": "Customize Printable Pace Band"
+        },
+        "pace": "Split pace",
+        "step": {
+          "label": "Split interval",
+          "km1": "Every 1 km",
+          "km5": "Every 5 km",
+          "mi1": "Every 1 mile"
         }
       },
       "example": {
@@ -13865,7 +13876,16 @@
         "shareCopied": "Link copied",
         "predict": "Predict a finish time",
         "shareError": "Copy the link from your browser's address bar.",
-        "vdot": "Get VDOT training paces"
+        "vdot": "Get VDOT training paces",
+        "eyebrowPace": "Target pace",
+        "eyebrowTime": "Estimated finish time",
+        "eyebrowDistance": "Projected distance",
+        "copySplits": "Copy Splits",
+        "splitsCopied": "Splits copied",
+        "copyError": "Could not copy to clipboard.",
+        "printSplits": "Print Splits",
+        "copyLink": "Copy Share Link",
+        "equivalentsHeading": "Equivalent finish times at current pace"
       },
       "invalid": "Check the distance, pace, and time. Seconds can include a decimal and must stay under 60.",
       "unusable": "That combination is outside the pace range this chart can draw. Adjust the distance or the time.",
@@ -13886,7 +13906,16 @@
         "slower": "{seconds}s slower",
         "scrollHint": "Swipe sideways to compare all five paces.",
         "tabMatrix": "Estimated Finish Time",
-        "tabSplits": "Splits & Pace Band"
+        "tabSplits": "Splits & Pace Band",
+        "tabsLabel": "Result views"
+      },
+      "presetsShort": {
+        "5k": "5K",
+        "10k": "10K",
+        "15k": "15K",
+        "half": "Half (21.1K)",
+        "marathon": "Marathon (42.2K)",
+        "custom": "Custom"
       }
     }
   },

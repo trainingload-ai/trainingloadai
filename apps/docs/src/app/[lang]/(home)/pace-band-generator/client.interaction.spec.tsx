@@ -124,3 +124,14 @@ it.each([
     ).toContain(km + " " + copy.band.km);
   },
 );
+
+it("prefills cleanly from standardized ?distance&time&unit&strategy handoff query params", async () => {
+  await render("?distance=half&time=1:50:00&unit=km&strategy=-1.5");
+  expect(container.querySelector<HTMLInputElement>("#pace-goal")?.value).toBe(
+    "1:50:00",
+  );
+  expect(container.querySelector("tbody tr:last-child td")?.textContent).toBe(
+    "1:50:00",
+  );
+  expect(container.querySelectorAll("tbody tr")).toHaveLength(22);
+});
