@@ -49,6 +49,7 @@ it.each([
           </NextIntlClientProvider>,
         );
       });
+      expect(container.querySelectorAll("select")).toHaveLength(0);
       const form = container.querySelector("form")!;
       form.scrollIntoView = vi.fn();
       const click = async (node: Element) =>
@@ -70,17 +71,13 @@ it.each([
       });
       expect(target(6).closest("tr")?.dataset.active).toBe("true");
       expect(target(11).hasAttribute("aria-current")).toBe(false);
-      expect(input("timeInput").value).toBe("4:00:00");
-      expect(container.querySelector("#pace-race")?.textContent).toBe(
-        copy.presets.marathon,
-      );
+      expect(input("hours").value).toBe("4");
+      expect(input("minutes").value).toBe("0");
       expect(container.querySelector("#splits tbody tr th")?.textContent).toBe(
         "1 km",
       );
       expect(container.querySelectorAll("#splits tbody tr")).toHaveLength(43);
-      expect(container.querySelector("#result")?.textContent).toContain(
-        "10.5 km/h",
-      );
+      expect(container.querySelector("#result")?.textContent).toContain("10.55");
       expect(container.querySelector("#splits")?.textContent).toContain(
         copy.chart.band.downloadPng,
       );
@@ -92,19 +89,21 @@ it.each([
         paceUnit: "min_per_km",
         hours: "4",
       });
-      const buttons = Array.from(
-        container.querySelectorAll<HTMLButtonElement>("#splits button"),
+      const radios = Array.from(
+        container.querySelectorAll<HTMLButtonElement>('#splits [role="radio"]'),
       );
       await click(
-        buttons.find(
-          (b) => b.textContent === copy.chart.strategy.presetNegative,
+        radios.find(
+          (b) => b.textContent === copy.chart.strategy.presetMildNegative,
         )!,
       );
       expect(finish()).toBe("4:00:00");
-      expect(parsePaceCalculatorQuery(location.search).splitStrategy).toBe(-2);
-      await click(buttons.find((b) => b.textContent?.startsWith("30"))!);
+      expect(parsePaceCalculatorQuery(location.search).splitStrategy).toBe(
+        -1.5,
+      );
+      await click(radios.find((b) => b.textContent?.startsWith("30"))!);
       expect(finish()).toBe("3:59:30");
-      await click(buttons.find((b) => b.textContent?.startsWith("60"))!);
+      await click(radios.find((b) => b.textContent?.startsWith("60"))!);
       expect(finish()).toBe("3:59:00");
       await click(target(11));
       expect(finish()).toBe("2:00:00");
@@ -116,25 +115,8 @@ it.each([
       )!;
       await click(pace);
       expect(pace.getAttribute("aria-current")).toBe("true");
-      expect(input("speed").value).toBe("10.0");
+      expect(container.querySelector("#result")?.textContent).toContain("10.00");
       expect(finish()).toBe("2:06:35");
-      const enter = async (name: string, value: string) => {
-        const field = input(name);
-        await act(async () => {
-          field.focus();
-          Object.getOwnPropertyDescriptor(
-            HTMLInputElement.prototype,
-            "value",
-          )!.set!.call(field, value);
-          field.dispatchEvent(new Event("input", { bubbles: true }));
-        });
-        await act(async () => field.blur());
-      };
-      await enter("speed", "12");
-      expect(finish()).toBe("1:45:29");
-      await enter("timeInput", "1:45:00");
-      expect(finish()).toBe("1:45:00");
-      expect(input("speed").value).toBe("12.1");
     } finally {
       await act(async () => root.unmount());
       container.remove();

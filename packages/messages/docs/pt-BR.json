@@ -15572,6 +15572,7 @@
       "presets": {
         "5k": "5K",
         "10k": "10K",
+        "15k": "15K",
         "half": "Meia maratona",
         "marathon": "Maratona",
         "custom": "Personalizada"
@@ -15606,13 +15607,23 @@
           "positiveSummary": "Split positivo (+{percent}%): comece mais rápido e administre o final no mesmo tempo total.",
           "presetNegative": "-2% Negativo",
           "presetEven": "0% Constante",
-          "presetPositive": "+2% Positivo"
+          "presetPositive": "+2% Positivo",
+          "presetMildNegative": "Negativo leve (-1,5%)",
+          "presetStrongNegative": "Negativo forte (-3%)"
         },
         "band": {
           "title": "Pulseira de ritmo",
           "downloadPng": "Baixar pulseira PNG",
           "printBand": "Imprimir pulseira",
-          "cutLine": "Recorte na linha tracejada"
+          "cutLine": "Recorte na linha tracejada",
+          "customize": "Personalizar pulseira imprimível"
+        },
+        "pace": "Ritmo da parcial",
+        "step": {
+          "label": "Intervalo das parciais",
+          "km1": "A cada 1 km",
+          "km5": "A cada 5 km",
+          "mi1": "A cada 1 milha"
         }
       },
       "example": {
@@ -15632,7 +15643,16 @@
         "shareCopied": "Link copiado",
         "predict": "Prever tempo de prova",
         "shareError": "Copie o link diretamente da barra de endereço do navegador.",
-        "vdot": "Calcular ritmos VDOT"
+        "vdot": "Calcular ritmos VDOT",
+        "eyebrowPace": "Ritmo-alvo",
+        "eyebrowTime": "Tempo estimado",
+        "eyebrowDistance": "Distância projetada",
+        "copySplits": "Copiar parciais",
+        "splitsCopied": "Parciais copiadas",
+        "copyError": "Não foi possível copiar para a área de transferência.",
+        "printSplits": "Imprimir parciais",
+        "copyLink": "Copiar link",
+        "equivalentsHeading": "Tempos equivalentes no ritmo atual"
       },
       "invalid": "Confira distância, ritmo e tempo. Os segundos podem incluir decimais e devem ficar abaixo de 60.",
       "unusable": "Essa combinação está fora da faixa de ritmo que esta tabela consegue desenhar. Ajuste a distância ou o tempo.",
@@ -15653,7 +15673,16 @@
         "slower": "{seconds}s mais lento",
         "scrollHint": "Deslize para o lado para comparar todos os cinco ritmos.",
         "tabMatrix": "Tempo estimado",
-        "tabSplits": "Parciais e pulseira"
+        "tabSplits": "Parciais e pulseira",
+        "tabsLabel": "Visualizações de resultado"
+      },
+      "presetsShort": {
+        "5k": "5K",
+        "10k": "10K",
+        "15k": "15K",
+        "half": "Meia (21,1K)",
+        "marathon": "Maratona (42,2K)",
+        "custom": "Personalizada"
       }
     }
   },

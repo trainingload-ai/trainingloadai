@@ -13625,6 +13625,7 @@
       "presets": {
         "5k": "5 公里",
         "10k": "10 公里",
+        "15k": "15 公里",
         "half": "半马",
         "marathon": "全马",
         "custom": "自定义"
@@ -13659,13 +13660,23 @@
           "positiveSummary": "正配速 (+{percent}%)：前快后慢，总完赛时间保持不变。",
           "presetNegative": "-2% 负配速",
           "presetEven": "0% 匀速",
-          "presetPositive": "+2% 正配速"
+          "presetPositive": "+2% 正配速",
+          "presetMildNegative": "温和负劈 (-1.5%)",
+          "presetStrongNegative": "强负劈 (-3%)"
         },
         "band": {
           "title": "比赛配速手环",
           "downloadPng": "下载配速手环 PNG",
           "printBand": "打印可裁剪腕带",
-          "cutLine": "沿虚线裁剪佩戴"
+          "cutLine": "沿虚线裁剪佩戴",
+          "customize": "定制防水配速手环"
+        },
+        "pace": "本段配速",
+        "step": {
+          "label": "分段间距",
+          "km1": "每 1 公里",
+          "km5": "每 5 公里",
+          "mi1": "每 1 英里"
         }
       },
       "example": {
@@ -13685,7 +13696,16 @@
         "shareCopied": "链接已复制",
         "predict": "预测完赛时间",
         "shareError": "请从浏览器地址栏复制链接。",
-        "vdot": "换算 VDOT 训练配速"
+        "vdot": "换算 VDOT 训练配速",
+        "eyebrowPace": "目标配速",
+        "eyebrowTime": "预估完赛时间",
+        "eyebrowDistance": "预估距离",
+        "copySplits": "复制分段表",
+        "splitsCopied": "分段表已复制",
+        "copyError": "无法复制到剪贴板。",
+        "printSplits": "打印分段表",
+        "copyLink": "复制分享链接",
+        "equivalentsHeading": "按当前配速推算各距离完赛时间"
       },
       "invalid": "请检查距离、配速和用时。秒可以带小数，并且必须小于 60。",
       "unusable": "这组数值超出了支持范围。请检查距离、用时和配速。",
@@ -13706,7 +13726,16 @@
         "slower": "慢 {seconds} 秒",
         "scrollHint": "左右滑动，比较全部五档配速。",
         "tabMatrix": "多配速完赛时间表",
-        "tabSplits": "负配速分段与手环"
+        "tabSplits": "负配速分段与手环",
+        "tabsLabel": "结果视图切换"
+      },
+      "presetsShort": {
+        "5k": "5K",
+        "10k": "10K",
+        "15k": "15K",
+        "half": "半马 (21.1K)",
+        "marathon": "全马 (42.2K)",
+        "custom": "自定义"
       }
     }
   },

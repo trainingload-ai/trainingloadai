@@ -13567,6 +13567,7 @@
       "presets": {
         "5k": "5K",
         "10k": "10K",
+        "15k": "15K",
         "half": "ハーフ",
         "marathon": "マラソン",
         "custom": "任意"
@@ -13601,13 +13602,23 @@
           "positiveSummary": "ポジティブスプリット (+{percent}%)：前半先行で後半に少し落とす同じ目標タイムの配分です。",
           "presetNegative": "-2% ネガティブ",
           "presetEven": "0% イーブン",
-          "presetPositive": "+2% ポジティブ"
+          "presetPositive": "+2% ポジティブ",
+          "presetMildNegative": "緩やかネガティブ (-1.5%)",
+          "presetStrongNegative": "強めネガティブ (-3%)"
         },
         "band": {
           "title": "レースペースバンド",
           "downloadPng": "ペースバンド PNG を保存",
           "printBand": "リストバンド印刷",
-          "cutLine": "点線に沿って切り取り"
+          "cutLine": "点線に沿って切り取り",
+          "customize": "防水ペースバンドをカスタム印刷"
+        },
+        "pace": "区間ペース",
+        "step": {
+          "label": "ラップ間隔",
+          "km1": "1 km ごと",
+          "km5": "5 km ごと",
+          "mi1": "1 マイルごと"
         }
       },
       "example": {
@@ -13627,7 +13638,16 @@
         "shareCopied": "リンクをコピーしました",
         "predict": "フィニッシュタイムを予測",
         "shareError": "ブラウザのアドレスバーからリンクをコピーしてください。",
-        "vdot": "VDOT トレーニングペースを見る"
+        "vdot": "VDOT トレーニングペースを見る",
+        "eyebrowPace": "目標ペース",
+        "eyebrowTime": "予想フィニッシュタイム",
+        "eyebrowDistance": "計算距離",
+        "copySplits": "ラップ表をコピー",
+        "splitsCopied": "ラップ表をコピーしました",
+        "copyError": "クリップボードへのコピーに失敗しました。",
+        "printSplits": "ラップ表を印刷",
+        "copyLink": "共有リンクをコピー",
+        "equivalentsHeading": "現在のペースでの各距離完走タイム"
       },
       "invalid": "距離・ペース・タイムを確認してください。秒は60未満で入力します。小数も使えます。",
       "unusable": "この値は計算できる範囲を超えています。距離・タイム・ペースを確認してください。",
@@ -13648,7 +13668,16 @@
         "slower": "{seconds}秒遅い",
         "scrollHint": "左右にスクロールすると、5つのペースを比較できます。",
         "tabMatrix": "距離別フィニッシュ予測",
-        "tabSplits": "ラップ・ペースバンド"
+        "tabSplits": "ラップ・ペースバンド",
+        "tabsLabel": "結果の表示切替"
+      },
+      "presetsShort": {
+        "5k": "5K",
+        "10k": "10K",
+        "15k": "15K",
+        "half": "ハーフ (21.1K)",
+        "marathon": "フル (42.2K)",
+        "custom": "カスタム"
       }
     }
   },

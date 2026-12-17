@@ -15573,6 +15573,7 @@
       "presets": {
         "5k": "5K",
         "10k": "10K",
+        "15k": "15K",
         "half": "Media maratón",
         "marathon": "Maratón",
         "custom": "Personalizada"
@@ -15607,13 +15608,23 @@
           "positiveSummary": "Parcial positivo (+{percent}%): empieza más rápido y regula al final con el mismo tiempo final.",
           "presetNegative": "-2% Negativo",
           "presetEven": "0% Constante",
-          "presetPositive": "+2% Positivo"
+          "presetPositive": "+2% Positivo",
+          "presetMildNegative": "Negativo suave (-1,5%)",
+          "presetStrongNegative": "Negativo fuerte (-3%)"
         },
         "band": {
           "title": "Pulsera de ritmo",
           "downloadPng": "Descargar pulsera PNG",
           "printBand": "Imprimir pulsera",
-          "cutLine": "Recortar por la línea punteada"
+          "cutLine": "Recortar por la línea punteada",
+          "customize": "Personalizar pulsera imprimible"
+        },
+        "pace": "Ritmo parcial",
+        "step": {
+          "label": "Intervalo de parciales",
+          "km1": "Cada 1 km",
+          "km5": "Cada 5 km",
+          "mi1": "Cada 1 milla"
         }
       },
       "example": {
@@ -15633,7 +15644,16 @@
         "shareCopied": "Enlace copiado",
         "predict": "Predecir un tiempo de carrera",
         "shareError": "Copia el enlace desde la barra de direcciones de tu navegador.",
-        "vdot": "Calcular ritmos VDOT"
+        "vdot": "Calcular ritmos VDOT",
+        "eyebrowPace": "Ritmo objetivo",
+        "eyebrowTime": "Tiempo estimado",
+        "eyebrowDistance": "Distancia proyectada",
+        "copySplits": "Copiar parciales",
+        "splitsCopied": "Parciales copiados",
+        "copyError": "No se pudo copiar al portapapeles.",
+        "printSplits": "Imprimir parciales",
+        "copyLink": "Copiar enlace",
+        "equivalentsHeading": "Tiempos equivalentes al ritmo actual"
       },
       "invalid": "Revisa la distancia, el ritmo y el tiempo. Los segundos pueden llevar decimales y deben ser menores de 60.",
       "unusable": "Esa combinación queda fuera del rango de ritmos que puede dibujar esta tabla. Ajusta la distancia o el tiempo.",
@@ -15654,7 +15674,16 @@
         "slower": "{seconds}s más lento",
         "scrollHint": "Desliza lateralmente para comparar los cinco ritmos.",
         "tabMatrix": "Tiempo estimado",
-        "tabSplits": "Parciales y pulsera"
+        "tabSplits": "Parciales y pulsera",
+        "tabsLabel": "Vistas de resultados"
+      },
+      "presetsShort": {
+        "5k": "5K",
+        "10k": "10K",
+        "15k": "15K",
+        "half": "Media (21,1K)",
+        "marathon": "Maratón (42,2K)",
+        "custom": "Personalizada"
       }
     }
   },
