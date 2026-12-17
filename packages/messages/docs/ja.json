@@ -16912,5 +16912,83 @@
   "toolIntro": {
     "expand": "続きを読む",
     "collapse": "閉じる"
+  },
+  "tcxToFit": {
+    "ecosystemHint": "Garmin · Strava · Polar · Coros · Zepp",
+    "trySample": "サンプルTCXを試す",
+    "convertingFile": "FIT 2.0 へ変換中…",
+    "readyTitle": "FITファイルの準備が完了しました",
+    "readySubtitle": "{filename} · {size}",
+    "cleanedNotice": "不正なデータ {count} 件を自動で補正しました。",
+    "syntheticNotice": "勾配補正タイムスタンプを自動生成しました（基準 {pace} /km）。",
+    "kpi": {
+      "sport": "種目",
+      "distance": "距離",
+      "duration": "合計時間",
+      "ascent": "獲得標高"
+    },
+    "sports": {
+      "running": "ランニング",
+      "trail_running": "トレイルラン",
+      "cycling": "サイクリング",
+      "swimming": "スイミング",
+      "walking": "ウォーキング",
+      "hiking": "ハイキング",
+      "other": "アクティビティ"
+    },
+    "chipsLabel": "保持されたデータ項目",
+    "chips": {
+      "gps": "GPS {points} 点",
+      "heartRate": "心拍数",
+      "cadence": "ケイデンス",
+      "power": "パワー",
+      "laps": "{count} ラップ"
+    },
+    "actions": {
+      "downloadFit": ".fit ファイルをダウンロード",
+      "preview3d": "3D FITビューアーでプレビュー",
+      "openingViewer": "3Dビューアーを起動中…",
+      "convertAnother": "別のファイルを変換",
+      "adjustPace": "ペースを調整"
+    },
+    "wrongFormat": {
+      "gpxTitle": "TCXではなくGPXファイルが検出されました",
+      "gpxBody": "GPXトラックは専用のGPX→FIT変換ツールでそのままGarmin FITへ変換できます。",
+      "gpxAction": "GPX→FIT変換ツールへ",
+      "fitTitle": "すでにGarmin FITファイルです",
+      "fitBody": "変換は不要です。3D FITビューアーでそのままルート・ラップ・グラフを確認できます。",
+      "fitAction": "3D FITビューアーで開く"
+    },
+    "errors": {
+      "tooLarge": "ファイルサイズが上限（16 MB）を超えています。16 MB以下の .tcx ファイルを選択してください。",
+      "emptyOrInvalid": "有効なトラックポイントを読み取れませんでした。Garmin・Strava・Polar・Coros・Zepp等から書き出した .tcx ファイルか確認してください。",
+      "convertFailed": "このTCXからFITファイルを生成できませんでした。別のファイルでお試しください。"
+    },
+    "timeless": {
+      "timelessNoticeTitle": "タイムスタンプのないTCXを検出しました",
+      "timelessNoticeBody": "時刻データが欠落または順不同のため、勾配に応じた現実的なペースでタイムスタンプを自動生成し、Garmin機器やビューアーで読み込めるFIT 2.0を作成します。",
+      "paceLabel": "基準の平地ペース",
+      "paceHint": "任意。上り・下りの勾配を加味したラップ時間を自動計算します（2:30〜20:00 /km）。",
+      "paceUnitLabel": "ペース単位",
+      "unitKm": "/km",
+      "unitMi": "/mi",
+      "presetsLabel": "ペースプリセット",
+      "estimatedDuration": "推定時間 {duration}",
+      "invalidPace": "{min}〜{max} の範囲で M:SS 形式で入力してください。"
+    },
+    "promo": {
+      "text": "このアクティビティからトレーニング負荷やコンディション推移を分析しますか？",
+      "cta": "Trainingload.ai に取り込む"
+    },
+    "trust": {
+      "privacy": {
+        "title": "100% ブラウザ内でローカル変換・アップロード不要",
+        "body": ".tcx ファイルはすべてお使いのブラウザ内で解析・FIT 2.0 変換されます。GPS 軌跡や心拍数、パワー、ラップ情報が外部へ送信されることはありません。"
+      },
+      "fidelity": {
+        "title": "全センサーデータを保持・そのまま 3D プレビュー",
+        "body": "GPS・標高・心拍数・ケイデンス・パワー・ラップを保持し、破損しやすい出力も自動補正。変換後は 3D FIT ビューアーでそのまま確認できます。"
+      }
+    }
   }
 }

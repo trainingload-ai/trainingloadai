@@ -16912,5 +16912,83 @@
   "toolIntro": {
     "expand": "展開全文",
     "collapse": "收起"
+  },
+  "tcxToFit": {
+    "ecosystemHint": "Garmin · Strava · Polar · Coros · Zepp",
+    "trySample": "體驗範例 TCX",
+    "convertingFile": "正在轉換為 FIT 2.0…",
+    "readyTitle": "FIT 檔案已就緒",
+    "readySubtitle": "{filename} · {size}",
+    "cleanedNotice": "已自動清理 {count} 筆異常紀錄點。",
+    "syntheticNotice": "已依平路配速 {pace} /km 自動補齊坡度時間軸。",
+    "kpi": {
+      "sport": "運動類型",
+      "distance": "總距離",
+      "duration": "總耗時",
+      "ascent": "總爬升"
+    },
+    "sports": {
+      "running": "跑步",
+      "trail_running": "越野跑",
+      "cycling": "騎行",
+      "swimming": "游泳",
+      "walking": "健走",
+      "hiking": "健行",
+      "other": "運動活動"
+    },
+    "chipsLabel": "已保留的資料通道",
+    "chips": {
+      "gps": "GPS {points} 點",
+      "heartRate": "心率",
+      "cadence": "步頻 / 踏頻",
+      "power": "功率",
+      "laps": "{count} 個分圈"
+    },
+    "actions": {
+      "downloadFit": "下載 .fit 檔案",
+      "preview3d": "在 3D FIT 檢視器中預覽",
+      "openingViewer": "正在開啟 3D 檢視器…",
+      "convertAnother": "再轉一個檔案",
+      "adjustPace": "調整目標配速"
+    },
+    "wrongFormat": {
+      "gpxTitle": "偵測到這是 GPX 檔案，而非 TCX",
+      "gpxBody": "請直接使用 GPX 轉 FIT 工具，即可快速轉為標準 Garmin FIT 檔案。",
+      "gpxAction": "前往 GPX 轉 FIT 轉換器",
+      "fitTitle": "這個檔案已經是 Garmin FIT 格式",
+      "fitBody": "無需再轉換，可直接在 3D FIT 檢視器中檢視路線、分圈與圖表。",
+      "fitAction": "在 3D FIT 檢視器中開啟"
+    },
+    "errors": {
+      "tooLarge": "檔案超過 16 MB 上限，請改用較小的 .tcx 活動檔案。",
+      "emptyOrInvalid": "無法從此檔案讀取有效的軌跡點，請確認為 Garmin、Strava、Polar、Coros 或 Zepp 匯出的 .tcx 檔案。",
+      "convertFailed": "無法從此 TCX 產生 FIT 檔案，請改用其他匯出檔案或聯繫支援。"
+    },
+    "timeless": {
+      "timelessNoticeTitle": "偵測到缺少有效時間戳的 TCX 檔案",
+      "timelessNoticeBody": "此檔案缺少時間戳或時間順序異常，系統將依坡度與平路配速自動平滑合成時間軸，確保手錶與檢視器正常匯入 FIT 檔案。",
+      "paceLabel": "目標平路配速",
+      "paceHint": "選填。用於依上下坡度估算合理耗時（2:30–20:00 /km）。",
+      "paceUnitLabel": "配速單位",
+      "unitKm": "/km",
+      "unitMi": "/mi",
+      "presetsLabel": "常用配速預設",
+      "estimatedDuration": "預估耗時 {duration}",
+      "invalidPace": "請輸入 {min} 至 {max} 之間的 M:SS 格式配速。"
+    },
+    "promo": {
+      "text": "想進一步分析這場訓練的負荷、體能趨勢與 AI 教練建議？",
+      "cta": "匯入 Trainingload.ai"
+    },
+    "trust": {
+      "privacy": {
+        "title": "100% 瀏覽器本地轉換，檔案絕不上傳",
+        "body": "您的 .tcx 檔案全程於目前瀏覽器內解析並編碼為 Garmin FIT 2.0，GPS 軌跡、心率、功率與分圈資料絕不離開本機。"
+      },
+      "fidelity": {
+        "title": "完整保留感測器資料，一鍵直通 3D 預覽",
+        "body": "完整保留 GPS、海拔、心率、步頻、功率與分圈，自動清理異常匯出內容，並可直接送入 3D FIT 檢視器預覽。"
+      }
+    }
   }
 }
