@@ -198,6 +198,10 @@ test("PGlite applies the Core baseline exactly once and serializes concurrent st
         id: "0064_athlete_domain_change_log",
         source: "baseline",
       },
+      {
+        id: "0065_plan_workout_origin",
+        source: "baseline",
+      },
     ]);
     const relation = await query(
       databaseUrl,
@@ -239,6 +243,21 @@ test("PGlite applies the Core baseline exactly once and serializes concurrent st
       "SELECT to_regclass('public.t_oauth_resource')::text AS relation",
     );
     assert.equal(oauthResourceRelation.rows[0]?.relation, "t_oauth_resource");
+    const workoutOrigins = await query(
+      databaseUrl,
+      'SELECT unnest(enum_range(NULL::"enum_plan_workout_origin"))::text AS origin',
+    );
+    assert.deepEqual(
+      workoutOrigins.rows.map((row) => row.origin),
+      ["TRAININGLOAD", "EXTERNAL_AI", "THIRD_PARTY"],
+    );
+    const originColumn = await query(
+      databaseUrl,
+      `SELECT "column_default", "is_nullable" FROM information_schema.columns WHERE "table_schema" = 'public' AND "table_name" = 't_plan_workout' AND "column_name" = 'origin'`,
+    );
+    assert.equal(originColumn.rows.length, 1);
+    assert.equal(originColumn.rows[0]?.is_nullable, "NO");
+    assert.match(String(originColumn.rows[0]?.column_default ?? ""), /TRAININGLOAD/);
   });
 });
 

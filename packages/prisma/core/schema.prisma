@@ -651,6 +651,14 @@ enum PlanSourceType {
   @@map("enum_plan_source_type")
 }
 
+enum PlanWorkoutOrigin {
+  TRAININGLOAD
+  EXTERNAL_AI
+  THIRD_PARTY
+
+  @@map("enum_plan_workout_origin")
+}
+
 enum PlanWorkoutExternalOrigin {
   LOCAL
   REMOTE
@@ -5660,6 +5668,7 @@ model PlanWorkout {
   poolLength             Float?               @map("pool_length")
   poolLengthUnit         String?              @map("pool_length_unit")
   revision               Int                  @default(1)
+  origin                 PlanWorkoutOrigin    @default(TRAININGLOAD)
 
   status      PlanWorkoutStatus @default(PLANNED)
   completedAt DateTime?         @map("completed_at")

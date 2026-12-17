@@ -297,4 +297,141 @@ describe('approved calendar edits & preview weekly load / markers', () => {
       ),
     ).rejects.toThrow('MARKER_CONFLICT');
   });
+
+  it('blocks non-EXTERNAL_AI workouts in previewCalendar and applyApprovedCalendarEdits for EXTERNAL_AI actors', async () => {
+    const db = {
+      plan: {
+        findFirst: jest.fn().mockResolvedValue({
+          id: 'plan-1',
+          startDate: new Date('2026-12-14T00:00:00.000Z'),
+          planningMode: 'FIXED',
+          periodWeeks: 4,
+          generationMetadata: null,
+          activationTimezone: 'UTC',
+          supersededBy: null,
+        }),
+      },
+      planWorkout: {
+        findMany: jest.fn().mockResolvedValue([
+          {
+            id: 'w-site',
+            name: 'Coach Tempo',
+            planId: 'plan-1',
+            scheduledDate: new Date('2026-12-17T00:00:00.000Z'),
+            sessionIndex: 1,
+            revision: 2,
+            origin: 'TRAININGLOAD',
+            status: 'PLANNED',
+            sportType: 'RUN',
+            plannedDurationSeconds: 3000,
+            dayOffset: 3,
+            links: [],
+          },
+          {
+            id: 'w-ext',
+            name: 'AI Easy Run',
+            planId: 'plan-1',
+            scheduledDate: new Date('2026-12-18T00:00:00.000Z'),
+            sessionIndex: 1,
+            revision: 1,
+            origin: 'EXTERNAL_AI',
+            status: 'PLANNED',
+            sportType: 'RUN',
+            plannedDurationSeconds: 1800,
+            dayOffset: 4,
+            links: [],
+          },
+        ]),
+      },
+      $queryRaw: jest.fn().mockResolvedValue([]),
+      calendarDayMarker: { findMany: jest.fn().mockResolvedValue([]) },
+      competitionEvent: { findMany: jest.fn().mockResolvedValue([]) },
+      activity: { findMany: jest.fn().mockResolvedValue([]) },
+    };
+
+    const preview = await previewCalendar(db as never, 'user-1', {
+      asOf: new Date('2026-12-16T12:00:00.000Z'),
+      markers: true,
+      competitions: true,
+      activities: false,
+      actorOrigin: 'EXTERNAL_AI',
+      edits: [
+        {
+          type: 'move',
+          workoutId: 'w-site',
+          expectedRevision: 2,
+          toDate: '2026-12-20',
+        },
+        {
+          type: 'delete',
+          workoutId: 'w-ext',
+          expectedRevision: 1,
+        },
+      ],
+    });
+    expect(preview.edits[0].before?.origin).toBe('TRAININGLOAD');
+    expect(preview.edits[0].blockers).toContain('WORKOUT_READ_ONLY_ORIGIN');
+    expect(preview.edits[1].before?.origin).toBe('EXTERNAL_AI');
+    expect(preview.edits[1].blockers).not.toContain('WORKOUT_READ_ONLY_ORIGIN');
+
+    const tx = {
+      $executeRaw: jest.fn().mockResolvedValue(1),
+      plan: {
+        findFirst: jest.fn().mockResolvedValue({
+          id: 'plan-1',
+          startDate: new Date('2026-12-14T00:00:00.000Z'),
+          activationTimezone: 'UTC',
+          generationMetadata: null,
+        }),
+      },
+      planWorkout: {
+        findMany: jest.fn().mockResolvedValue([
+          { id: 'w-site', origin: 'TRAININGLOAD' },
+          { id: 'w-ext', origin: 'EXTERNAL_AI' },
+        ]),
+      },
+      planCalendarDraft: { findFirst: jest.fn().mockResolvedValue(null) },
+    };
+    const service = new PlanStartService(
+      {} as never,
+      {} as never,
+      {} as never,
+      {} as never,
+      {} as never,
+      {} as never,
+      {} as never,
+      {} as never,
+      {} as never,
+      {} as never,
+      { getPreferredTimezone: jest.fn().mockResolvedValue('UTC') } as never,
+      {} as never,
+      {} as never,
+      {} as never,
+      {} as never,
+      {} as never,
+    );
+    await expect(
+      service.applyApprovedCalendarEdits(
+        'user-1',
+        {
+          adjustmentId: 'adj-origin-reject',
+          actorOrigin: 'EXTERNAL_AI',
+          workoutEdits: [
+            {
+              kind: 'UPDATE',
+              workoutId: 'w-ext',
+              expectedRevision: 1,
+              targetDate: '2026-12-20',
+            },
+            {
+              kind: 'DELETE',
+              workoutId: 'w-site',
+              expectedRevision: 2,
+            },
+          ],
+        },
+        tx as never,
+      ),
+    ).rejects.toThrow('WORKOUT_READ_ONLY_ORIGIN');
+  });
 });

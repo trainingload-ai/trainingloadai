@@ -307,6 +307,10 @@
       "types": "./src/api/plan/application/plan-query.service.ts",
       "default": "./src/api/plan/application/plan-query.service.ts"
     },
+    "./api/plan/application/plan-workout-mutability.policy": {
+      "types": "./src/api/plan/application/plan-workout-mutability.policy.ts",
+      "default": "./src/api/plan/application/plan-workout-mutability.policy.ts"
+    },
     "./api/plan/application/plan-summary.service": {
       "types": "./src/api/plan/application/plan-summary.service.ts",
       "default": "./src/api/plan/application/plan-summary.service.ts"

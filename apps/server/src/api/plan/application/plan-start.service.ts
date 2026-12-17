@@ -1,5 +1,9 @@
 import { normalizeSportFamily } from '@/sports/sport-catalog.types';
 import { planScheduleInvalid, readPlanScheduleIssues } from './plan-schedule-error';
+import {
+  workoutOriginReadOnlyReason,
+  type WorkoutOrigin,
+} from './plan-workout-mutability.policy';
 import { findConsumedTemplatePlan } from '@/api/plan-template/persistence/plan-template-preview.repository';
 import type { WorkoutStructure } from '@shared/workout-structure';
 import {
@@ -156,6 +160,7 @@ export type ApplyApprovedCalendarEditsInput = {
   markerEdits?: ApprovedCalendarMarkerEdit[];
   expectedToday?: string;
   expectedTimezone?: string;
+  actorOrigin?: WorkoutOrigin;
   validateBeforeApply?: (context: {
     planId: string | null;
     today: string;
@@ -2257,6 +2262,34 @@ export class PlanStartService {
       let identityMap: ApplyApprovedCalendarEditsResult['identityMap'] = [];
 
       if (workoutEdits.length > 0 && plan) {
+        if (input.actorOrigin && input.actorOrigin !== 'TRAININGLOAD') {
+          const existingEditIds = [
+            ...new Set(
+              workoutEdits.flatMap((edit) =>
+                edit.kind === 'ADD' || !edit.workoutId ? [] : [edit.workoutId],
+              ),
+            ),
+          ];
+          if (existingEditIds.length > 0) {
+            const targetRows = await tx.planWorkout.findMany({
+              where: {
+                userId,
+                id: { in: existingEditIds },
+              },
+              select: { id: true, origin: true },
+            });
+            if (
+              targetRows.some(
+                (row) =>
+                  workoutOriginReadOnlyReason(row.origin, input.actorOrigin) !==
+                  null,
+              )
+            ) {
+              throw new ConflictException('WORKOUT_READ_ONLY_ORIGIN');
+            }
+          }
+        }
+
         // Never overwrite an active working draft overlapping these workouts or target dates.
         const activeDraft = await tx.planCalendarDraft.findFirst({
           where: { userId, planId: plan.id, current: true },
@@ -2316,7 +2349,12 @@ export class PlanStartService {
         const proposal = checked.calendarAdjustmentProposal;
         if (!proposal) fail('Calendar adjustment preview could not be validated');
         const applied = await this.applyCandidate(
-          { userId, contextPlanId: plan.id, tx },
+          {
+            userId,
+            contextPlanId: plan.id,
+            tx,
+            actorOrigin: input.actorOrigin,
+          },
           proposal,
           'calendar',
         );
@@ -4311,6 +4349,7 @@ export class PlanStartService {
       branchId?: string;
       contextPlanId: string;
       tx: PlanDb;
+      actorOrigin?: WorkoutOrigin;
     },
     proposal: CanonicalStartProposal,
     execution: 'coach' | 'automation' | 'calendar' | 'direct_start' = 'coach',
@@ -4473,6 +4512,7 @@ export class PlanStartService {
     )
       await this.plans.updatePlan(args.userId, source.id, input, meta, {
         tx,
+        ...(args.actorOrigin ? { actorOrigin: args.actorOrigin } : {}),
         ...(!schedule ? { validatedStartDate: proposal.startDate } : {}),
       });
     if (!schedule)

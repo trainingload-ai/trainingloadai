@@ -130,6 +130,7 @@ import {
 import {
   PlanWorkoutMutabilityPolicy,
   type WorkoutMutationKind,
+  type WorkoutOrigin,
 } from './plan-workout-mutability.policy';
 import { WorkoutPrescriptionService } from '../../workout/workout-prescription.service';
 import { PlanWorkoutTargetResolver } from './plan-workout-target-resolver.service';
@@ -161,6 +162,7 @@ const SCHEDULE_VALIDATION_SELECT = {
 
 const MUTABILITY_SELECT = {
   ...SCHEDULE_VALIDATION_SELECT,
+  origin: true,
   links: { where: { unlinkedAt: null }, select: { id: true } },
 } satisfies Prisma.PlanWorkoutSelect;
 
@@ -3562,6 +3564,7 @@ export class PlanWriteSupport {
       tx?: Tx;
       validatedStartDate?: string;
       requireDeleteExpectedRevision?: boolean;
+      actorOrigin?: WorkoutOrigin;
     },
   ) {
     const run = async (tx: Tx) => {
@@ -3797,7 +3800,11 @@ export class PlanWriteSupport {
           calendar,
         );
         this.workoutMutability.assertMutable(
-          source,
+          {
+            ...source,
+            workoutOrigin: row.origin,
+            actorOrigin: options?.actorOrigin,
+          },
           removed.has(id) ? 'DELETE' : 'PRESCRIPTION',
         );
         const dayOffset = edits.get(id);
@@ -3879,6 +3886,7 @@ export class PlanWriteSupport {
                 userId,
                 planId,
                 ...data,
+                ...(options?.actorOrigin ? { origin: options.actorOrigin } : {}),
               },
             },
             tx,

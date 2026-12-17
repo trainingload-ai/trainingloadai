@@ -2,6 +2,8 @@ import { Injectable } from '@nestjs/common';
 import { BusinessException } from '@/filters/business-exception/business.exception';
 import { BUSINESS_ERROR_CODE } from '@/filters/business-exception/business-exception.error.codes';
 
+export type WorkoutOrigin = 'TRAININGLOAD' | 'EXTERNAL_AI' | 'THIRD_PARTY';
+
 export type WorkoutMutationKind =
   | 'PRESCRIPTION'
   | 'SCHEDULE'
@@ -15,6 +17,8 @@ export type WorkoutMutabilityInput = {
   athleteTodayYmd: string;
   activeActivityLinkCount: number;
   pendingSupersessionYmd?: string | null;
+  workoutOrigin?: WorkoutOrigin | null;
+  actorOrigin?: WorkoutOrigin | null;
 };
 
 export type WorkoutImmutabilityReason =
@@ -22,11 +26,45 @@ export type WorkoutImmutabilityReason =
   | 'WORKOUT_STATUS'
   | 'ACTIVITY_LINKED'
   | 'HISTORY'
-  | 'PENDING_SUPERSESSION';
+  | 'PENDING_SUPERSESSION'
+  | 'WORKOUT_READ_ONLY_ORIGIN';
+
+export function normalizeWorkoutOrigin(
+  origin?: WorkoutOrigin | string | null,
+): WorkoutOrigin {
+  if (origin === 'EXTERNAL_AI' || origin === 'THIRD_PARTY') {
+    return origin;
+  }
+  return 'TRAININGLOAD';
+}
+
+export function workoutOriginReadOnlyReason(
+  workoutOrigin?: WorkoutOrigin | string | null,
+  actorOrigin?: WorkoutOrigin | null,
+): 'WORKOUT_READ_ONLY_ORIGIN' | null {
+  if (!actorOrigin || actorOrigin === 'TRAININGLOAD') {
+    return null;
+  }
+  return normalizeWorkoutOrigin(workoutOrigin) === actorOrigin
+    ? null
+    : 'WORKOUT_READ_ONLY_ORIGIN';
+}
+
+export function isWorkoutMutableByOrigin(
+  workoutOrigin?: WorkoutOrigin | string | null,
+  actorOrigin?: WorkoutOrigin | null,
+): boolean {
+  return workoutOriginReadOnlyReason(workoutOrigin, actorOrigin) === null;
+}
 
 export function workoutImmutabilityReason(
   input: WorkoutMutabilityInput,
 ): WorkoutImmutabilityReason | null {
+  const originReason = workoutOriginReadOnlyReason(
+    input.workoutOrigin,
+    input.actorOrigin,
+  );
+  if (originReason) return originReason;
   if (!['DRAFT', 'SCHEDULED', 'ACTIVE', 'PAUSED'].includes(input.planStatus)) {
     return 'PLAN_STATUS';
   }
@@ -70,6 +108,8 @@ export class PlanWorkoutMutabilityPolicy {
       HISTORY: 'Historical workouts cannot be changed',
       PENDING_SUPERSESSION:
         'This workout is already covered by a scheduled replacement plan',
+      WORKOUT_READ_ONLY_ORIGIN:
+        'This workout belongs to another source and is read-only for this caller',
     };
     throw new BusinessException({
       code: BUSINESS_ERROR_CODE.WORKOUT_IMMUTABLE,
@@ -80,6 +120,11 @@ export class PlanWorkoutMutabilityPolicy {
   private statusTransitionImmutabilityReason(
     input: WorkoutMutabilityInput,
   ): WorkoutImmutabilityReason | null {
+    const originReason = workoutOriginReadOnlyReason(
+      input.workoutOrigin,
+      input.actorOrigin,
+    );
+    if (originReason) return originReason;
     if (!['DRAFT', 'SCHEDULED', 'ACTIVE', 'PAUSED'].includes(input.planStatus))
       return 'PLAN_STATUS';
     if (!['PLANNED', 'IN_PROGRESS'].includes(input.workoutStatus))
@@ -100,10 +145,12 @@ export function calendarWorkoutProtection(
     status: string;
     scheduledDate: Date | null;
     links: readonly unknown[];
+    origin?: WorkoutOrigin | null;
   },
   planStatus: string,
   today: string,
   successorStart?: Date | null,
+  actorOrigin?: WorkoutOrigin | null,
 ) {
   return workoutImmutabilityReason({
     planStatus,
@@ -112,5 +159,7 @@ export function calendarWorkoutProtection(
     athleteTodayYmd: today,
     activeActivityLinkCount: row.links.length,
     pendingSupersessionYmd: successorStart?.toISOString().slice(0, 10),
+    workoutOrigin: row.origin,
+    actorOrigin,
   });
 }

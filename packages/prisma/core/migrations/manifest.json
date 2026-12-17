@@ -320,7 +320,12 @@
       "id": "0064_athlete_domain_change_log",
       "file": "0064_athlete_domain_change_log/migration.sql",
       "sha256": "94febc93c945ea08591f5c1c286b2eb02b3b9fdac16da76c9b12683121ed8930"
+    },
+    {
+      "id": "0065_plan_workout_origin",
+      "file": "0065_plan_workout_origin/migration.sql",
+      "sha256": "9a1bdb911ef818999d6ad354ea9f5dc7f1ef8c6b5f58ae8ed79aa6c8f72d9fbc"
     }
   ],
-  "schemaChecksum": "ab8a02082b557336e3587a83cdf4f7fd97a7fef0ce6ef073afe2e2072e261c77"
+  "schemaChecksum": "4222ae099b7c4cd7a41bb5269b4bc2c26e44b831b7d003acc396414c29df070f"
 }

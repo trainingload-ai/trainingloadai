@@ -8,7 +8,12 @@ import {
   parseScheduleConstraints,
 } from '@shared/plan-calendar';
 import { isoWeekStart } from '@shared/rolling-plan';
-import { calendarWorkoutProtection } from './plan-workout-mutability.policy';
+import {
+  calendarWorkoutProtection,
+  normalizeWorkoutOrigin,
+  workoutOriginReadOnlyReason,
+  type WorkoutOrigin,
+} from './plan-workout-mutability.policy';
 import dayjs = require('dayjs');
 
 type DraftProjection = {
@@ -35,6 +40,7 @@ type Edit =
       workout: Prescription;
     }
   | ({ type: 'update'; workout: Prescription } & Source)
+  | ({ type: 'delete' } & Source)
   | ({ type: 'move'; toDate: string } & (
       | Source
       | { fromDate: string; name?: string }
@@ -51,6 +57,7 @@ type Options = {
   activities: boolean;
   edits: Edit[];
   markerEdits?: MarkerEdit[];
+  actorOrigin?: WorkoutOrigin;
 };
 const BLOCKING_MARKER_TYPES = new Set<string>([
   'REST',
@@ -65,6 +72,7 @@ const courseFields = {
   scheduledDate: true,
   sessionIndex: true,
   revision: true,
+  origin: true,
   status: true,
   sportType: true,
   plannedDurationSeconds: true,
@@ -79,6 +87,7 @@ const summary = ({
   scheduledDate,
   sessionIndex,
   revision,
+  origin,
   status,
   sportType,
   plannedDurationSeconds,
@@ -90,6 +99,7 @@ const summary = ({
   name,
   sportType,
   revision,
+  origin: normalizeWorkoutOrigin(origin),
   status,
   durationSeconds: plannedDurationSeconds,
 });
@@ -206,6 +216,11 @@ export async function previewCalendar(
     else if ('workoutId' in edit) {
       if (!source) blockers.push('WORKOUT_NOT_FOUND');
       else {
+        const originReason = workoutOriginReadOnlyReason(
+          source.origin,
+          options.actorOrigin,
+        );
+        if (originReason) blockers.push(originReason);
         if (!source.planId) blockers.push('INDEPENDENT_WORKOUT');
         if (source.revision !== edit.expectedRevision)
           blockers.push('STALE_REVISION');
@@ -216,6 +231,7 @@ export async function previewCalendar(
           plan.supersededBy?.status === 'SCHEDULED'
             ? plan.supersededBy.startDate
             : null,
+          options.actorOrigin,
         );
         if (reason)
           blockers.push(reason === 'WORKOUT_STATUS' ? source.status : reason);
@@ -227,26 +243,31 @@ export async function previewCalendar(
       options.edits.some((other, i) => index !== i && key(other) === id)
     )
       blockers.push('DUPLICATE_EDIT');
-    const date = edit.type === 'update' ? before?.date : edit.toDate;
+    const date =
+      edit.type === 'update' || edit.type === 'delete'
+        ? before?.date
+        : edit.toDate;
     const after =
-      date && (before || edit.type === 'add')
-        ? {
-            date,
-            ...(edit.type === 'move'
-              ? {
-                  name: before.name,
-                  sportType: before.sportType,
-                  durationSeconds: before.durationSeconds,
-                }
-              : edit.workout),
-          }
-        : null;
+      edit.type === 'delete'
+        ? null
+        : date && (before || edit.type === 'add')
+          ? {
+              date,
+              ...(edit.type === 'move'
+                ? {
+                    name: before.name,
+                    sportType: before.sportType,
+                    durationSeconds: before.durationSeconds,
+                  }
+                : edit.workout),
+            }
+          : null;
     if (after && after.date < today) blockers.push('HISTORY');
     if (edit.type === 'move' && before && before.date === date)
       blockers.push('UNCHANGED');
     return {
       index,
-      blockers,
+      blockers: [...new Set(blockers)],
       candidates,
       before,
       after,
@@ -261,7 +282,9 @@ export async function previewCalendar(
       ...edits.flatMap((e) =>
         e.after
           ? [e.after.date, ...(e.before?.date ? [e.before.date] : [])]
-          : [],
+          : options.edits[e.index].type === 'delete' && e.before?.date
+            ? [e.before.date]
+            : [],
       ),
       ...markerDates,
     ]),
@@ -419,7 +442,15 @@ export async function previewCalendar(
         })
       : { issues: [] };
   for (const item of edits) {
-    if (!item.after) continue;
+    if (!item.after) {
+      if (options.edits[item.index].type === 'delete' && item.before?.date) {
+        item.blockers.push(
+          ...draftBlockers(working, options.edits[item.index], item.before.date),
+        );
+        item.blockers = [...new Set(item.blockers)];
+      }
+      continue;
+    }
     const { date } = item.after;
     item.neighbors = rows
       .filter(

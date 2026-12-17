@@ -112,6 +112,7 @@ export async function readCalendar(
             sportType: true,
             plannedDurationSeconds: true,
             revision: true,
+            origin: true,
             poolLength: true,
             poolLengthUnit: true,
             ...(id
@@ -216,6 +217,7 @@ export async function readCalendar(
     primary,
     workouts: workouts?.map((w) => ({
       ...w,
+      origin: w.origin ?? 'TRAININGLOAD',
       date:
         w.scheduledDate?.toISOString().slice(0, 10) ??
         (primary?.startDate && w.planId

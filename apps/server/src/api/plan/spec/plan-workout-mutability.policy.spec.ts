@@ -124,4 +124,58 @@ describe('workoutImmutabilityReason', () => {
       'HISTORY',
     );
   });
+
+  it('enforces workout origin ownership for EXTERNAL_AI callers while keeping TRAININGLOAD callers unrestricted', () => {
+    const policy = new PlanWorkoutMutabilityPolicy();
+    expect(
+      policy.reason(
+        {
+          ...mutableBase,
+          workoutOrigin: 'TRAININGLOAD',
+          actorOrigin: 'EXTERNAL_AI',
+        },
+        'PRESCRIPTION',
+      ),
+    ).toBe('WORKOUT_READ_ONLY_ORIGIN');
+    expect(
+      policy.reason(
+        {
+          ...mutableBase,
+          workoutOrigin: 'THIRD_PARTY',
+          actorOrigin: 'EXTERNAL_AI',
+        },
+        'DELETE',
+      ),
+    ).toBe('WORKOUT_READ_ONLY_ORIGIN');
+    expect(
+      policy.reason(
+        {
+          ...mutableBase,
+          workoutOrigin: 'TRAININGLOAD',
+          actorOrigin: 'EXTERNAL_AI',
+        },
+        'STATUS',
+      ),
+    ).toBe('WORKOUT_READ_ONLY_ORIGIN');
+    expect(
+      policy.reason(
+        {
+          ...mutableBase,
+          workoutOrigin: 'EXTERNAL_AI',
+          actorOrigin: 'EXTERNAL_AI',
+        },
+        'PRESCRIPTION',
+      ),
+    ).toBeNull();
+    expect(
+      policy.reason(
+        {
+          ...mutableBase,
+          workoutOrigin: 'EXTERNAL_AI',
+          actorOrigin: 'TRAININGLOAD',
+        },
+        'DELETE',
+      ),
+    ).toBeNull();
+  });
 });

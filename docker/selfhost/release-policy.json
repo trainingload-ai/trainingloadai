@@ -275,6 +275,10 @@
       "0064_athlete_domain_change_log": {
         "phase": "expand",
         "releaseVersion": "1.4.0"
+      },
+      "0065_plan_workout_origin": {
+        "phase": "expand",
+        "releaseVersion": "1.4.0"
       }
     }
   }
