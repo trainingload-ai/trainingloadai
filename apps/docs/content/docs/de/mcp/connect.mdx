@@ -37,7 +37,7 @@ Die automatische OAuth-2.1-Erkennung kündigt alle 11 unterstützten MCP-Scopes 
 
 ## Funktionsprüfung für jeden Client [#acceptance-check-for-every-client]
 
-1. Der Fähigkeitskatalog sollte **25 schreibgeschützte Tools**, **3 Ressourcen** und **3 Prompts** auflisten. Auch vor der Freigabe von `health:read` bleibt das Gesundheitstool als Einstieg für eine schrittweise Zustimmung sichtbar.
+1. Der Fähigkeitskatalog stellt standardmäßig bis zu **23 Tools** entsprechend deinen freigegebenen Scopes bereit (nicht freigegebene Gesundheits-, Erinnerungs- und Schreibtools bleiben verborgen) sowie **6 Ressourcen** und **5 Prompts**.
 2. Frage: „Nutze Trainingload.ai, um meinen aktuellen Trainingszustand zusammenzufassen, und nenne Datum sowie verwendete Zeitzone.“
 3. Der Client sollte `review_training` aufrufen, ohne dich um das Einfügen eines Tokens zu bitten.
 4. Die Antwort sollte fehlende Werte von Null unterscheiden und den Trainingload.ai-Toolaufruf anzeigen.

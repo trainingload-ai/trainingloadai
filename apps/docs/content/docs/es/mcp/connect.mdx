@@ -37,7 +37,7 @@ El descubrimiento automático de OAuth 2.1 anuncia los 11 scopes MCP compatibles
 
 ## Comprobación de aceptación para cada cliente [#acceptance-check-for-every-client]
 
-1. El catálogo de capacidades debe listar **25 herramientas de solo lectura**, **3 recursos** y **3 prompts**. Incluso antes de conceder `health:read`, la herramienta de salud permanece visible como punto de entrada para el consentimiento incremental.
+1. El catálogo de capacidades expone por defecto hasta **23 herramientas** según los permisos concedidos (las herramientas de salud, memoria y escritura no autorizadas permanecen ocultas), además de **6 recursos** y **5 prompts**.
 2. Pregunta: «Usa Trainingload.ai para resumir mi estado actual de entrenamiento e indica la fecha y zona horaria utilizadas.»
 3. El cliente debe llamar a `review_training` sin pedirte pegar un token.
 4. La respuesta debe distinguir valores ausentes de cero y mostrar la llamada a Trainingload.ai.

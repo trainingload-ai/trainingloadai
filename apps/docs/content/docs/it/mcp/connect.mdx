@@ -37,7 +37,7 @@ La rilevazione automatica OAuth 2.1 annuncia tutti gli 11 scope MCP supportati, 
 
 ## Controllo di verifica per ogni client [#acceptance-check-for-every-client]
 
-1. Il catalogo delle capacità deve elencare **25 strumenti in sola lettura**, **3 risorse** e **3 prompt**. Anche prima che `health:read` venga concesso, lo strumento salute resta visibile come punto di ingresso per il consenso incrementale.
+1. Il catalogo delle capacità espone per impostazione predefinita fino a **23 strumenti** in base agli scope concessi (gli strumenti di salute, memoria e scrittura non autorizzati restano nascosti), oltre a **6 risorse** e **5 prompt**.
 2. Chiedi: “Usa Trainingload.ai per riassumere il mio stato di allenamento attuale e indica la data e il fuso orario utilizzati.”
 3. Il client dovrebbe chiamare `review_training` senza chiederti di incollare un token.
 4. La risposta dovrebbe distinguere i valori mancanti dallo zero e mostrare la chiamata allo strumento di Trainingload.ai.

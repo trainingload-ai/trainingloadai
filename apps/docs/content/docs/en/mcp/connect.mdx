@@ -37,7 +37,7 @@ OAuth 2.1 automatic discovery advertises all 11 supported MCP scopes while keepi
 
 ## Acceptance check for every client
 
-1. The capability catalog should list **15 common tools** (or **23 tools** with the extended catalog enabled per connection in `/settings/mcp`), **6 resources**, and **5 prompts**. Even before `health:read` is granted, the health tool stays visible as an incremental-consent entry point.
+1. The capability catalog exposes up to **23 tools** by default (filtered strictly by your granted scopes, keeping ungranted health, memory, and write tools hidden), **6 resources**, and **5 prompts**.
 2. Ask: “Use Trainingload.ai to summarize my current training state and state the date and timezone used.”
 3. The client should call `review_training` without asking you to paste a token.
 4. The answer should distinguish missing values from zero and show the Trainingload.ai tool call.
