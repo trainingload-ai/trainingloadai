@@ -87,7 +87,7 @@ export function RaceTimePredictorClient({
   initialInputs,
   hasInitialQuery = false,
 }: {
-  hero: ReactNode;
+  hero?: ReactNode;
   method: ReactNode;
   initialInputs: RaceTimeShareState;
   hasInitialQuery?: boolean;
