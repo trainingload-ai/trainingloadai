@@ -33,7 +33,7 @@ Trainingload.ai 採用 OAuth 2.1 自動探索、PKCE S256、重新整理權杖�
 openid profile email offline_access profile:read activity:read training:read plan:read competition:read
 ```
 
-`health:read` 預設不包含在內。只有當你希望用戶端讀取精簡的每日健康摘要時，才需要額外批准該權限。
+OAuth 2.1 自動發現會廣播全部 11 項受支援 MCP 權限，同時在瀏覽器授權頁中預設保持敏感讀取（`health:read`、`memory:read`）與寫入權限（`memory:propose`、`plan:propose`、`delivery:propose`）為關閉狀態。僅支援設定 MCP URL、無法傳入 `--scopes` 的用戶端（如 Antigravity、Gemini CLI/Web、ChatGPT Web、Claude、Cursor、VS Code、opencode）只需填寫連接位址並點擊授權，即可在 TrainingLoad.ai 授權頁中直接點選基礎分析、完整唯讀、全部權限或個別開關。
 
 ## 連接後的通用驗證步驟
 

@@ -33,7 +33,7 @@ Recommended initial read-only grant:
 openid profile email offline_access profile:read activity:read training:read plan:read competition:read
 ```
 
-`health:read` is deliberately excluded. Approve it only when you want the client to read your reduced daily health summary.
+OAuth 2.1 automatic discovery advertises all 11 supported MCP scopes while keeping sensitive (`health:read`, `memory:read`) and write (`memory:propose`, `plan:propose`, `delivery:propose`) permissions unchecked by default on the browser consent page. Clients that configure only the MCP URL without a `--scopes` flag (such as Antigravity, Gemini CLI/Web, ChatGPT Web, Claude, Cursor, VS Code, or opencode) simply connect via the URL and let you choose Basic analysis, All read access, Full access, or individual switches directly on the TrainingLoad.ai consent page.
 
 ## Acceptance check for every client
 

@@ -33,7 +33,7 @@ Trainingload.ai は OAuth 2.1 自動検出、PKCE S256、リフレッシュト�
 openid profile email offline_access profile:read activity:read training:read plan:read competition:read
 ```
 
-`health:read` は意図的に除外されています。日次健康サマリーを読み取らせたい場合のみ別途許可してください。
+OAuth 2.1 の自動ディスカバリーは対応する 11 個の MCP スコープすべてを通知しつつ、ブラウザの同意画面では機密読み取り（`health:read`、`memory:read`）と書き込み権限（`memory:propose`、`plan:propose`、`delivery:propose`）を既定でオフのままにします。`--scopes` なしで MCP URL のみを設定するクライアント（Antigravity、Gemini CLI/Web、ChatGPT Web、Claude、Cursor、VS Code、opencode など）は URL で接続するだけで、TrainingLoad.ai の同意画面からプリセットや個別スイッチを自由に選択できます。
 
 ## 接続後の共通確認チェック
 

@@ -33,7 +33,7 @@ Concessão inicial recomendada em somente leitura:
 openid profile email offline_access profile:read activity:read training:read plan:read competition:read
 ```
 
-`health:read` fica excluído propositalmente. Aprove-o apenas quando quiser que o cliente leia seu resumo diário reduzido de saúde.
+A descoberta automática OAuth 2.1 anuncia todos os 11 escopos MCP suportados, mantendo desativadas por padrão na página de consentimento as permissões sensíveis (`health:read`, `memory:read`) e de escrita (`memory:propose`, `plan:propose`, `delivery:propose`). Clientes que configuram apenas a URL MCP sem `--scopes` (como Antigravity, Gemini CLI/Web, ChatGPT Web, Claude, Cursor, VS Code ou opencode) conectam-se diretamente pela URL e permitem escolher o nível predefinido ou cada chave na página de consentimento da TrainingLoad.ai.
 
 ## Verificação de aceitação para qualquer cliente [#acceptance-check-for-every-client]
 

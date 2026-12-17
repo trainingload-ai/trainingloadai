@@ -33,7 +33,7 @@ Trainingload.ai는 OAuth 2.1 자동 탐색, PKCE S256, 리프레시 토큰 회�
 openid profile email offline_access profile:read activity:read training:read plan:read competition:read
 ```
 
-`health:read`는 의도적으로 제외되어 있습니다. 클라이언트가 축소된 일일 건강 요약을 읽기를 원할 때만 별도로 승인하세요.
+OAuth 2.1 자동 검색은 지원하는 11개 MCP 권한을 모두 알리되, 브라우저 동의 화면에서는 민감한 읽기(`health:read`, `memory:read`)와 쓰기 권한(`memory:propose`, `plan:propose`, `delivery:propose`)을 기본 비활성 상태로 유지합니다. `--scopes` 없이 MCP URL만 설정하는 클라이언트(Antigravity, Gemini CLI/Web, ChatGPT Web, Claude, Cursor, VS Code, opencode 등)는 URL만으로 연결한 뒤 TrainingLoad.ai 동의 화면에서 원하는 프리셋이나 개별 스위치를 직접 선택할 수 있습니다.
 
 ## 모든 클라이언트 공통 동작 확인 [#acceptance-check-for-every-client]
 
