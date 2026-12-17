@@ -32,6 +32,10 @@ import {
   type FitWorkerResponse,
 } from "./fit-view-model";
 import { createScenicSampleFitFile } from "./sample-fit-generator";
+import {
+  consumeFitViewerHandoff,
+  FIT_VIEWER_HANDOFF_PARAM,
+} from "@/lib/fit-viewer-handoff";
 
 const SAMPLE_FIT_PUBLIC_PATH = "/samples/tour-du-mont-blanc-170k-sample.fit";
 const SAMPLE_FIT_DISPLAY_NAME = "Tour-du-Mont-Blanc-170K-sample.fit";
@@ -549,6 +553,12 @@ export function FitFileViewerClient({ lang }: { lang: string }) {
           [buffer],
         );
         if (requestVersion.current !== version) return;
+        const resolvedTab =
+          options.defaultTab === "map" &&
+          response.model.visualization.route3d.length === 0
+            ? "overview"
+            : (options.defaultTab ?? "overview");
+        setInitialTab(resolvedTab);
         setModel(response.model);
         trackToolEvent("tool_completed", "fit_file_viewer", {
           action,
@@ -642,6 +652,38 @@ export function FitFileViewerClient({ lang }: { lang: string }) {
       action: "try_sample_fit",
       defaultTab: "map",
     });
+  }, [inspectTargetFile]);
+
+  const handoffPromiseRef = useRef<Promise<File | null> | null>(null);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    if (!handoffPromiseRef.current) {
+      const url = new URL(window.location.href);
+      const handoffId = url.searchParams.get(FIT_VIEWER_HANDOFF_PARAM);
+      if (!handoffId) return;
+
+      // Clean the one-time handoff query param from the address bar immediately.
+      url.searchParams.delete(FIT_VIEWER_HANDOFF_PARAM);
+      const cleanUrl = `${url.pathname}${url.search}${url.hash}`;
+      window.history.replaceState(window.history.state, "", cleanUrl);
+      handoffPromiseRef.current = consumeFitViewerHandoff(handoffId);
+    }
+
+    let cancelled = false;
+    void handoffPromiseRef.current.then((handoffFile) => {
+      if (cancelled || !handoffFile) return;
+      handoffPromiseRef.current = null;
+      setFile(handoffFile);
+      void inspectTargetFile(handoffFile, {
+        action: "handoff_fit",
+        defaultTab: "map",
+      });
+    });
+
+    return () => {
+      cancelled = true;
+    };
   }, [inspectTargetFile]);
 
   const loadMessageRows = useCallback(

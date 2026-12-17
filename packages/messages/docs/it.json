@@ -17194,5 +17194,73 @@
   "toolIntro": {
     "expand": "Mostra di più",
     "collapse": "Mostra meno"
+  },
+  "tcxToFit": {
+    "ecosystemHint": "Garmin · Strava · Polar · Coros · Zepp",
+    "trySample": "Prova TCX di esempio",
+    "convertingFile": "Conversione in FIT 2.0…",
+    "readyTitle": "File FIT pronto",
+    "readySubtitle": "{filename} · {size}",
+    "cleanedNotice": "{count, plural, one {# voce irregolare ripulita} other {# voci irregolari ripulite}} automaticamente.",
+    "syntheticNotice": "Timestamp adattati alla pendenza generati a {pace} /km.",
+    "kpi": {
+      "sport": "Sport",
+      "distance": "Distanza",
+      "duration": "Durata",
+      "ascent": "Dislivello +"
+    },
+    "sports": {
+      "running": "Corsa",
+      "trail_running": "Trail Running",
+      "cycling": "Ciclismo",
+      "swimming": "Nuoto",
+      "walking": "Camminata",
+      "hiking": "Escursionismo",
+      "other": "Attività"
+    },
+    "chipsLabel": "Canali dati preservati",
+    "chips": {
+      "gps": "GPS {points} pt",
+      "heartRate": "Frequenza cardiaca",
+      "cadence": "Cadenza",
+      "power": "Potenza",
+      "laps": "{count, plural, one {# giro} other {# giri}}"
+    },
+    "actions": {
+      "downloadFit": "Scarica file .fit",
+      "preview3d": "Anteprima nel visualizzatore FIT 3D",
+      "openingViewer": "Apertura visualizzatore 3D…",
+      "convertAnother": "Converti un altro file",
+      "adjustPace": "Regola passo"
+    },
+    "wrongFormat": {
+      "gpxTitle": "Questo sembra un file GPX, non un TCX",
+      "gpxBody": "Converti le tracce GPX direttamente in Garmin FIT con il nostro convertitore GPX in FIT.",
+      "gpxAction": "Apri convertitore GPX in FIT",
+      "fitTitle": "Questo file è già in formato Garmin FIT",
+      "fitBody": "Nessuna conversione necessaria: aprilo subito nel visualizzatore FIT 3D per analizzare giri, grafici e terreno.",
+      "fitAction": "Apri nel visualizzatore FIT 3D"
+    },
+    "errors": {
+      "tooLarge": "Il file supera il limite di 16 MB. Prova con un file .tcx più piccolo.",
+      "emptyOrInvalid": "Impossibile leggere punti traccia validi. Verifica che sia un file .tcx esportato da Garmin, Strava, Polar, Coros o Zepp.",
+      "convertFailed": "Impossibile generare il file FIT da questo TCX."
+    },
+    "timeless": {
+      "timelessNoticeTitle": "Rilevato TCX senza timestamp utilizzabili",
+      "timelessNoticeBody": "I timestamp mancano o non sono ordinati: genereremo automaticamente tempi realistici adattati alla pendenza per un file FIT 2.0 valido.",
+      "paceLabel": "Passo target in piano",
+      "paceHint": "Opzionale. Usato per stimare tempi realistici in salita e discesa (2:30–20:00 /km).",
+      "paceUnitLabel": "Unità di passo",
+      "unitKm": "/km",
+      "unitMi": "/mi",
+      "presetsLabel": "Passi rapidi",
+      "estimatedDuration": "Durata stimata {duration}",
+      "invalidPace": "Inserisci un passo M:SS tra {min} e {max}."
+    },
+    "promo": {
+      "text": "Vuoi analizzare carico di allenamento, forma fisica e consigli AI da questa attività?",
+      "cta": "Importa in Trainingload.ai"
+    }
   }
 }
