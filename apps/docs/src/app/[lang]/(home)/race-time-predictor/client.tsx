@@ -482,6 +482,15 @@ export function RaceTimePredictorClient({
   const wide =
     highlightTime != null && formatPredictedClock(highlightTime).length > 5;
 
+  const rangeMarkerPct = (() => {
+    if (!highlight?.range) return 50;
+    const { idealSec, expectedSec, conservativeSec } = highlight.range;
+    const span = conservativeSec - idealSec;
+    if (!Number.isFinite(span) || span <= 0) return 50;
+    const raw = ((expectedSec - idealSec) / span) * 100;
+    return Math.round(Math.min(82, Math.max(18, raw)));
+  })();
+
   return (
     <div className={styles.work}>
       {hero}
@@ -829,42 +838,66 @@ export function RaceTimePredictorClient({
                       </span>
                     ) : null}
                   </div>
-                  <p
-                    className={styles.posterWatts}
-                    data-wide={wide ? "true" : "false"}
-                  >
-                    <span className={styles.posterNumber}>
-                      {highlightTime == null
-                        ? "—"
-                        : formatPredictedClock(highlightTime)}
-                    </span>
-                  </p>
-                  <p className={styles.posterProtocol}>
-                    {highlightPace != null
-                      ? pacePair(highlightPace, share.unit)
-                      : t("result.empty")}
-                  </p>
+                  <div className={styles.heroMetricReadout}>
+                    <p
+                      className={styles.posterWatts}
+                      data-wide={wide ? "true" : "false"}
+                    >
+                      <span className={styles.posterNumber}>
+                        {highlightTime == null
+                          ? "—"
+                          : formatPredictedClock(highlightTime)}
+                      </span>
+                    </p>
+                    <p className={styles.posterProtocol}>
+                      {highlightPace != null
+                        ? pacePair(highlightPace, share.unit)
+                        : t("result.empty")}
+                    </p>
+                  </div>
                   {highlight?.range ? (
-                    <dl className={styles.rangeStrip}>
-                      <div className={styles.rangeCell}>
-                        <dt>{t("range.conservative")}</dt>
-                        <dd>
-                          {formatPredictedClock(highlight.range.conservativeSec)}
-                        </dd>
+                    <div
+                      className={styles.rangeBar}
+                      role="group"
+                      aria-label={t("range.label")}
+                    >
+                      <div className={styles.rangeTrack} aria-hidden="true">
+                        <span
+                          className={styles.rangeFill}
+                          style={{ width: `${rangeMarkerPct}%` }}
+                        />
+                        <span
+                          className={styles.rangeMarker}
+                          style={{ left: `${rangeMarkerPct}%` }}
+                        />
                       </div>
-                      <div
-                        className={`${styles.rangeCell} ${styles.rangeCellExpected}`}
-                      >
-                        <dt>{t("range.expected")}</dt>
-                        <dd>
-                          {formatPredictedClock(highlight.range.expectedSec)}
-                        </dd>
-                      </div>
-                      <div className={styles.rangeCell}>
-                        <dt>{t("range.ideal")}</dt>
-                        <dd>{formatPredictedClock(highlight.range.idealSec)}</dd>
-                      </div>
-                    </dl>
+                      <dl className={styles.rangePoints}>
+                        <div className={styles.rangePoint}>
+                          <dt>{t("range.ideal")}</dt>
+                          <dd>
+                            {formatPredictedClock(highlight.range.idealSec)}
+                          </dd>
+                        </div>
+                        <div
+                          className={`${styles.rangePoint} ${styles.rangePointExpected}`}
+                        >
+                          <dt>{t("range.expected")}</dt>
+                          <dd>
+                            {formatPredictedClock(highlight.range.expectedSec)}
+                          </dd>
+                        </div>
+                        <div
+                          className={`${styles.rangePoint} ${styles.rangePointEnd}`}
+                        >
+                          <dt>{t("range.conservative")}</dt>
+                          <dd>
+                            {formatPredictedClock(
+                              highlight.range.conservativeSec,
+                            )}
+                          </dd>
+                        </div>
+                      </dl>
+                    </div>
                   ) : null}
                   {gap && !highlight?.isSource ? (
                     <p className={styles.posterHint}>
@@ -1067,8 +1100,13 @@ export function RaceTimePredictorClient({
                         {trainingBands.map((band) => (
                           <span
                             key={band.zone}
+                            data-zone={band.zone}
                             className={styles.trainingMiniChip}
                           >
+                            <span
+                              className={styles.trainingZoneDot}
+                              aria-hidden="true"
+                            />
                             <em>{t(`trainingPaces.zones.${band.zone}.code`)}</em>{" "}
                             {formatPaceClock(band.fastSec)}
                           </span>
@@ -1077,7 +1115,11 @@ export function RaceTimePredictorClient({
                     </summary>
                     <div className={styles.trainingGrid}>
                       {trainingBands.map((band) => (
-                        <div key={band.zone} className={styles.trainingCard}>
+                        <div
+                          key={band.zone}
+                          data-zone={band.zone}
+                          className={styles.trainingCard}
+                        >
                           <div className={styles.trainingCardHead}>
                             <span className={styles.trainingZoneBadge}>
                               {t(`trainingPaces.zones.${band.zone}.code`)}
@@ -1109,85 +1151,93 @@ export function RaceTimePredictorClient({
                 </div>
               ) : null}
 
-              <p className={styles.formulaEcho}>{t("result.formula")}</p>
-
-              {result?.vdotSupported ? (
-                <div className={styles.resultGuidance}>
-                  <p>{t("result.guidance.equivalent")}</p>
-                  {source === "file" ? <p>{t("result.guidance.file")}</p> : null}
-                  <a href="#prediction-accuracy">
-                    {t("result.guidance.learn")} →
-                  </a>
-                </div>
-              ) : null}
+              <div className={styles.resultActionsDock}>
+                <ToolResultActions
+                  className={styles.resultActionsRow}
+                  leading={
+                    highlightBandHref ? (
+                      <a
+                        href={highlightBandHref}
+                        hrefLang={locale !== "en" ? "en" : undefined}
+                        className={styles.paceBandCta}
+                        onClick={() =>
+                          trackMarketingEvent("related_tool_clicked", {
+                            tool_id: "race_time_predictor",
+                            href: highlightBandHref,
+                            location: "race_predictor_result_cta",
+                          })
+                        }
+                      >
+                        {t("actions.paceBand")} →
+                      </a>
+                    ) : (
+                      <a href={`${prefix}/vdot-calculator`}>
+                        {t("result.handoffVdot")}
+                      </a>
+                    )
+                  }
+                >
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="lg"
+                    disabled={!result?.vdotSupported}
+                    onClick={() => void onCopyPredictions()}
+                  >
+                    {copiedSummary ? (
+                      <Check className="size-3.5" aria-hidden />
+                    ) : (
+                      <Copy className="size-3.5" aria-hidden />
+                    )}
+                    {copiedSummary
+                      ? t("actions.copiedPredictions")
+                      : t("actions.copyPredictions")}
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="lg"
+                    disabled={!result}
+                    onClick={() => void onShare()}
+                  >
+                    {copiedLink ? (
+                      <Check className="size-3.5" aria-hidden />
+                    ) : (
+                      <Share2 className="size-3.5" aria-hidden />
+                    )}
+                    {copiedLink
+                      ? t("result.linkCopied")
+                      : t("actions.copyShareLink")}
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="lg"
+                    disabled={!result}
+                    onClick={onPrint}
+                  >
+                    <Printer className="size-3.5" aria-hidden />
+                    {t("result.print")}
+                  </Button>
+                </ToolResultActions>
+              </div>
             </div>
           </section>
 
-          <ToolResultActions
-            leading={
-              highlightBandHref ? (
-                <a
-                  href={highlightBandHref}
-                  hrefLang={locale !== "en" ? "en" : undefined}
-                  className={styles.paceBandCta}
-                  onClick={() =>
-                    trackMarketingEvent("related_tool_clicked", {
-                      tool_id: "race_time_predictor",
-                      href: highlightBandHref,
-                      location: "race_predictor_result_cta",
-                    })
-                  }
-                >
-                  {t("actions.paceBand")} →
+          <div className={styles.resultFootnotes}>
+            <p className={styles.formulaEcho}>{t("result.formula")}</p>
+            {result?.vdotSupported ? (
+              <div className={styles.resultGuidance}>
+                <p>{t("result.guidance.equivalent")}</p>
+                {source === "file" ? (
+                  <p>{t("result.guidance.file")}</p>
+                ) : null}
+                <a href="#prediction-accuracy">
+                  {t("result.guidance.learn")} →
                 </a>
-              ) : (
-                <a href={`${prefix}/vdot-calculator`}>
-                  {t("result.handoffVdot")}
-                </a>
-              )
-            }
-          >
-            <Button
-              type="button"
-              variant="outline"
-              size="lg"
-              disabled={!result?.vdotSupported}
-              onClick={() => void onCopyPredictions()}
-            >
-              {copiedSummary ? (
-                <Check className="size-3.5" aria-hidden />
-              ) : (
-                <Copy className="size-3.5" aria-hidden />
-              )}
-              {copiedSummary
-                ? t("actions.copiedPredictions")
-                : t("actions.copyPredictions")}
-            </Button>
-            <Button
-              type="button"
-              variant="outline"
-              size="lg"
-              disabled={!result}
-              onClick={() => void onShare()}
-            >
-              {copiedLink ? (
-                <Check className="size-3.5" aria-hidden />
-              ) : (
-                <Share2 className="size-3.5" aria-hidden />
-              )}
-              {copiedLink ? t("result.linkCopied") : t("actions.copyShareLink")}
-            </Button>
-            <Button
-              type="button"
-              variant="outline"
-              size="lg"
-              disabled={!result}
-              onClick={onPrint}
-            >
-              <Printer className="size-3.5" aria-hidden />
-              {t("result.print")}
-            </Button>
-          </ToolResultActions>
+              </div>
+            ) : null}
+          </div>
 
           {warning ? (
             <p role="status" className={styles.alert}>

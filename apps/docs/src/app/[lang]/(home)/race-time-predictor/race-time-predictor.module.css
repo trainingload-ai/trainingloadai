@@ -9,10 +9,22 @@
   --rtp-line-strong: var(--border);
   --rtp-accent: var(--brand);
   --rtp-accent-foreground: var(--brand-foreground);
-  --rtp-accent-soft: var(--brand-soft, color-mix(in srgb, var(--brand) 12%, var(--card)));
+  --rtp-accent-soft: var(--brand-soft, color-mix(in oklab, var(--brand) 12%, var(--card)));
   --rtp-danger: var(--destructive);
-  --rtp-danger-bg: color-mix(in srgb, var(--destructive) 10%, var(--card));
+  --rtp-danger-bg: color-mix(in oklab, var(--destructive) 10%, var(--card));
   --rtp-radius: var(--tl-radius-surface);
+  --rtp-zone-e-dot: #64748b;
+  --rtp-zone-e-ink: var(--muted-foreground);
+  --rtp-zone-e-soft: var(--muted);
+  --rtp-zone-m-dot: var(--visual-zones-1, #3b82f6);
+  --rtp-zone-m-ink: var(--info);
+  --rtp-zone-m-soft: var(--info-soft);
+  --rtp-zone-t-dot: var(--visual-zones-2, #10b981);
+  --rtp-zone-t-ink: var(--success);
+  --rtp-zone-t-soft: var(--success-soft);
+  --rtp-zone-i-dot: var(--visual-zones-3, #f59e0b);
+  --rtp-zone-i-ink: var(--warning);
+  --rtp-zone-i-soft: var(--warning-soft);
   position: relative;
   min-height: 100vh;
   overflow-x: clip;
@@ -20,16 +32,21 @@
   color: var(--rtp-ink);
 }
 
+:global(.dark) .page {
+  --rtp-zone-e-dot: #94a3b8;
+  --rtp-zone-e-ink: var(--state-neutral, #cbd5e1);
+}
+
 .shell {
   width: min(100%, 1180px);
   margin-inline: auto;
-  padding: clamp(1rem, 2.2vw, 1.85rem) 1.15rem 4rem;
+  padding: clamp(0.65rem, 1.5vw, 1.15rem) 1.15rem 4rem;
 }
 
 .stack {
   display: grid;
   min-width: 0;
-  gap: clamp(2.5rem, 5vw, 4.25rem);
+  gap: clamp(2.25rem, 4.5vw, 3.75rem);
 }
 
 .stack > * {
@@ -39,25 +56,49 @@
 .work {
   display: grid;
   min-width: 0;
-  gap: clamp(1.25rem, 2.5vw, 2rem);
+  gap: clamp(0.85rem, 1.6vw, 1.25rem);
 }
 
-/* Compact centered gradient tool header (Scheme A borderless) */
+/* Compact centered feathered header (Scheme A borderless, no hard box seam) */
 .heroHeader {
+  position: relative;
   display: grid;
   justify-items: center;
   text-align: center;
-  gap: 0.45rem;
-  padding: clamp(1rem, 2.2vw, 1.5rem) clamp(1rem, 2.5vw, 2rem);
-  border-radius: var(--rtp-radius);
-  background: linear-gradient(
-    180deg,
-    color-mix(in srgb, var(--rtp-accent-soft) 55%, var(--rtp-surface)) 0%,
-    var(--rtp-surface) 100%
+  gap: 0.35rem;
+  padding: clamp(0.35rem, 1vw, 0.7rem) clamp(0.5rem, 1.5vw, 1rem) clamp(0.45rem, 1.2vw, 0.85rem);
+  isolation: isolate;
+}
+
+.heroHeader::before {
+  content: "";
+  position: absolute;
+  inset: -1.75rem calc(50% - 50vw) -2.5rem;
+  z-index: -1;
+  pointer-events: none;
+  background: radial-gradient(
+    ellipse 54% 72% at 50% 18%,
+    color-mix(in oklab, var(--brand) 7%, transparent),
+    transparent 74%
+  );
+  mask-image: linear-gradient(
+    to bottom,
+    transparent 0%,
+    black 14%,
+    black 56%,
+    transparent 100%
+  );
+  -webkit-mask-image: linear-gradient(
+    to bottom,
+    transparent 0%,
+    black 14%,
+    black 56%,
+    transparent 100%
   );
 }
 
 .kicker {
+  margin: 0;
   color: var(--brand-text, var(--success));
   font-size: 0.72rem;
   font-weight: 700;
@@ -70,7 +111,7 @@
   margin: 0;
   max-width: 40rem;
   font-family: var(--tl-font-display);
-  font-size: clamp(1.5rem, 3.2vw, 2.5rem);
+  font-size: clamp(1.45rem, 3vw, 2.35rem);
   font-weight: 700;
   letter-spacing: -0.03em;
   line-height: 1.1;
@@ -83,12 +124,12 @@
 }
 
 .heroSubtitle {
-  max-width: 44rem;
+  max-width: 42rem;
   margin-inline: auto;
   color: var(--rtp-muted);
-  font-size: 0.92rem;
+  font-size: 0.88rem;
   font-weight: 450;
-  line-height: 1.5;
+  line-height: 1.48;
   text-wrap: pretty;
 }
 
@@ -96,13 +137,13 @@
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
-  gap: 0.25rem 0;
-  margin: 0.2rem 0 0;
+  gap: 0.2rem 0;
+  margin: 0.1rem 0 0;
   padding: 0;
   list-style: none;
   color: var(--rtp-muted);
-  font-size: 0.78rem;
-  font-weight: 600;
+  font-size: 0.76rem;
+  font-weight: 550;
 }
 
 .proofList li + li::before {
@@ -114,7 +155,7 @@
 .workspace {
   display: grid;
   min-width: 0;
-  gap: clamp(1rem, 2.2vw, 1.5rem);
+  gap: clamp(0.85rem, 1.8vw, 1.35rem);
   align-items: start;
 }
 
@@ -124,13 +165,13 @@
   }
 
   .workspace {
-    grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
-    gap: 1.5rem;
+    grid-template-columns: minmax(0, 0.86fr) minmax(0, 1.14fr);
+    gap: 1.35rem;
   }
 
   .posterWrap {
     position: sticky;
-    top: 5rem;
+    top: 4.5rem;
   }
 }
 
@@ -140,7 +181,7 @@
   border: 0;
   border-radius: var(--rtp-radius);
   background: var(--rtp-surface);
-  padding: clamp(1rem, 2vw, 1.35rem);
+  padding: clamp(0.9rem, 1.8vw, 1.2rem);
   scroll-margin-top: 6rem;
 }
 
@@ -149,19 +190,19 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 0.65rem;
+  gap: 0.5rem;
   border-bottom: 1px solid var(--rtp-line);
-  padding-bottom: 0.5rem;
-  margin-bottom: 1rem;
+  padding-bottom: 0.4rem;
+  margin-bottom: 0.8rem;
 }
 
 .tablist {
   display: flex;
   flex-wrap: nowrap;
   overflow-x: auto;
-  gap: 0.2rem;
+  gap: 0.15rem;
   min-width: 0;
-  margin-bottom: -0.55rem;
+  margin-bottom: -0.45rem;
   scrollbar-width: none;
 }
 
@@ -175,11 +216,12 @@
   display: inline-flex;
   align-items: center;
   gap: 0.35rem;
-  padding: 0.55rem 0.65rem 0.7rem;
+  min-block-size: 2.25rem;
+  padding: 0.42rem 0.55rem 0.55rem;
   border: 0;
   background: transparent;
   color: var(--rtp-muted);
-  font-size: 0.84rem;
+  font-size: 0.82rem;
   font-weight: 600;
   line-height: 1.25;
   white-space: nowrap;
@@ -227,12 +269,12 @@
 
 .formStack {
   display: grid;
-  gap: 0.9rem;
+  gap: 0.72rem;
 }
 
 .field {
   display: grid;
-  gap: 0.4rem;
+  gap: 0.32rem;
   min-width: 0;
   border: 0;
   padding: 0;
@@ -241,56 +283,79 @@
 
 .fieldLabel {
   color: var(--rtp-ink);
-  font-size: 0.8rem;
+  font-size: 0.78rem;
   font-weight: 650;
   line-height: 1.3;
 }
 
+/* Wrap cleanly across all 4 locales so CJK options never clip off-screen */
 .presetRow {
   min-width: 0;
-  overflow-x: auto;
-  scrollbar-width: none;
-  padding-block: 0.1rem;
 }
 
-.presetRow::-webkit-scrollbar {
-  display: none;
-}
-
-.presetRow :global([data-slot="tool-choice-group"]) {
-  flex-wrap: nowrap;
-  inline-size: max-content;
-  max-inline-size: none;
+.presetRow :global([data-slot="tool-choice-group"][data-presentation="chips"]) {
+  display: flex;
+  flex-wrap: wrap;
+  flex-wrap: balance;
+  inline-size: 100%;
+  max-inline-size: 100%;
   gap: 0.35rem;
 }
 
-.presetRow :global([data-slot="tool-choice-group"] button) {
-  flex: none;
-  padding: 0.35rem 0.65rem;
-  font-size: 0.8rem;
+.presetRow
+  :global([data-slot="tool-choice-group"][data-presentation="chips"] [role="radio"]) {
+  flex: 0 1 auto;
+  min-inline-size: 0;
+  min-block-size: 2rem;
+  padding: 0.32rem 0.68rem;
+  border-radius: var(--tl-radius-control);
   background: var(--rtp-card);
+  color: var(--rtp-ink);
+  box-shadow: var(--tl-shadow-card);
+  font-size: 0.8rem;
+  font-weight: 600;
+  line-height: 1.25;
+  white-space: nowrap;
 }
 
-.presetRow :global([data-slot="tool-choice-group"] button[data-state="checked"]) {
+.presetRow
+  :global([data-slot="tool-choice-group"][data-presentation="chips"] [role="radio"] > :not(:first-child)) {
+  display: none;
+}
+
+.presetRow
+  :global([data-slot="tool-choice-group"][data-presentation="chips"] [role="radio"]:hover:not([data-state="checked"])) {
+  background: var(--muted);
+}
+
+.presetRow
+  :global([data-slot="tool-choice-group"][data-presentation="chips"] [role="radio"][data-state="checked"]) {
   background: var(--primary);
   color: var(--primary-foreground);
+  box-shadow: none;
 }
 
 .tabExt {
   opacity: 0.72;
-  font-size: 0.76rem;
+  font-size: 0.72rem;
   font-weight: 500;
+}
+
+@media (max-width: 1120px) {
+  .tabExt {
+    display: none;
+  }
 }
 
 .timeGrid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 0.5rem;
+  gap: 0.45rem;
 }
 
 .timeCell {
   display: grid;
-  gap: 0.28rem;
+  gap: 0.22rem;
   min-width: 0;
 }
 
@@ -301,17 +366,17 @@
 }
 
 .timeInput {
-  font-size: 1.15rem !important;
+  font-size: 1.12rem !important;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   text-align: center;
-  min-height: 2.75rem !important;
+  min-height: 2.5rem !important;
 }
 
 .paceGrid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0.55rem;
+  gap: 0.5rem;
 }
 
 /* Inline live average-pace readout + click-to-edit control */
@@ -325,10 +390,10 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 0.75rem;
+  gap: 0.65rem;
   width: 100%;
-  min-height: 2.6rem;
-  padding: 0.5rem 0.8rem;
+  min-height: 2.3rem;
+  padding: 0.38rem 0.75rem;
   border: 0;
   border-radius: var(--tl-radius-control);
   background: transparent;
@@ -339,24 +404,24 @@
 }
 
 .inlinePaceButton:hover {
-  background: color-mix(in srgb, var(--foreground) 4%, transparent);
+  background: color-mix(in oklab, var(--foreground) 4%, transparent);
 }
 
 .inlinePaceMeta {
   display: inline-flex;
   align-items: baseline;
-  gap: 0.5rem;
+  gap: 0.45rem;
   min-width: 0;
 }
 
 .inlinePaceLabel {
   color: var(--rtp-muted);
-  font-size: 0.78rem;
+  font-size: 0.76rem;
   font-weight: 600;
 }
 
 .inlinePaceValue {
-  font-size: 0.95rem;
+  font-size: 0.92rem;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   color: var(--rtp-ink);
@@ -367,15 +432,15 @@
   align-items: center;
   gap: 0.3rem;
   color: var(--brand-text, var(--success));
-  font-size: 0.78rem;
+  font-size: 0.76rem;
   font-weight: 650;
   white-space: nowrap;
 }
 
 .inlinePaceEditor {
   display: grid;
-  gap: 0.5rem;
-  padding: 0.65rem 0.8rem;
+  gap: 0.45rem;
+  padding: 0.55rem 0.75rem;
 }
 
 .inlinePaceEditorHead {
@@ -388,10 +453,10 @@
 .inlinePaceDone {
   border: 0;
   border-radius: var(--tl-radius-compact, 6px);
-  padding: 0.25rem 0.6rem;
+  padding: 0.24rem 0.58rem;
   background: var(--primary);
   color: var(--primary-foreground);
-  font-size: 0.75rem;
+  font-size: 0.74rem;
   font-weight: 650;
   cursor: pointer;
 }
@@ -408,7 +473,7 @@
 }
 
 .inlinePaceField {
-  width: 4.1rem !important;
+  width: 4rem !important;
   text-align: center;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
@@ -421,41 +486,48 @@
 
 .inlinePaceUnit {
   margin-inline-start: 0.25rem;
-  font-size: 0.82rem;
+  font-size: 0.8rem;
   font-weight: 600;
   color: var(--rtp-muted);
 }
 
 /* 3 compact popular quick-preset pills */
 .quickPresetsBlock {
-  display: grid;
-  gap: 0.4rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem 0.5rem;
 }
 
 .quickPresetsLabel {
   font-size: 0.74rem;
-  font-weight: 650;
+  font-weight: 600;
   color: var(--rtp-muted);
+  white-space: nowrap;
 }
 
 .quickPresetsRow {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.4rem;
+  flex-wrap: balance;
+  gap: 0.35rem;
+  min-width: 0;
 }
 
 .quickPresetPill {
   display: inline-flex;
   align-items: center;
-  min-height: 2rem;
-  padding: 0.3rem 0.68rem;
+  min-height: 1.9rem;
+  padding: 0.24rem 0.62rem;
   border: 0;
   border-radius: var(--tl-radius-full);
   background: var(--rtp-card);
   color: var(--rtp-ink);
-  font-size: 0.76rem;
+  box-shadow: var(--tl-shadow-card);
+  font-size: 0.75rem;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
+  white-space: nowrap;
   cursor: pointer;
   transition:
     background-color 140ms ease,
@@ -469,12 +541,13 @@
 .quickPresetPill[aria-pressed="true"] {
   background: var(--primary);
   color: var(--primary-foreground);
+  box-shadow: none;
 }
 
 /* Native <details> disclosures for optional custom target & file segment tuning */
 .disclosure {
   border-top: 1px solid var(--rtp-line);
-  padding-top: 0.65rem;
+  padding-top: 0.55rem;
 }
 
 .disclosureSummary {
@@ -541,7 +614,7 @@ details[open] > summary .disclosureChevron {
   display: grid;
   width: 100%;
   min-width: 0;
-  gap: 0.9rem;
+  gap: 0.65rem;
 }
 
 .poster {
@@ -568,7 +641,7 @@ details[open] > summary .disclosureChevron {
   align-items: center;
   justify-content: space-between;
   gap: 0.75rem;
-  padding: 0.8rem 1.15rem;
+  padding: 0.6rem 1.1rem;
   border-bottom: 1px solid var(--rtp-line);
   background: var(--rtp-card);
 }
@@ -576,8 +649,8 @@ details[open] > summary .disclosureChevron {
 .posterHeading {
   margin: 0;
   font-family: var(--tl-font-display);
-  font-size: 0.82rem;
-  font-weight: 750;
+  font-size: 0.78rem;
+  font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--rtp-muted);
@@ -587,7 +660,7 @@ details[open] > summary .disclosureChevron {
   display: inline-flex;
   align-items: baseline;
   gap: 0.35rem;
-  padding: 0.25rem 0.7rem;
+  padding: 0.2rem 0.62rem;
   border-radius: var(--tl-radius-full);
   background: var(--rtp-accent-soft);
   color: var(--brand-text, var(--rtp-ink));
@@ -595,7 +668,7 @@ details[open] > summary .disclosureChevron {
 }
 
 .vdotBadgeLabel {
-  font-size: 0.7rem;
+  font-size: 0.68rem;
   font-weight: 700;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -603,15 +676,15 @@ details[open] > summary .disclosureChevron {
 
 .vdotBadgeValue {
   font-family: var(--tl-font-display);
-  font-size: 0.95rem;
+  font-size: 0.9rem;
   font-weight: 800;
 }
 
 /* 3-tier Weekly Mileage / Endurance Calibration Bar */
 .enduranceSection {
   display: grid;
-  gap: 0.45rem;
-  padding: 0.85rem 1.15rem;
+  gap: 0.35rem;
+  padding: 0.65rem 1.1rem;
   background: var(--rtp-surface);
   border-top: 1px solid var(--rtp-line);
 }
@@ -627,16 +700,16 @@ details[open] > summary .disclosureChevron {
   display: inline-flex;
   align-items: center;
   gap: 0.35rem;
-  font-size: 0.76rem;
-  font-weight: 700;
+  font-size: 0.74rem;
+  font-weight: 650;
   color: var(--rtp-ink);
 }
 
 .enduranceGroup {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 0.35rem;
-  padding: 0.2rem;
+  gap: 0.25rem;
+  padding: 0.18rem;
   border-radius: var(--tl-radius-control);
   background: var(--muted);
 }
@@ -644,9 +717,9 @@ details[open] > summary .disclosureChevron {
 .endurancePill {
   display: grid;
   justify-items: center;
-  gap: 0.08rem;
-  min-height: 2.5rem;
-  padding: 0.32rem 0.4rem;
+  gap: 0.06rem;
+  min-height: 2.25rem;
+  padding: 0.24rem 0.35rem;
   border: 0;
   border-radius: var(--tl-radius-compact, 6px);
   background: transparent;
@@ -670,29 +743,28 @@ details[open] > summary .disclosureChevron {
 }
 
 .endurancePillTitle {
-  font-size: 0.8rem;
+  font-size: 0.78rem;
   font-weight: 700;
   line-height: 1.2;
 }
 
 .endurancePillSub {
   font-size: 0.68rem;
-  font-weight: 550;
+  font-weight: 500;
   font-variant-numeric: tabular-nums;
   line-height: 1.2;
-  opacity: 0.85;
 }
 
 .enduranceNote {
   margin: 0;
   color: var(--rtp-muted);
-  font-size: 0.75rem;
-  line-height: 1.45;
+  font-size: 0.72rem;
+  line-height: 1.42;
 }
 
 /* Featured hero prediction readout */
 .posterMain {
-  padding: 1.1rem 1.15rem 1rem;
+  padding: 0.9rem 1.1rem 0.85rem;
   background: var(--rtp-card);
 }
 
@@ -706,28 +778,35 @@ details[open] > summary .disclosureChevron {
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 0.5rem;
+  gap: 0.4rem;
 }
 
 .posterEyebrow {
   margin: 0;
-  color: var(--brand-text, var(--success));
+  color: var(--rtp-ink);
   font-size: 0.78rem;
-  font-weight: 750;
-  letter-spacing: 0.08em;
+  font-weight: 700;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
 }
 
 .sourceChip {
   display: inline-flex;
   align-items: center;
-  padding: 0.18rem 0.55rem;
+  padding: 0.16rem 0.55rem;
   border-radius: var(--tl-radius-full);
   background: var(--rtp-surface);
   color: var(--rtp-muted);
-  font-size: 0.73rem;
+  font-size: 0.72rem;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
+}
+
+.heroMetricReadout {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.25rem 0.85rem;
 }
 
 .posterWatts {
@@ -736,7 +815,7 @@ details[open] > summary .disclosureChevron {
   margin: 0;
   color: var(--rtp-ink);
   font-family: var(--tl-font-display);
-  font-size: clamp(2.35rem, 5vw, 3.25rem);
+  font-size: clamp(2.55rem, 4.6vw, 3.45rem);
   font-weight: 800;
   font-variant-numeric: tabular-nums;
   letter-spacing: -0.04em;
@@ -744,7 +823,7 @@ details[open] > summary .disclosureChevron {
 }
 
 .posterWatts[data-wide="true"] {
-  font-size: clamp(2.15rem, 4.4vw, 3rem);
+  font-size: clamp(2.35rem, 4.2vw, 3.25rem);
 }
 
 .posterNumber {
@@ -760,59 +839,105 @@ details[open] > summary .disclosureChevron {
   line-height: 1.4;
 }
 
-/* Realistic Range strip: Conservative — Expected — Ideal */
-.rangeStrip {
+/* Lightweight realistic range bar: Ideal — Expected — Conservative */
+.rangeBar {
+  display: grid;
+  gap: 0.38rem;
+  margin-top: 0.2rem;
+  padding-top: 0.25rem;
+}
+
+.rangeTrack {
+  position: relative;
+  height: 6px;
+  border-radius: var(--tl-radius-full);
+  background: var(--track);
+}
+
+.rangeFill {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 0;
+  border-radius: var(--tl-radius-full);
+  background: color-mix(in oklab, var(--brand) 42%, var(--track));
+}
+
+.rangeMarker {
+  position: absolute;
+  top: 50%;
+  width: 11px;
+  height: 11px;
+  border-radius: var(--tl-radius-full);
+  background: var(--rtp-ink);
+  box-shadow: 0 0 0 2.5px var(--rtp-card);
+  transform: translate(-50%, -50%);
+}
+
+.rangePoints {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 0.45rem;
-  margin: 0.25rem 0 0;
+  gap: 0.35rem;
+  margin: 0;
 }
 
-.rangeCell {
-  display: grid;
-  gap: 0.12rem;
-  padding: 0.5rem 0.65rem;
-  border-radius: var(--tl-radius-control);
-  background: var(--rtp-surface);
+.rangePoint {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.1rem 0.35rem;
+  min-width: 0;
 }
 
-.rangeCellExpected {
-  background: var(--rtp-accent-soft);
+.rangePointExpected {
+  justify-content: center;
+  text-align: center;
 }
 
-.rangeCell dt {
-  font-size: 0.68rem;
-  font-weight: 650;
+.rangePointEnd {
+  justify-content: flex-end;
+  text-align: right;
+}
+
+.rangePoint dt {
+  font-size: 0.7rem;
+  font-weight: 600;
   color: var(--rtp-muted);
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
+  line-height: 1.25;
 }
 
-.rangeCellExpected dt {
+.rangePointExpected dt {
   color: var(--brand-text, var(--rtp-ink));
+  font-weight: 700;
 }
 
-.rangeCell dd {
+.rangePoint dd {
   margin: 0;
   font-family: var(--tl-font-display);
-  font-size: 0.94rem;
-  font-weight: 750;
+  font-size: 0.82rem;
+  font-weight: 650;
   font-variant-numeric: tabular-nums;
+  color: var(--rtp-muted);
+  line-height: 1.25;
+}
+
+.rangePointExpected dd {
+  font-size: 0.88rem;
+  font-weight: 750;
   color: var(--rtp-ink);
 }
 
 .posterHint {
-  margin: 0.2rem 0 0;
+  margin: 0.1rem 0 0;
   color: var(--rtp-muted);
-  font-size: 0.75rem;
-  line-height: 1.45;
+  font-size: 0.73rem;
+  line-height: 1.42;
 }
 
 /* Core Predictions Table */
 .predictWrap {
   border-top: 1px solid var(--rtp-line);
   background: var(--rtp-card);
-  padding: 0.55rem 0.9rem 0.7rem;
+  padding: 0.45rem 0.9rem 0.55rem;
   overflow-x: auto;
 }
 
@@ -825,10 +950,10 @@ details[open] > summary .disclosureChevron {
 
 .predictTable th,
 .predictTable td {
-  padding: 0.58rem 0.45rem;
+  padding: 0.46rem 0.4rem;
   border-bottom: 1px solid var(--rtp-line);
   text-align: left;
-  font-size: 0.84rem;
+  font-size: 0.82rem;
   vertical-align: middle;
 }
 
@@ -839,19 +964,24 @@ details[open] > summary .disclosureChevron {
 
 .predictTable thead th {
   color: var(--rtp-muted);
-  font-size: 0.7rem;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  padding-block: 0.4rem;
+  font-size: 0.72rem;
+  font-weight: 650;
+  letter-spacing: 0.02em;
+  padding-block: 0.35rem;
+  white-space: nowrap;
 }
 
 .predictTable tr[data-source="true"] {
-  background: color-mix(in srgb, var(--rtp-accent-soft) 55%, transparent);
+  background: color-mix(in oklab, var(--rtp-surface) 70%, transparent);
 }
 
 .predictTable tr[data-highlight="true"]:not([data-source="true"]) {
   background: var(--rtp-surface);
+}
+
+.predictTable tr[data-highlight="true"] > th:first-child {
+  box-shadow: inset 3px 0 0 var(--brand);
+  padding-inline-start: 0.55rem;
 }
 
 .rowName {
@@ -865,7 +995,7 @@ details[open] > summary .disclosureChevron {
 .sourceMark {
   display: inline-flex;
   align-items: center;
-  padding: 0.1rem 0.42rem;
+  padding: 0.08rem 0.4rem;
   border-radius: var(--tl-radius-full);
   background: var(--primary);
   color: var(--primary-foreground);
@@ -882,19 +1012,20 @@ details[open] > summary .disclosureChevron {
 .rowTime {
   display: block;
   font-family: var(--tl-font-display);
-  font-size: 0.98rem;
+  font-size: 0.96rem;
   font-weight: 750;
   color: var(--rtp-ink);
 }
 
 .predictTable tr[data-highlight="true"] .rowTime {
-  color: var(--brand-text, var(--rtp-ink));
+  font-weight: 800;
+  color: var(--rtp-ink);
 }
 
 .rowRange {
   display: block;
-  margin-top: 0.08rem;
-  font-size: 0.7rem;
+  margin-top: 0.05rem;
+  font-size: 0.69rem;
   font-weight: 550;
   color: var(--rtp-muted);
 }
@@ -919,25 +1050,32 @@ details[open] > summary .disclosureChevron {
 .rowBandLink {
   display: inline-flex;
   align-items: center;
-  padding: 0.25rem 0.55rem;
+  padding: 0.22rem 0.52rem;
   border-radius: var(--tl-radius-compact, 6px);
   background: var(--rtp-surface);
   color: var(--rtp-ink);
-  font-size: 0.73rem;
+  font-size: 0.72rem;
   font-weight: 650;
+  white-space: nowrap;
   text-decoration: none;
   transition: background-color 140ms ease;
+}
+
+.predictTable tr[data-highlight="true"] .rowBandLink,
+.predictTable tr[data-source="true"] .rowBandLink {
+  background: var(--rtp-card);
+  box-shadow: var(--tl-shadow-card);
 }
 
 .rowBandLink:hover {
   background: var(--muted);
 }
 
-/* Expandable 4-zone Training Pace preview */
+/* Expandable 4-zone Training Pace preview with restrained zone accents */
 .trainingBlock {
   border-top: 1px solid var(--rtp-line);
   background: var(--rtp-surface);
-  padding: 0.7rem 1.15rem;
+  padding: 0.6rem 1.1rem;
 }
 
 .trainingDisclosure {
@@ -949,7 +1087,7 @@ details[open] > summary .disclosureChevron {
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 0.5rem 0.75rem;
+  gap: 0.45rem 0.75rem;
   list-style: none;
   cursor: pointer;
   user-select: none;
@@ -962,17 +1100,17 @@ details[open] > summary .disclosureChevron {
 .trainingSummaryLeft {
   display: inline-flex;
   align-items: center;
-  gap: 0.4rem;
+  gap: 0.35rem;
 }
 
 .trainingTitle {
-  font-size: 0.8rem;
+  font-size: 0.78rem;
   font-weight: 700;
   color: var(--rtp-ink);
 }
 
 .trainingSubtitle {
-  font-size: 0.73rem;
+  font-size: 0.72rem;
   font-weight: 550;
   color: var(--rtp-muted);
 }
@@ -984,10 +1122,12 @@ details[open] > summary .disclosureChevron {
 }
 
 .trainingMiniChip {
+  --zone-dot: var(--rtp-zone-e-dot);
+  --zone-ink: var(--rtp-zone-e-ink);
   display: inline-flex;
   align-items: center;
-  gap: 0.22rem;
-  padding: 0.16rem 0.45rem;
+  gap: 0.26rem;
+  padding: 0.16rem 0.46rem;
   border-radius: var(--tl-radius-compact, 6px);
   background: var(--rtp-card);
   color: var(--rtp-ink);
@@ -996,25 +1136,81 @@ details[open] > summary .disclosureChevron {
   font-variant-numeric: tabular-nums;
 }
 
+.trainingMiniChip[data-zone="E"] {
+  --zone-dot: var(--rtp-zone-e-dot);
+  --zone-ink: var(--rtp-zone-e-ink);
+}
+
+.trainingMiniChip[data-zone="M"] {
+  --zone-dot: var(--rtp-zone-m-dot);
+  --zone-ink: var(--rtp-zone-m-ink);
+}
+
+.trainingMiniChip[data-zone="T"] {
+  --zone-dot: var(--rtp-zone-t-dot);
+  --zone-ink: var(--rtp-zone-t-ink);
+}
+
+.trainingMiniChip[data-zone="I"] {
+  --zone-dot: var(--rtp-zone-i-dot);
+  --zone-ink: var(--rtp-zone-i-ink);
+}
+
+.trainingZoneDot {
+  width: 0.42rem;
+  height: 0.42rem;
+  border-radius: var(--tl-radius-full);
+  background: var(--zone-dot);
+  flex: none;
+}
+
 .trainingMiniChip em {
   font-style: normal;
-  font-weight: 800;
-  color: var(--brand-text, var(--success));
+  font-weight: 750;
+  color: var(--zone-ink);
 }
 
 .trainingGrid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0.5rem;
-  padding-top: 0.75rem;
+  gap: 0.45rem;
+  padding-top: 0.65rem;
 }
 
 .trainingCard {
+  --zone-dot: var(--rtp-zone-e-dot);
+  --zone-ink: var(--rtp-zone-e-ink);
+  --zone-soft: var(--rtp-zone-e-soft);
   display: grid;
-  gap: 0.2rem;
-  padding: 0.6rem 0.75rem;
+  gap: 0.18rem;
+  padding: 0.55rem 0.7rem 0.55rem 0.8rem;
   border-radius: var(--tl-radius-control);
   background: var(--rtp-card);
+  box-shadow: inset 3px 0 0 var(--zone-dot);
+}
+
+.trainingCard[data-zone="E"] {
+  --zone-dot: var(--rtp-zone-e-dot);
+  --zone-ink: var(--rtp-zone-e-ink);
+  --zone-soft: var(--rtp-zone-e-soft);
+}
+
+.trainingCard[data-zone="M"] {
+  --zone-dot: var(--rtp-zone-m-dot);
+  --zone-ink: var(--rtp-zone-m-ink);
+  --zone-soft: var(--rtp-zone-m-soft);
+}
+
+.trainingCard[data-zone="T"] {
+  --zone-dot: var(--rtp-zone-t-dot);
+  --zone-ink: var(--rtp-zone-t-ink);
+  --zone-soft: var(--rtp-zone-t-soft);
+}
+
+.trainingCard[data-zone="I"] {
+  --zone-dot: var(--rtp-zone-i-dot);
+  --zone-ink: var(--rtp-zone-i-ink);
+  --zone-soft: var(--rtp-zone-i-soft);
 }
 
 .trainingCardHead {
@@ -1029,8 +1225,8 @@ details[open] > summary .disclosureChevron {
   width: 1.3rem;
   height: 1.3rem;
   border-radius: var(--tl-radius-compact, 6px);
-  background: var(--rtp-accent-soft);
-  color: var(--brand-text, var(--rtp-ink));
+  background: var(--zone-soft);
+  color: var(--zone-ink);
   font-size: 0.7rem;
   font-weight: 800;
 }
@@ -1064,7 +1260,7 @@ details[open] > summary .disclosureChevron {
 }
 
 .trainingFooter {
-  padding-top: 0.65rem;
+  padding-top: 0.55rem;
 }
 
 .trainingVdotLink {
@@ -1075,11 +1271,67 @@ details[open] > summary .disclosureChevron {
   text-underline-offset: 3px;
 }
 
-.formulaEcho {
-  margin: 0;
-  padding: 0.65rem 1.15rem;
+/* Action bar docked tightly to the bottom of the result card */
+.resultActionsDock {
   border-top: 1px solid var(--rtp-line);
   background: var(--rtp-card);
+  padding: 0.65rem 1.1rem;
+}
+
+.resultActionsRow {
+  inline-size: 100%;
+  margin: 0;
+  padding: 0;
+  gap: 0.45rem 0.55rem;
+}
+
+.resultActionsDock .resultActionsRow a.paceBandCta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  min-block-size: 2.25rem;
+  padding: 0.42rem 0.85rem;
+  border: 0;
+  border-radius: var(--tl-radius-control);
+  background: var(--primary);
+  color: var(--primary-foreground);
+  font-size: 0.8125rem;
+  font-weight: 650;
+  white-space: nowrap;
+  text-decoration: none;
+  transition: opacity 140ms ease;
+}
+
+.resultActionsDock .resultActionsRow a.paceBandCta:hover {
+  background: color-mix(in oklab, var(--primary) 88%, var(--rtp-card));
+  color: var(--primary-foreground);
+}
+
+.resultActionsDock .resultActionsRow button {
+  min-block-size: 2.25rem;
+  padding: 0.38rem 0.62rem;
+  border: 0;
+  background: var(--rtp-surface);
+  color: var(--rtp-ink);
+  font-size: 0.78rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.resultActionsDock .resultActionsRow button:hover:not(:disabled) {
+  background: var(--muted);
+  color: var(--rtp-ink);
+}
+
+.resultFootnotes {
+  display: grid;
+  gap: 0.35rem;
+  padding: 0.1rem 0.35rem;
+}
+
+.formulaEcho {
+  margin: 0;
   color: var(--rtp-muted);
   font-size: 0.73rem;
   line-height: 1.5;
@@ -1087,13 +1339,10 @@ details[open] > summary .disclosureChevron {
 
 .resultGuidance {
   display: grid;
-  gap: 0.4rem;
-  border-top: 1px solid var(--rtp-line);
-  background: var(--rtp-card);
-  padding: 0.75rem 1.15rem 0.95rem;
+  gap: 0.3rem;
   color: var(--rtp-muted);
-  font-size: 0.78rem;
-  line-height: 1.55;
+  font-size: 0.76rem;
+  line-height: 1.5;
 }
 
 .resultGuidance p {
@@ -1105,26 +1354,7 @@ details[open] > summary .disclosureChevron {
   font-weight: 600;
   text-decoration: underline;
   text-underline-offset: 3px;
-}
-
-.paceBandCta {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.35rem;
-  min-height: 2.5rem;
-  padding: 0.5rem 1rem;
-  border-radius: var(--tl-radius-control);
-  background: var(--primary);
-  color: var(--primary-foreground) !important;
-  font-size: 0.84rem;
-  font-weight: 650;
-  text-decoration: none !important;
-  transition: opacity 140ms ease;
-}
-
-.paceBandCta:hover {
-  opacity: 0.9;
+  justify-self: start;
 }
 
 /* On-this-page jump navigation placed neatly below the workspace */
@@ -1277,6 +1507,10 @@ ol.educationList {
   background: var(--rtp-surface);
 }
 
+.educationTable thead th {
+  white-space: nowrap;
+}
+
 .educationTable tbody tr:last-child > * {
   border-bottom: 0;
 }
@@ -1419,6 +1653,11 @@ ol.educationList {
 
 @media (min-width: 1024px) {
   .relatedGrid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .relatedGrid:has(> :nth-child(4):last-child),
+  .relatedGrid:has(> :nth-child(8):last-child) {
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 }
@@ -1433,20 +1672,37 @@ ol.educationList {
   .paceSecondary {
     display: none;
   }
+
+  .educationTable th:first-child {
+    position: sticky;
+    inset-inline-start: 0;
+    z-index: 1;
+    background: var(--rtp-card);
+  }
+
+  .educationTable thead th:first-child {
+    z-index: 2;
+    background: var(--rtp-surface);
+  }
 }
 
 @media (max-width: 680px) {
   .shell {
-    padding: 0.6rem 0.85rem 3rem;
+    padding: 0.4rem 0.8rem 3rem;
   }
 
   .work {
-    gap: 0.85rem;
+    gap: 0.65rem;
   }
 
   .heroHeader {
-    padding: 0.65rem 0.85rem;
-    gap: 0.2rem;
+    padding: 0.15rem 0 0.25rem;
+    gap: 0.18rem;
+  }
+
+  .heroSubtitle {
+    font-size: 0.8rem;
+    line-height: 1.4;
   }
 
   .proofList {
@@ -1454,40 +1710,49 @@ ol.educationList {
   }
 
   .board {
-    padding: 0.75rem 0.85rem;
+    padding: 0.65rem 0.78rem;
   }
 
   .topBar {
-    margin-bottom: 0.65rem;
-    padding-bottom: 0.35rem;
+    margin-bottom: 0.55rem;
+    padding-bottom: 0.3rem;
   }
 
   .formStack {
-    gap: 0.6rem;
+    gap: 0.52rem;
+  }
+
+  .field {
+    gap: 0.25rem;
   }
 
   .timeInput {
-    min-height: 2.35rem !important;
-    font-size: 1.05rem !important;
+    min-height: 2.2rem !important;
+    font-size: 1rem !important;
   }
 
   .inlinePaceButton {
-    min-height: 2.35rem;
-    padding: 0.4rem 0.7rem;
+    min-height: 2.15rem;
+    padding: 0.32rem 0.65rem;
+  }
+
+  .disclosure {
+    padding-top: 0.45rem;
   }
 
   .posterBrand {
-    padding: 0.6rem 0.9rem;
+    padding: 0.52rem 0.85rem;
   }
 
   .enduranceSection,
   .posterMain,
-  .trainingBlock {
-    padding: 0.75rem 0.9rem;
+  .trainingBlock,
+  .resultActionsDock {
+    padding: 0.65rem 0.85rem;
   }
 
   .predictWrap {
-    padding-inline: 0.7rem;
+    padding-inline: 0.65rem;
   }
 }
 
@@ -1497,6 +1762,20 @@ ol.educationList {
   .quickPresetsLabel,
   .trainingPreviewPills {
     display: none;
+  }
+
+  .rangePoint {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.08rem;
+  }
+
+  .rangePointExpected {
+    align-items: center;
+  }
+
+  .rangePointEnd {
+    align-items: flex-end;
   }
 
   .quickPresetsRow {
@@ -1523,27 +1802,47 @@ ol.educationList {
 
   .predictTable th,
   .predictTable td {
-    padding: 0.5rem 0.3rem;
-    font-size: 0.8rem;
+    padding: 0.44rem 0.28rem;
+    font-size: 0.78rem;
   }
 
   .rowTime {
-    font-size: 0.92rem;
+    font-size: 0.9rem;
+  }
+
+  .resultActionsDock .resultActionsRow {
+    gap: 0.4rem;
   }
 }
 
 @media (max-width: 420px) {
   .heroTitle {
-    font-size: 1.4rem;
+    font-size: 1.32rem;
   }
 
   .tabButton {
-    padding: 0.45rem 0.45rem 0.6rem;
+    padding: 0.35rem 0.4rem 0.5rem;
     font-size: 0.78rem;
   }
 
+  .presetRow :global([data-slot="tool-choice-group"][data-presentation="chips"]) {
+    gap: 0.25rem;
+  }
+
+  .presetRow
+    :global([data-slot="tool-choice-group"][data-presentation="chips"] [role="radio"]) {
+    padding: 0.24rem 0.42rem;
+    font-size: 0.725rem;
+    min-block-size: 1.85rem;
+  }
+
+  .posterWatts,
+  .posterWatts[data-wide="true"] {
+    font-size: 2.15rem;
+  }
+
   .endurancePill {
-    padding: 0.28rem 0.2rem;
+    padding: 0.24rem 0.2rem;
   }
 
   .endurancePillTitle {
@@ -1554,17 +1853,21 @@ ol.educationList {
     font-size: 0.64rem;
   }
 
-  .rangeCell {
-    padding: 0.42rem 0.45rem;
+  .rangePoint dt {
+    font-size: 0.66rem;
   }
 
-  .rangeCell dd {
-    font-size: 0.84rem;
+  .rangePoint dd {
+    font-size: 0.76rem;
+  }
+
+  .rangePointExpected dd {
+    font-size: 0.82rem;
   }
 
   .rowBandLink {
-    padding: 0.22rem 0.42rem;
-    font-size: 0.7rem;
+    padding: 0.2rem 0.4rem;
+    font-size: 0.69rem;
   }
 }
 
@@ -1572,6 +1875,20 @@ ol.educationList {
   .endurancePill[aria-checked="true"],
   .quickPresetPill[aria-pressed="true"] {
     outline: 2px solid Highlight;
+  }
+
+  .rangeTrack {
+    border: 1px solid CanvasText;
+  }
+
+  .rangeMarker {
+    background: Highlight;
+    border: 2px solid Canvas;
+    forced-color-adjust: none;
+  }
+
+  .resultActionsDock .resultActionsRow a.paceBandCta {
+    border: 1px solid ButtonText;
   }
 }
 
@@ -1592,7 +1909,8 @@ ol.educationList {
   .stack > :not(.work),
   .work > :not(.workspace),
   .workspace > :not(.posterWrap),
-  .posterWrap > :not(.poster) {
+  .posterWrap > :not(.poster),
+  .resultActionsDock {
     display: none !important;
   }
 
