@@ -41,6 +41,15 @@ function escapeRegex(input: string) {
   return input.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
 
+export function stripCredentialsForWildcardCors(res: {
+  getHeader(name: string): number | string | string[] | undefined;
+  removeHeader(name: string): void;
+}): void {
+  if (res.getHeader('Access-Control-Allow-Origin') === '*') {
+    res.removeHeader('Access-Control-Allow-Credentials');
+  }
+}
+
 export function parseOriginList(input?: string): string[] {
   return (input ?? '')
     .split(',')

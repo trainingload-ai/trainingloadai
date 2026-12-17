@@ -5,6 +5,7 @@ import {
   isPublicMcpCorsPath,
   parseOriginList,
   resolveCorsOptionsForRequest,
+  stripCredentialsForWildcardCors,
 } from '../cors-origin';
 
 describe('CORS origin policy', () => {
@@ -148,5 +149,27 @@ describe('Public MCP and OAuth CORS path policy', () => {
 
     expect(options.origin).toBe(false);
     expect(options.credentials).toBe(false);
+  });
+
+  it('strips Access-Control-Allow-Credentials when Access-Control-Allow-Origin is wildcard', () => {
+    const headers = new Map<string, string>([
+      ['Access-Control-Allow-Origin', '*'],
+      ['Access-Control-Allow-Credentials', 'true'],
+    ]);
+    stripCredentialsForWildcardCors({
+      getHeader: (name) => headers.get(name),
+      removeHeader: (name) => headers.delete(name),
+    });
+    expect(headers.has('Access-Control-Allow-Credentials')).toBe(false);
+
+    const trustedHeaders = new Map<string, string>([
+      ['Access-Control-Allow-Origin', 'https://app.trainingload.ai'],
+      ['Access-Control-Allow-Credentials', 'true'],
+    ]);
+    stripCredentialsForWildcardCors({
+      getHeader: (name) => trustedHeaders.get(name),
+      removeHeader: (name) => trustedHeaders.delete(name),
+    });
+    expect(trustedHeaders.get('Access-Control-Allow-Credentials')).toBe('true');
   });
 });

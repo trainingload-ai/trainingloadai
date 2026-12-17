@@ -17,6 +17,7 @@ import type { Request as ExpressRequest } from 'express';
 import {
   parseOriginList,
   resolveCorsOptionsForRequest,
+  stripCredentialsForWildcardCors,
 } from './cors-origin';
 import { CORS_ALLOWED_HEADERS } from './cors-options';
 import { desktopInternalCredentialMiddleware } from './desktop-internal-credential.middleware';
@@ -61,6 +62,11 @@ export async function bootstrapApplication(
 
   app.use((_request, response, next) => {
     response.setHeader('X-Robots-Tag', 'noindex, nofollow');
+    const originalWriteHead = response.writeHead.bind(response);
+    response.writeHead = ((...args: Parameters<typeof response.writeHead>) => {
+      stripCredentialsForWildcardCors(response);
+      return originalWriteHead(...args);
+    }) as typeof response.writeHead;
     next();
   });
 
