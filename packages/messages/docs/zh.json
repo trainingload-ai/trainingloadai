@@ -12920,7 +12920,8 @@
         "reset": "重置",
         "exportJson": "导出 JSON",
         "exportCsv": "导出该分组 CSV",
-        "loadMore": "再显示 100 条"
+        "loadMore": "再显示 100 条",
+        "trySample": "体验示例 FIT"
       },
       "errors": {
         "noFile": "请先选择一个 FIT 文件。",
@@ -12931,12 +12932,12 @@
         "worker": "当前浏览器无法启动本地文件读取功能，请尝试最新版 Chrome、Safari、Edge 或 Firefox。"
       },
       "privacy": {
-        "title": "完全本地运行，不上传，不联网",
-        "body": "FIT 文件只在你的设备上读取和解析。位置、健康数据、消息内容和设备标识都不会离开你的设备。"
+        "title": "100% 本地解析，文件永不上传",
+        "body": "你的 .fit 文件完全在当前浏览器内读取与解码。运动轨迹、健康指标、消息记录与设备标识均不会离开你的设备。"
       },
       "limitations": {
-        "title": "本地生成可视化，不加载在线底图",
-        "body": "3D 路线和 Record 图表均在当前设备生成。路线使用无地理原点的本地坐标，不请求第三方地图瓦片。"
+        "title": "本地渲染 3D 地形、图表与分享海报",
+        "body": "3D 地形、遥测图表与海报均在浏览器本地渲染；公开高程瓦片仅按粗粒度区域按需加载，离线自动回退本地网格。"
       },
       "empty": {
         "title": "拖入 .fit 文件开始查看",
@@ -16790,5 +16791,96 @@
     "health": "{count} 条健康记录",
     "network": "无法连接文件处理服务，请稍后重试。",
     "failed": "无法读取文件（{status}）。"
+  },
+  "routeTerrainStudio": {
+    "unavailable": "需要 GPS 轨迹坐标才能渲染 3D 地形路线工作室。",
+    "themes": {
+      "animeCel": "深蓝山影",
+      "mangaInk": "黑白墨线"
+    },
+    "metrics": {
+      "route": "经典路线",
+      "pace": "配速",
+      "heartRate": "心率",
+      "power": "功率",
+      "grade": "坡度"
+    },
+    "controls": {
+      "themeLabel": "视觉风格",
+      "viewModeLabel": "切换 2D / 3D 视角",
+      "view3d": "3D 斜视",
+      "view2d": "2D 俯视",
+      "colorByLabel": "路线着色",
+      "reliefLabel": "垂直起伏",
+      "resetView": "重置视角",
+      "exportPoster": "制作海报"
+    },
+    "sidebar": {
+      "movingTime": "运动时间",
+      "highPoint": "最高海拔",
+      "climbsTitle": "主要爬坡",
+      "steepest": "最陡",
+      "privacyHint": "拖拽旋转地形，滑动下方海拔剖面沿路线联动定位。文件全程留在本地浏览器处理。"
+    },
+    "canvas": {
+      "interactiveLabel": "交互式 3D 地形路线视图。拖拽旋转，滚轮缩放，右键平移。",
+      "webglUnavailable": "当前浏览器环境不可用 WebGL，请启用硬件加速后查看 3D 地形。",
+      "terrainLoading": "加载 DEM",
+      "terrainDemBadge": "Terrarium 地形",
+      "terrainFallbackBadge": "本地网格",
+      "exaggerationBadge": "起伏 ×{scale}"
+    },
+    "legend": {
+      "slow": "慢",
+      "fast": "快",
+      "low": "低",
+      "high": "高",
+      "downhill": "下坡",
+      "steep": "爬坡",
+      "uniform": "均匀",
+      "unavailable": "暂无指标数据"
+    },
+    "markers": {
+      "startFinish": "起终点",
+      "summit": "最高点"
+    },
+    "profile": {
+      "title": "海拔剖面",
+      "sliderAriaLabel": "沿海拔剖面拖动查看路线位置",
+      "overlayLabel": "叠加指标",
+      "overlayNone": "关",
+      "overlayHeartRate": "心率",
+      "overlayPace": "配速",
+      "readoutGrade": "坡度"
+    },
+    "poster": {
+      "modalTitle": "导出路线海报",
+      "closeLabel": "关闭海报导出窗口",
+      "themeLabel": "海报风格",
+      "aspectLabel": "画面比例",
+      "aspect16x9": "横屏分享",
+      "aspect4x5": "竖版图文",
+      "aspect9x16": "快拍竖屏",
+      "privacyTrimLabel": "隐私裁剪",
+      "privacyTrimValue": "首尾各隐藏 {meters} 米",
+      "privacyTrimHint": "自动隐藏起终点附近轨迹，不修改原始活动文件。",
+      "titleLabel": "海报标题",
+      "titlePlaceholder": "山地越野环线",
+      "subtitleLabel": "副标题",
+      "subtitlePlaceholder": "运动类型 · 地点或日期",
+      "statsLabel": "核心数据",
+      "statsLimitHint": "最多 4 项",
+      "statDistance": "距离",
+      "statAscent": "累计爬升",
+      "statAvgPace": "平均配速",
+      "statAvgHeartRate": "平均心率",
+      "statAvgPower": "平均功率",
+      "eyebrow": "TRAININGLOAD.AI",
+      "elevationScale": "垂直起伏 ×{scale}",
+      "footerText": "本地离线渲染 · trainingload.ai",
+      "downloadButton": "下载高清 PNG ({width}×{height})",
+      "downloadingButton": "正在渲染高清 PNG…",
+      "previewAlt": "路线海报实时预览"
+    }
   }
 }

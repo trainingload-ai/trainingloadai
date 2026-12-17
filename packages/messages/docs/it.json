@@ -13209,7 +13209,8 @@
         "reset": "Reimposta",
         "exportJson": "Esporta JSON",
         "exportCsv": "Esporta CSV del gruppo",
-        "loadMore": "Mostra altri 100"
+        "loadMore": "Mostra altri 100",
+        "trySample": "Prova FIT di esempio"
       },
       "errors": {
         "noFile": "Scegli prima un file FIT.",
@@ -13220,12 +13221,12 @@
         "worker": "Il browser non è riuscito ad avviare il lettore locale. Prova una versione recente di Chrome, Safari, Edge o Firefox."
       },
       "privacy": {
-        "title": "Funziona localmente. Nessun caricamento. Nessuna rete.",
-        "body": "Il file FIT viene letto e decodificato interamente su questo dispositivo. Posizione, dati sanitari, messaggi e identificativi del dispositivo non lasciano mai il dispositivo."
+        "title": "Analisi FIT 100% locale, nessun caricamento",
+        "body": "Il file .fit viene letto e decodificato interamente nel browser. Tracce, dati sanitari, messaggi e identificativi del dispositivo non lasciano mai il tuo dispositivo."
       },
       "limitations": {
-        "title": "Visualizzazioni locali, senza mappe online",
-        "body": "Il percorso 3D e i grafici Record vengono generati su questo dispositivo. Il percorso usa coordinate locali prive di origine e non richiede mappe a riquadri di terze parti."
+        "title": "Rendering locale di terreno 3D, grafici e poster",
+        "body": "Terreno 3D, grafici e poster vengono renderizzati in locale. Eventuali tile pubblici di elevazione si caricano per area con fallback offline."
       },
       "empty": {
         "title": "Trascina un file .fit per iniziare",
@@ -17083,6 +17084,97 @@
         "restHr": "Questa FC a riposo è fuori dall’intervallo abituale per adulti. Controlla la misurazione prima di usare il risultato.",
         "reserve": "Per il metodo Karvonen la FC massima deve essere superiore alla FC a riposo."
       }
+    }
+  },
+  "routeTerrainStudio": {
+    "unavailable": "Sono necessarie coordinate GPS per visualizzare lo studio terreno 3D.",
+    "themes": {
+      "animeCel": "Rilievo Indaco",
+      "mangaInk": "Inchiostro Monocromo"
+    },
+    "metrics": {
+      "route": "Percorso",
+      "pace": "Passo",
+      "heartRate": "FC",
+      "power": "Potenza",
+      "grade": "Pendenza"
+    },
+    "controls": {
+      "themeLabel": "Stile",
+      "viewModeLabel": "Alterna vista 2D / 3D",
+      "view3d": "3D Obliqua",
+      "view2d": "2D Dall'alto",
+      "colorByLabel": "Colore",
+      "reliefLabel": "Esagerazione verticale",
+      "resetView": "Ripristina",
+      "exportPoster": "Crea poster"
+    },
+    "sidebar": {
+      "movingTime": "Tempo attivo",
+      "highPoint": "Quota max",
+      "climbsTitle": "Salite",
+      "steepest": "Più ripida",
+      "privacyHint": "Trascina il terreno per ruotare. Scorri il profilo per muoverti sul percorso. Il file resta nel browser."
+    },
+    "canvas": {
+      "interactiveLabel": "Visualizzatore 3D interattivo del percorso su terreno. Trascina per ruotare e scorri per lo zoom.",
+      "webglUnavailable": "WebGL non è disponibile in questa sessione. Attiva l'accelerazione hardware.",
+      "terrainLoading": "Caricamento DEM",
+      "terrainDemBadge": "Terrarium DEM",
+      "terrainFallbackBadge": "Griglia locale",
+      "exaggerationBadge": "Verticale ×{scale}"
+    },
+    "legend": {
+      "slow": "Lento",
+      "fast": "Veloce",
+      "low": "Basso",
+      "high": "Alto",
+      "downhill": "Discesa",
+      "steep": "Salita",
+      "uniform": "Uniforme",
+      "unavailable": "Metrica non disponibile"
+    },
+    "markers": {
+      "startFinish": "Partenza / arrivo",
+      "summit": "Cima"
+    },
+    "profile": {
+      "title": "Quota",
+      "sliderAriaLabel": "Scorri la posizione lungo il profilo altimetrico",
+      "overlayLabel": "Sovrapposizione",
+      "overlayNone": "No",
+      "overlayHeartRate": "FC",
+      "overlayPace": "Passo",
+      "readoutGrade": "pendenza"
+    },
+    "poster": {
+      "modalTitle": "Esporta poster del percorso",
+      "closeLabel": "Chiudi studio esportazione poster",
+      "themeLabel": "Stile poster",
+      "aspectLabel": "Formato",
+      "aspect16x9": "Orizzontale",
+      "aspect4x5": "Verticale",
+      "aspect9x16": "Storie",
+      "privacyTrimLabel": "Taglio privacy",
+      "privacyTrimValue": "{meters} m per lato",
+      "privacyTrimHint": "Nasconde partenza e arrivo senza modificare il file originale.",
+      "titleLabel": "Titolo poster",
+      "titlePlaceholder": "Anello Alpino",
+      "subtitleLabel": "Sottotitolo",
+      "subtitlePlaceholder": "Sport · Luogo o data",
+      "statsLabel": "Statistiche",
+      "statsLimitHint": "Fino a 4",
+      "statDistance": "Distanza",
+      "statAscent": "Dislivello +",
+      "statAvgPace": "Passo medio",
+      "statAvgHeartRate": "FC media",
+      "statAvgPower": "Potenza media",
+      "eyebrow": "TRAININGLOAD.AI",
+      "elevationScale": "Elevazione ×{scale}",
+      "footerText": "Elaborato in locale · trainingload.ai",
+      "downloadButton": "Scarica PNG ({width}×{height})",
+      "downloadingButton": "Rendering PNG alta risoluzione…",
+      "previewAlt": "Anteprima dal vivo del poster del percorso"
     }
   }
 }

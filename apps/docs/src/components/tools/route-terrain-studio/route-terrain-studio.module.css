@@ -1,0 +1,182 @@
+/* Native <dialog> scroll containment & backdrop per Modern Web Guidance */
+.posterDialog {
+  padding: 0;
+  border: 0;
+  margin: auto;
+  max-width: min(96vw, 74rem);
+  max-height: min(92dvh, 58rem);
+  width: min(96vw, 74rem);
+  background: transparent;
+  color: inherit;
+  overflow: visible;
+}
+
+.posterDialog[open] {
+  display: flex;
+  flex-direction: column;
+}
+
+.posterDialog:modal {
+  overscroll-behavior: contain;
+}
+
+.posterDialog::backdrop {
+  overflow: hidden;
+  overscroll-behavior: contain;
+  background-color: rgba(9, 9, 11, 0.65);
+  backdrop-filter: blur(4px);
+}
+
+/* Override host tool-form-controls unlayered input/label defaults inside the poster modal */
+.posterDialog .posterInput {
+  background: var(--surface);
+}
+
+.posterDialog .posterLabel {
+  font-size: 0.75rem;
+  line-height: 1rem;
+}
+
+/* Native <input type="range"> per Modern Web Guidance slider guide using design-tokens */
+.rangeSlider {
+  --slider-track-size: 0.25rem;
+  --slider-thumb-size: 0.95rem;
+  --slider-track-radius: 999px;
+  --slider-thumb-radius: 50%;
+  --slider-track-color: var(--track);
+  --slider-fill-color: var(--primary);
+  --slider-thumb-color: var(--primary);
+  --slider-direction: to right;
+  --slider-progress: calc(
+    progress(var(--control-value, 0), var(--attr-min, 0), var(--attr-max, 100)) * 100%
+  );
+
+  appearance: none;
+  inline-size: 100%;
+  block-size: 1.75rem;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+.rangeSlider:dir(rtl) {
+  --slider-direction: to left;
+}
+
+@supports not (opacity: progress(1, 0, 100)) {
+  .rangeSlider {
+    --slider-progress: calc(
+      (var(--control-value, 0) - var(--attr-min, 0)) /
+      max(var(--attr-max, 100) - var(--attr-min, 0), 0.0001) * 100%
+    );
+  }
+}
+
+/* WebKit/Blink pseudo-elements (kept separate from Firefox) */
+.rangeSlider::-webkit-slider-runnable-track {
+  block-size: var(--slider-track-size);
+  border: 0;
+  border-radius: var(--slider-track-radius);
+  background: linear-gradient(
+    var(--slider-direction),
+    var(--slider-fill-color) var(--slider-progress),
+    var(--slider-track-color) var(--slider-progress)
+  );
+}
+
+.rangeSlider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  inline-size: var(--slider-thumb-size);
+  block-size: var(--slider-thumb-size);
+  margin-block-start: calc(
+    (var(--slider-track-size) - var(--slider-thumb-size)) / 2
+  );
+  border: 2px solid var(--card);
+  border-radius: var(--slider-thumb-radius);
+  background: var(--slider-thumb-color);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+}
+
+/* Firefox pseudo-elements */
+.rangeSlider::-moz-range-track {
+  block-size: var(--slider-track-size);
+  border: 0;
+  border-radius: var(--slider-track-radius);
+  background: var(--slider-track-color);
+}
+
+.rangeSlider::-moz-range-progress {
+  block-size: var(--slider-track-size);
+  border-radius: var(--slider-track-radius);
+  background: var(--slider-fill-color);
+}
+
+.rangeSlider::-moz-range-thumb {
+  inline-size: var(--slider-thumb-size);
+  block-size: var(--slider-thumb-size);
+  border: 2px solid var(--card);
+  border-radius: var(--slider-thumb-radius);
+  background: var(--slider-thumb-color);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+}
+
+.rangeSlider:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 3px;
+  border-radius: 4px;
+}
+
+/* Explicit light/dark HUD slider tokens inside floating popovers */
+.hudLightSurface .rangeSlider {
+  --slider-track-color: var(--track);
+  --slider-fill-color: var(--primary);
+  --slider-thumb-color: var(--primary);
+}
+
+.hudDarkSurface .rangeSlider {
+  --slider-track-color: var(--track);
+  --slider-fill-color: var(--primary);
+  --slider-thumb-color: var(--primary);
+}
+
+/* Native Popover API + CSS Anchor Positioning per Modern Web Guidance (viewport-aware-dropdowns) */
+.floatingPopover {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  overflow: visible;
+}
+
+@supports not selector(:popover-open) {
+  .floatingPopover:not(.\:popover-open) {
+    display: none;
+  }
+}
+
+@supports (position-area: block-end) {
+  .floatingPopover {
+    inset: auto;
+    margin: 0;
+    margin-block-start: 0.4rem;
+    position-area: block-end span-inline-start;
+    position-try-fallbacks: flip-block, flip-inline, flip-block flip-inline;
+  }
+
+  .floatingPopoverStart {
+    position-area: block-end span-inline-end;
+    position-try-fallbacks: flip-block, flip-inline, flip-block flip-inline;
+  }
+}
+
+@supports not (position-area: block-end) {
+  .floatingPopover {
+    position: fixed;
+    inset: auto;
+    margin: 0;
+  }
+}

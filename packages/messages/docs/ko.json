@@ -13212,7 +13212,8 @@
         "reset": "초기화",
         "exportJson": "JSON 내보내기",
         "exportCsv": "그룹 CSV 내보내기",
-        "loadMore": "100개 더 보기"
+        "loadMore": "100개 더 보기",
+        "trySample": "샘플 FIT 체험하기"
       },
       "errors": {
         "noFile": "먼저 FIT 파일을 선택하세요.",
@@ -13223,12 +13224,12 @@
         "worker": "이 브라우저에서 로컬 파일 리더를 시작할 수 없습니다. 최신 버전의 Chrome, Safari, Edge 또는 Firefox를 사용해 보세요."
       },
       "privacy": {
-        "title": "로컬에서 실행됩니다. 업로드도, 네트워크 연결도 없습니다.",
-        "body": "FIT 파일은 이 기기에서만 읽고 디코딩됩니다. 위치, 건강 데이터, 메시지와 기기 식별 정보는 기기 밖으로 전송되지 않습니다."
+        "title": "100% 로컬 FIT 파싱 · 업로드 없음",
+        "body": ".fit 파일은 이 브라우저 안에서만 읽고 디코딩됩니다. 이동 경로, 건강 지표, 메시지 및 기기 식별자는 기기 밖으로 전송되지 않습니다."
       },
       "limitations": {
-        "title": "로컬 시각화, 온라인 지도 타일 없음",
-        "body": "3D 경로와 Record 차트는 이 기기에서 생성됩니다. 경로는 실제 원점을 제거한 로컬 좌표를 사용하며 타사 지도 타일을 요청하지 않습니다."
+        "title": "로컬 3D 지형, 차트 및 포스터 렌더링",
+        "body": "3D 지형, 차트, 포스터는 모두 브라우저에서 로컬 렌더링됩니다. 공개 고도 타일은 대략적인 영역 단위로 선택 로드되며 오프라인 시 로컬로 자동 전환됩니다."
       },
       "empty": {
         "title": "시작하려면 .fit 파일을 놓으세요",
@@ -17086,6 +17087,97 @@
         "restHr": "입력한 안정시 심박수가 일반적인 성인 범위를 벗어났습니다. 측정값을 다시 확인하세요.",
         "reserve": "카보넨 방식에서는 최대 심박수가 안정시 심박수보다 높아야 합니다."
       }
+    }
+  },
+  "routeTerrainStudio": {
+    "unavailable": "3D 지형 스튜디오를 렌더링하려면 GPS 경로 좌표가 필요합니다.",
+    "themes": {
+      "animeCel": "인디고 지형",
+      "mangaInk": "모노크롬 잉크"
+    },
+    "metrics": {
+      "route": "경로",
+      "pace": "페이스",
+      "heartRate": "심박수",
+      "power": "파워",
+      "grade": "경사도"
+    },
+    "controls": {
+      "themeLabel": "스타일",
+      "viewModeLabel": "2D / 3D 시점 전환",
+      "view3d": "3D 사선",
+      "view2d": "2D 평면",
+      "colorByLabel": "색상 기준",
+      "reliefLabel": "수직 강조",
+      "resetView": "시점 초기화",
+      "exportPoster": "포스터 만들기"
+    },
+    "sidebar": {
+      "movingTime": "이동 시간",
+      "highPoint": "최고 고도",
+      "climbsTitle": "주요 오르막",
+      "steepest": "가장 가파름",
+      "privacyHint": "지형을 드래그해 회전하고 고도 프로필을 움직여 경로를 확인하세요. 파일은 브라우저 안에서만 처리됩니다."
+    },
+    "canvas": {
+      "interactiveLabel": "인터랙티브 3D 지형 경로 뷰어. 드래그하여 회전하고 스크롤하여 확대/축소할 수 있습니다.",
+      "webglUnavailable": "현재 브라우저 세션에서 WebGL을 사용할 수 없습니다. 하드웨어 가속을 활성화해 주세요.",
+      "terrainLoading": "DEM 로드 중",
+      "terrainDemBadge": "Terrarium DEM",
+      "terrainFallbackBadge": "로컬 격자",
+      "exaggerationBadge": "수직 ×{scale}"
+    },
+    "legend": {
+      "slow": "느림",
+      "fast": "빠름",
+      "low": "낮음",
+      "high": "높음",
+      "downhill": "내리막",
+      "steep": "오르막",
+      "uniform": "균일",
+      "unavailable": "지표 없음"
+    },
+    "markers": {
+      "startFinish": "출발 / 도착",
+      "summit": "최고점"
+    },
+    "profile": {
+      "title": "고도",
+      "sliderAriaLabel": "고도 프로필을 따라 경로 위치 탐색",
+      "overlayLabel": "오버레이",
+      "overlayNone": "끄기",
+      "overlayHeartRate": "심박",
+      "overlayPace": "페이스",
+      "readoutGrade": "경사"
+    },
+    "poster": {
+      "modalTitle": "경로 포스터 내보내기",
+      "closeLabel": "포스터 내보내기 창 닫기",
+      "themeLabel": "포스터 스타일",
+      "aspectLabel": "화면 비율",
+      "aspect16x9": "가로형",
+      "aspect4x5": "세로형",
+      "aspect9x16": "스토리",
+      "privacyTrimLabel": "프라이버시 트림",
+      "privacyTrimValue": "양 끝 {meters} m 숨김",
+      "privacyTrimHint": "원본 파일을 수정하지 않고 출발·도착 주변 구간을 숨깁니다.",
+      "titleLabel": "포스터 제목",
+      "titlePlaceholder": "알파인 트레일 루프",
+      "subtitleLabel": "부제목",
+      "subtitlePlaceholder": "종목 · 위치 또는 날짜",
+      "statsLabel": "요약 지표",
+      "statsLimitHint": "최대 4개",
+      "statDistance": "거리",
+      "statAscent": "획득 고도",
+      "statAvgPace": "평균 페이스",
+      "statAvgHeartRate": "평균 심박",
+      "statAvgPower": "평균 파워",
+      "eyebrow": "TRAININGLOAD.AI",
+      "elevationScale": "수직 강조 ×{scale}",
+      "footerText": "로컬 렌더링 · trainingload.ai",
+      "downloadButton": "PNG 다운로드 ({width}×{height})",
+      "downloadingButton": "고해상도 PNG 렌더링 중…",
+      "previewAlt": "경로 포스터 실시간 미리보기"
     }
   }
 }

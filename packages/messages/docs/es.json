@@ -13211,7 +13211,8 @@
         "reset": "Restablecer",
         "exportJson": "Exportar JSON",
         "exportCsv": "Exportar grupo en CSV",
-        "loadMore": "Mostrar 100 más"
+        "loadMore": "Mostrar 100 más",
+        "trySample": "Probar FIT de ejemplo"
       },
       "errors": {
         "noFile": "Selecciona primero un archivo FIT.",
@@ -13222,12 +13223,12 @@
         "worker": "Este navegador no pudo iniciar el lector de archivos local. Prueba una versión reciente de Chrome, Safari, Edge o Firefox."
       },
       "privacy": {
-        "title": "Funciona localmente. Sin subidas. Sin red.",
-        "body": "El archivo FIT se lee y decodifica por completo en este dispositivo. Su ubicación, datos de salud, mensajes e identificadores del dispositivo nunca salen de él."
+        "title": "Análisis FIT 100 % local, sin subidas",
+        "body": "Tu archivo .fit se lee y decodifica por completo en este navegador. Tus rutas, métricas de salud, mensajes e identificadores del dispositivo nunca salen de tu equipo."
       },
       "limitations": {
-        "title": "Visualizaciones locales, sin teselas de mapas online",
-        "body": "La ruta 3D y las gráficas Record se generan en este dispositivo. La ruta utiliza coordenadas locales sin origen geográfico y no solicita teselas de mapas a terceros."
+        "title": "Renderizado local de terreno 3D, gráficos y pósteres",
+        "body": "El terreno 3D, los gráficos y los pósteres se renderizan en local. Las teselas públicas de elevación son opcionales y tienen respaldo sin conexión."
       },
       "empty": {
         "title": "Suelta un archivo .fit para empezar",
@@ -17085,6 +17086,97 @@
         "restHr": "Esta FC en reposo está fuera del rango habitual en adultos. Revisa la medición antes de usar el resultado.",
         "reserve": "La FC máx. debe ser mayor que la FC en reposo para aplicar el método de Karvonen."
       }
+    }
+  },
+  "routeTerrainStudio": {
+    "unavailable": "Se necesitan coordenadas GPS para mostrar el estudio de terreno 3D.",
+    "themes": {
+      "animeCel": "Relieve Índigo",
+      "mangaInk": "Tinta Monocroma"
+    },
+    "metrics": {
+      "route": "Ruta",
+      "pace": "Ritmo",
+      "heartRate": "FC",
+      "power": "Potencia",
+      "grade": "Pendiente"
+    },
+    "controls": {
+      "themeLabel": "Estilo",
+      "viewModeLabel": "Alternar vista 2D / 3D",
+      "view3d": "3D Oblicua",
+      "view2d": "2D Cenital",
+      "colorByLabel": "Color por",
+      "reliefLabel": "Exageración vertical",
+      "resetView": "Restablecer",
+      "exportPoster": "Crear póster"
+    },
+    "sidebar": {
+      "movingTime": "Tiempo activo",
+      "highPoint": "Cota máxima",
+      "climbsTitle": "Subidas",
+      "steepest": "Más empinada",
+      "privacyHint": "Arrastra el terreno para rotar. Recorre el perfil para moverte por la ruta. Tu archivo permanece local."
+    },
+    "canvas": {
+      "interactiveLabel": "Visor interactivo de ruta sobre terreno 3D. Arrastra para rotar y desplaza para hacer zoom.",
+      "webglUnavailable": "WebGL no está disponible en este navegador. Activa la aceleración por hardware.",
+      "terrainLoading": "Cargando DEM",
+      "terrainDemBadge": "Terrarium DEM",
+      "terrainFallbackBadge": "Malla local",
+      "exaggerationBadge": "Vertical ×{scale}"
+    },
+    "legend": {
+      "slow": "Lento",
+      "fast": "Rápido",
+      "low": "Bajo",
+      "high": "Alto",
+      "downhill": "Bajada",
+      "steep": "Subida",
+      "uniform": "Uniforme",
+      "unavailable": "Métrica no disponible"
+    },
+    "markers": {
+      "startFinish": "Inicio / fin",
+      "summit": "Cima"
+    },
+    "profile": {
+      "title": "Elevación",
+      "sliderAriaLabel": "Desplazar posición a lo largo del perfil de elevación",
+      "overlayLabel": "Superposición",
+      "overlayNone": "No",
+      "overlayHeartRate": "FC",
+      "overlayPace": "Ritmo",
+      "readoutGrade": "pendiente"
+    },
+    "poster": {
+      "modalTitle": "Exportar póster de ruta",
+      "closeLabel": "Cerrar estudio de póster",
+      "themeLabel": "Estilo de póster",
+      "aspectLabel": "Formato",
+      "aspect16x9": "Horizontal",
+      "aspect4x5": "Retrato",
+      "aspect9x16": "Historias",
+      "privacyTrimLabel": "Recorte de privacidad",
+      "privacyTrimValue": "{meters} m por extremo",
+      "privacyTrimHint": "Oculta las zonas de inicio y fin sin alterar tu archivo original.",
+      "titleLabel": "Título del póster",
+      "titlePlaceholder": "Circuito Alpino",
+      "subtitleLabel": "Subtítulo",
+      "subtitlePlaceholder": "Deporte · Ubicación o fecha",
+      "statsLabel": "Métricas resumen",
+      "statsLimitHint": "Hasta 4",
+      "statDistance": "Distancia",
+      "statAscent": "Desnivel +",
+      "statAvgPace": "Ritmo medio",
+      "statAvgHeartRate": "FC media",
+      "statAvgPower": "Potencia media",
+      "eyebrow": "TRAININGLOAD.AI",
+      "elevationScale": "Elevación ×{scale}",
+      "footerText": "Renderizado localmente · trainingload.ai",
+      "downloadButton": "Descargar PNG ({width}×{height})",
+      "downloadingButton": "Renderizando PNG en alta resolución…",
+      "previewAlt": "Vista previa en vivo del póster de ruta"
     }
   }
 }

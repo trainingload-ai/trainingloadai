@@ -8,7 +8,7 @@
       "references": [
         {
           "file": "apps/docs/security-headers.mjs",
-          "line": 39
+          "line": 40
         }
       ],
       "capability": "telemetry",
@@ -22,7 +22,7 @@
       "references": [
         {
           "file": "apps/docs/security-headers.mjs",
-          "line": 38
+          "line": 39
         }
       ],
       "capability": "telemetry",
@@ -36,7 +36,7 @@
       "references": [
         {
           "file": "apps/docs/security-headers.mjs",
-          "line": 41
+          "line": 42
         }
       ],
       "capability": "telemetry",
@@ -272,7 +272,7 @@
         },
         {
           "file": "apps/docs/security-headers.mjs",
-          "line": 34
+          "line": 35
         }
       ],
       "capability": "product-internal",
@@ -778,7 +778,7 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/fit-file-viewer/client.tsx",
-          "line": 592
+          "line": 846
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/fit-file-viewer/page.tsx",
@@ -1231,7 +1231,7 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/fit-file-viewer/client.tsx",
-          "line": 579
+          "line": 833
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/fit-file-viewer/page.tsx",
@@ -1240,6 +1240,20 @@
         {
           "file": "apps/docs/src/app/[lang]/(home)/fit-to-csv/page.tsx",
           "line": 129
+        }
+      ],
+      "capability": "auth",
+      "owners": [
+        "apps"
+      ]
+    },
+    {
+      "host": "github.com",
+      "url": "https://github.com/geekplux/vert",
+      "references": [
+        {
+          "file": "apps/docs/src/lib/route-terrain/scene-builder.ts",
+          "line": 7
         }
       ],
       "capability": "auth",
@@ -2477,6 +2491,34 @@
       ]
     },
     {
+      "host": "s3.amazonaws.com",
+      "url": "https://s3.amazonaws.com/elevation-tiles-prod/terrarium/",
+      "references": [
+        {
+          "file": "apps/docs/security-headers.mjs",
+          "line": 34
+        }
+      ],
+      "capability": "web-asset-or-tooling",
+      "owners": [
+        "apps"
+      ]
+    },
+    {
+      "host": "s3.amazonaws.com",
+      "url": "https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z",
+      "references": [
+        {
+          "file": "apps/docs/src/lib/route-terrain/terrarium.ts",
+          "line": 10
+        }
+      ],
+      "capability": "web-asset-or-tooling",
+      "owners": [
+        "apps"
+      ]
+    },
+    {
       "host": "schema.org",
       "url": "https://schema.org",
       "references": [
@@ -2687,7 +2729,7 @@
       "references": [
         {
           "file": "apps/docs/security-headers.mjs",
-          "line": 40
+          "line": 41
         }
       ],
       "capability": "telemetry",
@@ -3279,7 +3321,7 @@
         },
         {
           "file": "apps/docs/security-headers.mjs",
-          "line": 37
+          "line": 38
         }
       ],
       "capability": "telemetry",

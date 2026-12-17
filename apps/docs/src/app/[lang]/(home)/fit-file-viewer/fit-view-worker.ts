@@ -276,6 +276,10 @@ function buildSummary(): FitFileSummary {
       session.totalTimerTime ?? activity.totalTimerTime,
     ),
     distanceMeters: scalarNumber(session.totalDistance),
+    totalAscentMeters: scalarNumber(session.totalAscent),
+    averageSpeedMps: scalarNumber(
+      session.enhancedAvgSpeed ?? session.avgSpeed,
+    ),
     calories: scalarNumber(session.totalCalories),
     averageHeartRate: scalarNumber(session.avgHeartRate),
     maxHeartRate: scalarNumber(session.maxHeartRate),
