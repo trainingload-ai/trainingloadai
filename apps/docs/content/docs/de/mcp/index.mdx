@@ -5,7 +5,7 @@ description: Verbinde dein Trainingload.ai-Konto sicher mit ChatGPT, Codex, Clau
 
 # Trainingload.ai MCP
 
-Verbinde deine Trainingsdaten über Trainingload.ai MCP mit ChatGPT, Codex, Claude oder einem anderen kompatiblen KI-Client. Stelle Fragen zu aktueller Trainingsbelastung, Planerfüllung, Leistungstrends oder Sync-Problemen, ohne einzelne Einheiten von Hand zu kopieren. MCP ist strikt schreibgeschützt und verändert deinen Trainingsplan niemals.
+Verbinde deine Trainingsdaten über Trainingload.ai MCP mit ChatGPT, Codex, Claude oder einem anderen kompatiblen KI-Client. Stelle Fragen zu aktueller Trainingsbelastung, Planerfüllung, Leistungstrends oder Sync-Problemen, ohne einzelne Einheiten von Hand zu kopieren. Verbindungen sind standardmäßig schreibgeschützt; optionale Schreibberechtigungen bleiben deaktiviert, bis du sie auf der Zustimmungsseite ausdrücklich aktivierst.
 
 **Server-URL:** `https://api.trainingload.ai/mcp`
 
@@ -24,7 +24,7 @@ Es wird kein API-Schlüssel benötigt. Der Client öffnet Trainingload.ai-OAuth,
 | Warum synchronisiert eine Plattform nicht? | Drittanbieter-Verbindung und Sync-Status |
 | Hat sich mein täglicher Gesundheitskontext verändert? | Separat freigegebene tägliche Gesundheitszusammenfassung |
 
-Alle Felder und Berechtigungen findest du in der [Tool-Referenz](/de/docs/mcp/tools). Clients können außerdem drei integrierte [Ressourcen und Prompts](/de/docs/mcp/resources-and-prompts) für Kennzahlen-Einordnung, Sicherheitsgrenzen und wiederholbare Analyse-Workflows abrufen.
+Alle Felder und Berechtigungen findest du in der [Tool-Referenz](/de/docs/mcp/tools). Clients können außerdem 6 integrierte Ressourcen und 5 Prompt-Vorlagen unter [Ressourcen und Prompts](/de/docs/mcp/resources-and-prompts) für Kennzahlen-Einordnung, Sicherheitsgrenzen und wiederholbare Analyse-Workflows abrufen.
 
 ## Beispiel-Fragen zum Ausprobieren
 
@@ -36,7 +36,7 @@ Prüfe bei jeder Antwort Zeitraum, referenzierte Aktivitäten und fehlende Daten
 
 ## Grenzen, die du vor dem Verbinden kennen solltest
 
-- **Schreibgeschützt:** Clients können weder Aktivitäten noch Pläne, Wettkämpfe, Profile, Verbindungen oder Kontoeinstellungen ändern.
+- **Standardmäßig schreibgeschützt:** Schreibberechtigungen sind standardmäßig deaktiviert. Selbst nach Freigabe kann eine externe KI nur selbst erstellte Einheiten (`origin=EXTERNAL_AI`) bearbeiten; Plattform- und Drittanbieter-Einheiten, absolvierte Aktivitäten, Wettkämpfe, Profile, Verbindungen und Kontoeinstellungen bleiben schreibgeschützt.
 - **Nur deine eigenen Daten:** Clients können ausschließlich Datensätze deines autorisierten Kontos abfragen.
 - **Nur Trainingszusammenfassungen:** Tools geben niemals exakte GPS-Tracks, rohe Sensorreihen, Anbieter-Zugangsdaten oder vollständige FIT-Dateien zurück.
 - **Separate Gesundheitsberechtigung:** `health:read` ist standardmäßig ausgeschlossen und erfordert eine eigene Zustimmung.

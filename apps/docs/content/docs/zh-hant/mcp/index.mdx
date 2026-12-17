@@ -5,7 +5,7 @@ description: 將 Trainingload.ai 帳號安全連接到 ChatGPT、Codex、Claude�
 
 # Trainingload.ai MCP
 
-透過 Trainingload.ai MCP，你可以把自己的訓練資料安全連接到 ChatGPT、Codex、Claude 等相容 AI 用戶端。連接後，你可以直接提問近期訓練負荷、計畫完成情況、表現趨勢或平台同步問題，不用再一筆筆複製貼上活動紀錄。MCP 僅支援唯讀查詢，不會更動你的訓練安排。
+透過 Trainingload.ai MCP，你可以把自己的訓練資料安全連接到 ChatGPT、Codex、Claude 等相容 AI 用戶端。連接後，你可以直接提問近期訓練負荷、計畫完成情況、表現趨勢或平台同步問題，不用再一筆筆複製貼上活動紀錄。連線預設為唯讀；寫入權限預設關閉，僅在你於授權頁明確開啟後才可用。
 
 **服務位址：** `https://api.trainingload.ai/mcp`
 
@@ -24,7 +24,7 @@ description: 將 Trainingload.ai 帳號安全連接到 ChatGPT、Codex、Claude�
 | 為什麼平台沒有同步？ | 第三方連接狀態與同步健康檢查 |
 | 近期健康資料有變化嗎？ | 需單獨授權的每日健康摘要 |
 
-完整的工具欄位與權限說明見[工具參考](/zh-hant/docs/mcp/tools)。用戶端還可以讀取 3 個內建[資源與提示詞](/zh-hant/docs/mcp/resources-and-prompts)，用來了解指標口徑、安全邊界與複用常見分析流程。
+完整的工具欄位與權限說明見[工具參考](/zh-hant/docs/mcp/tools)。用戶端還可以發現 6 個內建資源與 5 個提示詞範本，詳見[資源與提示詞](/zh-hant/docs/mcp/resources-and-prompts)，用來了解指標口徑、安全邊界與複用常見分析流程。
 
 ## 可以直接這樣提問
 
@@ -36,7 +36,7 @@ description: 將 Trainingload.ai 帳號安全連接到 ChatGPT、Codex、Claude�
 
 ## 連接前需要了解的邊界
 
-- **嚴格唯讀：** 用戶端不能修改活動、計畫、比賽、個人資料、第三方連接或帳號設定。
+- **預設唯讀、按需寫入：** 寫入權限預設關閉；即使明確開啟，外部 AI 也僅能調整由外部 AI 建立的課程（站內與第三方課程、已完成活動、比賽、個人資料、第三方連接與帳號設定始終唯讀）。
 - **僅限本人資料：** 用戶端只能存取你授權帳號下的紀錄。
 - **僅回傳摘要資料：** 不暴露精確 GPS 軌跡、原始感測器資料流、第三方平台憑證或完整 FIT 檔案。
 - **健康資料單獨授權：** 預設權限不包含 `health:read`，只有你額外同意後才可讀取。

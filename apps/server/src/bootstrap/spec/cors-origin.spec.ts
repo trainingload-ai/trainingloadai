@@ -1,6 +1,11 @@
 import { describe, expect, it } from '@jest/globals';
 
-import { isCorsOriginAllowed, parseOriginList } from '../cors-origin';
+import {
+  isCorsOriginAllowed,
+  isPublicMcpCorsPath,
+  parseOriginList,
+  resolveCorsOptionsForRequest,
+} from '../cors-origin';
 
 describe('CORS origin policy', () => {
   it('allows non-browser requests without an Origin header', () => {
@@ -54,5 +59,94 @@ describe('CORS origin policy', () => {
     expect(
       isCorsOriginAllowed('https://app.trainXingload.ai', 'train.ingload'),
     ).toBe(false);
+  });
+});
+
+describe('Public MCP and OAuth CORS path policy', () => {
+  it('recognizes bearer-only MCP and public OAuth discovery/token endpoints', () => {
+    for (const path of [
+      '/mcp',
+      '/mcp/',
+      '/mcp/setup.md',
+      '/.well-known/oauth-protected-resource',
+      '/.well-known/oauth-protected-resource/mcp',
+      '/.well-known/oauth-protected-resource/oauth',
+      '/.well-known/oauth-authorization-server',
+      '/.well-known/oauth-authorization-server/auth',
+      '/.well-known/openid-configuration',
+      '/auth/oauth2/register',
+      '/auth/oauth2/token',
+      '/auth/oauth2/revoke',
+      '/auth/jwks',
+    ]) {
+      expect(isPublicMcpCorsPath(path)).toBe(true);
+    }
+  });
+
+  it('never opens cookie-authenticated auth or product endpoints to arbitrary origins', () => {
+    for (const path of [
+      '/auth/oauth2/authorize',
+      '/auth/oauth2/consent',
+      '/auth/oauth2/consent-context',
+      '/auth/get-session',
+      '/auth/sign-in/email',
+      '/api/v1/activities',
+      '/oauth/me',
+      '/mcp/internal-secret',
+    ]) {
+      expect(isPublicMcpCorsPath(path)).toBe(false);
+    }
+  });
+
+  it('grants credential-less wildcard CORS with MCP expose headers for external browser clients on public MCP/OAuth paths', () => {
+    const options = resolveCorsOptionsForRequest({
+      origin: 'https://inspector.modelcontextprotocol.io',
+      pathname: '/mcp',
+      domainBase: 'trainingload',
+      trustedOrigins: [],
+      trustedAllowedHeaders: ['Content-Type', 'Authorization'],
+    });
+
+    expect(options.origin).toBe('*');
+    expect(options.credentials).toBe(false);
+    expect(options.exposedHeaders).toEqual(
+      expect.arrayContaining(['WWW-Authenticate', 'Mcp-Session-Id', 'Retry-After']),
+    );
+    expect(options.allowedHeaders).toEqual(
+      expect.arrayContaining([
+        'Authorization',
+        'Content-Type',
+        'Accept',
+        'MCP-Protocol-Version',
+        'Mcp-Session-Id',
+        'Last-Event-ID',
+      ]),
+    );
+  });
+
+  it('preserves credentialed origin reflection for trusted product origins', () => {
+    const options = resolveCorsOptionsForRequest({
+      origin: 'https://app.trainingload.ai',
+      pathname: '/mcp',
+      domainBase: 'trainingload',
+      trustedOrigins: [],
+      trustedAllowedHeaders: ['Content-Type', 'Authorization'],
+    });
+
+    expect(options.origin).toBe(true);
+    expect(options.credentials).toBe(true);
+  });
+
+  it('rejects untrusted origins on cookie-authenticated endpoints', () => {
+    const options = resolveCorsOptionsForRequest({
+      origin: 'https://evil.example.test',
+      pathname: '/auth/oauth2/consent',
+      domainBase: 'trainingload',
+      trustedOrigins: [],
+      trustedAllowedHeaders: ['Content-Type', 'Authorization'],
+    });
+
+    expect(options.origin).toBe(false);
+    expect(options.credentials).toBe(false);
   });
 });
