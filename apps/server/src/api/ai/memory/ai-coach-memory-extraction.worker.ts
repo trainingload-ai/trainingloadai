@@ -6,7 +6,11 @@ import {
   Optional,
 } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
-import { Prisma } from '@prisma/client';
+import {
+  AiCoachMemoryExtractionJob,
+  AiCoachMemoryExtractionJobStatus,
+  Prisma,
+} from '@prisma/client';
 import { PrismaService } from '@/prisma/prisma.service';
 import { UserService } from '@/api/user/user.service';
 import { AthleteMemoryDocumentService } from '@/athlete-memory/application/athlete-memory-document.service';
@@ -49,9 +53,52 @@ function memorySourceText(message: { content: string; message: unknown }) {
   return structured?.length ? JSON.stringify(structured) : '';
 }
 
+type ClaimedMemoryExtractionJobRow = {
+  id: string;
+  user_id: string;
+  session_id: string;
+  source_message_id: string;
+  status: AiCoachMemoryExtractionJobStatus;
+  attempts: number;
+  lease_owner: string | null;
+  lease_expires_at: Date | null;
+  model: string | null;
+  policy_version: string;
+  decision_json: Prisma.JsonValue | null;
+  last_error: string | null;
+  next_retry_at: Date | null;
+  created_at: Date;
+  started_at: Date | null;
+  finished_at: Date | null;
+};
+
+function mapClaimedMemoryExtractionJobRow(
+  row: ClaimedMemoryExtractionJobRow,
+): AiCoachMemoryExtractionJob {
+  return {
+    id: row.id,
+    userId: row.user_id,
+    sessionId: row.session_id,
+    sourceMessageId: row.source_message_id,
+    status: row.status,
+    attempts: row.attempts,
+    leaseOwner: row.lease_owner,
+    leaseExpiresAt: row.lease_expires_at,
+    model: row.model,
+    policyVersion: row.policy_version,
+    decisionJson: row.decision_json,
+    lastError: row.last_error,
+    nextRetryAt: row.next_retry_at,
+    createdAt: row.created_at,
+    startedAt: row.started_at,
+    finishedAt: row.finished_at,
+  };
+}
+
 /**
- * 异步提取 worker：领取短租约、调用 Judge、校验结果，再交给 Memory
- * 应用服务原子写入。它不直接改文档，因此模型失败与数据库一致性解耦。
+ * Asynchronous extraction worker: claims a short lease, calls the Judge,
+ * validates the result, and hands off atomic persistence to the Memory
+ * application service so model failures stay decoupled from database consistency.
  */
 @Injectable()
 export class AiCoachMemoryExtractionWorker
@@ -59,9 +106,14 @@ export class AiCoachMemoryExtractionWorker
 {
   private readonly logger = new Logger(AiCoachMemoryExtractionWorker.name);
   private readonly ownerId = randomUUID();
-  private timer?: ReturnType<typeof setInterval>;
+  private timer?: ReturnType<typeof setTimeout>;
+  private nextTickAtMs: number | null = null;
   private unsubscribe?: () => void;
+  private pollingActive = false;
   private running = false;
+  private workNotifiedDuringTick = false;
+  private consecutiveEmptyTicks = 0;
+  private consecutiveFailures = 0;
 
   constructor(
     private readonly prisma: PrismaService,
@@ -78,27 +130,77 @@ export class AiCoachMemoryExtractionWorker
     this.reconcile();
   }
 
-  private reconcile() {
-    if (this.capabilities?.isEnabled('ai') === false) {
-      if (this.timer) clearInterval(this.timer);
-      this.timer = undefined;
-      return;
-    }
-    if (this.timer) return;
+  private basePollIntervalMs() {
     const configured = Number(process.env.MEMORY_EXTRACTION_POLL_MS);
-    const intervalMs = Number.isFinite(configured)
+    return Number.isFinite(configured)
       ? Math.min(30_000, Math.max(500, configured))
       : 2_000;
-    this.timer = setInterval(() => void this.tick(), intervalMs);
+  }
+
+  private nextPollIntervalMs() {
+    const baseMs = this.basePollIntervalMs();
+    if (this.consecutiveEmptyTicks <= 0) return baseMs;
+    const maxIdleMs = Math.max(baseMs, 10_000);
+    return Math.min(
+      maxIdleMs,
+      baseMs * 2 ** Math.min(this.consecutiveEmptyTicks, 4),
+    );
+  }
+
+  private clearTimer() {
+    if (this.timer) clearTimeout(this.timer);
+    this.timer = undefined;
+    this.nextTickAtMs = null;
+  }
+
+  private scheduleNextTick(delayMs = this.nextPollIntervalMs()) {
+    if (!this.pollingActive || this.capabilities?.isEnabled('ai') === false) {
+      return;
+    }
+    this.clearTimer();
+    this.nextTickAtMs = Date.now() + delayMs;
+    this.timer = setTimeout(() => {
+      this.timer = undefined;
+      this.nextTickAtMs = null;
+      void this.tick();
+    }, delayMs);
     this.timer.unref?.();
+  }
+
+  notifyWorkAvailable() {
+    this.consecutiveEmptyTicks = 0;
+    if (!this.pollingActive) return;
+    if (this.capabilities?.isEnabled('ai') === false) return;
+    if (this.running) {
+      this.workNotifiedDuringTick = true;
+      return;
+    }
+    const baseMs = this.basePollIntervalMs();
+    const targetAtMs = Date.now() + baseMs;
+    // Only pull an idle-backed-off timer earlier; never push an already-sooner
+    // timer back, or continuous enqueues would starve tick() indefinitely.
+    if (this.nextTickAtMs === null || targetAtMs < this.nextTickAtMs) {
+      this.scheduleNextTick(baseMs);
+    }
+  }
+
+  private reconcile() {
+    if (this.capabilities?.isEnabled('ai') === false) {
+      this.pollingActive = false;
+      this.clearTimer();
+      return;
+    }
+    if (this.pollingActive) return;
+    this.pollingActive = true;
+    this.consecutiveEmptyTicks = 0;
     void this.tick();
   }
 
   onModuleDestroy() {
+    this.pollingActive = false;
     this.unsubscribe?.();
     this.unsubscribe = undefined;
-    if (this.timer) clearInterval(this.timer);
-    this.timer = undefined;
+    this.clearTimer();
   }
 
   async processAvailableOnce() {
@@ -112,6 +214,7 @@ export class AiCoachMemoryExtractionWorker
   private async tick() {
     if (this.running) return;
     this.running = true;
+    this.workNotifiedDuringTick = false;
     try {
       // Drain a small bounded batch so queued work does not pay one polling
       // interval per job. Jobs are still claimed one at a time, so a slow LLM
@@ -120,28 +223,46 @@ export class AiCoachMemoryExtractionWorker
       const batchSize = Number.isFinite(configured)
         ? Math.min(20, Math.max(1, Math.floor(configured)))
         : 5;
+      let processed = 0;
       for (let index = 0; index < batchSize; index += 1) {
         if (!(await this.processAvailableOnce())) break;
+        processed += 1;
+      }
+      if (this.consecutiveFailures > 0) {
+        this.logger.log(
+          `Memory worker tick recovered after ${this.consecutiveFailures} consecutive failure(s)`,
+        );
+        this.consecutiveFailures = 0;
+      }
+      if (processed > 0 || this.workNotifiedDuringTick) {
+        this.consecutiveEmptyTicks = 0;
+      } else {
+        this.consecutiveEmptyTicks = Math.min(
+          this.consecutiveEmptyTicks + 1,
+          4,
+        );
       }
     } catch (error) {
+      this.consecutiveFailures += 1;
       this.logger.error(
-        `Memory worker tick failed error=${error instanceof Error ? error.message : 'unknown'}`,
+        `Memory worker tick failed consecutiveFailures=${this.consecutiveFailures} error=${error instanceof Error ? error.message : 'unknown'}`,
       );
     } finally {
       this.running = false;
+      this.scheduleNextTick();
     }
   }
 
-  private async claim() {
+  private async claim(): Promise<AiCoachMemoryExtractionJob | null> {
     const now = new Date();
     const leaseMs = leaseDurationMs();
     const leaseExpiresAt = new Date(now.getTime() + leaseMs);
-    if (typeof this.prisma.$transaction === 'function') {
-      return this.prisma.$transaction(async (tx) => {
-        const [picked] = await tx.$queryRaw<
-          Array<{ id: string; started_at: Date | null }>
-        >`
-          SELECT "id", "started_at"
+    if (typeof this.prisma.$queryRaw === 'function') {
+      const [row] = await this.prisma.$queryRaw<
+        ClaimedMemoryExtractionJobRow[]
+      >`
+        WITH picked AS (
+          SELECT "id"
           FROM "t_ai_coach_memory_extraction_job"
           WHERE (
             ("status" = 'PENDING' AND ("next_retry_at" IS NULL OR "next_retry_at" <= ${now}))
@@ -151,20 +272,36 @@ export class AiCoachMemoryExtractionWorker
           ORDER BY "next_retry_at" ASC NULLS FIRST, "created_at" ASC
           FOR UPDATE SKIP LOCKED
           LIMIT 1
-        `;
-        if (!picked) return null;
-        return tx.aiCoachMemoryExtractionJob.update({
-          where: { id: picked.id },
-          data: {
-            status: 'RUNNING',
-            attempts: { increment: 1 },
-            leaseOwner: this.ownerId,
-            leaseExpiresAt,
-            startedAt: picked.started_at ?? now,
-            lastError: null,
-          },
-        });
-      });
+        )
+        UPDATE "t_ai_coach_memory_extraction_job" j
+        SET
+          "status" = 'RUNNING',
+          "attempts" = j."attempts" + 1,
+          "lease_owner" = ${this.ownerId},
+          "lease_expires_at" = ${leaseExpiresAt},
+          "started_at" = COALESCE(j."started_at", ${now}),
+          "last_error" = NULL
+        FROM picked
+        WHERE j."id" = picked."id"
+        RETURNING
+          j."id",
+          j."user_id",
+          j."session_id",
+          j."source_message_id",
+          j."status",
+          j."attempts",
+          j."lease_owner",
+          j."lease_expires_at",
+          j."model",
+          j."policy_version",
+          j."decision_json",
+          j."last_error",
+          j."next_retry_at",
+          j."created_at",
+          j."started_at",
+          j."finished_at"
+      `;
+      return row ? mapClaimedMemoryExtractionJobRow(row) : null;
     }
     const candidate = await this.prisma.aiCoachMemoryExtractionJob.findFirst({
       where: {

@@ -264,6 +264,7 @@ export class AiController {
       body,
       allowAi,
       allowWithoutConsent: Boolean(publicDemo),
+      publicDemo: Boolean(publicDemo),
     });
   }
 
@@ -950,18 +951,34 @@ export class AiController {
     const effectiveUseCache = publicDemo ? true : useCache;
     // Check free cache hits and platform-funded language repairs before opening
     // a user-billed AI operation slot so zero-credit or concurrent users are not blocked.
-    const route = await this.aiService.probeActivityAiAnalysisRoute(
-      hashId,
-      userId,
-      effectiveUseCache,
-      lang,
-      Boolean(publicDemo),
-    );
+    const route = publicDemo
+      ? await this.aiService.probeActivityAiAnalysisRoute(
+          hashId,
+          userId,
+          effectiveUseCache,
+          lang,
+          true,
+          true,
+        )
+      : await this.aiService.probeActivityAiAnalysisRoute(
+          hashId,
+          userId,
+          effectiveUseCache,
+          lang,
+          false,
+        );
     if (route.kind === 'CACHED') {
       return new Observable((subscriber) => {
         if (route.content) {
           subscriber.next({ data: { content: route.content } } as MessageEvent);
         }
+        subscriber.complete();
+      });
+    }
+    // Public Demo is strictly read-only: never fall through to live LLM
+    // language repair or user generation, and never persist operations/reviews.
+    if (route.kind === 'PUBLIC_DEMO_UNAVAILABLE' || publicDemo) {
+      return new Observable((subscriber) => {
         subscriber.complete();
       });
     }

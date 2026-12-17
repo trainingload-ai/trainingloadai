@@ -81,6 +81,8 @@ export class AiPlanExecutionAdviceService {
     allowAi?: boolean;
     /** Verified public Demo requests use the dataset's display authorization. */
     allowWithoutConsent?: boolean;
+    /** Read-only Public Demo mode: serve pre-seeded cache or deterministic fallback without LLM/DB writes. */
+    publicDemo?: boolean;
   }): Promise<PlanExecutionAdviceResult> {
     const { userId, locale } = params;
     const body = params.body ?? {};
@@ -131,6 +133,15 @@ export class AiPlanExecutionAdviceService {
     // active. Keeping this deterministic also prevents an empty competition
     // context from being mistaken for evidence that the athlete is racing.
     if (shouldUseDeterministicPlanAdvice(surface, grounding)) {
+      if (params.publicDemo) {
+        return {
+          ...fallback,
+          source: 'fallback',
+          shouldRefresh: false,
+          generatedAt: null,
+          factHash: executionContext.factHash,
+        };
+      }
       return this.cacheAndReturnFallback({
         userId,
         locale,
@@ -164,6 +175,16 @@ export class AiPlanExecutionAdviceService {
         source: cached.source === 'generated' ? 'cache' : 'fallback',
         shouldRefresh: false,
         generatedAt: cached.generated_at,
+        factHash: executionContext.factHash,
+      };
+    }
+
+    if (params.publicDemo) {
+      return {
+        ...fallback,
+        source: 'fallback',
+        shouldRefresh: false,
+        generatedAt: null,
         factHash: executionContext.factHash,
       };
     }

@@ -239,4 +239,138 @@ describe('plan execution advice grounding', () => {
       }),
     ).toEqual({ valid: false, reason: 'ACTIVITY_DAY_PERIOD_CONFLICT' });
   });
+
+  it('keeps Public Demo strictly read-only: serves cached advice when hit and deterministic fallback on miss without LLM or DB writes', async () => {
+    const aiService = { generateTrainingAdviceSnippet: jest.fn() };
+    const prisma = {
+      $queryRaw: jest.fn(),
+      $executeRaw: jest.fn(),
+    };
+    const featureAccess = {
+      evaluate: jest.fn(async () => ({
+        schemaVersion: 1,
+        features: {
+          'ai.planAdvice': { allowed: true, reason: 'GRANTED' },
+        },
+      })),
+    };
+    const executionContext = {
+      factHash: 'demo-fact-hash',
+      contextId: 'demo-context-1',
+      anchor: {
+        surface: 'PLAN_SIDEBAR',
+        anchorDate: '2026-12-17',
+        timezone: 'UTC',
+        planId: 'plan-1',
+        planWorkoutId: null,
+        activityId: null,
+      },
+      plan: {
+        id: 'plan-1',
+        title: 'Spring Half Marathon',
+        goal: 'Half Marathon',
+        periodWeeks: 12,
+        currentWeekIndex: 4,
+      },
+      currentWeek: { from: '2026-12-14', to: '2026-12-20' },
+      day: {
+        completionState: 'PLANNED',
+        plannedWorkouts: [
+          {
+            id: 'w-1',
+            name: 'Easy Aerobic Run',
+            notes: null,
+            text: null,
+            sportType: 'RUN',
+            status: 'PLANNED',
+            expectedLoad: 45,
+            linkedActivities: [],
+          },
+        ],
+        linkedActivities: [],
+        unlinkedActivities: [],
+      },
+      tomorrow: { plannedWorkouts: [] },
+      nextWorkouts: [],
+      currentWorkout: null,
+      recentLoad: {
+        week: { currentWeek: { from: '2026-12-14', to: '2026-12-20' } },
+        currentWeekLoad: 120,
+        previousWeekLoad: 240,
+        ctl: 50,
+        atl: 52,
+        tsb: -2,
+      },
+      recentEvents: [],
+      competitionContext: { activeInfluences: [] },
+    };
+    const planExecutionContext = {
+      buildContext: jest
+        .fn<() => Promise<unknown>>()
+        .mockResolvedValue(executionContext),
+    };
+    const service = new AiPlanExecutionAdviceService(
+      aiService as never,
+      prisma as never,
+      planExecutionContext as never,
+      createAiFallbackI18n(),
+      featureAccess as never,
+    );
+
+    // 1. Pre-seeded cache hit returns cached entry with 0 LLM calls and 0 DB writes
+    const generatedAt = new Date('2026-12-16T08:00:00.000Z');
+    prisma.$queryRaw.mockResolvedValueOnce([
+      {
+        summary: 'Stay aerobic on today’s easy run in week 4 of your plan.',
+        tags: ['Week 4', 'Aerobic'],
+        source: 'generated',
+        signature_hash: 'demo-fact-hash',
+        generated_at: generatedAt,
+      },
+    ]);
+    const hit = await service.generatePlanExecutionAdvice({
+      userId: 'demo-user',
+      locale: 'en',
+      allowAi: true,
+      allowWithoutConsent: true,
+      publicDemo: true,
+      body: { surface: 'PLAN_SIDEBAR', anchorDate: '2026-12-17' },
+    });
+    expect(hit).toEqual({
+      summary: 'Stay aerobic on today’s easy run in week 4 of your plan.',
+      tags: ['Week 4', 'Aerobic'],
+      source: 'cache',
+      shouldRefresh: false,
+      generatedAt,
+      factHash: 'demo-fact-hash',
+    });
+
+    // 2. Cache miss returns deterministic fallback with 0 LLM calls, 0 DB writes, and 0 featureAccess calls
+    prisma.$queryRaw.mockResolvedValueOnce([]);
+    const miss = await service.generatePlanExecutionAdvice({
+      userId: 'demo-user',
+      locale: 'en',
+      allowAi: true,
+      allowWithoutConsent: true,
+      publicDemo: true,
+      body: {
+        surface: 'PLAN_SIDEBAR',
+        anchorDate: '2026-12-17',
+        fallbackSummary: 'Follow today’s scheduled aerobic run at an easy effort.',
+        fallbackTags: ['Planned'],
+      },
+    });
+    expect(miss).toEqual({
+      summary: 'Follow today’s scheduled aerobic run at an easy effort.',
+      tags: ['Planned'],
+      source: 'fallback',
+      shouldRefresh: false,
+      generatedAt: null,
+      factHash: 'demo-fact-hash',
+    });
+
+    expect(aiService.generateTrainingAdviceSnippet).not.toHaveBeenCalled();
+    expect(prisma.$executeRaw).not.toHaveBeenCalled();
+    expect(featureAccess.evaluate).not.toHaveBeenCalled();
+  });
 });

@@ -1,5 +1,6 @@
 import { AiCoachMemoryExtractionWorker } from './ai-coach-memory-extraction.worker';
 import { MemoryValidationError } from '@/athlete-memory/domain/memory-time';
+import { PrismaAthleteMemoryDocumentStore } from '@/athlete-memory/infrastructure/persistence/prisma-athlete-memory-document.store';
 
 jest.mock('@/prisma/prisma.service', () => ({ PrismaService: class {} }));
 jest.mock('@/api/user/user.service', () => ({ UserService: class {} }));
@@ -275,5 +276,307 @@ describe('Current memory document extraction', () => {
         }),
       );
     }
+  });
+});
+
+describe('AiCoachMemoryExtractionWorker claim, backoff, recovery, and apply tx timeout', () => {
+  afterEach(() => {
+    jest.useRealTimers();
+    jest.restoreAllMocks();
+    delete process.env.MEMORY_EXTRACTION_POLL_MS;
+  });
+
+  function rawJobRow(overrides: Record<string, unknown> = {}) {
+    const now = new Date('2026-12-17T01:25:00.000Z');
+    return {
+      id: 'job-1',
+      user_id: 'athlete-1',
+      session_id: 'session-1',
+      source_message_id: 'msg-1',
+      status: 'RUNNING' as const,
+      attempts: 1,
+      lease_owner: 'owner-1',
+      lease_expires_at: new Date(now.getTime() + 120_000),
+      model: null,
+      policy_version: 'v1',
+      decision_json: null,
+      last_error: null,
+      next_retry_at: null,
+      created_at: now,
+      started_at: now,
+      finished_at: null,
+      ...overrides,
+    };
+  }
+
+  it('claims pending and expired-lease jobs via a single atomic CTE without interactive $transaction', async () => {
+    const queryRaw = jest.fn();
+    const transaction = jest.fn(() => {
+      throw new Error('claim() must not open an interactive $transaction');
+    });
+    const worker = new AiCoachMemoryExtractionWorker(
+      {
+        $queryRaw: queryRaw,
+        $transaction: transaction,
+      } as never,
+      { getPreferredTimezone: async () => 'UTC' } as never,
+      {} as never,
+      {} as never,
+      {} as never,
+      { isGranted: async () => true } as never,
+    );
+
+    const pendingRow = rawJobRow({ id: 'job-pending', attempts: 1 });
+    const recoveredStartedAt = new Date('2026-12-17T01:00:00.000Z');
+    const expiredLeaseRow = rawJobRow({
+      id: 'job-expired-lease',
+      attempts: 2,
+      started_at: recoveredStartedAt,
+    });
+    queryRaw
+      .mockResolvedValueOnce([pendingRow])
+      .mockResolvedValueOnce([expiredLeaseRow])
+      .mockResolvedValueOnce([]);
+
+    const claim = () =>
+      (worker as unknown as { claim(): Promise<any> }).claim();
+
+    const first = await claim();
+    const second = await claim();
+    const empty = await claim();
+
+    expect(transaction).not.toHaveBeenCalled();
+    expect(queryRaw).toHaveBeenCalledTimes(3);
+
+    const [strings] = queryRaw.mock.calls[0] as [TemplateStringsArray];
+    const sql = strings.join('?');
+    expect(sql).toContain('WITH picked AS');
+    expect(sql).toContain('FOR UPDATE SKIP LOCKED');
+    expect(sql).toContain('LIMIT 1');
+    expect(sql).toContain('UPDATE "t_ai_coach_memory_extraction_job" j');
+    expect(sql).toContain('"status" = \'PENDING\'');
+    expect(sql).toContain('"status" = \'FAILED\'');
+    expect(sql).toContain(
+      '("status" = \'RUNNING\' AND "lease_expires_at" < ?)',
+    );
+    expect(sql).toContain('"started_at" = COALESCE(j."started_at", ?)');
+    expect(sql).toContain('RETURNING');
+
+    expect(first).toEqual(
+      expect.objectContaining({
+        id: 'job-pending',
+        userId: 'athlete-1',
+        sessionId: 'session-1',
+        sourceMessageId: 'msg-1',
+        status: 'RUNNING',
+        attempts: 1,
+        policyVersion: 'v1',
+      }),
+    );
+    expect(second).toEqual(
+      expect.objectContaining({
+        id: 'job-expired-lease',
+        attempts: 2,
+        startedAt: recoveredStartedAt,
+      }),
+    );
+    expect(empty).toBeNull();
+  });
+
+  it('backs off idle polling up to 10s and resets to base interval when work is processed or notified', async () => {
+    jest.useFakeTimers();
+    process.env.MEMORY_EXTRACTION_POLL_MS = '2000';
+    const setTimeoutSpy = jest.spyOn(global, 'setTimeout');
+
+    const queryRaw = jest.fn().mockResolvedValue([]);
+    const worker = new AiCoachMemoryExtractionWorker(
+      { $queryRaw: queryRaw } as never,
+      { getPreferredTimezone: async () => 'UTC' } as never,
+      {} as never,
+      {} as never,
+      {} as never,
+      { isGranted: async () => true } as never,
+    );
+
+    const processSpy = jest
+      .spyOn(
+        worker as unknown as { process(job: unknown): Promise<void> },
+        'process',
+      )
+      .mockResolvedValue(undefined);
+
+    const scheduledDelays = () =>
+      setTimeoutSpy.mock.calls.map((call) => call[1]);
+
+    worker.onModuleInit();
+    await jest.advanceTimersByTimeAsync(0);
+    // Tick 1: empty => 4000ms
+    expect(scheduledDelays()).toEqual([4_000]);
+
+    // Tick 2: empty => 8000ms
+    await jest.advanceTimersByTimeAsync(4_000);
+    expect(scheduledDelays()).toEqual([4_000, 8_000]);
+
+    // Tick 3: empty => 10000ms (capped)
+    await jest.advanceTimersByTimeAsync(8_000);
+    expect(scheduledDelays()).toEqual([4_000, 8_000, 10_000]);
+
+    // Tick 4: empty => stays capped at 10000ms
+    await jest.advanceTimersByTimeAsync(10_000);
+    expect(scheduledDelays()).toEqual([4_000, 8_000, 10_000, 10_000]);
+
+    // Enqueue notification resets idle backoff immediately to base interval (2000ms)
+    worker.notifyWorkAvailable();
+    expect(scheduledDelays().at(-1)).toBe(2_000);
+
+    // Next tick claims a job => processes it and stays at base interval (2000ms)
+    queryRaw.mockResolvedValueOnce([rawJobRow()]).mockResolvedValueOnce([]);
+    await jest.advanceTimersByTimeAsync(2_000);
+    expect(processSpy).toHaveBeenCalledTimes(1);
+    expect(scheduledDelays().at(-1)).toBe(2_000);
+
+    worker.onModuleDestroy();
+  });
+
+  it('pulls a backed-off timer earlier on notifyWorkAvailable() without ever pushing back an already-sooner timer', async () => {
+    jest.useFakeTimers();
+    process.env.MEMORY_EXTRACTION_POLL_MS = '2000';
+    const setTimeoutSpy = jest.spyOn(global, 'setTimeout');
+
+    const queryRaw = jest.fn().mockResolvedValue([]);
+    const worker = new AiCoachMemoryExtractionWorker(
+      { $queryRaw: queryRaw } as never,
+      { getPreferredTimezone: async () => 'UTC' } as never,
+      {} as never,
+      {} as never,
+      {} as never,
+      { isGranted: async () => true } as never,
+    );
+    const processSpy = jest
+      .spyOn(
+        worker as unknown as { process(job: unknown): Promise<void> },
+        'process',
+      )
+      .mockResolvedValue(undefined);
+
+    worker.onModuleInit();
+    await jest.advanceTimersByTimeAsync(0); // tick 1 -> 4000ms
+    await jest.advanceTimersByTimeAsync(4_000); // tick 2 -> 8000ms
+    await jest.advanceTimersByTimeAsync(8_000); // tick 3 -> 10000ms (backed off)
+    expect(queryRaw).toHaveBeenCalledTimes(3);
+
+    // 1000ms into the 10000ms backoff window, new work arrives -> pulls timer earlier to +2000ms
+    await jest.advanceTimersByTimeAsync(1_000);
+    const timerCallsBeforeNotify = setTimeoutSpy.mock.calls.length;
+    worker.notifyWorkAvailable();
+    expect(setTimeoutSpy.mock.calls.length).toBe(timerCallsBeforeNotify + 1);
+    expect(setTimeoutSpy.mock.calls.at(-1)?.[1]).toBe(2_000);
+
+    // Enqueue a job to be claimed on the next tick, then spam notifyWorkAvailable() every 500ms (< baseMs)
+    queryRaw.mockResolvedValueOnce([rawJobRow()]).mockResolvedValueOnce([]);
+    for (let step = 0; step < 3; step += 1) {
+      await jest.advanceTimersByTimeAsync(500);
+      worker.notifyWorkAvailable();
+      // Must NOT clear/reschedule an already-sooner timer
+      expect(setTimeoutSpy.mock.calls.length).toBe(timerCallsBeforeNotify + 1);
+    }
+
+    // Remaining 500ms elapses (total 2000ms from first notify) -> tick fires on time without starvation
+    await jest.advanceTimersByTimeAsync(500);
+    expect(processSpy).toHaveBeenCalledTimes(1);
+
+    // While a tick is currently running and sees an empty queue, a mid-tick notify keeps next delay at baseMs (2000ms)
+    let resolveInFlight!: (rows: unknown[]) => void;
+    queryRaw.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          resolveInFlight = resolve;
+        }),
+    );
+    await jest.advanceTimersByTimeAsync(2_000); // enters tick(), awaiting queryRaw
+    worker.notifyWorkAvailable();
+    resolveInFlight([]);
+    await jest.advanceTimersByTimeAsync(0);
+    expect(setTimeoutSpy.mock.calls.at(-1)?.[1]).toBe(2_000);
+
+    worker.onModuleDestroy();
+  });
+
+  it('logs explicit recovery after consecutive tick failures and does not repeat recovery logs', async () => {
+    const queryRaw = jest
+      .fn()
+      .mockRejectedValueOnce(new Error('transient db stall 1'))
+      .mockRejectedValueOnce(new Error('transient db stall 2'))
+      .mockResolvedValue([]);
+
+    const worker = new AiCoachMemoryExtractionWorker(
+      { $queryRaw: queryRaw } as never,
+      { getPreferredTimezone: async () => 'UTC' } as never,
+      {} as never,
+      {} as never,
+      {} as never,
+      { isGranted: async () => true } as never,
+    );
+
+    const logger = (
+      worker as unknown as {
+        logger: {
+          error: (...args: unknown[]) => void;
+          log: (...args: unknown[]) => void;
+        };
+      }
+    ).logger;
+    const errorSpy = jest.spyOn(logger, 'error').mockImplementation(() => {});
+    const logSpy = jest.spyOn(logger, 'log').mockImplementation(() => {});
+
+    const tick = () =>
+      (worker as unknown as { tick(): Promise<void> }).tick();
+
+    await tick();
+    await tick();
+    expect(errorSpy).toHaveBeenCalledTimes(2);
+    expect(errorSpy.mock.calls[0][0]).toContain('consecutiveFailures=1');
+    expect(errorSpy.mock.calls[1][0]).toContain('consecutiveFailures=2');
+    expect(logSpy).not.toHaveBeenCalled();
+
+    // Next tick succeeds => logs recovery once
+    await tick();
+    expect(logSpy).toHaveBeenCalledTimes(1);
+    expect(logSpy.mock.calls[0][0]).toContain(
+      'Memory worker tick recovered after 2 consecutive failure(s)',
+    );
+
+    // Subsequent healthy tick stays quiet
+    await tick();
+    expect(logSpy).toHaveBeenCalledTimes(1);
+  });
+
+  it('configures explicit maxWait=5000 and timeout=15000 for PrismaAthleteMemoryDocumentStore.apply()', async () => {
+    const transaction = jest.fn(async (_cb: unknown, options?: unknown) => {
+      return { applied: false, options };
+    });
+    const store = new PrismaAthleteMemoryDocumentStore(
+      { $transaction: transaction } as never,
+      { isEnabled: jest.fn(async () => true) } as never,
+      { requestUpdate: jest.fn(async () => undefined) } as never,
+    );
+
+    await store.apply({
+      userId: 'athlete-1',
+      expectedVersion: 1,
+      jobId: 'job-1',
+      leaseOwner: 'owner-1',
+      sourceMessageId: 'msg-1',
+      markdown: '- Prefers morning runs',
+      timing: [],
+      lineage: [],
+      model: 'fixture-model',
+    } as never);
+
+    expect(transaction).toHaveBeenCalledTimes(1);
+    expect(transaction.mock.calls[0]?.[1]).toEqual({
+      maxWait: 5_000,
+      timeout: 15_000,
+    });
   });
 });

@@ -142,7 +142,8 @@ export function estimateExtendedCP(
   // 迭代求解
   do {
     if (iteration++ > max_loops) {
-      console.warn('ecp2 模型迭代次数超过上限');
+      // Non-convergence is reported via onDiagnostics({ converged: false, iterations })
+      // so callers handle structured logging without writing raw stdout warnings.
       break;
     }
 

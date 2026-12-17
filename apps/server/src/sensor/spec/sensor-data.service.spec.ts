@@ -21,6 +21,7 @@ function createService() {
   const prisma = {
     activityParquetFile: {
       findMany: jest.fn(async () => []),
+      findFirst: jest.fn(async () => null),
       findUnique: jest.fn(async () => null),
       upsert: jest.fn(async () => ({ id: 'parquet-1' })),
     },
@@ -45,7 +46,12 @@ function createService() {
   service.sensorFiles = new SensorFileQueryService(
     new SensorFileRepository(prisma as never),
   );
-  service.logger = { log: jest.fn(), debug: jest.fn(), error: jest.fn() };
+  service.logger = {
+    log: jest.fn(),
+    warn: jest.fn(),
+    debug: jest.fn(),
+    error: jest.fn(),
+  };
   service.localParquetFilePromises = new Map();
   service.convertRecordToParquet = jest.fn(async () => Buffer.from('parquet'));
   return {
@@ -428,5 +434,41 @@ describe('SensorDataService local Parquet cache', () => {
       ]),
     ).rejects.toThrow('Downloaded object is not a valid Parquet file');
     await expect(fsp.stat(cachePath)).rejects.toMatchObject({ code: 'ENOENT' });
+  });
+});
+
+describe('SensorDataService missing Parquet log level', () => {
+  it('logs missing Parquet metadata at debug level (never warn) while preserving error logging for query failures', async () => {
+    const { service } = createService();
+    const logger = (
+      service as unknown as {
+        logger: {
+          warn: jest.Mock;
+          debug: jest.Mock;
+          error: jest.Mock;
+        };
+      }
+    ).logger;
+
+    await expect(service.getSensorLengthByActivityId(101)).resolves.toBeNull();
+    await expect(service.getLengthSeriesAsDistance(101)).resolves.toEqual([]);
+    await expect(
+      service.getRecordSeriesMulti(101, ['speed']),
+    ).resolves.toEqual([]);
+
+    expect(logger.warn).not.toHaveBeenCalled();
+    expect(logger.error).not.toHaveBeenCalled();
+    expect(logger.debug).toHaveBeenCalledTimes(3);
+
+    // Real I/O or DuckDB failure still logs at error level
+    const internal = service as unknown as Record<string, unknown>;
+    internal.getActivityParquetInfo = jest.fn(async () => ({
+      parquetPath: 'activity/102/length.parquet',
+    }));
+    internal.ensureLocalParquetFiles = jest.fn(async () => {
+      throw new Error('corrupt parquet object');
+    });
+    await expect(service.getSensorLengthByActivityId(102)).resolves.toEqual([]);
+    expect(logger.error).toHaveBeenCalledTimes(1);
   });
 });

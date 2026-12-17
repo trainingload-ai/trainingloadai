@@ -682,7 +682,7 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/ai.controller.ts",
-          "line": 934
+          "line": 935
         }
       ]
     },
@@ -977,7 +977,7 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/ai.service.ts",
-          "line": 2880
+          "line": 2960
         },
         {
           "file": "apps/server/src/api/ai/coach-turn-orchestrator.service.ts",
@@ -998,23 +998,23 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/ai.service.ts",
-          "line": 2364
+          "line": 2444
         },
         {
           "file": "apps/server/src/api/ai/ai.service.ts",
-          "line": 2424
+          "line": 2504
         },
         {
           "file": "apps/server/src/api/ai/ai.service.ts",
-          "line": 2511
+          "line": 2591
         },
         {
           "file": "apps/server/src/api/ai/ai.service.ts",
-          "line": 2710
+          "line": 2790
         },
         {
           "file": "apps/server/src/api/ai/ai.service.ts",
-          "line": 2864
+          "line": 2944
         },
         {
           "file": "apps/server/src/api/ai/coach-turn-orchestrator.service.ts",
@@ -1369,7 +1369,7 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/ai-plan-execution-advice.service.ts",
-          "line": 203
+          "line": 224
         }
       ]
     },
@@ -1525,7 +1525,7 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/ai-plan-execution-advice.service.ts",
-          "line": 204
+          "line": 225
         }
       ]
     },
@@ -3252,7 +3252,7 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/memory/ai-coach-memory-extraction.worker.ts",
-          "line": 119
+          "line": 222
         }
       ]
     },
@@ -3269,7 +3269,7 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/memory/ai-coach-memory-extraction.worker.ts",
-          "line": 31
+          "line": 35
         }
       ]
     },
@@ -3286,7 +3286,7 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/memory/ai-coach-memory-extraction.worker.ts",
-          "line": 450
+          "line": 587
         }
       ]
     },
@@ -3303,7 +3303,7 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/memory/ai-coach-memory-extraction.worker.ts",
-          "line": 88
+          "line": 134
         }
       ]
     },
@@ -3337,7 +3337,7 @@
       "references": [
         {
           "file": "apps/server/src/health-data/monthly-baseline/monthly-health-baseline.scheduler.ts",
-          "line": 148
+          "line": 149
         }
       ]
     },
@@ -3354,7 +3354,7 @@
       "references": [
         {
           "file": "apps/server/src/health-data/monthly-baseline/monthly-health-baseline.scheduler.ts",
-          "line": 139
+          "line": 140
         }
       ]
     },
@@ -4397,7 +4397,7 @@
         },
         {
           "file": "apps/client/src/lib/proxy-upstream.ts",
-          "line": 233
+          "line": 268
         },
         {
           "file": "apps/client/src/middleware.ts",
@@ -4547,7 +4547,7 @@
         },
         {
           "file": "apps/server/src/health-data/monthly-baseline/monthly-health-baseline.scheduler.ts",
-          "line": 142
+          "line": 143
         },
         {
           "file": "apps/server/src/oauth/oauth-mobile-config.service.ts",
