@@ -682,7 +682,7 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/ai.controller.ts",
-          "line": 934
+          "line": 935
         }
       ]
     },
@@ -1369,7 +1369,7 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/ai-plan-execution-advice.service.ts",
-          "line": 203
+          "line": 224
         }
       ]
     },
@@ -1525,7 +1525,7 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/ai-plan-execution-advice.service.ts",
-          "line": 204
+          "line": 225
         }
       ]
     },
@@ -3252,7 +3252,7 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/memory/ai-coach-memory-extraction.worker.ts",
-          "line": 119
+          "line": 206
         }
       ]
     },
@@ -3269,7 +3269,7 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/memory/ai-coach-memory-extraction.worker.ts",
-          "line": 31
+          "line": 35
         }
       ]
     },
@@ -3286,7 +3286,7 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/memory/ai-coach-memory-extraction.worker.ts",
-          "line": 450
+          "line": 571
         }
       ]
     },
@@ -3303,7 +3303,7 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/memory/ai-coach-memory-extraction.worker.ts",
-          "line": 88
+          "line": 132
         }
       ]
     },
@@ -3337,7 +3337,7 @@
       "references": [
         {
           "file": "apps/server/src/health-data/monthly-baseline/monthly-health-baseline.scheduler.ts",
-          "line": 148
+          "line": 149
         }
       ]
     },
@@ -3354,7 +3354,7 @@
       "references": [
         {
           "file": "apps/server/src/health-data/monthly-baseline/monthly-health-baseline.scheduler.ts",
-          "line": 139
+          "line": 140
         }
       ]
     },
@@ -4397,7 +4397,7 @@
         },
         {
           "file": "apps/client/src/lib/proxy-upstream.ts",
-          "line": 233
+          "line": 251
         },
         {
           "file": "apps/client/src/middleware.ts",
@@ -4547,7 +4547,7 @@
         },
         {
           "file": "apps/server/src/health-data/monthly-baseline/monthly-health-baseline.scheduler.ts",
-          "line": 142
+          "line": 143
         },
         {
           "file": "apps/server/src/oauth/oauth-mobile-config.service.ts",

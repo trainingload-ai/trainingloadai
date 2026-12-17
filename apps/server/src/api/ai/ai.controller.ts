@@ -264,6 +264,7 @@ export class AiController {
       body,
       allowAi,
       allowWithoutConsent: Boolean(publicDemo),
+      publicDemo: Boolean(publicDemo),
     });
   }
 

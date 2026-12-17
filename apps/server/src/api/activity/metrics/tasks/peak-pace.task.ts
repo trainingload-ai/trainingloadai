@@ -113,7 +113,7 @@ export class PeakPaceTask implements MetricsTask {
     let raw: Array<{ time: string; distance: string | number }>;
     if (sport === SportType.SWIM) {
       raw = await this.sensorDataService.getLengthSeriesAsDistance(activityId);
-    } else if (canonicalRecords?.length) {
+    } else if (canonicalRecords !== undefined) {
       raw = canonicalRecords.map((r) => ({
         time: r.time,
         distance: r.distance ?? '',
@@ -229,7 +229,7 @@ export class PeakPaceTask implements MetricsTask {
     const activity = ctx.inputs.activity;
     const paceIntervals = await this.computeActivityPace(
       activity,
-      ctx.inputs.canonicalRecords ?? [],
+      ctx.inputs.canonicalRecords,
     );
 
     const byDistance = paceIntervals?.[ScaleType.DISTANCE];
