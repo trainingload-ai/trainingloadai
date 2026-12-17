@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "releaseVersion": "1.4.2",
+  "releaseVersion": "1.4.3",
   "releaseKind": "self-host-v1-patch",
   "upgrade": {
     "supportedSourceVersions": [
@@ -10,7 +10,8 @@
       "1.3.3",
       "1.3.4",
       "1.4.0",
-      "1.4.1"
+      "1.4.1",
+      "1.4.2"
     ],
     "applicationRollbackTo": [],
     "backupRequired": true
@@ -276,7 +277,7 @@
       },
       "0064_memory_extraction_job_lease_index": {
         "phase": "expand",
-        "releaseVersion": "1.4.2"
+        "releaseVersion": "1.4.3"
       }
     }
   }
