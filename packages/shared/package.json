@@ -55,6 +55,7 @@
     "./strength-workout-ir": "./strength-workout-ir.ts",
     "./third-party-integration": "./third-party-integration.ts",
     "./timezone-options": "./timezone-options.ts",
+    "./timeless-gpx-pacing": "./timeless-gpx-pacing.ts",
     "./track-file-contract": "./track-file-contract.ts",
     "./training-chart-model": "./training-chart-model.ts",
     "./training-exploration": "./training-exploration.ts",

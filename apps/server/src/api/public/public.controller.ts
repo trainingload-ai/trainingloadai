@@ -162,7 +162,9 @@ export class PublicController {
         },
       },
       () =>
-        this.activityService.convertFiles(files, body.type, body.sourceType),
+        this.activityService.convertFiles(files, body.type, body.sourceType, {
+          flatPaceSecPerKm: body.flatPaceSecPerKm,
+        }),
     );
     res.setHeader(
       'Content-Type',

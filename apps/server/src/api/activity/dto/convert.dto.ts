@@ -1,4 +1,16 @@
-import { IsIn, IsOptional, IsString } from 'class-validator';
+import { Type } from 'class-transformer';
+import {
+  IsIn,
+  IsNumber,
+  IsOptional,
+  IsString,
+  Max,
+  Min,
+} from 'class-validator';
+import {
+  MAX_FLAT_PACE_SEC_PER_KM,
+  MIN_FLAT_PACE_SEC_PER_KM,
+} from '@shared/timeless-gpx-pacing';
 
 export class ConvertFilesDto {
   @IsString()
@@ -9,6 +21,13 @@ export class ConvertFilesDto {
   @IsString()
   @IsIn(['gpx', 'fit', 'tcx'])
   sourceType?: 'gpx' | 'fit' | 'tcx';
+
+  @IsOptional()
+  @Type(() => Number)
+  @IsNumber()
+  @Min(MIN_FLAT_PACE_SEC_PER_KM)
+  @Max(MAX_FLAT_PACE_SEC_PER_KM)
+  flatPaceSecPerKm?: number;
 }
 
 export class ConvertByHashDto {

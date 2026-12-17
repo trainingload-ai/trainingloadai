@@ -16865,5 +16865,19 @@
       "downloadingButton": "正在渲染高畫質 PNG…",
       "previewAlt": "路線海報即時預覽"
     }
+  },
+  "gpxToFit": {
+    "timelessNoticeTitle": "偵測到無時間戳記的路線 GPX",
+    "timelessNoticeBody": "此路線 GPX 中未包含時間戳記——我們將依據距離與坡度自動估算合理的配速與遞增時間軸，確保運動手錶與檢視器可順利匯入 FIT 檔案。",
+    "paceLabel": "目標平路配速",
+    "paceHint": "選填。用於估算合理的上坡與下坡分段時間（2:30–20:00 /km）。",
+    "paceUnitLabel": "配速單位",
+    "unitKm": "/km",
+    "unitMi": "/mi",
+    "presetsLabel": "快速配速預設",
+    "estimatedDuration": "預估時間 {duration}",
+    "routePoints": "{points} 個軌跡點",
+    "invalidPace": "請輸入介於 {min} 至 {max} 之間的 M:SS 格式配速。",
+    "recognizedLocal": "已識別 GPX"
   }
 }
