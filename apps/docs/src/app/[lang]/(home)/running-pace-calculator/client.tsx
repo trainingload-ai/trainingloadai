@@ -572,9 +572,7 @@ export function RunningPaceCalculatorClient({
 
   return (
     <div
-      className={
-        references ? `${styles.tool} ${referenceStyles.tool}` : styles.tool
-      }
+      className={styles.tool}
       data-pace-unit={state.distanceUnit}
     >
       {hero}
@@ -869,8 +867,9 @@ export function RunningPaceCalculatorClient({
                 <div className={styles.heroActionBar}>
                   <Button
                     type="button"
-                    variant="secondary"
+                    variant="default"
                     size="sm"
+                    className={styles.heroPrimaryAction}
                     onClick={() => void copySplits()}
                     disabled={!displayRows || displayRows.length === 0}
                   >
@@ -888,6 +887,7 @@ export function RunningPaceCalculatorClient({
                     type="button"
                     variant="secondary"
                     size="sm"
+                    className={styles.heroSecondaryAction}
                     onClick={onPrint}
                     disabled={!result}
                   >
@@ -898,6 +898,7 @@ export function RunningPaceCalculatorClient({
                   <Button
                     variant="secondary"
                     size="sm"
+                    className={styles.heroSecondaryAction}
                     nativeButton={false}
                     render={<a href={paceBandHref} />}
                   >
@@ -909,6 +910,7 @@ export function RunningPaceCalculatorClient({
                     type="button"
                     variant="secondary"
                     size="sm"
+                    className={styles.heroSecondaryAction}
                     onClick={() => void onShare()}
                     disabled={!result}
                   >
