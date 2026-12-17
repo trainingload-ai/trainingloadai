@@ -9,6 +9,7 @@ import {
 import {
   KM_PER_MILE,
   RACE_DISTANCES_KM,
+  formatPaceClock,
   isValidDistanceKm,
   isValidPaceSecPerKm,
   kmToDistance,
@@ -27,21 +28,88 @@ import {
   estimateThresholdWindow,
   type ThresholdRecord,
 } from "./threshold-records";
+import { trainingPaceBands, type PaceBand } from "./vdot-calculator";
+import { PACE_BAND_PATH } from "./pace-band-link";
 
 export const PREDICT_RACE_KEYS = ["5k", "10k", "half", "marathon"] as const;
 
 export type PredictRaceKey = (typeof PREDICT_RACE_KEYS)[number];
+
+export const ENDURANCE_TIERS = ["light", "standard", "high"] as const;
+
+export type EnduranceTier = (typeof ENDURANCE_TIERS)[number];
+
+export const CORE_TRAINING_ZONES = ["E", "M", "T", "I"] as const;
+
+export type CoreTrainingZoneKey = (typeof CORE_TRAINING_ZONES)[number];
+
+export const RACE_PREDICTOR_UNIT_STORAGE_KEY = "tl_race_predictor_unit";
+
+type EnduranceCalibrationConfig = {
+  /** Riegel-style durability exponent for this weekly-volume tier. */
+  exponent: number;
+  /** Weight assigned to the fatigue-calibrated projection vs. pure VDOT. */
+  riegelWeight: number;
+  /** Base fractional faster bound per distance-doubling step. */
+  idealSpread: number;
+  /** Base fractional slower bound per distance-doubling step. */
+  conservativeSpread: number;
+};
+
+const ENDURANCE_CALIBRATION: Record<EnduranceTier, EnduranceCalibrationConfig> = {
+  light: {
+    exponent: 1.125,
+    riegelWeight: 0.7,
+    idealSpread: 0.016,
+    conservativeSpread: 0.028,
+  },
+  standard: {
+    exponent: 1.07,
+    riegelWeight: 0.5,
+    idealSpread: 0.015,
+    conservativeSpread: 0.022,
+  },
+  high: {
+    exponent: 1.048,
+    riegelWeight: 0.5,
+    idealSpread: 0.012,
+    conservativeSpread: 0.018,
+  },
+};
+
+export type QuickRacePresetId = "half_145" | "tenk_50" | "fivek_22";
+
+export type QuickRacePreset = {
+  id: QuickRacePresetId;
+  preset: RacePreset;
+  hours: string;
+  minutes: string;
+  seconds: string;
+};
+
+export const QUICK_RACE_PRESETS: readonly QuickRacePreset[] = [
+  { id: "half_145", preset: "half", hours: "1", minutes: "45", seconds: "00" },
+  { id: "tenk_50", preset: "10k", hours: "", minutes: "50", seconds: "00" },
+  { id: "fivek_22", preset: "5k", hours: "", minutes: "22", seconds: "00" },
+] as const;
 
 /** Daniels' published table steps by 0.1 VDOT. Round the score once, then look up. */
 export function roundVdot(value: number) {
   return Math.round(value * 10) / 10;
 }
 
+export type PredictionRange = {
+  idealSec: number;
+  expectedSec: number;
+  conservativeSec: number;
+};
+
 export type PredictedRaceRow = {
   key: PredictRaceKey | "custom";
   distanceKm: number;
   timeSec: number | null;
   paceSecPerKm: number | null;
+  range: PredictionRange | null;
   isSource: boolean;
 };
 
@@ -49,6 +117,7 @@ export type RaceTimePrediction = {
   /** Unrounded score from `computeVdotForDistanceTime`. Display rounds once. */
   vdot: number | null;
   vdotSupported: boolean;
+  endurance: EnduranceTier | null;
   sourceDistanceKm: number;
   sourceTimeSec: number;
   rows: PredictedRaceRow[];
@@ -56,6 +125,33 @@ export type RaceTimePrediction = {
 
 function sameDistance(a: number, b: number) {
   return Math.abs(a - b) < 0.0005;
+}
+
+function calibratePredictedTime(
+  sourceDistanceKm: number,
+  sourceTimeSec: number,
+  targetDistanceKm: number,
+  vdotTimeSec: number,
+  tier: EnduranceTier,
+): PredictionRange {
+  const cfg = ENDURANCE_CALIBRATION[tier];
+  const riegelSec =
+    sourceTimeSec * (targetDistanceKm / sourceDistanceKm) ** cfg.exponent;
+  const expectedSec =
+    (1 - cfg.riegelWeight) * vdotTimeSec + cfg.riegelWeight * riegelSec;
+  const logGap = Math.abs(Math.log(targetDistanceKm / sourceDistanceKm));
+  const gapFactor = Math.min(2.4, Math.max(0.5, logGap / Math.log(2)));
+  const marathonFactor =
+    targetDistanceKm >= 30 && targetDistanceKm > sourceDistanceKm ? 1.2 : 1.0;
+  const idealSec = expectedSec * (1 - cfg.idealSpread * gapFactor);
+  const conservativeSec =
+    expectedSec * (1 + cfg.conservativeSpread * gapFactor * marathonFactor);
+
+  return {
+    idealSec,
+    expectedSec,
+    conservativeSec,
+  };
 }
 
 export function sourceTimeFromPace(
@@ -67,10 +163,16 @@ export function sourceTimeFromPace(
   return solveTimeSec(distanceKm, paceSecPerKm);
 }
 
+/**
+ * Predict finish times across 5K, 10K, Half, Marathon (and an optional custom target).
+ * When `endurance` is omitted, returns pure Daniels VDOT equivalents for callers
+ * such as education tables and the VDOT calculator.
+ */
 export function predictRaceTimes(input: {
   distanceKm: number;
   timeSec: number;
   customDistanceKm?: number | null;
+  endurance?: EnduranceTier;
 }): RaceTimePrediction | null {
   if (
     !isValidDistanceKm(input.distanceKm) ||
@@ -87,6 +189,7 @@ export function predictRaceTimes(input: {
   const vdot = rawVdot != null && Number.isFinite(rawVdot) ? rawVdot : null;
   const tableVdot = vdot == null ? null : roundVdot(vdot);
   const vdotSupported = tableVdot != null && isSupportedVdot(tableVdot);
+  const endurance = input.endurance ?? null;
 
   const targets: Array<{ key: PredictedRaceRow["key"]; distanceKm: number }> = [
     { key: "5k", distanceKm: RACE_DISTANCES_KM["5k"] },
@@ -104,29 +207,85 @@ export function predictRaceTimes(input: {
   }
 
   const rows = targets.map((target) => {
+    const isSource = sameDistance(target.distanceKm, input.distanceKm);
     const predicted = vdotSupported
       ? predictTimeForVdot(target.distanceKm * 1000, tableVdot)
       : null;
-    const timeSec =
+    const pureVdotSec =
       predicted != null && Number.isFinite(predicted) && predicted > 0
         ? predicted
         : null;
+
+    if (pureVdotSec == null) {
+      return {
+        key: target.key,
+        distanceKm: target.distanceKm,
+        timeSec: null,
+        paceSecPerKm: null,
+        range: null,
+        isSource,
+      };
+    }
+
+    if (endurance == null) {
+      return {
+        key: target.key,
+        distanceKm: target.distanceKm,
+        timeSec: pureVdotSec,
+        paceSecPerKm: pureVdotSec / target.distanceKm,
+        range: null,
+        isSource,
+      };
+    }
+
+    if (isSource) {
+      return {
+        key: target.key,
+        distanceKm: target.distanceKm,
+        timeSec: input.timeSec,
+        paceSecPerKm: input.timeSec / target.distanceKm,
+        range: null,
+        isSource: true,
+      };
+    }
+
+    const range = calibratePredictedTime(
+      input.distanceKm,
+      input.timeSec,
+      target.distanceKm,
+      pureVdotSec,
+      endurance,
+    );
     return {
       key: target.key,
       distanceKm: target.distanceKm,
-      timeSec,
-      paceSecPerKm: timeSec != null ? timeSec / target.distanceKm : null,
-      isSource: sameDistance(target.distanceKm, input.distanceKm),
+      timeSec: range.expectedSec,
+      paceSecPerKm: range.expectedSec / target.distanceKm,
+      range,
+      isSource: false,
     };
   });
 
   return {
     vdot,
     vdotSupported,
+    endurance,
     sourceDistanceKm: input.distanceKm,
     sourceTimeSec: input.timeSec,
     rows,
   };
+}
+
+/** Four core Daniels training pace bands (E, M, T, I) for the Scorecard preview. */
+export function predictTrainingPaces(
+  vdot: number | null,
+  unit: DistanceUnit = "km",
+): PaceBand[] | null {
+  if (vdot == null || !Number.isFinite(vdot)) return null;
+  const bands = trainingPaceBands(vdot, unit);
+  if (!bands) return null;
+  const allowed = new Set<string>(CORE_TRAINING_ZONES);
+  return bands.filter((band) => allowed.has(band.zone));
 }
 
 /** Source row keeps the typed time. Other rows stay float until display. */
@@ -163,6 +322,7 @@ export type RaceTimeShareState = {
   mode: "race" | "pace";
   preset: RacePreset | "custom";
   unit: DistanceUnit;
+  endurance: EnduranceTier;
   hours: string;
   minutes: string;
   seconds: string;
@@ -178,6 +338,7 @@ export const EMPTY_RACE_TIME_SHARE: RaceTimeShareState = {
   mode: "race",
   preset: "10k",
   unit: "km",
+  endurance: "standard",
   hours: "",
   minutes: "",
   seconds: "",
@@ -189,21 +350,27 @@ export const EMPTY_RACE_TIME_SHARE: RaceTimeShareState = {
   example: false,
 };
 
-/** Shown only after the user clicks the example action (`example=1`). */
-export const EXAMPLE_RACE_TIME_SHARE: RaceTimeShareState = {
+/** Realistic instant default shown on mount (10K · 50:00, standard volume) for zero empty state. */
+export const DEFAULT_RACE_TIME_SHARE: RaceTimeShareState = {
   ...EMPTY_RACE_TIME_SHARE,
+  preset: "10k",
   minutes: "50",
   seconds: "00",
-  example: true,
+  endurance: "standard",
+  example: false,
 };
 
-/** @deprecated Use EMPTY_RACE_TIME_SHARE. Kept so older imports fail closed. */
-export const DEFAULT_RACE_TIME_SHARE = EMPTY_RACE_TIME_SHARE;
+/** Legacy explicit example (`example=1`). */
+export const EXAMPLE_RACE_TIME_SHARE: RaceTimeShareState = {
+  ...DEFAULT_RACE_TIME_SHARE,
+  example: true,
+};
 
 const SHARE_KEYS = [
   "mode",
   "race",
   "unit",
+  "endurance",
   "h",
   "m",
   "s",
@@ -216,7 +383,7 @@ const SHARE_KEYS = [
 ] as const;
 
 const FIELD_MAX = 32;
-const QUERY_MAX = 360;
+const QUERY_MAX = 400;
 
 function searchParams(search: string) {
   const raw = search.startsWith("?") ? search.slice(1) : search;
@@ -297,6 +464,58 @@ export function convertPaceInput(
   };
 }
 
+/** Convert distance + total seconds into pace parts (minutes, zero-padded seconds) for inline editing. */
+export function pacePartsFromDistanceTime(
+  distanceKm: number,
+  timeSec: number,
+  unit: DistanceUnit,
+): { minutes: string; seconds: string } | null {
+  if (
+    !Number.isFinite(distanceKm) ||
+    distanceKm <= 0 ||
+    !Number.isFinite(timeSec) ||
+    timeSec <= 0
+  ) {
+    return null;
+  }
+  const perKm = timeSec / distanceKm;
+  const perUnit = unit === "mi" ? perKm * KM_PER_MILE : perKm;
+  const rounded = Math.round(perUnit);
+  const wholeMinutes = Math.floor(rounded / 60);
+  const remainder = rounded % 60;
+  return {
+    minutes: String(wholeMinutes),
+    seconds: String(remainder).padStart(2, "0"),
+  };
+}
+
+/** Convert inline pace parts in the active distance unit into finish-time clock parts. */
+export function timePartsFromPace(
+  distanceKm: number,
+  paceMinutes: string,
+  paceSeconds: string,
+  unit: DistanceUnit,
+): { hours: string; minutes: string; seconds: string } | null {
+  const paceUnit: PaceUnit = unit === "mi" ? "min_per_mi" : "min_per_km";
+  const perUnit = pacePartsToSeconds({
+    minutes: Number(paceMinutes || 0),
+    seconds: Number(paceSeconds || 0),
+  });
+  if (perUnit == null) return null;
+  const perKm = paceToSecPerKm(perUnit, paceUnit);
+  const totalSec = sourceTimeFromPace(distanceKm, perKm);
+  if (totalSec == null) return null;
+  const rounded = Math.round(totalSec);
+  const hours = Math.floor(rounded / 3600);
+  const minutes = Math.floor((rounded % 3600) / 60);
+  const seconds = rounded % 60;
+  return {
+    hours: hours > 0 ? String(hours) : "",
+    minutes: hours > 0 ? String(minutes).padStart(2, "0") : String(minutes),
+    seconds: String(seconds).padStart(2, "0"),
+  };
+}
+
 export function presetForDistanceKm(distanceKm: number): RacePreset | null {
   for (const key of PREDICT_RACE_KEYS) {
     if (sameDistance(raceDistanceKm(key), distanceKm)) return key;
@@ -338,6 +557,7 @@ export function predictFromShare(
     customDistanceKm: state.target.trim()
       ? distanceKmFromInput(state.target, state.unit)
       : null,
+    endurance: state.endurance,
   });
 }
 
@@ -345,14 +565,156 @@ export function clockPartsFromSeconds(total: number) {
   if (!Number.isFinite(total) || total <= 0) {
     return { hours: "", minutes: "", seconds: "" };
   }
-  const hours = Math.floor(total / 3600);
-  const minutes = Math.floor((total - hours * 3600) / 60);
-  const seconds = Number((total - hours * 3600 - minutes * 60).toFixed(3));
+  const rounded = Math.round(total);
+  const hours = Math.floor(rounded / 3600);
+  const minutes = Math.floor((rounded % 3600) / 60);
+  const seconds = rounded % 60;
   return {
     hours: hours > 0 ? String(hours) : "",
-    minutes: String(minutes),
-    seconds: String(seconds),
+    minutes: hours > 0 ? String(minutes).padStart(2, "0") : String(minutes),
+    seconds: String(seconds).padStart(2, "0"),
   };
+}
+
+/** Pure adapter: convert a detected activity file window into predictor share state. */
+export function applyActivityWindowToShare(
+  current: RaceTimeShareState,
+  window: RaceActivityWindow,
+): RaceTimeShareState {
+  const parts = clockPartsFromSeconds(window.timeSec);
+  const preset = presetForDistanceKm(window.distanceKm);
+  return {
+    ...current,
+    mode: "race",
+    example: false,
+    preset: preset ?? "custom",
+    distance:
+      preset == null
+        ? formatDistanceInput(window.distanceKm, current.unit)
+        : current.distance,
+    hours: parts.hours,
+    minutes: parts.minutes,
+    seconds: parts.seconds,
+  };
+}
+
+/**
+ * Build an English-only `/pace-band-generator` link with the shared cross-tool contract:
+ * `/pace-band-generator?distance=<slug>&time=<seconds>&unit=<km|mi>`.
+ * Always omits locale prefix because `/pace-band-generator` is an English-only route.
+ */
+export function buildPaceBandHref(input: {
+  key: PredictedRaceRow["key"];
+  distanceKm: number;
+  timeSec: number | null;
+  unit: DistanceUnit;
+}): string | null {
+  if (
+    input.timeSec == null ||
+    !Number.isFinite(input.timeSec) ||
+    input.timeSec <= 0
+  ) {
+    return null;
+  }
+  const distanceSlug =
+    input.key === "custom"
+      ? String(Number(input.distanceKm.toFixed(3)))
+      : input.key;
+  const params = new URLSearchParams({
+    distance: distanceSlug,
+    time: String(Math.round(input.timeSec)),
+    unit: input.unit,
+  });
+  return `${PACE_BAND_PATH}?${params.toString()}`;
+}
+
+/** Build a clean plain-text summary suitable for LINE, X, or running club chat. */
+export function formatPredictionSummary(input: {
+  title: string;
+  sourceLabel: string;
+  tierLabel: string;
+  vdotLabel: string;
+  vdot: number | null;
+  unit: DistanceUnit;
+  unitPaceSuffix: string;
+  rangeLabel: string;
+  rows: Array<{
+    label: string;
+    timeSec: number | null;
+    paceSecPerKm: number | null;
+    range: PredictionRange | null;
+    isSource: boolean;
+    sourceMark: string;
+  }>;
+}): string {
+  const lines: string[] = [
+    `${input.title} — ${input.sourceLabel}`,
+    `${input.tierLabel}${input.vdot != null ? ` · ${input.vdotLabel} ${roundVdot(input.vdot).toFixed(1)}` : ""}`,
+    "",
+  ];
+
+  for (const row of input.rows) {
+    if (row.timeSec == null || row.paceSecPerKm == null) continue;
+    const paceSec =
+      input.unit === "mi" ? row.paceSecPerKm * KM_PER_MILE : row.paceSecPerKm;
+    const timeText = formatPredictedClock(row.timeSec);
+    const paceText = `${formatPaceClock(paceSec)}${input.unitPaceSuffix}`;
+    if (row.isSource) {
+      lines.push(`${row.label}: ${timeText} (${paceText}) [${row.sourceMark}]`);
+    } else if (row.range) {
+      lines.push(
+        `${row.label}: ${timeText} (${paceText}) · ${input.rangeLabel}: ${formatPredictedClock(row.range.idealSec)}–${formatPredictedClock(row.range.conservativeSec)}`,
+      );
+    } else {
+      lines.push(`${row.label}: ${timeText} (${paceText})`);
+    }
+  }
+
+  lines.push("", "trainingload.ai");
+  return lines.join("\n");
+}
+
+const unitStorageListeners = new Set<() => void>();
+
+export function subscribeStoredDistanceUnit(onStoreChange: () => void) {
+  unitStorageListeners.add(onStoreChange);
+  if (typeof window === "undefined") {
+    return () => {
+      unitStorageListeners.delete(onStoreChange);
+    };
+  }
+  const onStorage = (event: StorageEvent) => {
+    if (event.key === RACE_PREDICTOR_UNIT_STORAGE_KEY) {
+      onStoreChange();
+    }
+  };
+  window.addEventListener("storage", onStorage);
+  return () => {
+    unitStorageListeners.delete(onStoreChange);
+    window.removeEventListener("storage", onStorage);
+  };
+}
+
+export function readStoredDistanceUnit(): DistanceUnit | null {
+  if (typeof window === "undefined") return null;
+  try {
+    const raw = window.localStorage.getItem(RACE_PREDICTOR_UNIT_STORAGE_KEY);
+    return raw === "km" || raw === "mi" ? raw : null;
+  } catch {
+    return null;
+  }
+}
+
+export function writeStoredDistanceUnit(unit: DistanceUnit) {
+  if (typeof window === "undefined") return;
+  try {
+    window.localStorage.setItem(RACE_PREDICTOR_UNIT_STORAGE_KEY, unit);
+  } catch {
+    // Ignore storage errors in private browsing or restricted contexts.
+  }
+  for (const listener of unitStorageListeners) {
+    listener();
+  }
 }
 
 type ShareParamSource = Record<string, string | string[] | undefined>;
@@ -375,16 +737,20 @@ function paramsRecord(search: string): ShareParamSource {
   return record;
 }
 
+export function hasRaceTimeShareParams(params: ShareParamSource): boolean {
+  return SHARE_KEYS.some((key) => firstParam(params[key]) != null);
+}
+
 export function readRaceTimeInputs(
   params: ShareParamSource,
 ): RaceTimeShareState {
   const present = SHARE_KEYS.filter((key) => firstParam(params[key]) != null);
-  if (present.length === 0) return { ...EMPTY_RACE_TIME_SHARE };
+  if (present.length === 0) return { ...DEFAULT_RACE_TIME_SHARE };
   const total = present.reduce(
     (sum, key) => sum + (firstParam(params[key])?.length ?? 0),
     0,
   );
-  if (total > QUERY_MAX) return { ...EMPTY_RACE_TIME_SHARE };
+  if (total > QUERY_MAX) return { ...DEFAULT_RACE_TIME_SHARE };
 
   const next: RaceTimeShareState = { ...EMPTY_RACE_TIME_SHARE };
   const mode = firstParam(params.mode);
@@ -403,6 +769,15 @@ export function readRaceTimeInputs(
 
   const unit = firstParam(params.unit);
   if (unit === "km" || unit === "mi") next.unit = unit;
+
+  const endurance = firstParam(params.endurance);
+  if (
+    endurance === "light" ||
+    endurance === "standard" ||
+    endurance === "high"
+  ) {
+    next.endurance = endurance;
+  }
 
   const hours = firstParam(params.h);
   const minutes = firstParam(params.m);
@@ -426,16 +801,55 @@ export function readRaceTimeInputs(
   if (target != null) next.target = clipField(target);
 
   if (firstParam(params.example) === "1") next.example = true;
-  if (
-    next.example &&
-    next.hours === "" &&
-    next.minutes === "" &&
-    next.seconds === "" &&
-    next.paceMinutes === "" &&
-    next.paceSeconds === ""
-  ) {
-    return { ...EXAMPLE_RACE_TIME_SHARE, unit: next.unit, preset: next.preset };
+
+  const hasAnyTimeOrPace =
+    next.hours !== "" ||
+    next.minutes !== "" ||
+    next.seconds !== "" ||
+    next.paceMinutes !== "" ||
+    next.paceSeconds !== "";
+
+  if (!hasAnyTimeOrPace) {
+    if (next.example) {
+      return {
+        ...EXAMPLE_RACE_TIME_SHARE,
+        unit: next.unit,
+        preset: next.preset,
+        endurance: next.endurance,
+      };
+    }
+    return {
+      ...DEFAULT_RACE_TIME_SHARE,
+      unit: next.unit,
+      preset: next.preset,
+      endurance: next.endurance,
+      distance: next.distance,
+      target: next.target,
+    };
   }
+
+  // If a legacy share link used mode=pace, keep its exact pace values while also
+  // syncing H:MM:SS when valid so the streamlined single-mode UI displays it cleanly.
+  if (next.mode === "pace") {
+    const distanceKm = sourceDistanceKm(next);
+    const perUnit = pacePartsToSeconds({
+      minutes: Number(next.paceMinutes || 0),
+      seconds: Number(next.paceSeconds || 0),
+    });
+    if (distanceKm != null && perUnit != null) {
+      const totalSec = sourceTimeFromPace(
+        distanceKm,
+        paceToSecPerKm(perUnit, next.paceUnit),
+      );
+      if (totalSec != null) {
+        const parts = clockPartsFromSeconds(totalSec);
+        next.hours = parts.hours;
+        next.minutes = parts.minutes;
+        next.seconds = parts.seconds;
+      }
+    }
+  }
+
   return next;
 }
 
@@ -466,6 +880,7 @@ export function buildRaceTimeSearch(
   params.set("mode", state.mode);
   params.set("race", state.preset);
   params.set("unit", state.unit);
+  params.set("endurance", state.endurance);
   setOrDelete("h", state.hours);
   setOrDelete("m", state.minutes);
   setOrDelete("s", state.seconds);

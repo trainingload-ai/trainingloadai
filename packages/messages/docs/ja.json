@@ -14940,7 +14940,90 @@
           "file": "この区間は練習で実際に走った記録です。全力でなかった場合、どれだけ速く走れたかまでは推定しません。",
           "learn": "予測タイムの使い方を見る"
         }
-      }
+      },
+      "tabs": {
+        "manual": "記録を入力",
+        "file": "ファイル読込",
+        "fileExt": "(.fit/.gpx/.tcx)"
+      },
+      "quickPresets": {
+        "label": "定番プリセット",
+        "half_145": "ハーフ 1:45 → フル",
+        "tenk_50": "10km · 50:00",
+        "fivek_22": "5km · 22:00"
+      },
+      "inlinePace": {
+        "label": "平均ペース",
+        "editAction": "ペース入力",
+        "doneAction": "完了",
+        "editHint": "ペースを入力するとタイムを自動計算"
+      },
+      "endurance": {
+        "label": "週間走行距離",
+        "tiers": {
+          "light": {
+            "title": "少なめ",
+            "volumeKm": "週30km未満",
+            "volumeMi": "週20マイル未満",
+            "note": "週間走行距離が少なめの場合、長距離後半の失速を見込んでフルマラソンを控えめに予測します。"
+          },
+          "standard": {
+            "title": "標準",
+            "volumeKm": "週40–60km",
+            "volumeMi": "週25–37マイル",
+            "note": "標準的な持久力カーブです。週40–60kmの練習量を前提にハーフマラソンからフルマラソンへ換算します。"
+          },
+          "high": {
+            "title": "高走行量",
+            "volumeKm": "週70km+",
+            "volumeMi": "週45マイル+",
+            "note": "高い有酸素持久力を反映し、フルマラソン終盤までペースを維持できる想定で換算します。"
+          }
+        },
+        "why": "ハーフマラソンからフルマラソンへの換算は、スピードだけでなく週間走行距離による持久力に左右されます。"
+      },
+      "range": {
+        "label": "現実的な目安範囲",
+        "ideal": "理想",
+        "expected": "標準予測",
+        "conservative": "控えめ"
+      },
+      "trainingPaces": {
+        "title": "練習ペース目安",
+        "toggle": "4ゾーン一覧",
+        "zones": {
+          "E": {
+            "code": "E",
+            "name": "イージー",
+            "hint": "有酸素ベース・リカバリー"
+          },
+          "M": {
+            "code": "M",
+            "name": "マラソン",
+            "hint": "フルマラソン目標ペース"
+          },
+          "T": {
+            "code": "T",
+            "name": "閾値 (T)",
+            "hint": "ややきつい巡航ペース"
+          },
+          "I": {
+            "code": "I",
+            "name": "インターバル",
+            "hint": "最大酸素摂取量 (VO2max) 刺激"
+          }
+        }
+      },
+      "actions": {
+        "paceBand": "ペースバンドを作成",
+        "paceBandRow": "ペースバンド",
+        "paceBandRowAria": "{race}のペースバンドを作成",
+        "copyPredictions": "予測結果をコピー",
+        "copiedPredictions": "コピーしました",
+        "copyShareLink": "共有リンクをコピー"
+      },
+      "customTargetToggle": "任意の目標距離を追加",
+      "fileAdjustToggle": "対象区間を微調整"
     }
   },
   "endurancePlanHubs": {

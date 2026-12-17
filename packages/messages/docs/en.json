@@ -15178,7 +15178,90 @@
           "file": "This segment shows what you ran in training. If you weren't racing or running all-out, the calculator doesn't estimate how much faster you could have gone.",
           "learn": "How to use these estimates"
         }
-      }
+      },
+      "tabs": {
+        "manual": "Enter Result",
+        "file": "Upload File",
+        "fileExt": "(.fit/.gpx/.tcx)"
+      },
+      "quickPresets": {
+        "label": "Popular presets",
+        "half_145": "Half 1:45 → Marathon",
+        "tenk_50": "10K · 50:00",
+        "fivek_22": "5K · 22:00"
+      },
+      "inlinePace": {
+        "label": "Avg pace",
+        "editAction": "Edit pace",
+        "doneAction": "Done",
+        "editHint": "Enter known pace to calculate time"
+      },
+      "endurance": {
+        "label": "Weekly mileage",
+        "tiers": {
+          "light": {
+            "title": "Light",
+            "volumeKm": "<30 km/wk",
+            "volumeMi": "<20 mi/wk",
+            "note": "Lower weekly volume adds late-race fatigue over longer distances, so marathon scaling stays conservative."
+          },
+          "standard": {
+            "title": "Standard",
+            "volumeKm": "40–60 km/wk",
+            "volumeMi": "25–37 mi/wk",
+            "note": "Balanced endurance curve — Half-to-Marathon scaling reflects typical 40–60 km/wk marathon prep."
+          },
+          "high": {
+            "title": "High",
+            "volumeKm": "70+ km/wk",
+            "volumeMi": "45+ mi/wk",
+            "note": "High aerobic durability holds pace better late in the marathon, closer to optimal VDOT scaling."
+          }
+        },
+        "why": "Half-to-Marathon scaling depends on weekly endurance volume, not just short-distance speed."
+      },
+      "range": {
+        "label": "Realistic range",
+        "ideal": "Ideal",
+        "expected": "Expected",
+        "conservative": "Conservative"
+      },
+      "trainingPaces": {
+        "title": "Training paces",
+        "toggle": "4-zone preview",
+        "zones": {
+          "E": {
+            "code": "E",
+            "name": "Easy",
+            "hint": "Aerobic base & recovery"
+          },
+          "M": {
+            "code": "M",
+            "name": "Marathon",
+            "hint": "Goal marathon rhythm"
+          },
+          "T": {
+            "code": "T",
+            "name": "Threshold",
+            "hint": "Comfortably hard cruise"
+          },
+          "I": {
+            "code": "I",
+            "name": "Interval",
+            "hint": "VO2max repeats"
+          }
+        }
+      },
+      "actions": {
+        "paceBand": "Create Pace Band",
+        "paceBandRow": "Pace band",
+        "paceBandRowAria": "Create {race} pace band",
+        "copyPredictions": "Copy Predictions",
+        "copiedPredictions": "Predictions copied",
+        "copyShareLink": "Copy Share Link"
+      },
+      "customTargetToggle": "Add custom target distance",
+      "fileAdjustToggle": "Fine-tune segment range"
     }
   },
   "endurancePlanHubs": {

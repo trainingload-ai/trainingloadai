@@ -1,4 +1,5 @@
 import { paceBandLink } from "@/lib/pace-band-link";
+import { ToolIntroToggle } from "@/components/ToolIntroToggle";
 import { ToolFaqList, ToolFaqItem } from "@/components/ToolPageLayout";
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
@@ -7,7 +8,7 @@ import { hasPaceReferences } from "../running-pace-calculator/reference-locales"
 import { RaceTimePredictorClient } from "./client";
 import { RaceAppPromo } from "./promo";
 import { RaceEducation, RaceSources } from "./education";
-import { readRaceTimeShare } from "./share-inputs";
+import { hasRaceTimeShareParams, readRaceTimeShare } from "./share-inputs";
 import styles from "./race-time-predictor.module.css";
 import {
   absoluteAlternatesForPath,
@@ -92,7 +93,9 @@ export default async function RaceTimePredictorPage({
   params: Promise<{ lang: string }>;
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
-  const initialInputs = readRaceTimeShare(await searchParams);
+  const resolvedSearchParams = await searchParams;
+  const initialInputs = readRaceTimeShare(resolvedSearchParams);
+  const hasInitialQuery = hasRaceTimeShareParams(resolvedSearchParams);
   const { lang } = await params;
   const rawSiteUrl =
     process.env.NEXT_PUBLIC_BASE_URL ?? "https://www.trainingload.ai";
@@ -101,6 +104,10 @@ export default async function RaceTimePredictorPage({
   const tPage = await getTranslations({
     locale: lang,
     namespace: "raceTimePredictor.page",
+  });
+  const tIntro = await getTranslations({
+    locale: lang,
+    namespace: "toolIntro",
   });
   const tCommon = await getTranslations({
     locale: lang,
@@ -215,16 +222,28 @@ export default async function RaceTimePredictorPage({
           <RaceTimePredictorClient
             key={JSON.stringify(initialInputs)}
             initialInputs={initialInputs}
+            hasInitialQuery={hasInitialQuery}
             hero={
-              <div>
+              <header className={styles.heroHeader}>
                 <p className={styles.kicker}>{ui.badge}</p>
                 <h1 className={styles.heroTitle}>{tPage("title")}</h1>
-                <p className={styles.heroSubtitle}>{tPage("subtitle")}</p>
+                <ToolIntroToggle
+                  align="center"
+                  className={styles.heroSubtitle}
+                  expandLabel={tIntro("expand")}
+                  collapseLabel={tIntro("collapse")}
+                >
+                  {tPage("subtitle")}
+                </ToolIntroToggle>
                 <ul className={styles.proofList}>
                   {readProof(tPage.raw("proof")).map((item) => (
                     <li key={item}>{item}</li>
                   ))}
                 </ul>
+              </header>
+            }
+            method={
+              <>
                 <nav
                   aria-label={tPage("ui.onThisPage")}
                   className={styles.jumpList}
@@ -248,10 +267,6 @@ export default async function RaceTimePredictorPage({
                     </a>
                   ))}
                 </nav>
-              </div>
-            }
-            method={
-              <>
                 <RaceEducation lang={lang} />
                 <section id="method" className={styles.section}>
                   <div className={styles.sectionHeading}>

@@ -16070,7 +16070,90 @@
           "file": "이 구간은 훈련 중 실제로 달린 기록입니다. 대회나 전력 주행이 아니었다면 얼마나 더 빨리 달릴 수 있었는지는 계산기가 추정하지 않습니다.",
           "learn": "이 예측치 활용 방법 보기"
         }
-      }
+      },
+      "tabs": {
+        "manual": "기록 입력",
+        "file": "파일 업로드",
+        "fileExt": "(.fit/.gpx/.tcx)"
+      },
+      "quickPresets": {
+        "label": "인기 프리셋",
+        "half_145": "하프 1:45 → 풀코스",
+        "tenk_50": "10K · 50:00",
+        "fivek_22": "5K · 22:00"
+      },
+      "inlinePace": {
+        "label": "평균 페이스",
+        "editAction": "페이스 입력",
+        "doneAction": "완료",
+        "editHint": "페이스를 입력하면 완주 시간이 자동 계산됩니다"
+      },
+      "endurance": {
+        "label": "주간 달리기 거리",
+        "tiers": {
+          "light": {
+            "title": "낮음",
+            "volumeKm": "주 30km 미만",
+            "volumeMi": "주 20마일 미만",
+            "note": "주간 마일리지가 적으면 장거리 후반 피로가 커지므로 풀마라톤 예측을 보수적으로 조정합니다."
+          },
+          "standard": {
+            "title": "표준",
+            "volumeKm": "주 40–60km",
+            "volumeMi": "주 25–37마일",
+            "note": "주 40–60km 훈련량을 기준으로 한 균형 잡힌 하프→풀마라톤 지구력 환산입니다."
+          },
+          "high": {
+            "title": "높음",
+            "volumeKm": "주 70km+",
+            "volumeMi": "주 45마일+",
+            "note": "탄탄한 유산소 지구력을 반영해 풀코스 후반까지 페이스를 유지하는 최적 VDOT 곡선에 가깝게 예측합니다."
+          }
+        },
+        "why": "하프에서 풀마라톤 환산은 단거리 속도뿐 아니라 주간 지구력 마일리지에 크게 좌우됩니다."
+      },
+      "range": {
+        "label": "현실 예측 범위",
+        "ideal": "이상적",
+        "expected": "예상",
+        "conservative": "보수적"
+      },
+      "trainingPaces": {
+        "title": "훈련 페이스 미리보기",
+        "toggle": "4개 존 보기",
+        "zones": {
+          "E": {
+            "code": "E",
+            "name": "이지",
+            "hint": "유산소 기초 및 회복"
+          },
+          "M": {
+            "code": "M",
+            "name": "마라톤",
+            "hint": "목표 마라톤 리듬"
+          },
+          "T": {
+            "code": "T",
+            "name": "역치",
+            "hint": "다소 힘들지만 유지 가능한 페이스"
+          },
+          "I": {
+            "code": "I",
+            "name": "인터벌",
+            "hint": "VO2max 향상 반복 훈련"
+          }
+        }
+      },
+      "actions": {
+        "paceBand": "페이스 밴드 만들기",
+        "paceBandRow": "페이스 밴드",
+        "paceBandRowAria": "{race} 페이스 밴드 만들기",
+        "copyPredictions": "예측 기록 복사",
+        "copiedPredictions": "복사됨",
+        "copyShareLink": "공유 링크 복사"
+      },
+      "customTargetToggle": "사용자 지정 목표 거리 추가",
+      "fileAdjustToggle": "구간 미세 조정"
     }
   },
   "calculatorProduct": {

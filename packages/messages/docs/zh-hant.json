@@ -14982,7 +14982,90 @@
           "file": "這段紀錄反映的是訓練中實際跑出的表現。如果當時沒有全力跑，計算機不會估算你還能快多少。",
           "learn": "看看預測結果該怎麼用"
         }
-      }
+      },
+      "tabs": {
+        "manual": "輸入成績",
+        "file": "上傳活動檔",
+        "fileExt": "(.fit/.gpx/.tcx)"
+      },
+      "quickPresets": {
+        "label": "熱門範例",
+        "half_145": "半馬 1:45 → 全馬",
+        "tenk_50": "10K · 50:00",
+        "fivek_22": "5K · 22:00"
+      },
+      "inlinePace": {
+        "label": "平均配速",
+        "editAction": "改填配速",
+        "doneAction": "完成",
+        "editHint": "輸入平均配速即可自動換算完賽時間"
+      },
+      "endurance": {
+        "label": "每週跑量",
+        "tiers": {
+          "light": {
+            "title": "輕鬆跑量",
+            "volumeKm": "<30 公里/週",
+            "volumeMi": "<20 英里/週",
+            "note": "週跑量偏低時，長距離後半段掉速風險較高，全馬完賽時間預測會較保守。"
+          },
+          "standard": {
+            "title": "常規跑量",
+            "volumeKm": "40–60 公里/週",
+            "volumeMi": "25–37 英里/週",
+            "note": "平衡耐力曲線，貼合每週 40–60 公里備賽跑者的半馬換算全馬表現。"
+          },
+          "high": {
+            "title": "高跑量",
+            "volumeKm": "70+ 公里/週",
+            "volumeMi": "45+ 英里/週",
+            "note": "具備紮實有氧耐力儲備，長距離配速維持度更佳，貼近最佳 VDOT 換算。"
+          }
+        },
+        "why": "半馬換算全馬不只看短距離速度，更取決於每週耐力跑量累積。"
+      },
+      "range": {
+        "label": "現實預測區間",
+        "ideal": "理想",
+        "expected": "預期",
+        "conservative": "保守"
+      },
+      "trainingPaces": {
+        "title": "訓練配速參考",
+        "toggle": "4 區間速覽",
+        "zones": {
+          "E": {
+            "code": "E",
+            "name": "輕鬆跑",
+            "hint": "有氧基礎與恢復"
+          },
+          "M": {
+            "code": "M",
+            "name": "馬拉松配速",
+            "hint": "目標全馬比賽節奏"
+          },
+          "T": {
+            "code": "T",
+            "name": "閾值配速",
+            "hint": "舒適偏強的巡航配速"
+          },
+          "I": {
+            "code": "I",
+            "name": "間歇配速",
+            "hint": "提升最大攝氧量 (VO2max)"
+          }
+        }
+      },
+      "actions": {
+        "paceBand": "產生配速手環",
+        "paceBandRow": "配速手環",
+        "paceBandRowAria": "產生{race}配速手環",
+        "copyPredictions": "複製預測成績",
+        "copiedPredictions": "已複製成績",
+        "copyShareLink": "複製分享連結"
+      },
+      "customTargetToggle": "新增自訂目標距離",
+      "fileAdjustToggle": "微調活動區間"
     }
   },
   "endurancePlanHubs": {
