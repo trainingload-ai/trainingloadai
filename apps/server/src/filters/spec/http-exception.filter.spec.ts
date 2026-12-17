@@ -1,4 +1,11 @@
-import { Controller, Get, HttpStatus, Logger, UnprocessableEntityException } from '@nestjs/common';
+import {
+  BadRequestException,
+  Controller,
+  Get,
+  HttpStatus,
+  Logger,
+  UnprocessableEntityException,
+} from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import request = require('supertest');
 import { planScheduleInvalid } from '@/api/plan/application/plan-schedule-error';
@@ -332,6 +339,92 @@ describe('AllExceptionsFilter client abort handling', () => {
     expect(logger.error).toHaveBeenCalled();
     expect(logger.log).not.toHaveBeenCalled();
     expect(response.status).toHaveBeenCalledWith(500);
+    expect(response.json).toHaveBeenCalled();
+  });
+
+  it.each([
+    [
+      'raw-body lowercase request aborted with type=request.aborted and destroyed socket',
+      Object.assign(new Error('request aborted'), {
+        status: HttpStatus.BAD_REQUEST,
+        type: 'request.aborted',
+        code: 'ECONNABORTED',
+      }),
+      { destroyed: true, complete: false, aborted: false },
+    ],
+    [
+      'raw-body lowercase request aborted with code=ECONNABORTED and aborted=true',
+      Object.assign(new Error('request aborted'), {
+        status: HttpStatus.BAD_REQUEST,
+        code: 'ECONNABORTED',
+      }),
+      { aborted: true },
+    ],
+  ])(
+    'classifies %s as a client abort instead of WARN 400',
+    (_label, exception, reqState) => {
+      const response = {
+        json: jest.fn(),
+        status: jest.fn().mockReturnThis(),
+      };
+      const host = {
+        switchToHttp: () => ({
+          getRequest: () => ({
+            ...reqState,
+            method: 'POST',
+            url: '/garmin-cn/webhook/health',
+          }),
+          getResponse: () => response,
+        }),
+      };
+      const logger = {
+        error: jest.fn(),
+        log: jest.fn(),
+        warn: jest.fn(),
+      };
+
+      new AllExceptionsFilter(logger as never).catch(exception, host as never);
+
+      expect(logger.log).toHaveBeenCalledWith(
+        '[客户端取消请求] POST /garmin-cn/webhook/health - 请求体传输未完成',
+        '全局异常过滤器',
+      );
+      expect(logger.warn).not.toHaveBeenCalled();
+      expect(logger.error).not.toHaveBeenCalled();
+      expect(response.status).not.toHaveBeenCalled();
+      expect(response.json).not.toHaveBeenCalled();
+    },
+  );
+
+  it('keeps genuine BadRequestException as HTTP 400 rather than a client abort', () => {
+    const response = {
+      json: jest.fn(),
+      status: jest.fn().mockReturnThis(),
+    };
+    const host = {
+      switchToHttp: () => ({
+        getRequest: () => ({
+          aborted: true,
+          method: 'POST',
+          url: '/api/activities',
+        }),
+        getResponse: () => response,
+      }),
+    };
+    const logger = {
+      error: jest.fn(),
+      log: jest.fn(),
+      warn: jest.fn(),
+    };
+
+    new AllExceptionsFilter(logger as never).catch(
+      new BadRequestException('request aborted'),
+      host as never,
+    );
+
+    expect(logger.log).not.toHaveBeenCalled();
+    expect(logger.warn).toHaveBeenCalled();
+    expect(response.status).toHaveBeenCalledWith(HttpStatus.BAD_REQUEST);
     expect(response.json).toHaveBeenCalled();
   });
 

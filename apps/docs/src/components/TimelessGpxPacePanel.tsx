@@ -2,6 +2,7 @@
 
 import { useId, useMemo, useState } from "react";
 import { Clock } from "lucide-react";
+import { cn } from "@/lib/cn";
 import {
   estimateTimelessGpxDurationSeconds,
   formatEstimatedDuration,
@@ -47,12 +48,14 @@ export function TimelessGpxPacePanel({
   flatPaceSecPerKm,
   onFlatPaceChange,
   onPaceValidityChange,
+  className,
 }: {
   copy: TimelessGpxCopy;
   parsed: ParsedTimelessGpx;
   flatPaceSecPerKm: number;
   onFlatPaceChange: (nextSecPerKm: number) => void;
   onPaceValidityChange: (invalid: boolean) => void;
+  className?: string;
 }) {
   const paceInputId = useId();
   const paceHintId = useId();
@@ -148,15 +151,18 @@ export function TimelessGpxPacePanel({
   return (
     <div
       data-testid="timeless-gpx-panel"
-      className="space-y-4 rounded-compact bg-card p-4 text-foreground"
+      className={cn(
+        "space-y-4 rounded-card bg-card p-4 text-foreground",
+        className,
+      )}
     >
       <div
         role="status"
         aria-live="polite"
-        className="flex items-start gap-3"
+        className="flex items-start gap-3 rounded-card bg-warning-soft px-3.5 py-3"
       >
         <Clock
-          className="mt-0.5 size-4 shrink-0 text-brand"
+          className="mt-0.5 size-4 shrink-0 text-warning"
           aria-hidden="true"
         />
         <div className="min-w-0 space-y-1">
@@ -166,7 +172,7 @@ export function TimelessGpxPacePanel({
           <p className="text-xs leading-relaxed text-muted-foreground">
             {copy.timelessNoticeBody}
           </p>
-          <p className="pt-1 font-mono text-xs tabular-nums text-muted-foreground">
+          <p className="pt-0.5 font-mono text-xs tabular-nums text-muted-foreground">
             {formatDistanceLabel(parsed.distanceMeters, unit)}
             {parsed.hasElevation && parsed.ascentMeters > 0
               ? ` · +${parsed.ascentMeters.toLocaleString()} m`

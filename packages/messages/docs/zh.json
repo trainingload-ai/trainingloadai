@@ -13625,6 +13625,7 @@
       "presets": {
         "5k": "5 公里",
         "10k": "10 公里",
+        "15k": "15 公里",
         "half": "半马",
         "marathon": "全马",
         "custom": "自定义"
@@ -13659,13 +13660,23 @@
           "positiveSummary": "正配速 (+{percent}%)：前快后慢，总完赛时间保持不变。",
           "presetNegative": "-2% 负配速",
           "presetEven": "0% 匀速",
-          "presetPositive": "+2% 正配速"
+          "presetPositive": "+2% 正配速",
+          "presetMildNegative": "温和负劈 (-1.5%)",
+          "presetStrongNegative": "强负劈 (-3%)"
         },
         "band": {
           "title": "比赛配速手环",
           "downloadPng": "下载配速手环 PNG",
           "printBand": "打印可裁剪腕带",
-          "cutLine": "沿虚线裁剪佩戴"
+          "cutLine": "沿虚线裁剪佩戴",
+          "customize": "定制防水配速手环"
+        },
+        "pace": "本段配速",
+        "step": {
+          "label": "分段间距",
+          "km1": "每 1 公里",
+          "km5": "每 5 公里",
+          "mi1": "每 1 英里"
         }
       },
       "example": {
@@ -13685,7 +13696,16 @@
         "shareCopied": "链接已复制",
         "predict": "预测完赛时间",
         "shareError": "请从浏览器地址栏复制链接。",
-        "vdot": "换算 VDOT 训练配速"
+        "vdot": "换算 VDOT 训练配速",
+        "eyebrowPace": "目标配速",
+        "eyebrowTime": "预估完赛时间",
+        "eyebrowDistance": "预估距离",
+        "copySplits": "复制分段表",
+        "splitsCopied": "分段表已复制",
+        "copyError": "无法复制到剪贴板。",
+        "printSplits": "打印分段表",
+        "copyLink": "复制分享链接",
+        "equivalentsHeading": "按当前配速推算各距离完赛时间"
       },
       "invalid": "请检查距离、配速和用时。秒可以带小数，并且必须小于 60。",
       "unusable": "这组数值超出了支持范围。请检查距离、用时和配速。",
@@ -13706,7 +13726,16 @@
         "slower": "慢 {seconds} 秒",
         "scrollHint": "左右滑动，比较全部五档配速。",
         "tabMatrix": "多配速完赛时间表",
-        "tabSplits": "负配速分段与手环"
+        "tabSplits": "负配速分段与手环",
+        "tabsLabel": "结果视图切换"
+      },
+      "presetsShort": {
+        "5k": "5K",
+        "10k": "10K",
+        "15k": "15K",
+        "half": "半马 (21.1K)",
+        "marathon": "全马 (42.2K)",
+        "custom": "自定义"
       }
     }
   },
@@ -16983,5 +17012,83 @@
   "toolIntro": {
     "expand": "展开全文",
     "collapse": "收起"
+  },
+  "tcxToFit": {
+    "ecosystemHint": "Garmin · Strava · Polar · Coros · Zepp",
+    "trySample": "体验示例 TCX",
+    "convertingFile": "正在转换为 FIT 2.0…",
+    "readyTitle": "FIT 文件已就绪",
+    "readySubtitle": "{filename} · {size}",
+    "cleanedNotice": "已自动清理 {count} 条异常记录点。",
+    "syntheticNotice": "已按平路配速 {pace} /km 自动合成坡度时间轴。",
+    "kpi": {
+      "sport": "运动类型",
+      "distance": "总距离",
+      "duration": "总耗时",
+      "ascent": "总爬升"
+    },
+    "sports": {
+      "running": "跑步",
+      "trail_running": "越野跑",
+      "cycling": "骑行",
+      "swimming": "游泳",
+      "walking": "健走",
+      "hiking": "徒步",
+      "other": "运动活动"
+    },
+    "chipsLabel": "已保留的数据通道",
+    "chips": {
+      "gps": "GPS {points} 点",
+      "heartRate": "心率",
+      "cadence": "步频 / 踏频",
+      "power": "功率",
+      "laps": "{count} 个分圈"
+    },
+    "actions": {
+      "downloadFit": "下载 .fit 文件",
+      "preview3d": "在 3D FIT 查看器中预览",
+      "openingViewer": "正在打开 3D 查看器…",
+      "convertAnother": "再转一个文件",
+      "adjustPace": "调整目标配速"
+    },
+    "wrongFormat": {
+      "gpxTitle": "检测到这是 GPX 文件，而非 TCX",
+      "gpxBody": "使用 GPX 转 FIT 工具即可直接转为标准 Garmin FIT 文件，支持坡度配速补齐。",
+      "gpxAction": "立即使用 GPX 转 FIT",
+      "fitTitle": "这已经是 Garmin FIT 文件",
+      "fitBody": "无需转换，直接在 3D FIT 查看器中打开即可查看路线地形、分圈与数据曲线。",
+      "fitAction": "在 3D FIT 查看器中打开"
+    },
+    "errors": {
+      "tooLarge": "文件超过 16 MB 上限，请选择更小的 .tcx 活动文件。",
+      "emptyOrInvalid": "未能从该文件中读取到有效轨迹点，请确认是 Garmin、Strava、Polar、Coros 或 Zepp 导出的 .tcx 文件。",
+      "convertFailed": "无法从该 TCX 生成 FIT 文件，请更换文件重试或联系支持。"
+    },
+    "timeless": {
+      "timelessNoticeTitle": "检测到缺少有效时间戳的 TCX 文件",
+      "timelessNoticeBody": "未找到完整有序的时间戳，我们将结合坡度与目标平路配速自动合成平滑时间轴，确保手表与查看器正常识别 FIT 文件。",
+      "paceLabel": "目标平路配速",
+      "paceHint": "可选。用于按上下坡度估算合理分段耗时（2:30–20:00 /km）。",
+      "paceUnitLabel": "配速单位",
+      "unitKm": "/km",
+      "unitMi": "/mi",
+      "presetsLabel": "常用配速预设",
+      "estimatedDuration": "预估耗时 {duration}",
+      "invalidPace": "请输入 {min} 至 {max} 之间的 M:SS 格式配速。"
+    },
+    "promo": {
+      "text": "想基于这次训练查看训练负荷、体能趋势与 AI 教练分析？",
+      "cta": "导入 Trainingload.ai"
+    },
+    "trust": {
+      "privacy": {
+        "title": "100% 浏览器本地转换，文件绝不上传",
+        "body": "您的 .tcx 文件全程在当前浏览器内解析并生成 Garmin FIT 2.0，GPS 轨迹、心率、功率与分圈数据绝不离开本机。"
+      },
+      "fidelity": {
+        "title": "完整保留传感器数据，一键直通 3D 预览",
+        "body": "完整保留 GPS、海拔、心率、步频、功率与分圈，自动修复常见导出异常，并可直接送入 3D FIT 查看器预览。"
+      }
+    }
   }
 }

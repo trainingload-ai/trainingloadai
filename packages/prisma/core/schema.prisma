@@ -2107,6 +2107,7 @@ model AiCoachMemoryExtractionJob {
 
   @@unique([sourceMessageId, policyVersion], map: "uq_memory_job_source_policy")
   @@index([status, nextRetryAt])
+  @@index([status, leaseExpiresAt])
   @@index([userId, createdAt(sort: Desc)])
   @@index([userId, sessionId], map: "idx_memory_job_session")
   @@map("t_ai_coach_memory_extraction_job")

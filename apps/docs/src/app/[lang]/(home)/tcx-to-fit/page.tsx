@@ -1,7 +1,8 @@
 import {
-  ConverterDirectionPage,
   generateConverterDirectionMetadata,
+  loadConverterDirectionPageData,
 } from "../converter-direction-page";
+import { TcxToFitClient } from "@/components/TcxToFitClient";
 import { i18n } from "@/lib/i18n";
 import { setRequestLocale } from "next-intl/server";
 
@@ -18,5 +19,19 @@ export function generateMetadata(props: { params: Promise<{ lang: string }> }) {
 export default async function Page(props: { params: Promise<{ lang: string }> }) {
   const { lang } = await props.params;
   setRequestLocale(lang);
-  return <ConverterDirectionPage {...props} slug={slug} />;
+  const { direction, relatedDirections, jsonLd } =
+    await loadConverterDirectionPageData(lang, slug);
+  return (
+    <>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+      />
+      <TcxToFitClient
+        direction={direction}
+        relatedDirections={relatedDirections}
+        lang={lang}
+      />
+    </>
+  );
 }

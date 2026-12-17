@@ -475,7 +475,8 @@ export class PrismaAthleteMemoryDocumentStore implements AthleteMemoryDocumentSt
   }
 
   apply(input: Parameters<AthleteMemoryDocumentStore['apply']>[0]) {
-    return this.prisma.$transaction(async (tx) => {
+    return this.prisma.$transaction(
+      async (tx) => {
       await lock(tx, input.userId);
       const job = await tx.aiCoachMemoryExtractionJob.findFirst({
         where: {
@@ -623,7 +624,9 @@ export class PrismaAthleteMemoryDocumentStore implements AthleteMemoryDocumentSt
         tx,
       );
       return { applied: true, jobId: job.id, snapshot };
-    });
+      },
+      { maxWait: 5_000, timeout: 15_000 },
+    );
   }
 
   undoBackgroundUpdate(input: {

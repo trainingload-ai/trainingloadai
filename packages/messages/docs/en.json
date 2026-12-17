@@ -13805,6 +13805,7 @@
       "presets": {
         "5k": "5K",
         "10k": "10K",
+        "15k": "15K",
         "half": "Half marathon",
         "marathon": "Marathon",
         "custom": "Custom"
@@ -13839,13 +13840,23 @@
           "positiveSummary": "Positive split (+{percent}%): start slightly faster and ease into the finish on the same goal time.",
           "presetNegative": "-2% Negative",
           "presetEven": "0% Even",
-          "presetPositive": "+2% Positive"
+          "presetPositive": "+2% Positive",
+          "presetMildNegative": "Mild Negative (-1.5%)",
+          "presetStrongNegative": "Strong Negative (-3%)"
         },
         "band": {
           "title": "Race Pace Band",
           "downloadPng": "Download Pace Band PNG",
           "printBand": "Print Wristband",
-          "cutLine": "Cut along dashed line"
+          "cutLine": "Cut along dashed line",
+          "customize": "Customize Printable Pace Band"
+        },
+        "pace": "Split pace",
+        "step": {
+          "label": "Split interval",
+          "km1": "Every 1 km",
+          "km5": "Every 5 km",
+          "mi1": "Every 1 mile"
         }
       },
       "example": {
@@ -13865,7 +13876,16 @@
         "shareCopied": "Link copied",
         "predict": "Predict a finish time",
         "shareError": "Copy the link from your browser's address bar.",
-        "vdot": "Get VDOT training paces"
+        "vdot": "Get VDOT training paces",
+        "eyebrowPace": "Target pace",
+        "eyebrowTime": "Estimated finish time",
+        "eyebrowDistance": "Projected distance",
+        "copySplits": "Copy Splits",
+        "splitsCopied": "Splits copied",
+        "copyError": "Could not copy to clipboard.",
+        "printSplits": "Print Splits",
+        "copyLink": "Copy Share Link",
+        "equivalentsHeading": "Equivalent finish times at current pace"
       },
       "invalid": "Check the distance, pace, and time. Seconds can include a decimal and must stay under 60.",
       "unusable": "That combination is outside the pace range this chart can draw. Adjust the distance or the time.",
@@ -13886,7 +13906,16 @@
         "slower": "{seconds}s slower",
         "scrollHint": "Swipe sideways to compare all five paces.",
         "tabMatrix": "Estimated Finish Time",
-        "tabSplits": "Splits & Pace Band"
+        "tabSplits": "Splits & Pace Band",
+        "tabsLabel": "Result views"
+      },
+      "presetsShort": {
+        "5k": "5K",
+        "10k": "10K",
+        "15k": "15K",
+        "half": "Half (21.1K)",
+        "marathon": "Marathon (42.2K)",
+        "custom": "Custom"
       }
     }
   },
@@ -26782,5 +26811,83 @@
   "toolIntro": {
     "expand": "Read more",
     "collapse": "Show less"
+  },
+  "tcxToFit": {
+    "ecosystemHint": "Garmin · Strava · Polar · Coros · Zepp",
+    "trySample": "Try sample TCX",
+    "convertingFile": "Converting to FIT 2.0…",
+    "readyTitle": "FIT file ready",
+    "readySubtitle": "{filename} · {size}",
+    "cleanedNotice": "Cleaned {count, plural, one {# irregular entry} other {# irregular entries}} automatically.",
+    "syntheticNotice": "Synthesized grade-adjusted timestamps at {pace} /km.",
+    "kpi": {
+      "sport": "Sport",
+      "distance": "Distance",
+      "duration": "Duration",
+      "ascent": "Ascent"
+    },
+    "sports": {
+      "running": "Running",
+      "trail_running": "Trail Running",
+      "cycling": "Cycling",
+      "swimming": "Swimming",
+      "walking": "Walking",
+      "hiking": "Hiking",
+      "other": "Activity"
+    },
+    "chipsLabel": "Preserved data channels",
+    "chips": {
+      "gps": "GPS {points} pts",
+      "heartRate": "Heart Rate",
+      "cadence": "Cadence",
+      "power": "Power",
+      "laps": "{count, plural, one {# Lap} other {# Laps}}"
+    },
+    "actions": {
+      "downloadFit": "Download .fit file",
+      "preview3d": "Preview in 3D FIT Viewer",
+      "openingViewer": "Opening 3D Viewer…",
+      "convertAnother": "Convert another file",
+      "adjustPace": "Adjust pace"
+    },
+    "wrongFormat": {
+      "gpxTitle": "This looks like a GPX file, not a TCX file",
+      "gpxBody": "Convert GPX tracks straight to Garmin FIT with grade-adjusted pacing in our GPX to FIT converter.",
+      "gpxAction": "Open GPX to FIT Converter",
+      "fitTitle": "This is already a Garmin FIT file",
+      "fitBody": "No conversion needed — open it directly in the 3D FIT Viewer to inspect laps, charts, and 3D terrain.",
+      "fitAction": "Open in 3D FIT Viewer"
+    },
+    "errors": {
+      "tooLarge": "This file exceeds the 16 MB limit. Try a smaller .tcx activity file.",
+      "emptyOrInvalid": "Could not read any valid trackpoints from this file. Check that it is a valid Garmin, Strava, Polar, Coros, or Zepp .tcx export.",
+      "convertFailed": "Could not build the FIT file from this TCX. Try another export or contact support."
+    },
+    "timeless": {
+      "timelessNoticeTitle": "TCX without usable timestamps detected",
+      "timelessNoticeBody": "Timestamps are missing or out of order — we'll estimate realistic grade-adjusted pacing automatically so Garmin watches and viewers accept the FIT file.",
+      "paceLabel": "Target flat pace",
+      "paceHint": "Optional. Used to estimate realistic uphill and downhill split times (2:30–20:00 /km).",
+      "paceUnitLabel": "Pace unit",
+      "unitKm": "/km",
+      "unitMi": "/mi",
+      "presetsLabel": "Quick pace presets",
+      "estimatedDuration": "Est. time {duration}",
+      "invalidPace": "Enter a pace as M:SS between {min} and {max}."
+    },
+    "promo": {
+      "text": "Want training load, fitness trends, and AI coaching from this activity?",
+      "cta": "Import into Trainingload.ai"
+    },
+    "trust": {
+      "privacy": {
+        "title": "100% local TCX conversion — never uploaded",
+        "body": "Your .tcx file is parsed and encoded into Garmin FIT 2.0 entirely in this browser. GPS tracks, heart rate, power, and laps never leave your device."
+      },
+      "fidelity": {
+        "title": "Full sensor preservation & instant 3D preview",
+        "body": "Preserves GPS, elevation, heart rate, cadence, power, and laps — cleans malformed exports and hands off directly to the 3D FIT Viewer."
+      }
+    }
   }
 }

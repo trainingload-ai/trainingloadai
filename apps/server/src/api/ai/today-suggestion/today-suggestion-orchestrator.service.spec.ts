@@ -891,5 +891,181 @@ describe('TodaySuggestionOrchestratorService', () => {
       expect(projector.project).not.toHaveBeenCalled();
       expect(projector.readCacheContext).not.toHaveBeenCalled();
     });
+
+    it('enforces read-only Public Demo across all 10 locales: falls back to en snapshot or deterministic fallback with 0 LLM calls and 0 DB writes', async () => {
+      const ALL_LOCALES = [
+        'zh',
+        'en',
+        'de',
+        'fr',
+        'es',
+        'pt-BR',
+        'it',
+        'ko',
+        'ja',
+        'zh-hant',
+      ] as const;
+      const generatedAt = new Date('2026-12-16T08:00:00.000Z');
+      const makeSnapshotRow = (
+        locale: 'zh' | 'en',
+        token: string,
+        headline: string,
+        summary: string,
+      ) => ({
+        id: `demo-row-${locale}`,
+        date: '2026-12-16',
+        generationToken: token,
+        generatedAt,
+        validUntil: new Date(Date.now() + 60 * 60_000),
+        keyContext: { timezone: 'UTC', publicDemo: true },
+        structuredResult: {
+          version: 2,
+          suggestionId: token,
+          headline,
+          summary,
+          recommendation: { kind: 'RECOVER' },
+          confidence: 'MEDIUM',
+          evidence: [],
+          primaryIntent: {
+            type: 'ASK_COACH',
+            label: 'Ask Trainingload AI',
+            starterCode: 'today-suggestion',
+          },
+          secondaryIntents: [],
+          validUntil: new Date(Date.now() + 60 * 60_000).toISOString(),
+          delivery: {
+            state: 'GENERATED',
+            reasonCode: 'GENERATED',
+            generatedAt: generatedAt.toISOString(),
+            cached: false,
+          },
+        },
+        tags: [],
+      });
+
+      const seededSnapshots: Record<string, ReturnType<typeof makeSnapshotRow>> = {
+        zh: makeSnapshotRow(
+          'zh',
+          'demo-token-zh',
+          '今天保持轻松恢复',
+          '近期训练负荷适中，今天安排低强度恢复即可。',
+        ),
+        en: makeSnapshotRow(
+          'en',
+          'demo-token-en',
+          'Keep today light and steady',
+          'Recent training load is balanced, so keep today easy and focused on recovery.',
+        ),
+      };
+
+      const prisma = {
+        $transaction: jest.fn(),
+        aiTodaySuggestion: {
+          findFirst: jest.fn(async ({ where }: { where: { locale: string } }) =>
+            seededSnapshots[where.locale] ?? null,
+          ),
+          findUnique: jest.fn(),
+          upsert: jest.fn(),
+          update: jest.fn(),
+          updateMany: jest.fn(),
+        },
+      };
+      const projector = {
+        project: jest.fn(async (args: { locale: string }) => ({
+          userId: 'demo-user-1',
+          locale: args.locale,
+          date: '2026-12-17',
+          timezone: 'UTC',
+          edition: 'cloud',
+          allowAi: false,
+          featureAllowed: true,
+          factHash: 'a'.repeat(64),
+          constraintHash: 'b'.repeat(64),
+          continuityHash: 'c'.repeat(64),
+          validUntil: new Date(Date.now() + 60 * 60_000),
+          localTime: '10:00',
+          minutesUntilDayEnd: 840,
+          constraints: [],
+          requiredToolNames: [],
+          lightContext: {},
+          activePlan: null,
+          todayWorkouts: [],
+          tomorrowWorkouts: [],
+          latestActivityId: null,
+          latestActivityAt: null,
+          activityEvidence: {},
+          coachState: { athleteState: null, decisions: [] },
+          pendingInquiry: null,
+          activeDecisionId: null,
+          highConcern: false,
+          weatherImpact: { status: 'unavailable' },
+          weatherAttribution: null,
+        })),
+        readCacheContext: jest.fn(),
+      };
+      const agent = { run: jest.fn() };
+      const engagement = { rollover: jest.fn() };
+      const generations = {
+        claim: jest.fn(),
+        bind: jest.fn(),
+        release: jest.fn(),
+        contextToken: jest.fn(),
+      };
+      const service = new TodaySuggestionOrchestratorService(
+        prisma as never,
+        projector as never,
+        agent as never,
+        new TodaySuggestionDeliveryPolicy(createAiFallbackI18n()),
+        engagement as never,
+        generations as never,
+      );
+
+      // Case 1: only zh/en snapshots exist -> all 10 locales succeed with 0 LLM calls and 0 DB writes
+      for (const locale of ALL_LOCALES) {
+        const res = await service.get({
+          userId: 'demo-user-1',
+          locale,
+          allowAi: true,
+          allowWithoutConsent: true,
+          publicDemo: true,
+        });
+        expect(res.source).toBe('cache');
+        expect(res.delivery.state).toBe('CACHED');
+        expect(res.suggestionId).toBe(
+          locale === 'zh' ? 'demo-token-zh' : 'demo-token-en',
+        );
+      }
+      expect(agent.run).not.toHaveBeenCalled();
+      expect(prisma.aiTodaySuggestion.upsert).not.toHaveBeenCalled();
+      expect(prisma.aiTodaySuggestion.update).not.toHaveBeenCalled();
+      expect(prisma.aiTodaySuggestion.updateMany).not.toHaveBeenCalled();
+      expect(prisma.$transaction).not.toHaveBeenCalled();
+      expect(generations.claim).not.toHaveBeenCalled();
+      expect(generations.contextToken).not.toHaveBeenCalled();
+      expect(engagement.rollover).not.toHaveBeenCalled();
+
+      // Case 2: zero snapshots exist -> returns deterministic fallback with 0 LLM calls and 0 DB writes
+      prisma.aiTodaySuggestion.findFirst.mockResolvedValue(null);
+      for (const locale of ALL_LOCALES) {
+        const res = await service.get({
+          userId: 'demo-user-1',
+          locale,
+          allowAi: true,
+          allowWithoutConsent: true,
+          publicDemo: true,
+        });
+        expect(res.source).toBe('fallback');
+        expect(res.delivery.state).toBe('AI_UNAVAILABLE');
+        expect(res.delivery.reasonCode).toBe('AI_DISABLED');
+      }
+      expect(agent.run).not.toHaveBeenCalled();
+      expect(prisma.aiTodaySuggestion.upsert).not.toHaveBeenCalled();
+      expect(prisma.aiTodaySuggestion.update).not.toHaveBeenCalled();
+      expect(prisma.aiTodaySuggestion.updateMany).not.toHaveBeenCalled();
+      expect(prisma.$transaction).not.toHaveBeenCalled();
+      expect(generations.claim).not.toHaveBeenCalled();
+      expect(generations.contextToken).not.toHaveBeenCalled();
+      expect(engagement.rollover).not.toHaveBeenCalled();
+    });
   });
 });
