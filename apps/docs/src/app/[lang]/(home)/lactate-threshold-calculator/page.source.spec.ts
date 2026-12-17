@@ -42,11 +42,11 @@ describe("lactate threshold calculator page source", () => {
     expect(client).toContain('id="workouts"');
     expect(css).toContain("--lt-accent: var(--brand)");
     expect(css).toContain("--lt-canvas: var(--background)");
-    expect(css).toContain("#94a3b8");
-    expect(css).toContain("#3b82f6");
-    expect(css).toContain("#10b981");
-    expect(css).toContain("#f59e0b");
-    expect(css).toContain("#ef4444");
+    expect(css).toContain("--visual-zones-0");
+    expect(css).toContain("--visual-zones-1");
+    expect(css).toContain("--visual-zones-2");
+    expect(css).toContain("--visual-zones-3");
+    expect(css).toContain("--visual-zones-4");
     expect(css).toContain("@media print");
     expect(page).toContain('tPage("title")');
     expect(page).not.toContain("heroProduct");

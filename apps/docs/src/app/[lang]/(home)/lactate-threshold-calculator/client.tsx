@@ -1369,11 +1369,14 @@ export function LactateThresholdCalculatorClient() {
             ) : null}
 
             <div className={styles.actionsBar}>
-              <ToolResultActions className="lt-share-actions">
+              <ToolResultActions
+                className={`lt-share-actions ${styles.resultActions}`}
+              >
                 <Button
                   type="button"
                   variant="default"
                   size="sm"
+                  className={styles.primaryAction}
                   disabled={!calculated}
                   data-copied={zonesCopyState === "copied" ? "" : undefined}
                   data-failed={zonesCopyState === "failed" ? "" : undefined}
@@ -1394,6 +1397,7 @@ export function LactateThresholdCalculatorClient() {
                   type="button"
                   variant="outline"
                   size="sm"
+                  className={styles.secondaryAction}
                   disabled={!calculated}
                   data-copied={linkCopyState === "copied" ? "" : undefined}
                   data-failed={linkCopyState === "failed" ? "" : undefined}
@@ -1414,6 +1418,7 @@ export function LactateThresholdCalculatorClient() {
                   type="button"
                   variant="outline"
                   size="sm"
+                  className={styles.secondaryAction}
                   disabled={!calculated}
                   onClick={onPrint}
                 >

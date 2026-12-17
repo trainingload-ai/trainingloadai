@@ -1,4 +1,6 @@
+import { ArrowRight } from "lucide-react";
 import { ScrollableRegion } from "@/components/ScrollableRegion";
+import { ToolIntroToggle } from "@/components/ToolIntroToggle";
 import { i18n } from "@/lib/i18n";
 import { ToolFaqList, ToolFaqItem } from "@/components/ToolPageLayout";
 import type { Metadata } from "next";
@@ -184,6 +186,10 @@ export default async function LactateThresholdCalculatorPage({
     locale: lang,
     namespace: "commonLinks",
   });
+  const tIntro = await getTranslations({
+    locale: lang,
+    namespace: "toolIntro",
+  });
   const t = await getTranslations({
     locale: lang,
     namespace: "lactateThresholdCalculator.jsonLd",
@@ -305,7 +311,14 @@ export default async function LactateThresholdCalculatorPage({
         <div className={styles.stack}>
           <header className={styles.header}>
             <h1 className={styles.heroTitle}>{tPage("title")}</h1>
-            <p className={styles.heroSubtitle}>{tPage("subtitle")}</p>
+            <ToolIntroToggle
+              align="center"
+              className={styles.heroSubtitle}
+              expandLabel={tIntro("expand")}
+              collapseLabel={tIntro("collapse")}
+            >
+              {tPage("subtitle")}
+            </ToolIntroToggle>
           </header>
 
           <LactateThresholdCalculatorClient />
@@ -553,7 +566,8 @@ export default async function LactateThresholdCalculatorPage({
                   }}
                   className={styles.relatedLink}
                 >
-                  {label}
+                  <span>{label}</span>
+                  <ArrowRight className="size-4 shrink-0" aria-hidden="true" />
                 </TrackedLink>
               ))}
             </div>
