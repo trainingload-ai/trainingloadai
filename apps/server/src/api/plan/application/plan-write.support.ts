@@ -1088,6 +1088,7 @@ export class PlanWriteSupport {
             id: true,
             userId: true,
             planId: true,
+            origin: true,
             status: true,
             scheduledDate: true,
           },
@@ -1296,6 +1297,14 @@ export class PlanWriteSupport {
       }
 
       await this.assertWorkoutHasNoActivityLink(workoutId, tx);
+      this.workoutMutability.assertMutable(
+        await this.workoutMutabilityInput(
+          userId,
+          { ...workout, links: [], plan: { status: 'ACTIVE' } },
+          tx,
+        ),
+        'SCHEDULE',
+      );
       await this.assertNewWorkoutMutable(
         userId,
         plan,

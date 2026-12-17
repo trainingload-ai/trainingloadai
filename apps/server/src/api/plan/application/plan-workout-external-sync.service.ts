@@ -50,6 +50,7 @@ import {
   WORKOUT_DELIVERY_POLICY,
   type WorkoutDeliveryPolicyPort,
 } from './workout-delivery-policy.port';
+import { workoutOriginCapabilities } from './plan-workout-mutability.policy';
 
 export const EXTERNAL_SYNC_WINDOW_DAYS = 7;
 const MAX_LINEAGE_HOPS = 16;
@@ -75,6 +76,7 @@ function isHardUnsupportedErrorCode(code: string | null | undefined): boolean {
 type WorkoutRow = {
   id: string;
   userId: string;
+  origin?: string | null;
   revision?: number;
   status: string;
   sportType: string;
@@ -354,6 +356,7 @@ export class PlanWorkoutExternalSyncService {
         mapping,
         syncState,
         workout: targetContext,
+        workoutOrigin: workout.origin ?? null,
         workoutRevision: workout.revision ?? null,
         lineageIds,
         windowEligibility,
@@ -387,6 +390,13 @@ export class PlanWorkoutExternalSyncService {
     }
 
     const workout = await this.loadOwnedWorkout(userId, workoutId);
+    if (!workoutOriginCapabilities(workout.origin, 'TRAININGLOAD').canDeliver) {
+      throw new BadRequestException({
+        code: 'WORKOUT_READ_ONLY_ORIGIN',
+        message:
+          'WORKOUT_READ_ONLY_ORIGIN: External-origin workouts cannot be synced from TrainingLoad; manage delivery from their source.',
+      });
+    }
     const hasActiveActivityLink =
       Array.isArray(workout.links) && workout.links.length > 0;
     if (workout.status !== 'PLANNED' || hasActiveActivityLink) {
@@ -585,6 +595,7 @@ export class PlanWorkoutExternalSyncService {
       select: {
         id: true,
         userId: true,
+        origin: true,
         revision: true,
         status: true,
         sportType: true,
@@ -802,6 +813,7 @@ export class PlanWorkoutExternalSyncService {
     mapping: PlanWorkoutExternalMapping | null;
     syncState: PlanSyncStateRow | null;
     workout: PlanWorkoutSyncTargetContext;
+    workoutOrigin?: string | null;
     workoutRevision?: number | null;
     lineageIds?: string[];
     windowEligibility: PlanWorkoutExternalSyncWindowEligibility;
@@ -813,6 +825,7 @@ export class PlanWorkoutExternalSyncService {
       mapping,
       syncState,
       workout,
+      workoutOrigin,
       workoutRevision,
       lineageIds,
       windowEligibility,
@@ -835,6 +848,22 @@ export class PlanWorkoutExternalSyncService {
           syncState?.lastErrorCode ??
           'CONNECTION_INVALID',
         errorMessage: sanitizeErrorMessage(connection.lastError),
+      };
+    }
+
+    // 1a. External-origin workouts are read-only for in-app manual push.
+    if (!workoutOriginCapabilities(workoutOrigin, 'TRAININGLOAD').canDeliver) {
+      const hasSyncedMapping = Boolean(
+        mapping && !mapping.remoteDeletedAt && mapping.syncState === 'SYNCED',
+      );
+      return {
+        provider,
+        status: hasSyncedMapping ? 'SYNCED' : 'NOT_SYNCED',
+        canSync: false,
+        deliveryQuality: null,
+        lastSyncedAt,
+        errorCode: 'WORKOUT_READ_ONLY_ORIGIN',
+        errorMessage: null,
       };
     }
 
