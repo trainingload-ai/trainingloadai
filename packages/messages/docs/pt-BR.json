@@ -17195,5 +17195,83 @@
   "toolIntro": {
     "expand": "Ler mais",
     "collapse": "Mostrar menos"
+  },
+  "tcxToFit": {
+    "ecosystemHint": "Garmin · Strava · Polar · Coros · Zepp",
+    "trySample": "Testar TCX de exemplo",
+    "convertingFile": "Convertendo para FIT 2.0…",
+    "readyTitle": "Arquivo FIT pronto",
+    "readySubtitle": "{filename} · {size}",
+    "cleanedNotice": "{count, plural, one {# entrada irregular limpa} other {# entradas irregulares limpas}} automaticamente.",
+    "syntheticNotice": "Timestamps ajustados por inclinação gerados em {pace} /km.",
+    "kpi": {
+      "sport": "Esporte",
+      "distance": "Distância",
+      "duration": "Duração",
+      "ascent": "Elevação +"
+    },
+    "sports": {
+      "running": "Corrida",
+      "trail_running": "Corrida de Trilha",
+      "cycling": "Ciclismo",
+      "swimming": "Natação",
+      "walking": "Caminhada",
+      "hiking": "Trilha",
+      "other": "Atividade"
+    },
+    "chipsLabel": "Dados preservados",
+    "chips": {
+      "gps": "GPS {points} pts",
+      "heartRate": "Frequência cardíaca",
+      "cadence": "Cadência",
+      "power": "Potência",
+      "laps": "{count, plural, one {# volta} other {# voltas}}"
+    },
+    "actions": {
+      "downloadFit": "Baixar arquivo .fit",
+      "preview3d": "Visualizar no Visualizador FIT 3D",
+      "openingViewer": "Abrindo visualizador 3D…",
+      "convertAnother": "Converter outro arquivo",
+      "adjustPace": "Ajustar ritmo"
+    },
+    "wrongFormat": {
+      "gpxTitle": "Este arquivo parece ser GPX, não TCX",
+      "gpxBody": "Converta trilhas GPX direto para Garmin FIT com ritmo ajustado por inclinação no nosso conversor GPX para FIT.",
+      "gpxAction": "Abrir conversor GPX para FIT",
+      "fitTitle": "Este arquivo já está no formato Garmin FIT",
+      "fitBody": "Não precisa converter — abra direto no Visualizador FIT 3D para conferir voltas, gráficos e relevo.",
+      "fitAction": "Abrir no Visualizador FIT 3D"
+    },
+    "errors": {
+      "tooLarge": "Este arquivo excede o limite de 16 MB. Tente um arquivo .tcx menor.",
+      "emptyOrInvalid": "Não foi possível ler pontos de trajeto válidos. Verifique se é uma exportação .tcx válida de Garmin, Strava, Polar, Coros ou Zepp.",
+      "convertFailed": "Não foi possível gerar o arquivo FIT a partir deste TCX."
+    },
+    "timeless": {
+      "timelessNoticeTitle": "TCX sem timestamps válidos detectado",
+      "timelessNoticeBody": "Os timestamps estão ausentes ou fora de ordem — calcularemos tempos realistas ajustados por inclinação para gerar um arquivo FIT 2.0 válido.",
+      "paceLabel": "Ritmo alvo no plano",
+      "paceHint": "Opcional. Usado para estimar tempos realistas em subidas e descidas (2:30–20:00 /km).",
+      "paceUnitLabel": "Unidade de ritmo",
+      "unitKm": "/km",
+      "unitMi": "/mi",
+      "presetsLabel": "Ritmos rápidos",
+      "estimatedDuration": "Tempo est. {duration}",
+      "invalidPace": "Digite um ritmo M:SS entre {min} e {max}."
+    },
+    "promo": {
+      "text": "Quer acompanhar carga de treino, condicionamento e análise com IA?",
+      "cta": "Importar no Trainingload.ai"
+    },
+    "trust": {
+      "privacy": {
+        "title": "Conversão TCX 100% local — sem envio de arquivos",
+        "body": "Seu arquivo .tcx é lido e convertido para Garmin FIT 2.0 totalmente no navegador. Trajeto GPS, frequência cardíaca, potência e voltas nunca saem do dispositivo."
+      },
+      "fidelity": {
+        "title": "Todos os sensores preservados e prévia 3D",
+        "body": "Mantém GPS, altimetria, frequência cardíaca, cadência, potência e voltas, corrige exportações irregulares e abre direto no visualizador FIT 3D."
+      }
+    }
   }
 }

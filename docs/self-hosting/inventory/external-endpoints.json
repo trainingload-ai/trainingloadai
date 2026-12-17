@@ -778,7 +778,7 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/fit-file-viewer/client.tsx",
-          "line": 846
+          "line": 888
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/fit-file-viewer/page.tsx",
@@ -1231,7 +1231,7 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/fit-file-viewer/client.tsx",
-          "line": 833
+          "line": 875
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/fit-file-viewer/page.tsx",
@@ -3231,6 +3231,20 @@
     },
     {
       "host": "www.garmin.com",
+      "url": "http://www.garmin.com/xmlschemas/ActivityExtension/v2",
+      "references": [
+        {
+          "file": "apps/docs/src/lib/tcx-to-fit.ts",
+          "line": 1461
+        }
+      ],
+      "capability": "web-asset-or-tooling",
+      "owners": [
+        "apps"
+      ]
+    },
+    {
+      "host": "www.garmin.com",
       "url": "http://www.garmin.com/xmlschemas/GpxExtensions/v3",
       "references": [
         {
@@ -3262,6 +3276,20 @@
         {
           "file": "apps/docs/src/lib/gpx-combiner.ts",
           "line": 1039
+        }
+      ],
+      "capability": "web-asset-or-tooling",
+      "owners": [
+        "apps"
+      ]
+    },
+    {
+      "host": "www.garmin.com",
+      "url": "http://www.garmin.com/xmlschemas/TrainingCenterDatabase/v2",
+      "references": [
+        {
+          "file": "apps/docs/src/lib/tcx-to-fit.ts",
+          "line": 1461
         }
       ],
       "capability": "web-asset-or-tooling",
