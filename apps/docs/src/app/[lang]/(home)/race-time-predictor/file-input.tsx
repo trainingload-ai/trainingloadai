@@ -1,12 +1,10 @@
 "use client";
 
-import { ToolChoiceGroup } from "@/components/ToolChoiceGroup";
-
-import { ToolActionButton } from "@/components/ToolActionButton";
-
 import { useEffect, useRef, useState } from "react";
-import { Loader2 } from "lucide-react";
+import { ChevronDown, Loader2 } from "lucide-react";
 import { useTranslations } from "next-intl";
+import { ToolActionButton } from "@/components/ToolActionButton";
+import { ToolChoiceGroup } from "@/components/ToolChoiceGroup";
 import { ToolFileDropzone } from "@/components/ToolClientControls";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -27,6 +25,7 @@ export function RaceFileInput({
   onReset: () => void;
 }) {
   const t = useTranslations("raceTimePredictor.client.file");
+  const tClient = useTranslations("raceTimePredictor.client");
   const [file, setFile] = useState<File | null>(null);
   const [records, setRecords] = useState<ThresholdRecord[]>([]);
   const [windows, setWindows] = useState<RaceActivityWindow[]>([]);
@@ -139,7 +138,7 @@ export function RaceFileInput({
           <ToolChoiceGroup
             value={selected}
             onValueChange={(next) => {
-              const window = windows.find((window) => window.key === next);
+              const window = windows.find((item) => item.key === next);
               if (window) choose(window);
             }}
             label={t("window")}
@@ -152,35 +151,41 @@ export function RaceFileInput({
         </fieldset>
       ) : null}
       {records.length > 0 ? (
-        <>
-          <div className={styles.timeGrid}>
-            <div className={styles.field}>
-              <Label htmlFor="race-file-start">{t("start")}</Label>
-              <Input
-                id="race-file-start"
-                inputMode="decimal"
-                value={start}
-                onChange={(event) => setStart(event.target.value)}
-              />
+        <details className={styles.disclosure}>
+          <summary className={styles.disclosureSummary}>
+            <ChevronDown className={styles.disclosureChevron} aria-hidden="true" />
+            <span>{tClient("fileAdjustToggle")}</span>
+          </summary>
+          <div className={styles.disclosureBody}>
+            <div className={styles.paceGrid}>
+              <div className={styles.field}>
+                <Label htmlFor="race-file-start">{t("start")}</Label>
+                <Input
+                  id="race-file-start"
+                  inputMode="decimal"
+                  value={start}
+                  onChange={(event) => setStart(event.target.value)}
+                />
+              </div>
+              <div className={styles.field}>
+                <Label htmlFor="race-file-end">{t("end")}</Label>
+                <Input
+                  id="race-file-end"
+                  inputMode="decimal"
+                  value={end}
+                  onChange={(event) => setEnd(event.target.value)}
+                />
+              </div>
             </div>
-            <div className={styles.field}>
-              <Label htmlFor="race-file-end">{t("end")}</Label>
-              <Input
-                id="race-file-end"
-                inputMode="decimal"
-                value={end}
-                onChange={(event) => setEnd(event.target.value)}
-              />
-            </div>
+            <ToolActionButton
+              intent="primary"
+              type="button"
+              onClick={useManualWindow}
+            >
+              {t("useWindow")}
+            </ToolActionButton>
           </div>
-          <ToolActionButton
-            intent="primary"
-            type="button"
-            onClick={useManualWindow}
-          >
-            {t("useWindow")}
-          </ToolActionButton>
-        </>
+        </details>
       ) : null}
       {error ? (
         <p role="alert" className={styles.alert}>

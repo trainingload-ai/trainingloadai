@@ -16158,7 +16158,90 @@
           "file": "Questo tratto mostra ciò che hai corso in allenamento. Se non stavi gareggiando o correndo al massimo, il calcolatore non stima quanto più veloce saresti potuto andare.",
           "learn": "Come interpretare queste stime"
         }
-      }
+      },
+      "tabs": {
+        "manual": "Inserisci tempo",
+        "file": "Carica file",
+        "fileExt": "(.fit/.gpx/.tcx)"
+      },
+      "quickPresets": {
+        "label": "Esempi rapidi",
+        "half_145": "Mezza 1:45 → Maratona",
+        "tenk_50": "10K · 50:00",
+        "fivek_22": "5K · 22:00"
+      },
+      "inlinePace": {
+        "label": "Passo medio",
+        "editAction": "Modifica passo",
+        "doneAction": "Fatto",
+        "editHint": "Inserisci il passo per calcolare il tempo"
+      },
+      "endurance": {
+        "label": "Volume settimanale",
+        "tiers": {
+          "light": {
+            "title": "Leggero",
+            "volumeKm": "<30 km/sett",
+            "volumeMi": "<20 mi/sett",
+            "note": "Un volume settimanale ridotto aumenta la fatica sulle lunghe distanze: stima maratona più prudente."
+          },
+          "standard": {
+            "title": "Standard",
+            "volumeKm": "40–60 km/sett",
+            "volumeMi": "25–37 mi/sett",
+            "note": "Curva di resistenza bilanciata per una preparazione tipica da 40–60 km a settimana."
+          },
+          "high": {
+            "title": "Alto",
+            "volumeKm": "70+ km/sett",
+            "volumeMi": "45+ mi/sett",
+            "note": "Elevata tenuta aerobica per mantenere il passo nel finale di maratona, vicina al VDOT ottimale."
+          }
+        },
+        "why": "La conversione dalla mezza alla maratona dipende dal volume settimanale di resistenza, non solo dalla velocità."
+      },
+      "range": {
+        "label": "Intervallo realistico",
+        "ideal": "Ideale",
+        "expected": "Atteso",
+        "conservative": "Prudente"
+      },
+      "trainingPaces": {
+        "title": "Ritmi di allenamento",
+        "toggle": "Anteprima 4 zone",
+        "zones": {
+          "E": {
+            "code": "E",
+            "name": "Facile",
+            "hint": "Base aerobica e recupero"
+          },
+          "M": {
+            "code": "M",
+            "name": "Maratona",
+            "hint": "Ritmo gara maratona"
+          },
+          "T": {
+            "code": "T",
+            "name": "Soglia",
+            "hint": "Passo sostenuto e controllato"
+          },
+          "I": {
+            "code": "I",
+            "name": "Ripetute",
+            "hint": "Stimolo VO2max"
+          }
+        }
+      },
+      "actions": {
+        "paceBand": "Crea braccialetto passo",
+        "paceBandRow": "Braccialetto",
+        "paceBandRowAria": "Crea braccialetto passo per {race}",
+        "copyPredictions": "Copia previsioni",
+        "copiedPredictions": "Previsioni copiate",
+        "copyShareLink": "Copia link"
+      },
+      "customTargetToggle": "Aggiungi distanza obiettivo personalizzata",
+      "fileAdjustToggle": "Rifinisci intervallo"
     }
   },
   "calculatorProduct": {
