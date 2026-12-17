@@ -4144,6 +4144,12 @@ Read only. Preview add, move, update, or delete using typed workout IDs and revi
         "type": "string"
       }
     },
+    "warnings": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
     "delivery": {
       "type": "string",
       "enum": [
@@ -4336,6 +4342,12 @@ Read only. Preview add, move, update, or delete using typed workout IDs and revi
                 "items": {
                   "type": "string"
                 }
+              },
+              "warnings": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
               }
             },
             "required": [
@@ -4346,7 +4358,8 @@ Read only. Preview add, move, update, or delete using typed workout IDs and revi
               "after",
               "calendarValid",
               "canSubmit",
-              "blockers"
+              "blockers",
+              "warnings"
             ],
             "additionalProperties": false
           },
@@ -4614,6 +4627,7 @@ Read only. Preview add, move, update, or delete using typed workout IDs and revi
     "calendarValid",
     "canSubmit",
     "blockers",
+    "warnings",
     "delivery",
     "limitations",
     "nextStep",
