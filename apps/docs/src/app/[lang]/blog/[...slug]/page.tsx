@@ -13,6 +13,7 @@ import Link from "next/link";
 import { ChevronLeft } from "lucide-react";
 import type { Metadata } from "next";
 import { HOME_OPEN_GRAPH_IMAGE_PATH } from "@/lib/social-metadata";
+import { rssFeedAlternates } from "@/lib/rss";
 import { ScrollableRegion } from "@/components/ScrollableRegion";
 import { JsonLd } from "@/components/JsonLd";
 import { ClientMessages } from "@/components/ClientMessages";
@@ -97,6 +98,7 @@ export async function generateMetadata(props: {
     alternates: {
       canonical: url,
       languages: blogAlternatesForSlug(siteUrl, params.slug),
+      types: rssFeedAlternates(siteUrl),
     },
     openGraph: {
       title: resolvedTitle,

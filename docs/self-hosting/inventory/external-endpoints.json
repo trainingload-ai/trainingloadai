@@ -380,7 +380,7 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/page.tsx",
-          "line": 168
+          "line": 170
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/plan/page.tsx",
@@ -1303,7 +1303,7 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/page.tsx",
-          "line": 250
+          "line": 252
         },
         {
           "file": "apps/docs/src/components/CustomHeader.tsx",
@@ -2477,6 +2477,20 @@
       ]
     },
     {
+      "host": "purl.org",
+      "url": "http://purl.org/dc/elements/1.1/",
+      "references": [
+        {
+          "file": "apps/docs/src/lib/rss.ts",
+          "line": 387
+        }
+      ],
+      "capability": "web-asset-or-tooling",
+      "owners": [
+        "apps"
+      ]
+    },
+    {
       "host": "runalyze.com",
       "url": "https://runalyze.com/help/article/vo2max",
       "references": [
@@ -2540,15 +2554,15 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/blog/[...slug]/page.tsx",
-          "line": 288
+          "line": 290
         },
         {
           "file": "apps/docs/src/app/[lang]/blog/[...slug]/page.tsx",
-          "line": 469
+          "line": 471
         },
         {
           "file": "apps/docs/src/app/[lang]/blog/[...slug]/page.tsx",
-          "line": 486
+          "line": 488
         },
         {
           "file": "apps/docs/src/app/[lang]/docs/[[...slug]]/page.tsx",
@@ -2613,6 +2627,20 @@
         {
           "file": "apps/docs/src/components/page-actions.tsx",
           "line": 146
+        }
+      ],
+      "capability": "web-asset-or-tooling",
+      "owners": [
+        "apps"
+      ]
+    },
+    {
+      "host": "search.yahoo.com",
+      "url": "http://search.yahoo.com/mrss/",
+      "references": [
+        {
+          "file": "apps/docs/src/lib/rss.ts",
+          "line": 387
         }
       ],
       "capability": "web-asset-or-tooling",
@@ -3908,11 +3936,11 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/page.tsx",
-          "line": 114
+          "line": 115
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/page.tsx",
-          "line": 164
+          "line": 166
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/plan/page.tsx",
@@ -4128,11 +4156,11 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/blog/[...slug]/page.tsx",
-          "line": 42
+          "line": 43
         },
         {
           "file": "apps/docs/src/app/[lang]/blog/page.tsx",
-          "line": 49
+          "line": 50
         },
         {
           "file": "apps/docs/src/app/[lang]/docs/[[...slug]]/page.tsx",
@@ -4140,7 +4168,7 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/layout.tsx",
-          "line": 45
+          "line": 46
         },
         {
           "file": "apps/docs/src/app/api/docs-markdown/[lang]/[[...slug]]/route.ts",
@@ -4193,6 +4221,10 @@
         {
           "file": "apps/docs/src/lib/product-release-metadata.ts",
           "line": 19
+        },
+        {
+          "file": "apps/docs/src/lib/rss.ts",
+          "line": 7
         }
       ],
       "capability": "product-internal",
@@ -4441,6 +4473,20 @@
         {
           "file": "apps/docs/src/lib/gpx-combiner.ts",
           "line": 172
+        }
+      ],
+      "capability": "web-asset-or-tooling",
+      "owners": [
+        "apps"
+      ]
+    },
+    {
+      "host": "www.w3.org",
+      "url": "http://www.w3.org/2005/Atom",
+      "references": [
+        {
+          "file": "apps/docs/src/lib/rss.ts",
+          "line": 387
         }
       ],
       "capability": "web-asset-or-tooling",

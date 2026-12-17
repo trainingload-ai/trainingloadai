@@ -12,6 +12,7 @@ import { ArrowUpRight } from "lucide-react";
 import { localePrefix, withLocalePath } from "@/lib/locale-url";
 import { dateLocale, openGraphLocale, schemaLanguage } from "@/lib/seo-schema";
 import { i18n } from "@/lib/i18n";
+import { rssFeedAlternates } from "@/lib/rss";
 
 const OPTIMIZED_IMAGE_HOSTS = new Set([
   "pbs.twimg.com",
@@ -55,6 +56,7 @@ export async function generateMetadata({
     alternates: {
       canonical: `${siteUrl}${prefix}/blog`,
       languages: blogIndexAlternates(siteUrl),
+      types: rssFeedAlternates(siteUrl),
     },
     openGraph: {
       title: t("title"),

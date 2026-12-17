@@ -687,6 +687,29 @@ describe("locale proxy", () => {
     );
   });
 
+  it("serves /rss.xml directly without locale redirect or X-Robots-Tag noindex", () => {
+    for (const cookie of [
+      undefined,
+      "NEXT_LOCALE=zh",
+      "NEXT_LOCALE=ja",
+      "NEXT_LOCALE=de",
+    ]) {
+      const response = proxy(
+        new NextRequest(
+          "https://www.trainingload.ai/rss.xml",
+          cookie ? { headers: { cookie } } : undefined,
+        ),
+        event,
+      ) as Response;
+
+      expect(response.status).toBe(200);
+      expect(response.headers.get("x-middleware-next")).toBe("1");
+      expect(response.headers.get("location")).toBeNull();
+      expect(response.headers.get("x-middleware-rewrite")).toBeNull();
+      expect(response.headers.get("x-robots-tag")).toBeNull();
+    }
+  });
+
   it("serves /running-times/3-mile in English with HTTP 200 rewrite despite a non-English NEXT_LOCALE cookie", () => {
     for (const locale of ["zh", "ja", "de"]) {
       const response = proxy(

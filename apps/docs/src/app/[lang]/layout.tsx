@@ -24,6 +24,7 @@ import { homeOpenGraphImage, homeTwitterImage } from "@/lib/social-metadata";
 import { isDocsTelemetryEnabled } from "@/lib/telemetry-config.mjs";
 import { selectClientMessages } from "@/lib/client-messages";
 import { getDocsFontVariables } from "@/lib/docs-fonts";
+import { rssFeedAlternates } from "@/lib/rss";
 
 /**
  * SEO 核心策略：
@@ -59,6 +60,7 @@ export async function generateMetadata({
     metadataBase: new URL(siteUrl),
     alternates: {
       languages: absoluteAlternatesForLocales(siteUrl, "/", SEO_INDEXED_LANGUAGES),
+      types: rssFeedAlternates(siteUrl),
     },
     openGraph: {
       type: "website",

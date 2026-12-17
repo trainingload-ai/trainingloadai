@@ -51,6 +51,7 @@ import {
   homeOpenGraphImage,
   homeTwitterImage,
 } from "@/lib/social-metadata";
+import { rssFeedAlternates } from "@/lib/rss";
 import { newUserGiftValues } from "@/lib/offer-content";
 import { IOS_APP_STORE_URL } from "@/lib/app-links";
 import { publicDemoDestination } from "@/lib/public-demo-url";
@@ -145,6 +146,7 @@ export async function generateMetadata({
     alternates: {
       canonical: pageUrl,
       languages: absoluteAlternatesForPath(siteUrl, "/"),
+      types: rssFeedAlternates(siteUrl),
     },
   };
 }
