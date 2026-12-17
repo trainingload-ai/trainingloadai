@@ -7,6 +7,32 @@ Under each date, use level-three headings for language tags (such as en and zh-H
 Write short paragraphs or flat bullet lists about user-visible changes.
 -->
 
+## 2026-12-17
+
+### en
+
+Version 1.4.3.
+
+- **Faster Calendar first load**: Eliminated the brief blank pause when opening **Calendar**, showing the schedule layout right away while training load data finishes loading smoothly in the background.
+- **Mobile Web experience upgrade**: Upgraded profile editing on phones so height, weight, and fitness metrics save reliably, with scrollable scale pickers for height and weight, live heart rate zone previews when switching models, numbered 1–4 training load priority reordering, and a default pool length setting under **Swimming**. Also improved mobile activity management with instant list updates after deletion and long-press delete confirmation, smoother horizontal tab swiping on **Activity Detail** without jumping back to the top, zoom-free text inputs, clearer duration unit formatting on **Overview**, and dark mode color fixes.
+- **Sync and service reliability**: Improved **Garmin** sync and background task reliability, fixed edge cases in cycling fitness and peak pace calculations, and made browsing activities and reviews in the **Public Demo** more stable.
+- **3D route & poster studio in FIT File Viewer**: Added an interactive 3D terrain route view and shareable poster studio to the **FIT File Viewer**, with **Indigo Relief** and **Monochrome Ink** visual themes plus a built-in Tour du Mont-Blanc 170K sample route to explore right away.
+- **Smarter GPX / TCX to FIT conversion**: Upgraded the **GPX to FIT** and **TCX to FIT** converters to estimate realistic timestamps using grade-adjusted pacing for courses without timestamps, convert files automatically on selection, and open results directly in the 3D **FIT File Viewer**.
+- **Upgraded endurance calculators & unified design**: Redesigned the **Running Pace Calculator**, **Race Time Predictor**, and **Lactate Threshold Calculator** (with instant calculations, endurance calibration, and switchable 5-zone / 3-zone views), and unified the look and controls across all 19 free endurance tools.
+- **English blog RSS feed**: Added an RSS feed (`/rss.xml`) for the English blog so readers can follow new training guides in their favorite RSS reader.
+
+### zh-Hans
+
+1.4.3 版本更新。
+
+- **日历首屏加载优化**：打开**日历**时立即呈现日程界面，消除加载过渡中的短暂停白，并在后台平滑补全训练负荷数据，首屏打开更快。
+- **手机端网页全链路体验升级**：优化移动端**个人资料**体验——个人数据与体能指标现在能稳定保存，新增身高/体重刻度尺与生理指标底部选择器，切换心率模型时可实时预览各区间明细，训练负荷计算优先级支持 1–4 顺序编号与重排，**游泳**页签补齐默认泳池长度设置。同时改进活动管理与浏览体验：删除训练记录后列表即时同步并支持长按确认，**活动详情**页签横滑切换顺畅不跳回顶部，输入框不再触发手机自动放大，并修复了**概览**页时长单位排版与深色模式配色。
+- **第三方同步与后台稳定性提升**：提升 **Garmin** 数据同步与后台任务稳定性，修复骑行体能估算与峰值配速计算的边界异常，并提升**公开体验版**浏览活动与查看点评时的稳定性。
+- **FIT 文件查看器 3D 地形路线与分享海报工作室**：**FIT 文件查看器**新增交互式 3D 地形路线预览与分享海报生成功能，提供**深蓝山影**与**黑白墨线**双视觉主题，并内置环勃朗峰 170 公里示例赛段方便直接体验。
+- **GPX / TCX 转 FIT 工具升级**：支持为无时间戳的路线文件按坡度自动估算配速并补全时间，选择文件后自动完成转换，并可一键直达 **FIT 文件查看器**查看 3D 路线。
+- **跑步计算器全面升级与全站工具视觉统一**：全面升级**跑步配速计算器**、**完赛时间预测器**与**乳酸阈值计算器**（支持即时联动计算、耐力校准与 5 区间 / 3 区间切换），并将全站 19 个免费耐力工具统一为清爽一致的界面风格。
+- **英文博客支持 RSS 订阅**：英文博客新增 RSS 订阅源（`/rss.xml`），方便在各类 RSS 阅读器中及时跟进最新训练文章。
+
 ## 2026-12-15
 
 ### en
