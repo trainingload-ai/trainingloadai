@@ -125,8 +125,9 @@ describe('workoutImmutabilityReason', () => {
     );
   });
 
-  it('enforces workout origin ownership for EXTERNAL_AI callers while keeping TRAININGLOAD callers unrestricted', () => {
+  it('enforces symmetric workout origin ownership across TRAININGLOAD and EXTERNAL_AI callers', () => {
     const policy = new PlanWorkoutMutabilityPolicy();
+    // EXTERNAL_AI caller: read-only on TRAININGLOAD and THIRD_PARTY (all mutations including DELETE)
     expect(
       policy.reason(
         {
@@ -135,6 +136,16 @@ describe('workoutImmutabilityReason', () => {
           actorOrigin: 'EXTERNAL_AI',
         },
         'PRESCRIPTION',
+      ),
+    ).toBe('WORKOUT_READ_ONLY_ORIGIN');
+    expect(
+      policy.reason(
+        {
+          ...mutableBase,
+          workoutOrigin: 'TRAININGLOAD',
+          actorOrigin: 'EXTERNAL_AI',
+        },
+        'DELETE',
       ),
     ).toBe('WORKOUT_READ_ONLY_ORIGIN');
     expect(
@@ -151,16 +162,6 @@ describe('workoutImmutabilityReason', () => {
       policy.reason(
         {
           ...mutableBase,
-          workoutOrigin: 'TRAININGLOAD',
-          actorOrigin: 'EXTERNAL_AI',
-        },
-        'STATUS',
-      ),
-    ).toBe('WORKOUT_READ_ONLY_ORIGIN');
-    expect(
-      policy.reason(
-        {
-          ...mutableBase,
           workoutOrigin: 'EXTERNAL_AI',
           actorOrigin: 'EXTERNAL_AI',
         },
@@ -172,10 +173,54 @@ describe('workoutImmutabilityReason', () => {
         {
           ...mutableBase,
           workoutOrigin: 'EXTERNAL_AI',
-          actorOrigin: 'TRAININGLOAD',
+          actorOrigin: 'EXTERNAL_AI',
         },
         'DELETE',
       ),
     ).toBeNull();
+
+    // Internal TRAININGLOAD caller (Web/Mobile): read + delete ONLY on EXTERNAL_AI & THIRD_PARTY
+    for (const origin of ['EXTERNAL_AI', 'THIRD_PARTY'] as const) {
+      expect(
+        policy.reason(
+          {
+            ...mutableBase,
+            workoutOrigin: origin,
+            actorOrigin: 'TRAININGLOAD',
+          },
+          'PRESCRIPTION',
+        ),
+      ).toBe('WORKOUT_READ_ONLY_ORIGIN');
+      expect(
+        policy.reason(
+          {
+            ...mutableBase,
+            workoutOrigin: origin,
+            actorOrigin: 'TRAININGLOAD',
+          },
+          'SCHEDULE',
+        ),
+      ).toBe('WORKOUT_READ_ONLY_ORIGIN');
+      expect(
+        policy.reason(
+          {
+            ...mutableBase,
+            workoutOrigin: origin,
+            actorOrigin: 'TRAININGLOAD',
+          },
+          'STATUS',
+        ),
+      ).toBe('WORKOUT_READ_ONLY_ORIGIN');
+      expect(
+        policy.reason(
+          {
+            ...mutableBase,
+            workoutOrigin: origin,
+            actorOrigin: 'TRAININGLOAD',
+          },
+          'DELETE',
+        ),
+      ).toBeNull();
+    }
   });
 });

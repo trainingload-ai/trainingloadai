@@ -1867,7 +1867,7 @@ export class PlanStartService {
         id: { in: edits.flatMap((edit) => edit.workoutId ? [edit.workoutId] : []) },
       },
       select: {
-        id: true, revision: true, status: true, scheduledDate: true,
+        id: true, revision: true, origin: true, status: true, scheduledDate: true,
         _count: { select: { links: { where: { unlinkedAt: null } } } },
       },
     });
@@ -1885,6 +1885,7 @@ export class PlanStartService {
           : row && workoutImmutabilityReason({
             planStatus: plan.status, workoutStatus: row.status, scheduledDateYmd: ymd(row.scheduledDate),
             athleteTodayYmd: today, activeActivityLinkCount: row._count.links,
+            workoutOrigin: row.origin,
             pendingSupersessionYmd: replacement,
           });
       if (reason) {

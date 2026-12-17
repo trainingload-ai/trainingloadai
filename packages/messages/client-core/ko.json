@@ -3791,6 +3791,12 @@
       "askCoach": "AI에 요청",
       "cancelSelection": "선택 취소",
       "dayMenuTrigger": "{date}에 추가"
+    },
+    "workoutOrigin": {
+      "externalAi": "외부 AI",
+      "thirdParty": "타사 동기화",
+      "externalAiReadOnlyHint": "외부 AI가 생성함 · TrainingLoad에서는 보기 및 삭제만 가능합니다",
+      "thirdPartyReadOnlyHint": "타사 플랫폼에서 동기화됨 · TrainingLoad에서는 보기 및 삭제만 가능합니다"
     }
   },
   "NewUserDialog": {

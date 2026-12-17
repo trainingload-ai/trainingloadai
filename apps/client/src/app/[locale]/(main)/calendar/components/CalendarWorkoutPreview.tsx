@@ -16,6 +16,7 @@ import type { Activity } from "@/api/activities";
 import { primaryWorkoutActivity } from "./calendar-workout-session";
 import { CalendarWorkoutComparison } from "./CalendarWorkoutComparison";
 import type { PlanWorkout } from "@/api/plans";
+import { isReadOnlyWorkoutOrigin } from "./calendar-move-model";
 import { buildWorkoutListNotes } from "@/components/plan/detail/plan-detail-utils";
 import { WorkoutMiniChart } from "@/components/plan/mobile-plan-workout-row";
 import {
@@ -104,8 +105,11 @@ export function CalendarWorkoutPreview({
   draggable?: boolean;
 }) {
   const locale = useLocale();
+  const tCalendar = useTranslations("CalendarExperience");
   const tStrength = useTranslations("WorkoutEditor.strength.preview");
   const zh = locale.startsWith("zh");
+  const isReadOnlyOrigin = isReadOnlyWorkoutOrigin(workout);
+  const effectiveDraggable = draggable && !isReadOnlyOrigin;
   const sport = getSportVisualMeta(workout, zh);
 
   const durationSeconds =
@@ -189,7 +193,7 @@ export function CalendarWorkoutPreview({
           className={cn(
             "relative inline-flex size-5 shrink-0 items-center justify-center rounded @max-[84px]/calendar-card:size-4",
             "bg-foreground/5",
-            draggable && "cursor-grab active:cursor-grabbing",
+            effectiveDraggable && "cursor-grab active:cursor-grabbing",
           )}
           aria-hidden="true"
         >
@@ -197,10 +201,10 @@ export function CalendarWorkoutPreview({
             icon={sport.icon}
             className={cn(
               "size-3 transition-opacity",
-              draggable && "group-hover/workout:opacity-0",
+              effectiveDraggable && "group-hover/workout:opacity-0",
             )}
           />
-          {draggable ? (
+          {effectiveDraggable ? (
             <HugeIcon icon={DragDropVerticalIcon} className="absolute size-3.5 text-foreground/80 opacity-0 transition-opacity group-hover/workout:opacity-100" />
           ) : null}
         </span>
@@ -224,6 +228,17 @@ export function CalendarWorkoutPreview({
           </span>
         ) : null}
       </div>
+
+      {isReadOnlyOrigin ? (
+        <span
+          data-workout-origin={workout.origin}
+          className="inline-flex w-fit max-w-full shrink-0 items-center truncate rounded-badge bg-muted px-2 py-0 text-caption font-medium text-muted-foreground"
+        >
+          {workout.origin === "EXTERNAL_AI"
+            ? tCalendar("workoutOrigin.externalAi")
+            : tCalendar("workoutOrigin.thirdParty")}
+        </span>
+      ) : null}
 
       {description && density === "expanded" ? (
         <p className="line-clamp-5 whitespace-pre-line break-words text-caption leading-relaxed text-foreground/80 @max-[84px]/calendar-card:hidden">

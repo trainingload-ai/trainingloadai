@@ -8,6 +8,12 @@ export type CalendarProposalMark = { number: number; side: "before" | "after"; a
 
 export const calendarToday = () => dayjs().format("YYYY-MM-DD");
 
+export function isReadOnlyWorkoutOrigin(
+  workout?: { origin?: PlanWorkout["origin"] | string | null } | null,
+): boolean {
+  return Boolean(workout?.origin && workout.origin !== "TRAININGLOAD");
+}
+
 export function canMoveCalendarWorkout(
   workout: PlanWorkout | undefined,
 ): workout is PlanWorkout & {
@@ -20,6 +26,7 @@ export function canMoveCalendarWorkout(
     workout?.scheduledDate &&
     workout.scheduledDate >= (workout.calendarTodayYmd ?? calendarToday()) &&
     workout.status === "PLANNED" &&
+    (workout.origin ?? "TRAININGLOAD") === "TRAININGLOAD" &&
     Number.isInteger(workout.revision) &&
     workout.calendarMoveAllowed !== false &&
     workout.capabilities?.postpone !== false &&

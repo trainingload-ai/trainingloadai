@@ -3792,6 +3792,12 @@
       "askCoach": "Preguntar a la IA",
       "cancelSelection": "Cancelar selección",
       "dayMenuTrigger": "Añadir al {date}"
+    },
+    "workoutOrigin": {
+      "externalAi": "IA externa",
+      "thirdParty": "Terceros",
+      "externalAiReadOnlyHint": "Creado por IA externa · Solo ver y eliminar en TrainingLoad",
+      "thirdPartyReadOnlyHint": "Sincronizado desde una plataforma externa · Solo ver y eliminar en TrainingLoad"
     }
   },
   "NewUserDialog": {

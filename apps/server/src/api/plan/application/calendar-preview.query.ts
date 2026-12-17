@@ -216,9 +216,16 @@ export async function previewCalendar(
     else if ('workoutId' in edit) {
       if (!source) blockers.push('WORKOUT_NOT_FOUND');
       else {
+        const mutationKind =
+          edit.type === 'delete'
+            ? 'DELETE'
+            : edit.type === 'move'
+              ? 'SCHEDULE'
+              : 'PRESCRIPTION';
         const originReason = workoutOriginReadOnlyReason(
           source.origin,
           options.actorOrigin,
+          mutationKind,
         );
         if (originReason) blockers.push(originReason);
         if (!source.planId) blockers.push('INDEPENDENT_WORKOUT');
@@ -232,6 +239,7 @@ export async function previewCalendar(
             ? plan.supersededBy.startDate
             : null,
           options.actorOrigin,
+          mutationKind,
         );
         if (reason)
           blockers.push(reason === 'WORKOUT_STATUS' ? source.status : reason);

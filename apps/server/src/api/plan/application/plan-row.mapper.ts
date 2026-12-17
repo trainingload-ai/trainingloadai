@@ -15,6 +15,10 @@ import type {
 import type { WorkoutService } from '../../workout/workout.service';
 import type { WorkoutDefinitionService } from '../../workout/workout-definition.service';
 import type { WorkoutPersistenceService } from '../persistence/workout-persistence.service';
+import {
+  normalizeWorkoutOrigin,
+  type WorkoutOrigin,
+} from './plan-workout-mutability.policy';
 
 export type PlanWorkoutLinkRow = {
   id: string;
@@ -40,6 +44,7 @@ export type PlanWorkoutRowLike = {
   sessionIndex?: number | null;
   scheduledDate?: Date | string | null;
   revision?: number;
+  origin?: WorkoutOrigin | string | null;
   sportType: string;
   sportDefinitionCode?: string | null;
   name?: string | null;
@@ -241,6 +246,7 @@ export function normalizePlanWorkoutRow(
     sessionIndex: row.sessionIndex ?? 1,
     scheduledDate: normalizePlanDate(row.scheduledDate),
     revision: row.revision,
+    origin: normalizeWorkoutOrigin(row.origin),
     sportType: row.sportType,
     sportDefinitionCode:
       row.sportDefinitionCode ??

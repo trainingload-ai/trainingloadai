@@ -133,4 +133,23 @@ describe("calendar card density", () => {
       localeState.locale = "en";
     }
   });
+
+  it("shows origin badge and suppresses drag affordance for EXTERNAL_AI and THIRD_PARTY workouts", () => {
+    const externalWorkout = {
+      ...workout,
+      origin: "EXTERNAL_AI",
+    } as PlanWorkout;
+    const { container } = render(
+      <CalendarWorkoutPreview
+        workout={externalWorkout}
+        title="AI Tempo"
+        density="expanded"
+        draggable
+      />,
+    );
+    const badge = container.querySelector('[data-workout-origin="EXTERNAL_AI"]');
+    expect(badge).toBeTruthy();
+    expect(badge?.textContent).toBe("workoutOrigin.externalAi");
+    expect(container.querySelector(".cursor-grab")).toBeNull();
+  });
 });

@@ -128,6 +128,7 @@ import {
   type PlanWorkoutRowLike,
 } from './plan-row.mapper';
 import {
+  normalizeWorkoutOrigin,
   PlanWorkoutMutabilityPolicy,
   type WorkoutMutationKind,
   type WorkoutOrigin,
@@ -1599,6 +1600,7 @@ export class PlanWriteSupport {
     workout: {
       status: string;
       scheduledDate: Date | null;
+      origin?: WorkoutOrigin | string | null;
       links: unknown[];
       plan: {
         id?: string;
@@ -1642,6 +1644,7 @@ export class PlanWriteSupport {
         : null,
       athleteTodayYmd,
       activeActivityLinkCount: workout.links.length,
+      workoutOrigin: normalizeWorkoutOrigin(workout.origin),
       planStartYmd: workout.plan.startDate?.toISOString().slice(0, 10),
       planEndYmd:
         workout.plan.planningMode !== 'ROLLING'

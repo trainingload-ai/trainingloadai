@@ -3884,6 +3884,12 @@
       "askCoach": "請 AI 調整",
       "cancelSelection": "取消選取",
       "dayMenuTrigger": "新增到 {date}"
+    },
+    "workoutOrigin": {
+      "externalAi": "外部 AI",
+      "thirdParty": "第三方同步",
+      "externalAiReadOnlyHint": "由外部 AI 建立 · 站內僅支援檢視與刪除",
+      "thirdPartyReadOnlyHint": "由第三方平台同步 · 站內僅支援檢視與刪除"
     }
   },
   "NewUserDialog": {

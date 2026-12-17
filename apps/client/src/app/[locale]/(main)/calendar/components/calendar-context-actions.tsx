@@ -51,7 +51,7 @@ import {
   type CalendarCardDensity,
 } from "@/components/coach-panel/coach-workspace-bridge";
 import { useCoachPanel } from "@/components/coach-panel/CoachPanelProvider";
-import { canMoveCalendarWorkout } from "./calendar-move-model";
+import { canMoveCalendarWorkout, isReadOnlyWorkoutOrigin } from "./calendar-move-model";
 import { calendarCompetitionIconClassName, calendarMarkerColors } from "./calendar-colors";
 
 export type CalendarCreateKind = "workout" | "competition";
@@ -128,6 +128,7 @@ export function CalendarWorkoutContextMenu({
     open && Boolean(workout.planId) && !workout.capabilities,
   );
   const course = details ?? workout;
+  const isReadOnlyOrigin = isReadOnlyWorkoutOrigin(course);
   const commands = useWorkoutDetailCommands(course);
   return (
     <WorkoutDetailActions
@@ -137,25 +138,27 @@ export function CalendarWorkoutContextMenu({
       contextTrigger={trigger}
       onContextOpenChange={setOpen}
       onMove={
-        onMove && canMoveCalendarWorkout(course)
+        onMove && !isReadOnlyOrigin && canMoveCalendarWorkout(course)
           ? (element) => onMove(course, element)
           : undefined
       }
       extraContextItems={
         <ContextMenuGroup>
-          <ContextMenuItem
-            onSelect={() => {
-              const title = course.name?.trim() || (zh ? "训练课" : "Workout");
-              coachPanel.openWithPrompt({
-                prompt: zh
-                  ? `请帮我调整 ${course.scheduledDate ?? ""} 的训练课「${title}」。`
-                  : `Please help me adjust workout "${title}" on ${course.scheduledDate ?? ""}.`,
-              });
-            }}
-          >
-            <HugeIcon icon={BubbleChatIcon} className="size-3.5 text-brand" aria-hidden="true" />
-            <span>{zh ? "用 AI 编辑" : "Edit with AI"}</span>
-          </ContextMenuItem>
+          {!isReadOnlyOrigin ? (
+            <ContextMenuItem
+              onSelect={() => {
+                const title = course.name?.trim() || (zh ? "训练课" : "Workout");
+                coachPanel.openWithPrompt({
+                  prompt: zh
+                    ? `请帮我调整 ${course.scheduledDate ?? ""} 的训练课「${title}」。`
+                    : `Please help me adjust workout "${title}" on ${course.scheduledDate ?? ""}.`,
+                });
+              }}
+            >
+              <HugeIcon icon={BubbleChatIcon} className="size-3.5 text-brand" aria-hidden="true" />
+              <span>{zh ? "用 AI 编辑" : "Edit with AI"}</span>
+            </ContextMenuItem>
+          ) : null}
           <CardDensitySubMenu zh={zh} cardDensity={cardDensity} />
         </ContextMenuGroup>
       }

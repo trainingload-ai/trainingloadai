@@ -3791,6 +3791,12 @@
       "askCoach": "AIに調整を依頼",
       "cancelSelection": "選択を解除",
       "dayMenuTrigger": "{date} に追加"
+    },
+    "workoutOrigin": {
+      "externalAi": "外部 AI",
+      "thirdParty": "外部プラットフォーム",
+      "externalAiReadOnlyHint": "外部 AI により作成 · TrainingLoad では閲覧と削除のみ可能です",
+      "thirdPartyReadOnlyHint": "外部プラットフォームから同期 · TrainingLoad では閲覧と削除のみ可能です"
     }
   },
   "NewUserDialog": {
