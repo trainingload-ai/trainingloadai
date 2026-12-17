@@ -410,6 +410,99 @@ describe("same-origin upstream proxy", () => {
     expect(cancel).toHaveBeenCalledTimes(1);
   });
 
+  it("returns 502 for upstream ECONNABORTED when the client did not abort, while returning 499 for client-body ECONNABORTED or aborted client signal", async () => {
+    // 1. Client still connected (signal.aborted === false), upstream fails with ECONNABORTED -> 502
+    const upstreamConnAborted = Object.assign(new Error("read ECONNABORTED"), {
+      code: "ECONNABORTED",
+    });
+    vi.stubGlobal("fetch", vi.fn().mockRejectedValue(upstreamConnAborted));
+
+    const upstreamErrRes = await proxyUpstream(
+      new NextRequest("http://localhost:3002/api/proxy/plans/active", {
+        method: "GET",
+      }),
+      ["plans", "active"],
+    );
+    expect(upstreamErrRes.status).toBe(502);
+    expect(await upstreamErrRes.json()).toEqual({
+      error_code: "UPSTREAM_UNAVAILABLE",
+      message: "API server is unavailable",
+    });
+
+    // 2. Client still connected, upstream body read fails with nested cause ECONNABORTED -> 502
+    const upstreamBodyErr = Object.assign(new TypeError("terminated"), {
+      cause: Object.assign(new Error("socket hang up"), {
+        code: "ECONNABORTED",
+      }),
+    });
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue({
+        status: 200,
+        statusText: "OK",
+        headers: new Headers({
+          "content-type": "application/json; charset=utf-8",
+        }),
+        body: { cancel: vi.fn(async () => undefined) },
+        arrayBuffer: vi.fn().mockRejectedValue(upstreamBodyErr),
+      } as unknown as Response),
+    );
+    const upstreamReadErrRes = await proxyUpstream(
+      new NextRequest("http://localhost:3002/api/proxy/plans/active", {
+        method: "GET",
+        headers: { "accept-encoding": "br, gzip" },
+      }),
+      ["plans", "active"],
+    );
+    expect(upstreamReadErrRes.status).toBe(502);
+
+    // 3. ECONNABORTED while reading the client's request body -> 499
+    const bodyReadReq = new NextRequest(
+      "http://localhost:3002/api/proxy/ai/today-suggestion",
+      {
+        method: "POST",
+        body: JSON.stringify({ locale: "en" }),
+        headers: { "content-type": "application/json" },
+      },
+    );
+    vi.spyOn(bodyReadReq, "arrayBuffer").mockRejectedValue(
+      Object.assign(new Error("request aborted"), { code: "ECONNABORTED" }),
+    );
+    const fetcher = vi.fn();
+    vi.stubGlobal("fetch", fetcher);
+
+    const bodyReadAborted = await proxyUpstream(bodyReadReq, [
+      "ai",
+      "today-suggestion",
+    ]);
+    expect(fetcher).not.toHaveBeenCalled();
+    expect(bodyReadAborted.status).toBe(499);
+
+    // 4. Upstream ECONNABORTED when client signal IS aborted -> 499
+    const abortController = new AbortController();
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => {
+        abortController.abort();
+        throw Object.assign(new Error("ECONNABORTED"), {
+          code: "ECONNABORTED",
+        });
+      }),
+    );
+    const abortedReq = new NextRequest(
+      "http://localhost:3002/api/proxy/plans/active",
+      { method: "GET" },
+    );
+    Object.defineProperty(abortedReq, "signal", {
+      value: abortController.signal,
+    });
+    const clientAbortedRes = await proxyUpstream(abortedReq, [
+      "plans",
+      "active",
+    ]);
+    expect(clientAbortedRes.status).toBe(499);
+  });
+
   it("does not auto-renew Public Demo cookies or replay POST requests on 401, while GET still renews", async () => {
     runtimeMocks.isPublicDemoRequestHeaders.mockReturnValue(true);
     vi.stubEnv("NEXT_PUBLIC_SELF_HOST_MODE", "");

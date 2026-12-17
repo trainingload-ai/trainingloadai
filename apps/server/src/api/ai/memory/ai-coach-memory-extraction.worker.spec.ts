@@ -438,6 +438,70 @@ describe('AiCoachMemoryExtractionWorker claim, backoff, recovery, and apply tx t
     worker.onModuleDestroy();
   });
 
+  it('pulls a backed-off timer earlier on notifyWorkAvailable() without ever pushing back an already-sooner timer', async () => {
+    jest.useFakeTimers();
+    process.env.MEMORY_EXTRACTION_POLL_MS = '2000';
+    const setTimeoutSpy = jest.spyOn(global, 'setTimeout');
+
+    const queryRaw = jest.fn().mockResolvedValue([]);
+    const worker = new AiCoachMemoryExtractionWorker(
+      { $queryRaw: queryRaw } as never,
+      { getPreferredTimezone: async () => 'UTC' } as never,
+      {} as never,
+      {} as never,
+      {} as never,
+      { isGranted: async () => true } as never,
+    );
+    const processSpy = jest
+      .spyOn(
+        worker as unknown as { process(job: unknown): Promise<void> },
+        'process',
+      )
+      .mockResolvedValue(undefined);
+
+    worker.onModuleInit();
+    await jest.advanceTimersByTimeAsync(0); // tick 1 -> 4000ms
+    await jest.advanceTimersByTimeAsync(4_000); // tick 2 -> 8000ms
+    await jest.advanceTimersByTimeAsync(8_000); // tick 3 -> 10000ms (backed off)
+    expect(queryRaw).toHaveBeenCalledTimes(3);
+
+    // 1000ms into the 10000ms backoff window, new work arrives -> pulls timer earlier to +2000ms
+    await jest.advanceTimersByTimeAsync(1_000);
+    const timerCallsBeforeNotify = setTimeoutSpy.mock.calls.length;
+    worker.notifyWorkAvailable();
+    expect(setTimeoutSpy.mock.calls.length).toBe(timerCallsBeforeNotify + 1);
+    expect(setTimeoutSpy.mock.calls.at(-1)?.[1]).toBe(2_000);
+
+    // Enqueue a job to be claimed on the next tick, then spam notifyWorkAvailable() every 500ms (< baseMs)
+    queryRaw.mockResolvedValueOnce([rawJobRow()]).mockResolvedValueOnce([]);
+    for (let step = 0; step < 3; step += 1) {
+      await jest.advanceTimersByTimeAsync(500);
+      worker.notifyWorkAvailable();
+      // Must NOT clear/reschedule an already-sooner timer
+      expect(setTimeoutSpy.mock.calls.length).toBe(timerCallsBeforeNotify + 1);
+    }
+
+    // Remaining 500ms elapses (total 2000ms from first notify) -> tick fires on time without starvation
+    await jest.advanceTimersByTimeAsync(500);
+    expect(processSpy).toHaveBeenCalledTimes(1);
+
+    // While a tick is currently running and sees an empty queue, a mid-tick notify keeps next delay at baseMs (2000ms)
+    let resolveInFlight!: (rows: unknown[]) => void;
+    queryRaw.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          resolveInFlight = resolve;
+        }),
+    );
+    await jest.advanceTimersByTimeAsync(2_000); // enters tick(), awaiting queryRaw
+    worker.notifyWorkAvailable();
+    resolveInFlight([]);
+    await jest.advanceTimersByTimeAsync(0);
+    expect(setTimeoutSpy.mock.calls.at(-1)?.[1]).toBe(2_000);
+
+    worker.onModuleDestroy();
+  });
+
   it('logs explicit recovery after consecutive tick failures and does not repeat recovery logs', async () => {
     const queryRaw = jest
       .fn()

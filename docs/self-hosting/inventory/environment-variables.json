@@ -977,7 +977,7 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/ai.service.ts",
-          "line": 2880
+          "line": 2960
         },
         {
           "file": "apps/server/src/api/ai/coach-turn-orchestrator.service.ts",
@@ -998,23 +998,23 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/ai.service.ts",
-          "line": 2364
+          "line": 2444
         },
         {
           "file": "apps/server/src/api/ai/ai.service.ts",
-          "line": 2424
+          "line": 2504
         },
         {
           "file": "apps/server/src/api/ai/ai.service.ts",
-          "line": 2511
+          "line": 2591
         },
         {
           "file": "apps/server/src/api/ai/ai.service.ts",
-          "line": 2710
+          "line": 2790
         },
         {
           "file": "apps/server/src/api/ai/ai.service.ts",
-          "line": 2864
+          "line": 2944
         },
         {
           "file": "apps/server/src/api/ai/coach-turn-orchestrator.service.ts",
@@ -3252,7 +3252,7 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/memory/ai-coach-memory-extraction.worker.ts",
-          "line": 206
+          "line": 222
         }
       ]
     },
@@ -3286,7 +3286,7 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/memory/ai-coach-memory-extraction.worker.ts",
-          "line": 571
+          "line": 587
         }
       ]
     },
@@ -3303,7 +3303,7 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/memory/ai-coach-memory-extraction.worker.ts",
-          "line": 132
+          "line": 134
         }
       ]
     },
@@ -4397,7 +4397,7 @@
         },
         {
           "file": "apps/client/src/lib/proxy-upstream.ts",
-          "line": 251
+          "line": 268
         },
         {
           "file": "apps/client/src/middleware.ts",

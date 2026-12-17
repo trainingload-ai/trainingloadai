@@ -190,7 +190,10 @@ async function readBufferedRequestBody(
   return body;
 }
 
-function isAbortLikeError(error: unknown): boolean {
+function isAbortLikeError(
+  error: unknown,
+  options: { allowConnAborted: boolean },
+): boolean {
   if (!error || typeof error !== "object") return false;
   const candidate = error as {
     name?: unknown;
@@ -203,22 +206,33 @@ function isAbortLikeError(error: unknown): boolean {
   const message =
     typeof candidate.message === "string" ? candidate.message : "";
   if (
-    name === "AbortError" ||
     name === "ResponseAborted" ||
     code === "UND_ERR_ABORTED" ||
-    code === "ECONNABORTED" ||
     /\bResponseAborted\b/i.test(message)
   ) {
     return true;
   }
+  if (
+    options.allowConnAborted &&
+    (name === "AbortError" || code === "ECONNABORTED")
+  ) {
+    return true;
+  }
   if (candidate.cause && candidate.cause !== error) {
-    return isAbortLikeError(candidate.cause);
+    return isAbortLikeError(candidate.cause, options);
   }
   return false;
 }
 
-function isClientAbortError(request: NextRequest, error: unknown): boolean {
-  return request.signal.aborted || isAbortLikeError(error);
+function isClientAbortError(
+  request: NextRequest,
+  error: unknown,
+  readingClientBody: boolean,
+): boolean {
+  return (
+    request.signal.aborted ||
+    isAbortLikeError(error, { allowConnAborted: readingClientBody })
+  );
 }
 
 /** Stream uploads/SSE and propagate disconnects without buffering request data. */
@@ -237,11 +251,14 @@ export async function proxyUpstream(request: NextRequest, segments: string[]) {
     signal: request.signal,
   };
   let upstream: Response | null = null;
+  let readingClientBody = false;
 
   try {
     if (method !== "GET" && method !== "HEAD" && request.body) {
       if (shouldBufferRequestBody(request.headers.get("content-type"))) {
+        readingClientBody = true;
         options.body = await readBufferedRequestBody(request);
+        readingClientBody = false;
       } else {
         options.body = request.body;
         options.duplex = "half";
@@ -344,7 +361,7 @@ export async function proxyUpstream(request: NextRequest, segments: string[]) {
         { status: 413 },
       );
     }
-    if (isClientAbortError(request, error)) {
+    if (isClientAbortError(request, error, readingClientBody)) {
       await upstream?.body?.cancel().catch(() => undefined);
       return new Response(null, { status: 499 });
     }

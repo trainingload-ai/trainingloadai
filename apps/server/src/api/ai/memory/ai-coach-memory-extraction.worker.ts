@@ -107,9 +107,11 @@ export class AiCoachMemoryExtractionWorker
   private readonly logger = new Logger(AiCoachMemoryExtractionWorker.name);
   private readonly ownerId = randomUUID();
   private timer?: ReturnType<typeof setTimeout>;
+  private nextTickAtMs: number | null = null;
   private unsubscribe?: () => void;
   private pollingActive = false;
   private running = false;
+  private workNotifiedDuringTick = false;
   private consecutiveEmptyTicks = 0;
   private consecutiveFailures = 0;
 
@@ -148,6 +150,7 @@ export class AiCoachMemoryExtractionWorker
   private clearTimer() {
     if (this.timer) clearTimeout(this.timer);
     this.timer = undefined;
+    this.nextTickAtMs = null;
   }
 
   private scheduleNextTick(delayMs = this.nextPollIntervalMs()) {
@@ -155,8 +158,10 @@ export class AiCoachMemoryExtractionWorker
       return;
     }
     this.clearTimer();
+    this.nextTickAtMs = Date.now() + delayMs;
     this.timer = setTimeout(() => {
       this.timer = undefined;
+      this.nextTickAtMs = null;
       void this.tick();
     }, delayMs);
     this.timer.unref?.();
@@ -164,9 +169,19 @@ export class AiCoachMemoryExtractionWorker
 
   notifyWorkAvailable() {
     this.consecutiveEmptyTicks = 0;
-    if (!this.pollingActive || this.running) return;
+    if (!this.pollingActive) return;
     if (this.capabilities?.isEnabled('ai') === false) return;
-    this.scheduleNextTick(this.basePollIntervalMs());
+    if (this.running) {
+      this.workNotifiedDuringTick = true;
+      return;
+    }
+    const baseMs = this.basePollIntervalMs();
+    const targetAtMs = Date.now() + baseMs;
+    // Only pull an idle-backed-off timer earlier; never push an already-sooner
+    // timer back, or continuous enqueues would starve tick() indefinitely.
+    if (this.nextTickAtMs === null || targetAtMs < this.nextTickAtMs) {
+      this.scheduleNextTick(baseMs);
+    }
   }
 
   private reconcile() {
@@ -199,6 +214,7 @@ export class AiCoachMemoryExtractionWorker
   private async tick() {
     if (this.running) return;
     this.running = true;
+    this.workNotifiedDuringTick = false;
     try {
       // Drain a small bounded batch so queued work does not pay one polling
       // interval per job. Jobs are still claimed one at a time, so a slow LLM
@@ -218,7 +234,7 @@ export class AiCoachMemoryExtractionWorker
         );
         this.consecutiveFailures = 0;
       }
-      if (processed > 0) {
+      if (processed > 0 || this.workNotifiedDuringTick) {
         this.consecutiveEmptyTicks = 0;
       } else {
         this.consecutiveEmptyTicks = Math.min(
