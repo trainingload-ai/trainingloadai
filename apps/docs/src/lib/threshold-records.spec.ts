@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   estimateThresholdWindow,
   parseThresholdDuration,
+  scanBestThresholdEffort,
   thresholdWindowAverage,
   type ThresholdRecord,
 } from "./threshold-records";
@@ -105,5 +106,69 @@ describe("threshold duration input", () => {
       "0:00",
     ])
       expect(parseThresholdDuration(value)).toBeNull();
+  });
+});
+
+describe("automatic best threshold effort scanner", () => {
+  const workout: ThresholdRecord[] = Array.from({ length: 3001 }, (_, sec) => {
+    // 10-min easy warmup (0–600s), 20-min threshold block (600–1800s), 20-min cooldown (1800–3000s)
+    const inThreshold = sec >= 600 && sec < 1800;
+    const speed = inThreshold ? 4.2 : 3.0;
+    const dist =
+      sec < 600
+        ? sec * 3.0
+        : sec < 1800
+          ? 600 * 3.0 + (sec - 600) * 4.2
+          : 600 * 3.0 + 1200 * 4.2 + (sec - 1800) * 3.0;
+    return {
+      seconds: sec,
+      heartRate: inThreshold ? 174 : 138,
+      power: inThreshold ? 275 : 170,
+      distance: dist,
+      speed,
+    };
+  });
+
+  it("auto-scans peak 20-min heart rate and returns companion distance", () => {
+    const result = scanBestThresholdEffort(workout, "HEART_RATE");
+    expect(result).not.toBeNull();
+    expect(result!.autoScanned).toBe(true);
+    expect(result!.startSeconds).toBe(600);
+    expect(result!.endSeconds).toBe(1800);
+    expect(result!.average).toBeCloseTo(174, 1);
+    expect(result!.distanceKm).toBeCloseTo(5.04, 2);
+  });
+
+  it("auto-scans peak 20-min power and extracts companion heart rate", () => {
+    const result = scanBestThresholdEffort(workout, "POWER");
+    expect(result).not.toBeNull();
+    expect(result!.autoScanned).toBe(true);
+    expect(result!.startSeconds).toBe(600);
+    expect(result!.endSeconds).toBe(1800);
+    expect(result!.average).toBeCloseTo(275, 1);
+    expect(result!.heartRateAverage).toBeCloseTo(174, 1);
+  });
+
+  it("auto-scans fastest 20-min pace block and extracts companion heart rate", () => {
+    const result = scanBestThresholdEffort(workout, "PACE");
+    expect(result).not.toBeNull();
+    expect(result!.autoScanned).toBe(true);
+    expect(result!.startSeconds).toBe(600);
+    expect(result!.endSeconds).toBe(1800);
+    expect(result!.distanceKm).toBeCloseTo(5.04, 2);
+    expect(result!.heartRateAverage).toBeCloseTo(174, 1);
+  });
+
+  it("uses full continuous race up to 60 min for RACE mode", () => {
+    const race5k: ThresholdRecord[] = Array.from({ length: 1201 }, (_, sec) => ({
+      seconds: sec,
+      heartRate: 172,
+      distance: (sec / 1200) * 5000,
+    }));
+    const result = scanBestThresholdEffort(race5k, "RACE");
+    expect(result).not.toBeNull();
+    expect(result!.seconds).toBe(1200);
+    expect(result!.distanceKm).toBeCloseTo(5, 3);
+    expect(result!.heartRateAverage).toBeCloseTo(172, 1);
   });
 });

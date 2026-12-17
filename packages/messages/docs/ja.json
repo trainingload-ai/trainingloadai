@@ -2799,7 +2799,18 @@
         "empty": "記録を入力すると、閾値の結果を表示します。",
         "also": "換算",
         "switchZones": "ゾーンを切り替え",
-        "evidence": "計算方法と根拠"
+        "evidence": "計算方法と根拠",
+        "lt2Kpi": "LT2 · 無酸素性作業閾値",
+        "lthrKpi": "LTHR · 閾値心拍数",
+        "lt1Kpi": "LT1 · Zone 2 上限",
+        "lthrEmpty": "LTHR入力で心拍表示",
+        "lt2PaceEmpty": "ペース入力（任意）",
+        "z2Ceiling": "Z2 上限 {value} bpm",
+        "copyZones": "ゾーン表をコピー",
+        "zonesCopied": "ゾーン表をコピーしました",
+        "copyFailed": "コピーに失敗しました",
+        "copyLinkLabel": "共有リンクをコピー",
+        "zonesTableCaption": "乳酸閾値トレーニングゾーン表"
       },
       "source": {
         "label": "データの入力方法",
@@ -2832,7 +2843,58 @@
           "PACE": "開始・終了を確認してください。区間内で増加する距離データが必要です。",
           "HEART_RATE": "20 分以上、心拍データの時間カバー率 95% 以上が必要です。10 秒を超える欠測は補完しません。",
           "POWER": "20 分以上、パワーデータの時間カバー率 95% 以上が必要です。10 秒を超える欠測は補完しません。"
+        },
+        "autoDetected": "最適な閾値区間（{start}–{end}分）を自動検出しました。必要に応じて範囲を微調整できます。"
+      },
+      "optionalLthr": {
+        "label": "LTHR（任意）",
+        "placeholder": "例: 172"
+      },
+      "optionalPace": {
+        "labelKm": "LT2 ペース（任意）",
+        "labelMi": "LT2 ペース（任意）",
+        "placeholderKm": "例: 4:22",
+        "placeholderMi": "例: 7:02"
+      },
+      "zoneTable": {
+        "modelLabel": "ゾーン体系",
+        "models": {
+          "fiveZone": "5ゾーン（Garmin / Friel）",
+          "threeZone": "3ゾーン極化（LT1 / LT2）"
+        },
+        "headers": {
+          "zone": "ゾーン",
+          "heartRate": "心拍数 (%LTHR)",
+          "pace": "ペース",
+          "power": "パワー (%FTP)",
+          "purpose": "トレーニング目的"
+        },
+        "names": {
+          "recovery": "リカバリー",
+          "aerobic": "有酸素ベース (LT1)",
+          "tempo": "テンポ",
+          "threshold": "乳酸閾値 (LT2)",
+          "vo2max": "VO₂max",
+          "lowIntensity": "低強度 (≤ LT1)",
+          "moderate": "中強度・テンポ (LT1–LT2)",
+          "highIntensity": "高強度 (≥ LT2)"
+        },
+        "purposes": {
+          "recovery": "積極的休養・ウォームアップ",
+          "aerobic": "有酸素ベース構築・脂質代謝・Zone 2 持久走",
+          "tempo": "有酸素持久力・マラソンペース持続",
+          "threshold": "乳酸処理能力向上・閾値走・クルーズインターバル",
+          "vo2max": "最大酸素摂取量向上・ショートインターバル",
+          "lowIntensity": "総走行の約80%：LT1 以下の楽な有酸素ベース",
+          "moderate": "LT1〜LT2 間のテンポ走・マラソンペース調整",
+          "highIntensity": "総走行の約20%：LT2 以上の閾値・VO₂max インターバル"
         }
+      },
+      "relay": {
+        "label": "次のステップ",
+        "zone2": "Zone 2 心拍数を詳しく計算",
+        "lactateCurve": "血中乳酸カーブを作成",
+        "racePredictor": "レース予想タイムを計算"
       }
     }
   },

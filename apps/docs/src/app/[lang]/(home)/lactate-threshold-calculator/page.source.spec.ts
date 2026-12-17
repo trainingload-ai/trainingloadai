@@ -2,7 +2,7 @@ import { readFile } from "node:fs/promises";
 import { describe, expect, it } from "vitest";
 
 describe("lactate threshold calculator page source", () => {
-  it("keeps the field test, share card, protocols, chart, and promo", async () => {
+  it("keeps tool-first layout, zero native selects, switchable zones, relay strip, protocols, chart, and promo", async () => {
     const client = await readFile(
       new URL("./client.tsx", import.meta.url),
       "utf8",
@@ -21,26 +21,35 @@ describe("lactate threshold calculator page source", () => {
       client.indexOf('id="result"'),
     );
     expect(client).toContain("estimateLt2PaceFromRace");
+    expect(client).toContain("buildThresholdTrainingZones");
+    expect(client).toContain("formatThresholdZonesPlaintext");
     expect(client).toContain("heartRateZonesHref");
     expect(client).toContain("powerZonesHref");
     expect(client).toContain("window.print()");
-    expect(client).toContain("navigator.clipboard.writeText");
-    expect(client).toContain("<SelectTrigger");
+    expect(client).toContain("navigator.clipboard?.writeText");
+    expect(client).not.toContain("<SelectTrigger");
+    expect(client).not.toContain("<select");
+    expect(client).toContain("<ToolChoiceGroup");
     expect(client).toContain("<Input");
     expect(client).toContain('suffix="W"');
     expect(client).toContain('t("manual.unitsMetric")');
     expect(client).toContain('t("scorecard.print")');
-    expect(client).toContain('t("scorecard.copyLink")');
+    expect(client).toContain('t("scorecard.copyZones")');
+    expect(client).toContain('t("scorecard.copyLinkLabel")');
+    expect(client).toContain("/zone-2-heart-rate-calculator");
+    expect(client).toContain("/lactate-curve-calculator");
+    expect(client).toContain("/race-time-predictor");
     expect(client).toContain('id="workouts"');
     expect(css).toContain("--lt-accent: var(--brand)");
     expect(css).toContain("--lt-canvas: var(--background)");
-    expect(css).toContain("#94a3b8");
-    expect(css).toContain("#3b82f6");
-    expect(css).toContain("#10b981");
-    expect(css).toContain("#f59e0b");
-    expect(css).toContain("#ef4444");
-    expect(css).toContain("font-style: italic");
+    expect(css).toContain("--visual-zones-0");
+    expect(css).toContain("--visual-zones-1");
+    expect(css).toContain("--visual-zones-2");
+    expect(css).toContain("--visual-zones-3");
+    expect(css).toContain("--visual-zones-4");
+    expect(css).toContain("@media print");
     expect(page).toContain('tPage("title")');
+    expect(page).not.toContain("heroProduct");
     expect(page).toContain("sections.protocols.rows");
     expect(page).toContain("sections.explained.cards");
     expect(page).toContain("sections.chart");

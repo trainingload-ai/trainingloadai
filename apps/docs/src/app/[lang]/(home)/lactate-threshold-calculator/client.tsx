@@ -1,14 +1,5 @@
 "use client";
 
-import { InputSource } from "@/components/calculators/input-source";
-
-import { ToolTabsList } from "@/components/ToolTabsList";
-
-import { ToolChoiceGroup } from "@/components/ToolChoiceGroup";
-
-import { ToolResultActions } from "@/components/ToolResultActions";
-import { scrollBehavior } from "@/lib/scroll-behavior";
-
 import {
   useEffect,
   useLayoutEffect,
@@ -16,76 +7,55 @@ import {
   useRef,
   useState,
   type ComponentProps,
-  type ReactNode,
 } from "react";
-import { Printer, Share2 } from "lucide-react";
+import { ArrowRight, Check, Copy, Printer, Share2 } from "lucide-react";
 import dynamic from "next/dynamic";
 import { useLocale, useTranslations } from "next-intl";
+import { ScrollableRegion } from "@/components/ScrollableRegion";
+import { ToolChoiceGroup } from "@/components/ToolChoiceGroup";
+import { ToolResultActions } from "@/components/ToolResultActions";
+import { ToolTabsList } from "@/components/ToolTabsList";
+import { TrackedLink } from "@/components/TrackedLink";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import { Tabs, TabsContent } from "@/components/ui/tabs";
 import { localePrefix } from "@/lib/locale-url";
+import { formatPaceClock, KM_PER_MILE } from "@/lib/running-pace";
 import { trackToolEvent } from "@/lib/tool-analytics";
 import { useInstantToolAnalytics } from "@/lib/use-instant-tool-analytics";
-import { formatPaceClock, KM_PER_MILE } from "@/lib/running-pace";
 import {
+  buildThresholdSearchParams,
+  buildThresholdTrainingZones,
+  DEFAULT_THRESHOLD_STATE,
+  estimateFtpFromProtocol,
+  estimateLt2PaceFromRace,
+  formatThresholdZonesPlaintext,
   LT1_HEART_RATE_PERCENT,
   LT1_PACE_SPEED_PERCENT,
   LT1_POWER_PERCENT,
-  estimateFtpFromProtocol,
-  estimateLt2PaceFromRace,
   lt1HeartRateBand,
   lt1PaceBand,
   lt1PowerBand,
+  parseThresholdSearchParams,
   standardRaceDistanceKm,
   type PowerProtocol,
   type RacePresetKey,
+  type ThresholdCalculatorState,
+  type ThresholdMetricMode,
+  type ThresholdUnitSystem,
+  type ThresholdZoneModel,
 } from "@/lib/lactate-threshold";
-import { heartRateZonesHref, powerZonesHref } from "@/lib/zone-tool-links";
-import styles from "./lactate-threshold-calculator.module.css";
-
 import {
   parseThresholdDuration,
   type ThresholdFileEstimate,
 } from "@/lib/threshold-records";
-import {
-  calculatePowerZones,
-  POWER_ZONE_MODELS,
-  POWER_ZONE_MODEL_NAMES,
-  type PowerZoneModel,
-} from "@/lib/power-zones";
+import { heartRateZonesHref, powerZonesHref } from "@/lib/zone-tool-links";
+import styles from "./lactate-threshold-calculator.module.css";
 
 const ThresholdFileInput = dynamic(() =>
   import("./file-input").then((module) => module.ThresholdFileInput),
 );
-
-type MetricKey = "RACE" | "HEART_RATE" | "POWER" | "PACE";
-type UnitSystem = "metric" | "imperial";
-
-type ScoreZone = {
-  id: string;
-  name: string;
-  figure: string;
-  percent: string;
-};
-
-type ScoreLink = {
-  href: string;
-  label: string;
-};
-
-type ScoreExtra = {
-  label: string;
-  value: string;
-};
 
 type SessionAnchor = {
   kind: "pace" | "heartRate" | "power";
@@ -97,22 +67,12 @@ type SessionAnchor = {
   lt1Power?: string;
 };
 
-type Scorecard = {
-  eyebrow: string;
+type ScoreExtra = {
+  label: string;
   value: string;
-  unit: string;
-  pace: boolean;
-  protocol: string;
-  lt1Label: string;
-  lt1Value: string;
-  extras: ScoreExtra[];
-  zonesTitle: string;
-  zones: ScoreZone[];
-  disclaimer: string;
-  explainer: string;
-  links: ScoreLink[];
-  anchor: SessionAnchor;
 };
+
+type CopyFeedbackState = "idle" | "copied" | "failed";
 
 const SESSION_KEYS = ["tempo", "cruise", "progression", "aerobic"] as const;
 const RACE_PRESETS: RacePresetKey[] = [
@@ -122,19 +82,14 @@ const RACE_PRESETS: RacePresetKey[] = [
   "marathon",
   "custom",
 ];
-const METRICS: MetricKey[] = ["RACE", "HEART_RATE", "POWER", "PACE"];
+const POWER_PROTOCOLS: PowerProtocol[] = ["20MIN", "8MIN", "60MIN"];
+const METRICS: ThresholdMetricMode[] = ["RACE", "HEART_RATE", "POWER", "PACE"];
 const METRIC_OPTION: Record<
-  MetricKey,
+  ThresholdMetricMode,
   "race" | "heartRate" | "power" | "pace"
 > = {
   RACE: "race",
   HEART_RATE: "heartRate",
-  POWER: "power",
-  PACE: "pace",
-};
-const MODE_PARAM: Record<MetricKey, string> = {
-  RACE: "race",
-  HEART_RATE: "hr",
   POWER: "power",
   PACE: "pace",
 };
@@ -162,26 +117,41 @@ function parsePositiveNumber(value: string) {
   return n;
 }
 
-const parseDurationToSeconds = parseThresholdDuration;
-
-function displayDistanceToKm(value: number, units: UnitSystem) {
+function displayDistanceToKm(value: number, units: ThresholdUnitSystem) {
   return units === "imperial" ? value * KM_PER_MILE : value;
 }
 
-function formatDisplayDistance(km: number, units: UnitSystem) {
+function formatDisplayDistance(km: number, units: ThresholdUnitSystem) {
   const value = units === "imperial" ? km / KM_PER_MILE : km;
-  const rounded = Math.round(value * 1000) / 1000;
+  const rounded = Math.round(value * 100) / 100;
   return String(rounded);
 }
 
-function convertDistanceText(text: string, from: UnitSystem, to: UnitSystem) {
+function convertDistanceText(
+  text: string,
+  from: ThresholdUnitSystem,
+  to: ThresholdUnitSystem,
+) {
   if (from === to) return text;
   const parsed = parsePositiveNumber(text);
   if (parsed == null) return text;
   return formatDisplayDistance(displayDistanceToKm(parsed, from), to);
 }
 
-function paceParts(secPerKm: number, units: UnitSystem) {
+function convertPaceText(
+  text: string,
+  from: ThresholdUnitSystem,
+  to: ThresholdUnitSystem,
+) {
+  if (from === to) return text;
+  const parsed = parseThresholdDuration(text);
+  if (parsed == null) return text;
+  const secPerKm = from === "imperial" ? parsed / KM_PER_MILE : parsed;
+  const converted = to === "imperial" ? secPerKm * KM_PER_MILE : secPerKm;
+  return formatPaceClock(converted);
+}
+
+function paceParts(secPerKm: number, units: ThresholdUnitSystem) {
   const seconds = units === "imperial" ? secPerKm * KM_PER_MILE : secPerKm;
   const unit = units === "imperial" ? "mi" : "km";
   const clock = formatPaceClock(seconds);
@@ -191,7 +161,7 @@ function paceParts(secPerKm: number, units: UnitSystem) {
 function paceRangeLabel(
   fastSecPerKm: number,
   slowSecPerKm: number,
-  units: UnitSystem,
+  units: ThresholdUnitSystem,
 ) {
   const fast = paceParts(fastSecPerKm, units);
   const slow = paceParts(slowSecPerKm, units);
@@ -201,278 +171,212 @@ function paceRangeLabel(
   };
 }
 
-function isRacePreset(value: string | null): value is RacePresetKey {
-  return (
-    value === "5k" ||
-    value === "10k" ||
-    value === "half" ||
-    value === "marathon" ||
-    value === "custom"
-  );
+function legacyCopyText(text: string): boolean {
+  const previousFocus = document.activeElement as HTMLElement | null;
+  const field = Object.assign(document.createElement("textarea"), {
+    value: text,
+  });
+  field.setAttribute("readonly", "");
+  field.style.cssText = "position:fixed;inset-block-start:0;opacity:0";
+  document.body.append(field);
+  field.select();
+  try {
+    return document.execCommand("copy");
+  } finally {
+    field.remove();
+    previousFocus?.focus({ preventScroll: true });
+  }
 }
 
-function isPowerProtocol(value: string | null): value is PowerProtocol {
-  return value === "20MIN" || value === "8MIN" || value === "60MIN";
+async function writeClipboardText(text: string): Promise<boolean> {
+  try {
+    if (navigator.clipboard?.writeText) {
+      await navigator.clipboard.writeText(text);
+      return true;
+    }
+  } catch {
+    // Fall back to execCommand when clipboard API permission is denied
+  }
+  return legacyCopyText(text);
 }
 
-function isMetricKey(value: string | null | undefined): value is MetricKey {
-  return (
-    value === "RACE" ||
-    value === "HEART_RATE" ||
-    value === "POWER" ||
-    value === "PACE"
-  );
-}
-
-export function LactateThresholdCalculatorClient({
-  hero,
-}: {
-  hero: ReactNode;
-}) {
+export function LactateThresholdCalculatorClient() {
   const t = useTranslations("lactateThresholdCalculator.client");
-  const tZones = useTranslations("powerZonesCalculator.client");
-  const tPage = useTranslations("lactateThresholdCalculator.page");
   const locale = useLocale();
   const prefix = localePrefix(locale);
-  const [metric, setMetric] = useState<MetricKey>("RACE");
-  const [units, setUnits] = useState<UnitSystem>("metric");
+
+  const [metric, setMetric] = useState<ThresholdMetricMode>(
+    DEFAULT_THRESHOLD_STATE.metric,
+  );
+  const [units, setUnits] = useState<ThresholdUnitSystem>(
+    DEFAULT_THRESHOLD_STATE.units,
+  );
+  const [zoneModel, setZoneModel] = useState<ThresholdZoneModel>(
+    DEFAULT_THRESHOLD_STATE.zoneModel,
+  );
+  const [racePreset, setRacePreset] = useState<RacePresetKey>(
+    DEFAULT_THRESHOLD_STATE.racePreset,
+  );
+  const [raceDistanceText, setRaceDistanceText] = useState(
+    DEFAULT_THRESHOLD_STATE.raceDistanceText,
+  );
+  const [raceTimeText, setRaceTimeText] = useState(
+    DEFAULT_THRESHOLD_STATE.raceTimeText,
+  );
+  const [avgHr20Text, setAvgHr20Text] = useState(
+    DEFAULT_THRESHOLD_STATE.avgHr20Text,
+  );
+  const [hrPaceText, setHrPaceText] = useState(
+    DEFAULT_THRESHOLD_STATE.hrPaceText,
+  );
+  const [powerProtocol, setPowerProtocol] = useState<PowerProtocol>(
+    DEFAULT_THRESHOLD_STATE.powerProtocol,
+  );
+  const [avgPowerText, setAvgPowerText] = useState(
+    DEFAULT_THRESHOLD_STATE.avgPowerText,
+  );
+  const [distanceText, setDistanceText] = useState(
+    DEFAULT_THRESHOLD_STATE.distanceText,
+  );
+  const [timeText, setTimeText] = useState(DEFAULT_THRESHOLD_STATE.timeText);
+  const [inputTab, setInputTab] = useState<"manual" | "file">("manual");
   const [ready, setReady] = useState(false);
 
-  const [racePreset, setRacePreset] = useState<RacePresetKey>("5k");
-  const [raceDistanceText, setRaceDistanceText] = useState("");
-  const [raceTimeText, setRaceTimeText] = useState("");
-  const [avgHr20Text, setAvgHr20Text] = useState("");
-  const [powerProtocol, setPowerProtocol] = useState<PowerProtocol>("20MIN");
-  const [avgPowerText, setAvgPowerText] = useState("");
-  const [distanceText, setDistanceText] = useState("");
-  const [timeText, setTimeText] = useState("");
-  const [copied, setCopied] = useState(false);
-  const [inputTab, setInputTab] = useState<"manual" | "file">("manual");
-  const [zoneModel, setZoneModel] = useState<PowerZoneModel>("COGGAN");
+  const [zonesCopyState, setZonesCopyState] =
+    useState<CopyFeedbackState>("idle");
+  const [linkCopyState, setLinkCopyState] = useState<CopyFeedbackState>("idle");
+  const [liveStatus, setLiveStatus] = useState("");
+  const lastLiveRef = useRef("");
+  const zonesTimerRef = useRef<number | null>(null);
+  const linkTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (zonesTimerRef.current) window.clearTimeout(zonesTimerRef.current);
+      if (linkTimerRef.current) window.clearTimeout(linkTimerRef.current);
+    };
+  }, []);
 
   useLayoutEffect(() => {
     /* eslint-disable react-hooks/set-state-in-effect -- restore a shared result link after SSR */
-    const params = new URLSearchParams(window.location.search);
-    const mode = params.get("mode");
-    const zone = params.get("zones");
-    if (POWER_ZONE_MODELS.includes(zone as PowerZoneModel))
-      setZoneModel(zone as PowerZoneModel);
-    const metricParam = (
-      {
-        race: "RACE",
-        hr: "HEART_RATE",
-        power: "POWER",
-        pace: "PACE",
-      } as const
-    )[mode ?? ""];
-    const preset = params.get("preset");
-    const protocol = params.get("protocol");
-    if (isMetricKey(metricParam)) setMetric(metricParam);
-    if (params.get("units") === "imperial") setUnits("imperial");
-    if (isRacePreset(preset)) setRacePreset(preset);
-    if (params.get("rdist")) setRaceDistanceText(params.get("rdist") ?? "");
-    if (params.get("rtime")) setRaceTimeText(params.get("rtime") ?? "");
-    if (params.get("hr")) setAvgHr20Text(params.get("hr") ?? "");
-    if (isPowerProtocol(protocol)) setPowerProtocol(protocol);
-    if (params.get("watts")) setAvgPowerText(params.get("watts") ?? "");
-    if (params.get("dist")) setDistanceText(params.get("dist") ?? "");
-    if (params.get("time")) setTimeText(params.get("time") ?? "");
+    const { state, fromUrl } = parseThresholdSearchParams(
+      window.location.search,
+    );
+    if (fromUrl) {
+      setMetric(state.metric);
+      setUnits(state.units);
+      setZoneModel(state.zoneModel);
+      setRacePreset(state.racePreset);
+      setRaceDistanceText(state.raceDistanceText);
+      setRaceTimeText(state.raceTimeText);
+      setAvgHr20Text(state.avgHr20Text);
+      setHrPaceText(state.hrPaceText);
+      setPowerProtocol(state.powerProtocol);
+      setAvgPowerText(state.avgPowerText);
+      setDistanceText(state.distanceText);
+      setTimeText(state.timeText);
+    }
     setReady(true);
     /* eslint-enable react-hooks/set-state-in-effect */
   }, []);
 
+  const currentState: ThresholdCalculatorState = useMemo(
+    () => ({
+      metric,
+      units,
+      zoneModel,
+      racePreset,
+      raceDistanceText,
+      raceTimeText,
+      avgHr20Text,
+      hrPaceText,
+      powerProtocol,
+      avgPowerText,
+      distanceText,
+      timeText,
+    }),
+    [
+      avgHr20Text,
+      avgPowerText,
+      distanceText,
+      hrPaceText,
+      metric,
+      powerProtocol,
+      raceDistanceText,
+      racePreset,
+      raceTimeText,
+      timeText,
+      units,
+      zoneModel,
+    ],
+  );
+
   useEffect(() => {
     if (!ready) return;
-    const hasInput =
-      raceTimeText.trim() !== "" ||
-      raceDistanceText.trim() !== "" ||
-      avgHr20Text.trim() !== "" ||
-      avgPowerText.trim() !== "" ||
-      distanceText.trim() !== "" ||
-      timeText.trim() !== "" ||
-      units !== "metric" ||
-      metric !== "RACE" ||
-      racePreset !== "5k" ||
-      powerProtocol !== "20MIN";
-    if (!hasInput) {
-      const url = new URL(window.location.href);
-      for (const key of [
-        "mode",
-        "units",
-        "preset",
-        "rdist",
-        "rtime",
-        "hr",
-        "protocol",
-        "watts",
-        "dist",
-        "time",
-        "zones",
-      ])
-        url.searchParams.delete(key);
-      window.history.replaceState(window.history.state, "", url);
-      return;
-    }
-    const params = new URLSearchParams(window.location.search);
-    params.set("mode", MODE_PARAM[metric]);
-    params.set("zones", zoneModel);
-    if (units === "imperial") params.set("units", "imperial");
-    else params.delete("units");
-    params.set("preset", racePreset);
-    if (raceDistanceText.trim()) params.set("rdist", raceDistanceText.trim());
-    else params.delete("rdist");
-    if (raceTimeText.trim()) params.set("rtime", raceTimeText.trim());
-    else params.delete("rtime");
-    if (avgHr20Text.trim()) params.set("hr", avgHr20Text.trim());
-    else params.delete("hr");
-    params.set("protocol", powerProtocol);
-    if (avgPowerText.trim()) params.set("watts", avgPowerText.trim());
-    else params.delete("watts");
-    if (distanceText.trim()) params.set("dist", distanceText.trim());
-    else params.delete("dist");
-    if (timeText.trim()) params.set("time", timeText.trim());
-    else params.delete("time");
-    const nextSearch = params.toString();
-    const nextUrl = `${window.location.pathname}${nextSearch ? `?${nextSearch}` : ""}${window.location.hash}`;
+    const nextSearch = buildThresholdSearchParams(
+      currentState,
+      window.location.search,
+      false,
+    );
+    const nextUrl = `${window.location.pathname}${nextSearch}${window.location.hash}`;
     const currentUrl = `${window.location.pathname}${window.location.search}${window.location.hash}`;
     if (nextUrl !== currentUrl) {
       window.history.replaceState(window.history.state, "", nextUrl);
     }
-  }, [
-    avgHr20Text,
-    avgPowerText,
-    distanceText,
-    metric,
-    powerProtocol,
-    raceDistanceText,
-    racePreset,
-    raceTimeText,
-    ready,
-    zoneModel,
-    timeText,
-    units,
-  ]);
+  }, [currentState, ready]);
 
   const distanceUnit = units === "imperial" ? "mi" : "km";
+  const paceSuffix = units === "imperial" ? "/mi" : "/km";
+
   const raceDistanceKm = useMemo(() => {
     if (racePreset !== "custom") return standardRaceDistanceKm(racePreset);
     const parsed = parsePositiveNumber(raceDistanceText);
     return parsed == null ? null : displayDistanceToKm(parsed, units);
   }, [raceDistanceText, racePreset, units]);
+
   const raceTimeSeconds = useMemo(
-    () => parseDurationToSeconds(raceTimeText),
+    () => parseThresholdDuration(raceTimeText),
     [raceTimeText],
   );
+
   const avgHr20 = useMemo(
     () => parsePositiveNumber(avgHr20Text),
     [avgHr20Text],
   );
+
+  const hrOptionalPaceSecPerKm = useMemo(() => {
+    const parsed = parseThresholdDuration(hrPaceText);
+    if (parsed == null) return null;
+    return units === "imperial" ? parsed / KM_PER_MILE : parsed;
+  }, [hrPaceText, units]);
+
   const avgPower = useMemo(
     () => parsePositiveNumber(avgPowerText),
     [avgPowerText],
   );
+
   const distanceKm = useMemo(() => {
     const parsed = parsePositiveNumber(distanceText);
     return parsed == null ? null : displayDistanceToKm(parsed, units);
   }, [distanceText, units]);
+
   const timeSeconds = useMemo(
-    () => parseDurationToSeconds(timeText),
+    () => parseThresholdDuration(timeText),
     [timeText],
   );
 
-  const result = useMemo(() => {
-    const zoneLabel = (
-      key: "belowLt1" | "lt1" | "between" | "lt2" | "aboveLt2",
-    ) => t(`zones.${key}`);
-    const other: UnitSystem = units === "metric" ? "imperial" : "metric";
-    const hrPercents = [
-      `<${LT1_HEART_RATE_PERCENT.min}%`,
-      `${LT1_HEART_RATE_PERCENT.min}–${LT1_HEART_RATE_PERCENT.max}%`,
-      "",
-      "100%",
-      ">100%",
-    ];
+  const lthrRounded = useMemo(
+    () => (avgHr20 != null ? Math.round(avgHr20) : null),
+    [avgHr20],
+  );
+  const lt1HrBand = useMemo(
+    () => (lthrRounded != null ? lt1HeartRateBand(lthrRounded) : null),
+    [lthrRounded],
+  );
 
-    const pointZones = (
-      anchor: number,
-      band: { min: number; max: number },
-      percents: string[],
-    ): ScoreZone[] => {
-      const between =
-        band.max + 1 <= anchor - 1 ? `${band.max + 1}–${anchor - 1}` : "—";
-      return [
-        {
-          id: "z1",
-          name: zoneLabel("belowLt1"),
-          figure: `≤ ${band.min - 1}`,
-          percent: percents[0] ?? "",
-        },
-        {
-          id: "z2",
-          name: zoneLabel("lt1"),
-          figure: `${band.min}–${band.max}`,
-          percent: percents[1] ?? "",
-        },
-        {
-          id: "z3",
-          name: zoneLabel("between"),
-          figure: between,
-          percent: percents[2] ?? "",
-        },
-        {
-          id: "z4",
-          name: zoneLabel("lt2"),
-          figure: String(anchor),
-          percent: percents[3] ?? "100%",
-        },
-        {
-          id: "z5",
-          name: zoneLabel("aboveLt2"),
-          figure: `≥ ${anchor + 1}`,
-          percent: percents[4] ?? "",
-        },
-      ];
-    };
-
-    const paceZones = (
-      secPerKm: number,
-      fast: number,
-      slow: number,
-    ): ScoreZone[] => {
-      const lt2 = Math.round(secPerKm);
-      const primary = (seconds: number) => paceParts(seconds, units).clock;
-      const between =
-        lt2 + 1 <= fast - 1
-          ? paceRangeLabel(lt2 + 1, fast - 1, units).clock
-          : "—";
-      return [
-        {
-          id: "z1",
-          name: zoneLabel("belowLt1"),
-          figure: `> ${primary(slow)}`,
-          percent: `<${LT1_PACE_SPEED_PERCENT.min}%`,
-        },
-        {
-          id: "z2",
-          name: zoneLabel("lt1"),
-          figure: paceRangeLabel(fast, slow, units).clock,
-          percent: `${LT1_PACE_SPEED_PERCENT.min}–${LT1_PACE_SPEED_PERCENT.max}%`,
-        },
-        { id: "z3", name: zoneLabel("between"), figure: between, percent: "" },
-        {
-          id: "z4",
-          name: zoneLabel("lt2"),
-          figure: primary(lt2),
-          percent: "100%",
-        },
-        {
-          id: "z5",
-          name: zoneLabel("aboveLt2"),
-          figure: `< ${primary(lt2)}`,
-          percent: "",
-        },
-      ];
-    };
+  const calculated = useMemo(() => {
+    const other: ThresholdUnitSystem =
+      units === "metric" ? "imperial" : "metric";
 
     if (metric === "RACE") {
       if (!raceDistanceKm || !raceTimeSeconds) return null;
@@ -487,14 +391,26 @@ export function LactateThresholdCalculatorClient({
         lt1.slowSecPerKm,
         units,
       );
+      const protocol = `${
+        racePreset === "custom"
+          ? `${formatDisplayDistance(raceDistanceKm, units)} ${distanceUnit}`
+          : t(`race.presets.${racePreset}`)
+      } · ${raceTimeText.trim()}`;
+
       return {
-        eyebrow: t("result.labels.pace"),
-        value: primary.clock,
-        unit: `/${primary.unit}`,
-        pace: true,
-        protocol: `${racePreset === "custom" ? `${formatDisplayDistance(raceDistanceKm, units)} ${distanceUnit}` : t(`race.presets.${racePreset}`)} · ${raceTimeText.trim()}`,
-        lt1Label: t("result.labels.lt1"),
-        lt1Value: lt1Range.clock,
+        primaryMetricKind: "pace" as const,
+        lt2SecPerKm: estimate.secPerKm,
+        ftpWatts: null,
+        lthr: lthrRounded,
+        protocol,
+        lt2Display: primary.clock,
+        lt2Unit: `/${primary.unit}`,
+        lt2Full: primary.label,
+        lt1PrimaryDisplay: lt1Range.clock,
+        lt1PrimaryUnit: `/${primary.unit}`,
+        lt1Full: lt1HrBand
+          ? `${lt1Range.label} · ${lt1HrBand.min}–${lt1HrBand.max} bpm`
+          : lt1Range.label,
         extras: [
           {
             label: t("result.race.racePace"),
@@ -504,81 +420,71 @@ export function LactateThresholdCalculatorClient({
             label: t("scorecard.also"),
             value: paceParts(estimate.secPerKm, other).label,
           },
-        ],
-        zonesTitle: t("zones.title"),
-        zones: paceZones(estimate.secPerKm, lt1.fastSecPerKm, lt1.slowSecPerKm),
+        ] as ScoreExtra[],
         disclaimer: t("result.disclaimer.race"),
         explainer: t("result.lt1Explainer.pace", {
           minPct: LT1_PACE_SPEED_PERCENT.min,
           maxPct: LT1_PACE_SPEED_PERCENT.max,
         }),
-        links: [
-          {
-            href: `${prefix}/running-pace-calculator`,
-            label: t("handoff.runningPace"),
-          },
-          { href: `${prefix}/vdot-calculator`, label: t("handoff.vdot") },
-          {
-            href: `${prefix}/docs/metrics/pace/zones`,
-            label: t("handoff.paceDocs"),
-          },
-          {
-            href: `${prefix}/heart-rate-zones-calculator`,
-            label: t("handoff.heartRatePlain"),
-          },
-          {
-            href: `${prefix}/power-zones-calculator`,
-            label: t("handoff.powerPlain"),
-          },
-        ],
         anchor: {
           kind: "pace",
           pace: primary.label,
           lt1Pace: lt1Range.label,
-        },
-      } satisfies Scorecard;
+        } as SessionAnchor,
+      };
     }
 
     if (metric === "HEART_RATE") {
-      if (!avgHr20) return null;
-      const lthr = Math.round(avgHr20);
-      const lt1 = lt1HeartRateBand(lthr);
-      if (!lt1) return null;
+      if (!lthrRounded || !lt1HrBand) return null;
+      const pace =
+        hrOptionalPaceSecPerKm != null
+          ? paceParts(hrOptionalPaceSecPerKm, units)
+          : null;
+      const lt1Pace =
+        hrOptionalPaceSecPerKm != null
+          ? lt1PaceBand(hrOptionalPaceSecPerKm)
+          : null;
+      const lt1PaceText = lt1Pace
+        ? paceRangeLabel(lt1Pace.fastSecPerKm, lt1Pace.slowSecPerKm, units)
+            .label
+        : null;
+
       return {
-        eyebrow: t("result.labels.heartRate"),
-        value: String(lthr),
-        unit: "bpm",
-        pace: false,
+        primaryMetricKind: "pace" as const,
+        lt2SecPerKm: hrOptionalPaceSecPerKm,
+        ftpWatts: null,
+        lthr: lthrRounded,
         protocol: t("heartRate.avgHr20.label"),
-        lt1Label: t("result.labels.lt1"),
-        lt1Value: `${lt1.min}–${lt1.max}`,
-        extras: [],
-        zonesTitle: t("zones.title"),
-        zones: pointZones(lthr, lt1, hrPercents).map((zone) => ({
-          ...zone,
-          percent: zone.id === "z4" ? "LTHR" : zone.percent,
-        })),
+        lt2Display: pace ? pace.clock : String(lthrRounded),
+        lt2Unit: pace ? `/${pace.unit}` : "bpm",
+        lt2Full: pace ? pace.label : `${lthrRounded} bpm`,
+        lt1PrimaryDisplay: `${lt1HrBand.min}–${lt1HrBand.max}`,
+        lt1PrimaryUnit: "bpm",
+        lt1Full: lt1PaceText
+          ? `${lt1HrBand.min}–${lt1HrBand.max} bpm · ${lt1PaceText}`
+          : `${lt1HrBand.min}–${lt1HrBand.max} bpm`,
+        extras: pace
+          ? [
+              {
+                label: t("scorecard.also"),
+                value: paceParts(hrOptionalPaceSecPerKm!, other).label,
+              },
+            ]
+          : ([] as ScoreExtra[]),
         disclaimer: t("result.disclaimer.field"),
         explainer: t("result.lt1Explainer.heartRate", {
           minPct: LT1_HEART_RATE_PERCENT.min,
           maxPct: LT1_HEART_RATE_PERCENT.max,
         }),
-        links: [
-          {
-            href: heartRateZonesHref(prefix, lthr),
-            label: t("handoff.heartRate"),
-          },
-          {
-            href: `${prefix}/power-zones-calculator`,
-            label: t("handoff.powerPlain"),
-          },
-        ],
         anchor: {
           kind: "heartRate",
-          hr: t("zones.bpmPoint", { value: lthr }),
-          lt1Hr: t("zones.bpmRange", { min: lt1.min, max: lt1.max }),
-        },
-      } satisfies Scorecard;
+          hr: t("zones.bpmPoint", { value: lthrRounded }),
+          lt1Hr: t("zones.bpmRange", {
+            min: lt1HrBand.min,
+            max: lt1HrBand.max,
+          }),
+        } as SessionAnchor,
+      };
     }
 
     if (metric === "POWER") {
@@ -587,51 +493,38 @@ export function LactateThresholdCalculatorClient({
       if (!ftp) return null;
       const lt1 = lt1PowerBand(ftp);
       if (!lt1) return null;
-      const protocolLabel =
+      const protocol =
         powerProtocol === "60MIN"
           ? t("power.protocols.60min")
           : powerProtocol === "8MIN"
             ? t("power.protocols.8min")
             : t("power.protocols.20min");
       return {
-        eyebrow: t("result.labels.power"),
-        value: String(ftp),
-        unit: "W",
-        pace: false,
-        protocol: protocolLabel,
-        lt1Label: t("result.labels.lt1"),
-        lt1Value: `${lt1.min}–${lt1.max}`,
-        extras: [],
-        zonesTitle: `${POWER_ZONE_MODEL_NAMES[zoneModel]} · ${t("zones.powerTitle")}`,
-        zones: (calculatePowerZones(zoneModel, ftp) ?? []).map((zone) => ({
-          id: `z${zone.order}`,
-          name: tZones(
-            `zoneNames.${zoneModel === "COGGAN" ? "FRIEL" : zoneModel}.z${zone.order}`,
-          ),
-          figure: zone.wattLabel.replace(/W/g, "").trim(),
-          percent: zone.percentLabel,
-        })),
+        primaryMetricKind: "power" as const,
+        lt2SecPerKm: null,
+        ftpWatts: ftp,
+        lthr: lthrRounded,
+        protocol,
+        lt2Display: String(ftp),
+        lt2Unit: "W",
+        lt2Full: `${ftp} W`,
+        lt1PrimaryDisplay: `${lt1.min}–${lt1.max}`,
+        lt1PrimaryUnit: "W",
+        lt1Full: lt1HrBand
+          ? `${lt1.min}–${lt1.max} W · ${lt1HrBand.min}–${lt1HrBand.max} bpm`
+          : `${lt1.min}–${lt1.max} W`,
+        extras: [] as ScoreExtra[],
         disclaimer: t("result.disclaimer.field"),
         explainer: t("result.lt1Explainer.power", {
           minPct: LT1_POWER_PERCENT.min,
           maxPct: LT1_POWER_PERCENT.max,
         }),
-        links: [
-          {
-            href: powerZonesHref(prefix, ftp, zoneModel),
-            label: t("handoff.power"),
-          },
-          {
-            href: `${prefix}/heart-rate-zones-calculator`,
-            label: t("handoff.heartRatePlain"),
-          },
-        ],
         anchor: {
           kind: "power",
           power: t("zones.wattPoint", { value: ftp }),
           lt1Power: t("zones.wattRange", { min: lt1.min, max: lt1.max }),
-        },
-      } satisfies Scorecard;
+        } as SessionAnchor,
+      };
     }
 
     if (!distanceKm || !timeSeconds) return null;
@@ -642,69 +535,66 @@ export function LactateThresholdCalculatorClient({
     const lt1Range = paceRangeLabel(lt1.fastSecPerKm, lt1.slowSecPerKm, units);
     const speedKmh = Number((3600 / paceSecPerKm).toFixed(2));
     return {
-      eyebrow: t("result.labels.pace"),
-      value: primary.clock,
-      unit: `/${primary.unit}`,
-      pace: true,
-      protocol: t("inputs.metric.options.pace"),
-      lt1Label: t("result.labels.lt1"),
-      lt1Value: lt1Range.clock,
+      primaryMetricKind: "pace" as const,
+      lt2SecPerKm: paceSecPerKm,
+      ftpWatts: null,
+      lthr: lthrRounded,
+      protocol: `${formatDisplayDistance(distanceKm, units)} ${distanceUnit} · ${timeText.trim()}`,
+      lt2Display: primary.clock,
+      lt2Unit: `/${primary.unit}`,
+      lt2Full: primary.label,
+      lt1PrimaryDisplay: lt1Range.clock,
+      lt1PrimaryUnit: `/${primary.unit}`,
+      lt1Full: lt1HrBand
+        ? `${lt1Range.label} · ${lt1HrBand.min}–${lt1HrBand.max} bpm`
+        : lt1Range.label,
       extras: [
         { label: t("result.pace.speed"), value: `${speedKmh} km/h` },
         {
           label: t("scorecard.also"),
           value: paceParts(paceSecPerKm, other).label,
         },
-      ],
-      zonesTitle: t("zones.title"),
-      zones: paceZones(paceSecPerKm, lt1.fastSecPerKm, lt1.slowSecPerKm),
+      ] as ScoreExtra[],
       disclaimer: t("result.disclaimer.paceEffort"),
       explainer: t("result.lt1Explainer.pace", {
         minPct: LT1_PACE_SPEED_PERCENT.min,
         maxPct: LT1_PACE_SPEED_PERCENT.max,
       }),
-      links: [
-        {
-          href: `${prefix}/running-pace-calculator`,
-          label: t("handoff.runningPace"),
-        },
-        {
-          href: `${prefix}/docs/metrics/pace/zones`,
-          label: t("handoff.paceDocs"),
-        },
-        {
-          href: `${prefix}/heart-rate-zones-calculator`,
-          label: t("handoff.heartRatePlain"),
-        },
-        {
-          href: `${prefix}/power-zones-calculator`,
-          label: t("handoff.powerPlain"),
-        },
-      ],
       anchor: {
         kind: "pace",
         pace: primary.label,
         lt1Pace: lt1Range.label,
-      },
-    } satisfies Scorecard;
+      } as SessionAnchor,
+    };
   }, [
-    avgHr20,
     avgPower,
     distanceKm,
+    distanceUnit,
+    hrOptionalPaceSecPerKm,
+    lt1HrBand,
+    lthrRounded,
     metric,
     powerProtocol,
-    prefix,
     raceDistanceKm,
     racePreset,
     raceTimeSeconds,
     raceTimeText,
     t,
     timeSeconds,
+    timeText,
     units,
-    zoneModel,
-    tZones,
-    distanceUnit,
   ]);
+
+  const zoneRows = useMemo(() => {
+    if (!calculated) return [];
+    return buildThresholdTrainingZones({
+      model: zoneModel,
+      units,
+      lthr: calculated.lthr,
+      lt2SecPerKm: calculated.lt2SecPerKm,
+      ftpWatts: calculated.ftpWatts,
+    });
+  }, [calculated, units, zoneModel]);
 
   const warnings = useMemo(() => {
     const items: string[] = [];
@@ -732,11 +622,7 @@ export function LactateThresholdCalculatorClient({
           items.push(t("warnings.modelRange"));
       }
     }
-    if (
-      metric === "HEART_RATE" &&
-      avgHr20 &&
-      (avgHr20 < 100 || avgHr20 > 220)
-    ) {
+    if (avgHr20 && (avgHr20 < 100 || avgHr20 > 220)) {
       items.push(t("warnings.heartRateRange"));
     }
     if (metric === "POWER" && avgPower && (avgPower < 50 || avgPower > 700)) {
@@ -770,15 +656,15 @@ export function LactateThresholdCalculatorClient({
     units,
   ]);
 
-  const sessionKind = result?.anchor.kind ?? "pace";
+  const sessionKind = calculated?.anchor.kind ?? "pace";
   const sessionFill = {
     value:
-      result?.anchor[sessionKind === "heartRate" ? "hr" : sessionKind] ??
+      calculated?.anchor[sessionKind === "heartRate" ? "hr" : sessionKind] ??
       (units === "imperial"
         ? t("workouts.examples.paceMi")
         : t("workouts.examples.pace")),
     easy:
-      result?.anchor[
+      calculated?.anchor[
         sessionKind === "heartRate"
           ? "lt1Hr"
           : sessionKind === "power"
@@ -790,67 +676,103 @@ export function LactateThresholdCalculatorClient({
         : t("workouts.examples.lt1Pace")),
   };
   const sessionNote = t(
-    result ? "workouts.personalNote" : "workouts.exampleNote",
+    calculated ? "workouts.personalNote" : "workouts.exampleNote",
   );
 
   useInstantToolAnalytics(
     "lactate_threshold_calculator",
     "calculate_lactate_threshold",
-    Boolean(result),
+    Boolean(calculated),
   );
 
-  const resultRef = useRef<HTMLElement>(null);
-  const hadResultRef = useRef(false);
-  useEffect(() => {
-    const hasResult = result !== null;
-    if (
-      hasResult &&
-      !hadResultRef.current &&
-      window.matchMedia("(max-width: 1023px)").matches
-    ) {
-      resultRef.current?.scrollIntoView({
-        behavior: scrollBehavior(),
-        block: "start",
-      });
-    }
-    hadResultRef.current = hasResult;
-  }, [result]);
+  function announceStatus(message: string) {
+    // Append a no-break space when repeating the same announcement so VoiceOver
+    // does not suppress consecutive copy confirmations.
+    const next =
+      message === lastLiveRef.current ? `${message}\u00A0` : message;
+    lastLiveRef.current = next;
+    setLiveStatus(next);
+  }
 
-  function selectUnits(next: UnitSystem) {
+  function selectUnits(next: ThresholdUnitSystem) {
     if (next === units) return;
     setRaceDistanceText((text) => convertDistanceText(text, units, next));
     setDistanceText((text) => convertDistanceText(text, units, next));
+    setHrPaceText((text) => convertPaceText(text, units, next));
     setUnits(next);
   }
 
-  async function onShare() {
-    const url = new URL(window.location.href);
-    url.hash = "result";
+  async function onCopyZones() {
+    if (!calculated || zoneRows.length === 0) return;
+    const modelLabel =
+      zoneModel === "3-zone"
+        ? t("zoneTable.models.threeZone")
+        : t("zoneTable.models.fiveZone");
+    const plaintext = formatThresholdZonesPlaintext({
+      title: t("scorecard.summaryTitle"),
+      modelLabel,
+      lt2Label: "LT2",
+      lt2Value: calculated.lt2Full,
+      lthrLabel: "LTHR",
+      lthrValue: calculated.lthr ? `${calculated.lthr} bpm` : null,
+      lt1Label: "LT1",
+      lt1Value: calculated.lt1Full,
+      zones: zoneRows.map((row) => ({
+        code: row.code,
+        name: t(`zoneTable.names.${row.purposeKey}`),
+        hrPercent: row.hrPercentLabel,
+        hrBpm: row.hrBpmLabel,
+        primaryMetric:
+          calculated.primaryMetricKind === "power"
+            ? row.powerLabel
+            : row.paceLabel,
+        purpose: t(`zoneTable.purposes.${row.purposeKey}`),
+      })),
+    });
+
+    if (zonesTimerRef.current) window.clearTimeout(zonesTimerRef.current);
+    const ok = await writeClipboardText(plaintext);
+    setZonesCopyState(ok ? "copied" : "failed");
+    announceStatus(
+      ok ? t("scorecard.zonesCopied") : t("scorecard.copyFailed"),
+    );
+    trackToolEvent(
+      ok ? "tool_result_copied" : "tool_failed",
+      "lactate_threshold_calculator",
+      ok
+        ? { action: "copy_zones_table" }
+        : { action: "copy_zones_table", error_code: "clipboard_failed" },
+    );
+    zonesTimerRef.current = window.setTimeout(() => {
+      setZonesCopyState("idle");
+      setLiveStatus("");
+    }, 2200);
+  }
+
+  async function onShareLink() {
+    const shareSearch = buildThresholdSearchParams(
+      currentState,
+      window.location.search,
+      true,
+    );
+    const url = `${window.location.origin}${window.location.pathname}${shareSearch}#result`;
     window.history.replaceState(window.history.state, "", url);
-    try {
-      if (navigator.share) {
-        await navigator.share({
-          title: t("scorecard.summaryTitle"),
-          url: url.toString(),
-        });
-        trackToolEvent("tool_result_copied", "lactate_threshold_calculator", {
-          action: "share_result_card",
-        });
-        return;
-      }
-      await navigator.clipboard.writeText(url.toString());
-      trackToolEvent("tool_result_copied", "lactate_threshold_calculator", {
-        action: "copy_link",
-      });
-      setCopied(true);
-      window.setTimeout(() => setCopied(false), 1200);
-    } catch (error) {
-      if (error instanceof DOMException && error.name === "AbortError") return;
-      trackToolEvent("tool_failed", "lactate_threshold_calculator", {
-        action: "copy_link",
-        error_code: "clipboard_failed",
-      });
-    }
+
+    if (linkTimerRef.current) window.clearTimeout(linkTimerRef.current);
+    const ok = await writeClipboardText(url);
+    setLinkCopyState(ok ? "copied" : "failed");
+    announceStatus(ok ? t("scorecard.copied") : t("scorecard.copyFailed"));
+    trackToolEvent(
+      ok ? "tool_result_copied" : "tool_failed",
+      "lactate_threshold_calculator",
+      ok
+        ? { action: "copy_link" }
+        : { action: "copy_link", error_code: "clipboard_failed" },
+    );
+    linkTimerRef.current = window.setTimeout(() => {
+      setLinkCopyState("idle");
+      setLiveStatus("");
+    }, 2200);
   }
 
   function onPrint() {
@@ -860,493 +782,707 @@ export function LactateThresholdCalculatorClient({
     window.print();
   }
 
-  const steps = [
-    [
-      "metric",
-      tPage("howTo.steps.metric.title"),
-      tPage("howTo.steps.metric.body"),
-    ],
-    ["test", tPage("howTo.steps.test.title"), tPage("howTo.steps.test.body")],
-    [
-      "update",
-      tPage("howTo.steps.update.title"),
-      tPage("howTo.steps.update.body"),
-    ],
-  ] as const;
-  const primaryLink = result?.links[0];
-
   function useFileResult(estimate: ThresholdFileEstimate) {
     const clock = `${Math.floor(estimate.seconds / 60)}:${String(Math.round(estimate.seconds % 60)).padStart(2, "0")}`;
-    if (estimate.metric === "HEART_RATE")
-      setAvgHr20Text(String(Number(estimate.average!.toFixed(1))));
+    if (estimate.metric === "HEART_RATE") {
+      setAvgHr20Text(String(Math.round(estimate.average!)));
+      if (estimate.distanceKm && estimate.distanceKm > 0) {
+        const paceSec = estimate.seconds / estimate.distanceKm;
+        setHrPaceText(paceParts(paceSec, units).clock);
+      }
+    }
     if (estimate.metric === "POWER") {
-      setAvgPowerText(String(Number(estimate.average!.toFixed(1))));
+      setAvgPowerText(String(Math.round(estimate.average!)));
       setPowerProtocol("20MIN");
+      if (estimate.heartRateAverage) {
+        setAvgHr20Text(String(Math.round(estimate.heartRateAverage)));
+      }
     }
     if (estimate.metric === "RACE") {
       setRacePreset("custom");
       setRaceDistanceText(formatDisplayDistance(estimate.distanceKm!, units));
       setRaceTimeText(clock);
+      if (estimate.heartRateAverage) {
+        setAvgHr20Text(String(Math.round(estimate.heartRateAverage)));
+      }
     }
     if (estimate.metric === "PACE") {
       setDistanceText(formatDisplayDistance(estimate.distanceKm!, units));
       setTimeText(clock);
+      if (estimate.heartRateAverage) {
+        setAvgHr20Text(String(Math.round(estimate.heartRateAverage)));
+      }
     }
   }
 
   function resetFileResult() {
-    if (metric === "HEART_RATE") setAvgHr20Text("");
-    if (metric === "POWER") setAvgPowerText("");
-    if (metric === "RACE") setRaceTimeText("");
-    if (metric === "PACE") setTimeText("");
+    if (metric === "HEART_RATE") {
+      setAvgHr20Text(DEFAULT_THRESHOLD_STATE.avgHr20Text);
+      setHrPaceText("");
+    }
+    if (metric === "POWER") {
+      setAvgPowerText(DEFAULT_THRESHOLD_STATE.avgPowerText);
+    }
+    if (metric === "RACE") {
+      setRacePreset(DEFAULT_THRESHOLD_STATE.racePreset);
+      setRaceTimeText(DEFAULT_THRESHOLD_STATE.raceTimeText);
+    }
+    if (metric === "PACE") {
+      setDistanceText(DEFAULT_THRESHOLD_STATE.distanceText);
+      setTimeText(DEFAULT_THRESHOLD_STATE.timeText);
+    }
   }
+
+  const zone2Href = calculated?.lthr
+    ? `${prefix}/zone-2-heart-rate-calculator?lthr=${calculated.lthr}`
+    : `${prefix}/zone-2-heart-rate-calculator`;
+  const lactateCurveHref = `${prefix}/lactate-curve-calculator`;
+  const racePredictorHref = `${prefix}/race-time-predictor`;
+
+  const isPowerMode = calculated?.primaryMetricKind === "power";
+  const hrZonesDeepLink = calculated?.lthr
+    ? heartRateZonesHref(prefix, calculated.lthr)
+    : `${prefix}/heart-rate-zones-calculator`;
+  const powerZonesDeepLink = calculated?.ftpWatts
+    ? powerZonesHref(prefix, calculated.ftpWatts, "FRIEL")
+    : `${prefix}/power-zones-calculator`;
 
   return (
     <>
-      <div className={styles.hero}>
-        {hero}
-        <section id="calculator" className={styles.board}>
-          <div className={styles.boardHead}>
-            <h2 className={styles.boardLabel}>{t("manual.title")}</h2>
-            <ToolChoiceGroup
-              value={units}
-              onValueChange={selectUnits}
-              label={t("manual.unitsLabel")}
-              options={[
-                {
-                  value: "metric",
-                  id: "lt-units-metric",
-                  label: t("manual.unitsMetric"),
-                },
-                {
-                  value: "imperial",
-                  id: "lt-units-imperial",
-                  label: t("manual.unitsImperial"),
-                },
-              ]}
-            />
-          </div>
-          <p className={styles.boardLead}>{t("panel.subtitle")}</p>
-          <ol className={styles.stepList}>
-            {steps.map(([key, title, body], index) => (
-              <li key={key} className={styles.stepItem}>
-                <span className={styles.stepIndex}>{index + 1}</span>
-                <p>
-                  <strong>{title}</strong> {body}
-                </p>
-              </li>
-            ))}
-          </ol>
+      <div className={styles.workspace}>
+        <section id="calculator" className={styles.inputCard}>
           <Tabs
             value={metric}
-            onValueChange={(value) => setMetric(value as MetricKey)}
+            onValueChange={(value) => setMetric(value as ThresholdMetricMode)}
+            className="min-w-0 max-w-full"
           >
-            <ToolTabsList
-              value={metric}
-              label={t("inputs.metric.label")}
-              options={METRICS.map((key) => ({
-                value: key,
-                label: t(`inputs.metric.options.${METRIC_OPTION[key]}`),
-              }))}
-            />
+            <div className={styles.modeTabsWrap}>
+              <ToolTabsList
+                value={metric}
+                label={t("inputs.metric.label")}
+                options={METRICS.map((key) => ({
+                  value: key,
+                  label: t(`inputs.metric.options.${METRIC_OPTION[key]}`),
+                }))}
+              />
+            </div>
+
+            <div className={styles.controlsBar}>
+              <ToolChoiceGroup
+                value={inputTab}
+                onValueChange={setInputTab}
+                label={t("source.label")}
+                presentation="segmented"
+                options={[
+                  { value: "manual", label: t("source.manual") },
+                  { value: "file", label: t("source.file") },
+                ]}
+              />
+              <ToolChoiceGroup
+                value={units}
+                onValueChange={selectUnits}
+                label={t("manual.unitsLabel")}
+                options={[
+                  {
+                    value: "metric",
+                    id: "lt-units-metric",
+                    label: t("manual.unitsMetric"),
+                  },
+                  {
+                    value: "imperial",
+                    id: "lt-units-imperial",
+                    label: t("manual.unitsImperial"),
+                  },
+                ]}
+              />
+            </div>
+
             {METRICS.map((key) => (
               <TabsContent key={key} value={key} className="mt-0">
                 {key === metric ? (
-                  <>
-                    <InputSource
-                      value={inputTab}
-                      onValueChange={setInputTab}
-                      label={t("source.label")}
-                      manual={t("source.manual")}
-                      file={t("source.file")}
-                    >
-                      {inputTab === "file" ? (
-                        <ThresholdFileInput
-                          key={metric}
-                          metric={metric}
-                          onResult={useFileResult}
-                          onReset={resetFileResult}
-                        />
-                      ) : (
+                  inputTab === "file" ? (
+                    <ThresholdFileInput
+                      key={metric}
+                      metric={metric}
+                      onResult={useFileResult}
+                      onReset={resetFileResult}
+                    />
+                  ) : (
+                    <div className={styles.formStack}>
+                      <p className={styles.modeHint}>
+                        {t(`inputs.metric.hint.${metric}`)}
+                      </p>
+
+                      {metric === "RACE" ? (
                         <>
-                          <p className={styles.fileHint}>
-                            {t(`inputs.metric.hint.${metric}`)}
-                          </p>
-                          <div className={styles.formStack}>
-                            {metric === "RACE" ? (
-                              <>
-                                <div className={styles.field}>
-                                  <Label htmlFor="lt-race-preset">
-                                    {t("race.preset.label")}
-                                  </Label>
-                                  <Select
-                                    value={racePreset}
-                                    onValueChange={(value) =>
-                                      setRacePreset(value as RacePresetKey)
-                                    }
-                                  >
-                                    <SelectTrigger
-                                      id="lt-race-preset"
-                                      className="w-full"
-                                    >
-                                      <SelectValue />
-                                    </SelectTrigger>
-                                    <SelectContent>
-                                      {RACE_PRESETS.map((preset) => (
-                                        <SelectItem key={preset} value={preset}>
-                                          {t(`race.presets.${preset}`)}
-                                        </SelectItem>
-                                      ))}
-                                    </SelectContent>
-                                  </Select>
-                                </div>
-                                {racePreset === "custom" ? (
-                                  <div className={styles.field}>
-                                    <Label htmlFor="lt-race-distance">
-                                      {units === "imperial"
-                                        ? t("race.distanceMi.label")
-                                        : t("race.distanceKm.label")}
-                                    </Label>
-                                    <UnitInput
-                                      id="lt-race-distance"
-                                      suffix={distanceUnit}
-                                      inputMode="decimal"
-                                      placeholder={
-                                        units === "imperial"
-                                          ? t("race.distanceMi.placeholder")
-                                          : t("race.distanceKm.placeholder")
-                                      }
-                                      value={raceDistanceText}
-                                      onChange={(event) =>
-                                        setRaceDistanceText(event.target.value)
-                                      }
-                                      aria-invalid={
-                                        raceDistanceText.trim() !== "" &&
-                                        !parsePositiveNumber(raceDistanceText)
-                                      }
-                                    />
-                                  </div>
-                                ) : null}
-                                <div className={styles.field}>
-                                  <Label htmlFor="lt-race-time">
-                                    {t("race.time.label")}
-                                  </Label>
-                                  <Input
-                                    id="lt-race-time"
-                                    inputMode="text"
-                                    placeholder={t("race.time.placeholder")}
-                                    value={raceTimeText}
-                                    onChange={(event) =>
-                                      setRaceTimeText(event.target.value)
-                                    }
-                                    aria-invalid={
-                                      raceTimeText.trim() !== "" &&
-                                      !raceTimeSeconds
-                                    }
-                                  />
-                                </div>
-                              </>
-                            ) : null}
+                          <div className={styles.field}>
+                            <span
+                              id="lt-race-preset-label"
+                              className={styles.fieldLabel}
+                            >
+                              {t("race.preset.label")}
+                            </span>
+                            <ToolChoiceGroup
+                              value={racePreset}
+                              onValueChange={setRacePreset}
+                              label={t("race.preset.label")}
+                              presentation="chips"
+                              options={RACE_PRESETS.map((preset) => ({
+                                value: preset,
+                                label: t(`race.presets.${preset}`),
+                              }))}
+                            />
+                          </div>
 
-                            {metric === "HEART_RATE" ? (
-                              <div className={styles.field}>
-                                <Label htmlFor="lt-hr">
-                                  {t("heartRate.avgHr20.label")}
-                                </Label>
-                                <UnitInput
-                                  id="lt-hr"
-                                  suffix="bpm"
-                                  inputMode="numeric"
-                                  placeholder={t(
-                                    "heartRate.avgHr20.placeholder",
-                                  )}
-                                  value={avgHr20Text}
-                                  onChange={(event) =>
-                                    setAvgHr20Text(event.target.value)
-                                  }
-                                  aria-invalid={
-                                    avgHr20Text.trim() !== "" && !avgHr20
-                                  }
-                                />
-                              </div>
-                            ) : null}
+                          {racePreset === "custom" ? (
+                            <div className={styles.field}>
+                              <Label htmlFor="lt-race-distance">
+                                {units === "imperial"
+                                  ? t("race.distanceMi.label")
+                                  : t("race.distanceKm.label")}
+                              </Label>
+                              <UnitInput
+                                id="lt-race-distance"
+                                suffix={distanceUnit}
+                                inputMode="decimal"
+                                placeholder={
+                                  units === "imperial"
+                                    ? t("race.distanceMi.placeholder")
+                                    : t("race.distanceKm.placeholder")
+                                }
+                                value={raceDistanceText}
+                                onChange={(event) =>
+                                  setRaceDistanceText(event.target.value)
+                                }
+                                aria-invalid={
+                                  raceDistanceText.trim() !== "" &&
+                                  !parsePositiveNumber(raceDistanceText)
+                                }
+                              />
+                            </div>
+                          ) : null}
 
-                            {metric === "POWER" ? (
-                              <>
-                                <div className={styles.field}>
-                                  <Label htmlFor="lt-protocol">
-                                    {t("power.protocol.label")}
-                                  </Label>
-                                  <Select
-                                    value={powerProtocol}
-                                    onValueChange={(value) =>
-                                      setPowerProtocol(value as PowerProtocol)
-                                    }
-                                  >
-                                    <SelectTrigger
-                                      id="lt-protocol"
-                                      className="w-full"
-                                    >
-                                      <SelectValue />
-                                    </SelectTrigger>
-                                    <SelectContent>
-                                      <SelectItem value="20MIN">
-                                        {t("power.protocols.20min")}
-                                      </SelectItem>
-                                      <SelectItem value="8MIN">
-                                        {t("power.protocols.8min")}
-                                      </SelectItem>
-                                      <SelectItem value="60MIN">
-                                        {t("power.protocols.60min")}
-                                      </SelectItem>
-                                    </SelectContent>
-                                  </Select>
-                                </div>
-                                <div className={styles.field}>
-                                  <Label htmlFor="lt-power">
-                                    {t("power.avgPower.label")}
-                                  </Label>
-                                  <UnitInput
-                                    id="lt-power"
-                                    suffix="W"
-                                    inputMode="numeric"
-                                    placeholder={t(
-                                      "power.avgPower.placeholder",
-                                    )}
-                                    value={avgPowerText}
-                                    onChange={(event) =>
-                                      setAvgPowerText(event.target.value)
-                                    }
-                                    aria-invalid={
-                                      avgPowerText.trim() !== "" && !avgPower
-                                    }
-                                  />
-                                </div>
-                              </>
-                            ) : null}
-
-                            {metric === "PACE" ? (
-                              <div className={styles.effortGrid}>
-                                <div className={styles.field}>
-                                  <Label htmlFor="lt-distance">
-                                    {units === "imperial"
-                                      ? t("pace.distanceMi.label")
-                                      : t("pace.distanceKm.label")}
-                                  </Label>
-                                  <UnitInput
-                                    id="lt-distance"
-                                    suffix={distanceUnit}
-                                    inputMode="decimal"
-                                    placeholder={
-                                      units === "imperial"
-                                        ? t("pace.distanceMi.placeholder")
-                                        : t("pace.distanceKm.placeholder")
-                                    }
-                                    value={distanceText}
-                                    onChange={(event) =>
-                                      setDistanceText(event.target.value)
-                                    }
-                                    aria-invalid={
-                                      distanceText.trim() !== "" &&
-                                      !parsePositiveNumber(distanceText)
-                                    }
-                                  />
-                                </div>
-                                <div className={styles.field}>
-                                  <Label htmlFor="lt-time">
-                                    {t("pace.time.label")}
-                                  </Label>
-                                  <Input
-                                    id="lt-time"
-                                    inputMode="text"
-                                    placeholder={t("pace.time.placeholder")}
-                                    value={timeText}
-                                    onChange={(event) =>
-                                      setTimeText(event.target.value)
-                                    }
-                                    aria-invalid={
-                                      timeText.trim() !== "" && !timeSeconds
-                                    }
-                                  />
-                                </div>
-                              </div>
-                            ) : null}
-
-                            {warnings.length > 0 ? (
-                              <div role="status" className={styles.alert}>
-                                <ul>
-                                  {warnings.map((warning) => (
-                                    <li key={warning}>{warning}</li>
-                                  ))}
-                                </ul>
-                              </div>
-                            ) : null}
+                          <div className={styles.effortGrid}>
+                            <div className={styles.field}>
+                              <Label htmlFor="lt-race-time">
+                                {t("race.time.label")}
+                              </Label>
+                              <Input
+                                id="lt-race-time"
+                                inputMode="text"
+                                placeholder={t("race.time.placeholder")}
+                                value={raceTimeText}
+                                onChange={(event) =>
+                                  setRaceTimeText(event.target.value)
+                                }
+                                aria-invalid={
+                                  raceTimeText.trim() !== "" && !raceTimeSeconds
+                                }
+                              />
+                            </div>
+                            <div className={styles.field}>
+                              <Label htmlFor="lt-optional-lthr">
+                                {t("optionalLthr.label")}
+                              </Label>
+                              <UnitInput
+                                id="lt-optional-lthr"
+                                suffix="bpm"
+                                inputMode="numeric"
+                                placeholder={t("optionalLthr.placeholder")}
+                                value={avgHr20Text}
+                                onChange={(event) =>
+                                  setAvgHr20Text(event.target.value)
+                                }
+                                aria-invalid={
+                                  avgHr20Text.trim() !== "" && !avgHr20
+                                }
+                              />
+                            </div>
                           </div>
                         </>
-                      )}
-                    </InputSource>
-                  </>
+                      ) : null}
+
+                      {metric === "HEART_RATE" ? (
+                        <div className={styles.effortGrid}>
+                          <div className={styles.field}>
+                            <Label htmlFor="lt-hr">
+                              {t("heartRate.avgHr20.label")}
+                            </Label>
+                            <UnitInput
+                              id="lt-hr"
+                              suffix="bpm"
+                              inputMode="numeric"
+                              placeholder={t("heartRate.avgHr20.placeholder")}
+                              value={avgHr20Text}
+                              onChange={(event) =>
+                                setAvgHr20Text(event.target.value)
+                              }
+                              aria-invalid={
+                                avgHr20Text.trim() !== "" && !avgHr20
+                              }
+                            />
+                          </div>
+                          <div className={styles.field}>
+                            <Label htmlFor="lt-hr-pace">
+                              {units === "imperial"
+                                ? t("optionalPace.labelMi")
+                                : t("optionalPace.labelKm")}
+                            </Label>
+                            <UnitInput
+                              id="lt-hr-pace"
+                              suffix={paceSuffix}
+                              inputMode="text"
+                              placeholder={
+                                units === "imperial"
+                                  ? t("optionalPace.placeholderMi")
+                                  : t("optionalPace.placeholderKm")
+                              }
+                              value={hrPaceText}
+                              onChange={(event) =>
+                                setHrPaceText(event.target.value)
+                              }
+                              aria-invalid={
+                                hrPaceText.trim() !== "" &&
+                                hrOptionalPaceSecPerKm == null
+                              }
+                            />
+                          </div>
+                        </div>
+                      ) : null}
+
+                      {metric === "POWER" ? (
+                        <>
+                          <div className={styles.field}>
+                            <span className={styles.fieldLabel}>
+                              {t("power.protocol.label")}
+                            </span>
+                            <ToolChoiceGroup
+                              value={powerProtocol}
+                              onValueChange={setPowerProtocol}
+                              label={t("power.protocol.label")}
+                              presentation="chips"
+                              options={POWER_PROTOCOLS.map((protocol) => ({
+                                value: protocol,
+                                label: t(
+                                  `power.protocols.${
+                                    protocol === "60MIN"
+                                      ? "60min"
+                                      : protocol === "8MIN"
+                                        ? "8min"
+                                        : "20min"
+                                  }`,
+                                ),
+                              }))}
+                            />
+                          </div>
+                          <div className={styles.effortGrid}>
+                            <div className={styles.field}>
+                              <Label htmlFor="lt-power">
+                                {t("power.avgPower.label")}
+                              </Label>
+                              <UnitInput
+                                id="lt-power"
+                                suffix="W"
+                                inputMode="numeric"
+                                placeholder={t("power.avgPower.placeholder")}
+                                value={avgPowerText}
+                                onChange={(event) =>
+                                  setAvgPowerText(event.target.value)
+                                }
+                                aria-invalid={
+                                  avgPowerText.trim() !== "" && !avgPower
+                                }
+                              />
+                            </div>
+                            <div className={styles.field}>
+                              <Label htmlFor="lt-power-lthr">
+                                {t("optionalLthr.label")}
+                              </Label>
+                              <UnitInput
+                                id="lt-power-lthr"
+                                suffix="bpm"
+                                inputMode="numeric"
+                                placeholder={t("optionalLthr.placeholder")}
+                                value={avgHr20Text}
+                                onChange={(event) =>
+                                  setAvgHr20Text(event.target.value)
+                                }
+                                aria-invalid={
+                                  avgHr20Text.trim() !== "" && !avgHr20
+                                }
+                              />
+                            </div>
+                          </div>
+                        </>
+                      ) : null}
+
+                      {metric === "PACE" ? (
+                        <>
+                          <div className={styles.effortGrid}>
+                            <div className={styles.field}>
+                              <Label htmlFor="lt-distance">
+                                {units === "imperial"
+                                  ? t("pace.distanceMi.label")
+                                  : t("pace.distanceKm.label")}
+                              </Label>
+                              <UnitInput
+                                id="lt-distance"
+                                suffix={distanceUnit}
+                                inputMode="decimal"
+                                placeholder={
+                                  units === "imperial"
+                                    ? t("pace.distanceMi.placeholder")
+                                    : t("pace.distanceKm.placeholder")
+                                }
+                                value={distanceText}
+                                onChange={(event) =>
+                                  setDistanceText(event.target.value)
+                                }
+                                aria-invalid={
+                                  distanceText.trim() !== "" &&
+                                  !parsePositiveNumber(distanceText)
+                                }
+                              />
+                            </div>
+                            <div className={styles.field}>
+                              <Label htmlFor="lt-time">
+                                {t("pace.time.label")}
+                              </Label>
+                              <Input
+                                id="lt-time"
+                                inputMode="text"
+                                placeholder={t("pace.time.placeholder")}
+                                value={timeText}
+                                onChange={(event) =>
+                                  setTimeText(event.target.value)
+                                }
+                                aria-invalid={
+                                  timeText.trim() !== "" && !timeSeconds
+                                }
+                              />
+                            </div>
+                          </div>
+                          <div className={styles.field}>
+                            <Label htmlFor="lt-pace-lthr">
+                              {t("optionalLthr.label")}
+                            </Label>
+                            <UnitInput
+                              id="lt-pace-lthr"
+                              suffix="bpm"
+                              inputMode="numeric"
+                              placeholder={t("optionalLthr.placeholder")}
+                              value={avgHr20Text}
+                              onChange={(event) =>
+                                setAvgHr20Text(event.target.value)
+                              }
+                              aria-invalid={
+                                avgHr20Text.trim() !== "" && !avgHr20
+                              }
+                            />
+                          </div>
+                        </>
+                      ) : null}
+
+                      {warnings.length > 0 ? (
+                        <div role="status" className={styles.alert}>
+                          <ul>
+                            {warnings.map((warning) => (
+                              <li key={warning}>{warning}</li>
+                            ))}
+                          </ul>
+                        </div>
+                      ) : null}
+                    </div>
+                  )
                 ) : null}
               </TabsContent>
             ))}
           </Tabs>
         </section>
-      </div>
 
-      <div className={styles.posterWrap}>
-        <section
-          id="result"
-          ref={resultRef}
-          aria-live="polite"
-          className={styles.poster}
-        >
-          <div className={styles.posterSheet}>
-            <div className={styles.posterBrand}>
-              <h2 className={styles.posterHeading}>
+        <div className={styles.resultColumn}>
+          <section
+            id="result"
+            aria-live="polite"
+            className={styles.scorecard}
+          >
+            <div className={styles.scorecardHead}>
+              <h2 className={styles.scorecardTitle}>
                 {t("scorecard.summaryTitle")}
               </h2>
-              <p className={styles.posterMark}>Trainingload.ai</p>
+              {calculated ? (
+                <span className={styles.protocolBadge}>
+                  {calculated.protocol}
+                </span>
+              ) : null}
             </div>
-            <div className={styles.posterMain}>
-              <div className={styles.posterPower}>
-                <p className={styles.posterEyebrow}>
-                  {result?.eyebrow ?? t("result.labels.lt2")}
-                </p>
-                <p
-                  className={styles.posterWatts}
-                  data-pace={result?.pace ? "true" : "false"}
-                >
-                  <span className={styles.posterNumber}>
-                    {result?.value ?? "—"}
+
+            <div className={styles.kpiGrid}>
+              <div className={styles.kpiCard} data-accent="lt2">
+                <p className={styles.kpiLabel}>{t("scorecard.lt2Kpi")}</p>
+                <p className={styles.kpiFigure}>
+                  <span className={styles.kpiValue}>
+                    {calculated?.lt2Display ?? "—"}
                   </span>
-                  {result ? (
-                    <span className={styles.posterUnit}>{result.unit}</span>
+                  {calculated ? (
+                    <span className={styles.kpiUnit}>{calculated.lt2Unit}</span>
                   ) : null}
                 </p>
-                <p className={styles.posterProtocol}>
-                  {result ? result.protocol : t("scorecard.empty")}
+                <p className={styles.kpiMeta}>
+                  {calculated
+                    ? calculated.extras.length > 0
+                      ? calculated.extras
+                          .map((extra) => `${extra.label} ${extra.value}`)
+                          .join(" · ")
+                      : calculated.protocol
+                    : t("scorecard.empty")}
                 </p>
               </div>
-              <div className={styles.pride}>
-                <p className={styles.posterEyebrow}>
-                  {result?.lt1Label ?? t("result.labels.lt1")}
-                </p>
-                <p className={styles.prideFigure}>
-                  <span className={styles.prideValue} data-wide="true">
-                    {result?.lt1Value ?? "—"}
+
+              <div className={styles.kpiCard} data-accent="lthr">
+                <p className={styles.kpiLabel}>{t("scorecard.lthrKpi")}</p>
+                <p className={styles.kpiFigure}>
+                  <span className={styles.kpiValue}>
+                    {calculated?.lthr ?? "—"}
                   </span>
-                  {result ? (
-                    <span className={styles.prideUnit}>{result.unit}</span>
+                  {calculated?.lthr ? (
+                    <span className={styles.kpiUnit}>bpm</span>
                   ) : null}
+                </p>
+                <p className={styles.kpiMeta}>
+                  {calculated?.lthr && lt1HrBand
+                    ? t("scorecard.z2Ceiling", { value: lt1HrBand.max })
+                    : t("scorecard.lthrEmpty")}
+                </p>
+              </div>
+
+              <div className={styles.kpiCard} data-accent="lt1">
+                <p className={styles.kpiLabel}>{t("scorecard.lt1Kpi")}</p>
+                <p className={styles.kpiFigure}>
+                  <span className={styles.kpiValue} data-compact="true">
+                    {calculated?.lt1PrimaryDisplay ?? "—"}
+                  </span>
+                  {calculated ? (
+                    <span className={styles.kpiUnit}>
+                      {calculated.lt1PrimaryUnit}
+                    </span>
+                  ) : null}
+                </p>
+                <p className={styles.kpiMeta}>
+                  {calculated && lt1HrBand && metric !== "HEART_RATE"
+                    ? `${lt1HrBand.min}–${lt1HrBand.max} bpm`
+                    : calculated && metric === "HEART_RATE"
+                      ? `${LT1_HEART_RATE_PERCENT.min}–${LT1_HEART_RATE_PERCENT.max}% LTHR`
+                      : "—"}
                 </p>
               </div>
             </div>
-            {result && result.extras.length > 0 ? (
-              <div
-                className={styles.paceRow}
-                role="group"
-                aria-label={t("zones.title")}
-              >
-                {result.extras.map((extra) => (
-                  <div key={extra.label}>
-                    <span>{extra.label}</span>
-                    <strong>{extra.value}</strong>
-                  </div>
-                ))}
-              </div>
-            ) : null}
-            {result ? (
-              <div className={styles.posterZones}>
-                <div className={styles.zoneHeading}>
-                  <h3>{result.zonesTitle}</h3>
-                  <span>{result.unit}</span>
+
+            {calculated && zoneRows.length > 0 ? (
+              <div className={styles.zonesSection}>
+                <div className={styles.zonesHeader}>
+                  <h3 className={styles.zonesTitle}>{t("zones.title")}</h3>
+                  <ToolChoiceGroup
+                    value={zoneModel}
+                    onValueChange={setZoneModel}
+                    label={t("zoneTable.modelLabel")}
+                    presentation="segmented"
+                    options={[
+                      {
+                        value: "5-zone",
+                        label: t("zoneTable.models.fiveZone"),
+                      },
+                      {
+                        value: "3-zone",
+                        label: t("zoneTable.models.threeZone"),
+                      },
+                    ]}
+                  />
                 </div>
-                <ol
-                  className={styles.zoneStrip}
-                  data-count={result.zones.length}
+
+                <ScrollableRegion
+                  label={t("scorecard.zonesTableCaption")}
+                  className={styles.zoneTableWrap}
                 >
-                  {result.zones.map((zone) => (
-                    <li
-                      key={zone.id}
-                      className={styles.zoneCell}
-                      data-zone={zone.id}
-                      aria-label={`${zone.name} ${zone.figure}`}
-                    >
-                      <span className={styles.zoneSwatch}>
-                        {metric === "POWER"
-                          ? zone.id.replace("z", "Z")
-                          : zone.name}
-                      </span>
-                      {metric === "POWER" ? (
-                        <span className={styles.zoneName}>{zone.name}</span>
-                      ) : null}
-                      <span className={styles.zoneFigure}>{zone.figure}</span>
-                      <span className={styles.zonePercent}>{zone.percent}</span>
-                    </li>
-                  ))}
-                </ol>
-                <p className={styles.zoneCaption}>{t("result.shortNote")}</p>
+                  <table className={styles.zoneTable}>
+                    <caption className="sr-only">
+                      {t("scorecard.zonesTableCaption")}
+                    </caption>
+                    <thead>
+                      <tr>
+                        <th scope="col">{t("zoneTable.headers.zone")}</th>
+                        <th scope="col">{t("zoneTable.headers.heartRate")}</th>
+                        <th scope="col">
+                          {isPowerMode
+                            ? t("zoneTable.headers.power")
+                            : t("zoneTable.headers.pace")}
+                        </th>
+                        <th scope="col">{t("zoneTable.headers.purpose")}</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {zoneRows.map((row) => (
+                        <tr key={row.id} data-zone={row.colorKey}>
+                          <th scope="row" className={styles.zoneStickyCol}>
+                            <span className={styles.zoneNameCell}>
+                              <span
+                                className={styles.zoneBar}
+                                aria-hidden="true"
+                              />
+                              <span className={styles.zoneCode}>
+                                {row.code}
+                              </span>
+                              <span className={styles.zoneLabelText}>
+                                {t(`zoneTable.names.${row.purposeKey}`)}
+                              </span>
+                            </span>
+                          </th>
+                          <td className={styles.zoneNumericCell}>
+                            <span className={styles.zonePrimaryVal}>
+                              {row.hrBpmLabel ? `${row.hrBpmLabel} bpm` : "—"}
+                            </span>
+                            <span className={styles.zoneSubPct}>
+                              {row.hrPercentLabel}
+                            </span>
+                          </td>
+                          <td className={styles.zoneNumericCell}>
+                            <span className={styles.zonePrimaryVal}>
+                              {isPowerMode
+                                ? (row.powerLabel ?? "—")
+                                : (row.paceLabel ?? "—")}
+                            </span>
+                            <span className={styles.zoneSubPct}>
+                              {isPowerMode
+                                ? row.powerPercentLabel
+                                : row.pacePercentLabel}
+                            </span>
+                          </td>
+                          <td className={styles.zonePurposeCell}>
+                            {t(`zoneTable.purposes.${row.purposeKey}`)}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </ScrollableRegion>
               </div>
             ) : null}
-          </div>
-        </section>
-        <ToolResultActions
-          className="lt-share-actions"
-          leading={
-            <>
-              {metric === "POWER" ? (
-                <Select
-                  value={zoneModel}
-                  onValueChange={(value) =>
-                    setZoneModel(value as PowerZoneModel)
-                  }
+
+            <div className={styles.actionsBar}>
+              <ToolResultActions
+                className={`lt-share-actions ${styles.resultActions}`}
+              >
+                <Button
+                  type="button"
+                  variant="default"
+                  size="sm"
+                  className={styles.primaryAction}
+                  disabled={!calculated}
+                  data-copied={zonesCopyState === "copied" ? "" : undefined}
+                  data-failed={zonesCopyState === "failed" ? "" : undefined}
+                  onClick={onCopyZones}
                 >
-                  <SelectTrigger aria-label={t("scorecard.switchZones")}>
-                    {t("scorecard.switchZones")}
-                  </SelectTrigger>
-                  <SelectContent position="popper" align="start">
-                    {POWER_ZONE_MODELS.map((model) => (
-                      <SelectItem key={model} value={model}>
-                        {POWER_ZONE_MODEL_NAMES[model]}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              ) : null}
-              {primaryLink ? (
-                <a href={primaryLink.href}>{primaryLink.label}</a>
-              ) : null}
-            </>
-          }
-        >
-          <Button
-            type="button"
-            variant="outline"
-            size="lg"
-            disabled={!result}
-            onClick={onPrint}
-          >
-            <Printer className="size-3.5" aria-hidden />
-            {t("scorecard.print")}
-          </Button>
-          <Button
-            type="button"
-            variant="outline"
-            size="lg"
-            disabled={!result}
-            onClick={onShare}
-          >
-            <Share2 className="size-3.5" aria-hidden />
-            {copied ? t("scorecard.copied") : t("scorecard.copyLink")}
-          </Button>
-        </ToolResultActions>
-        {result ? (
-          <details className={styles.resultDetails}>
-            <summary>{t("scorecard.evidence")}</summary>
-            <p>{result.disclaimer}</p>
-            <p>{result.explainer}</p>
-          </details>
-        ) : null}
+                  {zonesCopyState === "copied" ? (
+                    <Check className="size-3.5" aria-hidden />
+                  ) : (
+                    <Copy className="size-3.5" aria-hidden />
+                  )}
+                  {zonesCopyState === "copied"
+                    ? t("scorecard.zonesCopied")
+                    : zonesCopyState === "failed"
+                      ? t("scorecard.copyFailed")
+                      : t("scorecard.copyZones")}
+                </Button>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  className={styles.secondaryAction}
+                  disabled={!calculated}
+                  data-copied={linkCopyState === "copied" ? "" : undefined}
+                  data-failed={linkCopyState === "failed" ? "" : undefined}
+                  onClick={onShareLink}
+                >
+                  {linkCopyState === "copied" ? (
+                    <Check className="size-3.5" aria-hidden />
+                  ) : (
+                    <Share2 className="size-3.5" aria-hidden />
+                  )}
+                  {linkCopyState === "copied"
+                    ? t("scorecard.copied")
+                    : linkCopyState === "failed"
+                      ? t("scorecard.copyFailed")
+                      : t("scorecard.copyLinkLabel")}
+                </Button>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  className={styles.secondaryAction}
+                  disabled={!calculated}
+                  onClick={onPrint}
+                >
+                  <Printer className="size-3.5" aria-hidden />
+                  {t("scorecard.print")}
+                </Button>
+              </ToolResultActions>
+              <span role="status" className="sr-only">
+                {liveStatus}
+              </span>
+            </div>
+
+            <nav aria-label={t("relay.label")} className={styles.relayStrip}>
+              <TrackedLink
+                href={zone2Href}
+                className={styles.relayLink}
+                eventName="related_tool_clicked"
+                eventProperties={{
+                  href: zone2Href,
+                  location: "lactate_threshold_result_relay",
+                }}
+              >
+                <span>{t("relay.zone2")}</span>
+                <ArrowRight className="size-3.5 shrink-0" aria-hidden />
+              </TrackedLink>
+              <TrackedLink
+                href={lactateCurveHref}
+                className={styles.relayLink}
+                eventName="related_tool_clicked"
+                eventProperties={{
+                  href: lactateCurveHref,
+                  location: "lactate_threshold_result_relay",
+                }}
+              >
+                <span>{t("relay.lactateCurve")}</span>
+                <ArrowRight className="size-3.5 shrink-0" aria-hidden />
+              </TrackedLink>
+              <TrackedLink
+                href={racePredictorHref}
+                className={styles.relayLink}
+                eventName="related_tool_clicked"
+                eventProperties={{
+                  href: racePredictorHref,
+                  location: "lactate_threshold_result_relay",
+                }}
+              >
+                <span>{t("relay.racePredictor")}</span>
+                <ArrowRight className="size-3.5 shrink-0" aria-hidden />
+              </TrackedLink>
+            </nav>
+
+            {calculated ? (
+              <details className={styles.resultDetails}>
+                <summary>{t("scorecard.evidence")}</summary>
+                <p>{calculated.disclaimer}</p>
+                <p>{calculated.explainer}</p>
+                <div className={styles.evidenceLinks}>
+                  <a href={hrZonesDeepLink}>{t("handoff.heartRate")}</a>
+                  <a href={powerZonesDeepLink}>{t("handoff.power")}</a>
+                </div>
+              </details>
+            ) : null}
+          </section>
+        </div>
       </div>
 
       <section id="workouts" className={styles.section}>

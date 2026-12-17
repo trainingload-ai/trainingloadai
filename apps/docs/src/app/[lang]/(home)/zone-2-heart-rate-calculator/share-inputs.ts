@@ -76,16 +76,19 @@ export function readZone2Inputs(
   const methodRaw = typeof params.method === "string" ? params.method : "";
   const formulaRaw = typeof params.formula === "string" ? params.formula : "";
   const normalizedModel = modelRaw === "karvonen" ? "hrr" : modelRaw;
+  const lthrValue = readField(params.lthr);
   const method = METHODS.has(normalizedModel as Zone2Method)
     ? (normalizedModel as Zone2Method)
     : METHODS.has(methodRaw as Zone2Method)
       ? (methodRaw as Zone2Method)
-      : EMPTY_ZONE2_INPUTS.method;
+      : lthrValue
+        ? "lthr"
+        : EMPTY_ZONE2_INPUTS.method;
   const inputs: Zone2Inputs = {
     method,
     maxHr: readField(params.maxHr, method),
     restHr: readField(params.restHr),
-    lthr: readField(params.lthr),
+    lthr: lthrValue,
     age: readField(params.age),
     formula: FORMULAS.has(formulaRaw as AgeFormulaKey)
       ? (formulaRaw as AgeFormulaKey)

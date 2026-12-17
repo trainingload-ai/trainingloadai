@@ -3023,7 +3023,18 @@
         "empty": "Gib einen Wert ein, um deine Schwellen-Ergebniskarte zu erstellen.",
         "also": "Außerdem",
         "switchZones": "Zonen wechseln",
-        "evidence": "Methode und Datengrundlage"
+        "evidence": "Methode und Datengrundlage",
+        "lt2Kpi": "LT2 · Anaerobe Schwelle",
+        "lthrKpi": "LTHR · Schwellen-HF",
+        "lt1Kpi": "LT1 · Zone-2-Obergrenze",
+        "lthrEmpty": "LTHR für bpm eingeben",
+        "lt2PaceEmpty": "Pace eingeben (optional)",
+        "z2Ceiling": "Z2-Obergrenze {value} bpm",
+        "copyZones": "Zonentabelle kopieren",
+        "zonesCopied": "Zonen kopiert",
+        "copyFailed": "Kopieren fehlgeschlagen",
+        "copyLinkLabel": "Link kopieren",
+        "zonesTableCaption": "Laktatschwellen-Trainingszonen"
       },
       "source": {
         "label": "Datenquelle",
@@ -3056,7 +3067,58 @@
           "PACE": "Prüfe den Zeitbereich. Dieser Abschnitt benötigt gültige, ansteigende Distanzdaten.",
           "HEART_RATE": "Wähle mindestens 20 Minuten mit 95 % Herzfrequenzabdeckung. Lücken über 10 Sekunden werden nicht aufgefüllt.",
           "POWER": "Wähle mindestens 20 Minuten mit 95 % Leistungsabdeckung. Lücken über 10 Sekunden werden nicht aufgefüllt."
+        },
+        "autoDetected": "Bestes Schwellensegment automatisch erkannt ({start}–{end} Min.). Bereich bei Bedarf unten anpassen."
+      },
+      "optionalLthr": {
+        "label": "LTHR (optional)",
+        "placeholder": "z. B. 172"
+      },
+      "optionalPace": {
+        "labelKm": "LT2-Pace (optional)",
+        "labelMi": "LT2-Pace (optional)",
+        "placeholderKm": "z. B. 4:22",
+        "placeholderMi": "z. B. 7:02"
+      },
+      "zoneTable": {
+        "modelLabel": "Zonenmodell",
+        "models": {
+          "fiveZone": "5 Zonen (Garmin / Friel)",
+          "threeZone": "3 Zonen Polarisiert"
+        },
+        "headers": {
+          "zone": "Zone",
+          "heartRate": "Herzfrequenz (%LTHR)",
+          "pace": "Pace",
+          "power": "Leistung (%FTP)",
+          "purpose": "Trainingszweck"
+        },
+        "names": {
+          "recovery": "Regeneration",
+          "aerobic": "Aerob (LT1)",
+          "tempo": "Tempo",
+          "threshold": "Schwelle (LT2)",
+          "vo2max": "VO₂max",
+          "lowIntensity": "Niedrige Intensität (≤ LT1)",
+          "moderate": "Tempo / Schwelle (LT1–LT2)",
+          "highIntensity": "Hohe Intensität (≥ LT2)"
+        },
+        "purposes": {
+          "recovery": "Aktive Erholung & Warm-up",
+          "aerobic": "Aerobe Basis, Fettstoffwechsel & Zone-2-Ausdauer",
+          "tempo": "Aerobe Ausdauer & konstantes Marathontempo",
+          "threshold": "Laktatabbau & Schwellenintervalle",
+          "vo2max": "Maximale aerobe Leistung & kurze Intervalle",
+          "lowIntensity": "~80 % Umfang: lockere aerobe Basis unter LT1",
+          "moderate": "Kontrollierte Tempo- & Marathoneinheiten zwischen LT1 und LT2",
+          "highIntensity": "~20 % Umfang: Schwellen- & VO₂max-Intervalle ab LT2"
         }
+      },
+      "relay": {
+        "label": "Nächster Schritt",
+        "zone2": "Genaue Zone-2-HF prüfen",
+        "lactateCurve": "Laktatkurve zeichnen",
+        "racePredictor": "Wettkampfzeiten berechnen"
       }
     }
   },

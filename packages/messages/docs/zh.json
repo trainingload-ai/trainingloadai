@@ -2807,7 +2807,18 @@
         "empty": "填入记录，生成你的阈值成绩单。",
         "also": "换算",
         "switchZones": "切换区间",
-        "evidence": "计算方法与依据"
+        "evidence": "计算方法与依据",
+        "lt2Kpi": "LT2 · 无氧阈值",
+        "lthrKpi": "LTHR · 阈值心率",
+        "lt1Kpi": "LT1 · Zone 2 上限",
+        "lthrEmpty": "填入 LTHR 显示心率",
+        "lt2PaceEmpty": "填入配速（选填）",
+        "z2Ceiling": "Z2 上限 {value} bpm",
+        "copyZones": "复制区间表",
+        "zonesCopied": "已复制区间表",
+        "copyFailed": "复制失败",
+        "copyLinkLabel": "复制分享链接",
+        "zonesTableCaption": "乳酸阈值训练区间表"
       },
       "source": {
         "label": "数据来源",
@@ -2840,7 +2851,58 @@
           "PACE": "请检查起止时间；该片段需要有效且连续递增的距离数据。",
           "HEART_RATE": "片段至少需要 20 分钟，且心率覆盖至少 95%。超过 10 秒的记录间隔不补值。",
           "POWER": "片段至少需要 20 分钟，且功率覆盖至少 95%。超过 10 秒的记录间隔不补值。"
+        },
+        "autoDetected": "已自动识别最佳阈值区间（{start}–{end} 分钟），如需可在下方微调范围。"
+      },
+      "optionalLthr": {
+        "label": "LTHR 阈值心率（选填）",
+        "placeholder": "例：172"
+      },
+      "optionalPace": {
+        "labelKm": "LT2 配速（选填）",
+        "labelMi": "LT2 配速（选填）",
+        "placeholderKm": "例：4:22",
+        "placeholderMi": "例：7:02"
+      },
+      "zoneTable": {
+        "modelLabel": "区间模型",
+        "models": {
+          "fiveZone": "5 区间（Garmin / Friel）",
+          "threeZone": "3 区间极化（LT1 / LT2）"
+        },
+        "headers": {
+          "zone": "区间",
+          "heartRate": "心率 (%LTHR)",
+          "pace": "配速",
+          "power": "功率 (%FTP)",
+          "purpose": "训练用途"
+        },
+        "names": {
+          "recovery": "动态恢复",
+          "aerobic": "有氧耐力 (LT1)",
+          "tempo": "节奏耐力",
+          "threshold": "乳酸阈值 (LT2)",
+          "vo2max": "最大摄氧 VO₂max",
+          "lowIntensity": "低强度有氧 (≤ LT1)",
+          "moderate": "节奏／阈值间 (LT1–LT2)",
+          "highIntensity": "高强度间歇 (≥ LT2)"
+        },
+        "purposes": {
+          "recovery": "热身放松与主动恢复",
+          "aerobic": "有氧基础、脂肪代谢与 Zone 2 耐力",
+          "tempo": "有氧续航与马拉松稳定节奏",
+          "threshold": "提升乳酸清除、阈值跑与巡航间歇",
+          "vo2max": "最大有氧输出与高强度间歇",
+          "lowIntensity": "约 80% 训练量：LT1 以下的轻松有氧打底",
+          "moderate": "LT1 与 LT2 之间的马拉松及稳定节奏课表",
+          "highIntensity": "约 20% 训练量：LT2 以上的阈值与 VO₂max 间歇"
         }
+      },
+      "relay": {
+        "label": "下一步工具",
+        "zone2": "查看精准 Zone 2 心率",
+        "lactateCurve": "绘制血乳酸曲线",
+        "racePredictor": "预测完赛时间"
       }
     }
   },
