@@ -2346,6 +2346,8 @@ export class PlanStartService {
           undefined,
           undefined,
           tx,
+          false,
+          input.actorOrigin,
         );
         const proposal = checked.calendarAdjustmentProposal;
         if (!proposal) fail('Calendar adjustment preview could not be validated');
@@ -3340,6 +3342,7 @@ export class PlanStartService {
     automation?: { jobId: string; claimToken: string },
     transaction?: PlanDb,
     directStart = false,
+    actorOrigin?: WorkoutOrigin,
   ): Promise<PlanProposalPreviewResult & { calendarAdjustmentProposal?: CanonicalStartProposal }> {
     const run = (operation: (tx: PlanDb) => Promise<
       PlanProposalPreviewResult & { calendarAdjustmentProposal?: CanonicalStartProposal }
@@ -3513,10 +3516,16 @@ export class PlanStartService {
               : null;
           const protectedReason = (row: Source['workouts'][number]) =>
             schedule
-              ? calendarWorkoutProtection(row, source.status, today, successor?.startDate)
-                : row.status !== 'PLANNED' || row.links.length
-                  ? 'WORKOUT_STATUS'
-                  : null;
+              ? calendarWorkoutProtection(
+                  row,
+                  source.status,
+                  today,
+                  successor?.startDate,
+                  actorOrigin,
+                )
+              : row.status !== 'PLANNED' || row.links.length
+                ? 'WORKOUT_STATUS'
+                : null;
           const inRange = (date: string | null | undefined) =>
             !range || (!!date && date >= range.from && date <= range.to);
           const normalized = normalizePlanRow(source, {

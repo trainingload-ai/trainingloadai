@@ -212,6 +212,7 @@ export class PlanProposalApplyService {
             workout.scheduledDate?.toISOString().slice(0, 10) ?? null,
           athleteTodayYmd,
           activeActivityLinkCount: workout.links.length,
+          workoutOrigin: workout.origin,
           pendingSupersessionYmd:
             workout.plan.supersededBy?.status === 'SCHEDULED'
               ? (workout.plan.supersededBy.startDate

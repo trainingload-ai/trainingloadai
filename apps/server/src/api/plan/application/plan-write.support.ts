@@ -3797,17 +3797,17 @@ export class PlanWriteSupport {
             continue;
           }
         }
-        const source = this.resolveWorkoutMutability(
-          { ...row, plan: changedPlan },
-          preferredTimezone,
-          calendar,
-        );
+        const source = {
+          ...this.resolveWorkoutMutability(
+            { ...row, plan: changedPlan },
+            preferredTimezone,
+            calendar,
+          ),
+          workoutOrigin: row.origin,
+          actorOrigin: options?.actorOrigin,
+        };
         this.workoutMutability.assertMutable(
-          {
-            ...source,
-            workoutOrigin: row.origin,
-            actorOrigin: options?.actorOrigin,
-          },
+          source,
           removed.has(id) ? 'DELETE' : 'PRESCRIPTION',
         );
         const dayOffset = edits.get(id);
