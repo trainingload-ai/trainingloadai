@@ -15571,6 +15571,7 @@
       "presets": {
         "5k": "5 km",
         "10k": "10 km",
+        "15k": "15 km",
         "half": "Semi-marathon",
         "marathon": "Marathon",
         "custom": "Personnalisée"
@@ -15605,13 +15606,23 @@
           "positiveSummary": "Positive split (+{percent}%) : départ plus rapide puis léger relâchement pour le même chrono final.",
           "presetNegative": "-2% Négatif",
           "presetEven": "0% Régulier",
-          "presetPositive": "+2% Positif"
+          "presetPositive": "+2% Positif",
+          "presetMildNegative": "Négatif doux (-1,5 %)",
+          "presetStrongNegative": "Négatif fort (-3 %)"
         },
         "band": {
           "title": "Bracelet d'allure",
           "downloadPng": "Télécharger le bracelet PNG",
           "printBand": "Imprimer le bracelet",
-          "cutLine": "Découper le long des pointillés"
+          "cutLine": "Découper le long des pointillés",
+          "customize": "Personnaliser le bracelet imprimable"
+        },
+        "pace": "Allure du segment",
+        "step": {
+          "label": "Intervalle des temps",
+          "km1": "Chaque 1 km",
+          "km5": "Chaque 5 km",
+          "mi1": "Chaque 1 mile"
         }
       },
       "example": {
@@ -15631,7 +15642,16 @@
         "shareCopied": "Lien copié",
         "predict": "Prédire un temps de course",
         "shareError": "Copiez le lien depuis la barre d'adresse de votre navigateur.",
-        "vdot": "Allures d'entraînement VDOT"
+        "vdot": "Allures d'entraînement VDOT",
+        "eyebrowPace": "Allure cible",
+        "eyebrowTime": "Temps d’arrivée estimé",
+        "eyebrowDistance": "Distance projetée",
+        "copySplits": "Copier les temps",
+        "splitsCopied": "Temps copiés",
+        "copyError": "Impossible de copier dans le presse-papiers.",
+        "printSplits": "Imprimer les temps",
+        "copyLink": "Copier le lien",
+        "equivalentsHeading": "Temps équivalents à l’allure actuelle"
       },
       "invalid": "Vérifiez la distance, l'allure et le temps. Les secondes peuvent comporter une décimale et doivent rester inférieures à 60.",
       "unusable": "Cette combinaison sort de la plage d'allure affichable dans ce tableau. Ajustez la distance ou le temps.",
@@ -15652,7 +15672,16 @@
         "slower": "{seconds} s plus lent",
         "scrollHint": "Faites glisser latéralement pour comparer les cinq allures.",
         "tabMatrix": "Temps d’arrivée estimés",
-        "tabSplits": "Allures & Bracelet"
+        "tabSplits": "Allures & Bracelet",
+        "tabsLabel": "Vues des résultats"
+      },
+      "presetsShort": {
+        "5k": "5K",
+        "10k": "10K",
+        "15k": "15K",
+        "half": "Semi (21,1K)",
+        "marathon": "Marathon (42,2K)",
+        "custom": "Perso"
       }
     }
   },

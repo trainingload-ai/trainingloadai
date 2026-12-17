@@ -15571,6 +15571,7 @@
       "presets": {
         "5k": "5K",
         "10k": "10K",
+        "15k": "15 km",
         "half": "Halbmarathon",
         "marathon": "Marathon",
         "custom": "Eigene"
@@ -15605,13 +15606,23 @@
           "positiveSummary": "Positive Splits (+{percent}%): schneller starten und zum Ende nachlassen bei gleicher Zielzeit.",
           "presetNegative": "-2% Negativ",
           "presetEven": "0% Gleichmäßig",
-          "presetPositive": "+2% Positiv"
+          "presetPositive": "+2% Positiv",
+          "presetMildNegative": "Leicht negativ (-1,5 %)",
+          "presetStrongNegative": "Stark negativ (-3 %)"
         },
         "band": {
           "title": "Pace-Armband",
           "downloadPng": "Pace-Band als PNG",
           "printBand": "Armband drucken",
-          "cutLine": "Entlang der gestrichelten Linie ausschneiden"
+          "cutLine": "Entlang der gestrichelten Linie ausschneiden",
+          "customize": "Druckbares Pace-Armband anpassen"
+        },
+        "pace": "Abschnittstempo",
+        "step": {
+          "label": "Split-Intervall",
+          "km1": "Alle 1 km",
+          "km5": "Alle 5 km",
+          "mi1": "Alle 1 Meile"
         }
       },
       "example": {
@@ -15631,7 +15642,16 @@
         "shareCopied": "Link kopiert",
         "predict": "Wettkampfzeit vorhersagen",
         "shareError": "Kopiere den Link aus der Adressleiste deines Browsers.",
-        "vdot": "VDOT-Trainingsbereiche berechnen"
+        "vdot": "VDOT-Trainingsbereiche berechnen",
+        "eyebrowPace": "Zielpace",
+        "eyebrowTime": "Geschätzte Zielzeit",
+        "eyebrowDistance": "Berechnete Distanz",
+        "copySplits": "Splits kopieren",
+        "splitsCopied": "Splits kopiert",
+        "copyError": "Kopieren in die Zwischenablage fehlgeschlagen.",
+        "printSplits": "Splits drucken",
+        "copyLink": "Link kopieren",
+        "equivalentsHeading": "Äquivalente Zielzeiten bei aktuellem Tempo"
       },
       "invalid": "Prüfe Distanz, Pace und Zeit. Sekunden dürfen Nachkommastellen enthalten und müssen unter 60 liegen.",
       "unusable": "Diese Kombination liegt außerhalb des darstellbaren Pace-Bereichs. Passe Distanz oder Zeit an.",
@@ -15652,7 +15672,16 @@
         "slower": "{seconds} s langsamer",
         "scrollHint": "Seitlich wischen, um alle fünf Paces zu vergleichen.",
         "tabMatrix": "Geschätzte Zielzeiten",
-        "tabSplits": "Splits & Pace-Band"
+        "tabSplits": "Splits & Pace-Band",
+        "tabsLabel": "Ergebnisansichten"
+      },
+      "presetsShort": {
+        "5k": "5K",
+        "10k": "10K",
+        "15k": "15K",
+        "half": "Halb (21,1K)",
+        "marathon": "Marathon (42,2K)",
+        "custom": "Eigene"
       }
     }
   },

@@ -154,13 +154,13 @@ it.each(expected)(
     });
     expect(meta.robots).toMatchObject({ index: lang !== "de", follow: true });
     expect(doc.querySelector("h1")?.textContent).toBe(spec.h1);
-    expect(doc.querySelector("h1 + p")?.textContent).toBe(spec.subtitle);
+    expect(doc.querySelector("header p")?.textContent).toBe(spec.subtitle);
     expect(anchor).toBe(spec.anchor);
     const all = [
       ...page.faq,
       ...page.faqGroups.flatMap((group) => group.items),
     ].map((item) => item.question);
-    expect(doc.querySelector("#pace-comparison table")).toBeTruthy();
+    expect(doc.querySelector("#splits table")).toBeTruthy();
     if (!("targets" in spec)) {
       expect(doc.querySelectorAll("table")).toHaveLength(1);
       expect(

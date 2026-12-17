@@ -13611,6 +13611,7 @@
       "presets": {
         "5k": "5 公里",
         "10k": "10 公里",
+        "15k": "15 公里",
         "half": "半馬",
         "marathon": "全馬",
         "custom": "自訂"
@@ -13645,13 +13646,23 @@
           "positiveSummary": "正配速 (+{percent}%)：前快後慢，總完賽時間維持不變。",
           "presetNegative": "-2% 負配速",
           "presetEven": "0% 均速",
-          "presetPositive": "+2% 正配速"
+          "presetPositive": "+2% 正配速",
+          "presetMildNegative": "溫和負配速 (-1.5%)",
+          "presetStrongNegative": "強負配速 (-3%)"
         },
         "band": {
           "title": "比賽配速手環",
           "downloadPng": "下載配速手環 PNG",
           "printBand": "列印可裁剪腕帶",
-          "cutLine": "沿虛線裁剪配戴"
+          "cutLine": "沿虛線裁剪配戴",
+          "customize": "客製列印配速手環"
+        },
+        "pace": "本段配速",
+        "step": {
+          "label": "分段間距",
+          "km1": "每 1 公里",
+          "km5": "每 5 公里",
+          "mi1": "每 1 英里"
         }
       },
       "example": {
@@ -13671,7 +13682,16 @@
         "shareCopied": "連結已複製",
         "predict": "預測完賽時間",
         "shareError": "請從瀏覽器網址列複製連結。",
-        "vdot": "換算 VDOT 訓練配速"
+        "vdot": "換算 VDOT 訓練配速",
+        "eyebrowPace": "目標配速",
+        "eyebrowTime": "預估完賽時間",
+        "eyebrowDistance": "預估距離",
+        "copySplits": "複製分段表",
+        "splitsCopied": "分段表已複製",
+        "copyError": "無法複製到剪貼簿。",
+        "printSplits": "列印分段表",
+        "copyLink": "複製分享連結",
+        "equivalentsHeading": "以目前配速推算各距離完賽時間"
       },
       "invalid": "請檢查距離、配速和時間。秒可以帶小數，並且必須小於 60。",
       "unusable": "這組數值超出了支援範圍。請檢查距離、時間和配速。",
@@ -13692,7 +13712,16 @@
         "slower": "慢 {seconds} 秒",
         "scrollHint": "左右滑動，比較全部五組配速。",
         "tabMatrix": "多配速完賽時間表",
-        "tabSplits": "負配速分段與手環"
+        "tabSplits": "負配速分段與手環",
+        "tabsLabel": "結果檢視切換"
+      },
+      "presetsShort": {
+        "5k": "5K",
+        "10k": "10K",
+        "15k": "15K",
+        "half": "半馬 (21.1K)",
+        "marathon": "全馬 (42.2K)",
+        "custom": "自訂"
       }
     }
   },
