@@ -16096,7 +16096,90 @@
           "file": "Ce segment montre ce que vous avez couru à l'entraînement. Si vous n'étiez pas en course ou à effort maximal, le calculateur n'estime pas ce que vous auriez pu courir plus vite.",
           "learn": "Comment interpréter ces estimations"
         }
-      }
+      },
+      "tabs": {
+        "manual": "Saisir un chrono",
+        "file": "Importer fichier",
+        "fileExt": "(.fit/.gpx/.tcx)"
+      },
+      "quickPresets": {
+        "label": "Exemples courants",
+        "half_145": "Semi 1:45 → Marathon",
+        "tenk_50": "10K · 50:00",
+        "fivek_22": "5K · 22:00"
+      },
+      "inlinePace": {
+        "label": "Allure moy.",
+        "editAction": "Modifier l’allure",
+        "doneAction": "OK",
+        "editHint": "Saisir une allure pour calculer le chrono"
+      },
+      "endurance": {
+        "label": "Volume hebdomadaire",
+        "tiers": {
+          "light": {
+            "title": "Modéré",
+            "volumeKm": "<30 km/sem",
+            "volumeMi": "<20 mi/sem",
+            "note": "Un volume plus faible accentue la fatigue sur longue distance : projection marathon plus prudente."
+          },
+          "standard": {
+            "title": "Standard",
+            "volumeKm": "40–60 km/sem",
+            "volumeMi": "25–37 mi/sem",
+            "note": "Courbe d’endurance équilibrée correspondant à une préparation typique de 40 à 60 km/semaine."
+          },
+          "high": {
+            "title": "Élevé",
+            "volumeKm": "70+ km/sem",
+            "volumeMi": "45+ mi/sem",
+            "note": "Solide endurance aérobie pour tenir l’allure en fin de marathon, proche de la courbe VDOT optimale."
+          }
+        },
+        "why": "La projection du semi au marathon dépend du volume d’endurance hebdomadaire, pas seulement de la vitesse."
+      },
+      "range": {
+        "label": "Fourchette réaliste",
+        "ideal": "Idéal",
+        "expected": "Attendu",
+        "conservative": "Prudent"
+      },
+      "trainingPaces": {
+        "title": "Allures d’entraînement",
+        "toggle": "Aperçu 4 zones",
+        "zones": {
+          "E": {
+            "code": "E",
+            "name": "Footing",
+            "hint": "Base aérobie et récupération"
+          },
+          "M": {
+            "code": "M",
+            "name": "Marathon",
+            "hint": "Allure spécifique marathon"
+          },
+          "T": {
+            "code": "T",
+            "name": "Seuil",
+            "hint": "Allure soutenue contrôlée"
+          },
+          "I": {
+            "code": "I",
+            "name": "Fractionné",
+            "hint": "Répétitions VO2max"
+          }
+        }
+      },
+      "actions": {
+        "paceBand": "Créer un bracelet d’allure",
+        "paceBandRow": "Bracelet",
+        "paceBandRowAria": "Créer un bracelet d’allure pour {race}",
+        "copyPredictions": "Copier les prédictions",
+        "copiedPredictions": "Prédictions copiées",
+        "copyShareLink": "Copier le lien"
+      },
+      "customTargetToggle": "Ajouter une distance cible personnalisée",
+      "fileAdjustToggle": "Ajuster le segment"
     }
   },
   "calculatorProduct": {

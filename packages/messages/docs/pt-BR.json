@@ -16097,7 +16097,90 @@
           "file": "Este trecho mostra o que você correu em treino. Se você não estava competindo nem correndo no limite, a calculadora não estima o quanto mais rápido poderia ter ido.",
           "learn": "Como usar essas estimativas"
         }
-      }
+      },
+      "tabs": {
+        "manual": "Inserir tempo",
+        "file": "Enviar arquivo",
+        "fileExt": "(.fit/.gpx/.tcx)"
+      },
+      "quickPresets": {
+        "label": "Exemplos populares",
+        "half_145": "Meia 1:45 → Maratona",
+        "tenk_50": "10K · 50:00",
+        "fivek_22": "5K · 22:00"
+      },
+      "inlinePace": {
+        "label": "Ritmo médio",
+        "editAction": "Editar ritmo",
+        "doneAction": "Concluir",
+        "editHint": "Digite um ritmo conhecido para calcular o tempo"
+      },
+      "endurance": {
+        "label": "Volume semanal",
+        "tiers": {
+          "light": {
+            "title": "Leve",
+            "volumeKm": "<30 km/sem",
+            "volumeMi": "<20 mi/sem",
+            "note": "Menor volume semanal aumenta a fadiga em provas longas, mantendo a previsão da maratona mais conservadora."
+          },
+          "standard": {
+            "title": "Padrão",
+            "volumeKm": "40–60 km/sem",
+            "volumeMi": "25–37 mi/sem",
+            "note": "Curva de resistência equilibrada para uma preparação típica de 40–60 km por semana."
+          },
+          "high": {
+            "title": "Alto",
+            "volumeKm": "70+ km/sem",
+            "volumeMi": "45+ mi/sem",
+            "note": "Alta durabilidade aeróbica para sustentar o ritmo no final da maratona, mais próxima do VDOT ideal."
+          }
+        },
+        "why": "A conversão da meia para a maratona depende do volume semanal de resistência, não apenas da velocidade."
+      },
+      "range": {
+        "label": "Faixa realista",
+        "ideal": "Ideal",
+        "expected": "Esperado",
+        "conservative": "Conservador"
+      },
+      "trainingPaces": {
+        "title": "Ritmos de treino",
+        "toggle": "Resumo 4 zonas",
+        "zones": {
+          "E": {
+            "code": "E",
+            "name": "Leve",
+            "hint": "Base aeróbica e recuperação"
+          },
+          "M": {
+            "code": "M",
+            "name": "Maratona",
+            "hint": "Ritmo alvo de maratona"
+          },
+          "T": {
+            "code": "T",
+            "name": "Limiar",
+            "hint": "Ritmo forte e sustentável"
+          },
+          "I": {
+            "code": "I",
+            "name": "Intervalado",
+            "hint": "Estímulo de VO2max"
+          }
+        }
+      },
+      "actions": {
+        "paceBand": "Criar pulseira de ritmo",
+        "paceBandRow": "Pulseira",
+        "paceBandRowAria": "Criar pulseira de ritmo para {race}",
+        "copyPredictions": "Copiar previsões",
+        "copiedPredictions": "Previsões copiadas",
+        "copyShareLink": "Copiar link"
+      },
+      "customTargetToggle": "Adicionar distância alvo personalizada",
+      "fileAdjustToggle": "Ajustar trecho do arquivo"
     }
   },
   "calculatorProduct": {

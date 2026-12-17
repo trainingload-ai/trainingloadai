@@ -16096,7 +16096,90 @@
           "file": "Dieser Abschnitt zeigt dein Tempo im Training. Falls es kein Wettkampf oder All-out-Test war, schätzt der Rechner nicht, wie viel schneller du hättest laufen können.",
           "learn": "So ordnest du diese Schätzungen ein"
         }
-      }
+      },
+      "tabs": {
+        "manual": "Zeit eingeben",
+        "file": "Datei laden",
+        "fileExt": "(.fit/.gpx/.tcx)"
+      },
+      "quickPresets": {
+        "label": "Beliebte Beispiele",
+        "half_145": "Halbmarathon 1:45 → Marathon",
+        "tenk_50": "10K · 50:00",
+        "fivek_22": "5K · 22:00"
+      },
+      "inlinePace": {
+        "label": "Ø Pace",
+        "editAction": "Pace bearbeiten",
+        "doneAction": "Fertig",
+        "editHint": "Bekannte Pace eingeben, um die Zeit zu berechnen"
+      },
+      "endurance": {
+        "label": "Wochenkilometer",
+        "tiers": {
+          "light": {
+            "title": "Niedrig",
+            "volumeKm": "<30 km/Wo.",
+            "volumeMi": "<20 mi/Wo.",
+            "note": "Geringerer Wochenumfang führt zu stärkerer Ermüdung auf langen Distanzen – konservativere Marathonprognose."
+          },
+          "standard": {
+            "title": "Standard",
+            "volumeKm": "40–60 km/Wo.",
+            "volumeMi": "25–37 mi/Wo.",
+            "note": "Ausgewogene Ausdauerkurve für typische Marathonvorbereitung mit 40–60 km pro Woche."
+          },
+          "high": {
+            "title": "Hoch",
+            "volumeKm": "70+ km/Wo.",
+            "volumeMi": "45+ mi/Wo.",
+            "note": "Hohe aerobe Ausdauer hält das Tempo im Marathon länger stabil, näher an der optimalen VDOT-Kurve."
+          }
+        },
+        "why": "Die Umrechnung vom Halbmarathon auf den Marathon hängt stark vom wöchentlichen Trainingsumfang ab."
+      },
+      "range": {
+        "label": "Realistische Spanne",
+        "ideal": "Ideal",
+        "expected": "Erwartet",
+        "conservative": "Konservativ"
+      },
+      "trainingPaces": {
+        "title": "Trainingspaces",
+        "toggle": "4-Zonen-Vorschau",
+        "zones": {
+          "E": {
+            "code": "E",
+            "name": "Locker",
+            "hint": "Grundlagenausdauer & Regeneration"
+          },
+          "M": {
+            "code": "M",
+            "name": "Marathon",
+            "hint": "Ziel-Marathontempo"
+          },
+          "T": {
+            "code": "T",
+            "name": "Schwelle",
+            "hint": "Zügiges Tempodauerlauf-Tempo"
+          },
+          "I": {
+            "code": "I",
+            "name": "Intervall",
+            "hint": "VO2max-Wiederholungen"
+          }
+        }
+      },
+      "actions": {
+        "paceBand": "Pace-Band erstellen",
+        "paceBandRow": "Pace-Band",
+        "paceBandRowAria": "Pace-Band für {race} erstellen",
+        "copyPredictions": "Prognose kopieren",
+        "copiedPredictions": "Prognose kopiert",
+        "copyShareLink": "Link kopieren"
+      },
+      "customTargetToggle": "Eigene Zieldistanz hinzufügen",
+      "fileAdjustToggle": "Abschnitt feinjustieren"
     }
   },
   "calculatorProduct": {

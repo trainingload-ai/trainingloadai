@@ -16098,7 +16098,90 @@
           "file": "Este tramo muestra lo que corriste entrenando. Si no estabas compitiendo ni corriendo al máximo, la calculadora no estima cuánto más rápido podrías haber ido.",
           "learn": "Cómo interpretar estas estimaciones"
         }
-      }
+      },
+      "tabs": {
+        "manual": "Introducir marca",
+        "file": "Subir archivo",
+        "fileExt": "(.fit/.gpx/.tcx)"
+      },
+      "quickPresets": {
+        "label": "Ejemplos populares",
+        "half_145": "Media 1:45 → Maratón",
+        "tenk_50": "10K · 50:00",
+        "fivek_22": "5K · 22:00"
+      },
+      "inlinePace": {
+        "label": "Ritmo medio",
+        "editAction": "Editar ritmo",
+        "doneAction": "Listo",
+        "editHint": "Introduce un ritmo conocido para calcular el tiempo"
+      },
+      "endurance": {
+        "label": "Volumen semanal",
+        "tiers": {
+          "light": {
+            "title": "Ligero",
+            "volumeKm": "<30 km/sem",
+            "volumeMi": "<20 mi/sem",
+            "note": "Menor volumen semanal aumenta la fatiga en distancias largas, haciendo más conservadora la predicción de maratón."
+          },
+          "standard": {
+            "title": "Estándar",
+            "volumeKm": "40–60 km/sem",
+            "volumeMi": "25–37 mi/sem",
+            "note": "Curva equilibrada de resistencia acorde a una preparación habitual de 40–60 km semanales."
+          },
+          "high": {
+            "title": "Alto",
+            "volumeKm": "70+ km/sem",
+            "volumeMi": "45+ mi/sem",
+            "note": "Alta durabilidad aeróbica para sostener el ritmo en el tramo final del maratón, más cerca del VDOT óptimo."
+          }
+        },
+        "why": "La conversión de media maratón a maratón depende del volumen semanal de resistencia, no solo de la velocidad."
+      },
+      "range": {
+        "label": "Rango realista",
+        "ideal": "Ideal",
+        "expected": "Esperado",
+        "conservative": "Conservador"
+      },
+      "trainingPaces": {
+        "title": "Ritmos de entrenamiento",
+        "toggle": "Vista de 4 zonas",
+        "zones": {
+          "E": {
+            "code": "E",
+            "name": "Suave",
+            "hint": "Base aeróbica y recuperación"
+          },
+          "M": {
+            "code": "M",
+            "name": "Maratón",
+            "hint": "Ritmo objetivo de maratón"
+          },
+          "T": {
+            "code": "T",
+            "name": "Umbral",
+            "hint": "Ritmo sostenido exigente"
+          },
+          "I": {
+            "code": "I",
+            "name": "Intervalos",
+            "hint": "Series de VO2max"
+          }
+        }
+      },
+      "actions": {
+        "paceBand": "Crear pulsera de ritmo",
+        "paceBandRow": "Pulsera",
+        "paceBandRowAria": "Crear pulsera de ritmo para {race}",
+        "copyPredictions": "Copiar predicción",
+        "copiedPredictions": "Predicción copiada",
+        "copyShareLink": "Copiar enlace"
+      },
+      "customTargetToggle": "Añadir distancia objetivo personalizada",
+      "fileAdjustToggle": "Ajustar tramo del archivo"
     }
   },
   "calculatorProduct": {
