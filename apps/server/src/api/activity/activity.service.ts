@@ -580,6 +580,7 @@ export class ActivityService {
     files: Express.Multer.File[],
     targetType: 'gpx' | 'tcx' | 'fit',
     expectedSourceType?: TrackFileFormat,
+    options: { flatPaceSecPerKm?: number } = {},
   ): Promise<{
     type: 'file' | 'zip';
     filename: string;
@@ -604,6 +605,7 @@ export class ActivityService {
         const converted = await transcodeTrackFile(file.buffer, targetType, {
           expectedFormat: expectedSourceType,
           filename: file.originalname,
+          flatPaceSecPerKm: options.flatPaceSecPerKm,
         });
         results.push({
           target: converted.content,

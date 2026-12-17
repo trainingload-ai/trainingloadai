@@ -571,4 +571,194 @@ describe('TrackSwap server file boundary', () => {
       );
     },
   );
+
+  it('converts a timeless GPX with elevation to a valid FIT with grade-adjusted monotonic timestamps', async () => {
+    const timelessHillGpx = Buffer.from(
+      [
+        '<gpx version="1.1" creator="route-planner">',
+        '<trk><name>Alpine Loop</name><type>trail_running</type><trkseg>',
+        '<trkpt lat="45.79292" lon="6.97154"><ele>1200</ele></trkpt>',
+        '<trkpt lat="45.79382" lon="6.97154"><ele>1200</ele></trkpt>',
+        '<trkpt lat="45.79472" lon="6.97154"><ele>1220</ele></trkpt>',
+        '<trkpt lat="45.79562" lon="6.97154"><ele>1212</ele></trkpt>',
+        '</trkseg></trk></gpx>',
+      ].join(''),
+    );
+    const startTime = new Date('2026-08-28T08:00:00.000Z');
+    const { content, report } = await transcodeTrackFile(
+      timelessHillGpx,
+      'fit',
+      {
+        flatPaceSecPerKm: 360,
+        syntheticStartTime: startTime,
+      },
+    );
+
+    expect(report).toMatchObject({
+      sourceFormat: 'gpx',
+      inputRecords: 4,
+      outputRecords: 4,
+      warnings: [],
+    });
+
+    const decoded = await decodeTrackFile(content);
+    const records = trackFileRecords(decoded.activity);
+    expect(records).toHaveLength(4);
+    for (let i = 1; i < records.length; i += 1) {
+      expect(records[i].timestamp!.getTime()).toBeGreaterThan(
+        records[i - 1].timestamp!.getTime(),
+      );
+    }
+    const flatDt =
+      (records[1].timestamp!.getTime() - records[0].timestamp!.getTime()) /
+      1000;
+    const uphillDt =
+      (records[2].timestamp!.getTime() - records[1].timestamp!.getTime()) /
+      1000;
+    const gentleDownhillDt =
+      (records[3].timestamp!.getTime() - records[2].timestamp!.getTime()) /
+      1000;
+    expect(uphillDt).toBeGreaterThan(flatDt);
+    expect(gentleDownhillDt).toBeLessThanOrEqual(flatDt);
+    expect(records[0].enhancedAltitude).toBeCloseTo(1200, 1);
+    expect(records[2].enhancedAltitude).toBeCloseTo(1220, 1);
+    expect(records[0].heartRate).toBeUndefined();
+    expect(records[0].power).toBeUndefined();
+    expect(decoded.activity.activities![0].totalDistance).toBeGreaterThan(290);
+    expect(decoded.activity.activities![0].totalAscent).toBe(20);
+    expect(decoded.activity.activities![0].totalDescent).toBe(8);
+  });
+
+  it('converts a timeless flat GPX without elevation tags without fabricating altitude', async () => {
+    const flatTimelessGpx = Buffer.from(
+      [
+        '<gpx version="1.1" creator="route-planner">',
+        '<trk><name>Flat Loop</name><trkseg>',
+        '<trkpt lat="48.85660" lon="2.35220" />',
+        '<trkpt lat="48.85750" lon="2.35220" />',
+        '<trkpt lat="48.85840" lon="2.35220" />',
+        '</trkseg></trk></gpx>',
+      ].join(''),
+    );
+    const { content, report } = await transcodeTrackFile(
+      flatTimelessGpx,
+      'fit',
+      {
+        flatPaceSecPerKm: 300,
+        syntheticStartTime: new Date('2026-08-28T08:00:00.000Z'),
+      },
+    );
+    expect(report).toMatchObject({
+      sourceFormat: 'gpx',
+      inputRecords: 3,
+      outputRecords: 3,
+      warnings: [],
+    });
+    const decoded = await decodeTrackFile(content);
+    const records = trackFileRecords(decoded.activity);
+    expect(records).toHaveLength(3);
+    expect(records.every((r) => r.enhancedAltitude === undefined)).toBe(true);
+    expect(records[2].timestamp!.getTime()).toBeGreaterThan(
+      records[0].timestamp!.getTime(),
+    );
+  });
+
+  it('falls back to synthetic timestamps for partial or duplicate GPX timestamps', async () => {
+    const partialGpx = Buffer.from(
+      [
+        '<gpx version="1.1" creator="route-planner"><trk><trkseg>',
+        '<trkpt lat="45.79292" lon="6.97154"><time>2026-08-28T08:00:00Z</time></trkpt>',
+        '<trkpt lat="45.79382" lon="6.97154" />',
+        '<trkpt lat="45.79472" lon="6.97154"><time>not-a-timestamp</time></trkpt>',
+        '</trkseg></trk></gpx>',
+      ].join(''),
+    );
+    const { content, report } = await transcodeTrackFile(partialGpx, 'fit', {
+      syntheticStartTime: new Date('2026-08-28T08:00:00.000Z'),
+    });
+    expect(report.outputRecords).toBe(3);
+    expect(report.warnings).toEqual([]);
+    const decoded = await decodeTrackFile(content);
+    const records = trackFileRecords(decoded.activity);
+    expect(records[1].timestamp!.getTime()).toBeGreaterThan(
+      records[0].timestamp!.getTime(),
+    );
+    expect(records[2].timestamp!.getTime()).toBeGreaterThan(
+      records[1].timestamp!.getTime(),
+    );
+  });
+
+  it('preserves exact original timestamps for normal timestamped GPX files', async () => {
+    const { content, report } = await transcodeTrackFile(multiPointGpx, 'fit');
+    expect(report.warnings).toEqual([]);
+    const decoded = await decodeTrackFile(content);
+    const records = trackFileRecords(decoded.activity);
+    expect(records.map((r) => r.timestamp!.toISOString())).toEqual(sampleTimes);
+  });
+
+  it('converts a timeless <rte><rtept> route GPX to an integrity-verified FIT activity', async () => {
+    const routeGpx = Buffer.from(
+      [
+        '<gpx version="1.1" creator="route-planner"><rte><name>Ridge</name>',
+        '<rtept lat="45.8000" lon="6.9800"><ele>1500</ele></rtept>',
+        '<rtept lat="45.8010" lon="6.9800"><ele>1515</ele></rtept>',
+        '<rtept lat="45.8020" lon="6.9800"><ele>1505</ele></rtept>',
+        '</rte></gpx>',
+      ].join(''),
+    );
+    const { content, report } = await transcodeTrackFile(routeGpx, 'fit', {
+      flatPaceSecPerKm: 360,
+      syntheticStartTime: new Date('2026-08-28T08:00:00.000Z'),
+    });
+    expect(report).toMatchObject({
+      sourceFormat: 'gpx',
+      inputRecords: 3,
+      outputRecords: 3,
+      warnings: [],
+    });
+    const verified = JSON.parse(
+      execFileSync(
+        process.execPath,
+        [
+          '--input-type=module',
+          '-e',
+          `import { readFileSync } from 'node:fs';
+           import { Decoder, Stream } from '@garmin/fitsdk';
+           const decoder = new Decoder(Stream.fromBuffer(readFileSync(0)));
+           const integrity = decoder.checkIntegrity();
+           const { messages, errors } = decoder.read();
+           console.log(JSON.stringify({
+             integrity,
+             errors: errors.length,
+             fileType: messages.fileIdMesgs[0].type,
+             records: messages.recordMesgs.length,
+             laps: messages.lapMesgs.length,
+             sessions: messages.sessionMesgs.length,
+             activities: messages.activityMesgs.length,
+             ascent: messages.sessionMesgs[0].totalAscent,
+           }));`,
+        ],
+        { input: content, encoding: 'utf8', cwd: serverDirectory },
+      ),
+    ) as {
+      integrity: boolean;
+      errors: number;
+      fileType: string;
+      records: number;
+      laps: number;
+      sessions: number;
+      activities: number;
+      ascent: number;
+    };
+    expect(verified).toEqual({
+      integrity: true,
+      errors: 0,
+      fileType: 'activity',
+      records: 3,
+      laps: 1,
+      sessions: 1,
+      activities: 1,
+      ascent: 15,
+    });
+  });
 });

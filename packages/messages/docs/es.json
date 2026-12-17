@@ -17179,6 +17179,20 @@
       "previewAlt": "Vista previa en vivo del póster de ruta"
     }
   },
+  "gpxToFit": {
+    "timelessNoticeTitle": "GPX de ruta sin marcas de tiempo detectado",
+    "timelessNoticeBody": "No se encontraron marcas de tiempo en esta ruta GPX: estimaremos automáticamente un ritmo realista ajustado por pendiente para que tu reloj y el visor acepten el archivo FIT.",
+    "paceLabel": "Ritmo objetivo en llano",
+    "paceHint": "Opcional. Se usa para estimar tiempos realistas en subida y bajada (2:30–20:00 /km).",
+    "paceUnitLabel": "Unidad de ritmo",
+    "unitKm": "/km",
+    "unitMi": "/mi",
+    "presetsLabel": "Ritmos predefinidos",
+    "estimatedDuration": "Tiempo est. {duration}",
+    "routePoints": "{points, plural, one {# punto} other {# puntos}}",
+    "invalidPace": "Introduce un ritmo en formato M:SS entre {min} y {max}.",
+    "recognizedLocal": "GPX reconocido"
+  },
   "toolIntro": {
     "expand": "Leer más",
     "collapse": "Mostrar menos"

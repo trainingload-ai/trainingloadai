@@ -17177,6 +17177,20 @@
       "previewAlt": "Anteprima dal vivo del poster del percorso"
     }
   },
+  "gpxToFit": {
+    "timelessNoticeTitle": "GPX di percorso senza timestamp rilevato",
+    "timelessNoticeBody": "Non sono stati trovati timestamp in questo percorso GPX: stimeremo automaticamente un passo realistico adattato alla pendenza così che il tuo orologio e il visualizzatore accettino il file FIT.",
+    "paceLabel": "Passo obiettivo in piano",
+    "paceHint": "Opzionale. Usato per stimare tempi realistici in salita e discesa (2:30–20:00 /km).",
+    "paceUnitLabel": "Unità di passo",
+    "unitKm": "/km",
+    "unitMi": "/mi",
+    "presetsLabel": "Passo rapido",
+    "estimatedDuration": "Tempo stimato {duration}",
+    "routePoints": "{points, plural, one {# punto} other {# punti}}",
+    "invalidPace": "Inserisci un passo in formato M:SS tra {min} e {max}.",
+    "recognizedLocal": "GPX riconosciuto"
+  },
   "toolIntro": {
     "expand": "Mostra di più",
     "collapse": "Mostra meno"

@@ -17177,6 +17177,20 @@
       "previewAlt": "Aperçu en direct du poster de parcours"
     }
   },
+  "gpxToFit": {
+    "timelessNoticeTitle": "Trace GPX sans horodatage détectée",
+    "timelessNoticeBody": "Aucun horodatage n’a été trouvé dans ce parcours GPX — nous estimerons automatiquement une allure réaliste ajustée au dénivelé afin que votre montre et le lecteur acceptent le fichier FIT.",
+    "paceLabel": "Allure cible sur le plat",
+    "paceHint": "Facultatif. Permet d’estimer des temps réalistes en montée et en descente (2:30–20:00 /km).",
+    "paceUnitLabel": "Unité d’allure",
+    "unitKm": "/km",
+    "unitMi": "/mi",
+    "presetsLabel": "Préréglages rapides d’allure",
+    "estimatedDuration": "Durée est. {duration}",
+    "routePoints": "{points, plural, one {# point} other {# points}}",
+    "invalidPace": "Saisissez une allure au format M:SS entre {min} et {max}.",
+    "recognizedLocal": "GPX reconnu"
+  },
   "toolIntro": {
     "expand": "Afficher plus",
     "collapse": "Afficher moins"

@@ -16883,6 +16883,20 @@
       "previewAlt": "路线海报实时预览"
     }
   },
+  "gpxToFit": {
+    "timelessNoticeTitle": "检测到无时间戳的路线 GPX",
+    "timelessNoticeBody": "该路线 GPX 中未包含时间戳——我们将根据距离与坡度自动估算合理的配速与单调递增时间轴，确保运动手表和查看器可正常导入 FIT 文件。",
+    "paceLabel": "目标平路配速",
+    "paceHint": "可选。用于估算合理的上坡与下坡分段用时（2:30–20:00 /km）。",
+    "paceUnitLabel": "配速单位",
+    "unitKm": "/km",
+    "unitMi": "/mi",
+    "presetsLabel": "快捷配速预设",
+    "estimatedDuration": "预计用时 {duration}",
+    "routePoints": "{points} 个轨迹点",
+    "invalidPace": "请输入 {min} 至 {max} 之间的 M:SS 格式配速。",
+    "recognizedLocal": "已识别 GPX"
+  },
   "toolIntro": {
     "expand": "展开全文",
     "collapse": "收起"

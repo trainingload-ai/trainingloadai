@@ -17177,6 +17177,20 @@
       "previewAlt": "Live-Vorschau des exportierten Routenposters"
     }
   },
+  "gpxToFit": {
+    "timelessNoticeTitle": "Routen-GPX ohne Zeitstempel erkannt",
+    "timelessNoticeBody": "In dieser Routen-GPX wurden keine Zeitstempel gefunden – wir berechnen automatisch eine realistische, steigungsangepasste Pace, damit Uhr und Viewer die FIT-Datei akzeptieren.",
+    "paceLabel": "Ziel-Flachpace",
+    "paceHint": "Optional. Wird genutzt, um realistische Bergauf- und Bergab-Zeiten zu schätzen (2:30–20:00 /km).",
+    "paceUnitLabel": "Pace-Einheit",
+    "unitKm": "/km",
+    "unitMi": "/mi",
+    "presetsLabel": "Pace-Voreinstellungen",
+    "estimatedDuration": "Geschätzte Zeit {duration}",
+    "routePoints": "{points, plural, one {# Punkt} other {# Punkte}}",
+    "invalidPace": "Gib eine Pace im Format M:SS zwischen {min} und {max} ein.",
+    "recognizedLocal": "GPX erkannt"
+  },
   "toolIntro": {
     "expand": "Mehr anzeigen",
     "collapse": "Weniger anzeigen"

@@ -17178,6 +17178,20 @@
       "previewAlt": "Pré-visualização ao vivo do pôster da rota"
     }
   },
+  "gpxToFit": {
+    "timelessNoticeTitle": "GPX de rota sem timestamps detectado",
+    "timelessNoticeBody": "Nenhum timestamp foi encontrado neste GPX de rota — estimaremos automaticamente um ritmo realista ajustado à inclinação para que seu relógio e o visualizador aceitem o arquivo FIT.",
+    "paceLabel": "Ritmo alvo no plano",
+    "paceHint": "Opcional. Usado para estimar tempos realistas de subida e descida (2:30–20:00 /km).",
+    "paceUnitLabel": "Unidade de ritmo",
+    "unitKm": "/km",
+    "unitMi": "/mi",
+    "presetsLabel": "Predefinições rápidas de ritmo",
+    "estimatedDuration": "Tempo est. {duration}",
+    "routePoints": "{points, plural, one {# ponto} other {# pontos}}",
+    "invalidPace": "Informe um ritmo no formato M:SS entre {min} e {max}.",
+    "recognizedLocal": "GPX reconhecido"
+  },
   "toolIntro": {
     "expand": "Ler mais",
     "collapse": "Mostrar menos"
