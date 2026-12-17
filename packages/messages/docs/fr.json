@@ -13209,7 +13209,8 @@
         "reset": "Réinitialiser",
         "exportJson": "Exporter en JSON",
         "exportCsv": "Exporter le groupe en CSV",
-        "loadMore": "Afficher 100 éléments de plus"
+        "loadMore": "Afficher 100 éléments de plus",
+        "trySample": "Essayer un FIT exemple"
       },
       "errors": {
         "noFile": "Choisissez d’abord un fichier FIT.",
@@ -13220,12 +13221,12 @@
         "worker": "Ce navigateur n’a pas pu démarrer le lecteur de fichiers local. Essayez une version récente de Chrome, Safari, Edge ou Firefox."
       },
       "privacy": {
-        "title": "Exécution locale. Aucun envoi. Aucun réseau.",
-        "body": "Le fichier FIT est lu et décodé entièrement sur cet appareil. Sa localisation, ses données de santé, ses messages et les identifiants de l’appareil ne quittent jamais votre appareil."
+        "title": "Analyse FIT 100 % locale, sans envoi",
+        "body": "Votre fichier .fit est lu et décodé entièrement dans ce navigateur. Vos tracés, données de santé, messages et identifiants d’appareil ne quittent jamais votre appareil."
       },
       "limitations": {
-        "title": "Visualisations locales, sans tuiles cartographiques en ligne",
-        "body": "Le parcours 3D et les graphiques Record sont générés sur cet appareil. Le parcours utilise des coordonnées locales sans origine géographique et ne charge aucune tuile cartographique tierce."
+        "title": "Rendu local 3D, graphiques et affiches",
+        "body": "Le relief 3D, les graphiques et les affiches sont rendus localement. Des tuiles d’altitude publiques se chargent par zone avec repli hors ligne."
       },
       "empty": {
         "title": "Déposez un fichier .fit pour commencer",
@@ -17083,6 +17084,97 @@
         "restHr": "Cette FC au repos sort de la plage habituelle chez l'adulte. Vérifiez la mesure avant d'utiliser le résultat.",
         "reserve": "La FC max doit être supérieure à la FC au repos pour la méthode de Karvonen."
       }
+    }
+  },
+  "routeTerrainStudio": {
+    "unavailable": "Des coordonnées GPS sont requises pour afficher le studio terrain 3D.",
+    "themes": {
+      "animeCel": "Relief Indigo",
+      "mangaInk": "Encre Monochrome"
+    },
+    "metrics": {
+      "route": "Tracé",
+      "pace": "Allure",
+      "heartRate": "FC",
+      "power": "Puissance",
+      "grade": "Pente"
+    },
+    "controls": {
+      "themeLabel": "Style",
+      "viewModeLabel": "Basculer vue 2D / 3D",
+      "view3d": "3D Oblique",
+      "view2d": "2D Zénith",
+      "colorByLabel": "Couleur",
+      "reliefLabel": "Exagération verticale",
+      "resetView": "Réinitialiser",
+      "exportPoster": "Créer un poster"
+    },
+    "sidebar": {
+      "movingTime": "Temps actif",
+      "highPoint": "Point haut",
+      "climbsTitle": "Ascensions",
+      "steepest": "Plus raide",
+      "privacyHint": "Glissez le terrain pour pivoter. Parcourez le profil pour suivre le tracé. Votre fichier reste local."
+    },
+    "canvas": {
+      "interactiveLabel": "Visualiseur 3D de terrain et tracé. Glissez pour pivoter, faites défiler pour zoomer.",
+      "webglUnavailable": "WebGL est indisponible dans cette session. Activez l'accélération matérielle.",
+      "terrainLoading": "Chargement DEM",
+      "terrainDemBadge": "DEM Terrarium",
+      "terrainFallbackBadge": "Grille locale",
+      "exaggerationBadge": "Vertical ×{scale}"
+    },
+    "legend": {
+      "slow": "Lent",
+      "fast": "Rapide",
+      "low": "Bas",
+      "high": "Élevé",
+      "downhill": "Descente",
+      "steep": "Montée",
+      "uniform": "Uniforme",
+      "unavailable": "Métrique indisponible"
+    },
+    "markers": {
+      "startFinish": "Départ / arrivée",
+      "summit": "Sommet"
+    },
+    "profile": {
+      "title": "Altitude",
+      "sliderAriaLabel": "Déplacer le curseur le long du profil altimétrique",
+      "overlayLabel": "Superposition",
+      "overlayNone": "Non",
+      "overlayHeartRate": "FC",
+      "overlayPace": "Allure",
+      "readoutGrade": "pente"
+    },
+    "poster": {
+      "modalTitle": "Exporter le poster de parcours",
+      "closeLabel": "Fermer le studio d'export",
+      "themeLabel": "Style du poster",
+      "aspectLabel": "Format",
+      "aspect16x9": "Paysage",
+      "aspect4x5": "Portrait",
+      "aspect9x16": "Stories",
+      "privacyTrimLabel": "Masquage vie privée",
+      "privacyTrimValue": "{meters} m à chaque bout",
+      "privacyTrimHint": "Masque les abords du départ et de l'arrivée sans modifier le fichier source.",
+      "titleLabel": "Titre du poster",
+      "titlePlaceholder": "Boucle Alpine",
+      "subtitleLabel": "Sous-titre",
+      "subtitlePlaceholder": "Sport · Lieu ou date",
+      "statsLabel": "Statistiques",
+      "statsLimitHint": "Jusqu'à 4",
+      "statDistance": "Distance",
+      "statAscent": "Dénivelé +",
+      "statAvgPace": "Allure moy.",
+      "statAvgHeartRate": "FC moy.",
+      "statAvgPower": "Puiss. moy.",
+      "eyebrow": "TRAININGLOAD.AI",
+      "elevationScale": "Élévation ×{scale}",
+      "footerText": "Rendu en local · trainingload.ai",
+      "downloadButton": "Télécharger PNG ({width}×{height})",
+      "downloadingButton": "Rendu PNG haute résolution…",
+      "previewAlt": "Aperçu en direct du poster de parcours"
     }
   },
   "toolIntro": {

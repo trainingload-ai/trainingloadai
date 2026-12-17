@@ -13129,7 +13129,8 @@
         "reset": "Reset",
         "exportJson": "Export JSON",
         "exportCsv": "Export group CSV",
-        "loadMore": "Show 100 more"
+        "loadMore": "Show 100 more",
+        "trySample": "Try sample FIT"
       },
       "errors": {
         "noFile": "Choose a FIT file first.",
@@ -13140,12 +13141,12 @@
         "worker": "This browser could not start the local file reader. Try a current version of Chrome, Safari, Edge, or Firefox."
       },
       "privacy": {
-        "title": "Runs locally. No upload. No network.",
-        "body": "The FIT file is read and decoded entirely on this device. Its location, health data, messages, and device identifiers never leave your device."
+        "title": "100% local FIT parsing — never uploaded",
+        "body": "Your .fit file is read and decoded entirely in this browser. Activity tracks, health metrics, messages, and device identifiers never leave your device."
       },
       "limitations": {
-        "title": "Local visualizations, no online map tiles",
-        "body": "The 3D route and Record charts are generated on this device. The route uses origin-free local coordinates and does not request third-party map tiles."
+        "title": "Local 3D terrain, charts & poster rendering",
+        "body": "3D terrain, telemetry charts, and posters render locally in your browser. Optional public elevation tiles load by coarse region with offline fallback."
       },
       "empty": {
         "title": "Drop a .fit file to begin",
@@ -26589,6 +26590,97 @@
         "label": "Karvonen and colleagues on training heart rate"
       }
     ]
+  },
+  "routeTerrainStudio": {
+    "unavailable": "GPS track coordinates are required to render the 3D terrain studio.",
+    "themes": {
+      "animeCel": "Indigo Relief",
+      "mangaInk": "Monochrome Ink"
+    },
+    "metrics": {
+      "route": "Route",
+      "pace": "Pace",
+      "heartRate": "Heart Rate",
+      "power": "Power",
+      "grade": "Grade"
+    },
+    "controls": {
+      "themeLabel": "Style",
+      "viewModeLabel": "Toggle 2D / 3D view",
+      "view3d": "3D Oblique",
+      "view2d": "2D Top-Down",
+      "colorByLabel": "Color by",
+      "reliefLabel": "Vertical exaggeration",
+      "resetView": "Reset view",
+      "exportPoster": "Make a poster"
+    },
+    "sidebar": {
+      "movingTime": "Moving time",
+      "highPoint": "High point",
+      "climbsTitle": "Climbs",
+      "steepest": "Steepest",
+      "privacyHint": "Drag the terrain to orbit. Scrub the profile to move along the route. Your file stays in this browser."
+    },
+    "canvas": {
+      "interactiveLabel": "Interactive 3D topographic terrain route viewer. Drag to orbit, scroll to zoom, and right-drag to pan.",
+      "webglUnavailable": "WebGL is unavailable in this browser session. Enable hardware acceleration to inspect the 3D terrain view.",
+      "terrainLoading": "Loading DEM",
+      "terrainDemBadge": "Terrarium DEM",
+      "terrainFallbackBadge": "Local grid",
+      "exaggerationBadge": "Vertical ×{scale}"
+    },
+    "legend": {
+      "slow": "Slow",
+      "fast": "Fast",
+      "low": "Low",
+      "high": "High",
+      "downhill": "Descent",
+      "steep": "Climb",
+      "uniform": "Uniform",
+      "unavailable": "Metric unavailable"
+    },
+    "markers": {
+      "startFinish": "Start / finish",
+      "summit": "Summit"
+    },
+    "profile": {
+      "title": "Elevation",
+      "sliderAriaLabel": "Scrub route position along elevation profile",
+      "overlayLabel": "Telemetry overlay",
+      "overlayNone": "Off",
+      "overlayHeartRate": "HR",
+      "overlayPace": "Pace",
+      "readoutGrade": "grade"
+    },
+    "poster": {
+      "modalTitle": "Export Route Poster",
+      "closeLabel": "Close poster export studio",
+      "themeLabel": "Poster style",
+      "aspectLabel": "Aspect ratio",
+      "aspect16x9": "Landscape",
+      "aspect4x5": "Portrait",
+      "aspect9x16": "Stories",
+      "privacyTrimLabel": "Privacy trim",
+      "privacyTrimValue": "{meters} m each end",
+      "privacyTrimHint": "Hides start and finish neighborhoods without modifying your source file.",
+      "titleLabel": "Poster title",
+      "titlePlaceholder": "Alpine Ridge Loop",
+      "subtitleLabel": "Subtitle",
+      "subtitlePlaceholder": "Trail Running · Location or date",
+      "statsLabel": "Summary stats",
+      "statsLimitHint": "Up to 4",
+      "statDistance": "Distance",
+      "statAscent": "Vert",
+      "statAvgPace": "Avg Pace",
+      "statAvgHeartRate": "Avg HR",
+      "statAvgPower": "Avg Power",
+      "eyebrow": "TRAININGLOAD.AI",
+      "elevationScale": "Elevation ×{scale}",
+      "footerText": "Rendered locally · trainingload.ai",
+      "downloadButton": "Download PNG ({width}×{height})",
+      "downloadingButton": "Rendering high-res PNG…",
+      "previewAlt": "Live preview of the exported route poster"
+    }
   },
   "toolIntro": {
     "expand": "Read more",

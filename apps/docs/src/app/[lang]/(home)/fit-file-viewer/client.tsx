@@ -1,31 +1,25 @@
 "use client";
 
-import { ToolActionButton } from "@/components/ToolActionButton";
-
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import {
+  ArrowRight,
   CircleAlert,
   ExternalLink,
-  FileSearch,
+  FileText,
   Github,
   Loader2,
-  Map as MapIcon,
+  Mountain,
+  Plus,
   RotateCcw,
   ShieldCheck,
+  Upload,
 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { FitResultWorkbench } from "./components/fit-result-workbench";
 import type { FitFileViewerPageMessages } from "./fit-view-copy";
-import {
-  ToolFaqSection,
-  ToolHero,
-  ToolRelatedLinks,
-  ToolSection,
-} from "@/components/ToolPageLayout";
 import { CalculatorPromo } from "@/components/calculators/app-promo";
-import { ToolProductPreview } from "@/components/calculators/tool-product-preview";
 import layout from "@/components/calculators/tool-page.module.css";
-import { ToolFileDropzone } from "@/components/ToolClientControls";
+import { TrackedLink } from "@/components/TrackedLink";
 import { cn } from "@/lib/cn";
 import { fileAnalyticsProperties } from "@/lib/analytics";
 import { elapsedMilliseconds, trackToolEvent } from "@/lib/tool-analytics";
@@ -37,6 +31,10 @@ import {
   type FitWorkerRequestPayload,
   type FitWorkerResponse,
 } from "./fit-view-model";
+import { createScenicSampleFitFile } from "./sample-fit-generator";
+
+const SAMPLE_FIT_PUBLIC_PATH = "/samples/tour-du-mont-blanc-170k-sample.fit";
+const SAMPLE_FIT_DISPLAY_NAME = "Tour-du-Mont-Blanc-170K-sample.fit";
 
 type PendingWorkerRequest = {
   resolve: (response: FitWorkerResponse) => void;
@@ -54,13 +52,94 @@ function downloadText(content: string, mimeType: string, fileName: string) {
   URL.revokeObjectURL(url);
 }
 
+function TopographicToolBanner({
+  badge,
+  title,
+  subtitle,
+}: {
+  badge: string;
+  title: string;
+  subtitle: string;
+}) {
+  const atmosphereMask = {
+    maskImage:
+      "linear-gradient(to bottom, transparent 0%, black 16%, black 54%, transparent 100%)",
+    WebkitMaskImage:
+      "linear-gradient(to bottom, transparent 0%, black 16%, black 54%, transparent 100%)",
+  } as const;
+
+  return (
+    <header className={cn(layout.bleed, "relative overflow-visible")}>
+      {/* Seamless atmospheric backdrop layer extending smoothly past the banner with zero hard seam */}
+      <div
+        aria-hidden="true"
+        style={atmosphereMask}
+        className="pointer-events-none absolute -top-6 right-0 -bottom-24 left-0 overflow-hidden"
+      >
+        {/* Subtle brand radial accent keeping neutral zinc dominant */}
+        <div
+          className="absolute inset-0"
+          style={{
+            background:
+              "radial-gradient(ellipse 58% 68% at 50% 18%, color-mix(in srgb, var(--brand) 7%, transparent), transparent 72%)",
+          }}
+        />
+
+        {/* Delicate topographic contour-line SVG background texture on left & right flanks */}
+        <svg
+          viewBox="0 0 1440 420"
+          preserveAspectRatio="xMidYMid slice"
+          className="absolute inset-0 size-full text-foreground/[0.045]"
+        >
+          <g fill="none" stroke="currentColor" strokeWidth="1.25">
+            {/* Left alpine contour rings */}
+            <path d="M-80 310 C 30 245, 85 138, 175 90 C 260 44, 330 78, 365 152 C 400 226, 345 322, 250 370" />
+            <path d="M-100 278 C 5 208, 65 104, 165 54 C 265 4, 355 46, 398 134 C 440 222, 380 332, 275 390" />
+            <path d="M-60 338 C 52 280, 108 178, 188 132 C 258 92, 308 122, 332 180 C 355 238, 312 316, 225 356" />
+            <path d="M-30 362 C 75 312, 134 218, 200 178 C 255 146, 286 168, 300 214 C 314 258, 276 314, 200 345" />
+            <path d="M12 378 C 98 340, 158 258, 212 226 C 250 204, 266 220, 270 250 C 274 282, 244 318, 184 342" />
+            {/* Right alpine contour rings */}
+            <path d="M1070 382 C 1020 288, 1065 166, 1155 104 C 1245 42, 1365 66, 1490 144" />
+            <path d="M1030 398 C 975 290, 1025 152, 1130 78 C 1235 4, 1375 32, 1515 120" />
+            <path d="M1112 368 C 1068 286, 1106 186, 1184 134 C 1262 84, 1365 104, 1475 174" />
+            <path d="M1156 356 C 1118 288, 1148 210, 1212 168 C 1276 126, 1362 142, 1456 202" />
+            <path d="M1204 346 C 1172 294, 1196 234, 1244 202 C 1292 170, 1358 184, 1435 232" />
+          </g>
+        </svg>
+      </div>
+
+      <div className="relative z-10 mx-auto max-w-[1132px] px-4 pt-8 pb-6 text-center sm:px-6 sm:pt-12 sm:pb-8">
+        <div className="inline-flex items-center gap-2 rounded-badge bg-brand-soft px-3 py-1 text-caption font-semibold text-brand-text">
+          <span
+            aria-hidden="true"
+            className="size-1.5 rounded-full bg-brand"
+          />
+          {badge}
+        </div>
+
+        <h1 className="mt-4 font-display text-3xl font-bold tracking-tight text-foreground sm:text-5xl">
+          {title}
+        </h1>
+
+        <p className="mx-auto mt-3.5 max-w-2xl text-[15px] leading-7 text-muted-foreground sm:text-base">
+          {subtitle}
+        </p>
+
+        <p className="mt-3 text-caption text-muted-foreground">
+          Garmin · Coros · Wahoo · Suunto
+        </p>
+      </div>
+    </header>
+  );
+}
+
 function UploadWorkspace({
   file,
   error,
   isParsing,
   copy,
   onFileChange,
-  onInspect,
+  onTrySample,
   onReset,
 }: {
   file: File | null;
@@ -68,129 +147,247 @@ function UploadWorkspace({
   isParsing: boolean;
   copy: FitFileViewerPageMessages;
   onFileChange: (file: File | null) => void;
-  onInspect: () => void;
+  onTrySample: () => void;
   onReset: () => void;
 }) {
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const [isDragging, setIsDragging] = useState(false);
+
+  const openFilePicker = useCallback(() => {
+    if (isParsing) return;
+    trackToolEvent("tool_file_picker_opened", "fit_file_viewer");
+    fileInputRef.current?.click();
+  }, [isParsing]);
+
+  const pickFirstFile = useCallback(
+    (files: FileList | File[], method: "drop" | "picker") => {
+      const [nextFile] = Array.from(files);
+      if (!nextFile) return;
+      trackToolEvent("tool_file_selected", "fit_file_viewer", {
+        input_method: method,
+        ...fileAnalyticsProperties(nextFile),
+      });
+      onFileChange(nextFile);
+    },
+    [onFileChange],
+  );
+
   return (
-    <div className="overflow-hidden rounded-surface bg-secondary">
-      <div className="grid lg:grid-cols-[minmax(0,1fr)_21rem]">
-        <div className="p-5 sm:p-6">
-          <div className="mb-4">
-            <h2
-              id="fit-upload-title"
-              className="text-lg font-black text-neutral-950 dark:text-white"
-            >
-              {copy.upload.label}
-            </h2>
-            <p className="mt-1 text-sm text-neutral-500 dark:text-neutral-400">
-              {copy.upload.supported}
-            </p>
+    <div className="space-y-5">
+      <div
+        data-slot="file-dropzone"
+        data-has-file={file ? "true" : "false"}
+        data-dragging={isDragging}
+        onDragEnter={(event) => {
+          event.preventDefault();
+          setIsDragging(true);
+        }}
+        onDragOver={(event) => {
+          event.preventDefault();
+          setIsDragging(true);
+        }}
+        onDragLeave={(event) => {
+          if (!event.currentTarget.contains(event.relatedTarget as Node | null)) {
+            setIsDragging(false);
+          }
+        }}
+        onDrop={(event) => {
+          event.preventDefault();
+          setIsDragging(false);
+          if (!isParsing) {
+            pickFirstFile(event.dataTransfer.files || [], "drop");
+          }
+        }}
+        className={cn(
+          "relative overflow-hidden rounded-surface transition-colors duration-200",
+          isDragging
+            ? "bg-brand-soft ring-2 ring-brand"
+            : "bg-card shadow-card",
+        )}
+      >
+        <input
+          ref={fileInputRef}
+          type="file"
+          accept=".fit,application/octet-stream"
+          aria-label={copy.upload.aria}
+          className="hidden"
+          onChange={(event) => {
+            if (event.target.files) {
+              pickFirstFile(event.target.files, "picker");
+            }
+            event.target.value = "";
+          }}
+        />
+
+        <div className="flex flex-col items-center justify-center px-5 py-9 text-center sm:px-10 sm:py-12">
+          <div className="grid size-12 place-items-center rounded-full bg-brand-soft text-brand-text">
+            {isParsing ? (
+              <Loader2
+                aria-hidden="true"
+                className="size-5 animate-spin motion-reduce:animate-none"
+              />
+            ) : file ? (
+              <FileText aria-hidden="true" className="size-5" />
+            ) : (
+              <Upload aria-hidden="true" className="size-5" />
+            )}
           </div>
 
-          <ToolFileDropzone
-            pickStrong={copy.upload.pickStrong}
-            pickRest={copy.upload.pickRest}
-            supported={copy.upload.supported}
-            file={file}
-            accept=".fit,application/octet-stream"
-            dropzoneAria={copy.upload.aria}
-            removeFileAria={copy.upload.remove}
-            supportedId="fit-file-viewer-supported"
-            trackingTool="fit_file_viewer"
-            selectedLayout="inside"
-            onFileChange={onFileChange}
-          />
+          {isParsing ? (
+            <p
+              aria-live="polite"
+              className="mt-4 text-subheading text-foreground"
+            >
+              {copy.buttons.inspecting}
+            </p>
+          ) : file ? (
+            <div className="mt-4 space-y-1">
+              <p className="max-w-full break-all text-subheading text-foreground">
+                {file.name}
+              </p>
+              <p className="font-mono text-caption tabular-nums text-muted-foreground">
+                {(file.size / 1024 / 1024).toFixed(2)} MB
+              </p>
+            </div>
+          ) : null}
+
+          <div className="mt-5 flex flex-wrap items-center justify-center gap-3">
+            <button
+              type="button"
+              disabled={isParsing}
+              aria-describedby="fit-file-viewer-supported"
+              onClick={openFilePicker}
+              className="inline-flex h-10 items-center justify-center gap-2 rounded-control bg-primary px-5 text-body font-semibold text-primary-foreground transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card disabled:pointer-events-none disabled:opacity-50"
+            >
+              <Upload aria-hidden="true" className="size-4" />
+              {copy.upload.pickStrong}
+            </button>
+
+            <button
+              type="button"
+              disabled={isParsing}
+              onClick={onTrySample}
+              className="inline-flex h-10 items-center justify-center gap-2 rounded-control bg-muted px-4 text-body font-medium text-foreground transition-colors hover:bg-surface-pressed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card disabled:pointer-events-none disabled:opacity-50"
+            >
+              <Mountain aria-hidden="true" className="size-4 text-muted-foreground" />
+              {copy.buttons.trySample}
+            </button>
+
+            {file || error ? (
+              <button
+                type="button"
+                disabled={isParsing}
+                onClick={onReset}
+                className="inline-flex h-10 items-center justify-center gap-1.5 rounded-control px-3 text-body font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50"
+              >
+                <RotateCcw aria-hidden="true" className="size-4" />
+                {copy.buttons.reset}
+              </button>
+            ) : null}
+          </div>
+
+          {!isParsing && !file ? (
+            <p className="mt-4 text-body text-muted-foreground">
+              {copy.upload.pickRest}
+            </p>
+          ) : null}
+
+          <p
+            id="fit-file-viewer-supported"
+            className="mt-1.5 text-caption text-muted-foreground"
+          >
+            {copy.upload.supported}
+          </p>
 
           {error ? (
             <div
               role="alert"
               aria-live="assertive"
-              className="mt-4 flex items-start gap-2 rounded-compact border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700 dark:border-red-900 dark:bg-red-950/30 dark:text-red-300"
+              className="mt-5 flex w-full max-w-lg items-start gap-2.5 rounded-card bg-destructive-soft px-4 py-3 text-left text-body text-destructive"
             >
               <CircleAlert
                 aria-hidden="true"
                 className="mt-0.5 size-4 shrink-0"
               />
-              {error}
+              <span>{error}</span>
             </div>
           ) : null}
+        </div>
 
-          <div className="mt-3 flex flex-wrap items-center justify-end gap-1.5">
-            {file ? (
-              <ToolActionButton
-                intent="quiet"
-                type="button"
-                onClick={onReset}
-                disabled={isParsing}
-              >
-                <RotateCcw aria-hidden="true" className="size-3.5" />
-                {copy.buttons.reset}
-              </ToolActionButton>
-            ) : null}
-            <ToolActionButton
-              intent="primary"
-              type="button"
-              disabled={!file || isParsing}
-              aria-busy={isParsing}
-              onClick={onInspect}
-            >
-              {isParsing ? (
-                <Loader2 aria-hidden="true" className="size-3.5 animate-spin" />
-              ) : (
-                <FileSearch aria-hidden="true" className="size-3.5" />
-              )}
-              {isParsing ? copy.buttons.inspecting : copy.buttons.inspect}
-            </ToolActionButton>
+        {isParsing ? (
+          <div aria-hidden="true" className="bg-surface px-6 py-2.5">
+            <div className="h-1.5 overflow-hidden rounded-full bg-track">
+              <div className="h-full w-2/5 animate-pulse rounded-full bg-brand motion-reduce:animate-none" />
+            </div>
+          </div>
+        ) : null}
+      </div>
+
+      {/* Two balanced borderless trust cards directly below the dropzone */}
+      <div className="grid gap-4 md:grid-cols-2">
+        <div className="flex h-full items-start gap-3.5 rounded-surface bg-surface p-5 sm:p-6">
+          <span
+            aria-hidden="true"
+            className="grid size-9 shrink-0 place-items-center rounded-control bg-brand-soft text-brand-text"
+          >
+            <ShieldCheck className="size-4" />
+          </span>
+          <div className="min-w-0">
+            <h2 className="text-subheading text-foreground">
+              {copy.privacy.title}
+            </h2>
+            <p className="mt-1.5 text-body leading-6 text-muted-foreground">
+              {copy.privacy.body}
+            </p>
           </div>
         </div>
 
-        <div className="border-t border-border p-5 sm:p-6 lg:border-t-0 lg:border-l">
-          <div className="flex gap-3">
-            <ShieldCheck
-              aria-hidden="true"
-              className="mt-0.5 size-5 shrink-0 text-emerald-700 dark:text-emerald-300"
-            />
-            <div>
-              <h3 className="text-sm font-bold text-neutral-950 dark:text-white">
-                {copy.privacy.title}
-              </h3>
-              <p className="mt-1 text-sm leading-relaxed text-neutral-600 dark:text-neutral-300">
-                {copy.privacy.body}
-              </p>
-            </div>
-          </div>
-
-          <div className="mt-5 border-t border-neutral-200 pt-5 dark:border-border">
-            <div className="flex gap-3">
-              <MapIcon
-                aria-hidden="true"
-                className="mt-0.5 size-5 shrink-0 text-neutral-500 dark:text-neutral-400"
-              />
-              <div>
-                <h3 className="text-sm font-bold text-neutral-950 dark:text-white">
-                  {copy.limitations.title}
-                </h3>
-                <p className="mt-1 text-sm leading-relaxed text-neutral-600 dark:text-neutral-300">
-                  {copy.limitations.body}
-                </p>
-              </div>
-            </div>
+        <div className="flex h-full items-start gap-3.5 rounded-surface bg-surface p-5 sm:p-6">
+          <span
+            aria-hidden="true"
+            className="grid size-9 shrink-0 place-items-center rounded-control bg-muted text-foreground"
+          >
+            <Mountain className="size-4" />
+          </span>
+          <div className="min-w-0">
+            <h2 className="text-subheading text-foreground">
+              {copy.limitations.title}
+            </h2>
+            <p className="mt-1.5 text-body leading-6 text-muted-foreground">
+              {copy.limitations.body}
+            </p>
           </div>
         </div>
       </div>
-
-      {isParsing ? (
-        <div
-          aria-live="polite"
-          className="border-t border-neutral-200 bg-neutral-50 px-5 py-3 dark:border-border dark:bg-white/[0.02]"
-        >
-          <span className="sr-only">{copy.buttons.inspecting}</span>
-          <div className="h-1.5 overflow-hidden rounded-xs bg-neutral-200 dark:bg-white/[0.08]">
-            <div className="h-full w-1/3 animate-pulse rounded-xs bg-emerald-500 motion-reduce:animate-none dark:bg-emerald-400" />
-          </div>
-        </div>
-      ) : null}
     </div>
+  );
+}
+
+function ViewerInfoSection({
+  id,
+  title,
+  description,
+  children,
+}: {
+  id?: string;
+  title: string;
+  description?: string;
+  children: ReactNode;
+}) {
+  return (
+    <section id={id} className="scroll-mt-24 space-y-6">
+      <div className="space-y-2.5">
+        <h2 className="font-display text-display font-semibold tracking-tight text-foreground sm:text-[1.75rem] sm:leading-9">
+          {title}
+        </h2>
+        {description ? (
+          <p className="max-w-3xl text-[15px] leading-7 text-muted-foreground">
+            {description}
+          </p>
+        ) : null}
+      </div>
+      {children}
+    </section>
   );
 }
 
@@ -202,6 +399,7 @@ export function FitFileViewerClient({ lang }: { lang: string }) {
   const copy = t.raw("page") as FitFileViewerPageMessages;
   const [file, setFile] = useState<File | null>(null);
   const [model, setModel] = useState<FitViewModel | null>(null);
+  const [initialTab, setInitialTab] = useState<"overview" | "map">("overview");
   const [isParsing, setIsParsing] = useState(false);
   const [isExporting, setIsExporting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -304,11 +502,79 @@ export function FitFileViewerClient({ lang }: { lang: string }) {
     requestVersion.current += 1;
     setFile(null);
     setModel(null);
+    setInitialTab("overview");
     setError(null);
     setIsParsing(false);
     setIsExporting(false);
     stopWorker("RESET");
   }, [stopWorker]);
+
+  const inspectTargetFile = useCallback(
+    async (
+      targetFile: File | null,
+      options: { action?: string; defaultTab?: "overview" | "map" } = {},
+    ) => {
+      const action = options.action ?? "inspect_file";
+      const startedAt = performance.now();
+      const version = requestVersion.current + 1;
+      requestVersion.current = version;
+      trackToolEvent("tool_started", "fit_file_viewer", {
+        action,
+        ...fileAnalyticsProperties(targetFile),
+      });
+      if (!targetFile) {
+        setError(copy.errors.noFile);
+        trackToolEvent("tool_failed", "fit_file_viewer", {
+          action,
+          error_code: "file_missing",
+        });
+        return;
+      }
+      setError(null);
+      setIsParsing(true);
+      setModel(null);
+      setInitialTab(options.defaultTab ?? "overview");
+      try {
+        const buffer = await targetFile.arrayBuffer();
+        if (requestVersion.current !== version) return;
+        const response = await requestWorker<
+          Extract<FitWorkerResponse, { type: "parsed" }>
+        >(
+          {
+            type: "parse",
+            fileName: targetFile.name,
+            fileSize: targetFile.size,
+            buffer,
+          },
+          [buffer],
+        );
+        if (requestVersion.current !== version) return;
+        setModel(response.model);
+        trackToolEvent("tool_completed", "fit_file_viewer", {
+          action,
+          duration_ms: elapsedMilliseconds(startedAt),
+          ...fileAnalyticsProperties(targetFile),
+        });
+      } catch (cause) {
+        if (requestVersion.current !== version) return;
+        const message = cause instanceof Error ? cause.message : "";
+        const errorCode =
+          message === "INVALID_FIT" ? "invalid_file" : "parse_failed";
+        setError(
+          message === "INVALID_FIT" ? copy.errors.invalid : copy.errors.parse,
+        );
+        trackToolEvent("tool_failed", "fit_file_viewer", {
+          action,
+          duration_ms: elapsedMilliseconds(startedAt),
+          error_code: errorCode,
+          ...fileAnalyticsProperties(targetFile),
+        });
+      } finally {
+        if (requestVersion.current === version) setIsParsing(false);
+      }
+    },
+    [copy.errors, requestWorker],
+  );
 
   const onFileChange = useCallback(
     (nextFile: File | null) => {
@@ -343,68 +609,40 @@ export function FitFileViewerClient({ lang }: { lang: string }) {
         return;
       }
       setFile(nextFile);
+      // Immediately decode and open the selected/dropped FIT file — zero extra button click!
+      void inspectTargetFile(nextFile, {
+        action: "inspect_file",
+        defaultTab: "overview",
+      });
     },
-    [copy.errors.extension, copy.errors.tooLarge, stopWorker],
+    [copy.errors.extension, copy.errors.tooLarge, inspectTargetFile, stopWorker],
   );
 
-  const inspectFile = useCallback(async () => {
-    const startedAt = performance.now();
-    const version = requestVersion.current + 1;
-    requestVersion.current = version;
-    trackToolEvent("tool_started", "fit_file_viewer", {
-      action: "inspect_file",
-      ...fileAnalyticsProperties(file),
-    });
-    if (!file) {
-      setError(copy.errors.noFile);
-      trackToolEvent("tool_failed", "fit_file_viewer", {
-        action: "inspect_file",
-        error_code: "file_missing",
-      });
-      return;
-    }
+  const trySampleFile = useCallback(async () => {
+    const loadVersion = ++requestVersion.current;
     setError(null);
-    setIsParsing(true);
     setModel(null);
+    setIsParsing(true);
+    let sample: File;
     try {
-      const buffer = await file.arrayBuffer();
-      if (requestVersion.current !== version) return;
-      const response = await requestWorker<
-        Extract<FitWorkerResponse, { type: "parsed" }>
-      >(
-        {
-          type: "parse",
-          fileName: file.name,
-          fileSize: file.size,
-          buffer,
-        },
-        [buffer],
-      );
-      if (requestVersion.current !== version) return;
-      setModel(response.model);
-      trackToolEvent("tool_completed", "fit_file_viewer", {
-        action: "inspect_file",
-        duration_ms: elapsedMilliseconds(startedAt),
-        ...fileAnalyticsProperties(file),
+      const response = await fetch(SAMPLE_FIT_PUBLIC_PATH);
+      if (!response.ok) {
+        throw new Error(`HTTP_${response.status}`);
+      }
+      const buffer = await response.arrayBuffer();
+      sample = new File([buffer], SAMPLE_FIT_DISPLAY_NAME, {
+        type: "application/octet-stream",
       });
-    } catch (cause) {
-      if (requestVersion.current !== version) return;
-      const message = cause instanceof Error ? cause.message : "";
-      const errorCode =
-        message === "INVALID_FIT" ? "invalid_file" : "parse_failed";
-      setError(
-        message === "INVALID_FIT" ? copy.errors.invalid : copy.errors.parse,
-      );
-      trackToolEvent("tool_failed", "fit_file_viewer", {
-        action: "inspect_file",
-        duration_ms: elapsedMilliseconds(startedAt),
-        error_code: errorCode,
-        ...fileAnalyticsProperties(file),
-      });
-    } finally {
-      if (requestVersion.current === version) setIsParsing(false);
+    } catch {
+      sample = createScenicSampleFitFile();
     }
-  }, [copy.errors, file, requestWorker]);
+    if (requestVersion.current !== loadVersion) return;
+    setFile(sample);
+    await inspectTargetFile(sample, {
+      action: "try_sample_fit",
+      defaultTab: "map",
+    });
+  }, [inspectTargetFile]);
 
   const loadMessageRows = useCallback(
     async (
@@ -471,27 +709,31 @@ export function FitFileViewerClient({ lang }: { lang: string }) {
   );
 
   return (
-    <div className={layout.page}>
-      <div className={layout.shell}>
-        <ToolHero
-          badge={copy.badge}
-          title={copy.title}
-          subtitle={copy.subtitle}
-          primary={{ href: "#viewer", label: copy.primary }}
-          secondary={{ href: "#about", label: copy.secondary }}
-          visual={<ToolProductPreview lang={lang} kind="files" />}
-        />
-      </div>
+    <div className={cn(layout.page, "!pt-0")}>
+      <TopographicToolBanner
+        badge={copy.badge}
+        title={copy.title}
+        subtitle={copy.subtitle}
+      />
 
-      <div className="mx-auto w-full max-w-[1132px] space-y-16 pt-12 md:pt-16">
+      <div className="relative z-10 mx-auto w-full max-w-[1132px] space-y-16 pt-2 sm:pt-4">
         <section
           id="viewer"
           aria-label={copy.jump.viewer}
           className="scroll-mt-24"
+          onDragOver={(event) => {
+            if (model) event.preventDefault();
+          }}
+          onDrop={(event) => {
+            if (!model) return;
+            event.preventDefault();
+            const dropped = event.dataTransfer.files?.[0];
+            if (dropped) onFileChange(dropped);
+          }}
         >
           {model ? (
             <FitResultWorkbench
-              key={`${model.fileName}-${model.fileSize}`}
+              key={`${model.fileName}-${model.fileSize}-${initialTab}`}
               model={model}
               lang={lang}
               copy={copy}
@@ -500,6 +742,7 @@ export function FitFileViewerClient({ lang }: { lang: string }) {
               exportFile={exportFile}
               onReset={reset}
               error={error}
+              initialTab={initialTab}
             />
           ) : (
             <UploadWorkspace
@@ -508,109 +751,119 @@ export function FitFileViewerClient({ lang }: { lang: string }) {
               isParsing={isParsing}
               copy={copy}
               onFileChange={onFileChange}
-              onInspect={inspectFile}
+              onTrySample={trySampleFile}
               onReset={reset}
             />
           )}
         </section>
 
-        <ToolSection
+        <ViewerInfoSection
           id="about"
           title={copy.about.title}
           description={copy.about.description}
         >
-          <div className="grid border-y border-neutral-200 dark:border-border md:grid-cols-3">
+          <div className="grid gap-4 md:grid-cols-3">
             {copy.about.cards.map((card, index) => (
               <article
                 key={card.title}
-                className={cn(
-                  "py-5 md:px-5",
-                  index > 0 &&
-                    "border-t border-neutral-200 dark:border-border md:border-t-0 md:border-l",
-                  index === 0 && "md:pl-0",
-                  index === copy.about.cards.length - 1 && "md:pr-0",
-                )}
+                className="rounded-surface bg-surface p-6"
               >
-                <div className="font-mono text-xs font-semibold tabular-nums text-emerald-700 dark:text-emerald-300">
+                <div className="font-mono text-caption font-semibold tabular-nums text-brand-text">
                   0{index + 1}
                 </div>
-                <h3 className="mt-3 text-base font-bold text-neutral-950 dark:text-white">
+                <h3 className="mt-3 text-subheading text-foreground">
                   {card.title}
                 </h3>
-                <p className="mt-2 text-sm leading-relaxed text-neutral-600 dark:text-neutral-300">
+                <p className="mt-2 text-[15px] leading-7 text-muted-foreground">
                   {card.body}
                 </p>
               </article>
             ))}
           </div>
-        </ToolSection>
+        </ViewerInfoSection>
 
-        <ToolSection id="how-to" title={copy.howTo.title}>
-          <ol className="divide-y divide-neutral-200 border-y border-neutral-200 dark:divide-border dark:border-border">
+        <ViewerInfoSection id="how-to" title={copy.howTo.title}>
+          <ol className="divide-y divide-divider rounded-surface bg-surface px-6 py-1">
             {copy.howTo.steps.map((step, index) => (
               <li
                 key={step.title}
-                className="grid gap-3 py-5 sm:grid-cols-[3rem_14rem_minmax(0,1fr)] sm:items-baseline sm:gap-5"
+                className="grid gap-2 py-5 sm:grid-cols-[2.5rem_13rem_minmax(0,1fr)] sm:items-baseline sm:gap-6"
               >
-                <span className="font-mono text-xs font-bold tabular-nums text-emerald-700 dark:text-emerald-300">
+                <span className="font-mono text-caption font-semibold tabular-nums text-brand-text">
                   0{index + 1}
                 </span>
-                <h3 className="text-sm font-bold text-neutral-950 dark:text-white">
+                <h3 className="text-subheading text-foreground">
                   {step.title}
                 </h3>
-                <p className="text-sm leading-relaxed text-neutral-600 dark:text-neutral-300">
+                <p className="text-[15px] leading-7 text-muted-foreground">
                   {step.body}
                 </p>
               </li>
             ))}
           </ol>
-        </ToolSection>
+        </ViewerInfoSection>
 
-        <ToolFaqSection title={copy.faqTitle} items={[...copy.faq]} />
+        <ViewerInfoSection id="faq" title={copy.faqTitle}>
+          <div className="divide-y divide-divider border-y border-divider">
+            {copy.faq.map((item, idx) => (
+              <details key={`${idx}-${item.question}`} className="group py-4 sm:py-5">
+                <summary className="flex cursor-pointer list-none items-center justify-between gap-4 rounded-control text-subheading text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
+                  <span className="min-w-0">{item.question}</span>
+                  <Plus
+                    aria-hidden="true"
+                    className="size-4 shrink-0 text-muted-foreground transition-transform duration-200 group-open:rotate-45 group-open:text-foreground"
+                  />
+                </summary>
+                <p className="mt-3 max-w-3xl text-[15px] leading-7 text-muted-foreground">
+                  {item.answer}
+                </p>
+              </details>
+            ))}
+          </div>
+        </ViewerInfoSection>
 
-        <ToolSection title={copy.source.title}>
-          <div className="border-y border-neutral-200 py-5 dark:border-border">
-            <p className="text-sm leading-relaxed text-neutral-700 dark:text-neutral-300">
+        <ViewerInfoSection title={copy.source.title}>
+          <div className="rounded-surface bg-surface p-6">
+            <p className="max-w-3xl text-[15px] leading-7 text-muted-foreground">
               {copy.source.body}
             </p>
-            <div className="mt-4 flex flex-wrap items-center justify-between gap-4 text-sm">
-              <div className="flex flex-wrap gap-x-5 gap-y-2">
+            <div className="mt-5 flex flex-wrap items-center justify-between gap-4">
+              <div className="flex flex-wrap gap-x-6 gap-y-2">
                 <a
                   href="https://github.com/garmin/fit-javascript-sdk"
                   target="_blank"
                   rel="noreferrer"
-                  className="inline-flex min-h-9 items-center gap-2 font-semibold text-neutral-800 underline decoration-neutral-300 underline-offset-4 hover:text-emerald-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/50 dark:text-neutral-100 dark:decoration-neutral-600 dark:hover:text-emerald-300"
+                  className="inline-flex min-h-9 items-center gap-2 text-body font-semibold text-foreground underline decoration-divider underline-offset-4 transition-colors hover:text-brand-text focus-visible:rounded-control focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 >
                   <Github aria-hidden="true" className="size-4" />
                   {copy.source.githubLink}
                   <ExternalLink
                     aria-hidden="true"
-                    className="size-3.5 opacity-60"
+                    className="size-3.5 text-muted-foreground"
                   />
                 </a>
                 <a
                   href="https://developer.garmin.com/fit/"
                   target="_blank"
                   rel="noreferrer"
-                  className="inline-flex min-h-9 items-center gap-2 font-semibold text-neutral-800 underline decoration-neutral-300 underline-offset-4 hover:text-emerald-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/50 dark:text-neutral-100 dark:decoration-neutral-600 dark:hover:text-emerald-300"
+                  className="inline-flex min-h-9 items-center gap-2 text-body font-semibold text-foreground underline decoration-divider underline-offset-4 transition-colors hover:text-brand-text focus-visible:rounded-control focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 >
                   {copy.source.link}
                   <ExternalLink
                     aria-hidden="true"
-                    className="size-3.5 opacity-60"
+                    className="size-3.5 text-muted-foreground"
                   />
                 </a>
               </div>
-              <span className="text-xs text-neutral-500 dark:text-neutral-400">
+              <span className="text-caption text-muted-foreground">
                 {copy.source.updated}
               </span>
             </div>
           </div>
-        </ToolSection>
+        </ViewerInfoSection>
 
-        <ToolRelatedLinks
-          title={copy.related.title}
-          links={[
+        {(() => {
+          const relatedLinks = [
             ...(lang === "en"
               ? [
                   {
@@ -655,8 +908,40 @@ export function FitFileViewerClient({ lang }: { lang: string }) {
               href: withLocalePath(lang, "/tools"),
               label: copy.related.allTools,
             },
-          ]}
-        />
+          ];
+          return (
+            <ViewerInfoSection title={copy.related.title}>
+              <div
+                className={cn(
+                  "grid gap-3",
+                  relatedLinks.length % 3 === 0
+                    ? "sm:grid-cols-2 lg:grid-cols-3"
+                    : "sm:grid-cols-2",
+                )}
+              >
+                {relatedLinks.map((link) => (
+                  <TrackedLink
+                    key={link.href}
+                    href={link.href}
+                    eventName="related_tool_clicked"
+                    eventProperties={{
+                      href: link.href,
+                      label: link.label,
+                      location: "tool_related_links",
+                    }}
+                    className="group flex min-h-[4.25rem] items-center justify-between gap-4 rounded-card bg-surface px-5 py-4 text-body font-medium text-foreground transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  >
+                    <span className="min-w-0 leading-6">{link.label}</span>
+                    <ArrowRight
+                      aria-hidden="true"
+                      className="size-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:text-foreground"
+                    />
+                  </TrackedLink>
+                ))}
+              </div>
+            </ViewerInfoSection>
+          );
+        })()}
 
         <div className={layout.bleed}>
           <CalculatorPromo

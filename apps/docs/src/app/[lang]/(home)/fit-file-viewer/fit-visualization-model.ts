@@ -5,6 +5,7 @@ import type {
   FitVisualization,
 } from "./fit-view-model";
 import { semicirclesToDegrees } from "./fit-value-format";
+import { computeDefaultExaggeration } from "@/lib/route-terrain";
 
 const EARTH_RADIUS_M = 6_371_000;
 const MAX_ROUTE_POINTS = 1_500;
@@ -243,9 +244,16 @@ function buildRoute(records: FitMessage[], speeds: Array<number | undefined>) {
           Math.cos(centerLatRad),
       ),
       zM: round(-EARTH_RADIUS_M * (((point.lat - centerLat) * Math.PI) / 180)),
+      lat: round(point.lat, 6),
+      lon: round(point.lon, 6),
       altitudeM: finite(record, "enhancedAltitude", "altitude"),
       distanceM: finite(record, "distance"),
       speedMps: speeds[index],
+      heartRateBpm: finite(record, "heartRate"),
+      powerW: finite(record, "power"),
+      cadenceRpm: cadence(record),
+      gradePct: finite(record, "grade"),
+      timestampMs: timestampMs(record),
     }),
   );
   const altitudes = route3d
@@ -258,13 +266,10 @@ function buildRoute(records: FitMessage[], speeds: Array<number | undefined>) {
     return { route3d: [] as FitRoutePoint[], verticalExaggeration: 1 };
   }
   const altitudeRange = range(altitudes);
-  const verticalExaggeration =
-    altitudeRange > 0
-      ? round(
-          Math.min(8, Math.max(2, (horizontalExtent * 0.15) / altitudeRange)),
-          1,
-        )
-      : 1;
+  const verticalExaggeration = computeDefaultExaggeration(
+    altitudeRange,
+    horizontalExtent,
+  );
 
   return {
     route3d,
