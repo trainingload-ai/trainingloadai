@@ -238,12 +238,25 @@ describe('current activity estimate before load calculation', () => {
       profile: {},
       prepared,
     });
-    expect(request.activityEstimates).toEqual(
-      expect.arrayContaining([
-        expect.objectContaining({ metric: 'CS', value: 20 }),
-      ]),
-    );
+    expect(request.activityEstimates).toEqual([]);
     request.automaticMetricTypes = [UserFitnessMetricType.CS];
+    expect((await service.resolve(request)).metrics.CS).toMatchObject({
+      value: 5,
+      source: 'AUTO',
+    });
+
+    // Defense-in-depth: resolver still rejects an out-of-range CS estimate even if passed directly.
+    request.activityEstimates = [
+      {
+        metric: 'CS',
+        sport: SportType.CYCLING,
+        value: 20,
+        value2: 0,
+        effectiveAt: end,
+        sourceActivityIds: [42],
+        evidenceFingerprint: 'impossible-speed',
+      },
+    ];
     expect((await service.resolve(request)).metrics.CS).toMatchObject({
       value: 5,
       source: 'AUTO',

@@ -116,10 +116,17 @@ function isClientAbortException(
   request: RequestAbortState,
 ): boolean {
   if (!(exception instanceof Error)) return false;
-  if (
-    exception.message !== 'Request aborted' &&
-    exception.message !== 'Request closed'
-  ) {
+  if (exception instanceof HttpException) return false;
+
+  const error = exception as Error & { type?: unknown; code?: unknown };
+  const normalizedMessage = error.message.trim().toLowerCase();
+  const isAbortMessage =
+    normalizedMessage === 'request aborted' ||
+    normalizedMessage === 'request closed';
+  const isRawBodyAbort =
+    error.type === 'request.aborted' || error.code === 'ECONNABORTED';
+
+  if (!isAbortMessage && !isRawBodyAbort) {
     return false;
   }
 

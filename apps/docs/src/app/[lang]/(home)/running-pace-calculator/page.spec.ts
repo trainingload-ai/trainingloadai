@@ -52,6 +52,9 @@ describe("Running pace calculator page", () => {
     expect(client).toContain("initialInputs");
     expect(client).not.toContain("parsePaceCalculatorQuery");
     expect(client).not.toContain("Copy");
+    expect(client).toContain("buildPaceBandHref");
+    expect(client).not.toContain('type="submit"');
+    expect(client).not.toContain("@/components/ui/select");
     expect(client).toContain('t("scorecard.title")');
     expect(client).toContain('t("chart.hint")');
     expect(client).toContain("disabled={!result}");

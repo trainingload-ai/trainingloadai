@@ -1,11 +1,12 @@
 import { describe, expect, it, jest } from '@jest/globals';
-import { firstValueFrom } from 'rxjs';
+import { firstValueFrom, lastValueFrom, toArray } from 'rxjs';
 import { ActivityAiReviewService } from '@/api/activity/activity-ai-review.service';
 import { AiController } from '../ai.controller';
 import { AiService } from '../ai.service';
 import {
   ACTIVITY_AI_REVIEW_PROMPT_VERSION,
   ACTIVITY_COACH_EVIDENCE_VERSION,
+  ACTIVITY_COACH_MARKDOWN_FORMAT,
 } from '../activity-coach.constants';
 
 jest.mock('@thallesp/nestjs-better-auth', () => ({
@@ -385,5 +386,149 @@ describe('Activity review cache admission', () => {
     // Sensor data changed -> evidence hash no longer matches prior delivered snapshot.
     read.mockResolvedValue({ avgValue: 95, maxValue: 102 });
     await expect(probe()).resolves.toEqual({ kind: 'USER_GENERATE' });
+  });
+
+  it('keeps Public Demo activity-reviews SSE strictly read-only for seeded, fallback (lang=de), and uncached activities with 0 LLM calls and 0 DB writes', async () => {
+    const { service, reviews, prisma, row } = await setup();
+    const demoReviewsByLang: Record<string, typeof row> = {
+      en: {
+        ...row,
+        id: 'demo-review-en',
+        language: 'en',
+        evidenceHash: 'public-demo:activity:en:v1',
+        content: {
+          format: ACTIVITY_COACH_MARKDOWN_FORMAT,
+          byLang: {
+            en: 'English demo review summary.',
+            zh: '中文演示复盘摘要。',
+          },
+        } as unknown as string,
+      },
+      zh: {
+        ...row,
+        id: 'demo-review-zh',
+        language: 'zh',
+        evidenceHash: 'public-demo:activity:zh:v1',
+        content: {
+          format: ACTIVITY_COACH_MARKDOWN_FORMAT,
+          byLang: {
+            en: 'English demo review summary.',
+            zh: '中文演示复盘摘要。',
+          },
+        } as unknown as string,
+      },
+    };
+    prisma.activityAiReview.findFirst.mockImplementation(
+      async ({ where }: { where?: { language?: string } }) =>
+        (where?.language ? demoReviewsByLang[where.language] : null) ?? null,
+    );
+
+    const run = jest.fn();
+    Object.assign(service, { runBackgroundCoachTask: run });
+    const beginManualReview = jest.spyOn(reviews, 'beginManualReview');
+    const operations = {
+      begin: jest.fn(async () => ({ replay: false })),
+      fail: jest.fn(async () => undefined),
+      markDelivered: jest.fn(async () => undefined),
+      complete: jest.fn(async () => ({ status: 'COMPLETED' })),
+    };
+    const controller = Object.create(AiController.prototype) as AiController;
+    Object.assign(controller, {
+      aiService: service,
+      operations,
+      logger: { error: jest.fn(), debug: jest.fn() },
+      i18n: { t: () => 'Please try again' },
+    });
+    const demoContext = {
+      subject: 'demo_guest',
+      readOnly: true,
+      capabilities: ['ai:passive_generation'],
+    } as never;
+
+    // 1. Pre-seeded locale (zh) returns cached content with 0 LLM calls and 0 DB writes
+    const zhStream = await controller.streamActivityAiAnalysis(
+      'activity',
+      'owner',
+      demoContext,
+      false,
+      'zh',
+      'op-demo-zh',
+    );
+    await expect(lastValueFrom(zhStream.pipe(toArray()))).resolves.toEqual([
+      { data: { content: '中文演示复盘摘要。' } },
+    ]);
+
+    // 2. Unseeded locale (de) falls back to English cached review instead of PLATFORM_LANGUAGE_REPAIR
+    await expect(
+      service.probeActivityAiAnalysisRoute(
+        'activity',
+        'owner',
+        true,
+        'de',
+        true,
+        true,
+      ),
+    ).resolves.toEqual({
+      kind: 'CACHED',
+      content: 'English demo review summary.',
+      reviewId: 'demo-review-en',
+    });
+    const deStream = await controller.streamActivityAiAnalysis(
+      'activity',
+      'owner',
+      demoContext,
+      true,
+      'de',
+      'op-demo-de',
+    );
+    await expect(lastValueFrom(deStream.pipe(toArray()))).resolves.toEqual([
+      { data: { content: 'English demo review summary.' } },
+    ]);
+
+    // 3. Uncached activity (no review rows) closes SSE stream cleanly without USER_GENERATE or DB writes
+    prisma.activityAiReview.findFirst.mockResolvedValue(null);
+    await expect(
+      service.probeActivityAiAnalysisRoute(
+        'activity',
+        'owner',
+        true,
+        'de',
+        true,
+        true,
+      ),
+    ).resolves.toEqual({ kind: 'PUBLIC_DEMO_UNAVAILABLE' });
+    const uncachedStream = await controller.streamActivityAiAnalysis(
+      'activity',
+      'owner',
+      demoContext,
+      true,
+      'de',
+      'op-demo-empty',
+    );
+    await expect(
+      lastValueFrom(uncachedStream.pipe(toArray())),
+    ).resolves.toEqual([]);
+
+    // 4. Direct service call with publicDemo=true on uncached activity also yields empty stream
+    const directStream = await service.streamActivityAiAnalysis(
+      'activity',
+      'owner',
+      false,
+      'de',
+      'DEFAULT',
+      'op-demo-direct',
+      true,
+      { kind: 'USER_GENERATE' },
+      true,
+    );
+    const chunks: unknown[] = [];
+    for await (const chunk of directStream) {
+      chunks.push(chunk);
+    }
+    expect(chunks).toEqual([]);
+
+    expect(operations.begin).not.toHaveBeenCalled();
+    expect(beginManualReview).not.toHaveBeenCalled();
+    expect(run).not.toHaveBeenCalled();
   });
 });

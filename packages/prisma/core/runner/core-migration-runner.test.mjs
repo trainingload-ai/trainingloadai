@@ -194,6 +194,10 @@ test("PGlite applies the Core baseline exactly once and serializes concurrent st
         id: "0063_user_swim_pool_settings",
         source: "baseline",
       },
+      {
+        id: "0064_memory_extraction_job_lease_index",
+        source: "baseline",
+      },
     ]);
     const relation = await query(
       databaseUrl,

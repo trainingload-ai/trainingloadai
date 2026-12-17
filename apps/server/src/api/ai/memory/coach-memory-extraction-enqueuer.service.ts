@@ -1,10 +1,11 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Optional } from '@nestjs/common';
 import type { Prisma } from '@prisma/client';
 import type { CoachUserMessageBody } from '../core/coach-query-yield';
 import { AthleteMemoryPreferenceService } from '@/athlete-memory/application/athlete-memory-preference.service';
 import { MEMORY_POLICY_VERSION } from '@/athlete-memory/domain/memory-document';
 import { hasExplicitMemoryProposalForSourceMessage } from '@/athlete-memory/infrastructure/persistence/prisma-athlete-memory-document.store';
 import { AiDataConsentService } from '@/ai-data-consent/ai-data-consent.service';
+import { AiCoachMemoryExtractionWorker } from './ai-coach-memory-extraction.worker';
 
 const EXCLUDED_MEMORY_TOOL_USE_IDS = new Set([
   'client:ai_plan_seed',
@@ -48,6 +49,7 @@ export class CoachMemoryExtractionEnqueuer {
   constructor(
     private readonly preferences: AthleteMemoryPreferenceService,
     private readonly consent: AiDataConsentService,
+    @Optional() private readonly worker?: AiCoachMemoryExtractionWorker,
   ) {}
 
   async enqueueEligibleMessage(input: {
@@ -83,7 +85,7 @@ export class CoachMemoryExtractionEnqueuer {
       return null;
     }
     const policyVersion = input.policyVersion ?? MEMORY_POLICY_VERSION;
-    return input.tx.aiCoachMemoryExtractionJob.upsert({
+    const job = await input.tx.aiCoachMemoryExtractionJob.upsert({
       where: {
         sourceMessageId_policyVersion: {
           sourceMessageId: input.sourceMessageId,
@@ -99,5 +101,7 @@ export class CoachMemoryExtractionEnqueuer {
       update: {},
       select: { id: true },
     });
+    this.worker?.notifyWorkAvailable();
+    return job;
   }
 }

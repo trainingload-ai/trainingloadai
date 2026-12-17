@@ -15633,6 +15633,7 @@
       "presets": {
         "5k": "5K",
         "10k": "10K",
+        "15k": "15 km",
         "half": "Halbmarathon",
         "marathon": "Marathon",
         "custom": "Eigene"
@@ -15667,13 +15668,23 @@
           "positiveSummary": "Positive Splits (+{percent}%): schneller starten und zum Ende nachlassen bei gleicher Zielzeit.",
           "presetNegative": "-2% Negativ",
           "presetEven": "0% Gleichmäßig",
-          "presetPositive": "+2% Positiv"
+          "presetPositive": "+2% Positiv",
+          "presetMildNegative": "Leicht negativ (-1,5 %)",
+          "presetStrongNegative": "Stark negativ (-3 %)"
         },
         "band": {
           "title": "Pace-Armband",
           "downloadPng": "Pace-Band als PNG",
           "printBand": "Armband drucken",
-          "cutLine": "Entlang der gestrichelten Linie ausschneiden"
+          "cutLine": "Entlang der gestrichelten Linie ausschneiden",
+          "customize": "Druckbares Pace-Armband anpassen"
+        },
+        "pace": "Abschnittstempo",
+        "step": {
+          "label": "Split-Intervall",
+          "km1": "Alle 1 km",
+          "km5": "Alle 5 km",
+          "mi1": "Alle 1 Meile"
         }
       },
       "example": {
@@ -15693,7 +15704,16 @@
         "shareCopied": "Link kopiert",
         "predict": "Wettkampfzeit vorhersagen",
         "shareError": "Kopiere den Link aus der Adressleiste deines Browsers.",
-        "vdot": "VDOT-Trainingsbereiche berechnen"
+        "vdot": "VDOT-Trainingsbereiche berechnen",
+        "eyebrowPace": "Zielpace",
+        "eyebrowTime": "Geschätzte Zielzeit",
+        "eyebrowDistance": "Berechnete Distanz",
+        "copySplits": "Splits kopieren",
+        "splitsCopied": "Splits kopiert",
+        "copyError": "Kopieren in die Zwischenablage fehlgeschlagen.",
+        "printSplits": "Splits drucken",
+        "copyLink": "Link kopieren",
+        "equivalentsHeading": "Äquivalente Zielzeiten bei aktuellem Tempo"
       },
       "invalid": "Prüfe Distanz, Pace und Zeit. Sekunden dürfen Nachkommastellen enthalten und müssen unter 60 liegen.",
       "unusable": "Diese Kombination liegt außerhalb des darstellbaren Pace-Bereichs. Passe Distanz oder Zeit an.",
@@ -15714,7 +15734,16 @@
         "slower": "{seconds} s langsamer",
         "scrollHint": "Seitlich wischen, um alle fünf Paces zu vergleichen.",
         "tabMatrix": "Geschätzte Zielzeiten",
-        "tabSplits": "Splits & Pace-Band"
+        "tabSplits": "Splits & Pace-Band",
+        "tabsLabel": "Ergebnisansichten"
+      },
+      "presetsShort": {
+        "5k": "5K",
+        "10k": "10K",
+        "15k": "15K",
+        "half": "Halb (21,1K)",
+        "marathon": "Marathon (42,2K)",
+        "custom": "Eigene"
       }
     }
   },
@@ -17256,5 +17285,83 @@
   "toolIntro": {
     "expand": "Mehr anzeigen",
     "collapse": "Weniger anzeigen"
+  },
+  "tcxToFit": {
+    "ecosystemHint": "Garmin · Strava · Polar · Coros · Zepp",
+    "trySample": "Beispiel-TCX testen",
+    "convertingFile": "Konvertiere in FIT 2.0…",
+    "readyTitle": "FIT-Datei bereit",
+    "readySubtitle": "{filename} · {size}",
+    "cleanedNotice": "{count, plural, one {# ungültigen Eintrag} other {# ungültige Einträge}} automatisch bereinigt.",
+    "syntheticNotice": "Steigungsangepasste Zeitstempel mit {pace} /km erzeugt.",
+    "kpi": {
+      "sport": "Sportart",
+      "distance": "Distanz",
+      "duration": "Dauer",
+      "ascent": "Anstieg"
+    },
+    "sports": {
+      "running": "Laufen",
+      "trail_running": "Trailrunning",
+      "cycling": "Radfahren",
+      "swimming": "Schwimmen",
+      "walking": "Gehen",
+      "hiking": "Wandern",
+      "other": "Aktivität"
+    },
+    "chipsLabel": "Erhaltene Datenkanäle",
+    "chips": {
+      "gps": "GPS {points} Pkt.",
+      "heartRate": "Herzfrequenz",
+      "cadence": "Kadenz",
+      "power": "Leistung",
+      "laps": "{count, plural, one {# Runde} other {# Runden}}"
+    },
+    "actions": {
+      "downloadFit": ".fit-Datei herunterladen",
+      "preview3d": "Im 3D-FIT-Viewer ansehen",
+      "openingViewer": "3D-Viewer wird geöffnet…",
+      "convertAnother": "Weitere Datei konvertieren",
+      "adjustPace": "Tempo anpassen"
+    },
+    "wrongFormat": {
+      "gpxTitle": "Dies ist eine GPX-Datei, keine TCX-Datei",
+      "gpxBody": "Nutze unseren GPX-zu-FIT-Konverter, um GPX-Tracks direkt in Garmin FIT umzuwandeln.",
+      "gpxAction": "Zum GPX-zu-FIT-Konverter",
+      "fitTitle": "Dies ist bereits eine Garmin-FIT-Datei",
+      "fitBody": "Keine Konvertierung nötig — öffne sie direkt im 3D-FIT-Viewer für Karte, Runden und Diagramme.",
+      "fitAction": "Im 3D-FIT-Viewer öffnen"
+    },
+    "errors": {
+      "tooLarge": "Diese Datei überschreitet das 16-MB-Limit. Bitte wähle eine kleinere .tcx-Datei.",
+      "emptyOrInvalid": "Es konnten keine gültigen Trackpunkte gelesen werden. Prüfe, ob es sich um einen gültigen .tcx-Export handelt.",
+      "convertFailed": "Die FIT-Datei konnte aus dieser TCX-Datei nicht erstellt werden."
+    },
+    "timeless": {
+      "timelessNoticeTitle": "TCX ohne gültige Zeitstempel erkannt",
+      "timelessNoticeBody": "Zeitstempel fehlen oder sind ungeordnet — wir berechnen automatisch realistische steigungsangepasste Zeitstempel für Garmin FIT 2.0.",
+      "paceLabel": "Ziel-Flachtempo",
+      "paceHint": "Optional. Berechnet realistische Bergauf- und Bergabzeiten (2:30–20:00 /km).",
+      "paceUnitLabel": "Tempoeinheit",
+      "unitKm": "/km",
+      "unitMi": "/mi",
+      "presetsLabel": "Tempo-Vorlagen",
+      "estimatedDuration": "Gesch. Dauer {duration}",
+      "invalidPace": "Gib ein Tempo im Format M:SS zwischen {min} und {max} ein."
+    },
+    "promo": {
+      "text": "Trainingsbelastung, Fitnesstrends und KI-Analyse aus dieser Einheit?",
+      "cta": "In Trainingload.ai importieren"
+    },
+    "trust": {
+      "privacy": {
+        "title": "100 % lokale TCX-Konvertierung — ohne Upload",
+        "body": "Deine .tcx-Datei wird vollständig im Browser eingelesen und als Garmin FIT 2.0 erzeugt. GPS-Tracks, Herzfrequenz, Leistung und Runden verlassen dein Gerät nicht."
+      },
+      "fidelity": {
+        "title": "Alle Sensordaten erhalten & direkte 3D-Vorschau",
+        "body": "Übernimmt GPS, Höhe, Herzfrequenz, Trittfrequenz, Leistung und Runden, bereinigt fehlerhafte Exporte und öffnet direkt im 3D FIT Viewer."
+      }
+    }
   }
 }

@@ -1955,10 +1955,28 @@ export class AiService {
     useCache: boolean,
     lang: string,
     allowWithoutConsent = false,
+    publicDemo = false,
   ): Promise<
     | { kind: 'CACHED'; content: string; reviewId: string }
+    | { kind: 'PUBLIC_DEMO_UNAVAILABLE' }
     | ActivityGenerationRoute
   > {
+    const requestedLang = resolveSupportedLocale(lang);
+    if (publicDemo) {
+      const cached = await this.resolvePublicDemoCachedReviewMarkdown(
+        userId,
+        activityHashId,
+        requestedLang,
+      );
+      if (cached) {
+        return {
+          kind: 'CACHED',
+          content: cached.content,
+          reviewId: cached.reviewId,
+        };
+      }
+      return { kind: 'PUBLIC_DEMO_UNAVAILABLE' };
+    }
     if (!useCache) return { kind: 'USER_GENERATE' };
     if (!allowWithoutConsent) {
       await this.aiDataConsent.assertGranted(userId);
@@ -1967,7 +1985,7 @@ export class AiService {
       await this.resolveSucceededReviewMarkdown(
         userId,
         activityHashId,
-        resolveSupportedLocale(lang),
+        requestedLang,
       );
     if (cached) {
       return {
@@ -1991,11 +2009,29 @@ export class AiService {
     operationId?: string,
     allowWithoutConsent = false,
     route: ActivityGenerationRoute = { kind: 'USER_GENERATE' },
+    publicDemo = false,
   ) {
+    const requestedLang = resolveSupportedLocale(lang);
+    if (publicDemo) {
+      const cached = await this.resolvePublicDemoCachedReviewMarkdown(
+        userId,
+        activityHashId,
+        requestedLang,
+      );
+      if (cached) {
+        return AiService.staticContentStream(
+          cached.content,
+          true,
+          cached.reviewId,
+        );
+      }
+      return (async function* emptyPublicDemoStream() {
+        // Read-only Public Demo never invokes live LLM generation or DB writes.
+      })();
+    }
     if (!allowWithoutConsent) {
       await this.aiDataConsent.assertGranted(userId);
     }
-    const requestedLang = resolveSupportedLocale(lang);
 
     this.logger.log(
       `[ai][analysis] 请求 activityHashId=${activityHashId} 用户ID=${userId} useCache=${useCache} 语言=${requestedLang}`,
@@ -2082,6 +2118,50 @@ export class AiService {
       false,
       generated.reviewId,
     );
+  }
+
+  /**
+   * Read-only cache lookup for Public Demo activity reviews. Checks the
+   * requested locale first, then falls back to seeded 'en' and 'zh' reviews
+   * without running live evidence hashing, language repair, or DB writes.
+   */
+  private async resolvePublicDemoCachedReviewMarkdown(
+    userId: string,
+    activityHashId: string,
+    requestedLang: ReturnType<typeof resolveSupportedLocale>,
+  ): Promise<ActivityAnalysisResult | null> {
+    const candidateLocales: Array<ReturnType<typeof resolveSupportedLocale>> = [
+      requestedLang,
+    ];
+    if (!candidateLocales.includes('en')) candidateLocales.push('en');
+    if (!candidateLocales.includes('zh')) candidateLocales.push('zh');
+
+    for (const locale of candidateLocales) {
+      const snap =
+        await this.activityAiReviewService.getAiReviewForActivityHash({
+          userId,
+          activityHashId,
+          language: locale,
+        });
+      if (!snap.found) {
+        throw new BusinessException({
+          code: BUSINESS_ERROR_CODE.ACTIVITY_NOT_FOUND,
+          message: this.i18n.t(
+            'common.error.activity_not_found_or_no_permission',
+          ),
+        });
+      }
+      if (
+        snap.status === $Enums.ActivityAiReviewStatus.SUCCEEDED &&
+        snap.markdown
+      ) {
+        return {
+          content: snap.markdown,
+          reviewId: snap.reviewId ?? '',
+        };
+      }
+    }
+    return null;
   }
 
   private async resolveSucceededReviewMarkdown(

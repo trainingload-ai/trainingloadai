@@ -747,11 +747,19 @@ describe('MonthlyHealthBaselineSchedulerService', () => {
     jest.useFakeTimers();
     try {
       process.env.MONTHLY_HEALTH_BASELINE_SYNC_ENABLED = 'true';
+      const logger = (
+        scheduler as unknown as { logger: { log: (...args: unknown[]) => void } }
+      ).logger;
+      const logSpy = jest.spyOn(logger, 'log').mockImplementation(() => {});
       const before = jest.getTimerCount();
       scheduler.onModuleInit();
       expect(jest.getTimerCount()).toBe(before + 1);
+      expect(logSpy).toHaveBeenCalledWith(
+        expect.stringContaining('[MonthlyBaseline] Scheduler started'),
+      );
       scheduler.onModuleDestroy();
       expect(jest.getTimerCount()).toBe(before);
+      logSpy.mockRestore();
     } finally {
       scheduler.onModuleDestroy();
       jest.useRealTimers();
@@ -761,5 +769,79 @@ describe('MonthlyHealthBaselineSchedulerService', () => {
         process.env.MONTHLY_HEALTH_BASELINE_SYNC_ENABLED = previous;
       }
     }
+  });
+
+  it('emits a low-noise daily UTC 00:15 heartbeat log on idle batches without altering due behavior', async () => {
+    const healthRepo: any = {
+      dailyMetrics: () => ({
+        findMany: jest.fn(async () => [{ userId: 'u-1' }, { userId: 'u-2' }]),
+      }),
+    };
+    const athleteClock: any = {
+      resolve: jest.fn(async () => ({
+        timezone: 'Asia/Shanghai',
+        localDate: '2026-12-17',
+      })),
+    };
+    const baselineService: any = {
+      getLastCalibrationLocalDates: jest.fn(async () => []),
+      calibrateUser: jest.fn(),
+    };
+    const scheduler = new MonthlyHealthBaselineSchedulerService(
+      healthRepo,
+      athleteClock,
+      baselineService,
+    );
+    const logger = (
+      scheduler as unknown as {
+        logger: {
+          log: (...args: unknown[]) => void;
+          debug: (...args: unknown[]) => void;
+        };
+      }
+    ).logger;
+    const logSpy = jest.spyOn(logger, 'log').mockImplementation(() => {});
+    const debugSpy = jest.spyOn(logger, 'debug').mockImplementation(() => {});
+
+    // Non-00 UTC hour: idle batch stays debug-only
+    const nonMidnight = await scheduler.runBatch(
+      new Date('2026-12-17T05:15:00.000Z'),
+      { targetLocalHour: 3 },
+    );
+    expect(nonMidnight).toEqual({
+      scanned: 2,
+      due: 0,
+      updatedUsers: 0,
+      skipped: 2,
+      failed: 0,
+    });
+    expect(logSpy).not.toHaveBeenCalled();
+    expect(debugSpy).toHaveBeenCalledWith(
+      '[MonthlyBaseline] Batch idle scanned=2 due=0 skipped=2 failed=0',
+    );
+
+    // UTC 00:15: emits one daily heartbeat log
+    const heartbeat = await scheduler.runBatch(
+      new Date('2026-12-17T00:15:00.000Z'),
+      { targetLocalHour: 3 },
+    );
+    expect(heartbeat).toEqual({
+      scanned: 2,
+      due: 0,
+      updatedUsers: 0,
+      skipped: 2,
+      failed: 0,
+    });
+    expect(logSpy).toHaveBeenCalledTimes(1);
+    expect(logSpy).toHaveBeenCalledWith(
+      '[MonthlyBaseline] Daily heartbeat scanned=2 due=0 skipped=2 failed=0',
+    );
+
+    // Repeat call within the same UTC day does not duplicate the heartbeat
+    await scheduler.runBatch(new Date('2026-12-17T00:30:00.000Z'), {
+      targetLocalHour: 3,
+    });
+    expect(logSpy).toHaveBeenCalledTimes(1);
+    expect(baselineService.calibrateUser).not.toHaveBeenCalled();
   });
 });

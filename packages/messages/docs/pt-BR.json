@@ -15634,6 +15634,7 @@
       "presets": {
         "5k": "5K",
         "10k": "10K",
+        "15k": "15K",
         "half": "Meia maratona",
         "marathon": "Maratona",
         "custom": "Personalizada"
@@ -15668,13 +15669,23 @@
           "positiveSummary": "Split positivo (+{percent}%): comece mais rápido e administre o final no mesmo tempo total.",
           "presetNegative": "-2% Negativo",
           "presetEven": "0% Constante",
-          "presetPositive": "+2% Positivo"
+          "presetPositive": "+2% Positivo",
+          "presetMildNegative": "Negativo leve (-1,5%)",
+          "presetStrongNegative": "Negativo forte (-3%)"
         },
         "band": {
           "title": "Pulseira de ritmo",
           "downloadPng": "Baixar pulseira PNG",
           "printBand": "Imprimir pulseira",
-          "cutLine": "Recorte na linha tracejada"
+          "cutLine": "Recorte na linha tracejada",
+          "customize": "Personalizar pulseira imprimível"
+        },
+        "pace": "Ritmo da parcial",
+        "step": {
+          "label": "Intervalo das parciais",
+          "km1": "A cada 1 km",
+          "km5": "A cada 5 km",
+          "mi1": "A cada 1 milha"
         }
       },
       "example": {
@@ -15694,7 +15705,16 @@
         "shareCopied": "Link copiado",
         "predict": "Prever tempo de prova",
         "shareError": "Copie o link diretamente da barra de endereço do navegador.",
-        "vdot": "Calcular ritmos VDOT"
+        "vdot": "Calcular ritmos VDOT",
+        "eyebrowPace": "Ritmo-alvo",
+        "eyebrowTime": "Tempo estimado",
+        "eyebrowDistance": "Distância projetada",
+        "copySplits": "Copiar parciais",
+        "splitsCopied": "Parciais copiadas",
+        "copyError": "Não foi possível copiar para a área de transferência.",
+        "printSplits": "Imprimir parciais",
+        "copyLink": "Copiar link",
+        "equivalentsHeading": "Tempos equivalentes no ritmo atual"
       },
       "invalid": "Confira distância, ritmo e tempo. Os segundos podem incluir decimais e devem ficar abaixo de 60.",
       "unusable": "Essa combinação está fora da faixa de ritmo que esta tabela consegue desenhar. Ajuste a distância ou o tempo.",
@@ -15715,7 +15735,16 @@
         "slower": "{seconds}s mais lento",
         "scrollHint": "Deslize para o lado para comparar todos os cinco ritmos.",
         "tabMatrix": "Tempo estimado",
-        "tabSplits": "Parciais e pulseira"
+        "tabSplits": "Parciais e pulseira",
+        "tabsLabel": "Visualizações de resultado"
+      },
+      "presetsShort": {
+        "5k": "5K",
+        "10k": "10K",
+        "15k": "15K",
+        "half": "Meia (21,1K)",
+        "marathon": "Maratona (42,2K)",
+        "custom": "Personalizada"
       }
     }
   },
@@ -17257,5 +17286,83 @@
   "toolIntro": {
     "expand": "Ler mais",
     "collapse": "Mostrar menos"
+  },
+  "tcxToFit": {
+    "ecosystemHint": "Garmin · Strava · Polar · Coros · Zepp",
+    "trySample": "Testar TCX de exemplo",
+    "convertingFile": "Convertendo para FIT 2.0…",
+    "readyTitle": "Arquivo FIT pronto",
+    "readySubtitle": "{filename} · {size}",
+    "cleanedNotice": "{count, plural, one {# entrada irregular limpa} other {# entradas irregulares limpas}} automaticamente.",
+    "syntheticNotice": "Timestamps ajustados por inclinação gerados em {pace} /km.",
+    "kpi": {
+      "sport": "Esporte",
+      "distance": "Distância",
+      "duration": "Duração",
+      "ascent": "Elevação +"
+    },
+    "sports": {
+      "running": "Corrida",
+      "trail_running": "Corrida de Trilha",
+      "cycling": "Ciclismo",
+      "swimming": "Natação",
+      "walking": "Caminhada",
+      "hiking": "Trilha",
+      "other": "Atividade"
+    },
+    "chipsLabel": "Dados preservados",
+    "chips": {
+      "gps": "GPS {points} pts",
+      "heartRate": "Frequência cardíaca",
+      "cadence": "Cadência",
+      "power": "Potência",
+      "laps": "{count, plural, one {# volta} other {# voltas}}"
+    },
+    "actions": {
+      "downloadFit": "Baixar arquivo .fit",
+      "preview3d": "Visualizar no Visualizador FIT 3D",
+      "openingViewer": "Abrindo visualizador 3D…",
+      "convertAnother": "Converter outro arquivo",
+      "adjustPace": "Ajustar ritmo"
+    },
+    "wrongFormat": {
+      "gpxTitle": "Este arquivo parece ser GPX, não TCX",
+      "gpxBody": "Converta trilhas GPX direto para Garmin FIT com ritmo ajustado por inclinação no nosso conversor GPX para FIT.",
+      "gpxAction": "Abrir conversor GPX para FIT",
+      "fitTitle": "Este arquivo já está no formato Garmin FIT",
+      "fitBody": "Não precisa converter — abra direto no Visualizador FIT 3D para conferir voltas, gráficos e relevo.",
+      "fitAction": "Abrir no Visualizador FIT 3D"
+    },
+    "errors": {
+      "tooLarge": "Este arquivo excede o limite de 16 MB. Tente um arquivo .tcx menor.",
+      "emptyOrInvalid": "Não foi possível ler pontos de trajeto válidos. Verifique se é uma exportação .tcx válida de Garmin, Strava, Polar, Coros ou Zepp.",
+      "convertFailed": "Não foi possível gerar o arquivo FIT a partir deste TCX."
+    },
+    "timeless": {
+      "timelessNoticeTitle": "TCX sem timestamps válidos detectado",
+      "timelessNoticeBody": "Os timestamps estão ausentes ou fora de ordem — calcularemos tempos realistas ajustados por inclinação para gerar um arquivo FIT 2.0 válido.",
+      "paceLabel": "Ritmo alvo no plano",
+      "paceHint": "Opcional. Usado para estimar tempos realistas em subidas e descidas (2:30–20:00 /km).",
+      "paceUnitLabel": "Unidade de ritmo",
+      "unitKm": "/km",
+      "unitMi": "/mi",
+      "presetsLabel": "Ritmos rápidos",
+      "estimatedDuration": "Tempo est. {duration}",
+      "invalidPace": "Digite um ritmo M:SS entre {min} e {max}."
+    },
+    "promo": {
+      "text": "Quer acompanhar carga de treino, condicionamento e análise com IA?",
+      "cta": "Importar no Trainingload.ai"
+    },
+    "trust": {
+      "privacy": {
+        "title": "Conversão TCX 100% local — sem envio de arquivos",
+        "body": "Seu arquivo .tcx é lido e convertido para Garmin FIT 2.0 totalmente no navegador. Trajeto GPS, frequência cardíaca, potência e voltas nunca saem do dispositivo."
+      },
+      "fidelity": {
+        "title": "Todos os sensores preservados e prévia 3D",
+        "body": "Mantém GPS, altimetria, frequência cardíaca, cadência, potência e voltas, corrige exportações irregulares e abre direto no visualizador FIT 3D."
+      }
+    }
   }
 }

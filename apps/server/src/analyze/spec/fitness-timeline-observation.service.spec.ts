@@ -430,4 +430,113 @@ describe('FitnessTimelineObservationService', () => {
 
     expect(observations).toEqual([]);
   });
+
+  function cyclingPaceRow(
+    activityId: number,
+    distance: number,
+    speedKmh: number,
+    startTime: string,
+  ) {
+    return {
+      activityId,
+      sport: SportType.CYCLING,
+      type: PeakType.pace,
+      scaleType: ScaleType.DISTANCE,
+      scaleValue: distance,
+      value: speedKmh / 3.6,
+      activity: {
+        sportType: SportType.CYCLING,
+        sportDefinitionCode: 'CYCLING',
+        startTime: new Date(startTime),
+        activitySources: [],
+      },
+    };
+  }
+
+  it('rejects out-of-range cycling CS candidates from 100km hilly rides and 5km steady rides, while accepting valid 120-900s multi-activity cycling CS', async () => {
+    const effectiveAt = new Date('2026-12-17T08:00:00.000Z');
+
+    // 1. Single 100km hilly ride (would yield D' > 2000m without 120-900s window & >=3 activity gate)
+    const hillyFixture = fixture();
+    hillyFixture.activityPeakMetric.findMany.mockResolvedValueOnce([
+      cyclingPaceRow(101, 1000, 45, '2026-12-10T08:00:00.000Z'),
+      cyclingPaceRow(101, 2000, 42, '2026-12-10T08:00:00.000Z'),
+      cyclingPaceRow(101, 3000, 40, '2026-12-10T08:00:00.000Z'),
+      cyclingPaceRow(101, 5000, 38, '2026-12-10T08:00:00.000Z'),
+      cyclingPaceRow(101, 10000, 35, '2026-12-10T08:00:00.000Z'),
+      cyclingPaceRow(101, 20000, 32, '2026-12-10T08:00:00.000Z'),
+      cyclingPaceRow(101, 40000, 29, '2026-12-10T08:00:00.000Z'),
+      cyclingPaceRow(101, 100000, 25, '2026-12-10T08:00:00.000Z'),
+    ] as never);
+    const hillyPrepared = await hillyFixture.service.prepare('user-1', [101]);
+    const hillyObs = await hillyFixture.service.calculate({
+      userId: 'user-1',
+      effectiveAt,
+      eligibleActivityIds: [101],
+      profile: {},
+      currentMaxHr: null,
+      currentRestingHr: null,
+      prepared: hillyPrepared,
+    });
+    expect(
+      hillyObs.filter((o) => o.metric === 'CS' && o.sport === SportType.CYCLING),
+    ).toEqual([]);
+
+    // 2. Steady 5km rides across 3 activities (D' ~= 3.5m < 10m) filtered out by pre-validation
+    const steadyFixture = fixture();
+    steadyFixture.activityPeakMetric.findMany.mockResolvedValueOnce([
+      cyclingPaceRow(201, 2000, 30.02, '2026-12-10T08:00:00.000Z'),
+      cyclingPaceRow(202, 3000, 30.0, '2026-12-11T08:00:00.000Z'),
+      cyclingPaceRow(203, 5000, 29.98, '2026-12-12T08:00:00.000Z'),
+    ] as never);
+    const steadyPrepared = await steadyFixture.service.prepare(
+      'user-1',
+      [201, 202, 203],
+    );
+    const steadyObs = await steadyFixture.service.calculate({
+      userId: 'user-1',
+      effectiveAt,
+      eligibleActivityIds: [201, 202, 203],
+      profile: {},
+      currentMaxHr: null,
+      currentRestingHr: null,
+      prepared: steadyPrepared,
+    });
+    expect(
+      steadyObs.filter(
+        (o) => o.metric === 'CS' && o.sport === SportType.CYCLING,
+      ),
+    ).toEqual([]);
+
+    // 3. Valid cycling rides across 3 independent activities inside 120-900s (plus 100km point ignored)
+    const validFixture = fixture();
+    validFixture.activityPeakMetric.findMany.mockResolvedValueOnce([
+      cyclingPaceRow(301, 2000, 42, '2026-12-10T08:00:00.000Z'), // 171.4s
+      cyclingPaceRow(302, 3000, 40, '2026-12-11T08:00:00.000Z'), // 270.0s
+      cyclingPaceRow(303, 5000, 38, '2026-12-12T08:00:00.000Z'), // 473.7s
+      cyclingPaceRow(304, 100000, 25, '2026-12-13T08:00:00.000Z'), // 14400s -> filtered out
+    ] as never);
+    const validPrepared = await validFixture.service.prepare(
+      'user-1',
+      [301, 302, 303, 304],
+    );
+    const validObs = await validFixture.service.calculate({
+      userId: 'user-1',
+      effectiveAt,
+      eligibleActivityIds: [301, 302, 303, 304],
+      profile: {},
+      currentMaxHr: null,
+      currentRestingHr: null,
+      prepared: validPrepared,
+    });
+    const cyclingCs = validObs.find(
+      (o) => o.metric === 'CS' && o.sport === SportType.CYCLING,
+    );
+    expect(cyclingCs).toBeDefined();
+    expect(cyclingCs!.value).toBeGreaterThan(9);
+    expect(cyclingCs!.value).toBeLessThan(11);
+    expect(cyclingCs!.value2).toBeGreaterThanOrEqual(10);
+    expect(cyclingCs!.value2).toBeLessThanOrEqual(2000);
+    expect(cyclingCs!.sourceActivityIds).toEqual([301, 302, 303]);
+  });
 });

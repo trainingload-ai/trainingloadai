@@ -392,7 +392,14 @@ export class FitnessTimelineObservationService {
         .map(([seconds, row]) => ({ seconds, value: row.value }))
         .sort((left, right) => left.seconds - right.seconds);
       const result = calculateCp(points);
-      if (!result.valid || !(result.cp > 0) || !(result.ftp > 0)) continue;
+      if (!result.valid || !(result.cp > 0) || !(result.ftp > 0)) {
+        if (result.reason === 'NON_CONVERGENCE') {
+          this.logger.debug(
+            `[CP] Skipping non-convergent ecp2 fit userId=${args.userId} sport=${sport} points=${points.length} iterations=${result.iterations ?? 'unknown'}`,
+          );
+        }
+        continue;
+      }
       const rejection = this.powerModelRejection(sport, {
         cp: result.cp,
         ftp: result.ftp,
@@ -573,6 +580,8 @@ export class FitnessTimelineObservationService {
           }
         }
       }
+      const appliesTrialWindowAndQualityGate =
+        sport === SportType.RUN || sport === SportType.CYCLING;
       const candidates = [...criticalSpeedBest.entries()]
         .map(([distance, row]) => ({
           activityId: row.activityId,
@@ -584,7 +593,7 @@ export class FitnessTimelineObservationService {
           (point) =>
             point.distance_m > 0 &&
             point.time_s > 0 &&
-            (sport !== SportType.RUN ||
+            (!appliesTrialWindowAndQualityGate ||
               (point.time_s >= RUN_CS_MIN_TRIAL_SECONDS &&
                 point.time_s <= RUN_CS_MAX_TRIAL_SECONDS)),
         );
@@ -594,32 +603,47 @@ export class FitnessTimelineObservationService {
       const minimumPoints = 3;
       if (
         candidates.length >= minimumPoints &&
-        (sport !== SportType.RUN || independentActivities >= 3)
+        (!appliesTrialWindowAndQualityGate || independentActivities >= 3)
       ) {
         const result = computeCriticalSpeed(candidates as CSPoint[]);
-        if (
+        const meetsQualityGate =
           result.cs > 0 &&
-          (sport !== SportType.RUN ||
-            (result.cs >= RUN_CS_MIN_SPEED_MPS &&
+          (!appliesTrialWindowAndQualityGate ||
+            ((sport !== SportType.RUN || result.cs >= RUN_CS_MIN_SPEED_MPS) &&
               (result.dPrimeM ?? 0) > 0 &&
-              (result.r2 ?? 0) >= RUN_CS_MIN_R2))
-        ) {
-          out.push(
-            observation({
-              metric: 'CS',
-              sport,
-              value: result.cs,
-              value2: result.dPrimeM,
-              effectiveAt: args.effectiveAt,
-              activityIds: candidates.map((point) => point.activityId),
-              evidence: {
-                method: 'CRITICAL_SPEED',
-                windowDays: FITNESS_TIMELINE_WINDOWS_DAYS.CRITICAL_SPEED,
+              (result.r2 ?? 0) >= RUN_CS_MIN_R2));
+        if (meetsQualityGate) {
+          const validation = validateFitnessMetricCandidate({
+            type: UserFitnessMetricType.CS,
+            value: result.cs,
+            value2: result.dPrimeM,
+            sport,
+            source: MetricSource.ESTIMATED,
+          });
+          if (validation.valid) {
+            out.push(
+              observation({
+                metric: 'CS',
                 sport,
-                candidates,
-              },
-            }),
-          );
+                value: result.cs,
+                value2: result.dPrimeM,
+                effectiveAt: args.effectiveAt,
+                activityIds: candidates.map((point) => point.activityId),
+                evidence: {
+                  method: 'CRITICAL_SPEED',
+                  windowDays: FITNESS_TIMELINE_WINDOWS_DAYS.CRITICAL_SPEED,
+                  sport,
+                  candidates,
+                },
+              }),
+            );
+          } else {
+            const reason =
+              'reason' in validation ? validation.reason : 'invalid';
+            this.logger.debug(
+              `[CS] Skipping out-of-range CS observation userId=${args.userId} sport=${sport} cs=${result.cs} dPrimeM=${result.dPrimeM ?? 'null'} reason=${reason}`,
+            );
+          }
         }
       }
       if (sport === SportType.RUN) {

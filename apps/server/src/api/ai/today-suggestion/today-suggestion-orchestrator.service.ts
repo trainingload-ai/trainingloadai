@@ -242,6 +242,7 @@ export class TodaySuggestionOrchestratorService {
   /**
    * Read-only lookup for pre-seeded Public Demo snapshots. Avoids live fact
    * hash mismatches, generation locks, and writes on read-only demo accounts.
+   * Falls back to the English snapshot when a requested locale has no seed.
    */
   private async peekPublicDemoSnapshot(args: {
     userId: string;
@@ -250,11 +251,32 @@ export class TodaySuggestionOrchestratorService {
     if (typeof this.prisma.aiTodaySuggestion.findFirst !== 'function') {
       return null;
     }
+    const exact = await this.findPublicDemoSnapshot({
+      userId: args.userId,
+      snapshotLocale: args.locale,
+      displayLocale: args.locale,
+    });
+    if (exact) return exact;
+    if (args.locale !== 'en') {
+      return this.findPublicDemoSnapshot({
+        userId: args.userId,
+        snapshotLocale: 'en',
+        displayLocale: args.locale,
+      });
+    }
+    return null;
+  }
+
+  private async findPublicDemoSnapshot(args: {
+    userId: string;
+    snapshotLocale: string;
+    displayLocale: string;
+  }): Promise<TodaySuggestionResponseV2 | null> {
     const row = await this.prisma.aiTodaySuggestion.findFirst({
       select: snapshotSelect,
       where: {
         userId: args.userId,
-        locale: args.locale,
+        locale: args.snapshotLocale,
       },
       orderBy: [{ date: 'desc' }, { updatedAt: 'desc' }],
     });
@@ -263,7 +285,7 @@ export class TodaySuggestionOrchestratorService {
     if (
       !stored ||
       stored.suggestionId !== row.generationToken ||
-      !todaySuggestionHasExpectedScript(stored, args.locale)
+      !todaySuggestionHasExpectedScript(stored, args.snapshotLocale)
     ) {
       return null;
     }
@@ -288,13 +310,43 @@ export class TodaySuggestionOrchestratorService {
         },
         row.tags,
         {
-          locale: args.locale,
+          locale: args.displayLocale,
           allowAi: true,
           featureAllowed: true,
         },
       ),
       ...(weatherAttribution ? { weatherAttribution } : {}),
     };
+  }
+
+  private async publicDemoFallback(args: {
+    userId: string;
+    locale: string;
+    timezone?: string | null;
+    location?: TodayWeatherLocation | null;
+    signal?: AbortSignal;
+  }): Promise<TodaySuggestionResponseV2> {
+    const projection = await this.projector.project({
+      userId: args.userId,
+      locale: args.locale,
+      timezone: args.timezone,
+      location: args.location,
+      allowAi: false,
+    });
+    const draft = this.factFallback(projection);
+    const generationToken = `public-demo:${projection.date}:${projection.locale}:${projection.factHash.slice(0, 12)}`;
+    return this.present(
+      this.delivery.build({
+        projection,
+        draft,
+        generationToken,
+        state: 'AI_UNAVAILABLE',
+        reasonCode: 'AI_DISABLED',
+        generatedAt: null,
+      }),
+      draft.tags,
+      projection,
+    );
   }
 
   /** Fast, read-only snapshot lookup for BFF prefetch; never triggers LLM generation or locks. */
@@ -307,11 +359,10 @@ export class TodaySuggestionOrchestratorService {
   }): Promise<TodaySuggestionResponseV2 | null> {
     if (!args.allowAi) return null;
     if (args.publicDemo) {
-      const demoSnapshot = await this.peekPublicDemoSnapshot({
+      return this.peekPublicDemoSnapshot({
         userId: args.userId,
         locale: args.locale,
       });
-      if (demoSnapshot) return demoSnapshot;
     }
     const now = new Date();
     const resolvedTimezone = normalizeIanaTimezone(args.timezone);
@@ -433,6 +484,7 @@ export class TodaySuggestionOrchestratorService {
         locale: args.locale,
       });
       if (demoSnapshot) return demoSnapshot;
+      return this.publicDemoFallback(args);
     }
     return this.serialized(args.userId, async () => {
       const trace: TodaySuggestionDeliveryTrace = { attempts: [] };

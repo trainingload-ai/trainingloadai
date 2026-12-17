@@ -20,12 +20,17 @@ const button = (label: string) =>
   Array.from(document.querySelectorAll("button")).find(
     (el) => el.textContent === label,
   )!;
-const click = async (el: HTMLElement) => act(async () => el.click());
+const click = async (el: HTMLElement) =>
+  act(async () => {
+    el.dispatchEvent(new MouseEvent("mousedown", { bubbles: true, button: 0 }));
+    el.click();
+  });
 
 let root: ReturnType<typeof createRoot> | undefined;
 const share = vi
   .fn<(data: ShareData) => Promise<void>>()
   .mockResolvedValue(undefined);
+
 async function load(url: string) {
   if (root) await act(async () => root!.unmount());
   history.replaceState(null, "", url);
@@ -60,7 +65,7 @@ async function load(url: string) {
 
 async function shareAndReload() {
   share.mockClear();
-  await click(button(copy.scorecard.share));
+  await click(button(copy.scorecard.copyLink));
   const url = share.mock.calls[0][0].url!;
   await load(url);
 }
@@ -102,14 +107,13 @@ it.each([
   ["?race=marathon&pm=5#splits", "marathon", "marathon", 43, "3:30:59"],
   ["?race=half&chart=bad&pm=5#splits", "half", "half", 22, "1:45:29"],
   ["?race=oops&chart=marathon&pm=5#splits", "5k", "marathon", 43, "3:30:59"],
-  ["/#splits", "half", "half", 22, "1:45:29"],
+  ["/#splits", "half", "half", 22, "1:50:00"],
 ] as const)(
   "preserves legacy chart and original URL on load %s",
   async (url, race, chart, count, time) => {
     await load(url);
     expect(document.querySelectorAll("#splits tbody tr").length).toBe(count);
     expect(finish()).toBe(time);
-    expect(input("timeInput").value).toBe(time);
     expect(location.search + location.hash).toBe(url.replace(/^\//, ""));
     await shareAndReload();
     expect(new URLSearchParams(location.search).get("chart")).toBe(chart);
@@ -121,9 +125,9 @@ it.each([
 );
 
 const gpsOption = (seconds: number) =>
-  document.querySelectorAll<HTMLButtonElement>('#splits button[role="radio"]')[
-    seconds / 30
-  ];
+  document.querySelectorAll<HTMLButtonElement>(
+    `#splits [aria-label="${ja.paceReferenceTables.client.gps}"] button[role="radio"]`,
+  )[seconds / 30];
 
 it("retains the GPS selection and original goal over share, reload and repeated changes", async () => {
   await load(legacy);
@@ -152,7 +156,6 @@ it("retains the GPS selection and original goal over share, reload and repeated 
     await shareAndReload();
     expect(gpsOption(seconds).getAttribute("aria-checked")).toBe("true");
     expect(finish()).toBe(time);
-    expect(input("timeInput").value).toBe(time);
     expectPrintedSplits(copy.presets.marathon, time);
   }
 });
@@ -165,103 +168,13 @@ it("does not apply a missing or invalid GPS selection to an old or malformed lin
   }
 });
 
-async function typeField(name: string, ...values: string[]) {
-  const field = input(name);
-  field.focus();
-  for (const text of values) {
-    await act(async () => {
-      Object.getOwnPropertyDescriptor(
-        HTMLInputElement.prototype,
-        "value",
-      )!.set!.call(field, text);
-      field.dispatchEvent(new Event("input", { bubbles: true }));
-    });
-  }
-  return field;
-}
-
-it.each(["blur", "Enter", "calculate"])(
-  "restores the pre-edit speed and link on invalid input followed by %s",
-  async (action) => {
-    await load(legacy);
-    const original = location.href;
-    const field = await typeField("speed", "", "5", "50");
-    expect(field.value).toBe("50");
-    expect(field.getAttribute("aria-invalid")).toBe("true");
-    expect(finish()).toBe("3:30:59");
-    expect(location.href).toBe(original);
-    document.getElementById("result")!.scrollIntoView = vi.fn();
-    await act(async () => {
-      if (action === "Enter") {
-        field.dispatchEvent(
-          new KeyboardEvent("keydown", { key: "Enter", bubbles: true }),
-        );
-      } else {
-        field.blur();
-        if (action === "calculate") button(copy.panel.calculate).click();
-      }
-    });
-    expect(field.value).toBe("12.0");
-    expect(finish()).toBe("3:30:59");
-    expect(location.href).toBe(original);
-    await typeField("speed", "");
-    await act(async () => field.blur());
-    expect(field.value).toBe("12.0");
-    await typeField("speed", "", "1", "12", "12.", "12.5");
-    await act(async () => field.blur());
-    expect(field.value).toBe("12.5");
-    expect(field.getAttribute("aria-invalid")).toBe("false");
-    expect(finish()).toBe("3:22:32");
-    await shareAndReload();
-    expect(finish()).toBe("3:22:32");
-  },
-);
-
 it("keeps a valid standalone 5k chart and ignores an unusable custom distance", async () => {
   await load("?chart=5k#splits");
-  expect(finish()).toBe("25:00");
+  expect(finish()).toBe("26:04");
   await load("?race=half&chart=custom&pm=5#splits");
   expect(finish()).toBe("1:45:29");
   await shareAndReload();
   expect(new URLSearchParams(location.search).get("chart")).toBe("half");
-});
-
-it("preserves a margin while editing an invalid speed and clears it on a valid edit", async () => {
-  await load(
-    "?solve=time&race=marathon&chart=marathon&pm=5&ps=00&gps=30#splits",
-  );
-  const url = location.href;
-  const before = finish();
-  const field = await typeField("speed", "", "5", "50");
-  await act(async () => field.blur());
-  expect(location.href).toBe(url);
-  expect(gpsOption(30).getAttribute("aria-checked")).toBe("true");
-  expect(finish()).toBe(before);
-  await typeField("speed", "", "1", "12");
-  await act(async () => field.blur());
-  expect(gpsOption(0).getAttribute("aria-checked")).toBe("true");
-  expect(new URLSearchParams(location.search).has("gps")).toBe(false);
-  expect(finish()).toBe("3:30:59");
-});
-
-it("shares the original manually entered goal even after a margin change", async () => {
-  await load(legacy);
-  const field = await typeField("timeInput", "", "4", "4:", "4:00", "4:00:00");
-  await act(async () => field.blur());
-  await click(gpsOption(30));
-  await shareAndReload();
-  const query = new URLSearchParams(location.search);
-  expect(["h", "m", "s", "gps"].map((key) => query.get(key))).toEqual([
-    "4",
-    "0",
-    "0",
-    "30",
-  ]);
-  expect(finish()).toBe("3:59:30");
-  await click(gpsOption(60));
-  expect(finish()).toBe("3:59:00");
-  await click(gpsOption(0));
-  expect(finish()).toBe("4:00:00");
 });
 
 it.each([
@@ -274,8 +187,7 @@ it.each([
     await load(
       `?solve=time&race=${chart}&chart=${chart}&pm=${pm}&ps=${ps}&gps=${gps}#splits`,
     );
-    expect(input("timeInput").value).toBe(expected);
-    expect.soft(finish()).toBe(expected);
+    expect(finish()).toBe(expected);
     await click(button(copy.comparison.tabMatrix));
     const table = document.querySelector<HTMLTableElement>(
       "#pace-comparison table",
@@ -284,36 +196,44 @@ it.each([
       "th[data-current-pace]",
     )!.cellIndex;
     const row = Array.from(table.tBodies[0].rows).find(
-      (row) => row.cells[0].textContent === copy.presets[chart],
+      (r) => r.cells[0].textContent === copy.presets[chart],
     )!;
-    expect.soft(row.cells[current].textContent).toBe(expected);
+    expect(row.cells[current].textContent).toBe(expected);
     await click(button(copy.comparison.tabSplits));
     await shareAndReload();
     expectPrintedSplits(copy.presets[chart], expected);
   },
 );
 
-it("keeps a legacy half-second chart through margin, strategy and invalid speed edits", async () => {
+it("keeps a legacy half-second chart through margin and negative split strategy changes", async () => {
   await load(legacy);
   const strategy = copy.chart.strategy;
   for (const [margin, preset, expected] of [
-    [30, strategy.presetNegative, "3:30:29"],
-    [60, strategy.presetPositive, "3:29:59"],
+    [30, strategy.presetMildNegative, "3:30:29"],
+    [60, strategy.presetStrongNegative, "3:29:59"],
     [0, strategy.presetEven, "3:30:59"],
   ] as const) {
     await click(gpsOption(margin));
     await click(button(preset));
     expect(finish()).toBe(expected);
-    const previous = location.href;
-    const field = await typeField("speed", "", "5", "50");
-    await act(async () => field.blur());
-    expect(location.href).toBe(previous);
     await shareAndReload();
     const params = new URLSearchParams(location.search);
     expect(params.get("race")).toBe("half");
     expect(params.get("chart")).toBe("marathon");
-    expect(input("timeInput").value).toBe(expected);
     expect(finish()).toBe(expected);
     expectPrintedSplits(copy.presets.marathon, expected);
   }
+});
+
+it("updates immediately when editing hours in Calculate Pace mode without a Calculate button", async () => {
+  await load("/");
+  const hours = input("hours");
+  await act(async () => {
+    Object.getOwnPropertyDescriptor(
+      HTMLInputElement.prototype,
+      "value",
+    )!.set!.call(hours, "2");
+    hours.dispatchEvent(new Event("input", { bubbles: true }));
+  });
+  expect(finish()).toBe("2:50:00");
 });
