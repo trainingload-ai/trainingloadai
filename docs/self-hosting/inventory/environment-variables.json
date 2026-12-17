@@ -3872,11 +3872,11 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/page.tsx",
-          "line": 114
+          "line": 115
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/page.tsx",
-          "line": 164
+          "line": 166
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/plan/page.tsx",
@@ -4092,11 +4092,11 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/blog/[...slug]/page.tsx",
-          "line": 42
+          "line": 43
         },
         {
           "file": "apps/docs/src/app/[lang]/blog/page.tsx",
-          "line": 49
+          "line": 50
         },
         {
           "file": "apps/docs/src/app/[lang]/docs/[[...slug]]/page.tsx",
@@ -4104,7 +4104,7 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/layout.tsx",
-          "line": 45
+          "line": 46
         },
         {
           "file": "apps/docs/src/app/api/docs-markdown/[lang]/[[...slug]]/route.ts",
@@ -4153,6 +4153,10 @@
         {
           "file": "apps/docs/src/lib/product-release-metadata.ts",
           "line": 19
+        },
+        {
+          "file": "apps/docs/src/lib/rss.ts",
+          "line": 57
         },
         {
           "file": "apps/server/src/api/ai/core/coach-upstream.adapter.ts",
@@ -4235,7 +4239,7 @@
       "references": [
         {
           "file": "apps/docs/src/app/[lang]/layout.tsx",
-          "line": 111
+          "line": 113
         }
       ]
     },
@@ -4495,7 +4499,7 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/layout.tsx",
-          "line": 108
+          "line": 110
         },
         {
           "file": "apps/docs/src/lib/posthog-client.ts",
