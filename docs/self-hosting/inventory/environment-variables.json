@@ -2545,7 +2545,7 @@
         },
         {
           "file": "apps/server/src/bootstrap/bootstrap-application.ts",
-          "line": 82
+          "line": 81
         }
       ]
     },
@@ -2762,7 +2762,7 @@
       "references": [
         {
           "file": "apps/server/src/bootstrap/bootstrap-application.ts",
-          "line": 158
+          "line": 157
         }
       ]
     },
@@ -3108,7 +3108,7 @@
       "references": [
         {
           "file": "apps/server/src/bootstrap/bootstrap-application.ts",
-          "line": 143
+          "line": 142
         },
         {
           "file": "apps/server/src/config/config.ts",
@@ -4491,7 +4491,7 @@
         },
         {
           "file": "apps/server/src/bootstrap/bootstrap-application.ts",
-          "line": 136
+          "line": 135
         },
         {
           "file": "apps/server/src/bootstrap/self-host-network-security.ts",
@@ -4918,7 +4918,7 @@
         },
         {
           "file": "apps/server/src/bootstrap/bootstrap-application.ts",
-          "line": 158
+          "line": 157
         },
         {
           "file": "apps/server/src/config/config.ts",
@@ -6166,7 +6166,7 @@
         },
         {
           "file": "apps/server/src/bootstrap/bootstrap-application.ts",
-          "line": 83
+          "line": 82
         },
         {
           "file": "apps/server/src/importing/fit-release-corpus.command.ts",

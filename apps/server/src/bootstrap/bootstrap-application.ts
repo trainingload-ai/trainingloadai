@@ -54,12 +54,6 @@ export async function bootstrapApplication(
   applicationDuringBootstrap = app;
 
   app.disable('x-powered-by');
-  app.use(desktopInternalCredentialMiddleware);
-  app.use(createHttpCompressionMiddleware());
-
-  const trustProxy = resolveTrustProxySetting(process.env);
-  if (trustProxy !== false) app.set('trust proxy', trustProxy);
-
   app.use((_request, response, next) => {
     response.setHeader('X-Robots-Tag', 'noindex, nofollow');
     const originalWriteHead = response.writeHead.bind(response);
@@ -69,6 +63,11 @@ export async function bootstrapApplication(
     }) as typeof response.writeHead;
     next();
   });
+  app.use(desktopInternalCredentialMiddleware);
+  app.use(createHttpCompressionMiddleware());
+
+  const trustProxy = resolveTrustProxySetting(process.env);
+  if (trustProxy !== false) app.set('trust proxy', trustProxy);
 
   app.enableCors(
     (
