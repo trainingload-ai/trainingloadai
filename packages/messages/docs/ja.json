@@ -16879,5 +16879,9 @@
     "routePoints": "{points} ポイント",
     "invalidPace": "{min}〜{max} の範囲で M:SS 形式で入力してください。",
     "recognizedLocal": "GPX を認識しました"
+  },
+  "toolIntro": {
+    "expand": "続きを読む",
+    "collapse": "閉じる"
   }
 }

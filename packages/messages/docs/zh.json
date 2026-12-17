@@ -16896,5 +16896,9 @@
     "routePoints": "{points} 个轨迹点",
     "invalidPace": "请输入 {min} 至 {max} 之间的 M:SS 格式配速。",
     "recognizedLocal": "已识别 GPX"
+  },
+  "toolIntro": {
+    "expand": "展开全文",
+    "collapse": "收起"
   }
 }

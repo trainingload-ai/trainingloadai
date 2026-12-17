@@ -17192,5 +17192,9 @@
     "routePoints": "{points, plural, one {# punto} other {# puntos}}",
     "invalidPace": "Introduce un ritmo en formato M:SS entre {min} y {max}.",
     "recognizedLocal": "GPX reconocido"
+  },
+  "toolIntro": {
+    "expand": "Leer más",
+    "collapse": "Mostrar menos"
   }
 }

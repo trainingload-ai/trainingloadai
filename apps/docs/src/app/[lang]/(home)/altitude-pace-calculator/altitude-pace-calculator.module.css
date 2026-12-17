@@ -8,12 +8,12 @@
 .shell {
   width: min(100%, 1180px);
   margin-inline: auto;
-  padding: clamp(1.75rem, 3.2vw, 2.75rem) 1rem 4.5rem;
+  padding: clamp(1.25rem, 2.5vw, 2rem) 1rem 4.5rem;
 }
 
 .stack {
   display: grid;
-  gap: clamp(2.5rem, 4.5vw, 3.75rem);
+  gap: clamp(2rem, 4vw, 3.25rem);
   min-width: 0;
 }
 
@@ -23,12 +23,17 @@
 
 .header {
   display: grid;
-  gap: 0.65rem;
+  justify-items: center;
+  text-align: center;
+  gap: 0.6rem;
+  max-width: 48rem;
+  margin-inline: auto;
 }
 
 .breadcrumb {
   display: flex;
   flex-wrap: wrap;
+  justify-content: center;
   align-items: center;
   gap: 0.45rem;
   font-size: 0.82rem;
@@ -53,19 +58,39 @@
 
 .heroTitle {
   font-family: var(--tl-font-display);
-  font-size: clamp(2.05rem, 3.8vw, 3rem);
+  font-size: clamp(1.45rem, 3.2vw, 2.5rem);
   font-weight: 700;
-  letter-spacing: -0.032em;
-  line-height: 1.08;
+  letter-spacing: -0.03em;
+  line-height: 1.1;
   text-wrap: balance;
 }
 
 .heroSubtitle {
-  max-width: 54rem;
+  max-width: 44rem;
+  margin-inline: auto;
   color: var(--muted-foreground);
-  font-size: 0.98rem;
-  line-height: 1.68;
+  font-size: 0.92rem;
+  line-height: 1.48;
   text-wrap: pretty;
+}
+
+@media (max-width: 640px) {
+  .shell {
+    padding: 0.85rem 0.9rem 3.5rem;
+  }
+
+  .stack {
+    gap: 1.25rem;
+  }
+
+  .header {
+    gap: 0.35rem;
+  }
+
+  .panel {
+    padding: 0.95rem;
+    gap: 0.72rem;
+  }
 }
 
 .workbench {
@@ -87,11 +112,12 @@
 
 .panel {
   display: grid;
-  gap: 1.1rem;
-  padding: 1.35rem;
+  gap: 0.9rem;
+  min-width: 0;
+  padding: 1.25rem;
   border: 0;
   border-radius: var(--tl-radius-surface);
-  background: var(--secondary);
+  background: var(--surface);
 }
 
 .panelHead {
@@ -108,11 +134,12 @@
 
 .presetGroup {
   display: grid;
-  gap: 0.5rem;
+  gap: 0.4rem;
+  min-width: 0;
 }
 
 .presetLabel {
-  font-size: 0.76rem;
+  font-size: 0.72rem;
   font-weight: 700;
   letter-spacing: 0.04em;
   text-transform: uppercase;
@@ -120,27 +147,40 @@
 }
 
 .presetGrid {
-  display: grid;
-  gap: 0.45rem;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  display: flex;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  gap: 0.4rem;
+  padding-bottom: 0.15rem;
+  scrollbar-width: thin;
+  -webkit-overflow-scrolling: touch;
 }
 
 .presetButton {
-  display: grid;
-  gap: 0.12rem;
-  width: 100%;
-  padding: 0.58rem 0.74rem;
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.35rem;
+  padding: 0.38rem 0.7rem;
   border: 0;
-  border-radius: var(--tl-radius-control);
+  border-radius: 999px;
   background: var(--card);
   color: var(--foreground);
+  white-space: nowrap;
   text-align: left;
   cursor: pointer;
-  transition: background-color 140ms ease, box-shadow 140ms ease;
+  transition: background-color 140ms ease, color 140ms ease;
+}
+
+@media (pointer: coarse) {
+  .presetButton {
+    min-height: 2.35rem;
+    padding: 0.4rem 0.75rem;
+  }
 }
 
 .presetButton:hover {
-  background: color-mix(in srgb, var(--foreground) 5%, var(--card));
+  background: var(--muted);
 }
 
 .presetButton:focus-visible {
@@ -149,20 +189,26 @@
 }
 
 .presetButton[data-active="true"] {
-  background: var(--card);
-  box-shadow: inset 3px 0 0 var(--brand);
+  background: var(--primary);
+  color: var(--primary-foreground);
 }
 
 .presetName {
-  font-size: 0.83rem;
-  font-weight: 700;
-  color: var(--foreground);
+  font-size: 0.78rem;
+  font-weight: 650;
+  color: inherit;
+  white-space: nowrap;
 }
 
 .presetMeta {
   font-size: 0.72rem;
   font-variant-numeric: tabular-nums;
   color: var(--muted-foreground);
+  white-space: nowrap;
+}
+
+.presetButton[data-active="true"] .presetMeta {
+  color: color-mix(in srgb, var(--primary-foreground) 78%, transparent);
 }
 
 .fieldHead {
@@ -343,15 +389,20 @@
   border: 0;
   border-radius: var(--tl-radius-surface);
   background: var(--card);
+  box-shadow: var(--tl-shadow-card);
 }
 
-.metricCardPrimary {
-  box-shadow: inset 3px 0 0 var(--brand);
+.metricCardPrimary .metricLabel {
+  color: var(--brand-text);
 }
 
 .metricCardExtreme {
   background: color-mix(in srgb, var(--destructive) 8%, var(--card));
-  box-shadow: inset 3px 0 0 var(--destructive);
+  box-shadow: var(--tl-shadow-card);
+}
+
+.metricCardExtreme .metricLabel {
+  color: var(--destructive);
 }
 
 .metricLabel {
@@ -394,7 +445,7 @@
   border: 0;
   border-radius: var(--tl-radius-surface);
   background: color-mix(in srgb, var(--destructive) 10%, var(--card));
-  box-shadow: inset 4px 0 0 var(--destructive);
+  box-shadow: var(--tl-shadow-card);
 }
 
 .cautionTitle {
@@ -419,7 +470,8 @@
   padding: 1.15rem;
   border: 0;
   border-radius: var(--tl-radius-surface);
-  background: var(--secondary);
+  background: var(--card);
+  box-shadow: var(--tl-shadow-card);
   min-width: 0;
 }
 
@@ -488,7 +540,7 @@
   padding: 1.05rem 1.15rem;
   border: 0;
   border-radius: var(--tl-radius-surface);
-  background: var(--card);
+  background: var(--surface);
 }
 
 .ctaCopy {
@@ -547,6 +599,7 @@
   border: 0;
   border-radius: var(--tl-radius-surface);
   background: var(--card);
+  box-shadow: var(--tl-shadow-card);
 }
 
 .tableWrap:focus-visible {
@@ -569,15 +622,14 @@
 }
 
 .table thead th {
-  background: var(--secondary);
+  background: var(--surface);
   padding: 0.76rem 0.9rem;
-  border-bottom: 1px solid color-mix(in srgb, var(--border) 50%, transparent);
+  border-bottom: 1px solid var(--divider);
   text-align: right;
   font-size: 0.76rem;
   font-weight: 700;
-  color: var(--foreground);
+  color: var(--muted-foreground);
   white-space: nowrap;
-  text-wrap: balance;
 }
 
 .table thead th:first-child,
@@ -594,7 +646,7 @@
 .table tbody th,
 .table tbody td {
   padding: 0.66rem 0.9rem;
-  border-bottom: 1px solid color-mix(in srgb, var(--border) 48%, transparent);
+  border-bottom: 1px solid var(--divider);
   text-align: right;
   white-space: nowrap;
   background: var(--card);
@@ -618,30 +670,22 @@
 
 .table tbody tr:nth-child(even):not(.highlightRow):not(.warningRow) th,
 .table tbody tr:nth-child(even):not(.highlightRow):not(.warningRow) td {
-  background: color-mix(in srgb, var(--secondary) 42%, var(--card));
+  background: color-mix(in srgb, var(--surface) 45%, var(--card));
 }
 
 .table tbody tr:not(.highlightRow):not(.warningRow):hover th,
 .table tbody tr:not(.highlightRow):not(.warningRow):hover td {
-  background: color-mix(in srgb, var(--secondary) 82%, var(--card));
+  background: var(--surface);
 }
 
 .table tbody tr.highlightRow th,
 .table tbody tr.highlightRow td {
-  background: color-mix(in srgb, var(--brand) 10%, var(--card));
-}
-
-.table tbody tr.highlightRow th {
-  box-shadow: inset 3px 0 0 var(--brand);
+  background: var(--brand-soft);
 }
 
 .table tbody tr.warningRow th,
 .table tbody tr.warningRow td {
   background: color-mix(in srgb, var(--destructive) 10%, var(--card));
-}
-
-.table tbody tr.warningRow th {
-  box-shadow: inset 3px 0 0 var(--destructive);
 }
 
 .table tbody tr.warningRow td:last-child {
@@ -672,8 +716,8 @@
 }
 
 .rowBadgeCaution {
-  background: color-mix(in srgb, var(--destructive) 18%, var(--card));
-  color: var(--destructive);
+  background: color-mix(in srgb, var(--destructive) 22%, var(--card));
+  color: var(--foreground);
 }
 
 @container (width < 560px) {
@@ -694,7 +738,7 @@
   padding: 1.15rem;
   border: 0;
   border-radius: var(--tl-radius-surface);
-  background: var(--secondary);
+  background: var(--surface);
 }
 
 .chartImage {
@@ -727,7 +771,7 @@
   padding: 1.25rem;
   border: 0;
   border-radius: var(--tl-radius-surface);
-  background: var(--secondary);
+  background: var(--surface);
 }
 
 .guideCard h3 {
@@ -778,9 +822,10 @@
 
 .faqTwoCol [data-slot="tool-faq-item"] {
   border: 0;
-  border-radius: var(--tl-radius-surface);
-  background: var(--secondary);
-  padding: 0.9rem 1.15rem;
+  border-bottom: 1px solid var(--divider);
+  border-radius: 0;
+  background: transparent;
+  padding: 0.75rem 0;
 }
 
 .faqTwoCol [data-slot="tool-faq-item"] summary {
@@ -833,7 +878,7 @@
   padding: 1rem 1.15rem;
   border: 0;
   border-radius: var(--tl-radius-control);
-  background: var(--secondary);
+  background: var(--surface);
   color: var(--foreground);
   font-size: 0.9rem;
   font-weight: 600;

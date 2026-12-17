@@ -9,9 +9,9 @@
 .shell {
   width: min(100%, 1180px);
   margin-inline: auto;
-  padding: clamp(1.75rem, 3.2vw, 2.75rem) 1rem 4.5rem;
+  padding: clamp(1.25rem, 2.5vw, 2rem) 1rem 4.5rem;
   display: grid;
-  gap: clamp(2.5rem, 4.5vw, 3.75rem);
+  gap: clamp(2rem, 4vw, 3.25rem);
   min-width: 0;
 }
 
@@ -27,12 +27,17 @@
 
 .header {
   display: grid;
-  gap: 0.85rem;
+  justify-items: center;
+  text-align: center;
+  gap: 0.6rem;
+  max-width: 48rem;
+  margin-inline: auto;
 }
 
 .breadcrumb {
   display: flex;
   flex-wrap: wrap;
+  justify-content: center;
   align-items: center;
   gap: 0.45rem;
   font-size: 0.82rem;
@@ -51,20 +56,32 @@
 
 .heroTitle {
   font-family: var(--tl-font-display);
-  font-size: clamp(2.05rem, 3.8vw, 3rem);
+  font-size: clamp(1.45rem, 3.2vw, 2.5rem);
   font-weight: 700;
-  line-height: 1.08;
-  letter-spacing: -0.032em;
-  max-width: 56rem;
+  line-height: 1.1;
+  letter-spacing: -0.03em;
+  max-width: 46rem;
   text-wrap: balance;
 }
 
 .heroSubtitle {
-  max-width: 54rem;
-  font-size: 0.98rem;
-  line-height: 1.68;
+  max-width: 44rem;
+  margin-inline: auto;
+  font-size: 0.92rem;
+  line-height: 1.48;
   color: var(--muted-foreground);
   text-wrap: pretty;
+}
+
+@media (max-width: 640px) {
+  .shell {
+    padding: 0.85rem 0.9rem 3.5rem;
+    gap: 1.25rem;
+  }
+
+  .header {
+    gap: 0.35rem;
+  }
 }
 
 .heroSubtitle strong {
@@ -114,9 +131,9 @@
 /* Borderless tonal calculator container */
 .calculator {
   display: grid;
-  gap: 1.45rem;
-  padding: clamp(1.25rem, 2.8vw, 1.85rem);
-  background: var(--secondary);
+  gap: 1.35rem;
+  padding: clamp(1.15rem, 2.5vw, 1.65rem);
+  background: var(--surface);
   border: 0;
   border-radius: var(--tl-radius-surface);
   scroll-margin-top: 6rem;
@@ -129,7 +146,7 @@
   align-items: flex-end;
   justify-content: space-between;
   gap: 1rem;
-  border-bottom: 1px solid color-mix(in srgb, var(--border) 50%, transparent);
+  border-bottom: 1px solid var(--divider);
 }
 
 .tablist {
@@ -238,6 +255,7 @@
   gap: 1.25rem;
   padding: clamp(1.15rem, 2.5vw, 1.55rem);
   background: var(--card);
+  box-shadow: var(--tl-shadow-card);
   border: 0;
   border-radius: var(--tl-radius-surface);
   min-width: 0;
@@ -250,7 +268,7 @@
   justify-content: space-between;
   gap: 0.75rem 1rem;
   padding-bottom: 1rem;
-  border-bottom: 1px solid color-mix(in srgb, var(--border) 48%, transparent);
+  border-bottom: 1px solid var(--divider);
 }
 
 .resultHeadingGroup {
@@ -297,12 +315,15 @@
   align-content: start;
   padding: 0.95rem 1rem;
   border-radius: var(--tl-radius-control);
-  background: var(--secondary);
+  background: var(--surface);
 }
 
 .metricCardPrimary {
-  background: var(--secondary);
-  box-shadow: inset 3px 0 0 var(--foreground);
+  background: var(--brand-soft);
+}
+
+.metricCardPrimary dt {
+  color: var(--brand-text);
 }
 
 .metricCard dt {
@@ -345,7 +366,7 @@
   gap: 0.85rem 1.25rem;
   padding: 0.9rem 1.05rem;
   border-radius: var(--tl-radius-control);
-  background: var(--secondary);
+  background: var(--surface);
 }
 
 .equivalentsHeader {
@@ -507,6 +528,7 @@
   border: 0;
   border-radius: var(--tl-radius-surface);
   background: var(--card);
+  box-shadow: var(--tl-shadow-card);
   container-type: inline-size;
 }
 
@@ -520,7 +542,7 @@
 
 .table :is(th, td) {
   padding: 0.74rem 0.95rem;
-  border-bottom: 1px solid color-mix(in srgb, var(--border) 48%, transparent);
+  border-bottom: 1px solid var(--divider);
   white-space: nowrap;
   text-align: right;
   background: var(--card);
@@ -533,11 +555,11 @@
 }
 
 .table thead th {
-  background: var(--secondary);
+  background: var(--surface);
   font-size: 0.77rem;
   font-weight: 700;
-  color: var(--foreground);
-  text-wrap: balance;
+  color: var(--muted-foreground);
+  white-space: nowrap;
 }
 
 .table thead th:first-child {
@@ -556,21 +578,17 @@
 }
 
 .table tbody tr:nth-child(even):not([data-highlight="true"]) > * {
-  background: color-mix(in srgb, var(--secondary) 42%, var(--card));
+  background: color-mix(in srgb, var(--surface) 45%, var(--card));
 }
 
 .table tbody tr:not([data-highlight="true"]):hover > * {
-  background: color-mix(in srgb, var(--secondary) 82%, var(--card));
+  background: var(--surface);
 }
 
 .table tbody tr[data-highlight="true"] > * {
-  background: var(--secondary);
+  background: var(--brand-soft);
   font-weight: 700;
   color: var(--foreground);
-}
-
-.table tbody tr[data-highlight="true"] th {
-  box-shadow: inset 3px 0 0 var(--foreground);
 }
 
 .table tbody tr:last-child :is(th, td) {
@@ -617,7 +635,7 @@
   padding: 1.35rem;
   border: 0;
   border-radius: var(--tl-radius-surface);
-  background: var(--secondary);
+  background: var(--surface);
 }
 
 .formulaCard h3 {
@@ -659,7 +677,7 @@
   padding: 1.2rem;
   border: 0;
   border-radius: var(--tl-radius-surface);
-  background: var(--secondary);
+  background: var(--surface);
 }
 
 .stepCard h3 {
@@ -683,7 +701,7 @@
   margin: 0;
   padding: 1.2rem;
   border-radius: var(--tl-radius-surface);
-  background: var(--secondary);
+  background: var(--surface);
 }
 
 .chartImage {
@@ -717,7 +735,7 @@
   padding: 1rem 1.15rem;
   border: 0;
   border-radius: var(--tl-radius-control);
-  background: var(--secondary);
+  background: var(--surface);
   color: var(--foreground);
   font-size: 0.88rem;
   font-weight: 600;

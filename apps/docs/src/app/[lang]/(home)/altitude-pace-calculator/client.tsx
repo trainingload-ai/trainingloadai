@@ -494,6 +494,10 @@ export function AltitudePaceClient() {
           <div className={styles.presetGrid}>
             {ALTITUDE_PRESETS.map((preset) => {
               const isActive = activePresetId === preset.id;
+              const shortValue =
+                elevationUnit === "ft"
+                  ? `${formatIntLocale(preset.elevationFt)} ft`
+                  : `${formatIntLocale(preset.elevationM)} m`;
               return (
                 <button
                   key={preset.id}
@@ -501,15 +505,14 @@ export function AltitudePaceClient() {
                   data-preset={preset.id}
                   data-active={isActive ? "true" : undefined}
                   aria-pressed={isActive}
+                  title={t(`presets.${preset.id}.meta`)}
                   className={styles.presetButton}
                   onClick={() => applyPreset(preset)}
                 >
                   <span className={styles.presetName}>
                     {t(`presets.${preset.id}.name`)}
                   </span>
-                  <span className={styles.presetMeta}>
-                    {t(`presets.${preset.id}.meta`)}
-                  </span>
+                  <span className={styles.presetMeta}>{shortValue}</span>
                 </button>
               );
             })}

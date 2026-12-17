@@ -4,6 +4,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { JsonLd } from "@/components/JsonLd";
+import { ToolIntroToggle } from "@/components/ToolIntroToggle";
 import { TrackedLink } from "@/components/TrackedLink";
 import {
   absoluteAlternatesForPath,
@@ -83,7 +84,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function SwimmingCalorieCalculatorPage({ params }: Props) {
   const { lang } = await params;
   if (lang !== "en") notFound();
-  const [t, client, ld, meta] = await Promise.all([
+  const [t, client, ld, meta, tIntro] = await Promise.all([
     getTranslations({
       locale: lang,
       namespace: "swimmingCalorieCalculator.page",
@@ -99,6 +100,10 @@ export default async function SwimmingCalorieCalculatorPage({ params }: Props) {
     getTranslations({
       locale: lang,
       namespace: "swimmingCalorieCalculator.metadata",
+    }),
+    getTranslations({
+      locale: lang,
+      namespace: "toolIntro",
     }),
   ]);
   const faqs = normalizeFaqItems(t.raw("faq.items"));
@@ -160,13 +165,13 @@ export default async function SwimmingCalorieCalculatorPage({ params }: Props) {
             <span>{ld("breadcrumb.current")}</span>
           </nav>
           <h1>{t("title")}</h1>
-          <p>{t("subtitle")}</p>
-          <nav className={styles.jumpLinks} aria-label={t("jumpLabel")}>
-            <a href="#calorie-chart">{t("jump.chart")}</a>
-            <a href="#calories-per-lap">{t("jump.laps")}</a>
-            <a href="#formulas">{t("jump.formula")}</a>
-            <a href="#faq">{t("jump.faq")}</a>
-          </nav>
+          <ToolIntroToggle
+            align="center"
+            expandLabel={tIntro("expand")}
+            collapseLabel={tIntro("collapse")}
+          >
+            {t("subtitle")}
+          </ToolIntroToggle>
         </header>
         <SwimmingCalorieCalculatorClient />
         <section id="calorie-chart" className={styles.section}>

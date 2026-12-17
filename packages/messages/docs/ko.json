@@ -17193,5 +17193,9 @@
     "routePoints": "{points}개 포인트",
     "invalidPace": "{min}에서 {max} 사이의 M:SS 형식으로 페이스를 입력하세요.",
     "recognizedLocal": "GPX 인식됨"
+  },
+  "toolIntro": {
+    "expand": "더 보기",
+    "collapse": "접기"
   }
 }

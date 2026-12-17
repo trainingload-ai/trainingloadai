@@ -28,6 +28,12 @@ function stubBrowserGlobals() {
       disconnect() {}
     },
   );
+  if (!Element.prototype.scrollIntoView) {
+    Element.prototype.scrollIntoView = () => {};
+  }
+  if (!Element.prototype.hasPointerCapture) {
+    Element.prototype.hasPointerCapture = () => false;
+  }
 }
 
 async function renderCalculator(search = "") {
@@ -53,13 +59,19 @@ async function typeInto(id: string, value: string) {
 }
 
 async function selectValue(id: string, value: string) {
-  const select = container.querySelector<HTMLSelectElement>(`#${id}`)!;
+  const trigger = container.querySelector<HTMLButtonElement>(`#${id}`)!;
   await act(async () => {
-    Object.getOwnPropertyDescriptor(
-      HTMLSelectElement.prototype,
-      "value",
-    )!.set!.call(select, value);
-    select.dispatchEvent(new Event("change", { bubbles: true }));
+    trigger.focus();
+    trigger.dispatchEvent(
+      new KeyboardEvent("keydown", { key: "Enter", bubbles: true }),
+    );
+  });
+  const option = document.querySelector<HTMLElement>(
+    `[role="option"][data-value="${value}"]`,
+  )!;
+  await act(async () => {
+    option.dispatchEvent(new MouseEvent("pointerup", { bubbles: true }));
+    option.click();
   });
 }
 

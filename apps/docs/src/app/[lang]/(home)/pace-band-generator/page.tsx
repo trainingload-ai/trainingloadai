@@ -4,6 +4,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import messages from "@trainingloadai/messages/docs/en.json";
 import { JsonLd } from "@/components/JsonLd";
+import { ToolIntroToggle } from "@/components/ToolIntroToggle";
 import { ToolFaqItem, ToolRelatedLinks } from "@/components/ToolPageLayout";
 import {
   absoluteAlternatesForPath,
@@ -129,7 +130,13 @@ export default async function Page({ params }: Props) {
           {copy.name}
         </nav>
         <h1>{copy.h1}</h1>
-        <p>{copy.intro}</p>
+        <ToolIntroToggle
+          align="center"
+          expandLabel={messages.toolIntro.expand}
+          collapseLabel={messages.toolIntro.collapse}
+        >
+          {copy.intro}
+        </ToolIntroToggle>
       </header>
       <PaceBandGenerator copy={copy.tool} />
       <section className={styles.explanation}>

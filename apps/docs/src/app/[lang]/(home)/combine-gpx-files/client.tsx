@@ -823,162 +823,8 @@ export function CombineGpxFilesClient() {
         )}
       </section>
 
-      {/* Right Column: Merge Options, Live Stats & Export */}
-      <aside aria-labelledby="gpx-options-heading" className={styles.panel}>
-        <div>
-          <h2 id="gpx-options-heading" className={styles.panelTitle}>
-            {t("optionsSectionTitle")}
-          </h2>
-          <p className={styles.panelMeta}>{t("optionsSectionMeta")}</p>
-        </div>
-
-        <div className={styles.optionsForm}>
-          {/* Optional editable merged track <name> */}
-          <div className={styles.fieldGroup}>
-            <label htmlFor="opt-gpx-track-name" className={styles.fieldLabel}>
-              {t("trackNameLabel")}
-            </label>
-            <span id="opt-gpx-track-name-hint" className={styles.fieldHint}>
-              {t("trackNameHint")}
-            </span>
-            <input
-              id="opt-gpx-track-name"
-              type="text"
-              className={styles.textInput}
-              placeholder={t("trackNamePlaceholder")}
-              aria-describedby="opt-gpx-track-name-hint"
-              value={options.trackName}
-              onChange={(event) =>
-                setOptions((prev) => ({
-                  ...prev,
-                  trackName: event.target.value,
-                }))
-              }
-            />
-          </div>
-
-          {/* Segment Mode */}
-          <fieldset className={styles.optionGroup}>
-            <legend className={styles.optionLegend}>
-              {t("segmentModeLegend")}
-            </legend>
-            <label className={styles.choiceCard} htmlFor="opt-seg-single">
-              <input
-                id="opt-seg-single"
-                type="radio"
-                name="gpxSegmentMode"
-                className={styles.choiceInput}
-                checked={options.segmentMode === "single"}
-                onChange={() => setSegmentMode("single")}
-              />
-              <span className={styles.choiceText}>
-                <span className={styles.choiceTitle}>
-                  {t("singleSegmentTitle")}
-                </span>
-                <span className={styles.choiceDesc}>
-                  {t("singleSegmentDesc")}
-                </span>
-              </span>
-            </label>
-
-            <label className={styles.choiceCard} htmlFor="opt-seg-separate">
-              <input
-                id="opt-seg-separate"
-                type="radio"
-                name="gpxSegmentMode"
-                className={styles.choiceInput}
-                checked={options.segmentMode === "separate"}
-                onChange={() => setSegmentMode("separate")}
-              />
-              <span className={styles.choiceText}>
-                <span className={styles.choiceTitle}>
-                  {t("separateSegmentTitle")}
-                </span>
-                <span className={styles.choiceDesc}>
-                  {t("separateSegmentDesc")}
-                </span>
-              </span>
-            </label>
-          </fieldset>
-
-          {/* Overlap Handling */}
-          <fieldset className={styles.optionGroup}>
-            <legend className={styles.optionLegend}>
-              {t("overlapLegend")}
-            </legend>
-            <label className={styles.choiceCard} htmlFor="opt-overlap-trim">
-              <input
-                id="opt-overlap-trim"
-                type="radio"
-                name="gpxOverlapHandling"
-                className={styles.choiceInput}
-                checked={options.overlapHandling === "trim"}
-                onChange={() => setOverlapHandling("trim")}
-              />
-              <span className={styles.choiceText}>
-                <span className={styles.choiceTitle}>
-                  {t("trimOverlapTitle")}
-                </span>
-                <span className={styles.choiceDesc}>
-                  {t("trimOverlapDesc")}
-                </span>
-              </span>
-            </label>
-
-            <label className={styles.choiceCard} htmlFor="opt-overlap-keep">
-              <input
-                id="opt-overlap-keep"
-                type="radio"
-                name="gpxOverlapHandling"
-                className={styles.choiceInput}
-                checked={options.overlapHandling === "keep"}
-                onChange={() => setOverlapHandling("keep")}
-              />
-              <span className={styles.choiceText}>
-                <span className={styles.choiceTitle}>
-                  {t("keepOverlapTitle")}
-                </span>
-                <span className={styles.choiceDesc}>
-                  {t("keepOverlapDesc")}
-                </span>
-              </span>
-            </label>
-          </fieldset>
-
-          {/* Preserve Extensions */}
-          <fieldset className={styles.optionGroup}>
-            <legend className={styles.optionLegend}>
-              {t("extensionsLegend")}
-            </legend>
-            <label
-              className={styles.choiceCard}
-              htmlFor="opt-preserve-extensions"
-            >
-              <input
-                id="opt-preserve-extensions"
-                type="checkbox"
-                className={styles.choiceInput}
-                checked={options.preserveExtensions}
-                onChange={(event) =>
-                  setOptions((prev) => ({
-                    ...prev,
-                    preserveExtensions: event.target.checked,
-                  }))
-                }
-              />
-              <span className={styles.choiceText}>
-                <span className={styles.choiceTitle}>
-                  {t("preserveExtensionsTitle")}
-                </span>
-                <span className={styles.choiceDesc}>
-                  {t("preserveExtensionsDesc")}
-                </span>
-              </span>
-            </label>
-          </fieldset>
-        </div>
-
-        {/* Live Merged Preview & Download */}
+      {/* Right Column: Live Stats, Primary Export & Collapsible Merge Options */}
+      <aside aria-labelledby="gpx-options-heading" className={styles.rightColumn}>
         <div className={styles.summaryCard}>
           <div className={styles.summaryHead}>
             <span className={styles.panelTitle}>{t("previewTitle")}</span>
@@ -1056,7 +902,11 @@ export function CombineGpxFilesClient() {
                 </div>
               ) : null}
             </>
-          ) : null}
+          ) : (
+            <div className={styles.summaryEmpty}>
+              <p className={styles.panelMeta}>{t("optionsSectionMeta")}</p>
+            </div>
+          )}
 
           <ToolActionButton
             type="button"
@@ -1086,6 +936,167 @@ export function CombineGpxFilesClient() {
             </TrackedLink>
           </div>
         </div>
+
+        <details className={styles.optionsDisclosure}>
+          <summary className={styles.optionsSummary}>
+            <div>
+              <h2 id="gpx-options-heading" className={styles.panelTitle}>
+                {t("optionsSectionTitle")}
+              </h2>
+            </div>
+            <span className={styles.disclosureCaret} aria-hidden="true">
+              +
+            </span>
+          </summary>
+
+          <div className={styles.optionsBody}>
+            <div className={styles.optionsForm}>
+              {/* Optional editable merged track <name> */}
+              <div className={styles.fieldGroup}>
+                <label htmlFor="opt-gpx-track-name" className={styles.fieldLabel}>
+                  {t("trackNameLabel")}
+                </label>
+                <span id="opt-gpx-track-name-hint" className={styles.fieldHint}>
+                  {t("trackNameHint")}
+                </span>
+                <input
+                  id="opt-gpx-track-name"
+                  type="text"
+                  className={styles.textInput}
+                  placeholder={t("trackNamePlaceholder")}
+                  aria-describedby="opt-gpx-track-name-hint"
+                  value={options.trackName}
+                  onChange={(event) =>
+                    setOptions((prev) => ({
+                      ...prev,
+                      trackName: event.target.value,
+                    }))
+                  }
+                />
+              </div>
+
+              {/* Segment Mode */}
+              <fieldset className={styles.optionGroup}>
+                <legend className={styles.optionLegend}>
+                  {t("segmentModeLegend")}
+                </legend>
+                <label className={styles.choiceCard} htmlFor="opt-seg-single">
+                  <input
+                    id="opt-seg-single"
+                    type="radio"
+                    name="gpxSegmentMode"
+                    className={styles.choiceInput}
+                    checked={options.segmentMode === "single"}
+                    onChange={() => setSegmentMode("single")}
+                  />
+                  <span className={styles.choiceText}>
+                    <span className={styles.choiceTitle}>
+                      {t("singleSegmentTitle")}
+                    </span>
+                    <span className={styles.choiceDesc}>
+                      {t("singleSegmentDesc")}
+                    </span>
+                  </span>
+                </label>
+
+                <label className={styles.choiceCard} htmlFor="opt-seg-separate">
+                  <input
+                    id="opt-seg-separate"
+                    type="radio"
+                    name="gpxSegmentMode"
+                    className={styles.choiceInput}
+                    checked={options.segmentMode === "separate"}
+                    onChange={() => setSegmentMode("separate")}
+                  />
+                  <span className={styles.choiceText}>
+                    <span className={styles.choiceTitle}>
+                      {t("separateSegmentTitle")}
+                    </span>
+                    <span className={styles.choiceDesc}>
+                      {t("separateSegmentDesc")}
+                    </span>
+                  </span>
+                </label>
+              </fieldset>
+
+              {/* Overlap Handling */}
+              <fieldset className={styles.optionGroup}>
+                <legend className={styles.optionLegend}>
+                  {t("overlapLegend")}
+                </legend>
+                <label className={styles.choiceCard} htmlFor="opt-overlap-trim">
+                  <input
+                    id="opt-overlap-trim"
+                    type="radio"
+                    name="gpxOverlapHandling"
+                    className={styles.choiceInput}
+                    checked={options.overlapHandling === "trim"}
+                    onChange={() => setOverlapHandling("trim")}
+                  />
+                  <span className={styles.choiceText}>
+                    <span className={styles.choiceTitle}>
+                      {t("trimOverlapTitle")}
+                    </span>
+                    <span className={styles.choiceDesc}>
+                      {t("trimOverlapDesc")}
+                    </span>
+                  </span>
+                </label>
+
+                <label className={styles.choiceCard} htmlFor="opt-overlap-keep">
+                  <input
+                    id="opt-overlap-keep"
+                    type="radio"
+                    name="gpxOverlapHandling"
+                    className={styles.choiceInput}
+                    checked={options.overlapHandling === "keep"}
+                    onChange={() => setOverlapHandling("keep")}
+                  />
+                  <span className={styles.choiceText}>
+                    <span className={styles.choiceTitle}>
+                      {t("keepOverlapTitle")}
+                    </span>
+                    <span className={styles.choiceDesc}>
+                      {t("keepOverlapDesc")}
+                    </span>
+                  </span>
+                </label>
+              </fieldset>
+
+              {/* Preserve Extensions */}
+              <fieldset className={styles.optionGroup}>
+                <legend className={styles.optionLegend}>
+                  {t("extensionsLegend")}
+                </legend>
+                <label
+                  className={styles.choiceCard}
+                  htmlFor="opt-preserve-extensions"
+                >
+                  <input
+                    id="opt-preserve-extensions"
+                    type="checkbox"
+                    className={styles.choiceInput}
+                    checked={options.preserveExtensions}
+                    onChange={(event) =>
+                      setOptions((prev) => ({
+                        ...prev,
+                        preserveExtensions: event.target.checked,
+                      }))
+                    }
+                  />
+                  <span className={styles.choiceText}>
+                    <span className={styles.choiceTitle}>
+                      {t("preserveExtensionsTitle")}
+                    </span>
+                    <span className={styles.choiceDesc}>
+                      {t("preserveExtensionsDesc")}
+                    </span>
+                  </span>
+                </label>
+              </fieldset>
+            </div>
+          </div>
+        </details>
       </aside>
     </div>
   );

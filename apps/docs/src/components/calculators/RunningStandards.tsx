@@ -700,7 +700,15 @@ export function RunningStandards({
                     <tr>
                       <th scope="col">{tCommon("tableAgeHeader")}</th>
                       {RUNNING_STANDARDS_TIERS.map((tier) => (
-                        <th key={tier} scope="col">
+                        <th
+                          key={tier}
+                          scope="col"
+                          data-active-tier={
+                            gender === table.key && evaluation?.tier === tier
+                              ? "true"
+                              : undefined
+                          }
+                        >
                           {tierLabels[tier]}
                         </th>
                       ))}
@@ -733,11 +741,23 @@ export function RunningStandards({
                               ) : null}
                             </span>
                           </th>
-                          {RUNNING_STANDARDS_TIERS.map((tier) => (
-                            <td key={tier}>
-                              {formatDurationClock(row.benchmarks[tier])}
-                            </td>
-                          ))}
+                          {RUNNING_STANDARDS_TIERS.map((tier) => {
+                            const isActiveTier =
+                              gender === table.key && evaluation?.tier === tier;
+                            return (
+                              <td
+                                key={tier}
+                                data-active-tier={
+                                  isActiveTier ? "true" : undefined
+                                }
+                                data-active-cell={
+                                  isActive && isActiveTier ? "true" : undefined
+                                }
+                              >
+                                {formatDurationClock(row.benchmarks[tier])}
+                              </td>
+                            );
+                          })}
                         </tr>
                       );
                     })}

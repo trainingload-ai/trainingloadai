@@ -17190,5 +17190,9 @@
     "routePoints": "{points, plural, one {# punto} other {# punti}}",
     "invalidPace": "Inserisci un passo in formato M:SS tra {min} e {max}.",
     "recognizedLocal": "GPX riconosciuto"
+  },
+  "toolIntro": {
+    "expand": "Mostra di più",
+    "collapse": "Mostra meno"
   }
 }

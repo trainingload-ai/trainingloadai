@@ -17190,5 +17190,9 @@
     "routePoints": "{points, plural, one {# point} other {# points}}",
     "invalidPace": "Saisissez une allure au format M:SS entre {min} et {max}.",
     "recognizedLocal": "GPX reconnu"
+  },
+  "toolIntro": {
+    "expand": "Afficher plus",
+    "collapse": "Afficher moins"
   }
 }

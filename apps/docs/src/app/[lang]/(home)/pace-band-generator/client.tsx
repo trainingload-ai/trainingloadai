@@ -3,6 +3,13 @@
 import { type CSSProperties, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { Check, Download, Link2, Printer } from "lucide-react";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
 import { formatClock } from "@/lib/running-pace";
 import {
@@ -95,7 +102,7 @@ export function PaceBandGenerator({ copy }: { copy: ToolCopy }) {
   const [notice, setNotice] = useState<
     "copied" | "fallback" | "downloadError" | null
   >(null);
-  const raceRef = useRef<HTMLSelectElement>(null);
+  const raceRef = useRef<HTMLButtonElement>(null);
   const manual = useRef<HTMLInputElement>(null);
   const { band, errors } = evaluateBand(fields);
   const errorText = {
@@ -187,58 +194,6 @@ export function PaceBandGenerator({ copy }: { copy: ToolCopy }) {
     <>
       <div className={styles.generator}>
         <div className={styles.settings}>
-          <div className={styles.actions}>
-            <Button
-              type="button"
-              size="lg"
-              disabled={!band}
-              onClick={() => window.print()}
-            >
-              <Printer aria-hidden />
-              {copy.print}
-            </Button>
-            <Button
-              type="button"
-              variant="secondary"
-              size="lg"
-              disabled={!band}
-              onClick={() => {
-                try {
-                  downloadStrips(strips, copy);
-                } catch {
-                  setNotice("downloadError");
-                }
-              }}
-            >
-              <Download aria-hidden />
-              {copy.download}
-            </Button>
-            <Button
-              type="button"
-              variant="secondary"
-              size="lg"
-              disabled={!band}
-              onClick={share}
-            >
-              {notice === "copied" ? (
-                <Check aria-hidden />
-              ) : (
-                <Link2 aria-hidden />
-              )}
-              {copy.share}
-            </Button>
-          </div>
-          <p className={styles.hint}>{copy.linkHint}</p>
-          <div role="status">{notice ? copy[notice] : null}</div>
-          {notice === "fallback" && (
-            <input
-              ref={manual}
-              aria-label={copy.fallback}
-              readOnly
-              value={shareUrl()}
-              onFocus={(event) => event.target.select()}
-            />
-          )}
           <form
             aria-label={copy.settings}
             onSubmit={(event) => event.preventDefault()}
@@ -247,43 +202,56 @@ export function PaceBandGenerator({ copy }: { copy: ToolCopy }) {
             <div className={styles.grid}>
               <div className={styles.field}>
                 <label htmlFor="pace-race">{copy.race}</label>
-                <select
-                  id="pace-race"
-                  ref={raceRef}
+                <Select
                   value={fields.race}
-                  onChange={(event) =>
-                    update(
-                      changeRace(
-                        fields,
-                        event.target.value as BandSettings["race"],
-                      ),
-                    )
-                  }
+                  onValueChange={(value) => {
+                    if (!value || value === fields.race) return;
+                    update(changeRace(fields, value as BandSettings["race"]));
+                  }}
                 >
-                  {Object.entries(copy.races).map(([key, label]) => (
-                    <option key={key} value={key}>
-                      {label}
-                    </option>
-                  ))}
-                </select>
+                  <SelectTrigger
+                    id="pace-race"
+                    ref={raceRef}
+                    className="w-full"
+                    aria-label={copy.race}
+                  >
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {Object.entries(copy.races).map(([key, label]) => (
+                      <SelectItem key={key} value={key}>
+                        {label}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
               </div>
               <div className={styles.field}>
                 <label htmlFor="pace-interval">{copy.units}</label>
-                <select
-                  id="pace-interval"
+                <Select
                   value={fields.interval}
-                  onChange={(event) =>
+                  onValueChange={(value) => {
+                    if (!value || value === fields.interval) return;
                     update({
-                      interval: event.target.value as BandSettings["interval"],
-                    })
-                  }
+                      interval: value as BandSettings["interval"],
+                    });
+                  }}
                 >
-                  {Object.entries(copy.intervals).map(([key, label]) => (
-                    <option key={key} value={key}>
-                      {label}
-                    </option>
-                  ))}
-                </select>
+                  <SelectTrigger
+                    id="pace-interval"
+                    className="w-full"
+                    aria-label={copy.units}
+                  >
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {Object.entries(copy.intervals).map(([key, label]) => (
+                      <SelectItem key={key} value={key}>
+                        {label}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
               </div>
               {fields.race === "custom" && field("km", copy.distance)}
               {field("goal", copy.goal, copy.goalHint)}
@@ -353,7 +321,7 @@ export function PaceBandGenerator({ copy }: { copy: ToolCopy }) {
                     [copy.target, band.effectiveGoalSec],
                   ] as const
                 ).map(([label, value]) => (
-                  <div key={label}>
+                  <div key={label} className={styles.timeItem}>
                     <dt>{label}</dt>
                     <dd>{formatClock(value)}</dd>
                   </div>
@@ -363,13 +331,70 @@ export function PaceBandGenerator({ copy }: { copy: ToolCopy }) {
           </div>
         </div>
         <div className={styles.preview}>
-          <h2>{copy.preview}</h2>
-          <p className={styles.hint}>{copy.printHint}</p>
+          <div className={styles.previewTop}>
+            <h2>{copy.preview}</h2>
+            <p className={styles.hint}>{copy.printHint}</p>
+            <div className={styles.actions}>
+              <Button
+                type="button"
+                size="lg"
+                disabled={!band}
+                onClick={() => window.print()}
+              >
+                <Printer aria-hidden />
+                {copy.print}
+              </Button>
+              <Button
+                type="button"
+                variant="secondary"
+                size="lg"
+                disabled={!band}
+                onClick={() => {
+                  try {
+                    downloadStrips(strips, copy);
+                  } catch {
+                    setNotice("downloadError");
+                  }
+                }}
+              >
+                <Download aria-hidden />
+                {copy.download}
+              </Button>
+              <Button
+                type="button"
+                variant="secondary"
+                size="lg"
+                disabled={!band}
+                onClick={share}
+              >
+                {notice === "copied" ? (
+                  <Check aria-hidden />
+                ) : (
+                  <Link2 aria-hidden />
+                )}
+                {copy.share}
+              </Button>
+            </div>
+            <p className={styles.hint}>{copy.linkHint}</p>
+            <div role="status" className={styles.notice}>
+              {notice ? copy[notice] : null}
+            </div>
+            {notice === "fallback" && (
+              <input
+                ref={manual}
+                className={styles.fallbackInput}
+                aria-label={copy.fallback}
+                readOnly
+                value={shareUrl()}
+                onFocus={(event) => event.target.select()}
+              />
+            )}
+          </div>
           {strips.length > 1 && <p className={styles.hint}>{copy.multi}</p>}
           {band ? (
             <BandPreview strips={strips} copy={copy} />
           ) : (
-            <p>{copy.invalid}</p>
+            <p className={styles.hint}>{copy.invalid}</p>
           )}
         </div>
       </div>

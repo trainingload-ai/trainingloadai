@@ -86,7 +86,7 @@ it("restores all 200 markers, offers a copy fallback, then loads a sub target", 
     "2:54:59",
   );
   expect(container.querySelector("input[readonly]")).toBeNull();
-  expect(document.activeElement).toBe(container.querySelector("select"));
+  expect(document.activeElement).toBe(container.querySelector("#pace-race"));
 });
 
 it.each([

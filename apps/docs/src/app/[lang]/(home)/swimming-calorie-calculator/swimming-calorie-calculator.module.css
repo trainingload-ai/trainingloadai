@@ -3,25 +3,6 @@
   min-width: 0;
 }
 
-.calculator input,
-.select {
-  min-height: 2.625rem;
-}
-
-.select {
-  min-width: 0;
-  padding-inline: 0.65rem;
-  border-radius: var(--tl-radius-control);
-  background: var(--card);
-  color: var(--foreground);
-  font-size: 0.9rem;
-}
-
-.select:focus-visible {
-  outline: 2px solid var(--ring);
-  outline-offset: 2px;
-}
-
 @media (max-width: 600px) {
   .calculator [role="tab"] {
     flex: 1;

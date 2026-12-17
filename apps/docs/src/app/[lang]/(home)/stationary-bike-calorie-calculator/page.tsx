@@ -4,6 +4,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { JsonLd } from "@/components/JsonLd";
+import { ToolIntroToggle } from "@/components/ToolIntroToggle";
 import { TrackedLink } from "@/components/TrackedLink";
 import { CalculatorPromo } from "@/components/calculators/app-promo";
 import {
@@ -148,6 +149,10 @@ export default async function StationaryBikeCalorieCalculatorPage({
     locale: "en",
     namespace: "stationaryBikeCalorieCalculator.page",
   });
+  const tIntro = await getTranslations({
+    locale: "en",
+    namespace: "toolIntro",
+  });
 
   const faqs = (tPage.raw("faq.items") as StationaryFaqItem[]) ?? [];
   const relatedTools = (tPage.raw("related.items") as RelatedToolItem[]) ?? [];
@@ -205,22 +210,15 @@ export default async function StationaryBikeCalorieCalculatorPage({
             <span>{tJsonLd("breadcrumb.current")}</span>
           </nav>
           <h1>{h1}</h1>
-          <p>
+          <ToolIntroToggle
+            align="center"
+            expandLabel={tIntro("expand")}
+            collapseLabel={tIntro("collapse")}
+          >
             {tPage("subtitleBefore")}
             <strong>{tPage("subtitleHighlight")}</strong>
             {tPage("subtitleAfter")}
-          </p>
-          <nav
-            className={styles.jumpLinks}
-            aria-label={tPage("jumpLinksLabel")}
-          >
-            <a href="#calculator">{tPage("jumpLinks.calculator")}</a>
-            <a href="#calorie-chart">{tPage("jumpLinks.chart")}</a>
-            <a href="#formulas">{tPage("jumpLinks.formulas")}</a>
-            <a href="#bike-comparison">{tPage("jumpLinks.bikeTypes")}</a>
-            <a href="#printable-chart">{tPage("jumpLinks.printable")}</a>
-            <a href="#faq">{tPage("jumpLinks.faq")}</a>
-          </nav>
+          </ToolIntroToggle>
         </header>
 
         <StationaryBikeCalorieCalculatorClient />

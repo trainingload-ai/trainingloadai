@@ -26695,5 +26695,9 @@
     "routePoints": "{points, plural, one {# point} other {# points}}",
     "invalidPace": "Enter a pace as M:SS between {min} and {max}.",
     "recognizedLocal": "GPX recognized"
+  },
+  "toolIntro": {
+    "expand": "Read more",
+    "collapse": "Show less"
   }
 }
