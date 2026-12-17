@@ -154,7 +154,7 @@ it.each(expected)(
     });
     expect(meta.robots).toMatchObject({ index: lang !== "de", follow: true });
     expect(doc.querySelector("h1")?.textContent).toBe(spec.h1);
-    expect(doc.querySelector("h1 + p")?.textContent).toBe(spec.subtitle);
+    expect(doc.querySelector("header p")?.textContent).toBe(spec.subtitle);
     expect(anchor).toBe(spec.anchor);
     const all = [
       ...page.faq,
