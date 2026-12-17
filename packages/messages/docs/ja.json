@@ -12862,7 +12862,8 @@
         "reset": "リセット",
         "exportJson": "JSONを書き出す",
         "exportCsv": "このグループをCSVで書き出す",
-        "loadMore": "さらに100件表示"
+        "loadMore": "さらに100件表示",
+        "trySample": "サンプル FIT を試す"
       },
       "errors": {
         "noFile": "先にFITファイルを選択してください。",
@@ -12873,12 +12874,12 @@
         "worker": "このブラウザではローカルファイルリーダーを開始できません。最新版のChrome、Safari、Edge、Firefoxをお試しください。"
       },
       "privacy": {
-        "title": "端末内で処理。アップロードなし。通信なし。",
-        "body": "FITファイルの読み取りと解析はすべてこの端末内で行われます。位置情報、健康データ、メッセージ、端末識別子が外部へ送信されることはありません。"
+        "title": "100% ローカル解析・アップロード不要",
+        "body": ".fit ファイルはこのブラウザ内のみで読み取り・デコードされます。軌跡、健康データ、メッセージ、デバイス識別子が端末外へ送信されることはありません。"
       },
       "limitations": {
-        "title": "端末内で可視化、オンライン地図タイルは不使用",
-        "body": "3DルートとRecordグラフはこの端末内で生成されます。ルートは地理的な原点を持たないローカル座標を使用し、外部の地図タイルを読み込みません。"
+        "title": "3D 地形・チャート・ポスターをローカル描画",
+        "body": "3D 地形、チャート、ポスターはすべてローカルで描画されます。公開標高タイルは粗い領域単位で任意取得し、オフライン時は自動フォールバックします。"
       },
       "empty": {
         "title": ".fitファイルをドロップして開始",
@@ -16772,6 +16773,97 @@
       "CYCLING": "バイク",
       "SWIM": "スイム",
       "STRETCHING": "モビリティ"
+    }
+  },
+  "routeTerrainStudio": {
+    "unavailable": "3D 地形スタジオを表示するには GPS 座標データが必要です。",
+    "themes": {
+      "animeCel": "インディゴ地形",
+      "mangaInk": "モノクロ墨線"
+    },
+    "metrics": {
+      "route": "ルート",
+      "pace": "ペース",
+      "heartRate": "心拍数",
+      "power": "パワー",
+      "grade": "勾配"
+    },
+    "controls": {
+      "themeLabel": "スタイル",
+      "viewModeLabel": "2D / 3D 視点切替",
+      "view3d": "3D 斜視",
+      "view2d": "2D 真上",
+      "colorByLabel": "カラー表示",
+      "reliefLabel": "垂直強調",
+      "resetView": "視点をリセット",
+      "exportPoster": "ポスター作成"
+    },
+    "sidebar": {
+      "movingTime": "移動時間",
+      "highPoint": "最高標高",
+      "climbsTitle": "主な登坂",
+      "steepest": "最急勾配",
+      "privacyHint": "ドラッグで地形を回転、標高プロファイル操作で位置を連動表示。ファイルはブラウザ内で処理されます。"
+    },
+    "canvas": {
+      "interactiveLabel": "インタラクティブ 3D 地形ルートビュー。ドラッグで回転、スクロールで拡大縮小できます。",
+      "webglUnavailable": "このブラウザ環境では WebGL を利用できません。ハードウェアアクセラレーションを有効にしてください。",
+      "terrainLoading": "DEM 読込中",
+      "terrainDemBadge": "Terrarium DEM",
+      "terrainFallbackBadge": "ローカル格子",
+      "exaggerationBadge": "垂直 ×{scale}"
+    },
+    "legend": {
+      "slow": "遅い",
+      "fast": "速い",
+      "low": "低",
+      "high": "高",
+      "downhill": "下り",
+      "steep": "登り",
+      "uniform": "一定",
+      "unavailable": "データなし"
+    },
+    "markers": {
+      "startFinish": "発着点",
+      "summit": "最高地点"
+    },
+    "profile": {
+      "title": "標高",
+      "sliderAriaLabel": "標高プロファイルに沿ってルート位置を操作",
+      "overlayLabel": "オーバーレイ",
+      "overlayNone": "オフ",
+      "overlayHeartRate": "心拍",
+      "overlayPace": "ペース",
+      "readoutGrade": "勾配"
+    },
+    "poster": {
+      "modalTitle": "ルートポスターを書き出す",
+      "closeLabel": "ポスター作成モーダルを閉じる",
+      "themeLabel": "ポスタースタイル",
+      "aspectLabel": "アスペクト比",
+      "aspect16x9": "横長",
+      "aspect4x5": "縦長投稿",
+      "aspect9x16": "ストーリーズ",
+      "privacyTrimLabel": "プライバシー保護トリム",
+      "privacyTrimValue": "前後各 {meters} m 非表示",
+      "privacyTrimHint": "元ファイルを変更せず、発着地点付近を非表示にします。",
+      "titleLabel": "タイトル",
+      "titlePlaceholder": "アルパイン・トレイル",
+      "subtitleLabel": "サブタイトル",
+      "subtitlePlaceholder": "種目・場所または日付",
+      "statsLabel": "サマリー指標",
+      "statsLimitHint": "最大 4 項目",
+      "statDistance": "距離",
+      "statAscent": "獲得標高",
+      "statAvgPace": "平均ペース",
+      "statAvgHeartRate": "平均心拍",
+      "statAvgPower": "平均パワー",
+      "eyebrow": "TRAININGLOAD.AI",
+      "elevationScale": "垂直強調 ×{scale}",
+      "footerText": "ローカル生成 · trainingload.ai",
+      "downloadButton": "PNG をダウンロード ({width}×{height})",
+      "downloadingButton": "高解像度 PNG を生成中…",
+      "previewAlt": "ルートポスターのライブプレビュー"
     }
   },
   "gpxToFit": {

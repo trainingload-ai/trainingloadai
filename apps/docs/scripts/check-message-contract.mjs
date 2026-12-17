@@ -127,6 +127,12 @@ collectStrings(
   "fileInspection",
   functionalFileCopyPaths,
 );
+collectStrings(
+  englishMessages.routeTerrainStudio,
+  "routeTerrainStudio",
+  functionalFileCopyPaths,
+);
+toolCopyPaths.push({ path: "fitFileViewer.page.buttons.trySample" });
 for (const key of [
   "recordingAlt",
   "planAlt",

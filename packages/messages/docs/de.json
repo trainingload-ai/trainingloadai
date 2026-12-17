@@ -13209,7 +13209,8 @@
         "reset": "Zurücksetzen",
         "exportJson": "JSON exportieren",
         "exportCsv": "Gruppe als CSV exportieren",
-        "loadMore": "Weitere 100 anzeigen"
+        "loadMore": "Weitere 100 anzeigen",
+        "trySample": "Beispiel-FIT testen"
       },
       "errors": {
         "noFile": "Wähle zuerst eine FIT-Datei aus.",
@@ -13220,12 +13221,12 @@
         "worker": "Dieser Browser konnte den lokalen Dateileser nicht starten. Verwende eine aktuelle Version von Chrome, Safari, Edge oder Firefox."
       },
       "privacy": {
-        "title": "Läuft lokal. Kein Upload. Kein Netzwerk.",
-        "body": "Die FIT-Datei wird vollständig auf diesem Gerät gelesen und dekodiert. Standort-, Gesundheits- und Nachrichtendaten sowie Gerätekennungen verlassen dein Gerät nicht."
+        "title": "100 % lokales FIT-Parsing – kein Upload",
+        "body": "Deine .fit-Datei wird vollständig lokal im Browser gelesen und dekodiert. Routen, Gesundheitsdaten, Nachrichten und Geräte-IDs verlassen dein Gerät nie."
       },
       "limitations": {
-        "title": "Lokale Visualisierungen ohne Online-Kartenkacheln",
-        "body": "Die 3D-Route und die Record-Diagramme werden auf diesem Gerät erzeugt. Die Route verwendet lokale Koordinaten ohne geografischen Ursprung und lädt keine Kartenkacheln von Drittanbietern."
+        "title": "Lokales 3D-Gelände-, Diagramm- & Poster-Rendering",
+        "body": "3D-Gelände, Diagramme und Poster werden lokal gerendert. Optionale Höhendaten-Kacheln laden grob nach Region mit lokalem Fallback."
       },
       "empty": {
         "title": ".fit-Datei ablegen, um zu beginnen",
@@ -17083,6 +17084,97 @@
         "restHr": "Diese Ruheherzfrequenz liegt außerhalb des üblichen Bereichs für Erwachsene. Überprüfe die Messung, bevor du das Ergebnis nutzt.",
         "reserve": "Für die Karvonen-Methode muss die maximale Herzfrequenz höher sein als die Ruheherzfrequenz."
       }
+    }
+  },
+  "routeTerrainStudio": {
+    "unavailable": "Für das 3D-Geländestudio sind GPS-Trackkoordinaten erforderlich.",
+    "themes": {
+      "animeCel": "Indigo-Relief",
+      "mangaInk": "Monochrom-Tusche"
+    },
+    "metrics": {
+      "route": "Route",
+      "pace": "Pace",
+      "heartRate": "Herzfrequenz",
+      "power": "Leistung",
+      "grade": "Steigung"
+    },
+    "controls": {
+      "themeLabel": "Stil",
+      "viewModeLabel": "2D / 3D Ansicht wechseln",
+      "view3d": "3D Schräg",
+      "view2d": "2D Draufsicht",
+      "colorByLabel": "Färbung",
+      "reliefLabel": "Überhöhung",
+      "resetView": "Ansicht zurücksetzen",
+      "exportPoster": "Poster erstellen"
+    },
+    "sidebar": {
+      "movingTime": "Bewegungszeit",
+      "highPoint": "Höchster Punkt",
+      "climbsTitle": "Anstiege",
+      "steepest": "Steilster",
+      "privacyHint": "Ziehen zum Drehen. Im Profil wischen, um die Position zu bewegen. Deine Datei bleibt lokal im Browser."
+    },
+    "canvas": {
+      "interactiveLabel": "Interaktive 3D-Geländeroute. Ziehen zum Drehen, Scrollen zum Zoomen.",
+      "webglUnavailable": "WebGL ist in dieser Browsersitzung nicht verfügbar. Aktiviere die Hardwarebeschleunigung.",
+      "terrainLoading": "Lade DEM",
+      "terrainDemBadge": "Terrarium DEM",
+      "terrainFallbackBadge": "Lokales Raster",
+      "exaggerationBadge": "Vertikal ×{scale}"
+    },
+    "legend": {
+      "slow": "Langsam",
+      "fast": "Schnell",
+      "low": "Niedrig",
+      "high": "Hoch",
+      "downhill": "Abfahrt",
+      "steep": "Anstieg",
+      "uniform": "Gleichmäßig",
+      "unavailable": "Wert nicht verfügbar"
+    },
+    "markers": {
+      "startFinish": "Start / Ziel",
+      "summit": "Gipfel"
+    },
+    "profile": {
+      "title": "Höhe",
+      "sliderAriaLabel": "Routenposition entlang des Höhenprofils wählen",
+      "overlayLabel": "Overlay",
+      "overlayNone": "Aus",
+      "overlayHeartRate": "HF",
+      "overlayPace": "Pace",
+      "readoutGrade": "Steigung"
+    },
+    "poster": {
+      "modalTitle": "Routenposter exportieren",
+      "closeLabel": "Poster-Export schließen",
+      "themeLabel": "Poster-Stil",
+      "aspectLabel": "Seitenverhältnis",
+      "aspect16x9": "Querformat",
+      "aspect4x5": "Hochformat",
+      "aspect9x16": "Stories",
+      "privacyTrimLabel": "Privatsphäre-Beschnitt",
+      "privacyTrimValue": "{meters} m je Ende",
+      "privacyTrimHint": "Verbirgt Start- und Zielumgebung, ohne die Originaldatei zu verändern.",
+      "titleLabel": "Postertitel",
+      "titlePlaceholder": "Alpen-Traillauf",
+      "subtitleLabel": "Untertitel",
+      "subtitlePlaceholder": "Sportart · Ort oder Datum",
+      "statsLabel": "Kennzahlen",
+      "statsLimitHint": "Bis zu 4",
+      "statDistance": "Distanz",
+      "statAscent": "Höhenmeter",
+      "statAvgPace": "Ø Pace",
+      "statAvgHeartRate": "Ø HF",
+      "statAvgPower": "Ø Leistung",
+      "eyebrow": "TRAININGLOAD.AI",
+      "elevationScale": "Überhöhung ×{scale}",
+      "footerText": "Lokal gerendert · trainingload.ai",
+      "downloadButton": "PNG herunterladen ({width}×{height})",
+      "downloadingButton": "Hochauflösendes PNG wird gerendert…",
+      "previewAlt": "Live-Vorschau des exportierten Routenposters"
     }
   },
   "gpxToFit": {

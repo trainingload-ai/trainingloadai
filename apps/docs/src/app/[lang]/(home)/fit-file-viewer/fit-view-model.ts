@@ -52,6 +52,8 @@ export type FitFileSummary = {
   elapsedSeconds: number | null;
   timerSeconds: number | null;
   distanceMeters: number | null;
+  totalAscentMeters?: number | null;
+  averageSpeedMps?: number | null;
   calories: number | null;
   averageHeartRate: number | null;
   maxHeartRate: number | null;
@@ -76,9 +78,16 @@ export type FitDiagnostics = {
 export type FitRoutePoint = {
   xM: number;
   zM: number;
+  lat?: number;
+  lon?: number;
   altitudeM?: number;
   distanceM?: number;
   speedMps?: number;
+  heartRateBpm?: number;
+  powerW?: number;
+  cadenceRpm?: number;
+  gradePct?: number;
+  timestampMs?: number;
 };
 
 export type FitRecordTrendPoint = {

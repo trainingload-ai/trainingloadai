@@ -29,6 +29,9 @@ describe("site security headers", () => {
     expect(csp).toContain("worker-src 'self' blob:");
     expect(csp).toContain("https://www.googletagmanager.com");
     expect(csp).toContain("https://api.trainingload.ai");
+    expect(csp).toContain(
+      "https://s3.amazonaws.com/elevation-tiles-prod/terrarium/",
+    );
     expect(csp).toContain("https://*.posthog.com");
     expect(csp).not.toContain("sentry.io");
     expect(csp).not.toContain("clarity.ms");
