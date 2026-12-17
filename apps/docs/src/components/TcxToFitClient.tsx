@@ -17,6 +17,7 @@ import {
   Mountain,
   RotateCcw,
   Route,
+  ShieldCheck,
   SlidersHorizontal,
   Sparkles,
   Timer,
@@ -107,9 +108,9 @@ function TopographicTcxBanner({
 }) {
   const atmosphereMask = {
     maskImage:
-      "linear-gradient(to bottom, transparent 0%, black 14%, black 56%, transparent 100%)",
+      "linear-gradient(to bottom, transparent 0%, black 16%, black 54%, transparent 100%)",
     WebkitMaskImage:
-      "linear-gradient(to bottom, transparent 0%, black 14%, black 56%, transparent 100%)",
+      "linear-gradient(to bottom, transparent 0%, black 16%, black 54%, transparent 100%)",
   } as const;
 
   return (
@@ -135,17 +136,21 @@ function TopographicTcxBanner({
             <path d="M-80 310 C 30 245, 85 138, 175 90 C 260 44, 330 78, 365 152 C 400 226, 345 322, 250 370" />
             <path d="M-100 278 C 5 208, 65 104, 165 54 C 265 4, 355 46, 398 134 C 440 222, 380 332, 275 390" />
             <path d="M-60 338 C 52 280, 108 178, 188 132 C 258 92, 308 122, 332 180 C 355 238, 312 316, 225 356" />
+            <path d="M-30 362 C 75 312, 134 218, 200 178 C 255 146, 286 168, 300 214 C 314 258, 276 314, 200 345" />
+            <path d="M12 378 C 98 340, 158 258, 212 226 C 250 204, 266 220, 270 250 C 274 282, 244 318, 184 342" />
             <path d="M1070 382 C 1020 288, 1065 166, 1155 104 C 1245 42, 1365 66, 1490 144" />
             <path d="M1030 398 C 975 290, 1025 152, 1130 78 C 1235 4, 1375 32, 1515 120" />
             <path d="M1112 368 C 1068 286, 1106 186, 1184 134 C 1262 84, 1365 104, 1475 174" />
+            <path d="M1156 356 C 1118 288, 1148 210, 1212 168 C 1276 126, 1362 142, 1456 202" />
+            <path d="M1204 346 C 1172 294, 1196 234, 1244 202 C 1292 170, 1358 184, 1435 232" />
           </g>
         </svg>
       </div>
 
-      <div className="relative z-10 mx-auto max-w-[1132px] px-4 pt-5 pb-4 text-center sm:px-6 sm:pt-9 sm:pb-7">
+      <div className="relative z-10 mx-auto max-w-[1132px] px-4 pt-4 pb-3 text-center sm:px-6 sm:pt-10 sm:pb-7">
         <nav
           aria-label="Breadcrumb"
-          className="mb-3 flex flex-wrap items-center justify-center gap-1.5 text-caption font-medium text-muted-foreground sm:mb-4"
+          className="mb-2.5 flex flex-wrap items-center justify-center gap-1.5 text-caption font-medium text-muted-foreground sm:mb-4"
         >
           <Link
             href={withLocalePath(lang, "/tools")}
@@ -172,15 +177,15 @@ function TopographicTcxBanner({
           {badge}
         </div>
 
-        <h1 className="mt-3 font-display text-3xl font-bold tracking-tight text-balance text-foreground sm:mt-4 sm:text-5xl">
+        <h1 className="mt-2.5 font-display text-3xl font-bold tracking-tight text-balance text-foreground sm:mt-4 sm:text-5xl">
           {title}
         </h1>
 
-        <p className="mx-auto mt-2.5 max-w-2xl text-sm leading-6 text-pretty text-muted-foreground sm:mt-3.5 sm:text-base sm:leading-7">
+        <p className="mx-auto mt-2 max-w-2xl text-sm leading-6 text-pretty text-muted-foreground sm:mt-3.5 sm:text-base sm:leading-7">
           {subtitle}
         </p>
 
-        <p className="mt-2 text-caption text-muted-foreground sm:mt-3">
+        <p className="mt-1.5 text-caption text-muted-foreground sm:mt-3">
           {ecosystemHint}
         </p>
       </div>
@@ -199,16 +204,14 @@ function KpiTile({
 }) {
   return (
     <div className="min-w-0 rounded-card bg-surface p-3.5 sm:p-4">
-      <div className="flex items-center gap-2 text-caption text-muted-foreground">
-        <span
+      <div className="flex items-center gap-1.5 text-caption text-muted-foreground">
+        <Icon
           aria-hidden="true"
-          className="grid size-6 shrink-0 place-items-center rounded-compact bg-brand-soft text-brand-text"
-        >
-          <Icon className="size-3.5" />
-        </span>
-        <span className="truncate">{label}</span>
+          className="size-3.5 shrink-0 text-muted-foreground"
+        />
+        <span className="min-w-0 leading-4">{label}</span>
       </div>
-      <div className="mt-2.5 truncate font-display text-xl font-semibold tracking-tight tabular-nums text-foreground sm:text-2xl">
+      <div className="mt-2 font-display text-lg font-semibold tracking-tight tabular-nums text-foreground sm:mt-2.5 sm:text-2xl">
         {value}
       </div>
     </div>
@@ -604,7 +607,7 @@ export function TcxToFitClient({
                 if (dropped) void handleIncomingFile(dropped, "drop");
               }}
               className={cn(
-                "space-y-5 rounded-surface p-5 transition-colors sm:p-7",
+                "space-y-4 rounded-surface p-4 transition-colors sm:space-y-5 sm:p-7",
                 isDragging
                   ? "bg-brand-soft ring-2 ring-brand"
                   : "bg-card shadow-card",
@@ -614,53 +617,144 @@ export function TcxToFitClient({
               <div
                 role="status"
                 aria-live="polite"
-                className="flex flex-wrap items-start justify-between gap-3"
+                className="flex min-w-0 items-start gap-3"
               >
-                <div className="flex min-w-0 items-start gap-3">
-                  <span
-                    aria-hidden="true"
-                    className="grid size-10 shrink-0 place-items-center rounded-control bg-brand-soft text-brand-text"
-                  >
-                    <CheckCircle2 className="size-5" />
-                  </span>
-                  <div className="min-w-0">
-                    <p className="text-subheading font-semibold text-foreground">
-                      {t("readyTitle")}
-                    </p>
-                    <p className="mt-0.5 truncate font-mono text-caption tabular-nums text-muted-foreground">
-                      {t("readySubtitle", {
-                        filename: completed.outputFilename,
-                        size: formatFitFileSize(
-                          completed.result.bytes.byteLength,
-                        ),
-                      })}
-                    </p>
-                  </div>
-                </div>
-
-                <div className="flex flex-wrap items-center gap-2">
-                  {completed.result.summary.usedSyntheticTimestamps &&
-                  completed.result.summary.flatPaceSecPerKm ? (
-                    <span className="inline-flex items-center gap-1.5 rounded-badge bg-brand-soft px-2.5 py-1 text-caption font-medium text-brand-text">
-                      <Clock aria-hidden="true" className="size-3.5 shrink-0" />
-                      {t("syntheticNotice", {
-                        pace: formatPaceClock(
-                          completed.result.summary.flatPaceSecPerKm,
-                        ),
-                      })}
-                    </span>
-                  ) : null}
-                  {cleanedCount > 0 ? (
-                    <span className="inline-flex items-center gap-1.5 rounded-badge bg-surface px-2.5 py-1 text-caption font-medium text-muted-foreground">
-                      <Sparkles
-                        aria-hidden="true"
-                        className="size-3.5 shrink-0 text-brand-text"
-                      />
-                      {t("cleanedNotice", { count: cleanedCount })}
-                    </span>
-                  ) : null}
+                <span
+                  aria-hidden="true"
+                  className="grid size-9 shrink-0 place-items-center rounded-control bg-brand-soft text-brand-text sm:size-10"
+                >
+                  <CheckCircle2 className="size-5" />
+                </span>
+                <div className="min-w-0">
+                  <p className="text-subheading font-semibold text-foreground">
+                    {t("readyTitle")}
+                  </p>
+                  <p className="mt-0.5 font-mono text-caption tabular-nums wrap-break-word text-muted-foreground">
+                    {t("readySubtitle", {
+                      filename: completed.outputFilename,
+                      size: formatFitFileSize(
+                        completed.result.bytes.byteLength,
+                      ),
+                    })}
+                  </p>
                 </div>
               </div>
+
+              {/* Primary / Secondary Actions pinned at top of result card */}
+              <div className="flex flex-col gap-2.5 sm:flex-row sm:flex-wrap sm:items-center">
+                <button
+                  type="button"
+                  data-testid="download-fit-button"
+                  onClick={handleDownloadFit}
+                  className="inline-flex min-h-11 items-center justify-center gap-2 rounded-control bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                >
+                  <Download aria-hidden="true" className="size-4 shrink-0" />
+                  <span>{t("actions.downloadFit")}</span>
+                  <span className="font-mono text-xs font-normal opacity-80 tabular-nums">
+                    ({formatFitFileSize(completed.result.bytes.byteLength)})
+                  </span>
+                </button>
+
+                <button
+                  type="button"
+                  data-testid="preview-3d-viewer-button"
+                  disabled={isOpeningViewer}
+                  onClick={handlePreview3d}
+                  className="inline-flex min-h-11 items-center justify-center gap-2 rounded-control bg-muted px-4 py-2.5 text-sm font-semibold text-foreground transition-colors hover:bg-surface-pressed focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:pointer-events-none disabled:opacity-60"
+                >
+                  {isOpeningViewer ? (
+                    <Loader2
+                      aria-hidden="true"
+                      className="size-4 shrink-0 animate-spin motion-reduce:animate-none"
+                    />
+                  ) : (
+                    <Mountain
+                      aria-hidden="true"
+                      className="size-4 shrink-0 text-muted-foreground"
+                    />
+                  )}
+                  <span>
+                    {isOpeningViewer
+                      ? t("actions.openingViewer")
+                      : t("actions.preview3d")}
+                  </span>
+                  <ArrowRight
+                    aria-hidden="true"
+                    className="size-4 shrink-0 text-muted-foreground"
+                  />
+                </button>
+
+                <div className="flex flex-wrap items-center gap-1 sm:ml-auto">
+                  {completed.result.summary.usedSyntheticTimestamps &&
+                  completed.parsed.hasGps ? (
+                    <button
+                      type="button"
+                      onClick={handleAdjustTimelessPace}
+                      className="inline-flex min-h-9 items-center justify-center gap-1.5 rounded-control px-3 py-1.5 text-caption font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                    >
+                      <SlidersHorizontal
+                        aria-hidden="true"
+                        className="size-3.5 shrink-0"
+                      />
+                      {t("actions.adjustPace")}
+                    </button>
+                  ) : null}
+
+                  <button
+                    type="button"
+                    data-testid="convert-another-button"
+                    onClick={resetAll}
+                    className="inline-flex min-h-9 items-center justify-center gap-1.5 rounded-control px-3 py-1.5 text-caption font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                  >
+                    <RotateCcw
+                      aria-hidden="true"
+                      className="size-3.5 shrink-0"
+                    />
+                    {t("actions.convertAnother")}
+                  </button>
+                </div>
+              </div>
+
+              {/* Soft semantic notice banners (borderless) */}
+              {(completed.result.summary.usedSyntheticTimestamps &&
+                completed.result.summary.flatPaceSecPerKm) ||
+              cleanedCount > 0 ? (
+                <div className="space-y-2">
+                  {completed.result.summary.usedSyntheticTimestamps &&
+                  completed.result.summary.flatPaceSecPerKm ? (
+                    <div
+                      data-testid="synthetic-timestamps-notice"
+                      className="flex items-start gap-2.5 rounded-card bg-warning-soft px-3.5 py-2.5 text-caption leading-5 font-medium text-foreground"
+                    >
+                      <Clock
+                        aria-hidden="true"
+                        className="mt-0.5 size-4 shrink-0 text-warning"
+                      />
+                      <span>
+                        {t("syntheticNotice", {
+                          pace: formatPaceClock(
+                            completed.result.summary.flatPaceSecPerKm,
+                          ),
+                        })}
+                      </span>
+                    </div>
+                  ) : null}
+                  {cleanedCount > 0 ? (
+                    <div
+                      data-testid="cleaned-entries-notice"
+                      className="flex items-start gap-2.5 rounded-card bg-info-soft px-3.5 py-2.5 text-caption leading-5 font-medium text-foreground"
+                    >
+                      <Sparkles
+                        aria-hidden="true"
+                        className="mt-0.5 size-4 shrink-0 text-info"
+                      />
+                      <span>
+                        {t("cleanedNotice", { count: cleanedCount })}
+                      </span>
+                    </div>
+                  ) : null}
+                </div>
+              ) : null}
 
               {/* Top KPI Bento Tiles (omits Ascent completely if absent) */}
               <div
@@ -699,7 +793,7 @@ export function TcxToFitClient({
                 ) : null}
               </div>
 
-              {/* Preserved Data Integrity Chips */}
+              {/* Preserved Data Integrity Chips (restrained neutral pills) */}
               {preservedChips.length > 0 ? (
                 <ul
                   role="list"
@@ -709,92 +803,17 @@ export function TcxToFitClient({
                   {preservedChips.map((chip) => (
                     <li
                       key={chip}
-                      className="inline-flex items-center gap-1.5 rounded-badge bg-surface px-3 py-1 text-caption font-medium tabular-nums text-foreground"
+                      className="inline-flex items-center gap-1.5 rounded-badge bg-muted px-3 py-1 text-caption font-medium tabular-nums text-foreground"
                     >
                       <Check
                         aria-hidden="true"
-                        className="size-3.5 shrink-0 text-brand-text"
+                        className="size-3.5 shrink-0 text-muted-foreground"
                       />
                       <span>{chip}</span>
                     </li>
                   ))}
                 </ul>
               ) : null}
-
-              {/* Primary / Secondary / Tertiary Actions */}
-              <div className="flex flex-col gap-2.5 pt-1 sm:flex-row sm:flex-wrap sm:items-center">
-                <button
-                  type="button"
-                  data-testid="download-fit-button"
-                  onClick={handleDownloadFit}
-                  className="inline-flex min-h-11 items-center justify-center gap-2 rounded-control bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-                >
-                  <Download aria-hidden="true" className="size-4 shrink-0" />
-                  <span>{t("actions.downloadFit")}</span>
-                  <span className="hidden font-mono text-xs font-normal opacity-80 sm:inline tabular-nums">
-                    ({formatFitFileSize(completed.result.bytes.byteLength)})
-                  </span>
-                </button>
-
-                <button
-                  type="button"
-                  data-testid="preview-3d-viewer-button"
-                  disabled={isOpeningViewer}
-                  onClick={handlePreview3d}
-                  className="inline-flex min-h-11 items-center justify-center gap-2 rounded-control bg-muted px-4 py-2.5 text-sm font-semibold text-foreground transition-colors hover:bg-surface-pressed focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:pointer-events-none disabled:opacity-60"
-                >
-                  {isOpeningViewer ? (
-                    <Loader2
-                      aria-hidden="true"
-                      className="size-4 shrink-0 animate-spin motion-reduce:animate-none"
-                    />
-                  ) : (
-                    <Mountain
-                      aria-hidden="true"
-                      className="size-4 shrink-0 text-brand-text"
-                    />
-                  )}
-                  <span>
-                    {isOpeningViewer
-                      ? t("actions.openingViewer")
-                      : t("actions.preview3d")}
-                  </span>
-                  <ArrowRight
-                    aria-hidden="true"
-                    className="size-4 shrink-0 text-muted-foreground"
-                  />
-                </button>
-
-                <div className="flex flex-wrap items-center gap-1 sm:ml-auto">
-                  {completed.result.summary.usedSyntheticTimestamps &&
-                  completed.parsed.hasGps ? (
-                    <button
-                      type="button"
-                      onClick={handleAdjustTimelessPace}
-                      className="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-control px-3 py-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-                    >
-                      <SlidersHorizontal
-                        aria-hidden="true"
-                        className="size-3.5 shrink-0"
-                      />
-                      {t("actions.adjustPace")}
-                    </button>
-                  ) : null}
-
-                  <button
-                    type="button"
-                    data-testid="convert-another-button"
-                    onClick={resetAll}
-                    className="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-control px-3 py-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-                  >
-                    <RotateCcw
-                      aria-hidden="true"
-                      className="size-3.5 shrink-0"
-                    />
-                    {t("actions.convertAnother")}
-                  </button>
-                </div>
-              </div>
 
               {/* Restrained Trainingload.ai training analysis link */}
               <div className="flex flex-wrap items-center justify-between gap-2 rounded-card bg-surface px-4 py-3 text-caption">
@@ -808,8 +827,73 @@ export function TcxToFitClient({
                 </a>
               </div>
             </div>
+          ) : pendingTimeless && timelessPaceTarget ? (
+            /* Timeless TCX Confirmation + Grade-Adjusted Flat Pace Selector */
+            <div
+              onDragOver={(event) => {
+                event.preventDefault();
+                setIsDragging(true);
+              }}
+              onDragLeave={(event) => {
+                if (
+                  !event.currentTarget.contains(
+                    event.relatedTarget as Node | null,
+                  )
+                ) {
+                  setIsDragging(false);
+                }
+              }}
+              onDrop={(event) => {
+                event.preventDefault();
+                setIsDragging(false);
+                const dropped = event.dataTransfer.files?.[0];
+                if (dropped) void handleIncomingFile(dropped, "drop");
+              }}
+              className={cn(
+                "space-y-4 rounded-surface p-4 transition-colors sm:p-6",
+                isDragging
+                  ? "bg-brand-soft ring-2 ring-brand"
+                  : "bg-card shadow-card",
+              )}
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="min-w-0 font-mono text-caption font-medium wrap-break-word text-foreground">
+                  {pendingTimeless.file.name}
+                </p>
+                <button
+                  type="button"
+                  onClick={resetAll}
+                  className="inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-control px-2.5 text-caption font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                >
+                  <RotateCcw aria-hidden="true" className="size-3.5" />
+                  {t("actions.convertAnother")}
+                </button>
+              </div>
+
+              <TimelessGpxPacePanel
+                copy={timelessCopy}
+                parsed={timelessPaceTarget}
+                flatPaceSecPerKm={flatPaceSecPerKm}
+                onFlatPaceChange={setFlatPaceSecPerKm}
+                onPaceValidityChange={setPaceInvalid}
+                className="bg-surface p-4 sm:p-5"
+              />
+
+              <div className="flex justify-end">
+                <button
+                  type="button"
+                  data-testid="timeless-convert-button"
+                  disabled={paceInvalid}
+                  onClick={handleTimelessConvert}
+                  className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-control bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:pointer-events-none disabled:opacity-50 sm:w-auto"
+                >
+                  <Download aria-hidden="true" className="size-4" />
+                  {ui.convertTo}
+                </button>
+              </div>
+            </div>
           ) : (
-            <div className="space-y-4">
+            <div className="space-y-5">
               <div
                 data-slot="file-dropzone"
                 data-dragging={isDragging}
@@ -845,7 +929,7 @@ export function TcxToFitClient({
                     : "bg-card shadow-card",
                 )}
               >
-                <div className="flex flex-col items-center justify-center px-5 py-7 text-center sm:px-10 sm:py-11">
+                <div className="flex flex-col items-center justify-center px-4 py-6 text-center sm:px-10 sm:py-12">
                   <div className="grid size-11 place-items-center rounded-full bg-brand-soft text-brand-text sm:size-12">
                     {isProcessing ? (
                       <Loader2
@@ -864,19 +948,19 @@ export function TcxToFitClient({
                       </p>
                       <progress
                         aria-label={t("convertingFile")}
-                        className="h-1.5 w-44 overflow-hidden rounded-full accent-brand"
+                        className="w-44 accent-brand"
                       />
                     </div>
                   ) : (
                     <>
-                      <div className="mt-4 flex flex-wrap items-center justify-center gap-2.5 sm:mt-5 sm:gap-3">
+                      <div className="mt-4 flex flex-wrap items-center justify-center gap-2 sm:mt-5 sm:gap-3">
                         <button
                           type="button"
                           aria-describedby={supportedId}
                           onClick={openPicker}
-                          className="inline-flex min-h-10 items-center justify-center gap-2 rounded-control bg-primary px-5 py-2 text-sm font-semibold text-primary-foreground transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                          className="inline-flex h-10 items-center justify-center gap-2 rounded-control bg-primary px-3.5 text-sm font-semibold text-primary-foreground transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring sm:px-5"
                         >
-                          <Upload aria-hidden="true" className="size-4" />
+                          <Upload aria-hidden="true" className="size-4 shrink-0" />
                           {ui.pickStrong}
                         </button>
 
@@ -884,11 +968,11 @@ export function TcxToFitClient({
                           type="button"
                           data-testid="try-sample-tcx-button"
                           onClick={handleTrySample}
-                          className="inline-flex min-h-10 items-center justify-center gap-2 rounded-control bg-muted px-4 py-2 text-sm font-medium text-foreground transition-colors hover:bg-surface-pressed focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                          className="inline-flex h-10 items-center justify-center gap-2 rounded-control bg-muted px-3.5 text-sm font-medium text-foreground transition-colors hover:bg-surface-pressed focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring sm:px-4"
                         >
                           <FileCode2
                             aria-hidden="true"
-                            className="size-4 text-muted-foreground"
+                            className="size-4 shrink-0 text-muted-foreground"
                           />
                           {t("trySample")}
                         </button>
@@ -907,17 +991,27 @@ export function TcxToFitClient({
                     </>
                   )}
 
-                  {/* Smart Wrong-Format Redirect Banner */}
+                  {/* Smart Wrong-Format Redirect Banner (soft semantic fill, borderless) */}
                   {wrongFormat ? (
                     <div
                       role="alert"
                       data-testid={`wrong-format-${wrongFormat.kind}`}
-                      className="mt-5 flex w-full max-w-xl flex-col gap-3 rounded-card bg-surface p-4 text-left sm:flex-row sm:items-center sm:justify-between"
+                      className={cn(
+                        "mt-5 flex w-full max-w-xl flex-col gap-3 rounded-card p-4 text-left sm:flex-row sm:items-center sm:justify-between",
+                        wrongFormat.kind === "gpx"
+                          ? "bg-warning-soft"
+                          : "bg-info-soft",
+                      )}
                     >
                       <div className="flex min-w-0 items-start gap-2.5">
                         <AlertCircle
                           aria-hidden="true"
-                          className="mt-0.5 size-4 shrink-0 text-brand-text"
+                          className={cn(
+                            "mt-0.5 size-4 shrink-0",
+                            wrongFormat.kind === "gpx"
+                              ? "text-warning"
+                              : "text-info",
+                          )}
                         />
                         <div className="min-w-0 space-y-1">
                           <p className="text-sm font-semibold text-foreground">
@@ -982,45 +1076,45 @@ export function TcxToFitClient({
                 </div>
               </div>
 
-              {/* Timeless TCX Confirmation + Grade-Adjusted Flat Pace Selector */}
-              {pendingTimeless && timelessPaceTarget ? (
-                <div className="space-y-4 rounded-surface bg-surface p-4 sm:p-5">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <p className="truncate font-mono text-caption font-medium text-foreground">
-                      {pendingTimeless.file.name}
+              {/* Two balanced borderless trust cards aligned to /fit-file-viewer */}
+              <div
+                data-testid="tcx-trust-cards"
+                className="grid gap-4 md:grid-cols-2"
+              >
+                <div className="flex h-full items-start gap-3.5 rounded-surface bg-surface p-5 sm:p-6">
+                  <span
+                    aria-hidden="true"
+                    className="grid size-9 shrink-0 place-items-center rounded-control bg-brand-soft text-brand-text"
+                  >
+                    <ShieldCheck className="size-4" />
+                  </span>
+                  <div className="min-w-0">
+                    <p className="text-subheading text-balance text-foreground">
+                      {t("trust.privacy.title")}
                     </p>
-                    <button
-                      type="button"
-                      onClick={resetAll}
-                      className="inline-flex min-h-9 items-center gap-1 rounded-control px-2.5 text-caption font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-                    >
-                      <RotateCcw aria-hidden="true" className="size-3.5" />
-                      {t("actions.convertAnother")}
-                    </button>
-                  </div>
-
-                  <TimelessGpxPacePanel
-                    copy={timelessCopy}
-                    parsed={timelessPaceTarget}
-                    flatPaceSecPerKm={flatPaceSecPerKm}
-                    onFlatPaceChange={setFlatPaceSecPerKm}
-                    onPaceValidityChange={setPaceInvalid}
-                  />
-
-                  <div className="flex justify-end">
-                    <button
-                      type="button"
-                      data-testid="timeless-convert-button"
-                      disabled={paceInvalid}
-                      onClick={handleTimelessConvert}
-                      className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-control bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:pointer-events-none disabled:opacity-50 sm:w-auto"
-                    >
-                      <Download aria-hidden="true" className="size-4" />
-                      {ui.convertTo}
-                    </button>
+                    <p className="mt-1.5 text-body leading-6 text-muted-foreground">
+                      {t("trust.privacy.body")}
+                    </p>
                   </div>
                 </div>
-              ) : null}
+
+                <div className="flex h-full items-start gap-3.5 rounded-surface bg-surface p-5 sm:p-6">
+                  <span
+                    aria-hidden="true"
+                    className="grid size-9 shrink-0 place-items-center rounded-control bg-muted text-foreground"
+                  >
+                    <Mountain className="size-4" />
+                  </span>
+                  <div className="min-w-0">
+                    <p className="text-subheading text-balance text-foreground">
+                      {t("trust.fidelity.title")}
+                    </p>
+                    <p className="mt-1.5 text-body leading-6 text-muted-foreground">
+                      {t("trust.fidelity.body")}
+                    </p>
+                  </div>
+                </div>
+              </div>
 
               <p className="text-center text-caption leading-5 text-muted-foreground">
                 {ui.feedbackTitle}{" "}
@@ -1063,40 +1157,48 @@ export function TcxToFitClient({
               label={direction.preserved.title}
               className="overflow-x-auto rounded-surface bg-surface"
             >
-              <table className="w-full min-w-[520px] border-collapse text-left text-sm">
+              <table className="w-full min-w-[520px] border-separate border-spacing-0 text-left text-sm">
                 <thead>
-                  <tr className="border-b border-divider">
+                  <tr>
                     <th
                       scope="col"
-                      className="px-4 py-3 font-semibold text-foreground"
+                      className="sticky left-0 z-10 border-b border-divider bg-surface px-4 py-3 font-semibold whitespace-nowrap text-foreground"
                     >
                       {direction.preserved.fieldLabel}
                     </th>
                     <th
                       scope="col"
-                      className="px-4 py-3 font-semibold text-foreground"
+                      className="border-b border-divider bg-surface px-4 py-3 font-semibold whitespace-nowrap text-foreground"
                     >
                       {direction.preserved.statusLabel}
                     </th>
                   </tr>
                 </thead>
                 <tbody>
-                  {direction.preserved.rows.map((row) => (
-                    <tr
-                      key={row.field}
-                      className="border-b border-divider last:border-0"
-                    >
-                      <th
-                        scope="row"
-                        className="px-4 py-3 font-medium text-foreground"
-                      >
-                        {row.field}
-                      </th>
-                      <td className="px-4 py-3 text-muted-foreground">
-                        {row.detail}
-                      </td>
-                    </tr>
-                  ))}
+                  {direction.preserved.rows.map((row, index) => {
+                    const isLast = index === direction.preserved!.rows.length - 1;
+                    return (
+                      <tr key={row.field}>
+                        <th
+                          scope="row"
+                          className={cn(
+                            "sticky left-0 z-10 bg-surface px-4 py-3 font-medium text-foreground",
+                            !isLast && "border-b border-divider",
+                          )}
+                        >
+                          {row.field}
+                        </th>
+                        <td
+                          className={cn(
+                            "px-4 py-3 text-muted-foreground",
+                            !isLast && "border-b border-divider",
+                          )}
+                        >
+                          {row.detail}
+                        </td>
+                      </tr>
+                    );
+                  })}
                 </tbody>
               </table>
             </ScrollableRegion>

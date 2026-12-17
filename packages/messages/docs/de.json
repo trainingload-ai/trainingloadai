@@ -17261,6 +17261,16 @@
     "promo": {
       "text": "Trainingsbelastung, Fitnesstrends und KI-Analyse aus dieser Einheit?",
       "cta": "In Trainingload.ai importieren"
+    },
+    "trust": {
+      "privacy": {
+        "title": "100 % lokale TCX-Konvertierung — ohne Upload",
+        "body": "Deine .tcx-Datei wird vollständig im Browser eingelesen und als Garmin FIT 2.0 erzeugt. GPS-Tracks, Herzfrequenz, Leistung und Runden verlassen dein Gerät nicht."
+      },
+      "fidelity": {
+        "title": "Alle Sensordaten erhalten & direkte 3D-Vorschau",
+        "body": "Übernimmt GPS, Höhe, Herzfrequenz, Trittfrequenz, Leistung und Runden, bereinigt fehlerhafte Exporte und öffnet direkt im 3D FIT Viewer."
+      }
     }
   }
 }

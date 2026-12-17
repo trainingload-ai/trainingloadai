@@ -26766,6 +26766,16 @@
     "promo": {
       "text": "Want training load, fitness trends, and AI coaching from this activity?",
       "cta": "Import into Trainingload.ai"
+    },
+    "trust": {
+      "privacy": {
+        "title": "100% local TCX conversion — never uploaded",
+        "body": "Your .tcx file is parsed and encoded into Garmin FIT 2.0 entirely in this browser. GPS tracks, heart rate, power, and laps never leave your device."
+      },
+      "fidelity": {
+        "title": "Full sensor preservation & instant 3D preview",
+        "body": "Preserves GPS, elevation, heart rate, cadence, power, and laps — cleans malformed exports and hands off directly to the 3D FIT Viewer."
+      }
     }
   }
 }

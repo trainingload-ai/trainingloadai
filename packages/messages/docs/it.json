@@ -17261,6 +17261,16 @@
     "promo": {
       "text": "Vuoi analizzare carico di allenamento, forma fisica e consigli AI da questa attività?",
       "cta": "Importa in Trainingload.ai"
+    },
+    "trust": {
+      "privacy": {
+        "title": "Conversione TCX 100% locale — nessun caricamento",
+        "body": "Il file .tcx viene analizzato e convertito in Garmin FIT 2.0 interamente nel browser. Traccia GPS, frequenza cardiaca, potenza e giri non lasciano mai il dispositivo."
+      },
+      "fidelity": {
+        "title": "Tutti i sensori preservati e anteprima 3D",
+        "body": "Mantiene GPS, altitudine, frequenza cardiaca, cadenza, potenza e giri, ripulisce esportazioni difettose e apre subito il visualizzatore FIT 3D."
+      }
     }
   }
 }
