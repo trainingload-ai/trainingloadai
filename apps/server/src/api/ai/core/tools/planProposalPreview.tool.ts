@@ -61,7 +61,7 @@ export const planProposalPreviewTool: AiToolDef<
   name: 'plan.proposal_preview',
   aliases: ['plan_proposal_preview', 'plan.adapt_preview'],
   description:
-    'Create a server-validated, immutable preview for starting the same saved draft, adapting an existing plan or replacing it from a future effective date. This does not modify the plan. Use the returned decisionType and decisionPayload with coach_decision_draft, then wait for explicit user confirmation before coach_decision_apply.',
+    'Create a server-validated, immutable preview for starting the same saved draft, adapting an existing plan or replacing it from a future effective date. Only TRAININGLOAD-origin workouts may be adapted or scheduled (EXTERNAL_AI and THIRD_PARTY workouts are read-only for the built-in coach). This does not modify the plan. Use the returned decisionType and decisionPayload with coach_decision_draft, then wait for explicit user confirmation before coach_decision_apply.',
   cost: 'high',
   searchHint:
     'adapt replace supersede plan workout prescription zone preview confirmation',
