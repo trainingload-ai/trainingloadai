@@ -50,7 +50,7 @@
       "references": [
         {
           "file": "apps/server/src/bootstrap/cors-origin.ts",
-          "line": 31
+          "line": 92
         }
       ],
       "capability": "web-asset-or-tooling",
@@ -172,7 +172,7 @@
       "references": [
         {
           "file": "apps/server/src/bootstrap/cors-origin.ts",
-          "line": 33
+          "line": 94
         }
       ],
       "capability": "web-asset-or-tooling",
@@ -300,7 +300,7 @@
       "references": [
         {
           "file": "apps/server/src/bootstrap/cors-origin.ts",
-          "line": 34
+          "line": 95
         }
       ],
       "capability": "web-asset-or-tooling",
@@ -1674,7 +1674,7 @@
         },
         {
           "file": "apps/server/src/bootstrap/cors-origin.ts",
-          "line": 26
+          "line": 87
         }
       ],
       "capability": "product-internal",
@@ -1688,7 +1688,7 @@
       "references": [
         {
           "file": "apps/server/src/bootstrap/cors-origin.ts",
-          "line": 25
+          "line": 86
         }
       ],
       "capability": "product-internal",
@@ -1728,7 +1728,7 @@
         },
         {
           "file": "apps/server/src/bootstrap/cors-origin.ts",
-          "line": 21
+          "line": 82
         }
       ],
       "capability": "product-internal",
@@ -1754,7 +1754,7 @@
         },
         {
           "file": "apps/server/src/bootstrap/cors-origin.ts",
-          "line": 22
+          "line": 83
         }
       ],
       "capability": "third-party-sync",
@@ -1772,7 +1772,7 @@
         },
         {
           "file": "apps/server/src/bootstrap/cors-origin.ts",
-          "line": 23
+          "line": 84
         }
       ],
       "capability": "third-party-sync",
@@ -1786,7 +1786,7 @@
       "references": [
         {
           "file": "apps/server/src/bootstrap/cors-origin.ts",
-          "line": 24
+          "line": 85
         }
       ],
       "capability": "product-internal",
@@ -3155,7 +3155,7 @@
       "references": [
         {
           "file": "apps/server/src/bootstrap/cors-origin.ts",
-          "line": 32
+          "line": 93
         }
       ],
       "capability": "web-asset-or-tooling",

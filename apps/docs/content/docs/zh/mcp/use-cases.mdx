@@ -11,7 +11,7 @@ description: 可直接复制的训练提问模板、预期工具调用路径，�
 
 > 使用 Trainingload.ai 总结我截至今天的训练状态。对比最近 7 天和此前 7 天，说明负荷、状态和接下来三次计划课程，并把客观数据与推论分开写。
 
-预期路径：`get_training_snapshot` → `get_training_readiness` → 必要时 `list_planned_workouts`。
+预期路径：`review_training` → `get_training_day` → 必要时 `read_calendar`。
 
 回答应明确写出截止日期（`asOf`）、时区、负荷变化、ATL/CTL/TSB 是否有数据，并说明准备度指标只是基于训练负荷的参考信号，不是医学结论或“今天能否训练”的指令。
 
@@ -19,37 +19,37 @@ description: 可直接复制的训练提问模板、预期工具调用路径，�
 
 > 对比 2026-09-01 至 2026-09-28 和 2026-10-01 至 2026-10-28 的训练。按跑步、骑行、游泳拆分负荷，并只列出有数据支撑的变化。
 
-预期路径：`compare_training_periods` + `get_training_breakdown`。
+预期路径：`review_training`。
 
-如果经常做周期对比，可以直接调用内置的 `compare-training-blocks` 提示词模板。当训练次数、时长或距离的变化与负荷走势不一致时，客户端可补充调用 `get_activity_statistics`；想分析训练频率、连续训练天数或每日负荷波动时，可调用 `get_training_consistency`。
+如果经常做周期对比，可以直接调用内置的 `weekly-training-review` 提示词模板。当训练次数、时长或距离的变化与负荷走势不一致时，客户端可补充调用 `review_training`；想分析训练频率、连续训练天数或每日负荷波动时，可调用 `review_training`。
 
 ## 查看一次已完成活动
 
 > 显示这次活动的区间分布以及计圈和分段摘要。只依据已保存的统计字段判断配速或强度是否均匀，不要请求原始轨迹或传感器流。
 
-预期路径：`get_activity` → `get_activity_zones` + `get_activity_splits`。
+预期路径：`find_activities` → `inspect_activity`。
 
 ## 体能趋势与个人最佳
 
 > 查看今年跑步最大摄氧量（VO2 Max）估算趋势、当前训练区间，以及 5 km 和 10 km 的最佳表现。不要把模型估算值写成实验室实测结果。
 
-预期路径：`get_fitness_trends` + `get_training_zones` + `get_personal_bests`。
+预期路径：`get_athlete_profile` + `get_fitness_trends` + `get_personal_bests`。
 
 ## 计划执行情况
 
 > 总结过去 8 周的计划执行情况：已完成、已跳过和仍待完成的课程各有多少；再列出下一周的课程，并说明完成率的分母口径。
 
-预期路径：`get_plan_adherence` + `list_planned_workouts`。
+预期路径：`review_training` + `read_calendar`。
 
-`get_plan_adherence` 按课程实际状态统计完成率，而不是猜测某次活动是否对应哪节计划课。只有标记为已完成（`DONE`）的课程才计入完成数；所选区间内尚未到达的待完成课程（`PLANNED`）仍保留在分母中。
+`review_training` 按课程实际状态统计完成率，而不是猜测某次活动是否对应哪节计划课。只有标记为已完成（`DONE`）的课程才计入完成数；所选区间内尚未到达的待完成课程（`PLANNED`）仍保留在分母中。
 
-查询你的持续主训练计划时，客户端会先用 `list_training_plans` 获取计划标识，再调用 `get_plan_summary` 查看所选时间窗口内的完成率、计划与实际负荷对比、每周进度和项目构成（仅汇总该窗口内的课程，而非历史累计）。在支持交互式计划预览的客户端中，预览草稿会与你的正式日历保持隔离，只有在你明确确认保存后才会写入账号。
+查询你的持续主训练计划时，客户端会先用 `read_calendar` 获取计划标识，再调用 `review_training` 查看所选时间窗口内的完成率、计划与实际负荷对比、每周进度和项目构成（仅汇总该窗口内的课程，而非历史累计）。在支持交互式计划预览的客户端中，预览草稿会与你的正式日历保持隔离，只有在你明确确认保存后才会写入账号。
 
 ## 赛前准备检查
 
 > 找出我下一场比赛，并结合相关训练计划、近期负荷与状态信号以及接下来的课程检查准备情况。把缺少的数据写清楚，不要把准备度指标说成医疗评估或“可以安全完赛”的结论。
 
-预期路径：`list_competitions` → `get_competition` → `list_training_plans` / `get_plan_summary` → `get_training_readiness` → `list_planned_workouts`。
+预期路径：`read_calendar` + `get_athlete_profile` + `review_training`。
 
 支持 MCP 提示词模板的客户端可以直接选择 `race-preparation-check`，不必手动复制整段问题。
 
@@ -57,7 +57,7 @@ description: 可直接复制的训练提问模板、预期工具调用路径，�
 
 > 检查我的 Strava 连接。告诉我已完成活动的导入和导出是否可用、是否开启自动同步、最近有没有同步错误；不要展示账号 ID 或原始报错细节。
 
-预期路径：`get_integration_status`。
+预期路径：`get_connection_status`。
 
 ## 每日健康背景（需单独授权）
 

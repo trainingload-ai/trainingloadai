@@ -33,15 +33,15 @@ Recommended initial read-only grant:
 openid profile email offline_access profile:read activity:read training:read plan:read competition:read
 ```
 
-`health:read` is deliberately excluded. Approve it only when you want the client to read your reduced daily health summary.
+OAuth 2.1 automatic discovery advertises all 11 supported MCP scopes while keeping sensitive (`health:read`, `memory:read`) and write (`memory:propose`, `plan:propose`, `delivery:propose`) permissions unchecked by default on the browser consent page. Clients that configure only the MCP URL without a `--scopes` flag (such as Antigravity, Gemini CLI/Web, ChatGPT Web, Claude, Cursor, VS Code, or opencode) simply connect via the URL and let you choose Basic analysis, All read access, Full access, or individual switches directly on the TrainingLoad.ai consent page.
 
 ## Acceptance check for every client
 
-1. The capability catalog should list **25 read-only tools**, **3 resources**, and **3 prompts**. Even before `health:read` is granted, the health tool stays visible as an incremental-consent entry point.
+1. The capability catalog exposes up to **23 tools** by default (filtered strictly by your granted scopes, keeping ungranted health, memory, and write tools hidden), **6 resources**, and **5 prompts**.
 2. Ask: “Use Trainingload.ai to summarize my current training state and state the date and timezone used.”
-3. The client should call `get_training_snapshot` without asking you to paste a token.
+3. The client should call `review_training` without asking you to paste a token.
 4. The answer should distinguish missing values from zero and show the Trainingload.ai tool call.
-5. Ask a period-comparison question and confirm the client can call `compare_training_periods`.
+5. Ask a period-comparison question and confirm the client can call `review_training`.
 
 ## Revoke or reconnect
 

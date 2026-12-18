@@ -212,6 +212,7 @@ export class PlanProposalApplyService {
             workout.scheduledDate?.toISOString().slice(0, 10) ?? null,
           athleteTodayYmd,
           activeActivityLinkCount: workout.links.length,
+          workoutOrigin: workout.origin,
           pendingSupersessionYmd:
             workout.plan.supersededBy?.status === 'SCHEDULED'
               ? (workout.plan.supersededBy.startDate
@@ -551,6 +552,7 @@ export class PlanProposalApplyService {
           planWorkout: {
             planId: source.id,
             scheduledDate: { gte: startDate },
+            origin: 'TRAININGLOADAI',
           },
           syncState: { notIn: ['LOCAL_DELETED', 'REMOTE_DELETED'] },
         },

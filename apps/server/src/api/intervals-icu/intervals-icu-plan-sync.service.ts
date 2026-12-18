@@ -1,5 +1,12 @@
 import { effectiveTimezoneQuery } from '@/api/user/effective-timezone-query';
-import { Injectable, Logger, OnModuleInit, Optional } from '@nestjs/common';
+import {
+  ForbiddenException,
+  Inject,
+  Injectable,
+  Logger,
+  OnModuleInit,
+  Optional,
+} from '@nestjs/common';
 import { ExternalProviderConnectionService } from '@/integrations/external-provider/external-provider-connection.service';
 import { SportCatalogService } from '@/sports/sport-catalog.service';
 import type {
@@ -29,6 +36,11 @@ import {
   PlanExternalSyncService,
   PlanWorkoutExternalSyncDispatcher,
 } from '@/api/plan/application/plan-external-sync.service';
+import {
+  WORKOUT_DELIVERY_POLICY,
+  type WorkoutDeliveryPolicyPort,
+  type WorkoutDeliveryTrigger,
+} from '@/api/plan/application/workout-delivery-policy.port';
 import {
   PlanDeliveryReadService,
   type PlanDeliverySnapshot,
@@ -468,6 +480,9 @@ export class IntervalsIcuPlanSyncService implements OnModuleInit {
     @Optional() private readonly userQuery?: UserQueryService,
     @Optional()
     private readonly externalSyncDispatcher?: PlanWorkoutExternalSyncDispatcher,
+    @Optional()
+    @Inject(WORKOUT_DELIVERY_POLICY)
+    private readonly deliveryPolicy?: WorkoutDeliveryPolicyPort,
   ) {
     this.registerExternalSyncAdapter();
   }
@@ -493,11 +508,26 @@ export class IntervalsIcuPlanSyncService implements OnModuleInit {
   async syncSingleWorkout(args: {
     userId: string;
     workoutId: string;
+    connectionId?: string;
     timezone?: string | null;
     weekStart?: string | null;
   }) {
+    const connection = args.connectionId
+      ? await this.providerConnections.model().findFirst({
+          where: {
+            id: args.connectionId,
+            userId: args.userId,
+            provider: PROVIDER,
+            status: 'ACTIVE',
+          },
+        })
+      : undefined;
+    if (args.connectionId && !connection) {
+      throw thirdPartyError(THIRD_PARTY_ERRORS.INTERVALS_ICU.NOT_CONNECTED);
+    }
     return this.syncUploadWindow({
       userId: args.userId,
+      connection: connection ?? undefined,
       timezone: args.timezone,
       weekStart: args.weekStart,
       windowDays: DEFAULT_WINDOW_DAYS,
@@ -505,6 +535,224 @@ export class IntervalsIcuPlanSyncService implements OnModuleInit {
       onlyWorkoutId: args.workoutId,
       force: true,
     });
+  }
+
+  /**
+   * Withdraws a single synced workout from Intervals.icu without running a whole-week sync
+   * and without modifying or deleting the local planned workout.
+   */
+  async withdrawSingleWorkout(args: {
+    userId: string;
+    workoutId: string;
+    connectionId?: string;
+  }): Promise<{
+    deleted: boolean;
+    alreadyAbsent: boolean;
+    remoteMissing: boolean;
+    externalEventId: string | null;
+  }> {
+    const connection = await this.providerConnections.model().findFirst({
+      where: {
+        ...(args.connectionId ? { id: args.connectionId } : {}),
+        userId: args.userId,
+        provider: PROVIDER,
+        status: 'ACTIVE',
+      },
+    });
+    if (!connection || connection.status !== 'ACTIVE') {
+      throw thirdPartyError(THIRD_PARTY_ERRORS.INTERVALS_ICU.NOT_CONNECTED);
+    }
+
+    const mapping = (await this.planSync.findMapping({
+      where: {
+        userId: args.userId,
+        provider: PROVIDER,
+        planWorkoutId: args.workoutId,
+      },
+    })) as SyncMapping | null;
+
+    if (
+      !mapping ||
+      !this.mappingMatchesConnection(mapping, connection) ||
+      mapping.remoteDeletedAt ||
+      mapping.syncState === 'REMOTE_DELETED'
+    ) {
+      return {
+        deleted: false,
+        alreadyAbsent: true,
+        remoteMissing: true,
+        externalEventId: mapping?.externalEventId ?? null,
+      };
+    }
+
+    if (mapping.origin === 'REMOTE') {
+      throw new ForbiddenException('DELIVERY_POLICY_BLOCKED:REMOTE_OWNED');
+    }
+
+    if (this.deliveryPolicy) {
+      const policyDecision = await this.deliveryPolicy.evaluate({
+        userId: args.userId,
+        workoutId: args.workoutId,
+        provider: PROVIDER,
+        connectionId: connection.id,
+        externalAthleteId: connection.externalAthleteId ?? null,
+        action: 'WITHDRAW',
+        trigger: 'explicit',
+        mappingOrigin: mapping.origin ?? null,
+      });
+      if (policyDecision.decision !== 'ALLOW_WITHDRAW') {
+        const primary = policyDecision.reasons[0] ?? 'WITHDRAW_NOT_AUTHORIZED';
+        throw new ForbiddenException(`DELIVERY_POLICY_BLOCKED:${primary}`);
+      }
+    }
+
+    if (!connection.credentialCiphertext) {
+      throw thirdPartyError(
+        THIRD_PARTY_ERRORS.INTERVALS_ICU.CREDENTIAL_MISSING,
+      );
+    }
+
+    const credential = this.intervalsIcuCredentials.resolveConnectionCredential({
+      credentialCiphertext: connection.credentialCiphertext,
+      metadata: connection.metadata,
+    });
+
+    return this.syncLock.run(connection.id, async () => {
+      let remoteMissing = false;
+      if (mapping.externalEventId) {
+        try {
+          await this.intervalsIcuClient.deleteEvent(
+            credential,
+            mapping.externalEventId,
+          );
+        } catch (error) {
+          if (error instanceof IntervalsIcuApiError && error.status === 404) {
+            remoteMissing = true;
+          } else {
+            throw error;
+          }
+        }
+      } else {
+        remoteMissing = true;
+      }
+
+      await this.updateMapping(mapping.id, {
+        syncState: 'REMOTE_DELETED',
+        remoteDeletedAt: new Date(),
+        lastError: null,
+        lastErrorCode: null,
+        nextRetryAt: null,
+      });
+
+      return {
+        deleted: true,
+        alreadyAbsent: false,
+        remoteMissing,
+        externalEventId: mapping.externalEventId ?? null,
+      };
+    });
+  }
+
+  /**
+   * Read-only remote status probe for a single workout on Intervals.icu after a timeout
+   * or uncertain transport error. Never mutates the local workout.
+   */
+  async reconcileSingleWorkoutStatus(args: {
+    userId: string;
+    workoutId: string;
+    connectionId?: string;
+  }): Promise<{
+    outcome: 'found' | 'absent' | 'unknown';
+    externalEventId: string | null;
+  }> {
+    const connection = await this.providerConnections.model().findFirst({
+      where: {
+        ...(args.connectionId ? { id: args.connectionId } : {}),
+        userId: args.userId,
+        provider: PROVIDER,
+        status: 'ACTIVE',
+      },
+    });
+    if (!connection || !connection.credentialCiphertext) {
+      return { outcome: 'unknown', externalEventId: null };
+    }
+
+    const [mapping, workout] = await Promise.all([
+      this.planSync.findMapping({
+        where: {
+          userId: args.userId,
+          provider: PROVIDER,
+          planWorkoutId: args.workoutId,
+        },
+      }) as Promise<SyncMapping | null>,
+      this.planSync.findLocalWorkout(args.userId, args.workoutId) as Promise<
+        { id: string; scheduledDate?: Date | null } | null
+      >,
+    ]);
+
+    const credential = this.intervalsIcuCredentials.resolveConnectionCredential({
+      credentialCiphertext: connection.credentialCiphertext,
+      metadata: connection.metadata,
+    });
+
+    try {
+      return await this.syncLock.run(connection.id, async () => {
+        if (
+          mapping?.externalEventId &&
+          this.mappingMatchesConnection(mapping, connection)
+        ) {
+          const remote = await this.readRemoteEvent(
+            credential,
+            mapping.externalEventId,
+          );
+          if (remote) {
+            return {
+              outcome: 'found' as const,
+              externalEventId: String(remote.id ?? mapping.externalEventId),
+            };
+          }
+        }
+
+        const scheduledYmd = workout?.scheduledDate
+          ? workout.scheduledDate.toISOString().slice(0, 10)
+          : null;
+        if (!scheduledYmd) {
+          return {
+            outcome: mapping?.externalEventId ? ('absent' as const) : ('unknown' as const),
+            externalEventId: mapping?.externalEventId ?? null,
+          };
+        }
+
+        const events = await this.intervalsIcuClient.listEvents(credential, {
+          oldest: scheduledYmd,
+          newest: scheduledYmd,
+        });
+        const expectedExtId = externalIdForIntervalsWorkout(args.workoutId);
+        const legacyExtId = legacyExternalIdForIntervalsWorkout(args.workoutId);
+        const matched = events.find(
+          (ev) =>
+            ev.external_id === expectedExtId ||
+            ev.external_id === legacyExtId ||
+            (mapping?.externalEventId &&
+              String(ev.id ?? '') === mapping.externalEventId),
+        );
+        if (matched) {
+          return {
+            outcome: 'found' as const,
+            externalEventId:
+              matched.id != null
+                ? String(matched.id)
+                : mapping?.externalEventId ?? null,
+          };
+        }
+        return { outcome: 'absent' as const, externalEventId: null };
+      });
+    } catch {
+      return {
+        outcome: 'unknown',
+        externalEventId: mapping?.externalEventId ?? null,
+      };
+    }
   }
 
   /** Upload-only planned workout sync flags; inbound import is permanently disabled. */
@@ -784,6 +1032,35 @@ export class IntervalsIcuPlanSyncService implements OnModuleInit {
             mapping = null;
           } else {
             claimedMappingIds.add(mapping.id);
+          }
+        }
+
+        if (this.deliveryPolicy) {
+          const policyTrigger: WorkoutDeliveryTrigger =
+            args.trigger === 'manual'
+              ? 'explicit'
+              : args.trigger === 'near_term'
+                ? 'near_term'
+                : args.trigger === 'scheduled'
+                  ? 'scheduled'
+                  : args.trigger === 'initial'
+                    ? 'reconnect'
+                    : 'retry';
+          const policyDecision = await this.deliveryPolicy.evaluate({
+            userId: args.userId,
+            workoutId: workout.id,
+            lineageWorkoutIds: lineageIds,
+            workoutRevision: workout.revision ?? null,
+            provider: PROVIDER,
+            connectionId: args.connection.id,
+            externalAthleteId: args.connection.externalAthleteId ?? null,
+            action: 'SEND',
+            trigger: policyTrigger,
+            mappingOrigin: mapping?.origin ?? null,
+          });
+          if (policyDecision.decision !== 'ALLOW_SEND') {
+            counters.skipped += 1;
+            continue;
           }
         }
 
@@ -1321,6 +1598,23 @@ export class IntervalsIcuPlanSyncService implements OnModuleInit {
           localDate >= args.window.oldest &&
           localDate <= args.window.newest
         ) {
+          continue;
+        }
+      }
+
+      if (this.deliveryPolicy) {
+        const policyDecision = await this.deliveryPolicy.evaluate({
+          userId: args.userId,
+          workoutId: mapping.planWorkoutId ?? null,
+          workoutRevision: local?.revision ?? null,
+          provider: PROVIDER,
+          connectionId: args.connection.id,
+          externalAthleteId: args.connection.externalAthleteId ?? null,
+          action: 'WITHDRAW',
+          trigger: 'cleanup',
+          mappingOrigin: mapping.origin ?? null,
+        });
+        if (policyDecision.decision !== 'ALLOW_WITHDRAW') {
           continue;
         }
       }

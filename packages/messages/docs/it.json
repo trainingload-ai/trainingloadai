@@ -3831,8 +3831,8 @@
     "mcp": {
       "content": {
         "title": "La tua AI può leggere il tuo allenamento. E tu vedi esattamente come.",
-        "description": "Collega TrainingLoad al tuo client AI tramite un server MCP in sola lettura protetto da OAuth. Fai una domanda reale sul tuo allenamento, ispeziona ogni chiamata agli strumenti e verifica la conclusione sui dati restituiti.",
-        "eyebrow": "TrainingLoad MCP",
+        "description": "Collega Trainingload.ai al tuo client AI tramite un server MCP in sola lettura protetto da OAuth. Fai una domanda reale sul tuo allenamento, ispeziona ogni chiamata agli strumenti e verifica la conclusione sui dati restituiti.",
+        "eyebrow": "Trainingload.ai MCP",
         "connect": "Collega MCP",
         "docs": "Leggi la documentazione",
         "supported": "Compatibile con",
@@ -3859,7 +3859,7 @@
         ],
         "workflowEyebrow": "Dalla connessione alle prove",
         "workflowTitle": "Aggiungi un solo URL, approva i dati che preferisci e chiedi normalmente.",
-        "workflowText": "Il client rileva OAuth e strumenti direttamente dal server. TrainingLoad gestisce autorizzazioni e confini dei dati lato server, mentre ogni risposta resta ispezionabile nella conversazione.",
+        "workflowText": "Il client rileva OAuth e strumenti direttamente dal server. Trainingload.ai gestisce autorizzazioni e confini dei dati lato server, mentre ogni risposta resta ispezionabile nella conversazione.",
         "workflow": [
           [
             "01",
@@ -4383,7 +4383,7 @@
     },
     "page": {
       "mcpShowcase": {
-        "eyebrow": "TrainingLoad MCP",
+        "eyebrow": "Trainingload.ai MCP",
         "title": "Fai leggere il tuo allenamento all'AI e rendi verificabile ogni conclusione.",
         "text": "24 strumenti di allenamento in sola lettura con risorse e prompt nativi per stato attuale, confronto tra periodi, dettagli delle attività, esecuzione del piano, gare e diagnostica di sincronizzazione.",
         "cta": "Esplora MCP"
@@ -7468,7 +7468,7 @@
       ]
     },
     "mcpShowcase": {
-      "eyebrow": "TrainingLoad MCP",
+      "eyebrow": "Trainingload.ai MCP",
       "title": "I tuoi dati di allenamento non devono restare solo dentro Trainingload.ai.",
       "description": "Collegati una sola volta per consultare piani, attività, carico e gare di Trainingload.ai da ChatGPT, Codex, Claude, Cursor o VS Code. L’AI può leggere i dati ma non modificarli, e ogni chiamata e risposta resta visibile.",
       "primary": "Scopri MCP",

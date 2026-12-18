@@ -278,6 +278,18 @@
       "0064_memory_extraction_job_lease_index": {
         "phase": "expand",
         "releaseVersion": "1.4.3"
+      },
+      "0065_athlete_domain_change_log": {
+        "phase": "expand",
+        "releaseVersion": "1.4.3"
+      },
+      "0066_plan_workout_origin": {
+        "phase": "expand",
+        "releaseVersion": "1.4.3"
+      },
+      "0067_plan_workout_origin_trainingloadai": {
+        "phase": "expand",
+        "releaseVersion": "1.4.3"
       }
     }
   }

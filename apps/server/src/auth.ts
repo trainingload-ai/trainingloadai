@@ -534,7 +534,7 @@ export const getAuthConfig = (): AuthInstance => {
           return instance?.state === 'READY' ? instance.ownerUserId : null;
         },
       }),
-      ...getDeploymentAuthPlugins(deploymentAuthContext),
+      ...getDeploymentAuthPlugins(deploymentAuthContext, prismaAuthAdapter),
       bearer(),
       jwt({
         jwt: {

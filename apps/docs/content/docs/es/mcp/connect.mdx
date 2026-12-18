@@ -33,15 +33,15 @@ Concesión inicial recomendada de solo lectura:
 openid profile email offline_access profile:read activity:read training:read plan:read competition:read
 ```
 
-`health:read` queda excluido deliberadamente. Apruébalo solo cuando quieras que el cliente lea tu resumen diario reducido de salud.
+El descubrimiento automático de OAuth 2.1 anuncia los 11 scopes MCP compatibles, pero mantiene desactivados por defecto en la página de consentimiento los permisos sensibles (`health:read`, `memory:read`) y de escritura (`memory:propose`, `plan:propose`, `delivery:propose`). Los clientes que solo configuran la URL MCP sin `--scopes` (como Antigravity, Gemini CLI/Web, ChatGPT Web, Claude, Cursor, VS Code u opencode) se conectan directamente con la URL y permiten elegir el nivel predefinido o cada interruptor en la página de consentimiento de TrainingLoad.ai.
 
 ## Comprobación de aceptación para cada cliente [#acceptance-check-for-every-client]
 
-1. El catálogo de capacidades debe listar **25 herramientas de solo lectura**, **3 recursos** y **3 prompts**. Incluso antes de conceder `health:read`, la herramienta de salud permanece visible como punto de entrada para el consentimiento incremental.
+1. El catálogo de capacidades expone por defecto hasta **23 herramientas** según los permisos concedidos (las herramientas de salud, memoria y escritura no autorizadas permanecen ocultas), además de **6 recursos** y **5 prompts**.
 2. Pregunta: «Usa Trainingload.ai para resumir mi estado actual de entrenamiento e indica la fecha y zona horaria utilizadas.»
-3. El cliente debe llamar a `get_training_snapshot` sin pedirte pegar un token.
+3. El cliente debe llamar a `review_training` sin pedirte pegar un token.
 4. La respuesta debe distinguir valores ausentes de cero y mostrar la llamada a Trainingload.ai.
-5. Haz una pregunta de comparación entre periodos y confirma que el cliente puede llamar a `compare_training_periods`.
+5. Haz una pregunta de comparación entre periodos y confirma que el cliente puede llamar a `review_training`.
 
 ## Revocar o reconectar
 

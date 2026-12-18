@@ -1,3 +1,4 @@
+import type { PlanQueryService } from '@/api/plan/application/plan-query.service';
 import type { CoachMetricCardPayload } from '@shared/coach-metric-card';
 import {
   buildAiTool,
@@ -23,10 +24,11 @@ type ActivitySummary = {
   distanceKm?: number;
   avgHr?: number;
   avgPower?: number;
-  load?: number;
+  load?: number | null;
 };
 
 type Output = {
+  plan: Awaited<ReturnType<PlanQueryService['reviewPlan']>>;
   sportType?: string;
   loadField: 'dailyValue' | 'runningValue' | 'cyclingValue' | 'swimmingValue';
   anchorDate: string;
@@ -37,8 +39,8 @@ type Output = {
     isoWeekYear: number;
   };
   summary: {
-    totalLoad: number;
-    avgDailyLoad: number;
+    totalLoad: number | null;
+    avgDailyLoad: number | null;
     activeDays: number;
     restDays: number;
     ATL?: number;
@@ -51,18 +53,18 @@ type Output = {
     avgSessionDurationMin: number;
     longestSessionMin: number;
     longestDistanceKm: number;
-    loadPerActiveDay: number;
+    loadPerActiveDay: number | null;
   };
   comparison: {
     previousWeek: {
       from: string;
       to: string;
-      totalLoad: number;
+      totalLoad: number | null;
       activityCount: number;
       totalDurationMin: number;
       totalDistanceKm: number;
     };
-    loadDelta: number;
+    loadDelta: number | null;
     loadDeltaPct?: number;
     activityDelta: number;
     durationDeltaMin: number;
@@ -75,7 +77,7 @@ type Output = {
 export const trainingWeekSummaryTool: AiToolDef<Input, Output> = buildAiTool({
   name: 'training.weekSummary',
   description:
-    'Summarize one account calendar week in the athlete timezone using their saved first weekday (Monday or Sunday), including load, ATL/CTL/TSB snapshot, session count, duration, distance, and comparison with the previous calendar week. Use the returned exact dates rather than assuming ISO week boundaries.',
+    'Summarize one account calendar week in the athlete timezone using their saved first weekday (Monday or Sunday), including load, ATL/CTL/TSB snapshot, session count, duration, distance, and comparison with the same elapsed part of the previous week. Use plan.completed and plan.assessableDue for completion. Report unknown sessions separately. Use the returned exact dates rather than assuming ISO week boundaries.',
   cost: 'low',
   searchHint: 'weekly training summary this week last week load volume',
   isEnabled: async (ctx) => hasSignedInUser(ctx),
@@ -109,6 +111,7 @@ export const trainingWeekSummaryTool: AiToolDef<Input, Output> = buildAiTool({
   summarizeForModel: ({ input, output }) => ({
     sportType: output.sportType,
     week: output.week,
+    plan: output.plan,
     summary: output.summary,
     comparison: output.comparison,
     activities: output.activities.slice(0, 8),

@@ -11,7 +11,7 @@ description: ChatGPT に Trainingload.ai をカスタム MCP サーバーとし�
 4. クライアント名と読み取り専用スコープを確認し、承認します。
 5. 新しいチャットで Trainingload.ai を有効にし、「現在のトレーニング状態を要約し、使ったツールと日付範囲を一覧にして」と質問します。
 
-初回は `get_training_snapshot` が呼ばれるはずです。健康データを読み取りたいときは `get_health_summary` を呼び出し、個別の `health:read` 同意を完了します。
+初回は `review_training` が呼ばれるはずです。健康データを読み取りたいときは `get_health_summary` を呼び出し、個別の `health:read` 同意を完了します。
 
 ツール一覧が更新されない場合はチャット内で一度外してから再度有効にしてください。OAuth エラーが出る場合は、Trainingload.ai のアカウント設定から古い接続を取り消して再接続します。
 

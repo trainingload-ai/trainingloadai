@@ -11,7 +11,7 @@ Cole qualquer um dos prompts abaixo em um cliente de IA conectado ao Trainingloa
 
 > Use o Trainingload.ai para resumir meu estado de treino até hoje. Compare os últimos 7 dias com os 7 anteriores, inclua minha forma e meus próximos três treinos planejados e separe fatos de inferências.
 
-Caminho esperado: `get_training_snapshot` → `get_training_readiness` → `list_planned_workouts` quando necessário.
+Caminho esperado: `review_training` → `get_training_day` → `read_calendar` quando necessário.
 
 A resposta deve informar `asOf`, fuso horário, diferença de carga, se há valores de ATL/CTL/TSB disponíveis e deixar claro que os indicadores de prontidão são sinais baseados em carga, não um parecer médico ou liberação para treinar.
 
@@ -19,37 +19,37 @@ A resposta deve informar `asOf`, fuso horário, diferença de carga, se há valo
 
 > Compare 1 a 28 de setembro de 2026 com 1 a 28 de outubro de 2026. Divida a carga entre corrida, ciclismo e natação e destaque apenas as mudanças sustentadas pelos dados.
 
-Caminho esperado: `compare_training_periods` + `get_training_breakdown`.
+Caminho esperado: `review_training`.
 
-Para um fluxo repetível, selecione o prompt integrado `compare-training-blocks`. Adicione `get_activity_statistics` quando número de sessões, duração ou distância variarem de modo diferente da carga, e `get_training_consistency` quando frequência, sequências ou variabilidade diária forem importantes.
+Para um fluxo repetível, selecione o prompt integrado `weekly-training-review`. Adicione `review_training` quando número de sessões, duração ou distância variarem de modo diferente da carga, e `review_training` quando frequência, sequências ou variabilidade diária forem importantes.
 
 ## Inspecionar uma atividade concluída
 
 > Mostre a distribuição de tempo nas zonas e o resumo de voltas ou parciais desta atividade. Destaque ritmo irregular usando apenas os campos agregados armazenados; não solicite o trajeto bruto nem o fluxo de sensores.
 
-Caminho esperado: `get_activity` → `get_activity_zones` + `get_activity_splits`.
+Caminho esperado: `find_activities` → `inspect_activity`.
 
 ## Tendências de condicionamento e recordes pessoais
 
 > Mostre a tendência do meu VO2_MAX estimado na corrida neste ano, minhas zonas de treino atuais e meus melhores tempos nos 5 km e 10 km. Não descreva uma estimativa como medição de laboratório.
 
-Caminho esperado: `get_fitness_trends` + `get_training_zones` + `get_personal_bests`.
+Caminho esperado: `get_athlete_profile` + `get_fitness_trends` + `get_personal_bests`.
 
 ## Execução do plano
 
 > Resuma as últimas 8 semanas de execução do plano: treinos concluídos, pulados e ainda pendentes. Depois liste os treinos da próxima semana e explique o denominador da taxa de conclusão.
 
-Caminho esperado: `get_plan_adherence` + `list_planned_workouts`.
+Caminho esperado: `review_training` + `read_calendar`.
 
-`get_plan_adherence` usa o status do treino em vez de tentar adivinhar se uma atividade corresponde a uma sessão planejada. Apenas treinos marcados como `DONE` contam como concluídos; treinos futuros `PLANNED` dentro da janela escolhida continuam no denominador.
+`review_training` usa o status do treino em vez de tentar adivinhar se uma atividade corresponde a uma sessão planejada. Apenas treinos marcados como `DONE` contam como concluídos; treinos futuros `PLANNED` dentro da janela escolhida continuam no denominador.
 
-Para revisar seu plano principal contínuo de treino, o cliente consulta o plano com `list_training_plans` e depois chama `get_plan_summary` para obter taxas de conclusão, carga planejada versus realizada, progresso semanal e divisão por modalidade no período solicitado (limitado a essa janela, e não a totais acumulados de todo o histórico). Em clientes que suportam prévias interativas de plano, os rascunhos permanecem separados do calendário publicado até que você confirme e salve explicitamente.
+Para revisar seu plano principal contínuo de treino, o cliente consulta o plano com `read_calendar` e depois chama `review_training` para obter taxas de conclusão, carga planejada versus realizada, progresso semanal e divisão por modalidade no período solicitado (limitado a essa janela, e não a totais acumulados de todo o histórico). Em clientes que suportam prévias interativas de plano, os rascunhos permanecem separados do calendário publicado até que você confirme e salve explicitamente.
 
 ## Preparação para prova
 
 > Encontre minha próxima competição e revise o plano correspondente, os sinais recentes de carga/forma e os próximos treinos. Informe dados ausentes e não transforme prontidão em decisão médica ou liberação para competir.
 
-Caminho esperado: `list_competitions` → `get_competition` → `list_training_plans` / `get_plan_summary` → `get_training_readiness` → `list_planned_workouts`.
+Caminho esperado: `read_calendar` + `get_athlete_profile` + `review_training`.
 
 Clientes compatíveis com prompts MCP podem escolher diretamente `race-preparation-check` em vez de copiar o prompt completo.
 
@@ -57,7 +57,7 @@ Clientes compatíveis com prompts MCP podem escolher diretamente `race-preparati
 
 > Verifique minha conexão com o Strava. Diga se a importação e a exportação de atividades concluídas estão disponíveis e automáticas, e se a última sincronização apresentou erro. Não exponha IDs de conta nem texto bruto de erro.
 
-Caminho esperado: `get_integration_status`.
+Caminho esperado: `get_connection_status`.
 
 ## Contexto de saúde (consentimento separado)
 

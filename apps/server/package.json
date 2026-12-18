@@ -123,6 +123,10 @@
     "@nestjs/core": "^11.1.0"
   },
   "exports": {
+    "./api/training-evidence": {
+      "types": "./src/api/training-evidence.ts",
+      "default": "./src/api/training-evidence.ts"
+    },
     "./health-data/sleep/sleep-classifier": {
       "types": "./src/health-data/sleep/sleep-classifier.ts",
       "default": "./src/health-data/sleep/sleep-classifier.ts"
@@ -302,6 +306,10 @@
     "./api/plan/application/plan-query.service": {
       "types": "./src/api/plan/application/plan-query.service.ts",
       "default": "./src/api/plan/application/plan-query.service.ts"
+    },
+    "./api/plan/application/plan-workout-mutability.policy": {
+      "types": "./src/api/plan/application/plan-workout-mutability.policy.ts",
+      "default": "./src/api/plan/application/plan-workout-mutability.policy.ts"
     },
     "./api/plan/application/plan-summary.service": {
       "types": "./src/api/plan/application/plan-summary.service.ts",
@@ -943,6 +951,10 @@
       "types": "./src/api/plan/application/plan-delivery-window.service.ts",
       "default": "./src/api/plan/application/plan-delivery-window.service.ts"
     },
+    "./api/plan/application/workout-delivery-policy.port": {
+      "types": "./src/api/plan/application/workout-delivery-policy.port.ts",
+      "default": "./src/api/plan/application/workout-delivery-policy.port.ts"
+    },
     "./routes/routes.module": {
       "types": "./src/routes/routes.module.ts",
       "default": "./src/routes/routes.module.ts"
@@ -975,9 +987,33 @@
       "types": "./src/api/plan/application/plan-external-sync.service.ts",
       "default": "./src/api/plan/application/plan-external-sync.service.ts"
     },
+    "./api/plan/application/plan-workout-external-sync.service": {
+      "types": "./src/api/plan/application/plan-workout-external-sync.service.ts",
+      "default": "./src/api/plan/application/plan-workout-external-sync.service.ts"
+    },
+    "./api/plan/application/plan-start.service": {
+      "types": "./src/api/plan/application/plan-start.service.ts",
+      "default": "./src/api/plan/application/plan-start.service.ts"
+    },
+    "./api/plan/application/calendar-adjustment-sync.worker": {
+      "types": "./src/api/plan/application/calendar-adjustment-sync.worker.ts",
+      "default": "./src/api/plan/application/calendar-adjustment-sync.worker.ts"
+    },
+    "./api/plan/events/plan.events": {
+      "types": "./src/api/plan/events/plan.events.ts",
+      "default": "./src/api/plan/events/plan.events.ts"
+    },
     "./athlete-memory/application/athlete-memory-document.service": {
       "types": "./src/athlete-memory/application/athlete-memory-document.service.ts",
       "default": "./src/athlete-memory/application/athlete-memory-document.service.ts"
+    },
+    "./athlete-memory/domain/memory-section": {
+      "types": "./src/athlete-memory/domain/memory-section.ts",
+      "default": "./src/athlete-memory/domain/memory-section.ts"
+    },
+    "./athlete-memory/athlete-memory.module": {
+      "types": "./src/athlete-memory/athlete-memory.module.ts",
+      "default": "./src/athlete-memory/athlete-memory.module.ts"
     },
     "./athlete-memory/domain/memory-document": {
       "types": "./src/athlete-memory/domain/memory-document.ts",

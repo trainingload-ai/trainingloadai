@@ -12,30 +12,39 @@ import { CoachToolsService } from '../coach-tools.service';
 
 describe('CoachToolsService activity summaries', () => {
   it('uses the athlete Sunday-first week for this-week evidence and its comparison', async () => {
-    const findMany = jest.fn(async () => []);
+    const findMany = jest.fn(async (_args: unknown) => []);
     const service = new CoachToolsService(
       {} as never, {} as never, {} as never, { findMany } as never,
       {} as never, {} as never, {} as never,
     );
     const ctx = {
       session: { user: { id: 'athlete-week-start' } },
+      planQuery: { reviewPlan: async () => ({completed:2, assessableDue:4, completionRate:0.5}) },
       calendarWeekStart: 'sunday',
+      currentTurnStartedAt: new Date('2026-12-01T13:12:00Z'),
       currentTurnCalendar: { date: '2026-12-01', timezone: 'Europe/Berlin' },
       pmc: { listRange: jest.fn(async () => []) },
     } as never;
     await expect(service.trainingWeekSummary(ctx, { asOf: '2026-12-01' }))
       .resolves.toMatchObject({
+        plan: {completed:2, assessableDue:4, completionRate:0.5},
         week: { from: '2026-11-29', to: '2026-12-05' },
         comparison: { previousWeek: { from: '2026-11-22', to: '2026-11-28' } },
       });
+    expect(findMany).toHaveBeenNthCalledWith(2,expect.objectContaining({
+      where: expect.objectContaining({ AND: expect.arrayContaining([expect.objectContaining({
+        startTime:{gte:new Date('2026-11-21T23:00:00Z'),lt:new Date('2026-11-24T13:12:00Z')},
+      })]) }),
+    }));
+    expect(findMany.mock.calls[0]?.[0]).not.toHaveProperty('take');
   });
   it('includes an athlete’s Monday morning in the requested ISO week', async () => {
     const monday = new Date('2026-10-11T23:00:00Z');
     const findMany = jest.fn(async (args: {
-      where: { AND: [{ startTime: { gte: Date; lte: Date } }] };
+      where: { AND: [{ startTime: { gte: Date; lt: Date } }] };
     }) => {
-      const { gte, lte } = args.where.AND[0].startTime;
-      return monday >= gte && monday <= lte
+      const { gte, lt } = args.where.AND[0].startTime;
+      return monday >= gte && monday < lt
         ? [{ hashId: 'monday', sportType: 'RUN', startTime: monday, timerTime: 2340 }]
         : [];
     });
@@ -45,6 +54,7 @@ describe('CoachToolsService activity summaries', () => {
     );
     const ctx = {
       session: { user: { id: 'athlete-1' } },
+      planQuery: { reviewPlan: async () => ({hasPlan:false}) },
       currentTurnCalendar: { timezone: 'Asia/Shanghai' },
       pmc: { listRange: jest.fn(async () => []) },
     } as never;
@@ -89,6 +99,7 @@ describe('CoachToolsService activity summaries', () => {
     );
     const ctx = {
       session: { user: { id: 'athlete-1' } },
+      planQuery: { reviewPlan: async () => ({hasPlan:false}) },
       currentTurnCalendar: { timezone: 'Asia/Shanghai' },
       pmc: {
         listRange: jest.fn(async () => [{ dailyValue: 41.7, ATL: 20, CTL: 25, TSB: 5 }]),

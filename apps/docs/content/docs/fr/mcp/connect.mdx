@@ -33,15 +33,15 @@ Jeu initial recommandé en lecture seule :
 openid profile email offline_access profile:read activity:read training:read plan:read competition:read
 ```
 
-`health:read` est volontairement exclu. Ne l’approuvez que si vous voulez que le client consulte votre résumé quotidien réduit de santé.
+La découverte automatique OAuth 2.1 annonce les 11 scopes MCP pris en charge tout en laissant désactivées par défaut sur la page de consentement les autorisations sensibles (`health:read`, `memory:read`) et d’écriture (`memory:propose`, `plan:propose`, `delivery:propose`). Les clients qui configurent uniquement l’URL MCP sans option `--scopes` (comme Antigravity, Gemini CLI/Web, ChatGPT Web, Claude, Cursor, VS Code ou opencode) se connectent simplement via l’URL et vous laissent choisir un préréglage ou chaque interrupteur directement sur la page de consentement TrainingLoad.ai.
 
 ## Contrôle de validation pour chaque client [#acceptance-check-for-every-client]
 
-1. Le catalogue de capacités doit lister **25 outils en lecture seule**, **3 ressources** et **3 prompts**. Même avant l’octroi de `health:read`, l’outil santé reste visible comme point d’entrée pour le consentement incrémental.
+1. Le catalogue de capacités expose par défaut jusqu’à **23 outils** selon vos autorisations accordées (les outils de santé, mémoire et écriture non autorisés restent masqués), ainsi que **6 ressources** et **5 prompts**.
 2. Demandez : « Utilise Trainingload.ai pour résumer mon état d’entraînement actuel en précisant la date et le fuseau horaire utilisés. »
-3. Le client doit appeler `get_training_snapshot` sans vous demander de coller un jeton.
+3. Le client doit appeler `review_training` sans vous demander de coller un jeton.
 4. La réponse doit distinguer les valeurs manquantes de zéro et afficher l’appel d’outil Trainingload.ai.
-5. Posez une question de comparaison de périodes et vérifiez que le client peut appeler `compare_training_periods`.
+5. Posez une question de comparaison de périodes et vérifiez que le client peut appeler `review_training`.
 
 ## Révoquer ou reconnecter
 

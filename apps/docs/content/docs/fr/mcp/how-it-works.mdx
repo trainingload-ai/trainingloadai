@@ -19,7 +19,7 @@ Trainingload.ai MCP est un service Streamable HTTP distant hébergé aux côtés
 
 ## Pourquoi appeler d’abord les outils agrégés
 
-Les questions générales doivent démarrer par `get_training_snapshot`. Il réunit charge récente, ATL/CTL/TSB actuels, activités récentes et prochaines séances sous un même fuseau horaire et une même date `asOf`. Le client ne doit appeler des outils plus fins que lorsqu’il a besoin d’un historique plus long, d’une comparaison sur deux périodes ou du détail d’une séance précise.
+Les questions générales doivent démarrer par `review_training`. Il réunit charge récente, ATL/CTL/TSB actuels, activités récentes et prochaines séances sous un même fuseau horaire et une même date `asOf`. Le client ne doit appeler des outils plus fins que lorsqu’il a besoin d’un historique plus long, d’une comparaison sur deux périodes ou du détail d’une séance précise.
 
 Cela réduit les allers-retours et évite de mélanger des chiffres calculés sur des bornes de dates différentes.
 

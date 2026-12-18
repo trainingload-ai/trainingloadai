@@ -1542,7 +1542,7 @@
       "references": [
         {
           "file": "apps/client/next.config.ts",
-          "line": 210
+          "line": 214
         },
         {
           "file": "apps/server/src/config/config.ts",
@@ -2545,7 +2545,7 @@
         },
         {
           "file": "apps/server/src/bootstrap/bootstrap-application.ts",
-          "line": 66
+          "line": 81
         }
       ]
     },
@@ -2762,7 +2762,7 @@
       "references": [
         {
           "file": "apps/server/src/bootstrap/bootstrap-application.ts",
-          "line": 142
+          "line": 157
         }
       ]
     },
@@ -3108,7 +3108,7 @@
       "references": [
         {
           "file": "apps/server/src/bootstrap/bootstrap-application.ts",
-          "line": 127
+          "line": 142
         },
         {
           "file": "apps/server/src/config/config.ts",
@@ -4405,7 +4405,7 @@
         },
         {
           "file": "apps/client/src/middleware.ts",
-          "line": 81
+          "line": 93
         },
         {
           "file": "apps/client/src/server/ai-coach-server.ts",
@@ -4463,7 +4463,7 @@
         },
         {
           "file": "apps/client/next.config.ts",
-          "line": 125
+          "line": 129
         },
         {
           "file": "apps/client/src/app/[locale]/(main)/activities/ActivitiesPageClient.tsx",
@@ -4539,11 +4539,11 @@
         },
         {
           "file": "apps/server/src/bootstrap/bootstrap-application.ts",
-          "line": 27
+          "line": 33
         },
         {
           "file": "apps/server/src/bootstrap/bootstrap-application.ts",
-          "line": 120
+          "line": 135
         },
         {
           "file": "apps/server/src/bootstrap/self-host-network-security.ts",
@@ -4970,7 +4970,7 @@
         },
         {
           "file": "apps/server/src/bootstrap/bootstrap-application.ts",
-          "line": 142
+          "line": 157
         },
         {
           "file": "apps/server/src/config/config.ts",
@@ -6226,7 +6226,7 @@
         },
         {
           "file": "apps/server/src/bootstrap/bootstrap-application.ts",
-          "line": 67
+          "line": 82
         },
         {
           "file": "apps/server/src/importing/fit-release-corpus.command.ts",
@@ -6264,7 +6264,7 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/core/coach-tools.service.ts",
-          "line": 1156
+          "line": 1158
         }
       ]
     },

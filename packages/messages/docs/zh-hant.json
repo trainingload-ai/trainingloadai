@@ -3618,8 +3618,8 @@
     "mcp": {
       "content": {
         "title": "讓你的 AI 讀懂訓練，也讓你看清它是怎麼得出結論的。",
-        "description": "透過唯讀、受 OAuth 保護的 MCP 服務，將 TrainingLoad 連線到你的 AI 用戶端。提出真實訓練問題，檢視每一次工具呼叫，再用回傳資料驗證結論。",
-        "eyebrow": "TrainingLoad MCP",
+        "description": "透過唯讀、受 OAuth 保護的 MCP 服務，將 Trainingload.ai 連線到你的 AI 用戶端。提出真實訓練問題，檢視每一次工具呼叫，再用回傳資料驗證結論。",
+        "eyebrow": "Trainingload.ai MCP",
         "connect": "設定 MCP",
         "docs": "閱讀文件",
         "supported": "支援用戶端",
@@ -3646,7 +3646,7 @@
         ],
         "workflowEyebrow": "從連線到證據",
         "workflowTitle": "加入一個網址，核准所需資料權限，接著照常提問。",
-        "workflowText": "用戶端會自動從伺服器探索 OAuth 與可用工具。TrainingLoad 在伺服器端把關授權與資料邊界，同時讓每個回答都能在對話中查驗。",
+        "workflowText": "用戶端會自動從伺服器探索 OAuth 與可用工具。Trainingload.ai 在伺服器端把關授權與資料邊界，同時讓每個回答都能在對話中查驗。",
         "workflow": [
           [
             "01",
@@ -4170,7 +4170,7 @@
     },
     "page": {
       "mcpShowcase": {
-        "eyebrow": "TrainingLoad MCP",
+        "eyebrow": "Trainingload.ai MCP",
         "title": "讓你的 AI 讀取訓練資料，也讓每個結論都可驗證。",
         "text": "24 個唯讀訓練工具，搭配原生 Resources 與 Prompts，涵蓋目前狀態、週期比較、活動細節、課表執行、賽事與同步診斷。",
         "cta": "探索 MCP"
@@ -7186,7 +7186,7 @@
       ]
     },
     "mcpShowcase": {
-      "eyebrow": "TrainingLoad MCP",
+      "eyebrow": "Trainingload.ai MCP",
       "title": "訓練資料，不必只留在 Trainingload.ai 裡",
       "description": "連線一次後，就能在 ChatGPT、Codex、Claude、Cursor 或 VS Code 中查詢 Trainingload.ai 裡的計畫、活動、負荷與比賽資訊。AI 只能讀取，不能替你修改；每次查詢了什麼、回傳了什麼都清楚可見。",
       "primary": "了解 MCP",

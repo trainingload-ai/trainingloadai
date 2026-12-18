@@ -14,7 +14,7 @@ claude mcp list
 
 如果只想在当前项目中使用，省略 `--scope user` 即可。进入 Claude Code 后运行 `/mcp`，选择 `trainingload`（Trainingload.ai）并在浏览器中完成 OAuth 授权。
 
-验证提问：“对比我最近两个 28 天训练周期的差异，并说明哪些结论属于推论。”客户端应优先调用 `compare_training_periods`，必要时再补充细节工具。
+验证提问：“对比我最近两个 28 天训练周期的差异，并说明哪些结论属于推论。”客户端应优先调用 `review_training`，必要时再补充细节工具。
 
 如果状态显示未连接，先运行 `claude mcp list` 核对 URL，再通过 `/mcp` 重试 OAuth 授权。
 

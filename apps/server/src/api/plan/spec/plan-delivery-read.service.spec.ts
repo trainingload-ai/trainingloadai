@@ -84,6 +84,7 @@ describe('provider-neutral reviewed plan snapshot', () => {
           OR: [{ plan: null }, { plan: { status: { not: 'DRAFT' } } }],
         },
       }),
+      undefined,
     );
   });
   it('returns null for missing or unauthorized resources', async () => {
@@ -198,4 +199,15 @@ describe('provider-neutral reviewed plan snapshot', () => {
     expect(snap?.poolLength).toBeUndefined();
     expect(snap?.poolLengthUnit).toBeUndefined();
   });
+});
+
+it('resolves a reviewed snapshot from the same read transaction as the calendar', async () => {
+  const f = fixture();
+  const tx = { planWorkout: { findFirst: async () => null } };
+  f.repository.findFirst.mockImplementation(async (...args: unknown[]) =>
+    args[1] === tx ? { ...f.row, revision: 7 } : f.row,
+  );
+  expect(
+    await f.service.snapshot('owner', 'workout', tx as never),
+  ).toMatchObject({ revision: 7 });
 });

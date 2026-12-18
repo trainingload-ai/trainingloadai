@@ -28,7 +28,10 @@ import { PlanStartRepository } from '../persistence/plan-start.repository';
 import type { PlanDb } from '../persistence/plan-db';
 import { PlanStartService } from './plan-start.service';
 import { normalizePlanWorkoutRow } from './plan-row.mapper';
-import { workoutImmutabilityReason } from './plan-workout-mutability.policy';
+import {
+  normalizeWorkoutOrigin,
+  workoutImmutabilityReason,
+} from './plan-workout-mutability.policy';
 import {
   mergeCalendarDraftEdits,
   prepareCalendarDraftOperation,
@@ -907,6 +910,16 @@ export class PlanCalendarDraftService {
           const course = plan.workouts.find((w) => w.id === id);
           if (!course)
             throw new UnprocessableEntityException('Calendar course not found');
+          if (
+            normalizeWorkoutOrigin((course as { origin?: string | null }).origin) !==
+            'TRAININGLOADAI'
+          ) {
+            throw new UnprocessableEntityException({
+              code: 'WORKOUT_READ_ONLY_ORIGIN',
+              message:
+                'Workouts created by external AI or third-party platforms are read-only in coach drafts. Ask the athlete to delete it directly on the calendar or edit it from its original source.',
+            });
+          }
           const existingSnapshot = draft.workouts[id] as
             | { revision?: number }
             | undefined;
@@ -1166,6 +1179,7 @@ export class PlanCalendarDraftService {
             scheduledDateYmd: w.scheduledDate.toISOString().slice(0, 10),
             athleteTodayYmd: today,
             activeActivityLinkCount: w.links.length,
+            workoutOrigin: (w as { origin?: string | null }).origin,
             pendingSupersessionYmd:
               plan.supersededBy &&
               ['SCHEDULED', 'ACTIVE'].includes(plan.supersededBy.status)

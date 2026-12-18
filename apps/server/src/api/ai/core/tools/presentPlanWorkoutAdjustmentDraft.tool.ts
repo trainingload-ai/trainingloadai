@@ -20,6 +20,7 @@ import {
 } from '../../../../../../../packages/shared/ai-coach-schema';
 import { PLAN_REVIEW_SKILLS } from '../tool-skill-scopes';
 import { adjustmentDraftToWorkoutUpdatePayload } from '@shared/coach-adjustment-decision';
+import { workoutOriginReadOnlyReason } from '../../../plan/application/plan-workout-mutability.policy';
 import { workoutChangeDiff } from '../coach-workout-change';
 
 type Input = PlanWorkoutAdjustmentDraftData;
@@ -33,7 +34,7 @@ export const presentPlanWorkoutAdjustmentDraftTool: AiToolDef<Input, Output> =
     name: 'present_plan_workout_adjustment_draft',
     aliases: ['plan_workout_adjustment_draft', 'show_workout_adjustment_draft'],
     description:
-      'Create one proposed CoachDecision for a single planned-workout adjustment after the user has agreed to a direction. This writes a PROPOSED decision; it does not change PlanWorkout until the user confirms. The after.text must be valid Trainingload.ai workout DSL.',
+      'Create one proposed CoachDecision for a single planned-workout adjustment after the user has agreed to a direction. Only TRAININGLOADAI-origin workouts may be adjusted (EXTERNAL_AI and THIRD_PARTY workouts are read-only for the built-in coach). This writes a PROPOSED decision; it does not change PlanWorkout until the user confirms. The after.text must be valid Trainingload.ai workout DSL.',
     searchHint: 'show workout adjustment before after preview decision draft',
     cost: 'low',
     kind: 'draft',
@@ -69,6 +70,17 @@ export const presentPlanWorkoutAdjustmentDraftTool: AiToolDef<Input, Output> =
         input.planId,
         input.workoutId,
       );
+      if (
+        workoutOriginReadOnlyReason(
+          (actual as { origin?: string | null }).origin,
+          'TRAININGLOADAI',
+          'PRESCRIPTION',
+        )
+      ) {
+        throw new Error(
+          'WORKOUT_READ_ONLY_ORIGIN: This workout belongs to an external source and is read-only for the built-in coach. Tell the athlete they can delete it on the calendar or modify it from its original source.',
+        );
+      }
       const draft: PlanWorkoutAdjustmentDraftData = {
         planId: input.planId,
         workoutId: input.workoutId,

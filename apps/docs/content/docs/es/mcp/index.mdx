@@ -5,7 +5,7 @@ description: Conecta de forma segura tu cuenta de Trainingload.ai con ChatGPT, C
 
 # Trainingload.ai MCP
 
-Conecta tus datos de entrenamiento a ChatGPT, Codex, Claude u otro cliente de IA compatible con Trainingload.ai MCP. Pregunta sobre tu carga reciente, cumplimiento del plan, tendencias de rendimiento o problemas de sincronización sin copiar sesiones a mano. MCP es estrictamente de solo lectura y nunca modifica tu calendario de entrenamiento.
+Conecta tus datos de entrenamiento a ChatGPT, Codex, Claude u otro cliente de IA compatible con Trainingload.ai MCP. Pregunta sobre tu carga reciente, cumplimiento del plan, tendencias de rendimiento o problemas de sincronización sin copiar sesiones a mano. Las conexiones son de solo lectura por defecto; los permisos opcionales de escritura permanecen desactivados hasta que los habilites explícitamente en la página de consentimiento.
 
 **URL del servidor:** `https://api.trainingload.ai/mcp`
 
@@ -24,7 +24,7 @@ No necesitas clave API. El cliente abre el OAuth de Trainingload.ai para que rev
 | ¿Por qué no sincroniza una plataforma? | Estado de conexiones de terceros y sincronización |
 | ¿Cambió mi contexto diario de bienestar? | Resumen diario de salud con autorización independiente |
 
-Consulta la [Referencia de herramientas](/es/docs/mcp/tools) para cada campo y permiso. Los clientes también pueden descubrir tres [recursos y prompts](/es/docs/mcp/resources-and-prompts) integrados sobre interpretación de métricas, límites de seguridad y flujos de análisis repetibles.
+Consulta la [Referencia de herramientas](/es/docs/mcp/tools) para cada campo y permiso. Los clientes también pueden descubrir 6 recursos y 5 plantillas de prompts integrados en [recursos y prompts](/es/docs/mcp/resources-and-prompts) sobre interpretación de métricas, límites de seguridad y flujos de análisis repetibles.
 
 ## Preguntas para probar
 
@@ -36,7 +36,7 @@ Al leer una respuesta, comprueba siempre su rango de fechas, las actividades cit
 
 ## Límites importantes antes de conectar
 
-- **Solo lectura:** los clientes no pueden modificar actividades, planes, competiciones, perfil, conexiones ni ajustes de cuenta.
+- **Solo lectura por defecto:** los permisos de escritura están desactivados por defecto. Incluso al habilitarlos, la IA externa solo puede editar sesiones creadas por IA externa (`origin=EXTERNAL_AI`); las sesiones del sitio y de terceros, actividades registradas, competiciones, perfil, conexiones y ajustes permanecen de solo lectura.
 - **Solo tus datos:** los clientes solo pueden consultar registros de tu cuenta autorizada.
 - **Solo resúmenes de entrenamiento:** las herramientas nunca exponen trazas GPS precisas, series brutas de sensores, credenciales externas ni archivos FIT completos.
 - **Permiso de salud separado:** `health:read` está excluido por defecto y requiere consentimiento independiente.
@@ -47,6 +47,6 @@ Al leer una respuesta, comprueba siempre su rango de fechas, las actividades cit
 - [Ver cómo funciona una solicitud](/es/docs/mcp/how-it-works)
 - [Copiar prompts prácticos](/es/docs/mcp/use-cases)
 - [Elegir un cliente y conectar](/es/docs/mcp/connect)
-- [Revisar las 25 herramientas de solo lectura](/es/docs/mcp/tools)
+- [Revisar las 23 herramientas MCP](/es/docs/mcp/tools)
 - [Explorar recursos y prompts](/es/docs/mcp/resources-and-prompts)
 - [Leer límites de seguridad y privacidad](/es/docs/mcp/security)

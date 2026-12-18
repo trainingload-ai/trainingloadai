@@ -77,6 +77,7 @@ export const ViewWorkoutDialog: React.FC<ViewWorkoutDialogProps> = ({
 }) => {
   const locale = useLocale();
   const t = useTranslations("ViewWorkoutDialog");
+  const tCalendar = useTranslations("CalendarExperience");
   const tSports = useTranslations("SportCatalog");
   const titleId = React.useId();
   const queryClient = useQueryClient();
@@ -163,6 +164,10 @@ export const ViewWorkoutDialog: React.FC<ViewWorkoutDialogProps> = ({
     else setLogStrengthOpen(false);
   };
 
+  const resolvedOrigin = detail?.origin ?? workout?.origin ?? "TRAININGLOADAI";
+  const isReadOnlyOrigin =
+    resolvedOrigin === "EXTERNAL_AI" || resolvedOrigin === "THIRD_PARTY";
+
   const actions = (
     <WorkoutDetailActions
       {...commands}
@@ -180,9 +185,12 @@ export const ViewWorkoutDialog: React.FC<ViewWorkoutDialogProps> = ({
       }
       pending={commands.pending || isLoading}
       onEdit={
-        detail?.capabilities?.edit ? () => setEditWorkout(detail) : undefined
+        !isReadOnlyOrigin && detail?.capabilities?.edit
+          ? () => setEditWorkout(detail)
+          : undefined
       }
       onMove={
+        !isReadOnlyOrigin &&
         onMoveWorkout &&
         detail?.status === "PLANNED" &&
         commands.capabilities.postpone
@@ -385,14 +393,30 @@ export const ViewWorkoutDialog: React.FC<ViewWorkoutDialogProps> = ({
         }}
       >
         <DialogHeader className="shrink-0 px-4 pb-4 pt-4 pr-14 text-left pc:p-0">
-          <DialogTitle id={titleId}>
-            {weekIndex !== undefined && dayIndex !== undefined
-              ? t("titleWithWeek", {
-                  week: weekIndex + 1,
-                  day: weekdayLabel,
-                })
-              : t("title")}
-          </DialogTitle>
+          <div className="flex flex-wrap items-center gap-2">
+            <DialogTitle id={titleId}>
+              {weekIndex !== undefined && dayIndex !== undefined
+                ? t("titleWithWeek", {
+                    week: weekIndex + 1,
+                    day: weekdayLabel,
+                  })
+                : t("title")}
+            </DialogTitle>
+            {isReadOnlyOrigin ? (
+              <span className="inline-flex shrink-0 items-center rounded-badge bg-muted px-2 py-0 text-caption font-medium text-muted-foreground">
+                {resolvedOrigin === "EXTERNAL_AI"
+                  ? tCalendar("workoutOrigin.externalAiBadge")
+                  : tCalendar("workoutOrigin.thirdPartyBadge")}
+              </span>
+            ) : null}
+          </div>
+          {isReadOnlyOrigin ? (
+            <p className="mt-2 rounded-control bg-muted px-3 py-2 text-caption text-muted-foreground">
+              {resolvedOrigin === "EXTERNAL_AI"
+                ? tCalendar("workoutOrigin.externalAiReadOnlyHint")
+                : tCalendar("workoutOrigin.thirdPartyReadOnlyHint")}
+            </p>
+          ) : null}
         </DialogHeader>
 
         <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-4 pc:p-1">

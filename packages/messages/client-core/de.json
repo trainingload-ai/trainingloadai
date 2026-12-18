@@ -3808,6 +3808,12 @@
       "askCoach": "KI fragen",
       "cancelSelection": "Auswahl aufheben",
       "dayMenuTrigger": "Zu {date} hinzufügen"
+    },
+    "workoutOrigin": {
+      "externalAi": "Externe KI",
+      "thirdParty": "Drittanbieter",
+      "externalAiReadOnlyHint": "Von externer KI erstellt · In Trainingload.ai nur ansehen und löschen",
+      "thirdPartyReadOnlyHint": "Von einer Drittanbieter-Plattform synchronisiert · In Trainingload.ai nur ansehen und löschen"
     }
   },
   "NewUserDialog": {

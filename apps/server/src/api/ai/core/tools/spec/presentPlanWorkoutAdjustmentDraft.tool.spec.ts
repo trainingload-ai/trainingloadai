@@ -86,4 +86,27 @@ describe('presentPlanWorkoutAdjustmentDraftTool', () => {
       expect.objectContaining({ branchId: 'branch-open' }),
     );
   });
+
+  it('rejects EXTERNAL_AI and THIRD_PARTY workouts with WORKOUT_READ_ONLY_ORIGIN without opening a branch', async () => {
+    for (const origin of ['EXTERNAL_AI', 'THIRD_PARTY'] as const) {
+      const openBranch = jest.fn();
+      const squashBranch = jest.fn();
+      const ctx = {
+        session: { user: { id: 'user-1' } },
+        i18n: { t: (key: string) => key },
+        coachBranching: { openBranch, squashBranch },
+        planService: {
+          getWorkoutDetail: async () => ({
+            workout: { ...draftInput.before, origin },
+          }),
+        },
+      } as never;
+
+      await expect(
+        presentPlanWorkoutAdjustmentDraftTool.execute(ctx, draftInput as never),
+      ).rejects.toThrow(/WORKOUT_READ_ONLY_ORIGIN/);
+      expect(openBranch).not.toHaveBeenCalled();
+      expect(squashBranch).not.toHaveBeenCalled();
+    }
+  });
 });

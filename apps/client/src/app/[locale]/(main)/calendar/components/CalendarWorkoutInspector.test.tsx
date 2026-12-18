@@ -805,6 +805,37 @@ it("triggers success and error toasts when deleting an activity from CalendarAct
   expect(onDeleted).not.toHaveBeenCalled();
 });
 
+it("renders EXTERNAL_AI workout as read-only with delete enabled and edit/move/ask-AI hidden", () => {
+  const externalWorkout = {
+    ...workout,
+    origin: "EXTERNAL_AI" as const,
+    scheduledDate: "2099-12-20",
+    capabilities: { edit: false, delete: true, postpone: false, skip: false },
+    calendarMoveAllowed: false,
+  };
+  const { container } = render(
+    <QueryClientProvider
+      client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
+    >
+      <CalendarWorkoutInspector
+        workout={externalWorkout as never}
+        onMoveWorkout={vi.fn()}
+      />
+    </QueryClientProvider>,
+  );
+
+  expect(
+    container.querySelector('[data-workout-origin="EXTERNAL_AI"]'),
+  ).toBeTruthy();
+  expect(
+    container.querySelector('[data-workout-origin-readonly="true"]'),
+  ).toBeTruthy();
+  expect(screen.getByRole("button", { name: "actionDelete" })).toBeEnabled();
+  expect(screen.queryByRole("button", { name: "Edit" })).toBeNull();
+  expect(screen.queryByRole("button", { name: "moveWorkout" })).toBeNull();
+  expect(screen.queryByRole("button", { name: "Ask AI" })).toBeNull();
+});
+
 it("anchors the desktop manage-link popover directly to its trigger button above the button instead of the outer content area", async () => {
   state.desktop = true;
   state.workout = {

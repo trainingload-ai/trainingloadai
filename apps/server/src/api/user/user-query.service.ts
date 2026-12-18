@@ -51,12 +51,12 @@ export class UserQueryService {
     return setting?.value === 'sunday' ? 'sunday' : 'monday';
   }
 
-  async getDefaultSwimPool(userId: string): Promise<ResolvedUserDefaultSwimPool> {
+  async getDefaultSwimPool(userId: string, tx?: Parameters<UserIdentityRepository['settings']>[0]): Promise<ResolvedUserDefaultSwimPool> {
     if (typeof this.settings !== 'function') {
       return resolveUserDefaultSwimPool({});
     }
     try {
-      const rows = await this.settings().findMany({
+      const rows = await this.settings(tx).findMany({
         where: {
           userId,
           category: {

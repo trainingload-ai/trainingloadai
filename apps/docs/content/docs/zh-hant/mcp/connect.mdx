@@ -33,15 +33,15 @@ Trainingload.ai 採用 OAuth 2.1 自動探索、PKCE S256、重新整理權杖�
 openid profile email offline_access profile:read activity:read training:read plan:read competition:read
 ```
 
-`health:read` 預設不包含在內。只有當你希望用戶端讀取精簡的每日健康摘要時，才需要額外批准該權限。
+OAuth 2.1 自動發現會廣播全部 11 項受支援 MCP 權限，同時在瀏覽器授權頁中預設保持敏感讀取（`health:read`、`memory:read`）與寫入權限（`memory:propose`、`plan:propose`、`delivery:propose`）為關閉狀態。僅支援設定 MCP URL、無法傳入 `--scopes` 的用戶端（如 Antigravity、Gemini CLI/Web、ChatGPT Web、Claude、Cursor、VS Code、opencode）只需填寫連接位址並點擊授權，即可在 TrainingLoad.ai 授權頁中直接點選基礎分析、完整唯讀、全部權限或個別開關。
 
 ## 連接後的通用驗證步驟
 
-1. 能力目錄中應列出 **25 個唯讀工具**、**3 個資源**與 **3 個提示詞範本**；即使尚未授予 `health:read`，健康摘要工具仍會顯示為可觸發增量授權的入口。
+1. 能力目錄預設依你的已授權限開放全部 **23 項工具**（未授權的健康、記憶與寫入工具自動隱藏），同時提供 **6 個資源**與 **5 個提示詞範本**。
 2. 傳送提問：「使用 Trainingload.ai 總結我目前的訓練狀態，並說明使用的日期與時區。」
-3. 用戶端應自動呼叫 `get_training_snapshot`，整個過程不會要求你貼上權杖。
+3. 用戶端應自動呼叫 `review_training`，整個過程不會要求你貼上權杖。
 4. 回答應清楚區分「無資料」與「0」，並能看到呼叫了 Trainingload.ai 工具。
-5. 再試一個週期對比問題，確認用戶端能正常呼叫 `compare_training_periods`。
+5. 再試一個週期對比問題，確認用戶端能正常呼叫 `review_training`。
 
 ## 撤銷或重新連接
 

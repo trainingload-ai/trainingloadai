@@ -19,7 +19,7 @@ Trainingload.ai MCP ist ein Remote-Streamable-HTTP-Dienst, der direkt neben der 
 
 ## Warum aggregierte Tools zuerst kommen
 
-Breite Fragen sollten mit `get_training_snapshot` beginnen. Dieses Tool bündelt aktuelle Belastung, ATL/CTL/TSB, jüngste Aktivitäten und kommende Einheiten unter einer einheitlichen Zeitzone und einem `asOf`-Datum. Erst wenn eine längere Zeitreihe, ein Zweiperioden-Vergleich oder Details zu einer einzelnen Aktivität gebraucht werden, sollte der Client gezieltere Tools aufrufen.
+Breite Fragen sollten mit `review_training` beginnen. Dieses Tool bündelt aktuelle Belastung, ATL/CTL/TSB, jüngste Aktivitäten und kommende Einheiten unter einer einheitlichen Zeitzone und einem `asOf`-Datum. Erst wenn eine längere Zeitreihe, ein Zweiperioden-Vergleich oder Details zu einer einzelnen Aktivität gebraucht werden, sollte der Client gezieltere Tools aufrufen.
 
 Das reduziert unnötige Tool-Runden und verhindert, dass Zahlen mit unterschiedlichen Datumsgrenzen vermischt werden.
 

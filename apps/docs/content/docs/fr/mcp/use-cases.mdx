@@ -11,7 +11,7 @@ Collez l’un des prompts ci-dessous dans un client IA connecté à Trainingload
 
 > Utilise Trainingload.ai pour résumer mon état d’entraînement à aujourd’hui. Compare les 7 derniers jours aux 7 précédents, inclus ma fraîcheur et mes trois prochaines séances planifiées, et sépare clairement faits et interprétations.
 
-Parcours attendu : `get_training_snapshot` → `get_training_readiness` → `list_planned_workouts` au besoin.
+Parcours attendu : `review_training` → `get_training_day` → `read_calendar` au besoin.
 
 La réponse doit mentionner `asOf`, le fuseau horaire, l’écart de charge, la disponibilité d’ATL/CTL/TSB, et rappeler que les indicateurs de préparation sont des signaux fondés sur la charge et non un verdict médical ni d’aptitude à s’entraîner.
 
@@ -19,37 +19,37 @@ La réponse doit mentionner `asOf`, le fuseau horaire, l’écart de charge, la 
 
 > Compare du 1er au 28 septembre 2026 avec du 1er au 28 octobre 2026. Ventile la charge entre course à pied, cyclisme et natation, et ne souligne que les évolutions appuyées par les données.
 
-Parcours attendu : `compare_training_periods` + `get_training_breakdown`.
+Parcours attendu : `review_training`.
 
-Pour un flux reproductible, sélectionnez le prompt intégré `compare-training-blocks`. Ajoutez `get_activity_statistics` quand le nombre de séances, la durée ou la distance ont évolué différemment de la charge, et `get_training_consistency` lorsque fréquence, séries de jours ou variabilité quotidienne comptent.
+Pour un flux reproductible, sélectionnez le prompt intégré `weekly-training-review`. Ajoutez `review_training` quand le nombre de séances, la durée ou la distance ont évolué différemment de la charge, et `review_training` lorsque fréquence, séries de jours ou variabilité quotidienne comptent.
 
 ## Examiner une activité terminée
 
 > Affiche la répartition du temps par zone et le résumé des tours ou temps intermédiaires de cette activité. Repère les irrégularités d’allure uniquement à partir des champs agrégés stockés ; ne demande ni trace brute ni flux capteur.
 
-Parcours attendu : `get_activity` → `get_activity_zones` + `get_activity_splits`.
+Parcours attendu : `find_activities` → `inspect_activity`.
 
 ## Tendances de forme et records personnels
 
 > Montre la tendance estimée de mon `VO2_MAX` course cette année, mes zones d’entraînement actuelles et mes meilleures performances sur 5 km et 10 km. Ne présente pas une estimation comme une mesure de laboratoire.
 
-Parcours attendu : `get_fitness_trends` + `get_training_zones` + `get_personal_bests`.
+Parcours attendu : `get_athlete_profile` + `get_fitness_trends` + `get_personal_bests`.
 
 ## Exécution du plan
 
 > Résume les 8 dernières semaines de suivi de mon plan : séances réalisées, sautées et encore en attente. Liste ensuite les séances de la semaine prochaine et explique le dénominateur du taux de réalisation.
 
-Parcours attendu : `get_plan_adherence` + `list_planned_workouts`.
+Parcours attendu : `review_training` + `read_calendar`.
 
-`get_plan_adherence` s’appuie sur le statut des séances au lieu de deviner si une activité correspond à une séance planifiée. Seules les séances marquées `DONE` comptent comme réalisées ; les séances futures `PLANNED` dans la fenêtre choisie restent dans le dénominateur.
+`review_training` s’appuie sur le statut des séances au lieu de deviner si une activité correspond à une séance planifiée. Seules les séances marquées `DONE` comptent comme réalisées ; les séances futures `PLANNED` dans la fenêtre choisie restent dans le dénominateur.
 
-Pour analyser votre plan principal continu, le client repère le plan avec `list_training_plans` puis appelle `get_plan_summary` afin d’obtenir taux de réalisation, charge prévue contre réelle, progression hebdomadaire et répartition sportive sur la fenêtre de dates demandée (bornée à cette fenêtre et non sur toute la durée de vie). Dans les clients gérant des aperçus interactifs de plan, les brouillons d’aperçu restent isolés de votre calendrier actif jusqu’à votre confirmation explicite.
+Pour analyser votre plan principal continu, le client repère le plan avec `read_calendar` puis appelle `review_training` afin d’obtenir taux de réalisation, charge prévue contre réelle, progression hebdomadaire et répartition sportive sur la fenêtre de dates demandée (bornée à cette fenêtre et non sur toute la durée de vie). Dans les clients gérant des aperçus interactifs de plan, les brouillons d’aperçu restent isolés de votre calendrier actif jusqu’à votre confirmation explicite.
 
 ## Préparation de course
 
 > Trouve ma prochaine compétition et passe en revue le plan concerné, les signaux récents de charge/fraîcheur et les prochaines séances. Signale les données manquantes et ne transforme pas l’état de fraîcheur en décision médicale ni d’aptitude à courir.
 
-Parcours attendu : `list_competitions` → `get_competition` → `list_training_plans` / `get_plan_summary` → `get_training_readiness` → `list_planned_workouts`.
+Parcours attendu : `read_calendar` + `get_athlete_profile` + `review_training`.
 
 Les clients prenant en charge les prompts MCP peuvent choisir directement `race-preparation-check` au lieu de copier tout le texte.
 
@@ -57,7 +57,7 @@ Les clients prenant en charge les prompts MCP peuvent choisir directement `race-
 
 > Vérifie ma connexion Strava. Dis-moi si l’import et l’export des activités réalisées sont disponibles et automatiques, et si la dernière synchronisation présente une erreur. N’expose ni identifiants de compte ni texte brut d’erreur.
 
-Parcours attendu : `get_integration_status`.
+Parcours attendu : `get_connection_status`.
 
 ## Contexte santé (consentement séparé)
 

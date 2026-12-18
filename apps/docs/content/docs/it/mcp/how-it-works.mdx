@@ -19,7 +19,7 @@ Trainingload.ai MCP è un servizio remoto Streamable HTTP ospitato insieme all�
 
 ## Perché partire dagli strumenti aggregati
 
-Le domande ampie dovrebbero iniziare da `get_training_snapshot`. Riunisce carico recente, ATL/CTL/TSB attuali, attività recenti e prossimi allenamenti sotto un unico fuso orario e una sola data `asOf`. Il client dovrebbe chiamare strumenti più specifici solo quando serve una serie storica più lunga, un confronto fra due periodi o il dettaglio di un singolo allenamento.
+Le domande ampie dovrebbero iniziare da `review_training`. Riunisce carico recente, ATL/CTL/TSB attuali, attività recenti e prossimi allenamenti sotto un unico fuso orario e una sola data `asOf`. Il client dovrebbe chiamare strumenti più specifici solo quando serve una serie storica più lunga, un confronto fra due periodi o il dettaglio di un singolo allenamento.
 
 Questo riduce i passaggi tra strumenti ed evita di mescolare numeri calcolati su confini temporali diversi.
 

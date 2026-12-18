@@ -13,7 +13,7 @@ Want to see why feeding deterministic training load into Claude or ChatGPT via M
 
 > Use Trainingload.ai to summarize my training state as of today. Compare the last 7 days with the previous 7, include form and my next three planned workouts, and separate facts from inference.
 
-Expected path: `get_training_snapshot` → `get_training_readiness` → `list_planned_workouts` when needed.
+Expected path: `review_training` → `get_training_day` → `read_calendar` when needed.
 
 The answer should state `asOf`, timezone, load difference, whether ATL/CTL/TSB values are available, and note that readiness indicators are load-based signals rather than a medical or “safe to train” verdict.
 
@@ -21,37 +21,37 @@ The answer should state `asOf`, timezone, load difference, whether ATL/CTL/TSB v
 
 > Compare September 1–28, 2026 with October 1–28, 2026. Break load down by running, cycling, and swimming, and highlight only changes supported by the data.
 
-Expected path: `compare_training_periods` + `get_training_breakdown`.
+Expected path: `review_training`.
 
-For a repeatable workflow, select the built-in `compare-training-blocks` prompt. Add `get_activity_statistics` when session count, duration, or distance moved differently from load, and `get_training_consistency` when frequency, streaks, or daily variability matters.
+For a repeatable workflow, select the built-in `weekly-training-review` prompt. Add `review_training` when session count, duration, or distance moved differently from load, and `review_training` when frequency, streaks, or daily variability matters.
 
 ## Inspect one completed activity
 
 > Show the time-in-zone distribution and lap or split summary for this activity. Highlight uneven pacing using only stored aggregate fields; do not request the raw track or sensor stream.
 
-Expected path: `get_activity` → `get_activity_zones` + `get_activity_splits`.
+Expected path: `find_activities` → `inspect_activity`.
 
 ## Fitness trends and personal bests
 
 > Show my estimated running VO2_MAX trend this year, current training zones, and best 5 km and 10 km performances. Do not describe an estimate as a laboratory measurement.
 
-Expected path: `get_fitness_trends` + `get_training_zones` + `get_personal_bests`.
+Expected path: `get_athlete_profile` + `get_fitness_trends` + `get_personal_bests`.
 
 ## Plan execution
 
 > Summarize the last 8 weeks of plan execution: completed, skipped, and still-pending workouts. Then list next week's workouts and explain the completion-rate denominator.
 
-Expected path: `get_plan_adherence` + `list_planned_workouts`.
+Expected path: `review_training` + `read_calendar`.
 
-`get_plan_adherence` relies on workout status instead of guessing whether an activity matches a planned workout. Only workouts marked `DONE` count as completed; future `PLANNED` workouts inside the selected window remain in the denominator.
+`review_training` relies on workout status instead of guessing whether an activity matches a planned workout. Only workouts marked `DONE` count as completed; future `PLANNED` workouts inside the selected window remain in the denominator.
 
-To review your continuous primary training plan, the client looks up the plan with `list_training_plans` and then calls `get_plan_summary` for completion rates, planned-versus-actual load, weekly progress, and sport mix over the requested date window (scoped to that window rather than lifetime totals). In clients that support interactive plan previews, preview drafts stay separate from your live calendar until you explicitly confirm and save them.
+To review your continuous primary training plan, the client looks up the plan with `read_calendar` and then calls `review_training` for completion rates, planned-versus-actual load, weekly progress, and sport mix over the requested date window (scoped to that window rather than lifetime totals). In clients that support interactive plan previews, preview drafts stay separate from your live calendar until you explicitly confirm and save them.
 
 ## Race preparation
 
 > Find my next competition and review the relevant plan, recent load/form signals, and upcoming workouts. State missing evidence and do not turn readiness into a medical or safe-to-race decision.
 
-Expected path: `list_competitions` → `get_competition` → `list_training_plans` / `get_plan_summary` → `get_training_readiness` → `list_planned_workouts`.
+Expected path: `read_calendar` + `get_athlete_profile` + `review_training`.
 
 Clients that support MCP prompts can select `race-preparation-check` directly instead of copying the full prompt.
 
@@ -59,7 +59,7 @@ Clients that support MCP prompts can select `race-preparation-check` directly in
 
 > Check my Strava connection. Tell me whether completed-activity import and export are available and automatic, and whether the latest sync has an error. Do not expose account IDs or raw error text.
 
-Expected path: `get_integration_status`.
+Expected path: `get_connection_status`.
 
 ## Health context (separate consent)
 

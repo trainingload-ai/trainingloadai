@@ -321,15 +321,27 @@ export class PrismaAthleteMemoryDocumentStore implements AthleteMemoryDocumentSt
       userId: string;
       expectedVersion: number;
       preserveProvenance?: boolean;
+      reviewed?: MemoryDocumentContent;
     },
     transaction?: Tx,
   ) {
     const run = async (tx: Tx) => {
       await lock(tx, input.userId);
       const currentRow = await this.ensureRow(tx, input.userId);
-      if (currentRow.version !== input.expectedVersion)
-        throw new MemoryValidationError('Memory document version conflict');
       const current = applyReadRefresh(record(currentRow));
+      // A line can expire while waiting for the lock without a version bump.
+      if (
+        current.version !== input.expectedVersion ||
+        (input.reviewed &&
+          (current.markdown !== input.reviewed.markdown ||
+            JSON.stringify(current.timing) !== JSON.stringify(input.reviewed.timing) ||
+            !(await this.preferences.isEnabled(input.userId, tx))))
+      ) {
+        const Conflict = input.reviewed
+          ? MemoryDocumentConflictError
+          : MemoryValidationError;
+        throw new Conflict('Memory document version conflict');
+      }
       if (input.preserveProvenance) {
         const currentProvenance = current.provenance;
         const retainedLines = new Set(

@@ -46,6 +46,11 @@ import {
   type PlanWorkoutExternalSyncWindowEligibility,
   type PlanWorkoutSyncTargetContext,
 } from './plan-workout-external-sync-dispatcher.service';
+import {
+  WORKOUT_DELIVERY_POLICY,
+  type WorkoutDeliveryPolicyPort,
+} from './workout-delivery-policy.port';
+import { workoutOriginCapabilities } from './plan-workout-mutability.policy';
 
 export const EXTERNAL_SYNC_WINDOW_DAYS = 7;
 const MAX_LINEAGE_HOPS = 16;
@@ -71,6 +76,8 @@ function isHardUnsupportedErrorCode(code: string | null | undefined): boolean {
 type WorkoutRow = {
   id: string;
   userId: string;
+  origin?: string | null;
+  revision?: number;
   status: string;
   sportType: string;
   sportDefinitionCode: string | null;
@@ -262,6 +269,9 @@ export class PlanWorkoutExternalSyncService {
     @Optional()
     @Inject(EXTERNAL_PROVIDER_STATUS_EXTENSION)
     private readonly statusExtension?: ExternalProviderStatusExtension,
+    @Optional()
+    @Inject(WORKOUT_DELIVERY_POLICY)
+    private readonly deliveryPolicy?: WorkoutDeliveryPolicyPort,
   ) {}
 
   async getExternalSyncStatus(
@@ -346,6 +356,9 @@ export class PlanWorkoutExternalSyncService {
         mapping,
         syncState,
         workout: targetContext,
+        workoutOrigin: workout.origin ?? null,
+        workoutRevision: workout.revision ?? null,
+        lineageIds,
         windowEligibility,
       });
       providers.push(item);
@@ -377,6 +390,13 @@ export class PlanWorkoutExternalSyncService {
     }
 
     const workout = await this.loadOwnedWorkout(userId, workoutId);
+    if (!workoutOriginCapabilities(workout.origin, 'TRAININGLOADAI').canDeliver) {
+      throw new BadRequestException({
+        code: 'WORKOUT_READ_ONLY_ORIGIN',
+        message:
+          'WORKOUT_READ_ONLY_ORIGIN: External-origin workouts cannot be synced from Trainingload.ai; manage delivery from their source.',
+      });
+    }
     const hasActiveActivityLink =
       Array.isArray(workout.links) && workout.links.length > 0;
     if (workout.status !== 'PLANNED' || hasActiveActivityLink) {
@@ -443,6 +463,28 @@ export class PlanWorkoutExternalSyncService {
         code: blockedReason ?? 'CONNECTION_INVALID',
         message: 'Provider connection requires re-authorization before syncing',
       });
+    }
+
+    if (this.deliveryPolicy) {
+      const lineageIds = await this.resolveLineageIds(userId, workout);
+      const policyDecision = await this.deliveryPolicy.evaluate({
+        userId,
+        workoutId: workout.id,
+        lineageWorkoutIds: lineageIds,
+        workoutRevision: workout.revision ?? null,
+        provider: normalizedProvider,
+        connectionId: matched.connection.id,
+        externalAthleteId: matched.connection.externalAthleteId ?? null,
+        action: 'SEND',
+        trigger: 'explicit',
+      });
+      if (policyDecision.decision !== 'ALLOW_SEND') {
+        throw new BadRequestException({
+          code: policyDecision.reasons[0] ?? 'DELIVERY_POLICY_BLOCKED',
+          message:
+            'Workout delivery policy prevents sending this workout to the requested provider',
+        });
+      }
     }
 
     const support = adapter.assessWorkoutSupport
@@ -553,6 +595,8 @@ export class PlanWorkoutExternalSyncService {
       select: {
         id: true,
         userId: true,
+        origin: true,
+        revision: true,
         status: true,
         sportType: true,
         sportDefinitionCode: true,
@@ -769,6 +813,9 @@ export class PlanWorkoutExternalSyncService {
     mapping: PlanWorkoutExternalMapping | null;
     syncState: PlanSyncStateRow | null;
     workout: PlanWorkoutSyncTargetContext;
+    workoutOrigin?: string | null;
+    workoutRevision?: number | null;
+    lineageIds?: string[];
     windowEligibility: PlanWorkoutExternalSyncWindowEligibility;
   }): Promise<PlanWorkoutExternalSyncItem> {
     const {
@@ -778,6 +825,9 @@ export class PlanWorkoutExternalSyncService {
       mapping,
       syncState,
       workout,
+      workoutOrigin,
+      workoutRevision,
+      lineageIds,
       windowEligibility,
     } = args;
     const isEligible = windowEligibility === 'ELIGIBLE';
@@ -799,6 +849,52 @@ export class PlanWorkoutExternalSyncService {
           'CONNECTION_INVALID',
         errorMessage: sanitizeErrorMessage(connection.lastError),
       };
+    }
+
+    // 1a. External-origin workouts are read-only for in-app manual push.
+    if (!workoutOriginCapabilities(workoutOrigin, 'TRAININGLOADAI').canDeliver) {
+      const hasSyncedMapping = Boolean(
+        mapping && !mapping.remoteDeletedAt && mapping.syncState === 'SYNCED',
+      );
+      return {
+        provider,
+        status: hasSyncedMapping ? 'SYNCED' : 'NOT_SYNCED',
+        canSync: false,
+        deliveryQuality: null,
+        lastSyncedAt,
+        errorCode: 'WORKOUT_READ_ONLY_ORIGIN',
+        errorMessage: null,
+      };
+    }
+
+    // 1b. Per-workout delivery policy gate (e.g., LOCAL or ONLY excluding this connection).
+    if (this.deliveryPolicy) {
+      const decision = await this.deliveryPolicy.evaluate({
+        userId,
+        workoutId: workout.id,
+        lineageWorkoutIds: lineageIds,
+        workoutRevision: workoutRevision ?? null,
+        provider,
+        connectionId: connection.id,
+        externalAthleteId: connection.externalAthleteId ?? null,
+        action: 'SEND',
+        trigger: 'explicit',
+        mappingOrigin: mapping?.origin ?? null,
+      });
+      if (decision.decision !== 'ALLOW_SEND') {
+        const hasSyncedMapping = Boolean(
+          mapping && !mapping.remoteDeletedAt && mapping.syncState === 'SYNCED',
+        );
+        return {
+          provider,
+          status: hasSyncedMapping ? 'SYNCED' : 'NOT_SYNCED',
+          canSync: false,
+          deliveryQuality: null,
+          lastSyncedAt,
+          errorCode: decision.reasons[0] ?? 'DELIVERY_POLICY_BLOCKED',
+          errorMessage: null,
+        };
+      }
     }
 
     // 2. Recorded UNSUPPORTED mapping.

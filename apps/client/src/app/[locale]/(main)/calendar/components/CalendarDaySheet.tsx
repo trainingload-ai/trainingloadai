@@ -1,6 +1,7 @@
 "use client";
 
 import { calendarWorkoutClassName } from "./calendar-colors";
+import { isReadOnlyWorkoutOrigin } from "./calendar-move-model";
 
 import { SectionHeader, sectionStackClassName } from "@/components/ui/section-header";
 
@@ -550,7 +551,9 @@ export function CalendarDaySheet({
             }}
             onMoveWorkout={onMovePlanWorkout}
           />
-          {selectedPlanWorkout.planId == null && activePlanId ? (
+          {selectedPlanWorkout.planId == null &&
+          activePlanId &&
+          !isReadOnlyWorkoutOrigin(selectedPlanWorkout) ? (
             <div className="fixed bottom-6 left-1/2 z-[70] -translate-x-1/2">
               <Button
                 type="button"

@@ -1,3 +1,4 @@
+import type { PrismaClient } from '@prisma/client';
 import type { BetterAuthPlugin } from 'better-auth';
 
 export type DeploymentAuthPluginContext = {
@@ -9,6 +10,7 @@ export type DeploymentAuthPluginContext = {
 
 export type DeploymentAuthPluginFactory = (
   context: DeploymentAuthPluginContext,
+  database: PrismaClient,
 ) => BetterAuthPlugin | BetterAuthPlugin[];
 
 export type DeploymentSocialProviderFactory = (
@@ -80,9 +82,10 @@ export function registerDeploymentAuthPlugin(
 
 export function getDeploymentAuthPlugins(
   context: DeploymentAuthPluginContext,
+  database: PrismaClient,
 ): BetterAuthPlugin[] {
   return [...deploymentAuthPlugins.values()].flatMap((factory) =>
-    factory(context),
+    factory(context, database),
   );
 }
 

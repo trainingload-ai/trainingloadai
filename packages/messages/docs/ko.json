@@ -3830,8 +3830,8 @@
     "mcp": {
       "content": {
         "title": "AI가 당신의 훈련을 읽고, 당신은 그 근거를 정확히 확인합니다.",
-        "description": "읽기 전용·OAuth로 보호되는 MCP 서버를 통해 TrainingLoad를 사용 중인 AI 클라이언트에 연결하세요. 실제 훈련 질문을 던지고 모든 도구 호출을 확인하며 반환된 데이터로 결론을 검증할 수 있습니다.",
-        "eyebrow": "TrainingLoad MCP",
+        "description": "읽기 전용·OAuth로 보호되는 MCP 서버를 통해 Trainingload.ai를 사용 중인 AI 클라이언트에 연결하세요. 실제 훈련 질문을 던지고 모든 도구 호출을 확인하며 반환된 데이터로 결론을 검증할 수 있습니다.",
+        "eyebrow": "Trainingload.ai MCP",
         "connect": "MCP 연결",
         "docs": "문서 보기",
         "supported": "지원 클라이언트",
@@ -3858,7 +3858,7 @@
         ],
         "workflowEyebrow": "연결에서 근거 검증까지",
         "workflowTitle": "URL 하나를 추가하고 원하는 데이터만 승인한 뒤 평소처럼 질문하세요.",
-        "workflowText": "클라이언트가 서버에서 OAuth 설정과 도구 목록을 자동으로 탐색합니다. TrainingLoad는 서버 측에서 권한과 데이터 경계를 지키며, 모든 답변은 대화 안에서 직접 검증할 수 있습니다.",
+        "workflowText": "클라이언트가 서버에서 OAuth 설정과 도구 목록을 자동으로 탐색합니다. Trainingload.ai는 서버 측에서 권한과 데이터 경계를 지키며, 모든 답변은 대화 안에서 직접 검증할 수 있습니다.",
         "workflow": [
           [
             "01",
@@ -4382,7 +4382,7 @@
     },
     "page": {
       "mcpShowcase": {
-        "eyebrow": "TrainingLoad MCP",
+        "eyebrow": "Trainingload.ai MCP",
         "title": "AI가 훈련 데이터를 읽고, 모든 결론을 검증할 수 있게 하세요.",
         "text": "24개의 읽기 전용 훈련 도구와 네이티브 리소스·프롬프트로 현재 상태, 기간 비교, 활동 상세, 계획 실행, 대회 정보, 동기화 진단까지 지원합니다.",
         "cta": "MCP 살펴보기"
@@ -7467,7 +7467,7 @@
       ]
     },
     "mcpShowcase": {
-      "eyebrow": "TrainingLoad MCP",
+      "eyebrow": "Trainingload.ai MCP",
       "title": "훈련 데이터를 Trainingload.ai 안에만 둘 필요는 없습니다.",
       "description": "한 번만 연결하면 ChatGPT, Codex, Claude, Cursor, VS Code에서 Trainingload.ai의 계획, 활동, 부하, 대회 정보를 조회할 수 있습니다. AI는 읽기만 가능하며 데이터를 수정할 수 없고, 모든 도구 호출과 응답이 투명하게 표시됩니다.",
       "primary": "MCP 알아보기",

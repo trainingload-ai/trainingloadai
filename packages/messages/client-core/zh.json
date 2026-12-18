@@ -4151,6 +4151,12 @@
       "askCoach": "问 AI 调整",
       "cancelSelection": "取消选择",
       "dayMenuTrigger": "添加到 {date}"
+    },
+    "workoutOrigin": {
+      "externalAi": "外部 AI",
+      "thirdParty": "第三方同步",
+      "externalAiReadOnlyHint": "由外部 AI 创建 · 站内仅支持查看与删除",
+      "thirdPartyReadOnlyHint": "由第三方平台同步 · 站内仅支持查看与删除"
     }
   },
   "NewUserDialog": {
