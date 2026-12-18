@@ -26,14 +26,14 @@ export function FeaturesPlatformBrandIcon({
 }) {
   const uid = useId();
   const baseClass = cn(
-    "inline-flex size-6 shrink-0 items-center justify-center rounded-[6px]",
+    "inline-flex size-6 shrink-0 items-center justify-center rounded-full",
     className,
   );
 
   switch (id) {
     case "garmin":
       return (
-        <span className={cn(baseClass, "bg-[#007CC3]/12 dark:bg-[#007CC3]/20")}>
+        <span className={cn(baseClass, "bg-white dark:bg-white/95")}>
           <svg viewBox="0 0 24 24" className="size-3.5" aria-hidden="true">
             <path
               d="M19.86 19.65H4.14c-.57 0-1.08-.28-1.36-.78s-.28-1.06 0-1.56L10.64 3.7c.28-.5.79-.78 1.36-.78s1.08.28 1.36.78l7.86 13.61c.28.5.28 1.06 0 1.56s-.79.78-1.36.78Z"
@@ -67,7 +67,7 @@ export function FeaturesPlatformBrandIcon({
         <span
           className={cn(
             baseClass,
-            "bg-[#1C1E21] ring-1 ring-inset ring-black/10 dark:ring-white/12",
+            "bg-[#18181B] dark:bg-[#2E2E36]",
           )}
         >
           {/* Official Wahoo W mark extracted from apps/docs/public/logo/wahoo.svg */}
@@ -85,7 +85,7 @@ export function FeaturesPlatformBrandIcon({
         <span
           className={cn(
             baseClass,
-            "bg-[#141518] ring-1 ring-inset ring-black/10 dark:ring-white/12",
+            "bg-white dark:bg-white/95",
           )}
         >
           <svg viewBox="0 0 24 24" className="size-4" aria-hidden="true">
@@ -110,7 +110,7 @@ export function FeaturesPlatformBrandIcon({
         <span
           className={cn(
             baseClass,
-            "bg-[#1E2022] ring-1 ring-inset ring-black/10 dark:ring-white/12",
+            "bg-white dark:bg-white/95",
           )}
         >
           <svg viewBox="62 -3 25 20" className="size-3.5" aria-hidden="true">
@@ -124,7 +124,7 @@ export function FeaturesPlatformBrandIcon({
 
     case "strava":
       return (
-        <span className={cn(baseClass, "bg-[#FC4C02]/12 dark:bg-[#FC4C02]/20")}>
+        <span className={cn(baseClass, "bg-white dark:bg-white/95")}>
           <svg viewBox="0 0 24 24" className="size-4" aria-hidden="true">
             <path
               d="M10.463 8.229l2.836 5.598h4.172L10.463 0l-7 13.828h4.169Z"
@@ -145,7 +145,7 @@ export function FeaturesPlatformBrandIcon({
         <span
           className={cn(
             baseClass,
-            "overflow-hidden bg-white ring-1 ring-inset ring-black/10 dark:ring-white/15",
+            "overflow-hidden bg-white",
           )}
         >
           <svg viewBox="0 0 180 180" className="size-full" aria-hidden="true">
