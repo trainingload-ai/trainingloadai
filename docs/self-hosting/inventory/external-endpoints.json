@@ -281,6 +281,34 @@
       ]
     },
     {
+      "host": "api.trainingload.ai",
+      "url": "https://api.trainingload.ai/mcp",
+      "references": [
+        {
+          "file": "apps/docs/src/lib/ai-coach-hub.ts",
+          "line": 44
+        }
+      ],
+      "capability": "product-internal",
+      "owners": [
+        "apps"
+      ]
+    },
+    {
+      "host": "api.trainingload.ai",
+      "url": "https://api.trainingload.ai/mcp/setup.md",
+      "references": [
+        {
+          "file": "apps/docs/src/lib/ai-coach-hub.ts",
+          "line": 45
+        }
+      ],
+      "capability": "product-internal",
+      "owners": [
+        "apps"
+      ]
+    },
+    {
       "host": "app.${normalizeddomainbase",
       "url": "https://app.${normalizedDomainBase",
       "references": [
@@ -344,7 +372,7 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/ai-coach/page.tsx",
-          "line": 84
+          "line": 116
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/ai-half-marathon-training-plan/page.tsx",
@@ -400,7 +428,7 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/training-load/page.tsx",
-          "line": 94
+          "line": 114
         },
         {
           "file": "apps/docs/src/components/calculators/app-promo.tsx",
@@ -3700,7 +3728,7 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/ai-coach/page.tsx",
-          "line": 34
+          "line": 65
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/ai-half-marathon-training-plan/page.tsx",
@@ -4088,7 +4116,7 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/training-load/page.tsx",
-          "line": 32
+          "line": 59
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/treadmill-calorie-calculator/page.tsx",

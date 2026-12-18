@@ -1,0 +1,282 @@
+.page {
+  background: var(--background);
+  color: var(--foreground);
+  overflow-x: clip;
+  scroll-behavior: smooth;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .page {
+    scroll-behavior: auto;
+  }
+}
+
+.shell {
+  max-width: 1132px;
+  inline-size: 100%;
+  margin-inline: auto;
+  padding-inline: var(--tl-space-four);
+}
+
+@media (min-width: 768px) {
+  .shell {
+    padding-inline: var(--tl-space-six);
+  }
+}
+
+/* Feathered topographic contour hero aligned with /tcx-to-fit (zero hard bottom edge) */
+.heroHeader {
+  position: relative;
+  overflow: visible;
+  padding-block: 0 clamp(2.25rem, 4.5vw, 3.5rem);
+}
+
+.atmosphere {
+  pointer-events: none;
+  position: absolute;
+  inset: -1.5rem 0 -6rem 0;
+  overflow: clip;
+  mask-image: linear-gradient(
+    to bottom,
+    transparent 0%,
+    black 16%,
+    black 54%,
+    transparent 100%
+  );
+  -webkit-mask-image: linear-gradient(
+    to bottom,
+    transparent 0%,
+    black 16%,
+    black 54%,
+    transparent 100%
+  );
+}
+
+.atmosphereGlow {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+    ellipse 58% 68% at 50% 18%,
+    color-mix(in oklab, var(--brand) 7%, transparent),
+    transparent 72%
+  );
+}
+
+.heroTitle {
+  margin-inline: auto;
+  max-width: 52rem;
+  font-family: var(--tl-font-display);
+  font-size: clamp(1.9375rem, 1.35rem + 2.2vw, 3.125rem);
+  line-height: 1.07;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  text-wrap: balance;
+  color: var(--foreground);
+}
+
+.heroSubtitle {
+  margin-inline: auto;
+  margin-top: 0.9375rem;
+  max-width: 44rem;
+  font-size: 0.9375rem;
+  line-height: 1.65;
+  color: var(--muted-foreground);
+  text-wrap: pretty;
+}
+
+@media (min-width: 640px) {
+  .heroSubtitle {
+    margin-top: 1.125rem;
+    font-size: 1.0625rem;
+    line-height: 1.68;
+  }
+}
+
+.sectionBlock {
+  padding-block: clamp(2.75rem, 5vw, 4.5rem);
+}
+
+.eyebrow {
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted-foreground);
+}
+
+.sectionTitle {
+  margin-top: 0.5rem;
+  font-family: var(--tl-font-display);
+  font-size: clamp(1.5rem, 1.15rem + 1.35vw, 2.25rem);
+  line-height: 1.15;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  text-wrap: balance;
+  color: var(--foreground);
+}
+
+.sectionCopy {
+  margin-top: 0.75rem;
+  font-size: 0.9375rem;
+  line-height: 1.68;
+  color: var(--muted-foreground);
+  text-wrap: pretty;
+}
+
+@media (min-width: 768px) {
+  .sectionCopy {
+    font-size: 1rem;
+  }
+}
+
+/* Borderless tonal Bento surfaces (Scheme A — zero heavy grey outer borders) */
+.bentoSurface {
+  border-radius: var(--tl-radius-overlay);
+  background: color-mix(in oklab, var(--secondary) 64%, var(--background));
+}
+
+.bentoInner {
+  border-radius: var(--tl-radius-surface);
+  background: var(--card);
+}
+
+.bentoElevated {
+  border-radius: var(--tl-radius-surface);
+  background: color-mix(in oklab, var(--card) 92%, var(--background));
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--foreground) 6%, transparent);
+}
+
+.anchorStrip {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.5rem;
+}
+
+@media (min-width: 768px) {
+  .anchorStrip {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 0.625rem;
+  }
+}
+
+.anchorItem {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  min-height: 2.5rem;
+  padding: 0.5rem 0.75rem;
+  border-radius: var(--tl-radius-control);
+  background: color-mix(in oklab, var(--secondary) 72%, var(--background));
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--foreground);
+  text-decoration: none;
+  transition: background-color 150ms ease, color 150ms ease;
+}
+
+.anchorItem:hover {
+  background: var(--muted);
+}
+
+.anchorItem:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+.tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Native <details> FAQ accordion aligned with modern-web-guidance (accordion) */
+.faqItem {
+  border-radius: var(--tl-radius-surface);
+  background: color-mix(in oklab, var(--secondary) 62%, var(--background));
+  padding: 1.125rem 1.25rem;
+}
+
+@media (min-width: 768px) {
+  .faqItem {
+    padding: 1.25rem 1.5rem;
+  }
+}
+
+.faqSummary {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  cursor: pointer;
+  list-style: none;
+  font-size: 0.96875rem;
+  line-height: 1.45;
+  font-weight: 700;
+  color: var(--foreground);
+}
+
+.faqSummary::-webkit-details-marker {
+  display: none;
+}
+
+.faqSummary::marker {
+  content: "";
+}
+
+.faqSummary:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 4px;
+  border-radius: var(--tl-radius-control);
+}
+
+.faqChevron {
+  margin-top: 0.2rem;
+  inline-size: 1rem;
+  block-size: 1rem;
+  flex-shrink: 0;
+  color: var(--brand-strong);
+  transform: rotate(-90deg);
+}
+
+.faqItem[open] > .faqSummary .faqChevron {
+  transform: rotate(0deg);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .faqChevron {
+    transition: transform 0.2s ease;
+  }
+}
+
+.faqItem::details-content {
+  interpolate-size: allow-keywords;
+  overflow: clip;
+  contain: layout;
+}
+
+.faqItem:not([open])::details-content {
+  block-size: 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .faqItem::details-content {
+    transition: block-size, content-visibility, display;
+    transition-duration: 0.26s;
+    transition-timing-function: ease-in-out;
+    transition-behavior: allow-discrete;
+  }
+}
+
+.faqAnswer {
+  padding-top: 0.75rem;
+  padding-inline-start: 1.75rem;
+  max-width: 50rem;
+  font-size: 0.90625rem;
+  line-height: 1.7;
+  color: var(--muted-foreground);
+}
+
+.closingBand {
+  border-radius: var(--tl-radius-feature);
+  background: color-mix(in oklab, var(--secondary) 72%, var(--background));
+  padding: clamp(1.5rem, 3.5vw, 3rem);
+}
