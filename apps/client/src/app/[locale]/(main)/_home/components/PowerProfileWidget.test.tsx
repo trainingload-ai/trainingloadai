@@ -6,6 +6,7 @@ import enMessages from "../../../../../../../../packages/messages/client-core/en
 import zhMessages from "../../../../../../../../packages/messages/client-core/zh.json";
 import {
   analyzePowerProfile,
+  analyzePowerProfileFromCurveBody,
   classifyPowerProfileRiderType,
   FEMALE_POWER_PROFILE_GRID,
   MALE_POWER_PROFILE_GRID,
@@ -186,8 +187,10 @@ describe("PowerProfileWidget", () => {
     expect(screen.queryByTestId("power-profile-band-chart")).toBeNull();
     const refTable = screen.getByTestId("power-profile-reference-table");
     expect(refTable).toBeInTheDocument();
-    expect(screen.getByText("当前实测")).toBeInTheDocument();
+    // Plan A: no separate current-measured row; 4 measured values live inline inside their matched tier cells
+    expect(screen.queryByTestId("power-profile-current-row")).toBeNull();
     expect(refTable.querySelectorAll('[data-matched-cell="true"]')).toHaveLength(4);
+    expect(screen.getByTestId("power-profile-table-legend")).toBeInTheDocument();
 
     // Switching back to Chart hides table and restores chart
     fireEvent.click(chartBtn);
@@ -215,12 +218,122 @@ describe("PowerProfileWidget", () => {
       zhMessages.V2HomePage.deepAnalytics.badgeAdviceTitle,
     );
 
-    // Table view integrates current athlete row directly inside table with green brand-soft styling
+    // Table view embeds measured W/kg + W directly inside matched tier cells (no standalone row)
     fireEvent.click(tableBtn);
-    const currentRow = screen.getByTestId("power-profile-current-row");
-    expect(currentRow).toHaveClass("bg-brand-soft");
-    expect(currentRow).toHaveTextContent("当前实测");
-    expect(currentRow).toHaveTextContent("1020W");
+    expect(screen.queryByTestId("power-profile-current-row")).toBeNull();
+    const matched5s = screen
+      .getByTestId("power-profile-reference-table")
+      .querySelector('[data-matched-key="5s"]');
+    expect(matched5s).toHaveTextContent("14.57");
+    expect(matched5s).toHaveTextContent("1020W");
+  });
+
+  it("places cross-tier, boundary-tier, and partial measurements into exact per-cell slots without a standalone current row", () => {
+    // 1. Cross-tier case: 5s/5m/FTP in veryGood, 1m in good (68kg: 15.71 / 7.71 / 4.82 / 4.03)
+    mocks.useUserProfile.mockReturnValue({
+      data: { weight: 68, gender: "male", ftp: 274 },
+    });
+    mocks.usePowerDurationCurve.mockReturnValue({
+      data: [{ "5s": 1068, "1m": 524, "5m": 328, "20m": 288, "60m": 258 }],
+      isLoading: false,
+      isError: false,
+      refetch: vi.fn(),
+    });
+
+    const { unmount } = render(
+      <NextIntlClientProvider locale="zh" messages={zhMessages}>
+        <PowerProfileWidget title="骑行 功率画像" sportType="CYCLING" />
+      </NextIntlClientProvider>,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "表格" }));
+    const table = screen.getByTestId("power-profile-reference-table");
+    expect(screen.queryByTestId("power-profile-current-row")).toBeNull();
+    expect(table.querySelectorAll('[data-matched-cell="true"]')).toHaveLength(4);
+    expect(
+      table.querySelector('[data-matched-key="5s"]')?.getAttribute("data-matched-tier"),
+    ).toBe("veryGood");
+    expect(
+      table.querySelector('[data-matched-key="1m"]')?.getAttribute("data-matched-tier"),
+    ).toBe("good");
+    expect(
+      table.querySelector('[data-matched-key="5m"]')?.getAttribute("data-matched-tier"),
+    ).toBe("veryGood");
+    expect(
+      table.querySelector('[data-matched-key="FTP"]')?.getAttribute("data-matched-tier"),
+    ).toBe("veryGood");
+
+    // Overview and AI Coach card models produce identical tier & riderType for the same athlete values
+    const overviewAnalysis = analyzePowerProfile({
+      watts: { "5s": 1068, "1m": 524, "5m": 328, FTP: 274 },
+      weightKg: 68,
+      gender: "male",
+    });
+    const coachAnalysis = analyzePowerProfileFromCurveBody(
+      {
+        curveVariant: "profile_bars",
+        valueUnit: "W/kg",
+        valueFormat: "number",
+        segments: [
+          { key: "5s", label: "5s", value: 15.71, displayValue: "15.71 W/kg", accessoryText: "1068 W" },
+          { key: "1m", label: "1m", value: 7.71, displayValue: "7.71 W/kg", accessoryText: "524 W" },
+          { key: "5m", label: "5m", value: 4.82, displayValue: "4.82 W/kg", accessoryText: "328 W" },
+          { key: "FTP", label: "FTP", value: 4.03, displayValue: "4.03 W/kg", accessoryText: "274 W" },
+        ],
+      },
+      "male",
+    );
+    expect(coachAnalysis?.overallTierKey).toBe(overviewAnalysis.overallTierKey);
+    expect(coachAnalysis?.riderType).toBe(overviewAnalysis.riderType);
+    unmount();
+
+    // 2. Boundary case: exceeding worldClass + missing 1m dimension
+    mocks.usePowerDurationCurve.mockReturnValue({
+      data: [{ "5s": 1650, "5m": 500, "60m": 430 }],
+      isLoading: false,
+      isError: false,
+      refetch: vi.fn(),
+    });
+    const { unmount: unmountTop } = render(
+      <NextIntlClientProvider locale="zh" messages={zhMessages}>
+        <PowerProfileWidget title="骑行 功率画像" sportType="CYCLING" />
+      </NextIntlClientProvider>,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "表格" }));
+    const topTable = screen.getByTestId("power-profile-reference-table");
+    expect(topTable.querySelectorAll('[data-matched-cell="true"]')).toHaveLength(3);
+    expect(topTable.querySelector('[data-matched-key="1m"]')).toBeNull();
+    expect(
+      topTable.querySelector('[data-matched-key="5s"]')?.getAttribute("data-matched-tier"),
+    ).toBe("worldClass");
+    expect(
+      topTable.querySelector('[data-matched-key="5m"]')?.getAttribute("data-matched-tier"),
+    ).toBe("worldClass");
+    expect(
+      topTable.querySelector('[data-matched-key="FTP"]')?.getAttribute("data-matched-tier"),
+    ).toBe("worldClass");
+    unmountTop();
+
+    // 3. Boundary case: below untrained
+    mocks.usePowerDurationCurve.mockReturnValue({
+      data: [{ "5s": 400, "1m": 240, "5m": 90, "60m": 65 }],
+      isLoading: false,
+      isError: false,
+      refetch: vi.fn(),
+    });
+    render(
+      <NextIntlClientProvider locale="zh" messages={zhMessages}>
+        <PowerProfileWidget title="骑行 功率画像" sportType="CYCLING" />
+      </NextIntlClientProvider>,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "表格" }));
+    const bottomTable = screen.getByTestId("power-profile-reference-table");
+    expect(bottomTable.querySelectorAll('[data-matched-cell="true"]')).toHaveLength(4);
+    for (const k of ["5s", "1m", "5m", "FTP"]) {
+      expect(
+        bottomTable.querySelector(`[data-matched-key="${k}"]`)?.getAttribute("data-matched-tier"),
+      ).toBe("untrained");
+    }
   });
 
   it("gracefully falls back to watts with weight setup prompt when user weight is missing", () => {

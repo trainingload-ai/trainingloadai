@@ -5335,7 +5335,8 @@
         "anaerobic": "Vous brillez sur les efforts intenses d’environ 1 minute, les bosses courtes et les attaques répétées. Continuez à travailler la répétabilité des accélérations et votre base aérobie pour récupérer plus vite entre les efforts.",
         "climber": "Votre puissance sur 5 minutes et votre VO2max dominent, un vrai plus dans les pentes raides et les ascensions sélectives. Associez tempo et intervalles longs au seuil avec un peu de sprint pour gagner en maîtrise du pied au sommet.",
         "timeTrialist": "Votre capacité à soutenir un effort régulier et élevé est très solide, idéale pour les longs cols, le vent de face et l’endurance. Ajoutez quelques intervalles intenses de 1 à 5 minutes pour suivre plus facilement les brusques accélérations."
-      }
+      },
+      "tableMeasuredLegend": "Les cellules mises en avant affichent vos W/kg mesurés (watts / réf. du niveau)"
     }
   },
   "PlanActivationDialog": {

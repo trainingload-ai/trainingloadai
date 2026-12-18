@@ -452,13 +452,24 @@ describe("CoachMetricCard", () => {
 
     // 1. Curve card renders inline SVG annotations directly on the curve
     expect(container.querySelectorAll("[data-curve-annotation]")).toHaveLength(5);
-    // 2. Power profile card renders shared band chart + bottom X-axis + clickable explanation popover
+    // 2. Power profile card renders shared band chart + bottom X-axis + clickable explanation popover + chart/table toggle
     expect(screen.getByTestId("coach-power-profile-view")).toBeInTheDocument();
     expect(screen.getByTestId("power-profile-band-chart")).toBeInTheDocument();
     expect(screen.getByTestId("power-profile-x-axis")).toBeInTheDocument();
     const badgeBtn = screen.getByTestId("power-profile-badge");
     fireEvent.click(badgeBtn);
     expect(screen.getByTestId("power-profile-badge-popover")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Table" }));
+    const coachTable = screen.getByTestId("power-profile-reference-table");
+    expect(coachTable).toBeInTheDocument();
+    expect(screen.queryByTestId("power-profile-current-row")).toBeNull();
+    expect(coachTable.querySelectorAll('[data-matched-cell="true"]')).toHaveLength(4);
+    expect(
+      coachTable.querySelector('[data-matched-key="1m"]')?.getAttribute("data-matched-tier"),
+    ).toBe("good");
+    expect(
+      coachTable.querySelector('[data-matched-key="5m"]')?.getAttribute("data-matched-tier"),
+    ).toBe("veryGood");
     // 3. Zone distribution card renders shared 3-band polarization strip
     expect(screen.getByTestId("zone-polarization-strip")).toBeInTheDocument();
     // 4. Strictly zero navigation links & zero live fetches

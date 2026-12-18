@@ -5335,7 +5335,8 @@
         "anaerobic": "Rindes muy bien en esfuerzos intensos de ~1 minuto, repechos y ataques repetidos que rompen el ritmo del grupo. Sigue trabajando esfuerzos repetibles y refuerza tu base aeróbica para recuperar más rápido entre cambios de ritmo.",
         "climber": "Tu potencia de 5 minutos en subida y VO2max destacan, dándote ventaja en rampas duras y puertos exigentes. Combina rodajes a ritmo y series largas de umbral con algo de esprint para rematar mejor en puertos largos y metas.",
         "timeTrialist": "Tu capacidad de mantener un ritmo alto y constante es muy sólida, ideal para puertos largos, viento en contra y gran fondo. Añadir intervalos intensos de 1 a 5 minutos te ayudará a aguantar los acelerones del grupo."
-      }
+      },
+      "tableMeasuredLegend": "Las celdas resaltadas muestran tus W/kg medidos (vatios / ref. del nivel)"
     }
   },
   "PlanActivationDialog": {

@@ -5749,7 +5749,8 @@
         "anaerobic": "You excel in hard ~1-minute surges, punchy rollers, and repeated attacks that break up a group. Keep honing repeatable high-intensity efforts while strengthening your aerobic base so you recover faster between surges.",
         "climber": "Your 5-minute climbing and VO2max power stand out, giving you a clear edge on steep pitches and selective hills. Pairing tempo and longer threshold intervals with a touch of sprint work will make you stronger on long climbs and finishes alike.",
         "timeTrialist": "Your steady, sustained cruising power is your calling card—ideal for long climbs, riding into headwinds, and endurance efforts. Mixing in 1–5 minute high-intensity intervals will help you stay attached when the pace suddenly spikes."
-      }
+      },
+      "tableMeasuredLegend": "Highlighted cells show your measured W/kg (watts / tier ref)"
     }
   },
   "PlanActivationDialog": {

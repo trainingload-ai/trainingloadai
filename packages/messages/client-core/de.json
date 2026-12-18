@@ -5335,7 +5335,8 @@
         "anaerobic": "Bei harten 1-Minuten-Antritten, welligen Stichen und wiederholten Attacken bist du stark und setzt andere unter Druck. Trainiere weiter wiederholte Spitzen und stärke deine aerobe Basis, um dich dazwischen schneller zu erholen.",
         "climber": "Deine 5-Minuten-Berg- und VO2max-Leistung ragt heraus – perfekt für steile Anstiege und harte Tempoverschärfungen. Tempo- und längere Schwellenintervalle plus etwas Sprinttraining machen dich an langen Bergen und im Ziel noch stärker.",
         "timeTrialist": "Deine gleichmäßige Dauerleistung ist sehr stark – ideal für lange Anstiege, Gegenwind und Langstrecken. Ergänze ab und zu 1–5-Minuten-Intervalle, um bei plötzlichen Tempoerhöhungen leichter dranzubleiben."
-      }
+      },
+      "tableMeasuredLegend": "Markierte Zellen zeigen deine gemessenen W/kg (Watt / Stufenreferenz)"
     }
   },
   "PlanActivationDialog": {

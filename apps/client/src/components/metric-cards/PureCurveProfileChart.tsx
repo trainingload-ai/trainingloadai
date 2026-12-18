@@ -19,6 +19,7 @@ import { analyzePowerProfileFromCurveBody } from "./power-profile-model";
 import {
   PowerProfileBadgePopover,
   PurePowerProfileBandChart,
+  PurePowerProfileTable,
   type PowerProfileCopy,
 } from "./PurePowerProfileChart";
 
@@ -196,6 +197,9 @@ export function PureCurveProfileChart({
     heightPx ?? (isCompact ? (hasAnnotations ? 172 : 156) : 200);
   const { ref, size } = useSvgChartSize(420, resolvedHeight);
   const [hoverIdx, setHoverIdx] = useState<number | null>(null);
+  const [profileViewMode, setProfileViewMode] = useState<"chart" | "table">(
+    "chart",
+  );
 
   const profileAnalysis = useMemo(
     () =>
@@ -233,18 +237,52 @@ export function PureCurveProfileChart({
           data-testid="coach-power-profile-view"
           className="flex min-h-0 flex-1 flex-col gap-2"
         >
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <PowerProfileBadgePopover
               analysis={profileAnalysis}
               copy={powerProfileCopy}
             />
+            <div
+              role="group"
+              aria-label={labels.primary}
+              data-testid="power-profile-mode-toggle"
+              className="inline-flex shrink-0 items-center rounded-control bg-muted p-1 text-caption"
+            >
+              {(["chart", "table"] as const).map((mode) => (
+                <button
+                  key={mode}
+                  type="button"
+                  aria-pressed={profileViewMode === mode}
+                  onClick={() => setProfileViewMode(mode)}
+                  className={cn(
+                    "rounded-control px-2 py-1 transition-all",
+                    profileViewMode === mode
+                      ? "bg-card font-medium text-foreground shadow-card"
+                      : "text-muted-foreground hover:text-foreground",
+                  )}
+                >
+                  {mode === "chart"
+                    ? powerProfileCopy.viewChart
+                    : powerProfileCopy.viewTable}
+                </button>
+              ))}
+            </div>
           </div>
-          <PurePowerProfileBandChart
-            analysis={profileAnalysis}
-            copy={powerProfileCopy}
-            title={labels.primary}
-            density={density}
-          />
+          {profileViewMode === "table" ? (
+            <div data-testid="power-profile-reference-table">
+              <PurePowerProfileTable
+                analysis={profileAnalysis}
+                copy={powerProfileCopy}
+              />
+            </div>
+          ) : (
+            <PurePowerProfileBandChart
+              analysis={profileAnalysis}
+              copy={powerProfileCopy}
+              title={labels.primary}
+              density={density}
+            />
+          )}
         </div>
       );
     }

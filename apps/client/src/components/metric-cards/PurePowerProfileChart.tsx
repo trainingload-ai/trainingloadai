@@ -38,6 +38,9 @@ export interface PowerProfileCopy {
   maleStandard: string;
   femaleStandard: string;
   currentMeasured: string;
+  viewChart: string;
+  viewTable: string;
+  tableMeasuredLegend: string;
   badgeExplanationAria: string;
   badgeExplanationSubtitle: string;
   badgeBasisTitle: string;
@@ -102,6 +105,9 @@ export function usePowerProfileCopy(): PowerProfileCopy {
       maleStandard: t("maleStandard"),
       femaleStandard: t("femaleStandard"),
       currentMeasured: t("currentMeasured"),
+      viewChart: t("viewChart"),
+      viewTable: t("viewTable"),
+      tableMeasuredLegend: t("tableMeasuredLegend"),
       badgeExplanationAria: t("badgeExplanationAria"),
       badgeExplanationSubtitle: t("badgeExplanationSubtitle"),
       badgeBasisTitle: t("badgeBasisTitle"),
@@ -580,9 +586,9 @@ export function PurePowerProfileTable({
   copy: PowerProfileCopy;
 }) {
   return (
-    <div className="rounded-control bg-surface/60 p-2">
+    <div className="@container rounded-control bg-surface/60 p-2">
       {/* Header row */}
-      <div className="grid grid-cols-[minmax(76px,1.25fr)_repeat(4,minmax(0,1fr))] items-center gap-1 px-2 py-1 text-caption font-medium text-muted-foreground">
+      <div className="grid grid-cols-[minmax(60px,1.15fr)_repeat(4,minmax(0,1fr))] items-center gap-1 px-2 py-1 text-caption font-medium text-muted-foreground">
         <span className="truncate">
           {analysis.standard === "female"
             ? copy.femaleStandard
@@ -595,40 +601,17 @@ export function PurePowerProfileTable({
         ))}
       </div>
 
+      {/* 9-tier Coggan standard matrix with per-cell inline measured highlights (Plan A) */}
       <div className="flex flex-col gap-1">
-        {/* Highlighted athlete current measured row integrated directly inside the table */}
-        <div
-          data-testid="power-profile-current-row"
-          className="grid grid-cols-[minmax(76px,1.25fr)_repeat(4,minmax(0,1fr))] items-center gap-1 rounded-control bg-brand-soft px-2 py-2 text-caption tabular-nums text-brand-text"
-        >
-          <span className="truncate font-semibold">{copy.currentMeasured}</span>
-          {analysis.dimensions.map((dim) => (
-            <div key={dim.key} className="px-2 text-right">
-              <div className="font-semibold text-brand-text">
-                {dim.wkg != null
-                  ? dim.wkg.toFixed(2)
-                  : dim.watts != null
-                    ? `${dim.watts}W`
-                    : "—"}
-              </div>
-              {dim.wkg != null && dim.watts != null ? (
-                <div className="text-caption text-brand-text/75">
-                  {dim.watts}W
-                </div>
-              ) : null}
-            </div>
-          ))}
-        </div>
-
-        {/* 9-tier Coggan standard matrix */}
         {analysis.grid.map((row, rowIndex) => {
           const tierKey = POWER_PROFILE_TIER_KEYS[rowIndex]!;
           const isOverallRow = analysis.overallTierIndex === rowIndex;
           return (
             <div
               key={tierKey}
+              data-tier-row={tierKey}
               className={cn(
-                "grid grid-cols-[minmax(76px,1.25fr)_repeat(4,minmax(0,1fr))] items-center gap-1 rounded-control px-2 py-1 text-caption tabular-nums",
+                "grid grid-cols-[minmax(60px,1.15fr)_repeat(4,minmax(0,1fr))] items-center gap-1 rounded-control px-2 py-1 text-caption tabular-nums",
                 isOverallRow
                   ? "bg-card font-medium text-foreground shadow-card"
                   : rowIndex % 2 === 0
@@ -647,23 +630,46 @@ export function PurePowerProfileTable({
               {POWER_PROFILE_DURATION_ORDER.map((k) => {
                 const dim = analysis.dimensions.find((d) => d.key === k);
                 const isMatchedCell =
-                  analysis.hasWeight && dim?.tierIndex === rowIndex;
-                return (
-                  <span
-                    key={k}
-                    data-matched-cell={isMatchedCell ? "true" : undefined}
-                    className="flex justify-end"
-                  >
+                  analysis.hasWeight &&
+                  dim?.tierIndex === rowIndex &&
+                  dim.wkg != null;
+                if (isMatchedCell && dim?.wkg != null) {
+                  return (
                     <span
-                      className={cn(
-                        "rounded-badge px-2",
-                        isMatchedCell
-                          ? "bg-brand-soft font-semibold text-brand-text"
-                          : "",
-                      )}
+                      key={k}
+                      data-matched-cell="true"
+                      data-matched-key={k}
+                      data-matched-tier={tierKey}
+                      className="flex justify-end"
                     >
-                      {row[k].toFixed(2)}
+                      <span
+                        title={`${dim.wkg.toFixed(2)} W/kg${dim.watts != null ? ` · ${dim.watts}W` : ""} / ${row[k].toFixed(2)}`}
+                        className="inline-flex flex-col items-end rounded-control bg-brand-soft px-2 py-1 text-right leading-tight"
+                      >
+                        <span className="font-semibold text-brand-text">
+                          {dim.wkg.toFixed(2)}
+                        </span>
+                        <span className="whitespace-nowrap text-caption text-brand-text/75">
+                          {dim.watts != null ? (
+                            <>
+                              <span>{dim.watts}W</span>
+                              <span className="hidden @min-[460px]:inline">
+                                {" / "}
+                                {row[k].toFixed(2)}
+                              </span>
+                            </>
+                          ) : (
+                            <span>/ {row[k].toFixed(2)}</span>
+                          )}
+                        </span>
+                      </span>
                     </span>
+                  );
+                }
+
+                return (
+                  <span key={k} className="flex justify-end">
+                    <span className="px-2">{row[k].toFixed(2)}</span>
                   </span>
                 );
               })}
@@ -671,6 +677,19 @@ export function PurePowerProfileTable({
           );
         })}
       </div>
+
+      {analysis.hasWeight && analysis.hasAnyData ? (
+        <div
+          data-testid="power-profile-table-legend"
+          className="mt-2 flex items-center gap-2 px-2 text-caption text-muted-foreground"
+        >
+          <span
+            aria-hidden="true"
+            className="inline-block h-2 w-2 shrink-0 rounded-full bg-brand"
+          />
+          <span>{copy.tableMeasuredLegend}</span>
+        </div>
+      ) : null}
     </div>
   );
 }

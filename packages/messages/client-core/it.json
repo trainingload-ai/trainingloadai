@@ -5335,7 +5335,8 @@
         "anaerobic": "Dai il meglio negli strappi intensi da ~1 minuto, nei saliscendi e negli attacchi ripetuti che spezzano il ritmo. Continua ad allenare la ripetibilità degli sforzi e rinforza la base aerobica per recuperare più in fretta.",
         "climber": "La tua potenza sui 5 minuti in salita e il VO2max spiccano sulle pendenze ripide e nelle salite selettive. Abbinare ritmo medio e intervalli lunghi in soglia a qualche breve sprint ti renderà più solido su salite lunghe e finali.",
         "timeTrialist": "La tua capacità di spingere in modo costante e prolungato è molto solida, ideale per salite lunghe, vento contrario e granfondo. Inserire intervalli intensi di 1–5 minuti ti aiuterà a rispondere agli scatti improvvisi del gruppo."
-      }
+      },
+      "tableMeasuredLegend": "Le celle evidenziate mostrano i tuoi W/kg misurati (watt / rif. livello)"
     }
   },
   "PlanActivationDialog": {

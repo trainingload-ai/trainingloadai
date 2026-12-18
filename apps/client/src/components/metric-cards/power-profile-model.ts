@@ -340,8 +340,8 @@ export function analyzePowerProfile(args: {
           score: null,
         };
       }
-      const wkg = weight != null ? watts / weight : null;
-      if (wkg == null) {
+      const rawWkg = weight != null ? watts / weight : null;
+      if (rawWkg == null) {
         return {
           key,
           watts: Math.round(watts),
@@ -352,6 +352,9 @@ export function analyzePowerProfile(args: {
           score: null,
         };
       }
+      // Score and classify on the canonical 2-decimal W/kg displayed to the athlete so
+      // Overview cards and serialized AI Coach cards always yield identical tier & rider type.
+      const wkg = Number(rawWkg.toFixed(2));
       wkgValues[key] = wkg;
       const pos = findPowerProfileCellPositionAndRatio(grid, wkg, key);
       const score = pos.rowIndex != null ? pos.rowIndex + (1 - pos.ratio) : null;
@@ -365,7 +368,7 @@ export function analyzePowerProfile(args: {
       return {
         key,
         watts: Math.round(watts),
-        wkg: Number(wkg.toFixed(2)),
+        wkg,
         tierIndex,
         tierKey: tierIndex != null ? POWER_PROFILE_TIER_KEYS[tierIndex]! : null,
         ratio: pos.ratio,
@@ -465,7 +468,7 @@ export function analyzePowerProfileFromCurveBody(
       if (parsedWatts != null) watts = Math.round(parsedWatts);
     }
 
-    if (wkg != null) wkgByKey[key] = wkg;
+    if (wkg != null) wkgByKey[key] = Number(wkg.toFixed(2));
     if (watts != null) wattsByKey[key] = watts;
   }
 
@@ -474,8 +477,13 @@ export function analyzePowerProfileFromCurveBody(
     return null;
   }
 
+  const inferredGender =
+    gender ??
+    (body.comparisonLabel && /female|women|女性/i.test(body.comparisonLabel)
+      ? "female"
+      : null);
   const { grid, standard, isDefaultMaleFallback } =
-    resolvePowerProfileGrid(gender);
+    resolvePowerProfileGrid(inferredGender);
 
   const dimensions: PowerProfileDimensionMetric[] =
     POWER_PROFILE_DURATION_ORDER.map((key) => {
