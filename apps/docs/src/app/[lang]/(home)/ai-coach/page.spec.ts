@@ -164,9 +164,14 @@ describe("/[lang]/ai-coach flagship hub contract", () => {
     expect(PAGE_SOURCE).toContain("breadcrumbSchema(");
     expect(PAGE_SOURCE).toContain("itemListSchema(");
 
-    // Preserved & required internal links
-    expect(PAGE_SOURCE).toContain("/ai-coach/running-coach");
-    expect(PAGE_SOURCE).toContain("/ai-coach/cycling-coach");
+    // Preserved & required internal links (specialist links come from localized scenario data)
+    const en = readCollectionCopy("en");
+    const specialistHrefs = en.scenarios.items
+      .map((item) => item.specialistHref)
+      .filter(Boolean);
+    expect(specialistHrefs).toContain("/ai-coach/running-coach");
+    expect(specialistHrefs).toContain("/ai-coach/cycling-coach");
+    expect(PAGE_SOURCE).toContain("scenario.specialistHref");
     expect(PAGE_SOURCE).toContain("/free-ai-workout-review");
     expect(PAGE_SOURCE).toContain("/features/mcp");
     expect(PAGE_SOURCE).toContain("/training-load");

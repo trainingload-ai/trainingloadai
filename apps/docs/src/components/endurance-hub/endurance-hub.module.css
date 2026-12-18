@@ -12,7 +12,7 @@
 }
 
 .shell {
-  max-width: 1132px;
+  max-width: 1120px;
   inline-size: 100%;
   margin-inline: auto;
   padding-inline: var(--tl-space-four);
@@ -28,7 +28,14 @@
 .heroHeader {
   position: relative;
   overflow: visible;
-  padding-block: 0 clamp(2.25rem, 4.5vw, 3.5rem);
+  padding-top: 0;
+  padding-bottom: 2.75rem;
+}
+
+@media (min-width: 768px) {
+  .heroHeader {
+    padding-bottom: 4.5rem;
+  }
 }
 
 .atmosphere {
@@ -64,36 +71,55 @@
 
 .heroTitle {
   margin-inline: auto;
-  max-width: 52rem;
+  max-width: 50rem;
   font-family: var(--tl-font-display);
-  font-size: clamp(1.9375rem, 1.35rem + 2.2vw, 3.125rem);
-  line-height: 1.07;
+  font-size: clamp(2rem, 1.4rem + 2.3vw, 3.25rem);
+  line-height: 1.06;
   font-weight: 700;
-  letter-spacing: -0.03em;
+  letter-spacing: -0.032em;
   text-wrap: balance;
   color: var(--foreground);
 }
 
 .heroSubtitle {
   margin-inline: auto;
-  margin-top: 0.9375rem;
-  max-width: 44rem;
-  font-size: 0.9375rem;
-  line-height: 1.65;
+  margin-top: 1.125rem;
+  max-width: 54ch;
+  font-size: 0.96875rem;
+  line-height: 1.72;
   color: var(--muted-foreground);
   text-wrap: pretty;
 }
 
 @media (min-width: 640px) {
   .heroSubtitle {
-    margin-top: 1.125rem;
-    font-size: 1.0625rem;
-    line-height: 1.68;
+    margin-top: 1.375rem;
+    font-size: 1.09375rem;
+    line-height: 1.7;
   }
 }
 
+/* Apple-grade vertical breathing room: 144px net desktop gap, 88px mobile gap, zero divider rules */
 .sectionBlock {
-  padding-block: clamp(2.75rem, 5vw, 4.5rem);
+  padding-block: 2.75rem;
+}
+
+@media (min-width: 768px) {
+  .sectionBlock {
+    padding-block: 4.5rem;
+  }
+}
+
+.closingSection {
+  padding-top: 2.75rem;
+  padding-bottom: 4rem;
+}
+
+@media (min-width: 768px) {
+  .closingSection {
+    padding-top: 4.5rem;
+    padding-bottom: 6rem;
+  }
 }
 
 .eyebrow {
@@ -106,83 +132,35 @@
 }
 
 .sectionTitle {
-  margin-top: 0.5rem;
+  margin-top: 0.625rem;
   font-family: var(--tl-font-display);
-  font-size: clamp(1.5rem, 1.15rem + 1.35vw, 2.25rem);
-  line-height: 1.15;
+  font-size: clamp(1.625rem, 1.2rem + 1.5vw, 2.5rem);
+  line-height: 1.12;
   font-weight: 700;
-  letter-spacing: -0.025em;
+  letter-spacing: -0.028em;
   text-wrap: balance;
   color: var(--foreground);
 }
 
 .sectionCopy {
-  margin-top: 0.75rem;
-  font-size: 0.9375rem;
-  line-height: 1.68;
+  margin-top: 0.875rem;
+  max-width: 52ch;
+  font-size: 0.96875rem;
+  line-height: 1.7;
   color: var(--muted-foreground);
   text-wrap: pretty;
 }
 
 @media (min-width: 768px) {
   .sectionCopy {
-    font-size: 1rem;
+    font-size: 1.03125rem;
   }
 }
 
-/* Borderless tonal Bento surfaces (Scheme A — zero heavy grey outer borders) */
+/* Flat single-layer borderless tonal Bento surfaces (Scheme A — zero nested card walls) */
 .bentoSurface {
   border-radius: var(--tl-radius-overlay);
-  background: color-mix(in oklab, var(--secondary) 64%, var(--background));
-}
-
-.bentoInner {
-  border-radius: var(--tl-radius-surface);
-  background: var(--card);
-}
-
-.bentoElevated {
-  border-radius: var(--tl-radius-surface);
-  background: color-mix(in oklab, var(--card) 92%, var(--background));
-  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--foreground) 6%, transparent);
-}
-
-.anchorStrip {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0.5rem;
-}
-
-@media (min-width: 768px) {
-  .anchorStrip {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 0.625rem;
-  }
-}
-
-.anchorItem {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.45rem;
-  min-height: 2.5rem;
-  padding: 0.5rem 0.75rem;
-  border-radius: var(--tl-radius-control);
-  background: color-mix(in oklab, var(--secondary) 72%, var(--background));
-  font-size: 0.8125rem;
-  font-weight: 600;
-  color: var(--foreground);
-  text-decoration: none;
-  transition: background-color 150ms ease, color 150ms ease;
-}
-
-.anchorItem:hover {
-  background: var(--muted);
-}
-
-.anchorItem:focus-visible {
-  outline: 2px solid var(--ring);
-  outline-offset: 2px;
+  background: color-mix(in oklab, var(--secondary) 56%, var(--background));
 }
 
 .tabular {
@@ -192,13 +170,13 @@
 /* Native <details> FAQ accordion aligned with modern-web-guidance (accordion) */
 .faqItem {
   border-radius: var(--tl-radius-surface);
-  background: color-mix(in oklab, var(--secondary) 62%, var(--background));
-  padding: 1.125rem 1.25rem;
+  background: color-mix(in oklab, var(--secondary) 56%, var(--background));
+  padding: 1.25rem 1.5rem;
 }
 
 @media (min-width: 768px) {
   .faqItem {
-    padding: 1.25rem 1.5rem;
+    padding: 1.5rem 1.75rem;
   }
 }
 
@@ -209,7 +187,7 @@
   cursor: pointer;
   list-style: none;
   font-size: 0.96875rem;
-  line-height: 1.45;
+  line-height: 1.5;
   font-weight: 700;
   color: var(--foreground);
 }
@@ -267,16 +245,16 @@
 }
 
 .faqAnswer {
-  padding-top: 0.75rem;
+  padding-top: 0.875rem;
   padding-inline-start: 1.75rem;
-  max-width: 50rem;
+  max-width: 58ch;
   font-size: 0.90625rem;
-  line-height: 1.7;
+  line-height: 1.72;
   color: var(--muted-foreground);
 }
 
 .closingBand {
   border-radius: var(--tl-radius-feature);
-  background: color-mix(in oklab, var(--secondary) 72%, var(--background));
-  padding: clamp(1.5rem, 3.5vw, 3rem);
+  background: color-mix(in oklab, var(--secondary) 62%, var(--background));
+  padding: clamp(2rem, 4.5vw, 3.75rem);
 }

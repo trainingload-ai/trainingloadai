@@ -2,13 +2,9 @@ import Link from "next/link";
 import type { Metadata } from "next";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import {
-  Activity,
   ArrowRight,
   ArrowUpRight,
-  HeartPulse,
-  Layers,
   LockKeyhole,
-  MoonStar,
   PauseCircle,
   RefreshCw,
   ShieldAlert,
@@ -22,7 +18,6 @@ import {
   withLocalePath,
 } from "@/lib/locale-url";
 import {
-  TRAINING_LOAD_ANCHORS,
   TRAINING_LOAD_AUTO_PUSH_PLATFORMS,
   TRAINING_LOAD_DEEP_DIVES,
   TRAINING_LOAD_IMPORT_SOURCES,
@@ -183,7 +178,10 @@ export default async function TrainingLoadPage({
     breadcrumbSchema({
       id: schemaId(pageUrl, "breadcrumb"),
       items: [
-        { name: tCommon("home"), item: absoluteLocalizedUrl(siteUrl, lang, "/") },
+        {
+          name: tCommon("home"),
+          item: absoluteLocalizedUrl(siteUrl, lang, "/"),
+        },
         { name: copy.ui.breadcrumbLabel, item: pageUrl },
       ],
     }),
@@ -199,13 +197,13 @@ export default async function TrainingLoadPage({
     <div className={styles.page}>
       <JsonLd id="training-load-structured-data" data={jsonLd} />
 
-      {/* 1. Feathered Contour Hero (Zero Green-Dot Badge, Zero "Calculator" in H1/Title) */}
-      <header className={styles.heroHeader}>
+      {/* Chapter 1: Hero — One Unmistakable Centerpiece (Zero "Calculator" in H1/Title) */}
+      <header className={styles.heroHeader} data-hub-section="hero">
         <TopographicContourBackdrop />
         <div
           className={cn(
             styles.shell,
-            "relative z-10 pt-5 text-center sm:pt-10",
+            "relative z-10 pt-6 text-center sm:pt-12",
           )}
         >
           <EnduranceBreadcrumb
@@ -217,7 +215,7 @@ export default async function TrainingLoadPage({
           <h1 className={styles.heroTitle}>{copy.ui.title}</h1>
           <p className={styles.heroSubtitle}>{copy.ui.subtitle}</p>
 
-          <div className="mt-7 flex flex-col items-center justify-center gap-3 sm:flex-row">
+          <div className="mt-8 flex flex-col items-center justify-center gap-3.5 sm:flex-row">
             <Link
               href={appUrl}
               className="inline-flex min-h-11 w-full items-center justify-center rounded-control bg-brand px-5 py-2.5 text-center text-sm font-bold text-brand-foreground transition-colors hover:bg-brand/85 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring sm:w-auto"
@@ -237,22 +235,7 @@ export default async function TrainingLoadPage({
             </Link>
           </div>
 
-          <nav
-            aria-label={copy.ui.anchorsAria}
-            className={cn(styles.anchorStrip, "mx-auto mt-7 max-w-3xl")}
-          >
-            {TRAINING_LOAD_ANCHORS.map((anchor) => (
-              <a
-                key={anchor.id}
-                href={`#${anchor.id}`}
-                className={cn(styles.anchorItem, styles.tabular)}
-              >
-                {copy.ui.anchors[anchor.key]}
-              </a>
-            ))}
-          </nav>
-
-          <div className="mx-auto mt-9 max-w-5xl text-left">
+          <div className="mx-auto mt-12 max-w-5xl text-left md:mt-16">
             <EnduranceProductShowcase
               surface="analysis"
               lang={lang}
@@ -267,82 +250,65 @@ export default async function TrainingLoadPage({
         </div>
       </header>
 
-      {/* 2. Deterministic Load Engine: CTL / ATL / TSB + 7d/14d/30d PMC + Deep-Dive Links */}
+      {/* Chapter 2: Deterministic Load Engine — 3 Minimalist Metric Cards + Calm Link Index */}
       <section
         id="load-model"
+        data-hub-section="load-model"
         aria-labelledby="training-load-model-heading"
         className={cn(styles.sectionBlock, styles.shell)}
       >
-        <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-end">
+        <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
           <div className="max-w-3xl">
             <div className={styles.eyebrow}>{copy.loadModel.eyebrow}</div>
             <h2 id="training-load-model-heading" className={styles.sectionTitle}>
               {copy.loadModel.title}
             </h2>
-            <p className={styles.sectionCopy}>{copy.loadModel.subtitle}</p>
+            <p className={styles.sectionCopy}>{copy.definition}</p>
           </div>
-          <div className="flex flex-col gap-2 lg:items-end">
-            <span className="text-[11px] font-bold uppercase tracking-[0.12em] text-muted-foreground">
-              {copy.loadModel.viewsLabel}
+          <div
+            className={cn(
+              styles.tabular,
+              "flex items-center gap-2 text-xs font-semibold text-muted-foreground",
+            )}
+          >
+            <span>{copy.loadModel.viewsLabel}:</span>
+            <span className="font-bold text-foreground">
+              {copy.loadModel.views.join(" · ")}
             </span>
-            <ul className="flex items-center gap-1.5">
-              {copy.loadModel.views.map((windowLabel) => (
-                <li
-                  key={windowLabel}
-                  className={cn(
-                    styles.tabular,
-                    "rounded-control bg-secondary px-3 py-1 text-xs font-bold text-foreground",
-                  )}
-                >
-                  {windowLabel}
-                </li>
-              ))}
-            </ul>
           </div>
         </div>
 
-        {/* Stand-alone definition note (GEO clarity) */}
-        <p className="mt-5 max-w-4xl text-sm leading-7 text-muted-foreground">
-          {copy.definition}
-        </p>
-
-        {/* Core CTL / ATL / TSB Bento row */}
-        <div className="mt-7 grid gap-4 md:grid-cols-3">
+        {/* 3 Spacious Metric Cards (CTL / ATL / TSB) */}
+        <div className="mt-10 grid gap-6 sm:gap-8 lg:mt-14 md:grid-cols-3">
           {copy.loadModel.metrics.map((metric, index) => (
             <article
               key={metric.code}
-              className={cn(styles.bentoSurface, "flex flex-col p-5 sm:p-6")}
+              className={cn(styles.bentoSurface, "flex flex-col p-7 sm:p-8")}
             >
               <div className="flex items-center justify-between gap-3">
                 <span
                   className={cn(
                     styles.tabular,
-                    "inline-flex h-9 min-w-12 items-center justify-center rounded-surface px-2.5 text-sm font-black text-foreground",
+                    "font-display text-2xl font-bold tracking-tight text-foreground",
                   )}
-                  style={{
-                    backgroundColor: `color-mix(in srgb, ${metricAccentVars[index]} 18%, transparent)`,
-                  }}
                 >
                   {metric.code}
                 </span>
-                <span className="text-[11px] font-semibold text-muted-foreground">
+                <span className="text-xs font-semibold text-muted-foreground">
                   {metric.rangeHint}
                 </span>
               </div>
-              <h3 className="font-display mt-5 text-lg font-bold text-foreground">
+              <h3 className="mt-5 text-base font-bold text-foreground">
                 {metric.name}
               </h3>
-              <p className="mt-2 text-sm leading-6 text-muted-foreground">
+              <p className="mt-2 text-sm leading-7 text-muted-foreground">
                 {metric.description}
               </p>
-              <div
-                aria-hidden="true"
-                className="mt-auto pt-5"
-              >
+              <div aria-hidden="true" className="mt-auto pt-6">
                 <div
-                  className="h-1.5 w-full rounded-full"
+                  className="h-1 w-full rounded-full"
                   style={{
-                    background: `linear-gradient(90deg, ${metricAccentVars[index]} 0 58%, color-mix(in srgb, ${metricAccentVars[index]} 14%, transparent) 58% 100%)`,
+                    background: `linear-gradient(90deg, ${metricAccentVars[index]} 0 56%, color-mix(in srgb, ${metricAccentVars[index]} 14%, transparent) 56% 100%)`,
                   }}
                 />
               </div>
@@ -350,76 +316,60 @@ export default async function TrainingLoadPage({
           ))}
         </div>
 
-        {/* Engine Capabilities: 1-4 priorities, Effective VO2max, Deep FIT Telemetry */}
-        <div className="mt-4 grid gap-4 md:grid-cols-3">
-          {copy.loadModel.engineCapabilities.map((cap, idx) => {
-            const Icon = idx === 0 ? Layers : idx === 1 ? TrendingUp : Activity;
-            return (
-              <article
-                key={cap.title}
-                className={cn(styles.bentoSurface, "p-5")}
-              >
-                <span className="inline-flex size-9 items-center justify-center rounded-surface bg-card text-brand-strong">
-                  <Icon aria-hidden="true" className="size-4" />
-                </span>
-                <h3 className="mt-4 text-base font-bold text-foreground">
-                  {cap.title}
-                </h3>
-                <p className="mt-2 text-sm leading-6 text-muted-foreground">
-                  {cap.body}
-                </p>
-              </article>
-            );
-          })}
-        </div>
+        {/* Clean 3-Column Editorial Capability Row (No Extra Boxes) */}
+        <ul className="mt-10 grid gap-6 md:grid-cols-3 lg:mt-12 lg:gap-8">
+          {copy.loadModel.engineCapabilities.map((cap) => (
+            <li key={cap.title} className="text-sm leading-7 text-muted-foreground">
+              <strong className="block font-semibold text-foreground">
+                {cap.title}
+              </strong>
+              <span>{cap.body}</span>
+            </li>
+          ))}
+        </ul>
 
-        {/* Specialist Deep-Dive Analytics Links (6 Feature Pages + Blog Guide + Calculator) */}
-        <div className="mt-8">
+        {/* Calm Specialist Deep-Dive Index (6 Analytics Links + Guide + Calculator) */}
+        <div className="mt-10 lg:mt-12">
           <div className="text-xs font-bold uppercase tracking-[0.12em] text-muted-foreground">
             {copy.loadModel.deepDivesLabel}
           </div>
-          <div className="mt-3.5 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="mt-4 grid gap-x-8 gap-y-4 sm:grid-cols-2 lg:grid-cols-3">
             {TRAINING_LOAD_DEEP_DIVES.map((item) => {
               const info = copy.loadModel.deepDives[item.id];
               return (
                 <Link
                   key={item.id}
                   href={withLocalePath(lang, item.href)}
-                  className={cn(
-                    styles.bentoSurface,
-                    "group flex flex-col justify-between p-4 transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
-                  )}
+                  className="group flex items-start justify-between gap-3 py-1.5 transition-colors hover:text-brand-strong focus-visible:rounded-control focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                 >
                   <div>
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="text-sm font-bold text-foreground">
-                        {info.title}
-                      </span>
-                      <ArrowUpRight
-                        aria-hidden="true"
-                        className="size-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-brand-strong"
-                      />
+                    <div className="text-sm font-bold text-foreground group-hover:text-brand-strong">
+                      {info.title}
                     </div>
-                    <p className="mt-1.5 text-xs leading-5 text-muted-foreground">
+                    <p className="mt-0.5 text-xs leading-6 text-muted-foreground">
                       {info.summary}
                     </p>
                   </div>
+                  <ArrowUpRight
+                    aria-hidden="true"
+                    className="mt-0.5 size-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-brand-strong"
+                  />
                 </Link>
               );
             })}
           </div>
 
-          <div className="mt-4 flex flex-wrap gap-2.5">
+          <div className="mt-7 flex flex-wrap items-center gap-x-6 gap-y-2 text-xs font-bold text-foreground">
             <Link
               href={withLocalePath(lang, "/blog/what-is-training-load")}
-              className="inline-flex h-10 items-center gap-1.5 rounded-control bg-secondary px-4 text-xs font-semibold text-foreground transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+              className="inline-flex items-center gap-1.5 transition-colors hover:text-brand-strong focus-visible:rounded-control focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
             >
               <span>{copy.loadModel.guideLinkLabel}</span>
               <ArrowRight aria-hidden="true" className="size-3.5" />
             </Link>
             <Link
               href={withLocalePath(lang, "/training-load-calculator")}
-              className="inline-flex h-10 items-center gap-1.5 rounded-control bg-secondary px-4 text-xs font-semibold text-foreground transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+              className="inline-flex items-center gap-1.5 transition-colors hover:text-brand-strong focus-visible:rounded-control focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
             >
               <span>{copy.loadModel.calculatorLinkLabel}</span>
               <ArrowUpRight aria-hidden="true" className="size-3.5" />
@@ -428,9 +378,10 @@ export default async function TrainingLoadPage({
         </div>
       </section>
 
-      {/* 3. One Unified Engine Across Garmin, COROS, Strava & Intervals.icu (+ MCP Hub) */}
+      {/* Chapter 3: One Unified Engine Across Devices + MCP Hub — Airy 2-Column Split */}
       <section
         id="unified-sources"
+        data-hub-section="unified-sources"
         aria-labelledby="training-load-sources-heading"
         className={cn(styles.sectionBlock, styles.shell)}
       >
@@ -442,35 +393,32 @@ export default async function TrainingLoadPage({
           <p className={styles.sectionCopy}>{copy.unifiedSources.subtitle}</p>
         </div>
 
-        <div className="mt-9 grid gap-4 lg:grid-cols-2">
-          {/* Left: Unified Multi-Platform Sources */}
-          <article className={cn(styles.bentoSurface, "flex flex-col p-6")}>
-            <div className="flex items-center gap-2.5 text-xs font-bold uppercase tracking-[0.12em] text-muted-foreground">
+        <div className="mt-10 grid gap-7 lg:mt-14 lg:grid-cols-2 lg:gap-12">
+          {/* Left: Unified Multi-Device Sources (Flat, Zero Nested Cards) */}
+          <article className={cn(styles.bentoSurface, "flex flex-col p-7 sm:p-9")}>
+            <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.12em] text-muted-foreground">
               <RefreshCw
                 aria-hidden="true"
                 className="size-4 text-brand-strong"
               />
               <span>{copy.unifiedSources.autoPushLabel}</span>
             </div>
-            <h3 className="font-display mt-3 text-2xl font-bold tracking-[-0.02em] text-foreground">
+            <h3 className="font-display mt-4 text-2xl font-bold tracking-[-0.02em] text-foreground">
               {copy.unifiedSources.fragmentationTitle}
             </h3>
-            <p className="mt-2.5 text-sm leading-6 text-muted-foreground">
+            <p className="mt-3 text-sm leading-7 text-muted-foreground">
               {copy.unifiedSources.fragmentationBody}
             </p>
 
-            <div className={cn(styles.bentoInner, "mt-5 p-4")}>
+            <div className="mt-8">
               <div className="text-[11px] font-bold uppercase tracking-[0.12em] text-muted-foreground">
                 {copy.unifiedSources.autoPushLabel}
               </div>
-              <p className="mt-1 text-xs text-muted-foreground">
-                {copy.unifiedSources.autoPushNote}
-              </p>
-              <ul className="mt-3 flex flex-wrap gap-2">
+              <ul className="mt-3.5 flex flex-wrap items-center gap-x-4 gap-y-3">
                 {TRAINING_LOAD_AUTO_PUSH_PLATFORMS.map((platform) => (
                   <li
                     key={platform.id}
-                    className="inline-flex items-center gap-2 rounded-control bg-secondary/75 px-3 py-1.5 text-xs font-semibold text-foreground"
+                    className="inline-flex items-center gap-2 text-xs font-semibold text-foreground"
                   >
                     <EndurancePlatformBrandIcon id={platform.id} />
                     <span translate="no">{platform.name}</span>
@@ -479,18 +427,15 @@ export default async function TrainingLoadPage({
               </ul>
             </div>
 
-            <div className={cn(styles.bentoInner, "mt-3 p-4")}>
+            <div className="mt-7">
               <div className="text-[11px] font-bold uppercase tracking-[0.12em] text-muted-foreground">
                 {copy.unifiedSources.importLabel}
               </div>
-              <p className="mt-1 text-xs text-muted-foreground">
-                {copy.unifiedSources.importNote}
-              </p>
-              <ul className="mt-3 flex flex-wrap gap-2">
+              <ul className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-3">
                 {TRAINING_LOAD_IMPORT_SOURCES.map((source) => (
                   <li
                     key={source.id}
-                    className="inline-flex items-center gap-2 rounded-control bg-secondary/65 px-3 py-1.5 text-xs font-semibold text-foreground"
+                    className="inline-flex items-center gap-2 text-xs font-medium text-muted-foreground"
                   >
                     <EndurancePlatformBrandIcon
                       id={source.id}
@@ -503,23 +448,23 @@ export default async function TrainingLoadPage({
             </div>
           </article>
 
-          {/* Right: MCP Deterministic Hub */}
-          <article className={cn(styles.bentoSurface, "flex flex-col p-6")}>
-            <div className="flex items-center gap-2.5 text-xs font-bold uppercase tracking-[0.12em] text-muted-foreground">
+          {/* Right: MCP Deterministic Hub (Flat, Typographic Stats, Zero Nested Boxes) */}
+          <article className={cn(styles.bentoSurface, "flex flex-col p-7 sm:p-9")}>
+            <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.12em] text-muted-foreground">
               <LockKeyhole
                 aria-hidden="true"
                 className="size-4 text-brand-strong"
               />
               <span>{copy.unifiedSources.mcpCard.eyebrow}</span>
             </div>
-            <h3 className="font-display mt-3 text-2xl font-bold tracking-[-0.02em] text-foreground">
+            <h3 className="font-display mt-4 text-2xl font-bold tracking-[-0.02em] text-foreground">
               {copy.unifiedSources.mcpCard.title}
             </h3>
-            <p className="mt-2.5 text-sm leading-6 text-muted-foreground">
+            <p className="mt-3 text-sm leading-7 text-muted-foreground">
               {copy.unifiedSources.mcpCard.body}
             </p>
 
-            <dl className="mt-5 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+            <dl className="mt-8 grid grid-cols-4 gap-4">
               {(
                 [
                   [
@@ -540,79 +485,50 @@ export default async function TrainingLoadPage({
                   ],
                 ] as const
               ).map(([value, label]) => (
-                <div key={label} className={cn(styles.bentoInner, "p-3")}>
-                  <dt className="text-[11px] font-medium text-muted-foreground">
-                    {label}
-                  </dt>
+                <div key={label}>
                   <dd
                     className={cn(
                       styles.tabular,
-                      "font-display mt-1 text-2xl font-bold text-foreground",
+                      "font-display text-2xl font-bold text-foreground sm:text-3xl",
                     )}
                   >
                     {value}
                   </dd>
+                  <dt className="mt-1 text-[11px] font-medium text-muted-foreground">
+                    {label}
+                  </dt>
                 </div>
               ))}
             </dl>
 
-            <div className={cn(styles.bentoInner, "mt-4 grid gap-2 p-3.5 text-xs")}>
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="font-medium text-muted-foreground">
-                  {copy.unifiedSources.mcpCard.serverLabel}
-                </span>
-                <code
-                  translate="no"
-                  className="rounded-xs bg-secondary px-2 py-0.5 font-mono text-xs font-semibold text-foreground"
-                >
-                  {TRAINING_LOAD_MCP_FACTS.serverId}
-                </code>
-              </div>
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="font-medium text-muted-foreground">
-                  {copy.unifiedSources.mcpCard.endpointLabel}
-                </span>
-                <code
-                  translate="no"
-                  className="break-all rounded-xs bg-secondary px-2 py-0.5 font-mono text-[11px] text-foreground"
-                >
-                  {TRAINING_LOAD_MCP_FACTS.endpoint}
-                </code>
-              </div>
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="font-medium text-muted-foreground">
-                  {copy.unifiedSources.mcpCard.setupLabel}
-                </span>
-                <code
-                  translate="no"
-                  className="break-all rounded-xs bg-secondary px-2 py-0.5 font-mono text-[11px] text-muted-foreground"
-                >
-                  {TRAINING_LOAD_MCP_FACTS.setupGuide}
-                </code>
-              </div>
+            <div className="mt-7 flex flex-wrap items-center gap-x-4 gap-y-1.5 font-mono text-xs text-muted-foreground">
+              <span translate="no" className="font-semibold text-foreground">
+                {TRAINING_LOAD_MCP_FACTS.serverId}
+              </span>
+              <span translate="no" className="break-all">
+                {TRAINING_LOAD_MCP_FACTS.endpoint}
+              </span>
+              <span translate="no" className="break-all opacity-80">
+                {TRAINING_LOAD_MCP_FACTS.setupGuide}
+              </span>
             </div>
 
-            <div className="mt-4">
-              <div className="text-[11px] font-bold uppercase tracking-[0.12em] text-muted-foreground">
-                {copy.unifiedSources.mcpCard.clientsLabel}
-              </div>
-              <ul className="mt-2.5 flex flex-wrap gap-2">
-                {TRAINING_LOAD_MCP_CLIENTS.map((client) => (
-                  <li
-                    key={client.id}
-                    className="inline-flex items-center gap-1.5 rounded-control bg-card px-2.5 py-1.5 text-xs font-semibold text-foreground"
-                  >
-                    <EnduranceAiClientGlyph id={client.id} className="size-3.5" />
-                    <span translate="no">{client.name}</span>
-                  </li>
-                ))}
-              </ul>
-            </div>
+            <ul className="mt-6 flex flex-wrap items-center gap-x-4 gap-y-2.5">
+              {TRAINING_LOAD_MCP_CLIENTS.map((client) => (
+                <li
+                  key={client.id}
+                  className="inline-flex items-center gap-1.5 text-xs font-medium text-foreground"
+                >
+                  <EnduranceAiClientGlyph id={client.id} className="size-3.5" />
+                  <span translate="no">{client.name}</span>
+                </li>
+              ))}
+            </ul>
 
-            <div className="mt-auto pt-5">
+            <div className="mt-auto pt-8">
               <Link
                 href={withLocalePath(lang, "/features/mcp")}
-                className="inline-flex h-10 items-center gap-2 rounded-control bg-primary px-4 text-xs font-bold text-primary-foreground transition-opacity hover:opacity-85 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                className="inline-flex items-center gap-1.5 text-xs font-bold text-foreground transition-colors hover:text-brand-strong focus-visible:rounded-control focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
               >
                 <span>{copy.unifiedSources.mcpCard.cta}</span>
                 <ArrowRight aria-hidden="true" className="size-3.5" />
@@ -622,9 +538,10 @@ export default async function TrainingLoadPage({
         </div>
       </section>
 
-      {/* 4. Load × 24/7 Recovery Decision Matrix */}
+      {/* Chapter 4: Load × 24/7 Recovery Decision Matrix — 3 Flat Decision Columns */}
       <section
         id="load-recovery-matrix"
+        data-hub-section="recovery-matrix"
         aria-labelledby="training-load-matrix-heading"
         className={cn(styles.sectionBlock, styles.shell)}
       >
@@ -636,37 +553,21 @@ export default async function TrainingLoadPage({
           <p className={styles.sectionCopy}>{copy.recoveryMatrix.subtitle}</p>
         </div>
 
-        {/* 24/7 Health & Recovery Signal Strip */}
-        <div className="mt-7">
-          <div className="text-xs font-bold uppercase tracking-[0.12em] text-muted-foreground">
-            {copy.recoveryMatrix.signalsLabel}
-          </div>
-          <ul className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            {copy.recoveryMatrix.signals.map((signal, idx) => {
-              const Icon = idx === 0 ? MoonStar : HeartPulse;
-              return (
-                <li
-                  key={signal.label}
-                  className={cn(styles.bentoSurface, "p-4")}
-                >
-                  <div className="flex items-center gap-2 text-sm font-bold text-foreground">
-                    <Icon
-                      aria-hidden="true"
-                      className="size-4 shrink-0 text-brand-strong"
-                    />
-                    <span>{signal.label}</span>
-                  </div>
-                  <p className="mt-1.5 text-xs leading-5 text-muted-foreground">
-                    {signal.detail}
-                  </p>
-                </li>
-              );
-            })}
-          </ul>
-        </div>
+        {/* Quiet Floating 24/7 Signal Summary Strip (Zero Extra Boxes) */}
+        <ul className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-2 text-xs text-muted-foreground">
+          {copy.recoveryMatrix.signals.map((signal) => (
+            <li key={signal.label}>
+              <strong className="font-semibold text-foreground">
+                {signal.label}
+              </strong>
+              {" · "}
+              {signal.detail}
+            </li>
+          ))}
+        </ul>
 
-        {/* 3-State Action Decision Matrix: Build / Hold / Recover */}
-        <div className="mt-6 grid gap-4 lg:grid-cols-3">
+        {/* 3 Flat Single-Layer Decision Columns (Build / Hold / Recover) */}
+        <div className="mt-8 grid gap-6 sm:gap-8 lg:mt-10 lg:grid-cols-3">
           {copy.recoveryMatrix.states.map((state) => {
             const StateIcon =
               state.id === "build"
@@ -677,46 +578,47 @@ export default async function TrainingLoadPage({
             return (
               <article
                 key={state.id}
-                className={cn(styles.bentoSurface, "flex flex-col p-5 sm:p-6")}
+                className={cn(styles.bentoSurface, "flex flex-col p-7 sm:p-8")}
               >
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-xs font-bold uppercase tracking-[0.1em] text-muted-foreground">
+                  <span
+                    className={cn(
+                      styles.tabular,
+                      "text-xs font-bold uppercase tracking-[0.12em] text-muted-foreground",
+                    )}
+                  >
                     {state.badge}
                   </span>
-                  <span className="inline-flex size-9 items-center justify-center rounded-surface bg-card text-brand-strong">
-                    <StateIcon aria-hidden="true" className="size-4" />
-                  </span>
+                  <StateIcon
+                    aria-hidden="true"
+                    className="size-5 text-brand-strong"
+                  />
                 </div>
 
-                <h3 className="font-display mt-4 text-lg font-bold leading-snug text-foreground">
+                <h3 className="font-display mt-5 text-xl font-bold leading-snug text-foreground">
                   {state.title}
                 </h3>
 
-                <dl className="mt-4 grid gap-2.5">
-                  <div className={cn(styles.bentoInner, "p-3")}>
-                    <dt className="text-[11px] font-bold uppercase tracking-[0.1em] text-muted-foreground">
+                <dl className="mt-6 grid gap-3.5 text-xs leading-6">
+                  <div>
+                    <dt className="font-bold uppercase tracking-[0.1em] text-muted-foreground">
                       PMC
                     </dt>
-                    <dd
-                      className={cn(
-                        styles.tabular,
-                        "mt-1 text-xs leading-5 text-foreground",
-                      )}
-                    >
+                    <dd className={cn(styles.tabular, "text-foreground")}>
                       {state.loadSignal}
                     </dd>
                   </div>
-                  <div className={cn(styles.bentoInner, "p-3")}>
-                    <dt className="text-[11px] font-bold uppercase tracking-[0.1em] text-muted-foreground">
+                  <div>
+                    <dt className="font-bold uppercase tracking-[0.1em] text-muted-foreground">
                       24/7
                     </dt>
-                    <dd className="mt-1 text-xs leading-5 text-muted-foreground">
+                    <dd className="text-muted-foreground">
                       {state.recoverySignal}
                     </dd>
                   </div>
                 </dl>
 
-                <p className="mt-auto pt-4 text-xs font-medium leading-5 text-foreground">
+                <p className="mt-auto pt-6 text-xs font-semibold leading-6 text-foreground">
                   {state.coachAction}
                 </p>
               </article>
@@ -724,24 +626,18 @@ export default async function TrainingLoadPage({
           })}
         </div>
 
-        {/* Direct Handoff into Confirmable AI Coach Plan Adjustment */}
-        <div
-          className={cn(
-            styles.bentoSurface,
-            "mt-4 flex flex-col items-start justify-between gap-4 p-5 sm:flex-row sm:items-center sm:p-6",
-          )}
-        >
-          <div className="max-w-2xl">
-            <h3 className="text-base font-bold text-foreground">
+        {/* Calm Inline AI Coach Handoff (Zero Heavy Box) */}
+        <div className="mt-8 flex flex-wrap items-center justify-between gap-4">
+          <p className="text-sm text-muted-foreground">
+            <strong className="font-semibold text-foreground">
               {copy.recoveryMatrix.coachHandoffTitle}
-            </h3>
-            <p className="mt-1 text-sm leading-6 text-muted-foreground">
-              {copy.recoveryMatrix.coachHandoffBody}
-            </p>
-          </div>
+            </strong>
+            {" — "}
+            {copy.recoveryMatrix.coachHandoffBody}
+          </p>
           <Link
             href={withLocalePath(lang, "/ai-coach")}
-            className="inline-flex h-10 shrink-0 items-center gap-2 rounded-control bg-primary px-4 text-xs font-bold text-primary-foreground transition-opacity hover:opacity-85 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+            className="inline-flex items-center gap-1.5 text-xs font-bold text-foreground transition-colors hover:text-brand-strong focus-visible:rounded-control focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
           >
             <span>{copy.recoveryMatrix.coachHandoffCta}</span>
             <ArrowRight aria-hidden="true" className="size-3.5" />
@@ -749,7 +645,7 @@ export default async function TrainingLoadPage({
         </div>
       </section>
 
-      {/* 5. 5 High-Intent FAQs */}
+      {/* Chapter 5: 5 High-Intent FAQs */}
       <EnduranceFaqSection
         headingId="training-load-faq-heading"
         eyebrow={copy.faqEyebrow}
@@ -757,27 +653,27 @@ export default async function TrainingLoadPage({
         subtitle={copy.faqSubtitle}
         items={copy.faq}
         footer={
-          <div className="flex flex-wrap gap-2.5">
+          <div className="flex flex-wrap items-center gap-x-6 gap-y-2.5 text-xs font-semibold text-muted-foreground">
             <Link
               href={withLocalePath(
                 lang,
                 "/docs/metrics/training-load/training-stress-score",
               )}
-              className="inline-flex h-10 items-center gap-1.5 rounded-control bg-secondary px-4 text-xs font-semibold text-foreground transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+              className="inline-flex items-center gap-1 transition-colors hover:text-foreground focus-visible:rounded-control focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
             >
               <span>{copy.faqLinks.tssDocs}</span>
               <ArrowRight aria-hidden="true" className="size-3.5" />
             </Link>
             <Link
               href={withLocalePath(lang, "/tools")}
-              className="inline-flex h-10 items-center gap-1.5 rounded-control bg-secondary px-4 text-xs font-semibold text-foreground transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+              className="inline-flex items-center gap-1 transition-colors hover:text-foreground focus-visible:rounded-control focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
             >
               <span>{copy.faqLinks.tools}</span>
               <ArrowRight aria-hidden="true" className="size-3.5" />
             </Link>
             <Link
               href={withLocalePath(lang, "/pricing")}
-              className="inline-flex h-10 items-center gap-1.5 rounded-control bg-secondary px-4 text-xs font-semibold text-foreground transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+              className="inline-flex items-center gap-1 transition-colors hover:text-foreground focus-visible:rounded-control focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
             >
               <span>{copy.faqLinks.pricing}</span>
               <ArrowRight aria-hidden="true" className="size-3.5" />
@@ -786,15 +682,18 @@ export default async function TrainingLoadPage({
         }
       />
 
-      {/* 6. Rich Closing CTA Band with Real Light/Dark Product Screenshots */}
-      <section className={cn(styles.shell, "pb-10 pt-4 md:pb-14")}>
+      {/* Chapter 6: Airy Closing Showcase Band */}
+      <section
+        data-hub-section="closing"
+        className={cn(styles.shell, styles.closingSection)}
+      >
         <div className={styles.closingBand}>
-          <div className="grid gap-8 lg:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)] lg:items-center lg:gap-12">
+          <div className="grid gap-10 lg:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)] lg:items-center lg:gap-14">
             <div>
               <div className={styles.eyebrow}>{copy.closing.eyebrow}</div>
               <h2 className={styles.sectionTitle}>{copy.closing.title}</h2>
               <p className={styles.sectionCopy}>{copy.closing.subtitle}</p>
-              <div className="mt-7 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
+              <div className="mt-8 flex flex-col gap-3.5 sm:flex-row sm:flex-wrap">
                 <Link
                   href={appUrl}
                   className="inline-flex min-h-11 items-center justify-center rounded-control bg-brand px-5 py-2.5 text-center text-sm font-bold text-brand-foreground transition-colors hover:bg-brand/85 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"

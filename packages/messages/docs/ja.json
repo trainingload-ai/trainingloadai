@@ -8263,12 +8263,12 @@
         "TrainingLoad.ai"
       ]
     },
-    "definition": "トレーニング負荷（Training Load）とは、完了したワークアウトが持久系アスリートの身体に与える生理的ストレスを数値化したもので、長期体力（CTL）・短期疲労（ATL）・コンディション（TSB）を PMC（パフォーマンス管理チャート）で可視化します。TrainingLoad.ai は Garmin・COROS・Strava・Wahoo・Suunto・Intervals.icu の負荷を単一エンジンで統合し、24×7 睡眠・HRV リカバリーと組み合わせて確認付きの AI 計画調整へ直結させます。",
+    "definition": "トレーニング負荷は CTL・ATL・TSB で運動ストレスを数値化し、複数デバイスを統合して 24×7 睡眠・HRV 回復と結び付けます。",
     "ui": {
       "breadcrumbAria": "パンくずリスト",
       "breadcrumbLabel": "トレーニング負荷",
       "title": "トレーニング負荷と 24×7 リカバリーを、次のセッション判断へ直結",
-      "subtitle": "ランニング・サイクリング・トライアスロン向けのトレーニング負荷管理＆リカバリー分析アプリ。CTL・ATL・TSB・7/14/30日 PMC と睡眠・HRV を Garmin・COROS・Strava・Intervals.icu 横断で統合します。",
+      "subtitle": "CTL・ATL・TSB・7d/14d/30d PMC と睡眠・HRV を Garmin・COROS・Strava・Intervals.icu 横断で統合。",
       "primary": "無料で始める（30日間 PLUS + 1,000 AIクレジット）",
       "secondary": "無料トレーニング負荷ツールを試す",
       "heroScreenshotAlt": "CTL・ATL・TSB・7/14/30日ボリューム推移を表示する TrainingLoad.ai PMC パフォーマンスチャート",
@@ -8284,8 +8284,8 @@
     "loadModel": {
       "eyebrow": "01 · 確定的トレーニング負荷エンジン",
       "title": "透明な数式に基づく CTL・ATL・TSB と 7日/14日/30日 統合 PMC",
-      "subtitle": "すべてのスコアは実測テレメトリから確定的に算出。種目ごとの負荷優先度設定により、マルチスポーツでも指標が食い違いません。",
-      "viewsLabel": "統合ローリング PMC 期間",
+      "subtitle": "実測テレメトリを確定計算し、種目横断で一貫した負荷を表示。",
+      "viewsLabel": "PMC 期間",
       "views": [
         "7d",
         "14d",
@@ -8294,150 +8294,150 @@
       "metrics": [
         {
           "code": "CTL",
-          "name": "長期トレーニング負荷（Fitness）",
-          "description": "42日間の指数加重平均で、有酸素ベースと負荷耐性が持続的に伸びているかを示します。",
-          "rangeHint": "長期フィットネス推移"
+          "name": "長期トレーニング負荷",
+          "description": "42日間の体力推移で有酸素の伸びを把握。",
+          "rangeHint": "Fitness"
         },
         {
           "code": "ATL",
-          "name": "短期トレーニング負荷（Fatigue）",
-          "description": "7日間の負荷急上昇を捉え、高強度インターバルやレース直後の急性疲労を可視化します。",
-          "rangeHint": "短期疲労ストレス"
+          "name": "短期トレーニング負荷",
+          "description": "7日間の疲労急増で急性ストレスを検知。",
+          "rangeHint": "Fatigue"
         },
         {
           "code": "TSB",
-          "name": "トレーニングストレスバランス（Form）",
-          "description": "CTL と ATL の差分でフレッシュさを示し、強化・維持・テーパーの判断軸になります。",
-          "rangeHint": "フレッシュさと仕上がり"
+          "name": "ストレスバランス",
+          "description": "CTL−ATL でフレッシュさと仕上がりを可視化。",
+          "rangeHint": "Form"
         }
       ],
       "engineCapabilities": [
         {
-          "title": "1〜4 段階の負荷指標優先度カスタマイズ",
-          "body": "パワー TSS・ペース TSS・心拍 TRIMP・RPE の優先順を種目別に設定し、ライド・ラン・スイムを単一の PMC へ統合します。"
+          "title": "1〜4 段階の負荷優先度",
+          "body": "パワー・ペース・心拍・RPE の優先順を種目別に設定。"
         },
         {
-          "title": "実効 VO2max と閾値の連動追跡",
-          "body": "CP・FTP・LTHR・CSS と並べて実効 VO2max を追い、負荷の積み上げが実際の走力向上に結び付いているか確認できます。"
+          "title": "実効 VO2max＆閾値追跡",
+          "body": "CP・FTP・LTHR・CSS と並べて走力向上を確認。"
         },
         {
-          "title": "毎回の FIT 深層テレメトリ解析",
-          "body": "有酸素/無酸素トレーニング効果、リカバリー心拍、心拍ドリフト、RPE、気温を日次負荷と並べて確認できます。"
+          "title": "FIT 深層テレメトリ",
+          "body": "有酸素/無酸素効果・回復心拍・ドリフト・RPE・気温。"
         }
       ],
-      "deepDivesLabel": "専門分析モジュールを見る",
+      "deepDivesLabel": "専門分析モジュール",
       "deepDives": {
         "pmc": {
           "title": "PMC フィットネスチャート",
-          "summary": "CTL・ATL・TSB と予定ワークアウトの将来負荷予測。"
+          "summary": "CTL・ATL・TSB と将来負荷予測。"
         },
         "fff": {
           "title": "フィットネス・疲労・フォーム",
-          "summary": "負荷上昇率、適正トレーニング帯、レース前テーパーを把握。"
+          "summary": "上昇率とレース前テーパー帯。"
         },
         "thresholds": {
           "title": "CP / FTP / LTHR 推定",
-          "summary": "実走データからパワー・ペース・乳酸閾値心拍を継続校正。"
+          "summary": "実走データから閾値を自動校正。"
         },
         "zones": {
-          "title": "カスタムトレーニングゾーン",
-          "summary": "パワー・ランペース・心拍の 5〜7 ゾーンを統一管理。"
+          "title": "カスタムゾーン",
+          "summary": "パワー・ペース・心拍の 5〜7 ゾーン。"
         },
         "vo2max": {
           "title": "実効 VO2max トレンド",
-          "summary": "真の走力向上と単なる距離増や暑熱ドリフトを切り分け。"
+          "summary": "真の成長と暑熱ドリフトを切り分け。"
         },
         "bestEfforts": {
-          "title": "ベストエフォート＆ピーク曲線",
-          "summary": "ラン・バイクの通算およびシーズン別ベスト出力を追跡。"
+          "title": "ベストエフォート＆ピーク",
+          "summary": "通算・シーズン別ベスト出力曲線。"
         }
       },
-      "guideLinkLabel": "解説記事：トレーニング負荷とは？",
-      "calculatorLinkLabel": "無料トレーニング負荷ツールを開く"
+      "guideLinkLabel": "解説：トレーニング負荷とは？",
+      "calculatorLinkLabel": "無料トレーニング負荷ツール"
     },
     "unifiedSources": {
       "eyebrow": "02 · マルチデバイス統合エンジン + MCP ハブ",
       "title": "Garmin・COROS・Strava・Intervals.icu を単一の負荷エンジンへ統合",
-      "subtitle": "各デバイスメーカーは独自の負荷計算式と閾値を使うためスコアが一致しません。TrainingLoad.ai は全データを単一 PMC へ正規化し、MCP 経由で外部 AI へも正確な数値を届けます。",
+      "subtitle": "各社で異なるスコアを単一 PMC へ正規化し、MCP で外部 AI にも正確に共有。",
       "fragmentationTitle": "デバイス間で食い違う負荷スコアを解消",
-      "fragmentationBody": "Wahoo でのライド、Garmin や COROS でのラン、Intervals.icu 経由の記録、.FIT 直接アップロードをすべて同一のゾーンと優先度ルールで再計算し、確定した 7 日先の構造化ワークアウトをウォッチへ自動配信します。",
-      "autoPushLabel": "双方向同期 + 7日先ワークアウト自動配信",
-      "autoPushNote": "完了データを取り込み、確定済みワークアウトを自動配信。",
-      "importLabel": "その他の活動・ヘルス連携",
-      "importNote": "Strava、Apple Health、.FIT / .GPX / .TCX ファイルもシームレス統合。",
+      "fragmentationBody": "全アクティビティを同一ルールで再計算し、確定した 7日先の構造化ワークアウトを自動配信。",
+      "autoPushLabel": "双方向同期 + 7日間自動配信",
+      "autoPushNote": "",
+      "importLabel": "その他インポート対応",
+      "importNote": "",
       "mcpCard": {
-        "eyebrow": "TrainingLoad.ai MCP 確定的データハブ",
-        "title": "外部 AI クライアントから実測 CTL・ATL・TSB を直接照会（計算ハルシネーションゼロ）",
-        "body": "trainingloadai MCP サーバーを接続すれば、外部 AI が生の CSV を推測する代わりに、確定エンジン算出の PMC・ゾーン時間・回復基線をそのまま読み取れます。",
+        "eyebrow": "TrainingLoad.ai MCP ハブ",
+        "title": "外部 AI クライアントから実測 CTL・ATL・TSB を直接照会",
+        "body": "確定エンジン算出の PMC と回復基線をそのまま取得。計算誤差ゼロ。",
         "stats": {
           "tools": "ツール",
           "resources": "リソース",
           "prompts": "プロンプト",
-          "scopes": "OAuth 2.1 スコープ"
+          "scopes": "OAuth 権限"
         },
-        "serverLabel": "MCP サーバー ID",
+        "serverLabel": "サーバー ID",
         "endpointLabel": "エンドポイント",
-        "setupLabel": "セットアップガイド",
-        "clientsLabel": "10 以上の MCP 対応 AI クライアントで利用可能",
+        "setupLabel": "設定ガイド",
+        "clientsLabel": "10+ の MCP 対応クライアント",
         "cta": "TrainingLoad.ai MCP を見る"
       }
     },
     "recoveryMatrix": {
       "eyebrow": "03 · 負荷 × 24×7 リカバリー判断マトリクス",
       "title": "PMC 負荷を睡眠・HRV・安静時心拍と照合し、今日の行動を即決",
-      "subtitle": "PMC の数値だけでは回復の質は見えません。24×7 の生体リカバリーを重ね合わせることで、迷わない 3 段階のアクションへ落とし込みます。",
-      "signalsLabel": "PMC と並列追跡する 24×7 リカバリー指標",
+      "subtitle": "24×7 の生体リカバリーを重ね、迷わない 3 つの行動状態へ整理。",
+      "signalsLabel": "24×7 リカバリー指標",
       "signals": [
         {
-          "label": "睡眠ステージと時間",
-          "detail": "深睡眠・REM・浅睡眠と就寝リズムの安定度"
+          "label": "睡眠ステージ",
+          "detail": "深睡眠・REM・リズム安定度"
         },
         {
-          "label": "個人 HRV ベースライン",
-          "detail": "一般平均ではなく直近 30 日の個人適正レンジで評価"
+          "label": "個人 HRV 基線",
+          "detail": "直近 30日の個人適正レンジ"
         },
         {
-          "label": "Body Battery・レディネス",
-          "detail": "日中の消耗と夜間の回復チャージ品質を把握"
+          "label": "Body Battery",
+          "detail": "夜間の回復チャージ品質"
         },
         {
-          "label": "安静時・睡眠時心拍",
-          "detail": "90 日下限トラッキングと月次自動キャリブレーション"
+          "label": "安静時心拍",
+          "detail": "90日下限・月次自動校正"
         }
       ],
       "states": [
         {
           "id": "build",
-          "badge": "状態 01 · 強化 / プログレス",
-          "title": "計画どおりボリュームやレース強度を推進",
-          "loadSignal": "CTL が着実に上昇 · TSB は生産的な -10〜-20 帯",
-          "recoverySignal": "HRV は個人ベースライン内 · 安静時心拍は 90 日下限付近 · 睡眠良好",
-          "coachAction": "予定の閾値走やレースペース走を実施し、構造化ターゲットをウォッチへ配信。"
+          "badge": "01 · 強化",
+          "title": "計画どおりボリュームや質を推進",
+          "loadSignal": "CTL 上昇 · TSB -10〜-20 帯",
+          "recoverySignal": "HRV 基線内 · 安静時心拍は下限付近",
+          "coachAction": "予定どおり重要メニューを実施しウォッチへ配信。"
         },
         {
           "id": "hold",
-          "badge": "状態 02 · 維持 / 定着",
+          "badge": "02 · 維持",
           "title": "刺激を増やさず直近負荷を吸収",
-          "loadSignal": "ATL が CTL を急追 · TSB が -25 付近へ接近",
-          "recoverySignal": "HRV が 2 晩連続でやや低下 · 有酸素ランで心拍ドリフト増加",
-          "coachAction": "頻度は保ちつつ Z2 有酸素中心へ寄せ、閾値本数を抑えて 48 時間後に再評価。"
+          "loadSignal": "ATL 急追 · TSB -25 付近",
+          "recoverySignal": "HRV 2晩低下 · 軽微な心拍ドリフト",
+          "coachAction": "Z2 中心で頻度を保ち、48時間後に再評価。"
         },
         {
           "id": "recover",
-          "badge": "状態 03 · 回復 / デロード",
-          "title": "オーバートレーニング前に保護的デロードを実施",
-          "loadSignal": "TSB の深いマイナス継続 · 実効 VO2max や出力が停滞",
-          "recoverySignal": "安静時心拍 +5 bpm 上昇 · Body Battery 低下 · 休養/体調不良/怪我タグ有効",
-          "coachAction": "AI コーチが回復走や休養日への置換ドラフトを作成し、あなたの確認後に反映。"
+          "badge": "03 · 回復",
+          "title": "オーバートレーニング前に保護的デロード",
+          "loadSignal": "深いマイナス TSB · 実効 VO2max 停滞",
+          "recoverySignal": "安静時心拍 +5 bpm · 低回復または体調不良タグ",
+          "coachAction": "AI が回復走・休養への置換案を作成し確認後に反映。"
         }
       ],
       "coachHandoffTitle": "負荷と回復のシグナルを、そのまま確認付き予定変更へ",
-      "coachHandoffBody": "赤いグラフを見て悩む代わりに、最新の PMC とリカバリー状態をそのまま持久系 AI コーチへ渡し、安全な修正案を確認・確定できます。",
+      "coachHandoffBody": "最新の PMC とリカバリー状態をそのまま持久系 AI コーチへ連携。",
       "coachHandoffCta": "持久系 AI コーチを見る"
     },
     "faqEyebrow": "04 · よくある質問",
     "faqTitle": "トレーニング負荷＆リカバリー分析 FAQ",
-    "faqSubtitle": "複数デバイスの負荷統合、CTL と HRV・睡眠の併用、マイナス TSB の見方、MCP 連携についての回答です。",
+    "faqSubtitle": "デバイス統合、CTL と HRV・睡眠の併用、マイナス TSB、MCP 連携についての回答です。",
     "faq": [
       [
         "Garmin・Strava・COROS・Wahoo のトレーニング負荷を 1 つに統合できますか？",
@@ -8461,14 +8461,14 @@
       ]
     ],
     "faqLinks": {
-      "tssDocs": "TSS・トレーニング負荷ドキュメントを読む",
-      "tools": "無料トレーニングツール一覧",
-      "pricing": "料金プラン・無料枠を見る"
+      "tssDocs": "TSS・負荷ドキュメント",
+      "tools": "無料トレーニングツール",
+      "pricing": "料金・無料プラン"
     },
     "closing": {
-      "eyebrow": "統合負荷 & 24×7 リカバリーワークスペース",
+      "eyebrow": "統合負荷 & 24×7 リカバリー",
       "title": "体力・疲労・リカバリーを一つの静かな画面で把握する",
-      "subtitle": "Garmin・COROS・Strava・Wahoo・Suunto・Intervals.icu を数分で連携し、負荷データを納得できる次の一手へ変えましょう。",
+      "subtitle": "Garmin・COROS・Strava・Wahoo・Suunto・Intervals.icu を数分で連携。",
       "primary": "無料で始める（30日間 PLUS + 1,000 AIクレジット）",
       "secondary": "全機能を見る",
       "screenshotAlt": "ライトモードとダークモードで CTL・ATL・TSB・ACWR・AI リカバリーガイドを表示する TrainingLoad.ai 概要画面"
@@ -12059,7 +12059,7 @@
       ],
       "breadcrumbAria": "パンくずリスト",
       "title": "実データの訓練負荷とリカバリーを読む持久系 AI コーチ",
-      "subtitle": "汎用チャットボットに画面を貼り付ける必要はありません。TrainingLoad.ai は Garmin・COROS・Strava や 24×7 リカバリーを自動同期し、毎回のワークアウトを振り返り、あなたの確認後に予定へ反映してウォッチへ配信します。",
+      "subtitle": "ウォッチと 24×7 リカバリーを自動同期し、毎回自動で振り返り。すべての変更はあなたの確認後に予定へ反映・自動配信します。",
       "primary": "無料で始める（30日間 PLUS + 1,000 AIクレジット）",
       "secondary": "無料 AI ワークアウトレビューを試す",
       "heroScreenshotAlt": "PMC負荷トレンドを分析し確認付きカレンダー変更案を提示する TrainingLoad.ai AI コーチ画面",
@@ -12073,62 +12073,46 @@
       "loop": {
         "eyebrow": "01 · 信頼できるコーチング循環",
         "title": "ウォッチ連携から確認後の自動配信まで、4ステップで完結",
-        "subtitle": "すべての提案は完了アクティビティ・24×7 リカバリー・今後の予定に基づき、カレンダー書き込み前に必ず確認ステップを通過します。",
-        "autoPushLabel": "双方向同期 + 7日先ワークアウト自動配信",
-        "importLabel": "アクティビティ取込・ヘルス連携",
+        "subtitle": "実測の負荷と回復を読み、確認付きの調整案を出力。",
+        "autoPushLabel": "双方向同期 + 7日間自動配信",
+        "importLabel": "その他インポート対応",
         "freeReviewCta": "無料 AI ワークアウトレビューを試す",
         "confirmPreviewTitle": "確認待ちのカレンダー変更（2件）",
-        "confirmPreviewSummary": "木曜 閾値 4×8分 → 3×8分 Z4 に調整 · 日曜 ロング走を Z2 有酸素上限に最適化",
-        "confirmPreviewConfirm": "確認してウォッチへ配信",
+        "confirmPreviewSummary": "木曜 閾値 4×8分 → 3×8分 Z4 · 日曜 ロング走を Z2 上限へ",
+        "confirmPreviewConfirm": "確認して配信",
         "confirmPreviewDiscard": "破棄",
         "steps": [
           {
             "index": "01",
-            "title": "双方向同期 + 7日間の自動ウォッチ配信",
-            "body": "Garmin、Intervals.icu、Wahoo、COROS、Suunto との双方向アクティビティ同期と 7 日先の構造化ワークアウト自動配信に対応。Strava、Apple Health、.FIT/.GPX/.TCX もそのまま取り込めます。",
-            "highlights": [
-              "5 プラットフォーム自動配信",
-              "構造化ターゲットをウォッチへ",
-              "手動転記ゼロ"
-            ]
+            "title": "双方向同期＆7日自動配信",
+            "body": "5 大プラットフォームと双方向同期し、7日先の構造化メニューを自動配信。",
+            "highlights": []
           },
           {
             "index": "02",
-            "title": "実負荷と 24×7 リカバリー文脈",
-            "body": "7日/14日/30日の PMC（CTL/ATL/TSB）と FIT 詳細テレメトリに加え、睡眠ステージ・個人 HRV ベースライン・Body Battery・安静時心拍を統合して読み解きます。",
-            "highlights": [
-              "7/14/30日 統合 PMC",
-              "睡眠ステージと HRV 基線",
-              "FIT ペース・パワー・心拍ドリフト"
-            ]
+            "title": "実負荷＆24×7 リカバリー",
+            "body": "7d/14d/30d PMC、FIT 遥測、睡眠ステージ、HRV 基線、安静時心拍を統合。",
+            "highlights": []
           },
           {
             "index": "03",
-            "title": "アプリ内 AI コーチサイドバー + 完了後自動レビュー",
-            "body": "ダッシュボードで日々の実行ガイドを提示し、ワークアウト完了ごとにペース・パワー・心拍・RPE の自動レビューを生成します。",
-            "highlights": [
-              "毎回の自動振り返り",
-              "文脈保持のコーチサイドバー",
-              "計画と実績の差分を明示"
-            ]
+            "title": "コーチサイドバー＆自動レビュー",
+            "body": "日々のガイドに加え、完了ごとにペース・パワー・心拍・RPE を自動分析。",
+            "highlights": []
           },
           {
             "index": "04",
-            "title": "統合確認バーによる安全な予定反映",
-            "body": "予定の移動、強度調整、休養日マークなどすべての変更案は確認用ドラフトとして提示。あなたが確認を押すまで予定は変わらず、確定後は 10 言語の監査ログを残しウォッチへ自動配信します。",
-            "highlights": [
-              "無断の予定変更ゼロ",
-              "10言語の監査可能な履歴",
-              "確定と同時にウォッチへ配信"
-            ]
+            "title": "確認後に安全反映",
+            "body": "変更はドラフト表示。確定後に 10 言語ログを残しウォッチへ自動配信。",
+            "highlights": []
           }
         ]
       },
       "scenarios": {
         "eyebrow": "02 · 種目別の実践調整シナリオ",
         "title": "ランニング・サイクリング・トライアスロンそれぞれの実戦調整",
-        "subtitle": "「トレーニング文脈 → 検証シグナル → 確認用ドラフト → アスリート確認」の一貫した流れで、種目特有の負荷と日常の体調変化に対応します。",
-        "lifeTagsLabel": "対応する日常ステータスラベル",
+        "subtitle": "一貫した検証フローで種目特有の負荷と日常変化に対応。",
+        "lifeTagsLabel": "日常ステータス",
         "lifeTags": [
           "休養",
           "体調不良",
@@ -12136,30 +12120,30 @@
           "休暇"
         ],
         "specialistsLabel": "種目別ガイドを見る",
-        "runningCta": "AI ランニングコーチを見る",
-        "cyclingCta": "AI サイクリングコーチを見る",
+        "runningCta": "AI ランニングコーチ",
+        "cyclingCta": "AI サイクリングコーチ",
         "items": [
           {
             "id": "running",
             "sport": "ランニング",
-            "title": "マラソン強化期に疲労が急上昇した際、脚を守りつつ質を維持",
-            "summary": "着地衝撃ストレス、閾値ペースのドリフト、HRV 低下をまとめて評価してテンポ走を調整。",
+            "title": "疲労上昇時に脚を守りテンポ走を調整",
+            "summary": "衝撃負荷、心拍ドリフト、HRV 低下を統合評価。",
             "steps": [
               {
-                "stage": "トレーニング文脈",
-                "detail": "マラソン強化第 9 週。木曜に 14km 閾値テンポ走、日曜に 28km ロング走を予定。"
+                "stage": "文脈",
+                "detail": "マラソン第 9 週、木曜 14km テンポ・日曜 28km 走。"
               },
               {
-                "stage": "検証シグナル",
-                "detail": "直近 5 日で ATL が +11 上昇、HRV は 2 晩連続で 30 日ベースライン比 -14%、火曜のジョグで心拍ドリフト +6 bpm。"
+                "stage": "指標",
+                "detail": "5日で ATL +11、HRV 2晩 -14%、ドリフト +6 bpm。"
               },
               {
-                "stage": "確認用ドラフト",
-                "detail": "木曜を 45 分 Z2 有酸素ジョグ＋流し 4 本へ変更し、日曜ロング走は終盤ペースアップを省いて週間構成を保護。"
+                "stage": "提案",
+                "detail": "木曜を 45分 Z2＋流しへ変更し日曜終盤を緩和。"
               },
               {
-                "stage": "アスリート確認",
-                "detail": "差分を確認して確定すると、更新された構造化ワークアウトが Garmin や COROS へ自動同期されます。"
+                "stage": "確定",
+                "detail": "承認と同時に Garmin・COROS へ自動同期。"
               }
             ],
             "specialistHref": "/ai-coach/running-coach",
@@ -12168,24 +12152,24 @@
           {
             "id": "cycling",
             "sport": "サイクリング",
-            "title": "週末のロングクライム後に火曜の VO2 インターバルを最適化",
-            "summary": "NP・消費 kJ・パワー/心拍デカップリング・FTP 推移を読み、空回りする高強度を回避。",
+            "title": "ロングクライム後に火曜 VO2 を再設計",
+            "summary": "NP、消費 kJ、デカップリング、FTP 推移を反映。",
             "steps": [
               {
-                "stage": "トレーニング文脈",
-                "detail": "日曜の 4 時間ヒルクライムで 265 TSS を記録。火曜に 5×5 分の VO2 max インターバルを予定。"
+                "stage": "文脈",
+                "detail": "日曜 4時間 265 TSS 後に火曜 5×5分 VO2 を予定。"
               },
               {
-                "stage": "検証シグナル",
-                "detail": "TSB が -24 まで低下、睡眠リカバリースコアは 61、ロング後半のデカップリングが 9.2% に到達。"
+                "stage": "指標",
+                "detail": "TSB -24、睡眠 61、後半デカップリング 9.2%。"
               },
               {
-                "stage": "確認用ドラフト",
-                "detail": "火曜を 60 分 Z2 ケイデンス走へ置き換え、フレッシュさが戻る木曜に閾値セッションをスライド。"
+                "stage": "提案",
+                "detail": "火曜を 60分 Z2 スピンへ置換、閾値は木曜へ。"
               },
               {
-                "stage": "アスリート確認",
-                "detail": "確認バーで承認すると、新しい ERG/屋外ターゲットが Wahoo・Garmin・Intervals.icu へ自動配信されます。"
+                "stage": "確定",
+                "detail": "承認した ERG/屋外ターゲットを Wahoo・Garmin へ配信。"
               }
             ],
             "specialistHref": "/ai-coach/cycling-coach",
@@ -12193,9 +12177,9 @@
           },
           {
             "id": "triathlon",
-            "sport": "トライアスロン・リカバリー",
-            "title": "出張や軽度の風邪が重なった週に 3 種目と筋トレを再配分",
-            "summary": "休養・体調不良・怪我・休暇タグに連動し、レース前のテーパーを崩さず復帰を設計。",
+            "sport": "トライアスロン・回復",
+            "title": "体調不良や出張時に 3 種目を再配分",
+            "summary": "休養・体調不良・怪我・休暇タグへ滑らかに連動。",
             "statusTags": [
               "休養",
               "体調不良",
@@ -12204,20 +12188,20 @@
             ],
             "steps": [
               {
-                "stage": "トレーニング文脈",
-                "detail": "70.3 ミドル強化期にスイム CSS・バイクランブリック・筋トレ 2 回を計画中、3 日間の出張と軽度の風邪を記録。"
+                "stage": "文脈",
+                "detail": "70.3 強化週に 3日間の出張と軽い風邪を記録。"
               },
               {
-                "stage": "検証シグナル",
-                "detail": "安静時心拍が 90 日下限より +7 bpm 上昇、Body Battery 40 未満が継続、3 日間を体調不良/休暇タグに設定。"
+                "stage": "指標",
+                "detail": "安静時心拍 +7 bpm、Body Battery < 40、体調不良タグ。"
               },
               {
-                "stage": "確認用ドラフト",
-                "detail": "回復期間の高強度を外し、低衝撃の有酸素スイムとモビリティ復帰枠を配置して翌週の負荷上昇率を緩和。"
+                "stage": "提案",
+                "detail": "高強度を外し低衝撃スイムを配置、翌週の上昇率を緩和。"
               },
               {
-                "stage": "アスリート確認",
-                "detail": "納得した変更のみを選んで確定でき、単一のプライマリ計画カレンダーへ安全に反映されます。"
+                "stage": "確定",
+                "detail": "納得した項目のみを選んで予定へ安全に反映。"
               }
             ]
           }
@@ -12226,47 +12210,47 @@
       "memoryMcp": {
         "eyebrow": "03 · 管理可能な長期メモリ & オープン MCP 連携",
         "title": "アプリ内の長期メモリを自在に管理し、外部 AI クライアントとも同一文脈を共有",
-        "subtitle": "コーチが記憶する前提はすべて透明に管理でき、TrainingLoad.ai MCP 経由で外部 AI クライアントからも同じ確定データにアクセスできます。",
+        "subtitle": "透明なメモリ管理と、外部 AI 向けオープン MCP を両立。",
         "memory": {
           "eyebrow": "コントロール可能な長期メモリ",
-          "title": "AI の記憶をいつでも確認・編集・オフにできる",
-          "body": "既往歴、練習可能な曜日、補給の相性、目標レースなどの長期メモを透明な一覧で保持し、ブラックボックス化を防ぎます。",
+          "title": "AI の記憶をいつでも確認・編集・オフ",
+          "body": "既往歴、練習曜日、レース目標を透明な一覧で管理できます。",
           "controls": [
             {
-              "title": "明文での閲覧・編集",
-              "detail": "保存されたすべての前提をいつでも確認・編集・削除でき、古い条件が残る心配がありません。"
+              "title": "明文で閲覧・編集",
+              "detail": "保存済みの前提を数秒で確認・編集・削除。"
             },
             {
               "title": "オン/オフを即時反映",
-              "detail": "長期メモリの利用をいつでもオン/オフ可能。切り替えは次のメッセージから即座に反映されます。"
+              "detail": "切り替えは次のメッセージから即座に有効。"
             },
             {
               "title": "記憶の追加も確認制",
-              "detail": "コーチが提案した新しい記憶項目も同じ確認バーに表示され、承認したものだけが保存されます。"
+              "detail": "新しい記憶提案も同じ確認バーで承認管理。"
             }
           ]
         },
         "mcp": {
           "eyebrow": "TrainingLoad.ai MCP",
-          "title": "外部 AI クライアントでも同じコーチ文脈を活用",
-          "body": "trainingloadai MCP サーバーを接続すれば、外部 AI アシスタントから確定的な負荷計算・完了ワークアウト確認・計画ドラフト作成を実行できます。標準は読み取り専用で、書き込みは確認ゲート付きです。",
+          "title": "外部 AI クライアントでも同一文脈を活用",
+          "body": "標準は読み取り専用。11 の OAuth 2.1 スコープと確認ゲートで書き込みを保護。",
           "stats": {
             "tools": "ツール",
             "resources": "リソース",
             "prompts": "プロンプト",
-            "scopes": "OAuth 2.1 スコープ"
+            "scopes": "OAuth 権限"
           },
-          "serverLabel": "MCP サーバー ID",
+          "serverLabel": "サーバー ID",
           "endpointLabel": "エンドポイント",
-          "setupLabel": "セットアップガイド",
-          "writeSafetyNote": "標準で読み取り専用 · 11 種の OAuth 2.1 スコープ · 書き込みは確認ゲート付き",
-          "clientsLabel": "10 以上の MCP 対応 AI クライアントと連携",
+          "setupLabel": "設定ガイド",
+          "writeSafetyNote": "標準で読み取り専用 · 書き込みは確認ゲート付き",
+          "clientsLabel": "10+ の MCP 対応クライアント",
           "cta": "TrainingLoad.ai MCP を見る"
         }
       },
       "faqEyebrow": "04 · よくある質問",
       "faqTitle": "持久系 AI コーチ FAQ",
-      "faqSubtitle": "実データ連動の調整、カレンダー安全性、ウォッチ自動配信、無料体験についての回答です。",
+      "faqSubtitle": "実データ連動の調整、カレンダー安全性、ウォッチ配信、無料体験についての回答です。",
       "faq": [
         [
           "自分のトレーニングデータに合わせて計画を調整してくれる AI ランニングコーチはありますか？",
@@ -12297,7 +12281,7 @@
       "closing": {
         "eyebrow": "実データに基づく次の一手へ",
         "title": "訓練負荷とリカバリーを、毎日の納得できる判断へ",
-        "subtitle": "数分でウォッチを連携し、完了ごとの自動レビューと確認付きプラン更新・自動配信を始めましょう。",
+        "subtitle": "数分でウォッチを連携し、確認付きの自動配信を始めましょう。",
         "primary": "無料で始める（30日間 PLUS + 1,000 AIクレジット）",
         "secondary": "無料 AI ワークアウトレビューを試す",
         "screenshotAlt": "デスクトップとモバイルで同期された TrainingLoad.ai マルチスポーツカレンダー画面"

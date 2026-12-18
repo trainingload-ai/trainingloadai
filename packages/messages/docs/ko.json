@@ -8607,12 +8607,12 @@
         "TrainingLoad.ai"
       ]
     },
-    "definition": "Training load is the quantified physiological stress from completed workouts over time, modeled through Chronic Training Load (CTL / Fitness), Acute Training Load (ATL / Fatigue), and Training Stress Balance (TSB / Form) on a Performance Management Chart (PMC). TrainingLoad.ai unifies training load across Garmin, COROS, Strava, Wahoo, Suunto, and Intervals.icu, pairs it with 24/7 sleep and HRV recovery signals, and connects directly to confirmable AI Coach plan adjustments.",
+    "definition": "Training load quantifies workout stress via CTL, ATL, and TSB—unified across your devices and paired with 24/7 sleep and HRV recovery.",
     "ui": {
       "breadcrumbAria": "Breadcrumb",
       "breadcrumbLabel": "Training Load",
       "title": "훈련 부하와 24×7 회복을 추적하고, 숫자를 더 나은 계획으로 바꾸세요",
-      "subtitle": "Garmin, COROS, Strava, Intervals.icu의 CTL, ATL, TSB, 7/14/30일 PMC와 수면·HRV 회복을 하나로 통합하는 훈련 부하 및 회복 분석 소프트웨어입니다.",
+      "subtitle": "Garmin, COROS, Strava, Intervals.icu의 CTL, ATL, TSB, 7d/14d/30d PMC와 수면·HRV 회복을 하나로 통합합니다.",
       "primary": "무료로 시작 (30일 PLUS + 1,000 AI 크레딧)",
       "secondary": "무료 훈련 부하 도구 열기",
       "heroScreenshotAlt": "TrainingLoad.ai PMC Performance Chart showing Fitness CTL, Fatigue ATL, Form TSB, and 7d/14d/30d volume trends",
@@ -8628,8 +8628,8 @@
     "loadModel": {
       "eyebrow": "01 · Deterministic Load Engine",
       "title": "CTL, ATL, TSB & 7d / 14d / 30d PMC built on transparent math",
-      "subtitle": "Every score is computed deterministically from your real workout telemetry—with customizable load metric priorities so multi-sport athletes never fight conflicting numbers.",
-      "viewsLabel": "Unified rolling PMC windows",
+      "subtitle": "Deterministic telemetry math with customizable load priorities across every sport.",
+      "viewsLabel": "PMC windows",
       "views": [
         "7d",
         "14d",
@@ -8638,150 +8638,150 @@
       "metrics": [
         {
           "code": "CTL",
-          "name": "Chronic Training Load (Fitness)",
-          "description": "42-day exponentially weighted average showing how sustainably your aerobic capacity and work tolerance are building.",
-          "rangeHint": "Long-term fitness trend"
+          "name": "Chronic Training Load",
+          "description": "42-day fitness trend tracking sustainable aerobic build.",
+          "rangeHint": "Fitness"
         },
         {
           "code": "ATL",
-          "name": "Acute Training Load (Fatigue)",
-          "description": "7-day load surge capturing immediate physiological strain after hard intervals, races, or high-volume blocks.",
-          "rangeHint": "Short-term fatigue load"
+          "name": "Acute Training Load",
+          "description": "7-day fatigue surge capturing immediate workout strain.",
+          "rangeHint": "Fatigue"
         },
         {
           "code": "TSB",
-          "name": "Training Stress Balance (Form)",
-          "description": "CTL minus ATL showing readiness and freshness—whether today supports progression, consolidation, or taper.",
-          "rangeHint": "Readiness & freshness"
+          "name": "Training Stress Balance",
+          "description": "CTL minus ATL showing daily readiness and race freshness.",
+          "rangeHint": "Form"
         }
       ],
       "engineCapabilities": [
         {
-          "title": "1–4 customizable load metric priorities",
-          "body": "Rank power TSS, pace TSS, HR TRIMP, and RPE per sport so cycling rides, trail runs, and swims roll into one consistent PMC curve."
+          "title": "1–4 load metric priorities",
+          "body": "Rank power, pace, HR, and RPE per sport into one unified PMC."
         },
         {
-          "title": "Effective VO2max & threshold tracking",
-          "body": "Track effective VO2max alongside CP, FTP, LTHR, and CSS so you see whether added load actually raises race performance."
+          "title": "Effective VO2max & thresholds",
+          "body": "Track VO2max alongside CP, FTP, LTHR, and CSS response."
         },
         {
-          "title": "Deep FIT telemetry on every session",
-          "body": "Inspect aerobic & anaerobic Training Effect, recovery HR, cardiac drift, RPE, and ambient temperature right beside daily load."
+          "title": "Deep FIT telemetry",
+          "body": "Aerobic/anaerobic TE, recovery HR, drift, RPE, and temperature."
         }
       ],
-      "deepDivesLabel": "Explore specialist analytics modules",
+      "deepDivesLabel": "Specialist analytics",
       "deepDives": {
         "pmc": {
           "title": "PMC Fitness Chart",
-          "summary": "Interactive CTL, ATL, TSB, and future planned-load projection."
+          "summary": "CTL, ATL, TSB & planned-load projection."
         },
         "fff": {
           "title": "Fitness, Fatigue & Form",
-          "summary": "Read ramp rates, optimal training bands, and race-day taper windows."
+          "summary": "Ramp rates and race-day taper bands."
         },
         "thresholds": {
           "title": "CP, FTP & LTHR Estimator",
-          "summary": "Keep power, pace, and heart-rate thresholds calibrated from real efforts."
+          "summary": "Auto-calibrated power, pace & HR thresholds."
         },
         "zones": {
           "title": "Custom Training Zones",
-          "summary": "Unified 5–7 zone models for power, running pace, and heart rate."
+          "summary": "Unified 5–7 zone power, pace & HR models."
         },
         "vo2max": {
           "title": "Effective VO2max Trend",
-          "summary": "Separate real fitness gains from flat mileage or heat-induced drift."
+          "summary": "Separate real fitness gains from heat drift."
         },
         "bestEfforts": {
-          "title": "Best Efforts & Peak Curves",
-          "summary": "Track all-time and seasonal peak durations across run and bike."
+          "title": "Best Efforts & Peaks",
+          "summary": "All-time and seasonal peak duration curves."
         }
       },
       "guideLinkLabel": "Read: What Is Training Load?",
-      "calculatorLinkLabel": "Open Free Training Load Calculator"
+      "calculatorLinkLabel": "Free Training Load Calculator"
     },
     "unifiedSources": {
       "eyebrow": "02 · Unified Multi-Device Hub + MCP",
       "title": "One deterministic load engine across Garmin, COROS, Strava & Intervals.icu",
-      "subtitle": "Garmin, Strava, COROS, and Wahoo each calculate training stress with different formulas and thresholds. TrainingLoad.ai normalizes every source into one consistent PMC—and exposes those exact numbers via MCP.",
+      "subtitle": "Normalize incompatible vendor scores into one PMC—and expose exact numbers via MCP.",
       "fragmentationTitle": "End conflicting load scores across devices",
-      "fragmentationBody": "Whether you ride on Wahoo, run on Garmin or COROS, sync through Intervals.icu, or upload raw .FIT files, TrainingLoad.ai recalculates CTL/ATL/TSB under one unified zone and priority system—then pushes confirmed structured workouts back to your watch for the next 7 days.",
-      "autoPushLabel": "Bidirectional sync + 7-day auto workout push",
-      "autoPushNote": "Completed activities flow in; confirmed workouts push back automatically.",
-      "importLabel": "Additional activity & health sources",
-      "importNote": "Strava, Apple Health, and direct .FIT / .GPX / .TCX uploads merge seamlessly.",
+      "fragmentationBody": "Every activity recalculates under one zone and priority model, then pushes 7 days of confirmed workouts back to your watch.",
+      "autoPushLabel": "Bidirectional sync + 7-day auto-push",
+      "autoPushNote": "",
+      "importLabel": "Also imports from",
+      "importNote": "",
       "mcpCard": {
-        "eyebrow": "TrainingLoad.ai MCP Deterministic Hub",
-        "title": "Query verified CTL, ATL & TSB inside external AI clients—zero LLM math hallucinations",
-        "body": "Connect the trainingloadai MCP server so external AI tools read deterministic PMC metrics, zone time, and recovery baselines computed by our engine instead of guessing from raw CSVs.",
+        "eyebrow": "TrainingLoad.ai MCP Hub",
+        "title": "Verified CTL, ATL & TSB inside external AI clients",
+        "body": "Deterministic PMC and recovery metrics via MCP—zero LLM math hallucinations.",
         "stats": {
           "tools": "Tools",
           "resources": "Resources",
           "prompts": "Prompts",
-          "scopes": "OAuth 2.1 Scopes"
+          "scopes": "OAuth Scopes"
         },
-        "serverLabel": "MCP Server ID",
+        "serverLabel": "Server ID",
         "endpointLabel": "Endpoint",
         "setupLabel": "Setup Guide",
-        "clientsLabel": "Compatible with 10+ AI clients",
+        "clientsLabel": "10+ MCP-ready AI clients",
         "cta": "Explore TrainingLoad.ai MCP"
       }
     },
     "recoveryMatrix": {
       "eyebrow": "03 · Load × 24/7 Recovery Decision Matrix",
       "title": "Cross-check PMC load with sleep, HRV & resting HR before deciding today's session",
-      "subtitle": "Numbers on a PMC chart tell only half the story. Pairing training load with 24/7 recovery signals turns metrics into three clear daily coaching states.",
-      "signalsLabel": "24/7 recovery signals tracked alongside PMC",
+      "subtitle": "Pair load curves with 24/7 recovery signals to get three unmistakable daily actions.",
+      "signalsLabel": "24/7 recovery signals",
       "signals": [
         {
-          "label": "Sleep stages & duration",
-          "detail": "Deep, REM, light sleep, and consistency trends"
+          "label": "Sleep stages",
+          "detail": "Deep, REM & consistency"
         },
         {
-          "label": "Personal HRV baseline",
-          "detail": "Rolling 30-day normal range instead of population averages"
+          "label": "HRV baseline",
+          "detail": "30-day personal normal band"
         },
         {
-          "label": "Body Battery & readiness",
-          "detail": "Intraday energy reserve and overnight recharge quality"
+          "label": "Body Battery",
+          "detail": "Overnight recharge quality"
         },
         {
-          "label": "Resting & sleep HR",
-          "detail": "90-day floor tracking with monthly automatic calibration"
+          "label": "Resting HR",
+          "detail": "90-day floor · monthly calibration"
         }
       ],
       "states": [
         {
           "id": "build",
-          "badge": "State 01 · Build / Progress",
-          "title": "Progress volume or race-specific quality",
-          "loadSignal": "CTL climbing steadily · TSB in productive -10 to -20 band",
-          "recoverySignal": "HRV within personal baseline · resting HR near 90-day floor · solid sleep",
-          "coachAction": "Keep key threshold or marathon-pace sessions as planned and push structured targets to watch."
+          "badge": "01 · Build",
+          "title": "Progress volume or race quality",
+          "loadSignal": "CTL climbing · TSB in -10 to -20 band",
+          "recoverySignal": "HRV in baseline · resting HR near 90-day floor",
+          "coachAction": "Execute key sessions as planned and push to watch."
         },
         {
           "id": "hold",
-          "badge": "State 02 · Hold / Consolidate",
-          "title": "Absorb recent strain without adding intensity",
-          "loadSignal": "ATL surging ahead of CTL · TSB approaching -25",
-          "recoverySignal": "HRV dipping slightly for 2 nights · elevated cardiac drift on aerobic efforts",
-          "coachAction": "Maintain frequency with Z2 aerobic volume, cap threshold reps, and re-check readiness in 48 hours."
+          "badge": "02 · Hold",
+          "title": "Absorb strain without adding intensity",
+          "loadSignal": "ATL surging · TSB approaching -25",
+          "recoverySignal": "HRV dipped 2 nights · slight aerobic drift",
+          "coachAction": "Keep frequency at Z2, cap reps, re-check in 48h."
         },
         {
           "id": "recover",
-          "badge": "State 03 · Recover / Deload",
-          "title": "Trigger a protective deload before overreaching",
-          "loadSignal": "Deeply negative TSB · stalling effective VO2max or power output",
-          "recoverySignal": "Resting HR +5 bpm above floor · low Body Battery · Rest/Sick/Injured tag active",
-          "coachAction": "Draft a confirmable swap to recovery aerobic work or rest day—applied only after you click Confirm."
+          "badge": "03 · Recover",
+          "title": "Trigger a protective deload early",
+          "loadSignal": "Deep negative TSB · stalling effective VO2max",
+          "recoverySignal": "Resting HR +5 bpm · low Body Battery or Sick tag",
+          "coachAction": "Draft a confirmable swap to recovery or rest day."
         }
       ],
-      "coachHandoffTitle": "Turn every load signal into a confirmable calendar update",
-      "coachHandoffBody": "Instead of staring at red numbers and wondering what to edit, hand the exact PMC and recovery state straight to the AI Endurance Coach to draft a safe plan update.",
+      "coachHandoffTitle": "Turn every load signal into a confirmable plan update",
+      "coachHandoffBody": "Hand your live PMC and recovery context straight to the AI Endurance Coach.",
       "coachHandoffCta": "Explore AI Endurance Coach"
     },
     "faqEyebrow": "04 · Frequently Asked Questions",
     "faqTitle": "훈련 부하 및 회복 자주 묻는 질문",
-    "faqSubtitle": "Practical answers on unifying Garmin/Strava/COROS load, pairing CTL with HRV and sleep, and using TrainingLoad.ai alongside external AI tools.",
+    "faqSubtitle": "Answers on multi-device load, CTL with HRV & sleep, negative TSB, and MCP.",
     "faq": [
       [
         "How can I unify training load from Garmin, Strava, COROS, and Wahoo in one tracker?",
@@ -8805,14 +8805,14 @@
       ]
     ],
     "faqLinks": {
-      "tssDocs": "Read TSS & Training Load Docs",
-      "tools": "Explore Free Training Tools",
-      "pricing": "View Pricing & Free Tier"
+      "tssDocs": "TSS & Training Load Docs",
+      "tools": "Free Training Tools",
+      "pricing": "Pricing & Free Tier"
     },
     "closing": {
       "eyebrow": "Unified Load & 24/7 Recovery",
       "title": "체력, 피로, 회복을 하나의 깔끔한 워크스페이스에서 확인하세요",
-      "subtitle": "Connect Garmin, COROS, Strava, Wahoo, Suunto, or Intervals.icu in minutes and turn training load into clear next-session decisions.",
+      "subtitle": "Connect Garmin, COROS, Strava, Wahoo, Suunto, or Intervals.icu in minutes.",
       "primary": "무료로 시작 (30일 PLUS + 1,000 AI 크레딧)",
       "secondary": "Explore All Features",
       "screenshotAlt": "TrainingLoad.ai Overview dashboard displaying Fitness CTL, Fatigue ATL, Form TSB, ACWR, and AI daily recovery guidance in light and dark modes"
@@ -12407,7 +12407,7 @@
       ],
       "breadcrumbAria": "Breadcrumb",
       "title": "실제 훈련 부하와 회복을 읽는 지구력 AI 코치",
-      "subtitle": "일반 챗봇에 운동 화면을 붙여 넣지 마세요. TrainingLoad.ai는 워치와 24×7 회복 데이터를 자동 동기화하고, 매 세션을 분석해 확인 후에만 캘린더와 워치에 반영합니다.",
+      "subtitle": "워치와 24×7 회복을 동기화하고 매 세션을 자동 리뷰하며, 확인한 변경만 캘린더와 워치로 전송합니다.",
       "primary": "무료로 시작 (30일 PLUS + 1,000 AI 크레딧)",
       "secondary": "무료 AI 워크아웃 리뷰 체험",
       "heroScreenshotAlt": "TrainingLoad.ai AI Endurance Coach reviewing PMC load trends and proposing confirmable calendar changes",
@@ -12421,62 +12421,46 @@
       "loop": {
         "eyebrow": "01 · Trusted Coaching Loop",
         "title": "From watch sync to confirmed calendar update in four steps",
-        "subtitle": "Every recommendation stays grounded in your completed activities, 24/7 recovery trends, and upcoming schedule—with a clear confirmation gate before any workout changes.",
-        "autoPushLabel": "Bidirectional sync + 7-day auto workout push",
-        "importLabel": "Activity import & health sync",
+        "subtitle": "Real load and recovery in. Confirmable plan adjustments out.",
+        "autoPushLabel": "Bidirectional sync + 7-day auto-push",
+        "importLabel": "Also imports from",
         "freeReviewCta": "Try Free AI Workout Review",
         "confirmPreviewTitle": "Pending calendar changes (2)",
-        "confirmPreviewSummary": "Thu threshold 4×8 min → 3×8 min at Z4 · Sun long run shifted to Z2 aerobic cap",
-        "confirmPreviewConfirm": "Confirm & push to watch",
+        "confirmPreviewSummary": "Thu threshold 4×8 min → 3×8 min Z4 · Sun long run capped at Z2",
+        "confirmPreviewConfirm": "Confirm & push",
         "confirmPreviewDiscard": "Discard",
         "steps": [
           {
             "index": "01",
-            "title": "Bidirectional sync + 7-day auto-push",
-            "body": "Connect Garmin, Intervals.icu, Wahoo, COROS, and Suunto for bidirectional activity sync and automatic 7-day structured workout push, alongside Strava, Apple Health, and .FIT/.GPX/.TCX imports.",
-            "highlights": [
-              "5 auto-push platforms",
-              "Structured targets on watch",
-              "Zero manual copy-paste"
-            ]
+            "title": "Sync & 7-day auto-push",
+            "body": "Two-way activity sync and 7-day structured workout push across 5 watch platforms.",
+            "highlights": []
           },
           {
             "index": "02",
-            "title": "Real load & 24/7 recovery context",
-            "body": "Reads CTL, ATL, TSB across 7d/14d/30d PMC windows alongside deep FIT telemetry, sleep stages, personal HRV baseline, Body Battery, and resting heart rate.",
-            "highlights": [
-              "7d / 14d / 30d PMC",
-              "Sleep stages & HRV baseline",
-              "FIT pacing, power & HR drift"
-            ]
+            "title": "Real load & 24/7 recovery",
+            "body": "Reads 7d/14d/30d PMC, FIT telemetry, sleep stages, HRV baseline, and resting HR.",
+            "highlights": []
           },
           {
             "index": "03",
-            "title": "In-app AI Coach sidebar + automatic post-workout review",
-            "body": "Get daily readiness guidance on your dashboard and an automatic pace, power, heart-rate, and RPE breakdown after every completed workout.",
-            "highlights": [
-              "Automatic post-session review",
-              "Context-aware Coach sidebar",
-              "Pace, power & cardiac drift checks"
-            ]
+            "title": "Coach sidebar & auto-review",
+            "body": "Daily guidance plus automatic pace, power, HR, and RPE review after every session.",
+            "highlights": []
           },
           {
             "index": "04",
-            "title": "Unified confirmable change bar",
-            "body": "Every proposed edit—moving a key session, trimming intervals, or logging a rest day—lands as an inspectable draft. Nothing writes until you click Confirm, generating an auditable receipt across 10 locales and pushing updates to your watch.",
-            "highlights": [
-              "No silent calendar edits",
-              "10-locale auditable receipts",
-              "Auto-pushes confirmed workouts"
-            ]
+            "title": "Confirm before writing",
+            "body": "Every edit stays a draft until you click Confirm—with 10-locale receipts and auto watch push.",
+            "highlights": []
           }
         ]
       },
       "scenarios": {
         "eyebrow": "02 · Multi-Sport Coaching in Action",
         "title": "Concrete coaching adjustments across running, cycling & triathlon",
-        "subtitle": "See how the same evidence chain—Training Context → Signals Reviewed → Confirmable Draft → Athlete Confirmation—adapts to sport-specific stress and real life.",
-        "lifeTagsLabel": "Supported daily life status tags",
+        "subtitle": "One evidence chain tailored to sport stress and real-life status tags.",
+        "lifeTagsLabel": "Life status tags",
         "lifeTags": [
           "Rest",
           "Sick",
@@ -12484,66 +12468,66 @@
           "Vacation"
         ],
         "specialistsLabel": "Sport-specific deep dives",
-        "runningCta": "Explore AI Running Coach",
-        "cyclingCta": "Explore AI Cycling Coach",
+        "runningCta": "AI Running Coach",
+        "cyclingCta": "AI Cycling Coach",
         "items": [
           {
             "id": "running",
             "sport": "Running",
-            "title": "Protect marathon legs when fatigue climbs before a tempo block",
-            "summary": "Balances impact stress, threshold pace drift, and HRV drop before key marathon workouts.",
+            "title": "Protect marathon legs before tempo",
+            "summary": "Balances impact load, HR drift, and HRV dips.",
             "steps": [
               {
-                "stage": "Training Context",
-                "detail": "Week 9 marathon build with 14 km threshold tempo scheduled Thursday and 28 km long run Sunday."
+                "stage": "Context",
+                "detail": "Week 9 marathon build ahead of 14 km tempo and 28 km long run."
               },
               {
-                "stage": "Signals Reviewed",
-                "detail": "ATL jumped +11 in 5 days, HRV stayed 14% below 30-day baseline for two nights, and Tuesday's easy run showed +6 bpm cardiac drift."
+                "stage": "Signals",
+                "detail": "ATL +11 in 5 days, HRV -14% for two nights, +6 bpm drift."
               },
               {
-                "stage": "Confirmable Draft",
-                "detail": "Converts Thursday to 45 min Z2 aerobic run with 4 light strides and trims Sunday's finish pace block while keeping total weekly structure intact."
+                "stage": "Draft",
+                "detail": "Swaps tempo to 45 min Z2 + strides; trims Sunday finish pace."
               },
               {
-                "stage": "Athlete Confirmation",
-                "detail": "Review the side-by-side diff, click Confirm, and sync the updated structured workout to Garmin or COROS automatically."
+                "stage": "Confirm",
+                "detail": "One-click approval auto-pushes the workout to Garmin or COROS."
               }
             ],
             "specialistHref": "/ai-coach/running-coach",
-            "specialistCta": "Open AI Running Coach guide"
+            "specialistCta": "Explore AI Running Coach"
           },
           {
             "id": "cycling",
             "sport": "Cycling",
-            "title": "Recalibrate sweet-spot and VO2 intervals after a big weekend ride",
-            "summary": "Reads normalized power, kilojoules, decouple rate, and FTP trend so Tuesday intervals stay productive.",
+            "title": "Recalibrate VO2 work after a big ride",
+            "summary": "Reads NP, kilojoules, decoupling, and FTP trend.",
             "steps": [
               {
-                "stage": "Training Context",
-                "detail": "Outdoor 4-hour climb ride added 265 TSS on Sunday ahead of Tuesday's 5×5 min VO2 max bike session."
+                "stage": "Context",
+                "detail": "4-hour 265 TSS climb ride before Tuesday's 5×5 min VO2 session."
               },
               {
-                "stage": "Signals Reviewed",
-                "detail": "TSB dropped to -24, sleep recovery score fell to 61, and late-ride power-to-HR decoupling hit 9.2%."
+                "stage": "Signals",
+                "detail": "TSB at -24, sleep score 61, and 9.2% late-ride decoupling."
               },
               {
-                "stage": "Confirmable Draft",
-                "detail": "Replaces Tuesday VO2 intervals with 60 min Z2 cadence spin and moves threshold work to Thursday once freshness rebounds."
+                "stage": "Draft",
+                "detail": "Swaps Tuesday to 60 min Z2 spin; shifts threshold to Thursday."
               },
               {
-                "stage": "Athlete Confirmation",
-                "detail": "Approve the swap in the confirmation bar; the updated ERG/outdoor target pushes straight to Wahoo, Garmin, or Intervals.icu."
+                "stage": "Confirm",
+                "detail": "Approved ERG/outdoor target pushes straight to Wahoo or Garmin."
               }
             ],
             "specialistHref": "/ai-coach/cycling-coach",
-            "specialistCta": "Open AI Cycling Coach guide"
+            "specialistCta": "Explore AI Cycling Coach"
           },
           {
             "id": "triathlon",
-            "sport": "Triathlon & Life Recovery",
-            "title": "Rebalance swim-bike-run & strength when illness or travel hits",
-            "summary": "Reacts cleanly to Rest, Sick, Injured, or Vacation tags without wrecking your multi-sport taper.",
+            "sport": "Triathlon & Recovery",
+            "title": "Rebalance swim-bike-run when sick",
+            "summary": "Adapts cleanly to Rest, Sick, Injured, or Vacation tags.",
             "statusTags": [
               "Rest",
               "Sick",
@@ -12552,20 +12536,20 @@
             ],
             "steps": [
               {
-                "stage": "Training Context",
-                "detail": "70.3 block combining swim CSS sets, brick ride-run, and two strength sessions when a 3-day travel + mild cold tag is logged."
+                "stage": "Context",
+                "detail": "70.3 block with swim CSS, brick, and strength during a 3-day cold."
               },
               {
-                "stage": "Signals Reviewed",
-                "detail": "Resting HR elevated +7 bpm above 90-day floor, Body Battery flatlined below 40, and 3 days marked Sick / Vacation."
+                "stage": "Signals",
+                "detail": "Resting HR +7 bpm above floor, Body Battery < 40, Sick tag active."
               },
               {
-                "stage": "Confirmable Draft",
-                "detail": "Clears high-intensity intervals during recovery days, schedules a low-impact aerobic swim + mobility return session, and eases ramp rate next week."
+                "stage": "Draft",
+                "detail": "Clears intervals, schedules easy swim + mobility, eases next week's ramp."
               },
               {
-                "stage": "Athlete Confirmation",
-                "detail": "Confirm only the edits you agree with—or adjust individual workouts before writing to your primary calendar."
+                "stage": "Confirm",
+                "detail": "Approve only the edits you want before writing to your calendar."
               }
             ]
           }
@@ -12574,47 +12558,47 @@
       "memoryMcp": {
         "eyebrow": "03 · Controllable Memory & Open MCP Ecosystem",
         "title": "Transparent athlete memory inside the app—and the same context in your favorite AI client",
-        "subtitle": "You stay in full control of what the coach remembers, and you can connect the exact same verified training data to external AI clients through TrainingLoad.ai MCP.",
+        "subtitle": "Full control over what the coach remembers, plus open MCP access for external AI tools.",
         "memory": {
           "eyebrow": "Controllable Long-Term Memory",
-          "title": "Inspect, edit, or turn off AI training memory anytime",
-          "body": "TrainingLoad.ai stores durable coaching preferences—injury history, schedule constraints, fuel tolerance, and race priorities—in a transparent memory layer you can read and control directly.",
+          "title": "Inspect, edit, or turn off AI memory anytime",
+          "body": "Keep injuries, schedule constraints, and race goals in a plain-text layer you own.",
           "controls": [
             {
-              "title": "Plain-text inspection & editing",
-              "detail": "View every saved preference and edit or delete entries in seconds—no hidden black-box profile."
+              "title": "Plain-text inspection",
+              "detail": "Read, edit, or delete any saved preference in seconds."
             },
             {
               "title": "Instant on/off toggle",
-              "detail": "Disable long-term memory or narrow context at any moment; changes take effect immediately on the next message."
+              "detail": "Changes take effect immediately on the very next message."
             },
             {
-              "title": "Confirmation-gated memory updates",
-              "detail": "Proposed memory additions appear in the same pending changes bar so you approve what gets remembered."
+              "title": "Confirmable memory writes",
+              "detail": "Proposed additions appear in the same pending confirmation bar."
             }
           ]
         },
         "mcp": {
           "eyebrow": "TrainingLoad.ai MCP",
-          "title": "Bring your real coaching context into external AI clients",
-          "body": "Connect the trainingloadai MCP server to run deterministic load analysis, inspect completed workouts, and draft plan updates from external AI assistants—read-only by default with confirmation-gated writes.",
+          "title": "Use the same coach context in external AI clients",
+          "body": "Read-only by default with confirmation-gated writes across 11 OAuth 2.1 scopes.",
           "stats": {
             "tools": "Tools",
             "resources": "Resources",
             "prompts": "Prompts",
-            "scopes": "OAuth 2.1 Scopes"
+            "scopes": "OAuth Scopes"
           },
-          "serverLabel": "MCP Server ID",
+          "serverLabel": "Server ID",
           "endpointLabel": "Endpoint",
           "setupLabel": "Setup Guide",
-          "writeSafetyNote": "Read-only by default · 11 granular OAuth 2.1 scopes · confirmation-gated writes",
-          "clientsLabel": "Works with 10+ MCP-ready AI clients",
+          "writeSafetyNote": "Read-only by default · confirmation-gated writes",
+          "clientsLabel": "10+ MCP-ready AI clients",
           "cta": "Explore TrainingLoad.ai MCP"
         }
       },
       "faqEyebrow": "04 · Frequently Asked Questions",
       "faqTitle": "지구력 AI 코치 자주 묻는 질문",
-      "faqSubtitle": "Clear answers on adaptive coaching, calendar safety, device sync, and how TrainingLoad.ai compares with generic AI chatbots.",
+      "faqSubtitle": "Answers on adaptive coaching, calendar safety, device sync, and free trials.",
       "faq": [
         [
           "Is there an AI running coach that adapts to my training data?",
@@ -12643,9 +12627,9 @@
         "pricing": "Compare Free, PLUS & PRO"
       },
       "closing": {
-        "eyebrow": "Ready to train with real context",
+        "eyebrow": "Start with real context",
         "title": "실제 훈련 부하와 회복 신호로 다음 세션을 결정하세요",
-        "subtitle": "Connect your watch in minutes, get automatic post-workout reviews, and approve every plan adjustment before it pushes to your wrist.",
+        "subtitle": "Connect your watch in minutes and approve every plan update before it hits your wrist.",
         "primary": "무료로 시작 (30일 PLUS + 1,000 AI 크레딧)",
         "secondary": "무료 AI 워크아웃 리뷰 체험",
         "screenshotAlt": "TrainingLoad.ai multi-sport training calendar synced with AI Coach adjustments on desktop and mobile"

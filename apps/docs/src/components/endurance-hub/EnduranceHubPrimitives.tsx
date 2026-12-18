@@ -82,6 +82,7 @@ export function EnduranceFaqSection({
   return (
     <section
       id="faq"
+      data-hub-section="faq"
       aria-labelledby={headingId}
       className={cn(styles.sectionBlock, styles.shell)}
     >
@@ -93,7 +94,7 @@ export function EnduranceFaqSection({
         <p className={styles.sectionCopy}>{subtitle}</p>
       </div>
 
-      <div className="mt-8 grid gap-2.5">
+      <div className="mt-8 grid max-w-3xl gap-3.5 md:mt-12">
         {items.map(([question, answer], index) => (
           <details
             key={question}
@@ -112,7 +113,7 @@ export function EnduranceFaqSection({
         ))}
       </div>
 
-      {footer ? <div className="mt-7">{footer}</div> : null}
+      {footer ? <div className="mt-8 max-w-3xl">{footer}</div> : null}
     </section>
   );
 }
