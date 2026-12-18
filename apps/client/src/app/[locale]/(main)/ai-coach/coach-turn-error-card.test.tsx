@@ -326,5 +326,71 @@ describe("coach turn error card", () => {
     expect(screen.getByRole("dialog")).toHaveTextContent("托管恢复弹框");
     expect(screen.queryByRole("button", { name: "重试" })).toBeNull();
     expect(screen.queryByText("AI_ACCESS_REQUIRED")).toBeNull();
+    const errorCard = document.querySelector("[data-coach-turn-error-card]");
+    expect(errorCard).toHaveAttribute("role", "alert");
+    expect(errorCard).toHaveAttribute("data-error-reason", "access_required");
+  });
+
+  it("renders a clear recovery card with continue-generating retry button for an empty interrupted run", async () => {
+    const fetchStream = vi
+      .fn<() => Promise<Response>>()
+      .mockResolvedValueOnce(answeredTurnResponse());
+    const prepareRetry = vi.fn();
+    render(
+      <Harness
+        fetchStream={fetchStream}
+        prepareRetry={prepareRetry}
+        initialMessages={[
+          {
+            id: "u-answer-1",
+            role: "user",
+            parts: [{ type: "text", text: "每周跑 4 天，目标 1:55" }],
+          },
+          {
+            id: "a-interrupted-1",
+            role: "assistant",
+            metadata: {
+              schemaVersion: 2,
+              runId: "run-interrupted",
+              attemptId: "att-interrupted",
+            },
+            parts: [
+              {
+                type: "data-coach-run",
+                data: {
+                  runId: "run-interrupted",
+                  attemptId: "att-interrupted",
+                  messageId: "a-interrupted-1",
+                  revision: 2,
+                  status: "interrupted",
+                  startedAt: "2026-12-09T07:31:10Z",
+                  endedAt: "2026-12-09T07:31:29Z",
+                  previousExecutionMs: 0,
+                  executionMs: 18_575,
+                },
+              },
+            ],
+          },
+        ]}
+      />,
+    );
+
+    expect(
+      await screen.findByText(zhMessages.AiCoachPage.timeline.interruptedRecoveryTitle),
+    ).toBeVisible();
+    expect(
+      screen.getByText(zhMessages.AiCoachPage.timeline.interruptedRecoveryBody),
+    ).toBeVisible();
+    const continueButton = screen.getByRole("button", {
+      name: zhMessages.AiCoachPage.timeline.continueGenerating,
+    });
+    expect(continueButton).toBeVisible();
+
+    await act(async () => {
+      fireEvent.click(continueButton);
+    });
+
+    expect(prepareRetry).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(fetchStream).toHaveBeenCalledTimes(1));
   });
 });

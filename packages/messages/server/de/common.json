@@ -274,7 +274,11 @@
     "calendar_coach_review_incomplete": "Warte, bis die Coach-Auswertung abgeschlossen ist, bevor du bestätigst.",
     "calendar_plan_changed": "Der veröffentlichte Trainingsplan hat sich seit der Prüfung geändert. Verwirf den Entwurf oder lass ihn neu anpassen.",
     "calendar_course_changed": "Ein Training im Plan wurde geändert. Aktualisiere den Kalender vor der Bearbeitung.",
-    "calendar_draft_operation_in_progress": "Ein anderer Kalendervorgang läuft noch. Warte kurz und versuche es erneut."
+    "calendar_draft_operation_in_progress": "Ein anderer Kalendervorgang läuft noch. Warte kurz und versuche es erneut.",
+    "ai_operation_access_required": "AI ist nicht verfügbar. Prüfe die Instanzkonfiguration oder deine Kontoberechtigung.",
+    "ai_operation_in_progress": "Eine andere AI-Aktion läuft bereits. Warte auf deren Abschluss und versuche es erneut.",
+    "ai_operation_completion_pending": "Der vorherige AI-Vorgang wird noch abgeschlossen. Versuche es gleich erneut.",
+    "ai_operation_purpose_unavailable": "Die gewählte Modellstufe ist vorübergehend nicht verfügbar."
   },
   "mail": {
     "brand": {

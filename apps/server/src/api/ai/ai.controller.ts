@@ -60,6 +60,7 @@ import {
 } from './dto/today-suggestion-action.dto';
 import type { TodaySuggestionInteractionInput } from '@shared/ai-today-suggestion-contract';
 import {
+  createSseKeepaliveController,
   pipeCoachQueryYieldsToUIMessageResponse,
   type CoachUiStreamYield,
 } from './core/coach-ui-message-stream';
@@ -134,6 +135,7 @@ function createAsyncQueue<T>() {
 }
 
 function createCoachTypedSseSink(res: Response): CoachTurnSink {
+  const keepalive = createSseKeepaliveController({ response: res });
   return {
     start() {
       res.setHeader('Content-Type', 'text/event-stream; charset=utf-8');
@@ -141,15 +143,21 @@ function createCoachTypedSseSink(res: Response): CoachTurnSink {
       res.setHeader('Connection', 'keep-alive');
       res.setHeader('X-Accel-Buffering', 'no');
       res.flushHeaders?.();
+      keepalive.touch();
     },
     emit(event) {
+      if (res.writableEnded || res.destroyed) return;
       writeCoachSse(res, event);
+      keepalive.touch();
     },
     end() {
-      res.end();
+      keepalive.stop();
+      if (!res.writableEnded) {
+        res.end();
+      }
     },
     isClosed() {
-      return res.writableEnded;
+      return res.writableEnded || res.destroyed;
     },
     onClose(listener) {
       res.on('close', listener);
@@ -162,6 +170,10 @@ function createCoachTypedSseSink(res: Response): CoachTurnSink {
 
 function createCoachUiMessageSink(args: { response: Response }): CoachTurnSink {
   const queue = createAsyncQueue<CoachUiStreamYield>();
+  const onDisconnect = () => {
+    queue.close();
+  };
+  args.response.once('close', onDisconnect);
   pipeCoachQueryYieldsToUIMessageResponse({
     response: args.response,
     source: queue.iterable(),
@@ -172,13 +184,15 @@ function createCoachUiMessageSink(args: { response: Response }): CoachTurnSink {
       // `pipeUIMessageStreamToResponse` already owns the response headers.
     },
     emit(event) {
+      if (args.response.writableEnded || args.response.destroyed) return;
       queue.push(event);
     },
     end() {
+      args.response.off('close', onDisconnect);
       queue.close();
     },
     isClosed() {
-      return args.response.writableEnded;
+      return args.response.writableEnded || args.response.destroyed;
     },
     onClose(listener) {
       args.response.on('close', listener);

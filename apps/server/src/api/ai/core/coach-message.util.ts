@@ -1,6 +1,7 @@
 import type { Response } from 'express';
 import type { I18nService } from 'nestjs-i18n';
 import { COACH_MODEL_UNAVAILABLE_ERROR_CODE } from '@shared/coach-turn-error';
+import type { AiOperationErrorCode } from '../ai-operation.error';
 import { COACH_PLAN_CALENDAR_TOOL } from './coach-plan-calendar';
 import type {
   CoachAssistantContentBlock,
@@ -132,6 +133,50 @@ export function coachSsePayloadForModelUnavailable(args: {
       }) ??
       'The model is temporarily unable to respond. Try switching models and retry.',
   };
+}
+
+const AI_OPERATION_ERROR_COPY: Record<
+  AiOperationErrorCode,
+  { key: string; fallback: string }
+> = {
+  AI_ACCESS_REQUIRED: {
+    key: 'common.error.ai_operation_access_required',
+    fallback:
+      'AI is not available. Check the instance configuration or your account access.',
+  },
+  AI_OPERATION_IN_PROGRESS: {
+    key: 'common.error.ai_operation_in_progress',
+    fallback:
+      'Another AI action is already running. Wait for it to finish and try again.',
+  },
+  AI_OPERATION_COMPLETION_PENDING: {
+    key: 'common.error.ai_operation_completion_pending',
+    fallback:
+      'The previous AI operation is still finishing. Please try again shortly.',
+  },
+  AI_MODEL_PURPOSE_UNAVAILABLE: {
+    key: 'common.error.ai_operation_purpose_unavailable',
+    fallback:
+      'The selected model tier is temporarily unavailable. Please try again later.',
+  },
+};
+
+/** Localized user-facing explanation for deployment-neutral AI operation admission errors. */
+export function coachSseMessageForAiOperationError(args: {
+  i18n: I18nService;
+  lang: string;
+  code: AiOperationErrorCode;
+}): string {
+  const entry = AI_OPERATION_ERROR_COPY[args.code];
+  const translated = args.i18n.t(entry.key, { lang: args.lang });
+  if (
+    typeof translated === 'string' &&
+    translated.trim() &&
+    translated.trim() !== entry.key
+  ) {
+    return translated.trim();
+  }
+  return entry.fallback;
 }
 
 /** 客户端断开 / 主动停止时的 SSE 载荷（总超时属于模型失败，走 coachSsePayloadForModelUnavailable）。 */

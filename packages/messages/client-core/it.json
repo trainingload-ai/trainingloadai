@@ -337,7 +337,10 @@
       "calendarEditing": "Arranging calendar changes",
       "regenerate": "Rigenera",
       "questionCancelledByUser": "Interrotto. Puoi rigenerare questa risposta.",
-      "questionCancelledFactsChanged": "I dati di allenamento sono stati aggiornati. Puoi rigenerare questa risposta."
+      "questionCancelledFactsChanged": "I dati di allenamento sono stati aggiornati. Puoi rigenerare questa risposta.",
+      "interruptedRecoveryTitle": "Connessione interrotta",
+      "interruptedRecoveryBody": "Il contenuto inviato è stato conservato. Fai clic qui sotto per continuare a generare la risposta.",
+      "continueGenerating": "Continua a generare"
     },
     "emptyChatHint": "Chiedi direttamente o inizia con i suggerimenti di seguito.",
     "recentActions": "Azioni recenti",
@@ -7616,7 +7619,12 @@
       "proposalEndDate": "Data di fine",
       "proposalTargetDayManual": "Valore manuale del giorno target",
       "proposalTargetDayEffective": "Valore attivo nel giorno target",
-      "proposalChanges": "Campi modificati"
+      "proposalChanges": "Campi modificati",
+      "staleFollowupWarning": "La tua ultima richiesta aggiuntiva non è andata a buon fine. Queste modifiche in sospeso non la includono.",
+      "retryLastRequest": "Riprova ultima richiesta",
+      "staleFollowupConfirmTitle": "Applicare le modifiche in sospeso senza la tua ultima richiesta?",
+      "staleFollowupConfirmDescription": "Il tuo ultimo messaggio non è riuscito o è stato interrotto, quindi queste modifiche in sospeso non includono tale aggiornamento. Riprova prima la tua ultima richiesta oppure conferma per applicare le modifiche esistenti.",
+      "confirmExistingChangesAnyway": "Applica modifiche esistenti"
     }
   },
   "RollingPlan": {

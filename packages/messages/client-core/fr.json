@@ -337,7 +337,10 @@
       "calendarEditing": "Arranging calendar changes",
       "regenerate": "Régénérer",
       "questionCancelledByUser": "Arrêté. Vous pouvez régénérer cette réponse.",
-      "questionCancelledFactsChanged": "Les données d’entraînement ont été mises à jour. Vous pouvez régénérer cette réponse."
+      "questionCancelledFactsChanged": "Les données d’entraînement ont été mises à jour. Vous pouvez régénérer cette réponse.",
+      "interruptedRecoveryTitle": "Connexion interrompue",
+      "interruptedRecoveryBody": "Votre contenu envoyé a été conservé. Cliquez ci-dessous pour reprendre la génération.",
+      "continueGenerating": "Continuer la génération"
     },
     "emptyChatHint": "Demandez directement ou commencez par les suggestions ci-dessous.",
     "recentActions": "Actions récentes",
@@ -7616,7 +7619,12 @@
       "proposalEndDate": "Date de fin",
       "proposalTargetDayManual": "Valeur manuelle du jour cible",
       "proposalTargetDayEffective": "Valeur en vigueur ce jour",
-      "proposalChanges": "Champs modifiés"
+      "proposalChanges": "Champs modifiés",
+      "staleFollowupWarning": "Votre dernière demande complémentaire n’a pas été prise en compte. Ces modifications en attente ne l’incluent pas.",
+      "retryLastRequest": "Réessayer la dernière demande",
+      "staleFollowupConfirmTitle": "Appliquer les modifications sans votre dernière demande ?",
+      "staleFollowupConfirmDescription": "Votre dernier message a échoué ou a été interrompu ; ces modifications en attente n’incluent donc pas cet ajustement. Réessayez d’abord votre dernière demande ou confirmez pour appliquer les modifications existantes.",
+      "confirmExistingChangesAnyway": "Appliquer les modifications existantes"
     }
   },
   "RollingPlan": {

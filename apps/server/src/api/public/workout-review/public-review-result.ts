@@ -1,6 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { AiService } from '@/api/ai/ai.service';
 import { AiUsageService } from '@/api/ai/ai-usage.service';
+import { CoachTaskResultValidationError } from '@/api/ai/core/coach-task-result-error';
 import type {
   PublicReviewEvidence,
   PublicReviewLanguage,
@@ -47,9 +48,9 @@ export class PublicReviewGenerationError extends Error {
   }
 }
 
-export class PublicReviewValidationError extends Error {
+export class PublicReviewValidationError extends CoachTaskResultValidationError {
   constructor(readonly reason: string) {
-    super('RESPONSE_INVALID');
+    super('RESPONSE_INVALID', 'PUBLIC_REVIEW_INVALID', reason);
     this.name = 'PublicReviewValidationError';
   }
 }

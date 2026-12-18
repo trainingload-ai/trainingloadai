@@ -711,29 +711,127 @@ describe('durable Coach output contract', () => {
     expect(replay.operations.get).not.toHaveBeenCalled();
   });
 
-  it('keeps a disconnected empty stream interrupted without a model failure receipt', async () => {
-    const fixture = setup([]);
-    fixture.aiService.coachStream.mockImplementation(async () => ({
-      async *[Symbol.asyncIterator]() {
-        fixture.response.emit('close');
-        yield success;
-      },
-    }));
-    await fixture.run({
-      protocolVersion: 2,
-      runCommand: { kind: 'start', requestId: 'request-disconnected' },
-    });
-    const message = fixture.runSnapshots.at(-1);
-    expect(JSON.stringify(message)).not.toContain('model_unavailable');
-    expect(message).toMatchObject({
-      parts: expect.arrayContaining([
-        expect.objectContaining({
-          type: 'data-coach-run',
-          data: expect.objectContaining({ status: 'interrupted' }),
-        }),
-      ]),
-    });
-    expect(fixture.operations.complete).not.toHaveBeenCalled();
+  it.each(['start', 'answer'] as const)(
+    'keeps a v2 durable run (%s) alive after client disconnect, persists completed answer, and settles the operation',
+    async (kind) => {
+      const fixture = setup([]);
+      const opened = deferred<Parameters<AiService['coachStream']>[0]>();
+      const release = deferred<void>();
+      let observedSignalAborted = false;
+      Object.assign(fixture.coachRuns, {
+        answerBranch: jest.fn(async () => null),
+      });
+      fixture.aiService.coachStream.mockImplementation(async (input) => ({
+        async *[Symbol.asyncIterator]() {
+          opened.resolve(input);
+          await release.promise;
+          observedSignalAborted = input.signal.aborted;
+          yield {
+            type: 'stream_event',
+            event: {
+              type: 'text_delta',
+              text: 'Persisted reply after client disconnect.',
+              modelStepId: 'step-1',
+              placement: 'answer',
+            },
+          };
+          yield success;
+        },
+      }));
+
+      const runCommand =
+        kind === 'answer'
+          ? {
+              kind: 'answer' as const,
+              requestId: 'request-answer-disconnected',
+              runId: 'run-1',
+              interactionId: 'question-1',
+              submissionId: 'reply-1',
+            }
+          : {
+              kind: 'start' as const,
+              requestId: 'request-start-disconnected',
+            };
+
+      const completed = fixture.run({
+        protocolVersion: 2,
+        runCommand,
+      });
+
+      const input = await opened.promise;
+      const writesBeforeDisconnect = fixture.response.write.mock.calls.length;
+      fixture.response.emit('close');
+      expect(input.signal.aborted).toBe(false);
+
+      release.resolve();
+      await completed;
+
+      expect(observedSignalAborted).toBe(false);
+      expect(fixture.response.write.mock.calls.length).toBe(
+        writesBeforeDisconnect,
+      );
+      const message = fixture.runSnapshots.at(-1);
+      expect(JSON.stringify(message)).toContain(
+        'Persisted reply after client disconnect.',
+      );
+      expect(message).toMatchObject({
+        parts: expect.arrayContaining([
+          expect.objectContaining({
+            type: 'data-coach-run',
+            data: expect.objectContaining({ status: 'completed' }),
+          }),
+        ]),
+      });
+      expect(fixture.operations.markDelivered).toHaveBeenCalledTimes(1);
+      expect(fixture.operations.complete).toHaveBeenCalledTimes(1);
+      expect(fixture.logger.warn).toHaveBeenCalledWith(
+        expect.stringContaining('detaching durable v2 stream'),
+      );
+    },
+  );
+
+  it('aborts a v2 durable run only on explicit cancel even after client disconnect', async () => {
+    jest.useFakeTimers();
+    try {
+      const fixture = setup([]);
+      const opened = deferred<Parameters<AiService['coachStream']>[0]>();
+      const release = deferred<void>();
+      fixture.coachRuns.heartbeat.mockResolvedValueOnce('user_cancelled');
+      fixture.aiService.coachStream.mockImplementation(async (input) => ({
+        async *[Symbol.asyncIterator]() {
+          opened.resolve(input);
+          await release.promise;
+          yield success;
+        },
+      }));
+      const completed = fixture.run({
+        protocolVersion: 2,
+        runCommand: { kind: 'start', requestId: 'request-cancelled' },
+      });
+      const input = await opened.promise;
+      fixture.response.emit('close');
+      expect(input.signal.aborted).toBe(false);
+
+      await jest.advanceTimersByTimeAsync(5_000);
+      expect(input.signal.aborted).toBe(true);
+      expect(input.signal.reason).toBe('user_cancelled');
+
+      release.resolve();
+      await completed;
+
+      const message = fixture.runSnapshots.at(-1);
+      expect(message).toMatchObject({
+        parts: expect.arrayContaining([
+          expect.objectContaining({
+            type: 'data-coach-run',
+            data: expect.objectContaining({ status: 'cancelled' }),
+          }),
+        ]),
+      });
+      expect(fixture.operations.complete).not.toHaveBeenCalled();
+    } finally {
+      jest.useRealTimers();
+    }
   });
 
   it('continues an owned Athlete State answer without user admission or a paid operation', async () => {
@@ -1297,20 +1395,122 @@ describe('AI coach client output contract through the controller', () => {
   });
 
   it.each([
-    ['AI_OPERATION_IN_PROGRESS', true],
-    ['AI_OPERATION_COMPLETION_PENDING', false],
-  ] as const)('preserves a live or settling operation (%s)', async (code, checkLease) => {
-    const { run, aiService, operations, coachRuns } = setup([]);
-    operations.begin.mockRejectedValueOnce(
-      aiOperationError(code, { operationId: 'active' }),
-    );
+    ['AI_ACCESS_REQUIRED', { recoveryReason: 'SETTLE_OUTSTANDING_CREDITS' }, false],
+    ['AI_OPERATION_IN_PROGRESS', { operationId: 'active' }, true],
+    ['AI_OPERATION_COMPLETION_PENDING', { operationId: 'active' }, false],
+  ] as const)(
+    'logs structured warn with readable copy when operations.begin rejects (%s)',
+    async (code, data, checkLease) => {
+      const { run, aiService, operations, coachRuns, logger, runSnapshots } =
+        setup([]);
+      operations.begin.mockRejectedValueOnce(aiOperationError(code, data));
 
-    await run({ protocolVersion: 2, runCommand: { kind: 'start', requestId: 'request-1' } });
+      await run({
+        protocolVersion: 2,
+        runCommand: { kind: 'start', requestId: 'request-1' },
+      });
 
-    expect(coachRuns.recoverStaleOperation).toHaveBeenCalledTimes(checkLease ? 1 : 0);
-    expect(operations.fail).not.toHaveBeenCalled();
-    expect(operations.begin).toHaveBeenCalledTimes(1);
+      expect(coachRuns.recoverStaleOperation).toHaveBeenCalledTimes(
+        checkLease ? 1 : 0,
+      );
+      expect(operations.fail).not.toHaveBeenCalled();
+      expect(operations.begin).toHaveBeenCalledTimes(1);
+      expect(aiService.coachStream).not.toHaveBeenCalled();
+      expect(logger.warn).toHaveBeenCalledWith(
+        expect.stringMatching(
+          new RegExp(`operationErrorCode=${code}.*elapsedMs=\\d+`),
+        ),
+      );
+      const lastSnapshot = runSnapshots.at(-1) as {
+        parts?: Array<{
+          type?: string;
+          data?: { code?: string; message?: string; recoveryReason?: string };
+        }>;
+      };
+      const errorPart = lastSnapshot?.parts?.find(
+        (part) => part.type === 'data-coach-turn-error',
+      );
+      expect(errorPart?.data?.code).toBe(code);
+      expect(errorPart?.data?.message).toBeTruthy();
+      expect(errorPart?.data?.message).not.toBe(code);
+      if (code === 'AI_ACCESS_REQUIRED') {
+        expect(errorPart?.data?.recoveryReason).toBe(
+          'SETTLE_OUTSTANDING_CREDITS',
+        );
+      }
+    },
+  );
+
+  it('rejects via optional peekAdmission before coachRuns.begin without persisting an empty failed run', async () => {
+    const { run, aiService, operations, coachRuns, logger } = setup([]);
+    Object.assign(operations, {
+      peekAdmission: jest.fn(async () => ({
+        allowed: false as const,
+        code: 'AI_ACCESS_REQUIRED' as const,
+        data: { recoveryReason: 'SETTLE_OUTSTANDING_CREDITS' },
+      })),
+    });
+
+    const events = await run({
+      protocolVersion: 2,
+      runCommand: { kind: 'start', requestId: 'request-precheck' },
+    });
+
+    expect(coachRuns.begin).not.toHaveBeenCalled();
+    expect(operations.begin).not.toHaveBeenCalled();
     expect(aiService.coachStream).not.toHaveBeenCalled();
+    expect(logger.warn).toHaveBeenCalledWith(
+      expect.stringMatching(
+        /operationErrorCode=AI_ACCESS_REQUIRED.*recoveryReason=SETTLE_OUTSTANDING_CREDITS.*elapsedMs=\d+/,
+      ),
+    );
+    expect(events).toContainEqual(
+      expect.objectContaining({
+        type: 'result',
+        is_error: true,
+        error_code: 'AI_ACCESS_REQUIRED',
+        data: { recoveryReason: 'SETTLE_OUTSTANDING_CREDITS' },
+      }),
+    );
+    const resultEvent = events.find((e) => e.type === 'result');
+    expect(resultEvent && 'result' in resultEvent ? resultEvent.result : '').not.toBe(
+      'AI_ACCESS_REQUIRED',
+    );
+  });
+
+  it('recovers a stale blocking operation during optional peekAdmission and proceeds cleanly', async () => {
+    const { run, aiService, operations, coachRuns } = setup([
+      { type: 'stream_event', event: { type: 'text_delta', text: 'Recovered reply.' } },
+      success,
+    ]);
+    const peekAdmission = jest
+      .fn()
+      .mockResolvedValueOnce({
+        allowed: false as const,
+        code: 'AI_OPERATION_IN_PROGRESS' as const,
+        data: { operationId: 'stale-op' },
+      })
+      .mockResolvedValueOnce({ allowed: true as const });
+    Object.assign(operations, { peekAdmission });
+    coachRuns.recoverStaleOperation.mockResolvedValueOnce(true);
+
+    await run({
+      protocolVersion: 2,
+      runCommand: { kind: 'start', requestId: 'request-precheck-recover' },
+    });
+
+    expect(coachRuns.recoverStaleOperation).toHaveBeenCalledWith(
+      'user-1',
+      'stale-op',
+    );
+    expect(operations.fail).toHaveBeenCalledWith({
+      userId: 'user-1',
+      operationId: 'stale-op',
+      errorCode: 'COACH_RUN_LEASE_EXPIRED',
+    });
+    expect(peekAdmission).toHaveBeenCalledTimes(2);
+    expect(coachRuns.begin).toHaveBeenCalledTimes(1);
+    expect(aiService.coachStream).toHaveBeenCalledTimes(1);
   });
 
   it('does not call the model after operation admission fails', async () => {
@@ -1371,8 +1571,8 @@ describe('AI coach client output contract through the controller', () => {
 });
 
 
-describe('long plan progress deadline', () => {
-  it.each([[2, false], [1, true]] as const)('renews the deadline only for advancing accepted weeks (next=%s, aborted=%s)', async (next, aborted) => {
+describe('turn total timeout enforcement', () => {
+  it('aborts a stalled turn once AI_COACH_TOTAL_TIMEOUT_MS elapses without retired plan.build_schedule renewal', async () => {
     jest.useFakeTimers();
     const previous = process.env.AI_COACH_TOTAL_TIMEOUT_MS;
     process.env.AI_COACH_TOTAL_TIMEOUT_MS = '750';
@@ -1384,18 +1584,17 @@ describe('long plan progress deadline', () => {
       await release.promise;
       yield success;
     })());
-    const completed = f.run({protocolVersion:2,runCommand:{kind:'start',requestId:'weekly-deadline'}});
+    const completed = f.run({
+      protocolVersion: 2,
+      runCommand: { kind: 'start', requestId: 'total-deadline' },
+    });
     try {
       const input = await opened.promise;
-      const progress = (currentWeek: number) => input.onActivity?.({
-        key:'weekly',kind:'tool',status:'running',labelKey:'tool',toolName:'plan.build_schedule',
-        planning:{stage:'weekly',currentWeek,totalWeeks:44},
-      });
-      await progress(1);
-      await jest.advanceTimersByTimeAsync(500);
-      await progress(next);
-      await jest.advanceTimersByTimeAsync(500);
-      expect(input.signal.aborted).toBe(aborted);
+      await jest.advanceTimersByTimeAsync(749);
+      expect(input.signal.aborted).toBe(false);
+      await jest.advanceTimersByTimeAsync(1);
+      expect(input.signal.aborted).toBe(true);
+      expect(input.signal.reason).toBe('total_timeout');
     } finally {
       release.resolve();
       await completed;

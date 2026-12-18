@@ -6,6 +6,10 @@ import enMessages from "../../../../../packages/messages/client-core/en.json";
 import zhMessages from "../../../../../packages/messages/client-core/zh.json";
 import type { CoachPendingEntityProposal } from "@shared/coach-pending-proposal";
 import type { CalendarWorkingDraft } from "@shared/plan-calendar-draft";
+import type { UseChatHelpers } from "@ai-sdk/react";
+import type { CoachUiMessage } from "@/lib/ai-coach-ui-parts";
+import { CoachChatProvider } from "@/app/[locale]/(main)/ai-coach/coach-chat-provider";
+import { CoachTurnRetryContext } from "@/app/[locale]/(main)/ai-coach/coach-turn-retry-context";
 import {
   CoachActivityPreviewContext,
   CoachConversationVariantContext,
@@ -1863,4 +1867,180 @@ describe("CoachPendingChangesBar grouped entity proposals (G7 + G10)", () => {
       rendered.unmount();
     }
   });
+
+  it.each([
+    {
+      name: "latest v2 follow-up failed with AI_ACCESS_REQUIRED",
+      assistantMessage: {
+        id: "assistant-failed-access",
+        role: "assistant",
+        metadata: {
+          schemaVersion: 2,
+          runId: "run-2",
+          attemptId: "att-2",
+        },
+        parts: [
+          {
+            type: "data-coach-run",
+            data: {
+              runId: "run-2",
+              attemptId: "att-2",
+              messageId: "assistant-failed-access",
+              revision: 1,
+              status: "failed",
+              startedAt: "2026-12-11T15:40:49.000Z",
+              previousExecutionMs: 0,
+              executionMs: 84,
+            },
+          },
+          {
+            type: "data-coach-turn-error",
+            id: "coach-turn-error",
+            data: {
+              code: "AI_ACCESS_REQUIRED",
+              message: "AI is currently unavailable.",
+              recoveryReason: "SETTLE_OUTSTANDING_CREDITS",
+            },
+          },
+        ],
+      } as CoachUiMessage,
+      expectRetryButton: false,
+    },
+    {
+      name: "latest v2 follow-up was interrupted",
+      assistantMessage: {
+        id: "assistant-interrupted",
+        role: "assistant",
+        metadata: {
+          schemaVersion: 2,
+          runId: "run-3",
+          attemptId: "att-3",
+        },
+        parts: [
+          {
+            type: "data-coach-run",
+            data: {
+              runId: "run-3",
+              attemptId: "att-3",
+              messageId: "assistant-interrupted",
+              revision: 1,
+              status: "interrupted",
+              startedAt: "2026-12-11T15:41:00.000Z",
+              previousExecutionMs: 0,
+              executionMs: 18_500,
+            },
+          },
+        ],
+      } as CoachUiMessage,
+      expectRetryButton: true,
+    },
+    {
+      name: "latest follow-up rejected during precheck with turn error and no run snapshot",
+      assistantMessage: {
+        id: "assistant-precheck-rejected",
+        role: "assistant",
+        parts: [
+          {
+            type: "data-coach-turn-error",
+            id: "coach-turn-error",
+            data: {
+              code: "AI_OPERATION_IN_PROGRESS",
+              message: "Another AI action is already running.",
+            },
+          },
+        ],
+      } as CoachUiMessage,
+      expectRetryButton: true,
+    },
+  ])(
+    "warns and requires secondary confirmation before confirming stale pending changes when $name",
+    async ({ assistantMessage, expectRetryButton }) => {
+      mocks.listCalendarWorkingDrafts.mockResolvedValue([]);
+      mocks.getCalendarWorkingDraft.mockResolvedValue(null);
+      mocks.fetchPendingEntityProposals.mockResolvedValue([SAMPLE_PROPOSALS[0]]);
+      mocks.confirmPendingEntityProposals.mockResolvedValue({
+        appliedIds: [SAMPLE_PROPOSALS[0].id],
+        failed: [],
+      });
+      const sendMessage = vi.fn().mockResolvedValue(undefined);
+      const setMessages = vi.fn();
+      const prepareRetry = vi.fn();
+      const fakeChat = {
+        messages: [
+          {
+            id: "user-1",
+            role: "user",
+            parts: [{ type: "text", text: "Add a race on Jan 1" }],
+          } as CoachUiMessage,
+          assistantMessage,
+        ],
+        status: "ready",
+        error: undefined,
+        sendMessage,
+        setMessages,
+        stop: vi.fn(),
+      } as unknown as UseChatHelpers<CoachUiMessage>;
+
+      const client = new QueryClient({
+        defaultOptions: { queries: { retry: false } },
+      });
+      render(
+        <NextIntlClientProvider locale="zh" messages={zhMessages}>
+          <QueryClientProvider client={client}>
+            <CoachTurnRetryContext.Provider
+              value={{ thinkingEnabled: false, prepareRetry }}
+            >
+              <CoachChatProvider chat={fakeChat} onStopError={vi.fn()}>
+                <CoachPendingChangesBar enabled running={false} />
+              </CoachChatProvider>
+            </CoachTurnRetryContext.Provider>
+          </QueryClientProvider>
+        </NextIntlClientProvider>,
+      );
+
+      const warning = await screen.findByText(
+        zhMessages.CalendarMove.workingDraft.staleFollowupWarning,
+      );
+      expect(warning).toBeVisible();
+
+      if (expectRetryButton) {
+        const retryBtn = screen.getByRole("button", {
+          name: zhMessages.CalendarMove.workingDraft.retryLastRequest,
+        });
+        expect(retryBtn).toBeVisible();
+        fireEvent.click(retryBtn);
+        await waitFor(() => {
+          expect(prepareRetry).toHaveBeenCalledTimes(1);
+          expect(sendMessage).toHaveBeenCalledTimes(1);
+        });
+      } else {
+        expect(
+          screen.queryByRole("button", {
+            name: zhMessages.CalendarMove.workingDraft.retryLastRequest,
+          }),
+        ).toBeNull();
+      }
+
+      // Clicking Confirm opens secondary guard dialog instead of applying immediately.
+      fireEvent.click(screen.getByRole("button", { name: /^确认变更$/ }));
+      expect(mocks.confirmPendingEntityProposals).not.toHaveBeenCalled();
+
+      const dialog = await screen.findByRole("alertdialog");
+      expect(dialog).toHaveTextContent(
+        zhMessages.CalendarMove.workingDraft.staleFollowupConfirmTitle,
+      );
+
+      // Confirming inside the secondary dialog proceeds to apply existing changes.
+      fireEvent.click(
+        screen.getByRole("button", {
+          name: zhMessages.CalendarMove.workingDraft.confirmExistingChangesAnyway,
+        }),
+      );
+      await waitFor(() => {
+        expect(mocks.confirmPendingEntityProposals).toHaveBeenCalledWith([
+          SAMPLE_PROPOSALS[0].id,
+        ]);
+      });
+    },
+  );
 });

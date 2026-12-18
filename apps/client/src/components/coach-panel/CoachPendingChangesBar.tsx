@@ -5,6 +5,7 @@ import {
   useEffect,
   useId,
   useLayoutEffect,
+  useMemo,
   useRef,
   useState,
   type ReactNode,
@@ -89,7 +90,67 @@ import {
 import { toast } from "sonner";
 import { ApiFetchError } from "@/lib/api";
 import { usePublicDemo } from "@/public-demo/public-demo-provider";
+import {
+  useOptionalCoachActions,
+  useOptionalCoachThread,
+  type CoachMessageView,
+} from "@/app/[locale]/(main)/ai-coach/coach-chat-provider";
+import { runSnapshot } from "@/app/[locale]/(main)/ai-coach/coach-run-view-model";
+import {
+  isCoachTurnErrorEchoText,
+  readCoachTurnError,
+  shouldOfferCoachRetry,
+} from "@/app/[locale]/(main)/ai-coach/coach-turn-error-model";
+import { useCoachTurnRetry } from "@/app/[locale]/(main)/ai-coach/coach-turn-retry-context";
 import styles from "./CoachPendingChangesBar.module.css";
+
+const EMPTY_COACH_MESSAGES: readonly CoachMessageView[] = [];
+
+export type FailedLatestCoachTurn = {
+  status: "failed" | "interrupted";
+  messageId: string;
+  canRetry: boolean;
+};
+
+/**
+ * Detects whether the latest turn in the current coach thread failed or was
+ * interrupted before producing a reply, meaning any existing pending changes
+ * may omit the user's latest follow-up request.
+ */
+export function detectFailedLatestCoachTurn(
+  messages: readonly CoachMessageView[],
+): FailedLatestCoachTurn | null {
+  const lastMessage = [...messages]
+    .reverse()
+    .find((message) => !message.id.startsWith("retry:"));
+  if (!lastMessage || lastMessage.role !== "assistant") return null;
+
+  const turnError = readCoachTurnError(lastMessage.content);
+  const run = runSnapshot(lastMessage.ui);
+  if (run) {
+    if (run.status !== "failed" && run.status !== "interrupted") return null;
+    const canRetry =
+      !run.retryBlocked && (!turnError || shouldOfferCoachRetry(turnError));
+    return {
+      status: run.status,
+      messageId: lastMessage.id,
+      canRetry,
+    };
+  }
+
+  if (!turnError) return null;
+  const substantiveProseLength = lastMessage.content.reduce((sum, part) => {
+    if (part.type !== "text") return sum;
+    if (isCoachTurnErrorEchoText(part.text, turnError)) return sum;
+    return sum + part.text.trim().length;
+  }, 0);
+  if (substantiveProseLength >= 24) return null;
+  return {
+    status: "failed",
+    messageId: lastMessage.id,
+    canRetry: shouldOfferCoachRetry(turnError),
+  };
+}
 
 type ChangeSelection = {
   drafts: CalendarWorkingDraft[];
@@ -341,6 +402,18 @@ export function CoachPendingChangesBar({
   );
   const [destructiveReview, setDestructiveReview] =
     useState<DestructiveReview | null>(null);
+  const [staleConfirmReview, setStaleConfirmReview] =
+    useState<ChangeSelection | null>(null);
+  const threadMessages = useOptionalCoachThread(
+    (state) => state.messages,
+    EMPTY_COACH_MESSAGES,
+  );
+  const coachActions = useOptionalCoachActions();
+  const retryControls = useCoachTurnRetry();
+  const latestFailedTurn = useMemo(
+    () => (running ? null : detectFailedLatestCoachTurn(threadMessages)),
+    [running, threadMessages],
+  );
   const lastReviewedSignatureRef = useRef<string | null>(null);
   const autoReviewedEditingKeysRef = useRef<Set<string>>(new Set());
   const popoverRef = useRef<HTMLDivElement>(null);
@@ -471,7 +544,13 @@ export function CoachPendingChangesBar({
   useEffect(() => {
     if (!expanded) return;
     const handleOutside = (event: MouseEvent | PointerEvent) => {
-      if (conflictReview || destructiveReview || hasOpenModalDialog()) return;
+      if (
+        conflictReview ||
+        destructiveReview ||
+        staleConfirmReview ||
+        hasOpenModalDialog()
+      )
+        return;
       const target = event.target;
       if (
         target instanceof Node &&
@@ -485,7 +564,13 @@ export function CoachPendingChangesBar({
     };
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key !== "Escape") return;
-      if (conflictReview || destructiveReview || hasOpenModalDialog()) return;
+      if (
+        conflictReview ||
+        destructiveReview ||
+        staleConfirmReview ||
+        hasOpenModalDialog()
+      )
+        return;
       event.preventDefault();
       setExpanded(false);
       triggerRef.current?.focus({ preventScroll: true });
@@ -498,7 +583,7 @@ export function CoachPendingChangesBar({
       document.removeEventListener("mousedown", handleOutside);
       document.removeEventListener("keydown", handleKeyDown);
     };
-  }, [expanded, conflictReview, destructiveReview]);
+  }, [expanded, conflictReview, destructiveReview, staleConfirmReview]);
 
   const invalidatePendingQueries = () => {
     void Promise.all([
@@ -1317,6 +1402,18 @@ export function CoachPendingChangesBar({
     command.mutate({ action: "confirm", selection: targetSelection });
   };
 
+  const proceedWithConfirm = (targetSelection: ChangeSelection) => {
+    if (destructiveProposals.length > 0) {
+      setDestructiveReview({
+        selection: targetSelection,
+        items: destructiveProposals,
+      });
+      return;
+    }
+
+    openConflictOrConfirm(targetSelection);
+  };
+
   const handleConfirmClick = () => {
     const changedWhileCollapsed =
       !expanded &&
@@ -1337,15 +1434,19 @@ export function CoachPendingChangesBar({
       return;
     }
 
-    if (destructiveProposals.length > 0) {
-      setDestructiveReview({
-        selection,
-        items: destructiveProposals,
-      });
+    if (latestFailedTurn) {
+      setStaleConfirmReview(selection);
       return;
     }
 
-    openConflictOrConfirm(selection);
+    proceedWithConfirm(selection);
+  };
+
+  const handleRetryLatestTurn = () => {
+    if (!latestFailedTurn || !coachActions || pending || running) return;
+    setStaleConfirmReview(null);
+    retryControls?.prepareRetry();
+    void coachActions.retry(latestFailedTurn.messageId);
   };
 
   return (
@@ -1355,6 +1456,34 @@ export function CoachPendingChangesBar({
         data-calendar-pending-changes=""
         className="relative"
       >
+        {latestFailedTurn ? (
+          <div
+            role="alert"
+            data-stale-draft-warning=""
+            className="mb-2 flex items-center justify-between gap-2 rounded-control bg-warning-soft px-3 py-2 text-xs text-warning ring-1 ring-warning/25"
+          >
+            <div className="flex min-w-0 items-center gap-2">
+              <HugeIcon
+                icon={Alert02Icon}
+                aria-hidden="true"
+                className="size-3.5 shrink-0 text-warning"
+              />
+              <span className="leading-5">{t("staleFollowupWarning")}</span>
+            </div>
+            {latestFailedTurn.canRetry && coachActions ? (
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                className="h-7 shrink-0 px-2 text-caption"
+                disabled={pending || running}
+                onClick={handleRetryLatestTurn}
+              >
+                {t("retryLastRequest")}
+              </Button>
+            ) : null}
+          </div>
+        ) : null}
         <div
           data-coach-pending-anchor=""
           className="flex min-h-9 items-center justify-between gap-2 rounded-card bg-surface px-2 py-2 text-foreground ring-1 ring-divider dark:bg-surface-strong"
@@ -1499,6 +1628,50 @@ export function CoachPendingChangesBar({
           </div>
         </div>
       </div>
+      <AlertDialog
+        open={Boolean(staleConfirmReview)}
+        onOpenChange={(open) => {
+          if (!open) setStaleConfirmReview(null);
+        }}
+      >
+        <AlertDialogContent data-stale-draft-confirm-dialog="">
+          <AlertDialogHeader>
+            <AlertDialogTitle>
+              {t("staleFollowupConfirmTitle")}
+            </AlertDialogTitle>
+            <AlertDialogDescription>
+              {t("staleFollowupConfirmDescription")}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>{t("continue")}</AlertDialogCancel>
+            {latestFailedTurn?.canRetry && coachActions ? (
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                disabled={pending || running}
+                onClick={handleRetryLatestTurn}
+              >
+                {t("retryLastRequest")}
+              </Button>
+            ) : null}
+            <AlertDialogAction
+              disabled={busy || running || demoReadOnly}
+              onClick={() => {
+                if (demoReadOnly) return;
+                const pendingReview = staleConfirmReview;
+                setStaleConfirmReview(null);
+                if (pendingReview) {
+                  proceedWithConfirm(pendingReview);
+                }
+              }}
+            >
+              {t("confirmExistingChangesAnyway")}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
       <AlertDialog
         open={Boolean(destructiveReview)}
         onOpenChange={(open) => {

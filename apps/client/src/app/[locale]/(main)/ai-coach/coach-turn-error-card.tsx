@@ -109,6 +109,11 @@ export function CoachTurnErrorCard({
     return null;
   }
 
+  const isHighPriorityAdmissionError =
+    item.reason === "access_required" ||
+    item.reason === "action_in_progress" ||
+    item.reason === "settlement_pending";
+
   return (
     <>
       <CoachTranscriptMetaRow
@@ -119,6 +124,7 @@ export function CoachTurnErrorCard({
         }}
         onRetry={canRetry ? () => retry() : undefined}
         retryDisabled={isThreadRunning}
+        scrollIntoViewOnMount={isLastMessage && isHighPriorityAdmissionError}
         recoveryAction={managedRecovery.recoveryAction}
         secondaryAction={secondaryAction}
       />

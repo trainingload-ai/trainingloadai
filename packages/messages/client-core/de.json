@@ -337,7 +337,10 @@
       "calendarEditing": "Arranging calendar changes",
       "regenerate": "Neu generieren",
       "questionCancelledByUser": "Gestoppt. Du kannst diese Antwort neu generieren.",
-      "questionCancelledFactsChanged": "Trainingsdaten wurden aktualisiert. Du kannst diese Antwort neu generieren."
+      "questionCancelledFactsChanged": "Trainingsdaten wurden aktualisiert. Du kannst diese Antwort neu generieren.",
+      "interruptedRecoveryTitle": "Verbindung unterbrochen",
+      "interruptedRecoveryBody": "Deine gesendete Eingabe wurde gespeichert. Klicke unten, um die Antwort weiter zu generieren.",
+      "continueGenerating": "Weiter generieren"
     },
     "emptyChatHint": "Fragen Sie direkt nach oder beginnen Sie mit den folgenden Vorschlägen.",
     "recentActions": "Letzte Aktionen",
@@ -7616,7 +7619,12 @@
       "proposalEndDate": "Enddatum",
       "proposalTargetDayManual": "Manueller Wert am Zieltag",
       "proposalTargetDayEffective": "Wirksamer Wert am Zieltag",
-      "proposalChanges": "Geänderte Felder"
+      "proposalChanges": "Geänderte Felder",
+      "staleFollowupWarning": "Deine letzte Rückfrage wurde nicht übernommen. Diese ausstehenden Änderungen enthalten sie nicht.",
+      "retryLastRequest": "Letzte Anfrage wiederholen",
+      "staleFollowupConfirmTitle": "Ausstehende Änderungen ohne letzte Anfrage anwenden?",
+      "staleFollowupConfirmDescription": "Deine letzte Nachricht ist fehlgeschlagen oder wurde unterbrochen, sodass diese ausstehenden Änderungen diese Anpassung nicht enthalten. Wiederhole zuerst deine letzte Anfrage oder wende die vorhandenen Änderungen an.",
+      "confirmExistingChangesAnyway": "Vorhandene Änderungen anwenden"
     }
   },
   "RollingPlan": {

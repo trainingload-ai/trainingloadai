@@ -4,6 +4,7 @@ import {
   COACH_FACT_GUIDANCE_SESSION_CHANGED_ERROR_CODE,
   COACH_FACTS_CHANGED_ERROR_CODE,
   COACH_QUESTION_STALE_ERROR_CODE,
+  coachTurnErrorRecoveryReason,
 } from '@shared/coach-turn-error';
 import {
   isCalendarMoveSession,
@@ -51,6 +52,7 @@ import {
   buildAssistantMessageBody,
   coachAssistantBlockIsInternalToolUse,
   coachAssistantBlockIsUiSurface,
+  coachSseMessageForAiOperationError,
   coachSsePayloadForAbort,
   coachSsePayloadForModelUnavailable,
   hasCoachMetaOnlyToolResult,
@@ -236,6 +238,22 @@ export class CoachTurnOrchestrator {
       });
     }
     const rawSink = args.sink;
+    let clientDisconnected = false;
+    const emitToWire = async (event: CoachUiStreamYield) => {
+      if (clientDisconnected || rawSink.isClosed()) return;
+      try {
+        await rawSink.emit(event);
+      } catch (error) {
+        if (v2) {
+          clientDisconnected = true;
+          this.logger.warn(
+            `[AI][coach][${reqId}] failed to write SSE chunk after client disconnect; continuing durable run userId=${userId} sid=${coachSessionKey} error=${String(error)}`,
+          );
+          return;
+        }
+        throw error;
+      }
+    };
     let runHandle: CoachRunHandle | undefined;
     let runFinished = false;
     let runOwnershipLost = false;
@@ -299,7 +317,7 @@ export class CoachTurnOrchestrator {
           },
           emit: async (event) => {
             if (event.type === 'result' && event.operation) {
-              await rawSink.emit({
+              await emitToWire({
                 type: 'ui_chunk',
                 chunk: {
                   type: 'data-coach-operation',
@@ -347,7 +365,7 @@ export class CoachTurnOrchestrator {
                 runLastFlush = Date.now();
                 runDirty = false;
                 for (const chunk of chunks)
-                  await rawSink.emit({ type: 'ui_chunk', chunk });
+                  await emitToWire({ type: 'ui_chunk', chunk });
                 return;
               }
               const chunks = projector.consume(event);
@@ -374,7 +392,7 @@ export class CoachTurnOrchestrator {
                 });
               } else scheduleRunCheckpoint(runHandle);
               for (const chunk of chunks)
-                await rawSink.emit({ type: 'ui_chunk', chunk });
+                await emitToWire({ type: 'ui_chunk', chunk });
             });
           },
         };
@@ -444,7 +462,7 @@ export class CoachTurnOrchestrator {
         for (const chunk of chunks) {
           if (chunk.type === 'finish' || chunk.type === 'finish-step')
             runClosingChunks.push(chunk);
-          else await rawSink.emit({ type: 'ui_chunk', chunk });
+          else await emitToWire({ type: 'ui_chunk', chunk });
         }
         if (terminalCancellation) throw terminalCancellation;
       });
@@ -541,22 +559,32 @@ export class CoachTurnOrchestrator {
     const totalTimeoutMs = Number(
       process.env.AI_COACH_TOTAL_TIMEOUT_MS || 360_000,
     );
-    const armTotalDeadline = () => setTimeout(
+    const totalTimer = setTimeout(
       () => {
         if (!abort.signal.aborted) {
           this.logger.warn(
-            `[AI][教练][${reqId}] 总超时中断 用户ID=${userId} 服务商=${provider ?? 'none'} 模型=${model || 'none'} 耗时毫秒=${Date.now() - startedAt} 超时毫秒=${totalTimeoutMs}`,
+            `[AI][coach][${reqId}] total timeout reached userId=${userId} provider=${provider ?? 'none'} model=${model || 'none'} elapsedMs=${Date.now() - startedAt} timeoutMs=${totalTimeoutMs}`,
           );
           abort.abort('total_timeout');
         }
       },
       Math.max(1, totalTimeoutMs),
     );
-    let totalTimer = armTotalDeadline();
-    let furthestPlanningWeek = 0;
 
     const cleanup = () => {
-      if (!abort.signal.aborted && !sink.isClosed()) {
+      if (clientDisconnected || rawSink.isClosed()) return;
+      clientDisconnected = true;
+      if (v2) {
+        // Durable v2 runs stay alive after HTTP disconnect so the server can
+        // finish execution, persist the authoritative snapshot, and settle the
+        // operation. Only explicit cancel, facts_changed, ownership_lost, or
+        // timeouts abort the LLM stream.
+        this.logger.warn(
+          `[AI][coach][${reqId}] client disconnected; detaching durable v2 stream userId=${userId} sid=${coachSessionKey} provider=${provider ?? 'none'} model=${model || 'none'} elapsedMs=${Date.now() - startedAt} operationStarted=${operationStarted} runStarted=${Boolean(runHandle)} userTurnPersisted=${userTurnPersisted} assistantResultPersisted=${assistantResultPersisted} usageEvents=${modelUsageEvents.length}`,
+        );
+        return;
+      }
+      if (!abort.signal.aborted) {
         this.logger.warn(
           `[AI][coach][${reqId}] client disconnected userId=${userId} provider=${provider ?? 'none'} model=${model || 'none'} elapsedMs=${Date.now() - startedAt} operationStarted=${operationStarted} userTurnPersisted=${userTurnPersisted} assistantResultPersisted=${assistantResultPersisted} usageEvents=${modelUsageEvents.length}`,
         );
@@ -830,6 +858,53 @@ export class CoachTurnOrchestrator {
         coachSessionKey = coachBranchId;
       }
 
+      if (
+        v2 &&
+        !platformFunded &&
+        !isMetaOnlyToolResult &&
+        !isCalendarConfirmation &&
+        this.operations.peekAdmission
+      ) {
+        const peekedReplay = await this.operations.peekReplay(
+          operationAdmissionArgs,
+        );
+        if (!peekedReplay.replay) {
+          let precheck = await this.operations.peekAdmission(
+            operationAdmissionArgs,
+          );
+          if (precheck.allowed === false && 'code' in precheck) {
+            const blockingOperationId =
+              precheck.code === 'AI_OPERATION_IN_PROGRESS' &&
+              typeof precheck.data?.operationId === 'string' &&
+              precheck.data.operationId !== operationId
+                ? precheck.data.operationId
+                : null;
+            if (
+              blockingOperationId &&
+              (await this.coachRuns.recoverStaleOperation(
+                userId,
+                blockingOperationId,
+              ))
+            ) {
+              await this.operations.fail({
+                userId,
+                operationId: blockingOperationId,
+                errorCode: 'COACH_RUN_LEASE_EXPIRED',
+              });
+              this.logger.warn(
+                `[AI][coach][${reqId}] recovered stale blocking operation during admission precheck userId=${userId} sid=${coachSessionKey} blockingOperationId=${blockingOperationId}`,
+              );
+              precheck = await this.operations.peekAdmission(
+                operationAdmissionArgs,
+              );
+            }
+          }
+          if (precheck.allowed === false && 'code' in precheck) {
+            throw aiOperationError(precheck.code, precheck.data);
+          }
+        }
+      }
+
       if (v2 && !isMetaOnlyToolResult) {
         const begun = await this.coachRuns.begin({
           userId,
@@ -872,9 +947,9 @@ export class CoachTurnOrchestrator {
             }),
           );
           for (const chunk of replayChunks.slice(0, -2))
-            await rawSink.emit({ type: 'ui_chunk', chunk });
+            await emitToWire({ type: 'ui_chunk', chunk });
           if (replayedOperation)
-            await rawSink.emit({
+            await emitToWire({
               type: 'ui_chunk',
               chunk: {
                 type: 'data-coach-operation',
@@ -883,7 +958,7 @@ export class CoachTurnOrchestrator {
               },
             });
           for (const chunk of replayChunks.slice(-2))
-            await rawSink.emit({ type: 'ui_chunk', chunk });
+            await emitToWire({ type: 'ui_chunk', chunk });
           preRunEvents.length = 0;
           return;
         }
@@ -892,7 +967,7 @@ export class CoachTurnOrchestrator {
         const chunks = runHandle.projector.start();
         await flushRunCheckpoint(runHandle);
         for (const chunk of chunks)
-          await rawSink.emit({ type: 'ui_chunk', chunk });
+          await emitToWire({ type: 'ui_chunk', chunk });
         for (const event of preRunEvents.splice(0)) await sink.emit(event);
         if (coachBranchId && command.kind !== 'retry')
           await this.coachBranching.appendBranchMessage({
@@ -1068,19 +1143,6 @@ export class CoachTurnOrchestrator {
           : undefined,
         onActivity: runHandle
           ? async (activity) => {
-              const progress = activity.planning;
-              if (activity.kind === 'tool' && activity.toolName === 'plan.build_schedule' &&
-                activity.status === 'running' && progress?.stage === 'weekly' &&
-                Number.isInteger(progress.currentWeek) && Number.isInteger(progress.totalWeeks) &&
-                progress.currentWeek! > furthestPlanningWeek && progress.currentWeek! <= progress.totalWeeks!) {
-                // Only advancing past a persisted week renews the turn deadline.
-                // Repeated activity and repairs of the same week cannot keep it alive.
-                if (furthestPlanningWeek > 0 && !abort.signal.aborted) {
-                  clearTimeout(totalTimer);
-                  totalTimer = armTotalDeadline();
-                }
-                furthestPlanningWeek = progress.currentWeek!;
-              }
               try {
                 await sink.emit({ type: 'activity', activity });
               } catch (error) {
@@ -1652,6 +1714,9 @@ export class CoachTurnOrchestrator {
         return;
       }
       if (operationErrorCode === COACH_QUESTION_STALE_ERROR_CODE) {
+        this.logger.warn(
+          `[AI][coach][${reqId}] stale question rejected userId=${userId} sid=${coachSessionKey} operationErrorCode=${operationErrorCode} elapsedMs=${elapsedMs} v2=${v2} runStarted=${Boolean(runHandle)}`,
+        );
         await failTurn({
           code: COACH_QUESTION_STALE_ERROR_CODE,
           message:
@@ -1668,12 +1733,23 @@ export class CoachTurnOrchestrator {
         return;
       }
       if (isAiOperationErrorCode(operationErrorCode)) {
+        const recoveryReason =
+          coachTurnErrorRecoveryReason(operationErrorCode, responseBody?.data) ??
+          'none';
+        const readableMessage = coachSseMessageForAiOperationError({
+          i18n: this.i18n,
+          lang,
+          code: operationErrorCode,
+        });
+        this.logger.warn(
+          `[AI][coach][${reqId}] operation admission rejected userId=${userId} sid=${coachSessionKey} operationErrorCode=${operationErrorCode} recoveryReason=${recoveryReason} elapsedMs=${elapsedMs} v2=${v2} runStarted=${Boolean(runHandle)}`,
+        );
         await sink.emit({
           type: 'result',
           subtype: 'error_during_execution',
           is_error: true,
           error_code: operationErrorCode,
-          result: operationErrorCode,
+          result: readableMessage,
           data: responseBody?.data,
         });
         sink.end();
@@ -1795,7 +1871,7 @@ export class CoachTurnOrchestrator {
                 : undefined,
             );
           } else if (!runHandle) {
-            for (const event of preRunEvents) await rawSink.emit(event);
+            for (const event of preRunEvents) await emitToWire(event);
           }
         } catch (error) {
           this.logger.error(
@@ -1803,8 +1879,10 @@ export class CoachTurnOrchestrator {
           );
         } finally {
           for (const chunk of runClosingChunks)
-            await rawSink.emit({ type: 'ui_chunk', chunk });
-          rawSink.end();
+            await emitToWire({ type: 'ui_chunk', chunk });
+          if (!rawSink.isClosed()) {
+            rawSink.end();
+          }
         }
       }
       if (

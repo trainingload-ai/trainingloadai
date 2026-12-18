@@ -337,7 +337,10 @@
       "calendarEditing": "Arranging calendar changes",
       "regenerate": "再生成",
       "questionCancelledByUser": "停止しました。再生成できます。",
-      "questionCancelledFactsChanged": "トレーニングデータが更新されました。再生成できます。"
+      "questionCancelledFactsChanged": "トレーニングデータが更新されました。再生成できます。",
+      "interruptedRecoveryTitle": "接続が中断されました",
+      "interruptedRecoveryBody": "送信した内容は保持されています。下のボタンをクリックして生成を続けてください。",
+      "continueGenerating": "生成を続ける"
     },
     "emptyChatHint": "直接質問するか、以下の提案から始めてください。",
     "recentActions": "最近のアクション",
@@ -7615,7 +7618,12 @@
       "proposalEndDate": "終了日",
       "proposalTargetDayManual": "対象日の手動設定値",
       "proposalTargetDayEffective": "対象日の有効値",
-      "proposalChanges": "変更項目"
+      "proposalChanges": "変更項目",
+      "staleFollowupWarning": "直前の追加リクエストは反映されていません。現在の保留中の変更には含まれていません。",
+      "retryLastRequest": "直前のリクエストを再試行",
+      "staleFollowupConfirmTitle": "直前のリクエストを含めずに変更を適用しますか？",
+      "staleFollowupConfirmDescription": "直前のメッセージが失敗または中断されたため、現在の保留中の変更にはその調整が含まれていません。先に直前のリクエストを再試行するか、現在の変更をそのまま適用してください。",
+      "confirmExistingChangesAnyway": "現在の変更を適用"
     }
   },
   "RollingPlan": {

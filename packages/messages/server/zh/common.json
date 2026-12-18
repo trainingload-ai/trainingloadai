@@ -274,7 +274,11 @@
     "calendar_coach_review_incomplete": "教练评估尚未完成，请等待回复结束后再确认。",
     "calendar_plan_changed": "正式课表在草稿生成后已发生变化，请放弃当前草稿或基于最新课表重新调整。",
     "calendar_course_changed": "目标课程已在正式课表中发生变化，请刷新日历后重试。",
-    "calendar_draft_operation_in_progress": "当前仍有进行中的课表操作，请等待完成后再试。"
+    "calendar_draft_operation_in_progress": "当前仍有进行中的课表操作，请等待完成后再试。",
+    "ai_operation_access_required": "当前无法使用 AI，请检查实例配置或账户权限。",
+    "ai_operation_in_progress": "已有一项 AI 操作正在进行，请等待它完成后再试。",
+    "ai_operation_completion_pending": "上一项 AI 操作仍在完成收尾，请稍后再试。",
+    "ai_operation_purpose_unavailable": "所选模型档位暂时不可用，请稍后再试。"
   },
   "mail": {
     "brand": {

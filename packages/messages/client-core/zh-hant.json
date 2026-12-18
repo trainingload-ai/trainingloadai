@@ -337,7 +337,10 @@
       "calendarEditing": "調整課程安排",
       "regenerate": "重新產生",
       "questionCancelledByUser": "已停止，可重新產生。",
-      "questionCancelledFactsChanged": "訓練資料已更新，可重新產生。"
+      "questionCancelledFactsChanged": "訓練資料已更新，可重新產生。",
+      "interruptedRecoveryTitle": "連線中斷",
+      "interruptedRecoveryBody": "連線中斷，已保留你提交的內容，點擊下方按鈕繼續生成。",
+      "continueGenerating": "繼續生成"
     },
     "emptyChatHint": "直接提問，或從下面的建議開始。",
     "recentActions": "近期操作",
@@ -7713,7 +7716,12 @@
       "proposalEndDate": "結束日期",
       "proposalTargetDayManual": "目標日原手動值",
       "proposalTargetDayEffective": "目標日生效值",
-      "proposalChanges": "變更欄位"
+      "proposalChanges": "變更欄位",
+      "staleFollowupWarning": "上一條補充要求尚未生效，目前待確認變更不包含該修改。",
+      "retryLastRequest": "先重試上一條",
+      "staleFollowupConfirmTitle": "確認套用不含上一條要求的變更？",
+      "staleFollowupConfirmDescription": "上一條補充要求未能完成，目前待確認變更不包含該修改。建議先重試上一條要求，或確認仍要套用目前已有變更。",
+      "confirmExistingChangesAnyway": "仍要套用目前變更"
     }
   },
   "RollingPlan": {
