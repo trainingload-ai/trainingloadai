@@ -6,6 +6,11 @@ import * as path from 'path';
 import { SensorDataService } from '../sensor-data.service';
 import { SensorFileQueryService } from '../sensor-file-query.service';
 import { SensorFileRepository } from '../persistence/sensor-file.repository';
+import {
+  findBestDistanceWindowForTime,
+  findBestTimeWindowForDistance,
+} from '@/algorithm/window-analysis.util';
+import { normalizePeakPaceSeries } from '@/api/activity/metrics/tasks/peak-pace.task';
 
 type SensorDataInternals = {
   buildRecordSeriesSQL(
@@ -452,9 +457,9 @@ describe('SensorDataService missing Parquet log level', () => {
 
     await expect(service.getSensorLengthByActivityId(101)).resolves.toBeNull();
     await expect(service.getLengthSeriesAsDistance(101)).resolves.toEqual([]);
-    await expect(
-      service.getRecordSeriesMulti(101, ['speed']),
-    ).resolves.toEqual([]);
+    await expect(service.getRecordSeriesMulti(101, ['speed'])).resolves.toEqual(
+      [],
+    );
 
     expect(logger.warn).not.toHaveBeenCalled();
     expect(logger.error).not.toHaveBeenCalled();
@@ -499,5 +504,131 @@ describe('SensorDataService getLengthSeriesAsDistance', () => {
       { time: '2026-12-01T07:00:40.000Z', distance: '25' },
       { time: '2026-12-01T07:01:05.000Z', distance: '50' },
     ]);
+  });
+
+  it('inserts a resume anchor after pool-side rest and preserves monotonic timestamps', async () => {
+    const { service } = createService();
+    const internal = service as unknown as Record<string, unknown>;
+    internal.getActivityParquetInfo = jest.fn(async () => ({
+      parquetPath: 'activity/702/length.parquet',
+    }));
+    internal.ensureLocalParquetFiles = jest.fn(async () => [
+      '/tmp/activity-702-length.parquet',
+    ]);
+    internal.executeQuery = jest.fn(async () => [
+      // Warmup 2x25m @ 20s (07:00:00 -> 07:00:40)
+      ['2026-12-01T07:00:00.000Z', 20, 25 / 20, 0],
+      ['2026-12-01T07:00:20.000Z', 20, 25 / 20, 1],
+      // 60s pool-side rest (dist = 0)
+      ['2026-12-01T07:00:40.000Z', 60, 0, 2],
+      // Main set 2x25m @ 16s starting at 07:01:40
+      ['2026-12-01T07:01:40.000Z', 16, 25 / 16, 3],
+      ['2026-12-01T07:01:56.000Z', 16, 25 / 16, 4],
+    ]);
+
+    const series = await service.getLengthSeriesAsDistance(702);
+
+    expect(series).toEqual([
+      { time: '2026-12-01T07:00:00.000Z', distance: '0' },
+      { time: '2026-12-01T07:00:20.000Z', distance: '25' },
+      { time: '2026-12-01T07:00:40.000Z', distance: '50' },
+      // Resume anchor at 07:01:40 keeps distance=50 so rest time is isolated on a flat plateau
+      { time: '2026-12-01T07:01:40.000Z', distance: '50' },
+      { time: '2026-12-01T07:01:56.000Z', distance: '75' },
+      { time: '2026-12-01T07:02:12.000Z', distance: '100' },
+    ]);
+  });
+
+  it('produces exact uncontaminated main-set peaks end-to-end from DuckDB length rows across rest pauses and float drift', async () => {
+    const buildDuckRows = (
+      blocks: Array<
+        | { kind: 'swim'; lengths: number; lengthSec: number }
+        | { kind: 'rest'; seconds: number }
+      >,
+    ) => {
+      let cursorMs = Date.parse('2026-12-01T07:00:00.000Z');
+      let msgIdx = 0;
+      const rows: Array<[string, number, number, number]> = [];
+      for (const b of blocks) {
+        if (b.kind === 'rest') {
+          rows.push([new Date(cursorMs).toISOString(), b.seconds, 0, msgIdx++]);
+          cursorMs += b.seconds * 1000;
+          continue;
+        }
+        const avgSpeed = 25 / b.lengthSec;
+        for (let i = 0; i < b.lengths; i++) {
+          rows.push([
+            new Date(cursorMs).toISOString(),
+            b.lengthSec,
+            avgSpeed,
+            msgIdx++,
+          ]);
+          cursorMs += b.lengthSec * 1000;
+        }
+      }
+      return rows;
+    };
+
+    const runEndToEnd = async (
+      blocks: Array<
+        | { kind: 'swim'; lengths: number; lengthSec: number }
+        | { kind: 'rest'; seconds: number }
+      >,
+    ) => {
+      const { service } = createService();
+      const internal = service as unknown as Record<string, unknown>;
+      internal.getActivityParquetInfo = jest.fn(async () => ({
+        parquetPath: 'activity/703/length.parquet',
+      }));
+      internal.ensureLocalParquetFiles = jest.fn(async () => [
+        '/tmp/activity-703-length.parquet',
+      ]);
+      internal.executeQuery = jest.fn(async () => buildDuckRows(blocks));
+      const raw = await service.getLengthSeriesAsDistance(703);
+      return normalizePeakPaceSeries(raw);
+    };
+
+    // 1. 100m warmup (4x25m @ 20s) + 60s rest + 400m main set (16x25m @ 16s = 256s)
+    const shortRest = await runEndToEnd([
+      { kind: 'swim', lengths: 4, lengthSec: 20 },
+      { kind: 'rest', seconds: 60 },
+      { kind: 'swim', lengths: 16, lengthSec: 16 },
+    ]);
+    expect(
+      findBestTimeWindowForDistance(shortRest, 400, 180)?.value,
+    ).toBeCloseTo(256, 6);
+    expect(
+      findBestDistanceWindowForTime(shortRest, 256, 180)?.value,
+    ).toBeCloseTo(400, 6);
+
+    // 2. 100m warmup + 200s rest (>180s) + 400m main set (16x25m @ 16s = 256s)
+    const longRest = await runEndToEnd([
+      { kind: 'swim', lengths: 4, lengthSec: 20 },
+      { kind: 'rest', seconds: 200 },
+      { kind: 'swim', lengths: 16, lengthSec: 16 },
+    ]);
+    expect(
+      findBestTimeWindowForDistance(longRest, 400, 180)?.value,
+    ).toBeCloseTo(256, 6);
+    expect(
+      findBestDistanceWindowForTime(longRest, 256, 180)?.value,
+    ).toBeCloseTo(400, 6);
+
+    // 3. 4x100m w/ 25s rest, non-exact float lengths (25/22) + 3rd rep sprint 60s
+    const intervals = await runEndToEnd([
+      { kind: 'swim', lengths: 4, lengthSec: 22 },
+      { kind: 'rest', seconds: 25 },
+      { kind: 'swim', lengths: 4, lengthSec: 22 },
+      { kind: 'rest', seconds: 25 },
+      { kind: 'swim', lengths: 4, lengthSec: 15 },
+      { kind: 'rest', seconds: 25 },
+      { kind: 'swim', lengths: 4, lengthSec: 22 },
+    ]);
+    expect(
+      findBestTimeWindowForDistance(intervals, 100, 180)?.value,
+    ).toBeCloseTo(60, 6);
+    expect(
+      findBestDistanceWindowForTime(intervals, 60, 180)?.value,
+    ).toBeCloseTo(100, 6);
   });
 });

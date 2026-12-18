@@ -202,4 +202,116 @@ describe('PeakPaceTask SWIM pool and open-water support', () => {
     expect(ctx.outputs.peakPace?.DISTANCE?.['400']).toBeCloseTo(1.25, 2);
     expect(ctx.outputs.peakPace?.TIME?.['300s']).toBeCloseTo(1.25, 2);
   });
+
+  it('computes uncontaminated main-set peak paces across <=180s rest, >180s rest, and 4x100m float intervals', async () => {
+    function makeSwimSeries(
+      blocks: Array<
+        | { kind: 'swim'; lengths: number; lengthSec: number }
+        | { kind: 'rest'; seconds: number }
+      >,
+    ): Array<{ time: string; distance: string }> {
+      const baseMs = Date.parse('2026-12-03T07:00:00.000Z');
+      let cursorMs = baseMs;
+      let prevEndMs: number | null = null;
+      let cumulativeM = 0;
+      const out: Array<{ time: string; distance: string }> = [];
+      for (const b of blocks) {
+        if (b.kind === 'rest') {
+          cursorMs += b.seconds * 1000;
+          continue;
+        }
+        const avgSpeed = 25 / b.lengthSec;
+        for (let i = 0; i < b.lengths; i++) {
+          const startMs = cursorMs;
+          const dist = avgSpeed * b.lengthSec;
+          if (out.length === 0 || (prevEndMs !== null && startMs > prevEndMs)) {
+            out.push({
+              time: new Date(startMs).toISOString(),
+              distance: String(cumulativeM),
+            });
+          }
+          cumulativeM += dist;
+          cursorMs += b.lengthSec * 1000;
+          out.push({
+            time: new Date(cursorMs).toISOString(),
+            distance: String(cumulativeM),
+          });
+          prevEndMs = cursorMs;
+        }
+      }
+      return out;
+    }
+
+    const runSwimTask = async (
+      id: number,
+      series: Array<{ time: string; distance: string }>,
+    ) => {
+      const task = new PeakPaceTask(
+        {
+          getLengthSeriesAsDistance: jest.fn(async () => series),
+          getRecordSeriesMulti: jest.fn(async () => []),
+        } as never,
+        { buildPeakMetricsCachePatch: jest.fn(() => ({})) } as never,
+        {} as never,
+      );
+      return task.exec({
+        inputs: {
+          activity: { id, sportType: SportType.SWIM },
+          canonicalRecords: [],
+        },
+        outputs: {},
+        cache: {},
+      } as never);
+    };
+
+    // 1. 100m warmup (4x25m @ 20s) + 60s rest + 400m main set (16x25m @ 16s = 256s)
+    const shortRestCtx = await runSwimTask(
+      610,
+      makeSwimSeries([
+        { kind: 'swim', lengths: 4, lengthSec: 20 },
+        { kind: 'rest', seconds: 60 },
+        { kind: 'swim', lengths: 16, lengthSec: 16 },
+      ]),
+    );
+    expect(shortRestCtx.outputs.peakPace?.bestTimes?.['400']).toBeCloseTo(
+      256,
+      4,
+    );
+
+    // 2. 100m warmup + 200s rest (>180s) + 400m main set (16x25m @ 16s = 256s)
+    const longRestCtx = await runSwimTask(
+      611,
+      makeSwimSeries([
+        { kind: 'swim', lengths: 4, lengthSec: 20 },
+        { kind: 'rest', seconds: 200 },
+        { kind: 'swim', lengths: 16, lengthSec: 16 },
+      ]),
+    );
+    expect(longRestCtx.outputs.peakPace?.bestTimes?.['400']).toBeCloseTo(
+      256,
+      4,
+    );
+
+    // 3. 4x100m w/ 25s rest, non-exact float lengths (25/22) + 3rd rep sprint 60s
+    const intervalsCtx = await runSwimTask(
+      612,
+      makeSwimSeries([
+        { kind: 'swim', lengths: 4, lengthSec: 22 },
+        { kind: 'rest', seconds: 25 },
+        { kind: 'swim', lengths: 4, lengthSec: 22 },
+        { kind: 'rest', seconds: 25 },
+        { kind: 'swim', lengths: 4, lengthSec: 15 },
+        { kind: 'rest', seconds: 25 },
+        { kind: 'swim', lengths: 4, lengthSec: 22 },
+      ]),
+    );
+    expect(intervalsCtx.outputs.peakPace?.bestTimes?.['100']).toBeCloseTo(
+      60,
+      4,
+    );
+    expect(intervalsCtx.outputs.peakPace?.bestDistances?.['60s']).toBeCloseTo(
+      100,
+      4,
+    );
+  });
 });

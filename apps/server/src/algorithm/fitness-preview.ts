@@ -116,7 +116,7 @@ const handlers: Record<
         r.checks.push({
           code: 'FIT_R_SQUARED',
           passed: false,
-          observed: estimate.r2 ?? 0,
+          observed: round(estimate.r2 ?? 0),
           required: 0.95,
         });
       }

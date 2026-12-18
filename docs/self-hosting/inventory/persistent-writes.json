@@ -242,52 +242,45 @@
     },
     {
       "file": "apps/server/src/sensor/sensor-data.service.ts",
-      "line": 1610,
+      "line": 1621,
       "owner": "apps",
       "classification": "ephemeral",
       "expression": "const cacheDir = path.join(os.tmpdir(), 'parquet-cache');"
     },
     {
       "file": "apps/server/src/sensor/sensor-data.service.ts",
-      "line": 1611,
+      "line": 1622,
       "owner": "apps",
       "classification": "cache",
       "expression": "await fsp.mkdir(cacheDir, { recursive: true });"
     },
     {
       "file": "apps/server/src/sensor/sensor-data.service.ts",
-      "line": 1659,
+      "line": 1670,
       "owner": "apps",
       "classification": "ephemeral",
       "expression": "await fsp.writeFile(stagingPath, buffer, { flag: 'wx' });"
     },
     {
       "file": "apps/server/src/sensor/sensor-data.service.ts",
-      "line": 1660,
+      "line": 1671,
       "owner": "apps",
       "classification": "ephemeral",
       "expression": "await fsp.rename(stagingPath, cachePath);"
     },
     {
       "file": "apps/server/src/sensor/sensor-data.service.ts",
-      "line": 1662,
+      "line": 1673,
       "owner": "apps",
       "classification": "ephemeral",
       "expression": "await fsp.unlink(stagingPath).catch(() => undefined);"
     },
     {
       "file": "apps/server/src/sensor/sensor-data.service.ts",
-      "line": 1985,
+      "line": 1996,
       "owner": "apps",
       "classification": "ephemeral",
       "expression": "const tmpPath = path.join(os.tmpdir(), `${tableName}.parquet`);"
-    },
-    {
-      "file": "apps/server/src/sensor/sensor-data.service.ts",
-      "line": 2136,
-      "owner": "apps",
-      "classification": "runtime-write",
-      "expression": "await fsp.unlink(tmpPath).catch(() => void 0);"
     },
     {
       "file": "apps/server/src/sensor/sensor-data.service.ts",
@@ -298,21 +291,28 @@
     },
     {
       "file": "apps/server/src/sensor/sensor-data.service.ts",
-      "line": 2174,
-      "owner": "apps",
-      "classification": "ephemeral",
-      "expression": "const tmpPath = path.join(os.tmpdir(), `${tableName}.parquet`);"
-    },
-    {
-      "file": "apps/server/src/sensor/sensor-data.service.ts",
-      "line": 2220,
+      "line": 2158,
       "owner": "apps",
       "classification": "runtime-write",
       "expression": "await fsp.unlink(tmpPath).catch(() => void 0);"
     },
     {
       "file": "apps/server/src/sensor/sensor-data.service.ts",
+      "line": 2185,
+      "owner": "apps",
+      "classification": "ephemeral",
+      "expression": "const tmpPath = path.join(os.tmpdir(), `${tableName}.parquet`);"
+    },
+    {
+      "file": "apps/server/src/sensor/sensor-data.service.ts",
       "line": 2231,
+      "owner": "apps",
+      "classification": "runtime-write",
+      "expression": "await fsp.unlink(tmpPath).catch(() => void 0);"
+    },
+    {
+      "file": "apps/server/src/sensor/sensor-data.service.ts",
+      "line": 2242,
       "owner": "apps",
       "classification": "runtime-write",
       "expression": "await fsp.unlink(tmpPath).catch(() => void 0);"
