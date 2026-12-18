@@ -128,8 +128,10 @@ import {
   type PlanWorkoutRowLike,
 } from './plan-row.mapper';
 import {
+  normalizeWorkoutOrigin,
   PlanWorkoutMutabilityPolicy,
   type WorkoutMutationKind,
+  type WorkoutOrigin,
 } from './plan-workout-mutability.policy';
 import { WorkoutPrescriptionService } from '../../workout/workout-prescription.service';
 import { PlanWorkoutTargetResolver } from './plan-workout-target-resolver.service';
@@ -161,6 +163,7 @@ const SCHEDULE_VALIDATION_SELECT = {
 
 const MUTABILITY_SELECT = {
   ...SCHEDULE_VALIDATION_SELECT,
+  origin: true,
   links: { where: { unlinkedAt: null }, select: { id: true } },
 } satisfies Prisma.PlanWorkoutSelect;
 
@@ -1085,6 +1088,7 @@ export class PlanWriteSupport {
             id: true,
             userId: true,
             planId: true,
+            origin: true,
             status: true,
             scheduledDate: true,
           },
@@ -1293,6 +1297,14 @@ export class PlanWriteSupport {
       }
 
       await this.assertWorkoutHasNoActivityLink(workoutId, tx);
+      this.workoutMutability.assertMutable(
+        await this.workoutMutabilityInput(
+          userId,
+          { ...workout, links: [], plan: { status: 'ACTIVE' } },
+          tx,
+        ),
+        'SCHEDULE',
+      );
       await this.assertNewWorkoutMutable(
         userId,
         plan,
@@ -1597,6 +1609,7 @@ export class PlanWriteSupport {
     workout: {
       status: string;
       scheduledDate: Date | null;
+      origin?: WorkoutOrigin | string | null;
       links: unknown[];
       plan: {
         id?: string;
@@ -1640,6 +1653,7 @@ export class PlanWriteSupport {
         : null,
       athleteTodayYmd,
       activeActivityLinkCount: workout.links.length,
+      workoutOrigin: normalizeWorkoutOrigin(workout.origin),
       planStartYmd: workout.plan.startDate?.toISOString().slice(0, 10),
       planEndYmd:
         workout.plan.planningMode !== 'ROLLING'
@@ -3562,6 +3576,7 @@ export class PlanWriteSupport {
       tx?: Tx;
       validatedStartDate?: string;
       requireDeleteExpectedRevision?: boolean;
+      actorOrigin?: WorkoutOrigin;
     },
   ) {
     const run = async (tx: Tx) => {
@@ -3791,11 +3806,15 @@ export class PlanWriteSupport {
             continue;
           }
         }
-        const source = this.resolveWorkoutMutability(
-          { ...row, plan: changedPlan },
-          preferredTimezone,
-          calendar,
-        );
+        const source = {
+          ...this.resolveWorkoutMutability(
+            { ...row, plan: changedPlan },
+            preferredTimezone,
+            calendar,
+          ),
+          workoutOrigin: row.origin,
+          actorOrigin: options?.actorOrigin,
+        };
         this.workoutMutability.assertMutable(
           source,
           removed.has(id) ? 'DELETE' : 'PRESCRIPTION',
@@ -3879,6 +3898,7 @@ export class PlanWriteSupport {
                 userId,
                 planId,
                 ...data,
+                ...(options?.actorOrigin ? { origin: options.actorOrigin } : {}),
               },
             },
             tx,

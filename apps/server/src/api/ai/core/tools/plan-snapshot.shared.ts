@@ -4,9 +4,15 @@ import {
   type ScheduleRulePeriod,
 } from '@shared/plan-calendar';
 
+import {
+  normalizeWorkoutOrigin,
+  type WorkoutOrigin,
+} from '@/api/plan/application/plan-workout-mutability.policy';
+
 export type PlanWorkoutSummary = {
   id: string;
   revision: number;
+  origin: WorkoutOrigin;
   weekIndex: number;
   dayIndex: number;
   dayOffset: number;
@@ -168,6 +174,7 @@ export function planDayOffsetToWeekDay(dayOffset: number) {
 export type PlanSnapshotWorkoutRow = {
   id: string;
   revision?: number;
+  origin?: WorkoutOrigin | string | null;
   dayOffset?: number | null;
   sessionIndex?: number | null;
   scheduledDate?: Date | string | null;
@@ -243,6 +250,7 @@ export function summarizePlanWorkoutRow(
   return {
     id: row.id,
     revision: row.revision ?? 1,
+    origin: normalizeWorkoutOrigin(row.origin),
     weekIndex,
     dayIndex,
     dayOffset: row.dayOffset ?? 0,

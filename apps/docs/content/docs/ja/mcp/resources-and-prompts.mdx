@@ -1,27 +1,89 @@
 ---
-title: MCPリソースとプロンプト
-description: TrainingLoad MCPが提供する組み込みの参照リソースと、再利用可能なトレーニング分析プロンプトの一覧です。
+title: MCP リソースとプロンプト
+description: Trainingload.ai MCP の組み込みリソース（6）とプロンプトテンプレート（5）。
 ---
 
-# MCPリソースとプロンプト
+# MCP リソースとプロンプト
 
-このページはサーバーの MCP コンテンツカタログから生成されます。直接編集せず、`pnpm --dir apps/server mcp:reference` を実行してください。
+Managed サーバーの MCP コンテンツカタログから自動生成されています。補助ガイドであり、OAuth スコープやユーザーの明示的な確認を迂回しません。
 
-リソースは、アスリートのデータを追加で読み取ることなく、指標の解釈や安全上のガイドライン、現在認可されている機能の一覧をクライアントへ安定して提供します。プロンプトは構造化された質問テンプレートを生成するもので、実際のデータ取得は引き続き OAuth スコープで保護されたツールを通じて行われます。
+> **デプロイ境界:** リモート MCP ブリッジ（`https://api.trainingload.ai/mcp`）と Custom GPT Actions は Trainingload.ai Managed Cloud で提供され、セルフホスト版では公開されません。
 
-## リソース
+## Resources
 
-| URI | 名称 | 用途 |
+| URI | 名前 | 用途 |
 | --- | --- | --- |
-| `trainingload://guide/training-metrics` | TrainingLoad 指標解釈ガイド | トレーニング負荷、ATL、CTL、TSB、レディネス区分、カバレッジ、欠損データの定義と解釈上の境界。 |
-| `trainingload://guide/privacy-and-safety` | TrainingLoad プライバシー・安全ガイド | 読み取り専用の境界、信頼できないテキストの扱い、ヘルスデータの制限、除外されるデータ種別。 |
-| `trainingload://catalog/capabilities` | 認可済み TrainingLoad 機能カタログ | 現在認可されている読み取り専用ツール名、説明、OAuth スコープの一覧。 |
+| `trainingload://guide/training-metrics` | Trainingload.ai metric interpretation guide | Definitions and interpretation boundaries for load, ATL, CTL, TSB, coverage, and missing data. |
+| `trainingload://guide/privacy-and-safety` | Trainingload.ai privacy and safety guide | Read/write scope boundaries, athlete memory governance, untrusted-text handling, health limits, and excluded data classes. |
+| `trainingload://guide/athlete-memory` | Trainingload.ai athlete memory (athlete.md) guide | Reading sensitive memory safely across connected clients. |
+| `trainingload://guide/workout-dsl` | Trainingload.ai workout DSL syntax guide | Platform-agnostic endurance and strength workout text syntax for discussion. |
+| `trainingload://guide/plan-sync` | Trainingload.ai single primary plan and watch sync guide | Calendar and device delivery limitations. |
+| `trainingload://catalog/capabilities` | Trainingload.ai MCP capability catalog | Live list of registered Trainingload.ai MCP tools, required OAuth scopes, and read/write annotations. |
 
-## プロンプト
+## Prompts
+
+## `onboarding-interview`
+
+Draft goals, weekly availability, injury history, gear, and red-line never-do rules for discussion.
+
+<details>
+<summary>引数 JSON Schema</summary>
+
+```json
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "properties": {
+    "focusSport": {
+      "type": "string",
+      "enum": [
+        "RUN",
+        "CYCLING",
+        "SWIM",
+        "STRENGTH"
+      ]
+    }
+  },
+  "additionalProperties": false
+}
+```
+
+</details>
+
+## `daily-check-in`
+
+Discuss recent training using the available weekly evidence.
+
+<details>
+<summary>引数 JSON Schema</summary>
+
+```json
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "properties": {
+    "days": {
+      "default": "7",
+      "type": "string",
+      "enum": [
+        "3",
+        "7",
+        "14"
+      ]
+    }
+  },
+  "required": [
+    "days"
+  ],
+  "additionalProperties": false
+}
+```
+
+</details>
 
 ## `weekly-training-review`
 
-直近のトレーニング負荷、継続性、完了済みアクティビティ、今後の予定ワークアウトについて、データに基づいた振り返りを組み立てます。
+Review activity totals, matched-period changes, load coverage and assessable plan completion when available.
 
 <details>
 <summary>引数 JSON Schema</summary>
@@ -45,7 +107,8 @@ description: TrainingLoad MCPが提供する組み込みの参照リソースと
       "enum": [
         "RUN",
         "CYCLING",
-        "SWIM"
+        "SWIM",
+        "STRENGTH"
       ]
     }
   },
@@ -58,62 +121,9 @@ description: TrainingLoad MCPが提供する組み込みの参照リソースと
 
 </details>
 
-## `compare-training-blocks`
-
-トレーニング負荷、種目構成、アクティビティ合計、継続性を使って2つの指定期間を比較します。
-
-<details>
-<summary>引数 JSON Schema</summary>
-
-```json
-{
-  "$schema": "http://json-schema.org/draft-07/schema#",
-  "type": "object",
-  "properties": {
-    "periodAFrom": {
-      "type": "string",
-      "format": "date",
-      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
-    },
-    "periodATo": {
-      "type": "string",
-      "format": "date",
-      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
-    },
-    "periodBFrom": {
-      "type": "string",
-      "format": "date",
-      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
-    },
-    "periodBTo": {
-      "type": "string",
-      "format": "date",
-      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
-    },
-    "sportType": {
-      "type": "string",
-      "enum": [
-        "RUN",
-        "CYCLING",
-        "SWIM"
-      ]
-    }
-  },
-  "required": [
-    "periodAFrom",
-    "periodATo",
-    "periodBFrom",
-    "periodBTo"
-  ],
-  "additionalProperties": false
-}
-```
-
-</details>
-
 ## `race-preparation-check`
 
-医学的な主張を行うことなく、対象大会、トレーニングプランの実行状況、直近のトレーニング負荷、今後の予定ワークアウトを総合的に確認します。
+Discuss user-provided race details with available training evidence.
 
 <details>
 <summary>引数 JSON Schema</summary>
@@ -141,6 +151,35 @@ description: TrainingLoad MCPが提供する組み込みの参照リソースと
   "required": [
     "horizonDays"
   ],
+  "additionalProperties": false
+}
+```
+
+</details>
+
+## `discuss-workouts`
+
+Discuss workouts without saving or sending them.
+
+<details>
+<summary>引数 JSON Schema</summary>
+
+```json
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "properties": {
+    "provider": {
+      "type": "string",
+      "enum": [
+        "garmin",
+        "suunto",
+        "wahoo",
+        "coros",
+        "intervals_icu"
+      ]
+    }
+  },
   "additionalProperties": false
 }
 ```

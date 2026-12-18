@@ -33,15 +33,15 @@ Empfohlene anfängliche Nur-Lese-Freigabe:
 openid profile email offline_access profile:read activity:read training:read plan:read competition:read
 ```
 
-`health:read` ist bewusst ausgeschlossen. Gib diesen Scope nur frei, wenn der Client deine reduzierte tägliche Gesundheitszusammenfassung lesen soll.
+Die automatische OAuth-2.1-Erkennung kündigt alle 11 unterstützten MCP-Scopes an, hält sensible Lesezugriffe (`health:read`, `memory:read`) und Schreibrechte (`memory:propose`, `plan:propose`, `delivery:propose`) auf der Zustimmungsseite im Browser jedoch standardmäßig deaktiviert. Clients, die nur die MCP-URL ohne `--scopes` konfigurieren (z. B. Antigravity, Gemini CLI/Web, ChatGPT Web, Claude, Cursor, VS Code oder opencode), verbinden sich einfach über die URL und lassen dich direkt auf der TrainingLoad.ai-Zustimmungsseite eine Voreinstellung oder einzelne Schalter wählen.
 
 ## Funktionsprüfung für jeden Client [#acceptance-check-for-every-client]
 
-1. Der Fähigkeitskatalog sollte **25 schreibgeschützte Tools**, **3 Ressourcen** und **3 Prompts** auflisten. Auch vor der Freigabe von `health:read` bleibt das Gesundheitstool als Einstieg für eine schrittweise Zustimmung sichtbar.
+1. Der Fähigkeitskatalog stellt standardmäßig bis zu **23 Tools** entsprechend deinen freigegebenen Scopes bereit (nicht freigegebene Gesundheits-, Erinnerungs- und Schreibtools bleiben verborgen) sowie **6 Ressourcen** und **5 Prompts**.
 2. Frage: „Nutze Trainingload.ai, um meinen aktuellen Trainingszustand zusammenzufassen, und nenne Datum sowie verwendete Zeitzone.“
-3. Der Client sollte `get_training_snapshot` aufrufen, ohne dich um das Einfügen eines Tokens zu bitten.
+3. Der Client sollte `review_training` aufrufen, ohne dich um das Einfügen eines Tokens zu bitten.
 4. Die Antwort sollte fehlende Werte von Null unterscheiden und den Trainingload.ai-Toolaufruf anzeigen.
-5. Stelle eine Zeitraumvergleichs-Frage und prüfe, ob der Client `compare_training_periods` aufrufen kann.
+5. Stelle eine Zeitraumvergleichs-Frage und prüfe, ob der Client `review_training` aufrufen kann.
 
 ## Widerrufen oder neu verbinden
 

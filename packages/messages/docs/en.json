@@ -3779,8 +3779,8 @@
     "mcp": {
       "content": {
         "title": "Your AI can read your training. You can see exactly how.",
-        "description": "Connect TrainingLoad to your AI client through a read-only, OAuth-protected MCP server. Ask a real training question, inspect every tool call, and verify the conclusion against returned data.",
-        "eyebrow": "TrainingLoad MCP",
+        "description": "Connect Trainingload.ai to your AI client through a read-only, OAuth-protected MCP server. Ask a real training question, inspect every tool call, and verify the conclusion against returned data.",
+        "eyebrow": "Trainingload.ai MCP",
         "connect": "Connect MCP",
         "docs": "Read the docs",
         "supported": "Works with",
@@ -3807,7 +3807,7 @@
         ],
         "workflowEyebrow": "From connection to evidence",
         "workflowTitle": "Add one URL, approve the data you want, then ask normally.",
-        "workflowText": "The client discovers OAuth and tools from the server. TrainingLoad keeps authorization and data boundaries on the server, while every answer remains inspectable in the conversation.",
+        "workflowText": "The client discovers OAuth and tools from the server. Trainingload.ai keeps authorization and data boundaries on the server, while every answer remains inspectable in the conversation.",
         "workflow": [
           [
             "01",
@@ -3871,7 +3871,7 @@
     },
     "page": {
       "mcpShowcase": {
-        "eyebrow": "TrainingLoad MCP",
+        "eyebrow": "Trainingload.ai MCP",
         "title": "Let your AI read training—and make every conclusion verifiable.",
         "text": "24 read-only training tools plus native resources and prompts for current state, period comparison, activity detail, plan execution, competitions, and sync diagnostics.",
         "cta": "Explore MCP"
@@ -6897,7 +6897,7 @@
       ]
     },
     "mcpShowcase": {
-      "eyebrow": "TrainingLoad MCP",
+      "eyebrow": "Trainingload.ai MCP",
       "title": "Your training data does not have to stay inside Trainingload.ai.",
       "description": "Connect once to query your Trainingload.ai plans, activities, load, and race information from ChatGPT, Codex, Claude, Cursor, or VS Code. AI can read this data but cannot change it, and every query and response stays visible.",
       "primary": "Explore MCP",

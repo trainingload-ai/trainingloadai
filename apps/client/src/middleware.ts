@@ -34,30 +34,40 @@ function matchSupportedLocale(value: string | null | undefined) {
   return null;
 }
 
-function resolvePreferredLocale(request: NextRequest) {
+function resolvePreferredLocale(request: NextRequest, rawUrl: URL) {
   const oauthLocale = matchSupportedLocale(
-    request.nextUrl.searchParams.get("ui_locales"),
+    rawUrl.searchParams.get("ui_locales"),
   );
   return resolveRequestLocale({
-    queryLocale: oauthLocale ?? request.nextUrl.searchParams.get("locale"),
+    queryLocale: oauthLocale ?? rawUrl.searchParams.get("locale"),
     cookieLocale: request.cookies.get(LOCALE_COOKIE_NAME)?.value,
     acceptLanguage: request.headers.get("accept-language"),
   });
 }
 
-function rewriteWithLocale(request: NextRequest) {
-  const locale = resolvePreferredLocale(request);
-  const url = request.nextUrl.clone();
-  url.pathname = `/${locale}${request.nextUrl.pathname}`;
+// Build same-origin redirect/rewrite targets from the standard Web URL rather
+// than NextRequest.nextUrl. Next.js's NextURL constructor replaces 127.0.0.1
+// and [::1] with "localhost" across the entire URL string (including query
+// parameters), which breaks signed OAuth redirect_uri values for RFC 8252
+// native loopback clients.
+function buildSameOriginUrl(rawUrl: URL, pathname: string) {
+  const target = new URL(rawUrl.toString());
+  target.pathname = pathname;
+  return target;
+}
+
+function rewriteWithLocale(request: NextRequest, rawUrl: URL) {
+  const locale = resolvePreferredLocale(request, rawUrl);
+  const url = buildSameOriginUrl(rawUrl, `/${locale}${rawUrl.pathname}`);
   const requestHeaders = new Headers(request.headers);
   requestHeaders.set(
     REQUEST_PATH_HEADER,
-    `${request.nextUrl.pathname}${request.nextUrl.search}`,
+    `${rawUrl.pathname}${rawUrl.search}`,
   );
   const response = NextResponse.rewrite(url, {
     request: { headers: requestHeaders },
   });
-  if (isSensitiveDeploymentPath(request.nextUrl.pathname)) {
+  if (isSensitiveDeploymentPath(rawUrl.pathname)) {
     response.headers.set("Cache-Control", "no-store");
     response.headers.set("Referrer-Policy", "no-referrer");
     response.headers.set("X-Robots-Tag", "noindex, nofollow");
@@ -71,40 +81,48 @@ function rewriteWithLocale(request: NextRequest) {
 }
 
 export function middleware(request: NextRequest) {
+  const rawUrl = new URL(request.url);
+
   // Always overwrite the internal request-path header so Server Components can
   // preserve callbackURL on SSR auth redirects without trusting browser input.
   request.headers.set(
     REQUEST_PATH_HEADER,
-    `${request.nextUrl.pathname}${request.nextUrl.search}`,
+    `${rawUrl.pathname}${rawUrl.search}`,
   );
 
   if (process.env.NEXT_PUBLIC_SELF_HOST_MODE) {
-    const segments = request.nextUrl.pathname.split("/").filter(Boolean);
+    const segments = rawUrl.pathname.split("/").filter(Boolean);
     const locale = routing.locales.find((item) => item === segments[0]);
     const route = locale ? segments[1] : segments[0];
     if (["login", "signup", "forgot-password", "reset-password", "change-password"].includes(route)) {
-      const url = request.nextUrl.clone();
-      url.pathname = `/${locale ?? resolvePreferredLocale(request)}/setup`;
+      const url = buildSameOriginUrl(
+        rawUrl,
+        `/${locale ?? resolvePreferredLocale(request, rawUrl)}/setup`,
+      );
       return NextResponse.redirect(url, 307);
     }
   }
-  if (shouldRewriteUnprefixedPath(request.nextUrl.pathname)) {
-    return rewriteWithLocale(request);
+  if (shouldRewriteUnprefixedPath(rawUrl.pathname)) {
+    return rewriteWithLocale(request, rawUrl);
   }
 
-  if (request.nextUrl.pathname === "/") {
-    const url = request.nextUrl.clone();
-    url.pathname = `/${resolvePreferredLocale(request)}`;
+  if (rawUrl.pathname === "/") {
+    const url = buildSameOriginUrl(
+      rawUrl,
+      `/${resolvePreferredLocale(request, rawUrl)}`,
+    );
     return NextResponse.redirect(url, 307);
   }
 
-  if (UNPREFIXED_AUTH_PATHS.has(request.nextUrl.pathname)) {
-    const url = request.nextUrl.clone();
-    url.pathname = `/${resolvePreferredLocale(request)}${url.pathname}`;
+  if (UNPREFIXED_AUTH_PATHS.has(rawUrl.pathname)) {
+    const url = buildSameOriginUrl(
+      rawUrl,
+      `/${resolvePreferredLocale(request, rawUrl)}${rawUrl.pathname}`,
+    );
     return NextResponse.redirect(url, 307);
   }
 
-  // 先处理国际化
+  // Delegate remaining localized routes to next-intl middleware.
   const response = intlMiddleware(request);
 
   return response;

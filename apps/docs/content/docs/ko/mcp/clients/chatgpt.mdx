@@ -11,7 +11,7 @@ description: ChatGPT에 Trainingload.ai를 사용자 지정 MCP 서버로 추가
 4. 클라이언트 이름과 읽기 전용 권한 범위를 확인한 뒤 승인합니다.
 5. 새 채팅에서 Trainingload.ai를 켜고 “현재 훈련 상태를 요약하고 사용한 도구와 날짜 범위를 함께 알려 줘.”라고 물어보세요.
 
-첫 호출은 `get_training_snapshot`이어야 합니다. 별도의 `health:read` 동의를 받으려면 이후 `get_health_summary`를 요청하세요.
+첫 호출은 `review_training`이어야 합니다. 별도의 `health:read` 동의를 받으려면 이후 `get_health_summary`를 요청하세요.
 
 도구 목록이 갱신되지 않으면 채팅에서 Trainingload.ai를 껐다가 다시 켜세요. OAuth 오류가 발생하면 Trainingload.ai 계정에서 기존 연결을 철회한 뒤 다시 연결하세요.
 

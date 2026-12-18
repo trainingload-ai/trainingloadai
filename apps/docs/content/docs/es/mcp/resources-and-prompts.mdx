@@ -1,27 +1,89 @@
 ---
 title: Recursos y prompts de MCP
-description: Recursos de referencia nativos de TrainingLoad MCP y prompts reutilizables de análisis de entrenamiento.
+description: Recursos nativos de referencia (6) y plantillas de prompts reutilizables (5) de Trainingload.ai MCP.
 ---
 
 # Recursos y prompts de MCP
 
-Esta página se genera a partir del catálogo de contenido MCP del servidor. No la edites directamente; ejecuta `pnpm --dir apps/server mcp:reference`.
+Generado automáticamente desde el catálogo de contenido Managed. Son guías auxiliares y nunca omiten los permisos OAuth ni la confirmación explícita del usuario.
 
-Los recursos ofrecen a los clientes guías estables sobre métricas, seguridad y capacidades autorizadas sin leer datos adicionales del deportista. Los prompts generan plantillas de preguntas estructuradas; los datos reales siguen proviniendo de herramientas protegidas mediante alcances (scopes) de OAuth.
+> **Límite de despliegue:** El puente MCP remoto (`https://api.trainingload.ai/mcp`) y Custom GPT Actions pertenecen a Trainingload.ai Managed Cloud; el autoalojamiento público no expone endpoints MCP externos.
 
-## Recursos
+## Resources
 
 | URI | Nombre | Propósito |
 | --- | --- | --- |
-| `trainingload://guide/training-metrics` | Guía de interpretación de métricas de TrainingLoad | Definiciones y límites de interpretación para carga de entrenamiento, ATL, CTL, TSB, bandas de disposición, cobertura y datos ausentes. |
-| `trainingload://guide/privacy-and-safety` | Guía de privacidad y seguridad de TrainingLoad | Límites de solo lectura, tratamiento de texto no confiable, límites de datos de salud y clases de datos excluidas. |
-| `trainingload://catalog/capabilities` | Catálogo de capacidades autorizadas de TrainingLoad | Nombres, descripciones y alcances (scopes) de OAuth de las herramientas de solo lectura autorizadas actualmente. |
+| `trainingload://guide/training-metrics` | Trainingload.ai metric interpretation guide | Definitions and interpretation boundaries for load, ATL, CTL, TSB, coverage, and missing data. |
+| `trainingload://guide/privacy-and-safety` | Trainingload.ai privacy and safety guide | Read/write scope boundaries, athlete memory governance, untrusted-text handling, health limits, and excluded data classes. |
+| `trainingload://guide/athlete-memory` | Trainingload.ai athlete memory (athlete.md) guide | Reading sensitive memory safely across connected clients. |
+| `trainingload://guide/workout-dsl` | Trainingload.ai workout DSL syntax guide | Platform-agnostic endurance and strength workout text syntax for discussion. |
+| `trainingload://guide/plan-sync` | Trainingload.ai single primary plan and watch sync guide | Calendar and device delivery limitations. |
+| `trainingload://catalog/capabilities` | Trainingload.ai MCP capability catalog | Live list of registered Trainingload.ai MCP tools, required OAuth scopes, and read/write annotations. |
 
 ## Prompts
 
+## `onboarding-interview`
+
+Draft goals, weekly availability, injury history, gear, and red-line never-do rules for discussion.
+
+<details>
+<summary>Esquema JSON de argumentos</summary>
+
+```json
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "properties": {
+    "focusSport": {
+      "type": "string",
+      "enum": [
+        "RUN",
+        "CYCLING",
+        "SWIM",
+        "STRENGTH"
+      ]
+    }
+  },
+  "additionalProperties": false
+}
+```
+
+</details>
+
+## `daily-check-in`
+
+Discuss recent training using the available weekly evidence.
+
+<details>
+<summary>Esquema JSON de argumentos</summary>
+
+```json
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "properties": {
+    "days": {
+      "default": "7",
+      "type": "string",
+      "enum": [
+        "3",
+        "7",
+        "14"
+      ]
+    }
+  },
+  "required": [
+    "days"
+  ],
+  "additionalProperties": false
+}
+```
+
+</details>
+
 ## `weekly-training-review`
 
-Elabora una revisión basada en evidencia de la carga de entrenamiento reciente, la constancia, las actividades y las próximas sesiones.
+Review activity totals, matched-period changes, load coverage and assessable plan completion when available.
 
 <details>
 <summary>Esquema JSON de argumentos</summary>
@@ -45,7 +107,8 @@ Elabora una revisión basada en evidencia de la carga de entrenamiento reciente,
       "enum": [
         "RUN",
         "CYCLING",
-        "SWIM"
+        "SWIM",
+        "STRENGTH"
       ]
     }
   },
@@ -58,62 +121,9 @@ Elabora una revisión basada en evidencia de la carga de entrenamiento reciente,
 
 </details>
 
-## `compare-training-blocks`
-
-Compara dos períodos acotados mediante la carga de entrenamiento, el reparto por deporte, los totales de actividad y la constancia.
-
-<details>
-<summary>Esquema JSON de argumentos</summary>
-
-```json
-{
-  "$schema": "http://json-schema.org/draft-07/schema#",
-  "type": "object",
-  "properties": {
-    "periodAFrom": {
-      "type": "string",
-      "format": "date",
-      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
-    },
-    "periodATo": {
-      "type": "string",
-      "format": "date",
-      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
-    },
-    "periodBFrom": {
-      "type": "string",
-      "format": "date",
-      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
-    },
-    "periodBTo": {
-      "type": "string",
-      "format": "date",
-      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
-    },
-    "sportType": {
-      "type": "string",
-      "enum": [
-        "RUN",
-        "CYCLING",
-        "SWIM"
-      ]
-    }
-  },
-  "required": [
-    "periodAFrom",
-    "periodATo",
-    "periodBFrom",
-    "periodBTo"
-  ],
-  "additionalProperties": false
-}
-```
-
-</details>
-
 ## `race-preparation-check`
 
-Revisa una competición, la ejecución del plan de entrenamiento, la carga de entrenamiento reciente y las próximas sesiones sin emitir ninguna afirmación médica.
+Discuss user-provided race details with available training evidence.
 
 <details>
 <summary>Esquema JSON de argumentos</summary>
@@ -141,6 +151,35 @@ Revisa una competición, la ejecución del plan de entrenamiento, la carga de en
   "required": [
     "horizonDays"
   ],
+  "additionalProperties": false
+}
+```
+
+</details>
+
+## `discuss-workouts`
+
+Discuss workouts without saving or sending them.
+
+<details>
+<summary>Esquema JSON de argumentos</summary>
+
+```json
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "properties": {
+    "provider": {
+      "type": "string",
+      "enum": [
+        "garmin",
+        "suunto",
+        "wahoo",
+        "coros",
+        "intervals_icu"
+      ]
+    }
+  },
   "additionalProperties": false
 }
 ```

@@ -11,7 +11,7 @@ description: そのままコピーできる質問例、想定されるツール�
 
 > Trainingload.ai を使って今日時点のトレーニング状態を要約してください。直近7日間とその前の7日間を比較し、負荷・フォーム・次の予定ワークアウト3本を含め、事実と推測を分けて書いてください。
 
-想定ルート：`get_training_snapshot` → `get_training_readiness` → 必要に応じて `list_planned_workouts`。
+想定ルート：`review_training` → `get_training_day` → 必要に応じて `read_calendar`。
 
 回答には `asOf`、タイムゾーン、負荷差、ATL/CTL/TSB の有無を明記し、レディネス指標は負荷に基づくシグナルであり医療判断や「安全に練習できる」という保証ではない点を添えます。
 
@@ -19,37 +19,37 @@ description: そのままコピーできる質問例、想定されるツール�
 
 > 2026年9月1日〜28日と2026年10月1日〜28日のトレーニングを比較してください。ラン・バイク・スイム別に負荷を分け、データで裏付けられる変化だけを挙げてください。
 
-想定ルート：`compare_training_periods` + `get_training_breakdown`。
+想定ルート：`review_training`。
 
-定番の比較には内蔵プロンプト `compare-training-blocks` も使えます。回数・時間・距離の変化と負荷の推移がずれる場合は `get_activity_statistics`、頻度や連続日数・日次ばらつきを見たい場合は `get_training_consistency` を補完します。
+定番の比較には内蔵プロンプト `weekly-training-review` も使えます。回数・時間・距離の変化と負荷の推移がずれる場合は `review_training`、頻度や連続日数・日次ばらつきを見たい場合は `review_training` を補完します。
 
 ## 完了済みアクティビティを1件詳しく見る
 
 > このアクティビティのゾーン滞留時間とラップ／スプリット要約を表示してください。保存済みの集計フィールドのみを使ってペース配分の偏りを評価し、生 GPS 軌跡やセンサーストリームは要求しないでください。
 
-想定ルート：`get_activity` → `get_activity_zones` + `get_activity_splits`。
+想定ルート：`find_activities` → `inspect_activity`。
 
 ## フィットネストレンドと自己ベスト
 
 > 今年のランニング推定 VO2_MAX の推移、現在のトレーニングゾーン、5 km と 10 km の自己ベストを表示してください。推定値をラボ実測値のように書かないでください。
 
-想定ルート：`get_fitness_trends` + `get_training_zones` + `get_personal_bests`。
+想定ルート：`get_athlete_profile` + `get_fitness_trends` + `get_personal_bests`。
 
 ## プランの実施状況を確認する
 
 > 過去8週間のプラン実施状況（完了・スキップ・未実施の件数）をまとめ、来週の予定ワークアウトを一覧にし、達成率の分母の定義を説明してください。
 
-想定ルート：`get_plan_adherence` + `list_planned_workouts`。
+想定ルート：`review_training` + `read_calendar`。
 
-`get_plan_adherence` はアクティビティの紐付け推測ではなくワークアウトのステータスに基づいて集計します。`DONE` のみが完了件数に入り、対象期間内の未来の `PLANNED` ワークアウトも分母に含まれます。
+`review_training` はアクティビティの紐付け推測ではなくワークアウトのステータスに基づいて集計します。`DONE` のみが完了件数に入り、対象期間内の未来の `PLANNED` ワークアウトも分母に含まれます。
 
-継続的なメインプランを確認するとき、クライアントは `list_training_plans` でプランを特定したうえで `get_plan_summary` を呼び、指定期間内の達成率・予定対実績負荷・週次進捗・種目比率を取得します（全期間累計ではなく指定期間で集計）。対話型プランプレビュー対応クライアントでは、プレビュー下書きは公開カレンダーと分離され、明示的に確定・保存するまで反映されません。
+継続的なメインプランを確認するとき、クライアントは `read_calendar` でプランを特定したうえで `review_training` を呼び、指定期間内の達成率・予定対実績負荷・週次進捗・種目比率を取得します（全期間累計ではなく指定期間で集計）。対話型プランプレビュー対応クライアントでは、プレビュー下書きは公開カレンダーと分離され、明示的に確定・保存するまで反映されません。
 
 ## レース前の準備チェック
 
 > 次の大会を見つけ、関連するトレーニングプラン、直近の負荷・フォームシグナル、今後のワークアウトから準備状況を確認してください。欠けているデータを明示し、レディネスを医療評価や「安全に出走できる」という判断に言い換えないでください。
 
-想定ルート：`list_competitions` → `get_competition` → `list_training_plans` / `get_plan_summary` → `get_training_readiness` → `list_planned_workouts`。
+想定ルート：`read_calendar` + `get_athlete_profile` + `review_training`。
 
 MCP プロンプト対応クライアントでは全文をコピーする代わりに `race-preparation-check` をそのまま選べます。
 
@@ -57,7 +57,7 @@ MCP プロンプト対応クライアントでは全文をコピーする代わ�
 
 > Strava 連携の状態を確認してください。完了済みアクティビティの取り込みと書き出しが有効か、自動同期がオンか、直近の同期エラーがあるか教えてください。アカウント ID や生エラー文字列は表示しないでください。
 
-想定ルート：`get_integration_status`。
+想定ルート：`get_connection_status`。
 
 ## 日次健康コンテキスト（個別同意）
 

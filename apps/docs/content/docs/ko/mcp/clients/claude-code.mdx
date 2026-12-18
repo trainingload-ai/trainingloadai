@@ -14,7 +14,7 @@ claude mcp list
 
 현재 프로젝트에만 적용하려면 `--scope user`를 생략하세요. Claude Code에서 `/mcp`를 실행해 `trainingload`(Trainingload.ai)를 선택하고 브라우저 OAuth를 완료합니다.
 
-“가장 최근 28일 훈련 블록 두 개를 비교하고 어떤 결론이 추론인지 구분해 줘.”라고 물어 동작을 확인하세요. `compare_training_periods`를 먼저 호출하고 필요할 때만 상세 도구를 호출해야 합니다.
+“가장 최근 28일 훈련 블록 두 개를 비교하고 어떤 결론이 추론인지 구분해 줘.”라고 물어 동작을 확인하세요. `review_training`를 먼저 호출하고 필요할 때만 상세 도구를 호출해야 합니다.
 
 계속 연결되지 않으면 `claude mcp list`로 URL을 확인한 뒤 `/mcp`에서 OAuth를 다시 시도하세요.
 

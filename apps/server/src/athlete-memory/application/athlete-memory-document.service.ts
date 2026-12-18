@@ -5,8 +5,10 @@ import {
   ATHLETE_MEMORY_DOCUMENT_STORE,
   type AthleteMemoryDocumentStore,
   type ClearMemoryDocumentResult,
+  type MemoryDocumentRecord,
 } from './ports/athlete-memory-document-store';
 import { AthleteMemoryPreferenceService } from './athlete-memory-preference.service';
+import { editMemorySection, type MemoryLineEdit } from '../domain/memory-section';
 import { validateMemoryDocument } from '../domain/memory-document';
 import { emitAthleteMemoryChanged } from '../domain/athlete-memory.events';
 import type { Prisma } from '@prisma/client';
@@ -20,9 +22,30 @@ export class AthleteMemoryDocumentService {
     @Optional() private readonly preferences?: AthleteMemoryPreferenceService,
   ) {}
 
-  read(userId: string) {
-    return this.store.read(userId);
+  read(userId: string, tx?: Prisma.TransactionClient) {
+    return this.store.read(userId, tx);
   }
+
+  // Expiration can change the visible document without advancing its version.
+  saveSection(
+    reviewed: MemoryDocumentRecord,
+    section: string,
+    edit: MemoryLineEdit,
+    tx: Prisma.TransactionClient,
+  ) {
+    const { userId, version } = reviewed;
+    return this.store.save(
+      {
+        userId,
+        expectedVersion: version,
+        reviewed,
+        ...editMemorySection(reviewed, section, edit),
+        preserveProvenance: true,
+      },
+      tx,
+    );
+  }
+
   pending(userId: string, excludeSourceMessageId?: string) {
     return this.store.pending(userId, excludeSourceMessageId);
   }

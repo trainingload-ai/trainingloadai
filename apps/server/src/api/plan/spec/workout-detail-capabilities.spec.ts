@@ -65,6 +65,19 @@ describe('workout detail permissions use the write policy', () => {
       (await setup().getWorkoutDetail('owner', 'p', 'w')).workout.capabilities,
     ).toEqual({ edit: false, delete: false, postpone: false, skip: true });
   });
+  it('marks EXTERNAL_AI and THIRD_PARTY workouts read-only except delete in workout detail capabilities', async () => {
+    jest.useFakeTimers().setSystemTime(new Date('2026-10-09'));
+    for (const origin of ['EXTERNAL_AI', 'THIRD_PARTY'] as const) {
+      const detail = await setup({ origin }).getWorkoutDetail('owner', 'p', 'w');
+      expect(detail.workout.capabilities).toEqual({
+        edit: false,
+        delete: true,
+        postpone: false,
+        skip: false,
+      });
+      expect(detail.workout.calendarMoveAllowed).toBe(false);
+    }
+  });
   it('never returns permissions for another user', async () => {
     await expect(
       setup().getWorkoutDetail('intruder', 'p', 'w'),

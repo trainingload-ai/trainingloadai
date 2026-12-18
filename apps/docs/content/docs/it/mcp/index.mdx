@@ -5,7 +5,7 @@ description: Collega in modo sicuro il tuo account Trainingload.ai a ChatGPT, Co
 
 # Trainingload.ai MCP
 
-Collega i tuoi dati di allenamento a ChatGPT, Codex, Claude o a un altro client AI compatibile tramite Trainingload.ai MCP. Puoi chiedere informazioni sul carico recente, sul completamento del piano, sugli andamenti di prestazione o sui problemi di sincronizzazione senza copiare a mano i singoli allenamenti. MCP è rigorosamente in sola lettura e non modifica mai il tuo calendario.
+Collega i tuoi dati di allenamento a ChatGPT, Codex, Claude o a un altro client AI compatibile tramite Trainingload.ai MCP. Puoi chiedere informazioni sul carico recente, sul completamento del piano, sugli andamenti di prestazione o sui problemi di sincronizzazione senza copiare a mano i singoli allenamenti. Le connessioni sono in sola lettura per impostazione predefinita; i permessi di scrittura opzionali restano disattivati finché non li abiliti esplicitamente nella pagina di consenso.
 
 **URL del server:** `https://api.trainingload.ai/mcp`
 
@@ -24,7 +24,7 @@ Non serve alcuna chiave API. Il client apre OAuth di Trainingload.ai così puoi 
 | Perché una piattaforma non si sta sincronizzando? | Stato delle connessioni e della sincronizzazione di terze parti |
 | Il mio contesto di benessere quotidiano è cambiato? | Riepilogo salute giornaliero con autorizzazione separata |
 
-Consulta il [Riferimento strumenti](/it/docs/mcp/tools) per ogni campo e permesso. I client possono inoltre scoprire tre [risorse e prompt](/it/docs/mcp/resources-and-prompts) integrati per l’interpretazione delle metriche, i limiti di sicurezza e flussi di analisi ripetibili.
+Consulta il [Riferimento strumenti](/it/docs/mcp/tools) per ogni campo e permesso. I client possono inoltre scoprire 6 risorse e 5 modelli di prompt integrati in [risorse e prompt](/it/docs/mcp/resources-and-prompts) per l’interpretazione delle metriche, i limiti di sicurezza e flussi di analisi ripetibili.
 
 ## Domande da provare
 
@@ -36,7 +36,7 @@ Quando leggi una risposta, verifica l’intervallo di date, le attività citate 
 
 ## Limiti da conoscere prima di collegarti
 
-- **Sola lettura:** i client non possono modificare attività, piani, gare, profili, connessioni o impostazioni dell’account.
+- **Sola lettura predefinita:** i permessi di scrittura sono disattivati di default. Anche se abilitati, l’IA esterna può modificare solo gli allenamenti creati da IA esterna (`origin=EXTERNAL_AI`); gli allenamenti del sito e di terze parti, le attività registrate, gare, profili, connessioni e impostazioni restano in sola lettura.
 - **Solo i tuoi dati:** i client possono interrogare solo i record appartenenti al tuo account autorizzato.
 - **Solo riepiloghi di allenamento:** gli strumenti non espongono mai tracce GPS precise, flussi grezzi dei sensori, credenziali di terze parti o file FIT completi.
 - **Permesso salute separato:** `health:read` è escluso per impostazione predefinita e richiede un consenso separato.
@@ -47,6 +47,6 @@ Quando leggi una risposta, verifica l’intervallo di date, le attività citate 
 - [Scopri come funziona una richiesta](/it/docs/mcp/how-it-works)
 - [Copia prompt pratici](/it/docs/mcp/use-cases)
 - [Scegli un client e collegati](/it/docs/mcp/connect)
-- [Consulta tutti i 25 strumenti in sola lettura](/it/docs/mcp/tools)
+- [Consulta tutti i 23 strumenti MCP](/it/docs/mcp/tools)
 - [Scopri risorse e prompt](/it/docs/mcp/resources-and-prompts)
 - [Leggi i limiti di sicurezza e privacy](/it/docs/mcp/security)

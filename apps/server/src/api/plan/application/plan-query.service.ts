@@ -1,3 +1,7 @@
+import { previewCalendar } from './calendar-preview.query';
+import { readProjection } from './load-projection.query';
+import { readCalendar, readTrainingDay } from './training-context.query';
+import {readReviewPlan,readTrainingReview,type ReviewRequest} from './training-review.query';
 import { acquireHashtextAdvisoryXactLock } from '@/prisma/hashtext-advisory-lock';
 import { ActivityReadService } from '@/api/activity/activity-read.service';
 import { activityCalendarYmdInZone } from '../plan-link-calendar.util';
@@ -45,6 +49,49 @@ export class PlanQueryService {
     private readonly workoutTargetResolver?: PlanWorkoutTargetResolver,
     @Optional() private readonly activityRead?: ActivityReadService,
   ) {}
+
+  previewCalendar(
+    userId: string,
+    options: Parameters<typeof previewCalendar>[2],
+    tx: Prisma.TransactionClient,
+  ) {
+    return previewCalendar(tx, userId, options);
+  }
+
+  loadAlternatives(
+    userId: string,
+    options: Parameters<typeof readProjection>[2],
+    tx: Prisma.TransactionClient,
+  ) {
+    return readProjection(tx, userId, options);
+  }
+
+  trainingDay(
+    userId: string,
+    options: Parameters<typeof readTrainingDay>[2],
+    tx: Prisma.TransactionClient,
+  ) {
+    return readTrainingDay(tx, userId, options);
+  }
+
+  calendar(
+    userId: string,
+    options: Parameters<typeof readCalendar>[2],
+    tx: Prisma.TransactionClient,
+  ) {
+    return readCalendar(tx, userId, options);
+  }
+
+  reviewTraining(userId: string, options: ReviewRequest) {
+    return this.prisma.$transaction(
+      tx => readTrainingReview(tx, userId, options),
+      { isolationLevel: 'RepeatableRead' },
+    );
+  }
+
+  reviewPlan(userId: string, period: Parameters<typeof readReviewPlan>[2], sport?: SportType) {
+    return readReviewPlan(this.prisma, userId, period, sport);
+  }
 
   /** A dated share/export artifact, deliberately distinct from the finite v1 reusable template. */
   async windowSnapshot(

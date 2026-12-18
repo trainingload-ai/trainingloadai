@@ -672,4 +672,117 @@ describe('IntervalsIcuPlanSyncService (upload-only dual-track)', () => {
     expect(activeMappings[0].externalAthleteId).toBe('i99');
     expect(activeMappings[0].externalEventId).toBe('new-99');
   });
+
+  it('withdrawSingleWorkout removes only the target event, handles 404 idempotently, preserves local workout, and rejects remote-owned coach events', async () => {
+    const f = createFixture();
+    f.locals.set('w-single', f.makeLocal('w-single'));
+    f.mappings.set('map-local', {
+      id: 'map-local',
+      userId: 'user-1',
+      provider: 'intervals_icu',
+      connectionId: 'conn-1',
+      externalAthleteId: 'i42',
+      planWorkoutId: 'w-single',
+      externalEventId: 'evt-42',
+      origin: 'LOCAL',
+      syncState: 'SYNCED',
+      remoteDeletedAt: null,
+    });
+    f.remotes.set('evt-42', { id: 'evt-42', external_id: externalIdForIntervalsWorkout('w-single') });
+
+    const res = await f.service.withdrawSingleWorkout({
+      userId: 'user-1',
+      workoutId: 'w-single',
+      connectionId: 'conn-1',
+    });
+    expect(res).toEqual({
+      deleted: true,
+      alreadyAbsent: false,
+      remoteMissing: false,
+      externalEventId: 'evt-42',
+    });
+    expect(f.client.deleteEvent).toHaveBeenCalledTimes(1);
+    expect(f.client.listEvents).not.toHaveBeenCalled();
+    expect(f.locals.has('w-single')).toBe(true);
+    expect(f.mappings.get('map-local')?.syncState).toBe('REMOTE_DELETED');
+
+    // Remote 404 converges idempotently to withdrawn
+    f.mappings.set('map-404', {
+      id: 'map-404',
+      userId: 'user-1',
+      provider: 'intervals_icu',
+      connectionId: 'conn-1',
+      externalAthleteId: 'i42',
+      planWorkoutId: 'w-404',
+      externalEventId: 'evt-missing',
+      origin: 'LOCAL',
+      syncState: 'SYNCED',
+      remoteDeletedAt: null,
+    });
+    f.client.deleteEvent.mockRejectedValueOnce(new IntervalsIcuApiError(404, 'Not Found'));
+    const res404 = await f.service.withdrawSingleWorkout({
+      userId: 'user-1',
+      workoutId: 'w-404',
+      connectionId: 'conn-1',
+    });
+    expect(res404).toEqual({
+      deleted: true,
+      alreadyAbsent: false,
+      remoteMissing: true,
+      externalEventId: 'evt-missing',
+    });
+
+    // Remote-owned coach workout must be blocked
+    f.mappings.set('map-remote', {
+      id: 'map-remote',
+      userId: 'user-1',
+      provider: 'intervals_icu',
+      connectionId: 'conn-1',
+      externalAthleteId: 'i42',
+      planWorkoutId: 'w-coach',
+      externalEventId: 'evt-coach',
+      origin: 'REMOTE',
+      syncState: 'SYNCED',
+      remoteDeletedAt: null,
+    });
+    await expect(
+      f.service.withdrawSingleWorkout({
+        userId: 'user-1',
+        workoutId: 'w-coach',
+        connectionId: 'conn-1',
+      }),
+    ).rejects.toThrow('DELIVERY_POLICY_BLOCKED:REMOTE_OWNED');
+  });
+
+  it('reconcileSingleWorkoutStatus distinguishes found, absent, and unknown on probe failure', async () => {
+    const f = createFixture();
+    f.locals.set('w-probe', f.makeLocal('w-probe'));
+    f.remotes.set('evt-77', {
+      id: 'evt-77',
+      external_id: externalIdForIntervalsWorkout('w-probe'),
+    });
+
+    const found = await f.service.reconcileSingleWorkoutStatus({
+      userId: 'user-1',
+      workoutId: 'w-probe',
+      connectionId: 'conn-1',
+    });
+    expect(found).toEqual({ outcome: 'found', externalEventId: 'evt-77' });
+
+    f.remotes.clear();
+    const absent = await f.service.reconcileSingleWorkoutStatus({
+      userId: 'user-1',
+      workoutId: 'w-probe',
+      connectionId: 'conn-1',
+    });
+    expect(absent).toEqual({ outcome: 'absent', externalEventId: null });
+
+    f.client.listEvents.mockRejectedValueOnce(new Error('ETIMEDOUT'));
+    const unknown = await f.service.reconcileSingleWorkoutStatus({
+      userId: 'user-1',
+      workoutId: 'w-probe',
+      connectionId: 'conn-1',
+    });
+    expect(unknown).toEqual({ outcome: 'unknown', externalEventId: null });
+  });
 });

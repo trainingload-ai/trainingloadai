@@ -33,15 +33,15 @@ Trainingload.ai は OAuth 2.1 自動検出、PKCE S256、リフレッシュト�
 openid profile email offline_access profile:read activity:read training:read plan:read competition:read
 ```
 
-`health:read` は意図的に除外されています。日次健康サマリーを読み取らせたい場合のみ別途許可してください。
+OAuth 2.1 の自動ディスカバリーは対応する 11 個の MCP スコープすべてを通知しつつ、ブラウザの同意画面では機密読み取り（`health:read`、`memory:read`）と書き込み権限（`memory:propose`、`plan:propose`、`delivery:propose`）を既定でオフのままにします。`--scopes` なしで MCP URL のみを設定するクライアント（Antigravity、Gemini CLI/Web、ChatGPT Web、Claude、Cursor、VS Code、opencode など）は URL で接続するだけで、TrainingLoad.ai の同意画面からプリセットや個別スイッチを自由に選択できます。
 
 ## 接続後の共通確認チェック
 
-1. 機能カタログに **25 個の読み取り専用ツール**、**3 個のリソース**、**3 個のプロンプト**が並ぶことを確認します。`health:read` 未許可でも健康ツールは追加同意の入口として表示されます。
+1. 機能カタログでは付与されたスコープに応じて既定で最大 **23 個のツール**（未許可の健康・メモリ・書き込みツールは非表示）と、**6 個のリソース**、**5 個のプロンプト**が公開されます。
 2. 「Trainingload.ai を使って現在のトレーニング状態を要約し、使った日付とタイムゾーンを教えて」と質問します。
-3. トークン貼り付けを求められず、クライアントが `get_training_snapshot` を呼び出すことを確認します。
+3. トークン貼り付けを求められず、クライアントが `review_training` を呼び出すことを確認します。
 4. 回答が欠損値と 0 を区別し、Trainingload.ai ツールの呼び出しが表示されることを確認します。
-5. 期間比較の質問を送り、`compare_training_periods` を呼び出せることを確認します。
+5. 期間比較の質問を送り、`review_training` を呼び出せることを確認します。
 
 ## 取り消しと再接続
 

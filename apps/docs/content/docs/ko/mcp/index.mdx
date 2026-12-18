@@ -5,7 +5,7 @@ description: Trainingload.ai 계정을 ChatGPT, Codex, Claude, Cursor, VS Code, 
 
 # Trainingload.ai MCP
 
-Trainingload.ai MCP로 훈련 데이터를 ChatGPT, Codex, Claude 등 호환 AI 클라이언트에 연결하세요. 개별 운동 기록을 일일이 복사하지 않고도 최근 훈련 부하, 계획 이행률, 경기력 추세, 동기화 문제를 바로 물어볼 수 있습니다. MCP는 엄격한 읽기 전용이며 훈련 일정을 절대 수정하지 않습니다.
+Trainingload.ai MCP로 훈련 데이터를 ChatGPT, Codex, Claude 등 호환 AI 클라이언트에 연결하세요. 개별 운동 기록을 일일이 복사하지 않고도 최근 훈련 부하, 계획 이행률, 경기력 추세, 동기화 문제를 바로 물어볼 수 있습니다. 연결은 기본적으로 읽기 전용이며, 선택적 쓰기 권한은 동의 화면에서 직접 활성화하기 전까지 꺼져 있습니다.
 
 **서버 URL:** `https://api.trainingload.ai/mcp`
 
@@ -24,7 +24,7 @@ API 키는 필요하지 않습니다. 클라이언트가 Trainingload.ai OAuth �
 | 플랫폼 동기화가 왜 안 되나? | 서드파티 연동 및 동기화 상태 |
 | 일일 컨디션 지표에 변화가 있나? | 별도 동의로 승인된 일일 건강 요약 |
 
-모든 필드와 권한 범위는 [도구 레퍼런스](/ko/docs/mcp/tools)에서 확인하세요. 클라이언트는 지표 해석, 안전 경계, 반복 가능한 분석 워크플로를 위한 기본 내장 [리소스 및 프롬프트](/ko/docs/mcp/resources-and-prompts) 3종도 함께 탐색할 수 있습니다.
+모든 필드와 권한 범위는 [도구 레퍼런스](/ko/docs/mcp/tools)에서 확인하세요. 클라이언트는 지표 해석, 안전 경계, 반복 가능한 분석 워크플로를 위한 기본 내장 리소스 6종과 프롬프트 템플릿 5종([리소스 및 프롬프트](/ko/docs/mcp/resources-and-prompts))도 함께 탐색할 수 있습니다.
 
 ## 바로 해 볼 만한 질문
 
@@ -36,7 +36,7 @@ API 키는 필요하지 않습니다. 클라이언트가 Trainingload.ai OAuth �
 
 ## 연결 전 알아 둘 제한 사항
 
-- **읽기 전용:** 클라이언트는 활동, 계획, 대회, 프로필, 연동, 계정 설정을 수정할 수 없습니다.
+- **기본 읽기 전용:** 쓰기 권한은 기본적으로 꺼져 있습니다. 활성화하더라도 외부 AI가 생성한 운동(`origin=EXTERNAL_AI`)만 수정할 수 있으며, 사이트·서드파티 운동, 기록된 활동, 대회, 프로필, 연동 및 계정 설정은 읽기 전용으로 유지됩니다.
 - **본인 데이터 전용:** 클라이언트는 승인된 본인 계정의 기록만 조회할 수 있습니다.
 - **훈련 요약만 제공:** 도구는 정밀 GPS 경로, 원시 센서 스트림, 서드파티 자격 증명, 전체 FIT 파일을 절대 노출하지 않습니다.
 - **건강 권한 분리:** `health:read`는 기본 권한에서 제외되며 별도 동의가 필요합니다.
@@ -47,6 +47,6 @@ API 키는 필요하지 않습니다. 클라이언트가 Trainingload.ai OAuth �
 - [요청 한 건의 동작 흐름 보기](/ko/docs/mcp/how-it-works)
 - [바로 복사해 쓰는 프롬프트 사례](/ko/docs/mcp/use-cases)
 - [클라이언트 선택 및 연결하기](/ko/docs/mcp/connect)
-- [읽기 전용 도구 25종 전체 보기](/ko/docs/mcp/tools)
+- [MCP 도구 23종 전체 보기](/ko/docs/mcp/tools)
 - [내장 리소스 및 프롬프트 살펴보기](/ko/docs/mcp/resources-and-prompts)
 - [보안 및 개인정보 보호 경계 읽기](/ko/docs/mcp/security)

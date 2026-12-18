@@ -5,7 +5,7 @@ description: Securely connect your Trainingload.ai account to ChatGPT, Codex, Cl
 
 # Trainingload.ai MCP
 
-Connect your training data to ChatGPT, Codex, Claude, or another compatible AI client with Trainingload.ai MCP. Ask about recent training load, plan completion, performance trends, or sync issues without copying individual workouts by hand. MCP is strictly read-only and never modifies your training schedule.
+Connect your training data to ChatGPT, Codex, Claude, or another compatible AI client with Trainingload.ai MCP. Ask about recent training load, plan completion, performance trends, or sync issues without copying individual workouts by hand. Connections are read-only by default; optional write scopes are off until you explicitly enable them on the consent page.
 
 **Server URL:** `https://api.trainingload.ai/mcp`
 
@@ -24,7 +24,7 @@ No API key is required. The client opens Trainingload.ai OAuth so you can review
 | Why is a platform not syncing? | Third-party connection and sync status |
 | Has my daily wellness context changed? | Separately authorized daily health summary |
 
-See [Tool reference](/docs/mcp/tools) for every field and scope. Clients can also discover three built-in [resources and prompts](/docs/mcp/resources-and-prompts) for metric interpretation, safety boundaries, and repeatable analysis workflows.
+See [Tool reference](/docs/mcp/tools) for every field and scope. Clients can also discover 6 built-in resources and 5 prompt templates in [resources and prompts](/docs/mcp/resources-and-prompts) for metric interpretation, safety boundaries, and repeatable analysis workflows.
 
 ## Questions to try
 
@@ -36,7 +36,7 @@ When reading an answer, check its date range, referenced activities, and missing
 
 ## Limits to understand before connecting
 
-- **Read-only:** clients cannot change activities, plans, competitions, profiles, connections, or account settings.
+- **Read-only by default:** write scopes are opt-in and off by default. Even when enabled, external AI can only edit workouts it created (`origin=EXTERNAL_AI`); site and third-party workouts, recorded activities, competitions, profiles, connections, and account settings stay read-only.
 - **Your data only:** clients can query only records belonging to your authorized account.
 - **Training summaries only:** tools never expose precise GPS tracks, raw sensor streams, provider credentials, or complete FIT files.
 - **Separate health permission:** `health:read` is excluded by default and requires separate consent.
@@ -47,6 +47,6 @@ When reading an answer, check its date range, referenced activities, and missing
 - [See how one request works](/docs/mcp/how-it-works)
 - [Copy practical prompts](/docs/mcp/use-cases)
 - [Choose a client and connect](/docs/mcp/connect)
-- [Review all 25 read-only tools](/docs/mcp/tools)
+- [Review all 23 MCP tools](/docs/mcp/tools)
 - [Discover resources and prompts](/docs/mcp/resources-and-prompts)
 - [Read security and privacy boundaries](/docs/mcp/security)

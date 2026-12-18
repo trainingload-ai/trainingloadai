@@ -487,6 +487,7 @@ export class PlanProposalService {
         scheduledDateYmd: ymd(workout.scheduledDate),
         athleteTodayYmd: today,
         activeActivityLinkCount: workout.links.length,
+        workoutOrigin: workout.origin,
         pendingSupersessionYmd:
           plan.supersededBy?.status === 'SCHEDULED'
             ? ymd(plan.supersededBy.startDate)

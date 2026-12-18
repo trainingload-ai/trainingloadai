@@ -272,7 +272,7 @@ export const planCalendarEditTool: AiToolDef<
   isConcurrencySafe: false,
   cost: 'low',
   description:
-    'Stage, inspect, or withdraw edits on the shared calendar draft (`planId` auto-resolves; `EDIT` auto-initializes when `draftId`/`revision` are omitted and auto-validates to `READY` or `NEEDS_ATTENTION`, returning `loadPreview` and `loadGuardrailWarnings`). Use `edits[]` (`ADD`/`MOVE`/`UPDATE`/`DELETE`/`CANCEL_DRAFT_ITEM`) with `workoutId` (published) or `draftItemId` (pending ADD); use `operation` only for bulk range `MOVE`/`DELETE`/`POSTPONE`. No `CONFIRM` action (commits only via UI confirmation button).',
+    'Stage, inspect, or withdraw edits on the shared calendar draft (`planId` auto-resolves; `EDIT` auto-initializes when `draftId`/`revision` are omitted and auto-validates to `READY` or `NEEDS_ATTENTION`, returning `loadPreview` and `loadGuardrailWarnings`). Use `edits[]` (`ADD`/`MOVE`/`UPDATE`/`DELETE`/`CANCEL_DRAFT_ITEM`) with `workoutId` (published) or `draftItemId` (pending ADD); use `operation` only for bulk range `MOVE`/`DELETE`/`POSTPONE`. Workouts with `origin: "EXTERNAL_AI"` or `"THIRD_PARTY"` are read-only for the coach (never stage UPDATE/MOVE/DELETE for them). No `CONFIRM` action (commits only via UI confirmation button).',
   isEnabled: async (ctx) => hasSignedInUser(ctx) && Boolean(ctx.calendarDrafts),
   checkPermissions: requireSignedInUser,
   parameters: {

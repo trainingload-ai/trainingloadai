@@ -12,7 +12,13 @@ import {
 import { ResponseInterceptor } from '@/response.interceptor';
 import { RuntimeCapabilityService } from '@/runtime-capabilities/runtime-capability.service';
 import { publicStoragePath } from '@/storage/storage-path';
-import { isCorsOriginAllowed, parseOriginList } from './cors-origin';
+import type { CorsOptions } from '@nestjs/common/interfaces/external/cors-options.interface';
+import type { Request as ExpressRequest } from 'express';
+import {
+  parseOriginList,
+  resolveCorsOptionsForRequest,
+  stripCredentialsForWildcardCors,
+} from './cors-origin';
 import { CORS_ALLOWED_HEADERS } from './cors-options';
 import { desktopInternalCredentialMiddleware } from './desktop-internal-credential.middleware';
 import { createHttpCompressionMiddleware } from './http-compression.middleware';
@@ -48,39 +54,48 @@ export async function bootstrapApplication(
   applicationDuringBootstrap = app;
 
   app.disable('x-powered-by');
+  app.use((_request, response, next) => {
+    response.setHeader('X-Robots-Tag', 'noindex, nofollow');
+    const originalWriteHead = response.writeHead.bind(response);
+    response.writeHead = ((...args: Parameters<typeof response.writeHead>) => {
+      stripCredentialsForWildcardCors(response);
+      return originalWriteHead(...args);
+    }) as typeof response.writeHead;
+    next();
+  });
   app.use(desktopInternalCredentialMiddleware);
   app.use(createHttpCompressionMiddleware());
 
   const trustProxy = resolveTrustProxySetting(process.env);
   if (trustProxy !== false) app.set('trust proxy', trustProxy);
 
-  app.use((_request, response, next) => {
-    response.setHeader('X-Robots-Tag', 'noindex, nofollow');
-    next();
-  });
-
-  app.enableCors({
-    origin: (origin, callback) => {
-      if (!origin) return callback(null, true);
-
+  app.enableCors(
+    (
+      req: ExpressRequest,
+      callback: (error: Error | null, options: CorsOptions) => void,
+    ) => {
+      const originHeader = req.headers.origin;
+      const origin = Array.isArray(originHeader)
+        ? originHeader[0]
+        : originHeader;
       const domainBase = process.env.DOMAIN_BASE?.trim();
       const trustedOrigins = parseOriginList(process.env.TRUSTED_ORIGINS);
-      return callback(
+      const pathname = (req.originalUrl || req.url || req.path || '/').split(
+        '?',
+        1,
+      )[0];
+      callback(
         null,
-        isCorsOriginAllowed(origin, domainBase, trustedOrigins),
+        resolveCorsOptionsForRequest({
+          origin,
+          pathname,
+          domainBase,
+          trustedOrigins,
+          trustedAllowedHeaders: CORS_ALLOWED_HEADERS,
+        }),
       );
     },
-    exposedHeaders: [
-      'Content-Disposition',
-      'X-Custom-Header',
-      'WWW-Authenticate',
-      'Mcp-Session-Id',
-    ],
-    credentials: true,
-    methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS', 'PATCH'],
-    allowedHeaders: [...CORS_ALLOWED_HEADERS],
-    optionsSuccessStatus: 204,
-  });
+  );
 
   registerIntervalsIcuWebhookBodyParser(app);
   registerPersonalProviderBodyParser(app);

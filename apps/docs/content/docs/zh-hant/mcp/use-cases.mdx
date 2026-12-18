@@ -11,7 +11,7 @@ description: 可直接複製的訓練提問範本、預期工具呼叫路徑，�
 
 > 使用 Trainingload.ai 總結我截至今天的訓練狀態。對比最近 7 天與先前 7 天，說明負荷、狀態與接下來三次計畫課程，並將客觀資料與推論分開寫。
 
-預期路徑：`get_training_snapshot` → `get_training_readiness` → 必要時 `list_planned_workouts`。
+預期路徑：`review_training` → `get_training_day` → 必要時 `read_calendar`。
 
 回答應明確寫出截止日期（`asOf`）、時區、負荷變化、ATL/CTL/TSB 是否有資料，並說明準備度指標只是基於訓練負荷的參考訊號，不是醫學結論或「今天能否訓練」的指令。
 
@@ -19,37 +19,37 @@ description: 可直接複製的訓練提問範本、預期工具呼叫路徑，�
 
 > 對比 2026-09-01 至 2026-09-28 與 2026-10-01 至 2026-10-28 的訓練。依跑步、騎行、游泳拆分負荷，並只列出有資料支撐的變化。
 
-預期路徑：`compare_training_periods` + `get_training_breakdown`。
+預期路徑：`review_training`。
 
-如果經常做週期對比，可直接呼叫內建的 `compare-training-blocks` 提示詞範本。當訓練次數、時長或距離的變化與負荷走勢不一致時，用戶端可補充呼叫 `get_activity_statistics`；想分析訓練頻率、連續訓練天數或每日負荷波動時，可呼叫 `get_training_consistency`。
+如果經常做週期對比，可直接呼叫內建的 `weekly-training-review` 提示詞範本。當訓練次數、時長或距離的變化與負荷走勢不一致時，用戶端可補充呼叫 `review_training`；想分析訓練頻率、連續訓練天數或每日負荷波動時，可呼叫 `review_training`。
 
 ## 檢視一次已完成活動
 
 > 顯示這次活動的區間分布以及計圈與分段摘要。只依據已儲存的統計欄位判斷配速或強度是否均勻，不要請求原始軌跡或感測器資料流。
 
-預期路徑：`get_activity` → `get_activity_zones` + `get_activity_splits`。
+預期路徑：`find_activities` → `inspect_activity`。
 
 ## 體能趨勢與個人最佳
 
 > 查看今年跑步最大攝氧量（VO2 Max）估算趨勢、目前訓練區間，以及 5 km 與 10 km 的最佳表現。不要把模型估算值寫成實驗室實測結果。
 
-預期路徑：`get_fitness_trends` + `get_training_zones` + `get_personal_bests`。
+預期路徑：`get_athlete_profile` + `get_fitness_trends` + `get_personal_bests`。
 
 ## 計畫執行情況
 
 > 總結過去 8 週的計畫執行情況：已完成、已跳過與仍待完成的課程各有多少；再列出下一週的課程，並說明完成率的分母口徑。
 
-預期路徑：`get_plan_adherence` + `list_planned_workouts`。
+預期路徑：`review_training` + `read_calendar`。
 
-`get_plan_adherence` 依課程實際狀態統計完成率，而不是猜測某次活動是否對應哪節計畫課。只有標記為已完成（`DONE`）的課程才計入完成數；所選區間內尚未到達的待完成課程（`PLANNED`）仍保留在分母中。
+`review_training` 依課程實際狀態統計完成率，而不是猜測某次活動是否對應哪節計畫課。只有標記為已完成（`DONE`）的課程才計入完成數；所選區間內尚未到達的待完成課程（`PLANNED`）仍保留在分母中。
 
-查詢你的持續主訓練計畫時，用戶端會先用 `list_training_plans` 取得計畫識別，再呼叫 `get_plan_summary` 查看所選時間視窗內的完成率、計畫與實際負荷對比、每週進度與項目構成（僅彙總該視窗內的課程，而非歷史累計）。在支援互動式計畫預覽的用戶端中，預覽草稿會與你的正式日曆保持隔離，只有在你明確確認儲存後才會寫入帳號。
+查詢你的持續主訓練計畫時，用戶端會先用 `read_calendar` 取得計畫識別，再呼叫 `review_training` 查看所選時間視窗內的完成率、計畫與實際負荷對比、每週進度與項目構成（僅彙總該視窗內的課程，而非歷史累計）。在支援互動式計畫預覽的用戶端中，預覽草稿會與你的正式日曆保持隔離，只有在你明確確認儲存後才會寫入帳號。
 
 ## 賽前準備檢查
 
 > 找出我下一場比賽，並結合相關訓練計畫、近期負荷與狀態訊號以及接下來的課程檢查準備情況。把缺少的資料寫清楚，不要把準備度指標說成醫療評估或「可以安全完賽」的結論。
 
-預期路徑：`list_competitions` → `get_competition` → `list_training_plans` / `get_plan_summary` → `get_training_readiness` → `list_planned_workouts`。
+預期路徑：`read_calendar` + `get_athlete_profile` + `review_training`。
 
 支援 MCP 提示詞範本的用戶端可直接選擇 `race-preparation-check`，不必手動複製整段問題。
 
@@ -57,7 +57,7 @@ description: 可直接複製的訓練提問範本、預期工具呼叫路徑，�
 
 > 檢查我的 Strava 連線。告訴我已完成活動的匯入與匯出是否可用、是否開啟自動同步、最近有沒有同步錯誤；不要展示帳號 ID 或原始報錯細節。
 
-預期路徑：`get_integration_status`。
+預期路徑：`get_connection_status`。
 
 ## 每日健康背景（需單獨授權）
 

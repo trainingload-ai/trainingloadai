@@ -19,7 +19,7 @@ Trainingload.ai MCP es un servicio remoto Streamable HTTP alojado junto a la API
 
 ## Por qué van primero las herramientas agregadas
 
-Las preguntas amplias deben empezar por `get_training_snapshot`. Reúne carga reciente, ATL/CTL/TSB actuales, actividades recientes y próximas sesiones bajo una misma zona horaria y fecha `asOf`. El cliente solo debe llamar a herramientas más específicas cuando necesite una serie histórica más larga, una comparación de dos periodos o el detalle de una actividad concreta.
+Las preguntas amplias deben empezar por `review_training`. Reúne carga reciente, ATL/CTL/TSB actuales, actividades recientes y próximas sesiones bajo una misma zona horaria y fecha `asOf`. El cliente solo debe llamar a herramientas más específicas cuando necesite una serie histórica más larga, una comparación de dos periodos o el detalle de una actividad concreta.
 
 Esto reduce idas y vueltas y evita mezclar cifras calculadas con límites de fecha diferentes.
 

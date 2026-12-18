@@ -5,7 +5,7 @@ description: Conecte com segurança sua conta Trainingload.ai ao ChatGPT, Codex,
 
 # Trainingload.ai MCP
 
-Conecte seus dados de treino ao ChatGPT, Codex, Claude ou outro cliente de IA compatível com o Trainingload.ai MCP. Pergunte sobre carga recente, execução do plano, tendências de desempenho ou problemas de sincronização sem copiar treinos manualmente. O MCP é estritamente somente leitura e nunca altera sua agenda de treinos.
+Conecte seus dados de treino ao ChatGPT, Codex, Claude ou outro cliente de IA compatível com o Trainingload.ai MCP. Pergunte sobre carga recente, execução do plano, tendências de desempenho ou problemas de sincronização sem copiar treinos manualmente. As conexões são somente leitura por padrão; os escopos opcionais de escrita permanecem desativados até você habilitá-los explicitamente na tela de consentimento.
 
 **URL do servidor:** `https://api.trainingload.ai/mcp`
 
@@ -24,7 +24,7 @@ Nenhuma chave de API é necessária. O cliente abre o OAuth do Trainingload.ai p
 | Por que uma plataforma não está sincronizando? | Status das conexões e sincronizações de terceiros |
 | Meu contexto diário de bem-estar mudou? | Resumo diário de saúde autorizado separadamente |
 
-Consulte a [Referência de ferramentas](/pt-BR/docs/mcp/tools) para cada campo e escopo. Os clientes também podem descobrir três [recursos e prompts](/pt-BR/docs/mcp/resources-and-prompts) integrados para interpretação de métricas, limites de segurança e fluxos de análise repetíveis.
+Consulte a [Referência de ferramentas](/pt-BR/docs/mcp/tools) para cada campo e escopo. Os clientes também podem descobrir 6 recursos e 5 modelos de prompts integrados em [recursos e prompts](/pt-BR/docs/mcp/resources-and-prompts) para interpretação de métricas, limites de segurança e fluxos de análise repetíveis.
 
 ## Perguntas para testar
 
@@ -36,7 +36,7 @@ Ao ler uma resposta, verifique o período usado, as atividades citadas e os dado
 
 ## Limites para entender antes de conectar
 
-- **Somente leitura:** clientes não podem alterar atividades, planos, competições, perfis, conexões ou configurações da conta.
+- **Somente leitura por padrão:** permissões de escrita vêm desativadas. Mesmo quando ativadas, a IA externa só pode editar treinos criados por IA externa (`origin=EXTERNAL_AI`); treinos do site e de terceiros, atividades registradas, competições, perfis, conexões e configurações seguem somente leitura.
 - **Apenas seus dados:** clientes só podem consultar registros da conta que você autorizou.
 - **Apenas resumos de treino:** as ferramentas nunca expõem trajetos GPS precisos, fluxos brutos de sensores, credenciais de terceiros ou arquivos FIT completos.
 - **Permissão de saúde separada:** `health:read` fica desativado por padrão e exige consentimento separado.
@@ -47,6 +47,6 @@ Ao ler uma resposta, verifique o período usado, as atividades citadas e os dado
 - [Veja como funciona uma solicitação](/pt-BR/docs/mcp/how-it-works)
 - [Copie prompts práticos](/pt-BR/docs/mcp/use-cases)
 - [Escolha um cliente e conecte](/pt-BR/docs/mcp/connect)
-- [Veja todas as 25 ferramentas somente leitura](/pt-BR/docs/mcp/tools)
+- [Veja todas as 23 ferramentas MCP](/pt-BR/docs/mcp/tools)
 - [Explore recursos e prompts](/pt-BR/docs/mcp/resources-and-prompts)
 - [Leia os limites de segurança e privacidade](/pt-BR/docs/mcp/security)

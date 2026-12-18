@@ -4170,6 +4170,12 @@
       "askCoach": "Ask AI",
       "cancelSelection": "Cancel selection",
       "dayMenuTrigger": "Add to {date}"
+    },
+    "workoutOrigin": {
+      "externalAi": "External AI",
+      "thirdParty": "Third-party",
+      "externalAiReadOnlyHint": "Created by External AI · View and delete only in Trainingload.ai",
+      "thirdPartyReadOnlyHint": "Synced from a third-party platform · View and delete only in Trainingload.ai"
     }
   },
   "NewUserDialog": {

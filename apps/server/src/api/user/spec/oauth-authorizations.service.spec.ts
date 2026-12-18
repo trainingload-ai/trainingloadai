@@ -5,7 +5,6 @@ import { OAuthAuthorizationsService } from '../oauth-authorizations.service';
 function createService() {
   const tx = {
     oauthConsent: {
-      count: jest.fn<() => Promise<number>>(),
       deleteMany: jest.fn<() => Promise<unknown>>(),
     },
     oauthAccessToken: { deleteMany: jest.fn<() => Promise<unknown>>() },
@@ -14,7 +13,13 @@ function createService() {
   const prisma = {
     oauthConsent: { findMany: jest.fn<() => Promise<unknown[]>>() },
     mcpCapabilityAudit: {
-      findMany: jest.fn<() => Promise<unknown[]>>().mockResolvedValue([]),
+      findMany: jest
+        .fn<
+          (args: {
+            where: { clientFingerprint: { in: string[] } };
+          }) => Promise<unknown[]>
+        >()
+        .mockResolvedValue([]),
     },
     $transaction: jest.fn(async (callback: (client: typeof tx) => unknown) =>
       callback(tx),
@@ -67,6 +72,67 @@ describe('OAuthAuthorizationsService', () => {
     });
   });
 
+  it('shows only usage since the current consent, including before a scope change', async () => {
+    const { service, prisma } = createService();
+    const createdAt = new Date('2026-12-15T14:30:00Z');
+    const updatedAt = new Date('2026-12-15T14:34:00Z');
+    prisma.oauthConsent.findMany.mockResolvedValue(
+      ['reconnected', 'reduced', 'at-boundary'].map((clientId) => ({
+        clientId,
+        scopes: ['activity:read'],
+        createdAt,
+        updatedAt,
+        client: { name: 'Google', accessTokens: [], refreshTokens: [] },
+      })),
+    );
+    prisma.mcpCapabilityAudit.findMany.mockImplementation(async ({ where }) => {
+      const [old, reduced, boundary] = where.clientFingerprint.in;
+      return [
+        {
+          clientFingerprint: old,
+          occurredAt: new Date('2026-12-15T12:46:00Z'),
+        },
+        {
+          clientFingerprint: reduced,
+          occurredAt: new Date('2026-12-15T14:32:00Z'),
+        },
+        { clientFingerprint: boundary, occurredAt: createdAt },
+      ];
+    });
+
+    expect((await service.list('user-1')).authorizations).toMatchObject([
+      { clientId: 'reconnected', lastMcpUsedAt: null },
+      { clientId: 'reduced', lastMcpUsedAt: '2026-12-15T14:32:00.000Z' },
+      { clientId: 'at-boundary', lastMcpUsedAt: '2026-12-15T14:30:00.000Z' },
+    ]);
+  });
+
+  it('does not mix API credentials into a resource-specific consent', async () => {
+    const { service, prisma } = createService();
+    const now = new Date();
+    const expiresAt = new Date(now.getTime() + 60_000);
+    const base = {
+      createdAt: now,
+      updatedAt: now,
+      scopes: ['activity:read'],
+      client: {
+        name: 'Codex',
+        uri: null,
+        icon: null,
+        accessTokens: [{ resources: ['https://api.example/oauth'], expiresAt }],
+        refreshTokens: [],
+      },
+    };
+    prisma.oauthConsent.findMany.mockResolvedValue([
+      { ...base, clientId: 'one', resources: ['https://api.example/mcp'] },
+      { ...base, clientId: 'two', resources: ['https://api.example/oauth'] },
+    ]);
+    expect((await service.list('user-1')).authorizations).toMatchObject([
+      { clientId: 'one', isMcpClient: true, active: false, renewable: false },
+      { clientId: 'two', isMcpClient: false, active: true, renewable: false },
+    ]);
+  });
+
   it('does not label generic OAuth grants with MCP usage metadata', async () => {
     const { service, prisma } = createService();
     prisma.oauthConsent.findMany.mockResolvedValue([
@@ -99,7 +165,7 @@ describe('OAuthAuthorizationsService', () => {
 
   it('revokes access, refresh, and consent records in one transaction', async () => {
     const { service, tx } = createService();
-    tx.oauthConsent.count.mockResolvedValue(1);
+    tx.oauthConsent.deleteMany.mockResolvedValue({ count: 1 });
 
     await expect(service.revoke('user-1', 'codex-client')).resolves.toEqual({
       revoked: true,
@@ -117,7 +183,7 @@ describe('OAuthAuthorizationsService', () => {
 
   it('does not reveal whether another user authorized the client', async () => {
     const { service, tx } = createService();
-    tx.oauthConsent.count.mockResolvedValue(0);
+    tx.oauthConsent.deleteMany.mockResolvedValue({ count: 0 });
     await expect(
       service.revoke('user-1', 'other-client'),
     ).rejects.toBeInstanceOf(NotFoundException);

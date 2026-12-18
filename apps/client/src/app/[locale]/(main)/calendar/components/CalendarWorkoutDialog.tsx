@@ -21,6 +21,7 @@ import { useTranslations } from "next-intl";
 import { previewMetricsFromStructure } from "@shared/plan-share";
 import type { Activity } from "@/api/activities";
 import type { PlanWorkout } from "@/api/plans";
+import { isReadOnlyWorkoutOrigin } from "./calendar-move-model";
 import type { ParsedPlan } from "@/api/workout";
 import { useCoachPanel } from "@/components/coach-panel/CoachPanelProvider";
 import { Button } from "@/components/ui/button";
@@ -852,13 +853,19 @@ export function CalendarWorkoutDialog({
                   editing={editing}
                   reserveCloseSpace={!isDesktopFloating}
                   hasExternalFooter={Boolean(footer)}
-                  canEditOverride={canEditOverride}
+                  canEditOverride={
+                    isReadOnlyWorkoutOrigin(workout) ? false : canEditOverride
+                  }
                   canDeleteOverride={canDeleteOverride}
-                  onEditWorkout={() => setEditing(!editing)}
+                  onEditWorkout={() => {
+                    if (!isReadOnlyWorkoutOrigin(workout)) setEditing(!editing);
+                  }}
                   onDeleteWorkout={onDeleteWorkout}
                   confirmDelete={confirmDelete}
                   hideDelete={hideDelete}
-                  onMoveWorkout={onMoveWorkout}
+                  onMoveWorkout={
+                    isReadOnlyWorkoutOrigin(workout) ? undefined : onMoveWorkout
+                  }
                   onUndoWorkout={onUndoWorkout}
                   undoLabel={undoLabel}
                   undoAriaLabel={undoAriaLabel}

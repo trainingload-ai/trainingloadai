@@ -727,4 +727,57 @@ describe('PlanWorkoutExternalSyncService', () => {
     });
     expect(res.providers[0]?.status).toBe('FAILED');
   });
+
+  it('blocks in-app sync and marks canSync=false for EXTERNAL_AI and THIRD_PARTY workouts', async () => {
+    for (const origin of ['EXTERNAL_AI', 'THIRD_PARTY'] as const) {
+      const { service, dispatcher } = makeHarness({
+        workout: {
+          id: 'w-ext',
+          userId: 'u-1',
+          origin,
+          status: 'PLANNED',
+          sportType: 'RUN',
+          sportDefinitionCode: 'RUNNING',
+          subSportType: null,
+          scheduledDate: new Date('2026-11-05T00:00:00.000Z'),
+          movedFromWorkoutId: null,
+          links: [],
+        },
+        connections: [
+          {
+            id: 'conn-intervals',
+            userId: 'u-1',
+            provider: 'intervals_icu',
+            region: '',
+            status: 'ACTIVE',
+            externalAthleteId: 'i42',
+            lastError: null,
+            metadata: {},
+          },
+        ],
+        mappings: [],
+      });
+      const syncSingleWorkout = jest.fn(async () => ({ enabled: true }));
+      dispatcher.registerAdapter({
+        provider: 'intervals_icu',
+        syncSingleWorkout: syncSingleWorkout as any,
+      });
+
+      const status = await service.getExternalSyncStatus('u-1', 'w-ext', {
+        now: NOW_SHANGHAI_NOV_4,
+      });
+      expect(status.providers[0]).toMatchObject({
+        provider: 'intervals_icu',
+        canSync: false,
+        errorCode: 'WORKOUT_READ_ONLY_ORIGIN',
+      });
+
+      await expect(
+        service.syncWorkoutToProvider('u-1', 'w-ext', 'intervals_icu', {
+          now: NOW_SHANGHAI_NOV_4,
+        }),
+      ).rejects.toThrow(BadRequestException);
+      expect(syncSingleWorkout).not.toHaveBeenCalled();
+    }
+  });
 });

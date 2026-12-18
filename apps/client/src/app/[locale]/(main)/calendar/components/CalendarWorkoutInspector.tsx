@@ -47,7 +47,7 @@ import {
 import { formatLoadWithUnit } from "@/lib/metric-display";
 import { cn } from "@/lib/utils";
 import { usePcViewport } from "@/hooks/use-mobile";
-import { calendarToday } from "./calendar-move-model";
+import { calendarToday, isReadOnlyWorkoutOrigin } from "./calendar-move-model";
 import { CalendarWorkoutComparison } from "./CalendarWorkoutComparison";
 import { CalendarWorkoutExternalSyncIcons } from "./CalendarWorkoutExternalSyncIcons";
 import {
@@ -251,12 +251,14 @@ export function CalendarWorkoutInspector({
     resolvedWorkout.scheduledDate.slice(0, 10) <
       (resolvedWorkout.calendarTodayYmd ?? calendarToday()),
   );
+  const isReadOnlyOrigin = isReadOnlyWorkoutOrigin(resolvedWorkout);
   const canDelete =
     canDeleteOverride !== undefined
       ? canDeleteOverride
       : !readOnly && !historical && commands.capabilities.delete;
-  const canEdit =
-    canEditOverride !== undefined
+  const canEdit = isReadOnlyOrigin
+    ? false
+    : canEditOverride !== undefined
       ? canEditOverride
       : !readOnly &&
         !historical &&
@@ -500,11 +502,33 @@ export function CalendarWorkoutInspector({
                         }).format(dayjs(workout.scheduledDate).toDate())}`
                       : ""}
                   </p>
+                  {isReadOnlyOrigin ? (
+                    <span
+                      data-workout-origin={resolvedWorkout.origin}
+                      className="inline-flex shrink-0 items-center rounded-badge bg-muted px-2 py-0 text-caption font-medium text-muted-foreground"
+                    >
+                      {resolvedWorkout.origin === "EXTERNAL_AI"
+                        ? t("workoutOrigin.externalAi")
+                        : t("workoutOrigin.thirdParty")}
+                    </span>
+                  ) : null}
                   {fetchPublishedDetails ? (
                     <CalendarWorkoutExternalSyncIcons workoutId={workout.id} />
                   ) : null}
                 </div>
               </div>
+            </div>
+          ) : null}
+
+          {isReadOnlyOrigin ? (
+            <div
+              role="note"
+              data-workout-origin-readonly="true"
+              className="rounded-control bg-muted px-3 py-2 text-caption text-muted-foreground"
+            >
+              {resolvedWorkout.origin === "EXTERNAL_AI"
+                ? t("workoutOrigin.externalAiReadOnlyHint")
+                : t("workoutOrigin.thirdPartyReadOnlyHint")}
             </div>
           ) : null}
 
@@ -821,7 +845,7 @@ export function CalendarWorkoutInspector({
           </div>
 
           <div className="flex min-w-0 shrink-0 items-center gap-1">
-            {onMoveWorkout && !readOnly ? (
+            {onMoveWorkout && !readOnly && !isReadOnlyOrigin ? (
               <Button
                 variant="ghost"
                 size="icon-sm"
@@ -832,27 +856,29 @@ export function CalendarWorkoutInspector({
                 <HugeIcon icon={ArrowLeftRightIcon} className="size-3.5" aria-hidden="true" />
               </Button>
             ) : null}
-            <Button
-              type="button"
-              variant="secondary"
-              size="sm"
-              ref={editTrigger}
-              aria-expanded={
-                controlledEditing !== undefined
-                  ? controlledEditing
-                  : desktop
-                    ? inlineEditing
-                    : undefined
-              }
-              aria-controls={inlineEditing ? editorId : undefined}
-              disabled={!canEdit}
-              onClick={() => changeEditorOpen(true)}
-              className="shrink-0 gap-1 whitespace-nowrap px-2 text-caption dark:bg-muted dark:text-foreground dark:hover:bg-surface-pressed"
-            >
-              <HugeIcon icon={PencilEdit02Icon} className="size-3" />
-              <span>{zh ? "手动编辑" : "Edit"}</span>
-            </Button>
-            {detailHost.showAskCoach ? (
+            {!isReadOnlyOrigin ? (
+              <Button
+                type="button"
+                variant="secondary"
+                size="sm"
+                ref={editTrigger}
+                aria-expanded={
+                  controlledEditing !== undefined
+                    ? controlledEditing
+                    : desktop
+                      ? inlineEditing
+                      : undefined
+                }
+                aria-controls={inlineEditing ? editorId : undefined}
+                disabled={!canEdit}
+                onClick={() => changeEditorOpen(true)}
+                className="shrink-0 gap-1 whitespace-nowrap px-2 text-caption dark:bg-muted dark:text-foreground dark:hover:bg-surface-pressed"
+              >
+                <HugeIcon icon={PencilEdit02Icon} className="size-3" />
+                <span>{zh ? "手动编辑" : "Edit"}</span>
+              </Button>
+            ) : null}
+            {detailHost.showAskCoach && !isReadOnlyOrigin ? (
               <Button
                 type="button"
                 variant="brand"

@@ -124,4 +124,103 @@ describe('workoutImmutabilityReason', () => {
       'HISTORY',
     );
   });
+
+  it('enforces symmetric workout origin ownership across TRAININGLOADAI and EXTERNAL_AI callers', () => {
+    const policy = new PlanWorkoutMutabilityPolicy();
+    // EXTERNAL_AI caller: read-only on TRAININGLOADAI and THIRD_PARTY (all mutations including DELETE)
+    expect(
+      policy.reason(
+        {
+          ...mutableBase,
+          workoutOrigin: 'TRAININGLOADAI',
+          actorOrigin: 'EXTERNAL_AI',
+        },
+        'PRESCRIPTION',
+      ),
+    ).toBe('WORKOUT_READ_ONLY_ORIGIN');
+    expect(
+      policy.reason(
+        {
+          ...mutableBase,
+          workoutOrigin: 'TRAININGLOADAI',
+          actorOrigin: 'EXTERNAL_AI',
+        },
+        'DELETE',
+      ),
+    ).toBe('WORKOUT_READ_ONLY_ORIGIN');
+    expect(
+      policy.reason(
+        {
+          ...mutableBase,
+          workoutOrigin: 'THIRD_PARTY',
+          actorOrigin: 'EXTERNAL_AI',
+        },
+        'DELETE',
+      ),
+    ).toBe('WORKOUT_READ_ONLY_ORIGIN');
+    expect(
+      policy.reason(
+        {
+          ...mutableBase,
+          workoutOrigin: 'EXTERNAL_AI',
+          actorOrigin: 'EXTERNAL_AI',
+        },
+        'PRESCRIPTION',
+      ),
+    ).toBeNull();
+    expect(
+      policy.reason(
+        {
+          ...mutableBase,
+          workoutOrigin: 'EXTERNAL_AI',
+          actorOrigin: 'EXTERNAL_AI',
+        },
+        'DELETE',
+      ),
+    ).toBeNull();
+
+    // Internal TRAININGLOADAI caller (Web/Mobile): read + delete ONLY on EXTERNAL_AI & THIRD_PARTY
+    for (const origin of ['EXTERNAL_AI', 'THIRD_PARTY'] as const) {
+      expect(
+        policy.reason(
+          {
+            ...mutableBase,
+            workoutOrigin: origin,
+            actorOrigin: 'TRAININGLOADAI',
+          },
+          'PRESCRIPTION',
+        ),
+      ).toBe('WORKOUT_READ_ONLY_ORIGIN');
+      expect(
+        policy.reason(
+          {
+            ...mutableBase,
+            workoutOrigin: origin,
+            actorOrigin: 'TRAININGLOADAI',
+          },
+          'SCHEDULE',
+        ),
+      ).toBe('WORKOUT_READ_ONLY_ORIGIN');
+      expect(
+        policy.reason(
+          {
+            ...mutableBase,
+            workoutOrigin: origin,
+            actorOrigin: 'TRAININGLOADAI',
+          },
+          'STATUS',
+        ),
+      ).toBe('WORKOUT_READ_ONLY_ORIGIN');
+      expect(
+        policy.reason(
+          {
+            ...mutableBase,
+            workoutOrigin: origin,
+            actorOrigin: 'TRAININGLOADAI',
+          },
+          'DELETE',
+        ),
+      ).toBeNull();
+    }
+  });
 });

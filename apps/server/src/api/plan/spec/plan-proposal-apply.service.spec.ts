@@ -22,17 +22,29 @@ function createService(
     getPreferredTimezone: jest.fn(async () => 'UTC'),
     ...(overrides.users ?? {}),
   };
+  const coachContext = {
+    ensureContext: jest.fn(async () => undefined),
+    appendEvent: jest.fn(async () => undefined),
+    supersedeContext: jest.fn(async () => undefined),
+  };
+  const loads = {
+    applyForPlan: jest.fn(async () => undefined),
+  };
+  const calendarValidation = {
+    assertCandidate: jest.fn(async () => undefined),
+    assertStored: jest.fn(async () => undefined),
+  };
   const service = new PlanProposalApplyService(
     planService as never,
     (overrides.plans ?? {}) as never,
     (overrides.workouts ?? {}) as never,
     proposals as never,
-    {} as never,
+    coachContext as never,
     users as never,
     (overrides.prescriptions ?? {}) as never,
+    loads as never,
     {} as never,
-    {} as never,
-    {} as never,
+    calendarValidation as never,
   );
   const tx = { $executeRawUnsafe: jest.fn(async () => 1) };
   return { service, planService, proposals, tx };
@@ -399,5 +411,66 @@ describe('PlanProposalApplyService preview guards', () => {
 
     expect(planService.createPlan).not.toHaveBeenCalled();
     expect(proposals.updateMany).not.toHaveBeenCalled();
+  });
+
+  it('scopes supersession external-mapping deletion strictly to TRAININGLOADAI-origin workouts', async () => {
+    const plans = {
+      findUnique: jest.fn(async () => ({
+        id: 'plan-1',
+        userId: 'user-1',
+        status: 'ACTIVE',
+        supersededBy: null,
+        generationMetadata: null,
+        workouts: [],
+      })),
+      findFirst: jest.fn(async () => null),
+      update: jest.fn(async () => ({})),
+    };
+    const workouts = {
+      findMany: jest.fn(async () => []),
+      update: jest.fn(async () => ({})),
+      updateExternalMappings: jest.fn(async () => ({ count: 0 })),
+    };
+    const { service, planService, proposals, tx } = createService(
+      {
+        ...basePreview,
+        proposal: {
+          mode: 'SUPERSEDE',
+          sourcePlanId: 'plan-1',
+          sourceWorkouts: [],
+          expectedReplacementZones: [],
+          effectiveFrom: '2099-10-08',
+          activationTimezone: 'UTC',
+          rationale: 'Replace with fresh block while keeping external-origin mappings untouched.',
+          plan: { title: 'Next plan', periodWeeks: 1, workouts: [] },
+        },
+      },
+      { plans, workouts },
+    );
+    planService.createPlan.mockResolvedValue({
+      plan: { id: 'plan-2', generationMetadata: null },
+    } as never);
+    proposals.updateMany.mockResolvedValue({ count: 1 } as never);
+
+    await service.apply({
+      userId: 'user-1',
+      decisionId: 'decision-1',
+      branchId: 'branch-1',
+      contextPlanId: 'plan-1',
+      previewId: 'preview-1',
+      tx: tx as never,
+    });
+
+    expect(workouts.updateExternalMappings).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({
+          planWorkout: expect.objectContaining({
+            planId: 'plan-1',
+            origin: 'TRAININGLOADAI',
+          }),
+        }),
+      }),
+      tx,
+    );
   });
 });

@@ -1,5 +1,9 @@
 import { normalizeSportFamily } from '@/sports/sport-catalog.types';
 import { planScheduleInvalid, readPlanScheduleIssues } from './plan-schedule-error';
+import {
+  workoutOriginReadOnlyReason,
+  type WorkoutOrigin,
+} from './plan-workout-mutability.policy';
 import { findConsumedTemplatePlan } from '@/api/plan-template/persistence/plan-template-preview.repository';
 import type { WorkoutStructure } from '@shared/workout-structure';
 import {
@@ -29,7 +33,11 @@ import {
 import { CalendarAdjustmentSyncWorker } from './calendar-adjustment-sync.worker';
 import { PlanLoadEstimatorService } from './plan-load-estimator.service';
 import { createHash, randomUUID } from 'node:crypto';
-import { Prisma, type PlanProposalPreview } from '@prisma/client';
+import {
+  type CalendarDayMarkerType,
+  Prisma,
+  type PlanProposalPreview,
+} from '@prisma/client';
 import { PrismaService } from '@/prisma/prisma.service';
 import { withSerializableRetry } from '@/prisma/prisma-transaction-errors';
 import { acquireHashtextAdvisoryXactLock } from '@/prisma/hashtext-advisory-lock';
@@ -80,7 +88,7 @@ import { activityCalendarYmdInZone } from '../plan-link-calendar.util';
 import { BusinessException } from '@/filters/business-exception/business.exception';
 import { BUSINESS_ERROR_CODE } from '@/filters/business-exception/business-exception.error.codes';
 import { PlanCalendarValidationService } from './plan-calendar-validation.service';
-import { workoutImmutabilityReason } from './plan-workout-mutability.policy';
+import { calendarWorkoutProtection, workoutImmutabilityReason } from './plan-workout-mutability.policy';
 import type { UpdatePlanDto } from '../dto/update-plan.dto';
 import type { ReviseCalendarAdjustmentDto, SaveCalendarAdjustmentDto, RebaseCalendarAdjustmentDto } from '../dto/apply-calendar-edits.dto';
 import type { CalendarWorkingDraft } from '@shared/plan-calendar-draft';
@@ -139,6 +147,47 @@ type CalendarMoveIntent = PlanCalendarMoveInput & {
 };
 type CalendarMoveOrigin = { workoutId: string; from: string; to: string };
 type CalendarEdit = SaveCalendarAdjustmentDto['edits'][number] & { plannedSessionRpe?: number };
+export type ApprovedCalendarMarkerEdit = {
+  date: string;
+  expectedType: CalendarDayMarkerType | null;
+  nextType: CalendarDayMarkerType | null;
+  note?: string | null;
+};
+export type ApprovedCalendarEdit = CalendarEdit;
+export type ApplyApprovedCalendarEditsInput = {
+  adjustmentId: string;
+  workoutEdits: ApprovedCalendarEdit[];
+  markerEdits?: ApprovedCalendarMarkerEdit[];
+  expectedToday?: string;
+  expectedTimezone?: string;
+  actorOrigin?: WorkoutOrigin;
+  validateBeforeApply?: (context: {
+    planId: string | null;
+    today: string;
+    timezone: string;
+  }) => Promise<void>;
+};
+export type ApplyApprovedCalendarEditsResult = {
+  planId: string | null;
+  timezone: string;
+  today: string;
+  changedWorkoutCount: number;
+  addedWorkoutCount: number;
+  deletedWorkoutCount: number;
+  identityMap: Array<{
+    sourceWorkoutId: string | null;
+    candidateKey: string | null;
+    workoutId: string;
+    scheduledDate: string;
+    revision: number;
+  }>;
+  markerChanges: Array<{
+    date: string;
+    beforeType: CalendarDayMarkerType | null;
+    afterType: CalendarDayMarkerType | null;
+    markerId: string | null;
+  }>;
+};
 type CalendarAdjustmentIntent = {
   planId: string;
   adjustment: {
@@ -1823,7 +1872,7 @@ export class PlanStartService {
         id: { in: edits.flatMap((edit) => edit.workoutId ? [edit.workoutId] : []) },
       },
       select: {
-        id: true, revision: true, status: true, scheduledDate: true,
+        id: true, revision: true, origin: true, status: true, scheduledDate: true,
         _count: { select: { links: { where: { unlinkedAt: null } } } },
       },
     });
@@ -1841,6 +1890,7 @@ export class PlanStartService {
           : row && workoutImmutabilityReason({
             planStatus: plan.status, workoutStatus: row.status, scheduledDateYmd: ymd(row.scheduledDate),
             athleteTodayYmd: today, activeActivityLinkCount: row._count.links,
+            workoutOrigin: row.origin,
             pendingSupersessionYmd: replacement,
           });
       if (reason) {
@@ -2158,6 +2208,275 @@ export class PlanStartService {
     });
     if (!transaction && result.applied) await this.notifyCalendarDraftConfirmed(versionId, userId, planId);
     return result.receipt;
+  }
+
+  /**
+   * Atomically validates and applies approved calendar workout edits and
+   * temporary day-marker edits inside a caller-owned transaction without
+   * creating or mutating PlanCalendarDraft working drafts.
+   */
+  async applyApprovedCalendarEdits(
+    userId: string,
+    input: ApplyApprovedCalendarEditsInput,
+    transaction?: PlanDb,
+  ): Promise<ApplyApprovedCalendarEditsResult> {
+    const workoutEdits = input.workoutEdits ?? [];
+    const markerEdits = input.markerEdits ?? [];
+    if (!workoutEdits.length && !markerEdits.length) {
+      fail('At least one calendar edit is required');
+    }
+    const run = (
+      operation: (tx: PlanDb) => Promise<ApplyApprovedCalendarEditsResult>,
+    ) =>
+      transaction
+        ? operation(transaction)
+        : this.calendarTransaction(userId, operation);
+
+    return run(async (tx) => {
+      await acquireHashtextAdvisoryXactLock(tx, userId);
+
+      const plan = await this.storage.findPlan(tx, {
+        where: { userId, status: 'ACTIVE' },
+        select: {
+          id: true,
+          startDate: true,
+          activationTimezone: true,
+          generationMetadata: true,
+        },
+      });
+      if (workoutEdits.length > 0 && (!plan || !plan.startDate)) {
+        throw new ConflictException('NO_PLAN');
+      }
+
+      const timezone =
+        this.constraints(
+          (plan?.generationMetadata as Record<string, unknown> | null)
+            ?.scheduleConstraints,
+        )?.calendarTimeZone ??
+        plan?.activationTimezone ??
+        (await this.users.getPreferredTimezone(userId, tx)) ??
+        'UTC';
+      const today = this.earliestStartDate(timezone);
+
+      if (
+        (input.expectedTimezone && input.expectedTimezone !== timezone) ||
+        (input.expectedToday && input.expectedToday !== today)
+      ) {
+        throw new ConflictException('STALE_PREVIEW');
+      }
+
+      await input.validateBeforeApply?.({
+        planId: plan?.id ?? null,
+        today,
+        timezone,
+      });
+
+      let changedWorkoutCount = 0;
+      let addedWorkoutCount = 0;
+      let deletedWorkoutCount = 0;
+      let identityMap: ApplyApprovedCalendarEditsResult['identityMap'] = [];
+
+      if (workoutEdits.length > 0 && plan) {
+        if (input.actorOrigin && input.actorOrigin !== 'TRAININGLOADAI') {
+          const existingEditIds = [
+            ...new Set(
+              workoutEdits.flatMap((edit) =>
+                edit.kind === 'ADD' || !edit.workoutId ? [] : [edit.workoutId],
+              ),
+            ),
+          ];
+          if (existingEditIds.length > 0) {
+            const targetRows = await this.storage.findWorkouts(tx, {
+              where: {
+                userId,
+                id: { in: existingEditIds },
+              },
+              select: { id: true, origin: true },
+            });
+            if (
+              targetRows.some(
+                (row) =>
+                  workoutOriginReadOnlyReason(row.origin, input.actorOrigin) !==
+                  null,
+              )
+            ) {
+              throw new ConflictException('WORKOUT_READ_ONLY_ORIGIN');
+            }
+          }
+        }
+
+        // Never overwrite an active working draft overlapping these workouts or target dates.
+        const activeDraft = await tx.planCalendarDraft.findFirst({
+          where: { userId, planId: plan.id, current: true },
+          select: { data: true },
+        });
+        if (activeDraft?.data && typeof activeDraft.data === 'object') {
+          const data = activeDraft.data as {
+            stage?: string;
+            edits?: Array<{ workoutId?: string | null; targetDate?: string | null }>;
+            operation?: {
+              edits?: Array<{ workoutId?: string | null; targetDate?: string | null }>;
+            };
+            protectedWorkouts?: Array<{ workoutId?: string | null }>;
+          };
+          if (!['APPLIED', 'DISCARDED'].includes(String(data.stage ?? ''))) {
+            const draftEdits = [
+              ...(Array.isArray(data.edits) ? data.edits : []),
+              ...(Array.isArray(data.operation?.edits) ? data.operation.edits : []),
+            ];
+            const protectedIds = new Set(
+              (Array.isArray(data.protectedWorkouts) ? data.protectedWorkouts : [])
+                .map((item) => item?.workoutId)
+                .filter((id): id is string => typeof id === 'string'),
+            );
+            const overlapsDraft = workoutEdits.some((edit) => {
+              const id = edit.kind === 'ADD' ? null : (edit.workoutId ?? null);
+              const date = edit.kind === 'DELETE' ? null : (edit.targetDate ?? null);
+              if (id && protectedIds.has(id)) return true;
+              return draftEdits.some(
+                (draftEdit) =>
+                  (id && draftEdit.workoutId === id) ||
+                  (date && draftEdit.targetDate === date),
+              );
+            });
+            if (overlapsDraft) {
+              throw new ConflictException('DRAFT_CONFLICT');
+            }
+          }
+        }
+
+        const checked = await this.preparePreview(
+          userId,
+          {
+            planId: plan.id,
+            adjustment: {
+              id: input.adjustmentId,
+              versionId: input.adjustmentId,
+              number: 1,
+              edits: workoutEdits,
+              validateOnly: true,
+            },
+          },
+          undefined,
+          undefined,
+          tx,
+          false,
+          input.actorOrigin,
+        );
+        const proposal = checked.calendarAdjustmentProposal;
+        if (!proposal) fail('Calendar adjustment preview could not be validated');
+        const applied = await this.applyCandidate(
+          {
+            userId,
+            contextPlanId: plan.id,
+            tx,
+            actorOrigin: input.actorOrigin,
+          },
+          proposal,
+          'calendar',
+        );
+        changedWorkoutCount = applied.changedWorkoutCount;
+        addedWorkoutCount = applied.addedWorkoutCount;
+        deletedWorkoutCount = applied.deletedWorkoutCount;
+        identityMap = applied.identityMap;
+      }
+
+      const markerChanges: ApplyApprovedCalendarEditsResult['markerChanges'] = [];
+      if (markerEdits.length > 0) {
+        const seenDates = new Set<string>();
+        const parsedDates: Date[] = [];
+        for (const edit of markerEdits) {
+          if (!isCalendarDate(edit.date)) fail('Invalid calendar marker date');
+          if (edit.date < today) throw new ConflictException('STALE_PREVIEW');
+          if (seenDates.has(edit.date)) fail('Duplicate calendar marker date');
+          seenDates.add(edit.date);
+          parsedDates.push(new Date(`${edit.date}T00:00:00.000Z`));
+        }
+
+        const existingRows = await tx.calendarDayMarker.findMany({
+          where: { userId, date: { in: parsedDates } },
+        });
+        const existingByDate = new Map(
+          existingRows.map((row) => [row.date.toISOString().slice(0, 10), row]),
+        );
+
+        const blockingTypes = new Set<string>([
+          'REST',
+          'SICK',
+          'INJURED',
+          'VACATION',
+        ]);
+        for (const edit of markerEdits) {
+          const current = existingByDate.get(edit.date) ?? null;
+          const beforeType = current?.type ?? null;
+          if (beforeType !== edit.expectedType) {
+            throw new ConflictException('STALE_PREVIEW');
+          }
+          const dateObj = new Date(`${edit.date}T00:00:00.000Z`);
+          if (edit.nextType && blockingTypes.has(edit.nextType)) {
+            const conflictingWorkout = await this.storage.findWorkout(tx, {
+              where: {
+                userId,
+                scheduledDate: dateObj,
+                status: { notIn: ['MOVED', 'SKIPPED'] },
+              },
+              select: { id: true },
+            });
+            if (conflictingWorkout) {
+              throw new ConflictException('MARKER_CONFLICT');
+            }
+          }
+          if (edit.nextType === null) {
+            await tx.calendarDayMarker.deleteMany({
+              where: { userId, date: dateObj },
+            });
+            markerChanges.push({
+              date: edit.date,
+              beforeType,
+              afterType: null,
+              markerId: null,
+            });
+          } else {
+            const note =
+              typeof edit.note === 'string' && edit.note.trim().length > 0
+                ? edit.note.trim()
+                : null;
+            const saved = await tx.calendarDayMarker.upsert({
+              where: { userId_date: { userId, date: dateObj } },
+              create: {
+                userId,
+                date: dateObj,
+                type: edit.nextType,
+                note,
+                source: 'MANUAL',
+              },
+              update: {
+                type: edit.nextType,
+                note,
+                source: 'MANUAL',
+              },
+            });
+            markerChanges.push({
+              date: edit.date,
+              beforeType,
+              afterType: saved.type,
+              markerId: saved.id,
+            });
+          }
+        }
+      }
+
+      return {
+        planId: plan?.id ?? null,
+        timezone,
+        today,
+        changedWorkoutCount,
+        addedWorkoutCount,
+        deletedWorkoutCount,
+        identityMap,
+        markerChanges,
+      };
+    });
   }
 
   async discardCalendarAdjustment(userId: string, planId: string, id: string, versionId: string) {
@@ -3037,6 +3356,7 @@ export class PlanStartService {
     automation?: { jobId: string; claimToken: string },
     transaction?: PlanDb,
     directStart = false,
+    actorOrigin?: WorkoutOrigin,
   ): Promise<PlanProposalPreviewResult & { calendarAdjustmentProposal?: CanonicalStartProposal }> {
     const run = (operation: (tx: PlanDb) => Promise<
       PlanProposalPreviewResult & { calendarAdjustmentProposal?: CanonicalStartProposal }
@@ -3210,21 +3530,16 @@ export class PlanStartService {
               : null;
           const protectedReason = (row: Source['workouts'][number]) =>
             schedule
-              ? workoutImmutabilityReason({
-                    planStatus: source.status,
-                    workoutStatus: row.status,
-                    scheduledDateYmd: row.scheduledDate
-                      ?.toISOString()
-                      .slice(0, 10),
-                    athleteTodayYmd: today,
-                    activeActivityLinkCount: row.links.length,
-                    pendingSupersessionYmd: successor?.startDate
-                      ?.toISOString()
-                      .slice(0, 10),
-                  })
-                : row.status !== 'PLANNED' || row.links.length
-                  ? 'WORKOUT_STATUS'
-                  : null;
+              ? calendarWorkoutProtection(
+                  row,
+                  source.status,
+                  today,
+                  successor?.startDate,
+                  actorOrigin,
+                )
+              : row.status !== 'PLANNED' || row.links.length
+                ? 'WORKOUT_STATUS'
+                : null;
           const inRange = (date: string | null | undefined) =>
             !range || (!!date && date >= range.from && date <= range.to);
           const normalized = normalizePlanRow(source, {
@@ -4072,6 +4387,7 @@ export class PlanStartService {
       branchId?: string;
       contextPlanId: string;
       tx: PlanDb;
+      actorOrigin?: WorkoutOrigin;
     },
     proposal: CanonicalStartProposal,
     execution: 'coach' | 'automation' | 'calendar' | 'direct_start' = 'coach',
@@ -4234,6 +4550,7 @@ export class PlanStartService {
     )
       await this.plans.updatePlan(args.userId, source.id, input, meta, {
         tx,
+        ...(args.actorOrigin ? { actorOrigin: args.actorOrigin } : {}),
         ...(!schedule ? { validatedStartDate: proposal.startDate } : {}),
       });
     if (!schedule)

@@ -19,7 +19,7 @@ O Trainingload.ai MCP é um serviço remoto Streamable HTTP hospedado junto à A
 
 ## Por que começar pelas ferramentas agregadas
 
-Perguntas amplas devem começar por `get_training_snapshot`. Ela combina carga recente, ATL/CTL/TSB atuais, atividades recentes e próximos treinos sob um mesmo fuso horário e uma data `asOf`. O cliente só deve chamar ferramentas mais específicas quando precisar de uma série histórica mais longa, uma comparação entre dois períodos ou detalhes de um único treino.
+Perguntas amplas devem começar por `review_training`. Ela combina carga recente, ATL/CTL/TSB atuais, atividades recentes e próximos treinos sob um mesmo fuso horário e uma data `asOf`. O cliente só deve chamar ferramentas mais específicas quando precisar de uma série histórica mais longa, uma comparação entre dois períodos ou detalhes de um único treino.
 
 Isso reduz idas e vindas de ferramentas e evita misturar números calculados com cortes de datas diferentes.
 

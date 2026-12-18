@@ -33,15 +33,15 @@ Trainingload.ai는 OAuth 2.1 자동 탐색, PKCE S256, 리프레시 토큰 회�
 openid profile email offline_access profile:read activity:read training:read plan:read competition:read
 ```
 
-`health:read`는 의도적으로 제외되어 있습니다. 클라이언트가 축소된 일일 건강 요약을 읽기를 원할 때만 별도로 승인하세요.
+OAuth 2.1 자동 검색은 지원하는 11개 MCP 권한을 모두 알리되, 브라우저 동의 화면에서는 민감한 읽기(`health:read`, `memory:read`)와 쓰기 권한(`memory:propose`, `plan:propose`, `delivery:propose`)을 기본 비활성 상태로 유지합니다. `--scopes` 없이 MCP URL만 설정하는 클라이언트(Antigravity, Gemini CLI/Web, ChatGPT Web, Claude, Cursor, VS Code, opencode 등)는 URL만으로 연결한 뒤 TrainingLoad.ai 동의 화면에서 원하는 프리셋이나 개별 스위치를 직접 선택할 수 있습니다.
 
 ## 모든 클라이언트 공통 동작 확인 [#acceptance-check-for-every-client]
 
-1. 기능 목록에 **읽기 전용 도구 25개**, **리소스 3개**, **프롬프트 3개**가 표시되어야 합니다. `health:read`를 아직 승인하지 않아도 건강 도구는 단계적 동의 진입점으로 목록에 남아 있습니다.
+1. 기능 목록에는 승인된 권한 범위에 따라 기본으로 최대 **23개 도구**(미승인 건강·메모리·쓰기 도구는 숨김), **6개 리소스**, **5개 프롬프트**가 노출됩니다.
 2. 이렇게 물어보세요. “Trainingload.ai를 사용해 현재 훈련 상태를 요약하고, 사용한 날짜와 시간대를 함께 알려 줘.”
-3. 클라이언트가 토큰 붙여 넣기를 요구하지 않고 `get_training_snapshot`을 호출해야 합니다.
+3. 클라이언트가 토큰 붙여 넣기를 요구하지 않고 `review_training`을 호출해야 합니다.
 4. 답변은 누락 값과 0을 구분해야 하며 Trainingload.ai 도구 호출 내역이 표시되어야 합니다.
-5. 기간 비교 질문을 던져 클라이언트가 `compare_training_periods`를 호출할 수 있는지 확인합니다.
+5. 기간 비교 질문을 던져 클라이언트가 `review_training`를 호출할 수 있는지 확인합니다.
 
 ## 권한 철회 또는 재연결
 

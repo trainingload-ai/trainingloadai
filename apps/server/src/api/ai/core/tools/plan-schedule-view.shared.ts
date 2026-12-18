@@ -5,7 +5,10 @@ import type {
   CalendarWorkingDraft,
   CalendarWorkingEdit,
 } from '@shared/plan-calendar-draft';
-import { workoutImmutabilityReason } from '@/api/plan/application/plan-workout-mutability.policy';
+import {
+  normalizeWorkoutOrigin,
+  workoutImmutabilityReason,
+} from '@/api/plan/application/plan-workout-mutability.policy';
 import type { AiToolContext } from '../tool.types';
 import {
   getPlanAnchorDayIndex,
@@ -208,6 +211,7 @@ export function buildProjectedScheduleWorkouts(args: {
         scheduledDateYmd: resolvedDate,
         athleteTodayYmd: todayYmd,
         activeActivityLinkCount: summary.linkedActivityCount,
+        workoutOrigin: summary.origin,
       });
       results.push({
         ...summary,
@@ -248,6 +252,7 @@ export function buildProjectedScheduleWorkouts(args: {
         draftItemId: edit.candidateKey,
         candidateKey: edit.candidateKey,
         revision: 0,
+        origin: 'TRAININGLOADAI',
         mutable: true,
         weekIndex: idx.weekIndex ?? 0,
         dayIndex: idx.dayIndex ?? 0,
@@ -454,11 +459,15 @@ export async function loadProjectedSchedule(args: {
 }
 
 export function summarizeProjectedWorkoutForModel(w: ProjectedScheduleWorkout) {
+  const origin = normalizeWorkoutOrigin(w.origin);
+  const readOnlyOrigin = origin !== 'TRAININGLOADAI';
   return {
     state: w.state,
     ...(w.state === 'PENDING_ADD'
       ? { draftItemId: w.draftItemId ?? w.id }
       : { workoutId: w.workoutId ?? w.id, revision: w.revision }),
+    origin,
+    ...(readOnlyOrigin ? { readOnlyOrigin: true } : {}),
     mutable: w.mutable,
     date: w.date,
     ...(w.originalDate && w.originalDate !== w.date
