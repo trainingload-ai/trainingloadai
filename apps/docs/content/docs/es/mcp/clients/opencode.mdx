@@ -11,7 +11,7 @@ Añade el servidor remoto en `opencode.json`:
 {
   "$schema": "https://opencode.ai/config.json",
   "mcp": {
-    "trainingload": {
+    "trainingloadai": {
       "type": "remote",
       "url": "https://api.trainingload.ai/mcp",
       "enabled": true
@@ -23,12 +23,12 @@ Añade el servidor remoto en `opencode.json`:
 Después ejecuta:
 
 ```bash
-opencode mcp auth trainingload
+opencode mcp auth trainingloadai
 opencode mcp list
 ```
 
 Tras OAuth, pregunta: «Comprueba mis conexiones con plataformas deportivas externas y explica qué direcciones de sincronización están disponibles actualmente.» Esto debería llamar a `get_connection_status`.
 
-Si la autenticación no se abre sola, vuelve a ejecutar `opencode mcp auth trainingload`. Nunca pongas un token en el archivo de configuración.
+Si la autenticación no se abre sola, vuelve a ejecutar `opencode mcp auth trainingloadai`. Nunca pongas un token en el archivo de configuración.
 
 [Guía oficial MCP de opencode](https://opencode.ai/docs/mcp-servers/)

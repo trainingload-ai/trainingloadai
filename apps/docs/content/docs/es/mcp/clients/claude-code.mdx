@@ -8,11 +8,11 @@ description: Conecta Trainingload.ai mediante el soporte MCP HTTP remoto de Clau
 Añade el servidor para el usuario actual en todos los proyectos:
 
 ```bash
-claude mcp add --transport http --scope user trainingload https://api.trainingload.ai/mcp
+claude mcp add --transport http --scope user trainingloadai https://api.trainingload.ai/mcp
 claude mcp list
 ```
 
-Omite `--scope user` para limitarlo solo al proyecto actual. En Claude Code, ejecuta `/mcp`, elige `trainingload` (Trainingload.ai) y completa el OAuth en el navegador.
+Omite `--scope user` para limitarlo solo al proyecto actual. En Claude Code, ejecuta `/mcp`, elige `trainingloadai` (Trainingload.ai) y completa el OAuth en el navegador.
 
 Verifica con: «Compara mis dos bloques de entrenamiento de 28 días más recientes e indica qué conclusiones son inferencia.» Esto debería usar `review_training`, seguido de herramientas de detalle solo cuando haga falta.
 

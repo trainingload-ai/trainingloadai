@@ -11,7 +11,7 @@ description: opencode の設定ファイルと OAuth コマンドで Trainingloa
 {
   "$schema": "https://opencode.ai/config.json",
   "mcp": {
-    "trainingload": {
+    "trainingloadai": {
       "type": "remote",
       "url": "https://api.trainingload.ai/mcp",
       "enabled": true
@@ -23,12 +23,12 @@ description: opencode の設定ファイルと OAuth コマンドで Trainingloa
 続けて以下を実行します。
 
 ```bash
-opencode mcp auth trainingload
+opencode mcp auth trainingloadai
 opencode mcp list
 ```
 
 OAuth 認可が完了したら、「サードパーティのトレーニングプラットフォーム連携状態を確認し、現在利用可能な同期方向を説明して」と質問します。`get_connection_status` が呼ばれるはずです。
 
-認証画面が自動で開かない場合は `opencode mcp auth trainingload` を再実行してください。設定ファイルにトークンを書き込まないでください。
+認証画面が自動で開かない場合は `opencode mcp auth trainingloadai` を再実行してください。設定ファイルにトークンを書き込まないでください。
 
 [opencode MCP 公式ガイド](https://opencode.ai/docs/mcp-servers/)

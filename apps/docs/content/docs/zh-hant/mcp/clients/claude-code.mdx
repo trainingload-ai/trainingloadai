@@ -8,11 +8,11 @@ description: 透過 Claude Code 的遠端 HTTP MCP 支援連接 Trainingload.ai�
 為目前使用者的所有專案新增服務：
 
 ```bash
-claude mcp add --transport http --scope user trainingload https://api.trainingload.ai/mcp
+claude mcp add --transport http --scope user trainingloadai https://api.trainingload.ai/mcp
 claude mcp list
 ```
 
-如果只想在目前專案中使用，省略 `--scope user` 即可。進入 Claude Code 後執行 `/mcp`，選擇 `trainingload`（Trainingload.ai）並在瀏覽器中完成 OAuth 授權。
+如果只想在目前專案中使用，省略 `--scope user` 即可。進入 Claude Code 後執行 `/mcp`，選擇 `trainingloadai`（Trainingload.ai）並在瀏覽器中完成 OAuth 授權。
 
 驗證提問：「對比我最近兩個 28 天訓練週期的差異，並說明哪些結論屬於推論。」用戶端應優先呼叫 `review_training`，必要時再補充細節工具。
 
