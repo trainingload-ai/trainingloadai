@@ -17,6 +17,10 @@ import { zonesProfileTool } from '../tools/zonesProfile.tool';
 import { PaceZoneModel, SportType } from '@prisma/client';
 import { generatePaceZonesFromProfile } from '@/api/pace/pace.utils';
 import { projectProfileZoneRangesCard } from '../coach-metric-card-projector';
+import {
+  formatPaceFromBaseSeconds,
+  formatPaceZoneBoundary,
+} from '../pace-zone-formatting';
 import { workoutIntensityStrategyTool } from '../tools/workoutIntensityStrategy.tool';
 import { zoneRangesProfileTool } from '../tools/zoneRangesProfile.tool';
 import type { AiToolContext } from '../tool.types';
@@ -851,5 +855,131 @@ describe('strength.summary & P1 metric card tools', () => {
       (metricCyclingCard?.body as { segments: Array<{ rangeLabel: string }> })
         .segments[0].rangeLabel,
     ).toBe('24.0–30.0 km/h');
+  });
+
+  it('formats imperial bests.summary displayPace (/mi and /100yd) and handles open/zero pace zone bounds cleanly', async () => {
+    expect(formatPaceFromBaseSeconds(250, 1000, 'RUN', 'IMPERIAL')).toBe(
+      '6:42/mi',
+    );
+    expect(formatPaceFromBaseSeconds(100, 100, 'SWIM', 'IMPERIAL')).toBe(
+      '1:31/100yd',
+    );
+    expect(formatPaceFromBaseSeconds(250, 1000, 'RUN', 'METRIC')).toBe(
+      '4:10/km',
+    );
+
+    const imperialBestsSummary = (await bestsSummaryTool.summarizeForModel!({
+      input: { sportType: 'RUN' },
+      output: {
+        sportType: 'RUN',
+        mode: 'distance',
+        unitSystem: 'IMPERIAL',
+        range: { from: '2026-01-01', to: '2026-12-18' },
+        itemCount: 1,
+        items: [
+          {
+            key: '5000',
+            paceSec: 250,
+            timeSec: 1250,
+            paceBaseM: 1000,
+            topResults: [{ paceSec: 250, timeSec: 1250, paceBaseM: 1000 }],
+          },
+        ],
+      },
+      ctx: {} as AiToolContext,
+      maxChars: 3000,
+    })) as any;
+    expect(imperialBestsSummary.items[0]).toMatchObject({
+      paceBaseM: 1000,
+      displayPace: '6:42/mi',
+      topResult: { paceBaseM: 1000, displayPace: '6:42/mi' },
+    });
+
+    // Single-sided open pace bounds & zero bounds in formatPaceZoneBoundary
+    expect(
+      formatPaceZoneBoundary(0.36, undefined, { sportType: 'RUN' }),
+    ).toMatchObject({
+      fasterBoundFormatted: '6:00/km',
+      displayRange: '≥ 6:00/km',
+      paceRangePerKm: '≥ 6:00/km',
+      paceRangePerMi: '≥ 9:39/mi',
+    });
+    expect(
+      formatPaceZoneBoundary(undefined, 0.42, { sportType: 'RUN' }),
+    ).toMatchObject({
+      slowerBoundFormatted: '7:00/km',
+      displayRange: '≤ 7:00/km',
+      paceRangePerKm: '≤ 7:00/km',
+    });
+    expect(
+      formatPaceZoneBoundary(0, 0, { sportType: 'RUN' }).displayRange,
+    ).toBeUndefined();
+    expect(
+      formatPaceZoneBoundary(0.12, 0, { sportType: 'CYCLING' }),
+    ).toMatchObject({
+      fasterBoundFormatted: '30.0 km/h',
+      displayRange: '≤ 30.0 km/h',
+    });
+    expect(
+      formatPaceZoneBoundary(0, 0.15, { sportType: 'CYCLING' }),
+    ).toMatchObject({
+      slowerBoundFormatted: '24.0 km/h',
+      displayRange: '≥ 24.0 km/h',
+    });
+    expect(
+      formatPaceZoneBoundary(0, 0, { sportType: 'CYCLING' }).displayRange,
+    ).toBeUndefined();
+
+    // Open & zero bounds in projectProfileZoneRangesCard (no orphaned '/km' or ' km/h')
+    const runEdgeCard = projectProfileZoneRangesCard({
+      output: {
+        sportType: 'RUN',
+        pace: {
+          configured: true,
+          benchmark: 'CUSTOM',
+          zones: [
+            { order: 1, name: 'Z1', min: 0.36, max: undefined },
+            { order: 2, name: 'Z2', min: undefined, max: 0.42 },
+            { order: 3, name: 'Z3', min: 0, max: 0 },
+          ],
+        },
+        heartRate: { configured: false, zones: [] },
+        power: { configured: false, zones: [] },
+      },
+      lang: 'en',
+      observedAt: '2026-12-18T00:00:00Z',
+      unitSystem: 'metric',
+    });
+    expect(
+      (runEdgeCard?.body as { segments: Array<{ rangeLabel: string }> }).segments.map(
+        (s) => s.rangeLabel,
+      ),
+    ).toEqual(['≥ 6:00/km', '≤ 7:00/km', '—']);
+
+    const cyclingEdgeCard = projectProfileZoneRangesCard({
+      output: {
+        sportType: 'CYCLING',
+        focusMetric: 'pace',
+        pace: {
+          configured: true,
+          benchmark: 'CUSTOM',
+          zones: [
+            { order: 1, name: 'Z1', min: 0.12, max: 0 },
+            { order: 2, name: 'Z2', min: 0, max: 0.15 },
+            { order: 3, name: 'Z3', min: 0, max: 0 },
+          ],
+        },
+        heartRate: { configured: false, zones: [] },
+        power: { configured: false, zones: [] },
+      },
+      lang: 'en',
+      observedAt: '2026-12-18T00:00:00Z',
+      unitSystem: 'metric',
+    });
+    expect(
+      (
+        cyclingEdgeCard?.body as { segments: Array<{ rangeLabel: string }> }
+      ).segments.map((s) => s.rangeLabel),
+    ).toEqual(['≤ 30.0 km/h', '≥ 24.0 km/h', '—']);
   });
 });

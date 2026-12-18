@@ -6,7 +6,10 @@ import {
   type AiToolDef,
 } from '../tool.types';
 import { projectBestsSummaryCard } from '../coach-metric-card-projector';
-import { formatPaceFromBaseSeconds } from '../pace-zone-formatting';
+import {
+  formatPaceFromBaseSeconds,
+  type PaceUnitSystem,
+} from '../pace-zone-formatting';
 
 type Input = {
   sportType?: string;
@@ -39,6 +42,7 @@ type BestEntry = {
 type Output = {
   sportType: string;
   mode: 'distance' | 'time';
+  unitSystem?: PaceUnitSystem;
   range: {
     from?: string;
     to?: string;
@@ -103,6 +107,7 @@ export const bestsSummaryTool: AiToolDef<Input, Output> = buildAiTool({
           item.paceSec,
           item.paceBaseM,
           output.sportType,
+          output.unitSystem,
         );
       const top = item.topResults[0];
       const topDisplayPace = top
@@ -111,6 +116,7 @@ export const bestsSummaryTool: AiToolDef<Input, Output> = buildAiTool({
             top.paceSec,
             top.paceBaseM,
             output.sportType,
+            output.unitSystem,
           ))
         : undefined;
       return {

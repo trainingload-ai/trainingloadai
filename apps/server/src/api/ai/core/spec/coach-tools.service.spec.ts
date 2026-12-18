@@ -702,6 +702,55 @@ describe('CoachToolsService zone range priorities', () => {
     });
   });
 
+  it('passes user unitSystem into bests.summary so imperial RUN and SWIM displayPace use /mi and /100yd', async () => {
+    const getDistancePerformanceByRanges = jest.fn(
+      async (_uid: string, sportType: string) => [
+        {
+          values:
+            sportType === 'SWIM'
+              ? { '400': { paceSec: 100, timeSec: 400, paceBaseM: 100 } }
+              : { '5000': { paceSec: 250, timeSec: 1250, paceBaseM: 1000 } },
+          topValues:
+            sportType === 'SWIM'
+              ? { '400': [{ paceSec: 100, timeSec: 400, paceBaseM: 100 }] }
+              : { '5000': [{ paceSec: 250, timeSec: 1250, paceBaseM: 1000 }] },
+        },
+      ],
+    );
+    const service = new CoachToolsService(
+      {} as never,
+      {} as never,
+      {} as never,
+      {} as never,
+      { getDistancePerformanceByRanges } as never,
+      {} as never,
+      {} as never,
+    );
+    const ctx = {
+      session: { user: { id: 'user-1' } },
+      i18n: { t: (key: string) => key },
+      userService: {
+        getUnitSystem: jest.fn(async () => 'IMPERIAL'),
+      },
+    } as never;
+
+    const runBests = await service.bestsSummary(ctx, { sportType: 'RUN' });
+    expect(runBests.unitSystem).toBe('IMPERIAL');
+    expect(runBests.items[0]).toMatchObject({
+      paceBaseM: 1000,
+      displayPace: '6:42/mi',
+      topResults: [expect.objectContaining({ displayPace: '6:42/mi' })],
+    });
+
+    const swimBests = await service.bestsSummary(ctx, { sportType: 'SWIM' });
+    expect(swimBests.unitSystem).toBe('IMPERIAL');
+    expect(swimBests.items[0]).toMatchObject({
+      paceBaseM: 100,
+      displayPace: '1:31/100yd',
+      topResults: [expect.objectContaining({ displayPace: '1:31/100yd' })],
+    });
+  });
+
   it('recommends power zones first for cycling when power zones exist', async () => {
     const result = await createService().zoneRangesProfile(
       createCtx({

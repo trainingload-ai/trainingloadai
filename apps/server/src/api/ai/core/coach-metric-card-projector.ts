@@ -2571,9 +2571,10 @@ export function projectProfileZoneRangesCard(args: {
       const unit = isImperial ? ' mph' : ' km/h';
       const slower = max != null && max > 0 ? (factor / max).toFixed(1) : '';
       const faster = min != null && min > 0 ? (factor / min).toFixed(1) : '';
-      return slower && faster
-        ? `${slower}–${faster}${unit}`
-        : `${slower || faster}${unit}`;
+      if (slower && faster) return `${slower}–${faster}${unit}`;
+      if (slower) return `≥ ${slower}${unit}`;
+      if (faster) return `≤ ${faster}${unit}`;
+      return '—';
     }
     const base =
       sport === 'SWIM'
@@ -2593,7 +2594,10 @@ export function projectProfileZoneRangesCard(args: {
           : '/km';
     const lo = min != null && min > 0 ? formatPace(min * base) : '';
     const hi = max != null && max > 0 ? formatPace(max * base) : '';
-    return lo && hi ? `${lo}–${hi}${unit}` : `${lo || hi}${unit}`;
+    if (lo && hi) return `${lo}–${hi}${unit}`;
+    if (lo) return `≥ ${lo}${unit}`;
+    if (hi) return `≤ ${hi}${unit}`;
+    return '—';
   };
 
   const segments: ZoneDistributionSegment[] = section.zones

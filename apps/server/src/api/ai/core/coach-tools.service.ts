@@ -3573,19 +3573,24 @@ export class CoachToolsService {
       to: input?.to,
     });
 
-    const result = await this.paceService.getDistancePerformanceByRanges(
-      userId,
-      sportType,
-      [
-        {
-          start: from?.format('YYYY-MM-DD'),
-          end: to?.format('YYYY-MM-DD'),
-        },
-      ],
-      input?.targets?.length ? input.targets : undefined,
-      mode,
-      limitPerTarget,
-    );
+    const [result, unitSystem] = await Promise.all([
+      this.paceService.getDistancePerformanceByRanges(
+        userId,
+        sportType,
+        [
+          {
+            start: from?.format('YYYY-MM-DD'),
+            end: to?.format('YYYY-MM-DD'),
+          },
+        ],
+        input?.targets?.length ? input.targets : undefined,
+        mode,
+        limitPerTarget,
+      ),
+      typeof ctx.userService?.getUnitSystem === 'function'
+        ? ctx.userService.getUnitSystem(userId)
+        : Promise.resolve<PaceUnitSystem>('METRIC'),
+    ]);
 
     const firstRange = result[0];
     const entries = Object.entries(firstRange?.values ?? {})
@@ -3598,6 +3603,7 @@ export class CoachToolsService {
           paceSec,
           paceBaseM,
           sportType,
+          unitSystem,
         );
         return {
           key,
@@ -3615,6 +3621,7 @@ export class CoachToolsService {
               topPaceSec,
               topPaceBaseM,
               sportType,
+              unitSystem,
             );
             return {
               paceSec: topPaceSec,
@@ -3632,6 +3639,7 @@ export class CoachToolsService {
     return {
       sportType,
       mode,
+      unitSystem,
       range: {
         from: from?.format('YYYY-MM-DD'),
         to: to?.format('YYYY-MM-DD'),

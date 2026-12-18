@@ -81,8 +81,14 @@ export function formatPaceFromBaseSeconds(
   const sport = String(sportType ?? '')
     .trim()
     .toUpperCase();
-  if (sport === 'CYCLING') {
-    return formatPaceFromSpeedMps(paceBaseM / paceSec, 'CYCLING', unitSystem);
+  if (sport === 'CYCLING' || unitSystem === 'IMPERIAL') {
+    const resolvedSport =
+      sport || (Math.round(paceBaseM) === 100 ? 'SWIM' : 'RUN');
+    return formatPaceFromSpeedMps(
+      paceBaseM / paceSec,
+      resolvedSport,
+      unitSystem,
+    );
   }
   const formatted = formatMmSs(paceSec);
   if (!formatted) return undefined;
@@ -112,7 +118,11 @@ function formatPaceRange(
   const range =
     fastText && slowText
       ? `${fastText}–${slowText}${unitSuffix}`
-      : (faster ?? slower);
+      : faster
+        ? `≥ ${faster}`
+        : slower
+          ? `≤ ${slower}`
+          : undefined;
   return { faster, slower, range };
 }
 
@@ -145,7 +155,11 @@ export function formatPaceZoneBoundary(
     const displayRange =
       slowerVal && fasterVal
         ? `${slowerVal}–${fasterVal} ${unit}`
-        : (slowerBoundFormatted ?? fasterBoundFormatted);
+        : slowerBoundFormatted
+          ? `≥ ${slowerBoundFormatted}`
+          : fasterBoundFormatted
+            ? `≤ ${fasterBoundFormatted}`
+            : undefined;
     return {
       ...(fasterBoundFormatted ? { fasterBoundFormatted } : {}),
       ...(slowerBoundFormatted ? { slowerBoundFormatted } : {}),
