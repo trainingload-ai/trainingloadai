@@ -372,7 +372,7 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/ai-coach/page.tsx",
-          "line": 114
+          "line": 110
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/ai-half-marathon-training-plan/page.tsx",
@@ -428,7 +428,7 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/training-load/page.tsx",
-          "line": 109
+          "line": 105
         },
         {
           "file": "apps/docs/src/components/calculators/app-promo.tsx",
@@ -3728,7 +3728,7 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/ai-coach/page.tsx",
-          "line": 63
+          "line": 59
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/ai-half-marathon-training-plan/page.tsx",
@@ -4116,7 +4116,7 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/training-load/page.tsx",
-          "line": 54
+          "line": 50
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/treadmill-calorie-calculator/page.tsx",

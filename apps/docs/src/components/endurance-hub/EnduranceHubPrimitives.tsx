@@ -1,12 +1,25 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
-import { ChevronDown, ChevronRight } from "lucide-react";
+import { ArrowRight, ChevronDown, ChevronRight } from "lucide-react";
 import { DocsScreenshotVisual } from "@/components/DocsScreenshotVisual";
+import { buttonVariants } from "@/components/ui/button-variants";
 import { productScreenshotUrl } from "@/lib/product-screenshot-url.mjs";
 import type { DocsScreenshotMedia } from "@/lib/docs-screenshot";
 import { withLocalePath } from "@/lib/locale-url";
 import { cn } from "@/lib/utils";
 import styles from "./endurance-hub.module.css";
+
+/** Scheme A monochrome primary CTA matching /features (zero fluorescent green primary fill). */
+export const hubPrimaryButtonClass = cn(
+  buttonVariants({ variant: "default" }),
+  "h-11 rounded-control px-5 text-sm font-medium shadow-[0_1px_2px_rgba(9,9,11,0.06)] dark:shadow-none",
+);
+
+/** Restrained monochrome secondary CTA matching /features. */
+export const hubSecondaryButtonClass = cn(
+  buttonVariants({ variant: "outline" }),
+  "h-11 rounded-control px-5 text-sm font-medium shadow-[0_1px_2px_rgba(9,9,11,0.04)] dark:shadow-none",
+);
 
 export function TopographicContourBackdrop() {
   return (
@@ -48,7 +61,7 @@ export function EnduranceBreadcrumb({
   return (
     <nav
       aria-label={ariaLabel}
-      className="mb-2.5 flex flex-wrap items-center justify-center gap-1.5 text-xs font-medium text-muted-foreground sm:mb-4"
+      className="mb-3 flex flex-wrap items-center justify-center gap-1.5 text-xs font-medium text-muted-foreground sm:mb-4"
     >
       <Link
         href={withLocalePath(lang, "/")}
@@ -86,34 +99,34 @@ export function EnduranceFaqSection({
       aria-labelledby={headingId}
       className={cn(styles.sectionBlock, styles.shell)}
     >
-      <div className="max-w-3xl">
+      <div className="mx-auto max-w-3xl">
         <div className={styles.eyebrow}>{eyebrow}</div>
         <h2 id={headingId} className={styles.sectionTitle}>
           {title}
         </h2>
         <p className={styles.sectionCopy}>{subtitle}</p>
-      </div>
 
-      <div className="mt-8 grid max-w-3xl gap-3.5 md:mt-12">
-        {items.map(([question, answer], index) => (
-          <details
-            key={question}
-            className={styles.faqItem}
-            open={index === 0}
-          >
-            <summary className={styles.faqSummary}>
-              <ChevronDown
-                aria-hidden="true"
-                className={styles.faqChevron}
-              />
-              <span>{question}</span>
-            </summary>
-            <p className={styles.faqAnswer}>{answer}</p>
-          </details>
-        ))}
-      </div>
+        <div className={cn(styles.faqList, "mt-10 md:mt-12")}>
+          {items.map(([question, answer], index) => (
+            <details
+              key={question}
+              className={styles.faqItem}
+              open={index === 0}
+            >
+              <summary className={styles.faqSummary}>
+                <span>{question}</span>
+                <ChevronDown
+                  aria-hidden="true"
+                  className={styles.faqChevron}
+                />
+              </summary>
+              <p className={styles.faqAnswer}>{answer}</p>
+            </details>
+          ))}
+        </div>
 
-      {footer ? <div className="mt-8 max-w-3xl">{footer}</div> : null}
+        {footer ? <div className="mt-8">{footer}</div> : null}
+      </div>
     </section>
   );
 }
@@ -172,7 +185,7 @@ export function EnduranceProductShowcase({
 }) {
   const { desktop, mobile } = buildLocalizedProductMedia(surface, lang);
   return (
-    <div className={className}>
+    <div className={cn(styles.eagerStage, className)}>
       <DocsScreenshotVisual
         desktop={desktop}
         mobile={paired ? mobile : undefined}
@@ -185,5 +198,83 @@ export function EnduranceProductShowcase({
         imageWidth={960}
       />
     </div>
+  );
+}
+
+/** Frameless atmospheric closing section with monochrome CTAs and centered dual-theme product stage. */
+export function EnduranceClosingSection({
+  eyebrow,
+  title,
+  subtitle,
+  primaryHref,
+  primaryLabel,
+  secondaryHref,
+  secondaryLabel,
+  surface,
+  lang,
+  address,
+  imageAlt,
+  webLabel,
+  mobileLabel,
+}: {
+  eyebrow: string;
+  title: string;
+  subtitle: string;
+  primaryHref: string;
+  primaryLabel: string;
+  secondaryHref: string;
+  secondaryLabel: string;
+  surface: LocalizedProductSurface;
+  lang: string;
+  address: string;
+  imageAlt: string;
+  webLabel: string;
+  mobileLabel: string;
+}) {
+  return (
+    <section
+      data-hub-section="closing"
+      className={styles.closingSection}
+    >
+      <div aria-hidden="true" className={styles.closingAtmosphere} />
+      <div className={cn(styles.shell, "relative z-10 text-center")}>
+        <div className={styles.eyebrow}>{eyebrow}</div>
+        <h2 className={cn(styles.sectionTitle, "mx-auto max-w-3xl")}>
+          {title}
+        </h2>
+        <p className={cn(styles.sectionCopy, "mx-auto")}>{subtitle}</p>
+
+        <div className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">
+          <Link
+            href={primaryHref}
+            className={cn(hubPrimaryButtonClass, "w-full sm:w-auto")}
+          >
+            <span>{primaryLabel}</span>
+            <ArrowRight aria-hidden="true" className="ml-1.5 size-4 shrink-0" />
+          </Link>
+          <Link
+            href={secondaryHref}
+            className={cn(hubSecondaryButtonClass, "w-full sm:w-auto")}
+          >
+            <span>{secondaryLabel}</span>
+          </Link>
+        </div>
+
+        <div className={cn(styles.heroStage, "mt-12 text-left md:mt-16")}>
+          <div className="relative z-10">
+            <EnduranceProductShowcase
+              surface={surface}
+              lang={lang}
+              address={address}
+              imageAlt={imageAlt}
+              webLabel={webLabel}
+              mobileLabel={mobileLabel}
+              priority={false}
+              paired
+            />
+          </div>
+        </div>
+      </div>
+    </section>
   );
 }

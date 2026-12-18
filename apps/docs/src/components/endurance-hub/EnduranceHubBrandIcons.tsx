@@ -197,7 +197,7 @@ export function EndurancePlatformBrandIcon({
             <path
               d="M8 15h2.2l1.3-3 1.7 4.4 1.3-2.4H16"
               fill="none"
-              stroke="var(--brand-strong)"
+              stroke="var(--brand-text)"
               strokeWidth="1.8"
               strokeLinecap="round"
               strokeLinejoin="round"

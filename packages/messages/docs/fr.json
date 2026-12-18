@@ -8620,15 +8620,15 @@
       "heroScreenshotAlt": "TrainingLoad.ai PMC Performance Chart showing Fitness CTL, Fatigue ATL, Form TSB, and 7d/14d/30d volume trends",
       "anchorsAria": "Page sections",
       "anchors": {
-        "loadModel": "01 · Deterministic engine",
-        "unifiedSources": "02 · Unified sources & MCP",
-        "loadRecoveryMatrix": "03 · Load × recovery matrix",
-        "faq": "04 · FAQ"
+        "loadModel": "Deterministic engine",
+        "unifiedSources": "Unified sources & MCP",
+        "loadRecoveryMatrix": "Load × recovery matrix",
+        "faq": "FAQ"
       },
       "lastUpdatedDate": "2026-12-18"
     },
     "loadModel": {
-      "eyebrow": "01 · Deterministic Load Engine",
+      "eyebrow": "Deterministic Load Engine",
       "title": "CTL, ATL, TSB & 7d / 14d / 30d PMC built on transparent math",
       "subtitle": "Deterministic telemetry math with customizable load priorities across every sport.",
       "viewsLabel": "PMC windows",
@@ -8641,19 +8641,19 @@
         {
           "code": "CTL",
           "name": "Chronic Training Load",
-          "description": "42-day fitness trend tracking sustainable aerobic build.",
+          "description": "42-day fitness trend tracking aerobic build.",
           "rangeHint": "Fitness"
         },
         {
           "code": "ATL",
           "name": "Acute Training Load",
-          "description": "7-day fatigue surge capturing immediate workout strain.",
+          "description": "7-day fatigue surge from recent sessions.",
           "rangeHint": "Fatigue"
         },
         {
           "code": "TSB",
           "name": "Training Stress Balance",
-          "description": "CTL minus ATL showing daily readiness and race freshness.",
+          "description": "CTL minus ATL showing daily readiness.",
           "rangeHint": "Form"
         }
       ],
@@ -8702,11 +8702,11 @@
       "calculatorLinkLabel": "Free Training Load Calculator"
     },
     "unifiedSources": {
-      "eyebrow": "02 · Unified Multi-Device Hub + MCP",
+      "eyebrow": "Unified Multi-Device Hub + MCP",
       "title": "One deterministic load engine across Garmin, COROS, Strava & Intervals.icu",
       "subtitle": "Normalize incompatible vendor scores into one PMC—and expose exact numbers via MCP.",
       "fragmentationTitle": "End conflicting load scores across devices",
-      "fragmentationBody": "Every activity recalculates under one zone and priority model, then pushes 7 days of confirmed workouts back to your watch.",
+      "fragmentationBody": "Every workout recalculates under one model, then pushes 7 days back to your watch.",
       "autoPushLabel": "Bidirectional sync + 7-day auto-push",
       "autoPushNote": "",
       "importLabel": "Also imports from",
@@ -8729,7 +8729,7 @@
       }
     },
     "recoveryMatrix": {
-      "eyebrow": "03 · Load × 24/7 Recovery Decision Matrix",
+      "eyebrow": "Load × 24/7 Recovery Decision Matrix",
       "title": "Cross-check PMC load with sleep, HRV & resting HR before deciding today's session",
       "subtitle": "Pair load curves with 24/7 recovery signals to get three unmistakable daily actions.",
       "signalsLabel": "24/7 recovery signals",
@@ -8754,7 +8754,7 @@
       "states": [
         {
           "id": "build",
-          "badge": "01 · Build",
+          "badge": "Build",
           "title": "Progress volume or race quality",
           "loadSignal": "CTL climbing · TSB in -10 to -20 band",
           "recoverySignal": "HRV in baseline · resting HR near 90-day floor",
@@ -8762,7 +8762,7 @@
         },
         {
           "id": "hold",
-          "badge": "02 · Hold",
+          "badge": "Hold",
           "title": "Absorb strain without adding intensity",
           "loadSignal": "ATL surging · TSB approaching -25",
           "recoverySignal": "HRV dipped 2 nights · slight aerobic drift",
@@ -8770,7 +8770,7 @@
         },
         {
           "id": "recover",
-          "badge": "03 · Recover",
+          "badge": "Recover",
           "title": "Trigger a protective deload early",
           "loadSignal": "Deep negative TSB · stalling effective VO2max",
           "recoverySignal": "Resting HR +5 bpm · low Body Battery or Sick tag",
@@ -8781,7 +8781,7 @@
       "coachHandoffBody": "Hand your live PMC and recovery context straight to the AI Endurance Coach.",
       "coachHandoffCta": "Explore AI Endurance Coach"
     },
-    "faqEyebrow": "04 · Frequently Asked Questions",
+    "faqEyebrow": "Frequently Asked Questions",
     "faqTitle": "FAQ Charge d'entraînement & Récupération",
     "faqSubtitle": "Answers on multi-device load, CTL with HRV & sleep, negative TSB, and MCP.",
     "faq": [
@@ -12410,13 +12410,13 @@
       "heroScreenshotAlt": "TrainingLoad.ai AI Endurance Coach reviewing PMC load trends and proposing confirmable calendar changes",
       "anchorsAria": "Page sections",
       "anchors": {
-        "howItWorks": "01 · Coaching loop",
-        "scenarios": "02 · Multi-sport scenarios",
-        "memoryMcp": "03 · Memory & MCP",
-        "faq": "04 · FAQ"
+        "howItWorks": "Coaching loop",
+        "scenarios": "Multi-sport scenarios",
+        "memoryMcp": "Memory & MCP",
+        "faq": "FAQ"
       },
       "loop": {
-        "eyebrow": "01 · Trusted Coaching Loop",
+        "eyebrow": "Trusted Coaching Loop",
         "title": "From watch sync to confirmed calendar update in four steps",
         "subtitle": "Real load and recovery in. Confirmable plan adjustments out.",
         "autoPushLabel": "Bidirectional sync + 7-day auto-push",
@@ -12430,31 +12430,31 @@
           {
             "index": "01",
             "title": "Sync & 7-day auto-push",
-            "body": "Two-way activity sync and 7-day structured workout push across 5 watch platforms.",
+            "body": "Two-way sync & 7-day push across 5 watch platforms.",
             "highlights": []
           },
           {
             "index": "02",
             "title": "Real load & 24/7 recovery",
-            "body": "Reads 7d/14d/30d PMC, FIT telemetry, sleep stages, HRV baseline, and resting HR.",
+            "body": "Reads PMC trends, FIT telemetry, sleep, HRV & RHR.",
             "highlights": []
           },
           {
             "index": "03",
             "title": "Coach sidebar & auto-review",
-            "body": "Daily guidance plus automatic pace, power, HR, and RPE review after every session.",
+            "body": "Daily guidance plus automatic post-workout reviews.",
             "highlights": []
           },
           {
             "index": "04",
             "title": "Confirm before writing",
-            "body": "Every edit stays a draft until you click Confirm—with 10-locale receipts and auto watch push.",
+            "body": "Every edit stays a draft until you click Confirm.",
             "highlights": []
           }
         ]
       },
       "scenarios": {
-        "eyebrow": "02 · Multi-Sport Coaching in Action",
+        "eyebrow": "Multi-Sport Coaching in Action",
         "title": "Concrete coaching adjustments across running, cycling & triathlon",
         "subtitle": "One evidence chain tailored to sport stress and real-life status tags.",
         "lifeTagsLabel": "Life status tags",
@@ -12553,7 +12553,7 @@
         ]
       },
       "memoryMcp": {
-        "eyebrow": "03 · Controllable Memory & Open MCP Ecosystem",
+        "eyebrow": "Controllable Memory & Open MCP Ecosystem",
         "title": "Transparent athlete memory inside the app—and the same context in your favorite AI client",
         "subtitle": "Full control over what the coach remembers, plus open MCP access for external AI tools.",
         "memory": {
@@ -12563,15 +12563,15 @@
           "controls": [
             {
               "title": "Plain-text inspection",
-              "detail": "Read, edit, or delete any saved preference in seconds."
+              "detail": "Read, edit, or delete in seconds."
             },
             {
               "title": "Instant on/off toggle",
-              "detail": "Changes take effect immediately on the very next message."
+              "detail": "Applies on the very next message."
             },
             {
               "title": "Confirmable memory writes",
-              "detail": "Proposed additions appear in the same pending confirmation bar."
+              "detail": "Updates require your confirmation."
             }
           ]
         },
@@ -12593,7 +12593,7 @@
           "cta": "Explore TrainingLoad.ai MCP"
         }
       },
-      "faqEyebrow": "04 · Frequently Asked Questions",
+      "faqEyebrow": "Frequently Asked Questions",
       "faqTitle": "FAQ Coach IA Endurance",
       "faqSubtitle": "Answers on adaptive coaching, calendar safety, device sync, and free trials.",
       "faq": [

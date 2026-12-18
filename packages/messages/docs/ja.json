@@ -8274,15 +8274,15 @@
       "heroScreenshotAlt": "CTL・ATL・TSB・7/14/30日ボリューム推移を表示する TrainingLoad.ai PMC パフォーマンスチャート",
       "anchorsAria": "ページ内ナビゲーション",
       "anchors": {
-        "loadModel": "01 · 確定的負荷エンジン",
-        "unifiedSources": "02 · デバイス統合と MCP",
-        "loadRecoveryMatrix": "03 · 負荷×回復マトリクス",
-        "faq": "04 · よくある質問"
+        "loadModel": "確定的負荷エンジン",
+        "unifiedSources": "デバイス統合と MCP",
+        "loadRecoveryMatrix": "負荷×回復マトリクス",
+        "faq": "よくある質問"
       },
       "lastUpdatedDate": "2026-12-18"
     },
     "loadModel": {
-      "eyebrow": "01 · 確定的トレーニング負荷エンジン",
+      "eyebrow": "確定的トレーニング負荷エンジン",
       "title": "透明な数式に基づく CTL・ATL・TSB と 7日/14日/30日 統合 PMC",
       "subtitle": "実測テレメトリを確定計算し、種目横断で一貫した負荷を表示。",
       "viewsLabel": "PMC 期間",
@@ -8295,19 +8295,19 @@
         {
           "code": "CTL",
           "name": "長期トレーニング負荷",
-          "description": "42日間の体力推移で有酸素の伸びを把握。",
+          "description": "42日間の体力推移で有酸素の土台を把握。",
           "rangeHint": "Fitness"
         },
         {
           "code": "ATL",
           "name": "短期トレーニング負荷",
-          "description": "7日間の疲労急増で急性ストレスを検知。",
+          "description": "7日間の疲労ピークで直近の負荷を検知。",
           "rangeHint": "Fatigue"
         },
         {
           "code": "TSB",
           "name": "ストレスバランス",
-          "description": "CTL−ATL でフレッシュさと仕上がりを可視化。",
+          "description": "CTL−ATL で当日のキレと準備度を表示。",
           "rangeHint": "Form"
         }
       ],
@@ -8356,11 +8356,11 @@
       "calculatorLinkLabel": "無料トレーニング負荷ツール"
     },
     "unifiedSources": {
-      "eyebrow": "02 · マルチデバイス統合エンジン + MCP ハブ",
+      "eyebrow": "マルチデバイス統合エンジン + MCP ハブ",
       "title": "Garmin・COROS・Strava・Intervals.icu を単一の負荷エンジンへ統合",
       "subtitle": "各社で異なるスコアを単一 PMC へ正規化し、MCP で外部 AI にも正確に共有。",
       "fragmentationTitle": "デバイス間で食い違う負荷スコアを解消",
-      "fragmentationBody": "全アクティビティを同一ルールで再計算し、確定した 7日先の構造化ワークアウトを自動配信。",
+      "fragmentationBody": "全デバイスの活動を同一基準で再計算し、確定メニューを7日分自動配信。",
       "autoPushLabel": "双方向同期 + 7日間自動配信",
       "autoPushNote": "",
       "importLabel": "その他インポート対応",
@@ -8383,7 +8383,7 @@
       }
     },
     "recoveryMatrix": {
-      "eyebrow": "03 · 負荷 × 24×7 リカバリー判断マトリクス",
+      "eyebrow": "負荷 × 24×7 リカバリー判断マトリクス",
       "title": "PMC 負荷を睡眠・HRV・安静時心拍と照合し、今日の行動を即決",
       "subtitle": "24×7 の生体リカバリーを重ね、迷わない 3 つの行動状態へ整理。",
       "signalsLabel": "24×7 リカバリー指標",
@@ -8408,7 +8408,7 @@
       "states": [
         {
           "id": "build",
-          "badge": "01 · 強化",
+          "badge": "強化",
           "title": "計画どおりボリュームや質を推進",
           "loadSignal": "CTL 上昇 · TSB -10〜-20 帯",
           "recoverySignal": "HRV 基線内 · 安静時心拍は下限付近",
@@ -8416,7 +8416,7 @@
         },
         {
           "id": "hold",
-          "badge": "02 · 維持",
+          "badge": "維持",
           "title": "刺激を増やさず直近負荷を吸収",
           "loadSignal": "ATL 急追 · TSB -25 付近",
           "recoverySignal": "HRV 2晩低下 · 軽微な心拍ドリフト",
@@ -8424,7 +8424,7 @@
         },
         {
           "id": "recover",
-          "badge": "03 · 回復",
+          "badge": "回復",
           "title": "オーバートレーニング前に保護的デロード",
           "loadSignal": "深いマイナス TSB · 実効 VO2max 停滞",
           "recoverySignal": "安静時心拍 +5 bpm · 低回復または体調不良タグ",
@@ -8435,7 +8435,7 @@
       "coachHandoffBody": "最新の PMC とリカバリー状態をそのまま持久系 AI コーチへ連携。",
       "coachHandoffCta": "持久系 AI コーチを見る"
     },
-    "faqEyebrow": "04 · よくある質問",
+    "faqEyebrow": "よくある質問",
     "faqTitle": "トレーニング負荷＆リカバリー分析 FAQ",
     "faqSubtitle": "デバイス統合、CTL と HRV・睡眠の併用、マイナス TSB、MCP 連携についての回答です。",
     "faq": [
@@ -12065,13 +12065,13 @@
       "heroScreenshotAlt": "PMC負荷トレンドを分析し確認付きカレンダー変更案を提示する TrainingLoad.ai AI コーチ画面",
       "anchorsAria": "ページ内ナビゲーション",
       "anchors": {
-        "howItWorks": "01 · コーチング循環",
-        "scenarios": "02 · 種目別シナリオ",
-        "memoryMcp": "03 · メモリと MCP",
-        "faq": "04 · よくある質問"
+        "howItWorks": "コーチング循環",
+        "scenarios": "種目別シナリオ",
+        "memoryMcp": "メモリと MCP",
+        "faq": "よくある質問"
       },
       "loop": {
-        "eyebrow": "01 · 信頼できるコーチング循環",
+        "eyebrow": "信頼できるコーチング循環",
         "title": "ウォッチ連携から確認後の自動配信まで、4ステップで完結",
         "subtitle": "実測の負荷と回復を読み、確認付きの調整案を出力。",
         "autoPushLabel": "双方向同期 + 7日間自動配信",
@@ -12085,31 +12085,31 @@
           {
             "index": "01",
             "title": "双方向同期＆7日自動配信",
-            "body": "5 大プラットフォームと双方向同期し、7日先の構造化メニューを自動配信。",
+            "body": "5大ウォッチと双方向同期し7日分を自動配信。",
             "highlights": []
           },
           {
             "index": "02",
             "title": "実負荷＆24×7 リカバリー",
-            "body": "7d/14d/30d PMC、FIT 遥測、睡眠ステージ、HRV 基線、安静時心拍を統合。",
+            "body": "PMC・FIT詳細・睡眠・HRV・安静時心拍を統合。",
             "highlights": []
           },
           {
             "index": "03",
             "title": "コーチサイドバー＆自動レビュー",
-            "body": "日々のガイドに加え、完了ごとにペース・パワー・心拍・RPE を自動分析。",
+            "body": "日々の提案と完了ごとの自動レビュー。",
             "highlights": []
           },
           {
             "index": "04",
             "title": "確認後に安全反映",
-            "body": "変更はドラフト表示。確定後に 10 言語ログを残しウォッチへ自動配信。",
+            "body": "変更はドラフト表示、確定後のみ予定反映。",
             "highlights": []
           }
         ]
       },
       "scenarios": {
-        "eyebrow": "02 · 種目別の実践調整シナリオ",
+        "eyebrow": "種目別の実践調整シナリオ",
         "title": "ランニング・サイクリング・トライアスロンそれぞれの実戦調整",
         "subtitle": "一貫した検証フローで種目特有の負荷と日常変化に対応。",
         "lifeTagsLabel": "日常ステータス",
@@ -12208,7 +12208,7 @@
         ]
       },
       "memoryMcp": {
-        "eyebrow": "03 · 管理可能な長期メモリ & オープン MCP 連携",
+        "eyebrow": "管理可能な長期メモリ & オープン MCP 連携",
         "title": "アプリ内の長期メモリを自在に管理し、外部 AI クライアントとも同一文脈を共有",
         "subtitle": "透明なメモリ管理と、外部 AI 向けオープン MCP を両立。",
         "memory": {
@@ -12218,15 +12218,15 @@
           "controls": [
             {
               "title": "明文で閲覧・編集",
-              "detail": "保存済みの前提を数秒で確認・編集・削除。"
+              "detail": "保存内容を数秒で確認・編集。"
             },
             {
               "title": "オン/オフを即時反映",
-              "detail": "切り替えは次のメッセージから即座に有効。"
+              "detail": "次の発言から即座に反映。"
             },
             {
               "title": "記憶の追加も確認制",
-              "detail": "新しい記憶提案も同じ確認バーで承認管理。"
+              "detail": "追加提案も承認バーで確定。"
             }
           ]
         },
@@ -12248,7 +12248,7 @@
           "cta": "TrainingLoad.ai MCP を見る"
         }
       },
-      "faqEyebrow": "04 · よくある質問",
+      "faqEyebrow": "よくある質問",
       "faqTitle": "持久系 AI コーチ FAQ",
       "faqSubtitle": "実データ連動の調整、カレンダー安全性、ウォッチ配信、無料体験についての回答です。",
       "faq": [

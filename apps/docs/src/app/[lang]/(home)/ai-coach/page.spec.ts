@@ -120,6 +120,16 @@ describe("/[lang]/ai-coach flagship hub contract", () => {
       expect(copy.scenarios.items).toHaveLength(3);
       expect(copy.primary).toMatch(/30/);
       expect(copy.primary).toMatch(/1[,. ]?000/);
+      for (const eyebrow of [
+        copy.loop.eyebrow,
+        copy.scenarios.eyebrow,
+        copy.memoryMcp.eyebrow,
+        copy.faqEyebrow,
+      ]) {
+        expect(eyebrow, `fake numbered eyebrow in ${locale}`).not.toMatch(
+          /^\d{2}\s*[·•-]/,
+        );
+      }
     }
   });
 
@@ -178,8 +188,10 @@ describe("/[lang]/ai-coach flagship hub contract", () => {
     expect(PAGE_SOURCE).toContain("/features");
     expect(PAGE_SOURCE).toContain("/pricing");
 
-    // Zero green-dot slop badges, zero native <select>
+    // Zero green-dot slop badges, zero bg-brand primary buttons, zero native <select>
     expect(PAGE_SOURCE).not.toMatch(/rounded-full\s+bg-brand/);
+    expect(PAGE_SOURCE).not.toMatch(/\bbg-brand\b/);
+    expect(PAGE_SOURCE).toContain("hubPrimaryButtonClass");
     expect(PAGE_SOURCE).not.toContain("●");
     expect(PAGE_SOURCE).not.toMatch(/<select\b/);
     expect(PRIMITIVES_SOURCE).not.toMatch(

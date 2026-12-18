@@ -96,6 +96,17 @@ describe("/[lang]/training-load software & recovery tracker contract", () => {
       ]);
       expect(copy.ui.primary).toMatch(/30/);
       expect(copy.ui.primary).toMatch(/1[,. ]?000/);
+      for (const label of [
+        copy.loadModel.eyebrow,
+        copy.unifiedSources.eyebrow,
+        copy.recoveryMatrix.eyebrow,
+        copy.faqEyebrow,
+        ...copy.recoveryMatrix.states.map((s) => s.badge),
+      ]) {
+        expect(label, `fake numbered eyebrow/badge in ${locale}`).not.toMatch(
+          /^\d{2}\s*[·•-]/,
+        );
+      }
     }
   });
 
@@ -152,8 +163,10 @@ describe("/[lang]/training-load software & recovery tracker contract", () => {
     expect(PAGE_SOURCE).toContain("/tools");
     expect(PAGE_SOURCE).toContain("/pricing");
 
-    // Zero green-dot slop badges, zero native <select>
+    // Zero green-dot slop badges, zero bg-brand primary buttons, zero native <select>
     expect(PAGE_SOURCE).not.toMatch(/rounded-full\s+bg-brand/);
+    expect(PAGE_SOURCE).not.toMatch(/\bbg-brand\b/);
+    expect(PAGE_SOURCE).toContain("hubPrimaryButtonClass");
     expect(PAGE_SOURCE).not.toContain("●");
     expect(PAGE_SOURCE).not.toMatch(/<select\b/);
   });

@@ -8285,15 +8285,15 @@
       "heroScreenshotAlt": "TrainingLoad.ai PMC 状态管理曲线与 7/14/30 天负荷及区间分布真实界面",
       "anchorsAria": "页面导航",
       "anchors": {
-        "loadModel": "01 · 确定性负荷引擎",
-        "unifiedSources": "02 · 跨平台统一与 MCP",
-        "loadRecoveryMatrix": "03 · 负荷×恢复决策矩阵",
-        "faq": "04 · 常见问题"
+        "loadModel": "确定性负荷引擎",
+        "unifiedSources": "跨平台统一与 MCP",
+        "loadRecoveryMatrix": "负荷×恢复决策矩阵",
+        "faq": "常见问题"
       },
       "lastUpdatedDate": "2026-12-18"
     },
     "loadModel": {
-      "eyebrow": "01 · 确定性负荷引擎",
+      "eyebrow": "确定性负荷引擎",
       "title": "基于透明数学的 CTL、ATL、TSB 与 7/14/30 天统一 PMC",
       "subtitle": "按真实遥测确定性计算，多项目负荷口径始终一致。",
       "viewsLabel": "PMC 视图",
@@ -8318,7 +8318,7 @@
         {
           "code": "TSB",
           "name": "训练压力平衡（状态）",
-          "description": "CTL 减 ATL，直观反映新鲜度与备赛状态。",
+          "description": "CTL 减 ATL，直观反映状态与新鲜度。",
           "rangeHint": "Form"
         }
       ],
@@ -8367,11 +8367,11 @@
       "calculatorLinkLabel": "免费训练负荷在线工具"
     },
     "unifiedSources": {
-      "eyebrow": "02 · 跨设备统一引擎 + MCP 中枢",
+      "eyebrow": "跨设备统一引擎 + MCP 中枢",
       "title": "打通 Garmin、COROS、Strava 与 Intervals.icu，用同一把尺子算负荷",
       "subtitle": "将不同厂商口径归一进同一条 PMC，并通过 MCP 准确提供给外部 AI。",
       "fragmentationTitle": "终结多设备负荷口径互相冲突",
-      "fragmentationBody": "全部完课按统一阈值与优先级重算，确认后的未来 7 天课表自动推回手表。",
+      "fragmentationBody": "全设备按同一阈值重算负荷，确认课表自动推表。",
       "autoPushLabel": "双向同步 + 7 天自动推表",
       "autoPushNote": "",
       "importLabel": "同时支持导入",
@@ -8394,7 +8394,7 @@
       }
     },
     "recoveryMatrix": {
-      "eyebrow": "03 · 负荷 × 24×7 恢复决策矩阵",
+      "eyebrow": "负荷 × 24×7 恢复决策矩阵",
       "title": "把 PMC 负荷与睡眠、HRV、静息心率交叉比对，明确今天怎么练",
       "subtitle": "负荷叠加 24×7 恢复信号，直接给出三种清晰行动状态。",
       "signalsLabel": "24×7 恢复信号",
@@ -8419,7 +8419,7 @@
       "states": [
         {
           "id": "build",
-          "badge": "01 · 推进",
+          "badge": "推进",
           "title": "按计划推进跑量或专项质量课",
           "loadSignal": "CTL 稳步爬升 · TSB 处于 -10 至 -20",
           "recoverySignal": "HRV 在基线内 · 静息心率贴近底线",
@@ -8427,7 +8427,7 @@
         },
         {
           "id": "hold",
-          "badge": "02 · 维持",
+          "badge": "维持",
           "title": "吸收近期压力，暂不继续加码",
           "loadSignal": "ATL 快速抬升 · TSB 逼近 -25",
           "recoverySignal": "HRV 连两晚偏低 · 轻微心率漂移",
@@ -8435,7 +8435,7 @@
         },
         {
           "id": "recover",
-          "badge": "03 · 恢复",
+          "badge": "恢复",
           "title": "在过度训练前主动保护性减量",
           "loadSignal": "TSB 深度为负 · 有效 VO2max 停滞",
           "recoverySignal": "静息心率 +5 bpm · 低电量或生病标记",
@@ -8446,7 +8446,7 @@
       "coachHandoffBody": "把当前 PMC 与恢复状态直接交给耐力 AI 智能教练。",
       "coachHandoffCta": "探索耐力 AI 智能教练"
     },
-    "faqEyebrow": "04 · 常见问题",
+    "faqEyebrow": "常见问题",
     "faqTitle": "训练负荷与恢复分析软件常见问题",
     "faqSubtitle": "关于多平台负荷统一、CTL 与 HRV/睡眠联动、负 TSB 与 MCP 的解答。",
     "faq": [
@@ -12078,13 +12078,13 @@
       "heroScreenshotAlt": "TrainingLoad.ai 耐力 AI 智能教练结合 PMC 负荷趋势并生成可确认日历变更草稿的真实界面",
       "anchorsAria": "页面导航",
       "anchors": {
-        "howItWorks": "01 · 闭环流程",
-        "scenarios": "02 · 多项目实战",
-        "memoryMcp": "03 · 可控记忆与 MCP",
-        "faq": "04 · 常见问题"
+        "howItWorks": "闭环流程",
+        "scenarios": "多项目实战",
+        "memoryMcp": "可控记忆与 MCP",
+        "faq": "常见问题"
       },
       "loop": {
-        "eyebrow": "01 · 可信执教闭环",
+        "eyebrow": "可信执教闭环",
         "title": "从手表同步到确认推表，四步跑通真实自适应训练",
         "subtitle": "真实负荷与恢复输入，可确认的精准调课输出。",
         "autoPushLabel": "双向同步 + 7 天自动推表",
@@ -12098,31 +12098,31 @@
           {
             "index": "01",
             "title": "双向同步与 7 天推表",
-            "body": "5 大主流手表平台双向同步活动，确认后自动推送未来 7 天结构化课表。",
+            "body": "5 大手表平台双向同步，自动推 7 天课表。",
             "highlights": []
           },
           {
             "index": "02",
             "title": "负荷与 24×7 恢复",
-            "body": "结合 7d/14d/30d PMC、FIT 深层遥测、睡眠分期、HRV 基线与静息心率。",
+            "body": "读取 PMC 曲线、睡眠、HRV 与静息心率。",
             "highlights": []
           },
           {
             "index": "03",
             "title": "教练侧栏与自动复盘",
-            "body": "每日首页给出建议，每堂课后自动复盘配速、功率、心率漂移与 RPE。",
+            "body": "每日首页建议，完课自动复盘配速功率。",
             "highlights": []
           },
           {
             "index": "04",
             "title": "确认门禁再写入",
-            "body": "所有改动先呈草稿，点击确认才改日历，保留 10 语种回执并自动推表。",
+            "body": "改动先呈草稿，点击确认才改日历推表。",
             "highlights": []
           }
         ]
       },
       "scenarios": {
-        "eyebrow": "02 · 多项目真实调课场景",
+        "eyebrow": "多项目真实调课场景",
         "title": "跑步、骑行与铁三：同一套证据链，按项目特征精准调课",
         "subtitle": "同一套可验证闭环，适配不同项目负荷与日常状态。",
         "lifeTagsLabel": "原生状态标记",
@@ -12221,7 +12221,7 @@
         ]
       },
       "memoryMcp": {
-        "eyebrow": "03 · 可控长期记忆与开放 MCP 协同",
+        "eyebrow": "可控长期记忆与开放 MCP 协同",
         "title": "应用内记忆完全透明可控，外部 AI 客户端也能复用同一份真实数据",
         "subtitle": "教练记忆透明掌控，并通过开放 MCP 连接你的外部 AI 工具。",
         "memory": {
@@ -12231,15 +12231,15 @@
           "controls": [
             {
               "title": "明文查看与编辑",
-              "detail": "每条记忆清晰可读，几秒内即可增删修改。"
+              "detail": "每条记忆随时增删改。"
             },
             {
               "title": "总开关即时生效",
-              "detail": "随时关闭或收窄上下文，下条对话立刻生效。"
+              "detail": "关闭后下条对话即生效。"
             },
             {
               "title": "记忆更新需确认",
-              "detail": "新增记忆建议同样进入统一待确认变更条。"
+              "detail": "新增记忆同样需先确认。"
             }
           ]
         },
@@ -12261,7 +12261,7 @@
           "cta": "了解 TrainingLoad.ai MCP"
         }
       },
-      "faqEyebrow": "04 · 常见问题",
+      "faqEyebrow": "常见问题",
       "faqTitle": "耐力运动 AI 智能教练常见问题",
       "faqSubtitle": "关于自适应调课、日历安全门禁、手表同步与免费体验的解答。",
       "faq": [

@@ -8278,15 +8278,15 @@
       "heroScreenshotAlt": "TrainingLoad.ai PMC 狀態管理曲線與 7/14/30 天負荷及區間分布畫面",
       "anchorsAria": "頁面區段",
       "anchors": {
-        "loadModel": "01 · 確定性負荷引擎",
-        "unifiedSources": "02 · 跨平台統一與 MCP",
-        "loadRecoveryMatrix": "03 · 負荷×恢復決策矩陣",
-        "faq": "04 · 常見問題"
+        "loadModel": "確定性負荷引擎",
+        "unifiedSources": "跨平台統一與 MCP",
+        "loadRecoveryMatrix": "負荷×恢復決策矩陣",
+        "faq": "常見問題"
       },
       "lastUpdatedDate": "2026-12-18"
     },
     "loadModel": {
-      "eyebrow": "01 · 確定性負荷引擎",
+      "eyebrow": "確定性負荷引擎",
       "title": "以透明數學驅動的 CTL、ATL、TSB 與 7/14/30 天統一 PMC",
       "subtitle": "依真實遙測確定性運算，多項目負荷標準始終一致。",
       "viewsLabel": "PMC 視窗",
@@ -8311,7 +8311,7 @@
         {
           "code": "TSB",
           "name": "訓練壓力平衡（狀態）",
-          "description": "CTL 減 ATL，直觀呈現新鮮度與狀態。",
+          "description": "CTL 減 ATL，直觀呈現狀態與新鮮度。",
           "rangeHint": "Form"
         }
       ],
@@ -8360,11 +8360,11 @@
       "calculatorLinkLabel": "免費訓練負荷線上工具"
     },
     "unifiedSources": {
-      "eyebrow": "02 · 跨裝置統一引擎 + MCP 中樞",
+      "eyebrow": "跨裝置統一引擎 + MCP 中樞",
       "title": "串接 Garmin、COROS、Strava 與 Intervals.icu，以同一套標準算負荷",
       "subtitle": "將不同品牌口徑歸一進同一條 PMC，並透過 MCP 精準輸出給外部 AI。",
       "fragmentationTitle": "終結跨裝置負荷分數彼此打架",
-      "fragmentationBody": "全部活動依統一閾值與優先順序重算，確認後的未來 7 天課表自動推回手錶。",
+      "fragmentationBody": "全裝置依同一閾值重算負荷，確認課表自動推錶。",
       "autoPushLabel": "雙向同步 + 7 天自動推錶",
       "autoPushNote": "",
       "importLabel": "同時支援匯入",
@@ -8387,7 +8387,7 @@
       }
     },
     "recoveryMatrix": {
-      "eyebrow": "03 · 負荷 × 24×7 恢復決策矩陣",
+      "eyebrow": "負荷 × 24×7 恢復決策矩陣",
       "title": "交叉對照 PMC 負荷與睡眠、HRV、靜息心率，明確決定今天怎麼練",
       "subtitle": "負荷結合 24×7 恢復訊號，直接給出三種清晰執行狀態。",
       "signalsLabel": "24×7 恢復訊號",
@@ -8412,7 +8412,7 @@
       "states": [
         {
           "id": "build",
-          "badge": "01 · 推進",
+          "badge": "推進",
           "title": "依計畫推進跑量或專項品質課",
           "loadSignal": "CTL 穩步上升 · TSB 位於 -10 至 -20",
           "recoverySignal": "HRV 落於基線內 · 靜息心率貼近底線",
@@ -8420,7 +8420,7 @@
         },
         {
           "id": "hold",
-          "badge": "02 · 維持",
+          "badge": "維持",
           "title": "吸收近期壓力，暫不持續加碼",
           "loadSignal": "ATL 快速高於 CTL · TSB 逼近 -25",
           "recoverySignal": "HRV 連兩晚下滑 · 輕微心率漂移",
@@ -8428,7 +8428,7 @@
         },
         {
           "id": "recover",
-          "badge": "03 · 恢復",
+          "badge": "恢復",
           "title": "在過度訓練前啟動保護性減量",
           "loadSignal": "TSB 深度為負 · 有效 VO2max 停滯",
           "recoverySignal": "靜息心率 +5 bpm · 低電量或生病標記",
@@ -8439,7 +8439,7 @@
       "coachHandoffBody": "將當前 PMC 與恢復脈絡直接交給耐力 AI 智慧教練。",
       "coachHandoffCta": "探索耐力 AI 智慧教練"
     },
-    "faqEyebrow": "04 · 常見問題",
+    "faqEyebrow": "常見問題",
     "faqTitle": "訓練負荷與恢復分析軟體常見問題",
     "faqSubtitle": "關於跨裝置負荷整合、CTL 與 HRV 恢復、負 TSB 與 MCP 的說明。",
     "faq": [
@@ -12069,13 +12069,13 @@
       "heroScreenshotAlt": "TrainingLoad.ai 耐力 AI 智慧教練檢視 PMC 負荷趨勢並提出可確認日曆變更草稿的畫面",
       "anchorsAria": "頁面區段",
       "anchors": {
-        "howItWorks": "01 · 執教閉環",
-        "scenarios": "02 · 多項目實戰",
-        "memoryMcp": "03 · 可控記憶與 MCP",
-        "faq": "04 · 常見問題"
+        "howItWorks": "執教閉環",
+        "scenarios": "多項目實戰",
+        "memoryMcp": "可控記憶與 MCP",
+        "faq": "常見問題"
       },
       "loop": {
-        "eyebrow": "01 · 可信執教閉環",
+        "eyebrow": "可信執教閉環",
         "title": "從手錶同步到確認推錶，四步完成自適應訓練",
         "subtitle": "真實負荷與恢復輸入，可確認的精準調課輸出。",
         "autoPushLabel": "雙向同步 + 7 天自動推錶",
@@ -12089,31 +12089,31 @@
           {
             "index": "01",
             "title": "雙向同步與 7 天推錶",
-            "body": "5 大手錶平台雙向同步活動，確認後自動推送未來 7 天結構化課表。",
+            "body": "5 大手錶平台雙向同步，自動推 7 天課表。",
             "highlights": []
           },
           {
             "index": "02",
             "title": "負荷與 24×7 恢復",
-            "body": "同步判讀 7d/14d/30d PMC、FIT 遙測、睡眠分期、HRV 基線與靜息心率。",
+            "body": "讀取 PMC 曲線、睡眠、HRV 與靜息心率。",
             "highlights": []
           },
           {
             "index": "03",
             "title": "教練側欄與自動復盤",
-            "body": "每日提供執行建議，完課自動輸出配速、功率、心率漂移與 RPE 分析。",
+            "body": "每日建議與完課自動配速功率復盤。",
             "highlights": []
           },
           {
             "index": "04",
             "title": "確認關卡再寫入",
-            "body": "變更先呈草稿，點擊確認才改日曆，保留 10 語系回執並自動推錶。",
+            "body": "異動先呈草稿，點擊確認才寫入並推錶。",
             "highlights": []
           }
         ]
       },
       "scenarios": {
-        "eyebrow": "02 · 多項目真實調課場景",
+        "eyebrow": "多項目真實調課場景",
         "title": "跑步、騎行與鐵人三項：同一套證據鏈，依運動特性精準調課",
         "subtitle": "同一套證據閉環，靈活適配各項目壓力與日常狀態。",
         "lifeTagsLabel": "日常狀態標記",
@@ -12212,7 +12212,7 @@
         ]
       },
       "memoryMcp": {
-        "eyebrow": "03 · 可控長期記憶與開放 MCP 生態",
+        "eyebrow": "可控長期記憶與開放 MCP 生態",
         "title": "應用內訓練記憶透明可控，外部 AI 用戶端也能共用同一份真實脈絡",
         "subtitle": "教練記憶透明掌控，並透過開放 MCP 連結外部 AI 工具。",
         "memory": {
@@ -12222,15 +12222,15 @@
           "controls": [
             {
               "title": "透明檢視與修改",
-              "detail": "每條記憶清楚呈現，幾秒內完成增刪編輯。"
+              "detail": "每條記憶隨時增刪改。"
             },
             {
               "title": "一鍵開關即時生效",
-              "detail": "隨時關閉或收斂脈絡，下則訊息立刻套用。"
+              "detail": "關閉後下則對話即套用。"
             },
             {
               "title": "記憶更新須經確認",
-              "detail": "新記憶提案同樣進入統一待確認變更條。"
+              "detail": "新增記憶同樣須先確認。"
             }
           ]
         },
@@ -12252,7 +12252,7 @@
           "cta": "探索 TrainingLoad.ai MCP"
         }
       },
-      "faqEyebrow": "04 · 常見問題",
+      "faqEyebrow": "常見問題",
       "faqTitle": "耐力運動 AI 智慧教練常見問題",
       "faqSubtitle": "關於自適應調課、日曆確認機制、手錶聯動與免費試用的解答。",
       "faq": [
