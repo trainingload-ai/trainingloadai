@@ -290,6 +290,8 @@ export function CoachChatProvider({
   );
 }
 
+const EMPTY_SUBSCRIBE = () => () => {};
+
 export function useCoachThread<T>(select: (state: Snapshot) => T): T {
   const store = useContext(StateContext);
   if (!store) throw new Error("CoachChatProvider is required");
@@ -299,10 +301,24 @@ export function useCoachThread<T>(select: (state: Snapshot) => T): T {
     () => select(store.snapshot),
   );
 }
+export function useOptionalCoachThread<T>(
+  select: (state: Snapshot) => T,
+  fallback: T,
+): T {
+  const store = useContext(StateContext);
+  return useSyncExternalStore(
+    store ? store.subscribe : EMPTY_SUBSCRIBE,
+    () => (store ? select(store.snapshot) : fallback),
+    () => (store ? select(store.snapshot) : fallback),
+  );
+}
 export function useCoachActions() {
   const actions = useContext(ActionsContext);
   if (!actions) throw new Error("CoachChatProvider is required");
   return actions;
+}
+export function useOptionalCoachActions() {
+  return useContext(ActionsContext);
 }
 export function useCoachMessage<T>(
   select: (message: CoachMessageView) => T,

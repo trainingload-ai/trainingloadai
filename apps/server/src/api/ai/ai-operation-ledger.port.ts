@@ -1,5 +1,6 @@
 import type { AiUsageKind } from '@prisma/client';
 import type { AiModelPurpose } from '@shared/ai-model';
+import type { AiOperationErrorCode } from './ai-operation.error';
 
 export const AI_OPERATION_LEDGER = Symbol('AI_OPERATION_LEDGER');
 
@@ -36,10 +37,25 @@ export type BeginAiOperationArgs = {
   now?: Date;
 };
 
+export type AiOperationAdmissionPrecheckResult =
+  | { allowed: true }
+  | {
+      allowed: false;
+      code: AiOperationErrorCode;
+      data?: Record<string, unknown>;
+    };
+
 export interface AiOperationLedger {
   peekReplay(
     args: BeginAiOperationArgs,
   ): Promise<{ replay: true; operation: AiOperation } | { replay: false }>;
+  /**
+   * Optional read-only admission precheck run before creating durable Coach run
+   * records so certain rejections do not persist empty failed runs.
+   */
+  peekAdmission?(
+    args: BeginAiOperationArgs,
+  ): Promise<AiOperationAdmissionPrecheckResult>;
   begin(args: BeginAiOperationArgs): Promise<{
     replay: boolean;
     operation: AiOperation;

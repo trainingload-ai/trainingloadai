@@ -843,6 +843,21 @@ export function CoachRuntimeProvider({
         if (part.data.code === COACH_QUESTION_STALE_ERROR_CODE) {
           staleQuestionRef.current = true;
           setTurnError(turnErrorT("questionStale"));
+        } else if (
+          mountedRef.current &&
+          (part.data.code === "AI_ACCESS_REQUIRED" ||
+            part.data.code === "AI_OPERATION_IN_PROGRESS" ||
+            part.data.code === "AI_OPERATION_COMPLETION_PENDING")
+        ) {
+          const visibleError = resolveCoachVisibleErrorMessage(
+            new Error(part.data.code),
+            {
+              operation: operationErrorT,
+              turn: turnErrorT,
+              transcript: (key) => t(`transcript.${key}`),
+            },
+          );
+          toast.error(visibleError);
         }
         const currentSid = sidRef.current;
         if (currentSid) clearPendingAiOperation("COACH_SESSION", currentSid);

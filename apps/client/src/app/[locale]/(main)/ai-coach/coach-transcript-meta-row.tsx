@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useRef } from "react";
 import {
   AlertCircleIcon,
   ArrowRight02Icon,
@@ -18,8 +19,10 @@ import type {
 type CoachTranscriptMetaRowProps = {
   item: CoachTranscriptItem;
   title?: string;
+  retryLabel?: string;
   onRetry?: () => void;
   retryDisabled?: boolean;
+  scrollIntoViewOnMount?: boolean;
   recoveryAction?: {
     label: string;
     onClick: () => void;
@@ -97,44 +100,83 @@ function transcriptReasonLabel(
 export function CoachTranscriptMetaRow({
   item,
   title,
+  retryLabel,
   onRetry,
   retryDisabled,
+  scrollIntoViewOnMount = false,
   recoveryAction,
   secondaryAction,
 }: CoachTranscriptMetaRowProps) {
   const t = useTranslations("AiCoachPage.transcript");
+  const containerRef = useRef<HTMLDivElement>(null);
 
   const reasonLabel =
     item.message?.trim() || transcriptReasonLabel(item.reason, t);
 
   const showRetry = item.retryable !== false && typeof onRetry === "function";
   const isAccessIssue = item.reason === "access_required";
+  const isBusyAdmissionIssue =
+    item.reason === "action_in_progress" ||
+    item.reason === "settlement_pending";
+  const isHighPriorityFailure = isAccessIssue || isBusyAdmissionIssue;
+  const isFailureCard = item.type === "turn_failed" || item.type === "error";
   const icon = isAccessIssue ? Key01Icon : AlertCircleIcon;
+
+  useEffect(() => {
+    if (!scrollIntoViewOnMount) return;
+    containerRef.current?.scrollIntoView?.({
+      behavior: "smooth",
+      block: "nearest",
+    });
+  }, [scrollIntoViewOnMount]);
 
   return (
     <div
+      ref={containerRef}
+      data-coach-turn-error-card=""
+      data-error-reason={item.reason}
       className="flex justify-center px-1 sm:px-0"
-      role="status"
-      aria-live="polite"
+      role={isHighPriorityFailure ? "alert" : "status"}
+      aria-live={isHighPriorityFailure ? "assertive" : "polite"}
     >
       <div
         className={cn(
-          "flex w-full min-w-0 flex-col gap-3 rounded-card bg-surface p-4 text-sm",
+          "flex w-full min-w-0 flex-col gap-3 rounded-card p-4 text-sm",
+          isAccessIssue
+            ? "bg-destructive-soft ring-1 ring-destructive/25"
+            : isBusyAdmissionIssue
+              ? "bg-warning-soft ring-1 ring-warning/25"
+              : isFailureCard
+                ? "bg-surface ring-1 ring-warning/30"
+                : "bg-surface",
         )}
       >
         <div className="flex gap-2">
           <HugeIcon
             icon={icon}
+            aria-hidden="true"
             className={cn(
               "mt-1 h-4 w-4 shrink-0",
-              isAccessIssue ? "text-muted-foreground" : "text-warning",
+              isAccessIssue ? "text-destructive" : "text-warning",
             )}
           />
           <div className="min-w-0 flex-1 space-y-1">
-            <div className={cn("font-medium text-foreground")}>
+            <div
+              className={cn(
+                "font-medium",
+                isAccessIssue ? "text-destructive" : "text-foreground",
+              )}
+            >
               {title ?? transcriptMetaTitle(item, t)}
             </div>
-            <div className={cn("text-sm leading-6 text-muted-foreground")}>
+            <div
+              className={cn(
+                "text-sm leading-6",
+                isHighPriorityFailure
+                  ? "text-foreground/90"
+                  : "text-muted-foreground",
+              )}
+            >
               {reasonLabel}
               {item.detail ? (
                 <span className="mt-1 block text-muted-foreground">
@@ -155,7 +197,7 @@ export function CoachTranscriptMetaRow({
                 onClick={recoveryAction.onClick}
               >
                 {recoveryAction.label}
-                <HugeIcon icon={ArrowRight02Icon} className="h-3.5 w-3.5" />
+                <HugeIcon icon={ArrowRight02Icon} className="h-3.5 w-3.5" aria-hidden="true" />
               </Button>
             ) : null}
             {secondaryAction ? (
@@ -178,8 +220,8 @@ export function CoachTranscriptMetaRow({
                 disabled={retryDisabled}
                 onClick={() => onRetry?.()}
               >
-                <HugeIcon icon={RefreshIcon} className="h-3.5 w-3.5" />
-                {t("retry")}
+                <HugeIcon icon={RefreshIcon} className="h-3.5 w-3.5" aria-hidden="true" />
+                {retryLabel ?? t("retry")}
               </Button>
             ) : null}
           </div>

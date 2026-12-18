@@ -1,32 +1,50 @@
-import { productScreenshotUrl } from "@/lib/product-screenshot-url.mjs";
-import { i18n } from "@/lib/i18n";
 import Link from "next/link";
-import Image from "next/image";
 import type { Metadata } from "next";
 import { getTranslations, setRequestLocale } from "next-intl/server";
-import { JsonLd } from "@/components/JsonLd";
-import { ContentFreshness } from "@/components/ContentFreshness";
-import { absoluteAlternatesForPath, localePrefix } from "@/lib/locale-url";
+import { ArrowRight, ArrowUpRight } from "lucide-react";
+import { i18n } from "@/lib/i18n";
 import {
-  Activity,
-  ArrowRight,
-  BrainCircuit,
-  CalendarDays,
-  Gauge,
-  RefreshCcw,
-  ShieldCheck,
-  Sparkles,
-  Target,
-  TrendingDown,
-  TrendingUp,
-} from "lucide-react";
+  absoluteAlternatesForPath,
+  absoluteLocalizedUrl,
+  robotsForPublicPath,
+  withLocalePath,
+} from "@/lib/locale-url";
 import {
-  breadcrumbSchema,
+  TRAINING_LOAD_DEEP_DIVES,
+  TRAINING_LOAD_MCP_CLIENTS,
+  TRAINING_LOAD_MCP_FACTS,
+  type TrainingLoadHubCopy,
+} from "@/lib/training-load-hub";
+import {
   FREE_WEB_OFFER,
+  breadcrumbSchema,
+  faqPageSchema,
+  openGraphLocale,
   schemaGraph,
   schemaId,
   schemaLanguage,
+  webPageSchema,
 } from "@/lib/seo-schema";
+import { JsonLd } from "@/components/JsonLd";
+import { ContentFreshness } from "@/components/ContentFreshness";
+import { ToolIntroToggle } from "@/components/ToolIntroToggle";
+import { EnduranceAiClientGlyph } from "@/components/endurance-hub/EnduranceHubBrandIcons";
+import {
+  EnduranceBreadcrumb,
+  EnduranceClosingSection,
+  EnduranceFaqSection,
+  EnduranceProductShowcase,
+  TopographicContourBackdrop,
+  hubPrimaryButtonClass,
+  hubSecondaryButtonClass,
+} from "@/components/endurance-hub/EnduranceHubPrimitives";
+import {
+  LoadTelemetryCard,
+  ReadinessSignalCard,
+  UnifiedDeviceArrayStage,
+} from "@/components/endurance-hub/TrainingLoadVisualStages";
+import styles from "@/components/endurance-hub/endurance-hub.module.css";
+import { cn } from "@/lib/utils";
 
 function getSiteUrl() {
   const raw = process.env.NEXT_PUBLIC_BASE_URL ?? "https://www.trainingload.ai";
@@ -43,7 +61,6 @@ export async function generateMetadata({
   params: Promise<{ lang: string }>;
 }): Promise<Metadata> {
   const { lang } = await params;
-  const prefix = localePrefix(lang);
   const siteUrl = getSiteUrl();
   const t = await getTranslations({
     locale: lang,
@@ -51,26 +68,29 @@ export async function generateMetadata({
   });
   const keywordsRaw = t.raw("keywords");
   const keywords = Array.isArray(keywordsRaw) ? keywordsRaw : undefined;
+  const canonical = absoluteLocalizedUrl(siteUrl, lang, "/training-load");
 
   return {
     title: t("title"),
     description: t("description"),
     keywords,
     alternates: {
-      canonical: `${siteUrl}${prefix}/training-load`,
+      canonical,
       languages: absoluteAlternatesForPath(siteUrl, "/training-load"),
     },
     openGraph: {
       title: t("title"),
       description: t("description"),
       type: "website",
-      url: `${siteUrl}${prefix}/training-load`,
+      locale: openGraphLocale(lang),
+      url: canonical,
     },
     twitter: {
       card: "summary_large_image",
       title: t("title"),
       description: t("description"),
     },
+    robots: robotsForPublicPath(lang, "/training-load"),
   };
 }
 
@@ -81,76 +101,69 @@ export default async function TrainingLoadPage({
 }) {
   const { lang } = await params;
   setRequestLocale(lang);
-  const prefix = localePrefix(lang);
   const siteUrl = getSiteUrl();
-  const t = await getTranslations({
-    locale: lang,
-    namespace: "trainingLoadPage",
-  });
-  const tCommon = await getTranslations({
-    locale: lang,
-    namespace: "commonLinks",
-  });
-  const appUrl = `https://app.trainingload.ai/${lang}`;
-  const pageUrl = `${siteUrl}${prefix}/training-load`;
-  const screenshotLocale = ["zh", "zh-hant", "ja"].includes(lang) ? lang : "en";
-  const productScreenshot = productScreenshotUrl(
-    `/5k-training-plan/web-home-dark-v2-${screenshotLocale}.png`,
-  );
-  const ui = t.raw("ui") as Record<string, string>;
-  const loop = t.raw("loop") as string[][];
-  const cards = t.raw("cards") as string[][];
-  const pmcActions = t.raw("pmcActions") as string[][];
-  const answerBlocks = t.raw("answerBlocks") as string[][];
-  const faq = t.raw("faq") as string[][];
-  const appId = schemaId(siteUrl, "app");
-  const webpageId = schemaId(pageUrl, "webpage");
-  const faqId = schemaId(pageUrl, "faq");
-  const answerListId = schemaId(pageUrl, "answer-blocks");
+  const appUrl = `https://app.trainingload.ai/${lang}?from=docs-training-load`;
+  const pageUrl = absoluteLocalizedUrl(siteUrl, lang, "/training-load");
 
+  const [t, tCommon, tScreenshot, tIntro] = await Promise.all([
+    getTranslations({ locale: lang, namespace: "trainingLoadPage" }),
+    getTranslations({ locale: lang, namespace: "commonLinks" }),
+    getTranslations({ locale: lang, namespace: "docsScreenshot" }),
+    getTranslations({ locale: lang, namespace: "toolIntro" }),
+  ]);
+
+  const copy: TrainingLoadHubCopy = {
+    metadata: t.raw("metadata") as TrainingLoadHubCopy["metadata"],
+    definition: t("definition"),
+    ui: t.raw("ui") as TrainingLoadHubCopy["ui"],
+    loadModel: t.raw("loadModel") as TrainingLoadHubCopy["loadModel"],
+    unifiedSources: t.raw(
+      "unifiedSources",
+    ) as TrainingLoadHubCopy["unifiedSources"],
+    recoveryMatrix: t.raw(
+      "recoveryMatrix",
+    ) as TrainingLoadHubCopy["recoveryMatrix"],
+    faqEyebrow: t("faqEyebrow"),
+    faqTitle: t("faqTitle"),
+    faqSubtitle: t("faqSubtitle"),
+    faq: t.raw("faq") as TrainingLoadHubCopy["faq"],
+    faqLinks: t.raw("faqLinks") as TrainingLoadHubCopy["faqLinks"],
+    closing: t.raw("closing") as TrainingLoadHubCopy["closing"],
+  };
+
+  const appId = schemaId(pageUrl, "software-application");
   const jsonLd = schemaGraph([
     {
-      "@type": "WebApplication",
+      "@type": "SoftwareApplication",
       "@id": appId,
-      name: "Trainingload.ai",
+      name: "TrainingLoad.ai Training Load & Recovery Software",
       url: appUrl,
-      description: ui.subtitle,
+      description: copy.metadata.description,
       applicationCategory: "HealthApplication",
-      operatingSystem: "Web",
+      operatingSystem: "Web, iOS, macOS, Windows",
       isAccessibleForFree: true,
       offers: FREE_WEB_OFFER,
       inLanguage: schemaLanguage(lang),
-      featureList: cards.map(([title]) => title).filter(Boolean),
+      featureList: [
+        ...copy.loadModel.metrics.map((metric) => metric.name),
+        ...copy.loadModel.engineCapabilities.map((cap) => cap.title),
+      ],
     },
     {
-      "@type": "WebPage",
-      "@id": webpageId,
-      name: ui.title,
-      description: ui.subtitle,
-      url: pageUrl,
-      inLanguage: schemaLanguage(lang),
-      dateModified: ui.lastUpdatedDate,
-      about: { "@id": appId },
-      mainEntity: { "@id": appId },
+      ...webPageSchema({
+        id: schemaId(pageUrl, "webpage"),
+        url: pageUrl,
+        name: copy.ui.title,
+        description: copy.metadata.description,
+        lang,
+        type: "WebPage",
+        mainEntityId: appId,
+      }),
+      dateModified: copy.ui.lastUpdatedDate,
     },
-    {
-      "@type": "ItemList",
-      "@id": answerListId,
-      name: ui.answerTitle,
-      inLanguage: schemaLanguage(lang),
-      itemListElement: answerBlocks.map(([name, description], index) => ({
-        "@type": "ListItem",
-        position: index + 1,
-        name,
-        description,
-      })),
-    },
-    {
-      "@type": "FAQPage",
-      "@id": faqId,
-      url: `${pageUrl}#faq`,
-      inLanguage: schemaLanguage(lang),
-      mainEntity: faq.map(([question, answer]) => ({
+    faqPageSchema({
+      id: schemaId(pageUrl, "faq"),
+      mainEntity: copy.faq.map(([question, answer]) => ({
         "@type": "Question",
         name: question,
         acceptedAnswer: {
@@ -158,366 +171,443 @@ export default async function TrainingLoadPage({
           text: answer,
         },
       })),
-    },
+    }),
     breadcrumbSchema({
       id: schemaId(pageUrl, "breadcrumb"),
       items: [
-        { name: tCommon("home"), item: `${siteUrl}${prefix}/` },
-        { name: ui.title, item: pageUrl },
+        {
+          name: tCommon("home"),
+          item: absoluteLocalizedUrl(siteUrl, lang, "/"),
+        },
+        { name: copy.ui.breadcrumbLabel, item: pageUrl },
       ],
     }),
   ]);
 
-  const metricColors = [
-    "var(--chart-fitness)",
-    "var(--chart-fatigue)",
-    "var(--chart-form)",
-    "var(--brand)",
-  ];
-
   return (
-    <div className="overflow-x-hidden bg-background text-foreground">
+    <div className={styles.page}>
       <JsonLd id="training-load-structured-data" data={jsonLd} />
 
-      <section className="relative overflow-hidden bg-secondary/60 px-4 py-14 md:px-6 md:py-20">
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0 opacity-70"
-          style={{
-            backgroundImage:
-              "radial-gradient(circle at 1px 1px, color-mix(in srgb, var(--chart-fitness) 36%, transparent) 1px, transparent 1.35px)",
-            backgroundSize: "26px 26px",
-            maskImage:
-              "radial-gradient(ellipse 72% 110% at 100% 100%, #000 0%, rgba(0,0,0,.72) 38%, rgba(0,0,0,.2) 70%, transparent 92%)",
-            WebkitMaskImage:
-              "radial-gradient(ellipse 72% 110% at 100% 100%, #000 0%, rgba(0,0,0,.72) 38%, rgba(0,0,0,.2) 70%, transparent 92%)",
-          }}
-        />
-        <div className="relative mx-auto grid max-w-7xl gap-10 lg:grid-cols-[minmax(0,0.88fr)_minmax(24rem,0.72fr)] lg:items-center lg:gap-16">
-          <div>
-            <h1 className="font-display max-w-4xl text-balance text-4xl font-bold leading-[1.04] tracking-[-0.035em] md:text-6xl">
-              {ui.title}
-            </h1>
-            <p className="mt-5 max-w-2xl text-[15px] leading-7 text-muted-foreground md:text-lg md:leading-8">
-              {t("definition")}
-            </p>
-            <p className="mt-3 max-w-2xl text-sm leading-7 text-muted-foreground">
-              {ui.subtitle}
-            </p>
-            <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-              <Link
-                href={appUrl}
-                className="inline-flex h-11 items-center justify-center rounded-control bg-brand px-5 text-sm font-bold text-brand-foreground transition-colors hover:bg-brand/85 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-              >
-                {ui.primary}
-                <ArrowRight aria-hidden="true" className="ml-2 size-4" />
-              </Link>
-              <Link
-                href={`${prefix}/ai-coach`}
-                className="inline-flex h-11 items-center justify-center rounded-control bg-card px-5 text-sm font-semibold transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-              >
-                {ui.secondary}
-              </Link>
-            </div>
-          </div>
-
-          <figure className="relative overflow-hidden rounded-feature bg-neutral-950 shadow-[0_28px_80px_-44px_rgba(0,0,0,0.72)]">
-            <div className="aspect-[3/2] overflow-hidden">
-              <Image
-                src={productScreenshot}
-                alt={`${ui.title} — Trainingload.ai`}
-                width={1440}
-                height={960}
-                priority
-                sizes="(min-width: 1024px) 44vw, 100vw"
-                className="size-full object-cover object-left-top"
-              />
-            </div>
-          </figure>
-        </div>
-      </section>
-
-      <section className="mx-auto max-w-7xl px-4 py-14 md:px-6 md:py-20">
-        <div className="grid gap-8 lg:grid-cols-[0.62fr_1fr] lg:gap-16">
-          <div className="lg:sticky lg:top-24 lg:self-start">
-            <div className="text-xs font-bold uppercase tracking-[0.14em] text-brand-strong">
-              {ui.answerEyebrow}
-            </div>
-            <h2 className="font-display mt-3 text-3xl font-bold tracking-[-0.025em] md:text-4xl">
-              {ui.answerTitle}
-            </h2>
-            <p className="mt-4 text-sm leading-7 text-muted-foreground md:text-base">
-              {ui.answerSubtitle}
-            </p>
-          </div>
-          <div className="grid gap-3 sm:grid-cols-2">
-            {answerBlocks.map(([title, text], index) => (
-              <article
-                key={title}
-                className="rounded-overlay bg-secondary/70 p-5 sm:p-6"
-              >
-                <div className="text-xs font-bold tabular-nums text-brand-strong">
-                  {String(index + 1).padStart(2, "0")}
-                </div>
-                <h3 className="mt-8 text-lg font-bold tracking-[-0.015em]">
-                  {title}
-                </h3>
-                <p className="mt-3 text-sm leading-7 text-muted-foreground">
-                  {text}
-                </p>
-              </article>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      <section className="bg-secondary/55 px-4 py-14 md:px-6 md:py-20">
-        <div className="mx-auto max-w-7xl">
-          <div className="max-w-3xl">
-            <h2 className="font-display text-3xl font-bold tracking-[-0.025em] md:text-4xl">
-              {ui.loopTitle}
-            </h2>
-            <p className="mt-4 text-base leading-7 text-muted-foreground">
-              {ui.loopSubtitle}
-            </p>
-          </div>
-          <ol className="relative mt-9 grid gap-3 md:grid-cols-4">
-            <div
-              aria-hidden="true"
-              className="absolute left-[12.5%] right-[12.5%] top-[1.35rem] hidden h-1 rounded-full bg-card md:block"
+      {/* Chapter 1: Hero — Pixel-Aligned with /features Contour Banner + Dual-Device Showcase */}
+      <header className={styles.heroHeader} data-hub-section="hero">
+        <div className={cn(styles.bleed, styles.heroBanner)}>
+          <TopographicContourBackdrop />
+          <div className="relative z-10 mx-auto max-w-[1132px] px-4 pt-4 pb-3 text-center sm:px-6 sm:pt-9 sm:pb-5">
+            <EnduranceBreadcrumb
+              lang={lang}
+              ariaLabel={copy.ui.breadcrumbAria}
+              homeLabel={tCommon("home")}
+              currentLabel={copy.ui.breadcrumbLabel}
             />
-            {[CalendarDays, Activity, Gauge, RefreshCcw].map((Icon, index) => (
-              <li
-                key={loop[index][0]}
-                className="relative rounded-overlay bg-card p-5"
+            <h1 className={styles.heroTitle}>{copy.ui.title}</h1>
+            <div className={styles.heroSubtitleWrap}>
+              <ToolIntroToggle
+                align="center"
+                className={styles.heroSubtitle}
+                expandLabel={tIntro("expand")}
+                collapseLabel={tIntro("collapse")}
               >
-                <div className="flex items-center justify-between gap-4">
-                  <span className="grid size-11 place-items-center rounded-surface bg-brand-soft text-brand-strong">
-                    <Icon aria-hidden="true" className="size-5" />
-                  </span>
-                  <span className="text-xs font-bold tabular-nums text-muted-foreground">
-                    {String(index + 1).padStart(2, "0")}
-                  </span>
-                </div>
-                <h3 className="mt-8 text-lg font-bold">{loop[index][0]}</h3>
-                <p className="mt-2 text-sm leading-6 text-muted-foreground">
-                  {loop[index][1]}
-                </p>
-              </li>
-            ))}
-          </ol>
-        </div>
-      </section>
-
-      <section className="mx-auto max-w-7xl px-4 py-14 md:px-6 md:py-20">
-        <div className="grid gap-5 lg:grid-cols-[minmax(0,0.72fr)_minmax(20rem,0.45fr)] lg:items-end lg:gap-16">
-          <div>
-            <div className="inline-flex size-11 items-center justify-center rounded-surface bg-brand-soft text-brand-strong">
-              <BrainCircuit aria-hidden="true" className="size-5" />
+                {copy.ui.subtitle}
+              </ToolIntroToggle>
             </div>
-            <h2 className="font-display mt-5 text-3xl font-bold tracking-[-0.025em] md:text-4xl">
-              {ui.proofTitle}
-            </h2>
+
+            <div
+              className={cn(
+                styles.balancedWrap,
+                "mt-5 items-center justify-center gap-2.5 sm:mt-7 sm:gap-3",
+              )}
+            >
+              <Link href={appUrl} className={hubPrimaryButtonClass}>
+                <span>{copy.ui.primary}</span>
+                <ArrowRight aria-hidden="true" className="size-4 shrink-0" />
+              </Link>
+              <Link
+                href={withLocalePath(lang, "/training-load-calculator")}
+                className={hubSecondaryButtonClass}
+              >
+                <span>{copy.ui.secondary}</span>
+                <ArrowUpRight
+                  aria-hidden="true"
+                  className="size-3.5 shrink-0"
+                />
+              </Link>
+            </div>
           </div>
-          <p className="text-sm leading-7 text-muted-foreground md:text-base">
-            {ui.proofSubtitle}
-          </p>
         </div>
 
-        <div className="mt-9 grid gap-3 md:grid-cols-2 lg:grid-cols-4">
-          {cards.map(([title, label, text], index) => (
-            <article
-              key={title}
-              className="flex min-h-[17rem] flex-col rounded-overlay bg-secondary/70 p-5"
-            >
-              <div className="flex items-start justify-between gap-3">
-                <span
-                  className="grid size-10 place-items-center rounded-surface text-sm font-black"
-                  style={{
-                    backgroundColor: `color-mix(in srgb, ${metricColors[index]} 16%, transparent)`,
-                    color: "var(--foreground)",
-                  }}
-                >
-                  {index < 3 ? (
-                    title
-                  ) : (
-                    <Sparkles aria-hidden="true" className="size-4" />
-                  )}
-                </span>
-                <span className="text-[10px] font-bold uppercase tracking-[0.14em] text-muted-foreground">
-                  {ui.signal}
-                </span>
-              </div>
-              <h3 className="mt-7 text-lg font-bold">{label}</h3>
-              <p className="mt-3 text-sm leading-6 text-muted-foreground">
-                {text}
-              </p>
-              <div
-                aria-hidden="true"
-                className="mt-auto h-1.5 rounded-full"
-                style={{
-                  background: `linear-gradient(90deg, ${metricColors[index]} 0 54%, color-mix(in srgb, ${metricColors[index]} 12%, transparent) 54% 100%)`,
-                }}
+        <div className={cn(styles.shell, "relative z-10 mt-8 sm:mt-11")}>
+          <div className={cn(styles.heroStage, "text-left")}>
+            <div className="relative z-10">
+              <EnduranceProductShowcase
+                surface="analysis"
+                lang={lang}
+                address="app.trainingload.ai/overview"
+                imageAlt={copy.ui.heroScreenshotAlt}
+                webLabel={tScreenshot("webPlatform")}
+                mobileLabel={tScreenshot("mobilePlatform")}
+                priority
+                paired
               />
-            </article>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      {/* Chapter 2: Tailark Quartz Visual-75% Telemetry Cards + Compact 6-Chip Analytics Strip */}
+      <section
+        id="load-model"
+        data-hub-section="load-model"
+        aria-labelledby="training-load-model-heading"
+        className={cn(styles.sectionBlock, styles.shell)}
+      >
+        <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
+          <div className="max-w-3xl">
+            <div className={styles.eyebrow}>{copy.loadModel.eyebrow}</div>
+            <h2 id="training-load-model-heading" className={styles.sectionTitle}>
+              {copy.loadModel.title}
+            </h2>
+            <p className={styles.sectionCopy}>{copy.definition}</p>
+          </div>
+          <div
+            className={cn(
+              styles.tabular,
+              "inline-flex items-center gap-2 text-xs font-semibold text-muted-foreground",
+            )}
+          >
+            <span>{copy.loadModel.viewsLabel}</span>
+            <span className="inline-flex items-center gap-1 rounded-badge bg-surface px-2.5 py-1 text-foreground">
+              {copy.loadModel.views.join(" · ")}
+            </span>
+          </div>
+        </div>
+
+        {/* 3 Single-Layer Borderless Telemetry Cards (CTL / ATL / TSB) */}
+        <div className="mt-10 grid gap-5 md:grid-cols-3 lg:mt-12">
+          {copy.loadModel.metrics.map((metric) => (
+            <LoadTelemetryCard
+              key={metric.code}
+              code={metric.code}
+              name={metric.name}
+              description={metric.description}
+              rangeHint={metric.rangeHint}
+            />
           ))}
         </div>
-      </section>
 
-      <section className="bg-secondary/55 px-4 py-14 md:px-6 md:py-20">
-        <div className="mx-auto grid max-w-7xl gap-10 lg:grid-cols-[0.72fr_1fr] lg:gap-16">
-          <div>
-            <h2 className="font-display text-3xl font-bold tracking-[-0.025em] md:text-4xl">
-              {ui.pmcTitle}
-            </h2>
-            <p className="mt-4 text-base leading-7 text-muted-foreground">
-              {ui.pmcSubtitle}
-            </p>
+        {/* Clean Frameless 3-Column Engine Highlights */}
+        <ul className="mt-10 grid gap-5 border-t border-divider pt-7 md:grid-cols-3 md:divide-x md:divide-divider lg:mt-12">
+          {copy.loadModel.engineCapabilities.map((cap, index) => (
+            <li
+              key={cap.title}
+              className={cn(
+                "text-sm leading-6 text-muted-foreground",
+                index > 0 && "md:pl-6",
+                index < 2 && "md:pr-6",
+              )}
+            >
+              <strong className="font-semibold text-foreground">
+                {cap.title}
+              </strong>
+              {" — "}
+              <span>{cap.body}</span>
+            </li>
+          ))}
+        </ul>
 
-            <div className="mt-8 rounded-overlay bg-card p-5 sm:p-6">
-              <div className="flex items-center gap-3">
-                <span className="grid size-10 place-items-center rounded-surface bg-brand-soft text-brand-strong">
-                  <ShieldCheck aria-hidden="true" className="size-5" />
-                </span>
-                <div>
-                  <div className="text-xs font-bold uppercase tracking-[0.14em] text-brand-strong">
-                    {ui.methodologyEyebrow}
-                  </div>
-                  <h3 className="mt-1 text-base font-bold">
-                    {ui.methodologyTitle}
-                  </h3>
-                </div>
-              </div>
-              <p className="mt-4 text-sm leading-7 text-muted-foreground">
-                {ui.methodologyText}
-              </p>
-              <div className="mt-5 text-xs font-bold uppercase tracking-[0.14em] text-muted-foreground">
-                {ui.sourcesTitle}
-              </div>
-              <ul className="mt-3 grid gap-2 text-xs leading-5 text-muted-foreground">
-                {(t.raw("sources") as string[]).map((source) => (
-                  <li key={source} className="flex gap-2">
-                    <span
-                      aria-hidden="true"
-                      className="mt-2 size-1 shrink-0 rounded-full bg-brand"
-                    />
-                    <span>{source}</span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          </div>
-
-          <div className="grid gap-3">
-            {pmcActions.map(([signal, action], index) => {
-              const Icon =
-                index === 0 ? TrendingDown : index === 1 ? TrendingUp : Target;
+        {/* Compact 6-Analytics Chip Bar (Zero 14-Block Text Wall) */}
+        <div className="mt-8 flex flex-col gap-4 border-t border-divider pt-6 lg:flex-row lg:items-center lg:justify-between">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="mr-1 text-xs font-semibold text-muted-foreground">
+              {copy.loadModel.deepDivesLabel}
+            </span>
+            {TRAINING_LOAD_DEEP_DIVES.map((item) => {
+              const info = copy.loadModel.deepDives[item.id];
               return (
-                <article
-                  key={`${signal}-${action}`}
-                  className="rounded-overlay bg-card p-5 sm:p-6"
+                <Link
+                  key={item.id}
+                  href={withLocalePath(lang, item.href)}
+                  title={info.summary}
+                  className="inline-flex items-center gap-1 rounded-badge bg-surface px-3 py-1.5 text-xs font-medium text-foreground transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                 >
-                  <div className="flex items-start gap-4">
-                    <span className="grid size-10 shrink-0 place-items-center rounded-surface bg-brand-soft text-brand-strong">
-                      <Icon aria-hidden="true" className="size-5" />
-                    </span>
-                    <div>
-                      <div className="text-sm font-bold">{signal}</div>
-                      <div className="my-3 h-px w-12 bg-brand" />
-                      <p className="text-sm leading-7 text-muted-foreground">
-                        {action}
-                      </p>
-                    </div>
-                  </div>
-                </article>
+                  <span>{info.title}</span>
+                  <ArrowUpRight
+                    aria-hidden="true"
+                    className="size-3 text-muted-foreground"
+                  />
+                </Link>
               );
             })}
           </div>
+
+          <div className="flex shrink-0 flex-wrap items-center gap-x-5 gap-y-2 text-xs font-semibold text-foreground">
+            <Link
+              href={withLocalePath(lang, "/blog/what-is-training-load")}
+              className="inline-flex items-center gap-1 transition-colors hover:text-brand-text focus-visible:rounded-control focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+            >
+              <span>{copy.loadModel.guideLinkLabel}</span>
+              <ArrowRight aria-hidden="true" className="size-3.5" />
+            </Link>
+            <Link
+              href={withLocalePath(lang, "/training-load-calculator")}
+              className="inline-flex items-center gap-1 transition-colors hover:text-brand-text focus-visible:rounded-control focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+            >
+              <span>{copy.loadModel.calculatorLinkLabel}</span>
+              <ArrowUpRight aria-hidden="true" className="size-3.5" />
+            </Link>
+          </div>
         </div>
       </section>
 
+      {/* Chapter 3: Frameless Unified Multi-Device Engine + MCP Split (Zero Outer Gray Boxes) */}
       <section
-        id="faq"
-        className="mx-auto max-w-7xl px-4 py-14 md:px-6 md:py-20"
+        id="unified-sources"
+        data-hub-section="unified-sources"
+        aria-labelledby="training-load-sources-heading"
+        className={cn(styles.sectionBlock, styles.shell)}
       >
         <div className="max-w-3xl">
-          <div className="text-xs font-bold uppercase tracking-[0.14em] text-brand-strong">
-            FAQ
-          </div>
-          <h2 className="font-display mt-3 text-3xl font-bold tracking-[-0.025em] md:text-4xl">
-            {ui.faqTitle}
+          <div className={styles.eyebrow}>{copy.unifiedSources.eyebrow}</div>
+          <h2 id="training-load-sources-heading" className={styles.sectionTitle}>
+            {copy.unifiedSources.title}
           </h2>
-          <p className="mt-4 text-base leading-7 text-muted-foreground">
-            {ui.faqSubtitle}
-          </p>
+          <p className={styles.sectionCopy}>{copy.unifiedSources.subtitle}</p>
         </div>
-        <div className="mt-8 grid gap-2">
-          {faq.map(([question, answer], index) => (
-            <details
-              key={question}
-              className="group rounded-surface bg-secondary/70 px-5 py-5 md:px-6"
-              open={index === 0}
-            >
-              <summary className="flex cursor-pointer list-none items-start justify-between gap-5 text-base font-bold marker:content-none md:text-lg">
-                <span>{question}</span>
-                <span
-                  aria-hidden="true"
-                  className="mt-0.5 text-2xl font-light leading-none text-brand-strong transition group-open:rotate-45"
+
+        <div className="mt-12 grid gap-12 lg:mt-16 lg:grid-cols-2 lg:gap-16">
+          {/* Left: Official Watch & Platform Brand Icon Visual Array */}
+          <div className="flex flex-col">
+            <div className="text-xs font-semibold uppercase tracking-[0.08em] text-muted-foreground">
+              {copy.unifiedSources.autoPushLabel}
+            </div>
+            <h3 className="font-display mt-2.5 text-xl font-bold tracking-[-0.02em] text-foreground sm:text-2xl">
+              {copy.unifiedSources.fragmentationTitle}
+            </h3>
+            <p className="mt-2 text-sm leading-6 text-muted-foreground">
+              {copy.unifiedSources.fragmentationBody}
+            </p>
+
+            <div className="mt-6">
+              <UnifiedDeviceArrayStage
+                autoPushLabel={copy.unifiedSources.autoPushLabel}
+                importLabel={copy.unifiedSources.importLabel}
+              />
+            </div>
+          </div>
+
+          {/* Right: Tailark Dusk Frameless Giant Stats + Endpoint + 10-Client Dock */}
+          <div className="flex flex-col lg:border-l lg:border-divider lg:pl-14">
+            <div className="text-xs font-semibold uppercase tracking-[0.08em] text-muted-foreground">
+              {copy.unifiedSources.mcpCard.eyebrow}
+            </div>
+            <h3 className="font-display mt-2.5 text-xl font-bold tracking-[-0.02em] text-foreground sm:text-2xl">
+              {copy.unifiedSources.mcpCard.title}
+            </h3>
+            <p className="mt-2 text-sm leading-6 text-muted-foreground">
+              {copy.unifiedSources.mcpCard.body}
+            </p>
+
+            {/* Tailark Dusk Frameless Giant Stats */}
+            <dl className="mt-8 grid grid-cols-2 divide-y divide-divider sm:grid-cols-4 sm:divide-x sm:divide-y-0">
+              {(
+                [
+                  [
+                    TRAINING_LOAD_MCP_FACTS.tools,
+                    copy.unifiedSources.mcpCard.stats.tools,
+                  ],
+                  [
+                    TRAINING_LOAD_MCP_FACTS.resources,
+                    copy.unifiedSources.mcpCard.stats.resources,
+                  ],
+                  [
+                    TRAINING_LOAD_MCP_FACTS.prompts,
+                    copy.unifiedSources.mcpCard.stats.prompts,
+                  ],
+                  [
+                    TRAINING_LOAD_MCP_FACTS.scopes,
+                    copy.unifiedSources.mcpCard.stats.scopes,
+                  ],
+                ] as const
+              ).map(([value, label], index) => (
+                <div
+                  key={label}
+                  className={cn(
+                    "py-3 sm:py-0",
+                    index > 0 && "sm:pl-5",
+                    index < 3 && "sm:pr-4",
+                  )}
                 >
-                  +
-                </span>
-              </summary>
-              <p className="mt-3 max-w-4xl pr-8 text-sm leading-7 text-muted-foreground">
-                {answer}
-              </p>
-            </details>
+                  <dd
+                    className={cn(
+                      styles.tabular,
+                      "font-display text-4xl font-bold leading-none tracking-[-0.03em] text-foreground sm:text-[2.75rem]",
+                    )}
+                  >
+                    {value}
+                  </dd>
+                  <dt className="mt-2 text-xs font-medium text-muted-foreground">
+                    {label}
+                  </dt>
+                </div>
+              ))}
+            </dl>
+
+            {/* Clean Single-Line Monospace Endpoint */}
+            <div className="mt-8 flex flex-wrap items-center gap-x-3 gap-y-1 border-y border-divider py-3.5 font-mono text-xs text-muted-foreground">
+              <span translate="no" className="font-semibold text-foreground">
+                {TRAINING_LOAD_MCP_FACTS.serverId}
+              </span>
+              <span aria-hidden="true" className="opacity-40">
+                /
+              </span>
+              <span translate="no" className="break-all">
+                {TRAINING_LOAD_MCP_FACTS.endpoint}
+              </span>
+            </div>
+
+            {/* 10 AI Client Official Icon Dock */}
+            <ul className="mt-6 flex flex-wrap items-center gap-x-4 gap-y-3">
+              {TRAINING_LOAD_MCP_CLIENTS.map((client) => (
+                <li
+                  key={client.id}
+                  className="inline-flex items-center gap-1.5 text-xs font-medium text-foreground"
+                >
+                  <EnduranceAiClientGlyph id={client.id} className="size-4" />
+                  <span translate="no">{client.name}</span>
+                </li>
+              ))}
+            </ul>
+
+            <div className="mt-auto pt-8">
+              <Link
+                href={withLocalePath(lang, "/features/mcp")}
+                className="inline-flex items-center gap-1.5 text-sm font-semibold text-foreground transition-colors hover:text-brand-text focus-visible:rounded-control focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+              >
+                <span>{copy.unifiedSources.mcpCard.cta}</span>
+                <ArrowRight aria-hidden="true" className="size-4" />
+              </Link>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Chapter 4: 3-State Physiological Readiness Visual Signal Cards (Zero Fake Numbering) */}
+      <section
+        id="load-recovery-matrix"
+        data-hub-section="recovery-matrix"
+        aria-labelledby="training-load-matrix-heading"
+        className={cn(styles.sectionBlock, styles.shell)}
+      >
+        <div className="max-w-3xl">
+          <div className={styles.eyebrow}>{copy.recoveryMatrix.eyebrow}</div>
+          <h2 id="training-load-matrix-heading" className={styles.sectionTitle}>
+            {copy.recoveryMatrix.title}
+          </h2>
+          <p className={styles.sectionCopy}>{copy.recoveryMatrix.subtitle}</p>
+        </div>
+
+        {/* Quiet 4-Signal Telemetry Legend */}
+        <ul className="mt-7 flex flex-wrap items-center gap-x-6 gap-y-2 text-xs text-muted-foreground">
+          {copy.recoveryMatrix.signals.map((signal) => (
+            <li key={signal.label}>
+              <strong className="font-semibold text-foreground">
+                {signal.label}
+              </strong>
+              {" · "}
+              {signal.detail}
+            </li>
+          ))}
+        </ul>
+
+        {/* 3 Single-Layer Borderless Readiness Metric Cards (Green / Amber / Blue) */}
+        <div className="mt-9 grid gap-5 lg:mt-10 lg:grid-cols-3">
+          {copy.recoveryMatrix.states.map((state) => (
+            <ReadinessSignalCard
+              key={state.id}
+              id={state.id}
+              badge={state.badge}
+              title={state.title}
+              loadSignal={state.loadSignal}
+              recoverySignal={state.recoverySignal}
+              coachAction={state.coachAction}
+            />
           ))}
         </div>
-        <div className="mt-8 flex flex-col gap-3 sm:flex-row">
+
+        {/* Quiet Inline AI Coach Handoff */}
+        <div className="mt-10 flex flex-wrap items-center justify-between gap-4 border-t border-divider pt-6">
+          <p className="text-sm text-muted-foreground">
+            <strong className="font-semibold text-foreground">
+              {copy.recoveryMatrix.coachHandoffTitle}
+            </strong>
+            {" — "}
+            {copy.recoveryMatrix.coachHandoffBody}
+          </p>
           <Link
-            href={`${prefix}/docs/metrics/training-load/training-stress-score`}
-            className="inline-flex h-10 items-center justify-center rounded-control bg-secondary px-4 text-xs font-semibold transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            href={withLocalePath(lang, "/ai-coach")}
+            className="inline-flex items-center gap-1.5 text-sm font-semibold text-foreground transition-colors hover:text-brand-text focus-visible:rounded-control focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
           >
-            {ui.faqDocsAction}
-          </Link>
-          <Link
-            href={`${prefix}/tools`}
-            className="inline-flex h-10 items-center justify-center rounded-control bg-secondary px-4 text-xs font-semibold transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-          >
-            {ui.faqToolsAction}
-          </Link>
-          <Link
-            href={appUrl}
-            className="inline-flex h-10 items-center justify-center rounded-control bg-primary px-4 text-xs font-semibold text-primary-foreground transition-opacity hover:opacity-85 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-          >
-            {ui.faqProductAction}
+            <span>{copy.recoveryMatrix.coachHandoffCta}</span>
+            <ArrowRight aria-hidden="true" className="size-4" />
           </Link>
         </div>
       </section>
 
-      <section className="px-4 pb-14 md:px-6 md:pb-20">
-        <div className="mx-auto grid max-w-7xl gap-8 overflow-hidden rounded-feature bg-brand p-7 text-brand-foreground sm:p-8 md:p-10 lg:grid-cols-[1fr_auto] lg:items-center lg:p-12">
-          <div>
-            <Target aria-hidden="true" className="size-6" />
-            <h2 className="font-display mt-5 text-3xl font-bold tracking-[-0.025em] md:text-5xl">
-              {ui.ctaTitle}
-            </h2>
-            <p className="mt-4 max-w-2xl text-base leading-7 text-brand-foreground/75">
-              {ui.ctaText}
-            </p>
+      {/* Chapter 5: Calm Frameless Narrow FAQ */}
+      <EnduranceFaqSection
+        headingId="training-load-faq-heading"
+        eyebrow={copy.faqEyebrow}
+        title={copy.faqTitle}
+        subtitle={copy.faqSubtitle}
+        items={copy.faq}
+        footer={
+          <div className="flex flex-wrap items-center gap-x-6 gap-y-2.5 text-xs font-semibold text-muted-foreground">
+            <Link
+              href={withLocalePath(
+                lang,
+                "/docs/metrics/training-load/training-stress-score",
+              )}
+              className="inline-flex items-center gap-1 transition-colors hover:text-foreground focus-visible:rounded-control focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+            >
+              <span>{copy.faqLinks.tssDocs}</span>
+              <ArrowRight aria-hidden="true" className="size-3.5" />
+            </Link>
+            <Link
+              href={withLocalePath(lang, "/tools")}
+              className="inline-flex items-center gap-1 transition-colors hover:text-foreground focus-visible:rounded-control focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+            >
+              <span>{copy.faqLinks.tools}</span>
+              <ArrowRight aria-hidden="true" className="size-3.5" />
+            </Link>
+            <Link
+              href={withLocalePath(lang, "/pricing")}
+              className="inline-flex items-center gap-1 transition-colors hover:text-foreground focus-visible:rounded-control focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+            >
+              <span>{copy.faqLinks.pricing}</span>
+              <ArrowRight aria-hidden="true" className="size-3.5" />
+            </Link>
           </div>
-          <Link
-            href={appUrl}
-            className="inline-flex h-12 items-center justify-center rounded-control bg-primary px-6 text-sm font-bold text-primary-foreground transition-opacity hover:opacity-85 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-          >
-            {ui.primary}
-            <ArrowRight aria-hidden="true" className="ml-2 size-4" />
-          </Link>
-        </div>
-      </section>
+        }
+      />
 
-      <div className="mx-auto max-w-7xl px-4 pb-8">
-        <ContentFreshness lastUpdated={ui.lastUpdatedDate} />
+      {/* Chapter 6: Frameless Atmospheric Closing Showcase */}
+      <EnduranceClosingSection
+        eyebrow={copy.closing.eyebrow}
+        title={copy.closing.title}
+        subtitle={copy.closing.subtitle}
+        primaryHref={appUrl}
+        primaryLabel={copy.closing.primary}
+        secondaryHref={withLocalePath(lang, "/features")}
+        secondaryLabel={copy.closing.secondary}
+        surface="home"
+        lang={lang}
+        address="app.trainingload.ai/overview"
+        imageAlt={copy.closing.screenshotAlt}
+        webLabel={tScreenshot("webPlatform")}
+        mobileLabel={tScreenshot("mobilePlatform")}
+      />
+
+      <div className={cn(styles.shell, "pb-10 text-center")}>
+        <ContentFreshness lastUpdated={copy.ui.lastUpdatedDate} />
       </div>
     </div>
   );

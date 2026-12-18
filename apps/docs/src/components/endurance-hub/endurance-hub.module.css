@@ -1,0 +1,475 @@
+.page {
+  background: var(--background);
+  color: var(--foreground);
+  overflow-x: clip;
+  scroll-behavior: smooth;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .page {
+    scroll-behavior: auto;
+  }
+}
+
+.shell {
+  max-width: 1132px;
+  inline-size: 100%;
+  margin-inline: auto;
+  padding-inline: var(--tl-space-four);
+}
+
+@media (min-width: 768px) {
+  .shell {
+    padding-inline: var(--tl-space-six);
+  }
+}
+
+.bleed {
+  inline-size: 100%;
+}
+
+/* Feather-masked contour hero aligned 100% pixel-for-pixel with /features (zero hard bottom edge) */
+.heroHeader {
+  position: relative;
+  overflow: visible;
+  padding-top: 0;
+  padding-bottom: 2.875rem;
+}
+
+@media (min-width: 768px) {
+  .heroHeader {
+    padding-bottom: 4.75rem;
+  }
+}
+
+.heroBanner {
+  position: relative;
+  overflow: visible;
+}
+
+.atmosphere {
+  pointer-events: none;
+  position: absolute;
+  inset: -1.5rem 0 -6rem 0;
+  overflow: clip;
+  mask-image: linear-gradient(
+    to bottom,
+    transparent 0%,
+    black 16%,
+    black 54%,
+    transparent 100%
+  );
+  -webkit-mask-image: linear-gradient(
+    to bottom,
+    transparent 0%,
+    black 16%,
+    black 54%,
+    transparent 100%
+  );
+}
+
+.atmosphereGlow {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+    ellipse 58% 68% at 50% 18%,
+    color-mix(in oklab, var(--brand) 7%, transparent),
+    transparent 72%
+  );
+}
+
+/* Unified editorial typography hierarchy verbatim from /features */
+.heroTitle {
+  margin-inline: auto;
+  max-width: 52rem;
+  font-family: var(--tl-font-display);
+  font-size: clamp(2rem, 1.45rem + 2.2vw, 3.25rem);
+  line-height: 1.08;
+  font-weight: 700;
+  letter-spacing: -0.032em;
+  text-wrap: balance;
+  color: var(--foreground);
+}
+
+.heroSubtitleWrap {
+  margin-inline: auto;
+  margin-top: 1.125rem;
+  max-width: 52ch;
+}
+
+.heroSubtitle {
+  font-size: 0.9375rem;
+  line-height: 1.72;
+  color: var(--muted-foreground);
+  text-wrap: pretty;
+}
+
+@media (min-width: 640px) {
+  .heroSubtitleWrap {
+    margin-top: 1.25rem;
+  }
+
+  .heroSubtitle {
+    font-size: 1.0625rem;
+    line-height: 1.72;
+  }
+}
+
+.balancedWrap {
+  display: flex;
+  flex-wrap: wrap;
+  flex-wrap: balance;
+}
+
+.primaryButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 42px;
+  padding: 0.625rem 1.25rem;
+  border-radius: var(--tl-radius-control);
+  border: 0;
+  background: var(--foreground);
+  color: var(--background);
+  font-size: 0.875rem;
+  font-weight: 650;
+  line-height: 1.35;
+  text-align: center;
+  text-wrap: balance;
+  transition: background-color 150ms ease, opacity 150ms ease;
+}
+
+.primaryButton:hover {
+  background: color-mix(in oklab, var(--foreground) 86%, transparent);
+}
+
+.primaryButton:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 3px;
+}
+
+.secondaryButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 42px;
+  padding: 0.625rem 1.125rem;
+  border-radius: var(--tl-radius-control);
+  border: 0;
+  background: var(--secondary);
+  color: var(--foreground);
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1.35;
+  text-align: center;
+  transition: background-color 150ms ease;
+}
+
+.secondaryButton:hover {
+  background: var(--muted);
+}
+
+.secondaryButton:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 3px;
+}
+
+/* Floating Apple-style product showcase stage without gray bounding box */
+.heroStage {
+  position: relative;
+  margin-inline: auto;
+  max-width: 64rem;
+}
+
+.heroStage::before {
+  content: "";
+  position: absolute;
+  inset: -1.5rem 6% -2rem 6%;
+  z-index: 0;
+  pointer-events: none;
+  border-radius: 999px;
+  background: radial-gradient(
+    ellipse 64% 52% at 50% 45%,
+    color-mix(in oklab, var(--foreground) 6%, transparent),
+    transparent 74%
+  );
+}
+
+:global(.dark) .heroStage::before {
+  background: radial-gradient(
+    ellipse 64% 52% at 50% 45%,
+    color-mix(in oklab, var(--brand) 8%, transparent),
+    transparent 74%
+  );
+}
+
+/* Guarantee themed product showcases render immediately without blank lazy frames */
+.eagerStage :global(.themed-image) {
+  background-image: var(--selected-image);
+}
+
+/* Apple-grade vertical breathing room: 152px net desktop gap, 92px mobile gap, zero divider rules */
+.sectionBlock {
+  padding-block: 2.875rem;
+}
+
+@media (min-width: 768px) {
+  .sectionBlock {
+    padding-block: 4.75rem;
+  }
+}
+
+.closingSection {
+  position: relative;
+  overflow: clip;
+  padding-top: 2.875rem;
+  padding-bottom: 4.5rem;
+}
+
+@media (min-width: 768px) {
+  .closingSection {
+    padding-top: 4.75rem;
+    padding-bottom: 6.5rem;
+  }
+}
+
+.closingAtmosphere {
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+    ellipse 62% 50% at 50% 34%,
+    color-mix(in oklab, var(--brand) 6%, transparent),
+    transparent 74%
+  );
+  mask-image: linear-gradient(
+    to bottom,
+    transparent 0%,
+    black 22%,
+    black 78%,
+    transparent 100%
+  );
+  -webkit-mask-image: linear-gradient(
+    to bottom,
+    transparent 0%,
+    black 22%,
+    black 78%,
+    transparent 100%
+  );
+}
+
+.eyebrow {
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted-foreground);
+}
+
+.sectionTitle {
+  margin-top: 0.625rem;
+  font-family: var(--tl-font-display);
+  font-size: clamp(1.625rem, 1.2rem + 1.5vw, 2.5rem);
+  line-height: 1.12;
+  font-weight: 700;
+  letter-spacing: -0.028em;
+  text-wrap: balance;
+  color: var(--foreground);
+}
+
+.sectionCopy {
+  margin-top: 0.75rem;
+  max-width: 50ch;
+  font-size: 0.96875rem;
+  line-height: 1.65;
+  color: var(--muted-foreground);
+  text-wrap: pretty;
+}
+
+@media (min-width: 768px) {
+  .sectionCopy {
+    font-size: 1.03125rem;
+  }
+}
+
+/* Single-layer borderless apps/client Scheme A card (0 border, 0 ring, 0 nested box-in-box) */
+.flatCard {
+  border-radius: var(--tl-radius-card);
+  background: var(--surface);
+  border: 0;
+  box-shadow: none;
+}
+
+.tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Frameless narrow FAQ accordion (aligned with /features & Memory.fit — zero gray pill boxes) */
+.faqList {
+  border-block: 1px solid var(--divider);
+}
+
+.faqItem {
+  border-top: 1px solid var(--divider);
+  padding-block: 1.25rem;
+}
+
+.faqItem:first-child {
+  border-top: 0;
+}
+
+@media (min-width: 768px) {
+  .faqItem {
+    padding-block: 1.5rem;
+  }
+}
+
+.faqSummary {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+  cursor: pointer;
+  list-style: none;
+  font-size: 0.96875rem;
+  line-height: 1.5;
+  font-weight: 600;
+  color: var(--foreground);
+}
+
+@media (min-width: 768px) {
+  .faqSummary {
+    font-size: 1.03125rem;
+  }
+}
+
+.faqSummary::-webkit-details-marker {
+  display: none;
+}
+
+.faqSummary::marker {
+  content: "";
+}
+
+.faqSummary:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 4px;
+  border-radius: var(--tl-radius-control);
+}
+
+.faqChevron {
+  margin-top: 0.25rem;
+  inline-size: 1rem;
+  block-size: 1rem;
+  flex-shrink: 0;
+  color: var(--muted-foreground);
+  transform: rotate(0deg);
+}
+
+.faqItem[open] > .faqSummary .faqChevron {
+  color: var(--foreground);
+  transform: rotate(180deg);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .faqChevron {
+    transition: transform 0.2s ease, color 0.2s ease;
+  }
+}
+
+.faqItem::details-content {
+  interpolate-size: allow-keywords;
+  overflow: clip;
+  contain: layout;
+}
+
+.faqItem:not([open])::details-content {
+  block-size: 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .faqItem::details-content {
+    transition: block-size, content-visibility, display;
+    transition-duration: 0.26s;
+    transition-timing-function: ease-in-out;
+    transition-behavior: allow-discrete;
+  }
+}
+
+.faqAnswer {
+  padding-top: 0.875rem;
+  padding-inline-end: 2rem;
+  max-width: 60ch;
+  font-size: 0.90625rem;
+  line-height: 1.72;
+  color: var(--muted-foreground);
+}
+
+/* Segmented tabs (styled from aria-selected with non-color shape indicator per WCAG 1.4.1) */
+.tabList {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  max-width: 100%;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding: 0.25rem;
+  border-radius: var(--tl-radius-full);
+  background: var(--surface);
+}
+
+.tabList::-webkit-scrollbar {
+  display: none;
+}
+
+.tabButton {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2.375rem;
+  padding-inline: 1.125rem;
+  border-radius: var(--tl-radius-full);
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--muted-foreground);
+  white-space: nowrap;
+  transition: background-color 150ms ease, color 150ms ease;
+}
+
+.tabButton:hover {
+  color: var(--foreground);
+}
+
+.tabButton:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+.tabButton[aria-selected="true"] {
+  background: var(--primary);
+  color: var(--primary-foreground);
+}
+
+/* Forced-colors & non-color indicator bar on active tab */
+.tabButton[aria-selected="true"]::after {
+  content: "";
+  position: absolute;
+  inset-inline: 1.125rem;
+  inset-block-end: 0.2rem;
+  border-block-end: 2px solid currentColor;
+  opacity: 0.35;
+}
+
+/* Tab panel wrapper: zero box styles on [role=tabpanel] so hidden="until-found" leaves zero empty strip */
+.tabPanelHost {
+  display: grid;
+}
+
+.tabPanel {
+  grid-area: 1 / 1;
+}

@@ -318,18 +318,104 @@ export function coachQueryYieldsToUIMessageStream(
   });
 }
 
+export const COACH_SSE_KEEPALIVE_INTERVAL_MS = 15_000;
+export const COACH_SSE_KEEPALIVE_FRAME = ': keepalive\n\n';
+
+type FlushableServerResponse = ServerResponse & { flush?: () => void };
+
+/**
+ * Emits SSE comment heartbeats (`: keepalive\n\n`) whenever an open stream stays
+ * silent longer than `intervalMs` (default 15s) to prevent edge proxy idle timeouts.
+ */
+export function createSseKeepaliveController(args: {
+  response: FlushableServerResponse;
+  intervalMs?: number;
+}) {
+  const intervalMs = Math.max(
+    1,
+    Math.floor(args.intervalMs ?? COACH_SSE_KEEPALIVE_INTERVAL_MS),
+  );
+  let timer: ReturnType<typeof setTimeout> | null = null;
+  let stopped = false;
+
+  const stop = () => {
+    if (stopped) return;
+    stopped = true;
+    if (timer) {
+      clearTimeout(timer);
+      timer = null;
+    }
+    args.response.off?.('close', stop);
+    args.response.off?.('finish', stop);
+    args.response.off?.('error', stop);
+  };
+
+  const arm = () => {
+    if (stopped) return;
+    if (timer) {
+      clearTimeout(timer);
+      timer = null;
+    }
+    if (args.response.writableEnded || args.response.destroyed) {
+      stop();
+      return;
+    }
+    timer = setTimeout(() => {
+      timer = null;
+      if (stopped || args.response.writableEnded || args.response.destroyed) {
+        stop();
+        return;
+      }
+      try {
+        args.response.write(COACH_SSE_KEEPALIVE_FRAME);
+        args.response.flush?.();
+      } catch {
+        stop();
+        return;
+      }
+      arm();
+    }, intervalMs);
+    timer.unref?.();
+  };
+
+  args.response.once?.('close', stop);
+  args.response.once?.('finish', stop);
+  args.response.once?.('error', stop);
+
+  return {
+    touch: arm,
+    stop,
+  };
+}
+
 export function pipeCoachQueryYieldsToUIMessageResponse(args: {
   response: ServerResponse;
   source: AsyncIterable<CoachUiStreamYield>;
   originalMessages?: CoachUiMessage[];
+  keepaliveIntervalMs?: number;
 }) {
+  const keepalive = createSseKeepaliveController({
+    response: args.response,
+    intervalMs: args.keepaliveIntervalMs,
+  });
+  async function* trackedSource() {
+    try {
+      for await (const event of args.source) {
+        keepalive.touch();
+        yield event;
+      }
+    } finally {
+      keepalive.stop();
+    }
+  }
   pipeUIMessageStreamToResponse({
     response: args.response,
-    stream: coachQueryYieldsToUIMessageStream(args.source, {
+    stream: coachQueryYieldsToUIMessageStream(trackedSource(), {
       originalMessages: args.originalMessages,
     }),
     headers: {
       'Cache-Control': 'no-cache, no-transform',
     },
   });
+  keepalive.touch();
 }

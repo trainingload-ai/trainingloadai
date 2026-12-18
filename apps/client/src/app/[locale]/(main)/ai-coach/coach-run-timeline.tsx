@@ -62,6 +62,7 @@ import {
   type CoachTranscriptGroup,
 } from "./coach-run-view-model";
 import { COACH_MESSAGE_COMPONENTS } from "./coach-message-renderer";
+import { CoachTranscriptMetaRow } from "./coach-transcript-meta-row";
 import { CoachV2AssistantCards } from "./coach-assistant-cards";
 import { CoachMarkdown } from "./coach-markdown";
 import { useCoachTurnRetry } from "./coach-turn-retry-context";
@@ -446,6 +447,24 @@ const RunTimeline = memo(function RunTimeline({
   const hasErrorCard = last.parts.some(
     (part) => part.type === "data-coach-turn-error",
   );
+  const hasAnswerText = group.messages.some((message) => {
+    const segments = new Map(
+      message.parts.flatMap((part) =>
+        part.type === "data-coach-text-segment"
+          ? [[part.data.textOrdinal, part.data] as const]
+          : [],
+      ),
+    );
+    let ordinal = 0;
+    return message.parts.some((part) => {
+      if (part.type !== "text") return false;
+      const segment = segments.get(ordinal++);
+      if (segment && segment.placement !== "answer") return false;
+      return part.text.trim().length > 0;
+    });
+  });
+  const showEmptyInterruptedRecoveryCard =
+    !hasErrorCard && !hasAnswerText && run.status === "interrupted";
   const generation = group.messages
     .flatMap((message) =>
       message.parts.flatMap((part) =>
@@ -515,7 +534,32 @@ const RunTimeline = memo(function RunTimeline({
           {t("retryBlocked")}
         </p>
       ) : null}
+      {showEmptyInterruptedRecoveryCard ? (
+        <div data-coach-interrupted-recovery-card="">
+          <CoachTranscriptMetaRow
+            item={{
+              id: `${last.id}:interrupted`,
+              type: "turn_failed",
+              reason: "disconnect",
+              message: t("interruptedRecoveryBody"),
+              retryable: latestAttempt && !run.retryBlocked,
+            }}
+            title={t("interruptedRecoveryTitle")}
+            retryLabel={t("continueGenerating")}
+            onRetry={
+              latestAttempt && !run.retryBlocked
+                ? () => {
+                    retryControls?.prepareRetry();
+                    void actions.retry(last.id);
+                  }
+                : undefined
+            }
+            retryDisabled={busy}
+          />
+        </div>
+      ) : null}
       {!hasErrorCard &&
+      !showEmptyInterruptedRecoveryCard &&
       latestAttempt &&
       ["failed", "interrupted", "cancelled"].includes(run.status) &&
       !run.retryBlocked ? (
@@ -555,6 +599,7 @@ const RunTimeline = memo(function RunTimeline({
             <CoachMessageProvider key={key} id={message.id}>
               <COACH_MESSAGE_COMPONENTS.AssistantMessage
                 showTurnError={latestAttempt && message.id === last.id}
+                showInterruptedRecovery={false}
               />
             </CoachMessageProvider>
           );

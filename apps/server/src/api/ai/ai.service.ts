@@ -153,6 +153,7 @@ import {
   executeAnonymousCoachTask,
   executeBackgroundCoachTask,
 } from './core/coach-task-runtime';
+import { CoachTaskResultValidationError } from './core/coach-task-result-error';
 import type { CoachTurnInput } from './core/coach-turn-input';
 import { WorkoutService } from '../workout/workout.service';
 import { WorkoutDefinitionService } from '../workout/workout-definition.service';
@@ -3189,7 +3190,12 @@ export class AiService {
         const summary = String(obj?.summary ?? '')
           .trim()
           .slice(0, 500);
-        if (!summary) throw new Error('Today suggestion summary is required.');
+        if (!summary)
+          throw new CoachTaskResultValidationError(
+            'Today suggestion summary is required.',
+            'TODAY_SUGGESTION_SUMMARY_REQUIRED',
+            'Provide a non-empty result.summary string for the athlete and resubmit.',
+          );
         const tags = Array.isArray(obj?.tags)
           ? obj.tags
               .map((tag) => String(tag ?? '').trim())

@@ -11,7 +11,7 @@ description: 透過 opencode 設定與 OAuth 指令連接 Trainingload.ai MCP。
 {
   "$schema": "https://opencode.ai/config.json",
   "mcp": {
-    "trainingload": {
+    "trainingloadai": {
       "type": "remote",
       "url": "https://api.trainingload.ai/mcp",
       "enabled": true
@@ -23,12 +23,12 @@ description: 透過 opencode 設定與 OAuth 指令連接 Trainingload.ai MCP。
 然後執行：
 
 ```bash
-opencode mcp auth trainingload
+opencode mcp auth trainingloadai
 opencode mcp list
 ```
 
 完成 OAuth 授權後傳送提問：「檢查我的第三方訓練平台連接狀態，並解釋哪些同步方向目前可用。」用戶端應呼叫 `get_connection_status`。
 
-若認證頁面沒有自動打開，重新執行 `opencode mcp auth trainingload`。切勿把存取權杖寫入設定檔。
+若認證頁面沒有自動打開，重新執行 `opencode mcp auth trainingloadai`。切勿把存取權杖寫入設定檔。
 
 [opencode MCP 官方說明](https://opencode.ai/docs/mcp-servers/)

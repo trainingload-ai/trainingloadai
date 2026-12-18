@@ -337,7 +337,10 @@
       "calendarEditing": "Arranging calendar changes",
       "regenerate": "Gerar novamente",
       "questionCancelledByUser": "Interrompido. Você pode gerar esta resposta novamente.",
-      "questionCancelledFactsChanged": "Os dados de treino foram atualizados. Você pode gerar esta resposta novamente."
+      "questionCancelledFactsChanged": "Os dados de treino foram atualizados. Você pode gerar esta resposta novamente.",
+      "interruptedRecoveryTitle": "Conexão interrompida",
+      "interruptedRecoveryBody": "O conteúdo que você enviou foi mantido. Clique abaixo para continuar gerando a resposta.",
+      "continueGenerating": "Continuar gerando"
     },
     "emptyChatHint": "Pergunte diretamente ou comece com as sugestões abaixo.",
     "recentActions": "Ações recentes",
@@ -7621,7 +7624,12 @@
       "proposalEndDate": "Data de término",
       "proposalTargetDayManual": "Valor manual no dia alvo",
       "proposalTargetDayEffective": "Valor vigente no dia alvo",
-      "proposalChanges": "Campos alterados"
+      "proposalChanges": "Campos alterados",
+      "staleFollowupWarning": "Sua última solicitação adicional não foi aplicada. Estas alterações pendentes não incluem esse ajuste.",
+      "retryLastRequest": "Tentar novamente a última solicitação",
+      "staleFollowupConfirmTitle": "Aplicar alterações pendentes sem sua última solicitação?",
+      "staleFollowupConfirmDescription": "Sua última mensagem falhou ou foi interrompida, portanto estas alterações pendentes não incluem esse ajuste. Tente novamente sua última solicitação primeiro ou confirme para aplicar as alterações existentes.",
+      "confirmExistingChangesAnyway": "Aplicar alterações existentes"
     }
   },
   "RollingPlan": {

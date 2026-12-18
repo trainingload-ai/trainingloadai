@@ -188,7 +188,11 @@
     "calendar_coach_review_incomplete": "コーチの評価が完了するまで待ってから確定してください。",
     "calendar_plan_changed": "この下書きの確認後に公開スケジュールが変更されました。下書きを破棄するか、最新スケジュールで再調整してください。",
     "calendar_course_changed": "対象のワークアウトが変更されました。カレンダーを更新してから再試行してください。",
-    "calendar_draft_operation_in_progress": "別のカレンダー操作が進行中です。完了を待ってから再試行してください。"
+    "calendar_draft_operation_in_progress": "別のカレンダー操作が進行中です。完了を待ってから再試行してください。",
+    "ai_operation_access_required": "AI を利用できません。インスタンス設定またはアカウント権限を確認してください。",
+    "ai_operation_in_progress": "別の AI 操作が進行中です。完了してからもう一度お試しください。",
+    "ai_operation_completion_pending": "前回の AI 操作はまだ完了処理中です。しばらくしてからお試しください。",
+    "ai_operation_purpose_unavailable": "選択したモデル階層は一時的に利用できません。"
   },
   "notification": {
     "rollingPlan": {

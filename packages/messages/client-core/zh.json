@@ -395,7 +395,10 @@
       "calendarEditing": "调整课程安排",
       "regenerate": "重新生成",
       "questionCancelledByUser": "已停止，可重新生成。",
-      "questionCancelledFactsChanged": "训练数据已更新，可重新生成。"
+      "questionCancelledFactsChanged": "训练数据已更新，可重新生成。",
+      "interruptedRecoveryTitle": "连接中断",
+      "interruptedRecoveryBody": "连接中断，已保留你提交的内容，点击下方按钮继续生成。",
+      "continueGenerating": "继续生成"
     },
     "emptyChatHint": "直接提问，或从下面的建议开始。",
     "recentActions": "近期操作",
@@ -8238,7 +8241,12 @@
       "proposalEndDate": "结束日期",
       "proposalTargetDayManual": "目标日原手动值",
       "proposalTargetDayEffective": "目标日生效值",
-      "proposalChanges": "变更字段"
+      "proposalChanges": "变更字段",
+      "staleFollowupWarning": "上一条补充要求尚未生效，当前待确认变更不包含该修改。",
+      "retryLastRequest": "先重试上一条",
+      "staleFollowupConfirmTitle": "确认应用不含上一条要求的变更？",
+      "staleFollowupConfirmDescription": "上一条补充要求未能完成，当前待确认变更不包含该修改。建议先重试上一条要求，或确认仍要应用当前已有变更。",
+      "confirmExistingChangesAnyway": "仍要应用当前变更"
     }
   },
   "RollingPlan": {
