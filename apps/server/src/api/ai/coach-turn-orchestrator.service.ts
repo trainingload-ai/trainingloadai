@@ -138,6 +138,8 @@ export type CoachTurnSink = {
   emit(event: CoachUiStreamYield): void | Promise<void>;
   end(): void;
   isClosed(): boolean;
+  /** True only when the server explicitly finished writing the HTTP response (excludes premature socket destruction). */
+  isEnded?(): boolean;
   onClose(listener: () => void): void;
   offClose(listener: () => void): void;
 };
@@ -571,8 +573,11 @@ export class CoachTurnOrchestrator {
       Math.max(1, totalTimeoutMs),
     );
 
+    const isServerEnded = () =>
+      rawSink.isEnded ? rawSink.isEnded() : rawSink.isClosed();
+
     const cleanup = () => {
-      if (clientDisconnected || rawSink.isClosed()) return;
+      if (clientDisconnected || isServerEnded()) return;
       clientDisconnected = true;
       if (v2) {
         // Durable v2 runs stay alive after HTTP disconnect so the server can
@@ -1756,11 +1761,15 @@ export class CoachTurnOrchestrator {
         return;
       }
       if (fields.name === 'AbortError' || abort.signal.aborted) {
-        if (sink.isClosed()) {
+        if (
+          (!v2 && sink.isClosed()) ||
+          abort.signal.reason === 'client_disconnected'
+        ) {
+          sink.end();
           return;
         }
         this.logger.warn(
-          `[AI][教练][${reqId}] 已中断 用户ID=${userId} 服务商=${provider ?? 'none'} 模型=${model || 'none'} 原因=${String(abort.signal.reason ?? fields.message ?? 'aborted')} 耗时毫秒=${elapsedMs}`,
+          `[AI][coach][${reqId}] turn aborted userId=${userId} sid=${coachSessionKey} provider=${provider ?? 'none'} model=${model || 'none'} reason=${String(abort.signal.reason ?? fields.message ?? 'aborted')} elapsedMs=${elapsedMs} v2=${v2} clientDisconnected=${clientDisconnected}`,
         );
         if (abort.signal.reason === 'total_timeout') {
           await failTurn(modelUnavailable());
@@ -1880,9 +1889,7 @@ export class CoachTurnOrchestrator {
         } finally {
           for (const chunk of runClosingChunks)
             await emitToWire({ type: 'ui_chunk', chunk });
-          if (!rawSink.isClosed()) {
-            rawSink.end();
-          }
+          rawSink.end();
         }
       }
       if (

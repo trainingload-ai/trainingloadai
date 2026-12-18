@@ -212,6 +212,7 @@ function setup(events: CoachUiStreamYield[]) {
   const wire: string[] = [];
   const response = Object.assign(new EventEmitter(), {
     writableEnded: false,
+    destroyed: false,
     setHeader: jest.fn(),
     flushHeaders: jest.fn(),
     write: jest.fn((chunk: string) => {
@@ -760,6 +761,7 @@ describe('durable Coach output contract', () => {
 
       const input = await opened.promise;
       const writesBeforeDisconnect = fixture.response.write.mock.calls.length;
+      fixture.response.destroyed = true;
       fixture.response.emit('close');
       expect(input.signal.aborted).toBe(false);
 
@@ -809,6 +811,7 @@ describe('durable Coach output contract', () => {
         runCommand: { kind: 'start', requestId: 'request-cancelled' },
       });
       const input = await opened.promise;
+      fixture.response.destroyed = true;
       fixture.response.emit('close');
       expect(input.signal.aborted).toBe(false);
 
@@ -830,6 +833,70 @@ describe('durable Coach output contract', () => {
       });
       expect(fixture.operations.complete).not.toHaveBeenCalled();
     } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  it('persists model_unavailable turn error and logs warn when a detached v2 run hits total_timeout', async () => {
+    jest.useFakeTimers();
+    const previous = process.env.AI_COACH_TOTAL_TIMEOUT_MS;
+    process.env.AI_COACH_TOTAL_TIMEOUT_MS = '500';
+    try {
+      const fixture = setup([]);
+      const opened = deferred<Parameters<AiService['coachStream']>[0]>();
+      fixture.aiService.coachStream.mockImplementationOnce(async (input) => ({
+        async *[Symbol.asyncIterator]() {
+          opened.resolve(input);
+          await new Promise<never>((_resolve, reject) => {
+            input.signal.addEventListener(
+              'abort',
+              () =>
+                reject(
+                  Object.assign(new Error('aborted by total timeout'), {
+                    name: 'AbortError',
+                  }),
+                ),
+              { once: true },
+            );
+          });
+        },
+      }));
+
+      const completed = fixture.run({
+        protocolVersion: 2,
+        runCommand: { kind: 'start', requestId: 'request-detached-timeout' },
+      });
+
+      const input = await opened.promise;
+      fixture.response.destroyed = true;
+      fixture.response.emit('close');
+      expect(input.signal.aborted).toBe(false);
+
+      await jest.advanceTimersByTimeAsync(500);
+      await completed;
+
+      expect(input.signal.aborted).toBe(true);
+      expect(input.signal.reason).toBe('total_timeout');
+      expect(fixture.logger.warn).toHaveBeenCalledWith(
+        expect.stringMatching(/turn aborted.*reason=total_timeout.*clientDisconnected=true/),
+      );
+      const message = fixture.runSnapshots.at(-1);
+      expect(message).toMatchObject({
+        parts: expect.arrayContaining([
+          expect.objectContaining({
+            type: 'data-coach-run',
+            data: expect.objectContaining({ status: 'failed' }),
+          }),
+          expect.objectContaining({
+            type: 'data-coach-turn-error',
+            data: expect.objectContaining({ code: 'model_unavailable' }),
+          }),
+        ]),
+      });
+      expect(fixture.operations.complete).not.toHaveBeenCalled();
+    } finally {
+      if (previous === undefined) delete process.env.AI_COACH_TOTAL_TIMEOUT_MS;
+      else process.env.AI_COACH_TOTAL_TIMEOUT_MS = previous;
       jest.useRealTimers();
     }
   });
@@ -1360,15 +1427,23 @@ describe('AI coach client output contract through the controller', () => {
     expect(logger.error).toHaveBeenCalled();
   });
 
-  it('does not persist a failure when the client disconnects', async () => {
-    const { run, aiService, response } = setup([]);
-    aiService.coachStream = jest.fn(async () => {
+  it('aborts v1 stream and does not persist a failure when the client disconnects with res.destroyed=true', async () => {
+    const { run, aiService, response, logger } = setup([]);
+    let observedSignal: AbortSignal | undefined;
+    aiService.coachStream = jest.fn(async (input) => {
+      observedSignal = input.signal;
+      response.destroyed = true;
       response.emit('close');
       throw Object.assign(new Error('aborted'), { name: 'AbortError' });
     });
 
     await run();
 
+    expect(observedSignal?.aborted).toBe(true);
+    expect(observedSignal?.reason).toBe('client_disconnected');
+    expect(logger.warn).toHaveBeenCalledWith(
+      expect.stringContaining('client disconnected'),
+    );
     expect(aiService.coachAppendTurnFailure).not.toHaveBeenCalled();
   });
 

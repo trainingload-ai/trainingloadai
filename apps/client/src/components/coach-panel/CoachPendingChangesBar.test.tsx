@@ -65,7 +65,7 @@ vi.mock("@/lib/query-invalidation", async (importOriginal) => {
 });
 
 vi.mock("sonner", () => ({
-  toast: { error: vi.fn(), success: vi.fn() },
+  toast: { error: vi.fn(), success: vi.fn(), message: vi.fn() },
 }));
 
 vi.mock("@/i18n/navigation", () => ({
@@ -2043,4 +2043,135 @@ describe("CoachPendingChangesBar grouped entity proposals (G7 + G10)", () => {
       });
     },
   );
+
+  it("does not bypass staleConfirmReview when collapsed changes include a destructive proposal and latest turn failed", async () => {
+    mocks.listCalendarWorkingDrafts.mockResolvedValue([]);
+    mocks.getCalendarWorkingDraft.mockResolvedValue(null);
+    const destructiveProposal: CoachPendingEntityProposal = {
+      id: "prop-delete-1",
+      category: "activities",
+      decisionType: "ENTITY_ACTIVITY_DELETE",
+      state: "PROPOSED",
+      summary: "Delete morning run",
+      payload: {
+        kind: "activity_delete",
+        hashId: "act-42",
+        activityName: "Morning Run",
+        sportType: "RUN",
+        activityDate: "2026-12-10",
+        distanceMeters: 8200,
+        durationSeconds: 2700,
+      },
+      createdAt: "2026-12-10T10:00:00.000Z",
+    };
+    mocks.fetchPendingEntityProposals.mockResolvedValue([SAMPLE_PROPOSALS[0]]);
+    mocks.confirmPendingEntityProposals.mockResolvedValue({
+      appliedIds: [SAMPLE_PROPOSALS[0].id, destructiveProposal.id],
+      failed: [],
+    });
+
+    const fakeChat = {
+      messages: [
+        {
+          id: "user-1",
+          role: "user",
+          parts: [{ type: "text", text: "Keep my morning run instead" }],
+        } as CoachUiMessage,
+        {
+          id: "assistant-failed-collapsed",
+          role: "assistant",
+          metadata: { schemaVersion: 2, runId: "run-9", attemptId: "att-9" },
+          parts: [
+            {
+              type: "data-coach-run",
+              data: {
+                runId: "run-9",
+                attemptId: "att-9",
+                messageId: "assistant-failed-collapsed",
+                revision: 1,
+                status: "failed",
+                startedAt: "2026-12-11T15:40:49.000Z",
+                previousExecutionMs: 0,
+                executionMs: 84,
+              },
+            },
+          ],
+        } as CoachUiMessage,
+      ],
+      status: "ready",
+      error: undefined,
+      sendMessage: vi.fn(),
+      setMessages: vi.fn(),
+      stop: vi.fn(),
+    } as unknown as UseChatHelpers<CoachUiMessage>;
+
+    const client = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+    render(
+      <NextIntlClientProvider locale="zh" messages={zhMessages}>
+        <QueryClientProvider client={client}>
+          <CoachChatProvider chat={fakeChat} onStopError={vi.fn()}>
+            <CoachPendingChangesBar enabled running={false} />
+          </CoachChatProvider>
+        </QueryClientProvider>
+      </NextIntlClientProvider>,
+    );
+
+    // Expand once to record reviewed signature, then collapse.
+    const toggleButton = await screen.findByRole("button", {
+      name: /待确认变更 \(1\)/,
+    });
+    fireEvent.click(toggleButton);
+    expect(toggleButton).toHaveAttribute("aria-expanded", "true");
+    fireEvent.click(toggleButton);
+    expect(toggleButton).toHaveAttribute("aria-expanded", "false");
+
+    // Mutate pending proposals while collapsed to include a destructive proposal.
+    mocks.fetchPendingEntityProposals.mockResolvedValue([
+      SAMPLE_PROPOSALS[0],
+      destructiveProposal,
+    ]);
+    await act(async () => {
+      await client.invalidateQueries({
+        queryKey: ["coach-pending-entity-proposals"],
+      });
+    });
+    await screen.findByRole("button", { name: /待确认变更 \(2\)/ });
+
+    // First click while collapsed expands the bar and does NOT open destructive dialog directly.
+    fireEvent.click(screen.getByRole("button", { name: /^确认变更$/ }));
+    expect(document.querySelector("[data-destructive-review-dialog]")).toBeNull();
+    expect(document.querySelector("[data-stale-draft-confirm-dialog]")).toBeNull();
+    expect(mocks.confirmPendingEntityProposals).not.toHaveBeenCalled();
+
+    // Second click (now expanded) must open staleConfirmReview FIRST.
+    fireEvent.click(screen.getByRole("button", { name: /^确认变更$/ }));
+    const staleDialog = await screen.findByRole("alertdialog");
+    expect(staleDialog).toHaveAttribute("data-stale-draft-confirm-dialog");
+    expect(mocks.confirmPendingEntityProposals).not.toHaveBeenCalled();
+
+    // Confirming stale dialog proceeds to destructiveReview SECOND.
+    fireEvent.click(
+      screen.getByRole("button", {
+        name: zhMessages.CalendarMove.workingDraft.confirmExistingChangesAnyway,
+      }),
+    );
+    const destructiveDialog = await screen.findByRole("alertdialog");
+    expect(destructiveDialog).toHaveAttribute("data-destructive-review-dialog");
+    expect(mocks.confirmPendingEntityProposals).not.toHaveBeenCalled();
+
+    // Confirming destructive dialog finally applies.
+    fireEvent.click(
+      screen.getByRole("button", {
+        name: zhMessages.CalendarMove.workingDraft.confirmDestructive,
+      }),
+    );
+    await waitFor(() => {
+      expect(mocks.confirmPendingEntityProposals).toHaveBeenCalledWith([
+        SAMPLE_PROPOSALS[0].id,
+        destructiveProposal.id,
+      ]);
+    });
+  });
 });

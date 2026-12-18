@@ -1425,7 +1425,7 @@ export function CoachPendingChangesBar({
       if (t.has("pendingChangedNotice")) {
         toast.message(t("pendingChangedNotice"));
       }
-      if (destructiveProposals.length > 0) {
+      if (destructiveProposals.length > 0 && !latestFailedTurn) {
         setDestructiveReview({
           selection,
           items: destructiveProposals,

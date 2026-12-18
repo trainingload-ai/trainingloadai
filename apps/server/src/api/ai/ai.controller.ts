@@ -159,6 +159,9 @@ function createCoachTypedSseSink(res: Response): CoachTurnSink {
     isClosed() {
       return res.writableEnded || res.destroyed;
     },
+    isEnded() {
+      return res.writableEnded;
+    },
     onClose(listener) {
       res.on('close', listener);
     },
@@ -193,6 +196,9 @@ function createCoachUiMessageSink(args: { response: Response }): CoachTurnSink {
     },
     isClosed() {
       return args.response.writableEnded || args.response.destroyed;
+    },
+    isEnded() {
+      return args.response.writableEnded;
     },
     onClose(listener) {
       args.response.on('close', listener);
