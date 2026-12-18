@@ -3694,7 +3694,7 @@
           "featureList": [
             "リモート Streamable HTTP MCP エンドポイント：https://api.trainingload.ai/mcp",
             "11 の細粒度スコープを持つ OAuth 2.1 (PKCE)、既定は読み取り専用、ワンクリック取り消し",
-            "23 個の MCP v4 ツール、6 つの内蔵リソース、5 つのプロンプトテンプレート",
+            "23 個の MCP ツール、6 つの内蔵リソース、5 つのプロンプトテンプレート",
             "対話内確認後の安全な直接書き込みと、対称ワークアウト所有権（TRAININGLOADAI / EXTERNAL_AI / THIRD_PARTY）",
             "Garmin・COROS・Strava・Intervals.icu・FIT/GPX/TCX を一元管理する持久系ハブ",
             "Gemini・Grok・Codex・DSH・WorkBuddy・Claude・ChatGPT・Cursor・VS Code・OpenCode に対応"
@@ -3706,7 +3706,7 @@
           }
         },
         "hero": {
-          "eyebrow": "持久系トレーニングハブ · MCP v4 サーバー",
+          "eyebrow": "持久系トレーニングハブ · MCP サーバー",
           "h1": "フィットネス MCP サーバー：あらゆる AI クライアントのための単一持久系ハブ",
           "subtitle": "Garmin・COROS・Strava・FIT ファイルを TrainingLoad.ai に一度同期すれば、負荷・計画・11 の細粒度 OAuth 権限を中枢で一元管理。1 つの MCP URL で Gemini・Grok・Codex・Claude・ChatGPT・DSH・WorkBuddy に安全接続できます。",
           "primaryCta": "アカウントを接続",
@@ -3721,8 +3721,8 @@
           "demo": {
             "demoLabel": "デモ",
             "connectedLabel": "接続済み",
-            "accessibleSummary": "週間疲労レビュー、確認付き EXTERNAL_AI ワークアウト移動、走力トレンド分析の3つの MCP v4 アニメーション例が、実際のツール呼び出しと根拠ある回答を示します。",
-            "scenarioTabsAriaLabel": "ライブ MCP v4 デモシナリオ切り替え",
+            "accessibleSummary": "週間疲労レビュー、確認付き EXTERNAL_AI ワークアウト移動、走力トレンド分析の3つの MCP アニメーション例が、実際のツール呼び出しと根拠ある回答を示します。",
+            "scenarioTabsAriaLabel": "ライブ MCP デモシナリオ切り替え",
             "verifiedCatalogLabel": "23 ツール · 11 OAuth スコープ · 書き込み前確認",
             "scenarios": [
               {
@@ -3884,7 +3884,7 @@
                     "steps": [
                       "claude mcp list で確認後、claude mcp add --transport http --scope user trainingloadai https://api.trainingload.ai/mcp を実行します。",
                       "OAuth が自動で始まらない場合は Claude Code 内で /mcp を実行し、trainingloadai を選んで認証します。",
-                      "下のテストプロンプトを送信し、MCP v4 ツール呼び出しが動作することを確認します。"
+                      "下のテストプロンプトを送信し、MCP ツール呼び出しが動作することを確認します。"
                     ],
                     "firstPrompt": "直近2つの28日間トレーニングブロックを比較し、データ事実と推論を分けて説明してください。"
                   }
@@ -3924,7 +3924,7 @@
                 "steps": [
                   "opencode mcp add trainingloadai --url https://api.trainingload.ai/mcp を実行するか、下の mcp.trainingloadai ブロックを opencode.json に追加します。",
                   "自動で認証が開かない場合はターミナルで opencode mcp auth trainingloadai を実行します。",
-                  "下のテストプロンプトを送信して MCP v4 ツール応答を確認します。"
+                  "下のテストプロンプトを送信して MCP ツール応答を確認します。"
                 ],
                 "firstPrompt": "連携済みの外部トレーニングプラットフォームの接続状況と、現在利用可能な同期方向を確認してください。"
               }
@@ -4000,8 +4000,8 @@
         },
         "promptsSection": {
           "eyebrow": "AI にそのまま聞けること",
-          "title": "ワンクリックでコピーできる MCP v4 持久系プロンプト 6 選",
-          "description": "Gemini・Grok・Codex・Claude・ChatGPT・DSH・WorkBuddy に貼り付けて使えます。各プロンプトは最新の MCP v4 ツールに対応し、書き込み前のプレビューと明示確認を徹底します。",
+          "title": "ワンクリックでコピーできる MCP 持久系プロンプト 6 選",
+          "description": "Gemini・Grok・Codex・Claude・ChatGPT・DSH・WorkBuddy に貼り付けて使えます。各プロンプトは最新の MCP ツールに対応し、書き込み前のプレビューと明示確認を徹底します。",
           "library": {
             "copyPrompt": "プロンプトをコピー",
             "copied": "コピーしました",
@@ -4010,7 +4010,7 @@
               "health:read": "任意許可 health:read",
               "plan:propose": "任意許可 plan:propose"
             },
-            "toolsPrefix": "想定 MCP v4 ツール：",
+            "toolsPrefix": "想定 MCP ツール：",
             "items": {
               "weeklyFatigue": {
                 "title": "週間疲労と負荷の要因チェック",
@@ -4041,10 +4041,10 @@
         },
         "capabilitiesSection": {
           "eyebrow": "ハブの能力境界とプライバシー",
-          "title": "23 個の MCP v4 ツール · 6 リソース · 5 プロンプト · 11 スコープ",
+          "title": "23 個の MCP ツール · 6 リソース · 5 プロンプト · 11 スコープ",
           "description": "接続は既定で読み取り専用です。同意画面で書き込みスコープを有効にした場合のみ、対話内の差分プレビューと明示確認を経て直接書き込みが可能—対称ワークアウト所有権により EXTERNAL_AI ワークアウトのみに限定されます。",
           "stats": {
-            "toolsLabel": "MCP v4 ツール",
+            "toolsLabel": "MCP ツール",
             "resourcesLabel": "内蔵リソース",
             "promptsLabel": "プロンプト",
             "scopesLabel": "OAuth スコープ"
@@ -4070,7 +4070,7 @@
           ],
           "comparison": {
             "title": "毎週チャットに FIT/CSV を貼るよりハブが優れる理由",
-            "hubColumn": "TrainingLoad.ai ハブ + MCP v4",
+            "hubColumn": "TrainingLoad.ai ハブ + MCP",
             "manualColumn": "手動 FIT / CSV アップロード",
             "rows": [
               {
@@ -4106,7 +4106,7 @@
         },
         "faqSection": {
           "eyebrow": "よくある質問",
-          "title": "TrainingLoad.ai MCP v4 に関する Q&A",
+          "title": "TrainingLoad.ai MCP に関する Q&A",
           "items": [
             {
               "question": "TrainingLoad.ai MCP は単体のローカル Garmin MCP スクリプトと何が違いますか？",
@@ -4130,13 +4130,13 @@
             },
             {
               "question": "毎週チャットに FIT や CSV をアップロードする代わりに TrainingLoad.ai ハブを使う利点は？",
-              "answer": "生ファイルの都度アップロードでは週をまたぐ文脈が途切れ、精密な GPS 座標も露出し、LLM に負荷計算を推測させることになります。TrainingLoad.ai ハブなら決定論的な CTL/ATL/TSB・負荷予測・インターバル分析を継続管理でき、どの AI クライアントからでも 23 個のスコープ制御済み MCP v4 ツールで同じ正確な指標を参照できます。"
+              "answer": "生ファイルの都度アップロードでは週をまたぐ文脈が途切れ、精密な GPS 座標も露出し、LLM に負荷計算を推測させることになります。TrainingLoad.ai ハブなら決定論的な CTL/ATL/TSB・負荷予測・インターバル分析を継続管理でき、どの AI クライアントからでも 23 個のスコープ制御済み MCP ツールで同じ正確な指標を参照できます。"
             }
           ]
         },
         "closingSection": {
           "title": "ハブを一度接続。あらゆる AI クライアントで活用。",
-          "description": "Garmin・COROS・Strava・Intervals.icu や FIT ファイルを TrainingLoad.ai に同期し、23 個のスコープ制御済み MCP v4 ツールで好みの AI クライアントへ接続しましょう。",
+          "description": "Garmin・COROS・Strava・Intervals.icu や FIT ファイルを TrainingLoad.ai に同期し、23 個のスコープ制御済み MCP ツールで好みの AI クライアントへ接続しましょう。",
           "primaryCta": "MCP を接続",
           "secondaryCta": "ドキュメントを見る",
           "clusterHeading": "MCP ドキュメントと持久系ツールをさらに探す",
@@ -4146,7 +4146,7 @@
               "description": "OAuth 2.1 設定手順、11 スコープ、確認チェックリスト。"
             },
             "tools": {
-              "label": "23 個の MCP v4 ツール",
+              "label": "23 個の MCP ツール",
               "description": "全ツールのスキーマ、所有権ルール、OAuth スコープ一覧。"
             },
             "useCases": {

@@ -3910,7 +3910,7 @@
           "featureList": [
             "Remote Streamable HTTP MCP endpoint at https://api.trainingload.ai/mcp",
             "OAuth 2.1 (PKCE) with 11 granular scopes, read-only by default, and one-click revocation",
-            "23 MCP v4 tools, 6 built-in resources, and 5 reusable prompt templates",
+            "23 MCP tools, 6 built-in resources, and 5 reusable prompt templates",
             "Confirmation-gated direct writes scoped strictly to EXTERNAL_AI workouts under symmetric workout origin ownership",
             "Central endurance training hub for Garmin, COROS, Strava, Intervals.icu, and FIT/GPX/TCX files",
             "Compatible with Gemini, Grok, Codex, DSH, WorkBuddy, Claude, ChatGPT, Cursor, VS Code, and OpenCode"
@@ -3922,7 +3922,7 @@
           }
         },
         "hero": {
-          "eyebrow": "지구력 훈련 허브 · MCP v4 서버",
+          "eyebrow": "지구력 훈련 허브 · MCP 서버",
           "h1": "피트니스 MCP 서버: 모든 AI 클라이언트를 위한 단일 지구력 허브",
           "subtitle": "Garmin, COROS, Strava 또는 FIT 파일을 TrainingLoad.ai 허브에 한 번만 동기화해 훈련 부하·계획·11개 세분화 OAuth 권한을 통합 관리하고, 하나의 MCP URL로 Gemini, Grok, Codex, Claude, ChatGPT, DSH, WorkBuddy에 연결하세요.",
           "primaryCta": "계정 연결하기",
@@ -3937,8 +3937,8 @@
           "demo": {
             "demoLabel": "데모",
             "connectedLabel": "연결됨",
-            "accessibleSummary": "Three animated MCP v4 examples cycle through weekly fatigue review, preview-and-confirm calendar adjustment for EXTERNAL_AI workouts, and running fitness progression, showing real TrainingLoad.ai tool calls before each grounded answer.",
-            "scenarioTabsAriaLabel": "라이브 MCP v4 데모 시나리오",
+            "accessibleSummary": "Three animated MCP examples cycle through weekly fatigue review, preview-and-confirm calendar adjustment for EXTERNAL_AI workouts, and running fitness progression, showing real TrainingLoad.ai tool calls before each grounded answer.",
+            "scenarioTabsAriaLabel": "라이브 MCP 데모 시나리오",
             "verifiedCatalogLabel": "도구 23개 · OAuth 권한 11개 · 쓰기 전 대화 확인",
             "scenarios": [
               {
@@ -4100,7 +4100,7 @@
                     "steps": [
                       "claude mcp list 확인 후 claude mcp add --transport http --scope user trainingloadai https://api.trainingload.ai/mcp을 실행합니다.",
                       "OAuth가 자동으로 열리지 않으면 Claude Code에서 /mcp를 실행해 trainingloadai를 선택하고 인증합니다.",
-                      "아래 테스트 프롬프트로 MCP v4 도구 호출을 확인합니다."
+                      "아래 테스트 프롬프트로 MCP 도구 호출을 확인합니다."
                     ],
                     "firstPrompt": "Compare my two most recent 28-day training blocks and identify which conclusions are facts versus inference."
                   }
@@ -4216,8 +4216,8 @@
         },
         "promptsSection": {
           "eyebrow": "AI에게 바로 물어볼 수 있는 질문",
-          "title": "실제 MCP v4 도구를 호출하는 복사 가능한 프롬프트 6선",
-          "description": "Paste any prompt into Gemini, Grok, Codex, Claude, ChatGPT, DSH, or WorkBuddy. Each prompt maps directly to live MCP v4 tools with bounded date ranges and explicit confirmation before any write.",
+          "title": "실제 MCP 도구를 호출하는 복사 가능한 프롬프트 6선",
+          "description": "Paste any prompt into Gemini, Grok, Codex, Claude, ChatGPT, DSH, or WorkBuddy. Each prompt maps directly to live MCP tools with bounded date ranges and explicit confirmation before any write.",
           "library": {
             "copyPrompt": "프롬프트 복사",
             "copied": "복사됨",
@@ -4226,7 +4226,7 @@
               "health:read": "선택 권한 health:read",
               "plan:propose": "선택 권한 plan:propose"
             },
-            "toolsPrefix": "예상 MCP v4 도구:",
+            "toolsPrefix": "예상 MCP 도구:",
             "items": {
               "weeklyFatigue": {
                 "title": "Weekly Fatigue Check",
@@ -4257,10 +4257,10 @@
         },
         "capabilitiesSection": {
           "eyebrow": "허브 권한 경계 및 프라이버시",
-          "title": "MCP v4 도구 23개 · 리소스 6개 · 프롬프트 5개 · OAuth 권한 11개",
+          "title": "MCP 도구 23개 · 리소스 6개 · 프롬프트 5개 · OAuth 권한 11개",
           "description": "Connections start read-only by default. When you opt into write scopes on the consent screen, external AI previews diffs first and applies changes only after explicit in-chat confirmation—strictly limited to EXTERNAL_AI workouts under symmetric workout origin ownership.",
           "stats": {
-            "toolsLabel": "MCP v4 도구",
+            "toolsLabel": "MCP 도구",
             "resourcesLabel": "내장 리소스",
             "promptsLabel": "프롬프트",
             "scopesLabel": "OAuth 권한"
@@ -4286,7 +4286,7 @@
           ],
           "comparison": {
             "title": "매주 채팅에 FIT/CSV를 올리는 것보다 허브가 나은 이유",
-            "hubColumn": "TrainingLoad.ai 허브 + MCP v4",
+            "hubColumn": "TrainingLoad.ai 허브 + MCP",
             "manualColumn": "수동 FIT / CSV 업로드",
             "rows": [
               {
@@ -4322,7 +4322,7 @@
         },
         "faqSection": {
           "eyebrow": "자주 묻는 질문",
-          "title": "TrainingLoad.ai MCP v4 핵심 Q&A",
+          "title": "TrainingLoad.ai MCP 핵심 Q&A",
           "items": [
             {
               "question": "How is TrainingLoad.ai MCP different from a standalone Garmin MCP script?",
@@ -4334,7 +4334,7 @@
             },
             {
               "question": "Can my AI modify my training calendar or push workouts to my watch?",
-              "answer": "Only if you explicitly opt in. Connections are read-only by default with write scopes (plan:propose, memory:propose, delivery:propose) unchecked on the OAuth consent page. Even when enabled, MCP v4 requires previewing exact diffs and confirming in chat before calling apply_calendar_change, apply_memory_change, or apply_delivery—and symmetric workout origin ownership ensures external AI can only edit or deliver EXTERNAL_AI workouts while TRAININGLOADAI and THIRD_PARTY workouts remain read-only."
+              "answer": "Only if you explicitly opt in. Connections are read-only by default with write scopes (plan:propose, memory:propose, delivery:propose) unchecked on the OAuth consent page. Even when enabled, MCP requires previewing exact diffs and confirming in chat before calling apply_calendar_change, apply_memory_change, or apply_delivery—and symmetric workout origin ownership ensures external AI can only edit or deliver EXTERNAL_AI workouts while TRAININGLOADAI and THIRD_PARTY workouts remain read-only."
             },
             {
               "question": "Do I need to generate or paste an API key?",
@@ -4346,13 +4346,13 @@
             },
             {
               "question": "Why use TrainingLoad.ai as a training hub instead of uploading FIT/CSV files into chat every week?",
-              "answer": "Uploading raw files into chat breaks multi-week continuity, exposes precise GPS data, and forces an LLM to approximate rolling fitness and fatigue math. TrainingLoad.ai computes deterministic CTL/ATL/TSB curves, load projections, and interval analyses continuously in one hub—and lets every AI client inspect the same verified numbers through 23 scope-gated MCP v4 tools."
+              "answer": "Uploading raw files into chat breaks multi-week continuity, exposes precise GPS data, and forces an LLM to approximate rolling fitness and fatigue math. TrainingLoad.ai computes deterministic CTL/ATL/TSB curves, load projections, and interval analyses continuously in one hub—and lets every AI client inspect the same verified numbers through 23 scope-gated MCP tools."
             }
           ]
         },
         "closingSection": {
           "title": "훈련 허브를 한 번 연결하고 모든 AI 클라이언트에서 활용하세요.",
-          "description": "Garmin, COROS, Strava, Intervals.icu 또는 FIT 파일을 TrainingLoad.ai에 동기화하고 23개 권한 제어 MCP v4 도구로 원하는 AI 클라이언트에 연결하세요.",
+          "description": "Garmin, COROS, Strava, Intervals.icu 또는 FIT 파일을 TrainingLoad.ai에 동기화하고 23개 권한 제어 MCP 도구로 원하는 AI 클라이언트에 연결하세요.",
           "primaryCta": "MCP 연결",
           "secondaryCta": "문서 살펴보기",
           "clusterHeading": "MCP 문서 및 지구력 도구 더 보기",
@@ -4362,7 +4362,7 @@
               "description": "OAuth 2.1 setup steps, 11 scopes, and acceptance checks."
             },
             "tools": {
-              "label": "23개 MCP v4 도구",
+              "label": "23개 MCP 도구",
               "description": "전체 스키마, 출처 소유권 규칙 및 OAuth 권한."
             },
             "useCases": {

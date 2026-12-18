@@ -45,7 +45,7 @@ export function McpCopyAction({
   copiedLabel: string;
   failedLabel: string;
   ariaLabel?: string;
-  variant?: "primary" | "secondary";
+  variant?: "primary" | "secondary" | "ghost";
   className?: string;
   testId?: string;
 }) {
@@ -117,6 +117,7 @@ export function McpCopyAction({
         className={cn(
           styles.copyButton,
           variant === "primary" && styles.copyButtonPrimary,
+          variant === "ghost" && styles.copyButtonGhost,
           className,
         )}
       >

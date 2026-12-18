@@ -45,11 +45,7 @@ export function McpPromptLibrary({ copy }: { copy: McpPromptLibraryCopy }) {
                   {item.title}
                 </h3>
                 {card.optInScope ? (
-                  <span className="inline-flex items-center gap-1.5 rounded-badge bg-brand-soft px-2.5 py-0.5 font-mono text-[11px] font-semibold text-brand-text">
-                    <span
-                      className="size-1.5 rounded-full bg-brand"
-                      aria-hidden="true"
-                    />
+                  <span className="font-mono text-[11px] font-medium text-muted-foreground">
                     {copy.optInScopeLabels[card.optInScope]}
                   </span>
                 ) : null}

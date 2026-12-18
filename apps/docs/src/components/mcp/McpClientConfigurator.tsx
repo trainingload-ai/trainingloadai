@@ -7,15 +7,32 @@ import {
   useState,
   useSyncExternalStore,
   type KeyboardEvent,
+  type ReactNode,
 } from "react";
 import Link from "next/link";
-import { ArrowRight, MessageSquareText, Sparkles, Terminal } from "lucide-react";
+import {
+  ArrowRight,
+  FileCode2,
+  FileJson,
+  Link2,
+  MessageSquareText,
+  Terminal,
+} from "lucide-react";
+import {
+  CodeBlock,
+  CodeBlockTab,
+  CodeBlockTabs,
+  CodeBlockTabsList,
+  CodeBlockTabsTrigger,
+  Pre,
+} from "fumadocs-ui/components/codeblock";
 import {
   isMcpClientId,
   MCP_CLIENTS,
   MCP_SELECT_CLIENT_EVENT,
   MCP_SETUP_GUIDE_URL,
   type McpClientId,
+  type McpClientSnippet,
 } from "@/lib/mcp-landing";
 import { withLocalePath } from "@/lib/locale-url";
 import { cn } from "@/lib/utils";
@@ -62,6 +79,23 @@ export type McpConfiguratorCopy = {
   clients: Record<McpClientId, McpClientCopyItem>;
 };
 
+function SnippetLanguageIcon({
+  language,
+}: {
+  language: McpClientSnippet["language"];
+}) {
+  switch (language) {
+    case "bash":
+      return <Terminal className="size-3.5 shrink-0" aria-hidden="true" />;
+    case "json":
+      return <FileJson className="size-3.5 shrink-0" aria-hidden="true" />;
+    case "url":
+      return <Link2 className="size-3.5 shrink-0" aria-hidden="true" />;
+    default:
+      return <FileCode2 className="size-3.5 shrink-0" aria-hidden="true" />;
+  }
+}
+
 function subscribeToLocation(callback: () => void) {
   window.addEventListener("hashchange", callback);
   window.addEventListener("popstate", callback);
@@ -88,9 +122,11 @@ function getServerClientSnapshot(): McpClientId | null {
 export function McpClientConfigurator({
   lang,
   copy,
+  highlightedSnippets = {},
 }: {
   lang: string;
   copy: McpConfiguratorCopy;
+  highlightedSnippets?: Record<string, ReactNode>;
 }) {
   const baseId = useId();
   const tabListRef = useRef<HTMLDivElement>(null);
@@ -109,6 +145,9 @@ export function McpClientConfigurator({
     gemini: "app",
     claude: "desktop",
   });
+  const [selectedSnippetTabs, setSelectedSnippetTabs] = useState<
+    Record<string, string>
+  >({});
   const [moreEdges, setMoreEdges] = useState({ start: false, end: false });
 
   // Track whether tabs overflow on either side so edge fades appear only when scrolling is possible.
@@ -178,6 +217,10 @@ export function McpClientConfigurator({
   const firstPrompt = activeVariantCopy?.firstPrompt ?? activeCopy.firstPrompt;
   const snippets =
     activeVariantConfig?.snippets ?? activeConfig.snippets ?? [];
+  const snippetGroupKey = `${activeConfig.id}-${activeVariantId ?? "default"}`;
+  const activeSnippet =
+    snippets.find((s) => s.id === selectedSnippetTabs[snippetGroupKey]) ??
+    snippets[0];
   const guideHref = withLocalePath(
     lang,
     activeVariantConfig?.guideHref ?? activeConfig.guideHref,
@@ -214,6 +257,18 @@ export function McpClientConfigurator({
     }
   }
 
+  function renderSnippetBody(snippet: McpClientSnippet): ReactNode {
+    return (
+      highlightedSnippets[snippet.id] ?? (
+        <Pre className="px-4 py-0.5">
+          <code className="font-mono text-[13px] text-foreground">
+            {snippet.code}
+          </code>
+        </Pre>
+      )
+    );
+  }
+
   const activeTabId = `${baseId}-tab-${activeConfig.id}`;
 
   return (
@@ -226,11 +281,13 @@ export function McpClientConfigurator({
         <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
           <div className="min-w-0 space-y-1.5">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="inline-flex items-center gap-1.5 rounded-badge bg-brand-soft px-2.5 py-0.5 text-[11px] font-semibold text-brand-text">
-                <Sparkles className="size-3 shrink-0" aria-hidden="true" />
-                <span>{copy.oneClick.badge}</span>
+              <span className="text-xs font-semibold uppercase tracking-[0.12em] text-muted-foreground">
+                {copy.oneClick.badge}
               </span>
-              <code className="rounded-badge bg-muted px-2 py-0.5 font-mono text-[11px] font-medium text-muted-foreground break-all">
+              <span className="text-border" aria-hidden="true">
+                ·
+              </span>
+              <code className="font-mono text-[11px] font-medium text-muted-foreground break-all">
                 {MCP_SETUP_GUIDE_URL}
               </code>
             </div>
@@ -270,211 +327,261 @@ export function McpClientConfigurator({
         </div>
 
         <div className={styles.tabListWrap}>
-        <div
-          ref={tabListRef}
-          role="tablist"
-          aria-label={copy.tablistAriaLabel}
-          className={styles.tabList}
-          data-more-start={moreEdges.start ? "true" : undefined}
-          data-more-end={moreEdges.end ? "true" : undefined}
-          data-testid="mcp-client-tablist"
-        >
-          {MCP_CLIENTS.map((client, index) => {
-            const isSelected = client.id === activeConfig.id;
-            return (
-              <button
-                key={client.id}
-                ref={(node) => {
-                  tabRefs.current[client.id] = node;
-                }}
-                id={`${baseId}-tab-${client.id}`}
-                type="button"
-                role="tab"
-                aria-selected={isSelected}
-                tabIndex={isSelected ? 0 : -1}
-                onClick={() => selectClient(client.id)}
-                onKeyDown={(event) => handleTabKeyDown(event, index)}
-                data-testid={`mcp-client-tab-${client.id}`}
-                className={styles.tabButton}
-              >
-                <McpClientBrandGlyph
-                  id={client.id}
-                  className="size-3.5 shrink-0"
-                />
-                <span>{client.name}</span>
-              </button>
-            );
-          })}
-        </div>
-      </div>
-
-      <div
-        role="tabpanel"
-        aria-labelledby={activeTabId}
-        data-testid={`mcp-client-panel-${activeConfig.id}`}
-      >
-        {/* Two-column tonal split: left surface (guide + steps), right card (snippets + prompt) */}
-        <div className="grid gap-4 lg:grid-cols-[minmax(0,0.92fr)_minmax(0,1.08fr)] lg:items-stretch">
           <div
-            data-testid="mcp-configurator-left"
-            className={cn(
-              styles.configuratorLeft,
-              "flex flex-col justify-between p-5 sm:p-6",
-            )}
+            ref={tabListRef}
+            role="tablist"
+            aria-label={copy.tablistAriaLabel}
+            className={styles.tabList}
+            data-more-start={moreEdges.start ? "true" : undefined}
+            data-more-end={moreEdges.end ? "true" : undefined}
+            data-testid="mcp-client-tablist"
           >
-            <div>
-              <div className="flex flex-wrap items-start justify-between gap-3">
-                <div className="min-w-0">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <h3 className="font-display text-xl font-bold tracking-tight text-foreground sm:text-2xl">
-                      {activeConfig.name}
-                    </h3>
-                    {activeConfig.badge ? (
-                      <span className="rounded-badge bg-card px-2.5 py-0.5 text-xs font-medium text-muted-foreground">
-                        {activeConfig.badge}
-                      </span>
-                    ) : null}
+            {MCP_CLIENTS.map((client, index) => {
+              const isSelected = client.id === activeConfig.id;
+              return (
+                <button
+                  key={client.id}
+                  ref={(node) => {
+                    tabRefs.current[client.id] = node;
+                  }}
+                  id={`${baseId}-tab-${client.id}`}
+                  type="button"
+                  role="tab"
+                  aria-selected={isSelected}
+                  tabIndex={isSelected ? 0 : -1}
+                  onClick={() => selectClient(client.id)}
+                  onKeyDown={(event) => handleTabKeyDown(event, index)}
+                  data-testid={`mcp-client-tab-${client.id}`}
+                  className={styles.tabButton}
+                >
+                  <McpClientBrandGlyph
+                    id={client.id}
+                    className="size-3.5 shrink-0"
+                  />
+                  <span>{client.name}</span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        <div
+          role="tabpanel"
+          aria-labelledby={activeTabId}
+          data-testid={`mcp-client-panel-${activeConfig.id}`}
+        >
+          {/* Two-column layout: left steps card, right standalone shadcn/Fumadocs CodeBlock + First Prompt card */}
+          <div className="grid gap-4 lg:grid-cols-[minmax(0,0.92fr)_minmax(0,1.08fr)] lg:items-start">
+            <div
+              data-testid="mcp-configurator-left"
+              className={cn(
+                styles.configuratorLeft,
+                "flex flex-col justify-between p-5 sm:p-6",
+              )}
+            >
+              <div>
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <h3 className="font-display text-xl font-bold tracking-tight text-foreground sm:text-2xl">
+                        {activeConfig.name}
+                      </h3>
+                      {activeConfig.badge ? (
+                        <span className="rounded-badge bg-card px-2.5 py-0.5 text-xs font-medium text-muted-foreground">
+                          {activeConfig.badge}
+                        </span>
+                      ) : null}
+                    </div>
                   </div>
+
+                  {activeConfig.variants && activeCopy.variants ? (
+                    <div
+                      role="group"
+                      aria-label={copy.variantGroupAriaLabel}
+                      className={styles.subToggleGroup}
+                      data-testid={`mcp-client-variants-${activeConfig.id}`}
+                    >
+                      {activeConfig.variants.map((variant) => {
+                        const variantLabel =
+                          activeCopy.variants?.[variant.id]?.label ?? variant.id;
+                        const pressed = variant.id === activeVariantId;
+                        return (
+                          <button
+                            key={variant.id}
+                            type="button"
+                            aria-pressed={pressed}
+                            onClick={() =>
+                              setSelectedVariants((prev) => ({
+                                ...prev,
+                                [activeConfig.id]: variant.id,
+                              }))
+                            }
+                            data-testid={`mcp-variant-${activeConfig.id}-${variant.id}`}
+                            className={styles.subToggleButton}
+                          >
+                            {variantLabel}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  ) : null}
                 </div>
 
-                {activeConfig.variants && activeCopy.variants ? (
-                  <div
-                    role="group"
-                    aria-label={copy.variantGroupAriaLabel}
-                    className={styles.subToggleGroup}
-                    data-testid={`mcp-client-variants-${activeConfig.id}`}
-                  >
-                    {activeConfig.variants.map((variant) => {
-                      const variantLabel =
-                        activeCopy.variants?.[variant.id]?.label ?? variant.id;
-                      const pressed = variant.id === activeVariantId;
-                      return (
-                        <button
-                          key={variant.id}
-                          type="button"
-                          aria-pressed={pressed}
-                          onClick={() =>
-                            setSelectedVariants((prev) => ({
-                              ...prev,
-                              [activeConfig.id]: variant.id,
-                            }))
-                          }
-                          data-testid={`mcp-variant-${activeConfig.id}-${variant.id}`}
-                          className={styles.subToggleButton}
-                        >
-                          {variantLabel}
-                        </button>
-                      );
-                    })}
-                  </div>
-                ) : null}
-              </div>
+                <p className="mt-2.5 text-sm leading-6 text-muted-foreground">
+                  {summary}
+                </p>
 
-              <p className="mt-2.5 text-sm leading-6 text-muted-foreground">
-                {summary}
-              </p>
+                <div className={cn(styles.dividerTop, "mt-5 pt-4")}>
+                  <div className="text-xs font-semibold uppercase tracking-[0.12em] text-muted-foreground">
+                    {copy.stepsHeading}
+                  </div>
+                  <ol className="mt-3.5 space-y-3">
+                    {steps.map((step, index) => (
+                      <li
+                        key={`${snippetGroupKey}-${index}`}
+                        className="flex items-start gap-3 text-sm leading-6 text-foreground"
+                      >
+                        <span className="mt-0.5 grid size-6 shrink-0 place-items-center rounded-control bg-card font-mono text-xs font-bold text-foreground shadow-xs tabular-nums">
+                          {index + 1}
+                        </span>
+                        <span className="min-w-0">{step}</span>
+                      </li>
+                    ))}
+                  </ol>
+                </div>
+              </div>
 
               <div className={cn(styles.dividerTop, "mt-5 pt-4")}>
-                <div className="text-xs font-semibold uppercase tracking-[0.12em] text-muted-foreground">
-                  {copy.stepsHeading}
-                </div>
-                <ol className="mt-3.5 space-y-3">
-                  {steps.map((step, index) => (
-                    <li
-                      key={`${activeConfig.id}-${activeVariantId ?? "default"}-${index}`}
-                      className="flex items-start gap-3 text-sm leading-6 text-foreground"
-                    >
-                      <span className="mt-0.5 grid size-6 shrink-0 place-items-center rounded-control bg-card font-mono text-xs font-bold text-foreground shadow-xs tabular-nums">
-                        {index + 1}
-                      </span>
-                      <span className="min-w-0">{step}</span>
-                    </li>
-                  ))}
-                </ol>
+                <Link
+                  href={guideHref}
+                  className="inline-flex items-center gap-1.5 text-sm font-semibold text-foreground transition-opacity hover:opacity-75 focus-visible:rounded-control focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
+                >
+                  <span>{copy.fullGuideLink}</span>
+                  <ArrowRight className="size-4 shrink-0" aria-hidden="true" />
+                </Link>
               </div>
             </div>
 
-            <div className={cn(styles.dividerTop, "mt-6 pt-4")}>
-              <Link
-                href={guideHref}
-                className="inline-flex items-center gap-1.5 text-sm font-semibold text-foreground transition-opacity hover:opacity-75 focus-visible:rounded-control focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
-              >
-                <span>{copy.fullGuideLink}</span>
-                <ArrowRight className="size-4 shrink-0" aria-hidden="true" />
-              </Link>
-            </div>
-          </div>
-
-          <div
-            data-testid="mcp-configurator-right"
-            className={cn(
-              styles.configuratorRight,
-              "flex flex-col justify-between gap-5 p-5 sm:p-6",
-            )}
-          >
-            <div className="min-w-0">
-              <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.12em] text-muted-foreground">
-                <Terminal className="size-3.5 shrink-0" aria-hidden="true" />
-                <span>{copy.configHeading}</span>
-              </div>
-
-              <div className="mt-3.5 space-y-3.5">
-                {snippets.map((snippet) => (
-                  <div key={snippet.id} className="min-w-0 space-y-1.5">
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      {snippet.fileLabel ? (
-                        <span className="font-mono text-xs font-medium text-muted-foreground">
-                          {snippet.fileLabel}
-                        </span>
-                      ) : (
-                        <span />
-                      )}
+            {/* Right Column: Native Fumadocs / shadcn CodeBlock(s) + matching First Test Prompt card (zero wasted void) */}
+            <div
+              data-testid="mcp-configurator-right"
+              className="flex min-w-0 flex-col gap-3.5"
+            >
+              {snippets.length === 1 && activeSnippet ? (
+                <CodeBlock
+                  title={activeSnippet.fileLabel ?? copy.configHeading}
+                  icon={
+                    <SnippetLanguageIcon language={activeSnippet.language} />
+                  }
+                  allowCopy={false}
+                  className={cn(
+                    styles.nativeCodeBlock,
+                    "my-0 rounded-xl border border-border/80 bg-card shadow-xs",
+                  )}
+                  viewportProps={{
+                    className: "py-3.5 text-[13px] leading-6",
+                  }}
+                  Actions={({ className }) => (
+                    <div className={cn("flex items-center", className)}>
                       <McpCopyAction
-                        value={snippet.code}
+                        value={activeSnippet.code}
                         copyLabel={copy.copyConfig}
                         copiedLabel={copy.copied}
                         failedLabel={copy.copyFailed}
-                        testId={`mcp-copy-snippet-${snippet.id}`}
+                        variant="ghost"
+                        testId={`mcp-copy-snippet-${activeSnippet.id}`}
                       />
                     </div>
-                    <pre className={styles.codeBlock} tabIndex={0}>
-                      <code>{snippet.code}</code>
-                    </pre>
-                  </div>
-                ))}
-              </div>
-            </div>
+                  )}
+                >
+                  {renderSnippetBody(activeSnippet)}
+                </CodeBlock>
+              ) : snippets.length > 1 && activeSnippet ? (
+                <CodeBlockTabs
+                  key={snippetGroupKey}
+                  value={activeSnippet.id}
+                  onValueChange={(value) =>
+                    setSelectedSnippetTabs((prev) => ({
+                      ...prev,
+                      [snippetGroupKey]: value,
+                    }))
+                  }
+                  className={cn(
+                    styles.nativeCodeBlock,
+                    "my-0 overflow-hidden rounded-xl border border-border/80 bg-card shadow-xs",
+                  )}
+                >
+                  <CodeBlockTabsList className="items-center justify-between gap-2 border-b border-border/70 px-2.5 py-1">
+                    <div className="flex min-w-0 items-center gap-1 overflow-x-auto">
+                      {snippets.map((snippet) => (
+                        <CodeBlockTabsTrigger
+                          key={snippet.id}
+                          value={snippet.id}
+                          data-testid={`mcp-snippet-tab-${snippet.id}`}
+                          className="h-8 gap-1.5 rounded-md px-2.5 text-xs font-medium"
+                        >
+                          <SnippetLanguageIcon language={snippet.language} />
+                          <span className="font-mono">
+                            {snippet.fileLabel ?? snippet.language}
+                          </span>
+                        </CodeBlockTabsTrigger>
+                      ))}
+                    </div>
+                    <McpCopyAction
+                      value={activeSnippet.code}
+                      copyLabel={copy.copyConfig}
+                      copiedLabel={copy.copied}
+                      failedLabel={copy.copyFailed}
+                      variant="ghost"
+                      testId={`mcp-copy-snippet-${activeSnippet.id}`}
+                      className="shrink-0"
+                    />
+                  </CodeBlockTabsList>
+                  {snippets.map((snippet) => (
+                    <CodeBlockTab key={snippet.id} value={snippet.id}>
+                      <CodeBlock
+                        allowCopy={false}
+                        className="my-0 rounded-none border-0 bg-transparent shadow-none"
+                        viewportProps={{
+                          className: "py-3.5 text-[13px] leading-6",
+                        }}
+                      >
+                        {renderSnippetBody(snippet)}
+                      </CodeBlock>
+                    </CodeBlockTab>
+                  ))}
+                </CodeBlockTabs>
+              ) : null}
 
-            <div className={cn(styles.dividerTop, "min-w-0 pt-5")}>
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.12em] text-muted-foreground">
-                  <MessageSquareText
-                    className="size-3.5 shrink-0"
-                    aria-hidden="true"
+              {/* First Test Prompt Card: matches CodeBlock integrated header + body grammar */}
+              <div className={styles.promptBlockCard}>
+                <div className="flex h-10 items-center justify-between gap-2 border-b border-border/70 px-3.5">
+                  <div className="flex min-w-0 items-center gap-2 text-xs font-medium text-muted-foreground">
+                    <MessageSquareText
+                      className="size-3.5 shrink-0"
+                      aria-hidden="true"
+                    />
+                    <span className="truncate">{copy.firstPromptHeading}</span>
+                  </div>
+                  <McpCopyAction
+                    value={firstPrompt}
+                    copyLabel={copy.copyPrompt}
+                    copiedLabel={copy.copied}
+                    failedLabel={copy.copyFailed}
+                    variant="ghost"
+                    testId={`mcp-copy-first-prompt-${activeConfig.id}`}
                   />
-                  <span>{copy.firstPromptHeading}</span>
                 </div>
-                <McpCopyAction
-                  value={firstPrompt}
-                  copyLabel={copy.copyPrompt}
-                  copiedLabel={copy.copied}
-                  failedLabel={copy.copyFailed}
-                  testId={`mcp-copy-first-prompt-${activeConfig.id}`}
-                />
+                <p
+                  data-testid="mcp-config-first-prompt"
+                  className="bg-surface/60 px-4 py-3.5 text-[13px] leading-6 text-foreground dark:bg-background/35"
+                >
+                  {firstPrompt}
+                </p>
               </div>
-              <p
-                data-testid="mcp-config-first-prompt"
-                className={cn(
-                  styles.bentoInset,
-                  "mt-2.5 p-3.5 text-sm leading-6 text-foreground",
-                )}
-              >
-                {firstPrompt}
-              </p>
             </div>
           </div>
         </div>
-      </div>
       </div>
     </div>
   );

@@ -18,12 +18,8 @@ export function McpEndpointCopyBar({ copy }: { copy: McpEndpointBarCopy }) {
       data-testid="mcp-endpoint-bar"
       className={`${styles.bentoSurface} p-3 sm:p-4`}
     >
-      <div className="flex items-center gap-2 px-1 text-[11px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">
-        <span
-          className="size-1.5 shrink-0 rounded-full bg-brand"
-          aria-hidden="true"
-        />
-        <span>{copy.label}</span>
+      <div className="px-1 text-[11px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">
+        {copy.label}
       </div>
 
       <div

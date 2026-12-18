@@ -3911,7 +3911,7 @@
           "featureList": [
             "Remote Streamable HTTP MCP endpoint at https://api.trainingload.ai/mcp",
             "OAuth 2.1 (PKCE) with 11 granular scopes, read-only by default, and one-click revocation",
-            "23 MCP v4 tools, 6 built-in resources, and 5 reusable prompt templates",
+            "23 MCP tools, 6 built-in resources, and 5 reusable prompt templates",
             "Confirmation-gated direct writes scoped strictly to EXTERNAL_AI workouts under symmetric workout origin ownership",
             "Central endurance training hub for Garmin, COROS, Strava, Intervals.icu, and FIT/GPX/TCX files",
             "Compatible with Gemini, Grok, Codex, DSH, WorkBuddy, Claude, ChatGPT, Cursor, VS Code, and OpenCode"
@@ -3923,7 +3923,7 @@
           }
         },
         "hero": {
-          "eyebrow": "Hub de Endurance · Servidor MCP v4",
+          "eyebrow": "Hub de Endurance · Servidor MCP",
           "h1": "Servidor MCP Fitness: Um Hub de Endurance para Cada Cliente de IA",
           "subtitle": "Sincronize Garmin, COROS, Strava ou arquivos FIT uma vez no TrainingLoad.ai—seu hub central para carga, planos e 11 escopos OAuth—e conecte Gemini, Grok, Codex, Claude, ChatGPT, DSH ou WorkBuddy com uma única URL MCP.",
           "primaryCta": "Conectar sua conta",
@@ -3938,8 +3938,8 @@
           "demo": {
             "demoLabel": "demo",
             "connectedLabel": "conectado",
-            "accessibleSummary": "Three animated MCP v4 examples cycle through weekly fatigue review, preview-and-confirm calendar adjustment for EXTERNAL_AI workouts, and running fitness progression, showing real TrainingLoad.ai tool calls before each grounded answer.",
-            "scenarioTabsAriaLabel": "Cenários de demonstração MCP v4",
+            "accessibleSummary": "Three animated MCP examples cycle through weekly fatigue review, preview-and-confirm calendar adjustment for EXTERNAL_AI workouts, and running fitness progression, showing real TrainingLoad.ai tool calls before each grounded answer.",
+            "scenarioTabsAriaLabel": "Cenários de demonstração MCP",
             "verifiedCatalogLabel": "23 ferramentas · 11 escopos OAuth · confirmação antes de gravar",
             "scenarios": [
               {
@@ -4101,7 +4101,7 @@
                     "steps": [
                       "Confira claude mcp list e execute claude mcp add --transport http --scope user trainingloadai https://api.trainingload.ai/mcp.",
                       "Se o OAuth não abrir automaticamente, execute /mcp no Claude Code, escolha trainingloadai e conclua o OAuth.",
-                      "Envie o prompt de teste abaixo para verificar as chamadas MCP v4."
+                      "Envie o prompt de teste abaixo para verificar as chamadas MCP."
                     ],
                     "firstPrompt": "Compare my two most recent 28-day training blocks and identify which conclusions are facts versus inference."
                   }
@@ -4217,8 +4217,8 @@
         },
         "promptsSection": {
           "eyebrow": "O que você pode perguntar à sua IA",
-          "title": "6 prompts copiáveis apoiados por ferramentas MCP v4",
-          "description": "Paste any prompt into Gemini, Grok, Codex, Claude, ChatGPT, DSH, or WorkBuddy. Each prompt maps directly to live MCP v4 tools with bounded date ranges and explicit confirmation before any write.",
+          "title": "6 prompts copiáveis apoiados por ferramentas MCP",
+          "description": "Paste any prompt into Gemini, Grok, Codex, Claude, ChatGPT, DSH, or WorkBuddy. Each prompt maps directly to live MCP tools with bounded date ranges and explicit confirmation before any write.",
           "library": {
             "copyPrompt": "Copiar prompt",
             "copied": "Copiado",
@@ -4227,7 +4227,7 @@
               "health:read": "Opcional health:read",
               "plan:propose": "Opcional plan:propose"
             },
-            "toolsPrefix": "Ferramentas MCP v4 esperadas:",
+            "toolsPrefix": "Ferramentas MCP esperadas:",
             "items": {
               "weeklyFatigue": {
                 "title": "Weekly Fatigue Check",
@@ -4258,10 +4258,10 @@
         },
         "capabilitiesSection": {
           "eyebrow": "Limites do hub e privacidade",
-          "title": "23 ferramentas MCP v4. 6 recursos. 5 prompts. 11 escopos OAuth.",
+          "title": "23 ferramentas MCP. 6 recursos. 5 prompts. 11 escopos OAuth.",
           "description": "Connections start read-only by default. When you opt into write scopes on the consent screen, external AI previews diffs first and applies changes only after explicit in-chat confirmation—strictly limited to EXTERNAL_AI workouts under symmetric workout origin ownership.",
           "stats": {
-            "toolsLabel": "Ferramentas MCP v4",
+            "toolsLabel": "Ferramentas MCP",
             "resourcesLabel": "Recursos",
             "promptsLabel": "Prompts",
             "scopesLabel": "Escopos OAuth"
@@ -4287,7 +4287,7 @@
           ],
           "comparison": {
             "title": "Por que um hub supera colar FIT/CSV no chat toda semana",
-            "hubColumn": "Hub TrainingLoad.ai + MCP v4",
+            "hubColumn": "Hub TrainingLoad.ai + MCP",
             "manualColumn": "Uploads manuais de FIT / CSV",
             "rows": [
               {
@@ -4323,7 +4323,7 @@
         },
         "faqSection": {
           "eyebrow": "Perguntas frequentes",
-          "title": "Tudo sobre o TrainingLoad.ai MCP v4",
+          "title": "Tudo sobre o TrainingLoad.ai MCP",
           "items": [
             {
               "question": "How is TrainingLoad.ai MCP different from a standalone Garmin MCP script?",
@@ -4335,7 +4335,7 @@
             },
             {
               "question": "Can my AI modify my training calendar or push workouts to my watch?",
-              "answer": "Only if you explicitly opt in. Connections are read-only by default with write scopes (plan:propose, memory:propose, delivery:propose) unchecked on the OAuth consent page. Even when enabled, MCP v4 requires previewing exact diffs and confirming in chat before calling apply_calendar_change, apply_memory_change, or apply_delivery—and symmetric workout origin ownership ensures external AI can only edit or deliver EXTERNAL_AI workouts while TRAININGLOADAI and THIRD_PARTY workouts remain read-only."
+              "answer": "Only if you explicitly opt in. Connections are read-only by default with write scopes (plan:propose, memory:propose, delivery:propose) unchecked on the OAuth consent page. Even when enabled, MCP requires previewing exact diffs and confirming in chat before calling apply_calendar_change, apply_memory_change, or apply_delivery—and symmetric workout origin ownership ensures external AI can only edit or deliver EXTERNAL_AI workouts while TRAININGLOADAI and THIRD_PARTY workouts remain read-only."
             },
             {
               "question": "Do I need to generate or paste an API key?",
@@ -4347,13 +4347,13 @@
             },
             {
               "question": "Why use TrainingLoad.ai as a training hub instead of uploading FIT/CSV files into chat every week?",
-              "answer": "Uploading raw files into chat breaks multi-week continuity, exposes precise GPS data, and forces an LLM to approximate rolling fitness and fatigue math. TrainingLoad.ai computes deterministic CTL/ATL/TSB curves, load projections, and interval analyses continuously in one hub—and lets every AI client inspect the same verified numbers through 23 scope-gated MCP v4 tools."
+              "answer": "Uploading raw files into chat breaks multi-week continuity, exposes precise GPS data, and forces an LLM to approximate rolling fitness and fatigue math. TrainingLoad.ai computes deterministic CTL/ATL/TSB curves, load projections, and interval analyses continuously in one hub—and lets every AI client inspect the same verified numbers through 23 scope-gated MCP tools."
             }
           ]
         },
         "closingSection": {
           "title": "Conecte seu hub uma vez. Use em cada cliente de IA.",
-          "description": "Sincronize Garmin, COROS, Strava, Intervals.icu ou FIT no TrainingLoad.ai e autorize 23 ferramentas MCP v4 em qualquer cliente de IA.",
+          "description": "Sincronize Garmin, COROS, Strava, Intervals.icu ou FIT no TrainingLoad.ai e autorize 23 ferramentas MCP em qualquer cliente de IA.",
           "primaryCta": "Conectar MCP",
           "secondaryCta": "Explorar documentação",
           "clusterHeading": "Continue explorando guias MCP e ferramentas de endurance",
@@ -4363,7 +4363,7 @@
               "description": "OAuth 2.1 setup steps, 11 scopes, and acceptance checks."
             },
             "tools": {
-              "label": "23 ferramentas MCP v4",
+              "label": "23 ferramentas MCP",
               "description": "Esquemas completos, propriedade por origem e escopos OAuth."
             },
             "useCases": {

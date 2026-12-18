@@ -365,30 +365,15 @@
   position: relative;
   overflow: hidden;
   border-radius: var(--tl-radius-surface);
-  border: 0;
+  border: 1px solid color-mix(in oklab, var(--foreground) 9%, transparent);
   background: var(--card);
   box-shadow: var(--tl-shadow-card);
   min-width: 0;
 }
 
-.oneClickCard::before {
-  content: "";
-  position: absolute;
-  inset: 0 0 auto 0;
-  height: 2px;
-  background: linear-gradient(
-    90deg,
-    color-mix(in oklab, var(--brand) 16%, transparent),
-    var(--brand) 50%,
-    color-mix(in oklab, var(--brand) 16%, transparent)
-  );
-}
-
 :global(.dark) .oneClickCard {
+  border-color: rgba(255, 255, 255, 0.09);
   background: color-mix(in oklab, var(--card) 94%, var(--background));
-  box-shadow:
-    var(--tl-shadow-card),
-    inset 0 0 0 1px rgba(255, 255, 255, 0.08);
 }
 
 .oneClickPromptBox {
@@ -402,7 +387,7 @@
   box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.06);
 }
 
-/* Two-tone configurator columns: left = surface, right = card */
+/* Two-column configurator: left steps surface + right native shadcn/Fumadocs CodeBlock stack */
 .configuratorLeft {
   background: var(--surface);
   border-radius: var(--tl-radius-surface);
@@ -410,36 +395,30 @@
   min-width: 0;
 }
 
-.configuratorRight {
-  background: var(--card);
-  border-radius: var(--tl-radius-surface);
-  border: 0;
-  box-shadow: var(--tl-shadow-card);
+.nativeCodeBlock {
   min-width: 0;
 }
 
-/* High-contrast code surface (>= 17:1 in both Light and Dark) */
-.codeBlock {
+.nativeCodeBlock :global(pre) {
   margin: 0;
-  overflow-x: auto;
-  max-width: 100%;
-  padding: 0.875rem 1rem;
-  border-radius: var(--tl-radius-control);
-  background: var(--surface);
-  color: var(--foreground);
+  background: transparent;
+}
+
+.nativeCodeBlock :global(code) {
   font-family: var(--font-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
-  font-size: 0.8125rem;
-  line-height: 1.6;
-  tab-size: 2;
 }
 
-:global(.dark) .codeBlock {
-  background: var(--background);
+.promptBlockCard {
+  min-width: 0;
+  overflow: hidden;
+  border-radius: 0.75rem;
+  border: 1px solid color-mix(in oklab, var(--foreground) 9%, transparent);
+  background: var(--card);
+  box-shadow: var(--tl-shadow-card);
 }
 
-.codeBlock:focus-visible {
-  outline: 2px solid var(--ring);
-  outline-offset: 2px;
+:global(.dark) .promptBlockCard {
+  border-color: rgba(255, 255, 255, 0.09);
 }
 
 .copyButton {
@@ -476,6 +455,22 @@
 
 .copyButtonPrimary:hover {
   background: color-mix(in oklab, var(--foreground) 86%, transparent);
+}
+
+.copyButtonGhost {
+  min-inline-size: 28px;
+  min-block-size: 28px;
+  padding: 0.25rem 0.6rem;
+  border-radius: calc(var(--tl-radius-control) - 2px);
+  background: transparent;
+  color: var(--muted-foreground);
+  font-size: 0.75rem;
+  font-weight: 500;
+}
+
+.copyButtonGhost:hover {
+  background: color-mix(in oklab, var(--foreground) 7%, transparent);
+  color: var(--foreground);
 }
 
 /* Clear non-color-only + high-contrast copied / failed states */

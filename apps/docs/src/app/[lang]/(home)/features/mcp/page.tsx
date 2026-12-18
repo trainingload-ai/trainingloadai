@@ -42,6 +42,7 @@ import { McpCopyAction } from "@/components/mcp/McpCopyAction";
 import { McpEndpointCopyBar, type McpEndpointBarCopy } from "@/components/mcp/McpEndpointCopyBar";
 import { McpHeroDemo, type McpHeroDemoCopy } from "@/components/mcp/McpHeroDemo";
 import { McpHubDiagram, type McpHubDiagramCopy } from "@/components/mcp/McpHubDiagram";
+import { highlightMcpClientSnippets } from "@/components/mcp/highlight-mcp-snippets";
 import {
   McpClientConfigurator,
   type McpConfiguratorCopy,
@@ -247,9 +248,10 @@ export default async function McpFeaturePage({
   const { lang } = await params;
   setRequestLocale(lang);
 
-  const [copy, tIntro] = await Promise.all([
+  const [copy, tIntro, highlightedSnippets] = await Promise.all([
     getMcpMessages(lang),
     getTranslations({ locale: lang, namespace: "toolIntro" }),
+    highlightMcpClientSnippets(),
   ]);
   const baseUrl = siteUrl();
   const pageUrl = absoluteLocalizedUrl(baseUrl, lang, "/features/mcp");
@@ -328,18 +330,7 @@ export default async function McpFeaturePage({
               </span>
             </nav>
 
-            <div
-              data-testid="mcp-hero-badge"
-              className="inline-flex items-center gap-2 rounded-badge bg-brand-soft px-3 py-1 text-caption font-semibold text-brand-text"
-            >
-              <span
-                aria-hidden="true"
-                className="size-1.5 rounded-full bg-brand"
-              />
-              <span>{copy.hero.eyebrow}</span>
-            </div>
-
-            <h1 className="mx-auto mt-2.5 max-w-4xl font-display text-[1.625rem] leading-[1.12] font-bold tracking-tight text-balance text-foreground sm:mt-3.5 sm:text-4xl lg:text-[2.625rem] lg:leading-[1.08]">
+            <h1 className="mx-auto mt-2 max-w-4xl font-display text-[1.625rem] leading-[1.12] font-bold tracking-tight text-balance text-foreground sm:mt-2.5 sm:text-4xl lg:text-[2.625rem] lg:leading-[1.08]">
               {copy.hero.h1}
             </h1>
 
@@ -403,6 +394,7 @@ export default async function McpFeaturePage({
             <McpClientConfigurator
               lang={lang}
               copy={copy.connectSection.configurator}
+              highlightedSnippets={highlightedSnippets}
             />
           </div>
         </div>
@@ -636,14 +628,8 @@ export default async function McpFeaturePage({
                     </div>
                     <div className="mt-2.5 grid gap-2.5 sm:grid-cols-2">
                       <div className={`${styles.bentoInset} p-3`}>
-                        <div className="flex items-center gap-1.5 text-[11px] font-semibold text-foreground">
-                          <span
-                            className="size-1.5 rounded-full bg-brand"
-                            aria-hidden="true"
-                          />
-                          <span>
-                            {copy.capabilitiesSection.comparison.hubColumn}
-                          </span>
+                        <div className="text-[11px] font-semibold text-foreground">
+                          {copy.capabilitiesSection.comparison.hubColumn}
                         </div>
                         <p className="mt-1 text-xs leading-5 text-foreground">
                           {row.hub}
@@ -741,10 +727,6 @@ export default async function McpFeaturePage({
         <div className={styles.shell}>
           <div className="mx-auto max-w-2xl text-center">
             <div className={styles.closingEndpointRow}>
-              <span
-                className="size-1.5 shrink-0 rounded-full bg-brand"
-                aria-hidden="true"
-              />
               <code className="min-w-0 truncate font-mono text-xs font-medium text-foreground sm:text-[13px]">
                 {MCP_ENDPOINT_URL}
               </code>

@@ -236,6 +236,7 @@ describe("features/mcp landing data & MCP v4 SEO contract", () => {
       /严格只读|嚴格唯讀|厳格な読み取り専用|只读 OAuth MCP 端点/,
       /\bget_training_snapshot\b|\bcompare_training_periods\b|\blist_planned_workouts\b/,
       /\btrainingload\b(?!\.ai)/,
+      /\bMCP[\s-]v4\b/i,
     ];
 
     for (const locale of ALL_LOCALES) {
@@ -274,6 +275,8 @@ describe("features/mcp landing data & MCP v4 SEO contract", () => {
     expect(pageSource).toContain("faqPageSchema");
     expect(pageSource).toContain("mcp-closing-copy-button");
     expect(pageSource).toContain("mcp-cluster-links");
+    expect(pageSource).toContain("highlightMcpClientSnippets");
+    expect(pageSource).not.toContain("mcp-hero-badge");
     expect(pageSource).not.toMatch(/<select\b/);
 
     const heroDemoSource = fs.readFileSync(
@@ -303,6 +306,8 @@ describe("features/mcp landing data & MCP v4 SEO contract", () => {
     expect(configuratorSource).toContain("mcp-one-click-setup");
     expect(configuratorSource).toContain("mcp-one-click-copy-button");
     expect(configuratorSource).toContain("MCP_SETUP_GUIDE_URL");
+    expect(configuratorSource).toContain("fumadocs-ui/components/codeblock");
+    expect(configuratorSource).toContain("CodeBlockTabs");
 
     const landingCss = fs.readFileSync(
       path.join(DOCS_ROOT, "src/components/mcp/mcp-landing.module.css"),

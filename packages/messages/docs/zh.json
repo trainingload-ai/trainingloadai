@@ -3704,7 +3704,7 @@
           "featureList": [
             "远程 Streamable HTTP MCP 地址：https://api.trainingload.ai/mcp",
             "标准 OAuth 2.1 (PKCE) 与 11 项细粒度权限，默认只读，随时一键撤销",
-            "23 个 MCP v4 工具、6 个内置资源与 5 个可复用 Prompt 模板",
+            "23 个 MCP 工具、6 个内置资源与 5 个可复用 Prompt 模板",
             "支持经对话确认的定向写入，严格遵循 TRAININGLOADAI / EXTERNAL_AI / THIRD_PARTY 对称来源归属",
             "统一承载 Garmin、COROS、Strava、Intervals.icu 与 FIT/GPX/TCX 数据源",
             "支持 Gemini、Grok、Codex、DSH、WorkBuddy、Claude、ChatGPT、Cursor、VS Code 与 OpenCode"
@@ -3716,7 +3716,7 @@
           }
         },
         "hero": {
-          "eyebrow": "耐力训练中枢 · MCP v4 服务器",
+          "eyebrow": "耐力训练中枢 · MCP 服务器",
           "h1": "耐力训练 MCP 服务器：一个中枢，连接你常用的所有 AI 客户端",
           "subtitle": "将 Garmin、COROS、Strava 或 FIT 文件同步一次到 TrainingLoad.ai——由中枢统一计算负荷、管理训练计划与 11 项细粒度 OAuth 权限——再通过一个 MCP 地址安全连接 Gemini、Grok、Codex、Claude、ChatGPT、DSH 与 WorkBuddy。",
           "primaryCta": "连接你的账户",
@@ -3731,8 +3731,8 @@
           "demo": {
             "demoLabel": "示例",
             "connectedLabel": "已连接",
-            "accessibleSummary": "三个 MCP v4 动画示例依次展示周疲劳归因、对话确认后的 EXTERNAL_AI 课表调整与跑步体能趋势分析，每次回答前都会呈现真实调用的 TrainingLoad.ai 工具。",
-            "scenarioTabsAriaLabel": "MCP v4 实时调用示例切换",
+            "accessibleSummary": "三个 MCP 动画示例依次展示周疲劳归因、对话确认后的 EXTERNAL_AI 课表调整与跑步体能趋势分析，每次回答前都会呈现真实调用的 TrainingLoad.ai 工具。",
+            "scenarioTabsAriaLabel": "MCP 实时调用示例切换",
             "verifiedCatalogLabel": "23 个工具 · 11 项 OAuth 权限 · 写入前须确认",
             "scenarios": [
               {
@@ -3894,7 +3894,7 @@
                     "steps": [
                       "先运行 claude mcp list 检查，再执行 claude mcp add --transport http --scope user trainingloadai https://api.trainingload.ai/mcp。",
                       "若 OAuth 未自动弹出，在 Claude Code 内运行 /mcp，选择 trainingloadai 完成浏览器授权。",
-                      "发送下方测试问法，确认返回带真实 MCP v4 工具调用的训练摘要。"
+                      "发送下方测试问法，确认返回带真实 MCP 工具调用的训练摘要。"
                     ],
                     "firstPrompt": "对比我最近两个 28 天训练周期，并明确区分哪些是数据事实、哪些是推断。"
                   }
@@ -3934,7 +3934,7 @@
                 "steps": [
                   "运行 opencode mcp add trainingloadai --url https://api.trainingload.ai/mcp，或将下方 mcp.trainingloadai 远程配置块写入 opencode.json。",
                   "若未自动拉起授权，在终端运行 opencode mcp auth trainingloadai 完成浏览器 OAuth。",
-                  "发送下方测试问法，验证 TrainingLoad.ai MCP v4 工具可用。"
+                  "发送下方测试问法，验证 TrainingLoad.ai MCP 工具可用。"
                 ],
                 "firstPrompt": "检查我的第三方训练平台连接状态，说明当前支持哪些同步方向以及最近是否有报错。"
               }
@@ -4010,8 +4010,8 @@
         },
         "promptsSection": {
           "eyebrow": "你可以这样问 AI",
-          "title": "6 条一键复制的 MCP v4 耐力训练实战 Prompt",
-          "description": "直接复制到 Gemini、Grok、Codex、Claude、ChatGPT、DSH 或 WorkBuddy 中使用。每条问法均对应真实 MCP v4 工具，并严格在任何写入前先预览、后确认。",
+          "title": "6 条一键复制的 MCP 耐力训练实战 Prompt",
+          "description": "直接复制到 Gemini、Grok、Codex、Claude、ChatGPT、DSH 或 WorkBuddy 中使用。每条问法均对应真实 MCP 工具，并严格在任何写入前先预览、后确认。",
           "library": {
             "copyPrompt": "复制 Prompt",
             "copied": "已复制",
@@ -4020,7 +4020,7 @@
               "health:read": "需勾选 health:read",
               "plan:propose": "需勾选 plan:propose"
             },
-            "toolsPrefix": "预期调用 MCP v4 工具：",
+            "toolsPrefix": "预期调用 MCP 工具：",
             "items": {
               "weeklyFatigue": {
                 "title": "周疲劳与负荷归因",
@@ -4051,10 +4051,10 @@
         },
         "capabilitiesSection": {
           "eyebrow": "中枢能力边界与隐私保护",
-          "title": "23 个 MCP v4 工具 · 6 个资源 · 5 个 Prompt · 11 项 OAuth 权限",
+          "title": "23 个 MCP 工具 · 6 个资源 · 5 个 Prompt · 11 项 OAuth 权限",
           "description": "连接默认保持只读。若你在 OAuth 授权页主动开启写入权限，外部 AI 必须先在对话内展示差异预览并获得你的明确确认，才可执行写入——且严格受限于对称课表来源归属（仅可修改 EXTERNAL_AI 课表）。",
           "stats": {
-            "toolsLabel": "MCP v4 工具",
+            "toolsLabel": "MCP 工具",
             "resourcesLabel": "内置参考资源",
             "promptsLabel": "Prompt 模板",
             "scopesLabel": "细粒度 OAuth 权限"
@@ -4080,7 +4080,7 @@
           ],
           "comparison": {
             "title": "为什么需要 TrainingLoad.ai 中枢（vs 每周粘贴 FIT/CSV 给聊天框）",
-            "hubColumn": "TrainingLoad.ai 中枢 + MCP v4",
+            "hubColumn": "TrainingLoad.ai 中枢 + MCP",
             "manualColumn": "手动上传 FIT / CSV 文件",
             "rows": [
               {
@@ -4116,7 +4116,7 @@
         },
         "faqSection": {
           "eyebrow": "常见问题",
-          "title": "关于 TrainingLoad.ai MCP v4 的关键解答",
+          "title": "关于 TrainingLoad.ai MCP 的关键解答",
           "items": [
             {
               "question": "TrainingLoad.ai MCP 与开源的本地 Garmin MCP 脚本有什么本质区别？",
@@ -4128,7 +4128,7 @@
             },
             {
               "question": "我的 AI 可以修改训练日历或把课表推送到手表吗？",
-              "answer": "仅在你主动授权后才可以。连接默认只读，写入权限（plan:propose、memory:propose、delivery:propose）在授权页默认关闭。即便开启，MCP v4 仍要求先在对话中预览差异并得到你的明确确认后才调用 apply_calendar_change、apply_memory_change 或 apply_delivery；同时受对称课表来源归属保护，外部 AI 只能编辑或下发 EXTERNAL_AI 课表，站内 TRAININGLOADAI 与 THIRD_PARTY 课表保持只读。"
+              "answer": "仅在你主动授权后才可以。连接默认只读，写入权限（plan:propose、memory:propose、delivery:propose）在授权页默认关闭。即便开启，MCP 仍要求先在对话中预览差异并得到你的明确确认后才调用 apply_calendar_change、apply_memory_change 或 apply_delivery；同时受对称课表来源归属保护，外部 AI 只能编辑或下发 EXTERNAL_AI 课表，站内 TRAININGLOADAI 与 THIRD_PARTY 课表保持只读。"
             },
             {
               "question": "需要自己生成或粘贴 API Key 吗？",
@@ -4140,13 +4140,13 @@
             },
             {
               "question": "为什么要用 TrainingLoad.ai 作为训练中枢，而不是每周把 FIT/CSV 传给聊天框？",
-              "answer": "把原始文件丢进聊天框不仅每次都要重新上传、丢失跨周历史连续性，还会暴露完整 GPS 轨迹，并迫使大模型用估算代替科学负荷计算。TrainingLoad.ai 中枢持续维护确定性的 CTL/ATL/TSB 曲线、负荷推演与间歇分析，让你的所有 AI 客户端通过 23 个权限受控的 MCP v4 工具看到同一份精准数据。"
+              "answer": "把原始文件丢进聊天框不仅每次都要重新上传、丢失跨周历史连续性，还会暴露完整 GPS 轨迹，并迫使大模型用估算代替科学负荷计算。TrainingLoad.ai 中枢持续维护确定性的 CTL/ATL/TSB 曲线、负荷推演与间歇分析，让你的所有 AI 客户端通过 23 个权限受控的 MCP 工具看到同一份精准数据。"
             }
           ]
         },
         "closingSection": {
           "title": "连接一次训练中枢，在每个 AI 客户端复用。",
-          "description": "将 Garmin、COROS、Strava、Intervals.icu 或 FIT 文件同步至 TrainingLoad.ai，再通过 23 个权限受控的 MCP v4 工具连接你常用的所有 AI 客户端。",
+          "description": "将 Garmin、COROS、Strava、Intervals.icu 或 FIT 文件同步至 TrainingLoad.ai，再通过 23 个权限受控的 MCP 工具连接你常用的所有 AI 客户端。",
           "primaryCta": "连接 MCP",
           "secondaryCta": "浏览完整文档",
           "clusterHeading": "继续探索 MCP 文档与耐力训练工具",
@@ -4156,7 +4156,7 @@
               "description": "OAuth 2.1 配置步骤、11 项权限与连接验收清单。"
             },
             "tools": {
-              "label": "23 个 MCP v4 工具",
+              "label": "23 个 MCP 工具",
               "description": "完整 Schema、课表来源归属规则与 OAuth 权限。"
             },
             "useCases": {
