@@ -9,6 +9,7 @@ import {
   Layers,
   LockKeyhole,
   Plus,
+  X,
 } from "lucide-react";
 import { i18n } from "@/lib/i18n";
 import {
@@ -39,9 +40,11 @@ import {
 import { JsonLd } from "@/components/JsonLd";
 import { ToolIntroToggle } from "@/components/ToolIntroToggle";
 import { McpCopyAction } from "@/components/mcp/McpCopyAction";
+import { McpSourceBrandIcon } from "@/components/mcp/McpBrandIcons";
 import { McpEndpointCopyBar, type McpEndpointBarCopy } from "@/components/mcp/McpEndpointCopyBar";
 import { McpHeroDemo, type McpHeroDemoCopy } from "@/components/mcp/McpHeroDemo";
 import { McpHubDiagram, type McpHubDiagramCopy } from "@/components/mcp/McpHubDiagram";
+import { McpCapabilityAccordion } from "@/components/mcp/McpCapabilityAccordion";
 import { highlightMcpClientSnippets } from "@/components/mcp/highlight-mcp-snippets";
 import {
   McpClientConfigurator,
@@ -346,12 +349,12 @@ export default async function McpFeaturePage({
         </div>
 
         {/* Hero Workbench: Endpoint Copy Bar + Primary/Secondary CTA + Live Tool Call Demo */}
-        <div className={`${styles.shell} relative z-10 mt-3 sm:mt-4`}>
-          <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,0.88fr)_minmax(0,1.12fr)] lg:items-center lg:gap-6">
-            <div className="flex min-w-0 flex-col gap-3.5 sm:gap-4">
+        <div className={`${styles.shell} relative z-10 mt-5 sm:mt-7`}>
+          <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,0.88fr)_minmax(0,1.12fr)] lg:items-center lg:gap-10">
+            <div className="flex min-w-0 flex-col gap-4 sm:gap-5">
               <McpEndpointCopyBar copy={copy.hero.endpointBar} />
 
-              <div className="flex flex-wrap items-center justify-center gap-2.5 sm:gap-3 lg:justify-start">
+              <div className="flex flex-wrap items-center justify-center gap-3 lg:justify-start">
                 <a
                   href={appHref}
                   rel="noopener noreferrer"
@@ -380,372 +383,300 @@ export default async function McpFeaturePage({
         </div>
       </header>
 
-      {/* Module 2: Interactive "Connect Your AI Client" Configurator */}
-      <section id="connect-client" className={styles.sectionWithDivider}>
+      {/* Band 2: Interactive "Connect Your AI Client" Configurator */}
+      <section id="connect-client" className={styles.section}>
         <div className={styles.shell}>
-          <div className={styles.sectionDivider}>
-            <div className="max-w-3xl">
-              <p className={styles.sectionEyebrow}>
-                {copy.connectSection.eyebrow}
-              </p>
-              <h2 className={styles.sectionTitle}>
-                {copy.connectSection.title}
-              </h2>
-              <p className={styles.sectionCopy}>
-                {copy.connectSection.description}
-              </p>
-            </div>
-            <div className="mt-8">
-              <McpClientConfigurator
-                lang={lang}
-                copy={copy.connectSection.configurator}
-                highlightedSnippets={highlightedSnippets}
-              />
-            </div>
+          <div className="max-w-2xl">
+            <h2 className={styles.sectionTitle}>
+              {copy.connectSection.title}
+            </h2>
+            <p className={styles.sectionCopy}>
+              {copy.connectSection.description}
+            </p>
+          </div>
+          <div className="mt-10 md:mt-14">
+            <McpClientConfigurator
+              lang={lang}
+              copy={copy.connectSection.configurator}
+              highlightedSnippets={highlightedSnippets}
+            />
           </div>
         </div>
       </section>
 
-      {/* Module 3: Data Sources Bento Wall */}
-      <section id="data-sources" className={styles.sectionWithDivider}>
+      {/* Band 3: Tailark Mist Logo Dock + Ultra-Compact 3-Element Source Tiles */}
+      <section id="data-sources" className={styles.section}>
         <div className={styles.shell}>
-          <div className={styles.sectionDivider}>
-            <div className="max-w-3xl">
-              <p className={styles.sectionEyebrow}>
-                {copy.sourcesSection.eyebrow}
-              </p>
-              <h2 className={styles.sectionTitle}>
-                {copy.sourcesSection.title}
-              </h2>
-              <p className={styles.sectionCopy}>
-                {copy.sourcesSection.description}
-              </p>
-            </div>
+          <div className="mx-auto max-w-2xl text-center">
+            <h2 className={styles.sectionTitle}>
+              {copy.sourcesSection.title}
+            </h2>
+          </div>
 
-            <div className="mt-8 grid gap-3.5 md:grid-cols-2 lg:grid-cols-3">
-              {MCP_DATA_SOURCES.map((source) => {
-                const item = copy.sourcesSection.items[source.id];
-                const cardLinkHref = source.href ?? source.guideHref;
-                const isWideFileCard = Boolean(source.toolLinks);
-                return (
-                  <article
-                    key={source.id}
-                    className={`${styles.bentoSurface} flex flex-col justify-between gap-4 p-5 ${isWideFileCard ? "md:col-span-2 lg:col-span-2" : ""}`}
-                  >
-                    <div className="space-y-3.5">
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        <h3 className="font-display text-lg font-bold text-foreground">
+          <div className="mt-10 grid gap-4 md:mt-14 md:grid-cols-2 lg:grid-cols-3">
+            {MCP_DATA_SOURCES.map((source) => {
+              const item = copy.sourcesSection.items[source.id];
+              const cardLinkHref = source.href ?? source.guideHref;
+              const isWideFileCard = Boolean(source.toolLinks);
+              const iconId = source.id === "files" ? "fitFiles" : source.id;
+              return (
+                <article
+                  key={source.id}
+                  className={`${styles.bentoSurface} flex flex-col justify-between gap-4 p-5 sm:p-6 ${isWideFileCard ? "md:col-span-2 lg:col-span-2" : ""}`}
+                >
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="flex min-w-0 items-center gap-3">
+                      <McpSourceBrandIcon id={iconId} className="size-8" />
+                      <div className="min-w-0">
+                        <h3 className="font-display text-base font-bold text-foreground">
                           {item.name}
                         </h3>
-                        <span className="rounded-badge bg-background px-2.5 py-0.5 font-mono text-[11px] font-medium text-muted-foreground dark:bg-card">
-                          {item.methodBadge}
-                        </span>
-                      </div>
-
-                      <div
-                        className={`text-sm leading-6 ${isWideFileCard ? "grid gap-3.5 sm:grid-cols-2" : "space-y-2.5"}`}
-                      >
-                        <div>
-                          <div className="text-[11px] font-semibold uppercase tracking-[0.1em] text-muted-foreground">
-                            {item.hubRoleLabel}
-                          </div>
-                          <p className="mt-0.5 text-foreground">
-                            {item.hubRole}
-                          </p>
-                        </div>
-                        <div>
-                          <div className="text-[11px] font-semibold uppercase tracking-[0.1em] text-muted-foreground">
-                            {item.aiAskLabel}
-                          </div>
-                          <p className="mt-0.5 text-muted-foreground">
-                            {item.aiAsk}
-                          </p>
-                        </div>
+                        <p className="mt-0.5 text-xs text-muted-foreground">
+                          {item.hubRole}
+                        </p>
                       </div>
                     </div>
+                    <span className="shrink-0 rounded-badge bg-background px-2.5 py-0.5 font-mono text-[11px] font-medium text-muted-foreground dark:bg-card">
+                      {item.methodBadge}
+                    </span>
+                  </div>
 
-                    {source.toolLinks ? (
-                      <div
-                        className={`${styles.dividerTop} flex flex-wrap gap-2 pt-3`}
-                      >
-                        {source.toolLinks.map((tool) => (
-                          <Link
-                            key={tool.href}
-                            href={withLocalePath(lang, tool.href)}
-                            className="inline-flex items-center gap-1 rounded-control bg-background px-2.5 py-1 text-xs font-semibold text-foreground transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring dark:bg-card"
-                          >
-                            <span>
-                              {copy.sourcesSection.toolLabels[tool.id]}
-                            </span>
-                            <ArrowRight
-                              className="size-3 shrink-0"
-                              aria-hidden="true"
-                            />
-                          </Link>
-                        ))}
-                      </div>
-                    ) : cardLinkHref && item.guideLabel ? (
-                      <div className={`${styles.dividerTop} pt-3`}>
+                  {source.toolLinks ? (
+                    <div className="flex flex-wrap gap-2">
+                      {source.toolLinks.map((tool) => (
                         <Link
-                          href={withLocalePath(lang, cardLinkHref)}
-                          className="inline-flex items-center gap-1.5 text-xs font-semibold text-foreground transition-opacity hover:opacity-75 focus-visible:rounded-control focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
+                          key={tool.href}
+                          href={withLocalePath(lang, tool.href)}
+                          className="inline-flex items-center gap-1.5 rounded-control bg-background px-3 py-1.5 text-xs font-semibold text-foreground transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring dark:bg-card"
                         >
-                          <span>{item.guideLabel}</span>
+                          <span>
+                            {copy.sourcesSection.toolLabels[tool.id]}
+                          </span>
                           <ArrowRight
                             className="size-3.5 shrink-0"
                             aria-hidden="true"
                           />
                         </Link>
-                      </div>
-                    ) : null}
-                  </article>
-                );
-              })}
-            </div>
-
-            <div
-              className={`${styles.dividerTop} mt-6 flex flex-wrap items-center justify-between gap-3 pt-4 text-sm`}
-            >
-              <p className="text-muted-foreground">
-                {copy.sourcesSection.morePlatformsNote}
-              </p>
-              <Link
-                href={withLocalePath(lang, "/docs/guide/integrations")}
-                className="inline-flex items-center gap-1.5 font-semibold text-foreground transition-opacity hover:opacity-75 focus-visible:rounded-control focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
-              >
-                <span>{copy.sourcesSection.morePlatformsLink}</span>
-                <ArrowRight className="size-4 shrink-0" aria-hidden="true" />
-              </Link>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* Module 4: "What You Can Ask Your AI" — 6 Copyable Real Endurance Prompts */}
-      <section id="prompts" className={styles.sectionWithDivider}>
-        <div className={styles.shell}>
-          <div className={styles.sectionDivider}>
-            <div className="max-w-3xl">
-              <p className={styles.sectionEyebrow}>
-                {copy.promptsSection.eyebrow}
-              </p>
-              <h2 className={styles.sectionTitle}>
-                {copy.promptsSection.title}
-              </h2>
-              <p className={styles.sectionCopy}>
-                {copy.promptsSection.description}
-              </p>
-            </div>
-            <div className="mt-8">
-              <McpPromptLibrary copy={copy.promptsSection.library} />
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* Module 5: Hub Capability Boundaries & Private by Construction */}
-      <section id="capabilities" className={styles.sectionWithDivider}>
-        <div className={styles.shell}>
-          <div className={styles.sectionDivider}>
-            <div className="flex flex-wrap items-end justify-between gap-6">
-              <div className="max-w-3xl">
-                <p className={styles.sectionEyebrow}>
-                  {copy.capabilitiesSection.eyebrow}
-                </p>
-                <h2 className={styles.sectionTitle}>
-                  {copy.capabilitiesSection.title}
-                </h2>
-                <p className={styles.sectionCopy}>
-                  {copy.capabilitiesSection.description}
-                </p>
-              </div>
-
-              <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-                <div
-                  className={`${styles.bentoSurface} px-4 py-2.5 text-center tabular-nums`}
-                >
-                  <div className="font-display text-xl font-bold text-foreground">
-                    {MCP_CAPABILITY_COUNTS.tools}
-                  </div>
-                  <div className="text-[11px] font-medium text-muted-foreground">
-                    {copy.capabilitiesSection.stats.toolsLabel}
-                  </div>
-                </div>
-                <div
-                  className={`${styles.bentoSurface} px-4 py-2.5 text-center tabular-nums`}
-                >
-                  <div className="font-display text-xl font-bold text-foreground">
-                    {MCP_CAPABILITY_COUNTS.resources}
-                  </div>
-                  <div className="text-[11px] font-medium text-muted-foreground">
-                    {copy.capabilitiesSection.stats.resourcesLabel}
-                  </div>
-                </div>
-                <div
-                  className={`${styles.bentoSurface} px-4 py-2.5 text-center tabular-nums`}
-                >
-                  <div className="font-display text-xl font-bold text-foreground">
-                    {MCP_CAPABILITY_COUNTS.prompts}
-                  </div>
-                  <div className="text-[11px] font-medium text-muted-foreground">
-                    {copy.capabilitiesSection.stats.promptsLabel}
-                  </div>
-                </div>
-                <div
-                  className={`${styles.bentoSurface} px-4 py-2.5 text-center tabular-nums`}
-                >
-                  <div className="font-display text-xl font-bold text-foreground">
-                    {MCP_CAPABILITY_COUNTS.scopes}
-                  </div>
-                  <div className="text-[11px] font-medium text-muted-foreground">
-                    {copy.capabilitiesSection.stats.scopesLabel}
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            {/* 4 Capability Category Bento Cards */}
-            <div className="mt-8 grid gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
-              {copy.capabilitiesSection.groups.map(([title, detail], index) => (
-                <article
-                  key={title}
-                  className={`${styles.bentoSurface} flex flex-col justify-between p-5`}
-                >
-                  <div>
-                    <div className="font-mono text-xs font-semibold text-brand-text tabular-nums">
-                      {String(index + 1).padStart(2, "0")}
+                      ))}
                     </div>
-                    <h3 className="mt-3 font-display text-base font-bold tracking-[-0.015em] text-foreground">
-                      {title}
-                    </h3>
-                    <p className="mt-1.5 text-sm leading-6 text-pretty text-muted-foreground">
-                      {detail}
-                    </p>
-                  </div>
+                  ) : cardLinkHref && item.guideLabel ? (
+                    <div>
+                      <Link
+                        href={withLocalePath(lang, cardLinkHref)}
+                        className="inline-flex items-center gap-1.5 text-xs font-semibold text-foreground transition-opacity hover:opacity-75 focus-visible:rounded-control focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
+                      >
+                        <span>{item.guideLabel}</span>
+                        <ArrowRight
+                          className="size-3.5 shrink-0"
+                          aria-hidden="true"
+                        />
+                      </Link>
+                    </div>
+                  ) : null}
                 </article>
-              ))}
-            </div>
+              );
+            })}
+          </div>
 
-            <div className="mt-5">
-              <Link
-                href={withLocalePath(lang, "/docs/mcp/tools")}
-                className="inline-flex items-center gap-1.5 text-sm font-semibold text-foreground transition-opacity hover:opacity-75 focus-visible:rounded-control focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
-              >
-                <span>{copy.capabilitiesSection.toolsLink}</span>
-                <ArrowRight className="size-4 shrink-0" aria-hidden="true" />
-              </Link>
-            </div>
-
-            {/* Why Training Hub vs Manual FIT/CSV + Private by Construction — directly on page canvas (zero outer nested gray boxes) */}
-            <div
-              className={`${styles.dividerTop} mt-10 grid gap-10 pt-8 lg:grid-cols-2 lg:gap-12`}
+          <div className="mt-8 flex flex-wrap items-center justify-between gap-4 text-sm">
+            <p className="text-muted-foreground">
+              {copy.sourcesSection.morePlatformsNote}
+            </p>
+            <Link
+              href={withLocalePath(lang, "/docs/guide/integrations")}
+              className="inline-flex items-center gap-1.5 font-semibold text-foreground transition-opacity hover:opacity-75 focus-visible:rounded-control focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
             >
-              <div className="min-w-0">
-                <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.12em] text-muted-foreground">
-                  <Layers
-                    className="size-4 shrink-0 text-brand-text"
-                    aria-hidden="true"
-                  />
-                  <span>{copy.capabilitiesSection.comparison.title}</span>
-                </div>
+              <span>{copy.sourcesSection.morePlatformsLink}</span>
+              <ArrowRight className="size-4 shrink-0" aria-hidden="true" />
+            </Link>
+          </div>
+        </div>
+      </section>
 
-                <div className="mt-5 space-y-3">
+      {/* Band 4: Interactive Single-Card Prompt Switcher (6 scenario tabs -> 1 active card) */}
+      <section id="prompts" className={styles.section}>
+        <div className={styles.shell}>
+          <div className="mx-auto max-w-2xl text-center">
+            <h2 className={styles.sectionTitle}>
+              {copy.promptsSection.title}
+            </h2>
+          </div>
+          <div className="mt-10 md:mt-12">
+            <McpPromptLibrary copy={copy.promptsSection.library} />
+          </div>
+        </div>
+      </section>
+
+      {/* Band 5: Tailark Dusk Two-Tone Stats + Scannable Check/Cross Comparison Table + Privacy Strip */}
+      <section id="capabilities" className={styles.section}>
+        <div className={styles.shell}>
+          <div className="mx-auto max-w-3xl text-center">
+            <h2 className={styles.sectionTitle}>
+              {copy.capabilitiesSection.title}
+            </h2>
+            <p className="mx-auto mt-3 max-w-[46ch] text-base leading-relaxed text-muted-foreground">
+              {copy.capabilitiesSection.privacy.description}
+            </p>
+          </div>
+
+          {/* Tailark Dusk Frameless Giant Stats with Hairline Vertical Dividers */}
+          <div className="mx-auto mt-12 grid max-w-3xl grid-cols-2 gap-y-8 text-center sm:grid-cols-4 sm:divide-x sm:divide-divider">
+            <div className="px-4">
+              <div className={styles.bigStatValue}>
+                {MCP_CAPABILITY_COUNTS.tools}
+              </div>
+              <div className="mt-1.5 text-xs font-medium text-muted-foreground">
+                {copy.capabilitiesSection.stats.toolsLabel}
+              </div>
+            </div>
+            <div className="px-4">
+              <div className={styles.bigStatValue}>
+                {MCP_CAPABILITY_COUNTS.resources}
+              </div>
+              <div className="mt-1.5 text-xs font-medium text-muted-foreground">
+                {copy.capabilitiesSection.stats.resourcesLabel}
+              </div>
+            </div>
+            <div className="px-4">
+              <div className={styles.bigStatValue}>
+                {MCP_CAPABILITY_COUNTS.prompts}
+              </div>
+              <div className="mt-1.5 text-xs font-medium text-muted-foreground">
+                {copy.capabilitiesSection.stats.promptsLabel}
+              </div>
+            </div>
+            <div className="px-4">
+              <div className={styles.bigStatValue}>
+                {MCP_CAPABILITY_COUNTS.scopes}
+              </div>
+              <div className="mt-1.5 text-xs font-medium text-muted-foreground">
+                {copy.capabilitiesSection.stats.scopesLabel}
+              </div>
+            </div>
+          </div>
+
+          {/* affectUI Horizontal Expandable Accordion: 1 active 85%-visual stage + 3 narrow '+' vertical cards */}
+          <McpCapabilityAccordion groups={copy.capabilitiesSection.groups} />
+
+          <div className="mt-8 text-center">
+            <Link
+              href={withLocalePath(lang, "/docs/mcp/tools")}
+              className="inline-flex items-center gap-1.5 text-sm font-semibold text-foreground transition-opacity hover:opacity-75 focus-visible:rounded-control focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
+            >
+              <span>{copy.capabilitiesSection.toolsLink}</span>
+              <ArrowRight className="size-4 shrink-0" aria-hidden="true" />
+            </Link>
+          </div>
+
+          {/* Scannable 3-Row Check/Cross Comparison Table + Compact Icon Privacy Strip */}
+          <div className="mt-20 grid gap-12 lg:mt-24 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)] lg:items-start lg:gap-16">
+            <div className="min-w-0">
+              <div className="flex items-center gap-2 text-sm font-semibold text-foreground">
+                <Layers
+                  className="size-4 shrink-0 text-brand-text"
+                  aria-hidden="true"
+                />
+                <span>{copy.capabilitiesSection.comparison.title}</span>
+              </div>
+
+              <div className={`${styles.bentoSurface} mt-5 overflow-hidden`}>
+                <div className="hidden grid-cols-[minmax(0,0.9fr)_minmax(0,1fr)_minmax(0,1fr)] gap-3 border-b border-divider px-5 py-3 text-[11px] font-semibold sm:grid">
+                  <span className="text-muted-foreground" />
+                  <span className="text-brand-text">
+                    {copy.capabilitiesSection.comparison.hubColumn}
+                  </span>
+                  <span className="text-muted-foreground">
+                    {copy.capabilitiesSection.comparison.manualColumn}
+                  </span>
+                </div>
+                <div className="divide-y divide-divider">
                   {copy.capabilitiesSection.comparison.rows.map((row) => (
                     <div
                       key={row.dimension}
-                      className={`${styles.bentoSurface} p-4`}
+                      className="grid grid-cols-1 gap-2.5 px-5 py-4 text-xs sm:grid-cols-[minmax(0,0.9fr)_minmax(0,1fr)_minmax(0,1fr)] sm:items-center sm:gap-3"
                     >
-                      <div className="text-xs font-bold uppercase tracking-[0.08em] text-foreground">
+                      <div className="font-semibold text-foreground">
                         {row.dimension}
                       </div>
-                      <div className="mt-2.5 grid gap-3 sm:grid-cols-2 sm:gap-4">
-                        <div>
-                          <div className="text-[11px] font-semibold text-brand-text">
-                            {copy.capabilitiesSection.comparison.hubColumn}
-                          </div>
-                          <p className="mt-1 text-xs leading-5 text-pretty text-foreground">
-                            {row.hub}
-                          </p>
-                        </div>
-                        <div className="border-t border-divider pt-2.5 sm:border-t-0 sm:border-l sm:pt-0 sm:pl-4">
-                          <div className="text-[11px] font-semibold text-muted-foreground">
-                            {copy.capabilitiesSection.comparison.manualColumn}
-                          </div>
-                          <p className="mt-1 text-xs leading-5 text-pretty text-muted-foreground">
-                            {row.manual}
-                          </p>
-                        </div>
+                      <div className="flex items-start gap-2 leading-relaxed text-foreground">
+                        <Check
+                          className="mt-0.5 size-3.5 shrink-0 text-brand-text"
+                          aria-hidden="true"
+                        />
+                        <span>{row.hub}</span>
+                      </div>
+                      <div className="flex items-start gap-2 leading-relaxed text-muted-foreground">
+                        <X
+                          className="mt-0.5 size-3.5 shrink-0 opacity-60"
+                          aria-hidden="true"
+                        />
+                        <span>{row.manual}</span>
                       </div>
                     </div>
                   ))}
                 </div>
               </div>
+            </div>
 
-              <div className="flex min-w-0 flex-col justify-between">
-                <div>
-                  <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.12em] text-muted-foreground">
-                    <LockKeyhole
-                      className="size-4 shrink-0 text-brand-text"
-                      aria-hidden="true"
-                    />
-                    <span>{copy.capabilitiesSection.privacy.title}</span>
-                  </div>
-                  <p className="mt-3 text-sm leading-6 text-pretty text-muted-foreground">
-                    {copy.capabilitiesSection.privacy.description}
-                  </p>
-
-                  <ul className="mt-5 space-y-3.5">
-                    {copy.capabilitiesSection.privacy.items.map((item) => (
-                      <li
-                        key={item}
-                        className="flex items-start gap-2.5 text-sm leading-6 text-foreground"
-                      >
-                        <Check
-                          className="mt-1 size-4 shrink-0 text-brand-text"
-                          aria-hidden="true"
-                        />
-                        <span className="min-w-0 text-pretty">{item}</span>
-                      </li>
-                    ))}
-                  </ul>
+            <div className="flex min-w-0 flex-col justify-between">
+              <div>
+                <div className="flex items-center gap-2 text-sm font-semibold text-foreground">
+                  <LockKeyhole
+                    className="size-4 shrink-0 text-brand-text"
+                    aria-hidden="true"
+                  />
+                  <span>{copy.capabilitiesSection.privacy.title}</span>
                 </div>
 
-                <div className={`${styles.dividerTop} mt-6 pt-4`}>
-                  <Link
-                    href={withLocalePath(lang, "/docs/mcp/security")}
-                    className="inline-flex items-center gap-1.5 text-sm font-semibold text-foreground transition-opacity hover:opacity-75 focus-visible:rounded-control focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
-                  >
-                    <span>{copy.capabilitiesSection.privacy.securityLink}</span>
-                    <ArrowRight
-                      className="size-4 shrink-0"
-                      aria-hidden="true"
-                    />
-                  </Link>
-                </div>
+                <ul className="mt-5 space-y-3.5">
+                  {copy.capabilitiesSection.privacy.items.map((item) => (
+                    <li
+                      key={item}
+                      className="flex items-start gap-2.5 text-sm leading-relaxed text-foreground"
+                    >
+                      <Check
+                        className="mt-1 size-4 shrink-0 text-brand-text"
+                        aria-hidden="true"
+                      />
+                      <span className="min-w-0 text-pretty">{item}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+
+              <div className="mt-7">
+                <Link
+                  href={withLocalePath(lang, "/docs/mcp/security")}
+                  className="inline-flex items-center gap-1.5 text-sm font-semibold text-foreground transition-opacity hover:opacity-75 focus-visible:rounded-control focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
+                >
+                  <span>{copy.capabilitiesSection.privacy.securityLink}</span>
+                  <ArrowRight
+                    className="size-4 shrink-0"
+                    aria-hidden="true"
+                  />
+                </Link>
               </div>
             </div>
           </div>
         </div>
       </section>
 
-      {/* Module 6: 6 High-Intent FAQs + Matching FAQPage JSON-LD */}
+      {/* Band 6: Calm Centered Narrow FAQ (FAQPage JSON-LD) */}
       <section
         id="faq"
         aria-labelledby="mcp-faq-heading"
-        className={styles.sectionWithDivider}
+        className={styles.section}
       >
         <div className={styles.shell}>
-          <div className={styles.sectionDivider}>
-            <div className="max-w-3xl">
-              <p className={styles.sectionEyebrow}>
-                {copy.faqSection.eyebrow}
-              </p>
-              <h2 id="mcp-faq-heading" className={styles.sectionTitle}>
-                {copy.faqSection.title}
-              </h2>
-            </div>
+          <div className="mx-auto max-w-3xl">
+            <h2
+              id="mcp-faq-heading"
+              className={`${styles.sectionTitle} text-center`}
+            >
+              {copy.faqSection.title}
+            </h2>
 
-            <div className={`${styles.faqList} mt-7 max-w-4xl`}>
+            <div className={`${styles.faqList} mt-10 md:mt-12`}>
               {copy.faqSection.items.map((faq) => (
                 <details key={faq.question}>
                   <summary>

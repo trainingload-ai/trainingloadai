@@ -5,11 +5,8 @@ import {
   Activity,
   ArrowRight,
   ArrowUpRight,
-  Bot,
   Brain,
-  CalendarDays,
   Check,
-  CheckCircle2,
   ExternalLink,
   HeartPulse,
   Monitor,
@@ -484,7 +481,7 @@ export default async function FeaturesPage({
           </div>
         </div>
 
-        <div className={`${styles.shell} relative z-10 mt-4 sm:mt-5`}>
+        <div className={`${styles.shell} relative z-10 mt-8 sm:mt-10`}>
           <nav
             aria-label={copy.hero.anchorsAriaLabel}
             className={styles.anchorStrip}
@@ -494,146 +491,100 @@ export default async function FeaturesPage({
               <a
                 key={anchor.id}
                 href={`#${anchor.id}`}
-                className={styles.anchorPill}
+                className={styles.anchorLink}
               >
-                <span className="shrink-0 font-mono text-xs font-bold text-brand-text tabular-nums">
-                  {anchor.number}
-                </span>
-                <span className="min-w-0 text-[13px] leading-snug font-semibold text-foreground sm:text-sm">
-                  {copy.hero.anchors[anchor.id]}
-                </span>
+                {copy.hero.anchors[anchor.id]}
               </a>
             ))}
           </nav>
         </div>
       </header>
 
-      {/* Module 2: Pillar 1 — Single Continuous Calendar & 5-Platform Bidirectional Sync + Auto Workout Push */}
+      {/* Band 1: Asymmetric 40/60 Split — Continuous Calendar & 5-Platform Two-Way Sync */}
       <section id="planning-push" className={styles.section}>
         <div className={styles.shell}>
-          <div className="grid gap-10 lg:grid-cols-[minmax(0,0.96fr)_minmax(0,1.04fr)] lg:items-start lg:gap-12">
+          <div className="grid gap-12 lg:grid-cols-[minmax(0,0.82fr)_minmax(0,1.18fr)] lg:items-center lg:gap-16">
             <div className="min-w-0">
-              <p className={styles.sectionEyebrow}>
-                {copy.planningPush.eyebrow}
-              </p>
               <h2 className={styles.sectionTitle}>{copy.planningPush.title}</h2>
               <p className={styles.sectionCopy}>
-                {copy.planningPush.subtitle}
+                {copy.planningPush.autoPushBody}
               </p>
 
-              <div className="mt-7 space-y-6">
-                <div className="space-y-2.5">
-                  <div className="flex items-center gap-2.5">
-                    <CalendarDays
-                      className="size-4 shrink-0 text-brand-text"
-                      aria-hidden="true"
-                    />
-                    <h3 className={styles.pillarTitle}>
-                      {copy.planningPush.calendarTitle}
-                    </h3>
-                  </div>
-                  <p className="text-sm leading-6 text-pretty text-muted-foreground">
-                    {copy.planningPush.calendarBody}
-                  </p>
-                  <div className="pt-1">
-                    <span className="sr-only">
-                      {copy.planningPush.statusTagsLabel}
+              <div className="mt-7">
+                <span className="sr-only">
+                  {copy.planningPush.statusTagsLabel}
+                </span>
+                <div className={`${styles.balancedWrap} gap-2`}>
+                  {copy.planningPush.statusTags.map((tag) => (
+                    <span
+                      key={tag}
+                      className="rounded-badge bg-surface px-3 py-1 text-xs font-medium text-foreground"
+                    >
+                      {tag}
                     </span>
-                    <div className={`${styles.balancedWrap} gap-1.5`}>
-                      {copy.planningPush.statusTags.map((tag) => (
-                        <span
-                          key={tag}
-                          className="rounded-badge bg-surface px-2.5 py-1 text-xs font-medium text-foreground"
-                        >
-                          {tag}
-                        </span>
-                      ))}
-                    </div>
-                  </div>
-                </div>
-
-                <div className={`${styles.dividerTop} space-y-2.5 pt-6`}>
-                  <div className="flex items-center gap-2.5">
-                    <CheckCircle2
-                      className="size-4 shrink-0 text-brand-text"
-                      aria-hidden="true"
-                    />
-                    <h3 className={styles.pillarTitle}>
-                      {copy.planningPush.autoPushTitle}
-                    </h3>
-                  </div>
-                  <p className="text-sm leading-6 text-pretty text-muted-foreground">
-                    {copy.planningPush.autoPushBody}
-                  </p>
+                  ))}
                 </div>
               </div>
             </div>
 
-            {/* Right visual summary sitting directly on page canvas with lightweight tonal rows */}
-            <div className="min-w-0 lg:pt-1">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="text-xs font-bold uppercase tracking-[0.12em] text-muted-foreground">
-                  {copy.planningPush.previewHeader}
-                </span>
-                <span className="text-xs font-medium text-muted-foreground">
-                  {copy.planningPush.previewBadge}
-                </span>
+            {/* Right Focal Visual: Clean 5-row rolling week + Tailark Mist Logo Dock */}
+            <div className="min-w-0">
+              <div className={`${styles.tonalTile} p-6 sm:p-7`}>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="text-xs font-semibold text-foreground">
+                    {copy.planningPush.previewHeader}
+                  </span>
+                  <span className="text-xs font-medium text-muted-foreground">
+                    {copy.planningPush.previewBadge}
+                  </span>
+                </div>
+
+                <ul className="mt-4 space-y-2.5">
+                  {copy.planningPush.previewDays.map((item) => (
+                    <li
+                      key={`${item.day}-${item.title}`}
+                      className="flex flex-col gap-1 rounded-control bg-background px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:gap-3 dark:bg-card"
+                    >
+                      <div className="flex min-w-0 items-center gap-3">
+                        <span className="w-9 shrink-0 font-mono text-xs font-semibold text-muted-foreground tabular-nums">
+                          {item.day}
+                        </span>
+                        <span className="min-w-0 text-sm font-semibold text-foreground">
+                          {item.title}
+                        </span>
+                      </div>
+                      <span className="pl-12 font-mono text-xs text-muted-foreground tabular-nums sm:shrink-0 sm:pl-0">
+                        {item.meta}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
               </div>
 
-              <ul className="mt-3.5 space-y-2">
-                {copy.planningPush.previewDays.map((item) => (
-                  <li
-                    key={`${item.day}-${item.title}`}
-                    className={`${styles.tonalSubtle} flex flex-col gap-1 px-3.5 py-2.5 sm:flex-row sm:items-center sm:justify-between sm:gap-3`}
-                  >
-                    <div className="flex min-w-0 items-center gap-3">
-                      <span className="w-9 shrink-0 font-mono text-xs font-semibold text-muted-foreground tabular-nums">
-                        {item.day}
-                      </span>
-                      <span className="min-w-0 text-sm font-semibold text-foreground">
-                        {item.title}
-                      </span>
-                    </div>
-                    <span className="pl-12 font-mono text-xs text-muted-foreground tabular-nums sm:shrink-0 sm:pl-0">
-                      {item.meta}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-
-              <div className={`${styles.dividerTop} mt-6 pt-5`}>
-                <div className="text-xs font-bold uppercase tracking-[0.12em] text-foreground">
+              <div className="mt-6">
+                <div className="text-xs font-semibold text-muted-foreground">
                   {copy.planningPush.pushPlatformsLabel}
                 </div>
-                <p className="mt-1.5 text-xs leading-5 text-pretty text-muted-foreground">
-                  {copy.planningPush.pushPlatformsNote}
-                </p>
                 <div
                   className={`${styles.balancedWrap} mt-3 gap-2`}
                   data-testid="features-autopush-platforms"
                 >
                   {FEATURES_AUTO_PUSH_PLATFORMS.map((platform) => (
-                    <span key={platform.id} className={styles.brandPill}>
+                    <span
+                      key={platform.id}
+                      translate="no"
+                      className={styles.brandPill}
+                    >
                       <FeaturesPlatformBrandIcon id={platform.id} />
                       <span>{platform.name}</span>
-                      <span className="font-mono text-[11px] font-medium text-muted-foreground">
-                        {copy.planningPush.pushPlatformBadges[platform.id]}
-                      </span>
                     </span>
                   ))}
-                </div>
-              </div>
-
-              <div className={`${styles.dividerTop} mt-5 pt-4`}>
-                <div className="text-xs font-bold uppercase tracking-[0.12em] text-muted-foreground">
-                  {copy.planningPush.importSourcesLabel}
-                </div>
-                <p className="mt-1.5 text-xs leading-5 text-pretty text-muted-foreground">
-                  {copy.planningPush.importSourcesNote}
-                </p>
-                <div className={`${styles.balancedWrap} mt-2.5 gap-2`}>
                   {FEATURES_IMPORT_SOURCES.map((source) => (
-                    <span key={source.id} className={styles.brandPill}>
+                    <span
+                      key={source.id}
+                      translate="no"
+                      className={styles.brandPill}
+                    >
                       <FeaturesPlatformBrandIcon id={source.id} />
                       <span>{source.name}</span>
                     </span>
@@ -645,34 +596,41 @@ export default async function FeaturesPage({
         </div>
       </section>
 
-      {/* Module 3: Pillar 2 — Scientific Training Load (PMC) & 24/7 Health Recovery */}
-      <section id="load-recovery" className={styles.sectionWithDivider}>
+      {/* Band 2: Tailark Quartz Visual-80% Bento Cards — PMC Load Curve & 24/7 Recovery */}
+      <section id="load-recovery" className={styles.section}>
         <div className={styles.shell}>
-          <div className={styles.sectionDivider}>
-            <div className="max-w-3xl">
-              <p className={styles.sectionEyebrow}>
-                {copy.loadRecovery.eyebrow}
-              </p>
-              <h2 className={styles.sectionTitle}>{copy.loadRecovery.title}</h2>
-              <p className={styles.sectionCopy}>
-                {copy.loadRecovery.subtitle}
-              </p>
-            </div>
+          <div className="mx-auto max-w-2xl text-center">
+            <h2 className={styles.sectionTitle}>{copy.loadRecovery.title}</h2>
+          </div>
 
-            <div className="mt-9 grid gap-10 lg:grid-cols-2 lg:gap-12">
-              {/* Left Pillar: Training Load & Deep FIT Analysis */}
-              <article className="flex min-w-0 flex-col">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-[0.12em] text-muted-foreground">
-                    <Activity
-                      className="size-4 shrink-0 text-brand-text"
-                      aria-hidden="true"
-                    />
-                    <span>{copy.loadRecovery.loadCard.eyebrow}</span>
+          <div className="mt-10 grid gap-6 md:mt-14 lg:grid-cols-2 lg:gap-8">
+            {/* Left Visual-80% Bento Card: Mini PMC SVG Curve + Big Metric Strip */}
+            <article
+              className={`${styles.tonalTile} flex min-w-0 flex-col justify-between p-7 sm:p-8`}
+            >
+              <div>
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div className="grid grid-cols-3 gap-6">
+                    {copy.loadRecovery.loadCard.metrics.map((metric) => (
+                      <div key={metric.label} className="min-w-0">
+                        <div className="text-[11px] font-medium text-muted-foreground">
+                          {metric.label}
+                        </div>
+                        <div className="mt-1 flex items-baseline gap-1.5">
+                          <span className="font-display text-2xl font-bold tracking-tight text-foreground tabular-nums sm:text-3xl">
+                            {metric.value}
+                          </span>
+                          <span className="font-mono text-[11px] font-semibold text-brand-text tabular-nums">
+                            {metric.delta}
+                          </span>
+                        </div>
+                      </div>
+                    ))}
                   </div>
+
                   <div
                     aria-label={copy.loadRecovery.loadCard.viewsLabel}
-                    className="inline-flex items-center gap-1 rounded-control bg-surface p-0.5"
+                    className="inline-flex items-center gap-1 rounded-control bg-background p-0.5 dark:bg-card"
                   >
                     {copy.loadRecovery.loadCard.views.map(
                       (windowLabel, idx) => (
@@ -680,7 +638,7 @@ export default async function FeaturesPage({
                           key={windowLabel}
                           className={`rounded-compact px-2 py-0.5 font-mono text-xs font-semibold tabular-nums ${
                             idx === 2
-                              ? "bg-card text-foreground shadow-xs"
+                              ? "bg-foreground text-background"
                               : "text-muted-foreground"
                           }`}
                         >
@@ -691,78 +649,102 @@ export default async function FeaturesPage({
                   </div>
                 </div>
 
-                <h3 className={`${styles.pillarTitle} mt-3`}>
-                  {copy.loadRecovery.loadCard.title}
-                </h3>
-
-                <div className="mt-4 grid grid-cols-3 gap-2.5">
-                  {copy.loadRecovery.loadCard.metrics.map((metric) => (
-                    <div
-                      key={metric.label}
-                      className={`${styles.tonalTile} px-3 py-3`}
-                    >
-                      <div className="text-[11px] font-medium text-muted-foreground">
-                        {metric.label}
-                      </div>
-                      <div className="mt-1.5 flex flex-col gap-0.5 sm:flex-row sm:items-baseline sm:justify-between sm:gap-1">
-                        <span className="font-display text-xl font-bold text-foreground tabular-nums">
-                          {metric.value}
-                        </span>
-                        <span className="font-mono text-[11px] font-semibold text-brand-text tabular-nums">
-                          {metric.delta}
-                        </span>
-                      </div>
-                    </div>
-                  ))}
+                {/* Clean Vector PMC Fitness / Fatigue / Form Mini-Chart (80% visual focus) */}
+                <div
+                  aria-hidden="true"
+                  className="mt-6 rounded-card bg-background px-4 pt-5 pb-3 dark:bg-card"
+                >
+                  <svg
+                    viewBox="0 0 420 112"
+                    className="h-28 w-full overflow-visible"
+                    fill="none"
+                  >
+                    <line
+                      x1="0"
+                      y1="28"
+                      x2="420"
+                      y2="28"
+                      stroke="var(--divider)"
+                      strokeWidth="1"
+                      strokeDasharray="3 4"
+                    />
+                    <line
+                      x1="0"
+                      y1="62"
+                      x2="420"
+                      y2="62"
+                      stroke="var(--divider)"
+                      strokeWidth="1"
+                      strokeDasharray="3 4"
+                    />
+                    <line
+                      x1="0"
+                      y1="96"
+                      x2="420"
+                      y2="96"
+                      stroke="var(--divider)"
+                      strokeWidth="1"
+                    />
+                    {/* Form / TSB subtle band */}
+                    <path
+                      d="M0 84 C 65 80, 120 88, 185 76 C 250 64, 325 78, 420 66"
+                      stroke="var(--muted-foreground)"
+                      strokeOpacity="0.45"
+                      strokeWidth="1.5"
+                      strokeLinecap="round"
+                    />
+                    {/* Fatigue / ATL line */}
+                    <path
+                      d="M0 74 C 55 58, 110 42, 175 50 C 245 58, 315 24, 420 34"
+                      stroke="var(--foreground)"
+                      strokeOpacity="0.55"
+                      strokeWidth="2"
+                      strokeLinecap="round"
+                    />
+                    {/* Fitness / CTL primary rising curve */}
+                    <path
+                      d="M0 88 C 70 80, 140 66, 210 56 C 285 45, 355 32, 420 20"
+                      stroke="var(--brand)"
+                      strokeWidth="2.5"
+                      strokeLinecap="round"
+                    />
+                    <circle cx="420" cy="20" r="4" fill="var(--brand)" />
+                  </svg>
                 </div>
+              </div>
 
-                <ul className="mt-6 space-y-3.5">
-                  {copy.loadRecovery.loadCard.points.map((point) => (
-                    <li key={point.title} className="flex gap-2.5">
-                      <Check
-                        className="mt-1 size-4 shrink-0 text-brand-text"
-                        aria-hidden="true"
-                      />
-                      <div className="min-w-0">
-                        <div className="text-sm font-semibold text-foreground">
-                          {point.title}
-                        </div>
-                        <p className="mt-0.5 text-sm leading-6 text-pretty text-muted-foreground">
-                          {point.body}
-                        </p>
-                      </div>
-                    </li>
-                  ))}
-                </ul>
-              </article>
-
-              {/* Right Pillar: 24/7 Health & Recovery Panel */}
-              <article className="flex min-w-0 flex-col">
-                <div className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-[0.12em] text-muted-foreground">
-                  <HeartPulse
+              <div className="mt-7">
+                <h3 className="inline-flex items-center gap-2 font-display text-lg font-bold tracking-[-0.015em] text-foreground">
+                  <Activity
                     className="size-4 shrink-0 text-brand-text"
                     aria-hidden="true"
                   />
-                  <span>{copy.loadRecovery.recoveryCard.eyebrow}</span>
-                </div>
-
-                <h3 className={`${styles.pillarTitle} mt-3`}>
-                  {copy.loadRecovery.recoveryCard.title}
+                  <span>{copy.loadRecovery.loadCard.eyebrow}</span>
                 </h3>
+                <p className="mt-1.5 text-sm leading-relaxed text-pretty text-muted-foreground">
+                  {copy.loadRecovery.loadCard.title}
+                </p>
+              </div>
+            </article>
 
-                {/* Sleep stages compact bar */}
-                <div className={`${styles.tonalTile} mt-4 p-4`}>
+            {/* Right Visual-80% Bento Card: Sleep Stage Visual + 2x2 Recovery Tiles */}
+            <article
+              className={`${styles.tonalTile} flex min-w-0 flex-col justify-between p-7 sm:p-8`}
+            >
+              <div className="space-y-4">
+                <div className="rounded-card bg-background p-5 dark:bg-card">
                   <div className="flex items-baseline justify-between gap-2">
-                    <span className="text-xs font-semibold text-muted-foreground">
+                    <span className="text-xs font-medium text-muted-foreground">
                       {copy.loadRecovery.recoveryCard.sleepLabel}
                     </span>
-                    <span className="font-display text-base font-bold text-foreground tabular-nums">
+                    <span className="font-display text-2xl font-bold text-foreground tabular-nums">
                       {copy.loadRecovery.recoveryCard.sleepValue}
                     </span>
                   </div>
+
                   <div
                     aria-hidden="true"
-                    className="mt-2.5 flex h-2.5 w-full overflow-hidden rounded-full bg-track"
+                    className="mt-3.5 flex h-3 w-full overflow-hidden rounded-full bg-track"
                   >
                     {copy.loadRecovery.recoveryCard.sleepStages.map(
                       (stage, index) => (
@@ -778,7 +760,8 @@ export default async function FeaturesPage({
                       ),
                     )}
                   </div>
-                  <div className="mt-2.5 flex flex-wrap gap-x-4 gap-y-1 text-xs">
+
+                  <div className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-xs">
                     {copy.loadRecovery.recoveryCard.sleepStages.map(
                       (stage, index) => (
                         <span
@@ -804,99 +787,96 @@ export default async function FeaturesPage({
                   </div>
                 </div>
 
-                {/* 2x2 Recovery Signals */}
-                <div className="mt-2.5 grid grid-cols-2 gap-2.5">
+                <div className="grid grid-cols-2 gap-3">
                   {copy.loadRecovery.recoveryCard.signals.map((signal) => (
                     <div
                       key={signal.label}
-                      className={`${styles.tonalSubtle} px-3.5 py-2.5`}
+                      className="rounded-control bg-background px-4 py-3 dark:bg-card"
                     >
                       <div className="text-[11px] font-medium text-muted-foreground">
                         {signal.label}
                       </div>
-                      <div className="mt-1 flex flex-wrap items-baseline justify-between gap-1.5">
-                        <span className="text-sm font-bold text-foreground tabular-nums">
+                      <div className="mt-1 flex items-baseline justify-between gap-2">
+                        <span className="whitespace-nowrap font-display text-base font-bold text-foreground tabular-nums">
                           {signal.value}
                         </span>
-                        <span className="text-[11px] font-semibold text-brand-text">
+                        <span className="shrink-0 text-[11px] font-semibold text-brand-text">
                           {signal.status}
                         </span>
                       </div>
                     </div>
                   ))}
                 </div>
+              </div>
 
-                <ul className="mt-6 space-y-3.5">
-                  {copy.loadRecovery.recoveryCard.points.map((point) => (
-                    <li key={point.title} className="flex gap-2.5">
-                      <Check
-                        className="mt-1 size-4 shrink-0 text-brand-text"
-                        aria-hidden="true"
-                      />
-                      <div className="min-w-0">
-                        <div className="text-sm font-semibold text-foreground">
-                          {point.title}
-                        </div>
-                        <p className="mt-0.5 text-sm leading-6 text-pretty text-muted-foreground">
-                          {point.body}
-                        </p>
-                      </div>
-                    </li>
-                  ))}
-                </ul>
-              </article>
-            </div>
+              <div className="mt-7">
+                <h3 className="inline-flex items-center gap-2 font-display text-lg font-bold tracking-[-0.015em] text-foreground">
+                  <HeartPulse
+                    className="size-4 shrink-0 text-brand-text"
+                    aria-hidden="true"
+                  />
+                  <span>{copy.loadRecovery.recoveryCard.eyebrow}</span>
+                </h3>
+                <p className="mt-1.5 text-sm leading-relaxed text-pretty text-muted-foreground">
+                  {copy.loadRecovery.recoveryCard.title}
+                </p>
+              </div>
+            </article>
           </div>
         </div>
       </section>
 
-      {/* Module 4: Pillar 3 — Controllable AI Guardrails & Open MCP Hub */}
-      <section id="ai-mcp" className={styles.sectionWithDivider}>
+      {/* Band 3: Visual-80% Confirmation Card + Tailark Dusk Two-Tone Giant Stats & Logo Cloud */}
+      <section id="ai-mcp" className={styles.section}>
         <div className={styles.shell}>
-          <div className={styles.sectionDivider}>
-            <div className="max-w-3xl">
-              <p className={styles.sectionEyebrow}>{copy.aiMcp.eyebrow}</p>
+          {/* 3A: Asymmetric 40/60 — Interactive-Style Confirmation Bar Visual */}
+          <div className="grid gap-10 lg:grid-cols-[minmax(0,0.84fr)_minmax(0,1.16fr)] lg:items-center lg:gap-16">
+            <div className="min-w-0">
               <h2 className={styles.sectionTitle}>{copy.aiMcp.title}</h2>
-              <p className={styles.sectionCopy}>{copy.aiMcp.subtitle}</p>
+              <p className={styles.sectionCopy}>
+                {copy.aiMcp.guardrailsCard.description}
+              </p>
+              <div className="mt-6">
+                <a
+                  href="#ai-coach-showcase"
+                  className={styles.inlineActionLink}
+                >
+                  <span>{copy.aiMcp.guardrailsCard.coachJumpCta}</span>
+                  <ArrowRight
+                    className="size-4 shrink-0"
+                    aria-hidden="true"
+                  />
+                </a>
+              </div>
             </div>
 
-            <div className="mt-9 grid gap-10 lg:grid-cols-2 lg:gap-12">
-              {/* Left Pillar: Why Controllable AI Beats Generic Chatbots */}
-              <article className="flex min-w-0 flex-col justify-between">
-                <div>
-                  <div className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-[0.12em] text-muted-foreground">
-                    <ShieldCheck
-                      className="size-4 shrink-0 text-brand-text"
-                      aria-hidden="true"
-                    />
-                    <span>{copy.aiMcp.guardrailsCard.eyebrow}</span>
-                  </div>
-                  <h3 className={`${styles.pillarTitle} mt-3`}>
-                    {copy.aiMcp.guardrailsCard.title}
-                  </h3>
-                  <p className="mt-2.5 text-sm leading-6 text-pretty text-muted-foreground">
-                    {copy.aiMcp.guardrailsCard.description}
-                  </p>
+            {/* affectUI 85% Miniature Agent Task Queue & Confirmation Gate Stage */}
+            <div className={`${styles.tonalTile} p-6 sm:p-8`}>
+              <div className="flex flex-col items-center justify-center gap-4 rounded-card bg-background/85 px-5 py-7 dark:bg-card/85">
+                {/* Agent Island status pill */}
+                <div className="inline-flex items-center gap-2 rounded-badge bg-foreground px-3.5 py-1.5 font-mono text-[11px] font-medium text-background">
+                  <ShieldCheck
+                    className="size-3.5 shrink-0 text-brand"
+                    aria-hidden="true"
+                  />
+                  <span>{copy.aiMcp.guardrailsCard.confirmPreviewBadge}</span>
+                </div>
 
-                  {/* Confirmable Change Bar Preview */}
-                  <div className={`${styles.tonalTile} mt-5 p-4`}>
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-brand-text">
-                        <ShieldCheck
-                          className="size-3.5 shrink-0"
-                          aria-hidden="true"
-                        />
-                        {copy.aiMcp.guardrailsCard.confirmPreviewBadge}
-                      </span>
-                    </div>
-                    <div className="mt-2 text-sm font-semibold text-foreground">
+                {/* Stacked Confirmation Queue Card */}
+                <div className="relative w-full max-w-md pt-2">
+                  <div
+                    aria-hidden="true"
+                    className="mx-4 h-3 rounded-t-card bg-surface/80"
+                  />
+                  <div className="rounded-card bg-surface p-5">
+                    <div className="font-display text-base font-bold tracking-[-0.015em] text-foreground">
                       {copy.aiMcp.guardrailsCard.confirmPreviewTitle}
                     </div>
-                    <div className="mt-3 flex flex-wrap items-center justify-between gap-2.5">
+                    <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
                       <span className="text-xs text-muted-foreground">
                         {copy.aiMcp.guardrailsCard.confirmPreviewMeta}
                       </span>
-                      <span className="inline-flex items-center gap-1.5 rounded-control bg-foreground px-3 py-1.5 text-xs font-semibold text-background">
+                      <span className="inline-flex items-center gap-1.5 rounded-control bg-foreground px-3.5 py-1.5 text-xs font-semibold text-background">
                         <Check
                           className="size-3.5 shrink-0"
                           aria-hidden="true"
@@ -905,454 +885,387 @@ export default async function FeaturesPage({
                       </span>
                     </div>
                   </div>
-
-                  <ul className="mt-6 space-y-3.5">
-                    {copy.aiMcp.guardrailsCard.points.map((point) => (
-                      <li key={point.title} className="flex gap-2.5">
-                        <Check
-                          className="mt-1 size-4 shrink-0 text-brand-text"
-                          aria-hidden="true"
-                        />
-                        <div className="min-w-0">
-                          <div className="text-sm font-semibold text-foreground">
-                            {point.title}
-                          </div>
-                          <p className="mt-0.5 text-sm leading-6 text-pretty text-muted-foreground">
-                            {point.body}
-                          </p>
-                        </div>
-                      </li>
-                    ))}
-                  </ul>
                 </div>
-
-                <div className="mt-6">
-                  <a
-                    href="#ai-coach-showcase"
-                    className={styles.secondaryButton}
-                  >
-                    <span>{copy.aiMcp.guardrailsCard.coachJumpCta}</span>
-                    <ArrowRight
-                      className="size-4 shrink-0"
-                      aria-hidden="true"
-                    />
-                  </a>
-                </div>
-              </article>
-
-              {/* Right Pillar: Open MCP Hub */}
-              <article
-                data-testid="features-mcp-card"
-                className="flex min-w-0 flex-col justify-between"
-              >
-                <div>
-                  <div className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-[0.12em] text-muted-foreground">
-                    <Bot
-                      className="size-4 shrink-0 text-brand-text"
-                      aria-hidden="true"
-                    />
-                    <span>{copy.aiMcp.mcpCard.eyebrow}</span>
-                  </div>
-                  <h3 className={`${styles.pillarTitle} mt-3`}>
-                    {copy.aiMcp.mcpCard.title}
-                  </h3>
-                  <p className="mt-2.5 text-sm leading-6 text-pretty text-muted-foreground">
-                    {copy.aiMcp.mcpCard.description}
-                  </p>
-
-                  {/* MCP Factual Stat Strip: 23 / 6 / 5 / 11 */}
-                  <div className="mt-5 grid grid-cols-2 gap-2 sm:grid-cols-4">
-                    <div className={`${styles.tonalSubtle} px-3 py-2.5`}>
-                      <div className="font-display text-xl font-bold text-foreground tabular-nums">
-                        {FEATURES_MCP_FACTS.toolsCount}
-                      </div>
-                      <div className="mt-0.5 text-[11px] font-medium text-muted-foreground">
-                        {copy.aiMcp.mcpCard.stats.tools}
-                      </div>
-                    </div>
-                    <div className={`${styles.tonalSubtle} px-3 py-2.5`}>
-                      <div className="font-display text-xl font-bold text-foreground tabular-nums">
-                        {FEATURES_MCP_FACTS.resourcesCount}
-                      </div>
-                      <div className="mt-0.5 text-[11px] font-medium text-muted-foreground">
-                        {copy.aiMcp.mcpCard.stats.resources}
-                      </div>
-                    </div>
-                    <div className={`${styles.tonalSubtle} px-3 py-2.5`}>
-                      <div className="font-display text-xl font-bold text-foreground tabular-nums">
-                        {FEATURES_MCP_FACTS.promptsCount}
-                      </div>
-                      <div className="mt-0.5 text-[11px] font-medium text-muted-foreground">
-                        {copy.aiMcp.mcpCard.stats.prompts}
-                      </div>
-                    </div>
-                    <div className={`${styles.tonalSubtle} px-3 py-2.5`}>
-                      <div className="font-display text-xl font-bold text-foreground tabular-nums">
-                        {FEATURES_MCP_FACTS.oauthScopesCount}
-                      </div>
-                      <div className="mt-0.5 text-[11px] font-medium text-muted-foreground">
-                        {copy.aiMcp.mcpCard.stats.scopes}
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Endpoint, Server ID & Setup Guide */}
-                  <div
-                    className={`${styles.tonalTile} mt-3 space-y-2.5 p-3.5 text-xs`}
-                  >
-                    <div className="flex flex-col items-start gap-1 sm:flex-row sm:items-center sm:justify-between sm:gap-2">
-                      <span className="shrink-0 font-medium text-muted-foreground">
-                        {copy.aiMcp.mcpCard.serverLabel}
-                      </span>
-                      <code
-                        className={`${styles.codeChip} font-mono font-semibold`}
-                      >
-                        {FEATURES_MCP_FACTS.serverName}
-                      </code>
-                    </div>
-                    <div className="flex flex-col items-start gap-1 sm:flex-row sm:items-center sm:justify-between sm:gap-2">
-                      <span className="shrink-0 font-medium text-muted-foreground">
-                        {copy.aiMcp.mcpCard.endpointLabel}
-                      </span>
-                      <code className={`${styles.codeChip} font-mono`}>
-                        {FEATURES_MCP_FACTS.endpointUrl}
-                      </code>
-                    </div>
-                    <div className="flex flex-col items-start gap-1 sm:flex-row sm:items-center sm:justify-between sm:gap-2">
-                      <span className="shrink-0 font-medium text-muted-foreground">
-                        {copy.aiMcp.mcpCard.setupGuideLabel}
-                      </span>
-                      <code className={`${styles.codeChip} font-mono`}>
-                        {FEATURES_MCP_FACTS.setupGuideUrl}
-                      </code>
-                    </div>
-                  </div>
-
-                  <p className="mt-3.5 text-xs leading-5 text-pretty text-muted-foreground">
-                    {copy.aiMcp.mcpCard.writeGuardNote}
-                  </p>
-
-                  {/* 10 Verified AI Client Badges */}
-                  <div className="mt-4">
-                    <div className="text-xs font-bold uppercase tracking-[0.12em] text-muted-foreground">
-                      {copy.aiMcp.mcpCard.clientsLabel}
-                    </div>
-                    <div
-                      className={`${styles.balancedWrap} mt-2.5 gap-1.5`}
-                      data-testid="features-mcp-clients"
-                    >
-                      {FEATURES_MCP_CLIENTS.map((client) => (
-                        <span key={client.id} className={styles.clientPill}>
-                          <FeaturesAiClientGlyph
-                            id={client.id}
-                            className="size-3.5"
-                          />
-                          <span>{client.name}</span>
-                        </span>
-                      ))}
-                    </div>
-                  </div>
-                </div>
-
-                <div className="mt-6">
-                  <Link
-                    href={mcpHref}
-                    data-testid="features-mcp-cta"
-                    className={styles.primaryButton}
-                  >
-                    <span>{copy.aiMcp.mcpCard.cta}</span>
-                    <ArrowRight
-                      className="size-4 shrink-0"
-                      aria-hidden="true"
-                    />
-                  </Link>
-                </div>
-              </article>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* Module 5: Deep Analytics Index — 8 /features/* Subpages */}
-      <section id="analytics-ecosystem" className={styles.sectionWithDivider}>
-        <div className={styles.shell}>
-          <div className={styles.sectionDivider}>
-            <div className="max-w-3xl">
-              <p className={styles.sectionEyebrow}>
-                {copy.analyticsIndex.eyebrow}
-              </p>
-              <h2 className={styles.sectionTitle}>
-                {copy.analyticsIndex.title}
-              </h2>
-              <p className={styles.sectionCopy}>
-                {copy.analyticsIndex.subtitle}
-              </p>
-            </div>
-
-            <div
-              className="mt-8 grid gap-3 sm:grid-cols-2 lg:grid-cols-4"
-              data-testid="features-analytics-grid"
-            >
-              {FEATURES_DEEP_ANALYTICS_PAGES.map((pageItem) => {
-                const item = copy.analyticsIndex.items[pageItem.id];
-                return (
-                  <Link
-                    key={pageItem.id}
-                    href={withLocalePath(lang, pageItem.href)}
-                    className={`${styles.analyticsCard} group`}
-                  >
-                    <div className="flex items-start justify-between gap-2">
-                      <span className="rounded-badge bg-background px-2 py-0.5 font-mono text-[11px] font-semibold text-muted-foreground dark:bg-card">
-                        {pageItem.tag}
-                      </span>
-                      <ArrowUpRight
-                        className="size-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-foreground"
-                        aria-hidden="true"
-                      />
-                    </div>
-                    <div className="min-w-0">
-                      <h3 className="font-display text-base font-bold tracking-[-0.015em] text-balance text-foreground">
-                        {item.title}
-                      </h3>
-                      <p className="mt-1.5 text-sm leading-5 text-pretty text-muted-foreground">
-                        {item.summary}
-                      </p>
-                    </div>
-                  </Link>
-                );
-              })}
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* Module 6: Flagship TrainingLoad.ai AI Coach Showcase + Compact Ecosystem Strip */}
-      <section id="ai-coach-showcase" className={styles.sectionWithDivider}>
-        <div className={styles.shell}>
-          <div className={styles.sectionDivider}>
-            <div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
-              <div className="max-w-3xl">
-                <p className={styles.sectionEyebrow}>
-                  {copy.aiCoachShowcase.eyebrow}
-                </p>
-                <h2 className={styles.sectionTitle}>
-                  {copy.aiCoachShowcase.title}
-                </h2>
-                <p className={styles.sectionCopy}>
-                  {copy.aiCoachShowcase.subtitle}
-                </p>
               </div>
-              <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+
+              <div className="mt-5 flex flex-wrap items-baseline justify-between gap-2">
+                <h3 className="font-display text-base font-bold tracking-[-0.015em] text-foreground">
+                  {copy.aiMcp.guardrailsCard.title}
+                </h3>
+                <span className="text-xs text-muted-foreground">
+                  {copy.aiMcp.guardrailsCard.eyebrow}
+                </span>
+              </div>
+            </div>
+          </div>
+
+          {/* 3B: Tailark Dusk Two-Tone Headline + Frameless Giant Stats + 10-Client Logo Cloud */}
+          <div
+            data-testid="features-mcp-card"
+            className="mt-20 lg:mt-28"
+          >
+            <div className="mx-auto max-w-3xl text-center">
+              <h3 className="font-display text-2xl font-bold tracking-[-0.025em] text-balance text-foreground sm:text-3xl">
+                {copy.aiMcp.mcpCard.title}{" "}
+                <span className="font-normal text-muted-foreground">
+                  {copy.aiMcp.mcpCard.writeGuardNote}
+                </span>
+              </h3>
+            </div>
+
+            {/* Tailark Dusk Giant Frameless Stats separated by vertical hairlines: 23 | 6 | 5 | 11 */}
+            <div className="mx-auto mt-12 grid max-w-3xl grid-cols-2 gap-y-8 text-center sm:grid-cols-4 sm:divide-x sm:divide-divider">
+              <div className="px-4">
+                <div className={styles.bigStatValue}>
+                  {FEATURES_MCP_FACTS.toolsCount}
+                </div>
+                <div className="mt-1.5 text-xs font-medium text-muted-foreground">
+                  {copy.aiMcp.mcpCard.stats.tools}
+                </div>
+              </div>
+              <div className="px-4">
+                <div className={styles.bigStatValue}>
+                  {FEATURES_MCP_FACTS.resourcesCount}
+                </div>
+                <div className="mt-1.5 text-xs font-medium text-muted-foreground">
+                  {copy.aiMcp.mcpCard.stats.resources}
+                </div>
+              </div>
+              <div className="px-4">
+                <div className={styles.bigStatValue}>
+                  {FEATURES_MCP_FACTS.promptsCount}
+                </div>
+                <div className="mt-1.5 text-xs font-medium text-muted-foreground">
+                  {copy.aiMcp.mcpCard.stats.prompts}
+                </div>
+              </div>
+              <div className="px-4">
+                <div className={styles.bigStatValue}>
+                  {FEATURES_MCP_FACTS.oauthScopesCount}
+                </div>
+                <div className="mt-1.5 text-xs font-medium text-muted-foreground">
+                  {copy.aiMcp.mcpCard.stats.scopes}
+                </div>
+              </div>
+            </div>
+
+            {/* Clean One-Address Endpoint Bar + 10 Official AI Client Logo Dock */}
+            <div className="mx-auto mt-10 max-w-3xl">
+              <div className={`${styles.tonalTile} flex flex-wrap items-center justify-center gap-x-6 gap-y-2.5 px-6 py-4 text-xs`}>
+                <span className="inline-flex items-center gap-2">
+                  <span className="text-muted-foreground">
+                    {copy.aiMcp.mcpCard.serverLabel}
+                  </span>
+                  <code translate="no" className={`${styles.codeChip} font-mono font-semibold`}>
+                    {FEATURES_MCP_FACTS.serverName}
+                  </code>
+                </span>
+                <span className="inline-flex items-center gap-2">
+                  <span className="text-muted-foreground">
+                    {copy.aiMcp.mcpCard.endpointLabel}
+                  </span>
+                  <code translate="no" className={`${styles.codeChip} font-mono`}>
+                    {FEATURES_MCP_FACTS.endpointUrl}
+                  </code>
+                </span>
+                <span className="inline-flex items-center gap-2">
+                  <span className="text-muted-foreground">
+                    {copy.aiMcp.mcpCard.setupGuideLabel}
+                  </span>
+                  <code translate="no" className={`${styles.codeChip} font-mono`}>
+                    {FEATURES_MCP_FACTS.setupGuideUrl}
+                  </code>
+                </span>
+              </div>
+
+              <div
+                className={`${styles.balancedWrap} mt-6 items-center justify-center gap-2`}
+                data-testid="features-mcp-clients"
+              >
+                {FEATURES_MCP_CLIENTS.map((client) => (
+                  <span
+                    key={client.id}
+                    translate="no"
+                    className={styles.clientPill}
+                  >
+                    <FeaturesAiClientGlyph
+                      id={client.id}
+                      className="size-3.5"
+                    />
+                    <span>{client.name}</span>
+                  </span>
+                ))}
+              </div>
+
+              <div className="mt-8 text-center">
                 <Link
-                  href={aiCoachHref}
-                  data-testid="features-ai-coach-cta"
+                  href={mcpHref}
+                  data-testid="features-mcp-cta"
                   className={styles.primaryButton}
                 >
-                  <span>{copy.aiCoachShowcase.primaryCta}</span>
+                  <span>{copy.aiMcp.mcpCard.cta}</span>
                   <ArrowRight className="size-4 shrink-0" aria-hidden="true" />
                 </Link>
-                <Link
-                  href={freeReviewHref}
-                  data-testid="features-ai-review-cta"
-                  className={styles.secondaryButton}
-                >
-                  <span>{copy.aiCoachShowcase.secondaryCta}</span>
-                  <ArrowRight className="size-4 shrink-0" aria-hidden="true" />
-                </Link>
-              </div>
-            </div>
-
-            {/* Real Light/Dark Desktop + Mobile AI Coach Product Showcase */}
-            <div
-              className={styles.showcaseStage}
-              data-testid="features-ai-coach-showcase"
-            >
-              <DocsScreenshotVisual
-                desktop={aiCoachMedia.desktop}
-                mobile={aiCoachMedia.mobile}
-                address={aiCoachMedia.destination.address}
-                imageAlt={copy.aiCoachShowcase.screenshotAlt}
-                webLabel={webPlatformLabel}
-                mobileLabel={mobilePlatformLabel}
-                imageWidth={1024}
-              />
-            </div>
-
-            {/* 4 Core AI Coach Pillars */}
-            <div className="mt-7 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-              {FEATURES_AI_COACH_PILLAR_IDS.map((pillarId) => {
-                const PillarIcon = AI_COACH_PILLAR_ICON[pillarId];
-                const pillar = copy.aiCoachShowcase.pillars[pillarId];
-                const linkHref =
-                  pillarId === "workoutReview"
-                    ? freeReviewHref
-                    : pillarId === "controllableMemory"
-                      ? aiCoachHref
-                      : undefined;
-                const linkLabel =
-                  "linkLabel" in pillar ? pillar.linkLabel : undefined;
-
-                return (
-                  <article
-                    key={pillarId}
-                    className={`${styles.tonalTile} flex flex-col justify-between gap-3 p-4 sm:p-5`}
-                  >
-                    <div>
-                      <PillarIcon
-                        className="size-4 text-brand-text"
-                        aria-hidden="true"
-                      />
-                      <h3 className="mt-3 font-display text-base font-bold tracking-[-0.015em] text-balance text-foreground">
-                        {pillar.title}
-                      </h3>
-                      <p className="mt-1.5 text-sm leading-6 text-pretty text-muted-foreground">
-                        {pillar.body}
-                      </p>
-                    </div>
-                    {linkHref && linkLabel ? (
-                      <div className="pt-1">
-                        <Link
-                          href={linkHref}
-                          className={styles.inlineActionLink}
-                        >
-                          <span>{linkLabel}</span>
-                          <ArrowRight
-                            className="size-3.5 shrink-0"
-                            aria-hidden="true"
-                          />
-                        </Link>
-                      </div>
-                    ) : null}
-                  </article>
-                );
-              })}
-            </div>
-
-            {/* Compact Understated Ecosystem & Cross-Platform Strip */}
-            <div
-              className={styles.ecosystemStrip}
-              data-testid="features-ecosystem-strip"
-            >
-              <div className="grid gap-8 lg:grid-cols-2 lg:gap-12">
-                {/* Free Tools & Official Plans */}
-                <div className="min-w-0">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-[0.12em] text-foreground">
-                      <Wrench
-                        className="size-3.5 shrink-0 text-brand-text"
-                        aria-hidden="true"
-                      />
-                      <span>{copy.ecosystem.toolsTitle}</span>
-                    </div>
-                    <div className="flex flex-wrap items-center gap-3">
-                      <Link
-                        href={toolsHref}
-                        className={styles.inlineActionLink}
-                      >
-                        <span>{copy.ecosystem.allToolsCta}</span>
-                        <ArrowRight className="size-3.5" aria-hidden="true" />
-                      </Link>
-                      <Link
-                        href={planHref}
-                        className={styles.inlineActionLink}
-                      >
-                        <span>{copy.ecosystem.plansCta}</span>
-                        <ArrowRight className="size-3.5" aria-hidden="true" />
-                      </Link>
-                    </div>
-                  </div>
-                  <p className="mt-1.5 text-xs leading-5 text-pretty text-muted-foreground">
-                    {copy.ecosystem.toolsNote}
-                  </p>
-                  <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3">
-                    {FEATURES_SPOTLIGHT_TOOLS.map((tool) => (
-                      <Link
-                        key={tool.id}
-                        href={withLocalePath(lang, tool.href)}
-                        className={`${styles.toolChip} group`}
-                      >
-                        <span className="min-w-0 leading-snug">
-                          {copy.ecosystem.spotlights[tool.id]}
-                        </span>
-                        <ArrowRight
-                          className="size-3.5 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:text-foreground"
-                          aria-hidden="true"
-                        />
-                      </Link>
-                    ))}
-                  </div>
-                </div>
-
-                {/* Cross-Platform Cloud + Self-Hosted */}
-                <div className="min-w-0">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-[0.12em] text-foreground">
-                      <Monitor
-                        className="size-3.5 shrink-0 text-brand-text"
-                        aria-hidden="true"
-                      />
-                      <span>{copy.ecosystem.platformsTitle}</span>
-                    </div>
-                    <Link
-                      href={selfHostHref}
-                      className={styles.inlineActionLink}
-                    >
-                      <span>{copy.ecosystem.selfHostCta}</span>
-                      <ArrowRight className="size-3.5" aria-hidden="true" />
-                    </Link>
-                  </div>
-                  <p className="mt-1.5 text-xs leading-5 text-pretty text-muted-foreground">
-                    {copy.ecosystem.platformsNote}
-                  </p>
-                  <div className="mt-3 grid grid-cols-2 gap-2">
-                    {FEATURES_PLATFORM_SURFACE_IDS.map((surfaceId) => {
-                      const SurfaceIcon = PLATFORM_SURFACE_ICON[surfaceId];
-                      const surface = copy.ecosystem.surfaces[surfaceId];
-                      return (
-                        <div
-                          key={surfaceId}
-                          className={`${styles.tonalSubtle} px-3 py-2.5`}
-                        >
-                          <div className="flex items-center gap-1.5">
-                            <SurfaceIcon
-                              className="size-3.5 shrink-0 text-brand-text"
-                              aria-hidden="true"
-                            />
-                            <span className="text-xs font-bold text-foreground">
-                              {surface.title}
-                            </span>
-                          </div>
-                          <p className="mt-1 text-[11px] leading-4 text-muted-foreground">
-                            {surface.body}
-                          </p>
-                        </div>
-                      );
-                    })}
-                  </div>
-                </div>
               </div>
             </div>
           </div>
         </div>
       </section>
 
-      {/* Module 7a: 5 High-Intent FAQs (FAQPage JSON-LD) */}
+      {/* Band 4: Memory.fit 3-Element Minimal Card Grid — 8 Deep Analytics Subpages */}
+      <section id="analytics-ecosystem" className={styles.section}>
+        <div className={styles.shell}>
+          <div className="max-w-2xl">
+            <h2 className={styles.sectionTitle}>
+              {copy.analyticsIndex.title}
+            </h2>
+            <p className={styles.sectionCopy}>
+              {copy.analyticsIndex.subtitle}
+            </p>
+          </div>
+
+          <div
+            className="mt-10 grid gap-5 md:mt-14 sm:grid-cols-2 lg:grid-cols-4"
+            data-testid="features-analytics-grid"
+          >
+            {FEATURES_DEEP_ANALYTICS_PAGES.map((pageItem) => {
+              const item = copy.analyticsIndex.items[pageItem.id];
+              return (
+                <Link
+                  key={pageItem.id}
+                  href={withLocalePath(lang, pageItem.href)}
+                  className={`${styles.analyticsCard} group`}
+                >
+                  <div className="flex items-start justify-between gap-3">
+                    <h3 className="font-display text-base font-bold tracking-[-0.015em] text-balance text-foreground">
+                      {item.title}
+                    </h3>
+                    <ArrowUpRight
+                      className="mt-0.5 size-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-foreground"
+                      aria-hidden="true"
+                    />
+                  </div>
+                  <p className="text-sm leading-[1.7] text-pretty text-muted-foreground">
+                    {item.summary}
+                  </p>
+                </Link>
+              );
+            })}
+          </div>
+        </div>
+      </section>
+
+      {/* Band 5: Apple Centered Full-Stage Centerpiece — Flagship AI Coach */}
+      <section id="ai-coach-showcase" className={styles.section}>
+        <div className={styles.shell}>
+          <div className="mx-auto max-w-2xl text-center">
+            <h2 className={styles.sectionTitle}>
+              {copy.aiCoachShowcase.title}
+            </h2>
+            <p className={`${styles.sectionCopy} mx-auto`}>
+              {copy.aiCoachShowcase.subtitle}
+            </p>
+            <div className="mt-7 flex flex-wrap items-center justify-center gap-3">
+              <Link
+                href={aiCoachHref}
+                data-testid="features-ai-coach-cta"
+                className={styles.primaryButton}
+              >
+                <span>{copy.aiCoachShowcase.primaryCta}</span>
+                <ArrowRight className="size-4 shrink-0" aria-hidden="true" />
+              </Link>
+              <Link
+                href={freeReviewHref}
+                data-testid="features-ai-review-cta"
+                className={styles.secondaryButton}
+              >
+                <span>{copy.aiCoachShowcase.secondaryCta}</span>
+                <ArrowRight className="size-4 shrink-0" aria-hidden="true" />
+              </Link>
+            </div>
+          </div>
+
+          {/* Single Dominant Focal Point: Real Desktop + Mobile AI Coach Product Showcase */}
+          <div
+            className={styles.showcaseStage}
+            data-testid="features-ai-coach-showcase"
+          >
+            <DocsScreenshotVisual
+              desktop={aiCoachMedia.desktop}
+              mobile={aiCoachMedia.mobile}
+              address={aiCoachMedia.destination.address}
+              imageAlt={copy.aiCoachShowcase.screenshotAlt}
+              webLabel={webPlatformLabel}
+              mobileLabel={mobilePlatformLabel}
+              imageWidth={1024}
+            />
+          </div>
+
+          {/* Linear-Style Ultra-Minimal 4-Column Row directly on canvas */}
+          <div className="mt-12 grid gap-8 sm:grid-cols-2 lg:mt-14 lg:grid-cols-4 lg:gap-10">
+            {FEATURES_AI_COACH_PILLAR_IDS.map((pillarId) => {
+              const PillarIcon = AI_COACH_PILLAR_ICON[pillarId];
+              const pillar = copy.aiCoachShowcase.pillars[pillarId];
+              const linkHref =
+                pillarId === "workoutReview"
+                  ? freeReviewHref
+                  : pillarId === "controllableMemory"
+                    ? aiCoachHref
+                    : undefined;
+              const linkLabel =
+                "linkLabel" in pillar ? pillar.linkLabel : undefined;
+
+              return (
+                <article
+                  key={pillarId}
+                  className="flex min-w-0 flex-col justify-between gap-3"
+                >
+                  <div>
+                    <PillarIcon
+                      className="size-4 text-brand-text"
+                      aria-hidden="true"
+                    />
+                    <h3 className="mt-3.5 font-display text-base font-bold tracking-[-0.015em] text-balance text-foreground">
+                      {pillar.title}
+                    </h3>
+                    <p className="mt-2 text-sm leading-[1.7] text-pretty text-muted-foreground">
+                      {pillar.body}
+                    </p>
+                  </div>
+                  {linkHref && linkLabel ? (
+                    <div className="pt-1">
+                      <Link
+                        href={linkHref}
+                        className={styles.inlineActionLink}
+                      >
+                        <span>{linkLabel}</span>
+                        <ArrowRight
+                          className="size-3.5 shrink-0"
+                          aria-hidden="true"
+                        />
+                      </Link>
+                    </div>
+                  ) : null}
+                </article>
+              );
+            })}
+          </div>
+        </div>
+      </section>
+
+      {/* Band 6: Standalone Spacious Tools & Cross-Platform Ecosystem */}
+      <section
+        id="ecosystem"
+        aria-label={copy.ecosystem.toolsTitle}
+        className={styles.section}
+        data-testid="features-ecosystem-strip"
+      >
+        <div className={styles.shell}>
+          <div className="grid gap-12 lg:grid-cols-2 lg:gap-16">
+            {/* Free Tools & Official Plans */}
+            <div className="flex min-w-0 flex-col justify-between">
+              <div>
+                <h3 className={`${styles.pillarTitle} flex items-center gap-2.5`}>
+                  <Wrench
+                    className="size-4 shrink-0 text-brand-text"
+                    aria-hidden="true"
+                  />
+                  <span>{copy.ecosystem.toolsTitle}</span>
+                </h3>
+                <div className="mt-6 grid grid-cols-2 gap-3.5 sm:grid-cols-3">
+                  {FEATURES_SPOTLIGHT_TOOLS.map((tool) => (
+                    <Link
+                      key={tool.id}
+                      href={withLocalePath(lang, tool.href)}
+                      className={`${styles.toolChip} group`}
+                    >
+                      <span className="min-w-0 leading-snug">
+                        {copy.ecosystem.spotlights[tool.id]}
+                      </span>
+                      <ArrowRight
+                        className="size-3.5 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:text-foreground"
+                        aria-hidden="true"
+                      />
+                    </Link>
+                  ))}
+                </div>
+              </div>
+              <div className="mt-6 flex flex-wrap items-center gap-6">
+                <Link href={toolsHref} className={styles.inlineActionLink}>
+                  <span>{copy.ecosystem.allToolsCta}</span>
+                  <ArrowRight className="size-3.5" aria-hidden="true" />
+                </Link>
+                <Link href={planHref} className={styles.inlineActionLink}>
+                  <span>{copy.ecosystem.plansCta}</span>
+                  <ArrowRight className="size-3.5" aria-hidden="true" />
+                </Link>
+              </div>
+            </div>
+
+            {/* Cross-Platform Cloud + Self-Hosted */}
+            <div className="flex min-w-0 flex-col justify-between">
+              <div>
+                <h3 className={`${styles.pillarTitle} flex items-center gap-2.5`}>
+                  <Monitor
+                    className="size-4 shrink-0 text-brand-text"
+                    aria-hidden="true"
+                  />
+                  <span>{copy.ecosystem.platformsTitle}</span>
+                </h3>
+                <div className="mt-6 grid grid-cols-2 gap-3.5">
+                  {FEATURES_PLATFORM_SURFACE_IDS.map((surfaceId) => {
+                    const SurfaceIcon = PLATFORM_SURFACE_ICON[surfaceId];
+                    const surface = copy.ecosystem.surfaces[surfaceId];
+                    return (
+                      <div
+                        key={surfaceId}
+                        className={`${styles.tonalTile} p-4`}
+                      >
+                        <div className="flex items-center gap-2">
+                          <SurfaceIcon
+                            className="size-4 shrink-0 text-brand-text"
+                            aria-hidden="true"
+                          />
+                          <span className="text-sm font-semibold text-foreground">
+                            {surface.title}
+                          </span>
+                        </div>
+                        <p className="mt-1.5 text-xs leading-relaxed text-muted-foreground">
+                          {surface.body}
+                        </p>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+              <div className="mt-6">
+                <Link href={selfHostHref} className={styles.inlineActionLink}>
+                  <span>{copy.ecosystem.selfHostCta}</span>
+                  <ArrowRight className="size-3.5" aria-hidden="true" />
+                </Link>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Band 7: Calm Centered Narrow FAQ (FAQPage JSON-LD) */}
       <section
         id="faq"
         aria-labelledby="features-faq-heading"
-        className={styles.sectionWithDivider}
+        className={styles.section}
       >
         <div className={styles.shell}>
-          <div className={styles.sectionDivider}>
-            <div className="max-w-3xl">
-              <p className={styles.sectionEyebrow}>{copy.faq.eyebrow}</p>
-              <h2 id="features-faq-heading" className={styles.sectionTitle}>
-                {copy.faq.title}
-              </h2>
-            </div>
+          <div className="mx-auto max-w-3xl">
+            <h2
+              id="features-faq-heading"
+              className={`${styles.sectionTitle} text-center`}
+            >
+              {copy.faq.title}
+            </h2>
 
             <div
-              className={`${styles.faqList} mt-7 max-w-4xl`}
+              className={`${styles.faqList} mt-10 md:mt-12`}
               data-testid="features-faq-list"
             >
               {copy.faq.items.map((item, index) => (
@@ -1364,7 +1277,7 @@ export default async function FeaturesPage({
                   <div className={styles.faqAnswer}>
                     <p>{item.answer}</p>
                     {index === 3 ? (
-                      <div className="mt-2.5">
+                      <div className="mt-3">
                         <Link
                           href={mcpHref}
                           className={styles.inlineActionLink}

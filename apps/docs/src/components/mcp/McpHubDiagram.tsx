@@ -109,7 +109,7 @@ export function McpHubDiagram({ copy }: { copy: McpHubDiagramCopy }) {
     <div
       aria-label={copy.ariaLabel}
       data-testid="mcp-architecture-strip"
-      className={cn(styles.hubDiagramCanvas, "mt-8 lg:mt-10")}
+      className={styles.hubDiagramCanvas}
     >
       {/* Desktop (>= lg): Seamless transparent 5-column Hub-and-Spoke convergence */}
       <div className="hidden lg:block">
@@ -344,7 +344,7 @@ export function McpHubDiagram({ copy }: { copy: McpHubDiagramCopy }) {
                   </span>
                   <ArrowRight
                     aria-hidden="true"
-                    className="size-3.5 shrink-0 text-muted-foreground opacity-45 transition-all group-hover:translate-x-0.5 group-hover:text-foreground group-hover:opacity-100"
+                    className="size-3.5 shrink-0 text-muted-foreground opacity-45 transition-[transform,color,opacity] group-hover:translate-x-0.5 group-hover:text-foreground group-hover:opacity-100"
                   />
                 </button>
               );

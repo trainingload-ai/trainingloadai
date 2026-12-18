@@ -12,6 +12,7 @@ import {
 import Link from "next/link";
 import {
   ArrowRight,
+  ChevronDown,
   FileCode2,
   FileJson,
   Link2,
@@ -59,6 +60,7 @@ export type McpOneClickSetupCopy = {
   title: string;
   subtitle: string;
   prompt: string;
+  viewPrompt: string;
   copyAction: string;
   copiedAction: string;
   manualHeading: string;
@@ -272,29 +274,32 @@ export function McpClientConfigurator({
   const activeTabId = `${baseId}-tab-${activeConfig.id}`;
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-11">
       {/* Featured Fast-Track: Built-in One-Click AI Setup Instruction (api.trainingload.ai/mcp/setup.md) */}
       <div
         data-testid="mcp-one-click-setup"
-        className={cn(styles.oneClickCard, "p-5 sm:p-6")}
+        className={cn(styles.oneClickCard, "p-6 sm:p-7")}
       >
-        <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
-          <div className="min-w-0 space-y-1.5">
+        <div className="flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between lg:gap-8">
+          <div className="min-w-0 space-y-2">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="text-xs font-semibold uppercase tracking-[0.12em] text-muted-foreground">
+              <span className="text-xs font-semibold text-brand-text">
                 {copy.oneClick.badge}
               </span>
               <span className="text-border" aria-hidden="true">
                 ·
               </span>
-              <code className="font-mono text-[11px] font-medium text-muted-foreground break-all">
+              <code
+                translate="no"
+                className="font-mono text-xs font-medium text-muted-foreground break-all"
+              >
                 {MCP_SETUP_GUIDE_URL}
               </code>
             </div>
             <h3 className="font-display text-base font-bold tracking-tight text-foreground sm:text-lg">
               {copy.oneClick.title}
             </h3>
-            <p className="max-w-3xl text-xs leading-5 text-muted-foreground sm:text-sm sm:leading-6">
+            <p className="max-w-2xl text-sm leading-[1.7] text-pretty text-muted-foreground">
               {copy.oneClick.subtitle}
             </p>
           </div>
@@ -310,58 +315,63 @@ export function McpClientConfigurator({
           />
         </div>
 
-        <div className={cn(styles.oneClickPromptBox, "mt-4 py-0.5")}>
-          <p className="whitespace-pre-line text-xs leading-relaxed text-foreground [overflow-wrap:anywhere] sm:text-[13px] sm:leading-6">
-            {copy.oneClick.prompt}
-          </p>
-        </div>
+        <details className={cn(styles.oneClickDetails, "mt-4")}>
+          <summary>
+            <span>{copy.oneClick.viewPrompt}</span>
+            <ChevronDown className="size-3.5 shrink-0" aria-hidden="true" />
+          </summary>
+          <div className={cn(styles.oneClickPromptBox, "mt-4 py-0.5")}>
+            <p className="whitespace-pre-line text-xs leading-[1.7] text-foreground [overflow-wrap:anywhere] sm:text-[13px]">
+              {copy.oneClick.prompt}
+            </p>
+          </div>
+        </details>
       </div>
 
       {/* Manual 10-Client Switcher */}
-      <div className="space-y-4">
-        <div className="flex items-center gap-3">
-          <span className="text-xs font-semibold uppercase tracking-[0.12em] text-muted-foreground">
+      <div className="space-y-10">
+        <div className="space-y-4">
+          <div className="text-xs font-medium text-muted-foreground">
             {copy.oneClick.manualHeading}
-          </span>
-          <span className="h-px flex-1 bg-divider" aria-hidden="true" />
-        </div>
+          </div>
 
-        <div className={styles.tabListWrap}>
-          <div
-            ref={tabListRef}
-            role="tablist"
-            aria-label={copy.tablistAriaLabel}
-            className={styles.tabList}
-            data-more-start={moreEdges.start ? "true" : undefined}
-            data-more-end={moreEdges.end ? "true" : undefined}
-            data-testid="mcp-client-tablist"
-          >
-            {MCP_CLIENTS.map((client, index) => {
-              const isSelected = client.id === activeConfig.id;
-              return (
-                <button
-                  key={client.id}
-                  ref={(node) => {
-                    tabRefs.current[client.id] = node;
-                  }}
-                  id={`${baseId}-tab-${client.id}`}
-                  type="button"
-                  role="tab"
-                  aria-selected={isSelected}
-                  tabIndex={isSelected ? 0 : -1}
-                  onClick={() => selectClient(client.id)}
-                  onKeyDown={(event) => handleTabKeyDown(event, index)}
-                  data-testid={`mcp-client-tab-${client.id}`}
-                  className={styles.tabButton}
-                >
-                  <McpClientBrandGlyph
-                    id={client.id}
-                    className="size-3.5 shrink-0"
-                  />
-                  <span>{client.name}</span>
-                </button>
-              );
-            })}
+          <div className={styles.tabListWrap}>
+            <div
+              ref={tabListRef}
+              role="tablist"
+              aria-label={copy.tablistAriaLabel}
+              className={styles.tabList}
+              data-more-start={moreEdges.start ? "true" : undefined}
+              data-more-end={moreEdges.end ? "true" : undefined}
+              data-testid="mcp-client-tablist"
+            >
+              {MCP_CLIENTS.map((client, index) => {
+                const isSelected = client.id === activeConfig.id;
+                return (
+                  <button
+                    key={client.id}
+                    ref={(node) => {
+                      tabRefs.current[client.id] = node;
+                    }}
+                    id={`${baseId}-tab-${client.id}`}
+                    type="button"
+                    role="tab"
+                    aria-selected={isSelected}
+                    tabIndex={isSelected ? 0 : -1}
+                    onClick={() => selectClient(client.id)}
+                    onKeyDown={(event) => handleTabKeyDown(event, index)}
+                    data-testid={`mcp-client-tab-${client.id}`}
+                    className={styles.tabButton}
+                  >
+                    <McpClientBrandGlyph
+                      id={client.id}
+                      className="size-3.5 shrink-0"
+                    />
+                    <span>{client.name}</span>
+                  </button>
+                );
+              })}
+            </div>
           </div>
         </div>
 
@@ -371,7 +381,7 @@ export function McpClientConfigurator({
           data-testid={`mcp-client-panel-${activeConfig.id}`}
         >
           {/* Two-column layout: left steps directly on page canvas, right single-layer CodeBlock + First Prompt card */}
-          <div className="grid gap-8 pt-2 lg:grid-cols-[minmax(0,0.92fr)_minmax(0,1.08fr)] lg:items-start lg:gap-10">
+          <div className="grid gap-10 lg:grid-cols-[minmax(0,0.88fr)_minmax(0,1.12fr)] lg:items-start lg:gap-14">
             <div
               data-testid="mcp-configurator-left"
               className={cn(
@@ -427,19 +437,19 @@ export function McpClientConfigurator({
                   ) : null}
                 </div>
 
-                <p className="mt-2.5 text-sm leading-6 text-muted-foreground">
+                <p className="mt-3 text-sm leading-[1.7] text-muted-foreground">
                   {summary}
                 </p>
 
-                <div className={cn(styles.dividerTop, "mt-5 pt-4")}>
+                <div className="mt-7">
                   <div className="text-xs font-semibold uppercase tracking-[0.12em] text-muted-foreground">
                     {copy.stepsHeading}
                   </div>
-                  <ol className="mt-3.5 space-y-3">
+                  <ol className="mt-4 space-y-4">
                     {steps.map((step, index) => (
                       <li
                         key={`${snippetGroupKey}-${index}`}
-                        className="flex items-start gap-3 text-sm leading-6 text-foreground"
+                        className="flex items-start gap-3 text-sm leading-[1.7] text-foreground"
                       >
                         <span className="mt-0.5 grid size-6 shrink-0 place-items-center rounded-control bg-surface font-mono text-xs font-bold text-foreground tabular-nums">
                           {index + 1}
@@ -451,7 +461,7 @@ export function McpClientConfigurator({
                 </div>
               </div>
 
-              <div className={cn(styles.dividerTop, "mt-5 pt-4")}>
+              <div className="mt-7">
                 <Link
                   href={guideHref}
                   className="inline-flex items-center gap-1.5 text-sm font-semibold text-foreground transition-opacity hover:opacity-75 focus-visible:rounded-control focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
@@ -465,7 +475,7 @@ export function McpClientConfigurator({
             {/* Right Column: Native Fumadocs / shadcn CodeBlock(s) + matching First Test Prompt card (single-layer, zero nested gray boxes) */}
             <div
               data-testid="mcp-configurator-right"
-              className="flex min-w-0 flex-col gap-3.5"
+              className="flex min-w-0 flex-col gap-5"
             >
               {snippets.length === 1 && activeSnippet ? (
                 <CodeBlock

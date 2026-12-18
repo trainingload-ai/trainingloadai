@@ -4148,11 +4148,12 @@
             "oneClick": {
               "badge": "원클릭 AI 연결",
               "title": "가장 빠른 연결: 지시문 한 줄을 AI 클라이언트에 붙여넣으세요",
-              "subtitle": "문서를 읽을 수 있는 AI 에이전트(Codex, Claude Code, Gemini CLI, Cursor, VS Code, OpenCode, DSH, WorkBuddy, Antigravity)는 setup.md를 읽어 자동 설정하며, 웹 AI(ChatGPT, Claude, Gemini, Grok)에서는 정확한 수동 단계를 안내합니다.",
+              "subtitle": "한 번 붙여넣으면 문서 읽기 지원 AI는 자동 설정, 웹 AI는 정확한 단계를 안내합니다.",
               "copyAction": "연결 지시문 복사",
               "copiedAction": "지시문 복사됨",
               "manualHeading": "또는 클라이언트별 수동 설정",
-              "prompt": "https://api.trainingload.ai/mcp/setup.md을 읽고 현재 실행 중인 클라이언트 자신에만 TrainingLoad.ai MCP(https://api.trainingload.ai/mcp)를 연결해 주세요. 브라우저를 열어 다른 웹 AI를 설정하지 마세요.\n같은 URL의 기존 항목이 있으면 재사용하고, 다른 URL의 동명 항목을 덮어쓰거나 자동 로그아웃하지 마세요. 비밀번호나 토큰을 요구하지 마세요.\n연결 후에는 읽기 전용 확인만 1회 실행하고(예: review_training, compare=previous_elapsed), 쓰기나 동기화는 수행하지 마세요."
+              "prompt": "https://api.trainingload.ai/mcp/setup.md을 읽고 현재 실행 중인 클라이언트 자신에만 TrainingLoad.ai MCP(https://api.trainingload.ai/mcp)를 연결해 주세요. 브라우저를 열어 다른 웹 AI를 설정하지 마세요.\n같은 URL의 기존 항목이 있으면 재사용하고, 다른 URL의 동명 항목을 덮어쓰거나 자동 로그아웃하지 마세요. 비밀번호나 토큰을 요구하지 마세요.\n연결 후에는 읽기 전용 확인만 1회 실행하고(예: review_training, compare=previous_elapsed), 쓰기나 동기화는 수행하지 마세요.",
+              "viewPrompt": "프롬프트 원문 보기"
             }
           }
         },
@@ -4170,47 +4171,47 @@
           "items": {
             "garmin": {
               "name": "Garmin",
-              "methodBadge": "Cloud OAuth + ZIP Backfill",
+              "methodBadge": "클라우드 OAuth",
               "hubRoleLabel": "What the Hub does",
-              "hubRole": "Official Garmin OAuth syncs new activities, daily health summaries, and 7-day planned workout push (International); ZIP or export links backfill older history.",
+              "hubRole": "활동·건강 자동 동기화 및 7일 워크아웃 자동 전송을 지원합니다.",
               "aiAskLabel": "What your AI can ask",
-              "aiAsk": "Query load curves, pace/HR zones, and weekly fatigue in Gemini, Grok, or Claude—no local Garmin MCP script or password sharing.",
+              "aiAsk": "비밀번호 공유 없이 모든 AI에서 부하와 존을 질문하세요.",
               "guideLabel": "Garmin connection guide"
             },
             "coros": {
               "name": "COROS",
-              "methodBadge": "Cloud OAuth · Self-Host Bridge",
+              "methodBadge": "클라우드 OAuth",
               "hubRoleLabel": "What the Hub does",
-              "hubRole": "Direct COROS OAuth pulls completed workouts, syncs daily health separately, and pushes 7-day planned workouts on Cloud; self-host imports via FIT or Intervals.icu.",
+              "hubRole": "활동 동기화 및 7일 전송 지원, 셀프호스트는 FIT로 연동합니다.",
               "aiAskLabel": "What your AI can ask",
-              "aiAsk": "Inspect COROS race readiness, aerobic efficiency trends, and session splits without manual exports every week.",
+              "aiAsk": "매주 내보내기 없이 레이스 준비도와 유산소 효율을 점검하세요.",
               "guideLabel": "COROS sync & self-host guide"
             },
             "strava": {
               "name": "Strava",
-              "methodBadge": "Cloud OAuth Sync",
+              "methodBadge": "클라우드 OAuth",
               "hubRoleLabel": "What the Hub does",
-              "hubRole": "Direct Strava OAuth imports ongoing workouts (plus optional 60-day history) and exports completed activities into one unified multi-sport load timeline.",
+              "hubRole": "진행 중인 활동을 단일 멀티스포츠 부하 타임라인으로 통합합니다.",
               "aiAskLabel": "What your AI can ask",
-              "aiAsk": "Compare running, cycling, and swimming blocks in Claude or ChatGPT without pasting CSVs or exposing third-party tokens.",
+              "aiAsk": "CSV 복사 없이 러닝·사이클·수영 블록을 바로 비교하세요.",
               "guideLabel": "Strava setup guide"
             },
             "intervals": {
               "name": "Intervals.icu",
-              "methodBadge": "OAuth or API Key · Cloud & Self-Host",
+              "methodBadge": "OAuth / API Key",
               "hubRoleLabel": "What the Hub does",
-              "hubRole": "Two-way activity, wellness, and planned-workout interoperability across both TrainingLoad.ai Cloud and self-hosted instances.",
+              "hubRole": "클라우드와 셀프호스트 모두 활동·건강·계획 양방향 동기화 지원.",
               "aiAskLabel": "What your AI can ask",
-              "aiAsk": "Cross-check multi-week load progression, plan adherence, and sync health from Codex, Cursor, or VS Code.",
+              "aiAsk": "Codex나 Cursor에서 다주간 부하 추이와 동기화 상태를 점검하세요.",
               "guideLabel": "Intervals.icu sync guide"
             },
             "files": {
               "name": ".FIT / .GPX / .TCX Files",
-              "methodBadge": "Direct Upload + Free Tools",
+              "methodBadge": "직접 업로드",
               "hubRoleLabel": "What the Hub does",
-              "hubRole": "Upload raw activity files straight into TrainingLoad.ai, or inspect, repair, and convert formats locally in your browser before importing.",
+              "hubRole": "원본 파일을 직접 올리거나 브라우저에서 무료로 검사·변환하세요.",
               "aiAskLabel": "What your AI can ask",
-              "aiAsk": "Review lap splits, zone distributions, and historical PRs—while MCP keeps raw GPS coordinates and full FIT binaries private."
+              "aiAsk": "원본 GPS를 비공개로 유지한 채 랩·존·개인 기록을 분석합니다."
             }
           }
         },
@@ -4269,19 +4270,19 @@
           "groups": [
             [
               "Review & Load",
-              "Weekly training review, daily training snapshot, 28-day load projection, and commit-ordered incremental updates."
+              "주간 리뷰, 일일 스냅샷, 28일 훈련 부하 예측."
             ],
             [
               "Activities & Fitness",
-              "Activity search, lap/zone inspection, interval drift analysis, session comparisons, strength volume, fitness trends, and personal bests."
+              "활동 검색, 인터벌 드리프트, 존 분석, 근력 볼륨 및 최고 기록."
             ],
             [
               "Calendar & Confirmed Writes",
-              "Calendar reading, zero-write workout previews, plus confirmation-gated calendar, athlete memory, and delivery actions scoped to EXTERNAL_AI."
+              "캘린더 조회, 변경 미리보기, 확인된 EXTERNAL_AI 쓰기."
             ],
             [
               "Profile, Health & Sync",
-              "Athlete profile thresholds, provider connection status, delivery receipts, static bridge guides, and opt-in health:read wellness summaries."
+              "역치 프로필, 동기화 상태, 영수증 및 선택적 건강 요약."
             ]
           ],
           "comparison": {
@@ -4291,18 +4292,18 @@
             "rows": [
               {
                 "dimension": "Cross-client continuity",
-                "hub": "Sync once; switch freely between Gemini, Grok, Codex, Claude, and ChatGPT with one shared history and athlete memory.",
-                "manual": "Re-export and re-upload files every week; every new chat thread starts with amnesia."
+                "hub": "한 번 동기화로 모든 AI 공유",
+                "manual": "매주 재업로드·맥락 초기화"
               },
               {
                 "dimension": "Deterministic load & previews",
-                "hub": "CTL, ATL, TSB, projections, and workout diffs come directly from TrainingLoad.ai's engine—no LLM math hallucinations.",
-                "manual": "Models guess TRIMP/TSS formulas from partial CSV rows and miscalculate rolling averages."
+                "hub": "결정론적 CTL/ATL/TSB 엔진",
+                "manual": "LLM의 부정확한 CSV 추정"
               },
               {
                 "dimension": "Origin ownership & 11 OAuth scopes",
-                "hub": "Read-only by default, opt-in write scopes, explicit in-chat confirmation, and symmetric TRAININGLOADAI / EXTERNAL_AI / THIRD_PARTY ownership.",
-                "manual": "Raw files permanently expose full GPS coordinates, home start points, and unredacted metadata."
+                "hub": "11개 권한 + EXTERNAL_AI 격리",
+                "manual": "집 주변 정밀 GPS 그대로 노출"
               }
             ]
           },
@@ -4310,12 +4311,12 @@
             "title": "설계 단계부터 보호되는 프라이버시와 쓰기 안전성",
             "description": "All 11 OAuth scopes are checked when listing tools and again on every call. Ungranted health, memory, and write tools stay hidden.",
             "items": [
-              "Read-only by default—sensitive (health:read, memory:read) and write (plan:propose, memory:propose, delivery:propose) scopes stay unchecked until enabled",
-              "Symmetric workout origin ownership: external AI can edit or deliver only EXTERNAL_AI workouts; TRAININGLOADAI and THIRD_PARTY workouts stay read-only",
-              "Direct writes require previewing exact diffs and targets in chat and receiving explicit user confirmation first",
-              "Standard OAuth 2.1 (PKCE) with refresh-token rotation—zero API keys or watch passwords ever shared",
-              "Never exposes precise home GPS tracks, raw sensor streams, third-party credentials, or complete FIT binaries",
-              "Activity and workout notes are sanitized as untrusted data against prompt injection, with one-click revocation in Account settings"
+              "기본 읽기 전용, 건강·쓰기 권한은 선택 활성화",
+              "외부 AI는 EXTERNAL_AI 일정만 수정 가능",
+              "모든 쓰기 전 diff 미리보기 및 대화 확인 필수",
+              "표준 OAuth 2.1 — API 키·비밀번호 공유 없음",
+              "집 GPS·원본 센서·전체 FIT 파일 비공개",
+              "프롬프트 인젝션 방지 정제 및 원클릭 해제"
             ],
             "securityLink": "MCP 보안 및 프라이버시 문서 읽기"
           }
@@ -4441,7 +4442,7 @@
         "title": "One continuous calendar that syncs activities and pushes workouts to your watch",
         "subtitle": "Plan running, cycling, swimming, strength, and life events on one infinite weekly calendar — with automatic two-way sync across major watch platforms.",
         "calendarTitle": "Single Continuous Primary Plan & Infinite Weekly Calendar",
-        "calendarBody": "Replace fragmented standalone schedules with one today-anchored rolling calendar. Edit running, cycling (power + cadence), pool swimming (pool length), strength, and mobility directly on the grid using the built-in standard strength exercise library or custom movements.",
+        "calendarBody": "오늘을 기준으로 러닝·사이클·수영·근력·모빌리티를 한곳에 담는 연속 주간 캘린더.",
         "statusTagsLabel": "Daily life status tags",
         "statusTags": [
           "Rest",
@@ -4451,7 +4452,7 @@
           "Note"
         ],
         "autoPushTitle": "5-Platform Bidirectional Activity Sync & 7-Day Auto Workout Push",
-        "autoPushBody": "Connect once for full two-way flow: completed activities and training metrics sync automatically into TrainingLoad.ai, while the next 7 days of scheduled workouts push back out to Garmin, Intervals.icu, Wahoo, COROS, and Suunto — including Garmin standard strength exercise mapping and clear partial-support status cues.",
+        "autoPushBody": "활동을 자동 동기화하고 향후 7일 워크아웃을 Garmin·Intervals.icu·Wahoo·COROS·Suunto로 자동 전송합니다.",
         "previewHeader": "Rolling 7-Day Calendar",
         "previewBadge": "2-Way Sync Active",
         "previewDays": [
@@ -4525,15 +4526,15 @@
           ],
           "points": [
             {
-              "title": "Unified PMC Performance Management",
+              "title": "7일 / 14일 / 30일 통합 PMC 부하 곡선",
               "body": "Track Fitness (CTL), Fatigue (ATL), Form (TSB), and session stress across unified 7d / 14d / 30d windows."
             },
             {
-              "title": "Multi-Threshold Estimation & Custom Load Priorities",
+              "title": "CP / FTP / LTHR 추정 및 맞춤 존 설정",
               "body": "Estimate CP, FTP, and LTHR, customize power, pace, and HR zones, rank 1–4 training load priorities, and monitor effective VO₂max trends and Best Efforts."
             },
             {
-              "title": "Deep trackswap FIT Activity Parsing",
+              "title": "trackswap 심층 FIT 구간·센서 분석",
               "body": "Extract aerobic and anaerobic Training Effect, recovery heart rate, 5-star RPE, ambient temperature, and sensor metadata as factual input for review."
             }
           ]
@@ -4581,11 +4582,11 @@
           ],
           "points": [
             {
-              "title": "All-in-One Readiness Overview",
+              "title": "수면 단계·HRV·Body Battery·혈중 산소",
               "body": "Combine main sleep and nap stages (with 3d/7d trends), personal HRV baseline, resting and sleep HR, stress, Body Battery, SpO₂, and deduplicated daily steps."
             },
             {
-              "title": "Monthly Auto-Calibration",
+              "title": "안정시 심박·체중 기준선 매월 자동 보정",
               "body": "Automatically refine your resting heart rate baseline (protected by a 90-day historical floor) and body weight baseline so readiness signals stay accurate as fitness shifts."
             }
           ]
@@ -4598,22 +4599,22 @@
         "guardrailsCard": {
           "eyebrow": "Why Controllable AI Beats Generic Chatbots",
           "title": "Real physiological telemetry, explicit confirmation, zero silent edits",
-          "description": "Generic chatbots rely on manual screenshots and hallucinate training plans. TrainingLoad.ai grounds every AI workflow in live PMC, recovery, and FIT records with strict human approval.",
+          "description": "실시간 PMC·회복·FIT 데이터를 기반으로 하며, 모든 일정 수정은 직접 확인해야 저장됩니다.",
           "confirmPreviewBadge": "Confirmation-Gated Execution",
           "confirmPreviewTitle": "Draft: Shift Thu Tempo → Easy 45m (HRV -12%)",
           "confirmPreviewMeta": "Zero silent edits · Auditable receipts across 10 locales",
           "confirmPreviewAction": "Confirm change",
           "points": [
             {
-              "title": "No Copy-Pasting Screenshots or CSVs",
+              "title": "실시간 PMC 부하·회복·FIT 데이터 직접 조회",
               "body": "Both the built-in AI Coach and external MCP clients read structured PMC load, sleep/HRV recovery, and FIT lap telemetry directly."
             },
             {
-              "title": "Human-in-the-Loop Confirmation Bar",
+              "title": "모든 수정은 통합 확인 바에서 승인 후 반영",
               "body": "Every workout edit, marker, or memory update stages as a reviewable diff and only applies after you explicitly confirm."
             },
             {
-              "title": "Granular Permissions & Instant Revocation",
+              "title": "11개 OAuth 권한 제어 및 원클릭 해제",
               "body": "Toggle AI memory in-app or scope external MCP clients with 11 OAuth 2.1 permissions and revoke access in one click."
             }
           ],
@@ -4632,7 +4633,7 @@
           "serverLabel": "Unified Server ID",
           "endpointLabel": "Endpoint",
           "setupGuideLabel": "One-click setup guide",
-          "writeGuardNote": "Read-only by default. Controlled write tools (apply_calendar_change, apply_memory_change, apply_delivery) require explicit confirmation in chat.",
+          "writeGuardNote": "기본 읽기 전용이며, 쓰기 권한을 켜도 매 수정마다 대화 확인이 필요합니다.",
           "clientsLabel": "10 supported AI clients",
           "cta": "Explore TrainingLoad.ai MCP"
         }
@@ -4686,20 +4687,20 @@
         "pillars": {
           "dailyGuidance": {
             "title": "Data-Grounded Daily Guidance",
-            "body": "Synthesizes live CTL/ATL/TSB load, 24/7 sleep, HRV, and Body Battery recovery plus FIT telemetry — never generic textbook tips."
+            "body": "실시간 PMC 부하·수면·HRV 기반으로 오늘 훈련을 제안합니다."
           },
           "workoutReview": {
             "title": "Automatic Post-Workout Review",
-            "body": "Automatically dissects pace or power drift, heart-rate zone execution, aerobic/anaerobic training effect, and 5-star RPE after every session.",
+            "body": "페이스 드리프트·심박 존·훈련 효과·RPE를 자동 분석합니다.",
             "linkLabel": "Try free workout review"
           },
           "confirmableEdits": {
             "title": "Adaptive Plan Edits with Unified Confirmation Bar",
-            "body": "Drafts workout swaps, volume trims, or rest days directly on your calendar — nothing writes until you click Confirm, with 10-locale auditable receipts."
+            "body": "일정 변경을 초안으로 제시하고 확인 클릭 시에만 저장합니다."
           },
           "controllableMemory": {
             "title": "Transparent, Controllable Training Memory",
-            "body": "Inspect, edit, or turn off AI training memory and context permissions at any time, taking effect immediately.",
+            "body": "AI 훈련 메모리와 권한을 언제든 확인·수정·해제합니다.",
             "linkLabel": "Read how AI Coach works"
           }
         }

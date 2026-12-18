@@ -3942,11 +3942,12 @@
             "oneClick": {
               "badge": "一键连接指令",
               "title": "最快接入：复制一条一键连接指令，直接发给你的 AI",
-              "subtitle": "支持读取文档的 AI 客户端（Codex、Claude Code、Gemini CLI、Cursor、VS Code、OpenCode、DSH、WorkBuddy、Antigravity）会自动读取 setup.md 完成配置；网页端 AI（ChatGPT、Claude、Gemini、Grok）会直接给出对应手动步骤。",
+              "subtitle": "复制发给你的 AI：支持读文档的客户端自动配好，网页端直接给出步骤。",
               "copyAction": "复制连接指令",
               "copiedAction": "已复制指令",
               "manualHeading": "或按客户端手动配置",
-              "prompt": "请阅读 https://api.trainingload.ai/mcp/setup.md，只针对你当前所在的客户端连接 TrainingLoad.ai MCP（https://api.trainingload.ai/mcp），不要打开浏览器去配置其他网页 AI。\n保留并复用同一地址的已有配置，不要覆盖同名异址，也不要自动注销已有连接；不要向我索要密码或访问令牌。\n连接成功后仅做一次只读验证（例如调用 review_training 查看本周训练，compare=previous_elapsed），不要主动写入或同步数据。"
+              "prompt": "请阅读 https://api.trainingload.ai/mcp/setup.md，只针对你当前所在的客户端连接 TrainingLoad.ai MCP（https://api.trainingload.ai/mcp），不要打开浏览器去配置其他网页 AI。\n保留并复用同一地址的已有配置，不要覆盖同名异址，也不要自动注销已有连接；不要向我索要密码或访问令牌。\n连接成功后仅做一次只读验证（例如调用 review_training 查看本周训练，compare=previous_elapsed），不要主动写入或同步数据。",
+              "viewPrompt": "查看指令原文"
             }
           }
         },
@@ -3964,47 +3965,47 @@
           "items": {
             "garmin": {
               "name": "Garmin",
-              "methodBadge": "云端 OAuth + 历史 ZIP 导入",
+              "methodBadge": "云端 OAuth",
               "hubRoleLabel": "中枢替你做什么",
-              "hubRole": "官方 Garmin OAuth 自动接收新活动与日常健康摘要，并支持国际区 7 天计划课表自动推送；历史记录通过导出 ZIP 或临时链接一键回填。",
+              "hubRole": "自动同步活动与健康，支持国际区 7 天课表直推。",
               "aiAskLabel": "你的 AI 能问什么",
-              "aiAsk": "直接在 Gemini、Grok 或 Claude 中追问周负荷与配速区间变化，无需本地折腾 Garmin MCP 脚本或交出账号密码。",
+              "aiAsk": "在任意 AI 中追问负荷与区间，无需脚本或密码。",
               "guideLabel": "查看 Garmin 连接指南"
             },
             "coros": {
               "name": "COROS",
-              "methodBadge": "云端 OAuth · 自托管桥接",
+              "methodBadge": "云端 OAuth",
               "hubRoleLabel": "中枢替你做什么",
-              "hubRole": "云端版支持 COROS 官方 OAuth 同步活动、单独同步健康数据并自动推送 7 天计划课表；自托管实例可通过 FIT 上传或 Intervals.icu 桥接导入。",
+              "hubRole": "云端同步活动并推表，自托管可通过 FIT 桥接。",
               "aiAskLabel": "你的 AI 能问什么",
-              "aiAsk": "无需每周手动导表，直接让 AI 复盘 COROS 赛前状态、有氧效率趋势与单次课表分段配速。",
+              "aiAsk": "免手工导表，直接复盘赛前状态与有氧效率。",
               "guideLabel": "查看 COROS 同步与自托管指南"
             },
             "strava": {
               "name": "Strava",
-              "methodBadge": "云端 OAuth 同步",
+              "methodBadge": "云端 OAuth",
               "hubRoleLabel": "中枢替你做什么",
-              "hubRole": "通过 Strava OAuth 自动同步新增运动记录（可选导入近 60 天）并支持回传已完成活动，汇总至统一的多项目负荷时间轴。",
+              "hubRole": "自动同步跑骑游记录，汇总进统一负荷时间轴。",
               "aiAskLabel": "你的 AI 能问什么",
-              "aiAsk": "在 Claude 或 ChatGPT 中按跑/骑/游维度对比周期训练量，无需复制 CSV，也无需暴露第三方 Token。",
+              "aiAsk": "跨项目对比周期训练量，无需复制 CSV。",
               "guideLabel": "查看 Strava 配置指南"
             },
             "intervals": {
               "name": "Intervals.icu",
-              "methodBadge": "OAuth 或 API Key · 云端/自托管",
+              "methodBadge": "OAuth / API Key",
               "hubRoleLabel": "中枢替你做什么",
-              "hubRole": "云端与自托管均支持与 Intervals.icu 互通训练活动、健康指标以及可选双向计划课表同步。",
+              "hubRole": "云端与自托管均支持活动、健康与课表双向互通。",
               "aiAskLabel": "你的 AI 能问什么",
-              "aiAsk": "在 Codex、Cursor 或 VS Code 中核查多周负荷推进、计划完成度以及平台同步状态。",
+              "aiAsk": "在 Codex 或 Cursor 中核查周负荷与同步状态。",
               "guideLabel": "查看 Intervals.icu 同步指南"
             },
             "files": {
               "name": ".FIT / .GPX / .TCX 文件",
-              "methodBadge": "直接上传 + 免费转换工具",
+              "methodBadge": "直接上传",
               "hubRoleLabel": "中枢替你做什么",
-              "hubRole": "直接上传原始运动文件进入中枢，或先用浏览器本地免费工具检查、修复与转换格式后再导入。",
+              "hubRole": "直传原始运动文件，或先在浏览器免费检查转换。",
               "aiAskLabel": "你的 AI 能问什么",
-              "aiAsk": "深入复盘分段配速、区间分布与历史最佳成绩，同时由 MCP 严格隔离原始 GPS 轨迹与完整 FIT 二进制文件。"
+              "aiAsk": "深入复盘分段与区间，同时隔离精确 GPS 轨迹。"
             }
           }
         },
@@ -4063,19 +4064,19 @@
           "groups": [
             [
               "复盘与负荷推演",
-              "周期训练复盘、今日训练快照、未来 28 天负荷推演以及按提交顺序追踪的增量变更。"
+              "周期复盘、今日快照与未来 28 天负荷推演。"
             ],
             [
               "活动与体能分析",
-              "活动检索、分段与区间检查、间歇漂移分析、多课对比、力量容量汇总、体能趋势与个人最佳。"
+              "活动检索、间歇漂移、区间拆解、力量与最佳成绩。"
             ],
             [
               "日历与确认写入",
-              "日历读取、零写入课表预览，以及经对话确认后对 EXTERNAL_AI 课表、运动员记忆与设备下发的定向写入。"
+              "日历读取、零写入预览与经确认的 EXTERNAL_AI 写入。"
             ],
             [
               "档案、健康与同步",
-              "运动员阈值档案、第三方同步连接状态、下发回执、静态桥接指南，以及按需勾选 health:read 的健康摘要。"
+              "阈值档案、同步状态、下发回执与按需健康摘要。"
             ]
           ],
           "comparison": {
@@ -4085,18 +4086,18 @@
             "rows": [
               {
                 "dimension": "跨客户端不失忆",
-                "hub": "数据同步一次，自由切换 Gemini、Grok、Codex、Claude 与 ChatGPT 共享同一份完整历史与运动员记忆。",
-                "manual": "每周反复导表上传，每开一个新对话窗口都要重新喂背景。"
+                "hub": "同步一次，全 AI 共享历史",
+                "manual": "每周重传，新窗口失忆"
               },
               {
                 "dimension": "确定性负荷与预览引擎",
-                "hub": "CTL、ATL、TSB、负荷推演与改课差异均由中枢引擎精确算出，杜绝大模型心算幻觉。",
-                "manual": "大模型从零散 CSV 行猜测 TRIMP/TSS 公式，滚动均值极易算错。"
+                "hub": "确定性 CTL/ATL/TSB 引擎",
+                "manual": "大模型心算 CSV 易出错"
               },
               {
                 "dimension": "对称来源归属与 11 项权限",
-                "hub": "默认只读、按需开启写入权限、对话确认后生效，严格隔离 TRAININGLOADAI / EXTERNAL_AI / THIRD_PARTY 课表归属。",
-                "manual": "上传原始文件会直接暴露家庭住址起点 GPS 轨迹与未脱敏元数据。"
+                "hub": "11 项权限 + EXTERNAL_AI 隔离",
+                "manual": "暴露家庭精确 GPS 轨迹"
               }
             ]
           },
@@ -4104,12 +4105,12 @@
             "title": "从架构设计上保护隐私与写入安全",
             "description": "列出工具与每次执行工具时都会实时校验 11 项 OAuth 权限；未授权的健康、记忆与写入工具对客户端完全不可见。",
             "items": [
-              "默认只读——敏感权限（health:read、memory:read）与写入权限（plan:propose、memory:propose、delivery:propose）在授权页默认不勾选",
-              "对称课表来源归属：外部 AI 仅可编辑或下发 EXTERNAL_AI 课表；站内 TRAININGLOADAI 与 THIRD_PARTY 课表严格保持只读",
-              "所有写入操作必须先预览精确差异与目标，并在对话中获得你的明确确认后才可执行",
-              "标准 OAuth 2.1 (PKCE) 与刷新令牌轮换，无需交出 API Key 或手表密码",
-              "绝不返回家庭住址精确 GPS 轨迹、原始传感器流、第三方凭据或完整 FIT 文件",
-              "活动标题与课表备注按不可信数据清洗防 Prompt 注入，随时可在账户设置中一键撤销授权"
+              "默认只读，健康与写入权限按需开启",
+              "外部 AI 仅可修改 EXTERNAL_AI 课表",
+              "每次写入必先预览差异并对话确认",
+              "标准 OAuth 2.1，绝不索要手表密码",
+              "绝不暴露家庭 GPS、原始传感与 FIT",
+              "防 Prompt 注入清洗，随时一键撤权"
             ],
             "securityLink": "阅读完整 MCP 安全与隐私边界文档"
           }
@@ -4235,7 +4236,7 @@
         "title": "一张连续日历，活动自动回流、未来 7 天课表直推手表",
         "subtitle": "在同一张无限滚动周历上统一安排跑步、骑行、游泳、力量与日常状态，主流运动平台一次授权即可双向自动同步。",
         "calendarTitle": "单一连续主计划与无限周滚动日历",
-        "calendarBody": "告别割裂的多份孤立计划表：以今天为锚点无限滚动浏览与编辑课表，直接在日历内排布跑步、骑行（功率+踏频）、游泳（泳池长度）、力量与拉伸，内置标准力量动作库并支持自定义动作。",
+        "calendarBody": "以今天为锚点的无限周历，一处排布跑、骑、游、力量与拉伸。",
         "statusTagsLabel": "每日生活状态标记",
         "statusTags": [
           "休息 Rest",
@@ -4245,7 +4246,7 @@
           "备注 Note"
         ],
         "autoPushTitle": "5 平台双向活动同步 + 未来 7 天课表自动推表",
-        "autoPushBody": "一次绑定即可全自动双向流转：Garmin、Intervals.icu、Wahoo、COROS 与 Suunto 的已完成活动和生理指标自动回流至 TrainingLoad.ai，同时未来 7 天计划课表自动推送回手表（支持 Garmin 标准力量动作映射，平台仅部分支持某节课时给出清晰状态提示）。",
+        "autoPushBody": "活动自动回流，未来 7 天课表直推 Garmin、Intervals.icu、Wahoo、COROS 与 Suunto。",
         "previewHeader": "未来 7 天滚动周历",
         "previewBadge": "双向同步已开启",
         "previewDays": [
@@ -4319,15 +4320,15 @@
           ],
           "points": [
             {
-              "title": "PMC 表现管理图表",
+              "title": "7 / 14 / 30 天统一 PMC 负荷曲线",
               "body": "在统一的 7d / 14d / 30d 视图下，实时追踪体能（CTL）、疲劳（ATL）、状态（TSB）与每次训练负荷。"
             },
             {
-              "title": "多维阈值与负荷优先级自定义",
+              "title": "CP / FTP / LTHR 估算与自定义区间",
               "body": "支持 CP / FTP / LTHR 估算、自定义功率/配速/心率区间、1–4 项训练负荷优先级排序，以及有效 VO₂max 趋势与最佳成绩追踪。"
             },
             {
-              "title": "深度 FIT 活动解析（trackswap 引擎）",
+              "title": "trackswap 深度 FIT 分段与传感指标",
               "body": "完整提取有氧/无氧训练效果、恢复心率、5 星 RPE 体感、环境温度与传感器元数据，直接作为智能复盘的事实依据。"
             }
           ]
@@ -4375,7 +4376,7 @@
           ],
           "points": [
             {
-              "title": "一站式健康与恢复概览",
+              "title": "睡眠分期、HRV、Body Battery 与血氧",
               "body": "整合主睡眠与小睡分期（含近 3/7 天趋势）、HRV 个人基线、静息与睡眠心率、压力、Body Battery、血氧与去重步数。"
             },
             {
@@ -4392,22 +4393,22 @@
         "guardrailsCard": {
           "eyebrow": "为什么可控耐力 AI 远胜通用聊天机器人",
           "title": "直连真实生理数据，严格确认把关，杜绝静默改表",
-          "description": "通用对话模型只能靠手动贴截图、容易编造课表；TrainingLoad.ai 让所有 AI 能力直接读取结构化负荷、恢复与 FIT 数据，并把最终写入权牢牢交给你。",
+          "description": "直连实时负荷、恢复与 FIT 数据，所有改表必须点击确认才写入。",
           "confirmPreviewBadge": "统一确认把关（Confirmable Changes）",
           "confirmPreviewTitle": "草稿：将周四节奏跑调整为 45 分钟轻松跑（HRV -12%）",
           "confirmPreviewMeta": "绝不静默改表 · 10 语种审计回执清晰可追溯",
           "confirmPreviewAction": "确认写入日程",
           "points": [
             {
-              "title": "告别手工贴截图与导出 CSV",
+              "title": "直读实时 PMC 负荷、恢复与 FIT 数据",
               "body": "内置智能教练与外部 MCP 客户端均直接读取实时 PMC 负荷、睡眠/HRV 恢复与 FIT 分段遥测。"
             },
             {
-              "title": "人机共决的统一确认条",
+              "title": "所有调课先入确认条，确认后才生效",
               "body": "所有课表调整、阈值更新或记忆变更都以草稿清单呈现，只有你点击确认才真正生效。"
             },
             {
-              "title": "精细权限与随时一键撤销",
+              "title": "11 项 OAuth 权限隔离，随时一键撤销",
               "body": "应用内随时开关 AI 记忆授权；外部 MCP 客户端按 11 项 OAuth 2.1 权限精细隔离，一键撤权即刻生效。"
             }
           ],
@@ -4426,7 +4427,7 @@
           "serverLabel": "统一服务标识",
           "endpointLabel": "端点地址",
           "setupGuideLabel": "一键连接指令指南",
-          "writeGuardNote": "默认只读；受控写入工具（apply_calendar_change、apply_memory_change、apply_delivery）按需授予，每次修改必须先在对话中明确确认。",
+          "writeGuardNote": "默认只读；写入权限按需开启，每次修改均须对话确认。",
           "clientsLabel": "支持 10 款主流 AI 客户端",
           "cta": "探索 TrainingLoad.ai MCP"
         }
@@ -4480,20 +4481,20 @@
         "pillars": {
           "dailyGuidance": {
             "title": "基于真实生理数据的今日建议",
-            "body": "综合实时 CTL/ATL/TSB 负荷、24×7 睡眠/HRV/Body Battery 恢复信号与 FIT 遥测细节，绝不套用千篇一律的通用模板。"
+            "body": "结合实时负荷、睡眠与 HRV 给出今日训练建议。"
           },
           "workoutReview": {
             "title": "每次训练后的自动深度复盘",
-            "body": "完成训练后自动拆解配速与功率漂移、心率区间达成度、有氧/无氧训练效果与 5 星 RPE 体感。",
+            "body": "自动拆解配速漂移、心率区间与训练效果。",
             "linkLabel": "免费试用单次训练 AI 复盘"
           },
           "confirmableEdits": {
             "title": "统一确认条把关的自适应调课",
-            "body": "直接在你的日历上起草课表替换、跑量微调或主动休息日——点击「确认变更」前绝不改动日程，并留存 10 语种审计回执。"
+            "body": "日历调课先起草预览，点击确认才真正写入。"
           },
           "controllableMemory": {
             "title": "透明可控的个人训练记忆",
-            "body": "随时查看、编辑或关闭 AI 记忆与上下文数据授权，偏好调整或关闭权限均即刻生效。",
+            "body": "随时查看、编辑或关闭个人训练记忆授权。",
             "linkLabel": "深入了解智能教练机制"
           }
         }

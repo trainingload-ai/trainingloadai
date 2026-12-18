@@ -3932,11 +3932,12 @@
             "oneClick": {
               "badge": "ワンクリック接続指示",
               "title": "最短セットアップ：1つの接続指示をAIクライアントに貼り付けるだけ",
-              "subtitle": "ドキュメントを読めるAIエージェント（Codex・Claude Code・Gemini CLI・Cursor・VS Code・OpenCode・DSH・WorkBuddy・Antigravity）は setup.md を自動で読み取り設定し、Web AI（ChatGPT・Claude・Gemini・Grok）は正確な手動手順を案内します。",
+              "subtitle": "1回貼るだけ：ドキュメント読込対応 AI は自動設定、Web AI は手順を案内。",
               "copyAction": "接続指示をコピー",
               "copiedAction": "指示をコピーしました",
               "manualHeading": "またはクライアント別に手動設定",
-              "prompt": "https://api.trainingload.ai/mcp/setup.md を読み、現在動作しているクライアント自身のみに TrainingLoad.ai MCP（https://api.trainingload.ai/mcp）を接続してください。ブラウザを開いて他の Web AI を設定しないでください。\n同一 URL の既存設定があれば再利用し、別 URL の同名設定を上書きしたり自動ログアウトしたりしないでください。パスワードやトークンは求めないでください。\n接続後は読み取り専用の確認を 1 回だけ実行し（例：review_training で今週分を compare=previous_elapsed 付きで照会）、書き込みや同期は行わないでください。"
+              "prompt": "https://api.trainingload.ai/mcp/setup.md を読み、現在動作しているクライアント自身のみに TrainingLoad.ai MCP（https://api.trainingload.ai/mcp）を接続してください。ブラウザを開いて他の Web AI を設定しないでください。\n同一 URL の既存設定があれば再利用し、別 URL の同名設定を上書きしたり自動ログアウトしたりしないでください。パスワードやトークンは求めないでください。\n接続後は読み取り専用の確認を 1 回だけ実行し（例：review_training で今週分を compare=previous_elapsed 付きで照会）、書き込みや同期は行わないでください。",
+              "viewPrompt": "プロンプト原文を表示"
             }
           }
         },
@@ -3954,47 +3955,47 @@
           "items": {
             "garmin": {
               "name": "Garmin",
-              "methodBadge": "Cloud OAuth + ZIP 履歴インポート",
+              "methodBadge": "クラウド OAuth",
               "hubRoleLabel": "ハブが行うこと",
-              "hubRole": "公式 Garmin OAuth で新規アクティビティと日次健康サマリー、7日間の予定ワークアウト自動送信（International）に対応。過去履歴は ZIP またはリンクで一括取込できます。",
+              "hubRole": "活動・健康同期と7日間のワークアウト自動配信に対応。",
               "aiAskLabel": "AI に聞けること",
-              "aiAsk": "ローカルの Garmin MCP スクリプトやパスワード共有なしで、Gemini・Grok・Claude から負荷曲線やゾーン配分を直接照会できます。",
+              "aiAsk": "パスワード共有なしで負荷やゾーンを各 AI から質問可能。",
               "guideLabel": "Garmin 連携ガイド"
             },
             "coros": {
               "name": "COROS",
-              "methodBadge": "Cloud OAuth · Self-Host ブリッジ",
+              "methodBadge": "クラウド OAuth",
               "hubRoleLabel": "ハブが行うこと",
-              "hubRole": "Cloud 版は COROS 公式 OAuth での活動同期・独立した健康同期・7日間ワークアウト送信に対応。Self-host は FIT アップロードまたは Intervals.icu 経由で連携できます。",
+              "hubRole": "活動同期と7日間配信に対応。セルフホストは FIT 連携。",
               "aiAskLabel": "AI に聞けること",
-              "aiAsk": "毎週の手動エクスポートなしで、COROS のレース準備度・有酸素効率・ラップ推移を AI に振り返らせられます。",
+              "aiAsk": "毎週のエクスポート不要でレース準備度と効率を分析。",
               "guideLabel": "COROS 同期・Self-host ガイド"
             },
             "strava": {
               "name": "Strava",
-              "methodBadge": "Cloud OAuth 同期",
+              "methodBadge": "クラウド OAuth",
               "hubRoleLabel": "ハブが行うこと",
-              "hubRole": "Strava OAuth で新規ワークアウトを自動取込（直近60日の初期取込も可）し、完了済みアクティビティのエクスポートとマルチスポーツ負荷の一元化に対応します。",
+              "hubRole": "最新ワークアウトを単一のマルチスポーツ負荷履歴へ統合。",
               "aiAskLabel": "AI に聞けること",
-              "aiAsk": "CSV 貼り付けやトークン共有なしで、Claude や ChatGPT からラン・バイク・スイム別の負荷推移を比較できます。",
+              "aiAsk": "CSV 貼り付けなしでラン・バイク・スイムの負荷を比較。",
               "guideLabel": "Strava 接続ガイド"
             },
             "intervals": {
               "name": "Intervals.icu",
-              "methodBadge": "OAuth / API キー · Cloud & Self-Host",
+              "methodBadge": "OAuth / API Key",
               "hubRoleLabel": "ハブが行うこと",
-              "hubRole": "Cloud・Self-host の両方で、アクティビティ・ウェルネス・双方向の予定ワークアウト同期に対応します。",
+              "hubRole": "クラウドとセルフホスト双方で活動・体調・計画を双方向同期。",
               "aiAskLabel": "AI に聞けること",
-              "aiAsk": "Codex・Cursor・VS Code から複数週の負荷推移、計画達成率、同期ステータスを横断チェックできます。",
+              "aiAsk": "Codex や Cursor から複数週の負荷推移と同期状態を確認。",
               "guideLabel": "Intervals.icu 同期ガイド"
             },
             "files": {
               "name": ".FIT / .GPX / .TCX ファイル",
-              "methodBadge": "直接アップロード + 無料ツール",
+              "methodBadge": "直接アップロード",
               "hubRoleLabel": "ハブが行うこと",
-              "hubRole": "アクティビティファイルをそのままハブへアップロード可能。取り込み前にブラウザ上の無料ツールで内容確認・修復・変換も行えます。",
+              "hubRole": "生ファイルを直接取込、またはブラウザで事前検査・変換。",
               "aiAskLabel": "AI に聞けること",
-              "aiAsk": "ラップ・ゾーン配分・自己ベストを深くレビューしつつ、生の GPS 座標や完全な FIT バイナリは MCP が厳格に秘匿します。"
+              "aiAsk": "生 GPS を秘匿したままラップやゾーン・自己ベストを分析。"
             }
           }
         },
@@ -4053,19 +4054,19 @@
           "groups": [
             [
               "レビューと負荷予測",
-              "週間トレーニングレビュー、本日のスナップショット、28日間の負荷予測、コミット順の差分取得。"
+              "週次レビュー、日次スナップショット、28日負荷予測。"
             ],
             [
               "アクティビティと走力",
-              "活動検索、ラップ／ゾーン詳細、インターバルドリフト分析、比較、筋力ボリューム、走力トレンド、自己ベスト。"
+              "活動検索、インターバル分析、ゾーン比較、筋トレと自己ベスト。"
             ],
             [
               "カレンダーと確認付き書込",
-              "カレンダー取得、非破壊プレビュー、対話確認後の EXTERNAL_AI 向けカレンダー・記憶・配信の直接書き込み。"
+              "カレンダー閲覧、プレビュー、確認済み EXTERNAL_AI 書き込み。"
             ],
             [
               "プロフィール・健康・同期",
-              "閾値プロフィール、外部連携ステータス、配信レシート、静的ガイド、オプトイン health:read 健康サマリー。"
+              "閾値プロフィール、同期状態、配信履歴、オプトイン健康要約。"
             ]
           ],
           "comparison": {
@@ -4075,18 +4076,18 @@
             "rows": [
               {
                 "dimension": "複数 AI 間の継続性",
-                "hub": "一度同期すれば Gemini・Grok・Codex・Claude・ChatGPT を行き来しても履歴とアスリート記憶を共有。",
-                "manual": "毎週エクスポートと再アップロードが必要で、新しいチャットごとに文脈が途切れる。"
+                "hub": "1回の同期で全 AI が履歴共有",
+                "manual": "毎週手動アップ・文脈リセット"
               },
               {
                 "dimension": "決定論的な負荷とプレビュー",
-                "hub": "CTL・ATL・TSB・負荷予測・改定差分をハブエンジンが正確に計算し、LLM の計算誤りを防止。",
-                "manual": "断片的な CSV から LLM が独自に推定計算し、移動平均や負荷がずれやすい。"
+                "hub": "決定論的 CTL/ATL/TSB エンジン",
+                "manual": "LLM の CSV 概算は誤差大"
               },
               {
                 "dimension": "所有権保護と 11 スコープ",
-                "hub": "既定読み取り専用、確認付き書き込み、TRAININGLOADAI / EXTERNAL_AI / THIRD_PARTY の対称所有権。",
-                "manual": "生ファイル共有により自宅周辺の正確な GPS 軌跡やメタデータまで露出する。"
+                "hub": "11 権限と EXTERNAL_AI 限定書込",
+                "manual": "自宅 GPS や原本メタデータ露出"
               }
             ]
           },
@@ -4094,12 +4095,12 @@
             "title": "設計段階からのプライバシーと書き込み保護",
             "description": "ツール一覧取得時と実行時の両方で 11 の OAuth スコープを検証。未許可の健康・記憶・書き込みツールは非表示になります。",
             "items": [
-              "既定は読み取り専用—機微権限（health:read、memory:read）と書き込み権限（plan:propose、memory:propose、delivery:propose）は初期オフ",
-              "対称ワークアウト所有権：外部 AI が編集・配信できるのは EXTERNAL_AI のみ。TRAININGLOADAI と THIRD_PARTY は常に読み取り専用",
-              "直接書き込みは事前にチャット上で正確な差分と対象をプレビューし、明示確認を得た後にのみ実行",
-              "標準 OAuth 2.1 (PKCE) とトークンローテーションを採用し、API キーやウォッチのパスワード共有不要",
-              "自宅周辺の精密 GPS 軌跡、生センサーストリーム、外部認証情報、完全な FIT バイナリは非公開",
-              "メモは非信頼データとしてサニタイズしプロンプトインジェクションを防御、アカウント設定からいつでもワンクリック取り消し"
+              "既定は読み取り専用、健康・書込はオプトイン",
+              "外部 AI は EXTERNAL_AI 予定のみ編集可能",
+              "書込前に差分プレビューと会話承認が必須",
+              "標準 OAuth 2.1、API キー・パスワード不要",
+              "自宅 GPS・生センサー・FIT 原本は非公開",
+              "注入対策済みメモ、ワンクリック連携解除"
             ],
             "securityLink": "MCP セキュリティとプライバシー設計を読む"
           }
@@ -4225,7 +4226,7 @@
         "title": "1つの連続カレンダーで実績を取り込み、7日分のワークアウトを自動送信",
         "subtitle": "ラン・バイク・スイム・筋トレ・日々のコンディションを1枚の週間カレンダーで管理し、主要プラットフォームと双方向に自動連携します。",
         "calendarTitle": "単一の連続プライマリ計画と無限スクロール週間カレンダー",
-        "calendarBody": "分断された個別プランを卒業し、今日を起点とした連続カレンダーへ統合。ラン、バイク（パワー＋ケイデンス）、スイム（プール長）、筋トレ・モビリティを直接編集でき、標準筋トレ種目ライブラリとカスタム種目に対応します。",
+        "calendarBody": "今日を起点にラン・バイク・スイム・筋トレを一元管理する無限週間カレンダー。",
         "statusTagsLabel": "日々のコンディションタグ",
         "statusTags": [
           "Rest 休養",
@@ -4235,7 +4236,7 @@
           "Note メモ"
         ],
         "autoPushTitle": "5プラットフォーム双方向アクティビティ同期 ＋ 7日間自動ワークアウト送信",
-        "autoPushBody": "一度連携するだけで双方向に自動同期。Garmin・Intervals.icu・Wahoo・COROS・Suunto の完了アクティビティと生理指標を自動で取り込みながら、向こう7日間の予定ワークアウトをウォッチへ自動送信します（Garmin 標準筋トレ種目マッピング・一部非対応時のステータス表示対応）。",
+        "autoPushBody": "実績を自動同期し、7日分の予定ワークアウトを Garmin・Intervals.icu・Wahoo・COROS・Suunto へ自動配信。",
         "previewHeader": "7日間ローリングカレンダー",
         "previewBadge": "双方向同期オン",
         "previewDays": [
@@ -4309,15 +4310,15 @@
           ],
           "points": [
             {
-              "title": "PMC パフォーマンス管理チャート",
+              "title": "7日 / 14日 / 30日 統一 PMC 負荷曲線",
               "body": "統一された 7d / 14d / 30d ビューでフィットネス（CTL）、疲労（ATL）、フォーム（TSB）、トレーニング負荷を追跡。"
             },
             {
-              "title": "多軸閾値推定と負荷優先度カスタマイズ",
+              "title": "CP / FTP / LTHR 推定とカスタムゾーン",
               "body": "CP / FTP / LTHR 推定、カスタムパワー・ペース・心拍ゾーン、1〜4項目の負荷優先順位設定、実効 VO₂max トレンドとベストエフォートに対応。"
             },
             {
-              "title": "trackswap による FIT ファイル詳細解析",
+              "title": "trackswap による詳細な FIT センサー解析",
               "body": "有酸素・無酸素トレーニング効果、回復心拍、5段階 RPE、気温、センサーメタデータを抽出し、AI レビューの根拠データとして活用。"
             }
           ]
@@ -4365,11 +4366,11 @@
           ],
           "points": [
             {
-              "title": "オーバービュー統合リカバリーパネル",
+              "title": "睡眠ステージ・HRV・Body Battery・血中酸素",
               "body": "主睡眠・仮眠ステージ（3日/7日トレンド）、個人 HRV ベースライン、安静時・睡眠時心拍、ストレス、Body Battery、SpO₂、重複排除済み歩数を一画面で確認。"
             },
             {
-              "title": "安静時心拍・体重の月次自動キャリブレーション",
+              "title": "安静時心拍と体重ベースラインの毎月自動補正",
               "body": "90日間の履歴下限ガードを備えた安静時心拍と体重ベースラインを毎月自動更新し、回復シグナルの精度を保ちます。"
             }
           ]
@@ -4382,22 +4383,22 @@
         "guardrailsCard": {
           "eyebrow": "汎用チャットボットとの決定的な違い",
           "title": "実測テレメトリ直結、確認制ガード、無断書き換えゼロ",
-          "description": "スクショを手動で貼り付ける汎用チャットとは異なり、TrainingLoad.ai は構造化された PMC・回復・FIT データを直接参照し、すべての変更を承認制で管理します。",
+          "description": "リアルタイムの PMC・リカバリー・FIT データに基づき、すべての変更は確認後にのみ保存されます。",
           "confirmPreviewBadge": "確認制ガードレール（Confirmable Changes）",
           "confirmPreviewTitle": "下書き：木曜テンポ走 → イージー45分へ調整（HRV -12%）",
           "confirmPreviewMeta": "無断書き換えゼロ · 10言語対応の監査レシート",
           "confirmPreviewAction": "変更を確定",
           "points": [
             {
-              "title": "スクショ貼り付け・CSV 書き出し不要",
+              "title": "PMC 負荷・リカバリー・FIT データを直接参照",
               "body": "内蔵 AI コーチも外部 MCP クライアントも、最新の PMC 負荷・睡眠/HRV 回復・FIT ラップデータを直接参照します。"
             },
             {
-              "title": "統一確認バーによる人間主導の承認",
+              "title": "予定変更は確認バーで承認後にのみ反映",
               "body": "ワークアウト調整や閾値・メモリ変更はすべて下書き差分で提示され、確定クリック後のみ反映されます。"
             },
             {
-              "title": "きめ細かな権限とワンクリック取り消し",
+              "title": "11 の OAuth 権限管理とワンクリック取り消し",
               "body": "アプリ内 AI メモリはいつでもオン/オフ可能。外部 MCP も 11 の OAuth 2.1 スコープで最小権限管理できます。"
             }
           ],
@@ -4416,7 +4417,7 @@
           "serverLabel": "統一サーバー名",
           "endpointLabel": "エンドポイント",
           "setupGuideLabel": "ワンクリック接続ガイド",
-          "writeGuardNote": "デフォルトは読み取り専用。制御付き書き込みツール（apply_calendar_change・apply_memory_change・apply_delivery）はチャット内での明示的確認が必須です。",
+          "writeGuardNote": "既定は読み取り専用。書き込み権限を有効にしても毎回の会話確認が必要です。",
           "clientsLabel": "10の主要 AI クライアントに対応",
           "cta": "TrainingLoad.ai MCP を見る"
         }
@@ -4470,20 +4471,20 @@
         "pillars": {
           "dailyGuidance": {
             "title": "実データに基づく今日のおすすめ",
-            "body": "CTL/ATL/TSB、24時間の睡眠・HRV・Body Battery、FIT テレメトリを統合し、一般論ではない具体的な判断を提示。"
+            "body": "負荷・睡眠・HRV の最新データから今日の判断を提案。"
           },
           "workoutReview": {
             "title": "自動ポストワークアウトレビュー",
-            "body": "毎回の練習後にペース・パワーのドリフト、心拍ゾーン、有酸素・無酸素効果、5段階 RPE を自動で深掘り。",
+            "body": "ペースドリフト・心拍ゾーン・トレーニング効果を自動分析。",
             "linkLabel": "無料ワークアウトレビューを試す"
           },
           "confirmableEdits": {
             "title": "統一確認バーによる適応型プラン編集",
-            "body": "メニュー変更・ボリューム調整・休養日の追加をカレンダー上で下書き提案。承認するまで書き換えず、10言語レシートを記録。"
+            "body": "予定変更は下書き提示し、承認クリック時のみ保存。"
           },
           "controllableMemory": {
             "title": "透明で制御可能なトレーニングメモリ",
-            "body": "AI の記憶内容やデータ参照権限をいつでも閲覧・編集・オフにでき、変更は即座に反映されます。",
+            "body": "AI の記憶と権限をいつでも確認・編集・オフに可能。",
             "linkLabel": "AI コーチの仕組みを見る"
           }
         }

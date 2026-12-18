@@ -4149,11 +4149,12 @@
             "oneClick": {
               "badge": "Configuración en 1 clic",
               "title": "Acceso más rápido: pega una sola instrucción en tu cliente de IA",
-              "subtitle": "Funciona automáticamente en agentes que leen documentación (Codex, Claude Code, Gemini CLI, Cursor, VS Code, OpenCode, DSH, WorkBuddy, Antigravity) mediante setup.md, y muestra los pasos manuales exactos en IAs web (ChatGPT, Claude, Gemini, Grok).",
+              "subtitle": "Pégalo una vez: los agentes configuran vía setup.md automáticamente; las IA web muestran los pasos.",
               "copyAction": "Copiar instrucción de conexión",
               "copiedAction": "Instrucción copiada",
               "manualHeading": "O configura manualmente por cliente",
-              "prompt": "Lee https://api.trainingload.ai/mcp/setup.md y conecta TrainingLoad.ai MCP (https://api.trainingload.ai/mcp) SOLO para el cliente exacto en el que estás ejecutándote ahora; nunca abras un navegador para configurar otra IA web.\nReutiliza cualquier entrada existente para esta URL sin sobrescribir otras entradas ni cerrar sesión automáticamente; nunca pidas contraseñas ni tokens.\nTras conectar, realiza una sola comprobación de solo lectura (por ejemplo review_training para esta semana con compare=previous_elapsed); nunca escribas ni sincronices datos."
+              "prompt": "Lee https://api.trainingload.ai/mcp/setup.md y conecta TrainingLoad.ai MCP (https://api.trainingload.ai/mcp) SOLO para el cliente exacto en el que estás ejecutándote ahora; nunca abras un navegador para configurar otra IA web.\nReutiliza cualquier entrada existente para esta URL sin sobrescribir otras entradas ni cerrar sesión automáticamente; nunca pidas contraseñas ni tokens.\nTras conectar, realiza una sola comprobación de solo lectura (por ejemplo review_training para esta semana con compare=previous_elapsed); nunca escribas ni sincronices datos.",
+              "viewPrompt": "Ver texto del prompt"
             }
           }
         },
@@ -4171,47 +4172,47 @@
           "items": {
             "garmin": {
               "name": "Garmin",
-              "methodBadge": "Cloud OAuth + ZIP Backfill",
+              "methodBadge": "Cloud OAuth",
               "hubRoleLabel": "What the Hub does",
-              "hubRole": "Official Garmin OAuth syncs new activities, daily health summaries, and 7-day planned workout push (International); ZIP or export links backfill older history.",
+              "hubRole": "Sincroniza actividades, salud diaria y sesiones de 7 días en un hub.",
               "aiAskLabel": "What your AI can ask",
-              "aiAsk": "Query load curves, pace/HR zones, and weekly fatigue in Gemini, Grok, or Claude—no local Garmin MCP script or password sharing.",
+              "aiAsk": "Consulta carga y zonas desde cualquier IA sin compartir contraseñas.",
               "guideLabel": "Garmin connection guide"
             },
             "coros": {
               "name": "COROS",
-              "methodBadge": "Cloud OAuth · Self-Host Bridge",
+              "methodBadge": "Cloud OAuth",
               "hubRoleLabel": "What the Hub does",
-              "hubRole": "Direct COROS OAuth pulls completed workouts, syncs daily health separately, and pushes 7-day planned workouts on Cloud; self-host imports via FIT or Intervals.icu.",
+              "hubRole": "Sincroniza sesiones y envío de 7 días; self-host vía FIT o Intervals.icu.",
               "aiAskLabel": "What your AI can ask",
-              "aiAsk": "Inspect COROS race readiness, aerobic efficiency trends, and session splits without manual exports every week.",
+              "aiAsk": "Revisa tu forma y eficiencia aeróbica sin exportar archivos cada semana.",
               "guideLabel": "COROS sync & self-host guide"
             },
             "strava": {
               "name": "Strava",
-              "methodBadge": "Cloud OAuth Sync",
+              "methodBadge": "Cloud OAuth",
               "hubRoleLabel": "What the Hub does",
-              "hubRole": "Direct Strava OAuth imports ongoing workouts (plus optional 60-day history) and exports completed activities into one unified multi-sport load timeline.",
+              "hubRole": "Importa actividades continuas en una sola línea de carga multideporte.",
               "aiAskLabel": "What your AI can ask",
-              "aiAsk": "Compare running, cycling, and swimming blocks in Claude or ChatGPT without pasting CSVs or exposing third-party tokens.",
+              "aiAsk": "Compara bloques de carrera, bici y natación sin pegar archivos CSV.",
               "guideLabel": "Strava setup guide"
             },
             "intervals": {
               "name": "Intervals.icu",
-              "methodBadge": "OAuth or API Key · Cloud & Self-Host",
+              "methodBadge": "OAuth / API Key",
               "hubRoleLabel": "What the Hub does",
-              "hubRole": "Two-way activity, wellness, and planned-workout interoperability across both TrainingLoad.ai Cloud and self-hosted instances.",
+              "hubRole": "Sincronización bidireccional de actividades, salud y planes en Cloud y self-host.",
               "aiAskLabel": "What your AI can ask",
-              "aiAsk": "Cross-check multi-week load progression, plan adherence, and sync health from Codex, Cursor, or VS Code.",
+              "aiAsk": "Audita progresión de carga y cumplimiento desde Codex o Cursor.",
               "guideLabel": "Intervals.icu sync guide"
             },
             "files": {
               "name": ".FIT / .GPX / .TCX Files",
-              "methodBadge": "Direct Upload + Free Tools",
+              "methodBadge": "Carga directa",
               "hubRoleLabel": "What the Hub does",
-              "hubRole": "Upload raw activity files straight into TrainingLoad.ai, or inspect, repair, and convert formats locally in your browser before importing.",
+              "hubRole": "Sube archivos originales o inspecciónalos y conviértelos gratis en tu navegador.",
               "aiAskLabel": "What your AI can ask",
-              "aiAsk": "Review lap splits, zone distributions, and historical PRs—while MCP keeps raw GPS coordinates and full FIT binaries private."
+              "aiAsk": "Analiza vueltas, zonas y marcas manteniendo el GPS privado."
             }
           }
         },
@@ -4270,19 +4271,19 @@
           "groups": [
             [
               "Review & Load",
-              "Weekly training review, daily training snapshot, 28-day load projection, and commit-ordered incremental updates."
+              "Resúmenes semanales, estado diario y proyecciones de carga a 28 días."
             ],
             [
               "Activities & Fitness",
-              "Activity search, lap/zone inspection, interval drift analysis, session comparisons, strength volume, fitness trends, and personal bests."
+              "Búsqueda de sesiones, deriva por intervalos, zonas, fuerza y marcas."
             ],
             [
               "Calendar & Confirmed Writes",
-              "Calendar reading, zero-write workout previews, plus confirmation-gated calendar, athlete memory, and delivery actions scoped to EXTERNAL_AI."
+              "Lectura de calendario, vistas previas y escrituras confirmadas EXTERNAL_AI."
             ],
             [
               "Profile, Health & Sync",
-              "Athlete profile thresholds, provider connection status, delivery receipts, static bridge guides, and opt-in health:read wellness summaries."
+              "Umbrales, estado de sincronización, recibos y salud opcional."
             ]
           ],
           "comparison": {
@@ -4292,18 +4293,18 @@
             "rows": [
               {
                 "dimension": "Cross-client continuity",
-                "hub": "Sync once; switch freely between Gemini, Grok, Codex, Claude, and ChatGPT with one shared history and athlete memory.",
-                "manual": "Re-export and re-upload files every week; every new chat thread starts with amnesia."
+                "hub": "Sincroniza una vez para toda IA",
+                "manual": "Resube cada semana sin memoria"
               },
               {
                 "dimension": "Deterministic load & previews",
-                "hub": "CTL, ATL, TSB, projections, and workout diffs come directly from TrainingLoad.ai's engine—no LLM math hallucinations.",
-                "manual": "Models guess TRIMP/TSS formulas from partial CSV rows and miscalculate rolling averages."
+                "hub": "Motor determinista CTL/ATL/TSB",
+                "manual": "LLM estima fórmulas de CSV"
               },
               {
                 "dimension": "Origin ownership & 11 OAuth scopes",
-                "hub": "Read-only by default, opt-in write scopes, explicit in-chat confirmation, and symmetric TRAININGLOADAI / EXTERNAL_AI / THIRD_PARTY ownership.",
-                "manual": "Raw files permanently expose full GPS coordinates, home start points, and unredacted metadata."
+                "hub": "11 permisos y solo EXTERNAL_AI",
+                "manual": "Expone GPS exacto de casa"
               }
             ]
           },
@@ -4311,12 +4312,12 @@
             "title": "Privacidad y escritura segura desde el diseño",
             "description": "All 11 OAuth scopes are checked when listing tools and again on every call. Ungranted health, memory, and write tools stay hidden.",
             "items": [
-              "Read-only by default—sensitive (health:read, memory:read) and write (plan:propose, memory:propose, delivery:propose) scopes stay unchecked until enabled",
-              "Symmetric workout origin ownership: external AI can edit or deliver only EXTERNAL_AI workouts; TRAININGLOADAI and THIRD_PARTY workouts stay read-only",
-              "Direct writes require previewing exact diffs and targets in chat and receiving explicit user confirmation first",
-              "Standard OAuth 2.1 (PKCE) with refresh-token rotation—zero API keys or watch passwords ever shared",
-              "Never exposes precise home GPS tracks, raw sensor streams, third-party credentials, or complete FIT binaries",
-              "Activity and workout notes are sanitized as untrusted data against prompt injection, with one-click revocation in Account settings"
+              "Solo lectura por defecto; escritura opcional",
+              "Edición limitada solo a sesiones EXTERNAL_AI",
+              "Vista previa de diff y confirmación en chat",
+              "OAuth 2.1 (PKCE) — sin claves API ni contraseñas",
+              "Nunca expone GPS doméstico ni FIT completos",
+              "Notas saneadas y revocación en un clic"
             ],
             "securityLink": "Leer la arquitectura completa de seguridad MCP"
           }
@@ -4442,7 +4443,7 @@
         "title": "One continuous calendar that syncs activities and pushes workouts to your watch",
         "subtitle": "Plan running, cycling, swimming, strength, and life events on one infinite weekly calendar — with automatic two-way sync across major watch platforms.",
         "calendarTitle": "Single Continuous Primary Plan & Infinite Weekly Calendar",
-        "calendarBody": "Replace fragmented standalone schedules with one today-anchored rolling calendar. Edit running, cycling (power + cadence), pool swimming (pool length), strength, and mobility directly on the grid using the built-in standard strength exercise library or custom movements.",
+        "calendarBody": "Un calendario continuo anclado en hoy para correr, ciclismo, natación, fuerza y movilidad.",
         "statusTagsLabel": "Daily life status tags",
         "statusTags": [
           "Rest",
@@ -4452,7 +4453,7 @@
           "Note"
         ],
         "autoPushTitle": "5-Platform Bidirectional Activity Sync & 7-Day Auto Workout Push",
-        "autoPushBody": "Connect once for full two-way flow: completed activities and training metrics sync automatically into TrainingLoad.ai, while the next 7 days of scheduled workouts push back out to Garmin, Intervals.icu, Wahoo, COROS, and Suunto — including Garmin standard strength exercise mapping and clear partial-support status cues.",
+        "autoPushBody": "Sincroniza actividades y envía automáticamente 7 días de sesiones a Garmin, Intervals.icu, Wahoo, COROS y Suunto.",
         "previewHeader": "Rolling 7-Day Calendar",
         "previewBadge": "2-Way Sync Active",
         "previewDays": [
@@ -4526,15 +4527,15 @@
           ],
           "points": [
             {
-              "title": "Unified PMC Performance Management",
+              "title": "Curvas PMC unificadas de 7d / 14d / 30d",
               "body": "Track Fitness (CTL), Fatigue (ATL), Form (TSB), and session stress across unified 7d / 14d / 30d windows."
             },
             {
-              "title": "Multi-Threshold Estimation & Custom Load Priorities",
+              "title": "Estimación CP / FTP / LTHR y zonas propias",
               "body": "Estimate CP, FTP, and LTHR, customize power, pace, and HR zones, rank 1–4 training load priorities, and monitor effective VO₂max trends and Best Efforts."
             },
             {
-              "title": "Deep trackswap FIT Activity Parsing",
+              "title": "Análisis FIT profundo de vueltas y sensores con trackswap",
               "body": "Extract aerobic and anaerobic Training Effect, recovery heart rate, 5-star RPE, ambient temperature, and sensor metadata as factual input for review."
             }
           ]
@@ -4582,11 +4583,11 @@
           ],
           "points": [
             {
-              "title": "All-in-One Readiness Overview",
+              "title": "Fases de sueño, HRV, Body Battery y SpO₂",
               "body": "Combine main sleep and nap stages (with 3d/7d trends), personal HRV baseline, resting and sleep HR, stress, Body Battery, SpO₂, and deduplicated daily steps."
             },
             {
-              "title": "Monthly Auto-Calibration",
+              "title": "Autocalibración mensual de FC en reposo y peso",
               "body": "Automatically refine your resting heart rate baseline (protected by a 90-day historical floor) and body weight baseline so readiness signals stay accurate as fitness shifts."
             }
           ]
@@ -4599,22 +4600,22 @@
         "guardrailsCard": {
           "eyebrow": "Why Controllable AI Beats Generic Chatbots",
           "title": "Real physiological telemetry, explicit confirmation, zero silent edits",
-          "description": "Generic chatbots rely on manual screenshots and hallucinate training plans. TrainingLoad.ai grounds every AI workflow in live PMC, recovery, and FIT records with strict human approval.",
+          "description": "Basado en datos reales de PMC, recuperación y FIT: cada cambio espera tu confirmación.",
           "confirmPreviewBadge": "Confirmation-Gated Execution",
           "confirmPreviewTitle": "Draft: Shift Thu Tempo → Easy 45m (HRV -12%)",
           "confirmPreviewMeta": "Zero silent edits · Auditable receipts across 10 locales",
           "confirmPreviewAction": "Confirm change",
           "points": [
             {
-              "title": "No Copy-Pasting Screenshots or CSVs",
+              "title": "Lee PMC, recuperación y FIT en tiempo real",
               "body": "Both the built-in AI Coach and external MCP clients read structured PMC load, sleep/HRV recovery, and FIT lap telemetry directly."
             },
             {
-              "title": "Human-in-the-Loop Confirmation Bar",
+              "title": "Cada ajuste pasa por una barra de confirmación",
               "body": "Every workout edit, marker, or memory update stages as a reviewable diff and only applies after you explicitly confirm."
             },
             {
-              "title": "Granular Permissions & Instant Revocation",
+              "title": "11 permisos OAuth y revocación en un clic",
               "body": "Toggle AI memory in-app or scope external MCP clients with 11 OAuth 2.1 permissions and revoke access in one click."
             }
           ],
@@ -4633,7 +4634,7 @@
           "serverLabel": "Unified Server ID",
           "endpointLabel": "Endpoint",
           "setupGuideLabel": "One-click setup guide",
-          "writeGuardNote": "Read-only by default. Controlled write tools (apply_calendar_change, apply_memory_change, apply_delivery) require explicit confirmation in chat.",
+          "writeGuardNote": "Solo lectura por defecto; cualquier escritura opcional exige confirmación explícita en el chat.",
           "clientsLabel": "10 supported AI clients",
           "cta": "Explore TrainingLoad.ai MCP"
         }
@@ -4687,20 +4688,20 @@
         "pillars": {
           "dailyGuidance": {
             "title": "Data-Grounded Daily Guidance",
-            "body": "Synthesizes live CTL/ATL/TSB load, 24/7 sleep, HRV, and Body Battery recovery plus FIT telemetry — never generic textbook tips."
+            "body": "Guía diaria con tu carga PMC, sueño, HRV y datos FIT reales."
           },
           "workoutReview": {
             "title": "Automatic Post-Workout Review",
-            "body": "Automatically dissects pace or power drift, heart-rate zone execution, aerobic/anaerobic training effect, and 5-star RPE after every session.",
+            "body": "Revisa deriva de ritmo, zonas de FC, efecto de entrenamiento y RPE.",
             "linkLabel": "Try free workout review"
           },
           "confirmableEdits": {
             "title": "Adaptive Plan Edits with Unified Confirmation Bar",
-            "body": "Drafts workout swaps, volume trims, or rest days directly on your calendar — nothing writes until you click Confirm, with 10-locale auditable receipts."
+            "body": "Propone cambios en el calendario que solo se guardan al confirmar."
           },
           "controllableMemory": {
             "title": "Transparent, Controllable Training Memory",
-            "body": "Inspect, edit, or turn off AI training memory and context permissions at any time, taking effect immediately.",
+            "body": "Consulta, edita o desactiva la memoria de IA en cualquier momento.",
             "linkLabel": "Read how AI Coach works"
           }
         }
