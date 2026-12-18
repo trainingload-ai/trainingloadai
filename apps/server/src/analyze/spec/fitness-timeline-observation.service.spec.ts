@@ -453,10 +453,10 @@ describe('FitnessTimelineObservationService', () => {
     };
   }
 
-  it('rejects out-of-range cycling CS candidates from 100km hilly rides and 5km steady rides, while accepting valid 120-900s multi-activity cycling CS', async () => {
+  it('enforces Plan 3 cycling CS gates: rejects single-ride and cliff curves, accepts steady and single-winner >=3-ride curves', async () => {
     const effectiveAt = new Date('2026-12-17T08:00:00.000Z');
 
-    // 1. Single 100km hilly ride (would yield D' > 2000m without 120-900s window & >=3 activity gate)
+    // 1. Single 100km hilly ride rejected (acts90d = 1 < 3)
     const hillyFixture = fixture();
     hillyFixture.activityPeakMetric.findMany.mockResolvedValueOnce([
       cyclingPaceRow(101, 1000, 45, '2026-12-10T08:00:00.000Z'),
@@ -479,10 +479,12 @@ describe('FitnessTimelineObservationService', () => {
       prepared: hillyPrepared,
     });
     expect(
-      hillyObs.filter((o) => o.metric === 'CS' && o.sport === SportType.CYCLING),
+      hillyObs.filter(
+        (o) => o.metric === 'CS' && o.sport === SportType.CYCLING,
+      ),
     ).toEqual([]);
 
-    // 2. Steady 5km rides across 3 activities (D' ~= 3.5m < 10m) filtered out by pre-validation
+    // 2. Steady 30km/h rides across 3 activities produce a valid constrained upper-envelope CS (D' >= 10m)
     const steadyFixture = fixture();
     steadyFixture.activityPeakMetric.findMany.mockResolvedValueOnce([
       cyclingPaceRow(201, 2000, 30.02, '2026-12-10T08:00:00.000Z'),
@@ -502,34 +504,37 @@ describe('FitnessTimelineObservationService', () => {
       currentRestingHr: null,
       prepared: steadyPrepared,
     });
-    expect(
-      steadyObs.filter(
-        (o) => o.metric === 'CS' && o.sport === SportType.CYCLING,
-      ),
-    ).toEqual([]);
+    const steadyCs = steadyObs.find(
+      (o) => o.metric === 'CS' && o.sport === SportType.CYCLING,
+    );
+    expect(steadyCs).toBeDefined();
+    expect(steadyCs!.value).toBeCloseTo(8.31, 1);
+    expect(steadyCs!.value2).toBeGreaterThanOrEqual(10);
 
-    // 3. Valid cycling rides across 3 independent activities inside 120-900s (plus 100km point ignored)
-    const validFixture = fixture();
-    validFixture.activityPeakMetric.findMany.mockResolvedValueOnce([
-      cyclingPaceRow(301, 2000, 42, '2026-12-10T08:00:00.000Z'), // 171.4s
-      cyclingPaceRow(302, 3000, 40, '2026-12-11T08:00:00.000Z'), // 270.0s
-      cyclingPaceRow(303, 5000, 38, '2026-12-12T08:00:00.000Z'), // 473.7s
+    // 3. Defused CYCLING trap: 3 rides in 90d where 1 fast ride sweeps ALL winning buckets succeeds
+    const singleWinnerFixture = fixture();
+    singleWinnerFixture.activityPeakMetric.findMany.mockResolvedValueOnce([
+      cyclingPaceRow(301, 2000, 42, '2026-12-10T08:00:00.000Z'),
+      cyclingPaceRow(301, 3000, 40, '2026-12-10T08:00:00.000Z'),
+      cyclingPaceRow(301, 5000, 38, '2026-12-10T08:00:00.000Z'),
+      cyclingPaceRow(302, 3000, 30, '2026-12-11T08:00:00.000Z'),
+      cyclingPaceRow(303, 3000, 29, '2026-12-12T08:00:00.000Z'),
       cyclingPaceRow(304, 100000, 25, '2026-12-13T08:00:00.000Z'), // 14400s -> filtered out
     ] as never);
-    const validPrepared = await validFixture.service.prepare(
+    const singleWinnerPrepared = await singleWinnerFixture.service.prepare(
       'user-1',
       [301, 302, 303, 304],
     );
-    const validObs = await validFixture.service.calculate({
+    const singleWinnerObs = await singleWinnerFixture.service.calculate({
       userId: 'user-1',
       effectiveAt,
       eligibleActivityIds: [301, 302, 303, 304],
       profile: {},
       currentMaxHr: null,
       currentRestingHr: null,
-      prepared: validPrepared,
+      prepared: singleWinnerPrepared,
     });
-    const cyclingCs = validObs.find(
+    const cyclingCs = singleWinnerObs.find(
       (o) => o.metric === 'CS' && o.sport === SportType.CYCLING,
     );
     expect(cyclingCs).toBeDefined();
@@ -537,6 +542,55 @@ describe('FitnessTimelineObservationService', () => {
     expect(cyclingCs!.value).toBeLessThan(11);
     expect(cyclingCs!.value2).toBeGreaterThanOrEqual(10);
     expect(cyclingCs!.value2).toBeLessThanOrEqual(2000);
-    expect(cyclingCs!.sourceActivityIds).toEqual([301, 302, 303]);
+    expect(cyclingCs!.sourceActivityIds).toEqual([301]);
+  });
+
+  it('merges TIME and DISTANCE peaks in paceModels so slow runners with >900s efforts get RUN CS', async () => {
+    const { service, activityPeakMetric } = fixture();
+    const effectiveAt = new Date('2026-12-17T08:00:00.000Z');
+    const timeRow = (
+      activityId: number,
+      seconds: number,
+      speed: number,
+      startTime: string,
+    ) => ({
+      activityId,
+      sport: SportType.RUN,
+      type: PeakType.pace,
+      scaleType: ScaleType.TIME,
+      scaleValue: seconds,
+      value: speed,
+      activity: {
+        sportType: SportType.RUN,
+        sportDefinitionCode: 'RUNNING',
+        startTime: new Date(startTime),
+        activitySources: [],
+      },
+    });
+    activityPeakMetric.findMany.mockResolvedValueOnce([
+      timeRow(501, 300, 2.722, '2026-12-10T08:00:00.000Z'),
+      timeRow(501, 600, 2.567, '2026-12-10T08:00:00.000Z'),
+      timeRow(501, 720, 2.567, '2026-12-10T08:00:00.000Z'),
+      timeRow(501, 1200, 2.498, '2026-12-10T08:00:00.000Z'),
+      timeRow(501, 1800, 2.439, '2026-12-10T08:00:00.000Z'),
+      timeRow(502, 600, 2.2, '2026-12-11T08:00:00.000Z'),
+      timeRow(503, 600, 2.1, '2026-12-12T08:00:00.000Z'),
+    ] as never);
+    const prepared = await service.prepare('user-1', [501, 502, 503]);
+    const obs = await service.calculate({
+      userId: 'user-1',
+      effectiveAt,
+      eligibleActivityIds: [501, 502, 503],
+      profile: {},
+      currentMaxHr: null,
+      currentRestingHr: null,
+      prepared,
+    });
+    const runCs = obs.find(
+      (o) => o.metric === 'CS' && o.sport === SportType.RUN,
+    );
+    expect(runCs).toBeDefined();
+    expect(1000 / runCs!.value).toBeGreaterThan(406);
+    expect(1000 / runCs!.value).toBeLessThan(414);
   });
 });

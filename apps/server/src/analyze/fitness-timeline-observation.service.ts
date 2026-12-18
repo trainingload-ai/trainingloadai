@@ -8,7 +8,11 @@ import {
   UserFitnessMetricType,
 } from '@prisma/client';
 import { calculateCp } from '@/algorithm/fitness-cp';
-import { computeCriticalSpeed, type CSPoint } from '@/algorithm/cs';
+import {
+  estimateCriticalSpeedFromPeaks,
+  type CriticalSpeedPeakRow,
+  type CriticalSpeedSport,
+} from '@/algorithm/cs';
 import { TimeDecayEstimator } from '@/algorithm/time-decay';
 import { selectLthrEstimate } from '@/algorithm/lthr-observation';
 import { validateFitnessMetricCandidate } from '@/api/user/fitness-metric-validator';
@@ -137,10 +141,6 @@ function activatePreparedEvidence(
 }
 
 const DAY_MS = 86_400_000;
-const RUN_CS_MIN_TRIAL_SECONDS = 120;
-const RUN_CS_MAX_TRIAL_SECONDS = 900;
-const RUN_CS_MIN_SPEED_MPS = 1.8;
-const RUN_CS_MIN_R2 = 0.95;
 const ENDURANCE_SPORTS: readonly SportType[] = [
   SportType.RUN,
   SportType.CYCLING,
@@ -511,7 +511,8 @@ export class FitnessTimelineObservationService {
       ? args.prepared.activePeakRows.filter(
           (row) =>
             row.type === PeakType.pace &&
-            row.scaleType === ScaleType.DISTANCE &&
+            (row.scaleType === ScaleType.DISTANCE ||
+              row.scaleType === ScaleType.TIME) &&
             eligible(args, row.activityId) &&
             row.activity.startTime != null &&
             row.activity.startTime >=
@@ -525,7 +526,7 @@ export class FitnessTimelineObservationService {
           where: {
             activityId: { in: [...args.eligibleActivityIds] },
             type: PeakType.pace,
-            scaleType: ScaleType.DISTANCE,
+            scaleType: { in: [ScaleType.DISTANCE, ScaleType.TIME] },
             activity: {
               startTime: {
                 gte: since(
@@ -539,15 +540,16 @@ export class FitnessTimelineObservationService {
           select: PREPARED_PEAK_SELECT,
         });
     const out: FitnessTimelineObservation[] = [];
-    for (const sport of [SportType.RUN, SportType.CYCLING, SportType.SWIM]) {
+    for (const sport of [
+      SportType.RUN,
+      SportType.CYCLING,
+      SportType.SWIM,
+    ] as const) {
       const thresholdBest = new Map<
         number,
         { value: number; activityId: number; startTime: Date | null }
       >();
-      const criticalSpeedBest = new Map<
-        number,
-        { value: number; activityId: number; startTime: Date | null }
-      >();
+      const csPeaks: CriticalSpeedPeakRow[] = [];
       const csCutoff = since(
         args.effectiveAt,
         FITNESS_TIMELINE_WINDOWS_DAYS.CRITICAL_SPEED,
@@ -564,87 +566,91 @@ export class FitnessTimelineObservationService {
         ) {
           continue;
         }
-        const candidate = {
-          value: row.value,
-          activityId: row.activityId,
-          startTime: row.activity.startTime,
-        };
-        const current = thresholdBest.get(row.scaleValue);
-        if (!current || row.value > current.value) {
-          thresholdBest.set(row.scaleValue, candidate);
+        if (row.scaleType === ScaleType.DISTANCE) {
+          const candidate = {
+            value: row.value,
+            activityId: row.activityId,
+            startTime: row.activity.startTime,
+          };
+          const current = thresholdBest.get(row.scaleValue);
+          if (!current || row.value > current.value) {
+            thresholdBest.set(row.scaleValue, candidate);
+          }
         }
         if (row.activity.startTime && row.activity.startTime >= csCutoff) {
-          const currentCs = criticalSpeedBest.get(row.scaleValue);
-          if (!currentCs || row.value > currentCs.value) {
-            criticalSpeedBest.set(row.scaleValue, candidate);
-          }
+          csPeaks.push({
+            activityId: row.activityId,
+            scaleType: row.scaleType === ScaleType.TIME ? 'TIME' : 'DISTANCE',
+            scaleValue: row.scaleValue,
+            speedMps: row.value,
+          });
         }
       }
-      const appliesTrialWindowAndQualityGate =
-        sport === SportType.RUN || sport === SportType.CYCLING;
-      const candidates = [...criticalSpeedBest.entries()]
-        .map(([distance, row]) => ({
-          activityId: row.activityId,
-          distance_m: distance,
-          time_s: distance / row.value,
-          weight: 1,
-        }))
-        .filter(
-          (point) =>
-            point.distance_m > 0 &&
-            point.time_s > 0 &&
-            (!appliesTrialWindowAndQualityGate ||
-              (point.time_s >= RUN_CS_MIN_TRIAL_SECONDS &&
-                point.time_s <= RUN_CS_MAX_TRIAL_SECONDS)),
-        );
-      const independentActivities = new Set(
-        candidates.map((point) => point.activityId),
-      ).size;
-      const minimumPoints = 3;
-      if (
-        candidates.length >= minimumPoints &&
-        (!appliesTrialWindowAndQualityGate || independentActivities >= 3)
-      ) {
-        const result = computeCriticalSpeed(candidates as CSPoint[]);
-        const meetsQualityGate =
-          result.cs > 0 &&
-          (!appliesTrialWindowAndQualityGate ||
-            ((sport !== SportType.RUN || result.cs >= RUN_CS_MIN_SPEED_MPS) &&
-              (result.dPrimeM ?? 0) > 0 &&
-              (result.r2 ?? 0) >= RUN_CS_MIN_R2));
-        if (meetsQualityGate) {
-          const validation = validateFitnessMetricCandidate({
-            type: UserFitnessMetricType.CS,
-            value: result.cs,
-            value2: result.dPrimeM,
-            sport,
-            source: MetricSource.ESTIMATED,
-          });
-          if (validation.valid) {
-            out.push(
-              observation({
-                metric: 'CS',
+
+      const estimate = estimateCriticalSpeedFromPeaks({
+        sport: sport as CriticalSpeedSport,
+        peaks: csPeaks,
+      });
+      if (estimate.ok) {
+        const validation = validateFitnessMetricCandidate({
+          type: UserFitnessMetricType.CS,
+          value: estimate.cs,
+          value2: estimate.dPrimeM,
+          sport,
+          source: MetricSource.ESTIMATED,
+        });
+        if (validation.valid) {
+          out.push(
+            observation({
+              metric: 'CS',
+              sport,
+              value: estimate.cs,
+              value2: estimate.dPrimeM,
+              effectiveAt: args.effectiveAt,
+              activityIds: estimate.points.map((point) =>
+                Number(point.activityId),
+              ),
+              evidence: {
+                method: 'CRITICAL_SPEED',
+                model: 'UPPER_ENVELOPE_V3',
+                windowDays: FITNESS_TIMELINE_WINDOWS_DAYS.CRITICAL_SPEED,
                 sport,
-                value: result.cs,
-                value2: result.dPrimeM,
-                effectiveAt: args.effectiveAt,
-                activityIds: candidates.map((point) => point.activityId),
-                evidence: {
-                  method: 'CRITICAL_SPEED',
-                  windowDays: FITNESS_TIMELINE_WINDOWS_DAYS.CRITICAL_SPEED,
-                  sport,
-                  candidates,
-                },
-              }),
-            );
-          } else {
-            const reason =
-              'reason' in validation ? validation.reason : 'invalid';
-            this.logger.debug(
-              `[CS] Skipping out-of-range CS observation userId=${args.userId} sport=${sport} cs=${result.cs} dPrimeM=${result.dPrimeM ?? 'null'} reason=${reason}`,
-            );
-          }
+                acts90d: estimate.acts90d,
+                relRmse: estimate.relRmse,
+                r2: estimate.r2,
+                candidates: estimate.points,
+              },
+            }),
+          );
+        } else {
+          const reason = 'reason' in validation ? validation.reason : 'invalid';
+          this.logger.debug(
+            JSON.stringify({
+              event: 'cs_observation_rejected',
+              caller: 'paceModels',
+              sportType: sport,
+              reasonCode: reason,
+              cs: estimate.cs,
+              dPrimeM: estimate.dPrimeM,
+              acts90d: estimate.acts90d,
+              candidateCount: estimate.candidateCount,
+            }),
+          );
         }
+      } else if (csPeaks.length > 0) {
+        this.logger.debug(
+          JSON.stringify({
+            event: 'cs_estimation_skipped',
+            caller: 'paceModels',
+            sportType: sport,
+            reasonCode: estimate.reasonCode,
+            acts90d: estimate.acts90d,
+            candidateCount: estimate.candidateCount,
+            frontierCount: estimate.frontierCount,
+            spikeFilteredActivities: estimate.spikeFilteredActivities,
+            aerobicAnchorFilteredPoints: estimate.aerobicAnchorFilteredPoints,
+          }),
+        );
       }
       if (sport === SportType.RUN) {
         const best5k = thresholdBest.get(5000);

@@ -39,6 +39,101 @@ describe('window-analysis util', () => {
       expect(findBestDistanceWindowForTime(series, 30)).toBeNull();
     });
 
+    it('isolates pool-side rest plateaus (<=180s and >180s) and floating-point length accumulation in swim intervals', () => {
+      function buildLengthSeries(
+        blocks: Array<
+          | {
+              kind: 'swim';
+              lengths: number;
+              lengthSec: number;
+              lengthM?: number;
+            }
+          | { kind: 'rest'; seconds: number }
+        >,
+      ) {
+        const series: Array<{ tMs: number; dM: number }> = [];
+        let cursorMs = 0;
+        let prevEndMs: number | null = null;
+        let cumulativeM = 0;
+        for (const block of blocks) {
+          if (block.kind === 'rest') {
+            cursorMs += block.seconds * 1000;
+            continue;
+          }
+          const lenM = block.lengthM ?? 25;
+          const avgSpeed = lenM / block.lengthSec;
+          for (let i = 0; i < block.lengths; i++) {
+            const startMs = cursorMs;
+            const dist = avgSpeed * block.lengthSec;
+            if (
+              series.length === 0 ||
+              (prevEndMs !== null && startMs > prevEndMs)
+            ) {
+              series.push({ tMs: startMs, dM: cumulativeM });
+            }
+            cumulativeM += dist;
+            cursorMs += block.lengthSec * 1000;
+            series.push({ tMs: cursorMs, dM: cumulativeM });
+            prevEndMs = cursorMs;
+          }
+        }
+        return series;
+      }
+
+      // 1. 100m warmup (4x25m @ 20s) -> 60s rest -> 400m main set (16x25m @ 16s = 256s)
+      const withShortRest = buildLengthSeries([
+        { kind: 'swim', lengths: 4, lengthSec: 20 },
+        { kind: 'rest', seconds: 60 },
+        { kind: 'swim', lengths: 16, lengthSec: 16 },
+      ]);
+      const best400ShortRest = findBestTimeWindowForDistance(
+        withShortRest,
+        400,
+        180,
+      );
+      const best256sShortRest = findBestDistanceWindowForTime(
+        withShortRest,
+        256,
+        180,
+      );
+      expect(best400ShortRest?.value).toBeCloseTo(256, 6);
+      expect(best256sShortRest?.value).toBeCloseTo(400, 6);
+
+      // 2. 100m warmup -> 200s rest (>180s gap) -> 400m main set (16x25m @ 16s = 256s)
+      const withLongRest = buildLengthSeries([
+        { kind: 'swim', lengths: 4, lengthSec: 20 },
+        { kind: 'rest', seconds: 200 },
+        { kind: 'swim', lengths: 16, lengthSec: 16 },
+      ]);
+      const best400LongRest = findBestTimeWindowForDistance(
+        withLongRest,
+        400,
+        180,
+      );
+      const best256sLongRest = findBestDistanceWindowForTime(
+        withLongRest,
+        256,
+        180,
+      );
+      expect(best400LongRest?.value).toBeCloseTo(256, 6);
+      expect(best256sLongRest?.value).toBeCloseTo(400, 6);
+
+      // 3. 4x100m w/ 25s rest, non-exact float lengths (25 / 22) + 3rd rep sprint 60s
+      const fourBy100 = buildLengthSeries([
+        { kind: 'swim', lengths: 4, lengthSec: 22 },
+        { kind: 'rest', seconds: 25 },
+        { kind: 'swim', lengths: 4, lengthSec: 22 },
+        { kind: 'rest', seconds: 25 },
+        { kind: 'swim', lengths: 4, lengthSec: 15 },
+        { kind: 'rest', seconds: 25 },
+        { kind: 'swim', lengths: 4, lengthSec: 22 },
+      ]);
+      const best100Sprint = findBestTimeWindowForDistance(fourBy100, 100, 180);
+      const best60sSprint = findBestDistanceWindowForTime(fourBy100, 60, 180);
+      expect(best100Sprint?.value).toBeCloseTo(60, 6);
+      expect(best60sSprint?.value).toBeCloseTo(100, 6);
+    });
+
     it('finds the best value delta and returns window metadata', () => {
       const series = [
         { tMs: 0, v: 0 },
@@ -105,11 +200,12 @@ describe('window-analysis util', () => {
         { tMs: 90_000, value: 100 },
       ];
 
-      expect(computeMaxMeanValues(series, { oneMinute: 60, twoMinutes: 120 }))
-        .toEqual({
-          oneMinute: 225,
-          twoMinutes: undefined,
-        });
+      expect(
+        computeMaxMeanValues(series, { oneMinute: 60, twoMinutes: 120 }),
+      ).toEqual({
+        oneMinute: 225,
+        twoMinutes: undefined,
+      });
     });
 
     it('computes sampled max means with full and partial sample windows', () => {

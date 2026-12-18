@@ -13,11 +13,8 @@ export function findBestTimeForDistance(
   targetM: number,
 ): number | null {
   return (
-    findBestTimeWindowForDistance(
-      series,
-      targetM,
-      Number.POSITIVE_INFINITY,
-    )?.value ?? null
+    findBestTimeWindowForDistance(series, targetM, Number.POSITIVE_INFINITY)
+      ?.value ?? null
   );
 }
 
@@ -37,6 +34,7 @@ export function findBestTimeWindowForDistance(
   maxGapSeconds = 10,
 ): BestDistanceTimeWindow | null {
   if (!series || series.length < 2 || !(targetM > 0)) return null;
+  const DISTANCE_EPSILON_M = 1e-9;
   let best: BestDistanceTimeWindow | null = null;
   let left = 0;
   let segmentStart = 0;
@@ -48,17 +46,32 @@ export function findBestTimeWindowForDistance(
     }
     const endPoint = series[end];
     const targetStartDistance = endPoint.dM - targetM;
-    if (targetStartDistance < series[segmentStart].dM) continue;
+    if (targetStartDistance + DISTANCE_EPSILON_M < series[segmentStart].dM) {
+      continue;
+    }
     left = Math.max(left, segmentStart);
-    while (left + 1 < end && series[left + 1].dM <= targetStartDistance) {
+    while (
+      left + 1 < end &&
+      series[left + 1].dM <= targetStartDistance + DISTANCE_EPSILON_M
+    ) {
       left++;
     }
     const a = series[left];
     const b = series[left + 1];
     if (!a || !b || b.dM < a.dM || b.tMs <= a.tMs) continue;
+    if (
+      targetStartDistance < a.dM - DISTANCE_EPSILON_M ||
+      targetStartDistance > b.dM + DISTANCE_EPSILON_M
+    ) {
+      continue;
+    }
     const ratio =
-      b.dM === a.dM ? 0 : (targetStartDistance - a.dM) / (b.dM - a.dM);
-    if (ratio < 0 || ratio > 1) continue;
+      b.dM === a.dM
+        ? 0
+        : Math.max(
+            0,
+            Math.min(1, (targetStartDistance - a.dM) / (b.dM - a.dM)),
+          );
     const startMs = a.tMs + (b.tMs - a.tMs) * ratio;
     const durationSec = (endPoint.tMs - startMs) / 1000;
     if (!(durationSec > 0)) continue;
@@ -175,6 +188,7 @@ export function findBestDistanceWindowForTime(
   maxGapSeconds = 10,
 ): BestDistanceTimeWindow | null {
   if (!series || series.length < 2 || !(targetSeconds > 0)) return null;
+  const TIME_EPSILON_MS = 1e-6;
   const targetMs = targetSeconds * 1000;
   let best: BestDistanceTimeWindow | null = null;
   let left = 0;
@@ -187,14 +201,27 @@ export function findBestDistanceWindowForTime(
     }
     const endPoint = series[end];
     const targetStartMs = endPoint.tMs - targetMs;
-    if (targetStartMs < series[segmentStart].tMs) continue;
+    if (targetStartMs + TIME_EPSILON_MS < series[segmentStart].tMs) continue;
     left = Math.max(left, segmentStart);
-    while (left + 1 < end && series[left + 1].tMs <= targetStartMs) left++;
+    while (
+      left + 1 < end &&
+      series[left + 1].tMs <= targetStartMs + TIME_EPSILON_MS
+    ) {
+      left++;
+    }
     const a = series[left];
     const b = series[left + 1];
     if (!a || !b || b.tMs <= a.tMs || b.dM < a.dM) continue;
-    const ratio = (targetStartMs - a.tMs) / (b.tMs - a.tMs);
-    if (ratio < 0 || ratio > 1) continue;
+    if (
+      targetStartMs < a.tMs - TIME_EPSILON_MS ||
+      targetStartMs > b.tMs + TIME_EPSILON_MS
+    ) {
+      continue;
+    }
+    const ratio = Math.max(
+      0,
+      Math.min(1, (targetStartMs - a.tMs) / (b.tMs - a.tMs)),
+    );
     const startDistanceM = a.dM + (b.dM - a.dM) * ratio;
     const distanceM = endPoint.dM - startDistanceM;
     if (!(distanceM > 0)) continue;

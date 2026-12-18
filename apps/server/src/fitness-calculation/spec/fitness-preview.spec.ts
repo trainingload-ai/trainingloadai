@@ -1,5 +1,10 @@
-import { describe, it, expect } from '@jest/globals';
-import { UserFitnessMetricType } from '@prisma/client';
+import { describe, it, expect, jest } from '@jest/globals';
+import {
+  PeakType,
+  ScaleType,
+  SportType,
+  UserFitnessMetricType,
+} from '@prisma/client';
 import { FITNESS_METRICS, FITNESS_SPORTS } from '@shared/fitness-assessment';
 import { fitnessMethods } from '../fitness-methods';
 import { fitnessEvidenceTool } from '@/api/ai/core/tools/fitnessAssessment.tools';
@@ -8,6 +13,8 @@ import {
   type FitnessPreviewEvidence,
 } from '@/algorithm/fitness-preview';
 import { resolveCoachActiveSkill } from '@/api/ai/core/coach-skill-resolution';
+import { FitnessTimelineObservationService } from '@/analyze/fitness-timeline-observation.service';
+import { AnalyzeFitnessOrchestratorService } from '@/analyze/analyze-fitness-orchestrator.service';
 const empty = (): FitnessPreviewEvidence => ({
   performances: [],
   heartRatePeaks: [],
@@ -142,5 +149,165 @@ describe('fitness capability completeness and common preview recipes', () => {
       unit: 'bpm',
     });
     expect(r.dailyRecordCount).toBe(3);
+  });
+
+  it('converges all three CS callers (paceModels, recalculateUserCS, fitness-preview) to identical results', async () => {
+    const effectiveAt = new Date('2026-12-17T08:00:00.000Z');
+    const peakDataset = [
+      // Single strong workout dominates 5 TIME buckets + 1 DISTANCE bucket
+      {
+        activityId: 101,
+        scaleType: ScaleType.TIME,
+        scaleValue: 300,
+        value: 3.597,
+      },
+      {
+        activityId: 101,
+        scaleType: ScaleType.TIME,
+        scaleValue: 600,
+        value: 3.4,
+      },
+      {
+        activityId: 101,
+        scaleType: ScaleType.TIME,
+        scaleValue: 720,
+        value: 3.339,
+      },
+      {
+        activityId: 101,
+        scaleType: ScaleType.TIME,
+        scaleValue: 1200,
+        value: 3.129,
+      },
+      {
+        activityId: 101,
+        scaleType: ScaleType.TIME,
+        scaleValue: 1800,
+        value: 2.979,
+      },
+      // Two slower supporting runs in the 90d window
+      {
+        activityId: 102,
+        scaleType: ScaleType.DISTANCE,
+        scaleValue: 1000,
+        value: 2.6,
+      },
+      {
+        activityId: 103,
+        scaleType: ScaleType.DISTANCE,
+        scaleValue: 1000,
+        value: 2.5,
+      },
+    ];
+
+    // 1. FitnessTimelineObservationService.paceModels
+    const timelineService = new FitnessTimelineObservationService(
+      {
+        activityPeakMetric: {
+          findMany: jest.fn(async () =>
+            peakDataset.map((row) => ({
+              ...row,
+              sport: SportType.RUN,
+              type: PeakType.pace,
+              activity: {
+                sportType: SportType.RUN,
+                sportDefinitionCode: 'RUNNING',
+                startTime: new Date('2026-12-10T08:00:00.000Z'),
+                activitySources: [],
+              },
+            })),
+          ),
+          findFirst: jest.fn(async () => null),
+        },
+        activityLthrObservation: { findMany: jest.fn(async () => []) },
+        activity: { findMany: jest.fn(async () => []) },
+      } as never,
+      {
+        listVersions: jest.fn(async () => []),
+        resolveFromVersionsOrDefault: jest.fn(() => ({
+          defaultVdotSource: 'FACTOR',
+          vo2maxCorrectionFactor: 1,
+        })),
+      } as never,
+    );
+    const prepared = await timelineService.prepare(
+      'user-conv',
+      [101, 102, 103],
+    );
+    const obs = await timelineService.calculate({
+      userId: 'user-conv',
+      effectiveAt,
+      eligibleActivityIds: [101, 102, 103],
+      profile: {},
+      currentMaxHr: null,
+      currentRestingHr: null,
+      prepared,
+    });
+    const timelineCs = obs.find(
+      (o) => o.metric === 'CS' && o.sport === SportType.RUN,
+    );
+
+    // 2. AnalyzeFitnessOrchestratorService.recalculateUserCS
+    const upsertFitnessMetric = jest.fn(async () => undefined);
+    const orchestrator = new AnalyzeFitnessOrchestratorService(
+      {
+        activityPeakMetric: {
+          findMany: jest.fn(async () => peakDataset),
+        },
+      } as never,
+      { upsertFitnessMetric } as never,
+      {} as never,
+      {} as never,
+    );
+    await orchestrator.recalculateUserCS(
+      'user-conv',
+      SportType.RUN,
+      effectiveAt,
+    );
+
+    // 3. calculateFitnessPreview('DISTANCE_TIME', ...)
+    const previewEvidence = empty();
+    previewEvidence.performances = peakDataset
+      .filter((r) => r.scaleType === ScaleType.DISTANCE)
+      .map((r) => ({
+        activityHashId: String(r.activityId),
+        distanceM: r.scaleValue,
+        speedMps: r.value,
+      }));
+    previewEvidence.timePerformances = peakDataset
+      .filter((r) => r.scaleType === ScaleType.TIME)
+      .map((r) => ({
+        activityHashId: String(r.activityId),
+        seconds: r.scaleValue,
+        speedMps: r.value,
+      }));
+    const preview = calculateFitnessPreview(
+      'DISTANCE_TIME',
+      previewEvidence,
+      'RUN',
+      effectiveAt.toISOString(),
+    );
+
+    expect(timelineCs).toBeDefined();
+    expect(upsertFitnessMetric).toHaveBeenCalledTimes(1);
+    const [, , orchestratorCs, , orchestratorDPrime] = upsertFitnessMetric.mock
+      .calls[0] as [string, string, number, SportType, number];
+
+    expect(timelineCs!.value).toBeCloseTo(orchestratorCs, 10);
+    expect(timelineCs!.value2).toBeCloseTo(orchestratorDPrime, 10);
+    expect(preview.candidates).toEqual([
+      {
+        metric: 'CS',
+        value: Math.round(timelineCs!.value * 100) / 100,
+        unit: 'm/s',
+      },
+    ]);
+    expect(preview.observations).toEqual([
+      {
+        metric: 'dPrime',
+        value: Math.round(timelineCs!.value2! * 100) / 100,
+        unit: 'm',
+      },
+    ]);
   });
 });

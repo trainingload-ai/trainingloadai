@@ -1088,6 +1088,7 @@ export class SensorDataService implements OnModuleDestroy {
       const rows = await this.executeQuery(sql);
       // 将每个 length 的结束时间与累计距离计算出来
       let cumulativeDistance = 0;
+      let prevEndMs: number | null = null;
       const result: Array<{ time: string; distance: string }> = [];
       for (const r of rows || []) {
         const startTimeStr = r?.[0] ?? duckField(r, 'startTime');
@@ -1095,21 +1096,41 @@ export class SensorDataService implements OnModuleDestroy {
         const avgSpeed = r?.[2] ?? duckField(r, 'avgSpeed');
         if (startTimeStr == null || elapsedS == null) continue;
         const startMs = new Date(String(startTimeStr)).getTime();
-        if (!isFinite(startMs)) continue;
+        const elapsedNum = Number(elapsedS);
+        if (!isFinite(startMs) || !isFinite(elapsedNum) || elapsedNum <= 0) {
+          continue;
+        }
         const dist =
-          avgSpeed != null &&
-          isFinite(Number(avgSpeed)) &&
-          isFinite(Number(elapsedS))
-            ? Number(avgSpeed) * Number(elapsedS)
+          avgSpeed != null && isFinite(Number(avgSpeed))
+            ? Number(avgSpeed) * elapsedNum
             : 0;
         if (dist <= 0) continue;
 
+        const endMs = startMs + elapsedNum * 1000;
+        // Skip non-monotonic overlapping records that would break chronological order.
+        if (prevEndMs !== null && endMs <= prevEndMs) {
+          continue;
+        }
+
+        // Insert a start/resume anchor before the first valid length and after any
+        // pool-side rest or pause (startMs > prevEndMs) so the resumed length's
+        // distance is preserved and rest time is not folded into the resumed lap.
+        if (
+          result.length === 0 ||
+          (prevEndMs !== null && startMs > prevEndMs)
+        ) {
+          result.push({
+            time: new Date(startMs).toISOString(),
+            distance: String(cumulativeDistance),
+          });
+        }
+
         cumulativeDistance += dist;
-        const endMs = startMs + Number(elapsedS) * 1000;
         result.push({
           time: new Date(endMs).toISOString(),
           distance: String(cumulativeDistance),
         });
+        prevEndMs = endMs;
       }
       return result;
     } catch (error) {
