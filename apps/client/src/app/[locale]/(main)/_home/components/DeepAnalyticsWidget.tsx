@@ -841,7 +841,7 @@ function PowerCurveWidget({
       onRetry={() => void refetch()}
       hasLoadedOnce={chartData.length > 0}
       isEmpty={!isLoading && rawChartData.length === 0}
-      containerHeightClassName="min-h-[288px]"
+      containerHeightClassName="h-full min-h-[288px]"
     >
       <PureCurveProfileChart
         density="page"
@@ -1143,7 +1143,7 @@ function PaceCurveWidget({
       onRetry={() => void refetch()}
       hasLoadedOnce={chartData.length > 0}
       isEmpty={!isLoading && rawChartData.length === 0}
-      containerHeightClassName="min-h-[288px]"
+      containerHeightClassName="h-full min-h-[288px]"
     >
       <PureCurveProfileChart
         density="page"
@@ -1286,7 +1286,7 @@ function HeartRateCurveWidget({
       onRetry={() => void refetch()}
       hasLoadedOnce={chartData.length > 0}
       isEmpty={!isLoading && rawChartData.length === 0}
-      containerHeightClassName="min-h-[288px]"
+      containerHeightClassName="h-full min-h-[288px]"
     >
       <PureCurveProfileChart
         density="page"

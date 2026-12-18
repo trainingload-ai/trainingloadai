@@ -5319,7 +5319,23 @@
       "currentMeasured": "Attuale",
       "marathonShort": "Maratona",
       "prFasterDelta": "↑ -{delta}",
-      "prSlowerDelta": "↓ +{delta}"
+      "prSlowerDelta": "↓ +{delta}",
+      "badgeExplanationAria": "Mostra spiegazione del livello di potenza e del profilo ciclista",
+      "badgeExplanationSubtitle": "Basato sulle tue 4 dimensioni recenti di rapporto peso/potenza",
+      "badgeBasisTitle": "Base della valutazione",
+      "badgeBasisBalanced": "I tuoi 4 valori in W/kg sono ben bilanciati sul livello «{overallTier}». {strongDim} ({strongWkg} W/kg) è leggermente avanti e {weakDim} ({weakWkg} W/kg) poco dietro, senza divari marcati.",
+      "badgeBasisSpecialized": "La media delle 4 dimensioni W/kg ti colloca sul livello «{overallTier}». {strongDim} ({strongWkg} W/kg) emerge come punto di forza rispetto a {weakDim} ({weakWkg} W/kg), indicando un profilo {riderType}.",
+      "badgeBasisPartial": "In base ai tuoi dati W/kg attuali, il livello complessivo è «{overallTier}». Registra sforzi su più durate per sbloccare il profilo ciclista.",
+      "badgeStrongestLabel": "Punto di forza",
+      "badgeWeakestLabel": "Margine di crescita",
+      "badgeAdviceTitle": "Caratteristiche e focus allenamento",
+      "riderTypeDetails": {
+        "allRounder": "Volata, scatto anaerobico, salita e resistenza sono ben equilibrati, permettendoti di affrontare qualsiasi percorso. In vista di una gara chiave puoi affinare un’arma specifica per fare la differenza nei tratti decisivi.",
+        "sprinter": "La tua esplosività breve brilla negli arrivi in volata, nei rilanci in uscita di curva e negli strappi brevi. Mantieni questa brillantezza costruendo base aerobica e soglia per arrivare fresco allo sprint finale.",
+        "anaerobic": "Dai il meglio negli strappi intensi da ~1 minuto, nei saliscendi e negli attacchi ripetuti che spezzano il ritmo. Continua ad allenare la ripetibilità degli sforzi e rinforza la base aerobica per recuperare più in fretta.",
+        "climber": "La tua potenza sui 5 minuti in salita e il VO2max spiccano sulle pendenze ripide e nelle salite selettive. Abbinare ritmo medio e intervalli lunghi in soglia a qualche breve sprint ti renderà più solido su salite lunghe e finali.",
+        "timeTrialist": "La tua capacità di spingere in modo costante e prolungato è molto solida, ideale per salite lunghe, vento contrario e granfondo. Inserire intervalli intensi di 1–5 minuti ti aiuterà a rispondere agli scatti improvvisi del gruppo."
+      }
     }
   },
   "PlanActivationDialog": {

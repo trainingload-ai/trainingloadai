@@ -192,7 +192,35 @@ describe("PowerProfileWidget", () => {
     // Switching back to Chart hides table and restores chart
     fireEvent.click(chartBtn);
     expect(screen.queryByTestId("power-profile-reference-table")).toBeNull();
-    expect(screen.getByTestId("power-profile-band-chart")).toBeInTheDocument();
+    const chartEl = screen.getByTestId("power-profile-band-chart");
+    const xAxisEl = screen.getByTestId("power-profile-x-axis");
+    expect(chartEl).toBeInTheDocument();
+    expect(xAxisEl).toBeInTheDocument();
+    // X-axis dimension labels sit below the stepped band chart
+    expect(
+      chartEl.compareDocumentPosition(xAxisEl) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+
+    // Clicking the green tier/archetype badge opens the plain-language explanation popover
+    const badgeBtn = screen.getByTestId("power-profile-badge");
+    expect(badgeBtn.tagName).toBe("BUTTON");
+    expect(screen.queryByTestId("power-profile-badge-popover")).toBeNull();
+    fireEvent.click(badgeBtn);
+    const popover = screen.getByTestId("power-profile-badge-popover");
+    expect(popover).toBeInTheDocument();
+    expect(popover).toHaveTextContent(
+      zhMessages.V2HomePage.deepAnalytics.badgeBasisTitle,
+    );
+    expect(popover).toHaveTextContent(
+      zhMessages.V2HomePage.deepAnalytics.badgeAdviceTitle,
+    );
+
+    // Table view integrates current athlete row directly inside table with green brand-soft styling
+    fireEvent.click(tableBtn);
+    const currentRow = screen.getByTestId("power-profile-current-row");
+    expect(currentRow).toHaveClass("bg-brand-soft");
+    expect(currentRow).toHaveTextContent("当前实测");
+    expect(currentRow).toHaveTextContent("1020W");
   });
 
   it("gracefully falls back to watts with weight setup prompt when user weight is missing", () => {

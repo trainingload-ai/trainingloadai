@@ -5318,7 +5318,23 @@
       "currentMeasured": "実測値",
       "marathonShort": "フル",
       "prFasterDelta": "↑ -{delta}",
-      "prSlowerDelta": "↓ +{delta}"
+      "prSlowerDelta": "↓ +{delta}",
+      "badgeExplanationAria": "パワーレベルと脚質タイプの解説を表示",
+      "badgeExplanationSubtitle": "直近の4つのパワーウェイトレシオ指標から総合評価",
+      "badgeBasisTitle": "判定の根拠",
+      "badgeBasisBalanced": "4項目のW/kgバランスが良く、総合「{overallTier}」レベルです。{strongDim}（{strongWkg} W/kg）がやや強み、{weakDim}（{weakWkg} W/kg）がやや控えめですが大きな偏りはありません。",
+      "badgeBasisSpecialized": "4項目のW/kg平均から総合「{overallTier}」レベルと判定されました。{strongDim}（{strongWkg} W/kg）が特に秀でており、{weakDim}（{weakWkg} W/kg）が相対的な課題のため{riderType}傾向です。",
+      "badgeBasisPartial": "現在のW/kgデータから総合「{overallTier}」レベルと判定しています。他の時間域のライドが揃うと脚質タイプも判定されます。",
+      "badgeStrongestLabel": "強み",
+      "badgeWeakestLabel": "伸びしろ",
+      "badgeAdviceTitle": "特徴とトレーニングの方向性",
+      "riderTypeDetails": {
+        "allRounder": "スプリント・無酸素・登坂・持久力のバランスが良く、どんなコースでも安定して走れます。次の目標レースに合わせて1つの武器を重点強化すると、勝負所でさらに強さを発揮できます。",
+        "sprinter": "瞬発的な爆発力が大きな武器で、ゴールスプリントやコーナー立ち上がりで威力を発揮します。短時間のキレを保ちつつ有酸素ベースと閾値持久力を高めると、終盤まで脚を残して勝負できます。",
+        "anaerobic": "1分前後の激しいアタックや短いアップダウンの連続に強く、展開を揺さぶるのが得意です。高強度の反復能力を磨きながら有酸素の土台を厚くすると、仕掛けた後の回復がさらに速くなります。",
+        "climber": "5分間の高強度ヒルクライムとVO2maxが際立っており、急勾配や勝負所の登りで優位に立てます。テンポ走や長めの閾値インターバルに軽いスプリントを組み合わせると、長い峠からゴールまでより安定します。",
+        "timeTrialist": "一定ペースで力強く踏み続ける持続力が強みで、長い登りや向かい風、ロングライドに適しています。1〜5分の高強度インターバルを少し取り入れると、集団の急なペースアップにも対応しやすくなります。"
+      }
     }
   },
   "V2PlanPage": {

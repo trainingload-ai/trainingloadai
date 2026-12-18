@@ -20,8 +20,12 @@ import {
   SmoothChartFrame,
   useRetainedData,
 } from "@/components/charts/ChartSkeleton";
-import { useChartPalette } from "@/hooks/useChartPalette";
-import { PureZoneDistributionList } from "@/components/metric-cards/PureZoneDistributionList";
+import {
+  PureZoneDistributionList,
+  computeZonePolarization,
+  type ZonePolarizationBreakdown,
+} from "@/components/metric-cards/PureZoneDistributionList";
+export { computeZonePolarization, type ZonePolarizationBreakdown };
 import { palette as tokenPalette } from "@trainingloadai/design-tokens/colors";
 import { cn } from "@/lib/utils";
 
@@ -61,83 +65,6 @@ export function buildSportZonesTimeRange(
     mode: "range",
     startDate: end.subtract(days - 1, "day").startOf("day").toISOString(),
     endDate: end.toISOString(),
-  };
-}
-
-export interface ZonePolarizationBreakdown {
-  lowPct: number;
-  midPct: number;
-  highPct: number;
-  lowWidth: number;
-  midWidth: number;
-  highWidth: number;
-  lowZoneTag: string;
-  midZoneTag: string;
-  highZoneTag: string;
-}
-
-/**
- * Compute 3-band intensity polarization (Low / Moderate / High) when there are
- * at least 3 zones and positive accumulated duration.
- */
-export function computeZonePolarization(
-  rows: ReadonlyArray<{ durationSec: number }>,
-): ZonePolarizationBreakdown | null {
-  if (rows.length < 3) return null;
-  const safeDurations = rows.map((r) =>
-    Number.isFinite(r.durationSec) && r.durationSec > 0 ? r.durationSec : 0,
-  );
-  const totalSec = safeDurations.reduce((sum, d) => sum + d, 0);
-  if (totalSec <= 0) return null;
-
-  let lowSec: number;
-  let midSec: number;
-  let highSec: number;
-  let lowZoneTag: string;
-  let midZoneTag: string;
-  let highZoneTag: string;
-
-  if (rows.length === 3) {
-    lowSec = safeDurations[0]!;
-    midSec = safeDurations[1]!;
-    highSec = safeDurations[2]!;
-    lowZoneTag = "Z1";
-    midZoneTag = "Z2";
-    highZoneTag = "Z3";
-  } else {
-    lowSec = safeDurations[0]! + safeDurations[1]!;
-    midSec = safeDurations[2]!;
-    highSec = safeDurations.slice(3).reduce((sum, d) => sum + d, 0);
-    lowZoneTag = "Z1–Z2";
-    midZoneTag = "Z3";
-    highZoneTag = rows.length > 5 ? "Z4+" : "Z4–Z5";
-  }
-
-  const raw = [
-    (lowSec / totalSec) * 100,
-    (midSec / totalSec) * 100,
-    (highSec / totalSec) * 100,
-  ];
-  // Largest-remainder rounding so displayed integers always sum to 100.
-  const floors = raw.map((v) => Math.floor(v));
-  let remainder = 100 - floors.reduce((s, v) => s + v, 0);
-  const order = raw
-    .map((v, idx) => ({ idx, frac: v - floors[idx]! }))
-    .sort((a, b) => b.frac - a.frac);
-  for (let i = 0; i < remainder; i++) {
-    floors[order[i % order.length]!.idx]! += 1;
-  }
-
-  return {
-    lowPct: floors[0]!,
-    midPct: floors[1]!,
-    highPct: floors[2]!,
-    lowWidth: raw[0]!,
-    midWidth: raw[1]!,
-    highWidth: raw[2]!,
-    lowZoneTag,
-    midZoneTag,
-    highZoneTag,
   };
 }
 
@@ -349,7 +276,6 @@ export function SportZonesWidget({
   const tAnalytics = useTranslations("V2HomePage.deepAnalytics");
   const tError = useTranslations("ErrorBoundary");
   const { systemUnit } = useStore();
-  const { progressColors } = useChartPalette();
   const [range, setRange] = useState<SportZonesRangeId>("7d");
 
   const meta = useMemo(
@@ -566,13 +492,6 @@ export function SportZonesWidget({
       : rows;
   const isInitialLoading = isLoading && displayRows.length === 0;
   const isRefetching = isFetching && displayRows.length > 0;
-  const polarization = useMemo(
-    () => computeZonePolarization(displayRows),
-    [displayRows],
-  );
-  const lowColor = progressColors?.fitness?.fill ?? tokenPalette["sky-400"];
-  const midColor = progressColors?.warning?.fill ?? tokenPalette["amber-500"];
-  const highColor = progressColors?.danger?.fill ?? tokenPalette["red-500"];
 
   const translateOrFallback = (
     key: string,
@@ -584,7 +503,7 @@ export function SportZonesWidget({
   };
 
   return (
-    <article className="flex min-h-[288px] flex-col overflow-hidden rounded-card bg-card shadow-card">
+    <article className="flex h-full min-h-[288px] flex-col overflow-hidden rounded-card bg-card shadow-card">
       {/* Card Header */}
       <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 p-2">
         <span className="min-w-0 truncate text-xs font-semibold text-foreground sm:text-sm">
@@ -661,94 +580,6 @@ export function SportZonesWidget({
           )
         }
       >
-        {polarization ? (
-          <div
-            data-testid="zone-polarization-strip"
-            className="shrink-0 px-3 pb-2"
-          >
-            <div
-              role="img"
-              aria-label={`${translateOrFallback("zonePolarizationLabel", "强度极化分布", "Intensity Polarization")}: ${polarization.lowZoneTag} ${polarization.lowPct}%, ${polarization.midZoneTag} ${polarization.midPct}%, ${polarization.highZoneTag} ${polarization.highPct}%`}
-              className="flex h-2 w-full overflow-hidden rounded-full bg-track"
-            >
-              {polarization.lowWidth > 0 ? (
-                <span
-                  data-polarization-band="low"
-                  className="h-full transition-all duration-200"
-                  style={{
-                    width: `${polarization.lowWidth}%`,
-                    backgroundColor: lowColor,
-                  }}
-                />
-              ) : null}
-              {polarization.midWidth > 0 ? (
-                <span
-                  data-polarization-band="mid"
-                  className="h-full transition-all duration-200"
-                  style={{
-                    width: `${polarization.midWidth}%`,
-                    backgroundColor: midColor,
-                  }}
-                />
-              ) : null}
-              {polarization.highWidth > 0 ? (
-                <span
-                  data-polarization-band="high"
-                  className="h-full transition-all duration-200"
-                  style={{
-                    width: `${polarization.highWidth}%`,
-                    backgroundColor: highColor,
-                  }}
-                />
-              ) : null}
-            </div>
-            <div className="mt-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-caption tabular-nums">
-              <div className="flex items-center gap-1">
-                <span
-                  aria-hidden="true"
-                  className="inline-block h-2 w-2 shrink-0 rounded-full"
-                  style={{ backgroundColor: lowColor }}
-                />
-                <span className="text-muted-foreground">
-                  {translateOrFallback("zoneIntensityLow", "低强度", "Low")}{" "}
-                  {polarization.lowZoneTag}
-                </span>
-                <span className="font-semibold text-foreground">
-                  {polarization.lowPct}%
-                </span>
-              </div>
-              <div className="flex items-center gap-1">
-                <span
-                  aria-hidden="true"
-                  className="inline-block h-2 w-2 shrink-0 rounded-full"
-                  style={{ backgroundColor: midColor }}
-                />
-                <span className="text-muted-foreground">
-                  {translateOrFallback("zoneIntensityMid", "中强度", "Moderate")}{" "}
-                  {polarization.midZoneTag}
-                </span>
-                <span className="font-semibold text-foreground">
-                  {polarization.midPct}%
-                </span>
-              </div>
-              <div className="flex items-center gap-1">
-                <span
-                  aria-hidden="true"
-                  className="inline-block h-2 w-2 shrink-0 rounded-full"
-                  style={{ backgroundColor: highColor }}
-                />
-                <span className="text-muted-foreground">
-                  {translateOrFallback("zoneIntensityHigh", "高强度", "High")}{" "}
-                  {polarization.highZoneTag}
-                </span>
-                <span className="font-semibold text-foreground">
-                  {polarization.highPct}%
-                </span>
-              </div>
-            </div>
-          </div>
-        ) : null}
-
         <PureZoneDistributionList
           mode="distribution"
           density="page"
@@ -760,6 +591,16 @@ export function SportZonesWidget({
             durationSec: row.durationSec,
             percent: row.percent,
           }))}
+          polarizationLabels={{
+            title: translateOrFallback(
+              "zonePolarizationLabel",
+              "强度极化分布",
+              "Intensity Polarization",
+            ),
+            low: translateOrFallback("zoneIntensityLow", "低强度", "Low"),
+            mid: translateOrFallback("zoneIntensityMid", "中强度", "Moderate"),
+            high: translateOrFallback("zoneIntensityHigh", "高强度", "High"),
+          }}
           labels={{
             zone: translateOrFallback("zoneColumn", "区间", "Zone"),
             distribution: translateOrFallback(

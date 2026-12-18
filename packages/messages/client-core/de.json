@@ -5319,7 +5319,23 @@
       "currentMeasured": "Aktuell",
       "marathonShort": "M",
       "prFasterDelta": "↑ -{delta}",
-      "prSlowerDelta": "↓ +{delta}"
+      "prSlowerDelta": "↓ +{delta}",
+      "badgeExplanationAria": "Erklärung zu Leistungsstufe und Fahrertyp anzeigen",
+      "badgeExplanationSubtitle": "Basierend auf deinen 4 Watt/kg-Leistungsbereichen",
+      "badgeBasisTitle": "Bewertungsgrundlage",
+      "badgeBasisBalanced": "Deine 4 Watt/kg-Werte sind ausgewogen auf dem Niveau „{overallTier}“. {strongDim} ({strongWkg} W/kg) liegt leicht vorn, {weakDim} ({weakWkg} W/kg) etwas dahinter – ohne große Lücke.",
+      "badgeBasisSpecialized": "Im Durchschnitt der 4 Watt/kg-Bereiche liegst du auf dem Niveau „{overallTier}“. {strongDim} ({strongWkg} W/kg) sticht besonders hervor, während {weakDim} ({weakWkg} W/kg) zurückliegt – typisch für {riderType}.",
+      "badgeBasisPartial": "Anhand deiner aktuellen Watt/kg-Daten liegt dein Gesamtniveau bei „{overallTier}“. Weitere Belastungsdauern schalten die Fahrertyp-Einordnung frei.",
+      "badgeStrongestLabel": "Stärke",
+      "badgeWeakestLabel": "Potenzial",
+      "badgeAdviceTitle": "Stärken & Trainingsfokus",
+      "riderTypeDetails": {
+        "allRounder": "Sprint, anaerobe Härte, Bergleistung und Ausdauer sind bei dir sehr ausgeglichen, sodass du auf jedem Terrain sicher fährst. Vor einem Zielrennen kannst du gezielt eine Stärke schärfen, um in Schlüsselmomenten den Unterschied zu machen.",
+        "sprinter": "Deine explosive Antrittskraft glänzt bei Zielsprints, Kurvenausgängen und kurzen Attacken. Halte diese Spritzigkeit hoch und baue gleichzeitig Grundlagenausdauer und Schwelle aus, damit du frisch ins Finale kommst.",
+        "anaerobic": "Bei harten 1-Minuten-Antritten, welligen Stichen und wiederholten Attacken bist du stark und setzt andere unter Druck. Trainiere weiter wiederholte Spitzen und stärke deine aerobe Basis, um dich dazwischen schneller zu erholen.",
+        "climber": "Deine 5-Minuten-Berg- und VO2max-Leistung ragt heraus – perfekt für steile Anstiege und harte Tempoverschärfungen. Tempo- und längere Schwellenintervalle plus etwas Sprinttraining machen dich an langen Bergen und im Ziel noch stärker.",
+        "timeTrialist": "Deine gleichmäßige Dauerleistung ist sehr stark – ideal für lange Anstiege, Gegenwind und Langstrecken. Ergänze ab und zu 1–5-Minuten-Intervalle, um bei plötzlichen Tempoerhöhungen leichter dranzubleiben."
+      }
     }
   },
   "PlanActivationDialog": {

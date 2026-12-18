@@ -5412,7 +5412,23 @@
       "currentMeasured": "目前實測",
       "marathonShort": "全馬",
       "prFasterDelta": "↑ 快 {delta}",
-      "prSlowerDelta": "↓ 慢 {delta}"
+      "prSlowerDelta": "↓ 慢 {delta}",
+      "badgeExplanationAria": "查看能力等級與車手類型說明",
+      "badgeExplanationSubtitle": "依據你近期的 4 項功體比表現綜合評定",
+      "badgeBasisTitle": "判定依據",
+      "badgeBasisBalanced": "你的 4 項功體比表現整體相當均衡，綜合位於「{overallTier}」檔位；其中 {strongDim}（{strongWkg} W/kg）略佔優勢，{weakDim}（{weakWkg} W/kg）相對偏弱，但各維度差距不大。",
+      "badgeBasisSpecialized": "綜合 4 項功體比平均表現，你目前位於「{overallTier}」檔位；其中 {strongDim}（{strongWkg} W/kg）最為突出，{weakDim}（{weakWkg} W/kg）相對是短板，因此更偏向{riderType}。",
+      "badgeBasisPartial": "依據目前已有功體比數據，綜合評定為「{overallTier}」檔位；累積更多不同時長的騎行紀錄後可進一步識別車手類型。",
+      "badgeStrongestLabel": "相對優勢",
+      "badgeWeakestLabel": "提升空間",
+      "badgeAdviceTitle": "特點與訓練方向",
+      "riderTypeDetails": {
+        "allRounder": "你的爆發力、無氧、爬坡與耐力分布非常均衡，沒有明顯短板，各類路線都能從容應對。可依接下來的目標賽事階段性強化一項專長，把均衡實力轉化為關鍵路段的勝勢。",
+        "sprinter": "你的瞬間爆發力非常出色，在終點衝刺、出彎加速與短坡提速時特別具威脅。維持短時爆發力的同時，建議多安排有氧耐力與閾值訓練，讓你帶著充沛體力撐到最後衝刺。",
+        "anaerobic": "你在約 1 分鐘全力拉扯、起伏短坡與反覆進攻中表現亮眼，很擅長打亂對手節奏。建議持續鞏固高強度重複加速能力，同時打好有氧基礎，讓每次全力輸出後恢復更快。",
+        "climber": "你的 5 分鐘高強度爬坡與最大攝氧能力最出色，在中短距離陡坡與拉扯路段特別吃香。接下來可多安排節奏騎行與長間歇拉高持續閾值，再補一點短時衝刺，長坡與終點都會更穩。",
+        "timeTrialist": "你的長距離巡航與穩定高輸出能力相當紮實，擅長長坡勻速推進、頂風領騎與耐力賽。平時可適度加入 1–5 分鐘高強度間歇，讓你在集團突然提速或短坡進攻時更容易咬住節奏。"
+      }
     }
   },
   "V2PlanPage": {

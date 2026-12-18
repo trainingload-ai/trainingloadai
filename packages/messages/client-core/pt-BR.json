@@ -5319,7 +5319,23 @@
       "currentMeasured": "Atual",
       "marathonShort": "Maratona",
       "prFasterDelta": "↑ -{delta}",
-      "prSlowerDelta": "↓ +{delta}"
+      "prSlowerDelta": "↓ +{delta}",
+      "badgeExplanationAria": "Ver explicação do nível de potência e tipo de ciclista",
+      "badgeExplanationSubtitle": "Com base nas suas 4 dimensões recentes de potência por peso",
+      "badgeBasisTitle": "Base da classificação",
+      "badgeBasisBalanced": "Seus 4 valores de W/kg estão bem equilibrados no nível «{overallTier}». {strongDim} ({strongWkg} W/kg) se destaca levemente e {weakDim} ({weakWkg} W/kg) fica um pouco abaixo, sem grande diferença.",
+      "badgeBasisSpecialized": "Na média das 4 dimensões de W/kg, você está no nível «{overallTier}». {strongDim} ({strongWkg} W/kg) é seu maior destaque enquanto {weakDim} ({weakWkg} W/kg) fica atrás, indicando perfil {riderType}.",
+      "badgeBasisPartial": "Com seus dados atuais de W/kg, seu nível geral é «{overallTier}». Registre esforços em mais durações para identificar seu tipo de ciclista.",
+      "badgeStrongestLabel": "Ponto forte",
+      "badgeWeakestLabel": "Espaço para evoluir",
+      "badgeAdviceTitle": "Pontos fortes e foco de treino",
+      "riderTypeDetails": {
+        "allRounder": "Seu sprint, potência anaeróbia, subida e resistência são bem equilibrados, sem pontos fracos evidentes em nenhum terreno. Antes de uma prova-alvo, lapidar uma característica específica transforma esse equilíbrio em vantagem decisiva.",
+        "sprinter": "Sua explosão curta brilha em chegadas de sprint, retomadas de curva e acelerações rápidas. Mantenha essa potência viva enquanto fortalece a base aeróbia e o limiar para chegar inteiro ao sprint final.",
+        "anaerobic": "Você se destaca em ataques fortes de ~1 minuto, subidas curtas e acelerações repetidas que quebram o ritmo do pelotão. Continue treinando esforços repetíveis e reforce a base aeróbia para recuperar mais rápido entre ataques.",
+        "climber": "Sua potência de 5 minutos em subida e VO2max se destacam em trechos íngremes e seletivos. Combinar ritmo forte e intervalos longos de limiar com um pouco de sprint deixará você ainda mais sólido em subidas longas e chegadas.",
+        "timeTrialist": "Sua capacidade de manter alta potência constante por longos períodos é muito sólida — ideal para subidas longas, vento contra e provas de resistência. Incluir intervalos intensos de 1 a 5 minutos ajudará a acompanhar acelerações bruscas do grupo."
+      }
     }
   },
   "PlanActivationDialog": {

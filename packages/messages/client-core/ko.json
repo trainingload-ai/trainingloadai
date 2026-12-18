@@ -5318,7 +5318,23 @@
       "currentMeasured": "현재 측정",
       "marathonShort": "풀코스",
       "prFasterDelta": "↑ -{delta}",
-      "prSlowerDelta": "↓ +{delta}"
+      "prSlowerDelta": "↓ +{delta}",
+      "badgeExplanationAria": "파워 등급 및 라이더 유형 설명 보기",
+      "badgeExplanationSubtitle": "최근 4가지 체중당 파워(W/kg) 지표 기반 종합 평가",
+      "badgeBasisTitle": "판정 근거",
+      "badgeBasisBalanced": "4개 W/kg 지표가 고르게 분포되어 종합 「{overallTier}」 등급입니다. {strongDim}({strongWkg} W/kg)이 약간 앞서고 {weakDim}({weakWkg} W/kg)이 조금 낮지만 큰 편차는 없습니다.",
+      "badgeBasisSpecialized": "4개 W/kg 지표 평균으로 종합 「{overallTier}」 등급에 해당합니다. {strongDim}({strongWkg} W/kg)이 가장 돋보이고 {weakDim}({weakWkg} W/kg)이 상대적으로 약해 {riderType} 성향으로 분류됩니다.",
+      "badgeBasisPartial": "현재 W/kg 데이터를 기준으로 종합 「{overallTier}」 등급입니다. 더 다양한 지속시간 기록이 쌓이면 라이더 유형까지 분석됩니다.",
+      "badgeStrongestLabel": "강점",
+      "badgeWeakestLabel": "보완 포인트",
+      "badgeAdviceTitle": "특징 및 훈련 방향",
+      "riderTypeDetails": {
+        "allRounder": "스프린트·무산소·업힐·지구력이 고르게 균형 잡혀 어떤 코스에서도 안정적으로 달릴 수 있습니다. 목표 대회에 맞춰 한 가지 무기를 집중 강화하면 결정적 구간에서 우위를 만들 수 있습니다.",
+        "sprinter": "순간 폭발력이 뛰어나 피니시 스프린트, 코너 가속, 짧은 언덕 치고 나가기에 강합니다. 폭발력을 유지하면서 유산소 지구력과 역치 훈련을 늘리면 마지막 스프린트까지 체력을 아낄 수 있습니다.",
+        "anaerobic": "1분 안팎의 강한 어택, 짧은 오르막, 반복적인 페이스 흔들기에 강점이 있습니다. 고강도 반복 가속 능력을 다지면서 유산소 기초를 탄탄히 하면 어택 후 회복이 훨씬 빨라집니다.",
+        "climber": "5분 고강도 업힐과 최대산소섭취량(VO2max)이 가장 돋보여 가파른 오르막과 승부처에서 유리합니다. 템포 라이딩과 긴 역치 인터벌에 짧은 스프린트를 곁들이면 긴 업힐과 피니시 모두 안정됩니다.",
+        "timeTrialist": "장거리에서 꾸준하고 높은 출력을 유지하는 능력이 탄탄해 긴 오르막, 맞바람 선두 주행, 지구력 레이스에 강합니다. 1~5분 고강도 인터벌을 조금 더하면 펠로톤의 갑작스러운 가속에도 쉽게 따라붙을 수 있습니다."
+      }
     }
   },
   "PlanActivationDialog": {

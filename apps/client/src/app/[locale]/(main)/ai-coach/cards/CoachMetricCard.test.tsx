@@ -350,4 +350,121 @@ describe("CoachMetricCard", () => {
     expect(fetchSpy).not.toHaveBeenCalled();
     fetchSpy.mockRestore();
   });
+
+  it("renders shared upgraded inline curve annotations, power profile band+popover, and zone polarization in chat cards with zero fetches or navigation", () => {
+    const openLocal = vi.fn();
+    const fetchSpy = vi.spyOn(globalThis, "fetch");
+
+    const powerCurveCard: CoachMetricCardPayload = {
+      kind: "coach_metric_card",
+      schemaVersion: 1,
+      archetype: "curve_profile",
+      metricKey: "powerCurve",
+      title: "Power Duration Curve",
+      granularity: "CATEGORY",
+      aggregationMethod: "MAX",
+      downsampled: false,
+      unitSystem: "metric",
+      observedAt: "2026-12-10T00:00:00Z",
+      kpis: [
+        { key: "5s", label: "5s", value: 1068, displayValue: "1068", unit: "W", priority: "primary" },
+        { key: "20m", label: "20m", value: 288, displayValue: "288", unit: "W", priority: "primary" },
+      ],
+      deepLink: { target: "power" },
+      provenance: { toolName: "present_training_visualization", source: "POWER_DURATION", fingerprint: "fp-pc" },
+      body: {
+        curveVariant: "area",
+        valueUnit: "W",
+        valueFormat: "number",
+        segments: [
+          { key: "5s", label: "5s", value: 1068, displayValue: "1068 W", colorToken: "power" },
+          { key: "1m", label: "1m", value: 524, displayValue: "524 W", colorToken: "power" },
+          { key: "5m", label: "5m", value: 328, displayValue: "328 W", colorToken: "power" },
+          { key: "20m", label: "20m", value: 288, displayValue: "288 W", colorToken: "power" },
+          { key: "60m", label: "60m", value: 258, displayValue: "258 W", colorToken: "power" },
+        ],
+      },
+    };
+
+    const powerProfileCard: CoachMetricCardPayload = {
+      kind: "coach_metric_card",
+      schemaVersion: 1,
+      archetype: "curve_profile",
+      metricKey: "powerProfile",
+      title: "Cycling Power Profile",
+      granularity: "CATEGORY",
+      aggregationMethod: "MAX",
+      downsampled: false,
+      unitSystem: "metric",
+      observedAt: "2026-12-10T00:00:00Z",
+      kpis: [],
+      deepLink: { target: "power" },
+      provenance: { toolName: "present_training_visualization", source: "POWER_PROFILE", fingerprint: "fp-pp" },
+      body: {
+        curveVariant: "profile_bars",
+        valueUnit: "W/kg",
+        valueFormat: "number",
+        segments: [
+          { key: "5s", label: "5s", value: 15.71, displayValue: "15.71 W/kg", accessoryText: "1068 W", colorToken: "power" },
+          { key: "1m", label: "1m", value: 7.71, displayValue: "7.71 W/kg", accessoryText: "524 W", colorToken: "power" },
+          { key: "5m", label: "5m", value: 4.82, displayValue: "4.82 W/kg", accessoryText: "328 W", colorToken: "power" },
+          { key: "FTP", label: "FTP", value: 4.03, displayValue: "4.03 W/kg", accessoryText: "274 W", colorToken: "power" },
+        ],
+      },
+    };
+
+    const hrZonesCard: CoachMetricCardPayload = {
+      kind: "coach_metric_card",
+      schemaVersion: 1,
+      archetype: "zone_distribution",
+      metricKey: "hrZones",
+      title: "HR Zone Distribution",
+      granularity: "CATEGORY",
+      aggregationMethod: "RECOMPUTED_RATIO",
+      downsampled: false,
+      unitSystem: "metric",
+      observedAt: "2026-12-10T00:00:00Z",
+      kpis: [],
+      deepLink: { target: "hr" },
+      provenance: { toolName: "zones.distribution", source: "ZONES", fingerprint: "fp-zd" },
+      body: {
+        mode: "distribution",
+        zoneType: "HEART_RATE",
+        segments: [
+          { order: 1, name: "Z1", rangeLabel: "100–126 bpm", colorToken: "zone1", durationSec: 2400, percent: 24 },
+          { order: 2, name: "Z2", rangeLabel: "126–146 bpm", colorToken: "zone2", durationSec: 5200, percent: 52 },
+          { order: 3, name: "Z3", rangeLabel: "146–162 bpm", colorToken: "zone3", durationSec: 1300, percent: 13 },
+          { order: 4, name: "Z4", rangeLabel: "162–175 bpm", colorToken: "zone4", durationSec: 800, percent: 8 },
+          { order: 5, name: "Z5", rangeLabel: "175–192 bpm", colorToken: "zone5", durationSec: 300, percent: 3 },
+        ],
+      },
+    };
+
+    const { container } = renderWithIntl(
+      <div>
+        <CoachMetricCard payload={powerCurveCard} />
+        <CoachMetricCard payload={powerProfileCard} />
+        <CoachMetricCard payload={hrZonesCard} />
+      </div>,
+      "embedded",
+      openLocal,
+    );
+
+    // 1. Curve card renders inline SVG annotations directly on the curve
+    expect(container.querySelectorAll("[data-curve-annotation]")).toHaveLength(5);
+    // 2. Power profile card renders shared band chart + bottom X-axis + clickable explanation popover
+    expect(screen.getByTestId("coach-power-profile-view")).toBeInTheDocument();
+    expect(screen.getByTestId("power-profile-band-chart")).toBeInTheDocument();
+    expect(screen.getByTestId("power-profile-x-axis")).toBeInTheDocument();
+    const badgeBtn = screen.getByTestId("power-profile-badge");
+    fireEvent.click(badgeBtn);
+    expect(screen.getByTestId("power-profile-badge-popover")).toBeInTheDocument();
+    // 3. Zone distribution card renders shared 3-band polarization strip
+    expect(screen.getByTestId("zone-polarization-strip")).toBeInTheDocument();
+    // 4. Strictly zero navigation links & zero live fetches
+    expect(screen.queryByRole("link")).toBeNull();
+    expect(openLocal).not.toHaveBeenCalled();
+    expect(fetchSpy).not.toHaveBeenCalled();
+    fetchSpy.mockRestore();
+  });
 });

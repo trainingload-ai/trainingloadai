@@ -15,6 +15,12 @@ import { useChartPalette } from "@/hooks/useChartPalette";
 import { cn } from "@/lib/utils";
 import { MinimalTooltipCard } from "./MetricCardShell";
 import { resolveMetricColorToken } from "./metric-card-color";
+import { analyzePowerProfileFromCurveBody } from "./power-profile-model";
+import {
+  PowerProfileBadgePopover,
+  PurePowerProfileBandChart,
+  type PowerProfileCopy,
+} from "./PurePowerProfileChart";
 
 function formatPaceSec(sec: number): string {
   if (!Number.isFinite(sec) || sec <= 0) return "--";
@@ -59,11 +65,100 @@ export interface CurveInlineAnnotation {
   compactLabel?: string;
 }
 
+const CANONICAL_POWER_ANNOTATIONS = ["5s", "1m", "5m", "20m", "60m"] as const;
+const CANONICAL_HR_ANNOTATIONS = ["1m", "5m", "20m", "60m"] as const;
+const CANONICAL_RUN_PACE_ANNOTATIONS = ["1k", "1mi", "5k", "10k", "21.1k"] as const;
+const CANONICAL_SWIM_PACE_ANNOTATIONS = [
+  "100m",
+  "400m_swim",
+  "400m",
+  "1500m_swim",
+  "1500m",
+] as const;
+
+export function deriveDefaultCurveAnnotations(
+  body: CurveProfileBody,
+): CurveInlineAnnotation[] {
+  if (body.curveVariant !== "area") return [];
+  const validSegments = body.segments.filter(
+    (seg): seg is typeof seg & { value: number } =>
+      seg.value != null && Number.isFinite(seg.value),
+  );
+  if (validSegments.length === 0) return [];
+
+  const byKey = new Map(validSegments.map((s) => [s.key, s]));
+  const unitLower = (body.valueUnit || "").trim().toLowerCase();
+  const isSwimPace = unitLower.includes("100");
+
+  let preferredKeys: readonly string[] = [];
+  if (body.valueFormat === "pace_sec") {
+    preferredKeys = isSwimPace
+      ? CANONICAL_SWIM_PACE_ANNOTATIONS
+      : CANONICAL_RUN_PACE_ANNOTATIONS;
+  } else if (unitLower === "w" || unitLower === "watts") {
+    preferredKeys = CANONICAL_POWER_ANNOTATIONS;
+  } else if (unitLower === "bpm") {
+    preferredKeys = CANONICAL_HR_ANNOTATIONS;
+  }
+
+  let selected = preferredKeys
+    .map((key) => byKey.get(key))
+    .filter((s): s is (typeof validSegments)[number] => s != null);
+
+  if (body.valueFormat === "pace_sec" && selected.length > 4) {
+    selected = selected.filter((s) => s.key !== "1mi").slice(0, 4);
+  }
+
+  if (selected.length === 0) {
+    if (validSegments.length <= 4) {
+      selected = validSegments;
+    } else {
+      const last = validSegments.length - 1;
+      const picks = new Set([
+        0,
+        Math.round(last / 3),
+        Math.round((last * 2) / 3),
+        last,
+      ]);
+      selected = validSegments.filter((_, idx) => picks.has(idx));
+    }
+  }
+
+  return selected.map((seg) => {
+    if (body.valueFormat === "pace_sec") {
+      const text = formatPaceSec(seg.value);
+      return { key: seg.key, label: text };
+    }
+    if (unitLower === "w" || unitLower === "watts") {
+      const rounded = Math.round(seg.value);
+      return {
+        key: seg.key,
+        label: `${rounded} W`,
+        compactLabel: `${rounded}W`,
+      };
+    }
+    if (unitLower === "bpm") {
+      const rounded = Math.round(seg.value);
+      return {
+        key: seg.key,
+        label: `${rounded} bpm`,
+        compactLabel: String(rounded),
+      };
+    }
+    return {
+      key: seg.key,
+      label: seg.displayValue || String(Math.round(seg.value)),
+    };
+  });
+}
+
 export function PureCurveProfileChart({
   body,
   density = "page",
   heightPx,
   annotations,
+  autoAnnotate = false,
+  powerProfileCopy,
   highlightedKey = null,
   onHoverKeyChange,
   labels,
@@ -72,6 +167,8 @@ export function PureCurveProfileChart({
   density?: "page" | "embedded";
   heightPx?: number;
   annotations?: readonly CurveInlineAnnotation[];
+  autoAnnotate?: boolean;
+  powerProfileCopy?: PowerProfileCopy;
   highlightedKey?: string | null;
   onHoverKeyChange?: (key: string | null) => void;
   labels: {
@@ -87,9 +184,26 @@ export function PureCurveProfileChart({
   const uid = useId().replace(/:/g, "");
   const gradId = `pureCurveFill-${uid}`;
   const isCompact = density === "embedded";
-  const resolvedHeight = heightPx ?? (isCompact ? 156 : 200);
+  const effectiveAnnotations = useMemo(() => {
+    if (annotations && annotations.length > 0) return annotations;
+    if (autoAnnotate) return deriveDefaultCurveAnnotations(body);
+    return undefined;
+  }, [annotations, autoAnnotate, body]);
+  const hasAnnotations = Boolean(
+    effectiveAnnotations && effectiveAnnotations.length > 0,
+  );
+  const resolvedHeight =
+    heightPx ?? (isCompact ? (hasAnnotations ? 172 : 156) : 200);
   const { ref, size } = useSvgChartSize(420, resolvedHeight);
   const [hoverIdx, setHoverIdx] = useState<number | null>(null);
+
+  const profileAnalysis = useMemo(
+    () =>
+      body.curveVariant === "profile_bars"
+        ? analyzePowerProfileFromCurveBody(body)
+        : null,
+    [body],
+  );
 
   const strokeColor = resolveMetricColorToken(
     body.segments[0]?.colorToken ?? (body.yAxisReversed ? "speed" : "power"),
@@ -113,6 +227,28 @@ export function PureCurveProfileChart({
   );
 
   if (body.curveVariant === "profile_bars") {
+    if (profileAnalysis && powerProfileCopy) {
+      return (
+        <div
+          data-testid="coach-power-profile-view"
+          className="flex min-h-0 flex-1 flex-col gap-2"
+        >
+          <div className="flex flex-wrap items-center gap-2">
+            <PowerProfileBadgePopover
+              analysis={profileAnalysis}
+              copy={powerProfileCopy}
+            />
+          </div>
+          <PurePowerProfileBandChart
+            analysis={profileAnalysis}
+            copy={powerProfileCopy}
+            title={labels.primary}
+            density={density}
+          />
+        </div>
+      );
+    }
+
     return (
       <div
         className={cn(
@@ -176,7 +312,6 @@ export function PureCurveProfileChart({
     );
   }
 
-  const hasAnnotations = Boolean(annotations && annotations.length > 0);
   const margin = {
     top: hasAnnotations ? 28 : 14,
     right: hasAnnotations ? 16 : 12,
@@ -256,8 +391,8 @@ export function PureCurveProfileChart({
     : null;
 
   const annotationNodes = useMemo(() => {
-    if (!annotations || annotations.length === 0) return [];
-    const byKey = new Map(annotations.map((item) => [item.key, item]));
+    if (!effectiveAnnotations || effectiveAnnotations.length === 0) return [];
+    const byKey = new Map(effectiveAnnotations.map((item) => [item.key, item]));
     const isNarrow = size.width < 430;
     const rawNodes: Array<{
       idx: number;
@@ -320,7 +455,7 @@ export function PureCurveProfileChart({
     }
 
     return rawNodes;
-  }, [annotations, chartData, margin.left, margin.right, margin.top, plotH, primaryPoints, size.width]);
+  }, [effectiveAnnotations, chartData, margin.left, margin.right, margin.top, plotH, primaryPoints, size.width]);
 
   const leftEdgeAnnotationY = annotationNodes.find(
     (node) => node.textAnchor === "start",

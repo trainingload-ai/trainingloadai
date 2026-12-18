@@ -128,6 +128,9 @@ export const MAIN_SHELL_INTL_PATHS = withDeploymentPaths("main", [
   // Mobile home header slot controls render inside (main)/layout's MobileNavigationHeader
   // outside (main)/page's HOME_INTL_PATHS provider.
   "V2HomePage.workbenchConfigurator",
+  // Shared metric cards (CoachSidePanel + /ai-coach + Overview) reuse PowerProfile & Zone polarization copy.
+  "V2HomePage.deepAnalytics",
+  "PowerProfile.levels",
   "ColorPicker",
   "sportType",
 ]);

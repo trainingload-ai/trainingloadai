@@ -348,7 +348,7 @@ export function BestDistanceWidget({
   return (
     <article
       data-best-distance-span={String(span)}
-      className="@container flex min-h-[220px] flex-col rounded-card bg-card p-3 shadow-card"
+      className="@container flex h-full min-h-[220px] flex-col rounded-card bg-card p-3 shadow-card"
     >
       <header className="flex items-center justify-between gap-2">
         <h3 className="min-w-0 truncate text-body font-semibold tracking-tight text-foreground">
@@ -401,7 +401,11 @@ export function BestDistanceWidget({
         >
           <div
             data-testid="best-distance-grid"
-            className={cn("grid flex-1 gap-2", gridColsClass)}
+            className={cn(
+              "grid h-full flex-1 gap-2",
+              gridColsClass,
+              span === 1 && "grid-rows-2",
+            )}
           >
             {visibleRecords.map((record) => {
               const hasValue = record.timeSec != null;
@@ -464,7 +468,7 @@ export function BestDistanceWidget({
                     key={record.key}
                     href={`/activities/${record.activityId}`}
                     data-testid={`best-distance-tile-${record.key}`}
-                    className="group/pr flex min-w-0 flex-col justify-between rounded-control bg-surface/75 p-3 transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    className="group/pr flex h-full min-w-0 flex-col justify-between rounded-control bg-surface/75 p-3 transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                   >
                     {tileContent}
                   </Link>
@@ -475,7 +479,7 @@ export function BestDistanceWidget({
                 <div
                   key={record.key}
                   data-testid={`best-distance-tile-${record.key}`}
-                  className="flex min-w-0 flex-col justify-between rounded-control bg-surface/55 p-3"
+                  className="flex h-full min-w-0 flex-col justify-between rounded-control bg-surface/55 p-3"
                 >
                   {tileContent}
                 </div>

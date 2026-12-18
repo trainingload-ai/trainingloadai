@@ -5733,7 +5733,23 @@
       "currentMeasured": "Current",
       "marathonShort": "Full",
       "prFasterDelta": "↑ -{delta}",
-      "prSlowerDelta": "↓ +{delta}"
+      "prSlowerDelta": "↓ +{delta}",
+      "badgeExplanationAria": "View power tier and rider type explanation",
+      "badgeExplanationSubtitle": "Based on your recent 4 power-to-weight dimensions",
+      "badgeBasisTitle": "Why this rating",
+      "badgeBasisBalanced": "Your 4 power-to-weight scores are well balanced around the {overallTier} tier. {strongDim} ({strongWkg} W/kg) is slightly ahead and {weakDim} ({weakWkg} W/kg) sits a touch lower, with no big gap between them.",
+      "badgeBasisSpecialized": "Averaging your 4 power-to-weight dimensions places you in the {overallTier} tier. {strongDim} ({strongWkg} W/kg) stands out as your biggest strength while {weakDim} ({weakWkg} W/kg) trails behind, pointing to a {riderType} profile.",
+      "badgeBasisPartial": "Based on your current power-to-weight data, your overall level is {overallTier}. Record efforts across more durations to unlock a rider type breakdown.",
+      "badgeStrongestLabel": "Top strength",
+      "badgeWeakestLabel": "Room to grow",
+      "badgeAdviceTitle": "Strengths & training focus",
+      "riderTypeDetails": {
+        "allRounder": "Your sprint, anaerobic punch, climbing, and sustained endurance are evenly matched with no glaring weakness, letting you handle varied terrain comfortably. Ahead of a key event, you can sharpen one specific weapon to turn balance into a race-winning edge.",
+        "sprinter": "Your explosive short-burst power shines in finish sprints, corner exits, and sharp accelerations. Keep that snap sharp while building aerobic endurance and threshold stamina so you arrive at the finale fresh enough to unleash it.",
+        "anaerobic": "You excel in hard ~1-minute surges, punchy rollers, and repeated attacks that break up a group. Keep honing repeatable high-intensity efforts while strengthening your aerobic base so you recover faster between surges.",
+        "climber": "Your 5-minute climbing and VO2max power stand out, giving you a clear edge on steep pitches and selective hills. Pairing tempo and longer threshold intervals with a touch of sprint work will make you stronger on long climbs and finishes alike.",
+        "timeTrialist": "Your steady, sustained cruising power is your calling card—ideal for long climbs, riding into headwinds, and endurance efforts. Mixing in 1–5 minute high-intensity intervals will help you stay attached when the pace suddenly spikes."
+      }
     }
   },
   "PlanActivationDialog": {
