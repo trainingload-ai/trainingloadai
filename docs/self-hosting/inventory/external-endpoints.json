@@ -281,6 +281,20 @@
       ]
     },
     {
+      "host": "api.trainingload.ai",
+      "url": "https://api.trainingload.ai/mcp",
+      "references": [
+        {
+          "file": "apps/docs/src/lib/mcp-landing.ts",
+          "line": 1
+        }
+      ],
+      "capability": "product-internal",
+      "owners": [
+        "apps"
+      ]
+    },
+    {
       "host": "app.${normalizeddomainbase",
       "url": "https://app.${normalizedDomainBase",
       "references": [
@@ -437,6 +451,10 @@
         {
           "file": "apps/docs/src/components/ReleaseBanner.tsx",
           "line": 58
+        },
+        {
+          "file": "apps/docs/src/lib/mcp-landing.ts",
+          "line": 464
         }
       ],
       "capability": "product-internal",
@@ -1931,6 +1949,20 @@
         {
           "file": "apps/client/Dockerfile",
           "line": 43
+        }
+      ],
+      "capability": "web-asset-or-tooling",
+      "owners": [
+        "apps"
+      ]
+    },
+    {
+      "host": "opencode.ai",
+      "url": "https://opencode.ai/config.json",
+      "references": [
+        {
+          "file": "apps/docs/src/lib/mcp-landing.ts",
+          "line": 314
         }
       ],
       "capability": "web-asset-or-tooling",
@@ -3808,7 +3840,7 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/features/mcp/page.tsx",
-          "line": 18
+          "line": 57
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/features/page.tsx",
