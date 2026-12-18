@@ -51,12 +51,7 @@ export function McpPromptLibrary({ copy }: { copy: McpPromptLibraryCopy }) {
                 ) : null}
               </div>
 
-              <p
-                className={cn(
-                  styles.bentoInner,
-                  "p-3.5 text-sm leading-6 text-foreground",
-                )}
-              >
+              <p className="border-l-2 border-divider pl-3 text-sm leading-6 text-pretty text-foreground">
                 {item.prompt}
               </p>
             </div>

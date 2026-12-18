@@ -54,6 +54,18 @@ export async function highlightMcpClientSnippets(): Promise<
           light: "github-light",
           dark: "github-dark",
         },
+        // Keep every syntax token >= 4.5:1 WCAG AA on both light (#F2F2F4) and dark (#16161A) surfaces.
+        colorReplacements: {
+          "github-light": {
+            "#6a737d": "#57606a",
+            "#22863a": "#116329",
+            "#d73a49": "#b31d28",
+            "#e36209": "#953800",
+          },
+          "github-dark": {
+            "#6a737d": "#95a3b3",
+          },
+        },
         components: {
           pre: (props) => <Pre {...props} />,
         },

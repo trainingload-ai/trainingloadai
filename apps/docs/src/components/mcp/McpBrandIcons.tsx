@@ -43,7 +43,7 @@ export function McpSourceBrandIcon({
           <svg viewBox="0 0 24 24" className="size-4" aria-hidden="true">
             <path
               d="M19.86 19.65H4.14c-.57 0-1.08-.28-1.36-.78s-.28-1.06 0-1.56L10.64 3.7c.28-.5.79-.78 1.36-.78s1.08.28 1.36.78l7.86 13.61c.28.5.28 1.06 0 1.56s-.79.78-1.36.78Z"
-              fill="#007CC3"
+              className="fill-[#007CC3] dark:fill-[#1898E0]"
             />
           </svg>
         </span>
@@ -218,7 +218,7 @@ export function McpSourceBrandIcon({
             <path
               d="M8 15h2.2l1.3-3 1.7 4.4 1.3-2.4H16"
               fill="none"
-              stroke="#00C49A"
+              stroke="var(--brand-text)"
               strokeWidth="1.8"
               strokeLinecap="round"
               strokeLinejoin="round"

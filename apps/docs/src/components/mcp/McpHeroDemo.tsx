@@ -144,7 +144,7 @@ export function McpHeroDemo({
           variant="dark"
           right={
             <span className="flex items-center gap-1.5 font-mono text-[10px] text-emerald-400 sm:text-[11px]">
-              <span className="hidden text-neutral-500 tabular-nums md:inline">
+              <span className="hidden text-neutral-400 tabular-nums md:inline">
                 {copy.demoLabel} {String(scenarioIndex + 1).padStart(2, "0")} /{" "}
                 {String(copy.scenarios.length).padStart(2, "0")}
               </span>
@@ -155,11 +155,7 @@ export function McpHeroDemo({
         />
 
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 bg-white/[0.02] px-4 py-2 sm:px-5">
-          <div className="inline-flex max-w-full min-w-0 items-center gap-1.5 font-mono text-[11px] text-neutral-400">
-            <span
-              className="size-1.5 shrink-0 rounded-full bg-emerald-400"
-              aria-hidden="true"
-            />
+          <div className="inline-flex max-w-full min-w-0 items-center font-mono text-[11px] text-neutral-300">
             <span className="truncate">{flowBadge}</span>
           </div>
 
@@ -266,14 +262,7 @@ export function McpHeroDemo({
             {scenario.answer}
           </div>
 
-          <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-white/10 pt-3 text-[11px] text-neutral-500">
-            <span className="inline-flex items-center gap-1.5 text-emerald-400/90">
-              <span
-                className="size-1.5 rounded-full bg-emerald-400"
-                aria-hidden="true"
-              />
-              {copy.connectedLabel}
-            </span>
+          <div className="mt-4 flex items-center justify-end border-t border-white/10 pt-3 text-[11px] text-neutral-400">
             <span className="tabular-nums">{copy.verifiedCatalogLabel}</span>
           </div>
         </div>

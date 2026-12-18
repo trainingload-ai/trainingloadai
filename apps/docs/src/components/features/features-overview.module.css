@@ -28,11 +28,11 @@
   inline-size: 100%;
 }
 
-/* Feather-masked contour hero aligned with /tcx-to-fit (zero hard bottom edge) */
+/* Feather-masked contour hero aligned with /tcx-to-fit and /features/mcp (zero hard bottom edge) */
 .heroHeader {
   position: relative;
   overflow: visible;
-  padding-block: 0 clamp(2rem, 4vw, 3.25rem);
+  padding-block: 0 clamp(2rem, 3.5vw, 3rem);
 }
 
 .heroBanner {
@@ -71,12 +71,12 @@
   );
 }
 
-/* Unified typography hierarchy across all 7 modules (max <= 2.5x min for WCAG 1.4.4 zoom) */
+/* Unified typography hierarchy shared with /features/mcp (max <= 2.5x min for WCAG 1.4.4 zoom) */
 .heroTitle {
   margin-inline: auto;
   max-width: 52rem;
   font-family: var(--tl-font-display);
-  font-size: clamp(1.875rem, 1.35rem + 2.1vw, 3rem);
+  font-size: clamp(1.75rem, 1.3rem + 1.8vw, 2.75rem);
   line-height: 1.08;
   font-weight: 700;
   letter-spacing: -0.03em;
@@ -92,7 +92,7 @@
 
 .heroSubtitle {
   font-size: 0.9375rem;
-  line-height: 1.6;
+  line-height: 1.65;
   color: var(--muted-foreground);
   text-wrap: pretty;
 }
@@ -103,7 +103,7 @@
   }
 
   .heroSubtitle {
-    font-size: 1.03125rem;
+    font-size: 1rem;
     line-height: 1.65;
   }
 }
@@ -213,17 +213,17 @@
 /* Uniform vertical cadence across all 7 modules with subtle hairline separation */
 .section {
   scroll-margin-top: 5.5rem;
-  padding-block: clamp(2.75rem, 5vw, 4.5rem);
+  padding-block: clamp(2.5rem, 4.5vw, 4rem);
 }
 
 .sectionDivider {
   border-top: 1px solid var(--divider);
-  padding-top: clamp(2.75rem, 5vw, 4.5rem);
+  padding-top: clamp(2.5rem, 4.5vw, 4rem);
 }
 
 .sectionWithDivider {
   scroll-margin-top: 5.5rem;
-  padding-block: 0 clamp(2.75rem, 5vw, 4.5rem);
+  padding-block: 0 clamp(2.5rem, 4.5vw, 4rem);
 }
 
 /* Lightweight borderless small tiles directly on page --background (zero heavy outer frames) */
@@ -531,20 +531,31 @@
   }
 }
 
-/* Flagship AI Coach real product showcase stage (borderless atmospheric elevation) */
+/* Flagship AI Coach real product showcase floating directly on page --background (no outer gray box) */
 .showcaseStage {
   position: relative;
   margin-top: clamp(1.75rem, 3vw, 2.5rem);
-  padding: clamp(0.75rem, 2vw, 1.5rem) clamp(0.25rem, 1.5vw, 1rem)
-    clamp(0.5rem, 1.5vw, 1rem);
-  border-radius: var(--tl-radius-surface);
-  background: radial-gradient(
-    ellipse 72% 76% at 50% 42%,
-    color-mix(in oklab, var(--brand) 8%, var(--surface)),
-    color-mix(in oklab, var(--surface) 45%, transparent) 72%,
-    transparent 100%
-  );
+  padding: 0;
+  background: transparent;
   min-inline-size: 0;
+}
+
+.showcaseStage::before {
+  content: "";
+  pointer-events: none;
+  position: absolute;
+  inset: -2.5rem -1.5rem -2rem -1.5rem;
+  z-index: 0;
+  background: radial-gradient(
+    ellipse 64% 58% at 50% 48%,
+    color-mix(in oklab, var(--brand) 4.5%, transparent) 0%,
+    transparent 68%
+  );
+}
+
+.showcaseStage > * {
+  position: relative;
+  z-index: 1;
 }
 
 .ecosystemStrip {

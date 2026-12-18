@@ -310,8 +310,8 @@ export function McpClientConfigurator({
           />
         </div>
 
-        <div className={cn(styles.oneClickPromptBox, "mt-4 p-3.5 sm:p-4")}>
-          <p className="whitespace-pre-line text-xs leading-relaxed text-foreground/90 [overflow-wrap:anywhere] sm:text-[13px] sm:leading-6">
+        <div className={cn(styles.oneClickPromptBox, "mt-4 py-0.5")}>
+          <p className="whitespace-pre-line text-xs leading-relaxed text-foreground [overflow-wrap:anywhere] sm:text-[13px] sm:leading-6">
             {copy.oneClick.prompt}
           </p>
         </div>
@@ -323,7 +323,7 @@ export function McpClientConfigurator({
           <span className="text-xs font-semibold uppercase tracking-[0.12em] text-muted-foreground">
             {copy.oneClick.manualHeading}
           </span>
-          <span className="h-px flex-1 bg-border/70" aria-hidden="true" />
+          <span className="h-px flex-1 bg-divider" aria-hidden="true" />
         </div>
 
         <div className={styles.tabListWrap}>
@@ -370,13 +370,13 @@ export function McpClientConfigurator({
           aria-labelledby={activeTabId}
           data-testid={`mcp-client-panel-${activeConfig.id}`}
         >
-          {/* Two-column layout: left steps card, right standalone shadcn/Fumadocs CodeBlock + First Prompt card */}
-          <div className="grid gap-4 lg:grid-cols-[minmax(0,0.92fr)_minmax(0,1.08fr)] lg:items-start">
+          {/* Two-column layout: left steps directly on page canvas, right single-layer CodeBlock + First Prompt card */}
+          <div className="grid gap-8 pt-2 lg:grid-cols-[minmax(0,0.92fr)_minmax(0,1.08fr)] lg:items-start lg:gap-10">
             <div
               data-testid="mcp-configurator-left"
               className={cn(
                 styles.configuratorLeft,
-                "flex flex-col justify-between p-5 sm:p-6",
+                "flex flex-col justify-between py-1",
               )}
             >
               <div>
@@ -387,7 +387,7 @@ export function McpClientConfigurator({
                         {activeConfig.name}
                       </h3>
                       {activeConfig.badge ? (
-                        <span className="rounded-badge bg-card px-2.5 py-0.5 text-xs font-medium text-muted-foreground">
+                        <span className="rounded-badge bg-surface px-2.5 py-0.5 text-xs font-medium text-muted-foreground">
                           {activeConfig.badge}
                         </span>
                       ) : null}
@@ -441,7 +441,7 @@ export function McpClientConfigurator({
                         key={`${snippetGroupKey}-${index}`}
                         className="flex items-start gap-3 text-sm leading-6 text-foreground"
                       >
-                        <span className="mt-0.5 grid size-6 shrink-0 place-items-center rounded-control bg-card font-mono text-xs font-bold text-foreground shadow-xs tabular-nums">
+                        <span className="mt-0.5 grid size-6 shrink-0 place-items-center rounded-control bg-surface font-mono text-xs font-bold text-foreground tabular-nums">
                           {index + 1}
                         </span>
                         <span className="min-w-0">{step}</span>
@@ -462,7 +462,7 @@ export function McpClientConfigurator({
               </div>
             </div>
 
-            {/* Right Column: Native Fumadocs / shadcn CodeBlock(s) + matching First Test Prompt card (zero wasted void) */}
+            {/* Right Column: Native Fumadocs / shadcn CodeBlock(s) + matching First Test Prompt card (single-layer, zero nested gray boxes) */}
             <div
               data-testid="mcp-configurator-right"
               className="flex min-w-0 flex-col gap-3.5"
@@ -476,7 +476,7 @@ export function McpClientConfigurator({
                   allowCopy={false}
                   className={cn(
                     styles.nativeCodeBlock,
-                    "my-0 rounded-xl border border-border/80 bg-card shadow-xs",
+                    "my-0 border-0 shadow-none",
                   )}
                   viewportProps={{
                     className: "py-3.5 text-[13px] leading-6",
@@ -508,10 +508,10 @@ export function McpClientConfigurator({
                   }
                   className={cn(
                     styles.nativeCodeBlock,
-                    "my-0 overflow-hidden rounded-xl border border-border/80 bg-card shadow-xs",
+                    "my-0 overflow-hidden border-0 shadow-none",
                   )}
                 >
-                  <CodeBlockTabsList className="items-center justify-between gap-2 border-b border-border/70 px-2.5 py-1">
+                  <CodeBlockTabsList className="items-center justify-between gap-2 border-b px-2.5 py-1">
                     <div className="flex min-w-0 items-center gap-1 overflow-x-auto">
                       {snippets.map((snippet) => (
                         <CodeBlockTabsTrigger
@@ -541,7 +541,7 @@ export function McpClientConfigurator({
                     <CodeBlockTab key={snippet.id} value={snippet.id}>
                       <CodeBlock
                         allowCopy={false}
-                        className="my-0 rounded-none border-0 bg-transparent shadow-none"
+                        className="mx-0 my-0 mb-0 rounded-none border-0 bg-transparent shadow-none"
                         viewportProps={{
                           className: "py-3.5 text-[13px] leading-6",
                         }}
@@ -553,9 +553,14 @@ export function McpClientConfigurator({
                 </CodeBlockTabs>
               ) : null}
 
-              {/* First Test Prompt Card: matches CodeBlock integrated header + body grammar */}
+              {/* First Test Prompt Card: matches CodeBlock single-layer surface grammar */}
               <div className={styles.promptBlockCard}>
-                <div className="flex h-10 items-center justify-between gap-2 border-b border-border/70 px-3.5">
+                <div
+                  className={cn(
+                    styles.promptBlockHeader,
+                    "flex h-10 items-center justify-between gap-2 px-3.5",
+                  )}
+                >
                   <div className="flex min-w-0 items-center gap-2 text-xs font-medium text-muted-foreground">
                     <MessageSquareText
                       className="size-3.5 shrink-0"
@@ -574,7 +579,7 @@ export function McpClientConfigurator({
                 </div>
                 <p
                   data-testid="mcp-config-first-prompt"
-                  className="bg-surface/60 px-4 py-3.5 text-[13px] leading-6 text-foreground dark:bg-background/35"
+                  className="px-4 py-3.5 text-[13px] leading-6 text-foreground"
                 >
                   {firstPrompt}
                 </p>

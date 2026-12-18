@@ -33,11 +33,11 @@ export function FeaturesPlatformBrandIcon({
   switch (id) {
     case "garmin":
       return (
-        <span className={cn(baseClass, "bg-white dark:bg-white/95")}>
+        <span className={cn(baseClass, "bg-[#007CC3]/12 dark:bg-[#007CC3]/18")}>
           <svg viewBox="0 0 24 24" className="size-3.5" aria-hidden="true">
             <path
               d="M19.86 19.65H4.14c-.57 0-1.08-.28-1.36-.78s-.28-1.06 0-1.56L10.64 3.7c.28-.5.79-.78 1.36-.78s1.08.28 1.36.78l7.86 13.61c.28.5.28 1.06 0 1.56s-.79.78-1.36.78Z"
-              fill="#007CC3"
+              className="fill-[#007CC3] dark:fill-[#1898E0]"
             />
           </svg>
         </span>
@@ -85,7 +85,7 @@ export function FeaturesPlatformBrandIcon({
         <span
           className={cn(
             baseClass,
-            "bg-white dark:bg-white/95",
+            "bg-[#141518] ring-1 ring-inset ring-black/10 dark:ring-white/12",
           )}
         >
           <svg viewBox="0 0 24 24" className="size-4" aria-hidden="true">
@@ -110,7 +110,7 @@ export function FeaturesPlatformBrandIcon({
         <span
           className={cn(
             baseClass,
-            "bg-white dark:bg-white/95",
+            "bg-[#1E2022] ring-1 ring-inset ring-black/10 dark:ring-white/12",
           )}
         >
           <svg viewBox="62 -3 25 20" className="size-3.5" aria-hidden="true">
@@ -124,7 +124,7 @@ export function FeaturesPlatformBrandIcon({
 
     case "strava":
       return (
-        <span className={cn(baseClass, "bg-white dark:bg-white/95")}>
+        <span className={cn(baseClass, "bg-[#FC4C02]/12 dark:bg-[#FC4C02]/18")}>
           <svg viewBox="0 0 24 24" className="size-4" aria-hidden="true">
             <path
               d="M10.463 8.229l2.836 5.598h4.172L10.463 0l-7 13.828h4.169Z"
@@ -145,7 +145,7 @@ export function FeaturesPlatformBrandIcon({
         <span
           className={cn(
             baseClass,
-            "overflow-hidden bg-white",
+            "overflow-hidden bg-white ring-1 ring-inset ring-black/10 dark:ring-white/15",
           )}
         >
           <svg viewBox="0 0 180 180" className="size-full" aria-hidden="true">
@@ -200,7 +200,7 @@ export function FeaturesPlatformBrandIcon({
             <path
               d="M8 15h2.2l1.3-3 1.7 4.4 1.3-2.4H16"
               fill="none"
-              stroke="#20C77A"
+              stroke="var(--brand-text)"
               strokeWidth="1.8"
               strokeLinecap="round"
               strokeLinejoin="round"

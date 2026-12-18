@@ -14,16 +14,13 @@ export type McpEndpointBarCopy = {
 
 export function McpEndpointCopyBar({ copy }: { copy: McpEndpointBarCopy }) {
   return (
-    <div
-      data-testid="mcp-endpoint-bar"
-      className={`${styles.bentoSurface} p-3 sm:p-4`}
-    >
-      <div className="px-1 text-[11px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">
+    <div data-testid="mcp-endpoint-bar" className="min-w-0">
+      <div className="text-[11px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">
         {copy.label}
       </div>
 
       <div
-        className={`${styles.bentoInner} mt-2 flex flex-col gap-2 p-2 sm:flex-row sm:items-center sm:justify-between sm:gap-2.5 sm:pl-3.5`}
+        className={`${styles.endpointRow} mt-2 flex flex-col gap-2 p-2 sm:flex-row sm:items-center sm:justify-between sm:gap-2.5 sm:pl-3.5`}
       >
         <code
           data-testid="mcp-endpoint-url"
@@ -42,7 +39,7 @@ export function McpEndpointCopyBar({ copy }: { copy: McpEndpointBarCopy }) {
         />
       </div>
 
-      <p className="mt-2 px-1 text-xs leading-5 text-muted-foreground">
+      <p className="mt-2 text-xs leading-5 text-muted-foreground">
         {copy.caption}
       </p>
     </div>
