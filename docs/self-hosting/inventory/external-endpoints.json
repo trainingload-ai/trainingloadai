@@ -464,7 +464,7 @@
         },
         {
           "file": "apps/docs/src/lib/features-overview.ts",
-          "line": 109
+          "line": 124
         }
       ],
       "capability": "product-internal",
@@ -3836,7 +3836,7 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/features/page.tsx",
-          "line": 66
+          "line": 73
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/fit-course-converter/page.tsx",

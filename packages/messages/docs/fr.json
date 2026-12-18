@@ -3897,7 +3897,7 @@
     },
     "metadata": {
       "title": "Fonctionnalités TrainingLoad.ai — Plans, Charge, Récupération, Coach IA & MCP",
-      "description": "Un hub d'entraînement d'endurance pour course, cyclisme et triathlon : calendrier continu, envoi automatique vers 5 plateformes, charge PMC & récupération 24/7, Coach IA confirmable et MCP v4.",
+      "description": "Un hub d'entraînement d'endurance pour course, cyclisme et triathlon : calendrier continu, synchronisation bidirectionnelle et envoi automatique sur 5 plateformes, charge PMC & récupération 24/7, Coach IA confirmable et MCP ouvert.",
       "keywords": [
         "endurance training hub",
         "TrainingLoad.ai features",
@@ -3906,21 +3906,21 @@
         "PMC fitness fatigue form",
         "24/7 HRV sleep recovery",
         "confirmable AI endurance coach",
-        "MCP v4 endurance training",
+        "TrainingLoad.ai MCP",
         "free FIT GPX TCX tools",
         "self-hosted training platform"
       ],
       "openGraph": {
         "title": "Fonctionnalités TrainingLoad.ai — Plans, Charge, Récupération, Coach IA & MCP",
-        "description": "Un hub d'entraînement d'endurance : calendrier continu, envoi automatique vers 5 plateformes, charge PMC & récupération 24/7, Coach IA confirmable et MCP v4."
+        "description": "Un hub d'entraînement d'endurance : calendrier continu, synchronisation bidirectionnelle sur 5 plateformes, charge PMC & récupération 24/7, Coach IA confirmable et MCP ouvert."
       },
       "featureList": [
         "Single continuous primary training plan and infinite rolling weekly calendar",
-        "5-platform 7-day rolling auto workout push to Garmin, Intervals.icu, Wahoo, COROS, and Suunto",
+        "5-platform bidirectional activity sync and 7-day rolling auto workout push for Garmin, Intervals.icu, Wahoo, COROS, and Suunto",
         "PMC fitness, fatigue, and form analytics with deep trackswap FIT file parsing",
         "24/7 sleep stages, HRV baseline, resting HR, Body Battery, and recovery tracking",
-        "Built-in confirmable AI Coach sidebar with auditable receipts and controllable memory",
-        "MCP v4 open endurance hub with 23 tools, 6 resources, 5 prompts, and 11 OAuth 2.1 scopes",
+        "TrainingLoad.ai AI Coach with data-grounded daily guidance, automatic workout reviews, unified confirmation bar, and controllable memory",
+        "TrainingLoad.ai Open MCP Hub with 23 tools, 6 resources, 5 prompts, and 11 OAuth 2.1 scopes",
         "57+ free endurance calculators and file converters plus 12 official free training plans",
         "Web, Mobile Web, iPhone App, macOS Personal, and self-hosted deployment"
       ]
@@ -3934,22 +3934,22 @@
       "hero": {
         "badge": "Hub d'entraînement d'endurance",
         "h1": "Un seul hub d'endurance pour plans, charge, récupération et IA",
-        "subtitle": "Réunissez calendrier continu, envoi automatique de séances sur 5 plateformes, charge PMC et récupération 24/7, Coach IA confirmable et MCP v4.",
+        "subtitle": "Réunissez calendrier continu, synchronisation bidirectionnelle et envoi automatique sur 5 plateformes, charge PMC et récupération 24/7, Coach IA TrainingLoad.ai et Hub MCP ouvert.",
         "primaryCta": "Démarrer gratuitement (30 jours PLUS + 1 000 crédits IA)",
         "secondaryCta": "Explorer la démo publique",
         "docsLink": "Lire la documentation",
         "anchorsAriaLabel": "Aller aux piliers fonctionnels",
         "anchors": {
-          "planning-push": "Plans & Auto-Push",
+          "planning-push": "Plans & Sync bidirectionnelle",
           "load-recovery": "Charge & Récupération 24/7",
-          "ai-mcp": "Coach IA & Hub MCP",
-          "analytics-ecosystem": "Analyses & Outils"
+          "ai-mcp": "IA Contrôlée & MCP",
+          "analytics-ecosystem": "Analyses & Coach IA"
         }
       },
       "planningPush": {
         "eyebrow": "01 · Planning & Delivery",
-        "title": "One continuous calendar that pushes workouts straight to your watch",
-        "subtitle": "Plan running, cycling, swimming, strength, and life events on one infinite weekly calendar — then sync the next 7 days to your devices automatically.",
+        "title": "One continuous calendar that syncs activities and pushes workouts to your watch",
+        "subtitle": "Plan running, cycling, swimming, strength, and life events on one infinite weekly calendar — with automatic two-way sync across major watch platforms.",
         "calendarTitle": "Single Continuous Primary Plan & Infinite Weekly Calendar",
         "calendarBody": "Replace fragmented standalone schedules with one today-anchored rolling calendar. Edit running, cycling (power + cadence), pool swimming (pool length), strength, and mobility directly on the grid using the built-in standard strength exercise library or custom movements.",
         "statusTagsLabel": "Daily life status tags",
@@ -3960,10 +3960,10 @@
           "Vacation",
           "Note"
         ],
-        "autoPushTitle": "5-Platform 7-Day Rolling Auto Workout Push",
-        "autoPushBody": "Turn on platform sync once and your next 7 days of scheduled sessions push automatically to Garmin, Intervals.icu, Wahoo, COROS, and Suunto — including Garmin standard strength exercise mapping and clear status indicators whenever a platform only partially supports a workout.",
+        "autoPushTitle": "5-Platform Bidirectional Activity Sync & 7-Day Auto Workout Push",
+        "autoPushBody": "Connect once for full two-way flow: completed activities and training metrics sync automatically into TrainingLoad.ai, while the next 7 days of scheduled workouts push back out to Garmin, Intervals.icu, Wahoo, COROS, and Suunto — including Garmin standard strength exercise mapping and clear partial-support status cues.",
         "previewHeader": "Rolling 7-Day Calendar",
-        "previewBadge": "Auto-Push Active",
+        "previewBadge": "2-Way Sync Active",
         "previewDays": [
           {
             "day": "Mon",
@@ -3991,15 +3991,17 @@
             "meta": "Rest · Recovery Day"
           }
         ],
-        "pushPlatformsLabel": "Auto-Push (Next 7 Days)",
+        "pushPlatformsLabel": "Bidirectional Activity Sync + 7-Day Auto Workout Push",
+        "pushPlatformsNote": "All 5 platforms below sync completed activities & metrics into TrainingLoad.ai and automatically push the next 7 days of workouts back to your device.",
         "pushPlatformBadges": {
-          "garmin": "Strength map",
-          "intervals": "7d sync",
-          "wahoo": "7d sync",
-          "coros": "7d sync",
-          "suunto": "7d sync"
+          "garmin": "Sync + Push · Strength",
+          "intervals": "Sync + 7d Push",
+          "wahoo": "Sync + 7d Push",
+          "coros": "Sync + 7d Push",
+          "suunto": "Sync + 7d Push"
         },
-        "importSourcesLabel": "Activity Sync & File Import"
+        "importSourcesLabel": "Additional Activity & Health Sync + File Import",
+        "importSourcesNote": "Alongside automatic activity sync from the 5 platforms above, import activities and wellness data from Strava, Apple Health, or .FIT / .GPX / .TCX files."
       },
       "loadRecovery": {
         "eyebrow": "02 · Physiology & Recovery",
@@ -4100,34 +4102,35 @@
         }
       },
       "aiMcp": {
-        "eyebrow": "03 · Controllable AI",
-        "title": "Built-in confirmable AI Coach and open MCP v4 endurance hub",
-        "subtitle": "Use our integrated AI sidebar inside the app or bring your preferred AI client via MCP v4 — with strict confirmation gates before any calendar change.",
-        "coachCard": {
-          "eyebrow": "Built-In AI Coach Sidebar",
-          "title": "Context-aware guidance with a unified confirmation bar",
-          "description": "Open the AI Coach sidebar directly from Overview, Calendar, or any Activity for Today's Recommendation and automatic background workout reviews grounded in your real load and FIT telemetry.",
-          "confirmPreviewBadge": "Unified Confirmable Change Bar",
+        "eyebrow": "03 · Controllable AI & Open MCP",
+        "title": "Structured AI guardrails inside the app — and an Open MCP Hub outside",
+        "subtitle": "Whether you coach with TrainingLoad.ai's built-in AI Coach or connect your favorite external AI client over MCP, every calendar write stays confirmation-gated.",
+        "guardrailsCard": {
+          "eyebrow": "Why Controllable AI Beats Generic Chatbots",
+          "title": "Real physiological telemetry, explicit confirmation, zero silent edits",
+          "description": "Generic chatbots rely on manual screenshots and hallucinate training plans. TrainingLoad.ai grounds every AI workflow in live PMC, recovery, and FIT records with strict human approval.",
+          "confirmPreviewBadge": "Confirmation-Gated Execution",
           "confirmPreviewTitle": "Draft: Shift Thu Tempo → Easy 45m (HRV -12%)",
-          "confirmPreviewMeta": "Nothing writes to your calendar until you click confirm · Auditable receipt in 10 locales",
+          "confirmPreviewMeta": "Zero silent edits · Auditable receipts across 10 locales",
           "confirmPreviewAction": "Confirm change",
           "points": [
             {
-              "title": "One-Click Contextual Sidebar",
-              "body": "Summon the coach on Overview, Calendar, or Activity views for Today's Recommendation and automatic background post-workout analysis."
+              "title": "No Copy-Pasting Screenshots or CSVs",
+              "body": "Both the built-in AI Coach and external MCP clients read structured PMC load, sleep/HRV recovery, and FIT lap telemetry directly."
             },
             {
-              "title": "Confirmable Changes Only",
-              "body": "Every schedule or cycle adjustment appears as a reviewable draft bar with clear 10-locale audit receipts — zero silent edits."
+              "title": "Human-in-the-Loop Confirmation Bar",
+              "body": "Every workout edit, marker, or memory update stages as a reviewable diff and only applies after you explicitly confirm."
             },
             {
-              "title": "Transparent, Controllable AI Memory",
-              "body": "Inspect, edit, or turn off AI data and memory permissions at any time, taking effect immediately."
+              "title": "Granular Permissions & Instant Revocation",
+              "body": "Toggle AI memory in-app or scope external MCP clients with 11 OAuth 2.1 permissions and revoke access in one click."
             }
-          ]
+          ],
+          "coachJumpCta": "See TrainingLoad.ai AI Coach in action"
         },
         "mcpCard": {
-          "eyebrow": "MCP v4 Open Endurance Hub",
+          "eyebrow": "Open MCP Hub",
           "title": "Connect any major AI client to your unified training hub",
           "description": "Sync Garmin, COROS, Strava, and Intervals.icu into TrainingLoad.ai once, then connect external AI clients over standard OAuth 2.1 with read-only defaults and confirmation-gated writes.",
           "stats": {
@@ -4183,70 +4186,89 @@
           }
         }
       },
-      "ecosystem": {
-        "eyebrow": "05 · Tools & Platforms",
-        "title": "Free endurance tools and every surface you train on",
-        "subtitle": "Start with zero-login calculators and file utilities right in your browser, then manage your full training cycle across Web, Mobile Web, iPhone, and self-hosted setups.",
-        "toolsCard": {
-          "eyebrow": "57+ Free Endurance Tools",
-          "title": "No-signup calculators, 3D terrain studio, and course converters",
-          "description": "Analyze FIT files in 3D terrain, convert GPX/TCX courses into turn-ready FIT files, or dial in race pacing and lactate threshold zones right in your browser.",
-          "spotlights": {
-            "fitViewer": "3D Terrain FIT Viewer & Poster Studio",
-            "tcxToFit": "TCX to FIT Course Converter",
-            "gpxToFit": "GPX to FIT Course Converter",
-            "runningPace": "Running Pace Calculator",
-            "racePredictor": "Race Time Predictor",
-            "lactateThreshold": "Lactate Threshold Calculator"
+      "aiCoachShowcase": {
+        "eyebrow": "05 · Flagship TrainingLoad.ai AI Coach",
+        "title": "Meet your built-in AI Coach — grounded in real data, built for every workout",
+        "subtitle": "Available one click away across Overview, Calendar, Activity, and Mobile: from morning readiness decisions to post-workout analysis and confirmable calendar adjustments.",
+        "screenshotAlt": "TrainingLoad.ai AI Coach reviewing weekly PMC load with grouped confirmable calendar, threshold, and memory changes on desktop and mobile",
+        "primaryCta": "Explore TrainingLoad.ai AI Coach",
+        "secondaryCta": "Try Free AI Workout Review",
+        "pillars": {
+          "dailyGuidance": {
+            "title": "Data-Grounded Daily Guidance",
+            "body": "Synthesizes live CTL/ATL/TSB load, 24/7 sleep, HRV, and Body Battery recovery plus FIT telemetry — never generic textbook tips."
           },
-          "allToolsCta": "Explore 57+ free tools",
-          "plansCta": "Browse 12 official free plans"
-        },
-        "platformsCard": {
-          "eyebrow": "Cloud + Self-Hosted",
-          "title": "Available everywhere — from desk analysis to trackside check-ins",
-          "description": "Every surface shares the same clean data model, whether you run on Managed Cloud or deploy your own private self-hosted instance.",
-          "surfaces": {
-            "web": {
-              "title": "Web 3-Tab Workbench",
-              "body": "Focused Overview, Calendar, and Activity views built for fast desktop planning and deep chart inspection."
-            },
-            "mobileWeb": {
-              "title": "Dedicated Mobile Web Experience",
-              "body": "Zero-zoom inputs, tactile ruler pickers, live zone previews, and one-handed workout logging on any phone browser."
-            },
-            "iphone": {
-              "title": "iPhone App",
-              "body": "Check today's workout, readiness signals, and recent sessions on the go from the App Store."
-            },
-            "macosSelfHost": {
-              "title": "macOS Personal & Self-Hosting",
-              "body": "Privacy-first local desktop option and open-source Docker self-hosting when you want full data ownership."
-            }
+          "workoutReview": {
+            "title": "Automatic Post-Workout Review",
+            "body": "Automatically dissects pace or power drift, heart-rate zone execution, aerobic/anaerobic training effect, and 5-star RPE after every session.",
+            "linkLabel": "Try free workout review"
           },
-          "selfHostCta": "Read self-hosting docs"
+          "confirmableEdits": {
+            "title": "Adaptive Plan Edits with Unified Confirmation Bar",
+            "body": "Drafts workout swaps, volume trims, or rest days directly on your calendar — nothing writes until you click Confirm, with 10-locale auditable receipts."
+          },
+          "controllableMemory": {
+            "title": "Transparent, Controllable Training Memory",
+            "body": "Inspect, edit, or turn off AI training memory and context permissions at any time, taking effect immediately.",
+            "linkLabel": "Read how AI Coach works"
+          }
         }
+      },
+      "ecosystem": {
+        "toolsTitle": "57+ Free Endurance Tools & 12 Official Free Plans",
+        "toolsNote": "Zero-login browser calculators, 3D terrain FIT studio, and course converters.",
+        "spotlights": {
+          "fitViewer": "3D Terrain FIT Viewer",
+          "tcxToFit": "TCX to FIT",
+          "gpxToFit": "GPX to FIT",
+          "runningPace": "Running Pace",
+          "racePredictor": "Race Predictor",
+          "lactateThreshold": "Lactate Threshold"
+        },
+        "allToolsCta": "All 57+ tools",
+        "plansCta": "12 official plans",
+        "platformsTitle": "Available Everywhere (Cloud + Self-Hosted)",
+        "platformsNote": "Consistent data model across desktop, phone, and private self-hosting.",
+        "surfaces": {
+          "web": {
+            "title": "Web 3-Tab Workbench",
+            "body": "Overview, Calendar & Activity"
+          },
+          "mobileWeb": {
+            "title": "Mobile Web",
+            "body": "Zero-zoom inputs & ruler pickers"
+          },
+          "iphone": {
+            "title": "iPhone App",
+            "body": "App Store daily companion"
+          },
+          "macosSelfHost": {
+            "title": "macOS & Self-Hosting",
+            "body": "Privacy-first local & Docker"
+          }
+        },
+        "selfHostCta": "Self-hosting docs"
       },
       "faq": {
         "eyebrow": "FAQ",
         "title": "Frequently asked questions",
-        "mcpLinkLabel": "View full MCP v4 setup guide",
+        "mcpLinkLabel": "View full TrainingLoad.ai MCP setup guide",
         "items": [
           {
             "question": "Which watches and platforms can sync data or receive automatic workout pushes?",
-            "answer": "When platform sync is enabled, TrainingLoad.ai automatically pushes the next 7 days of scheduled workouts to 5 platforms: Garmin (including standard strength exercise mapping), Intervals.icu, Wahoo, COROS, and Suunto. You can also sync completed activities from Strava and Apple Health, or import .FIT, .GPX, and .TCX files directly."
+            "answer": "Five platforms support full bidirectional sync with TrainingLoad.ai: Garmin (including standard strength exercise mapping), Intervals.icu, Wahoo, COROS, and Suunto automatically sync completed activities into TrainingLoad.ai AND receive the next 7 days of scheduled workouts pushed back out. You can also sync activities and health metrics from Strava and Apple Health, or import .FIT, .GPX, and .TCX files directly."
           },
           {
             "question": "How is TrainingLoad.ai different from Runna, TrainingPeaks, or Intervals.icu?",
-            "answer": "TrainingLoad.ai brings adaptive single-calendar planning, 5-platform auto workout push, scientific PMC load and 24/7 recovery analytics, a confirmable built-in AI Coach, and an open MCP v4 hub into one clean workspace — giving you physiological depth without drowning you in dense legacy menus."
+            "answer": "TrainingLoad.ai brings adaptive single-calendar planning, 5-platform bidirectional sync and auto workout push, scientific PMC load and 24/7 recovery analytics, a confirmable built-in AI Coach, and an Open MCP Hub into one clean workspace — giving you physiological depth without drowning you in dense legacy menus."
           },
           {
             "question": "Will the AI Coach or an external AI modify my training calendar without permission?",
-            "answer": "No. Inside the app, the built-in AI Coach presents every calendar or cycle edit in a unified confirmation bar that only writes after you click confirm, with auditable receipts in 10 locales. Over MCP v4, connections are read-only by default; controlled write scopes are opt-in, require explicit confirmation in chat for every change, and can be revoked anytime."
+            "answer": "No. Inside the app, the built-in AI Coach presents every calendar or cycle edit in a unified confirmation bar that only writes after you click confirm, with auditable receipts in 10 locales. Over TrainingLoad.ai MCP, connections are read-only by default; controlled write scopes are opt-in, require explicit confirmation in chat for every change, and can be revoked anytime."
           },
           {
             "question": "How do I connect Gemini, Grok, Codex, Claude, ChatGPT, DSH, or WorkBuddy to my training data?",
-            "answer": "TrainingLoad.ai acts as your unified endurance hub so your watch and platform data sync in one place first. From there, connect any compatible AI client using server identifier trainingloadai, endpoint https://api.trainingload.ai/mcp, and the built-in one-click setup instructions at https://api.trainingload.ai/mcp/setup.md with OAuth 2.1."
+            "answer": "TrainingLoad.ai acts as your unified endurance hub so your watch and platform data sync in one place first. From there, connect any compatible AI client via TrainingLoad.ai MCP using server identifier trainingloadai, endpoint https://api.trainingload.ai/mcp, and the built-in one-click setup instructions at https://api.trainingload.ai/mcp/setup.md with OAuth 2.1."
           },
           {
             "question": "Can I try the tools or explore the app before subscribing?",
@@ -4256,9 +4278,10 @@
       },
       "closing": {
         "title": "Préparez votre prochain bloc d'endurance dans un hub unifié",
-        "description": "Démarrez gratuitement avec 30 jours PLUS et 1 000 crédits IA — synchronisez votre montre, planifiez sur un calendrier continu et validez chaque action IA.",
+        "description": "Démarrez gratuitement avec 30 jours PLUS et 1 000 crédits IA — synchronisez votre montre, entraînez-vous avec Coach IA sur desktop et iPhone.",
         "primaryCta": "Démarrer gratuitement",
-        "secondaryCta": "Voir les tarifs"
+        "secondaryCta": "Voir les tarifs",
+        "screenshotAlt": "TrainingLoad.ai overview dashboard and iPhone app showing AI Coach daily recommendation, weekly load, and CTL/ATL/TSB status"
       }
     }
   },

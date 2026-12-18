@@ -3680,30 +3680,30 @@
     },
     "metadata": {
       "title": "TrainingLoad.ai の機能｜計画・負荷・リカバリー・AIコーチ・MCP",
-      "description": "ランニング・サイクリング・トライアスロン向けの統合トレーニングハブ。連続カレンダー、5プラットフォーム自動ワークアウト送信、PMC負荷・24時間リカバリー、確認制AIコーチ、MCP v4対応。",
+      "description": "ランニング・サイクリング・トライアスロン向けの統合トレーニングハブ。連続カレンダー、5プラットフォーム双方向同期＆自動ワークアウト送信、PMC負荷・24時間リカバリー、確認制AIコーチ、開放MCP対応。",
       "keywords": [
         "TrainingLoad.ai 機能",
         "エンデュランストレーニングハブ",
-        "Garmin COROS Wahoo Suunto ワークアウト自動送信",
+        "Garmin COROS Wahoo Suunto 双方向同期 ワークアウト自動送信",
         "連続トレーニングカレンダー",
         "PMC フィットネス 疲労 フォーム",
         "24時間 HRV 睡眠リカバリー",
-        "確認制 AIコーチ",
-        "MCP v4 トレーニングデータ",
+        "TrainingLoad.ai AIコーチ",
+        "TrainingLoad.ai MCP",
         "無料 FIT GPX TCX ツール",
         "セルフホスト トレーニングアプリ"
       ],
       "openGraph": {
         "title": "TrainingLoad.ai の機能｜計画・負荷・リカバリー・AIコーチ・MCP",
-        "description": "ランニング・サイクリング・トライアスロン向けの統合トレーニングハブ。連続カレンダー、5プラットフォーム自動ワークアウト送信、PMC負荷・24時間リカバリー、確認制AIコーチ、MCP v4対応。"
+        "description": "ランニング・サイクリング・トライアスロン向けの統合トレーニングハブ。連続カレンダー、5プラットフォーム双方向同期＆自動ワークアウト送信、PMC負荷・24時間リカバリー、確認制AIコーチ、開放MCP対応。"
       },
       "featureList": [
         "単一の連続プライマリ計画と無限スクロール週間カレンダー",
-        "Garmin・Intervals.icu・Wahoo・COROS・Suunto への7日間自動ワークアウト送信",
+        "Garmin・Intervals.icu・Wahoo・COROS・Suunto の双方向アクティビティ同期＆7日間自動ワークアウト送信",
         "統一 7d/14d/30d PMC 負荷分析と trackswap FIT 詳細解析",
         "24時間 睡眠ステージ・HRV ベースライン・安静時心拍・Body Battery リカバリー管理",
-        "確認制チェンジバーと制御可能なメモリを備えた内蔵 AI コーチサイドバー",
-        "23ツール・6リソース・5プロンプト・11 OAuth 2.1 スコープの MCP v4 開放ハブ",
+        "実データに基づく提案・自動レビュー・確認バー・制御可能なメモリを備えた TrainingLoad.ai AI コーチ",
+        "23ツール・6リソース・5プロンプト・11 OAuth 2.1 スコープの開放 MCP ハブ",
         "57以上の無料エンデュランスツールと12の公式無料トレーニング計画",
         "Web・モバイルWeb・iPhoneアプリ・macOS Personal・セルフホスト対応"
       ]
@@ -3717,22 +3717,22 @@
       "hero": {
         "badge": "エンデュランス・トレーニングハブ",
         "h1": "計画・負荷・リカバリー・AIをつなぐ統合エンデュランスハブ",
-        "subtitle": "ランニング・サイクリング・トライアスロンの連続カレンダー、5プラットフォーム自動ワークアウト送信、PMC負荷と24時間リカバリー、確認制AIコーチ、MCP v4を1つに統合。",
+        "subtitle": "ランニング・サイクリング・トライアスロンの連続カレンダー、5プラットフォーム双方向同期＆自動送信、PMC負荷と24時間リカバリー、TrainingLoad.ai AIコーチ、開放MCPハブを1つに統合。",
         "primaryCta": "無料で始める（PLUS 30日間 + 1,000 AIクレジット）",
         "secondaryCta": "公開デモを試す",
         "docsLink": "ドキュメントを読む",
         "anchorsAriaLabel": "主要機能セクションへ移動",
         "anchors": {
-          "planning-push": "計画と自動送信",
+          "planning-push": "計画と双方向同期",
           "load-recovery": "負荷と24時間リカバリー",
-          "ai-mcp": "AIコーチとMCPハブ",
-          "analytics-ecosystem": "詳細分析とツール"
+          "ai-mcp": "制御AIとMCP",
+          "analytics-ecosystem": "詳細分析とAIコーチ"
         }
       },
       "planningPush": {
         "eyebrow": "01 · 計画と自動送信",
-        "title": "1つの連続カレンダーから、7日分のワークアウトをウォッチへ自動送信",
-        "subtitle": "ラン・バイク・スイム・筋トレ・日々のコンディションを1枚の週間カレンダーで管理し、主要プラットフォームへ自動配信します。",
+        "title": "1つの連続カレンダーで実績を取り込み、7日分のワークアウトを自動送信",
+        "subtitle": "ラン・バイク・スイム・筋トレ・日々のコンディションを1枚の週間カレンダーで管理し、主要プラットフォームと双方向に自動連携します。",
         "calendarTitle": "単一の連続プライマリ計画と無限スクロール週間カレンダー",
         "calendarBody": "分断された個別プランを卒業し、今日を起点とした連続カレンダーへ統合。ラン、バイク（パワー＋ケイデンス）、スイム（プール長）、筋トレ・モビリティを直接編集でき、標準筋トレ種目ライブラリとカスタム種目に対応します。",
         "statusTagsLabel": "日々のコンディションタグ",
@@ -3743,10 +3743,10 @@
           "Vacation 休暇",
           "Note メモ"
         ],
-        "autoPushTitle": "5プラットフォーム 7日間ローリング自動ワークアウト送信",
-        "autoPushBody": "プラットフォーム連携を有効にするだけで、向こう7日間の予定ワークアウトを Garmin・Intervals.icu・Wahoo・COROS・Suunto へ自動送信。Garmin 標準筋トレ種目マッピングや一部非対応時のステータス表示も備えています。",
+        "autoPushTitle": "5プラットフォーム双方向アクティビティ同期 ＋ 7日間自動ワークアウト送信",
+        "autoPushBody": "一度連携するだけで双方向に自動同期。Garmin・Intervals.icu・Wahoo・COROS・Suunto の完了アクティビティと生理指標を自動で取り込みながら、向こう7日間の予定ワークアウトをウォッチへ自動送信します（Garmin 標準筋トレ種目マッピング・一部非対応時のステータス表示対応）。",
         "previewHeader": "7日間ローリングカレンダー",
-        "previewBadge": "自動送信オン",
+        "previewBadge": "双方向同期オン",
         "previewDays": [
           {
             "day": "月",
@@ -3774,15 +3774,17 @@
             "meta": "Rest · アクティブリカバリー"
           }
         ],
-        "pushPlatformsLabel": "自動ワークアウト送信（向こう7日間）",
+        "pushPlatformsLabel": "双方向アクティビティ同期 ＋ 7日間自動ワークアウト送信",
+        "pushPlatformsNote": "下記5プラットフォームはすべて双方向対応：完了アクティビティと健康データを自動取り込みし、向こう7日間のワークアウトをデバイスへ自動送信します。",
         "pushPlatformBadges": {
-          "garmin": "筋トレ対応",
-          "intervals": "7日間同期",
-          "wahoo": "7日間同期",
-          "coros": "7日間同期",
-          "suunto": "7日間同期"
+          "garmin": "双方向 · 筋トレ対応",
+          "intervals": "双方向 · 7日送信",
+          "wahoo": "双方向 · 7日送信",
+          "coros": "双方向 · 7日送信",
+          "suunto": "双方向 · 7日送信"
         },
-        "importSourcesLabel": "アクティビティ同期・ファイル取り込み"
+        "importSourcesLabel": "その他のアクティビティ・健康同期＆ファイル取り込み",
+        "importSourcesNote": "上記5プラットフォームからの自動同期に加え、Strava・Apple Health や .FIT / .GPX / .TCX ファイルの直接取り込みにも対応します。"
       },
       "loadRecovery": {
         "eyebrow": "02 · 負荷とリカバリー",
@@ -3883,34 +3885,35 @@
         }
       },
       "aiMcp": {
-        "eyebrow": "03 · 制御可能な AI",
-        "title": "確認制の内蔵 AI コーチサイドバーと MCP v4 開放ハブ",
-        "subtitle": "アプリ内の AI コーチも、MCP v4 経由の外部 AI クライアントも、カレンダー変更は必ずあなたの確認を経て反映されます。",
-        "coachCard": {
-          "eyebrow": "内蔵 AI コーチサイドバー",
-          "title": "実データに基づく提案と統一確認バーによる安全な反映",
-          "description": "概要・カレンダー・アクティビティ画面からワンクリックで起動。実際の負荷・回復・FIT詳細に基づく「今日のおすすめ」とバックグラウンド自動レビューを提供します。",
-          "confirmPreviewBadge": "統一確認バー（Confirmable Changes）",
+        "eyebrow": "03 · 制御可能な AI と開放 MCP",
+        "title": "アプリ内の安全なガードレールと、外部 AI をつなぐ開放 MCP ハブ",
+        "subtitle": "内蔵の TrainingLoad.ai AI コーチでも、MCP 経由の外部 AI クライアントでも、カレンダー変更は必ずあなたの確認を経て反映されます。",
+        "guardrailsCard": {
+          "eyebrow": "汎用チャットボットとの決定的な違い",
+          "title": "実測テレメトリ直結、確認制ガード、無断書き換えゼロ",
+          "description": "スクショを手動で貼り付ける汎用チャットとは異なり、TrainingLoad.ai は構造化された PMC・回復・FIT データを直接参照し、すべての変更を承認制で管理します。",
+          "confirmPreviewBadge": "確認制ガードレール（Confirmable Changes）",
           "confirmPreviewTitle": "下書き：木曜テンポ走 → イージー45分へ調整（HRV -12%）",
-          "confirmPreviewMeta": "確認ボタンをクリックするまでカレンダーは変更されません · 10言語監査レシート対応",
+          "confirmPreviewMeta": "無断書き換えゼロ · 10言語対応の監査レシート",
           "confirmPreviewAction": "変更を確定",
           "points": [
             {
-              "title": "全画面ワンクリックサイドバー",
-              "body": "概要・カレンダー・アクティビティの各画面から瞬時に呼び出し、「今日のおすすめ」や自動アクティビティレビューを確認。"
+              "title": "スクショ貼り付け・CSV 書き出し不要",
+              "body": "内蔵 AI コーチも外部 MCP クライアントも、最新の PMC 負荷・睡眠/HRV 回復・FIT ラップデータを直接参照します。"
             },
             {
-              "title": "確認なしでは一切書き換えない設計",
-              "body": "スケジュールや周期の変更はすべて下書き確認バーで提示。承認時のみ反映され、10言語対応の履歴が残ります。"
+              "title": "統一確認バーによる人間主導の承認",
+              "body": "ワークアウト調整や閾値・メモリ変更はすべて下書き差分で提示され、確定クリック後のみ反映されます。"
             },
             {
-              "title": "透明で制御可能な AI メモリ",
-              "body": "AI のデータ参照・メモリ権限はいつでも閲覧・編集・オフにでき、設定変更は即座に適用されます。"
+              "title": "きめ細かな権限とワンクリック取り消し",
+              "body": "アプリ内 AI メモリはいつでもオン/オフ可能。外部 MCP も 11 の OAuth 2.1 スコープで最小権限管理できます。"
             }
-          ]
+          ],
+          "coachJumpCta": "TrainingLoad.ai AI コーチを詳しく見る"
         },
         "mcpCard": {
-          "eyebrow": "MCP v4 開放エンデュランスハブ",
+          "eyebrow": "開放 MCP ハブ",
           "title": "普段使う AI クライアントをトレーニングハブへ安全に接続",
           "description": "Garmin・COROS・Strava・Intervals.icu のデータを TrainingLoad.ai に集約し、標準 OAuth 2.1 で外部 AI クライアントへ安全に連携します。",
           "stats": {
@@ -3966,70 +3969,89 @@
           }
         }
       },
-      "ecosystem": {
-        "eyebrow": "05 · 無料ツールとマルチプラットフォーム",
-        "title": "ログイン不要の無料ツール群と、あらゆる端末での快適な利用体験",
-        "subtitle": "ブラウザですぐ使える専門ツールから、Web・モバイル・iPhone・セルフホストまでシームレスにつながります。",
-        "toolsCard": {
-          "eyebrow": "57+ 無料エンデュランスツール",
-          "title": "登録不要の計算ツール、3D地形FITビューア、コース変換",
-          "description": "3D地形でのFIT可視化＆ポスター作成、GPX/TCXコースのFIT変換、ペース・レースタイム予測・乳酸閾値ゾーン計算をブラウザで今すぐ使えます。",
-          "spotlights": {
-            "fitViewer": "3D地形 FIT ビューア＆ポスタースタジオ",
-            "tcxToFit": "TCX → FIT コース変換",
-            "gpxToFit": "GPX → FIT コース変換",
-            "runningPace": "ランニングペース計算機",
-            "racePredictor": "レースタイム予測",
-            "lactateThreshold": "乳酸閾値・ゾーン計算機"
+      "aiCoachShowcase": {
+        "eyebrow": "05 · TrainingLoad.ai フラッグシップ AI コーチ",
+        "title": "実データに基づき、毎回の練習を伴走する内蔵 AI コーチ",
+        "subtitle": "概要・カレンダー・アクティビティ・モバイルからワンクリックで呼び出し。朝のコンディション判断から自動レビュー、確認制のスケジュール調整まで一貫支援します。",
+        "screenshotAlt": "デスクトップとモバイルで週間 PMC 負荷レビューと確認制の変更バーを表示する TrainingLoad.ai AI コーチ画面",
+        "primaryCta": "TrainingLoad.ai AI コーチを見る",
+        "secondaryCta": "無料 AI ワークアウトレビューを試す",
+        "pillars": {
+          "dailyGuidance": {
+            "title": "実データに基づく今日のおすすめ",
+            "body": "CTL/ATL/TSB、24時間の睡眠・HRV・Body Battery、FIT テレメトリを統合し、一般論ではない具体的な判断を提示。"
           },
-          "allToolsCta": "57以上の無料ツールを見る",
-          "plansCta": "12の公式無料トレーニング計画"
-        },
-        "platformsCard": {
-          "eyebrow": "クラウド＋セルフホスト対応",
-          "title": "デスクでの詳細分析も、トラックサイドでの確認も思いのまま",
-          "description": "クラウド版でもプライベートなセルフホスト環境でも、同じ洗練されたデータモデルで運用できます。",
-          "surfaces": {
-            "web": {
-              "title": "Web 3タブワークベンチ",
-              "body": "概要・カレンダー・アクティビティの3タブ構成で、デスクトップでの計画と詳細分析を高速化。"
-            },
-            "mobileWeb": {
-              "title": "モバイルWeb最適化体験",
-              "body": "ズーム不要の入力欄、ルーラーピッカー、リアルタイムゾーン表示で片手操作もスムーズ。"
-            },
-            "iphone": {
-              "title": "iPhone アプリ",
-              "body": "App Store から入手でき、今日のワークアウトや24時間リカバリーを外出先ですぐ確認。"
-            },
-            "macosSelfHost": {
-              "title": "macOS Personal ＆ セルフホスト",
-              "body": "プライバシー重視のローカル実行やオープンソース Docker セルフホスト運用に対応。"
-            }
+          "workoutReview": {
+            "title": "自動ポストワークアウトレビュー",
+            "body": "毎回の練習後にペース・パワーのドリフト、心拍ゾーン、有酸素・無酸素効果、5段階 RPE を自動で深掘り。",
+            "linkLabel": "無料ワークアウトレビューを試す"
           },
-          "selfHostCta": "セルフホスト手順を読む"
+          "confirmableEdits": {
+            "title": "統一確認バーによる適応型プラン編集",
+            "body": "メニュー変更・ボリューム調整・休養日の追加をカレンダー上で下書き提案。承認するまで書き換えず、10言語レシートを記録。"
+          },
+          "controllableMemory": {
+            "title": "透明で制御可能なトレーニングメモリ",
+            "body": "AI の記憶内容やデータ参照権限をいつでも閲覧・編集・オフにでき、変更は即座に反映されます。",
+            "linkLabel": "AI コーチの仕組みを見る"
+          }
         }
+      },
+      "ecosystem": {
+        "toolsTitle": "57+ 無料エンデュランスツール＆12の公式無料計画",
+        "toolsNote": "ログイン不要のブラウザ計算ツール、3D地形FITスタジオ、コース変換。",
+        "spotlights": {
+          "fitViewer": "3D地形 FIT ビューア",
+          "tcxToFit": "TCX → FIT",
+          "gpxToFit": "GPX → FIT",
+          "runningPace": "ランニングペース",
+          "racePredictor": "レースタイム予測",
+          "lactateThreshold": "乳酸閾値計算機"
+        },
+        "allToolsCta": "57以上の無料ツール",
+        "plansCta": "12の公式無料計画",
+        "platformsTitle": "あらゆる端末で利用可能（クラウド＋セルフホスト）",
+        "platformsNote": "デスクトップ・モバイル・セルフホストで同一のデータモデルを共有。",
+        "surfaces": {
+          "web": {
+            "title": "Web 3タブ画面",
+            "body": "概要・カレンダー・アクティビティ"
+          },
+          "mobileWeb": {
+            "title": "モバイルWeb",
+            "body": "ズーム不要入力＆ルーラー操作"
+          },
+          "iphone": {
+            "title": "iPhone アプリ",
+            "body": "App Store 公式コンパニオン"
+          },
+          "macosSelfHost": {
+            "title": "macOS＆セルフホスト",
+            "body": "プライバシー重視・ローカル＆Docker"
+          }
+        },
+        "selfHostCta": "セルフホスト手順"
       },
       "faq": {
         "eyebrow": "よくある質問",
         "title": "TrainingLoad.ai の機能に関するよくある質問",
-        "mcpLinkLabel": "MCP v4 接続ガイドを詳しく見る",
+        "mcpLinkLabel": "TrainingLoad.ai MCP 接続ガイドを詳しく見る",
         "items": [
           {
             "question": "どのウォッチやプラットフォームがデータ同期やワークアウト自動送信に対応していますか？",
-            "answer": "同期を有効にすると、向こう7日間のワークアウトが Garmin（標準筋トレ種目マッピング含む）、Intervals.icu、Wahoo、COROS、Suunto の5プラットフォームへ自動送信されます。完了アクティビティは Strava・Apple Health からの同期や .FIT / .GPX / .TCX ファイルの直接取り込みにも対応しています。"
+            "answer": "Garmin（標準筋トレ種目マッピング含む）、Intervals.icu、Wahoo、COROS、Suunto の5プラットフォームは双方向自動同期に対応しており、完了アクティビティの取り込みと向こう7日間のワークアウト自動送信の両方を行います。さらに Strava・Apple Health からの同期や .FIT / .GPX / .TCX ファイルの直接取り込みも可能です。"
           },
           {
             "question": "Runna、TrainingPeaks、Intervals.icu との違いは何ですか？",
-            "answer": "TrainingLoad.ai は単一連続カレンダー、5プラットフォーム自動ワークアウト送信、科学的な PMC 負荷・24時間リカバリー分析、確認制の内蔵 AI コーチ、そして MCP v4 開放ハブを1つの洗練された画面に統合しています。複雑なメニューに埋もれずに深い生理分析を活用できます。"
+            "answer": "TrainingLoad.ai は単一連続カレンダー、5プラットフォーム双方向同期＆自動ワークアウト送信、科学的な PMC 負荷・24時間リカバリー分析、確認制の内蔵 AI コーチ、そして開放 MCP ハブを1つの洗練された画面に統合しています。複雑なメニューに埋もれずに深い生理分析を活用できます。"
           },
           {
             "question": "AI コーチや外部 AI が許可なくトレーニングカレンダーを変更することはありますか？",
-            "answer": "ありません。内蔵 AI コーチの提案はすべて統一確認バーに下書き表示され、あなたが確認をクリックしたときのみ書き込まれ、10言語対応の監査レシートが残ります。MCP v4 もデフォルトは読み取り専用で、書き込み権限はオプトイン制かつ毎回のチャット確認が必須です。"
+            "answer": "ありません。内蔵 AI コーチの提案はすべて統一確認バーに下書き表示され、あなたが確認をクリックしたときのみ書き込まれ、10言語対応の監査レシートが残ります。TrainingLoad.ai MCP もデフォルトは読み取り専用で、書き込み権限はオプトイン制かつ毎回のチャット確認が必須です。"
           },
           {
             "question": "Gemini・Grok・Codex・Claude・ChatGPT・DSH・WorkBuddy を自分のデータに接続するには？",
-            "answer": "まずウォッチや各プラットフォームを TrainingLoad.ai ハブに同期し、統一サーバー識別子 trainingloadai、エンドポイント https://api.trainingload.ai/mcp、内蔵ワンクリック接続ガイド https://api.trainingload.ai/mcp/setup.md を使って OAuth 2.1 で接続します。"
+            "answer": "まずウォッチや各プラットフォームを TrainingLoad.ai ハブに同期し、TrainingLoad.ai MCP の統一サーバー識別子 trainingloadai、エンドポイント https://api.trainingload.ai/mcp、内蔵ワンクリック接続ガイド https://api.trainingload.ai/mcp/setup.md を使って OAuth 2.1 で接続します。"
           },
           {
             "question": "有料プラン契約前にツールやアプリを試せますか？",
@@ -4039,9 +4061,10 @@
       },
       "closing": {
         "title": "次のトレーニングブロックを、1つの統合ハブで始めよう",
-        "description": "新規登録で PLUS 30日間＋1,000 AI クレジットを無料で利用可能。ウォッチ自動送信、負荷と回復の一元管理、確認制 AI コーチを今すぐ体験できます。",
+        "description": "新規登録で PLUS 30日間＋1,000 AI クレジットを無料で利用可能。双方向ウォッチ連携と確認制 AI コーチをデスクトップから iPhone まで今すぐ体験できます。",
         "primaryCta": "無料で始める",
-        "secondaryCta": "料金プランを見る"
+        "secondaryCta": "料金プランを見る",
+        "screenshotAlt": "AIコーチの今日のおすすめ、週間負荷、CTL/ATL/TSB状態を表示するTrainingLoad.aiデスクトップ概要画面とiPhoneアプリ"
       }
     }
   },

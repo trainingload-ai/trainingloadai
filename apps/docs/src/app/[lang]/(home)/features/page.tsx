@@ -6,17 +6,18 @@ import {
   ArrowRight,
   ArrowUpRight,
   Bot,
+  Brain,
   CalendarDays,
   Check,
   CheckCircle2,
   ExternalLink,
   HeartPulse,
-  Laptop,
   Monitor,
   Plus,
   Server,
   ShieldCheck,
   Smartphone,
+  Sparkles,
   Wrench,
 } from "lucide-react";
 import { i18n } from "@/lib/i18n";
@@ -27,6 +28,7 @@ import {
   withLocalePath,
 } from "@/lib/locale-url";
 import { publicDemoDestination } from "@/lib/public-demo-url";
+import { resolveDocsScreenshot } from "@/lib/docs-screenshot";
 import {
   FREE_WEB_OFFER,
   breadcrumbSchema,
@@ -39,15 +41,18 @@ import {
   webPageSchema,
 } from "@/lib/seo-schema";
 import {
+  FEATURES_AI_COACH_PILLAR_IDS,
   FEATURES_ANCHORS,
   FEATURES_AUTO_PUSH_PLATFORMS,
   FEATURES_DEEP_ANALYTICS_PAGES,
   FEATURES_IMPORT_SOURCES,
   FEATURES_MCP_CLIENTS,
-  FEATURES_MCP_V4_FACTS,
+  FEATURES_MCP_FACTS,
   FEATURES_PLATFORM_SURFACE_IDS,
+  FEATURES_SCREENSHOT_CAPTURES,
   FEATURES_SPOTLIGHT_TOOLS,
   featuresAppSignupHref,
+  type FeaturesAiCoachPillarId,
   type FeaturesAnchorId,
   type FeaturesAutoPushPlatformId,
   type FeaturesDeepAnalyticsId,
@@ -55,9 +60,11 @@ import {
   type FeaturesSpotlightToolId,
 } from "@/lib/features-overview";
 import { JsonLd } from "@/components/JsonLd";
+import { DocsScreenshotVisual } from "@/components/DocsScreenshotVisual";
 import { ToolIntroToggle } from "@/components/ToolIntroToggle";
 import {
-  FeaturesAiClientGlyph, FeaturesPlatformBrandIcon,
+  FeaturesAiClientGlyph,
+  FeaturesPlatformBrandIcon,
 } from "@/components/features/FeaturesBrandIcons";
 import styles from "@/components/features/features-overview.module.css";
 
@@ -108,8 +115,10 @@ type FeaturesPageMessages = {
     previewBadge: string;
     previewDays: Array<{ day: string; title: string; meta: string }>;
     pushPlatformsLabel: string;
+    pushPlatformsNote: string;
     pushPlatformBadges: Record<FeaturesAutoPushPlatformId, string>;
     importSourcesLabel: string;
+    importSourcesNote: string;
   };
   loadRecovery: {
     eyebrow: string;
@@ -137,7 +146,7 @@ type FeaturesPageMessages = {
     eyebrow: string;
     title: string;
     subtitle: string;
-    coachCard: {
+    guardrailsCard: {
       eyebrow: string;
       title: string;
       description: string;
@@ -146,6 +155,7 @@ type FeaturesPageMessages = {
       confirmPreviewMeta: string;
       confirmPreviewAction: string;
       points: Array<{ title: string; body: string }>;
+      coachJumpCta: string;
     };
     mcpCard: {
       eyebrow: string;
@@ -171,28 +181,33 @@ type FeaturesPageMessages = {
     subtitle: string;
     items: Record<FeaturesDeepAnalyticsId, { title: string; summary: string }>;
   };
-  ecosystem: {
+  aiCoachShowcase: {
     eyebrow: string;
     title: string;
     subtitle: string;
-    toolsCard: {
-      eyebrow: string;
-      title: string;
-      description: string;
-      spotlights: Record<FeaturesSpotlightToolId, string>;
-      allToolsCta: string;
-      plansCta: string;
+    screenshotAlt: string;
+    primaryCta: string;
+    secondaryCta: string;
+    pillars: {
+      dailyGuidance: { title: string; body: string };
+      workoutReview: { title: string; body: string; linkLabel: string };
+      confirmableEdits: { title: string; body: string };
+      controllableMemory: { title: string; body: string; linkLabel: string };
     };
-    platformsCard: {
-      eyebrow: string;
-      title: string;
-      description: string;
-      surfaces: Record<
-        FeaturesPlatformSurfaceId,
-        { title: string; body: string }
-      >;
-      selfHostCta: string;
-    };
+  };
+  ecosystem: {
+    toolsTitle: string;
+    toolsNote: string;
+    spotlights: Record<FeaturesSpotlightToolId, string>;
+    allToolsCta: string;
+    plansCta: string;
+    platformsTitle: string;
+    platformsNote: string;
+    surfaces: Record<
+      FeaturesPlatformSurfaceId,
+      { title: string; body: string }
+    >;
+    selfHostCta: string;
   };
   faq: {
     eyebrow: string;
@@ -205,6 +220,7 @@ type FeaturesPageMessages = {
     description: string;
     primaryCta: string;
     secondaryCta: string;
+    screenshotAlt: string;
   };
 };
 
@@ -214,8 +230,15 @@ const PLATFORM_SURFACE_ICON: Record<
 > = {
   web: Monitor,
   mobileWeb: Smartphone,
-  iphone: Laptop,
+  iphone: Smartphone,
   macosSelfHost: Server,
+};
+
+const AI_COACH_PILLAR_ICON: Record<FeaturesAiCoachPillarId, typeof Sparkles> = {
+  dailyGuidance: Sparkles,
+  workoutReview: Activity,
+  confirmableEdits: ShieldCheck,
+  controllableMemory: Brain,
 };
 
 const SLEEP_STAGE_BAR_COLORS = [
@@ -303,8 +326,11 @@ export default async function FeaturesPage({
   const { lang } = await params;
   setRequestLocale(lang);
 
-  const t = await getTranslations({ locale: lang, namespace: "features" });
-  const tIntro = await getTranslations({ locale: lang, namespace: "toolIntro" });
+  const [t, tIntro, tScreenshot] = await Promise.all([
+    getTranslations({ locale: lang, namespace: "features" }),
+    getTranslations({ locale: lang, namespace: "toolIntro" }),
+    getTranslations({ locale: lang, namespace: "docsScreenshot" }),
+  ]);
   const meta = t.raw("metadata") as FeaturesMetadataMessages;
   const copy = t.raw("page") as FeaturesPageMessages;
 
@@ -314,10 +340,24 @@ export default async function FeaturesPage({
   const publicDemo = publicDemoDestination(lang);
   const docsHref = withLocalePath(lang, "/docs");
   const mcpHref = withLocalePath(lang, "/features/mcp");
+  const aiCoachHref = withLocalePath(lang, "/ai-coach");
+  const freeReviewHref = withLocalePath(lang, "/free-ai-workout-review");
   const toolsHref = withLocalePath(lang, "/tools");
   const planHref = withLocalePath(lang, "/plan");
   const pricingHref = withLocalePath(lang, "/pricing");
   const selfHostHref = withLocalePath(lang, "/docs/self-host");
+
+  const aiCoachMedia = resolveDocsScreenshot({
+    id: FEATURES_SCREENSHOT_CAPTURES.aiCoach,
+    locale: lang,
+  });
+  const closingMedia = resolveDocsScreenshot({
+    id: FEATURES_SCREENSHOT_CAPTURES.closingShowcase,
+    locale: lang,
+  });
+
+  const webPlatformLabel = tScreenshot("webPlatform");
+  const mobilePlatformLabel = tScreenshot("mobilePlatform");
 
   const jsonLd = schemaGraph([
     webPageSchema({
@@ -384,7 +424,7 @@ export default async function FeaturesPage({
           <div className="relative z-10 mx-auto max-w-[1132px] px-4 pt-4 pb-3 text-center sm:px-6 sm:pt-10 sm:pb-6">
             <nav
               aria-label={copy.breadcrumbs.ariaLabel}
-              className="mb-2.5 flex flex-wrap items-center justify-center gap-1.5 text-caption font-medium text-muted-foreground sm:mb-4"
+              className="mb-2 flex flex-wrap items-center justify-center gap-1.5 text-caption font-medium text-muted-foreground sm:mb-3"
             >
               <Link
                 href={withLocalePath(lang, "/")}
@@ -398,20 +438,7 @@ export default async function FeaturesPage({
               </span>
             </nav>
 
-            <div
-              data-testid="features-hero-badge"
-              className="inline-flex items-center gap-2 rounded-badge bg-brand-soft px-3 py-1 text-caption font-semibold text-brand-text"
-            >
-              <span
-                aria-hidden="true"
-                className="size-1.5 rounded-full bg-brand"
-              />
-              <span>{copy.hero.badge}</span>
-            </div>
-
-            <h1 className={`${styles.heroTitle} mt-2.5 sm:mt-4`}>
-              {copy.hero.h1}
-            </h1>
+            <h1 className={styles.heroTitle}>{copy.hero.h1}</h1>
 
             <div className={styles.heroSubtitleWrap}>
               <ToolIntroToggle
@@ -424,7 +451,9 @@ export default async function FeaturesPage({
               </ToolIntroToggle>
             </div>
 
-            <div className={`${styles.balancedWrap} mt-5 items-center justify-center gap-2.5 sm:mt-7 sm:gap-3`}>
+            <div
+              className={`${styles.balancedWrap} mt-5 items-center justify-center gap-2.5 sm:mt-7 sm:gap-3`}
+            >
               <a
                 href={appSignupHref}
                 rel="noopener noreferrer"
@@ -442,7 +471,10 @@ export default async function FeaturesPage({
                 className={styles.secondaryButton}
               >
                 <span>{copy.hero.secondaryCta}</span>
-                <ExternalLink className="size-3.5 shrink-0" aria-hidden="true" />
+                <ExternalLink
+                  className="size-3.5 shrink-0"
+                  aria-hidden="true"
+                />
               </a>
               <Link href={docsHref} className={styles.ghostLink}>
                 <span>{copy.hero.docsLink}</span>
@@ -476,7 +508,7 @@ export default async function FeaturesPage({
         </div>
       </header>
 
-      {/* Module 2: Pillar 1 — Single Continuous Calendar & 5-Platform Auto Workout Push */}
+      {/* Module 2: Pillar 1 — Single Continuous Calendar & 5-Platform Bidirectional Sync + Auto Workout Push */}
       <section id="planning-push" className={styles.section}>
         <div className={styles.shell}>
           <div className="grid gap-10 lg:grid-cols-[minmax(0,0.96fr)_minmax(0,1.04fr)] lg:items-start lg:gap-12">
@@ -543,11 +575,7 @@ export default async function FeaturesPage({
                 <span className="text-xs font-bold uppercase tracking-[0.12em] text-muted-foreground">
                   {copy.planningPush.previewHeader}
                 </span>
-                <span className="inline-flex items-center gap-1.5 rounded-badge bg-brand-soft px-2.5 py-0.5 text-xs font-semibold text-brand-text">
-                  <span
-                    aria-hidden="true"
-                    className="size-1.5 rounded-full bg-brand"
-                  />
+                <span className="text-xs font-medium text-muted-foreground">
                   {copy.planningPush.previewBadge}
                 </span>
               </div>
@@ -574,9 +602,12 @@ export default async function FeaturesPage({
               </ul>
 
               <div className={`${styles.dividerTop} mt-6 pt-5`}>
-                <div className="text-xs font-bold uppercase tracking-[0.12em] text-muted-foreground">
+                <div className="text-xs font-bold uppercase tracking-[0.12em] text-foreground">
                   {copy.planningPush.pushPlatformsLabel}
                 </div>
+                <p className="mt-1.5 text-xs leading-5 text-pretty text-muted-foreground">
+                  {copy.planningPush.pushPlatformsNote}
+                </p>
                 <div
                   className={`${styles.balancedWrap} mt-3 gap-2`}
                   data-testid="features-autopush-platforms"
@@ -585,7 +616,7 @@ export default async function FeaturesPage({
                     <span key={platform.id} className={styles.brandPill}>
                       <FeaturesPlatformBrandIcon id={platform.id} />
                       <span>{platform.name}</span>
-                      <span className="rounded-badge bg-brand-soft px-1.5 py-0.5 font-mono text-[10px] font-semibold text-brand-text">
+                      <span className="font-mono text-[11px] font-medium text-muted-foreground">
                         {copy.planningPush.pushPlatformBadges[platform.id]}
                       </span>
                     </span>
@@ -597,6 +628,9 @@ export default async function FeaturesPage({
                 <div className="text-xs font-bold uppercase tracking-[0.12em] text-muted-foreground">
                   {copy.planningPush.importSourcesLabel}
                 </div>
+                <p className="mt-1.5 text-xs leading-5 text-pretty text-muted-foreground">
+                  {copy.planningPush.importSourcesNote}
+                </p>
                 <div className={`${styles.balancedWrap} mt-2.5 gap-2`}>
                   {FEATURES_IMPORT_SOURCES.map((source) => (
                     <span key={source.id} className={styles.brandPill}>
@@ -626,7 +660,7 @@ export default async function FeaturesPage({
             </div>
 
             <div className="mt-9 grid gap-10 lg:grid-cols-2 lg:gap-12">
-              {/* Left Pillar: Training Load & Deep FIT Analysis (directly on page canvas) */}
+              {/* Left Pillar: Training Load & Deep FIT Analysis */}
               <article className="flex min-w-0 flex-col">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-[0.12em] text-muted-foreground">
@@ -702,7 +736,7 @@ export default async function FeaturesPage({
                 </ul>
               </article>
 
-              {/* Right Pillar: 24/7 Health & Recovery Panel (directly on page canvas) */}
+              {/* Right Pillar: 24/7 Health & Recovery Panel */}
               <article className="flex min-w-0 flex-col">
                 <div className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-[0.12em] text-muted-foreground">
                   <HeartPulse
@@ -816,7 +850,7 @@ export default async function FeaturesPage({
         </div>
       </section>
 
-      {/* Module 4: Pillar 3 — Built-In Confirmable AI Coach & MCP v4 Open Hub */}
+      {/* Module 4: Pillar 3 — Controllable AI Guardrails & Open MCP Hub */}
       <section id="ai-mcp" className={styles.sectionWithDivider}>
         <div className={styles.shell}>
           <div className={styles.sectionDivider}>
@@ -827,21 +861,21 @@ export default async function FeaturesPage({
             </div>
 
             <div className="mt-9 grid gap-10 lg:grid-cols-2 lg:gap-12">
-              {/* Left Pillar: Built-In AI Coach Sidebar (directly on page canvas) */}
+              {/* Left Pillar: Why Controllable AI Beats Generic Chatbots */}
               <article className="flex min-w-0 flex-col justify-between">
                 <div>
                   <div className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-[0.12em] text-muted-foreground">
-                    <Bot
+                    <ShieldCheck
                       className="size-4 shrink-0 text-brand-text"
                       aria-hidden="true"
                     />
-                    <span>{copy.aiMcp.coachCard.eyebrow}</span>
+                    <span>{copy.aiMcp.guardrailsCard.eyebrow}</span>
                   </div>
                   <h3 className={`${styles.pillarTitle} mt-3`}>
-                    {copy.aiMcp.coachCard.title}
+                    {copy.aiMcp.guardrailsCard.title}
                   </h3>
                   <p className="mt-2.5 text-sm leading-6 text-pretty text-muted-foreground">
-                    {copy.aiMcp.coachCard.description}
+                    {copy.aiMcp.guardrailsCard.description}
                   </p>
 
                   {/* Confirmable Change Bar Preview */}
@@ -852,28 +886,28 @@ export default async function FeaturesPage({
                           className="size-3.5 shrink-0"
                           aria-hidden="true"
                         />
-                        {copy.aiMcp.coachCard.confirmPreviewBadge}
+                        {copy.aiMcp.guardrailsCard.confirmPreviewBadge}
                       </span>
                     </div>
                     <div className="mt-2 text-sm font-semibold text-foreground">
-                      {copy.aiMcp.coachCard.confirmPreviewTitle}
+                      {copy.aiMcp.guardrailsCard.confirmPreviewTitle}
                     </div>
                     <div className="mt-3 flex flex-wrap items-center justify-between gap-2.5">
                       <span className="text-xs text-muted-foreground">
-                        {copy.aiMcp.coachCard.confirmPreviewMeta}
+                        {copy.aiMcp.guardrailsCard.confirmPreviewMeta}
                       </span>
                       <span className="inline-flex items-center gap-1.5 rounded-control bg-foreground px-3 py-1.5 text-xs font-semibold text-background">
                         <Check
                           className="size-3.5 shrink-0"
                           aria-hidden="true"
                         />
-                        {copy.aiMcp.coachCard.confirmPreviewAction}
+                        {copy.aiMcp.guardrailsCard.confirmPreviewAction}
                       </span>
                     </div>
                   </div>
 
                   <ul className="mt-6 space-y-3.5">
-                    {copy.aiMcp.coachCard.points.map((point) => (
+                    {copy.aiMcp.guardrailsCard.points.map((point) => (
                       <li key={point.title} className="flex gap-2.5">
                         <Check
                           className="mt-1 size-4 shrink-0 text-brand-text"
@@ -891,18 +925,31 @@ export default async function FeaturesPage({
                     ))}
                   </ul>
                 </div>
+
+                <div className="mt-6">
+                  <a
+                    href="#ai-coach-showcase"
+                    className={styles.secondaryButton}
+                  >
+                    <span>{copy.aiMcp.guardrailsCard.coachJumpCta}</span>
+                    <ArrowRight
+                      className="size-4 shrink-0"
+                      aria-hidden="true"
+                    />
+                  </a>
+                </div>
               </article>
 
-              {/* Right Pillar: MCP v4 Open Endurance Hub (directly on page canvas) */}
+              {/* Right Pillar: Open MCP Hub */}
               <article
                 data-testid="features-mcp-card"
                 className="flex min-w-0 flex-col justify-between"
               >
                 <div>
-                  <div className="inline-flex items-center gap-2 rounded-badge bg-brand-soft px-2.5 py-0.5 text-xs font-semibold text-brand-text">
-                    <span
+                  <div className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-[0.12em] text-muted-foreground">
+                    <Bot
+                      className="size-4 shrink-0 text-brand-text"
                       aria-hidden="true"
-                      className="size-1.5 rounded-full bg-brand"
                     />
                     <span>{copy.aiMcp.mcpCard.eyebrow}</span>
                   </div>
@@ -913,11 +960,11 @@ export default async function FeaturesPage({
                     {copy.aiMcp.mcpCard.description}
                   </p>
 
-                  {/* MCP v4 Factual Stat Strip: 23 / 6 / 5 / 11 */}
+                  {/* MCP Factual Stat Strip: 23 / 6 / 5 / 11 */}
                   <div className="mt-5 grid grid-cols-2 gap-2 sm:grid-cols-4">
                     <div className={`${styles.tonalSubtle} px-3 py-2.5`}>
                       <div className="font-display text-xl font-bold text-foreground tabular-nums">
-                        {FEATURES_MCP_V4_FACTS.toolsCount}
+                        {FEATURES_MCP_FACTS.toolsCount}
                       </div>
                       <div className="mt-0.5 text-[11px] font-medium text-muted-foreground">
                         {copy.aiMcp.mcpCard.stats.tools}
@@ -925,7 +972,7 @@ export default async function FeaturesPage({
                     </div>
                     <div className={`${styles.tonalSubtle} px-3 py-2.5`}>
                       <div className="font-display text-xl font-bold text-foreground tabular-nums">
-                        {FEATURES_MCP_V4_FACTS.resourcesCount}
+                        {FEATURES_MCP_FACTS.resourcesCount}
                       </div>
                       <div className="mt-0.5 text-[11px] font-medium text-muted-foreground">
                         {copy.aiMcp.mcpCard.stats.resources}
@@ -933,7 +980,7 @@ export default async function FeaturesPage({
                     </div>
                     <div className={`${styles.tonalSubtle} px-3 py-2.5`}>
                       <div className="font-display text-xl font-bold text-foreground tabular-nums">
-                        {FEATURES_MCP_V4_FACTS.promptsCount}
+                        {FEATURES_MCP_FACTS.promptsCount}
                       </div>
                       <div className="mt-0.5 text-[11px] font-medium text-muted-foreground">
                         {copy.aiMcp.mcpCard.stats.prompts}
@@ -941,7 +988,7 @@ export default async function FeaturesPage({
                     </div>
                     <div className={`${styles.tonalSubtle} px-3 py-2.5`}>
                       <div className="font-display text-xl font-bold text-foreground tabular-nums">
-                        {FEATURES_MCP_V4_FACTS.oauthScopesCount}
+                        {FEATURES_MCP_FACTS.oauthScopesCount}
                       </div>
                       <div className="mt-0.5 text-[11px] font-medium text-muted-foreground">
                         {copy.aiMcp.mcpCard.stats.scopes}
@@ -957,8 +1004,10 @@ export default async function FeaturesPage({
                       <span className="shrink-0 font-medium text-muted-foreground">
                         {copy.aiMcp.mcpCard.serverLabel}
                       </span>
-                      <code className={`${styles.codeChip} font-mono font-semibold`}>
-                        {FEATURES_MCP_V4_FACTS.serverName}
+                      <code
+                        className={`${styles.codeChip} font-mono font-semibold`}
+                      >
+                        {FEATURES_MCP_FACTS.serverName}
                       </code>
                     </div>
                     <div className="flex flex-col items-start gap-1 sm:flex-row sm:items-center sm:justify-between sm:gap-2">
@@ -966,7 +1015,7 @@ export default async function FeaturesPage({
                         {copy.aiMcp.mcpCard.endpointLabel}
                       </span>
                       <code className={`${styles.codeChip} font-mono`}>
-                        {FEATURES_MCP_V4_FACTS.endpointUrl}
+                        {FEATURES_MCP_FACTS.endpointUrl}
                       </code>
                     </div>
                     <div className="flex flex-col items-start gap-1 sm:flex-row sm:items-center sm:justify-between sm:gap-2">
@@ -974,7 +1023,7 @@ export default async function FeaturesPage({
                         {copy.aiMcp.mcpCard.setupGuideLabel}
                       </span>
                       <code className={`${styles.codeChip} font-mono`}>
-                        {FEATURES_MCP_V4_FACTS.setupGuideUrl}
+                        {FEATURES_MCP_FACTS.setupGuideUrl}
                       </code>
                     </div>
                   </div>
@@ -1077,35 +1126,145 @@ export default async function FeaturesPage({
         </div>
       </section>
 
-      {/* Module 6: Free Tools Ecosystem & Cross-Platform Availability */}
-      <section className={styles.sectionWithDivider}>
+      {/* Module 6: Flagship TrainingLoad.ai AI Coach Showcase + Compact Ecosystem Strip */}
+      <section id="ai-coach-showcase" className={styles.sectionWithDivider}>
         <div className={styles.shell}>
           <div className={styles.sectionDivider}>
-            <div className="max-w-3xl">
-              <p className={styles.sectionEyebrow}>{copy.ecosystem.eyebrow}</p>
-              <h2 className={styles.sectionTitle}>{copy.ecosystem.title}</h2>
-              <p className={styles.sectionCopy}>{copy.ecosystem.subtitle}</p>
+            <div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
+              <div className="max-w-3xl">
+                <p className={styles.sectionEyebrow}>
+                  {copy.aiCoachShowcase.eyebrow}
+                </p>
+                <h2 className={styles.sectionTitle}>
+                  {copy.aiCoachShowcase.title}
+                </h2>
+                <p className={styles.sectionCopy}>
+                  {copy.aiCoachShowcase.subtitle}
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+                <Link
+                  href={aiCoachHref}
+                  data-testid="features-ai-coach-cta"
+                  className={styles.primaryButton}
+                >
+                  <span>{copy.aiCoachShowcase.primaryCta}</span>
+                  <ArrowRight className="size-4 shrink-0" aria-hidden="true" />
+                </Link>
+                <Link
+                  href={freeReviewHref}
+                  data-testid="features-ai-review-cta"
+                  className={styles.secondaryButton}
+                >
+                  <span>{copy.aiCoachShowcase.secondaryCta}</span>
+                  <ArrowRight className="size-4 shrink-0" aria-hidden="true" />
+                </Link>
+              </div>
             </div>
 
-            <div className="mt-9 grid gap-10 lg:grid-cols-2 lg:gap-12">
-              {/* Left Pillar: 57+ Free Endurance Tools Ecosystem */}
-              <article className="flex min-w-0 flex-col justify-between">
-                <div>
-                  <div className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-[0.12em] text-muted-foreground">
-                    <Wrench
-                      className="size-4 shrink-0 text-brand-text"
-                      aria-hidden="true"
-                    />
-                    <span>{copy.ecosystem.toolsCard.eyebrow}</span>
-                  </div>
-                  <h3 className={`${styles.pillarTitle} mt-3`}>
-                    {copy.ecosystem.toolsCard.title}
-                  </h3>
-                  <p className="mt-2.5 text-sm leading-6 text-pretty text-muted-foreground">
-                    {copy.ecosystem.toolsCard.description}
-                  </p>
+            {/* Real Light/Dark Desktop + Mobile AI Coach Product Showcase */}
+            <div
+              className={styles.showcaseStage}
+              data-testid="features-ai-coach-showcase"
+            >
+              <DocsScreenshotVisual
+                desktop={aiCoachMedia.desktop}
+                mobile={aiCoachMedia.mobile}
+                address={aiCoachMedia.destination.address}
+                imageAlt={copy.aiCoachShowcase.screenshotAlt}
+                webLabel={webPlatformLabel}
+                mobileLabel={mobilePlatformLabel}
+                imageWidth={1024}
+              />
+            </div>
 
-                  <div className="mt-5 grid gap-2 sm:grid-cols-2">
+            {/* 4 Core AI Coach Pillars */}
+            <div className="mt-7 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+              {FEATURES_AI_COACH_PILLAR_IDS.map((pillarId) => {
+                const PillarIcon = AI_COACH_PILLAR_ICON[pillarId];
+                const pillar = copy.aiCoachShowcase.pillars[pillarId];
+                const linkHref =
+                  pillarId === "workoutReview"
+                    ? freeReviewHref
+                    : pillarId === "controllableMemory"
+                      ? aiCoachHref
+                      : undefined;
+                const linkLabel =
+                  "linkLabel" in pillar ? pillar.linkLabel : undefined;
+
+                return (
+                  <article
+                    key={pillarId}
+                    className={`${styles.tonalTile} flex flex-col justify-between gap-3 p-4 sm:p-5`}
+                  >
+                    <div>
+                      <PillarIcon
+                        className="size-4 text-brand-text"
+                        aria-hidden="true"
+                      />
+                      <h3 className="mt-3 font-display text-base font-bold tracking-[-0.015em] text-balance text-foreground">
+                        {pillar.title}
+                      </h3>
+                      <p className="mt-1.5 text-sm leading-6 text-pretty text-muted-foreground">
+                        {pillar.body}
+                      </p>
+                    </div>
+                    {linkHref && linkLabel ? (
+                      <div className="pt-1">
+                        <Link
+                          href={linkHref}
+                          className={styles.inlineActionLink}
+                        >
+                          <span>{linkLabel}</span>
+                          <ArrowRight
+                            className="size-3.5 shrink-0"
+                            aria-hidden="true"
+                          />
+                        </Link>
+                      </div>
+                    ) : null}
+                  </article>
+                );
+              })}
+            </div>
+
+            {/* Compact Understated Ecosystem & Cross-Platform Strip */}
+            <div
+              className={styles.ecosystemStrip}
+              data-testid="features-ecosystem-strip"
+            >
+              <div className="grid gap-8 lg:grid-cols-2 lg:gap-12">
+                {/* Free Tools & Official Plans */}
+                <div className="min-w-0">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-[0.12em] text-foreground">
+                      <Wrench
+                        className="size-3.5 shrink-0 text-brand-text"
+                        aria-hidden="true"
+                      />
+                      <span>{copy.ecosystem.toolsTitle}</span>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-3">
+                      <Link
+                        href={toolsHref}
+                        className={styles.inlineActionLink}
+                      >
+                        <span>{copy.ecosystem.allToolsCta}</span>
+                        <ArrowRight className="size-3.5" aria-hidden="true" />
+                      </Link>
+                      <Link
+                        href={planHref}
+                        className={styles.inlineActionLink}
+                      >
+                        <span>{copy.ecosystem.plansCta}</span>
+                        <ArrowRight className="size-3.5" aria-hidden="true" />
+                      </Link>
+                    </div>
+                  </div>
+                  <p className="mt-1.5 text-xs leading-5 text-pretty text-muted-foreground">
+                    {copy.ecosystem.toolsNote}
+                  </p>
+                  <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3">
                     {FEATURES_SPOTLIGHT_TOOLS.map((tool) => (
                       <Link
                         key={tool.id}
@@ -1113,7 +1272,7 @@ export default async function FeaturesPage({
                         className={`${styles.toolChip} group`}
                       >
                         <span className="min-w-0 leading-snug">
-                          {copy.ecosystem.toolsCard.spotlights[tool.id]}
+                          {copy.ecosystem.spotlights[tool.id]}
                         </span>
                         <ArrowRight
                           className="size-3.5 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:text-foreground"
@@ -1124,61 +1283,46 @@ export default async function FeaturesPage({
                   </div>
                 </div>
 
-                <div className="mt-6 flex flex-wrap items-center gap-2.5">
-                  <Link href={toolsHref} className={styles.primaryButton}>
-                    <span>{copy.ecosystem.toolsCard.allToolsCta}</span>
-                    <ArrowRight
-                      className="size-4 shrink-0"
-                      aria-hidden="true"
-                    />
-                  </Link>
-                  <Link href={planHref} className={styles.secondaryButton}>
-                    <span>{copy.ecosystem.toolsCard.plansCta}</span>
-                    <ArrowRight
-                      className="size-4 shrink-0"
-                      aria-hidden="true"
-                    />
-                  </Link>
-                </div>
-              </article>
-
-              {/* Right Pillar: Available Everywhere (Cloud + Self-Hosted) */}
-              <article className="flex min-w-0 flex-col justify-between">
-                <div>
-                  <div className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-[0.12em] text-muted-foreground">
-                    <Monitor
-                      className="size-4 shrink-0 text-brand-text"
-                      aria-hidden="true"
-                    />
-                    <span>{copy.ecosystem.platformsCard.eyebrow}</span>
+                {/* Cross-Platform Cloud + Self-Hosted */}
+                <div className="min-w-0">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-[0.12em] text-foreground">
+                      <Monitor
+                        className="size-3.5 shrink-0 text-brand-text"
+                        aria-hidden="true"
+                      />
+                      <span>{copy.ecosystem.platformsTitle}</span>
+                    </div>
+                    <Link
+                      href={selfHostHref}
+                      className={styles.inlineActionLink}
+                    >
+                      <span>{copy.ecosystem.selfHostCta}</span>
+                      <ArrowRight className="size-3.5" aria-hidden="true" />
+                    </Link>
                   </div>
-                  <h3 className={`${styles.pillarTitle} mt-3`}>
-                    {copy.ecosystem.platformsCard.title}
-                  </h3>
-                  <p className="mt-2.5 text-sm leading-6 text-pretty text-muted-foreground">
-                    {copy.ecosystem.platformsCard.description}
+                  <p className="mt-1.5 text-xs leading-5 text-pretty text-muted-foreground">
+                    {copy.ecosystem.platformsNote}
                   </p>
-
-                  <div className="mt-5 grid gap-2.5 sm:grid-cols-2">
+                  <div className="mt-3 grid grid-cols-2 gap-2">
                     {FEATURES_PLATFORM_SURFACE_IDS.map((surfaceId) => {
                       const SurfaceIcon = PLATFORM_SURFACE_ICON[surfaceId];
-                      const surface =
-                        copy.ecosystem.platformsCard.surfaces[surfaceId];
+                      const surface = copy.ecosystem.surfaces[surfaceId];
                       return (
                         <div
                           key={surfaceId}
-                          className={`${styles.tonalTile} p-4`}
+                          className={`${styles.tonalSubtle} px-3 py-2.5`}
                         >
-                          <div className="flex items-center gap-2">
+                          <div className="flex items-center gap-1.5">
                             <SurfaceIcon
-                              className="size-4 shrink-0 text-brand-text"
+                              className="size-3.5 shrink-0 text-brand-text"
                               aria-hidden="true"
                             />
-                            <h4 className="text-sm font-bold text-foreground">
+                            <span className="text-xs font-bold text-foreground">
                               {surface.title}
-                            </h4>
+                            </span>
                           </div>
-                          <p className="mt-1.5 text-xs leading-5 text-pretty text-muted-foreground">
+                          <p className="mt-1 text-[11px] leading-4 text-muted-foreground">
                             {surface.body}
                           </p>
                         </div>
@@ -1186,17 +1330,7 @@ export default async function FeaturesPage({
                     })}
                   </div>
                 </div>
-
-                <div className="mt-6">
-                  <Link href={selfHostHref} className={styles.secondaryButton}>
-                    <span>{copy.ecosystem.platformsCard.selfHostCta}</span>
-                    <ArrowRight
-                      className="size-4 shrink-0"
-                      aria-hidden="true"
-                    />
-                  </Link>
-                </div>
-              </article>
+              </div>
             </div>
           </div>
         </div>
@@ -1233,7 +1367,7 @@ export default async function FeaturesPage({
                       <div className="mt-2.5">
                         <Link
                           href={mcpHref}
-                          className="inline-flex items-center gap-1.5 text-xs font-semibold text-foreground underline decoration-foreground/25 underline-offset-4 transition-colors hover:decoration-foreground"
+                          className={styles.inlineActionLink}
                         >
                           <span>{copy.faq.mcpLinkLabel}</span>
                           <ArrowRight
@@ -1251,7 +1385,7 @@ export default async function FeaturesPage({
         </div>
       </section>
 
-      {/* Module 7b: Compact Feathered Closing CTA Band */}
+      {/* Module 7b: Upgraded Closing CTA Band with Real Light/Dark Product Screenshots */}
       <section
         data-testid="features-closing-section"
         className={`${styles.bleed} ${styles.closingSection}`}
@@ -1282,6 +1416,21 @@ export default async function FeaturesPage({
                 <ArrowRight className="size-4 shrink-0" aria-hidden="true" />
               </Link>
             </div>
+          </div>
+
+          <div
+            className={styles.closingStage}
+            data-testid="features-closing-showcase"
+          >
+            <DocsScreenshotVisual
+              desktop={closingMedia.desktop}
+              mobile={closingMedia.mobile}
+              address={closingMedia.destination.address}
+              imageAlt={copy.closing.screenshotAlt}
+              webLabel={webPlatformLabel}
+              mobileLabel={mobilePlatformLabel}
+              imageWidth={1024}
+            />
           </div>
         </div>
       </section>

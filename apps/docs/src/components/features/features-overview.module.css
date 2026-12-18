@@ -531,11 +531,58 @@
   }
 }
 
-/* Compact feathered closing CTA band (soft radial glow, zero hard top/bottom edge) */
+/* Flagship AI Coach real product showcase stage (borderless atmospheric elevation) */
+.showcaseStage {
+  position: relative;
+  margin-top: clamp(1.75rem, 3vw, 2.5rem);
+  padding: clamp(0.75rem, 2vw, 1.5rem) clamp(0.25rem, 1.5vw, 1rem)
+    clamp(0.5rem, 1.5vw, 1rem);
+  border-radius: var(--tl-radius-surface);
+  background: radial-gradient(
+    ellipse 72% 76% at 50% 42%,
+    color-mix(in oklab, var(--brand) 8%, var(--surface)),
+    color-mix(in oklab, var(--surface) 45%, transparent) 72%,
+    transparent 100%
+  );
+  min-inline-size: 0;
+}
+
+.ecosystemStrip {
+  margin-top: clamp(2.25rem, 4vw, 3.25rem);
+  padding-top: clamp(1.75rem, 3vw, 2.5rem);
+  border-top: 1px solid var(--divider);
+}
+
+.inlineActionLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--foreground);
+  text-decoration: underline;
+  text-decoration-color: color-mix(in oklab, var(--foreground) 25%, transparent);
+  text-underline-offset: 4px;
+  transition:
+    color 150ms ease,
+    text-decoration-color 150ms ease;
+}
+
+.inlineActionLink:hover {
+  text-decoration-color: var(--foreground);
+}
+
+.inlineActionLink:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 3px;
+  border-radius: var(--tl-radius-xs);
+}
+
+/* Compact feathered closing CTA band with real product showcase stage */
 .closingSection {
   position: relative;
   overflow: clip;
-  padding-block: clamp(3rem, 6vw, 4.75rem) clamp(3rem, 5.5vw, 4.5rem);
+  padding-block: clamp(3rem, 6vw, 4.75rem) clamp(2rem, 4.5vw, 3.5rem);
 }
 
 .closingAtmosphere {
@@ -543,22 +590,45 @@
   position: absolute;
   inset: 0;
   background: radial-gradient(
-    ellipse 64% 72% at 50% 42%,
-    color-mix(in oklab, var(--brand) 7%, transparent),
+    ellipse 68% 62% at 50% 34%,
+    color-mix(in oklab, var(--brand) 9%, transparent),
     transparent 74%
   );
   mask-image: linear-gradient(
     to bottom,
     transparent 0%,
-    black 22%,
-    black 78%,
+    black 18%,
+    black 86%,
     transparent 100%
   );
   -webkit-mask-image: linear-gradient(
     to bottom,
     transparent 0%,
-    black 22%,
-    black 78%,
+    black 18%,
+    black 86%,
     transparent 100%
+  );
+}
+
+.closingStage {
+  position: relative;
+  margin-inline: auto;
+  margin-top: clamp(2rem, 4vw, 3rem);
+  max-width: 980px;
+  min-inline-size: 0;
+}
+
+.closingStage::after {
+  content: "";
+  pointer-events: none;
+  position: absolute;
+  inset: auto -0.5rem -1px -0.5rem;
+  height: clamp(2.5rem, 6vw, 5.5rem);
+  z-index: 2;
+  background: linear-gradient(
+    to bottom,
+    transparent 0%,
+    color-mix(in oklab, var(--background) 78%, transparent) 62%,
+    var(--background) 100%
   );
 }

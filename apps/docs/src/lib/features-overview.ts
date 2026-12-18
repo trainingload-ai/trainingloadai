@@ -46,7 +46,7 @@ export const FEATURES_MCP_CLIENTS = [
 
 export type FeaturesMcpClientId = (typeof FEATURES_MCP_CLIENTS)[number]["id"];
 
-export const FEATURES_MCP_V4_FACTS = {
+export const FEATURES_MCP_FACTS = {
   toolsCount: 23,
   resourcesCount: 6,
   promptsCount: 5,
@@ -75,6 +75,16 @@ export const FEATURES_DEEP_ANALYTICS_PAGES = [
 export type FeaturesDeepAnalyticsId =
   (typeof FEATURES_DEEP_ANALYTICS_PAGES)[number]["id"];
 
+export const FEATURES_AI_COACH_PILLAR_IDS = [
+  "dailyGuidance",
+  "workoutReview",
+  "confirmableEdits",
+  "controllableMemory",
+] as const;
+
+export type FeaturesAiCoachPillarId =
+  (typeof FEATURES_AI_COACH_PILLAR_IDS)[number];
+
 export const FEATURES_SPOTLIGHT_TOOLS = [
   { id: "fitViewer", href: "/fit-file-viewer" },
   { id: "tcxToFit", href: "/tcx-to-fit" },
@@ -96,6 +106,11 @@ export const FEATURES_PLATFORM_SURFACE_IDS = [
 
 export type FeaturesPlatformSurfaceId =
   (typeof FEATURES_PLATFORM_SURFACE_IDS)[number];
+
+export const FEATURES_SCREENSHOT_CAPTURES = {
+  aiCoach: "coach-pending-changes-grouped",
+  closingShowcase: "getting-started-web-home",
+} as const;
 
 export const FEATURES_FACTUAL_COUNTS = {
   freeToolsLabel: "57+",
