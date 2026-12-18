@@ -5,7 +5,6 @@ import { EmailOff } from "@/components/EmailOff";
 import { Apple, ArrowRight, ArrowUpRight } from "lucide-react";
 import { withLocalePath } from "@/lib/locale-url";
 import { IOS_APP_STORE_URL } from "@/lib/app-links";
-import { DirectoryBadgesMarquee } from "./DirectoryBadgesMarquee";
 
 type FooterLink = { href: string; title: string };
 
@@ -104,7 +103,6 @@ export async function Footer({ lang }: { lang: string }) {
 
   return (
     <footer className="bg-background px-4 pb-4 pt-4 md:px-6 md:pb-6">
-      <DirectoryBadgesMarquee />
       <div className="mx-auto grid max-w-[1440px] gap-8 rounded-feature bg-secondary px-5 py-8 text-foreground ring-1 ring-border/70 sm:px-8 md:py-10 xl:grid-cols-[240px_minmax(0,1fr)] xl:gap-12 xl:px-10">
         <div className="flex max-w-sm flex-col items-start">
           <Link

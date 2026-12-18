@@ -17,31 +17,6 @@ type LogoTone = "auto" | "light" | "dark";
 
 export const integrationPlatforms: IntegrationPlatform[] = [
   {
-    id: "strava",
-    name: "Strava",
-    src: "/logo/strava.svg",
-    width: 96,
-    height: 20,
-    inverted: true,
-    status: "live",
-  },
-  {
-    id: "polar",
-    name: "Polar",
-    src: "/logo/polar-logo.svg",
-    width: 122,
-    height: 20,
-    status: "live",
-  },
-  {
-    id: "intervals",
-    name: "Intervals.icu",
-    src: "/logo/intervals-logo-round.svg",
-    width: 163,
-    height: 163,
-    status: "live",
-  },
-  {
     id: "garmin",
     name: "Garmin",
     src: "/logo/garmin_white.png",
@@ -58,7 +33,24 @@ export const integrationPlatforms: IntegrationPlatform[] = [
     srcDark: "/logo/coros_white.png",
     width: 988,
     height: 252,
-    status: "launching",
+    status: "live",
+  },
+  {
+    id: "strava",
+    name: "Strava",
+    src: "/logo/strava.svg",
+    width: 96,
+    height: 20,
+    inverted: true,
+    status: "live",
+  },
+  {
+    id: "intervals",
+    name: "Intervals.icu",
+    src: "/logo/intervals-logo-round.svg",
+    width: 163,
+    height: 163,
+    status: "live",
   },
   {
     id: "wahoo",
@@ -74,6 +66,14 @@ export const integrationPlatforms: IntegrationPlatform[] = [
     src: "/logo/suunto.svg",
     width: 150,
     height: 49,
+    status: "live",
+  },
+  {
+    id: "polar",
+    name: "Polar",
+    src: "/logo/polar-logo.svg",
+    width: 122,
+    height: 20,
     status: "live",
   },
   {
@@ -94,14 +94,14 @@ const launchingPlatforms = integrationPlatforms.filter(
 );
 
 const showcaseLogoClassName: Record<IntegrationPlatform["id"], string> = {
-  strava: "h-[18px] w-auto md:h-[22px]",
-  intervals: "h-[22px] text-[18px] md:h-[26px] md:text-[20px]",
-  garmin: "h-[19px] w-auto md:h-[23px]",
-  polar: "h-[15px] w-auto md:h-[19px]",
-  coros: "h-[24px] w-auto max-w-[100px] md:h-[28px] md:max-w-[120px]",
-  wahoo: "h-[18px] w-auto md:h-[22px]",
-  suunto: "h-[17px] w-auto md:h-[21px]",
-  whoop: "h-[16px] w-auto md:h-[20px]",
+  garmin: "h-[18px] w-auto md:h-[21px]",
+  coros: "h-[21px] w-auto max-w-[96px] md:h-[25px] md:max-w-[114px]",
+  strava: "h-[17px] w-auto md:h-[20px]",
+  intervals: "h-[21px] text-[17px] md:h-[24px] md:text-[19px]",
+  wahoo: "h-[17px] w-auto md:h-[20px]",
+  suunto: "h-[16px] w-auto md:h-[19px]",
+  polar: "h-[15px] w-auto md:h-[18px]",
+  whoop: "h-[15px] w-auto md:h-[18px]",
 };
 
 function logoToneClassName(tone: LogoTone) {
@@ -477,25 +477,30 @@ export function HomeHeroWorksWith({
 }) {
   return (
     <div className="w-full">
-      <div className="text-center text-xs font-bold uppercase tracking-[0.14em] text-muted-foreground">
+      <p className="text-center text-xs font-medium tracking-[0.06em] text-muted-foreground">
         {label}
-      </div>
-      <div className="mt-3 flex flex-wrap items-center justify-center gap-6">
+      </p>
+      <div className="mt-4 flex flex-wrap items-center justify-center gap-x-7 gap-y-4 md:gap-x-9">
         {livePlatforms.map((platform) => (
           <IntegrationLogo
             key={platform.id}
             platform={platform}
             tone="auto"
             className={cn(
+              "opacity-85 transition-opacity duration-150 hover:opacity-100",
               platform.id === "intervals"
-                ? "h-6 text-[18px] md:h-7 md:text-[20px]"
-                : themedSvgLogoIds.has(platform.id)
-                  ? "h-5 w-auto md:h-6"
-                  : "h-auto w-20 object-contain brightness-0 dark:brightness-100 md:w-28",
+                ? "h-5 text-[16px] md:h-6 md:text-[18px]"
+                : platform.id === "coros"
+                  ? "h-[18px] w-auto object-contain md:h-[21px]"
+                  : themedSvgLogoIds.has(platform.id)
+                    ? "h-4 w-auto md:h-5"
+                    : "h-[18px] w-auto object-contain brightness-0 dark:brightness-100 md:h-[20px]",
             )}
           />
         ))}
-        <span className="text-base text-muted-foreground">{moreLabel}</span>
+        <span className="text-xs font-medium text-muted-foreground">
+          {moreLabel}
+        </span>
       </div>
     </div>
   );
@@ -507,7 +512,7 @@ function showcaseLogoClasses(
 ) {
   return cn(
     "max-w-full object-contain transition-opacity duration-200",
-    muted ? "opacity-50 hover:opacity-70" : "opacity-90 hover:opacity-100",
+    muted ? "opacity-55 hover:opacity-75" : "opacity-90 hover:opacity-100",
     platform.id === "strava" || platform.id === "garmin"
       ? "brightness-0 dark:brightness-100"
       : "",
@@ -524,25 +529,21 @@ function PlatformLogoRow({
   muted?: boolean;
   comingSoonLabel?: string;
 }) {
-  const isPlannedRow = Boolean(comingSoonLabel);
+  if (platforms.length === 0) return null;
 
   return (
-    <div
-      className={cn(isPlannedRow && "border-t border-border pt-10 md:pt-12")}
-    >
+    <div>
       {comingSoonLabel ? (
-        <p className="mb-6 text-center text-sm font-medium text-muted-foreground">
+        <p className="mb-5 text-center text-xs font-medium text-muted-foreground">
           {comingSoonLabel}
         </p>
       ) : null}
-      <ul className="flex flex-wrap items-center justify-center gap-x-8 gap-y-8 sm:gap-x-10 md:gap-x-12 lg:gap-x-10 xl:gap-x-12">
+      <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-7">
         {platforms.map((platform) => (
           <li
             key={platform.id}
-            className={cn(
-              "flex shrink-0 items-center justify-center px-1",
-              isPlannedRow ? "h-14 md:h-16" : "h-12 md:h-14",
-            )}
+            data-home-card="true"
+            className="flex h-16 items-center justify-center rounded-card border-0 bg-surface px-4 transition-colors duration-150 hover:bg-card hover:shadow-card dark:hover:bg-card md:h-[72px]"
             title={platform.name}
           >
             <IntegrationLogo
@@ -563,13 +564,15 @@ export function HomePlatformShowcase({
   comingSoonLabel: string;
 }) {
   return (
-    <div className="space-y-10 md:space-y-0">
+    <div className="space-y-8">
       <PlatformLogoRow platforms={livePlatforms} />
-      <PlatformLogoRow
-        platforms={launchingPlatforms}
-        muted
-        comingSoonLabel={comingSoonLabel}
-      />
+      {launchingPlatforms.length > 0 ? (
+        <PlatformLogoRow
+          platforms={launchingPlatforms}
+          muted
+          comingSoonLabel={comingSoonLabel}
+        />
+      ) : null}
     </div>
   );
 }
