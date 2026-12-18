@@ -3837,7 +3837,7 @@
         "docs": "Lire la documentation",
         "supported": "Compatible avec",
         "contractEyebrow": "Une vraie surface produit, pas une API brute",
-        "contractTitle": "24 outils bornés. Trois ressources. Trois prompts réutilisables.",
+        "contractTitle": "25 outils bornés. Trois ressources. Trois prompts réutilisables.",
         "contractText": "Le serveur privilégie un instantané agrégé et n'expose un niveau de détail plus fin que si la question l'exige. Chaque liste comporte une borne temporelle, une limite et un curseur opaque.",
         "groups": [
           [
@@ -3893,259 +3893,888 @@
         ],
         "finalTitle": "Connectez une seule fois. Interrogez depuis le client que vous utilisez déjà.",
         "finalText": "Le même point d'accès fonctionne avec tous les clients MCP compatibles. L'accès aux données de santé reste facultatif et peut être révoqué avec l'ensemble de la connexion depuis votre compte."
+      },
+      "landing": {
+        "metadata": {
+          "title": "Serveur MCP Fitness : Garmin, Gemini, Grok & Codex | TrainingLoad.ai",
+          "description": "Utilisez TrainingLoad.ai comme hub d'endurance : synchronisez Garmin & COROS une fois, gérez charge et plans, et connectez Gemini, Grok, Codex, Claude ou ChatGPT via MCP.",
+          "keywords": [
+            "fitness MCP server",
+            "Garmin MCP",
+            "Gemini MCP",
+            "Grok MCP",
+            "Codex MCP",
+            "Claude Code MCP",
+            "endurance training hub",
+            "TrainingLoad.ai MCP"
+          ],
+          "featureList": [
+            "Remote Streamable HTTP MCP endpoint at https://api.trainingload.ai/mcp",
+            "OAuth 2.1 (PKCE) with 11 granular scopes, read-only by default, and one-click revocation",
+            "23 MCP tools, 6 built-in resources, and 5 reusable prompt templates",
+            "Confirmation-gated direct writes scoped strictly to EXTERNAL_AI workouts under symmetric workout origin ownership",
+            "Central endurance training hub for Garmin, COROS, Strava, Intervals.icu, and FIT/GPX/TCX files",
+            "Compatible with Gemini, Grok, Codex, DSH, WorkBuddy, Claude, ChatGPT, Cursor, VS Code, and OpenCode"
+          ],
+          "breadcrumbs": {
+            "home": "Accueil",
+            "features": "Fonctionnalités",
+            "mcp": "Serveur MCP"
+          }
+        },
+        "hero": {
+          "eyebrow": "Hub d'Endurance · Serveur MCP",
+          "h1": "Serveur MCP Fitness : Un Hub d'Endurance pour Chaque Client IA",
+          "subtitle": "Synchronisez Garmin, COROS, Strava ou vos fichiers FIT une fois dans TrainingLoad.ai—votre hub central pour la charge, les plans et 11 scopes OAuth—puis connectez Gemini, Grok, Codex, Claude, ChatGPT, DSH ou WorkBuddy avec une seule URL MCP.",
+          "primaryCta": "Connecter votre compte",
+          "secondaryCta": "Choisir votre client IA",
+          "endpointBar": {
+            "label": "Point de terminaison MCP distant",
+            "copyUrl": "Copier l'URL",
+            "copied": "Copié",
+            "copyFailed": "Échec de la copie",
+            "caption": "Streamable HTTP · OAuth 2.1 (PKCE) · Lecture seule par défaut · Sans clé API"
+          },
+          "demo": {
+            "demoLabel": "démo",
+            "connectedLabel": "connecté",
+            "accessibleSummary": "Three animated MCP examples cycle through weekly fatigue review, preview-and-confirm calendar adjustment for EXTERNAL_AI workouts, and running fitness progression, showing real TrainingLoad.ai tool calls before each grounded answer.",
+            "scenarioTabsAriaLabel": "Scénarios de démonstration MCP",
+            "verifiedCatalogLabel": "23 outils · 11 scopes OAuth · confirmation avant écriture",
+            "scenarios": [
+              {
+                "label": "01 Fatigue",
+                "question": "Why does this week feel harder than last week?",
+                "callDetails": [
+                  "Compare elapsed 7-day load and sport mix with prior week",
+                  "Read today's ATL/CTL/TSB form and readiness context",
+                  "Inspect remaining scheduled sessions on the calendar"
+                ],
+                "answer": "Your 7-day load is 468 vs 397 last week (+18%), and form shifted from +4 to −9. Two threshold sessions landed within 48 hours and tomorrow still holds 6 × 3 min intervals. Elevated load plus compressed recovery explains the heavier legs; this is load evidence, not a medical verdict."
+              },
+              {
+                "label": "02 Plan Edit",
+                "question": "Move my Thursday threshold run to Friday and check load impact first.",
+                "callDetails": [
+                  "Read calendar items and verify origin=EXTERNAL_AI",
+                  "Preview move & 7-day load shift with zero writes yet",
+                  "Apply atomic calendar edit after your explicit in-chat yes"
+                ],
+                "answer": "Previewed moving your EXTERNAL_AI threshold run from Thu to Fri (site TRAININGLOADAI and third-party sessions stay untouched). After your confirmation, apply_calendar_change saved the update with receipt #cal_94f2 and projected Friday TSB moves from −9 to −4."
+              },
+              {
+                "label": "03 Fitness",
+                "question": "Has my running fitness actually improved this block?",
+                "callDetails": [
+                  "Find recent steady & threshold running activities",
+                  "Inspect zone time, lap splits, and aerobic pacing drift",
+                  "Read 12-week effective VO2max and threshold trend"
+                ],
+                "answer": "Effective running VO2max rose from 49.2 to 51.0 over 12 weeks, and Zone 2 pace at matching heart rate improved from 4:58/km to 4:46/km with 2.1% lower second-half drift. That confirms stronger aerobic efficiency across recorded sessions."
+              }
+            ]
+          },
+          "architecture": {
+            "ariaLabel": "Schéma de convergence du hub TrainingLoad.ai",
+            "sourcesHeading": "Vos Données Sport",
+            "clientsHeading": "Vos Clients IA",
+            "hubTitle": "Hub TrainingLoad.ai",
+            "hubSubtitle": "Un hub central pour la charge, les plans, les zones et OAuth 2.1",
+            "fitFilesLabel": "FIT / GPX / TCX",
+            "anyMcpLabel": "Toute app MCP",
+            "capabilities": [
+              "CTL / ATL / TSB",
+              "Plans",
+              "Zones",
+              "OAuth 2.1",
+              "23 Outils"
+            ]
+          }
+        },
+        "connectSection": {
+          "eyebrow": "Connecter votre client IA",
+          "title": "Ajoutez une seule URL MCP dans le client IA que vous utilisez déjà",
+          "description": "Every supported client connects to the same remote Streamable HTTP server with OAuth 2.1 automatic discovery—read-only by default, with optional sensitive and write scopes controlled on your browser consent page.",
+          "configurator": {
+            "tablistAriaLabel": "Choisir votre client IA",
+            "variantGroupAriaLabel": "Mode de configuration",
+            "stepsHeading": "Étapes d'installation",
+            "configHeading": "Extrait de configuration",
+            "firstPromptHeading": "Premier prompt de test",
+            "copyConfig": "Copier",
+            "copyPrompt": "Copier le prompt",
+            "copied": "Copié",
+            "copyFailed": "Échec de la copie",
+            "fullGuideLink": "Lire le guide complet du client",
+            "clients": {
+              "gemini": {
+                "summary": "Connect your TrainingLoad.ai endurance hub to Gemini App Connectors or Gemini CLI via Streamable HTTP and OAuth 2.1.",
+                "steps": [
+                  "Open Gemini Connectors (or Custom MCP Server settings) in your workspace.",
+                  "Add a new remote MCP server named TrainingLoad.ai and paste https://api.trainingload.ai/mcp.",
+                  "Complete TrainingLoad.ai OAuth 2.1 in your browser and choose your scope level (read-only by default).",
+                  "Run the first test prompt below to confirm review_training executes."
+                ],
+                "firstPrompt": "Use TrainingLoad.ai to summarize my current training state, compare the last 7 days with the prior 7, and state the date and timezone used.",
+                "variants": {
+                  "app": {
+                    "label": "Gemini App / Connectors",
+                    "summary": "Connect TrainingLoad.ai to Gemini App custom MCP connectors with OAuth 2.1—no API key or local server.",
+                    "steps": [
+                      "Ouvrez gemini.google.com → Settings → Connected Apps → Custom apps (anciens menus : Customize → Connectors → + Custom).",
+                      "Saisissez https://api.trainingload.ai/mcp, cliquez sur Next et terminez la connexion OAuth TrainingLoad.ai.",
+                      "Dans un chat Gemini, tapez @ pour sélectionner TrainingLoad.ai et envoyez le prompt de test."
+                    ],
+                    "firstPrompt": "Use TrainingLoad.ai to summarize my current training state, compare the last 7 days with the prior 7, and state the date and timezone used."
+                  },
+                  "cli": {
+                    "label": "Gemini CLI",
+                    "summary": "Register TrainingLoad.ai in Gemini CLI using --transport http (or httpUrl in ~/.gemini/settings.json) for Streamable HTTP.",
+                    "steps": [
+                      "Exécutez gemini mcp add --transport http trainingloadai https://api.trainingload.ai/mcp ou ajoutez le bloc httpUrl dans ~/.gemini/settings.json.",
+                      "Exécutez /mcp auth trainingloadai dans Gemini CLI si OAuth ne s’ouvre pas automatiquement.",
+                      "Choisissez vos autorisations sur la page de consentement TrainingLoad.ai et envoyez le prompt de test."
+                    ],
+                    "firstPrompt": "Use TrainingLoad.ai to check today's training day summary and list my next three planned workouts."
+                  }
+                }
+              },
+              "grok": {
+                "summary": "Connect TrainingLoad.ai to Grok Custom Connectors so Grok can read your synced Garmin, COROS, and Strava training load directly.",
+                "steps": [
+                  "Ouvrez grok.com → Connectors → Add Custom MCP Server.",
+                  "Collez https://api.trainingload.ai/mcp et terminez la connexion OAuth 2.1 TrainingLoad.ai.",
+                  "Activez le connecteur TrainingLoad.ai dans votre discussion Grok et envoyez le prompt de test."
+                ],
+                "firstPrompt": "Use TrainingLoad.ai to compare my last 7 days of training load with the previous 7 days and highlight which workouts drove the change."
+              },
+              "codex": {
+                "summary": "Connect your TrainingLoad.ai endurance hub to Codex CLI or ~/.codex/config.toml for terminal-native load and plan workflows.",
+                "steps": [
+                  "Vérifiez d’abord codex mcp list puis exécutez codex mcp add trainingloadai --url https://api.trainingload.ai/mcp (ou ajoutez [mcp_servers.trainingloadai] dans ~/.codex/config.toml).",
+                  "L’ajout de l’URL lance OAuth automatiquement ; n’exécutez codex mcp login trainingloadai qu’en cas de besoin ou changement de scopes.",
+                  "Validez vos autorisations dans le navigateur, vérifiez via codex mcp list et envoyez le prompt de test."
+                ],
+                "firstPrompt": "Use TrainingLoad.ai to compare the last 7 days with the previous 7 and cite the exact returned fields."
+              },
+              "dsh": {
+                "summary": "Add TrainingLoad.ai to DeepSeek Harness (DSH) using @deepseek-ai/dsh-mcp-client with Streamable HTTP transport.",
+                "steps": [
+                  "Collez l’instruction en 1 clic ci-dessus dans DeepSeek Harness (dsh) ou fusionnez le bloc @deepseek-ai/dsh-mcp-client dans ~/.dsh/profiles/web/cordis.patch.yml.",
+                  "Gardez serverName sur trainingloadai et transport sur streamable-http vers https://api.trainingload.ai/mcp.",
+                  "Redémarrez DSH, terminez OAuth dans le navigateur et validez avec le prompt de test."
+                ],
+                "firstPrompt": "Use TrainingLoad.ai to summarize my current CTL/ATL/TSB load state and check upcoming planned sessions."
+              },
+              "workbuddy": {
+                "summary": "Register TrainingLoad.ai as a remote Streamable HTTP MCP server inside WorkBuddy for everyday training reviews.",
+                "steps": [
+                  "Ouvrez ~/.workbuddy/mcp.json (ou WorkBuddy Paramètres → Serveurs MCP).",
+                  "Ajoutez l’entrée \"trainingloadai\" avec \"type\": \"http\" et \"url\": \"https://api.trainingload.ai/mcp\" sans écraser les autres entrées.",
+                  "Cliquez sur Connect sur la carte trainingloadai dans WorkBuddy pour terminer OAuth et lancer le test."
+                ],
+                "firstPrompt": "Use TrainingLoad.ai to review my recent training load, weekly consistency, and next scheduled workouts."
+              },
+              "claude": {
+                "summary": "Connect TrainingLoad.ai to Claude Desktop Connectors or Claude Code CLI with native OAuth 2.1 discovery.",
+                "steps": [
+                  "Open Customize → Connectors in Claude Desktop and click Add custom connector.",
+                  "Name it TrainingLoad.ai and paste https://api.trainingload.ai/mcp.",
+                  "Click Connect and choose your scope level in TrainingLoad.ai OAuth.",
+                  "Enable TrainingLoad.ai under Search and tools in a new chat."
+                ],
+                "firstPrompt": "List next week's planned workouts and add context from my current training state.",
+                "variants": {
+                  "desktop": {
+                    "label": "Claude Desktop",
+                    "summary": "Add TrainingLoad.ai as a remote custom connector in Claude Desktop—no local stdio script required.",
+                    "steps": [
+                      "Dans Claude Desktop ou claude.ai, ouvrez Customize → Connectors → Add → Custom → Web.",
+                      "Saisissez https://api.trainingload.ai/mcp et approuvez les permissions OAuth 2.1 sur la page de consentement TrainingLoad.ai.",
+                      "Démarrez une nouvelle conversation, vérifiez que TrainingLoad.ai est actif et envoyez le prompt de test."
+                    ],
+                    "firstPrompt": "List next week's planned workouts and add context from my current training state."
+                  },
+                  "code": {
+                    "label": "Claude Code",
+                    "summary": "Add TrainingLoad.ai across all projects in Claude Code using native Streamable HTTP transport.",
+                    "steps": [
+                      "Vérifiez claude mcp list puis exécutez claude mcp add --transport http --scope user trainingloadai https://api.trainingload.ai/mcp.",
+                      "Si OAuth ne démarre pas automatiquement, lancez /mcp dans Claude Code, choisissez trainingloadai et authentifiez-vous.",
+                      "Envoyez le prompt de test ci-dessous pour vérifier les appels d’outils MCP."
+                    ],
+                    "firstPrompt": "Compare my two most recent 28-day training blocks and identify which conclusions are facts versus inference."
+                  }
+                }
+              },
+              "chatgpt": {
+                "summary": "Add TrainingLoad.ai as a custom remote MCP server inside ChatGPT with browser OAuth.",
+                "steps": [
+                  "Ouvrez chatgpt.com/plugins, cliquez sur + et choisissez Add custom MCP server (anciens menus : Settings → Apps & Connectors).",
+                  "Indiquez TrainingLoad.ai comme nom, https://api.trainingload.ai/mcp comme URL et OAuth comme authentification, puis installez.",
+                  "Sélectionnez TrainingLoad.ai dans le sélecteur de plugins d’un nouveau chat. (Custom GPT Actions accepte OpenAPI 3.1 sur https://api.trainingload.ai/agent/gpt-actions/v1/openapi.json.)"
+                ],
+                "firstPrompt": "Summarize my current training state and list the TrainingLoad.ai tools and date range used."
+              },
+              "cursor": {
+                "summary": "Configure TrainingLoad.ai in ~/.cursor/mcp.json to query your endurance load and trends right inside Cursor.",
+                "steps": [
+                  "Open ~/.cursor/mcp.json and merge the trainingloadai server block below.",
+                  "Restart Cursor or refresh MCP servers in Cursor settings.",
+                  "Complete browser OAuth when prompted—never hardcode tokens in headers.",
+                  "Enable the tools in chat and verify with the prompt below."
+                ],
+                "firstPrompt": "Show my running fitness trend this year, current training zones, and 5 km personal best."
+              },
+              "vscode": {
+                "summary": "Connect TrainingLoad.ai in VS Code Agent mode via MCP: Add Server or a workspace .mcp.json file.",
+                "steps": [
+                  "Run MCP: Add Server from the Command Palette and choose HTTP (or add .mcp.json).",
+                  "Enter https://api.trainingload.ai/mcp and use trainingloadai as the server ID.",
+                  "Open Chat in Agent mode, enable TrainingLoad.ai in the tools picker, and finish browser OAuth.",
+                  "Test with the plan review prompt below—never commit credentials to .mcp.json."
+                ],
+                "firstPrompt": "Summarize my plan completion over the last 8 weeks and list next week's planned workouts."
+              },
+              "opencode": {
+                "summary": "Configure TrainingLoad.ai as a remote MCP server in opencode.json and authenticate with OAuth.",
+                "steps": [
+                  "Exécutez opencode mcp add trainingloadai --url https://api.trainingload.ai/mcp ou ajoutez le bloc distant mcp.trainingloadai dans opencode.json.",
+                  "Si OAuth ne démarre pas automatiquement, lancez opencode mcp auth trainingloadai dans votre terminal.",
+                  "Vérifiez avec opencode mcp list puis envoyez le prompt de test."
+                ],
+                "firstPrompt": "Check my third-party training-platform connections and explain which sync directions are currently available."
+              }
+            },
+            "oneClick": {
+              "badge": "Configuration en 1 clic",
+              "title": "Mise en route rapide : collez une seule instruction dans votre IA",
+              "subtitle": "Collez une fois : les agents se configurent via setup.md ; les IA web affichent les étapes.",
+              "copyAction": "Copier l'instruction de connexion",
+              "copiedAction": "Instruction copiée",
+              "manualHeading": "Ou configurer manuellement par client",
+              "prompt": "Lisez https://api.trainingload.ai/mcp/setup.md et connectez TrainingLoad.ai MCP (https://api.trainingload.ai/mcp) UNIQUEMENT pour le client exact dans lequel vous vous exécutez actuellement — n’ouvrez jamais un navigateur pour configurer une autre IA web.\nRéutilisez toute entrée existante pour cette URL sans écraser une entrée différente ni déconnecter automatiquement ; ne demandez jamais de mot de passe ou de jeton.\nAprès connexion, effectuez une seule vérification en lecture seule (par ex. review_training pour cette semaine avec compare=previous_elapsed) ; n’écrivez et ne synchronisez jamais de données.",
+              "viewPrompt": "Voir le texte du prompt"
+            }
+          }
+        },
+        "sourcesSection": {
+          "eyebrow": "Vos données dans un seul hub",
+          "title": "Synchronisez vos montres une fois sans partager vos identifiants à l'IA",
+          "description": "TrainingLoad.ai collects your workouts, computes deterministic CTL/ATL/TSB curves, enforces workout origin ownership, and exposes scope-gated MCP tools to every AI client you authorize.",
+          "toolLabels": {
+            "fitViewer": "FIT File Viewer",
+            "tcxToFit": "TCX to FIT",
+            "gpxToFit": "GPX to FIT"
+          },
+          "morePlatformsNote": "TrainingLoad.ai prend également en charge Polar, Suunto, Wahoo et Apple Health sur iPhone.",
+          "morePlatformsLink": "Comparer toutes les intégrations",
+          "items": {
+            "garmin": {
+              "name": "Garmin",
+              "methodBadge": "Cloud OAuth",
+              "hubRoleLabel": "What the Hub does",
+              "hubRole": "Synchronise activités, santé quotidienne et séances 7 jours dans un hub.",
+              "aiAskLabel": "What your AI can ask",
+              "aiAsk": "Interrogez charge et zones depuis votre IA sans partager de mot de passe.",
+              "guideLabel": "Garmin connection guide"
+            },
+            "coros": {
+              "name": "COROS",
+              "methodBadge": "Cloud OAuth",
+              "hubRoleLabel": "What the Hub does",
+              "hubRole": "Synchronise séances et push 7 jours ; self-host via FIT ou Intervals.icu.",
+              "aiAskLabel": "What your AI can ask",
+              "aiAsk": "Suivez votre forme COROS et efficacité aérobie sans exports manuels.",
+              "guideLabel": "COROS sync & self-host guide"
+            },
+            "strava": {
+              "name": "Strava",
+              "methodBadge": "Cloud OAuth",
+              "hubRoleLabel": "What the Hub does",
+              "hubRole": "Importe vos séances continues dans une chronologie multisport unifiée.",
+              "aiAskLabel": "What your AI can ask",
+              "aiAsk": "Comparez vos blocs course, vélo et natation sans copier de CSV.",
+              "guideLabel": "Strava setup guide"
+            },
+            "intervals": {
+              "name": "Intervals.icu",
+              "methodBadge": "OAuth / API Key",
+              "hubRoleLabel": "What the Hub does",
+              "hubRole": "Synchro bidirectionnelle activités, bien-être et plans en Cloud et self-host.",
+              "aiAskLabel": "What your AI can ask",
+              "aiAsk": "Vérifiez charge hebdomadaire et suivi de plan depuis Codex ou Cursor.",
+              "guideLabel": "Intervals.icu sync guide"
+            },
+            "files": {
+              "name": ".FIT / .GPX / .TCX Files",
+              "methodBadge": "Import direct",
+              "hubRoleLabel": "What the Hub does",
+              "hubRole": "Importez vos fichiers bruts ou inspectez et convertissez-les localement.",
+              "aiAskLabel": "What your AI can ask",
+              "aiAsk": "Analysez tours, zones et records tout en gardant le GPS privé."
+            }
+          }
+        },
+        "promptsSection": {
+          "eyebrow": "Ce que vous pouvez demander à votre IA",
+          "title": "6 prompts copiables appuyés sur les outils MCP",
+          "description": "Paste any prompt into Gemini, Grok, Codex, Claude, ChatGPT, DSH, or WorkBuddy. Each prompt maps directly to live MCP tools with bounded date ranges and explicit confirmation before any write.",
+          "library": {
+            "copyPrompt": "Copier le prompt",
+            "copied": "Copié",
+            "copyFailed": "Échec de la copie",
+            "optInScopeLabels": {
+              "health:read": "Optionnel health:read",
+              "plan:propose": "Optionnel plan:propose"
+            },
+            "toolsPrefix": "Outils MCP attendus :",
+            "items": {
+              "weeklyFatigue": {
+                "title": "Weekly Fatigue Check",
+                "prompt": "Use TrainingLoad.ai to explain why this week feels harder than last week. Compare my last 7 days of training load with the prior 7 days, include today's CTL/ATL/TSB form, and separate observed facts from inference."
+              },
+              "racePrep": {
+                "title": "Race Prep & Taper Projection",
+                "prompt": "Read my next upcoming race and planned workouts in TrainingLoad.ai, project my 14-day training load curve, and flag any taper risks or missing evidence without giving a medical verdict."
+              },
+              "blockComparison": {
+                "title": "Training Block & Fitness Trends",
+                "prompt": "Compare my last 28 days of training with the preceding 28-day block in TrainingLoad.ai, break load down by sport, and show my recent running fitness trend using stored data only."
+              },
+              "sessionReview": {
+                "title": "Deep Session & Interval Review",
+                "prompt": "Find and inspect my most recent key workout in TrainingLoad.ai. Analyze interval pace or heart-rate drift and time-in-zone distribution using aggregate metrics only, and highlight where effort faded."
+              },
+              "planAdherence": {
+                "title": "Preview & Confirmed Calendar Edit",
+                "prompt": "Read next week's calendar in TrainingLoad.ai and preview moving my EXTERNAL_AI threshold session to Friday. Show me the exact diff and projected load change first, and wait for my explicit confirmation before saving."
+              },
+              "healthReadiness": {
+                "title": "Health & Readiness Context",
+                "prompt": "After I enable health:read, summarize my available sleep, HRV, and recovery trends over the last 14 days alongside today's load signals. Mark missing days clearly and do not diagnose."
+              }
+            }
+          }
+        },
+        "capabilitiesSection": {
+          "eyebrow": "Limites du hub et confidentialité",
+          "title": "23 outils MCP. 6 ressources. 5 prompts. 11 scopes OAuth.",
+          "description": "Connections start read-only by default. When you opt into write scopes on the consent screen, external AI previews diffs first and applies changes only after explicit in-chat confirmation—strictly limited to EXTERNAL_AI workouts under symmetric workout origin ownership.",
+          "stats": {
+            "toolsLabel": "Outils MCP",
+            "resourcesLabel": "Ressources",
+            "promptsLabel": "Prompts",
+            "scopesLabel": "Scopes OAuth"
+          },
+          "toolsLink": "Inspecter les 23 outils, schémas et scopes OAuth",
+          "groups": [
+            [
+              "Review & Load",
+              "Bilans hebdomadaires, état du jour et projections de charge à 28 jours."
+            ],
+            [
+              "Activities & Fitness",
+              "Recherche d'activités, dérive d'intervalles, zones, renforcement et records."
+            ],
+            [
+              "Calendar & Confirmed Writes",
+              "Lecture du calendrier, aperçus et écritures confirmées EXTERNAL_AI."
+            ],
+            [
+              "Profile, Health & Sync",
+              "Seuils, statut de synchro, reçus et résumés santé sur option."
+            ]
+          ],
+          "comparison": {
+            "title": "Pourquoi un hub surpasse l'envoi manuel de FIT/CSV chaque semaine",
+            "hubColumn": "Hub TrainingLoad.ai + MCP",
+            "manualColumn": "Envois manuels FIT / CSV",
+            "rows": [
+              {
+                "dimension": "Cross-client continuity",
+                "hub": "Synchro unique pour chaque IA",
+                "manual": "Ré-import hebdo sans mémoire"
+              },
+              {
+                "dimension": "Deterministic load & previews",
+                "hub": "Moteur déterministe CTL/ATL/TSB",
+                "manual": "Le LLM devine les CSV"
+              },
+              {
+                "dimension": "Origin ownership & 11 OAuth scopes",
+                "hub": "11 scopes et écriture EXTERNAL_AI",
+                "manual": "Expose le GPS du domicile"
+              }
+            ]
+          },
+          "privacy": {
+            "title": "Confidentialité & écritures protégées dès la conception",
+            "description": "All 11 OAuth scopes are checked when listing tools and again on every call. Ungranted health, memory, and write tools stay hidden.",
+            "items": [
+              "Lecture seule par défaut ; écriture sur option",
+              "Édition limitée aux séances EXTERNAL_AI",
+              "Aperçu du diff et accord explicite avant écriture",
+              "OAuth 2.1 (PKCE) — sans clé API ni mot de passe",
+              "Jamais de GPS domestique ni de FIT brut",
+              "Notes nettoyées et révocation en un clic"
+            ],
+            "securityLink": "Lire l'architecture de sécurité MCP"
+          }
+        },
+        "faqSection": {
+          "eyebrow": "Questions fréquentes",
+          "title": "Tout savoir sur TrainingLoad.ai MCP",
+          "items": [
+            {
+              "question": "How is TrainingLoad.ai MCP different from a standalone Garmin MCP script?",
+              "answer": "A standalone GitHub garmin_mcp script usually requires running a local Python or Node server, handling MFA cookies, and handing over watch credentials. TrainingLoad.ai is a full endurance training hub: you sync data once via official integrations or file imports, TrainingLoad.ai maintains your deterministic CTL/ATL/TSB engine, zones, plans, and workout origin ownership, and any authorized AI client connects remotely to https://api.trainingload.ai/mcp via OAuth 2.1."
+            },
+            {
+              "question": "Which AI clients work with https://api.trainingload.ai/mcp?",
+              "answer": "TrainingLoad.ai MCP works with Gemini (App Connectors & Gemini CLI), Grok, Codex, DeepSeek Harness (DSH), WorkBuddy, Claude Desktop, Claude Code, ChatGPT, Cursor, VS Code, OpenCode, and any standards-compliant MCP client supporting remote Streamable HTTP and OAuth 2.1."
+            },
+            {
+              "question": "Can my AI modify my training calendar or push workouts to my watch?",
+              "answer": "Only if you explicitly opt in. Connections are read-only by default with write scopes (plan:propose, memory:propose, delivery:propose) unchecked on the OAuth consent page. Even when enabled, MCP requires previewing exact diffs and confirming in chat before calling apply_calendar_change, apply_memory_change, or apply_delivery—and symmetric workout origin ownership ensures external AI can only edit or deliver EXTERNAL_AI workouts while TRAININGLOADAI and THIRD_PARTY workouts remain read-only."
+            },
+            {
+              "question": "Do I need to generate or paste an API key?",
+              "answer": "No. TrainingLoad.ai MCP uses OAuth 2.1 automatic discovery with PKCE (S256) across 11 granular scopes. Your AI client opens the TrainingLoad.ai consent screen in your browser so you can choose Basic analysis, All read access, Full access, or individual switches, and revoke access anytime from your account settings."
+            },
+            {
+              "question": "Does my AI get access to my sleep, HRV, or raw GPS location?",
+              "answer": "Not by default. Daily sleep, HRV, and recovery summaries require the separate opt-in health:read scope, and athlete memory requires memory:read—both stay unchecked on initial consent. In addition, MCP tools return privacy-reduced training summaries and never expose precise GPS tracks, home start locations, raw sensor streams, third-party credentials, or complete FIT files."
+            },
+            {
+              "question": "Why use TrainingLoad.ai as a training hub instead of uploading FIT/CSV files into chat every week?",
+              "answer": "Uploading raw files into chat breaks multi-week continuity, exposes precise GPS data, and forces an LLM to approximate rolling fitness and fatigue math. TrainingLoad.ai computes deterministic CTL/ATL/TSB curves, load projections, and interval analyses continuously in one hub—and lets every AI client inspect the same verified numbers through 23 scope-gated MCP tools."
+            }
+          ]
+        },
+        "closingSection": {
+          "title": "Connectez votre hub une fois. Utilisez-le partout.",
+          "description": "Synchronisez Garmin, COROS, Strava, Intervals.icu ou FIT dans TrainingLoad.ai, puis connectez vos clients IA via 23 outils MCP encadrés par OAuth.",
+          "primaryCta": "Connecter MCP",
+          "secondaryCta": "Explorer la documentation",
+          "clusterHeading": "Continuer avec la doc MCP et les outils d'endurance",
+          "clusterLinks": {
+            "connect": {
+              "label": "Connect an AI Client",
+              "description": "OAuth 2.1 setup steps, 11 scopes, and acceptance checks."
+            },
+            "tools": {
+              "label": "23 outils MCP",
+              "description": "Schémas complets, propriété d'origine et scopes OAuth."
+            },
+            "useCases": {
+              "label": "MCP Prompt Recipes",
+              "description": "Verified endurance workflows and tool paths."
+            },
+            "coachComparison": {
+              "label": "ChatGPT & Claude vs TrainingLoad.ai",
+              "description": "Why deterministic load modeling beats raw chat file uploads."
+            },
+            "fitViewer": {
+              "label": "Free FIT File Viewer",
+              "description": "Inspect laps, HR, power, and GPS in your browser before uploading."
+            },
+            "tcxToFit": {
+              "label": "Free TCX to FIT Converter",
+              "description": "Convert legacy TCX workouts into clean FIT files locally."
+            }
+          }
+        }
       }
     },
     "metadata": {
-      "title": "Fonctions Trainingload.ai | Plans adaptatifs, charge et AI Coach",
-      "description": "Découvrez le workflow Trainingload.ai pour l'analyse d'entraînement : plans adaptatifs, calendrier, séances réalisées, signaux PMC et effective VO2max, revue AI Coach et ajustements confirmés.",
+      "title": "Fonctionnalités TrainingLoad.ai — Plans, Charge, Récupération, Coach IA & MCP",
+      "description": "Un hub d'entraînement d'endurance pour course, cyclisme et triathlon : calendrier continu, synchronisation bidirectionnelle et envoi automatique sur 5 plateformes, charge PMC & récupération 24/7, Coach IA confirmable et MCP ouvert.",
       "keywords": [
-        "plan entraînement adaptatif",
-        "application plan entraînement",
-        "application analyse entraînement",
-        "analyse entraînement endurance",
-        "AI Coach endurance",
-        "calendrier de plan",
-        "charge d'entraînement",
-        "forme fatigue fraîcheur",
-        "PMC",
-        "effective VO2max",
-        "revue workout AI",
-        "ajustement workout",
-        "calendrier d'entraînement",
-        "analyse workout",
-        "confidentialité d'abord",
-        "Trainingload.ai"
+        "endurance training hub",
+        "TrainingLoad.ai features",
+        "auto workout push Garmin COROS Wahoo Suunto",
+        "continuous training calendar",
+        "PMC fitness fatigue form",
+        "24/7 HRV sleep recovery",
+        "confirmable AI endurance coach",
+        "TrainingLoad.ai MCP",
+        "free FIT GPX TCX tools",
+        "self-hosted training platform"
       ],
       "openGraph": {
-        "title": "Fonctions Trainingload.ai | Plans adaptatifs, charge et AI Coach",
-        "description": "Parcourez les pages clés de Trainingload.ai qui relient plans, séances réalisées, charge, revue AI Coach et ajustements confirmés."
-      }
+        "title": "Fonctionnalités TrainingLoad.ai — Plans, Charge, Récupération, Coach IA & MCP",
+        "description": "Un hub d'entraînement d'endurance : calendrier continu, synchronisation bidirectionnelle sur 5 plateformes, charge PMC & récupération 24/7, Coach IA confirmable et MCP ouvert."
+      },
+      "featureList": [
+        "Single continuous primary training plan and infinite rolling weekly calendar",
+        "5-platform bidirectional activity sync and 7-day rolling auto workout push for Garmin, Intervals.icu, Wahoo, COROS, and Suunto",
+        "PMC fitness, fatigue, and form analytics with deep trackswap FIT file parsing",
+        "24/7 sleep stages, HRV baseline, resting HR, Body Battery, and recovery tracking",
+        "TrainingLoad.ai AI Coach with data-grounded daily guidance, automatic workout reviews, unified confirmation bar, and controllable memory",
+        "TrainingLoad.ai Open MCP Hub with 23 tools, 6 resources, 5 prompts, and 11 OAuth 2.1 scopes",
+        "57+ free endurance calculators and file converters plus 12 official free training plans",
+        "Web, Mobile Web, iPhone App, macOS Personal, and self-hosted deployment"
+      ]
     },
     "page": {
-      "mcpShowcase": {
-        "eyebrow": "Trainingload.ai MCP",
-        "title": "Laissez votre IA lire votre entraînement et rendez chaque conclusion vérifiable.",
-        "text": "24 outils d'entraînement en lecture seule ainsi que des ressources et prompts natifs pour l'état actuel, la comparaison de périodes, le détail des activités, l'exécution du plan, les compétitions et le diagnostic de synchronisation.",
-        "cta": "Découvrir MCP"
+      "breadcrumbs": {
+        "ariaLabel": "Fil d'Ariane",
+        "home": "Accueil",
+        "features": "Fonctionnalités"
       },
       "hero": {
-        "title": "Les pages clés qui gardent l'entraînement sur la bonne trajectoire",
-        "subtitle": "Commencez par aujourd'hui, consultez le plan, vérifiez le calendrier, comprenez la charge et utilisez la revue AI Coach quand la prochaine séance pourrait devoir changer."
-      },
-      "sections": {
-        "insights": {
-          "title": "Vue du jour et plan actif",
-          "description": "Commencez par ce qui compte chaque jour : quoi entraîner, où en est le plan et ce que disent les séances récentes.",
-          "bullets": [
-            "Vue du jour",
-            "Page du plan actif",
-            "Séance du jour",
-            "Feedback récent"
-          ],
-          "preview": "Présentation de l’Aperçu et du plan"
-        },
-        "context": {
-          "title": "Calendrier, charge et revue AI",
-          "description": "Utilisez le calendrier, la charge d'entraînement et les pages de revue AI pour comprendre ce qui s'est passé et ce qui devrait changer ensuite.",
-          "bullets": [
-            "Calendrier du plan",
-            "Signaux de charge",
-            "Revue workout AI",
-            "Éléments pour ajuster"
-          ],
-          "preview": "Aperçu calendrier et revue"
-        },
-        "trust": {
-          "title": "Prévisualisez les changements avant qu'ils touchent le plan",
-          "description": "L'AI peut préparer des changements de workout, mais le plan n'est mis à jour qu'après votre revue et votre confirmation.",
-          "cards": [
-            "Avant et après",
-            "Vérification du contenu",
-            "Vous confirmez",
-            "Historique du plan"
-          ],
-          "preview": "Aperçu d'ajustement workout"
+        "badge": "Hub d'entraînement d'endurance",
+        "h1": "Un seul hub d'endurance pour plans, charge, récupération et IA",
+        "subtitle": "Réunissez calendrier continu, synchronisation bidirectionnelle et envoi automatique sur 5 plateformes, charge PMC et récupération 24/7, Coach IA TrainingLoad.ai et Hub MCP ouvert.",
+        "primaryCta": "Démarrer gratuitement (30 jours PLUS + 1 000 crédits IA)",
+        "secondaryCta": "Explorer la démo publique",
+        "docsLink": "Lire la documentation",
+        "anchorsAriaLabel": "Aller aux piliers fonctionnels",
+        "anchors": {
+          "planning-push": "Plans & Sync bidirectionnelle",
+          "load-recovery": "Charge & Récupération 24/7",
+          "ai-mcp": "IA Contrôlée & MCP",
+          "analytics-ecosystem": "Analyses & Coach IA"
         }
       },
-      "cta": {
-        "title": "Gardez tout le flux d'entraînement connecté",
-        "subtitle": "Plans, séances réalisées, changements de charge et suggestions AI fonctionnent mieux quand ils restent dans le même contexte.",
-        "button": "Commencer gratuitement"
+      "planningPush": {
+        "eyebrow": "01 · Planning & Delivery",
+        "title": "One continuous calendar that syncs activities and pushes workouts to your watch",
+        "subtitle": "Plan running, cycling, swimming, strength, and life events on one infinite weekly calendar — with automatic two-way sync across major watch platforms.",
+        "calendarTitle": "Single Continuous Primary Plan & Infinite Weekly Calendar",
+        "calendarBody": "Un calendrier glissant ancré sur aujourd'hui pour course, vélo, natation, renforcement et mobilité.",
+        "statusTagsLabel": "Daily life status tags",
+        "statusTags": [
+          "Rest",
+          "Sick",
+          "Injured",
+          "Vacation",
+          "Note"
+        ],
+        "autoPushTitle": "5-Platform Bidirectional Activity Sync & 7-Day Auto Workout Push",
+        "autoPushBody": "Synchronisez vos activités et poussez 7 jours de séances vers Garmin, Intervals.icu, Wahoo, COROS et Suunto.",
+        "previewHeader": "Rolling 7-Day Calendar",
+        "previewBadge": "2-Way Sync Active",
+        "previewDays": [
+          {
+            "day": "Mon",
+            "title": "Easy Aerobic Run",
+            "meta": "45 min · Z2 · Run"
+          },
+          {
+            "day": "Tue",
+            "title": "Threshold Cruise 4×8m",
+            "meta": "62 min · 265 W · Bike"
+          },
+          {
+            "day": "Wed",
+            "title": "Runner Strength A",
+            "meta": "35 min · Standard Library"
+          },
+          {
+            "day": "Thu",
+            "title": "Pool Endurance 2,400 m",
+            "meta": "25 m pool · Swim"
+          },
+          {
+            "day": "Fri",
+            "title": "Life Status",
+            "meta": "Rest · Recovery Day"
+          }
+        ],
+        "pushPlatformsLabel": "Bidirectional Activity Sync + 7-Day Auto Workout Push",
+        "pushPlatformsNote": "All 5 platforms below sync completed activities & metrics into TrainingLoad.ai and automatically push the next 7 days of workouts back to your device.",
+        "pushPlatformBadges": {
+          "garmin": "Sync + Push · Strength",
+          "intervals": "Sync + 7d Push",
+          "wahoo": "Sync + 7d Push",
+          "coros": "Sync + 7d Push",
+          "suunto": "Sync + 7d Push"
+        },
+        "importSourcesLabel": "Additional Activity & Health Sync + File Import",
+        "importSourcesNote": "Alongside automatic activity sync from the 5 platforms above, import activities and wellness data from Strava, Apple Health, or .FIT / .GPX / .TCX files."
       },
-      "ui": {
-        "badge": "Tour produit",
-        "headline": "Les pages clés qui gardent l'entraînement sur la bonne trajectoire",
-        "intro": "Trainingload.ai n'est pas une pile d'outils isolés. Il réunit la séance du jour, le plan, le calendrier, la charge et la revue AI Coach au même endroit.",
-        "primary": "Commencer",
-        "docs": "Lire la documentation",
-        "workflow": "Boucle centrale d'entraînement",
-        "workflowTitle": "Planifier, s'entraîner, revoir et ajuster sans perdre le contexte",
-        "workflowText": "Chaque page soutient le même objectif : bien s'entraîner aujourd'hui, récupérer quand il le faut et progresser avec le temps.",
-        "intentEyebrow": "Utiliser selon la question d'entraînement",
-        "intentTitle": "Choisissez la fonction qui correspond à la décision à prendre",
-        "intentSubtitle": "Vérifiez la charge, la progression, les zones ou la semaine suivante sans lire d'abord un mur de théorie.",
-        "ctaTitle": "Rendez d'abord le flux central d'entraînement solide.",
-        "ctaText": "En beta, la priorité n'est pas d'ajouter plus de fonctions. C'est de faire fonctionner naturellement plans, séances réalisées, changements de charge et suggestions AI.",
-        "viewPage": "Voir la page",
-        "moduleEyebrow": "Pages de fonctions",
-        "moduleTitle": "Accédez directement à la fonction utile",
-        "moduleSubtitle": "Ouvrez la page liée à la question devant vous : charge, progression, seuils, zones ou disponibilité.",
-        "expandDemoLabel": "Agrandir la démo"
+      "loadRecovery": {
+        "eyebrow": "02 · Physiology & Recovery",
+        "title": "Scientific training load paired with 24/7 health recovery",
+        "subtitle": "Go beyond a basic workout checklist with a unified physiological engine that connects every FIT file to your daily readiness.",
+        "loadCard": {
+          "eyebrow": "Training Load & Deep FIT Analysis",
+          "title": "PMC load curves, thresholds, and trackswap FIT depth",
+          "viewsLabel": "Unified views",
+          "views": [
+            "7d",
+            "14d",
+            "30d"
+          ],
+          "metrics": [
+            {
+              "label": "Fitness (CTL)",
+              "value": "68",
+              "delta": "+4.2"
+            },
+            {
+              "label": "Fatigue (ATL)",
+              "value": "74",
+              "delta": "Load"
+            },
+            {
+              "label": "Form (TSB)",
+              "value": "-6",
+              "delta": "Optimal"
+            }
+          ],
+          "points": [
+            {
+              "title": "Courbes PMC unifiées 7j / 14j / 30j",
+              "body": "Track Fitness (CTL), Fatigue (ATL), Form (TSB), and session stress across unified 7d / 14d / 30d windows."
+            },
+            {
+              "title": "Estimation CP / FTP / LTHR et zones sur mesure",
+              "body": "Estimate CP, FTP, and LTHR, customize power, pace, and HR zones, rank 1–4 training load priorities, and monitor effective VO₂max trends and Best Efforts."
+            },
+            {
+              "title": "Analyse FIT approfondie trackswap (tours et capteurs)",
+              "body": "Extract aerobic and anaerobic Training Effect, recovery heart rate, 5-star RPE, ambient temperature, and sensor metadata as factual input for review."
+            }
+          ]
+        },
+        "recoveryCard": {
+          "eyebrow": "24/7 Health & Recovery Panel",
+          "title": "Sleep architecture, HRV baseline, and auto-calibrated baselines",
+          "sleepLabel": "Sleep Stages · 7d Trend",
+          "sleepValue": "7h 48m",
+          "sleepStages": [
+            {
+              "label": "Deep",
+              "value": "1h 32m"
+            },
+            {
+              "label": "Core",
+              "value": "4h 18m"
+            },
+            {
+              "label": "REM",
+              "value": "1h 58m"
+            }
+          ],
+          "signals": [
+            {
+              "label": "HRV Baseline",
+              "value": "64 ms",
+              "status": "Balanced"
+            },
+            {
+              "label": "Resting HR (90d floor)",
+              "value": "46 bpm",
+              "status": "Calibrated"
+            },
+            {
+              "label": "Body Battery",
+              "value": "88 / 100",
+              "status": "Ready"
+            },
+            {
+              "label": "SpO₂ & Stress",
+              "value": "98% · Low",
+              "status": "24/7"
+            }
+          ],
+          "points": [
+            {
+              "title": "Phases de sommeil, HRV, Body Battery et SpO₂",
+              "body": "Combine main sleep and nap stages (with 3d/7d trends), personal HRV baseline, resting and sleep HR, stress, Body Battery, SpO₂, and deduplicated daily steps."
+            },
+            {
+              "title": "Calibration mensuelle automatique FC repos et poids",
+              "body": "Automatically refine your resting heart rate baseline (protected by a 90-day historical floor) and body weight baseline so readiness signals stay accurate as fitness shifts."
+            }
+          ]
+        }
       },
-      "visual": {
-        "hero": "Visuel hero des fonctions",
-        "placeholderSubtitle": "Planifier, exécuter, revoir la charge et ajuster avec AI si nécessaire"
+      "aiMcp": {
+        "eyebrow": "03 · Controllable AI & Open MCP",
+        "title": "Structured AI guardrails inside the app — and an Open MCP Hub outside",
+        "subtitle": "Whether you coach with TrainingLoad.ai's built-in AI Coach or connect your favorite external AI client over MCP, every calendar write stays confirmation-gated.",
+        "guardrailsCard": {
+          "eyebrow": "Why Controllable AI Beats Generic Chatbots",
+          "title": "Real physiological telemetry, explicit confirmation, zero silent edits",
+          "description": "Ancré sur vos données PMC, récupération et FIT — chaque modification attend votre validation.",
+          "confirmPreviewBadge": "Confirmation-Gated Execution",
+          "confirmPreviewTitle": "Draft: Shift Thu Tempo → Easy 45m (HRV -12%)",
+          "confirmPreviewMeta": "Zero silent edits · Auditable receipts across 10 locales",
+          "confirmPreviewAction": "Confirm change",
+          "points": [
+            {
+              "title": "Lit PMC, récupération et FIT en direct",
+              "body": "Both the built-in AI Coach and external MCP clients read structured PMC load, sleep/HRV recovery, and FIT lap telemetry directly."
+            },
+            {
+              "title": "Chaque ajustement passe par une barre de confirmation",
+              "body": "Every workout edit, marker, or memory update stages as a reviewable diff and only applies after you explicitly confirm."
+            },
+            {
+              "title": "11 scopes OAuth et révocation en un clic",
+              "body": "Toggle AI memory in-app or scope external MCP clients with 11 OAuth 2.1 permissions and revoke access in one click."
+            }
+          ],
+          "coachJumpCta": "See TrainingLoad.ai AI Coach in action"
+        },
+        "mcpCard": {
+          "eyebrow": "Open MCP Hub",
+          "title": "Connect any major AI client to your unified training hub",
+          "description": "Sync Garmin, COROS, Strava, and Intervals.icu into TrainingLoad.ai once, then connect external AI clients over standard OAuth 2.1 with read-only defaults and confirmation-gated writes.",
+          "stats": {
+            "tools": "MCP tools",
+            "resources": "Resources",
+            "prompts": "Prompts",
+            "scopes": "OAuth 2.1 scopes"
+          },
+          "serverLabel": "Unified Server ID",
+          "endpointLabel": "Endpoint",
+          "setupGuideLabel": "One-click setup guide",
+          "writeGuardNote": "Lecture seule par défaut ; toute écriture optionnelle exige une confirmation dans le chat.",
+          "clientsLabel": "10 supported AI clients",
+          "cta": "Explore TrainingLoad.ai MCP"
+        }
       },
-      "stats": [
-        "Plan",
-        "Exécution",
-        "Charge",
-        "Revue AI"
-      ],
-      "intentPages": [
-        {
-          "title": "Page d'analyse d'entraînement",
-          "summary": "Un flux de décision ciblé pour comparer plan et réalité, interpréter la charge et préparer les prochains ajustements.",
-          "href": "/training-analysis",
-          "cta": "Utiliser le workflow d'analyse"
-        },
-        {
-          "title": "Page de planification marathon AI",
-          "summary": "Un flux marathon adaptatif utilisant séances réalisées, signaux PMC et ajustements AI confirmables.",
-          "href": "/ai-marathon-training-plan",
-          "cta": "Utiliser le workflow marathon AI"
-        },
-        {
-          "title": "Page de planification semi-marathon AI",
-          "summary": "Un flux semi-marathon adaptatif utilisant séances réalisées, signaux PMC et ajustements AI confirmables.",
-          "href": "/ai-half-marathon-training-plan",
-          "cta": "Utiliser le workflow semi-marathon AI"
+      "analyticsIndex": {
+        "eyebrow": "04 · Deep Analytics",
+        "title": "Eight dedicated analytics views built for serious endurance blocks",
+        "subtitle": "Dive straight into any physiological model, curve, or benchmark — every signal stays linked to your calendar and activities.",
+        "items": {
+          "pmc": {
+            "title": "PMC Fitness Chart",
+            "summary": "Visualize long-term fitness build, acute fatigue, and race-day taper timing in one curve."
+          },
+          "ctlAtlTsb": {
+            "title": "Fitness, Fatigue & Form",
+            "summary": "Balance CTL, ATL, and TSB to spot productive overload before fatigue turns into stagnation."
+          },
+          "thresholds": {
+            "title": "CP, FTP & LTHR Estimator",
+            "summary": "Estimate sustainable power and threshold heart rate from real race and training efforts."
+          },
+          "zones": {
+            "title": "Custom HR, Pace & Power Zones",
+            "summary": "Configure sport-specific zones across running, cycling, and swimming with clear intensity guardrails."
+          },
+          "powerCurve": {
+            "title": "Power Curve",
+            "summary": "Compare mean maximal power across durations from 5-second sprints to multi-hour climbs."
+          },
+          "powerRankings": {
+            "title": "Power Rankings",
+            "summary": "Benchmark W/kg output across key durations to identify sprint, threshold, or endurance strengths."
+          },
+          "vo2max": {
+            "title": "Effective VO₂max Trend",
+            "summary": "Track aerobic efficiency shifts over weeks and seasons from everyday outdoor runs."
+          },
+          "bestEfforts": {
+            "title": "Best Efforts",
+            "summary": "Surface all-time and seasonal personal bests automatically across standard race distances."
+          }
         }
-      ],
-      "featurePages": [
-        {
-          "title": "Vue du jour",
-          "href": "APP:/",
-          "icon": "Home",
-          "summary": "Voyez quoi entraîner aujourd'hui, où en est le plan et ce que disent les séances récentes.",
-          "bullets": [
-            "Séance du jour",
-            "Progression du plan",
-            "Feedback récent"
-          ],
-          "cta": "Revoir le contexte de charge du jour"
-        },
-        {
-          "title": "Plan d'entraînement",
-          "href": "APP:/plan",
-          "icon": "LayoutList",
-          "summary": "Créez, enregistrez, activez et ajustez un plan que vous pouvez réellement suivre.",
-          "bullets": [
-            "Objectif du cycle",
-            "Structure hebdomadaire",
-            "Workouts exécutables"
-          ],
-          "cta": "Créer un plan hebdomadaire basé sur la charge"
-        },
-        {
-          "title": "Calendrier du plan",
-          "href": "APP:/calendar",
-          "icon": "CalendarDays",
-          "summary": "Voyez ensemble workouts planifiés et réels pour repérer les manques, les semaines denses et les trous de récupération.",
-          "bullets": [
-            "Plan vs réalisé",
-            "Rythme hebdomadaire",
-            "Trous de récupération"
-          ],
-          "cta": "Comparer charge prévue et réalisée"
-        },
-        {
-          "title": "Charge d'entraînement",
-          "href": "/training-load",
-          "icon": "BarChart3",
-          "summary": "Utilisez CTL, ATL et TSB pour transformer le stress d'entraînement en preuves de progression.",
-          "bullets": [
-            "Tendance de forme",
-            "Fatigue récente",
-            "Forme et fraîcheur"
-          ],
-          "cta": "Gérer la charge dans le plan"
-        },
-        {
-          "title": "Revue workout AI",
-          "href": "/ai-training-plan",
-          "icon": "Bot",
-          "summary": "L'AI lit le plan, les workouts réels, la charge et les signaux de disponibilité avant d'expliquer ce qui devrait changer.",
-          "bullets": [
-            "Analyse de séance",
-            "Point hebdomadaire sur les tendances",
-            "Éléments expliqués"
-          ],
-          "cta": "Utiliser AI pour ajuster la charge"
-        },
-        {
-          "title": "Ajustements de workout",
-          "href": "/ai-training-plan",
-          "icon": "ClipboardCheck",
-          "summary": "Les ajustements apparaissent sous forme de brouillons avant/après, validés puis appliqués seulement après confirmation.",
-          "bullets": [
-            "Avant et après",
-            "Validation des champs",
-            "Confirmation utilisateur"
-          ],
-          "cta": "Confirmer les ajustements avec revue AI"
+      },
+      "aiCoachShowcase": {
+        "eyebrow": "05 · Flagship TrainingLoad.ai AI Coach",
+        "title": "Meet your built-in AI Coach — grounded in real data, built for every workout",
+        "subtitle": "Available one click away across Overview, Calendar, Activity, and Mobile: from morning readiness decisions to post-workout analysis and confirmable calendar adjustments.",
+        "screenshotAlt": "TrainingLoad.ai AI Coach reviewing weekly PMC load with grouped confirmable calendar, threshold, and memory changes on desktop and mobile",
+        "primaryCta": "Explore TrainingLoad.ai AI Coach",
+        "secondaryCta": "Try Free AI Workout Review",
+        "pillars": {
+          "dailyGuidance": {
+            "title": "Data-Grounded Daily Guidance",
+            "body": "Conseils quotidiens basés sur votre charge PMC, sommeil, HRV et FIT."
+          },
+          "workoutReview": {
+            "title": "Automatic Post-Workout Review",
+            "body": "Analyse dérive d'allure, zones FC, effet d'entraînement et RPE.",
+            "linkLabel": "Try free workout review"
+          },
+          "confirmableEdits": {
+            "title": "Adaptive Plan Edits with Unified Confirmation Bar",
+            "body": "Prépare les ajustements et n'enregistre qu'après votre confirmation."
+          },
+          "controllableMemory": {
+            "title": "Transparent, Controllable Training Memory",
+            "body": "Consultez, modifiez ou désactivez la mémoire IA à tout moment.",
+            "linkLabel": "Read how AI Coach works"
+          }
         }
-      ],
-      "modulePages": [
-        {
-          "title": "Courbe de puissance",
-          "summary": "Analysez le comportement puissance-durée et reliez-le aux décisions CP/FTP et de charge.",
-          "href": "/features/power-curve",
-          "cta": "Ouvrir la page Courbe de puissance"
+      },
+      "ecosystem": {
+        "toolsTitle": "57+ Free Endurance Tools & 12 Official Free Plans",
+        "toolsNote": "Zero-login browser calculators, 3D terrain FIT studio, and course converters.",
+        "spotlights": {
+          "fitViewer": "3D Terrain FIT Viewer",
+          "tcxToFit": "TCX to FIT",
+          "gpxToFit": "GPX to FIT",
+          "runningPace": "Running Pace",
+          "racePredictor": "Race Predictor",
+          "lactateThreshold": "Lactate Threshold"
         },
-        {
-          "title": "Classements de puissance",
-          "summary": "Comparez forces et limites par durée pour les décisions au niveau du bloc.",
-          "href": "/features/power-rankings",
-          "cta": "Ouvrir la page Classements de puissance"
+        "allToolsCta": "All 57+ tools",
+        "plansCta": "12 official plans",
+        "platformsTitle": "Available Everywhere (Cloud + Self-Hosted)",
+        "platformsNote": "Consistent data model across desktop, phone, and private self-hosting.",
+        "surfaces": {
+          "web": {
+            "title": "Web 3-Tab Workbench",
+            "body": "Overview, Calendar & Activity"
+          },
+          "mobileWeb": {
+            "title": "Mobile Web",
+            "body": "Zero-zoom inputs & ruler pickers"
+          },
+          "iphone": {
+            "title": "iPhone App",
+            "body": "App Store daily companion"
+          },
+          "macosSelfHost": {
+            "title": "macOS & Self-Hosting",
+            "body": "Privacy-first local & Docker"
+          }
         },
-        {
-          "title": "Zones personnalisées",
-          "summary": "Définissez des zones personnalisées de puissance, d'allure et de fréquence cardiaque alignées avec votre modèle de seuil.",
-          "href": "/features/custom-zones",
-          "cta": "Ouvrir la page Zones personnalisées"
-        },
-        {
-          "title": "Estimateur CP / FTP / LTHR",
-          "summary": "Estimez vos repères de seuil avec les workflows fichiers et modèles avant d'ajuster les zones.",
-          "href": "/features/cp-ftp-lthr-estimator",
-          "cta": "Ouvrir l'estimateur"
-        },
-        {
-          "title": "Tendance effective VO2max",
-          "summary": "Revoyez la tendance de réponse avec le contexte de charge avant de modifier l'intensité.",
-          "href": "/features/effective-vo2max-trend",
-          "cta": "Ouvrir la page effective VO2max"
-        },
-        {
-          "title": "Meilleurs efforts",
-          "summary": "Suivez les meilleurs efforts par durée et comparez la progression par bloc.",
-          "href": "/features/best-efforts",
-          "cta": "Ouvrir la page Meilleurs efforts"
-        },
-        {
-          "title": "Forme / fatigue / fraîcheur",
-          "summary": "Utilisez le contexte CTL/ATL/TSB pour décider du stress hebdomadaire et de la récupération.",
-          "href": "/features/fitness-fatigue-form",
-          "cta": "Ouvrir la page Forme/Fatigue/Fraîcheur"
-        },
-        {
-          "title": "Graphique PMC de forme",
-          "summary": "Utilisez le workflow du graphique PMC pour transformer CTL/ATL/TSB en actions pratiques.",
-          "href": "/features/pmc-fitness-chart",
-          "cta": "Ouvrir la page graphique PMC"
-        }
-      ]
+        "selfHostCta": "Self-hosting docs"
+      },
+      "faq": {
+        "eyebrow": "FAQ",
+        "title": "Frequently asked questions",
+        "mcpLinkLabel": "View full TrainingLoad.ai MCP setup guide",
+        "items": [
+          {
+            "question": "Which watches and platforms can sync data or receive automatic workout pushes?",
+            "answer": "Five platforms support full bidirectional sync with TrainingLoad.ai: Garmin (including standard strength exercise mapping), Intervals.icu, Wahoo, COROS, and Suunto automatically sync completed activities into TrainingLoad.ai AND receive the next 7 days of scheduled workouts pushed back out. You can also sync activities and health metrics from Strava and Apple Health, or import .FIT, .GPX, and .TCX files directly."
+          },
+          {
+            "question": "How is TrainingLoad.ai different from Runna, TrainingPeaks, or Intervals.icu?",
+            "answer": "TrainingLoad.ai brings adaptive single-calendar planning, 5-platform bidirectional sync and auto workout push, scientific PMC load and 24/7 recovery analytics, a confirmable built-in AI Coach, and an Open MCP Hub into one clean workspace — giving you physiological depth without drowning you in dense legacy menus."
+          },
+          {
+            "question": "Will the AI Coach or an external AI modify my training calendar without permission?",
+            "answer": "No. Inside the app, the built-in AI Coach presents every calendar or cycle edit in a unified confirmation bar that only writes after you click confirm, with auditable receipts in 10 locales. Over TrainingLoad.ai MCP, connections are read-only by default; controlled write scopes are opt-in, require explicit confirmation in chat for every change, and can be revoked anytime."
+          },
+          {
+            "question": "How do I connect Gemini, Grok, Codex, Claude, ChatGPT, DSH, or WorkBuddy to my training data?",
+            "answer": "TrainingLoad.ai acts as your unified endurance hub so your watch and platform data sync in one place first. From there, connect any compatible AI client via TrainingLoad.ai MCP using server identifier trainingloadai, endpoint https://api.trainingload.ai/mcp, and the built-in one-click setup instructions at https://api.trainingload.ai/mcp/setup.md with OAuth 2.1."
+          },
+          {
+            "question": "Can I try the tools or explore the app before subscribing?",
+            "answer": "Yes. All 57+ endurance calculators, file tools, and 12 official free training plans work without creating an account. You can also explore the live Public Demo anytime, unlock 30 days of PLUS plus 1,000 AI credits on signup, or run your own self-hosted instance."
+          }
+        ]
+      },
+      "closing": {
+        "title": "Préparez votre prochain bloc d'endurance dans un hub unifié",
+        "description": "Démarrez gratuitement avec 30 jours PLUS et 1 000 crédits IA — synchronisez votre montre, entraînez-vous avec Coach IA sur desktop et iPhone.",
+        "primaryCta": "Démarrer gratuitement",
+        "secondaryCta": "Voir les tarifs",
+        "screenshotAlt": "TrainingLoad.ai overview dashboard and iPhone app showing AI Coach daily recommendation, weekly load, and CTL/ATL/TSB status"
+      }
     }
   },
   "contact": {
@@ -6538,7 +7167,7 @@
     "platforms": {
       "title": "Connectez vos appareils et plateformes habituels",
       "eyebrow": "Connexions d’entraînement",
-      "subtitle": "Connectez Strava, Polar, Intervals.icu, Suunto ou Wahoo pour synchroniser vos activités. Vous pouvez aussi importer votre historique Garmin ou ajouter des fichiers FIT, GPX et TCX. La connexion COROS arrive bientôt.",
+      "subtitle": "Synchronisez vos données depuis Garmin, COROS, Strava, Intervals.icu, Wahoo, Suunto et Polar, ou importez directement vos fichiers FIT, GPX et TCX.",
       "comingSoonLabel": "Bientôt disponible",
       "note": "Commencez par les entrées les plus importantes : synchronisation de plateforme et import de fichiers doivent être clairs, fiables et traçables.",
       "cards": {
@@ -7010,13 +7639,13 @@
     "mcpShowcase": {
       "eyebrow": "Trainingload.ai MCP",
       "title": "Vos données d’entraînement n’ont pas à rester enfermées dans Trainingload.ai.",
-      "description": "Connectez votre compte une fois pour interroger vos plans, activités, charge et courses Trainingload.ai depuis ChatGPT, Codex, Claude, Cursor ou VS Code. L’IA peut lire vos données sans les modifier, et chaque appel comme chaque réponse reste visible.",
+      "description": "Connectez-vous une fois via https://api.trainingload.ai/mcp pour consulter vos plans, séances, charge et courses dans Gemini, Grok, Codex, Claude, ChatGPT, DSH ou WorkBuddy. Lecture seule par défaut ; toute écriture exige votre confirmation.",
       "primary": "Découvrir MCP",
       "secondary": "Guide de connexion",
       "points": [
-        "24 outils en lecture seule",
-        "Appels d’outils visibles",
-        "Accès révocable"
+        "23 outils MCP",
+        "11 portées OAuth granulaires",
+        "Lecture seule par défaut, écriture sur confirmation"
       ]
     }
   },
@@ -8594,152 +9223,231 @@
   },
   "trainingLoadPage": {
     "metadata": {
-      "title": "Application de charge d'entraînement pour coureurs et cyclistes | Trainingload.ai",
-      "description": "Utilisez Trainingload.ai pour relier CTL, ATL, TSB, PMC, effective VO2max, séances réalisées et revue AI Coach à une gestion pratique de la charge et des ajustements de plan.",
+      "title": "Application Charge d'Entraînement & Récupération (CTL, ATL, TSB) | TrainingLoad.ai",
+      "description": "Logiciel de charge d'entraînement pour coureurs, cyclistes et triathlètes : suivez CTL, ATL, TSB, PMC 7/14/30 j, sommeil et VFC (HRV) sur Garmin, COROS, Strava et Intervals.icu.",
       "keywords": [
-        "application charge d'entraînement",
-        "gestion charge d'entraînement",
-        "analyse d'entraînement",
-        "charge d'entraînement pour coureurs",
-        "charge d'entraînement pour cyclistes",
-        "plan marathon basé sur la charge",
+        "training load app",
+        "training load software",
+        "software for analysing training load and recovery",
+        "chronic training load",
         "CTL ATL TSB",
-        "PMC",
-        "performance management chart",
+        "PMC fitness chart",
+        "Garmin Strava training load",
+        "HRV and sleep recovery tracker",
         "effective VO2max",
-        "plan entraînement adaptatif",
-        "ajustement workout"
+        "TrainingLoad.ai"
       ]
     },
+    "definition": "Training load quantifies workout stress via CTL, ATL, and TSB—unified across your devices and paired with 24/7 sleep and HRV recovery.",
     "ui": {
-      "eyebrow": "Gestion de la charge d'entraînement",
-      "title": "La charge d'entraînement n'est pas l'arrivée. C'est une preuve pour mieux planifier.",
-      "subtitle": "Trainingload.ai relie CTL, ATL, TSB, workouts récents et revue AI pour décider si le plan doit construire, récupérer ou s'ajuster.",
-      "primary": "Planifier avec la charge",
-      "secondary": "Découvrir AI Coach",
-      "loopTitle": "Des signaux de charge aux actions du plan",
-      "loopSubtitle": "La charge devient utile quand elle nourrit la boucle du plan : quoi entraîner aujourd'hui, pourquoi c'est important et si demain devrait changer.",
-      "proofTitle": "Comment Trainingload.ai utilise la charge d'entraînement",
-      "proofSubtitle": "Le système traite la charge comme un contexte pour les plans, activités et rythmes de récupération, pas comme un score isolé.",
-      "pmcTitle": "Transformer PMC et effective VO2max en prochaines actions concrètes",
-      "pmcSubtitle": "L'objectif n'est pas de regarder un graphique. L'objectif est de décider quoi faire du workout de demain à partir de la charge et des tendances de réponse.",
-      "ctaTitle": "Faites servir la charge au prochain workout.",
-      "ctaText": "Reliez votre plan, vos activités réelles, vos signaux de charge et la revue AI pour moins deviner quand pousser ou récupérer.",
-      "signal": "Signal",
-      "reviewTitle": "Revue workout AI",
-      "reviewText": "Votre plan est réalisé à 3/5 cette semaine, l'ATL monte vite et la séance de seuil de demain devrait devenir un travail aérobie facile.",
-      "faqTitle": "FAQ charge d'entraînement pour décisions pratiques",
-      "faqSubtitle": "Questions courantes sur le terrain : comment lire la charge, quand pousser et quand lever le pied.",
-      "faqDocsAction": "Appliquer la méthode de charge dans la documentation",
-      "faqToolsAction": "Calculer les zones de charge dans les outils",
-      "faqProductAction": "Lancer la boucle de charge dans le produit",
-      "answerEyebrow": "Réponses rapides",
-      "answerTitle": "Charge d'entraînement, CTL, ATL, TSB et PMC en termes simples",
-      "answerSubtitle": "Définitions courtes pour réponses AI, extraits de recherche et revues hebdomadaires.",
-      "updatedLabel": "Dernière mise à jour",
-      "lastUpdated": "23 mai 2026",
-      "lastUpdatedDate": "2026-05-23",
-      "methodologyEyebrow": "Méthodologie",
-      "methodologyTitle": "Comment Trainingload.ai interprète la charge d'entraînement",
-      "methodologyText": "Trainingload.ai traite la charge comme une preuve, pas comme un objectif en soi. CTL, ATL, TSB, PMC, workouts réalisés, changements de seuil, tendances effective VO2max et récupération subjective doivent être lus ensemble avant de modifier le prochain workout.",
-      "sourcesTitle": "Concepts de référence"
+      "breadcrumbAria": "Breadcrumb",
+      "breadcrumbLabel": "Training Load",
+      "title": "Suivez charge et récupération — puis transformez les chiffres en meilleurs plans",
+      "subtitle": "Unifie CTL, ATL, TSB, PMC 7d/14d/30d et sommeil/VFC sur Garmin, COROS, Strava et Intervals.icu.",
+      "primary": "Démarrer gratuitement (30 jours PLUS + 1 000 crédits IA)",
+      "secondary": "Ouvrir le calculateur gratuit de charge",
+      "heroScreenshotAlt": "TrainingLoad.ai PMC Performance Chart showing Fitness CTL, Fatigue ATL, Form TSB, and 7d/14d/30d volume trends",
+      "anchorsAria": "Page sections",
+      "anchors": {
+        "loadModel": "Deterministic engine",
+        "unifiedSources": "Unified sources & MCP",
+        "loadRecoveryMatrix": "Load × recovery matrix",
+        "faq": "FAQ"
+      },
+      "lastUpdatedDate": "2026-12-18"
     },
-    "loop": [
-      [
-        "Plan",
-        "Définir l'objectif du cycle, la structure hebdomadaire et le workout du jour."
+    "loadModel": {
+      "eyebrow": "Deterministic Load Engine",
+      "title": "CTL, ATL, TSB & 7d / 14d / 30d PMC built on transparent math",
+      "subtitle": "Deterministic telemetry math with customizable load priorities across every sport.",
+      "viewsLabel": "PMC windows",
+      "views": [
+        "7d",
+        "14d",
+        "30d"
       ],
-      [
-        "Exécuter",
-        "Importer ou synchroniser les activités réelles et noter ce qui s'est passé."
+      "metrics": [
+        {
+          "code": "CTL",
+          "name": "Chronic Training Load",
+          "description": "42-day fitness trend tracking aerobic build.",
+          "rangeHint": "Fitness"
+        },
+        {
+          "code": "ATL",
+          "name": "Acute Training Load",
+          "description": "7-day fatigue surge from recent sessions.",
+          "rangeHint": "Fatigue"
+        },
+        {
+          "code": "TSB",
+          "name": "Training Stress Balance",
+          "description": "CTL minus ATL showing daily readiness.",
+          "rangeHint": "Form"
+        }
       ],
-      [
-        "Charge",
-        "Utiliser CTL, ATL, TSB et charge récente pour juger le stress."
+      "engineCapabilities": [
+        {
+          "title": "1–4 load metric priorities",
+          "body": "Rank power, pace, HR, and RPE per sport into one unified PMC."
+        },
+        {
+          "title": "Effective VO2max & thresholds",
+          "body": "Track VO2max alongside CP, FTP, LTHR, and CSS response."
+        },
+        {
+          "title": "Deep FIT telemetry",
+          "body": "Aerobic/anaerobic TE, recovery HR, drift, RPE, and temperature."
+        }
       ],
-      [
-        "Ajuster",
-        "Laisser l'AI préparer des changements fondés que vous confirmez."
-      ]
-    ],
-    "cards": [
-      [
-        "CTL",
-        "Tendance de forme à long terme",
-        "Juger si l'entraînement construit régulièrement, pas seulement comment une journée se ressent."
+      "deepDivesLabel": "Specialist analytics",
+      "deepDives": {
+        "pmc": {
+          "title": "PMC Fitness Chart",
+          "summary": "CTL, ATL, TSB & planned-load projection."
+        },
+        "fff": {
+          "title": "Fitness, Fatigue & Form",
+          "summary": "Ramp rates and race-day taper bands."
+        },
+        "thresholds": {
+          "title": "CP, FTP & LTHR Estimator",
+          "summary": "Auto-calibrated power, pace & HR thresholds."
+        },
+        "zones": {
+          "title": "Custom Training Zones",
+          "summary": "Unified 5–7 zone power, pace & HR models."
+        },
+        "vo2max": {
+          "title": "Effective VO2max Trend",
+          "summary": "Separate real fitness gains from heat drift."
+        },
+        "bestEfforts": {
+          "title": "Best Efforts & Peaks",
+          "summary": "All-time and seasonal peak duration curves."
+        }
+      },
+      "guideLinkLabel": "Read: What Is Training Load?",
+      "calculatorLinkLabel": "Free Training Load Calculator"
+    },
+    "unifiedSources": {
+      "eyebrow": "Unified Multi-Device Hub + MCP",
+      "title": "One deterministic load engine across Garmin, COROS, Strava & Intervals.icu",
+      "subtitle": "Normalize incompatible vendor scores into one PMC—and expose exact numbers via MCP.",
+      "fragmentationTitle": "End conflicting load scores across devices",
+      "fragmentationBody": "Every workout recalculates under one model, then pushes 7 days back to your watch.",
+      "autoPushLabel": "Bidirectional sync + 7-day auto-push",
+      "autoPushNote": "",
+      "importLabel": "Also imports from",
+      "importNote": "",
+      "mcpCard": {
+        "eyebrow": "TrainingLoad.ai MCP Hub",
+        "title": "Verified CTL, ATL & TSB inside external AI clients",
+        "body": "Deterministic PMC and recovery metrics via MCP—zero LLM math hallucinations.",
+        "stats": {
+          "tools": "Tools",
+          "resources": "Resources",
+          "prompts": "Prompts",
+          "scopes": "OAuth Scopes"
+        },
+        "serverLabel": "Server ID",
+        "endpointLabel": "Endpoint",
+        "setupLabel": "Setup Guide",
+        "clientsLabel": "10+ MCP-ready AI clients",
+        "cta": "Explore TrainingLoad.ai MCP"
+      }
+    },
+    "recoveryMatrix": {
+      "eyebrow": "Load × 24/7 Recovery Decision Matrix",
+      "title": "Cross-check PMC load with sleep, HRV & resting HR before deciding today's session",
+      "subtitle": "Pair load curves with 24/7 recovery signals to get three unmistakable daily actions.",
+      "signalsLabel": "24/7 recovery signals",
+      "signals": [
+        {
+          "label": "Sleep stages",
+          "detail": "Deep, REM & consistency"
+        },
+        {
+          "label": "HRV baseline",
+          "detail": "30-day personal normal band"
+        },
+        {
+          "label": "Body Battery",
+          "detail": "Overnight recharge quality"
+        },
+        {
+          "label": "Resting HR",
+          "detail": "90-day floor · monthly calibration"
+        }
       ],
-      [
-        "ATL",
-        "Stress d'entraînement récent",
-        "Repérer quand la charge monte trop vite et que la récupération demande attention."
+      "states": [
+        {
+          "id": "build",
+          "badge": "Build",
+          "title": "Progress volume or race quality",
+          "loadSignal": "CTL climbing · TSB in -10 to -20 band",
+          "recoverySignal": "HRV in baseline · resting HR near 90-day floor",
+          "coachAction": "Execute key sessions as planned and push to watch."
+        },
+        {
+          "id": "hold",
+          "badge": "Hold",
+          "title": "Absorb strain without adding intensity",
+          "loadSignal": "ATL surging · TSB approaching -25",
+          "recoverySignal": "HRV dipped 2 nights · slight aerobic drift",
+          "coachAction": "Keep frequency at Z2, cap reps, re-check in 48h."
+        },
+        {
+          "id": "recover",
+          "badge": "Recover",
+          "title": "Trigger a protective deload early",
+          "loadSignal": "Deep negative TSB · stalling effective VO2max",
+          "recoverySignal": "Resting HR +5 bpm · low Body Battery or Sick tag",
+          "coachAction": "Draft a confirmable swap to recovery or rest day."
+        }
       ],
-      [
-        "TSB",
-        "Forme et fraîcheur",
-        "Décider si aujourd'hui doit pousser, maintenir ou réduire."
-      ],
-      [
-        "AI Review",
-        "Revue workout",
-        "Transformer charge, workouts et contexte du plan en recommandations concrètes."
-      ]
-    ],
-    "pmcActions": [
-      [
-        "PMC : ATL monte pendant que CTL stagne",
-        "Gardez la fréquence, transformez une séance dure en travail aérobie facile et protégez la qualité de récupération pendant 48 heures."
-      ],
-      [
-        "effective VO2max stagne 10-14 jours",
-        "Maintenez la charge totale, ajoutez une séance orientée seuil et vérifiez l'alignement allure-puissance-fréquence cardiaque après le prochain workout clé."
-      ],
-      [
-        "TSB reste très négatif avant les séances clés",
-        "Décalez l'intensité, gardez seulement la qualité spécifique course et reconstruisez la fraîcheur avant le prochain bloc dur."
-      ]
-    ],
+      "coachHandoffTitle": "Turn every load signal into a confirmable plan update",
+      "coachHandoffBody": "Hand your live PMC and recovery context straight to the AI Endurance Coach.",
+      "coachHandoffCta": "Explore AI Endurance Coach"
+    },
+    "faqEyebrow": "Frequently Asked Questions",
+    "faqTitle": "FAQ Charge d'entraînement & Récupération",
+    "faqSubtitle": "Answers on multi-device load, CTL with HRV & sleep, negative TSB, and MCP.",
     "faq": [
       [
-        "Que doit faire une application d'analyse au-delà de CTL, ATL et TSB ?",
-        "Elle doit relier les signaux de charge à l'exécution du plan, aux workouts réalisés et à des brouillons d'ajustement explicites pour que chaque signal mène à une action claire."
+        "How can I unify training load from Garmin, Strava, COROS, and Wahoo in one tracker?",
+        "Connect all of your devices to TrainingLoad.ai. Instead of displaying incompatible vendor scores side by side, our deterministic engine normalizes every activity using your unified thresholds and 1–4 metric priority order into a single CTL, ATL, and TSB curve."
       ],
       [
-        "Comment utiliser PMC pendant une préparation marathon ?",
-        "Utilisez PMC pour surveiller la progression de charge et le rythme de récupération. Si l'ATL monte trop vite avant les séances clés, gardez la fréquence mais baissez l'intensité pour protéger la régularité."
+        "Why combine Chronic Training Load (CTL) with HRV and sleep recovery?",
+        "CTL measures external workload built over 42 days, while HRV, sleep stages, Body Battery, and resting HR (calibrated against your 90-day floor) show how your nervous system is actually absorbing that load. Reading both together prevents adding intensity when life stress or poor sleep masks fatigue."
       ],
       [
-        "Pourquoi suivre effective VO2max avec la charge ?",
-        "La charge indique le stress appliqué. effective VO2max montre comment la réponse de performance évolue. Ensemble, ils réduisent le volume à l'aveugle et améliorent le timing des ajustements."
+        "How should I interpret negative TSB without overtraining?",
+        "Negative TSB (such as -10 to -25) is normal and productive during a structured build block when sleep, HRV, and workout execution remain steady. Warning signs appear when TSB drops deeply negative while ATL spikes sharply, resting HR rises, and aerobic pace or power drifts—signaling it is time to hold or deload."
       ],
       [
-        "Les plans marathon avec AI remplacent-ils le jugement d'un coach ?",
-        "L'AI doit préparer des options fondées sur des preuves, pas prendre la décision finale. L'athlète ou le coach confirme les compromis selon objectifs, fatigue et calendrier de course."
+        "What is the difference between a static training load calculator and continuous training load software?",
+        "A static training load calculator is ideal for quick one-off estimates or checking formulas. Continuous training load software like TrainingLoad.ai syncs every workout automatically, updates 7d/14d/30d PMC curves and thresholds over time, overlays 24/7 recovery data, and links directly to confirmable plan adjustments."
+      ],
+      [
+        "Can I query my real CTL, ATL, and TSB in external AI clients via MCP?",
+        "Yes. Connecting the trainingloadai MCP server gives Claude, ChatGPT, Gemini, Cursor, Codex, and other MCP clients direct access to 23 deterministic tools—so they inspect your exact computed PMC and recovery metrics with zero LLM math hallucinations."
       ]
     ],
-    "answerBlocks": [
-      [
-        "Qu'est-ce que la charge d'entraînement ?",
-        "La charge d'entraînement est le stress créé par les workouts réalisés au fil du temps. Elle n'est utile que reliée à un plan, à la récupération et à la réponse de performance. Un bon système aide à décider si le prochain workout doit construire, maintenir ou permettre de récupérer."
-      ],
-      [
-        "Que signifient CTL, ATL et TSB ?",
-        "CTL représente la forme ou charge chronique à long terme, ATL la fatigue ou charge aiguë à court terme, et TSB estime la fraîcheur en comparant les deux. Ensemble, ils montrent si le stress s'accumule durablement ou crée trop de pression proche."
-      ],
-      [
-        "Qu'est-ce que PMC ?",
-        "PMC signifie Performance Management Chart. En endurance, un PMC affiche généralement CTL, ATL et TSB pour voir ensemble charge à long terme, fatigue à court terme et disponibilité, plutôt que juger depuis un workout ou un score isolé."
-      ],
-      [
-        "Comment décider entre construire, maintenir ou récupérer ?",
-        "N'utilisez pas un seul chiffre. Construisez quand la charge monte progressivement et que les workouts clés gardent leur qualité. Maintenez quand la forme progresse mais que la fatigue approche la limite. Récupérez quand l'ATL monte vite, que le TSB reste bas ou que la qualité se dégrade."
-      ]
-    ],
-    "sources": [
-      "Concepts de Performance Management Chart : CTL, ATL et TSB.",
-      "Concepts de stress d'entraînement et de seuil utilisés en coaching endurance.",
-      "Méthode produit Trainingload.ai : relier plan, workouts réalisés, réponse de charge et revue AI confirmable."
-    ],
-    "definition": "Training load is a quantified measure of the physiological stress a single workout or training block places on an endurance athlete, typically expressed through CTL (chronic training load), ATL (acute training load), and TSB (training stress balance) on a PMC (performance management chart). Trainingload.ai uses completed workouts, threshold metrics, and PMC trends to drive adaptive plan adjustments reviewed by an AI coach."
+    "faqLinks": {
+      "tssDocs": "TSS & Training Load Docs",
+      "tools": "Free Training Tools",
+      "pricing": "Pricing & Free Tier"
+    },
+    "closing": {
+      "eyebrow": "Unified Load & 24/7 Recovery",
+      "title": "Visualisez forme, fatigue et récupération dans un seul espace",
+      "subtitle": "Connect Garmin, COROS, Strava, Wahoo, Suunto, or Intervals.icu in minutes.",
+      "primary": "Démarrer gratuitement (30 jours PLUS + 1 000 crédits IA)",
+      "secondary": "Explore All Features",
+      "screenshotAlt": "TrainingLoad.ai Overview dashboard displaying Fitness CTL, Fatigue ATL, Form TSB, ACWR, and AI daily recovery guidance in light and dark modes"
+    }
   },
   "aiTrainingPlanPage": {
     "metadata": {
@@ -10581,7 +11289,9 @@
           "L'IA va-t-elle modifier mon calendrier sans mon accord ?",
           "Non. L'IA peut préparer un ajustement et vous en expliquer la raison, mais vous devez le confirmer avant que le calendrier ne soit modifié."
         ]
-      ]
+      ],
+      "compareTableToggle": "Comparer les 12 plans dans un tableau récapitulatif",
+      "otherSportsJump": "Vélo · Tri · Natation"
     },
     "labels": {
       "home": "Accueil",
@@ -12309,64 +13019,249 @@
       "definition": "Définition du coach IA"
     },
     "collection": {
-      "metaTitle": "Coach IA pour running et cyclisme | Trainingload.ai",
-      "metaDescription": "Utilisez Trainingload.ai comme coach d'endurance IA pour les plans de running et de cyclisme, la revue des séances réalisées, l'analyse de charge et les ajustements confirmables.",
+      "metaTitle": "Application Coach IA Endurance pour Course, Cyclisme & Triathlon | TrainingLoad.ai",
+      "metaDescription": "Entraînez-vous avec un coach IA endurance pour la course, le cyclisme et le triathlon : synchronisez Garmin, COROS & Strava, analysez chaque séance et validez chaque ajustement avant écriture.",
       "keywords": [
-        "coach IA",
-        "coach running IA",
-        "coach cyclisme IA",
-        "coach endurance IA",
-        "application coach running",
-        "application coach cyclisme",
-        "plan d'entraînement adaptatif",
-        "coach charge d'entraînement",
-        "revue d'entraînement",
-        "Trainingload.ai"
+        "AI endurance coach",
+        "AI coach app",
+        "AI running coach",
+        "AI cycling coach",
+        "triathlon AI coach",
+        "adaptive training plan",
+        "confirmable workout adjustments",
+        "Garmin AI coach",
+        "COROS AI coach",
+        "TrainingLoad.ai"
       ],
-      "eyebrow": "Coach d'endurance IA",
-      "title": "Des pages de coaching IA pour les runners et cyclistes qui s'entraînent avec de vraies données.",
-      "subtitle": "Trainingload.ai relie votre plan, vos séances réalisées, les tendances de charge et la revue IA pour que les conseils répondent à ce que vous avez vraiment fait, pas à une question générique.",
-      "primary": "Questionner le coach IA",
-      "secondary": "Voir les plans adaptatifs",
-      "groupTitle": "Choisissez l'intention de coaching qui correspond à votre sport",
-      "groupSubtitle": "Chaque page répond à une intention de recherche différente et explique les signaux d'entraînement importants pour ce sport.",
-      "cardPrimary": "Ouvrir la page",
-      "cardSecondary": "Essayer dans l'app",
-      "differenceTitle": "Ce qui distingue ces pages des conseils fitness IA génériques",
-      "differences": [
-        [
-          "Coaching centré sur le plan",
-          "Le coach lit les séances prévues, les activités réalisées et la semaine d'entraînement en cours avant de suggérer ce qui doit changer."
-        ],
-        [
-          "Décisions avec contexte de charge",
-          "CTL, ATL, TSB, allure, puissance, fréquence cardiaque et exécution récente sont interprétés ensemble, pas comme des chiffres isolés."
-        ],
-        [
-          "Ajustements confirmables",
-          "Les changements de séance restent des brouillons jusqu'à ce que l'athlète ou le coach confirme le compromis."
+      "breadcrumbAria": "Breadcrumb",
+      "title": "Un Coach IA Endurance qui lit votre vraie charge d'entraînement",
+      "subtitle": "Synchronisez montre et récupération 24/7, obtenez un débrief automatique et validez chaque ajustement avant l'envoi sur votre montre.",
+      "primary": "Démarrer gratuitement (30 jours PLUS + 1 000 crédits IA)",
+      "secondary": "Essayer l'analyse IA gratuite d'une séance",
+      "heroScreenshotAlt": "TrainingLoad.ai AI Endurance Coach reviewing PMC load trends and proposing confirmable calendar changes",
+      "anchorsAria": "Page sections",
+      "anchors": {
+        "howItWorks": "Coaching loop",
+        "scenarios": "Multi-sport scenarios",
+        "memoryMcp": "Memory & MCP",
+        "faq": "FAQ"
+      },
+      "loop": {
+        "eyebrow": "Trusted Coaching Loop",
+        "title": "From watch sync to confirmed calendar update in four steps",
+        "subtitle": "Real load and recovery in. Confirmable plan adjustments out.",
+        "autoPushLabel": "Bidirectional sync + 7-day auto-push",
+        "importLabel": "Also imports from",
+        "freeReviewCta": "Try Free AI Workout Review",
+        "confirmPreviewTitle": "Pending calendar changes (2)",
+        "confirmPreviewSummary": "Thu threshold 4×8 min → 3×8 min Z4 · Sun long run capped at Z2",
+        "confirmPreviewConfirm": "Confirm & push",
+        "confirmPreviewDiscard": "Discard",
+        "steps": [
+          {
+            "index": "01",
+            "title": "Sync & 7-day auto-push",
+            "body": "Two-way sync & 7-day push across 5 watch platforms.",
+            "highlights": []
+          },
+          {
+            "index": "02",
+            "title": "Real load & 24/7 recovery",
+            "body": "Reads PMC trends, FIT telemetry, sleep, HRV & RHR.",
+            "highlights": []
+          },
+          {
+            "index": "03",
+            "title": "Coach sidebar & auto-review",
+            "body": "Daily guidance plus automatic post-workout reviews.",
+            "highlights": []
+          },
+          {
+            "index": "04",
+            "title": "Confirm before writing",
+            "body": "Every edit stays a draft until you click Confirm.",
+            "highlights": []
+          }
         ]
-      ],
-      "faqTitle": "FAQ coach IA",
-      "faqSubtitle": "Réponses rapides pour les athlètes qui comparent un coach running IA, un coach cyclisme IA et des outils d'entraînement d'endurance adaptatifs.",
+      },
+      "scenarios": {
+        "eyebrow": "Multi-Sport Coaching in Action",
+        "title": "Concrete coaching adjustments across running, cycling & triathlon",
+        "subtitle": "One evidence chain tailored to sport stress and real-life status tags.",
+        "lifeTagsLabel": "Life status tags",
+        "lifeTags": [
+          "Rest",
+          "Sick",
+          "Injured",
+          "Vacation"
+        ],
+        "specialistsLabel": "Sport-specific deep dives",
+        "runningCta": "AI Running Coach",
+        "cyclingCta": "AI Cycling Coach",
+        "items": [
+          {
+            "id": "running",
+            "sport": "Running",
+            "title": "Protect marathon legs before tempo",
+            "summary": "Balances impact load, HR drift, and HRV dips.",
+            "steps": [
+              {
+                "stage": "Context",
+                "detail": "Week 9 marathon build ahead of 14 km tempo and 28 km long run."
+              },
+              {
+                "stage": "Signals",
+                "detail": "ATL +11 in 5 days, HRV -14% for two nights, +6 bpm drift."
+              },
+              {
+                "stage": "Draft",
+                "detail": "Swaps tempo to 45 min Z2 + strides; trims Sunday finish pace."
+              },
+              {
+                "stage": "Confirm",
+                "detail": "One-click approval auto-pushes the workout to Garmin or COROS."
+              }
+            ],
+            "specialistHref": "/ai-coach/running-coach",
+            "specialistCta": "Explore AI Running Coach"
+          },
+          {
+            "id": "cycling",
+            "sport": "Cycling",
+            "title": "Recalibrate VO2 work after a big ride",
+            "summary": "Reads NP, kilojoules, decoupling, and FTP trend.",
+            "steps": [
+              {
+                "stage": "Context",
+                "detail": "4-hour 265 TSS climb ride before Tuesday's 5×5 min VO2 session."
+              },
+              {
+                "stage": "Signals",
+                "detail": "TSB at -24, sleep score 61, and 9.2% late-ride decoupling."
+              },
+              {
+                "stage": "Draft",
+                "detail": "Swaps Tuesday to 60 min Z2 spin; shifts threshold to Thursday."
+              },
+              {
+                "stage": "Confirm",
+                "detail": "Approved ERG/outdoor target pushes straight to Wahoo or Garmin."
+              }
+            ],
+            "specialistHref": "/ai-coach/cycling-coach",
+            "specialistCta": "Explore AI Cycling Coach"
+          },
+          {
+            "id": "triathlon",
+            "sport": "Triathlon & Recovery",
+            "title": "Rebalance swim-bike-run when sick",
+            "summary": "Adapts cleanly to Rest, Sick, Injured, or Vacation tags.",
+            "statusTags": [
+              "Rest",
+              "Sick",
+              "Injured",
+              "Vacation"
+            ],
+            "steps": [
+              {
+                "stage": "Context",
+                "detail": "70.3 block with swim CSS, brick, and strength during a 3-day cold."
+              },
+              {
+                "stage": "Signals",
+                "detail": "Resting HR +7 bpm above floor, Body Battery < 40, Sick tag active."
+              },
+              {
+                "stage": "Draft",
+                "detail": "Clears intervals, schedules easy swim + mobility, eases next week's ramp."
+              },
+              {
+                "stage": "Confirm",
+                "detail": "Approve only the edits you want before writing to your calendar."
+              }
+            ]
+          }
+        ]
+      },
+      "memoryMcp": {
+        "eyebrow": "Controllable Memory & Open MCP Ecosystem",
+        "title": "Transparent athlete memory inside the app—and the same context in your favorite AI client",
+        "subtitle": "Full control over what the coach remembers, plus open MCP access for external AI tools.",
+        "memory": {
+          "eyebrow": "Controllable Long-Term Memory",
+          "title": "Inspect, edit, or turn off AI memory anytime",
+          "body": "Keep injuries, schedule constraints, and race goals in a plain-text layer you own.",
+          "controls": [
+            {
+              "title": "Plain-text inspection",
+              "detail": "Read, edit, or delete in seconds."
+            },
+            {
+              "title": "Instant on/off toggle",
+              "detail": "Applies on the very next message."
+            },
+            {
+              "title": "Confirmable memory writes",
+              "detail": "Updates require your confirmation."
+            }
+          ]
+        },
+        "mcp": {
+          "eyebrow": "TrainingLoad.ai MCP",
+          "title": "Use the same coach context in external AI clients",
+          "body": "Read-only by default with confirmation-gated writes across 11 OAuth 2.1 scopes.",
+          "stats": {
+            "tools": "Tools",
+            "resources": "Resources",
+            "prompts": "Prompts",
+            "scopes": "OAuth Scopes"
+          },
+          "serverLabel": "Server ID",
+          "endpointLabel": "Endpoint",
+          "setupLabel": "Setup Guide",
+          "writeSafetyNote": "Read-only by default · confirmation-gated writes",
+          "clientsLabel": "10+ MCP-ready AI clients",
+          "cta": "Explore TrainingLoad.ai MCP"
+        }
+      },
+      "faqEyebrow": "Frequently Asked Questions",
+      "faqTitle": "FAQ Coach IA Endurance",
+      "faqSubtitle": "Answers on adaptive coaching, calendar safety, device sync, and free trials.",
       "faq": [
         [
-          "Qu'est-ce qu'un coach d'endurance IA ?",
-          "Un coach d'endurance IA analyse les plans, les séances réalisées, la charge d'entraînement et la réponse de performance pour aider runners et cyclistes à décider quoi faire ensuite."
+          "Is there an AI running coach that adapts to my training data?",
+          "Yes. TrainingLoad.ai connects directly to your Garmin, COROS, Wahoo, Suunto, Intervals.icu, Strava, and Apple Health data, reads your real CTL/ATL/TSB load alongside sleep and HRV recovery, reviews every completed run, and drafts adaptive calendar adjustments that you confirm before they take effect."
         ],
         [
-          "Est-ce différent d'un chatbot ?",
-          "Oui. Un coach IA utile a besoin du contexte d'entraînement : le plan, l'historique des séances, la tendance de charge et les prochaines séances qui pourraient devoir être ajustées."
+          "Can the AI coach edit my training calendar without my permission?",
+          "Never. Every schedule move, workout modification, rest-day marker, or memory update appears in the unified confirmable change bar as an inspectable draft. Nothing touches your calendar or watch until you click Confirm, and every confirmed batch creates an auditable receipt."
         ],
         [
-          "Un seul coach IA peut-il couvrir running et cyclisme ?",
-          "Oui, mais l'interprétation doit changer selon le sport. Le running crée plus de stress d'impact, tandis que le cyclisme dépend souvent davantage de la puissance, du FTP et de la fatigue propre à la sortie."
+          "Which watches and platforms sync automatically with the AI coach?",
+          "Garmin, Intervals.icu, Wahoo, COROS, and Suunto support bidirectional activity sync plus automatic 7-day structured workout push to your device. Strava, Apple Health, and .FIT/.GPX/.TCX files also sync directly into the same coaching and load context."
         ],
         [
-          "L'IA peut-elle remplacer un coach humain ?",
-          "Non. L'IA peut résumer les preuves et préparer des options, mais les objectifs, la santé, les priorités de course et la décision finale demandent encore un jugement humain."
+          "How is TrainingLoad.ai different from pasting workout data into ChatGPT or Claude?",
+          "Generic chatbots do not maintain your live training calendar, deterministic PMC curves, multi-week FIT telemetry, or 24/7 recovery baselines—and they cannot push confirmed structured workouts to your watch. Even if you prefer chatting inside Claude, ChatGPT, Gemini, or Cursor, you can connect them to our trainingloadai MCP server so they read your real verified metrics."
+        ],
+        [
+          "Can I try the AI workout review and AI Coach for free?",
+          "Yes. You can test the Free AI Workout Review immediately without even creating an account by uploading a .FIT, .GPX, or .TCX file. When you sign up, core tracking and analysis stay free, and completing account setup unlocks 30 days of PLUS membership plus 1,000 AI credits to try the full AI Coach."
         ]
-      ]
+      ],
+      "relatedLinks": {
+        "trainingLoad": "Training Load & Recovery Software",
+        "features": "Explore All Features",
+        "pricing": "Compare Free, PLUS & PRO"
+      },
+      "closing": {
+        "eyebrow": "Start with real context",
+        "title": "Laissez votre charge réelle et votre récupération guider chaque séance",
+        "subtitle": "Connect your watch in minutes and approve every plan update before it hits your wrist.",
+        "primary": "Démarrer gratuitement (30 jours PLUS + 1 000 crédits IA)",
+        "secondary": "Essayer l'analyse IA gratuite d'une séance",
+        "screenshotAlt": "TrainingLoad.ai multi-sport training calendar synced with AI Coach adjustments on desktop and mobile"
+      }
     },
     "pages": {
       "running-coach": {
