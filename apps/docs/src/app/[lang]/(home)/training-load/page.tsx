@@ -188,52 +188,55 @@ export default async function TrainingLoadPage({
     <div className={styles.page}>
       <JsonLd id="training-load-structured-data" data={jsonLd} />
 
-      {/* Chapter 1: Hero — Feathered Topographic Backdrop + Monochrome CTAs + Floating Dual-Device Stage */}
+      {/* Chapter 1: Hero — Pixel-Aligned with /features Contour Banner + Dual-Device Showcase */}
       <header className={styles.heroHeader} data-hub-section="hero">
-        <TopographicContourBackdrop />
-        <div
-          className={cn(
-            styles.shell,
-            "relative z-10 pt-6 text-center sm:pt-12",
-          )}
-        >
-          <EnduranceBreadcrumb
-            lang={lang}
-            ariaLabel={copy.ui.breadcrumbAria}
-            homeLabel={tCommon("home")}
-            currentLabel={copy.ui.breadcrumbLabel}
-          />
-          <h1 className={styles.heroTitle}>{copy.ui.title}</h1>
-          <ToolIntroToggle
-            align="center"
-            className={styles.heroSubtitle}
-            expandLabel={tIntro("expand")}
-            collapseLabel={tIntro("collapse")}
-          >
-            {copy.ui.subtitle}
-          </ToolIntroToggle>
+        <div className={cn(styles.bleed, styles.heroBanner)}>
+          <TopographicContourBackdrop />
+          <div className="relative z-10 mx-auto max-w-[1132px] px-4 pt-4 pb-3 text-center sm:px-6 sm:pt-9 sm:pb-5">
+            <EnduranceBreadcrumb
+              lang={lang}
+              ariaLabel={copy.ui.breadcrumbAria}
+              homeLabel={tCommon("home")}
+              currentLabel={copy.ui.breadcrumbLabel}
+            />
+            <h1 className={styles.heroTitle}>{copy.ui.title}</h1>
+            <div className={styles.heroSubtitleWrap}>
+              <ToolIntroToggle
+                align="center"
+                className={styles.heroSubtitle}
+                expandLabel={tIntro("expand")}
+                collapseLabel={tIntro("collapse")}
+              >
+                {copy.ui.subtitle}
+              </ToolIntroToggle>
+            </div>
 
-          <div className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">
-            <Link
-              href={appUrl}
-              className={cn(hubPrimaryButtonClass, "w-full sm:w-auto")}
+            <div
+              className={cn(
+                styles.balancedWrap,
+                "mt-5 items-center justify-center gap-2.5 sm:mt-7 sm:gap-3",
+              )}
             >
-              <span>{copy.ui.primary}</span>
-              <ArrowRight aria-hidden="true" className="ml-1.5 size-4 shrink-0" />
-            </Link>
-            <Link
-              href={withLocalePath(lang, "/training-load-calculator")}
-              className={cn(hubSecondaryButtonClass, "w-full sm:w-auto")}
-            >
-              <span>{copy.ui.secondary}</span>
-              <ArrowUpRight
-                aria-hidden="true"
-                className="ml-1.5 size-4 shrink-0"
-              />
-            </Link>
+              <Link href={appUrl} className={hubPrimaryButtonClass}>
+                <span>{copy.ui.primary}</span>
+                <ArrowRight aria-hidden="true" className="size-4 shrink-0" />
+              </Link>
+              <Link
+                href={withLocalePath(lang, "/training-load-calculator")}
+                className={hubSecondaryButtonClass}
+              >
+                <span>{copy.ui.secondary}</span>
+                <ArrowUpRight
+                  aria-hidden="true"
+                  className="size-3.5 shrink-0"
+                />
+              </Link>
+            </div>
           </div>
+        </div>
 
-          <div className={cn(styles.heroStage, "mt-12 text-left md:mt-16")}>
+        <div className={cn(styles.shell, "relative z-10 mt-8 sm:mt-11")}>
+          <div className={cn(styles.heroStage, "text-left")}>
             <div className="relative z-10">
               <EnduranceProductShowcase
                 surface="analysis"

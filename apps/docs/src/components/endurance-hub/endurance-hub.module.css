@@ -12,7 +12,7 @@
 }
 
 .shell {
-  max-width: 1120px;
+  max-width: 1132px;
   inline-size: 100%;
   margin-inline: auto;
   padding-inline: var(--tl-space-four);
@@ -24,7 +24,11 @@
   }
 }
 
-/* Feathered topographic contour hero aligned with /tcx-to-fit (zero hard bottom edge) */
+.bleed {
+  inline-size: 100%;
+}
+
+/* Feather-masked contour hero aligned 100% pixel-for-pixel with /features (zero hard bottom edge) */
 .heroHeader {
   position: relative;
   overflow: visible;
@@ -36,6 +40,11 @@
   .heroHeader {
     padding-bottom: 4.75rem;
   }
+}
+
+.heroBanner {
+  position: relative;
+  overflow: visible;
 }
 
 .atmosphere {
@@ -64,38 +73,107 @@
   inset: 0;
   background: radial-gradient(
     ellipse 58% 68% at 50% 18%,
-    color-mix(in oklab, var(--brand) 6.5%, transparent),
+    color-mix(in oklab, var(--brand) 7%, transparent),
     transparent 72%
   );
 }
 
+/* Unified editorial typography hierarchy verbatim from /features */
 .heroTitle {
   margin-inline: auto;
   max-width: 52rem;
   font-family: var(--tl-font-display);
-  font-size: clamp(2rem, 1.4rem + 2.3vw, 3.25rem);
-  line-height: 1.07;
+  font-size: clamp(2rem, 1.45rem + 2.2vw, 3.25rem);
+  line-height: 1.08;
   font-weight: 700;
   letter-spacing: -0.032em;
   text-wrap: balance;
   color: var(--foreground);
 }
 
-.heroSubtitle {
+.heroSubtitleWrap {
+  margin-inline: auto;
   margin-top: 1.125rem;
   max-width: 52ch;
-  font-size: 0.96875rem;
-  line-height: 1.65;
+}
+
+.heroSubtitle {
+  font-size: 0.9375rem;
+  line-height: 1.72;
   color: var(--muted-foreground);
   text-wrap: pretty;
 }
 
 @media (min-width: 640px) {
-  .heroSubtitle {
+  .heroSubtitleWrap {
     margin-top: 1.25rem;
-    font-size: 1.0625rem;
-    line-height: 1.65;
   }
+
+  .heroSubtitle {
+    font-size: 1.0625rem;
+    line-height: 1.72;
+  }
+}
+
+.balancedWrap {
+  display: flex;
+  flex-wrap: wrap;
+  flex-wrap: balance;
+}
+
+.primaryButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 42px;
+  padding: 0.625rem 1.25rem;
+  border-radius: var(--tl-radius-control);
+  border: 0;
+  background: var(--foreground);
+  color: var(--background);
+  font-size: 0.875rem;
+  font-weight: 650;
+  line-height: 1.35;
+  text-align: center;
+  text-wrap: balance;
+  transition: background-color 150ms ease, opacity 150ms ease;
+}
+
+.primaryButton:hover {
+  background: color-mix(in oklab, var(--foreground) 86%, transparent);
+}
+
+.primaryButton:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 3px;
+}
+
+.secondaryButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 42px;
+  padding: 0.625rem 1.125rem;
+  border-radius: var(--tl-radius-control);
+  border: 0;
+  background: var(--secondary);
+  color: var(--foreground);
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1.35;
+  text-align: center;
+  transition: background-color 150ms ease;
+}
+
+.secondaryButton:hover {
+  background: var(--muted);
+}
+
+.secondaryButton:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 3px;
 }
 
 /* Floating Apple-style product showcase stage without gray bounding box */

@@ -1,25 +1,18 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
-import { ArrowRight, ChevronDown, ChevronRight } from "lucide-react";
+import { ArrowRight, ChevronDown } from "lucide-react";
 import { DocsScreenshotVisual } from "@/components/DocsScreenshotVisual";
-import { buttonVariants } from "@/components/ui/button-variants";
 import { productScreenshotUrl } from "@/lib/product-screenshot-url.mjs";
 import type { DocsScreenshotMedia } from "@/lib/docs-screenshot";
 import { withLocalePath } from "@/lib/locale-url";
 import { cn } from "@/lib/utils";
 import styles from "./endurance-hub.module.css";
 
-/** Scheme A monochrome primary CTA matching /features (zero fluorescent green primary fill). */
-export const hubPrimaryButtonClass = cn(
-  buttonVariants({ variant: "default" }),
-  "h-11 rounded-control px-5 text-sm font-medium shadow-[0_1px_2px_rgba(9,9,11,0.06)] dark:shadow-none",
-);
+/** Scheme A monochrome primary CTA verbatim from /features (min-height 42px, 14px, 650). */
+export const hubPrimaryButtonClass = styles.primaryButton;
 
-/** Restrained monochrome secondary CTA matching /features. */
-export const hubSecondaryButtonClass = cn(
-  buttonVariants({ variant: "outline" }),
-  "h-11 rounded-control px-5 text-sm font-medium shadow-[0_1px_2px_rgba(9,9,11,0.04)] dark:shadow-none",
-);
+/** Restrained monochrome secondary CTA verbatim from /features (min-height 42px, 14px, 600). */
+export const hubSecondaryButtonClass = styles.secondaryButton;
 
 export function TopographicContourBackdrop() {
   return (
@@ -61,7 +54,7 @@ export function EnduranceBreadcrumb({
   return (
     <nav
       aria-label={ariaLabel}
-      className="mb-3 flex flex-wrap items-center justify-center gap-1.5 text-xs font-medium text-muted-foreground sm:mb-4"
+      className="mb-2 flex flex-wrap items-center justify-center gap-1.5 text-caption font-medium text-muted-foreground sm:mb-3"
     >
       <Link
         href={withLocalePath(lang, "/")}
@@ -69,7 +62,7 @@ export function EnduranceBreadcrumb({
       >
         {homeLabel}
       </Link>
-      <ChevronRight aria-hidden="true" className="size-3.5 opacity-60" />
+      <span aria-hidden="true">/</span>
       <span aria-current="page" className="text-foreground">
         {currentLabel}
       </span>
@@ -244,18 +237,17 @@ export function EnduranceClosingSection({
         </h2>
         <p className={cn(styles.sectionCopy, "mx-auto")}>{subtitle}</p>
 
-        <div className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">
-          <Link
-            href={primaryHref}
-            className={cn(hubPrimaryButtonClass, "w-full sm:w-auto")}
-          >
+        <div
+          className={cn(
+            styles.balancedWrap,
+            "mt-7 items-center justify-center gap-2.5 sm:gap-3",
+          )}
+        >
+          <Link href={primaryHref} className={hubPrimaryButtonClass}>
             <span>{primaryLabel}</span>
-            <ArrowRight aria-hidden="true" className="ml-1.5 size-4 shrink-0" />
+            <ArrowRight aria-hidden="true" className="size-4 shrink-0" />
           </Link>
-          <Link
-            href={secondaryHref}
-            className={cn(hubSecondaryButtonClass, "w-full sm:w-auto")}
-          >
+          <Link href={secondaryHref} className={hubSecondaryButtonClass}>
             <span>{secondaryLabel}</span>
           </Link>
         </div>
