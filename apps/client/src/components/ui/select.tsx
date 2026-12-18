@@ -125,18 +125,18 @@ function SelectItem({
     <SelectPrimitive.Item
       data-slot="select-item"
       className={cn(
-        "focus:bg-brand-soft focus:text-accent-foreground data-[state=checked]:font-medium [&_svg:not([class*='text-'])]:text-muted-foreground relative flex h-8 w-full cursor-pointer flex-nowrap items-center gap-2 whitespace-nowrap rounded-control py-0 pr-8 pl-2 text-body outline-hidden select-none data-disabled:pointer-events-none data-disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 [&>span:last-child]:flex [&>span:last-child]:min-w-0 [&>span:last-child]:items-center [&>span:last-child]:gap-2",
+        "relative flex min-h-9 w-full cursor-pointer flex-nowrap items-center gap-3 whitespace-nowrap rounded-control py-2 pr-9 pl-3 text-body text-foreground outline-hidden select-none transition-colors hover:bg-muted focus:bg-muted focus:text-foreground data-[state=checked]:bg-muted data-[state=checked]:font-medium data-[state=checked]:text-foreground data-disabled:pointer-events-none data-disabled:select-none data-disabled:bg-transparent data-disabled:text-muted-foreground/45 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 [&>span:last-child]:flex [&>span:last-child]:min-w-0 [&>span:last-child]:items-center [&>span:last-child]:gap-2",
         className,
       )}
       {...props}
     >
       <span
         data-slot="select-item-indicator"
-        className="pointer-events-none absolute top-1/2 right-2 flex size-3.5 -translate-y-1/2 items-center justify-center"
+        className="pointer-events-none absolute top-1/2 right-3 flex size-4 -translate-y-1/2 items-center justify-center text-foreground"
       >
         {trailingIndicator ?? (
           <SelectPrimitive.ItemIndicator>
-            <HugeIcon icon={Tick02Icon} className="size-4" />
+            <HugeIcon icon={Tick02Icon} className="size-4 shrink-0 text-foreground" />
           </SelectPrimitive.ItemIndicator>
         )}
       </span>

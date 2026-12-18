@@ -1,7 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { Cancel01Icon, Tick02Icon, UnfoldMoreIcon } from "@hugeicons/core-free-icons";
+import { Tick02Icon, UnfoldMoreIcon } from "@hugeicons/core-free-icons";
 import { HugeIcon } from "@/components/ui/huge-icon";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
@@ -72,24 +72,25 @@ export function ZoneEditorToolbar({
   return (
     <div
       data-zone-editor-toolbar=""
-      className="flex flex-wrap items-center gap-2"
+      className="flex flex-wrap items-center gap-3"
     >
       {leadingSlot}
 
-      {isMobile ? (
-        <AdaptiveDialog open={sportPickerOpen} onOpenChange={setSportPickerOpen}>
-          <AdaptiveDialogTrigger asChild>
-            <Button
-              variant="outline"
-              size="control"
-              className="w-auto shrink-0 justify-between gap-2 whitespace-nowrap"
-            >
-              <span className="truncate">
-                {getZoneEditorSportLabel({ sportType, t })}
-              </span>
-              <HugeIcon icon={UnfoldMoreIcon} className="h-4 w-4 shrink-0 opacity-50" />
-            </Button>
-          </AdaptiveDialogTrigger>
+      <div className="flex flex-wrap items-center gap-2">
+        {isMobile ? (
+          <AdaptiveDialog open={sportPickerOpen} onOpenChange={setSportPickerOpen}>
+            <AdaptiveDialogTrigger asChild>
+              <Button
+                variant="outline"
+                size="control"
+                className="h-9 w-auto shrink-0 justify-between gap-2 whitespace-nowrap rounded-control bg-card font-medium text-foreground shadow-card hover:bg-card/80"
+              >
+                <span className="truncate">
+                  {getZoneEditorSportLabel({ sportType, t })}
+                </span>
+                <HugeIcon icon={UnfoldMoreIcon} className="size-4 shrink-0 text-muted-foreground" />
+              </Button>
+            </AdaptiveDialogTrigger>
             <AdaptiveDialogContent mobileClassName="p-0">
               <AdaptiveDialogHeader className="px-4 pt-4">
                 <AdaptiveDialogTitle className="text-base font-medium">
@@ -97,9 +98,9 @@ export function ZoneEditorToolbar({
                 </AdaptiveDialogTitle>
               </AdaptiveDialogHeader>
               <div className="p-4 pt-0">
-                <Command>
+                <Command className="bg-popover p-1">
                   <CommandList>
-                    <CommandGroup>
+                    <CommandGroup className="p-0">
                       {sportOptions.map((value) => {
                         const label = getZoneEditorSportLabel({
                           sportType: value,
@@ -110,18 +111,23 @@ export function ZoneEditorToolbar({
                           <CommandItem
                             key={value}
                             value={value}
+                            className={cn(
+                              "min-h-9 justify-between gap-3 rounded-control px-3 py-2 text-body data-[selected=true]:bg-muted data-[selected=true]:text-foreground",
+                              selected && "bg-muted font-medium text-foreground",
+                            )}
                             onSelect={() => {
                               onSportChange(value);
                               setSportPickerOpen(false);
                             }}
                           >
-                            <HugeIcon icon={Tick02Icon}
-                              className={cn(
-                                "mr-2 h-4 w-4",
-                                selected ? "opacity-100" : "opacity-0",
-                              )}
-                            />
-                            {label}
+                            <span className="min-w-0 flex-1 truncate">{label}</span>
+                            {selected ? (
+                              <HugeIcon
+                                icon={Tick02Icon}
+                                className="size-4 shrink-0 text-foreground"
+                                aria-hidden="true"
+                              />
+                            ) : null}
                           </CommandItem>
                         );
                       })}
@@ -135,7 +141,7 @@ export function ZoneEditorToolbar({
           <Select value={sportType} onValueChange={(value) => onSportChange(value as SportType)}>
             <SelectTrigger
               size="default"
-              className="h-9 w-auto shrink-0 whitespace-nowrap"
+              className="h-9 w-auto shrink-0 whitespace-nowrap rounded-control bg-card font-medium text-foreground shadow-card hover:bg-card/80 [&_svg]:text-muted-foreground [&_svg]:opacity-100"
             >
               <SelectValue placeholder={t("selectSport")} />
             </SelectTrigger>
@@ -158,13 +164,13 @@ export function ZoneEditorToolbar({
               <Button
                 variant="outline"
                 size="control"
-                className="w-auto max-w-[240px] shrink-0 justify-between gap-2 whitespace-nowrap"
+                className="h-9 w-auto max-w-[240px] shrink-0 justify-between gap-2 whitespace-nowrap rounded-control bg-card font-medium text-foreground shadow-card hover:bg-card/80"
               >
                 <span className="truncate">
                   {benchmarks.find((item) => item.value === selectedBenchmark)?.label ??
                     t("selectBenchmark")}
                 </span>
-                <HugeIcon icon={UnfoldMoreIcon} className="h-4 w-4 shrink-0 opacity-50" />
+                <HugeIcon icon={UnfoldMoreIcon} className="size-4 shrink-0 text-muted-foreground" />
               </Button>
             </AdaptiveDialogTrigger>
             <AdaptiveDialogContent mobileClassName="p-0">
@@ -174,9 +180,9 @@ export function ZoneEditorToolbar({
                 </AdaptiveDialogTitle>
               </AdaptiveDialogHeader>
               <div className="p-4 pt-0">
-                <Command>
+                <Command className="bg-popover p-1">
                   <CommandList>
-                    <CommandGroup>
+                    <CommandGroup className="p-0">
                       {benchmarks.map((benchmark) => {
                         const selected = selectedBenchmark === benchmark.value;
                         const unavailableHint =
@@ -194,6 +200,10 @@ export function ZoneEditorToolbar({
                                 ? `${benchmark.label} (${unavailableHint})`
                                 : undefined
                             }
+                            className={cn(
+                              "min-h-9 justify-between gap-3 rounded-control px-3 py-2 text-body data-[selected=true]:bg-muted data-[selected=true]:text-foreground data-[disabled=true]:bg-transparent data-[disabled=true]:text-muted-foreground/45 data-[disabled=true]:opacity-100",
+                              selected && "bg-muted font-medium text-foreground",
+                            )}
                             onSelect={() => {
                               if (benchmark.disabled) return;
                               onBenchmarkChange(benchmark.value);
@@ -203,15 +213,10 @@ export function ZoneEditorToolbar({
                             <span className="min-w-0 flex-1 truncate">
                               {benchmark.label}
                             </span>
-                            {benchmark.disabled ? (
-                              <HugeIcon icon={Cancel01Icon}
-                                data-zone-benchmark-unavailable=""
-                                className="h-4 w-4 shrink-0 text-muted-foreground"
-                                aria-hidden="true"
-                              />
-                            ) : selected ? (
-                              <HugeIcon icon={Tick02Icon}
-                                className="h-4 w-4 shrink-0"
+                            {!benchmark.disabled && selected ? (
+                              <HugeIcon
+                                icon={Tick02Icon}
+                                className="size-4 shrink-0 text-foreground"
                                 aria-hidden="true"
                               />
                             ) : null}
@@ -231,7 +236,7 @@ export function ZoneEditorToolbar({
           >
             <SelectTrigger
               size="default"
-              className="h-9 w-auto max-w-[240px] shrink-0 whitespace-nowrap"
+              className="h-9 w-auto max-w-[240px] shrink-0 whitespace-nowrap rounded-control bg-card font-medium text-foreground shadow-card hover:bg-card/80 [&_svg]:text-muted-foreground [&_svg]:opacity-100"
             >
               <SelectValue placeholder={t("selectBenchmark")} />
             </SelectTrigger>
@@ -253,16 +258,6 @@ export function ZoneEditorToolbar({
                         ? `${benchmark.label} (${unavailableHint})`
                         : undefined
                     }
-                    trailingIndicator={
-                      benchmark.disabled ? (
-                        <HugeIcon
-                          icon={Cancel01Icon}
-                          data-zone-benchmark-unavailable=""
-                          className="size-4 text-muted-foreground"
-                          aria-hidden="true"
-                        />
-                      ) : undefined
-                    }
                   >
                     {benchmark.label}
                   </SelectItem>
@@ -271,6 +266,7 @@ export function ZoneEditorToolbar({
             </SelectContent>
           </Select>
         )}
+      </div>
       {!isCustom && (
         <div
           data-zone-reference-value=""

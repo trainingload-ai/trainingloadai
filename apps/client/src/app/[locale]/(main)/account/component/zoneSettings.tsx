@@ -224,7 +224,7 @@ export function ZoneSettings() {
         : paceBenchmarks;
 
   const tabsList = (
-    <TabsList className="h-9 shrink-0 bg-neutral-200/70 dark:bg-muted">
+    <TabsList className="h-9 shrink-0 gap-1 rounded-control bg-muted p-1">
       <TabsTrigger value={ZONE_TYPES.POWER}>{t("power")}</TabsTrigger>
       <TabsTrigger value={ZONE_TYPES.HEART_RATE}>{t("heartRate")}</TabsTrigger>
       <TabsTrigger value={ZONE_TYPES.PACE}>{t("pace")}</TabsTrigger>
@@ -266,7 +266,7 @@ export function ZoneSettings() {
         </div>
       </header>
 
-      <div className="rounded-md bg-neutral-100 p-3 dark:bg-muted/45">
+      <div className="rounded-card bg-surface p-3">
         <Tabs value={activeTab} onValueChange={handleTabChange}>
           <ZoneEditor
             key={`${activeTab}-${urlSport ?? ""}-${resetKey}`}
