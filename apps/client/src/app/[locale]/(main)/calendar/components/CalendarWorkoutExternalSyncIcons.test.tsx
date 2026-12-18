@@ -4,6 +4,7 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
   CalendarWorkoutExternalSyncIcons,
+  resolveExternalSyncErrorReasonKey,
   resolveExternalSyncVisualTone,
 } from "./CalendarWorkoutExternalSyncIcons";
 import type {
@@ -362,5 +363,47 @@ describe("CalendarWorkoutExternalSyncIcons", () => {
       <CalendarWorkoutExternalSyncIcons workoutId="w-3" enabled={false} />,
     );
     expect(mocks.apiFetch).not.toHaveBeenCalled();
+  });
+
+  it("maps WORKOUT_READ_ONLY_ORIGIN to reasons.readOnlyOrigin in tooltips and error helper", async () => {
+    expect(resolveExternalSyncErrorReasonKey("WORKOUT_READ_ONLY_ORIGIN")).toBe(
+      "reasons.readOnlyOrigin",
+    );
+
+    const response: PlanWorkoutExternalSyncStatusResponse = {
+      workoutId: "w-ext-ai",
+      scheduledDate: "2026-11-06",
+      timezone: "Asia/Shanghai",
+      localToday: "2026-11-04",
+      windowEndExclusive: "2026-11-11",
+      windowEligibility: "ELIGIBLE",
+      providers: [
+        {
+          provider: "garmin",
+          status: "NOT_SYNCED",
+          canSync: false,
+          deliveryQuality: null,
+          lastSyncedAt: null,
+          errorCode: "WORKOUT_READ_ONLY_ORIGIN",
+          errorMessage: null,
+        },
+      ],
+    };
+    mocks.apiFetch.mockResolvedValueOnce(response);
+
+    renderWithQuery(<CalendarWorkoutExternalSyncIcons workoutId="w-ext-ai" />);
+
+    const group = await screen.findByTestId("workout-external-sync-icons");
+    const garminBtn = group.querySelector(
+      'button[data-provider="garmin"]',
+    ) as HTMLButtonElement;
+    expect(garminBtn).toBeDisabled();
+
+    const tooltipText = screen
+      .getAllByRole("tooltip")
+      .map((el) => el.textContent)
+      .join(" | ");
+    expect(tooltipText).toContain("reasons.readOnlyOrigin");
+    expect(tooltipText).not.toContain("WORKOUT_READ_ONLY_ORIGIN");
   });
 });

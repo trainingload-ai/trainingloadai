@@ -29,6 +29,7 @@ const state = vi.hoisted(() => ({
   openWithPrompt: vi.fn(),
   canDelete: true,
   desktop: false,
+  externalSyncStatus: undefined as unknown,
 }));
 vi.mock("sonner", () => ({
   toast: {
@@ -66,7 +67,7 @@ vi.mock("@/api/calendar-markers", () => ({
   useDeleteWorkoutComment: () => ({}),
 }));
 vi.mock("@/api/plan-workout-external-sync", () => ({
-  usePlanWorkoutExternalSyncStatus: () => ({ data: undefined }),
+  usePlanWorkoutExternalSyncStatus: () => ({ data: state.externalSyncStatus }),
   useTriggerPlanWorkoutExternalSync: () => ({
     isPending: false,
     mutateAsync: vi.fn(),
@@ -183,6 +184,7 @@ const renderInspector = (
 beforeEach(() => {
   state.workout = undefined;
   state.activity = undefined;
+  state.externalSyncStatus = undefined;
   vi.clearAllMocks();
   state.canDelete = true;
   state.desktop = false;
@@ -834,6 +836,49 @@ it("renders EXTERNAL_AI workout as read-only with delete enabled and edit/move/a
   expect(screen.queryByRole("button", { name: "Edit" })).toBeNull();
   expect(screen.queryByRole("button", { name: "moveWorkout" })).toBeNull();
   expect(screen.queryByRole("button", { name: "Ask AI" })).toBeNull();
+});
+
+it("hides CalendarWorkoutExternalSyncIcons for THIRD_PARTY workouts while preserving it for TRAININGLOADAI", () => {
+  state.externalSyncStatus = {
+    workoutId: "w-sync-visibility",
+    scheduledDate: "2099-12-20",
+    timezone: "UTC",
+    localToday: "2099-12-18",
+    windowEndExclusive: "2099-12-25",
+    windowEligibility: "ELIGIBLE",
+    providers: [
+      {
+        provider: "garmin",
+        status: "NOT_SYNCED",
+        canSync: true,
+        deliveryQuality: null,
+        lastSyncedAt: null,
+        errorCode: null,
+        errorMessage: null,
+      },
+    ],
+  };
+
+  const thirdPartyWorkout = {
+    ...workout,
+    id: "w-third-party",
+    origin: "THIRD_PARTY" as const,
+    sourceProvider: "intervals_icu" as const,
+    scheduledDate: "2099-12-20",
+    capabilities: { edit: false, delete: true, postpone: false, skip: false },
+  };
+  const { unmount } = renderInspector(thirdPartyWorkout as never);
+  expect(screen.queryByTestId("workout-external-sync-icons")).toBeNull();
+  unmount();
+
+  const nativeWorkout = {
+    ...workout,
+    id: "w-native",
+    origin: "TRAININGLOADAI" as const,
+    scheduledDate: "2099-12-20",
+  };
+  renderInspector(nativeWorkout as never);
+  expect(screen.getByTestId("workout-external-sync-icons")).toBeVisible();
 });
 
 it("anchors the desktop manage-link popover directly to its trigger button above the button instead of the outer content area", async () => {

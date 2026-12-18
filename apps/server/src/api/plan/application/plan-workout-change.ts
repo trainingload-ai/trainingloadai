@@ -3,6 +3,7 @@ import type { Prisma } from '@prisma/client';
 export type PlanWorkoutChangeSource =
   | 'external_import'
   | 'garmin_schedule_import'
+  | 'third_party_plan_import'
   | 'zones_updated';
 
 /** Read the current committed revision. Consumers compare their own acknowledged counter. */

@@ -1611,8 +1611,8 @@
       "syncSportSettingsHelp": "將 Intervals.icu 中的運動員資料、功率區間、心率區間等同步到 Trainingload.ai。",
       "exportSportSettings": "上傳運動員資料和區間",
       "exportSportSettingsHelp": "將 Trainingload.ai 中的運動員資料、功率區間、心率區間等同步到 Intervals.icu。",
-      "syncPlannedWorkouts": "同步計畫中的課程",
-      "syncPlannedWorkoutsHelp": "將 Intervals.icu 計畫中的課程同步到 Trainingload.ai 平台。",
+      "syncPlannedWorkouts": "同步計畫課表（唯讀）",
+      "syncPlannedWorkoutsHelp": "將 Intervals.icu 過去 7 天與未來 7 天的計畫課表以唯讀形式同步到 Trainingload.ai，不會回推至其他平台。",
       "exportPlannedWorkouts": "上傳計畫中的課程",
       "exportPlannedWorkoutsHelp": "將 Trainingload.ai 計畫中的課程同步到 Intervals.icu。",
       "connectWithApiKey": "儲存 API Key",
@@ -1649,7 +1649,11 @@
         "PARTIAL_FAILED": "部分失敗",
         "FAILED": "失敗",
         "CANCELLED": "已取消"
-      }
+      },
+      "syncPlannedWorkoutsNow": "立即同步計畫課表",
+      "syncPlannedWorkoutsSuccess": "計畫課表已同步",
+      "inboundPermissionMissingHint": "目前授權缺少行事曆讀取權限，請重新授權 Intervals.icu 後再同步計畫課表。",
+      "syncPlannedWorkoutsPartialFailure": "部分計畫課表同步失敗，請稍後重試。"
     }
   },
   "UserProfile": {
@@ -3905,7 +3909,10 @@
       "externalAi": "外部 AI",
       "thirdParty": "第三方同步",
       "externalAiReadOnlyHint": "由外部 AI 建立 · 站內僅支援檢視與刪除",
-      "thirdPartyReadOnlyHint": "由第三方平台同步 · 站內僅支援檢視與刪除"
+      "thirdPartyReadOnlyHint": "由第三方平台同步 · 站內僅支援檢視與刪除",
+      "thirdPartyReadOnlyFromProvider": "由 {provider} 同步 · 站內僅支援檢視與刪除",
+      "thirdPartyDeleteDescription": "僅從 Trainingload.ai 行事曆刪除，不會刪除 {provider} 上的課表；來源平台未修改時不再同步回來，若來源平台修改了該課會重新同步。",
+      "thirdPartyDeleteDescriptionGeneric": "僅從 Trainingload.ai 行事曆刪除，不會刪除來源平台課表；來源平台未修改時不再同步回來，若來源平台修改了該課會重新同步。"
     }
   },
   "NewUserDialog": {
@@ -8001,7 +8008,8 @@
         "failed": "同步失敗，可點擊重試。",
         "targetRangeInvalid": "目標區間設定異常，請檢查帳戶中的配速／心率／功率區間設定後重試。",
         "swimPoolRequired": "缺少泳池長度設定，請補充泳池長度後重試。",
-        "stepLimitExceeded": "訓練步驟超出平台上限。"
+        "stepLimitExceeded": "訓練步驟超出平台上限。",
+        "readOnlyOrigin": "外部來源課表不支援從 Trainingload.ai 同步，請在來源平台管理推送。"
       },
       "actions": {
         "clickSync": "點擊立即同步",

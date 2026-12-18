@@ -13,6 +13,7 @@ export type PlanWorkoutSummary = {
   id: string;
   revision: number;
   origin: WorkoutOrigin;
+  sourceProvider?: string | null;
   weekIndex: number;
   dayIndex: number;
   dayOffset: number;
@@ -175,6 +176,7 @@ export type PlanSnapshotWorkoutRow = {
   id: string;
   revision?: number;
   origin?: WorkoutOrigin | string | null;
+  sourceProvider?: string | null;
   dayOffset?: number | null;
   sessionIndex?: number | null;
   scheduledDate?: Date | string | null;
@@ -251,6 +253,7 @@ export function summarizePlanWorkoutRow(
     id: row.id,
     revision: row.revision ?? 1,
     origin: normalizeWorkoutOrigin(row.origin),
+    ...(row.sourceProvider ? { sourceProvider: row.sourceProvider } : {}),
     weekIndex,
     dayIndex,
     dayOffset: row.dayOffset ?? 0,

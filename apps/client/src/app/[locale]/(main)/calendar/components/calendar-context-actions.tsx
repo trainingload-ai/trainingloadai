@@ -52,6 +52,7 @@ import {
 } from "@/components/coach-panel/coach-workspace-bridge";
 import { useCoachPanel } from "@/components/coach-panel/CoachPanelProvider";
 import { canMoveCalendarWorkout, isReadOnlyWorkoutOrigin } from "./calendar-move-model";
+import { getThirdPartyProviderDisplayName } from "@/components/icons/third-party-provider-logo";
 import { calendarCompetitionIconClassName, calendarMarkerColors } from "./calendar-colors";
 
 export type CalendarCreateKind = "workout" | "competition";
@@ -119,6 +120,7 @@ export function CalendarWorkoutContextMenu({
 }) {
   const locale = useLocale();
   const zh = locale.startsWith("zh");
+  const tCalendar = useTranslations("CalendarExperience");
   const coachPanel = useCoachPanel();
   const { cardDensity } = useCoachWorkspaceBridge();
   const [open, setOpen] = useState(false);
@@ -129,12 +131,25 @@ export function CalendarWorkoutContextMenu({
   );
   const course = details ?? workout;
   const isReadOnlyOrigin = isReadOnlyWorkoutOrigin(course);
+  const thirdPartyProviderName =
+    course.origin === "THIRD_PARTY"
+      ? getThirdPartyProviderDisplayName(course.sourceProvider)
+      : null;
+  const deleteDescription =
+    course.origin === "THIRD_PARTY"
+      ? thirdPartyProviderName
+        ? tCalendar("workoutOrigin.thirdPartyDeleteDescription", {
+            provider: thirdPartyProviderName,
+          })
+        : tCalendar("workoutOrigin.thirdPartyDeleteDescriptionGeneric")
+      : undefined;
   const commands = useWorkoutDetailCommands(course);
   return (
     <WorkoutDetailActions
       {...commands}
       onDelete={onDelete ?? commands.onDelete}
       confirmDelete={confirmDelete ?? true}
+      deleteDescription={deleteDescription}
       contextTrigger={trigger}
       onContextOpenChange={setOpen}
       onMove={

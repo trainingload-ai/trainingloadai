@@ -1,3 +1,4 @@
+import { Prisma } from '@prisma/client';
 import { PlanExternalSyncService } from '../application/plan-external-sync.service';
 
 function fixture() {
@@ -13,7 +14,7 @@ function fixture() {
     links: [],
     steps: [],
   };
-  const tx = { transaction: true };
+  const tx = { transaction: true, $queryRaw: jest.fn(async () => undefined) };
   const prisma = { $transaction: jest.fn(async (work) => work(tx)) };
   const workouts = {
     lockForUpdate: jest.fn(async () => undefined),
@@ -189,5 +190,187 @@ describe('PlanExternalSyncService synchronization persistence', () => {
       f.service.deleteSyncedWorkout({ userId: 'user', workoutId: f.row.id }),
     ).resolves.toBe('protected');
     expect(f.workouts.deleteMany).not.toHaveBeenCalled();
+  });
+
+  it('excludes THIRD_PARTY workouts from findExportWindowWorkouts while keeping TRAININGLOADAI and EXTERNAL_AI', async () => {
+    const f = fixture();
+    f.workouts.findMany.mockResolvedValue([
+      { ...f.row, id: 'w-tl', origin: 'TRAININGLOADAI' },
+      { ...f.row, id: 'w-ai', origin: 'EXTERNAL_AI' },
+      { ...f.row, id: 'w-tp', origin: 'THIRD_PARTY', sourceProvider: 'intervals_icu' },
+    ] as never);
+    const result = await f.service.findExportWindowWorkouts({
+      userId: 'user',
+      start: new Date('2026-07-01T00:00:00Z'),
+      end: new Date('2026-07-07T23:59:59Z'),
+    });
+    expect(f.workouts.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({
+          origin: { not: 'THIRD_PARTY' },
+        }),
+      }),
+    );
+    expect(result.map((w) => w.id)).toEqual(['w-tl', 'w-ai']);
+  });
+
+  it('persists explicit origin and sourceProvider in createIndependentWorkout', async () => {
+    const f = fixture();
+    await f.service.createIndependentWorkout({
+      userId: 'user',
+      scheduledDate: new Date('2026-07-06'),
+      sportType: 'RUN',
+      blocks: [],
+      origin: 'THIRD_PARTY',
+      sourceProvider: 'intervals_icu',
+      changeSource: 'third_party_plan_import',
+    });
+    expect(f.workouts.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({
+          origin: 'THIRD_PARTY',
+          sourceProvider: 'intervals_icu',
+        }),
+      }),
+      f.tx,
+    );
+  });
+
+  it('persists stepAnnotations (and Prisma.DbNull when absent) in replaceWorkoutSteps', async () => {
+    const f = fixture();
+    const createStep = jest.fn(async () => ({ id: 'step-1' }));
+    const linksWithStep = {
+      ...f.links,
+      createStep,
+    };
+    const workoutService = {
+      buildWorkoutPlanSteps: () => [
+        {
+          orderIndex: 0,
+          stepType: 'WORK',
+          durationType: 'TIME',
+          durationValue: 600,
+          durationUnit: 'SECONDS',
+          stepAnnotations: {
+            v: 1,
+            secondaryTarget: {
+              kind: 'CADENCE',
+              value: 85,
+              valueHigh: 95,
+              unit: 'rpm',
+            },
+          },
+        },
+        {
+          orderIndex: 1,
+          stepType: 'REST',
+          durationType: 'TIME',
+          durationValue: 180,
+          durationUnit: 'SECONDS',
+          stepAnnotations: undefined,
+        },
+      ],
+    };
+    const service = new PlanExternalSyncService(
+      f.prisma as never,
+      workoutService as never,
+      f.estimator as never,
+      {} as never,
+      f.workouts as never,
+      linksWithStep as never,
+      {} as never,
+      {} as never,
+      { assertStored: async () => undefined } as never,
+    );
+
+    await service.replaceWorkoutSteps(f.tx as never, 'workout', []);
+
+    expect(createStep).toHaveBeenCalledTimes(2);
+    expect(createStep.mock.calls[0][0]).toMatchObject({
+      data: expect.objectContaining({
+        stepAnnotations: {
+          v: 1,
+          secondaryTarget: {
+            kind: 'CADENCE',
+            value: 85,
+            valueHigh: 95,
+            unit: 'rpm',
+          },
+        },
+      }),
+    });
+    expect(createStep.mock.calls[1][0].data.stepAnnotations).toBe(Prisma.DbNull);
+  });
+
+  it('updates an existing mapping row by id in updateImportedWorkout when persistMapping returns an id', async () => {
+    const f = fixture();
+    const updateManyMappings = jest.fn(async () => ({ count: 1 }));
+    const upsertMapping = jest.fn(async () => ({ id: 'upserted' }));
+    const linksWithMapping = {
+      ...f.links,
+      updateManyMappings,
+      upsertMapping,
+    };
+    const row = { ...f.row, origin: 'THIRD_PARTY', structureKind: 'ENDURANCE' };
+    f.workouts.findUnique.mockResolvedValue(row);
+    f.workouts.findFirst.mockResolvedValue(row);
+    const service = new PlanExternalSyncService(
+      f.prisma as never,
+      { buildWorkoutPlanSteps: () => [] } as never,
+      f.estimator as never,
+      {} as never,
+      f.workouts as never,
+      linksWithMapping as never,
+      {} as never,
+      {} as never,
+      { assertStored: async () => undefined } as never,
+    );
+
+    await service.updateImportedWorkout(
+      {
+        userId: 'user',
+        workoutId: 'workout',
+        preferredSessionIndex: 1,
+        scheduledDate: new Date('2026-07-06T00:00:00Z'),
+        targetPlanId: null,
+        targetPlanStartDate: null,
+        sportType: 'RUN',
+        name: 'Updated Remote Run',
+        text: '',
+        notes: null,
+        status: 'PLANNED',
+        blocks: [],
+        dayOffset: 0,
+        changeSource: 'third_party_plan_import',
+      },
+      (stored) =>
+        ({
+          id: 'legacy-map-id',
+          userId: 'user',
+          provider: 'intervals_icu',
+          planWorkoutId: stored.id,
+          externalEventId: '9001',
+          externalSourceKey: 'intervals-event:9001',
+          origin: 'REMOTE',
+          syncState: 'SYNCED',
+        }) as never,
+    );
+
+    expect(updateManyMappings).toHaveBeenCalledWith(
+      {
+        where: {
+          id: 'legacy-map-id',
+          userId: 'user',
+          provider: 'intervals_icu',
+        },
+        data: expect.objectContaining({
+          externalSourceKey: 'intervals-event:9001',
+          externalEventId: '9001',
+          planWorkoutId: 'workout',
+        }),
+      },
+      f.tx,
+    );
+    expect(upsertMapping).not.toHaveBeenCalled();
   });
 });

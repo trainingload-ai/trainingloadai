@@ -1794,8 +1794,8 @@
       "syncSportSettingsHelp": "Sync athlete profile, power zones, heart-rate zones, and related sport settings from Intervals.icu to Trainingload.ai.",
       "exportSportSettings": "Upload athlete profile and zones",
       "exportSportSettingsHelp": "Sync athlete profile, power zones, heart-rate zones, and related sport settings from Trainingload.ai to Intervals.icu.",
-      "syncPlannedWorkouts": "Sync planned workouts",
-      "syncPlannedWorkoutsHelp": "Sync planned workouts from Intervals.icu to Trainingload.ai.",
+      "syncPlannedWorkouts": "Sync planned workouts (read-only)",
+      "syncPlannedWorkoutsHelp": "Import planned workouts from the past 7 days and next 7 days on Intervals.icu into Trainingload.ai as read-only workouts.",
       "exportPlannedWorkouts": "Upload planned workouts",
       "exportPlannedWorkoutsHelp": "Sync planned workouts from Trainingload.ai to Intervals.icu.",
       "connectWithApiKey": "Save API Key",
@@ -1832,7 +1832,11 @@
         "PARTIAL_FAILED": "Partially failed",
         "FAILED": "Failed",
         "CANCELLED": "Cancelled"
-      }
+      },
+      "syncPlannedWorkoutsNow": "Sync planned workouts now",
+      "syncPlannedWorkoutsSuccess": "Planned workouts synced",
+      "inboundPermissionMissingHint": "Reauthorize Intervals.icu to grant calendar read permission for syncing planned workouts.",
+      "syncPlannedWorkoutsPartialFailure": "Some planned workouts could not be synced. Please try again later."
     }
   },
   "UserProfile": {
@@ -4175,7 +4179,10 @@
       "externalAi": "External AI",
       "thirdParty": "Third-party",
       "externalAiReadOnlyHint": "Created by External AI · View and delete only in Trainingload.ai",
-      "thirdPartyReadOnlyHint": "Synced from a third-party platform · View and delete only in Trainingload.ai"
+      "thirdPartyReadOnlyHint": "Synced from a third-party platform · View and delete only in Trainingload.ai",
+      "thirdPartyReadOnlyFromProvider": "Synced from {provider} · View and delete only in Trainingload.ai",
+      "thirdPartyDeleteDescription": "This only removes the workout from your Trainingload.ai calendar and will not delete it on {provider}. It will not sync back unless it is modified on {provider}.",
+      "thirdPartyDeleteDescriptionGeneric": "This only removes the workout from your Trainingload.ai calendar and will not delete it on the source platform. It will not sync back unless it is modified on the source platform."
     }
   },
   "NewUserDialog": {
@@ -8522,7 +8529,8 @@
         "failed": "Sync failed. Click to retry.",
         "targetRangeInvalid": "Target zone configuration is invalid. Check your pace, heart rate, or power zones in Account Settings and retry.",
         "swimPoolRequired": "Pool length is required for swim workouts. Set a pool length and retry.",
-        "stepLimitExceeded": "Workout steps exceed this platform’s limit."
+        "stepLimitExceeded": "Workout steps exceed this platform’s limit.",
+        "readOnlyOrigin": "External-origin workouts cannot be synced from Trainingload.ai; manage delivery from their source."
       },
       "actions": {
         "clickSync": "Click to sync now",
