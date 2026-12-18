@@ -40,16 +40,17 @@ import {
 } from "@/lib/mcp-landing";
 import { JsonLd } from "@/components/JsonLd";
 import { ToolIntroToggle } from "@/components/ToolIntroToggle";
+import { McpCopyAction } from "@/components/mcp/McpCopyAction";
 import { McpEndpointCopyBar, type McpEndpointBarCopy } from "@/components/mcp/McpEndpointCopyBar";
-import { McpHeroDemo, type McpHeroDemoLabels } from "@/components/mcp/McpHeroDemo";
+import { McpHeroDemo, type McpHeroDemoCopy } from "@/components/mcp/McpHeroDemo";
 import {
   McpClientConfigurator,
   type McpConfiguratorCopy,
 } from "@/components/mcp/McpClientConfigurator";
 import {
-  McpPromptLibrary, type McpPromptLibraryCopy,
+  McpPromptLibrary,
+  type McpPromptLibraryCopy,
 } from "@/components/mcp/McpPromptLibrary";
-import { getMcpTerminalCopy } from "../../_components/mcp-terminal-copy";
 import styles from "@/components/mcp/mcp-landing.module.css";
 
 function siteUrl() {
@@ -104,7 +105,7 @@ type McpPageMessages = {
     primaryCta: string;
     secondaryCta: string;
     endpointBar: McpEndpointBarCopy;
-    demo: McpHeroDemoLabels;
+    demo: McpHeroDemoCopy;
     architecture: {
       ariaLabel: string;
       sources: ArchitectureNodeCopy;
@@ -145,6 +146,7 @@ type McpPageMessages = {
       toolsLabel: string;
       resourcesLabel: string;
       promptsLabel: string;
+      scopesLabel: string;
     };
     toolsLink: string;
     groups: readonly [string, string][];
@@ -261,10 +263,10 @@ export default async function McpFeaturePage({
     getMcpMessages(lang),
     getTranslations({ locale: lang, namespace: "toolIntro" }),
   ]);
-  const terminalCopy = getMcpTerminalCopy(lang);
   const baseUrl = siteUrl();
   const pageUrl = absoluteLocalizedUrl(baseUrl, lang, "/features/mcp");
   const appHref = mcpAppAccountHref(lang);
+  const connectDocsHref = withLocalePath(lang, "/docs/mcp/connect");
 
   const jsonLd = schemaGraph([
     webPageSchema({
@@ -393,7 +395,7 @@ export default async function McpFeaturePage({
               </div>
             </div>
 
-            <McpHeroDemo copy={terminalCopy} labels={copy.hero.demo} />
+            <McpHeroDemo copy={copy.hero.demo} href={connectDocsHref} />
           </div>
 
           {/* 3-Layer Architecture Flow Strip */}
@@ -651,6 +653,16 @@ export default async function McpFeaturePage({
                   {copy.capabilitiesSection.stats.promptsLabel}
                 </div>
               </div>
+              <div
+                className={`${styles.bentoPanel} px-4 py-2.5 text-center tabular-nums`}
+              >
+                <div className="font-display text-xl font-bold text-foreground">
+                  {MCP_CAPABILITY_COUNTS.scopes}
+                </div>
+                <div className="text-[11px] font-medium text-muted-foreground">
+                  {copy.capabilitiesSection.stats.scopesLabel}
+                </div>
+              </div>
             </div>
           </div>
 
@@ -802,55 +814,66 @@ export default async function McpFeaturePage({
         </div>
       </section>
 
-      {/* Module 7: Bottom Conversion CTA + Internal Cluster Links */}
-      <section className={styles.section}>
+      {/* Module 7: Compact Centered Closing CTA Band + Lightweight Cluster Links */}
+      <section
+        data-testid="mcp-closing-section"
+        className={`${styles.bleed} ${styles.closingSection}`}
+      >
         <div className={styles.shell}>
-          <div className={`${styles.bentoSurface} p-6 sm:p-8 lg:p-10`}>
-            <div className="flex flex-col items-start justify-between gap-6 lg:flex-row lg:items-center">
-              <div className="max-w-2xl">
-                <div className="inline-flex items-center gap-2 rounded-badge bg-brand-soft px-3 py-1 font-mono text-xs font-medium text-brand-text">
-                  <span
-                    className="size-1.5 rounded-full bg-brand"
-                    aria-hidden="true"
-                  />
-                  <span>{MCP_ENDPOINT_URL}</span>
-                </div>
-                <h2 className="mt-3 font-display text-2xl font-bold tracking-[-0.025em] text-foreground sm:text-3xl">
-                  {copy.closingSection.title}
-                </h2>
-                <p className="mt-3 text-sm leading-6 text-muted-foreground sm:text-base">
-                  {copy.closingSection.description}
-                </p>
-              </div>
+          <div className="mx-auto max-w-2xl text-center">
+            <div className={styles.closingEndpointRow}>
+              <span
+                className="size-1.5 shrink-0 rounded-full bg-brand"
+                aria-hidden="true"
+              />
+              <code className="min-w-0 truncate font-mono text-xs font-medium text-foreground sm:text-[13px]">
+                {MCP_ENDPOINT_URL}
+              </code>
+              <McpCopyAction
+                value={MCP_ENDPOINT_URL}
+                copyLabel={copy.hero.endpointBar.copyUrl}
+                copiedLabel={copy.hero.endpointBar.copied}
+                failedLabel={copy.hero.endpointBar.copyFailed}
+                testId="mcp-closing-copy-button"
+              />
+            </div>
 
-              <div className="flex flex-wrap items-center gap-3">
-                <a
-                  href={appHref}
-                  rel="noopener noreferrer"
-                  className={styles.primaryButton}
-                >
-                  <span>{copy.closingSection.primaryCta}</span>
-                  <ArrowRight className="size-4 shrink-0" aria-hidden="true" />
-                </a>
-                <Link
-                  href={withLocalePath(lang, "/docs/mcp")}
-                  className={styles.secondaryButton}
-                >
-                  <span>{copy.closingSection.secondaryCta}</span>
-                  <ExternalLink
-                    className="size-4 shrink-0"
-                    aria-hidden="true"
-                  />
-                </Link>
-              </div>
+            <h2 className="mt-5 font-display text-2xl font-bold tracking-[-0.025em] text-balance text-foreground sm:text-3xl lg:text-[2rem] lg:leading-[1.16]">
+              {copy.closingSection.title}
+            </h2>
+            <p className="mx-auto mt-3 max-w-xl text-sm leading-6 text-muted-foreground sm:text-[15px]">
+              {copy.closingSection.description}
+            </p>
+
+            <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
+              <a
+                href={appHref}
+                rel="noopener noreferrer"
+                data-testid="mcp-closing-primary-cta"
+                className={styles.primaryButton}
+              >
+                <span>{copy.closingSection.primaryCta}</span>
+                <ArrowRight className="size-4 shrink-0" aria-hidden="true" />
+              </a>
+              <Link
+                href={withLocalePath(lang, "/docs/mcp")}
+                data-testid="mcp-closing-secondary-cta"
+                className={styles.secondaryButton}
+              >
+                <span>{copy.closingSection.secondaryCta}</span>
+                <ExternalLink
+                  className="size-4 shrink-0"
+                  aria-hidden="true"
+                />
+              </Link>
             </div>
           </div>
 
-          <div className="mt-8">
-            <h3 className="text-xs font-bold uppercase tracking-[0.14em] text-muted-foreground">
+          <div className={styles.clusterStrip} data-testid="mcp-cluster-links">
+            <h3 className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">
               {copy.closingSection.clusterHeading}
             </h3>
-            <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            <div className={`${styles.clusterGrid} mt-3`}>
               {MCP_CLUSTER_LINKS.map((link) => {
                 const text = copy.closingSection.clusterLinks[link.id];
                 const href = link.englishOnly
@@ -860,7 +883,7 @@ export default async function McpFeaturePage({
                   <Link
                     key={link.id}
                     href={href}
-                    className={`${styles.bentoSurface} group flex items-center justify-between gap-3 p-4 transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring`}
+                    className={`${styles.clusterItem} group`}
                   >
                     <div className="min-w-0">
                       <div className="text-sm font-semibold text-foreground">

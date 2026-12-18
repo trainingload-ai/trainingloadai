@@ -1,52 +1,71 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Check, LoaderCircle } from "lucide-react";
+import { Check, CircleDot, LoaderCircle } from "lucide-react";
+import { ProductBrowserChrome } from "@/components/ProductBrowserChrome";
 import { cn } from "@/lib/utils";
-import { MCP_HERO_FLOW_SOURCES } from "@/lib/mcp-landing";
-import type { McpTerminalCopy } from "@/app/[lang]/(home)/_components/mcp-terminal-copy";
+import {
+  MCP_HERO_DEMO_TOOL_CHAINS,
+  MCP_HERO_FLOW_SOURCES,
+} from "@/lib/mcp-landing";
 import styles from "./mcp-landing.module.css";
 
-const PROMPT_DURATION_MS = 1000;
-const TOOL_DURATION_MS = 750;
-const ANSWER_DURATION_MS = 4200;
+const PROMPT_DURATION_MS = 1050;
+const TOOL_DURATION_MS = 820;
+const ANSWER_DURATION_MS = 4000;
 
-export type McpHeroDemoLabels = {
+export type McpHeroDemoScenarioCopy = {
+  label: string;
+  question: string;
+  callDetails: readonly [string, string, string];
+  answer: string;
+};
+
+export type McpHeroDemoCopy = {
+  demoLabel: string;
+  connectedLabel: string;
+  accessibleSummary: string;
   scenarioTabsAriaLabel: string;
-  scenarioLabels: readonly [string, string, string];
-  verifiedReadOnlyLabel: string;
+  verifiedCatalogLabel: string;
+  scenarios: readonly [
+    McpHeroDemoScenarioCopy,
+    McpHeroDemoScenarioCopy,
+    McpHeroDemoScenarioCopy,
+  ];
 };
 
 export function McpHeroDemo({
   copy,
-  labels,
+  href,
   className,
 }: {
-  copy: McpTerminalCopy;
-  labels: McpHeroDemoLabels;
+  copy: McpHeroDemoCopy;
+  href?: string;
   className?: string;
 }) {
-  const containerRef = useRef<HTMLDivElement>(null);
+  const terminalRef = useRef<HTMLDivElement>(null);
   const [isInView, setIsInView] = useState(false);
   const [isDocumentVisible, setIsDocumentVisible] = useState(true);
   const [prefersReducedMotion, setPrefersReducedMotion] = useState(false);
-  const [manualSelection, setManualSelection] = useState(false);
   const [scenarioIndex, setScenarioIndex] = useState(0);
-  const [stage, setStage] = useState(() => copy.scenarios[0].calls.length + 1);
+  const [replayKey, setReplayKey] = useState(0);
+  const [stage, setStage] = useState(0);
 
   const scenario = copy.scenarios[scenarioIndex] ?? copy.scenarios[0];
+  const toolChain =
+    MCP_HERO_DEMO_TOOL_CHAINS[scenarioIndex] ?? MCP_HERO_DEMO_TOOL_CHAINS[0];
   const flowBadge =
     MCP_HERO_FLOW_SOURCES[scenarioIndex] ?? MCP_HERO_FLOW_SOURCES[0];
-  const answerStage = scenario.calls.length + 1;
-  const visualStage =
-    prefersReducedMotion || manualSelection ? answerStage : stage;
+  const answerStage = toolChain.length + 1;
+  const visualStage = prefersReducedMotion ? answerStage : stage;
 
   useEffect(() => {
-    const node = containerRef.current;
+    const node = terminalRef.current;
     if (!node || typeof IntersectionObserver === "undefined") {
       setIsInView(true);
       return;
     }
+
     const observer = new IntersectionObserver(
       ([entry]) => setIsInView(entry.isIntersecting),
       { threshold: 0.15 },
@@ -57,26 +76,25 @@ export function McpHeroDemo({
 
   useEffect(() => {
     const media = window.matchMedia("(prefers-reduced-motion: reduce)");
-    const update = () => setPrefersReducedMotion(media.matches);
-    update();
-    media.addEventListener("change", update);
-    return () => media.removeEventListener("change", update);
+    const handleMotionPreference = () => setPrefersReducedMotion(media.matches);
+    handleMotionPreference();
+    media.addEventListener("change", handleMotionPreference);
+    return () => media.removeEventListener("change", handleMotionPreference);
   }, []);
 
   useEffect(() => {
-    const handleVisibility = () => {
+    const handleVisibilityChange = () => {
       setIsDocumentVisible(document.visibilityState === "visible");
     };
-    handleVisibility();
-    document.addEventListener("visibilitychange", handleVisibility);
-    return () =>
-      document.removeEventListener("visibilitychange", handleVisibility);
+    handleVisibilityChange();
+    document.addEventListener("visibilitychange", handleVisibilityChange);
+    return () => {
+      document.removeEventListener("visibilitychange", handleVisibilityChange);
+    };
   }, []);
 
   useEffect(() => {
-    if (!isInView || !isDocumentVisible || prefersReducedMotion || manualSelection) {
-      return;
-    }
+    if (!isInView || !isDocumentVisible || prefersReducedMotion) return;
 
     const duration =
       stage === 0
@@ -100,122 +118,164 @@ export function McpHeroDemo({
     copy.scenarios.length,
     isDocumentVisible,
     isInView,
-    manualSelection,
     prefersReducedMotion,
     stage,
   ]);
 
   function handleSelectScenario(index: number) {
-    setManualSelection(true);
     setScenarioIndex(index);
-    setStage(copy.scenarios[index].calls.length + 1);
+    setReplayKey((k) => k + 1);
+    setStage(prefersReducedMotion ? toolChain.length + 1 : 0);
   }
 
   return (
-    <div
-      ref={containerRef}
-      data-testid="mcp-hero-demo"
-      data-mcp-scenario={scenarioIndex + 1}
-      className={cn(styles.bentoSurface, "p-3.5 sm:p-4", className)}
-    >
-      <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5">
-        <div className="inline-flex max-w-full min-w-0 items-center gap-2 rounded-control bg-card px-2.5 py-1 font-mono text-[11px] font-medium text-foreground shadow-xs">
-          <span
-            className="size-1.5 shrink-0 rounded-full bg-brand"
-            aria-hidden="true"
-          />
-          <span className="truncate">{flowBadge}</span>
-        </div>
+    <div ref={terminalRef} className={className}>
+      <p className="sr-only">{copy.accessibleSummary}</p>
+      <div
+        data-mcp-scenario={scenarioIndex + 1}
+        data-mcp-stage={visualStage}
+        data-testid="mcp-hero-demo"
+        className="overflow-hidden rounded-control border border-white/15 bg-neutral-950 text-white shadow-2xl shadow-black/40"
+      >
+        <ProductBrowserChrome
+          address="trainingload.ai/mcp"
+          addressHref={href}
+          addressAriaLabel="TrainingLoad.ai MCP"
+          variant="dark"
+          right={
+            <span className="flex items-center gap-1.5 font-mono text-[10px] text-emerald-400 sm:text-[11px]">
+              <span className="hidden text-neutral-500 tabular-nums md:inline">
+                {copy.demoLabel} {String(scenarioIndex + 1).padStart(2, "0")} /{" "}
+                {String(copy.scenarios.length).padStart(2, "0")}
+              </span>
+              <CircleDot className="size-3 shrink-0" aria-hidden="true" />
+              <span className="hidden sm:inline">{copy.connectedLabel}</span>
+            </span>
+          }
+        />
 
-        <div
-          role="group"
-          aria-label={labels.scenarioTabsAriaLabel}
-          className={styles.subToggleGroup}
-        >
-          {copy.scenarios.map((_, index) => {
-            const active = index === scenarioIndex;
-            return (
-              <button
-                key={index}
-                type="button"
-                aria-pressed={active}
-                onClick={() => handleSelectScenario(index)}
-                data-testid={`mcp-demo-scenario-${index + 1}`}
-                className={cn(styles.subToggleButton, "tabular-nums")}
-              >
-                {labels.scenarioLabels[index] ??
-                  String(index + 1).padStart(2, "0")}
-              </button>
-            );
-          })}
-        </div>
-      </div>
-
-      <div className={cn(styles.bentoInner, "p-3.5 sm:p-4")}>
-        <div className="flex items-start gap-2 text-sm font-semibold leading-5 text-foreground">
-          <span
-            className="font-mono text-muted-foreground"
-            aria-hidden="true"
-          >
-            &gt;
-          </span>
-          <p className="min-w-0">{scenario.question}</p>
-        </div>
-
-        <div className="mt-3">
-          {scenario.calls.map(([name, detail], index) => {
-            const callStage = index + 1;
-            const isVisible = visualStage >= callStage;
-            const isComplete = visualStage > callStage;
-            return (
-              <div
-                key={name}
-                className={cn(
-                  "grid gap-1 py-2 transition-opacity duration-300 sm:grid-cols-[minmax(0,12.5rem)_1fr] sm:items-center sm:gap-3",
-                  index > 0 && styles.dividerTop,
-                  isVisible ? "opacity-100" : "opacity-35",
-                )}
-              >
-                <div className="flex min-w-0 items-center gap-2 font-mono text-xs font-semibold text-foreground">
-                  <span className="grid size-4 shrink-0 place-items-center rounded-full bg-brand-soft text-brand-text">
-                    {isComplete ? (
-                      <Check className="size-2.5" aria-hidden="true" />
-                    ) : (
-                      <LoaderCircle
-                        className="size-2.5 animate-spin text-muted-foreground"
-                        aria-hidden="true"
-                      />
-                    )}
-                  </span>
-                  <span className="truncate">{name}</span>
-                </div>
-                <div className="pl-6 text-xs leading-5 text-muted-foreground sm:pl-0">
-                  {detail}
-                </div>
-              </div>
-            );
-          })}
-        </div>
-
-        <div
-          className={cn(
-            styles.bentoInset,
-            "mt-3 p-3 text-xs leading-5.5 text-foreground transition-opacity duration-300 sm:text-[13px]",
-            visualStage >= answerStage ? "opacity-100" : "opacity-40",
-          )}
-        >
-          <p data-testid="mcp-demo-answer">{scenario.answer}</p>
-        </div>
-
-        <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 text-[11px] text-muted-foreground">
-          <span className="inline-flex items-center gap-1.5 font-mono">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 bg-white/[0.02] px-4 py-2 sm:px-5">
+          <div className="inline-flex max-w-full min-w-0 items-center gap-1.5 font-mono text-[11px] text-neutral-400">
             <span
-              className="size-1.5 rounded-full bg-brand"
+              className="size-1.5 shrink-0 rounded-full bg-emerald-400"
               aria-hidden="true"
             />
-            {copy.connectedLabel}
-          </span>
-          <span className="tabular-nums">{labels.verifiedReadOnlyLabel}</span>
+            <span className="truncate">{flowBadge}</span>
+          </div>
+
+          <div
+            role="group"
+            aria-label={copy.scenarioTabsAriaLabel}
+            className="inline-flex items-center gap-1 rounded-compact bg-white/[0.05] p-0.5"
+          >
+            {copy.scenarios.map((item, index) => {
+              const active = index === scenarioIndex;
+              return (
+                <button
+                  key={item.label}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => handleSelectScenario(index)}
+                  data-testid={`mcp-demo-scenario-${index + 1}`}
+                  className={cn(
+                    "min-h-6 rounded-compact px-2 py-0.5 font-mono text-[11px] font-medium whitespace-nowrap transition-colors tabular-nums focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-400",
+                    active
+                      ? "bg-emerald-400/15 text-emerald-300"
+                      : "text-neutral-400 hover:text-neutral-200",
+                  )}
+                >
+                  {item.label}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        <div
+          key={`${scenarioIndex}-${replayKey}`}
+          className="p-4 font-mono sm:p-6"
+        >
+          <div className="flex min-h-6 gap-2.5 text-sm font-semibold leading-6 text-white">
+            <span className="text-emerald-400" aria-hidden="true">
+              ›
+            </span>
+            <span className={cn("min-w-0", styles.terminalTypedPrompt)}>
+              {scenario.question}
+            </span>
+            <span
+              aria-hidden="true"
+              className={cn(
+                "inline-block w-1.5 shrink-0 bg-emerald-400",
+                styles.terminalCursor,
+              )}
+            />
+          </div>
+
+          <div className="mt-4 sm:mt-5">
+            {toolChain.map((name, index) => {
+              const callStage = index + 1;
+              const isVisible = visualStage >= callStage;
+              const isComplete = visualStage > callStage;
+              const detail = scenario.callDetails[index] ?? "";
+              return (
+                <div
+                  key={name}
+                  className={cn(
+                    "grid min-h-[3rem] gap-1 border-t border-white/10 py-2.5 sm:grid-cols-[13.5rem_1fr] sm:items-center sm:gap-4",
+                    styles.terminalReveal,
+                    isVisible && styles.terminalVisible,
+                  )}
+                >
+                  <div className="flex min-w-0 items-center gap-2 font-mono text-[13px] font-semibold text-emerald-300">
+                    <span className="grid size-3.5 shrink-0 place-items-center">
+                      <LoaderCircle
+                        aria-hidden="true"
+                        className={cn(
+                          "size-3 text-emerald-400",
+                          styles.terminalSpinner,
+                          isComplete && "hidden",
+                        )}
+                      />
+                      <Check
+                        aria-hidden="true"
+                        className={cn(
+                          "size-3 text-emerald-400",
+                          styles.terminalCompletedIcon,
+                          !isComplete && "hidden",
+                        )}
+                      />
+                    </span>
+                    <span className="truncate">{name}</span>
+                  </div>
+                  <div className="pl-5.5 text-xs leading-5 text-neutral-400 sm:pl-0">
+                    {detail}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+
+          <div
+            data-testid="mcp-demo-answer"
+            className={cn(
+              "mt-4 min-h-[4.75rem] border-l-2 border-emerald-400 pl-3.5 text-xs leading-6 text-neutral-200 sm:mt-5 sm:pl-4 sm:text-[13px]",
+              styles.terminalReveal,
+              visualStage >= answerStage && styles.terminalVisible,
+            )}
+          >
+            {scenario.answer}
+          </div>
+
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-white/10 pt-3 text-[11px] text-neutral-500">
+            <span className="inline-flex items-center gap-1.5 text-emerald-400/90">
+              <span
+                className="size-1.5 rounded-full bg-emerald-400"
+                aria-hidden="true"
+              />
+              {copy.connectedLabel}
+            </span>
+            <span className="tabular-nums">{copy.verifiedCatalogLabel}</span>
+          </div>
         </div>
       </div>
     </div>

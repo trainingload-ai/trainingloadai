@@ -1,44 +1,61 @@
 export const MCP_ENDPOINT_URL = "https://api.trainingload.ai/mcp" as const;
 
 export const MCP_CAPABILITY_COUNTS = {
-  tools: 25,
-  resources: 3,
-  prompts: 3,
+  tools: 23,
+  resources: 6,
+  prompts: 5,
+  scopes: 11,
 } as const;
 
 /**
- * Complete read-only tool inventory verified against origin/main
- * (content/docs/en/mcp/tools.mdx and managed-server mcp-tools.current.json).
+ * Complete MCP v4 tool inventory verified against origin/main
+ * (apps/docs/content/docs/en/mcp/tools.mdx).
  */
 export const MCP_VERIFIED_TOOL_NAMES = [
-  "get_training_snapshot",
+  "review_training",
+  "get_training_day",
+  "find_activities",
+  "inspect_activity",
+  "read_calendar",
   "get_athlete_profile",
-  "list_activities",
-  "get_activity",
-  "get_activity_zones",
-  "get_activity_splits",
-  "get_activity_statistics",
-  "get_training_load",
-  "compare_training_periods",
-  "get_training_breakdown",
-  "get_training_consistency",
-  "get_training_readiness",
-  "get_fitness_trends",
-  "get_training_zones",
-  "get_personal_bests",
-  "list_training_plans",
-  "get_training_plan",
-  "get_plan_summary",
-  "list_planned_workouts",
-  "get_planned_workout",
-  "get_plan_adherence",
-  "list_competitions",
-  "get_competition",
   "get_health_summary",
-  "get_integration_status",
+  "read_athlete_memory",
+  "get_connection_status",
+  "get_updates",
+  "preview_workouts",
+  "apply_calendar_change",
+  "apply_memory_change",
+  "apply_delivery",
+  "get_change_status",
+  "analyze_intervals",
+  "compare_activities",
+  "get_strength_summary",
+  "get_fitness_trends",
+  "get_personal_bests",
+  "get_bridge_guide",
+  "get_delivery_status",
+  "project_training_load",
 ] as const;
 
 export type McpToolName = (typeof MCP_VERIFIED_TOOL_NAMES)[number];
+
+/**
+ * Confirmation-gated direct-write tools in MCP v4 (opt-in write scopes, off by default).
+ */
+export const MCP_WRITE_TOOL_NAMES = [
+  "apply_calendar_change",
+  "apply_memory_change",
+  "apply_delivery",
+] as const satisfies readonly McpToolName[];
+
+/**
+ * Verified MCP v4 tool chains for the 3 Hero animated terminal demo scenarios.
+ */
+export const MCP_HERO_DEMO_TOOL_CHAINS = [
+  ["review_training", "get_training_day", "read_calendar"],
+  ["read_calendar", "preview_workouts", "apply_calendar_change"],
+  ["find_activities", "inspect_activity", "get_fitness_trends"],
+] as const satisfies readonly (readonly McpToolName[])[];
 
 export type McpClientId =
   | "gemini"
@@ -388,40 +405,39 @@ export type McpPromptCardId =
   | "planAdherence"
   | "healthReadiness";
 
+export type McpOptInScope = "health:read" | "plan:propose";
+
 export type McpPromptCardConfig = {
   id: McpPromptCardId;
   tools: readonly McpToolName[];
-  optInScope?: "health:read";
+  optInScope?: McpOptInScope;
 };
 
 export const MCP_PROMPT_CARDS: readonly McpPromptCardConfig[] = [
   {
     id: "weeklyFatigue",
-    tools: ["get_training_snapshot", "compare_training_periods"],
+    tools: ["review_training", "get_training_day"],
   },
   {
     id: "racePrep",
-    tools: ["list_competitions", "list_planned_workouts", "get_training_load"],
+    tools: ["read_calendar", "review_training", "project_training_load"],
   },
   {
     id: "blockComparison",
-    tools: ["compare_training_periods", "get_training_breakdown"],
+    tools: ["review_training", "get_fitness_trends"],
   },
   {
     id: "sessionReview",
-    tools: ["get_activity", "get_activity_zones", "get_activity_splits"],
+    tools: ["find_activities", "inspect_activity", "analyze_intervals"],
   },
   {
     id: "planAdherence",
-    tools: [
-      "get_plan_adherence",
-      "list_planned_workouts",
-      "get_training_consistency",
-    ],
+    tools: ["read_calendar", "preview_workouts", "apply_calendar_change"],
+    optInScope: "plan:propose",
   },
   {
     id: "healthReadiness",
-    tools: ["get_health_summary", "get_training_readiness"],
+    tools: ["get_health_summary", "get_training_day"],
     optInScope: "health:read",
   },
 ] as const;
@@ -456,8 +472,8 @@ export const MCP_CLUSTER_LINKS: readonly McpClusterLinkConfig[] = [
 
 export const MCP_HERO_FLOW_SOURCES = [
   "Garmin → TrainingLoad.ai Hub → Gemini / Claude",
-  "COROS → TrainingLoad.ai Hub → Codex / Grok",
-  "Strava & FIT → TrainingLoad.ai Hub → ChatGPT / Cursor",
+  "TrainingLoad.ai Hub → Codex / Claude → Calendar (EXTERNAL_AI)",
+  "COROS & Strava → TrainingLoad.ai Hub → Grok / ChatGPT",
 ] as const;
 
 export function mcpAppAccountHref(lang: string): string {

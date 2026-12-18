@@ -454,7 +454,7 @@
         },
         {
           "file": "apps/docs/src/lib/mcp-landing.ts",
-          "line": 464
+          "line": 480
         }
       ],
       "capability": "product-internal",
@@ -1962,7 +1962,7 @@
       "references": [
         {
           "file": "apps/docs/src/lib/mcp-landing.ts",
-          "line": 314
+          "line": 331
         }
       ],
       "capability": "web-asset-or-tooling",
@@ -3840,7 +3840,7 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/features/mcp/page.tsx",
-          "line": 57
+          "line": 58
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/features/page.tsx",

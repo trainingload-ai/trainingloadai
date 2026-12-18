@@ -3693,11 +3693,11 @@
           ],
           "featureList": [
             "リモート Streamable HTTP MCP エンドポイント：https://api.trainingload.ai/mcp",
-            "OAuth 2.1 (PKCE) 認証とクライアント別の即時取り消しに対応",
-            "25 個の境界付き読み取り専用ツール、3 つのリソース、3 つの再利用プロンプト",
+            "11 の細粒度スコープを持つ OAuth 2.1 (PKCE)、既定は読み取り専用、ワンクリック取り消し",
+            "23 個の MCP v4 ツール、6 つの内蔵リソース、5 つのプロンプトテンプレート",
+            "対話内確認後の安全な直接書き込みと、対称ワークアウト所有権（TRAININGLOADAI / EXTERNAL_AI / THIRD_PARTY）",
             "Garmin・COROS・Strava・Intervals.icu・FIT/GPX/TCX を一元管理する持久系ハブ",
-            "Gemini・Grok・Codex・DSH・WorkBuddy・Claude・ChatGPT・Cursor・VS Code・OpenCode に対応",
-            "睡眠や HRV などの健康サマリーは独立したオプトイン権限 health:read で保護"
+            "Gemini・Grok・Codex・DSH・WorkBuddy・Claude・ChatGPT・Cursor・VS Code・OpenCode に対応"
           ],
           "breadcrumbs": {
             "home": "ホーム",
@@ -3706,9 +3706,9 @@
           }
         },
         "hero": {
-          "eyebrow": "持久系トレーニングハブ · MCP サーバー",
+          "eyebrow": "持久系トレーニングハブ · MCP v4 サーバー",
           "h1": "フィットネス MCP サーバー：あらゆる AI クライアントのための単一持久系ハブ",
-          "subtitle": "Garmin・COROS・Strava・FIT ファイルを TrainingLoad.ai に一度同期すれば、負荷・計画・権限を中枢で一元管理。1 つの OAuth MCP URL で Gemini・Grok・Codex・Claude・ChatGPT・DSH・WorkBuddy に安全接続できます。",
+          "subtitle": "Garmin・COROS・Strava・FIT ファイルを TrainingLoad.ai に一度同期すれば、負荷・計画・11 の細粒度 OAuth 権限を中枢で一元管理。1 つの MCP URL で Gemini・Grok・Codex・Claude・ChatGPT・DSH・WorkBuddy に安全接続できます。",
           "primaryCta": "アカウントを接続",
           "secondaryCta": "AI クライアントを選ぶ",
           "endpointBar": {
@@ -3716,16 +3716,46 @@
             "copyUrl": "URL をコピー",
             "copied": "コピーしました",
             "copyFailed": "コピーに失敗しました",
-            "caption": "Streamable HTTP · OAuth 2.1 (PKCE) · ローカルサーバー・API キー不要"
+            "caption": "Streamable HTTP · OAuth 2.1 (PKCE) · 既定は読み取り専用 · API キー不要"
           },
           "demo": {
-            "scenarioTabsAriaLabel": "ライブ MCP デモシナリオ切り替え",
-            "scenarioLabels": [
-              "01 週間疲労",
-              "02 レース調整",
-              "03 走力推移"
-            ],
-            "verifiedReadOnlyLabel": "25 個の読み取り専用ツール · OAuth 2.1"
+            "demoLabel": "デモ",
+            "connectedLabel": "接続済み",
+            "accessibleSummary": "週間疲労レビュー、確認付き EXTERNAL_AI ワークアウト移動、走力トレンド分析の3つの MCP v4 アニメーション例が、実際のツール呼び出しと根拠ある回答を示します。",
+            "scenarioTabsAriaLabel": "ライブ MCP v4 デモシナリオ切り替え",
+            "verifiedCatalogLabel": "23 ツール · 11 OAuth スコープ · 書き込み前確認",
+            "scenarios": [
+              {
+                "label": "01 週間疲労",
+                "question": "なぜ今週は先週よりきつく感じるのですか？",
+                "callDetails": [
+                  "今週と先週の同経過期間の負荷と種目内訳を比較",
+                  "本日の ATL/CTL/TSB コンディションを取得",
+                  "カレンダー上に残る予定メニューを確認"
+                ],
+                "answer": "直近7日間の負荷は468で先週の397から+18%、コンディションは+4から−9に低下しています。48時間以内に閾値練習が2回入り、明日も3分×6本が予定されています。負荷上昇と回復不足が重だるさの根拠であり、医療判断ではありません。"
+              },
+              {
+                "label": "02 予定調整",
+                "question": "木曜の閾値走を金曜に移す前に負荷への影響を確認して。",
+                "callDetails": [
+                  "カレンダーを読み origin=EXTERNAL_AI を検証",
+                  "書き込みなしで移動差分と7日間負荷変化をプレビュー",
+                  "チャットでの明示承認後に変更をアトミック保存"
+                ],
+                "answer": "EXTERNAL_AI 由来の木曜閾値走を金曜へ移す差分をプレビューしました（サイト作成 TRAININGLOADAI や外部連携メニューは変更不可）。承認後に apply_calendar_change で保存（受付 #cal_94f2）し、金曜の予測 TSB は −9 から −4 へ改善します。"
+              },
+              {
+                "label": "03 走力推移",
+                "question": "このブロックでランニングの走力は本当に上がりましたか？",
+                "callDetails": [
+                  "直近の有酸素・閾値ランのアクティビティを検索",
+                  "ゾーン滞在時間・ラップ・後半ドリフトを検証",
+                  "直近12週間の実効 VO2max と閾値トレンドを取得"
+                ],
+                "answer": "12週間で実効 VO2max は49.2から51.0へ上昇し、同心拍の Zone 2 ペースは4:58/kmから4:46/kmへ向上、後半のドリフトも2.1%低減しました。有酸素効率の着実な向上を裏付けています。"
+              }
+            ]
           },
           "architecture": {
             "ariaLabel": "3 層持久系トレーニングハブ構成",
@@ -3737,7 +3767,7 @@
             "hub": {
               "eyebrow": "Layer 2 · 中枢ハブ",
               "title": "TrainingLoad.ai ハブ",
-              "items": "CTL/ATL/TSB 負荷エンジン · トレーニング計画 · ゾーン管理 · OAuth スコープ制御"
+              "items": "CTL/ATL/TSB 負荷エンジン · 計画と所有権保護 · 11 OAuth スコープ · 確認付き書き込み"
             },
             "clients": {
               "eyebrow": "Layer 3 · AI クライアント",
@@ -3749,7 +3779,7 @@
         "connectSection": {
           "eyebrow": "AI クライアントを接続",
           "title": "いつもの AI クライアントに 1 つの MCP URL を追加",
-          "description": "すべての対応クライアントは同じリモート Streamable HTTP サーバーへ OAuth 2.1 で接続します。設定ファイルにパスワードや API キーを書く必要はありません。",
+          "description": "すべての対応クライアントは同じリモート Streamable HTTP サーバーへ OAuth 2.1 自動検出で接続。既定は読み取り専用で、機微・書き込み権限は同意画面から任意で選択できます。",
           "configurator": {
             "tablistAriaLabel": "AI クライアントを選択",
             "variantGroupAriaLabel": "セットアップ方式",
@@ -3767,8 +3797,8 @@
                 "steps": [
                   "Gemini ワークスペースで Connectors（またはカスタム MCP 設定）を開きます。",
                   "名前を TrainingLoad.ai、URL を https://api.trainingload.ai/mcp として追加します。",
-                  "ブラウザで TrainingLoad.ai OAuth 2.1 の読み取り専用権限を承認します。",
-                  "下のテストプロンプトを送り、get_training_snapshot の実行を確認します。"
+                  "ブラウザで TrainingLoad.ai OAuth 2.1 の権限レベルを選択して承認します（既定は読み取り専用）。",
+                  "下のテストプロンプトを送り、review_training の実行を確認します。"
                 ],
                 "firstPrompt": "TrainingLoad.ai を使って現在のトレーニング状態と直近7日間・前7日間の負荷比較を要約し、日付とタイムゾーンを明記してください。",
                 "variants": {
@@ -3778,7 +3808,7 @@
                     "steps": [
                       "Gemini の Connectors またはカスタム MCP サーバー設定を開きます。",
                       "名前を TrainingLoad.ai、サーバー URL に https://api.trainingload.ai/mcp を入力します。",
-                      "ブラウザの OAuth 2.1 同意画面を承認します（health:read は既定でオフ）。",
+                      "ブラウザの OAuth 2.1 同意画面で権限を確認して承認します（機微・書き込み権限は既定オフ）。",
                       "下の検証プロンプトを送り、ツール呼び出し結果が表示されることを確認します。"
                     ],
                     "firstPrompt": "TrainingLoad.ai を使って現在のトレーニング状態と直近7日間・前7日間の負荷比較を要約し、日付とタイムゾーンを明記してください。"
@@ -3790,9 +3820,9 @@
                       "下の gemini mcp add コマンドを実行するか、~/.gemini/settings.json に httpUrl を追加します。",
                       "Gemini CLI を起動し /mcp で trainingload サーバーの登録を確認します。",
                       "案内に従いブラウザで TrainingLoad.ai OAuth を完了します（トークンは設定に書かないでください）。",
-                      "下のプロンプトで 25 個の読み取り専用ツールが利用可能か確認します。"
+                      "下のプロンプトで 23 ツールの MCP v4 カタログから許可済みツールを確認します。"
                     ],
-                    "firstPrompt": "TrainingLoad.ai で現在のトレーニングスナップショットと次の3本の予定メニューを確認してください。"
+                    "firstPrompt": "TrainingLoad.ai で本日のトレーニング状態と次の3本の予定メニューを確認してください。"
                   }
                 }
               },
@@ -3801,18 +3831,18 @@
                 "steps": [
                   "grok.com/connectors を開き、New Connector → Custom を選択します。",
                   "名前を TrainingLoad.ai、リモート MCP URL に https://api.trainingload.ai/mcp を貼り付けます。",
-                  "TrainingLoad.ai の OAuth 2.1 認証を完了し、読み取り専用スコープを承認します。",
+                  "TrainingLoad.ai の OAuth 2.1 認証を完了し、許可するスコープを選択します。",
                   "新しいチャットで @TrainingLoad.ai を呼び出し、下のプロンプトで動作確認します。"
                 ],
                 "firstPrompt": "TrainingLoad.ai を使って直近7日間と前7日間のトレーニング負荷を比較し、主な変化の原因になった練習を挙げてください。"
               },
               "codex": {
-                "summary": "Codex CLI または ~/.codex/config.toml から TrainingLoad.ai ハブに接続し、ターミナル上で負荷と計画達成率を検証できます。",
+                "summary": "Codex CLI または ~/.codex/config.toml から TrainingLoad.ai ハブに接続し、ターミナル上で負荷分析や計画調整を行えます。",
                 "steps": [
                   "codex mcp add trainingload --url https://api.trainingload.ai/mcp を実行（または TOML を追記）します。",
                   "codex mcp login trainingload を実行し、ブラウザで OAuth 認証を完了します。",
                   "codex mcp list で接続を確認します（config.toml にトークンは保存しないでください）。",
-                  "下のプロンプトで実データと返却フィールドを確認します。"
+                  "下のプロンプトで review_training の返却フィールドを確認します。"
                 ],
                 "firstPrompt": "TrainingLoad.ai を使って直近7日間と前7日間を比較し、根拠となる返却フィールドを明示してください。"
               },
@@ -3841,7 +3871,7 @@
                 "steps": [
                   "Claude Desktop で Customize → Connectors → Add custom connector を開きます。",
                   "名前に TrainingLoad.ai、URL に https://api.trainingload.ai/mcp を入力します。",
-                  "Connect を押し、ブラウザで TrainingLoad.ai OAuth の読み取り専用権限を承認します。",
+                  "Connect を押し、ブラウザで TrainingLoad.ai OAuth の権限範囲を選択して承認します。",
                   "新しい会話の Search and tools から TrainingLoad.ai を有効化します。"
                 ],
                 "firstPrompt": "来週の予定メニューを一覧にし、現在のトレーニング状態の文脈を添えてください。",
@@ -3864,7 +3894,7 @@
                       "claude mcp add --transport http --scope user trainingload https://api.trainingload.ai/mcp を実行します。",
                       "claude mcp list で登録を確認します（プロジェクト限定にする場合は --scope user を省略）。",
                       "Claude Code 内で /mcp を実行し、trainingload を選んでブラウザ OAuth を完了します。",
-                      "下のプロンプトで compare_training_periods の動作を確認します。"
+                      "下のプロンプトで review_training の動作を確認します。"
                     ],
                     "firstPrompt": "直近2つの28日間トレーニングブロックを比較し、データ事実と推論を分けて説明してください。"
                   }
@@ -3875,7 +3905,7 @@
                 "steps": [
                   "ChatGPT の Plugins を開き、+ ボタンから Add custom MCP server を選びます。",
                   "名前を TrainingLoad.ai、サーバー URL を https://api.trainingload.ai/mcp に設定します。",
-                  "ツールをスキャンして Connect を押し、OAuth 画面で読み取り専用スコープを承認します。",
+                  "ツールをスキャンして Connect を押し、OAuth 画面でスコープを承認します。",
                   "新しいチャットで TrainingLoad.ai を有効にして下のプロンプトを試します。"
                 ],
                 "firstPrompt": "現在のトレーニング状態を要約し、使用した TrainingLoad.ai ツールと日付範囲を示してください。"
@@ -3905,7 +3935,7 @@
                 "steps": [
                   "opencode.json に下の remote 設定ブロックを追加します。",
                   "ターミナルで opencode mcp auth trainingload を実行しブラウザ OAuth を完了します。",
-                  "opencode mcp list でツールが読み込まれていることを確認します。",
+                  "opencode mcp list で許可済み MCP v4 ツールが読み込まれていることを確認します。",
                   "下のテストプロンプトで外部プラットフォームの同期状況を確認します。"
                 ],
                 "firstPrompt": "連携済みの外部トレーニングプラットフォームの接続状況と、現在利用可能な同期方向を確認してください。"
@@ -3916,7 +3946,7 @@
         "sourcesSection": {
           "eyebrow": "すべてのトレーニングデータを 1 つのハブで管理",
           "title": "ウォッチ連携は一度だけ。AI にパスワードを渡しません",
-          "description": "TrainingLoad.ai が複数プラットフォームの記録を集約し、決定論的な CTL/ATL/TSB 曲線・ゾーン・計画を管理。認可したすべての AI クライアントへ安全な読み取り専用サマリーを提供します。",
+          "description": "TrainingLoad.ai が複数プラットフォームの記録を集約し、決定論的な CTL/ATL/TSB 曲線とワークアウト所有権を管理。OAuth 権限の範囲で認可済み AI クライアントへ安全に提供します。",
           "toolLabels": {
             "fitViewer": "FIT ファイルビューア",
             "tcxToFit": "TCX → FIT 変換",
@@ -3973,150 +4003,154 @@
         },
         "promptsSection": {
           "eyebrow": "AI にそのまま聞けること",
-          "title": "ワンクリックでコピーできる持久系プロンプト 6 選",
-          "description": "Gemini・Grok・Codex・Claude・ChatGPT・DSH・WorkBuddy に貼り付けて使えます。各プロンプトは境界付き読み取り専用ツールと根拠となる日付範囲の提示を促します。",
+          "title": "ワンクリックでコピーできる MCP v4 持久系プロンプト 6 選",
+          "description": "Gemini・Grok・Codex・Claude・ChatGPT・DSH・WorkBuddy に貼り付けて使えます。各プロンプトは最新の MCP v4 ツールに対応し、書き込み前のプレビューと明示確認を徹底します。",
           "library": {
             "copyPrompt": "プロンプトをコピー",
             "copied": "コピーしました",
             "copyFailed": "コピーに失敗しました",
-            "optInScopeLabel": "要オプトイン health:read",
-            "toolsPrefix": "想定 MCP ツール：",
+            "optInScopeLabels": {
+              "health:read": "任意許可 health:read",
+              "plan:propose": "任意許可 plan:propose"
+            },
+            "toolsPrefix": "想定 MCP v4 ツール：",
             "items": {
               "weeklyFatigue": {
                 "title": "週間疲労と負荷の要因チェック",
-                "prompt": "TrainingLoad.ai を使って今週が先週よりきつく感じる理由を分析してください。直近7日間と前7日間の負荷を比較し、現在の CTL/ATL/TSB フォームを含め、事実と推論を分けて説明してください。"
+                "prompt": "TrainingLoad.ai を使って今週が先週よりきつく感じる理由を分析してください。直近7日間と前7日間の負荷を比較し、本日の CTL/ATL/TSB フォームを含め、事実と推論を分けて説明してください。"
               },
               "racePrep": {
-                "title": "レース準備とテーパー点検",
-                "prompt": "TrainingLoad.ai で次のレースを探し、最近の負荷推移と今後の予定メニューを確認してください。医療判断は避けつつ、テーパー上のリスクや不足データがあれば指摘してください。"
+                "title": "レース準備と 14 日負荷予測",
+                "prompt": "TrainingLoad.ai で次のレースと予定メニューを読み取り、今後14日間の負荷推移を予測してください。医療判断は避けつつ、テーパー上のリスクや不足データを指摘してください。"
               },
               "blockComparison": {
-                "title": "トレーニングブロック比較",
-                "prompt": "TrainingLoad.ai で直近28日間とその前の28日間を比較し、ラン・バイク・スイム別に負荷を分解して、データに裏付けられた変化だけを挙げてください。"
+                "title": "ブロック比較と走力トレンド",
+                "prompt": "TrainingLoad.ai で直近28日間とその前の28日間を種目別に比較し、実効走力トレンドと併せてデータに裏付けられた変化だけを挙げてください。"
               },
               "sessionReview": {
-                "title": "キー練習の深掘りレビュー",
-                "prompt": "TrainingLoad.ai で直近のキー練習を確認し、集計フィールドのみを使ってゾーン別時間とラップ／スプリットのペース変化を示し、失速した区間を指摘してください。"
+                "title": "キー練習とインターバル詳細レビュー",
+                "prompt": "TrainingLoad.ai で直近のキー練習を検索して分析してください。集計指標のみでゾーン滞在時間とインターバルのペース／心拍ドリフトを示し、失速区間を指摘してください。"
               },
               "planAdherence": {
-                "title": "計画達成率と来週の調整案",
-                "prompt": "TrainingLoad.ai で直近8週間の計画実行状況（完了・スキップ・予定）と週間の一貫性を要約し、ハブで確認できる来週の調整案を整理してください。"
+                "title": "プレビューと確認付き予定調整",
+                "prompt": "TrainingLoad.ai で来週のカレンダーを読み、EXTERNAL_AI 閾値走を金曜へ移す差分と負荷変化を先にプレビューしてください。私が明示的に承認するまで保存しないでください。"
               },
               "healthReadiness": {
                 "title": "健康・リカバリー文脈の確認",
-                "prompt": "health:read を許可した上で、直近14日間の睡眠・HRV・リカバリー推移を負荷レディネス指標と併せて要約してください。欠損日は明示し、診断は行わないでください。"
+                "prompt": "health:read を有効にした上で、直近14日間の睡眠・HRV・リカバリー推移を本日の負荷シグナルと併せて要約してください。欠損日は明示し、診断は行わないでください。"
               }
             }
           }
         },
         "capabilitiesSection": {
           "eyebrow": "ハブの能力境界とプライバシー",
-          "title": "25 個の読み取り専用ツール · 3 リソース · 3 再利用プロンプト",
-          "description": "TrainingLoad.ai の MCP ツールはすべて日付上限とカーソル付きの厳格な読み取り専用です。AI で状態把握・振り返り・調整案の作成を行い、本番計画の編集や OAuth 権限管理は TrainingLoad.ai ハブに集約できます。",
+          "title": "23 個の MCP v4 ツール · 6 リソース · 5 プロンプト · 11 スコープ",
+          "description": "接続は既定で読み取り専用です。同意画面で書き込みスコープを有効にした場合のみ、対話内の差分プレビューと明示確認を経て直接書き込みが可能—対称ワークアウト所有権により EXTERNAL_AI ワークアウトのみに限定されます。",
           "stats": {
-            "toolsLabel": "読み取り専用ツール",
+            "toolsLabel": "MCP v4 ツール",
             "resourcesLabel": "内蔵リソース",
-            "promptsLabel": "再利用プロンプト"
+            "promptsLabel": "プロンプト",
+            "scopesLabel": "OAuth スコープ"
           },
-          "toolsLink": "25 個のツール・スキーマ・スコープをすべて見る",
+          "toolsLink": "23 個のツール・スキーマ・OAuth スコープをすべて見る",
           "groups": [
             [
-              "現在の状態",
-              "トレーニングスナップショット、負荷ベースのレディネス指標、プロフィール、日次 CTL/ATL/TSB 推移。"
+              "レビューと負荷予測",
+              "週間トレーニングレビュー、本日のスナップショット、28日間の負荷予測、コミット順の差分取得。"
             ],
             [
-              "進捗と推移",
-              "期間比較、種目別負荷内訳、アクティビティ統計、継続性、走力トレンド、ゾーン、自己ベスト。"
+              "アクティビティと走力",
+              "活動検索、ラップ／ゾーン詳細、インターバルドリフト分析、比較、筋力ボリューム、走力トレンド、自己ベスト。"
             ],
             [
-              "実行の詳細",
-              "アクティビティ一覧・詳細、ゾーン滞在時間、ラップ集計、計画サマリー、予定メニュー、達成率、大会情報。"
+              "カレンダーと確認付き書込",
+              "カレンダー取得、非破壊プレビュー、対話確認後の EXTERNAL_AI 向けカレンダー・記憶・配信の直接書き込み。"
             ],
             [
-              "接続と健康",
-              "外部プラットフォームの同期状態と、別途オプトイン health:read で許可する日次ウェルネス概要。"
+              "プロフィール・健康・同期",
+              "閾値プロフィール、外部連携ステータス、配信レシート、静的ガイド、オプトイン health:read 健康サマリー。"
             ]
           ],
           "comparison": {
             "title": "毎週チャットに FIT/CSV を貼るよりハブが優れる理由",
-            "hubColumn": "TrainingLoad.ai ハブ + MCP",
+            "hubColumn": "TrainingLoad.ai ハブ + MCP v4",
             "manualColumn": "手動 FIT / CSV アップロード",
             "rows": [
               {
                 "dimension": "複数 AI 間の継続性",
-                "hub": "一度同期すれば Gemini・Grok・Codex・Claude・ChatGPT を行き来しても同じ履歴を共有。",
+                "hub": "一度同期すれば Gemini・Grok・Codex・Claude・ChatGPT を行き来しても履歴とアスリート記憶を共有。",
                 "manual": "毎週エクスポートと再アップロードが必要で、新しいチャットごとに文脈が途切れる。"
               },
               {
-                "dimension": "決定論的な負荷計算",
-                "hub": "CTL・ATL・TSB・ゾーン・達成率はハブの計算エンジンから直接取得し、LLM の計算誤りを防止。",
+                "dimension": "決定論的な負荷とプレビュー",
+                "hub": "CTL・ATL・TSB・負荷予測・改定差分をハブエンジンが正確に計算し、LLM の計算誤りを防止。",
                 "manual": "断片的な CSV から LLM が独自に推定計算し、移動平均や負荷がずれやすい。"
               },
               {
-                "dimension": "細粒度かつ取り消し可能",
-                "hub": "OAuth 2.1 PKCE、独立した health:read、アカウント画面からのワンクリック取り消し。",
+                "dimension": "所有権保護と 11 スコープ",
+                "hub": "既定読み取り専用、確認付き書き込み、TRAININGLOADAI / EXTERNAL_AI / THIRD_PARTY の対称所有権。",
                 "manual": "生ファイル共有により自宅周辺の正確な GPS 軌跡やメタデータまで露出する。"
               }
             ]
           },
           "privacy": {
-            "title": "設計段階からのプライバシー保護",
-            "description": "ツール一覧取得時と実行時の両方で OAuth 権限を検証します。機微な生ストリームはハブ外に出ません。",
+            "title": "設計段階からのプライバシーと書き込み保護",
+            "description": "ツール一覧取得時と実行時の両方で 11 の OAuth スコープを検証。未許可の健康・記憶・書き込みツールは非表示になります。",
             "items": [
-              "厳格な読み取り専用 MCP 設計—隠れた書き込み・削除・アカウント変更経路なし",
+              "既定は読み取り専用—機微権限（health:read、memory:read）と書き込み権限（plan:propose、memory:propose、delivery:propose）は初期オフ",
+              "対称ワークアウト所有権：外部 AI が編集・配信できるのは EXTERNAL_AI のみ。TRAININGLOADAI と THIRD_PARTY は常に読み取り専用",
+              "直接書き込みは事前にチャット上で正確な差分と対象をプレビューし、明示確認を得た後にのみ実行",
               "標準 OAuth 2.1 (PKCE) とトークンローテーションを採用し、API キーやウォッチのパスワード共有不要",
-              "health:read は既定で除外され、健康コンテキスト取得時のみ個別同意を要求",
               "自宅周辺の精密 GPS 軌跡、生センサーストリーム、外部認証情報、完全な FIT バイナリは非公開",
-              "アクティビティ名やメモはサニタイズし非信頼データとして扱い、プロンプトインジェクションを防御",
-              "TrainingLoad.ai アカウント設定からいつでもクライアント別の認可確認とワンクリック取り消しが可能"
+              "メモは非信頼データとしてサニタイズしプロンプトインジェクションを防御、アカウント設定からいつでもワンクリック取り消し"
             ],
             "securityLink": "MCP セキュリティとプライバシー設計を読む"
           }
         },
         "faqSection": {
           "eyebrow": "よくある質問",
-          "title": "TrainingLoad.ai MCP に関する Q&A",
+          "title": "TrainingLoad.ai MCP v4 に関する Q&A",
           "items": [
             {
               "question": "TrainingLoad.ai MCP は単体のローカル Garmin MCP スクリプトと何が違いますか？",
-              "answer": "GitHub の単体 garmin_mcp スクリプトはローカルの Python/Node 実行環境や MFA Cookie の管理、ウォッチの認証情報入力が必要になりがちです。TrainingLoad.ai は本格的な持久系トレーニングハブとして、一度の同期で CTL/ATL/TSB 負荷・ゾーン・計画を一元管理し、どの対応 AI クライアントからも OAuth 2.1 で https://api.trainingload.ai/mcp にリモート接続できます。"
+              "answer": "GitHub の単体 garmin_mcp スクリプトはローカルの Python/Node 環境や MFA Cookie の管理、ウォッチの認証情報入力が必要になりがちです。TrainingLoad.ai は持久系トレーニングハブとして、一度の同期で CTL/ATL/TSB 負荷・ゾーン・計画・ワークアウト所有権を一元管理し、あらゆる対応 AI クライアントから OAuth 2.1 で https://api.trainingload.ai/mcp にリモート接続できます。"
             },
             {
               "question": "https://api.trainingload.ai/mcp はどの AI クライアントで使えますか？",
               "answer": "Gemini（App Connectors / Gemini CLI）、Grok、Codex、DeepSeek Harness (DSH)、WorkBuddy、Claude Desktop、Claude Code、ChatGPT、Cursor、VS Code、OpenCode、およびリモート Streamable HTTP と OAuth 2.1 に対応する標準 MCP クライアントで利用できます。"
             },
             {
-              "question": "Garmin や COROS のデータを Gemini・Grok・Codex に接続できますか？",
-              "answer": "はい。まず TrainingLoad.ai ハブに Garmin・COROS・Strava・Intervals.icu または FIT/GPX/TCX ファイルを同期し、その後 Gemini・Grok・Codex などのクライアントを https://api.trainingload.ai/mcp に接続してください。AI は負荷状態の把握やセッション分析、調整案の作成を行い、本番の計画管理と権限制御は TrainingLoad.ai ハブで行えます。"
+              "question": "AI からトレーニングカレンダーを編集したりウォッチへ配信できますか？",
+              "answer": "明示的にオプトインした場合のみ可能です。接続は既定で読み取り専用であり、書き込みスコープ（plan:propose、memory:propose、delivery:propose）は同意画面で初期オフになっています。有効化後も差分プレビューとチャット内承認が必須であり、対称ワークアウト所有権により EXTERNAL_AI ワークアウトのみ編集・配信でき、TRAININGLOADAI と THIRD_PARTY は保護されます。"
             },
             {
               "question": "API キーを発行して設定ファイルに貼る必要はありますか？",
-              "answer": "不要です。TrainingLoad.ai MCP は標準 OAuth 2.1 と PKCE (S256) を使用します。クライアントがブラウザで公式認可画面を開き、クライアント名と読み取り専用スコープを確認して承認でき、アカウント設定からいつでも取り消せます。"
+              "answer": "不要です。TrainingLoad.ai MCP は 11 の細粒度スコープに対応する標準 OAuth 2.1 自動検出と PKCE (S256) を使用します。ブラウザの同意画面で基本分析・全読み取り・フルアクセスや個別スイッチを選び、アカウント設定からいつでも取り消せます。"
             },
             {
               "question": "睡眠・HRV や自宅付近の生 GPS 位置情報まで AI に渡されますか？",
-              "answer": "既定では渡されません。睡眠や HRV などの日次健康サマリーには別途オプトインの health:read 権限が必要です。また MCP ツールは集計サマリーのみを返し、精密な GPS 軌跡、自宅の出発地点、生センサーストリーム、外部認証情報、完全な FIT ファイルは一切公開しません。"
+              "answer": "既定では渡されません。睡眠や HRV には別途 health:read、アスリート記憶には memory:read が必要で、いずれも初期同意ではオフです。また MCP ツールは集計サマリーのみを返し、精密な GPS 軌跡、自宅出発地点、生センサーストリーム、外部認証情報、完全な FIT ファイルは一切公開しません。"
             },
             {
               "question": "毎週チャットに FIT や CSV をアップロードする代わりに TrainingLoad.ai ハブを使う利点は？",
-              "answer": "生ファイルの都度アップロードでは週をまたぐ文脈が途切れ、精密な GPS 座標も露出し、LLM に負荷計算を推測させることになります。TrainingLoad.ai ハブなら決定論的な CTL/ATL/TSB・ゾーン・計画達成率を継続管理でき、どの AI クライアントからでも 25 個の読み取り専用ツールで同じ正確な指標を参照できます。"
+              "answer": "生ファイルの都度アップロードでは週をまたぐ文脈が途切れ、精密な GPS 座標も露出し、LLM に負荷計算を推測させることになります。TrainingLoad.ai ハブなら決定論的な CTL/ATL/TSB・負荷予測・インターバル分析を継続管理でき、どの AI クライアントからでも 23 個のスコープ制御済み MCP v4 ツールで同じ正確な指標を参照できます。"
             }
           ]
         },
         "closingSection": {
-          "title": "トレーニングハブを一度接続。あとはお好みの AI クライアントで。",
-          "description": "Garmin・COROS・Strava・Intervals.icu や FIT ファイルを TrainingLoad.ai に同期し、1 つの読み取り専用 OAuth MCP エンドポイントから Gemini・Grok・Codex・Claude・ChatGPT・DSH・WorkBuddy へ接続しましょう。",
+          "title": "ハブを一度接続。あらゆる AI クライアントで活用。",
+          "description": "Garmin・COROS・Strava・Intervals.icu や FIT ファイルを TrainingLoad.ai に同期し、23 個のスコープ制御済み MCP v4 ツールで好みの AI クライアントへ接続しましょう。",
           "primaryCta": "MCP を接続",
           "secondaryCta": "ドキュメントを見る",
           "clusterHeading": "MCP ドキュメントと持久系ツールをさらに探す",
           "clusterLinks": {
             "connect": {
               "label": "AI クライアント接続ガイド",
-              "description": "OAuth 設定手順とクライアント別の確認チェックリスト。"
+              "description": "OAuth 2.1 設定手順、11 スコープ、確認チェックリスト。"
             },
             "tools": {
-              "label": "25 個の読み取り専用 MCP ツール",
-              "description": "全ツールのスキーマ、境界条件、必要スコープ一覧。"
+              "label": "23 個の MCP v4 ツール",
+              "description": "全ツールのスキーマ、所有権ルール、OAuth スコープ一覧。"
             },
             "useCases": {
               "label": "MCP プロンプト活用集",

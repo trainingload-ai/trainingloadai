@@ -1,6 +1,10 @@
 "use client";
 
-import { MCP_PROMPT_CARDS, type McpPromptCardId } from "@/lib/mcp-landing";
+import {
+  MCP_PROMPT_CARDS,
+  type McpOptInScope,
+  type McpPromptCardId,
+} from "@/lib/mcp-landing";
 import { cn } from "@/lib/utils";
 import { McpCopyAction } from "./McpCopyAction";
 import styles from "./mcp-landing.module.css";
@@ -14,7 +18,7 @@ export type McpPromptLibraryCopy = {
   copyPrompt: string;
   copied: string;
   copyFailed: string;
-  optInScopeLabel: string;
+  optInScopeLabels: Record<McpOptInScope, string>;
   toolsPrefix: string;
   items: Record<McpPromptCardId, McpPromptItemCopy>;
 };
@@ -46,7 +50,7 @@ export function McpPromptLibrary({ copy }: { copy: McpPromptLibraryCopy }) {
                       className="size-1.5 rounded-full bg-brand"
                       aria-hidden="true"
                     />
-                    {copy.optInScopeLabel}
+                    {copy.optInScopeLabels[card.optInScope]}
                   </span>
                 ) : null}
               </div>

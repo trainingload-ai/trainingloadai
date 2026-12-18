@@ -522,3 +522,149 @@
       content-visibility 0.25s allow-discrete;
   }
 }
+
+/* Animated macOS-style MCP Hero Terminal (matching homepage McpTerminalDemo motion) */
+.terminalReveal {
+  opacity: 0;
+  transform: translateY(6px);
+  transition:
+    opacity 220ms ease,
+    transform 220ms ease;
+}
+
+.terminalVisible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.terminalTypedPrompt {
+  animation: mcp-terminal-type 820ms steps(24, end) both;
+  clip-path: inset(0 100% 0 0);
+}
+
+.terminalCursor {
+  animation: mcp-terminal-cursor 850ms steps(1, end) infinite;
+}
+
+.terminalSpinner {
+  animation: mcp-terminal-spin 800ms linear infinite;
+}
+
+.terminalCompletedIcon {
+  display: block;
+}
+
+@keyframes mcp-terminal-type {
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
+
+@keyframes mcp-terminal-cursor {
+  0%,
+  46% {
+    opacity: 1;
+  }
+
+  47%,
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes mcp-terminal-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .terminalReveal {
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
+  }
+
+  .terminalTypedPrompt {
+    animation: none;
+    clip-path: none;
+  }
+
+  .terminalCursor,
+  .terminalSpinner {
+    display: none;
+  }
+
+  .terminalCompletedIcon {
+    display: block !important;
+  }
+}
+
+/* Redesigned Module 7: Compact Feathered Closing CTA Band + Lightweight Cluster Links */
+.closingSection {
+  position: relative;
+  overflow: clip;
+  padding-block: clamp(2.5rem, 5vw, 4rem) clamp(2rem, 4vw, 3.25rem);
+  background: radial-gradient(
+    ellipse 70% 80% at 50% 0%,
+    color-mix(in oklab, var(--brand) 6%, var(--surface)),
+    var(--surface) 58%,
+    var(--background) 100%
+  );
+}
+
+.closingEndpointRow {
+  display: inline-flex;
+  max-width: 100%;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.3rem 0.35rem 0.3rem 0.85rem;
+  border-radius: var(--tl-radius-control);
+  background: var(--card);
+  box-shadow: var(--tl-shadow-card);
+}
+
+.clusterStrip {
+  margin-top: clamp(2rem, 3.5vw, 2.75rem);
+  padding-top: clamp(1.5rem, 3vw, 2.25rem);
+  border-top: 1px solid var(--divider);
+}
+
+.clusterGrid {
+  display: grid;
+  gap: 0.25rem 1.75rem;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+@media (min-width: 640px) {
+  .clusterGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1024px) {
+  .clusterGrid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.clusterItem {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.875rem;
+  padding: 0.75rem 0.625rem;
+  margin-inline: -0.625rem;
+  border-radius: var(--tl-radius-control);
+  color: var(--foreground);
+  transition: background-color 150ms ease;
+}
+
+.clusterItem:hover {
+  background: color-mix(in oklab, var(--foreground) 5%, transparent);
+}
+
+.clusterItem:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}

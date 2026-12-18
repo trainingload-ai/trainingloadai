@@ -3910,11 +3910,11 @@
           ],
           "featureList": [
             "Remote Streamable HTTP MCP endpoint at https://api.trainingload.ai/mcp",
-            "OAuth 2.1 with PKCE and revocable per-client permissions",
-            "25 bounded read-only training tools, 3 resources, and 3 prompts",
+            "OAuth 2.1 (PKCE) with 11 granular scopes, read-only by default, and one-click revocation",
+            "23 MCP v4 tools, 6 built-in resources, and 5 reusable prompt templates",
+            "Confirmation-gated direct writes scoped strictly to EXTERNAL_AI workouts under symmetric workout origin ownership",
             "Central endurance training hub for Garmin, COROS, Strava, Intervals.icu, and FIT/GPX/TCX files",
-            "Compatible with Gemini, Grok, Codex, DSH, WorkBuddy, Claude, ChatGPT, Cursor, VS Code, and OpenCode",
-            "Optional incremental health:read scope for sleep and HRV wellness context"
+            "Compatible with Gemini, Grok, Codex, DSH, WorkBuddy, Claude, ChatGPT, Cursor, VS Code, and OpenCode"
           ],
           "breadcrumbs": {
             "home": "Início",
@@ -3923,9 +3923,9 @@
           }
         },
         "hero": {
-          "eyebrow": "Hub de Endurance · Servidor MCP",
+          "eyebrow": "Hub de Endurance · Servidor MCP v4",
           "h1": "Servidor MCP Fitness: Um Hub de Endurance para Cada Cliente de IA",
-          "subtitle": "Sincronize Garmin, COROS, Strava ou arquivos FIT uma vez no TrainingLoad.ai—seu hub central para carga de treino, planos e permissões—e conecte Gemini, Grok, Codex, Claude, ChatGPT, DSH ou WorkBuddy com uma única URL MCP OAuth.",
+          "subtitle": "Sincronize Garmin, COROS, Strava ou arquivos FIT uma vez no TrainingLoad.ai—seu hub central para carga, planos e 11 escopos OAuth—e conecte Gemini, Grok, Codex, Claude, ChatGPT, DSH ou WorkBuddy com uma única URL MCP.",
           "primaryCta": "Conectar sua conta",
           "secondaryCta": "Escolher cliente de IA",
           "endpointBar": {
@@ -3933,16 +3933,46 @@
             "copyUrl": "Copiar URL",
             "copied": "Copiado",
             "copyFailed": "Falha ao copiar",
-            "caption": "Streamable HTTP · OAuth 2.1 (PKCE) · Sem servidor local nem chave de API"
+            "caption": "Streamable HTTP · OAuth 2.1 (PKCE) · Somente leitura por padrão · Sem chave API"
           },
           "demo": {
-            "scenarioTabsAriaLabel": "Cenários de demonstração MCP",
-            "scenarioLabels": [
-              "01 Fadiga",
-              "02 Prova",
-              "03 Forma"
-            ],
-            "verifiedReadOnlyLabel": "25 ferramentas somente leitura · OAuth 2.1"
+            "demoLabel": "demo",
+            "connectedLabel": "conectado",
+            "accessibleSummary": "Three animated MCP v4 examples cycle through weekly fatigue review, preview-and-confirm calendar adjustment for EXTERNAL_AI workouts, and running fitness progression, showing real TrainingLoad.ai tool calls before each grounded answer.",
+            "scenarioTabsAriaLabel": "Cenários de demonstração MCP v4",
+            "verifiedCatalogLabel": "23 ferramentas · 11 escopos OAuth · confirmação antes de gravar",
+            "scenarios": [
+              {
+                "label": "01 Fatigue",
+                "question": "Why does this week feel harder than last week?",
+                "callDetails": [
+                  "Compare elapsed 7-day load and sport mix with prior week",
+                  "Read today's ATL/CTL/TSB form and readiness context",
+                  "Inspect remaining scheduled sessions on the calendar"
+                ],
+                "answer": "Your 7-day load is 468 vs 397 last week (+18%), and form shifted from +4 to −9. Two threshold sessions landed within 48 hours and tomorrow still holds 6 × 3 min intervals. Elevated load plus compressed recovery explains the heavier legs; this is load evidence, not a medical verdict."
+              },
+              {
+                "label": "02 Plan Edit",
+                "question": "Move my Thursday threshold run to Friday and check load impact first.",
+                "callDetails": [
+                  "Read calendar items and verify origin=EXTERNAL_AI",
+                  "Preview move & 7-day load shift with zero writes yet",
+                  "Apply atomic calendar edit after your explicit in-chat yes"
+                ],
+                "answer": "Previewed moving your EXTERNAL_AI threshold run from Thu to Fri (site TRAININGLOADAI and third-party sessions stay untouched). After your confirmation, apply_calendar_change saved the update with receipt #cal_94f2 and projected Friday TSB moves from −9 to −4."
+              },
+              {
+                "label": "03 Fitness",
+                "question": "Has my running fitness actually improved this block?",
+                "callDetails": [
+                  "Find recent steady & threshold running activities",
+                  "Inspect zone time, lap splits, and aerobic pacing drift",
+                  "Read 12-week effective VO2max and threshold trend"
+                ],
+                "answer": "Effective running VO2max rose from 49.2 to 51.0 over 12 weeks, and Zone 2 pace at matching heart rate improved from 4:58/km to 4:46/km with 2.1% lower second-half drift. That confirms stronger aerobic efficiency across recorded sessions."
+              }
+            ]
           },
           "architecture": {
             "ariaLabel": "Arquitetura de hub de endurance em 3 camadas",
@@ -3954,7 +3984,7 @@
             "hub": {
               "eyebrow": "Camada 2 · Hub central",
               "title": "Hub TrainingLoad.ai",
-              "items": "CTL/ATL/TSB Load Engine · Training Plans · Pace/HR/Power Zones · OAuth Scope Control"
+              "items": "Motor CTL/ATL/TSB · Planos e origem simétrica · 11 escopos OAuth · Escritas confirmadas"
             },
             "clients": {
               "eyebrow": "Camada 3 · Clientes de IA",
@@ -3966,7 +3996,7 @@
         "connectSection": {
           "eyebrow": "Conecte seu cliente de IA",
           "title": "Adicione uma única URL MCP no cliente de IA que você já usa",
-          "description": "Every supported client connects to the same remote Streamable HTTP server with browser OAuth 2.1. Never paste passwords or API keys into local config files.",
+          "description": "Every supported client connects to the same remote Streamable HTTP server with OAuth 2.1 automatic discovery—read-only by default, with optional sensitive and write scopes controlled on your browser consent page.",
           "configurator": {
             "tablistAriaLabel": "Escolha seu cliente de IA",
             "variantGroupAriaLabel": "Modo de configuração",
@@ -3982,12 +4012,12 @@
               "gemini": {
                 "summary": "Connect your TrainingLoad.ai endurance hub to Gemini App Connectors or Gemini CLI via Streamable HTTP and OAuth 2.1.",
                 "steps": [
-                  "Open Gemini Connectors (or Extensions / Custom MCP settings) in your workspace.",
+                  "Open Gemini Connectors (or Custom MCP Server settings) in your workspace.",
                   "Add a new remote MCP server named TrainingLoad.ai and paste https://api.trainingload.ai/mcp.",
-                  "Sign in with TrainingLoad.ai OAuth in your browser and review read-only scopes.",
-                  "Run the first test prompt below to confirm get_training_snapshot executes."
+                  "Complete TrainingLoad.ai OAuth 2.1 in your browser and choose your scope level (read-only by default).",
+                  "Run the first test prompt below to confirm review_training executes."
                 ],
-                "firstPrompt": "Use TrainingLoad.ai to summarize my current training state, 7-day load vs last week, and state the date and timezone used.",
+                "firstPrompt": "Use TrainingLoad.ai to summarize my current training state, compare the last 7 days with the prior 7, and state the date and timezone used.",
                 "variants": {
                   "app": {
                     "label": "Gemini App / Connectors",
@@ -3995,10 +4025,10 @@
                     "steps": [
                       "Open Gemini Connectors or Custom MCP Server settings in your Gemini workspace.",
                       "Enter TrainingLoad.ai as the name and paste https://api.trainingload.ai/mcp as the server URL.",
-                      "Approve the browser OAuth 2.1 consent screen (health:read stays off unless requested).",
+                      "Approve the browser OAuth 2.1 consent screen (sensitive & write scopes stay off unless you enable them).",
                       "Ask the verification prompt below and confirm the tool call trace appears."
                     ],
-                    "firstPrompt": "Use TrainingLoad.ai to summarize my current training state, 7-day load vs last week, and state the date and timezone used."
+                    "firstPrompt": "Use TrainingLoad.ai to summarize my current training state, compare the last 7 days with the prior 7, and state the date and timezone used."
                   },
                   "cli": {
                     "label": "Gemini CLI",
@@ -4007,9 +4037,9 @@
                       "Run the gemini mcp add command below or add the httpUrl block to ~/.gemini/settings.json.",
                       "Start Gemini CLI and run /mcp to inspect the registered trainingload server.",
                       "Complete TrainingLoad.ai browser OAuth when prompted—do not store tokens in settings.json.",
-                      "Test with the prompt below to verify all 25 read-only tools are discovered."
+                      "Test with the prompt below to verify your granted tools from the 23-tool MCP v4 catalog."
                     ],
-                    "firstPrompt": "Use TrainingLoad.ai to check my current training snapshot and list my next three planned workouts."
+                    "firstPrompt": "Use TrainingLoad.ai to check today's training day summary and list my next three planned workouts."
                   }
                 }
               },
@@ -4018,18 +4048,18 @@
                 "steps": [
                   "Open grok.com/connectors and select New Connector → Custom.",
                   "Set the name to TrainingLoad.ai and paste https://api.trainingload.ai/mcp as the remote MCP URL.",
-                  "Finish the TrainingLoad.ai OAuth 2.1 sign-in prompt and approve read-only scopes.",
+                  "Finish the TrainingLoad.ai OAuth 2.1 sign-in prompt and choose your allowed scopes.",
                   "Reference @TrainingLoad.ai in a new Grok chat and run the first test prompt."
                 ],
                 "firstPrompt": "Use TrainingLoad.ai to compare my last 7 days of training load with the previous 7 days and highlight which workouts drove the change."
               },
               "codex": {
-                "summary": "Connect your TrainingLoad.ai endurance hub to Codex CLI or ~/.codex/config.toml for terminal-native load and plan analysis.",
+                "summary": "Connect your TrainingLoad.ai endurance hub to Codex CLI or ~/.codex/config.toml for terminal-native load and plan workflows.",
                 "steps": [
                   "Run codex mcp add trainingload --url https://api.trainingload.ai/mcp (or add the TOML block).",
                   "Run codex mcp login trainingload to open TrainingLoad.ai OAuth in your browser.",
                   "Verify the connection with codex mcp list—never store access tokens in config.toml.",
-                  "Ask the verification prompt below to confirm read-only tool calls return live metrics."
+                  "Ask the verification prompt below to confirm review_training returns live metrics."
                 ],
                 "firstPrompt": "Use TrainingLoad.ai to compare the last 7 days with the previous 7 and cite the exact returned fields."
               },
@@ -4058,7 +4088,7 @@
                 "steps": [
                   "Open Customize → Connectors in Claude Desktop and click Add custom connector.",
                   "Name it TrainingLoad.ai and paste https://api.trainingload.ai/mcp.",
-                  "Click Connect and approve read-only scopes in TrainingLoad.ai OAuth.",
+                  "Click Connect and choose your scope level in TrainingLoad.ai OAuth.",
                   "Enable TrainingLoad.ai under Search and tools in a new chat."
                 ],
                 "firstPrompt": "List next week's planned workouts and add context from my current training state.",
@@ -4081,7 +4111,7 @@
                       "Run claude mcp add --transport http --scope user trainingload https://api.trainingload.ai/mcp.",
                       "Check registration with claude mcp list (omit --scope user for project-only scope).",
                       "Inside Claude Code, run /mcp, pick trainingload, and finish browser OAuth.",
-                      "Run the verification prompt below to confirm compare_training_periods works."
+                      "Run the verification prompt below to confirm review_training works."
                     ],
                     "firstPrompt": "Compare my two most recent 28-day training blocks and identify which conclusions are facts versus inference."
                   }
@@ -4092,7 +4122,7 @@
                 "steps": [
                   "Open Plugins in ChatGPT, select +, then Add custom MCP server.",
                   "Use TrainingLoad.ai as the name and https://api.trainingload.ai/mcp as the server URL.",
-                  "Scan tools, select Connect, and approve the read-only scopes in TrainingLoad.ai OAuth.",
+                  "Scan tools, select Connect, and choose your scopes in TrainingLoad.ai OAuth.",
                   "Enable TrainingLoad.ai in a new chat and run the first test prompt."
                 ],
                 "firstPrompt": "Summarize my current training state and list the TrainingLoad.ai tools and date range used."
@@ -4113,7 +4143,7 @@
                   "Run MCP: Add Server from the Command Palette and choose HTTP (or add .mcp.json).",
                   "Enter https://api.trainingload.ai/mcp and use trainingload as the server ID.",
                   "Open Chat in Agent mode, enable TrainingLoad.ai in the tools picker, and finish browser OAuth.",
-                  "Test with the plan adherence prompt below—never commit credentials to .mcp.json."
+                  "Test with the plan review prompt below—never commit credentials to .mcp.json."
                 ],
                 "firstPrompt": "Summarize my plan completion over the last 8 weeks and list next week's planned workouts."
               },
@@ -4133,7 +4163,7 @@
         "sourcesSection": {
           "eyebrow": "Seus dados em um único hub",
           "title": "Sincronize seus relógios uma vez sem entregar senhas à IA",
-          "description": "TrainingLoad.ai collects your workouts, computes deterministic CTL/ATL/TSB curves, manages zones and plans, and exposes clean read-only summaries to every AI client you authorize.",
+          "description": "TrainingLoad.ai collects your workouts, computes deterministic CTL/ATL/TSB curves, enforces workout origin ownership, and exposes scope-gated MCP tools to every AI client you authorize.",
           "toolLabels": {
             "fitViewer": "FIT File Viewer",
             "tcxToFit": "TCX to FIT",
@@ -4190,154 +4220,158 @@
         },
         "promptsSection": {
           "eyebrow": "O que você pode perguntar à sua IA",
-          "title": "6 prompts copiáveis apoiados por ferramentas MCP reais",
-          "description": "Paste any prompt into Gemini, Grok, Codex, Claude, ChatGPT, DSH, or WorkBuddy. Each prompt guides the client to bounded read-only tools and verifiable dates.",
+          "title": "6 prompts copiáveis apoiados por ferramentas MCP v4",
+          "description": "Paste any prompt into Gemini, Grok, Codex, Claude, ChatGPT, DSH, or WorkBuddy. Each prompt maps directly to live MCP v4 tools with bounded date ranges and explicit confirmation before any write.",
           "library": {
             "copyPrompt": "Copiar prompt",
             "copied": "Copiado",
             "copyFailed": "Falha ao copiar",
-            "optInScopeLabel": "Opcional health:read",
-            "toolsPrefix": "Ferramentas MCP esperadas:",
+            "optInScopeLabels": {
+              "health:read": "Opcional health:read",
+              "plan:propose": "Opcional plan:propose"
+            },
+            "toolsPrefix": "Ferramentas MCP v4 esperadas:",
             "items": {
               "weeklyFatigue": {
                 "title": "Weekly Fatigue Check",
-                "prompt": "Use TrainingLoad.ai to explain why this week feels harder than last week. Compare my last 7 days of training load with the previous 7 days, include current CTL/ATL/TSB form, and separate observed facts from inference."
+                "prompt": "Use TrainingLoad.ai to explain why this week feels harder than last week. Compare my last 7 days of training load with the prior 7 days, include today's CTL/ATL/TSB form, and separate observed facts from inference."
               },
               "racePrep": {
-                "title": "Race Prep & Taper Check",
-                "prompt": "Find my next upcoming race in TrainingLoad.ai, review my recent training load curve and upcoming planned workouts, and flag any taper risks or missing evidence without giving a medical verdict."
+                "title": "Race Prep & Taper Projection",
+                "prompt": "Read my next upcoming race and planned workouts in TrainingLoad.ai, project my 14-day training load curve, and flag any taper risks or missing evidence without giving a medical verdict."
               },
               "blockComparison": {
-                "title": "Training Block Comparison",
-                "prompt": "Compare my last 28 days of training with the preceding 28-day block in TrainingLoad.ai. Break training load down by running, cycling, and swimming, and highlight only changes backed by stored data."
+                "title": "Training Block & Fitness Trends",
+                "prompt": "Compare my last 28 days of training with the preceding 28-day block in TrainingLoad.ai, break load down by sport, and show my recent running fitness trend using stored data only."
               },
               "sessionReview": {
-                "title": "Deep Session Review",
-                "prompt": "Inspect my most recent key workout in TrainingLoad.ai. Show time-in-zone distribution and lap or split pacing drift using aggregate metrics only, and note where effort faded."
+                "title": "Deep Session & Interval Review",
+                "prompt": "Find and inspect my most recent key workout in TrainingLoad.ai. Analyze interval pace or heart-rate drift and time-in-zone distribution using aggregate metrics only, and highlight where effort faded."
               },
               "planAdherence": {
-                "title": "Plan Adherence & Next Week Adjustments",
-                "prompt": "Summarize my last 8 weeks of plan execution in TrainingLoad.ai (completed, skipped, and pending workouts), check weekly consistency, and draft practical suggestions for next week's sessions that I can review in my hub."
+                "title": "Preview & Confirmed Calendar Edit",
+                "prompt": "Read next week's calendar in TrainingLoad.ai and preview moving my EXTERNAL_AI threshold session to Friday. Show me the exact diff and projected load change first, and wait for my explicit confirmation before saving."
               },
               "healthReadiness": {
                 "title": "Health & Readiness Context",
-                "prompt": "After I authorize health:read, summarize my available sleep, HRV, and recovery trends over the last 14 days alongside load readiness signals. Mark missing days clearly and do not diagnose."
+                "prompt": "After I enable health:read, summarize my available sleep, HRV, and recovery trends over the last 14 days alongside today's load signals. Mark missing days clearly and do not diagnose."
               }
             }
           }
         },
         "capabilitiesSection": {
           "eyebrow": "Limites do hub e privacidade",
-          "title": "25 ferramentas somente leitura. 3 recursos. 3 prompts reutilizáveis.",
-          "description": "Every MCP tool on TrainingLoad.ai is strictly read-only with bounded date windows and pagination cursors. Use AI to read state, review workouts, and draft structured plan adjustments while keeping live plan edits and OAuth permissions inside your TrainingLoad.ai hub.",
+          "title": "23 ferramentas MCP v4. 6 recursos. 5 prompts. 11 escopos OAuth.",
+          "description": "Connections start read-only by default. When you opt into write scopes on the consent screen, external AI previews diffs first and applies changes only after explicit in-chat confirmation—strictly limited to EXTERNAL_AI workouts under symmetric workout origin ownership.",
           "stats": {
-            "toolsLabel": "Ferramentas leitura",
+            "toolsLabel": "Ferramentas MCP v4",
             "resourcesLabel": "Recursos",
-            "promptsLabel": "Prompts"
+            "promptsLabel": "Prompts",
+            "scopesLabel": "Escopos OAuth"
           },
-          "toolsLink": "Ver todas as 25 ferramentas, esquemas e escopos",
+          "toolsLink": "Ver todas as 23 ferramentas, esquemas e escopos OAuth",
           "groups": [
             [
-              "Current State",
-              "Training snapshot, load-based readiness signals, athlete profile, and daily CTL/ATL/TSB load series."
+              "Review & Load",
+              "Weekly training review, daily training snapshot, 28-day load projection, and commit-ordered incremental updates."
             ],
             [
-              "Progress",
-              "Period comparisons, multi-sport load breakdown, activity statistics, consistency, fitness trends, zones, and personal bests."
+              "Activities & Fitness",
+              "Activity search, lap/zone inspection, interval drift analysis, session comparisons, strength volume, fitness trends, and personal bests."
             ],
             [
-              "Execution",
-              "Activity list and detail, time-in-zone, lap/split summaries, training plan summaries, planned workouts, adherence, and competitions."
+              "Calendar & Confirmed Writes",
+              "Calendar reading, zero-write workout previews, plus confirmation-gated calendar, athlete memory, and delivery actions scoped to EXTERNAL_AI."
             ],
             [
-              "Connections",
-              "Third-party sync health status plus separately authorized daily wellness context under opt-in health:read."
+              "Profile, Health & Sync",
+              "Athlete profile thresholds, provider connection status, delivery receipts, static bridge guides, and opt-in health:read wellness summaries."
             ]
           ],
           "comparison": {
             "title": "Por que um hub supera colar FIT/CSV no chat toda semana",
-            "hubColumn": "Hub TrainingLoad.ai + MCP",
+            "hubColumn": "Hub TrainingLoad.ai + MCP v4",
             "manualColumn": "Uploads manuais de FIT / CSV",
             "rows": [
               {
                 "dimension": "Cross-client continuity",
-                "hub": "Sync once; switch freely between Gemini, Grok, Codex, Claude, and ChatGPT with one shared training history.",
+                "hub": "Sync once; switch freely between Gemini, Grok, Codex, Claude, and ChatGPT with one shared history and athlete memory.",
                 "manual": "Re-export and re-upload files every week; every new chat thread starts with amnesia."
               },
               {
-                "dimension": "Deterministic load math",
-                "hub": "CTL, ATL, TSB, zones, and adherence come directly from TrainingLoad.ai's engine—no LLM spreadsheet hallucinations.",
+                "dimension": "Deterministic load & previews",
+                "hub": "CTL, ATL, TSB, projections, and workout diffs come directly from TrainingLoad.ai's engine—no LLM math hallucinations.",
                 "manual": "Models guess TRIMP/TSS formulas from partial CSV rows and miscalculate rolling averages."
               },
               {
-                "dimension": "Granular revocable access",
-                "hub": "OAuth 2.1 PKCE scopes, opt-in health:read, and one-click revocation in Account settings.",
+                "dimension": "Origin ownership & 11 OAuth scopes",
+                "hub": "Read-only by default, opt-in write scopes, explicit in-chat confirmation, and symmetric TRAININGLOADAI / EXTERNAL_AI / THIRD_PARTY ownership.",
                 "manual": "Raw files permanently expose full GPS coordinates, home start points, and unredacted metadata."
               }
             ]
           },
           "privacy": {
-            "title": "Privacidade desde a construção",
-            "description": "Authorization is enforced when tools are listed and again on every tool call. Sensitive raw streams never leave the hub.",
+            "title": "Privacidade e gravação segura desde a construção",
+            "description": "All 11 OAuth scopes are checked when listing tools and again on every call. Ungranted health, memory, and write tools stay hidden.",
             "items": [
-              "Strictly read-only MCP surface—no hidden write, delete, or account-mutation path",
-              "Standard OAuth 2.1 (PKCE) with refresh-token rotation; zero API keys or watch passwords shared",
-              "health:read is excluded by default and requires separate incremental consent",
-              "Never exposes precise home GPS tracks, raw sensor streams, third-party credentials, or complete FIT files",
-              "Activity and workout notes are sanitized and treated as untrusted data to defend against prompt injection",
-              "Review recent client access or revoke any AI client in one click from TrainingLoad.ai Account settings"
+              "Read-only by default—sensitive (health:read, memory:read) and write (plan:propose, memory:propose, delivery:propose) scopes stay unchecked until enabled",
+              "Symmetric workout origin ownership: external AI can edit or deliver only EXTERNAL_AI workouts; TRAININGLOADAI and THIRD_PARTY workouts stay read-only",
+              "Direct writes require previewing exact diffs and targets in chat and receiving explicit user confirmation first",
+              "Standard OAuth 2.1 (PKCE) with refresh-token rotation—zero API keys or watch passwords ever shared",
+              "Never exposes precise home GPS tracks, raw sensor streams, third-party credentials, or complete FIT binaries",
+              "Activity and workout notes are sanitized as untrusted data against prompt injection, with one-click revocation in Account settings"
             ],
             "securityLink": "Ler arquitetura completa de segurança MCP"
           }
         },
         "faqSection": {
           "eyebrow": "Perguntas frequentes",
-          "title": "Tudo sobre o TrainingLoad.ai MCP",
+          "title": "Tudo sobre o TrainingLoad.ai MCP v4",
           "items": [
             {
               "question": "How is TrainingLoad.ai MCP different from a standalone Garmin MCP script?",
-              "answer": "A standalone GitHub garmin_mcp script usually requires running a local Python or Node server, handling MFA cookies, and handing over watch credentials. TrainingLoad.ai is a full endurance training hub: you sync your data once via official integrations or file imports, TrainingLoad.ai maintains your deterministic CTL/ATL/TSB load engine, zones, and plans, and any authorized AI client connects remotely to https://api.trainingload.ai/mcp via OAuth 2.1 without losing context when you switch clients."
+              "answer": "A standalone GitHub garmin_mcp script usually requires running a local Python or Node server, handling MFA cookies, and handing over watch credentials. TrainingLoad.ai is a full endurance training hub: you sync data once via official integrations or file imports, TrainingLoad.ai maintains your deterministic CTL/ATL/TSB engine, zones, plans, and workout origin ownership, and any authorized AI client connects remotely to https://api.trainingload.ai/mcp via OAuth 2.1."
             },
             {
               "question": "Which AI clients work with https://api.trainingload.ai/mcp?",
-              "answer": "TrainingLoad.ai MCP works with Gemini (App Connectors & Gemini CLI), Grok, Codex, DeepSeek Harness (DSH), WorkBuddy, Claude Desktop, Claude Code, ChatGPT, Cursor, VS Code, OpenCode, and any standards-compliant MCP client that supports remote Streamable HTTP and OAuth 2.1."
+              "answer": "TrainingLoad.ai MCP works with Gemini (App Connectors & Gemini CLI), Grok, Codex, DeepSeek Harness (DSH), WorkBuddy, Claude Desktop, Claude Code, ChatGPT, Cursor, VS Code, OpenCode, and any standards-compliant MCP client supporting remote Streamable HTTP and OAuth 2.1."
             },
             {
-              "question": "Can I connect my Garmin or COROS data to Gemini, Grok, or Codex?",
-              "answer": "Yes. Connect Garmin, COROS, Strava, Intervals.icu, or upload FIT/GPX/TCX files into your TrainingLoad.ai hub once. Then connect Gemini, Grok, Codex, or any other supported AI client to https://api.trainingload.ai/mcp so your AI can read your training state, review sessions, and draft structured plan adjustments while you manage live plans and permissions in TrainingLoad.ai."
+              "question": "Can my AI modify my training calendar or push workouts to my watch?",
+              "answer": "Only if you explicitly opt in. Connections are read-only by default with write scopes (plan:propose, memory:propose, delivery:propose) unchecked on the OAuth consent page. Even when enabled, MCP v4 requires previewing exact diffs and confirming in chat before calling apply_calendar_change, apply_memory_change, or apply_delivery—and symmetric workout origin ownership ensures external AI can only edit or deliver EXTERNAL_AI workouts while TRAININGLOADAI and THIRD_PARTY workouts remain read-only."
             },
             {
               "question": "Do I need to generate or paste an API key?",
-              "answer": "No. TrainingLoad.ai MCP uses OAuth 2.1 discovery with PKCE (S256) and resource-bound tokens. Your AI client opens the TrainingLoad.ai consent screen in your browser so you can review the client name and requested read-only scopes, and revoke access anytime from your account settings."
+              "answer": "No. TrainingLoad.ai MCP uses OAuth 2.1 automatic discovery with PKCE (S256) across 11 granular scopes. Your AI client opens the TrainingLoad.ai consent screen in your browser so you can choose Basic analysis, All read access, Full access, or individual switches, and revoke access anytime from your account settings."
             },
             {
               "question": "Does my AI get access to my sleep, HRV, or raw GPS location?",
-              "answer": "Not by default. Daily sleep, HRV, and recovery summaries require the separate opt-in health:read permission, which is excluded from the initial grant. In addition, MCP tools return privacy-reduced training summaries and never expose precise GPS tracks, home start locations, raw sensor streams, third-party credentials, or complete FIT files."
+              "answer": "Not by default. Daily sleep, HRV, and recovery summaries require the separate opt-in health:read scope, and athlete memory requires memory:read—both stay unchecked on initial consent. In addition, MCP tools return privacy-reduced training summaries and never expose precise GPS tracks, home start locations, raw sensor streams, third-party credentials, or complete FIT files."
             },
             {
               "question": "Why use TrainingLoad.ai as a training hub instead of uploading FIT/CSV files into chat every week?",
-              "answer": "Uploading raw files into chat breaks multi-week continuity, exposes precise GPS data, and forces an LLM to approximate rolling fitness and fatigue math. TrainingLoad.ai computes deterministic CTL/ATL/TSB curves, zone distributions, and plan adherence continuously in one hub—and lets every AI client you use inspect the exact same verified numbers through 25 bounded read-only tools."
+              "answer": "Uploading raw files into chat breaks multi-week continuity, exposes precise GPS data, and forces an LLM to approximate rolling fitness and fatigue math. TrainingLoad.ai computes deterministic CTL/ATL/TSB curves, load projections, and interval analyses continuously in one hub—and lets every AI client inspect the same verified numbers through 23 scope-gated MCP v4 tools."
             }
           ]
         },
         "closingSection": {
-          "title": "Conecte seu hub uma vez. Use em qualquer cliente de IA que preferir.",
-          "description": "Sync Garmin, COROS, Strava, Intervals.icu, or FIT files into TrainingLoad.ai, then authorize Gemini, Grok, Codex, Claude, ChatGPT, DSH, or WorkBuddy through one read-only OAuth MCP endpoint.",
+          "title": "Conecte seu hub uma vez. Use em cada cliente de IA.",
+          "description": "Sincronize Garmin, COROS, Strava, Intervals.icu ou FIT no TrainingLoad.ai e autorize 23 ferramentas MCP v4 em qualquer cliente de IA.",
           "primaryCta": "Conectar MCP",
           "secondaryCta": "Explorar documentação",
           "clusterHeading": "Continue explorando guias MCP e ferramentas de endurance",
           "clusterLinks": {
             "connect": {
               "label": "Connect an AI Client",
-              "description": "Full OAuth setup checklists and acceptance checks."
+              "description": "OAuth 2.1 setup steps, 11 scopes, and acceptance checks."
             },
             "tools": {
-              "label": "25 Read-Only MCP Tools",
-              "description": "Schemas, bounds, and OAuth scopes for every tool."
+              "label": "23 ferramentas MCP v4",
+              "description": "Esquemas completos, propriedade por origem e escopos OAuth."
             },
             "useCases": {
               "label": "MCP Prompt Recipes",
-              "description": "Verified endurance analysis workflows and tool paths."
+              "description": "Verified endurance workflows and tool paths."
             },
             "coachComparison": {
               "label": "ChatGPT & Claude vs TrainingLoad.ai",

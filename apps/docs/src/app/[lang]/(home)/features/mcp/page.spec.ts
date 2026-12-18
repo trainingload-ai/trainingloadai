@@ -7,10 +7,11 @@ import {
   MCP_CLUSTER_LINKS,
   MCP_DATA_SOURCES,
   MCP_ENDPOINT_URL,
+  MCP_HERO_DEMO_TOOL_CHAINS,
   MCP_PROMPT_CARDS,
   MCP_VERIFIED_TOOL_NAMES,
+  MCP_WRITE_TOOL_NAMES,
 } from "@/lib/mcp-landing";
-import { getMcpTerminalCopy } from "../../_components/mcp-terminal-copy";
 
 const DOCS_ROOT = process.cwd();
 const MESSAGES_DIR = path.resolve(DOCS_ROOT, "../../packages/messages/docs");
@@ -74,8 +75,8 @@ function routeExistsInDocs(href: string, locale = "en"): boolean {
   return fs.existsSync(pagePath);
 }
 
-describe("features/mcp landing data & SEO contract", () => {
-  it("matches the live origin/main MCP tool inventory in content/docs/en/mcp/tools.mdx", () => {
+describe("features/mcp landing data & MCP v4 SEO contract", () => {
+  it("matches the live origin/main MCP v4 tool inventory in content/docs/en/mcp/tools.mdx", () => {
     const toolsMdx = fs.readFileSync(
       path.join(DOCS_ROOT, "content/docs/en/mcp/tools.mdx"),
       "utf8",
@@ -86,9 +87,10 @@ describe("features/mcp landing data & SEO contract", () => {
     expect(headingTools).toHaveLength(MCP_CAPABILITY_COUNTS.tools);
     expect([...MCP_VERIFIED_TOOL_NAMES]).toEqual(headingTools);
     expect(MCP_CAPABILITY_COUNTS).toEqual({
-      tools: 25,
-      resources: 3,
-      prompts: 3,
+      tools: 23,
+      resources: 6,
+      prompts: 5,
+      scopes: 11,
     });
   });
 
@@ -125,9 +127,13 @@ describe("features/mcp landing data & SEO contract", () => {
     }
   });
 
-  it("only references verified registered tool names across prompts and hero demo scenarios", () => {
+  it("only references verified MCP v4 tool names across prompts, write list, and hero demo scenarios", () => {
     const toolSet = new Set<string>(MCP_VERIFIED_TOOL_NAMES);
     expect(MCP_PROMPT_CARDS).toHaveLength(6);
+
+    for (const tool of MCP_WRITE_TOOL_NAMES) {
+      expect(toolSet.has(tool)).toBe(true);
+    }
 
     for (const card of MCP_PROMPT_CARDS) {
       expect(card.tools.length).toBeGreaterThan(0);
@@ -142,9 +148,17 @@ describe("features/mcp landing data & SEO contract", () => {
     expect(healthCard?.optInScope).toBe("health:read");
     expect(healthCard?.tools).toContain("get_health_summary");
 
-    const demoCopy = getMcpTerminalCopy("en");
-    for (const scenario of demoCopy.scenarios) {
-      for (const [toolName] of scenario.calls) {
+    const planCard = MCP_PROMPT_CARDS.find(
+      (card) => card.id === "planAdherence",
+    );
+    expect(planCard?.optInScope).toBe("plan:propose");
+    expect(planCard?.tools).toContain("preview_workouts");
+    expect(planCard?.tools).toContain("apply_calendar_change");
+
+    expect(MCP_HERO_DEMO_TOOL_CHAINS).toHaveLength(3);
+    for (const chain of MCP_HERO_DEMO_TOOL_CHAINS) {
+      expect(chain).toHaveLength(3);
+      for (const toolName of chain) {
         expect(toolSet.has(toolName)).toBe(true);
       }
     }
@@ -186,7 +200,7 @@ describe("features/mcp landing data & SEO contract", () => {
     }
   });
 
-  it("maintains complete 10-locale message parity and EN SEO length bounds", () => {
+  it("maintains 10-locale message parity, EN SEO bounds, and zero stale v3 read-only/25-tool claims", () => {
     const enJson = JSON.parse(
       fs.readFileSync(path.join(MESSAGES_DIR, "en.json"), "utf8"),
     );
@@ -201,6 +215,15 @@ describe("features/mcp landing data & SEO contract", () => {
     );
     expect(enLanding.faqSection.items).toHaveLength(6);
 
+    const stalePatterns = [
+      /\b25\b.*(?:tool|outil|strument|werkzeug|herramienta|ferramenta|도구|ツール|工具)/i,
+      /\b24\b.*(?:tool|outil|strument|werkzeug|herramienta|ferramenta|도구|ツール|工具)/i,
+      /strictly read-only/i,
+      /no hidden write/i,
+      /严格只读|嚴格唯讀|厳格な読み取り専用|只读 OAuth MCP 端点/,
+      /\bget_training_snapshot\b|\bcompare_training_periods\b|\blist_planned_workouts\b/,
+    ];
+
     for (const locale of ALL_LOCALES) {
       const localeJson = JSON.parse(
         fs.readFileSync(path.join(MESSAGES_DIR, `${locale}.json`), "utf8"),
@@ -210,11 +233,16 @@ describe("features/mcp landing data & SEO contract", () => {
       expect(collectLeafPaths(landing).sort()).toEqual(referencePaths);
       for (const text of readLeafStrings(landing)) {
         expect(text.trim().length).toBeGreaterThan(0);
+        for (const pattern of stalePatterns) {
+          expect(text, `Stale MCP v3 claim in ${locale}: ${text}`).not.toMatch(
+            pattern,
+          );
+        }
       }
     }
   });
 
-  it("renders unique H1, JSON-LD (FAQPage + WebApplication), and zero native <select> elements", () => {
+  it("renders unique H1, JSON-LD, animated macOS terminal hero, compact bottom CTA, and zero <select>", () => {
     const pageSource = fs.readFileSync(
       path.join(DOCS_ROOT, "src/app/[lang]/(home)/features/mcp/page.tsx"),
       "utf8",
@@ -224,7 +252,17 @@ describe("features/mcp landing data & SEO contract", () => {
     expect(pageSource).toContain("schemaGraph");
     expect(pageSource).toContain("webApplicationSchema");
     expect(pageSource).toContain("faqPageSchema");
+    expect(pageSource).toContain("mcp-closing-copy-button");
+    expect(pageSource).toContain("mcp-cluster-links");
     expect(pageSource).not.toMatch(/<select\b/);
+
+    const heroDemoSource = fs.readFileSync(
+      path.join(DOCS_ROOT, "src/components/mcp/McpHeroDemo.tsx"),
+      "utf8",
+    );
+    expect(heroDemoSource).toContain("ProductBrowserChrome");
+    expect(heroDemoSource).toContain("terminalTypedPrompt");
+    expect(heroDemoSource).toContain("terminalCursor");
 
     const mcpComponentsDir = path.join(DOCS_ROOT, "src/components/mcp");
     for (const file of fs.readdirSync(mcpComponentsDir)) {
