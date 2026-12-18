@@ -10581,7 +10581,9 @@
           "Ändert die KI meinen Kalender ohne meine Zustimmung?",
           "Nein. Die KI kann eine Anpassung vorbereiten und begründen, aber du bestätigst sie, bevor sich im Kalender etwas ändert."
         ]
-      ]
+      ],
+      "compareTableToggle": "Alle 12 Pläne in der Übersichtstabelle vergleichen",
+      "otherSportsJump": "Rad · Tri · Schwimmen"
     },
     "labels": {
       "home": "Startseite",

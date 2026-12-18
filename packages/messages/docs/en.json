@@ -10425,7 +10425,9 @@
           "Will AI change my calendar without permission?",
           "No. AI can prepare an adjustment and explain why, but you confirm it before the calendar changes."
         ]
-      ]
+      ],
+      "compareTableToggle": "Compare all 12 plans in a quick table",
+      "otherSportsJump": "Cycling / Tri / Swim"
     },
     "labels": {
       "home": "Home",

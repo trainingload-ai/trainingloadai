@@ -10582,7 +10582,9 @@
           "A IA vai alterar meu calendário sem permissão?",
           "Não. A IA pode preparar um ajuste e explicar o motivo, mas você confirma antes de qualquer alteração no calendário."
         ]
-      ]
+      ],
+      "compareTableToggle": "Comparar os 12 planos em uma tabela rápida",
+      "otherSportsJump": "Ciclismo · Tri · Natação"
     },
     "labels": {
       "home": "Início",
