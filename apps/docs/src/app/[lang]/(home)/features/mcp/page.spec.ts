@@ -295,6 +295,7 @@ describe("features/mcp landing data & MCP v4 SEO contract", () => {
     expect(hubDiagramSource).toContain("MCP_DIAGRAM_CLIENTS");
     expect(hubDiagramSource).toContain("MCP_SELECT_CLIENT_EVENT");
     expect(hubDiagramSource).toContain("TrainingLoadBrandMark");
+    expect(hubDiagramSource).toContain('src="/LOGO.png"');
     expect(hubDiagramSource).toContain("McpSourceBrandIcon");
     expect(hubDiagramSource).toContain("McpClientBrandBadge");
 

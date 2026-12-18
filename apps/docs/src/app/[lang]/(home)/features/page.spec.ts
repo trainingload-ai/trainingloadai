@@ -102,6 +102,15 @@ describe("/[lang]/features overview page contract", () => {
       expect(features.page.faq.items).toHaveLength(5);
     }
 
+    for (const locale of ["zh", "zh-hant"] as const) {
+      const features = loadFeaturesMessages(locale);
+      const serialized = JSON.stringify(features);
+      expect(
+        serialized,
+        `${locale} features copy must not contain 中枢 or 中樞`,
+      ).not.toMatch(/中枢|中樞/);
+    }
+
     const pageSource = fs.readFileSync(PAGE_SOURCE_PATH, "utf8");
     expect(pageSource).not.toMatch(versionLeakPattern);
   });
@@ -131,13 +140,13 @@ describe("/[lang]/features overview page contract", () => {
         pushLabel: /Bidirectional Activity Sync/i,
       },
       zh: {
-        title: "TrainingLoad.ai 功能总览｜训练计划、负荷恢复、AI 教练与 MCP 中枢",
-        h1: "把计划、负荷、恢复与 AI 放进同一个耐力训练中枢",
+        title: "TrainingLoad.ai 功能总览｜训练计划、负荷恢复、AI 教练与 MCP",
+        h1: "把计划、负荷、恢复与 AI 放进同一个训练工作台",
         pushLabel: /双向活动同步/,
       },
       "zh-hant": {
-        title: "TrainingLoad.ai 功能總覽｜訓練計畫、負荷恢復、AI 教練與 MCP 中樞",
-        h1: "把計畫、負荷、恢復與 AI 放進同一個耐力訓練中樞",
+        title: "TrainingLoad.ai 功能總覽｜訓練計畫、負荷恢復、AI 教練與 MCP",
+        h1: "把計畫、負荷、恢復與 AI 放進同一個訓練工作台",
         pushLabel: /雙向活動同步/,
       },
       ja: {

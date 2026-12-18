@@ -8,7 +8,6 @@ import {
   Brain,
   Check,
   ExternalLink,
-  HeartPulse,
   Monitor,
   Plus,
   Server,
@@ -63,6 +62,7 @@ import {
   FeaturesAiClientGlyph,
   FeaturesPlatformBrandIcon,
 } from "@/components/features/FeaturesBrandIcons";
+import { FeaturesLoadRecoveryShowcase } from "@/components/features/FeaturesLoadRecoveryShowcase";
 import styles from "@/components/features/features-overview.module.css";
 
 function getSiteUrl() {
@@ -237,14 +237,6 @@ const AI_COACH_PILLAR_ICON: Record<FeaturesAiCoachPillarId, typeof Sparkles> = {
   confirmableEdits: ShieldCheck,
   controllableMemory: Brain,
 };
-
-const SLEEP_STAGE_BAR_COLORS = [
-  "var(--visual-sleep-deep)",
-  "var(--visual-sleep-core)",
-  "var(--visual-sleep-rem)",
-] as const;
-
-const SLEEP_STAGE_BAR_WIDTHS = ["21%", "54%", "25%"] as const;
 
 function HeroContourBackdrop() {
   return (
@@ -527,10 +519,10 @@ export default async function FeaturesPage({
               </div>
             </div>
 
-            {/* Right Focal Visual: Clean 5-row rolling week + Tailark Mist Logo Dock */}
+            {/* Right Focal Visual: Clean single-layer 5-row rolling week + Brand Logo Dock */}
             <div className="min-w-0">
-              <div className={`${styles.tonalTile} p-6 sm:p-7`}>
-                <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className={`${styles.tonalTile} p-5`}>
+                <div className="flex flex-wrap items-center justify-between gap-2 pb-3">
                   <span className="text-xs font-semibold text-foreground">
                     {copy.planningPush.previewHeader}
                   </span>
@@ -539,11 +531,11 @@ export default async function FeaturesPage({
                   </span>
                 </div>
 
-                <ul className="mt-4 space-y-2.5">
+                <ul className="divide-y divide-divider border-t border-divider">
                   {copy.planningPush.previewDays.map((item) => (
                     <li
                       key={`${item.day}-${item.title}`}
-                      className="flex flex-col gap-1 rounded-control bg-background px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:gap-3 dark:bg-card"
+                      className="flex flex-col gap-1 py-3 first:pt-3 last:pb-0.5 sm:flex-row sm:items-center sm:justify-between sm:gap-3"
                     >
                       <div className="flex min-w-0 items-center gap-3">
                         <span className="w-9 shrink-0 font-mono text-xs font-semibold text-muted-foreground tabular-nums">
@@ -596,233 +588,14 @@ export default async function FeaturesPage({
         </div>
       </section>
 
-      {/* Band 2: Tailark Quartz Visual-80% Bento Cards — PMC Load Curve & 24/7 Recovery */}
+      {/* Band 2: Client-Authentic Single-Layer Borderless PMC & 24/7 Recovery Cards */}
       <section id="load-recovery" className={styles.section}>
         <div className={styles.shell}>
           <div className="mx-auto max-w-2xl text-center">
             <h2 className={styles.sectionTitle}>{copy.loadRecovery.title}</h2>
           </div>
 
-          <div className="mt-10 grid gap-6 md:mt-14 lg:grid-cols-2 lg:gap-8">
-            {/* Left Visual-80% Bento Card: Mini PMC SVG Curve + Big Metric Strip */}
-            <article
-              className={`${styles.tonalTile} flex min-w-0 flex-col justify-between p-7 sm:p-8`}
-            >
-              <div>
-                <div className="flex flex-wrap items-center justify-between gap-3">
-                  <div className="grid grid-cols-3 gap-6">
-                    {copy.loadRecovery.loadCard.metrics.map((metric) => (
-                      <div key={metric.label} className="min-w-0">
-                        <div className="text-[11px] font-medium text-muted-foreground">
-                          {metric.label}
-                        </div>
-                        <div className="mt-1 flex items-baseline gap-1.5">
-                          <span className="font-display text-2xl font-bold tracking-tight text-foreground tabular-nums sm:text-3xl">
-                            {metric.value}
-                          </span>
-                          <span className="font-mono text-[11px] font-semibold text-brand-text tabular-nums">
-                            {metric.delta}
-                          </span>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-
-                  <div
-                    aria-label={copy.loadRecovery.loadCard.viewsLabel}
-                    className="inline-flex items-center gap-1 rounded-control bg-background p-0.5 dark:bg-card"
-                  >
-                    {copy.loadRecovery.loadCard.views.map(
-                      (windowLabel, idx) => (
-                        <span
-                          key={windowLabel}
-                          className={`rounded-compact px-2 py-0.5 font-mono text-xs font-semibold tabular-nums ${
-                            idx === 2
-                              ? "bg-foreground text-background"
-                              : "text-muted-foreground"
-                          }`}
-                        >
-                          {windowLabel}
-                        </span>
-                      ),
-                    )}
-                  </div>
-                </div>
-
-                {/* Clean Vector PMC Fitness / Fatigue / Form Mini-Chart (80% visual focus) */}
-                <div
-                  aria-hidden="true"
-                  className="mt-6 rounded-card bg-background px-4 pt-5 pb-3 dark:bg-card"
-                >
-                  <svg
-                    viewBox="0 0 420 112"
-                    className="h-28 w-full overflow-visible"
-                    fill="none"
-                  >
-                    <line
-                      x1="0"
-                      y1="28"
-                      x2="420"
-                      y2="28"
-                      stroke="var(--divider)"
-                      strokeWidth="1"
-                      strokeDasharray="3 4"
-                    />
-                    <line
-                      x1="0"
-                      y1="62"
-                      x2="420"
-                      y2="62"
-                      stroke="var(--divider)"
-                      strokeWidth="1"
-                      strokeDasharray="3 4"
-                    />
-                    <line
-                      x1="0"
-                      y1="96"
-                      x2="420"
-                      y2="96"
-                      stroke="var(--divider)"
-                      strokeWidth="1"
-                    />
-                    {/* Form / TSB subtle band */}
-                    <path
-                      d="M0 84 C 65 80, 120 88, 185 76 C 250 64, 325 78, 420 66"
-                      stroke="var(--muted-foreground)"
-                      strokeOpacity="0.45"
-                      strokeWidth="1.5"
-                      strokeLinecap="round"
-                    />
-                    {/* Fatigue / ATL line */}
-                    <path
-                      d="M0 74 C 55 58, 110 42, 175 50 C 245 58, 315 24, 420 34"
-                      stroke="var(--foreground)"
-                      strokeOpacity="0.55"
-                      strokeWidth="2"
-                      strokeLinecap="round"
-                    />
-                    {/* Fitness / CTL primary rising curve */}
-                    <path
-                      d="M0 88 C 70 80, 140 66, 210 56 C 285 45, 355 32, 420 20"
-                      stroke="var(--brand)"
-                      strokeWidth="2.5"
-                      strokeLinecap="round"
-                    />
-                    <circle cx="420" cy="20" r="4" fill="var(--brand)" />
-                  </svg>
-                </div>
-              </div>
-
-              <div className="mt-7">
-                <h3 className="inline-flex items-center gap-2 font-display text-lg font-bold tracking-[-0.015em] text-foreground">
-                  <Activity
-                    className="size-4 shrink-0 text-brand-text"
-                    aria-hidden="true"
-                  />
-                  <span>{copy.loadRecovery.loadCard.eyebrow}</span>
-                </h3>
-                <p className="mt-1.5 text-sm leading-relaxed text-pretty text-muted-foreground">
-                  {copy.loadRecovery.loadCard.title}
-                </p>
-              </div>
-            </article>
-
-            {/* Right Visual-80% Bento Card: Sleep Stage Visual + 2x2 Recovery Tiles */}
-            <article
-              className={`${styles.tonalTile} flex min-w-0 flex-col justify-between p-7 sm:p-8`}
-            >
-              <div className="space-y-4">
-                <div className="rounded-card bg-background p-5 dark:bg-card">
-                  <div className="flex items-baseline justify-between gap-2">
-                    <span className="text-xs font-medium text-muted-foreground">
-                      {copy.loadRecovery.recoveryCard.sleepLabel}
-                    </span>
-                    <span className="font-display text-2xl font-bold text-foreground tabular-nums">
-                      {copy.loadRecovery.recoveryCard.sleepValue}
-                    </span>
-                  </div>
-
-                  <div
-                    aria-hidden="true"
-                    className="mt-3.5 flex h-3 w-full overflow-hidden rounded-full bg-track"
-                  >
-                    {copy.loadRecovery.recoveryCard.sleepStages.map(
-                      (stage, index) => (
-                        <span
-                          key={stage.label}
-                          style={{
-                            width: SLEEP_STAGE_BAR_WIDTHS[index] ?? "33%",
-                            backgroundColor:
-                              SLEEP_STAGE_BAR_COLORS[index] ??
-                              "var(--visual-sleep-core)",
-                          }}
-                        />
-                      ),
-                    )}
-                  </div>
-
-                  <div className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-xs">
-                    {copy.loadRecovery.recoveryCard.sleepStages.map(
-                      (stage, index) => (
-                        <span
-                          key={stage.label}
-                          className="inline-flex items-center gap-1.5 text-muted-foreground tabular-nums"
-                        >
-                          <span
-                            aria-hidden="true"
-                            className="size-2 rounded-full"
-                            style={{
-                              backgroundColor:
-                                SLEEP_STAGE_BAR_COLORS[index] ??
-                                "var(--visual-sleep-core)",
-                            }}
-                          />
-                          <span>{stage.label}</span>
-                          <span className="font-semibold text-foreground">
-                            {stage.value}
-                          </span>
-                        </span>
-                      ),
-                    )}
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-2 gap-3">
-                  {copy.loadRecovery.recoveryCard.signals.map((signal) => (
-                    <div
-                      key={signal.label}
-                      className="rounded-control bg-background px-4 py-3 dark:bg-card"
-                    >
-                      <div className="text-[11px] font-medium text-muted-foreground">
-                        {signal.label}
-                      </div>
-                      <div className="mt-1 flex items-baseline justify-between gap-2">
-                        <span className="whitespace-nowrap font-display text-base font-bold text-foreground tabular-nums">
-                          {signal.value}
-                        </span>
-                        <span className="shrink-0 text-[11px] font-semibold text-brand-text">
-                          {signal.status}
-                        </span>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-
-              <div className="mt-7">
-                <h3 className="inline-flex items-center gap-2 font-display text-lg font-bold tracking-[-0.015em] text-foreground">
-                  <HeartPulse
-                    className="size-4 shrink-0 text-brand-text"
-                    aria-hidden="true"
-                  />
-                  <span>{copy.loadRecovery.recoveryCard.eyebrow}</span>
-                </h3>
-                <p className="mt-1.5 text-sm leading-relaxed text-pretty text-muted-foreground">
-                  {copy.loadRecovery.recoveryCard.title}
-                </p>
-              </div>
-            </article>
-          </div>
+          <FeaturesLoadRecoveryShowcase copy={copy.loadRecovery} />
         </div>
       </section>
 
@@ -850,45 +623,35 @@ export default async function FeaturesPage({
               </div>
             </div>
 
-            {/* affectUI 85% Miniature Agent Task Queue & Confirmation Gate Stage */}
-            <div className={`${styles.tonalTile} p-6 sm:p-8`}>
-              <div className="flex flex-col items-center justify-center gap-4 rounded-card bg-background/85 px-5 py-7 dark:bg-card/85">
-                {/* Agent Island status pill */}
-                <div className="inline-flex items-center gap-2 rounded-badge bg-foreground px-3.5 py-1.5 font-mono text-[11px] font-medium text-background">
-                  <ShieldCheck
-                    className="size-3.5 shrink-0 text-brand"
-                    aria-hidden="true"
-                  />
-                  <span>{copy.aiMcp.guardrailsCard.confirmPreviewBadge}</span>
-                </div>
+            {/* Single-layer Confirmation Gate Card (0 nested gray boxes) */}
+            <div className={`${styles.tonalTile} p-5`}>
+              <div className="inline-flex items-center gap-2 rounded-badge bg-foreground px-3 py-1 font-mono text-[11px] font-medium text-background">
+                <ShieldCheck
+                  className="size-3.5 shrink-0 text-brand"
+                  aria-hidden="true"
+                />
+                <span>{copy.aiMcp.guardrailsCard.confirmPreviewBadge}</span>
+              </div>
 
-                {/* Stacked Confirmation Queue Card */}
-                <div className="relative w-full max-w-md pt-2">
-                  <div
-                    aria-hidden="true"
-                    className="mx-4 h-3 rounded-t-card bg-surface/80"
-                  />
-                  <div className="rounded-card bg-surface p-5">
-                    <div className="font-display text-base font-bold tracking-[-0.015em] text-foreground">
-                      {copy.aiMcp.guardrailsCard.confirmPreviewTitle}
-                    </div>
-                    <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
-                      <span className="text-xs text-muted-foreground">
-                        {copy.aiMcp.guardrailsCard.confirmPreviewMeta}
-                      </span>
-                      <span className="inline-flex items-center gap-1.5 rounded-control bg-foreground px-3.5 py-1.5 text-xs font-semibold text-background">
-                        <Check
-                          className="size-3.5 shrink-0"
-                          aria-hidden="true"
-                        />
-                        {copy.aiMcp.guardrailsCard.confirmPreviewAction}
-                      </span>
-                    </div>
-                  </div>
+              <div className="mt-4 border-l-2 border-brand pl-4">
+                <div className="font-display text-base font-bold tracking-[-0.015em] text-foreground">
+                  {copy.aiMcp.guardrailsCard.confirmPreviewTitle}
+                </div>
+                <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
+                  <span className="text-xs text-muted-foreground">
+                    {copy.aiMcp.guardrailsCard.confirmPreviewMeta}
+                  </span>
+                  <span className="inline-flex items-center gap-1.5 rounded-control bg-foreground px-3.5 py-1.5 text-xs font-semibold text-background">
+                    <Check
+                      className="size-3.5 shrink-0"
+                      aria-hidden="true"
+                    />
+                    {copy.aiMcp.guardrailsCard.confirmPreviewAction}
+                  </span>
                 </div>
               </div>
 
-              <div className="mt-5 flex flex-wrap items-baseline justify-between gap-2">
+              <div className="mt-5 flex flex-wrap items-baseline justify-between gap-2 border-t border-divider pt-4">
                 <h3 className="font-display text-base font-bold tracking-[-0.015em] text-foreground">
                   {copy.aiMcp.guardrailsCard.title}
                 </h3>

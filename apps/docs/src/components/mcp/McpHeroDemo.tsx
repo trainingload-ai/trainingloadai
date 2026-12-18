@@ -135,7 +135,7 @@ export function McpHeroDemo({
         data-mcp-scenario={scenarioIndex + 1}
         data-mcp-stage={visualStage}
         data-testid="mcp-hero-demo"
-        className="overflow-hidden rounded-control border border-white/15 bg-neutral-950 text-white shadow-2xl shadow-black/40"
+        className="overflow-hidden rounded-control border-0 bg-neutral-950 text-white shadow-2xl shadow-black/40"
       >
         <ProductBrowserChrome
           address="trainingload.ai/mcp"

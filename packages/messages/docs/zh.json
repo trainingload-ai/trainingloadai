@@ -3690,7 +3690,7 @@
       "landing": {
         "metadata": {
           "title": "运动耐力 MCP 服务器：连接 Garmin、Gemini、Grok 与 Codex | TrainingLoad.ai",
-          "description": "以 TrainingLoad.ai 为耐力训练中枢：一次同步 Garmin、COROS 与 Strava 数据，统一管理负荷与计划，通过一个 OAuth MCP 地址连接 Gemini、Grok、Codex、Claude 与 ChatGPT。",
+          "description": "以 TrainingLoad.ai 统一管理你的耐力训练：一次同步 Garmin、COROS 与 Strava 数据，持续计算负荷与计划，通过一个 OAuth MCP 地址连接 Gemini、Grok、Codex、Claude 与 ChatGPT。",
           "keywords": [
             "健身 MCP 服务器",
             "Garmin MCP",
@@ -3698,7 +3698,7 @@
             "Grok MCP",
             "Codex MCP",
             "Claude Code MCP",
-            "耐力训练中枢",
+            "耐力训练平台",
             "TrainingLoad.ai MCP"
           ],
           "featureList": [
@@ -3716,9 +3716,9 @@
           }
         },
         "hero": {
-          "eyebrow": "耐力训练中枢 · MCP 服务器",
-          "h1": "耐力训练 MCP 服务器：一个中枢，连接你常用的所有 AI 客户端",
-          "subtitle": "将 Garmin、COROS、Strava 或 FIT 文件同步一次到 TrainingLoad.ai——由中枢统一计算负荷、管理训练计划与 11 项细粒度 OAuth 权限——再通过一个 MCP 地址安全连接 Gemini、Grok、Codex、Claude、ChatGPT、DSH 与 WorkBuddy。",
+          "eyebrow": "TrainingLoad.ai · MCP 服务器",
+          "h1": "耐力训练 MCP 服务器：连接你常用的所有 AI 客户端",
+          "subtitle": "将 Garmin、COROS、Strava 或 FIT 文件同步一次到 TrainingLoad.ai——由 TrainingLoad.ai 统一计算负荷、管理训练计划与 11 项细粒度 OAuth 权限——再通过一个 MCP 地址安全连接 Gemini、Grok、Codex、Claude、ChatGPT、DSH 与 WorkBuddy。",
           "primaryCta": "连接你的账户",
           "secondaryCta": "选择你的 AI 客户端",
           "endpointBar": {
@@ -3768,10 +3768,10 @@
             ]
           },
           "architecture": {
-            "ariaLabel": "TrainingLoad.ai 耐力训练中枢汇聚架构图",
+            "ariaLabel": "TrainingLoad.ai 运动数据与 AI 客户端汇聚架构图",
             "sourcesHeading": "你的运动数据",
             "clientsHeading": "你的 AI 客户端",
-            "hubTitle": "TrainingLoad.ai 中枢",
+            "hubTitle": "TrainingLoad.ai",
             "hubSubtitle": "统一管理负荷、训练计划、区间与 11 项 OAuth 权限",
             "fitFilesLabel": "FIT / GPX / TCX",
             "anyMcpLabel": "任意 MCP 客户端",
@@ -3801,7 +3801,7 @@
             "fullGuideLink": "查看该客户端完整文档",
             "clients": {
               "gemini": {
-                "summary": "通过 Streamable HTTP 与 OAuth 2.1 将 TrainingLoad.ai 训练中枢接入 Gemini App Connectors 或 Gemini CLI。",
+                "summary": "通过 Streamable HTTP 与 OAuth 2.1 将 TrainingLoad.ai 接入 Gemini App Connectors 或 Gemini CLI。",
                 "steps": [
                   "在 Gemini 工作区打开 Connectors / 自定义 MCP 服务器设置。",
                   "新建远程 MCP 服务器，名称填 TrainingLoad.ai，URL 填 https://api.trainingload.ai/mcp。",
@@ -3833,7 +3833,7 @@
                 }
               },
               "grok": {
-                "summary": "通过 Grok Custom Connectors 接入 TrainingLoad.ai，让 Grok 直接读取你在中枢同步好的 Garmin、COROS 与 Strava 训练负荷。",
+                "summary": "通过 Grok Custom Connectors 接入 TrainingLoad.ai，让 Grok 直接读取你已同步好的 Garmin、COROS 与 Strava 训练负荷。",
                 "steps": [
                   "打开 grok.com → Connectors → Add Custom MCP Server。",
                   "粘贴地址 https://api.trainingload.ai/mcp 并完成 TrainingLoad.ai OAuth 2.1 登录授权。",
@@ -3842,7 +3842,7 @@
                 "firstPrompt": "使用 TrainingLoad.ai 对比我最近 7 天与前 7 天的训练负荷，并指出是哪几次训练导致了主要变化。"
               },
               "codex": {
-                "summary": "通过 Codex CLI 或 ~/.codex/config.toml 连接 TrainingLoad.ai 训练中枢，在终端中直接分析负荷曲线与计划执行度。",
+                "summary": "通过 Codex CLI 或 ~/.codex/config.toml 连接 TrainingLoad.ai，在终端中直接分析负荷曲线与计划执行度。",
                 "steps": [
                   "先执行 codex mcp list 检查已有配置，再运行 codex mcp add trainingloadai --url https://api.trainingload.ai/mcp（或写入 ~/.codex/config.toml 的 [mcp_servers.trainingloadai]）。",
                   "添加地址后会自动发起 OAuth 发现与授权；仅当未自动登录或需要变更权限时，再执行 codex mcp login trainingloadai。",
@@ -3952,7 +3952,7 @@
           }
         },
         "sourcesSection": {
-          "eyebrow": "所有训练数据，收口于一个中枢",
+          "eyebrow": "所有训练数据，统一收口管理",
           "title": "手表和平台同步一次，绝不向 AI 暴露设备密码",
           "description": "TrainingLoad.ai 统一汇聚多平台训练记录、计算确定性 CTL/ATL/TSB 曲线并维护课表来源归属，再按 OAuth 授权范围将 MCP 工具安全提供给你认可的任意 AI 客户端。",
           "toolLabels": {
@@ -3966,7 +3966,7 @@
             "garmin": {
               "name": "Garmin",
               "methodBadge": "云端 OAuth",
-              "hubRoleLabel": "中枢替你做什么",
+              "hubRoleLabel": "TrainingLoad.ai 替你做什么",
               "hubRole": "自动同步活动与健康，支持国际区 7 天课表直推。",
               "aiAskLabel": "你的 AI 能问什么",
               "aiAsk": "在任意 AI 中追问负荷与区间，无需脚本或密码。",
@@ -3975,7 +3975,7 @@
             "coros": {
               "name": "COROS",
               "methodBadge": "云端 OAuth",
-              "hubRoleLabel": "中枢替你做什么",
+              "hubRoleLabel": "TrainingLoad.ai 替你做什么",
               "hubRole": "云端同步活动并推表，自托管可通过 FIT 桥接。",
               "aiAskLabel": "你的 AI 能问什么",
               "aiAsk": "免手工导表，直接复盘赛前状态与有氧效率。",
@@ -3984,7 +3984,7 @@
             "strava": {
               "name": "Strava",
               "methodBadge": "云端 OAuth",
-              "hubRoleLabel": "中枢替你做什么",
+              "hubRoleLabel": "TrainingLoad.ai 替你做什么",
               "hubRole": "自动同步跑骑游记录，汇总进统一负荷时间轴。",
               "aiAskLabel": "你的 AI 能问什么",
               "aiAsk": "跨项目对比周期训练量，无需复制 CSV。",
@@ -3993,7 +3993,7 @@
             "intervals": {
               "name": "Intervals.icu",
               "methodBadge": "OAuth / API Key",
-              "hubRoleLabel": "中枢替你做什么",
+              "hubRoleLabel": "TrainingLoad.ai 替你做什么",
               "hubRole": "云端与自托管均支持活动、健康与课表双向互通。",
               "aiAskLabel": "你的 AI 能问什么",
               "aiAsk": "在 Codex 或 Cursor 中核查周负荷与同步状态。",
@@ -4002,7 +4002,7 @@
             "files": {
               "name": ".FIT / .GPX / .TCX 文件",
               "methodBadge": "直接上传",
-              "hubRoleLabel": "中枢替你做什么",
+              "hubRoleLabel": "TrainingLoad.ai 替你做什么",
               "hubRole": "直传原始运动文件，或先在浏览器免费检查转换。",
               "aiAskLabel": "你的 AI 能问什么",
               "aiAsk": "深入复盘分段与区间，同时隔离精确 GPS 轨迹。"
@@ -4051,7 +4051,7 @@
           }
         },
         "capabilitiesSection": {
-          "eyebrow": "中枢能力边界与隐私保护",
+          "eyebrow": "能力边界与隐私保护",
           "title": "23 个 MCP 工具 · 6 个资源 · 5 个 Prompt · 11 项 OAuth 权限",
           "description": "连接默认保持只读。若你在 OAuth 授权页主动开启写入权限，外部 AI 必须先在对话内展示差异预览并获得你的明确确认，才可执行写入——且严格受限于对称课表来源归属（仅可修改 EXTERNAL_AI 课表）。",
           "stats": {
@@ -4080,8 +4080,8 @@
             ]
           ],
           "comparison": {
-            "title": "为什么需要 TrainingLoad.ai 中枢（vs 每周粘贴 FIT/CSV 给聊天框）",
-            "hubColumn": "TrainingLoad.ai 中枢 + MCP",
+            "title": "为什么用 TrainingLoad.ai MCP（vs 每周粘贴 FIT/CSV 给聊天框）",
+            "hubColumn": "TrainingLoad.ai + MCP",
             "manualColumn": "手动上传 FIT / CSV 文件",
             "rows": [
               {
@@ -4121,7 +4121,7 @@
           "items": [
             {
               "question": "TrainingLoad.ai MCP 与开源的本地 Garmin MCP 脚本有什么本质区别？",
-              "answer": "本地开源 garmin_mcp 脚本通常需要自己搭建 Python/Node 环境、反复处理 MFA Cookie 甚至交出手表账号密码。TrainingLoad.ai 是完整的耐力训练中枢：数据同步一次后，由中枢持续维护确定性 CTL/ATL/TSB 负荷、区间、训练计划与课表来源归属，任意授权 AI 客户端只需通过 OAuth 2.1 远程连接 https://api.trainingload.ai/mcp。"
+              "answer": "本地开源 garmin_mcp 脚本通常需要自己搭建 Python/Node 环境、反复处理 MFA Cookie 甚至交出手表账号密码。TrainingLoad.ai 是完整的耐力训练平台：数据同步一次后，由平台持续维护确定性 CTL/ATL/TSB 负荷、区间、训练计划与课表来源归属，任意授权 AI 客户端只需通过 OAuth 2.1 远程连接 https://api.trainingload.ai/mcp。"
             },
             {
               "question": "哪些 AI 客户端支持连接 https://api.trainingload.ai/mcp？",
@@ -4140,13 +4140,13 @@
               "answer": "默认不会。睡眠与 HRV 摘要需要单独勾选 health:read，运动员记忆需要 memory:read，两者在初始授权页均默认关闭。此外，所有 MCP 工具仅返回脱敏后的训练摘要指标，绝不暴露精确 GPS 轨迹、家庭起点坐标、原始传感器流、第三方凭据或完整 FIT 文件。"
             },
             {
-              "question": "为什么要用 TrainingLoad.ai 作为训练中枢，而不是每周把 FIT/CSV 传给聊天框？",
-              "answer": "把原始文件丢进聊天框不仅每次都要重新上传、丢失跨周历史连续性，还会暴露完整 GPS 轨迹，并迫使大模型用估算代替科学负荷计算。TrainingLoad.ai 中枢持续维护确定性的 CTL/ATL/TSB 曲线、负荷推演与间歇分析，让你的所有 AI 客户端通过 23 个权限受控的 MCP 工具看到同一份精准数据。"
+              "question": "为什么要用 TrainingLoad.ai 连接 AI，而不是每周把 FIT/CSV 传给聊天框？",
+              "answer": "把原始文件丢进聊天框不仅每次都要重新上传、丢失跨周历史连续性，还会暴露完整 GPS 轨迹，并迫使大模型用估算代替科学负荷计算。TrainingLoad.ai 持续维护确定性的 CTL/ATL/TSB 曲线、负荷推演与间歇分析，让你的所有 AI 客户端通过 23 个权限受控的 MCP 工具看到同一份精准数据。"
             }
           ]
         },
         "closingSection": {
-          "title": "连接一次训练中枢，在每个 AI 客户端复用。",
+          "title": "连接一次 TrainingLoad.ai，在每个 AI 客户端复用。",
           "description": "将 Garmin、COROS、Strava、Intervals.icu 或 FIT 文件同步至 TrainingLoad.ai，再通过 23 个权限受控的 MCP 工具连接你常用的所有 AI 客户端。",
           "primaryCta": "连接 MCP",
           "secondaryCta": "浏览完整文档",
@@ -4181,11 +4181,11 @@
       }
     },
     "metadata": {
-      "title": "TrainingLoad.ai 功能总览｜训练计划、负荷恢复、AI 教练与 MCP 中枢",
-      "description": "跑步、骑行与铁三一体化耐力训练中枢：连续训练日历、5 平台双向同步与课表自动推表、PMC 负荷与 24×7 健康恢复、可确认智能教练与开放 MCP 接入。",
+      "title": "TrainingLoad.ai 功能总览｜训练计划、负荷恢复、AI 教练与 MCP",
+      "description": "跑步、骑行与铁三一体化耐力训练平台：连续训练日历、5 平台双向同步与课表自动推表、PMC 负荷与 24×7 健康恢复、可确认智能教练与开放 MCP 接入。",
       "keywords": [
         "TrainingLoad.ai 功能",
-        "耐力训练中枢",
+        "耐力训练平台",
         "Garmin COROS Wahoo Suunto 双向同步 自动推表",
         "连续训练日历",
         "PMC 体能疲劳状态",
@@ -4196,8 +4196,8 @@
         "自托管训练平台"
       ],
       "openGraph": {
-        "title": "TrainingLoad.ai 功能总览｜训练计划、负荷恢复、AI 教练与 MCP 中枢",
-        "description": "跑步、骑行与铁三一体化耐力训练中枢：连续训练日历、5 平台双向同步与课表自动推表、PMC 负荷与 24×7 健康恢复、可确认智能教练与开放 MCP 接入。"
+        "title": "TrainingLoad.ai 功能总览｜训练计划、负荷恢复、AI 教练与 MCP",
+        "description": "跑步、骑行与铁三一体化耐力训练平台：连续训练日历、5 平台双向同步与课表自动推表、PMC 负荷与 24×7 健康恢复、可确认智能教练与开放 MCP 接入。"
       },
       "featureList": [
         "单一连续主计划与以今天为锚点的无限周滚动日历",
@@ -4205,7 +4205,7 @@
         "统一 7d/14d/30d PMC 负荷图表与深度 trackswap FIT 活动解析",
         "24×7 睡眠分期、HRV 个人基线、静息心率、Body Battery 与健康恢复面板",
         "TrainingLoad.ai 智能教练：数据驱动今日建议、自动课后复盘、统一确认条调课与可控训练记忆",
-        "开放 MCP 训练中枢：23 个工具、6 个资源、5 个 Prompt 与 11 项精细 OAuth 2.1 权限",
+        "开放 MCP 服务：23 个工具、6 个资源、5 个 Prompt 与 11 项精细 OAuth 2.1 权限",
         "57+ 免费耐力运动工具生态与 12 套官方免费训练计划",
         "Web、移动网页、iPhone App、macOS Personal 与自托管全平台覆盖"
       ]
@@ -4217,9 +4217,9 @@
         "features": "功能总览"
       },
       "hero": {
-        "badge": "耐力训练中枢",
-        "h1": "把计划、负荷、恢复与 AI 放进同一个耐力训练中枢",
-        "subtitle": "面向跑步、骑行与铁三的一体化训练工作台：连续日历、5 平台双向同步与自动推表、PMC 负荷与 24×7 恢复、TrainingLoad.ai 智能教练与开放 MCP 中枢。",
+        "badge": "一体化耐力训练平台",
+        "h1": "把计划、负荷、恢复与 AI 放进同一个训练工作台",
+        "subtitle": "面向跑步、骑行与铁三的一体化训练工作台：连续日历、5 平台双向同步与自动推表、PMC 负荷与 24×7 恢复、TrainingLoad.ai 智能教练与开放 MCP 服务。",
         "primaryCta": "免费开始（30 天 PLUS + 1,000 AI 积分）",
         "secondaryCta": "体验公开 Demo",
         "docsLink": "阅读文档",
@@ -4389,7 +4389,7 @@
       "aiMcp": {
         "eyebrow": "03 · 可控 AI 与开放 MCP",
         "title": "应用内有严密把关，外部 AI 也能通过开放 MCP 安全接入",
-        "subtitle": "无论使用 TrainingLoad.ai 原生智能教练，还是把你常用的外部 AI 客户端接入开放 MCP 中枢，所有日程写入都必须经你明确确认。",
+        "subtitle": "无论使用 TrainingLoad.ai 原生智能教练，还是把你常用的外部 AI 客户端接入开放 MCP 服务，所有日程写入都必须经你明确确认。",
         "guardrailsCard": {
           "eyebrow": "为什么可控耐力 AI 远胜通用聊天机器人",
           "title": "直连真实生理数据，严格确认把关，杜绝静默改表",
@@ -4415,8 +4415,8 @@
           "coachJumpCta": "深入体验 TrainingLoad.ai 智能教练"
         },
         "mcpCard": {
-          "eyebrow": "开放 MCP 训练中枢",
-          "title": "把多平台训练数据汇总中枢，按需接入你常用的 AI 客户端",
+          "eyebrow": "开放 MCP 服务",
+          "title": "统一汇总多平台训练数据，按需接入你常用的 AI 客户端",
           "description": "先由 TrainingLoad.ai 统一同步 Garmin、COROS、Strava 与 Intervals.icu 数据，再通过标准 OAuth 2.1 按需接入外部 AI 客户端。",
           "stats": {
             "tools": "个 MCP 工具",
@@ -4545,7 +4545,7 @@
           },
           {
             "question": "TrainingLoad.ai 与 Runna、TrainingPeaks 或 Intervals.icu 有什么不同？",
-            "answer": "TrainingLoad.ai 把单一连续日历、5 平台双向同步与自动推表、专业 PMC 负荷与 24×7 健康恢复、可确认原生智能教练以及开放 MCP 中枢融于同一个清爽工作台——既有硬核生理指标深度，又不会让你淹没在繁复的传统菜单中。"
+            "answer": "TrainingLoad.ai 把单一连续日历、5 平台双向同步与自动推表、专业 PMC 负荷与 24×7 健康恢复、可确认原生智能教练以及开放 MCP 服务融于同一个清爽工作台——既有硬核生理指标深度，又不会让你淹没在繁复的传统菜单中。"
           },
           {
             "question": "智能教练或外部 AI 客户端会在未经允许的情况下修改我的训练日历吗？",
@@ -4553,7 +4553,7 @@
           },
           {
             "question": "如何把 Gemini、Grok、Codex、Claude、ChatGPT、DSH 或 WorkBuddy 连接到我的训练数据？",
-            "answer": "先将你的手表与运动平台同步至 TrainingLoad.ai 中枢，再通过 TrainingLoad.ai MCP 统一服务标识 trainingloadai、端点 https://api.trainingload.ai/mcp 以及内置一键连接指令指南 https://api.trainingload.ai/mcp/setup.md 完成 OAuth 2.1 授权即可接入。"
+            "answer": "先将你的手表与运动平台同步至 TrainingLoad.ai，再通过 TrainingLoad.ai MCP 统一服务标识 trainingloadai、端点 https://api.trainingload.ai/mcp 以及内置一键连接指令指南 https://api.trainingload.ai/mcp/setup.md 完成 OAuth 2.1 授权即可接入。"
           },
           {
             "question": "订阅前可以先免费试用工具或体验完整应用吗？",
@@ -4562,7 +4562,7 @@
         ]
       },
       "closing": {
-        "title": "在同一个耐力训练中枢，开启你的下一个训练周期",
+        "title": "在同一个训练工作台，开启你的下一个训练周期",
         "description": "立即免费开始，解锁 30 天 PLUS 与 1,000 AI 积分——手表双向同步、智能教练全程把关，从桌面到 iPhone 无缝协同。",
         "primaryCta": "免费开始",
         "secondaryCta": "查看定价",

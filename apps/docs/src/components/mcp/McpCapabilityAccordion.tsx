@@ -32,7 +32,7 @@ function CategoryMiniStage({ index }: { index: number }) {
     return (
       <div
         aria-hidden="true"
-        className="flex flex-col items-center justify-center gap-3 rounded-card bg-background/80 p-5 dark:bg-card/80"
+        className="flex flex-col items-center justify-center gap-3.5 py-3"
       >
         <div className="inline-flex items-center gap-2 rounded-badge bg-foreground px-3.5 py-1.5 font-mono text-[11px] font-medium text-background">
           <TrendingUp className="size-3.5 shrink-0 text-brand" aria-hidden="true" />
@@ -43,7 +43,7 @@ function CategoryMiniStage({ index }: { index: number }) {
             <code
               key={tool}
               translate="no"
-              className="rounded-control bg-surface px-2.5 py-1 font-mono text-[11px] text-muted-foreground"
+              className="rounded-control bg-background px-2.5 py-1 font-mono text-[11px] text-muted-foreground dark:bg-card"
             >
               {tool}
             </code>
@@ -56,9 +56,9 @@ function CategoryMiniStage({ index }: { index: number }) {
     return (
       <div
         aria-hidden="true"
-        className="flex flex-col items-center justify-center gap-3 rounded-card bg-background/80 p-5 dark:bg-card/80"
+        className="flex flex-col items-center justify-center gap-3.5 py-3"
       >
-        <div className="flex w-full max-w-xs items-end justify-between gap-2 px-3 pt-2">
+        <div className="flex w-full max-w-xs items-end justify-between gap-2 px-3 pt-1">
           {[38, 62, 85, 72, 92, 54, 44].map((h, i) => (
             <span
               key={i}
@@ -75,7 +75,7 @@ function CategoryMiniStage({ index }: { index: number }) {
             <code
               key={tool}
               translate="no"
-              className="rounded-control bg-surface px-2.5 py-1 font-mono text-[11px] text-muted-foreground"
+              className="rounded-control bg-background px-2.5 py-1 font-mono text-[11px] text-muted-foreground dark:bg-card"
             >
               {tool}
             </code>
@@ -88,9 +88,9 @@ function CategoryMiniStage({ index }: { index: number }) {
     return (
       <div
         aria-hidden="true"
-        className="flex flex-col items-center justify-center gap-3 rounded-card bg-background/80 p-5 dark:bg-card/80"
+        className="flex flex-col items-center justify-center gap-3.5 py-3"
       >
-        <div className="flex w-full max-w-sm items-center justify-between gap-3 rounded-control bg-surface px-3.5 py-2.5 text-xs">
+        <div className="flex w-full max-w-sm items-center justify-between gap-3 rounded-control bg-background px-3.5 py-2.5 text-xs dark:bg-card">
           <span className="inline-flex items-center gap-1.5 font-mono font-medium text-foreground">
             <ShieldCheck className="size-3.5 text-brand-text" />
             <span translate="no">EXTERNAL_AI · preview → confirm</span>
@@ -104,7 +104,7 @@ function CategoryMiniStage({ index }: { index: number }) {
             <code
               key={tool}
               translate="no"
-              className="rounded-control bg-surface px-2.5 py-1 font-mono text-[11px] text-muted-foreground"
+              className="rounded-control bg-background px-2.5 py-1 font-mono text-[11px] text-muted-foreground dark:bg-card"
             >
               {tool}
             </code>
@@ -116,18 +116,18 @@ function CategoryMiniStage({ index }: { index: number }) {
   return (
     <div
       aria-hidden="true"
-      className="flex flex-col items-center justify-center gap-3 rounded-card bg-background/80 p-5 dark:bg-card/80"
+      className="flex flex-col items-center justify-center gap-3.5 py-3"
     >
       <div className="flex flex-wrap items-center justify-center gap-2 font-mono text-[11px]">
         <span
           translate="no"
-          className="rounded-badge bg-surface px-2.5 py-1 font-semibold text-brand-text"
+          className="rounded-badge bg-background px-2.5 py-1 font-semibold text-brand-text dark:bg-card"
         >
           health:read (opt-in)
         </span>
         <span
           translate="no"
-          className="rounded-badge bg-surface px-2.5 py-1 text-muted-foreground"
+          className="rounded-badge bg-background px-2.5 py-1 text-muted-foreground dark:bg-card"
         >
           OAuth 2.1 PKCE
         </span>
@@ -137,7 +137,7 @@ function CategoryMiniStage({ index }: { index: number }) {
           <code
             key={tool}
             translate="no"
-            className="rounded-control bg-surface px-2.5 py-1 font-mono text-[11px] text-muted-foreground"
+            className="rounded-control bg-background px-2.5 py-1 font-mono text-[11px] text-muted-foreground dark:bg-card"
           >
             {tool}
           </code>
@@ -204,9 +204,9 @@ export function McpCapabilityAccordion({
                 </span>
               </button>
             ) : (
-              <div className="flex h-full min-h-[248px] flex-col justify-between gap-5 p-6 sm:p-7">
+              <div className="flex h-full min-h-[224px] flex-col justify-between gap-4 p-5">
                 <CategoryMiniStage index={index} />
-                <div>
+                <div className="border-t border-divider pt-4">
                   <h3 className="inline-flex items-center gap-2 font-display text-base font-bold tracking-[-0.015em] text-foreground sm:text-lg">
                     <Icon
                       className="size-4 shrink-0 text-brand-text"

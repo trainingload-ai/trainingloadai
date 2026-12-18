@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useState } from "react";
+import { useState } from "react";
 import { ArrowRight } from "lucide-react";
 import {
   MCP_DIAGRAM_CLIENTS,
@@ -45,45 +45,24 @@ function rightCurvePath(index: number): string {
   return `M 0 ${CENTER_Y} C 104 ${CENTER_Y}, 112 ${y}, ${SVG_WIDTH} ${y}`;
 }
 
-function TrainingLoadBrandMark({ gradientId }: { gradientId: string }) {
+function TrainingLoadBrandMark() {
   return (
-    <svg
-      viewBox="0 0 100 100"
-      className="size-11 sm:size-12"
+    <img
+      src="/LOGO.png"
+      alt=""
       aria-hidden="true"
-    >
-      <defs>
-        <linearGradient
-          id={gradientId}
-          x1="18"
-          y1="16"
-          x2="84"
-          y2="84"
-          gradientUnits="userSpaceOnUse"
-        >
-          <stop stopColor="#00DDB0" />
-          <stop offset="1" stopColor="#009689" />
-        </linearGradient>
-      </defs>
-      <path
-        d="M20 18H76L72 30H64L60 42H56L40 82H18L22 70H26L30 58H34L38 46H42L46 34H14L16 28H20Z"
-        fill={`url(#${gradientId})`}
-      />
-      <path
-        d="M68 42H74V50H72V58H68V66H64V70H88L86 76H82L80 82H46L50 70H54V62H58V54H62V46H68Z"
-        fill={`url(#${gradientId})`}
-      />
-    </svg>
+      width={80}
+      height={80}
+      className="size-full rounded-[16px] object-cover"
+    />
   );
 }
 
 export function McpHubDiagram({ copy }: { copy: McpHubDiagramCopy }) {
-  const uid = useId();
   const [activeSource, setActiveSource] = useState<number | null>(null);
   const [activeClient, setActiveClient] = useState<number | null>(null);
 
   const hubHighlighted = activeSource !== null || activeClient !== null;
-  const brandGradientId = `${uid}-tl-mark`;
 
   function handleSelectClient(clientId?: McpClientId) {
     if (typeof window === "undefined") return;
@@ -206,7 +185,7 @@ export function McpHubDiagram({ copy }: { copy: McpHubDiagramCopy }) {
             data-testid="mcp-architecture-hub"
             className="relative flex flex-col items-center"
           >
-            {/* Soft ambient radial glow & concentric rings centered dead-on y = 211px */}
+            {/* Subtle ambient glow centered on y = 211px */}
             <div
               aria-hidden="true"
               className="pointer-events-none absolute left-1/2 -translate-x-1/2 -translate-y-1/2"
@@ -218,11 +197,9 @@ export function McpHubDiagram({ copy }: { copy: McpHubDiagramCopy }) {
                   hubHighlighted && styles.hubAmbientAuraActive,
                 )}
               />
-              <div className={styles.hubRingOuter} />
-              <div className={styles.hubRingInner} />
             </div>
 
-            {/* Layered Brand Squircle centered dead-on y = 211px */}
+            {/* Clean borderless official TrainingLoad.ai Logo tile centered dead-on y = 211px */}
             <div
               className="relative z-10 flex items-center justify-center"
               style={{ marginTop: `${CENTER_Y - 46}px` }}
@@ -241,7 +218,7 @@ export function McpHubDiagram({ copy }: { copy: McpHubDiagramCopy }) {
                   hubHighlighted && styles.hubSquircleActive,
                 )}
               >
-                <TrainingLoadBrandMark gradientId={brandGradientId} />
+                <TrainingLoadBrandMark />
               </div>
               <span
                 aria-hidden="true"
@@ -404,10 +381,9 @@ export function McpHubDiagram({ copy }: { copy: McpHubDiagramCopy }) {
             className="pointer-events-none absolute top-11 left-1/2 -translate-x-1/2 -translate-y-1/2"
           >
             <div className={styles.hubAmbientAura} />
-            <div className={styles.hubRingInner} />
           </div>
           <div className={cn(styles.hubSquircle, "relative z-10")}>
-            <TrainingLoadBrandMark gradientId={`${brandGradientId}-mobile`} />
+            <TrainingLoadBrandMark />
           </div>
           <div className="relative z-10 mt-3 font-display text-sm font-bold text-foreground">
             {copy.hubTitle}
