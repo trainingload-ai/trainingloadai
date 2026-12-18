@@ -20,6 +20,7 @@ import { PureTimeSeriesChart } from "@/components/metric-cards/PureTimeSeriesCha
 import { PureZoneDistributionList } from "@/components/metric-cards/PureZoneDistributionList";
 import { PureKpiSnapshotCard } from "@/components/metric-cards/PureKpiSnapshotCard";
 import { PureCurveProfileChart } from "@/components/metric-cards/PureCurveProfileChart";
+import { usePowerProfileCopy } from "@/components/metric-cards/PurePowerProfileChart";
 import { PurePeriodComparisonChart } from "@/components/metric-cards/PurePeriodComparisonChart";
 import { resolveMetricColorToken } from "@/components/metric-cards/metric-card-color";
 import { cn } from "@/lib/utils";
@@ -77,6 +78,8 @@ function CoachMetricCardBody({
   heightOverride?: number;
 }) {
   const t = useTranslations("AiCoachPage.metricCard");
+  const tAnalytics = useTranslations("V2HomePage.deepAnalytics");
+  const powerProfileCopy = usePowerProfileCopy();
   const locale = useLocale();
 
   switch (card.archetype) {
@@ -120,6 +123,12 @@ function CoachMetricCardBody({
             percent: seg.percent,
             comparisonPercent: seg.comparisonPercent,
           }))}
+          polarizationLabels={{
+            title: tAnalytics("zonePolarizationLabel"),
+            low: tAnalytics("zoneIntensityLow"),
+            mid: tAnalytics("zoneIntensityMid"),
+            high: tAnalytics("zoneIntensityHigh"),
+          }}
           labels={{
             zone: t("zones.zone"),
             distribution: t("zones.distribution"),
@@ -134,12 +143,15 @@ function CoachMetricCardBody({
           body={card.body}
           density={density}
           heightPx={heightOverride}
+          autoAnnotate
+          powerProfileCopy={powerProfileCopy}
           labels={{
             profile: t("curve.profile"),
             level: t("curve.level"),
             value: t("curve.value"),
             primary: card.title,
             comparison: card.body.comparisonLabel,
+            comparisonDelta: tAnalytics("vsPbDelta"),
           }}
         />
       );
@@ -171,6 +183,8 @@ export function CoachMetricCard({
   densityOverride?: "page" | "embedded";
 }) {
   const t = useTranslations("AiCoachPage.metricCard");
+  const tAnalytics = useTranslations("V2HomePage.deepAnalytics");
+  const powerProfileCopy = usePowerProfileCopy();
   const locale = useLocale();
   const variant = useContext(CoachConversationVariantContext);
   const palette = useChartPalette();

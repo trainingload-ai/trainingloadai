@@ -20,11 +20,53 @@ import {
   SmoothChartFrame,
   useRetainedData,
 } from "@/components/charts/ChartSkeleton";
-import { PureZoneDistributionList } from "@/components/metric-cards/PureZoneDistributionList";
+import {
+  PureZoneDistributionList,
+  computeZonePolarization,
+  type ZonePolarizationBreakdown,
+} from "@/components/metric-cards/PureZoneDistributionList";
+export { computeZonePolarization, type ZonePolarizationBreakdown };
 import { palette as tokenPalette } from "@trainingloadai/design-tokens/colors";
 import { cn } from "@/lib/utils";
 
-const DAY_OPTIONS: readonly (7 | 14 | 30)[] = [7, 14, 30];
+export type SportZonesRangeId = "7d" | "14d" | "30d" | "90d" | "ytd";
+
+export const SPORT_ZONES_RANGE_OPTIONS: ReadonlyArray<{
+  readonly id: SportZonesRangeId;
+  readonly labelKey:
+    | "range7d"
+    | "range14d"
+    | "range30d"
+    | "range90d"
+    | "rangeYtd";
+}> = [
+  { id: "7d", labelKey: "range7d" },
+  { id: "14d", labelKey: "range14d" },
+  { id: "30d", labelKey: "range30d" },
+  { id: "90d", labelKey: "range90d" },
+  { id: "ytd", labelKey: "rangeYtd" },
+];
+
+export function buildSportZonesTimeRange(
+  range: SportZonesRangeId,
+  today: string,
+): Time {
+  const end = dayjs(today).endOf("day");
+  if (range === "ytd") {
+    return {
+      mode: "range",
+      startDate: end.startOf("year").toISOString(),
+      endDate: end.toISOString(),
+    };
+  }
+  const days =
+    range === "90d" ? 90 : range === "30d" ? 30 : range === "14d" ? 14 : 7;
+  return {
+    mode: "range",
+    startDate: end.subtract(days - 1, "day").startOf("day").toISOString(),
+    endDate: end.toISOString(),
+  };
+}
 
 const DEFAULT_ZONE_COLORS = [
   tokenPalette["slate-400"],
@@ -231,9 +273,10 @@ export function SportZonesWidget({
   const locale = useLocale();
   const zh = locale.startsWith("zh");
   const tWidgets = useTranslations("V2HomePage.workbenchWidgets");
+  const tAnalytics = useTranslations("V2HomePage.deepAnalytics");
   const tError = useTranslations("ErrorBoundary");
   const { systemUnit } = useStore();
-  const [days, setDays] = useState<7 | 14 | 30>(7);
+  const [range, setRange] = useState<SportZonesRangeId>("7d");
 
   const meta = useMemo(
     () => resolveSportZonesMeta(metricKey, sportType),
@@ -242,17 +285,10 @@ export function SportZonesWidget({
   const title = tWidgets(meta.titleKey);
 
   const today = dayjs().format("YYYY-MM-DD");
-  const timeRanges = useMemo<Time[]>(() => {
-    const end = dayjs(today).endOf("day");
-    const start = end.subtract(days - 1, "day").startOf("day");
-    return [
-      {
-        mode: "range",
-        startDate: start.toISOString(),
-        endDate: end.toISOString(),
-      },
-    ];
-  }, [days, today]);
+  const timeRanges = useMemo<Time[]>(
+    () => [buildSportZonesTimeRange(range, today)],
+    [range, today],
+  );
 
   const paceDist = usePaceZonesDistribution(
     meta.zoneType === "PACE" ? timeRanges : null,
@@ -457,27 +493,43 @@ export function SportZonesWidget({
   const isInitialLoading = isLoading && displayRows.length === 0;
   const isRefetching = isFetching && displayRows.length > 0;
 
+  const translateOrFallback = (
+    key: string,
+    zhFallback: string,
+    enFallback: string,
+  ) => {
+    const value = tAnalytics(key);
+    return value && value !== key ? value : zh ? zhFallback : enFallback;
+  };
+
   return (
-    <div className="flex min-h-[288px] flex-col overflow-hidden rounded-card bg-card shadow-card">
+    <article className="flex h-full min-h-[288px] flex-col overflow-hidden rounded-card bg-card shadow-card">
       {/* Card Header */}
-      <div className="flex shrink-0 items-center justify-between gap-2 p-2">
+      <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 p-2">
         <span className="min-w-0 truncate text-xs font-semibold text-foreground sm:text-sm">
           {title}
         </span>
         <div className="inline-flex shrink-0 items-center rounded-control bg-muted p-1 text-caption">
-          {DAY_OPTIONS.map((option) => (
+          {SPORT_ZONES_RANGE_OPTIONS.map((option) => (
             <button
-              key={option}
+              key={option.id}
               type="button"
-              onClick={() => setDays(option)}
+              aria-pressed={range === option.id}
+              onClick={() => setRange(option.id)}
               className={cn(
                 "rounded-control px-2 py-1 transition-all",
-                days === option
-                  ? "bg-background font-medium text-foreground shadow-xs dark:bg-foreground/15"
-                  : "text-muted-foreground/80 hover:text-foreground",
+                range === option.id
+                  ? "bg-card font-medium text-foreground shadow-card"
+                  : "text-muted-foreground hover:text-foreground",
               )}
             >
-              {zh ? `${option}天` : `${option}d`}
+              {translateOrFallback(
+                option.labelKey,
+                option.id === "ytd"
+                  ? "今年"
+                  : `${option.id.replace("d", "")}天`,
+                option.id === "ytd" ? "YTD" : option.id,
+              )}
             </button>
           ))}
         </div>
@@ -488,7 +540,7 @@ export function SportZonesWidget({
         isInitialLoading={isInitialLoading}
         isRefetching={isRefetching}
         isEmpty={isDistError || (!isLoading && displayRows.length === 0)}
-        className="flex-1"
+        className="flex flex-1 flex-col"
         skeleton={<ChartSkeleton variant="zones" rowCount={5} />}
         empty={
           isDistError ? (
@@ -507,12 +559,22 @@ export function SportZonesWidget({
             </div>
           ) : (
             <div className="flex h-full flex-col items-center justify-center gap-2 text-center text-caption text-muted-foreground">
-              <span>{zh ? "暂未配置该运动区间" : "No zones configured"}</span>
+              <span>
+                {translateOrFallback(
+                  "noZonesConfigured",
+                  "暂未配置该运动区间",
+                  "No zones configured",
+                )}
+              </span>
               <Link
                 href="/settings"
                 className="text-foreground underline-offset-4 hover:underline"
               >
-                {zh ? "前往设置配置区间 →" : "Configure in settings →"}
+                {translateOrFallback(
+                  "configureZonesInSettings",
+                  "前往设置配置区间 →",
+                  "Configure in settings →",
+                )}
               </Link>
             </div>
           )
@@ -529,14 +591,28 @@ export function SportZonesWidget({
             durationSec: row.durationSec,
             percent: row.percent,
           }))}
+          polarizationLabels={{
+            title: translateOrFallback(
+              "zonePolarizationLabel",
+              "强度极化分布",
+              "Intensity Polarization",
+            ),
+            low: translateOrFallback("zoneIntensityLow", "低强度", "Low"),
+            mid: translateOrFallback("zoneIntensityMid", "中强度", "Moderate"),
+            high: translateOrFallback("zoneIntensityHigh", "高强度", "High"),
+          }}
           labels={{
-            zone: zh ? "区间" : "Zone",
-            distribution: zh ? "占比分布" : "Distribution",
-            time: zh ? "时长" : "Time",
-            range: zh ? "范围" : "Range",
+            zone: translateOrFallback("zoneColumn", "区间", "Zone"),
+            distribution: translateOrFallback(
+              "zoneDistributionColumn",
+              "占比分布",
+              "Distribution",
+            ),
+            time: translateOrFallback("zoneTimeColumn", "时长", "Time"),
+            range: translateOrFallback("zoneRangeColumn", "范围", "Range"),
           }}
         />
       </SmoothChartFrame>
-    </div>
+    </article>
   );
 }

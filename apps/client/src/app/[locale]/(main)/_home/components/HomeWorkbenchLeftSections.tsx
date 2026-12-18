@@ -173,7 +173,7 @@ export function HomeEditModeContentGuard({
   className?: string;
 }) {
   return (
-    <div className={cn("relative min-w-0", className)}>
+    <div className={cn("relative h-full min-w-0", className)}>
       <div
         data-home-edit-inert={isEditing ? "true" : undefined}
         inert={isEditing || undefined}
@@ -186,7 +186,7 @@ export function HomeEditModeContentGuard({
             : undefined
         }
         className={cn(
-          "min-w-0",
+          "h-full min-w-0",
           isEditing && "pointer-events-none select-none opacity-85",
         )}
       >
@@ -229,7 +229,10 @@ function StaticWorkbenchSection({
   deferWidgets: boolean;
   applyContentVisibility: boolean;
   onBecomeVisible?: () => void;
-  renderWidget: (widget: HomeWidgetItem) => React.ReactNode;
+  renderWidget: (
+    widget: HomeWidgetItem,
+    resolvedSpan?: HomeWidgetSpan,
+  ) => React.ReactNode;
 }) {
   const sectionRef = useRef<HTMLElement | null>(null);
   const [visible, setVisible] = useState(!deferWidgets);
@@ -292,8 +295,8 @@ function StaticWorkbenchSection({
           className={cn(
             column === "left" && !singleColumn
               ? sectionSpan === 1
-                ? "grid grid-cols-1 gap-3"
-                : "grid grid-cols-1 gap-3 @min-[580px]/home-col:grid-cols-2"
+                ? "grid grid-cols-1 items-stretch gap-3"
+                : "grid grid-cols-1 items-stretch gap-3 @min-[580px]/home-col:grid-cols-2"
               : "flex flex-col gap-3",
           )}
         >
@@ -308,14 +311,17 @@ function StaticWorkbenchSection({
               <div
                 key={widget.id}
                 className={cn(
-                  "group/widget relative min-w-0 overflow-visible",
+                  "group/widget relative h-full min-w-0 overflow-visible",
                   column === "left" &&
                     !singleColumn &&
                     widgetSpanClass(normalizedSpan, sectionSpan),
                 )}
               >
                 {visible ? (
-                  renderWidget(widget)
+                  renderWidget(
+                    widget,
+                    column === "right" ? 1 : normalizedSpan,
+                  )
                 ) : column === "right" ? (
                   <MetricMiniCardSkeleton />
                 ) : (
@@ -412,8 +418,15 @@ export function HomeWorkbenchSections({
   const titleForWidget = (widget: HomeWidgetItem) =>
     resolveHomeWidgetTitle(widget, tWidgets, zh);
 
-  const renderWidget = (widget: HomeWidgetItem) => {
+  const renderWidget = (
+    widget: HomeWidgetItem,
+    resolvedSpan?: HomeWidgetSpan,
+  ) => {
     const widgetTitle = titleForWidget(widget);
+    const effectiveWidgetSpan: HomeWidgetSpan =
+      column === "right"
+        ? 1
+        : (resolvedSpan ?? normalizeHomeWidgetSpan(widget.span));
     switch (widget.type) {
       case "preset_weekly_load":
         return renderWeeklyLoad?.() ?? null;
@@ -509,6 +522,7 @@ export function HomeWorkbenchSections({
             metricKey={widget.metricKey}
             sportType={widget.sportType}
             title={widgetTitle}
+            span={effectiveWidgetSpan}
             initialRange={isDeepLinkMatch ? metricDeepLink?.range : undefined}
             initialFrom={isDeepLinkMatch ? metricDeepLink?.from : undefined}
             initialTo={isDeepLinkMatch ? metricDeepLink?.to : undefined}
