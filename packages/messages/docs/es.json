@@ -11291,7 +11291,9 @@
           "¿La IA cambiará mi calendario sin permiso?",
           "No. La IA puede preparar un ajuste y explicar el motivo, pero tú debes confirmarlo antes de que el calendario cambie."
         ]
-      ]
+      ],
+      "compareTableToggle": "Comparar los 12 planes en una tabla rápida",
+      "otherSportsJump": "Ciclismo · Tri · Natación"
     },
     "labels": {
       "home": "Inicio",

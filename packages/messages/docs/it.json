@@ -11289,7 +11289,9 @@
           "L'AI modificherà il mio calendario senza permesso?",
           "No. L'AI può preparare una modifica e spiegarne il motivo, ma sarai sempre tu a confermarla prima che il calendario cambi."
         ]
-      ]
+      ],
+      "compareTableToggle": "Confronta tutti i 12 piani in una tabella rapida",
+      "otherSportsJump": "Ciclismo · Tri · Nuoto"
     },
     "labels": {
       "home": "Home",

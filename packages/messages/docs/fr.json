@@ -11289,7 +11289,9 @@
           "L'IA va-t-elle modifier mon calendrier sans mon accord ?",
           "Non. L'IA peut préparer un ajustement et vous en expliquer la raison, mais vous devez le confirmer avant que le calendrier ne soit modifié."
         ]
-      ]
+      ],
+      "compareTableToggle": "Comparer les 12 plans dans un tableau récapitulatif",
+      "otherSportsJump": "Vélo · Tri · Natation"
     },
     "labels": {
       "home": "Accueil",
