@@ -3827,7 +3827,10 @@
       "thirdPartyReadOnlyHint": "타사 플랫폼에서 동기화됨 · Trainingload.ai에서는 보기 및 삭제만 가능합니다",
       "thirdPartyReadOnlyFromProvider": "{provider}에서 동기화됨 · Trainingload.ai에서는 보기 및 삭제만 가능",
       "thirdPartyDeleteDescription": "Trainingload.ai 캘린더에서만 삭제되며 {provider}의 원본 워크아웃은 삭제되지 않습니다. {provider}에서 수정하지 않는 한 다시 동기화되지 않으며, 원본이 수정되면 다시 동기화됩니다.",
-      "thirdPartyDeleteDescriptionGeneric": "Trainingload.ai 캘린더에서만 삭제되며 원본 플랫폼에서는 삭제되지 않습니다. 원본 플랫폼에서 수정하지 않는 한 다시 동기화되지 않으며, 원본이 수정되면 다시 동기화됩니다."
+      "thirdPartyDeleteDescriptionGeneric": "Trainingload.ai 캘린더에서만 삭제되며 원본 플랫폼에서는 삭제되지 않습니다. 원본 플랫폼에서 수정하지 않는 한 다시 동기화되지 않으며, 원본이 수정되면 다시 동기화됩니다.",
+      "externalAiTooltip": "외부 AI로 생성됨 · 읽기 전용",
+      "thirdPartyTooltip": "외부 플랫폼에서 동기화됨 · 읽기 전용",
+      "thirdPartyTooltipFromProvider": "{provider}에서 동기화됨 · 읽기 전용"
     }
   },
   "NewUserDialog": {

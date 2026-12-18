@@ -87,10 +87,20 @@ describe("ZoneSettings layout and toolbar", () => {
     expect(referenceValue).toHaveTextContent("189 W");
     expect(referenceValue).toHaveClass("shrink-0", "ml-auto");
 
-    // Select triggers stay content-fitted on one line instead of stretching w-full
+    // Select triggers stay content-fitted on one line and lift cleanly above bg-surface
     const comboboxes = screen.getAllByRole("combobox");
-    expect(comboboxes[0]).toHaveClass("w-auto", "whitespace-nowrap");
-    expect(comboboxes[1]).toHaveClass("w-auto", "whitespace-nowrap");
+    expect(comboboxes[0]).toHaveClass(
+      "w-auto",
+      "whitespace-nowrap",
+      "bg-card",
+      "shadow-card",
+    );
+    expect(comboboxes[1]).toHaveClass(
+      "w-auto",
+      "whitespace-nowrap",
+      "bg-card",
+      "shadow-card",
+    );
     expect(comboboxes[1]).not.toHaveClass("w-full");
 
     // Zone row inputs keep visible input-surface fill on a subtle row hover
@@ -123,7 +133,7 @@ describe("ZoneSettings layout and toolbar", () => {
     ).toBeInTheDocument();
   });
 
-  it("shows an X icon instead of inline no-data text on unavailable benchmark options and keeps no currentUsed warning", async () => {
+  it("renders disabled benchmark options cleanly without a close X icon and keeps neutral Scheme A menu styling", async () => {
     render(<ZoneSettings />);
 
     // Open the benchmark Select dropdown (2nd combobox after sport selector)
@@ -131,7 +141,7 @@ describe("ZoneSettings layout and toolbar", () => {
     expect(comboboxes.length).toBeGreaterThanOrEqual(2);
     fireEvent.click(comboboxes[1]);
 
-    // CP has no data -> disabled option renders clean label + X icon + title/aria hint
+    // CP has no data -> disabled option renders clean muted label with title/aria hint and NO X icon
     const cpOption = await screen.findByRole("option", {
       name: "ZoneSettings.benchmark.cp",
     });
@@ -145,43 +155,33 @@ describe("ZoneSettings layout and toolbar", () => {
       "flex-nowrap",
       "whitespace-nowrap",
       "items-center",
-      "pr-8",
+      "rounded-control",
+      "pl-3",
+      "pr-9",
     );
     expect(cpOption.textContent).toBe("ZoneSettings.benchmark.cp");
+    expect(
+      cpOption.querySelector("[data-zone-benchmark-unavailable]"),
+    ).not.toBeInTheDocument();
+    expect(cpOption.querySelector("svg")).not.toBeInTheDocument();
 
-    const unavailableIcon = cpOption.querySelector(
-      "[data-zone-benchmark-unavailable]",
-    );
-    expect(unavailableIcon).toBeInTheDocument();
-
-    // Unavailable X icon must live in the shared right-aligned indicator slot,
-    // not inside SelectPrimitive.ItemText (which would drop it onto a second line).
-    const cpIndicatorSlot = cpOption.querySelector(
-      '[data-slot="select-item-indicator"]',
-    );
-    expect(cpIndicatorSlot).toBeInTheDocument();
-    expect(cpIndicatorSlot).toContainElement(unavailableIcon as HTMLElement);
-    expect(cpIndicatorSlot).toHaveClass(
-      "absolute",
-      "top-1/2",
-      "right-2",
-      "-translate-y-1/2",
-    );
-    const cpLabelId = cpOption.getAttribute("aria-labelledby");
-    expect(cpLabelId).toBeTruthy();
-    const cpItemText = cpLabelId ? document.getElementById(cpLabelId) : null;
-    expect(cpItemText).toBeInTheDocument();
-    expect(cpItemText).not.toContainElement(unavailableIcon as HTMLElement);
-
-    // Selected FTP option uses the exact same right-aligned indicator slot classes
+    // Selected FTP option uses pure neutral Scheme A muted state (not green brand-soft)
     const ftpOption = screen.getByRole("option", {
       name: "ZoneSettings.benchmark.ftp",
     });
+    expect(ftpOption.className).toContain("focus:bg-muted");
+    expect(ftpOption.className).toContain("data-[state=checked]:bg-muted");
+    expect(ftpOption.className).not.toContain("bg-brand-soft");
     const ftpIndicatorSlot = ftpOption.querySelector(
       '[data-slot="select-item-indicator"]',
     );
     expect(ftpIndicatorSlot).toBeInTheDocument();
-    expect(ftpIndicatorSlot?.className).toBe(cpIndicatorSlot?.className);
+    expect(ftpIndicatorSlot).toHaveClass(
+      "absolute",
+      "top-1/2",
+      "right-3",
+      "-translate-y-1/2",
+    );
 
     // Selecting custom benchmark does not render any currentUsed warning row
     const customOption = screen.getByRole("option", {

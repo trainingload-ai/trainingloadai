@@ -131,9 +131,15 @@ describe("UserProfileLoadSourcesField", () => {
       getOrderedButtons().map((el) => el.getAttribute("aria-pressed")),
     ).toEqual(["true", "true", "false", "false"]);
 
-    // None of the option buttons use cmdk's misleading initial gray background.
+    // Enabled items elevate as borderless cards; disabled items stay sunken on the surface.
     for (const button of getOrderedButtons()) {
-      expect(button.className).toContain("bg-transparent");
+      const pressed = button.getAttribute("aria-pressed") === "true";
+      if (pressed) {
+        expect(button.className).toContain("bg-card");
+        expect(button.className).toContain("shadow-card");
+      } else {
+        expect(button.className).toContain("bg-transparent");
+      }
       expect(button.className).not.toContain("bg-neutral-200");
     }
 

@@ -48,10 +48,8 @@ import { formatLoadWithUnit } from "@/lib/metric-display";
 import { cn } from "@/lib/utils";
 import { usePcViewport } from "@/hooks/use-mobile";
 import { calendarToday, isReadOnlyWorkoutOrigin } from "./calendar-move-model";
-import {
-  getThirdPartyProviderDisplayName,
-  ThirdPartyProviderLogo,
-} from "@/components/icons/third-party-provider-logo";
+import { ThirdPartyProviderLogo } from "@/components/icons/third-party-provider-logo";
+import { getExternalWorkoutProviderVisual } from "./external-workout-origin";
 import { CalendarWorkoutComparison } from "./CalendarWorkoutComparison";
 import { CalendarWorkoutExternalSyncIcons } from "./CalendarWorkoutExternalSyncIcons";
 import {
@@ -258,7 +256,8 @@ export function CalendarWorkoutInspector({
   const isReadOnlyOrigin = isReadOnlyWorkoutOrigin(resolvedWorkout);
   const thirdPartyProviderName =
     resolvedWorkout.origin === "THIRD_PARTY"
-      ? getThirdPartyProviderDisplayName(resolvedWorkout.sourceProvider)
+      ? getExternalWorkoutProviderVisual(resolvedWorkout.sourceProvider)
+          .displayName
       : null;
   const deleteConfirmDescription =
     resolvedWorkout.origin === "THIRD_PARTY"

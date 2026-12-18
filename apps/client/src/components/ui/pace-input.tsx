@@ -47,8 +47,8 @@ export const PaceInput = ({
     [],
   );
   const triggerClassName = cn(
-    size === "sm" ? "w-16" : "w-[74px]",
-    "shadow-[inset_0_0_0_1px_hsl(var(--foreground)/0.08)] dark:shadow-[inset_0_0_0_1px_hsl(var(--foreground)/0.14)]",
+    size === "sm" ? "w-20 min-w-[80px]" : "w-[84px] min-w-[84px]",
+    "shrink-0 tabular-nums whitespace-nowrap",
   );
 
   const emit = React.useCallback(
@@ -79,20 +79,20 @@ export const PaceInput = ({
         </SelectTrigger>
         <SelectContent>
           {minuteOptions.map((item) => (
-            <SelectItem key={item} value={item}>
+            <SelectItem key={item} value={item} className="tabular-nums">
               {item}
             </SelectItem>
           ))}
         </SelectContent>
       </Select>
-      <span className="text-sm text-muted-foreground">:</span>
+      <span className="shrink-0 text-sm text-muted-foreground">:</span>
       <Select value={seconds} onValueChange={onSecondsChange} disabled={disabled}>
         <SelectTrigger size={size} className={triggerClassName}>
           <SelectValue />
         </SelectTrigger>
         <SelectContent>
           {secondOptions.map((item) => (
-            <SelectItem key={item} value={item}>
+            <SelectItem key={item} value={item} className="tabular-nums">
               {item}
             </SelectItem>
           ))}

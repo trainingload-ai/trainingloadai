@@ -566,3 +566,24 @@
     text-decoration: underline;
   }
 }
+
+/* Subtle diagonal texture distinguishing read-only externally synced calendar workouts. */
+.calendar-workout-external-surface {
+  background-image: repeating-linear-gradient(
+    -45deg,
+    transparent 0,
+    transparent 6px,
+    color-mix(in srgb, var(--foreground) 2.5%, transparent) 6px,
+    color-mix(in srgb, var(--foreground) 2.5%, transparent) 12px
+  );
+}
+
+.dark .calendar-workout-external-surface {
+  background-image: repeating-linear-gradient(
+    -45deg,
+    transparent 0,
+    transparent 6px,
+    color-mix(in srgb, var(--foreground) 3.5%, transparent) 6px,
+    color-mix(in srgb, var(--foreground) 3.5%, transparent) 12px
+  );
+}

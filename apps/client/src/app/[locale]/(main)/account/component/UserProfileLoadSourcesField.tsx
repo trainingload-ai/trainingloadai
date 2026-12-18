@@ -15,7 +15,7 @@ import {
   adaptiveDialogFooterActionButtonClassName,
   adaptiveDialogFooterActionsClassName,
 } from "@/components/ui/adaptive-dialog";
-import { Tick02Icon } from "@hugeicons/core-free-icons";
+import { Add01Icon, Tick02Icon } from "@hugeicons/core-free-icons";
 import { HugeIcon } from "@/components/ui/huge-icon";
 import { MetricTileButton } from "./MetricTileButton";
 import {
@@ -85,8 +85,8 @@ export function UserProfileLoadSourcesField({
           </AdaptiveDialogTitle>
           <div className="text-sm text-muted-foreground">{description}</div>
         </AdaptiveDialogHeader>
-        <div className="rounded-surface bg-surface p-2">
-          <ol role="list" className="space-y-1">
+        <div className="rounded-card bg-surface p-2">
+          <ol role="list" className="flex flex-col gap-2">
             {orderedOptions.map((option) => {
               const orderIndex = draft.indexOf(option.value);
               const selected = orderIndex >= 0;
@@ -98,8 +98,10 @@ export function UserProfileLoadSourcesField({
                     data-selected={selected ? "true" : "false"}
                     data-load-source={option.value}
                     className={cn(
-                      "flex min-h-10 w-full items-center rounded-sm bg-transparent px-2 py-2 text-left text-sm transition-colors hover:bg-muted/70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
-                      selected ? "text-foreground" : "text-muted-foreground",
+                      "group flex h-11 w-full items-center justify-between gap-3 rounded-control px-3 text-left text-body transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                      selected
+                        ? "bg-card font-medium text-foreground shadow-card hover:bg-card/90"
+                        : "bg-transparent text-muted-foreground hover:bg-card/50 hover:text-foreground",
                     )}
                     onClick={() => {
                       setDraft((previous) => {
@@ -113,24 +115,48 @@ export function UserProfileLoadSourcesField({
                       });
                     }}
                   >
-                    <span
-                      aria-hidden={!selected}
-                      className={cn(
-                        "mr-2 inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-control bg-muted text-caption font-medium text-foreground tabular-nums",
-                        selected ? "opacity-100" : "opacity-0",
-                      )}
-                    >
-                      {selected ? orderIndex + 1 : ""}
+                    <span className="flex min-w-0 flex-1 items-center gap-3">
+                      <span
+                        aria-hidden="true"
+                        className={cn(
+                          "inline-flex size-6 shrink-0 items-center justify-center rounded-full text-caption tabular-nums transition-colors",
+                          selected
+                            ? "bg-primary font-semibold text-primary-foreground"
+                            : "bg-muted font-medium text-muted-foreground group-hover:bg-primary/15 group-hover:text-foreground",
+                        )}
+                      >
+                        {selected ? (
+                          orderIndex + 1
+                        ) : (
+                          <>
+                            <span className="group-hover:hidden">—</span>
+                            <HugeIcon
+                              icon={Add01Icon}
+                              className="hidden size-3.5 group-hover:block"
+                              aria-hidden="true"
+                            />
+                          </>
+                        )}
+                      </span>
+                      <span className="min-w-0 flex-1 truncate">
+                        {option.label}
+                      </span>
                     </span>
-                    <span className="flex-1 truncate">{option.label}</span>
-                    <HugeIcon
-                      icon={Tick02Icon}
-                      aria-hidden="true"
-                      className={cn(
-                        "ml-2 h-4 w-4 shrink-0 text-foreground",
-                        selected ? "opacity-100" : "opacity-0",
-                      )}
-                    />
+                    {selected ? (
+                      <span
+                        aria-hidden="true"
+                        className="inline-flex size-6 shrink-0 items-center justify-center rounded-full bg-muted text-foreground transition-colors group-hover:bg-secondary"
+                      >
+                        <HugeIcon icon={Tick02Icon} className="size-3.5" />
+                      </span>
+                    ) : (
+                      <span
+                        aria-hidden="true"
+                        className="inline-flex size-6 shrink-0 items-center justify-center rounded-full bg-transparent text-muted-foreground opacity-0 transition-opacity group-hover:bg-muted group-hover:text-foreground group-hover:opacity-100 group-focus-visible:bg-muted group-focus-visible:text-foreground group-focus-visible:opacity-100"
+                      >
+                        <HugeIcon icon={Add01Icon} className="size-3.5" />
+                      </span>
+                    )}
                   </button>
                 </li>
               );
