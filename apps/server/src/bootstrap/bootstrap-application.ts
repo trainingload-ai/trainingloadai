@@ -29,6 +29,24 @@ import { createGlobalValidationPipe } from './runtime-safety';
 import { resolveTrustProxySetting } from './self-host-network-security';
 import { MANAGED_STARTUP, type ManagedStartup } from './managed-startup.port';
 
+export const HTTP_SERVER_REQUEST_TIMEOUT_MS = 0;
+export const HTTP_SERVER_HEADERS_TIMEOUT_MS = 60_000;
+
+export function configureHttpServerTimeouts(httpServer: unknown): void {
+  if (!httpServer || typeof httpServer !== 'object') return;
+  const server = httpServer as {
+    requestTimeout?: number;
+    headersTimeout?: number;
+  };
+  // Disable Node's 300s default requestTimeout so long-running SSE coach turns
+  // (bounded by AI_COACH_TOTAL_TIMEOUT_MS, default 360s) are not torn down
+  // prematurely by the HTTP server while keeping headersTimeout bounded.
+  server.requestTimeout = HTTP_SERVER_REQUEST_TIMEOUT_MS;
+  if (typeof server.headersTimeout === 'number') {
+    server.headersTimeout = HTTP_SERVER_HEADERS_TIMEOUT_MS;
+  }
+}
+
 export function applicationLogLevels(
   environment = process.env.NODE_ENV,
 ): LogLevel[] {
@@ -154,6 +172,7 @@ export async function bootstrapApplication(
     },
   });
 
+  configureHttpServerTimeouts(app.getHttpServer());
   await app.listen(process.env.PORT || 3001, process.env.HOST || '0.0.0.0');
 
   const configService = app.get(ConfigService);

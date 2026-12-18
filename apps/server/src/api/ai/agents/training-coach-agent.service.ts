@@ -4,6 +4,7 @@ import type { PlanWorkoutAdjustmentDraftData } from '@shared/ai-coach-schema';
 import { AiService } from '../ai.service';
 import type { parseOpenAIUsage } from '../ai-usage.service';
 import { sha256Hex, stableJson } from '../core/ai-common.util';
+import { CoachTaskResultValidationError } from '../core/coach-task-result-error';
 import {
   buildCoachReviewAdjustmentSystemPrompt,
   buildPlanReviewJudgmentSystemPrompt,
@@ -115,16 +116,26 @@ export class TrainingCoachAgent {
           !object ||
           (object.decision !== 'KEEP' && object.decision !== 'ADJUST')
         ) {
-          throw new Error('Review decision must be KEEP or ADJUST.');
+          throw new CoachTaskResultValidationError(
+            'Review decision must be KEEP or ADJUST.',
+            'REVIEW_DECISION_INVALID',
+            'Set result.decision to either "KEEP" or "ADJUST" and resubmit.',
+          );
         }
         const parsed = parseDailyPlanReviewJudgment(JSON.stringify(object));
         if (object.decision === 'ADJUST' && parsed.decision !== 'ADJUST') {
-          throw new Error(
+          throw new CoachTaskResultValidationError(
             'ADJUST result is incomplete or internally inconsistent.',
+            'REVIEW_ADJUST_INCOMPLETE',
+            'When decision is "ADJUST", provide a complete and consistent adjustment proposal matching the schema, then resubmit.',
           );
         }
         if (!parsed.rationale.trim()) {
-          throw new Error('Review rationale is required.');
+          throw new CoachTaskResultValidationError(
+            'Review rationale is required.',
+            'REVIEW_RATIONALE_REQUIRED',
+            'Include a non-empty result.rationale explaining the review decision and resubmit.',
+          );
         }
         return parsed;
       },

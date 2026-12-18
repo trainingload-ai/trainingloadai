@@ -11,6 +11,7 @@ import {
 } from '../coach-run-store.service';
 import { sha256Hex, stableJson } from './ai-common.util';
 import type { CoachQueryYield } from './coach-query-yield';
+import { ZodError } from 'zod';
 import { CoachTaskResultValidationError } from './coach-task-result-error';
 import type { CoachTurnInput } from './coach-turn-input';
 import { getCoachSkillByName } from './skill.registry';
@@ -334,6 +335,11 @@ export async function executeBackgroundCoachTask<T>(
               resultRejected = true;
               runtime.logger.warn(
                 `[AI][background] result rejected task=${params.taskType} runId=${runId} attemptId=${attemptId} category=${error.category} reasonCode=${error.code}`,
+              );
+            } else if (error instanceof ZodError) {
+              resultRejected = true;
+              runtime.logger.warn(
+                `[AI][background] result rejected task=${params.taskType} runId=${runId} attemptId=${attemptId} category=ZOD_VALIDATION reasonCode=VALIDATION_ERROR issues=${error.issues.length}`,
               );
             }
             throw error;

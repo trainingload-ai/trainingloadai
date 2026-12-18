@@ -440,7 +440,10 @@
       "calendarEditing": "Arranging calendar changes",
       "regenerate": "Regenerate",
       "questionCancelledByUser": "Stopped. You can regenerate this response.",
-      "questionCancelledFactsChanged": "Training data has been updated. You can regenerate this response."
+      "questionCancelledFactsChanged": "Training data has been updated. You can regenerate this response.",
+      "interruptedRecoveryTitle": "Connection interrupted",
+      "interruptedRecoveryBody": "Your submitted content was kept. Click below to continue generating the reply.",
+      "continueGenerating": "Continue generating"
     },
     "emptyChatHint": "Ask directly, or start with the suggestions below.",
     "recentActions": "Recent actions",
@@ -8234,7 +8237,12 @@
       "proposalEndDate": "End date",
       "proposalTargetDayManual": "Target day manual value",
       "proposalTargetDayEffective": "Effective on target day",
-      "proposalChanges": "Changed fields"
+      "proposalChanges": "Changed fields",
+      "staleFollowupWarning": "Your latest follow-up request did not take effect. These pending changes do not include it.",
+      "retryLastRequest": "Retry last request",
+      "staleFollowupConfirmTitle": "Apply pending changes without your latest request?",
+      "staleFollowupConfirmDescription": "Your latest message failed or was interrupted, so these pending changes do not include that adjustment. Retry your last request first, or confirm to apply the existing pending changes.",
+      "confirmExistingChangesAnyway": "Apply existing changes"
     }
   },
   "RollingPlan": {

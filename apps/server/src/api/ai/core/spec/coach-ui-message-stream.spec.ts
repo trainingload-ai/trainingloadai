@@ -1,5 +1,12 @@
-import { describe, expect, it } from '@jest/globals';
-import { coachQueryYieldsToUIMessageStream } from '../coach-ui-message-stream';
+import { afterEach, describe, expect, it, jest } from '@jest/globals';
+import { EventEmitter } from 'node:events';
+import type { ServerResponse } from 'node:http';
+import {
+  COACH_SSE_KEEPALIVE_FRAME,
+  COACH_SSE_KEEPALIVE_INTERVAL_MS,
+  coachQueryYieldsToUIMessageStream,
+  pipeCoachQueryYieldsToUIMessageResponse,
+} from '../coach-ui-message-stream';
 import type { CoachUiStreamYield } from '../coach-ui-message-stream';
 
 async function* fromEvents(events: CoachUiStreamYield[]) {
@@ -367,5 +374,140 @@ describe('coachQueryYieldsToUIMessageStream', () => {
         { type: 'finish', finishReason: 'error' },
       ]),
     );
+  });
+});
+
+describe('pipeCoachQueryYieldsToUIMessageResponse SSE keepalive', () => {
+  afterEach(() => {
+    jest.useRealTimers();
+  });
+
+  function createMockResponse() {
+    const writes: string[] = [];
+    const emitter = new EventEmitter();
+    const res = Object.assign(emitter, {
+      writableEnded: false,
+      destroyed: false,
+      writeHead: jest.fn(),
+      flush: jest.fn(),
+      write: jest.fn((chunk: string | Uint8Array) => {
+        writes.push(
+          typeof chunk === 'string'
+            ? chunk
+            : new TextDecoder().decode(chunk),
+        );
+        return true;
+      }),
+      end: jest.fn(() => {
+        res.writableEnded = true;
+        res.emit('finish');
+      }),
+    });
+    return { res, writes };
+  }
+
+  it('emits SSE keepalive comments after 15s of silence, resets on real events, and cleans up timers on close', async () => {
+    jest.useFakeTimers();
+    const { res, writes } = createMockResponse();
+    let emitEvent!: (event: CoachUiStreamYield | null) => void;
+    const pending: Array<CoachUiStreamYield | null> = [];
+    let wake: (() => void) | null = null;
+    emitEvent = (event) => {
+      pending.push(event);
+      const fn = wake;
+      wake = null;
+      fn?.();
+    };
+    async function* controlledSource(): AsyncGenerator<CoachUiStreamYield> {
+      while (true) {
+        if (pending.length > 0) {
+          const next = pending.shift()!;
+          if (next === null) return;
+          yield next;
+          continue;
+        }
+        await new Promise<void>((resolve) => {
+          wake = resolve;
+        });
+      }
+    }
+
+    pipeCoachQueryYieldsToUIMessageResponse({
+      response: res as unknown as ServerResponse,
+      source: controlledSource(),
+    });
+
+    await jest.advanceTimersByTimeAsync(COACH_SSE_KEEPALIVE_INTERVAL_MS - 1);
+    expect(writes.filter((w) => w === COACH_SSE_KEEPALIVE_FRAME)).toHaveLength(0);
+
+    await jest.advanceTimersByTimeAsync(1);
+    expect(writes.filter((w) => w === COACH_SSE_KEEPALIVE_FRAME)).toHaveLength(1);
+    expect(res.flush).toHaveBeenCalledTimes(1);
+
+    // Emit a real event 10s later — resets the 15s idle window.
+    await jest.advanceTimersByTimeAsync(10_000);
+    emitEvent({
+      type: 'stream_event',
+      event: { type: 'text_delta', text: 'Hello athlete' },
+    });
+    await jest.advanceTimersByTimeAsync(14_000);
+    expect(writes.filter((w) => w === COACH_SSE_KEEPALIVE_FRAME)).toHaveLength(1);
+
+    // Reaching 15s of silence after the real event emits the next keepalive.
+    await jest.advanceTimersByTimeAsync(1_000);
+    expect(writes.filter((w) => w === COACH_SSE_KEEPALIVE_FRAME)).toHaveLength(2);
+
+    // Verify SSE data frames remain intact when comment lines are stripped (standard EventSource behavior).
+    emitEvent(null);
+    await jest.advanceTimersByTimeAsync(0);
+    const fullWire = writes.join('');
+    expect(fullWire).toContain(COACH_SSE_KEEPALIVE_FRAME);
+    const dataPayloads = fullWire
+      .split('\n')
+      .filter((line) => line.startsWith('data: ') && line !== 'data: [DONE]')
+      .map((line) => JSON.parse(line.slice(6)));
+    expect(dataPayloads).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ type: 'text-delta', delta: 'Hello athlete' }),
+        expect.objectContaining({ type: 'finish', finishReason: 'stop' }),
+      ]),
+    );
+
+    // No leaked timers after stream completion.
+    const countBefore = writes.length;
+    await jest.advanceTimersByTimeAsync(60_000);
+    expect(writes.length).toBe(countBefore);
+    expect(jest.getTimerCount()).toBe(0);
+    expect(res.listenerCount('close')).toBe(0);
+  });
+
+  it('stops keepalive timers immediately when the response closes mid-stream', async () => {
+    jest.useFakeTimers();
+    const { res, writes } = createMockResponse();
+    let finishSource!: () => void;
+    async function* stalledSource(): AsyncGenerator<CoachUiStreamYield> {
+      await new Promise<void>((resolve) => {
+        finishSource = resolve;
+      });
+    }
+
+    pipeCoachQueryYieldsToUIMessageResponse({
+      response: res as unknown as ServerResponse,
+      source: stalledSource(),
+    });
+
+    await jest.advanceTimersByTimeAsync(COACH_SSE_KEEPALIVE_INTERVAL_MS);
+    expect(writes.filter((w) => w === COACH_SSE_KEEPALIVE_FRAME)).toHaveLength(1);
+
+    res.destroyed = true;
+    res.emit('close');
+
+    await jest.advanceTimersByTimeAsync(60_000);
+    expect(writes.filter((w) => w === COACH_SSE_KEEPALIVE_FRAME)).toHaveLength(1);
+    expect(jest.getTimerCount()).toBe(0);
+    expect(res.listenerCount('close')).toBe(0);
+
+    finishSource();
+    await jest.advanceTimersByTimeAsync(0);
   });
 });

@@ -8,6 +8,7 @@ import {
 } from '@/athlete-state/athlete-state.events';
 import { UserService } from '@/api/user/user.service';
 import { AiService } from '../ai.service';
+import { CoachTaskResultValidationError } from '../core/coach-task-result-error';
 import {
   ATHLETE_STATE_SKILL,
   ATHLETE_STATE_TASK,
@@ -76,7 +77,11 @@ export class CoachAssessmentOrchestratorService {
           !('assessmentId' in value) ||
           typeof value.assessmentId !== 'string'
         )
-          throw new Error('ATHLETE_STATE_RESULT_REQUIRED');
+          throw new CoachTaskResultValidationError(
+            'ATHLETE_STATE_RESULT_REQUIRED',
+            'ATHLETE_STATE_RESULT_REQUIRED',
+            'Submit an object containing a string assessmentId (along with state and confidence) and resubmit.',
+          );
         return value as {
           assessmentId: string;
           state: string;

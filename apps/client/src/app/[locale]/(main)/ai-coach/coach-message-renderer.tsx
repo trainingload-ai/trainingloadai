@@ -41,6 +41,7 @@ import {
   readCoachTurnError,
 } from "./coach-turn-error-model";
 import { CoachTurnErrorCard } from "./coach-turn-error-card";
+import { CoachTranscriptMetaRow } from "./coach-transcript-meta-row";
 import { coachActivityResults, runSnapshot } from "./coach-run-view-model";
 import { useCoachTurnRetry } from "./coach-turn-retry-context";
 import {
@@ -368,9 +369,12 @@ function CoachAssistantMessageActions({
 
 function CoachAssistantMessage({
   showTurnError = true,
+  showInterruptedRecovery = true,
 }: {
   showTurnError?: boolean;
+  showInterruptedRecovery?: boolean;
 }) {
+  const timelineT = useTranslations("AiCoachPage.timeline");
   const variant = useContext(CoachConversationVariantContext);
   const schedulePreview = useContext(CoachSchedulePreviewContext);
   const isEmbedded = variant === "embedded";
@@ -443,7 +447,20 @@ function CoachAssistantMessage({
     retryControls?.prepareRetry();
     void actions.retry(ordered.messageId);
   }, [actions, isThreadRunning, ordered.messageId, publicDemo.active, retryControls]);
-  if (!textBlocks.length && !showTrailingWaiting && !turnError && !showCards)
+  const showStandaloneInterruptedRecovery =
+    showInterruptedRecovery &&
+    !textBlocks.length &&
+    !showTrailingWaiting &&
+    !turnError &&
+    !showCards &&
+    run?.status === "interrupted";
+  if (
+    !textBlocks.length &&
+    !showTrailingWaiting &&
+    !turnError &&
+    !showCards &&
+    !showStandaloneInterruptedRecovery
+  )
     return null;
 
   return (
@@ -458,6 +475,30 @@ function CoachAssistantMessage({
           />
         ))}
         {showTrailingWaiting ? <AssistantMessageWaiting /> : null}
+        {showStandaloneInterruptedRecovery ? (
+          <div data-coach-interrupted-recovery-card="">
+            <CoachTranscriptMetaRow
+              item={{
+                id: `${ordered.messageId}:interrupted`,
+                type: "turn_failed",
+                reason: "disconnect",
+                message: timelineT("interruptedRecoveryBody"),
+                retryable: isLastMessage && !run?.retryBlocked && !publicDemo.active,
+              }}
+              title={timelineT("interruptedRecoveryTitle")}
+              retryLabel={timelineT("continueGenerating")}
+              onRetry={
+                isLastMessage && !run?.retryBlocked && !publicDemo.active
+                  ? () => {
+                      retryControls?.prepareRetry();
+                      void actions.retry(ordered.messageId);
+                    }
+                  : undefined
+              }
+              retryDisabled={isThreadRunning}
+            />
+          </div>
+        ) : null}
         {turnError ? (
           // The inline card replaces the generic stream error for this turn.
           <CoachTurnErrorCard
