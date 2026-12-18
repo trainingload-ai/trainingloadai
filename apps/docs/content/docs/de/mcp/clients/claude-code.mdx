@@ -8,11 +8,11 @@ description: Trainingload.ai über die Remote-HTTP-MCP-Unterstützung von Claude
 Füge den Server projektübergreifend für den aktuellen Benutzer hinzu:
 
 ```bash
-claude mcp add --transport http --scope user trainingload https://api.trainingload.ai/mcp
+claude mcp add --transport http --scope user trainingloadai https://api.trainingload.ai/mcp
 claude mcp list
 ```
 
-Lass `--scope user` weg, wenn der Server nur für das aktuelle Projekt gelten soll. Führe in Claude Code `/mcp` aus, wähle `trainingload` (Trainingload.ai) und schließe OAuth im Browser ab.
+Lass `--scope user` weg, wenn der Server nur für das aktuelle Projekt gelten soll. Führe in Claude Code `/mcp` aus, wähle `trainingloadai` (Trainingload.ai) und schließe OAuth im Browser ab.
 
 Prüfe die Verbindung mit: „Vergleiche meine letzten beiden 28-Tage-Trainingsblöcke und kennzeichne, welche Aussagen Schlussfolgerungen sind.“ Dabei sollte `review_training` genutzt werden und Detail-Tools nur bei Bedarf folgen.
 

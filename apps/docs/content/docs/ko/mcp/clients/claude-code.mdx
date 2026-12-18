@@ -8,11 +8,11 @@ description: Claude Code의 원격 HTTP MCP 지원으로 Trainingload.ai를 연�
 현재 사용자의 모든 프로젝트에서 쓸 수 있도록 서버를 추가합니다.
 
 ```bash
-claude mcp add --transport http --scope user trainingload https://api.trainingload.ai/mcp
+claude mcp add --transport http --scope user trainingloadai https://api.trainingload.ai/mcp
 claude mcp list
 ```
 
-현재 프로젝트에만 적용하려면 `--scope user`를 생략하세요. Claude Code에서 `/mcp`를 실행해 `trainingload`(Trainingload.ai)를 선택하고 브라우저 OAuth를 완료합니다.
+현재 프로젝트에만 적용하려면 `--scope user`를 생략하세요. Claude Code에서 `/mcp`를 실행해 `trainingloadai`(Trainingload.ai)를 선택하고 브라우저 OAuth를 완료합니다.
 
 “가장 최근 28일 훈련 블록 두 개를 비교하고 어떤 결론이 추론인지 구분해 줘.”라고 물어 동작을 확인하세요. `review_training`를 먼저 호출하고 필요할 때만 상세 도구를 호출해야 합니다.
 
