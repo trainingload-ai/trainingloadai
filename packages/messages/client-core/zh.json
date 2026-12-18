@@ -5638,7 +5638,10 @@
       "speedSwim": "游泳配速",
       "weekSpeedRun": "跑步本周配速",
       "weekSpeedCycling": "骑行本周速度",
-      "weekSpeedSwim": "游泳本周配速"
+      "weekSpeedSwim": "游泳本周配速",
+      "bestDistance": "最佳距离",
+      "bestDistanceRun": "跑步最佳距离",
+      "bestDistanceSwim": "游泳最佳距离"
     },
     "workbenchUnits": {
       "sessions": "次",
@@ -5674,7 +5677,38 @@
       "hr": "心率",
       "peakHr": "峰值心率",
       "wkg": "推重比",
-      "levelDistribution": "能力分布"
+      "levelDistribution": "能力分布",
+      "rangeAll": "全部",
+      "comparePb": "对比 PB",
+      "allTimeBest": "历史最佳",
+      "vsPbDelta": "与 PB 差值",
+      "referenceTiers": "9档参考",
+      "hideReferenceTiers": "收起参考",
+      "maleStandard": "男性标准",
+      "femaleStandard": "女性标准",
+      "defaultMaleStandardNote": "未设置性别，当前按男性标准参考",
+      "missingWeightHint": "完善体重可解锁 W/kg 能力分级",
+      "goToAccount": "去设置",
+      "riderTypes": {
+        "allRounder": "全能型",
+        "sprinter": "冲刺型",
+        "anaerobic": "无氧型",
+        "climber": "爬坡(VO₂max)型",
+        "timeTrialist": "耐力计时型"
+      },
+      "halfMarathonShort": "半马",
+      "viewAll": "全部",
+      "noPrRecords": "暂无最佳距离记录",
+      "zoneIntensityLow": "低强度",
+      "zoneIntensityMid": "中强度",
+      "zoneIntensityHigh": "高强度",
+      "zonePolarizationLabel": "强度极化分布",
+      "noZonesConfigured": "暂未配置该运动区间",
+      "configureZonesInSettings": "前往设置配置区间 →",
+      "zoneColumn": "区间",
+      "zoneDistributionColumn": "占比分布",
+      "zoneTimeColumn": "时长",
+      "zoneRangeColumn": "范围"
     }
   },
   "PlanActivationDialog": {

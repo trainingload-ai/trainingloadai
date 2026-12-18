@@ -135,6 +135,7 @@ export const MAIN_SHELL_INTL_PATHS = withDeploymentPaths("main", [
 export const HOME_INTL_PATHS = withDeploymentPaths("home", [
   "V2HomePage",
   "V2ActivitiesStatsPage",
+  "PowerProfile.levels",
 ]);
 
 export const ACCOUNT_INTL_PATHS = withDeploymentPaths("account", [

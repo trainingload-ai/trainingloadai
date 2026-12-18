@@ -5657,7 +5657,10 @@
       "speedSwim": "Swimming Pace",
       "weekSpeedRun": "Weekly Running Pace",
       "weekSpeedCycling": "Weekly Cycling Speed",
-      "weekSpeedSwim": "Weekly Swimming Pace"
+      "weekSpeedSwim": "Weekly Swimming Pace",
+      "bestDistance": "Best Distance",
+      "bestDistanceRun": "Running Best Distance",
+      "bestDistanceSwim": "Swimming Best Distance"
     },
     "workbenchUnits": {
       "sessions": "sessions",
@@ -5693,7 +5696,38 @@
       "hr": "HR",
       "peakHr": "Peak HR",
       "wkg": "W/kg",
-      "levelDistribution": "Level"
+      "levelDistribution": "Level",
+      "rangeAll": "All",
+      "comparePb": "vs PB",
+      "allTimeBest": "All-Time Best",
+      "vsPbDelta": "vs PB",
+      "referenceTiers": "9 Tiers",
+      "hideReferenceTiers": "Hide Tiers",
+      "maleStandard": "Male Std",
+      "femaleStandard": "Female Std",
+      "defaultMaleStandardNote": "Gender unset · using male reference",
+      "missingWeightHint": "Add weight in profile to unlock W/kg tiers",
+      "goToAccount": "Settings",
+      "riderTypes": {
+        "allRounder": "All-Rounder",
+        "sprinter": "Sprinter",
+        "anaerobic": "Anaerobic",
+        "climber": "Climber (VO₂max)",
+        "timeTrialist": "Time Trialist"
+      },
+      "halfMarathonShort": "Half",
+      "viewAll": "All",
+      "noPrRecords": "No personal records yet",
+      "zoneIntensityLow": "Low",
+      "zoneIntensityMid": "Moderate",
+      "zoneIntensityHigh": "High",
+      "zonePolarizationLabel": "Intensity polarization",
+      "noZonesConfigured": "No zones configured",
+      "configureZonesInSettings": "Configure in settings →",
+      "zoneColumn": "Zone",
+      "zoneDistributionColumn": "Distribution",
+      "zoneTimeColumn": "Time",
+      "zoneRangeColumn": "Range"
     }
   },
   "PlanActivationDialog": {

@@ -15,6 +15,9 @@ export const HOME_WIDGET_LABELS: Record<string, { zh: string; en: string }> = {
   maxPower: { zh: "最大功率", en: "Max Power Trend" },
   powerProfile: { zh: "功率画像", en: "Power Profile" },
   paceCurve: { zh: "配速曲线", en: "Pace Curve" },
+  bestDistance: { zh: "最佳距离", en: "Best Distance" },
+  bestDistanceRun: { zh: "跑步最佳距离", en: "Running Best Distance" },
+  bestDistanceSwim: { zh: "游泳最佳距离", en: "Swimming Best Distance" },
   heartRateCurve: { zh: "心率曲线", en: "Heart Rate Curve" },
   vo2Max: { zh: "最大摄氧量", en: "VO2Max" },
   atl: { zh: "疲劳 (ATL)", en: "Fatigue (ATL)" },
@@ -100,6 +103,9 @@ const TRANSLATED_WIDGET_KEYS = new Set([
   "weekSpeedRun",
   "weekSpeedCycling",
   "weekSpeedSwim",
+  "bestDistance",
+  "bestDistanceRun",
+  "bestDistanceSwim",
 ]);
 
 export function resolveSportScopedSpeedKey(
@@ -115,6 +121,10 @@ export function resolveSportScopedSpeedKey(
     if (sportType === "RUN") return "weekSpeedRun";
     if (sportType === "CYCLING") return "weekSpeedCycling";
     if (sportType === "SWIM") return "weekSpeedSwim";
+  }
+  if (metricKey === "bestDistance") {
+    if (sportType === "RUN") return "bestDistanceRun";
+    if (sportType === "SWIM") return "bestDistanceSwim";
   }
   return null;
 }

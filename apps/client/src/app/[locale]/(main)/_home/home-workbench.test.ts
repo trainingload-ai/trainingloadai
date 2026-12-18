@@ -140,6 +140,13 @@ describe("buildHomeWorkbenchPreset", () => {
         sportType: "RUN",
         span: 2,
       },
+      {
+        id: "w-run-best-distance",
+        type: "deep_analytics",
+        metricKey: "bestDistance",
+        sportType: "RUN",
+        span: 2,
+      },
     ]);
     expect(
       config.leftSections[2]?.widgets.map((w) => [w.metricKey, w.sportType]),
@@ -254,6 +261,11 @@ describe("buildHomeWorkbenchPreset", () => {
     expect(config.leftSections[1]?.widgets[0]).toMatchObject({
       type: "deep_analytics",
       metricKey: "paceCurve",
+      sportType: "SWIM",
+    });
+    expect(config.leftSections[1]?.widgets[1]).toMatchObject({
+      type: "deep_analytics",
+      metricKey: "bestDistance",
       sportType: "SWIM",
     });
     expect(config.leftSections[2]?.widgets[0]).toMatchObject({
@@ -787,5 +799,79 @@ describe("parseHomeWorkbenchConfig", () => {
       "zh",
     );
     expect(corruptedRight.rightSections.length).toBeGreaterThan(0);
+  });
+
+  it("configures powerProfile defaultSpan as 2 and registers RUN/SWIM bestDistance with legacy layout compatibility", () => {
+    const powerProfileEntry = HOME_WORKBENCH_WIDGET_CATALOG.find(
+      (entry) => entry.type === "deep_analytics" && entry.metricKey === "powerProfile",
+    );
+    expect(powerProfileEntry).toMatchObject({
+      defaultSpan: 2,
+      allowedSpans: [1, 2],
+    });
+
+    const bestDistanceEntries = HOME_WORKBENCH_WIDGET_CATALOG.filter(
+      (entry) => entry.type === "deep_analytics" && entry.metricKey === "bestDistance",
+    );
+    expect(bestDistanceEntries).toEqual([
+      expect.objectContaining({
+        type: "deep_analytics",
+        metricKey: "bestDistance",
+        sportType: "RUN",
+        defaultSpan: 1,
+        allowedSpans: [1, 2],
+        columns: ["left", "right"],
+      }),
+      expect.objectContaining({
+        type: "deep_analytics",
+        metricKey: "bestDistance",
+        sportType: "SWIM",
+        defaultSpan: 1,
+        allowedSpans: [1, 2],
+        columns: ["left", "right"],
+      }),
+    ]);
+
+    // Legacy saved layout without bestDistance and with powerProfile span 1 deserializes cleanly
+    const legacySaved = JSON.stringify({
+      version: 2,
+      presetId: "cycling",
+      leftSections: [
+        {
+          id: "sec-weekly-load",
+          title: "",
+          lockedPreset: "weekly_load",
+          widgets: [{ id: "w-weekly-load", type: "preset_weekly_load", span: 2 }],
+        },
+        {
+          id: "sec-bike-power",
+          titleKey: "powerAbility",
+          title: "功率能力",
+          widgets: [
+            { id: "w-bike-power-profile", type: "deep_analytics", metricKey: "powerProfile", sportType: "CYCLING", span: 1 },
+          ],
+        },
+      ],
+      rightSections: [
+        {
+          id: "rsec-best-distance",
+          title: "最佳距离",
+          widgets: [
+            { id: "rw-run-pr", type: "deep_analytics", metricKey: "bestDistance", sportType: "RUN", span: 1 },
+          ],
+        },
+      ],
+    });
+    const parsed = parseHomeWorkbenchConfig(legacySaved, ["CYCLING"], "zh");
+    expect(parsed.leftSections[1]?.widgets[0]).toMatchObject({
+      metricKey: "powerProfile",
+      span: 1,
+    });
+    expect(parsed.rightSections[0]?.widgets[0]).toMatchObject({
+      type: "deep_analytics",
+      metricKey: "bestDistance",
+      sportType: "RUN",
+      span: 1,
+    });
   });
 });

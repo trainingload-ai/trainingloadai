@@ -5243,7 +5243,10 @@
       "speedSwim": "Ritmo (Natación)",
       "weekSpeedRun": "Ritmo semanal (Carrera)",
       "weekSpeedCycling": "Velocidad semanal (Ciclismo)",
-      "weekSpeedSwim": "Ritmo semanal (Natación)"
+      "weekSpeedSwim": "Ritmo semanal (Natación)",
+      "bestDistance": "Mejor distancia",
+      "bestDistanceRun": "Mejor distancia (Carrera)",
+      "bestDistanceSwim": "Mejor distancia (Natación)"
     },
     "workbenchUnits": {
       "sessions": "sesiones",
@@ -5279,7 +5282,38 @@
       "hr": "FC",
       "peakHr": "FC pico",
       "wkg": "W/kg",
-      "levelDistribution": "Nivel"
+      "levelDistribution": "Nivel",
+      "rangeAll": "Todo",
+      "comparePb": "vs PB",
+      "allTimeBest": "Mejor histórico",
+      "vsPbDelta": "vs PB",
+      "referenceTiers": "9 niveles",
+      "hideReferenceTiers": "Ocultar",
+      "maleStandard": "Est. masculino",
+      "femaleStandard": "Est. femenino",
+      "defaultMaleStandardNote": "Sin género · referencia masculina",
+      "missingWeightHint": "Añade tu peso para desbloquear niveles W/kg",
+      "goToAccount": "Ajustes",
+      "riderTypes": {
+        "allRounder": "Todoterreno",
+        "sprinter": "Esprínter",
+        "anaerobic": "Anaeróbico",
+        "climber": "Escalador (VO₂max)",
+        "timeTrialist": "Contrarrelojista"
+      },
+      "halfMarathonShort": "Media",
+      "viewAll": "Todo",
+      "noPrRecords": "Sin récords personales aún",
+      "zoneIntensityLow": "Baja",
+      "zoneIntensityMid": "Moderada",
+      "zoneIntensityHigh": "Alta",
+      "zonePolarizationLabel": "Polarización de intensidad",
+      "noZonesConfigured": "Sin zonas configuradas",
+      "configureZonesInSettings": "Configurar en ajustes →",
+      "zoneColumn": "Zona",
+      "zoneDistributionColumn": "Distribución",
+      "zoneTimeColumn": "Tiempo",
+      "zoneRangeColumn": "Rango"
     }
   },
   "PlanActivationDialog": {

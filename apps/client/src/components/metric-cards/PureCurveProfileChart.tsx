@@ -24,21 +24,55 @@ function formatPaceSec(sec: number): string {
   return `${mins}:${rem < 10 ? "0" : ""}${rem}`;
 }
 
+export function computeCurveComparisonDeltaPct(
+  currentValue: number | null | undefined,
+  comparisonValue: number | null | undefined,
+  yAxisReversed = false,
+): number | null {
+  if (
+    currentValue == null ||
+    comparisonValue == null ||
+    !Number.isFinite(currentValue) ||
+    !Number.isFinite(comparisonValue) ||
+    currentValue <= 0 ||
+    comparisonValue <= 0
+  ) {
+    return null;
+  }
+  // For reversed pace axes (lower seconds = faster), invert the sign so negative
+  // always indicates slower/below PB and 0% means matching PB.
+  const rawPct = yAxisReversed
+    ? ((comparisonValue - currentValue) / comparisonValue) * 100
+    : ((currentValue - comparisonValue) / comparisonValue) * 100;
+  return Number.isFinite(rawPct) ? rawPct : null;
+}
+
+export function formatCurveComparisonDeltaPct(deltaPct: number): string {
+  const rounded = Math.round(deltaPct * 10) / 10;
+  if (Math.abs(rounded) < 0.05) return "0.0%";
+  return `${rounded > 0 ? "+" : ""}${rounded.toFixed(1)}%`;
+}
+
 export function PureCurveProfileChart({
   body,
   density = "page",
   heightPx,
+  highlightedKey = null,
+  onHoverKeyChange,
   labels,
 }: {
   body: CurveProfileBody;
   density?: "page" | "embedded";
   heightPx?: number;
+  highlightedKey?: string | null;
+  onHoverKeyChange?: (key: string | null) => void;
   labels: {
     profile: string;
     level: string;
     value: string;
     primary: string;
     comparison?: string;
+    comparisonDelta?: string;
   };
 }) {
   const palette = useChartPalette();
@@ -60,6 +94,7 @@ export function PureCurveProfileChart({
   const chartData = useMemo(
     () =>
       body.segments.map((seg) => ({
+        key: seg.key,
         label: seg.label,
         value: seg.value,
         comparisonValue: seg.comparisonValue ?? null,
@@ -187,16 +222,36 @@ export function PureCurveProfileChart({
     ? selectTickIndices(chartData.length, plotW, 44, true)
     : chartData.map((_, i) => i);
 
-  const hoveredPoint = hoverIdx != null ? chartData[hoverIdx] : null;
-  const activeSvgPt = hoverIdx != null ? primaryPoints[hoverIdx] : null;
+  const linkedIdx = useMemo(() => {
+    if (!highlightedKey) return null;
+    const found = chartData.findIndex((d) => d.key === highlightedKey);
+    return found >= 0 ? found : null;
+  }, [chartData, highlightedKey]);
+
+  const effectiveIdx = hoverIdx ?? linkedIdx;
+  const hoveredPoint = effectiveIdx != null ? chartData[effectiveIdx] : null;
+  const activeSvgPt = effectiveIdx != null ? primaryPoints[effectiveIdx] : null;
+  const activeCompPt =
+    effectiveIdx != null ? comparisonPoints[effectiveIdx] ?? null : null;
+  const activeDeltaPct = hoveredPoint
+    ? computeCurveComparisonDeltaPct(
+        hoveredPoint.value,
+        hoveredPoint.comparisonValue,
+        Boolean(body.yAxisReversed),
+      )
+    : null;
 
   return (
     <div
       ref={ref}
       data-chart-kind="curve-profile"
+      data-active-key={hoveredPoint?.key ?? undefined}
       className="relative w-full select-none tabular-nums"
       style={{ height: resolvedHeight }}
-      onMouseLeave={() => setHoverIdx(null)}
+      onMouseLeave={() => {
+        setHoverIdx(null);
+        onHoverKeyChange?.(null);
+      }}
     >
       <svg
         role="img"
@@ -277,11 +332,11 @@ export function PureCurveProfileChart({
           />
         ) : null}
 
-        {/* Active hover vertical line & dot */}
-        {hoverIdx != null ? (
+        {/* Active hover / linked vertical line & dots */}
+        {effectiveIdx != null ? (
           <line
-            x1={xPos(hoverIdx)}
-            x2={xPos(hoverIdx)}
+            x1={xPos(effectiveIdx)}
+            x2={xPos(effectiveIdx)}
             y1={margin.top}
             y2={margin.top + plotH}
             stroke="currentColor"
@@ -289,15 +344,34 @@ export function PureCurveProfileChart({
             strokeWidth={1}
           />
         ) : null}
-        {activeSvgPt ? (
+        {activeCompPt ? (
           <circle
-            cx={activeSvgPt.x}
-            cy={activeSvgPt.y}
+            cx={activeCompPt.x}
+            cy={activeCompPt.y}
             r={3.5}
-            fill={strokeColor}
+            fill={palette.plannedDashedStroke}
             stroke="var(--card)"
             strokeWidth={2}
           />
+        ) : null}
+        {activeSvgPt ? (
+          <>
+            <circle
+              cx={activeSvgPt.x}
+              cy={activeSvgPt.y}
+              r={7}
+              fill={strokeColor}
+              fillOpacity={0.16}
+            />
+            <circle
+              cx={activeSvgPt.x}
+              cy={activeSvgPt.y}
+              r={4}
+              fill={strokeColor}
+              stroke="var(--card)"
+              strokeWidth={2}
+            />
+          </>
         ) : null}
 
         {/* X axis ticks */}
@@ -309,7 +383,8 @@ export function PureCurveProfileChart({
             textAnchor="middle"
             fontSize={10}
             fill="currentColor"
-            fillOpacity={0.45}
+            fillOpacity={effectiveIdx === idx ? 0.9 : 0.45}
+            fontWeight={effectiveIdx === idx ? 600 : 400}
           >
             {chartData[idx]?.label}
           </text>
@@ -330,16 +405,25 @@ export function PureCurveProfileChart({
               width={Math.min(plotW, halfW * 2)}
               height={plotH}
               fill="transparent"
-              onMouseEnter={() => setHoverIdx(idx)}
+              onMouseEnter={() => {
+                setHoverIdx(idx);
+                onHoverKeyChange?.(pt.key);
+              }}
             />
           );
         })}
       </svg>
 
-      {hoveredPoint && hoverIdx != null ? (
+      {hoveredPoint && effectiveIdx != null ? (
         <SvgTooltipPortal
-          x={xPos(hoverIdx)}
-          y={activeSvgPt ? activeSvgPt.y - 10 : margin.top + 8}
+          x={xPos(effectiveIdx)}
+          y={Math.min(
+            activeSvgPt ? activeSvgPt.y - 16 : margin.top + 8,
+            Math.max(
+              8,
+              resolvedHeight - (hoveredPoint.comparisonValue != null ? 112 : 76),
+            ),
+          )}
           containerWidth={size.width}
           containerHeight={resolvedHeight}
         >
@@ -361,6 +445,14 @@ export function PureCurveProfileChart({
                           ? `${formatPaceSec(hoveredPoint.comparisonValue)} ${body.valueUnit}`
                           : `${Math.round(hoveredPoint.comparisonValue)} ${body.valueUnit}`.trim(),
                       color: palette.plannedDashedStroke,
+                    },
+                  ]
+                : []),
+              ...(activeDeltaPct != null
+                ? [
+                    {
+                      label: labels.comparisonDelta || "Δ",
+                      value: formatCurveComparisonDeltaPct(activeDeltaPct),
                     },
                   ]
                 : []),

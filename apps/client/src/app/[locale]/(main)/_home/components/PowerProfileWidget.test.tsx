@@ -1,0 +1,221 @@
+import React from "react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { NextIntlClientProvider } from "next-intl";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import enMessages from "../../../../../../../../packages/messages/client-core/en.json";
+import zhMessages from "../../../../../../../../packages/messages/client-core/zh.json";
+import {
+  analyzePowerProfile,
+  classifyPowerProfileRiderType,
+  FEMALE_POWER_PROFILE_GRID,
+  MALE_POWER_PROFILE_GRID,
+  resolvePowerProfileWatts,
+} from "./power-profile-model";
+import { PowerProfileWidget } from "./PowerProfileWidget";
+
+const mocks = vi.hoisted(() => ({
+  usePowerDurationCurve: vi.fn(),
+  useUserProfile: vi.fn(),
+}));
+
+vi.mock("@/i18n/navigation", () => ({
+  Link: ({ children, href, ...props }: { children: React.ReactNode; href: string }) => (
+    <a href={href} {...props}>
+      {children}
+    </a>
+  ),
+}));
+
+vi.mock("@/api/use-power", () => ({
+  usePowerDurationCurve: (...args: unknown[]) =>
+    mocks.usePowerDurationCurve(...args),
+}));
+
+vi.mock("@/hooks/useUserProfile", () => ({
+  useUserProfile: () => mocks.useUserProfile(),
+}));
+
+vi.mock("@/hooks/useChartPalette", () => ({
+  useChartPalette: () => ({
+    scheme: "light",
+    colors: { power: "#7c3aed" },
+    progressColors: {},
+    plannedDashedStroke: "#9ca3af",
+    getMetricColor: () => "#7c3aed",
+  }),
+}));
+
+beforeEach(() => {
+  mocks.usePowerDurationCurve.mockReturnValue({
+    data: [{ "5s": 1020, "1m": 515, "5m": 275, "20m": 245, "60m": 225 }],
+    isLoading: false,
+    isError: false,
+    refetch: vi.fn(),
+  });
+  mocks.useUserProfile.mockReturnValue({
+    data: { weight: 70, gender: "male", ftp: 235 },
+  });
+});
+
+afterEach(() => {
+  cleanup();
+  vi.clearAllMocks();
+});
+
+describe("power-profile-model Coggan 9-tier & rider archetype logic", () => {
+  it("computes FTP as max(20m * 0.95, 60m) and falls back to profile FTP when curve lacks long efforts", () => {
+    expect(
+      resolvePowerProfileWatts({ "5s": 1100, "1m": 520, "5m": 310, "20m": 300, "60m": 270 }, 250),
+    ).toEqual({ "5s": 1100, "1m": 520, "5m": 310, FTP: 285 });
+
+    expect(
+      resolvePowerProfileWatts({ "5s": 1100, "1m": 520, "5m": 310, "20m": 260, "60m": 265 }, 250),
+    ).toEqual({ "5s": 1100, "1m": 520, "5m": 310, FTP: 265 });
+
+    expect(
+      resolvePowerProfileWatts({ "5s": 1100, "1m": 520, "5m": 310 }, 255),
+    ).toEqual({ "5s": 1100, "1m": 520, "5m": 310, FTP: 255 });
+
+    expect(resolvePowerProfileWatts(undefined, 255)).toEqual({});
+  });
+
+  it("applies distinct Male vs Female 9-tier Coggan standards", () => {
+    const maleAnalysis = analyzePowerProfile({
+      watts: { "5s": 900, "1m": 450, "5m": 250, FTP: 210 },
+      weightKg: 60,
+      gender: "male",
+    });
+    const femaleAnalysis = analyzePowerProfile({
+      watts: { "5s": 900, "1m": 450, "5m": 250, FTP: 210 },
+      weightKg: 60,
+      gender: "female",
+    });
+
+    expect(maleAnalysis.standard).toBe("male");
+    expect(maleAnalysis.isDefaultMaleFallback).toBe(false);
+    expect(femaleAnalysis.standard).toBe("female");
+    expect(femaleAnalysis.isDefaultMaleFallback).toBe(false);
+    // Same 3.5 W/kg FTP ranks higher (smaller tier index) on the Female Coggan standard than Male.
+    const maleFtpTier = maleAnalysis.dimensions.find((d) => d.key === "FTP")!.tierIndex!;
+    const femaleFtpTier = femaleAnalysis.dimensions.find((d) => d.key === "FTP")!.tierIndex!;
+    expect(femaleFtpTier).toBeLessThan(maleFtpTier);
+    expect(femaleAnalysis.grid).toBe(FEMALE_POWER_PROFILE_GRID);
+    expect(maleAnalysis.grid).toBe(MALE_POWER_PROFILE_GRID);
+  });
+
+  it("classifies all 5 rider archetypes accurately from relative 4-dimension differences", () => {
+    expect(
+      classifyPowerProfileRiderType({
+        grid: MALE_POWER_PROFILE_GRID,
+        values: { "5s": 15.0, "1m": 7.5, "5m": 4.1, FTP: 3.45 },
+      }),
+    ).toBe("allRounder");
+
+    expect(
+      classifyPowerProfileRiderType({
+        grid: MALE_POWER_PROFILE_GRID,
+        values: { "5s": 21.5, "1m": 7.0, "5m": 3.5, FTP: 2.9 },
+      }),
+    ).toBe("sprinter");
+
+    expect(
+      classifyPowerProfileRiderType({
+        grid: MALE_POWER_PROFILE_GRID,
+        values: { "5s": 13.5, "1m": 9.8, "5m": 3.8, FTP: 3.0 },
+      }),
+    ).toBe("anaerobic");
+
+    expect(
+      classifyPowerProfileRiderType({
+        grid: MALE_POWER_PROFILE_GRID,
+        values: { "5s": 12.0, "1m": 6.4, "5m": 6.1, FTP: 3.6 },
+      }),
+    ).toBe("climber");
+
+    expect(
+      classifyPowerProfileRiderType({
+        grid: MALE_POWER_PROFILE_GRID,
+        values: { "5s": 11.8, "1m": 6.3, "5m": 4.2, FTP: 5.2 },
+      }),
+    ).toBe("timeTrialist");
+  });
+});
+
+describe("PowerProfileWidget", () => {
+  it("renders tier + rider type badge, 4 range options including All, and expandable 9-tier reference table", () => {
+    render(
+      <NextIntlClientProvider locale="zh" messages={zhMessages}>
+        <PowerProfileWidget title="骑行 功率画像" sportType="CYCLING" />
+      </NextIntlClientProvider>,
+    );
+
+    expect(screen.getByText("骑行 功率画像")).toBeInTheDocument();
+    expect(screen.getByTestId("power-profile-badge")).toHaveTextContent(
+      /良好 · 全能型|一般 · 全能型/,
+    );
+    expect(screen.getByTestId("power-profile-band-chart")).toBeInTheDocument();
+
+    // 4 range buttons: 30天 / 90天 / 今年 / 全部
+    const allBtn = screen.getByRole("button", { name: "全部" });
+    expect(screen.getByRole("button", { name: "30天" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "90天" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    expect(screen.getByRole("button", { name: "今年" })).toBeInTheDocument();
+    fireEvent.click(allBtn);
+    expect(allBtn).toHaveAttribute("aria-pressed", "true");
+    expect(mocks.usePowerDurationCurve).toHaveBeenLastCalledWith(
+      [{ mode: "all-time" }],
+      "CYCLING",
+    );
+
+    // 9-tier reference collapsed by default, opens on click and highlights matched cells
+    expect(screen.queryByTestId("power-profile-reference-table")).toBeNull();
+    const refBtn = screen.getByRole("button", { name: "9档参考" });
+    expect(refBtn).toHaveAttribute("aria-expanded", "false");
+    fireEvent.click(refBtn);
+    expect(refBtn).toHaveAttribute("aria-expanded", "true");
+    const refTable = screen.getByTestId("power-profile-reference-table");
+    expect(refTable).toBeInTheDocument();
+    expect(refTable.querySelectorAll('[data-matched-cell="true"]')).toHaveLength(4);
+  });
+
+  it("gracefully falls back to watts with weight setup prompt when user weight is missing", () => {
+    mocks.useUserProfile.mockReturnValue({
+      data: { weight: null, gender: null, ftp: 245 },
+    });
+
+    render(
+      <NextIntlClientProvider locale="en" messages={enMessages}>
+        <PowerProfileWidget title="Power Profile" sportType="CYCLING" />
+      </NextIntlClientProvider>,
+    );
+
+    expect(screen.queryByTestId("power-profile-badge")).toBeNull();
+    expect(screen.queryByTestId("power-profile-band-chart")).toBeNull();
+    expect(screen.getByText("1020 W")).toBeInTheDocument();
+    expect(screen.getByText("233 W")).toBeInTheDocument();
+    expect(screen.getByTestId("power-profile-missing-weight-hint")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Settings" })).toHaveAttribute(
+      "href",
+      "/account",
+    );
+  });
+
+  it("shows mild male-reference note when gender is unset but weight is available", () => {
+    mocks.useUserProfile.mockReturnValue({
+      data: { weight: 70, gender: undefined, ftp: 245 },
+    });
+
+    render(
+      <NextIntlClientProvider locale="zh" messages={zhMessages}>
+        <PowerProfileWidget title="功率画像" sportType="CYCLING" />
+      </NextIntlClientProvider>,
+    );
+
+    expect(
+      screen.getByText(zhMessages.V2HomePage.deepAnalytics.defaultMaleStandardNote),
+    ).toBeInTheDocument();
+  });
+});

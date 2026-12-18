@@ -5242,7 +5242,10 @@
       "speedSwim": "スイムペース",
       "weekSpeedRun": "今週のランニングペース",
       "weekSpeedCycling": "今週のサイクリング速度",
-      "weekSpeedSwim": "今週のスイムペース"
+      "weekSpeedSwim": "今週のスイムペース",
+      "bestDistance": "ベスト距離",
+      "bestDistanceRun": "ラン ベスト距離",
+      "bestDistanceSwim": "スイム ベスト距離"
     },
     "workbenchUnits": {
       "sessions": "回",
@@ -5278,7 +5281,38 @@
       "hr": "心拍",
       "peakHr": "ピーク心拍",
       "wkg": "W/kg",
-      "levelDistribution": "レベル分布"
+      "levelDistribution": "レベル分布",
+      "rangeAll": "全期間",
+      "comparePb": "PB比較",
+      "allTimeBest": "自己ベスト",
+      "vsPbDelta": "PB比",
+      "referenceTiers": "9段階基準",
+      "hideReferenceTiers": "基準を閉じる",
+      "maleStandard": "男性基準",
+      "femaleStandard": "女性基準",
+      "defaultMaleStandardNote": "性別未設定のため男性基準で表示",
+      "missingWeightHint": "体重を設定すると W/kg ランクが表示されます",
+      "goToAccount": "設定へ",
+      "riderTypes": {
+        "allRounder": "オールラウンダー",
+        "sprinter": "スプリンター",
+        "anaerobic": "無酸素型",
+        "climber": "クライマー (VO₂max)",
+        "timeTrialist": "タイムトライアリスト"
+      },
+      "halfMarathonShort": "ハーフ",
+      "viewAll": "すべて",
+      "noPrRecords": "ベスト距離の記録がありません",
+      "zoneIntensityLow": "低強度",
+      "zoneIntensityMid": "中強度",
+      "zoneIntensityHigh": "高強度",
+      "zonePolarizationLabel": "強度ポラリゼーション",
+      "noZonesConfigured": "ゾーンが未設定です",
+      "configureZonesInSettings": "設定でゾーンを構成 →",
+      "zoneColumn": "ゾーン",
+      "zoneDistributionColumn": "分布",
+      "zoneTimeColumn": "時間",
+      "zoneRangeColumn": "範囲"
     }
   },
   "V2PlanPage": {

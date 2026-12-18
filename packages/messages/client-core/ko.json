@@ -5242,7 +5242,10 @@
       "speedSwim": "수영 페이스",
       "weekSpeedRun": "주간 러닝 페이스",
       "weekSpeedCycling": "주간 사이클링 속도",
-      "weekSpeedSwim": "주간 수영 페이스"
+      "weekSpeedSwim": "주간 수영 페이스",
+      "bestDistance": "최고 거리 기록",
+      "bestDistanceRun": "러닝 최고 거리 기록",
+      "bestDistanceSwim": "수영 최고 거리 기록"
     },
     "workbenchUnits": {
       "sessions": "회",
@@ -5278,7 +5281,38 @@
       "hr": "심박",
       "peakHr": "최대 심박",
       "wkg": "W/kg",
-      "levelDistribution": "수준 분포"
+      "levelDistribution": "수준 분포",
+      "rangeAll": "전체",
+      "comparePb": "PB 비교",
+      "allTimeBest": "역대 최고",
+      "vsPbDelta": "PB 대비",
+      "referenceTiers": "9단계 기준",
+      "hideReferenceTiers": "기준 접기",
+      "maleStandard": "남성 기준",
+      "femaleStandard": "여성 기준",
+      "defaultMaleStandardNote": "성별 미설정 · 남성 기준 참고",
+      "missingWeightHint": "체중을 입력하면 W/kg 등급이 표시됩니다",
+      "goToAccount": "설정",
+      "riderTypes": {
+        "allRounder": "올라운더",
+        "sprinter": "스프린터",
+        "anaerobic": "무산소형",
+        "climber": "클라이머 (VO₂max)",
+        "timeTrialist": "타임트라이얼형"
+      },
+      "halfMarathonShort": "하프",
+      "viewAll": "전체",
+      "noPrRecords": "최고 거리 기록이 없습니다",
+      "zoneIntensityLow": "저강도",
+      "zoneIntensityMid": "중강도",
+      "zoneIntensityHigh": "고강도",
+      "zonePolarizationLabel": "강도 양극화 분포",
+      "noZonesConfigured": "설정된 존이 없습니다",
+      "configureZonesInSettings": "설정에서 존 구성 →",
+      "zoneColumn": "존",
+      "zoneDistributionColumn": "분포",
+      "zoneTimeColumn": "시간",
+      "zoneRangeColumn": "범위"
     }
   },
   "PlanActivationDialog": {

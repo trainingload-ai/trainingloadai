@@ -15,11 +15,15 @@ import { parseHomeMetricDeepLink } from "../home-metric-deeplink";
 
 const dataMocks = vi.hoisted(() => ({
   usePMCData: vi.fn(),
+  usePowerDurationCurve: vi.fn(),
+  useHeartRateDurationCurve: vi.fn(),
+  usePaceDistanceCurve: vi.fn(),
+  systemUnit: "metric" as "metric" | "imperial",
   purePmcPoints: [] as unknown[],
 }));
 
 vi.mock("@/lib/store", () => ({
-  useStore: () => ({ systemUnit: "metric" }),
+  useStore: () => ({ systemUnit: dataMocks.systemUnit }),
 }));
 
 vi.mock("@/api/usePMC", () => ({
@@ -27,20 +31,20 @@ vi.mock("@/api/usePMC", () => ({
 }));
 
 vi.mock("@/api/use-power", () => ({
-  usePowerDurationCurve: () => ({ data: null, isLoading: false, isFetching: false }),
+  usePowerDurationCurve: (...args: unknown[]) =>
+    dataMocks.usePowerDurationCurve(...args),
   usePowerMmpHistory: () => ({ data: [], isLoading: false, isFetching: false }),
 }));
 
 vi.mock("@/api/use-pace", () => ({
-  usePaceDistanceCurve: () => ({ data: null, isLoading: false, isFetching: false }),
+  usePaceDistanceCurve: (...args: unknown[]) =>
+    dataMocks.usePaceDistanceCurve(...args),
+  usePaceBestPerformance: () => ({ data: null, isLoading: false, isFetching: false }),
 }));
 
 vi.mock("@/api/use-heart-rate", () => ({
-  useHeartRateDurationCurve: () => ({
-    data: null,
-    isLoading: false,
-    isFetching: false,
-  }),
+  useHeartRateDurationCurve: (...args: unknown[]) =>
+    dataMocks.useHeartRateDurationCurve(...args),
 }));
 
 vi.mock("@/hooks/useUserProfile", () => ({
@@ -56,7 +60,13 @@ vi.mock("@/hooks/useChartPalette", () => ({
       actual: "#64748b",
       recovery: "#10b981",
       danger: "#ef4444",
+      power: "#7c3aed",
+      heartRate: "#ef4444",
+      speed: "#0284c7",
     },
+    progressColors: {},
+    plannedDashedStroke: "#9ca3af",
+    getMetricColor: () => "#0284c7",
     grid: "#ccc",
     axis: "#666",
     series: ["#000", "#111", "#222"],
@@ -77,8 +87,30 @@ vi.mock("@/components/metric-cards/PurePmcDualPanelChart", () => ({
 }));
 
 beforeEach(() => {
+  dataMocks.systemUnit = "metric";
   dataMocks.usePMCData.mockReturnValue({
     data: [],
+    isLoading: false,
+    isFetching: false,
+    isError: false,
+    refetch: vi.fn(),
+  });
+  dataMocks.usePowerDurationCurve.mockReturnValue({
+    data: null,
+    isLoading: false,
+    isFetching: false,
+    isError: false,
+    refetch: vi.fn(),
+  });
+  dataMocks.useHeartRateDurationCurve.mockReturnValue({
+    data: null,
+    isLoading: false,
+    isFetching: false,
+    isError: false,
+    refetch: vi.fn(),
+  });
+  dataMocks.usePaceDistanceCurve.mockReturnValue({
+    data: null,
     isLoading: false,
     isFetching: false,
     isError: false,
@@ -395,7 +427,7 @@ describe("Item 283: PMC curve 7d / 14d / 30d time range alignment", () => {
     });
   });
 
-  it("keeps 30d/90d/YTD intact for power and heart-rate analytics widgets", () => {
+  it("keeps 30d/90d/YTD intact for power and heart-rate analytics widgets alongside the PB compare toggle", () => {
     for (const metricKey of ["powerCurve", "heartRateCurve"] as const) {
       const { unmount } = render(
         <NextIntlClientProvider locale="zh" messages={zhMessages}>
@@ -403,10 +435,162 @@ describe("Item 283: PMC curve 7d / 14d / 30d time range alignment", () => {
         </NextIntlClientProvider>,
       );
 
-      const buttons = screen.getAllByRole("button");
-      expect(buttons.map((b) => b.textContent)).toEqual(["30天", "90天", "今年"]);
-      expect(buttons[1]).toHaveAttribute("aria-pressed", "true");
+      expect(screen.getByRole("button", { name: "30天" })).toHaveAttribute("aria-pressed", "false");
+      expect(screen.getByRole("button", { name: "90天" })).toHaveAttribute("aria-pressed", "true");
+      expect(screen.getByRole("button", { name: "今年" })).toHaveAttribute("aria-pressed", "false");
+      expect(screen.getByTestId("compare-pb-toggle")).toHaveAttribute("aria-pressed", "false");
       unmount();
     }
+  });
+});
+
+describe("Curve widgets PB comparison overlay and bottom KPI node linkage", () => {
+  it("PowerCurveWidget skips all-time PB query until toggled, shows W + W/kg KPI strip, and links clicked node to chart", () => {
+    dataMocks.usePowerDurationCurve.mockImplementation((ranges: unknown) => {
+      if (ranges == null) {
+        return { data: null, isLoading: false, isError: false, refetch: vi.fn() };
+      }
+      const isAllTime =
+        Array.isArray(ranges) &&
+        (ranges[0] as { mode?: string })?.mode === "all-time";
+      return {
+        data: [
+          isAllTime
+            ? { "5s": 1200, "30s": 700, "1m": 560, "3m": 380, "5m": 340, "20m": 300, "60m": 270 }
+            : { "5s": 1050, "30s": 640, "1m": 510, "3m": 350, "5m": 310, "20m": 285, "60m": 255 },
+        ],
+        isLoading: false,
+        isError: false,
+        refetch: vi.fn(),
+      };
+    });
+
+    const { container } = render(
+      <NextIntlClientProvider locale="zh" messages={zhMessages}>
+        <DeepAnalyticsWidget
+          metricKey="powerCurve"
+          sportType="CYCLING"
+          title="骑行 功率曲线"
+        />
+      </NextIntlClientProvider>,
+    );
+
+    // Off by default -> second hook receives null (zero extra all-time fetch)
+    expect(dataMocks.usePowerDurationCurve).toHaveBeenCalledWith(null, "CYCLING");
+    expect(screen.getByText("285 W")).toBeInTheDocument();
+    expect(screen.getByText("4.07 W/kg")).toBeInTheDocument();
+
+    // Click 20m KPI node -> chart highlights 20m point
+    const node20m = container.querySelector('[data-kpi-node="20m"]') as HTMLElement;
+    expect(node20m).not.toBeNull();
+    fireEvent.click(node20m);
+    expect(node20m).toHaveAttribute("aria-pressed", "true");
+    expect(container.querySelector('[data-chart-kind="curve-profile"]')).toHaveAttribute(
+      "data-active-key",
+      "20m",
+    );
+
+    // Toggle PB comparison ON -> fetches all-time and displays PB + delta % in tooltip
+    fireEvent.click(screen.getByTestId("compare-pb-toggle"));
+    expect(dataMocks.usePowerDurationCurve).toHaveBeenCalledWith(
+      [{ mode: "all-time" }],
+      "CYCLING",
+    );
+    expect(screen.getByText("300 W")).toBeInTheDocument();
+    expect(screen.getByText("-5.0%")).toBeInTheDocument();
+  });
+
+  it("HeartRateCurveWidget renders 1m/5m/20m/60m KPI nodes and supports PB toggle", () => {
+    dataMocks.useHeartRateDurationCurve.mockImplementation((ranges: unknown) => {
+      if (ranges == null) return { data: null, isLoading: false, isError: false, refetch: vi.fn() };
+      const isAllTime =
+        Array.isArray(ranges) &&
+        (ranges[0] as { mode?: string })?.mode === "all-time";
+      return {
+        data: [
+          isAllTime
+            ? { "5s": 195, "30s": 192, "1m": 188, "5m": 182, "20m": 176, "60m": 168 }
+            : { "5s": 188, "30s": 185, "1m": 180, "5m": 175, "20m": 170, "60m": 162 },
+        ],
+        isLoading: false,
+        isError: false,
+        refetch: vi.fn(),
+      };
+    });
+
+    const { container } = render(
+      <NextIntlClientProvider locale="zh" messages={zhMessages}>
+        <DeepAnalyticsWidget
+          metricKey="heartRateCurve"
+          sportType="RUN"
+          title="跑步 心率曲线"
+        />
+      </NextIntlClientProvider>,
+    );
+
+    expect(dataMocks.useHeartRateDurationCurve).toHaveBeenCalledWith(null, "RUN");
+    expect(screen.getByText("180 bpm")).toBeInTheDocument();
+    expect(screen.getByText("162 bpm")).toBeInTheDocument();
+    fireEvent.click(container.querySelector('[data-kpi-node="20m"]') as HTMLElement);
+    expect(container.querySelector('[data-chart-kind="curve-profile"]')).toHaveAttribute(
+      "data-active-key",
+      "20m",
+    );
+
+    fireEvent.click(screen.getByTestId("compare-pb-toggle"));
+    expect(dataMocks.useHeartRateDurationCurve).toHaveBeenCalledWith(
+      [{ mode: "all-time" }],
+      "RUN",
+    );
+    expect(screen.getByText("PB 176")).toBeInTheDocument();
+  });
+
+  it("PaceCurveWidget renders 1k/5k/10k/Half for RUN (respecting imperial) and 100m/400m/1500m for SWIM", () => {
+    dataMocks.usePaceDistanceCurve.mockImplementation((ranges: unknown, sport: string) => {
+      if (ranges == null) return { data: null, isLoading: false, isError: false, refetch: vi.fn() };
+      if (sport === "SWIM") {
+        return {
+          data: [{ "50m": 78, "100m": 88, "200m": 94, "400m_swim": 98, "800m_swim": 103, "1500m_swim": 108 }],
+          isLoading: false,
+          isError: false,
+          refetch: vi.fn(),
+        };
+      }
+      return {
+        data: [{ "400m": 205, "800m": 212, "1k": 218, "1mi": 225, "3k": 232, "5k": 240, "10k": 252, "21.1k": 265 }],
+        isLoading: false,
+        isError: false,
+        refetch: vi.fn(),
+      };
+    });
+
+    const { unmount } = render(
+      <NextIntlClientProvider locale="zh" messages={zhMessages}>
+        <DeepAnalyticsWidget
+          metricKey="paceCurve"
+          sportType="RUN"
+          title="跑步 配速曲线"
+        />
+      </NextIntlClientProvider>,
+    );
+
+    expect(screen.getByText("3:38/km")).toBeInTheDocument();
+    expect(screen.getByText("4:00/km")).toBeInTheDocument();
+    expect(screen.getByText("4:12/km")).toBeInTheDocument();
+    expect(screen.getByText("4:25/km")).toBeInTheDocument();
+    unmount();
+
+    render(
+      <NextIntlClientProvider locale="zh" messages={zhMessages}>
+        <DeepAnalyticsWidget
+          metricKey="paceCurve"
+          sportType="SWIM"
+          title="游泳 配速曲线"
+        />
+      </NextIntlClientProvider>,
+    );
+    expect(screen.getByText("1:28/100m")).toBeInTheDocument();
+    expect(screen.getByText("1:38/100m")).toBeInTheDocument();
+    expect(screen.getByText("1:48/100m")).toBeInTheDocument();
   });
 });
