@@ -3923,22 +3923,20 @@
             ]
           },
           "architecture": {
-            "ariaLabel": "Three-layer endurance training hub architecture",
-            "sources": {
-              "eyebrow": "Layer 1 · Data Sources",
-              "title": "Sync Data Sources Once",
-              "items": "Garmin · COROS · Strava · Intervals.icu · .FIT / .GPX / .TCX files"
-            },
-            "hub": {
-              "eyebrow": "Layer 2 · Central Hub",
-              "title": "TrainingLoad.ai Hub",
-              "items": "CTL/ATL/TSB Load Engine · Plans & Origin Ownership · 11 OAuth Scopes · Confirmed Writes"
-            },
-            "clients": {
-              "eyebrow": "Layer 3 · Any AI Client",
-              "title": "Your AI Clients",
-              "items": "Gemini · Grok · Codex · DSH · WorkBuddy · Claude · ChatGPT · Cursor · VS Code · OpenCode"
-            }
+            "ariaLabel": "TrainingLoad.ai endurance hub convergence diagram",
+            "sourcesHeading": "Your Training Data",
+            "clientsHeading": "Your AI Clients",
+            "hubTitle": "TrainingLoad.ai Hub",
+            "hubSubtitle": "One central endurance hub for load, plans, zones & permissions",
+            "fitFilesLabel": "FIT / GPX / TCX",
+            "anyMcpLabel": "Any MCP app",
+            "capabilities": [
+              "CTL / ATL / TSB",
+              "Plans",
+              "Zones",
+              "OAuth 2.1",
+              "23 Tools"
+            ]
           }
         },
         "connectSection": {

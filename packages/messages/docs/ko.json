@@ -3974,22 +3974,20 @@
             ]
           },
           "architecture": {
-            "ariaLabel": "3계층 지구력 훈련 허브 아키텍처",
-            "sources": {
-              "eyebrow": "1계층 · 데이터 소스",
-              "title": "데이터 한 번만 동기화",
-              "items": "Garmin · COROS · Strava · Intervals.icu · .FIT / .GPX / .TCX files"
-            },
-            "hub": {
-              "eyebrow": "2계층 · 중앙 허브",
-              "title": "TrainingLoad.ai 허브",
-              "items": "CTL/ATL/TSB 부하 엔진 · 계획 및 출처 소유권 · 11개 OAuth 권한 · 확인 후 쓰기"
-            },
-            "clients": {
-              "eyebrow": "3계층 · AI 클라이언트",
-              "title": "내 AI 클라이언트",
-              "items": "Gemini · Grok · Codex · DSH · WorkBuddy · Claude · ChatGPT · Cursor · VS Code · OpenCode"
-            }
+            "ariaLabel": "TrainingLoad.ai 지구력 훈련 허브 구성도",
+            "sourcesHeading": "내 훈련 데이터",
+            "clientsHeading": "내 AI 클라이언트",
+            "hubTitle": "TrainingLoad.ai 허브",
+            "hubSubtitle": "부하, 계획, 존, 11개 OAuth 권한을 하나로 통합 관리",
+            "fitFilesLabel": "FIT / GPX / TCX",
+            "anyMcpLabel": "모든 MCP 앱",
+            "capabilities": [
+              "CTL / ATL / TSB",
+              "훈련 계획",
+              "존",
+              "OAuth 2.1",
+              "도구 23개"
+            ]
           }
         },
         "connectSection": {

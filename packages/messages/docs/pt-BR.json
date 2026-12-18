@@ -3975,22 +3975,20 @@
             ]
           },
           "architecture": {
-            "ariaLabel": "Arquitetura de hub de endurance em 3 camadas",
-            "sources": {
-              "eyebrow": "Camada 1 · Fontes de dados",
-              "title": "Sincronize seus dados uma vez",
-              "items": "Garmin · COROS · Strava · Intervals.icu · .FIT / .GPX / .TCX files"
-            },
-            "hub": {
-              "eyebrow": "Camada 2 · Hub central",
-              "title": "Hub TrainingLoad.ai",
-              "items": "Motor CTL/ATL/TSB · Planos e origem simétrica · 11 escopos OAuth · Escritas confirmadas"
-            },
-            "clients": {
-              "eyebrow": "Camada 3 · Clientes de IA",
-              "title": "Seus clientes de IA",
-              "items": "Gemini · Grok · Codex · DSH · WorkBuddy · Claude · ChatGPT · Cursor · VS Code · OpenCode"
-            }
+            "ariaLabel": "Diagrama de convergência do hub TrainingLoad.ai",
+            "sourcesHeading": "Seus Dados de Treino",
+            "clientsHeading": "Seus Clientes de IA",
+            "hubTitle": "Hub TrainingLoad.ai",
+            "hubSubtitle": "Um hub central para carga, planos, zonas e OAuth 2.1",
+            "fitFilesLabel": "FIT / GPX / TCX",
+            "anyMcpLabel": "Qualquer app MCP",
+            "capabilities": [
+              "CTL / ATL / TSB",
+              "Planos",
+              "Zonas",
+              "OAuth 2.1",
+              "23 Ferram."
+            ]
           }
         },
         "connectSection": {

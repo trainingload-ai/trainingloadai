@@ -3762,22 +3762,20 @@
             ]
           },
           "architecture": {
-            "ariaLabel": "三層耐力訓練中樞架構",
-            "sources": {
-              "eyebrow": "第 1 層 · 資料來源",
-              "title": "一次同步多平台資料",
-              "items": "Garmin · COROS · Strava · Intervals.icu · .FIT / .GPX / .TCX 檔案"
-            },
-            "hub": {
-              "eyebrow": "第 2 層 · 核心中樞",
-              "title": "TrainingLoad.ai 訓練中樞",
-              "items": "CTL/ATL/TSB 負荷引擎 · 計畫與來源歸屬保護 · 11 項 OAuth 權限 · 對話確認寫入"
-            },
-            "clients": {
-              "eyebrow": "第 3 層 · AI 互動",
-              "title": "任選你的 AI 客戶端",
-              "items": "Gemini · Grok · Codex · DSH · WorkBuddy · Claude · ChatGPT · Cursor · VS Code · OpenCode"
-            }
+            "ariaLabel": "TrainingLoad.ai 耐力訓練中樞匯聚架構圖",
+            "sourcesHeading": "你的運動資料",
+            "clientsHeading": "你的 AI 客戶端",
+            "hubTitle": "TrainingLoad.ai 中樞",
+            "hubSubtitle": "統一管理負荷、訓練計畫、區間與 11 項 OAuth 權限",
+            "fitFilesLabel": "FIT / GPX / TCX",
+            "anyMcpLabel": "任意 MCP 客戶端",
+            "capabilities": [
+              "CTL / ATL / TSB",
+              "訓練計畫",
+              "配速/心率區間",
+              "OAuth 2.1",
+              "23 個工具"
+            ]
           }
         },
         "connectSection": {

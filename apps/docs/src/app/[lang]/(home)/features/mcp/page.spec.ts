@@ -264,6 +264,15 @@ describe("features/mcp landing data & MCP v4 SEO contract", () => {
     expect(heroDemoSource).toContain("terminalTypedPrompt");
     expect(heroDemoSource).toContain("terminalCursor");
 
+    const hubDiagramSource = fs.readFileSync(
+      path.join(DOCS_ROOT, "src/components/mcp/McpHubDiagram.tsx"),
+      "utf8",
+    );
+    expect(hubDiagramSource).toContain("MCP_DIAGRAM_SOURCES");
+    expect(hubDiagramSource).toContain("MCP_DIAGRAM_CLIENTS");
+    expect(hubDiagramSource).toContain("MCP_SELECT_CLIENT_EVENT");
+    expect(hubDiagramSource).toContain("TrainingLoadBrandMark");
+
     const mcpComponentsDir = path.join(DOCS_ROOT, "src/components/mcp");
     for (const file of fs.readdirSync(mcpComponentsDir)) {
       if (!file.endsWith(".tsx")) continue;

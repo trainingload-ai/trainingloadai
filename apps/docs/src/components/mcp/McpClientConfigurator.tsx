@@ -13,6 +13,7 @@ import { ArrowRight, MessageSquareText, Terminal } from "lucide-react";
 import {
   isMcpClientId,
   MCP_CLIENTS,
+  MCP_SELECT_CLIENT_EVENT,
   type McpClientId,
 } from "@/lib/mcp-landing";
 import { withLocalePath } from "@/lib/locale-url";
@@ -122,6 +123,23 @@ export function McpClientConfigurator({
       scroller.removeEventListener("scroll", syncEdges);
       ro?.disconnect();
     };
+  }, []);
+
+  // Allow external page controls (such as the Hub-and-Spoke diagram pills) to activate a client tab immediately.
+  useEffect(() => {
+    const handleExternalSelect = (event: Event) => {
+      const clientId = (event as CustomEvent<{ clientId?: string }>).detail
+        ?.clientId;
+      if (!isMcpClientId(clientId)) return;
+      setManualClient(clientId);
+      tabRefs.current[clientId]?.scrollIntoView({
+        block: "nearest",
+        inline: "nearest",
+      });
+    };
+    window.addEventListener(MCP_SELECT_CLIENT_EVENT, handleExternalSelect);
+    return () =>
+      window.removeEventListener(MCP_SELECT_CLIENT_EVENT, handleExternalSelect);
   }, []);
 
   const selectedClient: McpClientId = manualClient ?? urlClient ?? "gemini";

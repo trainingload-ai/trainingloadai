@@ -3975,22 +3975,20 @@
             ]
           },
           "architecture": {
-            "ariaLabel": "Architettura hub endurance a 3 livelli",
-            "sources": {
-              "eyebrow": "Livello 1 · Fonti dati",
-              "title": "Sincronizza i dati una volta",
-              "items": "Garmin · COROS · Strava · Intervals.icu · .FIT / .GPX / .TCX files"
-            },
-            "hub": {
-              "eyebrow": "Livello 2 · Hub centrale",
-              "title": "Hub TrainingLoad.ai",
-              "items": "Motore CTL/ATL/TSB · Piani e proprietà d'origine · 11 scope OAuth · Scritture confermate"
-            },
-            "clients": {
-              "eyebrow": "Livello 3 · Client IA",
-              "title": "I tuoi client IA",
-              "items": "Gemini · Grok · Codex · DSH · WorkBuddy · Claude · ChatGPT · Cursor · VS Code · OpenCode"
-            }
+            "ariaLabel": "Diagramma di convergenza dell'hub TrainingLoad.ai",
+            "sourcesHeading": "I Tuoi Dati",
+            "clientsHeading": "I Tuoi Client IA",
+            "hubTitle": "Hub TrainingLoad.ai",
+            "hubSubtitle": "Un hub centrale per carico, piani, zone e OAuth 2.1",
+            "fitFilesLabel": "FIT / GPX / TCX",
+            "anyMcpLabel": "Qualsiasi app MCP",
+            "capabilities": [
+              "CTL / ATL / TSB",
+              "Piani",
+              "Zone",
+              "OAuth 2.1",
+              "23 Strumenti"
+            ]
           }
         },
         "connectSection": {

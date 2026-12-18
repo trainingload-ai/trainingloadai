@@ -5,12 +5,10 @@ import {
   ArrowDown,
   ArrowRight,
   Check,
-  Database,
   ExternalLink,
   Layers,
   LockKeyhole,
   Plus,
-  Sparkles,
 } from "lucide-react";
 import { i18n } from "@/lib/i18n";
 import {
@@ -43,6 +41,7 @@ import { ToolIntroToggle } from "@/components/ToolIntroToggle";
 import { McpCopyAction } from "@/components/mcp/McpCopyAction";
 import { McpEndpointCopyBar, type McpEndpointBarCopy } from "@/components/mcp/McpEndpointCopyBar";
 import { McpHeroDemo, type McpHeroDemoCopy } from "@/components/mcp/McpHeroDemo";
+import { McpHubDiagram, type McpHubDiagramCopy } from "@/components/mcp/McpHubDiagram";
 import {
   McpClientConfigurator,
   type McpConfiguratorCopy,
@@ -58,12 +57,6 @@ function siteUrl() {
     process.env.NEXT_PUBLIC_BASE_URL ?? "https://www.trainingload.ai"
   ).replace(/\/+$/, "");
 }
-
-type ArchitectureNodeCopy = {
-  eyebrow: string;
-  title: string;
-  items: string;
-};
 
 type DataSourceCopyItem = {
   name: string;
@@ -106,12 +99,7 @@ type McpPageMessages = {
     secondaryCta: string;
     endpointBar: McpEndpointBarCopy;
     demo: McpHeroDemoCopy;
-    architecture: {
-      ariaLabel: string;
-      sources: ArchitectureNodeCopy;
-      hub: ArchitectureNodeCopy;
-      clients: ArchitectureNodeCopy;
-    };
+    architecture: McpHubDiagramCopy;
   };
   connectSection: {
     eyebrow: string;
@@ -398,77 +386,8 @@ export default async function McpFeaturePage({
             <McpHeroDemo copy={copy.hero.demo} href={connectDocsHref} />
           </div>
 
-          {/* 3-Layer Architecture Flow Strip */}
-          <div
-            aria-label={copy.hero.architecture.ariaLabel}
-            data-testid="mcp-architecture-strip"
-            className="mt-5 grid items-stretch gap-3 md:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)_auto_minmax(0,1fr)] md:items-center lg:mt-6"
-          >
-            <article
-              className={`${styles.bentoSurface} flex h-full flex-col justify-center p-4 sm:p-5`}
-            >
-              <div className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">
-                <Database className="size-3.5 shrink-0" aria-hidden="true" />
-                <span>{copy.hero.architecture.sources.eyebrow}</span>
-              </div>
-              <h2 className="mt-2 font-display text-base font-bold text-foreground">
-                {copy.hero.architecture.sources.title}
-              </h2>
-              <p className="mt-1.5 text-xs leading-5 text-muted-foreground sm:text-[13px]">
-                {copy.hero.architecture.sources.items}
-              </p>
-            </article>
-
-            <div
-              aria-hidden="true"
-              className="hidden items-center justify-center text-muted-foreground/70 md:flex"
-            >
-              <ArrowRight className="size-4" />
-            </div>
-
-            <article
-              data-testid="mcp-architecture-hub"
-              className={`${styles.hubCard} flex h-full flex-col justify-center p-4 sm:p-5`}
-            >
-              <div className="relative z-10">
-                <div className="inline-flex items-center gap-1.5 rounded-badge bg-brand-soft px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-[0.1em] text-brand-text">
-                  <span
-                    className="size-1.5 rounded-full bg-brand"
-                    aria-hidden="true"
-                  />
-                  <span>{copy.hero.architecture.hub.eyebrow}</span>
-                </div>
-                <h2 className="mt-2 font-display text-base font-bold text-foreground">
-                  {copy.hero.architecture.hub.title}
-                </h2>
-                <p className="mt-1.5 text-xs leading-5 text-muted-foreground sm:text-[13px]">
-                  {copy.hero.architecture.hub.items}
-                </p>
-              </div>
-            </article>
-
-            <div
-              aria-hidden="true"
-              className="hidden items-center justify-center text-muted-foreground/70 md:flex"
-            >
-              <ArrowRight className="size-4" />
-            </div>
-
-            <article
-              className={`${styles.bentoSurface} flex h-full flex-col justify-center p-4 sm:p-5`}
-            >
-              <div className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">
-                <Sparkles className="size-3.5 shrink-0" aria-hidden="true" />
-                <span>{copy.hero.architecture.clients.eyebrow}</span>
-              </div>
-              <h2 className="mt-2 font-display text-base font-bold text-foreground">
-                {copy.hero.architecture.clients.title}
-              </h2>
-              <p className="mt-1.5 text-xs leading-5 text-muted-foreground sm:text-[13px]">
-                {copy.hero.architecture.clients.items}
-              </p>
-            </article>
-          </div>
+          {/* Hub-and-Spoke Convergence Diagram */}
+          <McpHubDiagram copy={copy.hero.architecture} />
         </div>
       </header>
 

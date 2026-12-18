@@ -3974,22 +3974,20 @@
             ]
           },
           "architecture": {
-            "ariaLabel": "Dreischichtige Ausdauer-Hub-Architektur",
-            "sources": {
-              "eyebrow": "Schicht 1 · Datenquellen",
-              "title": "Daten einmal synchronisieren",
-              "items": "Garmin · COROS · Strava · Intervals.icu · .FIT / .GPX / .TCX files"
-            },
-            "hub": {
-              "eyebrow": "Schicht 2 · Zentraler Hub",
-              "title": "TrainingLoad.ai Hub",
-              "items": "CTL/ATL/TSB-Engine · Pläne & Herkunftsschutz · 11 OAuth-Scopes · Bestätigte Änderungen"
-            },
-            "clients": {
-              "eyebrow": "Schicht 3 · KI-Clients",
-              "title": "Deine KI-Clients",
-              "items": "Gemini · Grok · Codex · DSH · WorkBuddy · Claude · ChatGPT · Cursor · VS Code · OpenCode"
-            }
+            "ariaLabel": "TrainingLoad.ai Ausdauer-Hub-Architekturdiagramm",
+            "sourcesHeading": "Deine Trainingsdaten",
+            "clientsHeading": "Deine KI-Clients",
+            "hubTitle": "TrainingLoad.ai Hub",
+            "hubSubtitle": "Zentraler Hub für Belastung, Pläne, Zonen & OAuth 2.1",
+            "fitFilesLabel": "FIT / GPX / TCX",
+            "anyMcpLabel": "Jede MCP-App",
+            "capabilities": [
+              "CTL / ATL / TSB",
+              "Pläne",
+              "Zonen",
+              "OAuth 2.1",
+              "23 Tools"
+            ]
           }
         },
         "connectSection": {

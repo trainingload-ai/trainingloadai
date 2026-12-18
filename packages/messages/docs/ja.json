@@ -3758,22 +3758,20 @@
             ]
           },
           "architecture": {
-            "ariaLabel": "3 層持久系トレーニングハブ構成",
-            "sources": {
-              "eyebrow": "Layer 1 · データソース",
-              "title": "データを一度だけ同期",
-              "items": "Garmin · COROS · Strava · Intervals.icu · .FIT / .GPX / .TCX ファイル"
-            },
-            "hub": {
-              "eyebrow": "Layer 2 · 中枢ハブ",
-              "title": "TrainingLoad.ai ハブ",
-              "items": "CTL/ATL/TSB 負荷エンジン · 計画と所有権保護 · 11 OAuth スコープ · 確認付き書き込み"
-            },
-            "clients": {
-              "eyebrow": "Layer 3 · AI クライアント",
-              "title": "お使いの AI クライアント",
-              "items": "Gemini · Grok · Codex · DSH · WorkBuddy · Claude · ChatGPT · Cursor · VS Code · OpenCode"
-            }
+            "ariaLabel": "TrainingLoad.ai 持久系トレーニングハブ構成図",
+            "sourcesHeading": "あなたの運動データ",
+            "clientsHeading": "お使いの AI クライアント",
+            "hubTitle": "TrainingLoad.ai ハブ",
+            "hubSubtitle": "負荷・計画・ゾーン・11 の OAuth 権限を一元管理",
+            "fitFilesLabel": "FIT / GPX / TCX",
+            "anyMcpLabel": "任意の MCP アプリ",
+            "capabilities": [
+              "CTL / ATL / TSB",
+              "計画",
+              "ゾーン",
+              "OAuth 2.1",
+              "23 ツール"
+            ]
           }
         },
         "connectSection": {

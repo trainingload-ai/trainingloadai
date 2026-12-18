@@ -476,6 +476,57 @@ export const MCP_HERO_FLOW_SOURCES = [
   "COROS & Strava → TrainingLoad.ai Hub → Grok / ChatGPT",
 ] as const;
 
+export type McpDiagramSourceId =
+  | "garmin"
+  | "coros"
+  | "strava"
+  | "intervals"
+  | "appleHealth"
+  | "polar"
+  | "suunto"
+  | "fitFiles";
+
+export type McpDiagramClientId =
+  | "gemini"
+  | "grok"
+  | "codex"
+  | "claude"
+  | "chatgpt"
+  | "dsh"
+  | "workbuddy"
+  | "anyMcp";
+
+export const MCP_DIAGRAM_SOURCES: readonly {
+  id: McpDiagramSourceId;
+  fixedLabel?: string;
+}[] = [
+  { id: "garmin", fixedLabel: "Garmin" },
+  { id: "coros", fixedLabel: "COROS" },
+  { id: "strava", fixedLabel: "Strava" },
+  { id: "intervals", fixedLabel: "Intervals.icu" },
+  { id: "appleHealth", fixedLabel: "Apple Health" },
+  { id: "polar", fixedLabel: "Polar" },
+  { id: "suunto", fixedLabel: "Suunto" },
+  { id: "fitFiles" },
+] as const;
+
+export const MCP_DIAGRAM_CLIENTS: readonly {
+  id: McpDiagramClientId;
+  clientId?: McpClientId;
+  fixedLabel?: string;
+}[] = [
+  { id: "gemini", clientId: "gemini", fixedLabel: "Gemini" },
+  { id: "grok", clientId: "grok", fixedLabel: "Grok" },
+  { id: "codex", clientId: "codex", fixedLabel: "Codex" },
+  { id: "claude", clientId: "claude", fixedLabel: "Claude" },
+  { id: "chatgpt", clientId: "chatgpt", fixedLabel: "ChatGPT" },
+  { id: "dsh", clientId: "dsh", fixedLabel: "DSH" },
+  { id: "workbuddy", clientId: "workbuddy", fixedLabel: "WorkBuddy" },
+  { id: "anyMcp" },
+] as const;
+
+export const MCP_SELECT_CLIENT_EVENT = "trainingload:mcp-select-client" as const;
+
 export function mcpAppAccountHref(lang: string): string {
   return `https://app.trainingload.ai/${lang}?from=features-mcp`;
 }
