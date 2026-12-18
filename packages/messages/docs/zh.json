@@ -8888,153 +8888,231 @@
   },
   "trainingLoadPage": {
     "metadata": {
-      "title": "训练负荷如何指导下一次训练 | CTL、ATL、TSB 与 PMC | Trainingload.ai",
-      "description": "看懂 CTL、ATL、TSB 与 PMC，并了解如何把计划执行、近期疲劳和能力变化转化为下一次训练的加量、维持或恢复决策。",
+      "title": "训练负荷管理与恢复分析软件（CTL/ATL/TSB & PMC）｜TrainingLoad.ai",
+      "description": "跑步、骑行与铁三训练负荷与恢复分析软件：统一追踪 CTL、ATL、TSB、7/14/30 天 PMC 曲线与睡眠/HRV 恢复，打通 Garmin、COROS、Strava 与 Intervals.icu 并直连可确认排课。",
       "keywords": [
-        "训练负荷应用",
-        "训练负荷",
-        "训练负荷管理",
-        "训练分析",
-        "跑步训练负荷",
-        "骑行训练负荷",
-        "基于训练负荷的马拉松训练计划",
+        "训练负荷管理软件",
+        "训练负荷与恢复分析",
         "CTL ATL TSB",
-        "PMC",
-        "表现管理图",
-        "有效 VO₂max",
-        "自适应训练计划",
-        "单次训练调整"
+        "PMC 状态管理曲线",
+        "长期训练负荷",
+        "Garmin Strava 训练负荷统一",
+        "HRV 睡眠恢复追踪",
+        "有效 VO2max",
+        "耐力训练分析软件",
+        "TrainingLoad.ai"
       ]
     },
-    "definition": "训练负荷是对一堂课或一段训练给身体造成的压力估计。CTL、ATL、TSB 和 PMC 不是结论；它们要和原计划、实际完成、主观状态与能力变化放在一起，才足以判断下一次该加量、维持还是恢复。",
+    "definition": "训练负荷通过 CTL、ATL 与 TSB 量化运动压力，在多设备间统一计算并结合 24×7 睡眠与 HRV 恢复信号。",
     "ui": {
-      "eyebrow": "从负荷信号到训练决策",
-      "title": "看懂训练负荷，是为了决定下一次怎么练。",
-      "subtitle": "一条曲线不能替你做决定。Trainingload.ai 会把长期积累、近期疲劳、计划执行和身体反应放在一起，再给出可确认的调整建议。",
-      "primary": "查看我的训练负荷",
-      "secondary": "了解 AI 教练如何判断",
-      "loopTitle": "负荷闭环，从计划开始，也必须回到计划",
-      "loopSubtitle": "计划定义想获得的刺激，完成记录说明身体实际承受了什么；负荷分析只有回到下一堂课，才真正有用。",
-      "proofTitle": "四类证据，少一类都可能误判",
-      "proofSubtitle": "长期积累、近期压力、当前状态和训练语境各自回答不同问题。它们需要一起看，不能互相替代。",
-      "pmcTitle": "同一张 PMC 图，可能对应三种不同动作",
-      "pmcSubtitle": "曲线只描述发生了什么。真正的判断还要结合关键课、能力反应和比赛时间线。",
-      "ctaTitle": "让每个负荷数字，都落到下一次训练。",
-      "ctaText": "把计划、实际完成、负荷趋势和恢复反应放在一起，知道什么时候推进，什么时候稳住，什么时候该恢复。",
-      "signal": "证据",
-      "reviewTitle": "下一次训练建议",
-      "reviewText": "本周原计划 5 次，已完成 3 次；ATL 上升快于 CTL，明天原定阈值课。先保留训练时间，把强度降为轻松有氧，后天再根据恢复状态决定是否补回关键课。",
-      "faqTitle": "训练负荷最容易被误解的几个问题",
-      "faqSubtitle": "数字本身不复杂，难的是知道它能说明什么、不能说明什么。",
-      "faqDocsAction": "查看训练负荷方法",
-      "faqToolsAction": "打开训练计算工具",
-      "faqProductAction": "用我的数据判断",
-      "answerEyebrow": "先把概念说清楚",
-      "answerTitle": "CTL、ATL、TSB 与 PMC，各自说明什么？",
-      "answerSubtitle": "先分清长期积累、近期压力和当前状态，再谈怎么调整训练。",
-      "updatedLabel": "最后更新",
-      "lastUpdated": "2026 年 10 月 28 日",
-      "lastUpdatedDate": "2026-10-28",
-      "methodologyEyebrow": "判断边界",
-      "methodologyTitle": "负荷模型提供证据，不代替身体反馈",
-      "methodologyText": "CTL、ATL 和 TSB 是基于历史训练压力的模型估计。它们看不到疼痛、睡眠、补给、生活压力和数据缺失，因此只能作为判断的一部分。Trainingload.ai 会把这些指标与计划执行、能力趋势和你提供的状态一起解释。",
-      "sourcesTitle": "判断依据"
+      "breadcrumbAria": "面包屑导航",
+      "breadcrumbLabel": "训练负荷",
+      "title": "把训练负荷与 24×7 恢复信号，直接变成下一堂课的决策",
+      "subtitle": "统一追踪 CTL、ATL、TSB、7d/14d/30d PMC 与睡眠/HRV 恢复，打通 Garmin、COROS、Strava 与 Intervals.icu。",
+      "primary": "免费开始（30 天 PLUS + 1,000 AI 积分）",
+      "secondary": "免费试用训练负荷在线计算工具",
+      "heroScreenshotAlt": "TrainingLoad.ai PMC 状态管理曲线与 7/14/30 天负荷及区间分布真实界面",
+      "anchorsAria": "页面导航",
+      "anchors": {
+        "loadModel": "确定性负荷引擎",
+        "unifiedSources": "跨平台统一与 MCP",
+        "loadRecoveryMatrix": "负荷×恢复决策矩阵",
+        "faq": "常见问题"
+      },
+      "lastUpdatedDate": "2026-12-18"
     },
-    "loop": [
-      [
-        "计划",
-        "先明确本周想获得什么刺激，以及哪几堂课最重要。"
+    "loadModel": {
+      "eyebrow": "确定性负荷引擎",
+      "title": "基于透明数学的 CTL、ATL、TSB 与 7/14/30 天统一 PMC",
+      "subtitle": "按真实遥测确定性计算，多项目负荷口径始终一致。",
+      "viewsLabel": "PMC 视图",
+      "views": [
+        "7d",
+        "14d",
+        "30d"
       ],
-      [
-        "执行",
-        "记录实际做了什么：时长、强度、完成质量和计划外训练。"
+      "metrics": [
+        {
+          "code": "CTL",
+          "name": "长期训练负荷（体能）",
+          "description": "42 天体能趋势，衡量有氧基础稳健增长。",
+          "rangeHint": "Fitness"
+        },
+        {
+          "code": "ATL",
+          "name": "短期训练负荷（疲劳）",
+          "description": "7 天疲劳脉冲，捕捉近期高强度刺激。",
+          "rangeHint": "Fatigue"
+        },
+        {
+          "code": "TSB",
+          "name": "训练压力平衡（状态）",
+          "description": "CTL 减 ATL，直观反映状态与新鲜度。",
+          "rangeHint": "Form"
+        }
       ],
-      [
-        "负荷",
-        "比较长期积累、近期压力和当前状态，找出偏离计划的地方。"
+      "engineCapabilities": [
+        {
+          "title": "1–4 级负荷指标优先级",
+          "body": "按项目自定义功率、配速、心率与 RPE 汇总至同一条 PMC。"
+        },
+        {
+          "title": "有效 VO2max 与阈值追踪",
+          "body": "并排对照 CP、FTP、LTHR 与 CSS，验证负荷转化效率。"
+        },
+        {
+          "title": "每堂课深度 FIT 遥测",
+          "body": "有氧/无氧训练效果、恢复心率、漂移、RPE 与温度同屏呈现。"
+        }
       ],
-      [
-        "调整",
-        "把判断落到下一堂课：推进、维持、降强度、移动或恢复。"
-      ]
-    ],
-    "cards": [
-      [
-        "CTL",
-        "长期体能趋势",
-        "回答过去几周的训练是否形成了持续积累，而不是评价今天累不累。"
+      "deepDivesLabel": "专项分析模块",
+      "deepDives": {
+        "pmc": {
+          "title": "PMC 体能状态曲线",
+          "summary": "CTL、ATL、TSB 与未来负荷预测。"
+        },
+        "fff": {
+          "title": "体能、疲劳与状态",
+          "summary": "负荷增速与赛前减量窗口。"
+        },
+        "thresholds": {
+          "title": "CP / FTP / LTHR 评估",
+          "summary": "随真实表现持续校准阈值。"
+        },
+        "zones": {
+          "title": "自定义训练区间",
+          "summary": "统一功率、配速与心率区间。"
+        },
+        "vo2max": {
+          "title": "有效 VO2max 趋势",
+          "summary": "区分真实进步与高温漂移。"
+        },
+        "bestEfforts": {
+          "title": "最佳表现与峰值",
+          "summary": "全周期及赛季最佳输出曲线。"
+        }
+      },
+      "guideLinkLabel": "阅读：什么是训练负荷？",
+      "calculatorLinkLabel": "免费训练负荷在线工具"
+    },
+    "unifiedSources": {
+      "eyebrow": "跨设备统一引擎与开放 MCP",
+      "title": "打通 Garmin、COROS、Strava 与 Intervals.icu，用同一把尺子算负荷",
+      "subtitle": "将不同厂商口径归一进同一条 PMC，并通过 MCP 准确提供给外部 AI。",
+      "fragmentationTitle": "终结多设备负荷口径互相冲突",
+      "fragmentationBody": "全设备按同一阈值重算负荷，确认课表自动推表。",
+      "autoPushLabel": "双向同步 + 7 天自动推表",
+      "autoPushNote": "",
+      "importLabel": "同时支持导入",
+      "importNote": "",
+      "mcpCard": {
+        "eyebrow": "TrainingLoad.ai MCP",
+        "title": "在外部 AI 客户端直接查询真实 CTL/ATL/TSB",
+        "body": "确定性引擎直出 PMC 与恢复指标，杜绝大模型算术幻觉。",
+        "stats": {
+          "tools": "工具",
+          "resources": "资源",
+          "prompts": "提示词",
+          "scopes": "OAuth 权限"
+        },
+        "serverLabel": "服务标识",
+        "endpointLabel": "服务端点",
+        "setupLabel": "接入指南",
+        "clientsLabel": "已适配 10+ MCP 客户端",
+        "cta": "了解 TrainingLoad.ai MCP"
+      }
+    },
+    "recoveryMatrix": {
+      "eyebrow": "负荷 × 24×7 恢复决策矩阵",
+      "title": "把 PMC 负荷与睡眠、HRV、静息心率交叉比对，明确今天怎么练",
+      "subtitle": "负荷叠加 24×7 恢复信号，直接给出三种清晰行动状态。",
+      "signalsLabel": "24×7 恢复信号",
+      "signals": [
+        {
+          "label": "睡眠分期",
+          "detail": "深睡、REM 与作息规律"
+        },
+        {
+          "label": "HRV 基线",
+          "detail": "30 天个人正常区间"
+        },
+        {
+          "label": "Body Battery",
+          "detail": "夜间电量回充质量"
+        },
+        {
+          "label": "静息心率",
+          "detail": "90 天底线 · 每月自动校准"
+        }
       ],
-      [
-        "ATL",
-        "近期训练压力",
-        "回答最近几天的压力是否快速增加，以及疲劳是否开始超出计划。"
+      "states": [
+        {
+          "id": "build",
+          "badge": "推进",
+          "title": "按计划推进跑量或专项质量课",
+          "loadSignal": "CTL 稳步爬升 · TSB 处于 -10 至 -20",
+          "recoverySignal": "HRV 在基线内 · 静息心率贴近底线",
+          "coachAction": "按原计划执行关键课并自动推表。"
+        },
+        {
+          "id": "hold",
+          "badge": "维持",
+          "title": "吸收近期压力，暂不继续加码",
+          "loadSignal": "ATL 快速抬升 · TSB 逼近 -25",
+          "recoverySignal": "HRV 连两晚偏低 · 轻微心率漂移",
+          "coachAction": "保持 Z2 频次、收紧阈值组，48 小时复核。"
+        },
+        {
+          "id": "recover",
+          "badge": "恢复",
+          "title": "在过度训练前主动保护性减量",
+          "loadSignal": "TSB 深度为负 · 有效 VO2max 停滞",
+          "recoverySignal": "静息心率 +5 bpm · 低电量或生病标记",
+          "coachAction": "由 AI 起草恢复或休息替换草稿，确认生效。"
+        }
       ],
-      [
-        "TSB",
-        "长期积累与近期压力的差值",
-        "为当前状态提供参考，但不能单独证明你已经恢复或必须休息。"
-      ],
-      [
-        "训练语境",
-        "计划、完成质量与身体反应",
-        "解释这些数字为什么变化，并把判断转成具体训练动作。"
-      ]
-    ],
-    "pmcActions": [
-      [
-        "ATL 连续上升，但 CTL 没有同步增长",
-        "先检查是否来自计划外训练或数据异常。若关键课质量也在下降，保留训练习惯，把一堂强度课改为轻松有氧，并观察 48 小时恢复。"
-      ],
-      [
-        "负荷稳定增长，关键课也能按目标完成",
-        "说明当前刺激可能正在被吸收。优先小幅增加时长或重复次数，只改变一个变量，并在下一次关键课后复核表现。"
-      ],
-      [
-        "关键课前 TSB 持续偏低，主观疲劳也在上升",
-        "把强度课后移或降低总量，先恢复到能保证动作和输出质量的状态，再进入下一轮高强度。"
-      ]
-    ],
+      "coachHandoffTitle": "让每一条负荷预警，直接变成可确认的调课草稿",
+      "coachHandoffBody": "把当前 PMC 与恢复状态直接交给耐力 AI 智能教练。",
+      "coachHandoffCta": "探索耐力 AI 智能教练"
+    },
+    "faqEyebrow": "常见问题",
+    "faqTitle": "训练负荷与恢复分析软件常见问题",
+    "faqSubtitle": "关于多平台负荷统一、CTL 与 HRV/睡眠联动、负 TSB 与 MCP 的解答。",
     "faq": [
       [
-        "只看 CTL、ATL、TSB，能决定今天怎么练吗？",
-        "不能。还要看原计划、关键课完成质量、主观疲劳、疼痛、睡眠、比赛时间线和数据是否完整。负荷指标提供证据，但不构成完整结论。"
+        "怎样把 Garmin、Strava、COROS 和 Wahoo 的训练负荷统一到一个视图里？",
+        "在 TrainingLoad.ai 绑定你的各个平台即可。系统不会把不同厂商互不兼容的分数拼在一起，而是用统一的阈值和 1–4 级指标优先级重新计算每一堂课，生成唯一且连续的 CTL、ATL、TSB 曲线。"
       ],
       [
-        "PMC 最适合回答什么问题？",
-        "它最适合观察几周到几个月内，长期积累、近期疲劳和状态如何变化。它能帮助发现负荷爬升过快或恢复不足，但不能精确预测单场表现。"
+        "为什么要把长期训练负荷（CTL）和 HRV、睡眠恢复放在一起看？",
+        "CTL 反映过去 42 天施加给身体的外部训练压力，而 HRV 个人基线、睡眠分期、Body Battery 与带 90 天底线自动校准的静息心率，反映神经系统真实的吸收与恢复能力。两者结合能避免在生活压力或睡眠不足时盲目加强度。"
       ],
       [
-        "为什么负荷增加了，能力却没有提高？",
-        "可能是疲劳暂时掩盖了表现，也可能是训练刺激不匹配、恢复不足或数据质量有问题。先检查趋势和训练质量，再决定是否加量。"
+        "TSB 为负值是不是就意味着过度训练？该怎么判断？",
+        "并不是。在系统强化期，TSB 处于 -10 到 -25 且睡眠、HRV 和关键课完成度稳定，通常属于高效积累状态；只有当 ATL 骤升、TSB 深度走低且伴随静息心率抬升与明显心率漂移时，才需要及时维持或减量。"
       ],
       [
-        "TSB 为负，就一定要休息吗？",
-        "不一定。训练期出现负值很常见，关键在于幅度、持续时间、训练阶段和身体反应。若关键课仍能稳定完成且恢复正常，不应只凭一个负值停训。"
+        "在线单次负荷计算工具和持续训练负荷管理软件有什么区别？",
+        "单次计算工具适合快速体验公式或估算某场训练的 TSS 与趋势；持续训练负荷软件（如 TrainingLoad.ai）则会自动同步全部完课、持续更新 7/14/30 天 PMC 与阈值变化、叠加 24×7 恢复信号，并直连可确认的 AI 调课与推表。"
+      ],
+      [
+        "可以通过 MCP 在外部 AI 客户端查询我真实的 CTL、ATL 和 TSB 吗？",
+        "可以。接入 trainingloadai MCP 服务后，Claude、ChatGPT、Gemini、Cursor、Codex 等客户端即可调用 23 个确定性工具直接读取你的真实 PMC 与恢复指标，彻底避免大模型手算误差。"
       ]
     ],
-    "answerBlocks": [
-      [
-        "什么是训练负荷？",
-        "训练负荷是对训练刺激和身体压力的量化估计。它可以来自时长、心率、功率、配速或主观用力程度，但同一个分数不代表相同的肌肉损伤、技术要求或恢复成本。"
-      ],
-      [
-        "CTL、ATL、TSB 分别表示什么？",
-        "CTL 概括较长时间的负荷积累，ATL 对近期训练更敏感，TSB 通常是 CTL 与 ATL 的差值。它们分别描述长期趋势、短期压力和两者关系，并不等同于真实体能、疲劳或恢复。"
-      ],
-      [
-        "PMC 能看出什么？",
-        "PMC（Performance Management Chart）把 CTL、ATL 和 TSB 放在同一条时间轴上，适合观察负荷积累速度、恢复窗口和训练阶段变化。它更像趋势地图，而不是成绩预测器。"
-      ],
-      [
-        "怎么判断该推进、维持还是恢复？",
-        "关键课稳定完成、负荷缓慢上升且恢复正常时，可以小幅推进；训练质量尚可但疲劳接近上限时，先维持；近期压力快速上升并伴随表现下降、疼痛或恢复变差时，优先降低负荷。"
-      ]
-    ],
-    "sources": [
-      "PMC 模型中的 CTL、ATL 与 TSB 趋势。",
-      "计划训练与实际完成之间的差异。",
-      "关键课质量、能力变化、主观状态与恢复信号。"
-    ]
+    "faqLinks": {
+      "tssDocs": "TSS 与训练负荷文档",
+      "tools": "免费训练工具",
+      "pricing": "Free / PLUS / PRO 方案"
+    },
+    "closing": {
+      "eyebrow": "统一负荷与 24×7 恢复工作台",
+      "title": "在一个清爽的工作台里，看懂体能、疲劳与恢复",
+      "subtitle": "几分钟绑定 Garmin、COROS、Strava、Wahoo、Suunto 或 Intervals.icu。",
+      "primary": "免费开始（30 天 PLUS + 1,000 AI 积分）",
+      "secondary": "浏览全部核心功能",
+      "screenshotAlt": "TrainingLoad.ai 浅色与深色模式下的总览仪表盘，展示 CTL、ATL、TSB、ACWR 与每日 AI 恢复建议"
+    }
   },
   "aiTrainingPlanPage": {
     "metadata": {
@@ -12607,64 +12685,249 @@
       "definition": "智能教练定义"
     },
     "collection": {
-      "metaTitle": "读懂真实训练的跑步与骑行 AI 教练 | Trainingload.ai",
-      "metaDescription": "AI 教练如何结合训练计划、完成记录、负荷与恢复信号，判断跑步和骑行的下一次训练，并把调整作为可确认的草案交给你。",
+      "metaTitle": "耐力运动 AI 智能教练｜跑步、骑行与铁三自适应训练｜TrainingLoad.ai",
+      "metaDescription": "专为跑步、骑行与铁三打造的耐力 AI 智能教练：双向同步 Garmin/COROS/Strava，结合真实负荷与 24×7 恢复自动复盘每堂课，所有调课经你确认才写入日历并自动推表。",
       "keywords": [
-        "智能教练",
-        "跑步智能教练",
-        "骑行智能教练",
-        "智能耐力教练",
-        "跑步教练应用",
-        "骑行教练应用",
+        "耐力运动 AI 智能教练",
+        "AI 跑步教练",
+        "AI 骑行教练",
+        "铁三 AI 教练",
         "自适应训练计划",
-        "训练负荷教练",
-        "训练复盘",
-        "Trainingload.ai"
+        "可确认调课",
+        "Garmin 推表",
+        "COROS 训练同步",
+        "训练负荷复盘",
+        "TrainingLoad.ai"
       ],
-      "eyebrow": "先看训练事实，再给建议",
-      "title": "真正了解你训练进展的 AI 教练。",
-      "subtitle": "它先读你的计划、最近完成的训练、负荷与恢复信号，再说明今天该练什么、为什么，以及哪些地方需要你确认。",
-      "primary": "问问我的教练",
-      "secondary": "看看它如何调整计划",
-      "groupTitle": "跑步和骑行，需要两套不同的判断",
-      "groupSubtitle": "同样叫作“累”，对跑者可能是冲击和心率漂移，对骑行者可能是功率波动和负荷堆积。教练会按项目读取不同证据。",
-      "cardPrimary": "了解判断方法",
-      "cardSecondary": "用我的数据试试",
-      "differenceTitle": "每条建议，都应该能追溯到训练事实",
-      "differences": [
-        [
-          "先还原训练背景",
-          "原计划是什么、实际完成了什么、这一课在当前训练周期里承担什么作用，必须先说清楚。"
-        ],
-        [
-          "再交叉验证信号",
-          "负荷、配速、功率、心率和主观状态要相互印证，不能看到一个数字就直接下结论。"
-        ],
-        [
-          "最后给出可确认的动作",
-          "教练会说明保留什么、改变什么和为什么；调整先成为草案，由你确认后再进入计划。"
+      "breadcrumbAria": "面包屑导航",
+      "title": "真正读懂训练负荷与恢复的耐力 AI 智能教练",
+      "subtitle": "同步手表与 24×7 恢复数据，每堂课后自动复盘；所有调课经你确认才写入日历并自动推表。",
+      "primary": "免费开始（30 天 PLUS + 1,000 AI 积分）",
+      "secondary": "免费体验 AI 单次训练复盘",
+      "heroScreenshotAlt": "TrainingLoad.ai 耐力 AI 智能教练结合 PMC 负荷趋势并生成可确认日历变更草稿的真实界面",
+      "anchorsAria": "页面导航",
+      "anchors": {
+        "howItWorks": "闭环流程",
+        "scenarios": "多项目实战",
+        "memoryMcp": "可控记忆与 MCP",
+        "faq": "常见问题"
+      },
+      "loop": {
+        "eyebrow": "可信执教闭环",
+        "title": "从手表同步到确认推表，四步跑通真实自适应训练",
+        "subtitle": "真实负荷与恢复输入，可确认的精准调课输出。",
+        "autoPushLabel": "双向同步 + 7 天自动推表",
+        "importLabel": "同时支持导入",
+        "freeReviewCta": "免费体验 AI 单次训练复盘",
+        "confirmPreviewTitle": "待确认日历变更（2 项）",
+        "confirmPreviewSummary": "周四乳酸阈 4×8 分钟 → 3×8 分钟 Z4 · 周日长距离封顶 Z2",
+        "confirmPreviewConfirm": "确认并推表",
+        "confirmPreviewDiscard": "放弃",
+        "steps": [
+          {
+            "index": "01",
+            "title": "双向同步与 7 天推表",
+            "body": "5 大手表平台双向同步，自动推 7 天课表。",
+            "highlights": []
+          },
+          {
+            "index": "02",
+            "title": "负荷与 24×7 恢复",
+            "body": "读取 PMC 曲线、睡眠、HRV 与静息心率。",
+            "highlights": []
+          },
+          {
+            "index": "03",
+            "title": "教练侧栏与自动复盘",
+            "body": "每日首页建议，完课自动复盘配速功率。",
+            "highlights": []
+          },
+          {
+            "index": "04",
+            "title": "确认门禁再写入",
+            "body": "改动先呈草稿，点击确认才改日历推表。",
+            "highlights": []
+          }
         ]
-      ],
-      "faqTitle": "智能教练常见问题",
-      "faqSubtitle": "关于数据、判断边界和计划调整，这几件事最值得先弄清楚。",
+      },
+      "scenarios": {
+        "eyebrow": "多项目真实调课场景",
+        "title": "跑步、骑行与铁三：同一套证据链，按项目特征精准调课",
+        "subtitle": "同一套可验证闭环，适配不同项目负荷与日常状态。",
+        "lifeTagsLabel": "原生状态标记",
+        "lifeTags": [
+          "休息",
+          "生病",
+          "受伤",
+          "休假"
+        ],
+        "specialistsLabel": "按专项深入查看",
+        "runningCta": "AI 跑步教练",
+        "cyclingCta": "AI 骑行教练",
+        "items": [
+          {
+            "id": "running",
+            "sport": "跑步",
+            "title": "强化期疲劳升高，提前稳住节奏跑",
+            "summary": "综合下肢冲击、心率漂移与 HRV 回落。",
+            "steps": [
+              {
+                "stage": "背景",
+                "detail": "全马第 9 周，周四 14km 节奏跑、周日 28km 长距离。"
+              },
+              {
+                "stage": "信号",
+                "detail": "5 天 ATL +11，HRV 连续两晚 -14%，漂移 +6 bpm。"
+              },
+              {
+                "stage": "草稿",
+                "detail": "周四改 45 分钟 Z2 + 加速跑，收窄周日尾段提速。"
+              },
+              {
+                "stage": "确认",
+                "detail": "一键确认后自动同步至 Garmin 或 COROS 手表。"
+              }
+            ],
+            "specialistHref": "/ai-coach/running-coach",
+            "specialistCta": "查看 AI 跑步教练"
+          },
+          {
+            "id": "cycling",
+            "sport": "骑行",
+            "title": "周末长爬坡后，动态重排 VO2 间歇",
+            "summary": "结合 NP、千焦消耗、功率解耦与 FTP 趋势。",
+            "steps": [
+              {
+                "stage": "背景",
+                "detail": "周日 4 小时爬坡 265 TSS，周二原定 5×5 分钟 VO2。"
+              },
+              {
+                "stage": "信号",
+                "detail": "TSB 降至 -24，睡眠分 61，后段解耦达 9.2%。"
+              },
+              {
+                "stage": "草稿",
+                "detail": "周二改 60 分钟 Z2 排酸骑，阈值课顺延至周四。"
+              },
+              {
+                "stage": "确认",
+                "detail": "确认后结构化功率目标直推 Wahoo 或 Garmin。"
+              }
+            ],
+            "specialistHref": "/ai-coach/cycling-coach",
+            "specialistCta": "查看 AI 骑行教练"
+          },
+          {
+            "id": "triathlon",
+            "sport": "铁三与生活恢复",
+            "title": "出差或感冒时，协同重排游骑跑",
+            "summary": "原生响应休息、生病、受伤与休假标记。",
+            "statusTags": [
+              "休息",
+              "生病",
+              "受伤",
+              "休假"
+            ],
+            "steps": [
+              {
+                "stage": "背景",
+                "detail": "70.3 备赛周叠加 3 天出差与轻度感冒标记。"
+              },
+              {
+                "stage": "信号",
+                "detail": "静息心率 +7 bpm，Body Battery < 40，生病标记生效。"
+              },
+              {
+                "stage": "草稿",
+                "detail": "清空高强度间歇，安排低冲击游泳并缓和下周增速。"
+              },
+              {
+                "stage": "确认",
+                "detail": "逐项勾选同意的调整后再写入主计划日历。"
+              }
+            ]
+          }
+        ]
+      },
+      "memoryMcp": {
+        "eyebrow": "可控长期记忆与开放 MCP 协同",
+        "title": "应用内记忆完全透明可控，外部 AI 客户端也能复用同一份真实数据",
+        "subtitle": "教练记忆透明掌控，并通过开放 MCP 连接你的外部 AI 工具。",
+        "memory": {
+          "eyebrow": "可控长期训练记忆",
+          "title": "随时查看、编辑或关闭 AI 长期记忆",
+          "body": "伤病史、作息限制与赛事目标全部明文托管，无黑盒画像。",
+          "controls": [
+            {
+              "title": "明文查看与编辑",
+              "detail": "每条记忆随时增删改。"
+            },
+            {
+              "title": "总开关即时生效",
+              "detail": "关闭后下条对话即生效。"
+            },
+            {
+              "title": "记忆更新需确认",
+              "detail": "新增记忆同样需先确认。"
+            }
+          ]
+        },
+        "mcp": {
+          "eyebrow": "TrainingLoad.ai MCP",
+          "title": "在外部 AI 客户端复用同一份教练上下文",
+          "body": "默认只读，11 项 OAuth 2.1 细粒度权限保护，所有写入须经确认。",
+          "stats": {
+            "tools": "工具",
+            "resources": "资源",
+            "prompts": "提示词",
+            "scopes": "OAuth 权限"
+          },
+          "serverLabel": "服务标识",
+          "endpointLabel": "服务端点",
+          "setupLabel": "接入指南",
+          "writeSafetyNote": "默认只读 · 写入须显式确认",
+          "clientsLabel": "已适配 10+ MCP 客户端",
+          "cta": "了解 TrainingLoad.ai MCP"
+        }
+      },
+      "faqEyebrow": "常见问题",
+      "faqTitle": "耐力运动 AI 智能教练常见问题",
+      "faqSubtitle": "关于自适应调课、日历安全门禁、手表同步与免费体验的解答。",
       "faq": [
         [
-          "AI 教练究竟在做什么？",
-          "它不是替你凭空生成一句建议，而是读取训练计划、完成记录、负荷和能力反应，整理证据后给出下一步训练草案。"
+          "有没有能够根据我真实训练数据动态调整计划的 AI 跑步教练？",
+          "有。TrainingLoad.ai 直连 Garmin、COROS、Wahoo、Suunto、Intervals.icu、Strava 与 Apple Health，结合你的 CTL/ATL/TSB 负荷曲线与睡眠、HRV 恢复信号自动复盘每堂跑步课，并提出经你确认才生效的自适应调课方案。"
         ],
         [
-          "它和普通聊天机器人有什么区别？",
-          "普通聊天只能根据你输入的文字回答；训练教练还要理解当前计划、近期活动和负荷变化，并能把建议落到具体课次。"
+          "AI 教练会在我不知情的情况下直接修改我的训练日历吗？",
+          "绝不会。所有挪课、减量、添加休息日或更新长期记忆的提议，都会进入统一待确认变更条展示差异草稿。在你点击确认前不会改动任何日历数据，确认后还会保留 10 语种可审计回执。"
         ],
         [
-          "跑步和骑行能用同一套判断吗？",
-          "不能直接共用。跑步要额外考虑冲击、跑量和心率漂移；骑行则更依赖功率、FTP、骑行波动和补给语境。"
+          "支持哪些手表与运动平台双向同步及自动推表？",
+          "Garmin、Intervals.icu、Wahoo、COROS 与 Suunto 均支持双向活动同步及未来 7 天结构化课表自动推送到表；此外也支持 Strava、Apple Health 与 .FIT/.GPX/.TCX 文件直接导入。"
         ],
         [
-          "AI 教练会自动改掉我的计划吗？",
-          "不会。它可以整理证据、解释取舍并生成调整草案，但目标优先级、身体状态和最终决定仍由你或真人教练确认。"
+          "这与把运动数据贴进通用 ChatGPT 或 Claude 有什么本质区别？",
+          "通用聊天机器人无法持续维护你的实时日历、确定性 PMC 曲线、多周 FIT 遥测与 24×7 恢复基线，也无法把确认后的结构化课表自动推送到手表。即便你喜欢在 Claude、ChatGPT、Gemini 或 Cursor 中对话，也可以接入我们的 trainingloadai MCP 服务读取同一份真实数据。"
+        ],
+        [
+          "可以免费体验 AI 训练复盘和 AI 教练吗？",
+          "可以。无需注册即可直接上传 .FIT/.GPX/.TCX 体验免费 AI 单次训练复盘；注册后基础记录与核心分析永久免费，完成账户初始化即获赠 30 天 PLUS 会员与 1,000 AI 积分，完整体验 AI 智能教练。"
         ]
-      ]
+      ],
+      "relatedLinks": {
+        "trainingLoad": "训练负荷与恢复分析软件",
+        "features": "浏览全部核心功能",
+        "pricing": "对比 Free / PLUS / PRO 方案"
+      },
+      "closing": {
+        "eyebrow": "用真实数据驱动每一次训练",
+        "title": "让真实的训练负荷与恢复状态，决定下一堂课怎么练",
+        "subtitle": "几分钟绑定手表，开启自动复盘与确认后自动推表。",
+        "primary": "免费开始（30 天 PLUS + 1,000 AI 积分）",
+        "secondary": "免费体验 AI 单次训练复盘",
+        "screenshotAlt": "TrainingLoad.ai 桌面端与移动端多项目训练日历与 AI 调课协同界面"
+      }
     },
     "pages": {
       "running-coach": {

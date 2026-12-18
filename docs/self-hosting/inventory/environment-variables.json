@@ -3640,7 +3640,7 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/ai-coach/page.tsx",
-          "line": 34
+          "line": 59
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/ai-half-marathon-training-plan/page.tsx",
@@ -4028,7 +4028,7 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/training-load/page.tsx",
-          "line": 32
+          "line": 50
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/treadmill-calorie-calculator/page.tsx",
