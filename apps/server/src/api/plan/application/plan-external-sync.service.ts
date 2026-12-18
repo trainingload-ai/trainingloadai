@@ -888,28 +888,43 @@ export class PlanExternalSyncService {
       );
       if (!stored) throw new Error('Imported workout readback failed');
       if (persistMapping) {
-        const data = persistMapping(stored);
+        const { id: mappingId, ...data } = persistMapping(stored);
         if (
           data.userId !== args.userId ||
           data.planWorkoutId !== stored.id ||
-          !data.externalSourceKey ||
-          data.id
+          !data.externalSourceKey
         )
           throw new Error('PLAN_IMPORT_MAPPING_INVALID');
-        await this.links.upsertMapping(
-          {
-            where: {
-              userId_provider_externalSourceKey: {
+        if (mappingId) {
+          const updatedMapping = await this.links.updateManyMappings(
+            {
+              where: {
+                id: mappingId,
                 userId: args.userId,
                 provider: data.provider,
-                externalSourceKey: data.externalSourceKey,
               },
+              data,
             },
-            create: data,
-            update: data,
-          },
-          tx,
-        );
+            tx,
+          );
+          if (updatedMapping.count !== 1)
+            throw new Error('PLAN_IMPORT_MAPPING_INVALID');
+        } else {
+          await this.links.upsertMapping(
+            {
+              where: {
+                userId_provider_externalSourceKey: {
+                  userId: args.userId,
+                  provider: data.provider,
+                  externalSourceKey: data.externalSourceKey,
+                },
+              },
+              create: data,
+              update: data,
+            },
+            tx,
+          );
+        }
       }
       return stored;
     }, args.changeSource);
@@ -933,6 +948,10 @@ export class PlanExternalSyncService {
             parentId,
             orderIndex: draft.orderIndex,
             stepType: draft.stepType,
+            stepAnnotations:
+              draft.stepAnnotations == null
+                ? Prisma.DbNull
+                : (draft.stepAnnotations as Prisma.InputJsonValue),
             name: draft.name ?? null,
             notes: draft.notes ?? null,
             intensity: draft.intensity ?? null,

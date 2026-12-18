@@ -1037,4 +1037,79 @@ describe('IntervalsIcuService', () => {
       warn.mockRestore();
     }
   });
+
+  it('clears historical inboundPermissionError and lastInboundError when reauthorizing OAuth or updating API Key', async () => {
+    const h = createService();
+    const staleErrorConnection = connection({
+      metadata: {
+        authType: 'oauth',
+        planSync: {
+          syncPlannedWorkouts: false,
+          exportPlannedWorkouts: false,
+          inboundPermissionError: 'CALENDAR_READ_REQUIRED',
+          lastInboundError: 'CALENDAR_READ_REQUIRED',
+        },
+      },
+    });
+
+    // 1. OAuth reauthorization clears stale inboundPermissionError & lastInboundError
+    const { authorizationUrl } = await h.service.startOAuth('user-1', {
+      syncActivities: false,
+      syncPlannedWorkouts: false,
+      exportPlannedWorkouts: false,
+    });
+    const state = new URL(authorizationUrl).searchParams.get('state')!;
+    h.intervalsIcuClient.exchangeOAuthCode.mockResolvedValueOnce({
+      access_token: 'fresh-oauth-token',
+      scope: 'ACTIVITY:READ,CALENDAR:WRITE,WELLNESS:READ,SETTINGS:READ',
+      athlete: { id: 'athlete-42', name: 'Victor' },
+    });
+    h.prisma.externalProviderConnection.findUnique.mockResolvedValueOnce(
+      staleErrorConnection,
+    );
+    h.prisma.externalProviderConnection.upsert.mockImplementationOnce(
+      async ({ update }: { update: Record<string, unknown> }) => ({
+        ...staleErrorConnection,
+        ...update,
+      }),
+    );
+
+    await h.service.completeOAuthCallback({ code: 'fresh-code', state });
+    const oauthUpsertArgs =
+      h.prisma.externalProviderConnection.upsert.mock.calls[0][0];
+    expect(oauthUpsertArgs.update.metadata.planSync).toMatchObject({
+      inboundPermissionError: null,
+      lastInboundError: null,
+    });
+
+    // 2. API Key replacement clears stale inboundPermissionError & lastInboundError
+    h.prisma.externalProviderConnection.upsert.mockClear();
+    h.prisma.externalProviderConnection.findUnique.mockResolvedValueOnce(
+      staleErrorConnection,
+    );
+    h.intervalsIcuClient.getProfile.mockResolvedValueOnce({
+      athlete: { id: 'athlete-42' },
+    });
+    h.prisma.externalProviderConnection.upsert.mockImplementationOnce(
+      async ({ update }: { update: Record<string, unknown> }) => ({
+        ...staleErrorConnection,
+        ...update,
+      }),
+    );
+    h.prisma.externalProviderConnection.findUnique.mockResolvedValueOnce(null);
+
+    await h.service.connect('user-1', {
+      apiKey: 'fresh-api-key-1234',
+      replaceCredentialConfirmed: true,
+      syncActivities: false,
+      syncPlannedWorkouts: false,
+      exportPlannedWorkouts: false,
+    });
+    const apiKeyUpsertArgs =
+      h.prisma.externalProviderConnection.upsert.mock.calls[0][0];
+    expect(apiKeyUpsertArgs.update.metadata.planSync).toMatchObject({
+      inboundPermissionError: null,
+      lastInboundError: null,
+    });
+  });
 });

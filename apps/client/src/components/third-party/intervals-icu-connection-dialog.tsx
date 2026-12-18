@@ -281,7 +281,24 @@ export function IntervalsIcuConnectionDialog({
   const handleSyncPlannedWorkoutsNow = async () => {
     try {
       setBusyAction("plan-sync");
-      await syncIntervalsIcuPlannedWorkouts.mutateAsync({});
+      const result = await syncIntervalsIcuPlannedWorkouts.mutateAsync({});
+      const permissionMissing = Boolean(
+        result.status?.plannedWorkoutSync?.inboundPermissionMissing ||
+          result.plannedWorkouts?.import?.permissionMissing,
+      );
+      if (permissionMissing) {
+        toast.warning(t("intervalsIcu.inboundPermissionMissingHint"));
+        return;
+      }
+      const partialFailure =
+        result.plannedWorkouts?.outcome === "PARTIAL_FAILURE" ||
+        Number(result.plannedWorkouts?.import?.failed ?? 0) > 0 ||
+        Number(result.plannedWorkouts?.export?.failed ?? 0) > 0 ||
+        Boolean(result.plannedWorkouts?.error);
+      if (partialFailure) {
+        toast.warning(t("intervalsIcu.syncPlannedWorkoutsPartialFailure"));
+        return;
+      }
       toast.success(t("intervalsIcu.syncPlannedWorkoutsSuccess"));
     } catch (error) {
       console.error("Failed to sync Intervals.icu planned workouts:", error);

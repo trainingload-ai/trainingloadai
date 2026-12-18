@@ -707,6 +707,8 @@ export class IntervalsIcuService {
         ...existingPlanSync,
         syncPlannedWorkouts,
         exportPlannedWorkouts,
+        inboundPermissionError: null,
+        lastInboundError: null,
       },
     };
     const canonical = canonicalSettingsUpdateData({
@@ -906,6 +908,12 @@ export class IntervalsIcuService {
         ...existingPlanSync,
         syncPlannedWorkouts,
         exportPlannedWorkouts,
+        ...(apiKey
+          ? {
+              inboundPermissionError: null,
+              lastInboundError: null,
+            }
+          : {}),
       },
     };
     const canonical = canonicalSettingsUpdateData({

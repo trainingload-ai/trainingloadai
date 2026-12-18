@@ -1521,7 +1521,7 @@
       "exportSportSettings": "Upload athlete profile and zones",
       "exportSportSettingsHelp": "Sync athlete profile, power zones, heart-rate zones, and related sport settings from Trainingload.ai to Intervals.icu.",
       "syncPlannedWorkouts": "Sincronizza allenamenti pianificati (sola lettura)",
-      "syncPlannedWorkoutsHelp": "Importa in sola lettura gli allenamenti pianificati degli ultimi 7 e prossimi 7 giorni da Intervals.icu in TrainingLoad.ai.",
+      "syncPlannedWorkoutsHelp": "Importa in sola lettura gli allenamenti pianificati degli ultimi 7 e prossimi 7 giorni da Intervals.icu in Trainingload.ai.",
       "exportPlannedWorkouts": "Upload planned workouts",
       "exportPlannedWorkoutsHelp": "Sync planned workouts from Trainingload.ai to Intervals.icu.",
       "connectWithApiKey": "Salva chiave API",
@@ -1560,7 +1560,8 @@
       },
       "syncPlannedWorkoutsNow": "Sincronizza allenamenti ora",
       "syncPlannedWorkoutsSuccess": "Allenamenti pianificati sincronizzati",
-      "inboundPermissionMissingHint": "Riautorizza Intervals.icu per concedere l'accesso in lettura al calendario e sincronizzare gli allenamenti pianificati."
+      "inboundPermissionMissingHint": "Riautorizza Intervals.icu per concedere l'accesso in lettura al calendario e sincronizzare gli allenamenti pianificati.",
+      "syncPlannedWorkoutsPartialFailure": "Alcuni allenamenti pianificati non sono stati sincronizzati. Riprova più tardi."
     }
   },
   "UserProfile": {
@@ -3817,9 +3818,9 @@
       "thirdParty": "Terze parti",
       "externalAiReadOnlyHint": "Creato da IA esterna · Solo visualizzazione ed eliminazione in Trainingload.ai",
       "thirdPartyReadOnlyHint": "Sincronizzato da piattaforma esterna · Solo visualizzazione ed eliminazione in Trainingload.ai",
-      "thirdPartyReadOnlyFromProvider": "Sincronizzato da {provider} · Solo visualizzazione ed eliminazione in TrainingLoad.ai",
-      "thirdPartyDeleteDescription": "Rimuove l'allenamento solo dal calendario di TrainingLoad.ai e non lo elimina su {provider}. Non verrà risincronizzato a meno che non venga modificato su {provider}.",
-      "thirdPartyDeleteDescriptionGeneric": "Rimuove l'allenamento solo dal calendario di TrainingLoad.ai e non lo elimina dalla piattaforma di origine. Non verrà risincronizzato a meno che non venga modificato sulla piattaforma di origine."
+      "thirdPartyReadOnlyFromProvider": "Sincronizzato da {provider} · Solo visualizzazione ed eliminazione in Trainingload.ai",
+      "thirdPartyDeleteDescription": "Rimuove l'allenamento solo dal calendario di Trainingload.ai e non lo elimina su {provider}. Non verrà risincronizzato a meno che non venga modificato su {provider}.",
+      "thirdPartyDeleteDescriptionGeneric": "Rimuove l'allenamento solo dal calendario di Trainingload.ai e non lo elimina dalla piattaforma di origine. Non verrà risincronizzato a meno che non venga modificato sulla piattaforma di origine."
     }
   },
   "NewUserDialog": {
@@ -7910,7 +7911,8 @@
         "failed": "Sincronizzazione non riuscita. Clicca per riprovare.",
         "targetRangeInvalid": "Configurazione delle zone target non valida. Controlla le zone di passo, frequenza cardiaca o potenza nelle impostazioni account e riprova.",
         "swimPoolRequired": "Lunghezza della vasca mancante. Impostala e riprova.",
-        "stepLimitExceeded": "I passaggi dell’allenamento superano il limite della piattaforma."
+        "stepLimitExceeded": "I passaggi dell’allenamento superano il limite della piattaforma.",
+        "readOnlyOrigin": "Gli allenamenti di origine esterna non possono essere sincronizzati da Trainingload.ai; gestisci l’invio dalla piattaforma di origine."
       },
       "actions": {
         "clickSync": "Clicca per sincronizzare ora",

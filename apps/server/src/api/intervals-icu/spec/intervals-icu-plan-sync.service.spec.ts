@@ -1256,4 +1256,399 @@ describe('IntervalsIcuPlanSyncService (inbound read-only [-7d, +7d])', () => {
       'CALENDAR_READ_REQUIRED',
     );
   });
+
+  it('decouples syncUploadWindow and near_term/scheduled triggers from inbound importWindow even when syncPlannedWorkouts is enabled', async () => {
+    const f = createFixture({
+      syncPlannedWorkouts: true,
+      exportPlannedWorkouts: true,
+    });
+    f.locals.set(
+      'w-own',
+      f.makeLocal('w-own', {
+        scheduledDate: new Date('2026-12-16T00:00:00Z'),
+      }),
+    );
+    f.remotes.set('7001', {
+      id: 7001,
+      category: 'WORKOUT',
+      start_date_local: '2026-12-17T07:00:00',
+      type: 'Run',
+      name: 'Remote Coach Workout',
+      moving_time: 1800,
+    });
+
+    const nearTermRes = await f.service.syncUploadWindow({
+      userId: 'user-1',
+      connection: f.connection as never,
+      weekStart: '2026-12-16',
+      trigger: 'near_term',
+    });
+    expect(nearTermRes.import).toBeNull();
+    expect(nearTermRes.export).toMatchObject({ created: 1, failed: 0 });
+    expect([...f.locals.values()].filter((w) => w.origin === 'THIRD_PARTY')).toHaveLength(0);
+
+    // Track 2 daily rolling outbound (trigger: 'scheduled') must not duplicate daily inbound pulls
+    f.client.listEvents.mockClear();
+    const scheduledRes = await f.service.syncConnectionWeek({
+      userId: 'user-1',
+      connection: f.connection as never,
+      weekStart: '2026-12-16',
+      trigger: 'scheduled',
+    });
+    expect(scheduledRes.import).toBeNull();
+    expect(scheduledRes.export).toMatchObject({ unchanged: 1, failed: 0 });
+    expect(f.client.listEvents).not.toHaveBeenCalled();
+
+    // syncUploadWindow must remain upload-only even when invoked with manual trigger
+    const uploadManualRes = await f.service.syncUploadWindow({
+      userId: 'user-1',
+      connection: f.connection as never,
+      weekStart: '2026-12-16',
+      trigger: 'manual',
+    });
+    expect(uploadManualRes.import).toBeNull();
+    expect(f.client.listEvents).not.toHaveBeenCalled();
+  });
+
+  it('isolates non-401 inbound errors from outbound export on manual/initial dual-direction sync while still rethrowing 401', async () => {
+    const f = createFixture({
+      syncPlannedWorkouts: true,
+      exportPlannedWorkouts: true,
+    });
+    f.locals.set(
+      'w-out',
+      f.makeLocal('w-out', {
+        scheduledDate: new Date('2026-12-16T00:00:00Z'),
+      }),
+    );
+
+    // Inbound listEvents fails with 429, outbound listEvents succeeds -> outbound must still export!
+    f.client.listEvents
+      .mockRejectedValueOnce(new IntervalsIcuApiError(429, 'Too Many Requests'))
+      .mockResolvedValueOnce([]);
+
+    const manualRes = await f.service.syncConnectionWeek({
+      userId: 'user-1',
+      connection: f.connection as never,
+      weekStart: '2026-12-16',
+      trigger: 'manual',
+    });
+
+    expect(manualRes.outcome).toBe('PARTIAL_FAILURE');
+    expect(manualRes.import).toMatchObject({ failed: 1 });
+    expect(manualRes.export).toMatchObject({ created: 1, failed: 0 });
+    expect(f.connection.status).toBe('ACTIVE');
+    expect(f.connection.metadata.planSync.lastInboundError).toContain('Too Many Requests');
+
+    // Inbound 401 must still abort and mark connection INVALID / AUTH_REVOKED
+    f.client.listEvents.mockRejectedValueOnce(
+      new IntervalsIcuApiError(401, 'Unauthorized'),
+    );
+    await expect(
+      f.service.syncConnectionWeek({
+        userId: 'user-1',
+        connection: f.connection as never,
+        weekStart: '2026-12-16',
+        trigger: 'manual',
+      }),
+    ).rejects.toThrow(IntervalsIcuApiError);
+    expect(f.connection.status).toBe('INVALID');
+  });
+
+  it('prevents P2002 conflicts when historical REMOTE mapping lacks externalSourceKey or another connection holds conflicting keys', async () => {
+    const f = createFixture({
+      syncPlannedWorkouts: true,
+      exportPlannedWorkouts: false,
+    });
+
+    // Enforce Prisma-like unique constraints on mappings inside the mock
+    const assertUniqueMappings = (candidate: Row, ignoreId?: string) => {
+      for (const other of f.mappings.values()) {
+        if (ignoreId && other.id === ignoreId) continue;
+        if (
+          candidate.externalSourceKey &&
+          other.externalSourceKey === candidate.externalSourceKey
+        ) {
+          throw Object.assign(new Error('P2002 externalSourceKey'), {
+            code: 'P2002',
+          });
+        }
+        if (
+          candidate.externalEventId &&
+          other.externalEventId === candidate.externalEventId
+        ) {
+          throw Object.assign(new Error('P2002 externalEventId'), {
+            code: 'P2002',
+          });
+        }
+        if (
+          candidate.externalUid &&
+          other.externalUid === candidate.externalUid
+        ) {
+          throw Object.assign(new Error('P2002 externalUid'), {
+            code: 'P2002',
+          });
+        }
+        if (
+          candidate.planWorkoutId &&
+          other.planWorkoutId === candidate.planWorkoutId
+        ) {
+          throw Object.assign(new Error('P2002 planWorkoutId'), {
+            code: 'P2002',
+          });
+        }
+      }
+    };
+    f.planSync.createIndependentWorkout.mockImplementation(
+      async (args: Row, initializeMapping?: (stored: Row) => Row) => {
+        const stored: Row = {
+          id: `w-rebound-${f.locals.size + 1}`,
+          userId: args.userId,
+          planId: 'plan-primary',
+          scheduledDate: args.scheduledDate,
+          sportType: args.sportType,
+          name: args.name ?? null,
+          origin: args.origin ?? 'THIRD_PARTY',
+          sourceProvider: args.sourceProvider ?? null,
+          status: 'PLANNED',
+          revision: 1,
+          updatedAt: new Date('2026-12-18T00:00:00Z'),
+          links: [],
+        };
+        f.locals.set(stored.id, stored);
+        if (initializeMapping) {
+          const mapInput = initializeMapping(stored);
+          assertUniqueMappings(mapInput, mapInput.id);
+          if (mapInput.id && f.mappings.has(mapInput.id)) {
+            Object.assign(f.mappings.get(mapInput.id)!, mapInput);
+          } else {
+            const m = { id: `map-new-${f.mappings.size + 1}`, ...mapInput };
+            f.mappings.set(m.id, m);
+          }
+        }
+        return stored;
+      },
+    );
+    f.planSync.updateImportedWorkout.mockImplementation(
+      async (args: Row, persistMapping?: (stored: Row) => Row) => {
+        const current = f.locals.get(args.workoutId)!;
+        Object.assign(current, {
+          name: args.name ?? null,
+          revision: (current.revision ?? 1) + 1,
+        });
+        if (persistMapping) {
+          const mapInput = persistMapping(current);
+          const target = mapInput.id
+            ? f.mappings.get(mapInput.id)
+            : [...f.mappings.values()].find(
+                (m) => m.externalSourceKey === mapInput.externalSourceKey,
+              );
+          if (target) {
+            assertUniqueMappings(mapInput, target.id);
+            Object.assign(target, mapInput);
+          } else {
+            assertUniqueMappings(mapInput);
+            const m = { id: `map-upd-${f.mappings.size + 1}`, ...mapInput };
+            f.mappings.set(m.id, m);
+          }
+        }
+        return current;
+      },
+    );
+
+    // Case 1: Historical REMOTE mapping for SAME connection lacks externalSourceKey
+    const legacyWorkout = f.makeLocal('w-legacy-remote', {
+      origin: 'THIRD_PARTY',
+      sourceProvider: 'intervals_icu',
+      scheduledDate: new Date('2026-12-19T00:00:00Z'),
+      name: 'Old Name',
+    });
+    f.locals.set(legacyWorkout.id, legacyWorkout);
+    f.mappings.set('map-legacy-no-key', {
+      id: 'map-legacy-no-key',
+      userId: 'user-1',
+      provider: 'intervals_icu',
+      connectionId: 'conn-1',
+      externalAthleteId: 'i42',
+      planWorkoutId: legacyWorkout.id,
+      externalEventId: '8101',
+      externalSourceKey: null,
+      origin: 'REMOTE',
+      syncState: 'SYNCED',
+      lastRemoteChecksum: 'stale-checksum',
+    });
+
+    // Case 2: Leftover REMOTE mapping from OLD connectionId holds conflicting eventId/sourceKey/uid
+    f.mappings.set('map-old-conn', {
+      id: 'map-old-conn',
+      userId: 'user-1',
+      provider: 'intervals_icu',
+      connectionId: 'conn-old-deleted',
+      externalAthleteId: 'i42',
+      planWorkoutId: 'w-old-conn-workout',
+      externalEventId: '8102',
+      externalUid: 'uid-8102',
+      externalSourceKey: 'intervals-event:8102',
+      origin: 'REMOTE',
+      syncState: 'SYNCED',
+      lastRemoteChecksum: 'old-checksum',
+    });
+
+    f.remotes.set('8101', {
+      id: 8101,
+      category: 'WORKOUT',
+      start_date_local: '2026-12-19T07:00:00',
+      type: 'Run',
+      name: 'Updated Legacy Name',
+      moving_time: 1800,
+    });
+    f.remotes.set('8102', {
+      id: 8102,
+      uid: 'uid-8102',
+      category: 'WORKOUT',
+      start_date_local: '2026-12-20T07:00:00',
+      type: 'Run',
+      name: 'Rebound Connection Workout',
+      moving_time: 2400,
+    });
+
+    const res = await f.service.syncInboundWindow({
+      userId: 'user-1',
+      connection: f.connection as never,
+      timezone: 'UTC',
+      anchorDate: '2026-12-18',
+      trigger: 'manual',
+    });
+
+    expect(res.import).toMatchObject({
+      created: 1,
+      updated: 1,
+      failed: 0,
+    });
+    expect(f.mappings.get('map-legacy-no-key')).toMatchObject({
+      externalSourceKey: 'intervals-event:8101',
+      externalEventId: '8101',
+      planWorkoutId: 'w-legacy-remote',
+    });
+    expect(f.mappings.get('map-old-conn')).toMatchObject({
+      externalEventId: null,
+      externalUid: null,
+      externalSourceKey: null,
+    });
+    const newConnMapping = [...f.mappings.values()].find(
+      (m) => m.connectionId === 'conn-1' && m.externalEventId === '8102',
+    );
+    expect(newConnMapping).toMatchObject({
+      externalSourceKey: 'intervals-event:8102',
+      externalUid: 'uid-8102',
+      origin: 'REMOTE',
+      syncState: 'SYNCED',
+    });
+  });
+
+  it('notifies workouts committed for webhook deleted_events even when calendarEvents has an unchanged event', async () => {
+    jest.useFakeTimers().setSystemTime(new Date('2026-12-18T12:00:00Z'));
+    try {
+      const f = createFixture({
+        syncPlannedWorkouts: true,
+        exportPlannedWorkouts: false,
+      });
+
+      // Seed existing workout to be deleted by webhook deleted_events
+      const toDelete = f.makeLocal('w-del-combo', {
+        origin: 'THIRD_PARTY',
+        sourceProvider: 'intervals_icu',
+        scheduledDate: new Date('2026-12-19T00:00:00Z'),
+      });
+      f.locals.set(toDelete.id, toDelete);
+      f.mappings.set('map-del-combo', {
+        id: 'map-del-combo',
+        userId: 'user-1',
+        provider: 'intervals_icu',
+        connectionId: 'conn-1',
+        externalAthleteId: 'i42',
+        planWorkoutId: toDelete.id,
+        externalEventId: '9101',
+        externalSourceKey: 'intervals-event:9101',
+        origin: 'REMOTE',
+        syncState: 'SYNCED',
+      });
+
+      // Seed an unchanged remote event for the same webhook payload
+      f.remotes.set('9102', {
+        id: 9102,
+        category: 'WORKOUT',
+        start_date_local: '2026-12-20T07:00:00',
+        type: 'Run',
+        name: 'Already Synced Run',
+        moving_time: 1800,
+      });
+      await f.service.syncInboundWindow({
+        userId: 'user-1',
+        connection: f.connection as never,
+        timezone: 'UTC',
+        anchorDate: '2026-12-18',
+        trigger: 'initial',
+      });
+      f.planSync.notifyWorkoutsCommitted.mockClear();
+
+      // Webhook carries both deleted 9101 AND unchanged 9102
+      const res = await f.service.handleCalendarWebhookEvent({
+        userId: 'user-1',
+        connection: f.connection as never,
+        calendarEvents: [
+          {
+            id: 9102,
+            category: 'WORKOUT',
+            start_date_local: '2026-12-20T07:00:00',
+          },
+        ],
+        deletedEvents: [{ id: 9101 }],
+      });
+
+      expect(res).toMatchObject({ deleted: 1, imported: 0, failed: 0 });
+      expect(f.planSync.notifyWorkoutsCommitted).toHaveBeenCalledWith(
+        'user-1',
+        ['w-del-combo'],
+        'third_party_plan_import',
+      );
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  it('filters out THIRD_PARTY workouts inside exportWindow in-memory defense-in-depth even if repository returns them', async () => {
+    const f = createFixture({
+      syncPlannedWorkouts: false,
+      exportPlannedWorkouts: true,
+    });
+    const ownWorkout = f.makeLocal('w-export-own', {
+      origin: 'TRAININGLOADAI',
+      scheduledDate: new Date('2026-12-16T00:00:00Z'),
+    });
+    const thirdPartyWorkout = f.makeLocal('w-export-tp', {
+      origin: 'THIRD_PARTY',
+      sourceProvider: 'intervals_icu',
+      scheduledDate: new Date('2026-12-16T00:00:00Z'),
+    });
+    f.locals.set(ownWorkout.id, ownWorkout);
+    f.locals.set(thirdPartyWorkout.id, thirdPartyWorkout);
+    // Simulate a repository that failed to filter out THIRD_PARTY
+    f.planSync.findExportWindowWorkouts.mockResolvedValueOnce([
+      ownWorkout,
+      thirdPartyWorkout,
+    ]);
+
+    const res = await f.service.syncUploadWindow({
+      userId: 'user-1',
+      connection: f.connection as never,
+      weekStart: '2026-12-16',
+      trigger: 'near_term',
+    });
+
+    expect(res.export).toMatchObject({ discovered: 1, created: 1, failed: 0 });
+    expect([...f.remotes.values()].map((r) => r.external_id)).toEqual([
+      externalIdForIntervalsWorkout('w-export-own'),
+    ]);
+  });
 });

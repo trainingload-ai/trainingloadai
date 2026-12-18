@@ -283,3 +283,97 @@ it("shows independent inbound and outbound planned-workout toggles while keeping
     }),
   ).toBeVisible();
 });
+
+it("shows permission-missing or partial-failure warning instead of success toast when manual planned workout sync degrades", async () => {
+  fixtures.status = {
+    connected: true,
+    authType: "oauth",
+    syncPlannedWorkouts: true,
+    exportPlannedWorkouts: true,
+  };
+  fixtures.syncPlannedWorkouts.mockReset();
+
+  // Case 1: 403 inbound permission missing
+  fixtures.syncPlannedWorkouts.mockResolvedValueOnce({
+    plannedWorkouts: {
+      enabled: true,
+      outcome: "SUCCESS",
+      import: { failed: 0, permissionMissing: true },
+      export: { failed: 0 },
+    },
+    status: {
+      connected: true,
+      authType: "oauth",
+      plannedWorkoutSync: { inboundPermissionMissing: true },
+    },
+  });
+
+  const view = mount();
+  const user = userEvent.setup();
+  await user.click(
+    screen.getByRole("button", {
+      name: messages.ThirdPartyConnections.intervalsIcu.syncPlannedWorkoutsNow,
+    }),
+  );
+  await waitFor(() =>
+    expect(toast.warning).toHaveBeenCalledWith(
+      messages.ThirdPartyConnections.intervalsIcu.inboundPermissionMissingHint,
+    ),
+  );
+  expect(toast.success).not.toHaveBeenCalled();
+
+  // Case 2: PARTIAL_FAILURE / failed > 0
+  vi.mocked(toast.warning).mockClear();
+  fixtures.syncPlannedWorkouts.mockResolvedValueOnce({
+    plannedWorkouts: {
+      enabled: true,
+      outcome: "PARTIAL_FAILURE",
+      import: { failed: 1 },
+      export: { failed: 0 },
+    },
+    status: {
+      connected: true,
+      authType: "oauth",
+      plannedWorkoutSync: { inboundPermissionMissing: false },
+    },
+  });
+  await user.click(
+    screen.getByRole("button", {
+      name: messages.ThirdPartyConnections.intervalsIcu.syncPlannedWorkoutsNow,
+    }),
+  );
+  await waitFor(() =>
+    expect(toast.warning).toHaveBeenCalledWith(
+      messages.ThirdPartyConnections.intervalsIcu.syncPlannedWorkoutsPartialFailure,
+    ),
+  );
+  expect(toast.success).not.toHaveBeenCalled();
+
+  // Case 3: full success
+  vi.mocked(toast.warning).mockClear();
+  fixtures.syncPlannedWorkouts.mockResolvedValueOnce({
+    plannedWorkouts: {
+      enabled: true,
+      outcome: "SUCCESS",
+      import: { failed: 0 },
+      export: { failed: 0 },
+    },
+    status: {
+      connected: true,
+      authType: "oauth",
+      plannedWorkoutSync: { inboundPermissionMissing: false },
+    },
+  });
+  await user.click(
+    screen.getByRole("button", {
+      name: messages.ThirdPartyConnections.intervalsIcu.syncPlannedWorkoutsNow,
+    }),
+  );
+  await waitFor(() =>
+    expect(toast.success).toHaveBeenCalledWith(
+      messages.ThirdPartyConnections.intervalsIcu.syncPlannedWorkoutsSuccess,
+    ),
+  );
+  expect(toast.warning).not.toHaveBeenCalled();
+  view.unmount();
+});

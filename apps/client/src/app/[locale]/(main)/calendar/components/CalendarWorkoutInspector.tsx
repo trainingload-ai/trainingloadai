@@ -541,7 +541,8 @@ export function CalendarWorkoutInspector({
                       </span>
                     </span>
                   ) : null}
-                  {fetchPublishedDetails ? (
+                  {fetchPublishedDetails &&
+                  resolvedWorkout.origin !== "THIRD_PARTY" ? (
                     <CalendarWorkoutExternalSyncIcons workoutId={workout.id} />
                   ) : null}
                 </div>

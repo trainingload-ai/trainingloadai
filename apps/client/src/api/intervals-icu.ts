@@ -115,12 +115,22 @@ export type PlannedWorkoutSyncStatus = {
 
 export type PlannedWorkoutSyncResult = {
   enabled?: boolean;
+  outcome?: "SUCCESS" | "PARTIAL_FAILURE" | string;
   window?: {
     oldest: string;
     newest: string;
   };
-  import?: Record<string, unknown> | null;
-  export?: Record<string, unknown> | null;
+  import?:
+    | ({
+        failed?: number;
+        permissionMissing?: boolean;
+      } & Record<string, unknown>)
+    | null;
+  export?:
+    | ({
+        failed?: number;
+      } & Record<string, unknown>)
+    | null;
   error?: string;
 };
 

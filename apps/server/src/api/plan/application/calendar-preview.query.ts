@@ -73,6 +73,7 @@ const courseFields = {
   sessionIndex: true,
   revision: true,
   origin: true,
+  sourceProvider: true,
   status: true,
   sportType: true,
   plannedDurationSeconds: true,
@@ -88,6 +89,7 @@ const summary = ({
   sessionIndex,
   revision,
   origin,
+  sourceProvider,
   status,
   sportType,
   plannedDurationSeconds,
@@ -100,6 +102,7 @@ const summary = ({
   sportType,
   revision,
   origin: normalizeWorkoutOrigin(origin),
+  sourceProvider: sourceProvider ?? null,
   status,
   durationSeconds: plannedDurationSeconds,
 });

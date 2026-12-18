@@ -1,4 +1,4 @@
-import { describe, it, expect } from '@jest/globals';
+import { describe, it, expect, jest } from '@jest/globals';
 import { previewCalendar } from './calendar-preview.query';
 
 const options = {
@@ -158,4 +158,38 @@ it('returns only a generic conflict without private access, with explicit access
     unpairedActivityIds: ['swim/x'],
   });
   expect(JSON.stringify(visible)).not.toContain('secret');
+});
+
+it('projects sourceProvider in previewCalendar query select and workout summary', async () => {
+  const findMany = jest.fn(async () => [
+    {
+      ...run,
+      id: 'tp-1',
+      origin: 'THIRD_PARTY',
+      sourceProvider: 'intervals_icu',
+    },
+  ]);
+  const db = {
+    ...(schedule([]) as object),
+    planWorkout: { findMany },
+  } as never;
+
+  const result = await previewCalendar(db, 'athlete', {
+    ...options,
+    edits: [{ type: 'move', workoutId: 'tp-1', expectedRevision: 4, toDate: friday }],
+  });
+
+  expect(findMany).toHaveBeenCalledWith(
+    expect.objectContaining({
+      select: expect.objectContaining({
+        origin: true,
+        sourceProvider: true,
+      }),
+    }),
+  );
+  expect(result.edits[0].before).toMatchObject({
+    id: 'tp-1',
+    origin: 'THIRD_PARTY',
+    sourceProvider: 'intervals_icu',
+  });
 });

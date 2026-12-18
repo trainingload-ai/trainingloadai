@@ -408,4 +408,95 @@ describe('intervals-icu-workout-doc.mapper', () => {
       sportDefinitionCode: 'OTHER',
     });
   });
+
+  it('degrades to FREEFORM when repeat reps or flattened nested repeat children exceed the cap of 50 while keeping bounded repeats structured', () => {
+    // 1. Single repeat block with reps > 50 -> degrades to FREEFORM
+    const hugeReps = parseIntervalsIcuCalendarEvent({
+      id: 3001,
+      category: 'WORKOUT',
+      start_date_local: '2026-12-22T00:00:00',
+      type: 'Run',
+      name: 'Excessive Reps',
+      description: '100x 10s strides',
+      moving_time: 2000,
+      workout_doc: {
+        steps: [
+          {
+            reps: 100,
+            steps: [
+              { text: 'Hard', duration: 10, pace: { value: 5, units: 'pace_zone' } },
+              { text: 'Rest', duration: 10 },
+            ],
+          },
+        ],
+      },
+    });
+    expect(hugeReps?.structureKind).toBe('FREEFORM');
+    expect(hugeReps?.blocks).toEqual([]);
+
+    // 2. Nested repeat whose flattened children exceed 50 -> degrades to FREEFORM
+    const hugeNested = parseIntervalsIcuCalendarEvent({
+      id: 3002,
+      category: 'WORKOUT',
+      start_date_local: '2026-12-22T00:00:00',
+      type: 'Ride',
+      name: 'Explosive Nested Repeat',
+      description: 'Nested micro-intervals',
+      moving_time: 3600,
+      workout_doc: {
+        steps: [
+          {
+            reps: 3,
+            steps: [
+              {
+                reps: 30,
+                steps: [
+                  { text: 'On', duration: 15, power: { value: 120, units: '%ftp' } },
+                  { text: 'Off', duration: 15, power: { value: 50, units: '%ftp' } },
+                ],
+              },
+            ],
+          },
+        ],
+      },
+    });
+    expect(hugeNested?.structureKind).toBe('FREEFORM');
+    expect(hugeNested?.blocks).toEqual([]);
+
+    // 3. Nested repeat within limit (inner 2x2 = 4 <= 50) -> remains ENDURANCE
+    const boundedNested = parseIntervalsIcuCalendarEvent({
+      id: 3003,
+      category: 'WORKOUT',
+      start_date_local: '2026-12-22T00:00:00',
+      type: 'Ride',
+      name: 'Bounded Nested Repeat',
+      description: '3 sets of 2x(30s/30s)',
+      moving_time: 1800,
+      workout_doc: {
+        steps: [
+          {
+            reps: 3,
+            steps: [
+              {
+                reps: 2,
+                steps: [
+                  { text: 'On', duration: 30, power: { value: 120, units: '%ftp' } },
+                  { text: 'Rest', duration: 30, power: { value: 50, units: '%ftp' } },
+                ],
+              },
+            ],
+          },
+        ],
+      },
+    });
+    expect(boundedNested?.structureKind).toBe('ENDURANCE');
+    expect(boundedNested?.blocks).toHaveLength(1);
+    expect(boundedNested?.blocks[0]).toMatchObject({
+      type: 'repeat',
+      count: 3,
+    });
+    if (boundedNested?.blocks[0]?.type === 'repeat') {
+      expect(boundedNested.blocks[0].children).toHaveLength(4);
+    }
+  });
 });

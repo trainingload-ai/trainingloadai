@@ -155,6 +155,7 @@ type SyncWorkout = {
   subSportType?: string | null;
   scheduledDate?: Date | null;
   sessionIndex?: number | null;
+  origin?: string | null;
   status?: string | null;
   movedFromWorkoutId?: string | null;
   poolLength?: number | null;
@@ -934,7 +935,8 @@ export class IntervalsIcuPlanSyncService implements OnModuleInit {
   }
 
   /**
-   * Near-term / rolling 7-day upload sync entry point (shared by Track 1 & Track 2).
+   * Near-term / rolling 7-day upload-only sync entry point (shared by Track 1 & single-workout sync).
+   * Strictly outbound-only: never invokes inbound `importWindow`.
    */
   async syncUploadWindow(args: SyncWeekRequest) {
     const connection =
@@ -952,16 +954,20 @@ export class IntervalsIcuPlanSyncService implements OnModuleInit {
     const timezone =
       args.timezone ??
       (await this.resolveUserTimezone(args.userId, connection));
-    return this.syncConnectionWeek({
-      ...args,
-      connection,
-      timezone,
-    });
+    return this.syncLock.run(connection.id, () =>
+      this.syncConnectionWeekUnlocked({
+        ...args,
+        connection,
+        timezone,
+        uploadOnly: true,
+      }),
+    );
   }
 
   /**
-   * Synchronizes the outbound 7-day planned workout window for one Intervals.icu connection.
-   * Strict upload-only: `import` is always `null`.
+   * Synchronizes planned workouts for one Intervals.icu connection.
+   * - `near_term` and `scheduled` triggers are strictly outbound-only (daily inbound pull runs via `syncInboundWindow`).
+   * - `manual` and `initial` triggers run enabled inbound and/or outbound directions with non-401 fault isolation.
    */
   async syncConnectionWeek(args: SyncWeekRequest) {
     const connection = args.connection;
@@ -1108,7 +1114,9 @@ export class IntervalsIcuPlanSyncService implements OnModuleInit {
             ? 'CALENDAR_READ_REQUIRED'
             : null,
         });
-      } else if (touchedWorkoutIds.length > 0) {
+      }
+
+      if (touchedWorkoutIds.length > 0) {
         await this.planSync.notifyWorkoutsCommitted(
           args.userId,
           touchedWorkoutIds,
@@ -1127,7 +1135,10 @@ export class IntervalsIcuPlanSyncService implements OnModuleInit {
   }
 
   private async syncConnectionWeekUnlocked(
-    args: SyncWeekRequest & { connection: IntervalsIcuPlanConnection },
+    args: SyncWeekRequest & {
+      connection: IntervalsIcuPlanConnection;
+      uploadOnly?: boolean;
+    },
   ) {
     const connection = args.connection;
     if (!connection || connection.status !== 'ACTIVE') {
@@ -1141,7 +1152,10 @@ export class IntervalsIcuPlanSyncService implements OnModuleInit {
       args.windowDays ?? DEFAULT_WINDOW_DAYS,
     );
     const shouldRunImport =
-      !args.onlyWorkoutId && flags.syncPlannedWorkouts === true;
+      !args.uploadOnly &&
+      !args.onlyWorkoutId &&
+      (args.trigger === 'manual' || args.trigger === 'initial') &&
+      flags.syncPlannedWorkouts === true;
     const shouldRunExport =
       Boolean(args.force) || flags.exportPlannedWorkouts === true;
 
@@ -1190,20 +1204,50 @@ export class IntervalsIcuPlanSyncService implements OnModuleInit {
           metadata: connection.metadata,
         });
 
-      const importResult =
-        shouldRunImport && inboundWindow
-          ? await this.importWindow({
-              userId: args.userId,
-              connection,
-              credential,
-              window: inboundWindow,
-              trigger: args.trigger,
-              reconcileMissingInWindow: true,
-            })
-          : null;
+      const isolateBidirectional = shouldRunImport && shouldRunExport;
+      let importResult: ImportCounters | null = null;
+      let importErrorMessage: string | null = null;
+      if (shouldRunImport && inboundWindow) {
+        try {
+          importResult = await this.importWindow({
+            userId: args.userId,
+            connection,
+            credential,
+            window: inboundWindow,
+            trigger: args.trigger,
+            reconcileMissingInWindow: true,
+          });
+        } catch (error) {
+          if (
+            !isolateBidirectional ||
+            (error instanceof IntervalsIcuApiError && error.status === 401)
+          ) {
+            throw error;
+          }
+          importErrorMessage = redactErrorMessage(error);
+          this.logger.warn(
+            `[Intervals.icu][plan-inbound] isolated inbound failure during ${args.trigger} sync connectionId=${connection.id}: ${importErrorMessage}`,
+          );
+          importResult = {
+            discovered: 0,
+            created: 0,
+            updated: 0,
+            unchanged: 0,
+            deleted: 0,
+            skippedOwned: 0,
+            skippedDeleted: 0,
+            protected: 0,
+            failed: 1,
+            errors: [importErrorMessage],
+          };
+        }
+      }
 
-      const exportResult = shouldRunExport
-        ? await this.exportWindow({
+      let exportResult: (ExportCounters & { errors: string[] }) | null = null;
+      let exportErrorMessage: string | null = null;
+      if (shouldRunExport) {
+        try {
+          exportResult = await this.exportWindow({
             userId: args.userId,
             connection,
             credential,
@@ -1211,8 +1255,52 @@ export class IntervalsIcuPlanSyncService implements OnModuleInit {
             trigger: args.trigger,
             onlyWorkoutId: args.onlyWorkoutId,
             force: args.force,
-          })
-        : null;
+          });
+        } catch (error) {
+          if (
+            !isolateBidirectional ||
+            (error instanceof IntervalsIcuApiError && error.status === 401)
+          ) {
+            throw error;
+          }
+          exportErrorMessage = redactErrorMessage(error);
+          if (error instanceof IntervalsIcuApiError && error.status === 403) {
+            await this.markTerminalConnectionBlocked(
+              connection.id,
+              args.userId,
+              'MISSING_PERMISSION',
+              'HTTP_403',
+              exportErrorMessage,
+            );
+            this.logger.warn(
+              JSON.stringify({
+                event: 'intervals_plan_sync_terminal_auth_error',
+                connectionId: connection.id,
+                status: 403,
+                blockedReason: 'MISSING_PERMISSION',
+              }),
+            );
+          } else {
+            this.logger.warn(
+              `[Intervals.icu][plan-sync] isolated outbound failure during ${args.trigger} sync connectionId=${connection.id}: ${exportErrorMessage}`,
+            );
+          }
+          exportResult = {
+            discovered: 0,
+            created: 0,
+            updated: 0,
+            unchanged: 0,
+            reconciled: 0,
+            degraded: 0,
+            unsupported: 0,
+            conflicted: 0,
+            skipped: 0,
+            failed: 1,
+            deleted: 0,
+            errors: [exportErrorMessage],
+          };
+        }
+      }
 
       const completedAt = new Date();
       const hasFailure =
@@ -1233,9 +1321,10 @@ export class IntervalsIcuPlanSyncService implements OnModuleInit {
               lastWindow: window,
               lastResult: result,
               lastError:
-                Number(exportResult?.failed ?? 0) > 0
+                exportErrorMessage ??
+                (Number(exportResult?.failed ?? 0) > 0
                   ? 'INTERVALS_PLAN_SYNC_PARTIAL_FAILURE'
-                  : null,
+                  : null),
             }
           : {}),
         ...(shouldRunImport && inboundWindow && importResult
@@ -1243,14 +1332,20 @@ export class IntervalsIcuPlanSyncService implements OnModuleInit {
               lastInboundCompletedAt: completedAt.toISOString(),
               lastInboundWindow: inboundWindow,
               lastInboundResult: importResult,
-              lastInboundError: importResult.permissionMissing
-                ? 'CALENDAR_READ_REQUIRED'
-                : importResult.failed > 0
-                  ? 'INTERVALS_PLAN_INBOUND_PARTIAL_FAILURE'
-                  : null,
-              inboundPermissionError: importResult.permissionMissing
-                ? 'CALENDAR_READ_REQUIRED'
-                : null,
+              lastInboundError:
+                importErrorMessage ??
+                (importResult.permissionMissing
+                  ? 'CALENDAR_READ_REQUIRED'
+                  : importResult.failed > 0
+                    ? 'INTERVALS_PLAN_INBOUND_PARTIAL_FAILURE'
+                    : null),
+              ...(importErrorMessage
+                ? {}
+                : {
+                    inboundPermissionError: importResult.permissionMissing
+                      ? 'CALENDAR_READ_REQUIRED'
+                      : null,
+                  }),
             }
           : {}),
       });
@@ -1361,7 +1456,9 @@ export class IntervalsIcuPlanSyncService implements OnModuleInit {
     const localUids = new Set<string>();
     const remoteBySourceKey = new Map<string, SyncMapping>();
     const remoteByEventId = new Map<string, SyncMapping>();
+    const remoteByUid = new Map<string, SyncMapping>();
     const remoteMappingsForConnection: SyncMapping[] = [];
+    const allRemoteMappings: SyncMapping[] = [];
 
     for (const mapping of existingMappings) {
       if (mapping.origin === 'LOCAL') {
@@ -1369,16 +1466,19 @@ export class IntervalsIcuPlanSyncService implements OnModuleInit {
         if (mapping.externalUid) localUids.add(mapping.externalUid);
         continue;
       }
-      if (
-        mapping.origin === 'REMOTE' &&
-        this.mappingMatchesConnection(mapping, args.connection)
-      ) {
-        remoteMappingsForConnection.push(mapping);
-        if (mapping.externalSourceKey) {
-          remoteBySourceKey.set(mapping.externalSourceKey, mapping);
-        }
-        if (mapping.externalEventId) {
-          remoteByEventId.set(mapping.externalEventId, mapping);
+      if (mapping.origin === 'REMOTE') {
+        allRemoteMappings.push(mapping);
+        if (this.mappingMatchesConnection(mapping, args.connection)) {
+          remoteMappingsForConnection.push(mapping);
+          if (mapping.externalSourceKey) {
+            remoteBySourceKey.set(mapping.externalSourceKey, mapping);
+          }
+          if (mapping.externalEventId) {
+            remoteByEventId.set(mapping.externalEventId, mapping);
+          }
+          if (mapping.externalUid) {
+            remoteByUid.set(mapping.externalUid, mapping);
+          }
         }
       }
     }
@@ -1432,7 +1532,10 @@ export class IntervalsIcuPlanSyncService implements OnModuleInit {
 
       const sourceKey = remoteSourceKeyForIntervalsEvent(remoteId);
       const existing =
-        remoteBySourceKey.get(sourceKey) ?? remoteByEventId.get(remoteId) ?? null;
+        remoteBySourceKey.get(sourceKey) ??
+        remoteByEventId.get(remoteId) ??
+        (remoteUid ? remoteByUid.get(remoteUid) : undefined) ??
+        null;
       const remoteChecksum = syncChecksum({
         scheduledDate: parsed.scheduledDate,
         sportType: parsed.sportType,
@@ -1446,6 +1549,46 @@ export class IntervalsIcuPlanSyncService implements OnModuleInit {
       });
       const scheduledDate = parseYmd(parsed.scheduledDate);
       const now = new Date();
+      const releaseConflictingRemoteMappings = async (excludeId?: string) => {
+        const detachedAt = now.toISOString();
+        for (const candidate of allRemoteMappings) {
+          if (excludeId && candidate.id === excludeId) continue;
+          const clashesSourceKey =
+            candidate.externalSourceKey != null &&
+            candidate.externalSourceKey === sourceKey;
+          const clashesEventId =
+            candidate.externalEventId != null &&
+            candidate.externalEventId === remoteId;
+          const clashesUid =
+            remoteUid != null &&
+            candidate.externalUid != null &&
+            candidate.externalUid === remoteUid;
+          if (!clashesSourceKey && !clashesEventId && !clashesUid) continue;
+          await this.updateMapping(candidate.id, {
+            externalSourceKey: null,
+            externalEventId: null,
+            externalUid: null,
+            metadata: {
+              ...planSyncMetadata(candidate.metadata),
+              detachedAt,
+              relationClosedAt: detachedAt,
+              detachedReason: 'CONNECTION_REBOUND',
+            },
+          });
+          if (candidate.externalSourceKey) {
+            remoteBySourceKey.delete(candidate.externalSourceKey);
+          }
+          if (candidate.externalEventId) {
+            remoteByEventId.delete(candidate.externalEventId);
+          }
+          if (candidate.externalUid) {
+            remoteByUid.delete(candidate.externalUid);
+          }
+          candidate.externalSourceKey = null;
+          candidate.externalEventId = null;
+          candidate.externalUid = null;
+        }
+      };
       const buildMappingPayload = (
         workoutId: string,
         mappingId?: string,
@@ -1500,6 +1643,7 @@ export class IntervalsIcuPlanSyncService implements OnModuleInit {
             continue;
           }
           // Remote workout was modified after local delete -> resurrect cleanly.
+          await releaseConflictingRemoteMappings(existing.id);
           if (existing.planWorkoutId) {
             await this.updateMapping(existing.id, { planWorkoutId: null });
           }
@@ -1533,6 +1677,16 @@ export class IntervalsIcuPlanSyncService implements OnModuleInit {
             existing.syncState === 'SYNCED' &&
             existing.lastRemoteChecksum === remoteChecksum
           ) {
+            if (existing.externalSourceKey !== sourceKey) {
+              await releaseConflictingRemoteMappings(existing.id);
+              await this.updateMapping(existing.id, {
+                externalSourceKey: sourceKey,
+                externalEventId: remoteId,
+                externalUid: remoteUid,
+              });
+              existing.externalSourceKey = sourceKey;
+              remoteBySourceKey.set(sourceKey, existing);
+            }
             counters.unchanged += 1;
             continue;
           }
@@ -1542,6 +1696,7 @@ export class IntervalsIcuPlanSyncService implements OnModuleInit {
           )) as (SyncWorkout & { origin?: string | null }) | null;
 
           if (!local) {
+            await releaseConflictingRemoteMappings(existing.id);
             await this.updateMapping(existing.id, { planWorkoutId: null });
             const created = await this.planSync.createIndependentWorkout(
               {
@@ -1580,6 +1735,7 @@ export class IntervalsIcuPlanSyncService implements OnModuleInit {
             continue;
           }
 
+          await releaseConflictingRemoteMappings(existing.id);
           const updated = await this.planSync.updateImportedWorkout(
             {
               userId: args.userId,
@@ -1602,7 +1758,7 @@ export class IntervalsIcuPlanSyncService implements OnModuleInit {
               expectedUpdatedAt: local.updatedAt,
               changeSource: 'third_party_plan_import',
             },
-            (stored) => buildMappingPayload(stored.id),
+            (stored) => buildMappingPayload(stored.id, existing.id),
           );
           touchedWorkoutIds.push(updated.id);
           counters.updated += 1;
@@ -1610,6 +1766,7 @@ export class IntervalsIcuPlanSyncService implements OnModuleInit {
         }
 
         // Brand new remote event or reviving a REMOTE_DELETED / FAILED detached mapping.
+        await releaseConflictingRemoteMappings(existing?.id);
         const created = await this.planSync.createIndependentWorkout(
           {
             userId: args.userId,
@@ -1777,6 +1934,7 @@ export class IntervalsIcuPlanSyncService implements OnModuleInit {
 
     // Strictly enforce single-primary-plan upload eligibility even if mocked repositories omit filters.
     const activeWorkouts = workouts.filter((workout) => {
+      if (workout.origin === 'THIRD_PARTY') return false;
       if (args.onlyWorkoutId && workout.id !== args.onlyWorkoutId) return false;
       if (workout.status && workout.status !== 'PLANNED') return false;
       if (Array.isArray(workout.links) && workout.links.length > 0) return false;

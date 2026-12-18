@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import type { Prisma } from '@prisma/client';
+import type { Prisma, ThirdPartyProvider } from '@prisma/client';
 import type { PlanDb } from './plan-db';
 import { CompetitionQueryService } from '@/api/competition/application/competition-query.service';
 
@@ -36,6 +36,7 @@ export type DraftSourceWorkoutScalar = {
   estimatedLoad: number | null;
   revision: number;
   origin?: 'TRAININGLOADAI' | 'EXTERNAL_AI' | 'THIRD_PARTY' | null;
+  sourceProvider?: ThirdPartyProvider | null;
   createdAt: Date;
   updatedAt: Date;
   links: Array<{ id: string }>;
@@ -159,6 +160,7 @@ export class PlanStartRepository {
             estimatedLoad: true,
             revision: true,
             origin: true,
+            sourceProvider: true,
             createdAt: true,
             updatedAt: true,
             ...(options?.includeLinks

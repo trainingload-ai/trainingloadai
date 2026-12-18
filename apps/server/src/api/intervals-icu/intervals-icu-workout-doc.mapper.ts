@@ -613,6 +613,9 @@ function mapLeafStep(
   };
 }
 
+const MAX_REPEAT_REPS = 50;
+const MAX_FLATTENED_REPEAT_CHILDREN = 50;
+
 type BlockMapResult = {
   block: PlanBlock | null;
   hadUnmappableStep: boolean;
@@ -633,7 +636,7 @@ function mapDocStepToBlock(
   const nested = Array.isArray(step.steps) ? step.steps : [];
 
   if (reps != null && nested.length > 0) {
-    if (depth > 2) {
+    if (depth > 2 || reps > MAX_REPEAT_REPS) {
       return { block: null, hadUnmappableStep: true };
     }
     const children: WorkRestBlock[] = [];
@@ -643,12 +646,20 @@ function mapDocStepToBlock(
       if (mapped.hadUnmappableStep) hadUnmappableStep = true;
       if (!mapped.block) continue;
       if (mapped.block.type === 'repeat') {
+        const expandedCount =
+          mapped.block.count * mapped.block.children.length;
+        if (children.length + expandedCount > MAX_FLATTENED_REPEAT_CHILDREN) {
+          return { block: null, hadUnmappableStep: true };
+        }
         for (let i = 0; i < mapped.block.count; i += 1) {
           for (const nestedChild of mapped.block.children) {
             children.push(nestedChild);
           }
         }
         continue;
+      }
+      if (children.length + 1 > MAX_FLATTENED_REPEAT_CHILDREN) {
+        return { block: null, hadUnmappableStep: true };
       }
       children.push(mapped.block);
     }
