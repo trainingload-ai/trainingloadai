@@ -13,12 +13,14 @@ const PACE_ZONES_GC_TIME_MS = 30 * 60_000;
 type PaceDistanceKey =
   | "400m"
   | "800m"
+  | "1k"
   | "1500m"
   | "1mi"
   | "3k"
   | "5k"
   | "10k"
   | "20k"
+  | "21.1k"
   | "42.2k"
   | "50m"
   | "100m"
@@ -31,6 +33,23 @@ export interface PaceCurveItem {
   timeRange: { start?: string; end?: string };
   [key: string]: number | { start?: string; end?: string } | undefined;
 }
+
+const RUN_CURVE_TARGETS: ReadonlyArray<{
+  key: PaceDistanceKey;
+  targetM: number;
+  fallbackKeys?: readonly string[];
+}> = [
+  { key: "400m", targetM: 400, fallbackKeys: ["400m"] },
+  { key: "800m", targetM: 800, fallbackKeys: ["800m"] },
+  { key: "1k", targetM: 1000, fallbackKeys: ["1k"] },
+  { key: "1500m", targetM: 1500, fallbackKeys: ["1500m"] },
+  { key: "1mi", targetM: 1609, fallbackKeys: ["1mi"] },
+  { key: "3k", targetM: 3000, fallbackKeys: ["3k"] },
+  { key: "5k", targetM: 5000, fallbackKeys: ["5k"] },
+  { key: "10k", targetM: 10000, fallbackKeys: ["10k"] },
+  { key: "21.1k", targetM: 21097, fallbackKeys: ["21.1k", "20k"] },
+  { key: "42.2k", targetM: 42195, fallbackKeys: ["42.2k"] },
+];
 
 const RUN_CYCLING_DISTANCES: { key: PaceDistanceKey; label: string }[] = [
   { key: "400m", label: "400m" },
@@ -68,6 +87,7 @@ async function getPaceCurveByTimeRanges(
   }[];
   if (!ranges.length) return [];
   if (sportType === "all") return [];
+  const isRun = sportType === "RUN";
   const res = await apiFetch<
     Array<{
       timeRange: { start?: string; end?: string };
@@ -86,11 +106,31 @@ async function getPaceCurveByTimeRanges(
     body: JSON.stringify({
       sportType,
       ranges,
+      ...(isRun
+        ? {
+            mode: "distance",
+            targets: RUN_CURVE_TARGETS.map((item) => item.targetM),
+          }
+        : {}),
     }),
   });
   return (
     res?.map((row) => {
       const item: PaceCurveItem = { timeRange: row.timeRange };
+      if (isRun) {
+        RUN_CURVE_TARGETS.forEach(({ key, targetM, fallbackKeys }) => {
+          const direct = row.values[String(targetM)];
+          const fallback = fallbackKeys
+            ?.map((fk) => row.values[fk])
+            .find(Boolean);
+          const v = direct ?? fallback;
+          item[key] = v?.paceSec ?? 0;
+        });
+        if (!item["20k"] && item["21.1k"]) {
+          item["20k"] = item["21.1k"];
+        }
+        return item;
+      }
       const distances = getDistancesBySportType(sportType);
       distances.forEach(({ key }) => {
         const v = row.values[key];

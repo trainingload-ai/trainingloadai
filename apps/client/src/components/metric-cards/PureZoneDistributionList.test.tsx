@@ -81,4 +81,32 @@ describe("resolvePrimaryZoneKey and PureZoneDistributionList", () => {
     expect(screen.getByText("48:49")).toBeVisible();
     expect(screen.getByText("02:51")).toBeVisible();
   });
+
+  it("renders the shared 3-band polarization strip when polarizationLabels are provided with >=3 zones", () => {
+    render(
+      <PureZoneDistributionList
+        mode="distribution"
+        density="embedded"
+        rows={baseRows}
+        polarizationLabels={{
+          title: "强度极化分布",
+          low: "低强度",
+          mid: "中强度",
+          high: "高强度",
+        }}
+        labels={{
+          zone: "区间",
+          distribution: "占比分布",
+          time: "时长",
+          range: "范围",
+        }}
+      />,
+    );
+
+    const strip = screen.getByTestId("zone-polarization-strip");
+    expect(strip).toBeInTheDocument();
+    expect(strip).toHaveTextContent("低强度 Z1–Z2");
+    expect(strip).toHaveTextContent("中强度 Z3");
+    expect(strip).toHaveTextContent("高强度 Z4–Z5");
+  });
 });

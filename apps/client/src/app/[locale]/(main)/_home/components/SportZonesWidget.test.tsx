@@ -1,7 +1,12 @@
 import React from "react";
-import { cleanup, render, screen } from "@testing-library/react";
+import dayjs from "dayjs";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { SportZonesWidget } from "./SportZonesWidget";
+import {
+  buildSportZonesTimeRange,
+  computeZonePolarization,
+  SportZonesWidget,
+} from "./SportZonesWidget";
 
 const mockHrDist = vi.fn();
 const mockResolvedHr = vi.fn();
@@ -335,5 +340,117 @@ describe("HOME-07 & HOME-08: 7-zone conservation and error/fallback gating", () 
     expect(retryBtn).toBeInTheDocument();
     retryBtn.click();
     expect(refetch).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("SportZonesWidget 90d/YTD range expansion and 3-band intensity polarization", () => {
+  it("computes 3-band polarization percentages summing to 100 and returns null for < 3 zones or zero duration", () => {
+    expect(computeZonePolarization([{ durationSec: 600 }, { durationSec: 600 }])).toBeNull();
+    expect(
+      computeZonePolarization([
+        { durationSec: 0 },
+        { durationSec: 0 },
+        { durationSec: 0 },
+      ]),
+    ).toBeNull();
+
+    const fiveZone = computeZonePolarization([
+      { durationSec: 300 },
+      { durationSec: 500 },
+      { durationSec: 100 },
+      { durationSec: 60 },
+      { durationSec: 40 },
+    ]);
+    expect(fiveZone).toMatchObject({
+      lowPct: 80,
+      midPct: 10,
+      highPct: 10,
+      lowZoneTag: "Z1–Z2",
+      midZoneTag: "Z3",
+      highZoneTag: "Z4–Z5",
+    });
+
+    const sevenZone = computeZonePolarization([
+      { durationSec: 100 },
+      { durationSec: 200 },
+      { durationSec: 100 },
+      { durationSec: 50 },
+      { durationSec: 50 },
+      { durationSec: 50 },
+      { durationSec: 50 },
+    ]);
+    expect(sevenZone).not.toBeNull();
+    expect(sevenZone!.lowPct + sevenZone!.midPct + sevenZone!.highPct).toBe(100);
+    expect(sevenZone!.highZoneTag).toBe("Z4+");
+  });
+
+  it("renders 7天/14天/30天/90天/今年 ranges (default 7天), queries 90d/YTD windows, and shows polarization bar", () => {
+    const range90 = buildSportZonesTimeRange("90d", "2026-12-18");
+    const rangeYtd = buildSportZonesTimeRange("ytd", "2026-12-18");
+    expect(range90.mode).toBe("range");
+    expect(rangeYtd.mode).toBe("range");
+    if (rangeYtd.mode === "range") {
+      expect(dayjs(rangeYtd.startDate).format("YYYY-MM-DD")).toBe("2026-01-01");
+      expect(dayjs(rangeYtd.endDate).format("YYYY-MM-DD")).toBe("2026-12-18");
+    }
+    if (range90.mode === "range") {
+      expect(dayjs(range90.startDate).format("YYYY-MM-DD")).toBe("2026-09-20");
+      expect(dayjs(range90.endDate).format("YYYY-MM-DD")).toBe("2026-12-18");
+    }
+
+    mockHrDist.mockReturnValue({
+      data: [
+        {
+          zones: [
+            { name: "Z1", min: 100, max: 120, duration: 200, percent: 20 },
+            { name: "Z2", min: 120, max: 140, duration: 550, percent: 55 },
+            { name: "Z3", min: 140, max: 155, duration: 150, percent: 15 },
+            { name: "Z4", min: 155, max: 170, duration: 70, percent: 7 },
+            { name: "Z5", min: 170, max: 190, duration: 30, percent: 3 },
+          ],
+        },
+      ],
+      isLoading: false,
+      isSuccess: true,
+    });
+
+    render(<SportZonesWidget metricKey="hrZonesRun" />);
+
+    expect(screen.getByRole("button", { name: "7天" })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("button", { name: "14天" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "30天" })).toBeInTheDocument();
+    const btn90 = screen.getByRole("button", { name: "90天" });
+    const btnYtd = screen.getByRole("button", { name: "今年" });
+    expect(btn90).toBeInTheDocument();
+    expect(btnYtd).toBeInTheDocument();
+
+    expect(screen.getByTestId("zone-polarization-strip")).toBeInTheDocument();
+    expect(screen.getByText("75%")).toBeInTheDocument();
+    expect(screen.getByText("15%")).toBeInTheDocument();
+    expect(screen.getByText("10%")).toBeInTheDocument();
+
+    fireEvent.click(btn90);
+    expect(btn90).toHaveAttribute("aria-pressed", "true");
+    fireEvent.click(btnYtd);
+    expect(btnYtd).toHaveAttribute("aria-pressed", "true");
+  });
+
+  it("hides polarization bar when fewer than 3 zones or zero duration fallback is rendered", () => {
+    mockHrDist.mockReturnValue({
+      data: [
+        {
+          zones: [
+            { name: "Z1", min: 100, max: 120, duration: 0, percent: 0 },
+            { name: "Z2", min: 120, max: 140, duration: 0, percent: 0 },
+            { name: "Z3", min: 140, max: 155, duration: 0, percent: 0 },
+          ],
+        },
+      ],
+      isLoading: false,
+      isSuccess: true,
+    });
+
+    render(<SportZonesWidget metricKey="hrZonesRun" />);
+    expect(screen.queryByTestId("zone-polarization-strip")).toBeNull();
   });
 });
