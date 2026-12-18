@@ -3895,256 +3895,370 @@
       }
     },
     "metadata": {
-      "title": "Trainingload.ai Funktionen | Adaptive Pläne, Belastung und AI Coach",
-      "description": "Entdecken Sie den Trainingload.ai Workflow für Trainingsanalyse: adaptive Pläne, Kalender, absolvierte Workouts, PMC- und effective-VO2max-Signale, AI-Coach-Review und bestätigte Workout-Anpassungen.",
+      "title": "TrainingLoad.ai Funktionen — Pläne, Belastung, Erholung, KI-Coach & MCP",
+      "description": "Ein Ausdauer-Trainingshub für Laufen, Radfahren und Triathlon: fortlaufender Kalender, automatischer Workout-Push auf 5 Plattformen, PMC-Last & 24/7-Erholung, bestätigbarer KI-Coach und MCP v4.",
       "keywords": [
-        "adaptiver Trainingsplan",
-        "Trainingsplan App",
-        "Trainingsanalyse App",
-        "Ausdauertraining Analyse",
-        "AI Ausdauercoach",
-        "Plan Kalender",
-        "Trainingsbelastung",
-        "Fitness Ermüdung Form",
-        "PMC",
-        "effective VO2max",
-        "AI Workout Review",
-        "Workout Anpassung",
-        "Trainingskalender",
-        "Workout Analyse",
-        "Datenschutz zuerst",
-        "Trainingload.ai"
+        "endurance training hub",
+        "TrainingLoad.ai features",
+        "auto workout push Garmin COROS Wahoo Suunto",
+        "continuous training calendar",
+        "PMC fitness fatigue form",
+        "24/7 HRV sleep recovery",
+        "confirmable AI endurance coach",
+        "MCP v4 endurance training",
+        "free FIT GPX TCX tools",
+        "self-hosted training platform"
       ],
       "openGraph": {
-        "title": "Trainingload.ai Funktionen | Adaptive Pläne, Belastung und AI Coach",
-        "description": "Sehen Sie die Kernseiten von Trainingload.ai, die Pläne, absolvierte Workouts, Trainingsbelastung, AI-Coach-Review und bestätigte Anpassungen verbinden."
-      }
+        "title": "TrainingLoad.ai Funktionen — Pläne, Belastung, Erholung, KI-Coach & MCP",
+        "description": "Ein Ausdauer-Trainingshub für Laufen, Radfahren und Triathlon: fortlaufender Kalender, 5-Plattform-Auto-Push, PMC-Belastung & 24/7-Erholung, bestätigbarer KI-Coach und MCP v4."
+      },
+      "featureList": [
+        "Single continuous primary training plan and infinite rolling weekly calendar",
+        "5-platform 7-day rolling auto workout push to Garmin, Intervals.icu, Wahoo, COROS, and Suunto",
+        "PMC fitness, fatigue, and form analytics with deep trackswap FIT file parsing",
+        "24/7 sleep stages, HRV baseline, resting HR, Body Battery, and recovery tracking",
+        "Built-in confirmable AI Coach sidebar with auditable receipts and controllable memory",
+        "MCP v4 open endurance hub with 23 tools, 6 resources, 5 prompts, and 11 OAuth 2.1 scopes",
+        "57+ free endurance calculators and file converters plus 12 official free training plans",
+        "Web, Mobile Web, iPhone App, macOS Personal, and self-hosted deployment"
+      ]
     },
     "page": {
-      "mcpShowcase": {
-        "eyebrow": "Trainingload.ai MCP",
-        "title": "Lass deine KI dein Training lesen – und mache jede Aussage überprüfbar.",
-        "text": "24 schreibgeschützte Trainingstools plus native Ressourcen und Prompts für aktuellen Stand, Periodenvergleich, Aktivitätsdetails, Planumsetzung, Wettkämpfe und Sync-Diagnose.",
-        "cta": "MCP entdecken"
+      "breadcrumbs": {
+        "ariaLabel": "Brotkrümelnavigation",
+        "home": "Startseite",
+        "features": "Funktionen"
       },
       "hero": {
-        "title": "Die Kernseiten, die Training auf Kurs halten",
-        "subtitle": "Starten Sie mit heute, sehen Sie den Plan, prüfen Sie den Kalender, verstehen Sie die Belastung und nutzen Sie den AI-Coach-Review, wenn die nächste Einheit angepasst werden könnte."
-      },
-      "sections": {
-        "insights": {
-          "title": "Heute-Überblick und aktiver Plan",
-          "description": "Beginnen Sie jeden Tag mit dem Wesentlichen: was trainiert werden soll, wo der Plan steht und was die letzten Workouts zeigen.",
-          "bullets": [
-            "Heute-Überblick",
-            "Aktive Planseite",
-            "Heutiges Workout",
-            "Aktuelles Feedback"
-          ],
-          "preview": "Vorschau für Überblick und Plan"
-        },
-        "context": {
-          "title": "Kalender, Belastung und AI-Review",
-          "description": "Nutzen Sie Kalender, Trainingsbelastung und AI-Workout-Review, um zu verstehen, was passiert ist und was sich als Nächstes ändern sollte.",
-          "bullets": [
-            "Plan-Kalender",
-            "Belastungssignale",
-            "AI-Workout-Review",
-            "Evidenz für Anpassungen"
-          ],
-          "preview": "Kalender- und Review-Vorschau"
-        },
-        "trust": {
-          "title": "Änderungen prüfen, bevor sie den Plan berühren",
-          "description": "AI kann Workout-Änderungen entwerfen, aber der Plan wird erst aktualisiert, nachdem Sie sie geprüft und bestätigt haben.",
-          "cards": [
-            "Vorher und nachher",
-            "Inhaltsprüfung",
-            "Sie bestätigen",
-            "Planhistorie"
-          ],
-          "preview": "Vorschau der Workout-Anpassung"
+        "badge": "Ausdauer-Trainingshub",
+        "h1": "Ein Ausdauer-Hub für Pläne, Belastung, Erholung & KI",
+        "subtitle": "Fortlaufender Kalender, automatischer 5-Plattform-Workout-Push, PMC-Last & 24/7-Erholung, bestätigbarer KI-Coach und MCP v4 in einem fokussierten Workspace.",
+        "primaryCta": "Kostenlos starten (30 Tage PLUS + 1.000 KI-Credits)",
+        "secondaryCta": "Öffentliche Demo testen",
+        "docsLink": "Dokumentation",
+        "anchorsAriaLabel": "Zu den Funktionsbereichen springen",
+        "anchors": {
+          "planning-push": "Pläne & Auto-Push",
+          "load-recovery": "Last & 24/7-Erholung",
+          "ai-mcp": "KI-Coach & MCP-Hub",
+          "analytics-ecosystem": "Analysen & Tools"
         }
       },
-      "cta": {
-        "title": "Halten Sie den gesamten Trainingsfluss verbunden",
-        "subtitle": "Pläne, absolvierte Workouts, Belastungsänderungen und AI-Vorschläge funktionieren am besten, wenn sie im selben Kontext bleiben.",
-        "button": "Kostenlos starten"
+      "planningPush": {
+        "eyebrow": "01 · Planning & Delivery",
+        "title": "One continuous calendar that pushes workouts straight to your watch",
+        "subtitle": "Plan running, cycling, swimming, strength, and life events on one infinite weekly calendar — then sync the next 7 days to your devices automatically.",
+        "calendarTitle": "Single Continuous Primary Plan & Infinite Weekly Calendar",
+        "calendarBody": "Replace fragmented standalone schedules with one today-anchored rolling calendar. Edit running, cycling (power + cadence), pool swimming (pool length), strength, and mobility directly on the grid using the built-in standard strength exercise library or custom movements.",
+        "statusTagsLabel": "Daily life status tags",
+        "statusTags": [
+          "Rest",
+          "Sick",
+          "Injured",
+          "Vacation",
+          "Note"
+        ],
+        "autoPushTitle": "5-Platform 7-Day Rolling Auto Workout Push",
+        "autoPushBody": "Turn on platform sync once and your next 7 days of scheduled sessions push automatically to Garmin, Intervals.icu, Wahoo, COROS, and Suunto — including Garmin standard strength exercise mapping and clear status indicators whenever a platform only partially supports a workout.",
+        "previewHeader": "Rolling 7-Day Calendar",
+        "previewBadge": "Auto-Push Active",
+        "previewDays": [
+          {
+            "day": "Mon",
+            "title": "Easy Aerobic Run",
+            "meta": "45 min · Z2 · Run"
+          },
+          {
+            "day": "Tue",
+            "title": "Threshold Cruise 4×8m",
+            "meta": "62 min · 265 W · Bike"
+          },
+          {
+            "day": "Wed",
+            "title": "Runner Strength A",
+            "meta": "35 min · Standard Library"
+          },
+          {
+            "day": "Thu",
+            "title": "Pool Endurance 2,400 m",
+            "meta": "25 m pool · Swim"
+          },
+          {
+            "day": "Fri",
+            "title": "Life Status",
+            "meta": "Rest · Recovery Day"
+          }
+        ],
+        "pushPlatformsLabel": "Auto-Push (Next 7 Days)",
+        "pushPlatformBadges": {
+          "garmin": "Strength map",
+          "intervals": "7d sync",
+          "wahoo": "7d sync",
+          "coros": "7d sync",
+          "suunto": "7d sync"
+        },
+        "importSourcesLabel": "Activity Sync & File Import"
       },
-      "ui": {
-        "badge": "Produkttour",
-        "headline": "Die Kernseiten, die Training auf Kurs halten",
-        "intro": "Trainingload.ai ist keine Sammlung isolierter Tools. Es bringt das heutige Workout, den Plan, den Kalender, Trainingsbelastung und AI-Coach-Review an einen Ort.",
-        "primary": "Loslegen",
-        "docs": "Dokumentation lesen",
-        "workflow": "Zentrale Trainingsschleife",
-        "workflowTitle": "Planen, trainieren, prüfen und anpassen, ohne Kontext zu verlieren",
-        "workflowText": "Jede Seite unterstützt dasselbe Ziel: heute gut trainieren, bei Bedarf erholen und langfristig besser werden.",
-        "intentEyebrow": "Nach Trainingsfrage nutzen",
-        "intentTitle": "Wählen Sie die Funktion, die zur aktuellen Entscheidung passt",
-        "intentSubtitle": "Prüfen Sie Belastung, Fortschritt, Zonen oder Schwellenwerte, ohne zuerst eine Wand aus Theorie lesen zu müssen.",
-        "ctaTitle": "Machen Sie zuerst den zentralen Trainingsfluss solide.",
-        "ctaText": "In der Beta geht es nicht um mehr Funktionen. Entscheidend ist, dass Pläne, absolvierte Workouts, Belastungsänderungen und AI-Vorschläge natürlich zusammenpassen.",
-        "viewPage": "Seite ansehen",
-        "moduleEyebrow": "Funktionsseiten",
-        "moduleTitle": "Direkt zur passenden Funktion",
-        "moduleSubtitle": "Öffnen Sie die Seite für die Trainingsfrage vor Ihnen: Belastung, Fortschritt, Schwellenwerte, Zonen oder Bereitschaft.",
-        "expandDemoLabel": "Demo vergrößern"
+      "loadRecovery": {
+        "eyebrow": "02 · Physiology & Recovery",
+        "title": "Scientific training load paired with 24/7 health recovery",
+        "subtitle": "Go beyond a basic workout checklist with a unified physiological engine that connects every FIT file to your daily readiness.",
+        "loadCard": {
+          "eyebrow": "Training Load & Deep FIT Analysis",
+          "title": "PMC load curves, thresholds, and trackswap FIT depth",
+          "viewsLabel": "Unified views",
+          "views": [
+            "7d",
+            "14d",
+            "30d"
+          ],
+          "metrics": [
+            {
+              "label": "Fitness (CTL)",
+              "value": "68",
+              "delta": "+4.2"
+            },
+            {
+              "label": "Fatigue (ATL)",
+              "value": "74",
+              "delta": "Load"
+            },
+            {
+              "label": "Form (TSB)",
+              "value": "-6",
+              "delta": "Optimal"
+            }
+          ],
+          "points": [
+            {
+              "title": "Unified PMC Performance Management",
+              "body": "Track Fitness (CTL), Fatigue (ATL), Form (TSB), and session stress across unified 7d / 14d / 30d windows."
+            },
+            {
+              "title": "Multi-Threshold Estimation & Custom Load Priorities",
+              "body": "Estimate CP, FTP, and LTHR, customize power, pace, and HR zones, rank 1–4 training load priorities, and monitor effective VO₂max trends and Best Efforts."
+            },
+            {
+              "title": "Deep trackswap FIT Activity Parsing",
+              "body": "Extract aerobic and anaerobic Training Effect, recovery heart rate, 5-star RPE, ambient temperature, and sensor metadata as factual input for review."
+            }
+          ]
+        },
+        "recoveryCard": {
+          "eyebrow": "24/7 Health & Recovery Panel",
+          "title": "Sleep architecture, HRV baseline, and auto-calibrated baselines",
+          "sleepLabel": "Sleep Stages · 7d Trend",
+          "sleepValue": "7h 48m",
+          "sleepStages": [
+            {
+              "label": "Deep",
+              "value": "1h 32m"
+            },
+            {
+              "label": "Core",
+              "value": "4h 18m"
+            },
+            {
+              "label": "REM",
+              "value": "1h 58m"
+            }
+          ],
+          "signals": [
+            {
+              "label": "HRV Baseline",
+              "value": "64 ms",
+              "status": "Balanced"
+            },
+            {
+              "label": "Resting HR (90d floor)",
+              "value": "46 bpm",
+              "status": "Calibrated"
+            },
+            {
+              "label": "Body Battery",
+              "value": "88 / 100",
+              "status": "Ready"
+            },
+            {
+              "label": "SpO₂ & Stress",
+              "value": "98% · Low",
+              "status": "24/7"
+            }
+          ],
+          "points": [
+            {
+              "title": "All-in-One Readiness Overview",
+              "body": "Combine main sleep and nap stages (with 3d/7d trends), personal HRV baseline, resting and sleep HR, stress, Body Battery, SpO₂, and deduplicated daily steps."
+            },
+            {
+              "title": "Monthly Auto-Calibration",
+              "body": "Automatically refine your resting heart rate baseline (protected by a 90-day historical floor) and body weight baseline so readiness signals stay accurate as fitness shifts."
+            }
+          ]
+        }
       },
-      "visual": {
-        "hero": "Feature-Hero-Visual",
-        "placeholderSubtitle": "Planen, ausführen, Belastung prüfen und bei Bedarf mit AI anpassen"
+      "aiMcp": {
+        "eyebrow": "03 · Controllable AI",
+        "title": "Built-in confirmable AI Coach and open MCP v4 endurance hub",
+        "subtitle": "Use our integrated AI sidebar inside the app or bring your preferred AI client via MCP v4 — with strict confirmation gates before any calendar change.",
+        "coachCard": {
+          "eyebrow": "Built-In AI Coach Sidebar",
+          "title": "Context-aware guidance with a unified confirmation bar",
+          "description": "Open the AI Coach sidebar directly from Overview, Calendar, or any Activity for Today's Recommendation and automatic background workout reviews grounded in your real load and FIT telemetry.",
+          "confirmPreviewBadge": "Unified Confirmable Change Bar",
+          "confirmPreviewTitle": "Draft: Shift Thu Tempo → Easy 45m (HRV -12%)",
+          "confirmPreviewMeta": "Nothing writes to your calendar until you click confirm · Auditable receipt in 10 locales",
+          "confirmPreviewAction": "Confirm change",
+          "points": [
+            {
+              "title": "One-Click Contextual Sidebar",
+              "body": "Summon the coach on Overview, Calendar, or Activity views for Today's Recommendation and automatic background post-workout analysis."
+            },
+            {
+              "title": "Confirmable Changes Only",
+              "body": "Every schedule or cycle adjustment appears as a reviewable draft bar with clear 10-locale audit receipts — zero silent edits."
+            },
+            {
+              "title": "Transparent, Controllable AI Memory",
+              "body": "Inspect, edit, or turn off AI data and memory permissions at any time, taking effect immediately."
+            }
+          ]
+        },
+        "mcpCard": {
+          "eyebrow": "MCP v4 Open Endurance Hub",
+          "title": "Connect any major AI client to your unified training hub",
+          "description": "Sync Garmin, COROS, Strava, and Intervals.icu into TrainingLoad.ai once, then connect external AI clients over standard OAuth 2.1 with read-only defaults and confirmation-gated writes.",
+          "stats": {
+            "tools": "MCP tools",
+            "resources": "Resources",
+            "prompts": "Prompts",
+            "scopes": "OAuth 2.1 scopes"
+          },
+          "serverLabel": "Unified Server ID",
+          "endpointLabel": "Endpoint",
+          "setupGuideLabel": "One-click setup guide",
+          "writeGuardNote": "Read-only by default. Controlled write tools (apply_calendar_change, apply_memory_change, apply_delivery) require explicit confirmation in chat.",
+          "clientsLabel": "10 supported AI clients",
+          "cta": "Explore TrainingLoad.ai MCP"
+        }
       },
-      "stats": [
-        "Plan",
-        "Ausführung",
-        "Belastung",
-        "AI-Review"
-      ],
-      "intentPages": [
-        {
-          "title": "Trainingsanalyse-Seite",
-          "summary": "Ein fokussierter Entscheidungsfluss für Plan-vs.-Realität, Belastungsinterpretation und nächste Anpassungen.",
-          "href": "/training-analysis",
-          "cta": "Trainingsanalyse-Workflow nutzen"
-        },
-        {
-          "title": "AI-Marathonplanung",
-          "summary": "Ein adaptiver Marathon-Planungsfluss mit absolvierten Workouts, PMC-Signalen und bestätigbaren AI-Anpassungen.",
-          "href": "/ai-marathon-training-plan",
-          "cta": "AI-Marathonplanung nutzen"
-        },
-        {
-          "title": "AI-Halbmarathonplanungsseite",
-          "summary": "Ein adaptiver Halbmarathon-Planungsfluss mit absolvierten Workouts, PMC-Signalen und bestätigbaren AI-Anpassungen.",
-          "href": "/ai-half-marathon-training-plan",
-          "cta": "AI-Halbmarathon-Workflow nutzen"
+      "analyticsIndex": {
+        "eyebrow": "04 · Deep Analytics",
+        "title": "Eight dedicated analytics views built for serious endurance blocks",
+        "subtitle": "Dive straight into any physiological model, curve, or benchmark — every signal stays linked to your calendar and activities.",
+        "items": {
+          "pmc": {
+            "title": "PMC Fitness Chart",
+            "summary": "Visualize long-term fitness build, acute fatigue, and race-day taper timing in one curve."
+          },
+          "ctlAtlTsb": {
+            "title": "Fitness, Fatigue & Form",
+            "summary": "Balance CTL, ATL, and TSB to spot productive overload before fatigue turns into stagnation."
+          },
+          "thresholds": {
+            "title": "CP, FTP & LTHR Estimator",
+            "summary": "Estimate sustainable power and threshold heart rate from real race and training efforts."
+          },
+          "zones": {
+            "title": "Custom HR, Pace & Power Zones",
+            "summary": "Configure sport-specific zones across running, cycling, and swimming with clear intensity guardrails."
+          },
+          "powerCurve": {
+            "title": "Power Curve",
+            "summary": "Compare mean maximal power across durations from 5-second sprints to multi-hour climbs."
+          },
+          "powerRankings": {
+            "title": "Power Rankings",
+            "summary": "Benchmark W/kg output across key durations to identify sprint, threshold, or endurance strengths."
+          },
+          "vo2max": {
+            "title": "Effective VO₂max Trend",
+            "summary": "Track aerobic efficiency shifts over weeks and seasons from everyday outdoor runs."
+          },
+          "bestEfforts": {
+            "title": "Best Efforts",
+            "summary": "Surface all-time and seasonal personal bests automatically across standard race distances."
+          }
         }
-      ],
-      "featurePages": [
-        {
-          "title": "Heute-Überblick",
-          "href": "APP:/",
-          "icon": "Home",
-          "summary": "Sehen Sie, was heute trainiert werden soll, wo der Plan steht und was aktuelle Workouts zeigen.",
-          "bullets": [
-            "Heutiges Workout",
-            "Planfortschritt",
-            "Aktuelles Feedback"
-          ],
-          "cta": "Heutigen Belastungskontext prüfen"
+      },
+      "ecosystem": {
+        "eyebrow": "05 · Tools & Platforms",
+        "title": "Free endurance tools and every surface you train on",
+        "subtitle": "Start with zero-login calculators and file utilities right in your browser, then manage your full training cycle across Web, Mobile Web, iPhone, and self-hosted setups.",
+        "toolsCard": {
+          "eyebrow": "57+ Free Endurance Tools",
+          "title": "No-signup calculators, 3D terrain studio, and course converters",
+          "description": "Analyze FIT files in 3D terrain, convert GPX/TCX courses into turn-ready FIT files, or dial in race pacing and lactate threshold zones right in your browser.",
+          "spotlights": {
+            "fitViewer": "3D Terrain FIT Viewer & Poster Studio",
+            "tcxToFit": "TCX to FIT Course Converter",
+            "gpxToFit": "GPX to FIT Course Converter",
+            "runningPace": "Running Pace Calculator",
+            "racePredictor": "Race Time Predictor",
+            "lactateThreshold": "Lactate Threshold Calculator"
+          },
+          "allToolsCta": "Explore 57+ free tools",
+          "plansCta": "Browse 12 official free plans"
         },
-        {
-          "title": "Trainingsplan",
-          "href": "APP:/plan",
-          "icon": "LayoutList",
-          "summary": "Erstellen, speichern, aktivieren und anpassen Sie einen Plan, den Sie tatsächlich umsetzen können.",
-          "bullets": [
-            "Ziel des Zyklus",
-            "Wochenstruktur",
-            "Ausführbare Workouts"
-          ],
-          "cta": "Einen belastungsbasierten Wochenplan erstellen"
-        },
-        {
-          "title": "Plan-Kalender",
-          "href": "APP:/calendar",
-          "icon": "CalendarDays",
-          "summary": "Sehen Sie geplante und echte Workouts zusammen, um Ausfälle, dichte Wochen und Erholungslücken zu erkennen.",
-          "bullets": [
-            "Plan vs. Realität",
-            "Wochenrhythmus",
-            "Erholungslücken"
-          ],
-          "cta": "Geplante und absolvierte Belastung vergleichen"
-        },
-        {
-          "title": "Trainingsbelastung",
-          "href": "/training-load",
-          "icon": "BarChart3",
-          "summary": "Nutzen Sie CTL, ATL und TSB, um Trainingsstress in Evidenz für Fortschritt zu verwandeln.",
-          "bullets": [
-            "Fitnesstrend",
-            "Aktuelle Ermüdung",
-            "Form und Frische"
-          ],
-          "cta": "Trainingsbelastung im Plan steuern"
-        },
-        {
-          "title": "AI-Workout-Review",
-          "href": "/ai-training-plan",
-          "icon": "Bot",
-          "summary": "AI liest Plan, echte Workouts, Belastung und Bereitschaftssignale, bevor sie erklärt, was sich ändern sollte.",
-          "bullets": [
-            "Einzelaktivitäts-Auswertung",
-            "Wöchentlicher Belastungs-Check",
-            "Evidenz erklärt"
-          ],
-          "cta": "AI zur Anpassung der Belastung nutzen"
-        },
-        {
-          "title": "Workout-Anpassungen",
-          "href": "/ai-training-plan",
-          "icon": "ClipboardCheck",
-          "summary": "Anpassungen erscheinen als Vorher/Nachher-Entwürfe, werden validiert und erst nach Bestätigung angewendet.",
-          "bullets": [
-            "Vorher und nachher",
-            "Feldvalidierung",
-            "Bestätigung durch Nutzer"
-          ],
-          "cta": "Belastungsanpassungen mit AI-Review bestätigen"
+        "platformsCard": {
+          "eyebrow": "Cloud + Self-Hosted",
+          "title": "Available everywhere — from desk analysis to trackside check-ins",
+          "description": "Every surface shares the same clean data model, whether you run on Managed Cloud or deploy your own private self-hosted instance.",
+          "surfaces": {
+            "web": {
+              "title": "Web 3-Tab Workbench",
+              "body": "Focused Overview, Calendar, and Activity views built for fast desktop planning and deep chart inspection."
+            },
+            "mobileWeb": {
+              "title": "Dedicated Mobile Web Experience",
+              "body": "Zero-zoom inputs, tactile ruler pickers, live zone previews, and one-handed workout logging on any phone browser."
+            },
+            "iphone": {
+              "title": "iPhone App",
+              "body": "Check today's workout, readiness signals, and recent sessions on the go from the App Store."
+            },
+            "macosSelfHost": {
+              "title": "macOS Personal & Self-Hosting",
+              "body": "Privacy-first local desktop option and open-source Docker self-hosting when you want full data ownership."
+            }
+          },
+          "selfHostCta": "Read self-hosting docs"
         }
-      ],
-      "modulePages": [
-        {
-          "title": "Leistungskurve",
-          "summary": "Analysieren Sie das Verhältnis von Leistung und Dauer und verbinden Sie es mit CP/FTP- und Belastungsentscheidungen.",
-          "href": "/features/power-curve",
-          "cta": "Leistungskurve öffnen"
-        },
-        {
-          "title": "Leistungsrankings",
-          "summary": "Vergleichen Sie Stärken und Begrenzer nach Dauer, um Entscheidungen auf Blockebene zu treffen.",
-          "href": "/features/power-rankings",
-          "cta": "Leistungsrankings öffnen"
-        },
-        {
-          "title": "Eigene Zonen",
-          "summary": "Setzen Sie eigene Leistungs-, Tempo- und Herzfrequenzzonen passend zu Ihrem Schwellenmodell.",
-          "href": "/features/custom-zones",
-          "cta": "Eigene Zonen öffnen"
-        },
-        {
-          "title": "CP / FTP / LTHR Schätzer",
-          "summary": "Schätzen Sie Schwellenanker mit Datei- und Modell-Workflows, bevor Sie Zonen anpassen.",
-          "href": "/features/cp-ftp-lthr-estimator",
-          "cta": "Schätzer öffnen"
-        },
-        {
-          "title": "effective VO2max Trend",
-          "summary": "Prüfen Sie den Reaktionstrend mit Belastungskontext, bevor Sie Intensität verändern.",
-          "href": "/features/effective-vo2max-trend",
-          "cta": "effective-VO2max-Seite öffnen"
-        },
-        {
-          "title": "Bestleistungen",
-          "summary": "Verfolgen Sie Bestleistungen über verschiedene Dauern und vergleichen Sie Fortschritt nach Trainingsblock.",
-          "href": "/features/best-efforts",
-          "cta": "Bestleistungen öffnen"
-        },
-        {
-          "title": "Fitness / Ermüdung / Form",
-          "summary": "Nutzen Sie CTL/ATL/TSB-Kontext, um Wochenstress und Erholung zu beurteilen.",
-          "href": "/features/fitness-fatigue-form",
-          "cta": "Fitness/Ermüdung/Form öffnen"
-        },
-        {
-          "title": "PMC-Fitnessdiagramm",
-          "summary": "Nutzen Sie den PMC-Diagramm-Workflow, um CTL/ATL/TSB in praktische Maßnahmen zu übersetzen.",
-          "href": "/features/pmc-fitness-chart",
-          "cta": "PMC-Diagramm öffnen"
-        }
-      ]
+      },
+      "faq": {
+        "eyebrow": "FAQ",
+        "title": "Frequently asked questions",
+        "mcpLinkLabel": "View full MCP v4 setup guide",
+        "items": [
+          {
+            "question": "Which watches and platforms can sync data or receive automatic workout pushes?",
+            "answer": "When platform sync is enabled, TrainingLoad.ai automatically pushes the next 7 days of scheduled workouts to 5 platforms: Garmin (including standard strength exercise mapping), Intervals.icu, Wahoo, COROS, and Suunto. You can also sync completed activities from Strava and Apple Health, or import .FIT, .GPX, and .TCX files directly."
+          },
+          {
+            "question": "How is TrainingLoad.ai different from Runna, TrainingPeaks, or Intervals.icu?",
+            "answer": "TrainingLoad.ai brings adaptive single-calendar planning, 5-platform auto workout push, scientific PMC load and 24/7 recovery analytics, a confirmable built-in AI Coach, and an open MCP v4 hub into one clean workspace — giving you physiological depth without drowning you in dense legacy menus."
+          },
+          {
+            "question": "Will the AI Coach or an external AI modify my training calendar without permission?",
+            "answer": "No. Inside the app, the built-in AI Coach presents every calendar or cycle edit in a unified confirmation bar that only writes after you click confirm, with auditable receipts in 10 locales. Over MCP v4, connections are read-only by default; controlled write scopes are opt-in, require explicit confirmation in chat for every change, and can be revoked anytime."
+          },
+          {
+            "question": "How do I connect Gemini, Grok, Codex, Claude, ChatGPT, DSH, or WorkBuddy to my training data?",
+            "answer": "TrainingLoad.ai acts as your unified endurance hub so your watch and platform data sync in one place first. From there, connect any compatible AI client using server identifier trainingloadai, endpoint https://api.trainingload.ai/mcp, and the built-in one-click setup instructions at https://api.trainingload.ai/mcp/setup.md with OAuth 2.1."
+          },
+          {
+            "question": "Can I try the tools or explore the app before subscribing?",
+            "answer": "Yes. All 57+ endurance calculators, file tools, and 12 official free training plans work without creating an account. You can also explore the live Public Demo anytime, unlock 30 days of PLUS plus 1,000 AI credits on signup, or run your own self-hosted instance."
+          }
+        ]
+      },
+      "closing": {
+        "title": "Starte deinen nächsten Trainingsblock in einem klaren Hub",
+        "description": "Starte kostenlos mit 30 Tagen PLUS und 1.000 KI-Credits — verbinde deine Uhr, plane im fortlaufenden Kalender und bestätige jede KI-Änderung selbst.",
+        "primaryCta": "Kostenlos starten",
+        "secondaryCta": "Preise ansehen"
+      }
     }
   },
   "contact": {

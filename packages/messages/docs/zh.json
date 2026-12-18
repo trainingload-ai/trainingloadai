@@ -3689,256 +3689,370 @@
       }
     },
     "metadata": {
-      "title": "Trainingload.ai 功能 | 计划、负荷与智能教练",
-      "description": "了解 Trainingload.ai 如何把自适应训练计划、日历、完成情况、PMC、有效 VO2max 和智能教练复盘连在一起。",
+      "title": "TrainingLoad.ai 功能总览｜训练计划、负荷恢复、AI 教练与 MCP 中枢",
+      "description": "跑步、骑行与铁三一体化耐力训练中枢：连续训练日历、5 平台课表自动推表、PMC 负荷与 24×7 健康恢复、可确认 AI 教练侧栏与 MCP v4 开放接入。",
       "keywords": [
-        "动态计划",
-        "训练计划应用",
-        "训练分析应用",
-        "耐力训练分析",
-        "智能耐力教练",
-        "训练计划日历",
-        "训练负荷",
-        "体能 疲劳 状态",
-        "PMC",
-        "有效 VO2max",
-        "智能教练复盘",
-        "训练调整",
-        "训练日历",
-        "训练分析",
-        "隐私优先",
-        "Trainingload.ai"
+        "TrainingLoad.ai 功能",
+        "耐力训练中枢",
+        "Garmin COROS Wahoo Suunto 自动推表",
+        "连续训练日历",
+        "PMC 体能疲劳状态",
+        "24小时 HRV 睡眠恢复",
+        "可确认 AI 教练",
+        "MCP v4 耐力训练",
+        "免费 FIT GPX TCX 工具",
+        "自托管训练平台"
       ],
       "openGraph": {
-        "title": "Trainingload.ai 功能 | 计划、负荷与智能教练",
-        "description": "浏览 Trainingload.ai 如何把训练计划、完成情况、训练负荷、智能教练复盘和需要确认的调整连接起来。"
-      }
+        "title": "TrainingLoad.ai 功能总览｜训练计划、负荷恢复、AI 教练与 MCP 中枢",
+        "description": "跑步、骑行与铁三一体化耐力训练中枢：连续训练日历、5 平台课表自动推表、PMC 负荷与 24×7 健康恢复、可确认 AI 教练侧栏与 MCP v4 开放接入。"
+      },
+      "featureList": [
+        "单一连续主计划与以今天为锚点的无限周滚动日历",
+        "Garmin、Intervals.icu、Wahoo、COROS、Suunto 五平台未来 7 天课表自动推表",
+        "统一 7d/14d/30d PMC 负荷图表与深度 trackswap FIT 活动解析",
+        "24×7 睡眠分期、HRV 个人基线、静息心率、Body Battery 与健康恢复面板",
+        "内置可确认 AI 教练侧栏、统一确认条与透明可控记忆管理",
+        "MCP v4 开放耐力训练中枢：23 个工具、6 个资源、5 个 Prompt 与 11 项精细 OAuth 2.1 权限",
+        "57+ 免费耐力运动工具生态与 12 套官方免费训练计划",
+        "Web、移动网页、iPhone App、macOS Personal 与自托管全平台覆盖"
+      ]
     },
     "page": {
-      "mcpShowcase": {
-        "eyebrow": "Trainingload.ai MCP",
-        "title": "让你的 AI 读取训练，也让每个结论可验证。",
-        "text": "24 个只读训练工具，加上原生 Resources 与 Prompts，覆盖当前状态、周期比较、活动细节、计划执行、比赛与同步诊断。",
-        "cta": "查看 MCP"
+      "breadcrumbs": {
+        "ariaLabel": "面包屑导航",
+        "home": "首页",
+        "features": "功能总览"
       },
       "hero": {
-        "title": "让训练持续在正轨上的核心页面",
-        "subtitle": "从今天开始，看计划、查日历、理解负荷，并在下一次训练可能需要变化时使用智能教练复盘。"
-      },
-      "sections": {
-        "insights": {
-          "title": "今日概览与当前计划",
-          "description": "每天先看真正重要的事：今天练什么，计划进行到哪里，最近训练反馈说明了什么。",
-          "bullets": [
-            "今日概览",
-            "当前计划页",
-            "今日训练内容",
-            "近期反馈"
-          ],
-          "preview": "概览与计划预览"
-        },
-        "context": {
-          "title": "日历、负荷与智能教练复盘",
-          "description": "通过日历、训练负荷和智能教练复盘，理解已经发生了什么，以及下一步可能需要调整什么。",
-          "bullets": [
-            "计划日历",
-            "训练负荷信号",
-            "智能教练复盘",
-            "调整依据"
-          ],
-          "preview": "日历与复盘预览"
-        },
-        "trust": {
-          "title": "计划被改动前，先预览变化",
-          "description": "智能教练可以生成训练调整草稿，但只有在你查看并确认后，计划才会真正更新。",
-          "cards": [
-            "调整前后",
-            "内容检查",
-            "你来确认",
-            "计划历史"
-          ],
-          "preview": "训练调整预览"
+        "badge": "耐力训练中枢",
+        "h1": "把计划、负荷、恢复与 AI 放进同一个耐力训练中枢",
+        "subtitle": "面向跑步、骑行与铁三的一体化训练工作台：连续日历、5 平台自动推表、PMC 负荷与 24×7 恢复、可确认 AI 教练，以及 MCP v4 开放中枢。",
+        "primaryCta": "免费开始（30 天 PLUS + 1,000 AI 积分）",
+        "secondaryCta": "体验公开 Demo",
+        "docsLink": "阅读文档",
+        "anchorsAriaLabel": "跳转到核心功能支柱",
+        "anchors": {
+          "planning-push": "计划与自动推表",
+          "load-recovery": "负荷与 24×7 恢复",
+          "ai-mcp": "AI 教练与 MCP 中枢",
+          "analytics-ecosystem": "进阶分析与工具生态"
         }
       },
-      "cta": {
-        "title": "让计划、负荷和调整连起来",
-        "subtitle": "计划、完成情况、负荷变化和智能教练建议放在同一个上下文里，才能真正服务训练判断。",
-        "button": "免费开始使用"
+      "planningPush": {
+        "eyebrow": "01 · 计划与推表",
+        "title": "一张连续日历，把未来 7 天课表自动推到手表直接练",
+        "subtitle": "在同一张无限滚动周历上统一安排跑步、骑行、游泳、力量与日常状态，开启同步后自动推送到主流运动平台。",
+        "calendarTitle": "单一连续主计划与无限周滚动日历",
+        "calendarBody": "告别割裂的多份孤立计划表：以今天为锚点无限滚动浏览与编辑课表，直接在日历内排布跑步、骑行（功率+踏频）、游泳（泳池长度）、力量与拉伸，内置标准力量动作库并支持自定义动作。",
+        "statusTagsLabel": "每日生活状态标记",
+        "statusTags": [
+          "休息 Rest",
+          "生病 Sick",
+          "受伤 Injured",
+          "度假 Vacation",
+          "备注 Note"
+        ],
+        "autoPushTitle": "5 平台未来 7 天课表自动推表",
+        "autoPushBody": "开启平台同步后，未来 7 天滚动窗口课表自动推送至 Garmin、Intervals.icu、Wahoo、COROS 与 Suunto——支持 Garmin 标准力量动作映射，平台仅部分支持某节课时给出清晰状态提示。",
+        "previewHeader": "未来 7 天滚动周历",
+        "previewBadge": "自动推表已开启",
+        "previewDays": [
+          {
+            "day": "周一",
+            "title": "轻松有氧跑",
+            "meta": "45 分钟 · Z2 · 跑步"
+          },
+          {
+            "day": "周二",
+            "title": "阈值巡航 4×8 分钟",
+            "meta": "62 分钟 · 265 W · 骑行"
+          },
+          {
+            "day": "周三",
+            "title": "跑者力量训练 A",
+            "meta": "35 分钟 · 标准力量动作库"
+          },
+          {
+            "day": "周四",
+            "title": "泳池耐力 2,400 m",
+            "meta": "25 m 泳池 · 游泳"
+          },
+          {
+            "day": "周五",
+            "title": "日常状态标记",
+            "meta": "休息 Rest · 主动恢复"
+          }
+        ],
+        "pushPlatformsLabel": "自动推表平台（未来 7 天）",
+        "pushPlatformBadges": {
+          "garmin": "含力量映射",
+          "intervals": "7 天自动推",
+          "wahoo": "7 天自动推",
+          "coros": "7 天自动推",
+          "suunto": "7 天自动推"
+        },
+        "importSourcesLabel": "活动同步与历史文件导入"
       },
-      "ui": {
-        "badge": "产品导览",
-        "headline": "别把计划、记录和复盘分开放",
-        "intro": "打开一个地方，就能看到今天练什么、这周练得怎么样、负荷有没有堆太快，智能教练也能基于这些东西给建议。",
-        "primary": "开始使用",
-        "docs": "阅读文档",
-        "workflow": "核心路径",
-        "workflowTitle": "几个页面，把训练分析和每日判断串起来",
-        "workflowText": "不是为了多几个页面，而是为了让你从计划、执行、复盘到调整都不断线。",
-        "intentEyebrow": "按场景使用",
-        "intentTitle": "按你当下的训练问题，选对应功能",
-        "intentSubtitle": "每个页面都对应一个实际问题：今天该怎么练、要不要降负荷、下周怎么调。",
-        "ctaTitle": "先把每天真的会用的东西做好。",
-        "ctaText": "Beta 阶段最重要的不是堆功能，而是让你打开以后马上知道：今天练什么，最近练得怎么样，接下来该怎么调。",
-        "viewPage": "查看页面",
-        "moduleEyebrow": "功能模块",
-        "moduleTitle": "核心训练功能一览",
-        "moduleSubtitle": "集中介绍功率曲线、表现排名、自定义区间、阈值估算、VO2max 趋势和 PMC 等功能，方便你快速了解每个模块能做什么。",
-        "expandDemoLabel": "放大演示"
+      "loadRecovery": {
+        "eyebrow": "02 · 负荷与恢复",
+        "title": "科学训练负荷（PMC）与 24×7 全天候健康恢复",
+        "subtitle": "不止是课表清单：用统一的生理数据底座，把每一次 FIT 活动细节与每日恢复信号真正连通。",
+        "loadCard": {
+          "eyebrow": "训练负荷与深度活动分析",
+          "title": "PMC 负荷曲线、多维阈值与 trackswap 深度解析",
+          "viewsLabel": "统一周期视图",
+          "views": [
+            "7d",
+            "14d",
+            "30d"
+          ],
+          "metrics": [
+            {
+              "label": "体能 (CTL)",
+              "value": "68",
+              "delta": "+4.2"
+            },
+            {
+              "label": "疲劳 (ATL)",
+              "value": "74",
+              "delta": "高负荷"
+            },
+            {
+              "label": "状态 (TSB)",
+              "value": "-6",
+              "delta": "高效区"
+            }
+          ],
+          "points": [
+            {
+              "title": "PMC 表现管理图表",
+              "body": "在统一的 7d / 14d / 30d 视图下，实时追踪体能（CTL）、疲劳（ATL）、状态（TSB）与每次训练负荷。"
+            },
+            {
+              "title": "多维阈值与负荷优先级自定义",
+              "body": "支持 CP / FTP / LTHR 估算、自定义功率/配速/心率区间、1–4 项训练负荷优先级排序，以及有效 VO₂max 趋势与最佳成绩追踪。"
+            },
+            {
+              "title": "深度 FIT 活动解析（trackswap 引擎）",
+              "body": "完整提取有氧/无氧训练效果、恢复心率、5 星 RPE 体感、环境温度与传感器元数据，直接作为 AI 复盘的事实依据。"
+            }
+          ]
+        },
+        "recoveryCard": {
+          "eyebrow": "24×7 全天候健康与恢复面板",
+          "title": "睡眠分期、HRV 基线与月度自动校准",
+          "sleepLabel": "睡眠分期 · 近 7 天趋势",
+          "sleepValue": "7h 48m",
+          "sleepStages": [
+            {
+              "label": "深睡",
+              "value": "1h 32m"
+            },
+            {
+              "label": "浅睡",
+              "value": "4h 18m"
+            },
+            {
+              "label": "REM",
+              "value": "1h 58m"
+            }
+          ],
+          "signals": [
+            {
+              "label": "HRV 个人基线",
+              "value": "64 ms",
+              "status": "平衡"
+            },
+            {
+              "label": "静息心率（90 天防线）",
+              "value": "46 bpm",
+              "status": "已校准"
+            },
+            {
+              "label": "Body Battery",
+              "value": "88 / 100",
+              "status": "状态良好"
+            },
+            {
+              "label": "血氧与压力",
+              "value": "98% · 低",
+              "status": "24×7"
+            }
+          ],
+          "points": [
+            {
+              "title": "一站式健康与恢复概览",
+              "body": "整合主睡眠与小睡分期（含近 3/7 天趋势）、HRV 个人基线、静息与睡眠心率、压力、Body Battery、血氧与去重步数。"
+            },
+            {
+              "title": "静息心率与体重基线月度自动校准",
+              "body": "每月自动校准静息心率（受 90 天历史防线保护）与体重基线，确保恢复判读紧跟真实体能变化。"
+            }
+          ]
+        }
       },
-      "visual": {
-        "hero": "功能页主图",
-        "placeholderSubtitle": "制定计划、执行训练、复盘负荷，并在需要时用智能教练辅助调整"
+      "aiMcp": {
+        "eyebrow": "03 · 可控 AI 能力",
+        "title": "内置可确认 AI 教练侧栏与 MCP v4 开放训练中枢",
+        "subtitle": "无论在应用内一键唤起 AI 教练，还是将常用外部 AI 客户端接入 MCP v4，所有日程写入均严格受你确认把关。",
+        "coachCard": {
+          "eyebrow": "内置 AI 教练侧栏",
+          "title": "结合真实数据给出建议，每次改动都可确认、可追溯",
+          "description": "在概览、日历或任意活动页一键唤起 AI 教练侧栏，基于真实训练负荷、恢复状态与 FIT 活动细节生成「今日建议」与后台自动活动复盘。",
+          "confirmPreviewBadge": "统一确认条（Confirmable Changes）",
+          "confirmPreviewTitle": "草稿：将周四节奏跑调整为 45 分钟轻松跑（HRV -12%）",
+          "confirmPreviewMeta": "仅在你点击确认后才真正写入日历 · 10 语种回执清晰可追溯",
+          "confirmPreviewAction": "确认写入日程",
+          "points": [
+            {
+              "title": "全场景一键唤起侧栏",
+              "body": "在概览、日历与活动页随时打开侧栏，即时获取「今日建议」与后台自动完成的课后复盘。"
+            },
+            {
+              "title": "统一确认条杜绝静默改表",
+              "body": "所有排课与周期调整都先以草稿确认条呈现，只有你点击确认才真正写入日程，并留存 10 语种回执。"
+            },
+            {
+              "title": "透明可控的 AI 记忆管理",
+              "body": "随时查看、编辑或关闭 AI 数据与记忆授权，关闭即刻生效。"
+            }
+          ]
+        },
+        "mcpCard": {
+          "eyebrow": "MCP v4 开放耐力训练中枢",
+          "title": "把多平台训练数据汇总中枢，按需接入你常用的 AI 客户端",
+          "description": "先由 TrainingLoad.ai 统一同步 Garmin、COROS、Strava 与 Intervals.icu 数据，再通过标准 OAuth 2.1 按需接入外部 AI 客户端。",
+          "stats": {
+            "tools": "个 MCP 工具",
+            "resources": "个资源",
+            "prompts": "个 Prompt",
+            "scopes": "项 OAuth 2.1 权限"
+          },
+          "serverLabel": "统一服务标识",
+          "endpointLabel": "端点地址",
+          "setupGuideLabel": "一键连接指令指南",
+          "writeGuardNote": "默认只读；受控写入工具（apply_calendar_change、apply_memory_change、apply_delivery）按需授予，每次修改必须先在对话中明确确认。",
+          "clientsLabel": "支持 10 款主流 AI 客户端",
+          "cta": "探索 TrainingLoad.ai MCP"
+        }
       },
-      "stats": [
-        "计划",
-        "执行",
-        "负荷",
-        "智能教练复盘"
-      ],
-      "intentPages": [
-        {
-          "title": "训练分析页面",
-          "summary": "用于计划与实际对照、负荷解读和下一步调整的聚焦判断方式。",
-          "href": "/training-analysis",
-          "cta": "查看训练分析"
-        },
-        {
-          "title": "智能马拉松规划页面",
-          "summary": "结合完成情况、PMC 信号，以及由你确认的智能教练调整，形成自适应马拉松规划。",
-          "href": "/ai-marathon-training-plan",
-          "cta": "查看智能马拉松规划"
-        },
-        {
-          "title": "智能半马规划页",
-          "summary": "结合已完成训练、PMC 信号和可确认调整的自适应半马规划流程。",
-          "href": "/ai-half-marathon-training-plan",
-          "cta": "使用智能半马规划流程"
+      "analyticsIndex": {
+        "eyebrow": "04 · 进阶分析",
+        "title": "8 大深度分析子页，覆盖完整耐力训练指标体系",
+        "subtitle": "按训练问题直达对应生理模型、曲线与成绩基准，每项分析都与你的日历和活动实时联动。",
+        "items": {
+          "pmc": {
+            "title": "PMC 体能图表",
+            "summary": "在一张曲线中看清长期体能积累、短期疲劳与赛前减量窗口。"
+          },
+          "ctlAtlTsb": {
+            "title": "体能 / 疲劳 / 状态（CTL/ATL/TSB）",
+            "summary": "平衡体能、疲劳与状态指数，在过载演变为停滞前及时调整。"
+          },
+          "thresholds": {
+            "title": "CP / FTP / LTHR 阈值估算",
+            "summary": "从真实比赛与高质量训练中估算可持续功率与乳酸阈值心率。"
+          },
+          "zones": {
+            "title": "自定义区间（心率 / 配速 / 功率）",
+            "summary": "按跑步、骑行与游泳分别配置个人强度区间，精准执行每节课表。"
+          },
+          "powerCurve": {
+            "title": "功率曲线（Power Curve）",
+            "summary": "跨时段对比从 5 秒冲刺到数小时耐力爬坡的最大平均功率表现。"
+          },
+          "powerRankings": {
+            "title": "功率排名（Power Rankings）",
+            "summary": "按关键时长对标推重比（W/kg），定位冲刺、阈值或有氧强弱项。"
+          },
+          "vo2max": {
+            "title": "有效 VO₂max 趋势",
+            "summary": "从日常户外跑步持续追踪有氧效率的跨周与跨赛季变化。"
+          },
+          "bestEfforts": {
+            "title": "最佳成绩（Best Efforts）",
+            "summary": "自动汇总历史与赛季各标准距离个人最佳表现，见证每次突破。"
+          }
         }
-      ],
-      "featurePages": [
-        {
-          "title": "今日总览",
-          "href": "APP:/",
-          "icon": "Home",
-          "summary": "一打开就知道今天练什么，最近练得怎么样，计划有没有跟上。",
-          "bullets": [
-            "今日该练什么",
-            "当前计划进度",
-            "近期训练反馈"
-          ],
-          "cta": "查看今天的训练负荷上下文"
+      },
+      "ecosystem": {
+        "eyebrow": "05 · 工具生态与多端覆盖",
+        "title": "免费耐力工具生态，以及随时随地可用的多端产品矩阵",
+        "subtitle": "浏览器打开即可免登录使用专业计算器与文件工具；需要完整训练管理时，在桌面、手机与自托管环境无缝衔接。",
+        "toolsCard": {
+          "eyebrow": "57+ 免费耐力运动工具生态",
+          "title": "免登录计算器、3D 地形 FIT 查看器与赛道转换工具",
+          "description": "无需注册即可在浏览器中查看 3D 地形 FIT 轨迹并制作海报、将 GPX / TCX 赛道智能转换为 FIT，或精准测算配速、完赛时间与乳酸阈值区间。",
+          "spotlights": {
+            "fitViewer": "3D 地形 FIT 查看器与海报工作室",
+            "tcxToFit": "赛道 TCX 智能转 FIT",
+            "gpxToFit": "赛道 GPX 智能转 FIT",
+            "runningPace": "跑步配速计算器",
+            "racePredictor": "比赛完赛时间预测",
+            "lactateThreshold": "乳酸阈值与区间计算器"
+          },
+          "allToolsCta": "浏览全部 57+ 免费工具",
+          "plansCta": "查看 12 套官方免费计划"
         },
-        {
-          "title": "训练计划",
-          "href": "APP:/plan",
-          "icon": "LayoutList",
-          "summary": "不是做一张漂亮表格，而是生成一份每天真的能照着练的计划。",
-          "bullets": [
-            "周期目标",
-            "周结构",
-            "每日训练"
-          ],
-          "cta": "制定基于训练负荷的周计划"
-        },
-        {
-          "title": "计划日历",
-          "href": "APP:/calendar",
-          "icon": "CalendarDays",
-          "summary": "计划和实际完成放在一起看，哪天漏了、哪周堆多了，一眼就清楚。",
-          "bullets": [
-            "计划与实际对照",
-            "周节奏",
-            "恢复空档"
-          ],
-          "cta": "对比计划与完成的训练负荷"
-        },
-        {
-          "title": "训练负荷",
-          "href": "/training-load",
-          "icon": "BarChart3",
-          "summary": "用 CTL、ATL、TSB 看训练压力：现在能不能加，该不该先缓一缓。",
-          "bullets": [
-            "长期体能",
-            "近期疲劳",
-            "状态与新鲜度"
-          ],
-          "cta": "在计划中管理训练负荷"
-        },
-        {
-          "title": "智能教练复盘",
-          "href": "/ai-training-plan",
-          "icon": "Bot",
-          "summary": "智能教练先看你原计划怎么练、实际练成什么样，再说下一步怎么改。",
-          "bullets": [
-            "单次活动分析",
-            "阶段负荷回顾",
-            "解释依据"
-          ],
-          "cta": "用智能教练调整训练负荷"
-        },
-        {
-          "title": "单次训练调整",
-          "href": "/ai-training-plan",
-          "icon": "ClipboardCheck",
-          "summary": "智能教练可以提调整，但不会偷偷改你的计划。看清楚、确认了，才生效。",
-          "bullets": [
-            "前后对比",
-            "内容校验",
-            "你来确认"
-          ],
-          "cta": "确认智能教练给出的负荷调整草案"
+        "platformsCard": {
+          "eyebrow": "云端 + 自托管全覆盖",
+          "title": "桌面深度分析与随身日常记录，全平台一致体验",
+          "description": "无论使用云端托管版还是个人自托管部署，各终端共享同一套干净高效的耐力训练数据模型。",
+          "surfaces": {
+            "web": {
+              "title": "Web 极简 3 栏工作台",
+              "body": "概览、日历与活动 3 栏结构，专为桌面端高效排课与深度图表分析设计。"
+            },
+            "mobileWeb": {
+              "title": "移动网页专项体验",
+              "body": "无缩放输入、滑动刻度选择器、实时区间预览与单手活动管理，手机浏览器即开即用。"
+            },
+            "iphone": {
+              "title": "iPhone App",
+              "body": "通过 App Store 随身查看今日课表、24×7 恢复信号与最近训练记录。"
+            },
+            "macosSelfHost": {
+              "title": "macOS Personal 与自托管支持",
+              "body": "隐私优先，支持个人本地运行与开源 Docker 自托管部署，完整掌握个人训练数据。"
+            }
+          },
+          "selfHostCta": "查看自托管部署文档"
         }
-      ],
-      "modulePages": [
-        {
-          "title": "功率曲线",
-          "summary": "分析功率持续曲线，并连接 CP/FTP 与训练负荷判断。",
-          "href": "/features/power-curve",
-          "cta": "进入功率曲线页面"
-        },
-        {
-          "title": "功率排名",
-          "summary": "按时长比较优势与短板，用于训练块级判断。",
-          "href": "/features/power-rankings",
-          "cta": "进入功率排名页面"
-        },
-        {
-          "title": "自定义区间",
-          "summary": "按你的阈值模型设置自定义功率/配速/心率区间。",
-          "href": "/features/custom-zones",
-          "cta": "进入自定义区间页面"
-        },
-        {
-          "title": "CP / FTP / LTHR 估算",
-          "summary": "先做文件+模型估算，再调整区间目标。",
-          "href": "/features/cp-ftp-lthr-estimator",
-          "cta": "进入阈值估算页面"
-        },
-        {
-          "title": "有效 VO2max 趋势",
-          "summary": "结合负荷背景解读响应趋势，再改训练强度。",
-          "href": "/features/effective-vo2max-trend",
-          "cta": "进入 VO2max 趋势页面"
-        },
-        {
-          "title": "最佳成绩",
-          "summary": "按时长跟踪最佳表现，并按训练块对比进步。",
-          "href": "/features/best-efforts",
-          "cta": "进入最佳成绩页面"
-        },
-        {
-          "title": "体能 / 疲劳 / 状态",
-          "summary": "用 CTL/ATL/TSB 做周级压力与恢复判断。",
-          "href": "/features/fitness-fatigue-form",
-          "cta": "进入体能/疲劳/状态页面"
-        },
-        {
-          "title": "PMC 体能图表",
-          "summary": "用 PMC 图表把 CTL/ATL/TSB 转为可执行动作。",
-          "href": "/features/pmc-fitness-chart",
-          "cta": "进入 PMC 图表页面"
-        }
-      ]
+      },
+      "faq": {
+        "eyebrow": "常见问题",
+        "title": "关于 TrainingLoad.ai 功能的常见疑问",
+        "mcpLinkLabel": "查看 MCP v4 完整接入指南",
+        "items": [
+          {
+            "question": "支持哪些运动手表与平台同步数据或自动推送课表？",
+            "answer": "开启平台同步后，TrainingLoad.ai 会自动将未来 7 天课表推送至 5 大主流平台：Garmin（含标准力量动作映射）、Intervals.icu、Wahoo、COROS 与 Suunto。同时支持从 Strava、Apple Health 同步已完成活动，或直接导入 .FIT、.GPX、.TCX 文件补齐历史记录。"
+          },
+          {
+            "question": "TrainingLoad.ai 与 Runna、TrainingPeaks 或 Intervals.icu 有什么不同？",
+            "answer": "TrainingLoad.ai 把单一连续日历、5 平台自动推表、专业 PMC 负荷与 24×7 健康恢复、可确认内置 AI 教练以及 MCP v4 开放中枢融于同一个清爽工作台——既有硬核生理指标深度，又不会让你淹没在繁复的传统菜单中。"
+          },
+          {
+            "question": "AI 教练或外部 AI 客户端会在未经允许的情况下修改我的训练日历吗？",
+            "answer": "不会。应用内 AI 教练的所有日历与周期调整都会先以统一确认条呈现，只有你点击确认才真正写入日程，并保留 10 语种清晰回执。通过 MCP v4 接入的外部 AI 默认仅拥有只读权限；受控写入权限需你主动开启，且每次修改都必须先在对话中明确确认，支持随时一键撤销。"
+          },
+          {
+            "question": "如何把 Gemini、Grok、Codex、Claude、ChatGPT、DSH 或 WorkBuddy 连接到我的训练数据？",
+            "answer": "先将你的手表与运动平台同步至 TrainingLoad.ai 中枢，再通过统一服务标识 trainingloadai、端点 https://api.trainingload.ai/mcp 以及内置一键连接指令指南 https://api.trainingload.ai/mcp/setup.md 完成 OAuth 2.1 授权即可接入。"
+          },
+          {
+            "question": "订阅前可以先免费试用工具或体验完整应用吗？",
+            "answer": "可以。57+ 免费耐力运动工具与 12 套官方免费训练计划均无需登录即可直接使用；你也可以随时免注册体验公开 Demo。新注册用户即享 30 天 PLUS 会员与 1,000 AI 积分，同时我们也提供开源自托管方案。"
+          }
+        ]
+      },
+      "closing": {
+        "title": "在同一个耐力训练中枢，开启你的下一个训练周期",
+        "description": "立即免费开始，解锁 30 天 PLUS 与 1,000 AI 积分——连接手表自动推表，掌控负荷与恢复，让每一次 AI 建议都在确认后生效。",
+        "primaryCta": "免费开始",
+        "secondaryCta": "查看定价"
+      }
     }
   },
   "contact": {

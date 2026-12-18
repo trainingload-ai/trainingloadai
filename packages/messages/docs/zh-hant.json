@@ -3683,256 +3683,370 @@
       }
     },
     "metadata": {
-      "title": "Trainingload.ai 功能 | 計畫、負荷與 AI 教練",
-      "description": "了解 Trainingload.ai 的如何把自適應訓練計畫、日曆、完成情況、PMC、effective VO2max 和 AI 教練回顧連在一起。",
+      "title": "TrainingLoad.ai 功能總覽｜訓練計畫、負荷恢復、AI 教練與 MCP 中樞",
+      "description": "跑步、騎行與鐵人三項一體化耐力訓練中樞：連續訓練日曆、5 平台課表自動推錶、PMC 負荷與 24×7 健康恢復、可確認 AI 教練側欄與 MCP v4 開放接入。",
       "keywords": [
-        "自適應訓練計畫",
-        "訓練計畫應用",
-        "訓練分析應用",
-        "耐力訓練分析",
-        "AI 耐力教練",
-        "訓練計畫日歷",
-        "訓練負荷",
-        "體能 疲勞 狀態",
-        "PMC",
-        "effective VO2max",
-        "AI 訓練回顧",
-        "訓練調整",
-        "訓練日歷",
-        "訓練分析",
-        "隱私優先",
-        "Trainingload.ai"
+        "TrainingLoad.ai 功能",
+        "耐力訓練中樞",
+        "Garmin COROS Wahoo Suunto 自動推錶",
+        "連續訓練日曆",
+        "PMC 體能疲勞狀態",
+        "24小時 HRV 睡眠恢復",
+        "可確認 AI 教練",
+        "MCP v4 耐力訓練",
+        "免費 FIT GPX TCX 工具",
+        "自託管訓練平台"
       ],
       "openGraph": {
-        "title": "Trainingload.ai 功能 | 計畫、負荷與 AI 教練",
-        "description": "瀏覽 Trainingload.ai 如何把訓練計畫、完成情況、訓練負荷、AI 教練回顧和需要確認的調整連接起來。"
-      }
+        "title": "TrainingLoad.ai 功能總覽｜訓練計畫、負荷恢復、AI 教練與 MCP 中樞",
+        "description": "跑步、騎行與鐵人三項一體化耐力訓練中樞：連續訓練日曆、5 平台課表自動推錶、PMC 負荷與 24×7 健康恢復、可確認 AI 教練側欄與 MCP v4 開放接入。"
+      },
+      "featureList": [
+        "單一連續主計畫與以今天為錨點的無限週滾動日曆",
+        "Garmin、Intervals.icu、Wahoo、COROS、Suunto 五平台未來 7 天課表自動推錶",
+        "統一 7d/14d/30d PMC 負荷圖表與深度 trackswap FIT 活動解析",
+        "24×7 睡眠分期、HRV 個人基線、靜息心率、Body Battery 與健康恢復面板",
+        "內建可確認 AI 教練側欄、統一確認條與透明可控記憶管理",
+        "MCP v4 開放耐力訓練中樞：23 個工具、6 個資源、5 個 Prompt 與 11 項精細 OAuth 2.1 權限",
+        "57+ 免費耐力運動工具生態與 12 套官方免費訓練計畫",
+        "Web、行動網頁、iPhone App、macOS Personal 與自託管全平台覆蓋"
+      ]
     },
     "page": {
-      "mcpShowcase": {
-        "eyebrow": "Trainingload.ai MCP",
-        "title": "讓你的 AI 讀取訓練資料，也讓每個結論都可驗證。",
-        "text": "24 個唯讀訓練工具，搭配原生 Resources 與 Prompts，涵蓋目前狀態、週期比較、活動細節、課表執行、賽事與同步診斷。",
-        "cta": "探索 MCP"
+      "breadcrumbs": {
+        "ariaLabel": "麵包屑導覽",
+        "home": "首頁",
+        "features": "功能總覽"
       },
       "hero": {
-        "title": "讓訓練持續在正轨上的核心頁面",
-        "subtitle": "從今天開始，看計畫、查日歷、理解負荷，並在下一次訓練可能需要變化時使用 AI 教練回顧。"
-      },
-      "sections": {
-        "insights": {
-          "title": "今日概覽與目前計畫",
-          "description": "每天先看真正重要的事：今天練什麼，計畫進行到哪裡，最近訓練反馈說明了什麼。",
-          "bullets": [
-            "今日概覽",
-            "目前計畫頁",
-            "今日訓練內容",
-            "近期反馈"
-          ],
-          "preview": "概覽與計畫預覽"
-        },
-        "context": {
-          "title": "日歷、負荷與 AI 回顧",
-          "description": "通過日歷、訓練負荷和 AI 訓練回顧，理解已經發生了什麼，以及下一步可能需要調整什麼。",
-          "bullets": [
-            "計畫日歷",
-            "訓練負荷訊號",
-            "AI 訓練回顧",
-            "調整依據"
-          ],
-          "preview": "日歷與回顧預覽"
-        },
-        "trust": {
-          "title": "計畫被改動前，先預覽變化",
-          "description": "AI 可以生成訓練調整草稿，但只有在你查看並確認後，計畫才會真正更新。",
-          "cards": [
-            "調整前後",
-            "內容檢查",
-            "你來確認",
-            "計畫歷史"
-          ],
-          "preview": "訓練調整預覽"
+        "badge": "耐力訓練中樞",
+        "h1": "把計畫、負荷、恢復與 AI 放進同一個耐力訓練中樞",
+        "subtitle": "專為跑步、騎行與鐵人三項打造的一體化訓練工作台：連續日曆、5 平台自動推錶、PMC 負荷與 24×7 恢復、可確認 AI 教練，以及 MCP v4 開放中樞。",
+        "primaryCta": "免費開始（30 天 PLUS + 1,000 AI 積分）",
+        "secondaryCta": "體驗公開 Demo",
+        "docsLink": "閱讀文件",
+        "anchorsAriaLabel": "跳轉至核心功能支柱",
+        "anchors": {
+          "planning-push": "計畫與自動推錶",
+          "load-recovery": "負荷與 24×7 恢復",
+          "ai-mcp": "AI 教練與 MCP 中樞",
+          "analytics-ecosystem": "進階分析與工具生態"
         }
       },
-      "cta": {
-        "title": "讓計畫、負荷和調整連起來",
-        "subtitle": "計畫、完成情況、負荷變化和 AI 建議放在同一個上下文裡，才能真正服務訓練判斷。",
-        "button": "免費開始使用"
+      "planningPush": {
+        "eyebrow": "01 · 計畫與推錶",
+        "title": "一張連續日曆，把未來 7 天課表自動推到手錶直接練",
+        "subtitle": "在同一張無限滾動週曆上統一安排跑步、騎行、游泳、肌力與日常狀態，開啟同步後自動推送到主流運動平台。",
+        "calendarTitle": "單一連續主計畫與無限週滾動日曆",
+        "calendarBody": "告別割裂的多份孤立計畫表：以今天為錨點無限滾動瀏覽與編輯課表，直接在日曆內排布跑步、騎行（功率+踏頻）、游泳（泳池長度）、肌力與伸展，內建標準肌力動作庫並支援自訂動作。",
+        "statusTagsLabel": "每日生活狀態標記",
+        "statusTags": [
+          "休息 Rest",
+          "生病 Sick",
+          "受傷 Injured",
+          "度假 Vacation",
+          "備註 Note"
+        ],
+        "autoPushTitle": "5 平台未來 7 天課表自動推錶",
+        "autoPushBody": "開啟平台同步後，未來 7 天滾動視窗課表自動推送至 Garmin、Intervals.icu、Wahoo、COROS 與 Suunto——支援 Garmin 標準肌力動作對應，平台僅部分支援某節課時提供清晰狀態提示。",
+        "previewHeader": "未來 7 天滾動週曆",
+        "previewBadge": "自動推錶已開啟",
+        "previewDays": [
+          {
+            "day": "週一",
+            "title": "輕鬆有氧跑",
+            "meta": "45 分鐘 · Z2 · 跑步"
+          },
+          {
+            "day": "週二",
+            "title": "閾值巡航 4×8 分鐘",
+            "meta": "62 分鐘 · 265 W · 騎行"
+          },
+          {
+            "day": "週三",
+            "title": "跑者肌力訓練 A",
+            "meta": "35 分鐘 · 標準肌力動作庫"
+          },
+          {
+            "day": "週四",
+            "title": "泳池耐力 2,400 m",
+            "meta": "25 m 泳池 · 游泳"
+          },
+          {
+            "day": "週五",
+            "title": "日常狀態標記",
+            "meta": "休息 Rest · 主動恢復"
+          }
+        ],
+        "pushPlatformsLabel": "自動推錶平台（未來 7 天）",
+        "pushPlatformBadges": {
+          "garmin": "含肌力對應",
+          "intervals": "7 天自動推",
+          "wahoo": "7 天自動推",
+          "coros": "7 天自動推",
+          "suunto": "7 天自動推"
+        },
+        "importSourcesLabel": "活動同步與歷史檔案匯入"
       },
-      "ui": {
-        "badge": "產品導覽",
-        "headline": "別把計畫、紀錄和回顧分開放",
-        "intro": "開啟一個地方，就能看到今天練什麼、這週練得怎麼樣、負荷有沒有堆太快，AI 教練也能基於這些資料給建議。",
-        "primary": "開始使用",
-        "docs": "閱讀文件",
-        "workflow": "核心路徑",
-        "workflowTitle": "幾個頁面，把訓練分析與每日判斷串起來",
-        "workflowText": "不是為了多幾個頁面，而是為了讓你從計畫、執行、回顧到調整都不斷線。",
-        "intentEyebrow": "按場景使用",
-        "intentTitle": "依你當下的訓練問題，選對應功能",
-        "intentSubtitle": "每個頁面都對應一個實際問題：今天怎麼練、要不要降負荷、下週怎麼調整。",
-        "ctaTitle": "先把每天真的會用的東西做好。",
-        "ctaText": "Beta 階段最重要的不是堆功能，而是讓你開啟以後馬上知道：今天練什麼，最近練得怎麼樣，接下來該怎麼調。",
-        "viewPage": "查看頁面",
-        "moduleEyebrow": "功能模組",
-        "moduleTitle": "核心訓練功能一覽",
-        "moduleSubtitle": "集中介紹功率曲線、表現排名、自訂區間、閾值估算、VO2max 趨勢和 PMC 等功能，方便你快速了解每個模組能做什麼。",
-        "expandDemoLabel": "放大示範"
+      "loadRecovery": {
+        "eyebrow": "02 · 負荷與恢復",
+        "title": "科學訓練負荷（PMC）與 24×7 全天候健康恢復",
+        "subtitle": "不只是課表清單：用統一的生理資料底座，把每一次 FIT 活動細節與每日恢復訊號真正連通。",
+        "loadCard": {
+          "eyebrow": "訓練負荷與深度活動分析",
+          "title": "PMC 負荷曲線、多維閾值與 trackswap 深度解析",
+          "viewsLabel": "統一週期視圖",
+          "views": [
+            "7d",
+            "14d",
+            "30d"
+          ],
+          "metrics": [
+            {
+              "label": "體能 (CTL)",
+              "value": "68",
+              "delta": "+4.2"
+            },
+            {
+              "label": "疲勞 (ATL)",
+              "value": "74",
+              "delta": "高負荷"
+            },
+            {
+              "label": "狀態 (TSB)",
+              "value": "-6",
+              "delta": "高效區"
+            }
+          ],
+          "points": [
+            {
+              "title": "PMC 表現管理圖表",
+              "body": "在統一的 7d / 14d / 30d 視圖下，即時追蹤體能（CTL）、疲勞（ATL）、狀態（TSB）與每次訓練負荷。"
+            },
+            {
+              "title": "多維閾值與負荷優先順序自訂",
+              "body": "支援 CP / FTP / LTHR 估算、自訂功率/配速/心率區間、1–4 項訓練負荷優先順序排序，以及有效 VO₂max 趨勢與最佳成績追蹤。"
+            },
+            {
+              "title": "深度 FIT 活動解析（trackswap 引擎）",
+              "body": "完整提取有氧/無氧訓練效果、恢復心率、5 星 RPE 體感、環境溫度與感測器中繼資料，直接作為 AI 複盤的事實依據。"
+            }
+          ]
+        },
+        "recoveryCard": {
+          "eyebrow": "24×7 全天候健康與恢復面板",
+          "title": "睡眠分期、HRV 基線與月度自動校準",
+          "sleepLabel": "睡眠分期 · 近 7 天趨勢",
+          "sleepValue": "7h 48m",
+          "sleepStages": [
+            {
+              "label": "深睡",
+              "value": "1h 32m"
+            },
+            {
+              "label": "淺睡",
+              "value": "4h 18m"
+            },
+            {
+              "label": "REM",
+              "value": "1h 58m"
+            }
+          ],
+          "signals": [
+            {
+              "label": "HRV 個人基線",
+              "value": "64 ms",
+              "status": "平衡"
+            },
+            {
+              "label": "靜息心率（90 天防線）",
+              "value": "46 bpm",
+              "status": "已校準"
+            },
+            {
+              "label": "Body Battery",
+              "value": "88 / 100",
+              "status": "狀態良好"
+            },
+            {
+              "label": "血氧與壓力",
+              "value": "98% · 低",
+              "status": "24×7"
+            }
+          ],
+          "points": [
+            {
+              "title": "一站式健康與恢復概覽",
+              "body": "整合主睡眠與小睡分期（含近 3/7 天趨勢）、HRV 個人基線、靜息與睡眠心率、壓力、Body Battery、血氧與去重步數。"
+            },
+            {
+              "title": "靜息心率與體重基線月度自動校準",
+              "body": "每月自動校準靜息心率（受 90 天歷史防線保護）與體重基線，確保恢復判讀緊跟真實體能變化。"
+            }
+          ]
+        }
       },
-      "visual": {
-        "hero": "功能頁主圖",
-        "placeholderSubtitle": "制定計畫、執行訓練、回顧負荷，並在需要時用 AI 輔助調整"
+      "aiMcp": {
+        "eyebrow": "03 · 可控 AI 能力",
+        "title": "內建可確認 AI 教練側欄與 MCP v4 開放訓練中樞",
+        "subtitle": "無論在應用內一鍵喚起 AI 教練，或是將常用外部 AI 用戶端接入 MCP v4，所有日程寫入皆嚴格由你確認把關。",
+        "coachCard": {
+          "eyebrow": "內建 AI 教練側欄",
+          "title": "結合真實資料給出建議，每次改動都可確認、可追溯",
+          "description": "在概覽、日曆或任意活動頁一鍵喚起 AI 教練側欄，依據真實訓練負荷、恢復狀態與 FIT 活動細節產出「今日建議」與背景自動活動複盤。",
+          "confirmPreviewBadge": "統一確認條（Confirmable Changes）",
+          "confirmPreviewTitle": "草稿：將週四節奏跑調整為 45 分鐘輕鬆跑（HRV -12%）",
+          "confirmPreviewMeta": "僅在你點擊確認後才真正寫入日曆 · 10 語種回執清晰可追溯",
+          "confirmPreviewAction": "確認寫入日程",
+          "points": [
+            {
+              "title": "全場景一鍵喚起側欄",
+              "body": "在概覽、日曆與活動頁隨時開啟側欄，即時取得「今日建議」與背景自動完成的課後複盤。"
+            },
+            {
+              "title": "統一確認條杜絕靜默改表",
+              "body": "所有排課與週期調整都先以草稿確認條呈現，只有你點擊確認才真正寫入日程，並留存 10 語種回執。"
+            },
+            {
+              "title": "透明可控的 AI 記憶管理",
+              "body": "隨時檢視、編輯或關閉 AI 資料與記憶授權，關閉即刻生效。"
+            }
+          ]
+        },
+        "mcpCard": {
+          "eyebrow": "MCP v4 開放耐力訓練中樞",
+          "title": "把多平台訓練資料匯總中樞，按需接入你常用的 AI 用戶端",
+          "description": "先由 TrainingLoad.ai 統一同步 Garmin、COROS、Strava 與 Intervals.icu 資料，再透過標準 OAuth 2.1 按需接入外部 AI 用戶端。",
+          "stats": {
+            "tools": "個 MCP 工具",
+            "resources": "個資源",
+            "prompts": "個 Prompt",
+            "scopes": "項 OAuth 2.1 權限"
+          },
+          "serverLabel": "統一服務識別",
+          "endpointLabel": "端點位址",
+          "setupGuideLabel": "一鍵連接指令指南",
+          "writeGuardNote": "預設唯讀；受控寫入工具（apply_calendar_change、apply_memory_change、apply_delivery）按需授予，每次修改都必須先在對話中明確確認。",
+          "clientsLabel": "支援 10 款主流 AI 用戶端",
+          "cta": "探索 TrainingLoad.ai MCP"
+        }
       },
-      "stats": [
-        "計畫",
-        "執行",
-        "負荷",
-        "AI 回顧"
-      ],
-      "intentPages": [
-        {
-          "title": "訓練分析頁面",
-          "summary": "用於計畫與實際對照、負荷解讀與下一步調整的聚焦判斷方式。",
-          "href": "/training-analysis",
-          "cta": "查看訓練分析"
-        },
-        {
-          "title": "AI 馬拉松規劃頁面",
-          "summary": "結合完成情況、PMC 訊號與可確認 AI 調整的馬拉松自適應規劃方式。",
-          "href": "/ai-marathon-training-plan",
-          "cta": "查看 AI 馬拉松規劃"
-        },
-        {
-          "title": "AI 半馬規劃頁",
-          "summary": "結合已完成訓練、PMC 訊號與可確認調整的自適應半馬規劃流程。",
-          "href": "/ai-half-marathon-training-plan",
-          "cta": "使用 AI 半馬規劃流程"
+      "analyticsIndex": {
+        "eyebrow": "04 · 進階分析",
+        "title": "8 大深度分析子頁，覆蓋完整耐力訓練指標體系",
+        "subtitle": "按訓練問題直達對應生理模型、曲線與成績基準，每項分析都與你的日曆與活動即時聯動。",
+        "items": {
+          "pmc": {
+            "title": "PMC 體能圖表",
+            "summary": "在一張曲線中看清長期體能累積、短期疲勞與賽前減量視窗。"
+          },
+          "ctlAtlTsb": {
+            "title": "體能 / 疲勞 / 狀態（CTL/ATL/TSB）",
+            "summary": "平衡體能、疲勞與狀態指數，在過載演變為停滯前及時調整。"
+          },
+          "thresholds": {
+            "title": "CP / FTP / LTHR 閾值估算",
+            "summary": "從真實比賽與高品質訓練中估算可持續功率與乳酸閾值心率。"
+          },
+          "zones": {
+            "title": "自訂區間（心率 / 配速 / 功率）",
+            "summary": "依跑步、騎行與游泳分別配置個人強度區間，精準執行每節課表。"
+          },
+          "powerCurve": {
+            "title": "功率曲線（Power Curve）",
+            "summary": "跨時段對比從 5 秒衝刺到數小時耐力爬坡的最大平均功率表現。"
+          },
+          "powerRankings": {
+            "title": "功率排名（Power Rankings）",
+            "summary": "按關鍵時長對標推重比（W/kg），定位衝刺、閾值或有氧強弱項。"
+          },
+          "vo2max": {
+            "title": "有效 VO₂max 趨勢",
+            "summary": "從日常戶外跑步持續追蹤有氧效率的跨週與跨賽季變化。"
+          },
+          "bestEfforts": {
+            "title": "最佳成績（Best Efforts）",
+            "summary": "自動彙總歷史與賽季各標準距離個人最佳表現，見證每次突破。"
+          }
         }
-      ],
-      "featurePages": [
-        {
-          "title": "今日總覽",
-          "href": "APP:/",
-          "icon": "Home",
-          "summary": "一開啟就知道今天練什麼，最近練得怎麼樣，計畫有沒有跟上。",
-          "bullets": [
-            "今日該練什麼",
-            "目前計畫進度",
-            "近期訓練回饋"
-          ],
-          "cta": "查看今天的訓練負荷上下文"
+      },
+      "ecosystem": {
+        "eyebrow": "05 · 工具生態與多端覆蓋",
+        "title": "免費耐力工具生態，以及隨時隨地可用的多端產品矩陣",
+        "subtitle": "瀏覽器開啟即可免登入使用專業計算器與檔案工具；需要完整訓練管理時，在桌面、手機與自託管環境無縫銜接。",
+        "toolsCard": {
+          "eyebrow": "57+ 免費耐力運動工具生態",
+          "title": "免登入計算器、3D 地形 FIT 檢視器與賽道轉換工具",
+          "description": "無需註冊即可在瀏覽器中檢視 3D 地形 FIT 軌跡並製作海報、將 GPX / TCX 賽道智慧轉換為 FIT，或精準測算配速、完賽時間與乳酸閾值區間。",
+          "spotlights": {
+            "fitViewer": "3D 地形 FIT 檢視器與海報工作室",
+            "tcxToFit": "賽道 TCX 智慧轉 FIT",
+            "gpxToFit": "賽道 GPX 智慧轉 FIT",
+            "runningPace": "跑步配速計算器",
+            "racePredictor": "比賽完賽時間預測",
+            "lactateThreshold": "乳酸閾值與區間計算器"
+          },
+          "allToolsCta": "瀏覽全部 57+ 免費工具",
+          "plansCta": "查看 12 套官方免費計畫"
         },
-        {
-          "title": "訓練計畫",
-          "href": "APP:/plan",
-          "icon": "LayoutList",
-          "summary": "不是做一張漂亮表格，而是生成一份每天真的能照著練的計畫。",
-          "bullets": [
-            "週期目標",
-            "週結構",
-            "每日訓練"
-          ],
-          "cta": "制定基於訓練負荷的週計畫"
-        },
-        {
-          "title": "計畫日曆",
-          "href": "APP:/calendar",
-          "icon": "CalendarDays",
-          "summary": "計畫和實際完成放在一起看，哪天漏了、哪週堆多了，一眼就清楚。",
-          "bullets": [
-            "計畫與實際對照",
-            "週節奏",
-            "恢復空檔"
-          ],
-          "cta": "對比計畫與完成的訓練負荷"
-        },
-        {
-          "title": "訓練負荷",
-          "href": "/training-load",
-          "icon": "BarChart3",
-          "summary": "用 CTL、ATL、TSB 看訓練壓力：現在能不能加，該不該先緩一緩。",
-          "bullets": [
-            "長期體能",
-            "近期疲勞",
-            "狀態與新鮮度"
-          ],
-          "cta": "在計畫中管理訓練負荷"
-        },
-        {
-          "title": "AI 教練回顧",
-          "href": "/ai-training-plan",
-          "icon": "Bot",
-          "summary": "AI 先看你原計畫怎麼練、實際練成什麼樣，再說下一步怎麼改。",
-          "bullets": [
-            "單次活動分析",
-            "階段負荷回顧",
-            "解釋依據"
-          ],
-          "cta": "用 AI 調整訓練負荷"
-        },
-        {
-          "title": "單次訓練調整",
-          "href": "/ai-training-plan",
-          "icon": "ClipboardCheck",
-          "summary": "AI 可以提調整，但不會偷偷改你的計畫。看清楚、確認了，才生效。",
-          "bullets": [
-            "前後對比",
-            "內容校驗",
-            "由你確認"
-          ],
-          "cta": "確認 AI 給出的負荷調整草稿"
+        "platformsCard": {
+          "eyebrow": "雲端 + 自託管全覆蓋",
+          "title": "桌面深度分析與隨身日常紀錄，全平台一致體驗",
+          "description": "無論使用雲端託管版或個人自託管部署，各終端共享同一套乾淨高效的耐力訓練資料模型。",
+          "surfaces": {
+            "web": {
+              "title": "Web 極簡 3 欄工作台",
+              "body": "概覽、日曆與活動 3 欄結構，專為桌面端高效排課與深度圖表分析設計。"
+            },
+            "mobileWeb": {
+              "title": "行動網頁專項體驗",
+              "body": "無縮放輸入、滑動刻度選擇器、即時區間預覽與單手活動管理，手機瀏覽器即開即用。"
+            },
+            "iphone": {
+              "title": "iPhone App",
+              "body": "透過 App Store 隨身查看今日課表、24×7 恢復訊號與近期訓練紀錄。"
+            },
+            "macosSelfHost": {
+              "title": "macOS Personal 與自託管支援",
+              "body": "隱私優先，支援個人本機運行與開源 Docker 自託管部署，完整掌握個人訓練資料。"
+            }
+          },
+          "selfHostCta": "查看自託管部署文件"
         }
-      ],
-      "modulePages": [
-        {
-          "title": "功率曲線",
-          "summary": "分析不同時長輸出特性，並連到 CP/FTP 與負荷判斷。",
-          "href": "/features/power-curve",
-          "cta": "開啟功率曲線頁面"
-        },
-        {
-          "title": "功率排名",
-          "summary": "比較各時長強弱與趨勢，明確下一訓練區塊優先順序。",
-          "href": "/features/power-rankings",
-          "cta": "開啟功率排名頁面"
-        },
-        {
-          "title": "自訂區間",
-          "summary": "自訂功率、心率、配速區間，讓強度管理更貼近個人狀態。",
-          "href": "/features/custom-zones",
-          "cta": "開啟自訂區間頁面"
-        },
-        {
-          "title": "CP / FTP / LTHR 估算",
-          "summary": "一次完成閾值估算，直接套到區間與課表。",
-          "href": "/features/cp-ftp-lthr-estimator",
-          "cta": "開啟閾值估算頁面"
-        },
-        {
-          "title": "有效 VO2max 趨勢",
-          "summary": "在負荷脈絡下追蹤 VO2max 趨勢，避免過度或不足刺激。",
-          "href": "/features/effective-vo2max-trend",
-          "cta": "開啟 VO2max 趨勢頁面"
-        },
-        {
-          "title": "最佳成績",
-          "summary": "追蹤各時長最佳表現，判斷進步是否穩定可複製。",
-          "href": "/features/best-efforts",
-          "cta": "開啟最佳成績頁面"
-        },
-        {
-          "title": "體能 / 疲勞 / 狀態",
-          "summary": "用 CTL/ATL/TSB 做每週負荷與恢復平衡判斷。",
-          "href": "/features/fitness-fatigue-form",
-          "cta": "開啟體能/疲勞/狀態頁面"
-        },
-        {
-          "title": "PMC 體能圖表",
-          "summary": "用 PMC 圖表把負荷趨勢轉成下週課表判斷。",
-          "href": "/features/pmc-fitness-chart",
-          "cta": "開啟 PMC 圖表頁面"
-        }
-      ]
+      },
+      "faq": {
+        "eyebrow": "常見問題",
+        "title": "關於 TrainingLoad.ai 功能的常見疑問",
+        "mcpLinkLabel": "查看 MCP v4 完整接入指南",
+        "items": [
+          {
+            "question": "支援哪些運動手錶與平台同步資料或自動推送課表？",
+            "answer": "開啟平台同步後，TrainingLoad.ai 會自動將未來 7 天課表推送至 5 大主流平台：Garmin（含標準肌力動作對應）、Intervals.icu、Wahoo、COROS 與 Suunto。同時支援從 Strava、Apple Health 同步已完成活動，或直接匯入 .FIT、.GPX、.TCX 檔案補齊歷史紀錄。"
+          },
+          {
+            "question": "TrainingLoad.ai 與 Runna、TrainingPeaks 或 Intervals.icu 有何不同？",
+            "answer": "TrainingLoad.ai 把單一連續日曆、5 平台自動推錶、專業 PMC 負荷與 24×7 健康恢復、可確認內建 AI 教練以及 MCP v4 開放中樞融於同一個清爽工作台——既有硬核生理指標深度，又不會讓你淹沒在繁複的傳統選單中。"
+          },
+          {
+            "question": "AI 教練或外部 AI 用戶端會在未經允許的情況下修改我的訓練日曆嗎？",
+            "answer": "不會。應用內 AI 教練的所有日曆與週期調整都會先以統一確認條呈現，只有你點擊確認才真正寫入日程，並保留 10 語種清晰回執。透過 MCP v4 接入的外部 AI 預設僅擁有唯讀權限；受控寫入權限需你主動開啟，且每次修改都必須先在對話中明確確認，支援隨時一鍵撤銷。"
+          },
+          {
+            "question": "如何把 Gemini、Grok、Codex、Claude、ChatGPT、DSH 或 WorkBuddy 連接到我的訓練資料？",
+            "answer": "先將你的手錶與運動平台同步至 TrainingLoad.ai 中樞，再透過統一服務識別 trainingloadai、端點 https://api.trainingload.ai/mcp 以及內建一鍵連接指令指南 https://api.trainingload.ai/mcp/setup.md 完成 OAuth 2.1 授權即可接入。"
+          },
+          {
+            "question": "訂閱前可以先免費試用工具或體驗完整應用嗎？",
+            "answer": "可以。57+ 免費耐力運動工具與 12 套官方免費訓練計畫皆無需登入即可直接使用；你也可以隨時免註冊體驗公開 Demo。新註冊用戶即享 30 天 PLUS 會員與 1,000 AI 積分，同時我們也提供開源自託管方案。"
+          }
+        ]
+      },
+      "closing": {
+        "title": "在同一個耐力訓練中樞，開啟你的下一個訓練週期",
+        "description": "立即免費開始，解鎖 30 天 PLUS 與 1,000 AI 積分——連接手錶自動推錶，掌控負荷與恢復，讓每一次 AI 建議都在確認後生效。",
+        "primaryCta": "免費開始",
+        "secondaryCta": "查看定價"
+      }
     }
   },
   "contact": {

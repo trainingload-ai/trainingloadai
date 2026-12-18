@@ -281,6 +281,34 @@
       ]
     },
     {
+      "host": "api.trainingload.ai",
+      "url": "https://api.trainingload.ai/mcp",
+      "references": [
+        {
+          "file": "apps/docs/src/lib/features-overview.ts",
+          "line": 55
+        }
+      ],
+      "capability": "product-internal",
+      "owners": [
+        "apps"
+      ]
+    },
+    {
+      "host": "api.trainingload.ai",
+      "url": "https://api.trainingload.ai/mcp/setup.md",
+      "references": [
+        {
+          "file": "apps/docs/src/lib/features-overview.ts",
+          "line": 56
+        }
+      ],
+      "capability": "product-internal",
+      "owners": [
+        "apps"
+      ]
+    },
+    {
       "host": "app.${normalizeddomainbase",
       "url": "https://app.${normalizedDomainBase",
       "references": [
@@ -375,10 +403,6 @@
           "line": 78
         },
         {
-          "file": "apps/docs/src/app/[lang]/(home)/features/page.tsx",
-          "line": 279
-        },
-        {
           "file": "apps/docs/src/app/[lang]/(home)/page.tsx",
           "line": 170
         },
@@ -437,6 +461,10 @@
         {
           "file": "apps/docs/src/components/ReleaseBanner.tsx",
           "line": 58
+        },
+        {
+          "file": "apps/docs/src/lib/features-overview.ts",
+          "line": 109
         }
       ],
       "capability": "product-internal",
@@ -2541,10 +2569,6 @@
           "line": 86
         },
         {
-          "file": "apps/docs/src/app/[lang]/(home)/features/page.tsx",
-          "line": 318
-        },
-        {
           "file": "apps/docs/src/app/[lang]/(home)/privacy/page.tsx",
           "line": 186
         },
@@ -3812,7 +3836,7 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/features/page.tsx",
-          "line": 56
+          "line": 66
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/fit-course-converter/page.tsx",
