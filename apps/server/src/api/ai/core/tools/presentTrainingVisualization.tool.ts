@@ -191,11 +191,18 @@ export const presentTrainingVisualizationTool: AiToolDef<Input, Output> =
               : null;
 
         const chart = await queryTrainingExploration(ctx, input);
+        const rawUnitSystem =
+          input.source === 'ZONE_DISTRIBUTION' &&
+          typeof ctx.userService?.getUnitSystem === 'function' &&
+          ctx.session?.user?.id
+            ? await ctx.userService.getUnitSystem(ctx.session.user.id)
+            : 'METRIC';
         const metricCard = projectExplorationCard({
           chart,
           horizon,
           lang: ctx.lang,
           observedAt,
+          unitSystem: rawUnitSystem === 'IMPERIAL' ? 'imperial' : 'metric',
         });
         const meta = buildModelSummaryMeta({
           card: metricCard,

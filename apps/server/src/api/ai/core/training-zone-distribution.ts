@@ -3,7 +3,14 @@ import type {
   ExplorationQuery,
 } from '@shared/training-exploration';
 import dayjs = require('dayjs');
-import { formatExplorationValue } from '@shared/training-chart-model';
+import {
+  METERS_PER_100YD,
+  METERS_PER_MILE,
+  MPS_TO_KMH,
+  MPS_TO_MPH,
+  formatMmSs,
+  type PaceUnitSystem,
+} from './pace-zone-formatting';
 
 type Zone = {
   order: number;
@@ -23,7 +30,9 @@ export function buildZoneDistribution(
   rows: Activity[],
   q: ExplorationQuery,
   timezone: string,
+  unitSystem: PaceUnitSystem = 'METRIC',
 ) {
+  const isImperial = String(unitSystem).toUpperCase() === 'IMPERIAL';
   const periods = [
     { from: q.from!, to: q.to! },
     ...(q.compareFrom ? [{ from: q.compareFrom, to: q.compareTo! }] : []),
@@ -80,31 +89,48 @@ export function buildZoneDistribution(
       : q.zoneType === 'POWER'
         ? 'W'
         : sport === 'SWIM'
-          ? 'min/100m'
+          ? isImperial
+            ? 'min/100yd'
+            : 'min/100m'
           : sport === 'CYCLING'
-            ? 'km/h'
-            : 'min/km';
+            ? isImperial
+              ? 'mph'
+              : 'km/h'
+            : isImperial
+              ? 'min/mi'
+              : 'min/km';
   const boundary = (z: Zone, sport: string) => {
     if (q.zoneType !== 'PACE') {
       return `${z.min ?? '−∞'}–${z.max ?? '∞'}`;
     }
-    if (sport === 'CYCLING') {
-      const slowKmh =
-        z.max != null && z.max > 0 ? (3.6 / z.max).toFixed(1) : '0.0';
-      const fastKmh =
-        z.min != null && z.min > 0 ? (3.6 / z.min).toFixed(1) : '∞';
-      return `${slowKmh}–${fastKmh}`;
-    }
-    const base = sport === 'SWIM' ? 100 : 1000;
-    // ActivityZone pace boundaries are persisted as sec_per_meter (min is faster, max is slower).
-    const toSeconds = (raw: number | null) => {
+    const metricBase = sport === 'SWIM' ? 100 : 1000;
+    // ActivityZone pace boundaries are persisted in sec_per_meter (min is faster, max is slower).
+    // Legacy rows (> 20) were stored in metric lap seconds (sec/km or sec/100m); normalize back to sec_per_meter first.
+    const toSecPerMeter = (raw: number | null) => {
       if (raw == null || !Number.isFinite(raw) || raw <= 0) return null;
-      return raw > 20 ? raw : raw * base;
+      return raw > 20 ? raw / metricBase : raw;
     };
-    const fastSec = toSeconds(z.min);
-    const slowSec = toSeconds(z.max);
-    const paceAxis = { kind: 'NUMBER' as const, unit: 's/km' as const };
-    return `${fastSec != null ? formatExplorationValue(fastSec, paceAxis) : '0:00'}–${slowSec != null ? formatExplorationValue(slowSec, paceAxis) : '∞'}`;
+    const fastSecPerM = toSecPerMeter(z.min);
+    const slowSecPerM = toSecPerMeter(z.max);
+    if (sport === 'CYCLING') {
+      const factor = isImperial ? MPS_TO_MPH : MPS_TO_KMH;
+      const slowSpeed =
+        slowSecPerM != null ? (factor / slowSecPerM).toFixed(1) : '0.0';
+      const fastSpeed =
+        fastSecPerM != null ? (factor / fastSecPerM).toFixed(1) : '∞';
+      return `${slowSpeed}–${fastSpeed}`;
+    }
+    const targetBase =
+      sport === 'SWIM'
+        ? isImperial
+          ? METERS_PER_100YD
+          : 100
+        : isImperial
+          ? METERS_PER_MILE
+          : 1000;
+    const fastSec = fastSecPerM != null ? fastSecPerM * targetBase : null;
+    const slowSec = slowSecPerM != null ? slowSecPerM * targetBase : null;
+    return `${fastSec != null ? (formatMmSs(fastSec) ?? '0:00') : '0:00'}–${slowSec != null ? (formatMmSs(slowSec) ?? '∞') : '∞'}`;
   };
   const panels: ExplorationPanel[] = [...groups]
     .slice(0, 24)

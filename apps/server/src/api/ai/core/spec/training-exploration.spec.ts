@@ -366,6 +366,212 @@ describe('Training exploration', () => {
     expect(swimResult.panels[0].x.categories).toEqual([
       'Z1 · 1:30–1:50 min/100m',
     ]);
+
+    // Imperial RUN (min/mi), SWIM (min/100yd), and CYCLING (mph vs km/h)
+    const imperialRun = buildZoneDistribution(
+      [
+        {
+          hashId: 'run-imp',
+          startTime: new Date('2026-09-10'),
+          sportType: 'RUN',
+          activityZones: [
+            {
+              order: 1,
+              name: 'Z1 Easy (E)',
+              min: 0.5997,
+              max: 0.75217,
+              duration: 1800,
+            },
+            {
+              order: 5,
+              name: 'Z5 Repetition (R)',
+              min: 0.40344,
+              max: 0.42265,
+              duration: 300,
+            },
+          ],
+        },
+      ],
+      {
+        source: 'ZONE_DISTRIBUTION',
+        ...range,
+        zoneType: 'PACE',
+        zoneUnit: 'MINUTES',
+      },
+      'UTC',
+      'IMPERIAL',
+    );
+    expect(imperialRun.panels[0].x.categories).toEqual([
+      'Z1 · 16:05–20:11 min/mi',
+      'Z5 · 10:49–11:20 min/mi',
+    ]);
+
+    const imperialSwim = buildZoneDistribution(
+      [
+        {
+          hashId: 'swim-imp',
+          startTime: new Date('2026-09-11'),
+          sportType: 'SWIM',
+          activityZones: [
+            {
+              order: 1,
+              name: 'Z1',
+              min: 0.9,
+              max: 1.1,
+              duration: 1200,
+            },
+          ],
+        },
+      ],
+      {
+        source: 'ZONE_DISTRIBUTION',
+        ...range,
+        zoneType: 'PACE',
+        zoneUnit: 'MINUTES',
+      },
+      'UTC',
+      'IMPERIAL',
+    );
+    expect(imperialSwim.panels[0].x.categories).toEqual([
+      'Z1 · 1:22–1:41 min/100yd',
+    ]);
+
+    const cyclingMetric = buildZoneDistribution(
+      [
+        {
+          hashId: 'bike-m',
+          startTime: new Date('2026-09-12'),
+          sportType: 'CYCLING',
+          activityZones: [
+            { order: 1, name: 'Z1', min: 0.12, max: 0.15, duration: 1800 },
+          ],
+        },
+      ],
+      {
+        source: 'ZONE_DISTRIBUTION',
+        ...range,
+        zoneType: 'PACE',
+        zoneUnit: 'MINUTES',
+      },
+      'UTC',
+      'METRIC',
+    );
+    expect(cyclingMetric.panels[0].x.categories).toEqual([
+      'Z1 · 24.0–30.0 km/h',
+    ]);
+
+    const cyclingImperial = buildZoneDistribution(
+      [
+        {
+          hashId: 'bike-i',
+          startTime: new Date('2026-09-12'),
+          sportType: 'CYCLING',
+          activityZones: [
+            { order: 1, name: 'Z1', min: 0.12, max: 0.15, duration: 1800 },
+          ],
+        },
+      ],
+      {
+        source: 'ZONE_DISTRIBUTION',
+        ...range,
+        zoneType: 'PACE',
+        zoneUnit: 'MINUTES',
+      },
+      'UTC',
+      'IMPERIAL',
+    );
+    expect(cyclingImperial.panels[0].x.categories).toEqual([
+      'Z1 · 14.9–18.6 mph',
+    ]);
+
+    // Legacy rows stored in metric lap seconds (raw > 20) are normalized back to sec_per_meter before imperial conversion
+    const legacyImperialRun = buildZoneDistribution(
+      [
+        {
+          hashId: 'run-legacy',
+          startTime: new Date('2026-09-13'),
+          sportType: 'RUN',
+          activityZones: [
+            { order: 1, name: 'Z1', min: 300, max: 360, duration: 1200 },
+          ],
+        },
+      ],
+      {
+        source: 'ZONE_DISTRIBUTION',
+        ...range,
+        zoneType: 'PACE',
+        zoneUnit: 'MINUTES',
+      },
+      'UTC',
+      'IMPERIAL',
+    );
+    // 300s/km -> 482.8s/mi (8:03), 360s/km -> 579.4s/mi (9:39)
+    expect(legacyImperialRun.panels[0].x.categories).toEqual([
+      'Z1 · 8:03–9:39 min/mi',
+    ]);
+
+    const legacyImperialSwim = buildZoneDistribution(
+      [
+        {
+          hashId: 'swim-legacy',
+          startTime: new Date('2026-09-13'),
+          sportType: 'SWIM',
+          activityZones: [
+            { order: 1, name: 'Z1', min: 90, max: 110, duration: 1200 },
+          ],
+        },
+      ],
+      {
+        source: 'ZONE_DISTRIBUTION',
+        ...range,
+        zoneType: 'PACE',
+        zoneUnit: 'MINUTES',
+      },
+      'UTC',
+      'IMPERIAL',
+    );
+    expect(legacyImperialSwim.panels[0].x.categories).toEqual([
+      'Z1 · 1:22–1:41 min/100yd',
+    ]);
+  });
+
+  it('passes user unitSystem from queryTrainingExploration into ZONE_DISTRIBUTION', async () => {
+    const out = await queryTrainingExploration(
+      {
+        session: { user: { id: 'athlete-imp' } },
+        userService: {
+          getPreferredTimezone: async () => 'UTC',
+          getUnitSystem: async () => 'IMPERIAL',
+        },
+        activities: {
+          findMany: async () => [
+            {
+              hashId: 'r1',
+              activityName: 'Easy Run',
+              startTime: new Date('2026-09-10T08:00:00Z'),
+              sportType: 'RUN',
+              activityZones: [
+                {
+                  order: 1,
+                  name: 'Z1',
+                  min: 0.5997,
+                  max: 0.75217,
+                  duration: 1800,
+                },
+              ],
+            },
+          ],
+        },
+      } as never,
+      {
+        source: 'ZONE_DISTRIBUTION',
+        ...range,
+        zoneType: 'PACE',
+        zoneUnit: 'MINUTES',
+      },
+      'UTC',
+    );
+    expect(out.panels[0].x.categories).toEqual(['Z1 · 16:05–20:11 min/mi']);
   });
   it('retains null actual values and aggregates only complete buckets', () => {
     const p = buildPlanExecutionPanels(
