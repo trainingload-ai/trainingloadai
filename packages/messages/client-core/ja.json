@@ -3795,8 +3795,8 @@
     "workoutOrigin": {
       "externalAi": "外部 AI",
       "thirdParty": "外部プラットフォーム",
-      "externalAiReadOnlyHint": "外部 AI により作成 · TrainingLoad では閲覧と削除のみ可能です",
-      "thirdPartyReadOnlyHint": "外部プラットフォームから同期 · TrainingLoad では閲覧と削除のみ可能です"
+      "externalAiReadOnlyHint": "外部 AI により作成 · Trainingload.ai では閲覧と削除のみ可能です",
+      "thirdPartyReadOnlyHint": "外部プラットフォームから同期 · Trainingload.ai では閲覧と削除のみ可能です"
     }
   },
   "NewUserDialog": {

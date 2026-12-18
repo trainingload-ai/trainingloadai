@@ -76,12 +76,12 @@ export type PlanWorkoutStatus =
 
 export type PlanWorkoutMovedBy = "USER" | "COACH";
 
-export type PlanWorkoutOrigin = "TRAININGLOAD" | "EXTERNAL_AI" | "THIRD_PARTY";
+export type PlanWorkoutOrigin = "TRAININGLOADAI" | "EXTERNAL_AI" | "THIRD_PARTY";
 
 export function isReadOnlyWorkoutOrigin(
   workout?: { origin?: PlanWorkoutOrigin | string | null } | null,
 ): boolean {
-  return Boolean(workout?.origin && workout.origin !== "TRAININGLOAD");
+  return Boolean(workout?.origin && workout.origin !== "TRAININGLOADAI");
 }
 
 export function isWorkoutDone(status: PlanWorkoutStatus): boolean {

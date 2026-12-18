@@ -413,7 +413,7 @@ describe('PlanProposalApplyService preview guards', () => {
     expect(proposals.updateMany).not.toHaveBeenCalled();
   });
 
-  it('scopes supersession external-mapping deletion strictly to TRAININGLOAD-origin workouts', async () => {
+  it('scopes supersession external-mapping deletion strictly to TRAININGLOADAI-origin workouts', async () => {
     const plans = {
       findUnique: jest.fn(async () => ({
         id: 'plan-1',
@@ -466,7 +466,7 @@ describe('PlanProposalApplyService preview guards', () => {
         where: expect.objectContaining({
           planWorkout: expect.objectContaining({
             planId: 'plan-1',
-            origin: 'TRAININGLOAD',
+            origin: 'TRAININGLOADAI',
           }),
         }),
       }),

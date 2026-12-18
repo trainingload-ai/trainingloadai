@@ -390,11 +390,11 @@ export class PlanWorkoutExternalSyncService {
     }
 
     const workout = await this.loadOwnedWorkout(userId, workoutId);
-    if (!workoutOriginCapabilities(workout.origin, 'TRAININGLOAD').canDeliver) {
+    if (!workoutOriginCapabilities(workout.origin, 'TRAININGLOADAI').canDeliver) {
       throw new BadRequestException({
         code: 'WORKOUT_READ_ONLY_ORIGIN',
         message:
-          'WORKOUT_READ_ONLY_ORIGIN: External-origin workouts cannot be synced from TrainingLoad; manage delivery from their source.',
+          'WORKOUT_READ_ONLY_ORIGIN: External-origin workouts cannot be synced from Trainingload.ai; manage delivery from their source.',
       });
     }
     const hasActiveActivityLink =
@@ -852,7 +852,7 @@ export class PlanWorkoutExternalSyncService {
     }
 
     // 1a. External-origin workouts are read-only for in-app manual push.
-    if (!workoutOriginCapabilities(workoutOrigin, 'TRAININGLOAD').canDeliver) {
+    if (!workoutOriginCapabilities(workoutOrigin, 'TRAININGLOADAI').canDeliver) {
       const hasSyncedMapping = Boolean(
         mapping && !mapping.remoteDeletedAt && mapping.syncState === 'SYNCED',
       );

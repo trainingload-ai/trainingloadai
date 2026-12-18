@@ -551,7 +551,7 @@ export class PlanProposalApplyService {
           planWorkout: {
             planId: source.id,
             scheduledDate: { gte: startDate },
-            origin: 'TRAININGLOAD',
+            origin: 'TRAININGLOADAI',
           },
           syncState: { notIn: ['LOCAL_DELETED', 'REMOTE_DELETED'] },
         },

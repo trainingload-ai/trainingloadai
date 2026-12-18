@@ -2,7 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { BusinessException } from '@/filters/business-exception/business.exception';
 import { BUSINESS_ERROR_CODE } from '@/filters/business-exception/business-exception.error.codes';
 
-export type WorkoutOrigin = 'TRAININGLOAD' | 'EXTERNAL_AI' | 'THIRD_PARTY';
+export type WorkoutOrigin = 'TRAININGLOADAI' | 'EXTERNAL_AI' | 'THIRD_PARTY';
 
 export type WorkoutOriginCapabilities = {
   origin: WorkoutOrigin;
@@ -44,25 +44,25 @@ export function normalizeWorkoutOrigin(
   if (origin === 'EXTERNAL_AI' || origin === 'THIRD_PARTY') {
     return origin;
   }
-  return 'TRAININGLOAD';
+  return 'TRAININGLOADAI';
 }
 
 /**
  * Single source of truth for the symmetric workout ownership matrix:
- * - TRAININGLOAD caller (Web, Mobile, built-in Coach):
- *   - TRAININGLOAD workouts: full control (edit, move, delete, deliver).
+ * - TRAININGLOADAI caller (Web, Mobile, built-in Coach):
+ *   - TRAININGLOADAI workouts: full control (edit, move, delete, deliver).
  *   - EXTERNAL_AI / THIRD_PARTY workouts: read + delete only (edit/move/deliver blocked).
  * - EXTERNAL_AI caller (MCP / Actions):
  *   - EXTERNAL_AI workouts: full control (edit, move, delete, deliver/withdraw).
- *   - TRAININGLOAD / THIRD_PARTY workouts: strictly read-only.
+ *   - TRAININGLOADAI / THIRD_PARTY workouts: strictly read-only.
  */
 export function workoutOriginCapabilities(
   workoutOrigin?: WorkoutOrigin | string | null,
-  actorOrigin: WorkoutOrigin = 'TRAININGLOAD',
+  actorOrigin: WorkoutOrigin = 'TRAININGLOADAI',
 ): WorkoutOriginCapabilities {
   const origin = normalizeWorkoutOrigin(workoutOrigin);
-  if (actorOrigin === 'TRAININGLOAD') {
-    const owned = origin === 'TRAININGLOAD';
+  if (actorOrigin === 'TRAININGLOADAI') {
+    const owned = origin === 'TRAININGLOADAI';
     return {
       origin,
       canEdit: owned,
@@ -88,7 +88,7 @@ export function workoutOriginReadOnlyReason(
   actorOrigin?: WorkoutOrigin | null,
   kind: WorkoutMutationKind = 'PRESCRIPTION',
 ): 'WORKOUT_READ_ONLY_ORIGIN' | null {
-  const actor = actorOrigin ?? 'TRAININGLOAD';
+  const actor = actorOrigin ?? 'TRAININGLOADAI';
   const caps = workoutOriginCapabilities(workoutOrigin, actor);
   if (kind === 'DELETE') {
     return caps.canDelete ? null : 'WORKOUT_READ_ONLY_ORIGIN';

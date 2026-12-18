@@ -11,7 +11,7 @@ export const calendarToday = () => dayjs().format("YYYY-MM-DD");
 export function isReadOnlyWorkoutOrigin(
   workout?: { origin?: PlanWorkout["origin"] | string | null } | null,
 ): boolean {
-  return Boolean(workout?.origin && workout.origin !== "TRAININGLOAD");
+  return Boolean(workout?.origin && workout.origin !== "TRAININGLOADAI");
 }
 
 export function canMoveCalendarWorkout(
@@ -26,7 +26,7 @@ export function canMoveCalendarWorkout(
     workout?.scheduledDate &&
     workout.scheduledDate >= (workout.calendarTodayYmd ?? calendarToday()) &&
     workout.status === "PLANNED" &&
-    (workout.origin ?? "TRAININGLOAD") === "TRAININGLOAD" &&
+    (workout.origin ?? "TRAININGLOADAI") === "TRAININGLOADAI" &&
     Number.isInteger(workout.revision) &&
     workout.calendarMoveAllowed !== false &&
     workout.capabilities?.postpone !== false &&

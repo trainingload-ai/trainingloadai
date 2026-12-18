@@ -202,6 +202,10 @@ test("PGlite applies the Core baseline exactly once and serializes concurrent st
         id: "0065_plan_workout_origin",
         source: "baseline",
       },
+      {
+        id: "0066_plan_workout_origin_trainingloadai",
+        source: "baseline",
+      },
     ]);
     const relation = await query(
       databaseUrl,
@@ -249,7 +253,7 @@ test("PGlite applies the Core baseline exactly once and serializes concurrent st
     );
     assert.deepEqual(
       workoutOrigins.rows.map((row) => row.origin),
-      ["TRAININGLOAD", "EXTERNAL_AI", "THIRD_PARTY"],
+      ["TRAININGLOADAI", "EXTERNAL_AI", "THIRD_PARTY"],
     );
     const originColumn = await query(
       databaseUrl,
@@ -257,7 +261,7 @@ test("PGlite applies the Core baseline exactly once and serializes concurrent st
     );
     assert.equal(originColumn.rows.length, 1);
     assert.equal(originColumn.rows[0]?.is_nullable, "NO");
-    assert.match(String(originColumn.rows[0]?.column_default ?? ""), /TRAININGLOAD/);
+    assert.match(String(originColumn.rows[0]?.column_default ?? ""), /TRAININGLOADAI/);
   });
 });
 

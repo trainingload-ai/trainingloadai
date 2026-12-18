@@ -652,7 +652,7 @@ enum PlanSourceType {
 }
 
 enum PlanWorkoutOrigin {
-  TRAININGLOAD
+  TRAININGLOADAI
   EXTERNAL_AI
   THIRD_PARTY
 
@@ -5668,7 +5668,7 @@ model PlanWorkout {
   poolLength             Float?               @map("pool_length")
   poolLengthUnit         String?              @map("pool_length_unit")
   revision               Int                  @default(1)
-  origin                 PlanWorkoutOrigin    @default(TRAININGLOAD)
+  origin                 PlanWorkoutOrigin    @default(TRAININGLOADAI)
 
   status      PlanWorkoutStatus @default(PLANNED)
   completedAt DateTime?         @map("completed_at")

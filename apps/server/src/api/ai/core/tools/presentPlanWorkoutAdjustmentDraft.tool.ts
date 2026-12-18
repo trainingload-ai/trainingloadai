@@ -34,7 +34,7 @@ export const presentPlanWorkoutAdjustmentDraftTool: AiToolDef<Input, Output> =
     name: 'present_plan_workout_adjustment_draft',
     aliases: ['plan_workout_adjustment_draft', 'show_workout_adjustment_draft'],
     description:
-      'Create one proposed CoachDecision for a single planned-workout adjustment after the user has agreed to a direction. Only TRAININGLOAD-origin workouts may be adjusted (EXTERNAL_AI and THIRD_PARTY workouts are read-only for the built-in coach). This writes a PROPOSED decision; it does not change PlanWorkout until the user confirms. The after.text must be valid Trainingload.ai workout DSL.',
+      'Create one proposed CoachDecision for a single planned-workout adjustment after the user has agreed to a direction. Only TRAININGLOADAI-origin workouts may be adjusted (EXTERNAL_AI and THIRD_PARTY workouts are read-only for the built-in coach). This writes a PROPOSED decision; it does not change PlanWorkout until the user confirms. The after.text must be valid Trainingload.ai workout DSL.',
     searchHint: 'show workout adjustment before after preview decision draft',
     cost: 'low',
     kind: 'draft',
@@ -73,7 +73,7 @@ export const presentPlanWorkoutAdjustmentDraftTool: AiToolDef<Input, Output> =
       if (
         workoutOriginReadOnlyReason(
           (actual as { origin?: string | null }).origin,
-          'TRAININGLOAD',
+          'TRAININGLOADAI',
           'PRESCRIPTION',
         )
       ) {

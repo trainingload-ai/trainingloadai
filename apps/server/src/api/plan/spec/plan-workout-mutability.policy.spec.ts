@@ -125,14 +125,14 @@ describe('workoutImmutabilityReason', () => {
     );
   });
 
-  it('enforces symmetric workout origin ownership across TRAININGLOAD and EXTERNAL_AI callers', () => {
+  it('enforces symmetric workout origin ownership across TRAININGLOADAI and EXTERNAL_AI callers', () => {
     const policy = new PlanWorkoutMutabilityPolicy();
-    // EXTERNAL_AI caller: read-only on TRAININGLOAD and THIRD_PARTY (all mutations including DELETE)
+    // EXTERNAL_AI caller: read-only on TRAININGLOADAI and THIRD_PARTY (all mutations including DELETE)
     expect(
       policy.reason(
         {
           ...mutableBase,
-          workoutOrigin: 'TRAININGLOAD',
+          workoutOrigin: 'TRAININGLOADAI',
           actorOrigin: 'EXTERNAL_AI',
         },
         'PRESCRIPTION',
@@ -142,7 +142,7 @@ describe('workoutImmutabilityReason', () => {
       policy.reason(
         {
           ...mutableBase,
-          workoutOrigin: 'TRAININGLOAD',
+          workoutOrigin: 'TRAININGLOADAI',
           actorOrigin: 'EXTERNAL_AI',
         },
         'DELETE',
@@ -179,14 +179,14 @@ describe('workoutImmutabilityReason', () => {
       ),
     ).toBeNull();
 
-    // Internal TRAININGLOAD caller (Web/Mobile): read + delete ONLY on EXTERNAL_AI & THIRD_PARTY
+    // Internal TRAININGLOADAI caller (Web/Mobile): read + delete ONLY on EXTERNAL_AI & THIRD_PARTY
     for (const origin of ['EXTERNAL_AI', 'THIRD_PARTY'] as const) {
       expect(
         policy.reason(
           {
             ...mutableBase,
             workoutOrigin: origin,
-            actorOrigin: 'TRAININGLOAD',
+            actorOrigin: 'TRAININGLOADAI',
           },
           'PRESCRIPTION',
         ),
@@ -196,7 +196,7 @@ describe('workoutImmutabilityReason', () => {
           {
             ...mutableBase,
             workoutOrigin: origin,
-            actorOrigin: 'TRAININGLOAD',
+            actorOrigin: 'TRAININGLOADAI',
           },
           'SCHEDULE',
         ),
@@ -206,7 +206,7 @@ describe('workoutImmutabilityReason', () => {
           {
             ...mutableBase,
             workoutOrigin: origin,
-            actorOrigin: 'TRAININGLOAD',
+            actorOrigin: 'TRAININGLOADAI',
           },
           'STATUS',
         ),
@@ -216,7 +216,7 @@ describe('workoutImmutabilityReason', () => {
           {
             ...mutableBase,
             workoutOrigin: origin,
-            actorOrigin: 'TRAININGLOAD',
+            actorOrigin: 'TRAININGLOADAI',
           },
           'DELETE',
         ),

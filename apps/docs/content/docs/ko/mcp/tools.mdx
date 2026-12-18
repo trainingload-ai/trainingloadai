@@ -1,11 +1,11 @@
 ---
 title: MCP 도구 레퍼런스
-description: TrainingLoad Managed MCP 브리지 카탈로그(승인된 권한에 따라 23개 도구 기본 개방), OAuth 권한 및 JSON 스키마.
+description: Trainingload.ai Managed MCP 브리지 카탈로그(승인된 권한에 따라 23개 도구 기본 개방), OAuth 권한 및 JSON 스키마.
 ---
 
 # MCP 도구 레퍼런스
 
-Managed 서버 기능 카탈로그에서 자동 생성되었습니다. 모든 도구는 승인된 본인 데이터에만 적용됩니다. 외부 AI는 승인된 모든 운동을 읽을 수 있지만 수정·이동·삭제·전송·철회는 직접 생성한 `EXTERNAL_AI` 운동에만 가능하며, TrainingLoad 및 타사 동기화 운동은 읽기 전용입니다.
+Managed 서버 기능 카탈로그에서 자동 생성되었습니다. 모든 도구는 승인된 본인 데이터에만 적용됩니다. 외부 AI는 승인된 모든 운동을 읽을 수 있지만 수정·이동·삭제·전송·철회는 직접 생성한 `EXTERNAL_AI` 운동에만 가능하며, Trainingload.ai 및 타사 동기화 운동은 읽기 전용입니다.
 
 > **배포 경계:** 원격 MCP 브리지(`https://api.trainingload.ai/mcp`)와 Custom GPT Actions는 Trainingload.ai Managed Cloud 전용이며 셀프 호스트 배포에서는 노출되지 않습니다.
 
@@ -814,7 +814,7 @@ Use the account date by default. Compare today with the previous seven days. inc
               "origin": {
                 "type": "string",
                 "enum": [
-                  "TRAININGLOAD",
+                  "TRAININGLOADAI",
                   "EXTERNAL_AI",
                   "THIRD_PARTY"
                 ]
@@ -2118,7 +2118,7 @@ Specify inclusive local range and kinds, or one itemId for details. Workouts ret
               "origin": {
                 "type": "string",
                 "enum": [
-                  "TRAININGLOAD",
+                  "TRAININGLOADAI",
                   "EXTERNAL_AI",
                   "THIRD_PARTY"
                 ]
@@ -3906,7 +3906,7 @@ Read only. Preview add, move, update, or delete using typed workout IDs and revi
                     "type": "string",
                     "minLength": 1,
                     "maxLength": 3000,
-                    "description": "Platform-agnostic Trainingload workout DSL. Example: \"warmup 10m\\nrepeat 4 { work 1km pace 4:20-4:30/km, recovery 2m }\\ncooldown 10m\"."
+                    "description": "Platform-agnostic Trainingload.ai workout DSL. Example: \"warmup 10m\\nrepeat 4 { work 1km pace 4:20-4:30/km, recovery 2m }\\ncooldown 10m\"."
                   },
                   "options": {
                     "type": "object",
@@ -3982,7 +3982,7 @@ Read only. Preview add, move, update, or delete using typed workout IDs and revi
                     "type": "string",
                     "minLength": 1,
                     "maxLength": 3000,
-                    "description": "Platform-agnostic Trainingload workout DSL. Example: \"warmup 10m\\nrepeat 4 { work 1km pace 4:20-4:30/km, recovery 2m }\\ncooldown 10m\"."
+                    "description": "Platform-agnostic Trainingload.ai workout DSL. Example: \"warmup 10m\\nrepeat 4 { work 1km pace 4:20-4:30/km, recovery 2m }\\ncooldown 10m\"."
                   },
                   "options": {
                     "type": "object",
@@ -4249,7 +4249,7 @@ Read only. Preview add, move, update, or delete using typed workout IDs and revi
                       "origin": {
                         "type": "string",
                         "enum": [
-                          "TRAININGLOAD",
+                          "TRAININGLOADAI",
                           "EXTERNAL_AI",
                           "THIRD_PARTY"
                         ]
@@ -4419,7 +4419,7 @@ Read only. Preview add, move, update, or delete using typed workout IDs and revi
                   "origin": {
                     "type": "string",
                     "enum": [
-                      "TRAININGLOAD",
+                      "TRAININGLOADAI",
                       "EXTERNAL_AI",
                       "THIRD_PARTY"
                     ]
@@ -4734,7 +4734,7 @@ Confirm diff and targets in chat first. Applies workout adds (origin=EXTERNAL_AI
                     "type": "string",
                     "minLength": 1,
                     "maxLength": 3000,
-                    "description": "Platform-agnostic Trainingload workout DSL. Example: \"warmup 10m\\nrepeat 4 { work 1km pace 4:20-4:30/km, recovery 2m }\\ncooldown 10m\"."
+                    "description": "Platform-agnostic Trainingload.ai workout DSL. Example: \"warmup 10m\\nrepeat 4 { work 1km pace 4:20-4:30/km, recovery 2m }\\ncooldown 10m\"."
                   },
                   "options": {
                     "type": "object",
@@ -4812,7 +4812,7 @@ Confirm diff and targets in chat first. Applies workout adds (origin=EXTERNAL_AI
                     "type": "string",
                     "minLength": 1,
                     "maxLength": 3000,
-                    "description": "Platform-agnostic Trainingload workout DSL. Example: \"warmup 10m\\nrepeat 4 { work 1km pace 4:20-4:30/km, recovery 2m }\\ncooldown 10m\"."
+                    "description": "Platform-agnostic Trainingload.ai workout DSL. Example: \"warmup 10m\\nrepeat 4 { work 1km pace 4:20-4:30/km, recovery 2m }\\ncooldown 10m\"."
                   },
                   "options": {
                     "type": "object",

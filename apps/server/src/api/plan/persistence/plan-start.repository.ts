@@ -35,7 +35,7 @@ export type DraftSourceWorkoutScalar = {
   sportType: string;
   estimatedLoad: number | null;
   revision: number;
-  origin?: 'TRAININGLOAD' | 'EXTERNAL_AI' | 'THIRD_PARTY' | null;
+  origin?: 'TRAININGLOADAI' | 'EXTERNAL_AI' | 'THIRD_PARTY' | null;
   createdAt: Date;
   updatedAt: Date;
   links: Array<{ id: string }>;

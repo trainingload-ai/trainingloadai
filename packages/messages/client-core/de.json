@@ -3796,8 +3796,8 @@
     "workoutOrigin": {
       "externalAi": "Externe KI",
       "thirdParty": "Drittanbieter",
-      "externalAiReadOnlyHint": "Von externer KI erstellt · In TrainingLoad nur ansehen und löschen",
-      "thirdPartyReadOnlyHint": "Von einer Drittanbieter-Plattform synchronisiert · In TrainingLoad nur ansehen und löschen"
+      "externalAiReadOnlyHint": "Von externer KI erstellt · In Trainingload.ai nur ansehen und löschen",
+      "thirdPartyReadOnlyHint": "Von einer Drittanbieter-Plattform synchronisiert · In Trainingload.ai nur ansehen und löschen"
     }
   },
   "NewUserDialog": {

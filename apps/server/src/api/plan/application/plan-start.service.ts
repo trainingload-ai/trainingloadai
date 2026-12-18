@@ -2263,7 +2263,7 @@ export class PlanStartService {
       let identityMap: ApplyApprovedCalendarEditsResult['identityMap'] = [];
 
       if (workoutEdits.length > 0 && plan) {
-        if (input.actorOrigin && input.actorOrigin !== 'TRAININGLOAD') {
+        if (input.actorOrigin && input.actorOrigin !== 'TRAININGLOADAI') {
           const existingEditIds = [
             ...new Set(
               workoutEdits.flatMap((edit) =>

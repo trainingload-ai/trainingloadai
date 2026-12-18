@@ -4158,8 +4158,8 @@
     "workoutOrigin": {
       "externalAi": "External AI",
       "thirdParty": "Third-party",
-      "externalAiReadOnlyHint": "Created by External AI · View and delete only in TrainingLoad",
-      "thirdPartyReadOnlyHint": "Synced from a third-party platform · View and delete only in TrainingLoad"
+      "externalAiReadOnlyHint": "Created by External AI · View and delete only in Trainingload.ai",
+      "thirdPartyReadOnlyHint": "Synced from a third-party platform · View and delete only in Trainingload.ai"
     }
   },
   "NewUserDialog": {

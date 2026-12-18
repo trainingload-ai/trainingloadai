@@ -3796,8 +3796,8 @@
     "workoutOrigin": {
       "externalAi": "IA externa",
       "thirdParty": "Terceiros",
-      "externalAiReadOnlyHint": "Criado por IA externa · Apenas visualizar e excluir no TrainingLoad",
-      "thirdPartyReadOnlyHint": "Sincronizado de plataforma externa · Apenas visualizar e excluir no TrainingLoad"
+      "externalAiReadOnlyHint": "Criado por IA externa · Apenas visualizar e excluir no Trainingload.ai",
+      "thirdPartyReadOnlyHint": "Sincronizado de plataforma externa · Apenas visualizar e excluir no Trainingload.ai"
     }
   },
   "NewUserDialog": {

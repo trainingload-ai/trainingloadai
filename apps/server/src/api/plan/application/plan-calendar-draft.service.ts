@@ -912,7 +912,7 @@ export class PlanCalendarDraftService {
             throw new UnprocessableEntityException('Calendar course not found');
           if (
             normalizeWorkoutOrigin((course as { origin?: string | null }).origin) !==
-            'TRAININGLOAD'
+            'TRAININGLOADAI'
           ) {
             throw new UnprocessableEntityException({
               code: 'WORKOUT_READ_ONLY_ORIGIN',

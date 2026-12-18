@@ -279,6 +279,10 @@
       "0065_plan_workout_origin": {
         "phase": "expand",
         "releaseVersion": "1.4.0"
+      },
+      "0066_plan_workout_origin_trainingloadai": {
+        "phase": "expand",
+        "releaseVersion": "1.4.0"
       }
     }
   }

@@ -252,7 +252,7 @@ export function buildProjectedScheduleWorkouts(args: {
         draftItemId: edit.candidateKey,
         candidateKey: edit.candidateKey,
         revision: 0,
-        origin: 'TRAININGLOAD',
+        origin: 'TRAININGLOADAI',
         mutable: true,
         weekIndex: idx.weekIndex ?? 0,
         dayIndex: idx.dayIndex ?? 0,
@@ -460,7 +460,7 @@ export async function loadProjectedSchedule(args: {
 
 export function summarizeProjectedWorkoutForModel(w: ProjectedScheduleWorkout) {
   const origin = normalizeWorkoutOrigin(w.origin);
-  const readOnlyOrigin = origin !== 'TRAININGLOAD';
+  const readOnlyOrigin = origin !== 'TRAININGLOADAI';
   return {
     state: w.state,
     ...(w.state === 'PENDING_ADD'

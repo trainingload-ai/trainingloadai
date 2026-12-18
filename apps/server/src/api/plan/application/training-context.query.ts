@@ -217,7 +217,7 @@ export async function readCalendar(
     primary,
     workouts: workouts?.map((w) => ({
       ...w,
-      origin: w.origin ?? 'TRAININGLOAD',
+      origin: w.origin ?? 'TRAININGLOADAI',
       date:
         w.scheduledDate?.toISOString().slice(0, 10) ??
         (primary?.startDate && w.planId

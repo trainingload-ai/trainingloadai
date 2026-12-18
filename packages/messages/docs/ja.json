@@ -3552,8 +3552,8 @@
     "mcp": {
       "content": {
         "title": "AI があなたのトレーニングを読み解く。その根拠もすべて見える。",
-        "description": "読み取り専用・OAuth 保護の MCP サーバー経由で、TrainingLoad を普段お使いの AI クライアントに接続。実際のトレーニングの疑問を投げかけ、すべてのツール呼び出しを確認し、返却データで結論を検証できます。",
-        "eyebrow": "TrainingLoad MCP",
+        "description": "読み取り専用・OAuth 保護の MCP サーバー経由で、Trainingload.ai を普段お使いの AI クライアントに接続。実際のトレーニングの疑問を投げかけ、すべてのツール呼び出しを確認し、返却データで結論を検証できます。",
+        "eyebrow": "Trainingload.ai MCP",
         "connect": "MCP を接続",
         "docs": "ドキュメントを読む",
         "supported": "対応クライアント",
@@ -3580,7 +3580,7 @@
         ],
         "workflowEyebrow": "接続から根拠の確認まで",
         "workflowTitle": "URL を 1 つ追加し、許可するデータを選ぶだけ。あとは普通に質問。",
-        "workflowText": "クライアントはサーバーから OAuth 設定とツール一覧を自動検出します。TrainingLoad がサーバー側で認可とデータ境界を守りながら、会話の中で全回答の根拠を検証できます。",
+        "workflowText": "クライアントはサーバーから OAuth 設定とツール一覧を自動検出します。Trainingload.ai がサーバー側で認可とデータ境界を守りながら、会話の中で全回答の根拠を検証できます。",
         "workflow": [
           [
             "01",
@@ -3644,7 +3644,7 @@
     },
     "page": {
       "mcpShowcase": {
-        "eyebrow": "TrainingLoad MCP",
+        "eyebrow": "Trainingload.ai MCP",
         "title": "AI にトレーニングを読み込ませ、すべての結論を検証可能に。",
         "text": "24 の読み取り専用トレーニングツールとネイティブのリソース・プロンプトで、現在の状態、期間比較、アクティビティ詳細、計画の実行状況、レース、同期診断を網羅します。",
         "cta": "MCP を見る"
@@ -6660,7 +6660,7 @@
       ]
     },
     "mcpShowcase": {
-      "eyebrow": "TrainingLoad MCP",
+      "eyebrow": "Trainingload.ai MCP",
       "title": "トレーニングデータを、Trainingload.ai の中だけに閉じ込めません。",
       "description": "一度連携すれば、ChatGPT、Codex、Claude、Cursor、VS Code から Trainingload.ai のプラン、アクティビティ、負荷、レース情報を照会できます。AI は読み取り専用で変更はできず、すべてのツール呼び出しと結果を確認できます。",
       "primary": "MCP を見る",

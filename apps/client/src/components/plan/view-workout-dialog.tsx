@@ -164,7 +164,7 @@ export const ViewWorkoutDialog: React.FC<ViewWorkoutDialogProps> = ({
     else setLogStrengthOpen(false);
   };
 
-  const resolvedOrigin = detail?.origin ?? workout?.origin ?? "TRAININGLOAD";
+  const resolvedOrigin = detail?.origin ?? workout?.origin ?? "TRAININGLOADAI";
   const isReadOnlyOrigin =
     resolvedOrigin === "EXTERNAL_AI" || resolvedOrigin === "THIRD_PARTY";
 

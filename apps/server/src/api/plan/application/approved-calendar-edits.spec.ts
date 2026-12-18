@@ -320,7 +320,7 @@ describe('approved calendar edits & preview weekly load / markers', () => {
             scheduledDate: new Date('2026-12-17T00:00:00.000Z'),
             sessionIndex: 1,
             revision: 2,
-            origin: 'TRAININGLOAD',
+            origin: 'TRAININGLOADAI',
             status: 'PLANNED',
             sportType: 'RUN',
             plannedDurationSeconds: 3000,
@@ -369,7 +369,7 @@ describe('approved calendar edits & preview weekly load / markers', () => {
         },
       ],
     });
-    expect(preview.edits[0].before?.origin).toBe('TRAININGLOAD');
+    expect(preview.edits[0].before?.origin).toBe('TRAININGLOADAI');
     expect(preview.edits[0].blockers).toContain('WORKOUT_READ_ONLY_ORIGIN');
     expect(preview.edits[1].before?.origin).toBe('EXTERNAL_AI');
     expect(preview.edits[1].blockers).not.toContain('WORKOUT_READ_ONLY_ORIGIN');
@@ -386,7 +386,7 @@ describe('approved calendar edits & preview weekly load / markers', () => {
       },
       planWorkout: {
         findMany: jest.fn().mockResolvedValue([
-          { id: 'w-site', origin: 'TRAININGLOAD' },
+          { id: 'w-site', origin: 'TRAININGLOADAI' },
           { id: 'w-ext', origin: 'EXTERNAL_AI' },
         ]),
       },
