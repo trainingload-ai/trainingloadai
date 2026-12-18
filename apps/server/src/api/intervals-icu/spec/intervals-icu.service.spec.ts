@@ -51,6 +51,9 @@ describe('IntervalsIcuService', () => {
         exportPlannedWorkouts: false,
       })),
       syncConnectionWeek: jest.fn<(...args: unknown[]) => Promise<unknown>>(),
+      syncInboundWindow: jest.fn<(...args: unknown[]) => Promise<unknown>>(
+        async () => ({ enabled: true, import: { created: 0 } }),
+      ),
     };
     const oauthStateRows = new Map<
       string,
@@ -502,7 +505,7 @@ describe('IntervalsIcuService', () => {
         ...((existingConnection as { metadata?: Record<string, unknown> })
           .metadata ?? {}),
         planSync: {
-          syncPlannedWorkouts: false,
+          syncPlannedWorkouts: true,
           exportPlannedWorkouts: true,
           lastCompletedAt: '2026-07-01T00:00:00.000Z',
         },
@@ -527,7 +530,7 @@ describe('IntervalsIcuService', () => {
       authType: 'oauth',
       syncScheduledActivities: false,
       exportActivities: false,
-      syncPlannedWorkouts: false,
+      syncPlannedWorkouts: true,
       exportPlannedWorkouts: true,
     });
 
@@ -543,7 +546,7 @@ describe('IntervalsIcuService', () => {
         metadata: expect.objectContaining({
           authType: 'oauth',
           planSync: {
-            syncPlannedWorkouts: false,
+            syncPlannedWorkouts: true,
             exportPlannedWorkouts: true,
             lastCompletedAt: '2026-07-01T00:00:00.000Z',
           },
@@ -925,7 +928,7 @@ describe('IntervalsIcuService', () => {
     }
   });
 
-  it('does not couple scheduled activity sync to planned workout sync', async () => {
+  it('runs inbound planned workout compensation sync on scheduled sync when syncPlannedWorkouts is enabled without coupling outbound sync', async () => {
     const { intervalsIcuPlanSync, prisma, service } = createService();
     const row = connection({ syncScheduledActivities: false });
     intervalsIcuPlanSync.getPlanSyncFlags.mockReturnValueOnce({
@@ -940,8 +943,16 @@ describe('IntervalsIcuService', () => {
         reason: 'scheduled',
         timezone: 'Asia/Shanghai',
       }),
-    ).resolves.toMatchObject({ plannedWorkouts: null });
+    ).resolves.toMatchObject({
+      plannedWorkouts: { enabled: true, import: { created: 0 } },
+    });
 
+    expect(intervalsIcuPlanSync.syncInboundWindow).toHaveBeenCalledWith({
+      userId: 'user-1',
+      connection: row,
+      timezone: 'Asia/Shanghai',
+      trigger: 'scheduled',
+    });
     expect(intervalsIcuPlanSync.syncConnectionWeek).not.toHaveBeenCalled();
   });
   it('maps a concurrent database ownership conflict to the existing binding error', async () => {

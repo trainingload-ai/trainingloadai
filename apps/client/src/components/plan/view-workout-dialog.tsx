@@ -14,6 +14,10 @@ import {
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { WorkoutDetailContent } from "./workout-detail-content";
+import {
+  getThirdPartyProviderDisplayName,
+  ThirdPartyProviderLogo,
+} from "@/components/icons/third-party-provider-logo";
 import type { ParsedPlan } from "@/api/workout";
 import { WorkoutPlanChart } from "@/components/workout/WorkoutPlanChart";
 import { WorkoutRenderer } from "@/components/workout/WorkoutRenderer";
@@ -165,12 +169,29 @@ export const ViewWorkoutDialog: React.FC<ViewWorkoutDialogProps> = ({
   };
 
   const resolvedOrigin = detail?.origin ?? workout?.origin ?? "TRAININGLOADAI";
+  const resolvedSourceProvider =
+    detail?.sourceProvider ??
+    (workout as { sourceProvider?: string | null } | undefined)?.sourceProvider ??
+    null;
   const isReadOnlyOrigin =
     resolvedOrigin === "EXTERNAL_AI" || resolvedOrigin === "THIRD_PARTY";
+  const thirdPartyProviderName =
+    resolvedOrigin === "THIRD_PARTY"
+      ? getThirdPartyProviderDisplayName(resolvedSourceProvider)
+      : null;
+  const deleteDescription =
+    resolvedOrigin === "THIRD_PARTY"
+      ? thirdPartyProviderName
+        ? tCalendar("workoutOrigin.thirdPartyDeleteDescription", {
+            provider: thirdPartyProviderName,
+          })
+        : tCalendar("workoutOrigin.thirdPartyDeleteDescriptionGeneric")
+      : undefined;
 
   const actions = (
     <WorkoutDetailActions
       {...commands}
+      deleteDescription={deleteDescription}
       presentation={isMobile ? "capsule" : "menu"}
       trailingAction={
         isMobile && detail ? (
@@ -403,10 +424,23 @@ export const ViewWorkoutDialog: React.FC<ViewWorkoutDialogProps> = ({
                 : t("title")}
             </DialogTitle>
             {isReadOnlyOrigin ? (
-              <span className="inline-flex shrink-0 items-center rounded-badge bg-muted px-2 py-0 text-caption font-medium text-muted-foreground">
-                {resolvedOrigin === "EXTERNAL_AI"
-                  ? tCalendar("workoutOrigin.externalAiBadge")
-                  : tCalendar("workoutOrigin.thirdPartyBadge")}
+              <span
+                data-workout-origin={resolvedOrigin}
+                data-workout-source-provider={resolvedSourceProvider ?? undefined}
+                className="inline-flex shrink-0 items-center gap-1 rounded-badge bg-muted px-2 py-0 text-caption font-medium text-muted-foreground"
+              >
+                {resolvedOrigin === "THIRD_PARTY" && resolvedSourceProvider ? (
+                  <ThirdPartyProviderLogo
+                    provider={resolvedSourceProvider}
+                    size="xs"
+                  />
+                ) : null}
+                <span>
+                  {resolvedOrigin === "EXTERNAL_AI"
+                    ? tCalendar("workoutOrigin.externalAi")
+                    : (thirdPartyProviderName ??
+                      tCalendar("workoutOrigin.thirdParty"))}
+                </span>
               </span>
             ) : null}
           </div>
@@ -414,7 +448,11 @@ export const ViewWorkoutDialog: React.FC<ViewWorkoutDialogProps> = ({
             <p className="mt-2 rounded-control bg-muted px-3 py-2 text-caption text-muted-foreground">
               {resolvedOrigin === "EXTERNAL_AI"
                 ? tCalendar("workoutOrigin.externalAiReadOnlyHint")
-                : tCalendar("workoutOrigin.thirdPartyReadOnlyHint")}
+                : thirdPartyProviderName
+                  ? tCalendar("workoutOrigin.thirdPartyReadOnlyFromProvider", {
+                      provider: thirdPartyProviderName,
+                    })
+                  : tCalendar("workoutOrigin.thirdPartyReadOnlyHint")}
             </p>
           ) : null}
         </DialogHeader>

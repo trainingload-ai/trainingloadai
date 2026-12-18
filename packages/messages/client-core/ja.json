@@ -1519,8 +1519,8 @@
       "syncSportSettingsHelp": "Sync athlete profile, power zones, heart-rate zones, and related sport settings from Intervals.icu to Trainingload.ai.",
       "exportSportSettings": "Upload athlete profile and zones",
       "exportSportSettingsHelp": "Sync athlete profile, power zones, heart-rate zones, and related sport settings from Trainingload.ai to Intervals.icu.",
-      "syncPlannedWorkouts": "Sync planned workouts",
-      "syncPlannedWorkoutsHelp": "Sync planned workouts from Intervals.icu to Trainingload.ai.",
+      "syncPlannedWorkouts": "予定ワークアウトを同期（読み取り専用）",
+      "syncPlannedWorkoutsHelp": "Intervals.icu の過去7日間・今後7日間の予定ワークアウトを読み取り専用で TrainingLoad.ai に同期します。",
       "exportPlannedWorkouts": "Upload planned workouts",
       "exportPlannedWorkoutsHelp": "Sync planned workouts from Trainingload.ai to Intervals.icu.",
       "connectWithApiKey": "API Key を保存",
@@ -1556,7 +1556,10 @@
         "PARTIAL_FAILED": "一部失敗",
         "FAILED": "失敗",
         "CANCELLED": "キャンセル済み"
-      }
+      },
+      "syncPlannedWorkoutsNow": "予定ワークアウトを今すぐ同期",
+      "syncPlannedWorkoutsSuccess": "予定ワークアウトを同期しました",
+      "inboundPermissionMissingHint": "予定ワークアウトを同期するには、Intervals.icu を再認可してカレンダー読み取り権限を付与してください。"
     }
   },
   "UserProfile": {
@@ -3812,7 +3815,10 @@
       "externalAi": "外部 AI",
       "thirdParty": "外部プラットフォーム",
       "externalAiReadOnlyHint": "外部 AI により作成 · Trainingload.ai では閲覧と削除のみ可能です",
-      "thirdPartyReadOnlyHint": "外部プラットフォームから同期 · Trainingload.ai では閲覧と削除のみ可能です"
+      "thirdPartyReadOnlyHint": "外部プラットフォームから同期 · Trainingload.ai では閲覧と削除のみ可能です",
+      "thirdPartyReadOnlyFromProvider": "{provider} から同期 · TrainingLoad.ai 内では閲覧と削除のみ可能です",
+      "thirdPartyDeleteDescription": "TrainingLoad.ai のカレンダーからのみ削除され、{provider} 側のワークアウトは削除されません。{provider} 側で変更されない限り再同期されず、変更された場合のみ再度同期されます。",
+      "thirdPartyDeleteDescriptionGeneric": "TrainingLoad.ai のカレンダーからのみ削除され、元のプラットフォームからは削除されません。元のプラットフォームで変更されない限り再同期されず、変更された場合のみ再度同期されます。"
     }
   },
   "NewUserDialog": {

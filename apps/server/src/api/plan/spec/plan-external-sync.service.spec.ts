@@ -13,7 +13,7 @@ function fixture() {
     links: [],
     steps: [],
   };
-  const tx = { transaction: true };
+  const tx = { transaction: true, $queryRaw: jest.fn(async () => undefined) };
   const prisma = { $transaction: jest.fn(async (work) => work(tx)) };
   const workouts = {
     lockForUpdate: jest.fn(async () => undefined),
@@ -189,5 +189,49 @@ describe('PlanExternalSyncService synchronization persistence', () => {
       f.service.deleteSyncedWorkout({ userId: 'user', workoutId: f.row.id }),
     ).resolves.toBe('protected');
     expect(f.workouts.deleteMany).not.toHaveBeenCalled();
+  });
+
+  it('excludes THIRD_PARTY workouts from findExportWindowWorkouts while keeping TRAININGLOADAI and EXTERNAL_AI', async () => {
+    const f = fixture();
+    f.workouts.findMany.mockResolvedValue([
+      { ...f.row, id: 'w-tl', origin: 'TRAININGLOADAI' },
+      { ...f.row, id: 'w-ai', origin: 'EXTERNAL_AI' },
+      { ...f.row, id: 'w-tp', origin: 'THIRD_PARTY', sourceProvider: 'intervals_icu' },
+    ] as never);
+    const result = await f.service.findExportWindowWorkouts({
+      userId: 'user',
+      start: new Date('2026-07-01T00:00:00Z'),
+      end: new Date('2026-07-07T23:59:59Z'),
+    });
+    expect(f.workouts.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({
+          origin: { not: 'THIRD_PARTY' },
+        }),
+      }),
+    );
+    expect(result.map((w) => w.id)).toEqual(['w-tl', 'w-ai']);
+  });
+
+  it('persists explicit origin and sourceProvider in createIndependentWorkout', async () => {
+    const f = fixture();
+    await f.service.createIndependentWorkout({
+      userId: 'user',
+      scheduledDate: new Date('2026-07-06'),
+      sportType: 'RUN',
+      blocks: [],
+      origin: 'THIRD_PARTY',
+      sourceProvider: 'intervals_icu',
+      changeSource: 'third_party_plan_import',
+    });
+    expect(f.workouts.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({
+          origin: 'THIRD_PARTY',
+          sourceProvider: 'intervals_icu',
+        }),
+      }),
+      f.tx,
+    );
   });
 });

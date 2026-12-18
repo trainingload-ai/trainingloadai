@@ -11,6 +11,12 @@ export type IntervalsIcuPlanSyncMetadata = {
   lastWindow?: { oldest?: string; newest?: string } | null;
   lastResult?: unknown;
   lastError?: string | null;
+  lastInboundStartedAt?: string | null;
+  lastInboundCompletedAt?: string | null;
+  lastInboundWindow?: { oldest?: string; newest?: string } | null;
+  lastInboundResult?: unknown;
+  lastInboundError?: string | null;
+  inboundPermissionError?: string | null;
 };
 
 /** OAuth 连接时写入 metadata.oauth 的运动员摘要。 */

@@ -17,6 +17,10 @@ import { primaryWorkoutActivity } from "./calendar-workout-session";
 import { CalendarWorkoutComparison } from "./CalendarWorkoutComparison";
 import type { PlanWorkout } from "@/api/plans";
 import { isReadOnlyWorkoutOrigin } from "./calendar-move-model";
+import {
+  getThirdPartyProviderDisplayName,
+  ThirdPartyProviderLogo,
+} from "@/components/icons/third-party-provider-logo";
 import { buildWorkoutListNotes } from "@/components/plan/detail/plan-detail-utils";
 import { WorkoutMiniChart } from "@/components/plan/mobile-plan-workout-row";
 import {
@@ -232,11 +236,18 @@ export function CalendarWorkoutPreview({
       {isReadOnlyOrigin ? (
         <span
           data-workout-origin={workout.origin}
-          className="inline-flex w-fit max-w-full shrink-0 items-center truncate rounded-badge bg-muted px-2 py-0 text-caption font-medium text-muted-foreground"
+          data-workout-source-provider={workout.sourceProvider ?? undefined}
+          className="inline-flex w-fit max-w-full shrink-0 items-center gap-1 truncate rounded-badge bg-muted px-2 py-0 text-caption font-medium text-muted-foreground"
         >
-          {workout.origin === "EXTERNAL_AI"
-            ? tCalendar("workoutOrigin.externalAi")
-            : tCalendar("workoutOrigin.thirdParty")}
+          {workout.origin === "THIRD_PARTY" && workout.sourceProvider ? (
+            <ThirdPartyProviderLogo provider={workout.sourceProvider} size="xs" />
+          ) : null}
+          <span className="truncate">
+            {workout.origin === "EXTERNAL_AI"
+              ? tCalendar("workoutOrigin.externalAi")
+              : (getThirdPartyProviderDisplayName(workout.sourceProvider) ??
+                tCalendar("workoutOrigin.thirdParty"))}
+          </span>
         </span>
       ) : null}
 

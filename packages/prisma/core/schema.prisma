@@ -5670,6 +5670,7 @@ model PlanWorkout {
   poolLengthUnit         String?              @map("pool_length_unit")
   revision               Int                  @default(1)
   origin                 PlanWorkoutOrigin    @default(TRAININGLOADAI)
+  sourceProvider         ThirdPartyProvider?  @map("source_provider")
 
   status      PlanWorkoutStatus @default(PLANNED)
   completedAt DateTime?         @map("completed_at")

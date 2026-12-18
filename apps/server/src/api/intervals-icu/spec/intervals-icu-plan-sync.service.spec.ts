@@ -1,12 +1,19 @@
 import { describe, expect, it, jest } from '@jest/globals';
-import { IntervalsIcuPlanSyncService } from '../intervals-icu-plan-sync.service';
+import {
+  IntervalsIcuPlanSyncService,
+  resolveInboundSyncWindow,
+} from '../intervals-icu-plan-sync.service';
 import { IntervalsIcuApiError } from '@/integrations/intervals-icu/intervals-icu.client';
 import { externalIdForIntervalsWorkout } from '../intervals-icu-workout-builder.mapper';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Row = Record<string, any>;
 
-function createFixture() {
+function createFixture(options?: {
+  syncPlannedWorkouts?: boolean;
+  exportPlannedWorkouts?: boolean;
+  oauthClientId?: string;
+}) {
   const locals = new Map<string, Row>();
   const remotes = new Map<string, Row>();
   const mappings = new Map<string, Row>();
@@ -17,12 +24,16 @@ function createFixture() {
     status: 'ACTIVE',
     credentialCiphertext: 'cipher-secret',
     metadata: {
-      planSync: { syncPlannedWorkouts: true, exportPlannedWorkouts: true },
+      planSync: {
+        syncPlannedWorkouts: options?.syncPlannedWorkouts ?? false,
+        exportPlannedWorkouts: options?.exportPlannedWorkouts ?? true,
+      },
     },
   };
 
   let remoteSeq = 100;
   let mappingSeq = 0;
+  let createdWorkoutSeq = 0;
 
   const makeLocal = (id: string, extra: Row = {}): Row => ({
     id,
@@ -62,7 +73,9 @@ function createFixture() {
   });
 
   const planSync = {
-    findExportWindowWorkouts: jest.fn(async () => [...locals.values()]),
+    findExportWindowWorkouts: jest.fn(async () =>
+      [...locals.values()].filter((w) => w.origin !== 'THIRD_PARTY'),
+    ),
     findLocalWorkout: jest.fn(async (_u: string, id: string) => locals.get(id) ?? null),
     findMapping: jest.fn(async ({ where }: Row) =>
       [...mappings.values()].find(
@@ -72,7 +85,18 @@ function createFixture() {
       ) ?? null,
     ),
     findMappingUnique: jest.fn(async ({ where }: Row) => mappings.get(where.id) ?? null),
-    findMappings: jest.fn(async () => [...mappings.values()]),
+    findMappings: jest.fn(async ({ where }: Row = {}) =>
+      [...mappings.values()].filter((m) => {
+        if (where?.origin && m.origin !== where.origin) return false;
+        if (
+          where?.externalEventId?.in &&
+          !where.externalEventId.in.includes(m.externalEventId)
+        ) {
+          return false;
+        }
+        return true;
+      }),
+    ),
     createMapping: jest.fn(async ({ data }: Row) => {
       const m = { id: `map-${++mappingSeq}`, ...data };
       mappings.set(m.id, m);
@@ -83,6 +107,93 @@ function createFixture() {
       Object.assign(m, data);
       return m;
     }),
+    createIndependentWorkout: jest.fn(
+      async (args: Row, initializeMapping?: (stored: Row) => Row) => {
+        const id = `w-imported-${++createdWorkoutSeq}`;
+        const stored = {
+          id,
+          userId: args.userId,
+          planId: 'plan-primary',
+          scheduledDate: args.scheduledDate,
+          sportType: args.sportType,
+          sportDefinitionCode: args.sportDefinitionCode ?? null,
+          name: args.name ?? null,
+          text: args.text ?? '',
+          notes: args.notes ?? null,
+          blocks: args.blocks ?? [],
+          structureKind: args.structureKind ?? 'ENDURANCE',
+          plannedDurationSeconds: args.plannedDurationSeconds ?? null,
+          origin: args.origin ?? 'TRAININGLOADAI',
+          sourceProvider: args.sourceProvider ?? null,
+          status: 'PLANNED',
+          revision: 1,
+          updatedAt: new Date('2026-12-18T00:00:00Z'),
+          links: [],
+        };
+        locals.set(id, stored);
+        if (initializeMapping) {
+          const mapInput = initializeMapping(stored);
+          if (mapInput.id && mappings.has(mapInput.id)) {
+            Object.assign(mappings.get(mapInput.id)!, mapInput);
+          } else {
+            const m = { id: `map-${++mappingSeq}`, ...mapInput };
+            mappings.set(m.id, m);
+          }
+        }
+        return stored;
+      },
+    ),
+    updateImportedWorkout: jest.fn(
+      async (args: Row, persistMapping?: (stored: Row) => Row) => {
+        const current = locals.get(args.workoutId);
+        if (!current) throw new Error('Imported workout not found');
+        if (current.status !== 'PLANNED' || (current.links?.length ?? 0) > 0) {
+          throw new Error('PLAN_IMPORT_HISTORY_PROTECTED');
+        }
+        Object.assign(current, {
+          scheduledDate: args.scheduledDate,
+          sportType: args.sportType,
+          sportDefinitionCode: args.sportDefinitionCode ?? null,
+          name: args.name ?? null,
+          text: args.text ?? '',
+          notes: args.notes ?? null,
+          blocks: args.blocks ?? [],
+          structureKind: args.structureKind ?? 'ENDURANCE',
+          plannedDurationSeconds: args.plannedDurationSeconds ?? null,
+          sourceProvider: args.sourceProvider ?? current.sourceProvider,
+          revision: (current.revision ?? 1) + 1,
+        });
+        if (persistMapping) {
+          const mapInput = persistMapping(current);
+          const existing = [...mappings.values()].find(
+            (m) => m.externalSourceKey === mapInput.externalSourceKey,
+          );
+          if (existing) Object.assign(existing, mapInput);
+          else {
+            const m = { id: `map-${++mappingSeq}`, ...mapInput };
+            mappings.set(m.id, m);
+          }
+        }
+        return current;
+      },
+    ),
+    deleteSyncedWorkout: jest.fn(async (args: Row) => {
+      const current = locals.get(args.workoutId);
+      if (!current) return 'missing';
+      if (args.expectedOrigin && current.origin !== args.expectedOrigin) {
+        return 'protected';
+      }
+      if (
+        current.status === 'DONE' ||
+        current.status === 'SKIPPED' ||
+        (current.links?.length ?? 0) > 0
+      ) {
+        return 'protected';
+      }
+      locals.delete(args.workoutId);
+      return 'deleted';
+    }),
+    notifyWorkoutsCommitted: jest.fn(async () => undefined),
   };
 
   const client = {
@@ -130,6 +241,16 @@ function createFixture() {
     buildPlanBlocksFromWorkoutSteps: jest.fn((steps: unknown[]) => steps),
   };
 
+  const configService = options?.oauthClientId
+    ? {
+        get: (key: string) =>
+          key === 'intervalsIcu.oauth.clientID' ||
+          key === 'INTERVALS_ICU_OAUTH_CLIENT_ID'
+            ? options.oauthClientId
+            : undefined,
+      }
+    : undefined;
+
   const service = new IntervalsIcuPlanSyncService(
     prisma as never,
     client as never,
@@ -142,6 +263,11 @@ function createFixture() {
       run: (_id: string, work: () => Promise<unknown>) => work(),
       assertHeld: () => undefined,
     } as never,
+    undefined,
+    undefined,
+    undefined,
+    undefined,
+    configService as never,
   );
 
   return {
@@ -159,8 +285,11 @@ function createFixture() {
 }
 
 describe('IntervalsIcuPlanSyncService (upload-only dual-track)', () => {
-  it('forces syncPlannedWorkouts=false and skips calendar webhook imports completely', async () => {
-    const f = createFixture();
+  it('skips calendar webhook imports when syncPlannedWorkouts is disabled', async () => {
+    const f = createFixture({
+      syncPlannedWorkouts: false,
+      exportPlannedWorkouts: true,
+    });
     expect(f.service.getPlanSyncFlags(f.connection)).toEqual({
       syncPlannedWorkouts: false,
       exportPlannedWorkouts: true,
@@ -179,7 +308,7 @@ describe('IntervalsIcuPlanSyncService (upload-only dual-track)', () => {
       failed: 0,
       workoutDocPending: 0,
     });
-    expect(f.client.getEvent).not.toHaveBeenCalled();
+    expect(f.client.listEvents).not.toHaveBeenCalled();
   });
 
   it('pushes same-day multi-workouts with unique external_ids, NO-OPs with 0 HTTP when unchanged, and withdraws only deleted sibling', async () => {
@@ -784,5 +913,347 @@ describe('IntervalsIcuPlanSyncService (upload-only dual-track)', () => {
       connectionId: 'conn-1',
     });
     expect(unknown).toEqual({ outcome: 'unknown', externalEventId: null });
+  });
+});
+
+describe('IntervalsIcuPlanSyncService (inbound read-only [-7d, +7d])', () => {
+  it('computes strict [-7d, +7d] inbound sync window', () => {
+    expect(resolveInboundSyncWindow('UTC', '2026-12-18')).toEqual({
+      oldest: '2026-12-11',
+      newest: '2026-12-25',
+    });
+  });
+
+  it('enforces four-layer anti-loop filtering and imports external workouts as THIRD_PARTY with sourceProvider=intervals_icu', async () => {
+    const f = createFixture({
+      syncPlannedWorkouts: true,
+      exportPlannedWorkouts: true,
+      oauthClientId: '999888',
+    });
+    // Layer 3 existing LOCAL mapping
+    f.mappings.set('map-local-1', {
+      id: 'map-local-1',
+      userId: 'user-1',
+      provider: 'intervals_icu',
+      connectionId: 'conn-1',
+      externalAthleteId: 'i42',
+      planWorkoutId: 'w-local',
+      externalEventId: '3003',
+      externalUid: 'uid-local-3003',
+      origin: 'LOCAL',
+      syncState: 'SYNCED',
+    });
+
+    f.remotes.set('3001', {
+      id: 3001,
+      category: 'WORKOUT',
+      start_date_local: '2026-12-19T07:00:00',
+      external_id: externalIdForIntervalsWorkout('w-ours'),
+      type: 'Run',
+      name: 'Our Prefix Echo',
+    });
+    f.remotes.set('3002', {
+      id: 3002,
+      category: 'WORKOUT',
+      start_date_local: '2026-12-19T08:00:00',
+      oauth_client_id: '999888',
+      type: 'Run',
+      name: 'Our OAuth Client Echo',
+    });
+    f.remotes.set('3003', {
+      id: 3003,
+      uid: 'uid-local-3003',
+      category: 'WORKOUT',
+      start_date_local: '2026-12-19T09:00:00',
+      type: 'Run',
+      name: 'Our Local Mapping Echo',
+    });
+    f.remotes.set('3004', {
+      id: 3004,
+      category: 'WORKOUT',
+      start_date_local: '2026-12-20T07:00:00',
+      type: 'Ride',
+      name: 'Coach Sweetspot',
+      description: '2x20m @ 90% FTP',
+      moving_time: 3600,
+      workout_doc: {
+        steps: [
+          { text: 'Warmup', duration: 600, power: { start: 55, end: 65, units: '%ftp' } },
+          { text: 'Main', duration: 2400, power: { value: 90, units: '%ftp' } },
+          { text: 'Cooldown', duration: 600, power: { value: 55, units: '%ftp' } },
+        ],
+      },
+    });
+    f.remotes.set('3005', {
+      id: 3005,
+      category: 'WORKOUT',
+      start_date_local: '2026-12-21T07:00:00',
+      type: 'WeightTraining',
+      name: 'Gym Strength',
+      description: 'Deadlifts + Core',
+      moving_time: 2700,
+    });
+    f.remotes.set('3006', {
+      id: 3006,
+      category: 'WORKOUT',
+      start_date_local: '2027-01-15T07:00:00', // Outside +7d window!
+      type: 'Run',
+      name: 'Far Future Ignored',
+    });
+
+    const result = await f.service.syncInboundWindow({
+      userId: 'user-1',
+      connection: f.connection as never,
+      timezone: 'UTC',
+      anchorDate: '2026-12-18',
+      trigger: 'manual',
+    });
+
+    expect(result.enabled).toBe(true);
+    expect(result.window).toEqual({ oldest: '2026-12-11', newest: '2026-12-25' });
+    expect(result.import).toMatchObject({
+      discovered: 2,
+      created: 2,
+      skippedOwned: 3,
+      failed: 0,
+    });
+    expect(f.client.listEvents).toHaveBeenCalledWith(expect.anything(), {
+      oldest: '2026-12-11',
+      newest: '2026-12-25',
+      category: 'WORKOUT',
+      resolve: false,
+    });
+
+    const imported = [...f.locals.values()];
+    expect(imported).toHaveLength(2);
+    for (const w of imported) {
+      expect(w.origin).toBe('THIRD_PARTY');
+      expect(w.sourceProvider).toBe('intervals_icu');
+    }
+    expect(imported.find((w) => w.name === 'Coach Sweetspot')?.structureKind).toBe('ENDURANCE');
+    expect(imported.find((w) => w.name === 'Gym Strength')?.structureKind).toBe('FREEFORM');
+    expect(f.planSync.notifyWorkoutsCommitted).toHaveBeenCalledWith(
+      'user-1',
+      expect.any(Array),
+      'third_party_plan_import',
+    );
+  });
+
+  it('implements A1 tombstone: skips unchanged locally deleted workouts and resurrects when source edits content', async () => {
+    const f = createFixture({
+      syncPlannedWorkouts: true,
+      exportPlannedWorkouts: false,
+    });
+    f.remotes.set('4001', {
+      id: 4001,
+      category: 'WORKOUT',
+      start_date_local: '2026-12-20T07:00:00',
+      type: 'Run',
+      name: 'Threshold Run',
+      description: '30m @ Z4',
+      moving_time: 1800,
+    });
+
+    // Initial import
+    const first = await f.service.syncInboundWindow({
+      userId: 'user-1',
+      connection: f.connection as never,
+      timezone: 'UTC',
+      anchorDate: '2026-12-18',
+      trigger: 'initial',
+    });
+    expect(first.import).toMatchObject({ created: 1 });
+    const importedId = [...f.locals.keys()][0];
+    const remoteMap = [...f.mappings.values()].find((m) => m.externalEventId === '4001')!;
+
+    // User deletes THIRD_PARTY workout in-app -> markExternalMappings('LOCAL_DELETED') + onDelete: SetNull
+    f.locals.delete(importedId);
+    remoteMap.planWorkoutId = null;
+    remoteMap.syncState = 'LOCAL_DELETED';
+    remoteMap.localDeletedAt = new Date('2026-12-18T10:00:00Z');
+
+    // Next sync with identical remote content -> MUST skip (no resurrection)
+    const second = await f.service.syncInboundWindow({
+      userId: 'user-1',
+      connection: f.connection as never,
+      timezone: 'UTC',
+      anchorDate: '2026-12-18',
+      trigger: 'scheduled',
+    });
+    expect(second.import).toMatchObject({ created: 0, skippedDeleted: 1 });
+    expect(f.locals.size).toBe(0);
+
+    // Source platform modifies the workout title/description -> MUST resurrect and clear localDeletedAt
+    f.remotes.set('4001', {
+      ...f.remotes.get('4001')!,
+      name: 'Threshold Run (Updated)',
+      description: '40m @ Z4',
+      moving_time: 2400,
+    });
+    const third = await f.service.syncInboundWindow({
+      userId: 'user-1',
+      connection: f.connection as never,
+      timezone: 'UTC',
+      anchorDate: '2026-12-18',
+      trigger: 'manual',
+    });
+    expect(third.import).toMatchObject({ created: 1, skippedDeleted: 0 });
+    expect(f.locals.size).toBe(1);
+    expect([...f.locals.values()][0].name).toBe('Threshold Run (Updated)');
+    expect(remoteMap.syncState).toBe('SYNCED');
+    expect(remoteMap.localDeletedAt).toBeNull();
+  });
+
+  it('protects DONE/SKIPPED/activity-linked workouts from overwrite and remote deletion, while cleaning up uncompleted deleted workouts', async () => {
+    const f = createFixture({
+      syncPlannedWorkouts: true,
+      exportPlannedWorkouts: false,
+    });
+    f.remotes.set('5001', {
+      id: 5001,
+      category: 'WORKOUT',
+      start_date_local: '2026-12-17T07:00:00',
+      type: 'Run',
+      name: 'Completed Run',
+      moving_time: 1800,
+    });
+    f.remotes.set('5002', {
+      id: 5002,
+      category: 'WORKOUT',
+      start_date_local: '2026-12-20T07:00:00',
+      type: 'Run',
+      name: 'Upcoming Run',
+      moving_time: 1800,
+    });
+
+    await f.service.syncInboundWindow({
+      userId: 'user-1',
+      connection: f.connection as never,
+      timezone: 'UTC',
+      anchorDate: '2026-12-18',
+      trigger: 'initial',
+    });
+    const doneWorkout = [...f.locals.values()].find((w) => w.name === 'Completed Run')!;
+    doneWorkout.status = 'DONE';
+    const upcomingWorkout = [...f.locals.values()].find((w) => w.name === 'Upcoming Run')!;
+
+    // Both vanish on Intervals.icu
+    f.remotes.clear();
+    const afterDelete = await f.service.syncInboundWindow({
+      userId: 'user-1',
+      connection: f.connection as never,
+      timezone: 'UTC',
+      anchorDate: '2026-12-18',
+      trigger: 'manual',
+    });
+
+    expect(afterDelete.import).toMatchObject({ deleted: 1, protected: 1 });
+    expect(f.locals.has(doneWorkout.id)).toBe(true);
+    expect(f.locals.has(upcomingWorkout.id)).toBe(false);
+  });
+
+  it('handles CALENDAR_UPDATED webhook: processes deleted_events, skips our echoes, and pulls clamped [-7d, +7d] events', async () => {
+    jest.useFakeTimers().setSystemTime(new Date('2026-12-18T12:00:00Z'));
+    try {
+      const f = createFixture({
+        syncPlannedWorkouts: true,
+        exportPlannedWorkouts: true,
+        oauthClientId: '999888',
+      });
+      // Seed an existing REMOTE workout to be deleted by webhook
+      const toDelete = f.makeLocal('w-remote-del', {
+        origin: 'THIRD_PARTY',
+        sourceProvider: 'intervals_icu',
+        scheduledDate: new Date('2026-12-19T00:00:00Z'),
+      });
+      f.locals.set(toDelete.id, toDelete);
+      f.mappings.set('map-del', {
+        id: 'map-del',
+        userId: 'user-1',
+        provider: 'intervals_icu',
+        connectionId: 'conn-1',
+        externalAthleteId: 'i42',
+        planWorkoutId: toDelete.id,
+        externalEventId: '6001',
+        externalSourceKey: 'intervals-event:6001',
+        origin: 'REMOTE',
+        syncState: 'SYNCED',
+      });
+
+      // Remote calendar now has full workout_doc for event 6002
+      f.remotes.set('6002', {
+        id: 6002,
+        category: 'WORKOUT',
+        start_date_local: '2026-12-20T07:00:00',
+        type: 'Run',
+        name: 'Webhook Tempo',
+        moving_time: 2400,
+      });
+
+      const res = await f.service.handleCalendarWebhookEvent({
+        userId: 'user-1',
+        connection: f.connection as never,
+        calendarEvents: [
+          {
+            id: 6002,
+            category: 'WORKOUT',
+            start_date_local: '2026-12-20T07:00:00',
+          },
+          {
+            id: 6003,
+            category: 'WORKOUT',
+            external_id: externalIdForIntervalsWorkout('w-ours'),
+            start_date_local: '2026-12-21T07:00:00',
+          },
+          {
+            id: 6004,
+            category: 'WORKOUT',
+            start_date_local: '2027-02-01T07:00:00', // Outside [-7d, +7d]
+          },
+        ],
+        deletedEvents: [{ id: 6001 }],
+      });
+
+      expect(res).toEqual({
+        skipped: false,
+        imported: 1,
+        deleted: 1,
+        failed: 0,
+        workoutDocPending: 0,
+      });
+      expect(f.locals.has(toDelete.id)).toBe(false);
+      expect(f.client.listEvents).toHaveBeenCalledWith(expect.anything(), {
+        oldest: '2026-12-20',
+        newest: '2026-12-20',
+        category: 'WORKOUT',
+        resolve: false,
+      });
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  it('degrades gracefully on HTTP 403 without invalidating the connection', async () => {
+    const f = createFixture({
+      syncPlannedWorkouts: true,
+      exportPlannedWorkouts: false,
+    });
+    f.client.listEvents.mockRejectedValueOnce(
+      new IntervalsIcuApiError(403, 'Forbidden'),
+    );
+
+    const res = await f.service.syncInboundWindow({
+      userId: 'user-1',
+      connection: f.connection as never,
+      timezone: 'UTC',
+      anchorDate: '2026-12-18',
+      trigger: 'manual',
+    });
+
+    expect(res.import?.permissionMissing).toBe(true);
+    expect(f.connection.status).toBe('ACTIVE');
+    expect(f.connection.metadata.planSync.inboundPermissionError).toBe(
+      'CALENDAR_READ_REQUIRED',
+    );
   });
 });

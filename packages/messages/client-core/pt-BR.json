@@ -1520,8 +1520,8 @@
       "syncSportSettingsHelp": "Sync athlete profile, power zones, heart-rate zones, and related sport settings from Intervals.icu to Trainingload.ai.",
       "exportSportSettings": "Upload athlete profile and zones",
       "exportSportSettingsHelp": "Sync athlete profile, power zones, heart-rate zones, and related sport settings from Trainingload.ai to Intervals.icu.",
-      "syncPlannedWorkouts": "Sync planned workouts",
-      "syncPlannedWorkoutsHelp": "Sync planned workouts from Intervals.icu to Trainingload.ai.",
+      "syncPlannedWorkouts": "Sincronizar treinos planejados (somente leitura)",
+      "syncPlannedWorkoutsHelp": "Importa como somente leitura os treinos planejados dos últimos 7 dias e próximos 7 dias do Intervals.icu para o TrainingLoad.ai.",
       "exportPlannedWorkouts": "Upload planned workouts",
       "exportPlannedWorkoutsHelp": "Sync planned workouts from Trainingload.ai to Intervals.icu.",
       "connectWithApiKey": "Salvar chave de API",
@@ -1557,7 +1557,10 @@
         "PARTIAL_FAILED": "Falha parcial",
         "FAILED": "Falhou",
         "CANCELLED": "Cancelada"
-      }
+      },
+      "syncPlannedWorkoutsNow": "Sincronizar treinos agora",
+      "syncPlannedWorkoutsSuccess": "Treinos planejados sincronizados",
+      "inboundPermissionMissingHint": "Reautorize o Intervals.icu para conceder permissão de leitura do calendário e sincronizar os treinos planejados."
     }
   },
   "UserProfile": {
@@ -3813,7 +3816,10 @@
       "externalAi": "IA externa",
       "thirdParty": "Terceiros",
       "externalAiReadOnlyHint": "Criado por IA externa · Apenas visualizar e excluir no Trainingload.ai",
-      "thirdPartyReadOnlyHint": "Sincronizado de plataforma externa · Apenas visualizar e excluir no Trainingload.ai"
+      "thirdPartyReadOnlyHint": "Sincronizado de plataforma externa · Apenas visualizar e excluir no Trainingload.ai",
+      "thirdPartyReadOnlyFromProvider": "Sincronizado do {provider} · Apenas visualização e exclusão no TrainingLoad.ai",
+      "thirdPartyDeleteDescription": "Remove o treino apenas do seu calendário no TrainingLoad.ai e não o exclui no {provider}. Ele não será sincronizado novamente a menos que seja modificado no {provider}.",
+      "thirdPartyDeleteDescriptionGeneric": "Remove o treino apenas do seu calendário no TrainingLoad.ai e não o exclui na plataforma de origem. Ele não será sincronizado novamente a menos que seja modificado na plataforma de origem."
     }
   },
   "NewUserDialog": {

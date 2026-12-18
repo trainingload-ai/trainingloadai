@@ -14,6 +14,7 @@ import {
   useDisconnectIntervalsIcu,
   useIntervalsIcuStatus,
   useStartIntervalsIcuOAuth,
+  useSyncIntervalsIcuPlannedWorkouts,
   useUpdateIntervalsIcuSettings,
 } from "@/api/intervals-icu";
 import { Input } from "@/components/ui/input";
@@ -94,6 +95,7 @@ export function IntervalsIcuConnectionDialog({
   const connectIntervalsIcu = useConnectIntervalsIcu();
   const startIntervalsIcuOAuth = useStartIntervalsIcuOAuth();
   const updateIntervalsIcuSettings = useUpdateIntervalsIcuSettings();
+  const syncIntervalsIcuPlannedWorkouts = useSyncIntervalsIcuPlannedWorkouts();
   const disconnectIntervalsIcu = useDisconnectIntervalsIcu();
 
   const [authMode, setAuthMode] = useState<IntervalsIcuAuthMode>(
@@ -102,6 +104,7 @@ export function IntervalsIcuConnectionDialog({
   const [apiKey, setApiKey] = useState("");
   const [immediateSync, setImmediateSync] = useState(true);
   const [syncScheduledActivities, setSyncScheduledActivities] = useState(true);
+  const [syncPlannedWorkouts, setSyncPlannedWorkouts] = useState(false);
   const [syncWellness, setSyncWellness] = useState(false);
   const [exportPlannedWorkouts, setExportPlannedWorkouts] = useState(false);
   const [syncSportSettings, setSyncSportSettings] = useState(false);
@@ -141,6 +144,9 @@ export function IntervalsIcuConnectionDialog({
     setImmediateSync(!connected);
     const settings = thirdPartySettingsFromStatus("intervals_icu", status);
     setSyncScheduledActivities(settings.importActivitiesAutomatically);
+    setSyncPlannedWorkouts(
+      intervalsIcuPlannedWorkoutSyncEnabled && settings.importPlannedWorkouts,
+    );
     setSyncWellness(settings.importWellness);
     setExportPlannedWorkouts(
       intervalsIcuPlannedWorkoutSyncEnabled && settings.exportPlannedWorkouts,
@@ -152,6 +158,7 @@ export function IntervalsIcuConnectionDialog({
     open,
     status.settings,
     status.authType,
+    status.syncPlannedWorkouts,
     status.exportPlannedWorkouts,
     status.syncScheduledActivities,
     status.syncSportSettings,
@@ -197,7 +204,8 @@ export function IntervalsIcuConnectionDialog({
 
   const buildSettingsPayload = () => ({
     syncScheduledActivities,
-    syncPlannedWorkouts: false,
+    syncPlannedWorkouts:
+      intervalsIcuPlannedWorkoutSyncEnabled && syncPlannedWorkouts,
     syncWellness,
     exportActivities: false,
     syncSportSettings,
@@ -256,11 +264,28 @@ export function IntervalsIcuConnectionDialog({
     try {
       setBusyAction("settings");
       await updateIntervalsIcuSettings.mutateAsync(buildSettingsPayload());
+      queryClient.invalidateQueries({ queryKey: ["scheduled-workouts"] });
+      queryClient.invalidateQueries({ queryKey: queryKeys.plans.active() });
+      queryClient.invalidateQueries({ queryKey: queryKeys.root.planDetail });
+      queryClient.invalidateQueries({ queryKey: queryKeys.root.home });
       closeDialog();
       toast.success(t("intervalsIcu.settingsSaved"));
     } catch (error) {
       console.error("保存 Intervals.icu 设置失败：", error);
       toast.error(error instanceof Error ? error.message : t("connectError"));
+    } finally {
+      setBusyAction(null);
+    }
+  };
+
+  const handleSyncPlannedWorkoutsNow = async () => {
+    try {
+      setBusyAction("plan-sync");
+      await syncIntervalsIcuPlannedWorkouts.mutateAsync({});
+      toast.success(t("intervalsIcu.syncPlannedWorkoutsSuccess"));
+    } catch (error) {
+      console.error("Failed to sync Intervals.icu planned workouts:", error);
+      toast.error(error instanceof Error ? error.message : t("syncError"));
     } finally {
       setBusyAction(null);
     }
@@ -451,6 +476,15 @@ export function IntervalsIcuConnectionDialog({
                     })}
                   </div>
                 ) : null}
+                {status.plannedWorkoutSync?.inboundPermissionMissing &&
+                syncPlannedWorkouts ? (
+                  <div
+                    role="note"
+                    className="mt-2 break-words text-caption text-warning"
+                  >
+                    {t("intervalsIcu.inboundPermissionMissingHint")}
+                  </div>
+                ) : null}
                 {status.lastError ? (
                   <div className="mt-2 break-words text-destructive">
                     {t("syncError")}
@@ -532,6 +566,14 @@ export function IntervalsIcuConnectionDialog({
                   disabled: busy,
                 },
                 {
+                  id: "import-planned-workouts",
+                  label: t("intervalsIcu.syncPlannedWorkouts"),
+                  description: t("intervalsIcu.syncPlannedWorkoutsHelp"),
+                  checked: syncPlannedWorkouts,
+                  onCheckedChange: setSyncPlannedWorkouts,
+                  disabled: !intervalsIcuPlannedWorkoutSyncEnabled || busy,
+                },
+                {
                   id: "export-planned-workouts",
                   label: t("intervalsIcu.exportPlannedWorkouts"),
                   description: t("intervalsIcu.exportPlannedWorkoutsHelp"),
@@ -576,6 +618,24 @@ export function IntervalsIcuConnectionDialog({
             </Button>
             {viewingCurrentAuthMode ? (
               <>
+                {showSettingsAction &&
+                (status.syncPlannedWorkouts || status.exportPlannedWorkouts) ? (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="dialog-action"
+                    className={cn(
+                      adaptiveDialogFooterActionButtonClassName,
+                      "whitespace-normal text-center leading-tight",
+                    )}
+                    onClick={handleSyncPlannedWorkoutsNow}
+                    disabled={busy}
+                  >
+                    {busyAction === "plan-sync"
+                      ? t("intervalsIcu.syncing")
+                      : t("intervalsIcu.syncPlannedWorkoutsNow")}
+                  </Button>
+                ) : null}
                 {showSettingsAction ? (
                   <Button
                     type="button"

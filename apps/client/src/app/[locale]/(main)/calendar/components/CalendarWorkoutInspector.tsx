@@ -48,6 +48,10 @@ import { formatLoadWithUnit } from "@/lib/metric-display";
 import { cn } from "@/lib/utils";
 import { usePcViewport } from "@/hooks/use-mobile";
 import { calendarToday, isReadOnlyWorkoutOrigin } from "./calendar-move-model";
+import {
+  getThirdPartyProviderDisplayName,
+  ThirdPartyProviderLogo,
+} from "@/components/icons/third-party-provider-logo";
 import { CalendarWorkoutComparison } from "./CalendarWorkoutComparison";
 import { CalendarWorkoutExternalSyncIcons } from "./CalendarWorkoutExternalSyncIcons";
 import {
@@ -252,6 +256,18 @@ export function CalendarWorkoutInspector({
       (resolvedWorkout.calendarTodayYmd ?? calendarToday()),
   );
   const isReadOnlyOrigin = isReadOnlyWorkoutOrigin(resolvedWorkout);
+  const thirdPartyProviderName =
+    resolvedWorkout.origin === "THIRD_PARTY"
+      ? getThirdPartyProviderDisplayName(resolvedWorkout.sourceProvider)
+      : null;
+  const deleteConfirmDescription =
+    resolvedWorkout.origin === "THIRD_PARTY"
+      ? thirdPartyProviderName
+        ? t("workoutOrigin.thirdPartyDeleteDescription", {
+            provider: thirdPartyProviderName,
+          })
+        : t("workoutOrigin.thirdPartyDeleteDescriptionGeneric")
+      : tActions("deleteWorkoutDescription");
   const canDelete =
     canDeleteOverride !== undefined
       ? canDeleteOverride
@@ -505,11 +521,24 @@ export function CalendarWorkoutInspector({
                   {isReadOnlyOrigin ? (
                     <span
                       data-workout-origin={resolvedWorkout.origin}
-                      className="inline-flex shrink-0 items-center rounded-badge bg-muted px-2 py-0 text-caption font-medium text-muted-foreground"
+                      data-workout-source-provider={
+                        resolvedWorkout.sourceProvider ?? undefined
+                      }
+                      className="inline-flex shrink-0 items-center gap-1 rounded-badge bg-muted px-2 py-0 text-caption font-medium text-muted-foreground"
                     >
-                      {resolvedWorkout.origin === "EXTERNAL_AI"
-                        ? t("workoutOrigin.externalAi")
-                        : t("workoutOrigin.thirdParty")}
+                      {resolvedWorkout.origin === "THIRD_PARTY" &&
+                      resolvedWorkout.sourceProvider ? (
+                        <ThirdPartyProviderLogo
+                          provider={resolvedWorkout.sourceProvider}
+                          size="xs"
+                        />
+                      ) : null}
+                      <span>
+                        {resolvedWorkout.origin === "EXTERNAL_AI"
+                          ? t("workoutOrigin.externalAi")
+                          : (thirdPartyProviderName ??
+                            t("workoutOrigin.thirdParty"))}
+                      </span>
                     </span>
                   ) : null}
                   {fetchPublishedDetails ? (
@@ -528,7 +557,11 @@ export function CalendarWorkoutInspector({
             >
               {resolvedWorkout.origin === "EXTERNAL_AI"
                 ? t("workoutOrigin.externalAiReadOnlyHint")
-                : t("workoutOrigin.thirdPartyReadOnlyHint")}
+                : thirdPartyProviderName
+                  ? t("workoutOrigin.thirdPartyReadOnlyFromProvider", {
+                      provider: thirdPartyProviderName,
+                    })
+                  : t("workoutOrigin.thirdPartyReadOnlyHint")}
             </div>
           ) : null}
 
@@ -916,7 +949,7 @@ export function CalendarWorkoutInspector({
           open={deleteOpen}
           onOpenChange={changeDeleteOpen}
           title={tActions("confirmDelete.title")}
-          description={tActions("deleteWorkoutDescription")}
+          description={deleteConfirmDescription}
           cancelLabel={tActions("confirmDelete.cancel")}
           confirmLabel={tActions(
             commands.pending ? "actionPending" : "actionDelete",

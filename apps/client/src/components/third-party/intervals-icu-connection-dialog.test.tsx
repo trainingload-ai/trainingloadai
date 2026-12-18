@@ -19,6 +19,7 @@ const fixtures = vi.hoisted(() => ({
   status: { connected: true, authType: "oauth" } as Record<string, unknown>,
   connect: vi.fn(),
   disconnect: vi.fn(),
+  syncPlannedWorkouts: vi.fn(),
   openChange: vi.fn(),
 }));
 vi.mock("next/navigation", () => ({ useParams: () => ({ locale: "en" }) }));
@@ -32,6 +33,9 @@ vi.mock("@/api/intervals-icu", () => ({
   useDisconnectIntervalsIcu: () => ({ mutateAsync: fixtures.disconnect }),
   useStartIntervalsIcuOAuth: () => ({ mutateAsync: vi.fn() }),
   useUpdateIntervalsIcuSettings: () => ({ mutateAsync: vi.fn() }),
+  useSyncIntervalsIcuPlannedWorkouts: () => ({
+    mutateAsync: fixtures.syncPlannedWorkouts,
+  }),
 }));
 
 function mount({ keepMounted = false } = {}) {
@@ -248,14 +252,16 @@ it("separates a connected account from a failed activity import", () => {
   expect(screen.getByText("Connected", { exact: true })).toBeVisible();
 });
 
-it("hides inbound planned-workout import and outbound activity relay while keeping planned-workout upload", async () => {
+it("shows independent inbound and outbound planned-workout toggles while keeping outbound activity relay hidden", async () => {
   fixtures.status = {
     connected: true,
     authType: "oauth",
+    syncPlannedWorkouts: true,
+    exportPlannedWorkouts: true,
     settings: {
       importActivitiesAutomatically: true,
       exportActivitiesAutomatically: false,
-      importPlannedWorkouts: false,
+      importPlannedWorkouts: true,
       exportPlannedWorkouts: true,
       importWellness: false,
       importAthleteProfile: false,
@@ -263,12 +269,17 @@ it("hides inbound planned-workout import and outbound activity relay while keepi
   };
   mount();
   expect(
-    screen.queryByText(messages.ThirdPartyConnections.intervalsIcu.syncPlannedWorkouts),
-  ).not.toBeInTheDocument();
+    screen.getByText(messages.ThirdPartyConnections.intervalsIcu.syncPlannedWorkouts),
+  ).toBeVisible();
   expect(
     screen.queryByText(messages.ThirdPartyConnections.intervalsIcu.exportActivities),
   ).not.toBeInTheDocument();
   expect(
     screen.getByText(messages.ThirdPartyConnections.intervalsIcu.exportPlannedWorkouts),
+  ).toBeVisible();
+  expect(
+    screen.getByRole("button", {
+      name: messages.ThirdPartyConnections.intervalsIcu.syncPlannedWorkoutsNow,
+    }),
   ).toBeVisible();
 });
