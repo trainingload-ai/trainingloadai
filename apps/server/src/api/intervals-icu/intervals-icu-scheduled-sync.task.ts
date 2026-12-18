@@ -82,6 +82,7 @@ export class IntervalsIcuScheduledSyncTask implements ThirdPartyScheduledTask {
           AND (
             c.sync_scheduled_activities = TRUE
             OR c.sync_wellness = TRUE
+            OR LOWER(COALESCE(c.metadata->'planSync'->>'syncPlannedWorkouts', 'false')) = 'true'
           )
           AND COALESCE(c.credential_ciphertext, '') <> ''
           AND EXTRACT(

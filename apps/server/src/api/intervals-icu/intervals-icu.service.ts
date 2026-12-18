@@ -671,8 +671,8 @@ export class IntervalsIcuService {
       dto.syncScheduledActivities ??
       existingConnection?.syncScheduledActivities ??
       true;
-    // Intervals.icu planned workout sync is strictly upload-only to protect the single primary plan.
-    const syncPlannedWorkouts = false;
+    const syncPlannedWorkouts =
+      dto.syncPlannedWorkouts ?? existingPlanSync.syncPlannedWorkouts ?? false;
     const exportPlannedWorkouts =
       dto.exportPlannedWorkouts ??
       existingPlanSync.exportPlannedWorkouts ??
@@ -707,6 +707,8 @@ export class IntervalsIcuService {
         ...existingPlanSync,
         syncPlannedWorkouts,
         exportPlannedWorkouts,
+        inboundPermissionError: null,
+        lastInboundError: null,
       },
     };
     const canonical = canonicalSettingsUpdateData({
@@ -781,9 +783,11 @@ export class IntervalsIcuService {
         );
       });
     }
-    // 如果需要同步计划课，确保同步状态行并排队首同步
+    // Ensure outbound sync state row if export is enabled, and run initial plan sync if either direction is enabled.
     if (exportPlannedWorkouts) {
       await this.ensurePlanSyncState(connection.id, userId, true);
+    }
+    if (syncPlannedWorkouts || exportPlannedWorkouts) {
       await this.intervalsIcuPlanSync
         .syncConnectionWeek({
           userId,
@@ -794,7 +798,7 @@ export class IntervalsIcuService {
         })
         .catch((error) => {
           this.logger.warn(
-            `[Intervals.icu][OAuth] 首次计划课同步启动失败：${
+            `[Intervals.icu][OAuth] initial planned workout sync failed: ${
               error instanceof Error ? error.message : String(error)
             }`,
           );
@@ -832,8 +836,8 @@ export class IntervalsIcuService {
       dto.syncScheduledActivities ??
       existingConnection?.syncScheduledActivities ??
       true;
-    // Intervals.icu planned workout sync is strictly upload-only to protect the single primary plan.
-    const syncPlannedWorkouts = false;
+    const syncPlannedWorkouts =
+      dto.syncPlannedWorkouts ?? existingPlanSync.syncPlannedWorkouts ?? false;
     const syncWellness =
       dto.syncWellness ?? existingConnection?.syncWellness ?? false;
     // Completed activities are strictly inbound-only (no outbound activity relay).
@@ -904,6 +908,12 @@ export class IntervalsIcuService {
         ...existingPlanSync,
         syncPlannedWorkouts,
         exportPlannedWorkouts,
+        ...(apiKey
+          ? {
+              inboundPermissionError: null,
+              lastInboundError: null,
+            }
+          : {}),
       },
     };
     const canonical = canonicalSettingsUpdateData({
@@ -986,8 +996,9 @@ export class IntervalsIcuService {
     let plannedWorkoutSync: Record<string, unknown> | null = null;
     if (exportPlannedWorkouts) {
       await this.ensurePlanSyncState(connection.id, userId, Boolean(apiKey));
+    }
+    if (syncPlannedWorkouts || exportPlannedWorkouts) {
       try {
-        // 连接时只做计划课的当前窗口上行同步；历史完成活动仍走 initial activity sync。
         plannedWorkoutSync = await this.intervalsIcuPlanSync.syncConnectionWeek(
           {
             userId,
@@ -999,7 +1010,9 @@ export class IntervalsIcuService {
         );
       } catch (error) {
         const message = error instanceof Error ? error.message : String(error);
-        this.logger.warn(`[Intervals.icu] 连接后同步计划课失败：${message}`);
+        this.logger.warn(
+          `[Intervals.icu] initial planned workout sync failed: ${message}`,
+        );
         plannedWorkoutSync = {
           enabled: true,
           error: message,
@@ -1039,15 +1052,16 @@ export class IntervalsIcuService {
       throw thirdPartyError(THIRD_PARTY_ERRORS.INTERVALS_ICU.NOT_CONNECTED);
     }
 
-    // 已授权后的设置保存不要求重新 OAuth 或再次提交 API Key。
-    // Canonical settings 写入 metadata.integration，并镜像旧列供滚动升级兼容。
+    const wasInboundEnabled =
+      intervalsIcuPlanSyncOf(connection).syncPlannedWorkouts === true;
+
+    // Preserve credentials when saving settings; canonical settings live in metadata.integration.
     const canonical = canonicalSettingsUpdateData({
       provider: ThirdPartyProvider.intervals_icu,
       connection,
       patch: {
         ...legacySettingsPatch(dto as Record<string, unknown>),
         exportActivitiesAutomatically: false,
-        importPlannedWorkouts: false,
         exportWellness: false,
       },
     });
@@ -1059,6 +1073,27 @@ export class IntervalsIcuService {
 
     if (canonical.settings.exportPlannedWorkouts) {
       await this.ensurePlanSyncState(connection.id, userId, false);
+    }
+
+    if (canonical.settings.importPlannedWorkouts && !wasInboundEnabled) {
+      await this.intervalsIcuPlanSync
+        .syncInboundWindow({
+          userId,
+          connection: updated,
+          trigger: 'initial',
+        })
+        .catch((error) => {
+          this.logger.warn(
+            `[Intervals.icu] initial inbound planned workout pull failed: ${
+              error instanceof Error ? error.message : String(error)
+            }`,
+          );
+        });
+      const refreshed = await this.providerConnections
+        .model()
+        .findUnique({ where: { id: connection.id } })
+        .catch(() => null);
+      return this.toConnectionStatus(refreshed ?? updated);
     }
 
     return this.toConnectionStatus(updated);
@@ -1310,14 +1345,15 @@ export class IntervalsIcuService {
       newest: dto?.newest,
       reason: 'manual',
     });
-    const plannedWorkouts = flags.exportPlannedWorkouts
-      ? await this.intervalsIcuPlanSync.syncConnectionWeek({
-          userId,
-          connection,
-          weekStart: dto?.plannedWorkoutWeekStart,
-          trigger: 'manual',
-        })
-      : null;
+    const plannedWorkouts =
+      flags.syncPlannedWorkouts || flags.exportPlannedWorkouts
+        ? await this.intervalsIcuPlanSync.syncConnectionWeek({
+            userId,
+            connection,
+            weekStart: dto?.plannedWorkoutWeekStart,
+            trigger: 'manual',
+          })
+        : null;
     const wellness =
       connection.syncWellness === true
         ? await this.syncWellnessForConnection({
@@ -1335,9 +1371,44 @@ export class IntervalsIcuService {
     };
   }
 
+  /** Manually syncs planned workouts only (inbound [-7d, +7d] and/or outbound 7d when enabled). */
+  async syncPlannedWorkoutsNow(userId: string, dto?: SyncIntervalsIcuDto) {
+    const connection = await this.providerConnections.model().findUnique({
+      where: {
+        userId_provider_region: {
+          userId,
+          provider: ThirdPartyProvider.intervals_icu,
+          region: '',
+        },
+      },
+    });
+    if (!connection || connection.status !== 'ACTIVE') {
+      throw thirdPartyError(THIRD_PARTY_ERRORS.INTERVALS_ICU.NOT_CONNECTED);
+    }
+    if (!connection.credentialCiphertext) {
+      throw thirdPartyError(
+        THIRD_PARTY_ERRORS.INTERVALS_ICU.CREDENTIAL_MISSING,
+      );
+    }
+    const plannedWorkouts = await this.intervalsIcuPlanSync.syncConnectionWeek({
+      userId,
+      connection,
+      weekStart: dto?.plannedWorkoutWeekStart,
+      trigger: 'manual',
+    });
+    const refreshed = await this.providerConnections
+      .model()
+      .findUnique({ where: { id: connection.id } })
+      .catch(() => null);
+    return {
+      plannedWorkouts,
+      status: this.toConnectionStatus(refreshed ?? connection),
+    };
+  }
+
   /**
    * 定时/内部触发的连接同步：活动窗口为用户本地「昨天」；
-   * 本方法不处理计划课（计划滚动另有任务）。
+   * 若开启入站计划课表同步，同步执行 [-7d, +7d] 每日补偿拉取。
    */
   async syncConnectionLatest(args: {
     connection: IntervalsIcuSyncConnection;
@@ -1345,7 +1416,6 @@ export class IntervalsIcuService {
     newest?: string;
     timezone?: string;
   }) {
-    // 此入口只同步活动/健康数据；计划滚动由共享调度策略下的另一 task 负责。
     const activityResult =
       args.connection.syncScheduledActivities === false
         ? null
@@ -1356,7 +1426,24 @@ export class IntervalsIcuService {
             reason: args.reason,
             timezone: args.timezone,
           });
-    const plannedWorkouts = null;
+    const flags = this.intervalsIcuPlanSync.getPlanSyncFlags(args.connection);
+    const plannedWorkouts = flags.syncPlannedWorkouts
+      ? await this.intervalsIcuPlanSync
+          .syncInboundWindow({
+            userId: args.connection.userId,
+            connection: args.connection,
+            timezone: args.timezone,
+            trigger: 'scheduled',
+          })
+          .catch((error) => {
+            this.logger.warn(
+              `[Intervals.icu][scheduled] inbound planned workout sync failed connection=${args.connection.id}: ${
+                error instanceof Error ? error.message : String(error)
+              }`,
+            );
+            return null;
+          })
+      : null;
     const wellness =
       args.connection.syncWellness === true
         ? await this.syncWellnessForConnection({
@@ -1588,11 +1675,23 @@ export class IntervalsIcuService {
     const planSync = intervalsIcuPlanSyncOf(metadata);
     const oauth = metadata.oauth ?? {};
 
+    const authType = intervalsIcuAuthTypeFromConnection(connection);
+    const grantedScopes = parseScopeList(oauth.grantedScopes ?? oauth.scope);
+    const hasCalendarScope =
+      authType !== 'oauth' ||
+      grantedScopes.length === 0 ||
+      grantedScopes.some((scope) => {
+        const upper = scope.toUpperCase();
+        return upper === 'CALENDAR:READ' || upper === 'CALENDAR:WRITE';
+      });
+    const inboundPermissionMissing =
+      Boolean(planSync.inboundPermissionError) || !hasCalendarScope;
+
     return {
       ...canonicalConnectionStatus('intervals_icu', connection, {
         settings: {
           exportActivitiesAutomatically: false,
-          importPlannedWorkouts: false,
+          importPlannedWorkouts: Boolean(planSync.syncPlannedWorkouts),
           exportPlannedWorkouts: Boolean(planSync.exportPlannedWorkouts),
         },
       }),
@@ -1602,12 +1701,12 @@ export class IntervalsIcuService {
       status: connection.status,
       externalAthleteId: connection.externalAthleteId,
       credentialLast4: connection.credentialLast4,
-      authType: intervalsIcuAuthTypeFromConnection(connection),
-      grantedScopes: parseScopeList(oauth.grantedScopes ?? oauth.scope),
+      authType,
+      grantedScopes,
       oauthAthleteName: cleanString(oauth.athlete?.name) ?? null,
       syncActivities: connection.syncActivities,
       syncScheduledActivities: connection.syncScheduledActivities,
-      syncPlannedWorkouts: false,
+      syncPlannedWorkouts: Boolean(planSync.syncPlannedWorkouts),
       syncWellness: connection.syncWellness,
       exportActivities: false,
       exportPlannedWorkouts: Boolean(planSync.exportPlannedWorkouts),
@@ -1620,6 +1719,12 @@ export class IntervalsIcuService {
         lastWindow: planSync.lastWindow ?? null,
         lastResult: planSync.lastResult ?? null,
         lastError: publicThirdPartySyncError(planSync.lastError),
+        lastInboundStartedAt: planSync.lastInboundStartedAt ?? null,
+        lastInboundCompletedAt: planSync.lastInboundCompletedAt ?? null,
+        lastInboundWindow: planSync.lastInboundWindow ?? null,
+        lastInboundResult: planSync.lastInboundResult ?? null,
+        lastInboundError: publicThirdPartySyncError(planSync.lastInboundError),
+        inboundPermissionMissing,
       },
       lastSyncStartedAt: connection.lastSyncStartedAt,
       lastSyncCompletedAt: connection.lastSyncCompletedAt,

@@ -1520,8 +1520,8 @@
       "syncSportSettingsHelp": "Sync athlete profile, power zones, heart-rate zones, and related sport settings from Intervals.icu to Trainingload.ai.",
       "exportSportSettings": "Upload athlete profile and zones",
       "exportSportSettingsHelp": "Sync athlete profile, power zones, heart-rate zones, and related sport settings from Trainingload.ai to Intervals.icu.",
-      "syncPlannedWorkouts": "Sync planned workouts",
-      "syncPlannedWorkoutsHelp": "Sync planned workouts from Intervals.icu to Trainingload.ai.",
+      "syncPlannedWorkouts": "Sincronizar entrenamientos planificados (solo lectura)",
+      "syncPlannedWorkoutsHelp": "Importa como solo lectura los entrenamientos planificados de los últimos 7 días y próximos 7 días desde Intervals.icu a Trainingload.ai.",
       "exportPlannedWorkouts": "Upload planned workouts",
       "exportPlannedWorkoutsHelp": "Sync planned workouts from Trainingload.ai to Intervals.icu.",
       "connectWithApiKey": "Guardar clave API",
@@ -1557,7 +1557,11 @@
         "PARTIAL_FAILED": "Parcialmente fallida",
         "FAILED": "Fallida",
         "CANCELLED": "Cancelada"
-      }
+      },
+      "syncPlannedWorkoutsNow": "Sincronizar entrenamientos ahora",
+      "syncPlannedWorkoutsSuccess": "Entrenamientos planificados sincronizados",
+      "inboundPermissionMissingHint": "Vuelve a autorizar Intervals.icu para conceder permiso de lectura del calendario y sincronizar los entrenamientos planificados.",
+      "syncPlannedWorkoutsPartialFailure": "Algunos entrenamientos planificados no pudieron sincronizarse. Inténtalo de nuevo más tarde."
     }
   },
   "UserProfile": {
@@ -3813,7 +3817,10 @@
       "externalAi": "IA externa",
       "thirdParty": "Terceros",
       "externalAiReadOnlyHint": "Creado por IA externa · Solo ver y eliminar en Trainingload.ai",
-      "thirdPartyReadOnlyHint": "Sincronizado desde una plataforma externa · Solo ver y eliminar en Trainingload.ai"
+      "thirdPartyReadOnlyHint": "Sincronizado desde una plataforma externa · Solo ver y eliminar en Trainingload.ai",
+      "thirdPartyReadOnlyFromProvider": "Sincronizado desde {provider} · Solo ver y eliminar en Trainingload.ai",
+      "thirdPartyDeleteDescription": "Solo elimina el entrenamiento de tu calendario de Trainingload.ai y no lo borra en {provider}. No volverá a sincronizarse a menos que se modifique en {provider}.",
+      "thirdPartyDeleteDescriptionGeneric": "Solo elimina el entrenamiento de tu calendario de Trainingload.ai y no lo borra en la plataforma de origen. No volverá a sincronizarse a menos que se modifique en la plataforma de origen."
     }
   },
   "NewUserDialog": {
@@ -5243,7 +5250,10 @@
       "speedSwim": "Ritmo (Natación)",
       "weekSpeedRun": "Ritmo semanal (Carrera)",
       "weekSpeedCycling": "Velocidad semanal (Ciclismo)",
-      "weekSpeedSwim": "Ritmo semanal (Natación)"
+      "weekSpeedSwim": "Ritmo semanal (Natación)",
+      "bestDistance": "Mejor distancia",
+      "bestDistanceRun": "Mejor distancia (Carrera)",
+      "bestDistanceSwim": "Mejor distancia (Natación)"
     },
     "workbenchUnits": {
       "sessions": "sesiones",
@@ -5279,7 +5289,61 @@
       "hr": "FC",
       "peakHr": "FC pico",
       "wkg": "W/kg",
-      "levelDistribution": "Nivel"
+      "levelDistribution": "Nivel",
+      "rangeAll": "Todo",
+      "comparePb": "vs PB",
+      "allTimeBest": "Mejor histórico",
+      "vsPbDelta": "vs PB",
+      "referenceTiers": "9 niveles",
+      "hideReferenceTiers": "Ocultar",
+      "maleStandard": "Est. masculino",
+      "femaleStandard": "Est. femenino",
+      "defaultMaleStandardNote": "Sin género · referencia masculina",
+      "missingWeightHint": "Añade tu peso para desbloquear niveles W/kg",
+      "goToAccount": "Ajustes",
+      "riderTypes": {
+        "allRounder": "Todoterreno",
+        "sprinter": "Esprínter",
+        "anaerobic": "Anaeróbico",
+        "climber": "Escalador (VO₂max)",
+        "timeTrialist": "Contrarrelojista"
+      },
+      "halfMarathonShort": "Media",
+      "viewAll": "Todo",
+      "noPrRecords": "Sin récords personales aún",
+      "zoneIntensityLow": "Baja",
+      "zoneIntensityMid": "Moderada",
+      "zoneIntensityHigh": "Alta",
+      "zonePolarizationLabel": "Polarización de intensidad",
+      "noZonesConfigured": "Sin zonas configuradas",
+      "configureZonesInSettings": "Configurar en ajustes →",
+      "zoneColumn": "Zona",
+      "zoneDistributionColumn": "Distribución",
+      "zoneTimeColumn": "Tiempo",
+      "zoneRangeColumn": "Rango",
+      "viewChart": "Gráfico",
+      "viewTable": "Tabla",
+      "currentMeasured": "Actual",
+      "marathonShort": "Maratón",
+      "prFasterDelta": "↑ -{delta}",
+      "prSlowerDelta": "↓ +{delta}",
+      "badgeExplanationAria": "Ver explicación del nivel de potencia y tipo de ciclista",
+      "badgeExplanationSubtitle": "Según tus 4 dimensiones recientes de relación peso-potencia",
+      "badgeBasisTitle": "Base de la evaluación",
+      "badgeBasisBalanced": "Tus 4 valores de W/kg están equilibrados en torno al nivel «{overallTier}». {strongDim} ({strongWkg} W/kg) sobresale ligeramente y {weakDim} ({weakWkg} W/kg) queda algo más abajo, sin gran diferencia.",
+      "badgeBasisSpecialized": "Al promediar tus 4 dimensiones de W/kg alcanzas el nivel «{overallTier}». Destaca {strongDim} ({strongWkg} W/kg) frente a {weakDim} ({weakWkg} W/kg), lo que define un perfil de {riderType}.",
+      "badgeBasisPartial": "Con tus datos actuales de W/kg tu nivel general es «{overallTier}». Registra esfuerzos en más duraciones para identificar tu tipo de ciclista.",
+      "badgeStrongestLabel": "Punto fuerte",
+      "badgeWeakestLabel": "Margen de mejora",
+      "badgeAdviceTitle": "Puntos fuertes y enfoque de entrenamiento",
+      "riderTypeDetails": {
+        "allRounder": "Tu esprint, capacidad anaeróbica, subida y resistencia están muy equilibrados, sin debilidades claras en ningún terreno. Antes de un objetivo concreto, puedes afinar una especialidad para marcar diferencias en los tramos decisivos.",
+        "sprinter": "Tu potencia explosiva brilla en llegadas al esprint, salidas de curva y aceleraciones cortas. Mantén esa chispa mientras trabajas la base aeróbica y el umbral para llegar con piernas frescas al final.",
+        "anaerobic": "Rindes muy bien en esfuerzos intensos de ~1 minuto, repechos y ataques repetidos que rompen el ritmo del grupo. Sigue trabajando esfuerzos repetibles y refuerza tu base aeróbica para recuperar más rápido entre cambios de ritmo.",
+        "climber": "Tu potencia de 5 minutos en subida y VO2max destacan, dándote ventaja en rampas duras y puertos exigentes. Combina rodajes a ritmo y series largas de umbral con algo de esprint para rematar mejor en puertos largos y metas.",
+        "timeTrialist": "Tu capacidad de mantener un ritmo alto y constante es muy sólida, ideal para puertos largos, viento en contra y gran fondo. Añadir intervalos intensos de 1 a 5 minutos te ayudará a aguantar los acelerones del grupo."
+      },
+      "tableMeasuredLegend": "Las celdas resaltadas muestran tus W/kg medidos (vatios / ref. del nivel)"
     }
   },
   "PlanActivationDialog": {
@@ -7847,7 +7911,8 @@
         "failed": "Error al sincronizar. Haz clic para reintentar.",
         "targetRangeInvalid": "Configuración de zonas objetivo no válida. Revisa tus zonas de ritmo, frecuencia cardíaca o potencia en Ajustes de cuenta y vuelve a intentarlo.",
         "swimPoolRequired": "Falta configurar la longitud de la piscina. Complétala y vuelve a intentarlo.",
-        "stepLimitExceeded": "Los pasos del entrenamiento superan el límite de la plataforma."
+        "stepLimitExceeded": "Los pasos del entrenamiento superan el límite de la plataforma.",
+        "readOnlyOrigin": "Los entrenamientos de origen externo no se pueden sincronizar desde Trainingload.ai; gestiona el envío desde su plataforma de origen."
       },
       "actions": {
         "clickSync": "Haz clic para sincronizar ahora",

@@ -61,6 +61,7 @@ export interface IntervalsIcuUploadActivityResponse {
 export type IntervalsIcuWorkoutDocJson = {
   steps?: unknown[];
   duration?: number;
+  distance?: number;
   [key: string]: unknown;
 };
 
@@ -86,6 +87,7 @@ export interface IntervalsIcuEvent {
   id?: string | number;
   uid?: string | null;
   external_id?: string | null;
+  oauth_client_id?: string | number | null;
   athlete_id?: string | null;
   category?: string | null;
   start_date_local?: string | null;
@@ -96,6 +98,12 @@ export interface IntervalsIcuEvent {
   updated?: string | null;
   /** Planned calendar duration in seconds; independent of workout_doc.steps. */
   moving_time?: number | null;
+  /** Planned distance in meters, if specified on the calendar event. */
+  distance?: number | null;
+  /** Intervals.icu planned training load (TSS-equivalent), if available. */
+  icu_training_load?: number | null;
+  /** Linked completed activity ID on Intervals.icu when the workout is paired. */
+  paired_activity_id?: string | number | null;
   /** Event：解析后的结构化课表。 */
   workout_doc?: IntervalsIcuWorkoutDocJson | null;
   /** Calendar GET exports, distinct from the EventEx upload fields below. */

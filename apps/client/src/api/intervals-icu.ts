@@ -102,16 +102,35 @@ export type PlannedWorkoutSyncStatus = {
   } | null;
   lastResult?: PlannedWorkoutSyncResult | null;
   lastError?: string | null;
+  lastInboundStartedAt?: string | null;
+  lastInboundCompletedAt?: string | null;
+  lastInboundWindow?: {
+    oldest: string;
+    newest: string;
+  } | null;
+  lastInboundResult?: Record<string, unknown> | null;
+  lastInboundError?: string | null;
+  inboundPermissionMissing?: boolean;
 };
 
 export type PlannedWorkoutSyncResult = {
   enabled?: boolean;
+  outcome?: "SUCCESS" | "PARTIAL_FAILURE" | string;
   window?: {
     oldest: string;
     newest: string;
   };
-  import?: Record<string, unknown> | null;
-  export?: Record<string, unknown> | null;
+  import?:
+    | ({
+        failed?: number;
+        permissionMissing?: boolean;
+      } & Record<string, unknown>)
+    | null;
+  export?:
+    | ({
+        failed?: number;
+      } & Record<string, unknown>)
+    | null;
   error?: string;
 };
 
@@ -269,6 +288,40 @@ export const useSyncIntervalsIcu = () => {
       queryClient.invalidateQueries({
         queryKey: queryKeys.account.intervalsIcu(),
       });
+    },
+  });
+};
+
+export const useSyncIntervalsIcuPlannedWorkouts = () => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationKey: ["sync-intervals-icu-planned-workouts"],
+    mutationFn: async (input?: SyncIntervalsIcuInput) => {
+      const data = await apiFetch<{
+        plannedWorkouts?: PlannedWorkoutSyncResult | null;
+        status?: IntervalsIcuConnectionStatus;
+      }>("/intervals-icu/plan-sync", {
+        method: "POST",
+        body: JSON.stringify(input ?? {}),
+      });
+      if (!data) {
+        throw new Error("Failed to sync Intervals.icu planned workouts");
+      }
+      return data;
+    },
+    onSuccess: (data) => {
+      if (data.status) {
+        queryClient.setQueryData(queryKeys.account.intervalsIcu(), data.status);
+      } else {
+        queryClient.invalidateQueries({
+          queryKey: queryKeys.account.intervalsIcu(),
+        });
+      }
+      queryClient.invalidateQueries({ queryKey: ["scheduled-workouts"] });
+      queryClient.invalidateQueries({ queryKey: queryKeys.plans.active() });
+      queryClient.invalidateQueries({ queryKey: queryKeys.root.planDetail });
+      queryClient.invalidateQueries({ queryKey: queryKeys.root.home });
     },
   });
 };

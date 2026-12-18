@@ -152,4 +152,27 @@ describe("calendar card density", () => {
     expect(badge?.textContent).toBe("workoutOrigin.externalAi");
     expect(container.querySelector(".cursor-grab")).toBeNull();
   });
+
+  it("renders specific provider name and logo for THIRD_PARTY workouts with sourceProvider", () => {
+    const intervalsWorkout = {
+      ...workout,
+      origin: "THIRD_PARTY",
+      sourceProvider: "intervals_icu",
+    } as PlanWorkout;
+    const { container } = render(
+      <CalendarWorkoutPreview
+        workout={intervalsWorkout}
+        title="Intervals Sweetspot"
+        density="expanded"
+        draggable
+      />,
+    );
+    const badge = container.querySelector(
+      '[data-workout-origin="THIRD_PARTY"][data-workout-source-provider="intervals_icu"]',
+    );
+    expect(badge).toBeTruthy();
+    expect(badge?.textContent).toContain("Intervals.icu");
+    expect(badge?.querySelector('[data-provider-logo="intervals_icu"]')).toBeTruthy();
+    expect(container.querySelector(".cursor-grab")).toBeNull();
+  });
 });

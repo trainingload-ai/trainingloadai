@@ -1519,8 +1519,8 @@
       "syncSportSettingsHelp": "Sync athlete profile, power zones, heart-rate zones, and related sport settings from Intervals.icu to Trainingload.ai.",
       "exportSportSettings": "Upload athlete profile and zones",
       "exportSportSettingsHelp": "Sync athlete profile, power zones, heart-rate zones, and related sport settings from Trainingload.ai to Intervals.icu.",
-      "syncPlannedWorkouts": "Sync planned workouts",
-      "syncPlannedWorkoutsHelp": "Sync planned workouts from Intervals.icu to Trainingload.ai.",
+      "syncPlannedWorkouts": "予定ワークアウトを同期（読み取り専用）",
+      "syncPlannedWorkoutsHelp": "Intervals.icu の過去7日間・今後7日間の予定ワークアウトを読み取り専用で Trainingload.ai に同期します。",
       "exportPlannedWorkouts": "Upload planned workouts",
       "exportPlannedWorkoutsHelp": "Sync planned workouts from Trainingload.ai to Intervals.icu.",
       "connectWithApiKey": "API Key を保存",
@@ -1556,7 +1556,11 @@
         "PARTIAL_FAILED": "一部失敗",
         "FAILED": "失敗",
         "CANCELLED": "キャンセル済み"
-      }
+      },
+      "syncPlannedWorkoutsNow": "予定ワークアウトを今すぐ同期",
+      "syncPlannedWorkoutsSuccess": "予定ワークアウトを同期しました",
+      "inboundPermissionMissingHint": "予定ワークアウトを同期するには、Intervals.icu を再認可してカレンダー読み取り権限を付与してください。",
+      "syncPlannedWorkoutsPartialFailure": "一部の予定ワークアウトを同期できませんでした。しばらくしてからもう一度お試しください。"
     }
   },
   "UserProfile": {
@@ -3812,7 +3816,10 @@
       "externalAi": "外部 AI",
       "thirdParty": "外部プラットフォーム",
       "externalAiReadOnlyHint": "外部 AI により作成 · Trainingload.ai では閲覧と削除のみ可能です",
-      "thirdPartyReadOnlyHint": "外部プラットフォームから同期 · Trainingload.ai では閲覧と削除のみ可能です"
+      "thirdPartyReadOnlyHint": "外部プラットフォームから同期 · Trainingload.ai では閲覧と削除のみ可能です",
+      "thirdPartyReadOnlyFromProvider": "{provider} から同期 · Trainingload.ai 内では閲覧と削除のみ可能です",
+      "thirdPartyDeleteDescription": "Trainingload.ai のカレンダーからのみ削除され、{provider} 側のワークアウトは削除されません。{provider} 側で変更されない限り再同期されず、変更された場合のみ再度同期されます。",
+      "thirdPartyDeleteDescriptionGeneric": "Trainingload.ai のカレンダーからのみ削除され、元のプラットフォームからは削除されません。元のプラットフォームで変更されない限り再同期されず、変更された場合のみ再度同期されます。"
     }
   },
   "NewUserDialog": {
@@ -5242,7 +5249,10 @@
       "speedSwim": "スイムペース",
       "weekSpeedRun": "今週のランニングペース",
       "weekSpeedCycling": "今週のサイクリング速度",
-      "weekSpeedSwim": "今週のスイムペース"
+      "weekSpeedSwim": "今週のスイムペース",
+      "bestDistance": "ベスト距離",
+      "bestDistanceRun": "ラン ベスト距離",
+      "bestDistanceSwim": "スイム ベスト距離"
     },
     "workbenchUnits": {
       "sessions": "回",
@@ -5278,7 +5288,61 @@
       "hr": "心拍",
       "peakHr": "ピーク心拍",
       "wkg": "W/kg",
-      "levelDistribution": "レベル分布"
+      "levelDistribution": "レベル分布",
+      "rangeAll": "全期間",
+      "comparePb": "PB比較",
+      "allTimeBest": "自己ベスト",
+      "vsPbDelta": "PB比",
+      "referenceTiers": "9段階基準",
+      "hideReferenceTiers": "基準を閉じる",
+      "maleStandard": "男性基準",
+      "femaleStandard": "女性基準",
+      "defaultMaleStandardNote": "性別未設定のため男性基準で表示",
+      "missingWeightHint": "体重を設定すると W/kg ランクが表示されます",
+      "goToAccount": "設定へ",
+      "riderTypes": {
+        "allRounder": "オールラウンダー",
+        "sprinter": "スプリンター",
+        "anaerobic": "無酸素型",
+        "climber": "クライマー (VO₂max)",
+        "timeTrialist": "タイムトライアリスト"
+      },
+      "halfMarathonShort": "ハーフ",
+      "viewAll": "すべて",
+      "noPrRecords": "ベスト距離の記録がありません",
+      "zoneIntensityLow": "低強度",
+      "zoneIntensityMid": "中強度",
+      "zoneIntensityHigh": "高強度",
+      "zonePolarizationLabel": "強度ポラリゼーション",
+      "noZonesConfigured": "ゾーンが未設定です",
+      "configureZonesInSettings": "設定でゾーンを構成 →",
+      "zoneColumn": "ゾーン",
+      "zoneDistributionColumn": "分布",
+      "zoneTimeColumn": "時間",
+      "zoneRangeColumn": "範囲",
+      "viewChart": "グラフ",
+      "viewTable": "表",
+      "currentMeasured": "実測値",
+      "marathonShort": "フル",
+      "prFasterDelta": "↑ -{delta}",
+      "prSlowerDelta": "↓ +{delta}",
+      "badgeExplanationAria": "パワーレベルと脚質タイプの解説を表示",
+      "badgeExplanationSubtitle": "直近の4つのパワーウェイトレシオ指標から総合評価",
+      "badgeBasisTitle": "判定の根拠",
+      "badgeBasisBalanced": "4項目のW/kgバランスが良く、総合「{overallTier}」レベルです。{strongDim}（{strongWkg} W/kg）がやや強み、{weakDim}（{weakWkg} W/kg）がやや控えめですが大きな偏りはありません。",
+      "badgeBasisSpecialized": "4項目のW/kg平均から総合「{overallTier}」レベルと判定されました。{strongDim}（{strongWkg} W/kg）が特に秀でており、{weakDim}（{weakWkg} W/kg）が相対的な課題のため{riderType}傾向です。",
+      "badgeBasisPartial": "現在のW/kgデータから総合「{overallTier}」レベルと判定しています。他の時間域のライドが揃うと脚質タイプも判定されます。",
+      "badgeStrongestLabel": "強み",
+      "badgeWeakestLabel": "伸びしろ",
+      "badgeAdviceTitle": "特徴とトレーニングの方向性",
+      "riderTypeDetails": {
+        "allRounder": "スプリント・無酸素・登坂・持久力のバランスが良く、どんなコースでも安定して走れます。次の目標レースに合わせて1つの武器を重点強化すると、勝負所でさらに強さを発揮できます。",
+        "sprinter": "瞬発的な爆発力が大きな武器で、ゴールスプリントやコーナー立ち上がりで威力を発揮します。短時間のキレを保ちつつ有酸素ベースと閾値持久力を高めると、終盤まで脚を残して勝負できます。",
+        "anaerobic": "1分前後の激しいアタックや短いアップダウンの連続に強く、展開を揺さぶるのが得意です。高強度の反復能力を磨きながら有酸素の土台を厚くすると、仕掛けた後の回復がさらに速くなります。",
+        "climber": "5分間の高強度ヒルクライムとVO2maxが際立っており、急勾配や勝負所の登りで優位に立てます。テンポ走や長めの閾値インターバルに軽いスプリントを組み合わせると、長い峠からゴールまでより安定します。",
+        "timeTrialist": "一定ペースで力強く踏み続ける持続力が強みで、長い登りや向かい風、ロングライドに適しています。1〜5分の高強度インターバルを少し取り入れると、集団の急なペースアップにも対応しやすくなります。"
+      },
+      "tableMeasuredLegend": "緑色のセルは現在の実測 W/kg（実測パワー / 基準値）"
     }
   },
   "V2PlanPage": {
@@ -7846,7 +7910,8 @@
         "failed": "同期に失敗しました。クリックして再試行できます。",
         "targetRangeInvalid": "ターゲットゾーンの設定に問題があります。アカウント設定でペース・心拍・パワーゾーンを確認して再試行してください。",
         "swimPoolRequired": "プール長の設定が必要です。プール長を設定して再試行してください。",
-        "stepLimitExceeded": "ワークアウトのステップ数がプラットフォームの上限を超えています。"
+        "stepLimitExceeded": "ワークアウトのステップ数がプラットフォームの上限を超えています。",
+        "readOnlyOrigin": "外部ソースのワークアウトは Trainingload.ai から同期できません。元のプラットフォームから配信を管理してください。"
       },
       "actions": {
         "clickSync": "クリックして今すぐ同期",

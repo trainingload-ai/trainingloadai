@@ -1748,8 +1748,8 @@
       "syncSportSettingsHelp": "将 intervals.icu 中的运动员资料、功率区间、心率区间等同步到 trainingload.ai。",
       "exportSportSettings": "上传运动员资料和区间",
       "exportSportSettingsHelp": "将 trainingload.ai 中的运动员资料、功率区间、心率区间等同步到 intervals.icu。",
-      "syncPlannedWorkouts": "从 Intervals.icu 导入计划训练",
-      "syncPlannedWorkoutsHelp": "将 Intervals.icu 中的计划课导入 Trainingload.ai。",
+      "syncPlannedWorkouts": "同步计划课表（只读）",
+      "syncPlannedWorkoutsHelp": "将 Intervals.icu 过去 7 天与未来 7 天的计划课表以只读形式同步到 Trainingload.ai，不会回推至其他平台。",
       "exportPlannedWorkouts": "将计划训练发送到 Intervals.icu",
       "exportPlannedWorkoutsHelp": "将 Trainingload.ai 中未来的计划课发送到 Intervals.icu。",
       "connectWithApiKey": "保存 API Key",
@@ -1786,7 +1786,11 @@
         "PARTIAL_FAILED": "部分失败",
         "FAILED": "失败",
         "CANCELLED": "已取消"
-      }
+      },
+      "syncPlannedWorkoutsNow": "立即同步计划课表",
+      "syncPlannedWorkoutsSuccess": "计划课表已同步",
+      "inboundPermissionMissingHint": "当前授权缺少日历读取权限，请重新授权 Intervals.icu 后再同步计划课表。",
+      "syncPlannedWorkoutsPartialFailure": "部分计划课表同步失败，请稍后重试。"
     }
   },
   "UserProfile": {
@@ -4156,7 +4160,10 @@
       "externalAi": "外部 AI",
       "thirdParty": "第三方同步",
       "externalAiReadOnlyHint": "由外部 AI 创建 · 站内仅支持查看与删除",
-      "thirdPartyReadOnlyHint": "由第三方平台同步 · 站内仅支持查看与删除"
+      "thirdPartyReadOnlyHint": "由第三方平台同步 · 站内仅支持查看与删除",
+      "thirdPartyReadOnlyFromProvider": "由 {provider} 同步 · 站内仅支持查看与删除",
+      "thirdPartyDeleteDescription": "仅从 Trainingload.ai 日历删除，不会删除 {provider} 上的课表；源平台未修改时不再同步回来，若源平台修改了该课会重新同步。",
+      "thirdPartyDeleteDescriptionGeneric": "仅从 Trainingload.ai 日历删除，不会删除源平台课表；源平台未修改时不再同步回来，若源平台修改了该课会重新同步。"
     }
   },
   "NewUserDialog": {
@@ -5638,7 +5645,10 @@
       "speedSwim": "游泳配速",
       "weekSpeedRun": "跑步本周配速",
       "weekSpeedCycling": "骑行本周速度",
-      "weekSpeedSwim": "游泳本周配速"
+      "weekSpeedSwim": "游泳本周配速",
+      "bestDistance": "最佳距离",
+      "bestDistanceRun": "跑步最佳距离",
+      "bestDistanceSwim": "游泳最佳距离"
     },
     "workbenchUnits": {
       "sessions": "次",
@@ -5674,7 +5684,61 @@
       "hr": "心率",
       "peakHr": "峰值心率",
       "wkg": "推重比",
-      "levelDistribution": "能力分布"
+      "levelDistribution": "能力分布",
+      "rangeAll": "全部",
+      "comparePb": "对比 PB",
+      "allTimeBest": "历史最佳",
+      "vsPbDelta": "与 PB 差值",
+      "referenceTiers": "9档参考",
+      "hideReferenceTiers": "收起参考",
+      "maleStandard": "男性标准",
+      "femaleStandard": "女性标准",
+      "defaultMaleStandardNote": "未设置性别，当前按男性标准参考",
+      "missingWeightHint": "完善体重可解锁 W/kg 能力分级",
+      "goToAccount": "去设置",
+      "riderTypes": {
+        "allRounder": "全能型",
+        "sprinter": "冲刺型",
+        "anaerobic": "无氧型",
+        "climber": "爬坡(VO₂max)型",
+        "timeTrialist": "耐力计时型"
+      },
+      "halfMarathonShort": "半马",
+      "viewAll": "全部",
+      "noPrRecords": "暂无最佳距离记录",
+      "zoneIntensityLow": "低强度",
+      "zoneIntensityMid": "中强度",
+      "zoneIntensityHigh": "高强度",
+      "zonePolarizationLabel": "强度极化分布",
+      "noZonesConfigured": "暂未配置该运动区间",
+      "configureZonesInSettings": "前往设置配置区间 →",
+      "zoneColumn": "区间",
+      "zoneDistributionColumn": "占比分布",
+      "zoneTimeColumn": "时长",
+      "zoneRangeColumn": "范围",
+      "viewChart": "图表",
+      "viewTable": "表格",
+      "currentMeasured": "当前实测",
+      "marathonShort": "全马",
+      "prFasterDelta": "↑ 快 {delta}",
+      "prSlowerDelta": "↓ 慢 {delta}",
+      "badgeExplanationAria": "查看能力等级与车手类型说明",
+      "badgeExplanationSubtitle": "基于你近期的 4 项功体比表现综合评定",
+      "badgeBasisTitle": "判定依据",
+      "badgeBasisBalanced": "你的 4 项功体比表现整体比较均衡，综合处在「{overallTier}」档位；其中 {strongDim}（{strongWkg} W/kg）略占优势，{weakDim}（{weakWkg} W/kg）相对偏弱，但各维度差距不大。",
+      "badgeBasisSpecialized": "综合 4 项功体比平均表现，你目前处在「{overallTier}」档位；其中 {strongDim}（{strongWkg} W/kg）最为突出，{weakDim}（{weakWkg} W/kg）相对是短板，因此更偏向{riderType}。",
+      "badgeBasisPartial": "根据目前已有功体比数据，综合评定为「{overallTier}」档位；积累更多不同时长的骑行记录后可进一步识别车手类型。",
+      "badgeStrongestLabel": "相对优势",
+      "badgeWeakestLabel": "提升空间",
+      "badgeAdviceTitle": "特点与训练方向",
+      "riderTypeDetails": {
+        "allRounder": "你的爆发力、无氧、爬坡和耐力分布很均衡，没有明显短板，各类路线都能从容应对。可以结合接下来的目标比赛，阶段性重点强化其中一项专长，把均衡底子变成关键路段的优势。",
+        "sprinter": "你的瞬间爆发力非常出色，在终点冲刺、出弯加速和短坡提速时很有杀伤力。平时在保持短时爆发力的同时，建议多安排有氧耐力和阈值训练，让你能带着充沛体力撑到最后冲刺。",
+        "anaerobic": "你在 1 分钟左右的全力拉扯、起伏短坡和反复进攻中表现突出，很擅长打乱对手节奏。建议继续巩固高强度重复加速能力，同时夯实有氧底子，让每次全力输出后的恢复更快。",
+        "climber": "你的 5 分钟高强度爬坡与最大摄氧能力最亮眼，在中短距离陡坡和拉扯路段特别吃香。接下来可以多练节奏骑行和长间歇来拉高持续阈值能力，再补一点短时冲刺，长坡与终点都会更稳。",
+        "timeTrialist": "你的长距离巡航和稳定高输出能力很扎实，擅长长坡匀速推进、顶风领骑和耐力骑行。平时可以适当加入 1–5 分钟高强度间歇，帮你在集团突然提速或短坡进攻时更容易咬住节奏。"
+      },
+      "tableMeasuredLegend": "绿底为当前实测 W/kg（附实测功率 / 档位参考）"
     }
   },
   "PlanActivationDialog": {
@@ -8464,7 +8528,8 @@
         "failed": "同步失败，可点击重试。",
         "targetRangeInvalid": "目标区间配置异常，请检查账户中的配速/心率/功率区间设置后重试。",
         "swimPoolRequired": "缺少泳池长度配置，请补充泳池长度后重试。",
-        "stepLimitExceeded": "训练步骤超出平台上限。"
+        "stepLimitExceeded": "训练步骤超出平台上限。",
+        "readOnlyOrigin": "外部来源课表不支持从 Trainingload.ai 同步，请在来源平台管理推送。"
       },
       "actions": {
         "clickSync": "点击立即同步",

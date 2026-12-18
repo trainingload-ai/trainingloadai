@@ -1460,7 +1460,7 @@
         },
         {
           "file": "apps/server/src/integrations/intervals-icu/intervals-icu.client.ts",
-          "line": 311
+          "line": 319
         }
       ],
       "capability": "third-party-sync",
@@ -1478,7 +1478,7 @@
         },
         {
           "file": "apps/server/src/integrations/intervals-icu/intervals-icu.client.ts",
-          "line": 306
+          "line": 314
         }
       ],
       "capability": "third-party-sync",
@@ -1538,7 +1538,7 @@
       "references": [
         {
           "file": "apps/client/src/components/third-party/intervals-icu-connection-dialog.tsx",
-          "line": 45
+          "line": 46
         }
       ],
       "capability": "third-party-sync",

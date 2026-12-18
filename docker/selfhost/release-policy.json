@@ -290,6 +290,10 @@
       "0067_plan_workout_origin_trainingloadai": {
         "phase": "expand",
         "releaseVersion": "1.4.3"
+      },
+      "0068_plan_workout_source_provider_and_third_party_revision_guard": {
+        "phase": "expand",
+        "releaseVersion": "1.4.3"
       }
     }
   }

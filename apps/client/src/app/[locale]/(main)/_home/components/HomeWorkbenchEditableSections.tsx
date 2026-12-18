@@ -101,7 +101,7 @@ function SortableWidgetCard({
         transition: isDragging ? undefined : transition,
       }}
       className={cn(
-        "group/widget relative min-w-0 overflow-visible",
+        "group/widget relative h-full min-w-0 overflow-visible",
         column === "left" &&
           !singleColumn &&
           widgetSpanClass(normalizedSpan, sectionSpan),
@@ -340,8 +340,8 @@ function SortableWorkbenchSection({
               className={cn(
                 column === "left" && !singleColumn
                   ? sectionSpan === 1
-                    ? "grid grid-cols-1 gap-3"
-                    : "grid grid-cols-1 gap-3 @min-[580px]/home-col:grid-cols-2"
+                    ? "grid grid-cols-1 items-stretch gap-3"
+                    : "grid grid-cols-1 items-stretch gap-3 @min-[580px]/home-col:grid-cols-2"
                   : "flex flex-col gap-3",
               )}
             >
