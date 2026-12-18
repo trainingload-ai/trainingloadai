@@ -9,15 +9,17 @@ import {
   type KeyboardEvent,
 } from "react";
 import Link from "next/link";
-import { ArrowRight, MessageSquareText, Terminal } from "lucide-react";
+import { ArrowRight, MessageSquareText, Sparkles, Terminal } from "lucide-react";
 import {
   isMcpClientId,
   MCP_CLIENTS,
   MCP_SELECT_CLIENT_EVENT,
+  MCP_SETUP_GUIDE_URL,
   type McpClientId,
 } from "@/lib/mcp-landing";
 import { withLocalePath } from "@/lib/locale-url";
 import { cn } from "@/lib/utils";
+import { McpClientBrandGlyph } from "./McpBrandIcons";
 import { McpCopyAction } from "./McpCopyAction";
 import styles from "./mcp-landing.module.css";
 
@@ -35,7 +37,18 @@ export type McpClientCopyItem = {
   variants?: Record<string, McpClientVariantCopy>;
 };
 
+export type McpOneClickSetupCopy = {
+  badge: string;
+  title: string;
+  subtitle: string;
+  prompt: string;
+  copyAction: string;
+  copiedAction: string;
+  manualHeading: string;
+};
+
 export type McpConfiguratorCopy = {
+  oneClick: McpOneClickSetupCopy;
   tablistAriaLabel: string;
   variantGroupAriaLabel: string;
   stepsHeading: string;
@@ -204,8 +217,59 @@ export function McpClientConfigurator({
   const activeTabId = `${baseId}-tab-${activeConfig.id}`;
 
   return (
-    <div className="space-y-4">
-      <div className={styles.tabListWrap}>
+    <div className="space-y-5">
+      {/* Featured Fast-Track: Built-in One-Click AI Setup Instruction (api.trainingload.ai/mcp/setup.md) */}
+      <div
+        data-testid="mcp-one-click-setup"
+        className={cn(styles.oneClickCard, "p-5 sm:p-6")}
+      >
+        <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
+          <div className="min-w-0 space-y-1.5">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="inline-flex items-center gap-1.5 rounded-badge bg-brand-soft px-2.5 py-0.5 text-[11px] font-semibold text-brand-text">
+                <Sparkles className="size-3 shrink-0" aria-hidden="true" />
+                <span>{copy.oneClick.badge}</span>
+              </span>
+              <code className="rounded-badge bg-muted px-2 py-0.5 font-mono text-[11px] font-medium text-muted-foreground break-all">
+                {MCP_SETUP_GUIDE_URL}
+              </code>
+            </div>
+            <h3 className="font-display text-base font-bold tracking-tight text-foreground sm:text-lg">
+              {copy.oneClick.title}
+            </h3>
+            <p className="max-w-3xl text-xs leading-5 text-muted-foreground sm:text-sm sm:leading-6">
+              {copy.oneClick.subtitle}
+            </p>
+          </div>
+
+          <McpCopyAction
+            value={copy.oneClick.prompt}
+            copyLabel={copy.oneClick.copyAction}
+            copiedLabel={copy.oneClick.copiedAction}
+            failedLabel={copy.copyFailed}
+            variant="primary"
+            testId="mcp-one-click-copy-button"
+            className="w-full shrink-0 sm:w-auto"
+          />
+        </div>
+
+        <div className={cn(styles.oneClickPromptBox, "mt-4 p-3.5 sm:p-4")}>
+          <p className="whitespace-pre-line text-xs leading-relaxed text-foreground/90 [overflow-wrap:anywhere] sm:text-[13px] sm:leading-6">
+            {copy.oneClick.prompt}
+          </p>
+        </div>
+      </div>
+
+      {/* Manual 10-Client Switcher */}
+      <div className="space-y-4">
+        <div className="flex items-center gap-3">
+          <span className="text-xs font-semibold uppercase tracking-[0.12em] text-muted-foreground">
+            {copy.oneClick.manualHeading}
+          </span>
+          <span className="h-px flex-1 bg-border/70" aria-hidden="true" />
+        </div>
+
+        <div className={styles.tabListWrap}>
         <div
           ref={tabListRef}
           role="tablist"
@@ -233,6 +297,10 @@ export function McpClientConfigurator({
                 data-testid={`mcp-client-tab-${client.id}`}
                 className={styles.tabButton}
               >
+                <McpClientBrandGlyph
+                  id={client.id}
+                  className="size-3.5 shrink-0"
+                />
                 <span>{client.name}</span>
               </button>
             );
@@ -406,6 +474,7 @@ export function McpClientConfigurator({
             </div>
           </div>
         </div>
+      </div>
       </div>
     </div>
   );

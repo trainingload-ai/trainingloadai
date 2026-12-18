@@ -3804,10 +3804,9 @@
                     "label": "Gemini App / Connectors",
                     "summary": "ローカルサーバーや API キー不要で、Gemini App のカスタム MCP コネクターから OAuth 2.1 接続できます。",
                     "steps": [
-                      "Gemini の Connectors またはカスタム MCP サーバー設定を開きます。",
-                      "名前を TrainingLoad.ai、サーバー URL に https://api.trainingload.ai/mcp を入力します。",
-                      "ブラウザの OAuth 2.1 同意画面で権限を確認して承認します（機微・書き込み権限は既定オフ）。",
-                      "下の検証プロンプトを送り、ツール呼び出し結果が表示されることを確認します。"
+                      "gemini.google.com → Settings → Connected Apps → Custom apps（旧メニュー：Customize → Connectors → + Custom）を開きます。",
+                      "URL に https://api.trainingload.ai/mcp を入力して Next を押し、TrainingLoad.ai の OAuth 認証を完了します。",
+                      "Gemini チャットで @ から TrainingLoad.ai を選択し、下のテストプロンプトを送信します。"
                     ],
                     "firstPrompt": "TrainingLoad.ai を使って現在のトレーニング状態と直近7日間・前7日間の負荷比較を要約し、日付とタイムゾーンを明記してください。"
                   },
@@ -3815,10 +3814,9 @@
                     "label": "Gemini CLI",
                     "summary": "Gemini CLI で --transport http（または ~/.gemini/settings.json の httpUrl）を指定して Streamable HTTP 接続します。",
                     "steps": [
-                      "下の gemini mcp add コマンドを実行するか、~/.gemini/settings.json に httpUrl を追加します。",
-                      "Gemini CLI を起動し /mcp で trainingload サーバーの登録を確認します。",
-                      "案内に従いブラウザで TrainingLoad.ai OAuth を完了します（トークンは設定に書かないでください）。",
-                      "下のプロンプトで 23 ツールの MCP v4 カタログから許可済みツールを確認します。"
+                      "gemini mcp add --transport http trainingloadai https://api.trainingload.ai/mcp を実行するか、~/.gemini/settings.json に httpUrl 設定を追加します。",
+                      "OAuth が自動で開かない場合は Gemini CLI 内で /mcp auth trainingloadai を実行します。",
+                      "TrainingLoad.ai の同意画面で権限を選択し、下のテストプロンプトで確認します。"
                     ],
                     "firstPrompt": "TrainingLoad.ai で本日のトレーニング状態と次の3本の予定メニューを確認してください。"
                   }
@@ -3827,40 +3825,36 @@
               "grok": {
                 "summary": "Grok の Custom Connectors に TrainingLoad.ai を接続し、同期済みの Garmin・COROS・Strava の負荷データを直接分析できます。",
                 "steps": [
-                  "grok.com/connectors を開き、New Connector → Custom を選択します。",
-                  "名前を TrainingLoad.ai、リモート MCP URL に https://api.trainingload.ai/mcp を貼り付けます。",
-                  "TrainingLoad.ai の OAuth 2.1 認証を完了し、許可するスコープを選択します。",
-                  "新しいチャットで @TrainingLoad.ai を呼び出し、下のプロンプトで動作確認します。"
+                  "grok.com → Connectors → Add Custom MCP Server を開きます。",
+                  "https://api.trainingload.ai/mcp を貼り付けて TrainingLoad.ai の OAuth 2.1 認証を完了します。",
+                  "Grok のスレッドで TrainingLoad.ai コネクタを有効にし、テストプロンプトを送信します。"
                 ],
                 "firstPrompt": "TrainingLoad.ai を使って直近7日間と前7日間のトレーニング負荷を比較し、主な変化の原因になった練習を挙げてください。"
               },
               "codex": {
                 "summary": "Codex CLI または ~/.codex/config.toml から TrainingLoad.ai ハブに接続し、ターミナル上で負荷分析や計画調整を行えます。",
                 "steps": [
-                  "codex mcp add trainingload --url https://api.trainingload.ai/mcp を実行（または TOML を追記）します。",
-                  "codex mcp login trainingload を実行し、ブラウザで OAuth 認証を完了します。",
-                  "codex mcp list で接続を確認します（config.toml にトークンは保存しないでください）。",
-                  "下のプロンプトで review_training の返却フィールドを確認します。"
+                  "まず codex mcp list で既存設定を確認し、codex mcp add trainingloadai --url https://api.trainingload.ai/mcp を実行します（または ~/.codex/config.toml に [mcp_servers.trainingloadai] を追加）。",
+                  "URL の追加で OAuth が自動開始されます。未ログインや権限変更時のみ codex mcp login trainingloadai を実行してください。",
+                  "ブラウザで権限を承認し、codex mcp list で確認してからテストプロンプトを送信します。"
                 ],
                 "firstPrompt": "TrainingLoad.ai を使って直近7日間と前7日間を比較し、根拠となる返却フィールドを明示してください。"
               },
               "dsh": {
                 "summary": "DeepSeek Harness (DSH) の @deepseek-ai/dsh-mcp-client に streamable-http で TrainingLoad.ai を追加します。",
                 "steps": [
-                  "~/.dsh/profiles/web/cordis.patch.yml（または使用中の DSH 構成ファイル）を開きます。",
-                  "insert 配下に @deepseek-ai/dsh-mcp-client ブロックを追加し、transport: streamable-http と https://api.trainingload.ai/mcp を設定します。",
-                  "DSH セッションを再起動して trainingload ツール名前空間を読み込みます。",
-                  "OAuth 認証完了後、下のテストプロンプトを実行します。"
+                  "上の「ワンクリック接続指示」を DeepSeek Harness (dsh) にそのまま貼り付けるか、下の @deepseek-ai/dsh-mcp-client YAML を ~/.dsh/profiles/web/cordis.patch.yml に追加します。",
+                  "serverName を trainingloadai、transport を streamable-http に設定し https://api.trainingload.ai/mcp を指定します。",
+                  "DSH を再起動してブラウザ OAuth を完了し、テストプロンプトで接続を確認します。"
                 ],
                 "firstPrompt": "TrainingLoad.ai を使って現在の CTL/ATL/TSB 負荷状態と今後の予定メニューを要約してください。"
               },
               "workbuddy": {
                 "summary": "WorkBuddy にリモート Streamable HTTP MCP サーバーとして TrainingLoad.ai を登録し、日々のトレーニングを振り返れます。",
                 "steps": [
-                  "WorkBuddy を開き、Plugins → MCP Servers → Configure MCP へ進みます。",
-                  "~/.workbuddy/mcp.json に下の type: streamableHttp 設定を追加して保存します。",
-                  "WorkBuddy を完全に終了して再起動し、設定を反映させます。",
-                  "trainingload を有効化してブラウザで OAuth 2.1 を完了し、テストプロンプトを送ります。"
+                  "~/.workbuddy/mcp.json（または WorkBuddy 設定 → MCP サーバー）を開きます。",
+                  "既存エントリを上書きせず、\"trainingloadai\"（\"type\": \"http\"、\"url\": \"https://api.trainingload.ai/mcp\"）を追加します。",
+                  "WorkBuddy の trainingloadai カードで Connect を押し、OAuth 認証後にテストプロンプトを送信します。"
                 ],
                 "firstPrompt": "TrainingLoad.ai で最近のトレーニング負荷、週間の一貫性、次の予定メニューをレビューしてください。"
               },
@@ -3878,10 +3872,9 @@
                     "label": "Claude Desktop",
                     "summary": "ローカル stdio 設定不要で、Claude Desktop のカスタムコネクターからリモート HTTP MCP を接続します。",
                     "steps": [
-                      "Customize → Connectors → Add → Add custom connector を開きます。",
-                      "名前を TrainingLoad.ai、URL を https://api.trainingload.ai/mcp と入力します。",
-                      "Connect をクリックし、ブラウザで TrainingLoad.ai OAuth を完了します。",
-                      "新しいチャットで Search and tools から TrainingLoad.ai をオンにします。"
+                      "Claude Desktop または claude.ai で Customize → Connectors → Add → Custom → Web を開きます。",
+                      "https://api.trainingload.ai/mcp を入力し、TrainingLoad.ai の同意画面で必要な OAuth 2.1 権限を承認します。",
+                      "新しいチャットで TrainingLoad.ai コネクタが有効であることを確認し、テストプロンプトを送信します。"
                     ],
                     "firstPrompt": "来週の予定メニューを一覧にし、現在のトレーニング状態の文脈を添えてください。"
                   },
@@ -3889,10 +3882,9 @@
                     "label": "Claude Code",
                     "summary": "Claude Code のネイティブ Streamable HTTP トランスポートで全プロジェクトから TrainingLoad.ai に接続します。",
                     "steps": [
-                      "claude mcp add --transport http --scope user trainingload https://api.trainingload.ai/mcp を実行します。",
-                      "claude mcp list で登録を確認します（プロジェクト限定にする場合は --scope user を省略）。",
-                      "Claude Code 内で /mcp を実行し、trainingload を選んでブラウザ OAuth を完了します。",
-                      "下のプロンプトで review_training の動作を確認します。"
+                      "claude mcp list で確認後、claude mcp add --transport http --scope user trainingloadai https://api.trainingload.ai/mcp を実行します。",
+                      "OAuth が自動で始まらない場合は Claude Code 内で /mcp を実行し、trainingloadai を選んで認証します。",
+                      "下のテストプロンプトを送信し、MCP v4 ツール呼び出しが動作することを確認します。"
                     ],
                     "firstPrompt": "直近2つの28日間トレーニングブロックを比較し、データ事実と推論を分けて説明してください。"
                   }
@@ -3901,17 +3893,16 @@
               "chatgpt": {
                 "summary": "ChatGPT のカスタム MCP サーバーとして TrainingLoad.ai を追加し、ブラウザ OAuth で安全に接続します。",
                 "steps": [
-                  "ChatGPT の Plugins を開き、+ ボタンから Add custom MCP server を選びます。",
-                  "名前を TrainingLoad.ai、サーバー URL を https://api.trainingload.ai/mcp に設定します。",
-                  "ツールをスキャンして Connect を押し、OAuth 画面でスコープを承認します。",
-                  "新しいチャットで TrainingLoad.ai を有効にして下のプロンプトを試します。"
+                  "chatgpt.com/plugins を開き、「+」→ Add custom MCP server（旧メニュー：Settings → Apps & Connectors）を選びます。",
+                  "名前に TrainingLoad.ai、URL に https://api.trainingload.ai/mcp、認証に OAuth を指定して作成・インストールし、OAuth 承認を完了します。",
+                  "新規チャットでプラグインから TrainingLoad.ai を選択します。（Custom GPT Actions 用 OpenAPI 3.1：https://api.trainingload.ai/agent/gpt-actions/v1/openapi.json）"
                 ],
                 "firstPrompt": "現在のトレーニング状態を要約し、使用した TrainingLoad.ai ツールと日付範囲を示してください。"
               },
               "cursor": {
                 "summary": "~/.cursor/mcp.json に TrainingLoad.ai を設定し、Cursor 内から負荷やフィットネストレンドを照会できます。",
                 "steps": [
-                  "~/.cursor/mcp.json を開き、下の trainingload サーバー設定を追加します。",
+                  "~/.cursor/mcp.json を開き、下の trainingloadai サーバー設定を追加します。",
                   "Cursor を再起動するか MCP 設定からサーバー一覧を更新します。",
                   "プロンプトに従ってブラウザ OAuth を完了します（headers にトークンを直書きしないでください）。",
                   "チャットでツールを有効化し、下の検証プロンプトを実行します。"
@@ -3922,7 +3913,7 @@
                 "summary": "VS Code の Agent モードで MCP: Add Server または .mcp.json 経由で TrainingLoad.ai を接続します。",
                 "steps": [
                   "コマンドパレットから MCP: Add Server を実行し HTTP を選択（または .mcp.json を作成）します。",
-                  "URL に https://api.trainingload.ai/mcp、サーバー ID に trainingload を入力します。",
+                  "URL に https://api.trainingload.ai/mcp、サーバー ID に trainingloadai を入力します。",
                   "Agent モードのツール選択で TrainingLoad.ai を有効化し、ブラウザ OAuth を完了します。",
                   "下のプロンプトで動作確認します（.mcp.json に認証情報をコミットしないでください）。"
                 ],
@@ -3931,13 +3922,21 @@
               "opencode": {
                 "summary": "opencode.json にリモート MCP エントリを追加し、CLI の OAuth コマンドで TrainingLoad.ai に接続します。",
                 "steps": [
-                  "opencode.json に下の remote 設定ブロックを追加します。",
-                  "ターミナルで opencode mcp auth trainingload を実行しブラウザ OAuth を完了します。",
-                  "opencode mcp list で許可済み MCP v4 ツールが読み込まれていることを確認します。",
-                  "下のテストプロンプトで外部プラットフォームの同期状況を確認します。"
+                  "opencode mcp add trainingloadai --url https://api.trainingload.ai/mcp を実行するか、下の mcp.trainingloadai ブロックを opencode.json に追加します。",
+                  "自動で認証が開かない場合はターミナルで opencode mcp auth trainingloadai を実行します。",
+                  "下のテストプロンプトを送信して MCP v4 ツール応答を確認します。"
                 ],
                 "firstPrompt": "連携済みの外部トレーニングプラットフォームの接続状況と、現在利用可能な同期方向を確認してください。"
               }
+            },
+            "oneClick": {
+              "badge": "ワンクリック接続指示",
+              "title": "最短セットアップ：1つの接続指示をAIクライアントに貼り付けるだけ",
+              "subtitle": "ドキュメントを読めるAIエージェント（Codex・Claude Code・Gemini CLI・Cursor・VS Code・OpenCode・DSH・WorkBuddy・Antigravity）は setup.md を自動で読み取り設定し、Web AI（ChatGPT・Claude・Gemini・Grok）は正確な手動手順を案内します。",
+              "copyAction": "接続指示をコピー",
+              "copiedAction": "指示をコピーしました",
+              "manualHeading": "またはクライアント別に手動設定",
+              "prompt": "https://api.trainingload.ai/mcp/setup.md を読み、現在動作しているクライアント自身のみに TrainingLoad.ai MCP（https://api.trainingload.ai/mcp）を接続してください。ブラウザを開いて他の Web AI を設定しないでください。\n同一 URL の既存設定があれば再利用し、別 URL の同名設定を上書きしたり自動ログアウトしたりしないでください。パスワードやトークンは求めないでください。\n接続後は読み取り専用の確認を 1 回だけ実行し（例：review_training で今週分を compare=previous_elapsed 付きで照会）、書き込みや同期は行わないでください。"
             }
           }
         },

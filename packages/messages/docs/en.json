@@ -3969,10 +3969,9 @@
                     "label": "Gemini App / Connectors",
                     "summary": "Connect TrainingLoad.ai to Gemini App custom MCP connectors with OAuth 2.1—no API key or local server.",
                     "steps": [
-                      "Open Gemini Connectors or Custom MCP Server settings in your Gemini workspace.",
-                      "Enter TrainingLoad.ai as the name and paste https://api.trainingload.ai/mcp as the server URL.",
-                      "Approve the browser OAuth 2.1 consent screen (sensitive & write scopes stay off unless you enable them).",
-                      "Ask the verification prompt below and confirm the tool call trace appears."
+                      "Open gemini.google.com → Settings → Connected Apps → Custom apps (older menus: Customize → Connectors → + Custom).",
+                      "Enter https://api.trainingload.ai/mcp, click Next, and complete TrainingLoad.ai OAuth sign-in.",
+                      "In a Gemini chat, type @ to select TrainingLoad.ai and send the test prompt below."
                     ],
                     "firstPrompt": "Use TrainingLoad.ai to summarize my current training state, compare the last 7 days with the prior 7, and state the date and timezone used."
                   },
@@ -3980,10 +3979,9 @@
                     "label": "Gemini CLI",
                     "summary": "Register TrainingLoad.ai in Gemini CLI using --transport http (or httpUrl in ~/.gemini/settings.json) for Streamable HTTP.",
                     "steps": [
-                      "Run the gemini mcp add command below or add the httpUrl block to ~/.gemini/settings.json.",
-                      "Start Gemini CLI and run /mcp to inspect the registered trainingload server.",
-                      "Complete TrainingLoad.ai browser OAuth when prompted—do not store tokens in settings.json.",
-                      "Test with the prompt below to verify your granted tools from the 23-tool MCP v4 catalog."
+                      "Run gemini mcp add --transport http trainingloadai https://api.trainingload.ai/mcp or add the httpUrl block to ~/.gemini/settings.json.",
+                      "Run /mcp auth trainingloadai inside Gemini CLI if OAuth sign-in does not open automatically.",
+                      "Choose your read or opt-in write scopes on the TrainingLoad.ai consent page and run the test prompt."
                     ],
                     "firstPrompt": "Use TrainingLoad.ai to check today's training day summary and list my next three planned workouts."
                   }
@@ -3992,40 +3990,36 @@
               "grok": {
                 "summary": "Connect TrainingLoad.ai to Grok Custom Connectors so Grok can read your synced Garmin, COROS, and Strava training load directly.",
                 "steps": [
-                  "Open grok.com/connectors and select New Connector → Custom.",
-                  "Set the name to TrainingLoad.ai and paste https://api.trainingload.ai/mcp as the remote MCP URL.",
-                  "Finish the TrainingLoad.ai OAuth 2.1 sign-in prompt and choose your allowed scopes.",
-                  "Reference @TrainingLoad.ai in a new Grok chat and run the first test prompt."
+                  "Open grok.com → Connectors → Add Custom MCP Server.",
+                  "Paste https://api.trainingload.ai/mcp and complete TrainingLoad.ai OAuth 2.1 sign-in.",
+                  "Enable the TrainingLoad.ai connector in your Grok thread and run the test prompt."
                 ],
                 "firstPrompt": "Use TrainingLoad.ai to compare my last 7 days of training load with the previous 7 days and highlight which workouts drove the change."
               },
               "codex": {
                 "summary": "Connect your TrainingLoad.ai endurance hub to Codex CLI or ~/.codex/config.toml for terminal-native load and plan workflows.",
                 "steps": [
-                  "Run codex mcp add trainingload --url https://api.trainingload.ai/mcp (or add the TOML block).",
-                  "Run codex mcp login trainingload to open TrainingLoad.ai OAuth in your browser.",
-                  "Verify the connection with codex mcp list—never store access tokens in config.toml.",
-                  "Ask the verification prompt below to confirm review_training returns live metrics."
+                  "Check codex mcp list first, then run codex mcp add trainingloadai --url https://api.trainingload.ai/mcp (or add [mcp_servers.trainingloadai] to ~/.codex/config.toml).",
+                  "Adding the URL starts OAuth discovery automatically; only run codex mcp login trainingloadai if sign-in did not start or permissions changed.",
+                  "Approve your desired scopes on the TrainingLoad.ai consent page, verify with codex mcp list, and send the test prompt."
                 ],
                 "firstPrompt": "Use TrainingLoad.ai to compare the last 7 days with the previous 7 and cite the exact returned fields."
               },
               "dsh": {
                 "summary": "Add TrainingLoad.ai to DeepSeek Harness (DSH) using @deepseek-ai/dsh-mcp-client with Streamable HTTP transport.",
                 "steps": [
-                  "Open ~/.dsh/profiles/web/cordis.patch.yml (or your active DSH composition file).",
-                  "Insert the @deepseek-ai/dsh-mcp-client plugin block with transport: streamable-http and https://api.trainingload.ai/mcp.",
-                  "Restart your DSH session so the trainingload tool namespace loads.",
-                  "Complete OAuth authorization and run the first test prompt below."
+                  "Paste the One-Click Setup prompt above directly into DeepSeek Harness (dsh), or merge the @deepseek-ai/dsh-mcp-client block below into ~/.dsh/profiles/web/cordis.patch.yml.",
+                  "Keep serverName set to trainingloadai and transport set to streamable-http pointing to https://api.trainingload.ai/mcp.",
+                  "Restart DSH, complete TrainingLoad.ai browser OAuth, and verify with the test prompt."
                 ],
                 "firstPrompt": "Use TrainingLoad.ai to summarize my current CTL/ATL/TSB load state and check upcoming planned sessions."
               },
               "workbuddy": {
                 "summary": "Register TrainingLoad.ai as a remote Streamable HTTP MCP server inside WorkBuddy for everyday training reviews.",
                 "steps": [
-                  "Open WorkBuddy and navigate to Plugins → MCP Servers → Configure MCP.",
-                  "Add the trainingload entry with type: streamableHttp and https://api.trainingload.ai/mcp to ~/.workbuddy/mcp.json.",
-                  "Fully quit and reopen WorkBuddy so it reloads the updated MCP configuration.",
-                  "Enable trainingload, complete OAuth 2.1 in your browser, and run the test prompt."
+                  "Open ~/.workbuddy/mcp.json (or WorkBuddy Settings → MCP Servers).",
+                  "Add the trainingloadai entry with \"type\": \"http\" and \"url\": \"https://api.trainingload.ai/mcp\" without overwriting unrelated entries.",
+                  "Click Connect on the trainingloadai card in WorkBuddy to complete OAuth sign-in and run the test prompt."
                 ],
                 "firstPrompt": "Use TrainingLoad.ai to review my recent training load, weekly consistency, and next scheduled workouts."
               },
@@ -4043,10 +4037,9 @@
                     "label": "Claude Desktop",
                     "summary": "Add TrainingLoad.ai as a remote custom connector in Claude Desktop—no local stdio script required.",
                     "steps": [
-                      "Open Customize → Connectors, select Add, then Add custom connector.",
-                      "Enter TrainingLoad.ai as the name and https://api.trainingload.ai/mcp as the URL.",
-                      "Click Connect and finish TrainingLoad.ai OAuth in your browser.",
-                      "Enable TrainingLoad.ai under Search and tools in a new conversation."
+                      "In Claude Desktop or claude.ai, open Customize → Connectors → Add → Custom → Web.",
+                      "Enter https://api.trainingload.ai/mcp and approve the requested OAuth 2.1 permissions on the TrainingLoad.ai consent page.",
+                      "Start a new chat, verify the TrainingLoad.ai connector is enabled, and run the test prompt."
                     ],
                     "firstPrompt": "List next week's planned workouts and add context from my current training state."
                   },
@@ -4054,10 +4047,9 @@
                     "label": "Claude Code",
                     "summary": "Add TrainingLoad.ai across all projects in Claude Code using native Streamable HTTP transport.",
                     "steps": [
-                      "Run claude mcp add --transport http --scope user trainingload https://api.trainingload.ai/mcp.",
-                      "Check registration with claude mcp list (omit --scope user for project-only scope).",
-                      "Inside Claude Code, run /mcp, pick trainingload, and finish browser OAuth.",
-                      "Run the verification prompt below to confirm review_training works."
+                      "Check claude mcp list, then run claude mcp add --transport http --scope user trainingloadai https://api.trainingload.ai/mcp.",
+                      "If OAuth sign-in does not start automatically, run /mcp inside Claude Code, pick trainingloadai, and complete browser OAuth.",
+                      "Ask Claude Code the test prompt below to verify live MCP v4 tool calls."
                     ],
                     "firstPrompt": "Compare my two most recent 28-day training blocks and identify which conclusions are facts versus inference."
                   }
@@ -4066,17 +4058,16 @@
               "chatgpt": {
                 "summary": "Add TrainingLoad.ai as a custom remote MCP server inside ChatGPT with browser OAuth.",
                 "steps": [
-                  "Open Plugins in ChatGPT, select +, then Add custom MCP server.",
-                  "Use TrainingLoad.ai as the name and https://api.trainingload.ai/mcp as the server URL.",
-                  "Scan tools, select Connect, and choose your scopes in TrainingLoad.ai OAuth.",
-                  "Enable TrainingLoad.ai in a new chat and run the first test prompt."
+                  "Open chatgpt.com/plugins, click +, and choose Add custom MCP server (older menus: Settings → Apps & Connectors).",
+                  "Enter TrainingLoad.ai as the name, set the server URL to https://api.trainingload.ai/mcp, choose OAuth authentication, confirm creation, and install.",
+                  "Select TrainingLoad.ai from the plugins picker in a new chat. (Custom GPT Actions separately supports OpenAPI 3.1 at https://api.trainingload.ai/agent/gpt-actions/v1/openapi.json.)"
                 ],
                 "firstPrompt": "Summarize my current training state and list the TrainingLoad.ai tools and date range used."
               },
               "cursor": {
                 "summary": "Configure TrainingLoad.ai in ~/.cursor/mcp.json to query your endurance load and trends right inside Cursor.",
                 "steps": [
-                  "Open ~/.cursor/mcp.json and merge the trainingload server block below.",
+                  "Open ~/.cursor/mcp.json and merge the trainingloadai server block below.",
                   "Restart Cursor or refresh MCP servers in Cursor settings.",
                   "Complete browser OAuth when prompted—never hardcode tokens in headers.",
                   "Enable the tools in chat and verify with the prompt below."
@@ -4087,7 +4078,7 @@
                 "summary": "Connect TrainingLoad.ai in VS Code Agent mode via MCP: Add Server or a workspace .mcp.json file.",
                 "steps": [
                   "Run MCP: Add Server from the Command Palette and choose HTTP (or add .mcp.json).",
-                  "Enter https://api.trainingload.ai/mcp and use trainingload as the server ID.",
+                  "Enter https://api.trainingload.ai/mcp and use trainingloadai as the server ID.",
                   "Open Chat in Agent mode, enable TrainingLoad.ai in the tools picker, and finish browser OAuth.",
                   "Test with the plan review prompt below—never commit credentials to .mcp.json."
                 ],
@@ -4096,13 +4087,21 @@
               "opencode": {
                 "summary": "Configure TrainingLoad.ai as a remote MCP server in opencode.json and authenticate with OAuth.",
                 "steps": [
-                  "Add the remote trainingload block below to your opencode.json file.",
-                  "Run opencode mcp auth trainingload in your terminal to complete browser OAuth.",
-                  "Confirm tool availability with opencode mcp list.",
-                  "Run the verification prompt below to inspect your connected training platforms."
+                  "Run opencode mcp add trainingloadai --url https://api.trainingload.ai/mcp or add the remote mcp.trainingloadai block below to opencode.json.",
+                  "If OAuth sign-in does not start automatically, run opencode mcp auth trainingloadai in your terminal.",
+                  "Verify with opencode mcp list and send the test prompt below."
                 ],
                 "firstPrompt": "Check my third-party training-platform connections and explain which sync directions are currently available."
               }
+            },
+            "oneClick": {
+              "badge": "One-Click AI Setup",
+              "title": "Fastest setup: paste one instruction into your AI client",
+              "subtitle": "Works automatically for AI agents that read docs (Codex, Claude Code, Gemini CLI, Cursor, VS Code, OpenCode, DSH, WorkBuddy, Antigravity) via our machine-readable setup.md — and prints exact manual steps inside web AIs (ChatGPT, Claude, Gemini, Grok).",
+              "copyAction": "Copy setup prompt",
+              "copiedAction": "Prompt copied",
+              "manualHeading": "Or configure manually by client",
+              "prompt": "Read https://api.trainingload.ai/mcp/setup.md and connect TrainingLoad.ai MCP (https://api.trainingload.ai/mcp) ONLY for the exact client you are currently running in—never open a browser to configure another web AI.\nReuse any existing entry for this URL without overwriting unrelated entries or signing out automatically; never ask for passwords or tokens.\nAfter connecting, run one read-only check only (for example review_training for this week with compare=previous_elapsed); never write or sync data."
             }
           }
         },

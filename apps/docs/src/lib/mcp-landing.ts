@@ -1,4 +1,8 @@
 export const MCP_ENDPOINT_URL = "https://api.trainingload.ai/mcp" as const;
+export const MCP_SETUP_GUIDE_URL =
+  "https://api.trainingload.ai/mcp/setup.md" as const;
+export const MCP_GPT_ACTIONS_OPENAPI_URL =
+  "https://api.trainingload.ai/agent/gpt-actions/v1/openapi.json" as const;
 
 export const MCP_CAPABILITY_COUNTS = {
   tools: 23,
@@ -116,7 +120,10 @@ export const MCP_CLIENTS: readonly McpClientConfig[] = [
             id: "gemini-cli-cmd",
             fileLabel: "Terminal",
             language: "bash",
-            code: `gemini mcp add --transport http --scope user trainingload ${MCP_ENDPOINT_URL}`,
+            code: [
+              `gemini mcp add --transport http trainingloadai ${MCP_ENDPOINT_URL}`,
+              "# /mcp auth trainingloadai",
+            ].join("\n"),
           },
           {
             id: "gemini-cli-json",
@@ -125,7 +132,7 @@ export const MCP_CLIENTS: readonly McpClientConfig[] = [
             code: JSON.stringify(
               {
                 mcpServers: {
-                  trainingload: {
+                  trainingloadai: {
                     httpUrl: MCP_ENDPOINT_URL,
                   },
                 },
@@ -161,9 +168,10 @@ export const MCP_CLIENTS: readonly McpClientConfig[] = [
         fileLabel: "Terminal",
         language: "bash",
         code: [
-          `codex mcp add trainingload --url ${MCP_ENDPOINT_URL}`,
-          "codex mcp login trainingload",
           "codex mcp list",
+          `codex mcp add trainingloadai --url ${MCP_ENDPOINT_URL}`,
+          "# Only if OAuth does not start automatically:",
+          "# codex mcp login trainingloadai",
         ].join("\n"),
       },
       {
@@ -171,7 +179,7 @@ export const MCP_CLIENTS: readonly McpClientConfig[] = [
         fileLabel: "~/.codex/config.toml",
         language: "toml",
         code: [
-          "[mcp_servers.trainingload]",
+          "[mcp_servers.trainingloadai]",
           `url = "${MCP_ENDPOINT_URL}"`,
         ].join("\n"),
       },
@@ -188,13 +196,12 @@ export const MCP_CLIENTS: readonly McpClientConfig[] = [
         fileLabel: "~/.dsh/profiles/web/cordis.patch.yml",
         language: "yaml",
         code: [
-          "- insert:",
-          "    - id: trainingload-mcp",
-          "      name: '@deepseek-ai/dsh-mcp-client'",
-          "      config:",
-          "        serverName: trainingload",
-          "        transport: streamable-http",
-          `        url: ${MCP_ENDPOINT_URL}`,
+          "- id: mcp-trainingloadai",
+          "  name: '@deepseek-ai/dsh-mcp-client'",
+          "  config:",
+          "    serverName: trainingloadai",
+          "    transport: streamable-http",
+          `    url: ${MCP_ENDPOINT_URL}`,
         ].join("\n"),
       },
     ],
@@ -211,8 +218,8 @@ export const MCP_CLIENTS: readonly McpClientConfig[] = [
         code: JSON.stringify(
           {
             mcpServers: {
-              trainingload: {
-                type: "streamableHttp",
+              trainingloadai: {
+                type: "http",
                 url: MCP_ENDPOINT_URL,
               },
             },
@@ -234,7 +241,7 @@ export const MCP_CLIENTS: readonly McpClientConfig[] = [
         snippets: [
           {
             id: "claude-desktop-url",
-            fileLabel: "Customize → Connectors",
+            fileLabel: "Customize → Connectors → Add → Custom → Web",
             language: "url",
             code: MCP_ENDPOINT_URL,
           },
@@ -249,7 +256,7 @@ export const MCP_CLIENTS: readonly McpClientConfig[] = [
             fileLabel: "Terminal",
             language: "bash",
             code: [
-              `claude mcp add --transport http --scope user trainingload ${MCP_ENDPOINT_URL}`,
+              `claude mcp add --transport http --scope user trainingloadai ${MCP_ENDPOINT_URL}`,
               "claude mcp list",
             ].join("\n"),
           },
@@ -264,7 +271,7 @@ export const MCP_CLIENTS: readonly McpClientConfig[] = [
     snippets: [
       {
         id: "chatgpt-url",
-        fileLabel: "Plugins → Add custom MCP server",
+        fileLabel: "chatgpt.com/plugins → + → Add custom MCP server",
         language: "url",
         code: MCP_ENDPOINT_URL,
       },
@@ -282,7 +289,7 @@ export const MCP_CLIENTS: readonly McpClientConfig[] = [
         code: JSON.stringify(
           {
             mcpServers: {
-              trainingload: {
+              trainingloadai: {
                 url: MCP_ENDPOINT_URL,
               },
             },
@@ -305,7 +312,7 @@ export const MCP_CLIENTS: readonly McpClientConfig[] = [
         code: JSON.stringify(
           {
             mcpServers: {
-              trainingload: {
+              trainingloadai: {
                 type: "http",
                 url: MCP_ENDPOINT_URL,
               },
@@ -330,7 +337,7 @@ export const MCP_CLIENTS: readonly McpClientConfig[] = [
           {
             $schema: "https://opencode.ai/config.json",
             mcp: {
-              trainingload: {
+              trainingloadai: {
                 type: "remote",
                 url: MCP_ENDPOINT_URL,
                 enabled: true,
@@ -346,8 +353,8 @@ export const MCP_CLIENTS: readonly McpClientConfig[] = [
         fileLabel: "Terminal",
         language: "bash",
         code: [
-          "opencode mcp auth trainingload",
-          "opencode mcp list",
+          `opencode mcp add trainingloadai --url ${MCP_ENDPOINT_URL}`,
+          "opencode mcp auth trainingloadai",
         ].join("\n"),
       },
     ],

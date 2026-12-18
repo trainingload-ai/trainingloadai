@@ -3814,10 +3814,9 @@
                     "label": "Gemini App / Connectors",
                     "summary": "在 Gemini App 自定义 MCP 连接器中直接接入 TrainingLoad.ai，无需本地服务或 API Key。",
                     "steps": [
-                      "打开 Gemini Connectors 或自定义 MCP 服务器配置入口。",
-                      "名称填写 TrainingLoad.ai，服务器地址粘贴 https://api.trainingload.ai/mcp。",
-                      "在弹出的浏览器页面完成 OAuth 2.1 授权（敏感与写入权限默认不勾选）。",
-                      "发送下方验收 Prompt，确认返回带真实工具调用的训练摘要。"
+                      "打开 gemini.google.com → Settings → Connected Apps → Custom apps（旧版菜单：Customize → Connectors → + Custom）。",
+                      "填入服务器地址 https://api.trainingload.ai/mcp，点击 Next 并完成 TrainingLoad.ai OAuth 登录授权。",
+                      "在 Gemini 对话中输入 @ 选中 TrainingLoad.ai，发送下方测试问法。"
                     ],
                     "firstPrompt": "请通过 TrainingLoad.ai 总结我当前的训练状态，对比最近 7 天与前 7 天的负荷变化，并注明日期与时区。"
                   },
@@ -3825,10 +3824,9 @@
                     "label": "Gemini CLI",
                     "summary": "在 Gemini CLI 中使用 --transport http（或在 ~/.gemini/settings.json 中配置 httpUrl）接入 Streamable HTTP 端点。",
                     "steps": [
-                      "运行下方 gemini mcp add 命令，或将 httpUrl 配置段写入 ~/.gemini/settings.json。",
-                      "启动 Gemini CLI 并执行 /mcp 查看已注册的 trainingload 服务器。",
-                      "按提示在浏览器完成 TrainingLoad.ai OAuth，切勿在配置中手写 Token。",
-                      "发送下方测试问法，确认 23 工具 MCP v4 目录中已授权的工具全部就绪。"
+                      "执行 gemini mcp add --transport http trainingloadai https://api.trainingload.ai/mcp，或在 ~/.gemini/settings.json 中添加 httpUrl 配置块。",
+                      "若未自动拉起浏览器授权，在 Gemini CLI 内执行 /mcp auth trainingloadai。",
+                      "在 TrainingLoad.ai 授权页按需勾选只读或写入权限，发送下方测试问法。"
                     ],
                     "firstPrompt": "请通过 TrainingLoad.ai 读取我今天的训练日摘要，并列出接下来三次计划训练课。"
                   }
@@ -3837,40 +3835,36 @@
               "grok": {
                 "summary": "通过 Grok Custom Connectors 接入 TrainingLoad.ai，让 Grok 直接读取你在中枢同步好的 Garmin、COROS 与 Strava 训练负荷。",
                 "steps": [
-                  "访问 grok.com/connectors，点击 New Connector → Custom。",
-                  "名称填写 TrainingLoad.ai，远程 MCP URL 粘贴 https://api.trainingload.ai/mcp。",
-                  "完成 TrainingLoad.ai OAuth 2.1 登录并在授权页确认所需权限。",
-                  "在新的 Grok 对话中通过 @TrainingLoad.ai 调用并发送下方首测 Prompt。"
+                  "打开 grok.com → Connectors → Add Custom MCP Server。",
+                  "粘贴地址 https://api.trainingload.ai/mcp 并完成 TrainingLoad.ai OAuth 2.1 登录授权。",
+                  "在 Grok 对话中启用 TrainingLoad.ai 连接器并发送测试问法。"
                 ],
                 "firstPrompt": "使用 TrainingLoad.ai 对比我最近 7 天与前 7 天的训练负荷，并指出是哪几次训练导致了主要变化。"
               },
               "codex": {
                 "summary": "通过 Codex CLI 或 ~/.codex/config.toml 连接 TrainingLoad.ai 训练中枢，在终端中直接分析负荷曲线与计划执行度。",
                 "steps": [
-                  "执行 codex mcp add trainingload --url https://api.trainingload.ai/mcp（或写入 TOML 配置）。",
-                  "执行 codex mcp login trainingload 在浏览器完成 OAuth 授权。",
-                  "运行 codex mcp list 确认状态正常，切勿在 config.toml 中写入访问令牌。",
-                  "发送下方首测问法，核对 review_training 返回的真实字段与日期区间。"
+                  "先执行 codex mcp list 检查已有配置，再运行 codex mcp add trainingloadai --url https://api.trainingload.ai/mcp（或写入 ~/.codex/config.toml 的 [mcp_servers.trainingloadai]）。",
+                  "添加地址后会自动发起 OAuth 发现与授权；仅当未自动登录或需要变更权限时，再执行 codex mcp login trainingloadai。",
+                  "在浏览器完成权限勾选并用 codex mcp list 确认状态，随后发送测试问法。"
                 ],
                 "firstPrompt": "请用 TrainingLoad.ai 对比最近 7 天与前 7 天的训练数据，并列出支撑结论的返回字段。"
               },
               "dsh": {
                 "summary": "在 DeepSeek Harness (DSH) 中通过 @deepseek-ai/dsh-mcp-client 的 streamable-http 传输接入 TrainingLoad.ai。",
                 "steps": [
-                  "打开 ~/.dsh/profiles/web/cordis.patch.yml（或你的自定义 DSH 编排文件）。",
-                  "在 insert 列表中添加 @deepseek-ai/dsh-mcp-client 插件块，配置 transport: streamable-http 与 https://api.trainingload.ai/mcp。",
-                  "重启 DSH 会话或服务，使 trainingload 工具命名空间完成注册。",
-                  "完成 OAuth 授权后发送下方验收 Prompt 测试调用。"
+                  "推荐直接将上方「一键连接指令」粘贴给 DeepSeek Harness (dsh) 自动完成配置，或手动合并下方 @deepseek-ai/dsh-mcp-client YAML 到 ~/.dsh/profiles/web/cordis.patch.yml。",
+                  "确认 serverName 为 trainingloadai、transport 为 streamable-http，并指向 https://api.trainingload.ai/mcp。",
+                  "重启 DSH 会话并完成浏览器 OAuth 授权，发送下方测试问法验收。"
                 ],
                 "firstPrompt": "请通过 TrainingLoad.ai 总结我当前的 CTL/ATL/TSB 负荷状态，并查看接下来的计划课程。"
               },
               "workbuddy": {
                 "summary": "在 WorkBuddy 中将 TrainingLoad.ai 配置为远程 Streamable HTTP MCP 服务器，随时复盘日常耐力训练。",
                 "steps": [
-                  "打开 WorkBuddy，依次进入 Plugins → MCP Servers → Configure MCP。",
-                  "将下方 type: streamableHttp 配置写入 ~/.workbuddy/mcp.json 并保存。",
-                  "完全退出并重新启动 WorkBuddy，使新的 MCP 服务器生效。",
-                  "启用 trainingload 并完成浏览器 OAuth 2.1 授权，发送下方测试问法。"
+                  "打开 ~/.workbuddy/mcp.json（或 WorkBuddy 设置 → MCP 服务器）。",
+                  "在不覆盖无关配置的前提下，添加 \"trainingloadai\" 条目（\"type\": \"http\"、\"url\": \"https://api.trainingload.ai/mcp\"）。",
+                  "在 WorkBuddy 的 trainingloadai 卡片上点击「连接」，完成 OAuth 授权并发送测试问法。"
                 ],
                 "firstPrompt": "请用 TrainingLoad.ai 复盘我近期的训练负荷、周训练连续性以及接下来的计划课表。"
               },
@@ -3888,10 +3882,9 @@
                     "label": "Claude Desktop",
                     "summary": "在 Claude Desktop 自定义连接器中添加远程 HTTP MCP，无需本地 stdio 脚本。",
                     "steps": [
-                      "打开 Customize → Connectors → Add → Add custom connector。",
-                      "名称填写 TrainingLoad.ai，URL 填写 https://api.trainingload.ai/mcp。",
-                      "点击 Connect，在浏览器中完成 TrainingLoad.ai OAuth 授权。",
-                      "新建对话并在 Search and tools 中开启 TrainingLoad.ai。"
+                      "在 Claude Desktop 或 claude.ai 中打开 Customize → Connectors → Add → Custom → Web。",
+                      "填入 https://api.trainingload.ai/mcp，在 TrainingLoad.ai 授权页按需勾选权限并完成 OAuth 2.1 授权。",
+                      "新建对话并确认已启用 TrainingLoad.ai 连接器，发送下方测试问法。"
                     ],
                     "firstPrompt": "列出我下周的计划训练课，并结合我当前的训练负荷状态给出背景说明。"
                   },
@@ -3899,10 +3892,9 @@
                     "label": "Claude Code",
                     "summary": "通过 Claude Code 原生 Streamable HTTP 传输跨项目连接 TrainingLoad.ai。",
                     "steps": [
-                      "运行 claude mcp add --transport http --scope user trainingload https://api.trainingload.ai/mcp。",
-                      "运行 claude mcp list 确认已添加（若仅限当前项目可省略 --scope user）。",
-                      "在 Claude Code 中输入 /mcp，选择 trainingload 并完成浏览器 OAuth。",
-                      "发送下方验收 Prompt，确认可正常调用 review_training。"
+                      "先运行 claude mcp list 检查，再执行 claude mcp add --transport http --scope user trainingloadai https://api.trainingload.ai/mcp。",
+                      "若 OAuth 未自动弹出，在 Claude Code 内运行 /mcp，选择 trainingloadai 完成浏览器授权。",
+                      "发送下方测试问法，确认返回带真实 MCP v4 工具调用的训练摘要。"
                     ],
                     "firstPrompt": "对比我最近两个 28 天训练周期，并明确区分哪些是数据事实、哪些是推断。"
                   }
@@ -3911,17 +3903,16 @@
               "chatgpt": {
                 "summary": "在 ChatGPT 中添加 TrainingLoad.ai 为自定义远程 MCP 服务器并通过浏览器 OAuth 授权。",
                 "steps": [
-                  "在 ChatGPT 打开 Plugins，点击 + 后选择 Add custom MCP server。",
-                  "名称填写 TrainingLoad.ai，服务器 URL 填写 https://api.trainingload.ai/mcp。",
-                  "扫描工具后点击 Connect，在浏览器确认授权范围并同意。",
-                  "在新对话中启用 TrainingLoad.ai 并发送下方测试问法。"
+                  "打开 chatgpt.com/plugins，点击「+」选择 Add custom MCP server（旧版菜单：Settings → Apps & Connectors）。",
+                  "名称填写 TrainingLoad.ai，服务器地址填写 https://api.trainingload.ai/mcp，认证方式选择 OAuth，确认创建并完成安装授权。",
+                  "新建对话并在插件选择器中启用 TrainingLoad.ai。（如需独立配置 Custom GPT Actions，可导入 OpenAPI 3.1：https://api.trainingload.ai/agent/gpt-actions/v1/openapi.json。）"
                 ],
                 "firstPrompt": "总结我当前的训练状态，并列出本次调用的 TrainingLoad.ai 工具及日期范围。"
               },
               "cursor": {
                 "summary": "在 ~/.cursor/mcp.json 中配置 TrainingLoad.ai，直接在 Cursor 对话里查询耐力负荷与体能趋势。",
                 "steps": [
-                  "打开 ~/.cursor/mcp.json，合并下方 trainingload 服务器配置。",
+                  "打开 ~/.cursor/mcp.json，合并下方 trainingloadai 服务器配置。",
                   "重启 Cursor 或在 MCP 设置页刷新服务器列表。",
                   "按提示完成浏览器 OAuth，切勿在 headers 中硬编码 Token。",
                   "在对话中启用工具并发送下方验证 Prompt。"
@@ -3932,7 +3923,7 @@
                 "summary": "在 VS Code Agent 模式中通过 MCP: Add Server 或项目 .mcp.json 接入 TrainingLoad.ai。",
                 "steps": [
                   "打开命令面板运行 MCP: Add Server → 选择 HTTP（或创建 .mcp.json）。",
-                  "输入 https://api.trainingload.ai/mcp，服务器 ID 填写 trainingload。",
+                  "输入 https://api.trainingload.ai/mcp，服务器 ID 填写 trainingloadai。",
                   "在 Agent 模式聊天工具栏启用 TrainingLoad.ai 并完成浏览器 OAuth。",
                   "发送下方计划执行度问法完成验收，勿将凭据提交到 .mcp.json。"
                 ],
@@ -3941,13 +3932,21 @@
               "opencode": {
                 "summary": "在 opencode.json 中添加 TrainingLoad.ai 远程 MCP 配置并通过命令行完成 OAuth 授权。",
                 "steps": [
-                  "将下方 remote 配置块添加到你的 opencode.json 文件中。",
-                  "在终端运行 opencode mcp auth trainingload 完成浏览器 OAuth。",
-                  "运行 opencode mcp list 确认已授权的 MCP v4 工具就绪。",
-                  "发送下方测试问法，检查你的第三方运动平台同步状态。"
+                  "运行 opencode mcp add trainingloadai --url https://api.trainingload.ai/mcp，或将下方 mcp.trainingloadai 远程配置块写入 opencode.json。",
+                  "若未自动拉起授权，在终端运行 opencode mcp auth trainingloadai 完成浏览器 OAuth。",
+                  "发送下方测试问法，验证 TrainingLoad.ai MCP v4 工具可用。"
                 ],
                 "firstPrompt": "检查我的第三方训练平台连接状态，说明当前支持哪些同步方向以及最近是否有报错。"
               }
+            },
+            "oneClick": {
+              "badge": "一键连接指令",
+              "title": "最快接入：复制一条一键连接指令，直接发给你的 AI",
+              "subtitle": "支持读取文档的 AI 客户端（Codex、Claude Code、Gemini CLI、Cursor、VS Code、OpenCode、DSH、WorkBuddy、Antigravity）会自动读取 setup.md 完成配置；网页端 AI（ChatGPT、Claude、Gemini、Grok）会直接给出对应手动步骤。",
+              "copyAction": "复制连接指令",
+              "copiedAction": "已复制指令",
+              "manualHeading": "或按客户端手动配置",
+              "prompt": "请阅读 https://api.trainingload.ai/mcp/setup.md，只针对你当前所在的客户端连接 TrainingLoad.ai MCP（https://api.trainingload.ai/mcp），不要打开浏览器去配置其他网页 AI。\n保留并复用同一地址的已有配置，不要覆盖同名异址，也不要自动注销已有连接；不要向我索要密码或访问令牌。\n连接成功后仅做一次只读验证（例如调用 review_training 查看本周训练，compare=previous_elapsed），不要主动写入或同步数据。"
             }
           }
         },

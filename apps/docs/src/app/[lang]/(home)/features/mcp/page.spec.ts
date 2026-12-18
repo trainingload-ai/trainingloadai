@@ -9,6 +9,7 @@ import {
   MCP_ENDPOINT_URL,
   MCP_HERO_DEMO_TOOL_CHAINS,
   MCP_PROMPT_CARDS,
+  MCP_SETUP_GUIDE_URL,
   MCP_VERIFIED_TOOL_NAMES,
   MCP_WRITE_TOOL_NAMES,
 } from "@/lib/mcp-landing";
@@ -123,6 +124,18 @@ describe("features/mcp landing data & MCP v4 SEO contract", () => {
         expect(
           snippets.some((snippet) => snippet.code.includes(MCP_ENDPOINT_URL)),
         ).toBe(true);
+        for (const snippet of snippets) {
+          expect(
+            snippet.code,
+            `Bare "trainingload" MCP server identifier in ${client.id}/${snippet.id}`,
+          ).not.toMatch(/\btrainingload\b(?!\.ai)/i);
+          if (snippet.language !== "url") {
+            expect(
+              snippet.code,
+              `Expected "trainingloadai" MCP server identifier in ${client.id}/${snippet.id}`,
+            ).toContain("trainingloadai");
+          }
+        }
       }
     }
   });
@@ -222,6 +235,7 @@ describe("features/mcp landing data & MCP v4 SEO contract", () => {
       /no hidden write/i,
       /严格只读|嚴格唯讀|厳格な読み取り専用|只读 OAuth MCP 端点/,
       /\bget_training_snapshot\b|\bcompare_training_periods\b|\blist_planned_workouts\b/,
+      /\btrainingload\b(?!\.ai)/,
     ];
 
     for (const locale of ALL_LOCALES) {
@@ -230,6 +244,12 @@ describe("features/mcp landing data & MCP v4 SEO contract", () => {
       );
       const landing = localeJson.features?.mcp?.landing;
       expect(landing).toBeDefined();
+      expect(landing.connectSection?.configurator?.oneClick?.prompt).toContain(
+        MCP_SETUP_GUIDE_URL,
+      );
+      expect(landing.connectSection?.configurator?.oneClick?.prompt).toContain(
+        MCP_ENDPOINT_URL,
+      );
       expect(collectLeafPaths(landing).sort()).toEqual(referencePaths);
       for (const text of readLeafStrings(landing)) {
         expect(text.trim().length).toBeGreaterThan(0);
@@ -272,6 +292,25 @@ describe("features/mcp landing data & MCP v4 SEO contract", () => {
     expect(hubDiagramSource).toContain("MCP_DIAGRAM_CLIENTS");
     expect(hubDiagramSource).toContain("MCP_SELECT_CLIENT_EVENT");
     expect(hubDiagramSource).toContain("TrainingLoadBrandMark");
+    expect(hubDiagramSource).toContain("McpSourceBrandIcon");
+    expect(hubDiagramSource).toContain("McpClientBrandBadge");
+
+    const configuratorSource = fs.readFileSync(
+      path.join(DOCS_ROOT, "src/components/mcp/McpClientConfigurator.tsx"),
+      "utf8",
+    );
+    expect(configuratorSource).toContain("McpClientBrandGlyph");
+    expect(configuratorSource).toContain("mcp-one-click-setup");
+    expect(configuratorSource).toContain("mcp-one-click-copy-button");
+    expect(configuratorSource).toContain("MCP_SETUP_GUIDE_URL");
+
+    const landingCss = fs.readFileSync(
+      path.join(DOCS_ROOT, "src/components/mcp/mcp-landing.module.css"),
+      "utf8",
+    );
+    expect(landingCss).toMatch(
+      /\.hubDiagramCanvas\s*\{[^}]*background:\s*transparent;/,
+    );
 
     const mcpComponentsDir = path.join(DOCS_ROOT, "src/components/mcp");
     for (const file of fs.readdirSync(mcpComponentsDir)) {

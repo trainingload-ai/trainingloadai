@@ -282,11 +282,39 @@
     },
     {
       "host": "api.trainingload.ai",
+      "url": "https://api.trainingload.ai/agent/gpt-actions/v1/openapi.json",
+      "references": [
+        {
+          "file": "apps/docs/src/lib/mcp-landing.ts",
+          "line": 5
+        }
+      ],
+      "capability": "product-internal",
+      "owners": [
+        "apps"
+      ]
+    },
+    {
+      "host": "api.trainingload.ai",
       "url": "https://api.trainingload.ai/mcp",
       "references": [
         {
           "file": "apps/docs/src/lib/mcp-landing.ts",
           "line": 1
+        }
+      ],
+      "capability": "product-internal",
+      "owners": [
+        "apps"
+      ]
+    },
+    {
+      "host": "api.trainingload.ai",
+      "url": "https://api.trainingload.ai/mcp/setup.md",
+      "references": [
+        {
+          "file": "apps/docs/src/lib/mcp-landing.ts",
+          "line": 3
         }
       ],
       "capability": "product-internal",
@@ -454,7 +482,7 @@
         },
         {
           "file": "apps/docs/src/lib/mcp-landing.ts",
-          "line": 531
+          "line": 538
         }
       ],
       "capability": "product-internal",
@@ -1962,7 +1990,7 @@
       "references": [
         {
           "file": "apps/docs/src/lib/mcp-landing.ts",
-          "line": 331
+          "line": 338
         }
       ],
       "capability": "web-asset-or-tooling",

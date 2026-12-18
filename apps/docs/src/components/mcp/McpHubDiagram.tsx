@@ -7,10 +7,9 @@ import {
   MCP_DIAGRAM_SOURCES,
   MCP_SELECT_CLIENT_EVENT,
   type McpClientId,
-  type McpDiagramClientId,
-  type McpDiagramSourceId,
 } from "@/lib/mcp-landing";
 import { cn } from "@/lib/utils";
+import { McpClientBrandBadge, McpSourceBrandIcon } from "./McpBrandIcons";
 import styles from "./mcp-landing.module.css";
 
 export type McpHubDiagramCopy = {
@@ -24,11 +23,11 @@ export type McpHubDiagramCopy = {
   capabilities: readonly [string, string, string, string, string];
 };
 
-// Fixed 8-row track: 8 × 40px pills + 7 × 10px gaps = 390px exact height.
-// Each row's vertical center is y = i * 50 + 20, converging to center y = 195.
-const TRACK_HEIGHT = 390;
-const ROW_STEP = 50;
-const ROW_OFFSET = 20;
+// Fixed 8-row track: 8 × 44px pills + 7 × 10px gaps = 422px exact height.
+// Each row's vertical center is y = i * 54 + 22, converging cleanly to center y = 211.
+const TRACK_HEIGHT = 422;
+const ROW_STEP = 54;
+const ROW_OFFSET = 22;
 const CENTER_Y = TRACK_HEIGHT / 2;
 const SVG_WIDTH = 220;
 
@@ -44,240 +43,6 @@ function leftCurvePath(index: number): string {
 function rightCurvePath(index: number): string {
   const y = rowCenterY(index);
   return `M 0 ${CENTER_Y} C 104 ${CENTER_Y}, 112 ${y}, ${SVG_WIDTH} ${y}`;
-}
-
-function SourceIcon({ id }: { id: McpDiagramSourceId }) {
-  switch (id) {
-    case "garmin":
-      return (
-        <svg viewBox="0 0 20 20" className="size-4 shrink-0" aria-hidden="true">
-          <path d="M10 3.2L17.2 15.8H2.8L10 3.2Z" fill="#007CC3" />
-        </svg>
-      );
-    case "coros":
-      return (
-        <svg viewBox="0 0 20 20" className="size-4 shrink-0" aria-hidden="true">
-          <path
-            d="M14.8 6.4A6 6 0 1 0 14.8 13.6"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2.4"
-            strokeLinecap="round"
-          />
-          <circle cx="15.2" cy="10" r="1.6" fill="#00DDB0" />
-        </svg>
-      );
-    case "strava":
-      return (
-        <svg viewBox="0 0 20 20" className="size-4 shrink-0" aria-hidden="true">
-          <path d="M8.8 3L13 11.4H10.5L8.8 8L7.1 11.4H4.6L8.8 3Z" fill="#FC4C02" />
-          <path
-            d="M13 11.4L14.4 14.2L15.8 11.4H17.8L14.4 17.8L11 11.4H13Z"
-            fill="#FC4C02"
-            opacity="0.72"
-          />
-        </svg>
-      );
-    case "intervals":
-      return (
-        <svg viewBox="0 0 20 20" className="size-4 shrink-0" aria-hidden="true">
-          <rect x="3" y="10.5" width="3" height="6.5" rx="1" fill="#00DDB0" />
-          <rect x="8.5" y="6.5" width="3" height="10.5" rx="1" fill="#0EA5E9" />
-          <rect x="14" y="3.5" width="3" height="13.5" rx="1" fill="#6366F1" />
-        </svg>
-      );
-    case "appleHealth":
-      return (
-        <svg viewBox="0 0 20 20" className="size-4 shrink-0" aria-hidden="true">
-          <path
-            d="M10 16.4S4 12.6 4 7.9a3.4 3.4 0 0 1 6-2.2A3.4 3.4 0 0 1 16 7.9c0 4.7-6 8.5-6 8.5Z"
-            fill="#F43F5E"
-          />
-        </svg>
-      );
-    case "polar":
-      return (
-        <svg viewBox="0 0 20 20" className="size-4 shrink-0" aria-hidden="true">
-          <circle
-            cx="10"
-            cy="10"
-            r="6.2"
-            fill="none"
-            stroke="#EF4444"
-            strokeWidth="2.2"
-          />
-          <circle cx="10" cy="10" r="2.2" fill="#EF4444" />
-        </svg>
-      );
-    case "suunto":
-      return (
-        <svg viewBox="0 0 20 20" className="size-4 shrink-0" aria-hidden="true">
-          <path
-            d="M10 2.8L16.8 10L10 17.2L3.2 10L10 2.8Z"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1.9"
-          />
-          <path d="M10 6.2L13.2 10L10 13.8L6.8 10L10 6.2Z" fill="currentColor" />
-        </svg>
-      );
-    case "fitFiles":
-      return (
-        <svg viewBox="0 0 20 20" className="size-4 shrink-0" aria-hidden="true">
-          <path
-            d="M5 3.5h6.5L15 7v9.5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1v-12a1 1 0 0 1 1-1Z"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1.6"
-            strokeLinejoin="round"
-          />
-          <path
-            d="M6.8 12.5h2l1.2-2.6 1.5 3.6 1.1-1.6h1.2"
-            fill="none"
-            stroke="#00DDB0"
-            strokeWidth="1.5"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          />
-        </svg>
-      );
-  }
-}
-
-function ClientIcon({ id }: { id: McpDiagramClientId }) {
-  switch (id) {
-    case "gemini":
-      return (
-        <svg viewBox="0 0 20 20" className="size-4 shrink-0" aria-hidden="true">
-          <path
-            d="M10 2.2C10.9 6.6 13.4 9.1 17.8 10C13.4 10.9 10.9 13.4 10 17.8C9.1 13.4 6.6 10.9 2.2 10C6.6 9.1 9.1 6.6 10 2.2Z"
-            fill="#4285F4"
-          />
-        </svg>
-      );
-    case "grok":
-      return (
-        <svg viewBox="0 0 20 20" className="size-4 shrink-0" aria-hidden="true">
-          <circle
-            cx="10"
-            cy="10"
-            r="5.6"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1.9"
-          />
-          <path
-            d="M5.2 15.2L15.4 4.6"
-            stroke="currentColor"
-            strokeWidth="2"
-            strokeLinecap="round"
-          />
-        </svg>
-      );
-    case "codex":
-      return (
-        <svg viewBox="0 0 20 20" className="size-4 shrink-0" aria-hidden="true">
-          <rect
-            x="3"
-            y="4"
-            width="14"
-            height="12"
-            rx="2.5"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1.7"
-          />
-          <path
-            d="M6.5 8.2L9 10.2L6.5 12.2M10.5 12.2H13.5"
-            fill="none"
-            stroke="#00DDB0"
-            strokeWidth="1.7"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          />
-        </svg>
-      );
-    case "claude":
-      return (
-        <svg viewBox="0 0 20 20" className="size-4 shrink-0" aria-hidden="true">
-          <path
-            d="M10 2.8v14.4M2.8 10h14.4M4.9 4.9l10.2 10.2M15.1 4.9L4.9 15.1"
-            stroke="#D97757"
-            strokeWidth="2"
-            strokeLinecap="round"
-          />
-        </svg>
-      );
-    case "chatgpt":
-      return (
-        <svg viewBox="0 0 20 20" className="size-4 shrink-0" aria-hidden="true">
-          <circle
-            cx="10"
-            cy="10"
-            r="6"
-            fill="none"
-            stroke="#10A37F"
-            strokeWidth="1.8"
-          />
-          <path
-            d="M10 4v12M4.8 7l10.4 6M15.2 7L4.8 13"
-            stroke="#10A37F"
-            strokeWidth="1.4"
-            strokeLinecap="round"
-          />
-        </svg>
-      );
-    case "dsh":
-      return (
-        <svg viewBox="0 0 20 20" className="size-4 shrink-0" aria-hidden="true">
-          <path
-            d="M4.2 6.8L10 3.5L15.8 6.8V13.2L10 16.5L4.2 13.2V6.8Z"
-            fill="none"
-            stroke="#4F6BFF"
-            strokeWidth="1.8"
-            strokeLinejoin="round"
-          />
-          <circle cx="10" cy="10" r="2.2" fill="#4F6BFF" />
-        </svg>
-      );
-    case "workbuddy":
-      return (
-        <svg viewBox="0 0 20 20" className="size-4 shrink-0" aria-hidden="true">
-          <rect
-            x="3.5"
-            y="3.5"
-            width="13"
-            height="13"
-            rx="3.5"
-            fill="none"
-            stroke="#06B6D4"
-            strokeWidth="1.8"
-          />
-          <path
-            d="M6.4 7.6L8 12.6L10 8.8L12 12.6L13.6 7.6"
-            fill="none"
-            stroke="#06B6D4"
-            strokeWidth="1.7"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          />
-        </svg>
-      );
-    case "anyMcp":
-      return (
-        <svg viewBox="0 0 20 20" className="size-4 shrink-0" aria-hidden="true">
-          <circle cx="5.2" cy="10" r="2" fill="currentColor" />
-          <circle cx="14.8" cy="5.5" r="2" fill="#00DDB0" />
-          <circle cx="14.8" cy="14.5" r="2" fill="#00DDB0" />
-          <path
-            d="M7.1 9.2L13 6.3M7.1 10.8L13 13.7"
-            stroke="currentColor"
-            strokeWidth="1.6"
-            strokeLinecap="round"
-          />
-        </svg>
-      );
-  }
 }
 
 function TrainingLoadBrandMark({ gradientId }: { gradientId: string }) {
@@ -344,24 +109,24 @@ export function McpHubDiagram({ copy }: { copy: McpHubDiagramCopy }) {
     <div
       aria-label={copy.ariaLabel}
       data-testid="mcp-architecture-strip"
-      className={cn(styles.hubDiagramCanvas, "mt-6 lg:mt-8")}
+      className={cn(styles.hubDiagramCanvas, "mt-8 lg:mt-10")}
     >
-      {/* Desktop (>= lg): Exact 5-column horizontal Hub-and-Spoke convergence */}
+      {/* Desktop (>= lg): Seamless transparent 5-column Hub-and-Spoke convergence */}
       <div className="hidden lg:block">
-        <div className="mb-3 grid grid-cols-[192px_1fr_216px_1fr_192px] items-center">
-          <div className="text-[11px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
+        <div className="mb-3.5 grid grid-cols-[208px_1fr_216px_1fr_208px] items-center">
+          <div className="pl-1 text-[11px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
             {copy.sourcesHeading}
           </div>
           <div />
           <div />
           <div />
-          <div className="text-right text-[11px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
+          <div className="pr-1 text-right text-[11px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
             {copy.clientsHeading}
           </div>
         </div>
 
-        <div className="relative grid grid-cols-[192px_1fr_216px_1fr_192px] items-start">
-          {/* Column 1: Left Data Sources Stack (exact 8 × 40px + 7 × 10px = 390px) */}
+        <div className="relative grid grid-cols-[208px_1fr_216px_1fr_208px] items-start">
+          {/* Column 1: Left Data Sources Stack (exact 8 × 44px + 7 × 10px = 422px) */}
           <div
             className="flex flex-col gap-[10px]"
             data-testid="mcp-diagram-sources"
@@ -381,10 +146,10 @@ export function McpHubDiagram({ copy }: { copy: McpHubDiagramCopy }) {
                   data-testid={`mcp-diagram-source-${source.id}`}
                   className={cn(
                     styles.hubNodePill,
-                    "h-10 w-full justify-start px-3.5 text-left",
+                    "h-11 w-full justify-start pr-3.5 pl-2 text-left",
                   )}
                 >
-                  <SourceIcon id={source.id} />
+                  <McpSourceBrandIcon id={source.id} />
                   <span className="truncate text-[13px] font-medium">
                     {label}
                   </span>
@@ -441,7 +206,7 @@ export function McpHubDiagram({ copy }: { copy: McpHubDiagramCopy }) {
             data-testid="mcp-architecture-hub"
             className="relative flex flex-col items-center"
           >
-            {/* Ambient radial glow & concentric rings centered at y = 195px */}
+            {/* Soft ambient radial glow & concentric rings centered dead-on y = 211px */}
             <div
               aria-hidden="true"
               className="pointer-events-none absolute left-1/2 -translate-x-1/2 -translate-y-1/2"
@@ -457,7 +222,7 @@ export function McpHubDiagram({ copy }: { copy: McpHubDiagramCopy }) {
               <div className={styles.hubRingInner} />
             </div>
 
-            {/* Layered Brand Squircle centered dead-on y = 195px */}
+            {/* Layered Brand Squircle centered dead-on y = 211px */}
             <div
               className="relative z-10 flex items-center justify-center"
               style={{ marginTop: `${CENTER_Y - 46}px` }}
@@ -489,7 +254,7 @@ export function McpHubDiagram({ copy }: { copy: McpHubDiagramCopy }) {
             </div>
 
             {/* Hub Title & 5 Compact Capability Chips below squircle */}
-            <div className="relative z-10 mt-3.5 text-center">
+            <div className="relative z-10 mt-4 text-center">
               <div className="font-display text-sm font-bold tracking-tight text-foreground">
                 {copy.hubTitle}
               </div>
@@ -568,18 +333,18 @@ export function McpHubDiagram({ copy }: { copy: McpHubDiagramCopy }) {
                   className={cn(
                     styles.hubNodePill,
                     styles.hubNodePillInteractive,
-                    "group h-10 w-full justify-between px-3.5 text-left",
+                    "group h-11 w-full justify-between pr-3 pl-2 text-left",
                   )}
                 >
                   <span className="flex min-w-0 items-center gap-2.5">
-                    <ClientIcon id={client.id} />
+                    <McpClientBrandBadge id={client.id} />
                     <span className="truncate text-[13px] font-medium">
                       {label}
                     </span>
                   </span>
                   <ArrowRight
                     aria-hidden="true"
-                    className="size-3.5 shrink-0 text-muted-foreground opacity-50 transition-all group-hover:translate-x-0.5 group-hover:text-foreground group-hover:opacity-100"
+                    className="size-3.5 shrink-0 text-muted-foreground opacity-45 transition-all group-hover:translate-x-0.5 group-hover:text-foreground group-hover:opacity-100"
                   />
                 </button>
               );
@@ -588,7 +353,7 @@ export function McpHubDiagram({ copy }: { copy: McpHubDiagramCopy }) {
         </div>
       </div>
 
-      {/* Mobile & Tablet (< lg): Clean vertical convergence flow with 0px overflow */}
+      {/* Mobile & Tablet (< lg): Transparent vertical convergence flow with 0px overflow */}
       <div className="lg:hidden">
         <div className="text-center text-[11px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
           {copy.sourcesHeading}
@@ -601,10 +366,10 @@ export function McpHubDiagram({ copy }: { copy: McpHubDiagramCopy }) {
                 key={source.id}
                 className={cn(
                   styles.hubNodePill,
-                  "h-9 justify-start px-2.5 text-left",
+                  "h-10 justify-start pr-2.5 pl-1.5 text-left",
                 )}
               >
-                <SourceIcon id={source.id} />
+                <McpSourceBrandIcon id={source.id} className="size-6" />
                 <span className="truncate text-xs font-medium">{label}</span>
               </div>
             );
@@ -612,7 +377,7 @@ export function McpHubDiagram({ copy }: { copy: McpHubDiagramCopy }) {
         </div>
 
         {/* Vertical converge SVG */}
-        <div className="mx-auto my-1 h-10 w-52" aria-hidden="true">
+        <div className="mx-auto my-1.5 h-10 w-52" aria-hidden="true">
           <svg viewBox="0 0 208 40" className="block size-full">
             {[24, 76, 132, 184].map((x, idx) => {
               const d = `M ${x} 0 C ${x} 22, 104 18, 104 40`;
@@ -660,7 +425,7 @@ export function McpHubDiagram({ copy }: { copy: McpHubDiagramCopy }) {
         </div>
 
         {/* Vertical fan-out SVG */}
-        <div className="mx-auto my-1 h-10 w-52" aria-hidden="true">
+        <div className="mx-auto my-1.5 h-10 w-52" aria-hidden="true">
           <svg viewBox="0 0 208 40" className="block size-full">
             {[24, 76, 132, 184].map((x, idx) => {
               const d = `M 104 0 C 104 22, ${x} 18, ${x} 40`;
@@ -695,11 +460,11 @@ export function McpHubDiagram({ copy }: { copy: McpHubDiagramCopy }) {
                 className={cn(
                   styles.hubNodePill,
                   styles.hubNodePillInteractive,
-                  "h-9 justify-between px-2.5 text-left",
+                  "h-10 justify-between pr-2 pl-1.5 text-left",
                 )}
               >
                 <span className="flex min-w-0 items-center gap-2">
-                  <ClientIcon id={client.id} />
+                  <McpClientBrandBadge id={client.id} className="size-6" />
                   <span className="truncate text-xs font-medium">{label}</span>
                 </span>
                 <ArrowRight
