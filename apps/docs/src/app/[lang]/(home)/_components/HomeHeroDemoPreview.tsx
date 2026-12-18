@@ -1,7 +1,7 @@
 "use client";
 
 import { productScreenshotUrl } from "@/lib/product-screenshot-url.mjs";
-import { ArrowUpRight, LoaderCircle, Play } from "lucide-react";
+import { ArrowUpRight } from "lucide-react";
 import { useTheme } from "next-themes";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { getImageProps } from "next/image";
@@ -29,24 +29,6 @@ const DESKTOP_HERO_SIZES =
   "(min-width: 1280px) 1152px, (min-width: 640px) 92vw, 390px";
 const MOBILE_HERO_SIZES = "(max-width: 639px) 92vw, 390px";
 
-function interactiveTriggerLabel(lang: string) {
-  const normalized = lang.toLowerCase();
-  if (normalized.startsWith("zh-hant")) return "互動體驗 Demo";
-  if (normalized.startsWith("zh")) return "交互体验 Demo";
-  if (normalized.startsWith("ja")) return "インタラクティブ Demo";
-  if (normalized.startsWith("ko")) return "인터랙티브 Demo";
-  return "Interactive Demo";
-}
-
-function loadingTriggerLabel(lang: string) {
-  const normalized = lang.toLowerCase();
-  if (normalized.startsWith("zh-hant")) return "載入 Demo…";
-  if (normalized.startsWith("zh")) return "加载 Demo…";
-  if (normalized.startsWith("ja")) return "Demo 読み込み中…";
-  if (normalized.startsWith("ko")) return "Demo 불러오는 중…";
-  return "Loading Demo…";
-}
-
 export function HomeHeroDemoPreview({
   copy,
   demoUrl,
@@ -59,6 +41,7 @@ export function HomeHeroDemoPreview({
   const [ready, setReady] = useState(false);
   const [timedOut, setTimedOut] = useState(false);
   const [loadDemo, setLoadDemo] = useState(false);
+  const previewRef = useRef<HTMLDivElement>(null);
   const iframeRef = useRef<HTMLIFrameElement>(null);
   const { resolvedTheme } = useTheme();
   const demoOrigin = useMemo(() => new URL(demoUrl).origin, [demoUrl]);
@@ -97,6 +80,46 @@ export function HomeHeroDemoPreview({
       mobileDark: buildSlot(true, true),
     };
   }, [previewLocale]);
+
+  useEffect(() => {
+    if (loadDemo) return;
+    const preview = previewRef.current;
+    if (!preview) return;
+
+    let visible = false;
+    let idle: number | undefined;
+    let fallback: number | undefined;
+    const cancelPending = () => {
+      if (idle !== undefined) window.cancelIdleCallback(idle);
+      if (fallback !== undefined) window.clearTimeout(fallback);
+      idle = undefined;
+      fallback = undefined;
+    };
+    const schedule = () => {
+      cancelPending();
+      if (!visible || document.readyState !== "complete") return;
+
+      if (typeof window.requestIdleCallback === "function") {
+        idle = window.requestIdleCallback(() => setLoadDemo(true), {
+          timeout: 1500,
+        });
+      } else {
+        fallback = window.setTimeout(() => setLoadDemo(true), 100);
+      }
+    };
+
+    window.addEventListener("load", schedule);
+    const observer = new IntersectionObserver(([entry]) => {
+      visible = entry.isIntersecting;
+      schedule();
+    });
+    observer.observe(preview);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("load", schedule);
+      cancelPending();
+    };
+  }, [loadDemo]);
 
   const sendEmbedContext = useCallback(() => {
     if (
@@ -151,11 +174,6 @@ export function HomeHeroDemoPreview({
     return () => window.clearTimeout(timeout);
   }, [loadDemo, ready]);
 
-  const triggerInteractiveDemo = () => {
-    setTimedOut(false);
-    setLoadDemo(true);
-  };
-
   return (
     <section
       aria-label={copy.title}
@@ -177,45 +195,12 @@ export function HomeHeroDemoPreview({
             {demoOrigin.replace(/^https?:\/\//, "")}
           </TrackedLink>
         }
-        right={
-          !ready ? (
-            <button
-              type="button"
-              onClick={triggerInteractiveDemo}
-              disabled={loadDemo && !timedOut}
-              className="inline-flex h-7 items-center gap-1.5 rounded-badge bg-primary px-2.5 text-[11px] font-semibold text-primary-foreground transition-opacity hover:opacity-88 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:opacity-70"
-            >
-              {loadDemo && !timedOut ? (
-                <LoaderCircle
-                  className="size-3 animate-spin"
-                  aria-hidden="true"
-                />
-              ) : (
-                <Play className="size-3 fill-current" aria-hidden="true" />
-              )}
-              <span className="hidden sm:inline">
-                {loadDemo && !timedOut
-                  ? loadingTriggerLabel(lang)
-                  : interactiveTriggerLabel(lang)}
-              </span>
-            </button>
-          ) : (
-            <TrackedLink
-              href={demoUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              eventName="home_public_demo_click"
-              eventProperties={{ placement: "preview_chrome_open", lang }}
-              className="inline-flex h-7 items-center gap-1 rounded-badge bg-secondary px-2.5 text-[11px] font-medium text-foreground transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-            >
-              <span className="hidden sm:inline">{copy.open}</span>
-              <ArrowUpRight className="size-3" aria-hidden="true" />
-            </TrackedLink>
-          )
-        }
       />
 
-      <div className="relative h-[540px] overflow-hidden bg-surface dark:bg-[#0D0D10] sm:h-[640px] lg:h-[700px]">
+      <div
+        ref={previewRef}
+        className="relative h-[540px] overflow-hidden bg-surface dark:bg-[#0D0D10] sm:h-[640px] lg:h-[700px]"
+      >
         {/* Crisp, unblurred real dual-theme client overview screenshot stays visible until live Demo is ready */}
         <div
           className={`absolute inset-0 transition-opacity duration-300 motion-reduce:transition-none ${ready ? "opacity-0" : "opacity-100"}`}

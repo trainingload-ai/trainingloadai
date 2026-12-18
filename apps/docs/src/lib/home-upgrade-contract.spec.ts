@@ -82,4 +82,23 @@ describe("homepage visual and factual upgrade contract", () => {
     expect(spotlight).not.toContain("bg-brand ");
     expect(footer).not.toContain("DirectoryBadgesMarquee");
   });
+
+  it("auto-loads the hero Demo via IntersectionObserver and requestIdleCallback without a manual trigger button or blurred fallback", () => {
+    const demoPreview = readFileSync(
+      new URL(
+        "../app/[lang]/(home)/_components/HomeHeroDemoPreview.tsx",
+        import.meta.url,
+      ),
+      "utf8",
+    );
+
+    expect(demoPreview).toContain("IntersectionObserver");
+    expect(demoPreview).toContain("requestIdleCallback");
+    expect(demoPreview).toContain("ref={previewRef}");
+    expect(demoPreview).not.toContain("Interactive Demo");
+    expect(demoPreview).not.toContain("交互体验 Demo");
+    expect(demoPreview).not.toMatch(/\bPlay\b/);
+    expect(demoPreview).not.toContain("right={");
+    expect(demoPreview).not.toContain("backdrop-blur-md");
+  });
 });
