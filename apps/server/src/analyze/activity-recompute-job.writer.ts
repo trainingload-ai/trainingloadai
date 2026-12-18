@@ -26,6 +26,11 @@ export function createActivityInputReplayJob(
     ),
   ).sort((left, right) => left - right);
   const eventId = input.eventId ?? randomUUID();
+  const rawTo = input.effectiveTo ?? new Date();
+  const recomputeTo =
+    rawTo.getTime() < input.effectiveFrom.getTime()
+      ? input.effectiveFrom
+      : rawTo;
   return tx.activityRecomputeJob.create({
     data: {
       dedupeKey: `activity-input:${input.userId}:${eventId}`,
@@ -41,7 +46,7 @@ export function createActivityInputReplayJob(
         ]),
       ],
       recomputeFrom: input.effectiveFrom,
-      recomputeTo: input.effectiveTo ?? new Date(),
+      recomputeTo,
       lookbackDays: 0,
       priority: input.priority ?? 200,
       status: 'SCHEDULED',

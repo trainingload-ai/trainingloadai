@@ -594,4 +594,87 @@ describe('AnalyzeFitnessOrchestratorService refresh failures', () => {
 
     expect(upsertFitnessMetric).not.toHaveBeenCalled();
   });
+
+  it('applies 120-900s window, independent activity gate, and pre-validation to CYCLING CS', async () => {
+    const calculationDate = new Date('2026-12-17T00:00:00.000Z');
+
+    // 1. Single 100km ride rejected (not 3 independent activities in 120-900s)
+    const upsertSingle = jest.fn(async () => undefined);
+    const singleService = new AnalyzeFitnessOrchestratorService(
+      {
+        activityPeakMetric: {
+          findMany: jest.fn(async () => [
+            { activityId: 401, scaleValue: 1000, value: 45 / 3.6 },
+            { activityId: 401, scaleValue: 2000, value: 42 / 3.6 },
+            { activityId: 401, scaleValue: 3000, value: 40 / 3.6 },
+            { activityId: 401, scaleValue: 5000, value: 38 / 3.6 },
+            { activityId: 401, scaleValue: 100000, value: 25 / 3.6 },
+          ]),
+        },
+      } as never,
+      { upsertFitnessMetric: upsertSingle } as never,
+      {} as never,
+      {} as never,
+    );
+    await singleService.recalculateUserCS(
+      'user-cycle-single',
+      SportType.CYCLING,
+      calculationDate,
+    );
+    expect(upsertSingle).not.toHaveBeenCalled();
+
+    // 2. Steady 5km rides across 3 activities with D' < 10m rejected by pre-validation
+    const upsertSteady = jest.fn(async () => undefined);
+    const steadyService = new AnalyzeFitnessOrchestratorService(
+      {
+        activityPeakMetric: {
+          findMany: jest.fn(async () => [
+            { activityId: 501, scaleValue: 2000, value: 30.02 / 3.6 },
+            { activityId: 502, scaleValue: 3000, value: 30.0 / 3.6 },
+            { activityId: 503, scaleValue: 5000, value: 29.98 / 3.6 },
+          ]),
+        },
+      } as never,
+      { upsertFitnessMetric: upsertSteady } as never,
+      {} as never,
+      {} as never,
+    );
+    await steadyService.recalculateUserCS(
+      'user-cycle-steady',
+      SportType.CYCLING,
+      calculationDate,
+    );
+    expect(upsertSteady).not.toHaveBeenCalled();
+
+    // 3. Valid 3-activity cycling curve within 120-900s (with 100km outlier filtered out) succeeds
+    const upsertValid = jest.fn(async () => undefined);
+    const validService = new AnalyzeFitnessOrchestratorService(
+      {
+        activityPeakMetric: {
+          findMany: jest.fn(async () => [
+            { activityId: 601, scaleValue: 2000, value: 42 / 3.6 },
+            { activityId: 602, scaleValue: 3000, value: 40 / 3.6 },
+            { activityId: 603, scaleValue: 5000, value: 38 / 3.6 },
+            { activityId: 604, scaleValue: 100000, value: 25 / 3.6 },
+          ]),
+        },
+      } as never,
+      { upsertFitnessMetric: upsertValid } as never,
+      {} as never,
+      {} as never,
+    );
+    await validService.recalculateUserCS(
+      'user-cycle-valid',
+      SportType.CYCLING,
+      calculationDate,
+    );
+    expect(upsertValid).toHaveBeenCalledTimes(1);
+    const [, metric, csVal, sport, dPrimeVal] = upsertValid.mock
+      .calls[0] as unknown[];
+    expect(metric).toBe('CS');
+    expect(sport).toBe(SportType.CYCLING);
+    expect(csVal).toBeGreaterThan(9);
+    expect(dPrimeVal).toBeGreaterThanOrEqual(10);
+    expect(dPrimeVal).toBeLessThanOrEqual(2000);
+  });
 });

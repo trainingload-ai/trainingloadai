@@ -1,3 +1,4 @@
+import en from "@trainingloadai/messages/docs/en.json" with { type: "json" };
 import fs from "node:fs";
 import path from "node:path";
 import sharp from "sharp";
@@ -719,6 +720,152 @@ if (process.argv.includes("--cycling-calories")) {
   process.exit(0);
 }
 
+if (process.argv.includes("--swimming-calories")) {
+  const { CHART_STROKES, CHART_WEIGHTS, SWIM_MET, swimCalories } =
+    await import("../src/lib/swimming-calories.ts");
+  const { kgToLbs } = await import("../src/lib/calorie-calculator.ts");
+  const copy = JSON.parse(
+    fs.readFileSync(
+      path.resolve(process.cwd(), "../../packages/messages/docs/en.json"),
+      "utf8",
+    ),
+  ).swimmingCalorieCalculator;
+  const rows = CHART_STROKES.map((stroke) => {
+    const byWeight = (minutes) => Object.fromEntries(
+      CHART_WEIGHTS.map((kg) => [
+        kg, Math.round(swimCalories(stroke, kg, minutes).kcalGross),
+      ]),
+    );
+    return {
+      tierId: stroke,
+      met: SWIM_MET[stroke],
+      highlight: stroke === "freestyle_moderate",
+      kcal30ByWeightKg: byWeight(30),
+      kcal60ByWeightKg: byWeight(60),
+    };
+  });
+  await writeCalorieChart({
+    fileName: "swimming-calories-burned-by-stroke-chart.png",
+    pngCopy: copy.page.chart.png,
+    labels: copy.client.strokes,
+    rows,
+    weights: CHART_WEIGHTS,
+    kgToRoundedLbs: (kg) => Math.round(kgToLbs(kg)),
+  });
+  process.exit(0);
+}
+
+if (process.argv.includes("--stationary-bike-calories")) {
+  const {
+    buildStationaryBikePngRows,
+    kgToRoundedLbs,
+    REFERENCE_WEIGHTS_KG,
+  } = await import("../src/lib/stationary-bike-calories.ts");
+  const enMessages = JSON.parse(
+    fs.readFileSync(
+      path.resolve(process.cwd(), "../../packages/messages/docs/en.json"),
+      "utf8",
+    ),
+  );
+  const copy = enMessages.stationaryBikeCalorieCalculator.page;
+  await writeCalorieChart({
+    fileName: "stationary-bike-calories-burned-chart.png",
+    pngCopy: copy.printable.png,
+    labels: copy.chart.rows,
+    rows: buildStationaryBikePngRows(),
+    weights: REFERENCE_WEIGHTS_KG,
+    kgToRoundedLbs,
+  });
+  process.exit(0);
+}
+
+async function writeCalorieChart({
+  fileName, pngCopy, labels, rows, weights, kgToRoundedLbs,
+}) {
+
+  const width = 1200;
+  const height = 900;
+  const padX = 48;
+  const tableTop = 166;
+  const tableHeadH = 60;
+  const rowH = Math.min(92, Math.floor(480 / rows.length));
+  const tableW = width - padX * 2;
+  const tableH = tableHeadH + rows.length * rowH;
+  const bannerY = tableTop + tableH + 26;
+  const bannerH = 96;
+  const sans =
+    "Inter, ui-sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif";
+  const mono =
+    "ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace";
+  const colXs = [74, 476, 636, 800, 964, 1126];
+
+  const lines = [
+    `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" fill="none">`,
+    `<defs>`,
+    `  <clipPath id="stationaryTableClip"><rect x="${padX}" y="${tableTop}" width="${tableW}" height="${tableH}" rx="12"/></clipPath>`,
+    `</defs>`,
+    `<rect width="${width}" height="${height}" fill="#FFFFFF"/>`,
+    `<text x="${padX}" y="52" font-family="${sans}" font-size="13" font-weight="700" letter-spacing="1.6" fill="#71717A">${escapeXml(pngCopy.kicker.toUpperCase())}</text>`,
+    `<text x="${padX}" y="98" font-family="${sans}" font-size="36" font-weight="800" letter-spacing="-0.8" fill="#09090B">${escapeXml(pngCopy.title)}</text>`,
+    `<text x="${padX}" y="132" font-family="${sans}" font-size="17" font-weight="500" fill="#52525B">${escapeXml(pngCopy.subtitle)}</text>`,
+    `<g transform="translate(${width - padX - 204} 38) scale(0.34)">`,
+    `  <path d="M20 18H76L72 30H64L60 42H56L40 82H18L22 70H26L30 58H34L38 46H42L46 34H14L16 28H20Z" fill="#09090B"/>`,
+    `  <path d="M68 42H74V50H72V58H68V66H64V70H88L86 76H82L80 82H46L50 70H54V62H58V54H62V46H68Z" fill="#09090B"/>`,
+    `</g>`,
+    `<text x="${width - padX}" y="62" text-anchor="end" font-family="${sans}" font-size="20" font-weight="800" letter-spacing="-0.4" fill="#09090B">TrainingLoad.ai</text>`,
+    `<g clip-path="url(#stationaryTableClip)">`,
+    `  <rect x="${padX}" y="${tableTop}" width="${tableW}" height="${tableH}" fill="#FFFFFF"/>`,
+    `  <rect x="${padX}" y="${tableTop}" width="${tableW}" height="${tableHeadH}" fill="#F4F4F5"/>`,
+    `  <line x1="${padX}" y1="${tableTop + tableHeadH}" x2="${padX + tableW}" y2="${tableTop + tableHeadH}" stroke="#D4D4D8" stroke-width="1.25"/>`,
+    `  <text x="${colXs[0]}" y="${tableTop + 36}" text-anchor="start" font-family="${sans}" font-size="13.5" font-weight="700" letter-spacing="0.5" fill="#3F3F46">${escapeXml(pngCopy.colProfile)}</text>`,
+    `  <text x="${colXs[1]}" y="${tableTop + 36}" text-anchor="end" font-family="${sans}" font-size="13.5" font-weight="700" letter-spacing="0.5" fill="#3F3F46">${escapeXml(pngCopy.colMet)}</text>`,
+    ...weights.flatMap((kg, index) => {
+      const label = pngCopy.colWeight
+        .replace("{kg}", String(kg))
+        .replace("{lbs}", String(kgToRoundedLbs(kg)));
+      return [
+        `  <text x="${colXs[index + 2]}" y="${tableTop + 26}" text-anchor="end" font-family="${sans}" font-size="13" font-weight="700" letter-spacing="0.4" fill="#3F3F46">${escapeXml(label)}</text>`,
+        `  <text x="${colXs[index + 2]}" y="${tableTop + 46}" text-anchor="end" font-family="${mono}" font-size="11.5" font-weight="600" fill="#71717A">${escapeXml(pngCopy.colSub)}</text>`,
+      ];
+    }),
+    ...rows.flatMap((row, idx) => {
+      const y = tableTop + tableHeadH + idx * rowH;
+      const rowCopy = labels[row.tierId];
+      const bg = row.highlight
+        ? "#F4F4F5"
+        : idx % 2 === 1
+          ? "#FAFAFA"
+          : "#FFFFFF";
+      return [
+        `  <rect x="${padX}" y="${y}" width="${tableW}" height="${rowH}" fill="${bg}"/>`,
+        `  <line x1="${padX}" y1="${y + rowH}" x2="${padX + tableW}" y2="${y + rowH}" stroke="#E4E4E7" stroke-width="1"/>`,
+        ...(row.highlight
+          ? [
+              `  <rect x="${padX}" y="${y}" width="5" height="${rowH}" fill="#18181B"/>`,
+            ]
+          : []),
+        `  <text x="${colXs[0]}" y="${y + 40}" text-anchor="start" font-family="${sans}" font-size="17" font-weight="700" fill="#09090B">${escapeXml(rowCopy.label)}</text>`,
+        `  <text x="${colXs[0]}" y="${y + 64}" text-anchor="start" font-family="${sans}" font-size="13" font-weight="500" fill="#71717A">${escapeXml(rowCopy.detail)}</text>`,
+        `  <text x="${colXs[1]}" y="${y + 52}" text-anchor="end" font-family="${mono}" font-size="17" font-weight="700" fill="#52525B">${row.met.toFixed(1)}</text>`,
+        ...weights.flatMap((kg, weightIdx) => [
+          `  <text x="${colXs[weightIdx + 2]}" y="${y + 40}" text-anchor="end" font-family="${mono}" font-size="18.5" font-weight="${row.highlight ? "800" : "700"}" fill="#09090B">${escapeXml(row.kcal30ByWeightKg[kg].toLocaleString("en-US"))}</text>`,
+          `  <text x="${colXs[weightIdx + 2]}" y="${y + 66}" text-anchor="end" font-family="${mono}" font-size="15" font-weight="600" fill="#52525B">${escapeXml(row.kcal60ByWeightKg[kg].toLocaleString("en-US"))}${escapeXml(pngCopy.hourSuffix ?? " / 60m")}</text>`,
+        ]),
+      ];
+    }),
+    `</g>`,
+    `<rect x="${padX}" y="${tableTop}" width="${tableW}" height="${tableH}" rx="12" stroke="#D4D4D8" stroke-width="1.25"/>`,
+    `<rect x="${padX}" y="${bannerY}" width="${tableW}" height="${bannerH}" rx="12" fill="#18181B"/>`,
+    `<text x="${padX + 24}" y="${bannerY + 38}" font-family="${sans}" font-size="13.5" font-weight="800" letter-spacing="1.2" fill="#34D399">${escapeXml(pngCopy.bannerTitle ?? pngCopy.powerBannerTitle)}</text>`,
+    `<text x="${padX + 24}" y="${bannerY + 70}" font-family="${mono}" font-size="13.5" font-weight="600" fill="#F4F4F5">${escapeXml(pngCopy.bannerDetail ?? pngCopy.powerBannerDetail)}</text>`,
+    `<text x="${padX}" y="${height - 24}" font-family="${sans}" font-size="14" font-weight="700" fill="#3F3F46">${escapeXml(pngCopy.footerPath)}</text>`,
+    `<text x="${width - padX}" y="${height - 24}" text-anchor="end" font-family="${sans}" font-size="13.5" font-weight="500" fill="#71717A">${escapeXml(pngCopy.footerNote)}</text>`,
+    `</svg>`,
+  ];
+
+  await writePng(fileName, lines.join("\n"));
+}
+
 if (process.argv.includes("--walking-calories")) {
   const {
     buildWalkingCalorieReferenceTable,
@@ -927,13 +1074,23 @@ if (process.argv.includes("--running-calories")) {
 
 if (
   process.argv.includes("--running-standards-mile") ||
+  process.argv.includes("--running-standards-3-mile") ||
+  process.argv.includes("--running-standards-3k") ||
   process.argv.includes("--running-standards-5k")
 ) {
   const { buildStandardsTableRows, formatTimeMMSS, RUNNING_STANDARDS_TIERS } =
     await import("../src/lib/running-standards-data.ts");
   const isFiveK = process.argv.includes("--running-standards-5k");
-  const distanceId = isFiveK ? "5k" : "1-mile";
-  const chartSpec = isFiveK
+  const isThreeK = process.argv.includes("--running-standards-3k");
+  const isThreeMile = process.argv.includes("--running-standards-3-mile");
+  const distanceId = isFiveK
+    ? "5k"
+    : isThreeK
+      ? "3k"
+      : isThreeMile
+        ? "3-mile"
+        : "1-mile";
+  const chartSpec = distanceId === "5k"
     ? {
         fileName: "average-5k-time-by-age-chart.png",
         kicker: "5K · 5 KILOMETERS (3.11 MILES) · RUNNING TIME STANDARDS",
@@ -946,18 +1103,27 @@ if (
         femaleTitle: "FEMALE 5K STANDARDS (MM:SS)",
         footerPath: "trainingload.ai/running-times/5k",
       }
-    : {
-        fileName: "average-mile-time-by-age-chart.png",
-        kicker: "1 MILE · 1,609.344 METERS · ALL-OUT TIME STANDARDS",
-        title: "Average Mile Time by Age & Gender",
-        subtitle:
-          "All-out 1-mile standards (MM:SS) from Beginner to Elite · Everyday jogging pace averages 9:00–11:00 /mi",
-        banner:
-          "Adult 20–35 intermediate average: Men 6:38 · Women 7:44   |   WMA-style age progression across ages 15–70+",
-        maleTitle: "MALE 1-MILE STANDARDS (MM:SS)",
-        femaleTitle: "FEMALE 1-MILE STANDARDS (MM:SS)",
-        footerPath: "trainingload.ai/running-times/1-mile",
-      };
+    : distanceId === "3k" || distanceId === "3-mile"
+      ? {
+          fileName:
+            distanceId === "3k"
+              ? "average-3k-time-by-age-chart.png"
+              : "average-3-mile-run-time-by-age-chart.png",
+          ...en.runningStandards.distances[distanceId].assets.chart,
+          footerPath: `trainingload.ai/running-times/${distanceId}`,
+        }
+      : {
+          fileName: "average-mile-time-by-age-chart.png",
+          kicker: "1 MILE · 1,609.344 METERS · ALL-OUT TIME STANDARDS",
+          title: "Average Mile Time by Age & Gender",
+          subtitle:
+            "All-out 1-mile standards (MM:SS) from Beginner to Elite · Everyday jogging pace averages 9:00–11:00 /mi",
+          banner:
+            "Adult 20–35 intermediate average: Men 6:38 · Women 7:44   |   WMA-style age progression across ages 15–70+",
+          maleTitle: "MALE 1-MILE STANDARDS (MM:SS)",
+          femaleTitle: "FEMALE 1-MILE STANDARDS (MM:SS)",
+          footerPath: "trainingload.ai/running-times/1-mile",
+        };
   const maleRows = buildStandardsTableRows(distanceId, "male");
   const femaleRows = buildStandardsTableRows(distanceId, "female");
   const width = 1200;
@@ -974,7 +1140,7 @@ if (
     "Inter, ui-sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif";
   const mono =
     "ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace";
-  const headers = ["AGE", "BEG", "NOV", "INT", "ADV", "ELITE"];
+  const headers = chartSpec.headers ?? ["AGE", "BEG", "NOV", "INT", "ADV", "ELITE"];
   const colOffsets = [20, 146, 232, 318, 404, 524];
 
   const renderPanel = (title, rows, startX, clipId) => {
@@ -1053,7 +1219,7 @@ if (
       "femaleClip",
     ),
     `<text x="${padX}" y="${height - 26}" font-family="${sans}" font-size="13.5" font-weight="600" fill="#52525B">${escapeXml(chartSpec.footerPath)}</text>`,
-    `<text x="${width - padX}" y="${height - 26}" text-anchor="end" font-family="${sans}" font-size="13.5" font-weight="500" fill="#71717A">BEG = Beginner · NOV = Novice · INT = Intermediate · ADV = Advanced · Free printable reference</text>`,
+    `<text x="${width - padX}" y="${height - 26}" text-anchor="end" font-family="${sans}" font-size="13.5" font-weight="500" fill="#71717A">${escapeXml(chartSpec.legend ?? "BEG = Beginner · NOV = Novice · INT = Intermediate · ADV = Advanced · Free printable reference")}</text>`,
     `</svg>`,
   ].join("\n");
 
@@ -1393,6 +1559,208 @@ if (process.argv.includes("--age-grading")) {
   );
 
   await writePng("wma-age-grading-score-chart.png", out.join("\n"));
+  process.exit(0);
+}
+
+if (process.argv.includes("--cooper-test")) {
+  const {
+    COOPER_AGE_NORMS,
+    buildTrackPacingRows,
+    formatCooperPace,
+  } = await import("../src/lib/cooper-test-data.ts");
+  const maleRows = COOPER_AGE_NORMS.male;
+  const femaleRows = COOPER_AGE_NORMS.female;
+  const trackRows = buildTrackPacingRows();
+
+  const width = 1200;
+  const height = 900;
+  const padX = 44;
+  const tableW = width - padX * 2;
+  const halfGap = 20;
+  const halfW = (tableW - halfGap) / 2;
+  const sans =
+    "Inter, ui-sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif";
+  const mono =
+    "ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace";
+
+  const topPanelY = 186;
+  const headH = 38;
+  const colH = 32;
+  const rowH = 38;
+  const topPanelH = headH + colH + maleRows.length * rowH;
+
+  const botPanelY = topPanelY + topPanelH + 24;
+  const botRowH = 40;
+  const botPanelH = headH + colH + trackRows.length * botRowH;
+
+  const normCols = [16, 108, 210, 314, 424, 526];
+  const normHeaders = [
+    "AGE",
+    "V. POOR",
+    "POOR",
+    "FAIR",
+    "GOOD",
+    "EXCELLENT",
+  ];
+
+  const trackCols = [20, 240, 405, 560, 715, 875, 1086];
+  const trackHeaders = [
+    "12-MIN DISTANCE",
+    "400M LAPS",
+    "PER 400M LAP",
+    "PACE (/KM)",
+    "PACE (/MI)",
+    "MAS (KM/H)",
+    "EST. VO2 MAX",
+  ];
+
+  const out = [
+    `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" fill="none">`,
+    `<defs>`,
+    `  <clipPath id="maleClip"><rect x="${padX}" y="${topPanelY}" width="${halfW}" height="${topPanelH}" rx="12"/></clipPath>`,
+    `  <clipPath id="femaleClip"><rect x="${padX + halfW + halfGap}" y="${topPanelY}" width="${halfW}" height="${topPanelH}" rx="12"/></clipPath>`,
+    `  <clipPath id="trackClip"><rect x="${padX}" y="${botPanelY}" width="${tableW}" height="${botPanelH}" rx="12"/></clipPath>`,
+    `</defs>`,
+    `<rect width="${width}" height="${height}" fill="#FFFFFF"/>`,
+    `<text x="${padX}" y="46" font-family="${sans}" font-size="12.5" font-weight="700" letter-spacing="2" fill="#71717A">COOPER (1968) 12-MINUTE RUN TEST · COOPER INSTITUTE AGE &amp; GENDER STANDARDS</text>`,
+    `<text x="${padX}" y="88" font-family="${sans}" font-size="34" font-weight="800" letter-spacing="-0.8" fill="#09090B">Cooper Test VO2 Max &amp; Distance Norms Chart</text>`,
+    `<text x="${padX}" y="118" font-family="${sans}" font-size="15" font-weight="500" fill="#52525B">12-minute run ratings for Men &amp; Women (ages 13–50+) plus 400m track lap pacing and VO2 max benchmarks</text>`,
+    `<g transform="translate(${width - padX - 204} 32) scale(0.34)">`,
+    `  <path d="M20 18H76L72 30H64L60 42H56L40 82H18L22 70H26L30 58H34L38 46H42L46 34H14L16 28H20Z" fill="#09090B"/>`,
+    `  <path d="M68 42H74V50H72V58H68V66H64V70H88L86 76H82L80 82H46L50 70H54V62H58V54H62V46H68Z" fill="#09090B"/>`,
+    `</g>`,
+    `<text x="${width - padX}" y="56" text-anchor="end" font-family="${sans}" font-size="20" font-weight="800" letter-spacing="-0.4" fill="#09090B">TrainingLoad.ai</text>`,
+    `<rect x="${padX}" y="138" width="${tableW}" height="32" rx="8" fill="#F4F4F5"/>`,
+    `<text x="${padX + 16}" y="159" font-family="${sans}" font-size="13" font-weight="600" fill="#3F3F46">VO2 max = (Distance m − 504.9) / 44.73   |   1.5-Mile VO2 max = 3.5 + 483 / min   |   MAS (km/h) = (Distance m / 720) × 3.6</text>`,
+  ];
+
+  function renderNormPanel(panelX, clipId, title, rows, highlightBracket) {
+    out.push(
+      `<g clip-path="url(#${clipId})">`,
+      `  <rect x="${panelX}" y="${topPanelY}" width="${halfW}" height="${topPanelH}" fill="#FFFFFF"/>`,
+      `  <rect x="${panelX}" y="${topPanelY}" width="${halfW}" height="${headH}" fill="#18181B"/>`,
+      `  <text x="${panelX + 16}" y="${topPanelY + 24}" font-family="${sans}" font-size="13.5" font-weight="800" letter-spacing="0.4" fill="#FFFFFF">${escapeXml(title)}</text>`,
+      `  <rect x="${panelX}" y="${topPanelY + headH}" width="${halfW}" height="${colH}" fill="#F4F4F5"/>`,
+      `  <line x1="${panelX}" y1="${topPanelY + headH + colH}" x2="${panelX + halfW}" y2="${topPanelY + headH + colH}" stroke="#D4D4D8" stroke-width="1"/>`,
+    );
+
+    normHeaders.forEach((col, i) => {
+      const align = i === 0 ? "start" : "end";
+      out.push(
+        `  <text x="${panelX + normCols[i]}" y="${topPanelY + headH + 20}" text-anchor="${align}" font-family="${sans}" font-size="10.5" font-weight="700" letter-spacing="0.3" fill="#3F3F46">${escapeXml(col)}</text>`,
+      );
+    });
+
+    rows.forEach((row, idx) => {
+      const y = topPanelY + headH + colH + idx * rowH;
+      const highlight = row.bracketId === highlightBracket;
+      const bg = highlight ? "#F4F4F5" : idx % 2 === 1 ? "#FAFAFA" : "#FFFFFF";
+      out.push(
+        `  <rect x="${panelX}" y="${y}" width="${halfW}" height="${rowH}" fill="${bg}"/>`,
+        `  <line x1="${panelX}" y1="${y + rowH}" x2="${panelX + halfW}" y2="${y + rowH}" stroke="#E4E4E7" stroke-width="1"/>`,
+      );
+      if (highlight) {
+        out.push(
+          `  <rect x="${panelX}" y="${y}" width="4" height="${rowH}" fill="#18181B"/>`,
+        );
+      }
+      const cells = [
+        row.bracketId.replace("-", "–"),
+        `<${row.poorMin}`,
+        `${row.poorMin}–${row.fairMin - 1}`,
+        `${row.fairMin}–${row.goodMin - 1}`,
+        `${row.goodMin}–${row.goodMax}`,
+        `>${row.goodMax}`,
+      ];
+      cells.forEach((cell, i) => {
+        const align = i === 0 ? "start" : "end";
+        const weight = highlight || i === 0 || i === 4 ? "700" : "500";
+        const fill = highlight || i === 0 || i === 4 ? "#09090B" : "#3F3F46";
+        out.push(
+          `  <text x="${panelX + normCols[i]}" y="${y + 24}" text-anchor="${align}" font-family="${mono}" font-size="12" font-weight="${weight}" fill="${fill}">${escapeXml(cell)}</text>`,
+        );
+      });
+    });
+
+    out.push(
+      `</g>`,
+      `<rect x="${panelX}" y="${topPanelY}" width="${halfW}" height="${topPanelH}" rx="12" stroke="#D4D4D8" stroke-width="1.25"/>`,
+    );
+  }
+
+  renderNormPanel(
+    padX,
+    "maleClip",
+    "MALE 12-MINUTE RUN NORMS (METERS)",
+    maleRows,
+    "30-39",
+  );
+  renderNormPanel(
+    padX + halfW + halfGap,
+    "femaleClip",
+    "FEMALE 12-MINUTE RUN NORMS (METERS)",
+    femaleRows,
+    "30-39",
+  );
+
+  // Bottom panel: 400m Track Pacing & VO2 Max Reference
+  out.push(
+    `<g clip-path="url(#trackClip)">`,
+    `  <rect x="${padX}" y="${botPanelY}" width="${tableW}" height="${botPanelH}" fill="#FFFFFF"/>`,
+    `  <rect x="${padX}" y="${botPanelY}" width="${tableW}" height="${headH}" fill="#18181B"/>`,
+    `  <text x="${padX + 20}" y="${botPanelY + 24}" font-family="${sans}" font-size="14" font-weight="800" letter-spacing="0.4" fill="#FFFFFF">400M TRACK PACING &amp; VO2 MAX BENCHMARKS (EVEN-PACED 12-MINUTE EFFORT)</text>`,
+    `  <rect x="${padX}" y="${botPanelY + headH}" width="${tableW}" height="${colH}" fill="#F4F4F5"/>`,
+    `  <line x1="${padX}" y1="${botPanelY + headH + colH}" x2="${padX + tableW}" y2="${botPanelY + headH + colH}" stroke="#D4D4D8" stroke-width="1"/>`,
+  );
+
+  trackHeaders.forEach((col, i) => {
+    const align = i === 0 ? "start" : "end";
+    out.push(
+      `  <text x="${padX + trackCols[i]}" y="${botPanelY + headH + 20}" text-anchor="${align}" font-family="${sans}" font-size="11.5" font-weight="700" letter-spacing="0.4" fill="#3F3F46">${escapeXml(col)}</text>`,
+    );
+  });
+
+  trackRows.forEach((row, idx) => {
+    const y = botPanelY + headH + colH + idx * botRowH;
+    const highlight = row.distanceM === 2400;
+    const bg = highlight ? "#F4F4F5" : idx % 2 === 1 ? "#FAFAFA" : "#FFFFFF";
+    out.push(
+      `  <rect x="${padX}" y="${y}" width="${tableW}" height="${botRowH}" fill="${bg}"/>`,
+      `  <line x1="${padX}" y1="${y + botRowH}" x2="${padX + tableW}" y2="${y + botRowH}" stroke="#E4E4E7" stroke-width="1"/>`,
+    );
+    if (highlight) {
+      out.push(
+        `  <rect x="${padX}" y="${y}" width="4" height="${botRowH}" fill="#18181B"/>`,
+      );
+    }
+    const cells = [
+      `${row.distanceM.toLocaleString("en-US")} m`,
+      `${row.laps400m.toFixed(1)} laps`,
+      `${formatCooperPace(row.lap400mSec)} / lap`,
+      `${formatCooperPace(row.paceSecPerKm)} /km`,
+      `${formatCooperPace(row.paceSecPerMi)} /mi`,
+      `${row.masKmh.toFixed(1)} km/h`,
+      `${row.vo2Max.toFixed(1)} mL/kg/min`,
+    ];
+    cells.forEach((cell, i) => {
+      const align = i === 0 ? "start" : "end";
+      const weight = highlight || i === 0 || i === 6 ? "700" : "500";
+      const fill = highlight || i === 0 || i === 6 ? "#09090B" : "#3F3F46";
+      out.push(
+        `  <text x="${padX + trackCols[i]}" y="${y + 25}" text-anchor="${align}" font-family="${mono}" font-size="13.5" font-weight="${weight}" fill="${fill}">${escapeXml(cell)}</text>`,
+      );
+    });
+  });
+
+  out.push(
+    `</g>`,
+    `<rect x="${padX}" y="${botPanelY}" width="${tableW}" height="${botPanelH}" rx="12" stroke="#D4D4D8" stroke-width="1.25"/>`,
+    `<text x="${padX}" y="${height - 22}" font-family="${sans}" font-size="13.5" font-weight="700" fill="#18181B">trainingload.ai/cooper-test-calculator</text>`,
+    `<text x="${width - padX}" y="${height - 22}" text-anchor="end" font-family="${sans}" font-size="13" font-weight="500" fill="#71717A">Free Cooper 12-Minute Run &amp; 1.5-Mile VO2 Max Calculator · Age Norms &amp; Track Splits</text>`,
+    `</svg>`,
+  );
+
+  await writePng("cooper-test-vo2max-norms-chart.png", out.join("\n"));
   process.exit(0);
 }
 
@@ -2217,6 +2585,11 @@ if (process.argv.includes("--marathon-targets")) {
     "ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace";
 
   const targets = [
+    {
+      slug: "2-55",
+      file: "2-55-marathon-pace-chart-quick.png",
+      title: "2:55 MARATHON",
+    },
     {
       slug: "3-00",
       file: "sub-3-marathon-pace-chart-quick.png",

@@ -679,7 +679,23 @@
         "USER_BODY_METRIC_UPDATE": "Gewicht erfasst",
         "COMPETITION_EVENT_MUTATION": "Wettkampf aktualisiert"
       },
-      "viewEntity": "Details anzeigen"
+      "viewEntity": "Details anzeigen",
+      "summary": {
+        "activitySessionRpeSaved": "Session-RPE {rpe} für „{title}“ gespeichert.",
+        "activitySessionRpeSavedNoTitle": "Session-RPE {rpe} gespeichert.",
+        "activitySessionRpeCleared": "Session-RPE für „{title}“ gelöscht.",
+        "activitySessionRpeClearedNoTitle": "Session-RPE gelöscht.",
+        "activitySessionRpeUnchanged": "Session-RPE für „{title}“ ist unverändert.",
+        "activitySessionRpeUnchangedNoTitle": "Session-RPE ist unverändert.",
+        "activityNotesUpdated": "Notizen für „{title}“ aktualisiert.",
+        "activityNotesUpdatedNoTitle": "Aktivitätsnotizen aktualisiert.",
+        "activityNotesCleared": "Notizen für „{title}“ gelöscht.",
+        "activityNotesClearedNoTitle": "Aktivitätsnotizen gelöscht.",
+        "activityNotesUnchanged": "Notizen für „{title}“ sind unverändert.",
+        "activityNotesUnchangedNoTitle": "Aktivitätsnotizen sind unverändert.",
+        "userBodyWeightSaved": "{weightKg} kg für {effectiveDate} erfasst.",
+        "userBodyWeightUnchanged": "Das Gewicht für {effectiveDate} war bereits {weightKg} kg."
+      }
     },
     "decision": {
       "rejectedTitle": "Nicht übernommen",
@@ -2064,8 +2080,8 @@
       "128": "Tall",
       "180": "Extra tall"
     },
-    "moveUp": "Move up",
-    "moveDown": "Move down",
+    "moveUp": "Nach oben",
+    "moveDown": "Nach unten",
     "removeChart": "Remove chart",
     "addChart": "Add chart",
     "expandChart": "Expand {metric}",
@@ -5235,6 +5251,8 @@
       "steps": "Schritte"
     },
     "deepAnalytics": {
+      "range7d": "7T",
+      "range14d": "14T",
       "range30d": "30T",
       "range90d": "90T",
       "rangeYtd": "Jahr",
@@ -7513,6 +7531,7 @@
       "planChanged": "Der veröffentlichte Plan hat sich nach dem Erstellen dieses Entwurfs geändert. Verwirf ihn oder lass ihn vom Coach neu anpassen.",
       "operationInProgress": "Ein anderer Kalendervorgang läuft noch. Warte kurz und versuche es erneut.",
       "conflictRefreshNeeded": "Einige Termine überschneiden sich mit Ruhetagen oder Wettkämpfen. Die aktuellen Konflikte wurden geladen; prüfe sie vor der Bestätigung.",
+      "scheduleInvalid": "Diese Änderungen stehen im Konflikt mit deinen Planungsregeln. Passe die betroffenen Einheiten vor der Bestätigung an.",
       "zoneImpactPower": "Berechnet Leistungszonen neu",
       "zoneImpactHr": "Berechnet Herzfrequenzzonen neu",
       "zoneImpactPace": "Berechnet Pace-Zonen neu",

@@ -317,20 +317,25 @@
       "sha256": "f5d6615c56cf631c3d5cb89ec53b6b144ed5a1a6a40d9bb59ddd65aabf151ced"
     },
     {
-      "id": "0064_athlete_domain_change_log",
-      "file": "0064_athlete_domain_change_log/migration.sql",
+      "id": "0064_memory_extraction_job_lease_index",
+      "file": "0064_memory_extraction_job_lease_index/migration.sql",
+      "sha256": "54a0f0a02e6b3bde2fc3061d72c5b6e86aeb6ac38c9bd7921d80a28929a7b164"
+    },
+    {
+      "id": "0065_athlete_domain_change_log",
+      "file": "0065_athlete_domain_change_log/migration.sql",
       "sha256": "94febc93c945ea08591f5c1c286b2eb02b3b9fdac16da76c9b12683121ed8930"
     },
     {
-      "id": "0065_plan_workout_origin",
-      "file": "0065_plan_workout_origin/migration.sql",
+      "id": "0066_plan_workout_origin",
+      "file": "0066_plan_workout_origin/migration.sql",
       "sha256": "9a1bdb911ef818999d6ad354ea9f5dc7f1ef8c6b5f58ae8ed79aa6c8f72d9fbc"
     },
     {
-      "id": "0066_plan_workout_origin_trainingloadai",
-      "file": "0066_plan_workout_origin_trainingloadai/migration.sql",
-      "sha256": "a8994fb2f43ff4eaa704495205aac0cc7150881c7fb282a97638d8d49550cad2"
+      "id": "0067_plan_workout_origin_trainingloadai",
+      "file": "0067_plan_workout_origin_trainingloadai/migration.sql",
+      "sha256": "e5ce6d15b7f405d215f8fe33d5a3debe7b02a287cb38aaaf779baa4886ca39a6"
     }
   ],
-  "schemaChecksum": "85b3da798232f142b4b64f3400d22b39db580af26c91581de1aa6d40b7c1f792"
+  "schemaChecksum": "5953023546baaa6ded765c89cab42ba9bc220f5723b049cf5db87444f25481d7"
 }

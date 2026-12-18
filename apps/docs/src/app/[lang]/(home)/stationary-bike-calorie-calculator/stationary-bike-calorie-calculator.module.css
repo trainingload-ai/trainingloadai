@@ -1,0 +1,1033 @@
+.page {
+  background: var(--background);
+  color: var(--foreground);
+  min-width: 0;
+}
+
+.shell {
+  width: min(100%, 1180px);
+  margin-inline: auto;
+  padding: clamp(1.25rem, 2.5vw, 2rem) 1rem 4.5rem;
+  display: grid;
+  gap: clamp(2rem, 4vw, 3.25rem);
+  min-width: 0;
+}
+
+@media (min-width: 1024px) {
+  .shell {
+    padding-inline: 1.5rem;
+  }
+}
+
+.header {
+  display: grid;
+  justify-items: center;
+  text-align: center;
+  gap: 0.6rem;
+  max-width: 48rem;
+  margin-inline: auto;
+}
+
+.header h1 {
+  font-family: var(--tl-font-display);
+  font-size: clamp(1.45rem, 3.2vw, 2.5rem);
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: -0.03em;
+  max-width: 46rem;
+  text-wrap: balance;
+}
+
+.header p {
+  max-width: 44rem;
+  margin-inline: auto;
+  font-size: 0.92rem;
+  line-height: 1.48;
+  color: var(--muted-foreground);
+  text-wrap: pretty;
+}
+
+.breadcrumb,
+.jumpLinks,
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem 0.6rem;
+}
+
+.breadcrumb {
+  justify-content: center;
+  font-size: 0.8rem;
+  color: var(--muted-foreground);
+}
+
+.jumpLinks {
+  font-size: 0.85rem;
+}
+
+.shell a {
+  text-underline-offset: 0.2em;
+}
+
+.breadcrumb a,
+.jumpLinks a {
+  text-decoration: none;
+}
+
+.shell a:not([data-slot="button"]):hover {
+  text-decoration: underline;
+}
+
+.shell a:not([data-slot="button"]):focus-visible,
+.tableScroll:focus-visible,
+.tabButton:focus-visible,
+.unitToggle:focus-visible,
+.presetPill:focus-visible,
+.tierCard:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 3px;
+}
+
+.calculator,
+.section {
+  scroll-margin-top: 8rem;
+}
+
+/* Borderless tonal calculator workbench */
+.calculator {
+  display: grid;
+  gap: 1.35rem;
+  padding: clamp(1.15rem, 2.5vw, 1.65rem);
+  background: var(--surface);
+  border: 0;
+  border-radius: var(--tl-radius-surface);
+}
+
+.calculatorTop {
+  display: flex;
+  min-inline-size: 0;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1rem;
+  border-bottom: 1px solid var(--divider);
+  padding-bottom: 0;
+}
+
+.tablist {
+  display: flex;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  gap: 0.25rem;
+  max-inline-size: 100%;
+  margin-bottom: -1px;
+}
+
+.tabButton {
+  position: relative;
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.75rem 1.05rem 0.9rem;
+  border: 0;
+  background: transparent;
+  color: var(--muted-foreground);
+  font-size: 0.92rem;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: color 140ms ease;
+}
+
+.tabButton:hover {
+  color: var(--foreground);
+}
+
+.tabButton[aria-selected="true"] {
+  color: var(--foreground);
+}
+
+/* Non-color-only active tab underline that survives forced-colors without shifting layout */
+.tabButton[aria-selected="true"]::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  border-block-end: 3px solid currentColor;
+}
+
+.tabBadge {
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  padding: 0.16rem 0.5rem;
+  border-radius: var(--tl-radius-full);
+  border: 0;
+  background: var(--card);
+  color: var(--foreground);
+}
+
+.toolbarActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  padding-bottom: 0.65rem;
+}
+
+.tabPanelWrapper {
+  display: grid;
+  gap: 1.25rem;
+}
+
+/* Desktop two-column split for stationary bike (left inputs, right sticky result) */
+.bikeSplit {
+  display: grid;
+  gap: 1.25rem;
+  align-items: start;
+}
+
+.bikeInputsCol {
+  display: grid;
+  gap: 1rem;
+  min-width: 0;
+}
+
+.bikeResultCol {
+  min-width: 0;
+}
+
+.bikeSplit .tierGrid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.38rem;
+}
+
+.bikeSplit .tierCard {
+  padding: 0.42rem 0.62rem;
+  gap: 0.08rem;
+}
+
+.bikeSplit .tierName {
+  font-size: 0.8rem;
+  line-height: 1.25;
+}
+
+.bikeSplit .tierDetail {
+  font-size: 0.7rem;
+  line-height: 1.3;
+}
+
+@media (min-width: 1024px) {
+  .bikeSplit {
+    grid-template-columns: minmax(0, 1.06fr) minmax(0, 0.94fr);
+    gap: 1.5rem;
+  }
+
+  .bikeResultCol {
+    position: sticky;
+    top: 5.25rem;
+  }
+
+  .bikeSplit .metricGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.65rem;
+  }
+
+  .bikeSplit .resultPanel {
+    gap: 0.9rem;
+    padding: 1.15rem;
+  }
+
+  .bikeSplit .metricCard {
+    padding: 0.75rem 0.85rem;
+  }
+
+  .bikeSplit .metricCard dd {
+    font-size: clamp(1.25rem, 2vw, 1.65rem);
+  }
+
+  .bikeSplit .inputGridThree {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.95rem;
+  }
+
+  .bikeSplit .inputGridTwo {
+    gap: 0.95rem;
+  }
+}
+
+.controlRow {
+  display: grid;
+  gap: 0.6rem;
+}
+
+.controlLabel {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--foreground);
+}
+
+.tierGrid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.5rem;
+}
+
+.tierCard {
+  display: grid;
+  gap: 0.14rem;
+  align-content: start;
+  padding: 0.55rem 0.78rem;
+  border: 0;
+  border-radius: var(--tl-radius-control);
+  background: var(--card);
+  color: var(--foreground);
+  text-align: left;
+  cursor: pointer;
+  transition:
+    background-color 140ms ease,
+    color 140ms ease;
+}
+
+.tierCard:hover {
+  background: var(--muted);
+}
+
+.tierCard[aria-pressed="true"] {
+  background: var(--primary);
+  color: var(--primary-foreground);
+}
+
+.tierName {
+  font-size: 0.84rem;
+  font-weight: 650;
+  color: inherit;
+  font-variant-numeric: tabular-nums;
+}
+
+.tierDetail {
+  font-size: 0.73rem;
+  line-height: 1.38;
+  color: var(--muted-foreground);
+  font-variant-numeric: tabular-nums;
+}
+
+.tierCard[aria-pressed="true"] .tierDetail {
+  color: color-mix(in srgb, var(--primary-foreground) 78%, transparent);
+}
+
+.inputGridTwo {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.25rem;
+  align-items: start;
+}
+
+.inputGridThree {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1.25rem;
+  align-items: start;
+}
+
+.inputWithUnit {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.5rem;
+  align-items: stretch;
+}
+
+.inputWithUnit input,
+.inputGridTwo input,
+.inputGridThree input {
+  font-variant-numeric: tabular-nums;
+}
+
+.unitSwitch {
+  display: inline-flex;
+  border: 0;
+  border-radius: var(--tl-radius-control, 0.5rem);
+  background: var(--muted);
+  padding: 3px;
+  gap: 2px;
+}
+
+.unitToggle {
+  border: 0;
+  background: transparent;
+  color: var(--muted-foreground);
+  font-size: 0.78rem;
+  font-weight: 600;
+  padding: 0.32rem 0.68rem;
+  border-radius: calc(var(--tl-radius-control, 0.5rem) - 2px);
+  cursor: pointer;
+  min-height: 1.875rem;
+  transition:
+    background-color 140ms ease,
+    color 140ms ease,
+    box-shadow 140ms ease;
+}
+
+.unitToggle[aria-pressed="true"] {
+  background: var(--card);
+  color: var(--foreground);
+  box-shadow: var(--tl-shadow-card);
+}
+
+.presetPillRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+  margin-top: 0.35rem;
+}
+
+.presetPill {
+  border: 0;
+  border-radius: var(--tl-radius-full);
+  background: var(--card);
+  color: var(--muted-foreground);
+  font-size: 0.76rem;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  padding: 0.3rem 0.72rem;
+  cursor: pointer;
+  transition:
+    background-color 140ms ease,
+    color 140ms ease;
+}
+
+.presetPill:hover {
+  color: var(--foreground);
+  background: color-mix(in srgb, var(--foreground) 8%, var(--card));
+}
+
+.presetPill[aria-pressed="true"] {
+  background: var(--primary);
+  color: var(--primary-foreground);
+}
+
+.fieldError {
+  margin-top: 0.25rem;
+  font-size: 0.8rem;
+  line-height: 1.45;
+  font-weight: 500;
+  color: var(--destructive, #dc2626);
+}
+
+/* Result panel */
+.resultPanel {
+  display: grid;
+  gap: 1.15rem;
+  padding: clamp(1.15rem, 2.5vw, 1.5rem);
+  background: var(--card);
+  box-shadow: var(--tl-shadow-card);
+  border: 0;
+  border-radius: var(--tl-radius-surface);
+}
+
+.resultHeader {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+}
+
+.resultHeader h2 {
+  font-family: var(--tl-font-display);
+  font-size: 1.12rem;
+  font-weight: 700;
+}
+
+.resultContext {
+  font-size: 0.82rem;
+  color: var(--muted-foreground);
+  font-variant-numeric: tabular-nums;
+}
+
+.metricGrid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.85rem;
+}
+
+.metricCard {
+  display: grid;
+  gap: 0.28rem;
+  align-content: start;
+  padding: 0.92rem 1rem;
+  border: 0;
+  border-radius: var(--tl-radius-control);
+  background: var(--surface);
+}
+
+.metricCardPrimary {
+  background: var(--brand-soft);
+}
+
+.metricCardPrimary dt {
+  color: var(--brand-text);
+}
+
+.metricCard dt {
+  font-size: 0.76rem;
+  font-weight: 650;
+  color: var(--muted-foreground);
+}
+
+.metricCard dd {
+  margin: 0;
+  font-family: var(--tl-font-display);
+  font-size: clamp(1.35rem, 2.6vw, 1.9rem);
+  font-weight: 700;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+  color: var(--foreground);
+}
+
+.metricSub {
+  font-size: 0.76rem;
+  line-height: 1.45;
+  color: var(--muted-foreground);
+  font-variant-numeric: tabular-nums;
+}
+
+.fuelingBar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem 1.5rem;
+  padding: 0.9rem 1.05rem;
+  border-radius: var(--tl-radius-control);
+  background: var(--surface);
+  border: 0;
+}
+
+.fuelingStats {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.35rem 0.9rem;
+}
+
+.fuelingLabel {
+  font-size: 0.8rem;
+  font-weight: 650;
+  color: var(--muted-foreground);
+}
+
+.fuelingValue {
+  font-family: var(--tl-font-display);
+  font-size: 1.05rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--foreground);
+}
+
+.fuelingGuide {
+  font-size: 0.83rem;
+  line-height: 1.5;
+  color: var(--foreground);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+.consoleNotice {
+  display: grid;
+  gap: 0.25rem;
+  padding: 0.9rem 1.05rem;
+  border: 0;
+  border-radius: var(--tl-radius-control);
+  background: var(--surface);
+}
+
+.consoleNoticeTitle {
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: var(--foreground);
+}
+
+.consoleNoticeBody {
+  font-size: 0.82rem;
+  line-height: 1.55;
+  color: var(--muted-foreground);
+}
+
+.resultCtas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+}
+
+.resultCtaLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.6rem 0.95rem;
+  border: 0;
+  border-radius: var(--tl-radius-control);
+  background: var(--secondary);
+  color: var(--foreground);
+  font-size: 0.84rem;
+  font-weight: 600;
+  text-decoration: none;
+  transition: background-color 140ms ease;
+}
+
+.resultCtaLink:hover {
+  background: var(--muted);
+  text-decoration: none !important;
+}
+
+.resultCtaPrimary {
+  background: var(--primary);
+  color: var(--primary-foreground);
+}
+
+.resultCtaPrimary:hover {
+  opacity: 0.92;
+  background: var(--primary);
+}
+
+.invalidNotice {
+  padding: 1rem;
+  border: 0;
+  border-radius: var(--tl-radius-control);
+  background: var(--secondary);
+  font-size: 0.88rem;
+  color: var(--muted-foreground);
+}
+
+/* Content sections */
+.section {
+  display: grid;
+  gap: 1rem;
+  min-width: 0;
+}
+
+.section h2 {
+  font-family: var(--tl-font-display);
+  font-size: clamp(1.45rem, 2.6vw, 1.95rem);
+  font-weight: 700;
+  line-height: 1.18;
+  letter-spacing: -0.028em;
+  text-wrap: balance;
+}
+
+.section > p,
+.formulaCard p,
+.comparisonCard p,
+.faqItem p {
+  font-size: 0.94rem;
+  line-height: 1.7;
+  color: var(--muted-foreground);
+  max-width: 58rem;
+}
+
+.section > p a,
+.faqItem a,
+.formulaCard a {
+  color: var(--foreground);
+  font-weight: 600;
+  text-decoration: underline;
+}
+
+.sectionHeading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.textLink {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--foreground);
+}
+
+/* Responsive table with opaque sticky headers & :not(...) highlight exclusions */
+.tableScroll {
+  overflow: auto;
+  border: 0;
+  border-radius: var(--tl-radius-surface);
+  background: var(--card);
+  box-shadow: var(--tl-shadow-card);
+  min-width: 0;
+  max-inline-size: 100%;
+  container-type: inline-size;
+}
+
+.table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: 0.88rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.table :is(th, td) {
+  padding: 0.72rem 0.95rem;
+  border-bottom: 1px solid var(--divider);
+  white-space: nowrap;
+  text-align: right;
+  background: var(--card);
+}
+
+.table thead {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 2;
+}
+
+.table thead th {
+  background: var(--surface);
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--muted-foreground);
+  white-space: nowrap;
+}
+
+.table thead th:first-child {
+  position: sticky;
+  inset-inline-start: 0;
+  z-index: 3;
+  text-align: left;
+}
+
+.table tbody th {
+  position: sticky;
+  inset-inline-start: 0;
+  z-index: 1;
+  text-align: left;
+  font-weight: 650;
+  background: var(--card);
+}
+
+.table tbody tr:nth-child(even):not([data-highlight="true"]) > * {
+  background: color-mix(in srgb, var(--surface) 45%, var(--card));
+}
+
+.table tbody tr:not([data-highlight="true"]):hover > * {
+  background: var(--surface);
+}
+
+.table tbody tr[data-highlight="true"] > * {
+  background: var(--brand-soft);
+  color: var(--foreground);
+  font-weight: 700;
+}
+
+.table tbody tr:last-child > * {
+  border-bottom: 0;
+}
+
+.rowMeta {
+  display: block;
+  font-size: 0.74rem;
+  font-weight: 500;
+  color: var(--muted-foreground);
+}
+
+.note {
+  color: var(--muted-foreground);
+  font-size: 0.84rem;
+  line-height: 1.65;
+}
+
+/* Formula & bike comparison cards */
+.formulaGrid,
+.comparisonGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.25rem;
+}
+
+.formulaCard,
+.comparisonCard {
+  display: grid;
+  align-content: start;
+  gap: 0.75rem;
+  padding: 1.35rem;
+  border: 0;
+  border-radius: var(--tl-radius-surface);
+  background: var(--surface);
+}
+
+.formulaCard h3,
+.comparisonCard h3 {
+  font-family: var(--tl-font-display);
+  font-size: 1.08rem;
+  font-weight: 700;
+  line-height: 1.35;
+}
+
+.formulaBlock {
+  padding: 0.8rem 0.95rem;
+  border-radius: var(--tl-radius-control);
+  background: var(--card);
+  border: 0;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 0.82rem;
+  line-height: 1.65;
+  color: var(--foreground);
+  overflow-x: auto;
+}
+
+.comparisonStats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+
+.statChip {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.24rem 0.65rem;
+  border-radius: var(--tl-radius-full);
+  background: var(--card);
+  color: var(--foreground);
+  font-size: 0.76rem;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+
+.muscleNote {
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--foreground);
+}
+
+/* Printable PNG figure */
+.chartFigure {
+  display: grid;
+  justify-items: center;
+  gap: 0.9rem;
+  padding: 1.25rem;
+  border-radius: var(--tl-radius-surface);
+  background: var(--surface);
+}
+
+.chartImage {
+  width: min(100%, 780px);
+  height: auto;
+  border: 0;
+  border-radius: var(--tl-radius-control);
+  background: var(--card);
+}
+
+.chartFigure figcaption {
+  max-width: 780px;
+  font-size: 0.84rem;
+  line-height: 1.6;
+  color: var(--muted-foreground);
+}
+
+/* FAQ grid */
+.faqGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+}
+
+.faqItem {
+  display: grid;
+  align-content: start;
+  gap: 0.45rem;
+  padding: 0.95rem 0;
+  border-bottom: 1px solid var(--divider);
+  border-radius: 0;
+  background: transparent;
+}
+
+.faqItem h3 {
+  font-size: 1rem;
+  font-weight: 650;
+  line-height: 1.45;
+  color: var(--foreground);
+}
+
+/* Related tools */
+.relatedGrid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+
+.relatedLink {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  padding: 1rem 1.15rem;
+  border: 0;
+  border-radius: var(--tl-radius-control);
+  background: var(--surface);
+  font-size: 0.88rem;
+  font-weight: 600;
+  text-decoration: none;
+  color: var(--foreground);
+  transition: background-color 150ms ease;
+}
+
+.relatedLink:hover {
+  background: var(--muted);
+  text-decoration: none !important;
+}
+
+/* Print-only summary sheet */
+.printSheet {
+  display: none;
+}
+
+@media (max-width: 960px) {
+  .metricGrid,
+  .inputGridThree {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .tierGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .formulaGrid,
+  .comparisonGrid,
+  .relatedGrid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 640px) {
+  .shell {
+    padding: 0.85rem 0.9rem 3.5rem;
+    gap: 1.25rem;
+  }
+
+  .header {
+    gap: 0.35rem;
+  }
+
+  .calculator {
+    padding: 0.9rem;
+    gap: 0.95rem;
+  }
+}
+
+@media (max-width: 600px) {
+  .tabButton {
+    flex: 1 1 auto;
+    flex-wrap: wrap;
+    justify-content: center;
+    padding-inline: 0.5rem;
+    white-space: normal;
+  }
+
+  .inputGridTwo,
+  .inputGridThree,
+  .tierGrid,
+  .faqGrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .bikeSplit .tierGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .bikeSplit [data-slot="tool-choice-group"] {
+    max-width: 100%;
+    overflow-x: auto;
+    scrollbar-width: thin;
+  }
+
+  .bikeSplit [data-slot="tool-choice-group"] [role="radio"] {
+    flex: 0 0 auto;
+    white-space: nowrap;
+    font-size: 0.78rem;
+    padding-inline: 0.65rem;
+  }
+
+  .metricGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .table :is(th, td) {
+    padding: 0.58rem 0.68rem;
+  }
+}
+
+@media (pointer: coarse) {
+  .actions [data-slot="button"],
+  .unitToggle,
+  .tabButton,
+  .presetPill {
+    min-height: 2.75rem;
+  }
+}
+
+@media print {
+  @page {
+    size: A4 portrait;
+    margin: 12mm;
+  }
+
+  :global(body):has(.page) {
+    background: white !important;
+  }
+
+  :global(body):has(.page) * {
+    visibility: hidden;
+  }
+
+  :global(body):has(.page) :is(header, footer, nav),
+  .shell {
+    display: none !important;
+  }
+
+  .page {
+    background: white;
+    color: black;
+  }
+
+  .printSheet {
+    display: block;
+    position: absolute;
+    inset: 0 auto auto 0;
+    width: 186mm;
+    color: black;
+    background: white;
+  }
+
+  .printSheet,
+  .printSheet * {
+    visibility: visible !important;
+  }
+
+  .printSheetTitle {
+    font-size: 16pt;
+    font-weight: 700;
+    margin-bottom: 2mm;
+  }
+
+  .printSheet p {
+    font-size: 8.5pt;
+    line-height: 1.45;
+    margin-block: 2mm;
+  }
+
+  .printSheet .table {
+    font-size: 8.5pt;
+    line-height: 1.25;
+  }
+
+  .printSheet .table :is(th, td),
+  .printSheet .table tbody tr:nth-child(even):not([data-highlight="true"]) > * {
+    position: static;
+    padding: 1.7mm 2.2mm;
+    background: white;
+    color: black;
+  }
+}

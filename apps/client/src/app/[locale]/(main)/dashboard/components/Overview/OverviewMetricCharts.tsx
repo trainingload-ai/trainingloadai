@@ -26,6 +26,7 @@ import {
 } from "@/components/charts/ChartSkeleton";
 import {
   SummaryMetricComparisonChart,
+  MetricPrimaryValue,
   formatDeltaBadge,
   formatMetricDisplay,
 } from "./SummaryMetricComparisonChart";
@@ -242,6 +243,7 @@ export function SummaryMetricChart({
           currentSummary,
           systemUnit,
           selectedSportType,
+          locale,
         );
   const previousFormatted =
     previousSummary == null
@@ -251,6 +253,7 @@ export function SummaryMetricChart({
           previousSummary,
           systemUnit,
           selectedSportType,
+          locale,
         );
   const deltaBadge = formatDeltaBadge(
     metricKey,
@@ -281,17 +284,12 @@ export function SummaryMetricChart({
               </div>
             ) : (
               <>
-                <p
+                <MetricPrimaryValue
+                  as="p"
+                  formatted={currentFormatted}
                   className="text-3xl font-semibold leading-none tabular-nums text-foreground"
-                  data-testid="summary-metric-primary-value"
-                >
-                  {currentFormatted?.value ?? "—"}
-                </p>
-                {currentFormatted?.unit ? (
-                  <span className="text-sm font-normal text-muted-foreground">
-                    {currentFormatted.unit}
-                  </span>
-                ) : null}
+                  unitClassName="text-sm font-normal text-muted-foreground"
+                />
                 {deltaBadge ? (
                   <span
                     data-testid="summary-metric-delta"

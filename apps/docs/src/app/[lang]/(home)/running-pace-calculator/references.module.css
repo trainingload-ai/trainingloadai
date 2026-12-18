@@ -1,0 +1,138 @@
+.section {
+  margin-block-start: 1.25rem;
+  min-inline-size: 0;
+}
+
+.section h2 {
+  font: 650 clamp(1.3rem, 2.4vw, 1.8rem) / 1.35 var(--tl-font-display);
+  letter-spacing: -0.025em;
+  text-wrap: balance;
+}
+
+.section p {
+  margin-block: 0.5rem 0.9rem;
+  color: var(--muted-foreground);
+  font-size: 0.9rem;
+  line-height: 1.6;
+  text-wrap: pretty;
+}
+
+.wrap {
+  max-block-size: min(36rem, 70vh);
+  overflow: auto;
+  scroll-padding-block-start: 3rem;
+  border-radius: var(--tl-radius-surface);
+  background: var(--card);
+  box-shadow: var(--tl-shadow-card);
+  -webkit-overflow-scrolling: touch;
+}
+
+.table {
+  inline-size: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  white-space: nowrap;
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.table th,
+.table td {
+  padding-inline: 0.95rem;
+  text-align: end;
+}
+
+.table thead th {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 2;
+  padding-block: 0.75rem;
+  border-bottom: 1px solid var(--divider);
+  color: var(--muted-foreground);
+  background: var(--surface);
+  font-size: 0.78rem;
+  font-weight: 650;
+  white-space: nowrap;
+}
+
+.table th:first-child {
+  position: sticky;
+  inset-inline-start: 0;
+  z-index: 1;
+  text-align: start;
+}
+
+.table thead th:first-child {
+  z-index: 3;
+}
+
+.table tbody tr {
+  background: var(--card);
+}
+
+.table tbody th {
+  background: var(--card);
+}
+
+.table tbody tr:not(:first-child) th,
+.table tbody tr:not(:first-child) td {
+  border-top: 1px solid var(--divider);
+}
+
+.table tbody tr:nth-child(even):not([data-active]),
+.table tbody tr:nth-child(even):not([data-active]) th {
+  background: color-mix(in srgb, var(--surface) 45%, var(--card));
+}
+
+.table tbody tr:not([data-active]):hover,
+.table tbody tr:not([data-active]):hover th {
+  background: var(--surface);
+}
+
+.table tbody tr[data-active],
+.table tbody tr[data-active] th {
+  background: var(--pace-soft);
+  font-weight: 650;
+}
+
+.table button {
+  min-block-size: 2.75rem;
+  width: 100%;
+  cursor: pointer;
+  text-align: start;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 0.23em;
+}
+
+.table button[aria-current] {
+  text-decoration-thickness: 0.16em;
+}
+
+.wrap:focus-visible,
+.table button:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: -2px;
+}
+
+.metrics {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 1rem;
+  font-size: 1.1rem;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+
+.buffer {
+  display: grid;
+  gap: 0.4rem;
+  justify-items: start;
+  font-size: 0.84rem;
+}
+
+@media print {
+  .section {
+    display: none;
+  }
+}

@@ -25,6 +25,24 @@ function normalizeSitePath(path: string) {
   return withLeadingSlash === "/" ? "/" : withLeadingSlash.replace(/\/+$/, "");
 }
 
+export const ZONE_2_GUIDE_PATH = "/blog/zone-2-training-guide";
+
+// These routes reject non-English requests. Other noindex translations can still render.
+export const ENGLISH_ONLY_ROUTES = [
+  "/running-times/1-mile",
+  "/running-times/3k",
+  "/running-times/3-mile",
+  "/running-times/5k",
+  "/running-times/10k",
+  "/running-times/half-marathon",
+  "/running-times/marathon",
+  "/cooper-test-calculator",
+  "/swimming-calorie-calculator",
+  "/stationary-bike-calorie-calculator",
+  "/pace-band-generator",
+  "/grade-adjusted-pace-calculator",
+] as const;
+
 /** English-only SEO pages that should not be indexed or listed in non-English locales yet. */
 export const ENGLISH_ONLY_INDEXED_PATHS = [
   "/fit-to-csv",
@@ -49,15 +67,12 @@ export const ENGLISH_ONLY_INDEXED_PATHS = [
   "/pace-charts/half-marathon/1-45",
   "/pace-charts/half-marathon/2-00",
   "/pace-charts/marathon",
+  "/pace-charts/marathon/2-55",
   "/pace-charts/marathon/3-00",
   "/pace-charts/marathon/3-30",
   "/pace-charts/marathon/3-45",
   "/pace-charts/marathon/4-00",
-  "/running-times/1-mile",
-  "/running-times/5k",
-  "/running-times/10k",
-  "/running-times/half-marathon",
-  "/running-times/marathon",
+  ...ENGLISH_ONLY_ROUTES,
   "/docs/guide/garmin-connect-alternative-for-training-load",
   "/docs/guide/strava-alternative-for-training-load",
   "/docs/guide/chatgpt-and-claude-alternative-for-training-load",
@@ -65,7 +80,9 @@ export const ENGLISH_ONLY_INDEXED_PATHS = [
   "/watts-per-kg-calculator",
   "/ironman-training-plan",
   "/triathlon-training-plan",
+  "/blog/hrv-numbers-by-age",
   "/blog/running-electrolytes",
+  ZONE_2_GUIDE_PATH,
 ] as const;
 
 const englishOnlyIndexedPaths = new Set<string>(ENGLISH_ONLY_INDEXED_PATHS);

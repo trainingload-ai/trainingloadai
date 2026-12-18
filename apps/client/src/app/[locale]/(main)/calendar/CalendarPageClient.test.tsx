@@ -167,15 +167,19 @@ vi.mock("./components/calendar-editing", () => ({
   }),
 }));
 
+vi.mock("./components/CalendarMonthView", () => ({
+  CalendarMonthView: (props: unknown) => {
+    mockCalendarMonthViewProps.current = props;
+    return <div data-testid="mock-calendar-month-view" />;
+  },
+}));
+vi.mock("./components/MobileCalendarTimeline", () => ({
+  MobileCalendarTimeline: () => null,
+}));
+
 vi.mock("next/dynamic", () => ({
   default: (loader: () => Promise<unknown>) => {
     const src = loader.toString();
-    if (src.includes("CalendarMonthView")) {
-      return function MockCalendarMonthView(props: any) {
-        mockCalendarMonthViewProps.current = props;
-        return <div data-testid="mock-calendar-month-view" />;
-      };
-    }
     if (src.includes("WorkoutEditorSheet")) {
       return function MockWorkoutEditorSheet(props: any) {
         return props.open ? (
@@ -244,7 +248,7 @@ describe("CalendarPageClient narrow-screen Today button badge (ST-5)", () => {
     vi.clearAllMocks();
   });
 
-  it("displays today's local day-of-month instead of the ?date= deep-link day and jumps to today on click", () => {
+  it("displays today's local day-of-month instead of the ?date= deep-link day and jumps to today on click", async () => {
     render(
       <MobileNavigationProvider>
         <MobileHeaderHarness />
@@ -252,6 +256,9 @@ describe("CalendarPageClient narrow-screen Today button badge (ST-5)", () => {
       </MobileNavigationProvider>,
     );
 
+    await act(async () => {
+      await import("./components/MobileCalendarTimeline");
+    });
     const todayButton = screen.getByRole("button", { name: "today" });
     expect(todayButton).toHaveTextContent("14");
     expect(todayButton).not.toHaveTextContent("25");
@@ -263,7 +270,7 @@ describe("CalendarPageClient narrow-screen Today button badge (ST-5)", () => {
     expect(jumpedTo.format("YYYY-MM-DD")).toBe("2026-12-14");
   });
 
-  it("hydrates cleanly without SSR/CSR text mismatch when opened via ?date= deep link", () => {
+  it("hydrates cleanly without SSR/CSR text mismatch when opened via ?date= deep link", async () => {
     const consoleErrorSpy = vi
       .spyOn(console, "error")
       .mockImplementation(() => {});
@@ -281,7 +288,7 @@ describe("CalendarPageClient narrow-screen Today button badge (ST-5)", () => {
 
     let root: ReturnType<typeof hydrateRoot> | null = null;
     try {
-      act(() => {
+      await act(async () => {
         root = hydrateRoot(container, tree);
       });
       const todayButton = screen.getByRole("button", { name: "today" });
@@ -389,6 +396,7 @@ describe("CalendarPageClient multi-edit accumulation with active working draft (
       </MobileNavigationProvider>,
     );
 
+    await screen.findByTestId("mock-calendar-month-view");
     const grid = mockCalendarMonthViewProps.current?.grid;
     expect(grid).toBeTruthy();
     expect(typeof grid.onMoveWorkout).toBe("function");
@@ -464,7 +472,7 @@ describe("CalendarPageClient multi-edit accumulation with active working draft (
     });
   });
 
-  it("temporarily locks calendar draft edits only while the draft is CHECKING/busy and unlocks once READY", () => {
+  it("temporarily locks calendar draft edits only while the draft is CHECKING/busy and unlocks once READY", async () => {
     mockWorkingDraftState.busy = true;
     const { rerender } = render(
       <MobileNavigationProvider>
@@ -472,6 +480,7 @@ describe("CalendarPageClient multi-edit accumulation with active working draft (
       </MobileNavigationProvider>,
     );
 
+    await screen.findByTestId("mock-calendar-month-view");
     expect(mockCalendarMonthViewProps.current?.grid?.onMoveWorkout).toBeUndefined();
     expect(mockCalendarMonthViewProps.current?.grid?.onCreateOnDate).toBeUndefined();
 
@@ -635,7 +644,7 @@ describe("Item 266: /calendar bottom floating draft action bar (Cancel / Save / 
     expect(mockCoachOpenWithPrompt).not.toHaveBeenCalled();
   });
 
-  it("stages active-plan workout deletion into working draft even before any draft exists, and hides delete for pending ADD/DELETE items (Item 268)", () => {
+  it("stages active-plan workout deletion into working draft even before any draft exists, and hides delete for pending ADD/DELETE items (Item 268)", async () => {
     mockUsePcViewport.value = true;
     mockViewModelState.activePlanId = "plan-1";
     const publishedWorkout = {
@@ -657,6 +666,7 @@ describe("Item 266: /calendar bottom floating draft action bar (Cancel / Save / 
       </MobileNavigationProvider>,
     );
 
+    await screen.findByTestId("mock-calendar-month-view");
     const gridBeforeDraft = mockCalendarMonthViewProps.current?.grid;
     const pubPres = gridBeforeDraft.presentWorkout(publishedWorkout);
     expect(pubPres.inspector?.confirmDelete).toBe(false);

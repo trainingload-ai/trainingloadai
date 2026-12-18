@@ -2799,7 +2799,18 @@
         "empty": "記録を入力すると、閾値の結果を表示します。",
         "also": "換算",
         "switchZones": "ゾーンを切り替え",
-        "evidence": "計算方法と根拠"
+        "evidence": "計算方法と根拠",
+        "lt2Kpi": "LT2 · 無酸素性作業閾値",
+        "lthrKpi": "LTHR · 閾値心拍数",
+        "lt1Kpi": "LT1 · Zone 2 上限",
+        "lthrEmpty": "LTHR入力で心拍表示",
+        "lt2PaceEmpty": "ペース入力（任意）",
+        "z2Ceiling": "Z2 上限 {value} bpm",
+        "copyZones": "ゾーン表をコピー",
+        "zonesCopied": "ゾーン表をコピーしました",
+        "copyFailed": "コピーに失敗しました",
+        "copyLinkLabel": "共有リンクをコピー",
+        "zonesTableCaption": "乳酸閾値トレーニングゾーン表"
       },
       "source": {
         "label": "データの入力方法",
@@ -2832,7 +2843,58 @@
           "PACE": "開始・終了を確認してください。区間内で増加する距離データが必要です。",
           "HEART_RATE": "20 分以上、心拍データの時間カバー率 95% 以上が必要です。10 秒を超える欠測は補完しません。",
           "POWER": "20 分以上、パワーデータの時間カバー率 95% 以上が必要です。10 秒を超える欠測は補完しません。"
+        },
+        "autoDetected": "最適な閾値区間（{start}–{end}分）を自動検出しました。必要に応じて範囲を微調整できます。"
+      },
+      "optionalLthr": {
+        "label": "LTHR（任意）",
+        "placeholder": "例: 172"
+      },
+      "optionalPace": {
+        "labelKm": "LT2 ペース（任意）",
+        "labelMi": "LT2 ペース（任意）",
+        "placeholderKm": "例: 4:22",
+        "placeholderMi": "例: 7:02"
+      },
+      "zoneTable": {
+        "modelLabel": "ゾーン体系",
+        "models": {
+          "fiveZone": "5ゾーン（Garmin / Friel）",
+          "threeZone": "3ゾーン極化（LT1 / LT2）"
+        },
+        "headers": {
+          "zone": "ゾーン",
+          "heartRate": "心拍数 (%LTHR)",
+          "pace": "ペース",
+          "power": "パワー (%FTP)",
+          "purpose": "トレーニング目的"
+        },
+        "names": {
+          "recovery": "リカバリー",
+          "aerobic": "有酸素ベース (LT1)",
+          "tempo": "テンポ",
+          "threshold": "乳酸閾値 (LT2)",
+          "vo2max": "VO₂max",
+          "lowIntensity": "低強度 (≤ LT1)",
+          "moderate": "中強度・テンポ (LT1–LT2)",
+          "highIntensity": "高強度 (≥ LT2)"
+        },
+        "purposes": {
+          "recovery": "積極的休養・ウォームアップ",
+          "aerobic": "有酸素ベース構築・脂質代謝・Zone 2 持久走",
+          "tempo": "有酸素持久力・マラソンペース持続",
+          "threshold": "乳酸処理能力向上・閾値走・クルーズインターバル",
+          "vo2max": "最大酸素摂取量向上・ショートインターバル",
+          "lowIntensity": "総走行の約80%：LT1 以下の楽な有酸素ベース",
+          "moderate": "LT1〜LT2 間のテンポ走・マラソンペース調整",
+          "highIntensity": "総走行の約20%：LT2 以上の閾値・VO₂max インターバル"
         }
+      },
+      "relay": {
+        "label": "次のステップ",
+        "zone2": "Zone 2 心拍数を詳しく計算",
+        "lactateCurve": "血中乳酸カーブを作成",
+        "racePredictor": "レース予想タイムを計算"
       }
     }
   },
@@ -12862,7 +12924,8 @@
         "reset": "リセット",
         "exportJson": "JSONを書き出す",
         "exportCsv": "このグループをCSVで書き出す",
-        "loadMore": "さらに100件表示"
+        "loadMore": "さらに100件表示",
+        "trySample": "サンプル FIT を試す"
       },
       "errors": {
         "noFile": "先にFITファイルを選択してください。",
@@ -12873,12 +12936,12 @@
         "worker": "このブラウザではローカルファイルリーダーを開始できません。最新版のChrome、Safari、Edge、Firefoxをお試しください。"
       },
       "privacy": {
-        "title": "端末内で処理。アップロードなし。通信なし。",
-        "body": "FITファイルの読み取りと解析はすべてこの端末内で行われます。位置情報、健康データ、メッセージ、端末識別子が外部へ送信されることはありません。"
+        "title": "100% ローカル解析・アップロード不要",
+        "body": ".fit ファイルはこのブラウザ内のみで読み取り・デコードされます。軌跡、健康データ、メッセージ、デバイス識別子が端末外へ送信されることはありません。"
       },
       "limitations": {
-        "title": "端末内で可視化、オンライン地図タイルは不使用",
-        "body": "3DルートとRecordグラフはこの端末内で生成されます。ルートは地理的な原点を持たないローカル座標を使用し、外部の地図タイルを読み込みません。"
+        "title": "3D 地形・チャート・ポスターをローカル描画",
+        "body": "3D 地形、チャート、ポスターはすべてローカルで描画されます。公開標高タイルは粗い領域単位で任意取得し、オフライン時は自動フォールバックします。"
       },
       "empty": {
         "title": ".fitファイルをドロップして開始",
@@ -13054,30 +13117,60 @@
       }
     }
   },
+  "paceReferenceTables": {
+    "predictorLink": "マラソン・ランニング ペース表＆計算機",
+    "client": {
+      "targets": "フルマラソン・ハーフマラソン 目標タイム別ペース早見表（サブ3〜サブ5）",
+      "paces": "1kmペース ⇄ 時速(km/h)・5km/10km/ハーフ/フル完走タイム換算表",
+      "targetNote": "目標タイムを選ぶと、1kmごとのラップを表示します。フルは42.195km、ハーフは21.0975kmで計算し、表示のみ秒単位に丸めています。目標を切るには表の平均より少し速く走ります。",
+      "paceNote": "ペースを選ぶと、選択中の距離のラップに反映されます。時速10 km/hなら6:00/km、時速12 km/hなら5:00/kmです。",
+      "target": "目標タイム",
+      "pace": "1kmペース",
+      "speed": "時速 (km/h)",
+      "five": "5km",
+      "ten": "10km",
+      "half": "ハーフ (21.1km)",
+      "full": "フル (42.2km)",
+      "thirty": "30km",
+      "forty": "40km",
+      "marathonTime": "フル {time}",
+      "halfTime": "ハーフ {time}",
+      "paceValue": "{pace}/km",
+      "useRow": "{value} でラップを計算",
+      "speedValue": "時速 {speed} km/h",
+      "missing": "—",
+      "timeInput": "目標タイム（時:分:秒）",
+      "invalidTime": "時:分:秒または分:秒で、1kmあたり1:30〜20:00の範囲で入力してください。",
+      "invalidSpeed": "3〜40 km/hで入力してください。",
+      "gps": "GPSのずれに備える余裕時間",
+      "seconds": "{seconds}秒",
+      "bufferNote": "目標タイムから選んだ秒数を差し引いてラップを計算します。"
+    }
+  },
   "runningPaceCalculator": {
     "metadata": {
-      "title": "ランニングペース計算機【無料】km換算・ラップ表・バンド印刷",
-      "description": "目標タイムから1km・1マイルごとのラップ表を瞬時に自動計算。ネガティブスプリット対応・登録不要でペースバンド印刷やkm/マイル換算、速度変換も無料で使えます。",
+      "title": "マラソン ペース表・ペース計算【無料】フル・ハーフ1km何分・サブ4換算",
+      "description": "目標タイムから1kmペース・5km通過ラップ・時速(km/h)を瞬時に自動計算。フルマラソン サブ4(5:41/km)・サブ3(4:16/km)・ハーフ2時間(5:41/km)のペース早見表付き。登録不要・無料。",
       "keywords": [
-        "ランニングペース計算機",
-        "ペース計算",
-        "ランニングペース表",
-        "マラソンペース計算",
-        "ハーフマラソンペース表",
-        "5kmペース表",
-        "10kmペース表",
-        "kmマイルペース換算",
-        "ペース速度換算"
+        "マラソン ペース表",
+        "マラソン ペース計算",
+        "サブ4 ペース",
+        "フルマラソン ペース表",
+        "ハーフマラソン ペース表",
+        "ランニング ペース計算",
+        "1km何分",
+        "時速換算",
+        "ラップ計算"
       ],
       "openGraph": {
-        "title": "ランニングペース計算機【無料】km換算・ラップ表・バンド印刷",
-        "description": "目標タイムから1km・1マイルごとのラップ表を瞬時に自動計算。ネガティブスプリット対応・登録不要でペースバンド印刷やkm/マイル換算、速度変換も無料で使えます。"
+        "title": "マラソン ペース表・ペース計算【無料】フル・ハーフ1km何分・サブ4換算",
+        "description": "目標タイムから1kmペース・5km通過ラップ・時速(km/h)を瞬時に自動計算。フルマラソン サブ4(5:41/km)・サブ3(4:16/km)・ハーフ2時間(5:41/km)のペース早見表付き。登録不要・無料。"
       }
     },
     "jsonLd": {
       "name": "ランニングペース計算機",
       "applicationCategory": "HealthApplication",
-      "description": "目標タイムから1km・1マイルごとのラップ表を瞬時に自動計算。ネガティブスプリット対応・登録不要でペースバンド印刷やkm/マイル換算、速度変換も無料で使えます。",
+      "description": "目標タイムから1kmペース・5km通過ラップ・時速(km/h)を瞬時に自動計算。フルマラソン サブ4(5:41/km)・サブ3(4:16/km)・ハーフ2時間(5:41/km)のペース早見表付き。登録不要・無料。",
       "breadcrumb": {
         "home": "ホーム",
         "tools": "ツール"
@@ -13093,8 +13186,8 @@
       ]
     },
     "page": {
-      "title": "ランニングペース計算機",
-      "subtitle": "左で目標ペース（min/km・min/mile）を選ぶだけで、1kmからフルマラソンまでの予測フィニッシュタイム表を瞬時に表示。ネガティブスプリットやペースバンド印刷にも対応。",
+      "title": "マラソン・ランニング ペース計算機＆ペース表（フル・ハーフ・時速換算）",
+      "subtitle": "距離・目標タイム・1kmペース・時速(km/h)を相互変換。フルマラソン（サブ3〜サブ5）やハーフマラソンのラップ通過タイム早見表も一目で確認できます。",
       "howTo": {
         "title": "ペース計算機の使い方",
         "steps": {
@@ -13536,6 +13629,7 @@
       "presets": {
         "5k": "5K",
         "10k": "10K",
+        "15k": "15K",
         "half": "ハーフ",
         "marathon": "マラソン",
         "custom": "任意"
@@ -13570,13 +13664,23 @@
           "positiveSummary": "ポジティブスプリット (+{percent}%)：前半先行で後半に少し落とす同じ目標タイムの配分です。",
           "presetNegative": "-2% ネガティブ",
           "presetEven": "0% イーブン",
-          "presetPositive": "+2% ポジティブ"
+          "presetPositive": "+2% ポジティブ",
+          "presetMildNegative": "緩やかネガティブ (-1.5%)",
+          "presetStrongNegative": "強めネガティブ (-3%)"
         },
         "band": {
           "title": "レースペースバンド",
           "downloadPng": "ペースバンド PNG を保存",
           "printBand": "リストバンド印刷",
-          "cutLine": "点線に沿って切り取り"
+          "cutLine": "点線に沿って切り取り",
+          "customize": "防水ペースバンドをカスタム印刷"
+        },
+        "pace": "区間ペース",
+        "step": {
+          "label": "ラップ間隔",
+          "km1": "1 km ごと",
+          "km5": "5 km ごと",
+          "mi1": "1 マイルごと"
         }
       },
       "example": {
@@ -13596,7 +13700,16 @@
         "shareCopied": "リンクをコピーしました",
         "predict": "フィニッシュタイムを予測",
         "shareError": "ブラウザのアドレスバーからリンクをコピーしてください。",
-        "vdot": "VDOT トレーニングペースを見る"
+        "vdot": "VDOT トレーニングペースを見る",
+        "eyebrowPace": "目標ペース",
+        "eyebrowTime": "予想フィニッシュタイム",
+        "eyebrowDistance": "計算距離",
+        "copySplits": "ラップ表をコピー",
+        "splitsCopied": "ラップ表をコピーしました",
+        "copyError": "クリップボードへのコピーに失敗しました。",
+        "printSplits": "ラップ表を印刷",
+        "copyLink": "共有リンクをコピー",
+        "equivalentsHeading": "現在のペースでの各距離完走タイム"
       },
       "invalid": "距離・ペース・タイムを確認してください。秒は60未満で入力します。小数も使えます。",
       "unusable": "この値は計算できる範囲を超えています。距離・タイム・ペースを確認してください。",
@@ -13617,7 +13730,16 @@
         "slower": "{seconds}秒遅い",
         "scrollHint": "左右にスクロールすると、5つのペースを比較できます。",
         "tabMatrix": "距離別フィニッシュ予測",
-        "tabSplits": "ラップ・ペースバンド"
+        "tabSplits": "ラップ・ペースバンド",
+        "tabsLabel": "結果の表示切替"
+      },
+      "presetsShort": {
+        "5k": "5K",
+        "10k": "10K",
+        "15k": "15K",
+        "half": "ハーフ (21.1K)",
+        "marathon": "フル (42.2K)",
+        "custom": "カスタム"
       }
     }
   },
@@ -14909,7 +15031,90 @@
           "file": "この区間は練習で実際に走った記録です。全力でなかった場合、どれだけ速く走れたかまでは推定しません。",
           "learn": "予測タイムの使い方を見る"
         }
-      }
+      },
+      "tabs": {
+        "manual": "記録を入力",
+        "file": "ファイル読込",
+        "fileExt": "(.fit/.gpx/.tcx)"
+      },
+      "quickPresets": {
+        "label": "定番プリセット",
+        "half_145": "ハーフ 1:45 → フル",
+        "tenk_50": "10km · 50:00",
+        "fivek_22": "5km · 22:00"
+      },
+      "inlinePace": {
+        "label": "平均ペース",
+        "editAction": "ペース入力",
+        "doneAction": "完了",
+        "editHint": "ペースを入力するとタイムを自動計算"
+      },
+      "endurance": {
+        "label": "週間走行距離",
+        "tiers": {
+          "light": {
+            "title": "少なめ",
+            "volumeKm": "週30km未満",
+            "volumeMi": "週20マイル未満",
+            "note": "週間走行距離が少なめの場合、長距離後半の失速を見込んでフルマラソンを控えめに予測します。"
+          },
+          "standard": {
+            "title": "標準",
+            "volumeKm": "週40–60km",
+            "volumeMi": "週25–37マイル",
+            "note": "標準的な持久力カーブです。週40–60kmの練習量を前提にハーフマラソンからフルマラソンへ換算します。"
+          },
+          "high": {
+            "title": "高走行量",
+            "volumeKm": "週70km+",
+            "volumeMi": "週45マイル+",
+            "note": "高い有酸素持久力を反映し、フルマラソン終盤までペースを維持できる想定で換算します。"
+          }
+        },
+        "why": "ハーフマラソンからフルマラソンへの換算は、スピードだけでなく週間走行距離による持久力に左右されます。"
+      },
+      "range": {
+        "label": "現実的な目安範囲",
+        "ideal": "理想",
+        "expected": "標準予測",
+        "conservative": "控えめ"
+      },
+      "trainingPaces": {
+        "title": "練習ペース目安",
+        "toggle": "4ゾーン一覧",
+        "zones": {
+          "E": {
+            "code": "E",
+            "name": "イージー",
+            "hint": "有酸素ベース・リカバリー"
+          },
+          "M": {
+            "code": "M",
+            "name": "マラソン",
+            "hint": "フルマラソン目標ペース"
+          },
+          "T": {
+            "code": "T",
+            "name": "閾値 (T)",
+            "hint": "ややきつい巡航ペース"
+          },
+          "I": {
+            "code": "I",
+            "name": "インターバル",
+            "hint": "最大酸素摂取量 (VO2max) 刺激"
+          }
+        }
+      },
+      "actions": {
+        "paceBand": "ペースバンドを作成",
+        "paceBandRow": "ペースバンド",
+        "paceBandRowAria": "{race}のペースバンドを作成",
+        "copyPredictions": "予測結果をコピー",
+        "copiedPredictions": "コピーしました",
+        "copyShareLink": "共有リンクをコピー"
+      },
+      "customTargetToggle": "任意の目標距離を追加",
+      "fileAdjustToggle": "対象区間を微調整"
     }
   },
   "endurancePlanHubs": {
@@ -16742,6 +16947,193 @@
       "CYCLING": "バイク",
       "SWIM": "スイム",
       "STRETCHING": "モビリティ"
+    }
+  },
+  "routeTerrainStudio": {
+    "unavailable": "3D 地形スタジオを表示するには GPS 座標データが必要です。",
+    "themes": {
+      "animeCel": "インディゴ地形",
+      "mangaInk": "モノクロ墨線"
+    },
+    "metrics": {
+      "route": "ルート",
+      "pace": "ペース",
+      "heartRate": "心拍数",
+      "power": "パワー",
+      "grade": "勾配"
+    },
+    "controls": {
+      "themeLabel": "スタイル",
+      "viewModeLabel": "2D / 3D 視点切替",
+      "view3d": "3D 斜視",
+      "view2d": "2D 真上",
+      "colorByLabel": "カラー表示",
+      "reliefLabel": "垂直強調",
+      "resetView": "視点をリセット",
+      "exportPoster": "ポスター作成"
+    },
+    "sidebar": {
+      "movingTime": "移動時間",
+      "highPoint": "最高標高",
+      "climbsTitle": "主な登坂",
+      "steepest": "最急勾配",
+      "privacyHint": "ドラッグで地形を回転、標高プロファイル操作で位置を連動表示。ファイルはブラウザ内で処理されます。"
+    },
+    "canvas": {
+      "interactiveLabel": "インタラクティブ 3D 地形ルートビュー。ドラッグで回転、スクロールで拡大縮小できます。",
+      "webglUnavailable": "このブラウザ環境では WebGL を利用できません。ハードウェアアクセラレーションを有効にしてください。",
+      "terrainLoading": "DEM 読込中",
+      "terrainDemBadge": "Terrarium DEM",
+      "terrainFallbackBadge": "ローカル格子",
+      "exaggerationBadge": "垂直 ×{scale}"
+    },
+    "legend": {
+      "slow": "遅い",
+      "fast": "速い",
+      "low": "低",
+      "high": "高",
+      "downhill": "下り",
+      "steep": "登り",
+      "uniform": "一定",
+      "unavailable": "データなし"
+    },
+    "markers": {
+      "startFinish": "発着点",
+      "summit": "最高地点"
+    },
+    "profile": {
+      "title": "標高",
+      "sliderAriaLabel": "標高プロファイルに沿ってルート位置を操作",
+      "overlayLabel": "オーバーレイ",
+      "overlayNone": "オフ",
+      "overlayHeartRate": "心拍",
+      "overlayPace": "ペース",
+      "readoutGrade": "勾配"
+    },
+    "poster": {
+      "modalTitle": "ルートポスターを書き出す",
+      "closeLabel": "ポスター作成モーダルを閉じる",
+      "themeLabel": "ポスタースタイル",
+      "aspectLabel": "アスペクト比",
+      "aspect16x9": "横長",
+      "aspect4x5": "縦長投稿",
+      "aspect9x16": "ストーリーズ",
+      "privacyTrimLabel": "プライバシー保護トリム",
+      "privacyTrimValue": "前後各 {meters} m 非表示",
+      "privacyTrimHint": "元ファイルを変更せず、発着地点付近を非表示にします。",
+      "titleLabel": "タイトル",
+      "titlePlaceholder": "アルパイン・トレイル",
+      "subtitleLabel": "サブタイトル",
+      "subtitlePlaceholder": "種目・場所または日付",
+      "statsLabel": "サマリー指標",
+      "statsLimitHint": "最大 4 項目",
+      "statDistance": "距離",
+      "statAscent": "獲得標高",
+      "statAvgPace": "平均ペース",
+      "statAvgHeartRate": "平均心拍",
+      "statAvgPower": "平均パワー",
+      "eyebrow": "TRAININGLOAD.AI",
+      "elevationScale": "垂直強調 ×{scale}",
+      "footerText": "ローカル生成 · trainingload.ai",
+      "downloadButton": "PNG をダウンロード ({width}×{height})",
+      "downloadingButton": "高解像度 PNG を生成中…",
+      "previewAlt": "ルートポスターのライブプレビュー"
+    }
+  },
+  "gpxToFit": {
+    "timelessNoticeTitle": "タイムスタンプのないルート GPX を検出しました",
+    "timelessNoticeBody": "このルート GPX には時刻情報が含まれていません。ウォッチやビューアーで FIT ファイルを読み込めるよう、距離と勾配に応じた現実的なペースを自動推定します。",
+    "paceLabel": "目標フラットペース",
+    "paceHint": "任意。上り・下りの現実的な通過タイムを推定するために使用します（2:30〜20:00 /km）。",
+    "paceUnitLabel": "ペース単位",
+    "unitKm": "/km",
+    "unitMi": "/mi",
+    "presetsLabel": "ペースプリセット",
+    "estimatedDuration": "推定タイム {duration}",
+    "routePoints": "{points} ポイント",
+    "invalidPace": "{min}〜{max} の範囲で M:SS 形式で入力してください。",
+    "recognizedLocal": "GPX を認識しました"
+  },
+  "toolIntro": {
+    "expand": "続きを読む",
+    "collapse": "閉じる"
+  },
+  "tcxToFit": {
+    "ecosystemHint": "Garmin · Strava · Polar · Coros · Zepp",
+    "trySample": "サンプルTCXを試す",
+    "convertingFile": "FIT 2.0 へ変換中…",
+    "readyTitle": "FITファイルの準備が完了しました",
+    "readySubtitle": "{filename} · {size}",
+    "cleanedNotice": "不正なデータ {count} 件を自動で補正しました。",
+    "syntheticNotice": "勾配補正タイムスタンプを自動生成しました（基準 {pace} /km）。",
+    "kpi": {
+      "sport": "種目",
+      "distance": "距離",
+      "duration": "合計時間",
+      "ascent": "獲得標高"
+    },
+    "sports": {
+      "running": "ランニング",
+      "trail_running": "トレイルラン",
+      "cycling": "サイクリング",
+      "swimming": "スイミング",
+      "walking": "ウォーキング",
+      "hiking": "ハイキング",
+      "other": "アクティビティ"
+    },
+    "chipsLabel": "保持されたデータ項目",
+    "chips": {
+      "gps": "GPS {points} 点",
+      "heartRate": "心拍数",
+      "cadence": "ケイデンス",
+      "power": "パワー",
+      "laps": "{count} ラップ"
+    },
+    "actions": {
+      "downloadFit": ".fit ファイルをダウンロード",
+      "preview3d": "3D FITビューアーでプレビュー",
+      "openingViewer": "3Dビューアーを起動中…",
+      "convertAnother": "別のファイルを変換",
+      "adjustPace": "ペースを調整"
+    },
+    "wrongFormat": {
+      "gpxTitle": "TCXではなくGPXファイルが検出されました",
+      "gpxBody": "GPXトラックは専用のGPX→FIT変換ツールでそのままGarmin FITへ変換できます。",
+      "gpxAction": "GPX→FIT変換ツールへ",
+      "fitTitle": "すでにGarmin FITファイルです",
+      "fitBody": "変換は不要です。3D FITビューアーでそのままルート・ラップ・グラフを確認できます。",
+      "fitAction": "3D FITビューアーで開く"
+    },
+    "errors": {
+      "tooLarge": "ファイルサイズが上限（16 MB）を超えています。16 MB以下の .tcx ファイルを選択してください。",
+      "emptyOrInvalid": "有効なトラックポイントを読み取れませんでした。Garmin・Strava・Polar・Coros・Zepp等から書き出した .tcx ファイルか確認してください。",
+      "convertFailed": "このTCXからFITファイルを生成できませんでした。別のファイルでお試しください。"
+    },
+    "timeless": {
+      "timelessNoticeTitle": "タイムスタンプのないTCXを検出しました",
+      "timelessNoticeBody": "時刻データが欠落または順不同のため、勾配に応じた現実的なペースでタイムスタンプを自動生成し、Garmin機器やビューアーで読み込めるFIT 2.0を作成します。",
+      "paceLabel": "基準の平地ペース",
+      "paceHint": "任意。上り・下りの勾配を加味したラップ時間を自動計算します（2:30〜20:00 /km）。",
+      "paceUnitLabel": "ペース単位",
+      "unitKm": "/km",
+      "unitMi": "/mi",
+      "presetsLabel": "ペースプリセット",
+      "estimatedDuration": "推定時間 {duration}",
+      "invalidPace": "{min}〜{max} の範囲で M:SS 形式で入力してください。"
+    },
+    "promo": {
+      "text": "このアクティビティからトレーニング負荷やコンディション推移を分析しますか？",
+      "cta": "Trainingload.ai に取り込む"
+    },
+    "trust": {
+      "privacy": {
+        "title": "100% ブラウザ内でローカル変換・アップロード不要",
+        "body": ".tcx ファイルはすべてお使いのブラウザ内で解析・FIT 2.0 変換されます。GPS 軌跡や心拍数、パワー、ラップ情報が外部へ送信されることはありません。"
+      },
+      "fidelity": {
+        "title": "全センサーデータを保持・そのまま 3D プレビュー",
+        "body": "GPS・標高・心拍数・ケイデンス・パワー・ラップを保持し、破損しやすい出力も自動補正。変換後は 3D FIT ビューアーでそのまま確認できます。"
+      }
     }
   }
 }

@@ -1,7 +1,7 @@
 -- Rename the in-app PlanWorkoutOrigin enum value from `TRAININGLOAD` to `TRAININGLOADAI`
 -- so the stored origin identifier uses the full brand name (`TRAININGLOADAI`).
--- Safe and idempotent across fresh installs, upgrades from pre-0065 databases, and
--- environments that already applied 0065_plan_workout_origin.
+-- Safe and idempotent across fresh installs, upgrades from pre-0066 databases, and
+-- environments that already applied 0066_plan_workout_origin.
 
 DO $$
 BEGIN

@@ -355,6 +355,16 @@
       "userBodyWeight": {
         "summary": "Recorded {weightKg} kg for {effectiveDate}.",
         "unchanged": "Weight was already {weightKg} kg for {effectiveDate}."
+      },
+      "activitySessionRpe": {
+        "saved": "\"{title}\"의 세션 RPE를 {rpe}(으)로 기록했습니다.",
+        "cleared": "\"{title}\"의 세션 RPE를 지웠습니다.",
+        "unchanged": "\"{title}\"의 세션 RPE는 변경되지 않았습니다."
+      },
+      "activityDescription": {
+        "updated": "\"{title}\"의 메모를 업데이트했습니다.",
+        "cleared": "\"{title}\"의 메모를 지웠습니다.",
+        "unchanged": "\"{title}\"의 메모는 변경되지 않았습니다."
       }
     }
   },

@@ -1,20 +1,24 @@
 "use client";
 
-import { ToolActionButton } from "@/components/ToolActionButton";
-
 import { useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { Loader2 } from "lucide-react";
+import { ToolActionButton } from "@/components/ToolActionButton";
 import { ToolFileDropzone } from "@/components/ToolClientControls";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
   estimateThresholdWindow,
+  scanBestThresholdEffort,
   type ThresholdRecord,
   type ThresholdFileMetric,
   type ThresholdFileEstimate,
 } from "@/lib/threshold-records";
 import styles from "./lactate-threshold-calculator.module.css";
+
+function formatMinutes(seconds: number) {
+  return String(Math.round((seconds / 60) * 10) / 10);
+}
 
 export function ThresholdFileInput({
   metric,
@@ -32,7 +36,7 @@ export function ThresholdFileInput({
   const [end, setEnd] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const [done, setDone] = useState(false);
+  const [statusMessage, setStatusMessage] = useState("");
   const request = useRef(0);
   useEffect(
     () => () => {
@@ -44,30 +48,50 @@ export function ThresholdFileInput({
 
   async function selectFile(next: File | null) {
     const id = ++request.current;
-    onReset();
     setFile(next);
     setRecords([]);
     setError("");
-    setDone(false);
+    setStatusMessage("");
     setBusy(Boolean(next));
-    if (!next) return;
+    if (!next) {
+      onReset();
+      return;
+    }
     try {
       const { readThresholdFile } = await import("@/lib/threshold-file");
       const parsed = await readThresholdFile(next);
       if (id !== request.current) return;
-      const minutes = Math.floor(parsed.at(-1)!.seconds) / 60;
+      const totalMinutes = Math.floor(parsed.at(-1)!.seconds) / 60;
       setRecords(parsed);
-      setStart(
-        metric === "RACE" || metric === "PACE"
-          ? "0"
-          : String(
-              Math.max(
-                0,
-                Math.floor(minutes - (metric === "HEART_RATE" ? 30 : 20)),
+
+      // Auto-scan best 20–60 min threshold effort immediately with zero extra clicks
+      const autoEstimate = scanBestThresholdEffort(parsed, metric);
+      if (autoEstimate) {
+        const startMin = formatMinutes(autoEstimate.startSeconds);
+        const endMin = formatMinutes(autoEstimate.endSeconds);
+        setStart(startMin);
+        setEnd(endMin);
+        onResult(autoEstimate);
+        setStatusMessage(
+          t("autoDetected", {
+            start: startMin,
+            end: endMin,
+          }),
+        );
+      } else {
+        setStart(
+          metric === "RACE" || metric === "PACE"
+            ? "0"
+            : String(
+                Math.max(
+                  0,
+                  Math.floor(totalMinutes - (metric === "HEART_RATE" ? 30 : 20)),
+                ),
               ),
-            ),
-      );
-      setEnd(String(Math.floor(minutes * 100) / 100));
+        );
+        setEnd(String(Math.floor(totalMinutes * 100) / 100));
+        setError(t(`errors.${metric}`));
+      }
     } catch (err) {
       if (id === request.current) {
         const code =
@@ -82,25 +106,26 @@ export function ThresholdFileInput({
     }
   }
 
-  function calculate() {
-    onReset();
-    setDone(false);
+  function applyWindow(nextStart: string, nextEnd: string, explicit = false) {
     setError("");
+    const startVal = Number(nextStart);
+    const endVal = Number(nextEnd);
     const estimate =
-      start.trim() && end.trim()
-        ? estimateThresholdWindow(
-            records,
-            metric,
-            Number(start) * 60,
-            Number(end) * 60,
-          )
+      nextStart.trim() &&
+      nextEnd.trim() &&
+      Number.isFinite(startVal) &&
+      Number.isFinite(endVal)
+        ? estimateThresholdWindow(records, metric, startVal * 60, endVal * 60)
         : null;
     if (!estimate) {
-      setError(t(`errors.${metric}`));
+      if (explicit) {
+        setStatusMessage("");
+        setError(t(`errors.${metric}`));
+      }
       return;
     }
     onResult(estimate);
-    setDone(true);
+    setStatusMessage(t("done"));
   }
 
   return (
@@ -122,6 +147,16 @@ export function ThresholdFileInput({
           {t("reading")}
         </p>
       ) : null}
+      {statusMessage ? (
+        <p role="status" className={styles.fileSuccess}>
+          {statusMessage}
+        </p>
+      ) : null}
+      {error ? (
+        <p role="alert" className={styles.alert}>
+          {error}
+        </p>
+      ) : null}
       {records.length > 0 ? (
         <>
           <p className={styles.fileHint}>
@@ -135,9 +170,9 @@ export function ThresholdFileInput({
                 inputMode="decimal"
                 value={start}
                 onChange={(event) => {
-                  setStart(event.target.value);
-                  setDone(false);
-                  onReset();
+                  const nextVal = event.target.value;
+                  setStart(nextVal);
+                  applyWindow(nextVal, end, false);
                 }}
               />
             </div>
@@ -148,28 +183,22 @@ export function ThresholdFileInput({
                 inputMode="decimal"
                 value={end}
                 onChange={(event) => {
-                  setEnd(event.target.value);
-                  setDone(false);
-                  onReset();
+                  const nextVal = event.target.value;
+                  setEnd(nextVal);
+                  applyWindow(start, nextVal, false);
                 }}
               />
             </div>
           </div>
           <p className={styles.fileHint}>{t(`method.${metric}`)}</p>
-          <ToolActionButton intent="primary" type="button" onClick={calculate}>
+          <ToolActionButton
+            intent="secondary"
+            type="button"
+            onClick={() => applyWindow(start, end, true)}
+          >
             {t("calculate")}
           </ToolActionButton>
         </>
-      ) : null}
-      {error ? (
-        <p role="alert" className={styles.alert}>
-          {error}
-        </p>
-      ) : null}
-      {done ? (
-        <p role="status" className={styles.fileSuccess}>
-          {t("done")}
-        </p>
       ) : null}
       <p className={styles.fileHint}>{t("privacy")}</p>
     </div>

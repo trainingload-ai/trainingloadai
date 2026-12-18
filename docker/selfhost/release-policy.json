@@ -1,14 +1,17 @@
 {
   "schemaVersion": 1,
-  "releaseVersion": "1.4.0",
-  "releaseKind": "self-host-v1-minor",
+  "releaseVersion": "1.4.3",
+  "releaseKind": "self-host-v1-patch",
   "upgrade": {
     "supportedSourceVersions": [
       "1.3.0",
       "1.3.1",
       "1.3.2",
       "1.3.3",
-      "1.3.4"
+      "1.3.4",
+      "1.4.0",
+      "1.4.1",
+      "1.4.2"
     ],
     "applicationRollbackTo": [],
     "backupRequired": true
@@ -272,17 +275,21 @@
         "phase": "expand",
         "releaseVersion": "1.4.0"
       },
-      "0064_athlete_domain_change_log": {
+      "0064_memory_extraction_job_lease_index": {
         "phase": "expand",
-        "releaseVersion": "1.4.0"
+        "releaseVersion": "1.4.3"
       },
-      "0065_plan_workout_origin": {
+      "0065_athlete_domain_change_log": {
         "phase": "expand",
-        "releaseVersion": "1.4.0"
+        "releaseVersion": "1.4.3"
       },
-      "0066_plan_workout_origin_trainingloadai": {
+      "0066_plan_workout_origin": {
         "phase": "expand",
-        "releaseVersion": "1.4.0"
+        "releaseVersion": "1.4.3"
+      },
+      "0067_plan_workout_origin_trainingloadai": {
+        "phase": "expand",
+        "releaseVersion": "1.4.3"
       }
     }
   }

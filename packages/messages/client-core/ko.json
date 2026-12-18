@@ -679,7 +679,23 @@
         "USER_BODY_METRIC_UPDATE": "체중이 기록되었습니다.",
         "COMPETITION_EVENT_MUTATION": "대회가 업데이트되었습니다."
       },
-      "viewEntity": "자세히 보기"
+      "viewEntity": "자세히 보기",
+      "summary": {
+        "activitySessionRpeSaved": "\"{title}\"의 세션 RPE를 {rpe}(으)로 기록했습니다",
+        "activitySessionRpeSavedNoTitle": "세션 RPE {rpe}을(를) 기록했습니다",
+        "activitySessionRpeCleared": "\"{title}\"의 세션 RPE를 지웠습니다",
+        "activitySessionRpeClearedNoTitle": "세션 RPE를 지웠습니다",
+        "activitySessionRpeUnchanged": "\"{title}\"의 세션 RPE는 변경되지 않았습니다",
+        "activitySessionRpeUnchangedNoTitle": "세션 RPE는 변경되지 않았습니다",
+        "activityNotesUpdated": "\"{title}\"의 메모를 업데이트했습니다",
+        "activityNotesUpdatedNoTitle": "활동 메모를 업데이트했습니다",
+        "activityNotesCleared": "\"{title}\"의 메모를 지웠습니다",
+        "activityNotesClearedNoTitle": "활동 메모를 지웠습니다",
+        "activityNotesUnchanged": "\"{title}\"의 메모는 변경되지 않았습니다",
+        "activityNotesUnchangedNoTitle": "활동 메모는 변경되지 않았습니다",
+        "userBodyWeightSaved": "{effectiveDate} 체중 {weightKg} kg을(를) 기록했습니다",
+        "userBodyWeightUnchanged": "{effectiveDate} 체중이 이미 {weightKg} kg입니다"
+      }
     },
     "decision": {
       "rejectedTitle": "미채택",
@@ -2063,8 +2079,8 @@
       "128": "Tall",
       "180": "Extra tall"
     },
-    "moveUp": "Move up",
-    "moveDown": "Move down",
+    "moveUp": "위로 이동",
+    "moveDown": "아래로 이동",
     "removeChart": "Remove chart",
     "addChart": "Add chart",
     "expandChart": "Expand {metric}",
@@ -5234,6 +5250,8 @@
       "steps": "걸음"
     },
     "deepAnalytics": {
+      "range7d": "7일",
+      "range14d": "14일",
       "range30d": "30일",
       "range90d": "90일",
       "rangeYtd": "올해",
@@ -7512,6 +7530,7 @@
       "planChanged": "이 초안 생성 이후 게시된 일정이 변경되었습니다. 초안을 폐기하거나 코치에게 최신 일정 기준으로 다시 조정을 요청하세요.",
       "operationInProgress": "다른 캘린더 작업이 아직 진행 중입니다. 잠시 후 다시 시도하세요.",
       "conflictRefreshNeeded": "일부 날짜가 휴식일 또는 대회 일정과 겹칩니다. 최신 충돌 정보를 불러왔으니 확인 후 확정하세요.",
+      "scheduleInvalid": "이 변경 사항이 일정 규칙과 충돌합니다. 충돌하는 코스를 조정한 후 확정하세요.",
       "zoneImpactPower": "파워 존을 다시 계산합니다",
       "zoneImpactHr": "심박수 존을 다시 계산합니다",
       "zoneImpactPace": "페이스 존을 다시 계산합니다",

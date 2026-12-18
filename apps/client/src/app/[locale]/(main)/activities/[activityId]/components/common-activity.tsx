@@ -120,6 +120,7 @@ export function ActivityDetailContent({
   const [pageSection, setPageSection] = useState<ActivityDetailSection>(
     initialSection ?? "overview",
   );
+  const tabScroller = useRef<HTMLDivElement>(null);
   const tabTriggerRefs = useRef(new Map<string, HTMLButtonElement>());
   useEffect(() => {
     setPageSection(initialSection ?? "overview");
@@ -231,13 +232,15 @@ export function ActivityDetailContent({
     : (visibleSections[0]?.value ?? "overview");
 
   useEffect(() => {
+    const scroller = tabScroller.current;
     const activeTrigger = tabTriggerRefs.current.get(resolvedActiveSection);
-    if (typeof activeTrigger?.scrollIntoView === "function") {
-      activeTrigger.scrollIntoView({
-        block: "nearest",
-        inline: "nearest",
-      });
-    }
+    if (!scroller || !activeTrigger || !scroller.scrollTo) return;
+    const viewport = scroller.getBoundingClientRect();
+    const tab = activeTrigger.getBoundingClientRect();
+    const delta = tab.left < viewport.left
+      ? tab.left - viewport.left
+      : Math.max(0, tab.right - viewport.right);
+    if (delta) scroller.scrollTo({ left: scroller.scrollLeft + delta });
   }, [resolvedActiveSection]);
 
   const panels: Record<ActivityDetailSection, ReactNode> = {
@@ -312,7 +315,7 @@ export function ActivityDetailContent({
           className="min-w-0 space-y-3"
         >
           <div className="flex min-w-0 items-center gap-2">
-            <div className="min-w-0 flex-1 overflow-x-auto overscroll-x-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+            <div ref={tabScroller} className="min-w-0 flex-1 overflow-x-auto overflow-y-hidden overscroll-x-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
               <TabsList
                 aria-label={t("title")}
                 className="inline-flex h-auto w-max min-w-full flex-nowrap justify-start gap-1 rounded-control bg-surface p-1"
@@ -327,12 +330,12 @@ export function ActivityDetailContent({
                     className={cn(
                       "relative shrink-0 whitespace-nowrap rounded-control bg-transparent text-muted-foreground shadow-none transition-colors hover:text-foreground data-[state=active]:bg-card data-[state=active]:text-foreground data-[state=active]:shadow-card",
                       embedded
-                        ? "gap-1 px-2 py-1 text-caption"
+                        ? "min-h-11 min-w-11 gap-2 px-3 py-2 text-mobile-body"
                         : "gap-2 px-3 py-2 text-mobile-caption pc:text-caption",
                     )}
                     value={value}
                   >
-                    <HugeIcon icon={icon} aria-hidden className={embedded ? "size-3 shrink-0" : "size-3.5 shrink-0"} />
+                    <HugeIcon icon={icon} aria-hidden className="size-3.5 shrink-0" />
                     {value === "map" ? tSidebar("map") : t(`tabs.${value}`)}
                   </TabsTrigger>
                 ))}
@@ -343,7 +346,7 @@ export function ActivityDetailContent({
             ) : null}
           </div>
           {visibleSections.map(({ value }) => (
-            <TabsContent key={value} value={value} className="min-w-0 space-y-3">
+            <TabsContent key={value} value={value} className={cn("min-w-0 space-y-3", embedded && "min-h-[65dvh]")}>
               {hasSection(value) ? (
                 <Suspense fallback={<div role="status">{t("loading")}</div>}>
                   {panels[value]}

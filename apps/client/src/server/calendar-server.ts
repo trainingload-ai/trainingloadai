@@ -10,12 +10,17 @@ import type {
   ScheduledWorkoutsResponse,
   TrainingPlanDetail,
 } from "@/api/plans";
-import type { PMCData } from "@/api/usePMC";
 import type { UserProfile } from "@/api/settings";
 import type { CalendarWorkingDraft } from "@shared/plan-calendar-draft";
 import { buildBffServiceHeaders } from "@/lib/bff-upstream-headers";
 import { getServerApiBaseUrl } from "@/lib/server-api-base-url";
 import { queryKeys } from "@/lib/query-keys";
+import { isPublicDemoRequestHeaders } from "@/public-demo/public-demo-runtime";
+import {
+  invalidateCoalescedPublicDemoSession,
+  mintPublicDemoSessionServer,
+  replacePublicDemoCookieHeader,
+} from "./public-demo-session-server";
 import { hasSupportedSessionCookie } from "./v2-home-server";
 import {
   calendarInitialFetchRangeYmd,
@@ -41,6 +46,8 @@ function normalizeHeaders(
     "cookie",
     "x-lang",
     "x-region",
+    "host",
+    "x-forwarded-host",
     "x-trainingload-ingress-client-ip",
   ];
   for (const key of forwardedKeys) {
@@ -139,6 +146,20 @@ export async function prefetchCalendarServerState(
     locale?: string | null;
   },
 ): Promise<CalendarServerPrefetchResult> {
+  return executePrefetchCalendarServerState(requestHeaders, options, true);
+}
+
+async function executePrefetchCalendarServerState(
+  requestHeaders: Headers | Pick<Headers, "get"> | null,
+  options:
+    | {
+        urlDateParam?: string | null;
+        timeoutMs?: number;
+        locale?: string | null;
+      }
+    | undefined,
+  allowDemoSessionRenewal: boolean,
+): Promise<CalendarServerPrefetchResult> {
   const sourceHeaders = normalizeHeaders(requestHeaders);
   const explicitLocale = options?.locale?.trim();
   if (explicitLocale) {
@@ -158,11 +179,27 @@ export async function prefetchCalendarServerState(
     };
   }
 
+  let sawUnauthorized = false;
+  const fetchTracked = async <T,>(
+    path: string,
+    callTimeoutMs = timeoutMs,
+  ): Promise<{ ok: true; data: T | null } | { ok: false; status: number | null }> => {
+    const result = await fetchCalendarServerJson<T>(
+      sourceHeaders,
+      path,
+      callTimeoutMs,
+    );
+    if (!result.ok && result.status === 401) {
+      sawUnauthorized = true;
+    }
+    return result;
+  };
+
   // Start lightweight active-plan metadata immediately; it does not depend on
   // anchorDate and unblocks calendar-working-draft prefetch in parallel.
-  const activePlanMetaPromise = fetchCalendarServerJson<{
+  const activePlanMetaPromise = fetchTracked<{
     plan: TrainingPlanDetail | null;
-  }>(sourceHeaders, CALENDAR_ACTIVE_PLAN_META_PATH, timeoutMs).then(
+  }>(CALENDAR_ACTIVE_PLAN_META_PATH, timeoutMs).then(
     async (res) => {
       if (!res.ok) return { activePlan: undefined, workingDraft: undefined };
       const activePlan = toActivePlanResponse(res.data);
@@ -170,8 +207,7 @@ export async function prefetchCalendarServerState(
       if (!planId) {
         return { activePlan, workingDraft: undefined };
       }
-      const draftRes = await fetchCalendarServerJson<CalendarWorkingDraft | null>(
-        sourceHeaders,
+      const draftRes = await fetchTracked<CalendarWorkingDraft | null>(
         `/plans/${encodeURIComponent(planId)}/calendar-working-draft`,
         Math.min(timeoutMs, 2_000),
       );
@@ -185,8 +221,7 @@ export async function prefetchCalendarServerState(
   // Resolve anchorDate from URL or user profile timezone (fast read).
   let anchorDate = validUrlDate;
   if (!anchorDate) {
-    const profileRes = await fetchCalendarServerJson<UserProfile>(
-      sourceHeaders,
+    const profileRes = await fetchTracked<UserProfile>(
       "/users/profile?sport=RUN",
       Math.min(timeoutMs, 1_500),
     );
@@ -203,10 +238,6 @@ export async function prefetchCalendarServerState(
     endDate: end,
     includeCancelled: "true",
   }).toString();
-  const pmcParams = new URLSearchParams({
-    startDate: start,
-    endDate: end,
-  }).toString();
   const activitiesParams = new URLSearchParams({
     startDate: start,
     endDate: end,
@@ -219,37 +250,51 @@ export async function prefetchCalendarServerState(
     planAndDraft,
     scheduledRes,
     competitionsRes,
-    pmcRes,
     activitiesRes,
     markersRes,
   ] = await Promise.all([
     activePlanMetaPromise,
-    fetchCalendarServerJson<ScheduledWorkoutsResponse>(
-      sourceHeaders,
+    fetchTracked<ScheduledWorkoutsResponse>(
       `/plans/scheduled-workouts?${scheduledParams}`,
       timeoutMs,
     ),
-    fetchCalendarServerJson<{ events?: CompetitionEvent[] }>(
-      sourceHeaders,
+    fetchTracked<{ events?: CompetitionEvent[] }>(
       `/competition-events?${competitionParams}`,
       timeoutMs,
     ),
-    fetchCalendarServerJson<PMCData[]>(
-      sourceHeaders,
-      `/pmc/data?${pmcParams}`,
-      timeoutMs,
-    ),
-    fetchCalendarServerJson<{ activities?: Activity[]; total?: number }>(
-      sourceHeaders,
+    fetchTracked<{ activities?: Activity[]; total?: number }>(
       `/activities?${activitiesParams}`,
       timeoutMs,
     ),
-    fetchCalendarServerJson<{ markers?: CalendarDayMarker[] }>(
-      sourceHeaders,
+    fetchTracked<{ markers?: CalendarDayMarker[] }>(
       `/plans/calendar/day-markers?${markerParams}`,
       timeoutMs,
     ),
   ]);
+
+  if (
+    sawUnauthorized &&
+    allowDemoSessionRenewal &&
+    !process.env.NEXT_PUBLIC_SELF_HOST_MODE &&
+    isPublicDemoRequestHeaders(sourceHeaders)
+  ) {
+    const renewal = await mintPublicDemoSessionServer(sourceHeaders, {
+      allowCooldownSkip: true,
+    });
+    if (renewal.ok) {
+      const retriedHeaders = new Headers(sourceHeaders);
+      retriedHeaders.set(
+        "cookie",
+        replacePublicDemoCookieHeader(
+          retriedHeaders.get("cookie"),
+          renewal.session.token,
+        ),
+      );
+      return executePrefetchCalendarServerState(retriedHeaders, options, false);
+    }
+  } else if (sawUnauthorized && !allowDemoSessionRenewal) {
+    invalidateCoalescedPublicDemoSession(sourceHeaders);
+  }
 
   const updatedAt = Date.now();
 
@@ -281,14 +326,6 @@ export async function prefetchCalendarServerState(
     queryClient.setQueryData(
       queryKeys.competitionEvents.range(start, end, "ALL_WITH_CANCELLED"),
       competitionsRes.data?.events ?? [],
-      { updatedAt },
-    );
-  }
-
-  if (pmcRes.ok && Array.isArray(pmcRes.data)) {
-    queryClient.setQueryData(
-      queryKeys.pmc.series({ startDate: start, endDate: end }),
-      pmcRes.data,
       { updatedAt },
     );
   }

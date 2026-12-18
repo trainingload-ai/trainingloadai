@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 import { notFound } from "next/navigation";
 import { ConverterDirectionClient } from "@/components/ConverterDirectionClient";
+import type { TimelessGpxCopy } from "@/components/TimelessGpxPacePanel";
 import {
   buildConverterDirection,
   type ConverterDirection,
@@ -85,14 +86,10 @@ export async function generateConverterDirectionMetadata(
   };
 }
 
-export async function ConverterDirectionPage({
-  params,
-  slug,
-}: {
-  params: Promise<{ lang: string }>;
-  slug: string;
-}) {
-  const { lang } = await params;
+export async function loadConverterDirectionPageData(
+  lang: string,
+  slug: string,
+) {
   const t = await getTranslations({
     locale: lang,
     namespace: "converterDirections",
@@ -159,6 +156,40 @@ export async function ConverterDirectionPage({
     }),
   ]);
 
+  return { direction, relatedDirections, jsonLd };
+}
+
+export async function ConverterDirectionPage({
+  params,
+  slug,
+}: {
+  params: Promise<{ lang: string }>;
+  slug: string;
+}) {
+  const { lang } = await params;
+  const { direction, relatedDirections, jsonLd } =
+    await loadConverterDirectionPageData(lang, slug);
+
+  let timelessGpxCopy: TimelessGpxCopy | undefined;
+  if (slug === "gpx-to-fit") {
+    const tGpxToFit = await getTranslations({
+      locale: lang,
+      namespace: "gpxToFit",
+    });
+    timelessGpxCopy = {
+      timelessNoticeTitle: tGpxToFit.raw("timelessNoticeTitle") as string,
+      timelessNoticeBody: tGpxToFit.raw("timelessNoticeBody") as string,
+      paceLabel: tGpxToFit.raw("paceLabel") as string,
+      paceHint: tGpxToFit.raw("paceHint") as string,
+      paceUnitLabel: tGpxToFit.raw("paceUnitLabel") as string,
+      unitKm: tGpxToFit.raw("unitKm") as string,
+      unitMi: tGpxToFit.raw("unitMi") as string,
+      presetsLabel: tGpxToFit.raw("presetsLabel") as string,
+      estimatedDuration: tGpxToFit.raw("estimatedDuration") as string,
+      invalidPace: tGpxToFit.raw("invalidPace") as string,
+    };
+  }
+
   return (
     <>
       <script
@@ -169,6 +200,7 @@ export async function ConverterDirectionPage({
         direction={direction}
         relatedDirections={relatedDirections}
         lang={lang}
+        timelessGpxCopy={timelessGpxCopy}
       />
     </>
   );

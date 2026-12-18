@@ -43,6 +43,7 @@ interface UseActivityLayerManagerProps {
   focusCoordinate?: RouteCoordinate | null;
   focusTracks?: RouteCoordinate[][] | null;
   autoFitFocus?: boolean;
+  onRouteReady?: () => void;
 }
 
 const FOCUS_SOURCE_ID = "activity-focus-source";
@@ -91,6 +92,7 @@ export const useActivityLayerManager = ({
   focusCoordinate,
   focusTracks,
   autoFitFocus = true,
+  onRouteReady,
 }: UseActivityLayerManagerProps) => {
   const [map, setMap] = useState<mapengine.Map | null>(null);
   const mapRef = useRef<mapengine.Map | null>(null);
@@ -206,6 +208,20 @@ export const useActivityLayerManager = ({
       addLayersToMap(map, activityLayer?.maps ?? [], systemUnit);
     return syncMapStyle(map, updateRoute);
   }, [map, activityLayer?.maps, systemUnit]);
+
+  useEffect(() => {
+    if (!map || mapRef.current !== map || !onRouteReady) return;
+    // A style load can precede both the GeoJSON source and its first painted frame.
+    const onRender = () => {
+      if (!map.getLayer("activities-layer") || !map.isSourceLoaded("activities-source")) return;
+      map.off("render", onRender);
+      onRouteReady();
+    };
+    map.on("render", onRender);
+    return () => {
+      map.off("render", onRender);
+    };
+  }, [map, onRouteReady, activityLayer?.maps]);
 
   useEffect(() => {
     if (!map || mapRef.current !== map) return;

@@ -221,7 +221,61 @@ export type CalendarDraftErrorKind =
   | "coach_review_incomplete"
   | "plan_changed"
   | "operation_in_progress"
+  | "schedule_invalid"
   | "other";
+
+export type CalendarDraftErrorIssue = {
+  code: string;
+  date?: string;
+  weekIndex?: number;
+  message?: string;
+};
+
+function cleanDraftServerMessage(value: unknown): string | undefined {
+  if (typeof value !== "string") return undefined;
+  const trimmed = value.trim();
+  if (!trimmed) return undefined;
+  if (/^Request failed \(\d+\)$/.test(trimmed)) return undefined;
+  if (/^[A-Z0-9_]+(?::.*)?$/.test(trimmed)) return undefined;
+  return trimmed;
+}
+
+function extractCalendarDraftIssues(
+  value: unknown,
+): CalendarDraftErrorIssue[] | undefined {
+  if (!value || typeof value !== "object") return undefined;
+  const record = value as Record<string, unknown>;
+  const nested =
+    record.data && typeof record.data === "object"
+      ? (record.data as Record<string, unknown>)
+      : undefined;
+  const rawList = Array.isArray(record.issues)
+    ? record.issues
+    : Array.isArray(nested?.issues)
+      ? nested.issues
+      : undefined;
+  if (!rawList) return undefined;
+  const issues: CalendarDraftErrorIssue[] = [];
+  for (const item of rawList) {
+    if (!item || typeof item !== "object") continue;
+    const entry = item as Record<string, unknown>;
+    const code = typeof entry.code === "string" ? entry.code.trim() : "";
+    if (!code) continue;
+    issues.push({
+      code,
+      ...(typeof entry.date === "string" && entry.date.trim()
+        ? { date: entry.date.trim() }
+        : {}),
+      ...(typeof entry.weekIndex === "number" && Number.isFinite(entry.weekIndex)
+        ? { weekIndex: entry.weekIndex }
+        : {}),
+      ...(cleanDraftServerMessage(entry.message)
+        ? { message: cleanDraftServerMessage(entry.message) }
+        : {}),
+    });
+  }
+  return issues.length > 0 ? issues : undefined;
+}
 
 function extractCalendarDateContext(value: unknown): CalendarDateContext | undefined {
   if (!value || typeof value !== "object") return undefined;
@@ -249,7 +303,8 @@ function extractCalendarDateContext(value: unknown): CalendarDateContext | undef
 /**
  * Classifies HTTP/API failures from calendar working draft commands so callers
  * never misreport non-revision 409 conflicts (date conflict, stale plan,
- * missing review, incomplete coach review) as "draft changed elsewhere".
+ * missing review, incomplete coach review) or 422 schedule validation errors
+ * as generic update failures.
  */
 export function classifyCalendarDraftError(
   error:
@@ -257,12 +312,15 @@ export function classifyCalendarDraftError(
         status?: number;
         errorCode?: string;
         data?: unknown;
+        message?: string;
       }
     | null
     | undefined,
 ): {
   kind: CalendarDraftErrorKind;
   calendarContext?: CalendarDateContext;
+  issues?: CalendarDraftErrorIssue[];
+  serverMessage?: string;
 } {
   if (!error) return { kind: "other" };
   const code =
@@ -293,6 +351,19 @@ export function classifyCalendarDraftError(
   }
   if (code === "CALENDAR_DRAFT_OPERATION_IN_PROGRESS") {
     return { kind: "operation_in_progress" };
+  }
+  const issues = extractCalendarDraftIssues(error.data);
+  const serverMessage = cleanDraftServerMessage(error.message);
+  if (
+    code === "PLAN_SCHEDULE_INVALID" ||
+    code === "PLAN_QUALITY_INVALID" ||
+    (error.status === 422 && (Boolean(issues?.length) || Boolean(serverMessage)))
+  ) {
+    return {
+      kind: "schedule_invalid",
+      ...(issues ? { issues } : {}),
+      ...(serverMessage ? { serverMessage } : {}),
+    };
   }
   return { kind: "other" };
 }

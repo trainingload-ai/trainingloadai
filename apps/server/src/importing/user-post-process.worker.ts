@@ -596,6 +596,17 @@ export class UserPostProcessWorkerService
     job: { id: string; batchJobId: string; userId: string; lockToken?: string },
     message: string,
   ): Promise<boolean> {
+    const outcome = await this.recordClaimedJobFailure(job, message);
+    return outcome.updated;
+  }
+
+  private async recordClaimedJobFailure(
+    job: { id: string; batchJobId: string; userId: string; lockToken?: string },
+    message: string,
+  ): Promise<
+    | { updated: false }
+    | { updated: true; exhausted: boolean; attempts: number; maxAttempts: number }
+  > {
     const maxAttempts =
       this.configService.get<number>('userPostProcessWorker.maxAttempts') ?? 6;
     const lang = await this.notificationLocale(job.userId);
@@ -635,7 +646,7 @@ export class UserPostProcessWorkerService
       const deadReconcile = exhausted
         ? await this.finalizeDeadBatch(job, lang, now, tx)
         : null;
-      return { updated: true as const, deadReconcile };
+      return { updated: true as const, exhausted, attempts, maxAttempts, deadReconcile };
     });
     if (
       outcome.updated &&
@@ -657,7 +668,14 @@ export class UserPostProcessWorkerService
         )
         .catch(() => undefined);
     }
-    return outcome.updated;
+    return outcome.updated
+      ? {
+          updated: true,
+          exhausted: outcome.exhausted,
+          attempts: outcome.attempts,
+          maxAttempts: outcome.maxAttempts,
+        }
+      : { updated: false };
   }
 
   private async finalizeDeadBatch(
@@ -1452,18 +1470,28 @@ export class UserPostProcessWorkerService
         );
         return;
       }
-      if (!(await this.failClaimedJob(job, msg))) {
+      const failure = await this.recordClaimedJobFailure(job, msg);
+      if (!failure.updated) {
         this.logger.warn(`Post-process failure not recorded after lease loss job=${job.id}`);
         return;
       }
 
+      const retryableEvidenceDrift =
+        e instanceof FitnessEvidenceRevisionDriftError && !failure.exhausted;
       this.logImportPipelineEvent({
         batchJobId: job.batchJobId,
         postProcessJobId: job.id,
         userId: job.userId,
         stage: 'FAILED',
         message: msg,
-        level: 'ERROR',
+        data: retryableEvidenceDrift
+          ? {
+              retryable: true,
+              attempts: failure.attempts,
+              maxAttempts: failure.maxAttempts,
+            }
+          : undefined,
+        level: retryableEvidenceDrift ? 'WARN' : 'ERROR',
       });
     } finally {
       clearInterval(heartbeat);

@@ -195,15 +195,19 @@ test("PGlite applies the Core baseline exactly once and serializes concurrent st
         source: "baseline",
       },
       {
-        id: "0064_athlete_domain_change_log",
+        id: "0064_memory_extraction_job_lease_index",
         source: "baseline",
       },
       {
-        id: "0065_plan_workout_origin",
+        id: "0065_athlete_domain_change_log",
         source: "baseline",
       },
       {
-        id: "0066_plan_workout_origin_trainingloadai",
+        id: "0066_plan_workout_origin",
+        source: "baseline",
+      },
+      {
+        id: "0067_plan_workout_origin_trainingloadai",
         source: "baseline",
       },
     ]);

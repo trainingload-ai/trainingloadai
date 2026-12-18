@@ -835,3 +835,50 @@ it("renders EXTERNAL_AI workout as read-only with delete enabled and edit/move/a
   expect(screen.queryByRole("button", { name: "moveWorkout" })).toBeNull();
   expect(screen.queryByRole("button", { name: "Ask AI" })).toBeNull();
 });
+
+it("anchors the desktop manage-link popover directly to its trigger button above the button instead of the outer content area", async () => {
+  state.desktop = true;
+  state.workout = {
+    ...workout,
+    status: "DONE",
+    links: [
+      {
+        id: "link",
+        role: "PRIMARY",
+        activityId: 42,
+        unlinkedAt: null,
+        actualLoad: 50,
+        activity: { hashId: "actual", title: "Recorded strength" },
+      } as any,
+    ],
+  };
+  state.activity = {
+    id: 42,
+    hashId: "actual",
+    activityName: "Recorded strength",
+    duration: 2100,
+    sessionRpe: 7,
+  };
+
+  renderInspector();
+  select("activity");
+
+  const trigger = screen.getByRole("button", { name: "manageLink" });
+  expect(trigger).toHaveAttribute("aria-haspopup", "dialog");
+  expect(trigger).toHaveAttribute("aria-expanded", "false");
+  await waitFor(() => expect(trigger).toBeEnabled());
+
+  fireEvent.click(trigger);
+
+  const picker = await waitFor(() => {
+    const el = document.querySelector("[data-calendar-activity-picker]");
+    expect(el).not.toBeNull();
+    return el as HTMLElement;
+  });
+
+  expect(trigger).toHaveAttribute("aria-expanded", "true");
+  expect(picker).toHaveAttribute("data-side", "top");
+  expect(picker).toHaveAttribute("data-align", "start");
+  expect(picker).not.toHaveAttribute("data-side", "left");
+  expect(within(picker).getByRole("button", { name: "Return from link manager" })).toBeVisible();
+});

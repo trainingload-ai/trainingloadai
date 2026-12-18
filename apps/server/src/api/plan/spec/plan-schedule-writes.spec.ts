@@ -652,4 +652,164 @@ describe('plan calendar write boundaries', () => {
       other.service.activatePlan('u', 'p', '2099-11-23'),
     ).rejects.toThrow('Resuming a plan cannot change its start date');
   });
+
+  it('ignores historical unscheduled workouts on ACTIVE/PAUSED plans while still enforcing Sunday rest and daily time limits on real scheduled workouts', async () => {
+    const s = setup('ACTIVE', true, 'Asia/Shanghai');
+    // 2099-11-23 is Monday: dayOffset 0 = Mon, 1 = Tue (2099-11-24), 2 = Wed (2099-11-25), 6 = Sun (2099-11-29).
+    s.plan().startDate = new Date('2099-11-23T00:00:00Z');
+    s.plan().periodWeeks = 2;
+    s.plan().generationMetadata = {
+      scheduleConstraints: {
+        ...constraints,
+        fixedRestWeekdays: [7],
+        effectiveFrom: '2099-11-23',
+      },
+      qualityContract: { maxDailyMinutes: 70 },
+    };
+    s.rows()[0].dayOffset = 1;
+    s.rows()[0].scheduledDate = new Date('2099-11-24T00:00:00Z');
+    s.rows()[0].plannedDurationSeconds = 40 * 60;
+    // Historical merged DRAFT/CANCELLED rows preserved with scheduledDate = null
+    // whose dayOffset lands on Sunday and overlaps Tuesday's 40m session with 60m.
+    s.rows().push(
+      {
+        ...s.rows()[0],
+        id: 'legacy-null-tue',
+        dayOffset: 1,
+        sessionIndex: 2,
+        scheduledDate: null,
+        plannedDurationSeconds: 60 * 60,
+      },
+      {
+        ...s.rows()[0],
+        id: 'legacy-null-sun',
+        dayOffset: 6,
+        sessionIndex: 1,
+        scheduledDate: null,
+        plannedDurationSeconds: 50 * 60,
+      },
+    );
+
+    // Valid edit on Tuesday (45m <= 70m, not Sunday) must succeed despite legacy null-date overlap.
+    const updated = await s.service.updateWorkout('u', 'p', 'a', {
+      ...dto(2),
+      definition: {
+        kind: 'FREEFORM',
+        version: 1,
+        source: 'STRUCTURE',
+        structure: {
+          kind: 'FREEFORM',
+          version: 1,
+          text: 'Updated easy run',
+          durationSeconds: 45 * 60,
+        },
+      },
+    });
+    expect(updated.workout.scheduledDate).toBe('2099-11-24');
+
+    // Valid new scheduled workout on Wednesday (dayIndex 3, 2099-11-25) must also succeed.
+    const added = await s.service.addWorkout('u', 'p', dto(3));
+    expect(added.workout.scheduledDate).toBe('2099-11-25');
+
+    // Updating scheduleConstraints on ACTIVE plan must not pull legacy null-date rows into validation.
+    const ruleUpdated = await s.service.updatePlan('u', 'p', {
+      scheduleConstraints: {
+        ...constraints,
+        revision: 2,
+        fixedRestWeekdays: [7],
+        effectiveFrom: '2099-11-23',
+      },
+      qualityContractTransition: { mode: 'INHERIT' },
+    });
+    expect(ruleUpdated.plan?.generationMetadata).toMatchObject({
+      scheduleConstraints: { revision: 2, fixedRestWeekdays: [7] },
+    });
+
+    // Moving a real scheduled workout onto Sunday (dayIndex 7 -> 2099-11-29) MUST still reject 422.
+    await expect(
+      s.service.updateWorkout('u', 'p', 'a', dto(7)),
+    ).rejects.toMatchObject({
+      response: {
+        code: 'PLAN_SCHEDULE_INVALID',
+        issues: expect.arrayContaining([
+          expect.objectContaining({
+            code: 'FIXED_REST_DAY',
+            date: '2099-11-29',
+          }),
+        ]),
+      },
+    });
+
+    // Adding another real 45m workout on Tuesday (45m + 45m = 90m > 70m hard limit) MUST still reject 422.
+    await expect(
+      s.service.addWorkout('u', 'p', {
+        ...dto(2),
+        sessionIndex: 3,
+        definition: {
+          kind: 'FREEFORM',
+          version: 1,
+          source: 'STRUCTURE',
+          structure: {
+            kind: 'FREEFORM',
+            version: 1,
+            text: 'Second Tuesday run',
+            durationSeconds: 45 * 60,
+          },
+        },
+      }),
+    ).rejects.toMatchObject({
+      response: {
+        code: 'PLAN_SCHEDULE_INVALID',
+        issues: expect.arrayContaining([
+          expect.objectContaining({
+            code: 'DAILY_TIME_BUDGET',
+            date: '2099-11-24',
+          }),
+        ]),
+      },
+    });
+
+    // Resuming a PAUSED plan with legacy null-date rows must not project them onto Sunday.
+    s.plan().status = 'PAUSED';
+    const resumed = await s.service.activatePlan(
+      'u',
+      'p',
+      undefined,
+      undefined,
+      { validatedStartPreview: true },
+    );
+    expect(resumed.plan?.status).toBe('ACTIVE');
+    expect(
+      s.rows().find((row) => row.id === 'legacy-null-sun')?.scheduledDate,
+    ).toBeNull();
+
+    // Activating a DRAFT plan (projectDates: true) MUST still project null-date rows and reject Sunday conflict.
+    const draftSetup = setup('DRAFT', true, 'Asia/Shanghai');
+    draftSetup.plan().periodWeeks = 1;
+    draftSetup.plan().generationMetadata = {
+      scheduleConstraints: {
+        ...constraints,
+        fixedRestWeekdays: [7],
+        effectiveFrom: '2099-11-23',
+      },
+      qualityContract: { maxDailyMinutes: 70 },
+    };
+    draftSetup.rows()[0].dayOffset = 6;
+    draftSetup.rows()[0].scheduledDate = null;
+    await expect(
+      draftSetup.service.activatePlan('u', 'p', '2099-11-23', undefined, {
+        validatedStartPreview: true,
+      }),
+    ).rejects.toMatchObject({
+      response: {
+        code: 'PLAN_SCHEDULE_INVALID',
+        issues: expect.arrayContaining([
+          expect.objectContaining({
+            code: 'FIXED_REST_DAY',
+            date: '2099-11-29',
+          }),
+        ]),
+      },
+    });
+  });
 });

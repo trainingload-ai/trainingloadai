@@ -1,3 +1,4 @@
+import { paceBandLink } from "@/lib/pace-band-link";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
@@ -183,7 +184,12 @@ export default async function RacePaceChartPage({
         })
       : null;
 
+  const band =
+    distance === "marathon" || distance === "half-marathon"
+      ? paceBandLink(lang)
+      : null;
   const relatedLinks: Array<readonly [string, string]> = [
+    ...(band ? ([[band.href, band.label]] as const) : []),
     ...(tRunningStandards && distance === "5k"
       ? ([
           ["/running-times/5k", tRunningStandards("reciprocalFiveKLabel")],

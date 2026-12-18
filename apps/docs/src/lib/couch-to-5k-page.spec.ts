@@ -5,6 +5,7 @@ import { describe, expect, it } from "vitest";
 
 import { getRunningPlan } from "./running-plan-pages";
 import { getRunningPlanSchedule } from "./running-plan-schedules";
+import { SEO_METADATA_LIMITS, seoDisplayUnits } from "./seo-metadata";
 
 describe("Couch to 5K SEO page", () => {
   it("owns the free nine-week search intent and product boundary", async () => {
@@ -38,6 +39,23 @@ describe("Couch to 5K SEO page", () => {
     );
     expect(plan.planChooser?.options[0].href).toBeNull();
     expect(plan.planChooser?.options[1].href).toBe("/5k-training-plan");
+  });
+
+  it("describes the actual beginner schedule in Traditional Chinese", async () => {
+    const slug = "couch-to-5k-training-plan";
+    const plan = await getRunningPlan(slug, "zh-hant");
+    const { weeks } = getRunningPlanSchedule(slug, "zh-hant");
+    expect(plan.metaTitle).toContain("5K");
+    for (const [field, text] of [
+      ["title", plan.metaTitle],
+      ["description", plan.metaDescription],
+    ] as const) {
+      expect(text).toContain(`${weeks.length} 週`);
+      expect(text).not.toMatch(/couch to 5k/i);
+      const { min, max } = SEO_METADATA_LIMITS[field];
+      expect(seoDisplayUnits(text)).toBeGreaterThanOrEqual(min);
+      expect(seoDisplayUnits(text)).toBeLessThanOrEqual(max);
+    }
   });
 
   it.each([

@@ -210,6 +210,22 @@ describe("sitemap", () => {
       ),
     ).toBe(false);
 
+    const marathon255 = entries.find(
+      (entry) =>
+        entry.url === "https://www.trainingload.ai/pace-charts/marathon/2-55",
+    );
+    expect(marathon255).toBeDefined();
+    expect(marathon255?.priority).toBe(0.8);
+    expect(marathon255?.alternates?.languages).toEqual({
+      en: "https://www.trainingload.ai/pace-charts/marathon/2-55",
+      "x-default": "https://www.trainingload.ai/pace-charts/marathon/2-55",
+    });
+    expect(
+      entries.some((entry) =>
+        entry.url.endsWith("/zh/pace-charts/marathon/2-55"),
+      ),
+    ).toBe(false);
+
     const marathon345 = entries.find(
       (entry) =>
         entry.url === "https://www.trainingload.ai/pace-charts/marathon/3-45",
@@ -272,6 +288,39 @@ describe("sitemap", () => {
       "en",
       "x-default",
     ]);
+
+    const threeKEntry = entries.find(
+      (entry) => entry.url === "https://www.trainingload.ai/running-times/3k",
+    );
+    expect(threeKEntry).toBeDefined();
+    expect(threeKEntry?.priority).toBe(0.8);
+    expect(threeKEntry?.lastModified).toEqual(
+      new Date("2026-12-15T00:00:00.000Z"),
+    );
+    expect(Object.keys(threeKEntry?.alternates?.languages ?? {})).toEqual([
+      "en",
+      "x-default",
+    ]);
+    expect(
+      entries.some((entry) => entry.url.endsWith("/zh/running-times/3k")),
+    ).toBe(false);
+
+    const threeMileEntry = entries.find(
+      (entry) =>
+        entry.url === "https://www.trainingload.ai/running-times/3-mile",
+    );
+    expect(threeMileEntry).toBeDefined();
+    expect(threeMileEntry?.priority).toBe(0.8);
+    expect(threeMileEntry?.lastModified).toEqual(
+      new Date("2026-12-15T00:00:00.000Z"),
+    );
+    expect(Object.keys(threeMileEntry?.alternates?.languages ?? {})).toEqual([
+      "en",
+      "x-default",
+    ]);
+    expect(
+      entries.some((entry) => entry.url.endsWith("/zh/running-times/3-mile")),
+    ).toBe(false);
 
     const fiveKEntry = entries.find(
       (entry) => entry.url === "https://www.trainingload.ai/running-times/5k",
@@ -364,6 +413,15 @@ describe("sitemap", () => {
         ),
       ),
     ).toBe(false);
+
+    const gradePaceUrl = "https://www.trainingload.ai/grade-adjusted-pace-calculator";
+    const hillPages = entries.filter(({ url }) => url.endsWith("/grade-adjusted-pace-calculator"));
+    expect(hillPages).toHaveLength(1);
+    expect(hillPages[0]).toMatchObject({ url: gradePaceUrl, priority: 0.8 });
+    expect(hillPages[0].alternates?.languages).toEqual({
+      en: gradePaceUrl,
+      "x-default": gradePaceUrl,
+    });
 
     const altitudePaceEntry = entries.find(
       (entry) =>
@@ -499,6 +557,52 @@ describe("sitemap", () => {
     expect(
       entries.some((entry) =>
         entry.url.endsWith("/zh/blog/running-electrolytes"),
+      ),
+    ).toBe(false);
+
+    const cooperTestEntry = entries.find(
+      (entry) =>
+        entry.url === "https://www.trainingload.ai/cooper-test-calculator",
+    );
+    expect(cooperTestEntry).toBeDefined();
+    expect(cooperTestEntry?.priority).toBe(0.8);
+    expect(cooperTestEntry?.alternates?.languages).toEqual({
+      en: "https://www.trainingload.ai/cooper-test-calculator",
+      "x-default": "https://www.trainingload.ai/cooper-test-calculator",
+    });
+    expect(
+      entries.some((entry) =>
+        entry.url.endsWith("/zh/cooper-test-calculator"),
+      ),
+    ).toBe(false);
+
+    const swimUrl = "https://www.trainingload.ai/swimming-calorie-calculator";
+    expect(
+      entries.filter((entry) => entry.url.endsWith("/swimming-calorie-calculator")),
+    ).toEqual([
+      expect.objectContaining({
+        url: swimUrl,
+        priority: 0.8,
+        lastModified: new Date("2026-12-15T00:00:00Z"),
+        alternates: { languages: { en: swimUrl, "x-default": swimUrl } },
+      }),
+    ]);
+
+    const stationaryBikeEntry = entries.find(
+      (entry) =>
+        entry.url ===
+        "https://www.trainingload.ai/stationary-bike-calorie-calculator",
+    );
+    expect(stationaryBikeEntry).toBeDefined();
+    expect(stationaryBikeEntry?.priority).toBe(0.8);
+    expect(stationaryBikeEntry?.alternates?.languages).toEqual({
+      en: "https://www.trainingload.ai/stationary-bike-calorie-calculator",
+      "x-default":
+        "https://www.trainingload.ai/stationary-bike-calorie-calculator",
+    });
+    expect(
+      entries.some((entry) =>
+        entry.url.endsWith("/zh/stationary-bike-calorie-calculator"),
       ),
     ).toBe(false);
   });

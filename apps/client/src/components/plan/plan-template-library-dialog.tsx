@@ -605,7 +605,7 @@ export function PlanTemplateLibraryDialog({
                       min={dayjs().format("YYYY-MM-DD")}
                       value={startDate}
                       onChange={(e) => setStartDate(e.target.value)}
-                      className="h-9 w-full rounded-control bg-card px-3 text-body tabular-nums text-foreground transition-[background-color,box-shadow] duration-150 hover:bg-muted/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                      className="h-9 w-full rounded-control bg-card px-3 text-base pc:text-body tabular-nums text-foreground transition-[background-color,box-shadow] duration-150 hover:bg-muted/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                     />
                   </div>
 

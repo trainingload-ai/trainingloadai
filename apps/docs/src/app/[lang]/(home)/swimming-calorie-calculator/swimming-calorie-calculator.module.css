@@ -1,0 +1,27 @@
+.calculator,
+.calculator [role="tabpanel"] {
+  min-width: 0;
+}
+
+@media (max-width: 600px) {
+  .calculator [role="tab"] {
+    flex: 1;
+    padding-inline: 0.5rem;
+    white-space: normal;
+    justify-content: center;
+    text-wrap: balance;
+  }
+
+  .calculator [role="tablist"] {
+    width: 100%;
+  }
+
+  .calculator dd {
+    font-size: 1.15rem;
+    overflow-wrap: anywhere;
+  }
+
+  .calculator dl > div {
+    padding: 0.75rem;
+  }
+}

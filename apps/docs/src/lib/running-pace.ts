@@ -7,10 +7,20 @@ export const RACE_DISTANCES_KM = {
   marathon: 42.195,
 } as const;
 
+export const PACE_PRESET_DISTANCES_KM = {
+  "5k": 5,
+  "10k": 10,
+  "15k": 15,
+  half: 21.0975,
+  marathon: 42.195,
+} as const;
+
 export type RacePreset = keyof typeof RACE_DISTANCES_KM;
+export type PaceDistancePreset = keyof typeof PACE_PRESET_DISTANCES_KM;
 export type DistanceUnit = "km" | "mi";
 export type PaceUnit = "min_per_km" | "min_per_mi";
 export type SolveFor = "pace" | "time" | "distance";
+export type SplitStep = "1km" | "5km" | "1mi";
 
 export type TimeParts = {
   hours: number;
@@ -34,7 +44,7 @@ export type SplitRow = {
 
 export type PaceCalculatorState = {
   solveFor: SolveFor;
-  preset: RacePreset | "custom";
+  preset: PaceDistancePreset | "custom";
   distanceUnit: DistanceUnit;
   paceUnit: PaceUnit;
   distanceText: string;
@@ -43,26 +53,29 @@ export type PaceCalculatorState = {
   seconds: string;
   paceMinutes: string;
   paceSeconds: string;
-  chart: RacePreset | "custom";
+  chart: PaceDistancePreset | "custom";
+  /** Split checkpoint interval step for the splits table. */
+  splitStep: SplitStep;
   /** Split pacing strategy percentage (-5 = negative split, 0 = even, +5 = positive). */
   splitStrategy: number;
   /** True only after an explicit example request that still matches the sample. */
   example: boolean;
 };
 
-/** Default prefilled state: 5:00 min/km pace so the finish-time matrix opens immediately. */
+/** Default prefilled state: Half Marathon in 1:50:00 so pace, 4-unit speeds, and splits open immediately. */
 export const DEFAULT_PACE_CALCULATOR: PaceCalculatorState = {
-  solveFor: "time",
+  solveFor: "pace",
   preset: "half",
   distanceUnit: "km",
   paceUnit: "min_per_km",
-  distanceText: "",
-  hours: "",
-  minutes: "",
-  seconds: "",
+  distanceText: "21.0975",
+  hours: "1",
+  minutes: "50",
+  seconds: "00",
   paceMinutes: "5",
-  paceSeconds: "00",
+  paceSeconds: "13",
   chart: "half",
+  splitStep: "1km",
   splitStrategy: 0,
   example: false,
 };
@@ -80,6 +93,7 @@ export const EMPTY_PACE_CALCULATOR: PaceCalculatorState = {
   paceMinutes: "",
   paceSeconds: "",
   chart: "5k",
+  splitStep: "1km",
   splitStrategy: 0,
   example: false,
 };
@@ -97,6 +111,7 @@ export const PACE_CALCULATOR_EXAMPLE: PaceCalculatorState = {
   paceMinutes: "5",
   paceSeconds: "00",
   chart: "5k",
+  splitStep: "1km",
   splitStrategy: 0,
   example: true,
 };
@@ -325,6 +340,12 @@ export function changePaceUnit(
 ): PaceCalculatorState {
   if (paceUnit === state.paceUnit) return state;
   const distanceUnit: DistanceUnit = paceUnit === "min_per_mi" ? "mi" : "km";
+  const splitStep: SplitStep =
+    paceUnit === "min_per_mi"
+      ? "1mi"
+      : state.splitStep === "1mi"
+        ? "1km"
+        : state.splitStep;
   const pace = convertPaceParts(
     {
       minutes: Number(state.paceMinutes || 0),
@@ -337,6 +358,7 @@ export function changePaceUnit(
     ...state,
     paceUnit,
     distanceUnit,
+    splitStep,
     distanceText:
       convertDistanceText(state.distanceText, state.distanceUnit, distanceUnit) ??
       state.distanceText,
@@ -406,6 +428,20 @@ export type PaceMatrix = {
   rows: PaceMatrixRow[];
 };
 
+type PaceTarget = Pick<PaceResult, "distanceKm" | "timeSec">;
+
+// Dividing the target by distance and multiplying back can move an exact
+// half-second below the rounding boundary. Keep the original elapsed value.
+function elapsedAtDistance(
+  secPerKm: number,
+  distanceKm: number,
+  target?: PaceTarget,
+): number {
+  return target?.distanceKm === distanceKm
+    ? target.timeSec
+    : secPerKm * distanceKm;
+}
+
 /**
  * Build a Runna-style distance x nearby-pace matrix (-10s, -5s, current, +5s, +10s)
  * from 1 km to Marathon (or 1 mi to 26.2 mi), highlighting key race milestones.
@@ -414,6 +450,7 @@ export function buildPaceMatrix(
   secPerKm: number,
   paceUnit: PaceUnit,
   distanceUnit: DistanceUnit,
+  target?: PaceTarget,
 ): PaceMatrix | null {
   if (!isValidPaceSecPerKm(secPerKm)) return null;
   const current = secPerKmToPace(secPerKm, paceUnit);
@@ -513,7 +550,13 @@ export function buildPaceMatrix(
 
   const rows: PaceMatrixRow[] = checkpoints.map((point) => ({
     ...point,
-    times: columns.map((col) => col.secPerKm * point.distanceKm),
+    times: columns.map((col) =>
+      elapsedAtDistance(
+        col.secPerKm,
+        point.distanceKm,
+        col.offset === 0 ? target : undefined,
+      ),
+    ),
   }));
 
   return { columns, rows };
@@ -581,23 +624,48 @@ export function formatDistance(
   return unit === "mi" ? `${rounded} mi` : `${rounded} km`;
 }
 
-export function raceDistanceKm(preset: RacePreset): number {
-  return RACE_DISTANCES_KM[preset];
+export function raceDistanceKm(preset: PaceDistancePreset): number {
+  return PACE_PRESET_DISTANCES_KM[preset];
 }
 
-function splitStepKm(unit: DistanceUnit): number {
-  return unit === "mi" ? KM_PER_MILE : 1;
+export function matchPaceDistancePreset(
+  distanceKm: number,
+): PaceDistancePreset | null {
+  for (const [key, km] of Object.entries(PACE_PRESET_DISTANCES_KM) as Array<
+    [PaceDistancePreset, number]
+  >) {
+    if (Math.abs(km - distanceKm) < 0.01) return key;
+  }
+  return null;
+}
+
+function splitStepConfig(
+  unit: DistanceUnit,
+  step?: SplitStep,
+): { stepKm: number; stepUnit: DistanceUnit; labelMultiplier: number } {
+  const resolved: SplitStep = step ?? (unit === "mi" ? "1mi" : "1km");
+  if (resolved === "1mi") {
+    return { stepKm: KM_PER_MILE, stepUnit: "mi", labelMultiplier: 1 };
+  }
+  if (resolved === "5km") {
+    return { stepKm: 5, stepUnit: "km", labelMultiplier: 5 };
+  }
+  return { stepKm: 1, stepUnit: "km", labelMultiplier: 1 };
 }
 
 export function buildSplitChart({
   distanceKm,
   paceSecPerKm,
   unit,
+  step,
   splitStrategyPercent = 0,
+  target,
 }: {
+  target?: PaceTarget;
   distanceKm: number;
   paceSecPerKm: number;
   unit: DistanceUnit;
+  step?: SplitStep;
   /** Negative values = negative split (start slower, finish faster); positive = positive split. */
   splitStrategyPercent?: number;
 }): SplitRow[] | null {
@@ -611,7 +679,7 @@ export function buildSplitChart({
   const elapsedAt = (markKm: number) =>
     paceSecPerKm * ((1 - strategy) * markKm + (strategy / distanceKm) * markKm * markKm);
 
-  const stepKm = splitStepKm(unit);
+  const { stepKm, stepUnit, labelMultiplier } = splitStepConfig(unit, step);
   const rows: SplitRow[] = [];
   const maxMarks = Math.min(
     Math.floor(distanceKm / stepKm + 1e-9),
@@ -624,7 +692,7 @@ export function buildSplitChart({
     if (markKm >= distanceKm - 1e-6) break;
     const elapsedSec = elapsedAt(markKm);
     rows.push({
-      label: unit === "mi" ? `${i} mi` : `${i} km`,
+      label: stepUnit === "mi" ? `${i} mi` : `${i * labelMultiplier} km`,
       distanceKm: markKm,
       elapsedSec,
       splitSec: elapsedSec - previousSec,
@@ -633,9 +701,9 @@ export function buildSplitChart({
     previousSec = elapsedSec;
   }
 
-  const finishSec = paceSecPerKm * distanceKm;
+  const finishSec = elapsedAtDistance(paceSecPerKm, distanceKm, target);
   rows.push({
-    label: formatDistance(distanceKm, unit, 4),
+    label: formatDistance(distanceKm, stepUnit, 4),
     distanceKm,
     elapsedSec: finishSec,
     splitSec: finishSec - previousSec,
@@ -646,6 +714,7 @@ export function buildSplitChart({
 }
 
 export type DisplaySplitRow = SplitRow & {
+  segmentKm: number;
   displaySplitSec: number;
   displayElapsedSec: number;
 };
@@ -655,13 +724,72 @@ export type DisplaySplitRow = SplitRow & {
  * Displayed segments add up to the once-rounded finish time.
  */
 export function formatSplitTable(rows: SplitRow[]): DisplaySplitRow[] {
-  let previous = 0;
+  let previousSec = 0;
+  let previousKm = 0;
   return rows.map((row) => {
     const displayElapsedSec = roundClockSeconds(row.elapsedSec);
-    const displaySplitSec = displayElapsedSec - previous;
-    previous = displayElapsedSec;
-    return { ...row, displaySplitSec, displayElapsedSec };
+    const displaySplitSec = displayElapsedSec - previousSec;
+    const segmentKm = Math.max(0, row.distanceKm - previousKm);
+    previousSec = displayElapsedSec;
+    previousKm = row.distanceKm;
+    return { ...row, segmentKm, displaySplitSec, displayElapsedSec };
   });
+}
+
+export function formatSplitsPlainText({
+  heading,
+  columns,
+  finishLabel,
+  rows,
+  paceUnit,
+  paceUnitSuffix,
+}: {
+  heading: string;
+  columns: {
+    checkpoint: string;
+    pace: string;
+    split: string;
+    elapsed: string;
+  };
+  finishLabel: string;
+  rows: DisplaySplitRow[];
+  paceUnit: PaceUnit;
+  paceUnitSuffix: string;
+}): string {
+  const tableRows = rows.map((row) => {
+    const checkpoint = row.isFinish
+      ? `${finishLabel} (${row.label})`
+      : row.label;
+    const segPaceSecPerKm =
+      row.segmentKm > 0 ? row.splitSec / row.segmentKm : 0;
+    const segPace =
+      segPaceSecPerKm > 0
+        ? `${formatPaceClock(secPerKmToPace(segPaceSecPerKm, paceUnit))} ${paceUnitSuffix}`
+        : "—";
+    return [
+      checkpoint,
+      segPace,
+      formatClock(row.displaySplitSec),
+      formatClock(row.displayElapsedSec),
+    ];
+  });
+  const header = [
+    columns.checkpoint,
+    columns.pace,
+    columns.split,
+    columns.elapsed,
+  ];
+  const all = [header, ...tableRows];
+  const widths = header.map((_, col) =>
+    Math.max(...all.map((line) => line[col].length)),
+  );
+  const formatLine = (line: string[]) =>
+    line
+      .map((cell, idx) =>
+        idx === 0 ? cell.padEnd(widths[idx]) : cell.padStart(widths[idx]),
+      )
+      .join("  ");
+  return [heading, formatLine(header), ...tableRows.map(formatLine)].join("\n");
 }
 
 const PACE_QUERY_KEYS = [
@@ -670,6 +798,7 @@ const PACE_QUERY_KEYS = [
   "unit",
   "pu",
   "chart",
+  "step",
   "split",
   "h",
   "m",
@@ -681,7 +810,7 @@ const PACE_QUERY_KEYS = [
 ] as const;
 
 const MAX_PARAM_LENGTH = 32;
-const MAX_QUERY_LENGTH = 512;
+export const MAX_PACE_QUERY_LENGTH = 512;
 
 function searchParamsFrom(search: string): URLSearchParams {
   const raw = search.startsWith("?") ? search.slice(1) : search;
@@ -729,6 +858,7 @@ function samePaceInputs(
     left.paceMinutes === right.paceMinutes &&
     left.paceSeconds === right.paceSeconds &&
     left.chart === right.chart &&
+    left.splitStep === right.splitStep &&
     left.splitStrategy === right.splitStrategy
   );
 }
@@ -766,6 +896,7 @@ function readPreset(
   if (
     value === "5k" ||
     value === "10k" ||
+    value === "15k" ||
     value === "half" ||
     value === "marathon" ||
     value === "custom"
@@ -775,7 +906,12 @@ function readPreset(
   return null;
 }
 
-function readChart(value: string | null): PaceCalculatorState["chart"] | null {
+function readSplitStep(value: string | null): SplitStep | null {
+  if (value === "1km" || value === "5km" || value === "1mi") return value;
+  return null;
+}
+
+export function readPaceChart(value: string | null): PaceCalculatorState["chart"] | null {
   return readPreset(value);
 }
 
@@ -800,7 +936,7 @@ export function paceStateFromParams(
   read: (key: string) => string | null,
   totalLength = 0,
 ): PaceCalculatorState {
-  if (totalLength > MAX_QUERY_LENGTH) return { ...DEFAULT_PACE_CALCULATOR };
+  if (totalLength > MAX_PACE_QUERY_LENGTH) return { ...DEFAULT_PACE_CALCULATOR };
 
   const raw = (key: string) => {
     const value = read(key);
@@ -820,7 +956,8 @@ export function paceStateFromParams(
   const preset = readPreset(raw("race"));
   const distanceUnit = readDistanceUnit(raw("unit"));
   const paceUnit = readPaceUnit(raw("pu"));
-  const chart = readChart(raw("chart"));
+  const chart = readPaceChart(raw("chart"));
+  const splitStep = readSplitStep(raw("step"));
   const splitStrategy = readSplitStrategy(raw("split"));
 
   const distance = raw("d");
@@ -830,13 +967,20 @@ export function paceStateFromParams(
   const paceMinutes = raw("pm");
   const paceSeconds = raw("ps");
 
+  const hasTimeParam = hours != null || minutes != null || seconds != null;
+  const hasPaceParam = paceMinutes != null || paceSeconds != null;
+  const inferredSolve: SolveFor | null =
+    solve ?? (hasPaceParam && !hasTimeParam ? "time" : null);
+
+  const resolvedUnit = distanceUnit ?? base.distanceUnit;
   const next: PaceCalculatorState = {
     ...base,
-    ...(solve ? { solveFor: solve } : {}),
+    ...(inferredSolve ? { solveFor: inferredSolve } : {}),
     ...(preset ? { preset } : {}),
     ...(distanceUnit ? { distanceUnit } : {}),
     ...(paceUnit ? { paceUnit } : {}),
-    ...(chart ? { chart } : {}),
+    ...(chart ? { chart } : preset ? { chart: preset } : {}),
+    splitStep: splitStep ?? (resolvedUnit === "mi" ? "1mi" : "1km"),
     ...(splitStrategy != null ? { splitStrategy } : {}),
     example: false,
   };
@@ -851,6 +995,20 @@ export function paceStateFromParams(
   // If every provided parameter sanitized away to nothing, fall back cleanly to default.
   if (!exampleRequested && samePaceInputs(next, EMPTY_PACE_CALCULATOR)) {
     return { ...DEFAULT_PACE_CALCULATOR };
+  }
+
+  // If a partial link only sets options (e.g. ?unit=mi or ?chart=5k) without
+  // providing time or pace values, seed 5:00/km pace so every race preset is valid.
+  if (!exampleRequested && !hasTimeParam && !hasPaceParam && solve == null) {
+    next.solveFor = "time";
+    next.paceMinutes = "5";
+    next.paceSeconds = "00";
+    if (preset == null && chart == null) {
+      next.preset = DEFAULT_PACE_CALCULATOR.preset;
+      next.chart = DEFAULT_PACE_CALCULATOR.chart;
+    } else if (preset == null && chart != null) {
+      next.preset = chart;
+    }
   }
 
   next.example =
@@ -906,6 +1064,7 @@ export function buildPaceCalculatorSearch(
     ["unit", state.distanceUnit, blank.distanceUnit],
     ["pu", paceUnitParam(state.paceUnit), "km"],
     ["chart", state.chart, blank.chart],
+    ["step", state.splitStep, state.distanceUnit === "mi" ? "1mi" : "1km"],
     ["split", splitValue, "0"],
     ["h", cleanInt(state.hours, 2), ""],
     ["m", cleanInt(state.minutes, 2), ""],
@@ -970,4 +1129,35 @@ export function buildRacePredictorHref(
     );
   }
   return `${prefix}/race-time-predictor?${params.toString()}`;
+}
+
+/**
+ * Build a deep link to /pace-band-generator using the shared query contract:
+ * ?distance=...&time=...&unit=...&strategy=...
+ */
+export function buildPaceBandHref({
+  preset,
+  distanceKm,
+  timeSec,
+  splitStep,
+  splitStrategy,
+}: {
+  preset: PaceDistancePreset | "custom";
+  distanceKm: number;
+  timeSec: number;
+  splitStep: SplitStep;
+  splitStrategy: number;
+}): string {
+  const matched =
+    preset !== "custom" ? preset : matchPaceDistancePreset(distanceKm);
+  const distance = matched ?? String(Number(distanceKm.toFixed(4)));
+  const unit =
+    splitStep === "1mi" ? "mi" : splitStep === "5km" ? "5km" : "km";
+  const params = new URLSearchParams({
+    distance,
+    time: formatClock(roundClockSeconds(timeSec)),
+    unit,
+    strategy: String(clampSplitStrategy(splitStrategy)),
+  });
+  return `/pace-band-generator?${params.toString()}`;
 }

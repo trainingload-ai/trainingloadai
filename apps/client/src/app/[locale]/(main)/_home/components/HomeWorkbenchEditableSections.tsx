@@ -280,7 +280,7 @@ function SortableWorkbenchSection({
             onChange={(e) =>
               workbench.renameSection(column, section.id, e.target.value)
             }
-            className="h-8 min-w-0 flex-1 rounded-control bg-transparent px-2 text-body font-semibold text-foreground transition-colors hover:bg-muted focus:bg-input-surface focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className="h-8 min-w-0 flex-1 rounded-control bg-transparent px-2 text-base pc:text-body font-semibold text-foreground transition-colors hover:bg-muted focus:bg-input-surface focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           />
           <Button
             type="button"
@@ -479,7 +479,7 @@ export function HomeWorkbenchEditableSections({
                 ? "新建右栏区块标题..."
                 : "New right section title..."
           }
-          className="h-9 min-w-0 flex-1 rounded-control bg-input-surface px-3 text-body text-foreground placeholder:text-muted-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className="h-9 min-w-0 flex-1 rounded-control bg-input-surface px-3 text-base pc:text-body text-foreground placeholder:text-muted-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         />
         <Button
           type="submit"

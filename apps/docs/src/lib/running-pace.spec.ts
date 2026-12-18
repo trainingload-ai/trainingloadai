@@ -5,12 +5,14 @@ import {
   calculatePace,
   changePaceSolveFor,
   changePaceUnit,
+  buildPaceBandHref,
   buildPaceComparison,
   buildPaceMatrix,
   buildRacePredictorHref,
   buildVdotCalculatorHref,
   KM_PER_MILE,
   PACE_CALCULATOR_EXAMPLE,
+  PACE_PRESET_DISTANCES_KM,
   RACE_DISTANCES_KM,
   buildPaceCalculatorSearch,
   buildSplitChart,
@@ -19,6 +21,7 @@ import {
   formatClock,
   formatPaceClock,
   formatSplitTable,
+  formatSplitsPlainText,
   pacePartsToSeconds,
   paceToSecPerKm,
   paceToSpeed,
@@ -38,6 +41,7 @@ describe("running pace math", () => {
     (secPerKm) => {
       const initial = {
         ...DEFAULT_PACE_CALCULATOR,
+        solveFor: "time" as const,
         paceMinutes: String(Math.floor(secPerKm / 60)),
         paceSeconds: String(secPerKm % 60),
       };
@@ -233,6 +237,54 @@ describe("running pace math", () => {
     expect(formatPaceClock(pace)).toBe("5:01");
   });
 
+  it.each([
+    ["marathon", 12628.5, 12629],
+    ["half", 12628.5, 12629],
+    ["marathon", 29476.5, 29477],
+    ["marathon", 12628.499999, 12628],
+  ] as const)(
+    "keeps the exact half-second target for %s at %s seconds",
+    (race, timeSec, finish) => {
+      const distanceKm = RACE_DISTANCES_KM[race];
+      const target = { distanceKm, timeSec };
+      const paceSecPerKm = timeSec / distanceKm;
+      const matrix = buildPaceMatrix(paceSecPerKm, "min_per_km", "km", target)!;
+      const row = matrix.rows.find((point) => point.id === race)!;
+      expect(row.times[2]).toBe(timeSec);
+      expect(row.times[3]).toBe((paceSecPerKm + 5) * distanceKm);
+      expect(matrix.rows.find((point) => point.id === "km-10")!.times[2]).toBe(
+        paceSecPerKm * 10,
+      );
+
+      for (const splitStrategyPercent of [-2, 0, 2]) {
+        const raw = buildSplitChart({
+          distanceKm,
+          paceSecPerKm,
+          unit: "km",
+          splitStrategyPercent,
+          target,
+        })!;
+        expect(raw.at(-1)!.elapsedSec).toBe(timeSec);
+        expect(raw.at(-1)!.splitSec).toBe(timeSec - raw.at(-2)!.elapsedSec);
+        const rows = formatSplitTable(raw);
+        expect(rows.at(-1)!.displayElapsedSec).toBe(finish);
+        expect(rows.at(-1)!.displaySplitSec).toBe(
+          finish - rows.at(-2)!.displayElapsedSec,
+        );
+        expect(rows.reduce((sum, item) => sum + item.displaySplitSec, 0)).toBe(
+          finish,
+        );
+      }
+      const other = buildSplitChart({
+        distanceKm: 10,
+        paceSecPerKm,
+        unit: "km",
+        target,
+      })!;
+      expect(other.at(-1)!.elapsedSec).toBe(paceSecPerKm * 10);
+    },
+  );
+
   it("keeps even-split totals equal to the finish, with a partial last kilometer", () => {
     const paceSecPerKm = 5 * 60;
     const distanceKm = RACE_DISTANCES_KM.marathon;
@@ -421,15 +473,125 @@ describe("running pace math", () => {
     expect(fiveK.times[2]).toBeCloseTo(1500, 6);
   });
 
-  it("builds parameterized deep links for VDOT calculator and race time predictor", () => {
+  it("builds parameterized deep links for VDOT calculator, race time predictor, and pace band generator", () => {
     const result = calculatePace(DEFAULT_PACE_CALCULATOR)!;
-    // Default is 5:00/km over Half Marathon (21.0975 km -> 6329s = 1:45:29)
+    // Default is Half Marathon in 1:50:00 (21.0975 km -> 6600s)
     const vdotHref = buildVdotCalculatorHref("/ja", result, "km");
-    expect(vdotHref).toBe("/ja/vdot-calculator?d=21098&t=6329&unit=km");
+    expect(vdotHref).toBe("/ja/vdot-calculator?d=21098&t=6600&unit=km");
 
     const predHref = buildRacePredictorHref("", DEFAULT_PACE_CALCULATOR, result);
     expect(predHref).toBe(
-      "/race-time-predictor?mode=race&race=half&unit=km&h=1&m=45&s=29",
+      "/race-time-predictor?mode=race&race=half&unit=km&h=1&m=50&s=00",
     );
+
+    const bandHref = buildPaceBandHref({
+      preset: "half",
+      distanceKm: result.distanceKm,
+      timeSec: result.timeSec,
+      splitStep: "1km",
+      splitStrategy: -1.5,
+    });
+    expect(bandHref).toBe(
+      "/pace-band-generator?distance=half&time=1%3A50%3A00&unit=km&strategy=-1.5",
+    );
+  });
+
+  it("supports 15K preset, 4-unit conversion accuracy, and 1km/5km/1mi splits with exact finish sum", () => {
+    expect(PACE_PRESET_DISTANCES_KM["15k"]).toBe(15);
+    const state15k = {
+      ...DEFAULT_PACE_CALCULATOR,
+      solveFor: "pace" as const,
+      preset: "15k" as const,
+      chart: "15k" as const,
+      hours: "1",
+      minutes: "15",
+      seconds: "00",
+    };
+    const res15k = calculatePace(state15k)!;
+    expect(res15k.distanceKm).toBe(15);
+    expect(res15k.timeSec).toBe(4500);
+    expect(res15k.secPerKm).toBeCloseTo(300, 6);
+    expect(formatPaceClock(res15k.secPerKm)).toBe("5:00");
+    expect(formatPaceClock(secPerKmToPace(res15k.secPerKm, "min_per_mi"))).toBe(
+      "8:03",
+    );
+    expect(paceToSpeed(res15k.secPerKm, "km/h")).toBeCloseTo(12.0, 6);
+    expect(paceToSpeed(res15k.secPerKm, "mph")).toBeCloseTo(7.45645, 4);
+
+    for (const step of ["1km", "5km", "1mi"] as const) {
+      for (const splitStrategyPercent of [0, -1.5, -3] as const) {
+        const raw = buildSplitChart({
+          distanceKm: RACE_DISTANCES_KM.half,
+          paceSecPerKm: 6600 / RACE_DISTANCES_KM.half,
+          unit: step === "1mi" ? "mi" : "km",
+          step,
+          splitStrategyPercent,
+          target: { distanceKm: RACE_DISTANCES_KM.half, timeSec: 6600 },
+        })!;
+        const displayed = formatSplitTable(raw);
+        const sum = displayed.reduce((acc, row) => acc + row.displaySplitSec, 0);
+        expect(sum).toBe(6600);
+        expect(displayed.at(-1)!.displayElapsedSec).toBe(6600);
+        if (splitStrategyPercent < 0) {
+          expect(raw[0].splitSec).toBeGreaterThan(raw.at(-2)!.splitSec);
+        }
+      }
+    }
+
+    const fiveKmRows = buildSplitChart({
+      distanceKm: RACE_DISTANCES_KM.half,
+      paceSecPerKm: 6600 / RACE_DISTANCES_KM.half,
+      unit: "km",
+      step: "5km",
+      splitStrategyPercent: -1.5,
+      target: { distanceKm: RACE_DISTANCES_KM.half, timeSec: 6600 },
+    })!;
+    expect(fiveKmRows.map((row) => row.label)).toEqual([
+      "5 km",
+      "10 km",
+      "15 km",
+      "20 km",
+      "21.0975 km",
+    ]);
+
+    const plain = formatSplitsPlainText({
+      heading: "Half · 1:50:00",
+      columns: {
+        checkpoint: "Checkpoint",
+        pace: "Split pace",
+        split: "Split time",
+        elapsed: "Elapsed",
+      },
+      finishLabel: "Finish",
+      rows: formatSplitTable(fiveKmRows),
+      paceUnit: "min_per_km",
+      paceUnitSuffix: "min/km",
+    });
+    expect(plain).toContain("Half · 1:50:00");
+    expect(plain).toContain("5 km");
+    expect(plain).toContain("1:50:00");
+  });
+
+  it("encodes and decodes split step, 15k preset, and negative split strategies in URL query params", () => {
+    const state = {
+      ...DEFAULT_PACE_CALCULATOR,
+      solveFor: "pace" as const,
+      preset: "15k" as const,
+      chart: "15k" as const,
+      hours: "1",
+      minutes: "12",
+      seconds: "30",
+      splitStep: "5km" as const,
+      splitStrategy: -3,
+    };
+    const search = buildPaceCalculatorSearch("", state, { full: true });
+    expect(search).toContain("race=15k");
+    expect(search).toContain("step=5km");
+    expect(search).toContain("split=-3");
+    const restored = parsePaceCalculatorQuery(search);
+    expect(restored.preset).toBe("15k");
+    expect(restored.splitStep).toBe("5km");
+    expect(restored.splitStrategy).toBe(-3);
+    expect(calculatePace(restored)?.timeSec).toBe(4350);
   });
 });

@@ -679,7 +679,23 @@
         "USER_BODY_METRIC_UPDATE": "Peso registrado",
         "COMPETITION_EVENT_MUTATION": "Competição atualizada"
       },
-      "viewEntity": "Ver detalhes"
+      "viewEntity": "Ver detalhes",
+      "summary": {
+        "activitySessionRpeSaved": "RPE da sessão {rpe} salvo para \"{title}\".",
+        "activitySessionRpeSavedNoTitle": "RPE da sessão {rpe} salvo.",
+        "activitySessionRpeCleared": "RPE da sessão removido para \"{title}\".",
+        "activitySessionRpeClearedNoTitle": "RPE da sessão removido.",
+        "activitySessionRpeUnchanged": "O RPE da sessão de \"{title}\" permaneceu igual.",
+        "activitySessionRpeUnchangedNoTitle": "O RPE da sessão permaneceu igual.",
+        "activityNotesUpdated": "Notas atualizadas para \"{title}\".",
+        "activityNotesUpdatedNoTitle": "Notas da atividade atualizadas.",
+        "activityNotesCleared": "Notas removidas para \"{title}\".",
+        "activityNotesClearedNoTitle": "Notas da atividade removidas.",
+        "activityNotesUnchanged": "As notas de \"{title}\" permaneceram iguais.",
+        "activityNotesUnchangedNoTitle": "As notas da atividade permaneceram iguais.",
+        "userBodyWeightSaved": "{weightKg} kg registrados para {effectiveDate}.",
+        "userBodyWeightUnchanged": "O peso de {effectiveDate} já era {weightKg} kg."
+      }
     },
     "decision": {
       "rejectedTitle": "Não adotado",
@@ -2064,8 +2080,8 @@
       "128": "Tall",
       "180": "Extra tall"
     },
-    "moveUp": "Move up",
-    "moveDown": "Move down",
+    "moveUp": "Mover para cima",
+    "moveDown": "Mover para baixo",
     "removeChart": "Remove chart",
     "addChart": "Add chart",
     "expandChart": "Expand {metric}",
@@ -5235,6 +5251,8 @@
       "steps": "passos"
     },
     "deepAnalytics": {
+      "range7d": "7d",
+      "range14d": "14d",
       "range30d": "30d",
       "range90d": "90d",
       "rangeYtd": "Ano",
@@ -7513,6 +7531,7 @@
       "planChanged": "O calendário publicado mudou após a criação deste rascunho. Descarte-o ou peça ao treinador para reajustar.",
       "operationInProgress": "Outra operação de calendário ainda está em andamento. Aguarde um momento e tente novamente.",
       "conflictRefreshNeeded": "Algumas datas coincidem com dias de descanso ou competições. Os conflitos atuais foram carregados; revise antes de confirmar.",
+      "scheduleInvalid": "Essas alterações entram em conflito com as regras da sua agenda. Ajuste as sessões em conflito antes de confirmar.",
       "zoneImpactPower": "Recalcula as zonas de potência",
       "zoneImpactHr": "Recalcula as zonas de frequência cardíaca",
       "zoneImpactPace": "Recalcula as zonas de ritmo",

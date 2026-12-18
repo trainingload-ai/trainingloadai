@@ -58,6 +58,7 @@ export class MonthlyHealthBaselineSchedulerService
   );
   private job: CronJob | null = null;
   private running = false;
+  private lastHeartbeatUtcDate: string | null = null;
   /** Window-scoped cursor so capped runs advance across all candidate users (MB03). */
   private windowCursor: { windowKey: string; userId: string | null } = {
     windowKey: '',
@@ -84,10 +85,10 @@ export class MonthlyHealthBaselineSchedulerService
       const rows = await this.prisma.$queryRaw<Array<{ user_id: string }>>(
         Prisma.sql`
           SELECT DISTINCT user_id
-          FROM t_health_daily_metric
+          FROM t_user_daily_health_metric
           WHERE metric_type IN (
-            ${HealthMetricType.RESTING_HEART_RATE_BPM}::"HealthMetricType",
-            ${HealthMetricType.BODY_MASS_KG}::"HealthMetricType"
+            ${HealthMetricType.RESTING_HEART_RATE_BPM}::"enum_health_metric_type",
+            ${HealthMetricType.BODY_MASS_KG}::"enum_health_metric_type"
           )
             AND date >= ${args.cutoffDate}
             AND value IS NOT NULL
@@ -153,6 +154,15 @@ export class MonthlyHealthBaselineSchedulerService
         onTick: () => void this.handleTick(),
         start: true,
       });
+      const targetLocalHour = parseBoundedIntEnv(
+        'MONTHLY_HEALTH_BASELINE_LOCAL_HOUR',
+        DEFAULT_TARGET_LOCAL_HOUR,
+        0,
+        23,
+      );
+      this.logger.log(
+        `[MonthlyBaseline] Scheduler started cron="${cronTime}" targetLocalHour=${targetLocalHour}`,
+      );
     } catch (error) {
       this.stopJob();
       this.logger.error(
@@ -325,6 +335,18 @@ export class MonthlyHealthBaselineSchedulerService
       this.logger.log(
         `[MonthlyBaseline] Batch completed scanned=${scanned} due=${due} updatedUsers=${updatedUsers} skipped=${skipped} failed=${failed}`,
       );
+    } else {
+      const utcDate = now.toISOString().slice(0, 10);
+      if (now.getUTCHours() === 0 && this.lastHeartbeatUtcDate !== utcDate) {
+        this.lastHeartbeatUtcDate = utcDate;
+        this.logger.log(
+          `[MonthlyBaseline] Daily heartbeat scanned=${scanned} due=${due} skipped=${skipped} failed=${failed}`,
+        );
+      } else {
+        this.logger.debug(
+          `[MonthlyBaseline] Batch idle scanned=${scanned} due=${due} skipped=${skipped} failed=${failed}`,
+        );
+      }
     }
 
     return { scanned, due, updatedUsers, skipped, failed };

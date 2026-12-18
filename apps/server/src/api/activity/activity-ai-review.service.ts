@@ -286,6 +286,12 @@ export class ActivityAiReviewService {
         coggan: true,
         bikeScore: true,
         fitnessMetricsSnapshot: true,
+        activitySources: {
+          where: { isActive: true },
+          orderBy: [{ isPrimary: 'desc' }, { lastImportedAt: 'desc' }],
+          take: 2,
+          select: { isPrimary: true, metadata: true },
+        },
         strengthExercises: {
           orderBy: { orderIndex: 'asc' },
           include: { sets: { orderBy: { setIndex: 'asc' } } },

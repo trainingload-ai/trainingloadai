@@ -5,7 +5,7 @@ import { cn } from "@/lib/utils";
 import React, { Suspense } from "react";
 import dynamic from "next/dynamic";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { Loading03Icon } from "@hugeicons/core-free-icons";
+import { Loading03Icon, StarIcon } from "@hugeicons/core-free-icons";
 import { HugeIcon } from "@/components/ui/huge-icon";
 import { useLocale, useTranslations } from "next-intl";
 import { toast } from "sonner";
@@ -29,6 +29,7 @@ import { queryKeys } from "@/lib/query-keys";
 import { useStore } from "@/lib/store";
 import { resolveActivityDisplayTimezone } from "@/lib/user-timezone";
 import { getLocalizedActivityTitle } from "@/lib/activity-title";
+import { MobileActivitySkeleton } from "./MobileActivitySkeleton";
 import { MobileActivityMapHero } from "./MobileActivityMapHero";
 import { getActivityDetailState } from "@shared/activity-detail";
 import { getThirdPartyProviderName } from "@deployment/provider-presentation";
@@ -41,15 +42,22 @@ const ActivityDetailAnalysis = dynamic(
       (module) => module.ActivityDetailContent,
     ),
   {
-    loading: () => (
-      <div
-        role="status"
-        className="h-24 animate-pulse rounded-control bg-surface"
-      />
-    ),
+    loading: () => <MobileActivitySkeleton />,
   },
 );
-const RPE_VALUES = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10] as const;
+const RPE_STARS = [2, 4, 6, 8, 10] as const;
+
+type RpeStarState = "full" | "half" | "empty";
+
+function resolveRpeStarState(
+  rpe: number | null,
+  starValue: number,
+): RpeStarState {
+  if (rpe === null) return "empty";
+  if (rpe >= starValue) return "full";
+  if (rpe >= starValue - 1) return "half";
+  return "empty";
+}
 function StatCell({
   label,
   unit,
@@ -103,11 +111,15 @@ function valueOrDash(
   return formatValue(value, metric, unitSystem);
 }
 
-function MobileActivityRpeSection({ activity }: { activity: Activity }) {
+export function MobileActivityRpeSection({ activity }: { activity: Activity }) {
   const t = useTranslations("ActivityDetail.sessionRpe");
   const queryClient = useQueryClient();
   const activityId = activity.hashId ?? "";
   const currentRpe = normalizeSessionRpe(activity.sessionRpe);
+  const [hoveredRpe, setHoveredRpe] = React.useState<number | null>(null);
+  const displayRpe = hoveredRpe ?? currentRpe;
+  const selectedStarIndex =
+    currentRpe === null ? -1 : Math.ceil(currentRpe / 2) - 1;
   const mutation = useMutation({
     mutationFn: (sessionRpe: number | null) =>
       updateActivitySessionRpe(activityId, sessionRpe),
@@ -146,25 +158,33 @@ function MobileActivityRpeSection({ activity }: { activity: Activity }) {
         </span>
         <div className="flex items-center gap-2">
           {mutation.isPending ? (
-            <HugeIcon icon={Loading03Icon}
+            <HugeIcon
+              icon={Loading03Icon}
               className="size-3.5 shrink-0 animate-spin text-muted-foreground"
               aria-hidden="true"
             />
           ) : null}
+          {displayRpe !== null ? (
+            <span className="text-xs font-semibold tabular-nums text-foreground">
+              {displayRpe}/10
+            </span>
+          ) : (
+            <span className="text-xs text-muted-foreground">
+              {t("notSet")}
+            </span>
+          )}
           {currentRpe !== null ? (
-            <>
-              <span className="text-xs font-semibold tabular-nums text-foreground">
-                {currentRpe}/10
-              </span>
-              <button
-                type="button"
-                disabled={mutation.isPending}
-                onClick={() => mutation.mutate(null)}
-                className="text-caption text-muted-foreground transition-colors hover:text-foreground disabled:opacity-40"
-              >
-                {t("clear")}
-              </button>
-            </>
+            <button
+              type="button"
+              disabled={mutation.isPending}
+              onClick={() => {
+                setHoveredRpe(null);
+                mutation.mutate(null);
+              }}
+              className="min-h-11 min-w-11 rounded-control px-3 text-mobile-control font-medium text-muted-foreground transition-colors hover:text-foreground active:bg-muted disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              {t("clear")}
+            </button>
           ) : null}
         </div>
       </div>
@@ -172,30 +192,71 @@ function MobileActivityRpeSection({ activity }: { activity: Activity }) {
       <div
         role="radiogroup"
         aria-label={t("label")}
-        className="grid grid-cols-5 gap-2 rounded-control bg-surface p-2"
+        onPointerLeave={() => setHoveredRpe(null)}
+        className="grid grid-cols-5 gap-1 rounded-control bg-surface p-2"
       >
-        {RPE_VALUES.map((value) => {
-          const selected = currentRpe === value;
+        {RPE_STARS.map((value, index) => {
+          const starState = resolveRpeStarState(displayRpe, value);
+          const checked = selectedStarIndex === index;
           return (
             <button
               key={value}
               type="button"
               role="radio"
-              aria-checked={selected}
+              aria-checked={checked}
+              data-rpe-star-value={value}
+              data-rpe-star-state={starState}
               disabled={mutation.isPending}
+              onPointerEnter={(event) => {
+                if (event.pointerType === "touch" || mutation.isPending) return;
+                setHoveredRpe(value);
+              }}
+              onBlur={() => setHoveredRpe(null)}
               onClick={() => {
+                setHoveredRpe(null);
                 if (currentRpe === value) return;
                 mutation.mutate(value);
               }}
-              aria-label={`${t("label")} ${value}`}
-              className={cn(
-                "grid min-h-9 place-items-center rounded-md text-xs font-semibold tabular-nums transition-colors disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                selected
-                  ? "bg-primary text-primary-foreground shadow-xs"
-                  : "bg-card text-foreground hover:bg-muted",
-              )}
+              aria-label={`${t("label")} ${value}/10`}
+              className="grid min-h-11 place-items-center rounded-md transition-colors hover:bg-muted/70 disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
-              {value}
+              <span className="relative inline-flex size-6 items-center justify-center">
+                {starState === "full" ? (
+                  <HugeIcon
+                    icon={StarIcon}
+                    fill="currentColor"
+                    className="size-6 text-amber-500 dark:text-amber-400"
+                    aria-hidden="true"
+                  />
+                ) : starState === "half" ? (
+                  <>
+                    <HugeIcon
+                      icon={StarIcon}
+                      fill="none"
+                      className="size-6 text-muted-foreground/35 dark:text-muted-foreground/45"
+                      aria-hidden="true"
+                    />
+                    <span
+                      className="pointer-events-none absolute inset-y-0 start-0 w-1/2 overflow-hidden"
+                      aria-hidden="true"
+                    >
+                      <HugeIcon
+                        icon={StarIcon}
+                        fill="currentColor"
+                        className="size-6 text-amber-500 dark:text-amber-400"
+                        aria-hidden="true"
+                      />
+                    </span>
+                  </>
+                ) : (
+                  <HugeIcon
+                    icon={StarIcon}
+                    fill="none"
+                    className="size-6 text-muted-foreground/35 dark:text-muted-foreground/45"
+                    aria-hidden="true"
+                  />
+                )}
+              </span>
             </button>
           );
         })}
@@ -449,14 +510,7 @@ export function MobileActivityDetailSheetContent({
         <GenericActivityDataNotice activity={activity} />
 
         {showAnalysis && getActivityDetailState(activity).canShowEnhancedDetail ? (
-          <Suspense
-            fallback={
-              <div
-                role="status"
-                className="h-24 animate-pulse rounded-control bg-surface"
-              />
-            }
-          >
+          <Suspense fallback={<MobileActivitySkeleton />}>
             <ActivityDetailAnalysis
               key={activityId}
               activity={activity}

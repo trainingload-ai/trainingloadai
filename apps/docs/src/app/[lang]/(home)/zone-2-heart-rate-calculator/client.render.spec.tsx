@@ -6,7 +6,11 @@ import ja from "../../../../../../../packages/messages/docs/ja.json";
 import zhHant from "../../../../../../../packages/messages/docs/zh-hant.json";
 import zh from "../../../../../../../packages/messages/docs/zh.json";
 import { Zone2HeartRateCalculatorClient } from "./client";
-import { EMPTY_ZONE2_INPUTS, type Zone2Inputs } from "./share-inputs";
+import {
+  EMPTY_ZONE2_INPUTS,
+  readZone2Inputs,
+  type Zone2Inputs,
+} from "./share-inputs";
 
 const messages = { en, zh, ja, "zh-hant": zhHant } as const;
 
@@ -32,6 +36,20 @@ describe("Zone 2 calculator render", () => {
     expect(html).not.toContain(">Copy<");
     expect(html).not.toContain("114");
     expect(html).not.toContain("132");
+  });
+
+  it("leaves the scorecard empty for an overflowing max HR in a shared URL or typed field", () => {
+    const maxHr = "1e307";
+    for (const inputs of [
+      readZone2Inputs({ model: "maxHr", maxHr }),
+      { ...EMPTY_ZONE2_INPUTS, maxHr },
+    ]) {
+      const html = renderLocale("en", inputs);
+      expect(html).not.toMatch(/Infinity|NaN/);
+      expect(html).toContain(">—<");
+      expect(html).toContain("disabled");
+      expect(html).not.toContain("model=mhr");
+    }
   });
 
   it("renders the max-HR zone bounds", () => {

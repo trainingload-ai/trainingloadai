@@ -26,35 +26,17 @@ function DesktopComposerSkeleton() {
 function MobileCoachSkeleton() {
   return (
     <div className="flex min-h-0 flex-1 flex-col pc:hidden">
-      <div className="flex min-h-0 flex-1 flex-col justify-between overflow-hidden px-3 pb-2 pt-4">
-        <div className="rounded-card bg-warning-soft p-4">
-          <div className="flex items-center gap-3">
-            <Skeleton className="size-11 shrink-0 rounded-lg" />
-            <div className="min-w-0 flex-1 space-y-2">
-              <Skeleton className="h-4 w-28" />
-              <Skeleton className="h-3.5 w-full" />
-            </div>
-            <Skeleton className="size-4 shrink-0 rounded-full" />
-          </div>
+      <div className="mx-auto flex min-h-0 w-full max-w-lg flex-1 flex-col gap-5 overflow-hidden px-4 pt-5">
+        <Skeleton className="ml-auto h-11 w-3/5 shrink-0 rounded-overlay" />
+        <div className="space-y-2">
+          <Skeleton className="h-4 w-11/12" />
+          <Skeleton className="h-4 w-full" />
+          <Skeleton className="h-4 w-2/3" />
         </div>
-
-        <div className="space-y-3">
-          <section className="rounded-card bg-surface p-4">
-            <div className="flex items-center gap-2">
-              <Skeleton className="size-7 rounded-compact bg-background/80 dark:bg-black/20" />
-              <Skeleton className="h-4 w-24 bg-background/80 dark:bg-black/20" />
-            </div>
-            <div className="mt-2 space-y-2">
-              <Skeleton className="h-10 w-full bg-background/80 dark:bg-black/20" />
-              <Skeleton className="h-10 w-full bg-background/80 dark:bg-black/20" />
-            </div>
-          </section>
-          <Skeleton className="h-3.5 w-3/4" />
-          <div className="space-y-2">
-            <Skeleton className="h-10 w-full rounded-lg" />
-            <Skeleton className="h-10 w-full rounded-lg" />
-            <Skeleton className="h-10 w-5/6 rounded-lg" />
-          </div>
+        <Skeleton className="ml-auto h-11 w-2/5 shrink-0 rounded-overlay" />
+        <div className="space-y-2">
+          <Skeleton className="h-4 w-5/6" />
+          <Skeleton className="h-4 w-1/2" />
         </div>
       </div>
 
@@ -95,7 +77,7 @@ function DesktopCoachSkeleton() {
 
 export function AiCoachPageSkeleton() {
   return (
-    <div className="flex h-full min-h-0 flex-1 flex-col overflow-hidden bg-background text-foreground">
+    <div aria-busy="true" aria-hidden="true" className="flex h-full min-h-0 flex-1 flex-col overflow-hidden bg-background text-foreground">
       <MobileCoachSkeleton />
       <DesktopCoachSkeleton />
     </div>

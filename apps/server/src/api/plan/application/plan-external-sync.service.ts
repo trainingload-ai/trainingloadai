@@ -814,6 +814,7 @@ export class PlanExternalSyncService {
               changedWorkoutIds: [updated.id],
               constraints,
               qualityContract,
+              projectDates: false,
               scheduleRuleMetadata: metadata,
             });
             if (!report.valid)

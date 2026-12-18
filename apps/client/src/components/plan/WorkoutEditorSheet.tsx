@@ -777,7 +777,7 @@ export function WorkoutEditorSheet({
         }}
         placeholder={t("fields.notes.placeholder")}
         className={cn(
-          "min-h-0 w-full resize-none overflow-y-auto rounded-control bg-input-surface px-3 py-2 text-body focus-visible:ring-2 focus-visible:ring-ring",
+          "min-h-0 w-full resize-none overflow-y-auto rounded-control bg-input-surface px-3 py-2 focus-visible:ring-2 focus-visible:ring-ring",
           panelLayout ? "h-24 flex-1" : "h-28 pc:h-32",
         )}
         readOnly={readOnly}
@@ -963,17 +963,18 @@ export function WorkoutEditorSheet({
                 <div className="px-1 text-caption font-medium text-muted-foreground">
                   {t("mobile.workoutType")}
                 </div>
-                <div className="grid grid-cols-2 rounded-control bg-surface p-1">
+                <div className="grid h-9 grid-cols-2 rounded-control bg-surface p-1">
                   {(["STRENGTH", "ENDURANCE"] as const).map((kind) => (
                     <button
                       key={kind}
                       type="button"
+                      data-tap-feedback="false"
                       data-testid={`mobile-workout-kind-${kind.toLowerCase()}`}
                       aria-pressed={structureKind === kind}
                       onClick={() => handleStructureKindChange(kind)}
                       disabled={readOnly}
                       className={cn(
-                        "h-9 rounded-control px-3 text-body font-semibold transition-colors pc:h-8 pc:text-xs",
+                        "h-7 rounded-xs px-3 text-mobile-control font-semibold transition-colors pc:h-7 pc:text-xs",
                         structureKind === kind
                           ? "bg-primary text-primary-foreground shadow-card"
                           : "text-foreground",
@@ -1080,7 +1081,7 @@ export function WorkoutEditorSheet({
                             onClick={() => handleMobileSportChange(option)}
                           disabled={readOnly || editScope === "content"}
                           className={cn(
-                              "min-h-[42px] rounded-control px-3 text-body font-medium",
+                              "min-h-11 rounded-control px-3 text-mobile-body font-medium",
                               sportType === option
                                 ? "bg-brand-soft font-semibold text-brand-text"
                                 : "bg-card text-foreground",
@@ -1097,17 +1098,18 @@ export function WorkoutEditorSheet({
                     <div className="px-1 text-caption font-medium text-muted-foreground">
                       {t("mobile.editMode")}
                     </div>
-                    <div className="grid grid-cols-2 rounded-control bg-surface p-1">
+                    <div className="grid h-9 grid-cols-2 rounded-control bg-surface p-1">
                       {(["manual", "rules"] as const).map((option) => (
                         <button
                           key={option}
                           type="button"
+                          data-tap-feedback="false"
                           data-testid={`mobile-workout-mode-${option}`}
                           aria-pressed={mode === option}
                           onClick={() => setMode(option)}
                           disabled={readOnly}
                           className={cn(
-                            "h-9 rounded-control px-3 text-body font-semibold transition-colors pc:h-8 pc:text-xs",
+                            "h-7 rounded-xs px-3 text-mobile-control font-semibold transition-colors pc:h-7 pc:text-xs",
                             mode === option
                               ? "bg-primary text-primary-foreground shadow-card"
                               : "text-foreground",
@@ -1163,7 +1165,7 @@ export function WorkoutEditorSheet({
                           spellCheck={false}
                           autoCapitalize="none"
                           autoCorrect="off"
-                          className="min-h-48 resize-none rounded-none bg-transparent px-4 py-3 font-mono text-body leading-6 shadow-none placeholder:font-mono focus-visible:ring-0 dark:bg-transparent"
+                          className="min-h-48 resize-none rounded-none bg-transparent px-4 py-3 font-mono leading-6 shadow-none placeholder:font-mono focus-visible:ring-0 dark:bg-transparent"
                         />
                       </div>
                     </section>
@@ -1280,7 +1282,7 @@ export function WorkoutEditorSheet({
                     }}
                     placeholder={t("fields.rules.placeholder")}
                     style={panelLayout ? { paddingBottom } : undefined}
-                    className="box-border h-full min-h-0 w-full flex-1 resize-none rounded-none bg-transparent px-3 py-3 text-body shadow-none placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-0 disabled:opacity-50"
+                    className="box-border h-full min-h-0 w-full flex-1 resize-none rounded-none bg-transparent px-3 py-3 shadow-none placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-0 disabled:opacity-50"
                     readOnly={readOnly}
                     disabled={readOnly}
                   />

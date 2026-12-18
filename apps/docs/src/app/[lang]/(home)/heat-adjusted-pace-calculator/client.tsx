@@ -460,6 +460,10 @@ export function HeatAdjustedPaceClient() {
           <div className={styles.presetGrid}>
             {HEAT_WEATHER_PRESETS.map((preset) => {
               const isActive = activePresetId === preset.id;
+              const shortValue =
+                tempUnit === "F"
+                  ? `${preset.tempF}°F`
+                  : `${Math.round(fahrenheitToCelsius(preset.tempF))}°C`;
               return (
                 <button
                   key={preset.id}
@@ -467,15 +471,14 @@ export function HeatAdjustedPaceClient() {
                   data-preset={preset.id}
                   data-active={isActive ? "true" : undefined}
                   aria-pressed={isActive}
+                  title={t(`presets.${preset.id}.meta`)}
                   className={styles.presetButton}
                   onClick={() => applyPreset(preset)}
                 >
                   <span className={styles.presetName}>
                     {t(`presets.${preset.id}.name`)}
                   </span>
-                  <span className={styles.presetMeta}>
-                    {t(`presets.${preset.id}.meta`)}
-                  </span>
+                  <span className={styles.presetMeta}>{shortValue}</span>
                 </button>
               );
             })}

@@ -114,6 +114,29 @@ describe('fitness scientific input contracts', () => {
       ),
     ).toMatchObject({ valid: false, reason: 'MISSING_SIGNAL' });
   });
+  it('returns NON_CONVERGENCE for period-5 non-convergent ecp2 input without writing raw console.warn', () => {
+    const warnSpy = jest.spyOn(console, 'warn').mockImplementation(() => {});
+    try {
+      const result = calculateCp([
+        { seconds: 1, value: 600 },
+        { seconds: 15, value: 575 },
+        { seconds: 30, value: 550 },
+        { seconds: 60, value: 300 },
+        { seconds: 120, value: 275 },
+        { seconds: 180, value: 250 },
+        { seconds: 600, value: 160 },
+        { seconds: 1200, value: 150 },
+      ]);
+      expect(result).toMatchObject({
+        valid: false,
+        reason: 'NON_CONVERGENCE',
+        converged: false,
+      });
+      expect(warnSpy).not.toHaveBeenCalled();
+    } finally {
+      warnSpy.mockRestore();
+    }
+  });
   it('resolves local midnight across DST and UTC day changes', () => {
     const sh = dateBoundary('2026-09-25', 'Asia/Shanghai');
     expect(sh.from.toISOString()).toBe('2026-09-24T16:00:00.000Z');

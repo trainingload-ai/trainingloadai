@@ -17,6 +17,10 @@ import {
   trackFileRecords,
   TrackFileConversionError,
 } from './track-file-conversion';
+import {
+  encodeSynthesizedGpxToFitBuffer,
+  prepareTimelessGpxForFit,
+} from './timeless-gpx-fit';
 
 export type { FITPrimaryKind } from 'trackswap';
 
@@ -213,6 +217,8 @@ export async function transcodeTrackFile(
   options: {
     expectedFormat?: TrackFileFormat;
     filename?: string;
+    flatPaceSecPerKm?: number;
+    syntheticStartTime?: Date;
   } = {},
 ): Promise<{
   content: Buffer;
@@ -235,10 +241,29 @@ export async function transcodeTrackFile(
         { filename: options.filename },
       );
     }
-    assertTrackFileConvertible(source, targetFormat, sourceFormat);
-    const content = await trackSwap.encodeActivity(source, {
-      format: targetFormat,
-    });
+
+    const timelessGpx =
+      sourceFormat === 'gpx' && targetFormat === 'fit'
+        ? prepareTimelessGpxForFit(source, {
+            flatPaceSecPerKm: options.flatPaceSecPerKm,
+            startTime: options.syntheticStartTime,
+          })
+        : null;
+
+    let effectiveSource = source;
+    let content: Buffer;
+
+    if (timelessGpx) {
+      effectiveSource = timelessGpx.synthesizedSource;
+      assertTrackFileConvertible(effectiveSource, targetFormat, sourceFormat);
+      content = encodeSynthesizedGpxToFitBuffer(timelessGpx);
+    } else {
+      assertTrackFileConvertible(source, targetFormat, sourceFormat);
+      content = await trackSwap.encodeActivity(source, {
+        format: targetFormat,
+      });
+    }
+
     let outputDocument: TrackDocument;
     try {
       outputDocument = await trackSwap.decode(content, {
@@ -258,7 +283,7 @@ export async function transcodeTrackFile(
       );
     const health = document.facets.health;
     const report = assessTrackFileConversion({
-      source,
+      source: effectiveSource,
       output,
       sourceFormat,
       targetFormat,

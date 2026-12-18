@@ -1,6 +1,6 @@
 {
   "name": "trainingloadai",
-  "version": "1.4.0",
+  "version": "1.4.3",
   "private": true,
   "description": "Open-source, self-hosted endurance training analysis and AI coaching platform.",
   "homepage": "https://trainingload.ai",
@@ -28,7 +28,7 @@
   },
   "pnpm": {
     "overrides": {
-      "cross-spawn@^7.0.0": "7.1.0",
+      "cross-spawn@^7.0.0": "7.1.1",
       "body-parser@2.2.2": "2.4.0",
       "brace-expansion@2.1.1": "2.1.7",
       "browserslist@4.28.2": "4.29.5",
@@ -59,7 +59,7 @@
   "devDependencies": {
     "ajv": "8.20.0",
     "husky": "9.1.7",
-    "trackswap": "0.2.9",
+    "trackswap": "0.3.0",
     "typescript": "5.9.3",
     "yaml": "2.9.0"
   },

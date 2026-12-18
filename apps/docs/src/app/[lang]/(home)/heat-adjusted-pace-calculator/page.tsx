@@ -4,7 +4,9 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowRight, Download } from "lucide-react";
 import { getTranslations } from "next-intl/server";
+import { GradePaceLink } from "@/components/GradePaceLink";
 import { JsonLd } from "@/components/JsonLd";
+import { ToolIntroToggle } from "@/components/ToolIntroToggle";
 import { ToolFaqItem } from "@/components/ToolPageLayout";
 import { TrackedLink } from "@/components/TrackedLink";
 import { CalculatorPromo } from "@/components/calculators/app-promo";
@@ -185,6 +187,10 @@ export default async function HeatAdjustedPaceCalculatorPage({
     locale: "en",
     namespace: "heatAdjustedPaceCalculator.page",
   });
+  const tIntro = await getTranslations({
+    locale: "en",
+    namespace: "toolIntro",
+  });
 
   const siteUrl = getSiteUrl();
   const pageUrl = `${siteUrl}${HEAT_ADJUSTED_PACE_PATH}`;
@@ -258,7 +264,14 @@ export default async function HeatAdjustedPaceCalculatorPage({
               <span>{tPage("breadcrumb.current")}</span>
             </nav>
             <h1 className={styles.heroTitle}>{tPage("title")}</h1>
-            <p className={styles.heroSubtitle}>{tPage("subtitle")}</p>
+            <ToolIntroToggle
+              align="center"
+              className={styles.heroSubtitle}
+              expandLabel={tIntro("expand")}
+              collapseLabel={tIntro("collapse")}
+            >
+              {tPage("subtitle")}
+            </ToolIntroToggle>
           </header>
 
           <HeatAdjustedPaceClient />
@@ -486,6 +499,7 @@ export default async function HeatAdjustedPaceCalculatorPage({
               {tPage("related.title")}
             </h2>
             <div className={styles.relatedGrid}>
+              <GradePaceLink lang={lang} className={styles.relatedCard} />
               {HEAT_ADJUSTED_PACE_RELATED_HREFS.map(({ key, href }) => {
                 const label = tPage(`related.items.${key}`);
                 return (

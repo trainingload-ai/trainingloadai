@@ -398,7 +398,12 @@ export class PlanStartService {
       fail('A saved DRAFT plan is required; reassess the start');
     if (plan.workouts.length > 10000)
       fail('The plan exceeds the supported start candidate capacity');
-    return plan;
+    return schedule
+      ? {
+          ...plan,
+          workouts: plan.workouts.filter((w) => w.scheduledDate !== null),
+        }
+      : plan;
   }
 
   private fingerprint(plan: Source) {
@@ -1964,7 +1969,16 @@ export class PlanStartService {
         const readRange = proposal.calendarAdjustmentReadRange ?? (proposal.calendarMove
           ? calendarMoveReadRange(proposal.calendarMove, proposal.calendarMoveManuallyRevised ? range : undefined)
           : range);
-        const source = await this.storage.source(row.sourcePlanId, tx, readRange);
+        const rawSource = await this.storage.source(row.sourcePlanId, tx, readRange);
+        const source =
+          rawSource && proposal.mode === 'SCHEDULE'
+            ? {
+                ...rawSource,
+                workouts: rawSource.workouts.filter(
+                  (w) => w.scheduledDate !== null,
+                ),
+              }
+            : rawSource;
         const fingerprint = source && proposal.calendarAdjustmentReadRange
           ? await this.calendarAdjustmentFingerprint(source, proposal.calendarAdjustmentReadRange, proposal.presentation, tx)
           : source && this.fingerprint(source);
@@ -2221,7 +2235,7 @@ export class PlanStartService {
     return run(async (tx) => {
       await acquireHashtextAdvisoryXactLock(tx, userId);
 
-      const plan = await tx.plan.findFirst({
+      const plan = await this.storage.findPlan(tx, {
         where: { userId, status: 'ACTIVE' },
         select: {
           id: true,
@@ -2272,7 +2286,7 @@ export class PlanStartService {
             ),
           ];
           if (existingEditIds.length > 0) {
-            const targetRows = await tx.planWorkout.findMany({
+            const targetRows = await this.storage.findWorkouts(tx, {
               where: {
                 userId,
                 id: { in: existingEditIds },
@@ -2400,7 +2414,7 @@ export class PlanStartService {
           }
           const dateObj = new Date(`${edit.date}T00:00:00.000Z`);
           if (edit.nextType && blockingTypes.has(edit.nextType)) {
-            const conflictingWorkout = await tx.planWorkout.findFirst({
+            const conflictingWorkout = await this.storage.findWorkout(tx, {
               where: {
                 userId,
                 scheduledDate: dateObj,
@@ -3861,16 +3875,30 @@ export class PlanStartService {
               code: 'PLAN_QUALITY_INVALID',
               issues: quality.issues,
             });
-          const scheduled = display.map((w, i) => ({
-            id: String(i),
-            dayOffset: (w.weekIndex - 1) * 7 + w.dayIndex - 1,
-            sessionIndex: w.sessionIndex ?? 1,
-            status: candidate[i].sourceWorkoutId
-              ? byId.get(candidate[i].sourceWorkoutId!)!.status
-              : 'PLANNED',
-            sportType: w.sportType ?? 'UNKNOWN',
-            durationSeconds: w.summary?.durationSeconds ?? null,
-          }));
+          const scheduled = display.map((w, i) => {
+            const dayOffset = (w.weekIndex - 1) * 7 + w.dayIndex - 1;
+            const sourceRow = candidate[i].sourceWorkoutId
+              ? byId.get(candidate[i].sourceWorkoutId!)
+              : undefined;
+            const isChanged =
+              Boolean(candidate[i].candidateKey) ||
+              request.changes.some(
+                (c) => c.sourceWorkoutId === candidate[i].sourceWorkoutId,
+              );
+            return {
+              id: String(i),
+              dayOffset,
+              scheduledDate: schedule
+                ? isChanged
+                  ? addCalendarDays(startDate, dayOffset)
+                  : (sourceRow?.scheduledDate?.toISOString().slice(0, 10) ?? null)
+                : undefined,
+              sessionIndex: w.sessionIndex ?? 1,
+              status: sourceRow ? sourceRow.status : 'PLANNED',
+              sportType: w.sportType ?? 'UNKNOWN',
+              durationSeconds: w.summary?.durationSeconds ?? null,
+            };
+          });
           const changedWorkoutIds = scheduled
             .filter(
               (w, i) =>
@@ -3898,7 +3926,7 @@ export class PlanStartService {
             startDate,
             constraints: constraints ?? undefined,
             qualityContract: contract,
-            projectDates: true,
+            projectDates: !schedule,
             scheduleRuleMetadata: candidateMetadata,
           };
           const report = assessPlanSchedule(scheduleInput);
@@ -4537,7 +4565,13 @@ export class PlanStartService {
           calendarTimeZone: proposal.calendarTimeZone,
         },
       );
-    const readback = await this.storage.readback(source.id, tx, readRange);
+    const rawReadback = await this.storage.readback(source.id, tx, readRange);
+    const readback = schedule
+      ? {
+          ...rawReadback,
+          workouts: rawReadback.workouts.filter((w) => w.scheduledDate !== null),
+        }
+      : rawReadback;
     if (
       readback.status !== (schedule ? source.status : 'ACTIVE') ||
       (!schedule &&

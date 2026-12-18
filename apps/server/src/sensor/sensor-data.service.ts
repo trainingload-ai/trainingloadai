@@ -992,8 +992,8 @@ export class SensorDataService implements OnModuleDestroy {
   }> | null> {
     const info = await this.getActivityParquetInfo(activityId, 'length');
     if (!info) {
-      this.logger.warn(
-        `[getSensorLengthByActivityId] 活动 ${activityId} 未找到 Parquet 信息`,
+      this.logger.debug(
+        `[getSensorLengthByActivityId] No length Parquet metadata found for activity ${activityId}`,
       );
       return null;
     }
@@ -1066,8 +1066,8 @@ export class SensorDataService implements OnModuleDestroy {
     // 游泳图表没有连续 GPS 距离时，用每段 length 的时间/速度累积出距离轴。
     const info = await this.getActivityParquetInfo(activityId, 'length');
     if (!info) {
-      this.logger.warn(
-        `[getLengthSeriesAsDistance] 活动 ${activityId} 未找到 length Parquet 信息`,
+      this.logger.debug(
+        `[getLengthSeriesAsDistance] No length Parquet metadata found for activity ${activityId}`,
       );
       return [];
     }
@@ -1199,8 +1199,8 @@ export class SensorDataService implements OnModuleDestroy {
     }
     const info = await this.getActivityParquetInfo(activityId, 'record');
     if (!info) {
-      this.logger.warn(
-        `[getRecordSeriesMulti] 活动 ${activityId} 未找到 Parquet 信息`,
+      this.logger.debug(
+        `[getRecordSeriesMulti] No record Parquet metadata found for activity ${activityId}`,
       );
       return [];
     }

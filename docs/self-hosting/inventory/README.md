@@ -7,10 +7,10 @@
 
 | Inventory | Entries |
 | --- | ---: |
-| Environment variables | 276 |
-| External URL literals | 219 |
+| Environment variables | 277 |
+| External URL literals | 243 |
 | Filesystem write sites | 228 |
-| Runtime variables missing from configuration docs | 212 |
+| Runtime variables missing from configuration docs | 213 |
 
 ## Undocumented runtime variables
 
@@ -212,6 +212,7 @@
 - `THIRD_PARTY_WEBHOOK_WORKER_POLL_MS` — apps
 - `THIRD_PARTY_WEBHOOK_WORKER_STALE_AFTER_MS` — apps
 - `TRAININGLOAD_DESKTOP_BUILD` — apps
+- `TRUSTED_PROXY_CIDRS` — apps
 - `TZ` — apps
 - `USER_DATA_EXPORT_RETENTION_DAYS` — apps
 - `USER_DATA_EXPORT_WORKER_BATCH_SIZE` — apps

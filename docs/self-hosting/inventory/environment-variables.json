@@ -682,7 +682,7 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/ai.controller.ts",
-          "line": 934
+          "line": 935
         }
       ]
     },
@@ -977,7 +977,7 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/ai.service.ts",
-          "line": 2880
+          "line": 2960
         },
         {
           "file": "apps/server/src/api/ai/coach-turn-orchestrator.service.ts",
@@ -998,23 +998,23 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/ai.service.ts",
-          "line": 2364
+          "line": 2444
         },
         {
           "file": "apps/server/src/api/ai/ai.service.ts",
-          "line": 2424
+          "line": 2504
         },
         {
           "file": "apps/server/src/api/ai/ai.service.ts",
-          "line": 2511
+          "line": 2591
         },
         {
           "file": "apps/server/src/api/ai/ai.service.ts",
-          "line": 2710
+          "line": 2790
         },
         {
           "file": "apps/server/src/api/ai/ai.service.ts",
-          "line": 2864
+          "line": 2944
         },
         {
           "file": "apps/server/src/api/ai/coach-turn-orchestrator.service.ts",
@@ -1369,7 +1369,7 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/ai-plan-execution-advice.service.ts",
-          "line": 203
+          "line": 224
         }
       ]
     },
@@ -1525,7 +1525,7 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/ai-plan-execution-advice.service.ts",
-          "line": 204
+          "line": 225
         }
       ]
     },
@@ -3252,7 +3252,7 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/memory/ai-coach-memory-extraction.worker.ts",
-          "line": 119
+          "line": 222
         }
       ]
     },
@@ -3269,7 +3269,7 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/memory/ai-coach-memory-extraction.worker.ts",
-          "line": 31
+          "line": 35
         }
       ]
     },
@@ -3286,7 +3286,7 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/memory/ai-coach-memory-extraction.worker.ts",
-          "line": 450
+          "line": 587
         }
       ]
     },
@@ -3303,7 +3303,7 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/memory/ai-coach-memory-extraction.worker.ts",
-          "line": 88
+          "line": 134
         }
       ]
     },
@@ -3337,7 +3337,7 @@
       "references": [
         {
           "file": "apps/server/src/health-data/monthly-baseline/monthly-health-baseline.scheduler.ts",
-          "line": 148
+          "line": 149
         }
       ]
     },
@@ -3354,7 +3354,7 @@
       "references": [
         {
           "file": "apps/server/src/health-data/monthly-baseline/monthly-health-baseline.scheduler.ts",
-          "line": 139
+          "line": 140
         }
       ]
     },
@@ -3505,7 +3505,7 @@
       "references": [
         {
           "file": "apps/client/src/components/layout/MainAppShell.tsx",
-          "line": 299
+          "line": 304
         },
         {
           "file": "apps/client/src/lib/tiptap-utils.ts",
@@ -3628,7 +3628,7 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/age-grading-calculator/page.tsx",
-          "line": 45
+          "line": 46
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/ai-coach/[coach]/page.tsx",
@@ -3656,7 +3656,7 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/altitude-pace-calculator/page.tsx",
-          "line": 39
+          "line": 41
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/best-efforts/page.tsx",
@@ -3672,7 +3672,7 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/combine-gpx-files/page.tsx",
-          "line": 39
+          "line": 40
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/contact/page.tsx",
@@ -3684,7 +3684,7 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/converter-direction-page.tsx",
-          "line": 29
+          "line": 30
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/converter/page.tsx",
@@ -3693,6 +3693,10 @@
         {
           "file": "apps/docs/src/app/[lang]/(home)/converter/page.tsx",
           "line": 92
+        },
+        {
+          "file": "apps/docs/src/app/[lang]/(home)/cooper-test-calculator/page.tsx",
+          "line": 49
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/couch-to-5k-training-plan/page.tsx",
@@ -3756,7 +3760,7 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/fit-file-repair/page.tsx",
-          "line": 39
+          "line": 40
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/fit-file-viewer/page.tsx",
@@ -3783,20 +3787,24 @@
           "line": 226
         },
         {
+          "file": "apps/docs/src/app/[lang]/(home)/grade-adjusted-pace-calculator/page.tsx",
+          "line": 40
+        },
+        {
           "file": "apps/docs/src/app/[lang]/(home)/half-marathon-training-plan/page.tsx",
           "line": 10
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/heart-rate-zones-calculator/page.tsx",
-          "line": 97
+          "line": 99
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/heart-rate-zones-calculator/page.tsx",
-          "line": 152
+          "line": 154
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/heat-adjusted-pace-calculator/page.tsx",
-          "line": 40
+          "line": 42
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/ironman-70-3-training-plan/page.tsx",
@@ -3812,11 +3820,11 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/lactate-threshold-calculator/page.tsx",
-          "line": 131
+          "line": 126
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/lactate-threshold-calculator/page.tsx",
-          "line": 184
+          "line": 179
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/marathon-training-plan/page.tsx",
@@ -3835,36 +3843,40 @@
           "line": 14
         },
         {
-          "file": "apps/docs/src/app/[lang]/(home)/pace-charts/[distance]/[target]/page.tsx",
-          "line": 125
+          "file": "apps/docs/src/app/[lang]/(home)/pace-band-generator/page.tsx",
+          "line": 30
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/pace-charts/[distance]/[target]/page.tsx",
-          "line": 331
+          "line": 126
+        },
+        {
+          "file": "apps/docs/src/app/[lang]/(home)/pace-charts/[distance]/[target]/page.tsx",
+          "line": 332
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/pace-charts/[distance]/page.tsx",
-          "line": 53
+          "line": 54
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/pace-charts/[distance]/page.tsx",
-          "line": 110
+          "line": 111
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/pace-charts/page.tsx",
-          "line": 156
+          "line": 157
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/pace-charts/page.tsx",
-          "line": 194
+          "line": 199
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/page.tsx",
-          "line": 114
+          "line": 115
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/page.tsx",
-          "line": 164
+          "line": 166
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/plan/page.tsx",
@@ -3884,11 +3896,11 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/power-zones-calculator/page.tsx",
-          "line": 125
+          "line": 126
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/power-zones-calculator/page.tsx",
-          "line": 177
+          "line": 178
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/pricing/page.tsx",
@@ -3912,27 +3924,27 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/race-time-predictor/page.tsx",
-          "line": 44
+          "line": 41
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/race-time-predictor/page.tsx",
-          "line": 96
+          "line": 95
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/rpe-scale/page.tsx",
-          "line": 67
+          "line": 69
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/running-calorie-calculator/page.tsx",
-          "line": 57
+          "line": 58
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/running-pace-calculator/page.tsx",
-          "line": 38
+          "line": 42
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/running-pace-calculator/page.tsx",
-          "line": 90
+          "line": 95
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/running-times/1-mile/page.tsx",
@@ -3940,19 +3952,31 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/running-times/10k/page.tsx",
-          "line": 37
+          "line": 38
+        },
+        {
+          "file": "apps/docs/src/app/[lang]/(home)/running-times/3-mile/page.tsx",
+          "line": 42
+        },
+        {
+          "file": "apps/docs/src/app/[lang]/(home)/running-times/3k/page.tsx",
+          "line": 40
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/running-times/5k/page.tsx",
-          "line": 39
+          "line": 40
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/running-times/half-marathon/page.tsx",
-          "line": 39
+          "line": 40
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/running-times/marathon/page.tsx",
-          "line": 40
+          "line": 41
+        },
+        {
+          "file": "apps/docs/src/app/[lang]/(home)/stationary-bike-calorie-calculator/page.tsx",
+          "line": 62
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/steps-to-miles-calculator/page.tsx",
@@ -3967,6 +3991,10 @@
           "line": 14
         },
         {
+          "file": "apps/docs/src/app/[lang]/(home)/swimming-calorie-calculator/page.tsx",
+          "line": 39
+        },
+        {
           "file": "apps/docs/src/app/[lang]/(home)/terms-and-conditions/page.tsx",
           "line": 21
         },
@@ -3976,11 +4004,11 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/tools/page.tsx",
-          "line": 81
+          "line": 83
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/tools/page.tsx",
-          "line": 136
+          "line": 138
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/training-analysis/page.tsx",
@@ -4044,7 +4072,7 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/watts-per-kg-calculator/page.tsx",
-          "line": 52
+          "line": 53
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/workout-editor/page.tsx",
@@ -4056,27 +4084,27 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/zone-2-heart-rate-calculator/page.tsx",
-          "line": 126
+          "line": 127
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/zone-2-heart-rate-calculator/page.tsx",
-          "line": 175
+          "line": 176
         },
         {
           "file": "apps/docs/src/app/[lang]/blog/[...slug]/page.tsx",
-          "line": 37
+          "line": 43
         },
         {
           "file": "apps/docs/src/app/[lang]/blog/page.tsx",
-          "line": 49
+          "line": 50
         },
         {
           "file": "apps/docs/src/app/[lang]/docs/[[...slug]]/page.tsx",
-          "line": 36
+          "line": 38
         },
         {
           "file": "apps/docs/src/app/[lang]/layout.tsx",
-          "line": 45
+          "line": 46
         },
         {
           "file": "apps/docs/src/app/api/docs-markdown/[lang]/[[...slug]]/route.ts",
@@ -4125,6 +4153,10 @@
         {
           "file": "apps/docs/src/lib/product-release-metadata.ts",
           "line": 19
+        },
+        {
+          "file": "apps/docs/src/lib/rss.ts",
+          "line": 57
         },
         {
           "file": "apps/server/src/api/ai/core/coach-upstream.adapter.ts",
@@ -4207,7 +4239,7 @@
       "references": [
         {
           "file": "apps/docs/src/app/[lang]/layout.tsx",
-          "line": 111
+          "line": 113
         }
       ]
     },
@@ -4368,8 +4400,24 @@
           "line": 57
         },
         {
+          "file": "apps/client/src/lib/proxy-upstream.ts",
+          "line": 268
+        },
+        {
           "file": "apps/client/src/middleware.ts",
           "line": 93
+        },
+        {
+          "file": "apps/client/src/server/ai-coach-server.ts",
+          "line": 170
+        },
+        {
+          "file": "apps/client/src/server/calendar-server.ts",
+          "line": 278
+        },
+        {
+          "file": "apps/client/src/server/v2-home-server.ts",
+          "line": 201
         },
         {
           "file": "apps/docs/src/lib/telemetry-config.mjs",
@@ -4442,12 +4490,16 @@
           "line": 59
         },
         {
+          "file": "apps/client/src/server/public-demo-session-server.ts",
+          "line": 167
+        },
+        {
           "file": "apps/docs/next.config.mjs",
           "line": 37
         },
         {
           "file": "apps/docs/src/app/[lang]/layout.tsx",
-          "line": 108
+          "line": 110
         },
         {
           "file": "apps/docs/src/lib/posthog-client.ts",
@@ -4499,7 +4551,7 @@
         },
         {
           "file": "apps/server/src/health-data/monthly-baseline/monthly-health-baseline.scheduler.ts",
-          "line": 142
+          "line": 143
         },
         {
           "file": "apps/server/src/oauth/oauth-mobile-config.service.ts",
@@ -5312,7 +5364,7 @@
       "mode": "core-or-feature",
       "sensitive": false,
       "documented": true,
-      "exampleDefault": "trainingload-selfhost-client:1.4.0",
+      "exampleDefault": "trainingload-selfhost-client:1.4.3",
       "owners": [
         "compose.yml"
       ],
@@ -5538,7 +5590,7 @@
       "mode": "core-or-feature",
       "sensitive": false,
       "documented": true,
-      "exampleDefault": "trainingload-selfhost-migrate:1.4.0",
+      "exampleDefault": "trainingload-selfhost-migrate:1.4.3",
       "owners": [
         "compose.yml"
       ],
@@ -5605,6 +5657,14 @@
         {
           "file": "apps/server/src/config/config.ts",
           "line": 308
+        },
+        {
+          "file": "apps/server/src/guard/request-client-ip.ts",
+          "line": 162
+        },
+        {
+          "file": "apps/server/src/guard/request-client-ip.ts",
+          "line": 199
         },
         {
           "file": "apps/server/src/importing/fit-release-corpus.command.ts",
@@ -5722,7 +5782,7 @@
       "mode": "core-or-feature",
       "sensitive": false,
       "documented": true,
-      "exampleDefault": "trainingload-selfhost-server:1.4.0",
+      "exampleDefault": "trainingload-selfhost-server:1.4.3",
       "owners": [
         "compose.yml"
       ],
@@ -5843,7 +5903,7 @@
       "mode": "core-or-feature",
       "sensitive": false,
       "documented": true,
-      "exampleDefault": "1.4.0",
+      "exampleDefault": "1.4.3",
       "owners": [
         "compose.build.yml",
         "compose.yml"
@@ -6171,6 +6231,23 @@
         {
           "file": "apps/server/src/importing/fit-release-corpus.command.ts",
           "line": 454
+        }
+      ]
+    },
+    {
+      "name": "TRUSTED_PROXY_CIDRS",
+      "capability": "core-runtime",
+      "mode": "core-or-feature",
+      "sensitive": false,
+      "documented": false,
+      "exampleDefault": null,
+      "owners": [
+        "apps"
+      ],
+      "references": [
+        {
+          "file": "apps/server/src/guard/request-client-ip.ts",
+          "line": 166
         }
       ]
     },

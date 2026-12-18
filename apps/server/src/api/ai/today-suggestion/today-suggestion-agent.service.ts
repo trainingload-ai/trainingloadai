@@ -40,7 +40,7 @@ const TRAINING_BASIS_INSTRUCTIONS = [
 ].join('\n');
 
 const OUTPUT_LIMITS_INSTRUCTIONS = [
-  `Character limits: headline ${LIMITS.headline}; summary ${LIMITS.summary}; up to ${LIMITS.detailCount} details of ${LIMITS.detail} each; uncertainty ${LIMITS.uncertainty}; coachDecisionHandling reason ${LIMITS.decisionReason}. Over-length text is rejected rather than trimmed, so write to fit.`,
+  `Character limits: headline ${LIMITS.headline}; summary ${LIMITS.summary}; up to ${LIMITS.detailCount} details of ${LIMITS.detail} each; uncertainty ${LIMITS.uncertainty}; coachDecisionHandling reason ${LIMITS.decisionReason}. Aim for 350-550 characters in summary (hard max ${LIMITS.summary}) so verbose languages stay comfortably under the limit. Over-length text is rejected rather than trimmed, so write to fit.`,
   'If the result is rejected, change only what the correction names, keep the rest of the draft and submit again.',
 ].join('\n');
 

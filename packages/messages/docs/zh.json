@@ -2807,7 +2807,18 @@
         "empty": "填入记录，生成你的阈值成绩单。",
         "also": "换算",
         "switchZones": "切换区间",
-        "evidence": "计算方法与依据"
+        "evidence": "计算方法与依据",
+        "lt2Kpi": "LT2 · 无氧阈值",
+        "lthrKpi": "LTHR · 阈值心率",
+        "lt1Kpi": "LT1 · Zone 2 上限",
+        "lthrEmpty": "填入 LTHR 显示心率",
+        "lt2PaceEmpty": "填入配速（选填）",
+        "z2Ceiling": "Z2 上限 {value} bpm",
+        "copyZones": "复制区间表",
+        "zonesCopied": "已复制区间表",
+        "copyFailed": "复制失败",
+        "copyLinkLabel": "复制分享链接",
+        "zonesTableCaption": "乳酸阈值训练区间表"
       },
       "source": {
         "label": "数据来源",
@@ -2840,7 +2851,58 @@
           "PACE": "请检查起止时间；该片段需要有效且连续递增的距离数据。",
           "HEART_RATE": "片段至少需要 20 分钟，且心率覆盖至少 95%。超过 10 秒的记录间隔不补值。",
           "POWER": "片段至少需要 20 分钟，且功率覆盖至少 95%。超过 10 秒的记录间隔不补值。"
+        },
+        "autoDetected": "已自动识别最佳阈值区间（{start}–{end} 分钟），如需可在下方微调范围。"
+      },
+      "optionalLthr": {
+        "label": "LTHR 阈值心率（选填）",
+        "placeholder": "例：172"
+      },
+      "optionalPace": {
+        "labelKm": "LT2 配速（选填）",
+        "labelMi": "LT2 配速（选填）",
+        "placeholderKm": "例：4:22",
+        "placeholderMi": "例：7:02"
+      },
+      "zoneTable": {
+        "modelLabel": "区间模型",
+        "models": {
+          "fiveZone": "5 区间（Garmin / Friel）",
+          "threeZone": "3 区间极化（LT1 / LT2）"
+        },
+        "headers": {
+          "zone": "区间",
+          "heartRate": "心率 (%LTHR)",
+          "pace": "配速",
+          "power": "功率 (%FTP)",
+          "purpose": "训练用途"
+        },
+        "names": {
+          "recovery": "动态恢复",
+          "aerobic": "有氧耐力 (LT1)",
+          "tempo": "节奏耐力",
+          "threshold": "乳酸阈值 (LT2)",
+          "vo2max": "最大摄氧 VO₂max",
+          "lowIntensity": "低强度有氧 (≤ LT1)",
+          "moderate": "节奏／阈值间 (LT1–LT2)",
+          "highIntensity": "高强度间歇 (≥ LT2)"
+        },
+        "purposes": {
+          "recovery": "热身放松与主动恢复",
+          "aerobic": "有氧基础、脂肪代谢与 Zone 2 耐力",
+          "tempo": "有氧续航与马拉松稳定节奏",
+          "threshold": "提升乳酸清除、阈值跑与巡航间歇",
+          "vo2max": "最大有氧输出与高强度间歇",
+          "lowIntensity": "约 80% 训练量：LT1 以下的轻松有氧打底",
+          "moderate": "LT1 与 LT2 之间的马拉松及稳定节奏课表",
+          "highIntensity": "约 20% 训练量：LT2 以上的阈值与 VO₂max 间歇"
         }
+      },
+      "relay": {
+        "label": "下一步工具",
+        "zone2": "查看精准 Zone 2 心率",
+        "lactateCurve": "绘制血乳酸曲线",
+        "racePredictor": "预测完赛时间"
       }
     }
   },
@@ -12920,7 +12982,8 @@
         "reset": "重置",
         "exportJson": "导出 JSON",
         "exportCsv": "导出该分组 CSV",
-        "loadMore": "再显示 100 条"
+        "loadMore": "再显示 100 条",
+        "trySample": "体验示例 FIT"
       },
       "errors": {
         "noFile": "请先选择一个 FIT 文件。",
@@ -12931,12 +12994,12 @@
         "worker": "当前浏览器无法启动本地文件读取功能，请尝试最新版 Chrome、Safari、Edge 或 Firefox。"
       },
       "privacy": {
-        "title": "完全本地运行，不上传，不联网",
-        "body": "FIT 文件只在你的设备上读取和解析。位置、健康数据、消息内容和设备标识都不会离开你的设备。"
+        "title": "100% 本地解析，文件永不上传",
+        "body": "你的 .fit 文件完全在当前浏览器内读取与解码。运动轨迹、健康指标、消息记录与设备标识均不会离开你的设备。"
       },
       "limitations": {
-        "title": "本地生成可视化，不加载在线底图",
-        "body": "3D 路线和 Record 图表均在当前设备生成。路线使用无地理原点的本地坐标，不请求第三方地图瓦片。"
+        "title": "本地渲染 3D 地形、图表与分享海报",
+        "body": "3D 地形、遥测图表与海报均在浏览器本地渲染；公开高程瓦片仅按粗粒度区域按需加载，离线自动回退本地网格。"
       },
       "empty": {
         "title": "拖入 .fit 文件开始查看",
@@ -13112,30 +13175,60 @@
       }
     }
   },
+  "paceReferenceTables": {
+    "predictorLink": "马拉松配速计算器与时速对照表",
+    "client": {
+      "targets": "全马・半马常见目标成绩配速表（破3 / 破330 / 破4 / 半马破2）",
+      "paces": "每公里配速 ⇄ 跑步机时速（km/h）与 5K / 10K / 半马 / 全马完赛对照表",
+      "targetNote": "选择目标时间，查看每公里分段。全马按 42.195 公里、半马按 21.0975 公里计算，仅在显示时四舍五入到秒。要跑进目标时间，平均配速还需稍快一些。",
+      "paceNote": "跑步机时速 10 km/h 对应 6:00/km，12 km/h 对应 5:00/km。选择配速，查看当前距离的分段时间。",
+      "target": "目标时间",
+      "pace": "每公里配速",
+      "speed": "时速（km/h）",
+      "five": "5 公里",
+      "ten": "10 公里",
+      "half": "半马（21.1 公里）",
+      "full": "全马（42.2 公里）",
+      "thirty": "30 公里",
+      "forty": "40 公里",
+      "marathonTime": "全马 {time}",
+      "halfTime": "半马 {time}",
+      "paceValue": "{pace}/km",
+      "useRow": "按 {value} 计算分段",
+      "speedValue": "时速 {speed} km/h",
+      "missing": "—",
+      "timeInput": "目标时间（时:分:秒）",
+      "invalidTime": "请输入时:分:秒或分:秒，配速须在每公里 1:30 至 20:00 之间。",
+      "invalidSpeed": "请输入 3 至 40 km/h。",
+      "gps": "GPS 误差预留时间",
+      "seconds": "{seconds} 秒",
+      "bufferNote": "从目标时间扣除所选秒数，再计算每公里分段。"
+    }
+  },
   "runningPaceCalculator": {
     "metadata": {
-      "title": "跑步配速计算器（免费）公里英里换算、负配速与手环打印",
-      "description": "免费跑步配速计算器，输入距离、用时或配速即可即时互算。支持公里与英里换算、负配速分段表，并可一键下载打印比赛专用配速手环，无需注册直接使用，适合各距离备赛。",
+      "title": "跑步配速计算器｜配速换算、马拉松全马/半马配速表与时速对照",
+      "description": "免费跑步配速计算器与配速换算工具，输入距离、用时或跑步机时速(km/h)秒算每公里配速。附全马破3(4:16/km)、破4(5:41/km)、半马破2与常用配速对照表。",
       "keywords": [
         "跑步配速计算器",
-        "配速计算器",
-        "跑步配速表",
-        "马拉松配速计算器",
+        "配速换算",
+        "马拉松配速表",
+        "全马配速表",
         "半马配速表",
-        "5公里配速表",
-        "10公里配速表",
-        "公里英里配速换算",
-        "配速速度换算"
+        "跑步机时速对照",
+        "每公里配速",
+        "全马破4",
+        "半马破2"
       ],
       "openGraph": {
-        "title": "跑步配速计算器（免费）公里英里换算、负配速与手环打印",
-        "description": "免费跑步配速计算器，输入距离、用时或配速即可即时互算。支持公里与英里换算、负配速分段表，并可一键下载打印比赛专用配速手环，无需注册直接使用，适合各距离备赛。"
+        "title": "跑步配速计算器｜配速换算、马拉松全马/半马配速表与时速对照",
+        "description": "免费跑步配速计算器与配速换算工具，输入距离、用时或跑步机时速(km/h)秒算每公里配速。附全马破3(4:16/km)、破4(5:41/km)、半马破2与常用配速对照表。"
       }
     },
     "jsonLd": {
       "name": "跑步配速计算器",
       "applicationCategory": "HealthApplication",
-      "description": "免费跑步配速计算器，输入距离、用时或配速即可即时互算。支持公里与英里换算、负配速分段表，并可一键下载打印比赛专用配速手环，无需注册直接使用，适合各距离备赛。",
+      "description": "免费跑步配速计算器与配速换算工具，输入距离、用时或跑步机时速(km/h)秒算每公里配速。附全马破3(4:16/km)、破4(5:41/km)、半马破2与常用配速对照表。",
       "breadcrumb": {
         "home": "首页",
         "tools": "工具"
@@ -13151,8 +13244,8 @@
       ]
     },
     "page": {
-      "title": "跑步配速计算器",
-      "subtitle": "在左侧选择目标配速（支持 min/km 与 min/mile），右侧即时查看从 1 公里到全马的完赛时间对照表，并可生成负配速分段与可打印配速手环。",
+      "title": "跑步配速计算器：配速换算、马拉松配速表与时速对照",
+      "subtitle": "输入距离、目标完赛时间或跑步机时速（km/h），即时换算每公里配速、分段过线时间与马拉松全马/半马目标配速表。",
       "howTo": {
         "title": "如何使用跑步配速计算器",
         "steps": {
@@ -13594,6 +13687,7 @@
       "presets": {
         "5k": "5 公里",
         "10k": "10 公里",
+        "15k": "15 公里",
         "half": "半马",
         "marathon": "全马",
         "custom": "自定义"
@@ -13628,13 +13722,23 @@
           "positiveSummary": "正配速 (+{percent}%)：前快后慢，总完赛时间保持不变。",
           "presetNegative": "-2% 负配速",
           "presetEven": "0% 匀速",
-          "presetPositive": "+2% 正配速"
+          "presetPositive": "+2% 正配速",
+          "presetMildNegative": "温和负劈 (-1.5%)",
+          "presetStrongNegative": "强负劈 (-3%)"
         },
         "band": {
           "title": "比赛配速手环",
           "downloadPng": "下载配速手环 PNG",
           "printBand": "打印可裁剪腕带",
-          "cutLine": "沿虚线裁剪佩戴"
+          "cutLine": "沿虚线裁剪佩戴",
+          "customize": "定制防水配速手环"
+        },
+        "pace": "本段配速",
+        "step": {
+          "label": "分段间距",
+          "km1": "每 1 公里",
+          "km5": "每 5 公里",
+          "mi1": "每 1 英里"
         }
       },
       "example": {
@@ -13654,7 +13758,16 @@
         "shareCopied": "链接已复制",
         "predict": "预测完赛时间",
         "shareError": "请从浏览器地址栏复制链接。",
-        "vdot": "换算 VDOT 训练配速"
+        "vdot": "换算 VDOT 训练配速",
+        "eyebrowPace": "目标配速",
+        "eyebrowTime": "预估完赛时间",
+        "eyebrowDistance": "预估距离",
+        "copySplits": "复制分段表",
+        "splitsCopied": "分段表已复制",
+        "copyError": "无法复制到剪贴板。",
+        "printSplits": "打印分段表",
+        "copyLink": "复制分享链接",
+        "equivalentsHeading": "按当前配速推算各距离完赛时间"
       },
       "invalid": "请检查距离、配速和用时。秒可以带小数，并且必须小于 60。",
       "unusable": "这组数值超出了支持范围。请检查距离、用时和配速。",
@@ -13675,7 +13788,16 @@
         "slower": "慢 {seconds} 秒",
         "scrollHint": "左右滑动，比较全部五档配速。",
         "tabMatrix": "多配速完赛时间表",
-        "tabSplits": "负配速分段与手环"
+        "tabSplits": "负配速分段与手环",
+        "tabsLabel": "结果视图切换"
+      },
+      "presetsShort": {
+        "5k": "5K",
+        "10k": "10K",
+        "15k": "15K",
+        "half": "半马 (21.1K)",
+        "marathon": "全马 (42.2K)",
+        "custom": "自定义"
       }
     }
   },
@@ -14967,7 +15089,90 @@
           "file": "这段记录反映的是训练中实际跑出的表现。如果当时没有全力跑，计算器不会估算你还能快多少。",
           "learn": "看看预测结果该怎么用"
         }
-      }
+      },
+      "tabs": {
+        "manual": "输入成绩",
+        "file": "上传活动文件",
+        "fileExt": "(.fit/.gpx/.tcx)"
+      },
+      "quickPresets": {
+        "label": "热门预设",
+        "half_145": "半马 1:45 → 全马",
+        "tenk_50": "10K · 50:00",
+        "fivek_22": "5K · 22:00"
+      },
+      "inlinePace": {
+        "label": "平均配速",
+        "editAction": "按配速输入",
+        "doneAction": "完成",
+        "editHint": "输入平均配速即可自动换算完赛时间"
+      },
+      "endurance": {
+        "label": "周跑量校准",
+        "tiers": {
+          "light": {
+            "title": "低跑量",
+            "volumeKm": "<30 公里/周",
+            "volumeMi": "<20 英里/周",
+            "note": "周跑量偏低时，全马后半程掉速更明显，长距离完赛时间预测会更保守。"
+          },
+          "standard": {
+            "title": "常规跑量",
+            "volumeKm": "40–60 公里/周",
+            "volumeMi": "25–37 英里/周",
+            "note": "均衡耐力曲线，贴合每周 40–60 公里备赛跑者的半马换算全马表现。"
+          },
+          "high": {
+            "title": "高跑量",
+            "volumeKm": "70+ 公里/周",
+            "volumeMi": "45+ 英里/周",
+            "note": "有氧耐力储备充足，长距离维持配速能力更强，更接近理想 VDOT 换算。"
+          }
+        },
+        "why": "半马换算全马不只看短距离速度，更取决于每周耐力跑量积累。"
+      },
+      "range": {
+        "label": "现实预测区间",
+        "ideal": "理想",
+        "expected": "预期",
+        "conservative": "保守"
+      },
+      "trainingPaces": {
+        "title": "训练配速速览",
+        "toggle": "4 档区间",
+        "zones": {
+          "E": {
+            "code": "E",
+            "name": "轻松跑",
+            "hint": "有氧基础与恢复"
+          },
+          "M": {
+            "code": "M",
+            "name": "马拉松配速",
+            "hint": "目标全马比赛节奏"
+          },
+          "T": {
+            "code": "T",
+            "name": "阈值配速",
+            "hint": "舒适偏强的巡航配速"
+          },
+          "I": {
+            "code": "I",
+            "name": "间歇配速",
+            "hint": "提升最大摄氧量 (VO2max)"
+          }
+        }
+      },
+      "actions": {
+        "paceBand": "生成配速手环",
+        "paceBandRow": "配速手环",
+        "paceBandRowAria": "生成{race}配速手环",
+        "copyPredictions": "复制预测成绩",
+        "copiedPredictions": "已复制成绩",
+        "copyShareLink": "复制分享链接"
+      },
+      "customTargetToggle": "添加自定义目标距离",
+      "fileAdjustToggle": "微调活动区间"
     }
   },
   "endurancePlanHubs": {
@@ -16760,5 +16965,192 @@
     "health": "{count} 条健康记录",
     "network": "无法连接文件处理服务，请稍后重试。",
     "failed": "无法读取文件（{status}）。"
+  },
+  "routeTerrainStudio": {
+    "unavailable": "需要 GPS 轨迹坐标才能渲染 3D 地形路线工作室。",
+    "themes": {
+      "animeCel": "深蓝山影",
+      "mangaInk": "黑白墨线"
+    },
+    "metrics": {
+      "route": "经典路线",
+      "pace": "配速",
+      "heartRate": "心率",
+      "power": "功率",
+      "grade": "坡度"
+    },
+    "controls": {
+      "themeLabel": "视觉风格",
+      "viewModeLabel": "切换 2D / 3D 视角",
+      "view3d": "3D 斜视",
+      "view2d": "2D 俯视",
+      "colorByLabel": "路线着色",
+      "reliefLabel": "垂直起伏",
+      "resetView": "重置视角",
+      "exportPoster": "制作海报"
+    },
+    "sidebar": {
+      "movingTime": "运动时间",
+      "highPoint": "最高海拔",
+      "climbsTitle": "主要爬坡",
+      "steepest": "最陡",
+      "privacyHint": "拖拽旋转地形，滑动下方海拔剖面沿路线联动定位。文件全程留在本地浏览器处理。"
+    },
+    "canvas": {
+      "interactiveLabel": "交互式 3D 地形路线视图。拖拽旋转，滚轮缩放，右键平移。",
+      "webglUnavailable": "当前浏览器环境不可用 WebGL，请启用硬件加速后查看 3D 地形。",
+      "terrainLoading": "加载 DEM",
+      "terrainDemBadge": "Terrarium 地形",
+      "terrainFallbackBadge": "本地网格",
+      "exaggerationBadge": "起伏 ×{scale}"
+    },
+    "legend": {
+      "slow": "慢",
+      "fast": "快",
+      "low": "低",
+      "high": "高",
+      "downhill": "下坡",
+      "steep": "爬坡",
+      "uniform": "均匀",
+      "unavailable": "暂无指标数据"
+    },
+    "markers": {
+      "startFinish": "起终点",
+      "summit": "最高点"
+    },
+    "profile": {
+      "title": "海拔剖面",
+      "sliderAriaLabel": "沿海拔剖面拖动查看路线位置",
+      "overlayLabel": "叠加指标",
+      "overlayNone": "关",
+      "overlayHeartRate": "心率",
+      "overlayPace": "配速",
+      "readoutGrade": "坡度"
+    },
+    "poster": {
+      "modalTitle": "导出路线海报",
+      "closeLabel": "关闭海报导出窗口",
+      "themeLabel": "海报风格",
+      "aspectLabel": "画面比例",
+      "aspect16x9": "横屏分享",
+      "aspect4x5": "竖版图文",
+      "aspect9x16": "快拍竖屏",
+      "privacyTrimLabel": "隐私裁剪",
+      "privacyTrimValue": "首尾各隐藏 {meters} 米",
+      "privacyTrimHint": "自动隐藏起终点附近轨迹，不修改原始活动文件。",
+      "titleLabel": "海报标题",
+      "titlePlaceholder": "山地越野环线",
+      "subtitleLabel": "副标题",
+      "subtitlePlaceholder": "运动类型 · 地点或日期",
+      "statsLabel": "核心数据",
+      "statsLimitHint": "最多 4 项",
+      "statDistance": "距离",
+      "statAscent": "累计爬升",
+      "statAvgPace": "平均配速",
+      "statAvgHeartRate": "平均心率",
+      "statAvgPower": "平均功率",
+      "eyebrow": "TRAININGLOAD.AI",
+      "elevationScale": "垂直起伏 ×{scale}",
+      "footerText": "本地离线渲染 · trainingload.ai",
+      "downloadButton": "下载高清 PNG ({width}×{height})",
+      "downloadingButton": "正在渲染高清 PNG…",
+      "previewAlt": "路线海报实时预览"
+    }
+  },
+  "gpxToFit": {
+    "timelessNoticeTitle": "检测到无时间戳的路线 GPX",
+    "timelessNoticeBody": "该路线 GPX 中未包含时间戳——我们将根据距离与坡度自动估算合理的配速与单调递增时间轴，确保运动手表和查看器可正常导入 FIT 文件。",
+    "paceLabel": "目标平路配速",
+    "paceHint": "可选。用于估算合理的上坡与下坡分段用时（2:30–20:00 /km）。",
+    "paceUnitLabel": "配速单位",
+    "unitKm": "/km",
+    "unitMi": "/mi",
+    "presetsLabel": "快捷配速预设",
+    "estimatedDuration": "预计用时 {duration}",
+    "routePoints": "{points} 个轨迹点",
+    "invalidPace": "请输入 {min} 至 {max} 之间的 M:SS 格式配速。",
+    "recognizedLocal": "已识别 GPX"
+  },
+  "toolIntro": {
+    "expand": "展开全文",
+    "collapse": "收起"
+  },
+  "tcxToFit": {
+    "ecosystemHint": "Garmin · Strava · Polar · Coros · Zepp",
+    "trySample": "体验示例 TCX",
+    "convertingFile": "正在转换为 FIT 2.0…",
+    "readyTitle": "FIT 文件已就绪",
+    "readySubtitle": "{filename} · {size}",
+    "cleanedNotice": "已自动清理 {count} 条异常记录点。",
+    "syntheticNotice": "已按平路配速 {pace} /km 自动合成坡度时间轴。",
+    "kpi": {
+      "sport": "运动类型",
+      "distance": "总距离",
+      "duration": "总耗时",
+      "ascent": "总爬升"
+    },
+    "sports": {
+      "running": "跑步",
+      "trail_running": "越野跑",
+      "cycling": "骑行",
+      "swimming": "游泳",
+      "walking": "健走",
+      "hiking": "徒步",
+      "other": "运动活动"
+    },
+    "chipsLabel": "已保留的数据通道",
+    "chips": {
+      "gps": "GPS {points} 点",
+      "heartRate": "心率",
+      "cadence": "步频 / 踏频",
+      "power": "功率",
+      "laps": "{count} 个分圈"
+    },
+    "actions": {
+      "downloadFit": "下载 .fit 文件",
+      "preview3d": "在 3D FIT 查看器中预览",
+      "openingViewer": "正在打开 3D 查看器…",
+      "convertAnother": "再转一个文件",
+      "adjustPace": "调整目标配速"
+    },
+    "wrongFormat": {
+      "gpxTitle": "检测到这是 GPX 文件，而非 TCX",
+      "gpxBody": "使用 GPX 转 FIT 工具即可直接转为标准 Garmin FIT 文件，支持坡度配速补齐。",
+      "gpxAction": "立即使用 GPX 转 FIT",
+      "fitTitle": "这已经是 Garmin FIT 文件",
+      "fitBody": "无需转换，直接在 3D FIT 查看器中打开即可查看路线地形、分圈与数据曲线。",
+      "fitAction": "在 3D FIT 查看器中打开"
+    },
+    "errors": {
+      "tooLarge": "文件超过 16 MB 上限，请选择更小的 .tcx 活动文件。",
+      "emptyOrInvalid": "未能从该文件中读取到有效轨迹点，请确认是 Garmin、Strava、Polar、Coros 或 Zepp 导出的 .tcx 文件。",
+      "convertFailed": "无法从该 TCX 生成 FIT 文件，请更换文件重试或联系支持。"
+    },
+    "timeless": {
+      "timelessNoticeTitle": "检测到缺少有效时间戳的 TCX 文件",
+      "timelessNoticeBody": "未找到完整有序的时间戳，我们将结合坡度与目标平路配速自动合成平滑时间轴，确保手表与查看器正常识别 FIT 文件。",
+      "paceLabel": "目标平路配速",
+      "paceHint": "可选。用于按上下坡度估算合理分段耗时（2:30–20:00 /km）。",
+      "paceUnitLabel": "配速单位",
+      "unitKm": "/km",
+      "unitMi": "/mi",
+      "presetsLabel": "常用配速预设",
+      "estimatedDuration": "预估耗时 {duration}",
+      "invalidPace": "请输入 {min} 至 {max} 之间的 M:SS 格式配速。"
+    },
+    "promo": {
+      "text": "想基于这次训练查看训练负荷、体能趋势与 AI 教练分析？",
+      "cta": "导入 Trainingload.ai"
+    },
+    "trust": {
+      "privacy": {
+        "title": "100% 浏览器本地转换，文件绝不上传",
+        "body": "您的 .tcx 文件全程在当前浏览器内解析并生成 Garmin FIT 2.0，GPS 轨迹、心率、功率与分圈数据绝不离开本机。"
+      },
+      "fidelity": {
+        "title": "完整保留传感器数据，一键直通 3D 预览",
+        "body": "完整保留 GPS、海拔、心率、步频、功率与分圈，自动修复常见导出异常，并可直接送入 3D FIT 查看器预览。"
+      }
+    }
   }
 }

@@ -282,6 +282,13 @@ export default async function Vo2MaxCalculatorPage({
     locale: lang,
     namespace: "vo2MaxCalculator.jsonLd",
   });
+  const tCooper =
+    lang === "en"
+      ? await getTranslations({
+          locale: "en",
+          namespace: "cooperTestCalculator.reciprocal",
+        })
+      : null;
 
   const faqItems = readFaq(tLd.raw("faq"));
   const differenceFaq = normalizeFaqItems(
@@ -815,6 +822,13 @@ export default async function Vo2MaxCalculatorPage({
               {tPage("relatedTools.title")}
             </h2>
             <div className={styles.related}>
+              {tCooper ? (
+                <Link href="/cooper-test-calculator">
+                  <span>{tCooper("title")}</span>
+                  <p>{tCooper("description")}</p>
+                  <ArrowRight size={18} aria-hidden />
+                </Link>
+              ) : null}
               {(
                 [
                   ["vdot", "/vdot-calculator"],

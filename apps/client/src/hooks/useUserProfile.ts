@@ -14,8 +14,8 @@ import {
 import { toast } from "sonner";
 import { useTranslations } from "next-intl";
 import { SportType } from "@/api/activities";
-import { queryKeys, USER_ZONES_QUERY_KEY } from "@/lib/query-keys";
-import { invalidateActivityDerivedCaches } from "@/lib/query-invalidation";
+import { queryKeys } from "@/lib/query-keys";
+import { invalidateActivityDerivedCaches, invalidateProfileAndZones } from "@/lib/query-invalidation";
 import { ensureUserTimezoneInitialized } from "@/lib/initialize-user-timezone";
 
 /**
@@ -66,16 +66,12 @@ export function useUpdateUserProfile() {
 
   return useMutation({
     mutationFn: async (profile: Partial<UserProfile>) => {
-      return await updateUserProfile(profile);
+      const saved = await updateUserProfile(profile);
+      if (!saved || typeof saved !== "object") throw new Error(t("updateError"));
+      return saved;
     },
     onSuccess: (_data, variables) => {
-      queryClient.invalidateQueries({ queryKey: queryKeys.root.userProfile });
-      queryClient.invalidateQueries({ queryKey: USER_ZONES_QUERY_KEY });
-      queryClient.invalidateQueries({ queryKey: queryKeys.pace.zonesRoot() });
-      queryClient.invalidateQueries({
-        queryKey: queryKeys.heartRate.zonesRoot(),
-      });
-      queryClient.invalidateQueries({ queryKey: queryKeys.power.zonesRoot() });
+      void invalidateProfileAndZones(queryClient);
       if (variables.loadSources !== undefined) {
         void invalidateActivityDerivedCaches(queryClient);
         void queryClient.invalidateQueries({

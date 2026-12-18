@@ -20,6 +20,13 @@ import {
 } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
   AGE_GRADING_DISTANCE_IDS,
   AGE_GRADING_MAX_AGE,
   AGE_GRADING_MIN_AGE,
@@ -370,24 +377,30 @@ export function AgeGradingCalculatorClient() {
           <FieldDescription id={distanceHintId}>
             {t("fields.distance.hint")}
           </FieldDescription>
-          <select
-            id={distanceId}
-            className={styles.selectControl}
+          <Select
             value={input.distanceId}
-            aria-describedby={distanceHintId}
-            onChange={(event) => {
-              const next = event.target.value;
+            onValueChange={(next) => {
+              if (!next || next === input.distanceId) return;
               if (isAgeGradingDistanceId(next)) {
                 updateRunner(slot, { distanceId: next }, `${slot}_distance`);
               }
             }}
           >
-            {AGE_GRADING_DISTANCE_IDS.map((dist: AgeGradingDistanceId) => (
-              <option key={dist} value={dist}>
-                {t(`distances.${dist}`)}
-              </option>
-            ))}
-          </select>
+            <SelectTrigger
+              id={distanceId}
+              className="w-full"
+              aria-describedby={distanceHintId}
+            >
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {AGE_GRADING_DISTANCE_IDS.map((dist: AgeGradingDistanceId) => (
+                <SelectItem key={dist} value={dist} data-value={dist}>
+                  {t(`distances.${dist}`)}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
         </Field>
 
         <Field>

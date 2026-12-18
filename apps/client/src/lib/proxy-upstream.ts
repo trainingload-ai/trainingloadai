@@ -5,6 +5,13 @@ import {
   gzip,
 } from "node:zlib";
 import { NextRequest, NextResponse } from "next/server";
+import { isPublicDemoRequestHeaders } from "@/public-demo/public-demo-runtime";
+import {
+  buildPublicDemoSetCookieHeader,
+  invalidateCoalescedPublicDemoSession,
+  mintPublicDemoSessionServer,
+  replacePublicDemoCookieHeader,
+} from "@/server/public-demo-session-server";
 import { getServerApiBaseUrl } from "./server-api-base-url";
 import {
   buildBffProxyHeaders,
@@ -183,6 +190,51 @@ async function readBufferedRequestBody(
   return body;
 }
 
+function isAbortLikeError(
+  error: unknown,
+  options: { allowConnAborted: boolean },
+): boolean {
+  if (!error || typeof error !== "object") return false;
+  const candidate = error as {
+    name?: unknown;
+    code?: unknown;
+    message?: unknown;
+    cause?: unknown;
+  };
+  const name = typeof candidate.name === "string" ? candidate.name : "";
+  const code = typeof candidate.code === "string" ? candidate.code : "";
+  const message =
+    typeof candidate.message === "string" ? candidate.message : "";
+  if (
+    name === "ResponseAborted" ||
+    code === "UND_ERR_ABORTED" ||
+    /\bResponseAborted\b/i.test(message)
+  ) {
+    return true;
+  }
+  if (
+    options.allowConnAborted &&
+    (name === "AbortError" || code === "ECONNABORTED")
+  ) {
+    return true;
+  }
+  if (candidate.cause && candidate.cause !== error) {
+    return isAbortLikeError(candidate.cause, options);
+  }
+  return false;
+}
+
+function isClientAbortError(
+  request: NextRequest,
+  error: unknown,
+  readingClientBody: boolean,
+): boolean {
+  return (
+    request.signal.aborted ||
+    isAbortLikeError(error, { allowConnAborted: readingClientBody })
+  );
+}
+
 /** Stream uploads/SSE and propagate disconnects without buffering request data. */
 export async function proxyUpstream(request: NextRequest, segments: string[]) {
   const url = new URL(
@@ -198,33 +250,63 @@ export async function proxyUpstream(request: NextRequest, segments: string[]) {
     redirect: "manual",
     signal: request.signal,
   };
-  if (method !== "GET" && method !== "HEAD" && request.body) {
-    if (shouldBufferRequestBody(request.headers.get("content-type"))) {
-      try {
+  let upstream: Response | null = null;
+  let readingClientBody = false;
+
+  try {
+    if (method !== "GET" && method !== "HEAD" && request.body) {
+      if (shouldBufferRequestBody(request.headers.get("content-type"))) {
+        readingClientBody = true;
         options.body = await readBufferedRequestBody(request);
-      } catch (error) {
-        if (
-          error instanceof RangeError &&
-          error.message === "BUFFERED_REQUEST_BODY_TOO_LARGE"
-        ) {
-          return NextResponse.json(
-            {
-              error_code: "REQUEST_BODY_TOO_LARGE",
-              message: "Request body is too large",
-            },
-            { status: 413 },
+        readingClientBody = false;
+      } else {
+        options.body = request.body;
+        options.duplex = "half";
+      }
+    }
+    const canRetryAfterDemoRenewal =
+      !process.env.NEXT_PUBLIC_SELF_HOST_MODE &&
+      segments[0] !== "demo" &&
+      segments[0] !== "auth" &&
+      (method === "GET" || method === "HEAD") &&
+      isPublicDemoRequestHeaders(request.headers);
+
+    upstream = await fetch(url, options);
+    let renewedDemoSetCookie: string | null = null;
+
+    if (upstream.status === 401 && canRetryAfterDemoRenewal) {
+      const renewal = await mintPublicDemoSessionServer(request.headers, {
+        allowCooldownSkip: true,
+      });
+      if (renewal.ok) {
+        await upstream.body?.cancel().catch(() => undefined);
+        const retryHeaders = new Headers(options.headers);
+        retryHeaders.set(
+          "cookie",
+          replacePublicDemoCookieHeader(
+            retryHeaders.get("cookie"),
+            renewal.session.token,
+          ),
+        );
+        upstream = await fetch(url, {
+          ...options,
+          headers: retryHeaders,
+        });
+        if (upstream.status === 401) {
+          invalidateCoalescedPublicDemoSession(request.headers);
+        } else {
+          renewedDemoSetCookie = buildPublicDemoSetCookieHeader(
+            renewal.session.token,
+            renewal.session.expiresAt,
           );
         }
-        throw error;
       }
-    } else {
-      options.body = request.body;
-      options.duplex = "half";
     }
-  }
-  try {
-    const upstream = await fetch(url, options);
+
     const responseHeaders = buildBffProxyResponseHeaders(upstream.headers);
+    if (renewedDemoSetCookie) {
+      responseHeaders.append("set-cookie", renewedDemoSetCookie);
+    }
     const compressionEncoding = resolveResponseCompressionEncoding(
       request,
       upstream,
@@ -267,7 +349,22 @@ export async function proxyUpstream(request: NextRequest, segments: string[]) {
       headers: responseHeaders,
     });
   } catch (error) {
-    if (request.signal.aborted) throw error;
+    if (
+      error instanceof RangeError &&
+      error.message === "BUFFERED_REQUEST_BODY_TOO_LARGE"
+    ) {
+      return NextResponse.json(
+        {
+          error_code: "REQUEST_BODY_TOO_LARGE",
+          message: "Request body is too large",
+        },
+        { status: 413 },
+      );
+    }
+    if (isClientAbortError(request, error, readingClientBody)) {
+      await upstream?.body?.cancel().catch(() => undefined);
+      return new Response(null, { status: 499 });
+    }
     return NextResponse.json(
       {
         error_code: "UPSTREAM_UNAVAILABLE",

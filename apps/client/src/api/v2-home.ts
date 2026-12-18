@@ -14,6 +14,11 @@ import type { V2ActivityListItem } from "@/api/v2-activities";
 import type { WorkoutStructure } from "@shared/workout-structure";
 import { ApiFetchError } from "@/lib/api-error";
 import { getPendingAuthFailure, handleUnauthorized } from "@/lib/auth-failure";
+import {
+  getPublicDemoSessionGeneration,
+  renewPublicDemoSession,
+} from "@/lib/public-demo-session";
+import { isPublicDemoBrowser } from "@/public-demo/public-demo-runtime";
 
 export type V2HomePlanWorkout = {
   id: string;
@@ -186,15 +191,27 @@ export async function getV2Home(locale?: string): Promise<V2HomeResponse> {
     typeof window === "undefined" ? undefined : getPendingAuthFailure();
   if (pendingAuthFailure) return pendingAuthFailure;
 
-  const response = await fetch(toHomeUrl(locale), {
-    method: "GET",
-    credentials: "include",
-    cache: "no-store",
-  });
+  const startedDemoGeneration = getPublicDemoSessionGeneration();
+  const executeRequest = () =>
+    fetch(toHomeUrl(locale), {
+      method: "GET",
+      credentials: "include",
+      cache: "no-store",
+    });
+
+  let response = await executeRequest();
+  if (
+    response.status === 401 &&
+    (await renewPublicDemoSession({ failedGeneration: startedDemoGeneration }))
+  ) {
+    response = await executeRequest();
+  }
 
   if (response.status === 401) {
     const error = new ApiFetchError("Unauthorized", 401, "UNAUTHORIZED");
-    if (typeof window !== "undefined") return handleUnauthorized(error);
+    if (typeof window !== "undefined" && !isPublicDemoBrowser()) {
+      return handleUnauthorized(error);
+    }
     throw error;
   }
 

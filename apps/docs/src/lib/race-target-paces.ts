@@ -230,6 +230,7 @@ export function getTargetPageHrefForParentRow(
   timeSec: number,
 ): string | null {
   if (distanceSlug === "marathon") {
+    if (timeSec === 175 * 60) return "/pace-charts/marathon/2-55";
     if (timeSec === 180 * 60) return "/pace-charts/marathon/3-00";
     if (timeSec === 210 * 60) return "/pace-charts/marathon/3-30";
     if (timeSec === 225 * 60) return "/pace-charts/marathon/3-45";

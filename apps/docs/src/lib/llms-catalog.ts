@@ -1,3 +1,5 @@
+import en from "@trainingloadai/messages/docs/en.json";
+import { zone2Guide } from "@/lib/zone-2-guide";
 import { localePrefix, seoIndexedLanguagesForPath } from "@/lib/locale-url";
 
 export type LlmToolPage = {
@@ -374,6 +376,11 @@ export const llmGuidePages: LlmToolPage[] = [
 
 export const llmFreeToolPages: LlmToolPage[] = [
   {
+    title: en.paceBandGenerator.name,
+    path: "/pace-band-generator",
+    description: en.paceBandGenerator.metadata.description,
+  },
+  {
     title: "Lactate Curve Calculator",
     path: "/lactate-curve-calculator",
     description:
@@ -470,6 +477,16 @@ export const llmFreeToolPages: LlmToolPage[] = [
       "Check all-out 1-mile running time standards by age (15–70+) and gender across Beginner to Elite levels, with instant age-graded score, equivalent Daniels VDOT, and Riegel 5K/10K/half/marathon predictions.",
   },
   {
+    title: en.runningStandards.distances["3k"].metadata.title,
+    path: "/running-times/3k",
+    description: en.runningStandards.distances["3k"].metadata.description,
+  },
+  {
+    title: en.runningStandards.distances["3-mile"].metadata.title,
+    path: "/running-times/3-mile",
+    description: en.runningStandards.distances["3-mile"].metadata.description,
+  },
+  {
     title: "Average 5K Time by Age & Gender (Good & Fast 5K Standards)",
     path: "/running-times/5k",
     description:
@@ -500,6 +517,12 @@ export const llmFreeToolPages: LlmToolPage[] = [
       "Exact 1:45 half marathon pace chart (8:00.6/mile or 4:58.6/km; hold 8:00/mi for 1:44:53 or 4:58/km for a 1:44:47 cushion) with full 13.1-mile and 21.1-km splits, a 50:15 / 54:35 negative split plan, VDOT ~42.5 training paces, and a printable race wristband.",
   },
   {
+    title: "2:55 Marathon Pace Chart (Mile & KM Splits)",
+    path: "/pace-charts/marathon/2-55",
+    description:
+      "Exact 2:55 marathon pace chart (6:40.5/mile or 4:08.8/km; 4:08/km for a 2:54:24 36s buffer; Men 18–34 BQ standard) with full 26.2-mile and 42.2-km splits, a 1:28:15 / 1:26:35 negative split strategy, VDOT ~55.4 training paces, and a printable race wristband.",
+  },
+  {
     title: "3:45 Marathon Pace Chart (Mile & KM Splits)",
     path: "/pace-charts/marathon/3-45",
     description:
@@ -510,6 +533,11 @@ export const llmFreeToolPages: LlmToolPage[] = [
     path: "/running-pace-calculator",
     description:
       "Calculate running pace, time, or distance; convert min/km, min/mile, km/h, and mph; and use goal-time pace charts and even splits for 5K, 10K, half marathon, and marathon. Times at the same pace are arithmetic conversions, not fitness-based race predictions. Includes formulas, examples, and print/share results.",
+  },
+  {
+    title: en.gradeAdjustedPaceCalculator.page.name,
+    path: "/grade-adjusted-pace-calculator",
+    description: en.gradeAdjustedPaceCalculator.metadata.description,
   },
   {
     title: "Altitude Pace Calculator (Elevation & Sea-Level Race Converter)",
@@ -534,6 +562,16 @@ export const llmFreeToolPages: LlmToolPage[] = [
     path: "/walking-calorie-calculator",
     description:
       "Calculate gross and net calories burned walking by distance, duration, or steps using the ACSM metabolic walking equation. Adjusts for walking speed, 0%–15% incline grade, and 0–40 lbs (0–18 kg) rucking backpack weight, with an 8-row body-weight chart and printable PNG.",
+  },
+  {
+    title: en.hrvNumbersByAge.metadata.title,
+    path: "/blog/hrv-numbers-by-age",
+    description: en.hrvNumbersByAge.metadata.description,
+  },
+  {
+    title: zone2Guide.post.seoTitle,
+    path: "/blog/zone-2-training-guide",
+    description: zone2Guide.post.description,
   },
   {
     title: "Running Electrolytes Guide & Sweat Sodium Calculator",
@@ -566,10 +604,27 @@ export const llmFreeToolPages: LlmToolPage[] = [
       "Estimate VO2 max from distance, time, pace, resting heart rate, or fitness data.",
   },
   {
+    title: "Cooper Test Calculator (12-Minute Run VO2 Max & Age Standards)",
+    path: "/cooper-test-calculator",
+    description:
+      "Calculate estimated VO2 max, Cooper Institute fitness rating by age and gender (13–50+ and Experienced Athletes), average pace, maximal aerobic speed (MAS), 400m track lap splits, and equivalent 5K/10K times from the Cooper 12-minute run test, target VO2 max planner, or Cooper 1.5-mile run test.",
+  },
+  {
     title: "Cycling Calorie Calculator",
     path: "/cycling-calorie-calculator",
     description:
       "Calculate calories burned cycling by road speed, MTB trail, stationary bike intensity (Compendium METs), or power meter watts (kJ with 22%–25% gross mechanical efficiency). Includes gross vs. net calories, carbohydrate fueling guidance, and a printable weight-by-speed chart.",
+  },
+  {
+    title: en.swimmingCalorieCalculator.hub.title,
+    path: "/swimming-calorie-calculator",
+    description: en.swimmingCalorieCalculator.metadata.description,
+  },
+  {
+    title: "Stationary Bike Calorie Calculator (Exercise & Spin Bike)",
+    path: "/stationary-bike-calorie-calculator",
+    description:
+      "Calculate calories burned on a stationary, exercise, spin, Peloton, recumbent, or air/assault bike using 12 2024 Compendium MET tiers or direct power meter watts (kJ with 18%–28% efficiency, default 23.9% where 1 kJ ≈ 1 kcal). Includes 20/30/45/60-min class presets, gross vs. net calories, fat vs. carb substrate split, and a 30/45/60-min weight chart.",
   },
   {
     title: "Cycling Power Zone Calculator",

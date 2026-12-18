@@ -790,7 +790,23 @@
         "USER_BODY_METRIC_UPDATE": "Weight recorded",
         "COMPETITION_EVENT_MUTATION": "Competition updated"
       },
-      "viewEntity": "View details"
+      "viewEntity": "View details",
+      "summary": {
+        "activitySessionRpeSaved": "Saved session RPE {rpe} for \"{title}\".",
+        "activitySessionRpeSavedNoTitle": "Saved session RPE {rpe}.",
+        "activitySessionRpeCleared": "Cleared session RPE for \"{title}\".",
+        "activitySessionRpeClearedNoTitle": "Cleared session RPE.",
+        "activitySessionRpeUnchanged": "Session RPE for \"{title}\" is unchanged.",
+        "activitySessionRpeUnchangedNoTitle": "Session RPE is unchanged.",
+        "activityNotesUpdated": "Updated notes for \"{title}\".",
+        "activityNotesUpdatedNoTitle": "Updated activity notes.",
+        "activityNotesCleared": "Cleared notes for \"{title}\".",
+        "activityNotesClearedNoTitle": "Cleared activity notes.",
+        "activityNotesUnchanged": "Notes for \"{title}\" are unchanged.",
+        "activityNotesUnchangedNoTitle": "Activity notes are unchanged.",
+        "userBodyWeightSaved": "Recorded {weightKg} kg for {effectiveDate}.",
+        "userBodyWeightUnchanged": "Weight was already {weightKg} kg for {effectiveDate}."
+      }
     },
     "decision": {
       "rejectedTitle": "Not adopted",
@@ -5649,6 +5665,8 @@
       "steps": "steps"
     },
     "deepAnalytics": {
+      "range7d": "7d",
+      "range14d": "14d",
       "range30d": "30d",
       "range90d": "90d",
       "rangeYtd": "YTD",
@@ -8131,6 +8149,7 @@
       "planChanged": "The published schedule changed after this draft was prepared. Discard this draft or ask the coach to re-adjust.",
       "operationInProgress": "Another calendar operation is still running. Wait a moment and try again.",
       "conflictRefreshNeeded": "Some dates overlap rest days or competitions. The latest conflicts have been loaded; review before confirming.",
+      "scheduleInvalid": "These changes conflict with your schedule rules. Adjust the conflicting courses before confirming.",
       "zoneImpactPower": "Recalculates power zones",
       "zoneImpactHr": "Recalculates heart-rate zones",
       "zoneImpactPace": "Recalculates pace zones",

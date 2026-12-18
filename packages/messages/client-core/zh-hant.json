@@ -679,7 +679,23 @@
         "USER_BODY_METRIC_UPDATE": "已記錄體重",
         "COMPETITION_EVENT_MUTATION": "已更新賽事"
       },
-      "viewEntity": "查看詳情"
+      "viewEntity": "查看詳情",
+      "summary": {
+        "activitySessionRpeSaved": "已為「{title}」記錄主觀疲勞 RPE {rpe}",
+        "activitySessionRpeSavedNoTitle": "已記錄主觀疲勞 RPE {rpe}",
+        "activitySessionRpeCleared": "已清除「{title}」的主觀疲勞記錄",
+        "activitySessionRpeClearedNoTitle": "已清除主觀疲勞記錄",
+        "activitySessionRpeUnchanged": "「{title}」的主觀疲勞未變更",
+        "activitySessionRpeUnchangedNoTitle": "主觀疲勞未變更",
+        "activityNotesUpdated": "已更新「{title}」的活動備註",
+        "activityNotesUpdatedNoTitle": "已更新活動備註",
+        "activityNotesCleared": "已清空「{title}」的活動備註",
+        "activityNotesClearedNoTitle": "已清空活動備註",
+        "activityNotesUnchanged": "「{title}」的活動備註未變更",
+        "activityNotesUnchangedNoTitle": "活動備註未變更",
+        "userBodyWeightSaved": "已記錄 {effectiveDate} 的體重：{weightKg} kg",
+        "userBodyWeightUnchanged": "{effectiveDate} 的體重已經是 {weightKg} kg"
+      }
     },
     "decision": {
       "rejectedTitle": "未採用",
@@ -5328,6 +5344,8 @@
       "steps": "步"
     },
     "deepAnalytics": {
+      "range7d": "7天",
+      "range14d": "14天",
       "range30d": "30天",
       "range90d": "90天",
       "rangeYtd": "今年",
@@ -7610,6 +7628,7 @@
       "planChanged": "正式課表在草稿產生後已發生變化，請放棄目前草稿或讓教練依最新課表重新調整。",
       "operationInProgress": "目前仍有處理中的課表操作，請稍候完成後再試。",
       "conflictRefreshNeeded": "部分日期與休息日或賽事存在衝突，已載入最新衝突資訊，請核對後再確認。",
+      "scheduleInvalid": "目前課表變更與排期規則衝突，請調整衝突課次後再確認。",
       "zoneImpactPower": "將重算功率區間",
       "zoneImpactHr": "將重算心率區間",
       "zoneImpactPace": "將重算配速區間",

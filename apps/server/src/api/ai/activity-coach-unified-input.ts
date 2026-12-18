@@ -29,6 +29,10 @@ import {
   labelPaceZoneModel,
   labelPowerZoneModel,
 } from '@/utils/zone-models';
+import {
+  readPrimaryActivityFitContext,
+  toCoachActivityFitContext,
+} from '@/importing/canonical-activity.types';
 
 dayjs.extend(utc);
 dayjs.extend(timezone);
@@ -91,6 +95,10 @@ export type ActivityForCoachUnifiedInput = Activity & {
   activityZones?: ActivityZone[];
   vo2max?: ActivityVO2Max | null;
   fitnessMetricsSnapshot?: ActivityFitnessMetricsSnapshot | null;
+  activitySources?: Array<{
+    isPrimary?: boolean | null;
+    metadata?: unknown;
+  }>;
   strengthExercises?: Array<{
     name: string;
     exerciseCode?: string | null;
@@ -325,6 +333,10 @@ export async function buildUnifiedActivityAnalysisInput(
     ? pmcRecords.filter((row) => row.date >= weekStart).reverse()
     : [];
 
+  const fitContext = toCoachActivityFitContext(
+    readPrimaryActivityFitContext(activity.activitySources),
+  );
+
   return {
     sportType: activity.sportType,
     sport_context: sportContext,
@@ -343,6 +355,7 @@ export async function buildUnifiedActivityAnalysisInput(
       typeof activity.sessionRpe === 'number'
         ? round(activity.sessionRpe, 1)
         : undefined,
+    ...(fitContext ? { fit_context: fitContext } : {}),
     distance_km:
       activityCoachAllows(sportContext, 'distance') && activity.distance
         ? round(activity.distance / 1000, 2)

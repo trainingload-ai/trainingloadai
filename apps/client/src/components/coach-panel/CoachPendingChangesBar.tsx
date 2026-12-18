@@ -37,7 +37,7 @@ import {
   calendarWorkingDraftKey,
   calendarWorkingDraftQueryOptions,
   calendarWorkingDraftListQueryOptions,
-  workingDraftErrorMessageKey,
+  resolveWorkingDraftErrorMessage,
 } from "@/app/[locale]/(main)/calendar/components/use-calendar-working-draft";
 import {
   calendarWorkingChangeRows,
@@ -871,7 +871,7 @@ export function CoachPendingChangesBar({
         lastReviewedSignatureRef.current = null;
         setExpanded(true);
       }
-      toast.error(t(workingDraftErrorMessageKey(classified.kind)));
+      toast.error(resolveWorkingDraftErrorMessage(classified, t));
     },
     onSettled: invalidatePendingQueries,
   });
@@ -937,7 +937,7 @@ export function CoachPendingChangesBar({
         lastReviewedSignatureRef.current = null;
         setExpanded(true);
       }
-      toast.error(t(workingDraftErrorMessageKey(classified.kind)));
+      toast.error(resolveWorkingDraftErrorMessage(classified, t));
     },
     onSettled: invalidatePendingQueries,
   });

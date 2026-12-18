@@ -46,6 +46,65 @@ describe("MarathonTargetClient interaction (3-45)", () => {
     vi.unstubAllGlobals();
   });
 
+  it("displays 1:28:15 halfway time for 2-55 when Negative Split is selected and toggles mile/km tables", async () => {
+    const targetCopy = enMessages.marathonTargetPace.targets["2-55"];
+    const ui: MarathonTargetClientUi = {
+      summary: enMessages.marathonTargetPace.ui.summary,
+      splits: enMessages.marathonTargetPace.ui.splits,
+      paceBand: enMessages.marathonTargetPace.ui.paceBand,
+    };
+
+    await act(async () => {
+      root.render(
+        <MarathonTargetClient
+          config={MARATHON_TARGET_CONFIGS["2-55"]}
+          targetCopy={{
+            shortLabel: targetCopy.shortLabel,
+            roundingNoteTitle: targetCopy.roundingNoteTitle,
+            roundingNoteBody: targetCopy.roundingNoteBody,
+          }}
+          ui={ui}
+        />,
+      );
+    });
+
+    const summary = container.querySelector("dl")!;
+    expect(summary.textContent).toContain("1:27:30");
+
+    // Both mile and km tables exist in SSR/initial DOM; mile is visible, km is hidden
+    const regions = [...container.querySelectorAll('[role="region"]')];
+    expect(regions).toHaveLength(2);
+    expect(regions[0].hasAttribute("hidden")).toBe(false);
+    expect(regions[1].hasAttribute("hidden")).toBe(true);
+
+    // Click Negative Split option (1:28:15 / 1:26:35)
+    const buttons = [...container.querySelectorAll("button")];
+    const negativeBtn = buttons.find((b) =>
+      b.textContent?.includes("Negative (1:28:15 / 1:26:35)"),
+    );
+    expect(negativeBtn).toBeDefined();
+
+    await act(async () => {
+      negativeBtn!.click();
+    });
+
+    expect(summary.textContent).toContain("1:28:15");
+
+    // Toggle to Kilometers (1-42.2)
+    const kmBtn = buttons.find((b) =>
+      b.textContent?.includes("Kilometers (1–42.2)"),
+    );
+    expect(kmBtn).toBeDefined();
+
+    await act(async () => {
+      kmBtn!.click();
+    });
+
+    expect(regions[0].hasAttribute("hidden")).toBe(true);
+    expect(regions[1].hasAttribute("hidden")).toBe(false);
+    expect(regions[1].textContent).toContain("2:54:50");
+  });
+
   it("displays 1:53:30 halfway time when Negative Split is selected and toggles mile/km tables", async () => {
     const targetCopy = enMessages.marathonTargetPace.targets["3-45"];
     const ui: MarathonTargetClientUi = {

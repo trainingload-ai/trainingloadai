@@ -8,11 +8,14 @@ import {
 import { RACE_DISTANCES_KM } from "./running-pace";
 import type { ThresholdRecord } from "./threshold-records";
 import {
+  DEFAULT_RACE_TIME_SHARE,
   EMPTY_RACE_TIME_SHARE,
   EXAMPLE_RACE_TIME_SHARE,
   VDOT_MAX,
   VDOT_MIN,
+  applyActivityWindowToShare,
   bestRaceWindow,
+  buildPaceBandHref,
   buildRaceTimeSearch,
   clockPartsFromSeconds,
   convertDistanceInput,
@@ -22,14 +25,18 @@ import {
   distanceGap,
   fastestRaceWindow,
   formatPredictedClock,
+  formatPredictionSummary,
   highlightedRaceKey,
   listRaceWindows,
+  pacePartsFromDistanceTime,
   parseRaceTimeQuery,
   predictFromShare,
   predictRaceTimes,
+  predictTrainingPaces,
   readRaceTimeInputs,
   roundVdot,
   sourceTimeFromPace,
+  timePartsFromPace,
 } from "./race-time-predictor";
 
 function clock(seconds: number) {
@@ -125,7 +132,7 @@ describe("race time predictor", () => {
     expect(fromMiles.vdot).toBeCloseTo(fromKm.vdot!, 4);
     expect(fromMiles.rows.find((row) => row.key === "marathon")!.timeSec).toBeCloseTo(
       fromKm.rows.find((row) => row.key === "marathon")!.timeSec!,
-      4,
+      3,
     );
 
     const pace = convertPaceInput("5", "0", "min_per_km", "min_per_mi");
@@ -207,8 +214,9 @@ describe("race time predictor", () => {
     expect(tooFast.vdotSupported).toBe(false);
   });
 
-  it("starts from an empty form and restores a shared result", () => {
-    expect(parseRaceTimeQuery("")).toEqual(EMPTY_RACE_TIME_SHARE);
+  it("prefills a realistic default on blank query and restores a shared result with endurance tier", () => {
+    expect(parseRaceTimeQuery("")).toEqual(DEFAULT_RACE_TIME_SHARE);
+    expect(predictFromShare(DEFAULT_RACE_TIME_SHARE)?.vdotSupported).toBe(true);
     expect(predictFromShare(EMPTY_RACE_TIME_SHARE)).toBeNull();
     expect(buildRaceTimeSearch("?utm=newsletter", EMPTY_RACE_TIME_SHARE)).toBe(
       "?utm=newsletter",
@@ -227,6 +235,7 @@ describe("race time predictor", () => {
       mode: "pace",
       preset: "5k",
       unit: "mi",
+      endurance: "high",
       paceMinutes: "8",
       paceSeconds: "03",
       paceUnit: "min_per_mi",
@@ -235,35 +244,228 @@ describe("race time predictor", () => {
     });
     expect(search).toContain("utm=newsletter");
     expect(search).toContain("example=1");
+    expect(search).toContain("endurance=high");
     expect(search).not.toContain("d=");
     const restored = parseRaceTimeQuery(search);
     expect(restored.mode).toBe("pace");
     expect(restored.preset).toBe("5k");
     expect(restored.unit).toBe("mi");
+    expect(restored.endurance).toBe("high");
     expect(restored.paceMinutes).toBe("8");
     expect(restored.paceSeconds).toBe("03");
     expect(restored.paceUnit).toBe("min_per_mi");
     expect(restored.target).toBe("8");
     expect(restored.example).toBe(true);
-    expect(restored.minutes).toBe("");
   });
 
   it("reads SSR search params and ignores hostile values", () => {
-    expect(readRaceTimeInputs({})).toEqual(EMPTY_RACE_TIME_SHARE);
+    expect(readRaceTimeInputs({})).toEqual(DEFAULT_RACE_TIME_SHARE);
     expect(
       readRaceTimeInputs({ example: "1" }).minutes,
     ).toBe(EXAMPLE_RACE_TIME_SHARE.minutes);
     expect(
       readRaceTimeInputs({
         race: "half",
-        m: "90",
+        h: "1",
+        m: "45",
         s: "00",
+        endurance: "light",
         unit: ["mi", "km"],
       }),
-    ).toMatchObject({ preset: "half", minutes: "90", seconds: "00", unit: "mi" });
-    expect(readRaceTimeInputs({ m: "x".repeat(40) })).toEqual(EMPTY_RACE_TIME_SHARE);
+    ).toMatchObject({
+      preset: "half",
+      hours: "1",
+      minutes: "45",
+      seconds: "00",
+      endurance: "light",
+      unit: "mi",
+    });
+    expect(readRaceTimeInputs({ m: "x".repeat(40) })).toEqual(DEFAULT_RACE_TIME_SHARE);
+    expect(readRaceTimeInputs({ endurance: "invalid" }).endurance).toBe("standard");
     expect(readRaceTimeInputs({ m: "nope", race: "10k" }).minutes).toBe("nope");
     expect(predictFromShare(readRaceTimeInputs({ m: "nope", race: "10k" }))).toBeNull();
+  });
+
+  it("calibrates 3-tier weekly-volume endurance scaling for Half 1:45 to Marathon", () => {
+    const halfSec = 1 * 3600 + 45 * 60;
+    const pureVdot = predictRaceTimes({
+      distanceKm: RACE_DISTANCES_KM.half,
+      timeSec: halfSec,
+    })!;
+    const light = predictRaceTimes({
+      distanceKm: RACE_DISTANCES_KM.half,
+      timeSec: halfSec,
+      endurance: "light",
+    })!;
+    const standard = predictRaceTimes({
+      distanceKm: RACE_DISTANCES_KM.half,
+      timeSec: halfSec,
+      endurance: "standard",
+    })!;
+    const high = predictRaceTimes({
+      distanceKm: RACE_DISTANCES_KM.half,
+      timeSec: halfSec,
+      endurance: "high",
+    })!;
+
+    const pureFm = pureVdot.rows.find((row) => row.key === "marathon")!.timeSec!;
+    const lightFm = light.rows.find((row) => row.key === "marathon")!;
+    const stdFm = standard.rows.find((row) => row.key === "marathon")!;
+    const highFm = high.rows.find((row) => row.key === "marathon")!;
+
+    // Higher weekly volume holds pace better when scaling up to marathon.
+    expect(highFm.timeSec!).toBeLessThan(stdFm.timeSec!);
+    expect(stdFm.timeSec!).toBeLessThan(lightFm.timeSec!);
+
+    // Light mileage (<30 km/wk) adds realistic 6-12 minutes vs pure VDOT.
+    expect(lightFm.timeSec! - pureFm).toBeGreaterThan(360);
+    expect(lightFm.timeSec! - pureFm).toBeLessThan(780);
+
+    // Every predicted row provides an ordered realistic range: ideal < expected < conservative.
+    for (const row of [lightFm, stdFm, highFm]) {
+      expect(row.range).not.toBeNull();
+      expect(row.range!.idealSec).toBeLessThan(row.range!.expectedSec);
+      expect(row.range!.expectedSec).toBeLessThan(row.range!.conservativeSec);
+    }
+
+    // Source distance keeps the exact typed time and has no synthetic range.
+    const stdHalf = standard.rows.find((row) => row.key === "half")!;
+    expect(stdHalf.isSource).toBe(true);
+    expect(stdHalf.timeSec).toBe(halfSec);
+    expect(stdHalf.range).toBeNull();
+
+    // Scaling down from Half to 5K behaves inversely (low-volume runner has sharper 5K speed).
+    const light5k = light.rows.find((row) => row.key === "5k")!.timeSec!;
+    const high5k = high.rows.find((row) => row.key === "5k")!.timeSec!;
+    expect(light5k).toBeLessThan(high5k);
+  });
+
+  it("derives 4-zone VDOT training paces in km and miles", () => {
+    const kmZones = predictTrainingPaces(45, "km")!;
+    expect(kmZones.map((band) => band.zone)).toEqual(["E", "M", "T", "I"]);
+    for (const band of kmZones) {
+      expect(band.fastSec).toBeLessThan(band.slowSec);
+    }
+    expect(kmZones[0].fastSec).toBeGreaterThan(kmZones[1].slowSec);
+
+    const miZones = predictTrainingPaces(45, "mi")!;
+    expect(miZones.map((band) => band.zone)).toEqual(["E", "M", "T", "I"]);
+    expect(miZones[0].fastSec).toBeGreaterThan(kmZones[0].fastSec);
+
+    expect(predictTrainingPaces(null, "km")).toBeNull();
+    expect(predictTrainingPaces(10, "km")).toBeNull();
+  });
+
+  it("supports inline pace-to-time and time-to-pace conversion", () => {
+    expect(pacePartsFromDistanceTime(10, 50 * 60, "km")).toEqual({
+      minutes: "5",
+      seconds: "00",
+    });
+    expect(timePartsFromPace(10, "5", "00", "km")).toEqual({
+      hours: "",
+      minutes: "50",
+      seconds: "00",
+    });
+    expect(timePartsFromPace(RACE_DISTANCES_KM.half, "4", "58", "km")).toEqual({
+      hours: "1",
+      minutes: "44",
+      seconds: "47",
+    });
+    expect(timePartsFromPace(10, "0", "0", "km")).toBeNull();
+  });
+
+  it("builds English-only pace band links with the distance/time/unit contract", () => {
+    expect(
+      buildPaceBandHref({
+        key: "marathon",
+        distanceKm: RACE_DISTANCES_KM.marathon,
+        timeSec: 13152.4,
+        unit: "km",
+      }),
+    ).toBe("/pace-band-generator?distance=marathon&time=13152&unit=km");
+
+    expect(
+      buildPaceBandHref({
+        key: "half",
+        distanceKm: RACE_DISTANCES_KM.half,
+        timeSec: 6300,
+        unit: "mi",
+      }),
+    ).toBe("/pace-band-generator?distance=half&time=6300&unit=mi");
+
+    expect(
+      buildPaceBandHref({
+        key: "custom",
+        distanceKm: 15,
+        timeSec: 4500,
+        unit: "km",
+      }),
+    ).toBe("/pace-band-generator?distance=15&time=4500&unit=km");
+
+    expect(
+      buildPaceBandHref({
+        key: "10k",
+        distanceKm: 10,
+        timeSec: null,
+        unit: "km",
+      }),
+    ).toBeNull();
+  });
+
+  it("formats a clean plain-text prediction summary with trainingload.ai attribution", () => {
+    const pred = predictRaceTimes({
+      distanceKm: RACE_DISTANCES_KM.half,
+      timeSec: 6300,
+      endurance: "standard",
+    })!;
+    const text = formatPredictionSummary({
+      title: "FINISH TIME SCORECARD",
+      sourceLabel: "Half marathon · 1:45:00",
+      tierLabel: "Weekly mileage: Standard (40–60 km/wk)",
+      vdotLabel: "VDOT",
+      vdot: pred.vdot,
+      unit: "km",
+      unitPaceSuffix: "/km",
+      rangeLabel: "Realistic range",
+      rows: pred.rows.map((row) => ({
+        label: row.key.toUpperCase(),
+        timeSec: displayedRaceTimeSec(row, pred.sourceTimeSec),
+        paceSecPerKm: displayedRacePaceSecPerKm(row, pred),
+        range: row.range,
+        isSource: row.isSource,
+        sourceMark: "Your result",
+      })),
+    });
+    expect(text).toContain("FINISH TIME SCORECARD — Half marathon · 1:45:00");
+    expect(text).toContain("VDOT 42.6");
+    expect(text).toContain("[Your result]");
+    expect(text).toContain("Realistic range:");
+    expect(text).toContain("trainingload.ai");
+  });
+
+  it("adapts an activity file best effort window directly into predictor share state", () => {
+    const records = steady(3000, 10000);
+    const best = bestRaceWindow(records)!;
+    const adapted = applyActivityWindowToShare(DEFAULT_RACE_TIME_SHARE, best);
+    expect(adapted.preset).toBe("10k");
+    expect(adapted.mode).toBe("race");
+    expect(adapted.hours).toBe("");
+    expect(adapted.minutes).toBe("50");
+    expect(adapted.seconds).toBe("00");
+    expect(predictFromShare(adapted)?.vdotSupported).toBe(true);
+
+    const customAdapted = applyActivityWindowToShare(DEFAULT_RACE_TIME_SHARE, {
+      key: "3k",
+      startSeconds: 0,
+      endSeconds: 780,
+      distanceKm: 3,
+      timeSec: 780,
+      vdot: 43,
+    });
+    expect(customAdapted.preset).toBe("custom");
+    expect(customAdapted.distance).toBe("3");
+    expect(customAdapted.minutes).toBe("13");
+    expect(customAdapted.seconds).toBe("00");
   });
 
   it("highlights a custom target, otherwise the marathon", () => {

@@ -802,6 +802,8 @@ export class AnalyzeFitnessOrchestratorService {
       }
     }
 
+    const appliesTrialWindowAndQualityGate =
+      sport === PrismaSportType.RUN || sport === PrismaSportType.CYCLING;
     const pointCandidates = [...bestByDistance.values()]
       .map((row) => {
         const distance_m = row.scaleValue;
@@ -818,7 +820,7 @@ export class AnalyzeFitnessOrchestratorService {
       })
       .filter(Boolean)
       .filter((point) => {
-        if (sport !== PrismaSportType.RUN) return true;
+        if (!appliesTrialWindowAndQualityGate) return true;
         return (
           point!.time_s >= RUN_CS_MIN_TRIAL_SECONDS &&
           point!.time_s <= RUN_CS_MAX_TRIAL_SECONDS
@@ -827,41 +829,56 @@ export class AnalyzeFitnessOrchestratorService {
 
     const points: CSPoint[] = pointCandidates;
 
-    const requiredPoints =
-      sport === PrismaSportType.RUN
-        ? Math.max(RUN_CS_MIN_POINTS, minPoints)
-        : minPoints;
+    const requiredPoints = appliesTrialWindowAndQualityGate
+      ? Math.max(RUN_CS_MIN_POINTS, minPoints)
+      : minPoints;
     if (!points || points.length < requiredPoints) {
       this.logger.debug(
-        `[CS] 跳过估算：用户=${userId}，运动=${sport}，合格点=${points.length}/${requiredPoints}`,
+        `[CS] Skipping estimation userId=${userId} sport=${sport} qualifiedPoints=${points.length}/${requiredPoints}`,
       );
       return;
     }
     if (
-      sport === PrismaSportType.RUN &&
+      appliesTrialWindowAndQualityGate &&
       new Set(pointCandidates.map((point) => point.activityId)).size <
         RUN_CS_MIN_POINTS
     ) {
-      this.logger.warn(
-        `[CS] 拒绝单次活动内部拟合：用户=${userId}，独立活动不足 ${RUN_CS_MIN_POINTS} 次`,
+      this.logger.debug(
+        `[CS] Skipping single/under-sampled CS fit userId=${userId} sport=${sport} independentActivities<${RUN_CS_MIN_POINTS}`,
       );
       return;
     }
 
     const { cs, dPrimeM, r2 } = computeCriticalSpeed(points);
     this.logger.log(
-      `[CS] 用户：${userId} 在运动类型为：${sport}的CS估算结果为： CS=${cs}, dPrimeM=${dPrimeM}，估算时间为 ${dayjs(calculationDate).format('YYYY-MM-DD')}`,
+      `[CS] Estimated CS userId=${userId} sport=${sport} cs=${cs} dPrimeM=${dPrimeM} date=${dayjs(calculationDate).format('YYYY-MM-DD')}`,
     );
     if (!cs || cs <= 0) return;
     if (
-      sport === PrismaSportType.RUN &&
-      (cs < RUN_CS_MIN_SPEED_METERS_PER_SECOND ||
-        !dPrimeM ||
+      appliesTrialWindowAndQualityGate &&
+      ((sport === PrismaSportType.RUN &&
+        cs < RUN_CS_MIN_SPEED_METERS_PER_SECOND) ||
+        !(dPrimeM && dPrimeM > 0) ||
         !r2 ||
         r2 < RUN_CS_MIN_R_SQUARED)
     ) {
-      this.logger.warn(
-        `[CS] 拒绝低质量跑步估算：用户=${userId}，CS=${cs}，D'=${dPrimeM ?? 'invalid'}，R²=${r2 ?? 'invalid'}，点数=${points.length}`,
+      this.logger.debug(
+        `[CS] Skipping low-quality CS fit userId=${userId} sport=${sport} cs=${cs} dPrimeM=${dPrimeM ?? 'invalid'} r2=${r2 ?? 'invalid'} points=${points.length}`,
+      );
+      return;
+    }
+
+    const validation = validateFitnessMetricCandidate({
+      type: UserFitnessMetricType.CS,
+      value: cs,
+      value2: dPrimeM,
+      sport,
+      source: MetricSource.AUTO,
+    });
+    if (!validation.valid) {
+      const reason = 'reason' in validation ? validation.reason : 'invalid';
+      this.logger.debug(
+        `[CS] Skipping out-of-range CS candidate userId=${userId} sport=${sport} cs=${cs} dPrimeM=${dPrimeM ?? 'null'} reason=${reason}`,
       );
       return;
     }

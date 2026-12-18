@@ -149,7 +149,7 @@ export function LactateAppPromo({ lang }: { lang: string }) {
             className={cn(
               buttonVariants({ size: "lg" }),
               styles.promoButton,
-              "h-auto bg-[#021815] text-[#f4fff9] hover:bg-[#01483f]",
+              "h-auto",
             )}
           >
             {t("cta.button")}

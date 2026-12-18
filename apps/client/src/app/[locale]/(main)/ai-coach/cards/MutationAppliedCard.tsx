@@ -18,6 +18,7 @@ import {
   undoCoachAction,
 } from "@/api/ai-coach";
 import { Link } from "@/i18n/navigation";
+import { getLocalizedActivityTitle } from "@/lib/activity-title";
 import { buildCalendarDateHref } from "@/lib/calendar-navigation";
 import { isCalendarDate } from "@shared/plan-calendar";
 import { coachWorkspaceBridge } from "@/components/coach-panel/coach-workspace-bridge";
@@ -127,6 +128,9 @@ export function MutationAppliedCard({
   dense,
 }: MutationAppliedCardProps) {
   const t = useTranslations("AiCoachPage.mutationApplied");
+  const tActivityTitle = useTranslations("ActivityTitle");
+  const tMeasures = useTranslations("AiCoachPage.trainingVisualization.measures");
+  const tSportFamilies = useTranslations("SportCatalog.families");
   const variant = React.useContext(CoachConversationVariantContext);
   const openActivity = React.useContext(CoachActivityPreviewContext);
   const dismissSidePanel = React.useContext(CoachSidePanelDismissContext);
@@ -137,13 +141,12 @@ export function MutationAppliedCard({
   const isUndone = localUndone || undone || Boolean(result.undoneAt);
   const isHighRisk = result.riskTier === "HIGH";
   const canUndo = !isHighRisk && !isUndone && remaining > 0;
-  const lifecycle = getLifecycleReceipt(result);
-  const competitionTitle = getCompetitionReceiptTitle(result);
-  const summary = lifecycle
-    ? [t(`lifecycle.${lifecycle.action}`), lifecycle.title]
-        .filter(Boolean)
-        .join(" · ")
-    : (competitionTitle ?? result.summary);
+  const summary = formatLocalizedMutationSummary(result, {
+    t,
+    tActivityTitle,
+    tMeasures,
+    tSportFamilies,
+  });
   const entityLink = React.useMemo(
     () => (isUndone ? null : resolveMutationEntityLink(result)),
     [isUndone, result],
@@ -318,6 +321,226 @@ export function getCompetitionReceiptTitle(
       )?.[1]
       ?.trim() || null
   );
+}
+
+function parseLegacyActivityRpeSummary(summary: string): {
+  status: "saved" | "cleared" | "unchanged";
+  rpe?: number;
+  title?: string;
+} | null {
+  const trimmed = summary.trim();
+  const savedWithTitle = trimmed.match(
+    /^Saved session RPE\s+([\d.]+)\s+(?:on|for)\s+"(.+)"\.?$/i,
+  );
+  if (savedWithTitle) {
+    const rpe = Number(savedWithTitle[1]);
+    return {
+      status: "saved",
+      ...(Number.isFinite(rpe) ? { rpe } : {}),
+      title: savedWithTitle[2].trim(),
+    };
+  }
+  const savedNoTitle = trimmed.match(/^Saved session RPE\s+([\d.]+)\.?$/i);
+  if (savedNoTitle) {
+    const rpe = Number(savedNoTitle[1]);
+    return {
+      status: "saved",
+      ...(Number.isFinite(rpe) ? { rpe } : {}),
+    };
+  }
+  const clearedWithTitle = trimmed.match(
+    /^Cleared session RPE\s+(?:on|for)\s+"(.+)"\.?$/i,
+  );
+  if (clearedWithTitle) {
+    return { status: "cleared", title: clearedWithTitle[1].trim() };
+  }
+  const unchangedWithTitle = trimmed.match(
+    /^Session RPE unchanged\s+for\s+"(.+)"\.?$/i,
+  );
+  if (unchangedWithTitle) {
+    return { status: "unchanged", title: unchangedWithTitle[1].trim() };
+  }
+  return null;
+}
+
+function parseLegacyActivityNotesSummary(summary: string): {
+  status: "updated" | "cleared" | "unchanged";
+  title?: string;
+} | null {
+  const trimmed = summary.trim();
+  const updatedWithTitle = trimmed.match(
+    /^Updated notes\s+(?:on|for)\s+"(.+)"\.?$/i,
+  );
+  if (updatedWithTitle) {
+    return { status: "updated", title: updatedWithTitle[1].trim() };
+  }
+  const clearedWithTitle = trimmed.match(
+    /^Cleared notes\s+(?:on|for)\s+"(.+)"\.?$/i,
+  );
+  if (clearedWithTitle) {
+    return { status: "cleared", title: clearedWithTitle[1].trim() };
+  }
+  const unchangedWithTitle = trimmed.match(
+    /^Notes unchanged\s+for\s+"(.+)"\.?$/i,
+  );
+  if (unchangedWithTitle) {
+    return { status: "unchanged", title: unchangedWithTitle[1].trim() };
+  }
+  return null;
+}
+
+function formatLocalizedMutationSummary(
+  result: Pick<MutationAppliedToolResult, "type" | "payload" | "summary">,
+  translators: {
+    t: ReturnType<typeof useTranslations<"AiCoachPage.mutationApplied">>;
+    tActivityTitle: ReturnType<typeof useTranslations<"ActivityTitle">>;
+    tMeasures: ReturnType<
+      typeof useTranslations<"AiCoachPage.trainingVisualization.measures">
+    >;
+    tSportFamilies: ReturnType<typeof useTranslations<"SportCatalog.families">>;
+  },
+): string {
+  const { t, tActivityTitle, tMeasures, tSportFamilies } = translators;
+
+  const lifecycle = getLifecycleReceipt(result);
+  if (lifecycle) {
+    return [t(`lifecycle.${lifecycle.action}`), lifecycle.title]
+      .filter(Boolean)
+      .join(" · ");
+  }
+
+  const competitionTitle = getCompetitionReceiptTitle(result);
+  if (competitionTitle) return competitionTitle;
+
+  const payload = asPayloadRecord(result.payload);
+
+  if (result.type === "ACTIVITY_SESSION_RPE") {
+    const legacy = parseLegacyActivityRpeSummary(result.summary);
+    const rawTitle =
+      readStringField(payload, "activityName", "title") ?? legacy?.title;
+    const sportType = readStringField(payload, "sportType");
+    const localizedTitle = rawTitle
+      ? getLocalizedActivityTitle(
+          { activityName: rawTitle, sportType },
+          tActivityTitle,
+          rawTitle,
+        )
+      : undefined;
+    const unchanged =
+      payload?.unchanged === true || legacy?.status === "unchanged";
+    const payloadRpe =
+      typeof payload?.sessionRpe === "number" &&
+      Number.isFinite(payload.sessionRpe)
+        ? payload.sessionRpe
+        : payload?.sessionRpe === null
+          ? null
+          : undefined;
+    const rpe = payloadRpe !== undefined ? payloadRpe : legacy?.rpe;
+
+    if (unchanged) {
+      return localizedTitle
+        ? t("summary.activitySessionRpeUnchanged", { title: localizedTitle })
+        : t("summary.activitySessionRpeUnchangedNoTitle");
+    }
+    if (rpe === null || legacy?.status === "cleared") {
+      return localizedTitle
+        ? t("summary.activitySessionRpeCleared", { title: localizedTitle })
+        : t("summary.activitySessionRpeClearedNoTitle");
+    }
+    if (typeof rpe === "number" && Number.isFinite(rpe)) {
+      return localizedTitle
+        ? t("summary.activitySessionRpeSaved", { rpe, title: localizedTitle })
+        : t("summary.activitySessionRpeSavedNoTitle", { rpe });
+    }
+  }
+
+  if (result.type === "ACTIVITY_META_UPDATE") {
+    const legacy = parseLegacyActivityNotesSummary(result.summary);
+    const rawTitle =
+      readStringField(payload, "activityName", "title") ?? legacy?.title;
+    const sportType = readStringField(payload, "sportType");
+    const localizedTitle = rawTitle
+      ? getLocalizedActivityTitle(
+          { activityName: rawTitle, sportType },
+          tActivityTitle,
+          rawTitle,
+        )
+      : undefined;
+    const hasDescriptionField =
+      payload != null && Object.prototype.hasOwnProperty.call(payload, "description");
+    const unchanged =
+      payload?.unchanged === true || legacy?.status === "unchanged";
+
+    if (unchanged) {
+      return localizedTitle
+        ? t("summary.activityNotesUnchanged", { title: localizedTitle })
+        : t("summary.activityNotesUnchangedNoTitle");
+    }
+    if (
+      (hasDescriptionField &&
+        (payload.description === null ||
+          (typeof payload.description === "string" &&
+            !payload.description.trim()))) ||
+      legacy?.status === "cleared"
+    ) {
+      return localizedTitle
+        ? t("summary.activityNotesCleared", { title: localizedTitle })
+        : t("summary.activityNotesClearedNoTitle");
+    }
+    if (hasDescriptionField || legacy?.status === "updated") {
+      return localizedTitle
+        ? t("summary.activityNotesUpdated", { title: localizedTitle })
+        : t("summary.activityNotesUpdatedNoTitle");
+    }
+  }
+
+  if (result.type === "USER_BODY_METRIC_UPDATE" && payload) {
+    const valueKg = payload.valueKg;
+    const effectiveDate = readStringField(payload, "effectiveDate");
+    if (
+      typeof valueKg === "number" &&
+      Number.isFinite(valueKg) &&
+      effectiveDate
+    ) {
+      return payload.changed === false
+        ? t("summary.userBodyWeightUnchanged", { weightKg: valueKg, effectiveDate })
+        : t("summary.userBodyWeightSaved", { weightKg: valueKg, effectiveDate });
+    }
+  }
+
+  if (result.type === "USER_THRESHOLD_UPDATE" && payload) {
+    const rawChanges = Array.isArray(payload.changes) ? payload.changes : null;
+    if (rawChanges && rawChanges.length > 0) {
+      const formattedChanges = rawChanges
+        .map((entry) => {
+          const rec = asPayloadRecord(entry);
+          const metric = readStringField(rec, "metric");
+          const value = rec?.value;
+          const unit = readStringField(rec, "unit");
+          if (!metric || (typeof value !== "number" && typeof value !== "string")) {
+            return null;
+          }
+          const metricLabel = tMeasures.has(metric as never)
+            ? tMeasures(metric as never)
+            : metric;
+          return `${metricLabel}: ${value}${unit ? ` ${unit}` : ""}`;
+        })
+        .filter((item): item is string => Boolean(item));
+      if (formattedChanges.length > 0) {
+        const sport = readStringField(payload, "sport", "sportType")?.toUpperCase();
+        const sportLabel =
+          sport && sport !== "UNKNOWN" && tSportFamilies.has(sport as never)
+            ? tSportFamilies(sport as never)
+            : null;
+        const effectiveDate = readStringField(payload, "effectiveDate");
+        const prefix = sportLabel ? `${sportLabel} · ` : "";
+        const suffix = effectiveDate ? ` (${effectiveDate})` : "";
+        return `${prefix}${formattedChanges.join(", ")}${suffix}`;
+      }
+    }
+  }
+
+  return result.summary;
 }
 
 function asPayloadRecord(payload: unknown): Record<string, unknown> | null {

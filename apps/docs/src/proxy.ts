@@ -139,21 +139,28 @@ export default function proxy(request: NextRequest, event: NextFetchEvent) {
         pathname !== "/combine-gpx-files" &&
         pathname !== "/fit-file-repair" &&
         pathname !== "/cycling-calorie-calculator" &&
+        pathname !== "/stationary-bike-calorie-calculator" &&
+        pathname !== "/swimming-calorie-calculator" &&
         pathname !== "/altitude-pace-calculator" &&
+        pathname !== "/grade-adjusted-pace-calculator" &&
         pathname !== "/heat-adjusted-pace-calculator" &&
         pathname !== "/race-pace-conversion-chart" &&
         pathname !== "/treadmill-calorie-calculator" &&
         pathname !== "/walking-calorie-calculator" &&
         pathname !== "/running-calorie-calculator" &&
+        pathname !== "/pace-band-generator" &&
         pathname !== "/pace-charts/15k" &&
         pathname !== "/pace-charts/10-miles" &&
         pathname !== "/pace-charts/half-marathon/1-45" &&
         pathname !== "/pace-charts/half-marathon/2-00" &&
+        pathname !== "/pace-charts/marathon/2-55" &&
         pathname !== "/pace-charts/marathon/3-00" &&
         pathname !== "/pace-charts/marathon/3-30" &&
         pathname !== "/pace-charts/marathon/3-45" &&
         pathname !== "/pace-charts/marathon/4-00" &&
         pathname !== "/running-times/1-mile" &&
+        pathname !== "/running-times/3k" &&
+        pathname !== "/running-times/3-mile" &&
         pathname !== "/running-times/5k" &&
         pathname !== "/running-times/10k" &&
         pathname !== "/running-times/half-marathon" &&
@@ -162,13 +169,16 @@ export default function proxy(request: NextRequest, event: NextFetchEvent) {
         pathname !== "/docs/guide/strava-alternative-for-training-load" &&
         pathname !== "/docs/guide/chatgpt-and-claude-alternative-for-training-load" &&
         pathname !== "/age-grading-calculator" &&
+        pathname !== "/cooper-test-calculator" &&
         pathname !== "/watts-per-kg-calculator" &&
         pathname !== "/ironman-training-plan" &&
         pathname !== "/triathlon-training-plan" &&
         pathname !== "/blog/how-many-miles-is-10000-steps" &&
         pathname !== "/blog/how-many-steps-in-a-mile" &&
         pathname !== "/blog/what-to-eat-before-running" &&
+        pathname !== "/blog/hrv-numbers-by-age" &&
         pathname !== "/blog/running-electrolytes" &&
+        pathname !== "/blog/zone-2-training-guide" &&
         !isPrefetch
       ) {
         const url = request.nextUrl.clone();

@@ -1,6 +1,7 @@
 import { ConflictException } from '@nestjs/common';
 import { CalendarDayMarkerType } from '@prisma/client';
 import { previewCalendar } from './calendar-preview.query';
+import { PlanStartRepository } from '../persistence/plan-start.repository';
 import { PlanStartService } from './plan-start.service';
 
 describe('approved calendar edits & preview weekly load / markers', () => {
@@ -142,18 +143,17 @@ describe('approved calendar edits & preview weekly load / markers', () => {
         }),
       },
     };
+    const storage = new PlanStartRepository({} as never);
     const service = new PlanStartService(
       {} as never,
       {} as never,
-      {} as never,
-      {} as never,
-      {} as never,
-      {} as never,
-      {} as never,
-      {} as never,
-      {} as never,
-      {} as never,
       { getPreferredTimezone: jest.fn().mockResolvedValue('UTC') } as never,
+      {} as never,
+      {} as never,
+      {} as never,
+      storage,
+      {} as never,
+      {} as never,
       {} as never,
       {} as never,
       {} as never,
@@ -230,18 +230,17 @@ describe('approved calendar edits & preview weekly load / markers', () => {
           .mockResolvedValueOnce({ id: 'w-existing' }),
       },
     };
+    const storage = new PlanStartRepository({} as never);
     const service = new PlanStartService(
       {} as never,
       {} as never,
-      {} as never,
-      {} as never,
-      {} as never,
-      {} as never,
-      {} as never,
-      {} as never,
-      {} as never,
-      {} as never,
       { getPreferredTimezone: jest.fn().mockResolvedValue('UTC') } as never,
+      {} as never,
+      {} as never,
+      {} as never,
+      storage,
+      {} as never,
+      {} as never,
       {} as never,
       {} as never,
       {} as never,
@@ -392,18 +391,17 @@ describe('approved calendar edits & preview weekly load / markers', () => {
       },
       planCalendarDraft: { findFirst: jest.fn().mockResolvedValue(null) },
     };
+    const storage = new PlanStartRepository({} as never);
     const service = new PlanStartService(
       {} as never,
       {} as never,
-      {} as never,
-      {} as never,
-      {} as never,
-      {} as never,
-      {} as never,
-      {} as never,
-      {} as never,
-      {} as never,
       { getPreferredTimezone: jest.fn().mockResolvedValue('UTC') } as never,
+      {} as never,
+      {} as never,
+      {} as never,
+      storage,
+      {} as never,
+      {} as never,
       {} as never,
       {} as never,
       {} as never,

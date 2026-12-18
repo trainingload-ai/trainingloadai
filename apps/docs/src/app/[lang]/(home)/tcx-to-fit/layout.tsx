@@ -1,6 +1,7 @@
 import { createClientMessagesLayout } from "@/components/ClientMessages";
 
 export default createClientMessagesLayout([
+  "tcxToFit",
   "calculatorProduct",
   "toolExperience.files",
   "fileInspection",

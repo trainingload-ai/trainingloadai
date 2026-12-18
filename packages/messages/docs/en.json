@@ -1,4 +1,142 @@
 {
+  "hrvNumbersByAge": {
+    "metadata": {
+      "title": "HRV Chart by Age: RMSSD Ranges and Your Personal Baseline",
+      "description": "See HRV numbers by age from 10-second ECGs, compare a reading with your own 30-day baseline, and learn how Garmin, WHOOP, Oura and Apple Watch measure HRV.",
+      "keywords": [
+        "HRV chart by age",
+        "good HRV by age",
+        "average HRV by age",
+        "RMSSD",
+        "SDNN",
+        "heart rate variability"
+      ]
+    },
+    "title": "HRV chart by age: What’s a good number for you?",
+    "author": "Trainingload.ai Team",
+    "home": "Home",
+    "blog": "Blog",
+    "backlink": "HRV chart by age and personal baseline calculator",
+    "intro": "At ages 35–39, median HRV was 37.9 ms for women and 32.8 ms for men in a Dutch study of 10-second resting ECGs. For heart rate variability from a watch, use your own history.",
+    "jump": "See the full age chart",
+    "checker": {
+      "title": "Compare your HRV with your baseline",
+      "guide": "Use the example or enter your own readings. For the baseline, average the prior 30 days, excluding today.",
+      "age": "Age in years",
+      "today": "Today’s HRV (ms)",
+      "baseline": "30-day mean (ms, optional)",
+      "method": "Today’s measurement",
+      "ecg": "10-second resting ECG · RMSSD",
+      "wearable": "Wearable · RMSSD",
+      "sdnn": "Apple Health · SDNN",
+      "ageError": "Enter a whole number from 18 to 95.",
+      "readingError": "Enter a number from 5 to 250 ms.",
+      "baselineError": "Use 5 to 250 ms or leave this field blank.",
+      "same": "Both readings use the same metric, device, timing and recording length.",
+      "noMatch": "Confirm that both readings match before comparing them. If you’re unsure, leave the mean blank.",
+      "noBaseline": "Add your 30-day mean to see the difference.",
+      "delta": "Change from your 30-day mean",
+      "difference": "{value} ms",
+      "percent": "{value}%",
+      "ecgTitle": "Resting ECG reference · ages {band}",
+      "ecgResult": "Median RMSSD for women was {women} ms and for men was {men} ms.",
+      "outside": "The study’s oldest participant was 91. No age comparison is available.",
+      "wearableNote": "Wearable RMSSD uses a different recording window. Compare readings from the same feature on the same device.",
+      "sdnnNote": "Apple Health reports SDNN. Compare it only with your own matching SDNN readings. The age chart uses RMSSD.",
+      "privacy": "Your entries stay in this tab. A single change cannot diagnose illness or decide whether you should train.",
+      "reset": "Restore example",
+      "invalid": "Enter valid values to compare."
+    },
+    "age": {
+      "title": "HRV numbers by age from a 10-second ECG",
+      "study": "The Lifelines study in the northern Netherlands included 84,772 people aged 13–91 after excluding certain conditions, medications and unreliable recordings. The table shows the original age groups that include adults. The 15–19 group includes teenagers, and the 75+ group extends only to 91.",
+      "source": "Tegegne et al., Lifelines Cohort Study, Table 1",
+      "explanation": "The bold number is the median, the midpoint of the group. The numbers below it mark the 2nd and 98th percentiles. They describe how widely readings varied in this sample. They don’t define a healthy range or tell you your exact percentile.",
+      "caption": "Resting RMSSD in milliseconds (ms). Median and 2nd–98th percentiles by sex.",
+      "age": "Age",
+      "women": "Women",
+      "men": "Men",
+      "range": "{low}–{high}",
+      "band": "{min}–{max}",
+      "oldest": "{min}+",
+      "caution": "The oldest group had just 172 women and 140 men. Estimates near the ends of the distribution are especially uncertain in small groups. The study did not set separate targets for endurance athletes.",
+      "alt": "Median RMSSD from 10-second resting ECGs generally fell with age in both groups and changed less after 60. The table gives all values.",
+      "full": "Open the full-size chart",
+      "definition": "RMSSD measures how much the interval between heartbeats changes from one beat to the next. These readings come from 10-second resting electrocardiograms (ECGs)."
+    },
+    "chart": {
+      "title": "HRV chart by age",
+      "subtitle": "Median RMSSD (ms)  ·  10-second resting ECG",
+      "source": "Tegegne et al.  ·  Lifelines Cohort Study  ·  Table 1",
+      "brand": "Trainingload.ai",
+      "note": "These figures describe resting ECGs. Overnight wearable readings use a different method.",
+      "age": "Age (years)"
+    },
+    "baseline": {
+      "title": "What does normal HRV by age mean for you?",
+      "text": "A population average can’t show what’s usual for you. Imagine two runners who both record 58 ms overnight. For one, the last month averaged 64 ms, so today is 9.4% lower. For the other, it averaged 50 ms, so today is 16% higher. Neither percentage tells you how much the runner’s HRV usually fluctuates.",
+      "how": "To calculate the change, subtract your 30-day mean from today’s value, divide by the mean and multiply by 100. We use 30 days as a convenient window. Your device may define its baseline differently.",
+      "trend": "Compare several days of readings taken under similar conditions. A seven-day average can help you see whether a change persists. If you switch devices, start a new series."
+    },
+    "devices": {
+      "title": "Why Garmin, Apple Watch, WHOOP and Oura can differ",
+      "text": "RMSSD stands for root mean square of successive differences. It emphasizes changes between consecutive normal beat intervals. SDNN is the standard deviation of all normal beat intervals in a recording. Both use milliseconds, but there’s no fixed conversion.",
+      "caption": "How each device summarizes HRV",
+      "device": "Device or feature",
+      "measurement": "What the value represents",
+      "rows": {
+        "garmin": {
+          "name": "Garmin",
+          "detail": "Health Snapshot reports RMSSD and SDRR separately. HRV Status compares a seven-day average of overnight readings with a personal range.",
+          "more": "HRV Status"
+        },
+        "apple": {
+          "name": "Apple Watch",
+          "detail": "Apple Health stores automatic Apple Watch HRV samples as SDNN. Check the metric label before comparing another app’s reading."
+        },
+        "whoop": {
+          "name": "WHOOP",
+          "detail": "WHOOP measures RMSSD during sleep. Compare the HRV value in ms, separate from the Recovery score."
+        },
+        "oura": {
+          "name": "Oura",
+          "detail": "Oura averages five-minute RMSSD samples taken during sleep. The nightly maximum is a separate value.",
+          "more": "Oura’s RMSSD method"
+        }
+      }
+    },
+    "training": {
+      "title": "How to read HRV alongside training load",
+      "health": "Check your <records>health records</records> for sleep and resting heart rate. Did a shift start after a late night, a harder week or a change in how you took the reading? HRV alone can’t identify the cause.",
+      "load": "Look at <load>training load</load> over the same dates. <metrics>ATL and CTL</metrics> summarize recent and longer-term load. <balance>Training stress balance</balance> compares the two. The <form>fitness, fatigue and form view</form> helps you put a change in context.",
+      "effort": "For a familiar route, compare your <rpe>perceived effort</rpe> at similar <zones>heart rate zones</zones>. Feeling unusually tired or unwell matters even when your HRV looks familiar. Seek medical advice for concerning symptoms.",
+      "review": "Review of HRV monitoring in training",
+      "aging": "Research on age and autonomic regulation"
+    },
+    "faqTitle": "Frequently asked questions",
+    "faq": [
+      {
+        "question": "What is a good HRV for my age?",
+        "answer": "There’s no universal target. At ages 40–44, for example, median resting ECG RMSSD was 33.9 ms for women and 29.0 ms for men in Lifelines. Your own repeated measurements are more useful for tracking changes."
+      },
+      {
+        "question": "Why does HRV decrease with age?",
+        "answer": "The nervous system’s beat-to-beat influence on heart rate tends to change with age. Lifelines compared different people at different ages, so its chart cannot predict your own trajectory."
+      },
+      {
+        "question": "Is higher HRV always better for runners and cyclists?",
+        "answer": "No. A higher value may reflect your usual variation or a different measurement window. It cannot rank your fitness against another athlete’s."
+      },
+      {
+        "question": "Why does my Apple Watch HRV differ from Garmin or WHOOP?",
+        "answer": "Apple Health records SDNN. WHOOP and the RMSSD field in Garmin Health Snapshot use successive differences between beats. Recording length and sleep timing can also change the result."
+      },
+      {
+        "question": "What does a sudden drop in HRV mean for today’s workout?",
+        "answer": "One reading cannot establish whether you’re ready for a workout or predict illness. Check the measurement conditions, recent trend, sleep, symptoms and how you feel before making a decision."
+      }
+    ]
+  },
   "danielsRunningFormula": {
     "content": {
       "metadataTitle": "Daniels' Running Formula: VDOT and E/M/T/I/R Guide | Trainingload.ai",
@@ -2821,7 +2959,18 @@
         "empty": "Enter a record to create your threshold scorecard.",
         "also": "Also",
         "switchZones": "Switch zones",
-        "evidence": "Method and evidence"
+        "evidence": "Method and evidence",
+        "lt2Kpi": "LT2 · Anaerobic Threshold",
+        "lthrKpi": "LTHR · Threshold HR",
+        "lt1Kpi": "LT1 · Zone 2 Ceiling",
+        "lthrEmpty": "Add LTHR for bpm",
+        "lt2PaceEmpty": "Add pace (optional)",
+        "z2Ceiling": "Z2 ceiling {value} bpm",
+        "copyZones": "Copy zones table",
+        "zonesCopied": "Zones copied",
+        "copyFailed": "Copy failed",
+        "copyLinkLabel": "Copy share link",
+        "zonesTableCaption": "Lactate threshold training zones"
       },
       "source": {
         "label": "Data source",
@@ -2854,7 +3003,58 @@
           "PACE": "Check the time range. This segment needs valid, increasing distance data.",
           "HEART_RATE": "Select at least 20 minutes with 95% heart-rate coverage. Gaps longer than 10 seconds are not filled.",
           "POWER": "Select at least 20 minutes with 95% power coverage. Gaps longer than 10 seconds are not filled."
+        },
+        "autoDetected": "Auto-detected best threshold effort ({start}–{end} min). Adjust range below if needed."
+      },
+      "optionalLthr": {
+        "label": "LTHR (optional)",
+        "placeholder": "e.g. 172"
+      },
+      "optionalPace": {
+        "labelKm": "LT2 pace (optional)",
+        "labelMi": "LT2 pace (optional)",
+        "placeholderKm": "e.g. 4:22",
+        "placeholderMi": "e.g. 7:02"
+      },
+      "zoneTable": {
+        "modelLabel": "Zone model",
+        "models": {
+          "fiveZone": "5-Zone (Garmin / Friel)",
+          "threeZone": "3-Zone Polarized"
+        },
+        "headers": {
+          "zone": "Zone",
+          "heartRate": "Heart rate (%LTHR)",
+          "pace": "Pace",
+          "power": "Power (%FTP)",
+          "purpose": "Training purpose"
+        },
+        "names": {
+          "recovery": "Recovery",
+          "aerobic": "Aerobic (LT1)",
+          "tempo": "Tempo",
+          "threshold": "Threshold (LT2)",
+          "vo2max": "VO₂max",
+          "lowIntensity": "Low intensity (≤ LT1)",
+          "moderate": "Tempo / Threshold (LT1–LT2)",
+          "highIntensity": "High intensity (≥ LT2)"
+        },
+        "purposes": {
+          "recovery": "Active recovery & warm-up",
+          "aerobic": "Aerobic base, fat oxidation & Zone 2 endurance",
+          "tempo": "Aerobic stamina & steady marathon pace",
+          "threshold": "Lactate clearance & sustained cruise intervals",
+          "vo2max": "Maximal aerobic power & short intervals",
+          "lowIntensity": "~80% of volume: easy aerobic base below LT1",
+          "moderate": "Controlled marathon & tempo work between LT1 and LT2",
+          "highIntensity": "~20% of volume: threshold intervals & VO₂max above LT2"
         }
+      },
+      "relay": {
+        "label": "Next step",
+        "zone2": "Check precise Zone 2 HR",
+        "lactateCurve": "Plot blood lactate curve",
+        "racePredictor": "Predict race finish times"
       }
     }
   },
@@ -12991,7 +13191,8 @@
         "reset": "Reset",
         "exportJson": "Export JSON",
         "exportCsv": "Export group CSV",
-        "loadMore": "Show 100 more"
+        "loadMore": "Show 100 more",
+        "trySample": "Try sample FIT"
       },
       "errors": {
         "noFile": "Choose a FIT file first.",
@@ -13002,12 +13203,12 @@
         "worker": "This browser could not start the local file reader. Try a current version of Chrome, Safari, Edge, or Firefox."
       },
       "privacy": {
-        "title": "Runs locally. No upload. No network.",
-        "body": "The FIT file is read and decoded entirely on this device. Its location, health data, messages, and device identifiers never leave your device."
+        "title": "100% local FIT parsing — never uploaded",
+        "body": "Your .fit file is read and decoded entirely in this browser. Activity tracks, health metrics, messages, and device identifiers never leave your device."
       },
       "limitations": {
-        "title": "Local visualizations, no online map tiles",
-        "body": "The 3D route and Record charts are generated on this device. The route uses origin-free local coordinates and does not request third-party map tiles."
+        "title": "Local 3D terrain, charts & poster rendering",
+        "body": "3D terrain, telemetry charts, and posters render locally in your browser. Optional public elevation tiles load by coarse region with offline fallback."
       },
       "empty": {
         "title": "Drop a .fit file to begin",
@@ -13666,6 +13867,7 @@
       "presets": {
         "5k": "5K",
         "10k": "10K",
+        "15k": "15K",
         "half": "Half marathon",
         "marathon": "Marathon",
         "custom": "Custom"
@@ -13700,13 +13902,23 @@
           "positiveSummary": "Positive split (+{percent}%): start slightly faster and ease into the finish on the same goal time.",
           "presetNegative": "-2% Negative",
           "presetEven": "0% Even",
-          "presetPositive": "+2% Positive"
+          "presetPositive": "+2% Positive",
+          "presetMildNegative": "Mild Negative (-1.5%)",
+          "presetStrongNegative": "Strong Negative (-3%)"
         },
         "band": {
           "title": "Race Pace Band",
           "downloadPng": "Download Pace Band PNG",
           "printBand": "Print Wristband",
-          "cutLine": "Cut along dashed line"
+          "cutLine": "Cut along dashed line",
+          "customize": "Customize Printable Pace Band"
+        },
+        "pace": "Split pace",
+        "step": {
+          "label": "Split interval",
+          "km1": "Every 1 km",
+          "km5": "Every 5 km",
+          "mi1": "Every 1 mile"
         }
       },
       "example": {
@@ -13726,7 +13938,16 @@
         "shareCopied": "Link copied",
         "predict": "Predict a finish time",
         "shareError": "Copy the link from your browser's address bar.",
-        "vdot": "Get VDOT training paces"
+        "vdot": "Get VDOT training paces",
+        "eyebrowPace": "Target pace",
+        "eyebrowTime": "Estimated finish time",
+        "eyebrowDistance": "Projected distance",
+        "copySplits": "Copy Splits",
+        "splitsCopied": "Splits copied",
+        "copyError": "Could not copy to clipboard.",
+        "printSplits": "Print Splits",
+        "copyLink": "Copy Share Link",
+        "equivalentsHeading": "Equivalent finish times at current pace"
       },
       "invalid": "Check the distance, pace, and time. Seconds can include a decimal and must stay under 60.",
       "unusable": "That combination is outside the pace range this chart can draw. Adjust the distance or the time.",
@@ -13747,7 +13968,16 @@
         "slower": "{seconds}s slower",
         "scrollHint": "Swipe sideways to compare all five paces.",
         "tabMatrix": "Estimated Finish Time",
-        "tabSplits": "Splits & Pace Band"
+        "tabSplits": "Splits & Pace Band",
+        "tabsLabel": "Result views"
+      },
+      "presetsShort": {
+        "5k": "5K",
+        "10k": "10K",
+        "15k": "15K",
+        "half": "Half (21.1K)",
+        "marathon": "Marathon (42.2K)",
+        "custom": "Custom"
       }
     }
   },
@@ -15039,7 +15269,90 @@
           "file": "This segment shows what you ran in training. If you weren't racing or running all-out, the calculator doesn't estimate how much faster you could have gone.",
           "learn": "How to use these estimates"
         }
-      }
+      },
+      "tabs": {
+        "manual": "Enter Result",
+        "file": "Upload File",
+        "fileExt": "(.fit/.gpx/.tcx)"
+      },
+      "quickPresets": {
+        "label": "Popular presets",
+        "half_145": "Half 1:45 → Marathon",
+        "tenk_50": "10K · 50:00",
+        "fivek_22": "5K · 22:00"
+      },
+      "inlinePace": {
+        "label": "Avg pace",
+        "editAction": "Edit pace",
+        "doneAction": "Done",
+        "editHint": "Enter known pace to calculate time"
+      },
+      "endurance": {
+        "label": "Weekly mileage",
+        "tiers": {
+          "light": {
+            "title": "Light",
+            "volumeKm": "<30 km/wk",
+            "volumeMi": "<20 mi/wk",
+            "note": "Lower weekly volume adds late-race fatigue over longer distances, so marathon scaling stays conservative."
+          },
+          "standard": {
+            "title": "Standard",
+            "volumeKm": "40–60 km/wk",
+            "volumeMi": "25–37 mi/wk",
+            "note": "Balanced endurance curve — Half-to-Marathon scaling reflects typical 40–60 km/wk marathon prep."
+          },
+          "high": {
+            "title": "High",
+            "volumeKm": "70+ km/wk",
+            "volumeMi": "45+ mi/wk",
+            "note": "High aerobic durability holds pace better late in the marathon, closer to optimal VDOT scaling."
+          }
+        },
+        "why": "Half-to-Marathon scaling depends on weekly endurance volume, not just short-distance speed."
+      },
+      "range": {
+        "label": "Realistic range",
+        "ideal": "Ideal",
+        "expected": "Expected",
+        "conservative": "Conservative"
+      },
+      "trainingPaces": {
+        "title": "Training paces",
+        "toggle": "4-zone preview",
+        "zones": {
+          "E": {
+            "code": "E",
+            "name": "Easy",
+            "hint": "Aerobic base & recovery"
+          },
+          "M": {
+            "code": "M",
+            "name": "Marathon",
+            "hint": "Goal marathon rhythm"
+          },
+          "T": {
+            "code": "T",
+            "name": "Threshold",
+            "hint": "Comfortably hard cruise"
+          },
+          "I": {
+            "code": "I",
+            "name": "Interval",
+            "hint": "VO2max repeats"
+          }
+        }
+      },
+      "actions": {
+        "paceBand": "Create Pace Band",
+        "paceBandRow": "Pace band",
+        "paceBandRowAria": "Create {race} pace band",
+        "copyPredictions": "Copy Predictions",
+        "copiedPredictions": "Predictions copied",
+        "copyShareLink": "Copy Share Link"
+      },
+      "customTargetToggle": "Add custom target distance",
+      "fileAdjustToggle": "Fine-tune segment range"
     }
   },
   "endurancePlanHubs": {
@@ -15860,6 +16173,11 @@
             "Project CTL, ATL, and TSB from daily TSS",
             "/training-load-calculator",
             "See how a hard swim week moves fitness, fatigue, and form."
+          ],
+          [
+            "Swimming Calorie Calculator",
+            "/swimming-calorie-calculator",
+            "Estimate active and total calories by stroke, time or pool distance."
           ]
         ],
         "faqTitle": "FAQ",
@@ -17131,6 +17449,179 @@
       }
     }
   },
+  "paceBandGenerator": {
+    "metadata": {
+      "title": "Pace Band Generator — Free Printable Marathon & Race Bands",
+      "description": "Create a free printable marathon, half marathon, 10K, or 5K pace band in miles or km. Customize even or negative splits, GPS cushion & print or download PNG.",
+      "keywords": [
+        "marathon pace band",
+        "pace band generator",
+        "marathon pace band generator",
+        "printable pace band",
+        "half marathon pace band"
+      ]
+    },
+    "name": "Pace Band Generator",
+    "h1": "Pace Band Generator (Free Printable Marathon & Race Wristbands)",
+    "intro": "Pick your race and goal time. The band shows the elapsed time to look for on your watch at each course marker.",
+    "breadcrumb": "Breadcrumb",
+    "home": "Home",
+    "tool": {
+      "settings": "Race settings",
+      "race": "Race distance",
+      "races": {
+        "5k": "5K",
+        "10k": "10K",
+        "15k": "15K",
+        "10mi": "10 miles",
+        "half": "Half marathon",
+        "marathon": "Marathon",
+        "50k": "50K",
+        "custom": "Custom distance"
+      },
+      "distance": "Custom distance (km)",
+      "goal": "Goal time",
+      "goalHint": "H:MM:SS or M:SS",
+      "title": "Band title (optional)",
+      "titleHint": "Chicago Marathon 2026",
+      "units": "Checkpoints",
+      "intervals": {
+        "mi": "Miles · every mile",
+        "km": "Kilometers · every km",
+        "2km": "Kilometers · every 2 km",
+        "both": "Both units · every 5 km"
+      },
+      "factor": "Pacing strategy",
+      "strategy": {
+        "even": "Even split",
+        "negative": "Negative split",
+        "positive": "Positive split"
+      },
+      "choices": [
+        "Even 0%",
+        "Gentle −1.5%",
+        "Strong −3%",
+        "Positive +2%"
+      ],
+      "factorHint": "This percentage sets a gradual change in pace. The half times show how much time you’ll gain or lose.",
+      "cushion": "GPS cushion (seconds)",
+      "cushionHint": "The cushion comes off your goal time. The minimum finish target is one minute.",
+      "seconds": "s",
+      "titleError": "Use up to 24 characters. Omit angle brackets and control characters.",
+      "distanceError": "Enter a distance from 1 to 200 km with up to 6 decimal places.",
+      "goalError": "Enter a time such as 3:30:00 or 25:00, at a pace of 2:30 to 15:00 per km.",
+      "cushionError": "Enter a whole number of seconds from 0 to 600.",
+      "first": "First half",
+      "second": "Second half",
+      "target": "Finish target",
+      "preview": "Live pace band",
+      "invalid": "The preview will update when your settings are valid.",
+      "multi": "For a long race, cut out the numbered strips and switch bands in order. Choose 5 km checkpoints to fit the race on one strip.",
+      "print": "Print Pace Band",
+      "download": "Download PNG",
+      "share": "Copy Share Link",
+      "copied": "Share link copied.",
+      "fallback": "Copy this link manually",
+      "downloadError": "Couldn’t create the PNG. Try printing your band instead.",
+      "filename": "trainingload-pace-band.png",
+      "band": {
+        "km": "km",
+        "mi": "mi",
+        "elapsed": "Elapsed",
+        "tape": "Tape tab",
+        "brand": "trainingload.ai",
+        "finish": "Finish",
+        "percentage": "%",
+        "table": "Cumulative race targets"
+      },
+      "titleLength": "Up to 24 characters",
+      "printHint": "Print at 100% · 32 × 200 mm",
+      "linkHint": "The share link includes the band title.",
+      "presetsHeading": "Popular Printable Marathon & Half Marathon Pace Bands (One-Click Presets)",
+      "presetsIntro": "Load a goal below, or open its pace chart for detailed splits. Sub targets include a one-second cushion.",
+      "presets": [
+        "Sub-2:55",
+        "Sub-3:00",
+        "Sub-3:30",
+        "Sub-3:45",
+        "Sub-4:00",
+        "Half 1:45",
+        "Half 2:00"
+      ],
+      "chartLink": "pace chart"
+    },
+    "strategyHeading": "Even Splits vs. Negative Splits: Choosing Your Race Pacing Strategy",
+    "strategyText": [
+      "With even splits, each full mile or kilometer takes the same time before rounding. A negative split starts slower and finishes faster. A positive split reverses that pattern. Pick a strategy you’ve rehearsed on a similar course.",
+      "For a 3:30 marathon at −2%, the first half takes 1:46:03 and the second takes 1:43:57. The factor sets the opening pace 2% slower than average and the finishing pace 2% faster. It doesn’t specify the exact percentage difference between halves.",
+      "Each time is measured from the start, rounded to the nearest second. The final row includes any partial mile or kilometer. Use the course markers to compare elapsed time, especially when your watch records a slightly different distance."
+    ],
+    "guideHeading": "How to Print, Waterproof & Wear Your Race-Day Pace Band (4-Step DIY Guide)",
+    "guide": [
+      "Print at actual size (100%). Turn off fit-to-page and browser headers and footers. Check the 32 mm width and 200 mm length with a ruler.",
+      "Cut along the dashed outline. Keep the tape tab at the end and try the strip around your wrist before sealing it.",
+      "Lay clear packing tape across both faces. Press out bubbles and trim the edges, leaving a narrow sealed margin to keep sweat off the paper.",
+      "Wrap the strip loosely enough to slide a finger underneath. Secure the overlap with tape, keeping the finish row visible. Try reading it on an easy run."
+    ],
+    "imageAlt": "Printable marathon pace band generator preview with mile splits and negative split strategy",
+    "faqHeading": "Frequently Asked Questions",
+    "faqs": [
+      {
+        "question": "How do I print a pace band at the right wrist size?",
+        "answer": "Select Print Pace Band and print at 100% scale. Each strip is about 32 × 200 mm. Adjust the overlap at the tape tab, or extend it with a strip of tape if you need more room."
+      },
+      {
+        "question": "How do I make a paper marathon pace band waterproof and sweat-proof?",
+        "answer": "Cover both sides with clear packing tape and seal the edges to each other. Leave a narrow rim of tape around the paper. This helps keep sweat and rain out, but gaps in the seal can still let water in."
+      },
+      {
+        "question": "Should I choose even splits or negative splits on my pace band?",
+        "answer": "Even splits give you a steady target on a flat course. A gentle negative split can help you hold back early if you’ve practiced speeding up later. Check the two half times against your training before printing."
+      },
+      {
+        "question": "Why should I add a 30–60 second GPS cushion to my marathon pace band?",
+        "answer": "Your watch may record extra distance around turns or between aid stations. A 30-second cushion changes a 3:30:00 goal to a 3:29:30 target. It’s optional and can’t predict your GPS error or guarantee a finish time."
+      },
+      {
+        "question": "Can I make a pace band in kilometers or every 5K instead of every mile?",
+        "answer": "Yes. Choose every kilometer or every 2 km for a shorter table. Both units shows kilometers and miles at each 5 km marker, plus the finish even if it falls between markers."
+      }
+    ],
+    "relatedHeading": "Race planning tools",
+    "related": [
+      "Running pace charts",
+      "Marathon pace chart",
+      "Half marathon pace chart",
+      "Running pace calculator",
+      "Race time predictor",
+      "Marathon training plan",
+      "Running electrolytes guide",
+      "All tools"
+    ],
+    "backlink": "Create a printable pace band",
+    "graphic": {
+      "heading": "Marathon pace band",
+      "subtitle": "Mile markers and elapsed time",
+      "checkpoints": "Race checkpoints",
+      "goal": "Goal time",
+      "strategy": "Negative split",
+      "first": "First half",
+      "second": "Second half"
+    },
+    "hub": {
+      "title": "Pace Band Generator",
+      "description": "Print a wristband with custom race splits, or save the checkpoints as a PNG.",
+      "signal": "Race day",
+      "bestFor": "Planning race-day splits",
+      "output": "Printable band, PNG or share link",
+      "question": "What should my watch show at each marker?",
+      "docsLabel": "Pace charts",
+      "badge": "Print & PNG",
+      "action": "Make a pace band"
+    },
+    "applicationCategory": "SportsApplication",
+    "tools": "Tools"
+  },
   "marathonTargetPace": {
     "ui": {
       "breadcrumb": {
@@ -17259,6 +17750,128 @@
       }
     },
     "targets": {
+      "2-55": {
+        "shortLabel": "2:55 Marathon",
+        "breadcrumbLabel": "2:55 Marathon",
+        "roundingNoteTitle": "Run 4:08/km or 6:40/mile for a sub-2:55 safety cushion",
+        "roundingNoteBody": "A 2:55:00 marathon averages 6:40.5/mile (4:08.8/km), leaving almost no margin for GPS drift, wide turns, or aid stations. Holding 4:08/km finishes in 2:54:24 (36-second cushion), and holding 6:40/mile brings you home in 2:54:47 (13-second cushion). Because the BAA Men 18–34 Boston Marathon qualifying (BQ) standard is 2:55:00, most applicants target 2:52–2:53 to stay safely inside the annual registration cutoff.",
+        "metadata": {
+          "title": "2:55 Marathon Pace Chart — 6:40/mi & 4:09/km Splits & BQ",
+          "description": "Run a 2:55 marathon (BQ Men 18–34) at 6:40.5/mile or 4:08.8/km (4:08/km for a 36s buffer). Full mile & km splits, negative split strategy & printable band.",
+          "keywords": [
+            "2:55 marathon pace",
+            "2 55 marathon pace",
+            "sub 2:55 marathon pace",
+            "bq 2:55 pace",
+            "2:55 marathon splits",
+            "2:55 marathon pace per mile"
+          ]
+        },
+        "h1": "2:55 Marathon Pace Chart (Mile & KM Splits)",
+        "subtitle": "Exact mile and kilometer splits for a 2:55:00 and sub-2:55 marathon (6:40.5/mi · 4:08.8/km · BAA Men 18–34 BQ standard), including even pacing, a 1:28:15 / 1:26:35 negative split plan (2:54:50), a 4:08/km GPS buffer (2:54:24), VDOT ~55.4 training paces, and a printable race wristband.",
+        "benchmarks": [
+          {
+            "distance": "5K",
+            "targetRange": "18:10 – 18:25",
+            "note": "Speed reserve benchmark (~3:39/km or 5:53/mi)"
+          },
+          {
+            "distance": "10K",
+            "targetRange": "37:45 – 38:15",
+            "note": "Aerobic threshold indicator (~3:48/km or 6:07/mi)"
+          },
+          {
+            "distance": "Half Marathon",
+            "targetRange": "1:22:30 – 1:24:00",
+            "note": "Strongest 2:55 predictor alongside sustained 60+ mi/wk mileage"
+          }
+        ],
+        "trainingPaces": [
+          {
+            "zone": "Easy / Recovery",
+            "pacePerMile": "7:38 – 8:14 /mi",
+            "pacePerKm": "4:45 – 5:07 /km",
+            "purpose": "Build aerobic durability and recover between key workouts"
+          },
+          {
+            "zone": "Marathon Pace (MP)",
+            "pacePerMile": "6:40 – 6:41 /mi",
+            "pacePerKm": "4:08 – 4:09 /km",
+            "purpose": "Lock in 2:55 race economy and rehearse marathon fueling"
+          },
+          {
+            "zone": "Lactate Threshold (T)",
+            "pacePerMile": "6:12 – 6:18 /mi",
+            "pacePerKm": "3:51 – 3:55 /km",
+            "purpose": "Cruise intervals and 20–40 minute sustained tempo blocks"
+          },
+          {
+            "zone": "VO2max Intervals (I)",
+            "pacePerMile": "5:43 – 5:50 /mi",
+            "pacePerKm": "3:33 – 3:38 /km",
+            "purpose": "800m–1200m repeats to raise aerobic ceiling and economy"
+          }
+        ],
+        "tips": [
+          {
+            "title": "Stay disciplined through the first half",
+            "body": "Resist early adrenaline and settle near 4:11/km (6:44/mi) through the opening miles. Crossing halfway in 1:28:15 sets up a controlled 1:26:35 (4:06/km · 6:36/mi) negative split for a 2:54:50 finish."
+          },
+          {
+            "title": "Lock in your key checkpoints and BQ cutoff buffer",
+            "body": "On even 2:55:00 splits, pass 5K in 20:44, 10K in 41:28, 15K in 1:02:13, Halfway (21.1K) in 1:27:30, 25K in 1:43:41, 30K in 2:04:25, 35K in 2:25:10, and 40K in 2:45:54. Because 2:55:00 is the Men 18–34 BQ standard, target 2:52–2:53 if you need registration cutoff security.",
+            "link": {
+              "label": "Compare marathon time & BQ standards by age",
+              "href": "/running-times/marathon"
+            }
+          },
+          {
+            "title": "Dial in carbs and sodium before kilometer 30",
+            "body": "At sub-2:55 effort, aim for 60–90 g of carbohydrates per hour and match sodium replacement to your sweat rate from kilometer 5 onward so cramping never derails miles 20–26.",
+            "link": {
+              "label": "Calculate your marathon electrolyte & sodium targets",
+              "href": "/blog/running-electrolytes"
+            }
+          }
+        ],
+        "faqs": [
+          {
+            "question": "What pace is a 2:55 marathon?",
+            "answer": "A 2:55:00 marathon requires an average pace of 6:40.5 per mile (6:40/mi rounded) or 4:08.8 per kilometer (4:09/km rounded), equal to 8.99 mph or 14.47 km/h. On even splits, you cross 5K in 20:44, 10K in 41:28, 15K in 1:02:13, halfway in 1:27:30, 25K in 1:43:41, 30K in 2:04:25, 35K in 2:25:10, and 40K in 2:45:54."
+          },
+          {
+            "question": "What pace should I hold for a sub-2:55 marathon cushion?",
+            "answer": "To guarantee a sub-2:55 finish despite GPS drift and tangents, hold 4:08/km to finish in 2:54:24 (36-second buffer) or 6:40/mile to finish in 2:54:47 (13-second buffer). Always verify manual lap splits against official course markers."
+          },
+          {
+            "question": "Is 2:55 a Boston Marathon qualifying (BQ) time, and do I need a buffer?",
+            "answer": "Yes—2:55:00 is the BAA Boston Marathon qualifying standard for Men ages 18–34. However, meeting the standard only lets you apply; because field-size cutoffs frequently trim 2–5+ minutes from the standard, runners chasing a safe BQ acceptance usually target 2:52–2:53.",
+            "link": {
+              "label": "Check marathon BQ & age-group time standards",
+              "href": "/running-times/marathon"
+            }
+          },
+          {
+            "question": "Should I run even splits or a negative split for a 2:55 marathon?",
+            "answer": "A slight negative split—running the first half in 1:28:15 (4:11/km or 6:44/mi) and closing the second half in 1:26:35 (4:06/km or 6:36/mi) for a 2:54:50 finish—preserves glycogen early and helps you hold form through the final 10K.",
+            "link": {
+              "label": "Build a structured marathon training plan",
+              "href": "/marathon-training-plan"
+            }
+          },
+          {
+            "question": "What 5K, 10K, and half marathon times do I need for a 2:55 marathon?",
+            "answer": "A 2:55:00 marathon aligns with roughly VDOT 55.4, which corresponds to an 18:10–18:25 5K, a 37:45–38:15 10K, or a 1:22:30–1:24:00 half marathon backed by consistent 60–75+ mile (95–120 km) peak weeks.",
+            "link": {
+              "label": "Calculate exact VDOT ~55.4 training paces",
+              "href": "/vdot-calculator"
+            }
+          }
+        ],
+        "siblingLabels": {
+          "3-00": "Sub-3 Marathon Pace Chart →"
+        }
+      },
       "3-00": {
         "shortLabel": "Sub-3 Marathon",
         "breadcrumbLabel": "Sub-3 (3:00)",
@@ -17373,6 +17986,7 @@
           }
         ],
         "siblingLabels": {
+          "2-55": "← 2:55 Marathon Pace Chart",
           "3-30": "3:30 Marathon Pace Chart →"
         }
       },
@@ -18790,7 +19404,8 @@
           "paceConversion": "Race Pace Conversion Chart",
           "zone2": "Zone 2 Heart Rate Calculator",
           "vo2Max": "VO2 Max Calculator",
-          "allTools": "All Free Training Tools"
+          "allTools": "All Free Training Tools",
+          "stationaryBikeCalorie": "Stationary Bike Calorie Calculator"
         }
       },
       "promo": {
@@ -19110,7 +19725,9 @@
           },
           {
             "question": "How accurate are indoor / stationary bike calorie counters?",
-            "answer": "Console displays on gym spin bikes and basic stationary bikes without a direct-force power meter commonly overestimate calorie burn by 20% to 40% because they infer output from flywheel speed and generic resistance tables. Smart trainers and dual-sided power meters measure mechanical work directly in watts and kJ, typically staying within ~5% to 10% of laboratory indirect calorimetry."
+            "answer": "Console displays on gym spin bikes and basic stationary bikes without a direct-force power meter commonly overestimate calorie burn by 20% to 40% because they infer output from flywheel speed and generic resistance tables. Smart trainers and dual-sided power meters measure mechanical work directly in watts and kJ, typically staying within ~5% to 10% of laboratory indirect calorimetry.",
+            "linkHref": "/stationary-bike-calorie-calculator",
+            "linkLabel": "Use our dedicated Stationary Bike Calorie Calculator for indoor spin, Peloton, recumbent & air bikes"
           },
           {
             "question": "Why is 1 kJ roughly equal to 1 kcal in cycling?",
@@ -19121,6 +19738,10 @@
       "related": {
         "title": "Related Cycling & Training Calculators",
         "items": [
+          {
+            "href": "/stationary-bike-calorie-calculator",
+            "label": "Stationary Bike Calorie Calculator (Exercise, Spin, Peloton & Air Bike)"
+          },
           {
             "href": "/ftp-calculator",
             "label": "FTP Calculator (20-min, Ramp & eFTP)"
@@ -19160,6 +19781,10 @@
           {
             "href": "/running-calorie-calculator",
             "label": "Running Calorie Calculator (5K, 10K, Marathon & Pace Burn)"
+          },
+          {
+            "href": "/swimming-calorie-calculator",
+            "label": "Swimming Calorie Calculator"
           }
         ]
       }
@@ -19680,6 +20305,7 @@
       "paceLabel": "Average pace",
       "pacePerKm": "{pace}/km",
       "pacePerMi": "{pace}/mi",
+      "pacePer400m": "{pace} / 400m lap",
       "ageGradedLabel": "Age-graded score",
       "ageGradedMeta": "Age factor {factor}×",
       "percentileLabel": "Estimated peer percentile",
@@ -19690,6 +20316,7 @@
       "vdotMeta": "Daniels-Gilbert model",
       "predictionsHeading": "Riegel race time predictions",
       "predictionsNote": "Projected with Riegel's exponent (1.06) assuming specific endurance preparation for each distance.",
+      "raceMile": "1 Mile",
       "race5k": "5K",
       "race10k": "10K",
       "raceHalf": "Half Marathon",
@@ -19869,6 +20496,14 @@
           "title": "Related Running Tools & Guides",
           "items": [
             {
+              "href": "/running-times/3k",
+              "label": "Average 3K Time by Age & Gender (1.86 Miles / 7.5 Track Laps)"
+            },
+            {
+              "href": "/running-times/3-mile",
+              "label": "Average 3 Mile Run Time by Age & Gender — 3-Mile & USMC PFT Standards"
+            },
+            {
               "href": "/running-times/5k",
               "label": "Average 5K Time by Age & Gender — Good & Fast 5K Standards"
             },
@@ -19919,6 +20554,593 @@
             "Project equivalent 5K, 10K, half marathon, and marathon times with Riegel",
             "Browse full SSR Male and Female 1-mile time tables from age 15 to 70+"
           ]
+        }
+      },
+      "3k": {
+        "metadata": {
+          "title": "Average 3K Run Time by Age & Gender (Good 3K / 3000m Times)",
+          "description": "A 3K is 1.86 miles (7.5 track laps) and takes an average runner 14–16 minutes. Check good 3K & 3000m run times by age & gender, plus instant percentile & VDOT.",
+          "ogAlt": "Average 3K and 3000m running time standards by age and gender from Beginner to Elite",
+          "keywords": [
+            "3k in miles",
+            "3k to miles",
+            "how long is a 3k",
+            "average 3k run time",
+            "good 3k time",
+            "3k run time by age",
+            "3000m run time",
+            "3k running standards"
+          ]
+        },
+        "breadcrumbCurrent": "3K Running Times",
+        "calculator": {
+          "heading": "Check your 3K (3000m) time standard",
+          "timeLabel": "3K time (MM:SS)",
+          "timeHint": "Format: MM:SS (for example 14:00 or 16:15).",
+          "timeError": "Enter a valid MM:SS time between {min} and {max}.",
+          "ctaTrainingPlan": "Build Speed with 5K Plan"
+        },
+        "jump": {
+          "calculator": "Self-test calculator",
+          "distance": "3K in miles & laps",
+          "tables": "Age & gender charts",
+          "benchmarks": "Sub-18 to Sub-10 & laps",
+          "faq": "FAQ"
+        },
+        "hero": {
+          "h1": "Average 3K Time by Age & Gender (How Long Is a 3K Run?)",
+          "subtitle": "A 3K run is 3,000 meters—1.86 miles (1.864 miles exact), or 7.5 laps around a standard 400-meter track—and takes an average adult runner roughly 14 to 16 minutes. Enter your gender, age, and 3K time below to check your fitness tier, per-km and per-mile pace, 400m track lap split, age-graded score, Daniels VDOT, and predicted 5K to marathon times.",
+          "quickAnswerTitle": "Quick facts: 3K distance, track laps & average time",
+          "quickAnswerItems": [
+            {
+              "label": "3K distance",
+              "value": "1.86 miles",
+              "detail": "3,000 m = 1.86 miles (1.864 mi exact) · 7.5 laps on a 400 m track"
+            },
+            {
+              "label": "Average Men",
+              "value": "13:55",
+              "detail": "Intermediate adult (20–35) · 4:38/km · 7:28/mi · 1:51/lap"
+            },
+            {
+              "label": "Average Women",
+              "value": "16:15",
+              "detail": "Intermediate adult (20–35) · 5:25/km · 8:43/mi · 2:10/lap"
+            },
+            {
+              "label": "Beginner 3K range",
+              "value": "19–22 min",
+              "detail": "Men 18:55 (6:18/km) · Women 22:05 (7:22/km)"
+            }
+          ]
+        },
+        "distanceSection": {
+          "h2": "How Long Is a 3K in Miles & How Long Does It Take?",
+          "intro": "When converting 3K to miles, 3 kilometers equals 1.86 miles (1.8641 miles exact, or 3,000 meters)—which is exactly 7.5 laps around a standard 400-meter outdoor track. Sitting between a 1-mile speed test and a 5K race, the 3,000m distance is widely used for track time trials, school and military fitness checks, and aerobic power (VO2max) pacing.",
+          "colContext": "Effort & runner profile",
+          "colTypicalTime": "Typical 3K time",
+          "colPaceKm": "Pace (/km)",
+          "colPaceMi": "Pace (/mile)",
+          "colLap400m": "400m lap split",
+          "rows": [
+            {
+              "context": "Brisk walk (3.5–4.0 mph)",
+              "time": "28:00 – 32:00",
+              "paceKm": "9:20 – 10:40",
+              "paceMi": "15:01 – 17:10",
+              "lap400m": "3:44 – 4:16"
+            },
+            {
+              "context": "Beginner / easy 3K jog",
+              "time": "18:55 – 22:05",
+              "paceKm": "6:18 – 7:22",
+              "paceMi": "10:09 – 11:51",
+              "lap400m": "2:31 – 2:57"
+            },
+            {
+              "context": "Average regular runner",
+              "time": "13:55 – 16:15",
+              "paceKm": "4:38 – 5:25",
+              "paceMi": "7:28 – 8:43",
+              "lap400m": "1:51 – 2:10"
+            },
+            {
+              "context": "Competitive club / Advanced",
+              "time": "12:05 – 14:05",
+              "paceKm": "4:02 – 4:42",
+              "paceMi": "6:29 – 7:33",
+              "lap400m": "1:37 – 1:53"
+            },
+            {
+              "context": "Elite track / road 3000m",
+              "time": "10:30 – 12:20",
+              "paceKm": "3:30 – 4:07",
+              "paceMi": "5:38 – 6:37",
+              "lap400m": "1:24 – 1:39"
+            }
+          ],
+          "paceToolPrompt": "Want custom splits for any 3,000m finish goal in min/km, min/mile, or track laps?",
+          "paceToolLink": "Use the Running Pace Calculator"
+        },
+        "standardsSection": {
+          "h2": "3K (3000m) Running Time Standards by Age & Gender",
+          "intro": "The calculator grades your 3K using your exact age from 15 to 80. The tables show reference times every five years from 15 to 70. Only a row matching your age and gender is highlighted. The last row applies to age 70 alone.",
+          "exactAgeNote": "{gender}, age {age} · Intermediate standard {time}",
+          "selectedRowBadge": "Your age",
+          "maleHeading": "Male 3K Times by Age (15–70)",
+          "maleCaption": "Male 3K reference times (MM:SS) for the ages shown, from Beginner to Elite",
+          "femaleHeading": "Female 3K Times by Age (15–70)",
+          "femaleCaption": "Female 3K reference times (MM:SS) for the ages shown, from Beginner to Elite",
+          "tableFootnote": "Beginner means completing a steady 3K without walking. Novice reflects regular recreational running. For ages 20–35, the Intermediate benchmarks are 13:55 for men and 16:15 for women. Advanced and Elite reflect competitive club and regional racing. We estimate times for other ages using WMA-style age factors.",
+          "chartHeading": "Printable 3K (3000m) Time Standards Chart (15–70)",
+          "chartAlt": "Average 3K and 3000m running time chart by age and gender from beginner to elite",
+          "chartCaption": "The printable chart shows reference times at five-year intervals from age 15 to 70. Age 30 is highlighted as an example. Use the calculator for other ages up to 80.",
+          "chartDownload": "Download 3K standards chart PNG (1200 × 900)"
+        },
+        "milestonesSection": {
+          "h2": "Popular 3K Benchmarks: Sub-18, Sub-15, Sub-12 & Sub-10 (Plus 400m Lap Splits)",
+          "intro": "On a 400-meter track, pacing a 3,000m run by even lap splits keeps you from blowing up after the first 800 meters. Match each popular 3K milestone below to its exact per-kilometer pace, per-mile pace, 400m lap split, and equivalent Daniels VDOT.",
+          "tableCaption": "Popular 3K running benchmarks with exact min/km pace, min/mile pace, 400m track lap split, equivalent VDOT, and runner tier context",
+          "colMilestone": "3K milestone",
+          "colPaceKm": "Pace (/km)",
+          "colPaceMi": "Pace (/mile)",
+          "colLap400m": "400m lap split",
+          "colVdot": "VDOT",
+          "colContext": "Typical adult tier",
+          "lapUnit": "{pace}/lap",
+          "rows": {
+            "sub18": {
+              "label": "Sub-18 3K",
+              "context": "Strong first-time benchmark; beats adult male Beginner (18:55) and sits between Beginner and Novice for women."
+            },
+            "sub15": {
+              "label": "Sub-15 3K",
+              "context": "Classic 2:00 per 400m lap goal; Novice-to-Intermediate for men and Intermediate-to-Advanced for women."
+            },
+            "sub12": {
+              "label": "Sub-12 3K",
+              "context": "Fast club benchmark; beats male Advanced (12:05) and surpasses female Elite (12:20)."
+            },
+            "sub10": {
+              "label": "Sub-10 3K",
+              "context": "High-performance regional and collegiate 3,000m speed; surpasses both male (10:30) and female (12:20) Elite."
+            }
+          },
+          "cooperNote": "Aerobic fitness benchmark: running a Sub-12 3K means covering 3,000 meters in 12 minutes—which corresponds to an estimated VO2max of roughly 55.8 ml/kg/min on the classic Cooper 12-minute run test scale (Daniels VDOT 47.9).",
+          "vo2Prompt": "Want to estimate your VO2max directly from a 12-minute run or timed 3K effort?",
+          "vo2Link": "Open the VO2 Max Calculator",
+          "planPrompt": "Building aerobic strength and leg speed toward your next 3K or 5K personal best?",
+          "planLink": "Follow the 8-Week 5K Training Plan"
+        },
+        "faq": {
+          "h2": "Frequently Asked Questions",
+          "items": [
+            {
+              "question": "How many miles is a 3K run?",
+              "answer": "A 3K run is 1.86 miles (1.8641 miles exact), which equals 3,000 meters or 3 kilometers. Because 1 kilometer is 0.621371 miles, multiplying 3 × 0.621371 gives 1.864 miles—just under two miles and 60% of the distance of a 5K."
+            },
+            {
+              "question": "What is a good 3K run time for beginners and intermediate runners?",
+              "answer": "For prime adult runners (ages 20–35), a good beginner 3K time is roughly 18:55 for men (6:18/km) and 22:05 for women (7:22/km). Intermediate regular runners average about 13:55 for men (4:38/km) and 16:15 for women (5:25/km), while breaking 12:00 (4:00/km) places most adult runners in the Advanced-to-Elite bracket."
+            },
+            {
+              "question": "How many laps around a standard track is 3,000 meters?",
+              "answer": "A 3,000-meter (3K) run is exactly 7.5 laps in lane 1 of a standard 400-meter outdoor track. On an official track, runners start at the 200-meter curved start line, run half a lap to cross the finish line, and then complete seven full 400-meter laps. At 14:00 pace, each 400m lap takes 1:52."
+            },
+            {
+              "question": "What is a good 3K time for VO2 max and 5K race prediction?",
+              "answer": "A 3K race lasts roughly 10 to 16 minutes—right at the physiological duration of velocity at VO2max (vVO2max)—making it one of the sharpest predictors of aerobic fitness and 5K potential. For example, a 14:00 3K (4:40/km) yields a Daniels VDOT of 40.1 and predicts roughly a 24:04 5K (and a ~7:14 1-mile equivalent via Riegel), while a Sub-12 3K (3,000 m in 12 minutes) aligns with roughly 55.8 ml/kg/min VO2max on the Cooper 12-minute scale."
+            },
+            {
+              "question": "How long does it take to walk or jog 3K?",
+              "answer": "Walking 3K (1.86 miles) at a brisk 3.5 to 4.0 mph pace typically takes 28 to 32 minutes. Jogging 3K at an easy conversational pace takes most beginners 19 to 22 minutes (around 6:20–7:20/km or 10:10–11:50/mi), whereas trained runners racing 3,000 meters finish in roughly 12 to 16 minutes."
+            }
+          ]
+        },
+        "related": {
+          "title": "Related Running Standards, Calculators & Plans",
+          "items": [
+            {
+              "href": "/running-times/1-mile",
+              "label": "Average Mile Time by Age & Gender (1-Mile Standards)"
+            },
+            {
+              "href": "/running-times/3-mile",
+              "label": "Average 3-Mile Run Time by Age & Gender"
+            },
+            {
+              "href": "/running-times/5k",
+              "label": "Average 5K Time by Age & Gender (Good & Fast 5K Standards)"
+            },
+            {
+              "href": "/running-times/10k",
+              "label": "Average 10K Time by Age & Gender (6.21 Miles)"
+            },
+            {
+              "href": "/running-times/half-marathon",
+              "label": "Average Half Marathon Time by Age & Gender (13.1 Miles)"
+            },
+            {
+              "href": "/running-times/marathon",
+              "label": "Average Marathon Time by Age & Gender (26.2 Standards & BQ)"
+            },
+            {
+              "href": "/age-grading-calculator",
+              "label": "Age Grading Calculator — WMA Age-Graded Score & Equivalent Time"
+            },
+            {
+              "href": "/vdot-calculator",
+              "label": "VDOT Calculator — Convert 3K Time to Training Paces"
+            },
+            {
+              "href": "/vo2-max-calculator",
+              "label": "VO2 Max Calculator — Estimate Aerobic Capacity from 3K & Cooper"
+            },
+            {
+              "href": "/cooper-test-calculator",
+              "label": "Cooper Test Calculator (12-Minute Run)"
+            },
+            {
+              "href": "/race-time-predictor",
+              "label": "Race Time Predictor — Predict 5K, 10K & Marathon from 3K"
+            },
+            {
+              "href": "/5k-training-plan",
+              "label": "8-Week 5K Training Plan — Build 3K Speed & 5K Endurance"
+            },
+            {
+              "href": "/running-pace-calculator",
+              "label": "Running Pace Calculator — Track Splits & min/km to min/mi"
+            }
+          ]
+        },
+        "schema": {
+          "appName": "3K (3000m) Running Time Standards Calculator",
+          "featureList": [
+            "Check your 3K (3000m) tier by exact age (15–80) and gender, from Beginner to Elite",
+            "Calculate instant per-km pace, per-mile pace, and 400m track lap split for a 3K run",
+            "Compute WMA-style age-graded percentage, peer percentile, and next-tier gap",
+            "Calculate equivalent Daniels-Gilbert VDOT score from a 3,000m finish time",
+            "Project equivalent 5K, 10K, half marathon, and marathon times with Riegel's formula",
+            "Browse full SSR Male and Female 3K standards tables and Sub-18 to Sub-10 track lap benchmarks"
+          ]
+        },
+        "assets": {
+          "chart": {
+            "kicker": "3K · 3,000 METERS (1.86 MILES · 7.5 LAPS) · RUNNING TIME STANDARDS",
+            "title": "Average 3K (3000m) Time by Age & Gender",
+            "subtitle": "3K benchmarks (MM:SS) from Beginner to Elite · Reference ages 15–70 · Age 30 highlighted as an example",
+            "banner": "Intermediate times for ages 20–35 · Men 13:55 (4:38/km) · Women 16:15 (5:25/km) · Beginner range 19–22 min",
+            "maleTitle": "MALE 3K STANDARDS (MM:SS)",
+            "femaleTitle": "FEMALE 3K STANDARDS (MM:SS)",
+            "headers": [
+              "AGE",
+              "BEG",
+              "NOV",
+              "INT",
+              "ADV",
+              "ELITE"
+            ],
+            "legend": "BEG = Beginner · NOV = Novice · INT = Intermediate · ADV = Advanced · Free printable reference"
+          },
+          "og": {
+            "kicker": "RUNNING STANDARDS",
+            "title": [
+              "Average 3K Time",
+              "By Age & Gender"
+            ],
+            "description": "1.86 miles (7.5 laps) · Good 3000m times & VDOT",
+            "screenTitle": "400m lap pace and 3K finish time",
+            "resultLabel": "INTERMEDIATE STANDARD",
+            "metric": "13:55",
+            "unit": "MEN · 20–35",
+            "detail": "Women 16:15 · 7.5 laps on a 400m track",
+            "tabs": [
+              "1.86 MI",
+              "400M LAPS",
+              "VDOT"
+            ],
+            "paceRows": [
+              [
+                "2:24/lap",
+                "18:00",
+                0.81
+              ],
+              [
+                "2:00/lap",
+                "15:00",
+                0.675
+              ],
+              [
+                "1:36/lap",
+                "12:00",
+                0.54
+              ]
+            ]
+          }
+        }
+      },
+      "3-mile": {
+        "metadata": {
+          "title": "Average 3 Mile Run Time by Age & Gender (Good 3-Mile Times)",
+          "description": "Running 3 miles (4.83 km) takes an average runner 23–28 minutes. Check good 3-mile run times by age & gender (Beginner to Elite), USMC PFT benchmarks & VDOT.",
+          "ogAlt": "Average 3 mile run time by age and gender from Beginner to Elite",
+          "keywords": [
+            "how long does it take to run 3 miles",
+            "average 3 mile run time",
+            "good 3 mile run time",
+            "3 mile run times",
+            "3 mile run time by age",
+            "3 miles in km",
+            "usmc 3 mile run time",
+            "usmc pft 3 mile run"
+          ]
+        },
+        "breadcrumbCurrent": "3-Mile Running Times",
+        "calculator": {
+          "heading": "Check your 3-mile run time standard",
+          "timeLabel": "3-mile time (MM:SS or H:MM:SS)",
+          "timeHint": "Format: MM:SS or H:MM:SS (for example 24:00).",
+          "timeError": "Enter a valid MM:SS or H:MM:SS time between {min} and {max}.",
+          "ctaPaceChart": "Open 5K Pace Chart",
+          "ctaTrainingPlan": "Start 5K Training Plan"
+        },
+        "hero": {
+          "h1": "Average 3 Mile Run Time by Age & Gender (How Long Does It Take?)",
+          "subtitle": "Allow about 23–28 minutes for an intermediate 3-mile run or 30–37 minutes if you're starting out. These estimates use our training benchmarks. Enter a recent time to see how close you are to the next level and compare your pace with the USMC 3-Mile PFT.",
+          "quickAnswerTitle": "How long does it take to run 3 miles?",
+          "quickAnswerItems": [
+            {
+              "label": "Distance",
+              "value": "3.00 miles (4.83 km)",
+              "detail": "96.6% of a 5K · about 172 m shorter"
+            },
+            {
+              "label": "Average Men",
+              "value": "23:30",
+              "detail": "7:50/mi (4:52/km) · Intermediate, ages 20–35"
+            },
+            {
+              "label": "Average Women",
+              "value": "27:25",
+              "detail": "9:08/mi (5:41/km) · Intermediate, ages 20–35"
+            },
+            {
+              "label": "Beginner",
+              "value": "30–37 min",
+              "detail": "32:00 men (10:40/mi) · 37:15 women (12:25/mi)"
+            }
+          ]
+        },
+        "jump": {
+          "calculator": "3-mile calculator",
+          "duration": "How long to run 3 miles",
+          "tables": "Age & gender tables",
+          "milestones": "USMC PFT & benchmarks",
+          "faq": "FAQ"
+        },
+        "durationSection": {
+          "h2": "How Long Does It Take to Run 3 Miles? (By Fitness Level)",
+          "intro": "A good 3 mile run time depends on your starting point. For example, running three 10-minute miles gets you to 30:00. Cut one minute from each mile and you'll finish in 27:00.",
+          "cards": [
+            {
+              "badge": "Beginner",
+              "range": "30–37 min",
+              "pace": "10:00–12:20/mi · 6:13–7:40/km",
+              "body": "Try a steady pace you can hold for the full distance. If you mix running and walking, include the walking breaks in your finish time."
+            },
+            {
+              "badge": "Recreational runner",
+              "range": "23–28 min",
+              "pace": "7:40–9:20/mi · 4:46–5:48/km",
+              "body": "At 8:00 per mile, you'll finish in 24:00. To reach the men's Intermediate benchmark of 23:30 for ages 20–35, aim for 7:50 per mile."
+            },
+            {
+              "badge": "Faster targets",
+              "range": "18–21 min",
+              "pace": "6:00–7:00/mi · 3:44–4:21/km",
+              "body": "At 7:00 per mile, aim to reach the two-mile mark in 14:00. For an 18:00 finish, that same checkpoint comes at 12:00."
+            }
+          ],
+          "fiveKComparisonNote": "How far is 3 miles in km? It’s 4.828032 km, or about 4.83 km (96.6% of a 5K). At 8:00 per mile, the extra 172 meters in a 5K take about 51 seconds at the same pace.",
+          "fiveKPrompt": "Running a full 5K?",
+          "fiveKLink": "Compare 5K times by age and gender"
+        },
+        "standardsSection": {
+          "h2": "3 Mile Run Time Standards by Age & Gender",
+          "intro": "The calculator uses your exact age from 15 to 80. The tables show reference times every five years from 15 to 70. Only a row matching your age and gender is highlighted. The last row applies to age 70 alone.",
+          "exactAgeNote": "{gender}, age {age} · Intermediate standard {time}",
+          "selectedRowBadge": "Your age",
+          "maleHeading": "Male 3 Mile Run Times by Age (15–70)",
+          "maleCaption": "Male 3-mile reference times (MM:SS) for the ages shown, from Beginner to Elite",
+          "femaleHeading": "Female 3 Mile Run Times by Age (15–70)",
+          "femaleCaption": "Female 3-mile reference times (MM:SS) for the ages shown, from Beginner to Elite",
+          "tableFootnote": "These times assume a hard, evenly paced effort on a flat, measured course. The averages above are our Intermediate benchmarks for ages 20–35. We estimate other ages using WMA-style factors. The age-graded score uses a 3-mile reference time projected from our 5K standard with the Riegel formula. The tiers and percentiles are estimates, separate from official PFT scoring.",
+          "chartHeading": "Printable 3 Mile Run Time Standards Chart (15–70)",
+          "chartAlt": "Average 3 mile run time chart by age and gender from beginner to elite",
+          "chartCaption": "The printable chart shows reference times at five-year intervals from age 15 to 70, with age 30 highlighted as an example. Use the calculator for other ages up to 80.",
+          "chartDownload": "Download 3-Mile Chart PNG (1200 × 900)"
+        },
+        "milestonesSection": {
+          "h2": "Popular 3-Mile Benchmarks: Sub-30, Sub-24, Sub-21 & USMC PFT (18:00)",
+          "intro": "Each row shows the pace for the exact time, rounded to the nearest second. To run under that time, go slightly faster. The 5K column estimates an equivalent race effort using the Riegel formula.",
+          "tableCaption": "Popular 3-mile run benchmarks with required per-mile pace, per-km pace, Riegel equivalent 5K time, Daniels VDOT, and USMC PFT context",
+          "colMilestone": "3-Mile Benchmark",
+          "colPaceMi": "Pace (/mi)",
+          "colPaceKm": "Pace (/km)",
+          "colEquivalent5k": "5K Equivalent",
+          "colVdot": "VDOT",
+          "colLevel": "What the time means",
+          "rows": {
+            "sub30": {
+              "label": "Sub-30",
+              "level": "A steady 10:00 per mile brings you in at exactly 30:00."
+            },
+            "sub27": {
+              "label": "Sub-27",
+              "level": "At 9:00 per mile, pass two miles in 18:00."
+            },
+            "sub24": {
+              "label": "Sub-24",
+              "level": "At 8:00 per mile, pass two miles in 16:00."
+            },
+            "sub21": {
+              "label": "Sub-21",
+              "level": "21:00 earns 100 points on the women's USMC PFT run table for ages 17–40 at standard altitude."
+            },
+            "sub18": {
+              "label": "Sub-18",
+              "level": "18:00 earns 100 points on the men's USMC PFT run table for ages 17–40 at standard altitude."
+            }
+          },
+          "paceChartPrompt": "Planning your splits?",
+          "paceChartLink": "Open the 5K Pace Chart",
+          "planPrompt": "Choose a training plan",
+          "planLink": "8-Week 5K Training Plan",
+          "c25kLink": "Start the Couch to 5K Plan",
+          "scoringNote": "Only the 21:00 and 18:00 rows reference USMC scoring. The other times are training examples. The Marine Corps uses separate tables for high altitude and adjusts the maximum times after age 40. Since January 2026, Marines in combat arms specialties use the men's age-based scoring table regardless of sex.",
+          "scoringLink": "USMC 3-mile run scoring tables",
+          "policyLink": "2026 USMC scoring update"
+        },
+        "faq": {
+          "h2": "Frequently Asked Questions",
+          "items": [
+            {
+              "question": "What is a good 3-mile run time for a beginner?",
+              "answer": "Finishing three miles at a steady effort is a useful first goal. For ages 20–35, our Beginner benchmarks are 32:00 for men (10:40/mi) and 37:15 for women (12:25/mi). Enter your exact age in the calculator for a personal target."
+            },
+            {
+              "question": "How long does it take the average person to run 3 miles?",
+              "answer": "Our average 3 mile run time estimate is 23–28 minutes for an intermediate runner. At ages 20–35, the reference times are 23:30 for men and 27:25 for women. These estimates describe runners at that level. A beginner might take closer to 30–37 minutes."
+            },
+            {
+              "question": "How does a 3-mile run compare to a 5K?",
+              "answer": "Three miles is about 4.83 km, or 96.6% of a 5K. The Riegel formula predicts a 24:54 5K from a 24:00 three-mile effort, allowing for a small slowdown over the extra distance."
+            },
+            {
+              "question": "What is a perfect 3-mile run time on the USMC PFT?",
+              "answer": "For ages 17–40 at standard altitude, 18:00 or faster on the men's table and 21:00 or faster on the women's table earn all 100 points for the run event alone. Times vary by age and altitude. Since January 2026, all Marines in combat arms specialties use the men's age-based table."
+            },
+            {
+              "question": "How can I lower my 3-mile run time?",
+              "answer": "Start by checking your mile splits. If your last mile is the slowest, try a more even start. To improve from 24:00 to 23:30, aim for 7:50 at one mile and 15:40 at two miles, then hold that pace to the finish."
+            }
+          ]
+        },
+        "related": {
+          "title": "Related Running Standards, Pace Charts & Training Plans",
+          "items": [
+            {
+              "href": "/running-times/5k",
+              "label": "Average 5K Time by Age & Gender — Good & Fast 5K Standards"
+            },
+            {
+              "href": "/running-times/1-mile",
+              "label": "Average Mile Time by Age & Gender — 1-Mile Standards"
+            },
+            {
+              "href": "/running-times/3k",
+              "label": "Average 3K Time by Age & Gender"
+            },
+            {
+              "href": "/running-times/10k",
+              "label": "Average 10K Time by Age & Gender — 6.21-Mile Standards"
+            },
+            {
+              "href": "/running-times/half-marathon",
+              "label": "Average Half Marathon Time by Age & Gender — 13.1-Mile Standards"
+            },
+            {
+              "href": "/running-times/marathon",
+              "label": "Average Marathon Time by Age & Gender — 26.2-Mile & BQ Standards"
+            },
+            {
+              "href": "/age-grading-calculator",
+              "label": "Age Grading Calculator — WMA Age-Graded Score & Equivalent Time"
+            },
+            {
+              "href": "/5k-training-plan",
+              "label": "8-Week 5K Training Plan — Build Speed & 3-Mile Endurance"
+            },
+            {
+              "href": "/couch-to-5k-training-plan",
+              "label": "Couch to 5K Training Plan — Beginner Run-Walk Progression"
+            },
+            {
+              "href": "/pace-charts/5k",
+              "label": "5K Pace Chart — Mile & Kilometer Race Splits"
+            },
+            {
+              "href": "/vdot-calculator",
+              "label": "VDOT Calculator — Convert 3-Mile Time to Training Paces"
+            },
+            {
+              "href": "/cooper-test-calculator",
+              "label": "Cooper Test Calculator (12-Minute Run)"
+            },
+            {
+              "href": "/race-time-predictor",
+              "label": "Race Time Predictor — Predict 5K, 10K & Marathon from 3 Miles"
+            },
+            {
+              "href": "/running-pace-calculator",
+              "label": "Running Pace Calculator — Splits & min/mi to min/km"
+            }
+          ]
+        },
+        "schema": {
+          "appName": "3-Mile Running Time Standards Calculator",
+          "featureList": [
+            "Check 3-mile (4.83 km) ability tier by age and gender from Beginner to Elite",
+            "Calculate live per-mile and per-kilometer pace with next-tier gap in seconds",
+            "Estimate your age-graded score, peer percentile and Daniels VDOT",
+            "Compare training milestones with 5K equivalents and USMC PFT run scoring tables",
+            "Predict 5K, 10K and 1-mile race times from a 3-mile effort"
+          ]
+        },
+        "assets": {
+          "chart": {
+            "kicker": "3 MILES · 4.83 KM · 96.6% OF A 5K",
+            "title": "Average 3 Mile Run Time by Age & Gender",
+            "subtitle": "Illustrative 3-mile benchmarks (MM:SS) from Beginner to Elite · Reference ages 15–70 · Age 30 highlighted as an example",
+            "banner": "Intermediate targets for ages 20–35 · Men 23:30 (7:50/mi) · Women 27:25 (9:08/mi) · WMA-style age adjustments",
+            "maleTitle": "MALE 3-MILE STANDARDS (MM:SS)",
+            "femaleTitle": "FEMALE 3-MILE STANDARDS (MM:SS)"
+          },
+          "og": {
+            "kicker": "RUNNING STANDARDS",
+            "title": [
+              "Average 3 Mile Time",
+              "By Age & Gender"
+            ],
+            "description": "4.83 km · Age benchmarks, USMC PFT & VDOT",
+            "screenTitle": "3-mile training benchmarks",
+            "metric": "23:30",
+            "unit": "MEN · 20–35",
+            "detail": "Intermediate · Men 23:30 · Women 27:25",
+            "tabs": [
+              "STANDARDS",
+              "PACE",
+              "VDOT"
+            ],
+            "paceRows": [
+              [
+                "10:00/mi",
+                "30:00",
+                0.8
+              ],
+              [
+                "9:00/mi",
+                "27:00",
+                0.72
+              ],
+              [
+                "8:00/mi",
+                "24:00",
+                0.64
+              ]
+            ]
+          }
         }
       },
       "5k": {
@@ -20116,6 +21338,14 @@
             {
               "href": "/running-times/1-mile",
               "label": "Average Mile Time by Age & Gender — 1-Mile Standards"
+            },
+            {
+              "href": "/running-times/3k",
+              "label": "Average 3K Time by Age & Gender — 1.86-Mile & 3000m Standards"
+            },
+            {
+              "href": "/running-times/3-mile",
+              "label": "Average 3 Mile Run Time by Age & Gender — 3-Mile & USMC PFT Standards"
             },
             {
               "href": "/age-grading-calculator",
@@ -20378,6 +21608,14 @@
             {
               "href": "/running-times/1-mile",
               "label": "Average Mile Time by Age & Gender (1-Mile Standards)"
+            },
+            {
+              "href": "/running-times/3k",
+              "label": "Average 3K Time by Age & Gender (1.86 Miles / 7.5 Laps)"
+            },
+            {
+              "href": "/running-times/3-mile",
+              "label": "Average 3 Mile Run Time by Age & Gender (USMC PFT & 4.83 km)"
             },
             {
               "href": "/running-times/marathon",
@@ -20651,6 +21889,14 @@
               "label": "Average Mile Time by Age & Gender (1-Mile Standards)"
             },
             {
+              "href": "/running-times/3k",
+              "label": "Average 3K Time by Age & Gender (1.86 Miles / 3000m)"
+            },
+            {
+              "href": "/running-times/3-mile",
+              "label": "Average 3 Mile Run Time by Age & Gender (USMC PFT & 4.83 km)"
+            },
+            {
               "href": "/running-times/marathon",
               "label": "Average Marathon Time by Age & Gender (26.2 Standards & BQ)"
             },
@@ -20877,6 +22123,10 @@
               "label": "Sub-3 Hour Marathon Pace Chart — Exact 6:52/mi & 4:16/km Splits"
             },
             {
+              "href": "/pace-charts/marathon/2-55",
+              "label": "2:55 Marathon Pace Chart — Exact 6:40/mi & 4:09/km Splits (BQ)"
+            },
+            {
               "href": "/marathon-training-plan",
               "label": "18-Week Marathon Training Plan — Free Beginner Schedule"
             },
@@ -20895,6 +22145,14 @@
             {
               "href": "/running-times/1-mile",
               "label": "Average Mile Time by Age & Gender (1-Mile Standards)"
+            },
+            {
+              "href": "/running-times/3k",
+              "label": "Average 3K Time by Age & Gender (1.86 Miles / 3000m)"
+            },
+            {
+              "href": "/running-times/3-mile",
+              "label": "Average 3 Mile Run Time by Age & Gender (USMC PFT & 4.83 km)"
             },
             {
               "href": "/age-grading-calculator",
@@ -21429,6 +22687,14 @@
             "label": "Average Mile Time by Age & Gender — 1-Mile Standards"
           },
           {
+            "href": "/running-times/3k",
+            "label": "Average 3K Time by Age & Gender — 1.86-Mile & 3000m Standards"
+          },
+          {
+            "href": "/running-times/3-mile",
+            "label": "Average 3 Mile Run Time by Age & Gender — 3-Mile & USMC PFT Standards"
+          },
+          {
             "href": "/running-times/5k",
             "label": "Average 5K Time by Age & Gender — Good & Fast 5K Standards"
           },
@@ -21767,6 +23033,10 @@
           {
             "href": "/blog/what-to-eat-before-running",
             "label": "What to Eat Before Running — Pre-Run Carb Calculator & Timing"
+          },
+          {
+            "href": "/swimming-calorie-calculator",
+            "label": "Swimming Calorie Calculator"
           }
         ]
       },
@@ -22142,6 +23412,10 @@
             "label": "Cycling Calorie Calculator (Watts & Speed)"
           },
           {
+            "href": "/stationary-bike-calorie-calculator",
+            "label": "Stationary Bike Calorie Calculator (Indoor Watts & Spin Bike)"
+          },
+          {
             "href": "/tss-calculator",
             "label": "Cycling TSS & Intensity Factor Calculator"
           },
@@ -22301,6 +23575,188 @@
         },
         "invalidProfileNotice": "Enter valid peak wattages for 5s (150–2500 W), 1m (100–1500 W), and 5m (80–1000 W) alongside your FTP and body weight to see your full 4-duration power profile."
       }
+    }
+  },
+  "gradeAdjustedPaceCalculator": {
+    "metadata": {
+      "title": "Grade Adjusted Pace (GAP) Calculator — Hill & Trail Pace",
+      "description": "Convert hill or treadmill pace to flat-equivalent Grade Adjusted Pace (GAP), set an uphill target, or estimate a hilly race time. Compare two pace models.",
+      "keywords": [
+        "grade adjusted pace calculator",
+        "GAP pace calculator",
+        "hill pace calculator",
+        "uphill running pace calculator",
+        "treadmill incline equivalent pace"
+      ],
+      "imageAlt": "A 6:00/km climb at +6% gives an estimated flat pace of 4:31/km on the independent curve."
+    },
+    "page": {
+      "title": "Grade Adjusted Pace (GAP) Calculator for Hills, Trails & Treadmill Incline",
+      "subtitle": "Convert a hill split to flat pace, set a target for the next climb or compare a hilly finish with a flat course.",
+      "home": "Home",
+      "tools": "Tools",
+      "breadcrumb": "Breadcrumb",
+      "name": "Grade Adjusted Pace Calculator",
+      "guideLink": "Try the grade adjusted pace calculator",
+      "chart": {
+        "title": "Grade adjusted pace chart from −15% to +15%",
+        "lead": "Read across from your grade to see the equivalent flat pace. The two starting paces are separate examples. A 5:00/km split is about 8:03/mi, so the 8:00/mi columns use their own starting value.",
+        "caption": "Flat equivalents for two hill paces by grade and model",
+        "grade": "Grade",
+        "empirical": "Independent curve",
+        "minetti": "Minetti (2002)",
+        "factor": "Factor",
+        "km": "5:00/km",
+        "mi": "8:00/mi",
+        "alt": "Grade adjusted pace multipliers from −20% to +20%. The independent curve turns near −9%, while Minetti predicts a larger downhill benefit.",
+        "download": "Download the multiplier chart (PNG)"
+      },
+      "models": {
+        "title": "Strava GAP and Minetti (2002) on steep downhills",
+        "comparison": "Strava reports that the downhill adjustment peaks around −10% and that GAP does not account for trail conditions. Its help page gives no coefficients. Our empirical curve is an independent approximation using straight lines between fixed points, with a low of 0.88× at −9%. It cannot reproduce an activity’s Strava GAP.",
+        "example": "Divide hill pace in seconds by the factor to get flat pace. For a 6:00/km climb at +6%, 360 ÷ 1.33 gives 4:31/km, or 7:16/mi. Multiply to go the other way. At +5%, halfway between 1.20× and 1.33×, a 5:00/km flat pace becomes 379.5 seconds, rounded to 6:20/km.",
+        "lab": "Minetti and colleagues measured the energy cost of treadmill running. We use the running equation in Figure 1B, with i equal to grade divided by 100. Dividing cost by the level value of 3.6 gives the multiplier. This estimates 4:23/km for the same +6% climb.",
+        "formula": "C(i) = 155.4i⁵ − 30.4i⁴ − 43.3i³ + 46.3i² + 19.5i + 3.6",
+        "strava": "Strava’s explanation of GAP",
+        "minetti": "Minetti et al., 2002, Figure 1B (PDF)"
+      },
+      "use": {
+        "title": "How to use GAP for races and treadmill workouts",
+        "hills": "Hilly marathons",
+        "split": "Use a steady section of the climb. Divide the change in elevation by the horizontal distance and multiply by 100. A drop of 60 m over 1,000 m is −6%. On a rolling route, calculate separate splits so climbs and descents don’t cancel out.",
+        "trail": "Trail races",
+        "course": "Use total ascent, even on a loop. The 8× and 10× heuristics add 800 or 1,000 m of flat distance per 100 m climbed. At 8×, 21.1 km with 400 m of ascent becomes 24.3 km. Multiply a 1:45:00 finish by 21.1 ÷ 24.3 for a flat 21.1 km estimate of 1:31:10. Neither shortcut accounts for descent, footing or fatigue.",
+        "treadmill": "Treadmill incline",
+        "incline": "Enter the incline percentage shown on the console. Use Flat to hill to pick a starting belt speed, then adjust to how the effort feels. These estimates cannot predict your heart rate."
+      },
+      "faqTitle": "Frequently asked questions",
+      "faq": [
+        {
+          "question": "What is Grade Adjusted Pace (GAP) in running?",
+          "answer": "GAP estimates how fast you might run on level ground for the effort of a hill split. For a climb the flat pace is usually faster, while for a gentle descent it is slower."
+        },
+        {
+          "question": "How much does a 1% or 5% incline slow down running pace?",
+          "answer": "On the independent curve, a flat 5:00/km becomes about 5:14/km at +1% and 6:20/km at +5%. That adds roughly 14 and 80 seconds per kilometre respectively. Your own response can differ."
+        },
+        {
+          "question": "Why doesn’t running downhill speed you up as much as uphill slows you down?",
+          "answer": "On steeper descents you may need to brake and shorten your stride to stay in control. A lower energy cost alone does not tell you how quickly you can place your feet."
+        },
+        {
+          "question": "What is the difference between Strava GAP and the Minetti formula?",
+          "answer": "Strava describes an adjustment based on athlete data. Minetti’s equation fits the measured energy cost of treadmill running. This calculator compares the laboratory estimate with its own piecewise curve, so the figures can differ from Strava."
+        },
+        {
+          "question": "How accurate is GAP for technical trail running?",
+          "answer": "Grade alone cannot measure the time lost on rocks, mud, tight turns or hiking sections. Compare similar stretches of trail and use the whole-course estimate only as a rough reference."
+        }
+      ],
+      "related": {
+        "title": "Related running tools and guides",
+        "gap": "Grade Adjusted Pace (GAP) guide",
+        "heat": "Heat adjusted pace calculator",
+        "altitude": "Altitude pace calculator",
+        "treadmill": "Treadmill pace calculator",
+        "pace": "Running pace calculator",
+        "ngp": "Normalized Graded Pace (NGP) guide",
+        "race": "Race time predictor",
+        "all": "All training tools"
+      }
+    },
+    "calculator": {
+      "mode": "Hill pace calculator",
+      "hill": "Hill to flat",
+      "flat": "Flat to hill",
+      "course": "Hilly course",
+      "unit": "Measurement units",
+      "km": "km / m",
+      "mi": "mi / ft",
+      "model": "Pace model",
+      "empirical": "Independent curve",
+      "minetti": "Minetti (2002)",
+      "method": "Enter slope by",
+      "percent": "Grade %",
+      "elevation": "Elevation change",
+      "weight": "Climb heuristic",
+      "road": "Road (8×)",
+      "trail": "Technical trail (10×)",
+      "hint": "The empirical curve is an independent approximation. Both models estimate effort and can differ from Strava GAP.",
+      "courseHint": "These heuristics add 8 or 10 metres of flat distance per metre climbed. Use total ascent, without subtracting descents.",
+      "fields": {
+        "hill": "Hill pace ({unit}, m:ss)",
+        "flat": "Flat pace ({unit}, m:ss)",
+        "grade": "Grade (%)",
+        "rise": "Elevation change ({unit})",
+        "run": "Horizontal distance ({unit})",
+        "distance": "Course distance ({unit})",
+        "gain": "Total ascent ({unit})",
+        "time": "Finish time (h:mm:ss)"
+      },
+      "errors": {
+        "pace": "Enter 2:30–20:00/km or 4:02–32:11/mi in m:ss.",
+        "grade": "Enter a grade from −30% to +30%.",
+        "rise": "Enter the signed change in elevation, up to 15,000 m in either direction.",
+        "run": "Enter a positive horizontal distance up to 200 km.",
+        "steep": "Adjust the elevation change or distance to keep the grade between −30% and +30%.",
+        "distance": "Enter 0.5–200 km (about 0.311–124.274 mi).",
+        "gain": "Enter total ascent from 0 to 15,000 m (about 49,213 ft).",
+        "time": "Use h:mm:ss with a positive duration, such as 1:45:00."
+      },
+      "metric": {
+        "pace": "min/km",
+        "distance": "km",
+        "height": "m",
+        "speed": "km/h",
+        "suffix": "/km"
+      },
+      "imperial": {
+        "pace": "min/mi",
+        "distance": "mi",
+        "height": "ft",
+        "speed": "mph",
+        "suffix": "/mi"
+      },
+      "sign": "Use a minus sign for a descent.",
+      "result": {
+        "hill": "Flat-equivalent GAP",
+        "flat": "Target hill pace",
+        "course": "Flat time for the same distance",
+        "empty": "Complete the inputs to see an estimate.",
+        "grade": "Grade",
+        "speed": "Equivalent speed",
+        "factor": "Effort multiplier",
+        "km": "Equivalent flat distance",
+        "pace": "Equivalent flat pace",
+        "difference": "Model difference",
+        "delta": "{seconds} s{unit}",
+        "downhill": "On steep descents, braking and footing can limit your speed even when the measured energy cost falls.",
+        "percent": "{grade}%",
+        "multiple": "{value}×"
+      },
+      "share": "Copy link",
+      "copied": "Link copied",
+      "manual": "Select and copy this link"
+    },
+    "graphic": {
+      "brand": "Trainingload.ai",
+      "title": "Grade adjusted pace",
+      "subtitle": "Effort multiplier by running grade",
+      "axis": "Grade (%)",
+      "note": "Divide hill pace by the multiplier to estimate flat pace.",
+      "example": "6:00/km at +6%",
+      "answer": "4:31/km",
+      "label": "Estimated flat pace",
+      "ogTitle": "Grade Adjusted Pace Calculator"
+    },
+    "hub": {
+      "title": "Grade Adjusted Pace Calculator",
+      "description": "Convert a hill split to flat pace, set a target for the next climb or compare a hilly finish with a flat course.",
+      "signal": "GAP",
+      "bestFor": "Runners comparing hill splits or planning a hilly race",
+      "output": "Equivalent flat pace, target hill pace and flat-course time",
+      "question": "How fast would this hill split be on level ground?",
+      "docsLabel": "Grade adjusted pace guide"
     }
   },
   "altitudePaceCalculator": {
@@ -23220,6 +24676,10 @@
           {
             "href": "/blog/running-electrolytes",
             "label": "Running Electrolytes & Sweat Sodium Calculator (Race Fueling)"
+          },
+          {
+            "href": "/swimming-calorie-calculator",
+            "label": "Swimming Calorie Calculator"
           }
         ]
       }
@@ -23607,7 +25067,8 @@
           "pmc": "PMC Fitness Chart (CTL / ATL / TSB)",
           "wattsPerKg": "Cycling Watts per Kg (W/kg) Calculator",
           "css": "Critical Swim Speed (CSS) Calculator",
-          "electrolytes": "Running Electrolytes Guide & Sweat Sodium Calculator"
+          "electrolytes": "Running Electrolytes Guide & Sweat Sodium Calculator",
+          "swimmingCalories": "Swimming Calorie Calculator"
         }
       },
       "promo": {
@@ -23866,6 +25327,1628 @@
           "fluid": "600–850 mL/h",
           "carbs": "60–90 g/h"
         }
+      }
+    }
+  },
+  "cooperTestCalculator": {
+    "metadata": {
+      "title": "Cooper Test Calculator — 12-Minute Run VO2 Max & Age Norms",
+      "description": "Calculate your VO2 max, fitness rating by age and gender, average pace, and MAS from the Cooper 12-minute run test or 1.5-mile run. Free instant calculator.",
+      "keywords": [
+        "cooper test calculator",
+        "cooper test vo2 max calculator",
+        "cooper test standards by age",
+        "cooper 12 minute run test calculator",
+        "cooper test norms chart",
+        "cooper 1.5 mile run test"
+      ],
+      "openGraph": {
+        "title": "Cooper Test Calculator — 12-Minute Run VO2 Max & Age Norms",
+        "description": "Instant Cooper 12-minute run and 1.5-mile run VO2 max calculator with Cooper Institute standards by age and gender, MAS, 400m lap splits, and race equivalents.",
+        "imageAlt": "Cooper 12-minute run test VO2 max and distance standards chart by age and gender"
+      }
+    },
+    "hub": {
+      "title": "Cooper Test Calculator",
+      "description": "Calculate VO2 max, Cooper Institute fitness rating by age and gender, average pace, MAS, and 400m lap splits from a 12-minute run or 1.5-mile test.",
+      "signal": "COOPER 12M",
+      "bestFor": "Runners, military/police fitness tests, coaches, and aerobic health checks",
+      "output": "VO2 max, age-and-sex rating, MAS, 400m lap split, and 5K/10K estimates",
+      "question": "What VO2 max and Cooper age rating does my 12-minute run distance represent?",
+      "docsLabel": "VO2max metric guide"
+    },
+    "reciprocal": {
+      "title": "Cooper Test Calculator (12-Minute & 1.5-Mile Run)",
+      "description": "Dedicated Cooper 12-minute run VO2 max calculator with full age-and-gender norms tables, target VO2 max distance planner, MAS, and 400m track lap pacing."
+    },
+    "jsonLd": {
+      "description": "Calculate estimated VO2 max, Cooper Institute fitness rating by age and gender, average running pace, maximal aerobic speed (MAS), 400m track lap splits, and equivalent 5K/10K race times from the Cooper 12-minute run test or Cooper 1.5-mile run test.",
+      "applicationCategory": "HealthApplication",
+      "featureList": [
+        "Cooper (1968) 12-minute run VO2 max calculator in meters, kilometers, miles, and 400m track laps",
+        "Reverse target VO2 max to required 12-minute distance and 400m lap pace planner",
+        "Cooper 1.5-mile run test (2,414 m) VO2 max and fitness rating calculator",
+        "Complete Cooper Institute age and gender standards tables (ages 13–50+ and Experienced Athletes)",
+        "Maximal Aerobic Speed (MAS), average min/km and min/mi pace, and equivalent 5K/10K race time estimates",
+        "Shareable URL parameters and downloadable Cooper test norms chart PNG"
+      ],
+      "breadcrumb": {
+        "home": "Home",
+        "tools": "Tools",
+        "current": "Cooper Test Calculator"
+      }
+    },
+    "page": {
+      "breadcrumbAria": "Breadcrumb",
+      "jumpLinksAria": "Page sections",
+      "h1": "Cooper Test Calculator (12-Minute Run VO2 Max & Age Standards)",
+      "subtitleBefore": "Estimate your ",
+      "subtitleHighlight": "Cooper test VO2 max, age-and-gender fitness rating, maximal aerobic speed (MAS), and 400m lap pace",
+      "subtitleAfter": " from a 12-minute run test, target VO2 max goal, or classic Cooper 1.5-mile run. Prefilled and instant—no sign-up required.",
+      "jumpLinks": {
+        "calculator": "Calculator",
+        "standards": "Age & Gender Norms",
+        "formula": "Cooper Formula",
+        "pacing": "400m Track Pacing",
+        "faq": "FAQ",
+        "related": "Related Tools"
+      },
+      "standards": {
+        "title": "Cooper Test Standards by Age and Gender (12-Minute Run Norms Chart)",
+        "intro": "Compare your 12-minute run distance against the Cooper Institute norms chart across ages 13 to 50+ for men, women, and experienced endurance athletes. Your active age bracket from the calculator is highlighted automatically.",
+        "downloadPng": "Download Chart (PNG)",
+        "maleTitle": "Male Cooper Test Distance Norms (Ages 13–50+)",
+        "maleCaption": "Cooper Institute 12-minute run distance standards for men ages 13 to 50 and older in meters",
+        "femaleTitle": "Female Cooper Test Distance Norms (Ages 13–50+)",
+        "femaleCaption": "Cooper Institute 12-minute run distance standards for women ages 13 to 50 and older in meters",
+        "experiencedTitle": "Experienced Athletes Standards (Track & Endurance Benchmarks)",
+        "experiencedCaption": "Cooper 12-minute run distance standards for experienced male and female endurance athletes in meters",
+        "columns": {
+          "ageGroup": "Age Group",
+          "sex": "Athlete Group",
+          "veryPoor": "Very Poor",
+          "poor": "Poor",
+          "fair": "Fair",
+          "good": "Good",
+          "excellent": "Excellent"
+        },
+        "ageGroups": {
+          "13-14": "13–14",
+          "15-16": "15–16",
+          "17-19": "17–19",
+          "20-29": "20–29",
+          "30-39": "30–39",
+          "40-49": "40–49",
+          "50+": "50+"
+        },
+        "experiencedLabels": {
+          "male": "Experienced Male Athletes",
+          "female": "Experienced Female Athletes"
+        },
+        "rangeUnder": "< {min} m",
+        "rangeBetween": "{min}–{max} m",
+        "rangeOver": "> {max} m",
+        "activeBadge": "Your bracket",
+        "note": "All Cooper test standards by age above are reported in meters covered during an all-out, evenly paced 12-minute run on a flat 400m track or measured course. Looking to compare other protocols like Rockport Walk, Beep Test, or cycling power? Open our full ",
+        "vo2HubLink": "multi-protocol VO2 Max Calculator",
+        "noteAfter": ".",
+        "chartAlt": "Cooper 12-minute run test VO2 max and distance standards chart by age and gender",
+        "chartCaption": "Printable Cooper 12-minute run test norms chart covering Male (13–50+), Female (13–50+), Experienced Athletes, and 400m track lap VO2 max benchmarks."
+      },
+      "formulaSection": {
+        "title": "How the Cooper Test VO2 Max Formula Works",
+        "intro": "Developed by Dr. Kenneth H. Cooper in 1968 for U.S. Air Force personnel, the Cooper 12-minute run test converts total distance covered in 12 minutes into an estimated maximal oxygen uptake (VO2 max) and Maximal Aerobic Speed (MAS).",
+        "cards": {
+          "twelveMin": {
+            "title": "Cooper (1968) 12-Minute Run Formula",
+            "body": "Use the metric equation for meters or the equivalent imperial equation for miles. Solving in reverse gives the exact distance needed to hit any target VO2 max:",
+            "eq1": "Metric:   VO2 max = (Distance in meters − 504.9) / 44.73",
+            "eq2": "Imperial: VO2 max = (35.97 × Distance in miles) − 11.29",
+            "eq3": "Reverse:  Distance (m) = (Target VO2 max × 44.73) + 504.9"
+          },
+          "masAndMile": {
+            "title": "MAS, Pace & Cooper 1.5-Mile Run Formula",
+            "body": "Maximal Aerobic Speed (MAS) is your average velocity over the 12-minute effort. When testing over a fixed 1.5 miles (2,414 m), use the Cooper 1.5-mile equation:",
+            "eq1": "MAS (m/s) = Distance (m) / 720   |   MAS (km/h) = MAS (m/s) × 3.6",
+            "eq2": "400m Lap Split (s) = 720 / (Distance (m) / 400)",
+            "eq3": "1.5-Mile Run: VO2 max = 3.5 + (483 / Time in minutes)"
+          }
+        },
+        "varianceNoteBefore": "Laboratory accuracy note: Cooper (1968) reported a correlation of r = 0.897 against treadmill gas-exchange testing, but individual field estimates carry roughly ±5–10% variance depending on pacing discipline, running economy, wind, temperature, and surface. Read our ",
+        "vo2MetricLink": "VO2 max physiology guide",
+        "varianceNoteMid": " or track longitudinal progress in ",
+        "trendFeatureLink": "Effective VO2max Trend",
+        "varianceNoteAfter": "."
+      },
+      "pacingSection": {
+        "title": "How to Run an Accurate 12-Minute Cooper Test (Pacing & Track Lap Strategy)",
+        "intro": "A reliable Cooper 12-minute run test depends on even pacing rather than a fast first lap. Follow this simple track protocol and use the 400m lap split table below to lock in your target distance.",
+        "steps": [
+          {
+            "title": "1. Warm up 10–15 minutes",
+            "body": "Jog easily for 10 minutes, add dynamic mobility drills, and run 3–4 short 15-second strides at goal test pace before resting 2–3 minutes at the start line."
+          },
+          {
+            "title": "2. Pace evenly on a flat 400m track",
+            "body": "Run in lane 1 (400 m per lap) with a watch or lap timer. Aim for steady 400m splits through minutes 0–9, then empty the tank in the final 3 minutes."
+          },
+          {
+            "title": "3. Measure exact distance and cool down",
+            "body": "Record completed full laps plus partial meters at the 12:00 buzzer (use standard track markings every 50–100 m), then walk or jog 5–10 minutes to cool down."
+          }
+        ],
+        "tableTitle": "400m Track Pacing & VO2 Max Reference Table",
+        "tableCaption": "Cooper 12-minute run 400m track lap splits, average pace per km and mile, MAS, and estimated VO2 max for 2,000 m to 3,200 m",
+        "columns": {
+          "distance": "12-Min Distance",
+          "laps": "400m Laps",
+          "lapSplit": "Per 400m Lap",
+          "paceKm": "Pace (/km)",
+          "paceMi": "Pace (/mi)",
+          "mas": "MAS (km/h)",
+          "vo2Max": "Est. VO2 max"
+        },
+        "distanceCell": "{meters} m",
+        "lapsCell": "{laps} laps",
+        "lapSplitCell": "{pace} / lap",
+        "paceKmCell": "{pace} /km",
+        "paceMiCell": "{pace} /mi",
+        "masCell": "{kmh} km/h",
+        "vo2Cell": "{vo2} mL/kg/min",
+        "footnoteBefore": "Want to convert your Cooper fitness into realistic race goals or age-adjusted benchmarks? Check our ",
+        "racePredictorLink": "Race Time Predictor",
+        "footnoteMid": " or compare ",
+        "mileStandardsLink": "1-Mile Running Standards",
+        "footnoteAfter": "."
+      },
+      "faq": {
+        "title": "Frequently Asked Questions",
+        "items": [
+          {
+            "question": "What is a good Cooper test score for my age?",
+            "answer": "According to the Cooper Institute 12-minute run norms chart, a Good score for men is 2,400–2,800 m at ages 20–29, 2,300–2,700 m at ages 30–39, 2,100–2,500 m at ages 40–49, and 2,000–2,400 m at age 50+. For women, a Good score is 2,200–2,700 m at ages 20–29, 2,000–2,500 m at ages 30–39, 1,900–2,300 m at ages 40–49, and 1,700–2,200 m at age 50+. Anything above the upper end of your age bracket earns an Excellent rating."
+          },
+          {
+            "question": "How accurate is the Cooper 12-minute run test for estimating VO2 max?",
+            "answer": "In Dr. Kenneth Cooper's original 1968 validation study, 12-minute run distance correlated strongly with laboratory treadmill VO2 max (r = 0.897). For most healthy runners, the estimate lands within about ±5–10% of lab gas-exchange testing. Because running economy, wind, heat, and uneven pacing affect distance covered, repeating the test on the same flat 400m track every 8–12 weeks gives the clearest picture of aerobic improvement."
+          },
+          {
+            "question": "How many laps around a 400m track is a good Cooper test?",
+            "answer": "Covering 6.0 full laps (2,400 m, or 2:00 per 400m lap) yields an estimated VO2 max of 42.4 mL/kg/min, which rates as Good for men ages 20–39 and Good to Excellent for women ages 30–50+. Reaching 7.0 laps (2,800 m, or 1:43 per lap) equals a 51.3 mL/kg/min VO2 max—an Excellent score for almost every adult age group—while 5.0 laps (2,000 m at 2:24 per lap) corresponds to 33.4 mL/kg/min."
+          },
+          {
+            "question": "What is the Cooper test formula in meters and miles?",
+            "answer": "For the 12-minute run in meters, the Cooper (1968) formula is VO2 max = (distance in meters − 504.9) / 44.73. In miles, the equivalent equation is VO2 max = (35.97 × distance in miles) − 11.29. For the classic Cooper 1.5-mile run test (2,414 m), the formula is VO2 max = 3.5 + (483 / time in minutes)."
+          },
+          {
+            "question": "Can I do the Cooper 12-minute run test on a treadmill?",
+            "answer": "Yes—you can run the Cooper 12-minute test on a treadmill by setting the incline to 1.0% to approximate outdoor air resistance and warming up for 10–15 minutes first. Keep in mind that treadmill belt speed calibration, indoor heat buildup, and manual speed adjustments can skew results slightly compared to a flat outdoor 400m track, so always compare treadmill tests against future tests on the same machine."
+          }
+        ]
+      },
+      "related": {
+        "title": "Related Running & VO2 Max Tools",
+        "items": [
+          {
+            "href": "/vo2-max-calculator",
+            "label": "VO2 Max Calculator (All Protocols)"
+          },
+          {
+            "href": "/vdot-calculator",
+            "label": "VDOT Calculator & Training Paces"
+          },
+          {
+            "href": "/race-time-predictor",
+            "label": "Race Time Predictor (5K to Marathon)"
+          },
+          {
+            "href": "/age-grading-calculator",
+            "label": "Age Grading Calculator (WMA)"
+          },
+          {
+            "href": "/running-times/1-mile",
+            "label": "Average 1-Mile Time by Age & Gender"
+          },
+          {
+            "href": "/running-times/3k",
+            "label": "Average 3K Time by Age & Gender"
+          },
+          {
+            "href": "/running-times/3-mile",
+            "label": "Average 3-Mile Run Time by Age & Gender"
+          },
+          {
+            "href": "/running-times/5k",
+            "label": "Average 5K Time by Age & Gender"
+          },
+          {
+            "href": "/docs/metrics/maximal-oxygen-uptake",
+            "label": "VO2 Max Metric Documentation"
+          },
+          {
+            "href": "/features/effective-vo2max-trend",
+            "label": "Effective VO2max Trend in TrainingLoad"
+          },
+          {
+            "href": "/tools",
+            "label": "Browse All Free Training Tools"
+          }
+        ]
+      }
+    },
+    "client": {
+      "tablistAria": "Cooper test calculator modes",
+      "errorPrefix": "Error:",
+      "tabs": {
+        "12min": "12-Minute Run → VO2 max",
+        "target": "Target VO2 max → Distance",
+        "mile15": "Cooper 1.5-Mile Run"
+      },
+      "actions": {
+        "shareLink": "Copy Share Link",
+        "copiedLink": "Link Copied",
+        "reset": "Reset",
+        "printPdf": "Print / Save PDF"
+      },
+      "sexes": {
+        "male": "Male",
+        "female": "Female"
+      },
+      "units": {
+        "m": "Meters (m)",
+        "km": "Kilometers (km)",
+        "mi": "Miles (mi)",
+        "laps": "400m Track Laps"
+      },
+      "unitShort": {
+        "m": "m",
+        "km": "km",
+        "mi": "mi",
+        "laps": "laps"
+      },
+      "ratings": {
+        "very_poor": "Very Poor",
+        "poor": "Poor",
+        "fair": "Fair",
+        "good": "Good",
+        "excellent": "Excellent"
+      },
+      "fields": {
+        "sex": {
+          "label": "Sex"
+        },
+        "age": {
+          "label": "Age",
+          "hint": "13–100 years (Cooper age norms)",
+          "placeholder": "30",
+          "error": "Enter a whole age between 13 and 100."
+        },
+        "unit": {
+          "label": "Distance Unit",
+          "hint": "Auto-converts your distance safely"
+        },
+        "distance": {
+          "label": "12-Minute Distance",
+          "hint": "Valid range: {min}–{max} {unit}",
+          "placeholder": "2400",
+          "error": "Enter a distance between {min} and {max} {unit}."
+        },
+        "targetVo2": {
+          "label": "Target VO2 max (mL/kg/min)",
+          "hint": "Valid range: 15–90 mL/kg/min",
+          "placeholder": "50",
+          "error": "Enter a target VO2 max between 15 and 90 mL/kg/min."
+        },
+        "mile15Time": {
+          "label": "1.5-Mile Run Time (MM:SS)",
+          "hint": "2,414 m · Valid range: 6:00–30:00",
+          "placeholder": "12:00",
+          "errorFormat": "Use MM:SS format (for example, 12:00 or 10:45).",
+          "errorBounds": "Enter a 1.5-mile time between 6:00 and 30:00."
+        }
+      },
+      "mode12Min": {
+        "panelTitle": "Cooper 12-Minute Run Results",
+        "context": "{sex} · Age {age} ({bracket}) · {meters} m ({laps} laps · {miles} mi)",
+        "badgeText": "{rating} · {bracket} ({goodRange})",
+        "metrics": {
+          "vo2Label": "Estimated VO2 max",
+          "vo2Unit": "mL/kg/min",
+          "vo2Meta": "Cooper (1968) 12-min equation",
+          "ratingLabel": "Cooper Age Rating",
+          "ratingMeta": "{sex} {bracket}: Good is {goodRange}",
+          "paceLabel": "Average Pace",
+          "paceValue": "{paceKm}/km",
+          "paceMeta": "{paceMi}/mi",
+          "masLabel": "Maximal Aerobic Speed",
+          "masValue": "{masKmh} km/h",
+          "masMeta": "{masMps} m/s (vVO2max proxy)",
+          "lapLabel": "400m Track Lap Split",
+          "lapValue": "{lapPace} / lap",
+          "lapMeta": "{laps} laps in 12:00"
+        },
+        "equivalents": {
+          "title": "Estimated Equivalent Race Times (VDOT {vdot})",
+          "label5k": "Est. 5K Time",
+          "label10k": "Est. 10K Time",
+          "unavailable": "Out of VDOT prediction range",
+          "note": "Race equivalents assume aerobic endurance preparation for 5K and 10K distances."
+        },
+        "ctas": {
+          "racePredictor": "Predict Full 5K–Marathon Times",
+          "vdot": "Get VDOT Training Paces",
+          "vo2Hub": "Compare All VO2 Max Tests"
+        }
+      },
+      "modeTarget": {
+        "panelTitle": "Required 12-Minute Run Target",
+        "context": "Goal {vo2} mL/kg/min · {sex} · Age {age} ({bracket})",
+        "badgeText": "{rating} · {bracket}",
+        "metrics": {
+          "distanceLabel": "Required 12-Min Distance",
+          "distanceValue": "{meters} m",
+          "distanceMeta": "{km} km · {miles} mi",
+          "lapsLabel": "400m Track Laps Needed",
+          "lapsValue": "{laps} laps",
+          "lapsMeta": "{lapPace} per 400m lap",
+          "paceLabel": "Target Average Pace",
+          "paceValue": "{paceKm}/km",
+          "paceMeta": "{paceMi}/mi",
+          "masLabel": "Required MAS",
+          "masValue": "{masKmh} km/h",
+          "masMeta": "{masMps} m/s",
+          "ratingLabel": "Cooper Rating at Goal",
+          "ratingMeta": "{sex} {bracket} norms"
+        },
+        "ctas": {
+          "racePredictor": "Project Race Times at This Fitness",
+          "vo2Hub": "Compare All VO2 Max Tests"
+        }
+      },
+      "modeMile15": {
+        "panelTitle": "Cooper 1.5-Mile Run (2,414 m) Results",
+        "context": "{sex} · Age {age} ({bracket}) · 1.5 miles in {time}",
+        "badgeText": "{rating} · {bracket}",
+        "metrics": {
+          "vo2Label": "Estimated VO2 max",
+          "vo2Unit": "mL/kg/min",
+          "vo2Meta": "Cooper 1.5-mile formula (3.5 + 483 / min)",
+          "ratingLabel": "Cooper Age Rating",
+          "ratingMeta": "Eq. 12-min distance: {eqMeters} m",
+          "paceLabel": "Average Pace",
+          "paceValue": "{paceKm}/km",
+          "paceMeta": "{paceMi}/mi",
+          "masLabel": "Average Speed (MAS)",
+          "masValue": "{masKmh} km/h",
+          "masMeta": "{masMps} m/s",
+          "lapLabel": "400m Track Lap Split",
+          "lapValue": "{lapPace} / lap",
+          "lapMeta": "6.04 laps total (2,414 m)"
+        },
+        "equivalents": {
+          "title": "Estimated Equivalent Race Times (VDOT {vdot})",
+          "label5k": "Est. 5K Time",
+          "label10k": "Est. 10K Time",
+          "unavailable": "Out of VDOT prediction range"
+        },
+        "ctas": {
+          "racePredictor": "Predict Full 5K–Marathon Times",
+          "vdot": "Get VDOT Training Paces",
+          "vo2Hub": "Compare All VO2 Max Tests"
+        }
+      },
+      "invalidNotice": "Adjust the highlighted input above to compute your Cooper test VO2 max and fitness rating."
+    }
+  },
+  "swimmingCalorieCalculator": {
+    "metadata": {
+      "title": "Swimming Calorie Calculator — Calories Burned by Stroke/Laps",
+      "description": "Calculate calories burned swimming by stroke (freestyle, breaststroke, backstroke, butterfly), pool laps, distance, and body weight. Free MET-based calculator.",
+      "keywords": [
+        "swimming calorie calculator",
+        "calories burned swimming calculator",
+        "lap swimming calorie calculator"
+      ]
+    },
+    "hub": {
+      "title": "Swimming Calorie Calculator",
+      "description": "Estimate total and active calories from your stroke, weight and swim time, or enter pool lengths and pace.",
+      "signal": "SWIMMING",
+      "bestFor": "Pool swimmers and triathletes",
+      "output": "Gross and net kcal, kcal per length and per 100 m or yd",
+      "question": "How many calories did I burn swimming laps?",
+      "docsLabel": "Critical Swim Speed Calculator"
+    },
+    "jsonLd": {
+      "applicationCategory": "HealthApplication",
+      "featureList": [
+        "Time and stroke estimates",
+        "Pool lengths or distance with pace per 100 meters or yards",
+        "Gross and net calories",
+        "Printable stroke and weight chart"
+      ],
+      "breadcrumb": {
+        "home": "Home",
+        "tools": "Tools",
+        "current": "Swimming Calorie Calculator"
+      }
+    },
+    "client": {
+      "tabs": {
+        "label": "Calculate swimming calories",
+        "time": "By Time & Stroke",
+        "laps": "By Laps / Pool Distance"
+      },
+      "stroke": "Stroke and effort",
+      "option": "{stroke} ({met} MET)",
+      "strokes": {
+        "freestyle_moderate": {
+          "label": "Freestyle — Moderate",
+          "detail": "Steady, relaxed laps at a pace you can sustain."
+        },
+        "freestyle_vigorous": {
+          "label": "Freestyle — Vigorous",
+          "detail": "Fast laps with a hard, sustained effort."
+        },
+        "freestyle_sprint": {
+          "label": "Freestyle — Sprint",
+          "detail": "Fast front crawl. Count only the work intervals."
+        },
+        "breaststroke_rec": {
+          "label": "Breaststroke — Recreational",
+          "detail": "Easy lengths with a relaxed glide."
+        },
+        "breaststroke_train": {
+          "label": "Breaststroke — Training",
+          "detail": "A hard training set or competition."
+        },
+        "backstroke_rec": {
+          "label": "Backstroke — Recreational",
+          "detail": "Relaxed lengths on your back."
+        },
+        "backstroke_train": {
+          "label": "Backstroke — Training",
+          "detail": "A hard training set or competition."
+        },
+        "butterfly": {
+          "label": "Butterfly",
+          "detail": "Count only the minutes you spend swimming butterfly."
+        },
+        "sidestroke": {
+          "label": "Sidestroke",
+          "detail": "Swimming on your side with a scissor kick."
+        },
+        "leisure_general": {
+          "label": "Leisure swimming",
+          "detail": "Casual swimming outside a structured lap set."
+        },
+        "open_water_triathlon": {
+          "label": "Open water — Triathlon",
+          "detail": "8.5 MET is an illustrative estimate for the swim leg. It is not a Compendium entry."
+        }
+      },
+      "fields": {
+        "weight": "Body weight",
+        "unit": "Weight unit",
+        "kg": "kg",
+        "lbs": "lb",
+        "minutes": "Swim time (minutes)",
+        "pool": "Pool length",
+        "pools": {
+          "25m": "25 m",
+          "25yd": "25 yd",
+          "50m": "50 m"
+        },
+        "measure": "Enter swim by",
+        "lengths": "Lengths",
+        "distance": "Distance",
+        "lengthLabel": "Lengths (one way)",
+        "distanceLabel": "Total distance ({unit})",
+        "m": "m",
+        "yd": "yd",
+        "pace": "Pace per 100 {unit}",
+        "paceHint": "Use m:ss or seconds.",
+        "lapHint": "One lap here means one length. A round trip counts as two.",
+        "wholeLengthsHint": "Enter whole lengths or switch back to Distance to keep your original swim.",
+        "weightError": "Enter a weight from {min} to {max} {unit}.",
+        "minutesError": "Enter {min} to {max} minutes.",
+        "lengthsError": "Enter {min} to {max} whole lengths.",
+        "distanceError": "Enter a distance from {min} to {max} {unit}.",
+        "paceError": "Enter a pace from 0:50 to 6:00 per 100 {unit}.",
+        "durationError": "Adjust distance or pace for a swim lasting 1 to 480 minutes."
+      },
+      "result": {
+        "label": "Estimated swimming calories",
+        "gross": "Gross (total)",
+        "net": "Net (active)",
+        "hour": "Per hour",
+        "minute": "Per minute",
+        "hundred": "Per 100 {unit}",
+        "length": "Per length / lap",
+        "kcal": "{value} kcal",
+        "perHour": "{value} kcal/hr",
+        "perMinute": "{value} kcal/min",
+        "met": "{value} MET",
+        "summary": "{distance} {unit} · {lengths} lengths · {minutes} min",
+        "invalid": "Complete the swim details to see your estimate."
+      },
+      "actions": {
+        "share": "Copy link",
+        "copied": "Link copied",
+        "failed": "Copy the link from your address bar.",
+        "reset": "Reset"
+      }
+    },
+    "page": {
+      "title": "Swimming Calorie Calculator (Calories Burned Swimming by Stroke & Laps)",
+      "subtitle": "Choose your stroke and enter your moving time, or use pool lengths and pace. Leave out rest breaks to estimate calories for the swim itself.",
+      "breadcrumbLabel": "Breadcrumb",
+      "jumpLabel": "On this page",
+      "jump": {
+        "chart": "Stroke chart",
+        "laps": "Calories per lap",
+        "formula": "Formula",
+        "faq": "FAQ"
+      },
+      "chart": {
+        "title": "Calories Burned Swimming by Stroke: 30, 45 & 60-Minute Chart",
+        "lead": "At 70 kg, a 45-minute moderate freestyle swim burns about 320 total calories. Find your stroke and swim time below, then read across to your body weight.",
+        "caption": "Estimated gross calories (kcal) by stroke, swim time and body weight",
+        "stroke": "Stroke",
+        "met": "MET",
+        "time": "Minutes",
+        "weight": "{kg} kg",
+        "alt": "Calories burned swimming in 30 and 60 minutes by stroke and body weight",
+        "download": "Download the 30- and 60-minute chart (PNG)",
+        "preview": "View printable chart",
+        "png": {
+          "kicker": "Swimming · Gross calories in kcal",
+          "title": "Calories burned swimming by stroke",
+          "subtitle": "Read the top number for 30 minutes and the bottom number for 60 minutes of swimming.",
+          "colProfile": "STROKE & EFFORT",
+          "colMet": "MET",
+          "colWeight": "{kg} KG ({lbs} LB)",
+          "colSub": "30 / 60 MIN",
+          "hourSuffix": " / 60 min",
+          "bannerTitle": "EXAMPLE · 70 KG · MODERATE FREESTYLE",
+          "bannerDetail": "30 min ≈ 213 kcal     /     45 min ≈ 320 kcal     /     60 min ≈ 426 kcal",
+          "footerPath": "trainingload.ai/swimming-calorie-calculator",
+          "footerNote": "2024 Adult Compendium · Water Activities"
+        }
+      },
+      "pool": {
+        "title": "Calories Burned per 1,000 Meters & per Lap (25m / 25yd / 50m Pools)",
+        "lead": "A 70 kg swimmer doing moderate freestyle at 2:00 per 100 m takes 20 minutes to swim 1,000 m. The same pace is about 1:50 per 100 yd. These estimates hold speed and effort constant across pools.",
+        "caption": "Moderate freestyle at 5.8 MET and 2:00 per 100 m, in gross kcal",
+        "thousand": "1,000 m",
+        "weight": "Weight",
+        "lap": "{pool} lap",
+        "note": "One lap means one trip across the pool. A kilometer takes 40 lengths in a 25 m pool or 20 in a 50 m pool. In a 25 yd pool, 44 lengths cover about 1,006 m."
+      },
+      "formula": {
+        "title": "How Swimming Calories Are Calculated (Compendium MET Formula & Why Technique Matters)",
+        "gross": "Gross calories",
+        "equation": "kcal = MET × 3.5 × weight (kg) ÷ 200 × minutes",
+        "grossText": "One metabolic equivalent (MET) represents a standard resting oxygen uptake of 3.5 mL/kg/min. Gross calories include the energy you would use at rest.",
+        "net": "Net calories",
+        "netEquation": "active kcal = max(0, MET − 1) × 3.5 × kg ÷ 200 × minutes",
+        "netText": "Subtracting one resting MET leaves the extra energy used to swim. For 45 minutes of moderate freestyle at 70 kg, about 55 of the 320 total kcal are resting calories, leaving 265 active kcal.",
+        "technique": "Two swimmers can hold the same pace with different effort. Body position changes drag, and a more efficient pull can move you farther per stroke. Choose the effort that fits your swim. In pool mode, pace determines time and your stroke choice determines MET.",
+        "source": "2024 Adult Compendium of Physical Activities — Water Activities",
+        "sourceNote": "The moderate and vigorous freestyle options use 5.8 and 9.8 MET. Sprint uses the 10.5 MET fast crawl entry. The 8.5 MET triathlon preset is an estimate for this calculator. The Compendium lists 10.5 MET for a 5 km open-water swim.",
+        "watches": "Study of swimming watch calorie estimates"
+      },
+      "faq": {
+        "title": "Frequently Asked Questions",
+        "items": [
+          {
+            "question": "How many calories do you burn swimming for 30 minutes?",
+            "answer": "At 70 kg, 30 minutes of moderate freestyle burns about 213 gross kcal. Vigorous freestyle raises that estimate to 360 kcal. For a mixed session, calculate each set separately and add the results."
+          },
+          {
+            "question": "Which swimming stroke burns the most calories?",
+            "answer": "Butterfly has the highest MET value among these choices. At 70 kg it burns about 169 kcal in 10 minutes. A longer freestyle set can burn more total calories than a short butterfly set."
+          },
+          {
+            "question": "How many calories does swimming 1,000 meters (or 1 mile) burn?",
+            "answer": "At 70 kg and a moderate freestyle effort of 5.8 MET, a pace of 2:00 per 100 m gives about 142 gross kcal per 1,000 m or 229 kcal per mile (1,609 m). A pool mile of 1,650 yd is shorter than a statute mile."
+          },
+          {
+            "question": "Does swimming burn more calories than running or cycling?",
+            "answer": "It depends on effort and moving time. At the same weight and duration, the activity with the higher MET estimate burns more calories. Compare gross calories across all three activities, or use net calories for all three."
+          },
+          {
+            "question": "Why do smartwatches sometimes overestimate calories burned swimming?",
+            "answer": "Watches infer energy use from signals such as wrist movement. A study of two watches found errors varied with swim speed. Check whether your watch includes breaks or reports total calories when you are comparing active calories."
+          }
+        ]
+      },
+      "related": {
+        "title": "Related calculators and training plans",
+        "items": [
+          {
+            "href": "/css-calculator",
+            "label": "Critical Swim Speed (CSS) Calculator"
+          },
+          {
+            "href": "/swim-training-plan",
+            "label": "Swim Training Plan"
+          },
+          {
+            "href": "/triathlon-training-plan",
+            "label": "Triathlon Training Plans"
+          },
+          {
+            "href": "/ironman-training-plan",
+            "label": "Ironman Training Plan"
+          },
+          {
+            "href": "/running-calorie-calculator",
+            "label": "Running Calorie Calculator"
+          },
+          {
+            "href": "/cycling-calorie-calculator",
+            "label": "Cycling Calorie Calculator"
+          },
+          {
+            "href": "/stationary-bike-calorie-calculator",
+            "label": "Stationary Bike Calorie Calculator"
+          },
+          {
+            "href": "/walking-calorie-calculator",
+            "label": "Walking Calorie Calculator"
+          },
+          {
+            "href": "/treadmill-calorie-calculator",
+            "label": "Treadmill Calorie Calculator"
+          },
+          {
+            "href": "/tools",
+            "label": "All Training Tools"
+          }
+        ]
+      }
+    },
+    "og": {
+      "kicker": "SWIMMING TOOL",
+      "title": [
+        "Swimming",
+        "Calorie Calculator"
+      ],
+      "description": "Estimate calories by stroke, time, laps or distance.",
+      "screenTitle": "Moderate freestyle · 5.8 MET · 70 kg",
+      "metric": "320",
+      "unit": "KCAL · 45 MIN",
+      "detail": "265 active kcal · 426 kcal/hr · 7.1 kcal/min",
+      "tabs": [
+        "STROKE",
+        "POOL LENGTHS",
+        "DISTANCE"
+      ]
+    }
+  },
+  "stationaryBikeCalorieCalculator": {
+    "metadata": {
+      "title": "Stationary Bike Calorie Calculator — Exercise Bike & Watts",
+      "description": "Calculate calories burned on a stationary, exercise, spin, Peloton, or recumbent bike by weight, time, intensity (METs), or power (watts). Free instant tool.",
+      "keywords": [
+        "stationary bike calorie calculator",
+        "exercise bike calorie calculator",
+        "indoor cycling calorie calculator",
+        "spin bike calorie calculator",
+        "peloton calorie calculator",
+        "recumbent bike calories burned",
+        "air bike calorie calculator",
+        "stationary bike calories by watts"
+      ],
+      "openGraph": {
+        "title": "Stationary Bike Calorie Calculator — Exercise Bike & Watts",
+        "description": "Calculate indoor cycling calories burned on an upright, spin, Peloton, recumbent, or air bike using 2024 Compendium METs or direct power (watts / kJ).",
+        "imageAlt": "Stationary Bike Calorie Calculator for exercise, spin, Peloton, recumbent, and air bikes using METs or power meter watts"
+      }
+    },
+    "hub": {
+      "title": "Stationary Bike Calorie Calculator",
+      "description": "Calculate calories burned on an upright, spin, Peloton, recumbent, or air bike using 2024 Compendium METs or direct power meter watts (kJ).",
+      "signal": "INDOOR BIKE",
+      "bestFor": "Peloton, Zwift, spin class, recumbent & air bike riders",
+      "output": "Gross/net kcal, kJ work, kcal/hr & fat/carb fuel split",
+      "question": "How many calories do I burn on a stationary bike?",
+      "docsLabel": "Outdoor cycling calories"
+    },
+    "jsonLd": {
+      "description": "Calculate calories burned on a stationary, exercise, spin, Peloton, or recumbent bike by weight, time, intensity (METs), or power (watts). Free instant tool.",
+      "applicationCategory": "HealthApplication",
+      "featureList": [
+        "12 indoor cycling 2024 Compendium MET tiers across Upright/Spin, Recumbent, and Air/Assault bikes",
+        "Direct Power / Watts (kJ) calculator for Peloton, Zwift, Concept2 BikeErg, and smart trainers",
+        "Adjustable gross mechanical efficiency (18%–28%, default 23.9% where 1 kJ ≈ 1 kcal)",
+        "Quick 20, 30, 45, and 60-minute indoor class duration presets",
+        "Gross (total) vs. Net (active) calories, resting BMR breakdown, and Fat vs. Carb substrate guidance",
+        "Complete 30, 45, and 60-minute reference chart across 60–95 kg (132–209 lb) plus printable PNG"
+      ],
+      "breadcrumb": {
+        "home": "Home",
+        "tools": "Tools",
+        "current": "Stationary Bike Calorie Calculator"
+      }
+    },
+    "client": {
+      "regionLabel": "Stationary bike calorie calculator",
+      "tablistLabel": "Stationary bike calorie calculation method",
+      "tabs": {
+        "effort": "By Effort & Bike Type",
+        "power": "By Power / Watts",
+        "powerBadge": "Peloton · Zwift"
+      },
+      "actions": {
+        "copyLink": "Copy link",
+        "linkCopied": "Link copied",
+        "reset": "Reset",
+        "printPdf": "Print / Save PDF"
+      },
+      "bikeTypes": {
+        "label": "Indoor bike type",
+        "upright": "Upright / Spin Bike",
+        "recumbent": "Recumbent Bike",
+        "airbike": "Air / Assault Bike"
+      },
+      "effort": {
+        "label": "Effort & resistance tier",
+        "hint": "~{wattsMin}–{wattsMax} W · RPE {rpeMin}–{rpeMax} · {met} MET"
+      },
+      "tiers": {
+        "upright_very_light": {
+          "label": "Very Light (3.5 MET)",
+          "detail": "30–50 W · Easy spin warm-up · RPE 2–3"
+        },
+        "upright_light": {
+          "label": "Light (4.8 MET)",
+          "detail": "51–89 W · Conversational Zone 2 · RPE 3–4"
+        },
+        "upright_moderate": {
+          "label": "Moderate (6.8 MET)",
+          "detail": "90–100 W · Steady aerobic / endurance class · RPE 5–6"
+        },
+        "upright_vigorous": {
+          "label": "Vigorous (8.8 MET)",
+          "detail": "101–160 W · Tempo / Peloton climb · RPE 7–8"
+        },
+        "upright_very_vigorous": {
+          "label": "Very Vigorous (11.0 MET)",
+          "detail": "161–200 W · Hard threshold intervals · RPE 8–9"
+        },
+        "upright_max": {
+          "label": "Max / HIIT (14.0 MET)",
+          "detail": "201–270 W · All-out spin sprints & Tabata · RPE 9–10"
+        },
+        "recumbent_light": {
+          "label": "Light (4.0 MET)",
+          "detail": "35–65 W · Low-impact recovery pedal · RPE 2–4"
+        },
+        "recumbent_moderate": {
+          "label": "Moderate (5.5 MET)",
+          "detail": "66–105 W · Steady reclined cardio · RPE 5–6"
+        },
+        "recumbent_vigorous": {
+          "label": "Vigorous (7.5 MET)",
+          "detail": "106–160 W · High-resistance seated climbs · RPE 7–8"
+        },
+        "airbike_moderate": {
+          "label": "Moderate (7.0 MET)",
+          "detail": "95–150 W · Steady push-pull aerobic pace · RPE 5–6"
+        },
+        "airbike_hard": {
+          "label": "Hard (10.5 MET)",
+          "detail": "151–240 W · Sustained full-body threshold · RPE 7–8"
+        },
+        "airbike_hiit": {
+          "label": "HIIT (14.0 MET)",
+          "detail": "241–400 W · Assault / Echo bike sprint intervals · RPE 9–10"
+        }
+      },
+      "durationPresets": {
+        "label": "Quick class duration",
+        "pill": "{min} min"
+      },
+      "fields": {
+        "weight": {
+          "label": "Body weight",
+          "labelOptional": "Body weight (optional for gross kcal)",
+          "rangeKg": "30–250 kg",
+          "rangeLbs": "66–551 lb",
+          "equivLbs": " · ≈ {value} lb",
+          "equivKg": " · ≈ {value} kg",
+          "powerHint": "Adds resting BMR (~{bmr} kcal) to Active Cycling Calories",
+          "powerEmptyHint": "Leave blank for Active Cycling Calories only",
+          "unitGroupLabel": "Body weight unit",
+          "unitKg": "kg",
+          "unitLbs": "lb",
+          "errorKg": "Enter a body weight between 30 and 250 kg.",
+          "errorLbs": "Enter a body weight between 66 and 551 lb."
+        },
+        "duration": {
+          "label": "Duration (minutes)",
+          "hint": "1–600 min",
+          "error": "Enter a duration between 1 and 600 minutes."
+        },
+        "watts": {
+          "label": "Average power (watts)",
+          "hint": "20–800 W · Peloton, Zwift, BikeErg, or smart trainer",
+          "error": "Enter an average power between 20 and 800 watts."
+        },
+        "efficiency": {
+          "label": "Gross mechanical efficiency (%)",
+          "hint": "18%–28% · Default 23.9% (1 kJ ≈ 1 kcal)",
+          "presetsLabel": "Gross efficiency presets",
+          "presetOption": "{pct}%",
+          "presetDefault": "{pct}% (1 kJ ≈ 1 kcal)",
+          "error": "Enter a gross efficiency between 18% and 28%."
+        }
+      },
+      "results": {
+        "headingEffort": "Estimated Indoor Cycling Burn",
+        "headingPower": "Power-Meter Cycling Burn (kJ → kcal)",
+        "contextEffort": "{bike} · {tier} · {weight} · {duration} min",
+        "contextPower": "{watts} W avg · {duration} min · {eff}% efficiency",
+        "grossLabel": "Total (Gross) Calories",
+        "grossSubEffort": "Includes ~{bmr} kcal resting BMR",
+        "grossSubPower": "Active {active} + ~{bmr} kcal resting BMR",
+        "grossSubPowerNoWeight": "Enter weight above to include resting BMR",
+        "netLabel": "Active (Net) Calories",
+        "netSubEffort": "Exercise burn above resting (1.0 MET)",
+        "activePowerLabel": "Active Cycling Calories",
+        "activePowerSub": "{low}–{high} kcal across 25%–20% efficiency",
+        "workKjLabel": "Mechanical Work",
+        "workKjSub": "{watts} W × {duration} min · {kcalPerKj} kcal/kJ",
+        "rateLabel": "Burn Rate",
+        "rateSubEffort": "{perMin} kcal/min",
+        "rateSubPower": "{perMin} kcal/min active",
+        "metLabel": "Equivalent MET",
+        "metSub": "~{wattsMin}–{wattsMax} W · RPE {rpeMin}–{rpeMax}",
+        "kcalUnit": "kcal",
+        "kcalPerHourUnit": "kcal/hr",
+        "kjUnit": "kJ",
+        "empty": "—",
+        "substrateLabel": "Estimated Fuel Mix (Carbs vs. Fat)",
+        "substrateValue": "{carbPct}% Carbs / {fatPct}% Fat",
+        "substrateDetail": "~{carbGrams} g carbs + ~{fatGrams} g fat · ",
+        "fuelingShort": "Under 45 min: water and electrolytes are usually sufficient.",
+        "fuelingOneGel": "Target ~{gramsPerHour} g carbs/hr (about 1 energy gel or drink mix).",
+        "fuelingMultiGels": "Target ~{gramsPerHour} g carbs/hr (about {gels} × 25 g gels or equivalent drink mix).",
+        "consoleWarningTitle": "Why gym bike consoles often read 20–40% higher",
+        "consoleWarningBody": "Exercise and spin bikes without a direct strain-gauge power meter estimate calories from flywheel speed and generic resistance tables. Switch to Power / Watts mode whenever you have real average watts from Peloton Bike+, Zwift, Concept2 BikeErg, or a smart trainer.",
+        "invalidNotice": "Correct the highlighted input bounds above to recalculate your stationary bike calories.",
+        "ctaOutdoor": "Outdoor Cycling Calculator (Road & MTB)",
+        "ctaFtp": "Calculate Cycling FTP",
+        "ctaZones": "Cycling Power Zones"
+      }
+    },
+    "page": {
+      "breadcrumbLabel": "Breadcrumb",
+      "jumpLinksLabel": "On this page",
+      "jumpLinks": {
+        "calculator": "Calculator",
+        "chart": "30/45/60-Min Chart",
+        "formulas": "METs vs. Watts",
+        "bikeTypes": "Bike Comparison",
+        "printable": "Printable PNG",
+        "faq": "FAQ"
+      },
+      "title": "Stationary Bike Calorie Calculator (Exercise & Spin Bike)",
+      "subtitleBefore": "Calculate indoor cycling calories burned on an upright exercise bike, spin or Peloton bike, recumbent bike, or air bike using ",
+      "subtitleHighlight": "2024 Compendium METs or direct Power (Watts / kJ)",
+      "subtitleAfter": "—because indoor bike console speed has no air resistance, effort or watts gives a far more accurate burn estimate.",
+      "chart": {
+        "title": "Calories Burned on a Stationary Bike: 30, 45 & 60-Minute Chart",
+        "leadBefore": "Reference total (gross) calories burned using the 2024 Compendium formula ",
+        "leadHighlight": "(MET × 3.5 × weight_kg / 200) × minutes",
+        "leadAfter": " across 60 to 95 kg (132 to 209 lb) for common 30-, 45-, and 60-minute exercise bike and spin workouts.",
+        "caption": "Gross calories burned on a stationary bike in 30, 45, and 60 minutes by bike type, intensity, and body weight",
+        "columns": {
+          "profile": "Bike Type & Intensity",
+          "met": "MET",
+          "duration": "Duration",
+          "weight": "{kg} kg ({lbs} lb)",
+          "weightShort": "{kg} kg"
+        },
+        "durationCell": "{min} min",
+        "cellKcal": "{kcal} kcal",
+        "rows": {
+          "upright_light": {
+            "label": "Upright / Exercise Bike — Light",
+            "detail": "51–89 W · Easy Zone 2 spin · RPE 3–4"
+          },
+          "recumbent_moderate": {
+            "label": "Recumbent Bike — Moderate",
+            "detail": "66–105 W · Reclined steady cardio · RPE 5–6"
+          },
+          "upright_moderate": {
+            "label": "Upright / Spin Bike — Moderate",
+            "detail": "90–100 W · Endurance class · RPE 5–6"
+          },
+          "upright_vigorous": {
+            "label": "Upright / Spin Bike — Vigorous",
+            "detail": "101–160 W · Peloton climbs / tempo · RPE 7–8"
+          },
+          "upright_max": {
+            "label": "Spin / Air Bike — HIIT / Max",
+            "detail": "201–270+ W · All-out intervals · RPE 9–10"
+          }
+        },
+        "noteBefore": "Need exact numbers for your own watts, weight, or a 20-minute ride? Use the ",
+        "noteLink": "interactive stationary bike calculator above",
+        "noteAfter": ". Riding outdoors on a road or mountain bike with wind resistance? Switch to our ",
+        "outdoorLink": "Outdoor Cycling Calorie Calculator",
+        "outdoorAfter": "."
+      },
+      "formulas": {
+        "title": "Stationary Bike Calorie Formulas: METs vs. Power (Watts / kJ)",
+        "lead": "Unlike outdoor road cycling where speed correlates with aerodynamic drag, indoor stationary bike speed is a virtual flywheel number. Sports science relies on two validated methods for indoor cycling energy expenditure:",
+        "metCard": {
+          "title": "Method 1: 2024 Compendium MET Formula (No Power Meter)",
+          "intro": "When your exercise bike only shows resistance levels or perceived effort, estimate energy cost from the 2024 Adult Compendium of Physical Activities:",
+          "grossFormula": "Gross kcal = (MET × 3.5 × weight_kg / 200) × minutes",
+          "netFormula": "Net kcal = ((MET − 1.0) × 3.5 × weight_kg / 200) × minutes",
+          "note": "Example: 75 kg rider at Moderate Upright / Spin (6.8 MET) for 45 min = 402 gross kcal (343 net kcal, 536 kcal/hr, 8.9 kcal/min). Subtracting 1.0 MET removes the ~59 kcal resting BMR you would burn sitting still."
+        },
+        "powerCard": {
+          "title": "Method 2: Direct Power / Watts (kJ ≈ kcal Gold Standard)",
+          "intro": "If your Peloton Bike+, Concept2 BikeErg, Zwift smart trainer, or power-meter pedals report average watts, you can measure actual mechanical work in kilojoules (kJ) directly:",
+          "kjFormula": "Work (kJ) = (Average Watts × Minutes × 60) / 1,000",
+          "activeFormula": "Active kcal = Work (kJ) / (4.184 × Gross Efficiency)",
+          "grossFormula": "Total Gross kcal = Active kcal + (3.5 × weight_kg / 200) × minutes",
+          "explanation": "Human cycling efficiency typically falls between 20% and 25% (default 23.9%, where 4.184 × 0.239 ≈ 1.00, so 1 kJ of pedal work ≈ 1 active kcal). At 160 W for 45 minutes you perform 432 kJ of work ≈ 432 active kcal (576 kcal/hr) plus ~59 kcal resting BMR = 491 total gross kcal.",
+          "consoleTitle": "Why gym bike consoles overestimate by 20–40%",
+          "consoleBody": "Many club spin bikes and entry-level home exercise bikes lack a true strain gauge and infer calories from flywheel RPM, generic friction curves, or an assumed 75–85 kg rider—often inflating totals by 20% to 40%. Always trust measured watts (kJ) over virtual mph or console calories.",
+          "ctaBefore": "Training with indoor power? Pair your ride burn with our ",
+          "ctaFtp": "FTP Calculator",
+          "ctaMid": " and ",
+          "ctaZones": "Cycling Power Zones Calculator",
+          "ctaAfter": "."
+        }
+      },
+      "bikeComparison": {
+        "title": "Upright vs. Spin (Peloton) vs. Recumbent vs. Air Bike Calorie Burn",
+        "lead": "Every indoor bike changes posture, muscle recruitment, and upper-body involvement. Here is how the four major exercise bike styles compare for a 75 kg (165 lb) rider over a 45-minute session:",
+        "cards": [
+          {
+            "id": "upright",
+            "title": "Upright Exercise Bike",
+            "metRange": "3.5–11.0 MET",
+            "kcal45": "~284–520 kcal / 45 min",
+            "muscles": "Quads, glutes, hamstrings, calves & stabilizing core",
+            "summary": "Classic gym or home upright bikes place your torso upright over the pedals. Ideal for steady Zone 2 aerobic sessions and moderate-intensity fat oxidation without heavy handlebar load."
+          },
+          {
+            "id": "spin",
+            "title": "Spin / Peloton Indoor Cycle",
+            "metRange": "6.8–14.0 MET",
+            "kcal45": "~402–827 kcal / 45 min",
+            "muscles": "Full lower body + core & upper-body isometric support out of the saddle",
+            "summary": "Heavy weighted flywheels and out-of-the-saddle climbs let riders sustain high average watts and HIIT surges. On a calibrated Peloton Bike+ or smart trainer, Total Output in kJ is nearly 1:1 with active calories."
+          },
+          {
+            "id": "recumbent",
+            "title": "Recumbent Bike",
+            "metRange": "4.0–7.5 MET",
+            "kcal45": "~236–443 kcal / 45 min",
+            "muscles": "Quads & glutes with minimal core or upper-body demand",
+            "summary": "A reclined backrest removes postural stabilization work and limits out-of-saddle sprints, reducing burn by roughly 15%–25% at similar perceived effort while protecting the lower back and knees."
+          },
+          {
+            "id": "airbike",
+            "title": "Air / Assault / Echo Bike",
+            "metRange": "7.0–14.0 MET",
+            "kcal45": "~413–827 kcal / 45 min",
+            "muscles": "Full-body dual-action legs + arms, chest, back & shoulders",
+            "summary": "Fan resistance scales exponentially with cadence (air drag ∝ speed³) while moving handles recruit upper-body pushing and pulling. Unmatched for short 15–30 minute HIIT conditioning and maximum kcal/min."
+          }
+        ]
+      },
+      "printable": {
+        "title": "Printable Stationary Bike Calories Burned Chart (PNG & PDF)",
+        "lead": "Save the 30- and 60-minute indoor cycling reference table to your phone or print a clean sheet for your home pain cave or spin studio.",
+        "downloadPng": "Download PNG (1200×900)",
+        "imageAlt": "Calories burned on a stationary bike in 30 and 60 minutes by intensity and body weight",
+        "figcaption": "30- and 60-minute stationary bike calorie burn across 60, 70, 80, and 95 kg (132–209 lb) using 2024 Compendium METs plus the 1 kJ ≈ 1 kcal power-meter rule.",
+        "png": {
+          "kicker": "2024 COMPENDIUM METS · GROSS KCAL · 30 MIN / 60 MIN",
+          "title": "Stationary Bike Calories Burned Chart",
+          "subtitle": "30- and 60-minute gross calories burned by indoor bike type, effort tier, and body weight",
+          "colProfile": "BIKE TYPE & EFFORT",
+          "colMet": "MET",
+          "colWeight": "{kg} KG ({lbs} LB)",
+          "colSub": "30m / 60m",
+          "powerBannerTitle": "HAVE PELOTON, ZWIFT, OR SMART TRAINER WATTS? USE 1 kJ ≈ 1 KCAL",
+          "powerBannerDetail": "120 W × 45 min = 324 kJ (≈324 kcal)  ·  160 W × 45 min = 432 kJ (≈432 kcal)  ·  200 W × 45 min = 540 kJ (≈540 kcal)",
+          "footerPath": "trainingload.ai/stationary-bike-calorie-calculator",
+          "footerNote": "2024 Compendium METs & Power (Watts / kJ) · Free printable chart"
+        },
+        "printSheet": {
+          "title": "Stationary Bike Calories Burned Chart (30, 45 & 60 Min)",
+          "subtitle": "Gross kcal burned using (MET × 3.5 × weight_kg / 200) × minutes across 60–95 kg (132–209 lb).",
+          "footerLine1": "Power Meter Rule: Work (kJ) = avg watts × minutes × 60 / 1,000 · Active kcal ≈ kJ / (4.184 × 0.239) ≈ 1 kJ per 1 kcal.",
+          "footerLine2": "Net (Active) Calories = Gross kcal − Resting BMR ((3.5 × weight_kg / 200) × minutes).",
+          "footerLine3": "Generated by trainingload.ai/stationary-bike-calorie-calculator"
+        }
+      },
+      "faq": {
+        "title": "Frequently Asked Questions",
+        "items": [
+          {
+            "question": "How many calories do you burn in 30 minutes on a stationary bike?",
+            "answer": "Most riders burn between 175 and 380 gross calories in 30 minutes on an upright or spin bike depending on body weight and resistance. For a 70 kg (154 lb) rider, 30 minutes burns about 176 kcal at Light effort (4.8 MET), 250 kcal at Moderate effort (6.8 MET), 323 kcal at Vigorous tempo (8.8 MET), and up to 515 kcal during maximal HIIT intervals (14.0 MET). On a recumbent bike at moderate effort (5.5 MET), 30 minutes burns roughly 202 kcal."
+          },
+          {
+            "question": "Why is my stationary bike console calorie readout higher than this calculator?",
+            "answer": "Most gym exercise bikes and non-calibrated spin bikes do not have a direct strain-gauge power meter. Instead, they estimate calories from flywheel speed, approximate magnet/friction knob position, and a generic default body weight—which routinely overestimates calorie burn by 20% to 40%. Some consoles also include generous resting metabolism or fail to account for coasting and zero-torque inertia."
+          },
+          {
+            "question": "Is watts (kJ) or heart rate more accurate for indoor cycling calories?",
+            "answer": "Direct power in watts (kilojoules) is substantially more accurate than heart rate. Heart rate drifts upward with indoor heat, dehydration, caffeine, and fatigue even when actual mechanical work stays flat, whereas a calibrated power meter or smart trainer measures real energy delivered to the drivetrain. Because human cycling gross efficiency averages ~23.9% (4.184 × 0.239 ≈ 1.00), 1 kJ of mechanical work closely equals 1 active kcal.",
+            "linkHref": "/watts-per-kg-calculator",
+            "linkLabel": "Benchmark your cycling watts per kg (W/kg)"
+          },
+          {
+            "question": "Does a recumbent bike burn fewer calories than an upright or spin bike?",
+            "answer": "Yes, at the same perceived effort a recumbent bike typically burns 15% to 25% fewer calories than an upright or spin bike. Supporting your back on a reclined seat reduces core and upper-body stabilization demand and prevents standing hill climbs, which lowers MET intensity (5.5 MET moderate recumbent vs. 6.8 MET moderate upright). However, if you hold the exact same measured watts on both bikes, mechanical calorie burn is virtually identical."
+          },
+          {
+            "question": "What is the difference between gross (total) and net (active) calories burned?",
+            "answer": "Gross (total) calories include both the extra energy required to pedal and your resting basal metabolic rate (1.0 MET, roughly 1.0–1.5 kcal/min depending on body weight) that you would have burned sitting on the couch. Net (active) calories subtract that resting baseline so you can see the true additional calorie deficit created by the workout—for example, 402 gross kcal minus 59 kcal resting BMR equals 343 net active kcal."
+          }
+        ]
+      },
+      "related": {
+        "title": "Related Indoor Cardio & Cycling Calculators",
+        "items": [
+          {
+            "href": "/cycling-calorie-calculator",
+            "label": "Outdoor Cycling Calorie Calculator (Road Speed & MTB)"
+          },
+          {
+            "href": "/treadmill-calorie-calculator",
+            "label": "Treadmill Calorie Calculator (Incline Walk & Run)"
+          },
+          {
+            "href": "/swimming-calorie-calculator",
+            "label": "Swimming Calorie Calculator"
+          },
+          {
+            "href": "/watts-per-kg-calculator",
+            "label": "Watts per Kg (W/kg) Calculator & Coggan Chart"
+          },
+          {
+            "href": "/ftp-calculator",
+            "label": "FTP Calculator (20-Min, Ramp & eFTP)"
+          },
+          {
+            "href": "/power-zones-calculator",
+            "label": "Cycling Power Zones Calculator"
+          },
+          {
+            "href": "/zone-2-heart-rate-calculator",
+            "label": "Zone 2 Heart Rate Calculator"
+          },
+          {
+            "href": "/tss-calculator",
+            "label": "Cycling TSS & Intensity Factor Calculator"
+          },
+          {
+            "href": "/cycling-training-plan",
+            "label": "Cycling Training Plan Hub"
+          },
+          {
+            "href": "/tools",
+            "label": "All Free Endurance Training Tools"
+          }
+        ]
+      }
+    }
+  },
+  "zone2TrainingGuide": {
+    "post": {
+      "title": "Zone 2 Training Guide: How to Build Your Aerobic Base for Running & Cycling",
+      "seoTitle": "Zone 2 Training Guide: Running, Cycling, Heart Rate & Benefits",
+      "description": "Learn what Zone 2 training is, how to find your true Zone 2 heart rate or power for running and cycling, how many hours per week you need, and avoid mistakes.",
+      "author": "Trainingload.ai",
+      "tags": [
+        "zone 2 running",
+        "zone 2 training",
+        "zone 2 cycling",
+        "zone 2 heart rate training",
+        "what is zone 2 training"
+      ]
+    },
+    "home": "Home",
+    "blog": "Blog",
+    "publisher": "Trainingload.ai",
+    "related": {
+      "label": "Zone 2 training guide for runners and cyclists",
+      "description": "Check an easy effort, plan your week and spot heart rate drift."
+    },
+    "intro": "Zone 2 training is a steady aerobic effort. You should be able to speak in full sentences while you run or ride.",
+    "quick": {
+      "title": "Zone 2 Quick-Check",
+      "sport": "Sport",
+      "running": "Running",
+      "cycling": "Cycling",
+      "method": "Estimate from",
+      "lthr": "LTHR",
+      "maxHr": "Max HR",
+      "ftp": "FTP",
+      "field": {
+        "lthr": "Lactate threshold heart rate (bpm)",
+        "maxHr": "Maximum heart rate (bpm)",
+        "ftp": "Functional threshold power (W)"
+      },
+      "range": "Estimated Zone 2",
+      "bpm": "{low}–{high} bpm",
+      "watts": "{low}–{high} W",
+      "pending": "Enter a value",
+      "invalid": "Enter a whole number from {min} to {max}.",
+      "bikeLthr": "81–89% of cycling LTHR",
+      "runLthr": "85–89% of running LTHR",
+      "maxHrRange": "60% to just below 70% of max HR",
+      "ftpRange": "56–75% of cycling FTP",
+      "talk": "Talk test.",
+      "cue": "Describe your route out loud. If a full sentence takes several breaths, ease off and try again.",
+      "hrLink": "Open the full Zone 2 heart rate calculator",
+      "powerLink": "Open the full cycling power zones calculator",
+      "hrNote": "Compare maximum HR, heart rate reserve, threshold and age estimates in the full tool.",
+      "runNote": "The full tool uses Friel’s cycling band for LTHR, so its lower limit starts at 81%. Use the running estimate here for a run.",
+      "powerNote": "This preview rounds the printed percentages. The full tool assigns every watt to a zone, starting Zone 2 at the rounded 55% boundary."
+    },
+    "definition": {
+      "title": "What is Zone 2 training?",
+      "body": "Picture two runners on the same flat path. Both can chat, but one wears a watch that says Zone 1 and the other sees Zone 2. Check their settings first. A three-zone system labels the work below the first threshold Zone 1. This guide uses the common five-zone meaning of Zone 2, an easy endurance effort just below the first lactate or ventilatory threshold.",
+      "physiology": "With regular endurance training, muscles can build more capacity to use oxygen in their mitochondria and burn more fat at the same workload. They still use carbohydrate. Lactate enters the blood and other tissues take it up, so its concentration can stay fairly steady even while you produce it.",
+      "takeaway": "The practical benefit is repeatability. You can accumulate time on your feet or on the bike and still have energy for the next session. Several intensities can improve aerobic fitness."
+    },
+    "methods": {
+      "title": "How to find your Zone 2 heart rate or power",
+      "body": "Use one of four numerical methods to set a starting range. Check the effort against conversation or a measured lactate curve. Each method uses a different reference, so averaging the results can hide a bad estimate.",
+      "caption": "Four ways to estimate Zone 2 and two ways to check it",
+      "headings": [
+        "Method",
+        "Starting point",
+        "How to use it"
+      ],
+      "rows": [
+        [
+          "Maximum HR",
+          "60–70% of max HR",
+          "Use a recent sport-specific maximum if you have one. The calculator assigns the rounded 70% boundary to Zone 3."
+        ],
+        [
+          "Heart rate reserve (HRR)",
+          "60–70% of reserve",
+          "With the Karvonen method, subtract resting HR from max HR, multiply by the fraction, then add resting HR back."
+        ],
+        [
+          "Threshold HR (LTHR)",
+          "85–89% running, 81–89% cycling",
+          "Friel uses separate thresholds for each sport. The next band begins at the rounded 90% mark."
+        ],
+        [
+          "Cycling power",
+          "56–75% of FTP",
+          "Coggan’s endurance range uses cycling functional threshold power. A stale FTP can make an easy ride feel hard."
+        ],
+        [
+          "Blood lactate",
+          "First sustained rise from baseline",
+          "Use the shape of your own graded test. A single value below 2 mmol/L cannot establish your personal threshold."
+        ],
+        [
+          "Talk test and perceived effort",
+          "Full sentences, roughly 2–3 out of 10",
+          "Try speaking at a natural pace. If your replies shrink to a few words, back off even if the watch still says Zone 2."
+        ]
+      ],
+      "example": "For a maximum of 185 bpm and resting rate of 55 bpm, 60% of max is 111 bpm. At 60% of reserve, the result is 55 + 0.60 × (185 − 55) = 133 bpm. That 22 bpm gap comes from the formulas alone. The shortcut 220 minus age adds another source of error because people of the same age can have different maximum heart rates.",
+      "tools": [
+        {
+          "href": "/zone-2-heart-rate-calculator",
+          "label": "Compare Zone 2 heart rate estimates"
+        },
+        {
+          "href": "/heart-rate-zones-calculator",
+          "label": "See all heart rate zones"
+        },
+        {
+          "href": "/power-zones-calculator",
+          "label": "Calculate cycling power zones"
+        },
+        {
+          "href": "/lactate-threshold-calculator",
+          "label": "Analyze a lactate test"
+        }
+      ]
+    },
+    "chart": {
+      "alt": "Zone 2 training heart rate, FTP power percentage, and blood lactate curve chart for endurance athletes",
+      "caption": "Each band uses its own reference. The curve sketches a graded test in which blood lactate starts rising as effort increases. Only individual measurements can locate that turn for you.",
+      "title": "Zone 2 estimates",
+      "labels": [
+        "Run · LTHR",
+        "Bike · LTHR",
+        "Max HR",
+        "Bike · FTP"
+      ],
+      "bands": [
+        "85–89%",
+        "81–89%",
+        "60–70%",
+        "56–75%"
+      ],
+      "axis": [
+        "50%",
+        "75%",
+        "100%"
+      ],
+      "lactate": "Blood lactate",
+      "illustration": "Illustrative curve",
+      "turn": "First rise",
+      "effort": "Increasing effort",
+      "ogTitle": "Zone 2 training",
+      "ogSubtitle": "Running and cycling",
+      "ogFooter": "Heart rate, power and the talk test"
+    },
+    "execution": {
+      "title": "Zone 2 running vs. Zone 2 cycling",
+      "running": "Zone 2 running on flat roads and hills",
+      "runBody": "Pick a flat loop and start with a walk. Try two minutes of easy jogging and one minute of walking. Repeat while you can talk comfortably. Walk a climb before you start gasping, then jog again when your breathing settles. Extend the jogging intervals as the same loop gets easier.",
+      "drift": "On a hot day, heart rate can rise even at a constant pace. This is cardiac drift. Slow down if the run starts to feel harder, and compare your pace with runs in similar weather.",
+      "cycling": "Zone 2 cycling at 56–75% of FTP",
+      "bikeBody": "For a rider with a 250 W FTP, the rounded band is 140–188 W. Try settling near 150 W after warming up. Shift into an easier gear before a climb so you can keep a comfortable cadence without a big power spike.",
+      "steady": "On a trainer, use a fan and check how the effort feels after 15 minutes. Outdoors, a ride averaging 150 W can include hard surges and long coasts. Look at the power trace to see how steady the ride really was."
+    },
+    "weekly": {
+      "title": "How much Zone 2 training per week?",
+      "intro": "Start with time you already train comfortably. If you have three half-hour slots, use two for easy sessions and keep the third flexible. If you finish the week feeling fresh, try adding a few minutes to one outing before adding another day.",
+      "rule": "The 80/20 idea comes from observing endurance athletes who did about four out of five sessions at low intensity. A session with intervals includes easy minutes too. Counting entire sessions and counting minutes can give very different splits.",
+      "caption": "Sample weeks for athletes already comfortable with these hours",
+      "headings": [
+        "Weekly volume",
+        "Easy sessions",
+        "Remaining training"
+      ],
+      "rows": [
+        [
+          "4–6 h · runner",
+          "Two 45 min runs, one 60 min run and a 90 min long run (4 h)",
+          "One 60 min session with short faster efforts. Total 5 h."
+        ],
+        [
+          "7–10 h · cyclist",
+          "A 60 min spin, two 90 min rides and a 150 min long ride (6 h 30 min)",
+          "One 90 min session including intervals and recovery. Total 8 h."
+        ],
+        [
+          "12+ h · mixed",
+          "Two 60 min runs and rides of 120, 150 and 210 min (10 h)",
+          "Two 60 min sessions with faster work on separate days. Total 12 h."
+        ]
+      ],
+      "note": "Easy sessions include warm-ups and any walking or coasting. Leave room for rest, especially after the longest session. If you’re just starting, it’s fine to keep every outing easy.",
+      "links": [
+        {
+          "href": "/blog/what-is-training-load",
+          "label": "How to measure training load"
+        },
+        {
+          "href": "/blog/what-are-ctl-atl-tsb",
+          "label": "How CTL, ATL and TSB change through the week"
+        }
+      ]
+    },
+    "progress": {
+      "title": "How to track Zone 2 progress with aerobic decoupling",
+      "intro": "Use a steady stretch of a familiar route after warming up. Split it into equal halves. Efficiency Factor (EF) compares output with heart rate. For cycling, divide normalized power by average heart rate. For running, use grade-adjusted speed so that a faster pace gives a higher value.",
+      "example": "Suppose you hold 160 W of normalized power for each half of a ride. Average heart rate rises from 130 to 136 bpm. EF drops from about 1.23 to 1.18 W/bpm. Using the unrounded ratios, the drop is 100 × (1 − 130 ÷ 136), or 4.4%.",
+      "interpretation": "That percentage is aerobic decoupling, often labeled Pw:Hr for power or Pa:Hr for running pace. Coaches sometimes use less than 5% as a sign of steady efficiency over that duration. One result cannot prove you trained below your first threshold.",
+      "next": "Repeat the same effort in similar conditions. If drift increases, check heat, hills, fueling, sensor readings and fatigue before changing your zones. If EF gradually rises while drift stays low, you may be sustaining more output for the same effort.",
+      "links": [
+        {
+          "href": "/docs/metrics/heart-rate/aerobic-decoupling",
+          "label": "Read the aerobic decoupling formula"
+        },
+        {
+          "href": "/docs/metrics/heart-rate/efficiency-factor",
+          "label": "Compare Efficiency Factor across sessions"
+        },
+        {
+          "href": "/features/fitness-fatigue-form",
+          "label": "Review fitness, fatigue and form in Trainingload.ai"
+        }
+      ]
+    },
+    "mistakes": {
+      "title": "Five common Zone 2 mistakes",
+      "items": [
+        [
+          "Chasing the upper limit.",
+          "Leave room for a rise in effort. Racing the last hill can turn an easy day into a moderate one."
+        ],
+        [
+          "Copying bike settings to a run.",
+          "Use a threshold measured in the sport you’re doing."
+        ],
+        [
+          "Ignoring heat or hills.",
+          "Let pace fall as the road rises or the day heats up."
+        ],
+        [
+          "Judging drift too soon.",
+          "A short outing still counts. Use a longer steady segment to assess decoupling once you can comfortably sustain it."
+        ],
+        [
+          "Changing the test every week.",
+          "Repeat a familiar route with the same sensor and compare similar conditions."
+        ]
+      ]
+    },
+    "faqTitle": "Frequently asked questions",
+    "faq": [
+      {
+        "question": "What heart rate is Zone 2 for my age?",
+        "answer": "Age alone can only give a starting estimate. For example, 220 minus 40 gives a predicted maximum of 180 bpm. The max HR method puts Zone 2 at 108–125 bpm with 126 assigned to Zone 3. Check it against comfortable speech and your own measurements."
+      },
+      {
+        "question": "How long should a Zone 2 workout be to see aerobic benefits?",
+        "answer": "Choose a duration you can repeat consistently. Try 20–30 minutes of easy movement, including walking breaks if needed. Build toward a longer steady session as your schedule and recovery allow. There is no single minute when the benefits switch on."
+      },
+      {
+        "question": "Is 30 minutes of Zone 2 running or cycling enough?",
+        "answer": "Yes, a 30-minute session can contribute to your weekly aerobic training. Three of those sessions give you 90 minutes of practice. For a longer event, gradually extend one outing to practice holding the effort."
+      },
+      {
+        "question": "Why is my heart rate jumping into Zone 3 even when I run very slowly?",
+        "answer": "Check the watch’s zone method and sensor contact. Even a slow jog may be demanding on a hill, in the heat or early in training. Walk until you can speak easily, then try a shorter jog on level ground."
+      },
+      {
+        "question": "How many days a week should I do Zone 2 training?",
+        "answer": "Two or three easy days with rest between them can be a starting point. If you already train five days a week, you might keep four easy and use one for faster work. Adjust to how you recover."
+      }
+    ],
+    "sourcesTitle": "Sources and methods",
+    "sources": [
+      {
+        "href": "https://pubmed.ncbi.nlm.nih.gov/40010355/",
+        "label": "Expert consensus on the definition of Zone 2"
+      },
+      {
+        "href": "https://pubmed.ncbi.nlm.nih.gov/40225831/",
+        "label": "Individual variation in heart rate and lactate markers"
+      },
+      {
+        "href": "https://pubmed.ncbi.nlm.nih.gov/17991697/",
+        "label": "Muscle adaptations and fuel use after endurance training"
+      },
+      {
+        "href": "https://pubmed.ncbi.nlm.nih.gov/23558389/",
+        "label": "Lactate production and clearance during exercise"
+      },
+      {
+        "href": "https://www.trainingpeaks.com/learn/articles/joe-friel-s-quick-guide-to-setting-zones/",
+        "label": "Joe Friel’s running and cycling heart rate tables"
+      },
+      {
+        "href": "https://www.trainingpeaks.com/blog/power-training-levels/",
+        "label": "Andrew Coggan’s cycling power levels"
+      },
+      {
+        "href": "https://pubmed.ncbi.nlm.nih.gov/15354048/",
+        "label": "Talk test measurements on treadmills and bikes"
+      },
+      {
+        "href": "https://pubmed.ncbi.nlm.nih.gov/32102057/",
+        "label": "Cardiovascular drift in the heat"
+      },
+      {
+        "href": "https://pubmed.ncbi.nlm.nih.gov/20861519/",
+        "label": "Stephen Seiler on intensity distribution in endurance sport"
+      },
+      {
+        "href": "https://joefrieltraining.com/workout-analysis/",
+        "label": "Joe Friel’s example of heart rate decoupling"
+      },
+      {
+        "href": "https://pubmed.ncbi.nlm.nih.gov/42088591/",
+        "label": "Age formulas and maximum heart rate in endurance athletes"
+      },
+      {
+        "href": "https://pubmed.ncbi.nlm.nih.gov/13470504/",
+        "label": "Karvonen and colleagues on training heart rate"
+      }
+    ]
+  },
+  "routeTerrainStudio": {
+    "unavailable": "GPS track coordinates are required to render the 3D terrain studio.",
+    "themes": {
+      "animeCel": "Indigo Relief",
+      "mangaInk": "Monochrome Ink"
+    },
+    "metrics": {
+      "route": "Route",
+      "pace": "Pace",
+      "heartRate": "Heart Rate",
+      "power": "Power",
+      "grade": "Grade"
+    },
+    "controls": {
+      "themeLabel": "Style",
+      "viewModeLabel": "Toggle 2D / 3D view",
+      "view3d": "3D Oblique",
+      "view2d": "2D Top-Down",
+      "colorByLabel": "Color by",
+      "reliefLabel": "Vertical exaggeration",
+      "resetView": "Reset view",
+      "exportPoster": "Make a poster"
+    },
+    "sidebar": {
+      "movingTime": "Moving time",
+      "highPoint": "High point",
+      "climbsTitle": "Climbs",
+      "steepest": "Steepest",
+      "privacyHint": "Drag the terrain to orbit. Scrub the profile to move along the route. Your file stays in this browser."
+    },
+    "canvas": {
+      "interactiveLabel": "Interactive 3D topographic terrain route viewer. Drag to orbit, scroll to zoom, and right-drag to pan.",
+      "webglUnavailable": "WebGL is unavailable in this browser session. Enable hardware acceleration to inspect the 3D terrain view.",
+      "terrainLoading": "Loading DEM",
+      "terrainDemBadge": "Terrarium DEM",
+      "terrainFallbackBadge": "Local grid",
+      "exaggerationBadge": "Vertical ×{scale}"
+    },
+    "legend": {
+      "slow": "Slow",
+      "fast": "Fast",
+      "low": "Low",
+      "high": "High",
+      "downhill": "Descent",
+      "steep": "Climb",
+      "uniform": "Uniform",
+      "unavailable": "Metric unavailable"
+    },
+    "markers": {
+      "startFinish": "Start / finish",
+      "summit": "Summit"
+    },
+    "profile": {
+      "title": "Elevation",
+      "sliderAriaLabel": "Scrub route position along elevation profile",
+      "overlayLabel": "Telemetry overlay",
+      "overlayNone": "Off",
+      "overlayHeartRate": "HR",
+      "overlayPace": "Pace",
+      "readoutGrade": "grade"
+    },
+    "poster": {
+      "modalTitle": "Export Route Poster",
+      "closeLabel": "Close poster export studio",
+      "themeLabel": "Poster style",
+      "aspectLabel": "Aspect ratio",
+      "aspect16x9": "Landscape",
+      "aspect4x5": "Portrait",
+      "aspect9x16": "Stories",
+      "privacyTrimLabel": "Privacy trim",
+      "privacyTrimValue": "{meters} m each end",
+      "privacyTrimHint": "Hides start and finish neighborhoods without modifying your source file.",
+      "titleLabel": "Poster title",
+      "titlePlaceholder": "Alpine Ridge Loop",
+      "subtitleLabel": "Subtitle",
+      "subtitlePlaceholder": "Trail Running · Location or date",
+      "statsLabel": "Summary stats",
+      "statsLimitHint": "Up to 4",
+      "statDistance": "Distance",
+      "statAscent": "Vert",
+      "statAvgPace": "Avg Pace",
+      "statAvgHeartRate": "Avg HR",
+      "statAvgPower": "Avg Power",
+      "eyebrow": "TRAININGLOAD.AI",
+      "elevationScale": "Elevation ×{scale}",
+      "footerText": "Rendered locally · trainingload.ai",
+      "downloadButton": "Download PNG ({width}×{height})",
+      "downloadingButton": "Rendering high-res PNG…",
+      "previewAlt": "Live preview of the exported route poster"
+    }
+  },
+  "gpxToFit": {
+    "timelessNoticeTitle": "Route GPX without timestamps detected",
+    "timelessNoticeBody": "No timestamps were found in this route GPX — we'll estimate realistic grade-adjusted pacing automatically so your watch and viewer accept the FIT file.",
+    "paceLabel": "Target flat pace",
+    "paceHint": "Optional. Used to estimate realistic uphill and downhill split times (2:30–20:00 /km).",
+    "paceUnitLabel": "Pace unit",
+    "unitKm": "/km",
+    "unitMi": "/mi",
+    "presetsLabel": "Quick pace presets",
+    "estimatedDuration": "Est. time {duration}",
+    "routePoints": "{points, plural, one {# point} other {# points}}",
+    "invalidPace": "Enter a pace as M:SS between {min} and {max}.",
+    "recognizedLocal": "GPX recognized"
+  },
+  "toolIntro": {
+    "expand": "Read more",
+    "collapse": "Show less"
+  },
+  "tcxToFit": {
+    "ecosystemHint": "Garmin · Strava · Polar · Coros · Zepp",
+    "trySample": "Try sample TCX",
+    "convertingFile": "Converting to FIT 2.0…",
+    "readyTitle": "FIT file ready",
+    "readySubtitle": "{filename} · {size}",
+    "cleanedNotice": "Cleaned {count, plural, one {# irregular entry} other {# irregular entries}} automatically.",
+    "syntheticNotice": "Synthesized grade-adjusted timestamps at {pace} /km.",
+    "kpi": {
+      "sport": "Sport",
+      "distance": "Distance",
+      "duration": "Duration",
+      "ascent": "Ascent"
+    },
+    "sports": {
+      "running": "Running",
+      "trail_running": "Trail Running",
+      "cycling": "Cycling",
+      "swimming": "Swimming",
+      "walking": "Walking",
+      "hiking": "Hiking",
+      "other": "Activity"
+    },
+    "chipsLabel": "Preserved data channels",
+    "chips": {
+      "gps": "GPS {points} pts",
+      "heartRate": "Heart Rate",
+      "cadence": "Cadence",
+      "power": "Power",
+      "laps": "{count, plural, one {# Lap} other {# Laps}}"
+    },
+    "actions": {
+      "downloadFit": "Download .fit file",
+      "preview3d": "Preview in 3D FIT Viewer",
+      "openingViewer": "Opening 3D Viewer…",
+      "convertAnother": "Convert another file",
+      "adjustPace": "Adjust pace"
+    },
+    "wrongFormat": {
+      "gpxTitle": "This looks like a GPX file, not a TCX file",
+      "gpxBody": "Convert GPX tracks straight to Garmin FIT with grade-adjusted pacing in our GPX to FIT converter.",
+      "gpxAction": "Open GPX to FIT Converter",
+      "fitTitle": "This is already a Garmin FIT file",
+      "fitBody": "No conversion needed — open it directly in the 3D FIT Viewer to inspect laps, charts, and 3D terrain.",
+      "fitAction": "Open in 3D FIT Viewer"
+    },
+    "errors": {
+      "tooLarge": "This file exceeds the 16 MB limit. Try a smaller .tcx activity file.",
+      "emptyOrInvalid": "Could not read any valid trackpoints from this file. Check that it is a valid Garmin, Strava, Polar, Coros, or Zepp .tcx export.",
+      "convertFailed": "Could not build the FIT file from this TCX. Try another export or contact support."
+    },
+    "timeless": {
+      "timelessNoticeTitle": "TCX without usable timestamps detected",
+      "timelessNoticeBody": "Timestamps are missing or out of order — we'll estimate realistic grade-adjusted pacing automatically so Garmin watches and viewers accept the FIT file.",
+      "paceLabel": "Target flat pace",
+      "paceHint": "Optional. Used to estimate realistic uphill and downhill split times (2:30–20:00 /km).",
+      "paceUnitLabel": "Pace unit",
+      "unitKm": "/km",
+      "unitMi": "/mi",
+      "presetsLabel": "Quick pace presets",
+      "estimatedDuration": "Est. time {duration}",
+      "invalidPace": "Enter a pace as M:SS between {min} and {max}."
+    },
+    "promo": {
+      "text": "Want training load, fitness trends, and AI coaching from this activity?",
+      "cta": "Import into Trainingload.ai"
+    },
+    "trust": {
+      "privacy": {
+        "title": "100% local TCX conversion — never uploaded",
+        "body": "Your .tcx file is parsed and encoded into Garmin FIT 2.0 entirely in this browser. GPS tracks, heart rate, power, and laps never leave your device."
+      },
+      "fidelity": {
+        "title": "Full sensor preservation & instant 3D preview",
+        "body": "Preserves GPS, elevation, heart rate, cadence, power, and laps — cleans malformed exports and hands off directly to the 3D FIT Viewer."
       }
     }
   }

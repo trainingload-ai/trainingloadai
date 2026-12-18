@@ -71,7 +71,6 @@ export function MobileMeDashboard() {
     overviewLoading,
     refresh,
     requestDelete,
-    requestDeleteMenu,
     setLayout,
     setMetric,
     setSport,
@@ -142,16 +141,18 @@ export function MobileMeDashboard() {
               </DropdownMenuRadioGroup>
             </DropdownMenuContent>
           </DropdownMenu>
-          <div className="ml-auto grid w-[170px] grid-cols-3 rounded-control bg-muted p-1">
+          <div className="ml-auto grid h-9 min-w-[164px] grid-cols-3 rounded-control bg-muted p-1">
             {MOBILE_ME_RANGES.map((range) => (
               <button
                 key={range}
                 type="button"
+                data-tap-feedback="false"
+                aria-pressed={weeks === range}
                 onClick={() => setWeeks(range)}
                 className={cn(
-                  "min-h-7 rounded-md px-2 text-mobile-control font-medium",
+                  "h-7 rounded-xs px-2 text-mobile-control font-medium transition-colors motion-reduce:transition-none active:bg-primary active:text-primary-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
                   weeks === range
-                    ? "bg-background text-foreground shadow-sm"
+                    ? "bg-card text-card-foreground shadow-sm dark:bg-background dark:text-foreground"
                     : "text-muted-foreground",
                 )}
               >
@@ -215,28 +216,36 @@ export function MobileMeDashboard() {
         <section className=" pt-1">
           <div className={`${sectionHeaderClassName}`}>
             <h2 className="text-xl font-semibold">{t("recent")}</h2>
-            <div className="grid grid-cols-2 rounded-control bg-muted p-1">
+            <div className="grid h-9 grid-cols-2 rounded-control bg-muted p-1">
               <button
                 type="button"
+                data-tap-feedback="false"
+                aria-pressed={layout === "masonry"}
                 onClick={() => setLayout("masonry")}
                 aria-label={t("masonry")}
                 className={cn(
-                  "grid min-h-7 min-w-9 place-items-center rounded-md",
-                  layout === "masonry" && "bg-background shadow-sm",
+                  "grid h-7 w-8 place-items-center rounded-xs transition-colors motion-reduce:transition-none active:bg-primary active:text-primary-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
+                  layout === "masonry"
+                    ? "bg-card text-card-foreground shadow-sm dark:bg-background dark:text-foreground"
+                    : "text-muted-foreground",
                 )}
               >
-                <HugeIcon icon={GridViewIcon} className="size-3.5" aria-hidden="true" />
+                <HugeIcon icon={GridViewIcon} className="size-4" aria-hidden="true" />
               </button>
               <button
                 type="button"
+                data-tap-feedback="false"
+                aria-pressed={layout === "list"}
                 onClick={() => setLayout("list")}
                 aria-label={t("list")}
                 className={cn(
-                  "grid min-h-7 min-w-9 place-items-center rounded-md",
-                  layout === "list" && "bg-background shadow-sm",
+                  "grid h-7 w-8 place-items-center rounded-xs transition-colors motion-reduce:transition-none active:bg-primary active:text-primary-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
+                  layout === "list"
+                    ? "bg-card text-card-foreground shadow-sm dark:bg-background dark:text-foreground"
+                    : "text-muted-foreground",
                 )}
               >
-                <HugeIcon icon={LeftToRightListBulletIcon} className="size-3.5" aria-hidden="true" />
+                <HugeIcon icon={LeftToRightListBulletIcon} className="size-4" aria-hidden="true" />
               </button>
             </div>
           </div>
@@ -258,7 +267,7 @@ export function MobileMeDashboard() {
                 <ActivityMasonry
                   items={feedItems}
                   date={date}
-                  onDeleteRequest={requestDeleteMenu}
+                  onDeleteRequest={requestDelete}
                   sportLabel={sportLabel}
                 />
               ) : (

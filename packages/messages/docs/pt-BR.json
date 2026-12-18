@@ -3024,7 +3024,18 @@
         "empty": "Informe um registro para gerar seu cartão de limiar.",
         "also": "Também",
         "switchZones": "Trocar zonas",
-        "evidence": "Método e evidências"
+        "evidence": "Método e evidências",
+        "lt2Kpi": "LT2 · Limiar anaeróbico",
+        "lthrKpi": "LTHR · FC de limiar",
+        "lt1Kpi": "LT1 · Teto da Zona 2",
+        "lthrEmpty": "Informe LTHR para bpm",
+        "lt2PaceEmpty": "Adicionar ritmo (opcional)",
+        "z2Ceiling": "Teto Z2 {value} bpm",
+        "copyZones": "Copiar tabela de zonas",
+        "zonesCopied": "Zonas copiadas",
+        "copyFailed": "Falha ao copiar",
+        "copyLinkLabel": "Copiar link",
+        "zonesTableCaption": "Zonas de treino pelo limiar de lactato"
       },
       "source": {
         "label": "Fonte dos dados",
@@ -3057,7 +3068,58 @@
           "PACE": "Verifique o intervalo de tempo. Este segmento precisa de dados válidos e crescentes de distância.",
           "HEART_RATE": "Selecione pelo menos 20 minutos com 95% de cobertura de frequência cardíaca. Lacunas acima de 10 segundos não são preenchidas.",
           "POWER": "Selecione pelo menos 20 minutos com 95% de cobertura de potência. Lacunas acima de 10 segundos não são preenchidas."
+        },
+        "autoDetected": "Melhor esforço de limiar detectado automaticamente ({start}–{end} min). Ajuste o intervalo abaixo se quiser."
+      },
+      "optionalLthr": {
+        "label": "LTHR (opcional)",
+        "placeholder": "ex.: 172"
+      },
+      "optionalPace": {
+        "labelKm": "Ritmo LT2 (opcional)",
+        "labelMi": "Ritmo LT2 (opcional)",
+        "placeholderKm": "ex.: 4:22",
+        "placeholderMi": "ex.: 7:02"
+      },
+      "zoneTable": {
+        "modelLabel": "Modelo de zonas",
+        "models": {
+          "fiveZone": "5 zonas (Garmin / Friel)",
+          "threeZone": "3 zonas polarizado"
+        },
+        "headers": {
+          "zone": "Zona",
+          "heartRate": "Frequência cardíaca (%LTHR)",
+          "pace": "Ritmo",
+          "power": "Potência (%FTP)",
+          "purpose": "Objetivo"
+        },
+        "names": {
+          "recovery": "Recuperação",
+          "aerobic": "Aeróbico (LT1)",
+          "tempo": "Tempo",
+          "threshold": "Limiar (LT2)",
+          "vo2max": "VO₂máx",
+          "lowIntensity": "Baixa intensidade (≤ LT1)",
+          "moderate": "Tempo / Limiar (LT1–LT2)",
+          "highIntensity": "Alta intensidade (≥ LT2)"
+        },
+        "purposes": {
+          "recovery": "Recuperação ativa e aquecimento",
+          "aerobic": "Base aeróbica, oxidação de gordura e resistência Zona 2",
+          "tempo": "Resistência sustentada e ritmo de maratona",
+          "threshold": "Remoção de lactato e intervalos no limiar",
+          "vo2max": "Potência aeróbica máxima e tiros curtos",
+          "lowIntensity": "~80% do volume: base aeróbica leve abaixo do LT1",
+          "moderate": "Treino tempo e maratona controlado entre LT1 e LT2",
+          "highIntensity": "~20% do volume: limiar e VO₂máx acima do LT2"
         }
+      },
+      "relay": {
+        "label": "Próximo passo",
+        "zone2": "Calcular FC precisa da Zona 2",
+        "lactateCurve": "Traçar curva de lactato",
+        "racePredictor": "Prever tempos de prova"
       }
     }
   },
@@ -13210,7 +13272,8 @@
         "reset": "Redefinir",
         "exportJson": "Exportar JSON",
         "exportCsv": "Exportar CSV do grupo",
-        "loadMore": "Mostrar mais 100"
+        "loadMore": "Mostrar mais 100",
+        "trySample": "Testar FIT de exemplo"
       },
       "errors": {
         "noFile": "Escolha um arquivo FIT primeiro.",
@@ -13221,12 +13284,12 @@
         "worker": "Este navegador não conseguiu iniciar o leitor local de arquivos. Tente uma versão recente do Chrome, Safari, Edge ou Firefox."
       },
       "privacy": {
-        "title": "Executado localmente. Sem upload. Sem rede.",
-        "body": "O arquivo FIT é lido e decodificado inteiramente neste dispositivo. Localização, dados de saúde, mensagens e identificadores do dispositivo nunca saem dele."
+        "title": "Leitura FIT 100% local, sem upload",
+        "body": "Seu arquivo .fit é lido e decodificado inteiramente neste navegador. Trajetos, métricas de saúde, mensagens e identificadores do dispositivo nunca saem do seu aparelho."
       },
       "limitations": {
-        "title": "Visualizações locais, sem mapas online",
-        "body": "A rota 3D e os gráficos de Record são gerados neste dispositivo. A rota usa coordenadas locais sem origem geográfica e não solicita blocos de mapa de terceiros."
+        "title": "Renderização local de terreno 3D, gráficos e pôsteres",
+        "body": "Terreno 3D, gráficos e pôsteres são renderizados localmente no navegador. Tiles públicos de elevação carregam por área aproximada com fallback offline."
       },
       "empty": {
         "title": "Solte um arquivo .fit para começar",
@@ -15571,6 +15634,7 @@
       "presets": {
         "5k": "5K",
         "10k": "10K",
+        "15k": "15K",
         "half": "Meia maratona",
         "marathon": "Maratona",
         "custom": "Personalizada"
@@ -15605,13 +15669,23 @@
           "positiveSummary": "Split positivo (+{percent}%): comece mais rápido e administre o final no mesmo tempo total.",
           "presetNegative": "-2% Negativo",
           "presetEven": "0% Constante",
-          "presetPositive": "+2% Positivo"
+          "presetPositive": "+2% Positivo",
+          "presetMildNegative": "Negativo leve (-1,5%)",
+          "presetStrongNegative": "Negativo forte (-3%)"
         },
         "band": {
           "title": "Pulseira de ritmo",
           "downloadPng": "Baixar pulseira PNG",
           "printBand": "Imprimir pulseira",
-          "cutLine": "Recorte na linha tracejada"
+          "cutLine": "Recorte na linha tracejada",
+          "customize": "Personalizar pulseira imprimível"
+        },
+        "pace": "Ritmo da parcial",
+        "step": {
+          "label": "Intervalo das parciais",
+          "km1": "A cada 1 km",
+          "km5": "A cada 5 km",
+          "mi1": "A cada 1 milha"
         }
       },
       "example": {
@@ -15631,7 +15705,16 @@
         "shareCopied": "Link copiado",
         "predict": "Prever tempo de prova",
         "shareError": "Copie o link diretamente da barra de endereço do navegador.",
-        "vdot": "Calcular ritmos VDOT"
+        "vdot": "Calcular ritmos VDOT",
+        "eyebrowPace": "Ritmo-alvo",
+        "eyebrowTime": "Tempo estimado",
+        "eyebrowDistance": "Distância projetada",
+        "copySplits": "Copiar parciais",
+        "splitsCopied": "Parciais copiadas",
+        "copyError": "Não foi possível copiar para a área de transferência.",
+        "printSplits": "Imprimir parciais",
+        "copyLink": "Copiar link",
+        "equivalentsHeading": "Tempos equivalentes no ritmo atual"
       },
       "invalid": "Confira distância, ritmo e tempo. Os segundos podem incluir decimais e devem ficar abaixo de 60.",
       "unusable": "Essa combinação está fora da faixa de ritmo que esta tabela consegue desenhar. Ajuste a distância ou o tempo.",
@@ -15652,7 +15735,16 @@
         "slower": "{seconds}s mais lento",
         "scrollHint": "Deslize para o lado para comparar todos os cinco ritmos.",
         "tabMatrix": "Tempo estimado",
-        "tabSplits": "Parciais e pulseira"
+        "tabSplits": "Parciais e pulseira",
+        "tabsLabel": "Visualizações de resultado"
+      },
+      "presetsShort": {
+        "5k": "5K",
+        "10k": "10K",
+        "15k": "15K",
+        "half": "Meia (21,1K)",
+        "marathon": "Maratona (42,2K)",
+        "custom": "Personalizada"
       }
     }
   },
@@ -16067,7 +16159,90 @@
           "file": "Este trecho mostra o que você correu em treino. Se você não estava competindo nem correndo no limite, a calculadora não estima o quanto mais rápido poderia ter ido.",
           "learn": "Como usar essas estimativas"
         }
-      }
+      },
+      "tabs": {
+        "manual": "Inserir tempo",
+        "file": "Enviar arquivo",
+        "fileExt": "(.fit/.gpx/.tcx)"
+      },
+      "quickPresets": {
+        "label": "Exemplos populares",
+        "half_145": "Meia 1:45 → Maratona",
+        "tenk_50": "10K · 50:00",
+        "fivek_22": "5K · 22:00"
+      },
+      "inlinePace": {
+        "label": "Ritmo médio",
+        "editAction": "Editar ritmo",
+        "doneAction": "Concluir",
+        "editHint": "Digite um ritmo conhecido para calcular o tempo"
+      },
+      "endurance": {
+        "label": "Volume semanal",
+        "tiers": {
+          "light": {
+            "title": "Leve",
+            "volumeKm": "<30 km/sem",
+            "volumeMi": "<20 mi/sem",
+            "note": "Menor volume semanal aumenta a fadiga em provas longas, mantendo a previsão da maratona mais conservadora."
+          },
+          "standard": {
+            "title": "Padrão",
+            "volumeKm": "40–60 km/sem",
+            "volumeMi": "25–37 mi/sem",
+            "note": "Curva de resistência equilibrada para uma preparação típica de 40–60 km por semana."
+          },
+          "high": {
+            "title": "Alto",
+            "volumeKm": "70+ km/sem",
+            "volumeMi": "45+ mi/sem",
+            "note": "Alta durabilidade aeróbica para sustentar o ritmo no final da maratona, mais próxima do VDOT ideal."
+          }
+        },
+        "why": "A conversão da meia para a maratona depende do volume semanal de resistência, não apenas da velocidade."
+      },
+      "range": {
+        "label": "Faixa realista",
+        "ideal": "Ideal",
+        "expected": "Esperado",
+        "conservative": "Conservador"
+      },
+      "trainingPaces": {
+        "title": "Ritmos de treino",
+        "toggle": "Resumo 4 zonas",
+        "zones": {
+          "E": {
+            "code": "E",
+            "name": "Leve",
+            "hint": "Base aeróbica e recuperação"
+          },
+          "M": {
+            "code": "M",
+            "name": "Maratona",
+            "hint": "Ritmo alvo de maratona"
+          },
+          "T": {
+            "code": "T",
+            "name": "Limiar",
+            "hint": "Ritmo forte e sustentável"
+          },
+          "I": {
+            "code": "I",
+            "name": "Intervalado",
+            "hint": "Estímulo de VO2max"
+          }
+        }
+      },
+      "actions": {
+        "paceBand": "Criar pulseira de ritmo",
+        "paceBandRow": "Pulseira",
+        "paceBandRowAria": "Criar pulseira de ritmo para {race}",
+        "copyPredictions": "Copiar previsões",
+        "copiedPredictions": "Previsões copiadas",
+        "copyShareLink": "Copiar link"
+      },
+      "customTargetToggle": "Adicionar distância alvo personalizada",
+      "fileAdjustToggle": "Ajustar trecho do arquivo"
     }
   },
   "calculatorProduct": {
@@ -17083,6 +17258,193 @@
         "age": "A HRmax prevista pela idade é uma estimativa ampla. Uma FC máxima medida pode substituí-la depois.",
         "restHr": "Esta FC de repouso está fora da faixa habitual de adultos. Confira a medição antes de usar o resultado.",
         "reserve": "A FC máxima precisa ser maior que a FC de repouso no método de Karvonen."
+      }
+    }
+  },
+  "routeTerrainStudio": {
+    "unavailable": "Coordenadas GPS são necessárias para renderizar o estúdio de terreno 3D.",
+    "themes": {
+      "animeCel": "Relevo Índigo",
+      "mangaInk": "Tinta Monocromática"
+    },
+    "metrics": {
+      "route": "Rota",
+      "pace": "Ritmo",
+      "heartRate": "FC",
+      "power": "Potência",
+      "grade": "Inclinação"
+    },
+    "controls": {
+      "themeLabel": "Estilo",
+      "viewModeLabel": "Alternar vista 2D / 3D",
+      "view3d": "3D Oblíquo",
+      "view2d": "2D Superior",
+      "colorByLabel": "Cor por",
+      "reliefLabel": "Exagero vertical",
+      "resetView": "Redefinir",
+      "exportPoster": "Criar pôster"
+    },
+    "sidebar": {
+      "movingTime": "Tempo ativo",
+      "highPoint": "Ponto mais alto",
+      "climbsTitle": "Subidas",
+      "steepest": "Mais íngreme",
+      "privacyHint": "Arraste o terreno para girar. Deslize o perfil para percorrer a rota. Seu arquivo permanece no navegador."
+    },
+    "canvas": {
+      "interactiveLabel": "Visualizador interativo de rota em terreno 3D. Arraste para girar e role para ampliar.",
+      "webglUnavailable": "WebGL indisponível nesta sessão. Ative a aceleração de hardware para ver o terreno 3D.",
+      "terrainLoading": "Carregando DEM",
+      "terrainDemBadge": "Terrarium DEM",
+      "terrainFallbackBadge": "Grade local",
+      "exaggerationBadge": "Vertical ×{scale}"
+    },
+    "legend": {
+      "slow": "Lento",
+      "fast": "Rápido",
+      "low": "Baixo",
+      "high": "Alto",
+      "downhill": "Descida",
+      "steep": "Subida",
+      "uniform": "Uniforme",
+      "unavailable": "Métrica indisponível"
+    },
+    "markers": {
+      "startFinish": "Início / fim",
+      "summit": "Cume"
+    },
+    "profile": {
+      "title": "Elevação",
+      "sliderAriaLabel": "Mover posição ao longo do perfil de elevação",
+      "overlayLabel": "Sobreposição",
+      "overlayNone": "Off",
+      "overlayHeartRate": "FC",
+      "overlayPace": "Ritmo",
+      "readoutGrade": "incl."
+    },
+    "poster": {
+      "modalTitle": "Exportar pôster da rota",
+      "closeLabel": "Fechar estúdio de pôster",
+      "themeLabel": "Estilo do pôster",
+      "aspectLabel": "Proporção",
+      "aspect16x9": "Paisagem",
+      "aspect4x5": "Retrato",
+      "aspect9x16": "Stories",
+      "privacyTrimLabel": "Recorte de privacidade",
+      "privacyTrimValue": "{meters} m por ponta",
+      "privacyTrimHint": "Oculta as áreas de início e fim sem modificar o arquivo original.",
+      "titleLabel": "Título do pôster",
+      "titlePlaceholder": "Circuito Alpino",
+      "subtitleLabel": "Subtítulo",
+      "subtitlePlaceholder": "Esporte · Local ou data",
+      "statsLabel": "Métricas resumidas",
+      "statsLimitHint": "Até 4",
+      "statDistance": "Distância",
+      "statAscent": "Ganho elev.",
+      "statAvgPace": "Ritmo médio",
+      "statAvgHeartRate": "FC média",
+      "statAvgPower": "Potência média",
+      "eyebrow": "TRAININGLOAD.AI",
+      "elevationScale": "Elevação ×{scale}",
+      "footerText": "Renderizado localmente · trainingload.ai",
+      "downloadButton": "Baixar PNG ({width}×{height})",
+      "downloadingButton": "Renderizando PNG em alta resolução…",
+      "previewAlt": "Pré-visualização ao vivo do pôster da rota"
+    }
+  },
+  "gpxToFit": {
+    "timelessNoticeTitle": "GPX de rota sem timestamps detectado",
+    "timelessNoticeBody": "Nenhum timestamp foi encontrado neste GPX de rota — estimaremos automaticamente um ritmo realista ajustado à inclinação para que seu relógio e o visualizador aceitem o arquivo FIT.",
+    "paceLabel": "Ritmo alvo no plano",
+    "paceHint": "Opcional. Usado para estimar tempos realistas de subida e descida (2:30–20:00 /km).",
+    "paceUnitLabel": "Unidade de ritmo",
+    "unitKm": "/km",
+    "unitMi": "/mi",
+    "presetsLabel": "Predefinições rápidas de ritmo",
+    "estimatedDuration": "Tempo est. {duration}",
+    "routePoints": "{points, plural, one {# ponto} other {# pontos}}",
+    "invalidPace": "Informe um ritmo no formato M:SS entre {min} e {max}.",
+    "recognizedLocal": "GPX reconhecido"
+  },
+  "toolIntro": {
+    "expand": "Ler mais",
+    "collapse": "Mostrar menos"
+  },
+  "tcxToFit": {
+    "ecosystemHint": "Garmin · Strava · Polar · Coros · Zepp",
+    "trySample": "Testar TCX de exemplo",
+    "convertingFile": "Convertendo para FIT 2.0…",
+    "readyTitle": "Arquivo FIT pronto",
+    "readySubtitle": "{filename} · {size}",
+    "cleanedNotice": "{count, plural, one {# entrada irregular limpa} other {# entradas irregulares limpas}} automaticamente.",
+    "syntheticNotice": "Timestamps ajustados por inclinação gerados em {pace} /km.",
+    "kpi": {
+      "sport": "Esporte",
+      "distance": "Distância",
+      "duration": "Duração",
+      "ascent": "Elevação +"
+    },
+    "sports": {
+      "running": "Corrida",
+      "trail_running": "Corrida de Trilha",
+      "cycling": "Ciclismo",
+      "swimming": "Natação",
+      "walking": "Caminhada",
+      "hiking": "Trilha",
+      "other": "Atividade"
+    },
+    "chipsLabel": "Dados preservados",
+    "chips": {
+      "gps": "GPS {points} pts",
+      "heartRate": "Frequência cardíaca",
+      "cadence": "Cadência",
+      "power": "Potência",
+      "laps": "{count, plural, one {# volta} other {# voltas}}"
+    },
+    "actions": {
+      "downloadFit": "Baixar arquivo .fit",
+      "preview3d": "Visualizar no Visualizador FIT 3D",
+      "openingViewer": "Abrindo visualizador 3D…",
+      "convertAnother": "Converter outro arquivo",
+      "adjustPace": "Ajustar ritmo"
+    },
+    "wrongFormat": {
+      "gpxTitle": "Este arquivo parece ser GPX, não TCX",
+      "gpxBody": "Converta trilhas GPX direto para Garmin FIT com ritmo ajustado por inclinação no nosso conversor GPX para FIT.",
+      "gpxAction": "Abrir conversor GPX para FIT",
+      "fitTitle": "Este arquivo já está no formato Garmin FIT",
+      "fitBody": "Não precisa converter — abra direto no Visualizador FIT 3D para conferir voltas, gráficos e relevo.",
+      "fitAction": "Abrir no Visualizador FIT 3D"
+    },
+    "errors": {
+      "tooLarge": "Este arquivo excede o limite de 16 MB. Tente um arquivo .tcx menor.",
+      "emptyOrInvalid": "Não foi possível ler pontos de trajeto válidos. Verifique se é uma exportação .tcx válida de Garmin, Strava, Polar, Coros ou Zepp.",
+      "convertFailed": "Não foi possível gerar o arquivo FIT a partir deste TCX."
+    },
+    "timeless": {
+      "timelessNoticeTitle": "TCX sem timestamps válidos detectado",
+      "timelessNoticeBody": "Os timestamps estão ausentes ou fora de ordem — calcularemos tempos realistas ajustados por inclinação para gerar um arquivo FIT 2.0 válido.",
+      "paceLabel": "Ritmo alvo no plano",
+      "paceHint": "Opcional. Usado para estimar tempos realistas em subidas e descidas (2:30–20:00 /km).",
+      "paceUnitLabel": "Unidade de ritmo",
+      "unitKm": "/km",
+      "unitMi": "/mi",
+      "presetsLabel": "Ritmos rápidos",
+      "estimatedDuration": "Tempo est. {duration}",
+      "invalidPace": "Digite um ritmo M:SS entre {min} e {max}."
+    },
+    "promo": {
+      "text": "Quer acompanhar carga de treino, condicionamento e análise com IA?",
+      "cta": "Importar no Trainingload.ai"
+    },
+    "trust": {
+      "privacy": {
+        "title": "Conversão TCX 100% local — sem envio de arquivos",
+        "body": "Seu arquivo .tcx é lido e convertido para Garmin FIT 2.0 totalmente no navegador. Trajeto GPS, frequência cardíaca, potência e voltas nunca saem do dispositivo."
+      },
+      "fidelity": {
+        "title": "Todos os sensores preservados e prévia 3D",
+        "body": "Mantém GPS, altimetria, frequência cardíaca, cadência, potência e voltas, corrige exportações irregulares e abre direto no visualizador FIT 3D."
       }
     }
   }

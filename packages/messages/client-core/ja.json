@@ -679,7 +679,23 @@
         "USER_BODY_METRIC_UPDATE": "体重を記録しました",
         "COMPETITION_EVENT_MUTATION": "大会を更新しました"
       },
-      "viewEntity": "詳細を見る"
+      "viewEntity": "詳細を見る",
+      "summary": {
+        "activitySessionRpeSaved": "「{title}」のセッションRPEを {rpe} として記録しました",
+        "activitySessionRpeSavedNoTitle": "セッションRPE {rpe} を記録しました",
+        "activitySessionRpeCleared": "「{title}」のセッションRPEをクリアしました",
+        "activitySessionRpeClearedNoTitle": "セッションRPEをクリアしました",
+        "activitySessionRpeUnchanged": "「{title}」のセッションRPEは変更されていません",
+        "activitySessionRpeUnchangedNoTitle": "セッションRPEは変更されていません",
+        "activityNotesUpdated": "「{title}」のメモを更新しました",
+        "activityNotesUpdatedNoTitle": "アクティビティのメモを更新しました",
+        "activityNotesCleared": "「{title}」のメモをクリアしました",
+        "activityNotesClearedNoTitle": "アクティビティのメモをクリアしました",
+        "activityNotesUnchanged": "「{title}」のメモは変更されていません",
+        "activityNotesUnchangedNoTitle": "アクティビティのメモは変更されていません",
+        "userBodyWeightSaved": "{effectiveDate} の体重を {weightKg} kg で記録しました",
+        "userBodyWeightUnchanged": "{effectiveDate} の体重はすでに {weightKg} kg です"
+      }
     },
     "decision": {
       "rejectedTitle": "不採用",
@@ -2063,8 +2079,8 @@
       "128": "Tall",
       "180": "Extra tall"
     },
-    "moveUp": "Move up",
-    "moveDown": "Move down",
+    "moveUp": "上へ移動",
+    "moveDown": "下へ移動",
     "removeChart": "Remove chart",
     "addChart": "Add chart",
     "expandChart": "Expand {metric}",
@@ -5234,6 +5250,8 @@
       "steps": "歩"
     },
     "deepAnalytics": {
+      "range7d": "7日",
+      "range14d": "14日",
       "range30d": "30日",
       "range90d": "90日",
       "rangeYtd": "年初来",
@@ -7512,6 +7530,7 @@
       "planChanged": "この下書きの作成後に公開スケジュールが変更されました。下書きを破棄するか、コーチに最新スケジュールでの再調整を依頼してください。",
       "operationInProgress": "別のカレンダー操作が進行中です。少し待ってから再試行してください。",
       "conflictRefreshNeeded": "一部の日付が休養日や大会と重複しています。最新の競合情報を読み込みました。確認してから確定してください。",
+      "scheduleInvalid": "これらの変更はスケジュールルールと競合しています。競合するコースを調整してから確定してください。",
       "zoneImpactPower": "パワーゾーンを再計算します",
       "zoneImpactHr": "心拍ゾーンを再計算します",
       "zoneImpactPace": "ペースゾーンを再計算します",

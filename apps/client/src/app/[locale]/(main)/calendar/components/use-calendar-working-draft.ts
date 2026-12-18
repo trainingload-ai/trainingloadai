@@ -61,6 +61,7 @@ export function workingDraftErrorMessageKey(
   | "coachReviewIncomplete"
   | "planChanged"
   | "operationInProgress"
+  | "scheduleInvalid"
   | "failed" {
   switch (kind) {
     case "draft_changed":
@@ -75,9 +76,33 @@ export function workingDraftErrorMessageKey(
       return "planChanged";
     case "operation_in_progress":
       return "operationInProgress";
+    case "schedule_invalid":
+      return "scheduleInvalid";
     default:
       return "failed";
   }
+}
+
+export function resolveWorkingDraftErrorMessage(
+  classified: ReturnType<typeof classifyCalendarDraftError>,
+  t: {
+    (key: string): string;
+    has?: (key: string) => boolean;
+  },
+): string {
+  if (classified.kind === "schedule_invalid") {
+    const firstIssue = classified.issues?.[0];
+    if (firstIssue?.code && t.has?.(`issues.${firstIssue.code}`)) {
+      return t(`issues.${firstIssue.code}`);
+    }
+    if (firstIssue?.message) {
+      return firstIssue.message;
+    }
+    if (classified.serverMessage) {
+      return classified.serverMessage;
+    }
+  }
+  return t(workingDraftErrorMessageKey(classified.kind));
 }
 
 export function useCalendarWorkingDraft(
@@ -209,7 +234,7 @@ export function useCalendarWorkingDraft(
         options.onDateConflict(classified.calendarContext);
         return;
       }
-      toast.error(t(workingDraftErrorMessageKey(classified.kind)));
+      toast.error(resolveWorkingDraftErrorMessage(classified, t));
       void query.refetch();
     },
   });
