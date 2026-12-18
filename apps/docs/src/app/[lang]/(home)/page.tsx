@@ -1,18 +1,10 @@
-import { cn } from "@/lib/utils";
 import Link from "next/link";
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
+import { ArrowRight, Plus } from "lucide-react";
 import { i18n } from "@/lib/i18n";
 import { optimizeSeoText } from "@/lib/seo-metadata";
 import { JsonLd } from "@/components/JsonLd";
-import {
-  Accordion,
-  AccordionContent,
-  AccordionItem,
-  AccordionTrigger,
-} from "@/components/ui/accordion";
-import { buttonVariants } from "@/components/ui/button-variants";
-import { ArrowRight } from "lucide-react";
 import {
   absoluteAlternatesForPath,
   absoluteLocalizedUrl,
@@ -26,13 +18,13 @@ import {
   schemaId,
   schemaLanguage,
 } from "@/lib/seo-schema";
-import { PricingPreviewSection } from "@/components/PricingPreviewSection";
 import { TrackedLink } from "@/components/TrackedLink";
 import {
   HomeHeroWorksWith,
   HomePlatformShowcase,
 } from "./_components/HomeIntegrationLogos";
 import {
+  HomeClosingProductPreview,
   HomeProductShowcase,
   type HomeProductShowcaseModule,
 } from "./_components/HomeProductShowcase";
@@ -46,6 +38,7 @@ import {
   HomeTrainingPlanSpotlight,
   type HomeTrainingPlanSpotlightCopy,
 } from "./_components/HomeTrainingPlanSpotlight";
+import { HomePricingPreview } from "./_components/HomePricingPreview";
 import {
   HOME_OPEN_GRAPH_IMAGE_PATH,
   homeOpenGraphImage,
@@ -59,6 +52,7 @@ import {
   HomeOpenSourceSection,
   type HomeOpenSourceCopy,
 } from "./_components/HomeOpenSourceSection";
+import styles from "./_components/home-landing.module.css";
 
 type HomeFaq = {
   q: string;
@@ -92,11 +86,31 @@ type PageModuleCopy = {
 
 const PAGE_MODULE_ORDER = [2, 1, 3, 0] as const;
 
-const homePrimaryButtonClass =
-  "h-11 w-full border-0 px-5 text-sm font-medium shadow-[0_1px_2px_rgba(15,23,42,0.06)] hover:bg-primary/90 dark:shadow-none sm:w-auto";
-
-const homeOutlineButtonClass =
-  "h-11 w-full border-input bg-card px-5 text-sm font-medium hover:bg-muted hover:text-foreground sm:w-auto";
+function HeroContourBackdrop() {
+  return (
+    <div aria-hidden="true" className={styles.atmosphere}>
+      <div className={styles.atmosphereGlow} />
+      <svg
+        viewBox="0 0 1440 420"
+        preserveAspectRatio="xMidYMid slice"
+        className="absolute inset-0 size-full text-foreground/[0.045]"
+      >
+        <g fill="none" stroke="currentColor" strokeWidth="1.25">
+          <path d="M-80 310 C 30 245, 85 138, 175 90 C 260 44, 330 78, 365 152 C 400 226, 345 322, 250 370" />
+          <path d="M-100 278 C 5 208, 65 104, 165 54 C 265 4, 355 46, 398 134 C 440 222, 380 332, 275 390" />
+          <path d="M-60 338 C 52 280, 108 178, 188 132 C 258 92, 308 122, 332 180 C 355 238, 312 316, 225 356" />
+          <path d="M-30 362 C 75 312, 134 218, 200 178 C 255 146, 286 168, 300 214 C 314 258, 276 314, 200 345" />
+          <path d="M12 378 C 98 340, 158 258, 212 226 C 250 204, 266 220, 270 250 C 274 282, 244 318, 184 342" />
+          <path d="M1070 382 C 1020 288, 1065 166, 1155 104 C 1245 42, 1365 66, 1490 144" />
+          <path d="M1030 398 C 975 290, 1025 152, 1130 78 C 1235 4, 1375 32, 1515 120" />
+          <path d="M1112 368 C 1068 286, 1106 186, 1184 134 C 1262 84, 1365 104, 1475 174" />
+          <path d="M1156 356 C 1118 288, 1148 210, 1212 168 C 1276 126, 1362 142, 1456 202" />
+          <path d="M1204 346 C 1172 294, 1196 234, 1244 202 C 1292 170, 1358 184, 1435 232" />
+        </g>
+      </svg>
+    </div>
+  );
+}
 
 export function generateStaticParams() {
   return i18n.languages.map((lang) => ({ lang }));
@@ -182,13 +196,12 @@ export default async function HomePage({
   const bottomTrialNote = t("bottomTrialNote", {
     days: gift.accessDays,
   });
-  const featureMatrixRaw = t.raw("featureMatrix") as {
+  const featureMatrix = t.raw("featureMatrix") as {
     eyebrow: string;
     title: string;
     subtitle: string;
     items: FeatureMatrixItemCopy[];
   };
-  const featureMatrix = featureMatrixRaw;
 
   const pageModulesRaw = t.raw("pageModules") as {
     eyebrow: string;
@@ -311,78 +324,74 @@ export default async function HomePage({
   ]);
 
   return (
-    <div className="overflow-x-hidden bg-background text-foreground">
+    <div className={styles.page}>
       <JsonLd id="home-structured-data" data={structuredData} />
-      <section className="relative overflow-hidden bg-card px-4 pb-12 pt-10 text-foreground md:px-6 md:pb-16 md:pt-14">
-        <div className="relative mx-auto max-w-7xl">
-          <div className="mx-auto max-w-5xl text-center">
-            <Link
-              href={`${prefix}/plan`}
-              className="inline-flex rounded-full bg-brand px-3 py-1 text-xs font-black uppercase tracking-[0.18em] text-brand-foreground transition-colors hover:bg-brand/85"
-            >
-              {heroVisible.eyebrow}
-            </Link>
 
-            <h1 className="font-display mx-auto mt-8 max-w-4xl text-balance text-[2.75rem] font-bold leading-[1.02] tracking-[-0.035em] text-foreground md:text-[3.75rem] lg:text-[4.25rem]">
-              <span className="flex flex-col items-center gap-1 md:gap-2">
+      {/* Hero: Feathered Contour Backdrop aligned with /features + Monochrome CTAs + Official Logo Bar + Crisp Demo Stage */}
+      <header className={styles.heroHeader}>
+        <div className={`${styles.bleed} ${styles.heroBanner}`}>
+          <HeroContourBackdrop />
+          <div className={`${styles.shell} relative z-10 pt-10 pb-2 text-center md:pt-14`}>
+            <h1 className={styles.heroTitle}>
+              <span className="flex flex-col items-center gap-1 md:gap-1.5">
                 <span>{heroTitleLines[0]}</span>
-                <span className="mx-auto inline-block bg-brand px-2 text-brand-foreground">
+                <span className={styles.heroTitleSecondary}>
                   {heroTitleLines[1]}
                 </span>
               </span>
             </h1>
-            <p className="mx-auto mt-6 max-w-2xl text-[15px] leading-7 text-muted-foreground md:text-base">
+
+            <p className={styles.heroSubtitle}>
               {heroVisible.subtitleBefore}
-              <span className="font-semibold text-emerald-700 dark:text-emerald-300">
+              <span className="font-medium text-foreground">
                 {heroVisible.subtitleHighlight}
               </span>
               {heroVisible.subtitleAfter}
             </p>
+
             <div className="mt-7 flex flex-col items-center justify-center gap-3 sm:flex-row">
+              <Link
+                href={appUrl}
+                data-testid="home-hero-primary-cta"
+                className={`${styles.primaryButton} w-full sm:w-auto`}
+              >
+                <span>{heroVisible.startCta}</span>
+                <ArrowRight className="size-4 shrink-0" aria-hidden="true" />
+              </Link>
               <TrackedLink
                 href={`${prefix}/plan`}
                 eventName="home_plan_hub_click"
                 eventProperties={{ placement: "hero" }}
-                className="group inline-flex min-h-11 w-full shrink-0 items-center justify-center gap-2 rounded-control border border-input bg-card px-5 text-sm font-semibold text-foreground transition-colors duration-150 hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring active:translate-y-px sm:w-auto"
+                data-testid="home-hero-plans-cta"
+                className={`${styles.secondaryButton} w-full sm:w-auto`}
               >
-                {heroVisible.planCta}
-                <ArrowRight className="size-4 transition-transform duration-200 group-hover:translate-x-0.5 motion-reduce:transition-none" />
+                <span>{heroVisible.planCta}</span>
+                <ArrowRight className="size-4 shrink-0" aria-hidden="true" />
               </TrackedLink>
-              <Link
-                href={appUrl}
-                className={cn(
-                  buttonVariants({ variant: "brand" }),
-                  "w-full sm:w-auto",
-                  "group min-h-11 w-full shrink-0 gap-2 px-5 text-sm font-semibold active:translate-y-px sm:w-auto",
-                )}
-              >
-                {heroVisible.startCta}
-                <ArrowRight className="size-4 transition-transform duration-200 group-hover:translate-x-0.5 motion-reduce:transition-none" />
-              </Link>
             </div>
 
-            <p className="mt-5 text-sm text-muted-foreground">
+            <p className="mt-4 text-xs font-medium text-muted-foreground">
               {heroVisible.iphoneSupport}
             </p>
           </div>
-
-          <div className="mx-auto mt-10 w-full max-w-5xl border-t border-border/80 pt-7">
-            <HomeHeroWorksWith
-              label={heroVisible.worksWith.label}
-              moreLabel={heroVisible.worksWith.more}
-            />
-          </div>
-
-          <div className="relative mx-auto mt-10 max-w-6xl md:mt-12">
-            <HomeHeroDemoPreview
-              key={demoUrl}
-              copy={heroVisible.demoPreview}
-              demoUrl={demoUrl}
-              lang={lang}
-            />
-          </div>
         </div>
-      </section>
+
+        <div className={`${styles.shell} relative z-10 mt-10 md:mt-12`}>
+          <HomeHeroWorksWith
+            label={heroVisible.worksWith.label}
+            moreLabel={heroVisible.worksWith.more}
+          />
+        </div>
+
+        <div className={`${styles.shell} relative z-10 mt-10 md:mt-12`}>
+          <HomeHeroDemoPreview
+            key={demoUrl}
+            copy={heroVisible.demoPreview}
+            demoUrl={demoUrl}
+            lang={lang}
+          />
+        </div>
+      </header>
 
       <HomeTrainingPlanSpotlight copy={planSpotlight} prefix={prefix} />
 
@@ -400,16 +409,15 @@ export default async function HomePage({
 
       <HomeOpenSourceSection copy={openSource} lang={lang} />
 
-      <section className="marketing-section bg-secondary/70 text-foreground">
-        <div className="mx-auto max-w-7xl">
-          <div className="mx-auto max-w-3xl text-center">
-            <div className="marketing-eyebrow">{t("platforms.eyebrow")}</div>
-            <h2 className="marketing-title">{t("platforms.title")}</h2>
-            <p className="marketing-copy mx-auto max-w-2xl">
+      <section id="platforms" className={styles.section}>
+        <div className={styles.shell}>
+          <div className="mx-auto max-w-2xl text-center">
+            <h2 className={styles.sectionTitle}>{t("platforms.title")}</h2>
+            <p className={`${styles.sectionCopy} mx-auto`}>
               {t("platforms.subtitle")}
             </p>
           </div>
-          <div className="mx-auto mt-10 max-w-6xl">
+          <div className="mt-10">
             <HomePlatformShowcase
               comingSoonLabel={t("platforms.comingSoonLabel")}
             />
@@ -417,70 +425,78 @@ export default async function HomePage({
         </div>
       </section>
 
-      <section id="faq" className="marketing-section w-full bg-background">
-        <div className="mx-auto grid max-w-7xl gap-8 lg:grid-cols-[minmax(240px,0.34fr)_1fr] lg:items-start lg:gap-10">
-          <div className="lg:sticky lg:top-24">
-            <div className="marketing-eyebrow">FAQ</div>
-            <h2 className="marketing-title">{t("faq.title")}</h2>
-            <p className="marketing-copy">{t("faq.subtitle")}</p>
-          </div>
+      <HomePricingPreview lang={lang} appUrl={appUrl} />
 
-          <div className="rounded-overlay bg-card px-5 shadow-xs ring-1 ring-border/70 md:px-6">
-            <Accordion type="single" collapsible className="w-full">
-              {visibleFaqs.map((item, i) => (
-                <AccordionItem key={item.q} value={`faq-${i}`}>
-                  <AccordionTrigger className="text-left text-base text-foreground md:text-lg">
-                    {item.q}
-                  </AccordionTrigger>
-                  <AccordionContent className="text-base leading-relaxed text-muted-foreground">
-                    {item.a}
-                  </AccordionContent>
-                </AccordionItem>
+      {/* Calm Centered Narrow FAQ using native <details> */}
+      <section
+        id="faq"
+        aria-labelledby="home-faq-heading"
+        className={styles.section}
+      >
+        <div className={styles.shell}>
+          <div className="mx-auto max-w-3xl">
+            <div className="text-center">
+              <h2 id="home-faq-heading" className={styles.sectionTitle}>
+                {t("faq.title")}
+              </h2>
+              <p className={`${styles.sectionCopy} mx-auto`}>
+                {t("faq.subtitle")}
+              </p>
+            </div>
+
+            <div className={`${styles.faqList} mt-10 md:mt-12`}>
+              {visibleFaqs.map((item) => (
+                <details key={item.q}>
+                  <summary>
+                    <span>{item.q}</span>
+                    <Plus className="size-5 shrink-0" aria-hidden="true" />
+                  </summary>
+                  <div className={styles.faqAnswer}>
+                    <p>{item.a}</p>
+                  </div>
+                </details>
               ))}
-            </Accordion>
+            </div>
           </div>
         </div>
       </section>
 
-      <PricingPreviewSection lang={lang} appUrl={appUrl} />
-
-      <section className="client-demo-radius marketing-section bg-background">
-        <div className="mx-auto max-w-7xl">
-          <div className="relative overflow-hidden rounded-feature bg-brand p-7 text-brand-foreground sm:p-8 md:p-10 lg:p-12">
-            <div className="relative z-10 flex flex-col items-center justify-center text-center">
-              <h2 className="font-display text-2xl font-bold tracking-[-0.025em] text-brand-foreground md:text-3xl lg:text-[2.5rem]">
-                {t("bottomCta.title")}
-              </h2>
-              <p className="mx-auto mt-4 max-w-[560px] text-sm leading-6 text-brand-foreground/85 md:text-base md:leading-7">
-                {t("bottomCta.subtitle")}
-              </p>
-              <div className="mt-7 flex w-full flex-col items-center justify-center gap-3 sm:w-auto sm:flex-row md:mt-8 md:gap-5">
-                <Link
-                  href={`${prefix}/plan`}
-                  className={cn(
-                    buttonVariants({}),
-                    "w-full sm:w-auto",
-                    homePrimaryButtonClass,
-                  )}
-                >
-                  {t("bottomCta.button")}
-                  <ArrowRight className="ml-2 size-4" />
-                </Link>
-                <Link
-                  href={appUrl}
-                  className={cn(
-                    buttonVariants({ variant: "outline" }),
-                    "w-full sm:w-auto",
-                    homeOutlineButtonClass,
-                  )}
-                >
-                  {t("bottomCta.secondaryButton")}
-                </Link>
-              </div>
-              <p className="mt-5 text-sm text-brand-foreground/85">
-                {bottomTrialNote}
-              </p>
+      {/* Feathered Closing CTA Band with Real Light/Dark Product Screenshots (aligned with /features) */}
+      <section
+        id="closing-cta"
+        data-testid="home-closing-section"
+        className={`${styles.bleed} ${styles.closingSection}`}
+      >
+        <div aria-hidden="true" className={styles.closingAtmosphere} />
+        <div className={`${styles.shell} relative z-10`}>
+          <div className="mx-auto max-w-2xl text-center">
+            <h2 className={styles.sectionTitle}>{t("bottomCta.title")}</h2>
+            <p className={`${styles.sectionCopy} mx-auto`}>
+              {t("bottomCta.subtitle")}
+            </p>
+            <div className="mt-7 flex flex-col items-center justify-center gap-3 sm:flex-row">
+              <Link
+                href={appUrl}
+                className={`${styles.primaryButton} w-full sm:w-auto`}
+              >
+                <span>{t("bottomCta.secondaryButton")}</span>
+                <ArrowRight className="size-4 shrink-0" aria-hidden="true" />
+              </Link>
+              <Link
+                href={`${prefix}/plan`}
+                className={`${styles.secondaryButton} w-full sm:w-auto`}
+              >
+                <span>{t("bottomCta.button")}</span>
+                <ArrowRight className="size-4 shrink-0" aria-hidden="true" />
+              </Link>
             </div>
+            <p className="mt-4 text-xs font-medium text-muted-foreground">
+              {bottomTrialNote}
+            </p>
+          </div>
+
+          <div className={styles.closingStage}>
+            <HomeClosingProductPreview lang={lang} />
           </div>
         </div>
       </section>

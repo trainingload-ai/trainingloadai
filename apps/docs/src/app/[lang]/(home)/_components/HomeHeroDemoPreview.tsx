@@ -177,10 +177,11 @@ export function HomeHeroDemoPreview({
   return (
     <section
       aria-label={copy.title}
-      className="overflow-hidden rounded-feature border border-border/80 bg-neutral-950 shadow-[0_32px_90px_-54px_rgba(25,27,24,0.62)] dark:shadow-black/75"
+      className="overflow-hidden rounded-feature border-0 bg-surface shadow-[0_28px_80px_-48px_rgba(9,9,11,0.28)] dark:bg-[#141418] dark:shadow-[0_32px_90px_-48px_rgba(0,0,0,0.75)]"
     >
       <ProductBrowserChrome
         address={demoOrigin.replace(/^https?:\/\//, "")}
+        className="border-b-0 bg-surface dark:bg-[#141418]"
         center={
           <TrackedLink
             href={demoUrl}
@@ -189,7 +190,7 @@ export function HomeHeroDemoPreview({
             eventName="home_public_demo_click"
             eventProperties={{ placement: "preview_chrome", lang }}
             aria-label={`${copy.open}: ${demoOrigin.replace(/^https?:\/\//, "")}`}
-            className="block truncate focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-500"
+            className="block truncate focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
             {demoOrigin.replace(/^https?:\/\//, "")}
           </TrackedLink>
@@ -198,8 +199,9 @@ export function HomeHeroDemoPreview({
 
       <div
         ref={previewRef}
-        className="relative h-[620px] overflow-hidden bg-neutral-100 dark:bg-neutral-950 sm:h-[680px] lg:h-[720px]"
+        className="relative h-[540px] overflow-hidden bg-surface dark:bg-[#0D0D10] sm:h-[640px] lg:h-[700px]"
       >
+        {/* Crisp, unblurred real dual-theme client overview screenshot stays visible until live Demo is ready */}
         <div
           className={`absolute inset-0 transition-opacity duration-300 motion-reduce:transition-none ${ready ? "opacity-0" : "opacity-100"}`}
           aria-hidden={ready}
@@ -223,20 +225,21 @@ export function HomeHeroDemoPreview({
             }}
             className="absolute inset-0 h-full w-full"
           />
+
           {timedOut ? (
-            <div className="absolute inset-0 flex items-center justify-center bg-neutral-950/20 p-4 text-foreground backdrop-blur-md dark:bg-black/55 sm:p-6">
-              <div className="flex w-full max-w-sm flex-col items-center gap-4 rounded-overlay border border-border/80 bg-card/[0.94] p-5 text-center shadow-[0_24px_80px_-32px_rgba(25,27,24,0.58)] backdrop-blur-xl dark:bg-card/[0.9] dark:shadow-black/60 sm:p-6">
-                <p className="text-sm leading-6 text-muted-foreground">
-                  {copy.fallback}
-                </p>
+            <div className="pointer-events-none absolute inset-x-0 bottom-4 z-10 flex justify-center px-4 sm:bottom-5 sm:justify-end sm:px-5">
+              <div className="pointer-events-auto flex flex-wrap items-center gap-3 rounded-card bg-card px-4 py-2.5 text-xs text-muted-foreground shadow-popover dark:bg-popover">
+                <span>{copy.fallback}</span>
                 <TrackedLink
                   href={demoUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
                   eventName="home_public_demo_click"
                   eventProperties={{ placement: "preview_fallback", lang }}
-                  className="inline-flex min-h-10 w-fit items-center justify-center gap-1.5 rounded-control bg-primary px-4 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/88 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card active:translate-y-px"
+                  className="inline-flex min-h-8 shrink-0 items-center gap-1 rounded-control bg-primary px-3 text-xs font-semibold text-primary-foreground transition-opacity hover:opacity-88 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                 >
                   {copy.open}
-                  <ArrowUpRight className="size-4" aria-hidden="true" />
+                  <ArrowUpRight className="size-3.5" aria-hidden="true" />
                 </TrackedLink>
               </div>
             </div>
