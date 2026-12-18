@@ -41,7 +41,7 @@ export function McpPromptLibrary({ copy }: { copy: McpPromptLibraryCopy }) {
                   {item.title}
                 </h3>
                 {card.optInScope ? (
-                  <span className="inline-flex items-center gap-1.5 rounded-control bg-card px-2 py-0.5 font-mono text-[11px] font-medium text-muted-foreground">
+                  <span className="inline-flex items-center gap-1.5 rounded-badge bg-brand-soft px-2.5 py-0.5 font-mono text-[11px] font-semibold text-brand-text">
                     <span
                       className="size-1.5 rounded-full bg-brand"
                       aria-hidden="true"
@@ -51,12 +51,17 @@ export function McpPromptLibrary({ copy }: { copy: McpPromptLibraryCopy }) {
                 ) : null}
               </div>
 
-              <p className="rounded-control bg-card p-3.5 text-sm leading-6 text-foreground">
+              <p
+                className={cn(
+                  styles.bentoInner,
+                  "p-3.5 text-sm leading-6 text-foreground",
+                )}
+              >
                 {item.prompt}
               </p>
             </div>
 
-            <div className="space-y-3 pt-1">
+            <div className="space-y-3">
               <div className="flex items-center justify-between gap-2">
                 <McpCopyAction
                   value={item.prompt}
@@ -67,7 +72,12 @@ export function McpPromptLibrary({ copy }: { copy: McpPromptLibraryCopy }) {
                 />
               </div>
 
-              <div className="border-t border-border/50 pt-2.5 font-mono text-[11px] leading-5 text-muted-foreground">
+              <div
+                className={cn(
+                  styles.dividerTop,
+                  "pt-2.5 font-mono text-[11px] leading-5 text-muted-foreground",
+                )}
+              >
                 <span className="sr-only">{copy.toolsPrefix} </span>
                 {card.tools.join(" · ")}
               </div>

@@ -2,10 +2,17 @@
   background: var(--background);
   color: var(--foreground);
   overflow-x: clip;
+  scroll-behavior: smooth;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .page {
+    scroll-behavior: auto;
+  }
 }
 
 .shell {
-  max-width: 1200px;
+  max-width: 1180px;
   width: 100%;
   margin-inline: auto;
   padding-inline: var(--tl-space-four);
@@ -17,29 +24,40 @@
   }
 }
 
+.bleed {
+  width: 100vw;
+  margin-inline: calc(50% - 50vw);
+}
+
+/* Feather-masked contour hero aligned with /tcx-to-fit (no hard bottom edge) */
 .heroHeader {
   position: relative;
-  overflow: clip;
-  padding-block: clamp(1.75rem, 3.2vw, 3rem) clamp(2rem, 4vw, 3.25rem);
+  overflow: visible;
+  padding-block: 0 clamp(1.5rem, 3vw, 2.5rem);
+}
+
+.heroBanner {
+  position: relative;
+  overflow: visible;
 }
 
 .atmosphere {
   pointer-events: none;
   position: absolute;
-  inset: -1.5rem 0 -5rem 0;
+  inset: -1.5rem 0 -6rem 0;
   overflow: hidden;
   mask-image: linear-gradient(
     to bottom,
     transparent 0%,
     black 16%,
-    black 58%,
+    black 54%,
     transparent 100%
   );
   -webkit-mask-image: linear-gradient(
     to bottom,
     transparent 0%,
     black 16%,
-    black 58%,
+    black 54%,
     transparent 100%
   );
 }
@@ -49,16 +67,17 @@
   inset: 0;
   background: radial-gradient(
     ellipse 58% 68% at 50% 18%,
-    color-mix(in srgb, var(--brand) 8%, transparent),
+    color-mix(in oklab, var(--brand) 7%, transparent),
     transparent 72%
   );
 }
 
 .section {
   scroll-margin-top: 5.5rem;
-  padding-block: clamp(2.25rem, 4.5vw, 3.75rem);
+  padding-block: clamp(2rem, 4vw, 3.25rem);
 }
 
+/* Borderless tonal layering + subtle card elevation */
 .bentoSurface {
   background: var(--surface);
   border-radius: var(--tl-radius-surface);
@@ -66,18 +85,78 @@
   min-width: 0;
 }
 
+.bentoPanel {
+  background: var(--card);
+  border-radius: var(--tl-radius-surface);
+  border: 0;
+  box-shadow: var(--tl-shadow-card);
+  min-width: 0;
+}
+
 .bentoInner {
   background: var(--card);
   border-radius: var(--tl-radius-card);
   border: 0;
+  box-shadow: var(--tl-shadow-card);
   min-width: 0;
 }
 
-.bentoMuted {
-  background: var(--muted);
+.bentoInset {
+  background: var(--surface);
   border-radius: var(--tl-radius-control);
   border: 0;
   min-width: 0;
+}
+
+:global(.dark) .bentoInset {
+  background: var(--surface-strong);
+}
+
+.dividerTop {
+  border-top: 1px solid var(--divider);
+}
+
+/* Restrained center hub emphasis in the 3-layer architecture strip */
+.hubCard {
+  position: relative;
+  overflow: hidden;
+  background: var(--card);
+  color: var(--foreground);
+  border-radius: var(--tl-radius-surface);
+  border: 0;
+  box-shadow: var(--tl-shadow-card);
+  min-width: 0;
+}
+
+.hubCard::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 2.5px;
+  background: linear-gradient(
+    90deg,
+    color-mix(in oklab, var(--brand) 18%, transparent),
+    var(--brand) 50%,
+    color-mix(in oklab, var(--brand) 18%, transparent)
+  );
+}
+
+.hubCard::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(
+    ellipse 85% 65% at 50% 0%,
+    color-mix(in oklab, var(--brand) 7%, transparent),
+    transparent 72%
+  );
+}
+
+@media (forced-colors: active) {
+  .hubCard {
+    outline: 1px solid CanvasText;
+  }
 }
 
 .primaryButton {
@@ -85,8 +164,8 @@
   align-items: center;
   justify-content: center;
   gap: 0.5rem;
-  min-height: 42px;
-  padding: 0.6rem 1.15rem;
+  min-height: 40px;
+  padding: 0.55rem 1.1rem;
   border-radius: var(--tl-radius-control);
   border: 0;
   background: var(--foreground);
@@ -97,7 +176,7 @@
 }
 
 .primaryButton:hover {
-  background: color-mix(in srgb, var(--foreground) 86%, transparent);
+  background: color-mix(in oklab, var(--foreground) 86%, transparent);
 }
 
 .primaryButton:focus-visible {
@@ -110,8 +189,8 @@
   align-items: center;
   justify-content: center;
   gap: 0.5rem;
-  min-height: 42px;
-  padding: 0.6rem 1.1rem;
+  min-height: 40px;
+  padding: 0.55rem 1.05rem;
   border-radius: var(--tl-radius-control);
   border: 0;
   background: var(--secondary);
@@ -130,8 +209,16 @@
   outline-offset: 3px;
 }
 
-/* Single-row horizontally scrollable tablist (modern-web-guidance: tabs) */
+/* Single-row horizontally scrollable tablist with IntersectionObserver edge fades */
+.tabListWrap {
+  background: var(--surface);
+  border-radius: var(--tl-radius-surface);
+  padding: 0.375rem;
+  min-width: 0;
+}
+
 .tabList {
+  --fade-size: 2.25rem;
   display: flex;
   flex-wrap: nowrap;
   align-items: center;
@@ -139,16 +226,40 @@
   overflow-x: auto;
   overscroll-behavior-x: contain;
   scroll-snap-type: inline proximity;
-  scroll-padding-inline: 1rem;
+  scroll-padding-inline: var(--fade-size);
   scrollbar-width: none;
-  padding: 0.375rem;
-  border-radius: var(--tl-radius-surface);
-  background: var(--surface);
   min-width: 0;
 }
 
 .tabList::-webkit-scrollbar {
   display: none;
+}
+
+.tabList[data-more-start="true"]:not([data-more-end="true"]) {
+  mask-image: linear-gradient(to right, transparent 0, black var(--fade-size), black 100%);
+  -webkit-mask-image: linear-gradient(to right, transparent 0, black var(--fade-size), black 100%);
+}
+
+.tabList[data-more-end="true"]:not([data-more-start="true"]) {
+  mask-image: linear-gradient(to right, black 0, black calc(100% - var(--fade-size)), transparent 100%);
+  -webkit-mask-image: linear-gradient(to right, black 0, black calc(100% - var(--fade-size)), transparent 100%);
+}
+
+.tabList[data-more-start="true"][data-more-end="true"] {
+  mask-image: linear-gradient(
+    to right,
+    transparent 0,
+    black var(--fade-size),
+    black calc(100% - var(--fade-size)),
+    transparent 100%
+  );
+  -webkit-mask-image: linear-gradient(
+    to right,
+    transparent 0,
+    black var(--fade-size),
+    black calc(100% - var(--fade-size)),
+    transparent 100%
+  );
 }
 
 .tabButton {
@@ -159,8 +270,8 @@
   align-items: center;
   justify-content: center;
   gap: 0.4rem;
-  min-height: 38px;
-  padding: 0.45rem 0.9rem;
+  min-height: 36px;
+  padding: 0.4rem 0.875rem;
   border-radius: var(--tl-radius-control);
   border: 0;
   background: transparent;
@@ -173,7 +284,7 @@
 
 .tabButton:hover {
   color: var(--foreground);
-  background: color-mix(in srgb, var(--foreground) 6%, transparent);
+  background: color-mix(in oklab, var(--foreground) 6%, transparent);
 }
 
 .tabButton:focus-visible {
@@ -214,8 +325,8 @@
 .subToggleButton {
   position: relative;
   flex: none;
-  min-height: 32px;
-  padding: 0.3rem 0.75rem;
+  min-height: 30px;
+  padding: 0.25rem 0.7rem;
   border-radius: calc(var(--tl-radius-control) - 2px);
   border: 0;
   background: transparent;
@@ -238,6 +349,7 @@
 .subToggleButton[aria-pressed="true"] {
   background: var(--card);
   color: var(--foreground);
+  box-shadow: var(--tl-shadow-card);
 }
 
 .subToggleButton[aria-pressed="true"]::after {
@@ -248,18 +360,44 @@
   border-radius: 999px;
 }
 
+/* Two-tone configurator columns: left = surface, right = card */
+.configuratorLeft {
+  background: var(--surface);
+  border-radius: var(--tl-radius-surface);
+  border: 0;
+  min-width: 0;
+}
+
+.configuratorRight {
+  background: var(--card);
+  border-radius: var(--tl-radius-surface);
+  border: 0;
+  box-shadow: var(--tl-shadow-card);
+  min-width: 0;
+}
+
+/* High-contrast code surface (>= 17:1 in both Light and Dark) */
 .codeBlock {
   margin: 0;
   overflow-x: auto;
   max-width: 100%;
   padding: 0.875rem 1rem;
   border-radius: var(--tl-radius-control);
-  background: var(--background);
+  background: var(--surface);
   color: var(--foreground);
   font-family: var(--font-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
   font-size: 0.8125rem;
   line-height: 1.6;
   tab-size: 2;
+}
+
+:global(.dark) .codeBlock {
+  background: var(--background);
+}
+
+.codeBlock:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
 }
 
 .copyButton {
@@ -295,7 +433,22 @@
 }
 
 .copyButtonPrimary:hover {
-  background: color-mix(in srgb, var(--foreground) 86%, transparent);
+  background: color-mix(in oklab, var(--foreground) 86%, transparent);
+}
+
+/* Clear non-color-only + high-contrast copied / failed states */
+.copyButton[data-copied] {
+  background: var(--brand-soft);
+  color: var(--brand-text);
+}
+
+.copyButton[data-copied]:hover {
+  background: var(--brand-soft);
+}
+
+.copyButton[data-failed] {
+  background: var(--destructive-soft);
+  color: var(--destructive);
 }
 
 /* Native <details> FAQ accordion with progressive ::details-content slide */
@@ -364,6 +517,8 @@
 
 @media (prefers-reduced-motion: no-preference) {
   .faqList details::details-content {
-    transition: block-size 0.25s ease, content-visibility 0.25s allow-discrete;
+    transition:
+      block-size 0.25s ease,
+      content-visibility 0.25s allow-discrete;
   }
 }

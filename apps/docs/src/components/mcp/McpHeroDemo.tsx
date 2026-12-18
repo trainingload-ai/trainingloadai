@@ -116,10 +116,10 @@ export function McpHeroDemo({
       ref={containerRef}
       data-testid="mcp-hero-demo"
       data-mcp-scenario={scenarioIndex + 1}
-      className={cn(styles.bentoSurface, "p-4 sm:p-5", className)}
+      className={cn(styles.bentoSurface, "p-3.5 sm:p-4", className)}
     >
-      <div className="flex flex-wrap items-center justify-between gap-2 pb-3">
-        <div className="inline-flex min-w-0 items-center gap-2 rounded-control bg-card px-2.5 py-1 font-mono text-[11px] font-medium text-foreground">
+      <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5">
+        <div className="inline-flex max-w-full min-w-0 items-center gap-2 rounded-control bg-card px-2.5 py-1 font-mono text-[11px] font-medium text-foreground shadow-xs">
           <span
             className="size-1.5 shrink-0 rounded-full bg-brand"
             aria-hidden="true"
@@ -151,8 +151,8 @@ export function McpHeroDemo({
         </div>
       </div>
 
-      <div className={cn(styles.bentoInner, "p-4 sm:p-5")}>
-        <div className="flex items-start gap-2.5 text-sm font-semibold leading-6 text-foreground">
+      <div className={cn(styles.bentoInner, "p-3.5 sm:p-4")}>
+        <div className="flex items-start gap-2 text-sm font-semibold leading-5 text-foreground">
           <span
             className="font-mono text-muted-foreground"
             aria-hidden="true"
@@ -162,7 +162,7 @@ export function McpHeroDemo({
           <p className="min-w-0">{scenario.question}</p>
         </div>
 
-        <div className="mt-4 divide-y divide-border/50">
+        <div className="mt-3">
           {scenario.calls.map(([name, detail], index) => {
             const callStage = index + 1;
             const isVisible = visualStage >= callStage;
@@ -171,17 +171,15 @@ export function McpHeroDemo({
               <div
                 key={name}
                 className={cn(
-                  "grid gap-1 py-2.5 transition-opacity duration-300 sm:grid-cols-[minmax(0,13rem)_1fr] sm:items-center sm:gap-3",
+                  "grid gap-1 py-2 transition-opacity duration-300 sm:grid-cols-[minmax(0,12.5rem)_1fr] sm:items-center sm:gap-3",
+                  index > 0 && styles.dividerTop,
                   isVisible ? "opacity-100" : "opacity-35",
                 )}
               >
                 <div className="flex min-w-0 items-center gap-2 font-mono text-xs font-semibold text-foreground">
-                  <span className="grid size-4 shrink-0 place-items-center rounded-full bg-muted">
+                  <span className="grid size-4 shrink-0 place-items-center rounded-full bg-brand-soft text-brand-text">
                     {isComplete ? (
-                      <Check
-                        className="size-2.5 text-foreground"
-                        aria-hidden="true"
-                      />
+                      <Check className="size-2.5" aria-hidden="true" />
                     ) : (
                       <LoaderCircle
                         className="size-2.5 animate-spin text-muted-foreground"
@@ -201,14 +199,15 @@ export function McpHeroDemo({
 
         <div
           className={cn(
-            "mt-4 rounded-control bg-muted/70 p-3.5 text-xs leading-6 text-foreground transition-opacity duration-300 sm:text-[13px]",
+            styles.bentoInset,
+            "mt-3 p-3 text-xs leading-5.5 text-foreground transition-opacity duration-300 sm:text-[13px]",
             visualStage >= answerStage ? "opacity-100" : "opacity-40",
           )}
         >
-          <p>{scenario.answer}</p>
+          <p data-testid="mcp-demo-answer">{scenario.answer}</p>
         </div>
 
-        <div className="mt-3 flex items-center justify-between gap-2 text-[11px] text-muted-foreground">
+        <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 text-[11px] text-muted-foreground">
           <span className="inline-flex items-center gap-1.5 font-mono">
             <span
               className="size-1.5 rounded-full bg-brand"

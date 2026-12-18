@@ -39,6 +39,7 @@ import {
   type McpDataSourceId,
 } from "@/lib/mcp-landing";
 import { JsonLd } from "@/components/JsonLd";
+import { ToolIntroToggle } from "@/components/ToolIntroToggle";
 import { McpEndpointCopyBar, type McpEndpointBarCopy } from "@/components/mcp/McpEndpointCopyBar";
 import { McpHeroDemo, type McpHeroDemoLabels } from "@/components/mcp/McpHeroDemo";
 import {
@@ -46,8 +47,7 @@ import {
   type McpConfiguratorCopy,
 } from "@/components/mcp/McpClientConfigurator";
 import {
-  McpPromptLibrary,
-  type McpPromptLibraryCopy,
+  McpPromptLibrary, type McpPromptLibraryCopy,
 } from "@/components/mcp/McpPromptLibrary";
 import { getMcpTerminalCopy } from "../../_components/mcp-terminal-copy";
 import styles from "@/components/mcp/mcp-landing.module.css";
@@ -172,7 +172,10 @@ type McpPageMessages = {
     primaryCta: string;
     secondaryCta: string;
     clusterHeading: string;
-    clusterLinks: Record<McpClusterLinkId, { label: string; description: string }>;
+    clusterLinks: Record<
+      McpClusterLinkId,
+      { label: string; description: string }
+    >;
   };
 };
 
@@ -233,9 +236,13 @@ function HeroContourBackdrop() {
           <path d="M-80 310 C 30 245, 85 138, 175 90 C 260 44, 330 78, 365 152 C 400 226, 345 322, 250 370" />
           <path d="M-100 278 C 5 208, 65 104, 165 54 C 265 4, 355 46, 398 134 C 440 222, 380 332, 275 390" />
           <path d="M-60 338 C 52 280, 108 178, 188 132 C 258 92, 308 122, 332 180 C 355 238, 312 316, 225 356" />
-          <path d="M1080 390 C 1020 310, 1065 190, 1170 120 C 1275 50, 1390 68, 1490 140" />
-          <path d="M1125 405 C 1080 326, 1120 225, 1210 164 C 1295 108, 1398 118, 1485 184" />
-          <path d="M1175 415 C 1142 348, 1175 262, 1250 212 C 1320 166, 1410 175, 1478 228" />
+          <path d="M-30 362 C 75 312, 134 218, 200 178 C 255 146, 286 168, 300 214 C 314 258, 276 314, 200 345" />
+          <path d="M12 378 C 98 340, 158 258, 212 226 C 250 204, 266 220, 270 250 C 274 282, 244 318, 184 342" />
+          <path d="M1070 382 C 1020 288, 1065 166, 1155 104 C 1245 42, 1365 66, 1490 144" />
+          <path d="M1030 398 C 975 290, 1025 152, 1130 78 C 1235 4, 1375 32, 1515 120" />
+          <path d="M1112 368 C 1068 286, 1106 186, 1184 134 C 1262 84, 1365 104, 1475 174" />
+          <path d="M1156 356 C 1118 288, 1148 210, 1212 168 C 1276 126, 1362 142, 1456 202" />
+          <path d="M1204 346 C 1172 294, 1196 234, 1244 202 C 1292 170, 1358 184, 1435 232" />
         </g>
       </svg>
     </div>
@@ -250,7 +257,10 @@ export default async function McpFeaturePage({
   const { lang } = await params;
   setRequestLocale(lang);
 
-  const copy = await getMcpMessages(lang);
+  const [copy, tIntro] = await Promise.all([
+    getMcpMessages(lang),
+    getTranslations({ locale: lang, namespace: "toolIntro" }),
+  ]);
   const terminalCopy = getMcpTerminalCopy(lang);
   const baseUrl = siteUrl();
   const pageUrl = absoluteLocalizedUrl(baseUrl, lang, "/features/mcp");
@@ -300,40 +310,83 @@ export default async function McpFeaturePage({
     <div className={styles.page}>
       <JsonLd data={jsonLd} id="mcp-landing-jsonld" />
 
-      {/* Module 1: Hero — Endurance Hub Positioning + One-Click Endpoint + Live Demo */}
+      {/* Module 1: Centered Topographic Hero (/tcx-to-fit aligned) + Workbench + 3-Layer Flow */}
       <header className={styles.heroHeader}>
-        <HeroContourBackdrop />
-        <div className={`${styles.shell} relative`}>
-          <div className="grid items-center gap-8 lg:grid-cols-[minmax(0,1.02fr)_minmax(0,0.98fr)] lg:gap-10">
-            <div className="min-w-0 space-y-5">
-              <div className="inline-flex items-center gap-2 rounded-control bg-surface px-3 py-1 text-xs font-semibold tracking-[0.12em] uppercase text-muted-foreground">
-                <span
-                  className="size-1.5 rounded-full bg-brand"
-                  aria-hidden="true"
-                />
-                <span>{copy.hero.eyebrow}</span>
-              </div>
+        <div className={`${styles.bleed} ${styles.heroBanner}`}>
+          <HeroContourBackdrop />
+          <div className="relative z-10 mx-auto max-w-[1132px] px-4 pt-3 pb-3 text-center sm:px-6 sm:pt-7 sm:pb-5">
+            <nav
+              aria-label="Breadcrumb"
+              className="mb-2 flex flex-wrap items-center justify-center gap-1.5 text-caption font-medium text-muted-foreground sm:mb-3"
+            >
+              <Link
+                href={withLocalePath(lang, "/")}
+                className="transition-colors hover:text-foreground focus-visible:rounded-control focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+              >
+                {copy.metadata.breadcrumbs.home}
+              </Link>
+              <span aria-hidden="true">/</span>
+              <Link
+                href={withLocalePath(lang, "/features")}
+                className="transition-colors hover:text-foreground focus-visible:rounded-control focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+              >
+                {copy.metadata.breadcrumbs.features}
+              </Link>
+              <span aria-hidden="true">/</span>
+              <span className="text-foreground">
+                {copy.metadata.breadcrumbs.mcp}
+              </span>
+            </nav>
 
-              <h1 className="font-display text-balance text-3xl font-bold tracking-[-0.03em] text-foreground sm:text-4xl lg:text-[2.85rem] lg:leading-[1.06]">
-                {copy.hero.h1}
-              </h1>
+            <div
+              data-testid="mcp-hero-badge"
+              className="inline-flex items-center gap-2 rounded-badge bg-brand-soft px-3 py-1 text-caption font-semibold text-brand-text"
+            >
+              <span
+                aria-hidden="true"
+                className="size-1.5 rounded-full bg-brand"
+              />
+              <span>{copy.hero.eyebrow}</span>
+            </div>
 
-              <p className="max-w-xl text-sm leading-6 text-muted-foreground sm:text-base sm:leading-7">
+            <h1 className="mx-auto mt-2.5 max-w-4xl font-display text-[1.625rem] leading-[1.12] font-bold tracking-tight text-balance text-foreground sm:mt-3.5 sm:text-4xl lg:text-[2.625rem] lg:leading-[1.08]">
+              {copy.hero.h1}
+            </h1>
+
+            <div className="mt-2 sm:mt-3">
+              <ToolIntroToggle
+                align="center"
+                expandLabel={tIntro("expand")}
+                collapseLabel={tIntro("collapse")}
+                className="text-sm leading-6 sm:text-[15px] sm:leading-6"
+              >
                 {copy.hero.subtitle}
-              </p>
+              </ToolIntroToggle>
+            </div>
+          </div>
+        </div>
 
+        {/* Hero Workbench: Endpoint Copy Bar + Primary/Secondary CTA + Live Tool Call Demo */}
+        <div className={`${styles.shell} relative z-10 mt-1 sm:mt-2`}>
+          <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,0.88fr)_minmax(0,1.12fr)] lg:items-center lg:gap-6">
+            <div className="flex min-w-0 flex-col gap-3.5 sm:gap-4">
               <McpEndpointCopyBar copy={copy.hero.endpointBar} />
 
-              <div className="flex flex-wrap items-center gap-3 pt-0.5">
+              <div className="flex flex-wrap items-center justify-center gap-2.5 sm:gap-3 lg:justify-start">
                 <a
                   href={appHref}
                   rel="noopener noreferrer"
+                  data-testid="mcp-hero-primary-cta"
                   className={styles.primaryButton}
                 >
                   <span>{copy.hero.primaryCta}</span>
                   <ArrowRight className="size-4 shrink-0" aria-hidden="true" />
                 </a>
-                <a href="#connect-client" className={styles.secondaryButton}>
+                <a
+                  href="#connect-client"
+                  data-testid="mcp-hero-secondary-cta"
+                  className={styles.secondaryButton}
+                >
                   <span>{copy.hero.secondaryCta}</span>
                   <ArrowDown className="size-4 shrink-0" aria-hidden="true" />
                 </a>
@@ -346,9 +399,12 @@ export default async function McpFeaturePage({
           {/* 3-Layer Architecture Flow Strip */}
           <div
             aria-label={copy.hero.architecture.ariaLabel}
-            className="mt-8 grid gap-3 md:grid-cols-3"
+            data-testid="mcp-architecture-strip"
+            className="mt-5 grid items-stretch gap-3 md:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)_auto_minmax(0,1fr)] md:items-center lg:mt-6"
           >
-            <article className={`${styles.bentoSurface} p-4 sm:p-5`}>
+            <article
+              className={`${styles.bentoSurface} flex h-full flex-col justify-center p-4 sm:p-5`}
+            >
               <div className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">
                 <Database className="size-3.5 shrink-0" aria-hidden="true" />
                 <span>{copy.hero.architecture.sources.eyebrow}</span>
@@ -361,23 +417,44 @@ export default async function McpFeaturePage({
               </p>
             </article>
 
-            <article className="min-w-0 rounded-surface bg-foreground p-4 text-background sm:p-5">
-              <div className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.12em] opacity-80">
-                <span
-                  className="size-1.5 rounded-full bg-brand"
-                  aria-hidden="true"
-                />
-                <span>{copy.hero.architecture.hub.eyebrow}</span>
+            <div
+              aria-hidden="true"
+              className="hidden items-center justify-center text-muted-foreground/70 md:flex"
+            >
+              <ArrowRight className="size-4" />
+            </div>
+
+            <article
+              data-testid="mcp-architecture-hub"
+              className={`${styles.hubCard} flex h-full flex-col justify-center p-4 sm:p-5`}
+            >
+              <div className="relative z-10">
+                <div className="inline-flex items-center gap-1.5 rounded-badge bg-brand-soft px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-[0.1em] text-brand-text">
+                  <span
+                    className="size-1.5 rounded-full bg-brand"
+                    aria-hidden="true"
+                  />
+                  <span>{copy.hero.architecture.hub.eyebrow}</span>
+                </div>
+                <h2 className="mt-2 font-display text-base font-bold text-foreground">
+                  {copy.hero.architecture.hub.title}
+                </h2>
+                <p className="mt-1.5 text-xs leading-5 text-muted-foreground sm:text-[13px]">
+                  {copy.hero.architecture.hub.items}
+                </p>
               </div>
-              <h2 className="mt-2 font-display text-base font-bold">
-                {copy.hero.architecture.hub.title}
-              </h2>
-              <p className="mt-1.5 text-xs leading-5 opacity-80 sm:text-[13px]">
-                {copy.hero.architecture.hub.items}
-              </p>
             </article>
 
-            <article className={`${styles.bentoSurface} p-4 sm:p-5`}>
+            <div
+              aria-hidden="true"
+              className="hidden items-center justify-center text-muted-foreground/70 md:flex"
+            >
+              <ArrowRight className="size-4" />
+            </div>
+
+            <article
+              className={`${styles.bentoSurface} flex h-full flex-col justify-center p-4 sm:p-5`}
+            >
               <div className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">
                 <Sparkles className="size-3.5 shrink-0" aria-hidden="true" />
                 <span>{copy.hero.architecture.clients.eyebrow}</span>
@@ -423,22 +500,25 @@ export default async function McpFeaturePage({
             {MCP_DATA_SOURCES.map((source) => {
               const item = copy.sourcesSection.items[source.id];
               const cardLinkHref = source.href ?? source.guideHref;
+              const isWideFileCard = Boolean(source.toolLinks);
               return (
                 <article
                   key={source.id}
-                  className={`${styles.bentoSurface} flex flex-col justify-between gap-4 p-5`}
+                  className={`${styles.bentoSurface} flex flex-col justify-between gap-4 p-5 ${isWideFileCard ? "md:col-span-2 lg:col-span-2" : ""}`}
                 >
                   <div className="space-y-3.5">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <h3 className="font-display text-lg font-bold text-foreground">
                         {item.name}
                       </h3>
-                      <span className="rounded-control bg-card px-2.5 py-0.5 font-mono text-[11px] font-medium text-muted-foreground">
+                      <span className="rounded-badge bg-card px-2.5 py-0.5 font-mono text-[11px] font-medium text-muted-foreground shadow-xs">
                         {item.methodBadge}
                       </span>
                     </div>
 
-                    <div className="space-y-2.5 text-sm leading-6">
+                    <div
+                      className={`text-sm leading-6 ${isWideFileCard ? "grid gap-3.5 sm:grid-cols-2" : "space-y-2.5"}`}
+                    >
                       <div>
                         <div className="text-[11px] font-semibold uppercase tracking-[0.1em] text-muted-foreground">
                           {item.hubRoleLabel}
@@ -457,12 +537,14 @@ export default async function McpFeaturePage({
                   </div>
 
                   {source.toolLinks ? (
-                    <div className="flex flex-wrap gap-2 border-t border-border/50 pt-3">
+                    <div
+                      className={`${styles.dividerTop} flex flex-wrap gap-2 pt-3`}
+                    >
                       {source.toolLinks.map((tool) => (
                         <Link
                           key={tool.href}
                           href={withLocalePath(lang, tool.href)}
-                          className="inline-flex items-center gap-1 rounded-control bg-card px-2.5 py-1 text-xs font-semibold text-foreground transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                          className="inline-flex items-center gap-1 rounded-control bg-card px-2.5 py-1 text-xs font-semibold text-foreground shadow-xs transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                         >
                           <span>{copy.sourcesSection.toolLabels[tool.id]}</span>
                           <ArrowRight
@@ -473,7 +555,7 @@ export default async function McpFeaturePage({
                       ))}
                     </div>
                   ) : cardLinkHref && item.guideLabel ? (
-                    <div className="border-t border-border/50 pt-3">
+                    <div className={`${styles.dividerTop} pt-3`}>
                       <Link
                         href={withLocalePath(lang, cardLinkHref)}
                         className="inline-flex items-center gap-1.5 text-xs font-semibold text-foreground transition-opacity hover:opacity-75 focus-visible:rounded-control focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
@@ -492,7 +574,7 @@ export default async function McpFeaturePage({
           </div>
 
           <div
-            className={`${styles.bentoSurface} mt-4 flex flex-wrap items-center justify-between gap-3 px-5 py-4 text-sm`}
+            className={`${styles.bentoPanel} mt-4 flex flex-wrap items-center justify-between gap-3 px-5 py-4 text-sm`}
           >
             <p className="text-muted-foreground">
               {copy.sourcesSection.morePlatformsNote}
@@ -538,9 +620,9 @@ export default async function McpFeaturePage({
               </p>
             </div>
 
-            <div className="flex flex-wrap gap-2">
+            <div className="flex flex-wrap gap-2.5">
               <div
-                className={`${styles.bentoSurface} px-4 py-2.5 text-center tabular-nums`}
+                className={`${styles.bentoPanel} px-4 py-2.5 text-center tabular-nums`}
               >
                 <div className="font-display text-xl font-bold text-foreground">
                   {MCP_CAPABILITY_COUNTS.tools}
@@ -550,7 +632,7 @@ export default async function McpFeaturePage({
                 </div>
               </div>
               <div
-                className={`${styles.bentoSurface} px-4 py-2.5 text-center tabular-nums`}
+                className={`${styles.bentoPanel} px-4 py-2.5 text-center tabular-nums`}
               >
                 <div className="font-display text-xl font-bold text-foreground">
                   {MCP_CAPABILITY_COUNTS.resources}
@@ -560,7 +642,7 @@ export default async function McpFeaturePage({
                 </div>
               </div>
               <div
-                className={`${styles.bentoSurface} px-4 py-2.5 text-center tabular-nums`}
+                className={`${styles.bentoPanel} px-4 py-2.5 text-center tabular-nums`}
               >
                 <div className="font-display text-xl font-bold text-foreground">
                   {MCP_CAPABILITY_COUNTS.prompts}
@@ -583,7 +665,7 @@ export default async function McpFeaturePage({
                   <div className="font-mono text-xs font-semibold text-muted-foreground tabular-nums">
                     {String(index + 1).padStart(2, "0")}
                   </div>
-                  <h3 className="mt-4 font-display text-lg font-bold text-foreground">
+                  <h3 className="mt-3.5 font-display text-lg font-bold text-foreground">
                     {title}
                   </h3>
                   <p className="mt-2 text-sm leading-6 text-muted-foreground">
@@ -604,7 +686,7 @@ export default async function McpFeaturePage({
             </Link>
           </div>
 
-          {/* Why Training Hub vs Manual FIT/CSV + Private by Construction */}
+          {/* Why Training Hub vs Manual FIT/CSV (surface) + Private by Construction (card) */}
           <div className="mt-8 grid gap-5 lg:grid-cols-2">
             <div className={`${styles.bentoSurface} p-5 sm:p-6`}>
               <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.12em] text-muted-foreground">
@@ -622,7 +704,7 @@ export default async function McpFeaturePage({
                       {row.dimension}
                     </div>
                     <div className="mt-2.5 grid gap-2.5 sm:grid-cols-2">
-                      <div className="rounded-control bg-surface p-3">
+                      <div className={`${styles.bentoInset} p-3`}>
                         <div className="flex items-center gap-1.5 text-[11px] font-semibold text-foreground">
                           <span
                             className="size-1.5 rounded-full bg-brand"
@@ -636,7 +718,7 @@ export default async function McpFeaturePage({
                           {row.hub}
                         </p>
                       </div>
-                      <div className="rounded-control bg-muted/60 p-3">
+                      <div className="rounded-control bg-muted/50 p-3">
                         <div className="text-[11px] font-semibold text-muted-foreground">
                           {copy.capabilitiesSection.comparison.manualColumn}
                         </div>
@@ -651,7 +733,7 @@ export default async function McpFeaturePage({
             </div>
 
             <div
-              className={`${styles.bentoSurface} flex flex-col justify-between p-5 sm:p-6`}
+              className={`${styles.bentoPanel} flex flex-col justify-between p-5 sm:p-6`}
             >
               <div>
                 <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.12em] text-muted-foreground">
@@ -666,10 +748,10 @@ export default async function McpFeaturePage({
                   {copy.capabilitiesSection.privacy.items.map((item) => (
                     <li
                       key={item}
-                      className={`${styles.bentoInner} flex items-start gap-3 px-4 py-3 text-sm leading-6 text-foreground`}
+                      className={`${styles.bentoInset} flex items-start gap-3 px-4 py-3 text-sm leading-6 text-foreground`}
                     >
                       <Check
-                        className="mt-1 size-4 shrink-0 text-foreground"
+                        className="mt-1 size-4 shrink-0 text-brand-text"
                         aria-hidden="true"
                       />
                       <span>{item}</span>
@@ -678,7 +760,7 @@ export default async function McpFeaturePage({
                 </ul>
               </div>
 
-              <div className="mt-5 pt-4 border-t border-border/50">
+              <div className={`${styles.dividerTop} mt-5 pt-4`}>
                 <Link
                   href={withLocalePath(lang, "/docs/mcp/security")}
                   className="inline-flex items-center gap-1.5 text-sm font-semibold text-foreground transition-opacity hover:opacity-75 focus-visible:rounded-control focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
@@ -726,7 +808,7 @@ export default async function McpFeaturePage({
           <div className={`${styles.bentoSurface} p-6 sm:p-8 lg:p-10`}>
             <div className="flex flex-col items-start justify-between gap-6 lg:flex-row lg:items-center">
               <div className="max-w-2xl">
-                <div className="inline-flex items-center gap-2 font-mono text-xs text-muted-foreground">
+                <div className="inline-flex items-center gap-2 rounded-badge bg-brand-soft px-3 py-1 font-mono text-xs font-medium text-brand-text">
                   <span
                     className="size-1.5 rounded-full bg-brand"
                     aria-hidden="true"
