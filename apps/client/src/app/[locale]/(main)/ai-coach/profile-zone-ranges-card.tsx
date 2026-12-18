@@ -26,6 +26,9 @@ type ZoneItem = {
   min?: number;
   max?: number;
   color?: string;
+  fasterBoundFormatted?: string;
+  slowerBoundFormatted?: string;
+  displayRange?: string;
 };
 
 type MetricBundle = {
@@ -68,6 +71,16 @@ function parseZones(raw: unknown): ZoneItem[] {
           ? Number(r.max)
           : undefined,
       color: r?.color != null ? String(r.color) : undefined,
+      fasterBoundFormatted:
+        typeof r?.fasterBoundFormatted === "string"
+          ? r.fasterBoundFormatted
+          : undefined,
+      slowerBoundFormatted:
+        typeof r?.slowerBoundFormatted === "string"
+          ? r.slowerBoundFormatted
+          : undefined,
+      displayRange:
+        typeof r?.displayRange === "string" ? r.displayRange : undefined,
     };
   });
 }
@@ -149,20 +162,31 @@ function formatPaceBoundarySeconds(
   // avoid multiplying again.
   const seconds = (raw > 20 ? raw / baseDistanceMeters : raw) * paceDistanceMeters;
   if (!Number.isFinite(seconds) || seconds <= 0) return undefined;
-  return seconds;
+  return Math.round(seconds);
 }
 
 function formatNumericBoundary(
   metric: ZoneMetricKey,
   n: number | undefined,
+  sportUpper: string,
+  imperial: boolean,
   baseDistanceMeters: number,
   paceDistanceMeters: number,
+  fallbackFormatted?: string,
 ) {
-  if (n === undefined || !Number.isFinite(n)) return "—";
+  if (n === undefined || !Number.isFinite(n)) {
+    return fallbackFormatted?.trim() || "—";
+  }
   if (metric === "pace") {
+    if (sportUpper === "CYCLING") {
+      if (n <= 0) return fallbackFormatted?.trim() || "—";
+      const secPerMeter = n > 20 ? n / 1000 : n;
+      const factor = imperial ? 3.6 / 1.609344 : 3.6;
+      return (factor / secPerMeter).toFixed(1);
+    }
     const seconds = formatPaceBoundarySeconds(n, baseDistanceMeters, paceDistanceMeters);
     const s = formatPaceSeconds(seconds);
-    return s || "—";
+    return s || fallbackFormatted?.trim() || "—";
   }
   return String(Math.round(n));
 }
@@ -178,17 +202,29 @@ function ZoneRangeTable({
   metric,
   bundle,
   unitSuffix,
+  sportUpper,
+  imperial,
   baseDistanceMeters,
   paceDistanceMeters,
 }: {
   metric: ZoneMetricKey;
   bundle: MetricBundle;
   unitSuffix: string;
+  sportUpper: string;
+  imperial: boolean;
   baseDistanceMeters: number;
   paceDistanceMeters: number;
 }) {
   const t = useTranslations("AiCoachPage");
   const zones = [...(bundle.zones ?? [])].sort((a, b) => a.order - b.order);
+  const firstColLabel =
+    metric === "pace"
+      ? t("readCards.zoneRanges.colFaster")
+      : t("readCards.zoneRanges.colMin");
+  const secondColLabel =
+    metric === "pace"
+      ? t("readCards.zoneRanges.colSlower")
+      : t("readCards.zoneRanges.colMax");
 
   return (
     <div role="region" tabIndex={0} aria-label={metricLabel(t, metric)}
@@ -200,11 +236,11 @@ function ZoneRangeTable({
               {t("readCards.zoneRanges.colZone")}
             </th>
             <th scope="col" className="px-2 py-2 font-medium tabular-nums">
-              {t("readCards.zoneRanges.colMin")}
+              {firstColLabel}
               {unitSuffix ? ` ${unitSuffix}` : ""}
             </th>
             <th scope="col" className="px-2 py-2 font-medium tabular-nums">
-              {t("readCards.zoneRanges.colMax")}
+              {secondColLabel}
               {unitSuffix ? ` ${unitSuffix}` : ""}
             </th>
           </tr>
@@ -235,10 +271,26 @@ function ZoneRangeTable({
                   </div>
                 </td>
                 <td className="px-2 py-2 tabular-nums text-foreground">
-                  {formatNumericBoundary(metric, z.min, baseDistanceMeters, paceDistanceMeters)}
+                  {formatNumericBoundary(
+                    metric,
+                    z.min,
+                    sportUpper,
+                    imperial,
+                    baseDistanceMeters,
+                    paceDistanceMeters,
+                    z.fasterBoundFormatted,
+                  )}
                 </td>
                 <td className="px-2 py-2 tabular-nums text-foreground">
-                  {formatNumericBoundary(metric, z.max, baseDistanceMeters, paceDistanceMeters)}
+                  {formatNumericBoundary(
+                    metric,
+                    z.max,
+                    sportUpper,
+                    imperial,
+                    baseDistanceMeters,
+                    paceDistanceMeters,
+                    z.slowerBoundFormatted,
+                  )}
                 </td>
               </tr>
             );
@@ -270,9 +322,16 @@ function ZoneRangesBody({
   sportUpper: string;
 }) {
   const t = useTranslations("AiCoachPage");
-  const imperial = useStore((state) => state.systemUnit) === "imperial" && sportUpper !== "SWIM";
+  const imperial = useStore((state) => state.systemUnit) === "imperial";
   const baseDistanceMeters = sportUpper === "SWIM" ? 100 : 1000;
-  const paceDistanceMeters = imperial ? 1609.344 : baseDistanceMeters;
+  const paceDistanceMeters =
+    sportUpper === "SWIM"
+      ? imperial
+        ? 91.44
+        : 100
+      : imperial
+        ? 1609.344
+        : 1000;
   const [selectedMetric, setSelectedMetric] = useState<ZoneMetricKey>(
     sortedKeys.includes(defaultTab) ? defaultTab : sortedKeys[0]!,
   );
@@ -283,9 +342,11 @@ function ZoneRangesBody({
 
   const unitFor = (m: ZoneMetricKey) =>
     m === "pace"
-      ? sportUpper === "SWIM"
-        ? t("readCards.zoneRanges.unitPace100m")
-        : t(imperial ? "readCards.zoneRanges.unitPaceMi" : "readCards.zoneRanges.unitPace")
+      ? sportUpper === "CYCLING"
+        ? t(imperial ? "readCards.zoneRanges.unitSpeedMph" : "readCards.zoneRanges.unitSpeedKmh")
+        : sportUpper === "SWIM"
+          ? t(imperial ? "readCards.zoneRanges.unitPace100yd" : "readCards.zoneRanges.unitPace100m")
+          : t(imperial ? "readCards.zoneRanges.unitPaceMi" : "readCards.zoneRanges.unitPace")
       : m === "heartRate"
         ? t("readCards.zoneRanges.unitHr")
         : t("readCards.zoneRanges.unitPower");
@@ -327,6 +388,8 @@ function ZoneRangesBody({
             metric={metric}
             bundle={metricBundle(payload[metric])}
             unitSuffix={unitFor(metric)}
+            sportUpper={sportUpper}
+            imperial={imperial}
             baseDistanceMeters={baseDistanceMeters}
             paceDistanceMeters={paceDistanceMeters}
           />
@@ -391,9 +454,22 @@ export function ProfileZoneRangesCard({ payload }: { payload: unknown }) {
   const zones = [...(bundle?.zones ?? [])].sort((a, b) => a.order - b.order);
   const shown = zones.length > 7 ? zones.slice(0, 6) : zones;
   const baseDistance = sportUpper === "SWIM" ? 100 : 1000;
-  const paceDistance = imperial && sportUpper !== "SWIM" ? 1609.344 : baseDistance;
+  const paceDistance =
+    sportUpper === "SWIM"
+      ? imperial
+        ? 91.44
+        : 100
+      : imperial
+        ? 1609.344
+        : 1000;
   const unit = defaultTab === "power" ? "W" : defaultTab === "heartRate" ? "bpm"
-    : defaultTab === "pace" ? sportUpper === "SWIM" ? "min/100m" : imperial ? "min/mi" : "min/km" : undefined;
+    : defaultTab === "pace"
+      ? sportUpper === "CYCLING"
+        ? imperial ? "mph" : "km/h"
+        : sportUpper === "SWIM"
+          ? imperial ? "min/100yd" : "min/100m"
+          : imperial ? "min/mi" : "min/km"
+      : undefined;
   const icon = defaultTab === "heartRate" ? FavouriteIcon : defaultTab === "power" ? FlashIcon : defaultTab === "pace" ? Activity01Icon : Layers01Icon;
 
   return (
@@ -406,15 +482,35 @@ export function ProfileZoneRangesCard({ payload }: { payload: unknown }) {
         <ul className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,3.5rem),1fr))] gap-2">
           {shown.map((zone, index) => {
             const label = zone.name?.match(/^Z\d+/i)?.[0] ?? `Z${zone.order}`;
-            const min = formatNumericBoundary(defaultTab, zone.min, baseDistance, paceDistance);
-            const max = formatNumericBoundary(defaultTab, zone.max, baseDistance, paceDistance);
+            const min = formatNumericBoundary(
+              defaultTab,
+              zone.min,
+              sportUpper,
+              imperial,
+              baseDistance,
+              paceDistance,
+              zone.fasterBoundFormatted,
+            );
+            const max = formatNumericBoundary(
+              defaultTab,
+              zone.max,
+              sportUpper,
+              imperial,
+              baseDistance,
+              paceDistance,
+              zone.slowerBoundFormatted,
+            );
+            const rangeText =
+              defaultTab === "pace" && sportUpper === "CYCLING"
+                ? `${max} – ${min}`
+                : `${min} – ${max}`;
             const color = zone.color && /^#[\da-f]{6}$/i.test(zone.color)
               ? zone.color : ZONE_FALLBACK_COLORS[index % ZONE_FALLBACK_COLORS.length];
             return (
               <li key={zone.order} className="min-w-0 space-y-1">
                 <span aria-hidden className="block h-1 rounded-full" style={{ backgroundColor: color }} />
                 <span className="block text-xs font-semibold">{label}</span>
-                <span className="block break-words text-caption tabular-nums text-muted-foreground">{min} – {max}</span>
+                <span className="block break-words text-caption tabular-nums text-muted-foreground">{rangeText}</span>
               </li>
             );
           })}

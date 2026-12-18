@@ -6,6 +6,7 @@ import {
   type AiToolDef,
 } from '../tool.types';
 import { projectBestsSummaryCard } from '../coach-metric-card-projector';
+import { formatPaceFromBaseSeconds } from '../pace-zone-formatting';
 
 type Input = {
   sportType?: string;
@@ -22,12 +23,14 @@ type BestEntry = {
   paceSec: number;
   timeSec: number;
   paceBaseM: number;
+  displayPace?: string;
   activityId?: string;
   activityTime?: string;
   topResults: Array<{
     paceSec: number;
     timeSec: number;
     paceBaseM: number;
+    displayPace?: string;
     activityId?: string;
     activityTime?: string;
   }>;
@@ -93,21 +96,43 @@ export const bestsSummaryTool: AiToolDef<Input, Output> = buildAiTool({
     range: output.range,
     itemCount: output.itemCount,
     cardPresented: Boolean(input.presentCard === true && output.metricCard),
-    items: output.items.slice(0, 6).map((item) => ({
-      key: item.key,
-      paceSec: item.paceSec,
-      timeSec: item.timeSec,
-      activityId: item.activityId,
-      activityTime: item.activityTime,
-      topResult: item.topResults[0]
-        ? {
-            paceSec: item.topResults[0].paceSec,
-            timeSec: item.topResults[0].timeSec,
-            activityId: item.topResults[0].activityId,
-            activityTime: item.topResults[0].activityTime,
-          }
-        : null,
-    })),
+    items: output.items.slice(0, 6).map((item) => {
+      const displayPace =
+        item.displayPace ??
+        formatPaceFromBaseSeconds(
+          item.paceSec,
+          item.paceBaseM,
+          output.sportType,
+        );
+      const top = item.topResults[0];
+      const topDisplayPace = top
+        ? (top.displayPace ??
+          formatPaceFromBaseSeconds(
+            top.paceSec,
+            top.paceBaseM,
+            output.sportType,
+          ))
+        : undefined;
+      return {
+        key: item.key,
+        paceSec: item.paceSec,
+        paceBaseM: item.paceBaseM,
+        ...(displayPace ? { displayPace } : {}),
+        timeSec: item.timeSec,
+        activityId: item.activityId,
+        activityTime: item.activityTime,
+        topResult: top
+          ? {
+              paceSec: top.paceSec,
+              paceBaseM: top.paceBaseM,
+              ...(topDisplayPace ? { displayPace: topDisplayPace } : {}),
+              timeSec: top.timeSec,
+              activityId: top.activityId,
+              activityTime: top.activityTime,
+            }
+          : null,
+      };
+    }),
   }),
   execute: async (ctx, input) => {
     const data = await ctx.coachTools.bestsSummary(ctx, input);

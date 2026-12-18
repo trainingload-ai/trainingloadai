@@ -43,11 +43,20 @@ export function getZoneNameKey(name: string) {
 export function formatZonePaceRange(
   zone: { min?: number; max?: number },
   sport: "RUN" | "SWIM",
+  systemUnit: "metric" | "imperial" = "metric",
 ) {
+  const distanceMeters =
+    sport === "SWIM"
+      ? systemUnit === "imperial"
+        ? 91.44
+        : 100
+      : systemUnit === "imperial"
+        ? 1609.344
+        : 1000;
   const format = (value?: number) => {
     if (typeof value !== "number" || !Number.isFinite(value) || value <= 0)
       return null;
-    const seconds = Math.round(value * (sport === "SWIM" ? 100 : 1000));
+    const seconds = Math.round(value * distanceMeters);
     return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
   };
   const fast = format(zone.min);

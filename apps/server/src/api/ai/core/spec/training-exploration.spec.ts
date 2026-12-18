@@ -299,6 +299,74 @@ describe('Training exploration', () => {
       true,
     );
   });
+  it('formats PACE zone distribution categories from sec_per_meter without inverting', () => {
+    const runResult = buildZoneDistribution(
+      [
+        {
+          hashId: 'run-1',
+          startTime: new Date('2026-09-10'),
+          sportType: 'RUN',
+          activityZones: [
+            {
+              order: 1,
+              name: 'Z1 Easy (E)',
+              min: 0.5997,
+              max: 0.75217,
+              duration: 1800,
+            },
+            {
+              order: 5,
+              name: 'Z5 Repetition (R)',
+              min: 0.40344,
+              max: 0.42265,
+              duration: 300,
+            },
+          ],
+        },
+      ],
+      {
+        source: 'ZONE_DISTRIBUTION',
+        ...range,
+        zoneType: 'PACE',
+        zoneUnit: 'MINUTES',
+      },
+      'UTC',
+    );
+    expect(runResult.panels).toHaveLength(1);
+    expect(runResult.panels[0].x.categories).toEqual([
+      'Z1 · 10:00–12:32 min/km',
+      'Z5 · 6:43–7:03 min/km',
+    ]);
+
+    const swimResult = buildZoneDistribution(
+      [
+        {
+          hashId: 'swim-1',
+          startTime: new Date('2026-09-11'),
+          sportType: 'SWIM',
+          activityZones: [
+            {
+              order: 1,
+              name: 'Z1',
+              min: 0.9,
+              max: 1.1,
+              duration: 1200,
+            },
+          ],
+        },
+      ],
+      {
+        source: 'ZONE_DISTRIBUTION',
+        ...range,
+        zoneType: 'PACE',
+        zoneUnit: 'MINUTES',
+      },
+      'UTC',
+    );
+    expect(swimResult.panels[0].x.categories).toEqual([
+      'Z1 · 1:30–1:50 min/100m',
+    ]);
+  });
   it('retains null actual values and aggregates only complete buckets', () => {
     const p = buildPlanExecutionPanels(
       [

@@ -74,48 +74,75 @@ export function buildZoneDistribution(
     groups.set(key, group);
   }
   const percent = q.zoneUnit === 'PERCENT';
-  const unit =
+  const unitFor = (sport: string) =>
     q.zoneType === 'HEART_RATE'
       ? 'bpm'
       : q.zoneType === 'POWER'
         ? 'W'
-        : 'min/km';
-  const boundary = (z: Zone) =>
-    q.zoneType === 'PACE'
-      ? `${z.max != null && z.max > 0 ? formatExplorationValue(1000 / z.max, { kind: 'NUMBER', unit: 's/km' }) : '0:00'}–${z.min != null && z.min > 0 ? formatExplorationValue(1000 / z.min, { kind: 'NUMBER', unit: 's/km' }) : '∞'}`
-      : `${z.min ?? '−∞'}–${z.max ?? '∞'}`;
+        : sport === 'SWIM'
+          ? 'min/100m'
+          : sport === 'CYCLING'
+            ? 'km/h'
+            : 'min/km';
+  const boundary = (z: Zone, sport: string) => {
+    if (q.zoneType !== 'PACE') {
+      return `${z.min ?? '−∞'}–${z.max ?? '∞'}`;
+    }
+    if (sport === 'CYCLING') {
+      const slowKmh =
+        z.max != null && z.max > 0 ? (3.6 / z.max).toFixed(1) : '0.0';
+      const fastKmh =
+        z.min != null && z.min > 0 ? (3.6 / z.min).toFixed(1) : '∞';
+      return `${slowKmh}–${fastKmh}`;
+    }
+    const base = sport === 'SWIM' ? 100 : 1000;
+    // ActivityZone pace boundaries are persisted as sec_per_meter (min is faster, max is slower).
+    const toSeconds = (raw: number | null) => {
+      if (raw == null || !Number.isFinite(raw) || raw <= 0) return null;
+      return raw > 20 ? raw : raw * base;
+    };
+    const fastSec = toSeconds(z.min);
+    const slowSec = toSeconds(z.max);
+    const paceAxis = { kind: 'NUMBER' as const, unit: 's/km' as const };
+    return `${fastSec != null ? formatExplorationValue(fastSec, paceAxis) : '0:00'}–${slowSec != null ? formatExplorationValue(slowSec, paceAxis) : '∞'}`;
+  };
   const panels: ExplorationPanel[] = [...groups]
     .slice(0, 24)
-    .map(([key, g], index) => ({
-      id: key,
-      label: `${g.sport} · ${index + 1}`,
-      view: 'BAR',
-      measure: q.zoneType,
-      x: {
-        kind: 'CATEGORY',
-        categories: g.zones.map((z) => `Z${z.order} · ${boundary(z)} ${unit}`),
-      },
-      y: {
-        kind: 'NUMBER',
-        unit: percent ? '%' : 'min',
-        zeroBaseline: true,
-        ...(percent ? { domain: [0, 100] as [number, number] } : {}),
-      },
-      series: periods.map((period, p) => ({
-        id: String(p),
-        label: `${period.from} – ${period.to} · n=${g.counts[p]}`,
-        points: g.totals[p].map((value, x) => ({
-          x,
-          y: !g.counts[p]
-            ? null
-            : percent
-              ? g.totals[p].reduce((s, v) => s + v, 0)
-                ? (value / g.totals[p].reduce((s, v) => s + v, 0)) * 100
-                : null
-              : value / 60,
+    .map(([key, g], index) => {
+      const unit = unitFor(g.sport);
+      return {
+        id: key,
+        label: `${g.sport} · ${index + 1}`,
+        view: 'BAR',
+        measure: q.zoneType,
+        x: {
+          kind: 'CATEGORY',
+          categories: g.zones.map(
+            (z) => `Z${z.order} · ${boundary(z, g.sport)} ${unit}`,
+          ),
+        },
+        y: {
+          kind: 'NUMBER',
+          unit: percent ? '%' : 'min',
+          zeroBaseline: true,
+          ...(percent ? { domain: [0, 100] as [number, number] } : {}),
+        },
+        series: periods.map((period, p) => ({
+          id: String(p),
+          label: `${period.from} – ${period.to} · n=${g.counts[p]}`,
+          points: g.totals[p].map((value, x) => ({
+            x,
+            y: !g.counts[p]
+              ? null
+              : percent
+                ? g.totals[p].reduce((s, v) => s + v, 0)
+                  ? (value / g.totals[p].reduce((s, v) => s + v, 0)) * 100
+                  : null
+                : value / 60,
+          })),
         })),
-      })),
-    }));
+      };
+    });
   return {
     panels,
     missing,

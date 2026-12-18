@@ -30,6 +30,7 @@ type HistoryPoint = {
   id: string;
   date: string;
   value: number;
+  displayPace?: string;
 };
 
 type Output = {
@@ -83,7 +84,7 @@ export const metricHistoryTool: AiToolDef<Input, Output> = buildAiTool({
       source: {
         type: 'string',
         description:
-          'Optional only for sport profile metrics such as ftp/cp: auto or manual. Ignored when the metric itself already implies the source, such as eftp or vo2Max.',
+          'Optional for metrics that support both manual and estimated history (such as ftp, cp, vo2Max): auto or manual. Ignored when the metric itself already implies a fixed source, such as eftp or ecp.',
       },
       sportType: {
         type: 'string',

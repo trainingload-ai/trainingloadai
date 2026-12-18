@@ -7,6 +7,13 @@ import {
 } from '../tool.types';
 import type { CoachZoneBasis } from '../coach-zone-basis';
 import { projectProfileZoneRangesCard } from '../coach-metric-card-projector';
+import {
+  PACE_ZONE_CONVERSION_RULE,
+  PACE_ZONE_SEMANTICS,
+  summarizePaceZoneForModel,
+  type PaceUnitSystem,
+  type PaceZoneItem,
+} from '../pace-zone-formatting';
 
 type FocusMetric = 'pace' | 'heartRate' | 'power';
 
@@ -33,7 +40,10 @@ type Output = {
     basis?: CoachZoneBasis;
     configured: boolean;
     benchmark?: string | null;
-    zones: ZoneItem[];
+    paceSemantics?: typeof PACE_ZONE_SEMANTICS;
+    preferredUnitSystem?: PaceUnitSystem;
+    conversionRule?: typeof PACE_ZONE_CONVERSION_RULE;
+    zones: PaceZoneItem[];
   };
   heartRate: {
     basis?: CoachZoneBasis;
@@ -78,7 +88,7 @@ export const zoneRangesProfileTool: AiToolDef<Input, Output> = buildAiTool({
   name: 'profile.zone_ranges',
   aliases: ['profile.zones.ranges', 'zone_ranges'],
   description:
-    'Fetch resolved pace/heart-rate/power boundaries and their authoritative basis: explicit model, benchmark value/unit/source, current mode and auto-update setting. Saved/custom zone counts do not identify a named model.',
+    'Fetch resolved pace/heart-rate/power boundaries and their authoritative basis: explicit model, benchmark value/unit/source, current mode and auto-update setting. Saved/custom zone counts do not identify a named model. For pace zones, always quote the pre-formatted displayRange / paceRangePerKm / paceRangePerMi directly and never invert pace bounds (Z1 is slowest, Z5 is fastest).',
   cost: 'low',
   searchHint: 'resolved pace heart-rate power zone ranges',
   isEnabled: async (ctx) => hasSignedInUser(ctx),
@@ -107,9 +117,22 @@ export const zoneRangesProfileTool: AiToolDef<Input, Output> = buildAiTool({
   },
   checkPermissions: async (ctx) => requireSignedInUser(ctx),
   summarizeForModel: ({ input, output }) => {
-    const { metricCard, ...rest } = output;
+    const { metricCard, pace, ...rest } = output;
+    const unitSystem: PaceUnitSystem = pace.preferredUnitSystem ?? 'METRIC';
     return {
       ...rest,
+      pace: {
+        ...pace,
+        paceSemantics: pace.paceSemantics ?? PACE_ZONE_SEMANTICS,
+        preferredUnitSystem: unitSystem,
+        conversionRule: pace.conversionRule ?? PACE_ZONE_CONVERSION_RULE,
+        zones: pace.zones.map((zone) =>
+          summarizePaceZoneForModel(zone, {
+            sportType: output.sportType,
+            unitSystem,
+          }),
+        ),
+      },
       cardPresented: Boolean(input.presentCard === true && metricCard),
     };
   },
@@ -117,10 +140,17 @@ export const zoneRangesProfileTool: AiToolDef<Input, Output> = buildAiTool({
     const data = await ctx.coachTools.zoneRangesProfile(ctx, { sportType });
     const focusMetric = normalizeFocusMetric(rawFocusMetric);
     const observedAt = (ctx.currentTurnStartedAt ?? new Date()).toISOString();
+    const resolvedUnitSystem: PaceUnitSystem =
+      data.pace?.preferredUnitSystem ??
+      (typeof ctx.userService?.getUnitSystem === 'function' &&
+      ctx.session?.user?.id
+        ? await ctx.userService.getUnitSystem(ctx.session.user.id)
+        : 'METRIC');
     const metricCard = projectProfileZoneRangesCard({
       output: { ...data, ...(focusMetric ? { focusMetric } : {}) },
       lang: ctx.lang,
       observedAt,
+      unitSystem: resolvedUnitSystem === 'IMPERIAL' ? 'imperial' : 'metric',
     });
     return {
       kind: 'profile_zone_ranges' as const,

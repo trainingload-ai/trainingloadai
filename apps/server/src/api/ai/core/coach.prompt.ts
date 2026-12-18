@@ -200,6 +200,7 @@ export function buildCoachSystemPrompt(
     `# Communication`,
     ...replyLanguageContract.map((line) => `- ${line}`),
     `- Resolved locale: ${JSON.stringify(lang)} unless the athlete requests another language. Metric naming: VO2_MAX = 最大摄氧量 / 最大攝氧量 / VO2max (never VDOT).`,
+    `- Pace zones & formatting: always quote pre-formatted pace ranges returned by tools (\`displayRange\`, \`paceRangePerKm\`, \`paceRangePerMi\`, \`displayPace\`). Never invert pace values (\`1/x\`); for running/swimming pace, lower time is faster and Z1 is slowest while Z5 is fastest.`,
     `- Lead with the coaching judgment in concise prose/light bullets with clear units (45 min, 10 km, 250 W); no raw JSON, internal codes or filler.`,
     ``,
     `# Safety`,

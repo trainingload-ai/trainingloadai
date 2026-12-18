@@ -208,4 +208,34 @@ describe('metric.propose_mutation (Tier-1 pre-commit proposal)', () => {
       fixture.userService.replaceManualFitnessMetricsForDialog,
     ).not.toHaveBeenCalled();
   });
+
+  it('omits UNKNOWN sport prefix in VO2_MAX proposal summaries for upsert and delete', async () => {
+    const fixture = context();
+    fixture.ctx.users.fitnessMetrics = jest.fn(() => ({
+      findFirst: jest.fn(async () => ({ value: 21.85, value2: null })),
+    })) as never;
+
+    const upsertRes = await metricProposeMutationTool.execute(fixture.ctx, {
+      metricType: 'VO2_MAX',
+      value: 36,
+      sportType: 'RUN',
+    });
+    expect(upsertRes.proposal.summary).not.toContain('UNKNOWN');
+    expect(upsertRes.proposal.summary).toBe(
+      'VO2_MAX: 21.85 ml/kg/min → 36 ml/kg/min (2026-10-12)',
+    );
+    expect(upsertRes.proposal.payload).toMatchObject({
+      metricType: 'VO2_MAX',
+      sportType: 'UNKNOWN',
+      value: 36,
+    });
+
+    const deleteRes = await metricProposeMutationTool.execute(fixture.ctx, {
+      action: 'DELETE',
+      metricType: 'VO2_MAX',
+      effectiveDate: '2026-10-12',
+    });
+    expect(deleteRes.proposal.summary).not.toContain('UNKNOWN');
+    expect(deleteRes.proposal.summary).toBe('Delete VO2_MAX on 2026-10-12');
+  });
 });

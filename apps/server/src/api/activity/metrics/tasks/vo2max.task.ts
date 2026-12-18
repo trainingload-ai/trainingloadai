@@ -9,39 +9,19 @@ import { Vo2MaxEngineService } from '@/analyze/vo2max/vo2max-engine.service';
 import { PrismaService } from '@/prisma/prisma.service';
 import type { SensorData } from '@/analyze/analyze.interface';
 
-const HR_PEAK_KEY_PREFIX = `${PeakType.hr}:${ScaleType.TIME}:` as const;
-
-/** 用户 MaxHR 优先；缺失时用当前活动 MMHR（与 observeMaxHr 一致，优先 1s 窗口）。 */
+/**
+ * Only trust configured/observed global user MAX_HR for HR-based VO2max estimation.
+ * Never fall back to a single activity's 1s peak HR, which inflates %HRmax on easy runs.
+ */
 function resolveMaxHeartRate(args: {
   hrThreshold?: { maxHeartRate?: number | null } | null;
   profile?: { maxHeartRate?: number } | null;
-  peakMetrics?: Partial<Record<PeakMetricKey, number>>;
 }): number | undefined {
-  // 用户最大心率优先
   const userMhr = args.hrThreshold?.maxHeartRate ?? args.profile?.maxHeartRate;
   if (typeof userMhr === 'number' && Number.isFinite(userMhr) && userMhr > 0) {
     return userMhr;
   }
-
-  const peaks = args.peakMetrics ?? {};
-  const oneSec = peaks[`${HR_PEAK_KEY_PREFIX}1` as PeakMetricKey];
-  if (typeof oneSec === 'number' && Number.isFinite(oneSec) && oneSec > 0) {
-    return round(oneSec, 0);
-  }
-
-  let maxPeak = 0;
-  for (const [key, value] of Object.entries(peaks)) {
-    if (!key.startsWith(HR_PEAK_KEY_PREFIX)) continue;
-    if (
-      typeof value === 'number' &&
-      Number.isFinite(value) &&
-      value > maxPeak
-    ) {
-      maxPeak = value;
-    }
-  }
-  // 返回最大心率
-  return maxPeak > 0 ? round(maxPeak, 0) : undefined;
+  return undefined;
 }
 
 @Injectable()
@@ -54,41 +34,6 @@ export class Vo2MaxTask implements MetricsTask {
     private readonly vo2maxEngine: Vo2MaxEngineService,
     private readonly prisma: PrismaService,
   ) {}
-
-  private async ensureActivityHrPeaksInCache(
-    ctx: MetricsContext,
-  ): Promise<MetricsContext> {
-    const { activity } = ctx.inputs;
-    const hasHrPeaks = Object.keys(ctx.cache.peakMetrics ?? {}).some((k) =>
-      k.startsWith(HR_PEAK_KEY_PREFIX),
-    );
-    if (hasHrPeaks) return ctx;
-
-    const rows = await this.prisma.activityPeakMetric.findMany({
-      where: {
-        activityId: activity.id,
-        type: PeakType.hr,
-        scaleType: ScaleType.TIME,
-        value: { gt: 0 },
-      },
-      select: { scaleValue: true, value: true },
-    });
-    if (!rows.length) return ctx;
-
-    const patch: Partial<Record<PeakMetricKey, number>> = {};
-    for (const row of rows) {
-      if (row.value == null || !Number.isFinite(row.value)) continue;
-      patch[`${HR_PEAK_KEY_PREFIX}${row.scaleValue}` as PeakMetricKey] =
-        row.value;
-    }
-    return {
-      ...ctx,
-      cache: {
-        ...ctx.cache,
-        peakMetrics: { ...(ctx.cache.peakMetrics ?? {}), ...patch },
-      },
-    };
-  }
 
   async pre(ctx: MetricsContext): Promise<MetricsContext> {
     const { activity, userId } = ctx.inputs;
@@ -125,10 +70,6 @@ export class Vo2MaxTask implements MetricsTask {
         scaleType: ScaleType.TIME,
         scaleValue: 300,
       });
-    }
-
-    if (activity.sportType === $Enums.SportType.RUN) {
-      next = await this.ensureActivityHrPeaksInCache(next);
     }
 
     return next;
@@ -193,7 +134,6 @@ export class Vo2MaxTask implements MetricsTask {
           MHR: resolveMaxHeartRate({
             hrThreshold,
             profile,
-            peakMetrics: ctx.cache.peakMetrics,
           }),
           vo2maxCorrectionFactor: profile?.vo2maxCorrectionFactor ?? 1,
         },

@@ -2562,10 +2562,37 @@ export function projectProfileZoneRangesCard(args: {
         ? `${Math.round(min ?? 0)}–${Math.round(max)} bpm`
         : `${Math.round(min ?? 0)}+ bpm`;
     }
-    const base = args.output.sportType === 'SWIM' ? 100 : 1000;
-    const unit = args.output.sportType === 'SWIM' ? '/100m' : '/km';
-    const lo = min != null ? formatPace(min * base) : '';
-    const hi = max != null ? formatPace(max * base) : '';
+    const isImperial = args.unitSystem === 'imperial';
+    const sport = String(args.output.sportType ?? '')
+      .trim()
+      .toUpperCase();
+    if (sport === 'CYCLING') {
+      const factor = isImperial ? 3.6 / 1.609344 : 3.6;
+      const unit = isImperial ? ' mph' : ' km/h';
+      const slower = max != null && max > 0 ? (factor / max).toFixed(1) : '';
+      const faster = min != null && min > 0 ? (factor / min).toFixed(1) : '';
+      return slower && faster
+        ? `${slower}–${faster}${unit}`
+        : `${slower || faster}${unit}`;
+    }
+    const base =
+      sport === 'SWIM'
+        ? isImperial
+          ? 91.44
+          : 100
+        : isImperial
+          ? 1609.344
+          : 1000;
+    const unit =
+      sport === 'SWIM'
+        ? isImperial
+          ? '/100yd'
+          : '/100m'
+        : isImperial
+          ? '/mi'
+          : '/km';
+    const lo = min != null && min > 0 ? formatPace(min * base) : '';
+    const hi = max != null && max > 0 ? formatPace(max * base) : '';
     return lo && hi ? `${lo}–${hi}${unit}` : `${lo || hi}${unit}`;
   };
 

@@ -36,9 +36,10 @@ export function formatPaceSeconds(totalSeconds: number | undefined | null) {
   if (totalSeconds === undefined || totalSeconds === null) return "";
   if (!Number.isFinite(totalSeconds) || totalSeconds <= 0) return "";
 
-  const hours = Math.floor(totalSeconds / 3600);
-  const minutes = Math.floor((totalSeconds % 3600) / 60);
-  const seconds = Math.floor(totalSeconds % 60);
+  const rounded = Math.round(totalSeconds);
+  const hours = Math.floor(rounded / 3600);
+  const minutes = Math.floor((rounded % 3600) / 60);
+  const seconds = rounded % 60;
   const h = hours.toString().padStart(2, "0");
   const m = minutes.toString().padStart(2, "0");
   const s = seconds.toString().padStart(2, "0");
