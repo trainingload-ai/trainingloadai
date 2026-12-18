@@ -8360,7 +8360,7 @@
       "calculatorLinkLabel": "免費訓練負荷線上工具"
     },
     "unifiedSources": {
-      "eyebrow": "跨裝置統一引擎 + MCP 中樞",
+      "eyebrow": "跨裝置統一引擎與開放 MCP",
       "title": "串接 Garmin、COROS、Strava 與 Intervals.icu，以同一套標準算負荷",
       "subtitle": "將不同品牌口徑歸一進同一條 PMC，並透過 MCP 精準輸出給外部 AI。",
       "fragmentationTitle": "終結跨裝置負荷分數彼此打架",
@@ -8370,7 +8370,7 @@
       "importLabel": "同時支援匯入",
       "importNote": "",
       "mcpCard": {
-        "eyebrow": "TrainingLoad.ai MCP 中樞",
+        "eyebrow": "TrainingLoad.ai MCP",
         "title": "在外部 AI 用戶端查詢真實 CTL/ATL/TSB",
         "body": "確定性引擎直出 PMC 與恢復指標，杜絕模型算術幻覺。",
         "stats": {

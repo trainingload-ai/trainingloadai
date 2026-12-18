@@ -217,27 +217,12 @@
   }
 }
 
-/* Tailark Quartz / affectUI recessed visual canvas for 75%-85% micro-UI stages */
-.visualCanvas {
-  border-radius: var(--tl-radius-surface);
-  background: var(--surface);
-  box-shadow: inset 0 0 0 1px var(--divider);
-}
-
-/* Elevated micro-UI card sitting inside a recessed visual canvas */
-.microCard {
+/* Single-layer borderless apps/client Scheme A card (0 border, 0 ring, 0 nested box-in-box) */
+.flatCard {
   border-radius: var(--tl-radius-card);
-  background: var(--card);
-  box-shadow:
-    0 1px 2px rgba(9, 9, 11, 0.05),
-    0 6px 18px rgba(9, 9, 11, 0.04),
-    inset 0 0 0 1px var(--divider);
-}
-
-:global(.dark) .microCard {
-  box-shadow:
-    0 8px 24px rgba(0, 0, 0, 0.32),
-    inset 0 0 0 1px rgba(250, 250, 250, 0.08);
+  background: var(--surface);
+  border: 0;
+  box-shadow: none;
 }
 
 .tabular {
@@ -356,7 +341,6 @@
   padding: 0.25rem;
   border-radius: var(--tl-radius-full);
   background: var(--surface);
-  box-shadow: inset 0 0 0 1px var(--divider);
 }
 
 .tabList::-webkit-scrollbar {

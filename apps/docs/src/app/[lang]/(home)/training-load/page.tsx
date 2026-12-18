@@ -278,8 +278,8 @@ export default async function TrainingLoadPage({
           </div>
         </div>
 
-        {/* 3 Visual-75% Telemetry Cards (CTL / ATL / TSB) */}
-        <div className="mt-10 grid gap-8 md:grid-cols-3 lg:mt-14 lg:gap-7">
+        {/* 3 Single-Layer Borderless Telemetry Cards (CTL / ATL / TSB) */}
+        <div className="mt-10 grid gap-5 md:grid-cols-3 lg:mt-12">
           {copy.loadModel.metrics.map((metric) => (
             <LoadTelemetryCard
               key={metric.code}
@@ -515,8 +515,8 @@ export default async function TrainingLoadPage({
           ))}
         </ul>
 
-        {/* 3 Readiness Signal Cards (Green / Amber / Slate-Blue) */}
-        <div className="mt-9 grid gap-8 lg:mt-12 lg:grid-cols-3 lg:gap-7">
+        {/* 3 Single-Layer Borderless Readiness Metric Cards (Green / Amber / Blue) */}
+        <div className="mt-9 grid gap-5 lg:mt-10 lg:grid-cols-3">
           {copy.recoveryMatrix.states.map((state) => (
             <ReadinessSignalCard
               key={state.id}

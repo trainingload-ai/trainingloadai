@@ -109,7 +109,7 @@ describe("/[lang]/ai-coach flagship hub contract", () => {
 
   it("contains zero forbidden terms, stale copy, or internal SEO jargon across all 10 locales", () => {
     const forbidden =
-      /\b(MCP\s*v4|v4|Beta|14\s*days|24\s*read-only|25\s*read-only|AI coaching pages|coach intent|these coach pages)\b|14\s*天/i;
+      /\b(MCP\s*v4|v4|Beta|14\s*days|24\s*read-only|25\s*read-only|AI coaching pages|coach intent|these coach pages)\b|14\s*天|中枢|中樞/i;
 
     for (const locale of ALL_LOCALES) {
       const copy = readCollectionCopy(locale);

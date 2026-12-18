@@ -44,7 +44,7 @@ export function EndurancePlatformBrandIcon({
 }) {
   const uid = useId();
   const baseClass = cn(
-    "inline-flex size-6 shrink-0 items-center justify-center rounded-full ring-1 ring-inset ring-foreground/10",
+    "inline-flex size-6 shrink-0 items-center justify-center rounded-full",
     className,
   );
 

@@ -261,11 +261,14 @@ export default async function AiCoachCollectionPage({
           <p className={styles.sectionCopy}>{copy.loop.subtitle}</p>
         </div>
 
-        <ol className="relative mt-10 grid gap-8 sm:grid-cols-2 lg:mt-14 lg:grid-cols-4 lg:gap-6">
+        <ol className="relative mt-10 grid gap-5 sm:grid-cols-2 lg:mt-14 lg:grid-cols-4">
           {copy.loop.steps.map((step, index) => (
-            <li key={step.index} className="relative flex flex-col">
-              {/* Step connector track on desktop */}
-              <div className="mb-4 flex items-center gap-3">
+            <li
+              key={step.index}
+              data-hub-card="step"
+              className={cn(styles.flatCard, "flex min-w-0 flex-col p-5")}
+            >
+              <div className="mb-4 flex items-center gap-2.5">
                 <span
                   className={cn(
                     styles.tabular,
@@ -276,10 +279,7 @@ export default async function AiCoachCollectionPage({
                 </span>
                 <span
                   aria-hidden="true"
-                  className={cn(
-                    "hidden h-px flex-1 bg-divider lg:block",
-                    index === copy.loop.steps.length - 1 && "lg:opacity-0",
-                  )}
+                  className="h-px flex-1 bg-divider"
                 />
               </div>
 
@@ -289,7 +289,7 @@ export default async function AiCoachCollectionPage({
                 discardLabel={copy.loop.confirmPreviewDiscard}
               />
 
-              <h3 className="font-display mt-4 text-base font-bold tracking-[-0.015em] text-foreground">
+              <h3 className="font-display mt-5 text-base font-bold tracking-[-0.015em] text-foreground">
                 {step.title}
               </h3>
               <p className="mt-1 text-sm leading-6 text-muted-foreground">
