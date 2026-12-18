@@ -282,11 +282,51 @@
     },
     {
       "host": "api.trainingload.ai",
+      "url": "https://api.trainingload.ai/agent/gpt-actions/v1/openapi.json",
+      "references": [
+        {
+          "file": "apps/docs/src/lib/mcp-landing.ts",
+          "line": 5
+        }
+      ],
+      "capability": "product-internal",
+      "owners": [
+        "apps"
+      ]
+    },
+    {
+      "host": "api.trainingload.ai",
       "url": "https://api.trainingload.ai/mcp",
       "references": [
         {
           "file": "apps/docs/src/app/[lang]/(home)/_components/HomeMcpStage.tsx",
           "line": 11
+        },
+        {
+          "file": "apps/docs/src/lib/features-overview.ts",
+          "line": 55
+        },
+        {
+          "file": "apps/docs/src/lib/mcp-landing.ts",
+          "line": 1
+        }
+      ],
+      "capability": "product-internal",
+      "owners": [
+        "apps"
+      ]
+    },
+    {
+      "host": "api.trainingload.ai",
+      "url": "https://api.trainingload.ai/mcp/setup.md",
+      "references": [
+        {
+          "file": "apps/docs/src/lib/features-overview.ts",
+          "line": 56
+        },
+        {
+          "file": "apps/docs/src/lib/mcp-landing.ts",
+          "line": 3
         }
       ],
       "capability": "product-internal",
@@ -389,10 +429,6 @@
           "line": 78
         },
         {
-          "file": "apps/docs/src/app/[lang]/(home)/features/page.tsx",
-          "line": 279
-        },
-        {
           "file": "apps/docs/src/app/[lang]/(home)/page.tsx",
           "line": 184
         },
@@ -451,6 +487,14 @@
         {
           "file": "apps/docs/src/components/ReleaseBanner.tsx",
           "line": 58
+        },
+        {
+          "file": "apps/docs/src/lib/features-overview.ts",
+          "line": 124
+        },
+        {
+          "file": "apps/docs/src/lib/mcp-landing.ts",
+          "line": 538
         }
       ],
       "capability": "product-internal",
@@ -1855,6 +1899,20 @@
       ]
     },
     {
+      "host": "opencode.ai",
+      "url": "https://opencode.ai/config.json",
+      "references": [
+        {
+          "file": "apps/docs/src/lib/mcp-landing.ts",
+          "line": 338
+        }
+      ],
+      "capability": "web-asset-or-tooling",
+      "owners": [
+        "apps"
+      ]
+    },
+    {
       "host": "openrouter.ai",
       "url": "https://openrouter.ai/api/v1",
       "references": [
@@ -2455,10 +2513,6 @@
         {
           "file": "apps/docs/src/app/[lang]/(home)/contact/page.tsx",
           "line": 86
-        },
-        {
-          "file": "apps/docs/src/app/[lang]/(home)/features/page.tsx",
-          "line": 318
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/privacy/page.tsx",
@@ -3626,11 +3680,11 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/features/mcp/page.tsx",
-          "line": 18
+          "line": 61
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/features/page.tsx",
-          "line": 56
+          "line": 70
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/fit-course-converter/page.tsx",

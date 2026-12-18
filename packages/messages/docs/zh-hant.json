@@ -3624,7 +3624,7 @@
         "docs": "閱讀文件",
         "supported": "支援用戶端",
         "contractEyebrow": "不是裸 API，而是完整產品介面",
-        "contractTitle": "24 個有邊界的工具、3 個 Resources、3 個可重複使用的 Prompts。",
+        "contractTitle": "25 個有邊界的工具、3 個 Resources、3 個可重複使用的 Prompts。",
         "contractText": "服務優先回傳彙總快照，僅在問題確實需要時才揭露更細部的資料。每份清單都設有時間範圍、筆數上限與 opaque cursor。",
         "groups": [
           [
@@ -3680,259 +3680,888 @@
         ],
         "finalTitle": "連線一次，就能在你平常使用的用戶端裡直接提問。",
         "finalText": "同一個端點適用於所有支援的 MCP 用戶端。健康資料存取始終為可選項，也可隨時在帳號設定中與整條連線一併撤銷。"
+      },
+      "landing": {
+        "metadata": {
+          "title": "耐力訓練 MCP 伺服器：連接 Garmin、Gemini、Grok 與 Codex | TrainingLoad.ai",
+          "description": "以 TrainingLoad.ai 統一管理你的耐力訓練：一次同步 Garmin、COROS 與 Strava 資料，持續計算負荷與計畫，透過單一 OAuth MCP 網址連接 Gemini、Grok、Codex、Claude 與 ChatGPT。",
+          "keywords": [
+            "耐力訓練 MCP 伺服器",
+            "Garmin MCP",
+            "Gemini MCP",
+            "Grok MCP",
+            "Codex MCP",
+            "Claude Code MCP",
+            "耐力訓練平台",
+            "TrainingLoad.ai MCP"
+          ],
+          "featureList": [
+            "遠端 Streamable HTTP MCP 端點：https://api.trainingload.ai/mcp",
+            "標準 OAuth 2.1 (PKCE) 與 11 項細粒度權限，預設唯讀，隨時一鍵撤銷",
+            "23 個 MCP 工具、6 個內建資源與 5 個可重複使用 Prompt 範本",
+            "支援經對話確認的定向寫入，嚴格遵循 TRAININGLOADAI / EXTERNAL_AI / THIRD_PARTY 對稱來源歸屬",
+            "統一整合 Garmin、COROS、Strava、Intervals.icu 與 FIT/GPX/TCX 檔案",
+            "支援 Gemini、Grok、Codex、DSH、WorkBuddy、Claude、ChatGPT、Cursor、VS Code 與 OpenCode"
+          ],
+          "breadcrumbs": {
+            "home": "首頁",
+            "features": "功能",
+            "mcp": "MCP 伺服器"
+          }
+        },
+        "hero": {
+          "eyebrow": "TrainingLoad.ai · MCP 伺服器",
+          "h1": "耐力訓練 MCP 伺服器：連接你慣用的每個 AI 客戶端",
+          "subtitle": "將 Garmin、COROS、Strava 或 FIT 檔案同步一次至 TrainingLoad.ai——由 TrainingLoad.ai 統一計算負荷、管理訓練計畫與 11 項細粒度 OAuth 權限——再以單一 MCP 網址安全連接 Gemini、Grok、Codex、Claude、ChatGPT、DSH 與 WorkBuddy。",
+          "primaryCta": "連接你的帳號",
+          "secondaryCta": "選擇你的 AI 客戶端",
+          "endpointBar": {
+            "label": "遠端 MCP 端點網址",
+            "copyUrl": "複製網址",
+            "copied": "已複製",
+            "copyFailed": "複製失敗",
+            "caption": "Streamable HTTP · OAuth 2.1 (PKCE) · 預設唯讀 · 免本機腳本或 API Key"
+          },
+          "demo": {
+            "demoLabel": "範例",
+            "connectedLabel": "已連線",
+            "accessibleSummary": "三個 MCP 動畫範例依序展示週疲勞歸因、對話確認後的 EXTERNAL_AI 課表調整與跑步體能趨勢，每次回答前皆顯示實際呼叫的 TrainingLoad.ai 工具。",
+            "scenarioTabsAriaLabel": "MCP 即時呼叫範例切換",
+            "verifiedCatalogLabel": "23 個工具 · 11 項 OAuth 權限 · 寫入前須確認",
+            "scenarios": [
+              {
+                "label": "01 週疲勞",
+                "question": "為什麼這週感覺比上週更累？",
+                "callDetails": [
+                  "比較本週已過時段與上週同期的負荷與運動結構",
+                  "讀取今日 ATL/CTL/TSB 狀態與負荷脈絡",
+                  "查看行事曆上本週剩餘待執行課表"
+                ],
+                "answer": "你最近 7 天負荷為 468，上週為 397（+18%），狀態從 +4 降至 −9。兩次閾值高負荷訓練間隔不到 48 小時，明天仍有 6 × 3 分鐘間歇。負荷升高加上恢復被壓縮可解釋雙腿較沉重，這屬於負荷證據而非醫療診斷。"
+              },
+              {
+                "label": "02 調課確認",
+                "question": "把週四的閾值跑挪到週五，先幫我看看負荷影響。",
+                "callDetails": [
+                  "讀取行事曆課表並驗證來源為 origin=EXTERNAL_AI",
+                  "零寫入預覽挪動方案與未來 7 天負荷變化",
+                  "經你明確對話確認後，原子寫入本次行事曆修改"
+                ],
+                "answer": "已先預覽將 EXTERNAL_AI 來源的週四閾值跑調至週五（站內 TRAININGLOADAI 與第三方同步課表皆維持唯讀不動）。經你確認後，apply_calendar_change 已儲存修改（回執 #cal_94f2），預計週五 TSB 將由 −9 回升至 −4。"
+              },
+              {
+                "label": "03 體能趨勢",
+                "question": "這個週期我的跑步能力真的進步了嗎？",
+                "callDetails": [
+                  "檢索近期穩態有氧與閾值跑步紀錄",
+                  "分析區間佔比、分段配速與後半程心率漂移",
+                  "讀取近 12 週有效 VO2max 與閾值趨勢"
+                ],
+                "answer": "近 12 週跑步有效 VO2max 從 49.2 升至 51.0，相同心率下的 Zone 2 配速從 4:58/km 進步到 4:46/km，且後半程漂移下降 2.1%，顯示近期有氧效率確實提升。"
+              }
+            ]
+          },
+          "architecture": {
+            "ariaLabel": "TrainingLoad.ai 運動資料與 AI 客戶端匯聚架構圖",
+            "sourcesHeading": "你的運動資料",
+            "clientsHeading": "你的 AI 客戶端",
+            "hubTitle": "TrainingLoad.ai",
+            "hubSubtitle": "統一管理負荷、訓練計畫、區間與 11 項 OAuth 權限",
+            "fitFilesLabel": "FIT / GPX / TCX",
+            "anyMcpLabel": "任意 MCP 客戶端",
+            "capabilities": [
+              "CTL / ATL / TSB",
+              "訓練計畫",
+              "配速/心率區間",
+              "OAuth 2.1",
+              "23 個工具"
+            ]
+          }
+        },
+        "connectSection": {
+          "eyebrow": "連接你的 AI 客戶端",
+          "title": "同一個 MCP 網址，3 步驟接入你慣用的 AI 工具",
+          "description": "所有支援的客戶端皆連線至相同的遠端 Streamable HTTP 端點並透過瀏覽器完成 OAuth 2.1 自動探索與授權——預設唯讀，敏感資料與寫入權限由你在授權頁按需勾選。",
+          "configurator": {
+            "tablistAriaLabel": "選擇你的 AI 客戶端",
+            "variantGroupAriaLabel": "客戶端設定模式",
+            "stepsHeading": "設定步驟",
+            "configHeading": "設定片段",
+            "firstPromptHeading": "首次測試 Prompt",
+            "copyConfig": "複製設定",
+            "copyPrompt": "複製 Prompt",
+            "copied": "已複製",
+            "copyFailed": "複製失敗",
+            "fullGuideLink": "檢視該客戶端完整指南",
+            "clients": {
+              "gemini": {
+                "summary": "透過 Streamable HTTP 與 OAuth 2.1，將 TrainingLoad.ai 連接至 Gemini App Connectors 或 Gemini CLI。",
+                "steps": [
+                  "在 Gemini 工作區開啟 Connectors 或自訂 MCP 伺服器設定。",
+                  "新增遠端 MCP 伺服器，名稱輸入 TrainingLoad.ai，網址貼上 https://api.trainingload.ai/mcp。",
+                  "於瀏覽器完成 TrainingLoad.ai OAuth 2.1 授權並選擇權限等級（預設唯讀）。",
+                  "送出下方測試 Prompt，確認 review_training 正常執行。"
+                ],
+                "firstPrompt": "請透過 TrainingLoad.ai 摘要我目前的訓練狀態，比較最近 7 天與前 7 天的負荷變化，並註明日期與時區。",
+                "variants": {
+                  "app": {
+                    "label": "Gemini App / Connectors",
+                    "summary": "在 Gemini App 自訂 MCP 連接器中直接加入 TrainingLoad.ai，免本機伺服器或 API Key。",
+                    "steps": [
+                      "開啟 gemini.google.com → Settings → Connected Apps → Custom apps（舊版選單：Customize → Connectors → + Custom）。",
+                      "填入伺服器位址 https://api.trainingload.ai/mcp，點擊 Next 並完成 TrainingLoad.ai OAuth 登入授權。",
+                      "在 Gemini 對話中輸入 @ 選取 TrainingLoad.ai，傳送下方測試問法。"
+                    ],
+                    "firstPrompt": "請透過 TrainingLoad.ai 摘要我目前的訓練狀態，比較最近 7 天與前 7 天的負荷變化，並註明日期與時區。"
+                  },
+                  "cli": {
+                    "label": "Gemini CLI",
+                    "summary": "在 Gemini CLI 使用 --transport http（或於 ~/.gemini/settings.json 設定 httpUrl）連線 Streamable HTTP 端點。",
+                    "steps": [
+                      "執行 gemini mcp add --transport http trainingloadai https://api.trainingload.ai/mcp，或在 ~/.gemini/settings.json 中加入 httpUrl 設定區塊。",
+                      "若未自動開啟瀏覽器授權，在 Gemini CLI 內執行 /mcp auth trainingloadai。",
+                      "在 TrainingLoad.ai 授權頁依需求勾選唯讀或寫入權限，傳送下方測試問法。"
+                    ],
+                    "firstPrompt": "請透過 TrainingLoad.ai 讀取我今日的訓練摘要，並列出接下來三次計畫課表。"
+                  }
+                }
+              },
+              "grok": {
+                "summary": "透過 Grok Custom Connectors 連接 TrainingLoad.ai，讓 Grok 直接讀取已同步的 Garmin、COROS 與 Strava 負荷資料。",
+                "steps": [
+                  "開啟 grok.com → Connectors → Add Custom MCP Server。",
+                  "貼上位址 https://api.trainingload.ai/mcp 並完成 TrainingLoad.ai OAuth 2.1 登入授權。",
+                  "在 Grok 對話中啟用 TrainingLoad.ai 連接器並傳送測試問法。"
+                ],
+                "firstPrompt": "使用 TrainingLoad.ai 比較我最近 7 天與前 7 天的訓練負荷，並指出造成主要變化的課表。"
+              },
+              "codex": {
+                "summary": "透過 Codex CLI 或 ~/.codex/config.toml 連接 TrainingLoad.ai，在終端機直接分析負荷曲線與計畫執行率。",
+                "steps": [
+                  "先執行 codex mcp list 檢查既有設定，再執行 codex mcp add trainingloadai --url https://api.trainingload.ai/mcp（或寫入 ~/.codex/config.toml 的 [mcp_servers.trainingloadai]）。",
+                  "新增位址後會自動觸發 OAuth 發現與授權；僅在未自動登入或需變更權限時執行 codex mcp login trainingloadai。",
+                  "於瀏覽器核准權限後，以 codex mcp list 確認狀態並傳送測試問法。"
+                ],
+                "firstPrompt": "請用 TrainingLoad.ai 比較最近 7 天與前 7 天，並列出支撐結論的實際回傳欄位。"
+              },
+              "dsh": {
+                "summary": "在 DeepSeek Harness (DSH) 透過 @deepseek-ai/dsh-mcp-client 的 streamable-http 傳輸連接 TrainingLoad.ai。",
+                "steps": [
+                  "推薦直接貼上上方「一鍵連接指令」給 DeepSeek Harness (dsh) 自動完成設定，或手動合併下方 @deepseek-ai/dsh-mcp-client YAML 至 ~/.dsh/profiles/web/cordis.patch.yml。",
+                  "確認 serverName 為 trainingloadai、transport 為 streamable-http，並指向 https://api.trainingload.ai/mcp。",
+                  "重啟 DSH 工作階段並完成瀏覽器 OAuth 授權，傳送下方測試問法驗收。"
+                ],
+                "firstPrompt": "請透過 TrainingLoad.ai 摘要我目前的 CTL/ATL/TSB 負荷狀態，並檢查接下來已排定的課表。"
+              },
+              "workbuddy": {
+                "summary": "在 WorkBuddy 將 TrainingLoad.ai 設為遠端 Streamable HTTP MCP 伺服器，方便日常訓練回顧。",
+                "steps": [
+                  "開啟 ~/.workbuddy/mcp.json（或 WorkBuddy 設定 → MCP 伺服器）。",
+                  "在不覆蓋無關設定的前提下，加入 \"trainingloadai\" 項目（\"type\": \"http\"、\"url\": \"https://api.trainingload.ai/mcp\"）。",
+                  "於 WorkBuddy 的 trainingloadai 卡片點擊「連接」，完成 OAuth 授權並傳送測試問法。"
+                ],
+                "firstPrompt": "請用 TrainingLoad.ai 回顧我近期的訓練負荷、週間連續性與接下來排定的課表。"
+              },
+              "claude": {
+                "summary": "透過原生 OAuth 2.1 探索機制，將 TrainingLoad.ai 連接至 Claude Desktop Connectors 或 Claude Code CLI。",
+                "steps": [
+                  "在 Claude Desktop 開啟 Customize → Connectors，點選 Add custom connector。",
+                  "名稱填入 TrainingLoad.ai，網址貼上 https://api.trainingload.ai/mcp。",
+                  "點擊 Connect 並在瀏覽器選擇你的 TrainingLoad.ai 權限範圍。",
+                  "開啟新對話並於 Search and tools 中啟用 TrainingLoad.ai。"
+                ],
+                "firstPrompt": "列出我下週的計畫課表，並結合目前訓練狀態補充背景說明。",
+                "variants": {
+                  "desktop": {
+                    "label": "Claude Desktop",
+                    "summary": "在 Claude Desktop 自訂連接器加入遠端 HTTP MCP，無須本機 stdio 設定。",
+                    "steps": [
+                      "於 Claude Desktop 或 claude.ai 開啟 Customize → Connectors → Add → Custom → Web。",
+                      "填入 https://api.trainingload.ai/mcp，於 TrainingLoad.ai 授權頁依需求勾選權限並完成 OAuth 2.1 授權。",
+                      "開啟新對話並確認已啟用 TrainingLoad.ai 連接器，傳送下方測試問法。"
+                    ],
+                    "firstPrompt": "列出我下週的計畫課表，並結合目前訓練狀態補充背景說明。"
+                  },
+                  "code": {
+                    "label": "Claude Code",
+                    "summary": "使用 Claude Code 原生 Streamable HTTP 傳輸跨專案連接 TrainingLoad.ai。",
+                    "steps": [
+                      "先執行 claude mcp list 檢查，再執行 claude mcp add --transport http --scope user trainingloadai https://api.trainingload.ai/mcp。",
+                      "若未自動彈出 OAuth，於 Claude Code 內執行 /mcp，選擇 trainingloadai 完成瀏覽器授權。",
+                      "傳送下方測試問法，確認回傳帶真實 MCP 工具呼叫的訓練摘要。"
+                    ],
+                    "firstPrompt": "比較我最近兩個 28 天訓練週期，並明確區分資料事實與推論。"
+                  }
+                }
+              },
+              "chatgpt": {
+                "summary": "在 ChatGPT 加入 TrainingLoad.ai 作為自訂遠端 MCP 伺服器並完成瀏覽器 OAuth。",
+                "steps": [
+                  "開啟 chatgpt.com/plugins，點擊「+」選擇 Add custom MCP server（舊版選單：Settings → Apps & Connectors）。",
+                  "名稱填入 TrainingLoad.ai，伺服器網址填入 https://api.trainingload.ai/mcp，驗證方式選擇 OAuth，確認建立並完成安裝授權。",
+                  "開啟新對話並在插件選擇器啟用 TrainingLoad.ai。（Custom GPT Actions 另支援 OpenAPI 3.1：https://api.trainingload.ai/agent/gpt-actions/v1/openapi.json。）"
+                ],
+                "firstPrompt": "摘要我目前的訓練狀態，並列出使用的 TrainingLoad.ai 工具與日期範圍。"
+              },
+              "cursor": {
+                "summary": "在 ~/.cursor/mcp.json 加入 TrainingLoad.ai，直接在 Cursor 中查詢耐力負荷與體能趨勢。",
+                "steps": [
+                  "開啟 ~/.cursor/mcp.json 並合併下方 trainingloadai 設定區塊。",
+                  "重啟 Cursor 或於 MCP 設定中重新整理伺服器。",
+                  "依提示完成瀏覽器 OAuth，切勿於 headers 寫死權杖。",
+                  "啟用工具後送出下方驗證問法。"
+                ],
+                "firstPrompt": "顯示我今年的跑步體能趨勢、目前訓練區間與 5 公里個人最佳成績。"
+              },
+              "vscode": {
+                "summary": "在 VS Code Agent 模式透過 MCP: Add Server 或工作區 .mcp.json 連接 TrainingLoad.ai。",
+                "steps": [
+                  "於命令選擇區執行 MCP: Add Server 並選擇 HTTP（或建立 .mcp.json）。",
+                  "輸入 https://api.trainingload.ai/mcp，伺服器 ID 填入 trainingloadai。",
+                  "在 Agent 模式工具選擇器啟用 TrainingLoad.ai 並完成瀏覽器 OAuth。",
+                  "送出下方計畫執行率問法進行驗證，切勿將憑證提交至 .mcp.json。"
+                ],
+                "firstPrompt": "摘要我過去 8 週的訓練計畫完成度，並列出下週的計畫課表。"
+              },
+              "opencode": {
+                "summary": "於 opencode.json 設定 TrainingLoad.ai 遠端 MCP 並透過 CLI 完成 OAuth 授權。",
+                "steps": [
+                  "執行 opencode mcp add trainingloadai --url https://api.trainingload.ai/mcp，或將下方 mcp.trainingloadai 遠端設定區塊寫入 opencode.json。",
+                  "若未自動開啟授權，在終端執行 opencode mcp auth trainingloadai 完成瀏覽器 OAuth。",
+                  "傳送下方測試問法，驗證 TrainingLoad.ai MCP 工具可用。"
+                ],
+                "firstPrompt": "檢查我的第三方訓練平台連線狀態，說明目前支援的同步方向及最新同步狀況。"
+              }
+            },
+            "oneClick": {
+              "badge": "一鍵連接指令",
+              "title": "最快接入：複製一條一鍵連接指令，直接發給你的 AI",
+              "subtitle": "複製發給你的 AI：支援讀文件的用戶端自動配好，網頁端直接給出步驟。",
+              "copyAction": "複製連接指令",
+              "copiedAction": "已複製指令",
+              "manualHeading": "或依用戶端手動設定",
+              "prompt": "請閱讀 https://api.trainingload.ai/mcp/setup.md，僅針對你目前所在的用戶端連接 TrainingLoad.ai MCP（https://api.trainingload.ai/mcp），不要開啟瀏覽器去設定其他網頁 AI。\n保留並沿用同一位址的既有設定，不要覆蓋同名異址，也不要自動登出既有連接；不要向我索取密碼或存取權杖。\n連接成功後僅執行一次唯讀驗證（例如呼叫 review_training 查詢本週訓練，compare=previous_elapsed），不要主動寫入或同步資料。",
+              "viewPrompt": "檢視指令原文"
+            }
+          }
+        },
+        "sourcesSection": {
+          "eyebrow": "你的訓練資料，統一收口管理",
+          "title": "裝置同步一次，絕不將手錶帳密交給 AI",
+          "description": "TrainingLoad.ai 彙整多平台運動紀錄、計算確定性 CTL/ATL/TSB 曲線並維護課表來源歸屬，再依 OAuth 權限將 MCP 工具安全提供給你授權的每個 AI 客戶端。",
+          "toolLabels": {
+            "fitViewer": "FIT 檔案檢視器",
+            "tcxToFit": "TCX 轉 FIT",
+            "gpxToFit": "GPX 轉 FIT"
+          },
+          "morePlatformsNote": "TrainingLoad.ai 帳號同時支援 Polar、Suunto、Wahoo 與 iPhone Apple Health 資料同步。",
+          "morePlatformsLink": "比較所有平台整合方式",
+          "items": {
+            "garmin": {
+              "name": "Garmin",
+              "methodBadge": "雲端 OAuth",
+              "hubRoleLabel": "TrainingLoad.ai 為你做什麼",
+              "hubRole": "自動同步活動與健康，支援國際區 7 天課表直推。",
+              "aiAskLabel": "你的 AI 能問什麼",
+              "aiAsk": "在任意 AI 中追問負荷與區間，無需腳本或密碼。",
+              "guideLabel": "檢視 Garmin 連線指南"
+            },
+            "coros": {
+              "name": "COROS",
+              "methodBadge": "雲端 OAuth",
+              "hubRoleLabel": "TrainingLoad.ai 為你做什麼",
+              "hubRole": "雲端同步活動並推表，自託管可透過 FIT 橋接。",
+              "aiAskLabel": "你的 AI 能問什麼",
+              "aiAsk": "免手工匯出，直接覆盤賽前狀態與有氧效率。",
+              "guideLabel": "檢視 COROS 同步與自託管指南"
+            },
+            "strava": {
+              "name": "Strava",
+              "methodBadge": "雲端 OAuth",
+              "hubRoleLabel": "TrainingLoad.ai 為你做什麼",
+              "hubRole": "自動同步跑騎游紀錄，彙整進統一負荷時間軸。",
+              "aiAskLabel": "你的 AI 能問什麼",
+              "aiAsk": "跨項目對比週期訓練量，無需複製 CSV。",
+              "guideLabel": "檢視 Strava 設定指南"
+            },
+            "intervals": {
+              "name": "Intervals.icu",
+              "methodBadge": "OAuth / API Key",
+              "hubRoleLabel": "TrainingLoad.ai 為你做什麼",
+              "hubRole": "雲端與自託管皆支援活動、健康與課表雙向互通。",
+              "aiAskLabel": "你的 AI 能問什麼",
+              "aiAsk": "在 Codex 或 Cursor 中核查週負荷與同步狀態。",
+              "guideLabel": "檢視 Intervals.icu 同步指南"
+            },
+            "files": {
+              "name": ".FIT / .GPX / .TCX 檔案",
+              "methodBadge": "直接上傳",
+              "hubRoleLabel": "TrainingLoad.ai 為你做什麼",
+              "hubRole": "直傳原始運動檔案，或先在瀏覽器免費檢查轉換。",
+              "aiAskLabel": "你的 AI 能問什麼",
+              "aiAsk": "深入覆盤分段與區間，同時隔離精確 GPS 軌跡。"
+            }
+          }
+        },
+        "promptsSection": {
+          "eyebrow": "你可以這樣問 AI",
+          "title": "6 則一鍵複製的 MCP 耐力訓練實戰 Prompt",
+          "description": "貼到 Gemini、Grok、Codex、Claude、ChatGPT、DSH 或 WorkBuddy 即可使用。每則提問皆對應真實 MCP 工具，任何寫入前皆先預覽、後確認。",
+          "library": {
+            "copyPrompt": "複製 Prompt",
+            "copied": "已複製",
+            "copyFailed": "複製失敗",
+            "optInScopeLabels": {
+              "health:read": "需勾選 health:read",
+              "plan:propose": "需勾選 plan:propose"
+            },
+            "toolsPrefix": "預期呼叫 MCP 工具：",
+            "items": {
+              "weeklyFatigue": {
+                "title": "週疲勞與負荷歸因",
+                "prompt": "請用 TrainingLoad.ai 說明為何這週比上週更累：比較最近 7 天與前 7 天訓練負荷，納入今日 CTL/ATL/TSB 狀態，並區分資料事實與推論。"
+              },
+              "racePrep": {
+                "title": "賽前減量與負荷推演",
+                "prompt": "在 TrainingLoad.ai 讀取我的下一場賽事與後續計畫課表，推演未來 14 天的負荷曲線，標記潛在減量風險與缺失證據，不做醫療結論。"
+              },
+              "blockComparison": {
+                "title": "週期比較與體能趨勢",
+                "prompt": "用 TrainingLoad.ai 比較最近 28 天與前一個 28 天週期，依項目拆解負荷，並結合有效體能趨勢僅列出具資料佐證的變化。"
+              },
+              "sessionReview": {
+                "title": "單次關鍵課與間歇漂移複盤",
+                "prompt": "在 TrainingLoad.ai 找到並檢視我最近一次關鍵訓練課：以彙總欄位分析區間分佈、分段配速與間歇漂移，並指出掉速區段。"
+              },
+              "planAdherence": {
+                "title": "課表預覽與對話確認調課",
+                "prompt": "在 TrainingLoad.ai 讀取我下週的行事曆，先預覽將 EXTERNAL_AI 閾值跑調至週五的差異與負荷變化，待我明確確認後再執行儲存。"
+              },
+              "healthReadiness": {
+                "title": "健康與恢復脈絡分析",
+                "prompt": "在我開啟 health:read 後，結合今日負荷訊號摘要最近 14 天可用的睡眠、HRV 與恢復趨勢，明確標出缺失日期且不做診斷。"
+              }
+            }
+          }
+        },
+        "capabilitiesSection": {
+          "eyebrow": "能力邊界與隱私保護",
+          "title": "23 個 MCP 工具 · 6 個資源 · 5 個 Prompt · 11 項 OAuth 權限",
+          "description": "連線預設維持唯讀。當你在 OAuth 授權頁主動啟用寫入權限時，外部 AI 必須先在對話中展示差異預覽並獲你明確確認，才可執行寫入——且嚴格受對稱課表來源歸屬保護（僅限 EXTERNAL_AI 課表）。",
+          "stats": {
+            "toolsLabel": "MCP 工具",
+            "resourcesLabel": "內建參考資源",
+            "promptsLabel": "Prompt 範本",
+            "scopesLabel": "細粒度 OAuth 權限"
+          },
+          "toolsLink": "檢視全部 23 個工具、Schema 與 OAuth 權限",
+          "groups": [
+            [
+              "複盤與負荷推演",
+              "週期覆盤、今日快照與未來 28 天負荷推演。"
+            ],
+            [
+              "活動與體能分析",
+              "活動檢索、間歇漂移、區間拆解、力量與最佳成績。"
+            ],
+            [
+              "行事曆與確認寫入",
+              "行事曆讀取、零寫入預覽與經確認的 EXTERNAL_AI 寫入。"
+            ],
+            [
+              "檔案、健康與同步",
+              "閾值檔案、同步狀態、下發回執與按需健康摘要。"
+            ]
+          ],
+          "comparison": {
+            "title": "為何使用 TrainingLoad.ai MCP（vs 每週貼上 FIT/CSV 到聊天室）",
+            "hubColumn": "TrainingLoad.ai + MCP",
+            "manualColumn": "手動上傳 FIT / CSV 檔案",
+            "rows": [
+              {
+                "dimension": "跨客戶端不失憶",
+                "hub": "同步一次，全 AI 共享歷史",
+                "manual": "每週重傳，新視窗失憶"
+              },
+              {
+                "dimension": "確定性負荷與預覽引擎",
+                "hub": "確定性 CTL/ATL/TSB 引擎",
+                "manual": "大模型心算 CSV 易出錯"
+              },
+              {
+                "dimension": "對稱來源歸屬與 11 項權限",
+                "hub": "11 項權限 + EXTERNAL_AI 隔離",
+                "manual": "暴露住家精確 GPS 軌跡"
+              }
+            ]
+          },
+          "privacy": {
+            "title": "從設計階段守護隱私與寫入安全",
+            "description": "列出工具與每次執行工具時皆即時驗證 11 項 OAuth 權限；未授權的健康、記憶與寫入工具對客戶端完全隱藏。",
+            "items": [
+              "預設唯讀，健康與寫入權限按需開啟",
+              "外部 AI 僅可修改 EXTERNAL_AI 課表",
+              "每次寫入必先預覽差異並對話確認",
+              "標準 OAuth 2.1，絕不索要手錶密碼",
+              "絕不暴露住家 GPS、原始感測與 FIT",
+              "防 Prompt 注入清洗，隨時一鍵撤權"
+            ],
+            "securityLink": "閱讀完整 MCP 安全與隱私文件"
+          }
+        },
+        "faqSection": {
+          "eyebrow": "常見問題",
+          "title": "關於 TrainingLoad.ai MCP 的關鍵解答",
+          "items": [
+            {
+              "question": "TrainingLoad.ai MCP 與開源的本機 Garmin MCP 腳本有何本質差異？",
+              "answer": "本機開源 garmin_mcp 腳本通常需要自行架設 Python/Node 環境、處理 MFA Cookie 甚至交出手錶帳密。TrainingLoad.ai 是完整的耐力訓練平台：資料同步一次後，由平台統一維護確定性 CTL/ATL/TSB 負荷、區間、計畫與課表來源歸屬，任何授權 AI 客戶端皆透過 OAuth 2.1 遠端連線 https://api.trainingload.ai/mcp。"
+            },
+            {
+              "question": "哪些 AI 客戶端支援連線 https://api.trainingload.ai/mcp？",
+              "answer": "支援 Gemini（App Connectors 與 Gemini CLI）、Grok、Codex、DeepSeek Harness (DSH)、WorkBuddy、Claude Desktop、Claude Code、ChatGPT、Cursor、VS Code、OpenCode，以及所有支援遠端 Streamable HTTP 與 OAuth 2.1 的標準 MCP 客戶端。"
+            },
+            {
+              "question": "我的 AI 可以修改訓練行事曆或推送課表到手錶嗎？",
+              "answer": "僅在你主動授權後才可以。連線預設唯讀，寫入權限（plan:propose、memory:propose、delivery:propose）在授權頁預設關閉。即使啟用，MCP 仍要求先於對話中預覽差異並獲你明確確認後才呼叫 apply_calendar_change、apply_memory_change 或 apply_delivery；且對稱來源歸屬確保外部 AI 僅能編輯或下發 EXTERNAL_AI 課表，TRAININGLOADAI 與 THIRD_PARTY 課表維持唯讀。"
+            },
+            {
+              "question": "我需要自行產生或貼上 API Key 嗎？",
+              "answer": "不需要。全程採用標準 OAuth 2.1 自動探索與 PKCE (S256)，涵蓋 11 項細粒度權限。連線時客戶端會開啟 TrainingLoad.ai 授權頁面供你自由選擇權限組合，並可隨時在帳號設定一鍵撤銷。"
+            },
+            {
+              "question": "AI 會存取我的睡眠、HRV 或精確住家 GPS 位置嗎？",
+              "answer": "預設不會。睡眠與 HRV 摘要須獨立勾選 health:read，運動員記憶須 memory:read，兩者於初始授權皆預設關閉；同時 MCP 工具僅回傳降敏後的訓練摘要，絕不暴露精確 GPS 軌跡、住家起點、原始感測器串流、第三方憑證或完整 FIT 檔。"
+            },
+            {
+              "question": "為何使用 TrainingLoad.ai 連接 AI，而不是每週把 FIT/CSV 上傳到聊天室？",
+              "answer": "每週手動上傳原始檔案不但中斷跨週連續性、暴露精確 GPS 資料，還會迫使大模型估算滾動體能與疲勞指標。TrainingLoad.ai 持續維護確定性 CTL/ATL/TSB 曲線、負荷推演與間歇分析，讓所有 AI 客戶端透過 23 個權限受控的 MCP 工具共用同一份精準狀態。"
+            }
+          ]
+        },
+        "closingSection": {
+          "title": "連接一次 TrainingLoad.ai，在每個 AI 客戶端複用。",
+          "description": "將 Garmin、COROS、Strava、Intervals.icu 或 FIT 檔案同步至 TrainingLoad.ai，再透過 23 個權限受控的 MCP 工具連接你偏好的每個 AI 客戶端。",
+          "primaryCta": "連接 MCP",
+          "secondaryCta": "瀏覽完整文件",
+          "clusterHeading": "繼續探索 MCP 文件與耐力訓練工具",
+          "clusterLinks": {
+            "connect": {
+              "label": "連接 AI 客戶端",
+              "description": "OAuth 2.1 設定步驟、11 項權限與連線驗收清單。"
+            },
+            "tools": {
+              "label": "23 個 MCP 工具",
+              "description": "完整 Schema、課表來源歸屬規則與 OAuth 權限。"
+            },
+            "useCases": {
+              "label": "MCP 實戰 Prompt 範例",
+              "description": "可重複使用的耐力訓練分析流程與工具路徑。"
+            },
+            "coachComparison": {
+              "label": "ChatGPT / Claude 對比 TrainingLoad.ai",
+              "description": "為何確定性負荷模型勝過直接上傳表格到聊天室。"
+            },
+            "fitViewer": {
+              "label": "免費 FIT 檔案檢視器",
+              "description": "上傳前於瀏覽器本機檢視分段、心率、功率與軌跡。"
+            },
+            "tcxToFit": {
+              "label": "免費 TCX 轉 FIT 轉換器",
+              "description": "於本機將舊版 TCX 訓練檔轉換為標準 FIT 格式。"
+            }
+          }
+        }
       }
     },
     "metadata": {
-      "title": "Trainingload.ai 功能 | 計畫、負荷與 AI 教練",
-      "description": "了解 Trainingload.ai 的如何把自適應訓練計畫、日曆、完成情況、PMC、effective VO2max 和 AI 教練回顧連在一起。",
+      "title": "TrainingLoad.ai 功能總覽｜訓練計畫、負荷恢復、AI 教練與 MCP",
+      "description": "跑步、騎行與鐵人三項一體化耐力訓練平台：連續訓練日曆、5 平台雙向同步與課表自動推錶、PMC 負荷與 24×7 健康恢復、可確認智慧教練與開放 MCP 接入。",
       "keywords": [
-        "自適應訓練計畫",
-        "訓練計畫應用",
-        "訓練分析應用",
-        "耐力訓練分析",
-        "AI 耐力教練",
-        "訓練計畫日歷",
-        "訓練負荷",
-        "體能 疲勞 狀態",
-        "PMC",
-        "effective VO2max",
-        "AI 訓練回顧",
-        "訓練調整",
-        "訓練日歷",
-        "訓練分析",
-        "隱私優先",
-        "Trainingload.ai"
+        "TrainingLoad.ai 功能",
+        "耐力訓練平台",
+        "Garmin COROS Wahoo Suunto 雙向同步 自動推錶",
+        "連續訓練日曆",
+        "PMC 體能疲勞狀態",
+        "24小時 HRV 睡眠恢復",
+        "TrainingLoad.ai 智慧教練",
+        "TrainingLoad.ai MCP",
+        "免費 FIT GPX TCX 工具",
+        "自託管訓練平台"
       ],
       "openGraph": {
-        "title": "Trainingload.ai 功能 | 計畫、負荷與 AI 教練",
-        "description": "瀏覽 Trainingload.ai 如何把訓練計畫、完成情況、訓練負荷、AI 教練回顧和需要確認的調整連接起來。"
-      }
+        "title": "TrainingLoad.ai 功能總覽｜訓練計畫、負荷恢復、AI 教練與 MCP",
+        "description": "跑步、騎行與鐵人三項一體化耐力訓練平台：連續訓練日曆、5 平台雙向同步與課表自動推錶、PMC 負荷與 24×7 健康恢復、可確認智慧教練與開放 MCP 接入。"
+      },
+      "featureList": [
+        "單一連續主計畫與以今天為錨點的無限週滾動日曆",
+        "Garmin、Intervals.icu、Wahoo、COROS、Suunto 五平台雙向活動同步與未來 7 天課表自動推錶",
+        "統一 7d/14d/30d PMC 負荷圖表與深度 trackswap FIT 活動解析",
+        "24×7 睡眠分期、HRV 個人基線、靜息心率、Body Battery 與健康恢復面板",
+        "TrainingLoad.ai 智慧教練：資料驅動今日建議、自動課後複盤、統一確認條調課與可控訓練記憶",
+        "開放 MCP 服務：23 個工具、6 個資源、5 個 Prompt 與 11 項精細 OAuth 2.1 權限",
+        "57+ 免費耐力運動工具生態與 12 套官方免費訓練計畫",
+        "Web、行動網頁、iPhone App、macOS Personal 與自託管全平台覆蓋"
+      ]
     },
     "page": {
-      "mcpShowcase": {
-        "eyebrow": "Trainingload.ai MCP",
-        "title": "讓你的 AI 讀取訓練資料，也讓每個結論都可驗證。",
-        "text": "24 個唯讀訓練工具，搭配原生 Resources 與 Prompts，涵蓋目前狀態、週期比較、活動細節、課表執行、賽事與同步診斷。",
-        "cta": "探索 MCP"
+      "breadcrumbs": {
+        "ariaLabel": "麵包屑導覽",
+        "home": "首頁",
+        "features": "功能總覽"
       },
       "hero": {
-        "title": "讓訓練持續在正轨上的核心頁面",
-        "subtitle": "從今天開始，看計畫、查日歷、理解負荷，並在下一次訓練可能需要變化時使用 AI 教練回顧。"
-      },
-      "sections": {
-        "insights": {
-          "title": "今日概覽與目前計畫",
-          "description": "每天先看真正重要的事：今天練什麼，計畫進行到哪裡，最近訓練反馈說明了什麼。",
-          "bullets": [
-            "今日概覽",
-            "目前計畫頁",
-            "今日訓練內容",
-            "近期反馈"
-          ],
-          "preview": "概覽與計畫預覽"
-        },
-        "context": {
-          "title": "日歷、負荷與 AI 回顧",
-          "description": "通過日歷、訓練負荷和 AI 訓練回顧，理解已經發生了什麼，以及下一步可能需要調整什麼。",
-          "bullets": [
-            "計畫日歷",
-            "訓練負荷訊號",
-            "AI 訓練回顧",
-            "調整依據"
-          ],
-          "preview": "日歷與回顧預覽"
-        },
-        "trust": {
-          "title": "計畫被改動前，先預覽變化",
-          "description": "AI 可以生成訓練調整草稿，但只有在你查看並確認後，計畫才會真正更新。",
-          "cards": [
-            "調整前後",
-            "內容檢查",
-            "你來確認",
-            "計畫歷史"
-          ],
-          "preview": "訓練調整預覽"
+        "badge": "一體化耐力訓練平台",
+        "h1": "把計畫、負荷、恢復與 AI 放進同一個訓練工作台",
+        "subtitle": "專為跑步、騎行與鐵人三項打造的一體化訓練工作台：連續日曆、5 平台雙向同步與自動推錶、PMC 負荷與 24×7 恢復、TrainingLoad.ai 智慧教練與開放 MCP 服務。",
+        "primaryCta": "免費開始（30 天 PLUS + 1,000 AI 積分）",
+        "secondaryCta": "體驗公開 Demo",
+        "docsLink": "閱讀文件",
+        "anchorsAriaLabel": "跳轉至核心功能支柱",
+        "anchors": {
+          "planning-push": "計畫與雙向同步",
+          "load-recovery": "負荷與 24×7 恢復",
+          "ai-mcp": "可控 AI 與 MCP",
+          "analytics-ecosystem": "深度分析與智慧教練"
         }
       },
-      "cta": {
-        "title": "讓計畫、負荷和調整連起來",
-        "subtitle": "計畫、完成情況、負荷變化和 AI 建議放在同一個上下文裡，才能真正服務訓練判斷。",
-        "button": "免費開始使用"
+      "planningPush": {
+        "eyebrow": "01 · 計畫與推錶",
+        "title": "一張連續日曆，活動自動回流、未來 7 天課表直推手錶",
+        "subtitle": "在同一張無限滾動週曆上統一安排跑步、騎行、游泳、肌力與日常狀態，主流運動平台一次授權即可雙向自動同步。",
+        "calendarTitle": "單一連續主計畫與無限週滾動日曆",
+        "calendarBody": "以今天為錨點的無限週曆，一處排布跑、騎、游、力量與伸展。",
+        "statusTagsLabel": "每日生活狀態標記",
+        "statusTags": [
+          "休息 Rest",
+          "生病 Sick",
+          "受傷 Injured",
+          "度假 Vacation",
+          "備註 Note"
+        ],
+        "autoPushTitle": "5 平台雙向活動同步 + 未來 7 天課表自動推錶",
+        "autoPushBody": "活動自動回流，未來 7 天課表直推 Garmin、Intervals.icu、Wahoo、COROS 與 Suunto。",
+        "previewHeader": "未來 7 天滾動週曆",
+        "previewBadge": "雙向同步已開啟",
+        "previewDays": [
+          {
+            "day": "週一",
+            "title": "輕鬆有氧跑",
+            "meta": "45 分鐘 · Z2 · 跑步"
+          },
+          {
+            "day": "週二",
+            "title": "閾值巡航 4×8 分鐘",
+            "meta": "62 分鐘 · 265 W · 騎行"
+          },
+          {
+            "day": "週三",
+            "title": "跑者肌力訓練 A",
+            "meta": "35 分鐘 · 標準肌力動作庫"
+          },
+          {
+            "day": "週四",
+            "title": "泳池耐力 2,400 m",
+            "meta": "25 m 泳池 · 游泳"
+          },
+          {
+            "day": "週五",
+            "title": "日常狀態標記",
+            "meta": "休息 Rest · 主動恢復"
+          }
+        ],
+        "pushPlatformsLabel": "雙向活動同步 + 未來 7 天自動推錶",
+        "pushPlatformsNote": "以下 5 大平台皆支援全自動雙向同步：既自動拉取已完成活動與健康資料，又將未來 7 天課表自動推送到裝置。",
+        "pushPlatformBadges": {
+          "garmin": "雙向同步 · 肌力對應",
+          "intervals": "雙向同步 · 7天推錶",
+          "wahoo": "雙向同步 · 7天推錶",
+          "coros": "雙向同步 · 7天推錶",
+          "suunto": "雙向同步 · 7天推錶"
+        },
+        "importSourcesLabel": "更多活動 / 健康同步與檔案匯入",
+        "importSourcesNote": "除上述 5 平台自動同步活動外，同樣支援從 Strava、Apple Health 或 .FIT / .GPX / .TCX 原始檔案匯入完整訓練與健康紀錄。"
       },
-      "ui": {
-        "badge": "產品導覽",
-        "headline": "別把計畫、紀錄和回顧分開放",
-        "intro": "開啟一個地方，就能看到今天練什麼、這週練得怎麼樣、負荷有沒有堆太快，AI 教練也能基於這些資料給建議。",
-        "primary": "開始使用",
-        "docs": "閱讀文件",
-        "workflow": "核心路徑",
-        "workflowTitle": "幾個頁面，把訓練分析與每日判斷串起來",
-        "workflowText": "不是為了多幾個頁面，而是為了讓你從計畫、執行、回顧到調整都不斷線。",
-        "intentEyebrow": "按場景使用",
-        "intentTitle": "依你當下的訓練問題，選對應功能",
-        "intentSubtitle": "每個頁面都對應一個實際問題：今天怎麼練、要不要降負荷、下週怎麼調整。",
-        "ctaTitle": "先把每天真的會用的東西做好。",
-        "ctaText": "Beta 階段最重要的不是堆功能，而是讓你開啟以後馬上知道：今天練什麼，最近練得怎麼樣，接下來該怎麼調。",
-        "viewPage": "查看頁面",
-        "moduleEyebrow": "功能模組",
-        "moduleTitle": "核心訓練功能一覽",
-        "moduleSubtitle": "集中介紹功率曲線、表現排名、自訂區間、閾值估算、VO2max 趨勢和 PMC 等功能，方便你快速了解每個模組能做什麼。",
-        "expandDemoLabel": "放大示範"
+      "loadRecovery": {
+        "eyebrow": "02 · 負荷與恢復",
+        "title": "科學訓練負荷（PMC）與 24×7 全天候健康恢復",
+        "subtitle": "不只是課表清單：用統一的生理資料底座，把每一次 FIT 活動細節與每日恢復訊號真正連通。",
+        "loadCard": {
+          "eyebrow": "訓練負荷與深度活動分析",
+          "title": "PMC 負荷曲線、多維閾值與 trackswap 深度解析",
+          "viewsLabel": "統一週期視圖",
+          "views": [
+            "7d",
+            "14d",
+            "30d"
+          ],
+          "metrics": [
+            {
+              "label": "體能 (CTL)",
+              "value": "68",
+              "delta": "+4.2"
+            },
+            {
+              "label": "疲勞 (ATL)",
+              "value": "74",
+              "delta": "高負荷"
+            },
+            {
+              "label": "狀態 (TSB)",
+              "value": "-6",
+              "delta": "高效區"
+            }
+          ],
+          "points": [
+            {
+              "title": "7 / 14 / 30 天統一 PMC 負荷曲線",
+              "body": "在統一的 7d / 14d / 30d 視圖下，即時追蹤體能（CTL）、疲勞（ATL）、狀態（TSB）與每次訓練負荷。"
+            },
+            {
+              "title": "CP / FTP / LTHR 估算與自訂區間",
+              "body": "支援 CP / FTP / LTHR 估算、自訂功率/配速/心率區間、1–4 項訓練負荷優先順序排序，以及有效 VO₂max 趨勢與最佳成績追蹤。"
+            },
+            {
+              "title": "trackswap 深度 FIT 分段與感測指標",
+              "body": "完整提取有氧/無氧訓練效果、恢復心率、5 星 RPE 體感、環境溫度與感測器中繼資料，直接作為智慧複盤的事實依據。"
+            }
+          ]
+        },
+        "recoveryCard": {
+          "eyebrow": "24×7 全天候健康與恢復面板",
+          "title": "睡眠分期、HRV 基線與月度自動校準",
+          "sleepLabel": "睡眠分期 · 近 7 天趨勢",
+          "sleepValue": "7h 48m",
+          "sleepStages": [
+            {
+              "label": "深睡",
+              "value": "1h 32m"
+            },
+            {
+              "label": "淺睡",
+              "value": "4h 18m"
+            },
+            {
+              "label": "REM",
+              "value": "1h 58m"
+            }
+          ],
+          "signals": [
+            {
+              "label": "HRV 個人基線",
+              "value": "64 ms",
+              "status": "平衡"
+            },
+            {
+              "label": "靜息心率（90 天防線）",
+              "value": "46 bpm",
+              "status": "已校準"
+            },
+            {
+              "label": "Body Battery",
+              "value": "88 / 100",
+              "status": "狀態良好"
+            },
+            {
+              "label": "血氧與壓力",
+              "value": "98% · 低",
+              "status": "24×7"
+            }
+          ],
+          "points": [
+            {
+              "title": "睡眠分期、HRV、Body Battery 與血氧",
+              "body": "整合主睡眠與小睡分期（含近 3/7 天趨勢）、HRV 個人基線、靜息與睡眠心率、壓力、Body Battery、血氧與去重步數。"
+            },
+            {
+              "title": "靜息心率與體重基線月度自動校準",
+              "body": "每月自動校準靜息心率（受 90 天歷史防線保護）與體重基線，確保恢復判讀緊跟真實體能變化。"
+            }
+          ]
+        }
       },
-      "visual": {
-        "hero": "功能頁主圖",
-        "placeholderSubtitle": "制定計畫、執行訓練、回顧負荷，並在需要時用 AI 輔助調整"
+      "aiMcp": {
+        "eyebrow": "03 · 可控 AI 與開放 MCP",
+        "title": "應用內有嚴密把關，外部 AI 也能透過開放 MCP 安全接入",
+        "subtitle": "無論使用 TrainingLoad.ai 原生智慧教練，或是將常用的外部 AI 用戶端接入開放 MCP 服務，所有日程寫入皆須經你明確確認。",
+        "guardrailsCard": {
+          "eyebrow": "為什麼可控耐力 AI 遠勝通用聊天機器人",
+          "title": "直連真實生理資料，嚴格確認把關，杜絕靜默改表",
+          "description": "直連即時負荷、恢復與 FIT 資料，所有改表必須點擊確認才寫入。",
+          "confirmPreviewBadge": "統一確認把關（Confirmable Changes）",
+          "confirmPreviewTitle": "草稿：將週四節奏跑調整為 45 分鐘輕鬆跑（HRV -12%）",
+          "confirmPreviewMeta": "絕不靜默改表 · 10 語種審計回執清晰可追溯",
+          "confirmPreviewAction": "確認寫入日程",
+          "points": [
+            {
+              "title": "直讀即時 PMC 負荷、恢復與 FIT 資料",
+              "body": "內建智慧教練與外部 MCP 用戶端皆直接讀取即時 PMC 負荷、睡眠/HRV 恢復與 FIT 分段遙測。"
+            },
+            {
+              "title": "所有調課先入確認條，確認後才生效",
+              "body": "所有課表調整、閾值更新或記憶變更皆以草稿清單呈現，只有你點擊確認才真正生效。"
+            },
+            {
+              "title": "11 項 OAuth 權限隔離，隨時一鍵撤銷",
+              "body": "應用內隨時開關 AI 記憶授權；外部 MCP 用戶端依 11 項 OAuth 2.1 權限精細隔離，一鍵撤權即刻生效。"
+            }
+          ],
+          "coachJumpCta": "深入體驗 TrainingLoad.ai 智慧教練"
+        },
+        "mcpCard": {
+          "eyebrow": "開放 MCP 服務",
+          "title": "統一彙總多平台訓練資料，按需接入你常用的 AI 用戶端",
+          "description": "先由 TrainingLoad.ai 統一同步 Garmin、COROS、Strava 與 Intervals.icu 資料，再透過標準 OAuth 2.1 按需接入外部 AI 用戶端。",
+          "stats": {
+            "tools": "個 MCP 工具",
+            "resources": "個資源",
+            "prompts": "個 Prompt",
+            "scopes": "項 OAuth 2.1 權限"
+          },
+          "serverLabel": "統一服務識別",
+          "endpointLabel": "端點位址",
+          "setupGuideLabel": "一鍵連接指令指南",
+          "writeGuardNote": "預設唯讀；寫入權限按需開啟，每次修改均須對話確認。",
+          "clientsLabel": "支援 10 款主流 AI 用戶端",
+          "cta": "探索 TrainingLoad.ai MCP"
+        }
       },
-      "stats": [
-        "計畫",
-        "執行",
-        "負荷",
-        "AI 回顧"
-      ],
-      "intentPages": [
-        {
-          "title": "訓練分析頁面",
-          "summary": "用於計畫與實際對照、負荷解讀與下一步調整的聚焦判斷方式。",
-          "href": "/training-analysis",
-          "cta": "查看訓練分析"
-        },
-        {
-          "title": "AI 馬拉松規劃頁面",
-          "summary": "結合完成情況、PMC 訊號與可確認 AI 調整的馬拉松自適應規劃方式。",
-          "href": "/ai-marathon-training-plan",
-          "cta": "查看 AI 馬拉松規劃"
-        },
-        {
-          "title": "AI 半馬規劃頁",
-          "summary": "結合已完成訓練、PMC 訊號與可確認調整的自適應半馬規劃流程。",
-          "href": "/ai-half-marathon-training-plan",
-          "cta": "使用 AI 半馬規劃流程"
+      "analyticsIndex": {
+        "eyebrow": "04 · 進階分析",
+        "title": "8 大深度分析子頁，覆蓋完整耐力訓練指標體系",
+        "subtitle": "按訓練問題直達對應生理模型、曲線與成績基準，每項分析都與你的日曆與活動即時聯動。",
+        "items": {
+          "pmc": {
+            "title": "PMC 體能圖表",
+            "summary": "在一張曲線中看清長期體能累積、短期疲勞與賽前減量視窗。"
+          },
+          "ctlAtlTsb": {
+            "title": "體能 / 疲勞 / 狀態（CTL/ATL/TSB）",
+            "summary": "平衡體能、疲勞與狀態指數，在過載演變為停滯前及時調整。"
+          },
+          "thresholds": {
+            "title": "CP / FTP / LTHR 閾值估算",
+            "summary": "從真實比賽與高品質訓練中估算可持續功率與乳酸閾值心率。"
+          },
+          "zones": {
+            "title": "自訂區間（心率 / 配速 / 功率）",
+            "summary": "依跑步、騎行與游泳分別配置個人強度區間，精準執行每節課表。"
+          },
+          "powerCurve": {
+            "title": "功率曲線（Power Curve）",
+            "summary": "跨時段對比從 5 秒衝刺到數小時耐力爬坡的最大平均功率表現。"
+          },
+          "powerRankings": {
+            "title": "功率排名（Power Rankings）",
+            "summary": "按關鍵時長對標推重比（W/kg），定位衝刺、閾值或有氧強弱項。"
+          },
+          "vo2max": {
+            "title": "有效 VO₂max 趨勢",
+            "summary": "從日常戶外跑步持續追蹤有氧效率的跨週與跨賽季變化。"
+          },
+          "bestEfforts": {
+            "title": "最佳成績（Best Efforts）",
+            "summary": "自動彙總歷史與賽季各標準距離個人最佳表現，見證每次突破。"
+          }
         }
-      ],
-      "featurePages": [
-        {
-          "title": "今日總覽",
-          "href": "APP:/",
-          "icon": "Home",
-          "summary": "一開啟就知道今天練什麼，最近練得怎麼樣，計畫有沒有跟上。",
-          "bullets": [
-            "今日該練什麼",
-            "目前計畫進度",
-            "近期訓練回饋"
-          ],
-          "cta": "查看今天的訓練負荷上下文"
-        },
-        {
-          "title": "訓練計畫",
-          "href": "APP:/plan",
-          "icon": "LayoutList",
-          "summary": "不是做一張漂亮表格，而是生成一份每天真的能照著練的計畫。",
-          "bullets": [
-            "週期目標",
-            "週結構",
-            "每日訓練"
-          ],
-          "cta": "制定基於訓練負荷的週計畫"
-        },
-        {
-          "title": "計畫日曆",
-          "href": "APP:/calendar",
-          "icon": "CalendarDays",
-          "summary": "計畫和實際完成放在一起看，哪天漏了、哪週堆多了，一眼就清楚。",
-          "bullets": [
-            "計畫與實際對照",
-            "週節奏",
-            "恢復空檔"
-          ],
-          "cta": "對比計畫與完成的訓練負荷"
-        },
-        {
-          "title": "訓練負荷",
-          "href": "/training-load",
-          "icon": "BarChart3",
-          "summary": "用 CTL、ATL、TSB 看訓練壓力：現在能不能加，該不該先緩一緩。",
-          "bullets": [
-            "長期體能",
-            "近期疲勞",
-            "狀態與新鮮度"
-          ],
-          "cta": "在計畫中管理訓練負荷"
-        },
-        {
-          "title": "AI 教練回顧",
-          "href": "/ai-training-plan",
-          "icon": "Bot",
-          "summary": "AI 先看你原計畫怎麼練、實際練成什麼樣，再說下一步怎麼改。",
-          "bullets": [
-            "單次活動分析",
-            "階段負荷回顧",
-            "解釋依據"
-          ],
-          "cta": "用 AI 調整訓練負荷"
-        },
-        {
-          "title": "單次訓練調整",
-          "href": "/ai-training-plan",
-          "icon": "ClipboardCheck",
-          "summary": "AI 可以提調整，但不會偷偷改你的計畫。看清楚、確認了，才生效。",
-          "bullets": [
-            "前後對比",
-            "內容校驗",
-            "由你確認"
-          ],
-          "cta": "確認 AI 給出的負荷調整草稿"
+      },
+      "aiCoachShowcase": {
+        "eyebrow": "05 · TrainingLoad.ai 旗艦智慧教練",
+        "title": "專為耐力訓練打造的原生智慧教練：懂資料、會複盤、可確認",
+        "subtitle": "在概覽、日曆、活動與手機端一鍵隨行——從清晨的今日訓練建議，到課後自動深度複盤，再到點擊確認即生效的智慧調課。",
+        "screenshotAlt": "TrainingLoad.ai 智慧教練於桌面端與行動端展示週度 PMC 負荷複盤，以及按課表、體能指標、賽事與記憶分組的統一待確認變更條",
+        "primaryCta": "探索 TrainingLoad.ai 智慧教練",
+        "secondaryCta": "免費體驗 AI 訓練複盤",
+        "pillars": {
+          "dailyGuidance": {
+            "title": "基於真實生理資料的今日建議",
+            "body": "結合即時負荷、睡眠與 HRV 給出今日訓練建議。"
+          },
+          "workoutReview": {
+            "title": "每次訓練後的自動深度複盤",
+            "body": "自動拆解配速漂移、心率區間與訓練效果。",
+            "linkLabel": "免費試用單次訓練 AI 複盤"
+          },
+          "confirmableEdits": {
+            "title": "統一確認條把關的自適應調課",
+            "body": "行事曆調課先起草預覽，點擊確認才真正寫入。"
+          },
+          "controllableMemory": {
+            "title": "透明可控的個人訓練記憶",
+            "body": "隨時查看、編輯或關閉個人訓練記憶授權。",
+            "linkLabel": "深入了解智慧教練機制"
+          }
         }
-      ],
-      "modulePages": [
-        {
-          "title": "功率曲線",
-          "summary": "分析不同時長輸出特性，並連到 CP/FTP 與負荷判斷。",
-          "href": "/features/power-curve",
-          "cta": "開啟功率曲線頁面"
+      },
+      "ecosystem": {
+        "toolsTitle": "57+ 免費耐力工具與 12 套官方免費計畫",
+        "toolsNote": "瀏覽器免登入即用：3D 地形 FIT 檢視器、賽道轉換與配速/閾值計算器。",
+        "spotlights": {
+          "fitViewer": "3D 地形 FIT 檢視器",
+          "tcxToFit": "TCX 轉 FIT",
+          "gpxToFit": "GPX 轉 FIT",
+          "runningPace": "跑步配速計算器",
+          "racePredictor": "完賽時間預測",
+          "lactateThreshold": "乳酸閾值計算器"
         },
-        {
-          "title": "功率排名",
-          "summary": "比較各時長強弱與趨勢，明確下一訓練區塊優先順序。",
-          "href": "/features/power-rankings",
-          "cta": "開啟功率排名頁面"
+        "allToolsCta": "全部 57+ 免費工具",
+        "plansCta": "12 套官方免費計畫",
+        "platformsTitle": "全平台隨時可用（雲端 + 自託管）",
+        "platformsNote": "桌面端、手機端與個人自託管共享同一套乾淨高效的耐力資料模型。",
+        "surfaces": {
+          "web": {
+            "title": "Web 3 欄工作台",
+            "body": "概覽 / 日曆 / 活動"
+          },
+          "mobileWeb": {
+            "title": "行動網頁專項體驗",
+            "body": "無縮放輸入與刻度選擇器"
+          },
+          "iphone": {
+            "title": "iPhone App",
+            "body": "App Store 隨身查練"
+          },
+          "macosSelfHost": {
+            "title": "macOS 與自託管",
+            "body": "隱私優先 · 本機與 Docker"
+          }
         },
-        {
-          "title": "自訂區間",
-          "summary": "自訂功率、心率、配速區間，讓強度管理更貼近個人狀態。",
-          "href": "/features/custom-zones",
-          "cta": "開啟自訂區間頁面"
-        },
-        {
-          "title": "CP / FTP / LTHR 估算",
-          "summary": "一次完成閾值估算，直接套到區間與課表。",
-          "href": "/features/cp-ftp-lthr-estimator",
-          "cta": "開啟閾值估算頁面"
-        },
-        {
-          "title": "有效 VO2max 趨勢",
-          "summary": "在負荷脈絡下追蹤 VO2max 趨勢，避免過度或不足刺激。",
-          "href": "/features/effective-vo2max-trend",
-          "cta": "開啟 VO2max 趨勢頁面"
-        },
-        {
-          "title": "最佳成績",
-          "summary": "追蹤各時長最佳表現，判斷進步是否穩定可複製。",
-          "href": "/features/best-efforts",
-          "cta": "開啟最佳成績頁面"
-        },
-        {
-          "title": "體能 / 疲勞 / 狀態",
-          "summary": "用 CTL/ATL/TSB 做每週負荷與恢復平衡判斷。",
-          "href": "/features/fitness-fatigue-form",
-          "cta": "開啟體能/疲勞/狀態頁面"
-        },
-        {
-          "title": "PMC 體能圖表",
-          "summary": "用 PMC 圖表把負荷趨勢轉成下週課表判斷。",
-          "href": "/features/pmc-fitness-chart",
-          "cta": "開啟 PMC 圖表頁面"
-        }
-      ]
+        "selfHostCta": "自託管部署文件"
+      },
+      "faq": {
+        "eyebrow": "常見問題",
+        "title": "關於 TrainingLoad.ai 功能的常見疑問",
+        "mcpLinkLabel": "查看 TrainingLoad.ai MCP 完整接入指南",
+        "items": [
+          {
+            "question": "支援哪些運動手錶與平台同步資料或自動推送課表？",
+            "answer": "5 大主流平台支援全自動雙向同步：Garmin（含標準肌力動作對應）、Intervals.icu、Wahoo、COROS 與 Suunto 既會自動將已完成活動與健康資料同步進 TrainingLoad.ai，又會自動把未來 7 天課表推送回裝置。此外還支援從 Strava、Apple Health 同步活動與健康資料，或直接匯入 .FIT、.GPX、.TCX 檔案。"
+          },
+          {
+            "question": "TrainingLoad.ai 與 Runna、TrainingPeaks 或 Intervals.icu 有何不同？",
+            "answer": "TrainingLoad.ai 把單一連續日曆、5 平台雙向同步與自動推錶、專業 PMC 負荷與 24×7 健康恢復、可確認原生智慧教練以及開放 MCP 服務融於同一個清爽工作台——既有硬核生理指標深度，又不會讓你淹沒在繁複的傳統選單中。"
+          },
+          {
+            "question": "智慧教練或外部 AI 用戶端會在未經允許的情況下修改我的訓練日曆嗎？",
+            "answer": "不會。應用內智慧教練的所有日曆與週期調整都會先以統一確認條呈現，只有你點擊確認才真正寫入日程，並保留 10 語種清晰回執。透過 TrainingLoad.ai MCP 接入的外部 AI 預設僅擁有唯讀權限；受控寫入權限需你主動開啟，且每次修改都必須先在對話中明確確認，支援隨時一鍵撤銷。"
+          },
+          {
+            "question": "如何把 Gemini、Grok、Codex、Claude、ChatGPT、DSH 或 WorkBuddy 連接到我的訓練資料？",
+            "answer": "先將你的手錶與運動平台同步至 TrainingLoad.ai，再透過 TrainingLoad.ai MCP 統一服務識別 trainingloadai、端點 https://api.trainingload.ai/mcp 以及內建一鍵連接指令指南 https://api.trainingload.ai/mcp/setup.md 完成 OAuth 2.1 授權即可接入。"
+          },
+          {
+            "question": "訂閱前可以先免費試用工具或體驗完整應用嗎？",
+            "answer": "可以。57+ 免費耐力運動工具與 12 套官方免費訓練計畫皆無需登入即可直接使用；你也可以隨時免註冊體驗公開 Demo。新註冊用戶即享 30 天 PLUS 會員與 1,000 AI 積分，同時我們也提供開源自託管方案。"
+          }
+        ]
+      },
+      "closing": {
+        "title": "在同一個訓練工作台，開啟你的下一個訓練週期",
+        "description": "立即免費開始，解鎖 30 天 PLUS 與 1,000 AI 積分——手錶雙向同步、智慧教練全程把關，從桌面到 iPhone 無縫協同。",
+        "primaryCta": "免費開始",
+        "secondaryCta": "查看定價",
+        "screenshotAlt": "TrainingLoad.ai 桌面端概覽儀表板與 iPhone App 實機介面：展示智慧教練今日建議、本週負荷對比及 CTL/ATL/TSB 狀態"
+      }
     }
   },
   "contact": {

@@ -3836,7 +3836,7 @@
         "docs": "문서 보기",
         "supported": "지원 클라이언트",
         "contractEyebrow": "단순한 원시 API가 아닌 완성된 제품 인터페이스",
-        "contractTitle": "경계가 명확한 24개 도구, 3개 리소스, 3개 재사용 프롬프트.",
+        "contractTitle": "경계가 명확한 25개 도구, 3개 리소스, 3개 재사용 프롬프트.",
         "contractText": "서버는 먼저 집계 스냅샷을 우선 반환하고, 질문에 꼭 필요할 때만 세부 도구를 노출합니다. 모든 목록에는 기간 제한, 개수 제한, opaque cursor가 적용됩니다.",
         "groups": [
           [
@@ -3892,259 +3892,888 @@
         ],
         "finalTitle": "한 번만 연결하면, 이미 쓰고 있는 클라이언트에서 바로 질문할 수 있습니다.",
         "finalText": "하나의 엔드포인트로 지원하는 모든 MCP 클라이언트에서 동작합니다. 건강 데이터 접근은 선택 사항이며 계정 설정에서 전체 연결과 함께 언제든 철회할 수 있습니다."
+      },
+      "landing": {
+        "metadata": {
+          "title": "피트니스 MCP 서버: Garmin, Gemini, Grok, Codex 연동 | TrainingLoad.ai",
+          "description": "TrainingLoad.ai를 지구력 훈련 허브로 사용하세요. Garmin과 COROS 데이터를 한 번 동기화하고 부하와 계획을 관리한 뒤 하나의 OAuth MCP URL로 Gemini, Grok, Codex, Claude, ChatGPT에 연결합니다.",
+          "keywords": [
+            "fitness MCP server",
+            "Garmin MCP",
+            "Gemini MCP",
+            "Grok MCP",
+            "Codex MCP",
+            "Claude Code MCP",
+            "endurance training hub",
+            "TrainingLoad.ai MCP"
+          ],
+          "featureList": [
+            "Remote Streamable HTTP MCP endpoint at https://api.trainingload.ai/mcp",
+            "OAuth 2.1 (PKCE) with 11 granular scopes, read-only by default, and one-click revocation",
+            "23 MCP tools, 6 built-in resources, and 5 reusable prompt templates",
+            "Confirmation-gated direct writes scoped strictly to EXTERNAL_AI workouts under symmetric workout origin ownership",
+            "Central endurance training hub for Garmin, COROS, Strava, Intervals.icu, and FIT/GPX/TCX files",
+            "Compatible with Gemini, Grok, Codex, DSH, WorkBuddy, Claude, ChatGPT, Cursor, VS Code, and OpenCode"
+          ],
+          "breadcrumbs": {
+            "home": "홈",
+            "features": "기능",
+            "mcp": "MCP 서버"
+          }
+        },
+        "hero": {
+          "eyebrow": "지구력 훈련 허브 · MCP 서버",
+          "h1": "피트니스 MCP 서버: 모든 AI 클라이언트를 위한 단일 지구력 허브",
+          "subtitle": "Garmin, COROS, Strava 또는 FIT 파일을 TrainingLoad.ai 허브에 한 번만 동기화해 훈련 부하·계획·11개 세분화 OAuth 권한을 통합 관리하고, 하나의 MCP URL로 Gemini, Grok, Codex, Claude, ChatGPT, DSH, WorkBuddy에 연결하세요.",
+          "primaryCta": "계정 연결하기",
+          "secondaryCta": "AI 클라이언트 선택",
+          "endpointBar": {
+            "label": "원격 MCP 엔드포인트",
+            "copyUrl": "URL 복사",
+            "copied": "복사됨",
+            "copyFailed": "복사 실패",
+            "caption": "Streamable HTTP · OAuth 2.1 (PKCE) · 기본 읽기 전용 · API 키 불필요"
+          },
+          "demo": {
+            "demoLabel": "데모",
+            "connectedLabel": "연결됨",
+            "accessibleSummary": "Three animated MCP examples cycle through weekly fatigue review, preview-and-confirm calendar adjustment for EXTERNAL_AI workouts, and running fitness progression, showing real TrainingLoad.ai tool calls before each grounded answer.",
+            "scenarioTabsAriaLabel": "라이브 MCP 데모 시나리오",
+            "verifiedCatalogLabel": "도구 23개 · OAuth 권한 11개 · 쓰기 전 대화 확인",
+            "scenarios": [
+              {
+                "label": "01 Fatigue",
+                "question": "Why does this week feel harder than last week?",
+                "callDetails": [
+                  "Compare elapsed 7-day load and sport mix with prior week",
+                  "Read today's ATL/CTL/TSB form and readiness context",
+                  "Inspect remaining scheduled sessions on the calendar"
+                ],
+                "answer": "Your 7-day load is 468 vs 397 last week (+18%), and form shifted from +4 to −9. Two threshold sessions landed within 48 hours and tomorrow still holds 6 × 3 min intervals. Elevated load plus compressed recovery explains the heavier legs; this is load evidence, not a medical verdict."
+              },
+              {
+                "label": "02 Plan Edit",
+                "question": "Move my Thursday threshold run to Friday and check load impact first.",
+                "callDetails": [
+                  "Read calendar items and verify origin=EXTERNAL_AI",
+                  "Preview move & 7-day load shift with zero writes yet",
+                  "Apply atomic calendar edit after your explicit in-chat yes"
+                ],
+                "answer": "Previewed moving your EXTERNAL_AI threshold run from Thu to Fri (site TRAININGLOADAI and third-party sessions stay untouched). After your confirmation, apply_calendar_change saved the update with receipt #cal_94f2 and projected Friday TSB moves from −9 to −4."
+              },
+              {
+                "label": "03 Fitness",
+                "question": "Has my running fitness actually improved this block?",
+                "callDetails": [
+                  "Find recent steady & threshold running activities",
+                  "Inspect zone time, lap splits, and aerobic pacing drift",
+                  "Read 12-week effective VO2max and threshold trend"
+                ],
+                "answer": "Effective running VO2max rose from 49.2 to 51.0 over 12 weeks, and Zone 2 pace at matching heart rate improved from 4:58/km to 4:46/km with 2.1% lower second-half drift. That confirms stronger aerobic efficiency across recorded sessions."
+              }
+            ]
+          },
+          "architecture": {
+            "ariaLabel": "TrainingLoad.ai 지구력 훈련 허브 구성도",
+            "sourcesHeading": "내 훈련 데이터",
+            "clientsHeading": "내 AI 클라이언트",
+            "hubTitle": "TrainingLoad.ai 허브",
+            "hubSubtitle": "부하, 계획, 존, 11개 OAuth 권한을 하나로 통합 관리",
+            "fitFilesLabel": "FIT / GPX / TCX",
+            "anyMcpLabel": "모든 MCP 앱",
+            "capabilities": [
+              "CTL / ATL / TSB",
+              "훈련 계획",
+              "존",
+              "OAuth 2.1",
+              "도구 23개"
+            ]
+          }
+        },
+        "connectSection": {
+          "eyebrow": "AI 클라이언트 연결",
+          "title": "자주 쓰는 AI 클라이언트에 MCP URL 하나만 추가하세요",
+          "description": "Every supported client connects to the same remote Streamable HTTP server with OAuth 2.1 automatic discovery—read-only by default, with optional sensitive and write scopes controlled on your browser consent page.",
+          "configurator": {
+            "tablistAriaLabel": "AI 클라이언트 선택",
+            "variantGroupAriaLabel": "설정 방식",
+            "stepsHeading": "연결 단계",
+            "configHeading": "설정 스니펫",
+            "firstPromptHeading": "첫 테스트 프롬프트",
+            "copyConfig": "복사",
+            "copyPrompt": "프롬프트 복사",
+            "copied": "복사됨",
+            "copyFailed": "복사 실패",
+            "fullGuideLink": "전체 클라이언트 가이드 보기",
+            "clients": {
+              "gemini": {
+                "summary": "Connect your TrainingLoad.ai endurance hub to Gemini App Connectors or Gemini CLI via Streamable HTTP and OAuth 2.1.",
+                "steps": [
+                  "Open Gemini Connectors (or Custom MCP Server settings) in your workspace.",
+                  "Add a new remote MCP server named TrainingLoad.ai and paste https://api.trainingload.ai/mcp.",
+                  "Complete TrainingLoad.ai OAuth 2.1 in your browser and choose your scope level (read-only by default).",
+                  "Run the first test prompt below to confirm review_training executes."
+                ],
+                "firstPrompt": "Use TrainingLoad.ai to summarize my current training state, compare the last 7 days with the prior 7, and state the date and timezone used.",
+                "variants": {
+                  "app": {
+                    "label": "Gemini App / Connectors",
+                    "summary": "Connect TrainingLoad.ai to Gemini App custom MCP connectors with OAuth 2.1—no API key or local server.",
+                    "steps": [
+                      "gemini.google.com → Settings → Connected Apps → Custom apps(구 메뉴: Customize → Connectors → + Custom)를 엽니다.",
+                      "https://api.trainingload.ai/mcp을 입력하고 Next를 눌러 TrainingLoad.ai OAuth 로그인을 완료합니다.",
+                      "Gemini 채팅에서 @로 TrainingLoad.ai를 선택한 뒤 아래 테스트 프롬프트를 보냅니다."
+                    ],
+                    "firstPrompt": "Use TrainingLoad.ai to summarize my current training state, compare the last 7 days with the prior 7, and state the date and timezone used."
+                  },
+                  "cli": {
+                    "label": "Gemini CLI",
+                    "summary": "Register TrainingLoad.ai in Gemini CLI using --transport http (or httpUrl in ~/.gemini/settings.json) for Streamable HTTP.",
+                    "steps": [
+                      "gemini mcp add --transport http trainingloadai https://api.trainingload.ai/mcp을 실행하거나 ~/.gemini/settings.json에 httpUrl 블록을 추가합니다.",
+                      "OAuth가 자동으로 열리지 않으면 Gemini CLI에서 /mcp auth trainingloadai를 실행합니다.",
+                      "TrainingLoad.ai 동의 화면에서 원하는 권한을 선택하고 테스트 프롬프트로 확인합니다."
+                    ],
+                    "firstPrompt": "Use TrainingLoad.ai to check today's training day summary and list my next three planned workouts."
+                  }
+                }
+              },
+              "grok": {
+                "summary": "Connect TrainingLoad.ai to Grok Custom Connectors so Grok can read your synced Garmin, COROS, and Strava training load directly.",
+                "steps": [
+                  "grok.com → Connectors → Add Custom MCP Server를 엽니다.",
+                  "https://api.trainingload.ai/mcp을 붙여넣고 TrainingLoad.ai OAuth 2.1 로그인을 완료합니다.",
+                  "Grok 대화에서 TrainingLoad.ai 커넥터를 활성화하고 테스트 프롬프트를 보냅니다."
+                ],
+                "firstPrompt": "Use TrainingLoad.ai to compare my last 7 days of training load with the previous 7 days and highlight which workouts drove the change."
+              },
+              "codex": {
+                "summary": "Connect your TrainingLoad.ai endurance hub to Codex CLI or ~/.codex/config.toml for terminal-native load and plan workflows.",
+                "steps": [
+                  "먼저 codex mcp list로 확인한 뒤 codex mcp add trainingloadai --url https://api.trainingload.ai/mcp을 실행합니다(또는 ~/.codex/config.toml에 [mcp_servers.trainingloadai] 추가).",
+                  "URL 추가 시 OAuth가 자동으로 시작됩니다. 로그인되지 않았거나 권한 변경이 필요할 때만 codex mcp login trainingloadai를 실행하세요.",
+                  "브라우저에서 권한을 승인하고 codex mcp list로 확인한 뒤 테스트 프롬프트를 보냅니다."
+                ],
+                "firstPrompt": "Use TrainingLoad.ai to compare the last 7 days with the previous 7 and cite the exact returned fields."
+              },
+              "dsh": {
+                "summary": "Add TrainingLoad.ai to DeepSeek Harness (DSH) using @deepseek-ai/dsh-mcp-client with Streamable HTTP transport.",
+                "steps": [
+                  "위의 원클릭 지시문을 DeepSeek Harness(dsh)에 붙여넣거나 아래 @deepseek-ai/dsh-mcp-client 블록을 ~/.dsh/profiles/web/cordis.patch.yml에 병합합니다.",
+                  "serverName은 trainingloadai, transport는 streamable-http로 설정하고 https://api.trainingload.ai/mcp을 가리키게 합니다.",
+                  "DSH를 재시작하고 브라우저 OAuth를 완료한 뒤 테스트 프롬프트로 확인합니다."
+                ],
+                "firstPrompt": "Use TrainingLoad.ai to summarize my current CTL/ATL/TSB load state and check upcoming planned sessions."
+              },
+              "workbuddy": {
+                "summary": "Register TrainingLoad.ai as a remote Streamable HTTP MCP server inside WorkBuddy for everyday training reviews.",
+                "steps": [
+                  "~/.workbuddy/mcp.json(또는 WorkBuddy 설정 → MCP 서버)을 엽니다.",
+                  "기존 항목을 덮어쓰지 않고 \"trainingloadai\"(\"type\": \"http\", \"url\": \"https://api.trainingload.ai/mcp\") 항목을 추가합니다.",
+                  "WorkBuddy의 trainingloadai 카드에서 Connect를 눌러 OAuth를 완료하고 테스트 프롬프트를 보냅니다."
+                ],
+                "firstPrompt": "Use TrainingLoad.ai to review my recent training load, weekly consistency, and next scheduled workouts."
+              },
+              "claude": {
+                "summary": "Connect TrainingLoad.ai to Claude Desktop Connectors or Claude Code CLI with native OAuth 2.1 discovery.",
+                "steps": [
+                  "Open Customize → Connectors in Claude Desktop and click Add custom connector.",
+                  "Name it TrainingLoad.ai and paste https://api.trainingload.ai/mcp.",
+                  "Click Connect and choose your scope level in TrainingLoad.ai OAuth.",
+                  "Enable TrainingLoad.ai under Search and tools in a new chat."
+                ],
+                "firstPrompt": "List next week's planned workouts and add context from my current training state.",
+                "variants": {
+                  "desktop": {
+                    "label": "Claude Desktop",
+                    "summary": "Add TrainingLoad.ai as a remote custom connector in Claude Desktop—no local stdio script required.",
+                    "steps": [
+                      "Claude Desktop 또는 claude.ai에서 Customize → Connectors → Add → Custom → Web을 엽니다.",
+                      "https://api.trainingload.ai/mcp을 입력하고 TrainingLoad.ai 동의 화면에서 필요한 OAuth 2.1 권한을 승인합니다.",
+                      "새 채팅에서 TrainingLoad.ai 커넥터가 활성화되어 있는지 확인하고 테스트 프롬프트를 보냅니다."
+                    ],
+                    "firstPrompt": "List next week's planned workouts and add context from my current training state."
+                  },
+                  "code": {
+                    "label": "Claude Code",
+                    "summary": "Add TrainingLoad.ai across all projects in Claude Code using native Streamable HTTP transport.",
+                    "steps": [
+                      "claude mcp list 확인 후 claude mcp add --transport http --scope user trainingloadai https://api.trainingload.ai/mcp을 실행합니다.",
+                      "OAuth가 자동으로 열리지 않으면 Claude Code에서 /mcp를 실행해 trainingloadai를 선택하고 인증합니다.",
+                      "아래 테스트 프롬프트로 MCP 도구 호출을 확인합니다."
+                    ],
+                    "firstPrompt": "Compare my two most recent 28-day training blocks and identify which conclusions are facts versus inference."
+                  }
+                }
+              },
+              "chatgpt": {
+                "summary": "Add TrainingLoad.ai as a custom remote MCP server inside ChatGPT with browser OAuth.",
+                "steps": [
+                  "chatgpt.com/plugins를 열고 + → Add custom MCP server(구 메뉴: Settings → Apps & Connectors)를 선택합니다.",
+                  "이름에 TrainingLoad.ai, URL에 https://api.trainingload.ai/mcp, 인증에 OAuth를 지정하고 생성 후 설치·인증합니다.",
+                  "새 채팅 플러그인 선택기에서 TrainingLoad.ai를 고릅니다. (Custom GPT Actions용 OpenAPI 3.1: https://api.trainingload.ai/agent/gpt-actions/v1/openapi.json)"
+                ],
+                "firstPrompt": "Summarize my current training state and list the TrainingLoad.ai tools and date range used."
+              },
+              "cursor": {
+                "summary": "Configure TrainingLoad.ai in ~/.cursor/mcp.json to query your endurance load and trends right inside Cursor.",
+                "steps": [
+                  "Open ~/.cursor/mcp.json and merge the trainingloadai server block below.",
+                  "Restart Cursor or refresh MCP servers in Cursor settings.",
+                  "Complete browser OAuth when prompted—never hardcode tokens in headers.",
+                  "Enable the tools in chat and verify with the prompt below."
+                ],
+                "firstPrompt": "Show my running fitness trend this year, current training zones, and 5 km personal best."
+              },
+              "vscode": {
+                "summary": "Connect TrainingLoad.ai in VS Code Agent mode via MCP: Add Server or a workspace .mcp.json file.",
+                "steps": [
+                  "Run MCP: Add Server from the Command Palette and choose HTTP (or add .mcp.json).",
+                  "Enter https://api.trainingload.ai/mcp and use trainingloadai as the server ID.",
+                  "Open Chat in Agent mode, enable TrainingLoad.ai in the tools picker, and finish browser OAuth.",
+                  "Test with the plan review prompt below—never commit credentials to .mcp.json."
+                ],
+                "firstPrompt": "Summarize my plan completion over the last 8 weeks and list next week's planned workouts."
+              },
+              "opencode": {
+                "summary": "Configure TrainingLoad.ai as a remote MCP server in opencode.json and authenticate with OAuth.",
+                "steps": [
+                  "opencode mcp add trainingloadai --url https://api.trainingload.ai/mcp을 실행하거나 아래 mcp.trainingloadai 원격 블록을 opencode.json에 추가합니다.",
+                  "OAuth가 자동으로 시작되지 않으면 터미널에서 opencode mcp auth trainingloadai를 실행합니다.",
+                  "opencode mcp list로 확인한 뒤 테스트 프롬프트를 보냅니다."
+                ],
+                "firstPrompt": "Check my third-party training-platform connections and explain which sync directions are currently available."
+              }
+            },
+            "oneClick": {
+              "badge": "원클릭 AI 연결",
+              "title": "가장 빠른 연결: 지시문 한 줄을 AI 클라이언트에 붙여넣으세요",
+              "subtitle": "한 번 붙여넣으면 문서 읽기 지원 AI는 자동 설정, 웹 AI는 정확한 단계를 안내합니다.",
+              "copyAction": "연결 지시문 복사",
+              "copiedAction": "지시문 복사됨",
+              "manualHeading": "또는 클라이언트별 수동 설정",
+              "prompt": "https://api.trainingload.ai/mcp/setup.md을 읽고 현재 실행 중인 클라이언트 자신에만 TrainingLoad.ai MCP(https://api.trainingload.ai/mcp)를 연결해 주세요. 브라우저를 열어 다른 웹 AI를 설정하지 마세요.\n같은 URL의 기존 항목이 있으면 재사용하고, 다른 URL의 동명 항목을 덮어쓰거나 자동 로그아웃하지 마세요. 비밀번호나 토큰을 요구하지 마세요.\n연결 후에는 읽기 전용 확인만 1회 실행하고(예: review_training, compare=previous_elapsed), 쓰기나 동기화는 수행하지 마세요.",
+              "viewPrompt": "프롬프트 원문 보기"
+            }
+          }
+        },
+        "sourcesSection": {
+          "eyebrow": "하나의 허브에서 관리하는 훈련 데이터",
+          "title": "기기는 한 번만 연동하고 AI에게 비밀번호를 넘기지 마세요",
+          "description": "TrainingLoad.ai collects your workouts, computes deterministic CTL/ATL/TSB curves, enforces workout origin ownership, and exposes scope-gated MCP tools to every AI client you authorize.",
+          "toolLabels": {
+            "fitViewer": "FIT File Viewer",
+            "tcxToFit": "TCX to FIT",
+            "gpxToFit": "GPX to FIT"
+          },
+          "morePlatformsNote": "TrainingLoad.ai 계정은 Polar, Suunto, Wahoo 및 iPhone Apple Health 연동도 지원합니다.",
+          "morePlatformsLink": "모든 플랫폼 연동 비교",
+          "items": {
+            "garmin": {
+              "name": "Garmin",
+              "methodBadge": "클라우드 OAuth",
+              "hubRoleLabel": "What the Hub does",
+              "hubRole": "활동·건강 자동 동기화 및 7일 워크아웃 자동 전송을 지원합니다.",
+              "aiAskLabel": "What your AI can ask",
+              "aiAsk": "비밀번호 공유 없이 모든 AI에서 부하와 존을 질문하세요.",
+              "guideLabel": "Garmin connection guide"
+            },
+            "coros": {
+              "name": "COROS",
+              "methodBadge": "클라우드 OAuth",
+              "hubRoleLabel": "What the Hub does",
+              "hubRole": "활동 동기화 및 7일 전송 지원, 셀프호스트는 FIT로 연동합니다.",
+              "aiAskLabel": "What your AI can ask",
+              "aiAsk": "매주 내보내기 없이 레이스 준비도와 유산소 효율을 점검하세요.",
+              "guideLabel": "COROS sync & self-host guide"
+            },
+            "strava": {
+              "name": "Strava",
+              "methodBadge": "클라우드 OAuth",
+              "hubRoleLabel": "What the Hub does",
+              "hubRole": "진행 중인 활동을 단일 멀티스포츠 부하 타임라인으로 통합합니다.",
+              "aiAskLabel": "What your AI can ask",
+              "aiAsk": "CSV 복사 없이 러닝·사이클·수영 블록을 바로 비교하세요.",
+              "guideLabel": "Strava setup guide"
+            },
+            "intervals": {
+              "name": "Intervals.icu",
+              "methodBadge": "OAuth / API Key",
+              "hubRoleLabel": "What the Hub does",
+              "hubRole": "클라우드와 셀프호스트 모두 활동·건강·계획 양방향 동기화 지원.",
+              "aiAskLabel": "What your AI can ask",
+              "aiAsk": "Codex나 Cursor에서 다주간 부하 추이와 동기화 상태를 점검하세요.",
+              "guideLabel": "Intervals.icu sync guide"
+            },
+            "files": {
+              "name": ".FIT / .GPX / .TCX Files",
+              "methodBadge": "직접 업로드",
+              "hubRoleLabel": "What the Hub does",
+              "hubRole": "원본 파일을 직접 올리거나 브라우저에서 무료로 검사·변환하세요.",
+              "aiAskLabel": "What your AI can ask",
+              "aiAsk": "원본 GPS를 비공개로 유지한 채 랩·존·개인 기록을 분석합니다."
+            }
+          }
+        },
+        "promptsSection": {
+          "eyebrow": "AI에게 바로 물어볼 수 있는 질문",
+          "title": "실제 MCP 도구를 호출하는 복사 가능한 프롬프트 6선",
+          "description": "Paste any prompt into Gemini, Grok, Codex, Claude, ChatGPT, DSH, or WorkBuddy. Each prompt maps directly to live MCP tools with bounded date ranges and explicit confirmation before any write.",
+          "library": {
+            "copyPrompt": "프롬프트 복사",
+            "copied": "복사됨",
+            "copyFailed": "복사 실패",
+            "optInScopeLabels": {
+              "health:read": "선택 권한 health:read",
+              "plan:propose": "선택 권한 plan:propose"
+            },
+            "toolsPrefix": "예상 MCP 도구:",
+            "items": {
+              "weeklyFatigue": {
+                "title": "Weekly Fatigue Check",
+                "prompt": "Use TrainingLoad.ai to explain why this week feels harder than last week. Compare my last 7 days of training load with the prior 7 days, include today's CTL/ATL/TSB form, and separate observed facts from inference."
+              },
+              "racePrep": {
+                "title": "Race Prep & Taper Projection",
+                "prompt": "Read my next upcoming race and planned workouts in TrainingLoad.ai, project my 14-day training load curve, and flag any taper risks or missing evidence without giving a medical verdict."
+              },
+              "blockComparison": {
+                "title": "Training Block & Fitness Trends",
+                "prompt": "Compare my last 28 days of training with the preceding 28-day block in TrainingLoad.ai, break load down by sport, and show my recent running fitness trend using stored data only."
+              },
+              "sessionReview": {
+                "title": "Deep Session & Interval Review",
+                "prompt": "Find and inspect my most recent key workout in TrainingLoad.ai. Analyze interval pace or heart-rate drift and time-in-zone distribution using aggregate metrics only, and highlight where effort faded."
+              },
+              "planAdherence": {
+                "title": "Preview & Confirmed Calendar Edit",
+                "prompt": "Read next week's calendar in TrainingLoad.ai and preview moving my EXTERNAL_AI threshold session to Friday. Show me the exact diff and projected load change first, and wait for my explicit confirmation before saving."
+              },
+              "healthReadiness": {
+                "title": "Health & Readiness Context",
+                "prompt": "After I enable health:read, summarize my available sleep, HRV, and recovery trends over the last 14 days alongside today's load signals. Mark missing days clearly and do not diagnose."
+              }
+            }
+          }
+        },
+        "capabilitiesSection": {
+          "eyebrow": "허브 권한 경계 및 프라이버시",
+          "title": "MCP 도구 23개 · 리소스 6개 · 프롬프트 5개 · OAuth 권한 11개",
+          "description": "Connections start read-only by default. When you opt into write scopes on the consent screen, external AI previews diffs first and applies changes only after explicit in-chat confirmation—strictly limited to EXTERNAL_AI workouts under symmetric workout origin ownership.",
+          "stats": {
+            "toolsLabel": "MCP 도구",
+            "resourcesLabel": "내장 리소스",
+            "promptsLabel": "프롬프트",
+            "scopesLabel": "OAuth 권한"
+          },
+          "toolsLink": "23개 도구, 스키마 및 OAuth 권한 전체 보기",
+          "groups": [
+            [
+              "Review & Load",
+              "주간 리뷰, 일일 스냅샷, 28일 훈련 부하 예측."
+            ],
+            [
+              "Activities & Fitness",
+              "활동 검색, 인터벌 드리프트, 존 분석, 근력 볼륨 및 최고 기록."
+            ],
+            [
+              "Calendar & Confirmed Writes",
+              "캘린더 조회, 변경 미리보기, 확인된 EXTERNAL_AI 쓰기."
+            ],
+            [
+              "Profile, Health & Sync",
+              "역치 프로필, 동기화 상태, 영수증 및 선택적 건강 요약."
+            ]
+          ],
+          "comparison": {
+            "title": "매주 채팅에 FIT/CSV를 올리는 것보다 허브가 나은 이유",
+            "hubColumn": "TrainingLoad.ai 허브 + MCP",
+            "manualColumn": "수동 FIT / CSV 업로드",
+            "rows": [
+              {
+                "dimension": "Cross-client continuity",
+                "hub": "한 번 동기화로 모든 AI 공유",
+                "manual": "매주 재업로드·맥락 초기화"
+              },
+              {
+                "dimension": "Deterministic load & previews",
+                "hub": "결정론적 CTL/ATL/TSB 엔진",
+                "manual": "LLM의 부정확한 CSV 추정"
+              },
+              {
+                "dimension": "Origin ownership & 11 OAuth scopes",
+                "hub": "11개 권한 + EXTERNAL_AI 격리",
+                "manual": "집 주변 정밀 GPS 그대로 노출"
+              }
+            ]
+          },
+          "privacy": {
+            "title": "설계 단계부터 보호되는 프라이버시와 쓰기 안전성",
+            "description": "All 11 OAuth scopes are checked when listing tools and again on every call. Ungranted health, memory, and write tools stay hidden.",
+            "items": [
+              "기본 읽기 전용, 건강·쓰기 권한은 선택 활성화",
+              "외부 AI는 EXTERNAL_AI 일정만 수정 가능",
+              "모든 쓰기 전 diff 미리보기 및 대화 확인 필수",
+              "표준 OAuth 2.1 — API 키·비밀번호 공유 없음",
+              "집 GPS·원본 센서·전체 FIT 파일 비공개",
+              "프롬프트 인젝션 방지 정제 및 원클릭 해제"
+            ],
+            "securityLink": "MCP 보안 및 프라이버시 문서 읽기"
+          }
+        },
+        "faqSection": {
+          "eyebrow": "자주 묻는 질문",
+          "title": "TrainingLoad.ai MCP 핵심 Q&A",
+          "items": [
+            {
+              "question": "How is TrainingLoad.ai MCP different from a standalone Garmin MCP script?",
+              "answer": "A standalone GitHub garmin_mcp script usually requires running a local Python or Node server, handling MFA cookies, and handing over watch credentials. TrainingLoad.ai is a full endurance training hub: you sync data once via official integrations or file imports, TrainingLoad.ai maintains your deterministic CTL/ATL/TSB engine, zones, plans, and workout origin ownership, and any authorized AI client connects remotely to https://api.trainingload.ai/mcp via OAuth 2.1."
+            },
+            {
+              "question": "Which AI clients work with https://api.trainingload.ai/mcp?",
+              "answer": "TrainingLoad.ai MCP works with Gemini (App Connectors & Gemini CLI), Grok, Codex, DeepSeek Harness (DSH), WorkBuddy, Claude Desktop, Claude Code, ChatGPT, Cursor, VS Code, OpenCode, and any standards-compliant MCP client supporting remote Streamable HTTP and OAuth 2.1."
+            },
+            {
+              "question": "Can my AI modify my training calendar or push workouts to my watch?",
+              "answer": "Only if you explicitly opt in. Connections are read-only by default with write scopes (plan:propose, memory:propose, delivery:propose) unchecked on the OAuth consent page. Even when enabled, MCP requires previewing exact diffs and confirming in chat before calling apply_calendar_change, apply_memory_change, or apply_delivery—and symmetric workout origin ownership ensures external AI can only edit or deliver EXTERNAL_AI workouts while TRAININGLOADAI and THIRD_PARTY workouts remain read-only."
+            },
+            {
+              "question": "Do I need to generate or paste an API key?",
+              "answer": "No. TrainingLoad.ai MCP uses OAuth 2.1 automatic discovery with PKCE (S256) across 11 granular scopes. Your AI client opens the TrainingLoad.ai consent screen in your browser so you can choose Basic analysis, All read access, Full access, or individual switches, and revoke access anytime from your account settings."
+            },
+            {
+              "question": "Does my AI get access to my sleep, HRV, or raw GPS location?",
+              "answer": "Not by default. Daily sleep, HRV, and recovery summaries require the separate opt-in health:read scope, and athlete memory requires memory:read—both stay unchecked on initial consent. In addition, MCP tools return privacy-reduced training summaries and never expose precise GPS tracks, home start locations, raw sensor streams, third-party credentials, or complete FIT files."
+            },
+            {
+              "question": "Why use TrainingLoad.ai as a training hub instead of uploading FIT/CSV files into chat every week?",
+              "answer": "Uploading raw files into chat breaks multi-week continuity, exposes precise GPS data, and forces an LLM to approximate rolling fitness and fatigue math. TrainingLoad.ai computes deterministic CTL/ATL/TSB curves, load projections, and interval analyses continuously in one hub—and lets every AI client inspect the same verified numbers through 23 scope-gated MCP tools."
+            }
+          ]
+        },
+        "closingSection": {
+          "title": "훈련 허브를 한 번 연결하고 모든 AI 클라이언트에서 활용하세요.",
+          "description": "Garmin, COROS, Strava, Intervals.icu 또는 FIT 파일을 TrainingLoad.ai에 동기화하고 23개 권한 제어 MCP 도구로 원하는 AI 클라이언트에 연결하세요.",
+          "primaryCta": "MCP 연결",
+          "secondaryCta": "문서 살펴보기",
+          "clusterHeading": "MCP 문서 및 지구력 도구 더 보기",
+          "clusterLinks": {
+            "connect": {
+              "label": "Connect an AI Client",
+              "description": "OAuth 2.1 setup steps, 11 scopes, and acceptance checks."
+            },
+            "tools": {
+              "label": "23개 MCP 도구",
+              "description": "전체 스키마, 출처 소유권 규칙 및 OAuth 권한."
+            },
+            "useCases": {
+              "label": "MCP Prompt Recipes",
+              "description": "Verified endurance workflows and tool paths."
+            },
+            "coachComparison": {
+              "label": "ChatGPT & Claude vs TrainingLoad.ai",
+              "description": "Why deterministic load modeling beats raw chat file uploads."
+            },
+            "fitViewer": {
+              "label": "Free FIT File Viewer",
+              "description": "Inspect laps, HR, power, and GPS in your browser before uploading."
+            },
+            "tcxToFit": {
+              "label": "Free TCX to FIT Converter",
+              "description": "Convert legacy TCX workouts into clean FIT files locally."
+            }
+          }
+        }
       }
     },
     "metadata": {
-      "title": "Trainingload.ai 기능 | 적응형 계획, 훈련 부하, AI Coach",
-      "description": "Trainingload.ai의 훈련 분석 흐름을 살펴보세요. 적응형 계획, 캘린더, 완료한 운동, PMC와 effective VO2max 신호, AI Coach 리뷰, 확인된 훈련 조정이 연결됩니다.",
+      "title": "TrainingLoad.ai 기능 — 플랜, 부하, 회복, AI 코치 & MCP 허브",
+      "description": "러닝·사이클링·트라이애슬론 통합 지구력 훈련 허브: 연속 캘린더, 5개 플랫폼 양방향 동기화 및 자동 워크아웃 푸시, PMC 부하 및 24/7 회복, 확인 기반 AI 코치, 개방형 MCP 허브 지원.",
       "keywords": [
-        "적응형 훈련 계획",
-        "훈련 계획 앱",
-        "훈련 분석 앱",
-        "지구력 훈련 분석",
-        "AI 지구력 코치",
-        "계획 캘린더",
-        "훈련 부하",
-        "체력 피로 컨디션",
-        "PMC",
-        "effective VO2max",
-        "AI 훈련 리뷰",
-        "훈련 조정",
-        "훈련 캘린더",
-        "운동 분석",
-        "개인정보 보호 우선",
-        "Trainingload.ai"
+        "endurance training hub",
+        "TrainingLoad.ai features",
+        "auto workout push Garmin COROS Wahoo Suunto",
+        "continuous training calendar",
+        "PMC fitness fatigue form",
+        "24/7 HRV sleep recovery",
+        "confirmable AI endurance coach",
+        "TrainingLoad.ai MCP",
+        "free FIT GPX TCX tools",
+        "self-hosted training platform"
       ],
       "openGraph": {
-        "title": "Trainingload.ai 기능 | 적응형 계획, 훈련 부하, AI Coach",
-        "description": "계획, 완료한 운동, 훈련 부하, AI Coach 리뷰, 확인된 조정을 연결하는 Trainingload.ai의 핵심 페이지를 살펴보세요."
-      }
+        "title": "TrainingLoad.ai 기능 — 플랜, 부하, 회복, AI 코치 & MCP 허브",
+        "description": "연속 캘린더, 5개 플랫폼 양방향 동기화 및 자동 워크아웃 푸시, PMC 부하 및 24/7 회복, 확인 기반 AI 코치, 개방형 MCP 허브를 하나로 연결한 지구력 훈련 허브."
+      },
+      "featureList": [
+        "Single continuous primary training plan and infinite rolling weekly calendar",
+        "5-platform bidirectional activity sync and 7-day rolling auto workout push for Garmin, Intervals.icu, Wahoo, COROS, and Suunto",
+        "PMC fitness, fatigue, and form analytics with deep trackswap FIT file parsing",
+        "24/7 sleep stages, HRV baseline, resting HR, Body Battery, and recovery tracking",
+        "TrainingLoad.ai AI Coach with data-grounded daily guidance, automatic workout reviews, unified confirmation bar, and controllable memory",
+        "TrainingLoad.ai Open MCP Hub with 23 tools, 6 resources, 5 prompts, and 11 OAuth 2.1 scopes",
+        "57+ free endurance calculators and file converters plus 12 official free training plans",
+        "Web, Mobile Web, iPhone App, macOS Personal, and self-hosted deployment"
+      ]
     },
     "page": {
-      "mcpShowcase": {
-        "eyebrow": "Trainingload.ai MCP",
-        "title": "AI가 훈련 데이터를 읽고, 모든 결론을 검증할 수 있게 하세요.",
-        "text": "24개의 읽기 전용 훈련 도구와 네이티브 리소스·프롬프트로 현재 상태, 기간 비교, 활동 상세, 계획 실행, 대회 정보, 동기화 진단까지 지원합니다.",
-        "cta": "MCP 살펴보기"
+      "breadcrumbs": {
+        "ariaLabel": "이동 경로",
+        "home": "홈",
+        "features": "기능"
       },
       "hero": {
-        "title": "훈련을 궤도에 올려두는 핵심 페이지",
-        "subtitle": "오늘의 훈련에서 시작해 계획을 보고, 캘린더를 확인하고, 부하를 이해하세요. 다음 훈련에 변화가 필요할 때는 AI Coach 리뷰를 활용할 수 있습니다."
-      },
-      "sections": {
-        "insights": {
-          "title": "오늘의 개요와 활성 계획",
-          "description": "매일 중요한 것부터 시작하세요. 오늘 무엇을 훈련할지, 계획이 어디까지 왔는지, 최근 훈련이 무엇을 말하는지 확인합니다.",
-          "bullets": [
-            "오늘의 개요",
-            "활성 계획 페이지",
-            "오늘의 운동",
-            "최근 피드백"
-          ],
-          "preview": "개요와 계획 미리보기"
-        },
-        "context": {
-          "title": "캘린더, 부하, AI 리뷰",
-          "description": "캘린더, 훈련 부하, AI 운동 리뷰 페이지로 무슨 일이 있었고 다음에 무엇이 바뀌어야 하는지 이해하세요.",
-          "bullets": [
-            "계획 캘린더",
-            "훈련 부하 신호",
-            "AI 운동 리뷰",
-            "조정을 위한 근거"
-          ],
-          "preview": "캘린더와 리뷰 미리보기"
-        },
-        "trust": {
-          "title": "계획에 적용되기 전에 변경 사항을 먼저 확인",
-          "description": "AI가 훈련 변경안을 만들 수 있지만, 계획은 사용자가 검토하고 확인한 뒤에만 업데이트됩니다.",
-          "cards": [
-            "변경 전과 후",
-            "내용 확인",
-            "사용자 확인",
-            "계획 기록"
-          ],
-          "preview": "훈련 조정 미리보기"
+        "badge": "지구력 훈련 허브",
+        "h1": "플랜, 부하, 회복과 AI를 하나로 잇는 지구력 훈련 허브",
+        "subtitle": "연속 주간 캘린더, 5개 플랫폼 양방향 동기화 및 자동 워크아웃 전송, PMC 부하와 24/7 회복, TrainingLoad.ai AI 코치, 개방형 MCP 허브를 한 곳에서 관리하세요.",
+        "primaryCta": "무료 시작 (PLUS 30일 + 1,000 AI 크레딧)",
+        "secondaryCta": "공개 데모 체험",
+        "docsLink": "문서 보기",
+        "anchorsAriaLabel": "핵심 기능 섹션으로 이동",
+        "anchors": {
+          "planning-push": "플랜 & 양방향 동기화",
+          "load-recovery": "부하 & 24/7 회복",
+          "ai-mcp": "제어형 AI & MCP",
+          "analytics-ecosystem": "심화 분석 & AI 코치"
         }
       },
-      "cta": {
-        "title": "전체 훈련 흐름을 하나의 맥락으로 연결하세요",
-        "subtitle": "계획, 완료한 운동, 부하 변화, AI 제안은 같은 맥락에 있을 때 가장 잘 작동합니다.",
-        "button": "무료로 시작하기"
+      "planningPush": {
+        "eyebrow": "01 · Planning & Delivery",
+        "title": "One continuous calendar that syncs activities and pushes workouts to your watch",
+        "subtitle": "Plan running, cycling, swimming, strength, and life events on one infinite weekly calendar — with automatic two-way sync across major watch platforms.",
+        "calendarTitle": "Single Continuous Primary Plan & Infinite Weekly Calendar",
+        "calendarBody": "오늘을 기준으로 러닝·사이클·수영·근력·모빌리티를 한곳에 담는 연속 주간 캘린더.",
+        "statusTagsLabel": "Daily life status tags",
+        "statusTags": [
+          "Rest",
+          "Sick",
+          "Injured",
+          "Vacation",
+          "Note"
+        ],
+        "autoPushTitle": "5-Platform Bidirectional Activity Sync & 7-Day Auto Workout Push",
+        "autoPushBody": "활동을 자동 동기화하고 향후 7일 워크아웃을 Garmin·Intervals.icu·Wahoo·COROS·Suunto로 자동 전송합니다.",
+        "previewHeader": "Rolling 7-Day Calendar",
+        "previewBadge": "2-Way Sync Active",
+        "previewDays": [
+          {
+            "day": "Mon",
+            "title": "Easy Aerobic Run",
+            "meta": "45 min · Z2 · Run"
+          },
+          {
+            "day": "Tue",
+            "title": "Threshold Cruise 4×8m",
+            "meta": "62 min · 265 W · Bike"
+          },
+          {
+            "day": "Wed",
+            "title": "Runner Strength A",
+            "meta": "35 min · Standard Library"
+          },
+          {
+            "day": "Thu",
+            "title": "Pool Endurance 2,400 m",
+            "meta": "25 m pool · Swim"
+          },
+          {
+            "day": "Fri",
+            "title": "Life Status",
+            "meta": "Rest · Recovery Day"
+          }
+        ],
+        "pushPlatformsLabel": "Bidirectional Activity Sync + 7-Day Auto Workout Push",
+        "pushPlatformsNote": "All 5 platforms below sync completed activities & metrics into TrainingLoad.ai and automatically push the next 7 days of workouts back to your device.",
+        "pushPlatformBadges": {
+          "garmin": "Sync + Push · Strength",
+          "intervals": "Sync + 7d Push",
+          "wahoo": "Sync + 7d Push",
+          "coros": "Sync + 7d Push",
+          "suunto": "Sync + 7d Push"
+        },
+        "importSourcesLabel": "Additional Activity & Health Sync + File Import",
+        "importSourcesNote": "Alongside automatic activity sync from the 5 platforms above, import activities and wellness data from Strava, Apple Health, or .FIT / .GPX / .TCX files."
       },
-      "ui": {
-        "badge": "제품 둘러보기",
-        "headline": "훈련을 궤도에 올려두는 핵심 페이지",
-        "intro": "Trainingload.ai는 서로 떨어진 도구 묶음이 아닙니다. 오늘의 운동, 계획, 캘린더, 훈련 부하, AI Coach 리뷰를 한곳에 연결합니다.",
-        "primary": "시작하기",
-        "docs": "문서 읽기",
-        "workflow": "핵심 훈련 루프",
-        "workflowTitle": "맥락을 잃지 않고 계획하고, 훈련하고, 리뷰하고, 조정하세요",
-        "workflowText": "모든 페이지는 같은 목표를 돕습니다. 오늘 잘 훈련하고, 필요할 때 회복하며, 시간이 지나도 계속 좋아지는 것입니다.",
-        "intentEyebrow": "훈련 질문별로 사용",
-        "intentTitle": "지금 내려야 할 결정에 맞는 기능을 선택하세요",
-        "intentSubtitle": "긴 이론을 먼저 읽지 않아도 부하, 성장, 구간, 다음 주 조정을 바로 확인할 수 있습니다.",
-        "ctaTitle": "먼저 핵심 훈련 흐름을 단단하게 만드세요.",
-        "ctaText": "베타 단계의 우선순위는 기능을 더 늘리는 것이 아닙니다. 계획, 완료한 운동, 부하 변화, AI 제안이 자연스럽게 맞물리게 만드는 것입니다.",
-        "viewPage": "페이지 보기",
-        "moduleEyebrow": "기능 페이지",
-        "moduleTitle": "필요한 기능으로 바로 이동",
-        "moduleSubtitle": "지금 앞에 있는 훈련 질문에 맞는 페이지를 여세요. 부하, 성장, 역치, 구간, 준비도를 확인할 수 있습니다.",
-        "expandDemoLabel": "데모 확대"
+      "loadRecovery": {
+        "eyebrow": "02 · Physiology & Recovery",
+        "title": "Scientific training load paired with 24/7 health recovery",
+        "subtitle": "Go beyond a basic workout checklist with a unified physiological engine that connects every FIT file to your daily readiness.",
+        "loadCard": {
+          "eyebrow": "Training Load & Deep FIT Analysis",
+          "title": "PMC load curves, thresholds, and trackswap FIT depth",
+          "viewsLabel": "Unified views",
+          "views": [
+            "7d",
+            "14d",
+            "30d"
+          ],
+          "metrics": [
+            {
+              "label": "Fitness (CTL)",
+              "value": "68",
+              "delta": "+4.2"
+            },
+            {
+              "label": "Fatigue (ATL)",
+              "value": "74",
+              "delta": "Load"
+            },
+            {
+              "label": "Form (TSB)",
+              "value": "-6",
+              "delta": "Optimal"
+            }
+          ],
+          "points": [
+            {
+              "title": "7일 / 14일 / 30일 통합 PMC 부하 곡선",
+              "body": "Track Fitness (CTL), Fatigue (ATL), Form (TSB), and session stress across unified 7d / 14d / 30d windows."
+            },
+            {
+              "title": "CP / FTP / LTHR 추정 및 맞춤 존 설정",
+              "body": "Estimate CP, FTP, and LTHR, customize power, pace, and HR zones, rank 1–4 training load priorities, and monitor effective VO₂max trends and Best Efforts."
+            },
+            {
+              "title": "trackswap 심층 FIT 구간·센서 분석",
+              "body": "Extract aerobic and anaerobic Training Effect, recovery heart rate, 5-star RPE, ambient temperature, and sensor metadata as factual input for review."
+            }
+          ]
+        },
+        "recoveryCard": {
+          "eyebrow": "24/7 Health & Recovery Panel",
+          "title": "Sleep architecture, HRV baseline, and auto-calibrated baselines",
+          "sleepLabel": "Sleep Stages · 7d Trend",
+          "sleepValue": "7h 48m",
+          "sleepStages": [
+            {
+              "label": "Deep",
+              "value": "1h 32m"
+            },
+            {
+              "label": "Core",
+              "value": "4h 18m"
+            },
+            {
+              "label": "REM",
+              "value": "1h 58m"
+            }
+          ],
+          "signals": [
+            {
+              "label": "HRV Baseline",
+              "value": "64 ms",
+              "status": "Balanced"
+            },
+            {
+              "label": "Resting HR (90d floor)",
+              "value": "46 bpm",
+              "status": "Calibrated"
+            },
+            {
+              "label": "Body Battery",
+              "value": "88 / 100",
+              "status": "Ready"
+            },
+            {
+              "label": "SpO₂ & Stress",
+              "value": "98% · Low",
+              "status": "24/7"
+            }
+          ],
+          "points": [
+            {
+              "title": "수면 단계·HRV·Body Battery·혈중 산소",
+              "body": "Combine main sleep and nap stages (with 3d/7d trends), personal HRV baseline, resting and sleep HR, stress, Body Battery, SpO₂, and deduplicated daily steps."
+            },
+            {
+              "title": "안정시 심박·체중 기준선 매월 자동 보정",
+              "body": "Automatically refine your resting heart rate baseline (protected by a 90-day historical floor) and body weight baseline so readiness signals stay accurate as fitness shifts."
+            }
+          ]
+        }
       },
-      "visual": {
-        "hero": "기능 히어로 화면",
-        "placeholderSubtitle": "계획하고, 수행하고, 부하를 리뷰하고, 필요할 때 AI로 조정합니다"
+      "aiMcp": {
+        "eyebrow": "03 · Controllable AI & Open MCP",
+        "title": "Structured AI guardrails inside the app — and an Open MCP Hub outside",
+        "subtitle": "Whether you coach with TrainingLoad.ai's built-in AI Coach or connect your favorite external AI client over MCP, every calendar write stays confirmation-gated.",
+        "guardrailsCard": {
+          "eyebrow": "Why Controllable AI Beats Generic Chatbots",
+          "title": "Real physiological telemetry, explicit confirmation, zero silent edits",
+          "description": "실시간 PMC·회복·FIT 데이터를 기반으로 하며, 모든 일정 수정은 직접 확인해야 저장됩니다.",
+          "confirmPreviewBadge": "Confirmation-Gated Execution",
+          "confirmPreviewTitle": "Draft: Shift Thu Tempo → Easy 45m (HRV -12%)",
+          "confirmPreviewMeta": "Zero silent edits · Auditable receipts across 10 locales",
+          "confirmPreviewAction": "Confirm change",
+          "points": [
+            {
+              "title": "실시간 PMC 부하·회복·FIT 데이터 직접 조회",
+              "body": "Both the built-in AI Coach and external MCP clients read structured PMC load, sleep/HRV recovery, and FIT lap telemetry directly."
+            },
+            {
+              "title": "모든 수정은 통합 확인 바에서 승인 후 반영",
+              "body": "Every workout edit, marker, or memory update stages as a reviewable diff and only applies after you explicitly confirm."
+            },
+            {
+              "title": "11개 OAuth 권한 제어 및 원클릭 해제",
+              "body": "Toggle AI memory in-app or scope external MCP clients with 11 OAuth 2.1 permissions and revoke access in one click."
+            }
+          ],
+          "coachJumpCta": "See TrainingLoad.ai AI Coach in action"
+        },
+        "mcpCard": {
+          "eyebrow": "Open MCP Hub",
+          "title": "Connect any major AI client to your unified training hub",
+          "description": "Sync Garmin, COROS, Strava, and Intervals.icu into TrainingLoad.ai once, then connect external AI clients over standard OAuth 2.1 with read-only defaults and confirmation-gated writes.",
+          "stats": {
+            "tools": "MCP tools",
+            "resources": "Resources",
+            "prompts": "Prompts",
+            "scopes": "OAuth 2.1 scopes"
+          },
+          "serverLabel": "Unified Server ID",
+          "endpointLabel": "Endpoint",
+          "setupGuideLabel": "One-click setup guide",
+          "writeGuardNote": "기본 읽기 전용이며, 쓰기 권한을 켜도 매 수정마다 대화 확인이 필요합니다.",
+          "clientsLabel": "10 supported AI clients",
+          "cta": "Explore TrainingLoad.ai MCP"
+        }
       },
-      "stats": [
-        "계획",
-        "수행",
-        "부하",
-        "AI 리뷰"
-      ],
-      "intentPages": [
-        {
-          "title": "훈련 분석 페이지",
-          "summary": "계획 대비 실제 수행, 부하 해석, 다음 조정을 위한 집중형 훈련 의사결정 흐름입니다.",
-          "href": "/training-analysis",
-          "cta": "훈련 분석 흐름 사용하기"
-        },
-        {
-          "title": "AI 마라톤 계획 페이지",
-          "summary": "완료한 운동, PMC 신호, 확인 가능한 AI 조정을 활용하는 적응형 마라톤 계획 흐름입니다.",
-          "href": "/ai-marathon-training-plan",
-          "cta": "AI 마라톤 계획 흐름 사용하기"
-        },
-        {
-          "title": "AI 하프마라톤 계획 페이지",
-          "summary": "완료한 운동, PMC 신호, 확인 가능한 AI 조정을 활용하는 적응형 하프마라톤 계획 흐름입니다.",
-          "href": "/ai-half-marathon-training-plan",
-          "cta": "AI 하프마라톤 계획 흐름 사용하기"
+      "analyticsIndex": {
+        "eyebrow": "04 · Deep Analytics",
+        "title": "Eight dedicated analytics views built for serious endurance blocks",
+        "subtitle": "Dive straight into any physiological model, curve, or benchmark — every signal stays linked to your calendar and activities.",
+        "items": {
+          "pmc": {
+            "title": "PMC Fitness Chart",
+            "summary": "Visualize long-term fitness build, acute fatigue, and race-day taper timing in one curve."
+          },
+          "ctlAtlTsb": {
+            "title": "Fitness, Fatigue & Form",
+            "summary": "Balance CTL, ATL, and TSB to spot productive overload before fatigue turns into stagnation."
+          },
+          "thresholds": {
+            "title": "CP, FTP & LTHR Estimator",
+            "summary": "Estimate sustainable power and threshold heart rate from real race and training efforts."
+          },
+          "zones": {
+            "title": "Custom HR, Pace & Power Zones",
+            "summary": "Configure sport-specific zones across running, cycling, and swimming with clear intensity guardrails."
+          },
+          "powerCurve": {
+            "title": "Power Curve",
+            "summary": "Compare mean maximal power across durations from 5-second sprints to multi-hour climbs."
+          },
+          "powerRankings": {
+            "title": "Power Rankings",
+            "summary": "Benchmark W/kg output across key durations to identify sprint, threshold, or endurance strengths."
+          },
+          "vo2max": {
+            "title": "Effective VO₂max Trend",
+            "summary": "Track aerobic efficiency shifts over weeks and seasons from everyday outdoor runs."
+          },
+          "bestEfforts": {
+            "title": "Best Efforts",
+            "summary": "Surface all-time and seasonal personal bests automatically across standard race distances."
+          }
         }
-      ],
-      "featurePages": [
-        {
-          "title": "오늘의 개요",
-          "href": "APP:/",
-          "icon": "Home",
-          "summary": "오늘 무엇을 훈련할지, 계획이 어디까지 왔는지, 최근 운동이 무엇을 말하는지 확인하세요.",
-          "bullets": [
-            "오늘의 운동",
-            "계획 진행 상황",
-            "최근 피드백"
-          ],
-          "cta": "오늘의 훈련 부하 맥락 리뷰"
-        },
-        {
-          "title": "훈련 계획",
-          "href": "APP:/plan",
-          "icon": "LayoutList",
-          "summary": "실제로 따를 수 있는 계획을 만들고, 저장하고, 활성화하고, 조정하세요.",
-          "bullets": [
-            "주기 목표",
-            "주간 구조",
-            "실행 가능한 운동"
-          ],
-          "cta": "훈련 부하 기반 주간 계획 만들기"
-        },
-        {
-          "title": "계획 캘린더",
-          "href": "APP:/calendar",
-          "icon": "CalendarDays",
-          "summary": "계획한 운동과 실제 운동을 함께 보고 누락, 과밀한 주, 회복 공백을 찾으세요.",
-          "bullets": [
-            "계획 vs 실제",
-            "주간 리듬",
-            "회복 공백"
-          ],
-          "cta": "계획 부하와 완료 부하 비교"
-        },
-        {
-          "title": "훈련 부하",
-          "href": "/training-load",
-          "icon": "BarChart3",
-          "summary": "CTL, ATL, TSB로 훈련 스트레스를 성장의 근거로 해석하세요.",
-          "bullets": [
-            "체력 추세",
-            "최근 피로",
-            "컨디션과 신선도"
-          ],
-          "cta": "계획에서 훈련 부하 관리하기"
-        },
-        {
-          "title": "AI 운동 리뷰",
-          "href": "/ai-training-plan",
-          "icon": "Bot",
-          "summary": "AI가 계획, 실제 운동, 부하, 준비도 신호를 읽은 뒤 무엇을 바꿔야 할지 설명합니다.",
-          "bullets": [
-            "단일 활동 분석",
-            "주간 부하 흐름 점검",
-            "근거 설명"
-          ],
-          "cta": "AI로 훈련 부하 조정하기"
-        },
-        {
-          "title": "운동 조정",
-          "href": "/ai-training-plan",
-          "icon": "ClipboardCheck",
-          "summary": "조정안은 변경 전후 초안으로 표시되고, 검증된 뒤 사용자가 확인해야 적용됩니다.",
-          "bullets": [
-            "변경 전과 후",
-            "필드 검증",
-            "사용자 확인"
-          ],
-          "cta": "AI 리뷰로 부하 조정 확인하기"
+      },
+      "aiCoachShowcase": {
+        "eyebrow": "05 · Flagship TrainingLoad.ai AI Coach",
+        "title": "Meet your built-in AI Coach — grounded in real data, built for every workout",
+        "subtitle": "Available one click away across Overview, Calendar, Activity, and Mobile: from morning readiness decisions to post-workout analysis and confirmable calendar adjustments.",
+        "screenshotAlt": "TrainingLoad.ai AI Coach reviewing weekly PMC load with grouped confirmable calendar, threshold, and memory changes on desktop and mobile",
+        "primaryCta": "Explore TrainingLoad.ai AI Coach",
+        "secondaryCta": "Try Free AI Workout Review",
+        "pillars": {
+          "dailyGuidance": {
+            "title": "Data-Grounded Daily Guidance",
+            "body": "실시간 PMC 부하·수면·HRV 기반으로 오늘 훈련을 제안합니다."
+          },
+          "workoutReview": {
+            "title": "Automatic Post-Workout Review",
+            "body": "페이스 드리프트·심박 존·훈련 효과·RPE를 자동 분석합니다.",
+            "linkLabel": "Try free workout review"
+          },
+          "confirmableEdits": {
+            "title": "Adaptive Plan Edits with Unified Confirmation Bar",
+            "body": "일정 변경을 초안으로 제시하고 확인 클릭 시에만 저장합니다."
+          },
+          "controllableMemory": {
+            "title": "Transparent, Controllable Training Memory",
+            "body": "AI 훈련 메모리와 권한을 언제든 확인·수정·해제합니다.",
+            "linkLabel": "Read how AI Coach works"
+          }
         }
-      ],
-      "modulePages": [
-        {
-          "title": "파워 커브",
-          "summary": "파워-지속 시간 특성을 분석하고 CP/FTP와 부하 결정에 연결합니다.",
-          "href": "/features/power-curve",
-          "cta": "파워 커브 페이지 열기"
+      },
+      "ecosystem": {
+        "toolsTitle": "57+ Free Endurance Tools & 12 Official Free Plans",
+        "toolsNote": "Zero-login browser calculators, 3D terrain FIT studio, and course converters.",
+        "spotlights": {
+          "fitViewer": "3D Terrain FIT Viewer",
+          "tcxToFit": "TCX to FIT",
+          "gpxToFit": "GPX to FIT",
+          "runningPace": "Running Pace",
+          "racePredictor": "Race Predictor",
+          "lactateThreshold": "Lactate Threshold"
         },
-        {
-          "title": "파워 랭킹",
-          "summary": "지속 시간별 강점과 제한 요소를 비교해 블록 단위 결정을 돕습니다.",
-          "href": "/features/power-rankings",
-          "cta": "파워 랭킹 페이지 열기"
+        "allToolsCta": "All 57+ tools",
+        "plansCta": "12 official plans",
+        "platformsTitle": "Available Everywhere (Cloud + Self-Hosted)",
+        "platformsNote": "Consistent data model across desktop, phone, and private self-hosting.",
+        "surfaces": {
+          "web": {
+            "title": "Web 3-Tab Workbench",
+            "body": "Overview, Calendar & Activity"
+          },
+          "mobileWeb": {
+            "title": "Mobile Web",
+            "body": "Zero-zoom inputs & ruler pickers"
+          },
+          "iphone": {
+            "title": "iPhone App",
+            "body": "App Store daily companion"
+          },
+          "macosSelfHost": {
+            "title": "macOS & Self-Hosting",
+            "body": "Privacy-first local & Docker"
+          }
         },
-        {
-          "title": "사용자 지정 구간",
-          "summary": "역치 모델에 맞춰 파워, 페이스, 심박 구간을 직접 설정하세요.",
-          "href": "/features/custom-zones",
-          "cta": "사용자 지정 구간 페이지 열기"
-        },
-        {
-          "title": "CP / FTP / LTHR 추정기",
-          "summary": "구간을 조정하기 전에 파일과 모델 흐름으로 역치 기준값을 추정합니다.",
-          "href": "/features/cp-ftp-lthr-estimator",
-          "cta": "추정기 열기"
-        },
-        {
-          "title": "effective VO2max 추세",
-          "summary": "강도를 바꾸기 전에 부하 맥락과 함께 반응 추세를 검토합니다.",
-          "href": "/features/effective-vo2max-trend",
-          "cta": "effective VO2max 페이지 열기"
-        },
-        {
-          "title": "최고 노력",
-          "summary": "지속 시간별 최고 노력을 추적하고 블록별 성장 변화를 비교합니다.",
-          "href": "/features/best-efforts",
-          "cta": "최고 노력 페이지 열기"
-        },
-        {
-          "title": "체력 / 피로 / 컨디션",
-          "summary": "CTL/ATL/TSB 맥락으로 주간 스트레스와 회복 결정을 내립니다.",
-          "href": "/features/fitness-fatigue-form",
-          "cta": "체력/피로/컨디션 페이지 열기"
-        },
-        {
-          "title": "PMC 체력 차트",
-          "summary": "PMC 차트 흐름으로 CTL/ATL/TSB를 실제 행동으로 연결합니다.",
-          "href": "/features/pmc-fitness-chart",
-          "cta": "PMC 차트 페이지 열기"
-        }
-      ]
+        "selfHostCta": "Self-hosting docs"
+      },
+      "faq": {
+        "eyebrow": "FAQ",
+        "title": "Frequently asked questions",
+        "mcpLinkLabel": "View full TrainingLoad.ai MCP setup guide",
+        "items": [
+          {
+            "question": "Which watches and platforms can sync data or receive automatic workout pushes?",
+            "answer": "Five platforms support full bidirectional sync with TrainingLoad.ai: Garmin (including standard strength exercise mapping), Intervals.icu, Wahoo, COROS, and Suunto automatically sync completed activities into TrainingLoad.ai AND receive the next 7 days of scheduled workouts pushed back out. You can also sync activities and health metrics from Strava and Apple Health, or import .FIT, .GPX, and .TCX files directly."
+          },
+          {
+            "question": "How is TrainingLoad.ai different from Runna, TrainingPeaks, or Intervals.icu?",
+            "answer": "TrainingLoad.ai brings adaptive single-calendar planning, 5-platform bidirectional sync and auto workout push, scientific PMC load and 24/7 recovery analytics, a confirmable built-in AI Coach, and an Open MCP Hub into one clean workspace — giving you physiological depth without drowning you in dense legacy menus."
+          },
+          {
+            "question": "Will the AI Coach or an external AI modify my training calendar without permission?",
+            "answer": "No. Inside the app, the built-in AI Coach presents every calendar or cycle edit in a unified confirmation bar that only writes after you click confirm, with auditable receipts in 10 locales. Over TrainingLoad.ai MCP, connections are read-only by default; controlled write scopes are opt-in, require explicit confirmation in chat for every change, and can be revoked anytime."
+          },
+          {
+            "question": "How do I connect Gemini, Grok, Codex, Claude, ChatGPT, DSH, or WorkBuddy to my training data?",
+            "answer": "TrainingLoad.ai acts as your unified endurance hub so your watch and platform data sync in one place first. From there, connect any compatible AI client via TrainingLoad.ai MCP using server identifier trainingloadai, endpoint https://api.trainingload.ai/mcp, and the built-in one-click setup instructions at https://api.trainingload.ai/mcp/setup.md with OAuth 2.1."
+          },
+          {
+            "question": "Can I try the tools or explore the app before subscribing?",
+            "answer": "Yes. All 57+ endurance calculators, file tools, and 12 official free training plans work without creating an account. You can also explore the live Public Demo anytime, unlock 30 days of PLUS plus 1,000 AI credits on signup, or run your own self-hosted instance."
+          }
+        ]
+      },
+      "closing": {
+        "title": "하나의 집중된 허브에서 다음 훈련 블록을 시작하세요",
+        "description": "지금 무료로 시작하고 PLUS 30일과 1,000 AI 크레딧을 받으세요. 워치 양방향 동기화와 확인 기반 AI 코치를 데스크톱부터 iPhone까지 경험할 수 있습니다.",
+        "primaryCta": "무료로 시작",
+        "secondaryCta": "요금제 보기",
+        "screenshotAlt": "TrainingLoad.ai overview dashboard and iPhone app showing AI Coach daily recommendation, weekly load, and CTL/ATL/TSB status"
+      }
     }
   },
   "contact": {
